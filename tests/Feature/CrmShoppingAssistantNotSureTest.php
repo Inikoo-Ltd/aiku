@@ -325,7 +325,7 @@ test('on WhatsApp Merlin only looks things up: no acting tools, no MER ticket an
 
     $offered = collect($tools->definitions(false, false, true, true))->pluck('function.name');
     expect($offered)->toContain('order_status')->toContain('product_documents')
-        ->not->toContain('add_to_basket')->not->toContain('report_to_engineers')->not->toContain('remember_about_shop')
+        ->not->toContain('add_to_basket')->not->toContain('search_products')->not->toContain('products_on_offer')->not->toContain('report_to_engineers')->not->toContain('remember_about_shop')
         ->and($offered->diff(\App\Actions\CRM\ShoppingAssistant\GetShoppingAssistantTools::ON_WHATSAPP))->toBeEmpty()
         ->and($tools->execute($conversation, 'add_to_basket', ['product_ids' => [1]])['error'])->toContain('not available on WhatsApp');
 
@@ -339,6 +339,7 @@ test('on WhatsApp Merlin only looks things up: no acting tools, no MER ticket an
 
     $toolAnswer = new \App\Models\CRM\ShoppingAssistant\ShoppingAssistantMessage(['answer_kind' => \App\Enums\CRM\ShoppingAssistant\ShoppingAssistantAnswerKindEnum::TOOL, 'flags' => ['premium_retry']]);
     expect(\App\Actions\Chat\Whatsapp\AnswerWhatsappWithMerlin::isSendable($toolAnswer, 'Your order was sent today.'))->toBeTrue()
+        ->and(\App\Actions\Chat\Whatsapp\AnswerWhatsappWithMerlin::isSendable($toolAnswer, 'See the products below.', \App\Actions\Chat\Whatsapp\AnswerWhatsappWithMerlin::showedProducts(['must_haves' => collect([1]), 'add_ons' => collect()])))->toBeFalse()
         ->and(\App\Actions\Chat\Whatsapp\AnswerWhatsappWithMerlin::isSendable(new \App\Models\CRM\ShoppingAssistant\ShoppingAssistantMessage(['answer_kind' => \App\Enums\CRM\ShoppingAssistant\ShoppingAssistantAnswerKindEnum::TOOL, 'flags' => ['partial_answer']]), 'Partly'))->toBeFalse()
         ->and(\App\Actions\Chat\Whatsapp\AnswerWhatsappWithMerlin::isSendable(new \App\Models\CRM\ShoppingAssistant\ShoppingAssistantMessage(['answer_kind' => \App\Enums\CRM\ShoppingAssistant\ShoppingAssistantAnswerKindEnum::PRODUCTS]), 'Here are some'))->toBeFalse();
 });

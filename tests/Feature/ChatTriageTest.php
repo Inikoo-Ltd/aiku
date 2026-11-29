@@ -1339,6 +1339,10 @@ test('out of hours Merlin answers a WhatsApp question it is sure of, and anythin
         ->and($session->messages()->where('sender_type', ChatSenderTypeEnum::SYSTEM)->latest('id')->first()->message_text)->toStartWith('Thank you for your message. We are closed at the moment and will reply from 10am on Monday.')
         ->and($session->messages()->where('sender_type', ChatSenderTypeEnum::SYSTEM)->where('message_text', 'like', '%DPD%')->count())->toBe(1);
 
+    $session->update(['last_agent_message_at' => now()->subDays(2)]);
+    expect(\App\Actions\Chat\Whatsapp\AnswerWhatsappWithMerlin::shouldTry($session->refresh()))->toBeFalse();
+    $session->update(['last_agent_message_at' => null]);
+
     $twin = \App\Actions\CRM\Customer\StoreCustomer::make()->action($this->shop, Customer::factory()->definition());
     $twin->update(['phone' => $phone]);
     expect(\App\Actions\Chat\Whatsapp\AnswerWhatsappWithMerlin::shouldTry($session->refresh()))->toBeFalse();

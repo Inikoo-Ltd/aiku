@@ -115,7 +115,7 @@ class ReplayWhatsappMerlinAnswers
             ->orderBy('id')
             ->pluck('message_text')->map(fn ($text) => trim((string) $text))->filter()->join("\n\n");
 
-        if ($question === '') {
+        if ($question === '' || ($answeredAt && $at->copy()->subDays(AnswerWhatsappWithMerlin::STAFF_CONVERSATION_DAYS)->lt($answeredAt))) {
             return null;
         }
 
@@ -133,7 +133,7 @@ class ReplayWhatsappMerlinAnswers
                 'flags'       => $result['message']->flags,
                 'cost'        => (float) $result['message']->cost,
                 'model_calls' => (int) $result['message']->model_calls,
-                'would_send'  => AnswerWhatsappWithMerlin::isSendable($result['message'], $result['reply']),
+                'would_send'  => AnswerWhatsappWithMerlin::isSendable($result['message'], $result['reply'], AnswerWhatsappWithMerlin::showedProducts($result['groups'])),
                 'tools'       => collect($result['message']->tool_calls)->pluck('name')->unique()->values()->all(),
             ];
         } catch (Throwable $exception) {

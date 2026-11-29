@@ -74,6 +74,12 @@ class AnswerWhatsappWithMerlin
 
     private const int MAX_ATTEMPTS = 3;
 
+    /**
+     * Merlin does not see what staff wrote, so a chat they took part in this recently is left to
+     * them: the replay of 30 Nov got both of its wrong answers in such chats.
+     */
+    public const int STAFF_CONVERSATION_DAYS = 7;
+
     private const array SENDABLE_KINDS = [ShoppingAssistantAnswerKindEnum::TOOL, ShoppingAssistantAnswerKindEnum::SHOP_ANSWER];
 
     private const array HARMLESS_FLAGS = ['premium_retry', 'numbers_rewritten'];
@@ -93,6 +99,7 @@ class AnswerWhatsappWithMerlin
             || $metaChatSession->is_spam
             || $metaChatSession->is_rubbish
             || $metaChatSession->status === ChatSessionStatusEnum::CLOSED
+            || $metaChatSession->last_agent_message_at?->gt(now()->subDays(self::STAFF_CONVERSATION_DAYS))
             || IsChatStaffed::run($shop)) {
             return false;
         }
@@ -171,7 +178,7 @@ class AnswerWhatsappWithMerlin
                 return false;
             }
 
-            if (!self::isSendable($result['message'], $result['reply'])) {
+            if (!self::isSendable($result['message'], $result['reply'], self::showedProducts($result['groups']))) {
                 return $this->closedMessage($metaChatSession);
             }
 
@@ -205,9 +212,18 @@ class AnswerWhatsappWithMerlin
         self::dispatch($metaChatSession)->delay(now()->addSeconds(self::DELAY_SECONDS));
     }
 
-    public static function isSendable(ShoppingAssistantMessage $message, string $reply): bool
+    /**
+     * @param  array<string, iterable<mixed>>  $groups
+     */
+    public static function showedProducts(array $groups): bool
+    {
+        return collect($groups)->contains(fn ($products) => collect($products)->isNotEmpty());
+    }
+
+    public static function isSendable(ShoppingAssistantMessage $message, string $reply, bool $showedProducts = false): bool
     {
         return trim($reply) !== ''
+            && !$showedProducts
             && $message->hand_over_offer === null
             && in_array($message->answer_kind, self::SENDABLE_KINDS, true)
             && array_diff((array) $message->flags, self::HARMLESS_FLAGS) === [];

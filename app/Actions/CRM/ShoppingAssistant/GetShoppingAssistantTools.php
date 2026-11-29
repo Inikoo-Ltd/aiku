@@ -174,11 +174,13 @@ class GetShoppingAssistantTools
     /**
      * On WhatsApp out of hours (INI-611) Merlin only looks things up: no basket, lead, ticket,
      * note, purchasing question or memory, and nothing about the account beyond their orders.
-     * A list of what is allowed, so a tool added later stays off WhatsApp until it is added here.
+     * No product lists or promotions either: WhatsApp shows no product cards, and the replay of
+     * 30 Nov had six answers pointing at cards the customer would never see. A list of what is
+     * allowed, so a tool added later stays off WhatsApp until it is added here.
      */
     public const array ON_WHATSAPP = [
-        'search_products', 'product_details', 'product_documents', 'family_information', 'restock_information', 'coming_soon',
-        'order_status', 'claim_status', 'dispatch_times', 'shipping_cost', 'vat', 'shop_information', 'shop_promotions', 'products_on_offer',
+        'product_details', 'product_documents', 'restock_information',
+        'order_status', 'claim_status', 'dispatch_times', 'shipping_cost', 'vat', 'shop_information',
         self::PRESENT_PRODUCTS,
     ];
 
