@@ -31,7 +31,7 @@ If your store still uses shipping profiles, we add the <b>aiku-</b> location to 
 - It ships from the <b>aiku-</b> location only.
 - It holds every product you connect from us. We add new products and take out removed ones for you, usually within ten minutes.
 - Its rates are our shipping prices, by country and parcel weight, in your store's currency. At checkout they show as <b>AW Standard</b>. When we change our prices, the profile follows within a day.
-- Where we price shipping by hand (very heavy parcels, countries outside our zones), the profile has no rate, so checkout offers no shipping for our products there unless you add a rate of your own (see below). Where some postcodes of a country cost more (for example Northern Ireland or the Scottish Highlands), the whole country gets the higher price. What we charge you for the order does not change.
+- Where we price shipping by hand (very heavy parcels, countries outside our zones), the profile has no rate, so checkout offers no shipping for our products there unless you add a rate of your own (see below). Where some postcodes of a country cost more (for example Northern Ireland or the Scottish Highlands), checkout shows the rate most of the country pays. We still charge you the higher price for orders to those postcodes, so you pay more for shipping than your customer paid at checkout.
 - Shopify does not let you edit these rates. You can turn them off, but then your customers see no shipping for our products, unless one of your own rates ships from the <b>aiku-</b> location.
 
 Your other products keep your own shipping settings and rates. We do not change them.

@@ -31,7 +31,7 @@ Se a tua loja ainda usa perfis de envio, adicionamos a localização <b>aiku-</b
 - Envia apenas a partir da localização <b>aiku-</b>.
 - Contém cada produto que ligas a partir de nós. Adicionamos os produtos novos e retiramos os removidos por ti, normalmente em dez minutos.
 - As tarifas são os nossos preços de envio, por país e peso da encomenda, na moeda da tua loja. No checkout aparecem como <b>AW Standard</b>. Quando mudamos os nossos preços, o perfil acompanha num dia.
-- Onde definimos o preço do envio à mão (encomendas muito pesadas, países fora das nossas zonas), o perfil não tem tarifa, por isso o checkout não oferece envio para os nossos produtos aí, a menos que acrescentes uma tarifa tua (ver abaixo). Onde alguns códigos postais de um país custam mais (por exemplo as ilhas), todo o país recebe o preço mais alto. O que te cobramos pela encomenda não muda.
+- Onde definimos o preço do envio à mão (encomendas muito pesadas, países fora das nossas zonas), o perfil não tem tarifa, por isso o checkout não oferece envio para os nossos produtos aí, a menos que acrescentes uma tarifa tua (ver abaixo). Onde alguns códigos postais de um país custam mais (por exemplo as ilhas), o checkout mostra a tarifa que paga a maior parte do país. Pelas encomendas para esses códigos postais continuamos a cobrar-te o preço mais alto, por isso pagas mais pelo envio do que o teu cliente pagou no checkout.
 - A Shopify não te deixa editar estas tarifas. Podes desativá-las, mas então os teus clientes não veem nenhum envio para os nossos produtos, a não ser que uma das tuas próprias tarifas envie a partir da localização <b>aiku-</b>.
 
 Os teus outros produtos mantêm as tuas definições de envio e as tuas tarifas. Não as alteramos.

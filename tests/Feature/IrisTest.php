@@ -773,7 +773,7 @@ test('shopify docs explain that our products ship only from the aiku location an
         ->toContain('Price managed in your Shopify');
 });
 
-test('shopify fulfilment location doc explains our AW Connect shipping profile and AW Standard rate, in every language', function (string $language, string $heading) {
+test('shopify fulfilment location doc explains our AW Connect shipping profile and AW Standard rate, in every language', function (string $language, string $heading, string $surchargePostcodes) {
     $website = asDropshippingWebsite($this->website, 'dssk', $language);
 
     $slug = $language === 'en' ? 'shopify-fulfilment-location' : "shopify-fulfilment-location-$language";
@@ -783,15 +783,16 @@ test('shopify fulfilment location doc explains our AW Connect shipping profile a
         ->toContain('AW Connect shipping (sho-ab12cd-3e)')
         ->toContain('AW Standard')
         ->toContain('Ships from')
-        ->toContain('Shipping has moved to Markets');
+        ->toContain('Shipping has moved to Markets')
+        ->toContain($surchargePostcodes);
 })->with([
-    ['en', 'Stores on shipping by market'],
-    ['de', 'Shops mit Versand nach Märkten'],
-    ['es', 'Tiendas con envío por mercados'],
-    ['fr', 'Boutiques avec expédition par marché'],
-    ['it', 'Negozi con spedizione per mercati'],
-    ['nl', 'Winkels met verzending per markt'],
-    ['pt', 'Lojas com envio por mercados'],
+    ['en', 'Stores on shipping by market', 'checkout shows the rate most of the country pays'],
+    ['de', 'Shops mit Versand nach Märkten', 'zeigt der Checkout den Tarif, den der größte Teil des Landes zahlt'],
+    ['es', 'Tiendas con envío por mercados', 'el checkout muestra la tarifa que paga la mayor parte del país'],
+    ['fr', 'Boutiques avec expédition par marché', 'le paiement affiche le tarif que paie la plus grande partie du pays'],
+    ['it', 'Negozi con spedizione per mercati', 'il checkout mostra la tariffa che paga la maggior parte del paese'],
+    ['nl', 'Winkels met verzending per markt', 'toont het afrekenen het tarief dat het grootste deel van het land betaalt'],
+    ['pt', 'Lojas com envio por mercados', 'o checkout mostra a tarifa que paga a maior parte do país'],
 ]);
 
 test('exporting product data doc says available quantity counts packs, with 250 for on demand', function () {
