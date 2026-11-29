@@ -1,4 +1,5 @@
 {
+    "That is a long one! The limit is :max characters and yours has :length. Please split it into smaller messages.": "Це довге повідомлення! Обмеження становить :max символів, а у Вашому їх :length. Розділіть його на коротші повідомлення.",
     "Aiku maintenance": "Обслуговування Aiku",
     "We will be updating the servers on :when (your time). Aiku may be unavailable for about :minutes minutes.": "Ми оновлюватимемо сервери :when (ваш час). Aiku може бути недоступним приблизно :minutes хвилин.",
     "Please save your work before then. Anything you do during that time may not be saved.": "Будь ласка, збережіть свою роботу до цього часу. Те, що ви зробите в цей час, може не зберегтися.",

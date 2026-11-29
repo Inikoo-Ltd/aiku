@@ -14,6 +14,11 @@ export const shoppingAssistantConversationKey = "shopping_assistant_conversation
 export const shoppingAssistantPageKey = "shopping_assistant_page"
 export const shoppingAssistantTrailKey = "shopping_assistant_trail"
 const trailLength = 6
+const messageMaxLength = 5000
+
+export const messageTooLong = (text: string): string => text.length > messageMaxLength
+    ? ctrans("That is a long one! The limit is :max characters and yours has :length. Please split it into smaller messages.", { length: text.length.toLocaleString(), max: messageMaxLength.toLocaleString() })
+    : ""
 
 export const shoppingAssistantTrail = (): string[] => {
     try {

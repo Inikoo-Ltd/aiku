@@ -139,7 +139,7 @@ class AskShoppingAssistant
 
     public string $commandDescription = 'Ask the shopping assistant a question as a customer and print its answer, the products it picked and what the turn cost';
 
-    public const int MAX_MESSAGE = 2000;
+    public const int MAX_MESSAGE = 5000;
 
     public const int EVIDENCE_CHARS = 20000;
 
@@ -404,7 +404,7 @@ class AskShoppingAssistant
 
         $reportRefused = collect($turn['tool_calls'])->contains(fn (array $toolCall) => $toolCall['name'] === 'report_to_engineers');
         if ($offerReason === ShoppingAssistantHandOverReasonEnum::NOT_SURE && $customer && !$turn['cleared'] && !$reportRefused) {
-            $fault = StoreShoppingAssistantEngineerTicket::make()->fromQuestion($conversation, mb_substr(trim($message), 0, 500), mb_substr(trim($message), 0, 1000));
+            $fault = StoreShoppingAssistantEngineerTicket::make()->fromQuestion($conversation, mb_substr(trim($message), 0, 500), trim($message));
             if ($fault['ticket']) {
                 $offerReason = null;
                 $flags[]     = 'reported_engineers';

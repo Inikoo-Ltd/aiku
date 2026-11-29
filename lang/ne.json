@@ -1,4 +1,5 @@
 {
+    "That is a long one! The limit is :max characters and yours has :length. Please split it into smaller messages.": "सन्देश निकै लामो छ! सीमा :max अक्षर हो र तपाईंको सन्देशमा :length छन्। कृपया यसलाई छोटा सन्देशहरूमा बाँड्नुहोस्।",
     "Aiku maintenance": "Aiku मर्मत",
     "We will be updating the servers on :when (your time). Aiku may be unavailable for about :minutes minutes.": "हामी :when (तपाईंको समय) मा सर्भरहरू अद्यावधिक गर्नेछौं। Aiku लगभग :minutes मिनेटसम्म उपलब्ध नहुन सक्छ।",
     "Please save your work before then. Anything you do during that time may not be saved.": "कृपया त्यसअघि आफ्नो काम सुरक्षित गर्नुहोस्। त्यस समयमा तपाईंले गरेको काम सुरक्षित नहुन सक्छ।",

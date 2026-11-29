@@ -12,7 +12,7 @@ import { isLittleBirdName, shoppingAssistantConversationKey } from "@/Iris/Compo
 import MerlinThinking from "@/Iris/Components/MerlinThinking.vue"
 import MerlinImagePicker from "@/Components/Chat/Customer/MerlinImagePicker.vue"
 import CustomerClaimForm, { type ClaimSummary } from "@/Components/Chat/Customer/CustomerClaimForm.vue"
-import { askPayload, shoppingAssistantTrail } from "@/Iris/Composables/useShoppingAssistant"
+import { askPayload, messageTooLong, shoppingAssistantTrail } from "@/Iris/Composables/useShoppingAssistant"
 
 type Card = { id: number, name: string, url?: string | null, web_images?: any }
 type Message = {
@@ -41,6 +41,7 @@ const POLL_LIMIT_MS = 150_000
 const conversation = ref<string | null>(null)
 const messages = ref<Message[]>([])
 const draft = ref("")
+const draftTooLong = computed(() => messageTooLong(draft.value.trim()))
 const images = ref<File[]>([])
 const picker = ref<InstanceType<typeof MerlinImagePicker>>()
 const isPending = ref(false)
@@ -112,19 +113,28 @@ const startPolling = () => {
     pollTimer = setTimeout(tick, POLL_INTERVAL_MS)
 }
 
+const clearSentDraft = (message: string) => {
+    if (draft.value.trim() === message) {
+        draft.value = ""
+    }
+}
+
 const send = async (text: string) => {
-    const message = text.trim().slice(0, 1000)
+    const message = text.trim()
     const sending = [...images.value]
     if ((!message && !sending.length) || isPending.value) {
         return
     }
     errorMessage.value = ""
+    if (messageTooLong(message)) {
+        return
+    }
     isPending.value = true
     try {
         const { data } = await axios.post(askUrl(), askPayload({ message, conversation: conversation.value, entry_point: "chat", can_hand_over: true, page: window.location.pathname, trail: shoppingAssistantTrail() }, sending))
         if (data.accept_offer) {
             isPending.value = false
-            draft.value = ""
+            clearSentDraft(message)
             await handOver(data.accept_offer)
             return
         }
@@ -133,7 +143,7 @@ const send = async (text: string) => {
         if (!messages.value.some((held) => held.id === data.message_id)) {
             messages.value.push({ id: data.message_id, role: "customer", body: message, images: sending.map((file) => ({ name: file.name, url: URL.createObjectURL(file) })) })
         }
-        draft.value = ""
+        clearSentDraft(message)
         images.value = []
         startPolling()
     } catch (error: any) {
@@ -280,16 +290,16 @@ onBeforeUnmount(stopPolling)
             </template>
 
             <MerlinThinking v-if="isPending" :name="assistantName" :expected-seconds="layout?.iris?.shopping_assistant?.expected_seconds" />
-            <p v-if="errorMessage" class="text-xs text-red-600">{{ errorMessage }}</p>
         </div>
 
         <div class="shrink-0 border-t p-3">
             <div class="flex items-end gap-2">
-                <Textarea v-model="draft" rows="2" autoResize class="flex-1 text-sm" :placeholder="ctrans('Ask :name anything', { name: assistantName })"
+                <Textarea v-model="draft" rows="2" autoResize class="max-h-40 flex-1 text-sm" :placeholder="ctrans('Ask :name anything', { name: assistantName })"
                     :disabled="isPending" @keydown.enter="onEnter" @paste="picker?.onPaste($event)" @dragover.prevent @drop="picker?.onDrop($event)" />
                 <Button type="primary" :icon="faPaperPlane" :disabled="isPending || (!draft.trim() && !images.length)" :aria-label="ctrans('Send')"
                     @click="send(draft)" />
             </div>
+            <p v-if="draftTooLong || errorMessage" role="alert" class="mt-1 text-xs text-red-600">{{ draftTooLong || errorMessage }}</p>
             <MerlinImagePicker ref="picker" v-model="images" :disabled="isPending" class="mt-2" />
             <button type="button" class="mt-2 text-xs text-gray-500 underline hover:text-gray-700" @click="emit('leave-message')">
                 {{ ctrans("Prefer a person? Leave a message for our team") }}

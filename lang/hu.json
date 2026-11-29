@@ -1,4 +1,5 @@
 {
+    "That is a long one! The limit is :max characters and yours has :length. Please split it into smaller messages.": "Ez jó hosszú! A korlát :max karakter, az Öné pedig :length. Kérjük, ossza rövidebb üzenetekre.",
     "Aiku maintenance": "Aiku karbantartás",
     "We will be updating the servers on :when (your time). Aiku may be unavailable for about :minutes minutes.": "A szervereket :when (helyi idő szerint) frissítjük. Az Aiku körülbelül :minutes percig nem lesz elérhető.",
     "Please save your work before then. Anything you do during that time may not be saved.": "Kérjük, előtte mentse a munkáját. Amit ez idő alatt csinál, lehet, hogy nem mentődik el.",

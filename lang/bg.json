@@ -1,4 +1,5 @@
 {
+    "That is a long one! The limit is :max characters and yours has :length. Please split it into smaller messages.": "Това е доста дълго! Ограничението е :max знака, а Вашето съобщение има :length. Моля, разделете го на по-кратки съобщения.",
     "Aiku maintenance": "Поддръжка на Aiku",
     "We will be updating the servers on :when (your time). Aiku may be unavailable for about :minutes minutes.": "Ще обновяваме сървърите на :when (вашето време). Aiku може да е недостъпен за около :minutes минути.",
     "Please save your work before then. Anything you do during that time may not be saved.": "Моля, запазете работата си преди това. Всичко, което направите през това време, може да не бъде запазено.",

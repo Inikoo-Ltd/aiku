@@ -1,4 +1,5 @@
 {
+    "That is a long one! The limit is :max characters and yours has :length. Please split it into smaller messages.": "長いメッセージですね！上限は:max文字で、現在:length文字です。短いメッセージに分けて送信してください。",
     "Aiku maintenance": "Aikuのメンテナンス",
     "We will be updating the servers on :when (your time). Aiku may be unavailable for about :minutes minutes.": ":when（現地時間）にサーバーを更新します。Aikuは約:minutes分間ご利用いただけない場合があります。",
     "Please save your work before then. Anything you do during that time may not be saved.": "それまでに作業を保存してください。その間に行った操作は保存されない可能性があります。",

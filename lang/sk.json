@@ -1,4 +1,5 @@
 {
+    "That is a long one! The limit is :max characters and yours has :length. Please split it into smaller messages.": "To je dlhá správa! Limit je :max znakov a vaša ich má :length. Rozdeľte ju, prosím, na kratšie správy.",
     "Aiku maintenance": "Údržba Aiku",
     "We will be updating the servers on :when (your time). Aiku may be unavailable for about :minutes minutes.": ":when (váš čas) budeme aktualizovať servery. Aiku môže byť asi :minutes minút nedostupné.",
     "Please save your work before then. Anything you do during that time may not be saved.": "Dovtedy si, prosím, uložte prácu. Nič z toho, čo počas toho času urobíte, sa nemusí uložiť.",

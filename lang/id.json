@@ -1,4 +1,5 @@
 {
+    "That is a long one! The limit is :max characters and yours has :length. Please split it into smaller messages.": "Pesannya panjang sekali! Batasnya :max karakter dan pesan Anda :length. Silakan bagi menjadi beberapa pesan yang lebih pendek.",
     "Aiku maintenance": "Pemeliharaan Aiku",
     "We will be updating the servers on :when (your time). Aiku may be unavailable for about :minutes minutes.": "Kami akan memperbarui server pada :when (waktu Anda). Aiku mungkin tidak dapat digunakan selama sekitar :minutes menit.",
     "Please save your work before then. Anything you do during that time may not be saved.": "Simpan pekerjaan Anda sebelum itu. Apa pun yang Anda lakukan selama waktu tersebut mungkin tidak tersimpan.",

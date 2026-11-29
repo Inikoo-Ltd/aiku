@@ -1,4 +1,5 @@
 {
+    "That is a long one! The limit is :max characters and yours has :length. Please split it into smaller messages.": "Este un mesaj lung! Limita este de :max caractere, iar al dvs. are :length. Vă rugăm să îl împărțiți în mesaje mai scurte.",
     "Aiku maintenance": "Mentenanță Aiku",
     "We will be updating the servers on :when (your time). Aiku may be unavailable for about :minutes minutes.": "Vom actualiza serverele pe :when (ora dvs.). Aiku poate fi indisponibil timp de aproximativ :minutes minute.",
     "Please save your work before then. Anything you do during that time may not be saved.": "Vă rugăm să vă salvați munca înainte de atunci. Ce faceți în acest timp s-ar putea să nu fie salvat.",

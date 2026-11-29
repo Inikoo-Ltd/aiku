@@ -1,4 +1,5 @@
 {
+    "That is a long one! The limit is :max characters and yours has :length. Please split it into smaller messages.": "Bu uzun bir mesaj! Sınır :max karakter, sizinki ise :length. Lütfen daha kısa mesajlara bölün.",
     "Aiku maintenance": "Aiku bakımı",
     "We will be updating the servers on :when (your time). Aiku may be unavailable for about :minutes minutes.": "Sunucuları :when (sizin saatinizle) güncelleyeceğiz. Aiku yaklaşık :minutes dakika kullanılamayabilir.",
     "Please save your work before then. Anything you do during that time may not be saved.": "Lütfen bundan önce çalışmanızı kaydedin. Bu süre içinde yaptıklarınız kaydedilmeyebilir.",

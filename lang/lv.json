@@ -1,4 +1,5 @@
 {
+    "That is a long one! The limit is :max characters and yours has :length. Please split it into smaller messages.": "Tas ir garš ziņojums! Ierobežojums ir :max rakstzīmes, bet Jūsu ziņojumā ir :length. Lūdzu, sadaliet to īsākos ziņojumos.",
     "Aiku maintenance": "Aiku apkope",
     "We will be updating the servers on :when (your time). Aiku may be unavailable for about :minutes minutes.": "Mēs atjaunināsim serverus :when (jūsu laiks). Aiku var nebūt pieejams aptuveni :minutes minūtes.",
     "Please save your work before then. Anything you do during that time may not be saved.": "Lūdzu, pirms tam saglabājiet savu darbu. Tas, ko darīsiet šajā laikā, var netikt saglabāts.",

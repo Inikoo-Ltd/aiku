@@ -400,6 +400,8 @@ test('asking from the storefront stores the message, queues the answer and refus
     $url      = 'http://'.$website->domain.'/json/shopping-assistant/ask';
     Queue::fake();
 
+    $this->actingAs($webUser, 'retina')->postJson($url, ['message' => str_repeat('a', AskShoppingAssistant::MAX_MESSAGE + 1)])->assertUnprocessable();
+
     $response = $this->actingAs($webUser, 'retina')->postJson($url, ['message' => 'Candles for a gift shop'])->assertStatus(202);
 
     $conversation = ShoppingAssistantConversation::where('ulid', $response->json('conversation'))->first();
@@ -414,6 +416,11 @@ test('asking from the storefront stores the message, queues the answer and refus
         ->assertStatus(409)
         ->assertExactJson(['pending' => true]);
     expect($conversation->messages()->count())->toBe(1);
+
+    $longest = substr(str_repeat("a\n", AskShoppingAssistant::MAX_MESSAGE), 0, AskShoppingAssistant::MAX_MESSAGE - 1).'a';
+    $asked   = $this->actingAs($webUser, 'retina')->postJson($url, ['message' => str_replace("\n", "\r\n", $longest)])->assertStatus(202);
+    expect(ShoppingAssistantConversation::where('ulid', $asked->json('conversation'))->first()->messages()->value('body'))->toBe($longest);
+    $this->actingAs($webUser, 'retina')->postJson(str_replace('/ask', '/hand-over', $url), ['message' => $longest.'a'])->assertUnprocessable();
 
     UpdateWebsite::make()->action($website, ['shopping_assistant_enabled' => false]);
     $this->actingAs($webUser, 'retina')->postJson($url, ['message' => 'Hello'])->assertNotFound();

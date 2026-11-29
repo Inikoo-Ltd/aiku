@@ -7,7 +7,7 @@ import { library } from "@fortawesome/fontawesome-svg-core"
 import { faArrowRight } from "@far"
 import { ctrans } from "@/Composables/useTrans"
 import { retinaLayoutStructure } from "@/Composables/useRetinaLayoutStructure"
-import { shoppingAssistantPageKey, shoppingAssistantQuestionKey } from "@/Iris/Composables/useShoppingAssistant"
+import { messageTooLong, shoppingAssistantPageKey, shoppingAssistantQuestionKey } from "@/Iris/Composables/useShoppingAssistant"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import AssistantIcon from "@/Iris/Components/AssistantIcon.vue"
 library.add(faArrowRight)
@@ -16,6 +16,7 @@ const layout: any = inject("layout", retinaLayoutStructure)
 
 const name = computed(() => layout.iris?.shopping_assistant?.name || ctrans("Range Advisor"))
 const draft = ref("")
+const draftTooLong = computed(() => messageTooLong(draft.value.trim()))
 
 const starterQuestions = computed(() => [
     ctrans("What did I use to order that still sells?"),
@@ -23,8 +24,8 @@ const starterQuestions = computed(() => [
 ])
 
 const ask = (question: string) => {
-    if (question.trim()) {
-        sessionStorage.setItem(shoppingAssistantQuestionKey, question.trim().slice(0, 1000))
+    if (question.trim() && !messageTooLong(question.trim())) {
+        sessionStorage.setItem(shoppingAssistantQuestionKey, question.trim())
         sessionStorage.removeItem(shoppingAssistantPageKey)
         router.visit(route("retina.ecom.range_advisor.show"))
     }
@@ -44,12 +45,12 @@ const ask = (question: string) => {
         <Textarea
             v-model="draft"
             rows="4"
-            maxlength="1000"
             class="mt-3 min-h-28 w-full flex-1 resize-none text-sm"
             :aria-label="ctrans('Describe your shop')"
             :placeholder="ctrans('e.g. We’re a small crystal and gift shop in York. I’d like Christmas gifts and to try bath & body.')"
             @keydown.enter.exact.prevent="ask(draft)"
         />
+        <p v-if="draftTooLong" role="alert" class="mt-1 text-xs text-red-500">{{ draftTooLong }}</p>
 
         <div class="mt-2 flex flex-wrap gap-2">
             <button
