@@ -88,7 +88,7 @@ Con <b>Can connect AI assistant</b> activado, tu asistente responde preguntas so
 
 **Verba, el chat del personal**
 
-Tu asistente lee tus propias conversaciones de Verba, los V·Desks que puedes leer y tus DMs de Slack, y puede enviar un mensaje ahí en tu nombre. Primero te muestra adónde va el mensaje y el texto exacto, y solo lo envía cuando dices que sí. Nunca lee las conversaciones de otras personas, y leer no marca nada como leído. También puede cambiar tu fondo de Verba y tus V·Desks destacados.
+Tu asistente lee tus propias conversaciones de Verba, los V·Desks que puedes leer y tus DMs de Slack, y puede enviar un mensaje ahí en tu nombre. Primero te muestra adónde va el mensaje y el texto exacto, y solo lo envía cuando dices que sí. Nunca lee las conversaciones de otras personas, y leer no marca nada como leído. También puede buscar en los V·Desks públicos que puedes leer, o mirar solo ciertas fechas; los V·Desks privados, los DMs de Slack y las conversaciones de Verba nunca se buscan. También puede cambiar tu fondo de Verba y tus V·Desks destacados.
 
 > *"¿Qué me he perdido esta mañana en Verba? Resume mis conversaciones sin leer."*
 

@@ -87,7 +87,7 @@ With <b>Can connect AI assistant</b> on, your assistant answers questions about 
 
 **Verba, the staff chat**
 
-Your assistant reads your own Verba conversations, the V·Desks you can read and your Slack DMs, and can send a message there in your name. It shows you where the message goes and the exact words first, and sends only after your yes. It never reads anyone else's conversations, and reading does not mark anything as read. It can also change your Verba wallpaper and starred V·Desks.
+Your assistant reads your own Verba conversations, the V·Desks you can read and your Slack DMs, and can send a message there in your name. It shows you where the message goes and the exact words first, and sends only after your yes. It never reads anyone else's conversations, and reading does not mark anything as read. It can also search the public V·Desks you can read, or look only at certain dates; private V·Desks, Slack DMs and Verba conversations are never searched. It can also change your Verba wallpaper and starred V·Desks.
 
 > *"What did I miss in Verba this morning? Summarise my unread conversations."*
 

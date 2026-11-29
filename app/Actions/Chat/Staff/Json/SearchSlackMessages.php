@@ -54,7 +54,7 @@ class SearchSlackMessages
     }
 
     /**
-     * @param  array{q: string, channel?: int|null, person?: string|null, from?: string|null, to?: string|null, has_file?: bool|null}  $filters
+     * @param  array{q: string, channel?: int|null, person?: string|null, from?: string|null, to?: string|null, has_file?: bool|null, cursor?: string|null}  $filters
      * @return array{data: list<array<string, mixed>>, next_cursor: string|null, too_short: bool}
      */
     public function handle(User $user, array $filters, int $perPage = self::PER_PAGE): array
@@ -84,7 +84,7 @@ class SearchSlackMessages
             ])
             ->orderByDesc('ts')
             ->orderByDesc('id')
-            ->cursorPaginate($perPage, ['id', 'slack_channel_id', 'ts', 'thread_ts', 'slack_user_id', 'user_id', 'subtype', 'text', 'sent_at', 'data'], GetSlackChannelMessages::CURSOR_NAME);
+            ->cursorPaginate($perPage, ['id', 'slack_channel_id', 'ts', 'thread_ts', 'slack_user_id', 'user_id', 'subtype', 'text', 'sent_at', 'data'], GetSlackChannelMessages::CURSOR_NAME, $filters['cursor'] ?? null);
 
         return [
             'data'        => $this->rows($page->getCollection(), $this->terms($search)),
@@ -111,6 +111,8 @@ class SearchSlackMessages
 
             return [
                 'id'       => $message->id,
+                'ts'       => $message->ts,
+                'thread_ts' => $message->thread_ts ?? $message->ts,
                 'channel'  => ['id' => $message->slack_channel_id, 'name' => $message->channel?->name],
                 'author'   => [
                     'name'   => $user?->chatName() ?? $this->slackName($message),

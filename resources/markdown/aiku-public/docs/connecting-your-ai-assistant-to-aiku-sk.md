@@ -88,7 +88,7 @@ Keď je <b>Can connect AI assistant</b> zapnuté, tvoj asistent odpovedá na ot�
 
 **Verba, chat zamestnancov**
 
-Tvoj asistent číta tvoje vlastné konverzácie vo Verbe, V·Desky, ktoré môžeš čítať, a tvoje Slack DM, a môže tam v tvojom mene poslať správu. Najprv ti ukáže, kam správa pôjde a jej presné znenie, a pošle ju až po tvojom áno. Nikdy nečíta konverzácie iných ľudí a čítaním nič neoznačí ako prečítané. Vie aj zmeniť tvoju tapetu vo Verbe a tvoje V·Desky s hviezdičkou.
+Tvoj asistent číta tvoje vlastné konverzácie vo Verbe, V·Desky, ktoré môžeš čítať, a tvoje Slack DM, a môže tam v tvojom mene poslať správu. Najprv ti ukáže, kam správa pôjde a jej presné znenie, a pošle ju až po tvojom áno. Nikdy nečíta konverzácie iných ľudí a čítaním nič neoznačí ako prečítané. Vie aj hľadať vo verejných V·Deskoch, ktoré môžeš čítať, alebo sa pozrieť len na určité dátumy; v súkromných V·Deskoch, Slack DM a konverzáciách Verby sa nikdy nehľadá. Vie aj zmeniť tvoju tapetu vo Verbe a tvoje V·Desky s hviezdičkou.
 
 > *"Čo som dnes ráno zmeškal vo Verbe? Zhrň moje neprečítané konverzácie."*
 

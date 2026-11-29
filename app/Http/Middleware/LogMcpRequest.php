@@ -23,7 +23,7 @@ class LogMcpRequest
      * screens and the SQL tiers: for any tool name mentioning verba (misspelt ones included) only these keys are kept.
      */
     public const array VERBA_LOGGED_ARGUMENTS = [
-        'conversation', 'before', 'thread_ts', 'limit', 'reply_to', 'confirm', 'pattern', 'colour', 'mode', 'style',
+        'conversation', 'before', 'thread_ts', 'from', 'to', 'limit', 'reply_to', 'confirm', 'pattern', 'colour', 'mode', 'style',
         'wallpaper_conversation', 'star', 'unstar', 'welcome_seen', 'shows_to', 'hidden',
     ];
 

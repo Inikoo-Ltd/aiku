@@ -1075,6 +1075,74 @@ describe('Verba through MCP, INI-596', function () {
         expect(App\Models\SysAdmin\McpRequest::where('user_id', $this->writer->id)->latest('id')->first()->arguments)->toBe(['conversation' => $this->verbaDm->ulid]);
     });
 
+    test('searches public V·Desks only, reads a period, gives reactions, files and unread, all bounded, INI-457', function () {
+        $word  = 'zebra'.strtolower($this->s);
+        $start = now()->subDays(3)->startOfMinute();
+        $store = fn (SlackChannel $channel, int $minute, string $text, array $data = [], array $extra = []) => SlackMessage::create(array_merge(['slack_channel_id' => $channel->id, 'ts' => sprintf('%d.000100', $start->timestamp + $minute * 60), 'slack_user_id' => "UBOB{$this->s}", 'text' => $text, 'sent_at' => $start->copy()->addMinutes($minute), 'data' => $data], $extra));
+
+        foreach ([$this->keptPrivate, $this->private, $this->ignored, $this->bobDm] as $channel) {
+            $store($channel, 1, "hidden $word");
+        }
+        $this->verbaDm->messages()->create(['user_id' => $this->reader->id, 'body' => "hidden $word"]);
+        foreach (range(1, 25) as $minute) {
+            $last = $store($this->general, $minute, "open $word $minute", [], []);
+        }
+        $last->reactions()->create(['name' => 'thumbsup', 'slack_user_id' => "UREAD{$this->s}"]);
+        $last->update(['data' => ['files' => [['id' => 'FA1', 'name' => 'voice-message-1.webm', 'mode' => 'external', 'external_url' => 'https://files.test/voice'], ['id' => 'FA2', 'name' => 'plan.pdf', 'mode' => 'external', 'external_url' => 'https://files.test/plan']]]]);
+        App\Actions\Chat\Staff\Slack\RefreshSlackMessageSearch::make()->handle(SlackMessage::with('slackUser')->where('text', 'like', "%$word%")->get());
+
+        actingAs($this->writer);
+        $call  = fn (array $arguments) => json_decode((string) app(VerbaTool::class)->handle(new Laravel\Mcp\Request($arguments))->content(), true);
+        $first = $call(['search' => $word, 'limit' => 50]);
+        expect($first['found'])->toHaveCount(20)
+            ->and(array_unique(array_column($first['found'], 'conversation')))->toBe(['slack-'.$this->general->id])
+            ->and($first['found'][0]['thread_ts'])->toBe($last->ts);
+        expect($call(['search' => $word, 'cursor' => $first['next_cursor']])['found'])->toHaveCount(5);
+        expect($call(['search' => $word, 'from' => $start->copy()->addMinutes(24)->setTimezone('+08:00')->toIso8601String()])['found'])->toHaveCount(2);
+
+        foreach ([$this->verbaDm->ulid, 'slack-'.$this->keptPrivate->id] as $id) {
+            ($this->tool)(VerbaTool::class, ['search' => $word, 'conversation' => $id])->assertHasErrors(['Only public V·Desks'])->assertDontSee('hidden');
+        }
+        ($this->tool)(VerbaTool::class, ['search' => $word, 'conversation' => 'slack-'.$this->bobDm->id])->assertHasErrors(['No Verba conversation or V·Desk']);
+        ($this->tool)(VerbaTool::class, ['search' => 'a'])->assertHasErrors(['at least one word']);
+        ($this->tool)(VerbaTool::class, ['conversation' => 'slack-'.$this->general->id, 'limit' => 51])->assertHasErrors();
+
+        $period = $call(['conversation' => 'slack-'.$this->general->id, 'from' => $start->copy()->addMinutes(3)->toIso8601String(), 'to' => $start->copy()->addMinutes(6)->toIso8601String()]);
+        expect(array_column($period['messages'], 'text'))->toBe(array_map(fn (int $minute) => "open $word $minute", range(3, 6)));
+
+        $newest = $call(['conversation' => 'slack-'.$this->general->id, 'limit' => 1])['messages'][0];
+        expect(array_values($newest['reactions']))->toBe([[$this->reader->chatName()]])
+            ->and($newest['files'][0])->toMatchArray(['name' => 'voice-message-1.webm', 'voice' => true])->not->toHaveKey('url')
+            ->and($newest['files'][1]['url'])->toBe('https://files.test/plan');
+
+        $root = $store($this->general, 30, 'root', [], ['thread_ts' => sprintf('%d.000100', $start->timestamp + 30 * 60)]);
+        $one  = $store($this->general, 31, 'reply one', [], ['thread_ts' => $root->ts]);
+        $two  = $store($this->general, 32, 'reply two', [], ['thread_ts' => $root->ts]);
+        $thread = $call(['conversation' => 'slack-'.$this->general->id, 'thread_ts' => $root->ts, 'limit' => 1]);
+        expect(array_column($thread['messages'], 'ts'))->toBe([$root->ts, $one->ts]);
+        expect(array_column($call(['conversation' => 'slack-'.$this->general->id, 'thread_ts' => $root->ts, 'limit' => 1, 'cursor' => $thread['next_cursor']])['messages'], 'ts'))->toBe([$two->ts]);
+
+        $store($this->general, 33, "also sent $word", [], ['thread_ts' => $root->ts, 'subtype' => 'thread_broadcast']);
+        App\Actions\Chat\Staff\Slack\RefreshSlackMessageSearch::make()->handle(SlackMessage::where('text', "also sent $word")->get());
+        $hit = $call(['search' => "also $word"])['found'][0];
+        expect($hit['thread_ts'])->toBe($root->ts);
+        SlackMessage::where('text', "also sent $word")->delete();
+
+        $message = $this->verbaDm->messages()->latest('id')->first();
+        $message->reactions()->create(['user_id' => $this->reader->id, 'emoji' => '👍']);
+        expect($call(['conversation' => $this->verbaDm->ulid])['messages'][0]['reactions'])->toBe(['👍' => [$this->reader->chatName()]]);
+        expect($call(['conversation' => $this->verbaDm->ulid, 'to' => now()->subDay()->toIso8601String()])['messages'])->toBe([]);
+
+        DB::table('slack_channel_reads')->insert(['slack_channel_id' => $this->general->id, 'user_id' => $this->writer->id, 'last_read_ts' => $last->ts]);
+        expect(collect($call([])['public_v_desks'])->firstWhere('id', 'slack-'.$this->general->id)['unread'])->toBe(1)
+            ->and(DB::table('slack_channel_reads')->where('user_id', $this->writer->id)->pluck('last_read_ts')->all())->toBe([$last->ts]);
+
+        $request = Illuminate\Http\Request::create('/mcp/aiku', 'POST', content: json_encode(['method' => 'tools/call', 'params' => ['name' => 'verba-tool', 'arguments' => ['search' => $word, 'from' => '2026-11-28']]]));
+        $request->setUserResolver(fn () => $this->writer);
+        (new App\Http\Middleware\LogMcpRequest())->terminate($request, response('{}'));
+        expect(App\Models\SysAdmin\McpRequest::where('user_id', $this->writer->id)->latest('id')->first()->arguments)->toBe(['from' => '2026-11-28']);
+    });
+
     test('preferences are the user\'s own and star only what they can read', function () {
         ($this->tool)(VerbaPreferencesTool::class, ['pattern' => 'dots', 'colour' => 'sage', 'star' => ['slack-'.$this->general->id, $this->verbaDm->ulid], 'welcome_seen' => true])->assertOk()->assertSee('"after"');
         expect(Arr::get($this->writer->refresh()->settings, 'desk_starred'))->toBeNull();
