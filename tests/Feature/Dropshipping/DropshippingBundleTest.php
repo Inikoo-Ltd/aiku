@@ -1050,3 +1050,26 @@ test('my products badge counts the channel products still listed after a bundle 
     expect($channel->portfolios()->where('status', false)->exists())->toBeTrue()
         ->and($badge)->toBe($channel->portfolios()->where('status', true)->count());
 });
+
+test('every picture uploaded to a bundle at once comes back to the screen', function () {
+    $bundle = StoreBundle::make()->action($this->customerSalesChannel, [
+        'name'     => 'Several Pictures Bundle',
+        'products' => [
+            ['product_id' => $this->product->id, 'quantity' => 1],
+        ],
+    ]);
+
+    $upload = \App\Actions\Retina\Dropshipping\Bundle\UploadRetinaBundleProductImages::make();
+    $medias = $upload->handle($bundle->bundleable, ['images' => [
+        \Illuminate\Http\UploadedFile::fake()->image('one.png', 2, 2),
+        \Illuminate\Http\UploadedFile::fake()->image('two.png', 3, 3),
+        \Illuminate\Http\UploadedFile::fake()->image('three.png', 4, 4),
+    ]]);
+    $response = $upload->jsonResponse($medias)->response()->getData(true);
+    $attached = $bundle->bundleable->images()->wherePivot('scope', 'image')->pluck('media.id')->sort()->values()->all();
+
+    expect($attached)->toHaveCount(3)
+        ->and(collect($response['images'])->pluck('id')->sort()->values()->all())->toBe($attached)
+        ->and($response['data']['id'])->toBe($medias[0]->id)
+        ->and($response['images'][2]['source'])->toHaveKey('original');
+});

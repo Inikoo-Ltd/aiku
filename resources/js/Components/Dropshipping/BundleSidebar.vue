@@ -162,14 +162,11 @@ const openFilePicker = () => {
     fileInput.value?.click()
 }
 
+const uploadError = ref<string | null>(null)
 const uploadFilesLocal = async (files: FileList) => {
+    uploadError.value = null
     if (!bundle.product_id.value) {
-        notify({
-            title: ctrans('Error'),
-            text: ctrans('Reload Pages'),
-            type: 'error'
-        })
-
+        uploadError.value = ctrans('Reload Pages')
         return
     }
 
@@ -198,10 +195,9 @@ const uploadFilesLocal = async (files: FileList) => {
                 }
             }
         )
-        const media = res.data?.data || []
-
-        if (media) {
+        res.data.images.forEach((media: any) => {
             selectedMedia.value.push({
+                key: `upload-${media.id}`,
                 id: media.id,
                 image_id: media.id,
                 url: media.source.original,
@@ -209,18 +205,9 @@ const uploadFilesLocal = async (files: FileList) => {
                 is_ai: false,
                 is_main: false
             })
-        }
-        notify({
-            title: 'Success Upload Image',
-            type: 'success'
         })
-
-    } catch (e) {
-        console.error('UPLOAD ERROR', e)
-        notify({
-            title: 'Failed Upload Image',
-            type: 'error'
-        })
+    } catch (e: any) {
+        uploadError.value = e?.response?.data?.message || ctrans('Failed to upload image')
     }
 }
 
@@ -360,6 +347,7 @@ const submitBundle = async () => {
 
                 bundle.step.value = 1
                 selectedMedia.value = []
+                uploadError.value = null
                 selectedMediaIds.value = []
                 selectedMediaForAI.value = []
                 bundle.close()
@@ -405,6 +393,7 @@ const resetBundleState = () => {
     bundle.resetBundle()
     bundle.products.value = []
     selectedMedia.value = []
+    uploadError.value = null
     selectedMediaIds.value = []
     selectedMediaForAI.value = []
     customerChannelsId.value = null
@@ -848,6 +837,9 @@ onBeforeUnmount(() => {
 
                         <input ref="fileInput" type="file" multiple accept="image/*" class="hidden"
                             @change="onFileChange" />
+                        <div v-if="uploadError" class="text-xs text-red-500 mt-2">
+                            {{ uploadError }}
+                        </div>
 
                         <!-- ACTION -->
                         <div class="flex gap-2 mt-3">

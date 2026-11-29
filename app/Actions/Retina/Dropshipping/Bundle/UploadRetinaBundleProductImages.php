@@ -56,7 +56,9 @@ class UploadRetinaBundleProductImages extends RetinaAction
 
     public function jsonResponse(array $images): ImageResource
     {
-        return ImageResource::make(Arr::first($images));
+        return ImageResource::make(Arr::first($images))->additional([
+            'images' => ImageResource::collection($images)->resolve(),
+        ]);
     }
 
     public function asController(CustomerSalesChannel $customerSalesChannel, Product $product, ActionRequest $request): array
