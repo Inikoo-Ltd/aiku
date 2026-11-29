@@ -75,6 +75,7 @@ use App\Models\SysAdmin\Organisation;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use App\Actions\Dispatching\CrossDispatch\RouteOrderToOtherWarehouse;
+use App\Actions\Ordering\Order\UpdateState\MoveOrderToWarehouse;
 use App\Actions\Ordering\Order\UpdateState\SendOrderToWarehouse;
 use Illuminate\Support\Arr;
 use Inertia\Inertia;
@@ -524,6 +525,7 @@ class ShowOrder extends OrgAction
                         ], RouteOrderToOtherWarehouse::make()->warehouseOptions($order))
                         : [],
                 ] : null,
+                'move_warehouse' => fn () => $canEdit ? MoveOrderToWarehouse::make()->options($order) : null,
                 'email_customer' => $order->customer && StartCustomerEmailChat::canBeStartedBy($request->user(), $order->customer) ? [
                     'email'   => $order->customer->email,
                     'subject' => __('Your order :reference', ['reference' => $order->reference]),

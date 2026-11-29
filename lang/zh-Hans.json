@@ -26157,5 +26157,11 @@
     "only :warehouse can ship the whole order, send it there or home": "只有 :warehouse 能够整单发货，请发往该仓库或发回本仓库",
     "Can not be sent to the warehouse yet": "暂时无法发往仓库",
     "Send to warehouse anyway": "仍然发往仓库",
-    "Send it to the warehouse without waiting, the warehouse note will say who did it": "不等待直接发往仓库，仓库备注会记录操作人"
+    "Send it to the warehouse without waiting, the warehouse note will say who did it": "不等待直接发往仓库，仓库备注会记录操作人",
+    "Bring it back home": "转回本公司仓库",
+    "Dispatch from :warehouse": "从 :warehouse 发货",
+    "Ships from :warehouse": "发货仓库：:warehouse",
+    "The order will ship from :warehouse again. The customer is not told.": "订单将重新从 :warehouse 发货。不会通知客户。",
+    "The whole order will ship from :warehouse. The customer is not told and gets the same invoice.": "整个订单将从 :warehouse 发货。不会通知客户，发票不变。",
+    "This delivery note has just been cancelled.": "此发货单刚刚已被取消。"
 }

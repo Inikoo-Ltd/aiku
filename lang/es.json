@@ -27259,5 +27259,11 @@
     "This is not a valid Spanish NIF-IVA. It is ES and your NIF, e.g. ES12345678Z or ESB12345674.": "Este NIF-IVA no es válido. Es ES seguido de tu NIF, p. ej. ES12345678Z o ESB12345674.",
     "Can not be sent to the warehouse yet": "Todavía no se puede enviar al almacén",
     "Send to warehouse anyway": "Enviar al almacén de todos modos",
-    "Send it to the warehouse without waiting, the warehouse note will say who did it": "Enviarlo al almacén sin esperar, la nota del almacén dirá quién lo hizo"
+    "Send it to the warehouse without waiting, the warehouse note will say who did it": "Enviarlo al almacén sin esperar, la nota del almacén dirá quién lo hizo",
+    "Bring it back home": "Traerlo de vuelta a casa",
+    "Dispatch from :warehouse": "Enviar desde :warehouse",
+    "Ships from :warehouse": "Se envía desde :warehouse",
+    "The order will ship from :warehouse again. The customer is not told.": "El pedido volverá a enviarse desde :warehouse. No se avisa al cliente.",
+    "The whole order will ship from :warehouse. The customer is not told and gets the same invoice.": "El pedido completo se enviará desde :warehouse. No se avisa al cliente y recibe la misma factura.",
+    "This delivery note has just been cancelled.": "Este albarán se acaba de cancelar."
 }

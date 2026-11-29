@@ -33,6 +33,7 @@ use App\Actions\Traits\WithActionUpdate;
 use App\Enums\Accounting\Invoice\InvoiceTypeEnum;
 use App\Enums\Catalogue\Shop\ShopTypeEnum;
 use App\Enums\Dispatching\DeliveryNote\DeliveryNoteStateEnum;
+use App\Enums\Dispatching\DeliveryNote\DeliveryNoteTypeEnum;
 use App\Enums\Ordering\Order\OrderStateEnum;
 use App\Enums\Ordering\SalesChannel\SalesChannelTypeEnum;
 use App\Enums\Ordering\Transaction\TransactionStateEnum;
@@ -92,6 +93,9 @@ class SendOrderToWarehouse extends OrgAction
 
     /** INI-484. The company whose warehouse gets the note when it is not the one the order was placed in; only RaiseCrossDispatchDeliveryNote sets it */
     private ?Organisation $dispatcher = null;
+
+    /** INI-484. Staff moved an order that already had a note: it goes where they said and its customer is not told twice; only MoveOrderToWarehouse sets it */
+    private bool $moved = false;
 
 
     /**
@@ -450,7 +454,7 @@ class SendOrderToWarehouse extends OrgAction
             return null;
         }
 
-        if (!$this->dispatcher && !$this->releaseFromGate && !$this->sentDespiteHold($order)
+        if (!$this->dispatcher && !$this->moved && !$this->releaseFromGate && !$this->sentDespiteHold($order)
             && (Arr::get($order->shop->settings, 'stock_from_other_warehouses') || Arr::has($order->data ?? [], self::OTHER_WAREHOUSE_HOLD))) {
             $routed = $this->routeToOtherWarehouse($order);
             if ($routed !== false) {
@@ -498,6 +502,10 @@ class SendOrderToWarehouse extends OrgAction
         ];
 
         $deliveryNote = DB::transaction(function () use ($order, $deliveryNoteData, $date) {
+            if ($this->alreadyInOtherWarehouse($order)) {
+                return null;
+            }
+
             /** @var Transaction $transactions */
             $transactions = $order->transactions()->whereIn('state', [TransactionStateEnum::CREATING, TransactionStateEnum::SUBMITTED])->get();
             foreach ($transactions as $transaction) {
@@ -539,6 +547,10 @@ class SendOrderToWarehouse extends OrgAction
             return $deliveryNote;
         });
 
+        if (!$deliveryNote) {
+            return null;
+        }
+
         DeliveryNoteHydrateDeliveryNoteItemsSalesType::run($deliveryNote);
 
         ReusePicksFromCancelledDeliveryNote::make()->action($order, $deliveryNote);
@@ -556,7 +568,7 @@ class SendOrderToWarehouse extends OrgAction
             $deliveryNote->refresh();
         }
 
-        if (in_array($order->salesChannel?->type, [
+        if (!$this->moved && in_array($order->salesChannel?->type, [
             SalesChannelTypeEnum::PHONE,
             SalesChannelTypeEnum::SHOWROOM,
             SalesChannelTypeEnum::EMAIL,
@@ -572,6 +584,25 @@ class SendOrderToWarehouse extends OrgAction
         }
 
         return $deliveryNote;
+    }
+
+    /**
+     * INI-484. A home send that raced a send to another company's warehouse would raise a second note, since references
+     * are only unique per company. Under the order's lock it sees the other note and leaves the order there.
+     */
+    private function alreadyInOtherWarehouse(Order $order): bool
+    {
+        if ($this->dispatcher || $order->shop->type !== ShopTypeEnum::DROPSHIPPING) {
+            return false;
+        }
+
+        Order::whereKey($order->id)->lockForUpdate()->value('id');
+
+        return $order->deliveryNotes()
+            ->where('delivery_notes.state', '!=', DeliveryNoteStateEnum::CANCELLED)
+            ->where('delivery_notes.type', DeliveryNoteTypeEnum::ORDER)
+            ->where('delivery_notes.organisation_id', '!=', $order->organisation_id)
+            ->exists();
     }
 
     public function getEmail(Order $order): ?string
@@ -675,7 +706,7 @@ class SendOrderToWarehouse extends OrgAction
     /**
      * @throws \Throwable
      */
-    public function action(Order $order, array $modelData, bool $releaseFromGate = false, bool $withoutAnAddress = false, ?Organisation $dispatcher = null, bool $officeRelease = false): ?DeliveryNote
+    public function action(Order $order, array $modelData, bool $releaseFromGate = false, bool $withoutAnAddress = false, ?Organisation $dispatcher = null, bool $officeRelease = false, bool $moved = false): ?DeliveryNote
     {
         $this->dispatcher       = $dispatcher?->id === $order->organisation_id ? null : $dispatcher;
         if ($this->dispatcher) {
@@ -685,6 +716,7 @@ class SendOrderToWarehouse extends OrgAction
         $this->releaseFromGate  = $releaseFromGate;
         $this->withoutAnAddress = $withoutAnAddress;
         $this->officeRelease    = $officeRelease;
+        $this->moved            = $moved;
         $this->order            = $order;
         $this->initialisationFromShop($order->shop, $modelData);
 

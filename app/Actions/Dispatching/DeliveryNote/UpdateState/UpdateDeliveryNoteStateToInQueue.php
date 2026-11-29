@@ -26,6 +26,7 @@ class UpdateDeliveryNoteStateToInQueue extends OrgAction
     use WithDeliveryNoteWorkAuthorisation;
     use WithActionUpdate;
     use HasDeliveryNoteHydrators;
+    use WithCancelledMeanwhileGuard;
 
     private DeliveryNote $deliveryNote;
 
@@ -50,6 +51,7 @@ class UpdateDeliveryNoteStateToInQueue extends OrgAction
 
 
         $deliveryNote = DB::transaction(function () use ($deliveryNote, $modelData) {
+            $this->ensureNotCancelledMeanwhile($deliveryNote);
             UpdateDeliveryNote::run($deliveryNote, $modelData);
 
             DB::table('delivery_note_items')

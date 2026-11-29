@@ -27349,5 +27349,11 @@
     "only :warehouse can ship the whole order, send it there or home": "celú objednávku vie odoslať iba sklad :warehouse, pošlite ju tam alebo do domovského skladu",
     "Can not be sent to the warehouse yet": "Zatiaľ sa nedá poslať do skladu",
     "Send to warehouse anyway": "Aj tak poslať do skladu",
-    "Send it to the warehouse without waiting, the warehouse note will say who did it": "Poslať do skladu bez čakania, v poznámke pre sklad bude, kto to urobil"
+    "Send it to the warehouse without waiting, the warehouse note will say who did it": "Poslať do skladu bez čakania, v poznámke pre sklad bude, kto to urobil",
+    "Bring it back home": "Vrátiť do domáceho skladu",
+    "Dispatch from :warehouse": "Odoslať z :warehouse",
+    "Ships from :warehouse": "Odosiela sa z :warehouse",
+    "The order will ship from :warehouse again. The customer is not told.": "Objednávka sa znova odošle z :warehouse. Zákazník nedostane správu.",
+    "The whole order will ship from :warehouse. The customer is not told and gets the same invoice.": "Celá objednávka sa odošle z :warehouse. Zákazník nedostane správu a dostane rovnakú faktúru.",
+    "This delivery note has just been cancelled.": "Tento dodací list bol práve zrušený."
 }

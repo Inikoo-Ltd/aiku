@@ -99,6 +99,7 @@ import { useConfirm } from "primevue/useconfirm";
 import ConfirmDialog from 'primevue/confirmdialog';
 import Icon from "@/Components/Icon.vue"
 import ButtonWithLink from "@/Components/Elements/Buttons/ButtonWithLink.vue"
+import OrderMoveWarehouse from "@/Components/Ordering/OrderMoveWarehouse.vue"
 import ModalConfirmationDelete from "@/Components/Utils/ModalConfirmationDelete.vue"
 import { ToggleSwitch } from "primevue"
 import AddressEditModal from "@/Components/Utils/AddressEditModal.vue"
@@ -148,6 +149,7 @@ const props = defineProps<{
     e_invoice_dic_missing?: { name: string, parameters: (string | number)[] } | null
     aurora_notice?: string | null
     send_to_warehouse_hold?: { reason: string, route: routeType, other_warehouses?: { name: string, can_ship: boolean, shortfall: string | null, route: routeType }[] } | null
+    move_warehouse?: InstanceType<typeof OrderMoveWarehouse>['$props']['data'] | null
     office_hold?: string | null
     production_review?: InstanceType<typeof ProductionReviewBar>['$props']['review'] | null
     basket_customer_balance?: number | string | null
@@ -1778,6 +1780,8 @@ const getShipmentFromPlatform = (deliveryNote: {}) => {
             <div class="text-sm">{{ ctrans("When it is checked, press Send to warehouse.") }}</div>
         </div>
     </div>
+
+    <OrderMoveWarehouse v-if="move_warehouse" :data="move_warehouse" />
 
     <PageHeading :data="pageHeadWithUploadInAddGroup">
         <template #button-add-product="{ action }">

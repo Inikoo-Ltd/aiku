@@ -46,6 +46,7 @@ class CancelDeliveryNote extends OrgAction
 {
     use WithActionUpdate;
     use HasDeliveryNoteHydrators;
+    use WithCancelledMeanwhileGuard;
 
 
     /**
@@ -90,6 +91,8 @@ class CancelDeliveryNote extends OrgAction
         data_set($modelData, 'state', DeliveryNoteStateEnum::CANCELLED);
 
         $deliveryNote = DB::transaction(function () use ($deliveryNote, $modelData, $modifyOrder, $user, $repair, $createReturn) {
+            $this->ensureNotCancelledMeanwhile($deliveryNote);
+
             $deliveryNote = $this->update($deliveryNote, $modelData);
             PartnerShipment::releaseDeliveryNote($deliveryNote->id);
 

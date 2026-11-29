@@ -26373,5 +26373,11 @@
     "only :warehouse can ship the whole order, send it there or home": "doar :warehouse poate expedia întreaga comandă, trimiteți-o acolo sau la depozitul propriu",
     "Can not be sent to the warehouse yet": "Nu poate fi trimisă încă la depozit",
     "Send to warehouse anyway": "Trimiteți la depozit oricum",
-    "Send it to the warehouse without waiting, the warehouse note will say who did it": "Trimiteți-o la depozit fără să așteptați, nota pentru depozit va spune cine a făcut-o"
+    "Send it to the warehouse without waiting, the warehouse note will say who did it": "Trimiteți-o la depozit fără să așteptați, nota pentru depozit va spune cine a făcut-o",
+    "Bring it back home": "Adu-o înapoi acasă",
+    "Dispatch from :warehouse": "Expediază din :warehouse",
+    "Ships from :warehouse": "Se expediază din :warehouse",
+    "The order will ship from :warehouse again. The customer is not told.": "Comanda va fi expediată din nou din :warehouse. Clientul nu este anunțat.",
+    "The whole order will ship from :warehouse. The customer is not told and gets the same invoice.": "Toată comanda va fi expediată din :warehouse. Clientul nu este anunțat și primește aceeași factură.",
+    "This delivery note has just been cancelled.": "Acest aviz de livrare tocmai a fost anulat."
 }

@@ -25,15 +25,15 @@ class RaiseCrossDispatchDeliveryNote
     /**
      * Raises the delivery note of a submitted order in another company's warehouse: the whole order or nothing.
      * Reached from SendOrderToWarehouse's routing (INI-485) and from staff through SendOrderToOtherWarehouse, which
-     * checks the shop's list and the office holds first. An order that already has a live note at home is refused here;
-     * taking it over from the home warehouse is a later step.
+     * checks the shop's list and the office holds first. An order that already has a live note is refused here;
+     * MoveOrderToWarehouse cancels it first, and a moved order sends no second confirmation.
      *
      * @throws \Illuminate\Validation\ValidationException with the resolver's refusals
      * @throws \Throwable
      */
-    public function handle(Order $order, Organisation $dispatcher): DeliveryNote
+    public function handle(Order $order, Organisation $dispatcher, bool $moved = false): DeliveryNote
     {
-        return DB::transaction(function () use ($order, $dispatcher) {
+        return DB::transaction(function () use ($order, $dispatcher, $moved) {
             $order = Order::lockForUpdate()->findOrFail($order->id);
 
             $refusals = ResolveCrossDispatch::run($order, $dispatcher)['refusals'];
@@ -53,7 +53,7 @@ class RaiseCrossDispatchDeliveryNote
                 throw ResolveCrossDispatch::refusal($refusals);
             }
 
-            $deliveryNote = SendOrderToWarehouse::make()->action($order, [], dispatcher: $dispatcher);
+            $deliveryNote = SendOrderToWarehouse::make()->action($order, [], dispatcher: $dispatcher, moved: $moved);
 
             if (!$deliveryNote?->isCrossDispatch()) {
                 throw ResolveCrossDispatch::refusal([['reason' => CrossDispatchRefusalEnum::ORDER_HELD->value]]);

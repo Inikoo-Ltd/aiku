@@ -26431,5 +26431,11 @@
     "only :warehouse can ship the whole order, send it there or home": "tylko magazyn :warehouse może wysłać całe zamówienie, wyślij je tam lub z własnego magazynu",
     "Can not be sent to the warehouse yet": "Jeszcze nie można wysłać do magazynu",
     "Send to warehouse anyway": "Wyślij do magazynu mimo to",
-    "Send it to the warehouse without waiting, the warehouse note will say who did it": "Wyślij do magazynu bez czekania, w notatce dla magazynu będzie, kto to zrobił"
+    "Send it to the warehouse without waiting, the warehouse note will say who did it": "Wyślij do magazynu bez czekania, w notatce dla magazynu będzie, kto to zrobił",
+    "Bring it back home": "Przenieś z powrotem do swojego magazynu",
+    "Dispatch from :warehouse": "Wyślij z :warehouse",
+    "Ships from :warehouse": "Wysyłka z :warehouse",
+    "The order will ship from :warehouse again. The customer is not told.": "Zamówienie zostanie znów wysłane z :warehouse. Klient nie zostanie powiadomiony.",
+    "The whole order will ship from :warehouse. The customer is not told and gets the same invoice.": "Całe zamówienie zostanie wysłane z :warehouse. Klient nie zostanie powiadomiony i otrzyma tę samą fakturę.",
+    "This delivery note has just been cancelled.": "To wydanie zostało właśnie anulowane."
 }

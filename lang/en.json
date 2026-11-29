@@ -26956,5 +26956,11 @@
     "only :warehouse can ship the whole order, send it there or home": "only :warehouse can ship the whole order, send it there or home",
     "Can not be sent to the warehouse yet": "Can not be sent to the warehouse yet",
     "Send to warehouse anyway": "Send to warehouse anyway",
-    "Send it to the warehouse without waiting, the warehouse note will say who did it": "Send it to the warehouse without waiting, the warehouse note will say who did it"
+    "Send it to the warehouse without waiting, the warehouse note will say who did it": "Send it to the warehouse without waiting, the warehouse note will say who did it",
+    "Bring it back home": "Bring it back home",
+    "Dispatch from :warehouse": "Dispatch from :warehouse",
+    "Ships from :warehouse": "Ships from :warehouse",
+    "The order will ship from :warehouse again. The customer is not told.": "The order will ship from :warehouse again. The customer is not told.",
+    "The whole order will ship from :warehouse. The customer is not told and gets the same invoice.": "The whole order will ship from :warehouse. The customer is not told and gets the same invoice.",
+    "This delivery note has just been cancelled.": "This delivery note has just been cancelled."
 }

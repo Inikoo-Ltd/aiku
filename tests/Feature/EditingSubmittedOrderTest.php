@@ -1371,6 +1371,126 @@ test('the ordering company\'s staff reach a note worked in another company\'s wa
     $this->actingAs($this->user);
 });
 
+test('staff move a whole order to another company\'s warehouse and bring it back, only while nobody has touched its note, and a refusal leaves it as it was', function () {
+    [$order, $dispatcher, $sko, , $orgPartner] = crossDispatchOrder($this, 10);
+    $move    = fn ($order, $target) => \App\Actions\Ordering\Order\UpdateState\MoveOrderToWarehouse::make()->handle($order->fresh(), $target, $this->user);
+    $options = fn ($order) => \App\Actions\Ordering\Order\UpdateState\MoveOrderToWarehouse::make()->options($order->fresh());
+    $moves   = fn ($order) => array_column($options($order)['moves'] ?? [], 'name');
+    $live    = fn ($order) => $order->fresh()->deliveryNotes()->where('delivery_notes.state', '!=', DeliveryNoteStateEnum::CANCELLED)->get();
+    $patch   = fn ($order, $target) => $this->patch(route('grp.models.order.state.move-to-warehouse', [$order->id, $target->id]));
+    $refused = function ($order, $target, string $reason) use ($move, $live) {
+        $before = [$order->fresh()->state, $live($order)->map->only(['id', 'reference', 'state', 'organisation_id'])->all()];
+        expect(fn () => $move($order, $target))->toThrow(\Illuminate\Validation\ValidationException::class, $reason)
+            ->and([$order->fresh()->state, $live($order)->map->only(['id', 'reference', 'state', 'organisation_id'])->all()])->toEqual($before);
+    };
+
+    expect($options($order))->toMatchArray(['ships_from' => null])
+        ->and($moves($order))->toContain($dispatcher->name);
+    $refused($order, $this->organisation, 'same_organisation');
+
+    actingAsUserWithOnlyPermissions(userWithOnlyPermissions($this->organisation, ["orders.{$this->shop->id}.view"]), ["orders.{$this->shop->id}.view"]);
+    $patch($order, $dispatcher)->assertForbidden();
+    userWithOnlyPermissions($this->organisation, ["orders.{$this->shop->id}.edit"]);
+    $staleOrder = $order->fresh();
+    $patch($order, $dispatcher)->assertSessionHasNoErrors();
+    $this->actingAs($this->user);
+    $crossNote = $live($order)->sole();
+    expect([$crossNote->organisation_id, $crossNote->reference, $order->fresh()->state])->toBe([$dispatcher->id, $order->reference, OrderStateEnum::IN_WAREHOUSE])
+        ->and($options($order)['ships_from'])->toBe($dispatcher->name)
+        ->and($moves($order))->toBe([$this->organisation->name])
+        ->and(SendOrderToWarehouse::make()->action($staleOrder, []))->toBeNull()
+        ->and($live($order)->sole()->id)->toBe($crossNote->id);
+    $refused($order, $dispatcher, 'same_organisation');
+
+    $crossNote->update(['contact_name' => 'New Contact', 'shipping_notes' => 'Ring twice', 'internal_notes' => 'Regular']);
+    $address = $crossNote->deliveryAddress->only(['address_line_1', 'address_line_2', 'sorting_code', 'postal_code', 'locality', 'dependent_locality', 'administrative_area', 'country_id']);
+    \App\Actions\Dispatching\DeliveryNote\UpdateDeliveryNoteDeliveryAddress::make()->handle($crossNote, ['address' => ['address_line_1' => 'Corrected Street 9'] + $address]);
+    $order->fresh()->updateQuietly(['sales_channel_id' => \App\Models\Ordering\SalesChannel::where('group_id', $this->group->id)->where('type', \App\Enums\Ordering\SalesChannel\SalesChannelTypeEnum::PHONE)->value('id')]);
+    expect($order->fresh()->salesChannel->type)->toBe(\App\Enums\Ordering\SalesChannel\SalesChannelTypeEnum::PHONE);
+    \App\Actions\Comms\Email\SendNewOrderEmailToCustomer::shouldNotRun();
+    \App\Actions\Comms\Email\SendNewOrderEmailToSubscribers::shouldNotRun();
+
+    UpdateCrossDispatchSettings::make()->action($orgPartner->refresh(), $dispatcher, ['enabled' => false]);
+    $move($order, $this->organisation);
+    $homeNote = $live($order)->sole();
+    expect([$homeNote->organisation_id, $homeNote->reference, $homeNote->deliveryAddress->address_line_1, $homeNote->contact_name, $homeNote->shipping_notes, $homeNote->internal_notes, $order->fresh()->state])
+        ->toBe([$this->organisation->id, $order->reference, 'Corrected Street 9', 'New Contact', 'Ring twice', 'Regular', OrderStateEnum::IN_WAREHOUSE])
+        ->and($crossNote->fresh()->state)->toBe(DeliveryNoteStateEnum::CANCELLED)
+        ->and($moves($order))->not->toContain($dispatcher->name);
+    $refused($order, $dispatcher, 'not_enabled');
+    UpdateCrossDispatchSettings::make()->action($orgPartner->refresh(), $dispatcher, ['enabled' => true]);
+
+    $sko->updateQuietly(['quantity_available' => 1]);
+    $refused($order, $dispatcher, 'not_enough_stock');
+    $sko->updateQuietly(['quantity_available' => 1000]);
+
+    UpdateCrossDispatchSettings::make()->action($orgPartner->refresh(), $this->organisation, ['allow_customs_crossing' => false]);
+    $sameTerritory               = \App\Models\Helpers\Country::where('code', 'SK')->first();
+    $warehouse                   = $dispatcher->warehouses()->orderBy('id')->first();
+    $warehouseAddressId          = $warehouse->address_id;
+    $slovakAddress               = $this->shop->address->replicate();
+    $slovakAddress->country_id   = $sameTerritory->id;
+    $slovakAddress->country_code = 'SK';
+    $slovakAddress->save();
+    $warehouse->updateQuietly(['address_id' => $slovakAddress->id]);
+    $warehouseCountry = ResolveCrossDispatch::warehouseCountryCode($dispatcher->fresh());
+    $otherTerritory   = \App\Models\Helpers\Country::where('code', 'US')->first();
+    $orderAddress     = $order->fresh()->deliveryAddress;
+    $orderCountry     = $orderAddress->only(['country_id', 'country_code']);
+    $orderAddress->updateQuietly(['country_id' => $sameTerritory->id, 'country_code' => $sameTerritory->code]);
+    \App\Actions\Dispatching\DeliveryNote\UpdateDeliveryNoteDeliveryAddress::make()->handle($homeNote->fresh(), ['address' => ['address_line_1' => 'Corrected Street 9', 'country_id' => $otherTerritory->id] + $address]);
+    expect(ResolveCrossDispatch::crossesCustomsBorderBetween($warehouseCountry, $sameTerritory->code))->toBeFalse();
+    $refused($order, $dispatcher, 'customs_crossing');
+    UpdateCrossDispatchSettings::make()->action($orgPartner->refresh(), $this->organisation, ['allow_customs_crossing' => true]);
+    $orderAddress->updateQuietly($orderCountry);
+    $warehouse->updateQuietly(['address_id' => $warehouseAddressId]);
+
+    $homeNote = $homeNote->fresh();
+    $item     = $homeNote->deliveryNoteItems()->first();
+    $item->updateQuietly(['quantity_waiting_crm' => 1]);
+    $refused($order, $dispatcher, 'picked');
+    expect($options($order))->toBeNull();
+    $item->updateQuietly(['quantity_waiting_crm' => 0]);
+
+    \App\Actions\Dispatching\DeliveryNote\UpdateState\UpdateDeliveryNoteStateToInQueue::make()->action($homeNote->fresh(), $this->user);
+    $stale       = fn () => \App\Models\Dispatching\DeliveryNote::find($homeNote->id);
+    $staleCancel = $stale();
+    [$staleStart, $staleQueue, $staleUnassign, $stalePick] = [$stale(), $stale(), $stale(), $stale()];
+    $move($order, $dispatcher);
+    $start = '\App\Actions\Dispatching\DeliveryNote\UpdateState\\';
+    foreach ([
+        fn () => ($start.'StartHandlingDeliveryNote')::make()->action($staleStart, $this->user),
+        fn () => ($start.'UpdateDeliveryNoteStateToInQueue')::make()->action($staleQueue, $this->user),
+        fn () => ($start.'UpdateDeliveryNoteStateToUnassigned')::make()->handle($staleUnassign),
+        fn () => ($start.'PickDeliveryNoteAsEmployee')::make()->handle($stalePick, userWithOnlyPermissions($dispatcher, ["org-admin.$dispatcher->id"])),
+        fn () => ($start.'CancelDeliveryNote')::make()->action($staleCancel, $this->user),
+        fn () => ($start.'UpdateDeliveryNoteStateToUnassigned')::make()->handle($stale()),
+        fn () => ($start.'PickDeliveryNoteAsEmployee')::make()->handle($stale(), $this->user),
+    ] as $revive) {
+        expect($revive)->toThrow(\Illuminate\Validation\ValidationException::class, 'just been cancelled');
+    }
+    $this->actingAs($this->user);
+    expect($homeNote->fresh()->state)->toBe(DeliveryNoteStateEnum::CANCELLED)
+        ->and($homeNote->fresh()->picker_user_id)->toBe($this->user->id)
+        ->and($order->fresh()->state)->toBe(OrderStateEnum::IN_WAREHOUSE);
+
+    $crossNote = $live($order)->sole();
+    $gated     = Product::whereIn('id', $order->transactions()->where('model_type', 'Product')->pluck('model_id'))->first();
+    $homeSkos  = $gated->orgStocks->mapWithKeys(fn ($orgStock) => [$orgStock->id => ['quantity' => $orgStock->pivot->quantity]])->all();
+    $gated->orgStocks()->detach();
+    $refused($order, $this->organisation, 'order_held');
+    $gated->orgStocks()->sync($homeSkos);
+
+    $attach    = \App\Models\Dispatching\Shipment::create(['group_id' => $crossNote->group_id, 'organisation_id' => $crossNote->organisation_id, 'shop_id' => $crossNote->shop_id, 'customer_id' => $crossNote->customer_id, 'shipper_id' => shipperOf($dispatcher)->id, 'reference' => Str::random(8), 'tracking' => Str::random(8)]);
+    $crossNote->shipments()->attach($attach->id);
+    $refused($order, $this->organisation, 'shipment_exists');
+    $crossNote->shipments()->detach($attach->id);
+
+    \App\Actions\Dispatching\DeliveryNote\UpdateState\StartHandlingDeliveryNote::make()->action(\App\Models\Dispatching\DeliveryNote::find($crossNote->id), $this->user);
+    expect(fn () => $move($order, $this->organisation))->toThrow(\Illuminate\Validation\ValidationException::class)
+        ->and($live($order)->sole()->id)->toBe($crossNote->id);
+});
+
 test('a note is told apart as cross dispatched however it was loaded, and a home note never reads as one', function () {
     [$order, $dispatcher] = crossDispatchOrder($this, 10);
     $crossNote = \App\Actions\Dispatching\CrossDispatch\RaiseCrossDispatchDeliveryNote::run($order, $dispatcher);

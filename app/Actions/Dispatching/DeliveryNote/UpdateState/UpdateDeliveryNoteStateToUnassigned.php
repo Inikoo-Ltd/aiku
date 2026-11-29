@@ -25,6 +25,7 @@ class UpdateDeliveryNoteStateToUnassigned extends OrgAction
     use WithDeliveryNoteWorkAuthorisation;
     use WithActionUpdate;
     use HasDeliveryNoteHydrators;
+    use WithCancelledMeanwhileGuard;
 
     /**
      * @throws \Throwable
@@ -38,6 +39,7 @@ class UpdateDeliveryNoteStateToUnassigned extends OrgAction
 
 
         $deliveryNote = DB::transaction(function () use ($deliveryNote, $modelData) {
+            $this->ensureNotCancelledMeanwhile($deliveryNote);
             UpdateDeliveryNote::run($deliveryNote, $modelData);
 
             DB::table('delivery_note_items')

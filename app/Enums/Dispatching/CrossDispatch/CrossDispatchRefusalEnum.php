@@ -28,6 +28,7 @@ enum CrossDispatchRefusalEnum: string
     case LOCKED_SHIPPER = 'locked_shipper';
     case REPLACEMENT = 'replacement';
     case PICKED = 'picked';
+    case SHIPMENT_EXISTS = 'shipment_exists';
     case CUSTOMS_CROSSING = 'customs_crossing';
     case FILL_TO_ORDER = 'fill_to_order';
     case PRODUCT_WITHOUT_SKO = 'product_without_sko';
