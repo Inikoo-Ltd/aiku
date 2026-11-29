@@ -51,7 +51,7 @@ class GetRetinaDropshippingCustomerSalesChannelNavigation
                     'parameters' => [$customerSalesChannel->slug]
                 ],
                 'right_label' => [
-                    'number'        => $customerSalesChannel->number_portfolios - ($customerSalesChannel->number_inactive_portfolios ?? $customerSalesChannel->portfolios()->where('status', false)->count()),
+                    'number'        => $customerSalesChannel->number_portfolios,
                     'class'        => 'text-white',
                 ],
 

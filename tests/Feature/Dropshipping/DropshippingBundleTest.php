@@ -953,3 +953,25 @@ test('a bundle is copied to another channel of the customer as an unlisted bundl
         ->toBe([$this->product->id => 1.0, $this->secondProduct->id => 2.0])
         ->and($bundle->refresh()->customer_sales_channel_id)->toBe($this->customerSalesChannel->id);
 });
+
+test('my products badge counts the channel products still listed after a bundle is deleted', function () {
+    $channel = StoreCustomerSalesChannel::make()->action(
+        $this->customer,
+        $this->group->platforms()->where('type', PlatformTypeEnum::MANUAL)->first(),
+        ['reference' => 'badge_after_deleted_bundle_channel']
+    );
+
+    $bundle = StoreBundle::make()->action($channel, [
+        'products' => [
+            ['product_id' => $this->product->id, 'quantity' => 1],
+        ],
+    ]);
+    DeleteBundle::make()->handle($bundle);
+    \App\Actions\Dropshipping\CustomerSalesChannel\Hydrators\CustomerSalesChannelsHydratePortfolios::run($channel);
+
+    $channel->refresh();
+    $badge = \App\Actions\Retina\UI\Layout\GetRetinaDropshippingCustomerSalesChannelNavigation::run($channel)['portfolios']['right_label']['number'];
+
+    expect($channel->portfolios()->where('status', false)->exists())->toBeTrue()
+        ->and($badge)->toBe($channel->portfolios()->where('status', true)->count());
+});
