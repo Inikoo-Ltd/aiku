@@ -528,6 +528,81 @@ test('editing a bundle keeps exactly the pictures chosen, so a replaced componen
         ->and($bundleProduct->image_id)->toBe($newCandle->id);
 });
 
+test('a bundle keeps the pictures its customer chose when it is saved or its trade unit photos are copied again', function () {
+    $storeImage = function (string $name) {
+        $path = tempnam(sys_get_temp_dir(), 'bundle').'.png';
+        imagepng(imagecreatetruecolor(2, 2), $path);
+
+        return \App\Actions\Helpers\Media\StoreMediaFromFile::run($this->product, [
+            'path'         => $path,
+            'originalName' => $name,
+            'extension'    => 'png',
+            'checksum'     => md5($name.md5_file($path)),
+        ], 'products', 'image');
+    };
+
+    $stockPhoto    = $storeImage('stock-photo.png');
+    $customerImage = $storeImage('customer-image.png');
+
+    $this->tradeUnit->images()->sync([$stockPhoto->id => ['scope' => 'photo', 'group_id' => $this->group->id, 'data' => '{}']]);
+    $this->tradeUnit->updateQuietly(['image_id' => $stockPhoto->id, 'front_image_id' => $stockPhoto->id]);
+
+    $bundle = StoreBundle::make()->action($this->customerSalesChannel, [
+        'name'     => 'Own Pictures Bundle',
+        'products' => [
+            ['product_id' => $this->product->id, 'quantity' => 1],
+        ],
+    ]);
+    $bundleProduct = $bundle->bundleable;
+
+    \App\Actions\Catalogue\Product\CloneProductImagesFromTradeUnits::run($bundleProduct->refresh());
+    expect($bundleProduct->refresh()->is_single_trade_unit)->toBeTrue()
+        ->and($bundleProduct->images()->pluck('media.id')->all())->toBe([$stockPhoto->id])
+        ->and($bundleProduct->image_id)->toBe($stockPhoto->id);
+
+    $bundleProduct->updateQuietly(['left_image_id' => $stockPhoto->id]);
+    UpdateBundle::make()->action($bundle, ['images' => [['id' => $stockPhoto->id, 'is_main' => true]]]);
+    expect($bundleProduct->refresh()->left_image_id)->toBe($stockPhoto->id)
+        ->and($bundleProduct->front_image_id)->toBe($stockPhoto->id);
+
+    $payloadItems = [['bundle_item_id' => $bundle->items()->first()->id, 'quantity' => 1]];
+
+    UpdateBundle::make()->action($bundle, [
+        'rrp'          => 16.99,
+        'payloadItems' => $payloadItems,
+        'images'       => [['id' => $customerImage->id, 'is_main' => true]],
+    ]);
+    expect($bundleProduct->refresh()->images()->pluck('media.id')->all())->toBe([$customerImage->id])
+        ->and($bundleProduct->image_id)->toBe($customerImage->id);
+
+    UpdateBundle::make()->action($bundle->refresh(), ['rrp' => 17.99, 'payloadItems' => $payloadItems]);
+    \App\Actions\Catalogue\Product\CloneProductImagesFromTradeUnits::run($bundleProduct->refresh());
+    expect($bundleProduct->refresh()->images()->pluck('media.id')->all())->toBe([$customerImage->id])
+        ->and($bundleProduct->image_id)->toBe($customerImage->id);
+
+    expect($bundleProduct->front_image_id)->toBeNull()
+        ->and($bundleProduct->left_image_id)->toBeNull();
+
+    $tickedAiImage   = $storeImage('ticked-ai.png');
+    $untickedAiImage = $storeImage('unticked-ai.png');
+    $bundleProduct->images()->attach([$tickedAiImage->id, $untickedAiImage->id], ['scope' => 'images', 'group_id' => $this->group->id, 'data' => '{}']);
+    UpdateBundle::make()->action($bundle->refresh(), [
+        'images' => [['id' => $customerImage->id, 'is_main' => true], ['id' => $tickedAiImage->id]],
+    ]);
+    expect($bundleProduct->orderedImages()->pluck('id')->all())->toBe([$customerImage->id, $tickedAiImage->id]);
+
+    UpdateBundle::make()->action($bundle->refresh(), ['images' => [['id' => $customerImage->id, 'is_main' => true]]]);
+    $bundleProduct->refresh();
+
+    $bundleProduct->images()->attach($stockPhoto->id, ['scope' => 'photo', 'group_id' => $this->group->id, 'data' => '{}']);
+    $copy = \App\Actions\Dropshipping\Bundle\DuplicateBundle::make()->action($bundle->refresh());
+    expect($copy->bundleable->images()->pluck('media.id')->sort()->values()->all())->toBe([$stockPhoto->id, $customerImage->id])
+        ->and($copy->bundleable->image_id)->toBe($customerImage->id);
+
+    $this->tradeUnit->images()->detach();
+    $this->tradeUnit->updateQuietly(['image_id' => null, 'front_image_id' => null]);
+});
+
 test('a component swapped for another one moves the bundle portfolio sku to the new component set', function () {
     $channel = StoreCustomerSalesChannel::make()->action(
         $this->customer,
