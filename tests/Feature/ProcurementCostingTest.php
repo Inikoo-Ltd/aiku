@@ -379,6 +379,8 @@ test('every organisation and group top menu subsection carries a label', functio
         'accounting: grp.org.accounting.balances.index',
         'procurement: grp.org.procurement.dashboard',
         'procurement: grp.org.procurement.settings.edit',
+        'verba: grp.chat.staff.reports',
+        'verba: grp.chat.staff.settings.index',
     ];
     $unlabelled       = function (array $navigation) use ($iconOnlyByDesign) {
         return collect($navigation)
