@@ -489,6 +489,8 @@ const modalBulkEditPrice = ref(false)
 const selectedEditProduct = ref([])
 
 const openBulkEditModal = () => {
+	bulkEditPriceErrors.value = []
+	bulkEditPricePartlySaved.value = false
 	modalBulkEditPrice.value = true
 }
 
@@ -931,38 +933,37 @@ const switchBulkPricingMode = (mode) => {
 	bulkUpdatePriceData.value = { pricing_type: mode, pricing_value: 0 }
 }
 
+const bulkEditPriceErrors = ref<string[]>([])
+const bulkEditPricePartlySaved = ref(false)
+
 const submitBulkEditPrice = async (type) => {
 	loadingAction.value.push("bulk-edit")
+	bulkEditPriceErrors.value = []
+	bulkEditPricePartlySaved.value = false
 
 	try {
-		const url = route(`retina.models.portfolios.update_new_product_price.${type}`)
-		const data = { items: selectedProducts.value, ...bulkUpdatePriceData.value }
-
-		const response = await axios({
-			method: "post",
-			url,
-			data: data,
+		await axios.post(route(`retina.models.portfolios.update_new_product_price.${type}`), {
+			items: selectedProducts.value,
+			...bulkUpdatePriceData.value,
 		})
 
 		debReloadPage()
 		onSuccessEditCheckmark()
-		bulkUpdatePriceData.value = {}
+		bulkUpdatePriceData.value = { pricing_type: "percent", pricing_value: 0 }
 		modalBulkEditPrice.value = false
-
-		notify({
-			title: ctrans(
-				"Your edits was successfully submitted and still processed in background."
-			),
-			text: ctrans("Please wait for a few minutes to update the product"),
-			type: "success",
-		})
 	} catch (error: any) {
-		onFailedEditCheckmark(error)
+		const errors = error?.response?.data?.errors
+		bulkEditPriceErrors.value = errors
+			? Object.values(errors).flat() as string[]
+			: [ctrans("Something went wrong. Please try again.")]
+
+		if (errors?.products) {
+			bulkEditPricePartlySaved.value = true
+			debReloadPage()
+		}
 	} finally {
 		loadingAction.value = []
 	}
-
-	loadingAction.value = []
 }
 
 // Watch for changes to the creation date
@@ -2170,6 +2171,15 @@ const layout = inject("layout", layoutStructure)
 			<div v-else class="mt-3 min-h-[44px] flex items-center text-sm text-gray-500">
 				{{ ctrans("The selected products keep their eBay price as it is. We will not update them, even when the RRP changes.") }}
 			</div>
+		</div>
+
+		<div v-if="bulkEditPriceErrors.length" role="alert" class="mt-3 text-xs text-red-500">
+			<div v-if="bulkEditPricePartlySaved && bulkEditPriceErrors.length < selectedProducts.length" class="font-semibold">
+				{{ ctrans("These products had a problem. The other selected products were saved.") }}
+			</div>
+			<ul class="mt-1 max-h-48 space-y-1 overflow-y-auto">
+				<li v-for="message in bulkEditPriceErrors" :key="message">{{ message }}</li>
+			</ul>
 		</div>
 
 		<div class="mt-3 flex gap-2">

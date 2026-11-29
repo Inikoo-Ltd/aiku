@@ -37,6 +37,7 @@ use App\Actions\Dropshipping\Ebay\StoreEbayUser;
 use App\Actions\Dropshipping\Ebay\UpdateEbayUserData;
 use App\Actions\Dropshipping\Ebay\UpdateReturnPolicyEbayUser;
 use App\Actions\Dropshipping\Ebay\UpdateShippingPolicyEbayUser;
+use App\Actions\Dropshipping\CustomerSalesChannel\StoreCustomerSalesChannel;
 use App\Actions\Dropshipping\Portfolio\StorePortfolio;
 use App\Actions\Dropshipping\WooCommerce\Product\UpdateInventoryInEbayPortfolio;
 use App\Actions\Maintenance\Dropshipping\SyncEbayChannelPoliciesFromEbay;
@@ -1703,6 +1704,35 @@ test('a draft whose price eBay refuses is not published by Save & Publish', func
     expect(fn () => UpdateAndUploadRetinaPortfolioToCurrentChannel::make()->handle($portfolio, ['customer_price' => '0.10'], true))
         ->toThrow(ValidationException::class);
     expect($portfolio->refresh()->customer_price)->toEqual($priceBefore);
+});
+
+test('bulk Save & Publish names the products eBay refuses and saves the others', function () {
+    $ebayUser = ebayChannel($this);
+    $refused  = listedEbayPortfolio($this, $ebayUser);
+    $refused->item->update(['rrp' => 10]);
+    $priceBefore = $refused->refresh()->customer_price;
+
+    $secondChannel = StoreCustomerSalesChannel::make()->action($refused->customer, $refused->platform, ['reference' => 'ebay-bulk-second']);
+    $accepted      = StorePortfolio::make()->action($secondChannel, $refused->item, []);
+
+    fakeEbay($this, [
+        '/bulk_update_price_quantity' => ['responses' => [['statusCode' => 400, 'errors' => [['errorId' => 25004, 'message' => 'has an invalid quantity']]]]],
+        '/sell/inventory/v1/offer'    => ebayOfferRoutes(),
+    ]);
+
+    \App\Actions\Web\Website\UI\DetectWebsiteFromDomain::mock()->shouldReceive('handle')->andReturn(\App\Actions\Web\Website\LaunchWebsite::make()->action(createWebsite($this->shop)));
+    $this->actingAs(\App\Actions\CRM\WebUser\StoreWebUser::make()->action($refused->customer, ['username' => 'bulk-'.Str::random(6), 'email' => Str::random(6).'@testmail.com', 'password' => 'test']), 'retina');
+
+    $errors = $this->postJson(route('retina.models.portfolios.update_new_product_price.publish'), [
+        'items'         => [$refused->id, $accepted->id],
+        'pricing_type'  => 'percent',
+        'pricing_value' => 50,
+    ])->assertStatus(422)->json('errors.products');
+
+    expect($errors)->toHaveCount(1)
+        ->and($errors[0])->toStartWith($refused->item_code.': ')->toContain('has no stock')
+        ->and($refused->refresh()->customer_price)->toEqual($priceBefore)
+        ->and((float) $accepted->refresh()->customer_price)->toBe(15.0);
 });
 
 test('publishing a draft eBay refuses explains the seller registration problem', function () {
