@@ -8,6 +8,7 @@
 
 namespace App\Models\Chat;
 
+use App\Actions\Tasks\GetAikuAssistant;
 use App\Models\SysAdmin\User;
 use App\Models\Tasks\StaffTask;
 use Illuminate\Database\Eloquent\Model;
@@ -136,6 +137,14 @@ class StaffConversation extends Model
     public function isActiveParticipant(User $user): bool
     {
         return $this->activeParticipants()->where('users.id', $user->id)->exists();
+    }
+
+    /**
+     * A direct message with the Aiku assistant carries notifications only: the person reads it and cannot answer.
+     */
+    public function isBotDirect(): bool
+    {
+        return $this->type === 'dm' && $this->participants->contains('username', GetAikuAssistant::USERNAME);
     }
 
     public function canBeWrittenToBy(User $user): bool
