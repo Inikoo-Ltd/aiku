@@ -19,7 +19,7 @@ Cuando las llamadas están configuradas, el botón de teléfono **Quick call** e
 
 <h2 id="calling">Llamar desde un V·D</h2>
 
-Abre un mensaje directo con un compañero. Arriba están los botones **Call** (voz), **Video call** y, si tu navegador puede compartir pantalla, **Call and share your screen**. La pestaña **News** también tiene **Call** y **Video call**: escribe un nombre y empieza la llamada.
+Abre un mensaje directo con un compañero. Arriba están los botones **Call** (voz), **Video call** y, si tu navegador puede compartir pantalla, **Call and share your screen**. La pestaña **V·Home** también tiene **Call** y **Video call**: escribe un nombre y empieza la llamada.
 
 El teléfono de tu compañero suena durante 30 segundos. Si nadie contesta, la llamada se corta sola y verá **Missed call** en vuestro chat.
 
@@ -43,7 +43,7 @@ Las barras de cada imagen muestran la conexión: excelente, buena, débil o perd
 
 Una llamada con más de un compañero, o con alguien de fuera de la empresa, usa un enlace de reunión:
 
-- **Antes de la llamada:** **Verba → News → New meeting link**. El enlace se copia por ti; pégalo donde invites a la gente. Funciona hasta que pasan 30 días sin usarse, o hasta que quien lo creó lo termina con **End this meeting link for good** en la página del enlace.
+- **Antes de la llamada:** **Verba → V·Home → New meeting link**. El enlace se copia por ti; pégalo donde invites a la gente. Funciona hasta que pasan 30 días sin usarse, o hasta que quien lo creó lo termina con **End this meeting link for good** en la página del enlace.
 - **Durante una llamada:** **Copy meeting link** da un enlace solo para esta llamada. En una llamada directa, espera a que la contesten.
 
 Los compañeros que abren el enlace con la sesión iniciada entran directamente (**Join** o **Join with camera**). Un invitado escribe **Your name** y pulsa **Ask to join**. Alguien de la reunión ve que quiere entrar y pulsa **Admit** o **Deny**. **Lock** impide que llame nadie nuevo; **Remove** saca a un invitado.
@@ -66,7 +66,7 @@ Después, el **Aiku assistant** te envía un V·D: **Summary of your call**, con
 <ul>
 <li><b>Llamada rápida:</b> botón de teléfono arriba a la derecha → nombre → teléfono verde.</li>
 <li><b>Llamar desde un chat:</b> <b>Verba → V·Ds</b> → abre el chat → <b>Call</b> / <b>Video call</b> / <b>Call and share your screen</b>.</li>
-<li><b>Enlace de reunión:</b> <b>Verba → News → New meeting link</b>; en una llamada, <b>Copy meeting link</b>.</li>
+<li><b>Enlace de reunión:</b> <b>Verba → V·Home → New meeting link</b>; en una llamada, <b>Copy meeting link</b>.</li>
 <li><b>Llamadas perdidas:</b> <b>Verba → Calls</b> → <b>Missed</b> → <b>Call back</b>.</li>
 <li><b>Grabar:</b> en la ventana de la llamada → <b>Record</b> → <b>Start recording</b>.</li>
 </ul>

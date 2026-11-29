@@ -26,7 +26,7 @@ Click **Verba** in the left menu. The tabs along the top are:
 
 | Tab | What it is | Guide |
 | --- | --- | --- |
-| **News** | Highlights from your chats and channels this week, your recent chats, and buttons to start a Verb, a private V·Desk or a call. | [News](/docs/verba-news) |
+| **V·Home** | Highlights from your chats and channels this week, your recent chats, and buttons to start a Verb, a private V·Desk or a call. | [V·Home](/docs/verba-news) |
 | **V·Desks** | Every channel, public and private. | [V·Desks](/docs/verba-v-desks) |
 | **V·Ds** | Direct messages and group chats. | [Private V·Desks and V·Ds](/docs/verba-verbations-and-v-ds) |
 | **Calls** | Your calls, missed ones included. | [Calls](/docs/verba-calls) |
@@ -77,7 +77,7 @@ If you see the **Analytics** tab, it shows Verbs sent, people writing, typical r
 <aside class="wayfinder"><strong>Where to click in aiku</strong>
 <ul>
 <li><b>Open Verba:</b> left menu → <b>Verba</b>.</li>
-<li><b>Tabs:</b> <b>News</b>, <b>V·Desks</b>, <b>V·Ds</b>, <b>Calls</b>, <b>Analytics</b>, and <b>Settings</b> for Verba admins.</li>
+<li><b>Tabs:</b> <b>V·Home</b>, <b>V·Desks</b>, <b>V·Ds</b>, <b>Calls</b>, <b>Analytics</b>, and <b>Settings</b> for Verba admins.</li>
 <li><b>Hide a public V·Desk from lists:</b> <b>Verba → Settings</b> → pick organisations, or <b>Hidden</b>.</li>
 <li><b>Call someone fast:</b> phone button at the top right → <b>Find a colleague</b> → green phone.</li>
 <li><b>Jump anywhere:</b> <b>Ctrl + J</b> / <b>⌘ J</b>.</li>

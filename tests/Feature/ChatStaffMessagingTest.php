@@ -2186,10 +2186,10 @@ test('Verba lives at /vx, /chat/staff redirects there permanently keeping the pa
     actingAs($this->user)->get(str_replace('/vx', '/chat/staff', $base))->assertStatus(301)->assertRedirect($base);
 
     $navigation = App\Actions\UI\Grp\Layout\GetGroupNavigation::make()->handle($this->user);
-    $verba      = collect($navigation['verba']['topMenu']['subSections'])->pluck('label')->all();
+    $verba      = collect($navigation['verba']['topMenu']['subSections'])->map(fn (array $subSection) => $subSection['label'] ?? $subSection['tooltip'])->all();
     $chat       = collect($navigation['chat']['topMenu']['subSections'])->pluck('label')->all();
 
-    expect($verba)->toBe([__('News'), 'V·Desks', 'V·Ds', ...(App\Models\Chat\StaffCall::isEnabled() ? [__('Calls')] : []), __('Analytics'), ...(App\Models\Chat\StaffMessageAccessRequest::isOwnGroupAdmin($this->user) ? [__('Message access')] : []), ...($this->user->authTo('verba-admin') ? [__('Settings')] : [])])
+    expect($verba)->toBe(['V·Home', 'V·Desks', 'V·Ds', ...(App\Models\Chat\StaffCall::isEnabled() ? [__('Calls')] : []), __('Analytics'), ...($this->user->authTo('verba-admin') || App\Models\Chat\StaffMessageAccessRequest::isOwnGroupAdmin($this->user) ? [__('Settings')] : [])])
         ->and($chat)->not->toContain(__('Verba'));
 });
 

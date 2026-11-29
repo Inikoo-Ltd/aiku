@@ -14,6 +14,7 @@ use App\Actions\UI\WithInertia;
 use App\Enums\SysAdmin\Authorisation\GroupPermissionsEnum;
 use App\InertiaTable\InertiaTable;
 use App\Models\Chat\SlackChannel;
+use App\Models\Chat\StaffMessageAccessRequest;
 use App\Models\Helpers\Audit;
 use App\Models\SysAdmin\User;
 use App\Models\SysAdmin\Group;
@@ -116,6 +117,7 @@ class IndexVerbaChannelSettings extends OrgAction
                 ],
                 'organisations' => Organisation::where('group_id', $this->group->id)->orderBy('name')->get(['id', 'name'])->map(fn (Organisation $organisation) => ['id' => $organisation->id, 'name' => $organisation->name]),
                 'channels'      => JsonResource::collection($channels),
+                'canOpenMessageAccess' => StaffMessageAccessRequest::isOwnGroupAdmin($request->user()),
             ]
         )->table($this->tableStructure());
     }

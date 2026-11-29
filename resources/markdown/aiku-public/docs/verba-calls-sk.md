@@ -19,7 +19,7 @@ Keď sú hovory nastavené, tlačidlo telefónu **Quick call** je vpravo hore na
 
 <h2 id="calling">Volanie z V·D</h2>
 
-Otvorte priamu správu s jedným kolegom. Navrchu sú tlačidlá **Call** (hlasový), **Video call** a, ak váš prehliadač vie zdieľať obrazovku, **Call and share your screen**. Záložka **News** má tiež **Call** a **Video call**: napíšte meno a hovor sa začne.
+Otvorte priamu správu s jedným kolegom. Navrchu sú tlačidlá **Call** (hlasový), **Video call** a, ak váš prehliadač vie zdieľať obrazovku, **Call and share your screen**. Záložka **V·Home** má tiež **Call** a **Video call**: napíšte meno a hovor sa začne.
 
 Kolegovi telefón zvoní 30 sekúnd. Ak nikto nezodvihne, hovor sa sám ukončí a v chate s vami uvidí **Missed call**.
 
@@ -43,7 +43,7 @@ Prúžky na každom obraze ukazujú spojenie: výborné, dobré, slabé alebo st
 
 Hovor s viac než jedným kolegom alebo s niekým mimo firmy používa odkaz na stretnutie:
 
-- **Pred hovorom:** **Verba → News → New meeting link**. Odkaz sa skopíruje za vás; vložte ho, kam pozývate ľudí. Funguje, kým sa nepoužil 30 dní, alebo kým ho ten, kto ho vytvoril, neukončí cez **End this meeting link for good** na stránke odkazu.
+- **Pred hovorom:** **Verba → V·Home → New meeting link**. Odkaz sa skopíruje za vás; vložte ho, kam pozývate ľudí. Funguje, kým sa nepoužil 30 dní, alebo kým ho ten, kto ho vytvoril, neukončí cez **End this meeting link for good** na stránke odkazu.
 - **Počas hovoru:** **Copy meeting link** dá odkaz len pre tento hovor. V priamom hovore počkajte, kým ho druhá strana prijme.
 
 Kolegovia, ktorí odkaz otvoria a sú prihlásení, vstúpia rovno (**Join** alebo **Join with camera**). Hosť napíše **Your name** a stlačí **Ask to join**. Niekto zo stretnutia uvidí, že chce vstúpiť, a stlačí **Admit** alebo **Deny**. **Lock** zabráni novým ľuďom klopať; **Remove** hosťa vyhodí.
@@ -66,7 +66,7 @@ Potom vám **Aiku assistant** pošle V·D: **Summary of your call**, s odkazom n
 <ul>
 <li><b>Quick call:</b> tlačidlo telefónu vpravo hore → meno → zelený telefón.</li>
 <li><b>Hovor z chatu:</b> <b>Verba → V·Ds</b> → otvorte chat → <b>Call</b> / <b>Video call</b> / <b>Call and share your screen</b>.</li>
-<li><b>Odkaz na stretnutie:</b> <b>Verba → News → New meeting link</b>; v hovore <b>Copy meeting link</b>.</li>
+<li><b>Odkaz na stretnutie:</b> <b>Verba → V·Home → New meeting link</b>; v hovore <b>Copy meeting link</b>.</li>
 <li><b>Zmeškané hovory:</b> <b>Verba → Calls</b> → <b>Missed</b> → <b>Call back</b>.</li>
 <li><b>Nahrávať:</b> v okne hovoru → <b>Record</b> → <b>Start recording</b>.</li>
 </ul>

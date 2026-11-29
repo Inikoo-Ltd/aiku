@@ -443,8 +443,8 @@ const label = {
                         </div>
 
                         <!-- Section: Subsections (Something will teleport to this section) -->
-                        <div class="relative flex h-full min-w-0">
-                            <div ref="subsectionScroller" class="flex h-full min-w-0 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [&>*]:shrink-0 md:[&>*>span]:inline" id="TopBarSubsections">
+                        <div class="relative flex h-full min-w-0 flex-1">
+                            <div ref="subsectionScroller" class="flex h-full min-w-0 flex-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [&>*]:shrink-0 md:[&>*>span]:inline" id="TopBarSubsections">
                             </div>
                             <ScrollFadeArrow direction="left" tone="gray" :visible="canScrollSubsectionsLeft" @click="scrollSubsections(-1)" />
                             <ScrollFadeArrow direction="right" tone="gray" :visible="canScrollSubsectionsRight" @click="scrollSubsections(1)" />

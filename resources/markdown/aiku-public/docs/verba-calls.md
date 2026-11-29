@@ -19,7 +19,7 @@ When calls are set up, the phone button **Quick call** is at the top right of ev
 
 <h2 id="calling">Calling from a V·D</h2>
 
-Open a direct message with one colleague. At the top are the buttons **Call** (voice), **Video call** and, if your browser can share screens, **Call and share your screen**. The **News** tab also has **Call** and **Video call**: type a name and the call starts.
+Open a direct message with one colleague. At the top are the buttons **Call** (voice), **Video call** and, if your browser can share screens, **Call and share your screen**. The **V·Home** tab also has **Call** and **Video call**: type a name and the call starts.
 
 Your colleague's phone rings for 30 seconds. If nobody answers, the call stops by itself and they see **Missed call** in your chat.
 
@@ -43,7 +43,7 @@ The bars on each picture show the connection: excellent, good, weak or lost.
 
 A call with more than one colleague, or with someone outside the company, uses a meeting link:
 
-- **Before the call:** **Verba → News → New meeting link**. The link is copied for you; paste it wherever you invite people. It works until it has not been used for 30 days, or until the person who made it ends it with **End this meeting link for good** on the link's page.
+- **Before the call:** **Verba → V·Home → New meeting link**. The link is copied for you; paste it wherever you invite people. It works until it has not been used for 30 days, or until the person who made it ends it with **End this meeting link for good** on the link's page.
 - **During a call:** **Copy meeting link** gives a link for this call only. In a direct call, wait until it is answered.
 
 Colleagues who open the link and are logged in go straight in (**Join** or **Join with camera**). A guest types **Your name** and presses **Ask to join**. Someone in the meeting sees that they want to join and presses **Admit** or **Deny**. **Lock** stops anyone new from knocking; **Remove** takes a guest out.
@@ -66,7 +66,7 @@ Afterwards the **Aiku assistant** sends you a V·D: **Summary of your call**, wi
 <ul>
 <li><b>Quick call:</b> phone button at the top right → name → green phone.</li>
 <li><b>Call from a chat:</b> <b>Verba → V·Ds</b> → open the chat → <b>Call</b> / <b>Video call</b> / <b>Call and share your screen</b>.</li>
-<li><b>Meeting link:</b> <b>Verba → News → New meeting link</b>; in a call, <b>Copy meeting link</b>.</li>
+<li><b>Meeting link:</b> <b>Verba → V·Home → New meeting link</b>; in a call, <b>Copy meeting link</b>.</li>
 <li><b>Missed calls:</b> <b>Verba → Calls</b> → <b>Missed</b> → <b>Call back</b>.</li>
 <li><b>Record:</b> in the call window → <b>Record</b> → <b>Start recording</b>.</li>
 </ul>

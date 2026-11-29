@@ -20,6 +20,7 @@ export interface SubSection {
     roots?: string[]
     route: routeType
     badge?: string
+    alignRight?: boolean
     parts?: { label: string; root: string; route: routeType }[]
 }
 

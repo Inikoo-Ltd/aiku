@@ -5,13 +5,13 @@
   -->
 
 <script setup lang="ts">
-import { Head } from "@inertiajs/vue3"
+import { Head, Link } from "@inertiajs/vue3"
 import { reactive } from "vue"
 import axios from "axios"
 import MultiSelect from "primevue/multiselect"
 import ToggleSwitch from "primevue/toggleswitch"
 import { library } from "@fortawesome/fontawesome-svg-core"
-import { faCog, faHashtag, faArchive } from "@fal"
+import { faCog, faHashtag, faArchive, faUserShield } from "@fal"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import PageHeading from "@/Components/Headings/PageHeading.vue"
 import Table from "@/Components/Table/Table.vue"
@@ -20,7 +20,7 @@ import { ctrans } from "@/Composables/useTrans"
 import { useFormatTime } from "@/Composables/useFormatTime"
 import { PageHeadingTypes } from "@/types/PageHeading"
 
-library.add(faCog, faHashtag, faArchive)
+library.add(faCog, faHashtag, faArchive, faUserShield)
 
 type ChannelRow = {
     id: number
@@ -37,6 +37,7 @@ defineProps<{
     pageHead: PageHeadingTypes
     organisations: Array<{ id: number; name: string }>
     channels: object
+    canOpenMessageAccess: boolean
 }>()
 
 const saving = reactive<Record<number, boolean>>({})
@@ -73,6 +74,14 @@ const save = async (row: ChannelRow, changes: Partial<Pick<ChannelRow, "is_hidde
         <div class="verba-settings-heading bg-[var(--vx-sidebar,#3f0e40)] text-[var(--vx-sidebar-strong,#ffffff)]">
             <PageHeading :data="pageHead" />
         </div>
+
+        <section v-if="canOpenMessageAccess" class="px-4 pt-4">
+            <Link :href="route('grp.chat.staff.access.index')" class="flex items-center gap-3 rounded-md border border-gray-200 bg-white px-4 py-3 text-sm text-gray-700 hover:bg-gray-50">
+                <FontAwesomeIcon icon="fal fa-user-shield" class="text-gray-500" fixed-width aria-hidden="true" />
+                <span class="font-semibold text-gray-800">{{ ctrans("Message access") }}</span>
+                <span class="text-gray-500">{{ ctrans("Requests to open messages, for legal obligations and formal investigations") }}</span>
+            </Link>
+        </section>
 
         <div class="space-y-3 px-4 pb-8 pt-4">
             <p class="max-w-prose text-sm text-gray-600">{{ ctrans("Choose which organisations get each public V·Desk in their list, or hide it from every list. Nothing changes in Slack, and anyone can still open a V·Desk by link or search.") }}</p>

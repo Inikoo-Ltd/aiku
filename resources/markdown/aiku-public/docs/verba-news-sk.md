@@ -1,5 +1,5 @@
 ---
-title: Verba News (novinky)
+title: Verba V·Home (novinky)
 summary: Prvá záložka Verby - zaujímavosti tohto týždňa z vašich chatov a kanálov, oslavy, vaše posledné chaty a tlačidlá na začatie Verbu, súkromného V·Desku, hovoru alebo odkazu na stretnutie jedným kliknutím.
 date: 2026-11-28
 source_date: 2026-11-28
@@ -10,12 +10,12 @@ order: 2
 ---
 
 <aside class="tldr">
-<b>News</b> je prvá záložka Verby. Povie vám, čo sa tento týždeň stalo v chatoch a kanáloch, kde ste, takže ich nemusíte všetky prelistovať. Vždy vidíte len novinky z rozhovorov, ktoré už smiete čítať.
+<b>V·Home</b> je prvá záložka Verby. Povie vám, čo sa tento týždeň stalo v chatoch a kanáloch, kde ste, takže ich nemusíte všetky prelistovať. Vždy vidíte len novinky z rozhovorov, ktoré už smiete čítať.
 </aside>
 
 <h2 id="start">Začať niečo nové</h2>
 
-Navrchu v **News** sú tlačidlá:
+Navrchu v **V·Home** sú tlačidlá:
 
 - **New Verb**: napíšte kolegovi. Vyberte meno a otvorí sa V·D.
 - **New private V·Desk**: vytvorí súkromný kanál. Pozrite si [Súkromné V·Desks a V·Ds](/docs/verba-verbations-and-v-ds-sk).
@@ -42,15 +42,15 @@ Keď otvoríte záložku **V·Ds** alebo **V·Desks** bez vybraného chatu, zobr
 
 <aside class="wayfinder"><strong>Kde kliknúť v aiku</strong>
 <ul>
-<li><b>News:</b> ľavé menu → <b>Verba</b> → <b>News</b>.</li>
+<li><b>V·Home:</b> ľavé menu → <b>Verba</b> → <b>V·Home</b>.</li>
 <li><b>Len jedna kategória:</b> <b>Filter highlights</b>.</li>
-<li><b>Odkaz na stretnutie:</b> <b>News</b> → <b>New meeting link</b> → vložte ho tam, kde ho potrebujete.</li>
+<li><b>Odkaz na stretnutie:</b> <b>V·Home</b> → <b>New meeting link</b> → vložte ho tam, kde ho potrebujete.</li>
 </ul>
 </aside>
 
 <aside class="wayfinder"><strong>Aké oprávnenia potrebujete</strong>
 <ul>
-<li><b>News:</b> akékoľvek prihlásenie do aiku. Highlights vidíte len z rozhovorov, v ktorých ste.</li>
+<li><b>V·Home:</b> akékoľvek prihlásenie do aiku. Highlights vidíte len z rozhovorov, v ktorých ste.</li>
 <li><b>Call, Video call, New meeting link:</b> hovory nastavené na vašom serveri.</li>
 </ul>
 </aside>

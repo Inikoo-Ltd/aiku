@@ -15,7 +15,7 @@ A <b>V·D</b> is a direct message, to one colleague or a few. A <b>private V·De
 
 <h2 id="v-ds">V·Ds: direct messages</h2>
 
-Start one with **New Verb** on the **News** or **V·Ds** tab, or **Add coworkers** at the bottom of the V·Ds list, and pick one or more names. Writing to one person makes a direct message; adding more makes a group chat. You can also click anyone's picture and press **Message**.
+Start one with **New Verb** on the **V·Home** or **V·Ds** tab, or **Add coworkers** at the bottom of the V·Ds list, and pick one or more names. Writing to one person makes a direct message; adding more makes a group chat. You can also click anyone's picture and press **Message**.
 
 Type in **Write a message…** and press **Enter**. You can attach a picture, send a GIF or an emoji, reply to one message (**Reply**) and react with a quick emoji. The **More actions** menu on a message also has **Create a task from this message**.
 

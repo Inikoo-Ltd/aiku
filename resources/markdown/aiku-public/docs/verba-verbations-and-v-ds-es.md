@@ -15,7 +15,7 @@ Un <b>V·D</b> es un mensaje directo, a un compañero o a unos pocos. Un <b>V·D
 
 <h2 id="v-ds">V·Ds: mensajes directos</h2>
 
-Empieza uno con **New Verb** en la pestaña **News** o **V·Ds**, o con **Add coworkers** al final de la lista de V·Ds, y elige uno o más nombres. Si escribes a una persona, es un mensaje directo; si añades más, es un chat de grupo. También puedes hacer clic en la foto de cualquiera y pulsar **Message**.
+Empieza uno con **New Verb** en la pestaña **V·Home** o **V·Ds**, o con **Add coworkers** al final de la lista de V·Ds, y elige uno o más nombres. Si escribes a una persona, es un mensaje directo; si añades más, es un chat de grupo. También puedes hacer clic en la foto de cualquiera y pulsar **Message**.
 
 Escribe en **Write a message…** y pulsa **Enter**. Puedes adjuntar una imagen, enviar un GIF o un emoji, responder a un mensaje concreto (**Reply**) y reaccionar con un emoji rápido. El menú **More actions** de un mensaje también tiene **Create a task from this message**.
 

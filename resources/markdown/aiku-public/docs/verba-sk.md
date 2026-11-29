@@ -26,7 +26,7 @@ Kliknite na **Verba** v ľavom menu. Záložky navrchu sú:
 
 | Záložka | Čo to je | Návod |
 | --- | --- | --- |
-| **News** | Zaujímavosti z vašich chatov a kanálov za tento týždeň, vaše posledné chaty a tlačidlá na začatie Verbu, súkromného V·Desku alebo hovoru. | [News](/docs/verba-news-sk) |
+| **V·Home** | Zaujímavosti z vašich chatov a kanálov za tento týždeň, vaše posledné chaty a tlačidlá na začatie Verbu, súkromného V·Desku alebo hovoru. | [V·Home](/docs/verba-news-sk) |
 | **V·Desks** | Všetky kanály, verejné aj súkromné. | [V·Desks](/docs/verba-v-desks-sk) |
 | **V·Ds** | Priame správy a skupinové chaty. | [Súkromné V·Desks a V·Ds](/docs/verba-verbations-and-v-ds-sk) |
 | **Calls** | Vaše hovory, vrátane zmeškaných. | [Hovory](/docs/verba-calls-sk) |
@@ -77,7 +77,7 @@ Ak vidíte záložku **Analytics**, ukazuje počet odoslaných Verbs, koľko ľu
 <aside class="wayfinder"><strong>Kde kliknúť v aiku</strong>
 <ul>
 <li><b>Otvoriť Verbu:</b> ľavé menu → <b>Verba</b>.</li>
-<li><b>Záložky:</b> <b>News</b>, <b>V·Desks</b>, <b>V·Ds</b>, <b>Calls</b>, <b>Analytics</b> a <b>Settings</b> pre administrátorov Verby.</li>
+<li><b>Záložky:</b> <b>V·Home</b>, <b>V·Desks</b>, <b>V·Ds</b>, <b>Calls</b>, <b>Analytics</b> a <b>Settings</b> pre administrátorov Verby.</li>
 <li><b>Skryť verejný V·Desk zo zoznamov:</b> <b>Verba → Settings</b> → vyberte organizácie, alebo <b>Hidden</b>.</li>
 <li><b>Rýchlo zavolať:</b> tlačidlo telefónu vpravo hore → <b>Find a colleague</b> → zelený telefón.</li>
 <li><b>Skočiť kamkoľvek:</b> <b>Ctrl + J</b> / <b>⌘ J</b>.</li>

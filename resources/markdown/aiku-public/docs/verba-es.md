@@ -28,7 +28,7 @@ Haz clic en **Verba** en el menú de la izquierda. Las pestañas de arriba son:
 
 | Pestaña | Qué es | Guía |
 | --- | --- | --- |
-| **News** | Lo más destacado de tus chats y canales de esta semana, tus chats recientes y botones para empezar un Verb, un V·Desk privado o una llamada. | [News](/docs/verba-news-es) |
+| **V·Home** | Lo más destacado de tus chats y canales de esta semana, tus chats recientes y botones para empezar un Verb, un V·Desk privado o una llamada. | [V·Home](/docs/verba-news-es) |
 | **V·Desks** | Todos los canales, públicos y privados. | [V·Desks](/docs/verba-v-desks-es) |
 | **V·Ds** | Mensajes directos y chats de grupo. | [V·Desks privados y V·Ds](/docs/verba-verbations-and-v-ds-es) |
 | **Calls** | Tus llamadas, incluidas las perdidas. | [Llamadas](/docs/verba-calls-es) |
@@ -79,7 +79,7 @@ Si ves la pestaña **Analytics**, muestra los Verbs enviados, las personas que e
 <aside class="wayfinder"><strong>Dónde hacer clic en aiku</strong>
 <ul>
 <li><b>Abrir Verba:</b> menú de la izquierda → <b>Verba</b>.</li>
-<li><b>Pestañas:</b> <b>News</b>, <b>V·Desks</b>, <b>V·Ds</b>, <b>Calls</b>, <b>Analytics</b> y <b>Settings</b> para administradores de Verba.</li>
+<li><b>Pestañas:</b> <b>V·Home</b>, <b>V·Desks</b>, <b>V·Ds</b>, <b>Calls</b>, <b>Analytics</b> y <b>Settings</b> para administradores de Verba.</li>
 <li><b>Quitar un V·Desk público de las listas:</b> <b>Verba → Settings</b> → elige organizaciones, o <b>Hidden</b>.</li>
 <li><b>Llamar a alguien rápido:</b> botón de teléfono arriba a la derecha → <b>Find a colleague</b> → teléfono verde.</li>
 <li><b>Saltar a cualquier sitio:</b> <b>Ctrl + J</b> / <b>⌘ J</b>.</li>

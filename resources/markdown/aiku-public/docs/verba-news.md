@@ -1,5 +1,5 @@
 ---
-title: Verba News
+title: Verba V·Home
 summary: The first Verba tab - this week's highlights from your chats and channels, celebrations, your recent chats, and one-click buttons to start a Verb, a private V·Desk, a call or a meeting link.
 date: 2026-11-28
 tags: chat, messaging, verba
@@ -10,12 +10,12 @@ order: 2
 ---
 
 <aside class="tldr">
-<b>News</b> is the first tab of Verba. It tells you what happened this week in the chats and channels you are in, so you don't have to scroll through them all. You only ever see news from conversations you can already read.
+<b>V·Home</b> is the first tab of Verba. It tells you what happened this week in the chats and channels you are in, so you don't have to scroll through them all. You only ever see news from conversations you can already read.
 </aside>
 
 <h2 id="start">Starting something</h2>
 
-At the top of **News** are buttons:
+At the top of **V·Home** are buttons:
 
 - **New Verb**: write to a colleague. Pick a name and the V·D opens.
 - **New private V·Desk**: create a private channel. See [Private V·Desks and V·Ds](/docs/verba-verbations-and-v-ds).
@@ -42,15 +42,15 @@ When you open the **V·Ds** or **V·Desks** tab without picking a chat, a card *
 
 <aside class="wayfinder"><strong>Where to click in aiku</strong>
 <ul>
-<li><b>News:</b> left menu → <b>Verba</b> → <b>News</b>.</li>
+<li><b>V·Home:</b> left menu → <b>Verba</b> → <b>V·Home</b>.</li>
 <li><b>One category only:</b> <b>Filter highlights</b>.</li>
-<li><b>Meeting link:</b> <b>News</b> → <b>New meeting link</b> → paste it where you need it.</li>
+<li><b>Meeting link:</b> <b>V·Home</b> → <b>New meeting link</b> → paste it where you need it.</li>
 </ul>
 </aside>
 
 <aside class="wayfinder"><strong>Permissions you need</strong>
 <ul>
-<li><b>News:</b> any aiku login. You see highlights only from conversations you are in.</li>
+<li><b>V·Home:</b> any aiku login. You see highlights only from conversations you are in.</li>
 <li><b>Call, Video call, New meeting link:</b> calls set up on your server.</li>
 </ul>
 </aside>

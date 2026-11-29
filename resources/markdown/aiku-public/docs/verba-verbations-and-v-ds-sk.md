@@ -15,7 +15,7 @@ order: 4
 
 <h2 id="v-ds">V·Ds: priame správy</h2>
 
-Začnite cez **New Verb** na záložke **News** alebo **V·Ds**, alebo cez **Add coworkers** dolu v zozname V·Ds, a vyberte jedno alebo viac mien. Písanie jednej osobe vytvorí priamu správu; pridaním ďalších vznikne skupinový chat. Môžete tiež kliknúť na obrázok ktoréhokoľvek človeka a stlačiť **Message**.
+Začnite cez **New Verb** na záložke **V·Home** alebo **V·Ds**, alebo cez **Add coworkers** dolu v zozname V·Ds, a vyberte jedno alebo viac mien. Písanie jednej osobe vytvorí priamu správu; pridaním ďalších vznikne skupinový chat. Môžete tiež kliknúť na obrázok ktoréhokoľvek človeka a stlačiť **Message**.
 
 Píšte do **Write a message…** a stlačte **Enter**. Môžete priložiť obrázok, poslať GIF alebo emoji, odpovedať na jednu správu (**Reply**) a reagovať rýchlym emoji. Menu **More actions** pri správe obsahuje aj **Create a task from this message**.
 

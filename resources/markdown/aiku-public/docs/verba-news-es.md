@@ -1,5 +1,5 @@
 ---
-title: Verba News
+title: Verba V·Home
 summary: La primera pestaña de Verba - lo más destacado de esta semana en tus chats y canales, celebraciones, tus chats recientes y botones para empezar con un clic un Verb, un V·Desk privado, una llamada o un enlace de reunión.
 date: 2026-11-28
 source_date: 2026-11-28
@@ -10,12 +10,12 @@ order: 2
 ---
 
 <aside class="tldr">
-<b>News</b> es la primera pestaña de Verba. Te cuenta qué ha pasado esta semana en los chats y canales en los que estás, para que no tengas que repasarlos todos. Solo ves noticias de conversaciones que ya puedes leer.
+<b>V·Home</b> es la primera pestaña de Verba. Te cuenta qué ha pasado esta semana en los chats y canales en los que estás, para que no tengas que repasarlos todos. Solo ves noticias de conversaciones que ya puedes leer.
 </aside>
 
 <h2 id="start">Empezar algo</h2>
 
-Arriba en **News** hay botones:
+Arriba en **V·Home** hay botones:
 
 - **New Verb**: escribe a un compañero. Elige un nombre y se abre el V·D.
 - **New private V·Desk**: crea un canal privado. Consulta [V·Desks privados y V·Ds](/docs/verba-verbations-and-v-ds-es).
@@ -42,15 +42,15 @@ Cuando abres la pestaña **V·Ds** o **V·Desks** sin elegir ningún chat, apare
 
 <aside class="wayfinder"><strong>Dónde hacer clic en aiku</strong>
 <ul>
-<li><b>News:</b> menú de la izquierda → <b>Verba</b> → <b>News</b>.</li>
+<li><b>V·Home:</b> menú de la izquierda → <b>Verba</b> → <b>V·Home</b>.</li>
 <li><b>Una sola categoría:</b> <b>Filter highlights</b>.</li>
-<li><b>Enlace de reunión:</b> <b>News</b> → <b>New meeting link</b> → pégalo donde lo necesites.</li>
+<li><b>Enlace de reunión:</b> <b>V·Home</b> → <b>New meeting link</b> → pégalo donde lo necesites.</li>
 </ul>
 </aside>
 
 <aside class="wayfinder"><strong>Permisos que necesitas</strong>
 <ul>
-<li><b>News:</b> cualquier acceso a aiku. Solo ves destacados de las conversaciones en las que estás.</li>
+<li><b>V·Home:</b> cualquier acceso a aiku. Solo ves destacados de las conversaciones en las que estás.</li>
 <li><b>Call, Video call, New meeting link:</b> llamadas configuradas en tu servidor.</li>
 </ul>
 </aside>

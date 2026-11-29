@@ -379,6 +379,9 @@ class GetGroupNavigation
             ],
         ];
 
+        $isVerbaAdmin         = $user->authTo(\App\Enums\SysAdmin\Authorisation\GroupPermissionsEnum::VERBA_ADMIN->value);
+        $isMessageAccessAdmin = StaffMessageAccessRequest::isOwnGroupAdmin($user);
+
         $groupNavigation['verba'] = [
             'label'   => __('Verba'),
             'tooltip' => __('Verba'),
@@ -390,9 +393,9 @@ class GetGroupNavigation
             'topMenu' => [
                 'subSections' => [
                     [
-                        'label'   => __('News'),
-                        'tooltip' => __('Verba news: highlights from your chats and channels'),
-                        'icon'    => ['fal', 'fa-newspaper'],
+                        'label'   => 'V·Home',
+                        'tooltip' => __('Verba home: highlights from your chats and channels'),
+                        'icon'    => ['fal', 'fa-home'],
                         'root'    => 'grp.chat.staff.feed',
                         'route'   => [
                             'name' => 'grp.chat.staff.feed',
@@ -428,30 +431,24 @@ class GetGroupNavigation
                         ],
                     ]] : []),
                     ...($user->hasGroupAccess() ? [[
-                        'label'   => __('Analytics'),
-                        'tooltip' => __('Verba analytics: messages, calls and people'),
+                        'label'      => null,
+                        'alignRight' => true,
+                        'tooltip' => __('Analytics'),
                         'icon'    => ['fal', 'fa-chart-line'],
                         'root'    => 'grp.chat.staff.reports',
                         'route'   => [
                             'name' => 'grp.chat.staff.reports',
                         ],
                     ]] : []),
-                    ...(StaffMessageAccessRequest::isOwnGroupAdmin($user) ? [[
-                        'label'   => __('Message access'),
-                        'tooltip' => __('Requests to open messages, for legal obligations and formal investigations'),
-                        'icon'    => ['fal', 'fa-user-shield'],
-                        'root'    => 'grp.chat.staff.access.',
-                        'route'   => [
-                            'name' => 'grp.chat.staff.access.index',
-                        ],
-                    ]] : []),
-                    ...($user->authTo(\App\Enums\SysAdmin\Authorisation\GroupPermissionsEnum::VERBA_ADMIN->value) ? [[
-                        'label'   => __('Settings'),
-                        'tooltip' => __('Verba settings: which V·Desks each organisation sees'),
+                    ...($isVerbaAdmin || $isMessageAccessAdmin ? [[
+                        'label'      => null,
+                        'alignRight' => true,
+                        'tooltip' => __('Settings'),
                         'icon'    => ['fal', 'fa-cog'],
                         'root'    => 'grp.chat.staff.settings.',
+                        'roots'   => ['grp.chat.staff.access.'],
                         'route'   => [
-                            'name' => 'grp.chat.staff.settings.index',
+                            'name' => $isVerbaAdmin ? 'grp.chat.staff.settings.index' : 'grp.chat.staff.access.index',
                         ],
                     ]] : []),
                 ],
