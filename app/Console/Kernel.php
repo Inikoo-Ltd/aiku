@@ -2022,21 +2022,21 @@ class Kernel extends ConsoleKernel
             );
 
             $this->logSchedule(
-                $schedule->command('slack:erase-direct-words --due')->dailyAt('04:30')->timezone('UTC')->onOneServer()->withoutOverlapping(60)->sentryMonitor(
-                    monitorSlug: 'EraseSlackDirectWords',
-                ),
-                name: 'EraseSlackDirectWords',
-                type: 'command',
-                scheduledAt: '04:30'
-            );
-
-            $this->logSchedule(
                 $schedule->command('slack:bring-direct-history')->dailyAt('04:20')->timezone('UTC')->onOneServer()->withoutOverlapping(10)->sentryMonitor(
                     monitorSlug: 'BringSlackDirectHistory',
                 ),
                 name: 'BringSlackDirectHistory',
                 type: 'command',
                 scheduledAt: '04:20'
+            );
+
+            $this->logSchedule(
+                $schedule->command('slack:erase-direct-words --due')->dailyAt('04:30')->timezone('UTC')->onOneServer()->withoutOverlapping(60)->sentryMonitor(
+                    monitorSlug: 'EraseSlackDirectWords',
+                ),
+                name: 'EraseSlackDirectWords',
+                type: 'command',
+                scheduledAt: '04:30'
             );
 
             $this->logSchedule(

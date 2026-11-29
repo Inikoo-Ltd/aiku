@@ -504,60 +504,6 @@ test('Verba reports count messages, reply time, calls and meetings in the period
     actingAs($this->callee)->get(route('grp.chat.staff.reports'))->assertForbidden();
 });
 
-test('each ping adds what the browser measured to the person\'s call quality, nonsense is dropped without failing the ping, and the report averages it', function () {
-    $call = StartStaffCall::run($this->dm, $this->user)['call'];
-    $ping = fn (array $quality) => actingAs($this->user)->postJson(route('grp.chat.staff.calls.ping', $call->ulid), ['quality' => $quality]);
-
-    $ping(['path' => 'udp', 'connection' => 'excellent', 'rtt_ms' => 40, 'loss_pct' => 0, 'sent_audio_kbps' => 60, 'unknown' => 5])->assertOk();
-    $ping(['path' => 'relay', 'connection' => 'poor', 'rtt_ms' => 120.04, 'loss_pct' => 3])->assertOk();
-    $seenBefore = $call->users()->newPivotStatement()->where('staff_call_id', $call->id)->where('user_id', $this->user->id)->value('last_seen_at');
-    $this->travel(5)->seconds();
-    $ping(['rtt_ms' => -1, 'loss_pct' => 'lots', 'path' => 'carrier-pigeon'])->assertOk();
-    actingAs($this->user)->postJson(route('grp.chat.staff.calls.ping', $call->ulid), ['quality' => 'garbage'])->assertOk();
-    expect($call->users()->newPivotStatement()->where('staff_call_id', $call->id)->where('user_id', $this->user->id)->value('last_seen_at'))->not->toBe($seenBefore);
-
-    $quality = json_decode($call->users()->newPivotStatement()->where('staff_call_id', $call->id)->where('user_id', $this->user->id)->value('quality'), true);
-    expect($quality)->toEqual([
-        'samples'         => 2,
-        'poor_samples'    => 1,
-        'paths'           => ['udp' => 1, 'relay' => 1],
-        'rtt_ms'          => ['sum' => 160.0, 'n' => 2, 'max' => 120.0],
-        'loss_pct'        => ['sum' => 3.0, 'n' => 2, 'max' => 3.0],
-        'sent_audio_kbps' => ['sum' => 60.0, 'n' => 1, 'max' => 60.0],
-    ]);
-
-    $at   = fn (string $time) => \Illuminate\Support\Carbon::parse('2032-03-10 '.$time, 'UTC');
-    $past = StaffCall::create(['group_id' => $this->dm->group_id, 'staff_conversation_id' => $this->dm->id, 'started_by_user_id' => $this->user->id, 'started_at' => $at('11:00:00'), 'answered_at' => $at('11:00:10'), 'ended_at' => $at('11:05:10'), 'outcome' => StaffCall::OUTCOME_ANSWERED]);
-    $past->users()->attach($this->user->id, ['joined_at' => $at('11:00:10'), 'left_at' => $at('11:05:10'), 'last_seen_at' => $at('11:05:10'), 'quality' => json_encode($quality)]);
-    $past->users()->attach($this->callee->id, ['joined_at' => $at('11:00:10'), 'left_at' => $at('11:05:10'), 'last_seen_at' => $at('11:05:10'), 'quality' => json_encode(['samples' => 2, 'poor_samples' => 0, 'paths' => ['udp' => 2], 'rtt_ms' => ['sum' => 40, 'n' => 2, 'max' => 30]])]);
-
-    $report = \App\Actions\Chat\Staff\UI\ShowStaffChatReports::make()->handle($this->user->group, 7, 'day', $at('18:00:00'));
-
-    expect($report['current'])->toMatchArray([
-        'quality_measured'   => 2,
-        'quality_rtt_ms'     => 50,
-        'quality_rtt_max_ms' => 120,
-        'quality_loss_pct'   => 1.5,
-        'quality_not_direct' => 1,
-        'quality_poor_pct'   => 25.0,
-    ]);
-});
-
-test('the quick call list offers the people called last, then starred colleagues, active ones of the group only', function () {
-    $caller = User::factory()->create(['group_id' => $this->user->group_id, 'language_id' => $this->user->language_id, 'status' => true]);
-    StartStaffCall::run(StoreStaffConversation::run($caller, ['user_ids' => [$this->callee->id]]), $caller);
-    $retired = User::factory()->create(['group_id' => $this->user->group_id, 'language_id' => $this->user->language_id, 'status' => false]);
-    $caller->teamMembers()->syncWithoutDetaching([$this->outsider->id, $retired->id, $this->callee->id]);
-
-    $people = collect(actingAs($caller)->getJson(route('grp.chat.staff.calls.live'))->assertOk()->json('quick_people'));
-
-    expect($people->first()['id'])->toBe($this->callee->id)
-        ->and($people->pluck('id'))->toContain($this->outsider->id)
-        ->and($people->pluck('id'))->not->toContain($retired->id)
-        ->and($people->pluck('id')->duplicates())->toBeEmpty()
-        ->and($people->firstWhere('id', $this->outsider->id)['starred'])->toBeTrue();
-});
-
 function meetingGuest(\App\Models\Chat\StaffMeeting $meeting, string $name = 'Ana from the supplier'): array
 {
     $response = test()->postJson(route('grp.meet.knock', $meeting->code), ['name' => $name])->assertOk();
@@ -743,48 +689,6 @@ test('a guest still marked in a call that ended is told so and leaves, and the p
     \App\Actions\Chat\Staff\Call\PingStaffCall::run($live, $this->callee);
     expect($other->refresh()->ended_at)->toBeNull();
     EndStaffCall::run($other);
-});
-
-test('a linked direct call ends when its two people have gone, or when one is left alone, never outliving them', function () {
-    $call = StartStaffCall::run($this->dm, $this->user)['call'];
-    actingAs($this->callee)->postJson(route('grp.chat.staff.calls.join', $call->ulid))->assertOk();
-    $code = basename(actingAs($this->user)->postJson(route('grp.chat.staff.calls.link', $call->ulid))->json('url'));
-
-    actingAs($this->callee)->postJson(route('grp.chat.staff.calls.leave', $call->ulid))->assertOk();
-    expect($call->refresh()->ended_at)->not->toBeNull();
-
-    $second = StartStaffCall::run($this->dm, $this->user)['call'];
-    actingAs($this->callee)->postJson(route('grp.chat.staff.calls.join', $second->ulid))->assertOk();
-    $code = basename(actingAs($this->user)->postJson(route('grp.chat.staff.calls.link', $second->ulid))->json('url'));
-    actingAs($this->outsider)->postJson(route('grp.meet.join', $code))->assertOk();
-
-    actingAs($this->user)->postJson(route('grp.chat.staff.calls.leave', $second->ulid))->assertOk();
-    expect($second->refresh()->ended_at)->toBeNull();
-    actingAs($this->callee)->postJson(route('grp.chat.staff.calls.leave', $second->ulid))->assertOk();
-    expect($second->refresh()->ended_at)->not->toBeNull();
-});
-
-test('only whoever made a meeting link can end it, which ends its call and shows the ended page', function () {
-    $meeting = \App\Actions\Chat\Staff\Meeting\StoreStaffMeeting::run($this->user);
-    $call    = \App\Actions\Chat\Staff\Meeting\JoinStaffMeeting::run($meeting, $this->callee)['call'];
-
-    actingAs($this->callee)->deleteJson(route('grp.chat.staff.meetings.destroy', $meeting->code))->assertForbidden();
-    actingAs($this->user)->deleteJson(route('grp.chat.staff.meetings.destroy', $meeting->code))->assertOk();
-
-    expect($call->refresh()->ended_at)->not->toBeNull();
-    actingAs($this->callee)->postJson(route('grp.meet.join', $meeting->code))->assertForbidden();
-});
-
-test('a removal the call server did not confirm fails the job so it is tried again', function () {
-    $call = StartStaffCall::run($this->dm, $this->user)['call'];
-    Http::swap(new \Illuminate\Http\Client\Factory());
-    Http::fake(['localhost:7880/*' => Http::response([], 503)]);
-
-    expect(fn () => RemoveFromLiveKitRoom::make()->asJob($call, 'guest-x'))->toThrow(RuntimeException::class)
-        ->and(RemoveFromLiveKitRoom::make()->jobTries)->toBe(5);
-    Http::swap(new \Illuminate\Http\Client\Factory());
-    Http::fake(['localhost:7880/*' => Http::response([], 200)]);
-    EndStaffCall::run($call);
 });
 
 /**
@@ -1022,6 +926,102 @@ test('the summary is for those in the call while it was recorded: not who left b
         ->and($recording->isVisibleTo($this->callee))->toBeTrue()
         ->and($recording->isVisibleTo($this->user))->toBeTrue();
     EndStaffCall::run($call);
+});
+
+test('a linked direct call ends when its two people have gone, or when one is left alone, never outliving them', function () {
+    $call = StartStaffCall::run($this->dm, $this->user)['call'];
+    actingAs($this->callee)->postJson(route('grp.chat.staff.calls.join', $call->ulid))->assertOk();
+    $code = basename(actingAs($this->user)->postJson(route('grp.chat.staff.calls.link', $call->ulid))->json('url'));
+
+    actingAs($this->callee)->postJson(route('grp.chat.staff.calls.leave', $call->ulid))->assertOk();
+    expect($call->refresh()->ended_at)->not->toBeNull();
+
+    $second = StartStaffCall::run($this->dm, $this->user)['call'];
+    actingAs($this->callee)->postJson(route('grp.chat.staff.calls.join', $second->ulid))->assertOk();
+    $code = basename(actingAs($this->user)->postJson(route('grp.chat.staff.calls.link', $second->ulid))->json('url'));
+    actingAs($this->outsider)->postJson(route('grp.meet.join', $code))->assertOk();
+
+    actingAs($this->user)->postJson(route('grp.chat.staff.calls.leave', $second->ulid))->assertOk();
+    expect($second->refresh()->ended_at)->toBeNull();
+    actingAs($this->callee)->postJson(route('grp.chat.staff.calls.leave', $second->ulid))->assertOk();
+    expect($second->refresh()->ended_at)->not->toBeNull();
+});
+
+test('only whoever made a meeting link can end it, which ends its call and shows the ended page', function () {
+    $meeting = \App\Actions\Chat\Staff\Meeting\StoreStaffMeeting::run($this->user);
+    $call    = \App\Actions\Chat\Staff\Meeting\JoinStaffMeeting::run($meeting, $this->callee)['call'];
+
+    actingAs($this->callee)->deleteJson(route('grp.chat.staff.meetings.destroy', $meeting->code))->assertForbidden();
+    actingAs($this->user)->deleteJson(route('grp.chat.staff.meetings.destroy', $meeting->code))->assertOk();
+
+    expect($call->refresh()->ended_at)->not->toBeNull();
+    actingAs($this->callee)->postJson(route('grp.meet.join', $meeting->code))->assertForbidden();
+});
+
+test('a removal the call server did not confirm fails the job so it is tried again', function () {
+    $call = StartStaffCall::run($this->dm, $this->user)['call'];
+    Http::swap(new \Illuminate\Http\Client\Factory());
+    Http::fake(['localhost:7880/*' => Http::response([], 503)]);
+
+    expect(fn () => RemoveFromLiveKitRoom::make()->asJob($call, 'guest-x'))->toThrow(RuntimeException::class)
+        ->and(RemoveFromLiveKitRoom::make()->jobTries)->toBe(5);
+    Http::swap(new \Illuminate\Http\Client\Factory());
+    Http::fake(['localhost:7880/*' => Http::response([], 200)]);
+    EndStaffCall::run($call);
+});
+
+test('each ping adds what the browser measured to the person\'s call quality, nonsense is dropped without failing the ping, and the report averages it', function () {
+    $call = StartStaffCall::run($this->dm, $this->user)['call'];
+    $ping = fn (array $quality) => actingAs($this->user)->postJson(route('grp.chat.staff.calls.ping', $call->ulid), ['quality' => $quality]);
+
+    $ping(['path' => 'udp', 'connection' => 'excellent', 'rtt_ms' => 40, 'loss_pct' => 0, 'sent_audio_kbps' => 60, 'unknown' => 5])->assertOk();
+    $ping(['path' => 'relay', 'connection' => 'poor', 'rtt_ms' => 120.04, 'loss_pct' => 3])->assertOk();
+    $seenBefore = $call->users()->newPivotStatement()->where('staff_call_id', $call->id)->where('user_id', $this->user->id)->value('last_seen_at');
+    $this->travel(5)->seconds();
+    $ping(['rtt_ms' => -1, 'loss_pct' => 'lots', 'path' => 'carrier-pigeon'])->assertOk();
+    actingAs($this->user)->postJson(route('grp.chat.staff.calls.ping', $call->ulid), ['quality' => 'garbage'])->assertOk();
+    expect($call->users()->newPivotStatement()->where('staff_call_id', $call->id)->where('user_id', $this->user->id)->value('last_seen_at'))->not->toBe($seenBefore);
+
+    $quality = json_decode($call->users()->newPivotStatement()->where('staff_call_id', $call->id)->where('user_id', $this->user->id)->value('quality'), true);
+    expect($quality)->toEqual([
+        'samples'         => 2,
+        'poor_samples'    => 1,
+        'paths'           => ['udp' => 1, 'relay' => 1],
+        'rtt_ms'          => ['sum' => 160.0, 'n' => 2, 'max' => 120.0],
+        'loss_pct'        => ['sum' => 3.0, 'n' => 2, 'max' => 3.0],
+        'sent_audio_kbps' => ['sum' => 60.0, 'n' => 1, 'max' => 60.0],
+    ]);
+
+    $at   = fn (string $time) => \Illuminate\Support\Carbon::parse('2032-03-10 '.$time, 'UTC');
+    $past = StaffCall::create(['group_id' => $this->dm->group_id, 'staff_conversation_id' => $this->dm->id, 'started_by_user_id' => $this->user->id, 'started_at' => $at('11:00:00'), 'answered_at' => $at('11:00:10'), 'ended_at' => $at('11:05:10'), 'outcome' => StaffCall::OUTCOME_ANSWERED]);
+    $past->users()->attach($this->user->id, ['joined_at' => $at('11:00:10'), 'left_at' => $at('11:05:10'), 'last_seen_at' => $at('11:05:10'), 'quality' => json_encode($quality)]);
+    $past->users()->attach($this->callee->id, ['joined_at' => $at('11:00:10'), 'left_at' => $at('11:05:10'), 'last_seen_at' => $at('11:05:10'), 'quality' => json_encode(['samples' => 2, 'poor_samples' => 0, 'paths' => ['udp' => 2], 'rtt_ms' => ['sum' => 40, 'n' => 2, 'max' => 30]])]);
+
+    $report = \App\Actions\Chat\Staff\UI\ShowStaffChatReports::make()->handle($this->user->group, 7, 'day', $at('18:00:00'));
+
+    expect($report['current'])->toMatchArray([
+        'quality_measured'   => 2,
+        'quality_rtt_ms'     => 50,
+        'quality_rtt_max_ms' => 120,
+        'quality_loss_pct'   => 1.5,
+        'quality_not_direct' => 1,
+        'quality_poor_pct'   => 25.0,
+    ]);
+});
+
+test('the quick call list offers the people called last, then starred colleagues, active ones of the group only', function () {
+    $caller = User::factory()->create(['group_id' => $this->user->group_id, 'language_id' => $this->user->language_id, 'status' => true]);
+    StartStaffCall::run(StoreStaffConversation::run($caller, ['user_ids' => [$this->callee->id]]), $caller);
+    $retired = User::factory()->create(['group_id' => $this->user->group_id, 'language_id' => $this->user->language_id, 'status' => false]);
+    $caller->teamMembers()->syncWithoutDetaching([$this->outsider->id, $retired->id, $this->callee->id]);
+
+    $people = collect(actingAs($caller)->getJson(route('grp.chat.staff.calls.live'))->assertOk()->json('quick_people'));
+
+    expect($people->first()['id'])->toBe($this->callee->id)
+        ->and($people->pluck('id'))->toContain($this->outsider->id)
+        ->and($people->pluck('id'))->not->toContain($retired->id)
+        ->and($people->pluck('id')->duplicates())->toBeEmpty()
+        ->and($people->firstWhere('id', $this->outsider->id)['starred'])->toBeTrue();
 });
 
 test('the calls page lists a person\'s calls, shows a call they never picked up as missed, and filters to missed ones', function () {
