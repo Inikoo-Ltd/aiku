@@ -3863,6 +3863,76 @@ describe('customer service tools', function () {
         $whatsapp->delete();
     });
 
+    test('the WhatsApp after-hours routine sends only where aiku allows it: shop switched on, closed, customer waiting, no staff for 7 days, twice a wait, and a chat it leaves is no longer listed', function () {
+        config(['chat.out_of_hours_reply' => true]);
+        $settings     = $this->shop->settings;
+        $orgSettings  = $this->organisation->settings;
+        $shopType     = $this->shop->type;
+        $this->shop->update(['type' => App\Enums\Catalogue\Shop\ShopTypeEnum::B2B, 'settings' => array_merge($settings ?? [], ['whatsapp' => ['phone_number_id' => '123']])]);
+        $this->organisation->update(['settings' => array_merge($orgSettings ?? [], ['meta' => ['access_key' => 'token']])]);
+        Illuminate\Support\Facades\Http::fake(['*' => Illuminate\Support\Facades\Http::response(['messages' => [['id' => 'wamid.after'.Illuminate\Support\Str::random(6)]]])]);
+        Illuminate\Support\Carbon::setTestNow(Illuminate\Support\Carbon::parse('next saturday 12:00', $this->shop->timezoneName()));
+
+        $whatsapp = mcpTestWhatsappChat($this->shop, $this->csCustomer, 'Do you deliver to Malta?', now()->subMinutes(30));
+        $listed   = function () use ($whatsapp) {
+            Illuminate\Support\Facades\Auth::setUser($this->user);
+
+            return collect(json_decode((string) app(App\Mcp\Tools\CustomerServiceInboxTool::class)->handle(new Laravel\Mcp\Request(['after_hours_only' => true]))->content(), true)['waiting'] ?? [])->firstWhere('chat_id', $whatsapp->ulid);
+        };
+        $send = fn (array $arguments = []) => AikuServer::actingAs($this->user)->tool(App\Mcp\Tools\CustomerServiceChatWriteTool::class, ['chat_id' => $whatsapp->ulid, 'action' => 'send_after_hours', 'message' => 'Yes, we deliver to Malta.', ...$arguments]);
+        $write = function (string $text) use ($whatsapp) {
+            Illuminate\Support\Carbon::setTestNow(now()->addMinute());
+            $whatsapp->messages()->create(['meta_channel_id' => $whatsapp->meta_channel_id, 'message_type' => App\Enums\CRM\Livechat\ChatMessageTypeEnum::TEXT, 'sender_type' => App\Enums\CRM\Livechat\ChatSenderTypeEnum::GUEST, 'message_text' => $text]);
+            $whatsapp->update(['last_visitor_message_at' => now()]);
+        };
+
+        ($this->csTool)(App\Mcp\Tools\CustomerServiceChatWriteTool::class, ['action' => 'start_run', 'run_kind' => 'chat', 'account' => 'raul@'])->assertOk();
+        $run = App\Models\Chat\ChatAiRun::latest('id')->firstOrFail();
+
+        expect($listed())->toBeNull();
+        $send(['run_id' => $run->id])->assertSee('does not answer WhatsApp after hours');
+
+        App\Actions\Chat\UpdateShopOutOfHoursMessage::make()->handle($this->shop->fresh(), ['message' => data_get($settings, 'chat.out_of_hours_message'), 'whatsapp_after_hours' => true]);
+        expect($listed())->toMatchArray(['channel' => 'whatsapp', 'after_hours_answers' => 0]);
+
+        $send()->assertHasErrors();
+        $send(['run_id' => $run->id, 'message' => str_repeat('a', 1001)])->assertSee('at most 1000 characters');
+        $send(['run_id' => $run->id])->assertOk()->assertSee('"sent":true', false);
+
+        $sent = $whatsapp->messages()->where('sender_type', App\Enums\CRM\Livechat\ChatSenderTypeEnum::SYSTEM)->sole();
+        expect($sent->message_text)->toBe("Our office is closed, but I will help you as much as I can. I'm an automated assistant.\n\nYes, we deliver to Malta.")
+            ->and($sent->metadata)->toHaveKey(App\Actions\Chat\Whatsapp\AnswerWhatsappAfterHours::SENT_KEY)
+            ->and($whatsapp->refresh()->last_agent_message_at)->toBeNull()
+            ->and($listed())->toBeNull();
+        $send(['run_id' => $run->id])->assertSee('has not written since');
+
+        $write('And to Gozo?');
+        $send(['run_id' => $run->id, 'message' => 'Gozo too.'])->assertOk();
+        expect($whatsapp->messages()->where('sender_type', App\Enums\CRM\Livechat\ChatSenderTypeEnum::SYSTEM)->latest('id')->value('message_text'))->toBe('Gozo too.');
+
+        $write('And Sicily?');
+        $send(['run_id' => $run->id])->assertSee('Two after-hours answers');
+        expect($listed())->toBeNull();
+
+        $whatsapp->update(['metadata' => []]);
+        expect($listed())->not->toBeNull();
+        AikuServer::actingAs($this->user)->tool(App\Mcp\Tools\CustomerServiceChatWriteTool::class, ['chat_id' => $whatsapp->ulid, 'action' => 'leave_after_hours', 'run_id' => $run->id])->assertOk();
+        expect($listed())->toBeNull();
+
+        $write('Hello?');
+        $whatsapp->update(['last_agent_message_at' => now()->subDays(2)]);
+        $send(['run_id' => $run->id])->assertSee('Staff wrote in this chat');
+
+        ($this->csTool)(App\Mcp\Tools\CustomerServiceChatWriteTool::class, ['action' => 'send_after_hours', 'run_id' => $run->id, 'message' => 'Hi'])->assertSee('only for WhatsApp chats');
+
+        ($this->csTool)(App\Mcp\Tools\CustomerServiceChatWriteTool::class, ['action' => 'finish_run', 'run_id' => $run->id])->assertOk();
+        $whatsapp->messages()->forceDelete();
+        $whatsapp->forceDelete();
+        $this->shop->update(['type' => $shopType, 'settings' => $settings]);
+        $this->organisation->update(['settings' => $orgSettings]);
+        Illuminate\Support\Carbon::setTestNow();
+    });
+
     test('two runs never work the same WhatsApp chat: the first claims it, the second neither lists nor claims it until the first finishes', function () {
         $whatsapp = mcpTestWhatsappChat($this->shop, $this->csCustomer, 'Is my order on its way?', now()->subMinutes(20));
         $startRun = function () {

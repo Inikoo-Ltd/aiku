@@ -10,6 +10,7 @@ namespace App\Actions\Chat\ChatSession;
 
 use App\Actions\Chat\MetaChatSession\SendMetaChatGreeting;
 use App\Actions\Chat\Reports\IsWithinWorkingHours;
+use App\Actions\Chat\Whatsapp\AnswerWhatsappAfterHours;
 use App\Actions\Chat\Whatsapp\AnswerWhatsappWithMerlin;
 use App\Actions\Chat\Whatsapp\KeepWhatsappWindowOpen;
 use App\Actions\Helpers\AI\AskToAi;
@@ -58,17 +59,17 @@ class SendOutOfHoursReply implements ShouldBeUnique
     public const string SENT_KEY = 'out_of_hours_replied_at';
     public const string CLAIM_KEY = 'claim_details_asked_at';
 
-    public function getJobUniqueId(ChatSession|MetaChatSession $chatSession, ?ChatMessage $trigger = null, bool $merlinTried = false): string
+    public function getJobUniqueId(ChatSession|MetaChatSession $chatSession, ?ChatMessage $trigger = null, bool $answerTried = false): string
     {
         return class_basename($chatSession).':'.$chatSession->id;
     }
 
     /**
-     * On WhatsApp, a shop that lets Merlin answer when closed (INI-611) hands the message to
-     * AnswerWhatsappWithMerlin first, which comes back here with $merlinTried when Merlin is not
-     * sure or cannot be asked.
+     * On WhatsApp an automatic answer is tried first: aiku's own order status (INI-614,
+     * AnswerWhatsappAfterHours), else Merlin where a shop lets it answer (INI-611). Each comes back
+     * here with $answerTried when it did not answer.
      */
-    public function handle(ChatSession|MetaChatSession $chatSession, ?ChatMessage $trigger = null, bool $merlinTried = false): bool
+    public function handle(ChatSession|MetaChatSession $chatSession, ?ChatMessage $trigger = null, bool $answerTried = false): bool
     {
         $chatSession->refresh();
         $shop = $chatSession->shop;
@@ -84,7 +85,13 @@ class SendOutOfHoursReply implements ShouldBeUnique
             return false;
         }
 
-        if (!$merlinTried && $chatSession instanceof MetaChatSession && AnswerWhatsappWithMerlin::shouldTry($chatSession)) {
+        if (!$answerTried && $chatSession instanceof MetaChatSession && AnswerWhatsappAfterHours::shouldTryOrder($chatSession)) {
+            AnswerWhatsappAfterHours::dispatch($chatSession)->delay(now()->addSeconds(AnswerWhatsappAfterHours::DELAY_SECONDS));
+
+            return false;
+        }
+
+        if (!$answerTried && $chatSession instanceof MetaChatSession && AnswerWhatsappWithMerlin::shouldTry($chatSession)) {
             AnswerWhatsappWithMerlin::dispatch($chatSession)->delay(now()->addSeconds(AnswerWhatsappWithMerlin::DELAY_SECONDS));
 
             return false;

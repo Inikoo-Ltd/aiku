@@ -8,6 +8,7 @@
 
 namespace App\Actions\Chat;
 
+use App\Actions\Chat\Whatsapp\AnswerWhatsappAfterHours;
 use App\Actions\Chat\Whatsapp\AnswerWhatsappWithMerlin;
 use App\Actions\Chat\Whatsapp\KeepWhatsappWindowOpen;
 use App\Actions\OrgAction;
@@ -39,6 +40,7 @@ class UpdateShopOutOfHoursMessage extends OrgAction
             'opening_line' => ['sometimes', 'boolean'],
             'whatsapp_keep_window_open' => ['sometimes', 'boolean'],
             'whatsapp_merlin'           => ['sometimes', 'boolean'],
+            'whatsapp_after_hours'      => ['sometimes', 'boolean'],
         ];
     }
 
@@ -63,6 +65,10 @@ class UpdateShopOutOfHoursMessage extends OrgAction
 
         if (array_key_exists('whatsapp_keep_window_open', $modelData)) {
             data_set($settings, KeepWhatsappWindowOpen::SETTING, (bool) $modelData['whatsapp_keep_window_open']);
+        }
+
+        if (array_key_exists('whatsapp_after_hours', $modelData)) {
+            data_set($settings, AnswerWhatsappAfterHours::SETTING, (bool) $modelData['whatsapp_after_hours']);
         }
 
         if (array_key_exists('whatsapp_merlin', $modelData)) {

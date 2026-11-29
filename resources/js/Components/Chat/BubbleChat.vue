@@ -396,7 +396,7 @@ const senderLabel = computed(() => {
 // so it renders as the same chip the event stream uses.
 const isSystemNotice = computed(() => props.message.sender_type === "system" && !isMailedNotice.value)
 
-const AUTOMATED_METADATA_KEYS = ["automated", "ai_answered_at", "claim_details_asked_at", "out_of_hours_replied_at", "asked_if_customer", "greeted_at", "greeting", "window_nudged_at", "merlin_answered_at"]
+const AUTOMATED_METADATA_KEYS = ["automated", "ai_answered_at", "claim_details_asked_at", "out_of_hours_replied_at", "asked_if_customer", "greeted_at", "greeting", "window_nudged_at", "merlin_answered_at", "after_hours_answered_at"]
 
 const flagUrl = computed(() => {
     const metadata = props.message.metadata ?? {}

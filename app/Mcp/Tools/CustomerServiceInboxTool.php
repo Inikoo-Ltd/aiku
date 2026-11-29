@@ -20,6 +20,7 @@ use App\Models\Catalogue\Shop;
 use App\Models\Chat\ChatAiRun;
 use App\Models\Chat\ChatSession;
 use App\Models\Chat\MetaChatSession;
+use App\Actions\Chat\Whatsapp\AnswerWhatsappAfterHours;
 use App\Models\SysAdmin\User;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Illuminate\Support\Carbon;
@@ -41,6 +42,7 @@ class CustomerServiceInboxTool extends AikuCustomerServiceTool
             'premonition_fixed_only' => ['sometimes', 'boolean'],
             'held_unanswered_only'   => ['sometimes', 'boolean'],
             'opened_unanswered_only' => ['sometimes', 'boolean'],
+            'after_hours_only'       => ['sometimes', 'boolean'],
             'shops'                  => ['sometimes', 'nullable', 'array'],
             'shops.*'                => ['string', 'max:64'],
             'run_id'                 => ['sometimes', 'nullable', 'integer'],
@@ -65,6 +67,10 @@ class CustomerServiceInboxTool extends AikuCustomerServiceTool
 
         if ($request->filled('run_id')) {
             ChatAiRun::where('group_id', $user->group_id)->find($request->integer('run_id'))?->recordActivity();
+        }
+
+        if ($request->boolean('after_hours_only')) {
+            return $this->afterHours($request, $workedShops);
         }
 
         $premonitionFixed = fn ($query) => $query->where('status', ChatAiDraftStatusEnum::PENDING->value)
@@ -150,6 +156,34 @@ class CustomerServiceInboxTool extends AikuCustomerServiceTool
     }
 
     /**
+     * The WhatsApp chats the after-hours routine may answer now (INI-614): exactly those where
+     * send_after_hours would be accepted, minus the ones a run already left for the team.
+     *
+     * @param  \Illuminate\Support\Collection<int, Shop>  $workedShops
+     */
+    private function afterHours(Request $request, $workedShops): Response
+    {
+        $shopIds = $workedShops->filter(fn (Shop $shop) => (bool) data_get($shop->settings, AnswerWhatsappAfterHours::SETTING))->pluck('id');
+
+        $chats = MetaChatSession::with(['shop', 'customer:id,shop_id,name'])
+            ->whereIn('shop_id', $shopIds)
+            ->where('is_spam', false)
+            ->where('last_visitor_message_at', '>=', now()->subDay())
+            ->when($request->filled('run_id'), fn ($query) => $query->notClaimedByAnotherAiRun($request->integer('run_id')))
+            ->orderBy('last_visitor_message_at')
+            ->get()
+            ->filter(fn (MetaChatSession $chatSession) => AnswerWhatsappAfterHours::refused($chatSession) === null && !AnswerWhatsappAfterHours::isLeft($chatSession))
+            ->take($request->integer('limit', 30));
+
+        return Response::json([
+            'waiting' => $chats->map(fn (MetaChatSession $chatSession) => $this->whatsappRow($chatSession) + [
+                'after_hours_answers' => count(AnswerWhatsappAfterHours::answersThisWait($chatSession)),
+                'owns_phone'          => AnswerWhatsappAfterHours::ownsThePhone($chatSession),
+            ])->values()->all(),
+        ]);
+    }
+
+    /**
      * @return array<string, mixed>
      */
     private function whatsappRow(MetaChatSession $chatSession): array
@@ -204,6 +238,7 @@ class CustomerServiceInboxTool extends AikuCustomerServiceTool
             'premonition_fixed_only' => $schema->boolean()->description('Only chats whose waiting draft named a PRE ticket that engineers have since resolved: work these again from the start and save a new draft'),
             'run_id'                 => $schema->integer()->description('The run_id start_run returned: leaves out the chats another run is still working'),
             'held_unanswered_only'   => $schema->boolean()->description('Only chats a colleague holds where the customer has waited '.ChatSession::AI_HELD_UNANSWERED_MINUTES.' minutes or more on email ('.ChatSession::AI_LIVE_CHAT_UNANSWERED_MINUTES.' on website chat and WhatsApp) with no staff reply: save_draft is the one action allowed on them, a draft the colleague can use'),
+            'after_hours_only'       => $schema->boolean()->description('Only for the WhatsApp after-hours routine: the WhatsApp chats where send_after_hours of customer-service-chat-write-tool would be accepted now (shop answers after hours, nobody on chat, window open, customer waiting, no staff in the chat for '.AnswerWhatsappAfterHours::STAFF_CONVERSATION_DAYS.' days, fewer than '.AnswerWhatsappAfterHours::MAX_ANSWERS.' after-hours answers this wait), leaving out the ones a run left for the team; owns_phone is true only when the chat is linked to the one customer of the shop with this phone number: the only chats where their orders or account may be talked about'),
             'opened_unanswered_only' => $schema->boolean()->description('Only chats a colleague opened but nobody holds, where the customer has waited '.ChatSession::AI_OPENED_UNANSWERED_MINUTES.' minutes or more on email ('.ChatSession::AI_LIVE_CHAT_UNANSWERED_MINUTES.' on website chat and WhatsApp) and under '.ChatSession::AI_OPENED_UNANSWERED_MAX_HOURS.' hours with no staff reply: leave a draft the colleague can use, or record the outcome opened, nothing else'),
         ];
     }

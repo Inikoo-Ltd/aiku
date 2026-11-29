@@ -1353,3 +1353,65 @@ test('out of hours Merlin answers a WhatsApp question it is sure of, and anythin
     $session->forceDelete();
     outOfHoursTestCleanUp($schedule);
 });
+
+test('out of hours aiku answers where a customer\'s own order is on WhatsApp without a model, and anything else gets the closed message', function () {
+    config(['chat.out_of_hours_reply' => true]);
+    $schedule = outOfHoursTestSchedule($this->shop);
+    $shopType = $this->shop->type;
+    $this->shop->update(['type' => \App\Enums\Catalogue\Shop\ShopTypeEnum::B2B, 'settings' => array_merge($this->shop->settings ?? [], ['whatsapp' => ['phone_number_id' => '123'], 'chat' => array_merge((array) data_get($this->shop->settings, 'chat'), ['whatsapp_after_hours' => true])])]);
+    $this->organisation->update(['settings' => array_merge($this->organisation->settings ?? [], ['meta' => ['access_key' => 'token']])]);
+    \Illuminate\Support\Facades\Http::fake(['*' => \Illuminate\Support\Facades\Http::response(['messages' => [['id' => 'wamid.order'.Str::random(6)]]])]);
+    \Illuminate\Support\Facades\Queue::fake();
+
+    $phone = '+4475001'.random_int(10000, 99999);
+    $this->customer->update(['phone' => $phone]);
+    $order = createOrder($this->customer, Product::where('shop_id', $this->shop->id)->first() ?? createProduct($this->shop)[1]);
+    $order->forceFill(['reference' => 'WAX'.random_int(100000, 999999), 'customer_id' => $this->customer->id, 'state' => \App\Enums\Ordering\Order\OrderStateEnum::DISPATCHED, 'dispatched_at' => \Illuminate\Support\Carbon::parse('2026-09-24 10:00', 'Europe/London')])->save();
+
+    \Illuminate\Support\Carbon::setTestNow(\Illuminate\Support\Carbon::parse('2026-09-26 11:00', 'Europe/London'));
+    $session = noiseTestWhatsappSession($this->shop->fresh(), $phone, 'Hi, where is my order '.$order->reference.'?');
+    $session->update(['customer_id' => $this->customer->id]);
+    $read = fn (array $answers) => $session->update(['metadata' => array_merge($session->refresh()->metadata ?? [], [\App\Actions\Chat\ChatSession\ClassifyChatTurn::KEY => [
+        'message_at' => $session->messages()->whereIn('sender_type', [ChatSenderTypeEnum::GUEST, ChatSenderTypeEnum::USER])->latest('id')->value('created_at')->toISOString(),
+        'answers'    => $answers,
+    ]])]);
+    $whereIsIt = ['about_existing_order' => 0.95, 'problem' => 0.05, 'request' => ['choice' => 'none', 'probability' => 0.9], 'act' => ['choice' => 'asking', 'probability' => 0.9]];
+    $read($whereIsIt);
+
+    expect(\App\Actions\Chat\Whatsapp\AnswerWhatsappAfterHours::shouldTryOrder($session->refresh()))->toBeTrue()
+        ->and(\App\Actions\Chat\ChatSession\SendOutOfHoursReply::make()->handle($session))->toBeFalse()
+        ->and($session->messages()->where('sender_type', ChatSenderTypeEnum::SYSTEM)->count())->toBe(0);
+    \App\Actions\Chat\Whatsapp\AnswerWhatsappAfterHours::assertPushed();
+
+    \Illuminate\Support\Carbon::setTestNow(now()->addMinute());
+    expect(\App\Actions\Chat\Whatsapp\AnswerWhatsappAfterHours::make()->handle($session->refresh()))->toBeTrue()
+        ->and($session->messages()->where('sender_type', ChatSenderTypeEnum::SYSTEM)->sole()->message_text)
+        ->toBe("Our office is closed, but I will help you as much as I can. I'm an automated assistant.\n\nYour order {$order->reference} was dispatched on September 24, 2026.");
+
+    $session->messages()->create(['meta_channel_id' => $session->meta_channel_id, 'message_type' => ChatMessageTypeEnum::TEXT, 'sender_type' => ChatSenderTypeEnum::GUEST, 'message_text' => 'Thank you!']);
+    $session->update(['last_visitor_message_at' => now()]);
+    $read(['about_existing_order' => 0.2, 'problem' => 0.0, 'request' => ['choice' => 'none', 'probability' => 0.9], 'act' => ['choice' => 'closing', 'probability' => 0.97]]);
+    \Illuminate\Support\Carbon::setTestNow(now()->addMinute());
+    expect(\App\Actions\Chat\Whatsapp\AnswerWhatsappAfterHours::shouldTryOrder($session->refresh()))->toBeFalse()
+        ->and(\App\Actions\Chat\Whatsapp\AnswerWhatsappAfterHours::make()->handle($session))->toBeFalse()
+        ->and($session->messages()->where('sender_type', ChatSenderTypeEnum::SYSTEM)->count())->toBe(1);
+
+    $session->messages()->create(['meta_channel_id' => $session->meta_channel_id, 'message_type' => ChatMessageTypeEnum::TEXT, 'sender_type' => ChatSenderTypeEnum::GUEST, 'message_text' => 'Two items in '.$order->reference.' arrived broken']);
+    $session->update(['last_visitor_message_at' => now()]);
+    $read(['about_existing_order' => 0.95, 'problem' => 0.95, 'request' => ['choice' => 'none', 'probability' => 0.9], 'act' => ['choice' => 'asking', 'probability' => 0.9]]);
+    \Illuminate\Support\Carbon::setTestNow(now()->addMinute());
+
+    expect(\App\Actions\Chat\Whatsapp\AnswerWhatsappAfterHours::orderAnswer($session->refresh()))->toBeNull()
+        ->and(\App\Actions\Chat\Whatsapp\AnswerWhatsappAfterHours::make()->handle($session))->toBeTrue()
+        ->and($session->messages()->where('sender_type', ChatSenderTypeEnum::SYSTEM)->latest('id')->first()->message_text)->toStartWith('Thank you for your message. We are closed at the moment');
+
+    $stranger = \App\Actions\CRM\Customer\StoreCustomer::make()->action($this->shop, Customer::factory()->definition());
+    $order->update(['customer_id' => $stranger->id]);
+    $read($whereIsIt);
+    expect(\App\Actions\Chat\Whatsapp\AnswerWhatsappAfterHours::orderAnswer($session->refresh()))->toBeNull();
+
+    $this->shop->update(['type' => $shopType, 'settings' => array_merge($this->shop->settings, ['chat' => array_merge((array) data_get($this->shop->settings, 'chat'), ['whatsapp_after_hours' => false])])]);
+    $session->messages()->forceDelete();
+    $session->forceDelete();
+    outOfHoursTestCleanUp($schedule);
+});

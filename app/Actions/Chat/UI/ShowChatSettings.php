@@ -9,6 +9,7 @@ namespace App\Actions\Chat\UI;
 
 use App\Actions\Chat\Agent\UI\IndexAgent;
 use App\Actions\Chat\ChatSession\SendOutOfHoursReply;
+use App\Actions\Chat\Whatsapp\AnswerWhatsappAfterHours;
 use App\Actions\Chat\Whatsapp\AnswerWhatsappWithMerlin;
 use App\Actions\Chat\Whatsapp\KeepWhatsappWindowOpen;
 use App\Actions\Chat\UpdateShopChatClosing;
@@ -289,6 +290,7 @@ class ShowChatSettings extends OrgAction
             'show_opening_line' => data_get($shop->settings, 'chat.out_of_hours_opening_line') !== false,
             'whatsapp_keep_window_open' => (bool) data_get($shop->settings, KeepWhatsappWindowOpen::SETTING),
             'whatsapp_merlin'           => (bool) data_get($shop->settings, AnswerWhatsappWithMerlin::SETTING),
+            'whatsapp_after_hours'      => (bool) data_get($shop->settings, AnswerWhatsappAfterHours::SETTING),
             'update_route' => [
                 'name'       => 'grp.org.shops.show.chat.settings.out_of_hours_message.update',
                 'parameters' => [
