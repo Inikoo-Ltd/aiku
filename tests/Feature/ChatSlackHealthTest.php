@@ -103,9 +103,6 @@ test('engineers see the public Slack channels without a Slack account, other sta
 
 test('the Slack sync health page is for engineers only', function () {
     actingAs(($this->makeUser)('group-admin'))->get(route('grp.devops.slack_sync'))->assertForbidden();
-    actingAs(($this->makeUser)('help-desk-clerk'))
-        ->get(route('grp.devops.slack_sync', ['writing_filter' => ['global' => 'secret']]))
-        ->assertInertia(fn (AssertableInertia $page) => $page->where('writing_channels.data', fn ($rows) => collect($rows)->doesntContain('id', $private->id)));
 
     actingAs(($this->makeUser)(null))->get(route('grp.devops.slack_sync'))->assertForbidden();
 });

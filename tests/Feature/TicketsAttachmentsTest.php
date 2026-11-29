@@ -427,6 +427,7 @@ test('assistant reads ticket attachments through MCP, within the ticket visibili
     $docx->addFromString('[Content_Types].xml', '<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"/>');
     $docx->addFromString('word/document.xml', '<?xml version="1.0"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p><w:r><w:t>Customer &amp; wants</w:t></w:r></w:p><w:p><w:r><w:t>a refund</w:t></w:r></w:p></w:body></w:document>');
     $docx->close();
+    PhpOffice\PhpSpreadsheet\Cell\Cell::setValueBinder(new PhpOffice\PhpSpreadsheet\Cell\DefaultValueBinder());
     $spreadsheet = new PhpOffice\PhpSpreadsheet\Spreadsheet();
     $spreadsheet->getActiveSheet()->setTitle('Products')->fromArray([['Code', 'Cost'], ['TROUSER-01', 4.5]]);
     $spreadsheet->getActiveSheet()->setCellValue('B3', '=B2*2');

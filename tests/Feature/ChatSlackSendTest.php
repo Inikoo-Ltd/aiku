@@ -8,6 +8,7 @@
 
 /** @noinspection PhpUnhandledExceptionInspection */
 
+use App\Actions\Chat\Staff\Json\SearchSlackMessages;
 use App\Actions\Chat\Staff\Slack\FormatSlackMessages;
 use App\Actions\Chat\Staff\Slack\StoreSlackMessage;
 use App\Actions\Chat\Staff\Slack\CopySlackMessageFile;

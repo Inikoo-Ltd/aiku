@@ -98,6 +98,7 @@ class ReconcileCodPayouts
             ->whereNull('match_data->reconciled_at')
             ->where('booked_at', '>=', now()->subDays($days))
             ->with('bankConnection')
+            ->orderBy('id')
             ->get()
             ->filter(fn (BankTransaction $bankTransaction) => isset(self::CARRIERS[$bankTransaction->match_data['carrier']]))
             ->groupBy(fn (BankTransaction $bankTransaction) => $bankTransaction->organisation_id.'|'.$bankTransaction->match_data['carrier'])

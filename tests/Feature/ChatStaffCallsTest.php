@@ -777,10 +777,12 @@ test('only whoever made a meeting link can end it, which ends its call and shows
 
 test('a removal the call server did not confirm fails the job so it is tried again', function () {
     $call = StartStaffCall::run($this->dm, $this->user)['call'];
+    Http::swap(new \Illuminate\Http\Client\Factory());
     Http::fake(['localhost:7880/*' => Http::response([], 503)]);
 
     expect(fn () => RemoveFromLiveKitRoom::make()->asJob($call, 'guest-x'))->toThrow(RuntimeException::class)
         ->and(RemoveFromLiveKitRoom::make()->jobTries)->toBe(5);
+    Http::swap(new \Illuminate\Http\Client\Factory());
     Http::fake(['localhost:7880/*' => Http::response([], 200)]);
     EndStaffCall::run($call);
 });

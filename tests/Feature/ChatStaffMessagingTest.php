@@ -2189,7 +2189,7 @@ test('Verba lives at /vx, /chat/staff redirects there permanently keeping the pa
     $verba      = collect($navigation['verba']['topMenu']['subSections'])->pluck('label')->all();
     $chat       = collect($navigation['chat']['topMenu']['subSections'])->pluck('label')->all();
 
-    expect($verba)->toBe([__('News'), 'V·Desks', 'V·Ds', ...(App\Models\Chat\StaffCall::isEnabled() ? [__('Calls')] : []), __('Analytics'), ...($this->user->authTo('verba-admin') ? [__('Settings')] : [])])
+    expect($verba)->toBe([__('News'), 'V·Desks', 'V·Ds', ...(App\Models\Chat\StaffCall::isEnabled() ? [__('Calls')] : []), __('Analytics'), ...(App\Models\Chat\StaffMessageAccessRequest::isOwnGroupAdmin($this->user) ? [__('Message access')] : []), ...($this->user->authTo('verba-admin') ? [__('Settings')] : [])])
         ->and($chat)->not->toContain(__('Verba'));
 });
 

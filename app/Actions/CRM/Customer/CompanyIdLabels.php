@@ -110,11 +110,9 @@ class CompanyIdLabels
      */
     public static function invoiceAlt(Customer $customer): ?string
     {
-        if ($customer->address?->country_code === 'SK') {
-            return UpdateRetinaCustomer::dicFor($customer) ?? $customer->identity_document_number_alt;
-        }
+        $dic = UpdateRetinaCustomer::dicFor($customer);
 
-        return $customer->identity_document_number_alt;
+        return $dic !== null && $customer->address?->country_code === 'SK' ? $dic : $customer->identity_document_number_alt;
     }
 
     /**

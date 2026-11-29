@@ -87,8 +87,8 @@ class SlackWriteAccess
      */
     public static function joinPending(User $user): ?array
     {
-        if (!$user->status || $user->worksOnlyForAgents() || !self::privateOptInOpen() || Arr::get($user->settings, 'verba_join_later_until', '') > now()->toDateString()
-            || !app()->environment(self::WRITE_ENVIRONMENTS) || !StartSlackConnection::isConfigured()) {
+        if (!$user->status || !self::privateOptInOpen() || Arr::get($user->settings, 'verba_join_later_until', '') > now()->toDateString()
+            || !app()->environment(self::WRITE_ENVIRONMENTS) || !StartSlackConnection::isConfigured() || $user->worksOnlyForAgents()) {
             return null;
         }
         $linked = SlackWorkspace::main()->personOf($user) !== null;
