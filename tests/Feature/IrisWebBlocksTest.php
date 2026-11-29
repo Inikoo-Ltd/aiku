@@ -1826,6 +1826,13 @@ test('video carousel stores an uploaded mp4 once on the public bucket', function
         ->and(Illuminate\Support\Facades\Storage::disk('catalogue-iris-r2')->allFiles('web-videos'))->toHaveCount(1);
 });
 
+test('video carousel upload and link routes carry the web block they belong to', function () {
+    foreach (['videos.store' => '/videos', 'social_videos.store' => '/social-videos'] as $name => $path) {
+        expect(route('grp.models.model_has_web_block.'.$name, ['modelHasWebBlocks' => 4978], false))
+            ->toBe('/models/model-has-web-block/4978'.$path);
+    }
+});
+
 test('video carousel never matches a pasted instagram link to another post through a wildcard or partial shortcode', function () {
     Illuminate\Support\Facades\Http::fake();
     instagramReelPost($this->shop, 'Wild'.Illuminate\Support\Str::random(8), (string) random_int(10 ** 15, 10 ** 16));
