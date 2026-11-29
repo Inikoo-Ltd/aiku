@@ -165,10 +165,10 @@ const isWeakValue = (value: number | null | undefined) => {
                 <!-- SINGLE METRIC -->
                 <div v-if="metric.type !== 'group'"
                     :class="[
-                        'basis-0 min-w-[20px] sm:min-w-[40px] md:min-w-[140px] flex flex-col rounded-lg md:rounded-xl border',
+                        'basis-0 grow md:flex-none md:w-[100px] min-w-[20px] sm:min-w-[40px] flex flex-col rounded-lg md:rounded-xl border',
                         metric.highlight ? 'border-green-200 bg-green-50/40' : 'border-gray-200'
                     ]"
-                    :style="{ flexGrow: 1, order: metric.highlight ? 1 : 0 }">
+                    :style="{ order: metric.highlight ? 1 : 0 }">
 
                     <div
                         :class="['h-14 md:h-20 flex flex-col items-center justify-center md:gap-1 border-b border-gray-200 px-1 md:px-4', metric.highlight ? 'text-green-700' : '']">
@@ -215,8 +215,8 @@ const isWeakValue = (value: number | null | undefined) => {
                         {{ metric.caption }}
                     </span>
                     <div v-for="(item, itemIndex) in metric.items" :key="item.key"
-                        class="flex-1 min-w-[20px] sm:min-w-[40px] md:min-w-[140px] flex flex-col"
-                        :class="[itemIndex < (metric.items?.length ?? 0) - 1 ? 'border-r border-gray-200' : '', needsRoom(data.totals[item.key]) ? 'md:min-w-max' : '']">
+                        class="flex-1 min-w-[20px] sm:min-w-[40px] flex flex-col"
+                        :class="[itemIndex < (metric.items?.length ?? 0) - 1 ? 'border-r border-gray-200' : '', needsRoom(data.totals[item.key]) ? 'md:flex-auto md:min-w-max' : 'md:min-w-[100px]']">
                         <div
                             class="h-14 md:h-20 flex flex-col items-center justify-center gap-1 border-b border-gray-200 px-1 md:px-4">
                             <span class="hidden md:inline text-lg font-semibold">
@@ -239,7 +239,7 @@ const isWeakValue = (value: number | null | undefined) => {
 
                         <template v-for="row in rows" :key="row.key + '-' + item.key">
                             <div class="h-9 md:h-11 flex items-center gap-2 text-xs md:text-lg border-b border-gray-100 last:border-b-0"
-                                :class="[hasExtras(data.totals[item.key]) ? 'px-2 md:px-5' : '', data.totals[item.key]?.ready?.value ? 'w-full justify-end pr-2 md:pr-4' : 'justify-center']">
+                                :class="[hasExtras(data.totals[item.key]) ? 'px-2 md:px-5' : '', 'justify-center']">
                                 <template v-if="data.data[row.key]?.[item.key]?.queued_prefix?.value">
                                     <component
                                         :is="getSafeRoute(data.data[row.key]?.[item.key]?.queued_prefix?.route_target) ? Link : 'span'"
@@ -253,23 +253,29 @@ const isWeakValue = (value: number | null | undefined) => {
                                     :is="getSafeRoute(data.data[row.key]?.[item.key]?.ready?.route_target) ? Link : 'span'"
                                     :href="getSafeRoute(data.data[row.key]?.[item.key]?.ready?.route_target) ?? undefined"
                                     v-tooltip="data.data[row.key]?.[item.key]?.ready?.tooltip"
-                                    class="font-semibold text-green-600 hover:underline cursor-pointer tabular-nums"
+                                    class="min-w-[2ch] text-right font-semibold text-green-600 hover:underline cursor-pointer tabular-nums"
                                 >{{ data.data[row.key]?.[item.key]?.ready?.value }}</component>
                                 <span class="text-center opacity-50">+</span>
                                 <component
                                     :is="getSafeRoute(data.data[row.key]?.[item.key]?.not_ready?.route_target) ? Link : 'span'"
                                     :href="getSafeRoute(data.data[row.key]?.[item.key]?.not_ready?.route_target) ?? undefined"
                                     v-tooltip="data.data[row.key]?.[item.key]?.not_ready?.tooltip"
-                                    class="hover:underline cursor-pointer tabular-nums"
+                                    class="min-w-[2ch] hover:underline cursor-pointer tabular-nums"
                                 >{{ data.data[row.key]?.[item.key]?.not_ready?.value }}</component>
                                 <span class="text-center opacity-50">=</span>
+                            </span>
+                            <span v-else-if="data.totals[item.key]?.ready?.value" class="invisible inline-flex items-center gap-1" aria-hidden="true">
+                                <span class="min-w-[2ch] font-semibold tabular-nums">{{ data.totals[item.key]?.ready?.value }}</span>
+                                <span>+</span>
+                                <span class="min-w-[2ch] tabular-nums">{{ data.totals[item.key]?.not_ready?.value }}</span>
+                                <span>=</span>
                             </span>
                                 <component
                                     :is="getSafeRoute(data.data[row.key]?.[item.key]?.route_target) ? Link : 'span'"
                                     :href="getSafeRoute(data.data[row.key]?.[item.key]?.route_target) ?? undefined"
                                     :class="[
                                         hasExtras(data.data[row.key]?.[item.key]) ? 'w-10 md:w-14 text-right tabular-nums' : '',
-                                        data.totals[item.key]?.ready?.value ? 'tabular-nums' : '',
+                                        data.totals[item.key]?.ready?.value ? 'min-w-[2ch] text-right tabular-nums' : '',
                                         isWeakValue(data.data[row.key]?.[item.key]?.value) ? 'opacity-40' : '',
                                         getSafeRoute(data.data[row.key]?.[item.key]?.route_target) ? 'hover:underline cursor-pointer' : ''
                                     ]"
@@ -296,7 +302,7 @@ const isWeakValue = (value: number | null | undefined) => {
                                 <!-- Section: Warning -->
                                 <Link v-if="data.data[row.key]?.[item.key]?.warning"
                                     :href="data.data[row.key]?.[item.key]?.warning?.route_target?.name ? route(data.data[row.key]?.[item.key]?.warning?.route_target?.name, data.data[row.key]?.[item.key]?.warning?.route_target.parameters) : '#'"
-                                    class="relative bg-amber-300 text-amber-700 rounded px-1.5 ml-1 opacity-70 hover:opacity-100"
+                                    class="relative bg-amber-300 text-amber-700 rounded px-1.5 ml-1 min-w-[2.25rem] text-center opacity-70 hover:opacity-100"
                                     v-tooltip="data.data[row.key]?.[item.key]?.warning?.tooltip"
                                 >
                                     {{ data.data[row.key]?.[item.key]?.warning?.value }}
@@ -306,14 +312,14 @@ const isWeakValue = (value: number | null | undefined) => {
                                 </Link>
 
 
-                                <span v-if="!data.data[row.key]?.[item.key]?.warning && data.totals[item.key]?.ready?.value && data.totals[item.key]?.warning" class="invisible rounded px-1.5 ml-1" aria-hidden="true">{{ data.totals[item.key]?.warning?.value }}</span>
+                                <span v-if="!data.data[row.key]?.[item.key]?.warning && data.totals[item.key]?.ready?.value && data.totals[item.key]?.warning" class="invisible rounded px-1.5 ml-1 min-w-[2.25rem] text-center" aria-hidden="true">{{ data.totals[item.key]?.warning?.value }}</span>
 
                                 <!-- Section: CRM Warning -->
                                 <component
                                     v-if="data.data[row.key]?.[item.key]?.crm_warning"
                                     :is="getSafeRoute(data.data[row.key]?.[item.key]?.crm_warning?.route_target) ? Link : 'span'"
                                     :href="getSafeRoute(data.data[row.key]?.[item.key]?.crm_warning?.route_target) ?? undefined"
-                                    class="relative bg-purple-300 text-purple-700 rounded px-1.5 ml-1 opacity-70 hover:opacity-100"
+                                    class="relative bg-purple-300 text-purple-700 rounded px-1.5 ml-1 min-w-[2.25rem] text-center opacity-70 hover:opacity-100"
                                     v-tooltip="data.data[row.key]?.[item.key]?.crm_warning?.tooltip"
                                 >
                                     {{ data.data[row.key]?.[item.key]?.crm_warning?.value }}
@@ -322,17 +328,17 @@ const isWeakValue = (value: number | null | undefined) => {
                                     <FontAwesomeIcon icon="fas fa-circle" class="absolute top-0 -right-0.5 text-purple-500 text-[5px]" fixed-width aria-hidden="true" />
                                 </component>
 
-                                <span v-if="!data.data[row.key]?.[item.key]?.crm_warning && data.totals[item.key]?.ready?.value && data.totals[item.key]?.crm_warning" class="invisible rounded px-1.5 ml-1" aria-hidden="true">{{ data.totals[item.key]?.crm_warning?.value }}</span>
+                                <span v-if="!data.data[row.key]?.[item.key]?.crm_warning && data.totals[item.key]?.ready?.value && data.totals[item.key]?.crm_warning" class="invisible rounded px-1.5 ml-1 min-w-[2.25rem] text-center" aria-hidden="true">{{ data.totals[item.key]?.crm_warning?.value }}</span>
 
                                 <component
                                     v-if="data.data[row.key]?.[item.key]?.production_warning"
                                     :is="getSafeRoute(data.data[row.key]?.[item.key]?.production_warning?.route_target) ? Link : 'span'"
                                     :href="getSafeRoute(data.data[row.key]?.[item.key]?.production_warning?.route_target) ?? undefined"
-                                    class="bg-teal-300 text-teal-800 rounded px-1.5 ml-1 opacity-70 hover:opacity-100"
+                                    class="bg-teal-300 text-teal-800 rounded px-1.5 ml-1 min-w-[2.25rem] text-center opacity-70 hover:opacity-100"
                                     v-tooltip="data.data[row.key]?.[item.key]?.production_warning?.tooltip"
                                 >{{ data.data[row.key]?.[item.key]?.production_warning?.value }}</component>
 
-                                <span v-if="!data.data[row.key]?.[item.key]?.production_warning && data.totals[item.key]?.ready?.value && data.totals[item.key]?.production_warning" class="invisible rounded px-1.5 ml-1" aria-hidden="true">{{ data.totals[item.key]?.production_warning?.value }}</span>
+                                <span v-if="!data.data[row.key]?.[item.key]?.production_warning && data.totals[item.key]?.ready?.value && data.totals[item.key]?.production_warning" class="invisible rounded px-1.5 ml-1 min-w-[2.25rem] text-center" aria-hidden="true">{{ data.totals[item.key]?.production_warning?.value }}</span>
 
                                 <!-- Section: Breakdown -->
                                 <span v-if="data.data[row.key]?.[item.key]?.breakdown?.length" class="inline-flex items-stretch rounded-md border border-gray-200 bg-gray-50 text-[11px] md:text-sm tabular-nums divide-x divide-gray-200">
@@ -356,7 +362,7 @@ const isWeakValue = (value: number | null | undefined) => {
 
                         <div v-if="data?.dimension"
                             class="h-10 md:h-12 flex items-center gap-2 text-xs md:text-lg border-t border-gray-200"
-                            :class="[hasExtras(data.totals[item.key]) ? 'px-2 md:px-5' : '', data.totals[item.key]?.ready?.value ? 'w-full justify-end pr-2 md:pr-4' : 'justify-center']">
+                            :class="[hasExtras(data.totals[item.key]) ? 'px-2 md:px-5' : '', 'justify-center']">
                             <template v-if="data.totals[item.key]?.queued_prefix?.value">
                                 <component
                                     :is="getSafeRoute(data.totals[item.key]?.queued_prefix?.route_target) ? Link : 'span'"
@@ -370,21 +376,21 @@ const isWeakValue = (value: number | null | undefined) => {
                                     :is="getSafeRoute(data.totals[item.key]?.ready?.route_target) ? Link : 'span'"
                                     :href="getSafeRoute(data.totals[item.key]?.ready?.route_target) ?? undefined"
                                     v-tooltip="data.totals[item.key]?.ready?.tooltip"
-                                    class="font-semibold text-green-600 hover:underline cursor-pointer tabular-nums"
+                                    class="min-w-[2ch] text-right font-semibold text-green-600 hover:underline cursor-pointer tabular-nums"
                                 >{{ data.totals[item.key]?.ready?.value }}</component>
                                 <span class="text-center opacity-50">+</span>
                                 <component
                                     :is="getSafeRoute(data.totals[item.key]?.not_ready?.route_target) ? Link : 'span'"
                                     :href="getSafeRoute(data.totals[item.key]?.not_ready?.route_target) ?? undefined"
                                     v-tooltip="data.totals[item.key]?.not_ready?.tooltip"
-                                    class="hover:underline cursor-pointer tabular-nums"
+                                    class="min-w-[2ch] hover:underline cursor-pointer tabular-nums"
                                 >{{ data.totals[item.key]?.not_ready?.value }}</component>
                                 <span class="text-center opacity-50">=</span>
                             </span>
                             <component
                                 :is="getSafeRoute(data.totals[item.key]?.route_target) ? Link : 'span'"
                                 :href="getSafeRoute(data.totals[item.key]?.route_target) ?? undefined"
-                                :class="[getSafeRoute(data.totals[item.key]?.route_target) ? 'hover:underline cursor-pointer' : '', hasExtras(data.totals[item.key]) ? 'w-10 md:w-14 text-right tabular-nums' : '', data.totals[item.key]?.ready?.value ? 'tabular-nums' : '']"
+                                :class="[getSafeRoute(data.totals[item.key]?.route_target) ? 'hover:underline cursor-pointer' : '', hasExtras(data.totals[item.key]) ? 'w-10 md:w-14 text-right tabular-nums' : '', data.totals[item.key]?.ready?.value ? 'min-w-[2ch] text-right tabular-nums' : '']"
                             >{{ data.totals[item.key]?.value ?? '-' }}</component>
                             <!-- Section: Shared with another column (partly here, partly there) -->
                             <span v-if="data.totals[item.key]?.shared !== undefined"
@@ -406,7 +412,7 @@ const isWeakValue = (value: number | null | undefined) => {
                             <!-- Section: Warning -->
                             <Link v-if="data.totals[item.key]?.warning"
                                 :href="data.totals[item.key]?.warning?.route_target?.name ? route(data.totals[item.key]?.warning?.route_target?.name, data.totals[item.key]?.warning?.route_target.parameters) : '#'"
-                                class="relative bg-amber-300 text-amber-700 rounded px-1.5 ml-1 opacity-70 hover:opacity-100"
+                                class="relative bg-amber-300 text-amber-700 rounded px-1.5 ml-1 min-w-[2.25rem] text-center opacity-70 hover:opacity-100"
                                 v-tooltip="data.totals[item.key]?.warning?.tooltip"
                             >
                                 {{ data.totals[item.key]?.warning?.value }}
@@ -421,7 +427,7 @@ const isWeakValue = (value: number | null | undefined) => {
                                 v-if="data.totals[item.key]?.crm_warning"
                                 :is="getSafeRoute(data.totals[item.key]?.crm_warning?.route_target) ? Link : 'span'"
                                 :href="getSafeRoute(data.totals[item.key]?.crm_warning?.route_target) ?? undefined"
-                                class="relative bg-purple-300 text-purple-700 rounded px-1.5 ml-1 opacity-70 hover:opacity-100"
+                                class="relative bg-purple-300 text-purple-700 rounded px-1.5 ml-1 min-w-[2.25rem] text-center opacity-70 hover:opacity-100"
                                 v-tooltip="data.totals[item.key]?.crm_warning?.tooltip"
                             >
                                 {{ data.totals[item.key]?.crm_warning?.value }}
@@ -434,7 +440,7 @@ const isWeakValue = (value: number | null | undefined) => {
                                 v-if="data.totals[item.key]?.production_warning"
                                 :is="getSafeRoute(data.totals[item.key]?.production_warning?.route_target) ? Link : 'span'"
                                 :href="getSafeRoute(data.totals[item.key]?.production_warning?.route_target) ?? undefined"
-                                class="bg-teal-300 text-teal-800 rounded px-1.5 ml-1 opacity-70 hover:opacity-100"
+                                class="bg-teal-300 text-teal-800 rounded px-1.5 ml-1 min-w-[2.25rem] text-center opacity-70 hover:opacity-100"
                                 v-tooltip="data.totals[item.key]?.production_warning?.tooltip"
                             >{{ data.totals[item.key]?.production_warning?.value }}</component>
 
