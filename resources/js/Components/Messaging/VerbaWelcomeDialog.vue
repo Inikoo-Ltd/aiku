@@ -27,8 +27,14 @@ const isVerbaRoute = computed(() => (layout.currentRoute ?? "").startsWith("grp.
 const { slackJoin, mustJoin } = useVerbaJoin()
 
 const page = usePage()
-watch([mustJoin, () => page.component], ([isJoining, component]) => {
-    if (isJoining && component !== "Chat/StaffMessaging") {
+const verbaPath = new URL(route("grp.chat.staff.index")).pathname
+const isVerbaUrl = (url: string) => {
+    const path = url.split("?")[0]
+    return path === verbaPath || path.startsWith(verbaPath + "/")
+}
+
+watch([mustJoin, () => page.component, () => page.url], ([isJoining, component, url]) => {
+    if (isJoining && component !== "Chat/StaffMessaging" && isVerbaUrl(url)) {
         router.visit(route("grp.chat.staff.feed"), { replace: true })
     }
 }, { immediate: true })
