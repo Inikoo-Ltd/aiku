@@ -83,6 +83,7 @@ trait IsDeliveryNotesIndex
         $query->leftjoin('customers', 'delivery_notes.customer_id', '=', 'customers.id');
         $query->leftjoin('organisations', 'delivery_notes.organisation_id', '=', 'organisations.id');
         $query->leftjoin('shops', 'delivery_notes.shop_id', '=', 'shops.id');
+        $query->leftjoin('organisations as shop_organisations', 'shops.organisation_id', '=', 'shop_organisations.id');
 
         $this->whereDeliveryNotesChannel($query, $shopType);
 
@@ -256,6 +257,7 @@ trait IsDeliveryNotesIndex
             'shops.slug as shop_slug',
             'organisations.name as organisation_name',
             'organisations.slug as organisation_slug',
+            'shop_organisations.slug as shop_organisation_slug',
             'delivery_notes.customer_notes',
             'delivery_notes.private_warehouse_note as internal_notes',
             'delivery_notes.public_notes',

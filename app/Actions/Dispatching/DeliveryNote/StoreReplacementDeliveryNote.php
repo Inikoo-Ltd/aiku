@@ -12,6 +12,7 @@ use App\Actions\CRM\CustomerClaim\RecordStaffClaim;
 use App\Actions\Catalogue\Shop\Hydrators\HasDeliveryNoteHydrators;
 use App\Actions\Dispatching\CrossDispatch\ResolveCrossDispatch;
 use App\Actions\Dispatching\DeliveryNoteItem\StoreDeliveryNoteItem;
+use App\Actions\Helpers\Redirects\RedirectDeliveryNotesLink;
 use App\Actions\Ordering\Order\UpdateState\SendOrderToWarehouse;
 use App\Actions\OrgAction;
 use App\Actions\Accounting\Invoice\RefundClaimToBalance;
@@ -29,7 +30,6 @@ use Illuminate\Validation\ValidationException;
 use Lorisleiva\Actions\ActionRequest;
 use Lorisleiva\Actions\Concerns\AsAction;
 use Lorisleiva\Actions\Concerns\WithAttributes;
-use Illuminate\Support\Facades\Redirect;
 use App\Actions\Traits\Authorisations\Ordering\WithOrderEditAuthorisation;
 
 class StoreReplacementDeliveryNote extends OrgAction
@@ -167,13 +167,9 @@ class StoreReplacementDeliveryNote extends OrgAction
         return $notes->first();
     }
 
-    public function htmlResponse(DeliveryNote $deliveryNote): \Illuminate\Http\Response|\Illuminate\Http\RedirectResponse
+    public function htmlResponse(DeliveryNote $deliveryNote, ActionRequest $request): \Illuminate\Http\Response|\Illuminate\Http\RedirectResponse
     {
-        return Redirect::route('grp.org.warehouses.show.dispatching.delivery_notes.show', [
-            'organisation' => $deliveryNote->organisation->slug,
-            'warehouse'    => $deliveryNote->warehouse->slug,
-            'deliveryNote' => $deliveryNote->slug
-        ]);
+        return RedirectDeliveryNotesLink::make()->handle($deliveryNote, user: $request->user());
     }
 
     public function rules(): array

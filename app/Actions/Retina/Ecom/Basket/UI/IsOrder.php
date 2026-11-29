@@ -358,9 +358,9 @@ trait IsOrder
                         ],
 
                         'fetch_route' => [
-                            'name'       => 'grp.json.shippers.index',
+                            'name'       => 'grp.json.delivery_note.shippers.index',
                             'parameters' => [
-                                'organisation' => $deliveryNote->organisation->slug,
+                                'deliveryNote' => $deliveryNote->id,
                             ]
                         ],
 

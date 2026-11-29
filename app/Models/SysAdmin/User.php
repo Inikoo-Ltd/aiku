@@ -478,6 +478,11 @@ class User extends Authenticatable implements HasMedia, Auditable, PasskeyUser
         return $this->permissionsHolder()->morphedByMany(Organisation::class, 'model', 'user_has_authorised_models')->withTimestamps();
     }
 
+    public function isAuthorisedInOrganisation(int $organisationId): bool
+    {
+        return $this->authorisedOrganisations()->where('organisations.id', $organisationId)->exists();
+    }
+
     public function authorisedShopOrganisations(): MorphToMany
     {
         return $this->permissionsHolder()->morphedByMany(Organisation::class, 'model', 'user_has_authorised_models')->where('organisations.type', OrganisationTypeEnum::SHOP)->withTimestamps();

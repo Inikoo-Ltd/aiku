@@ -12,6 +12,7 @@ namespace App\Actions\Dispatching\Shipper\Json;
 
 use App\Actions\OrgAction;
 use App\Enums\SysAdmin\Authorisation\WarehousePermissionsEnum;
+use App\Models\Dispatching\DeliveryNote;
 use App\Models\SysAdmin\Organisation;
 use Lorisleiva\Actions\ActionRequest;
 use App\Http\Resources\Dispatching\ShippersResource;
@@ -28,6 +29,11 @@ class GetShippers extends OrgAction
      */
     public function authorize(ActionRequest $request): bool
     {
+        $deliveryNote = $request->route('deliveryNote');
+        if ($deliveryNote instanceof DeliveryNote && $deliveryNote->canBeShippedBy($request->user())) {
+            return true;
+        }
+
         $permissionNames = WarehousePermissionsEnum::getDispatchingViewPermissionNames($this->organisation);
 
         foreach ($this->organisation->shops()->pluck('id') as $shopId) {
@@ -41,6 +47,17 @@ class GetShippers extends OrgAction
     {
         $this->initialisation($organisation, $request);
         return $this->handle($organisation);
+    }
+
+    /**
+     * INI-484. The shippers of the company whose warehouse works the note, for whoever may ship it, so the ordering
+     * company's customer service adds a shipment to a note worked in another company's warehouse.
+     */
+    public function inDeliveryNote(DeliveryNote $deliveryNote, ActionRequest $request): LengthAwarePaginator
+    {
+        $this->initialisation($deliveryNote->organisation, $request);
+
+        return $this->handle($deliveryNote->organisation);
     }
 
 

@@ -67,7 +67,7 @@ class IndexWaitingCrmItemsGrouped extends OrgAction
         $query->leftjoin('shops', 'delivery_notes.shop_id', '=', 'shops.id')
             ->leftJoin('delivery_note_order', 'delivery_notes.id', '=', 'delivery_note_order.delivery_note_id')
             ->leftJoin('orders', 'delivery_note_order.order_id', '=', 'orders.id')
-            ->leftJoin('organisations', 'delivery_notes.organisation_id', '=', 'organisations.id');
+            ->leftJoin('organisations', 'shops.organisation_id', '=', 'organisations.id');
 
 
         $query->where('delivery_notes.shop_id', $shop->id);

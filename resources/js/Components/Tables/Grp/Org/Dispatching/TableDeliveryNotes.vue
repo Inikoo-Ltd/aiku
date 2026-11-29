@@ -124,7 +124,7 @@ function deliveryNoteRoute(deliveryNote: DeliveryNote) {
 			])
 		case "grp.overview.ordering.delivery_notes.index":
 			return route("grp.org.shops.show.crm.customers.show.delivery_notes.show", [
-				deliveryNote.organisation_slug,
+				deliveryNote.shop_organisation_slug,
 				deliveryNote.shop_slug,
 				deliveryNote.customer_slug,
 				deliveryNote.slug,
@@ -164,31 +164,15 @@ function returnNoteRoute(returnDeliveryNote) {
 }
 
 function customerRoute(deliveryNote: DeliveryNote) {
-	// console.log('deliveryNote', deliveryNote)
 	if (!deliveryNote.customer_slug) {
 		return "#"
 	}
 
-	switch (routeCurrent) {
-		case "grp.overview.ordering.delivery_notes.index":
-			return route("grp.org.shops.show.crm.customers.show", [
-				deliveryNote.organisation_slug,
-				deliveryNote.shop_slug,
-				deliveryNote.customer_slug,
-			])
-		case "grp.org.warehouses.show.dispatching.delivery-notes":
-			return route("grp.org.shops.show.crm.customers.show", [
-				routeParams["organisation"],
-				deliveryNote.shop_slug,
-				deliveryNote.customer_slug,
-			])
-		default:
-			return route("grp.org.shops.show.crm.customers.show", [
-				routeParams["organisation"],
-				deliveryNote.shop_slug,
-				deliveryNote.customer_slug,
-			])
-	}
+	return route("grp.org.shops.show.crm.customers.show", [
+		deliveryNote.shop_organisation_slug ?? routeParams["organisation"],
+		deliveryNote.shop_slug,
+		deliveryNote.customer_slug,
+	])
 }
 
 const isModalPick = ref(null)

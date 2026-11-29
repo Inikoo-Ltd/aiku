@@ -318,6 +318,7 @@ Route::get('order/{order:id}/charges', GetOrderCharges::class)->name('order.char
 Route::get('order/{order:id}/services', GetOrderServices::class)->name('order.services');
 Route::get('order/{order:id}/products-for-modify', GetOrderProductsForModification::class)->name('order.products_for_modify');
 Route::get('organisation/{organisation}/shippers', GetShippers::class)->name('shippers.index');
+Route::get('delivery-note/{deliveryNote:id}/shippers', [GetShippers::class, 'inDeliveryNote'])->name('delivery_note.shippers.index');
 Route::get('organisation/{organisation:id}/org-stocks', GetOrgStocks::class)->name('org_stocks.index');
 Route::get('organisation/{organisation}/org-suppliers', GetOrgSuppliers::class)->name('org_suppliers.index');
 Route::get('organisation/{organisation:id}/bank-payee-link-options', App\Actions\Accounting\BankPayee\Json\GetBankPayeeLinkOptions::class)->name('bank_payee.link_options');

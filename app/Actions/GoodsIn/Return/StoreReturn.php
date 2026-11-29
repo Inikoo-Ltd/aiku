@@ -148,8 +148,22 @@ class StoreReturn extends OrgAction
         return $items;
     }
 
-    public function htmlResponse(OrderReturn $orderReturn): \Illuminate\Http\Response|\Illuminate\Http\RedirectResponse
+    /**
+     * INI-484. A return to another company's warehouse has no page in the ordering shop, so its staff who cannot
+     * open that warehouse's returns go back to the order.
+     */
+    public function htmlResponse(OrderReturn $orderReturn, ActionRequest $request): \Illuminate\Http\Response|\Illuminate\Http\RedirectResponse
     {
+        $order = $orderReturn->orders()->first();
+        if ($order && $order->organisation_id !== $orderReturn->organisation_id
+            && !$request->user()?->authTo(["incoming.$orderReturn->warehouse_id.view", "returns.$orderReturn->warehouse_id"])) {
+            return Redirect::route('grp.org.shops.show.ordering.orders.show', [
+                'organisation' => $order->organisation->slug,
+                'shop'         => $order->shop->slug,
+                'order'        => $order->slug,
+            ]);
+        }
+
         return Redirect::route('grp.org.warehouses.show.incoming.returns.show', [
             'organisation' => $orderReturn->organisation->slug,
             'warehouse'    => $orderReturn->warehouse->slug,

@@ -13,6 +13,7 @@ use App\Enums\EnumHelperTrait;
 use App\Models\Catalogue\Shop;
 use App\Models\Inventory\Warehouse;
 use App\Models\SysAdmin\Group;
+use App\Models\Catalogue\ShopStats;
 use App\Models\SysAdmin\Organisation;
 
 enum ReturnDeliveryNoteStateEnum: string
@@ -97,7 +98,12 @@ enum ReturnDeliveryNoteStateEnum: string
 
     public static function count(Group|Organisation|Shop|Warehouse $parent): array
     {
-        if ($parent instanceof Organisation || $parent instanceof Group) {
+        if ($parent instanceof Organisation) {
+            $stats = ShopStats::whereIn('shop_id', $parent->shops()->select('id'))
+                ->selectRaw(collect(['received', 'returning', 'returned', 'done', 'cancelled'])->map(fn (string $state) => "coalesce(sum(number_return_delivery_notes_state_$state), 0)::int as number_return_delivery_notes_state_$state")->implode(', '))
+                ->toBase()
+                ->first();
+        } elseif ($parent instanceof Group) {
             $stats = $parent->procurementStats;
         } else {
             $stats = $parent->stats;

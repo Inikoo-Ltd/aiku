@@ -1302,6 +1302,75 @@ test('a note shipped from another company\'s warehouse leaves one charge with th
     expect($chargeOf($homeNote))->toHaveCount(0);
 });
 
+test('the ordering company\'s staff reach a note worked in another company\'s warehouse through their own shop, and the dispatching company\'s staff see the customer without a link', function () {
+    $this->withoutVite();
+    giveReturnStatsTheColumnProductionHas();
+    [$order, $dispatcher]   = crossDispatchOrder($this, 10);
+    $deliveryNote           = \App\Actions\Dispatching\CrossDispatch\RaiseCrossDispatchDeliveryNote::run($order, $dispatcher);
+    $dispatcherWarehouse    = $dispatcher->warehouses()->first();
+    $orgOf                  = fn ($route) => $route['parameters']['organisation'] ?? null;
+    $waitingCount           = fn ($organisation) => (new class () {
+        use \App\Actions\Traits\WithTabsBox;
+    })->buildWaitingItemsData($organisation, new \Lorisleiva\Actions\ActionRequest())['handling_count'];
+
+    DB::table('delivery_notes')->where('id', $deliveryNote->id)->update(['state' => DeliveryNoteStateEnum::HANDLING->value, 'number_items_waiting_crm' => 1]);
+    expect([$waitingCount($this->organisation), $waitingCount($dispatcher)])->toBe([1, 0]);
+    DB::table('delivery_notes')->where('id', $deliveryNote->id)->update(['state' => DeliveryNoteStateEnum::UNASSIGNED->value, 'number_items_waiting_crm' => 0]);
+
+    $shopStaff  = userWithOnlyPermissions($this->organisation, ["orders.{$this->shop->id}.edit"]);
+    $this->get(route('grp.majordomo.redirect_delivery_notes', [$deliveryNote->id]))
+        ->assertRedirect(route('grp.org.shops.show.ordering.delivery-notes.show', [$this->organisation->slug, $this->shop->slug, $deliveryNote->slug]));
+    $this->get(route('grp.json.shippers.index', [$dispatcher->slug]))->assertForbidden();
+    $this->get(route('grp.json.delivery_note.shippers.index', [$deliveryNote->id]))->assertOk();
+    $boxStats = $this->get(route('grp.org.shops.show.ordering.delivery-notes.show', [$this->organisation->slug, $this->shop->slug, $deliveryNote->slug]))->assertOk()->viewData('page')['props']['box_stats'];
+    expect([$orgOf($boxStats['customer']['route']), $orgOf($boxStats['order']['route'])])->toBe([$this->organisation->slug, $this->organisation->slug])
+        ->and($boxStats['shipments_routes']['fetch_route'])->toBe(['name' => 'grp.json.delivery_note.shippers.index', 'parameters' => ['deliveryNote' => $deliveryNote->id]]);
+
+    $theirAdmin = userWithOnlyPermissions($dispatcher, ["org-admin.$dispatcher->id"]);
+    $this->get(route('grp.majordomo.redirect_delivery_notes', [$deliveryNote->id]))
+        ->assertRedirect(route('grp.org.warehouses.show.dispatching.delivery_notes.show', [$dispatcher->slug, $dispatcherWarehouse->slug, $deliveryNote->slug]));
+    $this->get(route('grp.json.delivery_note.shippers.index', [$deliveryNote->id]))->assertOk();
+    $boxStats = $this->get(route('grp.org.warehouses.show.dispatching.delivery_notes.show', [$dispatcher->slug, $dispatcherWarehouse->slug, $deliveryNote->slug]))->assertOk()->viewData('page')['props']['box_stats'];
+    expect([$boxStats['customer']['route'], $boxStats['order']['route']])->toBe([null, null]);
+
+    $outsider = userWithOnlyPermissions($this->organisation, ["crm.{$this->shop->id}.view"]);
+    $this->get(route('grp.json.delivery_note.shippers.index', [$deliveryNote->id]))->assertForbidden();
+
+    $deliveryNote   = pickPackAndDispatch($deliveryNote->fresh(), $this->user);
+    $homeNote       = $deliveryNote->replicate(['slug']);
+    $homeNote->fill(['reference' => $deliveryNote->reference.'-home', 'state' => DeliveryNoteStateEnum::CANCELLED, 'organisation_id' => $this->organisation->id, 'warehouse_id' => $this->warehouse->id])->save();
+    $homeNote->orders()->attach($order->id);
+    $orderSupervisor = userWithOnlyPermissions($this->organisation, ["supervisor-orders.{$this->shop->id}"]);
+    expect($deliveryNote->fresh()->canBeUndispatchedBy($orderSupervisor))->toBeTrue()
+        ->and($order->fresh()->canBeUndispatchedBy($orderSupervisor))->toBeTrue()
+        ->and($order->fresh()->canBeUndispatchedBy($shopStaff))->toBeFalse()
+        ->and($homeNote->canBeUndispatchedBy($orderSupervisor))->toBeFalse()
+        ->and($deliveryNote->fresh()->canBeUndispatchedBy(userWithOnlyPermissions($this->organisation, ["org-admin.{$this->organisation->id}"])))->toBeFalse();
+
+    $this->actingAs($this->user);
+    $returnNote                  = new \App\Models\GoodsIn\ReturnDeliveryNote();
+    $returnNote->organisation_id = $dispatcher->id;
+    $returnNote->warehouse_id    = $dispatcherWarehouse->id;
+    $returnNote->slug            = 'cross-return';
+    $returnNote->setRelations(['shop' => $this->shop, 'organisation' => $dispatcher, 'warehouse' => $dispatcherWarehouse]);
+    $returnUrlFor = fn (array $permissions, $organisation) => \App\Actions\Helpers\Redirects\RedirectReturnDeliveryNotesLink::make()->handle($returnNote, userWithOnlyPermissions($organisation, $permissions))->getTargetUrl();
+    expect($returnUrlFor(["crm.{$this->shop->id}.view"], $this->organisation))->toBe(route('grp.org.shops.show.ordering.return_delivery_notes.show', [$this->organisation->slug, $this->shop->slug, 'cross-return']))
+        ->and($returnUrlFor(["incoming.$dispatcherWarehouse->id.view"], $dispatcher))->toBe(route('grp.org.warehouses.show.incoming.return_delivery_notes.show', [$dispatcher->slug, $dispatcherWarehouse->slug, 'cross-return']));
+
+    $this->actingAs($this->user);
+    $noteRow = \App\Actions\Dispatching\DeliveryNote\UI\IndexDeliveryNotes::make()->handle($order->fresh())->firstWhere('id', $deliveryNote->id);
+    foreach ([$this->organisation, $this->shop, $order->fresh()] as $parent) {
+        \App\Actions\GoodsIn\ReturnDeliveryNote\UI\IndexReturnDeliveryNotes::make()->handle($parent);
+    }
+    expect([$noteRow->organisation_slug, $noteRow->shop_organisation_slug])->toBe([$dispatcher->slug, $this->organisation->slug]);
+
+    $this->shop->stats()->update(['number_return_delivery_notes_state_returned' => 3]);
+    $this->organisation->procurementStats()->update(['number_return_delivery_notes_state_returned' => 0]);
+    expect(\App\Enums\GoodsIn\ReturnDeliveryNote\ReturnDeliveryNoteStateEnum::count($this->organisation->fresh())['returned'])->toBeGreaterThanOrEqual(3);
+
+    $this->actingAs($this->user);
+});
+
 test('a note is told apart as cross dispatched however it was loaded, and a home note never reads as one', function () {
     [$order, $dispatcher] = crossDispatchOrder($this, 10);
     $crossNote = \App\Actions\Dispatching\CrossDispatch\RaiseCrossDispatchDeliveryNote::run($order, $dispatcher);
@@ -1438,7 +1507,12 @@ test('on a note worked in another company\'s warehouse the shipper lists and eve
 
     $mobileList  = fn ($note) => array_column((new \App\Actions\Api\Group\GoodsOut\IndexMobileShippers())->handle($note)['data'], 'id');
     $companiesOf = fn (array $shipperIds) => \App\Models\Dispatching\Shipper::whereIn('id', $shipperIds)->pluck('organisation_id')->unique()->values()->all();
-    $webList     = fn ($note) => \App\Actions\Dispatching\DeliveryNote\Json\GetMiniDeliveryNoteShipments::make()->jsonResponse($note)['shipment']['shipments_routes']['fetch_route']['parameters']['organisation'];
+    $webList     = function ($note) use ($companiesOf) {
+        $fetchRoute = \App\Actions\Dispatching\DeliveryNote\Json\GetMiniDeliveryNoteShipments::make()->jsonResponse($note)['shipment']['shipments_routes']['fetch_route'];
+        expect($fetchRoute['parameters'])->toBe(['deliveryNote' => $note->id]);
+
+        return $companiesOf(array_column($this->get(route($fetchRoute['name'], $fetchRoute['parameters']))->assertOk()->json('data'), 'id'));
+    };
     $mobilePick  = new class () {
         use \App\Actions\Api\Group\GoodsOut\WithMobileShipments;
 
@@ -1452,8 +1526,8 @@ test('on a note worked in another company\'s warehouse the shipper lists and eve
         ->and($companiesOf($mobileList($crossNote)))->toBe([$dispatcher->id])
         ->and($mobileList($homeNote))->toContain($ours->id)->not->toContain($theirs->id)
         ->and($companiesOf($mobileList($homeNote)))->toBe([$this->organisation->id])
-        ->and($webList($crossNote))->toBe($dispatcher->slug)
-        ->and($webList($homeNote))->toBe($this->organisation->slug)
+        ->and($webList($crossNote))->toBe([$dispatcher->id])
+        ->and($webList($homeNote))->toBe([$this->organisation->id])
         ->and($mobilePick->pick($crossNote, $theirs->id)->id)->toBe($theirs->id)
         ->and($mobilePick->pick($homeNote, $ours->id)->id)->toBe($ours->id)
         ->and(fn () => $mobilePick->pick($crossNote, $ours->id))->toThrow(\Illuminate\Validation\ValidationException::class)

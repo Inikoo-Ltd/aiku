@@ -81,6 +81,7 @@ class IndexReturnDeliveryNotes extends OrgAction
         $query->leftJoin('customers', 'return_delivery_notes.customer_id', '=', 'customers.id');
         $query->leftJoin('organisations', 'return_delivery_notes.organisation_id', '=', 'organisations.id');
         $query->leftJoin('shops', 'return_delivery_notes.shop_id', '=', 'shops.id');
+        $query->leftJoin('organisations as shop_organisations', 'shops.organisation_id', '=', 'shop_organisations.id');
         $query->leftJoin('delivery_notes', 'return_delivery_notes.delivery_note_id', '=', 'delivery_notes.id');
 
         if ($parent instanceof Warehouse) {
@@ -88,7 +89,7 @@ class IndexReturnDeliveryNotes extends OrgAction
         } elseif ($parent instanceof Order) {
             $query->where('return_delivery_notes.order_id', $parent->id);
         } elseif ($parent instanceof Organisation) {
-            $query->where('return_delivery_notes.organisation_id', $parent->id);
+            $query->where('shops.organisation_id', $parent->id);
         } elseif ($parent instanceof Shop) {
             $query->where('return_delivery_notes.shop_id', $parent->id);
         } elseif ($parent instanceof Customer) {
@@ -124,6 +125,7 @@ class IndexReturnDeliveryNotes extends OrgAction
             'shops.slug as shop_slug',
             'organisations.name as organisation_name',
             'organisations.slug as organisation_slug',
+            'shop_organisations.slug as shop_organisation_slug',
             'return_delivery_notes.customer_notes',
             'return_delivery_notes.internal_notes',
             'return_delivery_notes.public_notes',

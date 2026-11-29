@@ -826,11 +826,15 @@ class DeliveryNote extends Model implements Auditable
             && !$this->shipments()->exists();
     }
 
+    /**
+     * INI-484 C3. A note worked in another company's warehouse is also undone by the ordering shop's order supervisors.
+     */
     public function canBeUndispatchedBy(User $user): bool
     {
         return $user->authTo([
             "supervisor-dispatching.$this->warehouse_id",
             "org-admin.$this->organisation_id",
+            ...($this->isCrossDispatch() ? ["supervisor-orders.$this->shop_id"] : []),
         ]);
     }
 

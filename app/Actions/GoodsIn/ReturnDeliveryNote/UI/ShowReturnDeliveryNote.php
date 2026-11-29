@@ -243,12 +243,26 @@ class ShowReturnDeliveryNote extends OrgAction
         };
     }
 
+    /**
+     * INI-484. Goods-in staff of the dispatching company see the customer of another company's shop without a link.
+     */
+    private function opensShopPages(int $shopOrganisationId): bool
+    {
+        $user = request()->user();
+
+        return $shopOrganisationId === $this->organisation->id
+            || !$user instanceof \App\Models\SysAdmin\User
+            || $user->isAuthorisedInOrganisation($shopOrganisationId);
+    }
+
     public function getBoxStats(ReturnDeliveryNote $returnDeliveryNote): array
     {
 
         $deliveryNote = $returnDeliveryNote->deliveryNote;
         $order     = $returnDeliveryNote->order;
         $estWeight = ($deliveryNote->estimated_weight ?? 0) / 1000;
+
+        $opensShop = $this->opensShopPages($returnDeliveryNote->shop->organisation_id);
 
         return [
             'state'                        => $returnDeliveryNote->state,
@@ -260,14 +274,14 @@ class ShowReturnDeliveryNote extends OrgAction
                     'addresses' => [
                         'delivery' => AddressResource::make($returnDeliveryNote->deliveryNote->deliveryAddress ?? new Address()),
                     ],
-                    'route'     => [
+                    'route'     => $opensShop ? [
                         'name'       => 'grp.org.shops.show.crm.customers.show',
                         'parameters' => [
-                            'organisation' => $returnDeliveryNote->organisation->slug,
+                            'organisation' => $returnDeliveryNote->shop->organisation->slug,
                             'shop'         => $returnDeliveryNote->shop->slug,
                             'customer'     => $returnDeliveryNote->customer->slug
                         ]
-                    ]
+                    ] : null
                 ]
             ),
             'customer_client'              => $returnDeliveryNote->deliveryNote->customerClient,
@@ -282,14 +296,14 @@ class ShowReturnDeliveryNote extends OrgAction
             ],
             'order'                        => [
                 'reference' => $order->reference,
-                'route'     => [
+                'route'     => $opensShop ? [
                     'name'       => 'grp.org.shops.show.ordering.orders.show',
                     'parameters' => [
                         'organisation' => $order->organisation->slug,
                         'shop'         => $order->shop->slug,
                         'order'        => $order->slug
                     ]
-                ],
+                ] : null,
             ],
             'address'                      => [
                 'delivery' => AddressResource::make($deliveryNote->deliveryAddress ?? new Address()),

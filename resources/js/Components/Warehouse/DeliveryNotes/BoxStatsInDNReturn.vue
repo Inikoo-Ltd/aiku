@@ -349,9 +349,9 @@ const replacementRoute = (replacement) => {
 
                 <div class="space-y-0.5 pl-1">
                     <!-- Field: Order reference -->
-                    <Link v-if="boxStats?.order"
-                        :href="route(boxStats?.order?.route?.name, boxStats?.order?.route?.parameters)"
-                        class="w-fit flex items-center gap-3 gap-x-1.5 primaryLink cursor-pointer">
+                    <component :is="boxStats?.order?.route ? Link : 'div'" v-if="boxStats?.order"
+                        :href="boxStats?.order?.route ? route(boxStats.order.route.name, boxStats.order.route.parameters) : undefined"
+                        class="w-fit flex items-center gap-3 gap-x-1.5" :class="boxStats?.order?.route ? 'primaryLink cursor-pointer' : ''">
                     <dt class="flex-none">
                         <FontAwesomeIcon icon='fal fa-shopping-cart' fixed-width aria-hidden='true'
                             class="text-gray-500" />
@@ -359,11 +359,11 @@ const replacementRoute = (replacement) => {
                     <dd class="text-gray-500 " v-tooltip="ctrans('Order')">
                         {{ boxStats?.order?.reference }}
                     </dd>
-                    </Link>
+                    </component>
                     <!-- Field: Reference Number -->
-                    <Link as="a" v-if="boxStats?.customer.reference"
-                        :href="route(boxStats?.customer.route.name, boxStats?.customer.route.parameters)"
-                        class="pl-1 flex items-center w-fit flex-none gap-x-2 cursor-pointer secondaryLink">
+                    <component :is="boxStats?.customer.route ? Link : 'div'" :as="boxStats?.customer.route ? 'a' : undefined" v-if="boxStats?.customer.reference"
+                        :href="boxStats?.customer.route ? route(boxStats.customer.route.name, boxStats.customer.route.parameters) : undefined"
+                        class="pl-1 flex items-center w-fit flex-none gap-x-2" :class="boxStats?.customer.route ? 'cursor-pointer secondaryLink' : ''">
                     <dt v-tooltip="'Company name'" class="flex-none">
                         <FontAwesomeIcon icon="fal fa-id-card-alt" class="text-gray-400" fixed-width
                             aria-hidden="true" />
@@ -371,7 +371,7 @@ const replacementRoute = (replacement) => {
                     <dd class="text-gray-500" v-tooltip="ctrans('Customer')">
                          {{ boxStats?.customer.name }} ({{ boxStats?.customer.reference }})
                     </dd>
-                    </Link>
+                    </component>
                     <!-- Field: Contact name -->
                     <div v-if="boxStats?.customer.contact_name" class="pl-1 flex items-center w-full flex-none gap-x-2"
                         v-tooltip="ctrans('Contact name')">

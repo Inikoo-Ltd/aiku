@@ -34,6 +34,7 @@ class ReturnDeliveryNotesResource extends JsonResource
             'shop_slug'             => $returnDeliveryNote->shop_slug,
             'organisation_name'     => $returnDeliveryNote->organisation_name,
             'organisation_slug'     => $returnDeliveryNote->organisation_slug,
+            'shop_organisation_slug' => $returnDeliveryNote->shop_organisation_slug,
             'customer_notes'        => $returnDeliveryNote->customer_notes,
             'internal_notes'        => $returnDeliveryNote->internal_notes,
             'public_notes'          => $returnDeliveryNote->public_notes,
