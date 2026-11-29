@@ -1317,6 +1317,12 @@ class EditShop extends OrgAction
                             'information' => __('Aiku drafts a reply for the chats and emails waiting in this shop, for staff to check and send. Turn it off when staff answer outside aiku or do not use the drafts.'),
                             'value'       => $shop->send_chat_ai_suggestions,
                         ],
+                        ...($shop->type === ShopTypeEnum::DROPSHIPPING ? ['chat_instant_drafts' => [
+                            'type'        => 'toggle',
+                            'label'       => __('Instant reply suggestions on website chat'),
+                            'information' => __('Seconds after a customer writes in the website chat about dropshipping terms, where their order is, shipping or connecting their store, Aiku drafts the reply for staff to check and send. Only for the first message of a chat in team hours; everything else waits for the usual suggestions. Needs Aiku reply suggestions on.'),
+                            'value'       => (bool) Arr::get($shop->settings, 'chat.instant_drafts', false),
+                        ]] : []),
                         'enable_whatsapp' => [
                             'type'        => 'toggle',
                             'label'       => __('Enable WhatsApp Channel'),

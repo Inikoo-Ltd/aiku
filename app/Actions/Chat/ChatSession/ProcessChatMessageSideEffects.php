@@ -33,6 +33,7 @@ class ProcessChatMessageSideEffects
 
         if ($chatSession->channel !== ChatChannelEnum::EMAIL && in_array($senderType, [ChatSenderTypeEnum::GUEST->value, ChatSenderTypeEnum::USER->value], true)) {
             FlagUrgentChatRequest::dispatch($chatSession);
+            DraftInstantChatReply::queueFor($chatSession, $chatMessage);
         }
 
         if ($senderType === ChatSenderTypeEnum::AGENT->value) {

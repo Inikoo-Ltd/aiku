@@ -27,6 +27,7 @@ const props = defineProps<{
         adopted: number
         bands: { high: BandShop[]; medium: BandShop[]; low: BandShop[]; few: BandShop[] }
         weeks: { start: string; decided: number; adopted: number }[]
+        instant: { decided: number; adopted: number }
     }
     shops: object
     users: object | null
@@ -87,6 +88,9 @@ const shareOfDrafts = (decided: number) => (props.summary.decided ? Math.round((
                 </div>
                 <div class="mt-1 text-xs tabular-nums text-gray-500">
                     {{ ctrans(":adopted of :decided drafts · target :target% for every shop", { adopted: summary.adopted.toLocaleString(), decided: summary.decided.toLocaleString(), target: summary.target }) }}
+                </div>
+                <div v-if="summary.instant.decided" class="mt-2 text-xs tabular-nums text-gray-500">
+                    {{ ctrans("Instant drafts on dropshipping chat: :rate% taken (:adopted of :decided)", { rate: Math.round((100 * summary.instant.adopted) / summary.instant.decided), adopted: summary.instant.adopted.toLocaleString(), decided: summary.instant.decided.toLocaleString() }) }}
                 </div>
             </div>
 

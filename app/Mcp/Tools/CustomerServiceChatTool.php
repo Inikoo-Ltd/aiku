@@ -134,7 +134,7 @@ class CustomerServiceChatTool extends AikuCustomerServiceTool
      *
      * @return array<string, mixed>
      */
-    private function houseRules(ChatSession|MetaChatSession $chatSession): array
+    public function houseRules(ChatSession|MetaChatSession $chatSession): array
     {
         $shop = $chatSession->shop;
 
@@ -202,7 +202,7 @@ class CustomerServiceChatTool extends AikuCustomerServiceTool
      * 10 times longer). Email and website chat share chat_sessions but not length: AROMA staff write
      * about 340 characters by email and 60 in the website chat.
      */
-    private function typicalStaffReplyChars(ChatSession|MetaChatSession $chatSession): ?int
+    public function typicalStaffReplyChars(ChatSession|MetaChatSession $chatSession): ?int
     {
         $shopId   = $chatSession->shop_id;
         $whatsapp = $chatSession instanceof MetaChatSession;
@@ -349,7 +349,7 @@ class CustomerServiceChatTool extends AikuCustomerServiceTool
             ->all();
     }
 
-    private function order(ChatSession|MetaChatSession $chatSession, Customer $customer, Order $order): array
+    public function order(ChatSession|MetaChatSession $chatSession, Customer $customer, Order $order): array
     {
         $claim = GetChatClaimCase::run($chatSession, $customer, $order->reference);
 

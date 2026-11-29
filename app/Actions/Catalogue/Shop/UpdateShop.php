@@ -696,6 +696,10 @@ class UpdateShop extends OrgAction
             data_set($modelData, 'settings.chat.email_split_new_threads', (bool) Arr::pull($modelData, 'chat_email_split_new_threads'));
         }
 
+        if (Arr::exists($modelData, 'chat_instant_drafts')) {
+            data_set($modelData, 'settings.chat.instant_drafts', (bool) Arr::pull($modelData, 'chat_instant_drafts'));
+        }
+
         if (Arr::exists($modelData, 'chat_email_offline_replies')) {
             data_set($modelData, 'settings.chat.email_offline_replies', (bool) Arr::pull($modelData, 'chat_email_offline_replies'));
         }
@@ -1327,6 +1331,7 @@ class UpdateShop extends OrgAction
             'chat_unclaimed_whatsapp_seconds'                         => ['sometimes', 'nullable', 'integer', 'min:0', 'max:604800'],
             'chat_unclaimed_email_hours'                              => ['sometimes', 'nullable', 'numeric', 'min:0', 'max:168'],
             'chat_email_offline_replies'                              => ['sometimes', 'boolean'],
+            'chat_instant_drafts'                                     => ['sometimes', 'boolean'],
             'chat_email_split_new_threads'                            => ['sometimes', 'boolean'],
             'chat_whatsapp_offline_replies'                           => ['sometimes', 'boolean'],
             'send_chat_ai_suggestions'                                => ['sometimes', 'boolean'],

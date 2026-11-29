@@ -30,6 +30,7 @@ use Illuminate\Validation\Rule;
 use App\Actions\Chat\ChatSession\LinkChatSessionCustomer;
 use App\Actions\Chat\ChatSession\SendChatMessage;
 use App\Actions\Chat\ChatSession\StoreChatEvent;
+use App\Actions\Chat\ChatSession\DraftInstantChatReply;
 use App\Actions\Chat\ChatSession\StoreAssistantChatDraft;
 use App\Actions\Chat\ChatSession\WaitForCustomerReply;
 use App\Actions\Helpers\Translations\DetectLanguageWithJev;
@@ -273,6 +274,10 @@ class CustomerServiceChatWriteTool extends AikuCustomerServiceTool
 
         if (!$chatSession->shop->send_chat_ai_suggestions) {
             return Response::error("{$chatSession->shop->name} does not take suggestions. Nothing was saved.");
+        }
+
+        if ($chatSession instanceof ChatSession && DraftInstantChatReply::draftedLatestMessage($chatSession)) {
+            return Response::error('Aiku already wrote an instant draft for the customer\'s latest message: a message gets one draft only. Move on to the next chat. Nothing was saved.');
         }
 
         if ($chatSession instanceof MetaChatSession) {
