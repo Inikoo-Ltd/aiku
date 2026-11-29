@@ -37,6 +37,7 @@ import { faTasks, faCommentDots, faFolder, faBell } from "@fal"
 import { faPhone, faPhoneSlash, faVideo, faDesktop } from "@fal"
 import StaffHelpGrantButton from "@/Components/Messaging/Help/StaffHelpGrantButton.vue"
 import ChatWallpaperButton from "@/Components/Messaging/ChatWallpaperButton.vue"
+import ChatStatsButton from "@/Components/Messaging/ChatStatsButton.vue"
 import SendLaterButton from "@/Components/Messaging/SendLaterButton.vue"
 import ScheduledMessagesDialog from "@/Components/Messaging/ScheduledMessagesDialog.vue"
 import ScheduleTimeDialog from "@/Components/Messaging/ScheduleTimeDialog.vue"
@@ -823,6 +824,11 @@ const onReactionPick = (emoji: string) => {
                 v-if="conversation.can_get_help && !embedded && otherParticipants.length === 1"
                 :conversation-ulid="conversation.ulid"
                 :helper-name="otherParticipants[0].name"
+                :button-class="fullScreen ? (isDesk ? 'text-[var(--vx-head-muted,#4b5563)] hover:bg-black/5' : 'text-gray-600 hover:bg-gray-100') : 'text-[var(--chat-muted)] hover:text-[var(--chat-text)]'" />
+            <ChatStatsButton
+                v-if="!embedded"
+                :url="route('grp.chat.staff.conversations.stats', { staffConversation: conversation.ulid })"
+                :for-name="displayName"
                 :button-class="fullScreen ? (isDesk ? 'text-[var(--vx-head-muted,#4b5563)] hover:bg-black/5' : 'text-gray-600 hover:bg-gray-100') : 'text-[var(--chat-muted)] hover:text-[var(--chat-text)]'" />
             <ChatWallpaperButton
                 v-if="!embedded"

@@ -43,6 +43,10 @@ Pasa el ratón por cualquier pestaña para ver una nota corta de lo que contiene
 
 Arriba en la barra lateral de V·Desks hay un pequeño filtro **All · Public · Private**. Elige **Public** para ver solo los canales públicos, **Private** para ver solo tus V·Desks privados, o **All** para verlo todo. Verba recuerda tu elección. Si abres un canal que el filtro oculta, por ejemplo desde un enlace, el filtro vuelve a **All**. Los enlaces antiguos que terminan en /vx/groups siguen funcionando.
 
+<h2 id="stats">Estadísticas del chat</h2>
+
+Cada chat y V·Desk tiene arriba un pequeño icono de gráfico. Muestra cuándo se habla (un cuadrado por día y por hora), cuántos mensajes y palabras, la racha de días activos, las personas más activas y cuántos libros llenarían vuestras palabras, en 7 días, 30 días o desde siempre. Solo lo ven las personas del chat, y muestra solo cifras, nunca lo que se escribió.
+
 <h2 id="settings">Settings, para administradores de Verba</h2>
 
 **Verba admin** es un puesto de trabajo del grupo, y los administradores del grupo tienen los mismos derechos. Si lo tienes, Verba muestra una pestaña **Settings** con todos los V·Desks públicos. De cada uno puedes:

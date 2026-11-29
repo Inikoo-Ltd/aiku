@@ -336,6 +336,8 @@ test('Slack DMs: an event delivered through A\'s token keeps A\'s words and stor
     actingAs($stranger)->getJson(route('grp.chat.staff.slack.versions', [$dm, 'ts' => ($this->ts)(2)]))->assertNotFound();
     actingAs($stranger)->getJson(route('grp.chat.staff.slack.pins', $dm))->assertForbidden();
     actingAs($stranger)->getJson(route('grp.chat.staff.slack.files-links', $dm))->assertForbidden();
+    actingAs($stranger)->getJson(route('grp.chat.staff.slack.stats', $dm))->assertForbidden();
+    actingAs($this->viewer)->getJson(route('grp.chat.staff.slack.stats', ['slackChannel' => $dm, 'range' => 'all']))->assertOk();
     actingAs($stranger)->postJson(route('grp.chat.staff.slack.read', $dm), ['ts' => ($this->ts)(2)])->assertForbidden();
     foreach ([$stranger, $this->viewer] as $searcher) {
         expect(actingAs($searcher)->getJson(route('grp.chat.staff.slack.search', ['q' => 'secret words']))->assertOk()->json('data'))->toBe([]);

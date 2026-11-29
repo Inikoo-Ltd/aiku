@@ -41,6 +41,10 @@ Keď prejdete myšou nad ľubovoľnú záložku, uvidíte krátku poznámku, čo
 
 Navrchu bočného panela V·Desks je malý filter **All · Public · Private**. Vyberte **Public**, ak chcete vidieť len verejné kanály, **Private** pre vaše súkromné V·Desks, alebo **All** pre všetko. Verba si váš výber pamätá. Ak otvoríte kanál, ktorý filter skrýva, napríklad z odkazu, filter sa vráti na **All**. Staré odkazy končiace na /vx/groups stále fungujú.
 
+<h2 id="stats">Štatistiky chatu</h2>
+
+Každý chat a V·Desk má hore malú ikonu grafu. Ukáže, kedy sa píše (štvorček za každý deň a hodinu), koľko správ a slov, sériu aktívnych dní, najaktívnejších ľudí a koľko kníh by vaše slová zaplnili, za 7 dní, 30 dní alebo za celý čas. Vidia ju len ľudia v chate a ukazuje len čísla, nikdy nie to, čo sa napísalo.
+
 <h2 id="settings">Settings, pre administrátorov Verby</h2>
 
 **Verba admin** je pracovná pozícia na úrovni skupiny a rovnaké práva majú aj administrátori skupiny. Ak ju máte, Verba má záložku **Settings** so zoznamom všetkých verejných V·Desks. Pri každom môžete:

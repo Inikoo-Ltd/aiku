@@ -41,6 +41,10 @@ Hover over any tab to see a short note on what it holds.
 
 At the top of the V·Desks sidebar is a small **All · Public · Private** filter. Pick **Public** to see only public channels, **Private** to see only your private V·Desks, or **All** for everything. Verba remembers your choice. If you open a channel the filter hides, for example from a link, the filter goes back to **All**. Old links that end in /vx/groups still work.
 
+<h2 id="stats">Chat stats</h2>
+
+Every chat and V·Desk has a small chart icon at the top. It shows when people chat (a square per day and per hour), how many messages and words, the active streak, the most active people and how many books your words would fill, for 7 days, 30 days or all time. Only the people in the chat see it, and it shows counts only, never what was written.
+
 <h2 id="settings">Settings, for Verba admins</h2>
 
 **Verba admin** is a group job position, and group admins have the same rights. If you hold it, Verba has a **Settings** tab that lists every public V·Desk. For each one you can:

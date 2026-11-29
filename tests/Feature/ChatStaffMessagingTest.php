@@ -2477,3 +2477,31 @@ test('Verba Home lists the people of starred DMs, only DMs the person is in, INI
     expect(collect($starred)->pluck('conversation_ulid')->all())->toBe([$mine->ulid])
         ->and($starred[0]['name'])->toBe($friend->chatName());
 });
+
+test('chat stats show members counts, streaks and the most active people, never text, and refuse outsiders, INI-607', function () {
+    Event::fake([\App\Events\StaffMessageSent::class]);
+    fakeActionJobs(\App\Actions\Chat\Staff\TranslateStaffMessage::class);
+    $member   = User::factory()->create(['group_id' => $this->user->group_id, 'language_id' => $this->user->language_id, 'status' => true]);
+    $outsider = User::factory()->create(['group_id' => $this->user->group_id, 'language_id' => $this->user->language_id, 'status' => true]);
+    $desk     = \App\Actions\Chat\Staff\StoreStaffConversation::run($this->user, ['name' => 'Stats '.Str::random(8), 'user_ids' => [$member->id]]);
+    $send     = fn (User $from, string $body, \Illuminate\Support\Carbon $at) => \App\Actions\Chat\Staff\SendStaffMessage::run($desk, $from, ['body' => $body])->forceFill(['created_at' => $at])->save();
+
+    $send($this->user, 'secret plan alpha', now()->subDays(2));
+    $send($member, 'ok', now()->subDays(2)->addMinutes(3));
+    $send($this->user, 'one two three four', now()->subDay());
+    $send($member, 'hello there', now());
+    $send($member, 'yes', now());
+    $send($member, 'old news', now()->subDays(40));
+    $send($member, 'gone', now());
+    $desk->messages()->latest('id')->first()->delete();
+
+    $stats = actingAs($member)->getJson(route('grp.chat.staff.conversations.stats', ['staffConversation' => $desk->ulid, 'range' => '7d']))->assertOk();
+    expect($stats->json())->toMatchArray(['messages' => 5, 'words' => 11, 'people' => 2, 'active_days' => 3, 'streak' => 3, 'best_streak' => 3])
+        ->and($stats->json('longest_burst.messages'))->toBe(2)
+        ->and($stats->json('top_people.0'))->toMatchArray(['name' => $member->chatName(), 'messages' => 3, 'words' => 4])
+        ->and($stats->json('top_people.1'))->toMatchArray(['name' => $this->user->chatName(), 'messages' => 2, 'words' => 7])
+        ->and($stats->getContent())->not->toContain('secret');
+
+    expect(actingAs($member)->getJson(route('grp.chat.staff.conversations.stats', ['staffConversation' => $desk->ulid, 'range' => 'all']))->json('messages'))->toBe(6);
+    actingAs($outsider)->getJson(route('grp.chat.staff.conversations.stats', $desk->ulid))->assertForbidden();
+});
