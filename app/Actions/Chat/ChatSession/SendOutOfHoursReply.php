@@ -10,6 +10,7 @@ namespace App\Actions\Chat\ChatSession;
 
 use App\Actions\Chat\MetaChatSession\SendMetaChatGreeting;
 use App\Actions\Chat\Reports\IsWithinWorkingHours;
+use App\Actions\Chat\Whatsapp\AnswerWhatsappWithMerlin;
 use App\Actions\Chat\Whatsapp\KeepWhatsappWindowOpen;
 use App\Actions\Helpers\AI\AskToAi;
 use App\Actions\Comms\Mailbox\ProcessInboundEmail;
@@ -57,12 +58,17 @@ class SendOutOfHoursReply implements ShouldBeUnique
     public const string SENT_KEY = 'out_of_hours_replied_at';
     public const string CLAIM_KEY = 'claim_details_asked_at';
 
-    public function getJobUniqueId(ChatSession|MetaChatSession $chatSession, ?ChatMessage $trigger = null): string
+    public function getJobUniqueId(ChatSession|MetaChatSession $chatSession, ?ChatMessage $trigger = null, bool $merlinTried = false): string
     {
         return class_basename($chatSession).':'.$chatSession->id;
     }
 
-    public function handle(ChatSession|MetaChatSession $chatSession, ?ChatMessage $trigger = null): bool
+    /**
+     * On WhatsApp, a shop that lets Merlin answer when closed (INI-611) hands the message to
+     * AnswerWhatsappWithMerlin first, which comes back here with $merlinTried when Merlin is not
+     * sure or cannot be asked.
+     */
+    public function handle(ChatSession|MetaChatSession $chatSession, ?ChatMessage $trigger = null, bool $merlinTried = false): bool
     {
         $chatSession->refresh();
         $shop = $chatSession->shop;
@@ -75,6 +81,12 @@ class SendOutOfHoursReply implements ShouldBeUnique
             || IsChatStaffed::run($shop)
             || ($chatSession instanceof MetaChatSession && KeepWhatsappWindowOpen::latestIsTap($chatSession))
             || $this->lastAgentMessageAt($chatSession)?->gt(now()->subHour())) {
+            return false;
+        }
+
+        if (!$merlinTried && $chatSession instanceof MetaChatSession && AnswerWhatsappWithMerlin::shouldTry($chatSession)) {
+            AnswerWhatsappWithMerlin::dispatch($chatSession)->delay(now()->addSeconds(AnswerWhatsappWithMerlin::DELAY_SECONDS));
+
             return false;
         }
 

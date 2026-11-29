@@ -3030,6 +3030,8 @@ test('the assistant page lists the signed-in customer\'s own conversations by th
     $cleared = shoppingAssistantShown($customer, [])->conversation;
     $cleared->update(['status' => ShoppingAssistantConversationStatusEnum::CLEARED]);
     $someoneElses = shoppingAssistantShown(shoppingAssistantCustomer($this->shop), [])->conversation;
+    $onWhatsapp   = shoppingAssistantShown($customer, [])->conversation;
+    $onWhatsapp->update(['entry_point' => ShoppingAssistantEntryPointEnum::WHATSAPP, 'last_message_at' => now()->subHour()]);
 
     $older->update(['last_message_at' => now()->subDay()]);
     $newer->update(['last_message_at' => now()]);
@@ -3038,7 +3040,7 @@ test('the assistant page lists the signed-in customer\'s own conversations by th
 
     expect(collect($listed)->pluck('conversation')->all())->toBe([$newer->ulid, $older->ulid])
         ->and($listed[0]['title'])->toBe('Ideas please')
-        ->and(collect($listed)->pluck('conversation'))->not->toContain($cleared->ulid, $someoneElses->ulid);
+        ->and(collect($listed)->pluck('conversation'))->not->toContain($cleared->ulid, $someoneElses->ulid, $onWhatsapp->ulid);
 
     UpdateWebsite::make()->action($website, ['shopping_assistant_enabled' => false]);
     $this->actingAs($webUser, 'retina')->getJson($url)->assertNotFound();
@@ -4030,6 +4032,10 @@ test('Merlin finds the order a customer asks about without a number, says it wai
     $unpaid->update(['data' => []]);
 
     $unpaid->update(['pay_status' => \App\Enums\Ordering\Order\OrderPayStatusEnum::PAID, 'state' => \App\Enums\Ordering\Order\OrderStateEnum::DISPATCHED, 'dispatched_at' => now()]);
+    $onWhatsapp = $conversation->replicate(['ulid'])->fill(['ulid' => (string) Str::ulid(), 'entry_point' => ShoppingAssistantEntryPointEnum::WHATSAPP]);
+    $onWhatsapp->save();
+    expect($tools->execute($onWhatsapp, 'order_status', ['reference' => $queued->reference])['content'])->not->toHaveKey('priority')
+        ->and($queued->refresh()->is_premium_dispatch)->toBeFalse();
     $guessed = $tools->execute($conversation, 'order_status', []);
     $again   = $tools->execute($conversation, 'order_status', ['reference' => $queued->reference]);
 

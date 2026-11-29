@@ -21,6 +21,7 @@ use Illuminate\Console\Command;
 use Illuminate\Support\Carbon;
 use Laravel\Nightwatch\Facades\Nightwatch;
 use Lorisleiva\Actions\Concerns\AsAction;
+use Throwable;
 
 /**
  * WhatsApp takes free text only within 24 hours of the customer's last message, and only the
@@ -85,8 +86,12 @@ class KeepWhatsappWindowOpen
                     return;
                 }
 
-                if ($dryRun || $this->ask($metaChatSession)) {
-                    $asked[] = $metaChatSession->id;
+                try {
+                    if ($dryRun || $this->ask($metaChatSession)) {
+                        $asked[] = $metaChatSession->id;
+                    }
+                } catch (Throwable $exception) {
+                    report($exception);
                 }
             });
 
@@ -153,15 +158,15 @@ class KeepWhatsappWindowOpen
         $quietStarts = $local->copy()->setTime(self::QUIET_FROM_HOUR, 0);
 
         return $local->format('H:i') >= self::EVENING_SEND_AT
-            && $sendFrom->gte($quietStarts)
             && $sendFrom->lt($quietStarts->copy()->addDay()->setTime(self::QUIET_TO_HOUR, 0));
     }
 
     /**
      * The customer's latest message wants nothing more from us: our No button, an automatic
-     * reply, or not read as asking, answering or waiting on us when it came in (only thanks,
-     * information, another business's auto-reply, a link). Never read again here. A Yes tap is
-     * still waiting.
+     * reply, a message staff already answered (a reaction since moves last_visitor_message_at
+     * without a message), or not read as asking, answering or waiting on us when it came in
+     * (only thanks, information, another business's auto-reply, a link). Never read again here.
+     * A Yes tap is still waiting.
      *
      * ponytail: read from the turn reading kept when the message came in; prod, 28 days, 134
      * windows lost out of hours: 53 thanks, 9 informing (spam links, auto-replies) and 8 never
@@ -174,7 +179,7 @@ class KeepWhatsappWindowOpen
             ->latest('id')
             ->first(['id', 'metadata', 'created_at']);
 
-        if (!$latest || data_get($latest->metadata, 'auto_reply')) {
+        if (!$latest || data_get($latest->metadata, 'auto_reply') || $metaChatSession->last_agent_message_at?->gte($latest->created_at)) {
             return true;
         }
 

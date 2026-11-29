@@ -316,3 +316,29 @@ test('a guru still named in the settings sees the farewell once, OK keeps it awa
     $this->organisation->update(['settings' => $settings]);
     actingAs($this->user);
 });
+
+test('on WhatsApp Merlin only looks things up: no acting tools, no MER ticket and no team chat when not sure, and nothing is sent unless it is a tool or cited answer', function () {
+    Http::fake(['*chat/completions' => Http::sequence()->push(merlinNotSureReply())]);
+    $customer     = StoreCustomer::make()->action($this->shop, Customer::factory()->definition());
+    $conversation = StartShoppingAssistantConversation::run($customer, ShoppingAssistantEntryPointEnum::WHATSAPP);
+    $tools        = \App\Actions\CRM\ShoppingAssistant\GetShoppingAssistantTools::make();
+
+    $offered = collect($tools->definitions(false, false, true, true))->pluck('function.name');
+    expect($offered)->toContain('order_status')->toContain('product_documents')
+        ->not->toContain('add_to_basket')->not->toContain('report_to_engineers')->not->toContain('remember_about_shop')
+        ->and($offered->diff(\App\Actions\CRM\ShoppingAssistant\GetShoppingAssistantTools::ON_WHATSAPP))->toBeEmpty()
+        ->and($tools->execute($conversation, 'add_to_basket', ['product_ids' => [1]])['error'])->toContain('not available on WhatsApp');
+
+    $this->isFault = 0.92;
+    $notSure       = AskShoppingAssistant::run($conversation, 'My Allegro listing shows the wrong product photo since your update.');
+
+    expect($notSure['message']->refresh()->hand_over_offer)->toBe(ShoppingAssistantHandOverReasonEnum::NOT_SURE)
+        ->and($notSure['message']->flags ?? [])->not->toContain('reported_engineers')
+        ->and(Ticket::where('type', TicketTypeEnum::MERLIN)->where('customer_id', $customer->id)->exists())->toBeFalse()
+        ->and(\App\Actions\Chat\Whatsapp\AnswerWhatsappWithMerlin::isSendable($notSure['message'], $notSure['reply']))->toBeFalse();
+
+    $toolAnswer = new \App\Models\CRM\ShoppingAssistant\ShoppingAssistantMessage(['answer_kind' => \App\Enums\CRM\ShoppingAssistant\ShoppingAssistantAnswerKindEnum::TOOL, 'flags' => ['premium_retry']]);
+    expect(\App\Actions\Chat\Whatsapp\AnswerWhatsappWithMerlin::isSendable($toolAnswer, 'Your order was sent today.'))->toBeTrue()
+        ->and(\App\Actions\Chat\Whatsapp\AnswerWhatsappWithMerlin::isSendable(new \App\Models\CRM\ShoppingAssistant\ShoppingAssistantMessage(['answer_kind' => \App\Enums\CRM\ShoppingAssistant\ShoppingAssistantAnswerKindEnum::TOOL, 'flags' => ['partial_answer']]), 'Partly'))->toBeFalse()
+        ->and(\App\Actions\Chat\Whatsapp\AnswerWhatsappWithMerlin::isSendable(new \App\Models\CRM\ShoppingAssistant\ShoppingAssistantMessage(['answer_kind' => \App\Enums\CRM\ShoppingAssistant\ShoppingAssistantAnswerKindEnum::PRODUCTS]), 'Here are some'))->toBeFalse();
+});

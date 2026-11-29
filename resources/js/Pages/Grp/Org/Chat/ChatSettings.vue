@@ -54,6 +54,7 @@ const props = defineProps<{
         opening_line: string
         show_opening_line: boolean
         whatsapp_keep_window_open: boolean
+        whatsapp_merlin: boolean
         update_route: { name: string; parameters: Record<string, any> }
     } | null
     emailFooters: {
@@ -104,6 +105,7 @@ const outOfHoursForm = useForm({
     message: props.outOfHours?.message ?? "",
     opening_line: props.outOfHours?.show_opening_line ?? true,
     whatsapp_keep_window_open: props.outOfHours?.whatsapp_keep_window_open ?? false,
+    whatsapp_merlin: props.outOfHours?.whatsapp_merlin ?? false,
 })
 
 const outOfHoursPreview = computed(() => {
@@ -302,6 +304,14 @@ const saveCouriers = () => {
             <label for="whatsapp-keep-window-open" class="text-sm text-gray-700">
                 <span class="font-medium">{{ ctrans("Keep WhatsApp chats open until we are back") }}</span>
                 <span class="block text-gray-500">{{ ctrans("A customer still waiting for us is asked, shortly before WhatsApp's 24 hours run out, if they want our team to reply when we open, with Yes and No buttons. A tap keeps the chat open, so you can answer with a normal message instead of a template.") }}</span>
+            </label>
+        </div>
+
+        <div class="flex items-start gap-2">
+            <Checkbox v-model="outOfHoursForm.whatsapp_merlin" inputId="whatsapp-merlin" binary class="mt-0.5" />
+            <label for="whatsapp-merlin" class="text-sm text-gray-700">
+                <span class="font-medium">{{ ctrans("Merlin answers easy WhatsApp questions while we are closed") }}</span>
+                <span class="block text-gray-500">{{ ctrans("Only when Merlin is sure and the answer is in aiku: the customer's own orders and tracking, stock, product documents, dispatch times. Everything else gets the closed message and waits for you.") }}</span>
             </label>
         </div>
 

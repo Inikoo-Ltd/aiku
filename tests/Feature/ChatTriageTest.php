@@ -1238,6 +1238,16 @@ test('a waiting WhatsApp chat whose window closes out of hours is asked Yes or N
     $at('2026-09-28 08:30');
     expect(\App\Actions\Chat\Whatsapp\KeepWhatsappWindowOpen::customerIsDone($saturday->refresh()))->toBeTrue();
 
+    $late = noiseTestWhatsappSession($this->shop->fresh(), '+447500000613', 'Is the amethyst back?');
+    $late->update(['last_visitor_message_at' => \Illuminate\Support\Carbon::parse('2026-09-27 22:55', 'Europe/London')]);
+    $late->messages()->update(['created_at' => \Illuminate\Support\Carbon::parse('2026-09-27 22:55', 'Europe/London')]);
+    expect(\App\Actions\Chat\Whatsapp\KeepWhatsappWindowOpen::isDue($late->refresh(), \Illuminate\Support\Carbon::parse('2026-09-28 20:35', 'Europe/London')))->toBeTrue();
+
+    $reacted = noiseTestWhatsappSession($this->shop->fresh(), '+447500000614', 'Can you send the invoice again?');
+    $read($reacted, 'asking');
+    $reacted->update(['last_agent_message_at' => now()->addMinute(), 'last_visitor_message_at' => now()->addMinutes(2)]);
+    expect(\App\Actions\Chat\Whatsapp\KeepWhatsappWindowOpen::customerIsDone($reacted->refresh()))->toBeTrue();
+
     $answered = noiseTestWhatsappSession($this->shop->fresh(), '+447500000612', 'Where is my order?');
     $answered->update(['last_visitor_message_at' => \Illuminate\Support\Carbon::parse('2026-09-26 15:00', 'Europe/London'), 'last_agent_message_at' => \Illuminate\Support\Carbon::parse('2026-09-26 15:10', 'Europe/London')]);
     expect(\App\Actions\Chat\Whatsapp\KeepWhatsappWindowOpen::qualifies($answered->refresh()))->toBeFalse();
@@ -1249,9 +1259,93 @@ test('a waiting WhatsApp chat whose window closes out of hours is asked Yes or N
     }
 
     \App\Actions\Chat\UpdateShopOutOfHoursMessage::make()->handle($this->shop->fresh(), ['message' => null, 'whatsapp_keep_window_open' => false]);
-    foreach ([$friday, $saturday, $answered] as $session) {
+    foreach ([$friday, $saturday, $answered, $late, $reacted] as $session) {
         $session->messages()->forceDelete();
         $session->forceDelete();
     }
+    outOfHoursTestCleanUp($schedule);
+});
+
+test('out of hours Merlin answers a WhatsApp question it is sure of, and anything else gets the closed message', function () {
+    config(['chat.out_of_hours_reply' => true]);
+    $schedule = outOfHoursTestSchedule($this->shop);
+    $this->shop->update(['settings' => array_merge($this->shop->settings ?? [], ['whatsapp' => ['phone_number_id' => '123'], 'chat' => array_merge(data_get($this->shop->settings, 'chat', []), ['whatsapp_merlin' => true])])]);
+    $this->web->update(['settings' => array_merge($this->web->settings ?? [], ['shopping_assistant' => array_merge((array) data_get($this->web->settings, 'shopping_assistant'), ['enabled' => true])])]);
+    $this->organisation->update(['settings' => array_merge($this->organisation->settings ?? [], ['meta' => ['access_key' => 'token']])]);
+    \Illuminate\Support\Facades\Http::fake(['*' => \Illuminate\Support\Facades\Http::response(['messages' => [['id' => 'wamid.merlin'.Str::random(6)]]])]);
+    \Illuminate\Support\Facades\Queue::fake();
+
+    $phone = '+4475000'.random_int(10000, 99999);
+    $this->customer->update(['phone' => $phone]);
+    \Illuminate\Support\Carbon::setTestNow(\Illuminate\Support\Carbon::parse('2026-09-26 11:00', 'Europe/London'));
+
+    $session = noiseTestWhatsappSession($this->shop->fresh(), $phone, 'Has my order been sent yet?');
+    $session->update(['customer_id' => $this->customer->id]);
+    $reply = \App\Actions\Chat\ChatSession\SendOutOfHoursReply::make();
+    $read  = fn (string $act) => $session->update(['metadata' => array_merge($session->refresh()->metadata ?? [], [\App\Actions\Chat\ChatSession\ClassifyChatTurn::KEY => [
+        'message_at' => $session->messages()->whereIn('sender_type', [ChatSenderTypeEnum::GUEST, ChatSenderTypeEnum::USER])->latest('id')->value('created_at')->toISOString(),
+        'answers'    => ['act' => ['choice' => $act, 'probability' => 0.95]],
+    ]])]);
+    $read('asking');
+
+    expect(\App\Actions\Chat\Whatsapp\AnswerWhatsappWithMerlin::shouldTry($session->refresh()))->toBeTrue()
+        ->and($reply->handle($session))->toBeFalse()
+        ->and($session->messages()->where('sender_type', ChatSenderTypeEnum::SYSTEM)->count())->toBe(0);
+    \App\Actions\Chat\Whatsapp\AnswerWhatsappWithMerlin::assertPushed();
+
+    $answered = fn (string $kind, ?string $offer = null) => \App\Actions\CRM\ShoppingAssistant\AskShoppingAssistant::partialMock()->shouldReceive('handle')->once()->andReturn([
+        'message'    => new \App\Models\CRM\ShoppingAssistant\ShoppingAssistantMessage(['answer_kind' => $kind, 'hand_over_offer' => $offer]),
+        'reply'      => 'Your order was sent today with DPD.',
+        'groups'     => [],
+        'follow_ups' => [],
+    ]);
+
+    $answered('tool');
+    \Illuminate\Support\Carbon::setTestNow(now()->addMinute());
+    expect(\App\Actions\Chat\Whatsapp\AnswerWhatsappWithMerlin::make()->handle($session))->toBeTrue();
+
+    $merlin = $session->messages()->where('sender_type', ChatSenderTypeEnum::SYSTEM)->sole();
+    expect($merlin->message_text)->toBe("Our office is closed, but I will help you as much as I can. I'm an automated assistant.\n\nYour order was sent today with DPD.")
+        ->and($merlin->metadata)->toHaveKey(\App\Actions\Chat\Whatsapp\AnswerWhatsappWithMerlin::SENT_KEY)
+        ->and($session->refresh()->last_agent_message_at)->toBeNull()
+        ->and(\App\Actions\Chat\Whatsapp\AnswerWhatsappWithMerlin::make()->handle($session))->toBeFalse();
+
+    $session->messages()->create(['meta_channel_id' => $session->meta_channel_id, 'message_type' => ChatMessageTypeEnum::TEXT, 'sender_type' => ChatSenderTypeEnum::GUEST, 'message_text' => 'Thank you!']);
+    $session->update(['last_visitor_message_at' => now()]);
+    $read('closing');
+    \Illuminate\Support\Carbon::setTestNow(now()->addMinute());
+    expect(\App\Actions\Chat\Whatsapp\AnswerWhatsappWithMerlin::make()->handle($session->refresh()))->toBeFalse()
+        ->and($session->messages()->where('sender_type', ChatSenderTypeEnum::SYSTEM)->count())->toBe(1);
+
+    $session->messages()->create(['meta_channel_id' => $session->meta_channel_id, 'message_type' => ChatMessageTypeEnum::TEXT, 'sender_type' => ChatSenderTypeEnum::GUEST, 'message_text' => 'Can you change the delivery address to my shop?']);
+    $session->update(['last_visitor_message_at' => now()]);
+    $read('asking');
+    \Illuminate\Support\Carbon::setTestNow(now()->addMinute());
+    \App\Actions\CRM\ShoppingAssistant\AskShoppingAssistant::partialMock()->shouldReceive('handle')->once()->andReturnUsing(function () use ($session) {
+        $session->messages()->create(['meta_channel_id' => $session->meta_channel_id, 'message_type' => ChatMessageTypeEnum::TEXT, 'sender_type' => ChatSenderTypeEnum::GUEST, 'message_text' => 'It is urgent']);
+
+        return ['message' => new \App\Models\CRM\ShoppingAssistant\ShoppingAssistantMessage(['answer_kind' => 'tool']), 'reply' => 'Already sent.', 'groups' => [], 'follow_ups' => []];
+    });
+    $pushed = count(\Illuminate\Support\Facades\Queue::pushed(\Lorisleiva\Actions\Decorators\JobDecorator::class));
+    expect(\App\Actions\Chat\Whatsapp\AnswerWhatsappWithMerlin::make()->handle($session->refresh()))->toBeFalse()
+        ->and(count(\Illuminate\Support\Facades\Queue::pushed(\Lorisleiva\Actions\Decorators\JobDecorator::class)))->toBe($pushed + 1)
+        ->and($session->messages()->where('sender_type', ChatSenderTypeEnum::SYSTEM)->count())->toBe(1);
+
+    $read('asking');
+    \Illuminate\Support\Carbon::setTestNow(now()->addMinute());
+    $answered('offer_person', 'order_question');
+
+    expect(\App\Actions\Chat\Whatsapp\AnswerWhatsappWithMerlin::make()->handle($session->refresh()))->toBeTrue()
+        ->and($session->messages()->where('sender_type', ChatSenderTypeEnum::SYSTEM)->latest('id')->first()->message_text)->toStartWith('Thank you for your message. We are closed at the moment and will reply from 10am on Monday.')
+        ->and($session->messages()->where('sender_type', ChatSenderTypeEnum::SYSTEM)->where('message_text', 'like', '%DPD%')->count())->toBe(1);
+
+    $twin = \App\Actions\CRM\Customer\StoreCustomer::make()->action($this->shop, Customer::factory()->definition());
+    $twin->update(['phone' => $phone]);
+    expect(\App\Actions\Chat\Whatsapp\AnswerWhatsappWithMerlin::shouldTry($session->refresh()))->toBeFalse();
+
+    $twin->update(['phone' => null]);
+    $this->shop->update(['settings' => array_merge($this->shop->settings, ['chat' => array_merge((array) data_get($this->shop->settings, 'chat'), ['whatsapp_merlin' => false])])]);
+    $session->messages()->forceDelete();
+    $session->forceDelete();
     outOfHoursTestCleanUp($schedule);
 });

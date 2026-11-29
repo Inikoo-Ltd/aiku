@@ -137,6 +137,9 @@ test('customer service edits the shop out of hours email in chat settings, other
     get(route('grp.org.shops.show.chat.settings', $parameters).'?tab=out_of_hours')->assertInertia(fn (AssertableInertia $page) => $page->where('outOfHours.whatsapp_keep_window_open', true));
     patch(route('grp.org.shops.show.chat.settings.out_of_hours_message.update', $parameters), ['message' => 'Closed on bank holidays.', 'whatsapp_keep_window_open' => false])->assertRedirect();
     expect(data_get($this->shop->fresh()->settings, \App\Actions\Chat\Whatsapp\KeepWhatsappWindowOpen::SETTING))->toBeFalse();
+    patch(route('grp.org.shops.show.chat.settings.out_of_hours_message.update', $parameters), ['message' => 'Closed on bank holidays.', 'whatsapp_merlin' => true])->assertRedirect();
+    get(route('grp.org.shops.show.chat.settings', $parameters).'?tab=out_of_hours')->assertInertia(fn (AssertableInertia $page) => $page->where('outOfHours.whatsapp_merlin', true));
+    \App\Actions\Chat\UpdateShopOutOfHoursMessage::make()->handle($this->shop->fresh(), ['message' => 'Closed on bank holidays.', 'whatsapp_merlin' => false]);
 
     \App\Actions\Chat\UpdateShopOutOfHoursMessage::make()->handle($this->shop->fresh(), ['message' => '']);
     expect($email())->toStartWith('Thank you for your message.');

@@ -15,6 +15,7 @@ use App\Events\BroadcastRealtimeMetaChat;
 use App\Models\Chat\MetaChatSession;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Lorisleiva\Actions\Concerns\AsAction;
 
 /**
@@ -74,6 +75,13 @@ class SendMetaChatGreeting
         ]);
 
         if ($response->failed()) {
+            Log::warning('WhatsApp automatic message not sent', [
+                'meta_chat_session_id' => $metaChatSession->id,
+                'kind'                 => $onceKey,
+                'status'               => $response->status(),
+                'error'                => Arr::get($response->json() ?? [], 'error'),
+            ]);
+
             return false;
         }
 
@@ -85,7 +93,7 @@ class SendMetaChatGreeting
             'metadata'        => array_filter(['wa_status' => 'sent', $onceKey => true, 'wa_buttons' => array_values($buttons)]),
         ]);
 
-        BroadcastRealtimeMetaChat::dispatch($metaChatMessage->fresh(['attachment', 'metaChatSession']));
+        rescue(fn () => BroadcastRealtimeMetaChat::dispatch($metaChatMessage->fresh(['attachment', 'metaChatSession'])));
 
         return true;
     }

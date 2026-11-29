@@ -403,7 +403,8 @@ class AskShoppingAssistant
         $repeated  = $previous && $previous->hand_over_offer === $offerReason;
 
         $reportRefused = collect($turn['tool_calls'])->contains(fn (array $toolCall) => $toolCall['name'] === 'report_to_engineers');
-        if ($offerReason === ShoppingAssistantHandOverReasonEnum::NOT_SURE && $customer && !$turn['cleared'] && !$reportRefused) {
+        $onWhatsapp = $conversation->entry_point === ShoppingAssistantEntryPointEnum::WHATSAPP;
+        if ($offerReason === ShoppingAssistantHandOverReasonEnum::NOT_SURE && $customer && !$turn['cleared'] && !$reportRefused && !$onWhatsapp) {
             $fault = StoreShoppingAssistantEngineerTicket::make()->fromQuestion($conversation, mb_substr(trim($message), 0, 500), trim($message));
             if ($fault['ticket']) {
                 $offerReason = null;
@@ -418,7 +419,7 @@ class AskShoppingAssistant
             $reply     = __('This conversation has been cleared and will not be shown to you again.', [], $conversation->language_code);
             $groups    = ['must_haves' => collect(), 'add_ons' => collect()];
             $followUps = [];
-        } elseif ($offerReason && $customer && ($addedToTeam = HandOverShoppingAssistantConversation::make()->addToOpenChat($conversation, $customer, $customerMessage)) !== null) {
+        } elseif ($offerReason && $customer && !$onWhatsapp && ($addedToTeam = HandOverShoppingAssistantConversation::make()->addToOpenChat($conversation, $customer, $customerMessage)) !== null) {
             $reply       = $withKnown($addedToTeam);
             $offerReason = null;
             $isFixed     = true;
@@ -663,7 +664,7 @@ class AskShoppingAssistant
 
         for ($call = 0; $call < (int) config('services.shopping_assistant.max_model_calls'); $call++) {
             $callStartedAt = hrtime(true);
-            $response      = $this->callModel($model, $messages, $tools->definitions($customer && GetShoppingAssistantTools::isDropshipping($customer), $hasSisterShop, $customer && GetCustomerClaimForm::enabledFor($customer->shop)), $call + 1 === (int) config('services.shopping_assistant.max_model_calls'));
+            $response      = $this->callModel($model, $messages, $tools->definitions($customer && GetShoppingAssistantTools::isDropshipping($customer), $hasSisterShop, $customer && GetCustomerClaimForm::enabledFor($customer->shop), $conversation->entry_point === ShoppingAssistantEntryPointEnum::WHATSAPP), $call + 1 === (int) config('services.shopping_assistant.max_model_calls'));
 
             if ($response === null) {
                 $turn['flags'][] = 'model_unavailable';

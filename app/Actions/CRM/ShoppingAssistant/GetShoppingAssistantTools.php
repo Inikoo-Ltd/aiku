@@ -42,6 +42,7 @@ use App\Enums\Accounting\Payment\PaymentStateEnum;
 use App\Actions\Dispatching\Capacity\GetWarehouseCapacity;
 use App\Actions\Dispatching\Capacity\IsWarehouseOverCapacity;
 use App\Actions\Ordering\Order\UpdateOrderPremiumDispatch;
+use App\Enums\CRM\ShoppingAssistant\ShoppingAssistantEntryPointEnum;
 use App\Models\Ordering\Order;
 use App\Models\Ordering\Transaction;
 use App\Models\Catalogue\Product;
@@ -170,6 +171,17 @@ class GetShoppingAssistantTools
 
     public const array ONLY_FOR_DROPSHIPPING = ['products_not_in_store', 'ebay_listing_problems'];
 
+    /**
+     * On WhatsApp out of hours (INI-611) Merlin only looks things up: no basket, lead, ticket,
+     * note, purchasing question or memory, and nothing about the account beyond their orders.
+     * A list of what is allowed, so a tool added later stays off WhatsApp until it is added here.
+     */
+    public const array ON_WHATSAPP = [
+        'search_products', 'product_details', 'product_documents', 'family_information', 'restock_information', 'coming_soon',
+        'order_status', 'claim_status', 'dispatch_times', 'shipping_cost', 'vat', 'shop_information', 'shop_promotions', 'products_on_offer',
+        self::PRESENT_PRODUCTS,
+    ];
+
     private const string ON_ORDER_NOTE = 'on_order_not_listed are items we have on order with our supplier that are not on the website yet (names cleaned, never to be shown). When one is the same kind of item the customer asked for, not just the same material, colour or theme, and none of the products found is that kind of item, call on_order_not_listed with the same query and never say we do not have it. Otherwise ignore them.';
 
     private const int MAX_NOT_IN_STORE = 10;
@@ -259,7 +271,7 @@ class GetShoppingAssistantTools
     /**
      * @return array<int, array{type: string, function: array{name: string, description: string, parameters: array<string, mixed>}}>
      */
-    public function definitions(bool $dropshipping = false, bool $hasSisterShop = false, bool $claimsEnabled = false): array
+    public function definitions(bool $dropshipping = false, bool $hasSisterShop = false, bool $claimsEnabled = false, bool $whatsapp = false): array
     {
         $excluded = $dropshipping ? self::NOT_FOR_DROPSHIPPING : self::ONLY_FOR_DROPSHIPPING;
         if (!$hasSisterShop) {
@@ -272,7 +284,7 @@ class GetShoppingAssistantTools
 
         return array_values(array_map(
             fn (array $tool) => $tool['function']['name'] === self::PRESENT_PRODUCTS ? $tool : self::withReplyLanguage($tool),
-            array_filter($this->everyDefinition(), fn (array $tool) => !in_array($tool['function']['name'], $excluded, true))
+            array_filter($this->everyDefinition(), fn (array $tool) => !in_array($tool['function']['name'], $excluded, true) && (!$whatsapp || in_array($tool['function']['name'], self::ON_WHATSAPP, true)))
         ));
     }
 
@@ -597,6 +609,10 @@ class GetShoppingAssistantTools
 
         if (in_array($name, self::ONLY_FOR_DROPSHIPPING, true) && !self::isDropshipping($customer)) {
             return $this->error("$name is only available on a dropshipping shop.");
+        }
+
+        if ($conversation->entry_point === ShoppingAssistantEntryPointEnum::WHATSAPP && !in_array($name, self::ON_WHATSAPP, true)) {
+            return $this->error("$name is not available on WhatsApp.");
         }
 
         try {
@@ -1636,7 +1652,7 @@ class GetShoppingAssistantTools
             ...$tracking->all(),
         ]));
 
-        $priority    = $this->priorityFor($order);
+        $priority    = $conversation?->entry_point === ShoppingAssistantEntryPointEnum::WHATSAPP ? null : $this->priorityFor($order);
         $basketLines = $order->state === OrderStateEnum::CREATING ? $this->basketLines($order, $locale) : [];
         if ($basketLines) {
             $line .= "\n".__('In your basket (packs ordered × units in each pack = units):', [], $locale)."\n".implode("\n", $basketLines);
@@ -1736,6 +1752,10 @@ class GetShoppingAssistantTools
      */
     private function stuckOrderTask(Order $order, array $outlook, ?ShoppingAssistantConversation $conversation): ?StaffTask
     {
+        if (config('services.shopping_assistant.side_effects') === false) {
+            return null;
+        }
+
         $open = StaffTask::open()->where('data->kind', self::STUCK_ORDER_TASK_KIND)->where('data->order_id', $order->id)->latest('id')->first();
         if ($open) {
             return $open;

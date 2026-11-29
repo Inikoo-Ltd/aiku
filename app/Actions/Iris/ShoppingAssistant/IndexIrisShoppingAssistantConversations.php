@@ -37,7 +37,7 @@ class IndexIrisShoppingAssistantConversations extends IrisAction
             ->where('customer_id', $customer->id)
             ->where('website_id', $this->website->id)
             ->where('status', '!=', ShoppingAssistantConversationStatusEnum::CLEARED)
-            ->where('entry_point', '!=', ShoppingAssistantEntryPointEnum::PANEL)
+            ->whereNotIn('entry_point', [ShoppingAssistantEntryPointEnum::PANEL, ShoppingAssistantEntryPointEnum::WHATSAPP])
             ->whereNull('wiped_at')
             ->addSelect([
                 'ulid',
