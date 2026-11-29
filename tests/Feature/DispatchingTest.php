@@ -10292,7 +10292,8 @@ test('backlog per day counts a new delivery note until it is dispatched', functi
     $deliveryNote->update(['state' => DeliveryNoteStateEnum::DISPATCHED, 'dispatched_at' => now()]);
 
     expect($today())->toMatchArray(['backlog' => $before['backlog'], 'dispatched' => $before['dispatched'] + 1])
-        ->and(\App\Actions\UI\Dispatch\GetDispatchBacklogHistory::run($this->warehouse, 'all')['interval'])->toBe('1m');
+        ->and(\App\Actions\UI\Dispatch\GetDispatchBacklogHistory::run($this->warehouse, 'all')['interval'])->toBe('1m')
+        ->and(\App\Actions\UI\Dispatch\GetDispatchBacklogHistory::run($this->warehouse, '1m')['timezone'])->toBe($this->warehouse->organisation->timezone?->name ?? 'UTC');
 });
 
 test('backlog forecast follows last year scaled by the last four weeks, with a band from its past misses', function () {
