@@ -1491,6 +1491,152 @@ test('staff move a whole order to another company\'s warehouse and bring it back
         ->and($live($order)->sole()->id)->toBe($crossNote->id);
 });
 
+test('a sale shipped from another company\'s warehouse is booked on the SKO that moved, with margin, history, Intrastat and bundles in the right currency and from the note that shipped', function () {
+    giveReturnStatsTheColumnProductionHas();
+    [$order, $dispatcher, $sko, $homeSko] = crossDispatchOrder($this, 10);
+    $homeSko->updateQuietly(['sku_value' => 5]);
+    $currency = fn (string $code) => \App\Models\Helpers\Currency::where('code', $code)->first();
+    $original = [$dispatcher->currency_id, $dispatcher->country_id, $this->organisation->currency_id, $this->group->currency_id];
+    $dispatcher->updateQuietly(['currency_id' => $currency('EUR')->id, 'country_id' => \App\Models\Helpers\Country::where('code', 'SK')->value('id')]);
+    $this->organisation->updateQuietly(['currency_id' => $currency('GBP')->id]);
+    $this->group->updateQuietly(['currency_id' => $currency('GBP')->id]);
+    \App\Models\Helpers\CurrencyExchange::updateOrCreate(['currency_id' => $currency('EUR')->id, 'date' => now()->toDateString()], ['exchange' => 1.25]);
+    \Illuminate\Support\Facades\Cache::forget('historic-currency-exchange:GBP-EUR-'.now()->toDateString());
+
+    try {
+        SendOrderToWarehouse::make()->action($order, []);
+        $note        = pickPackAndDispatch(\App\Actions\Ordering\Order\UpdateState\MoveOrderToWarehouse::make()->handle($order->fresh(), $dispatcher->fresh(), $this->user), $this->user);
+        $transaction = $order->fresh()->transactions()->where('model_type', 'Product')->sole();
+        $transaction->updateQuietly(['org_exchange' => 1, 'grp_exchange' => 1, 'org_net_amount' => 100, 'net_amount' => 100]);
+        $line = \App\Models\Accounting\InvoiceTransaction::where('transaction_id', $transaction->id)->sole();
+        DB::table('invoice_transactions')->where('id', $line->id)->update(['net_amount' => 100, 'org_net_amount' => 100, 'grp_net_amount' => 100, 'org_exchange' => 1, 'grp_exchange' => 1]);
+        expect($line->organisation_id)->toBe($this->organisation->id);
+
+        $bridge = fn () => \App\Models\Accounting\InvoiceTransactionHasOrgStock::where('invoice_transaction_id', $line->id)->get();
+        \App\Models\Accounting\InvoiceTransactionHasOrgStock::updateOrCreate(['invoice_transaction_id' => $line->id, 'org_stock_id' => $homeSko->id], ['net_amount' => 100, 'org_net_amount' => 100, 'grp_net_amount' => 100]);
+        foreach ([1, 2] as $run) {
+            \App\Actions\Accounting\InvoiceTransaction\SyncInvoiceTransactionOrgStockBridges::run($line->id);
+            expect($bridge())->toHaveCount(1)
+                ->and([$bridge()[0]->org_stock_id, (float) $bridge()[0]->net_amount, (float) $bridge()[0]->org_net_amount, (float) $bridge()[0]->grp_net_amount])->toBe([$sko->id, 100.0, 125.0, 100.0]);
+        }
+        $cogs = fn () => (new class () {
+            use \App\Traits\BuildsOrgStockCogsQuery;
+
+            public function of(int $lineId): object
+            {
+                $query = DB::connection('aiku_no_sticky')->table('invoice_transaction_has_org_stocks as pivot')->join('invoice_transactions', 'invoice_transactions.id', '=', 'pivot.invoice_transaction_id')->where('invoice_transactions.id', $lineId);
+
+                return $this->joinDispatchedQuantity($query)->select($this->cogsSelects())->first();
+            }
+        })->of($line->id);
+        $sko->updateQuietly(['sku_value' => 2.5]);
+        expect([round((float) $cogs()->cogs_org_currency, 2), round((float) $cogs()->cogs_grp_currency, 2)])->toBe([25.0, 20.0]);
+
+        DB::table('invoice_transaction_has_org_stocks')->where('invoice_transaction_id', $line->id)->update(['net_amount' => 0, 'org_net_amount' => 0, 'grp_net_amount' => 0]);
+        DB::table('org_stock_movements')->whereIn('id', $note->pickings()->pluck('org_stock_movement_id'))->update(['org_amount' => -25, 'grp_amount' => -20]);
+        expect(round((float) $cogs()->cogs_grp_currency, 2))->toBe(20.0);
+
+        $homeSko->updateQuietly(['sku_value' => 0]);
+        $bridge()->each->delete();
+        \App\Actions\Accounting\InvoiceTransaction\SyncInvoiceTransactionOrgStockBridges::run($line->id);
+        expect([$bridge()->sole()->org_stock_id, (float) $bridge()->sole()->org_net_amount])->toBe([$sko->id, 125.0]);
+        $homeSko->updateQuietly(['sku_value' => 5]);
+
+        $revenue = fn () => (new \App\Exports\Reports\CostOfGoodsSoldExport($this->organisation->id, now()->subDay()->toDateString(), now()->addDay()->toDateString()))->collection()->where('family_code', $sko->fresh()->orgStockFamily?->code)->sum(fn ($row) => (float) $row->revenue);
+        $before  = $revenue();
+        DB::table('invoice_transactions')->where('id', $line->id)->update(['date' => now()->subDays(5)]);
+        expect(round($before - $revenue(), 2))->toBe(100.0);
+        DB::table('invoice_transactions')->where('id', $line->id)->update(['date' => now()]);
+
+        DB::table('delivery_notes')->where('id', $note->id)->update(['state' => DeliveryNoteStateEnum::CANCELLED->value]);
+        \App\Actions\Accounting\InvoiceTransaction\SyncInvoiceTransactionOrgStockBridges::run($line->id);
+        expect($bridge()->sole()->org_stock_id)->toBe($homeSko->id);
+        DB::table('delivery_notes')->where('id', $note->id)->update(['state' => DeliveryNoteStateEnum::DISPATCHED->value]);
+        \App\Actions\Accounting\InvoiceTransaction\SyncInvoiceTransactionOrgStockBridges::run($line->id);
+        expect($bridge()->sole()->org_stock_id)->toBe($sko->id);
+
+        $margins = new class () {
+            use \App\Actions\Traits\WithMarginData;
+
+            public function canSeeMargins(\App\Models\Catalogue\Shop $shop, ?int $warehouseId = null): bool
+            {
+                return true;
+            }
+        };
+        $this->actingAs($this->user);
+        DB::table('org_stock_movements')->whereIn('id', $note->pickings()->pluck('org_stock_movement_id'))->update(['org_amount' => -50, 'grp_amount' => -40]);
+        $marginsOf = fn () => array_map(fn ($parent) => $margins->getMarginSummary($parent->fresh())['margin_pct'], [$order, $line->invoice, $note]);
+        expect($marginsOf())->toBe([60.0, 60.0, 60.0]);
+
+        $this->group->updateQuietly(['currency_id' => $currency('USD')->id]);
+        $transaction->updateQuietly(['org_exchange' => 1, 'grp_exchange' => 2]);
+        DB::table('org_stock_movements')->whereIn('id', $note->pickings()->pluck('org_stock_movement_id'))->update(['org_amount' => -50, 'grp_amount' => -60]);
+        expect($marginsOf())->toBe([70.0, 70.0, 70.0]);
+        $this->group->updateQuietly(['currency_id' => $currency('GBP')->id]);
+
+        $this->organisation->updateQuietly(['currency_id' => $currency('EUR')->id]);
+        expect($marginsOf())->toBe([50.0, 50.0, 50.0]);
+        DB::table('invoice_transactions')->where('id', $line->id)->update(['grp_net_amount' => 86.08]);
+        \App\Actions\Accounting\InvoiceTransaction\SyncInvoiceTransactionOrgStockBridges::run($line->id);
+        expect((float) $bridge()->sole()->org_net_amount)->toBe(100.0);
+        $this->organisation->updateQuietly(['currency_id' => $currency('GBP')->id]);
+
+        $sees = function (array $permissions, $organisation, $parent): bool {
+            $user = userWithOnlyPermissions($organisation, $permissions);
+            request()->setUserResolver(fn () => $user);
+
+            return (new class () {
+                use \App\Actions\Traits\WithMarginData;
+            })->getMarginSummary($parent->fresh()) !== null;
+        };
+        $theirSupervisor = ["supervisor-dispatching.$note->warehouse_id"];
+        expect($sees($theirSupervisor, $dispatcher, $note))->toBeFalse()
+            ->and($sees(["crm.{$this->shop->id}.view"], $this->organisation, $note))->toBeTrue();
+        DB::table('delivery_notes')->where('id', $note->id)->update(['organisation_id' => $this->organisation->id]);
+        expect($sees($theirSupervisor, $dispatcher, $note))->toBeTrue();
+        DB::table('delivery_notes')->where('id', $note->id)->update(['organisation_id' => $dispatcher->id]);
+        $this->actingAs($this->user);
+
+        $product = Product::find($transaction->model_id);
+        $product->updateQuietly(['tariff_code' => '12345678']);
+        DB::table('product_has_org_stocks')->where('org_stock_id', $sko->id)->delete();
+        DB::table('delivery_notes')->where('id', $note->id)->update(['delivery_country_id' => \App\Models\Helpers\Country::where('code', 'DE')->value('id')]);
+        $intrastat = new class () extends \App\Actions\Accounting\Reports\IntrastatExportTimeSeries\ProcessIntrastatExportTimeSeriesRecords {
+            public array $stored = [];
+
+            protected function store(\App\Models\SysAdmin\Organisation $organisation, \App\Enums\Helpers\TimeSeries\TimeSeriesFrequencyEnum $frequency, string $from, string $to, array $aggregated): void
+            {
+                $this->stored = array_values($aggregated);
+            }
+        };
+        $intrastat->handle($dispatcher->id, \App\Enums\Helpers\TimeSeries\TimeSeriesFrequencyEnum::MONTHLY, now()->startOfMonth()->toDateString(), now()->endOfMonth()->toDateString());
+        $declared = collect($intrastat->stored)->where('tariff_code', '12345678')->filter(fn ($row) => isset($row['delivery_notes'][$note->id]));
+        expect($declared)->toHaveCount(1)
+            ->and(round((float) $declared->first()['value'], 2))->toBe(125.0);
+
+        $bundle = fn () => (object) ['transaction_id' => $transaction->id, 'quantity' => 10, 'transaction' => (object) ['quantity_ordered' => 10], 'model' => (object) ['is_bundle' => true, 'bundle' => (object) ['items' => collect([(object) ['item_id' => $product->id, 'item' => $product, 'quantity' => 1]])]]];
+        $invoicePdf = new class () {
+            use \App\Actions\Accounting\Invoice\WithInvoicesExport;
+        };
+        $supplied = function () use ($bundle, $invoicePdf) {
+            $lines = collect([$bundle()]);
+            $invoicePdf->attachBundleComponents($lines, true);
+
+            return [(float) $lines[0]->bundle_components[0]->quantity, (float) $lines[0]->bundle_components[0]->quantity_not_supplied];
+        };
+        expect($supplied())->toBe([10.0, 0.0]);
+        DB::table('delivery_note_items')->where('delivery_note_id', $note->id)->update(['quantity_dispatched' => 4]);
+        expect($supplied())->toBe([4.0, 6.0]);
+        DB::table('delivery_notes')->where('id', $note->id)->update(['state' => DeliveryNoteStateEnum::CANCELLED->value]);
+        DB::table('delivery_note_items')->where('transaction_id', $transaction->id)->update(['quantity_dispatched' => 0, 'quantity_picked' => 0]);
+        expect($supplied())->toBe([0.0, 10.0]);
+    } finally {
+        $dispatcher->updateQuietly(['currency_id' => $original[0], 'country_id' => $original[1]]);
+        $this->organisation->updateQuietly(['currency_id' => $original[2]]);
+        $this->group->updateQuietly(['currency_id' => $original[3]]);
+    }
+});
+
 test('a note is told apart as cross dispatched however it was loaded, and a home note never reads as one', function () {
     [$order, $dispatcher] = crossDispatchOrder($this, 10);
     $crossNote = \App\Actions\Dispatching\CrossDispatch\RaiseCrossDispatchDeliveryNote::run($order, $dispatcher);

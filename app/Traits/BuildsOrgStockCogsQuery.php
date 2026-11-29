@@ -30,14 +30,25 @@ trait BuildsOrgStockCogsQuery
             ->where('delivery_note_items.state', '!=', DeliveryNoteItemStateEnum::CANCELLED->value);
     }
 
+    /**
+     * INI-484. The cost is in the SKO's company's currency. When another company's sale shipped it, the sale line's own
+     * exchange is the wrong one, so the rate is the one its picks were booked at, which a free or cheap line also has.
+     */
     protected function cogsSelects(): array
     {
         $cogsOrgCurrency = 'COALESCE(dispatched.quantity, 0) * COALESCE(org_stocks.sku_value, 0)';
         $hasOrgExchange  = 'invoice_transactions.org_exchange > 0';
 
+        $fromOtherCompany = 'org_stocks.organisation_id <> invoice_transactions.organisation_id';
+        $pickedExchange   = '(SELECT SUM(ABS(osm.grp_amount)) / NULLIF(SUM(ABS(osm.org_amount)), 0)
+            FROM delivery_note_items picked_items
+            JOIN pickings ON pickings.delivery_note_item_id = picked_items.id
+            JOIN org_stock_movements osm ON osm.id = pickings.org_stock_movement_id
+            WHERE picked_items.transaction_id = invoice_transactions.transaction_id AND picked_items.org_stock_id = org_stocks.id)';
+
         return [
             DB::raw("SUM($cogsOrgCurrency) as cogs_org_currency"),
-            DB::raw("SUM(CASE WHEN $hasOrgExchange THEN $cogsOrgCurrency * invoice_transactions.grp_exchange / invoice_transactions.org_exchange ELSE 0 END) as cogs_grp_currency"),
+            DB::raw("SUM(CASE WHEN $fromOtherCompany THEN $cogsOrgCurrency * COALESCE($pickedExchange, pivot.grp_net_amount / NULLIF(pivot.org_net_amount, 0), 0) WHEN $hasOrgExchange THEN $cogsOrgCurrency * invoice_transactions.grp_exchange / invoice_transactions.org_exchange ELSE 0 END) as cogs_grp_currency"),
         ];
     }
 }

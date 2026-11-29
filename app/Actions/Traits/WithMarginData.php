@@ -57,10 +57,23 @@ trait WithMarginData
         return (bool) request()->user()?->authTo($permissions);
     }
 
+    /**
+     * A pick's cost in the currency of the company that sold the line. INI-484: a pick from another company's warehouse
+     * is booked in that company's currency: taken as it is when both use the same one, otherwise its group amount, of the
+     * pick day, is taken back at the sale's exchange.
+     */
+    private function movementCostSql(string $transactions): string
+    {
+        return "ABS(CASE WHEN osm.organisation_id = $transactions.organisation_id THEN osm.org_amount
+            WHEN (SELECT currency_id FROM organisations WHERE id = osm.organisation_id) = (SELECT currency_id FROM organisations WHERE id = $transactions.organisation_id) THEN osm.org_amount
+            ELSE osm.grp_amount * $transactions.org_exchange / NULLIF($transactions.grp_exchange, 0) END)";
+    }
+
     protected function actualCostSql(string $transactionIdColumn): string
     {
-        return "(SELECT SUM(ABS(osm.org_amount))
+        return "(SELECT SUM({$this->movementCostSql('cost_transactions')})
             FROM delivery_note_items dni
+            JOIN transactions cost_transactions ON cost_transactions.id = dni.transaction_id
             JOIN pickings pk ON pk.delivery_note_item_id = dni.id
             JOIN org_stock_movements osm ON osm.id = pk.org_stock_movement_id
             WHERE dni.transaction_id = $transactionIdColumn AND osm.org_amount <> 0)";
@@ -192,12 +205,14 @@ trait WithMarginData
      * Aggregates margin over the lines that have a cost basis; lines without one are
      * excluded from both revenue and cost (not treated as free) and counted so the UI can
      * warn. Returns null when nothing can be costed: no number is better than a fake one.
+     * The dispatch supervisors of another company's warehouse never see the margin of the company that sold it (INI-484).
      *
      * @return array{profit_amount: float, margin_pct: float, before_discounts: array{margin_pct: float, profit_amount: float}|null, break_even_pct: float, is_below_break_even: bool, is_estimated: bool, lines_without_cost: int, currency_code: string}|null
      */
     public function getMarginSummary(Order|Invoice|DeliveryNote $parent): ?array
     {
-        if (!$this->canSeeMargins($parent->shop, $parent instanceof DeliveryNote ? $parent->warehouse_id : null)) {
+        $isOwnWarehouse = $parent instanceof DeliveryNote && !$parent->isCrossDispatch();
+        if (!$this->canSeeMargins($parent->shop, $isOwnWarehouse ? $parent->warehouse_id : null)) {
             return null;
         }
 
@@ -253,7 +268,7 @@ trait WithMarginData
                 transactions.org_net_amount * delivery_note_items.quantity_required / NULLIF(transactions.quantity_ordered, 0) as org_net,
                 NULL as gross, NULL as org_exchange,
                 NULL as picked, NULL as ordered,
-                (SELECT SUM(ABS(osm.org_amount))
+                (SELECT SUM({$this->movementCostSql('transactions')})
                     FROM pickings pk
                     JOIN org_stock_movements osm ON osm.id = pk.org_stock_movement_id
                     WHERE pk.delivery_note_item_id = delivery_note_items.id AND osm.org_amount <> 0) as actual_cost,
@@ -261,7 +276,7 @@ trait WithMarginData
             ")
             ->get();
 
-        return $this->aggregateMarginLines($lines, $deliveryNote->shop->currency->code, $this->marginBreakEvenPct($deliveryNote->organisation));
+        return $this->aggregateMarginLines($lines, $deliveryNote->shop->currency->code, $this->marginBreakEvenPct($deliveryNote->shop->organisation));
     }
 
     public function marginBreakEvenPct($organisation): float

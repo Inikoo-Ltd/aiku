@@ -13,6 +13,7 @@ namespace App\Actions\Accounting\Invoice;
 use App\Actions\CRM\Customer\CompanyIdLabels;
 use App\Actions\Accounting\EInvoice\IsInvoiceInEInvoiceScope;
 use App\Enums\Accounting\Invoice\InvoiceTypeEnum;
+use App\Enums\Dispatching\DeliveryNote\DeliveryNoteStateEnum;
 use App\Enums\Dispatching\DeliveryNoteItem\DeliveryNoteItemStateEnum;
 use App\Models\Accounting\Invoice;
 use App\Models\Helpers\Address;
@@ -129,6 +130,8 @@ trait WithInvoicesExport
      * from the delivery note lines of the bundle's transaction: the invoice shows it as not supplied
      * instead of listing it inside the bundle as if it had shipped (HELP-4186). Credit notes keep the
      * bundle composition, they have no delivery of their own.
+     * Lines of a cancelled note are left out when another note took its place, they are not a second order. A line worked in another company's warehouse holds
+     * that company's SKO, so it is read as the component's own SKO of the same stock (INI-484).
      */
     public function attachBundleComponents(Collection $transactions, bool $readSupply): void
     {
@@ -142,15 +145,24 @@ trait WithInvoicesExport
         $componentOrgStockIds = collect();
         if ($readSupply) {
             $deliveryNoteItems = DB::table('delivery_note_items')
-                ->whereIn('transaction_id', $bundleTransactions->pluck('transaction_id')->filter()->unique())
-                ->get(['transaction_id', 'org_stock_id', 'quantity_required', DB::raw('coalesce(quantity_dispatched, quantity_picked, 0) as quantity_supplied')])
-                ->groupBy('transaction_id');
+                ->join('delivery_notes', 'delivery_notes.id', 'delivery_note_items.delivery_note_id')
+                ->join('transactions', 'transactions.id', 'delivery_note_items.transaction_id')
+                ->whereIn('delivery_note_items.transaction_id', $bundleTransactions->pluck('transaction_id')->filter()->unique())
+                ->get(['delivery_note_items.transaction_id', 'delivery_note_items.org_stock_id', 'delivery_note_items.stock_id', 'delivery_note_items.quantity_required', DB::raw('coalesce(delivery_note_items.quantity_dispatched, delivery_note_items.quantity_picked, 0) as quantity_supplied'), 'delivery_notes.state', DB::raw('delivery_notes.organisation_id <> transactions.organisation_id as from_other_company')]);
 
-            $componentOrgStockIds = DB::table('product_has_org_stocks')
-                ->whereIn('product_id', $bundleTransactions->flatMap(fn ($transaction) => $transaction->model->bundle->items->pluck('item_id'))->unique())
-                ->get(['product_id', 'org_stock_id'])
-                ->groupBy('product_id')
-                ->map(fn ($rows) => $rows->pluck('org_stock_id')->all());
+            $componentOrgStocks = DB::table('product_has_org_stocks')
+                ->join('org_stocks', 'org_stocks.id', 'product_has_org_stocks.org_stock_id')
+                ->whereIn('product_has_org_stocks.product_id', $bundleTransactions->flatMap(fn ($transaction) => $transaction->model->bundle->items->pluck('item_id'))->unique())
+                ->get(['product_has_org_stocks.product_id', 'product_has_org_stocks.org_stock_id', 'org_stocks.stock_id']);
+            $componentOrgStockIds = $componentOrgStocks->groupBy('product_id')->map(fn ($rows) => $rows->pluck('org_stock_id')->all());
+
+            $homeOrgStockIds = $componentOrgStocks->whereNotNull('stock_id')->pluck('org_stock_id', 'stock_id');
+            $deliveryNoteItems->where('from_other_company', true)->each(fn ($item) => $item->org_stock_id = $homeOrgStockIds[$item->stock_id] ?? $item->org_stock_id);
+            $deliveryNoteItems = $deliveryNoteItems->groupBy('transaction_id')->map(function (Collection $items) {
+                $live = $items->where('state', '!=', DeliveryNoteStateEnum::CANCELLED->value);
+
+                return $live->isEmpty() ? $items : $live;
+            });
         }
 
         foreach ($bundleTransactions as $transaction) {

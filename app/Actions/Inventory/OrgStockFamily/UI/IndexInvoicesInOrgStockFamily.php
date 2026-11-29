@@ -54,6 +54,7 @@ class IndexInvoicesInOrgStockFamily extends OrgAction
             })
             ->join('invoice_transaction_has_org_stocks', 'invoice_transactions.id', '=', 'invoice_transaction_has_org_stocks.invoice_transaction_id')
             ->where('invoice_transaction_has_org_stocks.org_stock_family_id', $orgStockFamily->id)
+            ->where('invoices.organisation_id', $orgStockFamily->organisation_id)
             ->leftJoin('customers', 'invoices.customer_id', '=', 'customers.id')
             ->leftJoin('currencies', 'invoices.currency_id', '=', 'currencies.id')
             ->select([

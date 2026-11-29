@@ -41,7 +41,9 @@ abstract class SyncInvoiceTransactionBridges
                 continue;
             }
 
-            $weights[$bridgeTarget->id] = (float) ($orgStock->sku_value ?? 0) * ($orgStock->pivot->quantity ?? 1);
+            $skuValue = (float) ($orgStock->sku_value ?? 0) ?: ($bridgeTarget instanceof OrgStock ? (float) ($bridgeTarget->sku_value ?? 0) : 0);
+
+            $weights[$bridgeTarget->id] = $skuValue * ($orgStock->pivot->quantity ?? 1);
         }
 
         $totalWeight = array_sum($weights);
