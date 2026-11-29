@@ -10,7 +10,7 @@ For the three Ubuntu 24.04 servers: boro, litio and helio.
 | `../cron/ssh-alert` | `/etc/cron.d/ssh-alert` |
 
 - **Commands:** auditd records every program run by a session that logged in (SSH, console and cron, root included). Services started by systemd or supervisor are not recorded. The log is capped at 50 files of 200 MB (10 GB); the oldest is overwritten.
-- **Alerts:** a Discord direct message for any root login, a key not allowed for that user, or an allowed key from an address its rule does not cover. The rules are explained in `ssh-alert.conf.example`. The message carries the server, time, reason, address and the first 8 characters of the key id, with the account and the key's owner cut to two letters (`aiku` shows as `ai…`; a `label` line in the config names a key's owner instead, such as `main engineer`); the full values are in that server's syslog (`grep aiku-ssh-alert /var/log/syslog`). If a server locks you out, block the address or boot rescue mode from the hosting provider's panel.
+- **Alerts:** a Discord direct message for any root login, a key not allowed for that user, or an allowed key from an address its rule does not cover. The same login (reason, account, key, address) is sent at most once every 12 hours, root included, and syslog has every one; a key not allowed for that user is marked 🚨. A key allowed as `info` (a colleague's) is reported the same way but as information, marked ℹ️. The rules are explained in `ssh-alert.conf.example`. The message carries the server, time, reason, address and the first 8 characters of the key id, with the account and the key's owner cut to two letters (`aiku` shows as `ai…`; a `label` line in the config names a key's owner instead, such as `main engineer`); the full values are in that server's syslog (`grep aiku-ssh-alert /var/log/syslog`). If a server locks you out, block the address or boot rescue mode from the hosting provider's panel.
 
 ## Switching off
 
@@ -186,6 +186,14 @@ install -m 644 /home/inikoo/ssh-alert /etc/cron.d/ssh-alert
 
 After any later edit of the config, run `--dry-run`: it lists lines it does not understand.
 
+## Login notice
+
+Tells whoever opens a session that they are being recorded. `pam_motd` shows it on interactive logins; deploys and tunnels do not see it. Remove the file to take it away.
+
+```bash
+echo 'Logins and commands on this server are recorded and monitored.' > /etc/motd
+```
+
 ## 4. Live test
 
 On the Mac, make a throwaway key and show its public half:
@@ -210,7 +218,7 @@ On the Mac (`helio`, `litio` or `boro`):
 ssh -i ~/.ssh/alert-test -o IdentitiesOnly=yes -o IdentityAgent=none helio true
 ```
 
-A direct message saying `key not allowed for this user` arrives within a minute. If it does not:
+A direct message saying `key not allowed for this user` arrives within a minute (repeating the same login within 12 hours sends nothing). If it does not:
 
 ```bash
 grep -E 'aiku-ssh-alert|ssh-alert' /var/log/syslog | tail

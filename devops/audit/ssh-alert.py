@@ -5,6 +5,9 @@ DB tunnels log in all day, so only these are reported:
   - any root login
   - a key that is not allowed for that user in the config (or a login without a key)
   - an allowed key from an address its rule does not cover
+The same login (reason, account, key, address) is sent at most once every 12 hours, root
+included; every one is still written to syslog. A key not allowed for that user is marked 🚨.
+A key allowed as `info` is reported too, but as information (ℹ️), not as an alert.
 
 Runs every minute from cron (devops/cron/ssh-alert), reading sshd's own journal entries
 from where the previous run stopped. Alerts that cannot be delivered stay queued and are
@@ -47,7 +50,10 @@ JOURNAL = ['journalctl', '_SYSTEMD_UNIT=ssh.service', '_UID=0', '-q', '--no-page
 ACCEPTED = re.compile(r'^Accepted (\S+) for (\S+) from (\S+) port \d+ ssh2(?:: \S+ (SHA256:\S+))?')
 AUTH_LOG_LINE = re.compile(r'^\S+ \S+ sshd(?:-session)?\[\d+\]: (Accepted .*)$')
 SEEN = re.compile(r'^seen(?:/(\d+))?$')
+NOT_ALLOWED = 'key not allowed for this user'
+TEAM_LOGIN = 'team login'
 
+REPEAT_AFTER_SECONDS = 12 * 3600
 MAX_PENDING = 100
 FALLBACK_EVERY_SECONDS = 6 * 3600
 
@@ -70,7 +76,7 @@ def parse_config(text):
 
 
 def valid_source(source):
-    if source == 'any':
+    if source in ('any', 'info'):
         return True
     seen = SEEN.match(source)
     if seen:
@@ -103,10 +109,12 @@ def judge(login, rules, seen):
     sources = [source for key, users, source in rules
                if method == 'publickey' and key == fingerprint and ('*' in users or user in users)]
     if not sources:
-        reasons.append('key not allowed for this user')
-    elif not any(covers(source, address) for source in sources if not SEEN.match(source)):
+        reasons.append(NOT_ALLOWED)
+    elif not any(covers(source, address) for source in sources if source != 'info' and not SEEN.match(source)):
         learning = [source for source in sources if SEEN.match(source)]
-        if not learning:
+        if 'info' in sources:
+            reasons.append(TEAM_LOGIN)
+        elif not learning:
             reasons.append('allowed key from an address its rule does not cover')
         else:
             mark = address_mark(address, learning[0])
@@ -134,18 +142,35 @@ def key_names():
     return names
 
 
+def mark_of(reasons):
+    if NOT_ALLOWED in reasons:
+        return '🚨'
+    return 'ℹ️' if reasons == [TEAM_LOGIN] else '•'
+
+
 def counted(grouped):
-    return [f'• {stamps[0]} {text}' + (f' (×{len(stamps)})' if len(stamps) > 1 else '')
-            for text, stamps in grouped.items()]
+    return [f'{mark} {stamps[0]} {text}' + (f' (×{len(stamps)})' if len(stamps) > 1 else '')
+            for (mark, text), stamps in grouped.items()]
+
+
+def header(host, lines):
+    title = 'ℹ️ **SSH logins' if all(line.startswith('ℹ️') for line in lines) else '🔐 **SSH alert'
+    return f'{title} on {host}** (full detail: syslog on the server)'
 
 
 def masked(name):
     return '@'.join(f'{part[:2]}…' for part in name.split('@'))
 
 
-def alerts_for(entries, config, seen, find_names):
-    """Returns (lines for Discord, lines for syslog). Discord gets no full name or key id."""
+def alerts_for(entries, config, seen, sent, now, find_names):
+    """
+    Returns (lines for Discord, lines for syslog). Discord gets no full name or key id, and no
+    login that sent already holds from the last 12 hours.
+    """
     brief, detail, names = {}, {}, None
+    for login_id in [login_id for login_id, at in sent.items() if now - at >= REPEAT_AFTER_SECONDS]:
+        del sent[login_id]
+    first_now = set()
     for stamp, message in entries:
         if not message.startswith('Accepted '):
             continue
@@ -155,8 +180,8 @@ def alerts_for(entries, config, seen, find_names):
         except ValueError:
             reasons = None
         if reasons is None:
-            brief.setdefault('unreadable login line', []).append(stamp)
-            detail.setdefault(f'unreadable login line: {message[:300]}', []).append(stamp)
+            brief.setdefault(('•', 'unreadable login line'), []).append(stamp)
+            detail.setdefault(('•', f'unreadable login line: {message[:300]}'), []).append(stamp)
         elif reasons:
             method, user, address, fingerprint = login
             names = find_names() if names is None else names
@@ -165,8 +190,14 @@ def alerts_for(entries, config, seen, find_names):
             why = ', '.join(reasons)
             short = fingerprint.removeprefix('SHA256:')[:8] if fingerprint else f'none ({method})'
             whose = config['labels'].get(fingerprint) or (f'`{masked(owner)}`' if owner else 'unknown owner')
-            brief.setdefault(f'{why}: `{masked(user)}` from `{address}`, key `{short}` of {whose}', []).append(stamp)
-            detail.setdefault(f'{user} from {address}: {why}. Key {key}', []).append(stamp)
+            mark = mark_of(reasons)
+            detail.setdefault((mark, f'{user} from {address}: {why}. Key {key}'), []).append(stamp)
+            login_id = f'{why}|{user}|{fingerprint or method}|{address}'
+            if login_id not in sent or login_id in first_now:
+                first_now.add(login_id)
+                sent[login_id] = now
+                text = f'{why}: `{masked(user)}` from `{address}`, key `{short}` of {whose}'
+                brief.setdefault((mark, text), []).append(stamp)
 
     return counted(brief), counted(detail)
 
@@ -283,7 +314,8 @@ def run(dry_run):
     state = load_state()
     entries, cursor, problem = read_journal(state.get('cursor'))
 
-    new, detail = alerts_for(entries, config, state.setdefault('seen', {}), key_names)
+    now = datetime.datetime.now().timestamp()
+    new, detail = alerts_for(entries, config, state.setdefault('seen', {}), state.setdefault('sent', {}), now, key_names)
     if problem:
         new.append('• could not resume the journal; logins older than an hour may be unreported')
         detail.append(f'could not resume the journal: {problem}')
@@ -306,13 +338,12 @@ def run(dry_run):
         syslog.syslog(syslog.LOG_WARNING, line)
 
     try:
-        for text, count in chunk(f'🔐 **SSH alert on {host}** (full detail: syslog on the server)', pending):
+        for text, count in chunk(header(host, pending), pending):
             direct_message(config['discord_user'], text)
             state['pending'] = state['pending'][count:]
             save_state(state)
     except Exception as error:
         syslog.syslog(syslog.LOG_ERR, f'could not send the direct message: {error}')
-        now = datetime.datetime.now().timestamp()
         webhook = env_value('DISCORD_WEBHOOK_URL')
         if webhook and now - state.get('fallback_at', 0) >= FALLBACK_EVERY_SECONDS:
             post(webhook, {'content': f'⚠️ **{host}**: SSH login alerts cannot be delivered by direct message. '
@@ -399,18 +430,50 @@ def self_test():
 
     owned = line.replace('SHA256:ab+/c', 'SHA256:abcdefgh+/ijk')
     found, detail = alerts_for([('t1', owned), ('t2', owned), ('t3', 'Disconnected'), ('t4', 'Accepted garbage')],
-                               config, {}, lambda: {'SHA256:abcdefgh+/ijk': 'someone@laptop'})
-    assert found == ['• t1 root login, key not allowed for this user: `ro…` from `2001:db8::1`, '
+                               config, {}, {}, 0, lambda: {'SHA256:abcdefgh+/ijk': 'someone@laptop'})
+    assert found == ['🚨 t1 root login, key not allowed for this user: `ro…` from `2001:db8::1`, '
                      'key `abcdefgh` of `so…@la…` (×2)', '• t4 unreadable login line'], found
     assert masked('aiku') == 'ai…'
     labelled = parse_config('label SHA256:abcdefgh+/ijk main engineer  # note')
     assert not labelled['errors'], labelled
-    shown, _ = alerts_for([('t6', owned)], labelled, {}, lambda: {'SHA256:abcdefgh+/ijk': 'someone@laptop'})
+    shown, _ = alerts_for([('t6', owned)], labelled, {}, {}, 0, lambda: {'SHA256:abcdefgh+/ijk': 'someone@laptop'})
     assert shown[0].endswith('key `abcdefgh` of main engineer'), shown
     assert 'SHA256:abcdefgh+/ijk (someone@laptop)' in detail[0], detail
     odd, _ = alerts_for([('t5', 'Accepted publickey for a from nowhere port 5 ssh2: ED25519 SHA256:wide')],
-                        config, {}, dict)
+                        config, {}, {}, 0, dict)
     assert len(odd) == 1 and 'unreadable' in odd[0], 'an odd address is reported, not a crash'
+
+    sent, anywhere = {}, parse_config('allow SHA256:mine * any')
+
+    def sends(message, now):
+        return alerts_for([('t7', message)], anywhere, {}, sent, now, dict)
+
+    rooted = 'Accepted publickey for root from 203.0.113.1 port 5 ssh2: ED25519 SHA256:mine'
+    first, _ = sends(rooted, 0)
+    assert len(first) == 1 and first[0].startswith('• t7 root login:'), first
+    shown, detail = sends(rooted.replace('port 5', 'port 6'), 12 * 3600 - 1)
+    assert shown == [] and len(detail) == 1, 'a repeat stays in syslog only'
+    assert len(sends(rooted, 12 * 3600)[0]) == 1, 'reported again after 12 hours'
+    stranger = 'Accepted publickey for aiku from 203.0.113.1 port 5 ssh2: ED25519 SHA256:other'
+    for different in (stranger, stranger.replace('aiku', 'alice'), stranger.replace('.113.1', '.113.2'),
+                      stranger.replace('SHA256:other', 'SHA256:another')):
+        shown, _ = sends(different, 12 * 3600)
+        assert len(shown) == 1 and shown[0].startswith('🚨 '), different
+
+    team = parse_config('allow SHA256:dev aiku info\nallow SHA256:lead * info')
+    assert not team['errors'], team
+    joined = 'Accepted publickey for aiku from 203.0.113.1 port 5 ssh2: ED25519 SHA256:dev'
+    told = {}
+    shown, _ = alerts_for([('t8', joined)], team, {}, told, 0, dict)
+    assert shown == ['ℹ️ t8 team login: `ai…` from `203.0.113.1`, key `dev` of unknown owner'], shown
+    assert alerts_for([('t9', joined)], team, {}, told, 60, dict)[0] == [], 'information repeats once in 12 hours'
+    elsewhere, _ = alerts_for([('t10', joined.replace('aiku', 'postgres'))], team, {}, {}, 0, dict)
+    assert elsewhere[0].startswith('🚨 '), 'an account the line does not name is still an alert'
+    as_root, _ = alerts_for([('t11', joined.replace('aiku', 'root').replace('SHA256:dev', 'SHA256:lead'))],
+                            team, {}, {}, 0, dict)
+    assert as_root[0].startswith('• t11 root login, team login'), 'root is still an alert'
+    assert header('box', shown).startswith('ℹ️ **SSH logins on box**')
+    assert header('box', shown + elsewhere).startswith('🔐 **SSH alert on box**')
 
     midnight = datetime.datetime(2026, 1, 1, 20, 5, tzinfo=datetime.timezone.utc)
     assert stamp_of(midnight) == '02 Jan 04:05:00 MYT (20:05 UTC)'

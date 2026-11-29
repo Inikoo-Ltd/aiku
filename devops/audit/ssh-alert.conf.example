@@ -11,12 +11,14 @@ discord_user 000000000000000000
 #
 # <from> is one of
 #   any            quiet from every address (deploys, whose runners change address)
+#   info           reported from every address as information, not as an alert (colleagues)
 #   seen           reported the first time each address uses this key
 #   seen/24        reported the first time each /24 network does (IPv6: /64)
 #   <ip or cidr>   quiet from there, reported from anywhere else
 #
 # Several lines may name the same key; a login is quiet when any of them covers it.
-# Every root login is reported, whatever these lines say.
+# Root logins are reported whatever these lines say. The same login (reason, account, key,
+# address) is sent at most once every 12 hours; the server's syslog has every one.
 # List a server's keys with: ssh-keygen -lf /home/<user>/.ssh/authorized_keys
 
 label SHA256:REPLACE_PERSONAL_KEY  main engineer
@@ -25,3 +27,4 @@ label SHA256:REPLACE_PERSONAL_KEY  main engineer
 allow SHA256:REPLACE_DEPLOY_KEY    DEPLOY_USER   any
 allow SHA256:REPLACE_PERSONAL_KEY  *             seen/24
 allow SHA256:REPLACE_MACHINE_KEY   MACHINE_USER  192.0.2.10
+allow SHA256:REPLACE_TEAM_KEY      TEAM_USER     info
