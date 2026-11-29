@@ -60,7 +60,7 @@ class SlackWriteAccess
      */
     public const string PRIVATE_CONSENT_VERSION = 'v5.5';
 
-    public const string PRIVATE_TERMS_VERSION = 'v5.7';
+    public const string PRIVATE_TERMS_VERSION = 'v5.8';
 
     /**
      * Launch gate (INI-429): opened by Raul on 26 Nov 2026, managers were already asked to join.
