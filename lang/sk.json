@@ -27366,6 +27366,8 @@
     "The order will ship from :warehouse again. The customer is not told.": "Objednávka sa znova odošle z :warehouse. Zákazník nedostane správu.",
     "The whole order will ship from :warehouse. The customer is not told and gets the same invoice.": "Celá objednávka sa odošle z :warehouse. Zákazník nedostane správu a dostane rovnakú faktúru.",
     "This delivery note has just been cancelled.": "Tento dodací list bol práve zrušený.",
+    "No other company ships for this company yet: ask for it to be switched on in Dispatch from other warehouses.": "Žiadna iná firma zatiaľ neodosiela za túto firmu: požiadajte o zapnutie v Odosielaní z iných skladov.",
+    "This warehouse does not ship for this shop: ask for the direction to be switched on in Dispatch from other warehouses first.": "Tento sklad neodosiela za tento obchod: najprv požiadajte o zapnutie smeru v Odosielaní z iných skladov.",
     "You have too many reminders waiting.": "Máte príliš veľa čakajúcich pripomienok.",
     "Only a group-wide V·Team that is not archived can declare independence": "Nezávislosť môže vyhlásiť iba V·Team celej skupiny, ktorý nie je archivovaný",
     "This organisation already has its own V·Team": "Táto organizácia už má vlastný V·Team",
@@ -27571,6 +27573,8 @@
     ":first and :second are typing": ":first a :second píšu",
     "Several people are typing": "Píše viacero ľudí",
     "You have a message from :name": "Máte správu od :name",
+    "Transcript": "Prepis",
+    "Hide transcript": "Skryť prepis",
     "When this is on, another company's warehouse can ship our dropshipping orders, or ours can ship theirs.": "Keď je to zapnuté, sklad inej firmy môže odosielať naše dropshipping objednávky alebo náš sklad ich.",
     "Want it on? Press the button. We get a ticket and do it for you.": "Chcete to zapnúť? Stlačte tlačidlo. Dostaneme tiket a urobíme to za vás.",
     "Asked: :ticket": "Požiadané: :ticket",
@@ -27584,9 +27588,5 @@
     "This order can not be moved.": "Túto objednávku nemožno presunúť.",
     "This order will ship from :warehouse again. The customer sees no difference.": "Táto objednávka sa znova odošle z :warehouse. Zákazník nezbadá rozdiel.",
     "This order will ship from :warehouse. The customer sees no difference.": "Táto objednávka sa odošle z :warehouse. Zákazník nezbadá rozdiel.",
-    "Shipped by": "Odosiela",
-    "No other company ships for this company yet: ask for it to be switched on in Dispatch from other warehouses.": "Žiadna iná firma zatiaľ neodosiela za túto firmu: požiadajte o zapnutie v Odosielaní z iných skladov.",
-    "This warehouse does not ship for this shop: ask for the direction to be switched on in Dispatch from other warehouses first.": "Tento sklad neodosiela za tento obchod: najprv požiadajte o zapnutie smeru v Odosielaní z iných skladov.",
-    "Transcript": "Prepis",
-    "Hide transcript": "Skryť prepis"
+    "Shipped by": "Odosiela"
 }

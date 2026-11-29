@@ -26448,6 +26448,8 @@
     "The order will ship from :warehouse again. The customer is not told.": "Zamówienie zostanie znów wysłane z :warehouse. Klient nie zostanie powiadomiony.",
     "The whole order will ship from :warehouse. The customer is not told and gets the same invoice.": "Całe zamówienie zostanie wysłane z :warehouse. Klient nie zostanie powiadomiony i otrzyma tę samą fakturę.",
     "This delivery note has just been cancelled.": "To wydanie zostało właśnie anulowane.",
+    "No other company ships for this company yet: ask for it to be switched on in Dispatch from other warehouses.": "Żadna inna firma nie wysyła jeszcze dla tej firmy: poproś o włączenie w Wysyłce z innych magazynów.",
+    "This warehouse does not ship for this shop: ask for the direction to be switched on in Dispatch from other warehouses first.": "Ten magazyn nie wysyła dla tego sklepu: najpierw poproś o włączenie kierunku w Wysyłce z innych magazynów.",
     "You have too many reminders waiting.": "Masz zbyt wiele oczekujących przypomnień.",
     "Only a group-wide V·Team that is not archived can declare independence": "Niepodległość może ogłosić tylko V·Team całej grupy, który nie jest zarchiwizowany",
     "This organisation already has its own V·Team": "Ta organizacja ma już własny V·Team",
@@ -26653,6 +26655,8 @@
     ":first and :second are typing": ":first i :second piszą",
     "Several people are typing": "Kilka osób pisze",
     "You have a message from :name": "Masz wiadomość od: :name",
+    "Transcript": "Transkrypcja",
+    "Hide transcript": "Ukryj transkrypcję",
     "When this is on, another company's warehouse can ship our dropshipping orders, or ours can ship theirs.": "Gdy jest włączone, magazyn innej firmy może wysyłać nasze zamówienia dropshipping, a nasz ich zamówienia.",
     "Want it on? Press the button. We get a ticket and do it for you.": "Chcesz to włączyć? Naciśnij przycisk. Dostaniemy zgłoszenie i zrobimy to za Ciebie.",
     "Asked: :ticket": "Zgłoszono: :ticket",
@@ -26666,9 +26670,5 @@
     "This order can not be moved.": "Tego zamówienia nie można przenieść.",
     "This order will ship from :warehouse again. The customer sees no difference.": "To zamówienie zostanie znów wysłane z :warehouse. Klient nie zauważy różnicy.",
     "This order will ship from :warehouse. The customer sees no difference.": "To zamówienie zostanie wysłane z :warehouse. Klient nie zauważy różnicy.",
-    "Shipped by": "Wysyła",
-    "No other company ships for this company yet: ask for it to be switched on in Dispatch from other warehouses.": "Żadna inna firma nie wysyła jeszcze dla tej firmy: poproś o włączenie w Wysyłce z innych magazynów.",
-    "This warehouse does not ship for this shop: ask for the direction to be switched on in Dispatch from other warehouses first.": "Ten magazyn nie wysyła dla tego sklepu: najpierw poproś o włączenie kierunku w Wysyłce z innych magazynów.",
-    "Transcript": "Transkrypcja",
-    "Hide transcript": "Ukryj transkrypcję"
+    "Shipped by": "Wysyła"
 }

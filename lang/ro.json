@@ -26390,6 +26390,8 @@
     "The order will ship from :warehouse again. The customer is not told.": "Comanda va fi expediată din nou din :warehouse. Clientul nu este anunțat.",
     "The whole order will ship from :warehouse. The customer is not told and gets the same invoice.": "Toată comanda va fi expediată din :warehouse. Clientul nu este anunțat și primește aceeași factură.",
     "This delivery note has just been cancelled.": "Acest aviz de livrare tocmai a fost anulat.",
+    "No other company ships for this company yet: ask for it to be switched on in Dispatch from other warehouses.": "Nicio altă companie nu expediază încă pentru această companie: cere activarea în Expediere din alte depozite.",
+    "This warehouse does not ship for this shop: ask for the direction to be switched on in Dispatch from other warehouses first.": "Acest depozit nu expediază pentru acest magazin: cere mai întâi activarea direcției în Expediere din alte depozite.",
     "You have too many reminders waiting.": "Aveți prea multe mementouri în așteptare.",
     "Only a group-wide V·Team that is not archived can declare independence": "Doar un V·Team la nivel de grup, care nu este arhivat, poate declara independența",
     "This organisation already has its own V·Team": "Această organizație are deja propriul V·Team",
@@ -26595,6 +26597,8 @@
     ":first and :second are typing": ":first și :second scriu",
     "Several people are typing": "Mai multe persoane scriu",
     "You have a message from :name": "Aveți un mesaj de la :name",
+    "Transcript": "Transcriere",
+    "Hide transcript": "Ascunde transcrierea",
     "When this is on, another company's warehouse can ship our dropshipping orders, or ours can ship theirs.": "Când este activat, depozitul altei companii poate expedia comenzile noastre dropshipping, sau al nostru pe ale lor.",
     "Want it on? Press the button. We get a ticket and do it for you.": "Vrei să fie activat? Apasă butonul. Primim un tichet și facem noi asta.",
     "Asked: :ticket": "Cerut: :ticket",
@@ -26608,9 +26612,5 @@
     "This order can not be moved.": "Această comandă nu poate fi mutată.",
     "This order will ship from :warehouse again. The customer sees no difference.": "Această comandă va fi expediată din nou din :warehouse. Clientul nu vede nicio diferență.",
     "This order will ship from :warehouse. The customer sees no difference.": "Această comandă va fi expediată din :warehouse. Clientul nu vede nicio diferență.",
-    "Shipped by": "Expediat de",
-    "No other company ships for this company yet: ask for it to be switched on in Dispatch from other warehouses.": "Nicio altă companie nu expediază încă pentru această companie: cere activarea în Expediere din alte depozite.",
-    "This warehouse does not ship for this shop: ask for the direction to be switched on in Dispatch from other warehouses first.": "Acest depozit nu expediază pentru acest magazin: cere mai întâi activarea direcției în Expediere din alte depozite.",
-    "Transcript": "Transcriere",
-    "Hide transcript": "Ascunde transcrierea"
+    "Shipped by": "Expediat de"
 }

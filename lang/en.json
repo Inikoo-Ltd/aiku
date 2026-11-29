@@ -26973,6 +26973,9 @@
     "The order will ship from :warehouse again. The customer is not told.": "The order will ship from :warehouse again. The customer is not told.",
     "The whole order will ship from :warehouse. The customer is not told and gets the same invoice.": "The whole order will ship from :warehouse. The customer is not told and gets the same invoice.",
     "This delivery note has just been cancelled.": "This delivery note has just been cancelled.",
+    "No other company ships for this company yet: ask for it to be switched on in Dispatch from other warehouses.": "No other company ships for this company yet: ask for it to be switched on in Dispatch from other warehouses.",
+    "This warehouse does not ship for this shop: ask for the direction to be switched on in Dispatch from other warehouses first.": "This warehouse does not ship for this shop: ask for the direction to be switched on in Dispatch from other warehouses first.",
+    "Products out of stock here can be sold from these warehouses when they hold the same product in the same pack. The safety margin is the number of SKOs kept back in each warehouse. Only companies switched on for this company in Dispatch from other warehouses can be added, and a warehouse across a customs border (UK and EU) counts only when the pair allows customs crossings there. A product shows what the best single warehouse can ship, never the sum of all of them, because an order is never split between warehouses.": "Products out of stock here can be sold from these warehouses when they hold the same product in the same pack. The safety margin is the number of SKOs kept back in each warehouse. Only companies switched on for this company in Dispatch from other warehouses can be added, and a warehouse across a customs border (UK and EU) counts only when the pair allows customs crossings there. A product shows what the best single warehouse can ship, never the sum of all of them, because an order is never split between warehouses.",
     "You have too many reminders waiting.": "You have too many reminders waiting.",
     "Only a group-wide V·Team that is not archived can declare independence": "Only a group-wide V·Team that is not archived can declare independence",
     "This organisation already has its own V·Team": "This organisation already has its own V·Team",
@@ -27183,6 +27186,8 @@
     "Could not remove reaction": "Could not remove reaction",
     "You have a message from :name": "You have a message from :name",
     "has closed the chat for now": "has closed the chat for now",
+    "Transcript": "Transcript",
+    "Hide transcript": "Hide transcript",
     "When this is on, another company's warehouse can ship our dropshipping orders, or ours can ship theirs.": "When this is on, another company's warehouse can ship our dropshipping orders, or ours can ship theirs.",
     "Want it on? Press the button. We get a ticket and do it for you.": "Want it on? Press the button. We get a ticket and do it for you.",
     "Asked: :ticket": "Asked: :ticket",
@@ -27196,10 +27201,5 @@
     "This order can not be moved.": "This order can not be moved.",
     "This order will ship from :warehouse again. The customer sees no difference.": "This order will ship from :warehouse again. The customer sees no difference.",
     "This order will ship from :warehouse. The customer sees no difference.": "This order will ship from :warehouse. The customer sees no difference.",
-    "Shipped by": "Shipped by",
-    "No other company ships for this company yet: ask for it to be switched on in Dispatch from other warehouses.": "No other company ships for this company yet: ask for it to be switched on in Dispatch from other warehouses.",
-    "This warehouse does not ship for this shop: ask for the direction to be switched on in Dispatch from other warehouses first.": "This warehouse does not ship for this shop: ask for the direction to be switched on in Dispatch from other warehouses first.",
-    "Products out of stock here can be sold from these warehouses when they hold the same product in the same pack. The safety margin is the number of SKOs kept back in each warehouse. Only companies switched on for this company in Dispatch from other warehouses can be added, and a warehouse across a customs border (UK and EU) counts only when the pair allows customs crossings there. A product shows what the best single warehouse can ship, never the sum of all of them, because an order is never split between warehouses.": "Products out of stock here can be sold from these warehouses when they hold the same product in the same pack. The safety margin is the number of SKOs kept back in each warehouse. Only companies switched on for this company in Dispatch from other warehouses can be added, and a warehouse across a customs border (UK and EU) counts only when the pair allows customs crossings there. A product shows what the best single warehouse can ship, never the sum of all of them, because an order is never split between warehouses.",
-    "Transcript": "Transcript",
-    "Hide transcript": "Hide transcript"
+    "Shipped by": "Shipped by"
 }
