@@ -71,6 +71,11 @@ class BlogPosts
             'notice' => 'Přeloženo pro pohodlí. V případě rozdílů platí anglická verze.',
             'stale'  => 'Anglický originál se od tohoto překladu změnil. Platí anglická verze.',
         ],
+        'hu' => [
+            'name'   => 'Magyar',
+            'notice' => 'A kényelem kedvéért lefordítva. Eltérés esetén az angol változat az irányadó.',
+            'stale'  => 'Az angol eredeti a fordítás óta megváltozott. Az angol változat az irányadó.',
+        ],
         'de' => [
             'name'   => 'Deutsch',
             'notice' => 'Zur besseren Lesbarkeit übersetzt. Bei Abweichungen gilt die englische Fassung.',

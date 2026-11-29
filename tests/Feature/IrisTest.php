@@ -761,6 +761,15 @@ test('dropshipping docs are listed in the website language and only for their sh
     }
 });
 
+test('dropshipping docs are shown in czech, polish, slovak and hungarian', function () {
+    foreach (['cs', 'pl', 'sk', 'hu'] as $languageCode) {
+        $website = asDropshippingWebsite($this->website, 'dssk', $languageCode);
+
+        expect(collect(ShowIrisDocs::make()->handle($website))->pluck('slug'))->toContain('getting-started-'.$languageCode);
+        expect(ShowIrisDoc::make()->handle($website, 'getting-started')['doc']['html'])->toContain('href="/docs/connecting-shopify-'.$languageCode.'"');
+    }
+});
+
 test('shopify docs explain that our products ship only from the aiku location and following our prices without changing yours', function () {
     $website = asDropshippingWebsite($this->website, 'dssk', 'en');
 
