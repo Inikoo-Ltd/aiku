@@ -8112,6 +8112,8 @@
     "Saved, but Shopify did not accept the price: :reason": "Запазено, но Shopify не прие цената: :reason",
     "Saved, but eBay did not accept the change: :reason": "Запазено, но eBay не прие промяната: :reason",
     "eBay did not accept the change, so nothing was saved: :reason": "eBay не прие промяната, затова нищо не беше запазено: :reason",
+    "These products had a problem. The other selected products were saved.": "Възникна проблем с тези продукти. Останалите избрани продукти бяха запазени.",
+    "eBay does not accept a price change while the listing has no stock. Try again when the product is back in stock.": "eBay не приема промяна на цената, докато обявата няма наличност. Опитайте отново, когато продуктът е отново наличен.",
     "This adjustment takes the price to zero or below.": "Тази корекция довежда цената до нула или по-ниска.",
     "The data feed for :name is not available yet, please try again later.": "Потокът от данни за :name още не е наличен. Моля, опитайте отново по-късно.",
     "New support ticket": "Нов тикет за поддръжка",

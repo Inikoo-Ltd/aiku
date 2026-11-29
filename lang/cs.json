@@ -17701,6 +17701,8 @@
     "Saved, but Shopify did not accept the price: :reason": "Uloženo, ale Shopify cenu nepřijal: :reason",
     "Saved, but eBay did not accept the change: :reason": "Uloženo, ale eBay změnu nepřijal: :reason",
     "eBay did not accept the change, so nothing was saved: :reason": "eBay změnu nepřijal, proto se nic neuložilo: :reason",
+    "These products had a problem. The other selected products were saved.": "U těchto produktů nastal problém. Ostatní vybrané produkty byly uloženy.",
+    "eBay does not accept a price change while the listing has no stock. Try again when the product is back in stock.": "eBay nepřijímá změnu ceny, dokud nabídka nemá žádné zásoby. Zkuste to znovu, až bude produkt opět skladem.",
     "Saved.": "Uloženo.",
     "Saved. Leave it empty to keep it": "Uloženo. Pro zachování ponechte pole prázdné.",
     "Saves": "Uložení",

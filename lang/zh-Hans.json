@@ -17084,6 +17084,8 @@
     "Saved, but Shopify did not accept the price: :reason": "已保存，但 Shopify 不接受该价格：:reason",
     "Saved, but eBay did not accept the change: :reason": "已保存，但 eBay 不接受该更改：:reason",
     "eBay did not accept the change, so nothing was saved: :reason": "eBay 不接受该更改，因此未保存任何内容：:reason",
+    "These products had a problem. The other selected products were saved.": "这些商品出现问题。其他所选商品已保存。",
+    "eBay does not accept a price change while the listing has no stock. Try again when the product is back in stock.": "商品刊登没有库存时，eBay 不接受价格更改。请在商品恢复库存后重试。",
     "Saved.": "已保存。",
     "Saved. Leave it empty to keep it": "已保存。留空则保留",
     "Saves": "收藏",

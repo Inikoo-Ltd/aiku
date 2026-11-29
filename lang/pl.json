@@ -14717,6 +14717,8 @@
     "Saved, but Shopify did not accept the price: :reason": "Zapisano, ale Shopify nie zaakceptował ceny: :reason",
     "Saved, but eBay did not accept the change: :reason": "Zapisano, ale eBay nie zaakceptował zmiany: :reason",
     "eBay did not accept the change, so nothing was saved: :reason": "eBay nie zaakceptował zmiany, więc nic nie zostało zapisane: :reason",
+    "These products had a problem. The other selected products were saved.": "Wystąpił problem z tymi produktami. Pozostałe wybrane produkty zostały zapisane.",
+    "eBay does not accept a price change while the listing has no stock. Try again when the product is back in stock.": "eBay nie akceptuje zmiany ceny, gdy oferta nie ma zapasów. Spróbuj ponownie, gdy produkt będzie znów dostępny.",
     "This adjustment takes the price to zero or below.": "Ta zmiana obniża cenę do zera lub poniżej.",
     "New support ticket": "Nowe zgłoszenie do wsparcia",
     "Support tickets": "Zgłoszenia do wsparcia",

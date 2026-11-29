@@ -8594,6 +8594,8 @@
     "Saved, but Shopify did not accept the price: :reason": "Sparat, men Shopify godtog inte priset: :reason",
     "Saved, but eBay did not accept the change: :reason": "Sparat, men eBay godtog inte ändringen: :reason",
     "eBay did not accept the change, so nothing was saved: :reason": "eBay godtog inte ändringen, så inget sparades: :reason",
+    "These products had a problem. The other selected products were saved.": "Det uppstod ett problem med dessa produkter. De andra valda produkterna har sparats.",
+    "eBay does not accept a price change while the listing has no stock. Try again when the product is back in stock.": "eBay godkänner ingen prisändring medan annonsen saknar lager. Försök igen när produkten finns i lager igen.",
     "This adjustment takes the price to zero or below.": "Den här justeringen sätter priset till noll eller lägre.",
     "The data feed for :name is not available yet, please try again later.": "Datafeeden för :name är inte tillgänglig ännu, försök igen senare.",
     "New support ticket": "Nytt supportärende",

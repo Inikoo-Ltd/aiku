@@ -8694,6 +8694,8 @@
     "Saved, but Shopify did not accept the price: :reason": "Opgeslagen, maar Shopify heeft de prijs niet geaccepteerd: :reason",
     "Saved, but eBay did not accept the change: :reason": "Opgeslagen, maar eBay heeft de wijziging niet geaccepteerd: :reason",
     "eBay did not accept the change, so nothing was saved: :reason": "eBay heeft de wijziging niet geaccepteerd, dus er is niets opgeslagen: :reason",
+    "These products had a problem. The other selected products were saved.": "Er was een probleem met deze producten. De andere geselecteerde producten zijn opgeslagen.",
+    "eBay does not accept a price change while the listing has no stock. Try again when the product is back in stock.": "eBay accepteert geen prijswijziging zolang de advertentie geen voorraad heeft. Probeer het opnieuw wanneer het product weer op voorraad is.",
     "This adjustment takes the price to zero or below.": "Met deze aanpassing wordt de prijs nul of lager.",
     "The data feed for :name is not available yet, please try again later.": "De datafeed voor :name is nog niet beschikbaar, probeer het later opnieuw.",
     "New support ticket": "Nieuw supportticket",
