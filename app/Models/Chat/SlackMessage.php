@@ -74,6 +74,16 @@ class SlackMessage extends Model
         return $this->hasMany(SlackMessageReaction::class);
     }
 
+    public function voiceListens(): HasMany
+    {
+        return $this->hasMany(SlackVoiceListen::class);
+    }
+
+    public function isVoice(): bool
+    {
+        return collect($this->data['files'] ?? [])->contains(fn ($file) => is_array($file) && str_starts_with((string) ($file['name'] ?? ''), 'voice-message-'));
+    }
+
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);

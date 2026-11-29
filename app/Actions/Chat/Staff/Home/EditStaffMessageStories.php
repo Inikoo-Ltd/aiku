@@ -65,7 +65,7 @@ class EditStaffMessageStories
             'id'      => 's'.$message->id,
             'where'   => $message->conversation->name,
             'author'  => $message->user->chatName(),
-            'photo'   => (bool) $message->media_id,
+            'photo'   => $message->media_id && !$message->isVoice(),
             'text'    => mb_substr($message->body, 0, 600),
         ])->concat($slack->map(fn (SlackMessage $message) => [
             'id'      => 'k'.$message->id,
@@ -156,7 +156,7 @@ class EditStaffMessageStories
             ->whereNull('parent_id')
             ->whereNull('staff_call_id')
             ->when($afterId, fn ($query) => $query->where('id', '>', $afterId), fn ($query) => $query->where('created_at', '>=', now()->subHours(self::FIRST_RUN_HOURS)))
-            ->where(fn ($query) => $query->whereNotNull('media_id')->orWhereRaw('char_length(body) >= ?', [self::MIN_CHARACTERS]))
+            ->where(fn ($query) => $query->where(fn ($photo) => $photo->whereNotNull('media_id')->whereNull('voice'))->orWhereRaw('char_length(body) >= ?', [self::MIN_CHARACTERS]))
             ->orderBy('id')
             ->limit(self::BATCH)
             ->get();

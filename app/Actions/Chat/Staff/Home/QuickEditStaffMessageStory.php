@@ -66,7 +66,7 @@ class QuickEditStaffMessageStory
 
             return $conversation->type === 'group' && $conversation->context_type === null && filled($conversation->name)
                 && $message->parent_id === null && $message->staff_call_id === null
-                && ($message->media_id || mb_strlen($message->body) >= self::MIN_CHARACTERS);
+                && (($message->media_id && !$message->isVoice()) || mb_strlen($message->body) >= self::MIN_CHARACTERS);
         }
 
         return !$message->trashed()
@@ -94,7 +94,7 @@ class QuickEditStaffMessageStory
     private function state(StaffMessage|SlackMessage $message): array
     {
         return $message instanceof StaffMessage
-            ? ['where' => (string) $message->conversation->name, 'author' => $message->user->chatName(), 'photo' => (bool) $message->media_id, 'text' => mb_substr($message->body, 0, 600)]
+            ? ['where' => (string) $message->conversation->name, 'author' => $message->user->chatName(), 'photo' => $message->media_id && !$message->isVoice(), 'text' => mb_substr($message->body, 0, 600)]
             : ['where' => '#'.$message->channel->name, 'author' => $message->user?->chatName() ?? 'someone', 'photo' => self::slackHasImage($message), 'text' => mb_substr((string) $message->text, 0, 600)];
     }
 

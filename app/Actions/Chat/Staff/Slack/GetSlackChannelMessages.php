@@ -52,6 +52,7 @@ class GetSlackChannelMessages
         return [
             'slackUser:id,slack_id,user_id,name,real_name,display_name,is_bot,is_deleted',
             'reactions' => fn ($query) => $query->select(['id', 'slack_message_id', 'name', 'slack_user_id'])->orderBy('id'),
+            'voiceListens:id,slack_message_id,user_id',
         ];
     }
 
@@ -187,6 +188,7 @@ class GetSlackChannelMessages
                 'reactions'    => $this->reactions($message, $formatter->resolvedEmoji, $reactors->all()),
                 'my_reactions' => $message->reactions->whereIn('slack_user_id', $mySlackIds)->pluck('name')->unique()->values()->all(),
                 'files'        => $files[$message->id] ?? [],
+                'voice_listened_by' => $message->voiceListens->pluck('user_id')->values()->all(),
             ]);
         })->values()->all();
     }

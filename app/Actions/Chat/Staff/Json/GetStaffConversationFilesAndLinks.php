@@ -64,7 +64,7 @@ class GetStaffConversationFilesAndLinks
             ->when($leftAt, fn (Builder $query) => $query->where('created_at', '<=', $leftAt))
             ->where(function (Builder $query) use ($wantsMedia, $wantsLinks) {
                 if ($wantsMedia) {
-                    $query->orWhereNotNull('media_id')->orWhere('body', '~*', '^https://\S+\.(gif|webp)$');
+                    $query->orWhere(fn (Builder $photo) => $photo->whereNotNull('media_id')->whereNull('voice'))->orWhere('body', '~*', '^https://\S+\.(gif|webp)$');
                 }
                 if ($wantsLinks) {
                     $query->orWhere('body', '~*', 'https?://');
@@ -96,7 +96,7 @@ class GetStaffConversationFilesAndLinks
                 'shared_by'  => $message->user?->chatName(),
             ];
 
-            if ($wantsMedia && $message->media_id && $message->attachment) {
+            if ($wantsMedia && $message->media_id && !$message->isVoice() && $message->attachment) {
                 $name = $message->attachment->name ?: __('Image');
                 if ($matches($name) || $matches($body)) {
                     $items[] = $shared + [

@@ -255,3 +255,26 @@ test('Slack files and links: files, media and web links of a visible channel, th
     actingAs($this->stranger)->getJson($url())->assertForbidden();
     actingAs($this->viewer)->getJson(route('grp.chat.staff.slack.files-links', $this->hidden->id))->assertForbidden();
 });
+
+test('a Verba voice message in Slack is ticked once per listener who may read the channel, never by a stranger or for other messages, and only voice-message files get the player, INI-605', function () {
+    \Illuminate\Support\Facades\Event::fake([\App\Events\SlackChannelMessageChanged::class]);
+    $file  = fn (string $id, string $name, string $mime) => ['id' => $id, 'name' => $name, 'mimetype' => $mime];
+    $voice = ($this->store)(1, '🎤 Pick the blue boxes first', ['data' => ['files' => [$file("FVOX{$this->s}", 'voice-message-2026-11-29-104100.webm', 'audio/webm')]]]);
+    $other = ($this->store)(2, 'Meeting audio', ['data' => ['files' => [$file("FMP3{$this->s}", 'meeting.mp3', 'audio/mpeg')]]]);
+    $listen = fn (SlackMessage $message, User $as) => actingAs($as)->post(route('grp.chat.staff.slack.voice.listened', ['slackMessage' => $message->id]));
+
+    $listen($voice, $this->viewer)->assertNoContent();
+    $listen($voice, $this->viewer)->assertNoContent();
+    $listen($voice, $this->stranger)->assertNotFound();
+    $listen($other, $this->viewer)->assertNotFound();
+
+    expect(\App\Models\Chat\SlackVoiceListen::where('slack_message_id', $voice->id)->pluck('user_id')->all())->toBe([$this->viewer->id]);
+    \Illuminate\Support\Facades\Event::assertDispatchedTimes(\App\Events\SlackChannelMessageChanged::class, 1);
+
+    $messages = SlackMessage::whereIn('id', [$voice->id, $other->id])->with(\App\Actions\Chat\Staff\Slack\GetSlackChannelMessages::relations())->orderBy('id')->get(\App\Actions\Chat\Staff\Slack\GetSlackChannelMessages::COLUMNS);
+    $rows     = \App\Actions\Chat\Staff\Slack\GetSlackChannelMessages::make()->rows($this->channel, $messages, $this->viewer);
+    expect($rows[0]['voice_listened_by'])->toBe([$this->viewer->id])
+        ->and($rows[0]['files'][0]['audio_type'])->toBe('audio/webm')
+        ->and($rows[1]['voice_listened_by'])->toBe([])
+        ->and($rows[1]['files'][0]['audio_type'])->toBeNull();
+});

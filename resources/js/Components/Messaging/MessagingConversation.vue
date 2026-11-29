@@ -42,6 +42,9 @@ import ScheduledMessagesDialog from "@/Components/Messaging/ScheduledMessagesDia
 import ScheduleTimeDialog from "@/Components/Messaging/ScheduleTimeDialog.vue"
 import { errorOf, inAnHour, tomorrowAtNine, useScheduledMessages, useUserTimezone, wallClockLabel } from "@/Components/Messaging/scheduledMessages"
 import { hasWallpaper, useBubbles, wallpaperStyle } from "@/Components/Messaging/chatWallpaper"
+import VoiceMessage from "@/Components/Messaging/VoiceMessage.vue"
+import VoiceRecorder from "@/Components/Messaging/VoiceRecorder.vue"
+import LoadingIcon from "@/Components/Utils/LoadingIcon.vue"
 
 library.add(faTimes, faChevronDown, faPaperPlane, faChevronLeft, faQuoteLeft, faPaperclip, faSmile, faExpandAlt, faCheck, faCheckDouble, faExclamationCircle, faComments, faCheckCircle, faCircle, faSpinner, faBan, faEye, faEyeSlash, faChevronRight, faLink, faExternalLink, faInfoCircle)
 
@@ -641,6 +644,26 @@ const sendCurrent = async () => {
     await store.send(props.conversation.ulid, body, parentId, image)
 }
 
+const voiceError = ref<string | null>(null)
+
+const sendVoice = async (file: File, durationSeconds: number) => {
+    voiceError.value = null
+    const parentId = parentMessage.value?.id ?? null
+    parentMessage.value = null
+    try {
+        await store.sendVoice(props.conversation.ulid, file, durationSeconds, parentId)
+        scrollBottom()
+    } catch (exception: any) {
+        voiceError.value = exception?.response?.data?.errors?.voice?.[0] ?? ctrans("The voice message was not sent. Try again.")
+    }
+}
+
+const voiceListened = (message: StaffMessage) => {
+    const listeners = message.voice?.listened_by ?? []
+    if (!isMine(message)) return listeners.includes(myId.value)
+    return otherParticipants.value.length > 0 && otherParticipants.value.every((participant) => listeners.includes(participant.id))
+}
+
 const pickGif = async (url: string) => {
     showGifPicker.value = false
     await store.send(props.conversation.ulid, url)
@@ -1010,6 +1033,14 @@ const onReactionPick = (emoji: string) => {
                             <span v-tooltip="message.user_name" class="cursor-default">{{ shortSenderName(message.user_name) }}</span>
                         </div>
                         <Image v-if="message.image" :src="message.image" alt="" image-cover class="max-w-[220px] rounded mb-1" />
+                        <template v-if="message.voice">
+                            <VoiceMessage
+                                :url="message.voice.url"
+                                :duration="message.voice.duration"
+                                :listened="voiceListened(message)"
+                                @play="store.markVoiceListened(message, myId)" />
+                            <p v-if="message.voice.status === 'transcribing' && Date.now() - Date.parse(message.created_at) < 600000" class="mt-1 flex items-center gap-1 text-xs opacity-70"><LoadingIcon /> {{ ctrans("Writing out what was said…") }}</p>
+                        </template>
                         <div v-if="message.gif_url" class="relative">
                             <div
                                 v-if="gifState[message.gif_url] !== 'loaded'"
@@ -1240,6 +1271,7 @@ const onReactionPick = (emoji: string) => {
                 </button>
             </div>
 
+            <p v-if="voiceError" class="pb-1 text-xs text-red-600" role="alert">{{ voiceError }}</p>
             <div class="relative flex items-end gap-x-2 pb-2">
                 <div v-if="showGifPicker" ref="gifPickerContainer" class="absolute bottom-full left-0 mb-1 z-20" :class="fullScreen ? 'w-full max-w-md' : ''">
                     <GifPicker class="w-full" @pick="pickGif" @close="showGifPicker = false" />
@@ -1257,6 +1289,8 @@ const onReactionPick = (emoji: string) => {
                     :can-send="!!pendingImage"
                     :sending="isMessageTooLong"
                     :attach-label="ctrans('Attach a picture')"
+                    voice
+                    @voice="sendVoice"
                     @attach="pickImage"
                     @submit="sendCurrent"
                     @paste="onPaste" />
@@ -1288,7 +1322,9 @@ const onReactionPick = (emoji: string) => {
                         @keydown="onTextareaKeydown"
                         @paste="onPaste"
                     />
+                    <VoiceRecorder v-if="!newMessage.trim() && !pendingImage" big @recorded="sendVoice" />
                     <button
+                        v-else
                         class="shrink-0 rounded-full bg-[var(--app-accent)] text-[var(--app-accent-text)] flex items-center justify-center hover:bg-[var(--app-accent-strong)] disabled:opacity-40"
                         :class="fullScreen ? 'h-11 w-11' : 'h-9 w-9'"
                         :disabled="(!newMessage.trim() && !pendingImage) || isMessageTooLong"

@@ -10,9 +10,14 @@ const props = withDefaults(
         label?: string | null
         downloadUrl?: string | null
         barCount?: number
+        peaks?: number[] | null
+        knownDuration?: number | null
+        listened?: boolean
     }>(),
-    { isVoice: false, label: null, downloadUrl: null, barCount: 32 }
+    { isVoice: false, label: null, downloadUrl: null, barCount: 32, peaks: null, knownDuration: null, listened: false }
 )
+
+const emit = defineEmits<{ (e: "play"): void }>()
 
 const PLAY_EVENT = "chat-audio-play"
 const RATES = [1, 1.5, 2]
@@ -31,6 +36,14 @@ const durationProbed = ref(false)
  * without decoding the audio, which would mean fetching every attachment up front.
  */
 const bars = computed(() => {
+    if (props.peaks?.length) {
+        const loudest = Math.max(...props.peaks) || 1
+        return Array.from({ length: props.barCount }, (_, index) => {
+            const from = Math.floor((index * props.peaks!.length) / props.barCount)
+            const to = Math.max(from + 1, Math.floor(((index + 1) * props.peaks!.length) / props.barCount))
+            return 15 + Math.round((Math.max(...props.peaks!.slice(from, to)) / loudest) * 85)
+        })
+    }
     let seed = 0
     for (let i = 0; i < props.src.length; i++) {
         seed = (seed * 31 + props.src.charCodeAt(i)) >>> 0
@@ -53,7 +66,7 @@ const formatTime = (seconds: number) => {
 }
 
 const displayTime = computed(() =>
-    isPlaying.value || currentTime.value > 0 ? formatTime(currentTime.value) : formatTime(duration.value)
+    isPlaying.value || currentTime.value > 0 ? formatTime(currentTime.value) : formatTime(duration.value || props.knownDuration || 0)
 )
 
 /**
@@ -105,6 +118,7 @@ const toggle = async () => {
     try {
         element.playbackRate = rate.value
         await element.play()
+        emit("play")
     } catch (e) {
         isPlaying.value = false
     }
@@ -168,7 +182,7 @@ onBeforeUnmount(() => {
 
                 <span class="flex items-center gap-1.5 min-w-0">
                     <span v-if="label && !isVoice" class="opacity-60 truncate">{{ label }}</span>
-                    <FontAwesomeIcon v-if="isVoice" :icon="faMicrophone" class="opacity-60 text-[9px]" fixed-width />
+                    <FontAwesomeIcon v-if="isVoice" :icon="faMicrophone" class="text-[9px]" :class="listened ? 'text-sky-500' : 'opacity-60'" fixed-width />
                     <button v-if="downloadUrl" type="button" @click.stop="download"
                         class="opacity-60 hover:opacity-100 shrink-0" :aria-label="'Download'">
                         <FontAwesomeIcon :icon="faDownload" class="text-[9px]" fixed-width />

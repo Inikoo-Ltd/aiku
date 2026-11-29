@@ -147,6 +147,7 @@ class StaffConversationResource extends JsonResource
             'can_get_help'    => $myPivot && !$myLeftAt && !$this->resource->isBotDirect() && \App\Models\Chat\StaffCall::canBeHeldIn($this->resource) && $participants->count() === 2,
             'last_message_at' => $this->last_message_at,
             'last_message'    => \App\Models\Chat\StaffCall::entryText($this->last_message_body ?? null),
+            'last_message_is_voice' => (bool) ($this->last_message_is_voice ?? false),
             'last_message_user_id' => $this->last_message_user_id ?? null,
             'unread_count'    => (int) ($this->unread_count ?? 0),
             'has_mention'     => (bool) ($this->has_mention ?? false),

@@ -9,13 +9,13 @@
 namespace App\Actions\Chat\Staff\Call\Recording;
 
 use App\Actions\Chat\Staff\SendStaffBotMessage;
+use App\Actions\Chat\Staff\Voice\TranscribeAudio;
 use App\Actions\Helpers\AI\AskToAi;
 use App\Models\Chat\StaffCallRecording;
 use App\Models\Chat\StaffCallRecordingTrack;
 use App\Models\SysAdmin\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
-use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Process;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -135,9 +135,9 @@ class ProcessStaffCallRecording
             }
             $offset = max(0, (int) $recording->started_at->diffInSeconds($track->started_at, false));
             foreach ($this->pieces($track) as $index => $piece) {
-                foreach ($this->whisper($piece) as $segment) {
+                foreach (TranscribeAudio::make()->segments($piece, 'piece.ogg') as $segment) {
                     $text = trim((string) ($segment['text'] ?? ''));
-                    if ($text !== '' && !$this->isSilence($segment)) {
+                    if ($text !== '' && !TranscribeAudio::isSilence($segment)) {
                         $lines[] = ['at' => $offset + $index * self::CHUNK_SECONDS + (int) ($segment['start'] ?? 0), 'speaker' => $track->speaker, 'text' => $text];
                     }
                 }
@@ -178,34 +178,6 @@ class ProcessStaffCallRecording
         } finally {
             File::deleteDirectory($directory);
         }
-    }
-
-    /**
-     * Each speaker's track is mostly silence while the others talk, and Whisper fills silence with invented words. Its
-     * own test for that: likely no speech and a low-confidence guess.
-     *
-     * @param array{no_speech_prob?: float, avg_logprob?: float} $segment
-     */
-    private function isSilence(array $segment): bool
-    {
-        return ($segment['no_speech_prob'] ?? 0) > 0.6 && ($segment['avg_logprob'] ?? 0) < -1;
-    }
-
-    /**
-     * @return array<int, array{start?: float, text?: string, no_speech_prob?: float, avg_logprob?: float}>
-     */
-    private function whisper(string $audio): array
-    {
-        $response = Http::timeout(300)
-            ->withToken((string) config('services.openai.api_key'))
-            ->attach('file', $audio, 'piece.ogg')
-            ->post('https://api.openai.com/v1/audio/transcriptions', ['model' => 'whisper-1', 'response_format' => 'verbose_json']);
-
-        if (!$response->successful()) {
-            throw new RuntimeException('Transcription failed with HTTP '.$response->status());
-        }
-
-        return $response->json('segments') ?? [];
     }
 
     /**

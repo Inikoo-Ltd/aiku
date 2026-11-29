@@ -52,6 +52,11 @@ class GetStaffConversations
                     ->whereRaw('(me.left_at is null or staff_messages.created_at <= me.left_at)')
                     ->latest('id')
                     ->limit(1),
+                'last_message_is_voice' => StaffMessage::selectRaw('voice is not null')
+                    ->whereColumn('staff_conversation_id', 'staff_conversations.id')
+                    ->whereRaw('(me.left_at is null or staff_messages.created_at <= me.left_at)')
+                    ->latest('id')
+                    ->limit(1),
                 'last_message_user_id' => StaffMessage::select('user_id')
                     ->whereColumn('staff_conversation_id', 'staff_conversations.id')
                     ->whereRaw('(me.left_at is null or staff_messages.created_at <= me.left_at)')

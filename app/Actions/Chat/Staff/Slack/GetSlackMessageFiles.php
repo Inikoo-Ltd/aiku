@@ -81,10 +81,28 @@ class GetSlackMessageFiles
             'note'          => $isPrivate && $state === 'pending' ? __('File not available yet') : $this->note($state, $copy),
             'is_image'      => $shown,
             'opens_in_tab'  => $ready && !$isPrivate && $copy->media_id && $mime === ShowSlackMessageFile::PDF,
+            'audio_type'    => $this->audioType($name, $mime),
             'url'           => $url,
             'thumbnail_url' => $shown ? $url.'?variant=thumbnail' : null,
             'external_url'  => $state === 'external' ? $this->externalUrl($file, $copy) : null,
         ];
+    }
+
+    /**
+     * The type to play a voice message sent from Verba with (named voice-message-…, at most 3 minutes). Other audio
+     * files keep the download chip: the player fetches the whole file. Browsers record audio-only WebM or MP4, which
+     * Slack and the server's sniffing may label as video.
+     */
+    private function audioType(string $name, ?string $mime): ?string
+    {
+        if ($mime === null || !str_starts_with($name, 'voice-message-')) {
+            return null;
+        }
+        if (str_starts_with($mime, 'audio/')) {
+            return $mime;
+        }
+
+        return in_array($mime, ['video/webm', 'video/mp4'], true) ? 'audio/'.substr($mime, 6) : null;
     }
 
     /**
@@ -104,6 +122,7 @@ class GetSlackMessageFiles
             'note'          => __('File not available yet'),
             'is_image'      => false,
             'opens_in_tab'  => false,
+            'audio_type'    => null,
             'url'           => null,
             'thumbnail_url' => null,
             'external_url'  => null,

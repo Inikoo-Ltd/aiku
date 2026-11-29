@@ -260,6 +260,53 @@ onBeforeUnmount(() => {
     if (pendingTimer) clearTimeout(pendingTimer)
 })
 
+const voiceDisabledReason = computed(() => props.write.stand_in
+    ? ctrans("Connect your Slack to send voice messages")
+    : !canAttach.value || attached.value.length ? ctrans("Voice messages cannot be sent right now") : null)
+
+const transcribe = async (file: File): Promise<string> => {
+    const form = new FormData()
+    form.append("voice", file)
+    try {
+        const { data } = await axios.post(route("grp.chat.staff.voice.transcribe"), form)
+        return String(data.text ?? "").trim()
+    } catch {
+        return ""
+    }
+}
+
+const sendVoice = async (file: File) => {
+    if (sending.value) return
+    sending.value = true
+    error.value = null
+    const sentTo = { channelId: props.channelId, threadTs: props.threadTs ?? null }
+    try {
+        const form = new FormData()
+        form.append("file", file)
+        const [upload, transcript] = await Promise.all([
+            axios.post(route("grp.chat.staff.slack.files.upload", { slackChannel: sentTo.channelId }), form),
+            transcribe(file),
+        ])
+        const { data } = await axios.post(route("grp.chat.staff.slack.files.send", { slackChannel: sentTo.channelId }), {
+            file_ids: [upload.data.file_id],
+            text: `🎤 ${transcript || ctrans("Voice message")}`,
+            thread_ts: sentTo.threadTs,
+            idempotency_key: crypto.randomUUID(),
+            notify_everyone: false,
+        })
+        clearPending()
+        pendingFiles.value = { ids: data.file_ids, names: [file.name] }
+        pendingTimer = setTimeout(() => {
+            clearPending()
+            error.value = ctrans("Slack has not shown the voice message yet. Check the channel before sending again.")
+        }, PENDING_MESSAGE_SECONDS * 1000)
+    } catch (e: any) {
+        error.value = uploadErrorOf(e)
+    } finally {
+        sending.value = false
+    }
+}
+
 const sendFiles = async (notifyEveryone: boolean) => {
     idempotencyKey ??= crypto.randomUUID()
     const names = attached.value.filter((item) => item.status === "done").map((item) => item.file.name)
@@ -270,6 +317,7 @@ const sendFiles = async (notifyEveryone: boolean) => {
         idempotency_key: idempotencyKey,
         notify_everyone: notifyEveryone,
     })
+    clearPending()
     pendingFiles.value = { ids: data.file_ids, names }
     pendingTimer = setTimeout(() => {
         clearPending()
@@ -405,6 +453,9 @@ const editLast = () => {
                 :can-send="readyFileIds.length > 0 && !isUploading && !hasFailed"
                 :attach-disabled="!canAttach || Boolean(write.stand_in)"
                 :attach-label="attachLabel"
+                voice
+                :voice-disabled-reason="voiceDisabledReason"
+                @voice="sendVoice"
                 @attach="fileInput?.click()"
                 @paste="onPaste"
                 @submit="send()"

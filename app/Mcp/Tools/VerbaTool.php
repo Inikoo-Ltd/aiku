@@ -125,7 +125,8 @@ class VerbaTool extends Tool
                 'at'        => $message->created_at?->toIso8601String(),
                 'reply_to'  => $message->parent_id,
                 'body'      => $message->body,
-                'has_image' => $message->media_id ? true : null,
+                'has_image' => $message->media_id && !$message->isVoice() ? true : null,
+                'voice'     => $message->isVoice() ? true : null,
             ], fn ($value) => $value !== null && $value !== ''))->all(),
             'older'        => $messages->count() === $limit ? 'pass before='.$messages->first()?->id.' for older messages' : null,
         ];

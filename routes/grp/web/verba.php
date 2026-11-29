@@ -34,6 +34,8 @@ Route::name('staff.')->middleware('throttle:240,1')->group(function () {
     Route::post('/wallpaper/seen', \App\Actions\Chat\Staff\MarkStaffChatWallpapersSeen::class)->name('wallpaper.seen');
     Route::post('/conversations/{staffConversation}/watch', \App\Actions\Chat\Staff\ToggleStaffConversationWatch::class)->name('conversations.watch');
     Route::post('/messages/{staffMessage}/reactions', \App\Actions\Chat\Staff\ToggleStaffMessageReaction::class)->name('messages.reactions.toggle');
+    Route::post('/messages/{staffMessage}/voice/listened', \App\Actions\Chat\Staff\Voice\MarkStaffVoiceMessageListened::class)->name('messages.voice.listened');
+    Route::post('/voice/transcribe', \App\Actions\Chat\Staff\Voice\TranscribeVoiceNote::class)->middleware('throttle:20,1,staff-voice-transcribe')->name('voice.transcribe');
     Route::post('/context', \App\Actions\Chat\Staff\OpenStaffContextConversation::class)->name('context.open');
     Route::post('/team/toggle', \App\Actions\Chat\Staff\ToggleStaffTeamMember::class)->name('team.toggle');
     Route::get('/coworkers', \App\Actions\Chat\Staff\Json\GetStaffCoworkers::class)->name('coworkers.index');
@@ -117,6 +119,16 @@ Route::name('staff.')->middleware('throttle:120,1,slack-search')->group(function
     Route::get('/slack-search', \App\Actions\Chat\Staff\Json\SearchSlackMessages::class)->name('slack.search');
     Route::get('/slack-search/people', [\App\Actions\Chat\Staff\Json\SearchSlackMessages::class, 'inPeople'])->name('slack.search.people');
 });
+
+Route::post('slack/messages/{slackMessage}/voice/listened', \App\Actions\Chat\Staff\Voice\MarkSlackVoiceMessageListened::class)
+    ->whereNumber('slackMessage')
+    ->middleware('throttle:240,1,slack-voice-listened')
+    ->name('staff.slack.voice.listened');
+
+Route::get('messages/{staffMessage}/voice', \App\Actions\Chat\Staff\Voice\ShowStaffVoiceMessageAudio::class)
+    ->whereNumber('staffMessage')
+    ->middleware('throttle:900,1,staff-voice-audio')
+    ->name('staff.messages.voice.show');
 
 Route::get('slack/messages/{slackMessage}/files/{slackFile}', \App\Actions\Chat\Staff\UI\ShowSlackMessageFile::class)
     ->whereNumber('slackMessage')

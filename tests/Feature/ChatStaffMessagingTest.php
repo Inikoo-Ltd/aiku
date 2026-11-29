@@ -178,6 +178,59 @@ describe('staff messaging', function () {
             ->and($response->json('data.body'))->toBe('');
     });
 
+    test('a voice message is stored, transcribed into its body without the silence, heard only by members and ticked once when someone else plays it, INI-605', function () {
+        Event::fake([\App\Events\StaffMessageSent::class]);
+        fakeActionJobs(\App\Actions\Chat\Staff\TranslateStaffMessage::class, \App\Actions\Chat\Staff\Voice\TranscribeStaffVoiceMessage::class);
+        \Illuminate\Support\Facades\Storage::fake('public');
+        $spoken = ['segments' => [
+            ['text' => ' Pick the blue boxes first.', 'no_speech_prob' => 0.05, 'avg_logprob' => -0.2],
+            ['text' => ' Thank you.', 'no_speech_prob' => 0.92, 'avg_logprob' => -1.6],
+        ]];
+        Http::fake(['api.openai.com/v1/audio/transcriptions' => Http::sequence()->push($spoken)->push($spoken)->push(['segments' => [['text' => ' You', 'no_speech_prob' => 0.3, 'avg_logprob' => -0.7]]])]);
+        $stranger     = User::factory()->create(['group_id' => $this->user->group_id]);
+        $conversation = \App\Actions\Chat\Staff\StoreStaffConversation::run($this->user, ['user_ids' => [$this->otherUser->id]]);
+
+        $sent = actingAs($this->user)->post(route('grp.chat.staff.conversations.messages.store', $conversation), [
+            'voice'          => \Illuminate\Http\UploadedFile::fake()->create('voice-message.webm', 12, 'audio/webm'),
+            'voice_duration' => 4.3,
+        ])->assertSuccessful();
+        expect($sent->json('data.body'))->toBe('')
+            ->and($sent->json('data.image'))->toBeNull()
+            ->and($sent->json('data.voice.status'))->toBe('transcribing')
+            ->and($sent->json('data.voice.duration'))->toEqual(4.3);
+        actingAs($this->user)->postJson(route('grp.chat.staff.conversations.messages.store', $conversation), [
+            'voice'          => \Illuminate\Http\UploadedFile::fake()->create('voice-message.webm', 12, 'audio/webm'),
+            'voice_duration' => 2,
+            'image'          => \Illuminate\Http\UploadedFile::fake()->image('shelf.png', 40, 40),
+        ])->assertUnprocessable()->assertJsonValidationErrors('voice');
+        $message = \App\Models\Chat\StaffMessage::findOrFail($sent->json('data.id'));
+        \Illuminate\Support\Facades\Bus::assertDispatched(fn (\Lorisleiva\Actions\Decorators\JobDecorator $job) => $job->decorates(\App\Actions\Chat\Staff\Voice\TranscribeStaffVoiceMessage::class));
+
+        \App\Actions\Chat\Staff\Voice\TranscribeStaffVoiceMessage::run($message->id);
+        $message->refresh();
+        expect($message->body)->toBe('Pick the blue boxes first.')
+            ->and($message->voice['status'])->toBe(\App\Models\Chat\StaffMessage::VOICE_TRANSCRIBED);
+        Event::assertDispatched(\App\Events\StaffMessageSent::class, fn (\App\Events\StaffMessageSent $event) => $event->event === 'staff-message-updated' && $event->message->is($message));
+
+        actingAs($this->otherUser)->get(route('grp.chat.staff.messages.voice.show', $message))->assertOk()->assertHeader('Cache-Control', 'no-store, private');
+        actingAs($stranger)->get(route('grp.chat.staff.messages.voice.show', $message))->assertNotFound();
+        actingAs($stranger)->post(route('grp.chat.staff.messages.voice.listened', $message))->assertNotFound();
+
+        actingAs($this->user)->post(route('grp.chat.staff.messages.voice.listened', $message))->assertNoContent();
+        expect($message->refresh()->voiceListenerIds())->toBe([]);
+        actingAs($this->otherUser)->post(route('grp.chat.staff.messages.voice.listened', $message))->assertNoContent();
+        actingAs($this->otherUser)->post(route('grp.chat.staff.messages.voice.listened', $message))->assertNoContent();
+        expect($message->refresh()->voiceListenerIds())->toBe([$this->otherUser->id]);
+        expect(\App\Actions\Chat\Staff\Voice\MarkStaffVoiceMessageListened::run($message, $this->otherUser))->toBeFalse();
+
+        $text = actingAs($this->otherUser)->post(route('grp.chat.staff.voice.transcribe'), [
+            'voice' => \Illuminate\Http\UploadedFile::fake()->create('voice-message.m4a', 12, 'audio/mp4'),
+        ])->assertOk()->json('text');
+        expect($text)->toBe('Pick the blue boxes first.');
+
+        expect(\App\Actions\Chat\Staff\Voice\TranscribeAudio::run('noise', 'voice.webm'))->toBe('');
+    });
+
     test('files and links lists pictures, GIFs and web links, filtered, searched, sorted and paged, never past the moment the person left', function () {
         Event::fake([\App\Events\StaffMessageSent::class]);
         fakeActionJobs(\App\Actions\Chat\Staff\TranslateStaffMessage::class);

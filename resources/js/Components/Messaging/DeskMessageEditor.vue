@@ -23,6 +23,7 @@ import TicketUserAvatar from "@/Components/Tickets/TicketUserAvatar.vue"
 import { DESK_EMOJI_NAMES } from "@/Components/Messaging/deskEmojiNames"
 import { boxTextToDoc, deskDocToSlackText } from "@/Components/Messaging/deskMarkup"
 import EmojiPicker from "@/Components/Messaging/EmojiPicker.vue"
+import VoiceRecorder from "@/Components/Messaging/VoiceRecorder.vue"
 
 library.add(faAt, faBracketsCurly, faCode, faPaperPlane, faPlus, faQuoteRight, faSmile)
 
@@ -47,6 +48,8 @@ const props = withDefaults(defineProps<{
     canEditLast?: boolean
     attachLabel?: string
     attachDisabled?: boolean
+    voice?: boolean
+    voiceDisabledReason?: string | null
 }>(), { modelValue: "", people: () => [], channels: () => [] })
 
 const emit = defineEmits<{
@@ -55,7 +58,10 @@ const emit = defineEmits<{
     (e: "editLast"): void
     (e: "attach"): void
     (e: "paste", event: ClipboardEvent): void
+    (e: "voice", file: File, durationSeconds: number): void
 }>()
+
+const isNarrow = typeof window !== "undefined" && window.matchMedia("(max-width: 640px)").matches
 
 const suggest = reactive<{ open: boolean; kind: "@" | "#" | ":"; query: string; items: Suggestion[]; index: number; pick: ((item: Suggestion) => void) | null }>({
     open: false,
@@ -320,6 +326,12 @@ defineExpose({
                     <FontAwesomeIcon icon="fal fa-at" fixed-width aria-hidden="true" />
                 </button>
                 <span class="flex-1" />
+                <VoiceRecorder
+                    v-if="voice && !hasText"
+                    :disabled="disabled || sending || Boolean(voiceDisabledReason)"
+                    :disabled-reason="voiceDisabledReason"
+                    :big="isNarrow"
+                    @recorded="(file, seconds) => emit('voice', file, seconds)" />
                 <button
                     type="button"
                     class="flex h-7 items-center justify-center rounded px-2.5 transition-colors"

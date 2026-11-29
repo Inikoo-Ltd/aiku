@@ -50,6 +50,7 @@ export interface SlackStreamMessage {
     latest_reply_at: string | null
     reply_users: { name: string | null; avatar: Record<string, string> | null }[]
     files: SlackMessageFile[]
+    voice_listened_by?: number[]
 }
 
 const props = withDefaults(defineProps<{
@@ -77,6 +78,18 @@ const pageProps = computed(() => page.props as Record<string, any>)
 const write = computed<SlackWrite | null>(() => pageProps.value.slack_channel?.write ?? null)
 const channelId = computed<number | null>(() => (pageProps.value.slack_channel?.is_archived ? null : pageProps.value.slack_channel?.id ?? null))
 const myId = computed<number | null>(() => pageProps.value.auth?.user?.id ?? null)
+
+const heardHere = ref(false)
+const voiceListened = computed(() => {
+    const listeners = props.message.voice_listened_by ?? []
+    if (myId.value !== null && props.message.author.user_id === myId.value) return listeners.length > 0
+    return heardHere.value || (myId.value !== null && listeners.includes(myId.value))
+})
+const markVoiceListened = () => {
+    if (voiceListened.value || myId.value === null || props.message.author.user_id === myId.value) return
+    heardHere.value = true
+    axios.post(route("grp.chat.staff.slack.voice.listened", { slackMessage: props.message.id })).catch(() => {})
+}
 
 const override = ref<SlackStreamMessage | null>(null)
 watch(() => props.message, () => (override.value = null))
@@ -381,7 +394,7 @@ const confirmDelete = async () => {
                     <span v-else-if="shown.is_edited" class="ml-1 text-xs text-[#616061]" v-tooltip="ctrans('Edited in Slack')">({{ ctrans("edited") }})</span>
                 </div>
 
-                <SlackMessageFiles v-if="shown.files.length" :files="shown.files" />
+                <SlackMessageFiles v-if="shown.files.length" :files="shown.files" :voice-listened="voiceListened" @voice-play="markVoiceListened" />
 
                 <div v-if="shown.reactions.length" class="mt-1 flex flex-wrap gap-1">
                     <component

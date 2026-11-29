@@ -30,6 +30,7 @@ export interface StaffMessage {
     reactions: StaffMessageReactions
     image: any
     gif_url?: string | null
+    voice?: { url: string; duration: number | null; status: "transcribing" | "transcribed" | "not_transcribed" | null; listened_by: number[] } | null
     call?: { ulid: string; kind?: "voice" | "video" | "screen"; outcome: "answered" | "declined" | "missed" | "cancelled" | null; started_by_user_id: number; duration_seconds: number | null; joined: string[] } | null
     created_at: string
     client_status?: "sending" | "failed"
@@ -89,6 +90,7 @@ export interface StaffConversation {
     participants: StaffParticipant[]
     last_message_at: string | null
     last_message: string | null
+    last_message_is_voice?: boolean
     unread_count: number
     has_mention: boolean
     context_type?: string | null
@@ -484,6 +486,28 @@ export const useStaffMessaging = defineStore("staff-messaging", {
             return message
         },
 
+        async sendVoice(ulid: string, voice: File, durationSeconds: number, parentId: number | null) {
+            const form = new FormData()
+            form.append("voice", voice)
+            form.append("voice_duration", String(durationSeconds))
+            if (parentId) form.append("parent_id", String(parentId))
+
+            const { data } = await axios.post(route("grp.chat.staff.conversations.messages.store", ulid), form, { headers: { "Content-Type": "multipart/form-data" } })
+            const message: StaffMessage = data.data
+            const list = this.messageListOf(ulid)
+            if (!list.some((m) => m.id === message.id)) list.push(message)
+            this.bumpConversation(ulid, message)
+            return message
+        },
+
+        async markVoiceListened(message: StaffMessage, userId: number) {
+            if (!message.voice || message.user_id === userId || message.voice.listened_by.includes(userId)) return
+            message.voice.listened_by = [...message.voice.listened_by, userId]
+            try {
+                await axios.post(route("grp.chat.staff.messages.voice.listened", { staffMessage: message.id }))
+            } catch { }
+        },
+
         async sendOptimistically(ulid: string, body: string, parentId: number | null, retryKey?: string) {
             const me = usePage().props?.auth?.user
             const list = this.messageListOf(ulid)
@@ -675,6 +699,7 @@ export const useStaffMessaging = defineStore("staff-messaging", {
             if (!conversation) return
             conversation.last_message_at = message.created_at
             conversation.last_message = previewOf(message)
+            conversation.last_message_is_voice = Boolean(message.voice)
             conversation.last_message_user_id = message.user_id
             const index = this.conversations.indexOf(conversation)
             if (index > 0) {
@@ -690,6 +715,8 @@ export const useStaffMessaging = defineStore("staff-messaging", {
             if (index !== -1) {
                 list[index] = message
                 this.cacheChatSoon(message.conversation_ulid)
+                const conversation = this.conversationByUlid(message.conversation_ulid)
+                if (conversation && index === list.length - 1) conversation.last_message = previewOf(message)
             }
         },
 
@@ -702,7 +729,7 @@ export const useStaffMessaging = defineStore("staff-messaging", {
                 event: "colleague",
                 key: `staff:${message.id}`,
                 title: message.user_name,
-                body: previewOf(message) ?? "",
+                body: message.voice ? `🎤 ${message.body || ctrans("Voice message")}` : previewOf(message) ?? "",
                 tag: `staff-${ulid}`,
                 sound: chosenAlertSound("colleague"),
                 spoken: ctrans("You have a message from :name", { name: message.user_name }),
