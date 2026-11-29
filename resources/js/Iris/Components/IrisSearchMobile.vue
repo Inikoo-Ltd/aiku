@@ -157,10 +157,15 @@ watch(isOverlayOpen, (open) => {
     isInternalLoading.value = false
 })
 
+// Each letter typed at phone speed starts a search; aborting the previous one meant nothing
+// showed until typing stopped (HELP-5006). Every answer is shown unless a newer one already is.
+let lastShownRequestId = 0
+
 const fetchResults = debounce(async (query: string) => {
     const requestId = ++internalRequestId
-    internalAbort?.abort()
-    internalAbort = new AbortController()
+    if (!internalAbort || internalAbort.signal.aborted) {
+        internalAbort = new AbortController()
+    }
     isInternalLoading.value = true
     const searchParams: Record<string, string> = { q: query }
     if (irisSearchMobileSource.value) {
@@ -174,10 +179,11 @@ const fetchResults = debounce(async (query: string) => {
             route(searchRoute('catalogue'), searchParams),
             { signal: internalAbort.signal }
         )
-        if (requestId !== internalRequestId) {
+        cacheResponse(query, data)
+        if (requestId < lastShownRequestId) {
             return
         }
-        cacheResponse(query, data)
+        lastShownRequestId = requestId
         internalResults.value = data.results ?? null
         searchLogUlid.value = data.search_log_ulid ?? null
     } catch (error) {
@@ -218,13 +224,15 @@ const onSearchInput = (event: Event) => {
 
     if (!inputValue.value.trim()) {
         fetchResults.cancel()
+        lastShownRequestId = ++internalRequestId
+        isInternalLoading.value = false
         internalResults.value = null
         return
     }
 
     const cached = getCachedResponse(inputValue.value)
     if (cached) {
-        internalRequestId++
+        lastShownRequestId = ++internalRequestId
         fetchResults.cancel()
         internalAbort?.abort()
         isInternalLoading.value = false
@@ -379,7 +387,7 @@ const askAssistant = () => {
                     v-if="inputValue.trim()"
                     v-model:open="showDropdown"
                     :results="internalResults"
-                    :is-loading="isInternalLoading"
+                    :is-loading="isInternalLoading && !internalResults"
                     :query="inputValue"
                     :search-log-ulid="searchLogUlid"
                 />

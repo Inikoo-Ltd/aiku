@@ -20,6 +20,7 @@ use App\Actions\Ordering\Order\StoreOrder;
 use App\Actions\Search\GetWebsiteSearchAnalytics;
 use App\Actions\Search\Search;
 use App\Actions\Search\SearchCatalogue;
+use App\Models\Helpers\Language;
 use App\Actions\Search\SearchIrisInvoices;
 use App\Actions\Search\SearchIrisOrders;
 use App\Actions\Search\PurgeStaffWebsiteSearchLogs;
@@ -454,6 +455,69 @@ test('the typo tuning reaches every search sent to typesense', function () {
 
         return true;
     });
+});
+
+test('a name match outranks a description match and an english plural also finds the singular (HELP-5006)', function () {
+    config()->set('scout.driver', 'typesense');
+
+    Http::fake([
+        '*/multi_search' => Http::response(['results' => [
+            ['hits' => []], ['hits' => []], ['hits' => []],
+        ]]),
+    ]);
+
+    SearchCatalogue::run('fragrances', ['shop_id' => $this->shop->id, 'is_in_website' => true, 'language' => 'en']);
+
+    Http::assertSent(function ($request) {
+        if (!str_ends_with($request->url(), '/multi_search')) {
+            return false;
+        }
+
+        foreach ($request['searches'] as $search) {
+            expect($search['text_match_type'])->toBe('max_weight')
+                ->and($search['q'])->toBe('fragrance');
+        }
+
+        return true;
+    });
+
+    expect(SearchCatalogue::typesenseQuery('fragrance oils', 'en'))->toBe('fragrance oil')
+        ->and(SearchCatalogue::typesenseQuery('Boxes', 'en'))->toBe('Box')
+        ->and(SearchCatalogue::typesenseQuery('mice', 'en'))->toBe('mice')
+        ->and(SearchCatalogue::typesenseQuery('iris', 'en'))->toBe('iris')
+        ->and(SearchCatalogue::typesenseQuery('lens', 'en'))->toBe('lens')
+        ->and(SearchCatalogue::typesenseQuery('cactus', 'en'))->toBe('cactus')
+        ->and(SearchCatalogue::typesenseQuery('AWBS', 'en'))->toBe('AWBS')
+        ->and(SearchCatalogue::typesenseQuery('toys', 'en'))->toBe('toy')
+        ->and(SearchCatalogue::typesenseQuery('glass', 'en'))->toBe('glass')
+        ->and(SearchCatalogue::typesenseQuery('SMI-ST2', 'en'))->toBe('SMI-ST2')
+        ->and(SearchCatalogue::typesenseQuery('svíčky', 'cs'))->toBe('svíčky')
+        ->and(SearchCatalogue::fallbackSearchOptions('code,name,description')['text_match_type'])->toBe('max_weight');
+});
+
+test('a product found through the singular of an english plural still shows as a name match (HELP-5006)', function () {
+    [, $product] = createProduct($this->shop);
+    $product->update(['is_for_sale' => true, 'name' => '10ml Lavender Fragrance Oil']);
+    $webpage = $product->webpage ?: StoreProductWebpage::make()->action($product);
+    $webpage->update(['state' => WebpageStateEnum::LIVE]);
+
+    Search::shouldRun()->andReturn(irisSearchResults([
+        ['id' => $product->id, 'code' => $product->code, 'name' => $product->name, 'image' => null],
+    ]));
+
+    $originalLanguageId = $this->shop->language_id;
+    $this->shop->update(['language_id' => Language::where('code', 'en')->firstOrFail()->id]);
+
+    try {
+        $products = $this->getJson('http://'.$this->website->domain.'/json/search/catalogue?q=fragrances&v=help5006')
+            ->assertOk()
+            ->json('results.products');
+    } finally {
+        $this->shop->update(['language_id' => $originalLanguageId]);
+    }
+
+    expect($products)->toHaveCount(1)
+        ->and($products[0]['matches_name'])->toBeTrue();
 });
 
 test('discontinued family drops out of the storefront search', function () {

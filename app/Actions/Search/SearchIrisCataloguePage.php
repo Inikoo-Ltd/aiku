@@ -236,7 +236,7 @@ class SearchIrisCataloguePage extends IrisAction
      */
     private function catalogueHits(string $query, string $modelClass, callable $passOptions, ?int $limit = null): array
     {
-        $searchQuery = $modelClass::search($query)->where('shop_id', $this->shop->id)->where('is_in_website', true)
+        $searchQuery = $modelClass::search(SearchCatalogue::typesenseQuery($query, $this->shop->language->code))->where('shop_id', $this->shop->id)->where('is_in_website', true)
             ->options($passOptions(SearchCatalogue::queryBy($modelClass, WebsiteLanguage::translateTo())));
 
         if ($limit) {

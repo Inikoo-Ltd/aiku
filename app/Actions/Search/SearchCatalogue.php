@@ -12,6 +12,7 @@ use App\Models\Catalogue\Collection;
 use App\Models\Catalogue\Product;
 use App\Models\Catalogue\ProductCategory;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Str;
 use Laravel\Scout\Builder;
 use Lorisleiva\Actions\Concerns\AsAction;
 use Throwable;
@@ -177,7 +178,7 @@ class SearchCatalogue
         return array_merge(
             [
                 'collection'             => (new $modelClass())->searchableAs(),
-                'q'                      => $query,
+                'q'                      => self::typesenseQuery($query, Arr::get($options, 'language')),
                 'filter_by'              => implode(' && ', $filters),
                 'per_page'               => $limit,
                 'page'                   => 1,
@@ -242,7 +243,7 @@ class SearchCatalogue
      */
     private function scoutQuery(string $query, array $options, string $modelClass, string $boostType, int $limit, array $passOptions): Builder
     {
-        $searchQuery = $modelClass::search($query);
+        $searchQuery = $modelClass::search(self::typesenseQuery($query, Arr::get($options, 'language')));
 
         if ($shopId = Arr::get($options, 'shop_id')) {
             $searchQuery->where('shop_id', $shopId);
@@ -264,10 +265,7 @@ class SearchCatalogue
      */
     public static function strictSearchOptions(string $queryBy): array
     {
-        return array_merge(self::STRICT_SEARCH, [
-            'query_by'         => $queryBy,
-            'query_by_weights' => self::queryByWeights($queryBy),
-        ]);
+        return array_merge(self::STRICT_SEARCH, self::weightedQueryBy($queryBy));
     }
 
     /**
@@ -277,10 +275,47 @@ class SearchCatalogue
     {
         $fallbackQueryBy = implode(',', array_values(array_intersect(explode(',', $queryBy), self::FALLBACK_FIELDS)));
 
+        return self::weightedQueryBy($fallbackQueryBy);
+    }
+
+    /**
+     * Typesense's default text_match_type (max_score) scores a word met in a description the
+     * same as the word in a name, so the field weights never ranked anything: "fragrance"
+     * served incense whose copy says "fragranced bricks" ahead of every Fragrance Oil
+     * (HELP-5006). max_weight ranks by the heaviest field that matched.
+     *
+     * @return array<string, string>
+     */
+    private static function weightedQueryBy(string $queryBy): array
+    {
         return [
-            'query_by'         => $fallbackQueryBy,
-            'query_by_weights' => self::queryByWeights($fallbackQueryBy),
+            'query_by'         => $queryBy,
+            'query_by_weights' => self::queryByWeights($queryBy),
+            'text_match_type'  => 'max_weight',
         ];
+    }
+
+    /**
+     * Typesense does not stem, and an exact plural with a few hits stops the typo pass that
+     * would reach the singular: "fragrances" never found "Fragrance Oil" (HELP-5006). The last
+     * word is searched as a prefix, so its English singular finds both forms. Only when the
+     * singular starts the plural, so "mice" is not turned into "mouse", and never for the Latin
+     * and Greek endings the inflector cuts wrongly: iris, cactus, atlas, lens, gloss. A word in
+     * capitals is a code (AWBS), never a plural.
+     */
+    public static function typesenseQuery(string $query, ?string $languageCode): string
+    {
+        if ($languageCode !== 'en' || !preg_match('/^(.*?)(\p{L}{3,}(?<![iuaons]s))(\s*)$/ui', $query, $parts) || mb_strtoupper($parts[2]) === $parts[2]) {
+            return $query;
+        }
+
+        $singular = Str::singular($parts[2]);
+
+        if ($singular === $parts[2] || !str_starts_with(mb_strtolower($parts[2]), mb_strtolower($singular))) {
+            return $query;
+        }
+
+        return $parts[1].$singular.$parts[3];
     }
 
     public static function queryByWeights(string $queryBy): string

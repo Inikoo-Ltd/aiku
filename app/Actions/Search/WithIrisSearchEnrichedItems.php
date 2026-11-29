@@ -124,7 +124,7 @@ trait WithIrisSearchEnrichedItems
      */
     private function matchedText(array $item, object $model, string $query): array
     {
-        $words       = SearchTextMatch::words($query);
+        $words       = SearchTextMatch::words(SearchCatalogue::typesenseQuery($query, $this->shop->language->code));
         $matchesName = SearchTextMatch::containsAllWords(($item['name'] ?? '').' '.($item['code'] ?? ''), $words);
 
         return [
