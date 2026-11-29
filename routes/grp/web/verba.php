@@ -46,6 +46,13 @@ Route::name('staff.')->middleware('throttle:240,1')->group(function () {
     Route::post('/calls/{staffCall}/lock', \App\Actions\Chat\Staff\Meeting\LockStaffMeeting::class)->name('calls.lock');
     Route::post('/calls/{staffCall}/guests/{guest}', \App\Actions\Chat\Staff\Meeting\DecideStaffMeetingGuest::class)->name('calls.guests.decide');
     Route::get('/calls', \App\Actions\Chat\Staff\UI\IndexStaffCalls::class)->name('calls.index');
+    Route::get('/access', \App\Actions\Chat\Staff\Access\IndexStaffMessageAccessRequests::class)->name('access.index');
+    Route::post('/access', \App\Actions\Chat\Staff\Access\StoreStaffMessageAccessRequest::class)->name('access.store');
+    Route::get('/access/{staffMessageAccessRequest}', \App\Actions\Chat\Staff\Access\ShowStaffMessageAccessRequest::class)->name('access.show');
+    Route::post('/access/{staffMessageAccessRequest}/approve', \App\Actions\Chat\Staff\Access\DecideStaffMessageAccessRequest::class)->name('access.approve');
+    Route::post('/access/{staffMessageAccessRequest}/end', [\App\Actions\Chat\Staff\Access\DecideStaffMessageAccessRequest::class, 'inEnd'])->name('access.end');
+    Route::get('/access/{staffMessageAccessRequest}/conversations', \App\Actions\Chat\Staff\Access\ViewStaffMessageAccess::class)->name('access.conversations.index');
+    Route::get('/access/{staffMessageAccessRequest}/conversations/{source}/{conversationId}', [\App\Actions\Chat\Staff\Access\ViewStaffMessageAccess::class, 'inConversation'])->where(['source' => 'verba|slack', 'conversationId' => '[0-9]{1,18}'])->name('access.conversations.show');
     Route::get('/settings', \App\Actions\Chat\Staff\UI\IndexVerbaChannelSettings::class)->name('settings.index');
     Route::patch('/settings/channels/{slackChannel}', \App\Actions\Chat\Staff\UpdateVerbaChannelSettings::class)->name('settings.channels.update');
     Route::post('/conversations/{staffConversation}/help', \App\Actions\Chat\Staff\Help\GrantStaffHelp::class)->middleware('throttle:10,1,staff-help-grant')->name('conversations.help.store');

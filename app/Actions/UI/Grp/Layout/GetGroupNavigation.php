@@ -9,6 +9,7 @@
 namespace App\Actions\UI\Grp\Layout;
 
 use App\Models\Chat\StaffCall;
+use App\Models\Chat\StaffMessageAccessRequest;
 use App\Actions\Chat\UI\IndexChatAiAcceptance;
 use App\Actions\Accounting\BankTransaction\UI\IndexBankIncoming;
 use App\Actions\Goods\ProductDevelopment\ProductDevelopmentAccess;
@@ -433,6 +434,15 @@ class GetGroupNavigation
                         'root'    => 'grp.chat.staff.reports',
                         'route'   => [
                             'name' => 'grp.chat.staff.reports',
+                        ],
+                    ]] : []),
+                    ...(StaffMessageAccessRequest::isOwnGroupAdmin($user) ? [[
+                        'label'   => __('Message access'),
+                        'tooltip' => __('Requests to open messages, for legal obligations and formal investigations'),
+                        'icon'    => ['fal', 'fa-user-shield'],
+                        'root'    => 'grp.chat.staff.access.',
+                        'route'   => [
+                            'name' => 'grp.chat.staff.access.index',
                         ],
                     ]] : []),
                     ...($user->authTo(\App\Enums\SysAdmin\Authorisation\GroupPermissionsEnum::VERBA_ADMIN->value) ? [[

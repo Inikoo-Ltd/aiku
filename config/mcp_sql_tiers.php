@@ -76,6 +76,7 @@ return [
         'staff_message_schedules'    => ['text', 'failure_reason'],
         'staff_message_translations' => ['body'],
         'staff_message_stories'      => ['headline', 'blurb'],
+        'staff_message_access_requests' => ['subject_user_id', 'reason_details', 'tell_forbidden', 'tell_forbidden_basis'],
         'slack_messages'             => ['text', 'data', 'search_vector'],
         'slack_message_versions'     => ['text', 'data'],
         'slack_files'                => ['name', 'data'],
