@@ -53,6 +53,7 @@ const props = defineProps<{
         message: string
         opening_line: string
         show_opening_line: boolean
+        whatsapp_keep_window_open: boolean
         update_route: { name: string; parameters: Record<string, any> }
     } | null
     emailFooters: {
@@ -102,6 +103,7 @@ const shopTemplatesRoute = (shop: { organisation_slug: string; slug: string }) =
 const outOfHoursForm = useForm({
     message: props.outOfHours?.message ?? "",
     opening_line: props.outOfHours?.show_opening_line ?? true,
+    whatsapp_keep_window_open: props.outOfHours?.whatsapp_keep_window_open ?? false,
 })
 
 const outOfHoursPreview = computed(() => {
@@ -293,6 +295,14 @@ const saveCouriers = () => {
         <div>
             <div class="text-sm font-medium text-gray-700">{{ ctrans("Example of the email") }}</div>
             <div class="mt-1 whitespace-pre-line rounded border border-gray-200 bg-gray-50 p-4 text-sm text-gray-700">{{ outOfHoursPreview }}</div>
+        </div>
+
+        <div class="flex items-start gap-2 border-t border-gray-200 pt-5">
+            <Checkbox v-model="outOfHoursForm.whatsapp_keep_window_open" inputId="whatsapp-keep-window-open" binary class="mt-0.5" />
+            <label for="whatsapp-keep-window-open" class="text-sm text-gray-700">
+                <span class="font-medium">{{ ctrans("Keep WhatsApp chats open until we are back") }}</span>
+                <span class="block text-gray-500">{{ ctrans("A customer still waiting for us is asked, shortly before WhatsApp's 24 hours run out, if they want our team to reply when we open, with Yes and No buttons. A tap keeps the chat open, so you can answer with a normal message instead of a template.") }}</span>
+            </label>
         </div>
 
         <Button

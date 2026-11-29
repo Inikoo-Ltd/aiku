@@ -1146,3 +1146,112 @@ test('the order number a customer gave is found however they wrote it, and their
         ->and($claimDetails::onlyRecentOrder($this->customer))->toBe($theirs->reference)
         ->and($claimDetails::onlyRecentOrder($stranger))->toBeNull();
 });
+
+test('a waiting WhatsApp chat whose window closes out of hours is asked Yes or No before it closes, twice at most, never after No', function () {
+    config(['chat.out_of_hours_reply' => true]);
+    $schedule = outOfHoursTestSchedule($this->shop);
+    $this->shop->update(['settings' => array_merge($this->shop->settings ?? [], ['whatsapp' => ['phone_number_id' => '123']])]);
+    $this->organisation->update(['settings' => array_merge($this->organisation->settings ?? [], ['meta' => ['access_key' => 'token']])]);
+    \Illuminate\Support\Facades\Http::fake(['*' => \Illuminate\Support\Facades\Http::response(['messages' => [['id' => 'wamid.nudge'.Str::random(6)]]])]);
+
+    $keep  = \App\Actions\Chat\Whatsapp\KeepWhatsappWindowOpen::make();
+    $at    = fn (string $time) => \Illuminate\Support\Carbon::setTestNow(\Illuminate\Support\Carbon::parse($time, 'Europe/London'));
+    $write = function (\App\Models\Chat\MetaChatSession $session, string $text, ?string $buttonId = null) {
+        $session->messages()->create([
+            'meta_channel_id' => $session->meta_channel_id,
+            'message_type'    => ChatMessageTypeEnum::TEXT,
+            'sender_type'     => ChatSenderTypeEnum::GUEST,
+            'message_text'    => $text,
+            'metadata'        => $buttonId ? ['wa_type' => 'interactive', 'wa_payload' => ['type' => 'button_reply', 'button_reply' => ['id' => $buttonId, 'title' => $text]]] : null,
+        ]);
+        $session->update(['last_visitor_message_at' => now()]);
+    };
+    $read = fn (\App\Models\Chat\MetaChatSession $session, string $act) => $session->update(['metadata' => array_merge($session->refresh()->metadata ?? [], [\App\Actions\Chat\ChatSession\ClassifyChatTurn::KEY => [
+        'message_at' => $session->messages()->latest('id')->value('created_at')->toISOString(),
+        'answers'    => ['act' => ['choice' => $act, 'probability' => 0.95]],
+    ]])]);
+
+    $at('2026-09-25 15:00');
+    $friday = noiseTestWhatsappSession($this->shop->fresh(), '+447500000610', 'Can you change the delivery address on my order?');
+
+    \App\Actions\Chat\UpdateShopOutOfHoursMessage::make()->handle($this->shop->fresh(), ['message' => null, 'whatsapp_keep_window_open' => true]);
+    $at('2026-09-26 13:30');
+    expect($keep->handle())->toBe([]);
+    $read($friday, 'informing');
+    expect($keep->handle())->toBe([]);
+    \App\Actions\Chat\UpdateShopOutOfHoursMessage::make()->handle($this->shop->fresh(), ['message' => null, 'whatsapp_keep_window_open' => false]);
+    $read($friday, 'asking');
+
+    $at('2026-09-26 13:30');
+    expect($keep->handle())->toBe([]);
+
+    \App\Actions\Chat\UpdateShopOutOfHoursMessage::make()->handle($this->shop->fresh(), ['message' => null, 'whatsapp_keep_window_open' => true]);
+
+    $at('2026-09-26 12:00');
+    expect($keep->handle())->toBe([]);
+
+    $at('2026-09-26 13:30');
+    expect($keep->handle())->toBe([$friday->id])
+        ->and($keep->handle())->toBe([]);
+
+    $nudge = $friday->messages()->where('sender_type', ChatSenderTypeEnum::SYSTEM)->sole();
+    expect($nudge->message_text)->toStartWith("We're closed now and open again from 10am on Monday (BST). Would you like our team to reply to you then?")
+        ->toContain('If you have an order number or a photo')
+        ->and($nudge->metadata['wa_buttons'])->toBe(['Yes, please', 'No, thanks'])
+        ->and($friday->refresh()->last_agent_message_at)->toBeNull();
+
+    \Illuminate\Support\Facades\Http::assertSent(fn ($request) => $request['type'] === 'interactive'
+        && $request['interactive']['type'] === 'button'
+        && $request['interactive']['action']['buttons'][0]['reply'] === ['id' => \App\Actions\Chat\Whatsapp\KeepWhatsappWindowOpen::YES, 'title' => 'Yes, please']);
+
+    $at('2026-09-26 14:00');
+    $write($friday, 'Yes, please', \App\Actions\Chat\Whatsapp\KeepWhatsappWindowOpen::YES);
+    expect(\App\Actions\Chat\ChatSession\SendOutOfHoursReply::make()->handle($friday->refresh()))->toBeFalse();
+
+    $at('2026-09-27 12:30');
+    expect($keep->handle())->toBe([$friday->id])
+        ->and($friday->messages()->where('sender_type', ChatSenderTypeEnum::SYSTEM)->latest('id')->first()->message_text)
+        ->toBe('Thank you. Our team is back from 10am tomorrow (BST). Do you still need us to reply then?');
+
+    $at('2026-09-27 12:40');
+    $write($friday, 'Yes, please', \App\Actions\Chat\Whatsapp\KeepWhatsappWindowOpen::YES);
+    $at('2026-09-28 10:30');
+    $friday->update(['last_visitor_message_at' => \Illuminate\Support\Carbon::parse('2026-09-27 09:00', 'Europe/London')]);
+    expect($keep->ask($friday->refresh()))->toBeFalse();
+
+    $at('2026-09-26 09:00');
+    $saturday = noiseTestWhatsappSession($this->shop->fresh(), '+447500000611', 'Two of the candles arrived broken');
+    $read($saturday, 'asking');
+
+    $at('2026-09-26 20:00');
+    expect($keep->handle())->toBe([]);
+    $at('2026-09-26 20:40');
+    expect($keep->handle())->toBe([$saturday->id]);
+
+    $at('2026-09-26 21:00');
+    $write($saturday, 'No, thanks', \App\Actions\Chat\Whatsapp\KeepWhatsappWindowOpen::NO);
+    $at('2026-09-27 19:30');
+    expect($keep->handle())->toBe([]);
+
+    $write($saturday, 'Thanks a lot!');
+    $read($saturday, 'closing');
+    $at('2026-09-28 08:30');
+    expect(\App\Actions\Chat\Whatsapp\KeepWhatsappWindowOpen::customerIsDone($saturday->refresh()))->toBeTrue();
+
+    $answered = noiseTestWhatsappSession($this->shop->fresh(), '+447500000612', 'Where is my order?');
+    $answered->update(['last_visitor_message_at' => \Illuminate\Support\Carbon::parse('2026-09-26 15:00', 'Europe/London'), 'last_agent_message_at' => \Illuminate\Support\Carbon::parse('2026-09-26 15:10', 'Europe/London')]);
+    expect(\App\Actions\Chat\Whatsapp\KeepWhatsappWindowOpen::qualifies($answered->refresh()))->toBeFalse();
+
+    foreach (glob(lang_path('*.json')) as $file) {
+        foreach (['Yes, please', 'No, thanks'] as $title) {
+            expect(mb_strlen(__($title, [], basename($file, '.json'))))->toBeLessThanOrEqual(20);
+        }
+    }
+
+    \App\Actions\Chat\UpdateShopOutOfHoursMessage::make()->handle($this->shop->fresh(), ['message' => null, 'whatsapp_keep_window_open' => false]);
+    foreach ([$friday, $saturday, $answered] as $session) {
+        $session->messages()->forceDelete();
+        $session->forceDelete();
+    }
+    outOfHoursTestCleanUp($schedule);
+});

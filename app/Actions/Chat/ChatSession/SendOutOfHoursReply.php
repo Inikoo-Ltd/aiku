@@ -10,6 +10,7 @@ namespace App\Actions\Chat\ChatSession;
 
 use App\Actions\Chat\MetaChatSession\SendMetaChatGreeting;
 use App\Actions\Chat\Reports\IsWithinWorkingHours;
+use App\Actions\Chat\Whatsapp\KeepWhatsappWindowOpen;
 use App\Actions\Helpers\AI\AskToAi;
 use App\Actions\Comms\Mailbox\ProcessInboundEmail;
 use App\Actions\Comms\Mailbox\SendChatMessageByGmail;
@@ -72,6 +73,7 @@ class SendOutOfHoursReply implements ShouldBeUnique
             || $chatSession->is_rubbish
             || ($chatSession instanceof ChatSession && ($chatSession->is_carrier || $chatSession->is_colleague))
             || IsChatStaffed::run($shop)
+            || ($chatSession instanceof MetaChatSession && KeepWhatsappWindowOpen::latestIsTap($chatSession))
             || $this->lastAgentMessageAt($chatSession)?->gt(now()->subHour())) {
             return false;
         }
@@ -344,7 +346,7 @@ class SendOutOfHoursReply implements ShouldBeUnique
      * Said the way a person would, in the shop's own time: from 8am today, from 8am tomorrow,
      * from 8am on Monday, and the full date only when it is more than a week away.
      */
-    private function whenWeOpen(Carbon $opens, string $timezone, ?string $locale): string
+    public function whenWeOpen(Carbon $opens, string $timezone, ?string $locale): string
     {
         $locale   = $locale ?? 'en';
         $daysAway = (int) now($timezone)->startOfDay()->diffInDays($opens->copy()->startOfDay());

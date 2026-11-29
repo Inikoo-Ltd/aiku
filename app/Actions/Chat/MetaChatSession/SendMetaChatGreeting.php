@@ -28,7 +28,10 @@ class SendMetaChatGreeting
     use AsAction;
     use WithWhatsappCredentials;
 
-    public function handle(MetaChatSession $metaChatSession, ?string $text = null, string $onceKey = 'greeted_at', bool $once = true): bool
+    /**
+     * @param  array<string, string>  $buttons  reply buttons, id => title (at most 3, titles up to 20 characters), sent as WhatsApp's interactive button message
+     */
+    public function handle(MetaChatSession $metaChatSession, ?string $text = null, string $onceKey = 'greeted_at', bool $once = true, array $buttons = []): bool
     {
         if (($once && data_get($metaChatSession->metadata, $onceKey)) || !$metaChatSession->can_send_non_template_message) {
             return false;
@@ -45,6 +48,7 @@ class SendMetaChatGreeting
         if ($this->isWhatsappSendHeldLocally('chat greeting', [
             'meta_chat_session_id' => $metaChatSession->id,
             'message_text'         => $text,
+            'buttons'              => $buttons,
         ])) {
             return false;
         }
@@ -56,8 +60,17 @@ class SendMetaChatGreeting
         $response = Http::withToken($accessToken)->post($this->whatsappEndpoint($phoneNumberId.'/messages'), [
             'messaging_product' => 'whatsapp',
             ...$metaChatSession->whatsappRecipient(),
-            'type'              => 'text',
-            'text'              => ['body' => $text],
+            ...($buttons ? [
+                'type'        => 'interactive',
+                'interactive' => [
+                    'type'   => 'button',
+                    'body'   => ['text' => $text],
+                    'action' => ['buttons' => collect($buttons)->map(fn (string $title, string $id) => ['type' => 'reply', 'reply' => ['id' => $id, 'title' => $title]])->values()->all()],
+                ],
+            ] : [
+                'type' => 'text',
+                'text' => ['body' => $text],
+            ]),
         ]);
 
         if ($response->failed()) {
@@ -69,7 +82,7 @@ class SendMetaChatGreeting
             'message_type'    => ChatMessageTypeEnum::TEXT,
             'sender_type'     => ChatSenderTypeEnum::SYSTEM,
             'message_text'    => $text,
-            'metadata'        => ['wa_status' => 'sent', $onceKey => true],
+            'metadata'        => array_filter(['wa_status' => 'sent', $onceKey => true, 'wa_buttons' => array_values($buttons)]),
         ]);
 
         BroadcastRealtimeMetaChat::dispatch($metaChatMessage->fresh(['attachment', 'metaChatSession']));

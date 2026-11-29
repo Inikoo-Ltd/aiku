@@ -1784,6 +1784,15 @@ class Kernel extends ConsoleKernel
             );
 
             $this->logSchedule(
+                $schedule->command('chat:keep-whatsapp-window-open')->everyTenMinutes()->timezone('UTC')->onOneServer()->withoutOverlapping(9)->sentryMonitor(
+                    monitorSlug: 'KeepWhatsappWindowOpen',
+                ),
+                name: 'KeepWhatsappWindowOpen',
+                type: 'command',
+                scheduledAt: now()->format('H:i')
+            );
+
+            $this->logSchedule(
                 $schedule->command('chat:edit-stories')->everyThirtyMinutes()->timezone('UTC')->onOneServer()->withoutOverlapping(25)->sentryMonitor(
                     monitorSlug: 'EditStaffMessageStories',
                 ),
