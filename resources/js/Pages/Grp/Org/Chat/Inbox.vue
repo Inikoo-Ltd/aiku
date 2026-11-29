@@ -495,6 +495,7 @@ const mapSession = (s: SessionAPI): Contact => ({
     noise: (s as any).noise ?? null,
     claim: (s as any).claim ?? null,
     promise: (s as any).promise ?? null,
+    whatsapp_window_closes_at: (s as any).whatsapp_window_closes_at ?? null,
     urgent: (s as any).urgent ?? null,
     assistant_hand_over: (s as any).assistant_hand_over ?? null,
     waiting_until: (s as any).waiting_until ?? null,

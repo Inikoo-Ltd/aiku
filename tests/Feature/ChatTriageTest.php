@@ -933,6 +933,7 @@ test('a WhatsApp message out of hours is answered once per wait with when the sh
     $closed = $session->messages()->where('sender_type', ChatSenderTypeEnum::SYSTEM)->sole();
 
     expect($closed->message_text)->toContain('will reply from 10am on Monday.')
+        ->toEndWith('If you send us your order number, a photo or anything else that helps, our team can answer you faster.')
         ->and($session->refresh()->last_agent_message_at)->toBeNull();
 
     // An agent answers just before closing: still taken to be there half an hour later.

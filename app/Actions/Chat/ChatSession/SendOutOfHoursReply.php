@@ -101,7 +101,8 @@ class SendOutOfHoursReply implements ShouldBeUnique
         }
 
         $kind = $claimLines === null ? ChatAutomationKindEnum::OUT_OF_HOURS : ChatAutomationKindEnum::CLAIM_DETAILS;
-        $text = $this->text($shop, !$replied, $claimLines, $this->hasSaidWhatTheyNeed($chatSession, $details['text']), $byEmail);
+        $askForDetails = $chatSession instanceof MetaChatSession && !$details['order_reference'] && !$details['photos'];
+        $text          = $this->text($shop, !$replied, $claimLines, $this->hasSaidWhatTheyNeed($chatSession, $details['text']), $byEmail, $askForDetails);
 
         SetChatSessionMetadata::run($chatSession, array_filter([
             self::SENT_KEY  => now()->toISOString(),
@@ -301,7 +302,7 @@ class SendOutOfHoursReply implements ShouldBeUnique
      *
      * @param  array<int, string>|null  $claimLines
      */
-    public function text(Shop $shop, bool $closedLine, ?array $claimLines, bool $saidWhatTheyNeed, bool $byEmail = false): string
+    public function text(Shop $shop, bool $closedLine, ?array $claimLines, bool $saidWhatTheyNeed, bool $byEmail = false, bool $askForDetails = false): string
     {
         $locale = $shop->language?->code;
         $next   = IsWithinWorkingHours::make()->nextOpening($shop, now());
@@ -322,6 +323,10 @@ class SendOutOfHoursReply implements ShouldBeUnique
                 $toldUs                       => __('Thank you for your message. We are closed at the moment and will reply :when.', $when, $locale),
                 default                       => __('Thank you for your message. We are closed at the moment and will reply :when. Please tell us how we can help and we will pick it up first thing.', $when, $locale),
             };
+        }
+
+        if ($closedLine && $askForDetails && $saidWhatTheyNeed && $claimLines === null) {
+            $parts[] = __('If you send us your order number, a photo or anything else that helps, our team can answer you faster.', [], $locale);
         }
 
         if ($claimLines !== null) {

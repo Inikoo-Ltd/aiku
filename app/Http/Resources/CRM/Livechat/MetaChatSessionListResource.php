@@ -87,6 +87,8 @@ class MetaChatSessionListResource extends JsonResource
             ];
         }
 
+        $windowClosesAt = $this->resource->whatsapp_window_closes_at;
+
         return [
             'id' => $this->id,
             'ulid' => $this->ulid,
@@ -186,7 +188,8 @@ class MetaChatSessionListResource extends JsonResource
 
             'unread_count' => (int) ($this->unread_count ?? 0),
 
-            'can_send_non_template_message' => $this->resource->can_send_non_template_message,
+            'can_send_non_template_message' => $windowClosesAt?->isFuture() ?? false,
+            'whatsapp_window_closes_at'     => $windowClosesAt?->toIso8601String(),
 
             'message_count' => $this->relationLoaded('messages')
                 ? $this->messages->count()

@@ -639,7 +639,9 @@ test('the WhatsApp reply window counts down from the customer message and our re
 
     $session->refresh();
     expect($session->can_send_non_template_message)->toBeTrue()
-        ->and($session->whatsapp_window_seconds_left)->toBe(60);
+        ->and($session->whatsapp_window_seconds_left)->toBe(60)
+        ->and(\App\Http\Resources\CRM\Livechat\MetaChatSessionListResource::make($session)->resolve()['whatsapp_window_closes_at'])
+        ->toBe($customerSaidAt->copy()->addDay()->toIso8601String());
 
     $this->travel(61)->seconds();
 

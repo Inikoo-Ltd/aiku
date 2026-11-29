@@ -36,6 +36,28 @@ const colleagueOn = (ulid: string) => chatColleaguesOn(ulid)[0]
 /** Time-based labels read the page's minute clock, as Vue does not track the time itself. */
 const waitingLabel = (at: string) => ctx.minuteClock && waitingLeft(at)
 const promiseLabel = (at: string) => ctx.minuteClock && ctx.formatPromiseTime(at)
+
+const WINDOW_WARNING_MINUTES = 240
+const WINDOW_URGENT_MINUTES = 60
+
+/** A WhatsApp chat still waiting for us whose 24 hours for a free reply are about to run out. */
+const closingWindow = (c: Contact) => {
+    if (!ctx.minuteClock || !c.whatsapp_window_closes_at || !c.is_unanswered || c.status === "closed" || c.waiting_until) return null
+
+    const minutes = Math.ceil((new Date(c.whatsapp_window_closes_at).getTime() - Date.now()) / 60000)
+    if (minutes <= 0 || minutes > WINDOW_WARNING_MINUTES) return null
+
+    const time = minutes >= 60
+        ? ctrans(":hours h :minutes m", { hours: Math.floor(minutes / 60), minutes: minutes % 60 })
+        : ctrans(":minutes m", { minutes })
+
+    return {
+        label: ctrans(":time left", { time }),
+        class: minutes < WINDOW_URGENT_MINUTES ? "bg-red-600 text-white" : "bg-amber-300 text-gray-900",
+    }
+}
+
+const closingWindowTooltip = () => ctrans("WhatsApp allows a free reply only for 24 hours after the customer's last message. After that only an approved template can be sent.")
 </script>
 
 <template>
@@ -104,6 +126,10 @@ const promiseLabel = (at: string) => ctx.minuteClock && ctx.formatPromiseTime(at
                     :data-tooltip="ctrans('The customer wrote last and nobody has replied yet, even if a colleague opened it.')"
                     class="shrink-0 rounded bg-amber-50 px-1.5 text-[11px] font-medium text-amber-700">
                     {{ ctrans("Unanswered") }}
+                </span>
+                <span v-for="closing in [closingWindow(c)].filter(Boolean)" :key="closing!.label" :data-tooltip="closingWindowTooltip()"
+                    class="shrink-0 whitespace-nowrap rounded px-1.5 text-[11px] font-bold" :class="closing!.class">
+                    ⌛ {{ closing!.label }}
                 </span>
                 <span v-if="colleagueOn(c.ulid)" :data-tooltip="colleagueOn(c.ulid)!.mode === 'writing' ? ctrans(':name is writing a reply to this conversation', { name: colleagueOn(c.ulid)!.name }) : ctrans(':name has this conversation open', { name: colleagueOn(c.ulid)!.name })"
                     class="inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-bold"
@@ -246,6 +272,10 @@ const promiseLabel = (at: string) => ctx.minuteClock && ctx.formatPromiseTime(at
                         :data-tooltip="ctrans('The customer wrote last and nobody has replied yet, even if a colleague opened it.')"
                         class="shrink-0 max-w-full rounded bg-amber-50 px-1 font-medium text-amber-700">
                         {{ ctrans("Unanswered") }}
+                    </span>
+                    <span v-for="closing in [closingWindow(c)].filter(Boolean)" :key="closing!.label" :data-tooltip="closingWindowTooltip()"
+                        class="shrink-0 whitespace-nowrap rounded px-1 font-bold" :class="closing!.class">
+                        ⌛ {{ closing!.label }}
                     </span>
                     <span v-if="c.agent?.name" class="truncate">
                         {{ c.agent.name.split(' ')[0] }}

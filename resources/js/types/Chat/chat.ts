@@ -136,6 +136,7 @@ export interface Contact {
 	customer_suggestion?: { label: string; basis: string | null; customer: { name: string | null; email: string | null; reference: string | null } | null; hint: string | null } | null
 	noise?: { label: string; note: string | null; source: string | null; automatic: boolean } | null
 	promise?: { at: string; overdue: boolean } | null
+	whatsapp_window_closes_at?: string | null
 	urgent?: "cancel_order" | "hold_order" | "change_address" | "delivery_instruction" | null
 	assistant_hand_over?: {
 		reason: string
