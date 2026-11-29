@@ -33,7 +33,8 @@ import DeskMessageEditor, { type DeskPerson } from "@/Components/Messaging/DeskM
 import DeskMessageToolbar, { type DeskToolbarMenuItem } from "@/Components/Messaging/DeskMessageToolbar.vue"
 import { STAFF_MESSAGE_COUNT_SHOWN_FROM, STAFF_MESSAGE_MAX_CHARACTERS, staffMessageCharacters } from "@/Components/Messaging/staffMessageLimit"
 import { useLocaleStore } from "@/Stores/locale"
-import { faTasks, faCommentDots, faFolder, faBell } from "@fal"
+import { faTasks, faCommentDots, faFolder, faBell, faBellSlash } from "@fal"
+import StaffTeamCrest from "@/Components/Messaging/Team/StaffTeamCrest.vue"
 import { faPhone, faPhoneSlash, faVideo, faDesktop } from "@fal"
 import StaffHelpGrantButton from "@/Components/Messaging/Help/StaffHelpGrantButton.vue"
 import ChatWallpaperButton from "@/Components/Messaging/ChatWallpaperButton.vue"
@@ -68,7 +69,7 @@ const emit = defineEmits<{
 
 const store = useStaffMessaging()
 const calls = useStaffCalls()
-library.add(faPhone, faPhoneSlash, faVideo, faDesktop, faTasks, faCommentDots, faFolder, faBell)
+library.add(faPhone, faPhoneSlash, faVideo, faDesktop, faTasks, faCommentDots, faFolder, faBell, faBellSlash)
 
 const isDesk = computed(() => !!props.desk)
 
@@ -746,7 +747,8 @@ const onReactionPick = (emoji: string) => {
             <button v-if="fullScreen && !embedded" :aria-label="ctrans('Back')" class="p-2 -ml-2" :class="isDesk ? 'text-[var(--vx-head-muted,#4b5563)]' : 'text-gray-600'" @click="emit('back')">
                 <FontAwesomeIcon icon="fal fa-chevron-left" fixed-width aria-hidden="true" />
             </button>
-            <div class="relative h-7 w-7 shrink-0">
+            <StaffTeamCrest v-if="conversation.team" :name="conversation.name" :crest="conversation.team.crest" :logo="conversation.team.logo" :region="conversation.team.region" :size="28" />
+            <div v-else class="relative h-7 w-7 shrink-0">
                 <div class="h-full w-full rounded-full overflow-hidden" :class="fullScreen ? 'bg-gray-200' : 'bg-[var(--chat-line)]'">
                     <Image v-if="displayAvatar" :src="displayAvatar" :alt="displayName" image-cover />
                     <span v-else class="flex items-center justify-center h-full text-xs" :class="fullScreen ? 'text-gray-600' : 'text-[var(--chat-text)]'">{{ displayName?.[0] }}</span>
@@ -756,7 +758,8 @@ const onReactionPick = (emoji: string) => {
             <div class="flex-1 min-w-0">
                 <div class="text-sm font-medium truncate" :class="fullScreen ? (isDesk ? 'text-[var(--vx-head-text,#111827)]' : '') : 'text-[var(--chat-text)]'">{{ displayName }}</div>
                 <div class="text-xs h-4" :class="fullScreen ? (isDesk ? 'text-[var(--vx-head-muted,#6b7280)]' : 'text-gray-500') : 'text-[var(--chat-muted)]'">
-                    <span v-if="lastSeenAt && !isOnline">{{ ctrans('Last seen') }} {{ formatDistanceToNow(new Date(lastSeenAt), { addSuffix: true }) }}</span>
+                    <span v-if="conversation.team" v-tooltip="ctrans('Everyone with the team\'s job positions is in. Nobody joins, is invited or leaves by hand.')">{{ ctrans("V·Team · :count members", { count: conversation.participants.length }) }}</span>
+                    <span v-else-if="lastSeenAt && !isOnline">{{ ctrans('Last seen') }} {{ formatDistanceToNow(new Date(lastSeenAt), { addSuffix: true }) }}</span>
                     <span v-else-if="conversation.type === 'dm' && isOnline">{{ isIdle ? ctrans('Idle') : ctrans('Active') }}</span>
                     <span v-else-if="conversation.context_url" class="flex min-w-0 items-center gap-1.5">
                         <a :href="conversation.context_url" class="truncate" :class="fullScreen ? (isDesk ? 'text-[var(--vx-head-accent,var(--app-accent-strong))] hover:underline' : 'text-[--app-accent-strong] hover:underline') : 'text-[var(--chat-accent)] hover:underline'">{{ conversation.context_label }}</a>
@@ -838,6 +841,17 @@ const onReactionPick = (emoji: string) => {
                 :is-set="!!conversation.wallpaper_is_set"
                 :button-class="fullScreen ? 'text-gray-600 hover:bg-gray-100' : 'text-[var(--chat-muted)] hover:text-[var(--chat-text)]'"
                 @saved="onWallpaperSaved" />
+            <button
+                v-if="conversation.team && !conversation.my_left_at && !embedded"
+                type="button"
+                v-tooltip="conversation.is_muted ? ctrans('Unmute this V·Team') : ctrans('Mute this V·Team: no sound, pop-up or unread count')"
+                :aria-label="conversation.is_muted ? ctrans('Unmute this V·Team') : ctrans('Mute this V·Team')"
+                :aria-pressed="!!conversation.is_muted"
+                class="p-2"
+                :class="fullScreen ? (isDesk ? 'text-[var(--vx-head-muted,#4b5563)] hover:bg-black/5' : 'text-gray-600 hover:bg-gray-100') : 'text-[var(--chat-muted)] hover:text-[var(--chat-text)]'"
+                @click="store.toggleMute(conversation.ulid)">
+                <FontAwesomeIcon :icon="conversation.is_muted ? 'fal fa-bell-slash' : 'fal fa-bell'" fixed-width aria-hidden="true" />
+            </button>
             <slot name="header-actions" />
             <button
                 v-if="taskInfo && !embedded"

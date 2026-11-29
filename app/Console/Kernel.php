@@ -1946,6 +1946,8 @@ class Kernel extends ConsoleKernel
             );
 
             $schedule->command('verba:send-due')->everyMinute()->onOneServer()->withoutOverlapping(5);
+            $schedule->command('verba:sync-teams')->everyFiveMinutes()->onOneServer()->withoutOverlapping(10);
+            $schedule->command('verba:close-team-votes')->everyFiveMinutes()->onOneServer()->withoutOverlapping(10);
 
             $this->logSchedule(
                 $schedule->command('slack:sync-public-channels --history --catch-up')->dailyAt('02:40')->timezone('UTC')->onOneServer()->withoutOverlapping(180)->sentryMonitor(

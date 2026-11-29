@@ -105,6 +105,8 @@ export interface StaffConversation {
     wallpaper?: { pattern: string | null; colour: string | null } | null
     wallpaper_is_set?: boolean
     slack_direct_url?: string | null
+    is_muted?: boolean
+    team?: { region: string | null; crest: { colour?: string; icon?: string | null; initials?: string | null }; logo: object | null; is_archived: boolean } | null
 }
 
 export interface StaffConversationTask {
@@ -187,7 +189,7 @@ const readShowHiddenChats = () => {
     }
 }
 
-export const isAlerting = (conversation: StaffConversation) => conversation.has_mention || (conversation.type === "dm" && !isWorkThread(conversation))
+export const isAlerting = (conversation: StaffConversation) => !conversation.is_muted && (conversation.has_mention || (conversation.type === "dm" && !isWorkThread(conversation)))
 
 export const useStaffMessaging = defineStore("staff-messaging", {
     state: () => ({
@@ -206,7 +208,7 @@ export const useStaffMessaging = defineStore("staff-messaging", {
     }),
 
     getters: {
-        totalUnread: (state) => state.conversations.reduce((sum, c) => sum + (c.unread_count || 0), 0),
+        totalUnread: (state) => state.conversations.reduce((sum, c) => sum + (c.is_muted ? 0 : c.unread_count || 0), 0),
         alertingUnread: (state) => state.conversations.reduce((sum, c) => sum + (isAlerting(c) ? c.unread_count || 0 : 0), 0),
         openWindowsVisible: (state) => state.openWindows.filter((w) => !w.minimised),
         openWindowsMinimised: (state) => state.openWindows.filter((w) => w.minimised),
@@ -741,7 +743,7 @@ export const useStaffMessaging = defineStore("staff-messaging", {
                 this.fetchConversations().then(() => {
                     const fetched = this.conversationByUlid(ulid)
                     if (fetched && message.user_id !== myId) {
-                        if (alertWayIsOn("colleague", "popup")) this.showAsBubble(ulid)
+                        if (alertWayIsOn("colleague", "popup") && !conversation.is_muted) this.showAsBubble(ulid)
                         if (isAlerting(fetched)) alertMessage()
                     }
                 })
@@ -780,7 +782,7 @@ export const useStaffMessaging = defineStore("staff-messaging", {
 
                 if (!isOpen && !isQuietCallEntry) {
                     conversation.unread_count = (conversation.unread_count || 0) + 1
-                    if (alertWayIsOn("colleague", "popup")) this.showAsBubble(ulid)
+                    if (alertWayIsOn("colleague", "popup") && !conversation.is_muted) this.showAsBubble(ulid)
                 }
                 if (isMentioned) {
                     conversation.has_mention = true
@@ -790,6 +792,18 @@ export const useStaffMessaging = defineStore("staff-messaging", {
                 if (isAlerting(conversation) && !isSeen && !isQuietCallEntry) {
                     alertMessage()
                 }
+            }
+        },
+
+        async toggleMute(ulid: string) {
+            const conversation = this.conversationByUlid(ulid)
+            if (!conversation) return
+            const isMuted = !conversation.is_muted
+            conversation.is_muted = isMuted
+            try {
+                await axios.post(route("grp.chat.staff.conversations.mute", ulid), { is_muted: isMuted })
+            } catch {
+                conversation.is_muted = !isMuted
             }
         },
 

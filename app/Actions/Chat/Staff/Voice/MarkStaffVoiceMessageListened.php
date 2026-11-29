@@ -35,7 +35,7 @@ class MarkStaffVoiceMessageListened
 
     public function asController(StaffMessage $staffMessage, ActionRequest $request): Response
     {
-        abort_unless($staffMessage->isVoice() && ShowStaffVoiceMessageAudio::mayHear($staffMessage, $request->user()), 404);
+        abort_unless($staffMessage->isVoice() && $staffMessage->isReadableBy($request->user()), 404);
 
         $this->handle($staffMessage, $request->user());
 

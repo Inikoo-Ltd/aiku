@@ -152,6 +152,26 @@ class StaffConversationResource extends JsonResource
             'unread_count'    => (int) ($this->unread_count ?? 0),
             'has_mention'     => (bool) ($this->has_mention ?? false),
             'slack_direct_url' => $this->slackDirectUrl($viewer, $request),
+            'is_muted'        => (bool) $myPivot?->muted_at,
+            'team'            => $this->team(),
+        ];
+    }
+
+    /**
+     * @return array{region: string|null, crest: array<string, string>, logo: mixed, is_archived: bool}|null
+     */
+    protected function team(): ?array
+    {
+        if (!$this->resource->isTeam()) {
+            return null;
+        }
+        $logoOwner = $this->image_id ? $this->resource : ($this->team_parent_id ? StaffConversation::find($this->team_parent_id) : null);
+
+        return [
+            'region'      => $this->team_region,
+            'crest'       => $this->crest ?: (object) [],
+            'logo'        => $logoOwner?->image_id ? $logoOwner->imageSources(96, 96) : null,
+            'is_archived' => $this->team_archived_at !== null,
         ];
     }
 }

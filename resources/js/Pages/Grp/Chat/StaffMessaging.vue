@@ -19,6 +19,8 @@ import { faStar as faStarSolid } from "@fas"
 import { faSlack } from "@fortawesome/free-brands-svg-icons"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import MessagingConversation from "@/Components/Messaging/MessagingConversation.vue"
+import StaffTeamRoom from "@/Components/Messaging/Team/StaffTeamRoom.vue"
+import StaffDeskRoom from "@/Components/Messaging/StaffDeskRoom.vue"
 import StaffProfileCard from "@/Components/Messaging/StaffProfileCard.vue"
 import DeskSidebarRow from "@/Components/Messaging/DeskSidebarRow.vue"
 import { draftChannelIds } from "@/Components/Messaging/deskDrafts"
@@ -446,8 +448,11 @@ const homeTab = computed(() => (isChannelsTab.value ? "desks" : "directs"))
 const isNothingSelected = computed(() => !selectedUlid.value && !showSlackChannel.value)
 const homeRoute = computed(() => route(isGroupsRoute.value ? "grp.chat.staff.groups.index" : isChannelsTab.value ? "grp.chat.staff.slack.index" : "grp.chat.staff.index"))
 const tabConversations = computed(() => isChannelsTab.value
-    ? (isGroups.value ? messagingConversations.value.filter((conversation) => isVerbration(conversation)) : [])
+    ? (isGroups.value ? messagingConversations.value.filter((conversation) => isVerbration(conversation) && !conversation.team) : [])
     : messagingConversations.value.filter((conversation) => !isVerbration(conversation)))
+const teamConversations = computed(() => (isChannelsTab.value
+    ? messagingConversations.value.filter((conversation) => conversation.team && !conversation.team.is_archived && !conversation.my_left_at && (!filterText.value || matchesFilter(conversationTitle(conversation))))
+    : []))
 const isNewVerbrationOpen = ref(false)
 const directoryMode = ref<"browse" | "create" | null>(null)
 const isPrivateConsentOpen = ref(false)
@@ -620,6 +625,25 @@ onUnmounted(() => {
                         <p>{{ ctrans("Public Slack channels show here once your aiku account is linked to your Slack account by the same email address.") }}</p>
                     </div>
     
+                    <section v-if="teamConversations.length" class="mt-1 mb-3">
+                        <div class="flex h-7 items-center pr-2">
+                            <button type="button" class="flex flex-1 items-center gap-x-1 rounded px-2 py-0.5 text-left hover:bg-[var(--desk-hover)]" :aria-expanded="!isCollapsed('teams')" @click="toggleSection('teams')">
+                                <FontAwesomeIcon icon="fal fa-caret-down" class="text-xs transition-transform" :class="isCollapsed('teams') && '-rotate-90'" fixed-width aria-hidden="true" />
+                                <span>{{ ctrans("V·Teams") }}</span>
+                            </button>
+                        </div>
+                        <DeskSidebarRow
+                            v-for="conversation in teamConversations.filter((team) => !isCollapsed('teams') || selectedUlid === team.ulid || (team.unread_count > 0 && !team.is_muted))"
+                            :key="'team-' + conversation.ulid"
+                            :label="conversation.name ?? ''"
+                            :team="conversation.team"
+                            :unread="conversation.is_muted ? 0 : conversation.unread_count"
+                            :is-active="selectedUlid === conversation.ulid"
+                            :is-muted="conversation.is_muted"
+                            no-star
+                            @select="selectConversation(conversation.ulid)" />
+                    </section>
+
                     <section v-if="hasStarred" class="mt-1 mb-3">
                         <div class="flex h-7 items-center pr-2">
                             <button type="button" class="flex flex-1 items-center gap-x-1 rounded px-2 py-0.5 text-left hover:bg-[var(--desk-hover)]" :aria-expanded="!isCollapsed('starred')" @click="toggleSection('starred')">
@@ -847,6 +871,15 @@ onUnmounted(() => {
                         <div class="mx-3 h-px shrink-0 bg-[var(--desk-border)]" />
                     </template>
                     <DeskSidebarRow
+                        v-for="conversation in teamConversations"
+                        :key="'compact-team-' + conversation.ulid"
+                        compact
+                        :label="conversation.name ?? ''"
+                        :team="conversation.team"
+                        :unread="conversation.is_muted ? 0 : conversation.unread_count"
+                        :is-active="selectedUlid === conversation.ulid"
+                        @select="selectConversation(conversation.ulid)" />
+                    <DeskSidebarRow
                         v-for="channel in compactChannels"
                         :key="'compact-slack-' + channel.id"
                         compact
@@ -942,6 +975,8 @@ onUnmounted(() => {
                 <VerbaHome v-else :key="homeTab" :tab="homeTab" :private-opt-in="!!slack_private_opt_in" @new-verb="isJumpOpen = true" @new-verbration="isNewVerbrationOpen = true" @private-opt-in="isPrivateConsentOpen = true" />
             </SlackMessageSearch>
             <VerbaHome v-else :key="homeTab" :tab="homeTab" :private-opt-in="!!slack_private_opt_in" @new-verb="isJumpOpen = true" @new-verbration="isNewVerbrationOpen = true" @private-opt-in="isPrivateConsentOpen = true" />
+            <StaffTeamRoom v-if="!mustJoin && !isFeed && selectedConversation?.team" :conversation="selectedConversation" />
+            <StaffDeskRoom v-else-if="!mustJoin && !isFeed && selectedConversation && isVerbration(selectedConversation)" :conversation="selectedConversation" />
         </div>
 
         <DeskJumpDialog v-model:visible="isJumpOpen" :targets="jumpTargets" @select="onJump" />

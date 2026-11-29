@@ -2478,6 +2478,195 @@ test('Verba Home lists the people of starred DMs, only DMs the person is in, INI
         ->and($starred[0]['name'])->toBe($friend->chatName());
 });
 
+test('a V·Team holds exactly the people with its job positions: in on creation and listed before any message, out when the position or the account goes, no one else reads it, INI-604', function () {
+    $position = \App\Models\HumanResources\JobPosition::where('organisation_id', $this->organisation->id)->orderBy('id')->firstOrFail();
+    $member   = User::factory()->create(['group_id' => $this->user->group_id, 'language_id' => $this->user->language_id, 'status' => true]);
+    $leaver   = User::factory()->create(['group_id' => $this->user->group_id, 'language_id' => $this->user->language_id, 'status' => true]);
+    $outsider = User::factory()->create(['group_id' => $this->user->group_id, 'language_id' => $this->user->language_id, 'status' => true]);
+    foreach ([$member, $leaver] as $holder) {
+        $holder->pseudoJobPositions()->attach($position->id, ['group_id' => $holder->group_id, 'organisation_id' => $position->organisation_id, 'scopes' => '{}']);
+    }
+
+    actingAs($outsider)->post(route('grp.chat.staff.settings.teams.store'), ['name' => 'Sneaky team', 'job_position_codes' => [$position->code]])->assertForbidden();
+    actingAs($this->user)->post(route('grp.chat.staff.settings.teams.store'), ['name' => 'No positions team'])->assertSessionHasErrors('job_position_codes');
+    actingAs($this->user)->post(route('grp.chat.staff.settings.teams.store'), ['name' => 'CS team '.Str::random(4), 'job_position_codes' => [$position->code], 'crest' => ['colour' => '#ff5a7a', 'icon' => 'headset'], 'logo' => \Illuminate\Http\UploadedFile::fake()->image('crest.png', 96, 96)])->assertSessionHasNoErrors();
+
+    $team = \App\Models\Chat\StaffConversation::teams()->latest('id')->firstOrFail();
+    $before = \App\Models\Chat\StaffMessage::create(['staff_conversation_id' => $team->id, 'user_id' => $leaver->id, 'body' => 'before', 'created_at' => now()->subMinute()]);
+    expect($team->isTeam())->toBeTrue()
+        ->and($team->image_id)->not->toBeNull()
+        ->and($team->crest)->toEqualCanonicalizing(['colour' => '#ff5a7a', 'icon' => 'headset'])
+        ->and($team->activeParticipants()->pluck('users.id')->all())->toContain($member->id, $leaver->id)->not->toContain($outsider->id, $this->user->id);
+
+    $listed = actingAs($member)->getJson(route('grp.chat.staff.conversations.index'))->assertOk()->json('data');
+    expect(collect($listed)->firstWhere('ulid', $team->ulid)['team']['crest']['icon'] ?? null)->toBe('headset');
+    expect(actingAs($member)->getJson(route('grp.chat.staff.conversations.team-room', $team->ulid))->assertOk()->json())
+        ->toMatchArray(['positions' => [$position->name], 'is_group_wide' => true, 'week' => ['messages' => 1, 'people' => 1]]);
+    actingAs($outsider)->getJson(route('grp.chat.staff.conversations.team-room', $team->ulid))->assertForbidden();
+    actingAs($member)->get(route('grp.chat.staff.groups.show', $team->ulid))->assertOk();
+    actingAs($outsider)->get(route('grp.chat.staff.groups.show', $team->ulid))->assertForbidden();
+    actingAs($outsider)->postJson(route('grp.chat.staff.conversations.messages.store', $team->ulid), ['body' => 'let me in'])->assertForbidden();
+
+    $member->pseudoJobPositions()->detach($position->id);
+    $leaver->update(['status' => false]);
+    $outsider->pseudoJobPositions()->attach($position->id, ['group_id' => $outsider->group_id, 'organisation_id' => $position->organisation_id, 'scopes' => '{}']);
+    $this->artisan('verba:sync-teams')->assertSuccessful();
+
+    expect($team->activeParticipants()->pluck('users.id')->all())->toContain($outsider->id)->not->toContain($member->id, $leaver->id)
+        ->and($team->hasParticipant($member))->toBeTrue()
+        ->and($team->canBeWrittenToBy($member))->toBeFalse();
+
+    $after = \App\Models\Chat\StaffMessage::create(['staff_conversation_id' => $team->id, 'user_id' => $outsider->id, 'body' => 'after', 'created_at' => now()->addMinute()]);
+    actingAs($member)->postJson(route('grp.chat.staff.messages.reactions.toggle', $after), ['emoji' => '👍'])->assertForbidden();
+    expect(\App\Actions\Chat\Staff\Scheduled\StoreStaffMessageReminder::mayRemind($member, $after))->toBeFalse()
+        ->and(\App\Actions\Chat\Staff\Scheduled\StoreStaffMessageReminder::mayRemind($member, $before))->toBeTrue()
+        ->and($before->isReadableBy($member))->toBeTrue();
+});
+
+test('a regional V·Team takes the organisation positions of its organisations and group positions of people working there; the members of an organisation vote it independent and the group-wide team stays, INI-604', function () {
+    $organisationData = \App\Models\SysAdmin\Organisation::factory()->definition();
+    data_set($organisationData, 'code', 'vt'.random_int(1000, 9999));
+    data_set($organisationData, 'type', $this->organisation->type);
+    $otherOrganisation = \App\Actions\SysAdmin\Organisation\StoreOrganisation::make()->action($this->organisation->group, $organisationData);
+
+    $here       = \App\Models\HumanResources\JobPosition::where('organisation_id', $this->organisation->id)->orderBy('id')->firstOrFail();
+    $there      = \App\Models\HumanResources\JobPosition::where('organisation_id', $otherOrganisation->id)->where('code', $here->code)->firstOrFail();
+    $groupLevel = \App\Models\HumanResources\JobPosition::where('group_id', $this->organisation->group_id)->whereNull('organisation_id')->orderBy('id')->firstOrFail();
+
+    $newUser = fn () => User::factory()->create(['group_id' => $this->user->group_id, 'language_id' => $this->user->language_id, 'status' => true]);
+    $hold    = fn (User $user, \App\Models\HumanResources\JobPosition $position) => $user->pseudoJobPositions()->attach($position->id, ['group_id' => $user->group_id, 'organisation_id' => $position->organisation_id, 'scopes' => '{}']);
+
+    $local = $newUser();
+    $hold($local, $here);
+    $abroad = $newUser();
+    $hold($abroad, $there);
+    $boss = $newUser();
+    $hold($boss, $groupLevel);
+    \Illuminate\Support\Facades\DB::table('user_has_authorised_models')->insert(['user_id' => $boss->id, 'org_id' => $this->organisation->id, 'model_type' => 'Organisation', 'model_id' => $this->organisation->id, 'created_at' => now(), 'updated_at' => now()]);
+    $farBoss = $newUser();
+    $hold($farBoss, $groupLevel);
+    $employed = $newUser();
+    $employee = \App\Actions\HumanResources\Employee\StoreEmployee::make()->action($this->organisation, \App\Models\HumanResources\Employee::factory()->definition());
+    \Illuminate\Support\Facades\DB::table('user_has_models')->insert(['group_id' => $employed->group_id, 'organisation_id' => $this->organisation->id, 'user_id' => $employed->id, 'model_type' => 'Employee', 'model_id' => $employee->id, 'status' => true, 'created_at' => now(), 'updated_at' => now()]);
+    $employee->jobPositions()->attach($groupLevel->id, ['group_id' => $employee->group_id, 'organisation_id' => $this->organisation->id, 'scopes' => '{}']);
+
+    $team = \App\Actions\Chat\Staff\Team\StoreStaffTeam::make()->handle($this->user, ['name' => 'Pick & Pack Crew', 'job_position_codes' => [$here->code, $groupLevel->code]]);
+    expect($team->activeParticipants()->pluck('users.id')->all())->toContain($local->id, $abroad->id, $boss->id, $farBoss->id);
+
+    $vote = fn (User $voter, \App\Models\Chat\StaffTeamReferendum $referendum, ?string $region) => actingAs($voter)->postJson(route('grp.chat.staff.team-votes.vote', $referendum->id), [
+        'option_id' => $referendum->options()->where($region ? ['region' => $region] : ['is_keep' => true])->value('id'),
+    ]);
+
+    $room = actingAs($local)->getJson(route('grp.chat.staff.conversations.team-room', $team->ulid))->assertOk()->json();
+    $here_ = collect($room['organisations'])->firstWhere('id', $this->organisation->id);
+    expect($here_['member_ids'])->toContain($local->id, $boss->id, $employed->id)->not->toContain($abroad->id, $farBoss->id)
+        ->and($here_['can_propose_independence'])->toBeTrue();
+
+    actingAs($abroad)->post(route('grp.chat.staff.conversations.team-votes.store', $team->ulid), ['kind' => 'independence', 'organisation_id' => $this->organisation->id, 'region' => 'XX'])->assertSessionHasErrors('organisation_id');
+    actingAs($local)->post(route('grp.chat.staff.conversations.team-votes.store', $team->ulid), ['kind' => 'independence', 'organisation_id' => $this->organisation->id, 'region' => 'UK'])->assertSessionHasNoErrors();
+    actingAs($boss)->post(route('grp.chat.staff.conversations.team-votes.store', $team->ulid), ['kind' => 'independence', 'organisation_id' => $this->organisation->id, 'region' => 'GB'])->assertSessionHasErrors('kind');
+    $referendum = \App\Models\Chat\StaffTeamReferendum::where('staff_conversation_id', $team->id)->where('kind', 'independence')->firstOrFail();
+
+    actingAs($boss)->post(route('grp.chat.staff.team-votes.options.store', $referendum->id), ['region' => 'uk'])->assertSessionHasErrors('region');
+    actingAs($boss)->post(route('grp.chat.staff.team-votes.options.store', $referendum->id), ['region' => 'GB'])->assertSessionHasNoErrors();
+    actingAs($abroad)->post(route('grp.chat.staff.team-votes.options.store', $referendum->id), ['region' => 'EU'])->assertForbidden();
+    $vote($local, $referendum, 'UK')->assertForbidden();
+
+    $this->travel(25)->hours();
+    actingAs($boss)->post(route('grp.chat.staff.team-votes.options.store', $referendum->id), ['region' => 'LATE'])->assertForbidden();
+    $vote($local, $referendum, 'UK')->assertSuccessful();
+    $vote($boss, $referendum, 'GB')->assertSuccessful();
+    $vote($boss, $referendum, 'UK')->assertSuccessful();
+    $vote($employed, $referendum, null)->assertSuccessful();
+    $vote($abroad, $referendum, 'UK')->assertForbidden();
+
+    $this->travel(25)->hours();
+    $this->artisan('verba:close-team-votes')->assertSuccessful();
+    expect($referendum->refresh()->outcome)->toBe('won');
+    $regional = \App\Models\Chat\StaffConversation::where('team_parent_id', $team->id)->firstOrFail();
+
+    actingAs($employed)->post(route('grp.chat.staff.conversations.team-votes.store', $team->ulid), ['kind' => 'independence', 'organisation_id' => $this->organisation->id, 'region' => 'UK2'])->assertSessionHasErrors('organisation_id');
+    actingAs($local)->post(route('grp.chat.staff.conversations.team-votes.store', $regional->ulid), ['kind' => 'independence', 'organisation_id' => $this->organisation->id, 'region' => 'SK'])->assertSessionHasErrors('organisation_id');
+    expect(\App\Models\Chat\StaffConversation::where('team_parent_id', $team->id)->count())->toBe(1);
+
+    expect($regional->name)->toBe('Pick & Pack Crew UK')
+        ->and($regional->team_region)->toBe('UK')
+        ->and($regional->team_job_position_codes)->toBe($team->team_job_position_codes)
+        ->and($regional->activeParticipants()->pluck('users.id')->all())->toContain($local->id, $boss->id, $employed->id)->not->toContain($abroad->id, $farBoss->id)
+        ->and($team->activeParticipants()->count())->toBeGreaterThanOrEqual(4);
+});
+
+test('V·Team members mute instead of leaving, and archiving a V·Team takes everyone out, INI-604', function () {
+    $position = \App\Models\HumanResources\JobPosition::where('organisation_id', $this->organisation->id)->orderBy('id')->firstOrFail();
+    $member   = User::factory()->create(['group_id' => $this->user->group_id, 'language_id' => $this->user->language_id, 'status' => true]);
+    $member->pseudoJobPositions()->attach($position->id, ['group_id' => $member->group_id, 'organisation_id' => $position->organisation_id, 'scopes' => '{}']);
+    $team = \App\Actions\Chat\Staff\Team\StoreStaffTeam::make()->handle($this->user, ['name' => 'DS gang', 'job_position_codes' => [$position->code]]);
+
+    actingAs($member)->postJson(route('grp.chat.staff.conversations.mute', $team->ulid), ['is_muted' => true])->assertOk()->assertJson(['is_muted' => true]);
+    $listed = collect(actingAs($member)->getJson(route('grp.chat.staff.conversations.index'))->json('data'))->firstWhere('ulid', $team->ulid);
+    expect($listed['is_muted'])->toBeTrue();
+
+    actingAs($this->user)->post(route('grp.chat.staff.settings.teams.update', $team->ulid), ['is_archived' => true])->assertSessionHasNoErrors();
+    expect($team->refresh()->team_archived_at)->not->toBeNull()
+        ->and($team->activeParticipants()->count())->toBe(0);
+    actingAs($member)->postJson(route('grp.chat.staff.conversations.mute', $team->ulid), ['is_muted' => false])->assertForbidden();
+});
+
+test('V·Team members vote on the name and the crest: most votes wins even with one vote, a tie changes nothing, admins cannot rename, INI-604', function () {
+    $position = \App\Models\HumanResources\JobPosition::where('organisation_id', $this->organisation->id)->orderBy('id')->firstOrFail();
+    $newMember = function () use ($position) {
+        $user = User::factory()->create(['group_id' => $this->user->group_id, 'language_id' => $this->user->language_id, 'status' => true]);
+        $user->pseudoJobPositions()->attach($position->id, ['group_id' => $user->group_id, 'organisation_id' => $position->organisation_id, 'scopes' => '{}']);
+
+        return $user;
+    };
+    [$ana, $ben] = [$newMember(), $newMember()];
+    $team        = \App\Actions\Chat\Staff\Team\StoreStaffTeam::make()->handle($this->user, ['name' => 'CS team', 'job_position_codes' => [$position->code]]);
+    $vote        = fn (User $voter, \App\Models\Chat\StaffTeamReferendum $referendum, ?string $name) => actingAs($voter)->postJson(route('grp.chat.staff.team-votes.vote', $referendum->id), [
+        'option_id' => $referendum->options()->where($name ? ['name' => $name] : ['is_keep' => true])->value('id'),
+    ])->assertSuccessful();
+    $latest = fn (string $kind) => \App\Models\Chat\StaffTeamReferendum::where('staff_conversation_id', $team->id)->where('kind', $kind)->latest('id')->firstOrFail();
+
+    actingAs($this->user)->post(route('grp.chat.staff.settings.teams.update', $team->ulid), ['name' => 'Admin name', 'crest' => ['colour' => '#000000']])->assertSessionHasNoErrors();
+    expect($team->refresh()->name)->toBe('CS team');
+
+    actingAs($ana)->post(route('grp.chat.staff.conversations.team-votes.store', $team->ulid), ['kind' => 'name', 'name' => 'Happy Helpers'])->assertSessionHasNoErrors();
+    actingAs($ben)->post(route('grp.chat.staff.team-votes.options.store', $latest('name')->id), ['name' => 'Support Squad'])->assertSessionHasNoErrors();
+    expect($team->messages()->latest('id')->value('body'))->toContain('Happy Helpers');
+    $this->travel(25)->hours();
+    $vote($ana, $latest('name'), 'Happy Helpers');
+    $vote($ben, $latest('name'), 'Support Squad');
+    $this->travel(25)->hours();
+    $this->artisan('verba:close-team-votes')->assertSuccessful();
+    expect($latest('name')->outcome)->toBe('tie')->and($team->refresh()->name)->toBe('CS team');
+
+    actingAs($ben)->post(route('grp.chat.staff.conversations.team-votes.store', $team->ulid), ['kind' => 'name', 'name' => 'Support Squad'])->assertSessionHasNoErrors();
+    actingAs($ana)->post(route('grp.chat.staff.conversations.team-votes.store', $team->ulid), ['kind' => 'crest', 'crest' => ['colour' => '#ff5a7a', 'icon' => 'heart'], 'logo' => \Illuminate\Http\UploadedFile::fake()->image('crest.png', 96, 96)])->assertSessionHasNoErrors();
+    $this->travel(25)->hours();
+    $vote($ben, $latest('name'), 'Support Squad');
+    actingAs($ana)->postJson(route('grp.chat.staff.team-votes.vote', $latest('crest')->id), ['option_id' => $latest('crest')->options()->where('is_keep', false)->value('id')])->assertSuccessful();
+    $this->travel(25)->hours();
+    $this->artisan('verba:close-team-votes')->assertSuccessful();
+
+    $crestOption = $latest('crest')->options()->where('is_keep', false)->firstOrFail();
+    expect($team->refresh()->name)->toBe('Support Squad')
+        ->and($team->crest)->toEqualCanonicalizing(['colour' => '#ff5a7a', 'icon' => 'heart'])
+        ->and($team->image_id)->toBe($crestOption->image_id)->not->toBeNull();
+});
+
+test('a private V·Desk side panel shows its members the week in messages and people, and refuses outsiders', function () {
+    Event::fake([\App\Events\StaffMessageSent::class]);
+    fakeActionJobs(\App\Actions\Chat\Staff\TranslateStaffMessage::class);
+    $member   = User::factory()->create(['group_id' => $this->user->group_id, 'language_id' => $this->user->language_id, 'status' => true]);
+    $outsider = User::factory()->create(['group_id' => $this->user->group_id, 'language_id' => $this->user->language_id, 'status' => true]);
+    $desk     = \App\Actions\Chat\Staff\StoreStaffConversation::run($this->user, ['name' => 'Desk '.\Illuminate\Support\Str::random(8), 'user_ids' => [$member->id]]);
+    \App\Actions\Chat\Staff\SendStaffMessage::run($desk, $this->user, ['body' => 'one']);
+    \App\Actions\Chat\Staff\SendStaffMessage::run($desk, $member, ['body' => 'two']);
+
+    expect(actingAs($member)->getJson(route('grp.chat.staff.conversations.desk-room', $desk->ulid))->assertOk()->json('week'))->toBe(['messages' => 2, 'people' => 2]);
+    actingAs($outsider)->getJson(route('grp.chat.staff.conversations.desk-room', $desk->ulid))->assertForbidden();
+});
+
 test('chat stats show members counts, streaks and the most active people, never text, and refuse outsiders, INI-607', function () {
     Event::fake([\App\Events\StaffMessageSent::class]);
     fakeActionJobs(\App\Actions\Chat\Staff\TranslateStaffMessage::class);

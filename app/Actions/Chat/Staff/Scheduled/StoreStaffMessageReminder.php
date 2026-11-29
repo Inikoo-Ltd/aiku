@@ -48,7 +48,7 @@ class StoreStaffMessageReminder
 
         return $message instanceof SlackMessage
             ? (bool) $message->channel?->isReadableBy($user)
-            : (bool) $message->conversation?->canBeAccessedBy($user);
+            : $message->isReadableBy($user);
     }
 
     /**

@@ -11,14 +11,14 @@ import { router, usePage } from "@inertiajs/vue3"
 import Dialog from "primevue/dialog"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { library } from "@fortawesome/fontawesome-svg-core"
-import { faHashtag, faComments, faCheck, faQuestionCircle, faLongArrowRight, faExternalLink } from "@fal"
+import { faHashtag, faComments, faCheck, faQuestionCircle, faLongArrowRight, faExternalLink, faShield } from "@fal"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import { ctrans } from "@/Composables/useTrans"
 import { useLayoutStore } from "@/Stores/layout"
 import { useVerbaJoin } from "@/Composables/useVerbaJoin"
 import VerbaArt from "@/Components/Messaging/VerbaArt.vue"
 
-library.add(faHashtag, faComments, faCheck, faQuestionCircle, faLongArrowRight, faExternalLink)
+library.add(faHashtag, faComments, faCheck, faQuestionCircle, faLongArrowRight, faExternalLink, faShield)
 
 const layout = useLayoutStore()
 const visible = ref(false)
@@ -42,6 +42,7 @@ watch([mustJoin, () => page.component, () => page.url], ([isJoining, component, 
 const lines = computed(() => [
     { meaning: ctrans("Channels, public and private"), name: "V·Desks", icon: "fal fa-hashtag", colour: "#7c5cff" },
     { meaning: ctrans("Direct messages"), name: "V·Ds", icon: "fal fa-comments", colour: "#14c2a3" },
+    { meaning: ctrans("Your team, in by your job position: nobody has to add you"), name: "V·Teams", icon: "fal fa-shield", colour: "#ff5a7a" },
 ])
 
 watch(isVerbaRoute, (isVerba) => {

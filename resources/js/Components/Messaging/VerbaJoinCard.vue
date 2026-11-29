@@ -37,6 +37,7 @@ const features = [
     ctrans("Direct messages"),
     ...(props.join.linked ? [ctrans("Public and private V·Desks")] : []),
     ctrans("Group chats"),
+    ctrans("Team V·Desks (V·Teams), in by job position"),
     ctrans("Send later and reminders"),
     ...(props.join.linked ? [ctrans("Files up to 1 GB")] : []),
     ctrans("Automatic translation"),

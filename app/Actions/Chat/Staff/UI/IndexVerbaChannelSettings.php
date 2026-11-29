@@ -8,7 +8,10 @@
 
 namespace App\Actions\Chat\Staff\UI;
 
+use App\Enums\SysAdmin\Organisation\OrganisationTypeEnum;
 use App\Actions\Chat\Staff\Slack\SlackWorkspace;
+use App\Actions\Chat\Staff\Team\StoreStaffTeam;
+use App\Models\Chat\StaffConversation;
 use App\Actions\OrgAction;
 use App\Actions\UI\WithInertia;
 use App\Enums\SysAdmin\Authorisation\GroupPermissionsEnum;
@@ -116,10 +119,58 @@ class IndexVerbaChannelSettings extends OrgAction
                     'icon'  => ['icon' => ['fal', 'fa-cog'], 'title' => $title],
                 ],
                 'organisations' => Organisation::where('group_id', $this->group->id)->orderBy('name')->get(['id', 'name'])->map(fn (Organisation $organisation) => ['id' => $organisation->id, 'name' => $organisation->name]),
+                'teamOrganisations' => Organisation::where('group_id', $this->group->id)->where('type', OrganisationTypeEnum::SHOP->value)->orderBy('name')->get(['id', 'name'])->map(fn (Organisation $organisation) => ['id' => $organisation->id, 'name' => $organisation->name]),
                 'channels'      => JsonResource::collection($channels),
+                'teams'         => JsonResource::collection($this->teams($this->group)),
+                'jobPositions'  => StoreStaffTeam::jobPositionOptions($this->group->id),
+                'crestIcons'    => StaffConversation::TEAM_CREST_ICONS,
                 'canOpenMessageAccess' => StaffMessageAccessRequest::isOwnGroupAdmin($request->user()),
             ]
-        )->table($this->tableStructure());
+        )->table($this->tableStructure())->table($this->teamsTableStructure());
+    }
+
+    public function teams(Group $group, string $prefix = 'teams'): LengthAwarePaginator
+    {
+        InertiaTable::updateQueryBuilderParameters($prefix);
+
+        $nameMatches = AllowedFilter::callback('global', fn ($query, $value) => $query->whereStartWith('staff_conversations.name', $value));
+
+        return QueryBuilder::for(StaffConversation::class)
+            ->teams()
+            ->where('group_id', $group->id)
+            ->withCount('activeParticipants')
+            ->defaultSort('name')
+            ->allowedSorts(['name'])
+            ->allowedFilters([$nameMatches])
+            ->withPaginator($prefix, tableName: request()->route()?->getName())
+            ->withQueryString()
+            ->through(fn (StaffConversation $team) => [
+                'id'                 => $team->id,
+                'ulid'               => $team->ulid,
+                'name'               => $team->name,
+                'job_position_codes' => $team->team_job_position_codes,
+                'organisation_ids'   => $team->team_organisation_ids,
+                'region'             => $team->team_region,
+                'parent_id'          => $team->team_parent_id,
+                'crest'              => $team->crest ?: (object) [],
+                'logo'               => $team->image_id ? $team->imageSources(96, 96) : null,
+                'members'            => $team->active_participants_count,
+                'is_archived'        => $team->team_archived_at !== null,
+            ]);
+    }
+
+    public function teamsTableStructure(string $prefix = 'teams'): Closure
+    {
+        return function (InertiaTable $table) use ($prefix) {
+            $table->name($prefix)->pageName($prefix.'Page')
+                ->withGlobalSearch()
+                ->column(key: 'name', label: __('V·Team'), canBeHidden: false, sortable: true, searchable: true)
+                ->column(key: 'members', label: __('Members'), canBeHidden: false)
+                ->column(key: 'job_position_codes', label: __('Job positions'), canBeHidden: false)
+                ->column(key: 'organisation_ids', label: __('Organisations'), canBeHidden: false)
+                ->column(key: 'actions', label: '', canBeHidden: false)
+                ->defaultSort('name');
+        };
     }
 
     public function getBreadcrumbs(): array

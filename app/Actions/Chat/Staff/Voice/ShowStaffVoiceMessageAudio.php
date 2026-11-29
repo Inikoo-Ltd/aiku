@@ -10,7 +10,6 @@ namespace App\Actions\Chat\Staff\Voice;
 
 use App\Actions\Chat\Staff\UI\ShowSlackMessageFile;
 use App\Models\Chat\StaffMessage;
-use App\Models\SysAdmin\User;
 use Illuminate\Support\Facades\Storage;
 use Lorisleiva\Actions\ActionRequest;
 use Lorisleiva\Actions\Concerns\AsAction;
@@ -24,20 +23,9 @@ class ShowStaffVoiceMessageAudio
 {
     use AsAction;
 
-    public static function mayHear(StaffMessage $message, User $user): bool
-    {
-        $conversation = $message->conversation;
-        if (!$conversation || !$conversation->canBeAccessedBy($user)) {
-            return false;
-        }
-        $leftAt = $conversation->leftAtFor($user);
-
-        return $leftAt === null || $message->created_at->lte($leftAt);
-    }
-
     public function asController(StaffMessage $staffMessage, ActionRequest $request): Response
     {
-        abort_unless($staffMessage->isVoice() && self::mayHear($staffMessage, $request->user()), 404);
+        abort_unless($staffMessage->isVoice() && $staffMessage->isReadableBy($request->user()), 404);
 
         $media = $staffMessage->attachment;
         abort_unless($media && $media->collection_name === StaffMessage::VOICE_COLLECTION, 404);

@@ -34,6 +34,12 @@ Route::name('staff.')->middleware('throttle:240,1')->group(function () {
     Route::post('/wallpaper', \App\Actions\Chat\Staff\SetStaffChatWallpaper::class)->name('wallpaper.update');
     Route::post('/wallpaper/seen', \App\Actions\Chat\Staff\MarkStaffChatWallpapersSeen::class)->name('wallpaper.seen');
     Route::post('/conversations/{staffConversation}/watch', \App\Actions\Chat\Staff\ToggleStaffConversationWatch::class)->name('conversations.watch');
+    Route::post('/conversations/{staffConversation}/mute', \App\Actions\Chat\Staff\Team\ToggleStaffConversationMute::class)->name('conversations.mute');
+    Route::get('/conversations/{staffConversation}/team-room', \App\Actions\Chat\Staff\Team\Referendum\GetStaffTeamRoom::class)->name('conversations.team-room');
+    Route::get('/conversations/{staffConversation}/desk-room', \App\Actions\Chat\Staff\Json\GetStaffDeskRoom::class)->name('conversations.desk-room');
+    Route::post('/conversations/{staffConversation}/team-votes', \App\Actions\Chat\Staff\Team\Referendum\StoreStaffTeamReferendum::class)->name('conversations.team-votes.store');
+    Route::post('/team-votes/{staffTeamReferendum}/options', \App\Actions\Chat\Staff\Team\Referendum\StoreStaffTeamReferendumOption::class)->name('team-votes.options.store');
+    Route::post('/team-votes/{staffTeamReferendum}/vote', \App\Actions\Chat\Staff\Team\Referendum\CastStaffTeamReferendumVote::class)->name('team-votes.vote');
     Route::post('/messages/{staffMessage}/reactions', \App\Actions\Chat\Staff\ToggleStaffMessageReaction::class)->name('messages.reactions.toggle');
     Route::post('/messages/{staffMessage}/voice/listened', \App\Actions\Chat\Staff\Voice\MarkStaffVoiceMessageListened::class)->name('messages.voice.listened');
     Route::post('/voice/transcribe', \App\Actions\Chat\Staff\Voice\TranscribeVoiceNote::class)->middleware('throttle:20,1,staff-voice-transcribe')->name('voice.transcribe');
@@ -58,6 +64,8 @@ Route::name('staff.')->middleware('throttle:240,1')->group(function () {
     Route::get('/access/{staffMessageAccessRequest}/conversations/{source}/{conversationId}', [\App\Actions\Chat\Staff\Access\ViewStaffMessageAccess::class, 'inConversation'])->where(['source' => 'verba|slack', 'conversationId' => '[0-9]{1,18}'])->name('access.conversations.show');
     Route::get('/settings', \App\Actions\Chat\Staff\UI\IndexVerbaChannelSettings::class)->name('settings.index');
     Route::patch('/settings/channels/{slackChannel}', \App\Actions\Chat\Staff\UpdateVerbaChannelSettings::class)->name('settings.channels.update');
+    Route::post('/settings/teams', \App\Actions\Chat\Staff\Team\StoreStaffTeam::class)->name('settings.teams.store');
+    Route::post('/settings/teams/{staffConversation}', \App\Actions\Chat\Staff\Team\UpdateStaffTeam::class)->name('settings.teams.update');
     Route::post('/conversations/{staffConversation}/help', \App\Actions\Chat\Staff\Help\GrantStaffHelp::class)->middleware('throttle:10,1,staff-help-grant')->name('conversations.help.store');
     Route::post('/help/{staffHelpGrant}/start', \App\Actions\Chat\Staff\Help\StartStaffHelp::class)->name('help.start');
     Route::delete('/help/{staffHelpGrant}', \App\Actions\Chat\Staff\Help\EndStaffHelp::class)->name('help.destroy');

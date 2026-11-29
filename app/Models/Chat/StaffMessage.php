@@ -58,6 +58,20 @@ class StaffMessage extends Model implements HasMedia
     }
 
     /**
+     * Someone who left the conversation, or was taken out of a V·Team, keeps the messages up to then and nothing after.
+     */
+    public function isReadableBy(User $user): bool
+    {
+        $conversation = $this->conversation;
+        if (!$conversation || !$conversation->canBeAccessedBy($user)) {
+            return false;
+        }
+        $leftAt = $conversation->leftAtFor($user);
+
+        return $leftAt === null || $this->created_at->lte($leftAt);
+    }
+
+    /**
      * One atomic update, so two people listening at once, or the transcript landing meanwhile, never lose each other's
      * write. The first listen time is kept.
      */

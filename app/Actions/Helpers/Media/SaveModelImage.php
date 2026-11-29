@@ -14,6 +14,8 @@ use App\Models\Billables\Packaging;
 use App\Models\Catalogue\Collection;
 use App\Models\Catalogue\ProductCategory;
 use App\Models\Catalogue\Shop;
+use App\Models\Chat\StaffConversation;
+use App\Models\Chat\StaffTeamReferendumOption;
 use App\Models\CRM\Customer;
 use App\Models\CRM\WebUser;
 use App\Models\Helpers\Brand;
@@ -43,11 +45,11 @@ class SaveModelImage
     use AsAction;
 
     public function handle(
-        User|WebUser|Agent|Supplier|Employee|Guest|Customer|Group|Organisation|Shop|WebBlockType|MasterProductCategory|MasterCollection|ProductCategory|Webpage|Collection|ModelHasContent|Tag|Brand|AnnouncementTemplate|Packaging|UnidentifiedReturn|SupplierPortalProfile|Competitor|CompetitorPriceCheck $model,
+        User|WebUser|Agent|Supplier|Employee|Guest|Customer|Group|Organisation|Shop|WebBlockType|MasterProductCategory|MasterCollection|ProductCategory|Webpage|Collection|ModelHasContent|Tag|Brand|AnnouncementTemplate|Packaging|UnidentifiedReturn|SupplierPortalProfile|Competitor|CompetitorPriceCheck|StaffConversation|StaffTeamReferendumOption $model,
         array $imageData,
         string $scope = 'image',
         string $foreignKeyMedia = 'image_id'
-    ): User|WebUser|Agent|Supplier|Employee|Guest|Customer|Group|Organisation|Shop|WebBlockType|MasterProductCategory|MasterCollection|ProductCategory|Webpage|Collection|ModelHasContent|Tag|Brand|AnnouncementTemplate|Packaging|UnidentifiedReturn|SupplierPortalProfile|Competitor|CompetitorPriceCheck {
+    ): User|WebUser|Agent|Supplier|Employee|Guest|Customer|Group|Organisation|Shop|WebBlockType|MasterProductCategory|MasterCollection|ProductCategory|Webpage|Collection|ModelHasContent|Tag|Brand|AnnouncementTemplate|Packaging|UnidentifiedReturn|SupplierPortalProfile|Competitor|CompetitorPriceCheck|StaffConversation|StaffTeamReferendumOption {
         $oldImage = $model->image;
 
         $checksum = md5_file($imageData['path']);
@@ -72,6 +74,7 @@ class SaveModelImage
             $model instanceof Guest => 'avatar',
             $model instanceof Competitor,
             $model instanceof CompetitorPriceCheck => 'competitor',
+            $model instanceof StaffConversation, $model instanceof StaffTeamReferendumOption => 'verba_crest',
             default => 'image',
         };
 

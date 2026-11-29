@@ -37,7 +37,8 @@ class GetStaffConversations
             })
             ->where(function ($query) use ($user) {
                 $query->whereNotNull('staff_conversations.last_message_at')
-                    ->orWhere('staff_conversations.created_by_user_id', $user->id);
+                    ->orWhere('staff_conversations.created_by_user_id', $user->id)
+                    ->orWhere(fn ($query) => $query->whereNotNull('staff_conversations.team_job_position_codes')->whereNull('me.left_at'));
             })
             ->select('staff_conversations.*')
             ->addSelect([

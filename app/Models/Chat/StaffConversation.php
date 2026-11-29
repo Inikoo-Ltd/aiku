@@ -11,11 +11,14 @@ namespace App\Models\Chat;
 use App\Actions\Tasks\GetAikuAssistant;
 use App\Models\SysAdmin\User;
 use App\Models\Tasks\StaffTask;
+use App\Models\Traits\HasImage;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Illuminate\Support\Str;
+use Spatie\MediaLibrary\HasMedia;
 
 /**
  * @property int $id
@@ -25,17 +28,32 @@ use Illuminate\Support\Str;
  * @property string|null $name
  * @property string|null $dm_key
  * @property \Illuminate\Support\Carbon|null $last_message_at
+ * @property array<int, string>|null $team_job_position_codes
+ * @property array<int, int>|null $team_organisation_ids
+ * @property string|null $team_region
+ * @property int|null $team_parent_id
+ * @property array{colour?: string, icon?: string, initials?: string}|null $crest
+ * @property int|null $image_id
+ * @property \Illuminate\Support\Carbon|null $team_archived_at
  */
-class StaffConversation extends Model
+class StaffConversation extends Model implements HasMedia
 {
+    use HasImage;
+
     public const string PRECISE_DATE_FORMAT = 'Y-m-d H:i:s.uP';
+
+    public const array TEAM_CREST_ICONS = ['shield', 'headset', 'truck', 'shopping-cart', 'calculator', 'crown', 'box', 'users', 'star', 'globe', 'heart', 'bolt', 'futbol', 'industry', 'store'];
 
     protected $guarded = [];
 
     protected $dateFormat = self::PRECISE_DATE_FORMAT;
 
     protected $casts = [
-        'last_message_at' => 'datetime',
+        'last_message_at'         => 'datetime',
+        'team_job_position_codes' => 'array',
+        'team_organisation_ids'   => 'array',
+        'crest'                   => 'array',
+        'team_archived_at'        => 'datetime',
     ];
 
     protected static function booted(): void
@@ -53,7 +71,7 @@ class StaffConversation extends Model
     public function participants(): BelongsToMany
     {
         return $this->belongsToMany(User::class, 'staff_conversation_participants')
-            ->withPivot('last_read_at', 'last_delivered_at', 'left_at', 'is_watching', 'wallpaper')
+            ->withPivot('last_read_at', 'last_delivered_at', 'left_at', 'is_watching', 'wallpaper', 'muted_at')
             ->withTimestamps();
     }
 
@@ -175,6 +193,24 @@ class StaffConversation extends Model
     public function isVerbration(): bool
     {
         return $this->type === 'group' && $this->context_type === null && filled($this->name);
+    }
+
+    /**
+     * A V·Team: members come only from job positions (SyncStaffTeamMembers), nobody joins, is invited or leaves by hand.
+     */
+    public function isTeam(): bool
+    {
+        return $this->team_job_position_codes !== null;
+    }
+
+    public function scopeTeams(Builder $query): Builder
+    {
+        return $query->whereNotNull('team_job_position_codes');
+    }
+
+    public function scopeLiveTeams(Builder $query): Builder
+    {
+        return $query->teams()->whereNull('team_archived_at');
     }
 
     /**

@@ -13,6 +13,7 @@ import { faStar as faStarSolid } from "@fas"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import Image from "@/Common/Components/Image.vue"
 import type { Image as ImageProxy } from "@/types/Image"
+import StaffTeamCrest, { type StaffTeamCrestData } from "@/Components/Messaging/Team/StaffTeamCrest.vue"
 
 library.add(faPencil, faStar, faStarSolid)
 
@@ -32,6 +33,7 @@ const props = defineProps<{
     noStar?: boolean
     swatch?: string | null
     workspace?: string | null
+    team?: { crest: StaffTeamCrestData; logo: object | null; region: string | null } | null
 }>()
 
 const emit = defineEmits<{ select: []; toggleStar: [] }>()
@@ -50,7 +52,8 @@ const initials = () => props.label.replace(/[^a-z0-9]/gi, "").slice(0, 2).toUppe
         :aria-label="label"
         v-tooltip.right="label"
         @click="!href && emit('select')">
-        <span v-if="groupSize" class="flex h-full w-full items-center justify-center rounded-md bg-[var(--desk-chip-strong)] text-xs font-bold text-[var(--desk-strong)]">{{ groupSize }}</span>
+        <StaffTeamCrest v-if="team" :name="label" :crest="team.crest" :logo="team.logo" :region="team.region" :size="30" />
+        <span v-else-if="groupSize" class="flex h-full w-full items-center justify-center rounded-md bg-[var(--desk-chip-strong)] text-xs font-bold text-[var(--desk-strong)]">{{ groupSize }}</span>
         <span v-else-if="icon === undefined" class="h-full w-full overflow-hidden rounded-md bg-[var(--desk-chip-strong)]">
             <Image v-if="avatar" :src="avatar" :alt="label" image-cover />
             <FontAwesomeIcon v-else icon="fal fa-user" class="flex h-full items-center justify-center text-sm" fixed-width aria-hidden="true" />
@@ -71,13 +74,15 @@ const initials = () => props.label.replace(/[^a-z0-9]/gi, "").slice(0, 2).toUppe
             class="flex h-7 w-full items-center gap-x-2 rounded-md pl-4 pr-8 text-left"
             :class="isActive ? 'bg-[var(--desk-active)] text-[var(--desk-active-text)]' : unread ? 'font-bold text-[var(--desk-strong)] hover:bg-[var(--desk-hover)]' : [isMuted && 'opacity-70', 'hover:bg-[var(--desk-hover)]']"
             @click="!href && emit('select')">
-            <span v-if="groupSize" class="flex h-5 w-5 shrink-0 items-center justify-center rounded bg-[var(--desk-chip-strong)] text-[11px] font-bold text-[var(--desk-strong)]">{{ groupSize }}</span>
+            <StaffTeamCrest v-if="team" :name="label" :crest="team.crest" :logo="team.logo" :size="20" />
+            <span v-else-if="groupSize" class="flex h-5 w-5 shrink-0 items-center justify-center rounded bg-[var(--desk-chip-strong)] text-[11px] font-bold text-[var(--desk-strong)]">{{ groupSize }}</span>
             <span v-else-if="icon === undefined" class="h-5 w-5 shrink-0 overflow-hidden rounded bg-[var(--desk-chip-strong)]">
                 <Image v-if="avatar" :src="avatar" :alt="label" image-cover />
                 <FontAwesomeIcon v-else icon="fal fa-user" class="flex h-full items-center justify-center text-xs" fixed-width aria-hidden="true" />
             </span>
             <FontAwesomeIcon v-else :icon="icon" class="shrink-0 text-[13px]" fixed-width aria-hidden="true" />
             <span class="min-w-0 flex-1 truncate">{{ label }}</span>
+            <span v-if="team?.region" class="shrink-0 rounded-sm bg-[var(--desk-chip-strong)] px-[3px] text-[9px] font-bold leading-[13px]">{{ team.region }}</span>
             <span v-if="workspace" class="shrink-0 rounded-sm bg-amber-400 px-[3px] text-[9px] font-bold leading-[13px] text-black" v-tooltip="ctrans(':workspace Slack (Bali)', { workspace })" :aria-label="ctrans(':workspace Slack (Bali)', { workspace })">B</span>
             <span v-if="swatch" class="h-2.5 w-2.5 shrink-0 rounded-full ring-1 ring-white/40" :style="{ backgroundColor: swatch }" v-tooltip="ctrans('Wallpaper colour of this chat')" />
             <FontAwesomeIcon v-if="hasDraft" icon="fal fa-pencil" class="shrink-0 text-[11px] opacity-70 group-hover/row:hidden" fixed-width v-tooltip="ctrans('Draft')" :aria-label="ctrans('Draft')" />

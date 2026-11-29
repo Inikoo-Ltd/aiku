@@ -33,7 +33,7 @@ Haz clic en **Verba** en el menú de la izquierda. Las pestañas de arriba son:
 | **V·Ds** | Mensajes directos y chats de grupo. | [V·Desks privados y V·Ds](/docs/verba-verbations-and-v-ds-es) |
 | **Calls** | Tus llamadas, incluidas las perdidas. | [Llamadas](/docs/verba-calls-es) |
 | **Analytics** | Cifras de mensajes, llamadas y personas. | Esta página |
-| **Settings** | Qué V·Desks públicos aparecen en la lista de cada organización. | [Settings](#settings) |
+| **Settings** | Qué V·Desks públicos aparecen en la lista de cada organización, y los V·Teams. | [Settings](#settings) |
 
 **Calls** solo aparece cuando las llamadas están configuradas en tu servidor. **Analytics** solo lo ven las personas con acceso a todo el grupo. **Settings** solo lo ven los administradores de Verba.
 
@@ -57,6 +57,22 @@ Cada chat y V·Desk tiene arriba un pequeño icono de gráfico. Muestra cuándo 
 Esto solo ordena las listas. Nadie pierde el acceso: quien podía leer el canal puede abrirlo igualmente desde un enlace o la búsqueda, y los canales con estrella, abiertos o con mensajes sin leer siempre se quedan en tu lista. En Slack no cambia nada. Los V·Desks privados nunca aparecen en Settings; solo los ven sus miembros.
 
 Los canales públicos del Slack de AW Advantage (Bali) se muestran en Verba solo a las personas que tienen cuenta en ese Slack, las mismas que los ven en Slack.
+
+<h2 id="v-teams">V·Teams, tu equipo por puesto de trabajo</h2>
+
+Un V·Team es un V·Desk de equipo que solo existe en Verba, con un escudo junto a su nombre (por ejemplo CS team, DS gang, Procurement masters, Accountants united, Royal Human Resources, Pick & Pack Crew). Nadie entra, es invitado ni sale a mano: está dentro todo el que tiene uno de los puestos de trabajo del equipo, en pocos minutos, y nadie más. Si te dan el puesto, entras; si lo pierdes o dejas la empresa, sales y conservas los mensajes hasta ese momento. Un miembro nuevo lee todo el historial.
+
+Los V·Teams aparecen arriba en la pestaña V·Desks. No puedes salir mientras tengas el puesto, pero puedes silenciarlo (**Mute**) con la campana de arriba del chat: sin sonido, ventana ni contador de no leídos, menciones incluidas.
+
+Los administradores de Verba crean V·Teams en **Settings → V·Teams → New V·Team**: un nombre inicial, los puestos de trabajo, las organizaciones (ninguna significa todo el grupo) y un escudo inicial (color, icono o iniciales, o un logo subido). Después, los administradores solo cambian los puestos y las organizaciones, o archivan el equipo.
+
+La **sala del equipo** a la derecha del chat (se oculta con la flecha de su borde) muestra el escudo, los mensajes de esta semana, los puestos, los últimos archivos y los miembros por organización. Allí el equipo decide, por votación, su nombre, su escudo y su independencia:
+
+- Cualquier miembro propone un nombre o un escudo nuevo; la gente de una organización propone que se independice, con una etiqueta corta de región (UK, SK...).
+- Durante un día, quien puede votar añade su propia opción (dos como máximo cada uno). Después, quien puede votar tiene un día para votar y puede cambiar su voto hasta el cierre.
+- Gana la opción con más votos, aunque haya votado una sola persona. Un empate, que nadie vote o que gane "Dejarlo como está" no cambia nada.
+- Todo el equipo vota el nombre y el escudo. Solo la gente que trabaja en una organización vota su independencia.
+- Una independencia ganada crea un V·Team regional, como Pick & Pack Crew UK, con los mismos puestos y escudo; su gente entra según su organización. El equipo de todo el grupo se queda para avisos salvo que un administrador lo archive. Un puesto del equipo de nivel de grupo cuenta en un equipo regional para quien trabaja en, o está autorizado para, una de sus organizaciones.
 
 <h2 id="quick-call">El botón de llamada rápida</h2>
 

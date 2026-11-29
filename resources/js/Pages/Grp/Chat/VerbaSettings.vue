@@ -6,21 +6,24 @@
 
 <script setup lang="ts">
 import { Head, Link } from "@inertiajs/vue3"
-import { reactive } from "vue"
+import { reactive, ref } from "vue"
 import axios from "axios"
 import MultiSelect from "primevue/multiselect"
 import ToggleSwitch from "primevue/toggleswitch"
 import { library } from "@fortawesome/fontawesome-svg-core"
-import { faCog, faHashtag, faArchive, faUserShield } from "@fal"
+import { faCog, faHashtag, faArchive, faPlus, faPencil, faUserShield } from "@fal"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import PageHeading from "@/Components/Headings/PageHeading.vue"
 import Table from "@/Components/Table/Table.vue"
+import Button from "@/Components/Elements/Buttons/Button.vue"
+import StaffTeamCrest from "@/Components/Messaging/Team/StaffTeamCrest.vue"
+import StaffTeamDialog, { type StaffTeamRow } from "@/Components/Messaging/Team/StaffTeamDialog.vue"
 import { capitalize } from "@/Composables/capitalize"
 import { ctrans } from "@/Composables/useTrans"
 import { useFormatTime } from "@/Composables/useFormatTime"
 import { PageHeadingTypes } from "@/types/PageHeading"
 
-library.add(faCog, faHashtag, faArchive, faUserShield)
+library.add(faCog, faHashtag, faArchive, faPlus, faPencil, faUserShield)
 
 type ChannelRow = {
     id: number
@@ -32,13 +35,26 @@ type ChannelRow = {
     last_change: { by: string | null; at: string | null } | null
 }
 
-defineProps<{
+const props = defineProps<{
     title: string
     pageHead: PageHeadingTypes
     organisations: Array<{ id: number; name: string }>
+    teamOrganisations: Array<{ id: number; name: string }>
     channels: object
+    teams: object
+    jobPositions: Array<{ code: string; name: string }>
+    crestIcons: string[]
     canOpenMessageAccess: boolean
 }>()
+
+const editedTeam = ref<StaffTeamRow | null>(null)
+const isTeamDialogOpen = ref(false)
+const openTeam = (team: StaffTeamRow | null) => {
+    editedTeam.value = team
+    isTeamDialogOpen.value = true
+}
+const positionNames = (codes: string[]) => codes.map((code) => props.jobPositions.find((position) => position.code === code)?.name ?? code).join(", ")
+const organisationNames = (ids: number[] | null) => (ids?.length ? ids.map((id) => props.organisations.find((organisation) => organisation.id === id)?.name ?? id).join(", ") : ctrans("Group-wide"))
 
 const saving = reactive<Record<number, boolean>>({})
 const pickedOrganisations = reactive<Record<number, number[]>>({})
@@ -83,7 +99,49 @@ const save = async (row: ChannelRow, changes: Partial<Pick<ChannelRow, "is_hidde
             </Link>
         </section>
 
-        <div class="space-y-3 px-4 pb-8 pt-4">
+        <section class="space-y-3 px-4 pt-4">
+            <div class="flex items-start justify-between gap-4">
+                <div>
+                    <h2 class="text-base font-semibold text-gray-800">{{ ctrans("V·Teams") }}</h2>
+                    <p class="max-w-prose text-sm text-gray-600">{{ ctrans("Everyone holding the team's job positions is in, within minutes, and nobody else: no invites, no joining or leaving by hand. Changing someone's job position moves them. V·Teams live only in Verba. Members choose the name, the crest and independence by vote in the team room.") }}</p>
+                </div>
+                <Button type="tertiary" :label="ctrans('New V·Team')" @click="openTeam(null)">
+                    <template #icon>
+                        <FontAwesomeIcon icon="fal fa-plus" class="text-green-600" fixed-width aria-hidden="true" />
+                    </template>
+                </Button>
+            </div>
+            <Table :resource="teams" name="teams">
+                <template #cell(name)="{ item }">
+                    <span class="inline-flex items-center gap-x-2 whitespace-nowrap" :class="item.is_archived ? 'text-gray-400' : 'text-gray-800'">
+                        <StaffTeamCrest :name="item.name" :crest="item.crest" :logo="item.logo" :region="item.region" :size="26" />
+                        {{ item.name }}
+                        <span v-if="item.is_archived" class="text-xs">· {{ ctrans("Archived") }}</span>
+                    </span>
+                </template>
+                <template #cell(job_position_codes)="{ item }">
+                    <span class="text-xs text-gray-600">{{ positionNames(item.job_position_codes) }}</span>
+                </template>
+                <template #cell(organisation_ids)="{ item }">
+                    <span class="text-xs text-gray-600">{{ organisationNames(item.organisation_ids) }}</span>
+                </template>
+                <template #cell(actions)="{ item }">
+                    <div class="flex justify-end gap-2">
+                        <Button type="tertiary" size="xs" :label="ctrans('Edit')" @click="openTeam(item)">
+                            <template #icon>
+                                <FontAwesomeIcon icon="fal fa-pencil" fixed-width aria-hidden="true" />
+                            </template>
+                        </Button>
+                    </div>
+                </template>
+            </Table>
+            <p class="text-xs text-gray-500">{{ ctrans("Ideas: CS team, DS gang, Procurement masters, Accountants united, Royal Human Resources, Pick & Pack Crew.") }}</p>
+        </section>
+
+        <StaffTeamDialog v-model:visible="isTeamDialogOpen" :team="editedTeam" :job-positions="jobPositions" :organisations="teamOrganisations" :crest-icons="crestIcons" />
+
+        <div class="space-y-3 px-4 pb-8 pt-6">
+            <h2 class="text-base font-semibold text-gray-800">{{ ctrans("Public V·Desks") }}</h2>
             <p class="max-w-prose text-sm text-gray-600">{{ ctrans("Choose which organisations get each public V·Desk in their list, or hide it from every list. Nothing changes in Slack, and anyone can still open a V·Desk by link or search.") }}</p>
 
             <Table :resource="channels" name="channels">

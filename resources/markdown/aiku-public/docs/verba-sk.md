@@ -31,7 +31,7 @@ Kliknite na **Verba** v ľavom menu. Záložky navrchu sú:
 | **V·Ds** | Priame správy a skupinové chaty. | [Súkromné V·Desks a V·Ds](/docs/verba-verbations-and-v-ds-sk) |
 | **Calls** | Vaše hovory, vrátane zmeškaných. | [Hovory](/docs/verba-calls-sk) |
 | **Analytics** | Čísla o správach, hovoroch a ľuďoch. | Táto stránka |
-| **Settings** | Ktoré verejné V·Desks sa zobrazia v zozname ktorej organizácie. | [Settings](#settings) |
+| **Settings** | Ktoré verejné V·Desks sa zobrazia v zozname ktorej organizácie, a V·Teams. | [Settings](#settings) |
 
 **Calls** sa zobrazí len vtedy, keď sú na vašom serveri nastavené hovory. **Analytics** vidia iba ľudia s prístupom na úrovni celej skupiny. **Settings** vidia iba administrátori Verby.
 
@@ -55,6 +55,22 @@ Každý chat a V·Desk má hore malú ikonu grafu. Ukáže, kedy sa píše (štv
 Týmto sa len upratujú zoznamy. Nikto neprichádza o prístup: kto mohol kanál čítať, môže ho stále otvoriť z odkazu alebo vyhľadávaním a kanály s hviezdičkou, otvorené alebo s neprečítanými správami vám v zozname vždy zostanú. V Slacku sa nič nemení. Súkromné V·Desks sa v Settings nikdy nezobrazia; vidia ich len ich členovia.
 
 Verejné kanály Slacku AW Advantage (Bali) sa vo Verbe zobrazia len ľuďom, ktorí majú v tomto Slacku účet, teda tým istým, ktorí ich vidia v Slacku.
+
+<h2 id="v-teams">V·Teams, váš tím podľa pracovnej pozície</h2>
+
+V·Team je tímový V·Desk, ktorý existuje len vo Verbe, s erbom vedľa názvu (napríklad CS team, DS gang, Procurement masters, Accountants united, Royal Human Resources, Pick & Pack Crew). Nikto sa doň nepridáva, nie je pozvaný ani z neho neodchádza ručne: je v ňom každý, kto má niektorú z pracovných pozícií tímu, do pár minút, a nikto iný. Keď pozíciu dostanete, ste v ňom; keď o ňu prídete alebo odídete z firmy, ste vyradení a správy do toho momentu si ponecháte. Nový člen číta celú históriu.
+
+V·Teams sa zobrazujú hore na záložke V·Desks. Kým máte pozíciu, nemôžete odísť, ale môžete tím stlmiť (**Mute**) zvončekom hore v chate: žiadny zvuk, okno ani počet neprečítaných, ani pri zmienkach.
+
+Administrátori Verby vytvárajú V·Teams v **Settings → V·Teams → New V·Team**: počiatočný názov, pracovné pozície, organizácie (žiadna znamená celú skupinu) a počiatočný erb (farba, ikona alebo iniciály, alebo nahrané logo). Potom administrátori menia už len pozície a organizácie, alebo tím archivujú.
+
+**Miestnosť tímu** vpravo od chatu (skryjete ju šípkou na jej okraji) ukazuje erb, správy za tento týždeň, pozície, posledné súbory a členov podľa organizácie. Tím tu hlasovaním rozhoduje o svojom názve, erbe a nezávislosti:
+
+- Ktorýkoľvek člen navrhne nový názov alebo erb; ľudia z organizácie navrhnú jej nezávislosť s krátkou značkou regiónu (UK, SK...).
+- Jeden deň môže každý, kto hlasuje, pridať vlastnú možnosť (najviac dve). Potom má každý, kto hlasuje, jeden deň na hlasovanie a hlas môže meniť až do konca.
+- Vyhráva možnosť s najviac hlasmi, aj keď hlasoval jediný človek. Remíza, žiadne hlasy alebo výhra "Nechať tak" nič nemenia.
+- O názve a erbe hlasuje celý tím. O nezávislosti organizácie hlasujú len ľudia, ktorí v nej pracujú.
+- Vyhratá nezávislosť vytvorí regionálny V·Team, napríklad Pick & Pack Crew SK, s rovnakými pozíciami a erbom; ľudia sa presunú podľa organizácie. Tím pre celú skupinu zostáva na oznamy, kým ho administrátor nearchivuje. Pozícia tímu na úrovni skupiny platí v regionálnom tíme pre ľudí zamestnaných v niektorej z jeho organizácií alebo na ňu oprávnených.
 
 <h2 id="quick-call">Tlačidlo rýchleho hovoru</h2>
 

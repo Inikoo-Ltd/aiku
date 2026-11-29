@@ -31,7 +31,7 @@ Click **Verba** in the left menu. The tabs along the top are:
 | **V·Ds** | Direct messages and group chats. | [Private V·Desks and V·Ds](/docs/verba-verbations-and-v-ds) |
 | **Calls** | Your calls, missed ones included. | [Calls](/docs/verba-calls) |
 | **Analytics** | Numbers on messages, calls and people. | This page |
-| **Settings** | Which public V·Desks show in which organisation's list. | [Settings](#settings) |
+| **Settings** | Which public V·Desks show in which organisation's list, and the V·Teams. | [Settings](#settings) |
 
 **Calls** shows only when calls are set up on your server. **Analytics** shows only to people with group-wide access. **Settings** shows only to Verba admins.
 
@@ -55,6 +55,22 @@ Every chat and V·Desk has a small chart icon at the top. It shows when people c
 This only tidies the lists. Nobody loses access: anyone who could read the channel can still open it from a link or from search, and channels you starred, have open or have unread always stay in your list. Nothing changes in Slack. Private V·Desks never appear in Settings; only their members ever see them.
 
 Public channels of the AW Advantage (Bali) Slack show in Verba only to people who have an account in that Slack, the same people who see them in Slack.
+
+<h2 id="v-teams">V·Teams, your team by job position</h2>
+
+A V·Team is a team V·Desk that lives only in Verba, with a crest beside its name (for example CS team, DS gang, Procurement masters, Accountants united, Royal Human Resources, Pick & Pack Crew). Nobody joins it, is invited to it or leaves it by hand: everyone holding one of the team's job positions is in, within a few minutes, and nobody else. Get the job position and you are in; lose it, or leave the company, and you are taken out, keeping the messages up to then. A new member reads the whole history.
+
+V·Teams show at the top of the V·Desks tab. You cannot leave one while you hold the job position, but you can **Mute** it with the bell at the top of the chat: no sound, pop-up or unread count, mentions included.
+
+Verba admins create V·Teams in **Settings → V·Teams → New V·Team**: a starting name, the job positions, the organisations (none means group-wide) and a starting crest (colour, icon or initials, or an uploaded logo). After that, admins only change the job positions and organisations, or archive the team.
+
+The **team room** on the right of the chat (hide it with the arrow on its edge) shows the crest, this week's messages, the job positions, the latest files and the members by organisation. It is also where the team decides, by vote, its name, its crest and independence:
+
+- Any member proposes a new name or crest; the people of an organisation propose that it goes independent, with a short region badge (UK, SK...).
+- For one day, anyone who may vote adds their own option (two each at most). Then everyone who may vote has one day to vote, and can change their vote until it closes.
+- The option with the most votes wins, even if only one person voted. A tie, nobody voting, or "Keep as it is" winning changes nothing.
+- Everyone in the team votes on the name and the crest. Only the people working in an organisation vote on its independence.
+- Won independence creates a regional V·Team, such as Pick & Pack Crew UK, with the same job positions and crest; its people move in by organisation. The group-wide team stays for announcements unless an admin archives it. A team job position held at group level counts in a regional team for people employed in, or authorised for, one of its organisations.
 
 <h2 id="quick-call">The quick call button</h2>
 

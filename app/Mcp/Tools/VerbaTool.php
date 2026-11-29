@@ -154,7 +154,7 @@ class VerbaTool extends Tool
         return [
             'conversations'      => GetStaffConversations::run($user)->map(fn (StaffConversation $conversation) => array_filter([
                 'id'              => $conversation->ulid,
-                'type'            => $conversation->isVerbration() ? 'private_v_desk' : $conversation->type,
+                'type'            => $conversation->isTeam() ? 'v_team' : ($conversation->isVerbration() ? 'private_v_desk' : $conversation->type),
                 'name'            => $conversation->name ?: $conversation->participants->where('id', '!=', $user->id)->map(fn (User $participant) => $participant->chatName())->implode(', '),
                 'about'           => $conversation->context_type,
                 'last_message_at' => $conversation->last_message_at?->toIso8601String(),
