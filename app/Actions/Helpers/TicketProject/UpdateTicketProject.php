@@ -16,6 +16,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Lorisleiva\Actions\ActionRequest;
 
 class UpdateTicketProject extends OrgAction
@@ -24,6 +25,10 @@ class UpdateTicketProject extends OrgAction
 
     public function handle(TicketProject $project, array $modelData): TicketProject
     {
+        if ($project->isClosed() && array_diff(array_keys($modelData), ['status'])) {
+            throw ValidationException::withMessages(['status' => __('This project is closed. Reopen it to change it.')]);
+        }
+
         if (Arr::exists($modelData, 'member_ids')) {
             $project->members()->sync(Arr::pull($modelData, 'member_ids') ?? []);
         }

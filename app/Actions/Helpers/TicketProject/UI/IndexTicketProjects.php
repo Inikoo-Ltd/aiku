@@ -149,7 +149,8 @@ class IndexTicketProjects extends OrgAction
         where m.ticket_project_id = ticket_projects.id)";
 
     /**
-     * The health to show. An active project's own state wins over the last posted health, which only
+     * The health to show. A closed project has none: how it was going no longer matters once it is done or
+     * cancelled. An active project's own state wins over the last posted health, which only
      * says how it looked on the day it was written: past its target date it is overdue, with no work
      * yet it has not started, and with every piece of work done it is waiting to be closed.
      *
@@ -159,6 +160,10 @@ class IndexTicketProjects extends OrgAction
      */
     public static function health(TicketProject $project, ?TicketProjectHealthEnum $posted, array $progress): array
     {
+        if ($project->isClosed()) {
+            return ['health' => null, 'health_label' => null];
+        }
+
         if ($project->status === TicketProjectStatusEnum::ACTIVE) {
             if ($project->target_date?->lt(Carbon::today())) {
                 return ['health' => 'overdue', 'health_label' => __('Overdue')];

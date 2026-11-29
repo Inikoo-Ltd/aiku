@@ -131,6 +131,11 @@ class TicketProject extends Model implements HasMedia
         return $user !== null;
     }
 
+    public function isClosed(): bool
+    {
+        return in_array($this->status->value, TicketProjectStatusEnum::closedValues(), true);
+    }
+
     public function canBeEditedBy(?User $user): bool
     {
         return $user !== null && (

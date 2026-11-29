@@ -381,7 +381,8 @@ class ShowTicketProject extends OrgAction
                 'workload'    => self::workload($work),
                 'updates'     => $updates->all(),
                 'files'       => $project->projectFiles(),
-                'can_edit'    => $project->canBeEditedBy($user),
+                'can_edit'    => !$project->isClosed() && $project->canBeEditedBy($user),
+                'can_reopen'  => $project->isClosed() && $project->canBeEditedBy($user),
                 'options'     => [
                     'statuses' => TicketProjectStatusEnum::options(),
                     'healths'  => TicketProjectHealthEnum::options(),

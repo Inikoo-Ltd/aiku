@@ -614,6 +614,31 @@ test('a project gathers tickets, tasks, milestones, commits and progress updates
     patch(route('grp.models.ticket.project.update', $first->id), ['ticket_project_id' => null])->assertForbidden();
 });
 
+test('a done project is frozen: no health, no new work or changes, only reopening', function () {
+    $member = User::factory()->create(['group_id' => $this->group->id]);
+    $ticket = StoreTicket::make()->action($this->group, ['subject' => 'Late idea']);
+    actingAs($member);
+    post(route('grp.models.ticket_project.store'), ['name' => 'Finished thing', 'start_date' => now()->subWeek()->toDateString(), 'member_ids' => [$member->id]])->assertRedirect();
+    $project = TicketProject::where('slug', 'finished-thing')->firstOrFail();
+    post(route('grp.models.ticket_project.update.store', $project->id), ['body' => 'All good', 'health' => 'on_track'])->assertSessionHasNoErrors();
+
+    patch(route('grp.models.ticket_project.update', $project->id), ['status' => 'done'])->assertSessionHasNoErrors();
+
+    get(route('grp.projects.show', $project->slug))->assertInertia(fn (AssertableInertia $page) => $page
+        ->where('can_edit', false)
+        ->where('can_reopen', true)
+        ->where('project.health', null));
+    post(route('grp.models.ticket_project.work.attach', $project->id), ['references' => $ticket->reference])->assertSessionHasErrors('references');
+    patch(route('grp.models.ticket_project.update', $project->id), ['name' => 'Renamed'])->assertSessionHasErrors('status');
+    expect(fn () => StoreTicket::make()->action($this->group, ['subject' => 'Another', 'ticket_project_id' => $project->id]))->toThrow(\Illuminate\Validation\ValidationException::class)
+        ->and($ticket->fresh()->ticket_project_id)->toBeNull()
+        ->and($project->fresh()->name)->toBe('Finished thing');
+
+    patch(route('grp.models.ticket_project.update', $project->id), ['status' => 'active'])->assertSessionHasNoErrors();
+    post(route('grp.models.ticket_project.work.attach', $project->id), ['references' => $ticket->reference])->assertSessionHasNoErrors();
+    expect($ticket->fresh()->ticket_project_id)->toBe($project->id);
+});
+
 test('a progress update can be edited by its author and deleted by its author, the project owner or a lead', function () {
     $owner   = User::factory()->create(['group_id' => $this->group->id]);
     $author  = User::factory()->create(['group_id' => $this->group->id]);

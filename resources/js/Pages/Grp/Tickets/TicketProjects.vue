@@ -89,7 +89,7 @@ const create = () => form.post(route(props.store_route.name), { onSuccess: () =>
 const statusClasses: Record<string, string> = {
     active: "bg-green-100 text-green-700",
     on_hold: "bg-amber-100 text-amber-700",
-    done: "bg-gray-100 text-gray-600",
+    done: "bg-green-100 text-green-700",
     cancelled: "bg-red-50 text-red-600",
 }
 

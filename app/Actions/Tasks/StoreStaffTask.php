@@ -8,6 +8,7 @@
 
 namespace App\Actions\Tasks;
 
+use App\Enums\Helpers\Ticket\TicketProjectStatusEnum;
 use App\Actions\Chat\Staff\SendStaffMessage;
 use App\Enums\CRM\Livechat\ChatPriorityEnum;
 use App\Events\BroadcastStaffTaskChanged;
@@ -128,7 +129,7 @@ class StoreStaffTask
             'subtasks.*.status' => ['sometimes', Rule::in(StaffTask::SUBTASK_STATUSES)],
             'images'            => ['sometimes', 'array', 'max:5'],
             'images.*'          => StaffTask::ticketFileRules(),
-            'ticket_project_id' => ['sometimes', 'nullable', Rule::exists('ticket_projects', 'id')->where('group_id', $groupId)->whereNull('deleted_at')],
+            'ticket_project_id' => ['sometimes', 'nullable', Rule::exists('ticket_projects', 'id')->where('group_id', $groupId)->whereNull('deleted_at')->whereNotIn('status', TicketProjectStatusEnum::closedValues())],
             'ticket_project_milestone_id' => ['sometimes', 'nullable', 'integer'],
         ];
     }
