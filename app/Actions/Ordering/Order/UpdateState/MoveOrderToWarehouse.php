@@ -29,6 +29,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use Lorisleiva\Actions\ActionRequest;
 
 class MoveOrderToWarehouse extends OrgAction
@@ -191,7 +192,25 @@ class MoveOrderToWarehouse extends OrgAction
     {
         $this->initialisationFromShop($order->shop, $request);
 
-        return $this->handle($order, $organisation, $request->user());
+        try {
+            return $this->handle($order, $organisation, $request->user());
+        } catch (ValidationException $exception) {
+            $refusal = json_decode(Arr::first($exception->errors()['refusals'] ?? []) ?? '', true);
+
+            throw ValidationException::withMessages(['cross_dispatch' => $this->plainReason(Arr::get($refusal, 'reason'))]);
+        }
+    }
+
+    private function plainReason(?string $reason): string
+    {
+        return match ($reason) {
+            'picked'            => __('The warehouse has already started this order.'),
+            'shipment_exists'   => __('This order already has a shipping label.'),
+            'order_held'        => __('This order is on hold.'),
+            'not_enough_stock'  => __('There is not enough stock there.'),
+            'same_organisation' => __('This order is already there.'),
+            default             => __('This order can not be moved.'),
+        };
     }
 
     public function htmlResponse(): RedirectResponse

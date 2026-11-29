@@ -1524,7 +1524,7 @@ class UpdateShop extends OrgAction
     {
         return [
             'stock_from_other_warehouses.prohibited'                => __('Only dropshipping shops can count the stock of other warehouses.'),
-            'stock_from_other_warehouses.*.organisation_id.in'       => __('This warehouse does not ship for this shop: both companies have to switch the direction on in Cross dispatch first.'),
+            'stock_from_other_warehouses.*.organisation_id.in'       => __('This warehouse does not ship for this shop: ask for the direction to be switched on in Dispatch from other warehouses first.'),
             'stock_from_other_warehouses.*.organisation_id.distinct' => __('This warehouse is listed twice.'),
             'stock_from_other_warehouses.*.safety_margin.required'   => __('Type how many SKOs to keep back, 0 for none.'),
             'stock_from_other_warehouses.*.safety_margin.integer'    => __('The safety margin is a whole number of SKOs, 0 or more.'),

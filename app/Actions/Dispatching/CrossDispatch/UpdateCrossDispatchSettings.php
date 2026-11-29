@@ -36,7 +36,9 @@ class UpdateCrossDispatchSettings extends OrgAction
     }
 
     /**
-     * Each side switches only its own flag: `enabled` is the acting organisation's, whichever side of the pair it is.
+     * Each side's flag: `enabled` is the acting organisation's, whichever side of the pair it is. Only code switches it,
+     * never the screen (INI-484): admins ask for it with RequestCrossDispatchSwitch and the engineers do it. The same goes
+     * for the customs border and the tax.
      *
      * @throws \Throwable
      */
@@ -83,13 +85,13 @@ class UpdateCrossDispatchSettings extends OrgAction
         $options = OrgPartner::CROSS_DISPATCH_OPTIONS;
 
         return [
-            'enabled'                 => ['sometimes', 'boolean'],
+            'enabled'                 => $this->asAction ? ['sometimes', 'boolean'] : ['missing'],
             'goods_price_basis'       => ['sometimes', Rule::in($options['goods_price_basis'])],
             'dispatch_fee_per_parcel' => ['sometimes', 'numeric', 'min:0', 'max:9999'],
             'shipping_pass_through'   => ['sometimes', Rule::in($options['shipping_pass_through'])],
             'settlement_period'       => ['sometimes', Rule::in($options['settlement_period'])],
-            'allow_customs_crossing'  => ['sometimes', 'boolean'],
-            'tax_treatment'           => ['sometimes', Rule::in($options['tax_treatment'])],
+            'allow_customs_crossing'  => $this->asAction ? ['sometimes', 'boolean'] : ['missing'],
+            'tax_treatment'           => $this->asAction ? ['sometimes', Rule::in($options['tax_treatment'])] : ['missing'],
         ];
     }
 

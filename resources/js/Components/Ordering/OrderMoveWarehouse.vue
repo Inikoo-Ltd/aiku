@@ -30,8 +30,8 @@ const onMove = (move: Move) => {
     confirm.require({
         header: label(move),
         message: move.home
-            ? ctrans("The order will ship from :warehouse again. The customer is not told.", { warehouse: move.name })
-            : ctrans("The whole order will ship from :warehouse. The customer is not told and gets the same invoice.", { warehouse: move.name }),
+            ? ctrans("This order will ship from :warehouse again. The customer sees no difference.", { warehouse: move.name })
+            : ctrans("This order will ship from :warehouse. The customer sees no difference.", { warehouse: move.name }),
         rejectProps: { label: ctrans("No") },
         acceptProps: { label: label(move) },
         accept: () => {

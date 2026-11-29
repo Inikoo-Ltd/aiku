@@ -118,7 +118,7 @@ const rowError = (index: number) => props.form.errors?.[`${props.fieldName}.${in
                 </template>
             </Button>
         </div>
-        <p v-else-if="!entries.length && !fieldData.readonly" class="text-xs text-gray-500">{{ ctrans("No other company ships for this company yet: both sides have to switch it on in Cross dispatch.") }}</p>
+        <p v-else-if="!entries.length && !fieldData.readonly" class="text-xs text-gray-500">{{ ctrans("No other company ships for this company yet: ask for it to be switched on in Dispatch from other warehouses.") }}</p>
 
         <p v-if="form.errors?.[fieldName]" class="text-xs text-red-600">{{ form.errors[fieldName] }}</p>
     </div>

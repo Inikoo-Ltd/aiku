@@ -1450,6 +1450,7 @@ test('staff move a whole order to another company\'s warehouse and bring it back
     $item->updateQuietly(['quantity_waiting_crm' => 1]);
     $refused($order, $dispatcher, 'picked');
     expect($options($order))->toBeNull();
+    $patch($order, $dispatcher)->assertSessionHasErrors(['cross_dispatch' => 'The warehouse has already started this order.']);
     $item->updateQuietly(['quantity_waiting_crm' => 0]);
 
     \App\Actions\Dispatching\DeliveryNote\UpdateState\UpdateDeliveryNoteStateToInQueue::make()->action($homeNote->fresh(), $this->user);
@@ -1596,6 +1597,53 @@ test('a sale shipped from another company\'s warehouse is booked on the SKO that
         expect($sees($theirSupervisor, $dispatcher, $note))->toBeTrue();
         DB::table('delivery_notes')->where('id', $note->id)->update(['organisation_id' => $dispatcher->id]);
         $this->actingAs($this->user);
+
+        \Illuminate\Support\Facades\Cache::put('current-currency-exchange:GBP-EUR', 1.25);
+        DB::table('orders')->where('id', $order->id)->update(['org_net_amount' => 100, 'grp_net_amount' => 100]);
+        $dispatchedValue = fn () => (new \ReflectionMethod(\App\Actions\UI\Dashboards\GetOperationsDashboardData::class, 'dispatchedOn'))
+            ->invoke(new \App\Actions\UI\Dashboards\GetOperationsDashboardData(), \App\Models\Inventory\Warehouse::find($note->warehouse_id), null, now()->subMinutes(30), now()->addMinute());
+        $outOfStockValue = fn () => collect((new \ReflectionMethod(\App\Actions\UI\Dashboards\GetOperationsDashboardData::class, 'stock'))
+            ->invoke(new \App\Actions\UI\Dashboards\GetOperationsDashboardData(), \App\Models\Inventory\Warehouse::find($note->warehouse_id), null)['out_of_stock'])->firstWhere('code', $sko->code)['org_amount'] ?? null;
+        $others = $dispatchedValue();
+        DB::table('delivery_notes')->where('id', $note->id)->update(['state' => DeliveryNoteStateEnum::PACKED->value]);
+        expect([round($others['org_amount'] - $dispatchedValue()['org_amount'], 2), round($others['grp_amount'] - $dispatchedValue()['grp_amount'], 2)])->toBe([125.0, 100.0]);
+        $withoutRate = app(\App\Actions\UI\Dashboards\GetOperationsDashboardData::class);
+        \App\Actions\Helpers\CurrencyExchange\GetCurrencyExchange::partialMock()->shouldReceive('cachedOrStored')->andReturn(null);
+        expect((new \ReflectionMethod($withoutRate, 'saleAmountSql'))->invoke($withoutRate, \App\Models\Inventory\Warehouse::find($note->warehouse_id), 'orders'))->toContain('then null else orders.org_net_amount');
+        \App\Actions\Helpers\CurrencyExchange\GetCurrencyExchange::clearFake();
+
+        DB::table('transactions')->where('id', $transaction->id)->update(['org_net_amount' => 100, 'grp_net_amount' => 100]);
+        DB::table('delivery_notes')->where('id', $note->id)->update(['state' => DeliveryNoteStateEnum::QUEUED->value]);
+        $picked = DB::table('delivery_note_items')->where('delivery_note_id', $note->id)->pluck('quantity_picked', 'id');
+        DB::table('delivery_note_items')->where('delivery_note_id', $note->id)->update(['quantity_picked' => 0]);
+        $inLocations = $sko->fresh()->quantity_in_locations;
+        DB::table('org_stocks')->where('id', $sko->id)->update(['quantity_in_locations' => 0]);
+        $withThisOrder = $outOfStockValue();
+        DB::table('delivery_notes')->where('id', $note->id)->update(['state' => DeliveryNoteStateEnum::DISPATCHED->value]);
+        expect(round($withThisOrder - ($outOfStockValue() ?? 0), 2))->toBe(125.0);
+        DB::table('org_stocks')->where('id', $sko->id)->update(['quantity_in_locations' => $inLocations]);
+        $picked->each(fn ($quantity, $id) => DB::table('delivery_note_items')->where('id', $id)->update(['quantity_picked' => $quantity]));
+        DB::table('delivery_notes')->where('id', $note->id)->update(['state' => DeliveryNoteStateEnum::DISPATCHED->value]);
+
+        $charges = \App\Models\Dispatching\CrossDispatchCharge::where('delivery_note_id', $note->id);
+        $charges->update(['costed_at' => null]);
+        $broken = $charges->first()->replicate();
+        $broken->delivery_note_id = $order->fresh()->deliveryNotes()->where('delivery_notes.id', '!=', $note->id)->value('delivery_notes.id');
+        $broken->save();
+        $landedCalls = 0;
+        app()->bind(\App\Actions\Procurement\OrgPartner\GetPartnerLandedCost::class, function () use (&$landedCalls) {
+            if (++$landedCalls === 1) {
+                throw new \RuntimeException('cannot be costed');
+            }
+
+            return new \App\Actions\Procurement\OrgPartner\GetPartnerLandedCost();
+        });
+        $broken->update(['costed_at' => null]);
+        DB::table('cross_dispatch_charges')->where('id', $broken->id)->update(['costed_at' => null]);
+        DB::table('cross_dispatch_charges')->whereNotIn('id', [$broken->id, $charges->first()->id])->update(['costed_at' => now()]);
+        $this->artisan('cross-dispatch:cost-charges')->expectsOutput('Costed 1 of 2 open charges waiting for a cost.')->assertExitCode(0);
+        app()->offsetUnset(\App\Actions\Procurement\OrgPartner\GetPartnerLandedCost::class);
+        $broken->delete();
 
         $product = Product::find($transaction->model_id);
         $product->updateQuietly(['tariff_code' => '12345678']);

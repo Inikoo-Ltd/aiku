@@ -18,6 +18,7 @@ use App\Models\Dispatching\Shipment;
 use Illuminate\Console\Command;
 use Illuminate\Contracts\Queue\ShouldBeUniqueUntilProcessing;
 use Illuminate\Support\Facades\DB;
+use Laravel\Nightwatch\Facades\Nightwatch;
 
 class CostCrossDispatchCharge implements ShouldBeUniqueUntilProcessing
 {
@@ -122,11 +123,17 @@ class CostCrossDispatchCharge implements ShouldBeUniqueUntilProcessing
         ];
     }
 
+    /**
+     * Every night. A charge that cannot be costed is reported and left for the next run, it does not stop the others.
+     */
     public function asCommand(Command $command): int
     {
-        $charges = CrossDispatchCharge::where('state', CrossDispatchChargeStateEnum::OPEN)->whereNull('costed_at')->get();
-        $charges->each(fn (CrossDispatchCharge $charge) => $this->handle($charge));
-        $command->info(sprintf('Costed %d of %d open charges waiting for a cost.', $charges->filter(fn (CrossDispatchCharge $charge) => $charge->fresh()->costed_at)->count(), $charges->count()));
+        Nightwatch::dontSample();
+
+        $charges = CrossDispatchCharge::where('state', CrossDispatchChargeStateEnum::OPEN)->whereNull('costed_at')->orderBy('id')->get();
+        $charges->each(fn (CrossDispatchCharge $charge) => rescue(fn () => $this->handle($charge)));
+        $costed = CrossDispatchCharge::whereIn('id', $charges->pluck('id'))->whereNotNull('costed_at')->count();
+        $command->info("Costed $costed of {$charges->count()} open charges waiting for a cost.");
 
         return 0;
     }

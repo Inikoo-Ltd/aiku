@@ -27561,5 +27561,21 @@
     ":name is typing": ":name píše",
     ":first and :second are typing": ":first a :second píšu",
     "Several people are typing": "Píše viacero ľudí",
-    "You have a message from :name": "Máte správu od :name"
+    "You have a message from :name": "Máte správu od :name",
+    "When this is on, another company's warehouse can ship our dropshipping orders, or ours can ship theirs.": "Keď je to zapnuté, sklad inej firmy môže odosielať naše dropshipping objednávky alebo náš sklad ich.",
+    "Want it on? Press the button. We get a ticket and do it for you.": "Chcete to zapnúť? Stlačte tlačidlo. Dostaneme tiket a urobíme to za vás.",
+    "Asked: :ticket": "Požiadané: :ticket",
+    "Ask to turn it on": "Požiadať o zapnutie",
+    "Ask to turn it off": "Požiadať o vypnutie",
+    "The warehouse has already started this order.": "Sklad už túto objednávku začal.",
+    "This order already has a shipping label.": "Táto objednávka už má prepravný štítok.",
+    "This order is on hold.": "Táto objednávka je pozastavená.",
+    "There is not enough stock there.": "Nie je tam dosť zásob.",
+    "This order is already there.": "Táto objednávka tam už je.",
+    "This order can not be moved.": "Túto objednávku nemožno presunúť.",
+    "This order will ship from :warehouse again. The customer sees no difference.": "Táto objednávka sa znova odošle z :warehouse. Zákazník nezbadá rozdiel.",
+    "This order will ship from :warehouse. The customer sees no difference.": "Táto objednávka sa odošle z :warehouse. Zákazník nezbadá rozdiel.",
+    "Shipped by": "Odosiela",
+    "No other company ships for this company yet: ask for it to be switched on in Dispatch from other warehouses.": "Žiadna iná firma zatiaľ neodosiela za túto firmu: požiadajte o zapnutie v Odosielaní z iných skladov.",
+    "This warehouse does not ship for this shop: ask for the direction to be switched on in Dispatch from other warehouses first.": "Tento sklad neodosiela za tento obchod: najprv požiadajte o zapnutie smeru v Odosielaní z iných skladov."
 }

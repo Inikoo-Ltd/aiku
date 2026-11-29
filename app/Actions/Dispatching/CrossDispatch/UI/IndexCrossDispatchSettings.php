@@ -98,9 +98,7 @@ class IndexCrossDispatchSettings extends OrgAction
             $table
                 ->withEmptyState(['title' => __('No other company can dispatch dropshipping orders with this one')])
                 ->column(key: 'origin_name', label: __('Orders of'), canBeHidden: false)
-                ->column(key: 'dispatcher_name', label: __('Dispatched by'), canBeHidden: false)
-                ->column(key: 'our_enabled', label: __('We allow it'), canBeHidden: false)
-                ->column(key: 'their_enabled', label: __('They allow it'), canBeHidden: false)
+                ->column(key: 'dispatcher_name', label: __('Shipped by'), canBeHidden: false)
                 ->column(key: 'is_on', label: __('Status'), canBeHidden: false)
                 ->column(key: 'goods_price_basis', label: __('Goods charged at'), canBeHidden: false)
                 ->column(key: 'dispatch_fee_per_parcel', label: __('Fee per parcel'), canBeHidden: false, align: 'right')

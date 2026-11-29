@@ -956,7 +956,7 @@ class EditShop extends OrgAction
                         'stock_from_other_warehouses' => [
                             'type'        => 'stock_from_other_warehouses',
                             'label'       => __('Warehouses of other companies'),
-                            'information' => __('Products out of stock here can be sold from these warehouses when they hold the same product in the same pack. The safety margin is the number of SKOs kept back in each warehouse. Only companies that switched cross dispatch on for this company, on both sides, can be added, and a warehouse across a customs border (UK and EU) counts only when the pair allows customs crossings in Cross dispatch. A product shows what the best single warehouse can ship, never the sum of all of them, because an order is never split between warehouses.'),
+                            'information' => __('Products out of stock here can be sold from these warehouses when they hold the same product in the same pack. The safety margin is the number of SKOs kept back in each warehouse. Only companies switched on for this company in Dispatch from other warehouses can be added, and a warehouse across a customs border (UK and EU) counts only when the pair allows customs crossings there. A product shows what the best single warehouse can ship, never the sum of all of them, because an order is never split between warehouses.'),
                             'warning'     => UpdateShop::STOCK_FROM_OTHER_WAREHOUSES_IS_LIVE ? null : UpdateShop::stockFromOtherWarehousesNotLiveMessage(),
                             'readonly'    => !UpdateShop::STOCK_FROM_OTHER_WAREHOUSES_IS_LIVE,
                             'full'        => true,

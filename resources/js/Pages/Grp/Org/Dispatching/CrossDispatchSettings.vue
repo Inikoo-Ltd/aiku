@@ -9,7 +9,6 @@ import { Head, router } from "@inertiajs/vue3"
 import Dialog from "primevue/dialog"
 import InputNumber from "primevue/inputnumber"
 import Select from "primevue/select"
-import ToggleSwitch from "primevue/toggleswitch"
 import PageHeading from "@/Components/Headings/PageHeading.vue"
 import Table from "@/Components/Table/Table.vue"
 import TableHistories from "@/Components/Tables/Grp/Helpers/TableHistories.vue"
@@ -28,8 +27,6 @@ type Direction = {
 	is_origin: boolean
 	origin_name: string
 	dispatcher_name: string
-	our_enabled: boolean
-	their_enabled: boolean
 	is_on: boolean
 	goods_price_basis: string
 	dispatch_fee_per_parcel: number
@@ -38,6 +35,8 @@ type Direction = {
 	settlement_period: string
 	allow_customs_crossing: boolean
 	tax_treatment: string
+	switch_request: string | null
+	request_route: { name: string; parameters: (string | number)[] }
 	update_route: { name: string; parameters: (string | number)[] }
 }
 
@@ -68,10 +67,10 @@ const rowErrors = ref<Record<number, string>>({})
 
 const firstError = (errors: Record<string, string>) => Object.values(errors ?? {})[0] ?? ctrans("Something went wrong")
 
-function toggle(direction: Direction, enabled: boolean) {
-	router.patch(
-		route(direction.update_route.name, direction.update_route.parameters),
-		{ enabled },
+function requestSwitch(direction: Direction) {
+	router.post(
+		route(direction.request_route.name, direction.request_route.parameters),
+		{},
 		{
 			preserveScroll: true,
 			onStart: () => {
@@ -98,8 +97,6 @@ const form = ref({
 	dispatch_fee_per_parcel: 0 as number | null,
 	shipping_pass_through: "",
 	settlement_period: "",
-	allow_customs_crossing: false,
-	tax_treatment: "",
 })
 const isSaving = ref(false)
 const dialogError = ref<string | null>(null)
@@ -111,8 +108,6 @@ function edit(direction: Direction) {
 		dispatch_fee_per_parcel: direction.dispatch_fee_per_parcel,
 		shipping_pass_through: direction.shipping_pass_through,
 		settlement_period: direction.settlement_period,
-		allow_customs_crossing: direction.allow_customs_crossing,
-		tax_treatment: direction.tax_treatment,
 	}
 	editing.value = direction
 }
@@ -143,11 +138,10 @@ function save() {
 	<Head :title="capitalize(title)" />
 	<PageHeading :data="pageHead" />
 
-	<ul class="mx-4 mt-4 list-disc space-y-1 pl-5 text-sm text-gray-600">
-		<li>{{ ctrans("A dropshipping order can be dispatched by another company's warehouse only when both companies allow that direction. Each company switches its own side.") }}</li>
-		<li>{{ ctrans("The delivery note then belongs to the dispatching company: its warehouse counters and reports include these orders, and the ordering company's admins and accountants keep the order and the invoice but no longer open the delivery note.") }}</li>
-		<li>{{ ctrans("A change applies only to orders dispatched after it. Every change is recorded with who made it, in the history below.") }}</li>
-	</ul>
+	<div class="mx-4 mt-4 space-y-1 text-sm text-gray-600">
+		<p>{{ ctrans("When this is on, another company's warehouse can ship our dropshipping orders, or ours can ship theirs.") }}</p>
+		<p>{{ ctrans("Want it on? Press the button. We get a ticket and do it for you.") }}</p>
+	</div>
 
 	<Table :resource="data" class="mt-4">
 		<template #cell(origin_name)="{ item: direction }">
@@ -160,27 +154,23 @@ function save() {
 			<span v-if="!direction.is_origin" class="ml-1 text-xs text-gray-500">({{ ctrans("us") }})</span>
 		</template>
 
-		<template #cell(our_enabled)="{ item: direction }">
-			<ToggleSwitch
-				:modelValue="direction.our_enabled"
-				:disabled="savingId === direction.id"
-				:aria-label="ctrans('Allow :origin orders to be dispatched by :dispatcher', { origin: direction.origin_name, dispatcher: direction.dispatcher_name })"
-				@update:modelValue="(enabled: boolean) => toggle(direction, enabled)"
-			/>
-			<div v-if="rowErrors[direction.id]" class="mt-1 text-xs text-red-500">{{ rowErrors[direction.id] }}</div>
-		</template>
-
-		<template #cell(their_enabled)="{ item: direction }">
-			<span class="whitespace-nowrap">
-				<FontAwesomeIcon :icon="direction.their_enabled ? faCheck : faTimes" fixed-width aria-hidden="true" :class="direction.their_enabled ? 'text-green-600' : 'text-gray-400'" />
-				{{ direction.their_enabled ? ctrans("Yes") : ctrans("Not yet") }}
-			</span>
-		</template>
-
 		<template #cell(is_on)="{ item: direction }">
 			<span class="whitespace-nowrap rounded px-2 py-0.5 text-xs font-medium" :class="direction.is_on ? 'bg-green-50 text-green-700' : 'bg-gray-100 text-gray-600'">
 				{{ direction.is_on ? ctrans("On") : ctrans("Off") }}
 			</span>
+			<div class="mt-1 whitespace-nowrap text-xs">
+				<span v-if="direction.switch_request" class="text-gray-600">{{ ctrans("Asked: :ticket", { ticket: direction.switch_request }) }}</span>
+				<Button
+					v-else
+					type="tertiary"
+					size="xs"
+					:label="direction.is_on ? ctrans('Ask to turn it off') : ctrans('Ask to turn it on')"
+					:loading="savingId === direction.id"
+					:disabled="savingId !== null"
+					@click="requestSwitch(direction)"
+				/>
+			</div>
+			<div v-if="rowErrors[direction.id]" role="alert" class="mt-1 text-xs text-red-500">{{ rowErrors[direction.id] }}</div>
 		</template>
 
 		<template #cell(goods_price_basis)="{ item: direction }">{{ labelOf(direction.goods_price_basis) }}</template>
@@ -237,19 +227,6 @@ function save() {
 				<span class="mb-1 block text-gray-700">{{ ctrans("Invoiced between the companies") }} <span class="text-red-500">*</span></span>
 				<Select v-model="form.settlement_period" :options="selectOptions('settlement_period')" optionLabel="label" optionValue="value" :class="fieldFocusClass" fluid />
 			</label>
-
-			<label class="block">
-				<span class="mb-1 block text-gray-700">{{ ctrans("Tax on the customer's invoice") }} <span class="text-red-500">*</span></span>
-				<Select v-model="form.tax_treatment" :options="selectOptions('tax_treatment')" optionLabel="label" optionValue="value" :class="fieldFocusClass" fluid />
-			</label>
-
-			<div class="flex items-start gap-3">
-				<ToggleSwitch v-model="form.allow_customs_crossing" inputId="cross-dispatch-customs" />
-				<label for="cross-dispatch-customs" class="text-gray-700">
-					{{ ctrans("Parcels may cross the UK / EU customs border") }}
-					<span class="mt-0.5 block text-xs text-gray-500">{{ ctrans("Leave off until customs paperwork for these parcels exists.") }}</span>
-				</label>
-			</div>
 
 			<div v-if="dialogError" class="text-xs text-red-500">{{ dialogError }}</div>
 		</div>

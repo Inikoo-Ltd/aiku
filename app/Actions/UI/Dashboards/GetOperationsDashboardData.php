@@ -9,6 +9,7 @@
 namespace App\Actions\UI\Dashboards;
 
 use App\Actions\Catalogue\Shop\SalesTarget\GetShopMonthSalesTarget;
+use App\Actions\Helpers\CurrencyExchange\GetCurrencyExchange;
 use App\Enums\Catalogue\Shop\ShopTypeEnum;
 use App\Enums\Dispatching\DeliveryNote\DeliveryNoteStateEnum;
 use App\Enums\GoodsIn\StockDelivery\StockDeliveryStateEnum;
@@ -36,6 +37,9 @@ use Lorisleiva\Actions\Concerns\AsAction;
 class GetOperationsDashboardData
 {
     use AsAction;
+
+    /** @var array<string, string> */
+    private array $saleAmountSqls = [];
 
     public const string SETTINGS_KEY = 'operations_dashboard_filters';
 
@@ -260,21 +264,38 @@ class GetOperationsDashboardData
             else delivery_notes.date end";
     }
 
-    private function orderValueJoin(Builder $query): Builder
+    /**
+     * A sale's amount in the warehouse's currency. INI-484: an order of another company worked in this warehouse has its
+     * organisation amount in that company's currency, so its group amount is converted at the latest known rate, and left out when there is none.
+     */
+    private function saleAmountSql(Warehouse $warehouse, string $table): string
+    {
+        return $this->saleAmountSqls["$warehouse->id:$table"] ??= (function () use ($warehouse, $table) {
+            $organisation = $warehouse->organisation;
+            $otherIds     = Organisation::where('group_id', $organisation->group_id)->where('currency_id', '!=', $organisation->currency_id)->pluck('id')->implode(', ');
+            $exchange     = (float) GetCurrencyExchange::make()->cachedOrStored($organisation->group->currency, $organisation->currency);
+
+            return $otherIds
+                ? "case when $table.organisation_id in ($otherIds) then ".($exchange ? "$table.grp_net_amount * ".number_format($exchange, 10, '.', '') : 'null')." else $table.org_net_amount end"
+                : "$table.org_net_amount";
+        })();
+    }
+
+    private function orderValueJoin(Builder $query, Warehouse $warehouse): Builder
     {
         return $query->leftJoinLateral(
             DB::table('delivery_note_order')
                 ->join('orders', 'orders.id', 'delivery_note_order.order_id')
                 ->whereColumn('delivery_note_order.delivery_note_id', 'delivery_notes.id')
                 ->whereRaw("delivery_notes.type = 'order'")
-                ->selectRaw('sum(orders.org_net_amount) as org_amount, sum(orders.grp_net_amount) as grp_amount'),
+                ->selectRaw('sum('.$this->saleAmountSql($warehouse, 'orders').') as org_amount, sum(orders.grp_net_amount) as grp_amount'),
             'order_value'
         );
     }
 
     private function pipeline(Warehouse $warehouse, ?string $channel, Carbon $todayStart, Carbon $now): array
     {
-        $rows = $this->orderValueJoin($this->deliveryNotes($warehouse, $channel))
+        $rows = $this->orderValueJoin($this->deliveryNotes($warehouse, $channel), $warehouse)
             ->whereIn('delivery_notes.state', $this->openStates())
             ->selectRaw('delivery_notes.state, count(*) as total, count(*) filter (where delivery_notes.type = \'replacement\') as replacements')
             ->selectRaw('count(*) filter (where delivery_notes.is_premium_dispatch) as premium')
@@ -320,7 +341,7 @@ class GetOperationsDashboardData
      */
     private function dispatchedOn(Warehouse $warehouse, ?string $channel, Carbon $from, Carbon $to): array
     {
-        $row = $this->orderValueJoin(self::dispatchedBetween($warehouse, $channel, $from, $to))
+        $row = $this->orderValueJoin(self::dispatchedBetween($warehouse, $channel, $from, $to), $warehouse)
             ->selectRaw('count(*) as total, coalesce(sum(delivery_notes.number_items), 0) as lines')
             ->selectRaw("coalesce(sum(case when jsonb_typeof(delivery_notes.parcels) = 'array' then jsonb_array_length(delivery_notes.parcels) else 0 end), 0) as parcels")
             ->selectRaw('coalesce(sum(order_value.org_amount), 0) as org_amount, coalesce(sum(order_value.grp_amount), 0) as grp_amount')
@@ -586,7 +607,7 @@ class GetOperationsDashboardData
             ->join('orders', 'orders.id', 'delivery_note_order.order_id')
             ->whereIn('delivery_note_order.delivery_note_id', $waiting->pluck('delivery_note_id')->unique()->values())
             ->groupBy('delivery_note_order.delivery_note_id')
-            ->selectRaw('delivery_note_order.delivery_note_id, sum(orders.org_net_amount) as org_amount')
+            ->selectRaw('delivery_note_order.delivery_note_id, sum('.$this->saleAmountSql($warehouse, 'orders').') as org_amount')
             ->pluck('org_amount', 'delivery_note_id');
         $carried      = DB::table('stock_delivery_items')
             ->whereIn('stock_delivery_id', $openIds)
@@ -667,7 +688,7 @@ class GetOperationsDashboardData
             ->whereRaw('coalesce(delivery_note_items.quantity_picked, 0) < delivery_note_items.quantity_required')
             ->where('org_stocks.quantity_in_locations', '<=', 0)
             ->groupBy('org_stocks.id', 'org_stocks.code', 'org_stocks.slug', 'org_stocks.name')
-            ->selectRaw('org_stocks.id, org_stocks.code, org_stocks.slug, org_stocks.name, count(distinct delivery_notes.id) as delivery_notes, coalesce(sum(transactions.org_net_amount), 0) as org_amount')
+            ->selectRaw('org_stocks.id, org_stocks.code, org_stocks.slug, org_stocks.name, count(distinct delivery_notes.id) as delivery_notes, coalesce(sum('.$this->saleAmountSql($warehouse, 'transactions').'), 0) as org_amount')
             ->orderByDesc('delivery_notes')
             ->limit(10)
             ->get();

@@ -26375,5 +26375,21 @@
     "Could not add reaction": "无法添加表情回应",
     "Could not remove reaction": "无法移除表情回应",
     "You have a message from :name": "您收到一条来自 :name 的消息",
-    "has closed the chat for now": "已暂时关闭聊天"
+    "has closed the chat for now": "已暂时关闭聊天",
+    "When this is on, another company's warehouse can ship our dropshipping orders, or ours can ship theirs.": "开启后，其他公司的仓库可以为我们的代发货订单发货，我们的仓库也可以为他们发货。",
+    "Want it on? Press the button. We get a ticket and do it for you.": "想开启吗？请按按钮。我们会收到工单并为您处理。",
+    "Asked: :ticket": "已申请：:ticket",
+    "Ask to turn it on": "申请开启",
+    "Ask to turn it off": "申请关闭",
+    "The warehouse has already started this order.": "仓库已经开始处理此订单。",
+    "This order already has a shipping label.": "此订单已有运单标签。",
+    "This order is on hold.": "此订单已被暂停。",
+    "There is not enough stock there.": "那里的库存不足。",
+    "This order is already there.": "此订单已在那里。",
+    "This order can not be moved.": "此订单无法转移。",
+    "This order will ship from :warehouse again. The customer sees no difference.": "此订单将重新从 :warehouse 发货。客户不会察觉任何变化。",
+    "This order will ship from :warehouse. The customer sees no difference.": "此订单将从 :warehouse 发货。客户不会察觉任何变化。",
+    "Shipped by": "发货方",
+    "No other company ships for this company yet: ask for it to be switched on in Dispatch from other warehouses.": "目前没有其他公司为本公司发货：请在“从其他仓库发货”中申请开启。",
+    "This warehouse does not ship for this shop: ask for the direction to be switched on in Dispatch from other warehouses first.": "此仓库不为本店发货：请先在“从其他仓库发货”中申请开启该方向。"
 }

@@ -27471,5 +27471,21 @@
     ":name is typing": ":name está escribiendo",
     ":first and :second are typing": ":first y :second están escribiendo",
     "Several people are typing": "Varias personas están escribiendo",
-    "You have a message from :name": "Tiene un mensaje de :name"
+    "You have a message from :name": "Tiene un mensaje de :name",
+    "When this is on, another company's warehouse can ship our dropshipping orders, or ours can ship theirs.": "Cuando está activado, el almacén de otra empresa puede enviar nuestros pedidos de dropshipping, o el nuestro los suyos.",
+    "Want it on? Press the button. We get a ticket and do it for you.": "¿Quieres activarlo? Pulsa el botón. Recibimos un ticket y lo hacemos por ti.",
+    "Asked: :ticket": "Solicitado: :ticket",
+    "Ask to turn it on": "Pedir que se active",
+    "Ask to turn it off": "Pedir que se desactive",
+    "The warehouse has already started this order.": "El almacén ya ha empezado este pedido.",
+    "This order already has a shipping label.": "Este pedido ya tiene etiqueta de envío.",
+    "This order is on hold.": "Este pedido está retenido.",
+    "There is not enough stock there.": "Allí no hay suficiente stock.",
+    "This order is already there.": "Este pedido ya está allí.",
+    "This order can not be moved.": "Este pedido no se puede mover.",
+    "This order will ship from :warehouse again. The customer sees no difference.": "Este pedido volverá a enviarse desde :warehouse. El cliente no nota ninguna diferencia.",
+    "This order will ship from :warehouse. The customer sees no difference.": "Este pedido se enviará desde :warehouse. El cliente no nota ninguna diferencia.",
+    "Shipped by": "Enviado por",
+    "No other company ships for this company yet: ask for it to be switched on in Dispatch from other warehouses.": "Ninguna otra empresa envía todavía para esta empresa: pide que se active en Envío desde otros almacenes.",
+    "This warehouse does not ship for this shop: ask for the direction to be switched on in Dispatch from other warehouses first.": "Este almacén no envía para esta tienda: pide antes que se active la dirección en Envío desde otros almacenes."
 }
