@@ -3829,15 +3829,37 @@ describe('customer service tools', function () {
         $colleague = guestWithoutPositions($this->organisation->group)->getUser();
         $agent     = App\Models\Chat\ChatAgent::firstOrCreate(['user_id' => $colleague->id], ['max_concurrent_chats' => 5, 'is_online' => false, 'current_chat_count' => 0]);
         App\Models\Chat\MetaChatAssignment::create(['meta_channel_id' => $whatsapp->meta_channel_id, 'meta_chat_session_id' => $whatsapp->id, 'chat_agent_id' => $agent->id, 'status' => App\Enums\CRM\Livechat\ChatAssignmentStatusEnum::ACTIVE->value, 'assigned_by' => App\Enums\CRM\Livechat\ChatAssignmentAssignedByEnum::AGENT->value, 'assigned_at' => now()]);
+        mcpTestWhatsappWroteAt($whatsapp, now()->subMinute());
         expect($listed([]))->toBeNull()
             ->and($listed(['held_unanswered_only' => true]))->toBeNull();
 
-        mcpTestWhatsappWroteAt($whatsapp, now()->subMinutes(App\Models\Chat\ChatSession::AI_HELD_UNANSWERED_MINUTES + 5));
+        mcpTestWhatsappWroteAt($whatsapp, now()->subMinutes(App\Models\Chat\ChatSession::AI_LIVE_CHAT_UNANSWERED_MINUTES + 2));
         expect($listed(['held_unanswered_only' => true]))->toMatchArray(['channel' => 'whatsapp']);
 
         $whatsapp->update(['last_agent_message_at' => now()]);
         expect($listed(['held_unanswered_only' => true]))->toBeNull();
 
+        $whatsapp->delete();
+    });
+
+    test('the chat routine lists only the channels it asks for and starts a run of its own kind', function () {
+        $this->chat->update(['last_visitor_message_at' => now()->subMinutes(5), 'last_agent_message_at' => null]);
+        $whatsapp = mcpTestWhatsappChat($this->shop, $this->csCustomer, 'Do you ship to Ireland?', now()->subMinutes(5));
+        $listed   = function (array $channels) {
+            Illuminate\Support\Facades\Auth::setUser($this->user);
+
+            return collect(json_decode((string) app(App\Mcp\Tools\CustomerServiceInboxTool::class)->handle(new Laravel\Mcp\Request(['limit' => 300, 'channels' => $channels]))->content(), true)['waiting'] ?? [])->pluck('chat_id');
+        };
+
+        expect($listed(['website', 'whatsapp']))->toContain($this->chat->ulid, $whatsapp->ulid)
+            ->and($listed(['whatsapp']))->toContain($whatsapp->ulid)->not->toContain($this->chat->ulid)
+            ->and($listed(['email']))->not->toContain($this->chat->ulid)->not->toContain($whatsapp->ulid);
+
+        ($this->csTool)(App\Mcp\Tools\CustomerServiceChatWriteTool::class, ['action' => 'start_run', 'run_kind' => 'chat', 'account' => 'louis@'])->assertOk();
+        $run = App\Models\Chat\ChatAiRun::latest('id')->firstOrFail();
+        expect($run->kind)->toBe(App\Enums\CRM\Livechat\ChatAiRunKindEnum::CHAT);
+
+        ($this->csTool)(App\Mcp\Tools\CustomerServiceChatWriteTool::class, ['action' => 'finish_run', 'run_id' => $run->id])->assertOk();
         $whatsapp->delete();
     });
 
@@ -4408,8 +4430,13 @@ describe('customer service tools', function () {
             return collect(json_decode((string) app(App\Mcp\Tools\CustomerServiceInboxTool::class)->handle(new Laravel\Mcp\Request(['limit' => 300, 'held_unanswered_only' => true]))->content(), true)['waiting'] ?? [])->contains('chat_id', $this->chat->ulid);
         };
 
-        $this->chat->update(['last_visitor_message_at' => now()->subMinutes(10), 'last_agent_message_at' => null]);
+        $this->chat->update(['last_visitor_message_at' => now()->subMinute(), 'last_agent_message_at' => null]);
         expect($listed())->toBeFalse();
+
+        $this->chat->update(['channel' => App\Enums\CRM\Livechat\ChatChannelEnum::EMAIL, 'last_visitor_message_at' => now()->subMinutes(10)]);
+        expect($listed())->toBeFalse();
+        $this->chat->update(['channel' => App\Enums\CRM\Livechat\ChatChannelEnum::WEBSITE]);
+        expect($listed())->toBeTrue();
 
         $this->chat->update(['last_visitor_message_at' => now()->subMinutes(App\Models\Chat\ChatSession::AI_HELD_UNANSWERED_MINUTES + 5)]);
         expect($listed())->toBeTrue();
@@ -4434,8 +4461,13 @@ describe('customer service tools', function () {
         $recordOpened()->assertHasErrors(['not a chat a colleague opened']);
 
         $this->chat->messages()->whereIn('sender_type', ['guest', 'user'])->update(['is_read' => true]);
-        $this->chat->update(['last_visitor_message_at' => now()->subMinutes(10)]);
+        $this->chat->update(['last_visitor_message_at' => now()->subMinute()]);
         expect($listed())->toBeFalse();
+
+        $this->chat->update(['channel' => App\Enums\CRM\Livechat\ChatChannelEnum::EMAIL, 'last_visitor_message_at' => now()->subMinutes(10)]);
+        expect($listed())->toBeFalse();
+        $this->chat->update(['channel' => App\Enums\CRM\Livechat\ChatChannelEnum::WEBSITE]);
+        expect($listed())->toBeTrue();
 
         $this->chat->update(['last_visitor_message_at' => now()->subHours(App\Models\Chat\ChatSession::AI_OPENED_UNANSWERED_MAX_HOURS + 1)]);
         expect($listed())->toBeFalse();
