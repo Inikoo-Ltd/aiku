@@ -709,6 +709,86 @@ test('a person asks for their DM words to be removed: a group administrator appr
     $this->artisan('slack:erase-direct-words', ['person' => $annId, '--approved-by' => $clerk->username])->assertExitCode(1);
 });
 
+test('the same request covers their own words in Verba direct messages and group chats, translations, pictures and scheduled copies included; channels and record threads stay, and no Slack account is needed, INI-603', function () {
+    \Illuminate\Support\Facades\Notification::fake();
+    \Illuminate\Support\Facades\Storage::fake('media');
+    Config::set('media-library.disk_name', 'media');
+    $leaver = ($this->makeUser)(linked: false);
+    $ben    = ($this->makeUser)();
+    $admin  = ($this->makeUser)('group-admin');
+
+    $chat = function (string $type, array $attributes = []) use ($leaver, $ben) {
+        $conversation = \App\Models\Chat\StaffConversation::create(['group_id' => $this->group->id, 'type' => $type, ...$attributes]);
+        $conversation->participants()->attach([$leaver->id, $ben->id]);
+
+        return $conversation;
+    };
+    $say = fn ($conversation, User $author, array $attributes = []) => $conversation->messages()->create(['user_id' => $author->id, 'body' => "words of $author->id", ...$attributes]);
+
+    $dm      = $chat('dm');
+    $group   = $chat('group');
+    $named   = $chat('group', ['name' => 'buying team']);
+    $task    = $chat('group', ['name' => 'TASK-1', 'context_type' => 'StaffTask', 'context_id' => 1]);
+    $mine    = $say($dm, $leaver);
+    $mine2   = $say($group, $leaver);
+    $theirs  = $say($dm, $ben, ['parent_id' => $mine->id]);
+    $inNamed = $say($named, $leaver);
+    $inTask  = $say($task, $leaver);
+    $mine->translations()->create(['language_id' => $leaver->language_id, 'body' => 'translated words']);
+    $picture = $mine->addMediaFromString('picture bytes')->usingFileName("erase-$mine->id.txt")->withProperties(['group_id' => $this->group->id, 'type' => 'image', 'ulid' => (string) Str::ulid()])->toMediaCollection('staff_chat_images');
+    $mine->update(['media_id' => $picture->id]);
+    $schedule = fn ($conversation) => \App\Models\Chat\StaffMessageSchedule::create(['group_id' => $this->group->id, 'user_id' => $leaver->id, 'staff_conversation_id' => $conversation->id, 'text' => 'later words', 'send_at' => now()->addDay()]);
+    $directSchedule = $schedule($dm);
+    $taskSchedule   = $schedule($task);
+
+    $this->artisan('slack:erase-direct-words', ['person' => $leaver->username, '--approved-by' => $admin->username, '--hold' => 'legal_duty', '--hold-until' => now()->addMonth()->toDateString()])->assertExitCode(0);
+    $held = DB::table('slack_erasure_requests')->where('user_id', $leaver->id)->sole();
+    expect($held->slack_user_id)->toBeNull()
+        ->and(\App\Models\Chat\StaffMessage::whereIn('id', [$mine->id, $mine2->id])->exists())->toBeFalse()
+        ->and(\App\Models\Chat\StaffMessage::withTrashed()->whereIn('id', [$mine->id, $mine2->id])->count())->toBe(2)
+        ->and(\App\Models\Chat\StaffMessage::whereIn('id', [$theirs->id, $inNamed->id, $inTask->id])->count())->toBe(3)
+        ->and($directSchedule->refresh()->state)->toBe('cancelled')
+        ->and($taskSchedule->refresh()->state)->toBe('pending');
+
+    $this->travel(32)->days();
+    expect(\App\Actions\Chat\Staff\Slack\EraseSlackDirectWords::make()->due())->toBe(1);
+    $this->travelBack();
+
+    $row = DB::table('slack_erasure_requests')->find($held->id);
+    expect($row->status)->toBe('erased')
+        ->and($row->messages_erased)->toBe(2)
+        ->and($row->files_erased)->toBe(1)
+        ->and(\App\Models\Chat\StaffMessage::withTrashed()->whereIn('id', [$mine->id, $mine2->id])->exists())->toBeFalse()
+        ->and(DB::table('staff_message_translations')->where('staff_message_id', $mine->id)->exists())->toBeFalse()
+        ->and(DB::table('media')->where('id', $picture->id)->exists())->toBeFalse()
+        ->and(\App\Models\Chat\StaffMessageSchedule::whereKey($directSchedule->id)->exists())->toBeFalse()
+        ->and($theirs->refresh()->body)->toBe("words of $ben->id")
+        ->and($theirs->parent_id)->toBeNull()
+        ->and($inNamed->refresh()->body)->toBe("words of $leaver->id")
+        ->and($inTask->refresh()->body)->toBe("words of $leaver->id");
+    \Illuminate\Support\Facades\Storage::disk('media')->assertMissing($picture->getPathRelativeToRoot());
+
+    $benSlackDm = SlackChannel::create(['group_id' => $this->group->id, 'slack_id' => 'DVB'.Str::upper(Str::random(6)), 'direct_type' => 'im', 'is_private' => true, 'is_public' => false, 'is_member' => false]);
+    $benSlack   = \App\Models\Chat\SlackMessage::create(['slack_channel_id' => $benSlackDm->id, 'ts' => '1789800100.000100', 'slack_user_id' => ($this->slackIdOf)($ben), 'text' => 'slack words', 'data' => [], 'sent_at' => now()]);
+    $both       = \App\Actions\Chat\Staff\Slack\EraseSlackDirectWords::make()->request($ben, $admin);
+    expect(DB::table('slack_erasure_requests')->find($both)->messages_erased)->toBe(2)
+        ->and(\App\Models\Chat\SlackMessage::withTrashed()->whereKey($benSlack->id)->exists())->toBeFalse()
+        ->and(\App\Models\Chat\StaffMessage::withTrashed()->whereKey($theirs->id)->exists())->toBeFalse();
+
+    $cat       = ($this->makeUser)();
+    $catVerba  = $say($chat('dm'), $cat);
+    $catSlack  = \App\Models\Chat\SlackMessage::create(['slack_channel_id' => $benSlackDm->id, 'ts' => '1789800101.000100', 'slack_user_id' => ($this->slackIdOf)($cat), 'text' => 'slack words', 'data' => [], 'sent_at' => now()]);
+    $bySlackId = \App\Actions\Chat\Staff\Slack\EraseSlackDirectWords::make()->request(($this->slackIdOf)($cat), $admin, holdReason: 'dispute');
+    expect(DB::table('slack_erasure_requests')->find($bySlackId)->user_id)->toBe($cat->id)
+        ->and(\App\Models\Chat\StaffMessage::whereKey($catVerba->id)->exists())->toBeFalse()
+        ->and(\App\Models\Chat\SlackMessage::whereKey($catSlack->id)->exists())->toBeFalse()
+        ->and(\App\Actions\Chat\Staff\Slack\EraseSlackDirectWords::isHeld(($this->slackIdOf)($cat)))->toBeTrue();
+
+    $this->artisan('slack:erase-direct-words', ['--erase' => $bySlackId])->assertExitCode(0);
+    expect(\App\Models\Chat\StaffMessage::withTrashed()->whereKey($catVerba->id)->exists())->toBeFalse()
+        ->and(\App\Models\Chat\SlackMessage::withTrashed()->whereKey($catSlack->id)->exists())->toBeFalse();
+});
+
 test('connecting a second Slack workspace is its own connection: it needs an account there, signs in to that team with that app, refuses another person or team, and connecting or disconnecting it never touches the main connection or its private consent, INI-540', function () {
     Config::set('services.slack.other_workspaces', [['team_id' => 'TAWA', 'bot_token' => 'xoxb-awa', 'signing_secret' => 'awa-signing', 'client_id' => 'awa-client', 'client_secret' => 'awa-client-secret', 'name' => 'AW Advantage', 'name_suffix' => 'awa']]);
     $user  = ($this->makeUser)();

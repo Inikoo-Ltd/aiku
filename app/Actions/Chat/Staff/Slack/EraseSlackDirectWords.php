@@ -14,6 +14,9 @@ use App\Models\Chat\SlackConnection;
 use App\Models\Chat\SlackFile;
 use App\Models\Chat\SlackMessage;
 use App\Models\Chat\SlackUser;
+use App\Models\Chat\StaffConversation;
+use App\Models\Chat\StaffMessage;
+use App\Models\Chat\StaffMessageSchedule;
 use App\Models\SysAdmin\User;
 use App\Notifications\SlackJoinRequestNotification;
 use Illuminate\Console\Command;
@@ -25,11 +28,12 @@ use Laravel\Nightwatch\Facades\Nightwatch;
 use Lorisleiva\Actions\Concerns\AsAction;
 
 /**
- * A person's own words in Slack DMs and group DMs, removed for good when they ask (INI-568): the messages, their versions,
- * reactions, stories and file copies. A group administrator approves the request; only a named legal reason (a dispute or
- * claim, an investigation, a legal duty) holds it instead, and then the messages stay hidden until the hold ends, at most
- * six years. Public and private channels are never touched, nor anyone else's words. Erasing also ends the person's private
- * opt-in, or Verba would bring the same words back from Slack. Logs counts only.
+ * A person's own words in direct messages and group chats, in Slack (INI-568) and in Verba's own chats (INI-603), removed for
+ * good when they ask: the messages, their versions, translations, reactions, stories, scheduled copies and files. A group
+ * administrator approves the request; only a named legal reason (a dispute or claim, an investigation, a legal duty) holds it
+ * instead, and then the messages stay hidden until the hold ends, at most six years. Channels, named Verba groups (private
+ * V·Desks) and the threads of orders, tasks and other records are never touched, nor anyone else's words. Erasing also ends
+ * the person's private opt-in, or Verba would bring the same words back from Slack. Logs counts only.
  */
 class EraseSlackDirectWords
 {
@@ -42,7 +46,7 @@ class EraseSlackDirectWords
     public const array HOLD_REASONS = ['dispute', 'investigation', 'legal_duty'];
 
     public string $commandSignature = 'slack:erase-direct-words
-        {person? : aiku username or Slack user id of the person who asked}
+        {person? : aiku username (also for someone with no Slack account) or Slack user id of the person who asked}
         {--approved-by= : username of the group administrator who approved the request}
         {--ticket= : help desk ticket of the request}
         {--hold= : keep the messages hidden instead, for a legal reason: dispute, investigation or legal_duty}
@@ -50,9 +54,9 @@ class EraseSlackDirectWords
         {--erase= : id of a held or unfinished request to erase now}
         {--due : erase every held request whose hold has ended}';
 
-    public string $commandDescription = "Remove for good a person's own words in Slack DMs and group DMs, once a group administrator approved it";
+    public string $commandDescription = "Remove for good a person's own words in Slack and Verba direct messages and group chats, once a group administrator approved it";
 
-    public function request(string $slackUserId, User $approvedBy, ?string $ticket = null, ?string $holdReason = null, ?Carbon $holdUntil = null): int
+    public function request(User|string $person, User $approvedBy, ?string $ticket = null, ?string $holdReason = null, ?Carbon $holdUntil = null): int
     {
         if (!$approvedBy->status || $approvedBy->roles->where('name', RolesEnum::GROUP_ADMIN->value)->isEmpty()) {
             throw ValidationException::withMessages(['approved_by' => 'Only a group administrator approves the removal of DM words']);
@@ -65,9 +69,12 @@ class EraseSlackDirectWords
             throw ValidationException::withMessages(['hold_until' => 'A hold ends within six years']);
         }
 
+        $user        = $person instanceof User ? $person : self::userOf($person);
+        $slackUserId = $person instanceof User ? (self::slackIdsOf($person)[0] ?? null) : $person;
+
         $requestId = DB::table('slack_erasure_requests')->insertGetId([
             'group_id'            => $approvedBy->group_id,
-            'user_id'             => SlackUser::where('slack_id', $slackUserId)->value('user_id'),
+            'user_id'             => $user?->id,
             'slack_user_id'       => $slackUserId,
             'approved_by_user_id' => $approvedBy->id,
             'ticket_reference'    => $ticket,
@@ -84,7 +91,12 @@ class EraseSlackDirectWords
             return $requestId;
         }
 
-        $this->directMessages($slackUserId)->whereNull('deleted_at')->toBase()->update(['deleted_at' => now(), 'updated_at' => now()]);
+        $slackIds = self::requestSlackIds($slackUserId, $user?->id);
+        foreach ([$this->directMessages($slackIds), $this->verbaMessages($user?->id)] as $messages) {
+            $messages->whereNull('deleted_at')->toBase()->update(['deleted_at' => now(), 'updated_at' => now()]);
+        }
+        $this->directSchedules($user?->id)->whereIn('state', [StaffMessageSchedule::PENDING, StaffMessageSchedule::FAILED])
+            ->update(['state' => StaffMessageSchedule::CANCELLED]);
         $this->tell($requestId, __('Your request to remove your direct messages'), __('Your words in direct messages and group chats are kept hidden for a legal reason, until :date at the latest, and then removed. Nobody sees them in Verba meanwhile.', ['date' => Carbon::parse(DB::table('slack_erasure_requests')->where('id', $requestId)->value('held_until'))->toDateString()]));
 
         return $requestId;
@@ -101,16 +113,27 @@ class EraseSlackDirectWords
         }
         DB::table('slack_erasure_requests')->where('id', $requestId)->update(['status' => 'erasing', 'updated_at' => now()]);
 
-        SlackConnection::main()->where('slack_user_id', $request->slack_user_id)->whereNotNull('private_consented_at')->get()
+        $slackIds = self::requestSlackIds($request->slack_user_id, $request->user_id);
+        SlackConnection::main()->whereIn('slack_user_id', $slackIds)->whereNotNull('private_consented_at')->get()
             ->each(fn (SlackConnection $connection) => $connection->endPrivateConsent('withdrawn'));
 
         $totals = ['messages' => 0, 'files' => 0];
-        while (($ids = $this->directMessages($request->slack_user_id)->limit(self::BATCH)->pluck('id')->all()) !== []) {
+        while (($ids = $this->directMessages($slackIds)->limit(self::BATCH)->pluck('id')->all()) !== []) {
             DB::transaction(function () use ($ids, &$totals) {
                 $totals['files'] += self::forgetFiles($ids);
                 $totals['messages'] += SlackMessage::withTrashed()->whereIn('id', $ids)->toBase()->delete();
             });
         }
+        while (($messages = $this->verbaMessages($request->user_id)->limit(self::BATCH)->get())->isNotEmpty()) {
+            DB::transaction(function () use ($messages, &$totals) {
+                foreach ($messages as $message) {
+                    $totals['files'] += $message->media()->count();
+                    $message->forceDelete();
+                    $totals['messages']++;
+                }
+            });
+        }
+        $this->directSchedules($request->user_id)->delete();
 
         DB::table('slack_erasure_requests')->where('id', $requestId)->update([
             'status'          => 'erased',
@@ -119,7 +142,7 @@ class EraseSlackDirectWords
             'erased_at'       => now(),
             'updated_at'      => now(),
         ]);
-        Log::info('Slack DM words erased', ['request_id' => $requestId, 'messages' => $totals['messages'], 'files' => $totals['files']]);
+        Log::info('Direct message words erased', ['request_id' => $requestId, 'messages' => $totals['messages'], 'files' => $totals['files']]);
         $this->tell($requestId, __('Your request to remove your direct messages'), __('Your words in direct messages and group chats have been removed from Verba. Messages in channels stay, as they belong to everyone in them.'));
 
         return $totals;
@@ -165,14 +188,78 @@ class EraseSlackDirectWords
 
     public static function isHeld(string $slackUserId): bool
     {
-        return DB::table('slack_erasure_requests')->where('slack_user_id', $slackUserId)->where('status', 'held')->exists();
+        $userId = self::userOf($slackUserId)?->id;
+
+        return DB::table('slack_erasure_requests')->where('status', 'held')
+            ->where(fn ($query) => $query->where('slack_user_id', $slackUserId)->when($userId, fn ($query) => $query->orWhere('user_id', $userId)))
+            ->exists();
     }
 
-    private function directMessages(string $slackUserId): \Illuminate\Database\Eloquent\Builder
+    /**
+     * The Slack accounts that are surely this person's, deactivated ones included: the one they connected, those linked by hand
+     * and those under their own email. A link taken from a Slack id someone typed in their profile is not enough to erase.
+     *
+     * @return list<string>
+     */
+    private static function slackIdsOf(User $user): array
+    {
+        return SlackConnection::main()->where('user_id', $user->id)->pluck('slack_user_id')
+            ->concat(SlackUser::where('user_id', $user->id)->where('is_bot', false)
+                ->where(fn ($query) => $query->whereNotNull('link_confirmed_at')->orWhereRaw('lower(email) = ?', [strtolower((string) $user->email)]))
+                ->orderBy('id')->pluck('slack_id'))
+            ->filter()->unique()->values()->all();
+    }
+
+    private static function userOf(string $slackUserId): ?User
+    {
+        $user = User::find(SlackUser::where('slack_id', $slackUserId)->value('user_id') ?? SlackConnection::main()->where('slack_user_id', $slackUserId)->value('user_id'));
+
+        return $user && in_array($slackUserId, self::slackIdsOf($user), true) ? $user : null;
+    }
+
+    /**
+     * @return list<string>
+     */
+    private static function requestSlackIds(?string $slackUserId, ?int $userId): array
+    {
+        $user = User::find($userId);
+
+        return array_values(array_unique(array_filter([$slackUserId, ...($user ? self::slackIdsOf($user) : [])])));
+    }
+
+    /**
+     * @param  list<string>  $slackUserIds
+     */
+    private function directMessages(array $slackUserIds): \Illuminate\Database\Eloquent\Builder
     {
         return SlackMessage::withTrashed()
             ->whereIn('slack_channel_id', SlackChannel::whereNotNull('direct_type')->select('id'))
-            ->where('slack_user_id', $slackUserId);
+            ->whereIn('slack_user_id', $slackUserIds);
+    }
+
+    /**
+     * Their own words in Verba's direct messages and unnamed group chats; call entries are written by aiku, not by them.
+     */
+    private function verbaMessages(?int $userId): \Illuminate\Database\Eloquent\Builder
+    {
+        return StaffMessage::withTrashed()
+            ->whereIn('staff_conversation_id', $this->verbaDirectConversationIds())
+            ->where('user_id', $userId ?? 0)
+            ->whereNull('staff_call_id');
+    }
+
+    private function directSchedules(?int $userId): \Illuminate\Database\Eloquent\Builder
+    {
+        return StaffMessageSchedule::where('user_id', $userId ?? 0)
+            ->where(fn ($query) => $query->whereIn('staff_conversation_id', $this->verbaDirectConversationIds())
+                ->orWhereIn('slack_channel_id', SlackChannel::whereNotNull('direct_type')->select('id')));
+    }
+
+    private function verbaDirectConversationIds(): \Illuminate\Database\Eloquent\Builder
+    {
+        return StaffConversation::query()->whereNull('context_type')
+            ->where(fn ($query) => $query->where('type', 'dm')->orWhereNull('name')->orWhere('name', ''))
+            ->select('id');
     }
 
     private function tell(int $requestId, string $title, string $body): void
@@ -198,17 +285,17 @@ class EraseSlackDirectWords
         }
 
         $person     = (string) $command->argument('person');
-        $slackId    = SlackUser::where('slack_id', $person)->value('slack_id') ?? SlackUser::where('user_id', User::where('username', $person)->value('id'))->where('is_bot', false)->value('slack_id');
+        $subject    = SlackUser::where('slack_id', $person)->value('slack_id') ?? User::where('username', $person)->first();
         $approvedBy = User::where('username', (string) $command->option('approved-by'))->first();
-        if (!$slackId || !$approvedBy) {
-            $command->error(!$slackId ? "No Slack person $person" : 'Pass --approved-by with the username of the group administrator who approved it');
+        if (!$subject || !$approvedBy) {
+            $command->error(!$subject ? "No aiku user or Slack person $person" : 'Pass --approved-by with the username of the group administrator who approved it');
 
             return 1;
         }
 
         try {
             $holdUntil = $command->option('hold-until') ? Carbon::parse($command->option('hold-until'))->endOfDay() : null;
-            $requestId = $this->request($slackId, $approvedBy, $command->option('ticket') ?: null, $command->option('hold') ?: null, $holdUntil);
+            $requestId = $this->request($subject, $approvedBy, $command->option('ticket') ?: null, $command->option('hold') ?: null, $holdUntil);
         } catch (ValidationException $exception) {
             $command->error(collect($exception->errors())->flatten()->first());
 
@@ -216,6 +303,13 @@ class EraseSlackDirectWords
         }
         $row = DB::table('slack_erasure_requests')->where('id', $requestId)->first();
         $command->info($row->status === 'held' ? "Request $requestId held until $row->held_until: the messages are hidden" : "Request $requestId: messages erased $row->messages_erased, files $row->files_erased");
+
+        if (!$row->user_id) {
+            $command->warn('No aiku user is surely linked to this Slack person, so Verba chats were not touched: run again with their aiku username');
+        }
+        if (!$row->slack_user_id) {
+            $command->warn('No Slack account is surely linked to this person, so Slack messages were not touched: run again with their Slack user id if they have one');
+        }
 
         return 0;
     }
