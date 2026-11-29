@@ -90,6 +90,6 @@ onBeforeUnmount(() => observer?.disconnect())
             :listened="listened"
             @play="emit('play')" />
         <a v-else-if="failed" :href="url" download class="text-xs underline opacity-70 hover:opacity-100">{{ ctrans("Voice message: download") }}</a>
-        <div v-else class="skeleton mt-1 h-9 w-[220px] rounded" />
+        <div v-else class="skeleton h-7 w-[190px] rounded-full" />
     </div>
 </template>

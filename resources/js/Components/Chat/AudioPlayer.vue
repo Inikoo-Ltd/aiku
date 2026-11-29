@@ -161,23 +161,25 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-    <div class="mt-1 flex items-center gap-2.5 min-w-[220px] max-w-xs">
+    <div class="relative flex items-center" :class="isVoice ? 'w-fit gap-1.5 rounded-full py-0.5 pl-0.5 pr-2.5' : 'mt-0.5 gap-2 min-w-[200px] max-w-xs'">
+        <span v-if="isVoice" class="absolute inset-0 rounded-full bg-current opacity-[0.06]"></span>
         <button type="button" @click.stop="toggle"
             :aria-label="isPlaying ? 'Pause' : 'Play'"
-            class="relative w-9 h-9 rounded-full shrink-0 flex items-center justify-center transition hover:opacity-80">
+            :class="isVoice ? 'w-6 h-6' : 'w-7 h-7'"
+            class="relative rounded-full shrink-0 flex items-center justify-center transition hover:opacity-80">
             <span class="absolute inset-0 rounded-full bg-current opacity-10"></span>
             <FontAwesomeIcon :icon="isPlaying ? faPause : faPlay"
-                class="relative text-[11px]" :class="isPlaying ? '' : 'ml-0.5'" fixed-width />
+                class="relative text-[9px]" :class="isPlaying ? '' : 'ml-0.5'" fixed-width />
         </button>
 
-        <div class="flex-1 min-w-0">
-            <div class="flex items-center gap-[2px] h-6 cursor-pointer" @click.stop="seek">
+        <div class="relative" :class="isVoice ? 'flex items-center gap-2' : 'flex-1 min-w-0'">
+            <div class="flex items-center justify-between h-4 cursor-pointer" :class="isVoice && 'w-[120px]'" @click.stop="seek">
                 <span v-for="(height, index) in bars" :key="index"
-                    class="flex-1 rounded-full bg-current transition-opacity"
+                    class="w-[2px] shrink-0 rounded-full bg-current transition-opacity"
                     :style="{ height: `${height}%`, opacity: index < playedBars ? 0.95 : 0.3 }" />
             </div>
 
-            <div class="flex items-center justify-between gap-2 mt-0.5 text-[10px]">
+            <div class="flex items-center justify-between gap-2 text-[10px] leading-tight">
                 <span class="opacity-60 tabular-nums">{{ displayTime }}</span>
 
                 <span class="flex items-center gap-1.5 min-w-0">

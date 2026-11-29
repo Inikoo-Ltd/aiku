@@ -27577,5 +27577,7 @@
     "This order will ship from :warehouse. The customer sees no difference.": "Táto objednávka sa odošle z :warehouse. Zákazník nezbadá rozdiel.",
     "Shipped by": "Odosiela",
     "No other company ships for this company yet: ask for it to be switched on in Dispatch from other warehouses.": "Žiadna iná firma zatiaľ neodosiela za túto firmu: požiadajte o zapnutie v Odosielaní z iných skladov.",
-    "This warehouse does not ship for this shop: ask for the direction to be switched on in Dispatch from other warehouses first.": "Tento sklad neodosiela za tento obchod: najprv požiadajte o zapnutie smeru v Odosielaní z iných skladov."
+    "This warehouse does not ship for this shop: ask for the direction to be switched on in Dispatch from other warehouses first.": "Tento sklad neodosiela za tento obchod: najprv požiadajte o zapnutie smeru v Odosielaní z iných skladov.",
+    "Transcript": "Prepis",
+    "Hide transcript": "Skryť prepis"
 }

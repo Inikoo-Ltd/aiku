@@ -26601,5 +26601,7 @@
     "This order will ship from :warehouse. The customer sees no difference.": "Această comandă va fi expediată din :warehouse. Clientul nu vede nicio diferență.",
     "Shipped by": "Expediat de",
     "No other company ships for this company yet: ask for it to be switched on in Dispatch from other warehouses.": "Nicio altă companie nu expediază încă pentru această companie: cere activarea în Expediere din alte depozite.",
-    "This warehouse does not ship for this shop: ask for the direction to be switched on in Dispatch from other warehouses first.": "Acest depozit nu expediază pentru acest magazin: cere mai întâi activarea direcției în Expediere din alte depozite."
+    "This warehouse does not ship for this shop: ask for the direction to be switched on in Dispatch from other warehouses first.": "Acest depozit nu expediază pentru acest magazin: cere mai întâi activarea direcției în Expediere din alte depozite.",
+    "Transcript": "Transcriere",
+    "Hide transcript": "Ascunde transcrierea"
 }

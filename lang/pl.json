@@ -26659,5 +26659,7 @@
     "This order will ship from :warehouse. The customer sees no difference.": "To zamówienie zostanie wysłane z :warehouse. Klient nie zauważy różnicy.",
     "Shipped by": "Wysyła",
     "No other company ships for this company yet: ask for it to be switched on in Dispatch from other warehouses.": "Żadna inna firma nie wysyła jeszcze dla tej firmy: poproś o włączenie w Wysyłce z innych magazynów.",
-    "This warehouse does not ship for this shop: ask for the direction to be switched on in Dispatch from other warehouses first.": "Ten magazyn nie wysyła dla tego sklepu: najpierw poproś o włączenie kierunku w Wysyłce z innych magazynów."
+    "This warehouse does not ship for this shop: ask for the direction to be switched on in Dispatch from other warehouses first.": "Ten magazyn nie wysyła dla tego sklepu: najpierw poproś o włączenie kierunku w Wysyłce z innych magazynów.",
+    "Transcript": "Transkrypcja",
+    "Hide transcript": "Ukryj transkrypcję"
 }

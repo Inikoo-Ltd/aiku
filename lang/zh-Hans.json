@@ -26391,5 +26391,7 @@
     "This order will ship from :warehouse. The customer sees no difference.": "此订单将从 :warehouse 发货。客户不会察觉任何变化。",
     "Shipped by": "发货方",
     "No other company ships for this company yet: ask for it to be switched on in Dispatch from other warehouses.": "目前没有其他公司为本公司发货：请在“从其他仓库发货”中申请开启。",
-    "This warehouse does not ship for this shop: ask for the direction to be switched on in Dispatch from other warehouses first.": "此仓库不为本店发货：请先在“从其他仓库发货”中申请开启该方向。"
+    "This warehouse does not ship for this shop: ask for the direction to be switched on in Dispatch from other warehouses first.": "此仓库不为本店发货：请先在“从其他仓库发货”中申请开启该方向。",
+    "Transcript": "文字记录",
+    "Hide transcript": "隐藏文字记录"
 }
