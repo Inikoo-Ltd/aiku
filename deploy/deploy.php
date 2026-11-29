@@ -80,6 +80,10 @@ task('deploy:migrate', function () {
         return;
     }
 
+    if (currentHost()->get('environment') === 'staging' && test('[ -e /run/refresh-staging.lock ] && ! flock -n /run/refresh-staging.lock true')) {
+        throw error('The weekly staging refresh is restoring the database. Rerun this deploy when it finishes (~/logs/refresh-staging.log).');
+    }
+
     artisan('migrate --force', ['skipIfNoEnv', 'showOutput'])();
     artisan('mcp:sync-sql-roles', ['skipIfNoEnv', 'showOutput'])();
 });

@@ -54,6 +54,11 @@ EXCLUDE_ARGS=""; for t in "${EXCLUDES[@]}"; do EXCLUDE_ARGS+=" --exclude-table-d
 
 log(){ echo "[$(date +%T)] $*"; }
 
+# Held until this script exits: deploy:migrate on staging refuses to run meanwhile.
+# Taken before the trap, which would drop the DB under the refresh already running.
+exec 9>/run/refresh-staging.lock
+flock -n 9 || { log "another refresh is running — aborting with staging untouched"; exit 1; }
+
 SANITIZED=0
 DONE=0
 cleanup(){
