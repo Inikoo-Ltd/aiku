@@ -89,7 +89,15 @@ class StoreTicketComment extends OrgAction
             return false;
         }
 
-        return $author instanceof WebUser || $ticket->isReportedBy($author) || !Ticket::canBeManagedBy($author);
+        if ($author instanceof WebUser) {
+            return true;
+        }
+
+        if ($ticket->assignee_id === $author->id) {
+            return false;
+        }
+
+        return $ticket->isReportedBy($author) || !Ticket::canBeManagedBy($author);
     }
 
     public function rules(): array

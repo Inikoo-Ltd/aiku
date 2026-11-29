@@ -225,6 +225,19 @@ test('grp form endpoints create, update and comment', function () {
         ->and($ticket->comments()->count())->toBe(1);
 });
 
+test('a reporter working their own waiting ticket does not reply to themselves', function () {
+    $ticket = StoreTicket::make()->action($this->group, ['subject' => 'Parked by its own reporter']);
+    $ticket->update(['reporter_type' => 'User', 'reporter_id' => $this->user->id]);
+    UpdateTicket::make()->action($ticket, ['status' => TicketStatusEnum::WAITING->value, 'assignee_id' => $this->user->id]);
+
+    StoreTicketComment::make()->action($ticket->fresh(), $this->user, ['body' => 'Decided: more notes while parked']);
+    expect($ticket->fresh()->status)->toBe(TicketStatusEnum::WAITING);
+
+    UpdateTicket::make()->action($ticket, ['assignee_id' => User::factory()->create(['group_id' => $this->group->id])->id]);
+    StoreTicketComment::make()->action($ticket->fresh(), $this->user, ['body' => 'Here is the info you asked for']);
+    expect($ticket->fresh()->status)->toBe(TicketStatusEnum::ANSWERED);
+});
+
 test('reporter reopens their own done ticket into reporter replied, nobody else can', function () {
     $reporter = User::factory()->create(['group_id' => $this->group->id]);
     $ticket   = StoreTicket::make()->action($this->group, ['subject' => 'Reporter reopen']);
