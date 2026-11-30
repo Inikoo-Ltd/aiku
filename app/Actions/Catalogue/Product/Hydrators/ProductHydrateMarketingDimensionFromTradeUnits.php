@@ -31,6 +31,10 @@ class ProductHydrateMarketingDimensionFromTradeUnits implements ShouldBeUnique
 
         $tradeUnit = $tradeUnits->first();
 
+        if ($product->is_bundle && (float) $tradeUnit->pivot->quantity > 1) {
+            return;
+        }
+
         if ($tradeUnit->marketing_dimensions) {
             $product->updateQuietly([
                 'marketing_dimensions' => $tradeUnit->marketing_dimensions,

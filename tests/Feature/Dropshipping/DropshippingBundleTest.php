@@ -1175,6 +1175,46 @@ test('a bundle never takes the barcode of the product it holds, and one it alrea
         ->and($portfolio->refresh()->barcode)->toBe('5060000153160');
 })->with([1, 10]);
 
+test('a bundle of several of one product does not take the dimensions of one, and ones it already has are not cleared', function (int $quantity, bool $takesDimensions) {
+    $dimensions = ['type' => 'rectangular', 'units' => 'cm', 'l' => 0.2, 'w' => 0.1, 'h' => 0.05];
+    $this->tradeUnit->updateQuietly(['marketing_dimensions' => $dimensions]);
+    $hydrator = \App\Actions\Catalogue\Product\Hydrators\ProductHydrateMarketingDimensionFromTradeUnits::make();
+
+    $single = Product::findOrFail($this->secondProduct->id);
+    $hydrator->handle($single);
+
+    $bundle = StoreBundle::make()->action($this->customerSalesChannel, [
+        'products' => [
+            ['product_id' => $single->id, 'quantity' => $quantity],
+        ],
+    ]);
+    $bundleProduct = Product::findOrFail($bundle->bundleable_id);
+    $hydrator->handle($bundleProduct);
+
+    expect($single->refresh()->marketing_dimensions)->toEqual($dimensions)
+        ->and($bundleProduct->refresh()->is_bundle)->toBeTrue()
+        ->and($bundleProduct->is_single_trade_unit)->toBeTrue()
+        ->and($bundleProduct->marketing_dimensions)->toEqual($takesDimensions ? $dimensions : []);
+
+    if (!$takesDimensions) {
+        $ownDimensions = ['type' => 'rectangular', 'units' => 'cm', 'l' => 0.5, 'w' => 0.4, 'h' => 0.3];
+        $bundleProduct->updateQuietly(['marketing_dimensions' => $ownDimensions]);
+        $hydrator->handle($bundleProduct->refresh());
+
+        expect($bundleProduct->refresh()->marketing_dimensions)->toEqual($ownDimensions);
+    }
+
+    $several = Product::findOrFail($this->secondProduct->id);
+    $several->tradeUnits()->updateExistingPivot($this->tradeUnit->id, ['quantity' => 10]);
+    $several->updateQuietly(['marketing_dimensions' => []]);
+    $hydrator->handle($several->refresh());
+
+    expect($several->refresh()->marketing_dimensions)->toEqual($dimensions);
+})->with([
+    'one'     => [1, true],
+    'several' => [10, false],
+]);
+
 test('saving a bundle again keeps its units, its unit and the weight of everything in it', function (int $quantity, int $otherQuantity) {
     $this->tradeUnit->updateQuietly(['marketing_weight' => 120]);
     $products    = [['product_id' => $this->secondProduct->id, 'quantity' => $quantity]];
