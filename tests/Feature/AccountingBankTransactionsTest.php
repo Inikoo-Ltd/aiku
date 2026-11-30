@@ -691,7 +691,14 @@ test('invoicing an order paid with an absorbed bank fee leaves its stored pay st
     $transaction->updateQuietly(['quantity_ordered' => 1]);
     $invoice = GenerateInvoiceFromOrder::make()->action($order->refresh());
 
-    expect((float)$invoice->total_amount)->toBeLessThan($received);
+    $credited = CreditTransaction::where('customer_id', $customer->id)
+        ->where('type', \App\Enums\Accounting\CreditTransaction\CreditTransactionTypeEnum::FROM_EXCESS)
+        ->whereIn('payment_id', $order->payments()->select('payments.id'))
+        ->sum('amount');
+
+    expect((float)$invoice->total_amount)->toBeLessThan($received)
+        ->and(round((float)$credited, 2))->toBe(round($received - (float)$invoice->total_amount, 2))
+        ->and($order->absorbedBankFees())->toBe(0.0);
 
     $stored = $order->refresh()->only(['pay_status', 'pay_detailed_status', 'payment_amount']);
     $fresh  = UpdateOrderPaymentsStatus::run($order->refresh())->only(['pay_status', 'pay_detailed_status', 'payment_amount']);
