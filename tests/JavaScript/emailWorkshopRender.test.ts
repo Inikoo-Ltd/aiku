@@ -6,8 +6,11 @@ import {
 	createRenderContext,
 	imageDisplayWidth,
 	isLinkUnderlined,
+	moduleSurroundingStyle,
 	renderModuleHtml,
 	renderRowHtml,
+	textBlockLinkColor,
+	textBlockParagraphSpacing,
 	withoutLinkUnderlineChoices,
 } from "../../resources/js/Components/CMS/Website/Outboxes/EmailWorkshop/renderEmailHtml.ts"
 import {
@@ -276,4 +279,38 @@ test("a button border that is dashed, or drawn on one side only, is read from it
 	const borderless: Record<string, any> = { "border-top": "0px none transparent" }
 	setButtonBorder(borderless, { width: "2px" })
 	assert.equal(borderless["border-bottom"], "2px solid #000000")
+})
+
+test("the text editors take the link colour and paragraph spacing the email is rendered with", () => {
+	const heading = { type: MODULE_TYPES.heading, descriptor: { heading: { text: '<a href="#">Shop</a>', style: { "link-color": "#ff0000" } } } } as any
+	const paragraph = { type: MODULE_TYPES.paragraph, descriptor: { paragraph: { html: "<p>One</p><p>Two</p>", style: {} } } } as any
+	const text = { type: MODULE_TYPES.text, descriptor: { text: { html: "<p>One</p><p>Two</p>", style: {} } } } as any
+	const render = (module: any) => renderModuleHtml(module, createRenderContext(emailWithBody(), 600, true))
+
+	assert.equal(textBlockLinkColor(heading, "#0068A5"), "#ff0000")
+	assert.match(render(heading), /color:#ff0000/)
+	assert.equal(textBlockLinkColor(paragraph, "#0068A5"), "#0068A5")
+	for (const module of [paragraph, text]) {
+		assert.ok(render(module).includes(`margin:0 0 ${textBlockParagraphSpacing(module)} 0`))
+	}
+})
+
+test("the side editor shows text on the background and with the styles it inherits in the email", () => {
+	const email = emailWithBody()
+	email.page.body.container.style = { "background-color": "#E6E3DC" }
+	email.page.body.content.style = { color: "#111111", "font-family": "Arial" }
+	const row = createRow([12], "600px")
+	const module = { ...createModule(MODULE_TYPES.paragraph), uuid: "side-editor" }
+	row.columns[0].modules = [module]
+	email.page.rows = [row]
+
+	const onPage = moduleSurroundingStyle(email, "side-editor")
+	assert.equal(onPage["background-color"], "#E6E3DC")
+	assert.equal(onPage["font-family"], "Arial")
+	assert.equal(onPage.color, "#000000")
+
+	row.container.style["background-color"] = "#222222"
+	assert.equal(moduleSurroundingStyle(email, "side-editor")["background-color"], "#222222")
+	row.columns[0].style = { ...row.columns[0].style, "background-color": "#FFFFFF" }
+	assert.equal(moduleSurroundingStyle(email, "side-editor")["background-color"], "#FFFFFF")
 })

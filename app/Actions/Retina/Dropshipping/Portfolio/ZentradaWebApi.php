@@ -35,8 +35,6 @@ class ZentradaWebApi extends RetinaAction
 
     private const int GPSR_FIELD_MAX_LENGTH = 150;
 
-    public const int OFFER_VALID_DAYS = 7;
-
     public const int MAX_VOLUME_TIERS = 3;
 
     public const string EXCLUDED_CODE_SUFFIX = 'EXP';
@@ -81,7 +79,6 @@ class ZentradaWebApi extends RetinaAction
         'shop_product_categoryID1',
         'shop_product_categoryID2',
         'shop_product_categoryID3',
-        'activ_until',
         'weight',
         'collection',
         'statistical_number',
@@ -142,7 +139,6 @@ class ZentradaWebApi extends RetinaAction
             'currency'         => $shop->currency?->code,
             'vat'              => $this->getVatRate($shop),
             'domain'           => $shop->website?->domain,
-            'activeUntil'      => now()->addDays(self::OFFER_VALID_DAYS)->format('d.m.Y'),
             'promotion'        => $this->getPromotionDiscount($shop),
             'volumeTiers'      => $this->getVolumeTiers($shop),
             'responsibleParty' => $shop->organisation->getGpsrResponsiblePerson('eu') ?? [],
@@ -212,37 +208,37 @@ class ZentradaWebApi extends RetinaAction
      * Zentrada keeps the last value it imported for a field left empty, so the promotion is always
      * published, as an explicit 0 when there is none: an empty column leaves a discount running forever.
      *
-     * Zentrada prices a piece and multiplies it by the pieces in the pack, so the piece price is rounded
-     * up to the cent: Zentrada's pack total is then never below the pack price aiku sells and invoices at.
+     * A set is one sales unit on Zentrada, as in the shop: one packing unit of one item at the set's own
+     * price, named "Set of N ...", with the EAN, RRP, weights and sizes of the whole set, so the price
+     * matches the shop to the cent and Mix-Order logistics see what is actually shipped.
      *
-     * Products missing from a later feed are not reliably taken off Zentrada, so every offer expires
-     * OFFER_VALID_DAYS after the feed last listed it.
+     * No expiry date is sent: Zentrada deactivates products missing from the daily feed by itself.
      *
      * Zentrada rejects a row whose GPSRIsRequired is not 0, 1 or 2, and 0 deletes the producer and
      * contact it stores, so a product with no operating instructions or warnings is declared as
      * needing none (2) while still carrying the EU responsible person.
      *
-     * @param array{currency: ?string, vat: string, domain: ?string, activeUntil: string, promotion: float, volumeTiers: array<int, array{quantity: int, discount: float}>, responsibleParty: array<string, mixed>} $context
+     * @param array{currency: ?string, vat: string, domain: ?string, promotion: float, volumeTiers: array<int, array{quantity: int, discount: float}>, responsibleParty: array<string, mixed>} $context
      * @param array<string, array<int, string>> $documents
      */
     private function mapRow(Product $row, array $context, array $documents): array
     {
-        $piecesPerPackage = $this->piecesPerPackage($row);
-        $packPriceInCents = (int) round((float) $row->price * 100);
-        $images           = $this->extractImages($row->web_images);
-        $mainTradeUnit    = $this->getMainTradeUnit($row);
-        $pieceEan         = $this->pieceEan($row, $mainTradeUnit, $piecesPerPackage);
-        $producer         = $this->getProducer($row, $context['responsibleParty']);
-        $dimensions       = $this->pieceDimensionsInCentimetres($row->marketing_dimensions);
-        $volumeTiers      = $this->volumeTierColumns($context['volumeTiers'], $packPriceInCents, $piecesPerPackage);
+        $piecesInSet     = $this->piecesInSet($row);
+        $setPriceInCents = (int) round((float) $row->price * 100);
+        $images          = $this->extractImages($row->web_images);
+        $mainTradeUnit   = $this->getMainTradeUnit($row);
+        $producer        = $this->getProducer($row, $context['responsibleParty']);
+        $dimensions      = $piecesInSet === 1 ? $this->pieceDimensionsInCentimetres($row->marketing_dimensions) : [];
+        $volumeTiers     = $this->volumeTierColumns($context['volumeTiers'], $setPriceInCents);
+        $netWeight       = $row->marketing_weight ? $row->marketing_weight * $piecesInSet : null;
 
         return [
             'market_place_allocation'                 => 'EU',
             'item_number'                             => $row->code,
-            'ean_code'                                => $pieceEan,
-            'ean_ve'                                  => $row->barcode && $row->barcode !== $pieceEan ? $row->barcode : '',
-            'product_description'                     => $this->limitAtWord($this->plainText($row->name), self::NAME_MAX_LENGTH),
-            'short_product_description'               => $this->shortDescription($row, $piecesPerPackage),
+            'ean_code'                                => $this->salesUnitEan($row, $mainTradeUnit),
+            'ean_ve'                                  => '',
+            'product_description'                     => $this->limitAtWord($this->salesUnitName($row, $piecesInSet), self::NAME_MAX_LENGTH),
+            'short_product_description'               => $this->restrictedHtml($row->description, self::SHORT_DESCRIPTION_MAX_LENGTH),
             'detailed_product_description'            => $this->detailedDescription($row),
             'brand_name'                              => mb_substr($this->getBrandName($row), 0, self::BRAND_MAX_LENGTH),
             'image'                                   => $images[0] ?? '',
@@ -257,9 +253,9 @@ class ZentradaWebApi extends RetinaAction
             'image10'                                 => $images[9] ?? '',
             'currency'                                => $context['currency'],
             'VAT'                                     => $context['vat'],
-            'quantity_of_units_per_package'           => $piecesPerPackage,
+            'quantity_of_units_per_package'           => 1,
             'minimum_order_quantity_in_packing_units' => 1,
-            'net_price_per_unit'                      => $this->formatCents($this->piecePriceInCents($packPriceInCents, $piecesPerPackage)),
+            'net_price_per_unit'                      => $this->formatCents($setPriceInCents),
             'promotion_discount'                      => $this->formatNumber($context['promotion']),
             'volumedbasedpricing_quantity1'           => $volumeTiers[0]['quantity'] ?? '',
             'volumebasedpricing_price1'               => $volumeTiers[0]['price'] ?? '',
@@ -268,20 +264,19 @@ class ZentradaWebApi extends RetinaAction
             'volumedbasedpricing_quantity3'           => $volumeTiers[2]['quantity'] ?? '',
             'volumebasedpricing_price3'               => $volumeTiers[2]['price'] ?? '',
             'available_quantity_in_packing_units'     => (int) $row->available_quantity,
-            'recommended_retail_price'                => $row->rrp > 0 ? number_format((float) $row->rrp / $piecesPerPackage, 2, '.', '') : '',
+            'recommended_retail_price'                => $row->rrp > 0 ? number_format((float) $row->rrp, 2, '.', '') : '',
             'shop_product_categoryID1'                => '',
             'shop_product_categoryID2'                => '',
             'shop_product_categoryID3'                => '',
-            'activ_until'                             => $context['activeUntil'],
-            'weight'                                  => $this->kilograms($this->pieceWeight($row, $piecesPerPackage)),
+            'weight'                                  => $this->kilograms($netWeight ?? $row->gross_weight),
             'collection'                              => $row->family?->code ?? '',
             'statistical_number'                      => $this->getStatisticalNumber($row, $mainTradeUnit),
             'country_of_origin'                       => $row->country_of_origin,
             'dangerous_goods'                         => filled($row->un_number) ? 1 : 0,
             'energyEfficiency'                        => '',
             'energyEffImage'                          => '',
-            'weightNetPcP'                            => $this->kilograms($row->marketing_weight),
-            'weightGrossPcP'                          => $this->kilograms($row->gross_weight ? $row->gross_weight / $piecesPerPackage : null),
+            'weightNetPcP'                            => $this->kilograms($netWeight),
+            'weightGrossPcP'                          => $this->kilograms($row->gross_weight),
             'volumeGrossPcP'                          => '',
             'lengthPU'                                => '',
             'widthPU'                                 => '',
@@ -322,19 +317,25 @@ class ZentradaWebApi extends RetinaAction
     }
 
     /**
-     * Zentrada only takes whole pieces per packing unit, so a pack of a fractional number of units is
-     * sold as one packing unit of one piece at the pack price.
+     * A product of a fractional number of units has no whole count to name the set by, so it is
+     * named and weighed as a single item.
      */
-    private function piecesPerPackage(Product $product): int
+    private function piecesInSet(Product $product): int
     {
         $units = (float) $product->units;
 
         return $units >= 1 && $units == floor($units) ? (int) $units : 1;
     }
 
-    public function piecePriceInCents(int $packPriceInCents, int $piecesPerPackage): int
+    private function salesUnitName(Product $product, int $piecesInSet): string
     {
-        return intdiv($packPriceInCents + $piecesPerPackage - 1, $piecesPerPackage);
+        $name = $this->plainText($product->name);
+
+        if ($piecesInSet === 1 || preg_match('/^(set|pack|box|display)\b|^\d+\s*x\b/i', $name)) {
+            return $name;
+        }
+
+        return 'Set of '.$piecesInSet.' '.$name;
     }
 
     /**
@@ -342,15 +343,14 @@ class ZentradaWebApi extends RetinaAction
      *
      * @return array<int, array{quantity: int, price: string}>
      */
-    private function volumeTierColumns(array $tiers, int $packPriceInCents, int $piecesPerPackage): array
+    private function volumeTierColumns(array $tiers, int $setPriceInCents): array
     {
-        return array_map(function (array $tier) use ($packPriceInCents, $piecesPerPackage) {
-            $denominator = 10000 * $piecesPerPackage;
+        return array_map(function (array $tier) use ($setPriceInCents) {
             $basisPoints = (int) round($tier['discount'] * 100);
 
             return [
                 'quantity' => $tier['quantity'],
-                'price'    => $this->formatCents(intdiv($packPriceInCents * (10000 - $basisPoints) + $denominator - 1, $denominator)),
+                'price'    => $this->formatCents(intdiv($setPriceInCents * (10000 - $basisPoints) + 9999, 10000)),
             ];
         }, $tiers);
     }
@@ -380,16 +380,12 @@ class ZentradaWebApi extends RetinaAction
     }
 
     /**
-     * The pack's own barcode only identifies a single piece when the pack is one piece; a pack of
-     * several pieces is identified piece by piece through the trade unit it is made of.
+     * A set is sold as one item, so its own barcode comes first; a set without one keeps the barcode
+     * of the piece it is made of rather than going out with no EAN at all.
      */
-    private function pieceEan(Product $product, ?TradeUnit $mainTradeUnit, int $piecesPerPackage): string
+    private function salesUnitEan(Product $product, ?TradeUnit $mainTradeUnit): string
     {
-        if ($piecesPerPackage === 1) {
-            return (string) ($product->barcode ?: $mainTradeUnit?->barcode);
-        }
-
-        return (string) ($mainTradeUnit?->barcode ?: $product->barcode);
+        return (string) ($product->barcode ?: $mainTradeUnit?->barcode);
     }
 
     /**
@@ -514,15 +510,6 @@ class ZentradaWebApi extends RetinaAction
         return $documents;
     }
 
-    private function pieceWeight(Product $product, int $piecesPerPackage): ?float
-    {
-        if ($product->marketing_weight) {
-            return (float) $product->marketing_weight;
-        }
-
-        return $product->gross_weight ? $product->gross_weight / $piecesPerPackage : null;
-    }
-
     private function kilograms(int|float|null $grams): string
     {
         return $grams ? $this->formatNumber(round($grams / 1000, 3)) : '';
@@ -549,17 +536,6 @@ class ZentradaWebApi extends RetinaAction
         }
 
         return $centimetres;
-    }
-
-    private function shortDescription(Product $product, int $piecesPerPackage): string
-    {
-        $name = $this->plainText($product->name);
-
-        $packing = $piecesPerPackage > 1
-            ? '<strong>1 packing unit = '.$piecesPerPackage.' x '.$name.'. Price per piece.</strong>'
-            : '<strong>1 unit = 1 x '.$name.'</strong>';
-
-        return $this->restrictedHtml($packing.'<br>'.$product->description, self::SHORT_DESCRIPTION_MAX_LENGTH);
     }
 
     private function detailedDescription(Product $product): string

@@ -59,24 +59,43 @@ function readZentradaFeed(Shop $shop): array
     return ['header' => $header, 'rows' => $rows];
 }
 
-test('zentrada feed sells packs by the piece at a price rounded up to the cent', function () {
-    $pack = zentradaFeedProduct($this->product, ['price' => 5.35, 'units' => 6, 'rrp' => 11.94, 'available_quantity' => 18, 'marketing_weight' => 31, 'gross_weight' => 192]);
+test('zentrada feed sells a set as one item at the shop price, with the weight of the whole set and no expiry date', function () {
+    $set = zentradaFeedProduct($this->product, [
+        'name'                 => 'Jasmine Fragrance Oil 10ml',
+        'description'          => '<p>Long lasting</p>',
+        'price'                => 8.36,
+        'units'                => 10,
+        'rrp'                  => 25,
+        'available_quantity'   => 18,
+        'marketing_weight'     => 40,
+        'gross_weight'         => 400,
+        'barcode'              => null,
+        'marketing_dimensions' => ['l' => 0.06, 'w' => 0.024, 'h' => 0.02, 'type' => 'rectangle', 'units' => 'cm'],
+    ]);
+    $single = zentradaFeedProduct($this->product, ['name' => 'Set of 3 Candles', 'price' => 29.58, 'units' => 1, 'marketing_dimensions' => ['l' => 0.06, 'w' => 0.024, 'h' => 0.02, 'type' => 'rectangle', 'units' => 'cm']]);
 
     $feed = readZentradaFeed($this->shop);
-    $row  = $feed['rows'][$pack->code];
+    $row  = $feed['rows'][$set->code];
 
-    expect($feed['header'])->toHaveCount(81)
-        ->and($feed['header'][29])->toBe('volumebasedpricing_price3')
-        ->and($row['quantity_of_units_per_package'])->toBe('6')
+    expect($feed['header'])->toHaveCount(80)
+        ->and($feed['header'])->not->toContain('activ_until')
+        ->and($row['product_description'])->toBe('Set of 10 Jasmine Fragrance Oil 10ml')
+        ->and($row['short_product_description'])->toBe('Long lasting')
+        ->and($row['quantity_of_units_per_package'])->toBe('1')
         ->and($row['minimum_order_quantity_in_packing_units'])->toBe('1')
-        ->and($row['net_price_per_unit'])->toBe('0.90')
-        ->and($row['recommended_retail_price'])->toBe('1.99')
+        ->and($row['net_price_per_unit'])->toBe('8.36')
+        ->and($row['recommended_retail_price'])->toBe('25.00')
         ->and($row['available_quantity_in_packing_units'])->toBe('18')
-        ->and($row['weight'])->toBe('0.031')
-        ->and($row['weightGrossPcP'])->toBe('0.032')
+        ->and($row['weight'])->toBe('0.4')
+        ->and($row['weightNetPcP'])->toBe('0.4')
+        ->and($row['weightGrossPcP'])->toBe('0.4')
+        ->and($row['ean_code'])->toBe((string) $set->tradeUnits->first()?->barcode)
+        ->and($row['ean_ve'])->toBe('')
+        ->and($row['lengthPc'])->toBe('')
         ->and($row['promotion_discount'])->toBe('0')
-        ->and($row['activ_until'])->toBe(now()->addDays(ZentradaWebApi::OFFER_VALID_DAYS)->format('d.m.Y'))
-        ->and($row['short_product_description'])->toStartWith('<strong>1 packing unit = 6 x ');
+        ->and($feed['rows'][$single->code]['product_description'])->toBe('Set of 3 Candles')
+        ->and($feed['rows'][$single->code]['net_price_per_unit'])->toBe('29.58')
+        ->and($feed['rows'][$single->code]['lengthPc'])->toBe('6');
 });
 
 test('zentrada feed leaves out products without stock or images, exclusive to a customer or with an EXP code', function () {
@@ -124,9 +143,9 @@ test('zentrada feed takes the promotion and volume prices from the shop settings
 
     expect($row['promotion_discount'])->toBe('5')
         ->and($row['volumedbasedpricing_quantity1'])->toBe('3')
-        ->and($row['volumebasedpricing_price1'])->toBe('0.81')
+        ->and($row['volumebasedpricing_price1'])->toBe('4.82')
         ->and($row['volumedbasedpricing_quantity2'])->toBe('10')
-        ->and($row['volumebasedpricing_price2'])->toBe('0.76')
+        ->and($row['volumebasedpricing_price2'])->toBe('4.55')
         ->and($row['volumedbasedpricing_quantity3'])->toBe('')
         ->and($row['volumebasedpricing_price3'])->toBe('');
 
@@ -147,7 +166,7 @@ test('zentrada feed keeps names and descriptions within what zentrada accepts', 
 
     expect($row['product_description'])->toBe('Display Set of 70 Incense Smudge Bricks and Burner')
         ->and(mb_strlen($row['short_product_description']))->toBeLessThanOrEqual(1000)
-        ->and($row['short_product_description'])->toStartWith('<strong>1 unit = 1 x Display Set of 70')
+        ->and($row['short_product_description'])->toStartWith('Call')
         ->and($row['short_product_description'])->toContain('<strong>Handmade</strong> & boxed<br>70 bricks')
         ->and($row['short_product_description'])->not->toContain('567890')
         ->and($row['short_product_description'])->not->toContain('@')

@@ -34,7 +34,7 @@ import {
     isRowLockedByUnsubscribe, isUnsubscribeModuleLocked, rowHasUnsubscribeBlock, rowLayouts, setSocialIconSources, hasCurrentVideoEmailThumbnail, videoEmailThumbnailKey, videoThumbnailFromUrl,
 } from './emailWorkshopBlocks'
 import { WebsiteTheme, applyThemeToModule } from './emailWorkshopTheme'
-import { columnWidth, createRenderContext, messageWidth, renderEmailHtml, renderModuleHtml, styleToString, withDerivedHtml } from './renderEmailHtml'
+import { moduleSurroundingStyle, columnWidth, createRenderContext, messageWidth, renderEmailHtml, renderModuleHtml, styleToString, withDerivedHtml } from './renderEmailHtml'
 
 library.add(
     faHeading, faParagraph, faListUl, faImage, faSquare, faMinus, faArrowsV, faShareAlt, faVideo, faCode,
@@ -304,6 +304,7 @@ const nextInViewIndex = <T>(items: T[], index: number, direction: -1 | 1, isOutO
 
 const bodyLinkColor = computed(() => email.value.page.body.content?.computedStyle?.linkColor ?? '#0068A5')
 const isBodyLinkUnderlined = computed(() => email.value.page.body.content?.computedStyle?.linkUnderline !== false)
+const selectedTextSurroundingStyle = computed(() => moduleSurroundingStyle(email.value, selectedModuleUuid.value))
 const isInlineEditing = (module: EmailModule): boolean =>
     selectedModuleUuid.value === module.uuid && INLINE_EDITABLE_TYPES.includes(module.type)
 
@@ -1384,7 +1385,7 @@ defineExpose({
                         </div>
                         <div class="min-h-0 flex-1 overflow-y-auto">
                             <EmailWorkshopProperties :module="selectedModule" :row="selectedModule ? null : selectedRow" :body="email.page.body" :rows="email.page.rows"
-                                :imagesUploadRoute="imagesUploadRoute" :imageCategories="imageCategories" :mergeTags="editorMergeTags" :readyMadeLinks="readyMadeLinks" :textRevision="editorRevision + panelTextRevision"
+                                :imagesUploadRoute="imagesUploadRoute" :imageCategories="imageCategories" :mergeTags="editorMergeTags" :readyMadeLinks="readyMadeLinks" :textRevision="editorRevision + panelTextRevision" :isMobile="device === 'mobile'" :textSurroundingStyle="selectedTextSurroundingStyle"
                                 :videoThumbnailState="selectedModule ? videoThumbnailStates[selectedModule.uuid!] : undefined"
                                 @textEdited="scheduleTextSync('canvas')"
                                 @replaceDynamicContent="openDynamicContentPicker(selectedModule!)" />
@@ -1556,6 +1557,23 @@ defineExpose({
 
 .show-structure .email-module::after {
     border: 1px dotted #d1d5db;
+}
+
+.email-module :deep(:is(.paragraph_block, .text_block) :is(ul, ol)) {
+    margin: 1em 0;
+    padding: 0 0 0 40px;
+}
+
+.email-module :deep(:is(.paragraph_block, .text_block) :is(ul, ol) :is(ul, ol)) {
+    margin: 0;
+}
+
+.email-module :deep(:is(.paragraph_block, .text_block) ul) {
+    list-style-type: disc;
+}
+
+.email-module :deep(:is(.paragraph_block, .text_block) ol) {
+    list-style-type: decimal;
 }
 
 .desktop-canvas :deep(.merge_content_block .desktop_hide),
