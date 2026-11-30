@@ -84,6 +84,14 @@ class ShowBankIncomingDashboard extends OrgAction
     }
 
     /**
+     * The rows whose providers, payees and reasons the person may see by name.
+     */
+    protected function namedRows(Collection $rows): Collection
+    {
+        return $rows;
+    }
+
+    /**
      * @return array<string, string>|null
      */
     protected function providerLabels(): ?array
@@ -114,11 +122,11 @@ class ShowBankIncomingDashboard extends OrgAction
             ->selectRaw($this->placedSql().' as placed')
             ->selectRaw($this->providerSql().' as provider')
             ->selectRaw($this->reasonSql().' as reason')
-            ->selectRaw('currencies.code as currency, bank_connections.name as bank, organisations.name as organisation')
+            ->selectRaw('currencies.code as currency, bank_connections.name as bank, organisations.name as organisation, organisations.id as organisation_id')
             ->selectRaw('count(*) as lines, sum('.$index->amountSql().') as amount, sum('.$index->orgAmountSql().') as org_amount')
             ->selectRaw('min(bank_transactions.counterparty_name) as payee_name')
             ->selectRaw('sum(coalesce(bank_transactions.fee_amount, 0) * ('.$index->orgAmountSql().') / nullif('.$index->amountSql().', 0)) as fees')
-            ->groupByRaw('1, 2, 3, 4, 5, 6, 7, 8')
+            ->groupByRaw('1, 2, 3, 4, 5, 6, 7, 8, 9')
             ->get()
             ->map(function ($row) use ($now, $since, $binDays) {
                 $day           = Carbon::parse($row->day);
@@ -141,6 +149,7 @@ class ShowBankIncomingDashboard extends OrgAction
         $bins   = $days ? (int) ceil($days / $binDays) : max(1, (int) $current->max('bin') + 1);
         $series = fn (Collection $rows) => collect(range($bins - 1, 0))->map(fn (int $bin) => round((float) $rows->where('bin', $bin)->sum('org_amount'), 2))->all();
 
+        $named   = $this->namedRows($rows);
         $waiting = $current->where('section', 'needs_person');
         $oldest  = $index->bankLines(BankTransaction::query(), $organisation, 'all', null, null, null)
             ->whereRaw('('.$index::BUCKET_SQL.") = 'needs_person'")
@@ -158,7 +167,7 @@ class ShowBankIncomingDashboard extends OrgAction
             'backlog'     => [
                 ...$sum($waiting),
                 'oldest'  => $oldest ? Carbon::parse($oldest)->toDateString() : null,
-                'reasons' => array_slice($ranked($waiting, 'reason', $this->payeeLabels($rows, 'reason')), 0, 5),
+                'reasons' => array_slice($ranked($this->namedRows($waiting), 'reason', $this->payeeLabels($named, 'reason')), 0, 5),
             ],
             'own'         => [...$sum($ownMovements), 'by_section' => $ownMovements->groupBy('section')->map(fn (Collection $group) => $group->sum('lines'))->all()],
             'transfer_fees' => round((float) $current->sum('fees'), 2),
@@ -169,7 +178,7 @@ class ShowBankIncomingDashboard extends OrgAction
                 'series'   => collect($index::SECTIONS)->mapWithKeys(fn (string $section) => [$section => $series($current->where('section', $section))])->all(),
                 'previous' => $since ? $series($previous) : null,
             ],
-            'providers'   => array_slice($ranked($current, 'provider', $this->providerLabels() ?? $this->payeeLabels($rows, 'provider')), 0, 12),
+            'providers'   => array_slice($ranked($this->namedRows($current), 'provider', $this->providerLabels() ?? $this->payeeLabels($named, 'provider')), 0, 12),
             'currencies'  => $current->groupBy('currency')
                 ->map(fn (Collection $group, string $code) => ['key' => $code, 'label' => $code, ...$sum($group), 'native' => round((float) $group->sum('amount'), 2)])
                 ->sortByDesc('amount')->values()->all(),
@@ -178,12 +187,22 @@ class ShowBankIncomingDashboard extends OrgAction
         ];
     }
 
+    protected function readItemisedOrganisations(ActionRequest $request): void
+    {
+    }
+
+    protected function canOpenLines(): bool
+    {
+        return true;
+    }
+
     /**
      * @return array<string, mixed>
      */
     public function asController(Organisation $organisation, ActionRequest $request): array
     {
         $this->initialisation($organisation, $request);
+        $this->readItemisedOrganisations($request);
         $this->period = in_array($request->query('period'), IndexBankIncoming::PERIODS, true) ? $request->query('period') : '90d';
 
         return $this->handle($organisation, $this->period);
@@ -197,6 +216,7 @@ class ShowBankIncomingDashboard extends OrgAction
         $slug             = $request->query('org');
         $this->groupIndex = $this->index()->forGroup(group(), $request->user(), is_string($slug) ? $slug : null);
         $this->initialisationFromGroup(group(), $request);
+        $this->readItemisedOrganisations($request);
         $this->period = in_array($request->query('period'), IndexBankIncoming::PERIODS, true) ? $request->query('period') : '90d';
 
         return $this->handle(group(), $this->period, $this->groupIndex);
@@ -243,8 +263,9 @@ class ShowBankIncomingDashboard extends OrgAction
                 'pageHead'      => [
                     'title'         => $this->title(),
                     'icon'          => ['fal', 'fa-university'],
-                    'subNavigation' => $index::subNavigation($parent, $this->tabCounts($dashboard), $query),
+                    'subNavigation' => $this->canOpenLines() ? $index::subNavigation($parent, $this->tabCounts($dashboard), $query) : [],
                 ],
+                'canOpenLines'  => $this->canOpenLines(),
                 'query'         => $query,
                 'organisation'  => $this->groupIndex?->organisationSlug,
                 'organisations' => $isGroup ? IndexBankIncoming::organisationOptions($this->group, $request->user()) : [],

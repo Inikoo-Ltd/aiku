@@ -4,6 +4,7 @@ Before planning or editing, find the row whose globs match the file's path and r
 
 | Applies to | Rule file |
 | --- | --- |
+| app/Actions/Accounting/** | .ai/rules/accounting.md |
 | app/Actions/Procurement/** | .ai/rules/actions-procurement.md |
 | app/Actions/**/*TimeSeries*.php, app/Actions/** | .ai/rules/actions.md |
 | app/Actions/SupplyChain/AgentPayment/** | .ai/rules/agent-payment.md |

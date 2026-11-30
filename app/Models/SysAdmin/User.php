@@ -11,6 +11,7 @@ namespace App\Models\SysAdmin;
 use App\Audits\Redactors\PasswordRedactor;
 use App\Enums\SysAdmin\Organisation\OrganisationTypeEnum;
 use App\Enums\SysAdmin\Authorisation\GroupPermissionsEnum;
+use App\Enums\SysAdmin\Authorisation\OrganisationPermissionsEnum;
 use App\Enums\SysAdmin\Authorisation\RolesEnum;
 use App\Enums\SysAdmin\User\UserAuthTypeEnum;
 use App\Models\Analytics\UserRequest;
@@ -209,6 +210,8 @@ class User extends Authenticatable implements HasMedia, Auditable, PasskeyUser
 
     public const int PASSWORD_HISTORY_SIZE = 4;
 
+    public const array SIGN_IN_FIELDS = ['username', 'password', 'legacy_password', 'email', 'auth_type', 'reset_password', 'disable_2fa', 'is_two_factor_required', 'api_token'];
+
     protected static function booted(): void
     {
         static::saving(function (User $user) {
@@ -221,6 +224,69 @@ class User extends Authenticatable implements HasMedia, Auditable, PasskeyUser
                 $user->password_history = array_slice([$previousHash, ...($user->password_history ?? [])], 0, self::PASSWORD_HISTORY_SIZE - 1);
             }
         });
+    }
+
+    /**
+     * The organisations whose payments out this person may read one by one, wages included. Only what was given to
+     * them personally counts: never a role, a leave cover or the permissions they borrow.
+     *
+     * @return array<int, int>
+     */
+    public function itemisedBankOutgoingOrganisationIds(): array
+    {
+        $this->bindPermissionsTeam();
+
+        return $this->permissions()
+            ->where('permissions.scope_type', 'Organisation')
+            ->whereRaw("permissions.name = ? || permissions.scope_id", [OrganisationPermissionsEnum::BANK_OUTGOING_ITEMISED->value.'.'])
+            ->pluck('permissions.scope_id')
+            ->map(fn ($id) => (int) $id)
+            ->all();
+    }
+
+    public function canSeeItemisedBankOutgoing(Organisation $organisation): bool
+    {
+        return $this->status
+            && $this->authTo("accounting.$organisation->id.view")
+            && in_array($organisation->id, $this->itemisedBankOutgoingOrganisationIds(), true);
+    }
+
+    /**
+     * Given the group admin position themselves: not through a leave cover or the permissions they borrow.
+     */
+    public function isGroupAdminThemselves(): bool
+    {
+        return $this->status
+            && $this->permissionsLender() === null
+            && $this->holdsGroupAdminPosition();
+    }
+
+    private function holdsGroupAdminPosition(): bool
+    {
+        return $this->pseudoJobPositions()->whereHas('roles', fn ($query) => $query->where('roles.name', RolesEnum::GROUP_ADMIN->value))->exists();
+    }
+
+    /**
+     * Whoever signs in as a group admin, or as somebody who reads wages (on screen or with unrestricted SQL), gets what
+     * they have: only they themselves and group admins change how they sign in or create an API token for them. Nothing is refused outside a request of a member of staff.
+     *
+     * @param iterable<User> $users
+     * @param array<string, mixed> $modelData
+     */
+    public static function refuseSignInTakeover(iterable $users, array $modelData): void
+    {
+        $editor = request()->user();
+        if (!$editor instanceof self || !Arr::hasAny($modelData, self::SIGN_IN_FIELDS) || $editor->isGroupAdminThemselves()) {
+            return;
+        }
+
+        foreach ($users as $user) {
+            abort_if(
+                $user->id !== $editor->id && ($user->holdsGroupAdminPosition() || $user->mcp_sql_unrestricted || $user->itemisedBankOutgoingOrganisationIds() !== []),
+                403,
+                __('Only group administrators can change how this person signs in')
+            );
+        }
     }
 
     public function shouldSetUpSecondFactor(): bool

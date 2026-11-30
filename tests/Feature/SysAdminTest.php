@@ -2166,7 +2166,7 @@ test('update user group pseudo job positions', function (User $user) {
     $this->withoutExceptionHandling();
     actingAs($user);
 
-    $code            = JobPosition::where('group_id', $user->group_id)->where('scope', 'group')->value('code');
+    $code            = JobPosition::where('group_id', $user->group_id)->where('scope', 'group')->where('code', '!=', 'group-admin')->value('code');
     $groupPseudoCount = fn () => \Illuminate\Support\Facades\DB::table('user_has_pseudo_job_positions as p')
         ->join('job_positions as jp', 'jp.id', '=', 'p.job_position_id')
         ->where('p.user_id', $user->id)
@@ -2260,7 +2260,7 @@ test('changing group permissions leaves the cached ui props in sync with the men
     config()->set('ui.cache.layout', true);
     setPermissionsTeamId($admin->group_id);
 
-    $code = JobPosition::where('group_id', $admin->group_id)->where('scope', 'group')->value('code');
+    $code = JobPosition::where('group_id', $admin->group_id)->where('scope', 'group')->where('code', '!=', 'group-admin')->value('code');
 
     $admin->assignRole('group-admin');
     CleanUserCaches::run($admin);

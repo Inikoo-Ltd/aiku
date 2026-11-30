@@ -31,7 +31,7 @@ class UpdateJobPosition extends OrgAction
     public function rules(): array
     {
         return [
-            'code'       => ['sometimes', 'required', 'max:16'],
+            'code'       => ['sometimes', 'required', 'max:16', Rule::notIn($this->asAction ? [] : ['group-admin'])],
             'name'       => ['sometimes', 'required', 'max:255'],
             'scope'      => ['required', Rule::enum(JobPositionScopeEnum::class)],
             'department' => ['sometimes', 'nullable', 'string'],

@@ -22,7 +22,9 @@ use Lorisleiva\Actions\ActionRequest;
  */
 class GetBankPayeeLinkOptions extends OrgAction
 {
-    use AuthorizesAccountingEdit;
+    use AuthorizesAccountingEdit {
+        authorize as authorizeAccountingEdit;
+    }
 
     /**
      * @param array<int, int> $employeeOrganisationIds
@@ -44,6 +46,12 @@ class GetBankPayeeLinkOptions extends OrgAction
             ->concat($options('Employee', Employee::class, 'contact_name'))
             ->values()
             ->all();
+    }
+
+    public function authorize(ActionRequest $request): bool
+    {
+        return $this->authorizeAccountingEdit($request)
+            && ($this->asAction || $request->user()->canSeeItemisedBankOutgoing($this->organisation));
     }
 
     public function asController(Organisation $organisation, ActionRequest $request): array

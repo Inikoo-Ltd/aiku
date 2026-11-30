@@ -62,6 +62,8 @@ class UpdateEmployee extends OrgAction
 
     public function handle(Employee $employee, array $modelData): Employee
     {
+        User::refuseSignInTakeover($employee->users, Arr::only($modelData, ['username', 'password', 'auth_type']));
+
         if (Arr::hasAny($modelData, ['job_positions', 'username', 'password', 'auth_type', 'user_model_status', 'state', 'user_id'])) {
             StaffHelpGrant::refuseLastingChange($employee->users);
         }

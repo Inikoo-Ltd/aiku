@@ -209,7 +209,7 @@ class ShowFinancialsDashboard extends OrgAction
                     'bank_incoming' => 'grp.financials.bank_incoming.index',
                     'bank_outgoing' => 'grp.financials.bank_outgoing.index',
                     'needs_in'      => 'grp.financials.bank_incoming.needs_person',
-                    'needs_out'     => 'grp.financials.bank_outgoing.needs_person',
+                    'needs_out'     => IndexBankOutgoing::itemisedOrganisations($this->group, $request->user())->when($this->organisationSlug, fn (Collection $organisations) => $organisations->where('slug', $this->organisationSlug))->isNotEmpty() ? 'grp.financials.bank_outgoing.needs_person' : 'grp.financials.bank_outgoing.index',
                     'payouts'       => 'grp.financials.payouts.index',
                     'receivables'   => 'grp.financials.receivables.index',
                     'payables'      => 'grp.financials.payables.index',

@@ -12,6 +12,7 @@ use App\Actions\Accounting\BankTransaction\MatchBankTransactions;
 use App\Actions\OrgAction;
 use App\Actions\Traits\Authorisations\WithAccountingPagesAuthorisation;
 use App\Enums\Ordering\Order\OrderStateEnum;
+use App\Enums\Accounting\BankTransaction\BankTransactionDirectionEnum;
 use App\Models\Accounting\BankTransaction;
 use App\Models\Accounting\Invoice;
 use App\Models\Accounting\Payment;
@@ -167,7 +168,7 @@ class GetBankTransactionOrderCandidates extends OrgAction
     public function asController(Organisation $organisation, BankTransaction $bankTransaction, ActionRequest $request): array
     {
         $this->initialisation($organisation, $request);
-        abort_unless($bankTransaction->organisation_id === $organisation->id, 404);
+        abort_unless($bankTransaction->organisation_id === $organisation->id && $bankTransaction->direction === BankTransactionDirectionEnum::IN, 404);
 
         return $this->handle($bankTransaction, (string)$request->query('search', ''), $request->boolean('payer'), $request->boolean('paid'));
     }
@@ -180,7 +181,7 @@ class GetBankTransactionOrderCandidates extends OrgAction
     public function inShop(Organisation $organisation, Shop $shop, BankTransaction $bankTransaction, ActionRequest $request): array
     {
         $this->initialisationFromShop($shop, $request);
-        abort_unless($shop->organisation_id === $organisation->id && $bankTransaction->organisation_id === $organisation->id, 404);
+        abort_unless($shop->organisation_id === $organisation->id && $bankTransaction->organisation_id === $organisation->id && $bankTransaction->direction === BankTransactionDirectionEnum::IN, 404);
 
         return $this->handle($bankTransaction, (string)$request->query('search', ''), $request->boolean('payer'), shop: $shop);
     }

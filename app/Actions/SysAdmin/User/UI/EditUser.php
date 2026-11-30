@@ -364,6 +364,21 @@ class EditUser extends OrgAction
                         "current" => false,
                         "fields"  => [
                             "permissions" => $this->getPermissionsFieldDefinition($user, $permissionsData, $request->user()),
+                            ...($request->user()->isGroupAdminThemselves() ? [
+                                "itemised_bank_outgoing" => [
+                                    "type"        => "select",
+                                    "mode"        => "multiple",
+                                    "label"       => __("Can see each payment out of the bank, wages included"),
+                                    "information" => __("Choose the organisations. They also need to see the accounting of the organisation. No role gives this."),
+                                    "options"     => $user->group->organisations()->orderBy('name')->get(['id', 'name'])->map(fn (Organisation $organisation) => ['value' => $organisation->id, 'label' => $organisation->name])->all(),
+                                    "value"       => $user->itemisedBankOutgoingOrganisationIds(),
+                                    "updateRoute" => [
+                                        "method"     => "patch",
+                                        "name"       => "grp.models.user.itemised_bank_outgoing.update",
+                                        "parameters" => [$user->id],
+                                    ],
+                                ],
+                            ] : []),
                         ],
                     ],
 

@@ -11,14 +11,38 @@ namespace App\Actions\Accounting\BankTransaction\UI;
 use App\Actions\Accounting\BankPayee\ClassifyBankOutgoing;
 use App\Enums\Accounting\BankPayee\BankPayeeCategoryEnum;
 use Illuminate\Support\Collection;
+use Lorisleiva\Actions\ActionRequest;
 
 /**
  * What the organisation's banks paid out in a period: by what it was for, which payees still wait to be
  * classified, the trend against the period before, and who and where it went. Conversions between our own
- * balances are not money paid: they are counted apart.
+ * balances are not money paid: they are counted apart. Everyone in accounting sees the totals; payees are named only
+ * for the organisations whose payments the person was personally allowed to read one by one.
  */
 class ShowBankOutgoingDashboard extends ShowBankIncomingDashboard
 {
+    /** @var array<int, int> */
+    private array $itemisedOrganisationIds = [];
+
+    protected function readItemisedOrganisations(ActionRequest $request): void
+    {
+        $user = $request->user();
+
+        $this->itemisedOrganisationIds = $this->groupIndex === null
+            ? ($user->canSeeItemisedBankOutgoing($this->organisation) ? [$this->organisation->id] : [])
+            : array_values(array_intersect($this->groupIndex->organisationIds ?? [], IndexBankOutgoing::itemisedOrganisations($this->group, $user)->pluck('id')->all()));
+    }
+
+    protected function canOpenLines(): bool
+    {
+        return $this->itemisedOrganisationIds !== [];
+    }
+
+    protected function namedRows(Collection $rows): Collection
+    {
+        return $rows->whereIn('organisation_id', $this->itemisedOrganisationIds);
+    }
+
     protected function index(): IndexBankIncoming|IndexBankOutgoing
     {
         return IndexBankOutgoing::make();

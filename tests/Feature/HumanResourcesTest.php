@@ -5878,7 +5878,7 @@ test('human resources can edit the users and permissions of their employees in e
     $hrUser->forgetWildcardPermissionIndex();
     $otherHrUser->forgetWildcardPermissionIndex();
 
-    $groupJobPositionCode = JobPosition::where('group_id', $this->group->id)->where('scope', 'group')->value('code');
+    $groupJobPositionCode = JobPosition::where('group_id', $this->group->id)->where('scope', 'group')->where('code', '!=', 'group-admin')->value('code');
 
     actingAs($otherHrUser);
     $this->patch(route('grp.models.user.group_permissions.update', [$employeeUser->id]), ['permissions' => [$groupJobPositionCode]])->assertForbidden();
@@ -5898,6 +5898,7 @@ test('human resources can edit the users and permissions of their employees in e
     $this->patch(route('grp.models.user.organisation_pseudo_job_positions.update', [$employeeUser->id, $otherOrganisation->id]), ['permissions' => ['acc-m' => []]])->assertRedirect();
     $this->patch(route('grp.models.user.update', [$employeeUser->id]), ['username' => 'renamed-by-hr-'.$employeeUser->id])->assertRedirect();
 
+    $this->patch(route('grp.models.user.group_permissions.update', [$employeeUser->id]), ['permissions' => [$groupJobPositionCode, 'group-admin']])->assertRedirect();
     expect($employeeUser->pseudoJobPositions()->where('scope', 'group')->pluck('code')->all())->toBe([$groupJobPositionCode])
         ->and($employeeUser->pseudoJobPositions()->wherePivot('organisation_id', $otherOrganisation->id)->pluck('code')->all())->toBe(['acc-m'])
         ->and($employeeUser->refresh()->username)->toBe('renamed-by-hr-'.$employeeUser->id);

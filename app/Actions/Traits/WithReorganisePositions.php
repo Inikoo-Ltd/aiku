@@ -28,7 +28,7 @@ trait WithReorganisePositions
 
         foreach ($positionsWithSlugs as $positionData) {
             $jobPosition = JobPosition::firstWhere('slug', Arr::get($positionData, 'slug'));
-            if (!$jobPosition) {
+            if (!$jobPosition || ($jobPosition->code === 'group-admin' && !$this->asAction && !request()->user()?->isGroupAdminThemselves())) {
                 continue;
             }
             $positions[$jobPosition->id] = $this->reorganiseScopes(Arr::get($positionData, 'scopes', []));

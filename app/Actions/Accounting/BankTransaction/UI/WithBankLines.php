@@ -125,10 +125,12 @@ trait WithBankLines
 
     /**
      * Read the whole group: only the organisations the user may see, or the one of them picked, in the group's currency.
+     *
+     * @param Collection<int, Organisation>|null $organisations narrower than those whose accounting the user may see
      */
-    public function forGroup(Group $group, User $user, ?string $organisationSlug = null): static
+    public function forGroup(Group $group, User $user, ?string $organisationSlug = null, ?Collection $organisations = null): static
     {
-        $organisations          = self::accountingOrganisations($group, $user);
+        $organisations ??= self::accountingOrganisations($group, $user);
         $picked                 = $organisationSlug ? $organisations->firstWhere('slug', $organisationSlug) : null;
         $this->organisationSlug = $picked?->slug;
         $this->organisationIds  = $picked ? [$picked->id] : $organisations->pluck('id')->all();

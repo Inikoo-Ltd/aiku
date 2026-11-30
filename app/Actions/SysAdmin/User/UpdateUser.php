@@ -40,6 +40,8 @@ class UpdateUser extends OrgAction
 
     public function handle(User $user, array $modelData): User
     {
+        User::refuseSignInTakeover([$user], $modelData);
+
         if (Arr::hasAny($modelData, self::ACCESS_FIELDS) || $this->changesAiAssistantAccess($modelData)) {
             StaffHelpGrant::refuseLastingChange([$user]);
         }

@@ -30,6 +30,8 @@ class StoreUserAccessToken extends OrgAction
 
     public function handle(User $user): string
     {
+        User::refuseSignInTakeover([$user], ['api_token' => true]);
+
         $plainTextToken = $user->createToken(Str::random(6), [])->plainTextToken;
 
         $tokenParts = explode('|', $plainTextToken);

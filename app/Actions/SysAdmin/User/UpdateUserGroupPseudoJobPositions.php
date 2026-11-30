@@ -40,6 +40,12 @@ class UpdateUserGroupPseudoJobPositions extends OrgAction
         $jobPositionsIds = $this->getJobPositionsFromCodes($this->group, Arr::get($modelData, 'job_position_codes', []));
 
         $currentJobPositions = $user->pseudoJobPositions()->where('scope', 'group')->pluck('job_positions.id')->all();
+
+        if (!$this->asAction && !request()->user()->isGroupAdminThemselves()) {
+            $groupAdminIds   = JobPosition::where('group_id', $user->group_id)->where('scope', 'group')->where('code', 'group-admin')->pluck('id')->all();
+            $jobPositionsIds = [...array_diff($jobPositionsIds, $groupAdminIds), ...array_intersect($currentJobPositions, $groupAdminIds)];
+        }
+
         $newJobPositionsIds  = array_diff($jobPositionsIds, $currentJobPositions);
         $removeJobPositions  = array_diff($currentJobPositions, $jobPositionsIds);
 

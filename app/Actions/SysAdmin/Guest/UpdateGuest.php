@@ -14,6 +14,7 @@ use App\Actions\Traits\WithActionUpdate;
 use App\Http\Resources\SysAdmin\Guest\GuestResource;
 use App\Models\Chat\StaffHelpGrant;
 use App\Models\SysAdmin\Guest;
+use App\Models\SysAdmin\User;
 use App\Rules\AlphaDashDot;
 use App\Rules\IUnique;
 use App\Rules\Phone;
@@ -33,6 +34,8 @@ class UpdateGuest extends OrgAction
 
     public function handle(Guest $guest, array $modelData): Guest
     {
+        User::refuseSignInTakeover($guest->users, Arr::only($modelData, ['username', 'password']));
+
         if (Arr::hasAny($modelData, ['username', 'password', 'status'])) {
             StaffHelpGrant::refuseLastingChange($guest->users);
         }
