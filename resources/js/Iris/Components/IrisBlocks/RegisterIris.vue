@@ -44,6 +44,7 @@ const termsLink = computed(() => {
 })
 
 const isLoadingData = ref(true)
+const formPlaceholderRows: Array<"full" | "half" | "divider"> = ["full", "half", "half", "half", "half", "full", "full", "divider", "full", "full"]
 const countriesAddressData = ref<any>({})
 const polls = ref<any[]>([])
 const requiresPhoneNumber = ref(false)
@@ -114,7 +115,7 @@ onMounted(async () => {
 	isLoadingData.value = false
 
 	await nextTick()
-	document.getElementById("contact_name")?.focus()
+	document.getElementById("email")?.focus({ preventScroll: true })
 })
 
 const isUserInputPassed = (dataToCheck: {}) => {
@@ -228,11 +229,25 @@ const submit = async () => {
 				:style="getStyles(fieldValue?.register?.card?.container?.properties, screenType)">
 				<div class="editor-class" v-html="fieldValue?.register?.description" />
 
-				<div v-if="isLoadingData" class="mt-8 space-y-6">
-					<div v-for="index in 5" :key="index" class="animate-pulse space-y-2">
-						<div class="h-3 w-32 rounded bg-gray-200" />
-						<div class="h-10 w-full rounded bg-gray-200" />
+				<div v-if="isLoadingData" class="mt-8">
+					<div class="grid grid-cols-1 gap-x-6 gap-y-8 sm:grid-cols-6">
+						<template v-for="(row, index) in formPlaceholderRows" :key="index">
+							<div v-if="row === 'divider'" class="sm:col-span-6">
+								<hr />
+							</div>
+							<div v-else class="flex flex-col" :class="row === 'half' ? 'sm:col-span-3' : 'sm:col-span-6'">
+								<div class="skeleton my-1 h-3 w-32 rounded" />
+								<div class="skeleton mt-2 h-[42px] rounded" />
+							</div>
+						</template>
+
+						<div v-for="index in 3" :key="`checkbox-${index}`" class="flex gap-2 sm:col-span-6">
+							<div class="skeleton size-5 shrink-0 rounded" />
+							<div class="skeleton h-12 flex-1 rounded sm:h-6" />
+						</div>
 					</div>
+
+					<div class="skeleton mt-10 h-12 rounded" />
 				</div>
 
 				<form v-else class="mt-8" @submit.prevent="submit">
