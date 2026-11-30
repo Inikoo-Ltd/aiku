@@ -27,6 +27,14 @@ class FetchEbayUserOrders extends OrgAction implements ShouldBeUnique
 
     public string $jobQueue = 'ebay';
 
+    /**
+     * eBay ids of the open orders with no product linked in My Products. Only kept in memory, to tell
+     * the customer: nothing of an order that is not ours may be saved (PRE-20).
+     *
+     * @var array<int, string>
+     */
+    public array $ordersWithoutLinkedProducts = [];
+
     public function getJobUniqueId(EbayUser $ebayUser): int
     {
         return $ebayUser->id;
@@ -43,6 +51,7 @@ class FetchEbayUserOrders extends OrgAction implements ShouldBeUnique
         $response = $ebayUser->getOrders(limit: 150, filter: $filter);
 
         $ebayOrders = Arr::get($response, 'orders', []);
+        $this->ordersWithoutLinkedProducts = [];
 
         foreach ($ebayOrders as $ebayOrder) {
             if (Arr::get($ebayOrder, 'cancelStatus.cancelState') == 'CANCELED') {
@@ -64,6 +73,8 @@ class FetchEbayUserOrders extends OrgAction implements ShouldBeUnique
                 }
 
                 StoreOrderFromEbay::run($ebayUser, $ebayOrder);
+            } else {
+                $this->ordersWithoutLinkedProducts[] = (string) Arr::get($ebayOrder, 'orderId');
             }
         }
     }

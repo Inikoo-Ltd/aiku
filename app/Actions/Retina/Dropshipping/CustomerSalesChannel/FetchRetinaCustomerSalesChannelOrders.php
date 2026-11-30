@@ -20,6 +20,7 @@ use App\Actions\RetinaAction;
 use App\Enums\Ordering\Platform\PlatformTypeEnum;
 use App\Helpers\PlatformResponseFormatter;
 use App\Models\Dropshipping\CustomerSalesChannel;
+use App\Models\Dropshipping\EbayUser;
 use App\Models\Dropshipping\ShopifyUser;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Arr;
@@ -38,12 +39,17 @@ class FetchRetinaCustomerSalesChannelOrders extends RetinaAction
 {
     private const COOLDOWN_SECONDS = 120;
 
-    private const NAMED_AWAITING_ORDERS = 5;
+    private const NAMED_ORDERS = 5;
 
     /**
      * @var array<int, string>
      */
     private array $ordersAwaitingFulfilmentRequest = [];
+
+    /**
+     * @var array<int, string>
+     */
+    private array $ordersWithoutLinkedProducts = [];
 
     public function authorize(ActionRequest $request): bool
     {
@@ -110,7 +116,9 @@ class FetchRetinaCustomerSalesChannelOrders extends RetinaAction
 
         $newOrders = $this->countImportedOrders($customerSalesChannel) - $ordersBefore;
 
-        if ($newOrders < 1 && !$this->ordersAwaitingFulfilmentRequest) {
+        $notImportedMessage = trim($this->awaitingFulfilmentRequestMessage().' '.$this->withoutLinkedProductsMessage());
+
+        if ($newOrders < 1 && !$notImportedMessage) {
             return $this->notification(
                 'success',
                 __('No new orders'),
@@ -119,13 +127,13 @@ class FetchRetinaCustomerSalesChannelOrders extends RetinaAction
         }
 
         if ($newOrders < 1) {
-            return $this->notification('warning', __('No new orders'), $this->awaitingFulfilmentRequestMessage());
+            return $this->notification('warning', __('No new orders'), $notImportedMessage);
         }
 
         return $this->notification(
-            $this->ordersAwaitingFulfilmentRequest ? 'warning' : 'success',
+            $notImportedMessage ? 'warning' : 'success',
             __('Orders fetched'),
-            trim(trans_choice('{1} :count new order was imported.|[2,*] :count new orders were imported.', $newOrders, ['count' => $newOrders]).' '.$this->awaitingFulfilmentRequestMessage())
+            trim(trans_choice('{1} :count new order was imported.|[2,*] :count new orders were imported.', $newOrders, ['count' => $newOrders]).' '.$notImportedMessage)
         );
     }
 
@@ -135,18 +143,42 @@ class FetchRetinaCustomerSalesChannelOrders extends RetinaAction
             return '';
         }
 
-        $count = count($this->ordersAwaitingFulfilmentRequest);
-        $names = implode(', ', array_slice($this->ordersAwaitingFulfilmentRequest, 0, self::NAMED_AWAITING_ORDERS));
+        return trans_choice(
+            '{1} Order :orders is waiting in Shopify: request fulfilment for it there and it will reach AW.|[2,*] Orders :orders are waiting in Shopify: request fulfilment for them there and they will reach AW.',
+            count($this->ordersAwaitingFulfilmentRequest),
+            ['orders' => $this->nameOrders($this->ordersAwaitingFulfilmentRequest)]
+        );
+    }
 
-        if ($count > self::NAMED_AWAITING_ORDERS) {
-            $names .= ' '.__('and :count more', ['count' => $count - self::NAMED_AWAITING_ORDERS]);
+    /**
+     * It does not promise the order once a product is linked: the listing that sold may not be the
+     * linked one, and the customer may already have ordered it from AW by hand (PRE-155).
+     */
+    private function withoutLinkedProductsMessage(): string
+    {
+        if (!$this->ordersWithoutLinkedProducts) {
+            return '';
         }
 
         return trans_choice(
-            '{1} Order :orders is waiting in Shopify: request fulfilment for it there and it will reach AW.|[2,*] Orders :orders are waiting in Shopify: request fulfilment for them there and they will reach AW.',
-            $count,
-            ['orders' => $names]
+            '{1} eBay order :orders was not imported: the listing that sold is not linked to a product in My Products.|[2,*] eBay orders :orders were not imported: the listings that sold are not linked to products in My Products.',
+            count($this->ordersWithoutLinkedProducts),
+            ['orders' => $this->nameOrders($this->ordersWithoutLinkedProducts)]
         );
+    }
+
+    /**
+     * @param  array<int, string>  $orders
+     */
+    private function nameOrders(array $orders): string
+    {
+        $names = implode(', ', array_slice($orders, 0, self::NAMED_ORDERS));
+
+        if (count($orders) > self::NAMED_ORDERS) {
+            $names .= ' '.__('and :count more', ['count' => count($orders) - self::NAMED_ORDERS]);
+        }
+
+        return $names;
     }
 
     /**
@@ -181,7 +213,7 @@ class FetchRetinaCustomerSalesChannelOrders extends RetinaAction
             PlatformTypeEnum::SHOPIFY => $this->fetchShopify($platformUser),
             PlatformTypeEnum::WOOCOMMERCE => FetchWooUserOrders::run($platformUser),
             PlatformTypeEnum::TIKTOK => GetTiktokOrdersApi::run($platformUser),
-            PlatformTypeEnum::EBAY => FetchEbayUserOrders::run($platformUser),
+            PlatformTypeEnum::EBAY => $this->fetchEbay($platformUser),
             PlatformTypeEnum::AMAZON => GetRetinaOrdersFromAmazon::run($platformUser),
             PlatformTypeEnum::ALLEGRO => GetAllegroOrdersFromApi::run($platformUser),
             PlatformTypeEnum::MAGENTO => GetRetinaOrdersFromMagento::run($platformUser),
@@ -198,6 +230,16 @@ class FetchRetinaCustomerSalesChannelOrders extends RetinaAction
         $fetcher = FetchShopifyOrdersFromApi::make();
         $fetcher->handle($shopifyUser);
         $this->ordersAwaitingFulfilmentRequest = $fetcher->ordersAwaitingFulfilmentRequest;
+    }
+
+    /**
+     * @throws \Throwable
+     */
+    private function fetchEbay(EbayUser $ebayUser): void
+    {
+        $fetcher = FetchEbayUserOrders::make();
+        $fetcher->handle($ebayUser);
+        $this->ordersWithoutLinkedProducts = $fetcher->ordersWithoutLinkedProducts;
     }
 
     /**
