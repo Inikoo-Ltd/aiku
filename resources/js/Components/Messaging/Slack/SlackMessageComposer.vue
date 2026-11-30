@@ -424,7 +424,7 @@ const editLast = () => {
 </script>
 
 <template>
-    <div v-if="write.allowed" ref="rootEl" class="shrink-0 bg-white px-4 pb-4 pt-1">
+    <div v-if="write.allowed" ref="rootEl" class="shrink-0 border-t border-[color:var(--vx-head-line,#e5e7eb)] bg-[var(--vx-head-bg,#ffffff)] px-4 pb-4 pt-2">
         <p v-if="write.reason && !write.stand_in" class="text-xs text-gray-500">
             {{ write.reason }}
             <a v-if="write.connect_url" :href="write.connect_url" class="font-medium text-gray-700 underline hover:text-gray-900">{{ write.direct ? ctrans("Open Slack settings") : ctrans("Connect Slack") }}</a>
@@ -504,7 +504,7 @@ const editLast = () => {
                     {{ scheduledNotice }}
                     <button type="button" class="font-medium underline hover:text-gray-900" @click="showScheduled = true">{{ ctrans("See scheduled") }}</button>
                 </p>
-                <p v-else class="ml-auto hidden text-xxs text-gray-400 sm:block">{{ ctrans("Shift + Enter to add a new line") }}</p>
+                <p v-else class="ml-auto hidden text-xxs text-[color:color-mix(in_srgb,var(--vx-head-muted,#9ca3af)_55%,var(--vx-head-text,#9ca3af))] sm:block">{{ ctrans("Shift + Enter to add a new line") }}</p>
             </div>
         </template>
         <Dialog v-model:visible="confirmingEveryone" modal :header="ctrans('Notify everyone?')" :style="{ width: '28rem' }">

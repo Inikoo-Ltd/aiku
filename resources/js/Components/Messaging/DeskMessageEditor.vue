@@ -286,10 +286,10 @@ defineExpose({
             </button>
         </div>
 
-        <div class="rounded-lg border border-gray-300 bg-white transition-shadow focus-within:border-gray-400 focus-within:shadow-[0_1px_4px_rgba(0,0,0,0.12)]" :class="disabled ? 'opacity-60' : ''">
-            <div class="flex items-center gap-x-0.5 rounded-t-lg bg-gray-50/80 px-1.5 py-1">
+        <div class="rounded-lg border border-[color:var(--vx-heat-1,#d1d5db)] bg-white transition-shadow focus-within:border-[color:var(--vx-heat-3,#9ca3af)] focus-within:shadow-[0_1px_4px_rgba(0,0,0,0.12)]" :class="disabled ? 'opacity-60' : ''">
+            <div class="desk-toolbar flex items-center gap-x-0.5 rounded-t-lg bg-[var(--vx-heat-panel,#f9fafb)] px-1.5 py-1">
                 <ChatFormattingToolbar :editor="editor" allow-link />
-                <span class="mx-1 h-5 w-px bg-gray-200" aria-hidden="true" />
+                <span class="mx-1 h-5 w-px bg-[var(--vx-heat-1,#e5e7eb)]" aria-hidden="true" />
                 <button
                     v-for="button in extraButtons"
                     :key="button.name"
@@ -308,10 +308,10 @@ defineExpose({
                 :editor="editor"
                 class="desk-editor max-h-60 overflow-y-auto px-3 py-2 text-[15px] leading-[22px] text-gray-900 [&_.ProseMirror]:outline-none [&_ul]:list-disc [&_ul]:pl-6 [&_ol]:list-decimal [&_ol]:pl-6 [&_blockquote]:border-l-4 [&_blockquote]:border-gray-300 [&_blockquote]:pl-3 [&_code]:rounded [&_code]:border [&_code]:border-gray-200 [&_code]:bg-gray-100 [&_code]:px-1 [&_code]:font-mono [&_code]:text-[13px] [&_code]:text-[#c01343] [&_pre]:my-1 [&_pre]:rounded [&_pre]:border [&_pre]:border-gray-200 [&_pre]:bg-gray-50 [&_pre]:p-2 [&_pre_code]:border-0 [&_pre_code]:bg-transparent [&_pre_code]:p-0 [&_pre_code]:text-gray-800" />
 
-            <div class="flex items-center gap-x-1 px-1.5 pb-1.5">
+            <div class="desk-actions flex items-center gap-x-1 px-1.5 pb-1.5">
                 <button
                     type="button"
-                    class="flex h-7 w-7 items-center justify-center rounded-full bg-gray-100 text-gray-600 hover:bg-gray-200 disabled:cursor-not-allowed disabled:opacity-50"
+                    class="flex h-7 w-7 items-center justify-center rounded-full bg-[var(--vx-heat-0,#f3f4f6)] text-[color:var(--vx-head-text,#4b5563)] hover:bg-[var(--vx-heat-1,#e5e7eb)] disabled:cursor-not-allowed disabled:opacity-50"
                     :disabled="attachDisabled"
                     v-tooltip="attachLabel ?? ctrans('Attach')"
                     :aria-label="attachLabel ?? ctrans('Attach')"
@@ -319,10 +319,10 @@ defineExpose({
                     <FontAwesomeIcon icon="fal fa-plus" fixed-width aria-hidden="true" />
                 </button>
                 <slot name="actions" />
-                <button type="button" class="flex h-7 w-7 items-center justify-center rounded text-gray-500 hover:bg-gray-100" v-tooltip="ctrans('Emoji')" :aria-label="ctrans('Emoji')" @mousedown.prevent @click="emojiPopover?.toggle($event)">
+                <button type="button" class="flex h-7 w-7 items-center justify-center rounded text-[color:var(--vx-head-muted,#6b7280)] hover:bg-[var(--vx-heat-0,#f3f4f6)]" v-tooltip="ctrans('Emoji')" :aria-label="ctrans('Emoji')" @mousedown.prevent @click="emojiPopover?.toggle($event)">
                     <FontAwesomeIcon icon="fal fa-smile" fixed-width aria-hidden="true" />
                 </button>
-                <button v-if="people.length" type="button" class="flex h-7 w-7 items-center justify-center rounded text-gray-500 hover:bg-gray-100" v-tooltip="ctrans('Mention someone')" :aria-label="ctrans('Mention someone')" @mousedown.prevent @click="startMention">
+                <button v-if="people.length" type="button" class="flex h-7 w-7 items-center justify-center rounded text-[color:var(--vx-head-muted,#6b7280)] hover:bg-[var(--vx-heat-0,#f3f4f6)]" v-tooltip="ctrans('Mention someone')" :aria-label="ctrans('Mention someone')" @mousedown.prevent @click="startMention">
                     <FontAwesomeIcon icon="fal fa-at" fixed-width aria-hidden="true" />
                 </button>
                 <span class="flex-1" />
@@ -335,7 +335,7 @@ defineExpose({
                 <button
                     type="button"
                     class="flex h-7 items-center justify-center rounded px-2.5 transition-colors"
-                    :class="(hasText || canSend) && !sending ? 'bg-[#007a5a] text-white hover:bg-[#148567]' : 'text-gray-400'"
+                    :class="(hasText || canSend) && !sending ? 'bg-[var(--vx-head-accent,#007a5a)] text-white hover:brightness-90' : 'text-[color:var(--vx-heat-2,#9ca3af)]'"
                     :disabled="sending || disabled || (!hasText && !canSend)"
                     v-tooltip="ctrans('Send now')"
                     :aria-label="ctrans('Send now')"
@@ -352,12 +352,24 @@ defineExpose({
 </template>
 
 <style scoped>
+.desk-toolbar :deep(button.text-gray-500),
+.desk-actions :deep(button.text-gray-500) {
+    color: var(--vx-head-muted, rgb(107 114 128));
+}
+.desk-toolbar :deep(button.text-gray-500:hover),
+.desk-actions :deep(button.text-gray-500:hover) {
+    background-color: var(--vx-heat-0, rgb(243 244 246));
+}
+.desk-toolbar :deep(button.bg-gray-200) {
+    background-color: var(--vx-heat-1, rgb(229 231 235));
+    color: var(--vx-head-text, rgb(17 24 39));
+}
 .desk-editor :deep(p.is-editor-empty:first-child::before) {
     content: attr(data-placeholder);
     float: left;
     height: 0;
     pointer-events: none;
-    color: #868686;
+    color: var(--vx-head-muted, #868686);
 }
 .desk-editor :deep(.desk-mention) {
     border-radius: 3px;

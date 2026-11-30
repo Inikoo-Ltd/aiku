@@ -1275,8 +1275,8 @@ const onReactionPick = (emoji: string) => {
         </div>
 
         <!-- Composer -->
-        <div v-else v-show="activeTab === 'messages'" class="border-t border-gray-200 px-2 pt-2 shrink-0" :style="fullScreen ? { paddingBottom: 'env(safe-area-inset-bottom)' } : {}">
-            <div v-if="parentMessage" class="flex items-center justify-between px-2 py-1 mb-1 rounded bg-gray-100 text-xs text-gray-600">
+        <div v-else v-show="activeTab === 'messages'" class="border-t px-2 pt-2 shrink-0" :class="isDesk ? 'border-[color:var(--vx-head-line,#e5e7eb)] bg-[var(--vx-head-bg,#f9fafb)]' : 'border-gray-200'" :style="fullScreen ? { paddingBottom: 'env(safe-area-inset-bottom)' } : {}">
+            <div v-if="parentMessage" class="flex items-center justify-between px-2 py-1 mb-1 rounded text-xs" :class="isDesk ? 'bg-[var(--vx-heat-0,#f3f4f6)] text-[color:var(--vx-head-text,#4b5563)]' : 'bg-gray-100 text-gray-600'">
                 <span class="truncate">{{ ctrans('Replying to') }}: {{ parentMessage.body }}</span>
                 <button class="ml-2 shrink-0" @click="clearReply">
                     <FontAwesomeIcon icon="fal fa-times" fixed-width aria-hidden="true" />
@@ -1288,8 +1288,8 @@ const onReactionPick = (emoji: string) => {
                     <button
                         v-for="reply in quickReplies"
                         :key="reply"
-                        class="rounded-full border border-gray-300 text-gray-700 hover:bg-gray-100 whitespace-nowrap"
-                        :class="fullScreen ? 'text-xs px-3 py-1.5' : 'text-xxs px-2 py-0.5'"
+                        class="rounded-full border whitespace-nowrap"
+                        :class="[fullScreen ? 'text-xs px-3 py-1.5' : 'text-xxs px-2 py-0.5', isDesk ? 'border-[color:var(--vx-heat-2,#9ca3af)] bg-white font-medium text-[color:color-mix(in_srgb,var(--vx-head-accent,#374151)_70%,black)] shadow-sm transition duration-150 hover:border-[color:var(--vx-heat-4,#6b7280)] hover:bg-[var(--vx-heat-0,#f3f4f6)] active:bg-[var(--vx-heat-1,#e5e7eb)] active:shadow-none' : 'border-gray-300 text-gray-700 hover:bg-gray-100']"
                         @click="sendQuickReply(reply)"
                     >
                         {{ reply }}
@@ -1300,8 +1300,8 @@ const onReactionPick = (emoji: string) => {
                     <button
                         ref="gifButton"
                         v-tooltip="ctrans('Send a GIF')"
-                        class="rounded-full border border-gray-300 text-gray-500 flex items-center justify-center hover:bg-gray-100"
-                        :class="fullScreen ? 'h-8 min-w-[36px] text-xs' : 'h-[22px] min-w-[28px] px-1.5 text-xxs'"
+                        class="rounded-full border flex items-center justify-center"
+                        :class="[fullScreen ? 'h-8 min-w-[36px] text-xs' : 'h-[22px] min-w-[28px] px-1.5 text-xxs', isDesk ? 'border-[color:var(--vx-heat-2,#9ca3af)] bg-white font-medium text-[color:color-mix(in_srgb,var(--vx-head-accent,#374151)_70%,black)] shadow-sm transition duration-150 hover:border-[color:var(--vx-heat-4,#6b7280)] hover:bg-[var(--vx-heat-0,#f3f4f6)] active:bg-[var(--vx-heat-1,#e5e7eb)] active:shadow-none' : 'border-gray-300 text-gray-500 hover:bg-gray-100']"
                         @click.stop="showGifPicker = !showGifPicker; showEmojiPicker = false"
                     >
                         <span :class="fullScreen ? 'text-xs' : 'text-xxs'" class="font-medium">GIF</span>
