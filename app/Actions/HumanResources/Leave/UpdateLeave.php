@@ -68,6 +68,8 @@ class UpdateLeave extends OrgAction
 
     private function handleAdminUpdate(Leave $leave, array $modelData): Leave
     {
+        UpdateLeaveCover::refuseReplacingCoverWhileHelping($leave, $modelData);
+
         $updates = [];
 
         if (isset($modelData['type']) && $modelData['type'] !== $leave->type) {

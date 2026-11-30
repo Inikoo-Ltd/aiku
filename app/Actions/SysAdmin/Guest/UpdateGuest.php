@@ -12,6 +12,7 @@ use App\Actions\OrgAction;
 use App\Actions\SysAdmin\User\UpdateUser;
 use App\Actions\Traits\WithActionUpdate;
 use App\Http\Resources\SysAdmin\Guest\GuestResource;
+use App\Models\Chat\StaffHelpGrant;
 use App\Models\SysAdmin\Guest;
 use App\Rules\AlphaDashDot;
 use App\Rules\IUnique;
@@ -32,6 +33,10 @@ class UpdateGuest extends OrgAction
 
     public function handle(Guest $guest, array $modelData): Guest
     {
+        if (Arr::hasAny($modelData, ['username', 'password', 'status'])) {
+            StaffHelpGrant::refuseLastingChange($guest->users);
+        }
+
         $credentials = Arr::only($modelData, ['username', 'password']);
 
         data_forget($modelData, 'username');

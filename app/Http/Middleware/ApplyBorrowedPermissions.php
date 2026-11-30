@@ -20,6 +20,19 @@ class ApplyBorrowedPermissions
 {
     public const string AUDIT_CONTEXT_KEY = 'audit_on_behalf_of';
 
+    private const array ALLOWED_ON_HOLD = [
+        'grp.chat.staff.calls.live',
+        'grp.chat.staff.calls.ping',
+        'grp.chat.staff.calls.leave',
+        'grp.chat.staff.conversations.messages.index',
+        'grp.chat.staff.conversations.messages.store',
+        'grp.chat.staff.conversations.read',
+        'grp.chat.staff.help.pulse',
+        'grp.chat.staff.help.destroy',
+        'grp.json.layout.badges',
+        'grp.logout',
+    ];
+
     /**
      * Checked on every request, so a borrower who loses their admin role, a lender who moves out of the organisations
      * the borrower administers, or a help grant that ended or ran out (INI-496) ends the borrowing at once. Whoever
@@ -27,6 +40,8 @@ class ApplyBorrowedPermissions
      */
     public function handle(Request $request, Closure $next): Response
     {
+        Context::forgetHidden(self::AUDIT_CONTEXT_KEY);
+
         /** @var User|null $user */
         $user = $request->user();
 
@@ -34,7 +49,19 @@ class ApplyBorrowedPermissions
             return $next($request);
         }
 
-        [$lender, $grant] = $this->helpGrantLender($request, $user) ?? [$this->adminLender($request, $user), null];
+        $grant = $this->helpGrant($request, $user);
+        if ($grant) {
+            $request->attributes->set(StaffHelpGrant::REQUEST_ATTRIBUTE, $grant->id);
+        }
+
+        if ($grant?->isOnHold()) {
+            $user->borrowPermissionsFrom(null);
+            abort_unless($this->isAllowedOnHold($request), 423, __('On hold: :name cannot see your screen', ['name' => $grant->granter->chatName()]));
+
+            return $next($request);
+        }
+
+        $lender = $grant ? $grant->granter : $this->adminLender($request, $user);
 
         if ($grant && $this->outlivesTheGrant($request, $grant)) {
             abort(403, __('Not while helping: this would last after the help ends'));
@@ -54,14 +81,15 @@ class ApplyBorrowedPermissions
 
     /**
      * Handing over the keyboard lends the granter's access for a few minutes, never beyond: no access token (it keeps
-     * working after the help ends), and no editing the sign-in, permissions or job positions of the granter or the
-     * helper themselves.
+     * working after the help ends) and no editing the user of the granter or the helper. Sign-in, permissions and job
+     * positions also change through employees, guests, agent staff and leave covers, so the actions that write them
+     * ask StaffHelpGrant::refuseLastingChange() themselves, whichever route they are reached by.
      */
     private function outlivesTheGrant(Request $request, StaffHelpGrant $grant): bool
     {
         $routeName = (string) $request->route()?->getName();
 
-        if ($routeName === 'grp.models.user.access-token.create') {
+        if (in_array($routeName, ['grp.models.user.access-token.create', 'grp.profile.api-tokens.store'], true)) {
             return true;
         }
 
@@ -70,28 +98,44 @@ class ApplyBorrowedPermissions
     }
 
     /**
-     * @return array{0: User, 1: StaffHelpGrant}|null
+     * On hold nothing is lent. What is left is the helper's own call and chat (the way back to being seen), ending the
+     * help or logging out, and opening a page afresh with their own access. Nothing that could start other help.
      */
-    private function helpGrantLender(Request $request, User $user): ?array
+    private function isAllowedOnHold(Request $request): bool
     {
-        $grantId = $request->session()->get(StaffHelpGrant::SESSION_KEY);
-        if (!$grantId) {
-            return null;
+        if ($request->routeIs(self::ALLOWED_ON_HOLD)) {
+            return true;
         }
 
-        $grant   = StaffHelpGrant::with('granter')->find($grantId);
-        $refusal = $grant?->refusalFor($user);
+        return $request->isMethod('GET') && !$request->header('X-Inertia') && !$request->expectsJson() && !$request->ajax();
+    }
 
-        if (!$grant || $refusal !== null) {
-            $request->session()->forget(StaffHelpGrant::SESSION_KEY);
-            if ($grant && $grant->helper_user_id === $user->id) {
+    /**
+     * Read from the grant, never from the session: a request already running when Start is pressed saves its own older
+     * copy of the session afterwards and would lose it. Only the browser that pressed Start has the access, known by
+     * its session id, which no such save can change: the granter watches that one screen.
+     */
+    private function helpGrant(Request $request, User $user): ?StaffHelpGrant
+    {
+        $grants = StaffHelpGrant::onWriteConnection()
+            ->with(['granter' => fn ($query) => $query->useWritePdo()])
+            ->where('helper_user_id', $user->id)
+            ->whereNotNull('started_at')
+            ->whereNull('ended_at')
+            ->latest('started_at')
+            ->get();
+
+        $usable = null;
+        foreach ($grants as $grant) {
+            $refusal = $grant->refusalFor($user);
+            if ($refusal !== null) {
                 $grant->end($refusal);
+            } elseif ($grant->helper_session === StaffHelpGrant::sessionHash($request->session()->getId())) {
+                $usable ??= $grant;
             }
-
-            return null;
         }
 
-        return [$grant->granter, $grant];
+        return $usable;
     }
 
     private function adminLender(Request $request, User $user): ?User

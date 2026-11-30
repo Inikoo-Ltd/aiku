@@ -19,6 +19,7 @@ import { MarkBoard, MARKS_TOPIC, PAGE_MARKS_CHANNEL, encodeMark, markRateLimiter
 import SegmentedToggle from "@/Components/Utils/SegmentedToggle.vue"
 import { useStaffCalls, type StaffCallJoin } from "@/Stores/staff-calls"
 import { rememberDataMode, rememberedDataMode, staffCallQuality, staffCallQualitySampler, type StaffCallDataMode } from "@/Components/Messaging/Call/staffCallQuality"
+import { BEAT_MS, HELP_SIGHT_TOPIC, HelpSight, encodeBeat, helpCall, readBeat, type HelpCall } from "@/Components/Messaging/Help/helpSight"
 import type { LocalTrack, Participant, Room, Track } from "livekit-client"
 
 library.add(faMicrophone, faMicrophoneSlash, faVideo, faVideoSlash, faDesktop, faCog, faPhoneSlash, faExpand, faCompress, faExclamationTriangle, faVolumeUp, faSignal, faTachometerAltSlow, faLink, faLock, faLockOpen, faCheck, faTimes, faUserMinus, faPencil, faEraser, faBan, faWindowMaximize)
@@ -276,6 +277,77 @@ watch(() => sharedScreen.value?.identity ?? null, () => {
     postToPage({ type: "end" })
 })
 
+const sights = new Map<string, HelpSight>()
+const sightOf = (identity: string) => {
+    if (!sights.has(identity)) sights.set(identity, new HelpSight())
+    return sights.get(identity)!
+}
+let beatTimer: ReturnType<typeof setInterval> | null = null
+let watchedTrack: Track | null = null
+
+const sumOfStat = async (track: Track, type: string, field: string) => {
+    let total = 0
+    ;(await (track as any).getRTCStatsReport?.())?.forEach((stat: any) => {
+        if (stat.type === type) total += stat[field] ?? 0
+    })
+    return total
+}
+
+const beat = async () => {
+    const screen = sharedScreen.value
+    if (!screen || !room.value || connection.value !== "connected") return
+    if (screen.isMine) {
+        const framesSent = await sumOfStat(screen.track, "outbound-rtp", "framesSent")
+        await room.value?.localParticipant.publishData(encodeBeat(framesSent), { reliable: false, topic: HELP_SIGHT_TOPIC })
+        return
+    }
+    if (watchedTrack !== screen.track) {
+        watchedTrack = screen.track
+        sightOf(screen.identity).reset()
+    }
+    const framesShown = await sumOfStat(screen.track, "inbound-rtp", "framesDecoded")
+    if (watchedTrack === screen.track) sightOf(screen.identity).shown(framesShown, performance.now())
+}
+
+const receiveBeat = (payload: Uint8Array, participant?: Participant, topic?: string) => {
+    if (topic !== HELP_SIGHT_TOPIC || !participant || participant.identity !== sharedScreen.value?.identity) return
+    const received = readBeat(payload)
+    if (received) sightOf(participant.identity).beat(received.f, performance.now())
+}
+
+const isScreenInView = () => {
+    const element = screenView.value?.element
+    return document.visibilityState === "visible" && !!element && element.clientWidth > 0 && element.videoWidth > 0
+}
+
+const lentToHelp: HelpCall = {
+    isSharingWholeScreen: () => {
+        const screen = sharedScreen.value
+        return !!screen?.isMine && screen.track.mediaStreamTrack.readyState === "live"
+            && ((screen.track.mediaStreamTrack.getSettings() as { displaySurface?: string }).displaySurface ?? "monitor") === "monitor"
+    },
+    shareScreen: async (stream) => {
+        const participant = room.value!.localParticipant
+        const existing = participant.getTrackPublication(livekit!.Track.Source.ScreenShare)
+        if (existing?.track) await participant.unpublishTrack(existing.track as LocalTrack)
+        await participant.publishTrack(stream.getVideoTracks()[0], {
+            source: livekit!.Track.Source.ScreenShare,
+            screenShareEncoding: quality!.screen.capture.encoding,
+            degradationPreference: quality!.screen.degradationPreference,
+        })
+        bump()
+    },
+    stopSharing: async () => {
+        await room.value?.localParticipant.setScreenShareEnabled(false)
+        bump()
+    },
+    seesScreenOf: (userId) => connection.value === "connected"
+        && sharedScreen.value?.identity === String(userId)
+        && sharedScreen.value.track.mediaStreamTrack.readyState === "live"
+        && isScreenInView()
+        && sightOf(String(userId)).sees(performance.now()),
+}
+
 const tiles = computed(() => {
     version.value
     if (!livekit) return []
@@ -454,7 +526,10 @@ const connect = async () => {
             bump()
             tellNewcomerDrawingIsOff()
         })
-        .on(RoomEvent.DataReceived, (payload, participant, _kind, topic) => receiveMark(payload, participant, topic))
+        .on(RoomEvent.DataReceived, (payload, participant, _kind, topic) => {
+            receiveMark(payload, participant, topic)
+            receiveBeat(payload, participant, topic)
+        })
         .on(RoomEvent.ParticipantDisconnected, () => {
             bump()
             endWhenLeftAlone()
@@ -507,6 +582,10 @@ const connect = async () => {
         return
     }
     connection.value = "connected"
+    if (!isGuest.value) {
+        helpCall.panel = lentToHelp
+        beatTimer = setInterval(() => beat().catch(() => null), BEAT_MS)
+    }
     readRecordingMark(lkRoom.metadata)
     audioBlocked.value = !lkRoom.canPlaybackAudio
     applyRemoteDataMode()
@@ -556,6 +635,8 @@ onMounted(() => {
 onBeforeUnmount(() => {
     window.removeEventListener("beforeunload", warnBeforeUnload)
     window.removeEventListener("pagehide", leaveOnPageHide)
+    if (helpCall.panel === lentToHelp) helpCall.panel = null
+    if (beatTimer) clearInterval(beatTimer)
     if (aloneTimer) clearTimeout(aloneTimer)
     if (pingTimer) clearInterval(pingTimer)
     if (ringTimer) clearTimeout(ringTimer)

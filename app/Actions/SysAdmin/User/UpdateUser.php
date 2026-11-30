@@ -17,6 +17,7 @@ use App\Actions\Traits\WithActionUpdate;
 use App\Actions\UI\Grp\BreakUserUiProps;
 use App\Enums\HumanResources\Employee\EmployeeStateEnum;
 use App\Enums\SysAdmin\User\UserAuthTypeEnum;
+use App\Models\Chat\StaffHelpGrant;
 use App\Models\HumanResources\Employee;
 use App\Http\Resources\SysAdmin\User\UsersResource;
 use App\Models\SysAdmin\User;
@@ -34,8 +35,15 @@ class UpdateUser extends OrgAction
 
     private User $user;
 
+    /** What lets somebody sign in or gives them access */
+    public const array ACCESS_FIELDS = ['username', 'password', 'legacy_password', 'email', 'auth_type', 'status', 'reset_password', 'disable_2fa', 'is_two_factor_required'];
+
     public function handle(User $user, array $modelData): User
     {
+        if (Arr::hasAny($modelData, self::ACCESS_FIELDS) || $this->changesAiAssistantAccess($modelData)) {
+            StaffHelpGrant::refuseLastingChange([$user]);
+        }
+
         if (Arr::exists($modelData, 'password')) {
             data_set($modelData, 'auth_type', UserAuthTypeEnum::DEFAULT);
         }
@@ -100,16 +108,16 @@ class UpdateUser extends OrgAction
             return true;
         }
 
-        if ($this->changesAiAssistantAccess($request) && !$this->canChangeAiAssistantAccess($request->user())) {
+        if ($this->changesAiAssistantAccess($request->all()) && !$this->canChangeAiAssistantAccess($request->user())) {
             return false;
         }
 
         return $this->canEditUser($request->user(), $this->user);
     }
 
-    private function changesAiAssistantAccess(ActionRequest $request): bool
+    private function changesAiAssistantAccess(array $modelData): bool
     {
-        return collect($request->keys())->contains(fn (string $key) => str_starts_with($key, 'can_use_mcp'));
+        return collect(array_keys($modelData))->contains(fn (string $key) => str_starts_with($key, 'can_use_mcp'));
     }
 
     public function rules(): array

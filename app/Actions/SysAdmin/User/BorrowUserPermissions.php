@@ -106,7 +106,7 @@ class BorrowUserPermissions
     public function asController(User $user, ActionRequest $request): Response
     {
         abort_unless(self::canBorrow($request->user(), $user), 403);
-        abort_if($request->session()->has(StaffHelpGrant::SESSION_KEY), 403);
+        abort_if(StaffHelpGrant::currentId() !== null, 403);
 
         $this->handle($user);
 

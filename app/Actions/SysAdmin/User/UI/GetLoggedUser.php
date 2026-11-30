@@ -38,7 +38,7 @@ class GetLoggedUser
         $agentShops = $this->workableShopIdsFor($user);
         $isAgent    = $agentShops !== [];
         $isEngineer = Ticket::canBeManagedBy($user) && $user->hasGroupAccess();
-        $helping    = $user->permissionsLender() && request()->hasSession() && request()->session()->has(StaffHelpGrant::SESSION_KEY);
+        $helping    = request()->attributes->get(StaffHelpGrant::REQUEST_ATTRIBUTE) !== null;
 
         return [
             'id'           => $user->id,
@@ -90,11 +90,11 @@ class GetLoggedUser
      */
     private function help(User $user, bool $helping): array
     {
-        $open = fn () => StaffHelpGrant::with(['granter', 'helper'])->whereNull('ended_at')->where('expires_at', '>', now());
+        $open = fn () => StaffHelpGrant::onWriteConnection()->with(['granter', 'helper', 'conversation'])->whereNull('ended_at')->where('expires_at', '>', now());
 
         return [
-            'helping' => $helping ? $open()->find(request()->session()->get(StaffHelpGrant::SESSION_KEY))?->toBanner() : null,
-            'offered' => $helping ? null : $open()->where('helper_user_id', $user->id)->latest('id')->first()?->toBanner(),
+            'helping' => $helping ? $open()->find(request()->attributes->get(StaffHelpGrant::REQUEST_ATTRIBUTE))?->toBanner() : null,
+            'offered' => $helping ? null : $open()->where('helper_user_id', $user->id)->where(fn ($query) => $query->whereNull('started_at')->orWhere('mode', StaffHelpGrant::MODE_TRUST))->latest('id')->first()?->toBanner(),
             'granted' => $open()->where('granter_user_id', $user->id)->first()?->toBanner(),
         ];
     }

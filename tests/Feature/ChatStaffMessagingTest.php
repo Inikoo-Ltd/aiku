@@ -2296,9 +2296,14 @@ test('the Verba welcome shows until the person closes it once, and closing it ke
 
 describe('let a colleague help me', function () {
     beforeEach(function () {
-        Event::fake([\App\Events\StaffMessageSent::class]);
         fakeActionJobs(\App\Actions\Chat\Staff\TranslateStaffMessage::class);
         setPermissionsTeamId($this->user->group_id);
+        Event::fake([\App\Events\StaffMessageSent::class, \App\Events\StaffCallUpdated::class]);
+        Config::set('services.livekit', ['url' => 'ws://localhost:7880', 'api_key' => 'devkey', 'api_secret' => 'test-secret-that-is-long-enough-for-hs256']);
+        Http::fake(['localhost:7880/*' => Http::response([], 200)]);
+        $this->freezeSecond();
+        $this->browser = fn (string $id) => $this->withCredentials()->withCookie(config('session.cookie'), $id);
+        ($this->browser)(str_repeat('a', 40));
 
         $make = fn (string $prefix) => User::factory()->create([
             'group_id'    => $this->user->group_id,
@@ -2314,16 +2319,16 @@ describe('let a colleague help me', function () {
         $this->dm       = \App\Actions\Chat\Staff\StoreStaffConversation::run($this->granter, ['user_ids' => [$this->helper->id]]);
     });
 
-    $grant = function (int $minutes = 15): \App\Models\Chat\StaffHelpGrant {
+    $grant = function (int $minutes = 15, string $mode = 'trust'): \App\Models\Chat\StaffHelpGrant {
         actingAs(test()->granter)
-            ->postJson(route('grp.chat.staff.conversations.help.store', test()->dm->ulid), ['minutes' => $minutes])
+            ->postJson(route('grp.chat.staff.conversations.help.store', test()->dm->ulid), ['minutes' => $minutes, 'mode' => $mode])
             ->assertOk();
 
         return \App\Models\Chat\StaffHelpGrant::where('granter_user_id', test()->granter->id)->whereNull('ended_at')->sole();
     };
 
     $start = function (\App\Models\Chat\StaffHelpGrant $helpGrant) {
-        actingAs(test()->helper)->post(route('grp.chat.staff.help.start', $helpGrant->ulid))->assertRedirect();
+        actingAs(test()->helper)->postJson(route('grp.chat.staff.help.start', $helpGrant->ulid))->assertOk();
     };
 
     $hasGranterAccess = function (): bool {
@@ -2373,7 +2378,7 @@ describe('let a colleague help me', function () {
         $this->travelBack();
         expect($helpGrant->fresh()->end_reason)->toBe(\App\Models\Chat\StaffHelpGrant::EXPIRED);
 
-        actingAs($this->granter)->delete(route('grp.chat.staff.help.destroy', $second->ulid))->assertRedirect();
+        actingAs($this->granter)->deleteJson(route('grp.chat.staff.help.destroy', $second->ulid))->assertOk();
         actingAs($this->helper)->post(route('grp.chat.staff.help.start', $second->ulid))->assertForbidden();
         expect($hasGranterAccess())->toBeFalse();
     });
@@ -2381,8 +2386,8 @@ describe('let a colleague help me', function () {
     test('it ends at the time limit, on End now, on Stop, on logout, on deactivation and when replaced', function () use ($grant, $start, $hasGranterAccess) {
         $ends = [
             \App\Models\Chat\StaffHelpGrant::EXPIRED             => fn () => $this->travel(16)->minutes(),
-            \App\Models\Chat\StaffHelpGrant::ENDED_BY_GRANTER    => fn ($g) => actingAs($this->granter)->delete(route('grp.chat.staff.help.destroy', $g->ulid))->assertRedirect(),
-            \App\Models\Chat\StaffHelpGrant::STOPPED_BY_HELPER   => fn ($g) => actingAs($this->helper)->delete(route('grp.chat.staff.help.destroy', $g->ulid))->assertRedirect(),
+            \App\Models\Chat\StaffHelpGrant::ENDED_BY_GRANTER    => fn ($g) => actingAs($this->granter)->deleteJson(route('grp.chat.staff.help.destroy', $g->ulid))->assertOk(),
+            \App\Models\Chat\StaffHelpGrant::STOPPED_BY_HELPER   => fn ($g) => actingAs($this->helper)->deleteJson(route('grp.chat.staff.help.destroy', $g->ulid))->assertOk(),
             \App\Models\Chat\StaffHelpGrant::HELPER_LOGGED_OUT   => fn () => event(new \Illuminate\Auth\Events\Logout('web', $this->helper)),
             \App\Models\Chat\StaffHelpGrant::ACCOUNT_DEACTIVATED => fn () => $this->granter->update(['status' => false]),
             \App\Models\Chat\StaffHelpGrant::REPLACED            => fn () => actingAs($this->granter)->postJson(route('grp.chat.staff.conversations.help.store', $this->dm->ulid))->assertOk(),
@@ -2407,7 +2412,7 @@ describe('let a colleague help me', function () {
 
     test('while helping there is no chain: no new grant, no other start, no borrowing', function () use ($grant, $start) {
         $strangerDm = \App\Actions\Chat\Staff\StoreStaffConversation::run($this->stranger, ['user_ids' => [$this->helper->id]]);
-        actingAs($this->stranger)->postJson(route('grp.chat.staff.conversations.help.store', $strangerDm->ulid))->assertOk();
+        actingAs($this->stranger)->postJson(route('grp.chat.staff.conversations.help.store', $strangerDm->ulid), ['mode' => 'trust'])->assertOk();
         $other = \App\Models\Chat\StaffHelpGrant::where('granter_user_id', $this->stranger->id)->whereNull('ended_at')->sole();
 
         $start($grant());
@@ -2440,6 +2445,362 @@ describe('let a colleague help me', function () {
             ->where('auth.user.id', $this->helper->id)
             ->where('auth.user.help.helping.granter.id', $this->granter->id)
             ->where('auth.user.borrowed_permissions_from', null));
+    });
+
+    $refused = 'Not while helping: this would last after the help ends';
+
+    $makeAdmin = function (User $user): void {
+        $user->assignRole(
+            \App\Enums\SysAdmin\Authorisation\RolesEnum::GROUP_ADMIN->value,
+            \App\Enums\SysAdmin\Authorisation\RolesEnum::getRoleName(\App\Enums\SysAdmin\Authorisation\RolesEnum::ORG_ADMIN->value, test()->organisation)
+        );
+        \App\Actions\SysAdmin\User\SetUserAuthorisedModels::run($user);
+    };
+
+    $employeeOf = function (?User $user): \App\Models\HumanResources\Employee {
+        $employee = \App\Actions\HumanResources\Employee\StoreEmployee::make()->action(
+            test()->organisation,
+            array_merge(\App\Models\HumanResources\Employee::factory()->definition(), ['state' => \App\Enums\HumanResources\Employee\EmployeeStateEnum::WORKING, 'positions' => []])
+        );
+        if ($user) {
+            $employee->users()->attach($user->id, ['group_id' => $user->group_id, 'status' => true]);
+        }
+
+        return $employee->fresh();
+    };
+
+    test('while helping, neither person gets lasting access through an employee, guest or agent staff record, other people can still be changed', function () use ($grant, $start, $employeeOf, $makeAdmin, $refused) {
+        $makeAdmin($this->granter);
+        $position  = \App\Models\HumanResources\JobPosition::where('organisation_id', $this->organisation->id)->where('code', 'hr-m')->firstOrFail();
+        $positions = ['job_positions' => [['slug' => $position->slug, 'scopes' => []]]];
+        $records   = [$employeeOf($this->helper), $employeeOf($this->granter)];
+        $other     = $employeeOf($this->stranger);
+        $guest     = \App\Actions\SysAdmin\Guest\StoreGuest::make()->action($this->user->group, [...\App\Models\SysAdmin\Guest::factory()->definition(), 'positions' => []]);
+        $guest->users()->attach($this->helper->id, ['group_id' => $this->helper->group_id, 'status' => true]);
+
+        \Illuminate\Support\Facades\Route::middleware(['grp', 'auth'])->domain('app.'.config('app.domain'))
+            ->post('/_test/ini-496-agent-user', fn () => \App\Actions\SupplyChain\Agent\SystemUser\UpdateAgentSystemUser::make()->handle(User::find($this->helper->id), request()->all())->id);
+
+        $start($grant());
+
+        foreach ($records as $employee) {
+            $user        = $employee->getUser();
+            $rolesBefore = $user->roles()->pluck('name')->sort()->values()->all();
+            $before      = $user->fresh()->only(['username', 'password', 'status']);
+
+            foreach ([$positions, ['permissions' => ['hr-m' => []]], ['password' => 'taken-over-1'], ['username' => 'taken-over'], ['user_model_status' => false], ['state' => 'left']] as $change) {
+                actingAs($this->helper)->patchJson(route('grp.models.employee.update', $employee->id), $change)->assertForbidden()->assertJsonPath('message', $refused);
+            }
+
+            expect($employee->user_id)->toBeNull();
+            actingAs($this->helper)
+                ->postJson(route('grp.models.employee.create_user', $employee->id), ['username' => 'second-login-'.$employee->id, 'password' => 'taken-over-1', 'password_confirmation' => 'taken-over-1'])
+                ->assertForbidden()->assertJsonPath('message', $refused);
+
+            expect($employee->users()->count())->toBe(1)
+                ->and($employee->jobPositions()->count())->toBe(0)
+                ->and($user->roles()->pluck('name')->sort()->values()->all())->toBe($rolesBefore)
+                ->and($user->fresh()->only(['username', 'password', 'status']))->toBe($before);
+
+            actingAs($this->helper)->patchJson(route('grp.models.employee.update', $employee->id), ['job_title' => 'Still editable'])->assertOk();
+            expect($employee->fresh()->job_title)->toBe('Still editable');
+        }
+
+        actingAs($this->helper)->patchJson(route('grp.models.guest.update', $guest->id), ['password' => 'taken-over-1'])->assertForbidden()->assertJsonPath('message', $refused);
+        actingAs($this->helper)->postJson(route('grp.profile.api-tokens.store'), ['name' => 'lasting'])->assertForbidden();
+
+        foreach ([['password' => 'taken-over-1'], ['email' => 'taken@over.test'], ['can_use_mcp' => true]] as $change) {
+            actingAs($this->helper)->postJson('http://app.'.config('app.domain').'/_test/ini-496-agent-user', $change)->assertForbidden()->assertJsonPath('message', $refused);
+        }
+
+        actingAs($this->helper)->patchJson(route('grp.models.employee.update', $other->id), $positions)->assertOk();
+        expect($other->jobPositions()->pluck('job_positions.id')->all())->toBe([$position->id]);
+    });
+
+    test('while helping, neither person can be made the cover who gets an absent colleague\'s access', function () use ($grant, $start, $employeeOf, $makeAdmin, $refused) {
+        $makeAdmin($this->granter);
+        $absent = $employeeOf(null);
+        $cover  = $employeeOf($this->helper);
+        $other  = $employeeOf($this->stranger);
+        $leave  = \App\Models\HumanResources\Leave::create([
+            'group_id'              => $absent->group_id,
+            'organisation_id'       => $absent->organisation_id,
+            'employee_id'           => $absent->id,
+            'employee_name'         => $absent->contact_name,
+            'type'                  => 'annual',
+            'start_date'            => today(),
+            'end_date'              => today()->addWeek(),
+            'duration_days'         => 5,
+            'status'                => \App\Enums\HumanResources\Leave\LeaveStatusEnum::APPROVED,
+        ]);
+
+        $start($grant());
+
+        foreach (['cover.update', 'admin.update'] as $name) {
+            actingAs($this->helper)
+                ->patchJson(route('grp.org.hr.leaves.'.$name, [$this->organisation->slug, $leave->id]), ['cover_employee_id' => $cover->id])
+                ->assertJsonValidationErrors(['cover_employee_id' => $refused]);
+        }
+        expect($leave->fresh()->cover_employee_id)->toBeNull();
+
+        actingAs($this->helper)
+            ->patch(route('grp.org.hr.leaves.cover.update', [$this->organisation->slug, $leave->id]), ['cover_employee_id' => $other->id])
+            ->assertSessionHasNoErrors();
+        expect($leave->fresh()->cover_employee_id)->toBe($other->id);
+    });
+
+    test('help stays on when a request already running saves its older session after Start, and only in the browser that pressed Start', function () use ($grant, $start, $hasGranterAccess) {
+        $helpGrant = $grant();
+        $start($helpGrant);
+        $this->flushSession();
+        expect($hasGranterAccess())->toBeTrue();
+
+        ($this->browser)(str_repeat('b', 40));
+        expect($hasGranterAccess())->toBeFalse()
+            ->and($helpGrant->fresh()->ended_at)->toBeNull();
+
+        ($this->browser)(str_repeat('a', 40));
+        expect($hasGranterAccess())->toBeTrue();
+    });
+
+    $callEachOther = function (): \App\Models\Chat\StaffCall {
+        actingAs(test()->granter)->postJson(route('grp.chat.staff.conversations.calls.store', test()->dm->ulid))->assertOk();
+        $call = \App\Models\Chat\StaffCall::where('staff_conversation_id', test()->dm->id)->whereNull('ended_at')->sole();
+        actingAs(test()->helper)->postJson(route('grp.chat.staff.calls.join', $call->ulid))->assertOk();
+
+        return $call->fresh();
+    };
+
+    $see = fn (\App\Models\Chat\StaffHelpGrant $helpGrant, bool $seeing = true, ?User $as = null) => actingAs($as ?? test()->granter)
+        ->postJson(route('grp.chat.staff.help.pulse', $helpGrant->ulid), ['seeing' => $seeing])->assertOk()->json('state');
+
+    $workAsHelper = fn () => actingAs(test()->helper)->getJson(route('grp.chat.staff.calls.index'));
+
+    test('seen is the default, needs their call, and lends nothing before the first "I can see it"', function () use ($grant, $callEachOther, $see, $workAsHelper, $hasGranterAccess) {
+        actingAs($this->granter)->postJson(route('grp.chat.staff.conversations.help.store', $this->dm->ulid))->assertOk()->assertJsonPath('mode', 'seen');
+        $helpGrant = \App\Models\Chat\StaffHelpGrant::where('granter_user_id', $this->granter->id)->whereNull('ended_at')->sole();
+
+        actingAs($this->helper)->postJson(route('grp.chat.staff.help.start', $helpGrant->ulid))->assertJsonValidationErrors('call');
+        \App\Actions\Chat\Staff\Call\StartStaffCall::run($this->dm, $this->granter);
+        actingAs($this->helper)->postJson(route('grp.chat.staff.help.start', $helpGrant->ulid))->assertJsonValidationErrors('call');
+        expect($helpGrant->fresh()->started_at)->toBeNull()
+            ->and($see($helpGrant))->toBe('offered')
+            ->and($helpGrant->fresh()->sight_until)->toBeNull();
+
+        $callEachOther();
+        actingAs($this->helper)->postJson(route('grp.chat.staff.help.start', $helpGrant->ulid))->assertOk()->assertJsonPath('state', 'hold');
+        $workAsHelper()->assertStatus(423);
+        expect($this->helper->permissionsLender())->toBeNull()
+            ->and($see($helpGrant))->toBe('active')
+            ->and($hasGranterAccess())->toBeTrue();
+    });
+
+    test('help holds the moment the picture is lost or goes quiet, resumes by itself, and ends after a minute', function () use ($grant, $start, $callEachOther, $see, $workAsHelper, $hasGranterAccess) {
+        $callEachOther();
+        $helpGrant = $grant(30, 'seen');
+        $start($helpGrant);
+        $see($helpGrant);
+        $expiresAt = $helpGrant->fresh()->expires_at->toIso8601String();
+        expect($hasGranterAccess())->toBeTrue()
+            ->and($see($helpGrant, false))->toBe('hold');
+
+        $workAsHelper()->assertStatus(423);
+        actingAs($this->helper)->patchJson(route('grp.models.profile.update'), ['nickname' => 'x'])->assertStatus(423);
+        actingAs($this->helper)->postJson(route('grp.models.user.borrow_permissions', ['user' => $this->stranger->id]))->assertStatus(423);
+        actingAs($this->helper)->postJson(route('grp.chat.staff.conversations.help.store', $this->dm->ulid))->assertStatus(423);
+        actingAs($this->helper)->postJson(route('grp.chat.staff.help.start', $helpGrant->ulid))->assertStatus(423);
+        actingAs($this->helper)->postJson(route('grp.chat.staff.help.pulse', $helpGrant->ulid))->assertOk()->assertJsonPath('state', 'hold');
+        actingAs($this->helper)->get(route('grp.chat.staff.calls.index'));
+        expect($this->helper->permissionsLender())->toBeNull()
+            ->and($see($helpGrant))->toBe('active')
+            ->and($hasGranterAccess())->toBeTrue();
+
+        $this->travel(\App\Models\Chat\StaffHelpGrant::SIGHT_SECONDS - 1)->seconds();
+        expect($hasGranterAccess())->toBeTrue();
+        $this->travel(2)->seconds();
+        $workAsHelper()->assertStatus(423);
+
+        $this->travel(\App\Models\Chat\StaffHelpGrant::HOLD_SECONDS - 5)->seconds();
+        expect($see($helpGrant))->toBe('active')
+            ->and($helpGrant->fresh()->expires_at->toIso8601String())->toBe($expiresAt);
+
+        $sightUntil = $helpGrant->fresh()->sight_until;
+        $this->travel(\App\Models\Chat\StaffHelpGrant::SIGHT_SECONDS + \App\Models\Chat\StaffHelpGrant::HOLD_SECONDS + 10)->seconds();
+        expect($see($helpGrant))->toBe('ended')
+            ->and($hasGranterAccess())->toBeFalse()
+            ->and($helpGrant->fresh()->end_reason)->toBe('sight_lost')
+            ->and((int) $sightUntil->diffInSeconds($helpGrant->fresh()->ended_at))->toBe(\App\Models\Chat\StaffHelpGrant::HOLD_SECONDS)
+            ->and($see($helpGrant))->toBe('ended');
+        $this->travelBack();
+    });
+
+    test('only the granter says what they see or changes the mode', function () use ($grant, $start, $callEachOther, $see, $workAsHelper) {
+        $callEachOther();
+        $helpGrant = $grant(15, 'seen');
+        $start($helpGrant);
+
+        expect($see($helpGrant, true, $this->helper))->toBe('hold');
+        actingAs($this->stranger)->postJson(route('grp.chat.staff.help.pulse', $helpGrant->ulid), ['seeing' => true])->assertForbidden();
+        $workAsHelper()->assertStatus(423);
+
+        actingAs($this->stranger)->patchJson(route('grp.chat.staff.help.mode.update', $helpGrant->ulid), ['mode' => 'trust'])->assertForbidden();
+        $see($helpGrant);
+        actingAs($this->helper)->patchJson(route('grp.chat.staff.help.mode.update', $helpGrant->ulid), ['mode' => 'trust'])->assertForbidden();
+        expect($helpGrant->fresh()->mode)->toBe('seen');
+    });
+
+    test('watched help cannot move to another browser or come back when the call is left and joined again', function () use ($grant, $start, $callEachOther, $see, $hasGranterAccess) {
+        $call      = $callEachOther();
+        $helpGrant = $grant(15, 'seen');
+        $start($helpGrant);
+        $see($helpGrant);
+
+        ($this->browser)(str_repeat('b', 40));
+        expect($hasGranterAccess())->toBeFalse();
+        actingAs($this->helper)->postJson(route('grp.chat.staff.help.start', $helpGrant->ulid))->assertForbidden();
+        ($this->browser)(str_repeat('a', 40));
+        expect($hasGranterAccess())->toBeTrue();
+
+        \App\Actions\Chat\Staff\Call\LeaveStaffCall::run($call, $this->granter);
+        $callEachOther();
+        expect($helpGrant->fresh()->end_reason)->toBe('call_ended')
+            ->and($see($helpGrant))->toBe('ended')
+            ->and($hasGranterAccess())->toBeFalse();
+    });
+
+    test('a call the two of them are no longer both in lends nothing, even if nothing told the help', function () use ($grant, $start, $callEachOther, $see, $hasGranterAccess) {
+        $call      = $callEachOther();
+        $helpGrant = $grant(15, 'seen');
+        $start($helpGrant);
+        $see($helpGrant);
+
+        $call->users()->newPivotStatement()->where('staff_call_id', $call->id)->where('user_id', $this->granter->id)->update(['left_at' => now()]);
+        expect($hasGranterAccess())->toBeFalse()
+            ->and($helpGrant->fresh()->end_reason)->toBe('call_ended');
+    });
+
+    test('full trust carries on unseen and without the call until the time is up, and every choice is kept', function () use ($grant, $start, $callEachOther, $see, $workAsHelper, $hasGranterAccess) {
+        $call      = $callEachOther();
+        $helpGrant = $grant(15, 'seen');
+        $start($helpGrant);
+        $workAsHelper()->assertStatus(423);
+
+        $mode = fn (string $mode) => actingAs($this->granter)->patchJson(route('grp.chat.staff.help.mode.update', $helpGrant->ulid), ['mode' => $mode]);
+        $mode('trust')->assertOk()->assertJsonPath('state', 'active');
+        $see($helpGrant, false);
+        \App\Actions\Chat\Staff\Call\LeaveStaffCall::run($call, $this->granter);
+        $this->travel(5)->minutes();
+        expect($hasGranterAccess())->toBeTrue();
+
+        $mode('seen')->assertJsonValidationErrors('mode');
+        $callEachOther();
+        $mode('seen')->assertOk()->assertJsonPath('state', 'hold');
+        $workAsHelper()->assertStatus(423);
+        $mode('trust')->assertOk();
+        expect(array_column($helpGrant->fresh()->mode_log, 'mode'))->toBe(['seen', 'trust', 'seen', 'trust']);
+
+        actingAs($this->granter)->get(route('grp.chat.staff.help.show', $helpGrant->ulid))
+            ->assertInertia(fn (AssertableInertia $inertia) => $inertia->where('pageHead.afterTitle.label', fn (string $label) => substr_count($label, 'fully trusted') === 2 && substr_count($label, 'only while seen') === 2));
+
+        $this->travel(11)->minutes();
+        expect($hasGranterAccess())->toBeFalse()
+            ->and($helpGrant->fresh()->end_reason)->toBe('expired');
+        $mode('seen')->assertForbidden();
+        $this->travelBack();
+    });
+
+    test('watched help works only in the browser that is in the call, also after full trust', function () use ($grant, $start, $callEachOther, $see, $hasGranterAccess) {
+        $call      = $callEachOther();
+        $helpGrant = $grant(30, 'seen');
+
+        ($this->browser)(str_repeat('b', 40));
+        actingAs($this->helper)->postJson(route('grp.chat.staff.help.start', $helpGrant->ulid))->assertJsonValidationErrors('call');
+        expect($helpGrant->fresh()->started_at)->toBeNull();
+
+        ($this->browser)(str_repeat('a', 40));
+        $start($helpGrant);
+        $see($helpGrant);
+        expect($hasGranterAccess())->toBeTrue();
+
+        $mode = fn (string $mode) => actingAs($this->granter)->patchJson(route('grp.chat.staff.help.mode.update', $helpGrant->ulid), ['mode' => $mode]);
+        $mode('trust')->assertOk();
+        ($this->browser)(str_repeat('b', 40));
+        $start($helpGrant);
+        expect($hasGranterAccess())->toBeTrue();
+        $mode('seen')->assertJsonValidationErrors('mode');
+
+        ($this->browser)(str_repeat('a', 40));
+        $start($helpGrant);
+        $mode('seen')->assertOk();
+        $see($helpGrant);
+        expect($hasGranterAccess())->toBeTrue();
+
+        ($this->browser)(str_repeat('b', 40));
+        actingAs($this->helper)->postJson(route('grp.chat.staff.calls.join', $call->ulid))->assertOk();
+        ($this->browser)(str_repeat('a', 40));
+        expect($hasGranterAccess())->toBeFalse()
+            ->and($helpGrant->fresh()->end_reason)->toBe('call_ended');
+    });
+
+    test('while helping, neither person can be deleted or lose their leave cover, other people can', function () use ($grant, $start, $employeeOf, $makeAdmin, $refused) {
+        $makeAdmin($this->granter);
+        $guestOf = function (User $user): \App\Models\SysAdmin\Guest {
+            $guest = \App\Actions\SysAdmin\Guest\StoreGuest::make()->action($this->user->group, [...\App\Models\SysAdmin\Guest::factory()->definition(), 'positions' => []]);
+            $guest->users()->attach($user->id, ['group_id' => $user->group_id, 'status' => true]);
+
+            return $guest;
+        };
+        $absent = $employeeOf(null);
+        $cover  = $employeeOf($this->helper);
+        $other  = $employeeOf($this->stranger);
+        $leave  = fn (string $status, \App\Models\HumanResources\Employee $coveredBy) => \App\Models\HumanResources\Leave::create([
+            'group_id'              => $absent->group_id,
+            'organisation_id'       => $absent->organisation_id,
+            'employee_id'           => $absent->id,
+            'employee_name'         => $absent->contact_name,
+            'type'                  => 'annual',
+            'start_date'            => today(),
+            'end_date'              => today()->addWeek(),
+            'duration_days'         => 5,
+            'status'                => $status,
+            'cover_employee_id'     => $coveredBy->id,
+            'cover_has_permissions' => true,
+        ]);
+        $covered      = $leave('approved', $cover);
+        $coveredOther = $leave('approved', $other);
+        $guests       = [$guestOf($this->helper), $guestOf($this->granter)];
+
+        $start($grant());
+
+        foreach ($guests as $guest) {
+            actingAs($this->helper)->deleteJson(route('grp.models.guest.delete', $guest->id))->assertForbidden()->assertJsonPath('message', $refused);
+            expect($guest->fresh()->trashed())->toBeFalse();
+        }
+        actingAs($this->helper)->deleteJson('http://app.'.config('app.domain').'/models/employee/'.$cover->id)->assertForbidden()->assertJsonPath('message', $refused);
+        actingAs($this->helper)->patchJson(route('grp.org.hr.leaves.cover.update', [$this->organisation->slug, $covered->id]), ['cover_employee_id' => null])
+            ->assertForbidden()->assertJsonPath('message', $refused);
+        actingAs($this->helper)->deleteJson(route('grp.org.hr.leaves.delete', [$this->organisation->slug, $covered->id]))
+            ->assertForbidden()->assertJsonPath('message', $refused);
+
+        expect($this->helper->fresh())->not->toBeNull()
+            ->and($this->granter->fresh()->username)->toBe($this->granter->username)
+            ->and($cover->fresh()->trashed())->toBeFalse()
+            ->and($covered->fresh()->cover_employee_id)->toBe($cover->id);
+
+        actingAs($this->helper)->patch(route('grp.org.hr.leaves.cover.update', [$this->organisation->slug, $coveredOther->id]), ['cover_employee_id' => null])
+            ->assertSessionHasNoErrors();
+        expect($coveredOther->fresh()->cover_employee_id)->toBeNull();
+    });
+
+    test('nobody helps two people at once, not even from another browser', function () use ($grant, $start) {
+        $strangerDm = \App\Actions\Chat\Staff\StoreStaffConversation::run($this->stranger, ['user_ids' => [$this->helper->id]]);
+        actingAs($this->stranger)->postJson(route('grp.chat.staff.conversations.help.store', $strangerDm->ulid), ['mode' => 'trust'])->assertOk();
+        $other = \App\Models\Chat\StaffHelpGrant::where('granter_user_id', $this->stranger->id)->whereNull('ended_at')->sole();
+        $start($grant());
+
+        ($this->browser)(str_repeat('b', 40));
+        actingAs($this->helper)->postJson(route('grp.chat.staff.help.start', $other->ulid))->assertForbidden();
+        expect($other->fresh()->started_at)->toBeNull();
     });
 
     test('a change made while helping is audited under both names and listed for the two of them only', function () use ($grant, $start) {

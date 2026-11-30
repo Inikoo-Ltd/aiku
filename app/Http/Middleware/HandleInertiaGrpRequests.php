@@ -141,7 +141,7 @@ class HandleInertiaGrpRequests extends Middleware
         $firstLoadOnlyProps = [];
 
 
-        if (!$request->inertia() || Session::get('reloadLayout')) {
+        if (!$request->inertia() || Session::get('reloadLayout') || $request->header('X-Reload-Layout')) {
             $firstLoadOnlyProps = GetFirstLoadProps::run($user, $this->routeOrganisation($request));
             $request->attributes->set(self::LAYOUT_SHARED_ATTRIBUTE, true);
         }

@@ -10,6 +10,7 @@ namespace App\Actions\SysAdmin\Guest;
 
 use App\Actions\SysAdmin\Group\Hydrators\GroupHydrateGuests;
 use App\Actions\SysAdmin\User\DeleteUser;
+use App\Models\Chat\StaffHelpGrant;
 use App\Models\SysAdmin\Guest;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Redirect;
@@ -27,6 +28,8 @@ class DeleteGuest
 
     public function handle(Guest $guest): Guest
     {
+        StaffHelpGrant::refuseLastingChange($guest->users);
+
         $guest->delete();
 
         foreach ($guest->users as $user) {

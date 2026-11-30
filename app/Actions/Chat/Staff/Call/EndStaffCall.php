@@ -12,6 +12,7 @@ use App\Actions\Chat\Staff\Call\Recording\StopStaffCallRecording;
 use App\Events\StaffCallUpdated;
 use App\Events\StaffMessageSent;
 use App\Models\Chat\StaffCall;
+use App\Models\Chat\StaffHelpGrant;
 use App\Models\Chat\StaffMeetingGuest;
 use App\Models\Chat\StaffConversation;
 use App\Models\SysAdmin\User;
@@ -48,6 +49,7 @@ class EndStaffCall
             return $call->refresh();
         }
 
+        StaffHelpGrant::endForCall($call);
         $call->users()->newPivotStatement()->where('staff_call_id', $call->id)->whereNull('left_at')->update(['left_at' => $now, 'updated_at' => $now]);
         $call->guests()->where('status', StaffMeetingGuest::STATUS_ADMITTED)->update(['status' => StaffMeetingGuest::STATUS_LEFT, 'left_at' => $now, 'updated_at' => $now]);
         $call->refresh()->unsetRelation('users');

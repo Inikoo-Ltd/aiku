@@ -18,6 +18,7 @@ use App\Actions\SysAdmin\Group\Hydrators\GroupHydrateEmployees;
 use App\Actions\SysAdmin\Organisation\Hydrators\OrganisationHydrateEmployees;
 use App\Actions\SysAdmin\User\SetUserEmployedInOrganisation;
 use App\Actions\SysAdmin\User\UpdateUser;
+use App\Models\Chat\StaffHelpGrant;
 use App\Models\SysAdmin\User;
 use App\Actions\Traits\Authorisations\WithHumanResourcesEditAuthorisation;
 use App\Actions\Traits\Rules\WithNoStrictRules;
@@ -61,6 +62,10 @@ class UpdateEmployee extends OrgAction
 
     public function handle(Employee $employee, array $modelData): Employee
     {
+        if (Arr::hasAny($modelData, ['job_positions', 'username', 'password', 'auth_type', 'user_model_status', 'state', 'user_id'])) {
+            StaffHelpGrant::refuseLastingChange($employee->users);
+        }
+
         if (Arr::has($modelData, 'contact_address')) {
             $contactAddressData = Arr::get($modelData, 'contact_address');
             Arr::forget($modelData, 'contact_address');
