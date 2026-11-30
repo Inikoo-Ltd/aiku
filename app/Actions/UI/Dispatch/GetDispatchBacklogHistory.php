@@ -44,7 +44,7 @@ class GetDispatchBacklogHistory
     }
 
     /**
-     * @return array{forecast: array<string, list<array{date: string, backlog: int, low: int, high: int}>>, interval: string, channels: array<int, array{value: string, label: string}>, daily: array<int, array{date: string, channels: array<string, array{backlog: int, created: int, dispatched: int, cancelled: int}>}>}
+     * @return array{forecast: array<string, list<array{date: string, backlog: int, low: int, high: int, created: int}>>, interval: string, timezone: string, channels: array<int, array{value: string, label: string}>, daily: array<int, array{date: string, channels: array<string, array{backlog: int, created: int, dispatched: int, cancelled: int}>}>}
      */
     public function handle(Warehouse $warehouse, string $interval): array
     {
@@ -124,6 +124,7 @@ class GetDispatchBacklogHistory
                 ? ForecastDispatchBacklog::run($warehouse, array_map(fn (array $day) => $day['backlog'], $daily[count($daily) - 2]['channels']))
                 : [],
             'interval' => $interval,
+            'timezone' => $timezone,
             'options'  => self::intervalOptions(),
             'channels' => $channels->map(fn (string $channelKey) => ['value' => $channelKey, 'label' => $this->channelLabel($channelKey)])->all(),
             'daily'    => $daily,

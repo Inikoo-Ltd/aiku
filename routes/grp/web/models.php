@@ -395,6 +395,8 @@ use App\Actions\Goods\TradeUnit\UpdateTradeUnitTranslations;
 use App\Actions\Goods\TradeUnitFamily\StoreTradeUnitFamily;
 use App\Actions\Goods\TradeUnitFamily\UI\AssignBrandTagsToTradeUnitFamily;
 use App\Actions\Goods\TradeUnitFamily\UpdateTradeUnitFamily;
+use App\Actions\Goods\Ingredient\MergeIngredient;
+use App\Actions\Goods\Ingredient\UpdateIngredient;
 use App\Actions\GoodsIn\StockDelivery\StoreStockDeliveryFromPurchaseOrder;
 use App\Actions\GoodsIn\StockDelivery\AddPurchaseOrdersToStockDelivery;
 use App\Actions\GoodsIn\StockDelivery\AddPurchaseOrderItemsToNewAgentContainer;
@@ -628,6 +630,7 @@ use App\Actions\Procurement\PurchaseOrder\UI\GetPurchaseOrderChangeSupplierOptio
 use App\Actions\Procurement\PurchaseOrder\CloseOldPurchaseOrder;
 use App\Actions\Procurement\PurchaseOrder\MarkPurchaseOrderStage;
 use App\Actions\Procurement\PurchaseOrder\SkipPurchaseOrderStage;
+use App\Actions\Procurement\PurchaseOrder\RejectPurchaseOrderSupplierDepositRequest;
 use App\Actions\Procurement\PurchaseOrder\UndoCloseOldPurchaseOrder;
 use App\Actions\Procurement\PurchaseOrderChase\StorePurchaseOrderChase;
 use App\Actions\SupplyChain\SupplierChangeRequest\DecideSupplierChangeRequest;
@@ -694,6 +697,7 @@ use App\Actions\Production\JobOrder\StoreTrialRunJobOrder;
 use App\Actions\Production\Artefact\SetArtefactsBatchSize;
 use App\Actions\Production\Artefact\SetArtefactsShelfLife;
 use App\Actions\Production\Artefact\SetArtefactsMixBatch;
+use App\Actions\Production\Artefact\SetArtefactsStepDevelopment;
 use App\Actions\Production\Artefact\SetArtefactsRecipe;
 use App\Actions\Production\ArtefactFamily\DeleteArtefactFamily;
 use App\Actions\Production\ArtefactFamily\MoveArtefactFamiliesToDepartment;
@@ -720,6 +724,7 @@ use App\Actions\Production\ManufactureTaskSession\ReviewUnderTargetManufactureTa
 use App\Actions\Production\ManufactureTaskSession\AcknowledgeManufactureTaskSessionShiftEnd;
 use App\Actions\Production\ManufactureTaskSession\CorrectManufactureTaskSessionQuantity;
 use App\Actions\Production\ManufactureTaskSession\EditManufactureTaskSessionTimes;
+use App\Actions\Production\ManufactureTaskSession\OverrideManufactureTaskSessionBand;
 use App\Actions\Production\ManufactureTaskSession\VoidManufactureTaskSession;
 use App\Actions\Production\ManufactureTaskSession\UndoManufacturePreparationMove;
 use App\Actions\Production\ManufactureTaskSession\CloseManufactureTaskSession;
@@ -773,17 +778,13 @@ use App\Actions\SupplyChain\SupplierProduct\ImportSupplierProducts;
 use App\Actions\SupplyChain\SupplierProduct\CopySupplierProductsToSupplier;
 use App\Actions\SupplyChain\SupplierProduct\BulkUpdateSupplierProductsState;
 use App\Actions\SupplyChain\SupplierProduct\RepairSupplierProductsSupplier;
+use App\Actions\SupplyChain\SupplierProduct\MoveSupplierProductsToSupplier;
 use App\Actions\SupplyChain\SupplierProduct\CheckSupplierProductForm;
 use App\Actions\SupplyChain\SupplierProduct\StoreSupplierProductFromForm;
 use App\Actions\SupplyChain\SupplierProduct\Upload\CancelSupplierProductUpload;
 use App\Actions\SupplyChain\SupplierProduct\Upload\ConfirmSupplierProductUpload;
 use App\Actions\SupplyChain\SupplierProduct\Upload\SetSupplierProductUploadNewDraft;
 use App\Actions\SupplyChain\SupplierProduct\Upload\UpdateSupplierProductUploadRecord;
-use App\Actions\SupplyChain\AspoDeposit\StoreAspoDeposit;
-use App\Actions\SupplyChain\AspoDeposit\UpdateAspoDeposit;
-use App\Actions\SupplyChain\AspoDeposit\UpdateAspoDepositState;
-use App\Actions\SupplyChain\DepositRequest\StoreDepositRequest;
-use App\Actions\SupplyChain\DepositRequest\MarkDepositRequestItemPaid;
 use App\Actions\SupplyChain\DepositRequest\StoreAgentMoneyRequest;
 use App\Actions\SupplyChain\DepositRequest\StoreAgentMoneyRequestExpense;
 use App\Actions\SupplyChain\DepositRequest\SkipAgentMoneyRequestLine;
@@ -800,8 +801,6 @@ use App\Actions\SupplyChain\DepositRequest\UndoAgentMoneyBankTransfer;
 use App\Actions\SupplyChain\Supplier\UpdateSupplierAdvancePercentage;
 use App\Actions\SupplyChain\Supplier\UpdateSupplierAgentFeePercentage;
 use App\Actions\GoodsIn\StockDelivery\AcknowledgeStockDeliveriesCostingReminder;
-use App\Actions\GoodsIn\StockDelivery\ApplyStockDeliveryDeposit;
-use App\Actions\GoodsIn\StockDelivery\DeleteStockDeliveryDepositApplication;
 use App\Actions\SupplyChain\SupplierProduct\UpdateSupplierProduct;
 use App\Actions\SupplyChain\SupplierProduct\UploadImagesToSupplierProduct;
 use App\Actions\SupplyChain\SupplierProduct\DeleteImageFromSupplierProduct;
@@ -897,6 +896,8 @@ use App\Actions\Web\ModelHasWebBlocks\StoreModelHasWebBlock;
 use App\Actions\Web\ModelHasWebBlocks\UpdateModelHasWebBlocks;
 use App\Actions\Web\ModelHasWebBlocks\ReplaceModelHasWebBlockContent;
 use App\Actions\Web\ModelHasWebBlocks\UploadImagesToModelHasWebBlocks;
+use App\Actions\Web\ModelHasWebBlocks\UploadVideoToModelHasWebBlocks;
+use App\Actions\Web\ModelHasWebBlocks\ImportSocialVideoToModelHasWebBlocks;
 use App\Actions\Web\Redirect\DeleteRedirect;
 use App\Actions\Web\Redirect\StoreRedirectFromWebpage;
 use App\Actions\Web\Redirect\StoreRedirectFromWebsite;
@@ -941,6 +942,8 @@ use App\Actions\Helpers\TicketProject\StoreTicketProject;
 use App\Actions\Helpers\TicketProject\StoreTicketProjectUpdate;
 use App\Actions\Helpers\TicketProject\UpdateTicketProjectUpdate;
 use App\Actions\Helpers\TicketProject\DeleteTicketProjectUpdate;
+use App\Actions\Helpers\TicketProject\StoreTicketProjectFile;
+use App\Actions\Helpers\TicketProject\DeleteTicketProjectFile;
 use App\Actions\Helpers\TicketProject\UpdateTicketProject;
 use App\Actions\Helpers\Ticket\RateTicket;
 use App\Actions\Helpers\Ticket\StoreTicket;
@@ -1008,6 +1011,8 @@ Route::prefix('ticket-project')->name('ticket_project.')->group(function () {
     Route::patch('update/{ticketProjectUpdate:id}', UpdateTicketProjectUpdate::class)->name('update.update')->whereNumber('ticketProjectUpdate');
     Route::delete('update/{ticketProjectUpdate:id}', DeleteTicketProjectUpdate::class)->name('update.delete')->whereNumber('ticketProjectUpdate');
     Route::post('{ticketProject:id}/work', AttachWorkToProject::class)->name('work.attach')->whereNumber('ticketProject');
+    Route::post('{ticketProject:id}/files', StoreTicketProjectFile::class)->name('files.store')->whereNumber('ticketProject');
+    Route::delete('{ticketProject:id}/files/{media:ulid}', DeleteTicketProjectFile::class)->name('files.delete')->whereNumber('ticketProject')->withoutScopedBindings();
 });
 
 Route::prefix('employee/{employee:id}')->name('employee.')->group(function () {
@@ -1844,6 +1849,8 @@ Route::name('model_has_web_block.')->prefix('model-has-web-block')->middleware(E
         Route::patch('', UpdateModelHasWebBlocks::class)->name('update');
         Route::delete('', DeleteModelHasWebBlocks::class)->name('delete');
         Route::post('images', UploadImagesToModelHasWebBlocks::class)->name('images.store');
+        Route::post('videos', UploadVideoToModelHasWebBlocks::class)->name('videos.store');
+        Route::post('social-videos', ImportSocialVideoToModelHasWebBlocks::class)->name('social_videos.store');
         Route::post('replace-content/{source:id}', ReplaceModelHasWebBlockContent::class)->name('replace_content')->withoutScopedBindings();
     });
 });
@@ -1913,14 +1920,6 @@ Route::delete('/supplier-product/{supplierProduct:id}/detach-image/{media:id}', 
 Route::post('/org-supplier-product/{orgSupplierProduct:id}/upload-images', [UploadImagesToSupplierProduct::class, 'inOrgSupplierProduct'])->name('org_supplier_product.upload_images');
 Route::delete('/org-supplier-product/{orgSupplierProduct:id}/detach-image/{media:id}', [DeleteImageFromSupplierProduct::class, 'inOrgSupplierProduct'])->name('org_supplier_product.detach_image')->withoutScopedBindings();
 
-Route::name('aspo-deposit.')->prefix('aspo-deposit/{aspoDeposit:id}')->group(function () {
-    Route::patch('update', UpdateAspoDeposit::class)->name('update');
-    Route::patch('state', UpdateAspoDepositState::class)->name('state');
-});
-
-Route::post('/agent/{agent:id}/deposit-request', StoreDepositRequest::class)->name('agent.deposit_request.store');
-Route::patch('/deposit-request-item/{depositRequestItem:id}/mark-paid', MarkDepositRequestItemPaid::class)->name('deposit_request_item.mark_paid');
-
 Route::patch('/org-supplier/{orgSupplier:id}', UpdateOrgSupplier::class)->name('org_supplier.update');
 
 Route::patch('/org-agent/{orgAgent:id}', UpdateOrgAgent::class)->name('org_agent.update');
@@ -1942,6 +1941,7 @@ Route::name('production.')->prefix('production/{production:id}')->group(function
     Route::post('artefacts/shelf-life', SetArtefactsShelfLife::class)->name('artefacts.set_shelf_life');
     Route::post('artefacts/recipe', SetArtefactsRecipe::class)->name('artefacts.set_recipe');
     Route::post('artefacts/mix-batch', SetArtefactsMixBatch::class)->name('artefacts.set_mix_batch');
+    Route::post('artefacts/step-development', SetArtefactsStepDevelopment::class)->name('artefacts.set_step_development');
     Route::post('artefacts/state', SetArtefactsState::class)->name('artefacts.set_state');
     Route::post('artefacts/{artefact:id}/launch', LaunchArtefact::class)->name('artefacts.launch')->withoutScopedBindings();
     Route::post('artefacts/{artefact:id}/cancel-development', CancelArtefactDevelopment::class)->name('artefacts.cancel_development')->withoutScopedBindings();
@@ -1966,6 +1966,7 @@ Route::patch('/manufacture-task-session/{manufactureTaskSession:id}/void', VoidM
 Route::patch('/manufacture-task-session/{manufactureTaskSession:id}/undo-preparation-move', UndoManufacturePreparationMove::class)->name('manufacture-task-session.undo_preparation_move')->withoutScopedBindings();
 Route::patch('/manufacture-task-session/{manufactureTaskSession:id}/correct', CorrectManufactureTaskSessionQuantity::class)->name('manufacture-task-session.correct')->withoutScopedBindings();
 Route::patch('/manufacture-task-session/{manufactureTaskSession:id}/times', EditManufactureTaskSessionTimes::class)->name('manufacture-task-session.times')->withoutScopedBindings();
+Route::patch('/manufacture-task-session/{manufactureTaskSession:id}/band', OverrideManufactureTaskSessionBand::class)->name('manufacture-task-session.band')->withoutScopedBindings();
 Route::patch('/manufacture-task-session/{manufactureTaskSession:id}/under-target-review', ReviewUnderTargetManufactureTaskSession::class)->name('manufacture-task-session.under_target_review')->withoutScopedBindings();
 Route::patch('/manufacture-task-session/{manufactureTaskSession:id}/acknowledge-shift-end', AcknowledgeManufactureTaskSessionShiftEnd::class)->name('manufacture-task-session.acknowledge_shift_end')->withoutScopedBindings();
 Route::patch('/manufacture-artisan-day/{manufactureArtisanDay:id}/resolve', ResolveManufactureArtisanDay::class)->name('manufacture-artisan-day.resolve')->withoutScopedBindings();
@@ -2048,6 +2049,7 @@ Route::name('supplier.')->prefix('supplier/{supplier:id}')->group(function () {
     Route::post('supplier-product/check-form', CheckSupplierProductForm::class)->name('supplier-product.check_form');
     Route::post('supplier-product/from-form', StoreSupplierProductFromForm::class)->name('supplier-product.store_from_form');
     Route::post('supplier-products/copy', [CopySupplierProductsToSupplier::class, 'inGroup'])->name('supplier_products.copy');
+    Route::post('supplier-products/move', MoveSupplierProductsToSupplier::class)->name('supplier_products.move');
     Route::post('purchase-orders/import/preview', PreviewSupplierPurchaseOrderImport::class)->name('purchase_orders.import.preview');
     Route::post('purchase-orders/import', ImportSupplierPurchaseOrders::class)->name('purchase_orders.import');
 });
@@ -2139,7 +2141,6 @@ Route::name('stock-delivery.')->prefix('stock-delivery/{stockDelivery:id}')->gro
     Route::post('cost', StoreStockDeliveryCost::class)->name('cost.store');
     Route::delete('unbacked-costs', RemoveStockDeliveryUnbackedCosts::class)->name('unbacked-costs.remove');
     Route::post('cost/invoice', AttachStockDeliveryCostInvoice::class)->name('cost.invoice.attach');
-    Route::post('deposit/apply', ApplyStockDeliveryDeposit::class)->name('deposit.apply');
     Route::post('feedback', StoreStockDeliveryFeedback::class)->name('feedback.store');
     Route::delete('', DeleteStockDelivery::class)->name('delete');
     Route::post('attachment/attach', [AttachAttachmentToModel::class, 'inStockDelivery'])->name('attachment.attach');
@@ -2161,10 +2162,6 @@ Route::name('stock_delivery_service_invoice.')->prefix('stock-delivery-service-i
 Route::name('stock-delivery-cost.')->prefix('stock-delivery-cost/{stockDeliveryCost:id}')->group(function () {
     Route::patch('update', UpdateStockDeliveryCost::class)->name('update');
     Route::delete('', DeleteStockDeliveryCost::class)->name('delete');
-});
-
-Route::name('stock-delivery-deposit-application.')->prefix('stock-delivery-deposit-application/{stockDeliveryDepositApplication:id}')->group(function () {
-    Route::delete('', DeleteStockDeliveryDepositApplication::class)->name('delete');
 });
 
 Route::post('stock-delivery-packing-check/{stockDeliveryPackingCheck:id}', RecordStockDeliveryPackingCheck::class)->name('stock_delivery_packing_check.record');
@@ -2217,12 +2214,12 @@ Route::name('purchase-order.')->prefix('purchase-order/{purchaseOrder:id}')->gro
     Route::patch('journey-stage', UpdatePurchaseOrderJourneyStage::class)->name('journey_stage');
     Route::patch('stage', MarkPurchaseOrderStage::class)->name('stage');
     Route::patch('skip-stage', SkipPurchaseOrderStage::class)->name('skip_stage');
+    Route::patch('reject-deposit-request', RejectPurchaseOrderSupplierDepositRequest::class)->name('deposit_request.reject');
     Route::patch('close-old', CloseOldPurchaseOrder::class)->name('close_old');
     Route::patch('undo-close-old', UndoCloseOldPurchaseOrder::class)->name('undo_close_old');
     Route::post('chase', StorePurchaseOrderChase::class)->name('chase.store');
     Route::post('compliance/{tradeUnit:id}', AttachPurchaseOrderComplianceDocument::class)->name('compliance.attach')->withoutScopedBindings();
     Route::patch('compliance/{tradeUnit:id}/check', CheckPurchaseOrderComplianceDocument::class)->name('compliance.check')->withoutScopedBindings();
-    Route::post('deposit', StoreAspoDeposit::class)->name('deposit.store');
     Route::post('payment', ConfirmPurchaseOrderPayment::class)->name('payment.confirm');
     Route::delete('payment/{depositPayment:id}', UndoPurchaseOrderPayment::class)->name('payment.undo');
     Route::post('balance-reminder', RemindPurchaseOrderBalancePayment::class)->name('balance_reminder.store');
@@ -2472,6 +2469,9 @@ Route::name('product_development.')->prefix('product-development')->group(functi
     Route::post('item/{productDevelopmentItem:id}/label-translation', TranslateProductDevelopmentLabel::class)->name('item.label_translation.store')->withoutScopedBindings();
     Route::delete('label-translation/{labelTranslation:id}', DeleteProductDevelopmentLabelTranslation::class)->name('label_translation.delete')->withoutScopedBindings();
 });
+
+Route::patch('ingredient/{ingredient:id}/update', UpdateIngredient::class)->name('ingredient.update')->withoutScopedBindings();
+Route::patch('ingredient/{ingredient:id}/merge', MergeIngredient::class)->name('ingredient.merge')->withoutScopedBindings();
 
 Route::name('trade_unit_family.')->prefix('trade-unit-family')->group(function () {
     Route::post('store', StoreTradeUnitFamily::class)->name('store')->withoutScopedBindings();

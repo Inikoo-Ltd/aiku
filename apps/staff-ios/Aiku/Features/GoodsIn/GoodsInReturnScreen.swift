@@ -40,6 +40,9 @@ struct GoodsInReturnScreen: View {
         .onAppear {
             Task { await feed.load() }
         }
+        .liveReload(on: LiveChannelName.record(.customerReturn, loadedID: feed.goodsReturn?.id), events: LiveEventName.record) {
+            await feed.load()
+        }
     }
 }
 
@@ -315,7 +318,7 @@ private struct GoodsInReturnItemCard: View {
                     .frame(minHeight: 44)
                 }
                 if canPutBack {
-                    AikuButton("Back to stock", look: GoodsInActionKey.look(for: GoodsInActionKey.putBack), size: .regular) {
+                    AikuButton("Back to stock", look: GoodsInActionKey.look(for: GoodsInActionKey.putBack).inFooter(isFirst: false), size: .regular) {
                         onAction(.backToStock)
                     }
                     .accessibilityIdentifier("goodsIn.return.backToStock.\(item.id)")

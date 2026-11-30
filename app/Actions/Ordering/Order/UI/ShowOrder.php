@@ -8,6 +8,7 @@
 
 namespace App\Actions\Ordering\Order\UI;
 
+use App\Actions\Retina\SysAdmin\UpdateRetinaCustomer;
 use App\Actions\Ordering\PreOrder\GetPreOrderShowcase;
 use App\Enums\Ordering\PreOrder\PreOrderCancellationReasonEnum;
 use App\Actions\Accounting\Invoice\UI\IndexInvoicesInOrder;
@@ -73,6 +74,9 @@ use App\Models\Ordering\Purge;
 use App\Models\SysAdmin\Organisation;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
+use App\Actions\Dispatching\CrossDispatch\RouteOrderToOtherWarehouse;
+use App\Actions\Ordering\Order\UpdateState\MoveOrderToWarehouse;
+use App\Actions\Ordering\Order\UpdateState\SendOrderToWarehouse;
 use Illuminate\Support\Arr;
 use Inertia\Inertia;
 use App\Actions\Chat\ChatSession\StartCustomerEmailChat;
@@ -291,6 +295,17 @@ class ShowOrder extends OrgAction
             default => GetEcomOrderActions::run($order, $canEdit),
         };
 
+        /** The button used to reload and do nothing on a held order (HELP-4969): it is disabled and the held bar says why */
+        $sendToWarehouseBlockedReason = $canEdit ? SendOrderToWarehouse::make()->blockedReason($order) : null;
+        if ($sendToWarehouseBlockedReason) {
+            $actions = array_map(
+                fn ($action) => Arr::get($action, 'key') === 'action' && Arr::get($action, 'route.name') === 'grp.models.order.state.in-warehouse'
+                    ? [...$action, 'disabled' => true]
+                    : $action,
+                $actions
+            );
+        }
+
         if (!$canEdit
             && !$lockedInAurora
             && !$preOrderLocked
@@ -488,6 +503,29 @@ class ShowOrder extends OrgAction
                 ] : null,
                 'aurora_notice' => $lockedInAurora ? __('This order was submitted in Aurora. Process it in Aurora, not here: it will update here once Aurora dispatches or cancels it.') : null,
                 'staff_task'  => ['model_type' => 'Order', 'model_id' => $order->id],
+                'office_hold' => $order->state == OrderStateEnum::SUBMITTED ? SendOrderToWarehouse::make()->officeHoldReason($order) : null,
+                'send_to_warehouse_hold' => $sendToWarehouseBlockedReason ? [
+                    'reason' => $sendToWarehouseBlockedReason,
+                    'route'  => [
+                        'method'     => 'patch',
+                        'name'       => 'grp.models.order.state.in-warehouse',
+                        'parameters' => ['order' => $order->id],
+                        'body'       => ['despite_hold' => true],
+                    ],
+                    'other_warehouses' => Arr::has($order->data ?? [], SendOrderToWarehouse::OTHER_WAREHOUSE_HOLD)
+                        ? array_map(fn (array $option) => [
+                            'name'      => $option['organisation']->name,
+                            'can_ship'  => $option['can_ship'],
+                            'shortfall' => $option['shortfall'],
+                            'route'     => [
+                                'method'     => 'patch',
+                                'name'       => 'grp.models.order.state.in-other-warehouse',
+                                'parameters' => ['order' => $order->id, 'organisation' => $option['organisation']->id],
+                            ],
+                        ], RouteOrderToOtherWarehouse::make()->warehouseOptions($order))
+                        : [],
+                ] : null,
+                'move_warehouse' => fn () => $canEdit ? MoveOrderToWarehouse::make()->options($order) : null,
                 'email_customer' => $order->customer && StartCustomerEmailChat::canBeStartedBy($request->user(), $order->customer) ? [
                     'email'   => $order->customer->email,
                     'subject' => __('Your order :reference', ['reference' => $order->reference]),
@@ -637,6 +675,11 @@ class ShowOrder extends OrgAction
                         'unlocked_until'   => $order->preOrder->isUnlockedFor($request->user()) ? $order->preOrder->unlockedUntil()?->toIso8601String() : null,
                     ],
                 ]) : null,
+                'e_invoice_dic_missing'       => !in_array($order->state, [OrderStateEnum::FINALISED, OrderStateEnum::DISPATCHED, OrderStateEnum::CANCELLED], true)
+                    && $order->customer && UpdateRetinaCustomer::lacksDicForEInvoices($order->customer) ? [
+                        'name'       => 'grp.org.shops.show.crm.customers.edit',
+                        'parameters' => [$order->organisation->slug, $order->shop->slug, $order->customer->slug],
+                    ] : null,
                 'split_pre_order'             => $order->splitPreOrder ? [
                     'reference' => $order->splitPreOrder->order->reference,
                     'slug'      => $order->splitPreOrder->order->slug,

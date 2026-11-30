@@ -1348,6 +1348,12 @@ test('a price shopify refuses is only reported to the customer saving it, never 
 
     expect((float) $portfolio->refresh()->customer_price)->toBe(15.0)
         ->and($portfolio->errors_response['message'] ?? json_encode($portfolio->errors_response))->toContain('Price is too high');
+
+    expect(fn () => \App\Actions\Retina\Dropshipping\Portfolio\UpdateAndUploadRetinaBulkPortfolioPriceToCurrentChannel::run($shopifyUser->customer, [
+        'items'         => [$portfolio->id],
+        'pricing_type'  => 'fixed',
+        'pricing_value' => 5,
+    ]))->toThrow(\Illuminate\Validation\ValidationException::class, $portfolio->item_code.': Saved, but Shopify did not accept the price');
 });
 
 test('an order line never falls back by product id onto a portfolio linked to a sibling variant, and unlinking it switches its variant off', function () {

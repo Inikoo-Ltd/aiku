@@ -8,6 +8,7 @@
 
 namespace App\Models\Dispatching;
 
+use App\Models\Traits\BroadcastsMobileRecordChanges;
 use App\Enums\Dispatching\DeliveryNoteItem\DeliveryNoteItemReplacementReasonEnum;
 use App\Enums\Dispatching\DeliveryNoteItem\DeliveryNoteItemCancelStateEnum;
 use App\Enums\Dispatching\DeliveryNoteItem\DeliveryNoteItemSalesTypeEnum;
@@ -93,6 +94,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property bool $has_waiting_warehouse
  * @property bool $has_waiting_crm
  * @property \Illuminate\Support\Carbon|null $waiting_warehouse_released_at
+ * @property \Illuminate\Support\Carbon|null $waiting_production_at
  * @property int|null $batch_code_id
  * @property numeric $quantity_returned
  * @property \Illuminate\Support\Carbon|null $composition_dirty_at The SKU composition changed after picking work was done, a human must roll back or confirm
@@ -117,6 +119,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  */
 class DeliveryNoteItem extends Model
 {
+    use BroadcastsMobileRecordChanges;
     use InShop;
 
     protected $table = 'delivery_note_items';
@@ -140,6 +143,7 @@ class DeliveryNoteItem extends Model
         'dispatched_at'              => 'datetime',
         'cancelled_at'               => 'datetime',
         'waiting_warehouse_released_at' => 'datetime',
+        'waiting_production_at'      => 'datetime',
         'fetched_at'                 => 'datetime',
         'last_fetched_at'            => 'datetime',
         'expiry_date'                => 'date',
@@ -291,5 +295,37 @@ class DeliveryNoteItem extends Model
         $whole    = round($quantity);
 
         return $whole >= 1 && abs($quantity - $whole) < 0.00001 ? $whole : $quantity;
+    }
+
+    /**
+     * HELP-4985. A waiting item whose missing quantity is now on a shelf of its note's warehouse, so the picker can go back for it.
+     * Not counted: stock in the production factory location or a partner's goods-out location, and lines production still has to make or fill.
+     * ponytail: ignores stock other notes are about to pick from the same shelf; reserve it if two notes race for the last units.
+     */
+    public static function readyToPickSql(string $item = 'delivery_note_items', string $note = 'delivery_notes'): string
+    {
+        return "($item.has_waiting_warehouse
+            AND NOT EXISTS (SELECT 1 FROM partner_shopping_list_items p WHERE p.transaction_id = $item.transaction_id AND p.state = 'open')
+            AND $item.quantity_waiting_warehouse <= (SELECT COALESCE(SUM(lo.quantity), 0) FROM location_org_stocks lo
+                WHERE lo.org_stock_id = $item.org_stock_id AND lo.warehouse_id = $note.warehouse_id AND lo.quantity > 0
+                AND NOT EXISTS (SELECT 1 FROM productions pr WHERE pr.organisation_id = $note.organisation_id AND pr.factory_location_id = lo.location_id)
+                AND NOT EXISTS (SELECT 1 FROM org_partners op WHERE op.organisation_id = $note.organisation_id
+                    AND lo.location_id IN (op.goods_out_location_id, op.gb_goods_out_location_id, op.cosmetic_goods_out_location_id))))";
+    }
+
+    /**
+     * Waiting items (those waiting for production apart, HELP-4975), those waiting for production, and the notes whose every waiting item is ready to pick.
+     *
+     * @return array{count: int, ready_notes: int, production: int}
+     */
+    public static function waitingCounts($waitingItemsQuery): array
+    {
+        $counts = $waitingItemsQuery->toBase()
+            ->selectRaw('count(*) FILTER (WHERE delivery_note_items.waiting_production_at IS NULL) as count')
+            ->selectRaw('count(*) FILTER (WHERE delivery_note_items.waiting_production_at IS NOT NULL) as production')
+            ->selectRaw('count(DISTINCT delivery_notes.id) FILTER (WHERE NOT EXISTS (SELECT 1 FROM delivery_note_items x WHERE x.delivery_note_id = delivery_notes.id AND x.has_waiting_warehouse AND (x.waiting_production_at IS NOT NULL OR NOT '.self::readyToPickSql('x').'))) as ready_notes')
+            ->first();
+
+        return ['count' => (int) $counts->count, 'ready_notes' => (int) $counts->ready_notes, 'production' => (int) $counts->production];
     }
 }

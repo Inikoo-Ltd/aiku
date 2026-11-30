@@ -9,6 +9,7 @@
 /** @noinspection PhpUnhandledExceptionInspection */
 
 use App\Actions\Catalogue\Product\StoreProduct;
+use Illuminate\Broadcasting\UniqueBroadcastEvent;
 use App\Actions\Catalogue\Shop\StoreShop;
 use App\Actions\Catalogue\Shop\UpdateShop;
 use App\Actions\CRM\Customer\StoreCustomer;
@@ -21,6 +22,7 @@ use App\Actions\Dropshipping\Ebay\CallbackRetinaEbayUser;
 use App\Actions\Dropshipping\Ebay\CheckEbayChannel;
 use App\Actions\Dropshipping\Ebay\CheckEbayUserAuthorized;
 use App\Actions\Dropshipping\Ebay\DeleteEbayUser;
+use App\Actions\Dropshipping\Ebay\SetEbayHandlingDays;
 use App\Actions\Dropshipping\Ebay\Orders\FetchEbayOrders;
 use App\Actions\Dropshipping\Ebay\Orders\FetchEbayOrdersOnCustomerActivity;
 use App\Actions\Dropshipping\Ebay\Orders\FetchEbayUserOrders;
@@ -35,6 +37,7 @@ use App\Actions\Dropshipping\Ebay\StoreEbayUser;
 use App\Actions\Dropshipping\Ebay\UpdateEbayUserData;
 use App\Actions\Dropshipping\Ebay\UpdateReturnPolicyEbayUser;
 use App\Actions\Dropshipping\Ebay\UpdateShippingPolicyEbayUser;
+use App\Actions\Dropshipping\CustomerSalesChannel\StoreCustomerSalesChannel;
 use App\Actions\Dropshipping\Portfolio\StorePortfolio;
 use App\Actions\Dropshipping\WooCommerce\Product\UpdateInventoryInEbayPortfolio;
 use App\Actions\Maintenance\Dropshipping\SyncEbayChannelPoliciesFromEbay;
@@ -740,7 +743,7 @@ test('an eBay order on postage bought through eBay is not pushed to eBay, and th
     expect(FulfillOrderToEbay::run($order->refresh()))->toBe([]);
 
     Http::assertNothingSent();
-    Queue::assertNothingPushed();
+    expect(collect(Queue::pushedJobs())->keys()->reject(fn (string $job) => $job === UniqueBroadcastEvent::class)->all())->toBe([]);
     $order->refresh();
     expect($order->shipping_notes)->toStartWith('Leave at the door')
         ->and($order->shipping_notes)->toContain('eBay label')
@@ -1703,6 +1706,35 @@ test('a draft whose price eBay refuses is not published by Save & Publish', func
     expect($portfolio->refresh()->customer_price)->toEqual($priceBefore);
 });
 
+test('bulk Save & Publish names the products eBay refuses and saves the others', function () {
+    $ebayUser = ebayChannel($this);
+    $refused  = listedEbayPortfolio($this, $ebayUser);
+    $refused->item->update(['rrp' => 10]);
+    $priceBefore = $refused->refresh()->customer_price;
+
+    $secondChannel = StoreCustomerSalesChannel::make()->action($refused->customer, $refused->platform, ['reference' => 'ebay-bulk-second']);
+    $accepted      = StorePortfolio::make()->action($secondChannel, $refused->item, []);
+
+    fakeEbay($this, [
+        '/bulk_update_price_quantity' => ['responses' => [['statusCode' => 400, 'errors' => [['errorId' => 25004, 'message' => 'has an invalid quantity']]]]],
+        '/sell/inventory/v1/offer'    => ebayOfferRoutes(),
+    ]);
+
+    \App\Actions\Web\Website\UI\DetectWebsiteFromDomain::mock()->shouldReceive('handle')->andReturn(\App\Actions\Web\Website\LaunchWebsite::make()->action(createWebsite($this->shop)));
+    $this->actingAs(\App\Actions\CRM\WebUser\StoreWebUser::make()->action($refused->customer, ['username' => 'bulk-'.Str::random(6), 'email' => Str::random(6).'@testmail.com', 'password' => 'test']), 'retina');
+
+    $errors = $this->postJson(route('retina.models.portfolios.update_new_product_price.publish'), [
+        'items'         => [$refused->id, $accepted->id],
+        'pricing_type'  => 'percent',
+        'pricing_value' => 50,
+    ])->assertStatus(422)->json('errors.products');
+
+    expect($errors)->toHaveCount(1)
+        ->and($errors[0])->toStartWith($refused->item_code.': ')->toContain('has no stock')
+        ->and($refused->refresh()->customer_price)->toEqual($priceBefore)
+        ->and((float) $accepted->refresh()->customer_price)->toBe(15.0);
+});
+
 test('publishing a draft eBay refuses explains the seller registration problem', function () {
     $ebayUser  = ebayChannel($this);
     $portfolio = listedEbayPortfolio($this, $ebayUser);
@@ -2149,7 +2181,7 @@ test('a freshly authorised channel gets its policies and warehouse location crea
     expect($postage['name'])->toBe('Shipping-'.$ebayUser->customerSalesChannel->slug)
         ->and($postage['marketplaceId'])->toBe('EBAY_GB')
         ->and($postage['categoryTypes'])->toBe([['name' => 'ALL_EXCLUDING_MOTORS_VEHICLES']])
-        ->and($postage['handlingTime'])->toBe(['unit' => 'DAY', 'value' => 1])
+        ->and($postage['handlingTime'])->toBe(['unit' => 'DAY', 'value' => 3])
         ->and($postage['shippingOptions'][0]['shippingServices'][0]['shippingCarrierCode'])->toBe('RoyalMail')
         ->and($postage['shippingOptions'][0]['shippingServices'][0]['shippingServiceCode'])->toBe('UK_RoyalMailNextDay')
         ->and($postage['shippingOptions'][0]['shippingServices'][0]['shippingCost'])->toBe(['currency' => 'GBP', 'value' => '1']);
@@ -3168,4 +3200,71 @@ test('an eBay order shipped from another company\'s warehouse uploads that compa
     Http::assertSent(fn (Request $request) => str_contains($request->url(), '/sell/fulfillment/v1/order/'.$order->platform_order_id.'/shipping_fulfillment')
         && $request->data()['trackingNumber'] === 'ZK484484'
         && $request->data()['shippingCarrierCode'] === 'Zasielkovna');
+});
+
+function ebayPostagePolicy(EbayUser $ebayUser, int $days, ?string $name = null): string
+{
+    return json_encode([
+        'fulfillmentPolicyId' => 'fp-1',
+        'name'                => $name ?? $ebayUser->ownFulfilmentPolicyName(),
+        'marketplaceId'       => 'EBAY_GB',
+        'categoryTypes'       => [['name' => 'ALL_EXCLUDING_MOTORS_VEHICLES']],
+        'handlingTime'        => ['unit' => 'DAY', 'value' => $days],
+        'shippingOptions'     => [['costType' => 'FLAT_RATE', 'optionType' => 'DOMESTIC', 'shippingServices' => [['shippingServiceCode' => 'UK_RoyalMailSecondClassStandard', 'shippingCost' => ['currency' => 'GBP', 'value' => '1.0']]]]],
+        'pickupDropOff'       => new stdClass(),
+    ]);
+}
+
+test('our postage policy still on the days we gave it moves to the new handling days, the rest of the policy as eBay has it', function () {
+    $ebayUser = ebayChannel($this);
+    fakeEbay($this, [
+        '/sell/account/v1/fulfillment_policy/fp-1' => fn (Request $request) => $request->method() === 'PUT' ? Http::response(['fulfillmentPolicyId' => 'fp-1']) : Http::response(ebayPostagePolicy($ebayUser, 1)),
+    ]);
+
+    $outcome = SetEbayHandlingDays::make()->handle($ebayUser, 3, 3);
+    $body    = json_decode(sentEbayRequest('PUT', '/sell/account/v1/fulfillment_policy/fp-1')->body(), true);
+
+    expect($outcome)->toBe('updated')
+        ->and($body['handlingTime'])->toBe(['unit' => 'DAY', 'value' => 3])
+        ->and($body['shippingOptions'][0]['shippingServices'][0]['shippingCost']['value'])->toBe('1.0')
+        ->and($body)->not->toHaveKeys(['fulfillmentPolicyId', 'pickupDropOff'])
+        ->and(Arr::get($ebayUser->refresh()->settings, 'shipping.max_dispatch_time'))->toBe('3');
+});
+
+test('a postage policy the seller chose or changed in eBay keeps its handling days', function (?string $name, int $days) {
+    $ebayUser = ebayChannel($this);
+    fakeEbay($this, [
+        '/sell/account/v1/fulfillment_policy/fp-1' => fn () => Http::response(ebayPostagePolicy($ebayUser, $days, $name)),
+    ]);
+
+    expect(SetEbayHandlingDays::make()->handle($ebayUser, 5, 3))->toBe($name ? 'seller_policy' : 'seller_changed');
+    Http::assertNotSent(fn (Request $request) => $request->method() === 'PUT');
+})->with([
+    'seller policy'          => ['My postage', 1],
+    'ours, days changed'     => [null, 2],
+]);
+
+test('a new postage policy takes the shop handling days', function () {
+    $ebayUser = ebayChannel($this);
+    $settings = $this->shop->settings;
+    data_set($settings, 'ebay.handling_days', 4);
+    $this->shop->update(['settings' => $settings]);
+    fakeEbay($this, [
+        '/sell/account/v1/fulfillment_policy' => ['fulfillmentPolicyId' => 'fp-new'],
+        '/metadata'                           => [],
+    ]);
+
+    $ebayUser->refresh()->createFulfilmentPolicy([]);
+
+    expect(json_decode(sentEbayRequest('POST', '/sell/account/v1/fulfillment_policy')->body(), true)['handlingTime']['value'])->toBe(4);
+});
+
+test('our postage policy named after an earlier channel of the same eBay account is ours too', function () {
+    $earlier  = ebayChannel($this);
+    $ebayUser = ebayChannel($this);
+    fakeEbay($this, [
+        '/sell/account/v1/fulfillment_policy/fp-1' => fn (Request $request) => $request->method() === 'PUT' ? Http::response(['fulfillmentPolicyId' => 'fp-1']) : Http::response(ebayPostagePolicy($ebayUser, 1, $earlier->ownFulfilmentPolicyName())),
+    ]);
+
+    expect(SetEbayHandlingDays::make()->handle($ebayUser, 4, 3))->toBe('updated');
 });

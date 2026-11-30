@@ -6,7 +6,7 @@
 
 import { defineStore } from "pinia"
 import axios from "axios"
-import { usePage } from "@inertiajs/vue3"
+import { router, usePage } from "@inertiajs/vue3"
 import { ctrans } from "@/Composables/useTrans"
 import { notify } from "@kyvg/vue3-notification"
 import { alertOnce, alertWayIsOn, chosenAlertSound, isOpenInFront } from "@/Composables/useNotificationSound"
@@ -30,6 +30,7 @@ export interface StaffMessage {
     reactions: StaffMessageReactions
     image: any
     gif_url?: string | null
+    voice?: { url: string; duration: number | null; status: "transcribing" | "transcribed" | "not_transcribed" | null; listened_by: number[] } | null
     call?: { ulid: string; kind?: "voice" | "video" | "screen"; outcome: "answered" | "declined" | "missed" | "cancelled" | null; started_by_user_id: number; duration_seconds: number | null; joined: string[] } | null
     created_at: string
     client_status?: "sending" | "failed"
@@ -89,6 +90,7 @@ export interface StaffConversation {
     participants: StaffParticipant[]
     last_message_at: string | null
     last_message: string | null
+    last_message_is_voice?: boolean
     unread_count: number
     has_mention: boolean
     context_type?: string | null
@@ -98,7 +100,13 @@ export interface StaffConversation {
     my_left_at?: string | null
     is_watching?: boolean
     can_call?: boolean
+    can_get_help?: boolean
     last_message_user_id?: number | null
+    wallpaper?: { pattern: string | null; colour: string | null } | null
+    wallpaper_is_set?: boolean
+    slack_direct_url?: string | null
+    is_muted?: boolean
+    team?: { region: string | null; crest: { colour?: string; icon?: string | null; initials?: string | null }; logo: object | null; is_archived: boolean } | null
 }
 
 export interface StaffConversationTask {
@@ -181,7 +189,7 @@ const readShowHiddenChats = () => {
     }
 }
 
-export const isAlerting = (conversation: StaffConversation) => conversation.has_mention || (conversation.type === "dm" && !isWorkThread(conversation))
+export const isAlerting = (conversation: StaffConversation) => !conversation.is_muted && (conversation.has_mention || (conversation.type === "dm" && !isWorkThread(conversation)))
 
 export const useStaffMessaging = defineStore("staff-messaging", {
     state: () => ({
@@ -200,7 +208,7 @@ export const useStaffMessaging = defineStore("staff-messaging", {
     }),
 
     getters: {
-        totalUnread: (state) => state.conversations.reduce((sum, c) => sum + (c.unread_count || 0), 0),
+        totalUnread: (state) => state.conversations.reduce((sum, c) => sum + (c.is_muted ? 0 : c.unread_count || 0), 0),
         alertingUnread: (state) => state.conversations.reduce((sum, c) => sum + (isAlerting(c) ? c.unread_count || 0 : 0), 0),
         openWindowsVisible: (state) => state.openWindows.filter((w) => !w.minimised),
         openWindowsMinimised: (state) => state.openWindows.filter((w) => w.minimised),
@@ -249,8 +257,12 @@ export const useStaffMessaging = defineStore("staff-messaging", {
             }, CACHE_WRITE_DELAY_MS))
         },
 
-        async openWithUser(userId: number) {
-            const { data } = await axios.post(route("grp.chat.staff.conversations.store"), { user_ids: [userId] })
+        async openWithUser(userId: number, { openWindow = true, forCall = false }: { openWindow?: boolean; forCall?: boolean } = {}): Promise<StaffConversation | null> {
+            const { data } = await axios.post(route("grp.chat.staff.conversations.store"), { user_ids: [userId], prefer_slack: !forCall })
+            if (data.slack_direct) {
+                router.visit(data.slack_direct.url)
+                return null
+            }
             const conversation: StaffConversation = data.data
             const existingIndex = this.conversations.findIndex((c) => c.ulid === conversation.ulid)
             if (existingIndex === -1) {
@@ -258,7 +270,8 @@ export const useStaffMessaging = defineStore("staff-messaging", {
             } else {
                 this.conversations[existingIndex] = conversation
             }
-            this.openConversation(conversation.ulid)
+            if (openWindow) this.openConversation(conversation.ulid)
+            return conversation
         },
 
         async openContext(contextType: string, contextId: number, audience: string, message?: string) {
@@ -475,6 +488,28 @@ export const useStaffMessaging = defineStore("staff-messaging", {
             return message
         },
 
+        async sendVoice(ulid: string, voice: File, durationSeconds: number, parentId: number | null) {
+            const form = new FormData()
+            form.append("voice", voice)
+            form.append("voice_duration", String(durationSeconds))
+            if (parentId) form.append("parent_id", String(parentId))
+
+            const { data } = await axios.post(route("grp.chat.staff.conversations.messages.store", ulid), form, { headers: { "Content-Type": "multipart/form-data" } })
+            const message: StaffMessage = data.data
+            const list = this.messageListOf(ulid)
+            if (!list.some((m) => m.id === message.id)) list.push(message)
+            this.bumpConversation(ulid, message)
+            return message
+        },
+
+        async markVoiceListened(message: StaffMessage, userId: number) {
+            if (!message.voice || message.user_id === userId || message.voice.listened_by.includes(userId)) return
+            message.voice.listened_by = [...message.voice.listened_by, userId]
+            try {
+                await axios.post(route("grp.chat.staff.messages.voice.listened", { staffMessage: message.id }))
+            } catch { }
+        },
+
         async sendOptimistically(ulid: string, body: string, parentId: number | null, retryKey?: string) {
             const me = usePage().props?.auth?.user
             const list = this.messageListOf(ulid)
@@ -485,7 +520,7 @@ export const useStaffMessaging = defineStore("staff-messaging", {
                 id: -Date.now(),
                 conversation_ulid: ulid,
                 user_id: me?.id,
-                user_name: me?.username ?? "",
+                user_name: me?.nickname || me?.contact_name || me?.username || "",
                 parent_id: parentId,
                 body,
                 mentions: [],
@@ -666,6 +701,7 @@ export const useStaffMessaging = defineStore("staff-messaging", {
             if (!conversation) return
             conversation.last_message_at = message.created_at
             conversation.last_message = previewOf(message)
+            conversation.last_message_is_voice = Boolean(message.voice)
             conversation.last_message_user_id = message.user_id
             const index = this.conversations.indexOf(conversation)
             if (index > 0) {
@@ -681,6 +717,8 @@ export const useStaffMessaging = defineStore("staff-messaging", {
             if (index !== -1) {
                 list[index] = message
                 this.cacheChatSoon(message.conversation_ulid)
+                const conversation = this.conversationByUlid(message.conversation_ulid)
+                if (conversation && index === list.length - 1) conversation.last_message = previewOf(message)
             }
         },
 
@@ -693,7 +731,7 @@ export const useStaffMessaging = defineStore("staff-messaging", {
                 event: "colleague",
                 key: `staff:${message.id}`,
                 title: message.user_name,
-                body: previewOf(message) ?? "",
+                body: message.voice ? `🎤 ${message.body || ctrans("Voice message")}` : previewOf(message) ?? "",
                 tag: `staff-${ulid}`,
                 sound: chosenAlertSound("colleague"),
                 spoken: ctrans("You have a message from :name", { name: message.user_name }),
@@ -705,7 +743,7 @@ export const useStaffMessaging = defineStore("staff-messaging", {
                 this.fetchConversations().then(() => {
                     const fetched = this.conversationByUlid(ulid)
                     if (fetched && message.user_id !== myId) {
-                        if (alertWayIsOn("colleague", "popup")) this.showAsBubble(ulid)
+                        if (alertWayIsOn("colleague", "popup") && !conversation.is_muted) this.showAsBubble(ulid)
                         if (isAlerting(fetched)) alertMessage()
                     }
                 })
@@ -744,7 +782,7 @@ export const useStaffMessaging = defineStore("staff-messaging", {
 
                 if (!isOpen && !isQuietCallEntry) {
                     conversation.unread_count = (conversation.unread_count || 0) + 1
-                    if (alertWayIsOn("colleague", "popup")) this.showAsBubble(ulid)
+                    if (alertWayIsOn("colleague", "popup") && !conversation.is_muted) this.showAsBubble(ulid)
                 }
                 if (isMentioned) {
                     conversation.has_mention = true
@@ -754,6 +792,18 @@ export const useStaffMessaging = defineStore("staff-messaging", {
                 if (isAlerting(conversation) && !isSeen && !isQuietCallEntry) {
                     alertMessage()
                 }
+            }
+        },
+
+        async toggleMute(ulid: string) {
+            const conversation = this.conversationByUlid(ulid)
+            if (!conversation) return
+            const isMuted = !conversation.is_muted
+            conversation.is_muted = isMuted
+            try {
+                await axios.post(route("grp.chat.staff.conversations.mute", ulid), { is_muted: isMuted })
+            } catch {
+                conversation.is_muted = !isMuted
             }
         },
 

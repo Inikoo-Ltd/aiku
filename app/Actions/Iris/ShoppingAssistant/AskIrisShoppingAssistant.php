@@ -138,7 +138,7 @@ class AskIrisShoppingAssistant extends IrisAction
     public function rules(): array
     {
         return [
-            'message'      => ['required_without:images', 'nullable', 'string', 'max:1000'],
+            'message'      => ['required_without:images', 'nullable', 'string', 'max:'.AskShoppingAssistant::MAX_MESSAGE],
             'images'       => ['sometimes', 'array', 'max:'.ShoppingAssistantMessage::MAX_IMAGES],
             'images.*'     => ['image', 'mimes:jpg,jpeg,png,webp,gif', 'max:10240'],
             'can_hand_over' => ['sometimes', 'boolean'],
@@ -152,6 +152,10 @@ class AskIrisShoppingAssistant extends IrisAction
 
     public function asController(ActionRequest $request): JsonResponse
     {
+        if (is_string($request->input('message'))) {
+            $request->merge(['message' => str_replace("\r\n", "\n", $request->input('message'))]);
+        }
+
         $this->initialisation($request);
 
         $customerId = $this->signedInCustomerId();

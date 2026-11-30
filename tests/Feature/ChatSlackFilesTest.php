@@ -142,7 +142,7 @@ test('the files of a Slack message are listed under it with their state, one que
     $url   = ($this->url)($message, $photo['id']);
 
     expect($rows[$message->id]['files'])->toHaveCount(12)
-        ->and($files['parcel.png'])->toBe(['id' => $photo['id'], 'name' => 'parcel.png', 'type' => 'PNG', 'size' => strlen(($this->png)()), 'state' => 'ready', 'note' => null, 'is_image' => true, 'opens_in_tab' => false, 'url' => $url, 'thumbnail_url' => $url.'?variant=thumbnail', 'external_url' => null])
+        ->and($files['parcel.png'])->toBe(['id' => $photo['id'], 'name' => 'parcel.png', 'type' => 'PNG', 'size' => strlen(($this->png)()), 'state' => 'ready', 'note' => null, 'is_image' => true, 'opens_in_tab' => false, 'audio_type' => null, 'url' => $url, 'thumbnail_url' => $url.'?variant=thumbnail', 'external_url' => null])
         ->and($files['prices.pdf'])->toMatchArray(['type' => 'PDF', 'state' => 'ready', 'is_image' => false, 'opens_in_tab' => true, 'url' => ($this->url)($message, $pdf['id']), 'thumbnail_url' => null])
         ->and($files['induction.mp4'])->toMatchArray(['state' => 'ready', 'is_image' => false, 'size' => 240 * 1024 ** 2, 'url' => ($this->url)($message, $video['id']), 'thumbnail_url' => null])
         ->and($files['later.png'])->toMatchArray(['state' => 'pending', 'note' => 'Not copied from Slack yet', 'is_image' => false, 'url' => null, 'thumbnail_url' => null])

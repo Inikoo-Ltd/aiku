@@ -31,7 +31,7 @@ Als uw winkel nog verzendprofielen gebruikt, voegen we de locatie <b>aiku-</b> t
 - Het verzendt alleen vanaf de <b>aiku-</b>-locatie.
 - Het bevat elk product dat u van ons verbindt. Nieuwe producten voegen we toe en verwijderde halen we eruit, meestal binnen tien minuten.
 - De tarieven zijn onze verzendprijzen, per land en pakketgewicht, in de valuta van uw winkel. Bij het afrekenen tonen ze als <b>AW Standard</b>. Wanneer we onze prijzen wijzigen, volgt het profiel binnen een dag.
-- Waar we de verzendprijs met de hand bepalen (zeer zware pakketten, landen buiten onze zones), heeft het profiel geen tarief, dus biedt het afrekenen daar geen verzending voor onze producten aan, tenzij u een eigen tarief toevoegt (zie hieronder). Waar sommige postcodes van een land meer kosten (bijvoorbeeld eilanden), krijgt het hele land de hogere prijs. Wat we u voor de bestelling in rekening brengen, verandert niet.
+- Waar we de verzendprijs met de hand bepalen (zeer zware pakketten, landen buiten onze zones), heeft het profiel geen tarief, dus biedt het afrekenen daar geen verzending voor onze producten aan, tenzij u een eigen tarief toevoegt (zie hieronder). Waar sommige postcodes van een land meer kosten (bijvoorbeeld eilanden), toont het afrekenen het tarief dat het grootste deel van het land betaalt. Voor bestellingen naar die postcodes rekenen we u nog steeds de hogere prijs, dus u betaalt meer voor de verzending dan uw klant bij het afrekenen betaalde.
 - Shopify laat u deze tarieven niet wijzigen. U kunt ze uitzetten, maar dan zien uw klanten geen verzending voor onze producten, tenzij een van uw eigen tarieven vanaf de <b>aiku-</b>-locatie verzendt.
 
 Uw andere producten houden uw eigen verzendinstellingen en tarieven. Die wijzigen we niet.

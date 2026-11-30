@@ -12,7 +12,10 @@ use App\Enums\HumanResources\Employee\EmployeeStateEnum;
 use App\Models\HumanResources\Employee;
 use App\Actions\CRM\Customer\UpdateCustomerCreditLine;
 use App\Actions\CRM\Customer\AnonymiseCustomer;
+use App\Actions\CRM\Customer\CompanyIdLabels;
+use App\Actions\Accounting\EInvoice\VerifyCustomerDic;
 use App\Actions\OrgAction;
+use App\Actions\Retina\SysAdmin\UpdateRetinaCustomer;
 use App\Actions\Traits\Authorisations\WithCRMEditAuthorisation;
 use App\Enums\Catalogue\Shop\ShopTypeEnum;
 use App\Enums\CRM\Customer\CustomerShopTypeEnum;
@@ -25,6 +28,7 @@ use App\Models\Catalogue\Shop;
 use App\Models\Helpers\Country;
 use App\Models\SysAdmin\Organisation;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Carbon;
 use Inertia\Inertia;
 use Inertia\Response;
 use Lorisleiva\Actions\ActionRequest;
@@ -74,11 +78,35 @@ class EditCustomer extends OrgAction
         return $this->handle($customer);
     }
 
+    private function dicVerificationNote(Customer $customer): string
+    {
+        $verification = Arr::get($customer->data, 'dic_verification');
+        if (!$verification) {
+            return '';
+        }
+
+        $checkedOn = Carbon::parse($verification['checked_at'])->format('j M Y');
+        $register  = $verification['register_dic'] ? $verification['register_dic'].' ('.$verification['register_name'].')' : '';
+        $searched  = ($verification['ico'] ?? null) ?: ($verification['vat_number'] ?? '');
+
+        return match ($verification['status']) {
+            VerifyCustomerDic::MATCHED      => __('Finančná správa register, :date: matches :register.', ['date' => $checkedOn, 'register' => $register]),
+            VerifyCustomerDic::FILLED       => __('Finančná správa register, :date: filled from :register.', ['date' => $checkedOn, 'register' => $register]),
+            VerifyCustomerDic::MISMATCH     => __('Finančná správa register, :date: DIFFERENT, the register has :register for IČO :ico.', ['date' => $checkedOn, 'register' => $register, 'ico' => $searched]),
+            VerifyCustomerDic::NAME_DIFFERS => __('Finančná správa register, :date: IČO :ico is :register, a different name, so it was not filled.', ['date' => $checkedOn, 'register' => $register, 'ico' => $searched]),
+            VerifyCustomerDic::NOT_REFILLED => __('Finančná správa register, :date: IČO :ico is :register, not filled again as the DIČ was cleared.', ['date' => $checkedOn, 'register' => $register, 'ico' => $searched]),
+            default                         => __('Finančná správa register, :date: no subject with IČO or VAT number :ico.', ['date' => $checkedOn, 'ico' => $searched]),
+        };
+    }
+
     public function htmlResponse(Customer $customer, ActionRequest $request): Response
     {
         $spain = Country::where('code', 'ES')->first();
 
         $isExternal = $customer->shop->type == ShopTypeEnum::EXTERNAL;
+
+        $companyIdLabels = CompanyIdLabels::for($customer->shop, $customer->address?->country_code);
+        $altLabel        = CompanyIdLabels::customerAltLabel($customer);
 
 
         $contact    = [
@@ -141,7 +169,7 @@ class EditCustomer extends OrgAction
                 ],
                 'tax_number'               => [
                     'type'                  => 'tax_number',
-                    'label'                 => __('Tax number'),
+                    'label'                 => $companyIdLabels['vat'],
                     'value'                 => $customer->taxNumber ? TaxNumberResource::make($customer->taxNumber)->getArray() : null,
                     'mark_as_valid_button'  => [
                         'show'      => true,
@@ -178,18 +206,26 @@ class EditCustomer extends OrgAction
                 ],
                 'identity_document_number' => [
                     'type'          => 'input',
-                    'label'         => data_get($customer->shop->settings, 'customer.identity_document_number') ?? __('Identity document number').'/'.__('Registration number'),
+                    'label'         => $companyIdLabels['id'],
                     'value'         => $customer->identity_document_number
                 ],
                 'identity_document_number_alt' => [
                     'type'          => 'input',
-                    'label'         => data_get($customer->shop->settings, 'customer.identity_document_number_alt') ?? __('Identity document number Alt').'/'.__('Registration number Alt'),
+                    'hidden'        => $altLabel === null,
+                    'label'         => $altLabel ?? '',
                     'value'         => $customer->identity_document_number_alt
                 ],
             ]
         ];
 
-        if (Arr::get($customer->organisation->settings, 'e_invoicing.countries')) {
+        if (UpdateRetinaCustomer::showsDicField($customer)) {
+            $identification['fields']['peppol_dic'] = [
+                'type'        => 'input',
+                'label'       => __('DIČ'),
+                'information' => trim(__('10 digits, without SK. Peppol e-invoices go to it, so a wrong number sends them to another company. With a validated Slovak VAT number, the DIČ in it is used.').' '.$this->dicVerificationNote($customer)),
+                'value'       => UpdateRetinaCustomer::dicFor($customer),
+            ];
+        } elseif (Arr::get($customer->organisation->settings, 'e_invoicing.countries')) {
             $identification['fields']['peppol_id'] = [
                 'type'        => 'input',
                 'label'       => __('Peppol ID'),
@@ -211,8 +247,8 @@ class EditCustomer extends OrgAction
                 ],
                 'excess_refund_mode'   => [
                     'type'        => 'select',
-                    'label'       => __('Money for items not shipped'),
-                    'information' => __('Overrides the shop setting for this customer when an order is invoiced for less than was paid.'),
+                    'label'       => __('Money given back'),
+                    'information' => __('Overrides the shop setting for this customer when an order paid by card is invoiced for less than was paid or is cancelled.'),
                     'value'       => Arr::get($customer->settings, 'excess_refund_mode', 'shop'),
                     'options'     => [
                         ['label' => __('As the shop'), 'value' => 'shop'],

@@ -50,9 +50,10 @@ class CostOfGoodsSoldExport implements FromCollection, WithHeadings, WithMapping
                   and m.date >= cast(:start as date) and m.date < cast(:end as date) + 1
             ),
             sales as (
-                select date_trunc('month', it.date)::date as month, b.org_stock_id, b.org_stock_family_id as family_id, it.shop_id, sum(b.org_net_amount) as revenue
+                select date_trunc('month', it.date)::date as month, b.org_stock_id, b.org_stock_family_id as family_id, it.shop_id, sum(case when os.organisation_id = it.organisation_id then b.org_net_amount else b.net_amount * it.org_exchange end) as revenue
                 from invoice_transaction_has_org_stocks b
                 join invoice_transactions it on it.id = b.invoice_transaction_id
+                join org_stocks os on os.id = b.org_stock_id
                 where it.organisation_id = :organisation_id and it.deleted_at is null
                   and it.date >= cast(:start as date) and it.date < cast(:end as date) + 1
                 group by 1, 2, 3, 4

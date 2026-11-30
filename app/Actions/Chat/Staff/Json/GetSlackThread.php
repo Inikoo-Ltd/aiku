@@ -26,7 +26,7 @@ class GetSlackThread
 
     public function authorize(ActionRequest $request): bool
     {
-        return $request->route('slackChannel')->isVisibleTo($request->user());
+        return $request->route('slackChannel')->isReadableBy($request->user());
     }
 
     public function rules(): array
@@ -40,7 +40,7 @@ class GetSlackThread
     /**
      * @return array{parent: array<string, mixed>|null, replies: list<array<string, mixed>>, next_cursor: string|null}
      */
-    public function handle(SlackChannel $slackChannel, string $ts, int $perPage = self::PER_PAGE): array
+    public function handle(SlackChannel $slackChannel, string $ts, int $perPage = self::PER_PAGE, ?string $cursor = null): array
     {
         $parent = SlackMessage::withTrashed()
             ->where('slack_channel_id', $slackChannel->id)
@@ -54,9 +54,9 @@ class GetSlackThread
             ->where('ts', '!=', $ts)
             ->with(GetSlackChannelMessages::relations())
             ->orderBy('ts')
-            ->cursorPaginate($perPage, GetSlackChannelMessages::COLUMNS, GetSlackChannelMessages::CURSOR_NAME);
+            ->cursorPaginate($perPage, GetSlackChannelMessages::COLUMNS, GetSlackChannelMessages::CURSOR_NAME, $cursor);
 
-        $isFirstPage = !request()->filled(GetSlackChannelMessages::CURSOR_NAME);
+        $isFirstPage = !$cursor && !request()->filled(GetSlackChannelMessages::CURSOR_NAME);
         $messages    = $isFirstPage ? $page->getCollection()->prepend($parent) : $page->getCollection();
         $rows        = GetSlackChannelMessages::make()->rows($slackChannel, $messages);
 

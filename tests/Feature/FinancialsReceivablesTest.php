@@ -28,6 +28,7 @@ use App\Models\Accounting\Invoice;
 use App\Models\CRM\Customer;
 use App\Models\SysAdmin\Guest;
 use App\Models\SysAdmin\Organisation;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\DB;
@@ -116,6 +117,10 @@ test('receivables age what is left of unpaid invoices, net of refunds, and leave
         ->and(round($held($after, 'debt') - $held($before, 'debt'), 2))->toBe(10.0)
         ->and($after['balances']['debt']['customers'] - $before['balances']['debt']['customers'])->toBe(1);
 
+    $totalsOnly = ShowReceivablesDashboard::make()->handle($this->organisation, collect([$this->organisation]), $today, totalsOnly: true);
+    expect(Arr::except($totalsOnly, ['debtors', 'balances', 'trend']))->toBe(Arr::except($after, ['debtors', 'balances', 'trend']))
+        ->and($totalsOnly['debtors'])->toBe([]);
+
     $paidLater = receivableInvoice($customer, 40, 500, 500, ['pay_status' => 'paid', 'paid_at' => $today->copy()->subDays(10)]);
     $trend     = $dashboard()['trend'];
     $at        = fn (int $weeksAgo) => $trend['totals'][count($trend['totals']) - 1 - $weeksAgo];
@@ -171,6 +176,36 @@ test('a marketplace invoice is owed by the marketplace until its payout is in th
         ]);
 
         expect(round($owed['marketplaces']['amount'] - $dashboard()['marketplaces']['amount'], 2))->toBe(60.0);
+
+        $settled    = $dashboard();
+        $bulkOrders = collect([25, 35])->map(function (int $amount) use ($customer) {
+            $order = StoreOrder::make()->action($customer, [
+                'date'             => date('Y-m-d'),
+                'delivery_address' => new Address(Address::factory()->definition()),
+                'billing_address'  => new Address(Address::factory()->definition()),
+            ]);
+            DB::table('invoices')->where('id', receivableInvoice($customer, 5, $amount)->id)->update(['order_id' => $order->id]);
+
+            return $order->id;
+        });
+        expect(round($dashboard()['marketplaces']['amount'] - $settled['marketplaces']['amount'], 2))->toBe(60.0);
+
+        BankTransaction::create([
+            'group_id'                => $bankConnection->group_id,
+            'organisation_id'         => $bankConnection->organisation_id,
+            'bank_connection_id'      => $bankConnection->id,
+            'provider_transaction_id' => 'rec'.uniqid(),
+            'provider_type'           => 'TRANSFER',
+            'direction'               => BankTransactionDirectionEnum::IN,
+            'amount'                  => 60,
+            'currency_id'             => $invoice->currency_id,
+            'status'                  => BankTransactionStatusEnum::BOOKED,
+            'booked_at'               => now(),
+            'match_state'             => BankTransactionMatchStateEnum::PAID_BY_MARKETPLACE,
+            'match_data'              => ['order_ids' => $bulkOrders->all()],
+        ]);
+
+        expect(round($dashboard()['marketplaces']['amount'], 2))->toBe(round($settled['marketplaces']['amount'], 2));
     } finally {
         DB::table('shops')->where('id', $this->shop->id)->update(['type' => $shopType->value]);
     }
@@ -515,6 +550,17 @@ test('profit and loss by month: sales, cost of goods picked, fees and costs read
 
     $groupMarch = GetProfitAndLoss::make()->handle($group, collect([$this->organisation]), Carbon::parse('2001-03-01'), Carbon::parse('2001-03-31'))['months'][0];
     expect($groupMarch)->toMatchArray(['sales' => 1800.0, 'cost_of_goods' => 700.0]);
+
+    expect(\App\Actions\Accounting\ProfitAndLoss\HydrateCostOfGoodsMonths::make()->handle($this->organisation, Carbon::parse('2000-03-01'), Carbon::parse('2001-04-30')))->toBe(14)
+        ->and((float) DB::table('cost_of_goods_months')->where('organisation_id', $this->organisation->id)->where('month', '2001-03')->value('grp_amount_external'))->toBe(700.0);
+    $stored = GetProfitAndLoss::make()->handle($this->organisation, collect([$this->organisation]), Carbon::parse('2001-03-01'), Carbon::parse('2001-04-30'));
+    expect($stored['months'][0]['cost_of_goods'])->toBe(550.0)
+        ->and($stored['months'][0]['last_year']['cost_of_goods'])->toBe(300.0)
+        ->and($stored['total'])->toBe($organisationView['total'])
+        ->and(GetProfitAndLoss::make()->handle($group, collect([$this->organisation]), Carbon::parse('2001-03-01'), Carbon::parse('2001-03-31'))['months'][0]['cost_of_goods'])->toBe(700.0);
+
+    DB::table('cost_of_goods_months')->where('organisation_id', $this->organisation->id)->where('month', '2001-03')->update(['org_amount' => 1]);
+    expect(GetProfitAndLoss::make()->handle($this->organisation, collect([$this->organisation]), Carbon::parse('2001-03-01'), Carbon::parse('2001-03-31'))['months'][0]['cost_of_goods'])->toBe(1.0);
 });
 
 test('profit and loss shows in the organisation accounting and in group financials, with its under construction banner data, only to those who may see it', function () {
@@ -604,4 +650,74 @@ test('payouts show a marketplace shop with its payouts, the commission kept and 
     } finally {
         DB::table('shops')->where('id', $this->shop->id)->update(['type' => $shopType->value]);
     }
+});
+
+test('group payment methods group each payment by method, take the method from the account when the payment has none, leave out refunds, bank fees and our own companies, and count customer balances apart', function () {
+    $group    = $this->organisation->group;
+    $currency = \App\Models\Helpers\Currency::where('code', 'ISK')->firstOrFail();
+    $checkout = \App\Actions\Accounting\OrgPaymentServiceProvider\StoreOrgPaymentServiceProviderAccount::make()->action(
+        $this->organisation,
+        \App\Models\Accounting\PaymentServiceProvider::where('code', 'checkout')->firstOrFail(),
+        ['code' => 'checkout'.random_int(1000, 9999), 'name' => 'Checkout methods']
+    );
+    $customer = StoreCustomer::make()->action($this->shop, Customer::factory()->definition());
+    $company  = StoreCustomer::make()->action($this->shop, Customer::factory()->definition());
+    DB::table('customers')->where('id', $company->id)->update(['as_organisation_id' => $this->organisation->id]);
+    $pay = function (float $amount, ?string $method, array $changes = [], ?Customer $payer = null) use ($checkout, $currency, $customer) {
+        $payment = \App\Actions\Accounting\Payment\StorePayment::make()->action($payer ?? $customer, $checkout, [
+            'amount' => $amount,
+            'status' => \App\Enums\Accounting\Payment\PaymentStatusEnum::SUCCESS,
+            'state'  => \App\Enums\Accounting\Payment\PaymentStateEnum::COMPLETED,
+        ]);
+        DB::table('payments')->where('id', $payment->id)->update(array_merge(['method' => $method, 'currency_id' => $currency->id, 'org_amount' => $amount, 'grp_amount' => $amount, 'date' => now()->subDays(40)], $changes));
+    };
+    $pay(600, 'card');
+    $pay(100, null);
+    $pay(80, 'card', ['sub_method' => 'American Express']);
+    $pay(200, 'klarna');
+    $pay(50, 'ideal');
+    $pay(50, 'p24');
+    $pay(300, 'account');
+    $pay(999, 'bank_fee');
+    $pay(999, 'card', ['type' => 'refund']);
+    $pay(999, 'card', ['state' => 'cancelled']);
+    $pay(999, 'card', ['date' => now()->subMonths(13)]);
+    $pay(400, 'card', [], $company);
+
+    $report = fn (array $filters = []) => \App\Actions\Accounting\Payment\UI\ShowGroupPaymentMethods::make()->handle($group, collect([$this->organisation]), array_merge(['currency' => 'ISK'], $filters));
+    $rows   = fn (array $filters = []) => collect($report($filters)['matrix']['rows'])->keyBy('key');
+    $matrix = $rows();
+
+    expect($matrix->keys()->all())->toBe(['amex', 'card', 'klarna', 'ideal', 'p24', 'online_total', 'all', 'account'])
+        ->and($matrix['card']['total']['amount'])->toEqual(700)
+        ->and($matrix['card']['total']['payments'])->toBe(2)
+        ->and($matrix['amex']['total']['amount'])->toEqual(80)
+        ->and($matrix['online_total']['total']['amount'])->toEqual(1080)
+        ->and($matrix['all']['total']['amount'])->toEqual(1080)
+        ->and($matrix['klarna']['total']['share'])->toEqual(18.5)
+        ->and($matrix['account']['total']['amount'])->toEqual(300)
+        ->and($matrix['account']['total']['share'])->toBeNull()
+        ->and($report()['matrix']['online_share']['total'])->toEqual(100)
+        ->and($report()['organisations'][0]['total'])->toEqual(1080)
+        ->and($report()['organisations'][0]['online'])->toEqual(1080)
+        ->and($report()['organisations'][0]['balance'])->toEqual(300)
+        ->and($report()['organisations'][0]['top'][0]['key'])->toBe('cards')
+        ->and($rows(['intercompany' => true])['card']['total']['amount'])->toEqual(1100)
+        ->and($rows(['months' => 24])['card']['total']['amount'])->toEqual(1699)
+        ->and($rows(['brand' => 'amex'])->keys()->all())->toBe(['amex', 'online_total', 'all'])
+        ->and(array_sum(array_column($report()['chart']['all'], array_search(now()->subDays(40)->setTimezone('Europe/Bratislava')->startOfWeek(\Carbon\CarbonInterface::MONDAY)->format('Y-m-d'), $report()['weeks']))))->toEqual(1080);
+
+    setPermissionsTeamId($group->id);
+    $admin = StoreGuest::make()->action($group, array_merge(Guest::factory()->definition(), ['positions' => []]))->getUser();
+    $admin->givePermissionTo(['financials', "accounting.{$this->organisation->id}.view"]);
+    $admin->refresh();
+    actingAs($admin);
+    get(route('grp.financials.payment_methods.index', ['currency' => 'ISK', 'org' => $this->organisation->slug]))
+        ->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->component('Org/Accounting/GroupPaymentMethods')
+            ->where('filters.organisation', $this->organisation->slug)
+            ->where('report.currency', $this->organisation->currency->code)
+            ->has('report.series', 8));
+    expect(collect(GetGroupNavigation::make()->handle($admin)['financials']['topMenu']['subSections'])->pluck('route.name')->all())->toContain('grp.financials.payment_methods.index');
 });

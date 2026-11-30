@@ -8,6 +8,7 @@
 
 namespace App\Actions\Accounting\Reports\IntrastatExportTimeSeries;
 
+use App\Actions\Dispatching\CrossDispatch\GetCrossDispatchExchange;
 use App\Enums\Accounting\Intrastat\IntrastatDeliveryTermsEnum;
 use App\Enums\Accounting\Intrastat\IntrastatNatureOfTransactionEnum;
 use App\Enums\Accounting\Intrastat\IntrastatTransportModeEnum;
@@ -22,6 +23,7 @@ use App\Models\Helpers\Country;
 use App\Models\SysAdmin\Organisation;
 use Carbon\Carbon;
 use Illuminate\Contracts\Queue\ShouldBeUniqueUntilProcessing;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use App\Actions\Traits\AsUniqueUntilProcessingAction;
 
@@ -67,7 +69,7 @@ class ProcessIntrastatExportTimeSeriesRecords implements ShouldBeUniqueUntilProc
     {
         $rawMetrics = DB::connection('aiku_no_sticky')->table('delivery_note_items as dni')
             ->join('delivery_notes as dn', 'dn.id', '=', 'dni.delivery_note_id')
-            ->joinSub(
+            ->leftJoinSub(
                 DB::connection('aiku_no_sticky')->table('product_has_org_stocks as phos')
                     ->join('products as p', 'p.id', '=', 'phos.product_id')
                     ->select(
@@ -85,6 +87,7 @@ class ProcessIntrastatExportTimeSeriesRecords implements ShouldBeUniqueUntilProc
                 'dni.org_stock_id'
             )
             ->leftJoin('transactions as t', 't.id', '=', 'dni.transaction_id')
+            ->leftJoin('products as ordered', fn ($join) => $join->on('ordered.id', '=', 't.model_id')->where('t.model_type', 'Product')->whereColumn('t.organisation_id', '!=', 'dn.organisation_id'))
             ->leftJoin('invoices as inv', 'inv.id', '=', 't.invoice_id')
             ->leftJoin('tax_categories as tc', 'tc.id', '=', 't.tax_category_id')
             ->join('countries as c', 'c.id', '=', 'dn.delivery_country_id')
@@ -93,13 +96,15 @@ class ProcessIntrastatExportTimeSeriesRecords implements ShouldBeUniqueUntilProc
             ->where('dn.state', DeliveryNoteStateEnum::DISPATCHED)
             ->whereIn('dn.delivery_country_id', $euCountryIds)
             ->whereBetween('dn.dispatched_at', [$from, $to])
+            ->whereRaw("COALESCE(stock_products.tariff_code, NULLIF(ordered.tariff_code, '')) IS NOT NULL")
             ->select(
                 'dn.id as delivery_note_id',
                 'dn.type as delivery_note_type',
                 's.type as shop_type',
-                'stock_products.origin_country_id',
+                DB::raw('CASE WHEN stock_products.product_id IS NULL THEN ordered.origin_country_id ELSE stock_products.origin_country_id END as origin_country_id'),
+                's.organisation_id as shop_organisation_id',
                 'dn.dispatched_at',
-                'stock_products.tariff_code',
+                DB::raw('COALESCE(stock_products.tariff_code, ordered.tariff_code) as tariff_code'),
                 'dn.delivery_country_id as country_id',
                 'c.code as country_code',
                 't.tax_category_id',
@@ -111,11 +116,30 @@ class ProcessIntrastatExportTimeSeriesRecords implements ShouldBeUniqueUntilProc
                 'dni.quantity_dispatched',
                 DB::raw('COALESCE(NULLIF(dni.org_revenue_amount, 0), t.org_net_amount, 0) as org_revenue_amount'),
                 DB::raw('COALESCE(dni.estimated_picked_weight, 0) as item_weight'),
-                'stock_products.product_id'
+                DB::raw('COALESCE(stock_products.product_id, ordered.id) as product_id')
             )
             ->get();
 
+        $this->convertOtherCompaniesSales($rawMetrics, $organisation);
+
         $this->store($organisation, $frequency, $from, $to, $this->aggregate($rawMetrics, $frequency));
+    }
+
+    /**
+     * INI-484. A sale of another company shipped from this one's warehouse is declared here, but its amount is in the
+     * other company's currency: it is converted at the rate of the day it shipped.
+     *
+     * @param  Collection<int, object>  $rawMetrics
+     */
+    protected function convertOtherCompaniesSales(Collection $rawMetrics, Organisation $organisation): void
+    {
+        $sales      = $rawMetrics->where('shop_organisation_id', '!=', $organisation->id);
+        $currencies = Organisation::with('currency')->whereIn('id', $sales->pluck('shop_organisation_id')->unique())->get()->keyBy('id');
+
+        foreach ($sales->groupBy(fn ($sale) => $sale->shop_organisation_id.'|'.Carbon::parse($sale->dispatched_at)->toDateString()) as $sameDaySales) {
+            $exchange = GetCrossDispatchExchange::run($currencies[$sameDaySales->first()->shop_organisation_id]->currency, $organisation->currency, $sameDaySales->first()->dispatched_at);
+            $sameDaySales->each(fn ($sale) => $sale->org_revenue_amount *= $exchange);
+        }
     }
 
     /**

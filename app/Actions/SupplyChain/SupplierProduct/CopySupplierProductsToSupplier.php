@@ -7,6 +7,7 @@ use App\Actions\Helpers\CurrencyExchange\GetCurrencyExchange;
 use App\Actions\Inventory\OrgStockHasOrgSupplierProduct\AttachOrgSupplierProductToOrgStock;
 use App\Actions\OrgAction;
 use App\Actions\Procurement\WithAgentOrganisation;
+use App\Actions\SupplyChain\Supplier\GetSupplierOptionFields;
 use App\Enums\SupplyChain\SupplierProduct\SupplierProductStateEnum;
 use App\Models\Goods\Stock;
 use App\Models\Goods\StockHasSupplierProduct;
@@ -394,14 +395,14 @@ class CopySupplierProductsToSupplier extends OrgAction
     }
 
     /**
-     * @return array<int, array{id: int, agent_id: int, label: string, number_products: int, company_name: string|null, contact_name: string|null}>
+     * @return array<int, array{id: int, agent_id: int, code: string, label: string, nickname: string|null, number_products: int, company_name: string|null, contact_name: string|null, product_codes: string}>
      */
     public function getCopyTargetsProps(Supplier $supplier, ?User $user): array
     {
         $agentIds             = $this->getAccessibleAgents($user)->pluck('id');
         $includeFreeSuppliers = !$supplier->agent_id && $this->canEditFreeSuppliers($user);
 
-        return Supplier::where('group_id', $supplier->group_id)
+        $targets = Supplier::where('group_id', $supplier->group_id)
             ->where(function ($query) use ($agentIds, $includeFreeSuppliers) {
                 $query->whereIn('agent_id', $agentIds);
 
@@ -413,14 +414,17 @@ class CopySupplierProductsToSupplier extends OrgAction
             ->where('id', '!=', $supplier->id)
             ->withCount('supplierProducts')
             ->orderBy('code')
-            ->get(['id', 'agent_id', 'code', 'name', 'company_name', 'contact_name'])
+            ->get(['id', 'agent_id', 'code', 'name', 'company_name', 'contact_name']);
+
+        $optionFields = GetSupplierOptionFields::make()->handle($targets);
+
+        return $targets
             ->map(fn (Supplier $target) => [
                 'id'              => $target->id,
                 'agent_id'        => $target->agent_id ?? self::FREE_SUPPLIERS_KEY,
                 'number_products' => $target->supplier_products_count,
-                'label'           => $target->name && $target->name !== $target->code ? $target->code.' — '.$target->name : $target->code,
-                'company_name'    => $target->company_name,
-                'contact_name'    => $target->contact_name,
+                'label'           => $target->code.' — '.($target->nickname() ?? $target->officialName()),
+                ...$optionFields->get($target->id),
             ])
             ->all();
     }

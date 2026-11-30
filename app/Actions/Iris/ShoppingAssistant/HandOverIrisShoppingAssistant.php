@@ -8,6 +8,7 @@
 
 namespace App\Actions\Iris\ShoppingAssistant;
 
+use App\Actions\CRM\ShoppingAssistant\AskShoppingAssistant;
 use App\Actions\CRM\ShoppingAssistant\GetShoppingAssistantHandOverRoute;
 use App\Actions\CRM\ShoppingAssistant\GetShoppingAssistantSettings;
 use App\Actions\CRM\ShoppingAssistant\HandOverShoppingAssistantConversation;
@@ -65,12 +66,16 @@ class HandOverIrisShoppingAssistant extends IrisAction
         return [
             'conversation'     => ['sometimes', 'nullable', 'string', 'ulid'],
             'offer_message_id' => ['sometimes', 'nullable', 'integer'],
-            'message'          => ['sometimes', 'nullable', 'string', 'max:1000'],
+            'message'          => ['sometimes', 'nullable', 'string', 'max:'.AskShoppingAssistant::MAX_MESSAGE],
         ];
     }
 
     public function asController(ActionRequest $request): JsonResponse
     {
+        if (is_string($request->input('message'))) {
+            $request->merge(['message' => str_replace("\r\n", "\n", $request->input('message'))]);
+        }
+
         $this->initialisation($request);
 
         $customerId = $this->signedInCustomerId();

@@ -37,7 +37,8 @@ class GetStaffConversations
             })
             ->where(function ($query) use ($user) {
                 $query->whereNotNull('staff_conversations.last_message_at')
-                    ->orWhere('staff_conversations.created_by_user_id', $user->id);
+                    ->orWhere('staff_conversations.created_by_user_id', $user->id)
+                    ->orWhere(fn ($query) => $query->whereNotNull('staff_conversations.team_job_position_codes')->whereNull('me.left_at'));
             })
             ->select('staff_conversations.*')
             ->addSelect([
@@ -48,6 +49,11 @@ class GetStaffConversations
                     ->whereRaw('staff_messages.created_at > coalesce(me.last_read_at, ?)', ['1970-01-01'])
                     ->whereRaw('(me.left_at is null or staff_messages.created_at <= me.left_at)'),
                 'last_message_body' => StaffMessage::select('body')
+                    ->whereColumn('staff_conversation_id', 'staff_conversations.id')
+                    ->whereRaw('(me.left_at is null or staff_messages.created_at <= me.left_at)')
+                    ->latest('id')
+                    ->limit(1),
+                'last_message_is_voice' => StaffMessage::selectRaw('voice is not null')
                     ->whereColumn('staff_conversation_id', 'staff_conversations.id')
                     ->whereRaw('(me.left_at is null or staff_messages.created_at <= me.left_at)')
                     ->latest('id')

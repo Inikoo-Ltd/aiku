@@ -133,6 +133,9 @@ Route::middleware(
     Route::prefix("supply-chain")
         ->name("supply-chain.")
         ->group(__DIR__."/supply-chain.php");
+    Route::prefix("dropshipping")
+        ->name("dropshipping.")
+        ->group(__DIR__."/dropshipping.php");
     Route::prefix("masters")
         ->name("masters.")
         ->group(__DIR__."/masters.php");
@@ -170,6 +173,7 @@ Route::middleware(
             Route::get('/cash', [App\Actions\Accounting\BankBalance\UI\ShowCash::class, 'inGroup'])->name('cash.index');
             Route::get('/cash-flow', [App\Actions\Accounting\BankBalance\UI\ShowCashFlow::class, 'inGroup'])->name('cash_flow.index');
             Route::get('/payouts', [App\Actions\Accounting\BankTransaction\UI\ShowPayouts::class, 'inGroup'])->name('payouts.index');
+            Route::get('/payment-methods', App\Actions\Accounting\Payment\UI\ShowGroupPaymentMethods::class)->name('payment_methods.index');
             Route::get('/profit-and-loss', [App\Actions\Accounting\ProfitAndLoss\UI\ShowProfitAndLoss::class, 'inGroup'])->name('profit_and_loss.index');
             Route::prefix('payables')->name('payables.')->group(function () {
                 Route::get('/', [App\Actions\Accounting\Payables\ShowPayablesDashboard::class, 'inGroup'])->name('index');
@@ -262,6 +266,14 @@ Route::middleware(
     Route::prefix("chat")
         ->name("chat.")
         ->group(__DIR__."/chat.php");
+
+    Route::get("chat/staff/{path?}", \App\Actions\Chat\Staff\UI\RedirectLegacyStaffChat::class)
+        ->where("path", ".*")
+        ->name("chat.staff.legacy");
+
+    Route::prefix("vx")
+        ->name("chat.")
+        ->group(__DIR__."/verba.php");
 
     Route::prefix("tickets")
         ->name("tickets.")

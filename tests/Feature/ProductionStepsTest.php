@@ -245,6 +245,40 @@ test('a job carried after its pieces are made does not ask for the mix again, ev
         ->and((float) $carriedShrink->quantity_required)->toBe(40.0);
 });
 
+test('a job carried twice does not ask for a gram of mix left by rounding each part (HELP-4986)', function () {
+    $user = auth()->user();
+    ManufactureTaskSession::where('user_id', $user->id)->where('state', ManufactureTaskSessionStateEnum::OPEN)
+        ->update(['state' => ManufactureTaskSessionStateEnum::CLOSED, 'ended_at' => now()]);
+
+    $suffix     = rand(10000, 99999);
+    $mixTask    = StoreManufactureTask::make()->action($this->production, ['code' => 'MXT'.$suffix, 'name' => 'Mixing '.$suffix, 'is_piece_rate' => false, 'is_recorded_in_kg' => true]);
+    $makingTask = StoreManufactureTask::make()->action($this->production, ['code' => 'MKT'.$suffix, 'name' => 'Making '.$suffix, 'is_piece_rate' => true]);
+    $artefact   = StoreArtefact::make()->action($this->production, ['state' => \App\Enums\Production\Artefact\ArtefactStateEnum::ACTIVE->value, 'code' => 'ZST'.$suffix, 'name' => 'Steamer '.$suffix]);
+    $artefact->manufactureTasks()->sync([
+        $mixTask->id    => ['position' => 1, 'units_per_artefact' => 0.1385],
+        $makingTask->id => ['position' => 2, 'units_per_artefact' => 1],
+    ]);
+
+    $jobOrder = StoreJobOrder::make()->action($this->production, []);
+    $item     = StoreJobOrderItem::make()->action($jobOrder, ['artefact_id' => $artefact->id, 'quantity' => 800]);
+    ConfirmJobOrder::make()->action($jobOrder);
+    [$mix, $making] = $item->tasks()->orderBy('position')->get();
+
+    CloseManufactureTaskSession::make()->action(StartManufactureTaskSession::make()->action($user, $mix), ['quantity_made' => 110.8]);
+    CloseManufactureTaskSession::make()->action(StartManufactureTaskSession::make()->action($user, $making), ['quantity_made' => 174, 'outcome' => 'carry_over']);
+
+    $firstCarry = JobOrder::where('data->carried_from', $jobOrder->id)->firstOrFail()->jobOrderItems()->first();
+    [, $firstCarryMaking] = $firstCarry->tasks()->orderBy('position')->get();
+    CloseManufactureTaskSession::make()->action(StartManufactureTaskSession::make()->action($user, $firstCarryMaking), ['quantity_made' => 325, 'outcome' => 'carry_over']);
+
+    $lastCarry = JobOrder::where('data->carried_from', $jobOrder->id)->where('id', '!=', $firstCarry->job_order_id)->firstOrFail()->jobOrderItems()->first();
+    [$lastCarryMix] = $lastCarry->tasks()->orderBy('position')->get();
+
+    expect($lastCarry->quantity)->toBe(301)
+        ->and((float) $lastCarryMix->quantity_required)->toBe(0.0)
+        ->and($lastCarryMix->state)->toBe(JobOrderItemTaskStateEnum::DONE);
+});
+
 test('breaks belong to the artisan, last until they are finished and only their overlap is deducted from a session', function () {
     $this->artefact->manufactureTasks()->sync([
         $this->manufactureTask->id => ['position' => 1, 'units_per_artefact' => 1],
@@ -1192,9 +1226,10 @@ test('a mix with a batch size is asked and recorded in whole batches, rounded on
     expect($floorTask)->toMatchArray(['mix_batch_kg' => 50, 'quantity_required' => 94.1])
         ->and($floorTask['steps'][0])->toMatchArray(['unit' => 'kg', 'mix_batch_kg' => 50]);
 
-    $jobOrderMix = collect(get(route('grp.org.productions.show.operations.job-orders.show', [$this->organisation->slug, $this->production->slug, $mixA->jobOrder->slug]))
-        ->viewData('page')['props']['items'])->first()['tasks'][0];
-    expect($jobOrderMix)->toMatchArray(['quantity_required' => 54.1, 'unit' => 'kg', 'mix_batch_kg' => 50]);
+    $jobOrderLine = collect(get(route('grp.org.productions.show.operations.job-orders.show', [$this->organisation->slug, $this->production->slug, $mixA->jobOrder->slug]))
+        ->viewData('page')['props']['items'])->first();
+    expect($jobOrderLine['tasks'][0])->toMatchArray(['quantity_required' => 54.1, 'unit' => 'kg', 'mix_batch_kg' => 50])
+        ->and($jobOrderLine['whole_mixes'])->toBe(['mix_kg' => 50.0, 'pieces_per_mix' => 500, 'suggested_quantity' => null, 'shared' => true]);
 
     $session = StartManufactureTaskSession::make()->action($user, $mixA->refresh());
     expect(fn () => CloseManufactureTaskSession::make()->action($session, ['quantity_made' => 94.1]))->toThrow(ValidationException::class, 'whole batches of 50 kg');
@@ -2269,4 +2304,36 @@ test('maintenance shows only for job orders of flagged products, needs one of th
         ->and($artisan['non_productive']['activities']['maintenance'])->toEqual(0.5);
 
     $this->travelBack();
+});
+
+test('HELP-4937 a job raised after its mix was recorded counts the kg already recorded on it and does not ask for another mix', function () {
+    $user = $this->guest->getUser();
+    ManufactureTaskSession::where('user_id', $user->id)->where('state', ManufactureTaskSessionStateEnum::OPEN)
+        ->update(['state' => ManufactureTaskSessionStateEnum::CLOSED, 'ended_at' => now()]);
+
+    $suffix  = rand(10000, 99999);
+    $mixTask = StoreManufactureTask::make()->action($this->production, [
+        'code'              => 'MXR'.$suffix,
+        'name'              => 'Mixing '.$suffix,
+        'is_piece_rate'     => false,
+        'is_recorded_in_kg' => true,
+    ]);
+    $artefact = StoreArtefact::make()->action($this->production, ['state' => \App\Enums\Production\Artefact\ArtefactStateEnum::ACTIVE->value, 'code' => 'BR'.$suffix, 'name' => 'Bath bomb '.$suffix]);
+    $artefact->manufactureTasks()->sync([$mixTask->id => ['position' => 1, 'units_per_artefact' => 0.135]]);
+    \Pest\Laravel\post(route('grp.models.artefact.manufacture-task.attach', ['artefact' => $artefact->id]), ['manufacture_task_id' => $mixTask->id, 'position' => 1, 'units_per_artefact' => 0.135, 'mix_batch_kg' => 50])
+        ->assertSessionHasNoErrors();
+
+    $jobOrder = StoreJobOrder::make()->action($this->production, []);
+    $item     = StoreJobOrderItem::make()->action($jobOrder, ['artefact_id' => $artefact->id, 'quantity' => 200]);
+    ConfirmJobOrder::make()->action($jobOrder);
+    $mix = $item->tasks()->first();
+
+    CloseManufactureTaskSession::make()->action(StartManufactureTaskSession::make()->action($user, $mix), ['quantity_made' => 100]);
+    expect((float) $mix->refresh()->quantity_made)->toBe(27.0);
+
+    \App\Actions\Production\JobOrderItem\UpdateJobOrderItem::make()->action($item->refresh(), ['quantity' => 740]);
+
+    expect((float) $mix->refresh()->quantity_required)->toBe(99.9)
+        ->and((float) $mix->quantity_made)->toBe(99.9)
+        ->and($mix->state)->toBe(JobOrderItemTaskStateEnum::DONE);
 });

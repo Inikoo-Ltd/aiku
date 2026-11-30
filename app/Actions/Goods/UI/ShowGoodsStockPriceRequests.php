@@ -12,16 +12,24 @@ namespace App\Actions\Goods\UI;
 use App\Actions\Helpers\CurrencyExchange\GetCurrencyExchange;
 use App\Actions\Masters\MasterAsset\Hydrators\MasterAssetHydrateEffectiveCost;
 use App\Actions\OrgAction;
+use App\Actions\Procurement\PurchaseOrderTransaction\RepriceOpenPurchaseOrderTransactions;
+use App\Actions\SupplyChain\SupplierSubmission\DecideSupplierSubmission;
 use App\Enums\Masters\MasterAsset\MasterAssetTypeEnum;
 use App\Enums\Procurement\PurchaseOrder\PurchaseOrderStateEnum;
 use App\Enums\Procurement\PurchaseOrderTransaction\PurchaseOrderTransactionPriceQueryStateEnum;
 use App\Enums\Procurement\PurchaseOrderTransaction\PurchaseOrderTransactionStateEnum;
+use App\Enums\SupplyChain\SupplierSubmission\SupplierSubmissionStateEnum;
+use App\Enums\SupplyChain\SupplierSubmission\SupplierSubmissionTypeEnum;
 use App\Models\Goods\Stock;
+use App\Models\Helpers\Audit;
 use App\Models\Helpers\Currency;
 use App\Models\Masters\MasterAsset;
 use App\Models\Procurement\PurchaseOrderTransaction;
+use App\Models\SupplyChain\SupplierProduct;
+use App\Models\SupplyChain\SupplierSubmission;
 use App\Models\SysAdmin\User;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Lorisleiva\Actions\ActionRequest;
 use Lorisleiva\Actions\Concerns\AsAction;
@@ -47,14 +55,18 @@ class ShowGoodsStockPriceRequests extends OrgAction
 
     public function rules(): array
     {
-        return [];
+        return [
+            'price_ratio' => ['sometimes', 'nullable', 'numeric', 'gt:0', 'lt:100'],
+        ];
     }
 
     public function asController(Stock $stock, ActionRequest $request): array
     {
         $this->initialisationFromGroup(app('group'), $request);
 
-        return $this->handle($stock, $request->user());
+        $priceRatio = $this->validatedData['price_ratio'] ?? null;
+
+        return $this->handle($stock, $request->user(), $priceRatio !== null ? (float) $priceRatio : null);
     }
 
     /**
@@ -91,18 +103,26 @@ class ShowGoodsStockPriceRequests extends OrgAction
     }
 
     /**
-     * @return array{code: string, name: ?string, requests: array, new_price: ?array, master_products: array, can_edit_master_prices: bool}
+     * @return array{code: string, name: ?string, image: ?array, requests: array, supplier_price_changes: array, new_price: ?array, master_products: array, can_edit_master_prices: bool}
      */
-    public function handle(Stock $stock, User $user): array
+    /**
+     * A price ratio given here is the change just accepted in the dialog (new cost ÷ old cost): the margins and the
+     * suggested selling prices use it instead of the latest agent line.
+     */
+    public function handle(Stock $stock, User $user, ?float $priceRatio = null): array
     {
-        $newPriceLine = $this->newPriceLine($stock);
+        $newPriceLine = $priceRatio === null ? $this->newPriceLine($stock) : null;
+        $priceRatio ??= $newPriceLine ? $this->priceRatio($newPriceLine) : null;
+        $masterAssets = $this->masterAssets($stock);
 
         return [
             'code'                   => $stock->code,
             'name'                   => $stock->name,
-            'requests'               => $this->requests($stock, $user),
+            'image'                  => ($stock->image_id ? $stock : $stock->tradeUnits()->first())?->imageSources(160, 160),
+            'requests'               => $this->requests($stock, $user, $masterAssets),
+            'supplier_price_changes' => $this->supplierPriceChanges($stock, $user, $masterAssets),
             'new_price'              => $newPriceLine ? $this->newPrice($newPriceLine) : null,
-            'master_products'        => $this->masterProducts($stock, $newPriceLine ? $this->priceRatio($newPriceLine) : null),
+            'master_products'        => $this->masterProducts($masterAssets, $stock, $priceRatio),
             'can_edit_master_prices' => $user->authTo('masters.edit'),
         ];
     }
@@ -162,17 +182,24 @@ class ShowGoodsStockPriceRequests extends OrgAction
         ];
     }
 
-    private function requests(Stock $stock, User $user): array
+    /**
+     * @param  Collection<int, MasterAsset>  $masterAssets
+     */
+    private function requests(Stock $stock, User $user, Collection $masterAssets): array
     {
         $canUpdateSupplierCost = $user->authTo('supply-chain.edit');
 
-        return self::pendingQuery()
+        $transactions    = self::pendingQuery()
             ->whereHas('orgStock', fn (Builder $query) => $query->where('stock_id', $stock->id))
-            ->with(['purchaseOrder.organisation', 'purchaseOrder.agent', 'purchaseOrder.currency', 'purchaseOrder.parent', 'supplierProduct.supplier', 'priceQueriedBy', 'currency', 'orgStock'])
+            ->with(['purchaseOrder.organisation', 'purchaseOrder.agent', 'purchaseOrder.currency', 'purchaseOrder.parent', 'supplierProduct.supplier', 'supplierProduct.currency', 'priceQueriedBy', 'currency', 'orgStock'])
             ->orderBy('price_queried_at')
-            ->get()
-            ->map(function (PurchaseOrderTransaction $transaction) use ($user, $canUpdateSupplierCost) {
+            ->get();
+        $lastCostChanges = $this->lastCostChanges($transactions->pluck('supplierProduct')->filter());
+
+        return $transactions
+            ->map(function (PurchaseOrderTransaction $transaction) use ($user, $canUpdateSupplierCost, $stock, $masterAssets, $lastCostChanges) {
                 $purchaseOrder = $transaction->purchaseOrder;
+                $previousCost  = (float) ($transaction->price_query_previous_unit_cost ?? $transaction->unit_cost);
                 $canAnswer     = $user->authTo("procurement.$transaction->organisation_id.edit");
 
                 return [
@@ -195,6 +222,8 @@ class ShowGoodsStockPriceRequests extends OrgAction
                     'note'                     => $transaction->price_query_note,
                     'asked_by'                 => $transaction->priceQueriedBy?->contact_name ?: $transaction->priceQueriedBy?->username,
                     'asked_at'                 => $transaction->price_queried_at,
+                    'last_cost_change'         => $lastCostChanges[$transaction->supplier_product_id] ?? null,
+                    'master_costs_at_new_price' => $previousCost > 0 ? $this->costsAtPriceRatio($masterAssets, $stock, (float) $transaction->price_query_unit_cost / $previousCost) : [],
                     'can_update_supplier_cost' => $canAnswer && $canUpdateSupplierCost && $transaction->supplierProduct !== null,
                     'answer_route'             => $canAnswer ? [
                         'name'       => 'grp.models.purchase-order.transaction.price_change.answer',
@@ -210,15 +239,163 @@ class ShowGoodsStockPriceRequests extends OrgAction
             ->all();
     }
 
-    private function masterProducts(Stock $stock, ?float $priceRatio): array
+    /**
+     * Price and MOQ changes suppliers proposed on their portal for a supplier product of this stock, still waiting
+     * for a decision: the same states the Goods dashboard counts.
+     */
+    /**
+     * @param  Collection<int, MasterAsset>  $masterAssets
+     */
+    private function supplierPriceChanges(Stock $stock, User $user, Collection $masterAssets): array
     {
-        $effectiveCost = MasterAssetHydrateEffectiveCost::make();
+        $supplierSubmissions = SupplierSubmission::query()
+            ->where('group_id', $this->group->id)
+            ->where('type', SupplierSubmissionTypeEnum::PRICE_CHANGE)
+            ->whereIn('state', [SupplierSubmissionStateEnum::RECEIVED, SupplierSubmissionStateEnum::UNDER_REVIEW])
+            ->whereIn('supplier_product_id', DB::table('stock_has_supplier_products')->where('stock_id', $stock->id)->select('supplier_product_id'))
+            ->with(['supplier', 'supplierProduct.currency'])
+            ->orderBy('submitted_at')
+            ->get();
+        $lastCostChanges     = $this->lastCostChanges($supplierSubmissions->pluck('supplierProduct')->filter());
 
+        return $supplierSubmissions
+            ->map(function (SupplierSubmission $supplierSubmission) use ($user, $stock, $masterAssets, $lastCostChanges) {
+                $supplierProduct = $supplierSubmission->supplierProduct;
+                $data            = $supplierSubmission->data ?? [];
+                $canDecide       = $supplierProduct !== null && DecideSupplierSubmission::canDecide($user, $supplierSubmission);
+
+                return [
+                    'id'                   => $supplierSubmission->id,
+                    'state'                => $supplierSubmission->state->value,
+                    'supplier'             => $supplierSubmission->supplier?->name,
+                    'supplier_code'        => $supplierSubmission->supplier?->code,
+                    'code'                 => $supplierProduct?->code,
+                    'currency'             => $supplierProduct?->currency?->code,
+                    'cost'                 => $supplierProduct ? (float) $supplierProduct->cost : null,
+                    'proposed_cost'        => (float) ($data['proposed_price'] ?? 0),
+                    'units_per_carton'     => (float) ($supplierProduct?->units_per_carton ?: 1),
+                    'minimum_carton_order' => $supplierProduct?->minimum_carton_order,
+                    'proposed_moq'         => isset($data['moq']) ? (int) $data['moq'] : null,
+                    'effective_from'       => $data['effective_from'] ?? null,
+                    'effective_until'      => $data['effective_until'] ?? null,
+                    'reason'               => $data['reason'] ?? null,
+                    'submitted_at'         => $supplierSubmission->submitted_at,
+                    'last_cost_change'     => $lastCostChanges[$supplierSubmission->supplier_product_id] ?? null,
+                    'url'                  => route('grp.supply-chain.supplier_submissions.show', [$supplierSubmission->id]),
+                    'master_costs_at_new_price' => $supplierProduct && (float) $supplierProduct->cost > 0 ? $this->costsAtPriceRatio($masterAssets, $stock, (float) ($data['proposed_price'] ?? 0) / (float) $supplierProduct->cost) : [],
+                    'open_purchase_order_lines' => $canDecide ? $this->openPurchaseOrderLines($supplierProduct, $user, (float) ($data['proposed_price'] ?? 0)) : [],
+                    'decide_route'         => $canDecide ? [
+                        'name'       => 'grp.models.supplier_submission.decide',
+                        'parameters' => ['supplierSubmission' => $supplierSubmission->id],
+                        'method'     => 'post',
+                    ] : null,
+                ];
+            })
+            ->values()
+            ->all();
+    }
+
+    /**
+     * When each supplier product's cost last changed, from its audit trail. The cost brought over from Aurora (and the
+     * cost a product was created with) is a known starting point, not a change. Until 13 Nov 2026 the Aurora sync
+     * changed costs without an audit, so a cost that no longer matches the last known one is shown as changed some
+     * time after that point. A change made together with the currency has no meaningful percentage.
+     *
+     * @param  Collection<int, SupplierProduct>  $supplierProducts
+     * @return array<int, array{changed_at: ?string, changed_after: ?string, old_cost: ?float, new_cost: ?float, currency: ?string, since: ?string}>
+     */
+    private function lastCostChanges(Collection $supplierProducts): array
+    {
+        $supplierProducts = $supplierProducts->unique('id')->keyBy('id');
+        if ($supplierProducts->isEmpty()) {
+            return [];
+        }
+
+        $costAudits = Audit::query()
+            ->where('auditable_type', (new SupplierProduct())->getMorphClass())
+            ->whereIn('auditable_id', $supplierProducts->keys())
+            ->whereIn('event', ['created', 'migration', 'updated'])
+            ->whereRaw("new_values->>'cost' is not null")
+            ->orderByDesc('created_at')
+            ->orderByDesc('id')
+            ->get(['id', 'auditable_id', 'event', 'created_at', 'old_values', 'new_values'])
+            ->groupBy('auditable_id');
+
+        return $supplierProducts->map(function (SupplierProduct $supplierProduct) use ($costAudits) {
+            $audits       = $costAudits->get($supplierProduct->id, collect());
+            $lastKnown    = $audits->first();
+            $lastChange   = $audits->first(fn (Audit $audit) => $audit->event === 'updated'
+                && isset($audit->old_values['cost'])
+                && (float) $audit->old_values['cost'] !== (float) $audit->new_values['cost']);
+            $currentCost  = (float) $supplierProduct->cost;
+            $currency     = $supplierProduct->currency?->code;
+
+            if ($lastKnown && (float) $lastKnown->new_values['cost'] !== $currentCost) {
+                return [
+                    'changed_at'    => null,
+                    'changed_after' => $lastKnown->created_at?->toIso8601String(),
+                    'old_cost'      => (float) $lastKnown->new_values['cost'],
+                    'new_cost'      => $currentCost,
+                    'currency'      => $currency,
+                    'since'         => null,
+                ];
+            }
+
+            if ($lastChange) {
+                $changedCurrency = array_key_exists('currency_id', $lastChange->new_values ?? []);
+
+                return [
+                    'changed_at'    => $lastChange->created_at?->toIso8601String(),
+                    'changed_after' => null,
+                    'old_cost'      => $changedCurrency ? null : (float) $lastChange->old_values['cost'],
+                    'new_cost'      => $changedCurrency ? null : (float) $lastChange->new_values['cost'],
+                    'currency'      => $currency,
+                    'since'         => null,
+                ];
+            }
+
+            $firstKnown = $audits->last();
+
+            return [
+                'changed_at'    => null,
+                'changed_after' => null,
+                'old_cost'      => null,
+                'new_cost'      => null,
+                'currency'      => $currency,
+                'since'         => ($firstKnown?->event === 'migration' ? $firstKnown->created_at : $supplierProduct->created_at)?->toIso8601String(),
+            ];
+        })->all();
+    }
+
+    /**
+     * @return array<int, array{id: int, organisation: string, reference: string, state: string, url: string, quantity_ordered: float, unit_cost: float}>
+     */
+    private function openPurchaseOrderLines(SupplierProduct $supplierProduct, User $user, float $proposedCost): array
+    {
+        return RepriceOpenPurchaseOrderTransactions::repriceableLines($supplierProduct, $proposedCost, $user)
+            ->map(fn (PurchaseOrderTransaction $transaction) => [
+                'id'               => $transaction->id,
+                'organisation'     => $transaction->purchaseOrder->organisation->code,
+                'reference'        => $transaction->purchaseOrder->reference,
+                'state'            => $transaction->purchaseOrder->state->value,
+                'url'              => route('grp.org.procurement.purchase_orders.show', [$transaction->purchaseOrder->organisation->slug, $transaction->purchaseOrder->slug]),
+                'quantity_ordered' => (float) $transaction->quantity_ordered,
+                'unit_cost'        => (float) $transaction->unit_cost,
+            ])
+            ->values()
+            ->all();
+    }
+
+    /**
+     * @return Collection<int, MasterAsset>
+     */
+    private function masterAssets(Stock $stock): Collection
+    {
         return MasterAsset::query()
             ->whereHas('stocks', fn (Builder $query) => $query->where('stocks.id', $stock->id))
             ->where('type', MasterAssetTypeEnum::PRODUCT)
             ->where('status', true)
-            ->with(['masterShop', 'masterFamily', ...($priceRatio !== null ? ['tradeUnits.orgStocks'] : [])])
+            ->with(['masterShop', 'masterFamily', 'tradeUnits.orgStocks'])
             ->addSelect([
                 'stocks_in_product' => DB::table('master_asset_has_stocks')
                     ->selectRaw('count(distinct stock_id)')
@@ -230,6 +407,39 @@ class ShowGoodsStockPriceRequests extends OrgAction
             ])
             ->get()
             ->sortBy(fn (MasterAsset $masterAsset) => [(int) $masterAsset->stocks_in_product > 1, $masterAsset->code])
+            ->values();
+    }
+
+    /**
+     * The cost of each master product once this stock is bought at old cost × ratio, as the dialog shows it, so the
+     * selling prices it suggests before and after an answer are the same.
+     *
+     * @param  Collection<int, MasterAsset>  $masterAssets
+     * @return array<int, float>
+     */
+    private function costsAtPriceRatio(Collection $masterAssets, Stock $stock, ?float $priceRatio): array
+    {
+        if ($priceRatio === null || $priceRatio <= 0 || $priceRatio === 1.0) {
+            return [];
+        }
+
+        $effectiveCost = MasterAssetHydrateEffectiveCost::make();
+
+        return $masterAssets
+            ->mapWithKeys(fn (MasterAsset $masterAsset) => [$masterAsset->id => $effectiveCost->costWithStockPriceChange($masterAsset, $stock->id, $priceRatio)])
+            ->filter(fn (?float $cost) => $cost !== null)
+            ->map(fn (float $cost) => round($cost, 2))
+            ->all();
+    }
+
+    /**
+     * @param  Collection<int, MasterAsset>  $masterAssets
+     */
+    private function masterProducts(Collection $masterAssets, Stock $stock, ?float $priceRatio): array
+    {
+        $effectiveCost = MasterAssetHydrateEffectiveCost::make();
+
+        return $masterAssets
             ->map(function (MasterAsset $masterAsset) use ($stock, $priceRatio, $effectiveCost) {
                 $exchanges           = collect($masterAsset->masterShop?->price_exchanges ?? []);
                 $mainCurrencies      = $exchanges->filter(fn (array $exchange) => $exchange['is_major'] ?? false)->keys()->values();

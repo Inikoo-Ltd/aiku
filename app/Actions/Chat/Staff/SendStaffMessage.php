@@ -8,6 +8,8 @@
 
 namespace App\Actions\Chat\Staff;
 
+use App\Actions\Chat\Staff\Home\QuickEditStaffMessageStory;
+use App\Actions\Chat\Staff\Voice\TranscribeStaffVoiceMessage;
 use App\Actions\Helpers\Media\StoreMediaFromFile;
 use App\Events\StaffMessageSent;
 use App\Http\Resources\Chat\StaffMessageResource;
@@ -23,7 +25,7 @@ class SendStaffMessage
     use AsAction;
 
     /**
-     * @param array{body?: string, parent_id?: int, image?: UploadedFile} $modelData
+     * @param array{body?: string, parent_id?: int, image?: UploadedFile, voice?: UploadedFile, voice_duration?: float} $modelData
      */
     public function handle(StaffConversation $conversation, User $sender, array $modelData): StaffMessage
     {
@@ -47,12 +49,33 @@ class SendStaffMessage
             $message->updateQuietly(['media_id' => $media->id]);
         }
 
+        $voice = ($modelData['voice'] ?? null) instanceof UploadedFile ? $modelData['voice'] : null;
+        if ($voice) {
+            $media = StoreMediaFromFile::run($message, [
+                'path'         => $voice->getPathName(),
+                'originalName' => $voice->getClientOriginalName(),
+                'extension'    => $voice->getClientOriginalExtension() ?: 'webm',
+                'checksum'     => md5_file($voice->getPathName()),
+            ], StaffMessage::VOICE_COLLECTION, 'voice');
+            $message->updateQuietly([
+                'media_id' => $media->id,
+                'voice'    => ['duration' => round((float) ($modelData['voice_duration'] ?? 0), 1), 'status' => StaffMessage::VOICE_TRANSCRIBING],
+            ]);
+        }
+
         $conversation->update(['last_message_at' => $message->created_at]);
         $conversation->participants()->newPivotStatement()->where('staff_conversation_id', $conversation->id)->update(['archived_at' => null]);
         $conversation->participants()->updateExistingPivot($sender->id, ['last_read_at' => $message->created_at->format(StaffConversation::PRECISE_DATE_FORMAT)]);
 
         StaffMessageSent::dispatch($message);
-        TranslateStaffMessage::dispatch($message->id);
+        if (QuickEditStaffMessageStory::isCandidate($message)) {
+            QuickEditStaffMessageStory::dispatch($message);
+        }
+        if ($voice) {
+            TranscribeStaffVoiceMessage::dispatch($message->id);
+        } else {
+            TranslateStaffMessage::dispatch($message->id);
+        }
 
         return $message;
     }
@@ -90,15 +113,17 @@ class SendStaffMessage
     public function rules(): array
     {
         return [
-            'body'      => ['required_without:image', 'nullable', 'string', 'max:5000'],
-            'image'     => ['required_without:body', 'nullable', 'image', 'max:10240'],
-            'parent_id' => ['sometimes', 'nullable', 'integer', 'exists:staff_messages,id'],
+            'body'           => ['required_without_all:image,voice', 'nullable', 'string', 'max:5000'],
+            'image'          => ['required_without_all:body,voice', 'nullable', 'image', 'max:10240'],
+            'voice'          => ['nullable', 'prohibits:image,body', 'file', 'mimetypes:'.implode(',', TranscribeStaffVoiceMessage::MIME_TYPES), 'max:'.TranscribeStaffVoiceMessage::MAX_KILOBYTES],
+            'voice_duration' => ['required_with:voice', 'nullable', 'numeric', 'min:0', 'max:'.(TranscribeStaffVoiceMessage::MAX_SECONDS + 5)],
+            'parent_id'      => ['sometimes', 'nullable', 'integer', 'exists:staff_messages,id'],
         ];
     }
 
     public function asController(StaffConversation $staffConversation, ActionRequest $request): StaffMessageResource
     {
-        $message = $this->handle($staffConversation, $request->user(), $request->validated() + ['image' => $request->file('image')]);
+        $message = $this->handle($staffConversation, $request->user(), $request->validated() + ['image' => $request->file('image'), 'voice' => $request->file('voice')]);
         $message->load(['user', 'translations', 'reactions', 'conversation', 'call.users']);
 
         return new StaffMessageResource($message);

@@ -33,6 +33,7 @@ use App\Models\Procurement\OrgAgent;
 use App\Models\Procurement\OrgSupplier;
 use App\Models\Procurement\OrgSupplierProduct;
 use App\Models\SupplyChain\Agent;
+use App\Models\SupplyChain\SupplierProduct;
 use App\Enums\SysAdmin\Organisation\OrganisationTypeEnum;
 use App\Models\SysAdmin\Organisation;
 use App\Services\QueryBuilder;
@@ -40,6 +41,8 @@ use Closure;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
 use App\Support\AgentOrganisationSelection;
@@ -82,8 +85,12 @@ class IndexOrgSupplierProducts extends OrgAction
             $query->where('org_supplier_products.organisation_id', $parent->id);
         }
 
+        if ($parent instanceof OrgSupplier) {
+            $query->where('supplier_products.supplier_id', $parent->supplier_id);
+        }
+
         $counts = $query
-            ->selectRaw('supplier_products.state, '.($selection ? 'count(*)' : 'count(distinct supplier_products.id)').' as total')
+            ->selectRaw('supplier_products.state, count(distinct supplier_products.id) as total')
             ->groupBy('supplier_products.state')
             ->pluck('total', 'supplier_products.state');
 
@@ -138,12 +145,16 @@ class IndexOrgSupplierProducts extends OrgAction
         }
 
         $organisationAgent = $this->getParentOrganisationAgent($parent);
+        $selection         = $parent instanceof OrgSupplier ? AgentOrganisationSelection::fromRequest(parameter: 'supplier') : null;
+        $orgSupplierIds    = $selection?->selectedRows()->pluck('id');
 
         if ($parent instanceof OrgAgent) {
             $queryBuilder->where('org_supplier_products.org_agent_id', $parent->id);
-        } elseif ($parent instanceof OrgSupplier && $selection = AgentOrganisationSelection::fromRequest(parameter: 'supplier')) {
-            $queryBuilder->whereIn('org_supplier_products.org_supplier_id', $selection->selectedRows()->pluck('id'))
-                ->leftJoin('organisations', 'organisations.id', 'org_supplier_products.organisation_id');
+        } elseif ($selection) {
+            $queryBuilder->whereIn('org_supplier_products.id', fn ($query) => $query->from('org_supplier_products')
+                ->whereIn('org_supplier_id', $orgSupplierIds)
+                ->groupBy('supplier_product_id')
+                ->selectRaw('min(id)'));
         } elseif ($parent instanceof OrgSupplier) {
             $queryBuilder->where('org_supplier_products.org_supplier_id', $parent->id);
         } elseif ($organisationAgent) {
@@ -156,9 +167,13 @@ class IndexOrgSupplierProducts extends OrgAction
             $queryBuilder->where('org_supplier_products.organisation_id', $parent->id);
         }
 
+        if ($parent instanceof OrgSupplier) {
+            $queryBuilder->where('supplier_products.supplier_id', $parent->supplier_id);
+        }
+
         $queryBuilder->select([
             'org_supplier_products.id',
-            'org_supplier_products.slug',
+            $selection ? 'supplier_products.slug' : 'org_supplier_products.slug',
             'org_supplier_products.supplier_product_id',
             'supplier_products.state',
             'supplier_products.code',
@@ -168,8 +183,18 @@ class IndexOrgSupplierProducts extends OrgAction
             'currencies.code as currency_code',
         ]);
 
-        if ($parent instanceof OrgSupplier && AgentOrganisationSelection::fromRequest(parameter: 'supplier')) {
-            $queryBuilder->addSelect('organisations.code as organisation_code');
+        if ($selection) {
+            $queryBuilder->addSelect('supplier_products.is_available as is_supplier_product_available');
+            $queryBuilder->selectSub(
+                fn ($query) => $query->from('org_supplier_products as buying_org_supplier_products')
+                    ->join('organisations', 'organisations.id', 'buying_org_supplier_products.organisation_id')
+                    ->whereColumn('buying_org_supplier_products.supplier_product_id', 'org_supplier_products.supplier_product_id')
+                    ->whereIn('buying_org_supplier_products.org_supplier_id', $orgSupplierIds)
+                    ->where('buying_org_supplier_products.is_available', true)
+                    ->whereRaw('supplier_products.is_available')
+                    ->selectRaw("string_agg(distinct organisations.code, ', ' order by organisations.code)"),
+                'available_organisations'
+            );
         }
 
         if (!$parent instanceof OrgSupplier) {
@@ -216,6 +241,7 @@ class IndexOrgSupplierProducts extends OrgAction
                     'suppliers.name as supplier_name',
                 ])
                 ->selectRaw('min(org_supplier_products.id) as id')
+                ->selectRaw('supplier_products.id as supplier_product_id')
                 ->selectRaw('supplier_products.slug as slug')
                 ->selectRaw('suppliers.slug as org_supplier_slug')
                 ->groupBy('supplier_products.id', 'currencies.code', 'suppliers.name', 'suppliers.slug');
@@ -226,9 +252,9 @@ class IndexOrgSupplierProducts extends OrgAction
         $groupCurrency = $parent->group->currency;
         $rates         = [];
 
-        return $queryBuilder
+        $orgSupplierProducts = $queryBuilder
             ->defaultSort('supplier_products.code')
-            ->allowedSorts($organisationAgent ? ['code', 'name', 'supplier_name', 'state', 'cost', 'internal_code', 'cbm', 'completeness', 'organisation_code'] : ['code', 'internal_code', 'name', 'supplier_name', 'state', 'cost', 'organisation_code'])
+            ->allowedSorts($organisationAgent ? ['code', 'name', 'supplier_name', 'state', 'cost', 'internal_code', 'cbm', 'completeness'] : ['code', 'internal_code', 'name', 'supplier_name', 'state', 'cost', 'available_organisations'])
             ->allowedFilters($organisationAgent ? [$globalSearch, ...$this->agentProductFilters()] : [$globalSearch])
             ->withPaginator($prefix, tableName: request()->route()->getName())
             ->withQueryString()
@@ -239,6 +265,109 @@ class IndexOrgSupplierProducts extends OrgAction
 
                 return $row;
             });
+
+        if ($selection) {
+            $this->addBuyingOrganisations($orgSupplierProducts, $orgSupplierIds);
+        }
+
+        $this->addImages($orgSupplierProducts);
+
+        return $orgSupplierProducts;
+    }
+
+    private function addImages(LengthAwarePaginator $orgSupplierProducts): void
+    {
+        $supplierProducts = SupplierProduct::query()
+            ->with(['image', 'tradeUnits' => fn ($query) => $query->whereNotNull('trade_units.image_id')->with('image')])
+            ->whereIn('id', $orgSupplierProducts->getCollection()->pluck('supplier_product_id')->filter()->unique())
+            ->get(['id', 'image_id'])
+            ->keyBy('id');
+
+        $orgSupplierProducts->getCollection()->transform(function ($row) use ($supplierProducts) {
+            $supplierProduct = $supplierProducts->get($row->supplier_product_id);
+            $imageOwner      = $supplierProduct?->tradeUnits->first() ?? ($supplierProduct?->image_id ? $supplierProduct : null);
+
+            $row->image_thumbnail = $imageOwner?->imageSources(120, 120);
+            $row->image_full      = $imageOwner?->image?->fullResolutionUrls();
+
+            return $row;
+        });
+    }
+
+    /**
+     * @param  Collection<int, int>  $orgSupplierIds
+     */
+    private function addBuyingOrganisations(LengthAwarePaginator $orgSupplierProducts, Collection $orgSupplierIds): void
+    {
+        $supplierProductIds = $orgSupplierProducts->getCollection()->pluck('supplier_product_id');
+
+        $buyingRows = OrgSupplierProduct::query()
+            ->with('organisation:id,code')
+            ->whereIn('org_supplier_id', $orgSupplierIds)
+            ->whereIn('supplier_product_id', $supplierProductIds)
+            ->orderBy('id')
+            ->get(['id', 'organisation_id', 'supplier_product_id', 'state', 'is_available']);
+
+        $linkedSkoCodes = DB::table('org_stock_has_org_supplier_products')
+            ->join('org_stocks', 'org_stocks.id', 'org_stock_has_org_supplier_products.org_stock_id')
+            ->whereIn('org_stock_has_org_supplier_products.org_supplier_product_id', $buyingRows->pluck('id'))
+            ->where('org_stock_has_org_supplier_products.status', true)
+            ->get(['org_stock_has_org_supplier_products.org_supplier_product_id', 'org_stocks.code'])
+            ->groupBy('org_supplier_product_id')
+            ->map(fn (Collection $links) => $links->pluck('code'));
+
+        $skoSuppliers = DB::table('org_stocks')
+            ->join('stock_has_supplier_products', 'stock_has_supplier_products.stock_id', 'org_stocks.stock_id')
+            ->join('org_stock_has_org_supplier_products', function ($join) {
+                $join->on('org_stock_has_org_supplier_products.org_stock_id', 'org_stocks.id')
+                    ->where('org_stock_has_org_supplier_products.status', true);
+            })
+            ->join('org_supplier_products as sko_org_supplier_products', 'sko_org_supplier_products.id', 'org_stock_has_org_supplier_products.org_supplier_product_id')
+            ->join('supplier_products as sko_supplier_products', 'sko_supplier_products.id', 'sko_org_supplier_products.supplier_product_id')
+            ->join('suppliers', 'suppliers.id', 'sko_supplier_products.supplier_id')
+            ->whereIn('stock_has_supplier_products.supplier_product_id', $supplierProductIds)
+            ->whereIn('org_stocks.organisation_id', $buyingRows->pluck('organisation_id')->unique())
+            ->whereNotIn('sko_org_supplier_products.org_supplier_id', $orgSupplierIds)
+            ->distinct()
+            ->get(['stock_has_supplier_products.supplier_product_id', 'org_stocks.organisation_id', 'org_stocks.code as sko_code', 'suppliers.code as supplier_code'])
+            ->groupBy(fn ($link) => $link->supplier_product_id.'-'.$link->organisation_id);
+
+        $user           = request()->user();
+        $canEditByOrgId = [];
+        $stateLabels    = OrgSupplierProductStateEnum::labels();
+        $buyingRows     = $buyingRows->groupBy('supplier_product_id');
+
+        foreach ($orgSupplierProducts->getCollection() as $row) {
+            $isSupplierProductAvailable = (bool) $row->is_supplier_product_available;
+
+            $row->buying_organisations = $buyingRows->get($row->supplier_product_id, collect())
+                ->groupBy('organisation_id')
+                ->map(function (Collection $organisationRows, int $organisationId) use ($row, $user, &$canEditByOrgId, $stateLabels, $linkedSkoCodes, $skoSuppliers, $isSupplierProductAvailable) {
+                    $shownRow                   = $organisationRows->firstWhere('is_available', true) ?? $organisationRows->first();
+                    $isOrganisationRowAvailable = $organisationRows->contains('is_available', true);
+
+                    return [
+                        'code'                          => $shownRow->organisation->code,
+                        'state'                         => ['value' => $shownRow->state, 'label' => $stateLabels[$shownRow->state] ?? $shownRow->state],
+                        'is_available'                  => $isSupplierProductAvailable && $isOrganisationRowAvailable,
+                        'is_organisation_row_available' => $isOrganisationRowAvailable,
+                        'is_supplier_product_available' => $isSupplierProductAvailable,
+                        'linked_sko_codes'              => $organisationRows->flatMap(fn (OrgSupplierProduct $organisationRow) => $linkedSkoCodes->get($organisationRow->id, collect()))->unique()->values()->all(),
+                        'sko_suppliers'                 => $skoSuppliers->get($row->supplier_product_id.'-'.$organisationId, collect())
+                            ->groupBy('sko_code')
+                            ->map(fn (Collection $links, string $skoCode) => ['sko_code' => $skoCode, 'supplier_codes' => $links->pluck('supplier_code')->unique()->sort()->values()->all()])
+                            ->values()
+                            ->all(),
+                        'org_supplier_product_ids'      => $organisationRows->pluck('id')->all(),
+                        'can_edit'                      => $canEditByOrgId[$organisationId] ??= $user->authTo("procurement.$organisationId.edit"),
+                    ];
+                })
+                ->sortBy('code', SORT_NATURAL | SORT_FLAG_CASE)
+                ->values()
+                ->all();
+
+            $row->availability_status = collect($row->buying_organisations)->contains('is_available', true) ? 'available' : 'unavailable';
+        }
     }
 
     private function addAgentProductFacts(QueryBuilder $queryBuilder, Agent $agent): void
@@ -299,6 +428,8 @@ class IndexOrgSupplierProducts extends OrgAction
                 ->withGlobalSearch()
                 ->withLabelRecord($parent instanceof Organisation && $parent->type === OrganisationTypeEnum::AGENT ? [__('Product'), __('Products')] : [__('Supplier Product'), __('Supplier Products')]);
 
+            $table->column(key: 'image_thumbnail', label: '', canBeHidden: false);
+
             $table->column(key: 'internal_code', label: $this->getParentOrganisationAgent($parent) ? __('Our code') : __('Product code'), canBeHidden: false, sortable: true);
 
             $table
@@ -310,7 +441,7 @@ class IndexOrgSupplierProducts extends OrgAction
             }
 
             if ($parent instanceof OrgSupplier && AgentOrganisationSelection::fromRequest(parameter: 'supplier')) {
-                $table->column(key: 'organisation_code', label: __('Organisation'), canBeHidden: false, sortable: true);
+                $table->column(key: 'available_organisations', label: __('Available organisations'), canBeHidden: false, sortable: true);
             }
 
             $table->column(key: 'state', label: __('State'), sortable: true);
@@ -457,6 +588,7 @@ class IndexOrgSupplierProducts extends OrgAction
                 'state_options' => $request->user()->authTo(GroupPermissionsEnum::SUPPLY_CHAIN_EDIT->value)
                     ? collect(SupplierProductStateEnum::labels())->map(fn ($label, $value) => ['value' => $value, 'label' => $label])->values()->all()
                     : null,
+                'organisation_state_options' => collect(OrgSupplierProductStateEnum::labels())->map(fn ($label, $value) => ['value' => $value, 'label' => $label])->values()->all(),
                 'link_group_sko_route' => $request->user()->authTo("procurement.{$this->organisation->id}.edit")
                     ? ['name' => 'grp.models.org.org_supplier_product.link_group_sko', 'parameters' => ['organisation' => $this->organisation->id]]
                     : null,

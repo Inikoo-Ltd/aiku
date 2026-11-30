@@ -20,6 +20,7 @@ use App\Actions\SysAdmin\User\UI\ShowSetNewPassword;
 use App\Actions\SysAdmin\User\UpdateUserPassword;
 use App\Actions\SysAdmin\User\UpdateUserPasswordViaEmail;
 use App\Actions\Procurement\PurchaseOrder\PdfPurchaseOrderLabels;
+use App\Actions\CRM\CustomerClaim\UI\ShowCustomerClaimSlip;
 use App\Actions\SupplyChain\SupplierPortalContact\SendSupplierPortalLink;
 use App\Actions\SupplyChain\SupplierPortalContact\UI\ShowSupplierPortalLogin;
 use App\Actions\SupplyChain\SupplierShareLink\UI\DownloadSupplierPortalFeedbackPhoto;
@@ -32,6 +33,7 @@ use App\Actions\SupplyChain\SupplierShareLink\UI\PdfSupplierPortalLabels;
 use App\Actions\SupplyChain\SupplierShareLink\UI\SearchSupplierPortal;
 use App\Actions\SupplyChain\SupplierShareLink\UI\ShowSupplierPortalPurchaseOrder;
 use App\Actions\SupplyChain\SupplierShareLink\UpdateSupplierPortalProfile;
+use App\Actions\SupplyChain\SupplierShareLink\StoreSupplierPortalOrderProposal;
 use App\Actions\SupplyChain\SupplierShareLink\StoreSupplierPortalPurchaseOrderDocument;
 use App\Actions\SupplyChain\SupplierShareLink\CompleteSupplierPortalPurchaseOrder;
 use App\Actions\SupplyChain\SupplierShareLink\UI\DownloadSupplierPortalPurchaseOrderDocument;
@@ -52,6 +54,18 @@ use Laravel\Passkeys\Http\Controllers\PasskeyRegistrationController;
 
 Route::post('redirect-unsubscribe/{encryptedDispatchedEmailID}', UnsubscribeMailshot::class)->name('one_click_unsubscribe');
 
+Route::prefix('meet/{staffMeeting}')->as('meet.')->where(['staffMeeting' => '[A-Za-z0-9]{24}'])
+    ->withoutMiddleware(LogUserRequestMiddleware::class)->group(function () {
+        Route::get('', \App\Actions\Chat\Staff\Meeting\ShowStaffMeeting::class)->middleware('throttle:staff-meeting')->name('show');
+        Route::post('join', \App\Actions\Chat\Staff\Meeting\JoinStaffMeeting::class)->middleware(['auth', 'two_fa', 'throttle:staff-meeting'])->name('join');
+        Route::post('knock', \App\Actions\Chat\Staff\Meeting\KnockOnStaffMeeting::class)->middleware(['throttle:staff-meeting', 'throttle:staff-meeting-knock'])->name('knock');
+        Route::prefix('guests/{guest}')->as('guests.')->where(['guest' => '[0-9A-HJKMNP-TV-Z]{26}'])->middleware('throttle:staff-meeting-guest')->group(function () {
+            Route::post('poll', \App\Actions\Chat\Staff\Meeting\PollStaffMeetingGuest::class)->name('poll');
+            Route::post('token', \App\Actions\Chat\Staff\Meeting\IssueStaffMeetingGuestToken::class)->middleware('throttle:staff-meeting-token')->name('token');
+            Route::post('leave', \App\Actions\Chat\Staff\Meeting\LeaveStaffMeetingAsGuest::class)->name('leave');
+        });
+    });
+
 Route::prefix('supplier-share/{token}')->as('supplier_share.')->where(['token' => '[A-Za-z0-9]{48}'])
     ->middleware(['throttle:supplier-share', 'supplier-portal-locale'])->withoutMiddleware(LogUserRequestMiddleware::class)->group(function () {
         Route::get('', ShowSupplierShare::class)->name('show');
@@ -62,6 +76,7 @@ Route::prefix('supplier-share/{token}')->as('supplier_share.')->where(['token' =
         Route::post('product-proposals/import', ImportSupplierPortalProductProposals::class)->middleware('throttle:supplier-portal-batch')->name('product_proposals.import');
         Route::post('submissions/{type}', StoreSupplierPortalSubmission::class)->middleware('throttle:supplier-portal-submit')->where('type', '[a-z_]+')->name('submit');
         Route::post('submissions/{submission}/update', [StoreSupplierPortalSubmission::class, 'inSubmission'])->middleware('throttle:supplier-portal-submit')->whereNumber('submission')->name('submission.update');
+        Route::post('order-proposals', StoreSupplierPortalOrderProposal::class)->middleware('throttle:supplier-portal-submit')->name('order_proposals.store');
         Route::post('profile', UpdateSupplierPortalProfile::class)->middleware('throttle:supplier-portal-submit')->name('profile.update');
         Route::post('agreement', AcceptSupplierAgreement::class)->middleware('throttle:supplier-portal-submit')->name('agreement.accept');
         Route::get('search', SearchSupplierPortal::class)->name('search');
@@ -84,6 +99,9 @@ Route::prefix('supplier-share/{token}')->as('supplier_share.')->where(['token' =
 
 Route::get('purchase-order-labels/{purchaseOrder:id}', PdfPurchaseOrderLabels::class)->middleware(['signed:relative', 'throttle:supplier-share'])
     ->withoutMiddleware(LogUserRequestMiddleware::class)->name('purchase_order_labels');
+
+Route::get('claim-slip/{customerClaim:ulid}', ShowCustomerClaimSlip::class)->middleware(['signed:relative', 'throttle:supplier-share'])
+    ->withoutMiddleware(LogUserRequestMiddleware::class)->name('customer_claim_slip');
 
 Route::prefix('supplier-login')->as('supplier_portal.')->middleware(['throttle:supplier-share', 'supplier-portal-locale'])->withoutMiddleware(LogUserRequestMiddleware::class)->group(function () {
     Route::get('', ShowSupplierPortalLogin::class)->name('login');

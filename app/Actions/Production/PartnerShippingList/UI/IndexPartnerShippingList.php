@@ -17,7 +17,9 @@ use App\Actions\OrgAction;
 use App\Actions\Production\Artisan\GetArtisanDepartments;
 use App\Actions\Production\Artefact\Label\DownloadArtefactLabelPdf;
 use App\Actions\Production\JobOrder\BatchedUnitsForDemand;
+use App\Actions\Production\JobOrder\GetJobOrdersDoneNotReceived;
 use App\Actions\Production\JobOrder\GetMadeIngredientShortfalls;
+use App\Actions\Production\PartnerShippingList\DismissToProduceItems;
 use App\Actions\Production\PartnerShippingList\GetMixesToPrepare;
 use App\Actions\Production\PartnerShippingList\GetProductionSurplusInPipeline;
 use App\Actions\Production\PartnerShippingList\GetMixJobOrders;
@@ -511,6 +513,7 @@ class IndexPartnerShippingList extends OrgAction
                 ->column(key: 'state', label: __('State'), canBeHidden: false, sortable: true)
                 ->column(key: 'job_order_reference', label: __('Job order'), canBeHidden: false)
                 ->column(key: 'created_at', label: __('Added'), canBeHidden: false, sortable: true)
+                ->column(key: 'action', label: '', canBeHidden: false, align: 'right')
                 ->defaultSort('-created_at');
         };
     }
@@ -601,6 +604,7 @@ class IndexPartnerShippingList extends OrgAction
 
         $this->hitchhikerCount = $byLane->get('hitchhiking', collect())->count();
         $this->attachLoosePieces($byLane->only(['producing', 'done'])->flatten(1));
+        $this->attachDoneNotReceived($byLane->get('done', collect()));
 
         $preparingItems = $byLane->get('preparing', collect());
         $backlogItems   = $byLane->get('backlog', collect());
@@ -725,6 +729,19 @@ class IndexPartnerShippingList extends OrgAction
 
         $jobItems->each(function ($item) use ($loose) {
             $item->loose_pieces = $loose->pull($item->job_order_id.'-'.$item->artefact_id, 0);
+        });
+    }
+
+    /** Days a finished card has waited to be received, past the production's limit (HELP-4941) */
+    private function attachDoneNotReceived(Collection $doneItems): void
+    {
+        if ($doneItems->isEmpty()) {
+            return;
+        }
+
+        $doneNotReceived = GetJobOrdersDoneNotReceived::run($this->production);
+        $doneItems->each(function ($item) use ($doneNotReceived) {
+            $item->done_not_received_days = $doneNotReceived->get($item->job_order_id)['artefacts'][$item->artefact_id] ?? null;
         });
     }
 
@@ -881,6 +898,18 @@ class IndexPartnerShippingList extends OrgAction
                 ->all()
         )->map(fn (Collection $labels) => $labels->pluck('run_sources')->flatten()->unique()->values()->all());
 
+        $recipeSteps = DB::table('artefacts_manufacture_tasks')
+            ->join('manufacture_tasks', 'manufacture_tasks.id', 'artefacts_manufacture_tasks.manufacture_task_id')
+            ->whereIn('artefacts_manufacture_tasks.artefact_id', Artefact::where('production_id', $this->production->id)->select('id'))
+            ->orderBy('artefacts_manufacture_tasks.position')
+            ->orderBy('artefacts_manufacture_tasks.id')
+            ->get(['artefacts_manufacture_tasks.id', 'artefacts_manufacture_tasks.artefact_id', 'artefacts_manufacture_tasks.label', 'manufacture_tasks.name'])
+            ->groupBy('artefact_id')
+            ->map(fn (Collection $steps) => $steps->map(fn ($step) => [
+                'id'   => $step->id,
+                'name' => $step->name.($step->label ? ' – '.$step->label : ''),
+            ])->values()->all());
+
         return [
             'reasons'                 => StoreManualJobOrder::REASONS,
             'periods_after_opening'   => TradeUnitBestBeforeEnum::periodAfterOpeningOptions(),
@@ -898,6 +927,7 @@ class IndexPartnerShippingList extends OrgAction
                     'artefacts.code',
                     'artefacts.name',
                     'artefacts.artefact_department_id',
+                    'artefacts.org_stock_id',
                     'org_stocks.packed_in',
                     'org_stocks.quantity_available as stock_available',
                     'stocks.gross_weight',
@@ -916,6 +946,8 @@ class IndexPartnerShippingList extends OrgAction
                     'gross_weight'    => $artefact->gross_weight ? (int) $artefact->gross_weight : null,
                     'on_board'        => (int) $artefact->on_board,
                     'run_sources'     => $runSources->get($artefact->id, []),
+                    'org_stock_id'    => $artefact->org_stock_id,
+                    'steps'           => $recipeSteps->get($artefact->id, []),
                     'shelf_life'      => Artefact::resolveShelfLife(
                         json_decode($artefact->settings ?? 'null', true),
                         json_decode($artefact->family_data ?? 'null', true),
@@ -1011,6 +1043,7 @@ class IndexPartnerShippingList extends OrgAction
                 'mixJobOrders' => $this->groupBy === 'mixes' ? GetMixJobOrders::run($this->production) : null,
                 'data'         => $items,
                 'manualJobOrder' => Inertia::optional(fn () => $this->getManualJobOrderOptions()),
+                'canDismiss'   => DismissToProduceItems::isAllowed($request->user(), $this->production),
                 'canCreateJobOrder' => $request->user()->authTo([
                     'org-supervisor.'.$this->organisation->id,
                     "productions_operations.{$this->production->id}.orchestrate",

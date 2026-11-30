@@ -8,11 +8,11 @@
 
 namespace App\Actions\Retina\UI\SysAdmin;
 
+use App\Actions\CRM\Customer\CompanyIdLabels;
 use App\Actions\CRM\Customer\PdfCustomerLetterOfAuthorisation;
 use App\Actions\Helpers\Country\UI\GetAddressData;
 use App\Actions\RetinaAction;
 use App\Actions\Retina\SysAdmin\UpdateRetinaCustomer;
-use Illuminate\Support\Str;
 use App\Enums\Catalogue\Shop\ShopTypeEnum;
 use App\Enums\Helpers\Tag\TagScopeEnum;
 use App\Http\Resources\Helpers\AddressFormFieldsResource;
@@ -50,6 +50,9 @@ class ShowRetinaAccountManagement extends RetinaAction
         $showInterests = Tag::where('shop_id', $this->shop->id)
             ->whereNotIn('scope', [TagScopeEnum::SYSTEM_CUSTOMER, TagScopeEnum::ADMIN_CUSTOMER])->count() > 0;
 
+        $companyIdLabels = CompanyIdLabels::for($customer->shop, $customer->address?->country_code);
+        $altLabel        = CompanyIdLabels::customerAltLabel($customer);
+
         return Inertia::render(
             'EditModel',
             [
@@ -79,6 +82,18 @@ class ShowRetinaAccountManagement extends RetinaAction
                                 'label'  => __('Contact'),
                                 'icon'   => 'fa-light fa-address-book',
                                 'fields' => [
+                                    'image'            => [
+                                        'type'        => 'avatar',
+                                        'label'       => __('Photo'),
+                                        'options'     => ['size' => 'small'],
+                                        'value'       => !blank($request->user()->image_id)
+                                            ? $request->user()->imageSources(320, 320)
+                                            : ['original' => '/retina-default-user.svg'],
+                                        'updateRoute' => [
+                                            'name'       => 'retina.models.profile.update',
+                                            'parameters' => []
+                                        ],
+                                    ],
                                     'contact_name'     => [
                                         'type'  => 'input',
                                         'label' => __('Contact Name'),
@@ -127,7 +142,7 @@ class ShowRetinaAccountManagement extends RetinaAction
                                     ],
                                     'tax_number'       => [
                                         'type'          => 'tax_number',
-                                        'label'         => __('Tax number'),
+                                        'label'         => $companyIdLabels['vat'],
                                         'value'         => $customer->taxNumber ? TaxNumberResource::make($customer->taxNumber)->getArray() : null,
                                         'country'       => $customer->address->country_code,
                                         'options'       => [
@@ -149,20 +164,21 @@ class ShowRetinaAccountManagement extends RetinaAction
                                     ],
                                     'identity_document_number' => [
                                         'type'          => 'input',
-                                        'label'         => data_get($customer->shop->settings, 'customer.identity_document_number') ?? __('Identity document number').'/'.__('Registration number'),
+                                        'label'         => $companyIdLabels['id'],
                                         'value'         => $customer->identity_document_number
                                     ],
                                     'identity_document_number_alt' => [
                                         'type'          => 'input',
-                                        'label'         => data_get($customer->shop->settings, 'customer.identity_document_number_alt') ?? __('Identity document number Alt').'/'.__('Registration number Alt'),
+                                        'hidden'        => $altLabel === null,
+                                        'label'         => $altLabel ?? '',
                                         'value'         => $customer->identity_document_number_alt
                                     ],
                                     'peppol_dic' => [
                                         'type'        => 'input',
-                                        'hidden'      => !UpdateRetinaCustomer::needsPeppolDic($customer),
-                                        'label'       => __('DIČ for e-invoices'),
-                                        'information' => __('Your 10-digit tax identification number (DIČ). We send your invoices to it as Peppol e-invoices, so please double-check it: a wrong number sends your invoices to another company.'),
-                                        'value'       => $customer->peppol_id ? Str::after($customer->peppol_id, ':') : null,
+                                        'hidden'      => !UpdateRetinaCustomer::showsDicField($customer),
+                                        'label'       => __('DIČ'),
+                                        'information' => __('Your 10-digit tax identification number (DIČ). We send your invoices to it as Peppol e-invoices, so please double-check it: a wrong number sends your invoices to another company. With a valid Slovak VAT number, the DIČ in it is used.'),
+                                        'value'       => UpdateRetinaCustomer::dicFor($customer),
                                     ],
                                 ]
                             ],

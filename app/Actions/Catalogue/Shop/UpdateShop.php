@@ -8,11 +8,16 @@
 
 namespace App\Actions\Catalogue\Shop;
 
+use App\Actions\Ordering\Order\CheckClaimCompensation;
+use App\Actions\Inventory\OrgStock\Hydrators\OrgStockHydrateProductsInOtherShops;
+use App\Actions\Catalogue\Product\Hydrators\HydrateProductsStockFromOtherWarehouses;
+use App\Actions\Ordering\Order\UpdateState\RerouteOrderHeldForOtherWarehouse;
 use App\Actions\CRM\Appointment\Zoom\ZoomClient;
 use App\Actions\Catalogue\Shop\External\Faire\UpdateShippingFaireOrder;
 use App\Actions\Retina\Dropshipping\Portfolio\ZentradaWebApi;
 use App\Models\Helpers\Country;
 use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Facades\DB;
 use Throwable;
 use App\Actions\CRM\Appointment\Widget\EnableShopAppointmentWidget;
 use App\Actions\Chat\Widget\EnableShopChatWidget;
@@ -106,16 +111,33 @@ class UpdateShop extends OrgAction
         'allowance_floor'      => 'float',
         'allowance_share'      => 'float',
         'max_claims_in_window' => 'int',
+        'claim_days'           => 'int',
+        'reply_hours'          => 'int',
     ];
+
+    /**
+     * INI-485: a shop may not count other warehouses until orders can be sent there (step 7) and management decides to go live.
+     */
+    public const bool STOCK_FROM_OTHER_WAREHOUSES_IS_LIVE = false;
 
     public function afterValidator(Validator $validator, ActionRequest $request): void
     {
+        if (!self::STOCK_FROM_OTHER_WAREHOUSES_IS_LIVE && !empty($this->get('stock_from_other_warehouses'))) {
+            $validator->errors()->add('stock_from_other_warehouses', self::stockFromOtherWarehousesNotLiveMessage());
+        }
+
         if (!$this->asAction && collect(array_keys(self::CLAIM_SETTINGS))->contains(fn (string $setting) => $request->has("claims_$setting")) && !$request->user()->authTo('org-admin.' . $this->shop->organisation_id)) {
             $validator->errors()->add('claims_self_service', __('Only organisation admins can change the claim settings.'));
         }
 
         if (!$this->asAction && $request->has('faire_order_from_days') && !$request->user()->authTo('org-admin.' . $this->shop->organisation_id)) {
             $validator->errors()->add('faire_order_from_days', __('Only organisation admins can change the days to dispatch.'));
+        }
+
+        $stockElsewhereKey = collect(['stock_from_other_warehouses', ...array_map(fn (string $key) => "stock_elsewhere_$key", array_keys(Shop::STOCK_ELSEWHERE_DEFAULTS))])
+            ->first(fn (string $key) => $request->has($key));
+        if (!$this->asAction && $stockElsewhereKey && !$request->user()->authTo(['organisations.edit', 'org-admin.' . $this->shop->organisation_id])) {
+            $validator->errors()->add($stockElsewhereKey, __('Only organisation admins can change how this shop uses the warehouses of other companies.'));
         }
     }
 
@@ -130,6 +152,8 @@ class UpdateShop extends OrgAction
         $originalEnableChat              = Arr::get($shop->settings ?? [], 'chat.enable_chat');
         $originalChatEnabled             = (bool) Arr::get($shop->settings ?? [], 'chat.enabled', ShopPermissionsEnum::shopHasChat($shop));
 
+        $originalStockFromOtherWarehouses   = Shop::wellFormedStockFromOtherWarehouses(Arr::get($shop->settings ?? [], 'stock_from_other_warehouses'));
+        $originalStockElsewhereMarksNew     = $shop->stockElsewhereSetting('marks_new');
         $originalPackagingAndInsertsEnabled = (bool) Arr::get($shop->settings ?? [], 'packaging_and_inserts.enabled', false);
 
         /* Read off the shop rather than the payload because the two callers name these
@@ -244,6 +268,12 @@ class UpdateShop extends OrgAction
             data_set($modelData, 'settings.preview_languages', array_values(array_unique(array_map('intval', Arr::pull($modelData, 'preview_languages') ?? []))));
         }
 
+        if (Arr::has($modelData, 'settings.enabled_languages') || Arr::has($modelData, 'settings.preview_languages')) {
+            $enabledLanguages = Arr::get($modelData, 'settings.enabled_languages', Arr::get($shop->settings ?? [], 'enabled_languages', []));
+            $previewLanguages = Arr::get($modelData, 'settings.preview_languages', Arr::get($shop->settings ?? [], 'preview_languages', []));
+            data_set($modelData, 'settings.preview_languages', array_values(array_diff(array_map('intval', $previewLanguages ?? []), array_map('intval', $enabledLanguages ?? []))));
+        }
+
         if (Arr::has($modelData, 'display_currencies')) {
             data_set($modelData, 'settings.display_currencies', array_values(array_diff(array_unique(Arr::pull($modelData, 'display_currencies') ?? []), [$shop->currency->code])));
         }
@@ -282,6 +312,20 @@ class UpdateShop extends OrgAction
 
         if (Arr::has($modelData, 'packaging_and_inserts_enabled')) {
             data_set($modelData, 'settings.packaging_and_inserts.enabled', (bool) Arr::pull($modelData, 'packaging_and_inserts_enabled'));
+        }
+
+        foreach (array_keys(Shop::STOCK_ELSEWHERE_DEFAULTS) as $stockElsewhereSetting) {
+            if (Arr::has($modelData, "stock_elsewhere_$stockElsewhereSetting")) {
+                $value = Arr::pull($modelData, "stock_elsewhere_$stockElsewhereSetting");
+                data_set($modelData, "settings.stock_elsewhere.$stockElsewhereSetting", $stockElsewhereSetting === 'marks_new' ? (bool) $value : $value);
+            }
+        }
+
+        if (Arr::has($modelData, 'stock_from_other_warehouses')) {
+            data_set($modelData, 'settings.stock_from_other_warehouses', array_map(
+                fn (array $entry) => ['organisation_id' => (int) $entry['organisation_id'], 'safety_margin' => (int) $entry['safety_margin']],
+                array_values(Arr::pull($modelData, 'stock_from_other_warehouses') ?? [])
+            ));
         }
 
         foreach (self::zentradaSettingFields() as $field => $cast) {
@@ -417,11 +461,6 @@ class UpdateShop extends OrgAction
             data_set($modelData, 'settings.catalog.related_product_follow_master', Arr::pull($modelData, 'related_product_follow_master'));
         }
 
-        if (Arr::has($modelData, 'assistant_questions_user_id')) {
-            $guruId = Arr::pull($modelData, 'assistant_questions_user_id');
-            data_set($modelData, 'settings.assistant_questions.user_id', $guruId ? (int) $guruId : null);
-        }
-
         if (Arr::has($modelData, 'shopkeeper_in_charge_id')) {
             data_set($modelData, 'settings.catalog.shopkeeper_in_charge_id', Arr::pull($modelData, 'shopkeeper_in_charge_id'));
         }
@@ -450,6 +489,10 @@ class UpdateShop extends OrgAction
         }
 
         // Stock on Iris
+
+        if (Arr::has($modelData, 'send_orders_before_filled')) {
+            data_set($modelData, 'settings.orders.send_before_filled', (bool)Arr::pull($modelData, 'send_orders_before_filled'));
+        }
 
         if (Arr::has($modelData, 'allow_stocks_to_be_shown_on_iris')) {
             data_set($modelData, 'settings.catalog.allow_stocks_to_be_shown_on_iris', Arr::pull($modelData, 'allow_stocks_to_be_shown_on_iris'));
@@ -657,6 +700,10 @@ class UpdateShop extends OrgAction
 
         if (Arr::exists($modelData, 'chat_email_split_new_threads')) {
             data_set($modelData, 'settings.chat.email_split_new_threads', (bool) Arr::pull($modelData, 'chat_email_split_new_threads'));
+        }
+
+        if (Arr::exists($modelData, 'chat_instant_drafts')) {
+            data_set($modelData, 'settings.chat.instant_drafts', (bool) Arr::pull($modelData, 'chat_instant_drafts'));
         }
 
         if (Arr::exists($modelData, 'chat_email_offline_replies')) {
@@ -870,6 +917,23 @@ class UpdateShop extends OrgAction
         }
 
         $shop    = $this->update($shop, $modelData, ['data', 'settings']);
+
+        if (Arr::has($modelData, 'settings.stock_elsewhere.marks_new') && $shop->stockElsewhereSetting('marks_new') !== $originalStockElsewhereMarksNew) {
+            DB::afterCommit(fn () => HydrateProductsStockFromOtherWarehouses::dispatch($shop));
+        }
+
+        if (Arr::has($modelData, 'settings.stock_from_other_warehouses')) {
+            DB::afterCommit(function () use ($shop, $originalStockFromOtherWarehouses) {
+                OrgStockHydrateProductsInOtherShops::forgetShopsListing();
+                $stockFromOtherWarehouses = Shop::wellFormedStockFromOtherWarehouses(Arr::get($shop->settings, 'stock_from_other_warehouses'));
+                if ($stockFromOtherWarehouses != $originalStockFromOtherWarehouses) {
+                    HydrateProductsStockFromOtherWarehouses::dispatch($shop);
+                }
+                if (array_diff(array_column($originalStockFromOtherWarehouses, 'organisation_id'), array_column($stockFromOtherWarehouses, 'organisation_id'))) {
+                    RerouteOrderHeldForOtherWarehouse::dispatchForShop($shop);
+                }
+            });
+        }
         $changes = $shop->getChanges();
         $shop->refresh();
 
@@ -928,6 +992,9 @@ class UpdateShop extends OrgAction
         }
 
         if (Arr::hasAny($changes, ['state', 'type'])) {
+            if (Shop::wellFormedStockFromOtherWarehouses(Arr::get($shop->settings, 'stock_from_other_warehouses')) || $shop->products()->whereRaw('available_quantity_elsewhere > 0')->exists()) {
+                DB::afterCommit(fn () => HydrateProductsStockFromOtherWarehouses::dispatch($shop));
+            }
             GroupHydrateShops::dispatch($shop->group)->delay($this->hydratorsDelay);
             OrganisationHydrateShops::dispatch($shop->organisation)->delay($this->hydratorsDelay);
             if ($shop->master_shop_id) {
@@ -1276,6 +1343,7 @@ class UpdateShop extends OrgAction
             'chat_unclaimed_whatsapp_seconds'                         => ['sometimes', 'nullable', 'integer', 'min:0', 'max:604800'],
             'chat_unclaimed_email_hours'                              => ['sometimes', 'nullable', 'numeric', 'min:0', 'max:168'],
             'chat_email_offline_replies'                              => ['sometimes', 'boolean'],
+            'chat_instant_drafts'                                     => ['sometimes', 'boolean'],
             'chat_email_split_new_threads'                            => ['sometimes', 'boolean'],
             'chat_whatsapp_offline_replies'                           => ['sometimes', 'boolean'],
             'send_chat_ai_suggestions'                                => ['sometimes', 'boolean'],
@@ -1315,11 +1383,11 @@ class UpdateShop extends OrgAction
             'product_follow_master'                                   => ['sometimes', 'boolean'],
             'related_product_follow_master'                           => ['sometimes', 'boolean'],
             'shopkeeper_in_charge_id'                                 => ['sometimes', 'nullable', 'integer', 'exists:users,id'],
-            'assistant_questions_user_id'                             => ['sometimes', 'nullable', 'integer', Rule::exists('users', 'id')->where('group_id', $this->shop->group_id)->where('status', true)],
             'related_product_categories_follow_master'                => ['sometimes', 'boolean'],
             'family_indexing_follow_master'                           => ['sometimes', 'boolean'],
             'family_order_follow_master'                              => ['sometimes', 'boolean'],
             'allow_stocks_to_be_shown_on_iris'                        => ['sometimes', 'boolean'],
+            'send_orders_before_filled'                               => ['sometimes', 'boolean'],
             'allow_incoming_stocks_to_be_shown_on_iris'               => ['sometimes', 'boolean'],
             'product_price_currency_exchange'                         => ['sometimes', 'numeric', 'min:0'],
             'proforma_footer'                                         => ['sometimes', 'string', 'max:10000'],
@@ -1393,6 +1461,8 @@ class UpdateShop extends OrgAction
             'claims_allowance_floor'                                  => ['sometimes', 'numeric', 'min:0', 'max:100000'],
             'claims_allowance_share'                                  => ['sometimes', 'numeric', 'min:0', 'max:100'],
             'claims_max_claims_in_window'                             => ['sometimes', 'integer', 'min:1', 'max:1000'],
+            'claims_claim_days'                                       => ['sometimes', 'integer', 'min:1', 'max:'.CheckClaimCompensation::MAX_AGE_DAYS],
+            'claims_reply_hours'                                      => ['sometimes', 'integer', 'min:1', 'max:720'],
             'unpaid_bank_orders_enabled'                              => ['sometimes', 'boolean'],
             'unpaid_bank_orders_reminder_every_days'                  => ['sometimes', 'integer', 'min:1', 'max:60'],
             'unpaid_bank_orders_cancel_after_days'                    => ['sometimes', 'integer', 'min:2', 'max:180'],
@@ -1448,11 +1518,39 @@ class UpdateShop extends OrgAction
             $rules['display_currencies.*'] = ['string', Rule::in([...Shop::currencyCodesWithExchangeRate(), $this->shop->currency->code])];
         }
 
+        if ($this->has('stock_from_other_warehouses')) {
+            $rules['stock_from_other_warehouses']                   = [$this->shop->type === ShopTypeEnum::DROPSHIPPING ? 'nullable' : 'prohibited', 'array'];
+            $rules['stock_from_other_warehouses.*']                 = ['array'];
+            $rules['stock_from_other_warehouses.*.organisation_id'] = ['required', 'integer', 'distinct', Rule::in($this->shop->crossDispatchDirections()->filter->isCrossDispatchEnabled()->keys()->all())];
+            $rules['stock_from_other_warehouses.*.safety_margin']   = ['required', 'integer', 'min:0'];
+        }
+
+        $rules['stock_elsewhere_only_elsewhere'] = ['sometimes', Rule::in(['send', 'hold'])];
+        $rules['stock_elsewhere_mixed']          = ['sometimes', Rule::in(['hold', 'home'])];
+        $rules['stock_elsewhere_marks_new']      = ['sometimes', 'boolean'];
+
         if (!$this->strict) {
             $rules = $this->noStrictUpdateRules($rules);
         }
 
         return $rules;
+    }
+
+    public static function stockFromOtherWarehousesNotLiveMessage(): string
+    {
+        return __('Not available yet: orders cannot be sent to another warehouse until dispatch from other warehouses is finished.');
+    }
+
+    public function getValidationMessages(): array
+    {
+        return [
+            'stock_from_other_warehouses.prohibited'                => __('Only dropshipping shops can count the stock of other warehouses.'),
+            'stock_from_other_warehouses.*.organisation_id.in'       => __('This warehouse does not ship for this shop: ask for the direction to be switched on in Dispatch from other warehouses first.'),
+            'stock_from_other_warehouses.*.organisation_id.distinct' => __('This warehouse is listed twice.'),
+            'stock_from_other_warehouses.*.safety_margin.required'   => __('Type how many SKOs to keep back, 0 for none.'),
+            'stock_from_other_warehouses.*.safety_margin.integer'    => __('The safety margin is a whole number of SKOs, 0 or more.'),
+            'stock_from_other_warehouses.*.safety_margin.min'        => __('The safety margin is a whole number of SKOs, 0 or more.'),
+        ];
     }
 
     /**

@@ -18,6 +18,7 @@ use App\Actions\Retina\Dropshipping\Portfolio\UpdateAndUploadRetinaPortfolioToCu
 use App\Actions\Traits\Rules\WithNoStrictRules;
 use App\Actions\Traits\WithActionUpdate;
 use App\Actions\Traits\WithAttachMediaToModel;
+use App\Actions\Traits\WithImageUpdate;
 use App\Actions\Traits\WithOpenCustomerSalesChannelCheck;
 use App\Enums\Ordering\Platform\PlatformTypeEnum;
 use App\Enums\Ordering\Transaction\TransactionStateEnum;
@@ -40,6 +41,7 @@ class UpdateBundle extends OrgAction
     use WithNoStrictRules;
     use WithActionUpdate;
     use WithAttachMediaToModel;
+    use WithImageUpdate;
     use WithOpenCustomerSalesChannelCheck;
     use WithBundleTradeUnits;
     use WithPortfolioSKU;
@@ -134,7 +136,7 @@ class UpdateBundle extends OrgAction
                 }
 
                 $calculatedPrice = CalculateBundleItemPriceDetails::run($bundle->customerSalesChannel, $modelData);
-                $productPrice    = Arr::get($calculatedPrice, 'total_price');
+                $productPrice    = Arr::get($calculatedPrice, 'total_bundle_price');
                 $productRrp      = Arr::get($modelData, 'rrp') ?? Arr::get($calculatedPrice, 'total_rrp');
             }
 
@@ -270,7 +272,7 @@ class UpdateBundle extends OrgAction
     {
         $imageIds = collect($images)->pluck('id')->unique()->values();
 
-        $product->images()->wherePivot('scope', 'image')->detach();
+        $product->images()->wherePivotIn('scope', ['image', 'images', 'photo'])->detach();
 
         foreach (Media::whereIn('id', $imageIds)->get() as $media) {
             $this->attachMediaToModel($product, $media, 'image');
@@ -278,7 +280,14 @@ class UpdateBundle extends OrgAction
 
         $mainImageId = Arr::get(collect($images)->firstWhere('is_main', true), 'id') ?? $imageIds->first();
 
+        $deselectedSlots = collect($this->imageTypeMapping())
+            ->except(['image_id', 'audio_id'])
+            ->filter(fn (string $subScope, string $slot) => $product->{$slot} && !$imageIds->contains($product->{$slot}))
+            ->map(fn () => null)
+            ->all();
+
         UpdateProductImages::run($product, [
+            ...$deselectedSlots,
             'image_id' => $mainImageId,
         ]);
     }

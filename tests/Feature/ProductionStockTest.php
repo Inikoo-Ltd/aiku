@@ -1936,3 +1936,153 @@ test('the production output list loads in a number of queries that does not grow
         ->and($ours->firstWhere('code', 'QB-CARRY-1')['in_progress'])->toBeTrue()
         ->and($manyJobsQueries - $fewJobsQueries)->toBeLessThan(5);
 });
+
+test('HELP-4941 a job done but not received is flagged on the list, board and dashboard after the production\'s days, until it is received', function () {
+    $stock    = \App\Actions\Goods\Stock\StoreStock::make()->action($this->group, array_merge(\App\Models\Goods\Stock::factory()->definition(), ['state' => \App\Enums\Goods\Stock\StockStateEnum::ACTIVE]));
+    $orgStock = \App\Actions\Inventory\OrgStock\StoreOrgStock::make()->action($this->organisation, $stock);
+    $artefact = StoreArtefact::make()->action($this->production, [
+        'state'        => \App\Enums\Production\Artefact\ArtefactStateEnum::ACTIVE->value,
+        'code'         => 'DNR-4941',
+        'name'         => 'Done not received',
+        'org_stock_id' => $orgStock->id,
+    ]);
+    $pack = ManufactureTask::where('production_id', $this->production->id)->where('code', 'PACK-4941')->first()
+        ?? StoreManufactureTask::make()->action($this->production, [
+            'code'                            => 'PACK-4941',
+            'name'                            => 'Packing',
+            'task_materials_cost'             => 0,
+            'task_energy_cost'                => 0,
+            'task_other_cost'                 => 0,
+            'task_work_cost'                  => 0,
+            'task_lower_target'               => 10,
+            'task_upper_target'               => 10,
+            'operative_reward_terms'          => \App\Enums\Production\ManufactureTask\ManufactureTaskOperativeRewardTermsEnum::ABOVE_LOWER_LIMIT->value,
+            'operative_reward_allowance_type' => \App\Enums\Production\ManufactureTask\ManufactureTaskOperativeRewardAllowanceTypeEnum::OFFSET_SALARY->value,
+            'operative_reward_amount'         => 0,
+        ]);
+    $artefact->manufactureTasks()->sync([
+        $this->manufactureTask->id => ['position' => 1, 'units_per_artefact' => 1],
+        $pack->id                  => ['position' => 2, 'units_per_artefact' => 1],
+    ]);
+    $warehouse = \App\Actions\Inventory\Warehouse\StoreWarehouse::make()->action($this->organisation, ['code' => 'WH-4941', 'name' => 'Warehouse 4941']);
+    $area      = \App\Actions\Inventory\WarehouseArea\StoreWarehouseArea::make()->action($warehouse, ['code' => 'A-4941', 'name' => 'Area 4941']);
+    $location  = \App\Actions\Inventory\Location\StoreLocation::make()->action($area, ['code' => 'L-4941', 'name' => 'Loc 4941'] + \App\Models\Inventory\Location::factory()->definition());
+
+    $lineWith = function (int $quantity, float $made, float $packed, ?int $carriedFrom = null) use ($artefact) {
+        $jobOrder = StoreJobOrder::make()->action($this->production, []);
+        $item     = StoreJobOrderItem::make()->action($jobOrder, ['artefact_id' => $artefact->id, 'quantity' => $quantity]);
+        ConfirmJobOrder::make()->action($jobOrder);
+        if ($carriedFrom) {
+            $jobOrder->update(['data' => [...$jobOrder->data, 'carried_from' => $carriedFrom]]);
+        }
+        [$making, $packing] = $item->tasks()->orderBy('position')->get();
+        $making->update(['quantity_required' => $made, 'quantity_made' => $made, 'state' => \App\Enums\Production\JobOrderItemTask\JobOrderItemTaskStateEnum::DONE]);
+        $packing->update(['quantity_required' => $packed, 'quantity_made' => $packed, 'state' => \App\Enums\Production\JobOrderItemTask\JobOrderItemTaskStateEnum::DONE]);
+
+        return $item->refresh();
+    };
+
+    \Illuminate\Support\Carbon::setTestNow(now()->subDays(4));
+    $root    = $lineWith(66, 66, 66);
+    $carried = $lineWith(615, 615, 615, $root->job_order_id);
+    \Illuminate\Support\Carbon::setTestNow();
+    $fresh = $lineWith(10, 10, 10);
+
+    $flagged = \App\Actions\Production\JobOrder\GetJobOrdersDoneNotReceived::run($this->production);
+    expect($flagged->keys()->all())->toContain($root->job_order_id, $carried->job_order_id)
+        ->and($flagged->keys()->all())->not->toContain($fresh->job_order_id)
+        ->and($flagged->get($root->job_order_id)['days'])->toBe(4)
+        ->and(\App\Actions\Production\JobOrder\UI\IndexJobOrders::make()->getElementGroups($this->production)['receiving']['elements']['done_not_received'][1])->toBe($flagged->count());
+
+    $this->production->update(['settings' => [...($this->production->settings ?? []), 'done_not_received_days' => 10]]);
+    expect(\App\Actions\Production\JobOrder\GetJobOrdersDoneNotReceived::run($this->production->refresh())->keys()->all())->not->toContain($root->job_order_id);
+    $this->production->update(['settings' => \Illuminate\Support\Arr::except($this->production->settings, 'done_not_received_days')]);
+
+    \App\Actions\Production\JobOrder\ReceiveJobOrderIntoStock::make()->action($carried->jobOrder->refresh(), ['location_id' => $location->id]);
+
+    expect((float) $carried->refresh()->quantity_received)->toBe(615.0)
+        ->and(\App\Actions\Production\JobOrder\GetJobOrdersDoneNotReceived::run($this->production->refresh())->keys()->all())->not->toContain($carried->job_order_id)
+        ->and(\App\Actions\Production\JobOrder\GetJobOrdersDoneNotReceived::run($this->production)->keys()->all())->toContain($root->job_order_id);
+});
+
+test('a repack job runs only the steps it was raised with and takes its pieces from another stock', function () {
+    $suffix   = 'RPK'.uniqid();
+    $newStock = function (int $packedIn) {
+        $orgStock = \App\Actions\Inventory\OrgStock\StoreOrgStock::make()->action($this->organisation, \App\Actions\Goods\Stock\StoreStock::make()->action(
+            $this->group,
+            array_merge(\App\Models\Goods\Stock::factory()->definition(), ['state' => \App\Enums\Goods\Stock\StockStateEnum::ACTIVE])
+        ));
+        $orgStock->update(['packed_in' => $packedIn]);
+
+        return $orgStock;
+    };
+    $packed    = $newStock(4);
+    $unlabeled = $newStock(8);
+    $mould     = $newStock(1);
+    $box       = $newStock(1);
+
+    $making  = StoreManufactureTask::make()->action($this->production, ['code' => 'MK'.$suffix, 'name' => 'Making '.$suffix, 'is_piece_rate' => true]);
+    $packing = StoreManufactureTask::make()->action($this->production, ['code' => 'PK'.$suffix, 'name' => 'Packing '.$suffix, 'is_piece_rate' => true]);
+
+    $artefact = StoreArtefact::make()->action($this->production, ['state' => \App\Enums\Production\Artefact\ArtefactStateEnum::ACTIVE->value, 'code' => 'GB'.$suffix, 'name' => 'Gem bombs', 'org_stock_id' => $packed->id, 'recommended_batch_size' => 40]);
+    $artefact->manufactureTasks()->sync([
+        $making->id  => ['position' => 1, 'units_per_artefact' => 1],
+        $packing->id => ['position' => 2, 'units_per_artefact' => 0.25],
+    ]);
+    $makingStep  = $artefact->recipeSteps()->where('manufacture_task_id', $making->id)->first();
+    $packingStep = $artefact->recipeSteps()->where('manufacture_task_id', $packing->id)->first();
+    foreach ([[$makingStep, $mould, 'MOULD'], [$packingStep, $box, 'BOX']] as [$step, $orgStock, $code]) {
+        $rawMaterial = StoreRawMaterial::make()->action($this->production, [
+            'type' => RawMaterialTypeEnum::CONSUMABLE->value, 'state' => RawMaterialStateEnum::ORPHAN->value,
+            'code' => $code.$suffix, 'description' => $code, 'unit' => RawMaterialUnitEnum::UNIT->value, 'unit_cost' => 1,
+        ]);
+        UpdateRawMaterial::make()->action($rawMaterial, ['org_stock_id' => $orgStock->id]);
+        AttachRawMaterialToRecipeStep::make()->action($step, ['raw_material_id' => $rawMaterial->id, 'quantity_per_unit' => 1]);
+    }
+
+    expect(fn () => \App\Actions\Production\JobOrder\StoreManualJobOrder::make()->action($this->production, [
+        'reason' => 'rework',
+        'lines'  => [['artefact_id' => $artefact->id, 'quantity' => 2, 'steps' => [$makingStep->id]]],
+    ]))->toThrow(ValidationException::class);
+
+    $normal = \App\Actions\Production\JobOrder\StoreManualJobOrder::make()->action($this->production, ['reason' => 'stock', 'lines' => [['artefact_id' => $artefact->id, 'quantity' => 1]]]);
+    $repack = \App\Actions\Production\JobOrder\StoreManualJobOrder::make()->action($this->production, [
+        'reason' => 'rework',
+        'lines'  => [['artefact_id' => $artefact->id, 'quantity' => 2, 'steps' => [$packingStep->id], 'repack_from' => $unlabeled->id]],
+    ]);
+    $item = $repack->jobOrderItems()->first();
+
+    expect($item->quantity)->toBe(8)
+        ->and($item->tasks()->pluck('manufacture_task_id')->all())->toBe([$packing->id])
+        ->and($normal->jobOrderItems()->first()->tasks()->count())->toBe(2);
+
+    \App\Actions\Production\JobOrderItemTask\GenerateJobOrderItemTasks::run($item->refresh());
+    expect($item->tasks()->count())->toBe(1);
+
+    $packingStep->update(['label' => 'Box']);
+    \App\Actions\Production\JobOrderItemTask\GenerateJobOrderItemTasks::run($item->refresh());
+    expect($item->tasks()->pluck('manufacture_task_id')->all())->toBe([$packing->id]);
+
+    $warehouse = \App\Actions\Inventory\Warehouse\StoreWarehouse::make()->action($this->organisation, ['code' => 'WH'.substr($suffix, -6), 'name' => 'Repack warehouse']);
+    $area      = \App\Actions\Inventory\WarehouseArea\StoreWarehouseArea::make()->action($warehouse, ['code' => 'A'.substr($suffix, -6), 'name' => 'Repack area']);
+    $location  = \App\Actions\Inventory\Location\StoreLocation::make()->action($area, ['code' => 'L'.substr($suffix, -6), 'name' => 'Repack loc'] + \App\Models\Inventory\Location::factory()->definition());
+    foreach ([$unlabeled, $mould, $box] as $orgStock) {
+        \App\Actions\Inventory\LocationOrgStock\StoreLocationOrgStock::make()->action($orgStock, $location, ['type' => \App\Enums\Inventory\LocationStock\LocationStockTypeEnum::PICKING]);
+        \App\Actions\Inventory\OrgStockMovement\StoreOrgStockMovement::make()->action($orgStock, $location, ['quantity' => 50, 'type' => \App\Enums\Inventory\OrgStockMovement\OrgStockMovementTypeEnum::PRODUCTION]);
+    }
+
+    ConfirmJobOrder::make()->action($repack);
+    $packingTask = $item->tasks()->first();
+    CloseManufactureTaskSession::make()->action(StartManufactureTaskSession::make()->action($this->guest->getUser(), $packingTask), ['quantity_made' => 2]);
+
+    expect($item->refresh()->load('tasks')->isFinished())->toBeTrue();
+
+    \App\Actions\Production\JobOrder\ReceiveJobOrderIntoStock::make()->action($repack->refresh(), ['location_id' => $location->id]);
+
+    $taken = fn ($orgStock) => (float) \App\Models\Inventory\OrgStockMovement::where('org_stock_id', $orgStock->id)->where('quantity', '<', 0)->sum('quantity');
+    expect($repack->refresh()->state)->toBe(JobOrderStateEnum::RECEIVED)
+        ->and($taken($unlabeled))->toBe(-1.0)
+        ->and($taken($box))->toBe(-8.0)
+        ->and($taken($mould))->toBe(0.0)
+        ->and((float) \App\Models\Inventory\OrgStockMovement::where('org_stock_id', $packed->id)->where('quantity', '>', 0)->sum('quantity'))->toBe(2.0);
+});

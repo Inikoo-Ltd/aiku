@@ -28,6 +28,7 @@ use App\Http\Resources\Procurement\StockDeliveryResource;
 use App\InertiaTable\InertiaTable;
 use App\Models\GoodsIn\StockDelivery;
 use App\Models\Inventory\Warehouse;
+use App\Actions\GoodsIn\StockDelivery\ReceiveSupplierParcel;
 use App\Models\Procurement\OrgAgent;
 use App\Models\Procurement\OrgPartner;
 use App\Models\Procurement\OrgSupplier;
@@ -54,6 +55,8 @@ class IndexStockDeliveries extends OrgAction
     use WithAgentSubNavigation;
     use WithSupplierSubNavigation;
     use WithAgentOrganisation;
+
+    private const string SUPPLIER_COMPANY_NAME_SQL = "(select nullif(trim(suppliers.company_name), '') from org_suppliers join suppliers on suppliers.id = org_suppliers.supplier_id where stock_deliveries.parent_type = 'OrgSupplier' and org_suppliers.id = stock_deliveries.parent_id)";
 
     private Warehouse|Organisation|OrgAgent|OrgPartner|OrgSupplier|OrgSupplierProduct|Agent|Supplier $parent;
 
@@ -363,7 +366,8 @@ class IndexStockDeliveries extends OrgAction
         $query->where(function ($query) use ($value) {
             $query->whereAnyWordStartWith('stock_deliveries.reference', $value)
                 ->orWhereAnyWordStartWith('stock_deliveries.agent_reference', $value)
-                ->orWhereAnyWordStartWith('stock_deliveries.parent_name', $value);
+                ->orWhereAnyWordStartWith('stock_deliveries.parent_name', $value)
+                ->orWhereAnyWordStartWith(self::SUPPLIER_COMPANY_NAME_SQL, $value);
         });
     }
 
@@ -399,11 +403,11 @@ class IndexStockDeliveries extends OrgAction
             'stock_deliveries.slug',
             'stock_deliveries.reference',
             'stock_deliveries.agent_reference',
-            'stock_deliveries.parent_name',
             'stock_deliveries.parent_type',
             'stock_deliveries.state',
             'stock_deliveries.date',
-        ])->selectRaw("stock_deliveries.data->>'estimated_receiving_date' as estimated_receiving_date")
+        ])->selectRaw('coalesce('.self::SUPPLIER_COMPANY_NAME_SQL.', stock_deliveries.parent_name) as parent_name')
+            ->selectRaw("stock_deliveries.data->>'estimated_receiving_date' as estimated_receiving_date")
             ->selectRaw("(select count(distinct stock_delivery_items.org_stock_id) from stock_delivery_items
                 join org_stocks on org_stocks.id = stock_delivery_items.org_stock_id
                 where stock_delivery_items.stock_delivery_id = stock_deliveries.id
@@ -724,6 +728,10 @@ class IndexStockDeliveries extends OrgAction
                 ],
                 'data'        => StockDeliveryResource::collection($suppliers),
                 'filterOptions' => $this->isAgentOwnOrganisation() || $this->agentViewingSupplier() ? ['organisation' => $this->getOrganisationFilterOptions()] : [],
+                'receiveSupplierParcel' => $this->parent instanceof Warehouse && ReceiveSupplierParcel::userCanBookIn($request->user(), $this->organisation, 'incoming.%d.edit') ? [
+                    'options' => ['name' => 'grp.org.warehouses.show.incoming.supplier_parcel.options', 'parameters' => [$this->organisation->slug, $this->parent->slug]],
+                    'receive' => ['name' => 'grp.org.warehouses.show.incoming.supplier_parcel.receive', 'parameters' => [$this->organisation->slug, $this->parent->slug]],
+                ] : null,
             ]
         )->table($this->tableStructure());
     }

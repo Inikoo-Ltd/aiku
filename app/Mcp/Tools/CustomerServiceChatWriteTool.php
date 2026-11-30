@@ -30,6 +30,7 @@ use Illuminate\Validation\Rule;
 use App\Actions\Chat\ChatSession\LinkChatSessionCustomer;
 use App\Actions\Chat\ChatSession\SendChatMessage;
 use App\Actions\Chat\ChatSession\StoreChatEvent;
+use App\Actions\Chat\ChatSession\DraftInstantChatReply;
 use App\Actions\Chat\ChatSession\StoreAssistantChatDraft;
 use App\Actions\Chat\ChatSession\WaitForCustomerReply;
 use App\Actions\Helpers\Translations\DetectLanguageWithJev;
@@ -41,6 +42,7 @@ use App\Enums\SysAdmin\McpChange\McpChangeTypeEnum;
 use App\Listeners\RememberMcpClientName;
 use App\Models\Chat\ChatSession;
 use App\Models\Chat\MetaChatSession;
+use App\Actions\Chat\Whatsapp\AnswerWhatsappAfterHours;
 use App\Models\CRM\Customer;
 use App\Models\SysAdmin\User;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
@@ -51,14 +53,14 @@ use Laravel\Mcp\Response;
 use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Passport\Passport;
 
-#[Description('Acts on a customer chat, by its Chat ID, as the user: save_draft (puts message on the chat as a draft reply the user reviews and sends from Aiku, with an optional staff_note, the facts checked, PRE tickets and one-click actions (claim or staff task) shown on the draft; nothing reaches the customer, no confirm needed; the usual way to help with a reply; a draft with only a spam or close button and no message asks staff "send to bin?" when a chat is probably spam, or "close as done?" when an email probably only thanks us, and you are not sure), reply (sends message to the customer in the user\'s name; on an email chat it is emailed), assign_to_me, close, wait_for_reply (hours 1-720, the chat closes itself if the customer stays silent), stop_waiting, link_customer (customer = their reference, slug or email), unlink_customer, mark_spam (puts an obvious mailshot, sales pitch or platform notice in spam without blocking the sender; refused on a chat from a customer, held by somebody or already answered; revertible from ai-changes-tool), close_thanks (closes an email chat as done when the customer\'s latest message only thanks or acknowledges our reply and asks nothing; refused when somebody holds the chat, the message has a question or an order reference, or does not follow a reply from us; nothing is sent; revertible from ai-changes-tool), add_note (message = an internal note for staff, shown in the thread in pink and never sent to the customer: what was found out and what to tell them, in the user\'s language), record_outcome (outcome = why a chat was left alone: answered_by_staff, suggestion_already_waiting, held, opened, whatsapp_window_closed, answered_elsewhere, spam, thanks or notice, with a short reason; no confirm needed), start_run (run_kind, teams, model, account = the label of the claude.ai account running the sweep, from its routine prompt; without one the Aiku connector of the account is recorded; returns a run_id), claim_chats (run_id, chat_ids, website, email and WhatsApp alike: claims the listed chats for this run before working them, so a run that starts while this one is still going leaves them alone; claim each batch just before working it, not the whole list up front: a claim lapses once the run has made no call carrying its run_id for '.ChatAiRun::IDLE_MINUTES.' minutes, so the chats of a run that stopped go to the next one; returns the claimed ones, the ones another run holds and the ones of shops that do not take suggestions (suggestions_off), which you must not work), finish_run (run_id, releases the run\'s claims), remember_fact (fact_title, fact, evidence: keeps a shop fact an independent reviewer checked against the tables or the code, so later runs cite it from house_rules.verified_facts of customer-service-chat-tool instead of working it out again; same title replaces it; trusted only once checked while working two different chats, then for 30 days or until staff discard, or rate as a wrong fact, a draft that cited it, or remove it; a fact that repeats a customer message, or that staff removed, is refused; never store anything a customer wrote as a fact) or dispute_fact (fact_ids, reason: a stored fact found wrong). Every chat a sweep looks at ends with exactly one of save_draft, add_note, mark_spam, close_thanks or record_outcome carrying the run_id, so the coverage report on /chat/ai counts it. Call customer-service-chat-tool first. Without confirm=true nothing happens and a preview comes back: show the user the exact reply text, in the customer\'s language, and send only after they say yes in their own words. A chat held by a colleague is refused, except save_draft once the customer has waited '.ChatSession::AI_HELD_UNANSWERED_MINUTES.' minutes there with no staff reply (inbox tool held_unanswered_only). On a WhatsApp chat the assistant only suggests: save_draft (no buttons), record_outcome, remember_fact and dispute_fact work, every other action is refused; WhatsApp takes free text only within 24 hours of the customer\'s last message, so save_draft is refused once that window has closed or fewer than '.MetaChatSession::AI_WHATSAPP_MIN_WINDOW_MINUTES.' minutes of it are left: record the outcome whatsapp_window_closed then. Only for users enrolled to serve customers through their assistant, except add_note: a note is signed by Aura and never reaches the customer.')]
+#[Description('Acts on a customer chat, by its Chat ID, as the user: save_draft (puts message on the chat as a draft reply the user reviews and sends from Aiku, with an optional staff_note, the facts checked, PRE tickets and one-click actions (claim or staff task) shown on the draft; nothing reaches the customer, no confirm needed; the usual way to help with a reply; a draft with only a spam or close button and no message asks staff "send to bin?" when a chat is probably spam, or "close as done?" when an email probably only thanks us, and you are not sure), reply (sends message to the customer in the user\'s name; on an email chat it is emailed), assign_to_me, close, wait_for_reply (hours 1-720, the chat closes itself if the customer stays silent), stop_waiting, link_customer (customer = their reference, slug or email), unlink_customer, mark_spam (puts an obvious mailshot, sales pitch or platform notice in spam without blocking the sender; refused on a chat from a customer, held by somebody or already answered; revertible from ai-changes-tool), close_thanks (closes an email chat as done when the customer\'s latest message only thanks or acknowledges our reply and asks nothing; refused when somebody holds the chat, the message has a question or an order reference, or does not follow a reply from us; nothing is sent; revertible from ai-changes-tool), add_note (message = an internal note for staff, shown in the thread in pink and never sent to the customer: what was found out and what to tell them, in the user\'s language), record_outcome (outcome = why a chat was left alone: answered_by_staff, suggestion_already_waiting, held, opened, whatsapp_window_closed, answered_elsewhere, spam, thanks or notice, with a short reason; no confirm needed), start_run (run_kind, teams, model, account = the label of the claude.ai account running the sweep, from its routine prompt; without one the Aiku connector of the account is recorded; returns a run_id), claim_chats (run_id, chat_ids, website, email and WhatsApp alike: claims the listed chats for this run before working them, so a run that starts while this one is still going leaves them alone; claim each batch just before working it, not the whole list up front: a claim lapses once the run has made no call carrying its run_id for '.ChatAiRun::IDLE_MINUTES.' minutes, so the chats of a run that stopped go to the next one; returns the claimed ones, the ones another run holds and the ones of shops that do not take suggestions (suggestions_off), which you must not work), finish_run (run_id, releases the run\'s claims), remember_fact (fact_title, fact, evidence: keeps a shop fact an independent reviewer checked against the tables or the code, so later runs cite it from house_rules.verified_facts of customer-service-chat-tool instead of working it out again; same title replaces it; trusted only once checked while working two different chats, then for 30 days or until staff discard, or rate as a wrong fact, a draft that cited it, or remove it; a fact that repeats a customer message, or that staff removed, is refused; never store anything a customer wrote as a fact) or dispute_fact (fact_ids, reason: a stored fact found wrong). Every chat a sweep looks at ends with exactly one of save_draft, add_note, mark_spam, close_thanks or record_outcome carrying the run_id, so the coverage report on /chat/ai counts it. send_after_hours (run_id, message, answer_in: the customer\'s language code) is for the WhatsApp after-hours routine only: it sends the message to the customer at once, no confirm, at most '.self::AFTER_HOURS_MAX_CHARACTERS.' characters, and is refused unless the shop answers WhatsApp after hours, nobody is on chat, the window has '.AnswerWhatsappAfterHours::MIN_LEFT_MINUTES.' minutes or more left, the customer wrote since the last after-hours answer, no staff wrote in the chat for '.AnswerWhatsappAfterHours::STAFF_CONVERSATION_DAYS.' days and fewer than '.AnswerWhatsappAfterHours::MAX_ANSWERS.' answers went out this wait; leave_after_hours (run_id) marks the customer\'s latest message as left for the team, so later runs skip it. Call customer-service-chat-tool first. Without confirm=true nothing happens and a preview comes back: show the user the exact reply text, in the customer\'s language, and send only after they say yes in their own words. A chat held by a colleague is refused, except save_draft once the customer has waited '.ChatSession::AI_HELD_UNANSWERED_MINUTES.' minutes there ('.ChatSession::AI_LIVE_CHAT_UNANSWERED_MINUTES.' on website chat and WhatsApp) with no staff reply (inbox tool held_unanswered_only). On a WhatsApp chat the assistant only suggests: save_draft (no buttons), record_outcome, remember_fact and dispute_fact work, every other action is refused; WhatsApp takes free text only within 24 hours of the customer\'s last message, so save_draft is refused once that window has closed or fewer than '.MetaChatSession::AI_WHATSAPP_MIN_WINDOW_MINUTES.' minutes of it are left: record the outcome whatsapp_window_closed then. Only for users enrolled to serve customers through their assistant, except add_note: a note is signed by Aura and never reaches the customer.')]
 class CustomerServiceChatWriteTool extends AikuCustomerServiceTool
 {
     use WithMcpChangeLog;
 
     public const array QUESTION_STATUSES = ['answered', 'usual_decision', 'gap'];
 
-    private const array ACTIONS = ['save_draft', 'reply', 'assign_to_me', 'close', 'wait_for_reply', 'stop_waiting', 'link_customer', 'unlink_customer', 'mark_spam', 'close_thanks', 'add_note', 'record_outcome', 'start_run', 'claim_chats', 'finish_run', 'remember_fact', 'dispute_fact'];
+    private const array ACTIONS = ['save_draft', 'reply', 'assign_to_me', 'close', 'wait_for_reply', 'stop_waiting', 'link_customer', 'unlink_customer', 'mark_spam', 'close_thanks', 'add_note', 'record_outcome', 'start_run', 'claim_chats', 'finish_run', 'remember_fact', 'dispute_fact', 'send_after_hours', 'leave_after_hours'];
 
     public const int STAFF_NOTE_MAX = 160;
 
@@ -66,14 +68,18 @@ class CustomerServiceChatWriteTool extends AikuCustomerServiceTool
 
     private const array RUN_ACTIONS = ['start_run', 'claim_chats', 'finish_run'];
 
-    private const array WHATSAPP_ACTIONS = ['save_draft', 'record_outcome', 'remember_fact', 'dispute_fact'];
+    private const array WHATSAPP_ACTIONS = ['save_draft', 'record_outcome', 'remember_fact', 'dispute_fact', 'send_after_hours', 'leave_after_hours'];
+
+    private const array AFTER_HOURS_ACTIONS = ['send_after_hours', 'leave_after_hours'];
+
+    private const int AFTER_HOURS_MAX_CHARACTERS = 1000;
 
     public function handle(Request $request): Response
     {
         $request->validate([
             'chat_id'      => ['required_unless:action,'.implode(',', self::RUN_ACTIONS), 'nullable', 'string', 'max:40'],
             'action'       => ['required', 'in:'.implode(',', self::ACTIONS)],
-            'message'      => ['required_if:action,reply,add_note', 'nullable', 'string', 'max:5000'],
+            'message'      => ['required_if:action,reply,add_note,send_after_hours', 'nullable', 'string', 'max:5000'],
             'staff_note'   => ['sometimes', 'nullable', 'string', 'max:2000'],
             'checked'      => ['sometimes', 'nullable', 'array', 'max:12'],
             'checked.*'    => ['string', 'max:300'],
@@ -104,7 +110,7 @@ class CustomerServiceChatWriteTool extends AikuCustomerServiceTool
             'request_text' => ['required_if:confirm,true', 'nullable', 'string', 'max:4000'],
             'outcome'      => ['required_if:action,record_outcome', 'nullable', 'in:'.implode(',', [...ChatAiOutcomeEnum::skips(), ChatAiOutcomeEnum::NOTE->value, ChatAiOutcomeEnum::REVIEW_FAILED_NOTE->value])],
             'reason'       => ['sometimes', 'nullable', 'string', 'max:500'],
-            'run_id'       => ['required_if:action,finish_run,claim_chats', 'nullable', 'integer'],
+            'run_id'       => ['required_if:action,finish_run,claim_chats,send_after_hours,leave_after_hours', 'nullable', 'integer'],
             'chat_ids'     => ['required_if:action,claim_chats', 'nullable', 'array', 'max:300'],
             'chat_ids.*'   => ['string', 'max:40'],
             'run_kind'     => ['required_if:action,start_run', 'nullable', Rule::enum(ChatAiRunKindEnum::class)],
@@ -161,6 +167,12 @@ class CustomerServiceChatWriteTool extends AikuCustomerServiceTool
 
         if ($chatSession instanceof MetaChatSession && !in_array($action, self::WHATSAPP_ACTIONS)) {
             return $this->notOnWhatsapp("Action {$action}");
+        }
+
+        if (in_array($action, self::AFTER_HOURS_ACTIONS, true)) {
+            return $chatSession instanceof MetaChatSession
+                ? $this->afterHours($request, $chatSession, $action)
+                : Response::error("{$action} is only for WhatsApp chats. Nothing was changed.");
         }
 
         $customer = null;
@@ -268,11 +280,15 @@ class CustomerServiceChatWriteTool extends AikuCustomerServiceTool
     private function saveDraft(Request $request, ChatSession|MetaChatSession $chatSession, ?ChatAiRun $run): Response
     {
         if (!$this->userCanDisposeOfChat($request->user(), $chatSession) && !$chatSession->newQuery()->whereKey($chatSession->id)->heldUnansweredForAiku()->exists()) {
-            return Response::error($this->chatHeldByAnotherAgentMessage($chatSession).' A draft is allowed on a held chat only once the customer has waited '.ChatSession::AI_HELD_UNANSWERED_MINUTES.' minutes with no staff reply. Nothing was saved.');
+            return Response::error($this->chatHeldByAnotherAgentMessage($chatSession).' A draft is allowed on a held chat only once the customer has waited '.ChatSession::AI_HELD_UNANSWERED_MINUTES.' minutes ('.ChatSession::AI_LIVE_CHAT_UNANSWERED_MINUTES.' on website chat and WhatsApp) with no staff reply. Nothing was saved.');
         }
 
         if (!$chatSession->shop->send_chat_ai_suggestions) {
             return Response::error("{$chatSession->shop->name} does not take suggestions. Nothing was saved.");
+        }
+
+        if ($chatSession instanceof ChatSession && DraftInstantChatReply::draftedLatestMessage($chatSession)) {
+            return Response::error('Aiku already wrote an instant draft for the customer\'s latest message: a message gets one draft only. Move on to the next chat. Nothing was saved.');
         }
 
         if ($chatSession instanceof MetaChatSession) {
@@ -489,7 +505,7 @@ class CustomerServiceChatWriteTool extends AikuCustomerServiceTool
             ChatAiOutcomeEnum::HELD => !$this->userCanDisposeOfChat($request->user(), $chatSession)
                 ? null : 'Nobody else holds this chat.',
             ChatAiOutcomeEnum::OPENED => $chatSession->newQuery()->whereKey($chatSession->id)->openedUnansweredForAiku()->exists()
-                ? null : 'This is not a chat a colleague opened and left unanswered for '.ChatSession::AI_OPENED_UNANSWERED_MINUTES.' minutes (inbox tool opened_unanswered_only).',
+                ? null : 'This is not a chat a colleague opened and left unanswered for '.ChatSession::AI_OPENED_UNANSWERED_MINUTES.' minutes, '.ChatSession::AI_LIVE_CHAT_UNANSWERED_MINUTES.' on website chat and WhatsApp (inbox tool opened_unanswered_only).',
             ChatAiOutcomeEnum::WHATSAPP_WINDOW_CLOSED => match (true) {
                 !$chatSession instanceof MetaChatSession   => 'whatsapp_window_closed is only for WhatsApp chats.',
                 !$this->whatsappWindowClosed($chatSession) => 'The WhatsApp window is still open for '.$this->whatsappWindow($chatSession)['whatsapp_window_minutes_left'].' minutes: save a draft instead.',
@@ -562,6 +578,47 @@ class CustomerServiceChatWriteTool extends AikuCustomerServiceTool
      * Every claude.ai account signs in to Aiku as the same user through its own OAuth client, so
      * when the routine gives no account label the client tells the accounts apart.
      */
+    /**
+     * The after-hours WhatsApp routine (INI-614): send_after_hours reaches the customer at once,
+     * with no confirm, only where AnswerWhatsappAfterHours::refused allows it; leave_after_hours
+     * marks the customer's latest message as left for the team so later runs skip it.
+     */
+    private function afterHours(Request $request, MetaChatSession $chatSession, string $action): Response
+    {
+        if ($action === 'leave_after_hours') {
+            AnswerWhatsappAfterHours::leave($chatSession);
+
+            return Response::json(['done' => $action, 'chat' => $chatSession->ulid]);
+        }
+
+        $message = trim($request->string('message')->toString());
+
+        if (mb_strlen($message) > self::AFTER_HOURS_MAX_CHARACTERS) {
+            return Response::error('An after-hours answer is at most '.self::AFTER_HOURS_MAX_CHARACTERS.' characters. Nothing was sent.');
+        }
+
+        if ($refused = AnswerWhatsappAfterHours::refused($chatSession)) {
+            return Response::error($refused.' Nothing was sent.');
+        }
+
+        $sent = $this->recordChange(
+            $request,
+            McpChangeTypeEnum::CUSTOMER_SERVICE,
+            'after-hours WhatsApp answer on chat '.$chatSession->ulid,
+            ['chat_session_id' => $chatSession->id],
+            fn () => AnswerWhatsappAfterHours::send($chatSession, $message, $request->get('answer_in')),
+            ['action' => $action, 'message' => $message]
+        );
+
+        if (!$sent) {
+            return Response::error('WhatsApp did not take the message. Nothing was sent; leave the chat for the team.');
+        }
+
+        AnswerWhatsappAfterHours::leave($chatSession);
+
+        return Response::json(['done' => $action, 'chat' => $chatSession->ulid, 'sent' => true]);
+    }
+
     private function connectorAccount(User $user): ?string
     {
         $clientId = $user->currentAccessToken()?->oauth_client_id;
@@ -764,7 +821,7 @@ class CustomerServiceChatWriteTool extends AikuCustomerServiceTool
             'reason'       => $schema->string()->description('For record_outcome, add_note, mark_spam and close_thanks: one short line on why, for the coverage report'),
             'run_id'       => $schema->integer()->description('The run_id start_run returned; pass it to claim_chats, save_draft, add_note, record_outcome, mark_spam and close_thanks, and to finish_run'),
             'chat_ids'     => $schema->array()->items($schema->string())->description('For claim_chats: the Chat IDs this run is about to work, up to 300'),
-            'run_kind'     => $schema->string()->enum(array_column(ChatAiRunKindEnum::cases(), 'value'))->description('For start_run: hourly, early_sweep or manual'),
+            'run_kind'     => $schema->string()->enum(array_column(ChatAiRunKindEnum::cases(), 'value'))->description('For start_run: hourly, early_sweep, manual, or chat for the routine that works only website chat and WhatsApp'),
             'teams'        => $schema->array()->items($schema->string())->description('For start_run: the teams this run covers, e.g. ["es_sk", "aw_aroma"]'),
             'model'        => $schema->string()->description('For start_run: the model running the sweep'),
             'account'      => $schema->string()->description('For start_run: the label of the claude.ai account running the sweep, as given in its routine prompt, so runs can be told apart by account'),

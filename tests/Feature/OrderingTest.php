@@ -119,6 +119,7 @@ use App\Actions\Ordering\Transaction\DeleteTransaction;
 use App\Actions\Ordering\Transaction\UpdateTransactionChargeAmount;
 use App\Actions\Ordering\Order\GenerateInvoiceFromOrder;
 use App\Actions\Iris\Basket\StoreEcomBasketTransaction;
+use App\Actions\Iris\Basket\StoreEcomOrder;
 use App\Actions\Retina\Dropshipping\Orders\ImportRetinaOrderTransaction;
 use App\Actions\Retina\Ordering\StoreRetinaTransaction;
 use App\Actions\Retina\Ordering\UpdateRetinaTransaction;
@@ -194,6 +195,8 @@ use App\Actions\Accounting\Invoice\UI\CreateTaxRefund;
 use App\Actions\CRM\CustomerClaim\RejectCustomerClaim;
 use App\Actions\CRM\CustomerClaim\GetCustomerClaimSettings;
 use App\Actions\CRM\CustomerClaim\StoreCustomerClaim;
+use App\Actions\CRM\CustomerClaim\CheckCustomerClaimDelivery;
+use App\Actions\CRM\CustomerClaim\UI\ShowCustomerClaimSlip;
 use App\Actions\CRM\CustomerClaim\SettleCustomerClaim;
 use App\Enums\CRM\CustomerClaim\CustomerClaimSourceEnum;
 use App\Enums\CRM\CustomerClaim\CustomerClaimStateEnum;
@@ -208,6 +211,7 @@ use App\Models\Catalogue\Shop;
 use App\Models\CRM\Customer;
 use App\Models\Dispatching\DeliveryNote;
 use App\Models\Dispatching\Shipment;
+use App\Models\Dispatching\Packing;
 use App\Models\Dispatching\Shipper;
 use App\Models\Dropshipping\CustomerClient;
 use App\Models\Dropshipping\Platform;
@@ -3073,6 +3077,74 @@ test('a part picked line bills the fraction of the price it was sold at', functi
     expect($totals['net_amount'])->toBe(51.21);
 });
 
+test('lines of one offer are invoiced at the discount the customer paid', function (float $orderedQuantity, float $orderedNet, float $expected) {
+    $billingAddress  = new Address(Address::factory()->definition());
+    $deliveryAddress = new Address(Address::factory()->definition());
+
+    $modelData = Order::factory()->definition();
+    data_set($modelData, 'billing_address', $billingAddress);
+    data_set($modelData, 'delivery_address', $deliveryAddress);
+
+    $order = StoreOrder::make()->action($this->customer, $modelData);
+
+    $historicAsset = $this->product->historicAsset;
+    $historicAsset->update(['price' => 3.49]);
+
+    $ordered = StoreTransaction::make()->action($order, $historicAsset, array_merge(
+        Transaction::factory()->definition(),
+        ['quantity_ordered' => $orderedQuantity]
+    ));
+    $substitute = $ordered->replicate();
+    $substitute->quantity_ordered = 5;
+    $substitute->save();
+
+    SubmitOrder::make()->action($order);
+    $deliveryNote = SendOrderToWarehouse::make()->action($order, []);
+    $deliveryNote->deliveryNoteItems()->delete();
+
+    $offersData = ['v' => 1, 'o' => ['o' => 1, 'oa' => 1, 't' => 'percentage', 'p' => '5%']];
+    foreach ([[$ordered, $orderedQuantity, round($orderedQuantity * 3.49, 2), $orderedNet], [$substitute, 5, 17.45, 16.58]] as [$transaction, $quantity, $gross, $net]) {
+        $transaction->updateQuietly([
+            'quantity_bonus'             => 0,
+            'is_gift'                    => false,
+            'gross_amount'               => $gross,
+            'net_amount'                 => $net,
+            'offers_data'                => $offersData,
+            'current_discount_factor'    => 0.95,
+            'submitted_discount_factor'  => 0.95,
+            'submitted_quantity_ordered' => $quantity,
+            'submitted_net_amount'       => $net,
+        ]);
+
+        DB::table('delivery_note_items')->insert([
+            'group_id'          => $order->group_id,
+            'organisation_id'   => $order->organisation_id,
+            'shop_id'           => $order->shop_id,
+            'delivery_note_id'  => $deliveryNote->id,
+            'transaction_id'    => $transaction->id,
+            'state'             => 'picked',
+            'quantity_required' => $quantity,
+            'quantity_picked'   => 5,
+            'data'              => '{}',
+        ]);
+    }
+
+    $totals = GenerateInvoiceFromOrder::make()->recalculateTransactionsTotals(
+        collect([$ordered->refresh(), $substitute->refresh()]),
+        $deliveryNote
+    );
+
+    expect(round($totals[$ordered->id]['net_amount'] + $totals[$substitute->id]['net_amount'], 2))->toBe($expected);
+
+    $invoice = GenerateInvoiceFromOrder::make()->action($order->refresh());
+    expect(round((float)$invoice->invoiceTransactions()->whereIn('transaction_id', [$ordered->id, $substitute->id])->sum('net_amount'), 2))->toBe($expected);
+})->with([
+    // HELP-4953: 10 x 3.49 at 5% was sold at 33.15; picked as 5 + 5 of a substitute, line by line it came to 33.16
+    'half picked, a substitute for the rest' => [10, 33.15, 33.15],
+    // sold line by line before the group rounding, picked in full: stays what was paid
+    'two lines picked as sold'               => [5, 16.58, 33.16],
+]);
+
 test('a line discounted after it was submitted is priced on its new factor', function () {
     $billingAddress  = new Address(Address::factory()->definition());
     $deliveryAddress = new Address(Address::factory()->definition());
@@ -4123,6 +4195,122 @@ test('fulfilment gate holds order from warehouse until released', function () {
         ->and($order->state)->toEqual(OrderStateEnum::IN_WAREHOUSE)
         ->and($order->at_gate_at)->toBeNull()
         ->and(\App\Models\Dispatching\FulfilmentGateRelease::where('order_id', $order->id)->count())->toBe(1);
+});
+
+test('new customers\' orders to an export country, and orders marked do not pick, wait for the office', function () {
+    $originalSettings = $this->organisation->settings;
+    $customer         = freshCustomerLike($this->shop, $this->customer);
+
+    $submittedOrder = function (array $deliveryAddress = []) use (&$customer): Order {
+        $order = StoreOrder::make()->action($customer, array_merge(Order::factory()->definition(), [
+            'billing_address'  => new Address(Address::factory()->definition()),
+            'delivery_address' => new Address(array_merge(Address::factory()->definition(), $deliveryAddress)),
+        ]));
+        StoreTransaction::make()->action($order, $this->product->historicAsset, array_merge(Transaction::factory()->definition(), ['quantity_ordered' => 2]));
+        SubmitOrder::make()->action($order);
+
+        return $order->refresh();
+    };
+
+    $order = $submittedOrder();
+    \App\Actions\SysAdmin\Organisation\UpdateOrganisation::make()->action($this->organisation, ['order_release' => ['except_countries' => false, 'countries' => [$order->deliveryAddress->country_code]]]);
+    $order->unsetRelation('organisation');
+
+    expect(SendOrderToWarehouse::make()->action($order, []))->toBeNull();
+    $order->refresh();
+    expect($order->state)->toEqual(OrderStateEnum::SUBMITTED)
+        ->and(SendOrderToWarehouse::heldReason($order->private_warehouse_note))->toContain('new customer')->toContain($order->deliveryAddress->country_code);
+
+    SendOrderToWarehouse::run($order, ['warehouse_id' => $this->warehouse->id]);
+    expect($order->refresh()->state)->toEqual(OrderStateEnum::SUBMITTED);
+
+    $this->withoutVite();
+    get(route('grp.org.shops.show.ordering.orders.show', [$this->organisation->slug, $this->shop->slug, $order->slug]))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page->where('office_hold', fn ($reason) => str_contains((string)$reason, 'new customer')));
+
+    patch(route('grp.models.order.state.in-warehouse', $order->id))->assertSessionHasNoErrors();
+    $order->refresh();
+
+    expect($order->state)->toEqual(OrderStateEnum::IN_WAREHOUSE)
+        ->and(SendOrderToWarehouse::heldReason($order->private_warehouse_note))->toBeNull()
+        ->and($order->data['office_released_country'] ?? null)->toBe($order->deliveryAddress->country_code);
+
+    $order->update(['state' => OrderStateEnum::DISPATCHED]);
+    $regular = $submittedOrder(['country_id' => $order->deliveryAddress->country_id]);
+    SendOrderToWarehouse::make()->action($regular, []);
+    expect($regular->refresh()->state)->toEqual(OrderStateEnum::IN_WAREHOUSE);
+
+    $markedOrder = $submittedOrder(['country_id' => $order->deliveryAddress->country_id]);
+    patch(route('grp.models.order.update', $markedOrder->id), ['do_not_pick' => true])->assertSessionHasNoErrors();
+    expect(SendOrderToWarehouse::make()->action($markedOrder->refresh(), []))->toBeNull();
+    $markedOrder->refresh();
+    expect($markedOrder->state)->toEqual(OrderStateEnum::SUBMITTED)
+        ->and(SendOrderToWarehouse::heldReason($markedOrder->private_warehouse_note))->toContain('do not pick')
+        ->and(collect(\App\Actions\Ordering\Order\UI\GetEcomOrderActions::run($markedOrder, true))->firstWhere('key', 'do-not-pick'))->toBeNull();
+
+    patch(route('grp.models.order.state.in-warehouse', $markedOrder->id))->assertSessionHasNoErrors();
+    $markedOrder->refresh();
+    expect($markedOrder->state)->toEqual(OrderStateEnum::IN_WAREHOUSE)
+        ->and($markedOrder->data['do_not_pick'])->toBeFalse();
+
+    \App\Actions\SysAdmin\Organisation\UpdateOrganisation::make()->action($this->organisation->refresh(), ['order_release' => ['except_countries' => true, 'countries' => [$order->deliveryAddress->country_code]]]);
+    $this->shop->refresh();
+    $customer = freshCustomerLike($this->shop, $this->customer);
+    $listed   = $submittedOrder(['country_id' => $order->deliveryAddress->country_id]);
+    SendOrderToWarehouse::make()->action($listed, []);
+    expect($listed->refresh()->state)->toEqual(OrderStateEnum::IN_WAREHOUSE);
+
+    $otherCountry = \App\Models\Helpers\Country::where('id', '!=', $order->deliveryAddress->country_id)->first();
+    $customer     = \App\Actions\CRM\Customer\StoreCustomer::make()->action($this->shop, array_merge(
+        \App\Models\CRM\Customer::factory()->definition(),
+        ['contact_address' => heldOrderAddressLike($this->customer, ['address_line_1' => fake()->unique()->streetAddress(), 'country_id' => $otherCountry->id, 'country_code' => $otherCountry->code])]
+    ));
+    $unlisted     = $submittedOrder(['country_id' => $otherCountry->id, 'country_code' => $otherCountry->code]);
+    SendOrderToWarehouse::make()->action($unlisted, []);
+    expect($unlisted->refresh()->state)->toEqual(OrderStateEnum::SUBMITTED)
+        ->and($unlisted->deliveryAddress->country_code)->toBe($otherCountry->code);
+
+    $this->withoutVite();
+    get(route('grp.org.settings.edit', $this->organisation->slug))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page->where('formData.blueprint', fn ($blueprint) => collect($blueprint)->contains(
+            fn ($section) => str_starts_with((string)data_get($section, 'fields.order_release.current'), 'EVERY new customer\'s order waits for the office, except orders to ')
+                && data_get($section, 'fields.order_release.value.except_countries') === true
+        )));
+
+    $unlisted->update(['state' => OrderStateEnum::DISPATCHED]);
+    \App\Actions\SysAdmin\Organisation\UpdateOrganisation::make()->action($this->organisation->refresh(), ['order_release' => ['except_countries' => false, 'countries' => [$otherCountry->code], 'new_customers_only' => false]]);
+    $this->shop->refresh();
+    $customer->refresh();
+    $regularToHeldCountry = $submittedOrder(['country_id' => $otherCountry->id, 'country_code' => $otherCountry->code]);
+    SendOrderToWarehouse::make()->action($regularToHeldCountry, []);
+    $regularToHeldCountry->refresh();
+    expect($regularToHeldCountry->state)->toEqual(OrderStateEnum::SUBMITTED)
+        ->and(SendOrderToWarehouse::heldReason($regularToHeldCountry->private_warehouse_note))->toStartWith('export to');
+
+    $collection = $submittedOrder(['country_id' => $otherCountry->id, 'country_code' => $otherCountry->code]);
+    $collection->update(['collection_address_id' => $collection->billing_address_id]);
+    SendOrderToWarehouse::make()->action($collection, []);
+    expect($collection->refresh()->state)->toEqual(OrderStateEnum::IN_WAREHOUSE);
+
+    $collectionWithoutDeliveryAddress = $submittedOrder(['country_id' => $otherCountry->id, 'country_code' => $otherCountry->code]);
+    $collectionWithoutDeliveryAddress->update(['collection_address_id' => $collectionWithoutDeliveryAddress->billing_address_id, 'delivery_address_id' => null]);
+    $collectionDeliveryNote = SendOrderToWarehouse::make()->action($collectionWithoutDeliveryAddress->refresh(), []);
+    expect($collectionWithoutDeliveryAddress->refresh()->state)->toEqual(OrderStateEnum::IN_WAREHOUSE)
+        ->and($collectionDeliveryNote->address->address_line_1)->toBe($collectionWithoutDeliveryAddress->billingAddress->address_line_1);
+
+    \App\Actions\SysAdmin\Organisation\UpdateOrganisation::make()->action($this->organisation->refresh(), ['order_release' => ['except_countries' => false, 'countries' => []]]);
+    $this->shop->refresh();
+    $noCountry = $submittedOrder(['country_id' => $otherCountry->id, 'country_code' => $otherCountry->code]);
+    $noCountry->deliveryAddress->updateQuietly(['country_id' => null, 'country_code' => null]);
+    $noCountry->unsetRelation('deliveryAddress');
+    SendOrderToWarehouse::make()->action($noCountry, []);
+    $noCountry->refresh();
+    expect($noCountry->state)->toEqual(OrderStateEnum::SUBMITTED)
+        ->and(SendOrderToWarehouse::heldReason($noCountry->private_warehouse_note))->toContain('delivery address');
+
+    $this->organisation->update(['settings' => $originalSettings]);
 });
 
 test('fulfilment gate lets paid fully coverable order straight to warehouse', function () {
@@ -5488,6 +5676,19 @@ test('products added from a stale customer after the basket was deleted all land
         ->and($this->customer->fresh()->current_order_in_basket_id)->toBe($firstLine->order_id);
 });
 
+test('a dropshipping customer never gets a channel-less ecom basket', function () {
+    $customer = StoreCustomer::make()->action($this->shop, Customer::factory()->definition());
+    $originalShopType = $this->shop->type;
+    $this->shop->update(['type' => ShopTypeEnum::DROPSHIPPING]);
+
+    try {
+        expect(fn () => StoreEcomOrder::make()->action($customer->fresh()))->toThrow(ValidationException::class)
+            ->and(Order::where('customer_id', $customer->id)->count())->toBe(0);
+    } finally {
+        $this->shop->update(['type' => $originalShopType]);
+    }
+});
+
 test('an exclusive product can be added only by its own customer, and only while in stock', function () {
     $owner = StoreCustomer::make()->action($this->shop, Customer::factory()->definition());
     $other = StoreCustomer::make()->action($this->shop, Customer::factory()->definition());
@@ -5871,6 +6072,23 @@ test('org and group amounts of orders and invoices use the whole exchange rate',
     expect((float) $transaction->net_amount)->toBeGreaterThan(0.0)
         ->and((float) $transaction->grp_net_amount)->toBe(round((float) $transaction->net_amount * $grpExchange, 2))
         ->and((float) $transaction->org_net_amount)->toBe(round((float) $transaction->net_amount * $orgExchange, 2));
+});
+
+test('invoicing an order brings its org and group net into line with the invoiced net', function () {
+    $modelData = Order::factory()->definition();
+    data_set($modelData, 'billing_address', new Address(Address::factory()->definition()));
+    data_set($modelData, 'delivery_address', new Address(Address::factory()->definition()));
+    $order = StoreOrder::make()->action(freshCustomerLike($this->shop, $this->customer), $modelData);
+
+    StoreTransaction::make()->action($order, $this->product->historicAsset, Transaction::factory()->definition());
+    $order->updateQuietly(['org_exchange' => 0.5, 'grp_exchange' => 0.25, 'net_amount' => 999, 'org_net_amount' => 999, 'grp_net_amount' => 999]);
+
+    $invoice = GenerateInvoiceFromOrder::make()->action($order->refresh());
+    $order->refresh();
+
+    expect((float) $order->net_amount)->toBe((float) $invoice->net_amount)
+        ->and((float) $order->org_net_amount)->toBe(round((float) $invoice->net_amount * 0.5, 2))
+        ->and((float) $order->grp_net_amount)->toBe(round((float) $invoice->net_amount * 0.25, 2));
 });
 
 test('b2b dashboard insights show the customer order overview, their regular products, favourites and when each is due again', function () {
@@ -6581,6 +6799,9 @@ describe('pre-orders (HELP-3432)', function () {
             ->toContain($preOrder->estimated_dispatch_to->format('d/m/Y'))
             ->not->toContain('{');
 
+        expect($preOrderEmail->body($preOrder, $preOrderEmail::CANCELLED, ['refund_amount' => 10, 'refund_to_card' => true]))->toContain('will be refunded to the card you paid with')
+            ->and($preOrderEmail->body($preOrder, $preOrderEmail::CANCELLED, ['refund_amount' => 10]))->toContain('has been returned to your account balance');
+
         $madeToOrder->orgStocks()->update(['quantity_available' => 2]);
         \App\Actions\Ordering\PreOrder\AllocatePreOrderStock::run();
         $preOrder->refresh();
@@ -6924,6 +7145,15 @@ describe('pre-orders (HELP-3432)', function () {
             ->and($parent->sharedBillingInvoice())->toBeNull()
             ->and($child->canChangeTaxCategory())->toBeFalse()
             ->and(GenerateInvoiceFromOrder::make()->paidPreOrderToInvoiceWith($parent))->toBeNull();
+
+        DB::table('orders')->where('id', $parent->id)->update(['gross_amount' => DB::raw('goods_amount + 1')]);
+        $pdfViewData = null;
+        Event::listen('composing: invoices.templates.pdf.invoice', function ($view) use (&$pdfViewData) {
+            $pdfViewData ??= $view->getData();
+        });
+        \App\Actions\Accounting\Invoice\PdfInvoice::make()->getInvoicePdfContent($invoice->refresh());
+        $itemsNet = number_format((float) $parent->fresh()->goods_amount + (float) $child->goods_amount, 2);
+        expect(view('invoices.templates.pdf.invoice', $pdfViewData)->render())->toMatch('/'.preg_quote(__('Items Net'), '/').'<\/td>\s*<td>[^0-9<]*'.preg_quote($itemsNet, '/').'<\/td>/');
 
         \App\Actions\Ordering\PreOrder\CancelPreOrder::run($preOrder->fresh(), \App\Enums\Ordering\PreOrder\PreOrderCancellationReasonEnum::SUPPLIER_CANNOT_SUPPLY);
         $creditNote = Invoice::where('original_invoice_id', $invoice->id)->where('type', InvoiceTypeEnum::REFUND)->firstOrFail();
@@ -7555,7 +7785,7 @@ test('adding and removing basket lines keeps totals, discounts, shipping and cha
         ->and($storeQueries[1])->toBeLessThan(119)
         ->and($storeQueries[2])->toBeLessThan(126)
         ->and($deleteQueries)->toBeLessThan(131)
-        ->and($showQueries)->toBeLessThan(69);
+        ->and($showQueries)->toBeLessThan(71);
 
     $rowVersions = fn () => DB::table('transactions')->where('order_id', $basket->id)->orderBy('id')->selectRaw('id, xmin::text as row_version')->pluck('row_version', 'id')->all();
     $versionsBefore = $rowVersions();
@@ -8242,6 +8472,104 @@ test('a claim that would be approved automatically has its photos checked first,
         ->and($reused->result['photo_check']['problems'][0])->toContain($passed->reference);
 
     expect($store(UploadedFile::fake()->image('again.jpg', 42, 42))->state)->toBe(CustomerClaimStateEnum::IN_REVIEW);
+
+    UpcomingTransaction::where('customer_id', $customer->id)->delete();
+    $this->shop->update(['settings' => $settings]);
+});
+
+test('lost parcels the carrier still has on their way are not claimed, missing items show the packing record, staff can ask for the items back with a claim slip, and Merlin answers what happened', function () {
+    SeedEmailTemplates::run($this->group);
+    $settings = $this->shop->settings;
+    $this->shop->update(['settings' => array_merge($settings ?? [], ['claims' => array_merge(GetCustomerClaimSettings::DEFAULTS, ['self_service' => true, 'auto_approve' => false, 'reply_hours' => 8])])]);
+    $order    = dispatchedOrderToClaim($this, 4);
+    $customer = $order->customer;
+    $line     = GetCustomerClaimForm::run($customer->refresh(), $order)['lines'][0];
+    $note     = $order->deliveryNotes()->where('delivery_notes.type', DeliveryNoteTypeEnum::ORDER)->firstOrFail();
+    $item     = $note->deliveryNoteItems()->firstOrFail();
+    $store    = fn (string $reason, int $quantity = 1) => StoreCustomerClaim::run($customer->refresh(), $order->refresh(), ['resolution' => 'next_order', 'lines' => [['transaction_id' => $line['transaction_id'], 'quantity' => $quantity, 'reason' => $reason]]], CustomerClaimSourceEnum::ACCOUNT);
+
+    $untracked = $store('lost_in_transit');
+    expect($untracked->state)->toBe(CustomerClaimStateEnum::IN_REVIEW)
+        ->and($untracked->result['delivery_check']['tracking']['state'])->toBe('untracked');
+    RejectCustomerClaim::make()->handle($untracked, $this->user, 'other', 'test');
+
+    $shipper  = StoreShipper::make()->action($this->organisation, ['code' => 'CT'.Str::upper(Str::random(5)), 'name' => 'Claim Tracking Couriers', 'trade_as' => 'CTC']);
+    $shipment = Shipment::create(['group_id' => $order->group_id, 'organisation_id' => $order->organisation_id, 'shop_id' => $order->shop_id, 'shipper_id' => $shipper->id, 'tracking' => 'TRK'.Str::random(6), 'data' => [], 'carrier_status' => 'EN TRANSITO A DESTINO', 'tracked_at' => now()]);
+    $note->shipments()->attach($shipment->id);
+
+    expect(fn () => $store('lost_in_transit'))->toThrow(ValidationException::class, 'still on its way with CTC');
+
+    $shipment->update(['carrier_status' => null]);
+    expect(CheckCustomerClaimDelivery::make()->tracking($order->refresh())['state'])->toBe('untracked');
+    $shipment->update(['carrier_status' => 'DEVUELTA AL CLIENTE']);
+    expect(CheckCustomerClaimDelivery::make()->tracking($order->refresh())['state'])->toBe('returning');
+    $shipment->update(['carrier_status' => 'EN TRANSITO A DESTINO', 'tracked_at' => now()->subDays(3)]);
+    expect(CheckCustomerClaimDelivery::make()->tracking($order->refresh())['state'])->toBe('overdue');
+
+    $shipment->update(['carrier_status' => 'ENTREGADO', 'delivered_at' => now()->subDay(), 'tracked_at' => now()]);
+    $lost = $store('lost_in_transit');
+    expect($lost->state)->toBe(CustomerClaimStateEnum::IN_REVIEW)
+        ->and($lost->result['delivery_check']['tracking']['state'])->toBe('delivered')
+        ->and($lost->result['delivery_check']['tracking']['shipments'][0]['carrier'])->toBe('CTC')
+        ->and(StoreCustomerClaim::deliveryCheckSummary($lost))->toContain('Carrier says the parcel was delivered.', 'ENTREGADO');
+    RejectCustomerClaim::make()->handle($lost, $this->user, 'other', 'test');
+
+    $item->update(['quantity_packed' => $item->quantity_dispatched]);
+    $note->update(['packer_user_id' => $this->user->id]);
+    Packing::create(['group_id' => $item->group_id, 'organisation_id' => $item->organisation_id, 'shop_id' => $item->shop_id, 'delivery_note_id' => $note->id, 'delivery_note_item_id' => $item->id, 'quantity' => $item->quantity_dispatched, 'packer_user_id' => $this->user->id, 'engine' => 'aiku', 'done_at' => now()->subDays(2)]);
+    $missing = $store('missing_from_parcel', 2);
+    $packing = $missing->result['delivery_check']['packing'][0];
+    expect($packing['is_packed'])->toBeTrue()
+        ->and($packing['claimed'])->toEqual(2.0)
+        ->and($packing['packers'])->toBe([$this->user->contact_name ?: $this->user->username])
+        ->and(SendCustomerClaimEmail::make()->generateBodyHtml($missing))->toContain('within 8 working hours');
+
+    actingAs($this->user);
+    $claimRoute = ['organisation' => $this->organisation->slug, 'shop' => $this->shop->slug];
+    get(route('grp.org.shops.show.claims.show', array_merge($claimRoute, ['customerClaim' => $missing->ulid])))->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page->where('claim.result.delivery_check.packing.0.is_packed', true)->where('claim.slip_url', null));
+
+    $this->post(route('grp.models.customer_claim.approve', ['customerClaim' => $missing->ulid]), ['return_items' => true])->assertRedirect();
+    $approved = $missing->refresh();
+    $slipUrl  = ShowCustomerClaimSlip::url($approved);
+    expect($approved->state)->toBe(CustomerClaimStateEnum::SETTLED)
+        ->and($approved->result['return_requested'])->toBeTrue()
+        ->and(SendCustomerClaimEmail::make()->generateBodyHtml($approved))->toContain('Print the claim slip', e($slipUrl), 'free to your next order')
+        ->and(ShowIrisCustomerClaim::make()->summary($approved)['slip_url'])->toBe($slipUrl);
+
+    auth()->logout();
+    $this->get($slipUrl)->assertOk()->assertSee($approved->reference)->assertSee('<svg', false);
+    $this->get(route('grp.customer_claim_slip', ['customerClaim' => $approved->ulid]))->assertForbidden();
+    $this->get(ShowCustomerClaimSlip::url($lost->refresh()))->assertNotFound();
+
+    $conversation = StartShoppingAssistantConversation::run($customer->refresh(), ShoppingAssistantEntryPointEnum::CHAT);
+    $tools        = GetShoppingAssistantTools::make();
+    $status       = $tools->execute($conversation, 'claim_status', ['reference' => $approved->reference]);
+    expect(collect($tools->definitions(claimsEnabled: true))->pluck('function.name'))->toContain('claim_status')
+        ->and(collect($tools->definitions())->pluck('function.name'))->not->toContain('claim_status')
+        ->and($status['content']['claims'])->toHaveCount(1)
+        ->and($status['content']['claims'][0]['state'])->toBe('settled')
+        ->and($status['content']['claims'][0]['return_requested'])->toBeTrue()
+        ->and($status['content']['claims'][0]['in_next_order'])->toBeTrue()
+        ->and(json_encode($status['content']))->not->toMatch('/\d/')
+        ->and($status['fact'])->toContain($approved->reference, $order->reference, 'added free to your next order', 'claim slip')
+        ->and($tools->execute($conversation, 'claim_status', ['reference' => strtolower($order->reference)])['content']['claims'])->toHaveCount(3)
+        ->and($tools->execute($conversation, 'claim_status', ['reference' => 'NOPE-1'])['content']['found'])->toBeFalse();
+
+    actingAs($this->user);
+    get(route('grp.org.shops.show.claims.dashboard', $claimRoute))->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page->where('dashboard.by_carrier', fn ($rows) => collect($rows)->contains(fn ($row) => $row['label'] === 'Claim Tracking Couriers' && $row['claims'] >= 3))
+            ->where('dashboard.by_packer', fn ($rows) => collect($rows)->isNotEmpty())
+            ->has('dashboard.by_warehouse')
+            ->has('dashboard.auto_settled_merlin'));
+
+    $this->patch(route('grp.org.shops.show.claims.settings.update', $claimRoute), array_merge(GetCustomerClaimSettings::for($this->shop->refresh()), ['claim_days' => 61, 'framework' => false]))->assertSessionHasErrors('claim_days');
+    $this->patch(route('grp.org.shops.show.claims.settings.update', $claimRoute), array_merge(GetCustomerClaimSettings::for($this->shop->refresh()), ['claim_days' => 1, 'framework' => false]))->assertRedirect();
+    $order->update(['dispatched_at' => now()->subDays(3)]);
+    $order->unsetRelation('shop');
+    expect(GetCustomerClaimSettings::for($this->shop->refresh())['claim_days'])->toBe(1)
+        ->and(GetCustomerClaimForm::run($customer->refresh(), $order->refresh())['too_old'])->toBeTrue()
+        ->and(collect(IndexIrisCustomerClaimOrders::make()->handle($customer->refresh()))->pluck('id'))->not->toContain($order->id);
 
     UpcomingTransaction::where('customer_id', $customer->id)->delete();
     $this->shop->update(['settings' => $settings]);

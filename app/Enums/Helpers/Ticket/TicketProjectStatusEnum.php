@@ -29,6 +29,16 @@ enum TicketProjectStatusEnum: string
         ];
     }
 
+    /**
+     * A done or cancelled project is closed: its work and milestones are frozen until it is reopened.
+     *
+     * @return list<string>
+     */
+    public static function closedValues(): array
+    {
+        return [self::DONE->value, self::CANCELLED->value];
+    }
+
     public static function options(): array
     {
         return collect(self::labels())->map(fn (string $label, string $value) => ['label' => $label, 'value' => $value])->values()->all();

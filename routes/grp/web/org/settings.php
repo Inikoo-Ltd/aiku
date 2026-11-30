@@ -7,6 +7,7 @@
  */
 
 use App\Actions\Dispatching\CrossDispatch\UI\IndexCrossDispatchSettings;
+use App\Actions\Dispatching\CrossDispatch\RequestCrossDispatchSwitch;
 use App\Actions\Dispatching\CrossDispatch\UpdateCrossDispatchSettings;
 use App\Actions\Helpers\GoogleDrive\CallbackClientGoogleDrive;
 use App\Actions\SysAdmin\Organisation\UI\EditOrganisationSettings;
@@ -18,3 +19,4 @@ Route::get("google-drive-callback", [CallbackClientGoogleDrive::class, 'callback
 Route::get('changelogs', IndexHistoryInOrganisationSetting::class)->name('changelogs');
 Route::get('dispatch-from-other-warehouses', IndexCrossDispatchSettings::class)->name('cross_dispatch.index');
 Route::patch('dispatch-from-other-warehouses/{orgPartner}', UpdateCrossDispatchSettings::class)->name('cross_dispatch.update');
+Route::post('dispatch-from-other-warehouses/{orgPartner}/request-switch', RequestCrossDispatchSwitch::class)->name('cross_dispatch.request_switch');

@@ -8,6 +8,8 @@ import { unreadRailNotifications } from '@/Composables/useRailNotifications'
 const Profile = defineAsyncComponent(() => import("@/Pages/Grp/Profile.vue"))
 import WaitingWarehouseList from "@/Layouts/Grp/WaitingWarehouseList.vue"
 import FocusModeButton from "@/Layouts/Grp/FocusModeButton.vue"
+import QuickCallButton from "@/Layouts/Grp/QuickCallButton.vue"
+import VerbaWelcomeDialog from "@/Components/Messaging/VerbaWelcomeDialog.vue"
 import WaitingCrmList from "@/Layouts/Grp/WaitingCrmList.vue"
 
 import { layoutStructure } from "@/Composables/useLayoutStructure"
@@ -25,6 +27,7 @@ const props = defineProps<{
 }>()
 
 const layout = inject('layout', layoutStructure)
+const isVerbaRoute = computed(() => (layout.currentRoute ?? '').startsWith('grp.chat.staff.'))
 const isAskBotEnabled =  import.meta.env.VITE_ASK_BOT_UI;
 const showSearchDialog = ref(false)
 const showAskBot = ref(false)
@@ -36,7 +39,7 @@ const mobileBadgeGroups = computed(() => [
     { key: 'notifications', dot: 'bg-blue-400', total: unreadRailNotifications(layout.notifications) },
     { key: 'tickets', dot: 'bg-lime-400', total: (layout.ticket_badges?.queue ? sumBadgeCounts(layout.ticket_badges.queue, ['assigned_to_me', 'collaborating', 'replied', 'qa_to_check']) : 0) + sumBadgeCounts(layout.ticket_badges?.mine, ['to_do', 'in_progress', 'waiting']) },
     { key: 'developments', dot: 'bg-violet-400', total: layout.development_badges?.waiting ?? 0 },
-    { key: 'orders', dot: 'bg-amber-400', total: (layout?.dispatching_waiting_count ?? 0) + (layout?.crm_waiting_count ?? 0) + (layout?.crm_return_count ?? 0) + (layout?.faire_skipped_count ?? 0) },
+    { key: 'orders', dot: 'bg-amber-400', total: (layout?.dispatching_waiting_count ?? 0) + (layout?.dispatching_production_count ?? 0) + (layout?.crm_waiting_count ?? 0) + (layout?.crm_return_count ?? 0) + (layout?.faire_skipped_count ?? 0) },
     { key: 'catalogue', dot: 'bg-rose-400', total: (layout?.master_updated_count ?? 0) + (layout?.products_need_review_count ?? 0) },
 ].filter((group) => group.total > 0))
 
@@ -74,8 +77,9 @@ const isUserMac = navigator.platform.includes('Mac')
     <!-- Avatar Group -->
     <div class="py-0.5 z-10 bg-gray-50 pl-3 pr-6 flex justify-between gap-x-2 flex-shrink-0">
         <div class="flex items-center gap-x-0 sm:gap-x-4 sm:divide-x divide-gray-200">
+            <div v-show="isVerbaRoute" id="VerbaTopSearch" class="hidden sm:block sm:w-48 md:w-56 lg:w-80 sm:empty:hidden" />
             <!-- Button: Search -->
-            <button @click="showSearchDialog = !showSearchDialog" id="search"
+            <button v-show="!isVerbaRoute" @click="showSearchDialog = !showSearchDialog" id="search"
                 class="h-7 w-fit flex items-center justify-center gap-x-3 ring-1 ring-gray-300 rounded-md px-3 text-gray-500 hover:bg-gray-200 hover:text-gray-500 focus:outline-none focus:ring-2 focus:ring-gray-500">
                 <span class="sr-only">{{ ctrans("Search") }}</span>
                 <FontAwesomeIcon fixed-width aria-hidden="true" size="sm" icon="fa-regular fa-search" />
@@ -87,7 +91,9 @@ const isUserMac = navigator.platform.includes('Mac')
                 <SearchBar v-model="showSearchDialog" />
             </button>
 
-            <FocusModeButton class="sm:pl-4" />
+            <VerbaWelcomeDialog class="sm:pl-4" />
+            <QuickCallButton class="sm:pl-4" />
+            <FocusModeButton class="pl-2" />
 
             <!-- Search: AI -->
             <!-- <button v-if="true" @click="showAskBot = !showAskBot" id="ask-bot"

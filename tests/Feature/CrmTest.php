@@ -3555,11 +3555,14 @@ test('a Slovak business registering in a shop of a Slovak company must give its 
             ->assertSessionHasErrors('dic');
         post(route('retina.register_from_standalone.store'), $registration(['email' => 'registration-dic-letters@example.com', 'dic' => 'abc']))
             ->assertSessionHasErrors('dic');
-        post(route('retina.register_from_standalone.store'), $registration(['email' => 'registration-dic@example.com', 'dic' => '2021 344 160']))
+        post(route('retina.register_from_standalone.store'), $registration(['email' => 'registration-ico-typo@example.com', 'dic' => '2021344160', 'identity_document_number' => '12AB']))
+            ->assertSessionHasErrors('identity_document_number');
+        post(route('retina.register_from_standalone.store'), $registration(['email' => 'registration-dic@example.com', 'dic' => '2021 344 160', 'identity_document_number' => '54 018 579']))
             ->assertSessionHasNoErrors();
 
         expect(Customer::where('email', 'registration-dic-missing@example.com')->exists())->toBeFalse()
-            ->and(Customer::where('email', 'registration-dic@example.com')->firstOrFail()->peppol_id)->toBe('0245:2021344160');
+            ->and(Customer::where('email', 'registration-dic@example.com')->firstOrFail()->peppol_id)->toBe('0245:2021344160')
+            ->and(Customer::where('email', 'registration-dic@example.com')->firstOrFail()->identity_document_number)->toBe('54018579');
 
         auth('retina')->logout();
         post(route('retina.register_from_standalone.store'), $registration(['email' => 'registration-dic-person@example.com', 'company_name' => '']))
@@ -3990,14 +3993,16 @@ describe('who can erase a customer', function () {
             ->and(AnonymiseCustomer::canBeAnonymisedBy(userAuthorisedTo(["supervisor-crm.{$this->shop->id}"]), $customer))->toBeTrue();
     });
 
-    test('erase from the customer page needs the reference typed back', function () {
+    test('erase from the customer page needs the confirmation box ticked for a customer without orders', function () {
         $customer = StoreCustomer::make()->action($this->shop, Customer::factory()->definition());
 
-        $this->post(route('grp.models.customer.anonymise', ['customer' => $customer->id]), ['reason' => 'Erasure request', 'reference' => 'wrong'])
-            ->assertSessionHasErrors('reference');
+        expect(AnonymiseCustomer::confirmationText($customer))->toBeNull();
+
+        $this->post(route('grp.models.customer.anonymise', ['customer' => $customer->id]), ['reason' => 'Erasure request'])
+            ->assertSessionHasErrors('confirmed');
         expect(Customer::find($customer->id))->not->toBeNull();
 
-        $this->post(route('grp.models.customer.anonymise', ['customer' => $customer->id]), ['reason' => 'Erasure request', 'reference' => AnonymiseCustomer::confirmationText($customer)])
+        $this->post(route('grp.models.customer.anonymise', ['customer' => $customer->id]), ['reason' => 'Erasure request', 'confirmed' => true])
             ->assertRedirect();
         expect(Customer::find($customer->id))->toBeNull()
             ->and(AnonymiseCustomer::isAnonymised(Customer::withTrashed()->find($customer->id)))->toBeTrue();
@@ -4480,4 +4485,117 @@ test('inferring the shop type does not ask about customers staff already typed o
         ->and($staffTyped->shop_type_source)->toBe(\App\Enums\CRM\Customer\CustomerShopTypeSourceEnum::STAFF)
         ->and($nothingToGoOn->refresh()->shop_type)->toBeNull()
         ->and($nothingToGoOn->data['shop_type_inference']['result'])->toBe('no_evidence');
+});
+
+test('language reach counts customers by their root web user language, else the shop language, with their invoiced sales', function () {
+    $other = \App\Models\Helpers\Language::whereIn('code', ['de', 'fr', 'es'])->where('id', '!=', $this->shop->language_id)->orderBy('code')->first();
+    $reach = fn () => collect(\App\Actions\Catalogue\Shop\UI\GetShopLanguageReach::run($this->shop->refresh(), false)['languages'])->keyBy('code');
+    $main  = $this->shop->language->code;
+
+    $before = $reach();
+
+    StoreCustomer::make()->action($this->shop, Customer::factory()->definition());
+
+    $speaker = StoreCustomer::make()->action($this->shop, Customer::factory()->definition());
+    $webUser = StoreWebUser::make()->action($speaker, ['email' => 'reach-'.$speaker->id.'@mail.com', 'username' => 'reach-'.$speaker->id, 'password' => 'password']);
+    $webUser->update(['language_id' => $other->id, 'is_root' => true]);
+
+    $invoice = StoreInvoice::make()->action($speaker, \App\Models\Accounting\Invoice::factory()->definition());
+    DB::table('invoices')->where('id', $invoice->id)->update(['type' => 'invoice', 'in_process' => false, 'net_amount' => 120.5, 'date' => now()->subDays(3), 'deleted_at' => null]);
+
+    $after = $reach();
+
+    expect($after[$main]['customers'])->toBe(($before[$main]['customers'] ?? 0) + 1)
+        ->and($after[$other->code]['customers'])->toBe(($before[$other->code]['customers'] ?? 0) + 1)
+        ->and($after[$other->code]['web_users'])->toBe(($before[$other->code]['web_users'] ?? 0) + 1)
+        ->and($after[$other->code]['customers_new_30d'])->toBe(($before[$other->code]['customers_new_30d'] ?? 0) + 1)
+        ->and($after[$other->code]['invoices_30d'])->toBe(($before[$other->code]['invoices_30d'] ?? 0) + 1)
+        ->and($after[$other->code]['sales_12m'])->toBe(round(($before[$other->code]['sales_12m'] ?? 0) + 120.5, 2))
+        ->and($after[$other->code]['customers_route']['parameters']['filter[language]'])->toBe($other->code);
+});
+
+test('language reach counts open channels per platform in the shop language while channel languages are off', function () {
+    $main     = $this->shop->language->code;
+    $channels = fn () => \App\Actions\Catalogue\Shop\UI\GetShopLanguageReach::run($this->shop->refresh(), false)['channels'];
+    $before   = $channels();
+
+    $customer = StoreCustomer::make()->action($this->shop, Customer::factory()->definition());
+    $platform = \App\Models\Dropshipping\Platform::where('type', 'manual')->first();
+    $channel  = \App\Actions\Dropshipping\CustomerSalesChannel\StoreCustomerSalesChannel::make()->action($customer, $platform, ['reference' => 'reach-'.$customer->id]);
+    $other    = \App\Models\Helpers\Language::where('id', '!=', $this->shop->language_id)->first();
+    DB::table('customer_sales_channels')->where('id', $channel->id)->update(['status' => 'open', 'deleted_at' => null, 'number_portfolios' => 7, 'language_id' => $other->id]);
+
+    $after = $channels();
+    $cell  = fn (array $data) => collect($data['matrix'])->first(fn ($row) => $row['type'] === 'manual' && $row['code'] === $main);
+
+    expect(collect($after['by_platform'])->firstWhere('type', 'manual')['channels'])->toBe((collect($before['by_platform'])->firstWhere('type', 'manual')['channels'] ?? 0) + 1)
+        ->and($cell($after)['products'])->toBe(($cell($before)['products'] ?? 0) + 7)
+        ->and(collect($after['by_language'])->firstWhere('code', $other->code))->toBeNull();
+});
+
+test('dropshipping customers list shows the language and open channels of each customer and filters by language', function () {
+    $original = DB::table('shops')->where('id', $this->shop->id)->value('type');
+    DB::table('shops')->where('id', $this->shop->id)->update(['type' => ShopTypeEnum::DROPSHIPPING->value]);
+
+    try {
+        $other   = \App\Models\Helpers\Language::whereIn('code', ['de', 'fr', 'es'])->where('id', '!=', $this->shop->language_id)->orderBy('code')->first();
+        $plain   = StoreCustomer::make()->action($this->shop, Customer::factory()->definition());
+        $speaker = StoreCustomer::make()->action($this->shop, Customer::factory()->definition());
+        StoreWebUser::make()->action($speaker, ['email' => 'lang-'.$speaker->id.'@mail.com', 'username' => 'lang-'.$speaker->id, 'password' => 'password'])
+            ->update(['language_id' => $other->id, 'is_root' => true]);
+        $channel = \App\Actions\Dropshipping\CustomerSalesChannel\StoreCustomerSalesChannel::make()->action($speaker, \App\Models\Dropshipping\Platform::where('type', 'shopify')->first(), ['reference' => 'lang-'.$speaker->id]);
+        DB::table('customer_sales_channels')->where('id', $channel->id)->update(['status' => 'open', 'deleted_at' => null]);
+
+        $rows = function (array $query) {
+            $response = $this->get(route('grp.org.shops.show.crm.customers.index', array_merge([$this->organisation->slug, $this->shop->slug], $query)))->assertOk();
+
+            return collect($response->original->getData()['page']['props']['customers']['data'])->keyBy('id');
+        };
+
+        $filtered = $rows(['filter' => ['language' => $other->code]]);
+        $row      = $filtered[$speaker->id];
+
+        expect($filtered)->not->toHaveKey($plain->id)
+            ->and($row['language_code'])->toBe($other->code)
+            ->and($row['channel_platforms'][0]['type'])->toBe('shopify')
+            ->and($row['channel_platforms'][0]['languages'])->toBe([])
+            ->and($row['channel_platforms'][0]['logo'])->not->toBeNull()
+            ->and($rows(['filter' => ['language' => $this->shop->language->code]])[$plain->id]['language_code'])->toBe($this->shop->language->code);
+
+        $csv = $this->get(route('grp.org.shops.show.crm.customers.export', [$this->organisation->slug, $this->shop->slug, 'type' => 'csv', 'filter' => ['language' => $other->code]]))
+            ->assertOk()->streamedContent();
+
+        expect($csv)->toContain($speaker->reference)
+            ->and($csv)->not->toContain($plain->reference);
+    } finally {
+        DB::table('shops')->where('id', $this->shop->id)->update(['type' => $original]);
+    }
+});
+
+test('dropshipping shop dashboard loads the language reach only when asked for, and other shops never offer it', function () {
+    $original = DB::table('shops')->where('id', $this->shop->id)->value('type');
+    $url      = route('grp.org.shops.show.dashboard.show', [$this->organisation->slug, $this->shop->slug]);
+
+    try {
+        $page = $this->get($url)->assertOk()->original->getData()['page'];
+        expect($page['props']['dashboard']['super_blocks'][0]['language_reach_enabled'] ?? false)->toBeFalse();
+
+        DB::table('shops')->where('id', $this->shop->id)->update(['type' => ShopTypeEnum::DROPSHIPPING->value]);
+
+        $page = $this->get($url)->assertOk()->original->getData()['page'];
+        expect($page['props']['dashboard']['super_blocks'][0]['language_reach_enabled'])->toBeTrue()
+            ->and($page['props'])->not->toHaveKey('language_reach');
+
+        $reach = $this->get($url, [
+            'X-Inertia'                   => 'true',
+            'X-Inertia-Version'           => $page['version'],
+            'X-Inertia-Partial-Component' => $page['component'],
+            'X-Inertia-Partial-Data'      => 'language_reach',
+        ])->assertOk()->json('props.language_reach');
+
+        expect(collect($reach['languages'])->firstWhere('is_main', true)['code'])->toBe($this->shop->language->code)
+            ->and(collect($reach['channels']['platforms'])->pluck('type')->last())->toBe('manual');
+    } finally {
+        DB::table('shops')->where('id', $this->shop->id)->update(['type' => $original]);
+    }
 });

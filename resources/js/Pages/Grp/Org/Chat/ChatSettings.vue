@@ -53,6 +53,9 @@ const props = defineProps<{
         message: string
         opening_line: string
         show_opening_line: boolean
+        whatsapp_keep_window_open: boolean
+        whatsapp_merlin: boolean
+        whatsapp_after_hours: boolean
         update_route: { name: string; parameters: Record<string, any> }
     } | null
     emailFooters: {
@@ -102,6 +105,9 @@ const shopTemplatesRoute = (shop: { organisation_slug: string; slug: string }) =
 const outOfHoursForm = useForm({
     message: props.outOfHours?.message ?? "",
     opening_line: props.outOfHours?.show_opening_line ?? true,
+    whatsapp_keep_window_open: props.outOfHours?.whatsapp_keep_window_open ?? false,
+    whatsapp_merlin: props.outOfHours?.whatsapp_merlin ?? false,
+    whatsapp_after_hours: props.outOfHours?.whatsapp_after_hours ?? false,
 })
 
 const outOfHoursPreview = computed(() => {
@@ -293,6 +299,30 @@ const saveCouriers = () => {
         <div>
             <div class="text-sm font-medium text-gray-700">{{ ctrans("Example of the email") }}</div>
             <div class="mt-1 whitespace-pre-line rounded border border-gray-200 bg-gray-50 p-4 text-sm text-gray-700">{{ outOfHoursPreview }}</div>
+        </div>
+
+        <div class="flex items-start gap-2 border-t border-gray-200 pt-5">
+            <Checkbox v-model="outOfHoursForm.whatsapp_keep_window_open" inputId="whatsapp-keep-window-open" binary class="mt-0.5" />
+            <label for="whatsapp-keep-window-open" class="text-sm text-gray-700">
+                <span class="font-medium">{{ ctrans("Keep WhatsApp chats open until we are back") }}</span>
+                <span class="block text-gray-500">{{ ctrans("A customer still waiting for us is asked, shortly before WhatsApp's 24 hours run out, if they want our team to reply when we open, with Yes and No buttons. A tap keeps the chat open, so you can answer with a normal message instead of a template.") }}</span>
+            </label>
+        </div>
+
+        <div class="flex items-start gap-2">
+            <Checkbox v-model="outOfHoursForm.whatsapp_after_hours" inputId="whatsapp-after-hours" binary class="mt-0.5" />
+            <label for="whatsapp-after-hours" class="text-sm text-gray-700">
+                <span class="font-medium">{{ ctrans("WhatsApp after-hours answers") }}</span>
+                <span class="block text-gray-500">{{ ctrans("While we are closed, aiku answers where an order is when the customer gives their own order number, and the after-hours assistant answers easy questions from aiku's data. Never in a chat staff wrote in during the last 7 days, at most twice before you reply.") }}</span>
+            </label>
+        </div>
+
+        <div class="flex items-start gap-2">
+            <Checkbox v-model="outOfHoursForm.whatsapp_merlin" inputId="whatsapp-merlin" binary class="mt-0.5" />
+            <label for="whatsapp-merlin" class="text-sm text-gray-700">
+                <span class="font-medium">{{ ctrans("Merlin answers easy WhatsApp questions while we are closed") }}</span>
+                <span class="block text-gray-500">{{ ctrans("Only when Merlin is sure and the answer is in aiku: the customer's own orders and tracking, stock, product documents, dispatch times. Everything else gets the closed message and waits for you.") }}</span>
+            </label>
         </div>
 
         <Button

@@ -28,6 +28,10 @@ class AttachWorkToProject extends OrgAction
      */
     public function handle(TicketProject $project, User $user, string $references, ?int $milestoneId = null): Collection
     {
+        if ($project->isClosed()) {
+            throw ValidationException::withMessages(['references' => __('This project is closed. Reopen it to add work.')]);
+        }
+
         $wanted = collect(preg_split('/[\s,;]+/', strtoupper($references)))->filter()->unique();
 
         $work = Ticket::where('group_id', $project->group_id)->whereIn('reference', $wanted)->visibleTo($user)->get()

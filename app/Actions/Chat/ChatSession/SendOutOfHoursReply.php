@@ -10,6 +10,9 @@ namespace App\Actions\Chat\ChatSession;
 
 use App\Actions\Chat\MetaChatSession\SendMetaChatGreeting;
 use App\Actions\Chat\Reports\IsWithinWorkingHours;
+use App\Actions\Chat\Whatsapp\AnswerWhatsappAfterHours;
+use App\Actions\Chat\Whatsapp\AnswerWhatsappWithMerlin;
+use App\Actions\Chat\Whatsapp\KeepWhatsappWindowOpen;
 use App\Actions\Helpers\AI\AskToAi;
 use App\Actions\Comms\Mailbox\ProcessInboundEmail;
 use App\Actions\Comms\Mailbox\SendChatMessageByGmail;
@@ -56,12 +59,17 @@ class SendOutOfHoursReply implements ShouldBeUnique
     public const string SENT_KEY = 'out_of_hours_replied_at';
     public const string CLAIM_KEY = 'claim_details_asked_at';
 
-    public function getJobUniqueId(ChatSession|MetaChatSession $chatSession, ?ChatMessage $trigger = null): string
+    public function getJobUniqueId(ChatSession|MetaChatSession $chatSession, ?ChatMessage $trigger = null, bool $answerTried = false): string
     {
         return class_basename($chatSession).':'.$chatSession->id;
     }
 
-    public function handle(ChatSession|MetaChatSession $chatSession, ?ChatMessage $trigger = null): bool
+    /**
+     * On WhatsApp an automatic answer is tried first: aiku's own order status (INI-614,
+     * AnswerWhatsappAfterHours), else Merlin where a shop lets it answer (INI-611). Each comes back
+     * here with $answerTried when it did not answer.
+     */
+    public function handle(ChatSession|MetaChatSession $chatSession, ?ChatMessage $trigger = null, bool $answerTried = false): bool
     {
         $chatSession->refresh();
         $shop = $chatSession->shop;
@@ -72,7 +80,20 @@ class SendOutOfHoursReply implements ShouldBeUnique
             || $chatSession->is_rubbish
             || ($chatSession instanceof ChatSession && ($chatSession->is_carrier || $chatSession->is_colleague))
             || IsChatStaffed::run($shop)
+            || ($chatSession instanceof MetaChatSession && KeepWhatsappWindowOpen::latestIsTap($chatSession))
             || $this->lastAgentMessageAt($chatSession)?->gt(now()->subHour())) {
+            return false;
+        }
+
+        if (!$answerTried && $chatSession instanceof MetaChatSession && AnswerWhatsappAfterHours::shouldTryOrder($chatSession)) {
+            AnswerWhatsappAfterHours::dispatch($chatSession)->delay(now()->addSeconds(AnswerWhatsappAfterHours::DELAY_SECONDS));
+
+            return false;
+        }
+
+        if (!$answerTried && $chatSession instanceof MetaChatSession && AnswerWhatsappWithMerlin::shouldTry($chatSession)) {
+            AnswerWhatsappWithMerlin::dispatch($chatSession)->delay(now()->addSeconds(AnswerWhatsappWithMerlin::DELAY_SECONDS));
+
             return false;
         }
 
@@ -101,7 +122,8 @@ class SendOutOfHoursReply implements ShouldBeUnique
         }
 
         $kind = $claimLines === null ? ChatAutomationKindEnum::OUT_OF_HOURS : ChatAutomationKindEnum::CLAIM_DETAILS;
-        $text = $this->text($shop, !$replied, $claimLines, $this->hasSaidWhatTheyNeed($chatSession, $details['text']), $byEmail);
+        $askForDetails = $chatSession instanceof MetaChatSession && !$details['order_reference'] && !$details['photos'];
+        $text          = $this->text($shop, !$replied, $claimLines, $this->hasSaidWhatTheyNeed($chatSession, $details['text']), $byEmail, $askForDetails);
 
         SetChatSessionMetadata::run($chatSession, array_filter([
             self::SENT_KEY  => now()->toISOString(),
@@ -301,7 +323,7 @@ class SendOutOfHoursReply implements ShouldBeUnique
      *
      * @param  array<int, string>|null  $claimLines
      */
-    public function text(Shop $shop, bool $closedLine, ?array $claimLines, bool $saidWhatTheyNeed, bool $byEmail = false): string
+    public function text(Shop $shop, bool $closedLine, ?array $claimLines, bool $saidWhatTheyNeed, bool $byEmail = false, bool $askForDetails = false): string
     {
         $locale = $shop->language?->code;
         $next   = IsWithinWorkingHours::make()->nextOpening($shop, now());
@@ -324,6 +346,10 @@ class SendOutOfHoursReply implements ShouldBeUnique
             };
         }
 
+        if ($closedLine && $askForDetails && $saidWhatTheyNeed && $claimLines === null) {
+            $parts[] = __('If you send us your order number, a photo or anything else that helps, our team can answer you faster.', [], $locale);
+        }
+
         if ($claimLines !== null) {
             $parts[] = __('So we can sort this out as soon as we open, please send us:', [], $locale)."\n- ".implode("\n- ", $claimLines);
         }
@@ -339,7 +365,7 @@ class SendOutOfHoursReply implements ShouldBeUnique
      * Said the way a person would, in the shop's own time: from 8am today, from 8am tomorrow,
      * from 8am on Monday, and the full date only when it is more than a week away.
      */
-    private function whenWeOpen(Carbon $opens, string $timezone, ?string $locale): string
+    public function whenWeOpen(Carbon $opens, string $timezone, ?string $locale): string
     {
         $locale   = $locale ?? 'en';
         $daysAway = (int) now($timezone)->startOfDay()->diffInDays($opens->copy()->startOfDay());

@@ -21,7 +21,9 @@ import SupplierProductLabelsDialog from "@/Components/SupplyChain/SupplierProduc
 import SupplierProductsCopyActions from "@/Components/Procurement/SupplierProductsCopyActions.vue"
 import SupplierProductStateSelect from "@/Components/SupplyChain/SupplierProductStateSelect.vue"
 import SupplierProductsBulkStateButton from "@/Components/SupplyChain/SupplierProductsBulkStateButton.vue"
+import OrgSupplierProductOrganisationStateDialog, { BuyingOrganisation } from "@/Components/Procurement/OrgSupplierProductOrganisationStateDialog.vue"
 import Icon from "@/Components/Icon.vue"
+import ZoomableImage from "@/Components/Utils/ZoomableImage.vue"
 import { SupplierProductStateOption, SupplierProductStateRow } from "@/Composables/useSupplierProductState"
 import { CopyProducts, CopyTarget } from "@/types/supplier-products-copy"
 
@@ -41,6 +43,7 @@ const props = defineProps<{
   }
   linkGroupSkoRoute?: routeType | null
   stateOptions?: SupplierProductStateOption[] | null
+  organisationStateOptions?: SupplierProductStateOption[]
 }>()
 
 const _table = ref<InstanceType<typeof Table> | null>(null)
@@ -48,6 +51,52 @@ const selectedRows = ref<Record<string, boolean>>({})
 const selectedIds = computed(() => Object.keys(selectedRows.value).filter((id) => selectedRows.value[id]).map(Number))
 
 const isLabelsDialogOpen = ref(false)
+
+const isOrganisationStateDialogOpen = ref(false)
+const organisationStateProductCode = ref("")
+const organisationStateOrganisation = ref<BuyingOrganisation | null>(null)
+
+function openOrganisationState(productCode: string, organisation: BuyingOrganisation) {
+  organisationStateProductCode.value = productCode
+  organisationStateOrganisation.value = organisation
+  isOrganisationStateDialogOpen.value = true
+}
+
+function organisationTooltip(organisation: BuyingOrganisation, canChange: boolean) {
+  const lines = [
+    organisation.is_available
+      ? ctrans(":organisation can order it from this supplier", { organisation: organisation.code })
+      : !organisation.is_supplier_product_available
+        ? ctrans("Not available: the supplier product is unavailable for every organisation")
+        : ctrans("Not available: switched off for :organisation", { organisation: organisation.code }),
+    ctrans("State: :state", { state: organisation.state.label }),
+  ]
+
+  if (organisation.linked_sko_codes.length) {
+    lines.push(ctrans("Linked to SKO :sko", { sko: organisation.linked_sko_codes.join(", ") }))
+  } else {
+    lines.push(ctrans("Not linked to any SKO of :organisation", { organisation: organisation.code }))
+  }
+
+  organisation.sko_suppliers.forEach((skoSupplier) => {
+    const replacements = { sko: skoSupplier.sko_code, suppliers: skoSupplier.supplier_codes.join(", ") }
+    lines.push(organisation.linked_sko_codes.length
+      ? ctrans(":sko is also ordered from :suppliers", replacements)
+      : ctrans(":sko is ordered from :suppliers", replacements))
+  })
+
+  if (canChange) {
+    lines.push(ctrans("Click to change"))
+  }
+
+  return { value: lines.join("\n"), pt: { text: { class: "whitespace-pre-line text-xs" } } }
+}
+
+function organisationChipClass(organisation: BuyingOrganisation) {
+  return organisation.is_available
+    ? "border-[var(--app-accent-muted)] bg-[var(--app-accent-soft)] text-[var(--app-accent-deep)]"
+    : "border-gray-200 bg-gray-50 text-gray-400"
+}
 
 function reloadData() {
   router.reload({ only: [props.tab ?? "index"] })
@@ -150,6 +199,9 @@ function orgSupplierRoute(orgSupplierSlug: string) {
     :isCheckBox="Boolean(copyProducts || labelsPrint)"
     @onSelectRow="(rows: Record<string, boolean>) => selectedRows = { ...rows }"
   >
+    <template #cell(image_thumbnail)="{ item: supplier_product }">
+      <ZoomableImage :src="supplier_product.image_thumbnail" :full="supplier_product.image_full" :alt="supplier_product.code" class="h-10 w-10" />
+    </template>
     <template #cell(code)="{ item: supplier_product }">
       <Link :href="supplierProductRoute(supplier_product)" class="primaryLink">
         {{ supplier_product["code"] }}
@@ -163,6 +215,31 @@ function orgSupplierRoute(orgSupplierSlug: string) {
         {{ supplier_product.supplier_name }}
       </Link>
       <span v-else>{{ supplier_product.supplier_name }}</span>
+    </template>
+    <template #cell(available_organisations)="{ item: supplier_product }">
+      <span v-if="supplier_product.buying_organisations?.length" class="flex flex-wrap gap-1">
+        <template v-for="organisation in supplier_product.buying_organisations" :key="organisation.code">
+          <button
+            v-if="organisation.can_edit && organisationStateOptions?.length"
+            type="button"
+            v-tooltip="organisationTooltip(organisation, true)"
+            class="whitespace-nowrap rounded border px-1.5 py-0.5 text-xs hover:border-[var(--app-accent)] focus:outline-none focus:ring-1 focus:ring-[var(--app-accent)]"
+            :class="organisationChipClass(organisation)"
+            @click="openOrganisationState(supplier_product.code, organisation)"
+          >
+            {{ organisation.code }}
+          </button>
+          <span
+            v-else
+            v-tooltip="organisationTooltip(organisation, false)"
+            class="whitespace-nowrap rounded border px-1.5 py-0.5 text-xs"
+            :class="organisationChipClass(organisation)"
+          >
+            {{ organisation.code }}
+          </span>
+        </template>
+      </span>
+      <span v-else class="text-gray-300">-</span>
     </template>
     <template #cell(state)="{ item: supplier_product }">
       <SupplierProductStateSelect
@@ -222,6 +299,15 @@ function orgSupplierRoute(orgSupplierSlug: string) {
       </button>
     </template>
   </Table>
+
+  <OrgSupplierProductOrganisationStateDialog
+    v-if="organisationStateOptions?.length"
+    v-model:visible="isOrganisationStateDialogOpen"
+    :productCode="organisationStateProductCode"
+    :organisation="organisationStateOrganisation"
+    :stateOptions="organisationStateOptions"
+    @saved="reloadData"
+  />
 
   <SupplierProductLabelsDialog
     v-if="labelsPrint"

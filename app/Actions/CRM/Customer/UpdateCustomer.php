@@ -8,7 +8,10 @@
 
 namespace App\Actions\CRM\Customer;
 
+use App\Models\Helpers\Country;
+use Closure;
 use App\Actions\Accounting\EInvoice\BuildUblInvoice;
+use App\Actions\Accounting\EInvoice\VerifyCustomerDic;
 use App\Actions\Catalogue\Shop\Hydrators\ShopHydrateCustomersDashboard;
 use App\Actions\CRM\Customer\Hydrators\CustomerHydrateIsStaff;
 use App\Actions\Catalogue\Shop\Hydrators\ShopHydrateCustomers;
@@ -91,7 +94,15 @@ class UpdateCustomer extends OrgAction
 
         $updateCurrentOrders = (bool) Arr::pull($modelData, 'update_current_orders', true);
 
-        if (Arr::has($modelData, 'contact_address')) {
+        if (Arr::has($modelData, 'peppol_dic')) {
+            $dic = preg_replace('/\D/', '', (string)Arr::pull($modelData, 'peppol_dic'));
+            if (!$customer->peppol_id || str_starts_with($customer->peppol_id, BuildUblInvoice::PEPPOL_SCHEME.':')) {
+                $modelData['peppol_id'] = $dic !== '' ? BuildUblInvoice::PEPPOL_SCHEME.':'.$dic : null;
+            }
+        }
+
+        $contactAddressChanged = Arr::has($modelData, 'contact_address');
+        if ($contactAddressChanged) {
             $contactAddressData = Arr::get($modelData, 'contact_address');
 
 
@@ -177,7 +188,8 @@ class UpdateCustomer extends OrgAction
             $this->basketsFollowTheDefaultDeliveryAddress($customer, $previousDeliveryChecksum);
         }
 
-        if (Arr::hasAny($modelData, ['tax_number', 'mark_tax_number_valid'])) {
+        $taxNumberChanged = Arr::hasAny($modelData, ['tax_number', 'mark_tax_number_valid']);
+        if ($taxNumberChanged) {
             if (Arr::has($modelData, 'tax_number')) {
                 if ($this->strict) {
                     $taxNumberData = [];
@@ -309,6 +321,14 @@ class UpdateCustomer extends OrgAction
 
         $changes = Arr::except($customer->getChanges(), ['updated_at', 'last_fetched_at']);
 
+        if ($taxNumberChanged || Arr::hasAny($changes, ['peppol_id', 'identity_document_number', 'company_name'])) {
+            VerifyCustomerDic::dispatchIfApplies($customer);
+        }
+
+        if ($taxNumberChanged || $contactAddressChanged || Arr::has($changes, 'identity_document_number')) {
+            CompanyIdLabels::fillNationalNumber($customer->refresh());
+        }
+
         if (Arr::has($changes, 'contact_name')) {
             $customer->webUsers()->where('is_root', true)->first()?->update(
                 ['contact_name' => $customer->contact_name]
@@ -422,7 +442,7 @@ class UpdateCustomer extends OrgAction
                 'nullable',
                 $this->strict ? new Phone() : 'string:255',
             ],
-            'identity_document_number'                              => ['sometimes', 'nullable', 'string'],
+            'identity_document_number'                              => ['sometimes', 'nullable', 'string', CompanyIdLabels::nationalNumberRule(fn () => Country::find($this->get('contact_address.country_id'))?->code ?? $this->customer?->address?->country_code, $this->customer?->shop, $this->customer?->identity_document_number)],
             'identity_document_number_alt'                          => ['sometimes', 'nullable', 'string'],
             'contact_website'                                       => ['sometimes', 'nullable', 'active_url'],
             'contact_address'                                       => ['sometimes', 'required', new ValidAddress(requireFullAddress: !$this->asAction)],
@@ -436,7 +456,7 @@ class UpdateCustomer extends OrgAction
             'warehouse_public_notes'                                => ['sometimes', 'nullable', 'string'],
             'shipping_notes'                                        => ['sometimes', 'nullable', 'string', 'max:4000'],
             'warehouse_temporary_notes'                             => ['sometimes', 'nullable', 'string'],
-            'tax_number'                                            => ['sometimes', 'nullable', 'array'],
+            'tax_number'                                            => ['sometimes', 'nullable', 'array', CompanyIdLabels::spanishVatNumberRule(fn () => Country::find($this->get('contact_address.country_id'))?->code ?? $this->customer?->address?->country_code, $this->customer?->taxNumber?->number)],
             'tags'                                                  => ['sometimes', 'array'],
             'email_subscriptions'                                   => ['sometimes', 'array'],
             'email_subscriptions.is_subscribed_to_newsletter'       => ['sometimes', 'boolean'],
@@ -461,6 +481,17 @@ class UpdateCustomer extends OrgAction
             'gr_extended_until'                                     => ['sometimes', 'nullable', 'date'],
             'fiscal_name'                                           => ['sometimes', 'nullable', 'string', 'max:255'],
             'peppol_id'                                             => BuildUblInvoice::peppolIdRules(),
+            'peppol_dic'                                            => [
+                'sometimes',
+                'nullable',
+                'string',
+                function (string $attribute, mixed $value, Closure $fail) {
+                    $dic = preg_replace('/\D/', '', (string)$value);
+                    if ($dic !== '' && !BuildUblInvoice::isSlovakDic($dic)) {
+                        $fail(__('This is not a valid Slovak DIČ. Please check the number.'));
+                    }
+                },
+            ],
             'is_vip'                                                => ['sometimes', 'boolean'],
             'as_employee_id'                                        => [
                 'sometimes',

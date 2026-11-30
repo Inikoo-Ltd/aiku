@@ -5,6 +5,7 @@
   -->
 
 <script setup lang="ts">
+import { useDeskSidebar } from "@/Composables/useDeskSidebar"
 import { faGoogle } from "@fortawesome/free-brands-svg-icons"
 import { Link, router } from "@inertiajs/vue3"
 import { computed, defineAsyncComponent, reactive, inject, ref } from "vue"
@@ -72,9 +73,12 @@ import { layoutStructure } from "@/Composables/useLayoutStructure"
 import { faBallot } from "@fas"
 import ScreenWarning from "@/Components/Utils/ScreenWarning.vue"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
+import { isMac } from "@/Composables/useDeskShortcuts"
+import { faEdit } from "@fal"
+import DeskIcon from "@/Components/Messaging/DeskIcon.vue"
 import { useTruncate } from "@/Composables/useTruncate"
 
-library.add(faHandsHelping, faExchange, faChevronLeft, faGoogle, faChevronDown, faTerminal, faUserAlien, faCog, faInbox, faCity, faBuilding, faNetworkWired, faUserHardHat, faCalendar, faStopwatch, faStoreAlt, faWarehouseAlt, faChartNetwork, faFolderTree, faFolderDownload, faFolder, faCube, faUserPlus,
+library.add(faEdit, faHandsHelping, faExchange, faChevronLeft, faGoogle, faChevronDown, faTerminal, faUserAlien, faCog, faInbox, faCity, faBuilding, faNetworkWired, faUserHardHat, faCalendar, faStopwatch, faStoreAlt, faWarehouseAlt, faChartNetwork, faFolderTree, faFolderDownload, faFolder, faCube, faUserPlus,
     faBox, faBoxesAlt, faMoneyCheckAlt, faCashRegister, faCoins, faFileInvoiceDollar, faReceipt, faPersonDolly, faPeopleArrows, faStream, faAppleCrate,
     faConciergeBell, faGarage, faHamsa, faCodeMerge, faSortShapesDownAlt, faHatChef, faTags, faCommentDollar, faNewspaper, faMailBulk, faBell, faLaptopHouse, faHandHoldingBox,
     faShippingFast, faChessClock, faBallot, faHouseDamage, faSign, faClipboardListCheck, faClipboardList, faPiggyBank, faLongArrowRight, faTruckContainer, faNarwhal, faUsersClass, faAlbumCollection, faBooks, faUserTie, faCodeBranch, faSatelliteDish, faBullseyeArrow, faAnalytics, faUserCircle, faChevronRight
@@ -94,6 +98,9 @@ defineEmits<{
 const imageSkeleton: { [key: string]: boolean } = reactive({})
 
 const layoutStore = inject("layout", layoutStructure)
+const isVerbaRoute = computed(() => (layoutStore.currentRoute ?? "").startsWith("grp.chat.staff."))
+const { isSidebarCollapsed: isDeskSidebarCollapsed, isJumpOpen: isDeskJumpOpen } = useDeskSidebar()
+const isVerbaChatRoute = computed(() => isVerbaRoute.value && layoutStore.currentRoute !== "grp.chat.staff.reports")
 
 const subsectionScroller = ref<HTMLElement | null>(null)
 const COUNTRY_OUTLINES = ["CN", "ID", "IN", "MA", "NP", "TR"]
@@ -196,8 +203,24 @@ const label = {
                         </Transition>
                     </div>
 
+                    <div v-if="isVerbaRoute" class="relative z-[1] -mb-px hidden md:flex shrink-0 self-stretch items-center bg-[var(--vx-sidebar,#3f0e40)] transition-[width] duration-200 ease-in-out" :class="isDeskSidebarCollapsed ? 'w-14 justify-center' : 'w-64 justify-start pl-4'">
+                        <button
+                            v-if="isDeskSidebarCollapsed && isVerbaChatRoute"
+                            type="button"
+                            class="flex h-8 w-8 items-center justify-center rounded-full bg-[var(--vx-sidebar-strong,#ffffff)] text-[var(--vx-sidebar,#3f0e40)] shadow-sm transition-opacity hover:opacity-90"
+                            :aria-label="ctrans('New message')"
+                            v-tooltip.right="ctrans('New message') + (isMac ? ' (⌘J)' : ' (Ctrl+J)')"
+                            @click="isDeskJumpOpen = true">
+                            <FontAwesomeIcon icon="fal fa-edit" class="translate-x-[1px] -translate-y-[1px] text-sm" fixed-width aria-hidden="true" />
+                        </button>
+                        <Link v-else-if="!isDeskSidebarCollapsed" :href="route('grp.chat.staff.feed')" class="flex items-center gap-x-2.5 text-white hover:opacity-90">
+                            <DeskIcon class="text-[28px]" />
+                            <span class="font-[Lobster] text-[28px] leading-none tracking-[0.01em]">Verba</span>
+                        </Link>
+                    </div>
+
                     <!-- Dropdown: TopBars -->
-                    <Menu v-if="layoutStore.group || (layoutStore.organisations.data?.length > 1)" as="div" class="ml-2 relative text-left" v-slot="{ open: isOrgMenuOpen, close: closeOrgMenu }">
+                    <Menu v-if="!isVerbaRoute && (layoutStore.group || (layoutStore.organisations.data?.length > 1))" as="div" class="ml-2 relative text-left" v-slot="{ open: isOrgMenuOpen, close: closeOrgMenu }">
                         <MenuButton v-slot="{ open }"
                                     class="inline-flex lg:min-w-32 lg:w-[184px] h-[26px] lg:h-8 overflow-ellipsis rounded border border-gray-300 w-full whitespace-nowrap justify-between items-center gap-x-2 px-2.5 py-2 text-xxs font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-white/75 max-lg:h-7 max-lg:w-auto max-lg:gap-x-2.5 max-lg:rounded-md max-lg:border-0 max-lg:px-3 max-lg:py-0 max-lg:text-gray-500 max-lg:ring-1 max-lg:ring-gray-300"
                                     :class="[!!(layoutStore.organisations.data?.find((item) => item.slug == layoutStore.currentParams?.organisation)) || !!layoutStore.agents.data?.find((item) => item.slug == layoutStore.currentParams?.organisation) ? 'bg-slate-200 text-slate-600 hover:bg-slate-300' : 'hover:bg-slate-200 text-slate-600']">
@@ -311,7 +334,7 @@ const label = {
                         <!-- Section: Dropdown -->
                         <div
                             v-if="
-                    layoutStore.group
+                    !isVerbaRoute && (layoutStore.group
                     || (layoutStore.organisations.data?.length > 1)
                     || (
                             layoutStore.organisations.data?.find(organisation => organisation.slug == layoutStore.currentParams.organisation) &&
@@ -320,7 +343,7 @@ const label = {
                                 || layoutStore.currentRoute.includes('grp.org.dashboard.')
                             )
                         )
-                    || (layoutStore.navigation.org?.[layoutStore.currentParams.organisation]?.warehouses_navigation && (route(layoutStore.currentRoute, layoutStore.currentParams)).includes('warehouse'))
+                    || (layoutStore.navigation.org?.[layoutStore.currentParams.organisation]?.warehouses_navigation && (route(layoutStore.currentRoute, layoutStore.currentParams)).includes('warehouse')))
                 "
                             class="hidden lg:flex border border-gray-300 rounded"
                         >
@@ -420,8 +443,8 @@ const label = {
                         </div>
 
                         <!-- Section: Subsections (Something will teleport to this section) -->
-                        <div class="relative flex h-full min-w-0">
-                            <div ref="subsectionScroller" class="flex h-full min-w-0 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [&>*]:shrink-0 md:[&>*>span]:inline" id="TopBarSubsections">
+                        <div class="relative flex h-full min-w-0 flex-1">
+                            <div ref="subsectionScroller" class="flex h-full min-w-0 flex-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [&>*]:shrink-0 md:[&>*>span]:inline" id="TopBarSubsections">
                             </div>
                             <ScrollFadeArrow direction="left" tone="gray" :visible="canScrollSubsectionsLeft" @click="scrollSubsections(-1)" />
                             <ScrollFadeArrow direction="right" tone="gray" :visible="canScrollSubsectionsRight" @click="scrollSubsections(1)" />

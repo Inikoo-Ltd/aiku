@@ -103,9 +103,14 @@ trait CanCloneImages
         ];
     }
 
+    private function isBundleWithOwnImages(Product $product): bool
+    {
+        return $product->is_bundle && $product->images()->wherePivotIn('scope', ['image', 'images'])->exists();
+    }
+
     protected function syncProductImages(TradeUnit|MasterAsset|Model $source, Product $product): void
     {
-        if ($product->not_follow_master_media) {
+        if ($product->not_follow_master_media || $this->isBundleWithOwnImages($product)) {
             return;
         }
 

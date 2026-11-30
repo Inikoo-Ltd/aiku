@@ -8,6 +8,8 @@
 
 namespace App\Actions\Catalogue\Shop\UI;
 
+use App\Actions\Ordering\Order\CheckClaimCompensation;
+use App\Actions\Ordering\Order\UpdateState\SendOrderToWarehouse;
 use App\Actions\CRM\Appointment\UI\WithAppointmentSettingsBlueprint;
 use App\Actions\Retina\Dropshipping\Portfolio\ZentradaWebApi;
 use App\Actions\CRM\CustomerClaim\GetCustomerClaimSettings;
@@ -35,6 +37,7 @@ use App\Enums\Catalogue\Review\ReviewValidationScopeEnum;
 use App\Models\Reviews\ReviewRatingLabel;
 use App\Enums\Catalogue\MasterProductCategory\MasterProductCategoryTypeEnum;
 use App\Enums\Catalogue\Shop\ShopEngineEnum;
+use App\Actions\Catalogue\Shop\UpdateShop;
 use App\Enums\Catalogue\Shop\ShopTypeEnum;
 use App\Enums\Helpers\SerialReference\SerialReferenceModelEnum;
 use App\Enums\Ordering\SalesChannel\SalesChannelTypeEnum;
@@ -287,16 +290,6 @@ class EditShop extends OrgAction
                             'valueProp' => 'id',
                             'value' => Arr::get($shop->settings, 'staff_chat.warehouse_backup_user_ids', []),
                         ],
-                        'assistant_questions_user_id' => [
-                            'type'        => 'select',
-                            'label'       => __('Guru'),
-                            'information' => __('Gets first the questions customers of this shop ask the AI shopping assistant that our texts do not answer. The organisation\'s guru and backup guru are the backups. Empty sends them straight to the organisation\'s gurus.'),
-                            'options'     => User::where('group_id', $shop->group_id)->where('status', true)->orderBy('contact_name')->get(['id', 'contact_name', 'username'])->map(fn ($user) => ['id' => $user->id, 'name' => $user->chatName()]),
-                            'labelProp'   => 'name',
-                            'valueProp'   => 'id',
-                            'searchable'  => true,
-                            'value'       => Arr::get($shop->settings, 'assistant_questions.user_id'),
-                        ],
                     ],
                 ],
                 [
@@ -322,6 +315,18 @@ class EditShop extends OrgAction
                         ],
                     ],
                 ],
+                $shop->organisation->is_manufacturing_hub ? [
+                    'label'  => __('Production'),
+                    'icon'   => 'fal fa-industry',
+                    'fields' => [
+                        'send_orders_before_filled' => [
+                            'label'       => __('Send orders to the warehouse before their bottles are filled'),
+                            'type'        => 'toggle',
+                            'value'       => SendOrderToWarehouse::sendsBeforeFilled($shop),
+                            'information' => __('On: a paid order goes to the warehouse straight away and production fills its bottles meanwhile. Off: the order waits in submitted until every bottle is filled.'),
+                        ],
+                    ],
+                ] : [],
                 $shop->masterShop ? [
                     'label'  => __('Catalogue'),
                     'icon'   => 'fal fa-books',
@@ -609,13 +614,13 @@ class EditShop extends OrgAction
                     ],
                 ],
                 [
-                    'label'  => __('Money for items not shipped'),
+                    'label'  => __('Money given back'),
                     'icon'   => 'fa-light fa-rotate-left',
                     'fields' => [
                         'excess_refund_mode' => [
                             'type'        => 'select',
-                            'label'       => __('When an order is invoiced for less than was paid'),
-                            'information' => __('What happens to the money for items not shipped. A customer can be set to differ from the shop. A card refund that Checkout.com refuses leaves the money as customer credit.'),
+                            'label'       => __('Items not shipped and cancelled orders'),
+                            'information' => __('What happens to money paid by card when an order is invoiced for less than was paid or is cancelled. Staff can choose otherwise when cancelling, and a customer can be set to differ from the shop. Other payment methods, and a card refund that Checkout.com refuses, leave the money as customer credit.'),
                             'value'       => Arr::get($shop->settings, 'excess_refund.mode', 'credit'),
                             'options'     => [
                                 ['label' => __('Keep as customer credit'), 'value' => 'credit'],
@@ -945,6 +950,53 @@ class EditShop extends OrgAction
                 ] : [],
 
                 $shop->type === ShopTypeEnum::DROPSHIPPING ? [
+                    'label'  => __('Stock from other warehouses'),
+                    'icon'   => 'fa-light fa-warehouse',
+                    'fields' => [
+                        'stock_from_other_warehouses' => [
+                            'type'        => 'stock_from_other_warehouses',
+                            'label'       => __('Warehouses of other companies'),
+                            'information' => __('Products out of stock here can be sold from these warehouses when they hold the same product in the same pack. The safety margin is the number of SKOs kept back in each warehouse. Only companies switched on for this company in Dispatch from other warehouses can be added, and a warehouse across a customs border (UK and EU) counts only when the pair allows customs crossings there. A product shows what the best single warehouse can ship, never the sum of all of them, because an order is never split between warehouses.'),
+                            'warning'     => UpdateShop::STOCK_FROM_OTHER_WAREHOUSES_IS_LIVE ? null : UpdateShop::stockFromOtherWarehousesNotLiveMessage(),
+                            'readonly'    => !UpdateShop::STOCK_FROM_OTHER_WAREHOUSES_IS_LIVE,
+                            'full'        => true,
+                            'value'       => Arr::get($shop->settings, 'stock_from_other_warehouses') ?? [],
+                            'options'     => $shop->crossDispatchDirections()->load('partner')->map(fn ($direction) => [
+                                'organisation_id' => $direction->partner_id,
+                                'name'            => $direction->partner->name,
+                                'enabled'         => $direction->isCrossDispatchEnabled(),
+                            ])->values()->all(),
+                        ],
+                        'stock_elsewhere_only_elsewhere' => [
+                            'type'        => 'select',
+                            'label'       => __('When only another warehouse can ship the whole order'),
+                            'information' => __('The first warehouse of the list above that can ship it whole, after its safety margin, gets the order. A held order waits on the order page, where staff send it there, send it home or cancel it, and it is sent again by itself when the stock it needs arrives. TikTok and collection orders always stay home.'),
+                            'value'       => $shop->stockElsewhereSetting('only_elsewhere'),
+                            'options'     => [
+                                ['label' => __('Send it there by itself'), 'value' => 'send'],
+                                ['label' => __('Hold it for staff'), 'value' => 'hold'],
+                            ],
+                        ],
+                        'stock_elsewhere_mixed' => [
+                            'type'        => 'select',
+                            'label'       => __('When no single warehouse can ship the whole order'),
+                            'information' => __('Some lines are only here and others only in another warehouse. Held, staff see the reason on the order; sent home, it waits in this warehouse for the missing stock.'),
+                            'value'       => $shop->stockElsewhereSetting('mixed'),
+                            'options'     => [
+                                ['label' => __('Hold it for staff with the reason'), 'value' => 'hold'],
+                                ['label' => __('Send it home as today'), 'value' => 'home'],
+                            ],
+                        ],
+                        'stock_elsewhere_marks_new' => [
+                            'type'        => 'toggle',
+                            'label'       => __('Stock in other warehouses can mark products as new'),
+                            'information' => __('Off: a product sold only from another warehouse is not shown as new and is not announced as a new arrival; that happens when stock arrives here.'),
+                            'value'       => (bool) $shop->stockElsewhereSetting('marks_new'),
+                        ],
+                    ],
+                ] : [],
+
+                $shop->type === ShopTypeEnum::DROPSHIPPING ? [
                     'label'  => __('Ebay Redirect Key'),
                     'icon'   => 'fa-light fa-key',
                     'fields' => [
@@ -1265,6 +1317,12 @@ class EditShop extends OrgAction
                             'information' => __('Aiku drafts a reply for the chats and emails waiting in this shop, for staff to check and send. Turn it off when staff answer outside aiku or do not use the drafts.'),
                             'value'       => $shop->send_chat_ai_suggestions,
                         ],
+                        ...($shop->type === ShopTypeEnum::DROPSHIPPING ? ['chat_instant_drafts' => [
+                            'type'        => 'toggle',
+                            'label'       => __('Instant reply suggestions on website chat'),
+                            'information' => __('Seconds after a customer writes in the website chat about dropshipping terms, where their order is, shipping or connecting their store, Aiku drafts the reply for staff to check and send. Only for the first message of a chat in team hours; everything else waits for the usual suggestions. Needs Aiku reply suggestions on.'),
+                            'value'       => (bool) Arr::get($shop->settings, 'chat.instant_drafts', false),
+                        ]] : []),
                         'enable_whatsapp' => [
                             'type'        => 'toggle',
                             'label'       => __('Enable WhatsApp Channel'),
@@ -2032,6 +2090,20 @@ class EditShop extends OrgAction
                     'bind'  => ['min' => 1, 'max' => 1000, 'maxFractionDigits' => 0],
                     'label' => __('Most claims'),
                     'value' => $settings['max_claims_in_window'],
+                ],
+                'claims_claim_days'           => [
+                    'type'        => 'input_number',
+                    'bind'        => ['min' => 1, 'max' => CheckClaimCompensation::MAX_AGE_DAYS, 'maxFractionDigits' => 0, 'suffix' => ' '.__('days')],
+                    'label'       => __('Claims taken for'),
+                    'information' => __('How many days after an order is dispatched customers can still claim on it.'),
+                    'value'       => $settings['claim_days'],
+                ],
+                'claims_reply_hours'          => [
+                    'type'        => 'input_number',
+                    'bind'        => ['min' => 1, 'max' => 720, 'maxFractionDigits' => 0, 'suffix' => ' '.__('hours')],
+                    'label'       => __('We answer claims within'),
+                    'information' => __('Working hours promised in the email a customer gets when their claim waits for customer services.'),
+                    'value'       => $settings['reply_hours'],
                 ],
             ],
         ];

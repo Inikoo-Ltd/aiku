@@ -12,6 +12,7 @@ use App\Actions\Accounting\EInvoice\BuildUblInvoice;
 use App\Actions\Accounting\EInvoice\IsInvoiceInEInvoiceScope;
 use App\Actions\Accounting\EInvoice\PollEInvoiceTransmissions;
 use App\Actions\Accounting\EInvoice\SendEInvoice;
+use App\Actions\Accounting\EInvoice\VerifyCustomerDic;
 use App\Models\Accounting\Invoice;
 use App\Models\Accounting\InvoiceEInvoiceTransmission;
 use App\Models\SysAdmin\Guest;
@@ -319,20 +320,46 @@ test('Slovak business customers without a Peppol ID or a validated VAT number ar
     $this->invoice->update(['tax_number' => null, 'tax_number_valid' => null, 'identity_document_number' => '54018579']);
     $this->customer->address->update(['country_code' => 'SK']);
     $this->customer->taxNumber?->delete();
-    $this->customer->update(['company_name' => 'Obchod s.r.o.']);
+    $this->customer->update(['company_name' => 'Obchod s.r.o.', 'peppol_id' => null]);
+    $originalCountryId = $this->organisation->country_id;
+    $this->organisation->update(['country_id' => \App\Models\Helpers\Country::where('code', 'SK')->value('id')]);
     $customer = $this->customer->fresh();
 
     $listed = fn () => \App\Actions\Accounting\EInvoice\UI\IndexCustomersMissingPeppolId::make()->handle($this->organisation->fresh())->getCollection()->pluck('id');
     expect($listed())->toContain($customer->id)
-        ->and(\App\Actions\Retina\SysAdmin\UpdateRetinaCustomer::needsPeppolDic($customer))->toBeTrue();
+        ->and(\App\Actions\Retina\SysAdmin\UpdateRetinaCustomer::needsPeppolDic($customer))->toBeTrue()
+        ->and(\App\Actions\Retina\SysAdmin\UpdateRetinaCustomer::lacksDicForEInvoices($customer))->toBeTrue();
 
     \App\Actions\Retina\SysAdmin\UpdateRetinaCustomer::make()->handle($customer, ['peppol_dic' => '2121551498']);
 
     expect($customer->fresh()->peppol_id)->toBe('0245:2121551498')
-        ->and($listed())->not->toContain($customer->id);
+        ->and($listed())->not->toContain($customer->id)
+        ->and(\App\Actions\Retina\SysAdmin\UpdateRetinaCustomer::lacksDicForEInvoices($customer->fresh()))->toBeFalse();
 
     expect(fn () => \App\Actions\CRM\Customer\UpdateCustomer::make()->action($customer->fresh(), ['peppol_id' => '0245:2121551499']))
+        ->toThrow(Illuminate\Validation\ValidationException::class)
+        ->and(fn () => \App\Actions\CRM\Customer\UpdateCustomer::make()->action($customer->fresh(), ['peppol_dic' => '2121551499']))
         ->toThrow(Illuminate\Validation\ValidationException::class);
+
+    \App\Actions\CRM\Customer\UpdateCustomer::make()->action($customer->fresh(), ['peppol_dic' => '2021 344 160']);
+    expect($customer->fresh()->peppol_id)->toBe('0245:2021344160')
+        ->and(\App\Actions\Retina\SysAdmin\UpdateRetinaCustomer::dicFor($customer->fresh()))->toBe('2021344160');
+
+    \App\Actions\CRM\Customer\UpdateCustomer::make()->action($customer->fresh(), ['peppol_dic' => '']);
+    expect($customer->fresh()->peppol_id)->toBeNull();
+
+    \App\Actions\Helpers\TaxNumber\StoreTaxNumber::run(owner: $customer->fresh(), modelData: ['number' => 'SK2021965990', 'country_id' => \App\Models\Helpers\Country::where('code', 'SK')->value('id')], strict: false);
+    $customer->fresh()->taxNumber->update(['valid' => true]);
+    $customer->update(['peppol_id' => '0245:2021344160']);
+    expect(\App\Actions\Retina\SysAdmin\UpdateRetinaCustomer::dicFor($customer->fresh()))->toBe('2021965990');
+
+    $customer->fresh()->taxNumber->delete();
+    $customer->update(['peppol_id' => '9930:DE123456789']);
+    \App\Actions\CRM\Customer\UpdateCustomer::make()->action($customer->fresh(), ['peppol_dic' => '']);
+    expect($customer->fresh()->peppol_id)->toBe('9930:DE123456789');
+    $customer->update(['peppol_id' => null]);
+
+    $this->organisation->update(['country_id' => $originalCountryId]);
 });
 
 test('a transaction listed under another tag is never adopted as this invoice\'s', function () {
@@ -571,4 +598,502 @@ test('an invoice to an account carrying our own VAT number is never e-invoiced t
     expect($scope->handle($this->invoice->fresh()))->toBeTrue();
 
     $this->organisation->update(['settings' => array_merge($this->organisation->fresh()->settings, ['e_invoicing' => ['countries' => []]])]);
+});
+
+test('a Slovak business customer\'s DIČ is checked against the Finančná správa register by IČO, and filled only when the registered name is theirs', function () {
+    config(['services.financna_sprava.url' => 'https://register.test/api', 'services.financna_sprava.api_key' => 'register-key']);
+    $originalCountryId = $this->organisation->country_id;
+    $this->organisation->update(['country_id' => \App\Models\Helpers\Country::where('code', 'SK')->value('id')]);
+    $this->customer->address->update(['country_code' => 'SK']);
+    $this->customer->taxNumber?->delete();
+    $this->customer->update(['company_name' => 'Príklad, s. r. o.', 'identity_document_number' => '50920600', 'peppol_id' => null]);
+    $register = fn (array $rows) => softipFake(['/data/ds_dsrdp/search' => Http::response(['page' => 1, 'pages' => 1, 'itemsCount' => count($rows), 'itemsPerPage' => 1000, 'data' => $rows])]);
+    $verify   = fn () => VerifyCustomerDic::make()->handle($this->customer->fresh());
+
+    $register([['dic' => '2021344160', 'ico' => '50920600', 'nazov_ds' => 'PRIKLAD s.r.o.']]);
+    expect($verify()['status'])->toBe(VerifyCustomerDic::FILLED)
+        ->and($this->customer->fresh()->peppol_id)->toBe('0245:2021344160')
+        ->and($verify()['status'])->toBe(VerifyCustomerDic::MATCHED);
+    Http::assertSent(fn (Request $request) => $request->hasHeader('key', 'register-key') && str_contains($request->url(), 'column=ico') && str_contains($request->url(), 'search=50920600'));
+
+    $register([['dic' => '2021965990', 'ico' => '50920600', 'nazov_ds' => 'PRIKLAD s.r.o.']]);
+    expect($verify())->toMatchArray(['status' => VerifyCustomerDic::MISMATCH, 'register_dic' => '2021965990'])
+        ->and($this->customer->fresh()->peppol_id)->toBe('0245:2021344160');
+
+    $this->customer->fresh()->update(['peppol_id' => null]);
+    $register([['dic' => '2021965990', 'ico' => '50920600', 'nazov_ds' => 'Celkom Iná Firma s.r.o.']]);
+    expect($verify()['status'])->toBe(VerifyCustomerDic::NAME_DIFFERS)
+        ->and($this->customer->fresh()->peppol_id)->toBeNull()
+        ->and(Illuminate\Support\Arr::get($this->customer->fresh()->data, 'dic_verification.register_name'))->toBe('Celkom Iná Firma s.r.o.');
+
+    $register([['dic' => '2021344160', 'ico' => '50920600', 'nazov_ds' => 'PRIKLAD s.r.o.']]);
+    expect($verify()['status'])->toBe(VerifyCustomerDic::NOT_REFILLED)
+        ->and($this->customer->fresh()->peppol_id)->toBeNull();
+
+    softipFake(['/data/ds_dsrdp/search' => Http::response(['message' => 'Search not found'], 404)]);
+    expect($verify()['status'])->toBe(VerifyCustomerDic::NOT_FOUND);
+
+    $this->customer->fresh()->update(['identity_document_number' => 'EA123456']);
+    expect(VerifyCustomerDic::ico($this->customer->fresh()))->toBeNull()
+        ->and($verify())->toBeNull();
+
+    $this->customer->fresh()->update(['identity_document_number' => null]);
+    expect($verify())->toBeNull();
+
+    $this->organisation->update(['country_id' => $originalCountryId]);
+});
+
+test('a Slovak business customer without an IČO is checked by its VAT number in the list of VAT payers, which also gives its IČO', function () {
+    config(['services.financna_sprava.url' => 'https://register.test/api', 'services.financna_sprava.api_key' => 'register-key']);
+    $originalCountryId = $this->organisation->country_id;
+    $slovakiaId        = \App\Models\Helpers\Country::where('code', 'SK')->value('id');
+    $this->organisation->update(['country_id' => $slovakiaId]);
+    $this->customer->address->update(['country_code' => 'SK']);
+    $this->customer->taxNumber?->delete();
+    $this->customer->fresh()->update(['company_name' => 'Iris SH, s. r. o.', 'identity_document_number' => null, 'peppol_id' => null, 'data' => []]);
+    \App\Actions\Helpers\TaxNumber\StoreTaxNumber::run(owner: $this->customer->fresh(), modelData: ['number' => 'SK2020094637', 'country_id' => $slovakiaId], strict: false);
+    softipFake(['/data/ds_dphs/search' => Http::response(['page' => 1, 'pages' => 1, 'itemsCount' => 1, 'itemsPerPage' => 1000, 'data' => [
+        ['ic_dph' => 'SK2020094637', 'ico' => '36046205', 'nazov_ds' => 'IRIS SH, s.r.o.'],
+    ]])]);
+
+    expect(VerifyCustomerDic::lookupKey($this->customer->fresh()))->toBe(['ic_dph', 'SK2020094637']);
+
+    $verification = VerifyCustomerDic::make()->handle($this->customer->fresh());
+
+    expect($verification)->toMatchArray(['status' => VerifyCustomerDic::FILLED, 'register_dic' => '2020094637', 'ico' => '36046205', 'vat_number' => 'SK2020094637'])
+        ->and($this->customer->fresh()->peppol_id)->toBe('0245:2020094637')
+        ->and($this->customer->fresh()->identity_document_number)->toBe('36046205');
+    Http::assertSent(fn (Request $request) => str_contains($request->url(), '/data/ds_dphs/search') && str_contains($request->url(), 'column=ic_dph'));
+
+    $this->customer->fresh()->taxNumber?->delete();
+    $this->customer->fresh()->update(['identity_document_number' => null, 'peppol_id' => null]);
+    $this->organisation->update(['country_id' => $originalCountryId]);
+});
+
+test('a sole trader is registered under the person\'s name: its DIČ is filled when the contact name or the DIČ typed as its tax number is the registered one', function () {
+    config(['services.financna_sprava.url' => 'https://register.test/api', 'services.financna_sprava.api_key' => 'register-key']);
+    $originalCountryId = $this->organisation->country_id;
+    $slovakiaId        = \App\Models\Helpers\Country::where('code', 'SK')->value('id');
+    $this->organisation->update(['country_id' => $slovakiaId]);
+    $this->customer->address->update(['country_code' => 'SK']);
+    $this->customer->taxNumber?->delete();
+    $this->customer->fresh()->update(['company_name' => 'Jan Novak - J N Servis', 'contact_name' => 'Ján Novák', 'identity_document_number' => '41917430', 'peppol_id' => null, 'data' => []]);
+    softipFake(['/data/ds_dsrdp/search' => Http::response(['page' => 1, 'pages' => 1, 'itemsCount' => 1, 'itemsPerPage' => 1000, 'data' => [
+        ['dic' => '1075530467', 'ico' => '41917430', 'nazov_ds' => 'Ján Novák'],
+    ]])]);
+
+    expect(VerifyCustomerDic::make()->handle($this->customer->fresh())['status'])->toBe(VerifyCustomerDic::FILLED)
+        ->and($this->customer->fresh()->peppol_id)->toBe('0245:1075530467');
+
+    $this->customer->fresh()->update(['company_name' => 'J N Servis', 'contact_name' => 'Someone Else', 'peppol_id' => null, 'data' => []]);
+    expect(VerifyCustomerDic::make()->handle($this->customer->fresh())['status'])->toBe(VerifyCustomerDic::NAME_DIFFERS);
+
+    \App\Actions\Helpers\TaxNumber\StoreTaxNumber::run(owner: $this->customer->fresh(), modelData: ['number' => '1075530467', 'country_id' => $slovakiaId], strict: false);
+    $this->customer->fresh()->update(['data' => []]);
+    expect(VerifyCustomerDic::make()->handle($this->customer->fresh())['status'])->toBe(VerifyCustomerDic::FILLED)
+        ->and($this->customer->fresh()->peppol_id)->toBe('0245:1075530467');
+
+    $this->customer->fresh()->taxNumber?->delete();
+    $this->customer->fresh()->update(['identity_document_number' => null, 'peppol_id' => null, 'data' => []]);
+    $this->organisation->update(['country_id' => $originalCountryId]);
+});
+
+test('the register name is theirs when it is the same name written differently, never when it is another person or company', function () {
+    $same = [
+        ['Ľudmila Maitnerová', 'Mgr. Ľudmila Maitnerová'],
+        ['Daniela Galgóciová', 'Galgóciová Daniela jr.'],
+        ['Lenka Mikulová', 'Ing. Lenka Mikulová, PhD.'],
+        ['Anaja s. r. o.', 'Anaja sro'],
+        ['Viera Bramušková', 'Viera Bramušková - MUŠKA'],
+        ['Daniela Ivaničová', 'PRÍRODNÝ svet - Daniela Ivaničová'],
+        ['Marián Mezej', 'Marián Mezej m.focus'],
+        ['Mydláreň TAMARA, registrovaný sociálny podnik - integračný podnik', 'Mydláreň TAMARA, registrovaný sociálny podnik'],
+        ['Občianske združenie Jelšovka', 'OZ Jelšovka'],
+        ['AS Trade s.r.o.', 'ASTrade s.r.o.'],
+        ['Ján Novák', 'Ján Novák st.'],
+    ];
+    $different = [
+        ['Ancient Wisdom s. r. o.', 'Koncekova Martina'],
+        ['Peter Vavro', 'Hatiar Jakub'],
+        ['KM Zlatníctvo, spol. s r.o.', 'Helena Kasalová'],
+        ['Martina Švendová', 'Martina Gabrišová'],
+        ['Obchod', 'Obchod Plus'],
+        ['Obchod Plus s.r.o.', 'Obchod Plus Trnava s.r.o.'],
+        ['Daniela Pichová Lukáčová', 'Daniela Pichova'],
+        ['Ján Novák st.', 'Ján Novák ml.'],
+        ['Ján Novák', 'Autoservis Ján Novák s.r.o.'],
+        ['Materská škola', 'Súkromná materská škola Slniečko'],
+        ['HUMA, družstvo', 'HUMA Plus'],
+        ['BC Trade s.r.o.', 'Trade s.r.o.'],
+        ['Tran Van Ing', 'Tran Van'],
+    ];
+
+    foreach ($same as [$registered, $ours]) {
+        expect(VerifyCustomerDic::sameName($registered, $ours))->toBeTrue("$ours is $registered");
+    }
+    foreach ($different as [$registered, $ours]) {
+        expect(VerifyCustomerDic::sameName($registered, $ours))->toBeFalse("$ours is not $registered");
+    }
+});
+
+test('the customer list meter counts a shop\'s Slovak business customers by DIČ status and filters by each part', function () {
+    $shop = $this->customer->shop;
+    $this->organisation->update(['settings' => array_merge($this->organisation->settings ?? [], ['e_invoicing' => ['countries' => []]])]);
+    expect(\App\Actions\Accounting\EInvoice\GetCustomersDicStatus::run($shop->fresh()))->toBeNull();
+
+    $this->organisation->update(['settings' => array_merge($this->organisation->fresh()->settings, ['e_invoicing' => ['countries' => ['SK']]])]);
+    $this->customer->address->update(['country_code' => 'SK']);
+    $this->customer->taxNumber?->delete();
+    $this->customer->fresh()->update(['company_name' => 'Meter s.r.o.', 'identity_document_number' => null, 'peppol_id' => null, 'data' => []]);
+    $status = fn () => \App\Actions\Accounting\EInvoice\GetCustomersDicStatus::run($shop->fresh());
+    $inPart = fn (string $part) => tap(\App\Models\CRM\Customer::query()->where('customers.shop_id', $shop->id), fn ($query) => \App\Actions\Accounting\EInvoice\GetCustomersDicStatus::applyFilter($query, $part))->pluck('customers.id');
+
+    $before = $status()['counts'];
+    expect($inPart('no_dic'))->toContain($this->customer->id);
+
+    $this->customer->fresh()->update(['identity_document_number' => '50920600']);
+    expect($status()['counts']['no_dic'])->toBe($before['no_dic'] - 1)
+        ->and($inPart('unchecked'))->toContain($this->customer->id);
+
+    $this->customer->fresh()->update(['data' => ['dic_verification' => ['status' => 'name_differs', 'checked_at' => now()->toIso8601String()]]]);
+    expect($inPart('name_differs'))->toContain($this->customer->id)
+        ->and($inPart('unchecked'))->not->toContain($this->customer->id);
+
+    $this->customer->fresh()->update(['identity_document_number' => null, 'data' => []]);
+    $this->organisation->update(['settings' => array_merge($this->organisation->fresh()->settings, ['e_invoicing' => ['countries' => []]])]);
+});
+
+test('a customer who says it buys as a private person is not asked for its DIČ again, not counted to chase and not e-invoiced', function () {
+    $originalCountryId = $this->organisation->country_id;
+    $this->organisation->update([
+        'country_id' => \App\Models\Helpers\Country::where('code', 'SK')->value('id'),
+        'settings'   => array_merge($this->organisation->settings ?? [], ['e_invoicing' => ['countries' => ['SK']]]),
+    ]);
+    $this->customer->address->update(['country_code' => 'SK']);
+    $this->customer->taxNumber?->delete();
+    $this->customer->fresh()->update(['company_name' => 'Môj obchod', 'identity_document_number' => null, 'peppol_id' => null, 'data' => []]);
+    $this->invoice->update(['address_id' => $this->customer->address_id, 'tax_number' => null, 'tax_number_valid' => null, 'identity_document_number' => null]);
+    $scope   = new IsInvoiceInEInvoiceScope();
+    $chasing = fn () => tap(\App\Models\CRM\Customer::query()->where('customers.shop_id', $this->customer->shop_id), fn ($query) => \App\Actions\Accounting\EInvoice\GetCustomersDicStatus::applyFilter($query, 'no_dic'))->pluck('customers.id');
+
+    expect(\App\Actions\Retina\SysAdmin\UpdateRetinaCustomer::lacksDicForEInvoices($this->customer->fresh()))->toBeTrue()
+        ->and($chasing())->toContain($this->customer->id)
+        ->and($scope->handle($this->invoice->fresh()))->toBeTrue();
+
+    \App\Actions\Retina\SysAdmin\UpdateRetinaCustomer::make()->handle($this->customer->fresh(), ['buys_as_private_person' => true]);
+    $customer = $this->customer->fresh();
+
+    expect(\App\Actions\Retina\SysAdmin\UpdateRetinaCustomer::buysAsPrivatePerson($customer))->toBeTrue()
+        ->and(\App\Actions\Retina\SysAdmin\UpdateRetinaCustomer::lacksDicForEInvoices($customer))->toBeFalse()
+        ->and(\App\Actions\Retina\SysAdmin\UpdateRetinaCustomer::needsPeppolDic($customer))->toBeFalse()
+        ->and($chasing())->not->toContain($customer->id)
+        ->and($scope->handle($this->invoice->fresh()))->toBeFalse()
+        ->and($customer->company_name)->toBe('Môj obchod');
+
+    expect(\App\Actions\Retina\SysAdmin\UpdateRetinaCustomer::showsDicField($customer))->toBeTrue();
+    \App\Actions\Retina\SysAdmin\UpdateRetinaCustomer::make()->handle($customer, ['peppol_dic' => '2021344160']);
+    expect($customer->fresh()->peppol_id)->toBe('0245:2021344160')
+        ->and(\App\Actions\Retina\SysAdmin\UpdateRetinaCustomer::needsPeppolDic($customer->fresh()))->toBeTrue()
+        ->and($scope->handle($this->invoice->fresh()))->toBeTrue()
+        ->and(\Illuminate\Support\Arr::get($customer->fresh()->data, 'buys_as_private_person'))->not->toBeNull();
+
+    $customer->fresh()->update(['peppol_id' => null, 'data' => []]);
+    $this->organisation->update(['country_id' => $originalCountryId, 'settings' => array_merge($this->organisation->fresh()->settings, ['e_invoicing' => ['countries' => []]])]);
+});
+
+test('the company details link fills in only missing IČO, DIČ and IČ DPH, and only with what the register has under the customer\'s own name', function () {
+    config(['services.financna_sprava.url' => 'https://register.test/api', 'services.financna_sprava.api_key' => 'register-key']);
+    $originalCountryId = $this->organisation->country_id;
+    $this->organisation->update(['country_id' => \App\Models\Helpers\Country::where('code', 'SK')->value('id')]);
+    $this->customer->address->update(['country_code' => 'SK']);
+    $this->customer->taxNumber?->delete();
+    $this->customer->update(['company_name' => 'Príklad, s. r. o.', 'identity_document_number' => null, 'peppol_id' => null, 'data' => []]);
+    $registerRows = fn (array $rows) => Http::response(['page' => 1, 'pages' => 1, 'itemsCount' => count($rows), 'itemsPerPage' => 1000, 'data' => $rows]);
+    $ours         = ['dic' => '2021344160', 'ico' => '50920600', 'nazov_ds' => 'PRIKLAD s.r.o.'];
+    softipFake(['/data/ds_dsrdp/search' => $registerRows([$ours]), '/data/ds_dphs/search' => $registerRows([['ic_dph' => 'SK2021344160', 'ico' => '50920600', 'nazov_ds' => 'PRIKLAD s.r.o.']])]);
+    $save  = fn (array $input) => \App\Actions\Retina\CRM\UpdateRetinaCompanyDetails::make()->handle($this->customer->fresh(), $input, VerifyCustomerDic::make());
+    $fails = function (array $input, string $field) use ($save) {
+        try {
+            $save($input);
+        } catch (Illuminate\Validation\ValidationException $exception) {
+            return array_keys($exception->errors()) === [$field];
+        }
+
+        return false;
+    };
+
+    expect($fails([], 'ico'))->toBeTrue()
+        ->and($fails(['ico' => '123'], 'ico'))->toBeTrue()
+        ->and($fails(['ico' => '50920600', 'dic' => '1234567890'], 'dic'))->toBeTrue()
+        ->and($fails(['ico' => '50920600', 'dic' => '2021965990'], 'dic'))->toBeTrue()
+        ->and($fails(['ico' => '50920600', 'vat_number' => 'SK2021965990'], 'vat_number'))->toBeTrue()
+        ->and($this->customer->fresh()->identity_document_number)->toBeNull();
+
+    softipFake(['/data/ds_dsrdp/search' => $registerRows([['dic' => '2021344160', 'ico' => '50920600', 'nazov_ds' => 'Celkom Iná Firma s.r.o.']])]);
+    expect($fails(['ico' => '50920600'], 'ico'))->toBeTrue();
+
+    softipFake(['/data/ds_dsrdp/search' => $registerRows([$ours])]);
+    $this->customer->fresh()->update(['contact_name' => 'Ján Novák']);
+    softipFake(['/data/ds_dsrdp/search' => $registerRows([['dic' => '2021344160', 'ico' => '50920600', 'nazov_ds' => 'Ján Novák']])]);
+    expect($fails(['ico' => '50920600'], 'ico'))->toBeTrue();
+
+    softipFake(['/data/ds_dsrdp/search' => $registerRows([$ours])]);
+    request()->merge(['tax_number' => ['number' => 'SK2021965990', 'country_id' => \App\Models\Helpers\Country::where('code', 'SK')->value('id')]]);
+    expect($save(['ico' => '50 920 600']))->toBe(['identity_document_number' => '50920600', 'peppol_dic' => '2021344160'])
+        ->and($this->customer->fresh()->identity_document_number)->toBe('50920600')
+        ->and($this->customer->fresh()->peppol_id)->toBe('0245:2021344160')
+        ->and($this->customer->fresh()->taxNumber)->toBeNull();
+
+    expect($fails(['ico' => '12345678', 'dic' => '2021965990'], 'ico'))->toBeTrue()
+        ->and($this->customer->fresh()->identity_document_number)->toBe('50920600')
+        ->and($this->customer->fresh()->peppol_id)->toBe('0245:2021344160');
+
+    softipFake(['/data/ds_dsrdp/search' => $registerRows([$ours]), '/data/ds_dphs/search' => Http::response(['message' => 'Search not found'], 404)]);
+    expect($fails(['vat_number' => 'SK2021344160'], 'vat_number'))->toBeTrue();
+
+    softipFake(['/data/ds_dsrdp/search' => $registerRows([$ours]), '/data/ds_dphs/search' => $registerRows([['ic_dph' => 'SK2021344160', 'ico' => '50920600', 'nazov_ds' => 'PRIKLAD s.r.o.']])]);
+    expect($save(['vat_number' => 'SK 2021344160']))->toBe(['vat_number' => 'SK2021344160'])
+        ->and($this->customer->fresh()->taxNumber?->number)->toContain('2021344160');
+
+    $this->customer->fresh()->taxNumber?->delete();
+
+    $this->customer->fresh()->update(['identity_document_number' => null, 'peppol_id' => null, 'data' => []]);
+    $this->organisation->update(['country_id' => $originalCountryId]);
+});
+
+test('the company details request goes, from each shop, to the organisation\'s Slovak business customers the register has not confirmed, once until the resend days pass', function () {
+    $this->organisation->update(['settings' => array_merge($this->organisation->settings ?? [], ['e_invoicing' => ['countries' => ['SK']]])]);
+    $this->customer->address->update(['country_code' => 'SK']);
+    $this->customer->taxNumber?->delete();
+    $this->customer->shop->website ?? createWebsite($this->customer->shop);
+    $this->customer->fresh()->update(['company_name' => 'Žiadosť s.r.o.', 'identity_document_number' => '50920600', 'peppol_id' => null, 'data' => [], 'email' => 'ziadost@example.com']);
+    $recipients = fn () => \App\Actions\CRM\Customer\SendCompanyDetailsRequest::recipients($this->organisation->fresh(), 14)->pluck('customers.id');
+
+    expect($recipients())->toContain($this->customer->id);
+
+    $this->customer->fresh()->update(['data' => ['company_details_requested_at' => now()->subDays(3)->toIso8601String()]]);
+    expect($recipients())->not->toContain($this->customer->id);
+
+    $this->customer->fresh()->update(['data' => ['company_details_requested_at' => now()->subDays(20)->toIso8601String()]]);
+    expect($recipients())->toContain($this->customer->id);
+
+    $this->customer->fresh()->update(['data' => ['dic_verification' => ['status' => 'matched']]]);
+    expect($recipients())->not->toContain($this->customer->id);
+
+    $this->customer->fresh()->update(['status' => \App\Enums\CRM\Customer\CustomerStatusEnum::PENDING_APPROVAL]);
+    expect($recipients())->not->toContain($this->customer->id);
+
+    $this->customer->fresh()->update(['data' => [], 'status' => \App\Enums\CRM\Customer\CustomerStatusEnum::APPROVED]);
+    $url  = \App\Actions\Retina\CRM\ShowRetinaCompanyDetails::url($this->customer->fresh());
+    $body = \App\Actions\CRM\Customer\SendCompanyDetailsRequest::make()->generateBodyHtml($this->customer->fresh());
+    expect($url)->toContain('/app/company-details/'.$this->customer->id.'?expires=')->toContain('signature=')
+        ->and($body)->toContain(e($url))->toContain('50920600')
+        ->and(Illuminate\Support\Facades\URL::hasValidSignature(Illuminate\Http\Request::create(parse_url($url, PHP_URL_PATH).'?'.parse_url($url, PHP_URL_QUERY)), absolute: false))->toBeTrue()
+        ->and(Illuminate\Support\Facades\URL::hasValidSignature(Illuminate\Http\Request::create(str_replace('/company-details/'.$this->customer->id, '/company-details/'.($this->customer->id + 1), parse_url($url, PHP_URL_PATH)).'?'.parse_url($url, PHP_URL_QUERY)), absolute: false))->toBeFalse();
+
+    $this->customer->fresh()->update(['identity_document_number' => null]);
+    $this->organisation->update(['settings' => array_merge($this->organisation->fresh()->settings, ['e_invoicing' => ['countries' => []]])]);
+});
+
+test('the company details link sends only the customer\'s own logged-in account user to the full account page', function () {
+    $this->shop->website ?? createWebsite($this->shop);
+    $ownUser   = createWebUser($this->customer);
+    $isOwn     = function ($webUser) {
+        Illuminate\Support\Facades\Auth::guard('retina')->setUser($webUser);
+        $request = Illuminate\Http\Request::create('/app/company-details/'.$this->customer->id);
+        $request->setUserResolver(fn (?string $guard = null) => Illuminate\Support\Facades\Auth::guard($guard)->user());
+
+        return \App\Actions\Retina\CRM\ShowRetinaCompanyDetails::isOwnAccount($request, $this->customer->fresh());
+    };
+
+    $ownUser->update(['is_root' => true]);
+    $otherCustomersUser = (clone $ownUser)->forceFill(['customer_id' => $this->customer->id + 1]);
+    expect($isOwn($ownUser))->toBeTrue()
+        ->and($isOwn($otherCustomersUser))->toBeFalse();
+
+    $ownUser->update(['is_root' => false]);
+    expect($isOwn($ownUser->fresh()))->toBeFalse();
+
+    Illuminate\Support\Facades\Auth::guard('retina')->forgetUser();
+    $guest = Illuminate\Http\Request::create('/app/company-details/'.$this->customer->id);
+    $guest->setUserResolver(fn (?string $guard = null) => Illuminate\Support\Facades\Auth::guard($guard)->user());
+    expect(\App\Actions\Retina\CRM\ShowRetinaCompanyDetails::isOwnAccount($guest, $this->customer->fresh()))->toBeFalse();
+});
+
+test('company numbers are labelled by the customer\'s country in Slovak and Spanish organisations, and a Slovak DIČ shows once and goes on invoices', function () {
+    $originalCountryId = $this->organisation->country_id;
+    $originalSettings  = $this->shop->settings;
+    $originalCountry   = $this->customer->address->country_code;
+    $labels            = \App\Actions\CRM\Customer\CompanyIdLabels::class;
+
+    try {
+        $this->organisation->update(['country_id' => \App\Models\Helpers\Country::where('code', 'SK')->value('id')]);
+        $this->customer->address->update(['country_code' => 'SK']);
+        $this->customer->taxNumber?->delete();
+        $this->customer->fresh()->update(['company_name' => 'Obchod s.r.o.', 'peppol_id' => '0245:2021344160', 'identity_document_number_alt' => '2021 344 160', 'data' => []]);
+        $this->shop->update(['settings' => array_merge($this->shop->settings ?? [], ['customer' => ['identity_document_number' => 'Local VAT ID', 'identity_document_number_alt' => 'Steuernummer-StNr']])]);
+        $customer = $this->customer->fresh();
+
+        expect($labels::for($customer->shop, 'SK'))->toBe(['id' => 'IČO', 'alt' => 'DIČ', 'vat' => 'IČ DPH'])
+            ->and($labels::customerAltLabel($customer))->toBeNull()
+            ->and($labels::customerAltForDisplay($customer))->toBe(['label' => 'DIČ', 'number' => '2021344160'])
+            ->and($labels::invoiceAlt($customer))->toBe('2021344160')
+            ->and($labels::invoiceAltLabel($labels::for($customer->shop, 'SK'), 'SK', '2021344160'))->toBe('DIČ')
+            ->and($labels::invoiceAltLabel($labels::for($customer->shop, 'SK'), 'SK', '55844669'))->toBe(__('Other number'));
+
+        $customer->update(['identity_document_number_alt' => '1234567890']);
+        expect($labels::customerAltLabel($customer->fresh()))->toBe(__('Other number'));
+
+        $staffCreated = \App\Actions\CRM\Customer\StoreCustomer::make()->action($this->shop, ['contact_name' => 'Staff Created', 'email' => 'staff-dic-'.uniqid().'@example.com', 'peppol_dic' => '2021 344 160']);
+        expect($staffCreated->peppol_id)->toBe('0245:2021344160');
+
+        $customer->update(['identity_document_number_alt' => null]);
+        $customer->address->update(['country_code' => 'DE']);
+        $customer = $customer->fresh();
+        expect($labels::for($customer->shop, 'DE'))->toBe(['id' => 'Local VAT ID', 'alt' => 'Steuernummer-StNr', 'vat' => 'USt-IdNr.'])
+            ->and($labels::customerAltLabel($customer))->toBe('Steuernummer-StNr');
+
+        $this->shop->update(['settings' => $originalSettings]);
+        $customer->update(['identity_document_number_alt' => '5273067448']);
+        $customer->address->update(['country_code' => 'PL']);
+        $customer = $customer->fresh();
+        expect($labels::customerAltLabel($customer))->toBe('NIP')
+            ->and($labels::invoiceAlt($customer))->toBe('5273067448')
+            ->and($labels::for($customer->shop, 'JP'))->toBe(['id' => __('Company reg. no.'), 'alt' => null, 'vat' => __('VAT number')]);
+
+        $customer->update(['identity_document_number_alt' => null]);
+        $customer->address->update(['country_code' => 'FR']);
+        expect($labels::customerAltLabel($customer->fresh()))->toBeNull();
+
+        $this->organisation->update(['country_id' => \App\Models\Helpers\Country::where('code', 'ES')->value('id')]);
+        expect($labels::for($customer->fresh()->shop, 'ES'))->toBe(['id' => 'NIF', 'alt' => null, 'vat' => 'NIF-IVA']);
+
+        $this->organisation->update(['country_id' => \App\Models\Helpers\Country::where('code', 'GB')->value('id')]);
+        expect($labels::for($customer->fresh()->shop, 'SK'))->toBe(['id' => 'IČO', 'alt' => 'DIČ', 'vat' => 'IČ DPH']);
+    } finally {
+        $this->organisation->update(['country_id' => $originalCountryId]);
+        $this->shop->update(['settings' => $originalSettings]);
+        $this->customer->address->update(['country_code' => $originalCountry]);
+        $this->customer->update(['peppol_id' => null, 'identity_document_number_alt' => null, 'company_name' => null]);
+    }
+});
+
+test('a Belgian customer\'s enterprise number is checked, stored as 10 digits and taken from its Belgian VAT number when it gave none', function () {
+    $labels          = \App\Actions\CRM\Customer\CompanyIdLabels::class;
+    $originalCountry = $this->customer->address->country_code;
+
+    expect($labels::belgianEnterpriseNumber('BE0683671836'))->toBe('0683671836')
+        ->and($labels::belgianEnterpriseNumber('1039.543.060'))->toBe('1039543060')
+        ->and($labels::belgianEnterpriseNumber('683 671 836'))->toBe('0683671836')
+        ->and($labels::belgianEnterpriseNumber('0683671837'))->toBeNull()
+        ->and($labels::belgianEnterpriseNumber('11706332'))->toBeNull()
+        ->and($labels::belgianEnterpriseNumber('plus tard 2016'))->toBeNull()
+        ->and($labels::for($this->shop, 'BE')['id'])->toBe('Ondernemingsnummer / N° d\'entreprise');
+
+    try {
+        $this->customer->address->update(['country_code' => 'BE']);
+        $this->customer->taxNumber?->delete();
+
+        $customer = \App\Actions\CRM\Customer\UpdateCustomer::make()->action($this->customer->fresh(), ['identity_document_number' => 'BE 0683.671.836']);
+        expect($customer->fresh()->identity_document_number)->toBe('0683671836');
+
+        expect(fn () => \App\Actions\CRM\Customer\UpdateCustomer::make()->action($this->customer->fresh(), ['identity_document_number' => '11706332']))
+            ->toThrow(\Illuminate\Validation\ValidationException::class);
+
+        $customer->update(['identity_document_number' => null]);
+        \App\Actions\Helpers\TaxNumber\StoreTaxNumber::run(owner: $customer->fresh(), modelData: ['number' => 'BE1039543060', 'country_id' => \App\Models\Helpers\Country::where('code', 'BE')->value('id')], strict: false);
+        $labels::fillNationalNumber($customer->fresh());
+        expect($customer->fresh()->identity_document_number)->toBe('1039543060');
+
+        $customer->address->update(['country_code' => 'NL', 'country_id' => \App\Models\Helpers\Country::where('code', 'NL')->value('id')]);
+        $customer->update(['identity_document_number' => null]);
+        \App\Actions\CRM\Customer\UpdateCustomer::make()->action($customer->fresh(), ['contact_address' => ['address_line_1' => 'Rue Neuve 1', 'locality' => 'Bruxelles', 'postal_code' => '1000', 'country_id' => \App\Models\Helpers\Country::where('code', 'BE')->value('id')]]);
+        expect($customer->fresh()->address->country_code)->toBe('BE')
+            ->and($customer->fresh()->identity_document_number)->toBe('1039543060');
+
+        $customer->address->update(['country_code' => 'NL']);
+        $customer->update(['identity_document_number' => '11706332']);
+        $labels::fillNationalNumber($customer->fresh());
+        expect($customer->fresh()->identity_document_number)->toBe('11706332');
+    } finally {
+        $this->customer->fresh()->taxNumber?->delete();
+        $this->customer->address->update(['country_code' => $originalCountry]);
+        $this->customer->update(['identity_document_number' => null]);
+    }
+});
+
+test('a Spanish customer\'s NIF is checked, taken from its NIF-IVA when it gave none, and customers without one are listed', function () {
+    $labels           = \App\Actions\CRM\Customer\CompanyIdLabels::class;
+    $originalCountry  = $this->customer->address->country_code;
+    $originalSettings = $this->organisation->settings;
+    $spain            = \App\Models\Helpers\Country::where('code', 'ES')->value('id');
+
+    expect($labels::spanishNif('ES-12345678Z'))->toBe('12345678Z')
+        ->and($labels::spanishNif('1234567L'))->toBe('01234567L')
+        ->and($labels::spanishNif('X1234567L'))->toBe('X1234567L')
+        ->and($labels::spanishNif('ES NIEZ4357398-F'))->toBe('Z4357398F')
+        ->and($labels::spanishNif('b-1234567 4'))->toBe('B12345674')
+        ->and($labels::spanishNif('P2807900B'))->toBe('P2807900B')
+        ->and($labels::spanishNif('B12345675'))->toBeNull()
+        ->and($labels::spanishNif('12345678A'))->toBeNull()
+        ->and($labels::spanishNif('036 y 037'))->toBeNull()
+        ->and(\Illuminate\Support\Facades\DB::selectOne('select '.$labels::spanishNifSql("'ES 12345678Z'").' as a, '.$labels::spanishNifSql("'B12345674'").' as b, '.$labels::spanishNifSql("'12345678A'").' as c, '.$labels::spanishNifSql('null').' as d, '.$labels::spanishNifSql("'ES NIEZ4357398-F'").' as e, '.$labels::spanishNifSql("'1234567L'").' as f'))
+        ->toEqual((object)['a' => true, 'b' => true, 'c' => false, 'd' => false, 'e' => true, 'f' => true]);
+
+    try {
+        $this->organisation->update(['settings' => array_merge($originalSettings ?? [], ['e_invoicing' => ['countries' => ['ES']]])]);
+        $this->invoice->update(['address_id' => $this->customer->address_id, 'tax_number' => null, 'identity_document_number' => null]);
+        $this->customer->address->update(['country_code' => 'ES']);
+        $this->customer->taxNumber?->delete();
+        $this->customer->update(['company_name' => 'Tienda S.L.', 'identity_document_number' => null, 'peppol_id' => null]);
+        $customer = $this->customer->fresh();
+
+        $listed = fn () => \App\Actions\Accounting\EInvoice\UI\IndexCustomersMissingPeppolId::make()->handle($this->organisation->fresh())->getCollection()->pluck('id');
+        expect($listed())->toContain($customer->id)
+            ->and(\App\Actions\Accounting\EInvoice\UI\IndexCustomersMissingPeppolId::title($this->organisation->fresh()))->toBe('Customers missing a NIF');
+
+        expect(fn () => \App\Actions\CRM\Customer\UpdateCustomer::make()->action($customer->fresh(), ['identity_document_number' => '036 y 037']))
+            ->toThrow(\Illuminate\Validation\ValidationException::class);
+
+        \App\Actions\Helpers\TaxNumber\StoreTaxNumber::run(owner: $customer->fresh(), modelData: ['number' => 'B12345674', 'country_id' => $spain], strict: false);
+        expect($listed())->not->toContain($customer->id);
+
+        $labels::fillNationalNumber($customer->fresh());
+        expect($customer->fresh()->identity_document_number)->toBe('B12345674');
+
+        $customer->fresh()->taxNumber->delete();
+        $customer->update(['identity_document_number' => null]);
+        \App\Actions\CRM\Customer\UpdateCustomer::make()->action($customer->fresh(), ['identity_document_number' => 'es-12345678z']);
+        expect($customer->fresh()->identity_document_number)->toBe('12345678Z')
+            ->and($listed())->not->toContain($customer->id);
+
+        expect(fn () => \App\Actions\CRM\Customer\UpdateCustomer::make()->action($customer->fresh(), ['tax_number' => ['number' => 'recargodeequivalencia', 'country_id' => $spain]]))
+            ->toThrow(\Illuminate\Validation\ValidationException::class);
+        \App\Actions\CRM\Customer\UpdateCustomer::make()->action($customer->fresh(), ['tax_number' => ['number' => 'FR 609-274-558-16']]);
+        \App\Actions\CRM\Customer\UpdateCustomer::make()->action($customer->fresh(), ['tax_number' => ['number' => 'ES12345678Z', 'country_id' => $spain]]);
+        expect($customer->fresh()->taxNumber->number)->toBe('ES12345678Z');
+
+        try {
+            \App\Actions\Accounting\Invoice\UpdateInvoiceTaxNumber::make()->handle($this->invoice->fresh(), ['formatted_tax_number' => 'ES recargo', 'update_customer' => true]);
+            $this->fail('expected a validation error');
+        } catch (\Illuminate\Validation\ValidationException $exception) {
+            expect(array_keys($exception->errors()))->toBe(['formatted_tax_number']);
+        }
+
+        $customer->update(['identity_document_number' => '036 y 037']);
+        \App\Actions\CRM\Customer\UpdateCustomer::make()->action($customer->fresh(), ['identity_document_number' => '036 y 037', 'company_name' => 'Tienda Nueva S.L.']);
+        expect($customer->fresh()->company_name)->toBe('Tienda Nueva S.L.');
+
+        $originalShopSettings = $this->shop->settings;
+        $this->shop->update(['settings' => array_merge($originalShopSettings ?? [], ['customer' => ['identity_document_number' => 'EORI Number']])]);
+        $customer->update(['identity_document_number' => null]);
+        \App\Actions\CRM\Customer\UpdateCustomer::make()->action($customer->fresh(), ['identity_document_number' => 'ESB12345674']);
+        expect($customer->fresh()->identity_document_number)->toBe('ESB12345674');
+        $this->shop->update(['settings' => $originalShopSettings]);
+    } finally {
+        $this->customer->fresh()->taxNumber?->delete();
+        $this->customer->address->update(['country_code' => $originalCountry]);
+        $this->customer->update(['identity_document_number' => null, 'company_name' => null]);
+        $this->organisation->update(['settings' => $originalSettings]);
+    }
 });

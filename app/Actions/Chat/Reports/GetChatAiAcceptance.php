@@ -9,6 +9,7 @@
 namespace App\Actions\Chat\Reports;
 
 use App\Actions\Chat\ChatSession\DraftChatReply;
+use App\Actions\Chat\ChatSession\DraftInstantChatReply;
 use App\Models\SysAdmin\Group;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Carbon;
@@ -209,6 +210,24 @@ class GetChatAiAcceptance
             'adopted' => $sum('adopted'),
             'bands'   => $bands,
             'weeks'   => array_reverse($weeks),
+            'instant' => $this->instant($group),
         ];
+    }
+
+    /**
+     * INI-608: instant drafts on dropshipping website chat, apart from the routines' drafts, last RATE_DAYS.
+     *
+     * @return array{decided: int, adopted: int}
+     */
+    public function instant(Group $group): array
+    {
+        $row = $this->decided($group)
+            ->whereRaw("chat_ai_drafts.facts->>'client' = ?", [DraftInstantChatReply::CLIENT])
+            ->where('chat_ai_drafts.created_at', '>=', now()->subDays(self::RATE_DAYS))
+            ->selectRaw('count(*) as decided')
+            ->selectRaw("count(*) filter (where chat_ai_drafts.change_class in ('".implode("', '", self::ADOPTED)."')) as adopted")
+            ->first();
+
+        return ['decided' => (int) $row->decided, 'adopted' => (int) $row->adopted];
     }
 }

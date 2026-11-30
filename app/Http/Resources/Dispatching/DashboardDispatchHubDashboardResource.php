@@ -8,10 +8,56 @@
 
 namespace App\Http\Resources\Dispatching;
 
+use App\Enums\UI\Dispatch\WaitingItemsTabsEnum;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 class DashboardDispatchHubDashboardResource extends JsonResource
 {
+    /**
+     * The Waiting delivery notes list, filtered by how ready to pick their waiting items are (HELP-4985).
+     *
+     * @param array{name?: string, parameters?: array<int|string, mixed>}|null $route
+     * @return array{name: string, parameters: array<string, mixed>}|null
+     */
+    private static function readyToPickRoute(?array $route, string $readyToPick): ?array
+    {
+        return self::routeWithQuery($route, ['filter' => ['ready_to_pick' => $readyToPick]]);
+    }
+
+    /**
+     * The Waiting for production tab of the waiting items list (HELP-4975).
+     *
+     * @param array{name?: string, parameters?: array<int|string, mixed>}|null $route
+     * @return array{name: string, parameters: array<string, mixed>}|null
+     */
+    private static function waitingProductionRoute(?array $route): ?array
+    {
+        return self::routeWithQuery($route, ['tab' => WaitingItemsTabsEnum::WAITING_PRODUCTION->value]);
+    }
+
+    /**
+     * @param array{name?: string, parameters?: array<int|string, mixed>}|null $route
+     * @param array<string, mixed> $query
+     * @return array{name: string, parameters: array<string, mixed>}|null
+     */
+    private static function routeWithQuery(?array $route, array $query): ?array
+    {
+        if (!isset($route['name'])) {
+            return null;
+        }
+
+        $parameters = array_values($route['parameters'] ?? []);
+        $names      = ['organisation', 'warehouse', 'shopType'];
+
+        return [
+            'name'       => $route['name'],
+            'parameters' => [
+                ...array_combine(array_slice($names, 0, count($parameters)), $parameters),
+                ...$query,
+            ],
+        ];
+    }
+
     public function toArray($request): array
     {
         $waitingItemsStillPicking    = $this->resource['waiting_items_still_picking'] ?? ['count' => 0, 'route' => null];
@@ -128,12 +174,33 @@ class DashboardDispatchHubDashboardResource extends JsonResource
                     ];
                 }
 
+                if ($caseKey === 'handling_blocked' && ($widget['waiting_items']['production'] ?? 0) > 0) {
+                    $entry['production_warning'] = [
+                        'route_target' => self::waitingProductionRoute($widget['waiting_items']['route'] ?? null),
+                        'tooltip'      => __('Waiting for production'),
+                        'value'        => $widget['waiting_items']['production'],
+                    ];
+                }
+
                 if ($caseKey === 'handling_blocked' && $widget['waiting_items']['count'] > 0) {
                     $entry['warning'] = [
                         'route_target' => $widget['waiting_items']['route'],
                         'tooltip' => __('Waiting items'),
                         'value' => $widget['waiting_items']['count'],
                     ];
+                    $readyNotes = (int) ($widget['waiting_items']['ready_notes'] ?? 0);
+                    if ($readyNotes > 0) {
+                        $entry['ready']     = [
+                            'route_target' => self::readyToPickRoute($caseData['route'] ?? null, 'all'),
+                            'tooltip'      => __('Orders whose waiting items are all on the shelf now: pick them'),
+                            'value'        => $readyNotes,
+                        ];
+                        $entry['not_ready'] = [
+                            'route_target' => self::readyToPickRoute($caseData['route'] ?? null, 'not_all'),
+                            'tooltip'      => __('Orders not ready to pick yet: waiting for stock or for customer service'),
+                            'value'        => max(0, ($entry['value'] ?? 0) - $readyNotes),
+                        ];
+                    }
                 }
 
                 if ($caseKey === 'handling' && ($widget['waiting_crm_items_still_picking']['count'] ?? 0) > 0) {
@@ -195,12 +262,33 @@ class DashboardDispatchHubDashboardResource extends JsonResource
                 ];
             }
 
+            if ($caseKey === 'handling_blocked' && ($waitingItems['production'] ?? 0) > 0) {
+                $totals[$caseKey]['production_warning'] = [
+                    'route_target' => self::waitingProductionRoute($waitingItems['route'] ?? null),
+                    'tooltip'      => __('Waiting for production'),
+                    'value'        => $waitingItems['production'],
+                ];
+            }
+
             if ($caseKey === 'handling_blocked' && $waitingItems['count'] > 0) {
                 $totals[$caseKey]['warning'] = [
                     'route_target' => $waitingItems['route'],
                     'tooltip'      => __('Waiting items'),
                     'value'        => $waitingItems['count'],
                 ];
+                $readyNotes = (int) ($waitingItems['ready_notes'] ?? 0);
+                if ($readyNotes > 0) {
+                    $totals[$caseKey]['ready']     = [
+                        'route_target' => self::readyToPickRoute($totals[$caseKey]['route_target'] ?? null, 'all'),
+                        'tooltip'      => __('Orders whose waiting items are all on the shelf now: pick them'),
+                        'value'        => $readyNotes,
+                    ];
+                    $totals[$caseKey]['not_ready'] = [
+                        'route_target' => self::readyToPickRoute($totals[$caseKey]['route_target'] ?? null, 'not_all'),
+                        'tooltip'      => __('Orders not ready to pick yet: waiting for stock or for customer service'),
+                        'value'        => max(0, $totals[$caseKey]['value'] - $readyNotes),
+                    ];
+                }
             }
 
             if ($caseKey === 'handling' && $waitingCrmItemsStillPicking['count'] > 0) {

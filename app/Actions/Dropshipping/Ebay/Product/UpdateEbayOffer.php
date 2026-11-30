@@ -23,6 +23,8 @@ class UpdateEbayOffer implements ShouldBeUnique
 {
     use AsAction;
 
+    private const int INVALID_QUANTITY_ERROR_ID = 25004;
+
     public function getJobUniqueId(Portfolio $portfolio, bool $withTitle = false, bool $withPrice = false, bool $titleOnly = false): string
     {
         return $portfolio->id.($withTitle ? '-title' : '').($withPrice ? '-price' : '').($titleOnly ? '-only' : '');
@@ -124,7 +126,13 @@ class UpdateEbayOffer implements ShouldBeUnique
             ]);
 
             if (!in_array((int) Arr::get($response, 'responses.0.statusCode'), [200, 204])) {
-                return [$response, EbayUser::ebayResponseError(['errors' => UpdateEbayPortfolio::bulkUpdateErrors($response)]) ?? 'Price update refused by eBay'];
+                $errors = UpdateEbayPortfolio::bulkUpdateErrors($response);
+
+                if ((int) Arr::get($errors, '0.errorId') === self::INVALID_QUANTITY_ERROR_ID) {
+                    return [$response, __('eBay does not accept a price change while the listing has no stock. Try again when the product is back in stock.')];
+                }
+
+                return [$response, EbayUser::ebayResponseError(['errors' => $errors]) ?? 'Price update refused by eBay'];
             }
         }
 

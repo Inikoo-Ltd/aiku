@@ -15,7 +15,7 @@ import { library } from "@fortawesome/fontawesome-svg-core"
 import { faChevronLeft, faChevronDoubleLeft, faChevronDoubleRight, faSearch, faUser, faComments, faStar as faStarRegular, faPlus, faTimes, faComment, faGopuram, faHomeAlt, faHeart, faExpandAlt, faPencil, faLifeRing, faShoppingCart, faCube, faCircle, faSpinner, faCheckCircle, faBan, faTasks, faEye, faEyeSlash, faLightbulbOn } from "@fal"
 import { faStar as faStarSolid, faEye as faEyeSolid, faMoon as faMoonSolid } from "@fas"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
-import { router } from "@inertiajs/vue3"
+import { router, usePage } from "@inertiajs/vue3"
 import Image from "@/Common/Components/Image.vue"
 import RailControls from "@/Layouts/Grp/RailControls.vue"
 import DeskIcon from "@/Components/Messaging/DeskIcon.vue"
@@ -34,10 +34,12 @@ library.add(faChevronLeft, faChevronDoubleLeft, faChevronDoubleRight, faSearch, 
 const openFullMessaging = () => router.visit(route("grp.chat.staff.index"))
 
 const layout = inject("layout", layoutStructure)
+const isInVerba = computed(() => (layout.currentRoute ?? "").startsWith("grp.chat.staff."))
+const isFoldedForVerba = computed(() => isInVerba.value && (usePage().props as any).auth?.user?.settings?.verba_more_room !== false)
 const store = useStaffMessaging()
 
 const persistSidebarState = () => {
-    if (typeof window !== "undefined") {
+    if (typeof window !== "undefined" && !isFoldedForVerba.value) {
         localStorage.setItem("messagingSideBar", layout.messagingSidebar.show.toString())
         localStorage.setItem("messagingSideBarMicro", (!!layout.messagingSidebar.micro).toString())
     }
@@ -87,6 +89,7 @@ const stripBadgeGroups = computed(() => [
         label: ctrans("Orders"),
         counts: [
             { key: "dispatching", label: ctrans("Orders waiting in the warehouse"), class: "text-amber-300", value: layout?.dispatching_waiting_count ?? 0 },
+            { key: "dispatching_production", label: ctrans("Items waiting for production"), class: "text-teal-300", value: layout?.dispatching_production_count ?? 0 },
             { key: "crm_waiting", label: ctrans("Orders waiting in CRM"), class: "text-purple-300", value: layout?.crm_waiting_count ?? 0 },
             { key: "crm_return", label: ctrans("Orders with returns"), class: "text-blue-300", value: layout?.crm_return_count ?? 0 },
             { key: "faire", label: ctrans("Faire orders not imported"), class: "text-sky-300", value: layout?.faire_skipped_count ?? 0 },
@@ -406,6 +409,7 @@ const WORK_THREAD_LABELS: Record<string, string> = {
 }
 
 const lastMessagePreview = (conversation: any) => {
+    if (conversation.last_message_is_voice) return `🎤 ${useTruncate(conversation.last_message || ctrans("Voice message"), 24)}`
     if (conversation.last_message) return useTruncate(conversation.last_message, 26)
     return conversation.last_message_at ? ctrans("Photo") : ctrans("No messages yet")
 }
@@ -468,7 +472,7 @@ onUnmounted(() => {
         <div
             v-if="isMobile"
             @click="handleToggle"
-            class="absolute z-10 left-0 top-2/4 -translate-y-full -translate-x-2/3 w-7 aspect-square border border-[var(--chat-muted)] rounded-full bg-[var(--chat-line)] flex justify-center items-center cursor-pointer"
+            class="absolute z-10 left-0 top-2/4 -translate-y-1/2 -translate-x-2/3 w-7 aspect-square border border-[var(--chat-muted)] rounded-full bg-[var(--chat-line)] flex justify-center items-center cursor-pointer"
             :title="layout.messagingSidebar.show ? 'Collapse the bar' : 'Expand the bar'">
             <FontAwesomeIcon
                 icon="far fa-chevron-left"
@@ -476,7 +480,7 @@ onUnmounted(() => {
                 fixed-width aria-hidden="true"
                 :class="layout.messagingSidebar.show ? 'rotate-180' : ''" />
         </div>
-        <div v-else class="absolute z-10 left-0 top-2/4 -translate-y-full -translate-x-1/2 flex flex-col gap-y-1.5 opacity-0 transition-opacity duration-200 group-hover/rail:opacity-100 has-[:focus-visible]:opacity-100 [@media(hover:none)]:opacity-100">
+        <div v-else class="absolute z-10 left-0 top-2/4 -translate-y-1/2 -translate-x-1/2 flex flex-col gap-y-1.5 opacity-0 transition-opacity duration-200 group-hover/rail:opacity-100 has-[:focus-visible]:opacity-100 [@media(hover:none)]:opacity-100">
             <button
                 v-if="layout.messagingSidebar.show === false"
                 type="button"
@@ -616,12 +620,12 @@ onUnmounted(() => {
 
         <!-- COLLAPSED: avatar rail -->
         <div v-if="!layout.messagingSidebar.show" class="flex-1 shrink-0 flex flex-col items-center gap-y-3 pt-4 pb-2">
-            <template v-if="isRailPartHidden('chat_bubbles')" />
+            <template v-if="isRailPartHidden('chat_bubbles') || isInVerba" />
             <template v-else-if="!store.fetched">
                 <span v-for="placeholder in RAIL_NEWEST_CHATS" :key="'rail-chat-skeleton-' + placeholder" class="h-7 w-7 shrink-0 animate-pulse rounded-full bg-[var(--chat-line)]" aria-hidden="true" />
             </template>
             <button
-                v-for="conversation in isRailPartHidden('chat_bubbles') ? [] : newestConversations"
+                v-for="conversation in isRailPartHidden('chat_bubbles') || isInVerba ? [] : newestConversations"
                 :key="'rail-chat-' + conversation.ulid"
                 type="button"
                 :data-rail="conversation.unread_count > 0 ? 'chat_bubble_unread' : 'chat_bubble_read'"

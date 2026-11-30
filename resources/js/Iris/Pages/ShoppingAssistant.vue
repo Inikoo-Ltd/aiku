@@ -36,6 +36,7 @@ import {
     shoppingAssistantTrail,
     useShoppingAssistant,
     askPayload,
+    messageTooLong,
 } from "@/Iris/Composables/useShoppingAssistant"
 library.add(faPaperPlane, faSignInAlt, faCommentAlt, faRedo, faShoppingBasket, faCheck, faPlus, faHistory, faTimes, faBars, faColumns, faEdit, faHeadset, faArrowRight, faThumbsUp, faThumbsDown, fasThumbsUp, fasThumbsDown)
 
@@ -107,6 +108,8 @@ const handOverAvailable = ref(false)
 const isTalkBoxOpen = ref(false)
 const talkDraft = ref("")
 const talkError = ref("")
+const draftTooLong = computed(() => messageTooLong(draft.value.trim()))
+const talkTooLong = computed(() => messageTooLong(talkDraft.value.trim()))
 const handingOver = ref<number | "link" | null>(null)
 const handOverErrors = ref<Record<number, string>>({})
 
@@ -253,36 +256,11 @@ const POLL_LIMIT_MS = 150_000
 let pollTimer: ReturnType<typeof setTimeout> | null = null
 let generation = 0
 
-const TEAM_POLL_INTERVAL_MS = 8000
-let teamTimer: ReturnType<typeof setTimeout> | null = null
-
 const stopPolling = () => {
     if (pollTimer !== null) {
         clearTimeout(pollTimer)
         pollTimer = null
     }
-    if (teamTimer !== null) {
-        clearTimeout(teamTimer)
-        teamTimer = null
-    }
-}
-
-const waitForTeam = () => {
-    if (teamTimer !== null) {
-        return
-    }
-    const teamGeneration = generation
-    teamTimer = setTimeout(async () => {
-        teamTimer = null
-        if (teamGeneration !== generation) {
-            return
-        }
-        if (pollTimer === null) {
-            await fetchConversation(lastMessageId()).catch(() => null)
-        } else {
-            waitForTeam()
-        }
-    }, TEAM_POLL_INTERVAL_MS)
 }
 
 const forgetConversation = () => {
@@ -316,10 +294,6 @@ const fetchConversation = async (after?: number): Promise<{ pending: boolean, ha
     messages.value = [...messages.value, ...incoming].sort((first, second) => first.id - second.id)
     if (after && incoming.some((message) => message.role === "assistant" && message.basket_added?.length)) {
         await refreshBasket()
-    }
-
-    if (data.awaiting_team) {
-        waitForTeam()
     }
 
     return { pending: !!data.pending, hasNewAnswer: incoming.some((message) => message.role === "assistant") }
@@ -504,14 +478,23 @@ watch(() => messages.value.length + (isPending.value ? 1 : 0), async (count, pre
     }
 })
 
+const clearSentDraft = (message: string) => {
+    if (draft.value.trim() === message) {
+        draft.value = ""
+    }
+}
+
 const send = async (text: string, page?: string | null) => {
-    const message = text.trim().slice(0, 1000)
+    const message = text.trim()
     const sending = [...images.value]
     if ((!message && !sending.length) || isPending.value) {
         return
     }
-    errorMessage.value = ""
     notice.value = ""
+    errorMessage.value = ""
+    if (messageTooLong(message)) {
+        return
+    }
     isPending.value = true
     const requestGeneration = generation
     try {
@@ -521,7 +504,7 @@ const send = async (text: string, page?: string | null) => {
         }
         if (data.accept_offer) {
             isPending.value = false
-            draft.value = ""
+            clearSentDraft(message)
             await handOver(data.accept_offer)
             return
         }
@@ -534,7 +517,7 @@ const send = async (text: string, page?: string | null) => {
         if (!messages.value.some((held) => held.id === data.message_id)) {
             messages.value.push({ id: data.message_id, role: "customer", body: message, created_at: "", images: sending.map((file) => ({ name: file.name, url: URL.createObjectURL(file) })) })
         }
-        draft.value = ""
+        clearSentDraft(message)
         images.value = []
         startPolling()
     } catch (error: any) {
@@ -576,12 +559,15 @@ const handOver = async (offerMessageId: number | null, typed?: string) => {
         return
     }
     const target: number | "link" = offerMessageId ?? "link"
-    const question = (typed ?? "").trim().slice(0, 1000)
+    const question = (typed ?? "").trim()
     if (offerMessageId === null && !question) {
         talkError.value = ctrans("Please write your question for our team.")
         return
     }
     talkError.value = ""
+    if (messageTooLong(question)) {
+        return
+    }
     handOverErrors.value = { ...handOverErrors.value, [offerMessageId ?? 0]: "" }
     handingOver.value = target
     const requestGeneration = generation
@@ -742,9 +728,12 @@ watch(isLoggedOut, (loggedOut) => {
 }, { immediate: true })
 
 const askFromLanding = (text: string) => {
-    const question = text.trim().slice(0, 1000)
+    const question = text.trim()
     if (assistant.value) {
         send(question)
+        return
+    }
+    if (messageTooLong(question)) {
         return
     }
     if (question) {
@@ -778,8 +767,8 @@ const sendOnEnter = (event: KeyboardEvent) => {
                         <label for="assistant-talk-to-a-person-bird" class="mb-1 block text-sm font-medium">
                             {{ ctrans("What would you like to ask our team?") }} <span class="text-red-500">*</span>
                         </label>
-                        <Textarea id="assistant-talk-to-a-person-bird" v-model="talkDraft" rows="3" autoResize maxlength="1000" class="w-full" />
-                        <p v-if="talkError" class="mt-1 text-xs text-red-500">{{ talkError }}</p>
+                        <Textarea id="assistant-talk-to-a-person-bird" v-model="talkDraft" rows="3" autoResize class="max-h-48 w-full" />
+                        <p v-if="talkTooLong || talkError" role="alert" class="mt-1 text-xs text-red-500">{{ talkTooLong || talkError }}</p>
                         <div class="mt-3 flex w-full gap-2">
                             <Button
                                 type="tertiary"
@@ -823,7 +812,6 @@ const sendOnEnter = (event: KeyboardEvent) => {
                                 v-model="draft"
                                 rows="1"
                                 auto-resize
-                                maxlength="1000"
                                 class="landing-textarea bird-search-input"
                                 :aria-label="ctrans('Ask :name', { name: assistantName })"
                                 :placeholder="ctrans('Ask :name...', { name: assistantName })"
@@ -852,7 +840,7 @@ const sendOnEnter = (event: KeyboardEvent) => {
                             </button>
                         </div>
                     </div>
-                    <p v-if="errorMessage" class="bird-error">{{ errorMessage }}</p>
+                    <p v-if="draftTooLong || errorMessage" role="alert" class="bird-error">{{ draftTooLong || errorMessage }}</p>
                     <p v-if="notice" class="bird-notice">{{ notice }}</p>
 
                     <div class="bird-grid" :class="{ 'bird-grid-with-panel': showsRangePanel && rangePanelHasProducts }">
@@ -901,7 +889,6 @@ const sendOnEnter = (event: KeyboardEvent) => {
                             v-model="draft"
                             rows="5"
                             auto-resize
-                            maxlength="1000"
                             class="landing-textarea merlin-textarea"
                             :aria-label="ctrans('Ask :name', { name: assistantName })"
                             :placeholder="isDropshipping && connectedPlatforms.length
@@ -927,7 +914,7 @@ const sendOnEnter = (event: KeyboardEvent) => {
                             </button>
                         </div>
                     </div>
-                    <p v-if="errorMessage" class="merlin-error">{{ errorMessage }}</p>
+                    <p v-if="draftTooLong || errorMessage" role="alert" class="merlin-error">{{ draftTooLong || errorMessage }}</p>
                     <p v-if="notice" class="merlin-notice">{{ notice }}</p>
                     <p class="merlin-note">{{ ctrans(":name is an AI assistant and can make mistakes. Our staff may read these conversations to improve our service; please do not share payment details.", { name: assistantName }) }}</p>
 
@@ -967,8 +954,8 @@ const sendOnEnter = (event: KeyboardEvent) => {
                             <label for="assistant-talk-to-a-person-landing" class="mb-1 block text-sm font-medium">
                                 {{ ctrans("What would you like to ask our team?") }} <span class="text-red-500">*</span>
                             </label>
-                            <Textarea id="assistant-talk-to-a-person-landing" v-model="talkDraft" rows="3" autoResize maxlength="1000" class="w-full" />
-                            <p v-if="talkError" class="mt-1 text-xs text-red-500">{{ talkError }}</p>
+                            <Textarea id="assistant-talk-to-a-person-landing" v-model="talkDraft" rows="3" autoResize class="max-h-48 w-full" />
+                            <p v-if="talkTooLong || talkError" role="alert" class="mt-1 text-xs text-red-500">{{ talkTooLong || talkError }}</p>
                             <div class="mt-3 flex w-full gap-2">
                                 <Button
                                     type="tertiary"
@@ -1283,8 +1270,8 @@ const sendOnEnter = (event: KeyboardEvent) => {
                         <label for="assistant-talk-to-a-person" class="mb-1 block text-sm font-medium">
                             {{ ctrans("What would you like to ask our team?") }} <span class="text-red-500">*</span>
                         </label>
-                        <Textarea id="assistant-talk-to-a-person" v-model="talkDraft" rows="3" autoResize maxlength="1000" class="w-full" />
-                        <p v-if="talkError" class="mt-1 text-xs text-red-500">{{ talkError }}</p>
+                        <Textarea id="assistant-talk-to-a-person" v-model="talkDraft" rows="3" autoResize class="max-h-48 w-full" />
+                        <p v-if="talkTooLong || talkError" role="alert" class="mt-1 text-xs text-red-500">{{ talkTooLong || talkError }}</p>
                         <div class="mt-3 flex w-full gap-2">
                             <Button
                                 type="tertiary"
@@ -1317,7 +1304,6 @@ const sendOnEnter = (event: KeyboardEvent) => {
                             v-model="draft"
                             rows="1"
                             auto-resize
-                            maxlength="1000"
                             class="landing-textarea chat-composer-input"
                             :aria-label="ctrans('Describe what your shop needs')"
                             :placeholder="isDropshipping
@@ -1337,9 +1323,9 @@ const sendOnEnter = (event: KeyboardEvent) => {
                         </button>
                     </div>
                     <MerlinImagePicker ref="picker" v-model="images" :disabled="isPending" class="mt-2" />
-                    <p v-if="errorMessage" class="mt-1 text-xs text-red-500">{{ errorMessage }}</p>
+                    <p v-if="draftTooLong || errorMessage" role="alert" class="mt-1 text-xs text-red-500">{{ draftTooLong || errorMessage }}</p>
                     <p class="chat-composer-hint">
-                        <span v-if="!errorMessage">{{ ctrans("Enter to send, Shift + Enter for a new line.") }}</span>
+                        <span v-if="!draftTooLong && !errorMessage">{{ ctrans("Enter to send, Shift + Enter for a new line.") }}</span>
                         {{ ctrans(":name is an AI assistant and can make mistakes. Our staff may read these conversations to improve our service; please do not share payment details.", { name: assistantName }) }}
                     </p>
                 </div>

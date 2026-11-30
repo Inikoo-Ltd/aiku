@@ -52,6 +52,7 @@ class GetSlackChannelMessages
         return [
             'slackUser:id,slack_id,user_id,name,real_name,display_name,is_bot,is_deleted',
             'reactions' => fn ($query) => $query->select(['id', 'slack_message_id', 'name', 'slack_user_id'])->orderBy('id'),
+            'voiceListens:id,slack_message_id,user_id',
         ];
     }
 
@@ -113,7 +114,7 @@ class GetSlackChannelMessages
         $nodes         = $formatter->handle($live->values(), $reactionNames);
 
         $threads = $this->threadStats($slackChannel, $messages);
-        $files   = GetSlackMessageFiles::make()->handle($live);
+        $files   = GetSlackMessageFiles::make()->handle($live, !$slackChannel->is_public);
 
         $editedIds  = $live->whereNotNull('edited_at')->pluck('id')->all();
         $withVersions = $editedIds === [] ? [] : array_flip(SlackMessageVersion::whereIn('slack_message_id', $editedIds)->distinct()->pluck('slack_message_id')->all());
@@ -178,6 +179,7 @@ class GetSlackChannelMessages
 
             return array_merge($common, $isViewers ? ['text' => self::editableText($message->text)] : [], [
                 'is_system'    => in_array($message->subtype, self::SYSTEM_SUBTYPES, true),
+                'is_gap'       => $slackChannel->direct_type !== null && $message->data === null,
                 'author'       => $this->author($message, $users->get($this->linkedUserId($message) ?? 0)),
                 'is_edited'    => $message->edited_at !== null,
                 'versions_url' => isset($withVersions[$message->id]) ? route('grp.chat.staff.slack.versions', ['slackChannel' => $slackChannel->id, 'ts' => $message->ts]) : null,
@@ -186,6 +188,7 @@ class GetSlackChannelMessages
                 'reactions'    => $this->reactions($message, $formatter->resolvedEmoji, $reactors->all()),
                 'my_reactions' => $message->reactions->whereIn('slack_user_id', $mySlackIds)->pluck('name')->unique()->values()->all(),
                 'files'        => $files[$message->id] ?? [],
+                'voice_listened_by' => $message->voiceListens->pluck('user_id')->values()->all(),
             ]);
         })->values()->all();
     }

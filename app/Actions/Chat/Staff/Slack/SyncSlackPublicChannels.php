@@ -29,6 +29,7 @@ class SyncSlackPublicChannels
 {
     use AsAction;
     use WithSlack;
+    use WithSlackChannelHistory;
 
     public string $commandSignature = 'slack:sync-public-channels
         {--join : Join the public channels the aiku app is not in yet; Slack shows a notice in each of them}
@@ -37,28 +38,47 @@ class SyncSlackPublicChannels
 
     public string $commandDescription = 'List the public Slack channels and keep their messages in aiku';
 
-    private int $added = 0;
-
     /**
      * @return array{channels: int, joined: int, messages: int, added: int}
      */
     public function handle(Group $group, bool $join = false, bool $history = false, bool $catchUpOnly = false): array
     {
-        $client = $this->slackClient() ?? throw new RuntimeException('Slack bot token is not set');
         $totals = ['channels' => 0, 'joined' => 0, 'messages' => 0];
         $this->added = 0;
+        foreach (SlackWorkspace::all() as $workspace) {
+            $client = $workspace->client();
+            if (!$client) {
+                $workspace->isMain() ? throw new RuntimeException('Slack bot token is not set') : null;
+
+                continue;
+            }
+            $this->syncWorkspace($group, $workspace, $client, $join, $history, $catchUpOnly, $totals);
+        }
+
+        return $totals + ['added' => $this->added];
+    }
+
+    /**
+     * @param  array{channels: int, joined: int, messages: int}  $totals
+     */
+    private function syncWorkspace(Group $group, SlackWorkspace $workspace, PendingRequest $client, bool $join, bool $history, bool $catchUpOnly, array &$totals): void
+    {
         $cursor = null;
         $listed = [];
 
         do {
             $page = $this->slackCall($client, 'conversations.list', array_filter(['types' => 'public_channel', 'limit' => 200, 'cursor' => $cursor]));
             foreach (Arr::get($page, 'channels', []) as $slackChannel) {
+                if (!$workspace->owns(SlackChannel::where('slack_id', $slackChannel['id'])->first())) {
+                    continue;
+                }
                 $channel = SlackChannel::updateOrCreate(['slack_id' => $slackChannel['id']], [
-                    'group_id'    => $group->id,
-                    'name'        => Arr::get($slackChannel, 'name'),
-                    'is_archived' => (bool) Arr::get($slackChannel, 'is_archived'),
-                    'is_member'   => (bool) Arr::get($slackChannel, 'is_member'),
-                    'data'        => $slackChannel,
+                    'group_id'      => $group->id,
+                    'slack_team_id' => $workspace->teamId,
+                    'name'          => Arr::get($slackChannel, 'name'),
+                    'is_archived'   => (bool) Arr::get($slackChannel, 'is_archived'),
+                    'is_member'     => (bool) Arr::get($slackChannel, 'is_member'),
+                    'data'          => $slackChannel,
                 ]);
                 $totals['channels']++;
                 $listed[] = $channel->slack_id;
@@ -76,71 +96,11 @@ class SyncSlackPublicChannels
         } while ($cursor);
 
         if ($listed) {
-            SlackChannel::where('is_public', true)->whereNull('deleted_in_slack_at')->whereNotIn('slack_id', $listed)->update(['is_public' => false]);
+            $workspace->channels()->where('is_public', true)->whereNull('deleted_in_slack_at')->whereNotIn('slack_id', $listed)->update(['is_public' => false]);
         }
-
-        return $totals + ['added' => $this->added];
     }
 
-    /**
-     * The first run walks back from the newest message to the first one and can be stopped and run again; later runs
-     * re-read the day before the last run, for messages missed while aiku was not listening.
-     */
-    private function syncHistory(PendingRequest $client, SlackChannel $channel): int
-    {
-        $startedAt = now();
-        $window    = $channel->history_synced_at
-            ? ['oldest' => (string) $channel->history_synced_at->subDay()->timestamp]
-            : ['latest' => $channel->history_backfilled_to];
-        $stored = 0;
-        $cursor = null;
-
-        do {
-            $page = $this->slackCall($client, 'conversations.history', array_filter(['channel' => $channel->slack_id, 'limit' => 200, 'cursor' => $cursor] + $window));
-            if (!$this->isStillPublic($channel)) {
-                return $stored;
-            }
-            foreach (Arr::get($page, 'messages', []) as $message) {
-                $this->added += (int) StoreSlackMessage::make()->store($channel, $message)?->wasRecentlyCreated;
-                $stored++;
-                if (Arr::get($message, 'reply_count')) {
-                    $stored += $this->syncReplies($client, $channel, $message['ts']);
-                }
-                if (!$channel->history_synced_at) {
-                    $channel->update(['history_backfilled_to' => $message['ts']]);
-                }
-            }
-            $cursor = Arr::get($page, 'response_metadata.next_cursor');
-        } while ($cursor);
-
-        $channel->update(['history_synced_at' => $startedAt]);
-
-        return $stored;
-    }
-
-    private function syncReplies(PendingRequest $client, SlackChannel $channel, string $threadTs): int
-    {
-        $stored = 0;
-        $cursor = null;
-
-        do {
-            $page = $this->slackCall($client, 'conversations.replies', array_filter(['channel' => $channel->slack_id, 'ts' => $threadTs, 'limit' => 200, 'cursor' => $cursor]));
-            if (!$this->isStillPublic($channel)) {
-                return $stored;
-            }
-            foreach (Arr::get($page, 'messages', []) as $reply) {
-                if ($reply['ts'] !== $threadTs) {
-                    $this->added += (int) StoreSlackMessage::make()->store($channel, $reply)?->wasRecentlyCreated;
-                    $stored++;
-                }
-            }
-            $cursor = Arr::get($page, 'response_metadata.next_cursor');
-        } while ($cursor);
-
-        return $stored;
-    }
-
-    private function isStillPublic(SlackChannel $channel): bool
+    protected function isStillKept(SlackChannel $channel): bool
     {
         return SlackChannel::whereKey($channel->id)->where('is_public', true)->exists();
     }

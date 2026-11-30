@@ -14,6 +14,7 @@ use App\Enums\Dispatching\DeliveryNote\DeliveryNoteStateEnum;
 use App\Enums\Ordering\Order\OrderStateEnum;
 use App\Enums\SysAdmin\Organisation\OrganisationTypeEnum;
 use App\Models\Catalogue\Shop;
+use App\Models\Catalogue\ShopStats;
 use App\Models\Dispatching\DeliveryNote;
 use App\Models\SysAdmin\Group;
 use App\Models\SysAdmin\Organisation;
@@ -27,7 +28,7 @@ trait WithTabsBox
         if ($parent instanceof Shop) {
             $query->where('shop_id', $parent->id);
         } elseif ($parent instanceof Organisation) {
-            $query->where('organisation_id', $parent->id);
+            $query->whereIn('shop_id', $parent->shops()->select('id'));
         } else {
             $query->where('group_id', $parent->id);
         }
@@ -52,6 +53,18 @@ trait WithTabsBox
         }
 
         return compact('count', 'handling_count', 'route', 'handling_route');
+    }
+
+    /**
+     * INI-484. An organisation's returns are those of its shops' orders, wherever the warehouse that takes them back.
+     */
+    private function returnedReturnsCount(Group|Organisation|Shop $parent, \Illuminate\Support\Collection $returnedByOrganisation): int
+    {
+        return match (true) {
+            $parent instanceof Shop         => $parent->stats?->number_return_delivery_notes_state_returned ?? 0,
+            $parent instanceof Organisation => (int) ($returnedByOrganisation[$parent->id] ?? 0),
+            default                         => $parent->procurementStats?->number_return_delivery_notes_state_returned ?? 0,
+        };
     }
 
     private function getChildRoute(Group|Organisation $parent, mixed $child, string $tabSlug): array
@@ -96,12 +109,13 @@ trait WithTabsBox
             $childCurrencySuffix = "";
         }
 
-        $return_stat = null;
-        if ($parent instanceof Shop) {
-            $return_stat = $parent->stats->number_return_delivery_notes_state_returned;
-        } else {
-            $return_stat = $parent->procurementStats->number_return_delivery_notes_state_returned;
-        }
+        $returnedByOrganisation = $parent instanceof Shop ? collect() : ShopStats::query()
+            ->join('shops', 'shops.id', '=', 'shop_stats.shop_id')
+            ->when($parent instanceof Organisation, fn ($query) => $query->where('shops.organisation_id', $parent->id), fn ($query) => $query->where('shops.group_id', $parent->id))
+            ->groupBy('shops.organisation_id')
+            ->selectRaw('shops.organisation_id, sum(shop_stats.number_return_delivery_notes_state_returned) as returned')
+            ->pluck('returned', 'organisation_id');
+        $return_stat = $this->returnedReturnsCount($parent, $returnedByOrganisation);
 
         return [
             [
@@ -437,7 +451,7 @@ trait WithTabsBox
                     'tabs'          => [
                         [
                             'tab_slug' => 'returned',
-                            'value'    => ($child instanceof Shop ? $child->stats : $child->procurementStats)?->number_return_delivery_notes_state_returned ?? 0,
+                            'value'    => $this->returnedReturnsCount($child, $returnedByOrganisation),
                             'type'     => 'number',
                         ],
                     ]

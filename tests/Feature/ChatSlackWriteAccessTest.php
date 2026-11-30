@@ -14,6 +14,7 @@ use App\Actions\Chat\Staff\Slack\Write\SlackWriteAccess;
 use App\Actions\Chat\Staff\Slack\Write\SlackWriteClient;
 use App\Actions\Chat\Staff\Slack\Write\SlackWriteException;
 use App\Actions\Chat\Staff\Slack\Write\StartSlackConnection;
+use App\Actions\Chat\Staff\Slack\Write\StartSlackPrivateConnection;
 use App\Actions\SysAdmin\User\UpdateUser;
 use App\Models\Chat\SlackChannel;
 use App\Models\Chat\SlackConnection;
@@ -26,6 +27,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia;
+use Lorisleiva\Actions\ActionRequest;
 
 use function Pest\Laravel\actingAs;
 
@@ -98,7 +100,7 @@ beforeEach(function () {
             ->and($query['client_id'])->toBe('client-id-test')
             ->and($query['redirect_uri'])->toBe(StartSlackConnection::redirectUri())
             ->and(parse_url($query['redirect_uri'], PHP_URL_HOST))->toBe(parse_url(route('grp.profile.edit'), PHP_URL_HOST))
-            ->and(parse_url($query['redirect_uri'], PHP_URL_PATH))->toBe('/chat/staff/slack-connect/callback')
+            ->and(parse_url($query['redirect_uri'], PHP_URL_PATH))->toBe('/vx/slack-connect/callback')
             ->and($query['state'])->toBe(session(StartSlackConnection::STATE_KEY)['value']);
 
         return $query['state'];
@@ -201,14 +203,19 @@ test('a state made for one person is refused for another, and an expired one too
     Http::assertNothingSent();
 });
 
-test('only engineers can start or see the Slack block, and one without a linked Slack person is told so', function () {
+test('any active staff member linked to a Slack person can connect, one who is not linked cannot', function () {
     $staff = ($this->makeUser)(null);
-    actingAs($staff)->get(route('grp.chat.staff.slack.connect.start'))->assertForbidden();
-    actingAs($staff)->get(route('grp.chat.staff.slack.connect.callback', ['code' => 'c', 'state' => 's']))->assertForbidden();
+    expect(SlackWriteAccess::allows($staff))->toBeTrue();
     actingAs($staff)->get(route('grp.profile.edit'))->assertOk()->assertInertia(fn (AssertableInertia $inertia) => $inertia
+        ->where('formData.blueprint', fn ($blueprint) => collect($blueprint)->pluck('fields')->contains(fn ($fields) => isset($fields['slack_connection']))));
+
+    $unlinkedStaff = ($this->makeUser)(null, false);
+    actingAs($unlinkedStaff)->get(route('grp.chat.staff.slack.connect.start'))->assertForbidden();
+    actingAs($unlinkedStaff)->get(route('grp.chat.staff.slack.connect.callback', ['code' => 'c', 'state' => 's']))->assertForbidden();
+    actingAs($unlinkedStaff)->get(route('grp.profile.edit'))->assertOk()->assertInertia(fn (AssertableInertia $inertia) => $inertia
         ->where('formData.blueprint', fn ($blueprint) => !collect($blueprint)->pluck('fields')->contains(fn ($fields) => isset($fields['slack_connection']))));
-    expect(SlackWriteAccess::allows($staff))->toBeFalse()
-        ->and(SlackWriteAccess::reasonUnavailable($staff))->toBeString();
+    expect(SlackWriteAccess::allows($unlinkedStaff))->toBeFalse()
+        ->and(SlackWriteAccess::reasonUnavailable($unlinkedStaff))->toBeString();
 
     $unlinked = ($this->makeUser)('help-desk-clerk', false);
     actingAs($unlinked)->get(route('grp.chat.staff.slack.connect.start'))
@@ -220,7 +227,7 @@ test('only engineers can start or see the Slack block, and one without a linked 
     Http::assertNothingSent();
 });
 
-test('the write client exists only for an engineer with a live connection on a machine allowed to write', function () {
+test('the write client exists only for a linked person with a live connection on a machine allowed to write', function () {
     $engineer = ($this->makeUser)();
     expect(SlackWriteClient::for($engineer))->toBeNull()
         ->and(SlackWriteAccess::reasonUnavailable($engineer))->toContain('Connect');
@@ -231,7 +238,7 @@ test('the write client exists only for an engineer with a live connection on a m
 
     $staff = ($this->makeUser)(null);
     ($this->connect)($staff);
-    expect(SlackWriteClient::for($staff))->toBeNull();
+    expect(SlackWriteClient::for($staff))->toBeInstanceOf(SlackWriteClient::class);
 
     $environment = app()->environment();
     app()->instance('env', 'local');
@@ -461,4 +468,374 @@ test('slack:link-users writes nothing without --confirm, refuses ambiguous pairs
         ->and($slack->fresh()->link_confirmed_at)->toBeNull()
         ->and($user->fresh()->slack_user_id)->toBeNull()
         ->and(SlackChannel::linkedSlackPerson($user))->toBeNull();
+});
+
+test('private conversations need a second yes: the opt-in asks Slack for the private scopes on top, records the consent with both text versions, and the public flow never asks for them, INI-429', function () {
+    $user = ($this->makeUser)();
+    ($this->connect)($user);
+    $versions = ['consent_version' => SlackWriteAccess::PRIVATE_CONSENT_VERSION, 'terms_version' => SlackWriteAccess::PRIVATE_TERMS_VERSION];
+
+    actingAs($user)->post(route('grp.chat.staff.slack.connect.private.start'), $versions)->assertSessionHasErrors('understood');
+    actingAs($user)->post(route('grp.chat.staff.slack.connect.private.start'), ['understood' => true, 'consent_version' => 'v0', 'terms_version' => 'old'])->assertSessionHasErrors(['consent_version', 'terms_version']);
+
+    $response = actingAs($user)->withHeaders(['X-Inertia' => 'true'])->post(route('grp.chat.staff.slack.connect.private.start'), ['understood' => true] + $versions);
+    $response->assertStatus(409);
+    test()->flushHeaders();
+    parse_str((string) parse_url($response->headers->get('X-Inertia-Location'), PHP_URL_QUERY), $query);
+    expect(explode(',', $query['user_scope']))->toBe([...SlackWriteAccess::USER_SCOPES, ...SlackWriteAccess::PRIVATE_SCOPES])
+        ->and(session(StartSlackConnection::STATE_KEY)['private'])->toBe($versions);
+
+    $granted = [...SlackWriteAccess::USER_SCOPES, ...SlackWriteAccess::PRIVATE_SCOPES];
+    Http::fake(['slack.com/api/oauth.v2.access' => function () use (&$granted, $user) {
+        return Http::response(['ok' => true, 'team' => ['id' => 'TOURTEAM'], 'authed_user' => ['id' => ($this->slackIdOf)($user), 'scope' => implode(',', $granted), 'access_token' => $this->token, 'token_type' => 'user']]);
+    }]);
+    \Illuminate\Support\Facades\Queue::fake();
+    actingAs($user)->get(route('grp.chat.staff.slack.connect.callback', ['code' => 'code-p', 'state' => $query['state']]))
+        ->assertRedirect(route('grp.profile.edit', ['section' => 'slack']));
+    \App\Actions\Chat\Staff\Slack\BringSlackDirectHistory::assertPushed(1, fn ($action, array $arguments) => $arguments === [$user->id]);
+
+    $connection = SlackConnection::where('user_id', $user->id)->firstOrFail();
+    expect($connection->hasPrivateConsent())->toBeTrue()
+        ->and($connection->private_consent_version)->toBe(SlackWriteAccess::PRIVATE_CONSENT_VERSION)
+        ->and($connection->private_terms_version)->toBe(SlackWriteAccess::PRIVATE_TERMS_VERSION)
+        ->and(DB::table('slack_private_consents')->where('user_id', $user->id)->pluck('event')->all())->toBe(['granted']);
+    actingAs($user)->get(route('grp.profile.edit'))->assertInertia(fn (AssertableInertia $page) => $page
+        ->where('formData.blueprint', fn ($blueprint) => collect($blueprint)->pluck('fields')->contains(fn ($fields) => ($fields['slack_connection']['connection']['private']['on'] ?? null) === true)));
+
+    $state = ($this->startAndGetState)($user);
+    expect(session(StartSlackConnection::STATE_KEY)['private'])->toBeNull();
+    $granted = SlackWriteAccess::USER_SCOPES;
+    actingAs($user)->get(route('grp.chat.staff.slack.connect.callback', ['code' => 'code-q', 'state' => $state]))->assertSessionHas(StartSlackConnection::NOTICE_KEY);
+    expect($connection->refresh()->private_consented_at)->toBeNull()
+        ->and(DB::table('slack_private_consents')->where('user_id', $user->id)->orderBy('id')->pluck('event')->all())->toBe(['granted', 'lapsed']);
+});
+
+test('Verba asks every staff member to connect all their Slack in one go before it opens; only someone with no Slack person linked may say they are not in Slack', function () {
+    \Illuminate\Support\Facades\Cache::forget('slack_workspace_name:main');
+    Config::set('services.slack.notifications.bot_user_oauth_token', 'xoxb-test');
+    Http::fake(['slack.com/api/team.info' => Http::response(['ok' => true, 'team' => ['name' => 'Our Workspace']])]);
+    $user     = ($this->makeUser)();
+    $unlinked = ($this->makeUser)(linked: false);
+    expect(SlackWriteAccess::joinPending($unlinked)['linked'])->toBeFalse()
+        ->and(SlackWriteAccess::joinPending($unlinked)['company'])->toBe('Our Workspace');
+    $reference = actingAs($unlinked)->post(route('grp.chat.staff.slack.connect.ask-link'))->assertOk()->json('reference');
+    expect($reference)->toStartWith('HELP-')
+        ->and(actingAs($unlinked)->post(route('grp.chat.staff.slack.connect.ask-link'))->json('reference'))->toBe($reference)
+        ->and(\App\Models\Helpers\Ticket::where('reference', $reference)->first()->reporter_id)->toBe($unlinked->id);
+    actingAs($unlinked)->patch(route('grp.models.profile.update'), ['verba_no_slack' => true])->assertSessionHasNoErrors();
+    expect(SlackWriteAccess::joinPending($unlinked->refresh()))->toBeNull();
+
+    $user->forceFill(['settings' => ['verba_no_slack' => true]])->save();
+    expect(SlackWriteAccess::joinPending($user))->toBe([
+            'linked'          => true,
+            'returning'       => false,
+            'company'         => 'Our Workspace',
+            'consent_version' => SlackWriteAccess::PRIVATE_CONSENT_VERSION,
+            'terms_version'   => SlackWriteAccess::PRIVATE_TERMS_VERSION,
+            'start_route'     => ['name' => 'grp.chat.staff.slack.connect.private.start'],
+        ]);
+
+    $response = actingAs($user)->withHeaders(['X-Inertia' => 'true'])->post(route('grp.chat.staff.slack.connect.private.start'), [
+        'understood' => true, 'back_to_verba' => true, 'consent_version' => SlackWriteAccess::PRIVATE_CONSENT_VERSION, 'terms_version' => SlackWriteAccess::PRIVATE_TERMS_VERSION,
+    ]);
+    test()->flushHeaders();
+    parse_str((string) parse_url($response->headers->get('X-Inertia-Location'), PHP_URL_QUERY), $query);
+    Http::fake(['slack.com/api/oauth.v2.access' => Http::response(['ok' => true, 'team' => ['id' => 'TOURTEAM'], 'authed_user' => [
+        'id' => ($this->slackIdOf)($user), 'scope' => implode(',', [...SlackWriteAccess::USER_SCOPES, ...SlackWriteAccess::PRIVATE_SCOPES]), 'access_token' => $this->token, 'token_type' => 'user',
+    ]])]);
+    \Illuminate\Support\Facades\Queue::fake();
+    actingAs($user)->get(route('grp.chat.staff.slack.connect.callback', ['code' => 'code-v', 'state' => $query['state']]))
+        ->assertRedirect(route('grp.chat.staff.index'));
+
+    expect(SlackWriteAccess::joinPending($user))->toBeNull();
+
+    actingAs($user)->post(route('grp.chat.staff.slack.connect.event'), ['event' => 'shown'])->assertNoContent();
+    actingAs($user)->post(route('grp.chat.staff.slack.connect.event'), ['event' => 'shown'])->assertNoContent();
+    actingAs($user)->postJson(route('grp.chat.staff.slack.connect.event'), ['event' => 'anything'])->assertUnprocessable();
+    expect(DB::table('verba_join_usage')->where('user_id', $user->id)->pluck('count', 'event')->all())->toEqual(['shown' => 2, 'agreed' => 1, 'connected' => 1])
+        ->and(DB::table('verba_join_usage')->where('user_id', $unlinked->id)->pluck('count', 'event')->all())->toEqual(['asked_link' => 2, 'not_in_slack' => 1]);
+
+    actingAs($user)->post(route('grp.chat.staff.slack.connect.event'), ['event' => 'policy_opened'])->assertNoContent();
+    actingAs($this->user)->get(route('grp.chat.staff.reports'))->assertInertia(fn (AssertableInertia $page) => $page
+        ->where('joining_summary', ['shown' => 1, 'policy_opened' => 1, 'later' => 0, 'connected' => 1, 'not_in_slack' => 1, 'asked_link' => 1])
+        ->has('joining.data', 2));
+});
+
+test('Not now on the Verba join page lets the person in and asks again the next day', function () {
+    $user = ($this->makeUser)();
+    expect(SlackWriteAccess::joinPending($user))->not->toBeNull();
+
+    actingAs($user)->patch(route('grp.models.profile.update'), ['verba_join_later' => true])->assertSessionHasNoErrors();
+    expect(SlackWriteAccess::joinPending($user->refresh()))->toBeNull();
+
+    $this->travel(1)->days();
+    expect(SlackWriteAccess::joinPending($user)['returning'])->toBeFalse();
+
+    $user->forceFill(['settings' => array_merge($user->settings ?? [], ['verba_welcome_seen' => true])])->save();
+    expect(SlackWriteAccess::joinPending($user)['returning'])->toBeTrue();
+});
+
+test('declining the private opt-in in Slack changes nothing and says so', function () {
+    $user       = ($this->makeUser)();
+    $connection = ($this->connect)($user);
+    actingAs($user)->withHeaders(['X-Inertia' => 'true'])->post(route('grp.chat.staff.slack.connect.private.start'), ['understood' => true, 'consent_version' => SlackWriteAccess::PRIVATE_CONSENT_VERSION, 'terms_version' => SlackWriteAccess::PRIVATE_TERMS_VERSION]);
+    test()->flushHeaders();
+    $state = session(StartSlackConnection::STATE_KEY)['value'];
+    Http::fake();
+
+    actingAs($user)->get(route('grp.chat.staff.slack.connect.callback', ['error' => 'access_denied', 'state' => $state]))
+        ->assertSessionHas(StartSlackConnection::ERROR_KEY, fn ($message) => str_contains($message, 'nothing changed'));
+
+    expect($connection->refresh()->private_consented_at)->toBeNull()
+        ->and($connection->token)->toBe($this->token)
+        ->and($connection->isLive())->toBeTrue()
+        ->and(DB::table('slack_private_consents')->where('user_id', $user->id)->exists())->toBeFalse();
+    Http::assertNothingSent();
+});
+
+test('switching private conversations off revokes the token that holds them and reconnects public channels only; another person cannot touch it', function () {
+    $user       = ($this->makeUser)();
+    $other      = ($this->makeUser)();
+    $connection = ($this->connect)($user, ['scopes' => implode(',', [...SlackWriteAccess::USER_SCOPES, ...SlackWriteAccess::PRIVATE_SCOPES])]);
+    $connection->grantPrivateConsent(SlackWriteAccess::PRIVATE_CONSENT_VERSION, SlackWriteAccess::PRIVATE_TERMS_VERSION);
+    ($this->connect)($other);
+    ($this->fakeSlack)($user);
+
+    actingAs($other)->delete(route('grp.chat.staff.slack.connect.private.delete'))->assertRedirect();
+    expect($connection->refresh()->hasPrivateConsent())->toBeTrue();
+    Http::assertNothingSent();
+
+    $response = actingAs($user)->withHeaders(['X-Inertia' => 'true'])->delete(route('grp.chat.staff.slack.connect.private.delete'));
+    $response->assertStatus(409);
+    test()->flushHeaders();
+    parse_str((string) parse_url($response->headers->get('X-Inertia-Location'), PHP_URL_QUERY), $query);
+    expect($query['user_scope'])->toBe(implode(',', SlackWriteAccess::USER_SCOPES))
+        ->and($connection->refresh()->private_consented_at)->toBeNull()
+        ->and(DB::table('slack_connections')->where('id', $connection->id)->value('token'))->toBeNull()
+        ->and(DB::table('slack_private_consents')->where('user_id', $user->id)->pluck('event')->all())->toBe(['granted', 'withdrawn']);
+    Http::assertSent(fn (Request $request) => str_contains($request->url(), 'auth.revoke'));
+
+    $savedState = session(StartSlackConnection::STATE_KEY);
+    actingAs($other)->get(route('grp.chat.staff.slack.connect.callback', ['code' => 'code-x', 'state' => $query['state']]))
+        ->assertSessionHas(StartSlackConnection::ERROR_KEY);
+    expect(SlackConnection::where('user_id', $other->id)->value('scopes'))->toBe(implode(',', SlackWriteAccess::USER_SCOPES));
+    session()->put(StartSlackConnection::STATE_KEY, $savedState);
+
+    actingAs($user)->get(route('grp.chat.staff.slack.connect.callback', ['code' => 'code-r', 'state' => $query['state']]))
+        ->assertSessionHas(StartSlackConnection::NOTICE_KEY, fn ($message) => str_contains($message, 'public channels only'));
+    expect($connection->refresh()->isLive())->toBeTrue()
+        ->and($connection->missingScopes())->toBe([])
+        ->and($connection->hasPrivateConsent())->toBeFalse();
+});
+
+test('the private opt-in stays closed in production until the launch, and is not offered there', function () {
+    app()->detectEnvironment(fn () => 'production');
+    try {
+        expect(SlackWriteAccess::privateOptInOpen())->toBe(SlackWriteAccess::PRIVATE_OPT_IN_LAUNCHED)
+            ->and(StartSlackPrivateConnection::make()->authorize(ActionRequest::createFrom(request())->setUserResolver(fn () => ($this->makeUser)())))->toBe(SlackWriteAccess::PRIVATE_OPT_IN_LAUNCHED);
+    } finally {
+        app()->detectEnvironment(fn () => 'testing');
+    }
+    expect(SlackWriteAccess::privateOptInOpen())->toBeTrue();
+});
+
+test('a person asks for their DM words to be removed: a group administrator approves, a legal hold keeps them hidden, and only their DM words go, INI-568', function () {
+    \Illuminate\Support\Facades\Notification::fake();
+    $ann   = ($this->makeUser)();
+    $ben   = ($this->makeUser)();
+    $admin = ($this->makeUser)('group-admin');
+    $clerk = ($this->makeUser)();
+    $annId = ($this->slackIdOf)($ann);
+    $benId = ($this->slackIdOf)($ben);
+    $connection = ($this->connect)($ann, ['scopes' => implode(',', [...SlackWriteAccess::USER_SCOPES, ...SlackWriteAccess::PRIVATE_SCOPES])]);
+    $connection->grantPrivateConsent(SlackWriteAccess::PRIVATE_CONSENT_VERSION, SlackWriteAccess::PRIVATE_TERMS_VERSION);
+
+    $s       = Str::upper(Str::random(6));
+    $dm      = SlackChannel::create(['group_id' => $this->group->id, 'slack_id' => "DER{$s}", 'direct_type' => 'im', 'is_private' => true, 'is_public' => false, 'is_member' => false]);
+    $private = SlackChannel::create(['group_id' => $this->group->id, 'slack_id' => "GER{$s}", 'name' => "er-{$s}", 'is_private' => true, 'is_public' => false, 'is_member' => true]);
+    $public  = SlackChannel::create(['group_id' => $this->group->id, 'slack_id' => "CER{$s}", 'name' => "erp-{$s}", 'is_member' => true]);
+    $message = fn (SlackChannel $channel, string $author, string $ts) => \App\Models\Chat\SlackMessage::create(['slack_channel_id' => $channel->id, 'ts' => $ts, 'slack_user_id' => $author, 'text' => "words of $author", 'data' => ['text' => "words of $author"], 'sent_at' => now()->subDay()]);
+    $annDm   = $message($dm, $annId, '1789800000.000100');
+    $annDm2  = $message($dm, $annId, '1789800001.000100');
+    $benDm   = $message($dm, $benId, '1789800002.000100');
+    $annPriv = $message($private, $annId, '1789800003.000100');
+    $annPub  = $message($public, $annId, '1789800004.000100');
+    \App\Models\Chat\SlackMessageVersion::create(['slack_message_id' => $annDm->id, 'text' => 'older', 'data' => [], 'replaced_at' => now()]);
+    \App\Models\Chat\SlackMessageReaction::create(['slack_message_id' => $annDm->id, 'slack_user_id' => $benId, 'name' => 'tada']);
+    $file = \App\Models\Chat\SlackFile::create(['group_id' => $this->group->id, 'slack_id' => "FER{$s}", 'slack_message_id' => $annDm2->id, 'name' => 'payslip.pdf', 'state' => \App\Enums\CRM\Livechat\SlackFileStateEnum::NOT_AVAILABLE]);
+    $shared = \App\Models\Chat\SlackFile::create(['group_id' => $this->group->id, 'slack_id' => "FSH{$s}", 'slack_message_id' => $annDm->id, 'is_private' => true, 'name' => 'plan.pdf', 'state' => \App\Enums\CRM\Livechat\SlackFileStateEnum::NOT_AVAILABLE]);
+    $annPriv->update(['data' => ['text' => "words of $annId", 'files' => [['id' => "FSH{$s}"]]]]);
+    $erase = \App\Actions\Chat\Staff\Slack\EraseSlackDirectWords::make();
+
+    expect(fn () => $erase->request($annId, $clerk))->toThrow(\Illuminate\Validation\ValidationException::class)
+        ->and(fn () => $erase->request($annId, $admin, holdReason: 'just_in_case'))->toThrow(\Illuminate\Validation\ValidationException::class)
+        ->and(fn () => $erase->request($annId, $admin, holdReason: 'dispute', holdUntil: now()->addYears(7)))->toThrow(\Illuminate\Validation\ValidationException::class)
+        ->and(DB::table('slack_erasure_requests')->where('slack_user_id', $annId)->count())->toBe(0);
+
+    $held = $erase->request($annId, $admin, 'HELP-1', 'dispute', now()->addMonth());
+    expect(\App\Models\Chat\SlackMessage::whereIn('id', [$annDm->id, $annDm2->id])->count())->toBe(0)
+        ->and(\App\Models\Chat\SlackMessage::withTrashed()->whereIn('id', [$annDm->id, $annDm2->id])->whereNotNull('text')->count())->toBe(2)
+        ->and($benDm->refresh()->deleted_at)->toBeNull()
+        ->and(\App\Actions\Chat\Staff\Slack\PurgeSlackDirectWords::run($annId))->toBe(0)
+        ->and($annDm->refresh()->text)->toBe("words of $annId")
+        ->and($erase->due())->toBe(0);
+
+    $this->travel(32)->days();
+    expect($erase->due())->toBe(1);
+    $this->travelBack();
+
+    $row = DB::table('slack_erasure_requests')->find($held);
+    expect($row->status)->toBe('erased')
+        ->and($row->messages_erased)->toBe(2)
+        ->and($row->files_erased)->toBe(1)
+        ->and(\App\Models\Chat\SlackMessage::withTrashed()->whereIn('id', [$annDm->id, $annDm2->id])->exists())->toBeFalse()
+        ->and(\App\Models\Chat\SlackMessageVersion::where('slack_message_id', $annDm->id)->exists())->toBeFalse()
+        ->and(\App\Models\Chat\SlackMessageReaction::where('slack_message_id', $annDm->id)->exists())->toBeFalse()
+        ->and(\App\Models\Chat\SlackFile::whereKey($file->id)->exists())->toBeFalse()
+        ->and($shared->refresh()->slack_message_id)->toBe($annPriv->id)
+        ->and($benDm->refresh()->text)->toBe("words of $benId")
+        ->and($annPriv->refresh()->text)->toBe("words of $annId")
+        ->and($annPub->refresh()->text)->toBe("words of $annId")
+        ->and($connection->refresh()->private_consented_at)->toBeNull()
+        ->and($connection->token)->not->toBeNull()
+        ->and($erase->erase($held))->toBe(['messages' => 0, 'files' => 0]);
+    \Illuminate\Support\Facades\Notification::assertSentToTimes($ann, \App\Notifications\SlackJoinRequestNotification::class, 2);
+
+    $message($dm, $benId, '1789800005.000100');
+    $now = $erase->request($benId, $admin, 'HELP-2');
+    expect(DB::table('slack_erasure_requests')->find($now)->messages_erased)->toBe(2)
+        ->and(\App\Models\Chat\SlackMessage::withTrashed()->where('slack_channel_id', $dm->id)->exists())->toBeFalse();
+
+    $this->artisan('slack:erase-direct-words', ['person' => $annId, '--approved-by' => $clerk->username])->assertExitCode(1);
+});
+
+test('the same request covers their own words in Verba direct messages and group chats, translations, pictures and scheduled copies included; channels and record threads stay, and no Slack account is needed, INI-603', function () {
+    \Illuminate\Support\Facades\Notification::fake();
+    \Illuminate\Support\Facades\Storage::fake('media');
+    Config::set('media-library.disk_name', 'media');
+    $leaver = ($this->makeUser)(linked: false);
+    $ben    = ($this->makeUser)();
+    $admin  = ($this->makeUser)('group-admin');
+
+    $chat = function (string $type, array $attributes = []) use ($leaver, $ben) {
+        $conversation = \App\Models\Chat\StaffConversation::create(['group_id' => $this->group->id, 'type' => $type, ...$attributes]);
+        $conversation->participants()->attach([$leaver->id, $ben->id]);
+
+        return $conversation;
+    };
+    $say = fn ($conversation, User $author, array $attributes = []) => $conversation->messages()->create(['user_id' => $author->id, 'body' => "words of $author->id", ...$attributes]);
+
+    $dm      = $chat('dm');
+    $group   = $chat('group');
+    $named   = $chat('group', ['name' => 'buying team']);
+    $task    = $chat('group', ['name' => 'TASK-1', 'context_type' => 'StaffTask', 'context_id' => 1]);
+    $mine    = $say($dm, $leaver);
+    $mine2   = $say($group, $leaver);
+    $theirs  = $say($dm, $ben, ['parent_id' => $mine->id]);
+    $inNamed = $say($named, $leaver);
+    $inTask  = $say($task, $leaver);
+    $mine->translations()->create(['language_id' => $leaver->language_id, 'body' => 'translated words']);
+    $picture = $mine->addMediaFromString('picture bytes')->usingFileName("erase-$mine->id.txt")->withProperties(['group_id' => $this->group->id, 'type' => 'image', 'ulid' => (string) Str::ulid()])->toMediaCollection('staff_chat_images');
+    $mine->update(['media_id' => $picture->id]);
+    $schedule = fn ($conversation) => \App\Models\Chat\StaffMessageSchedule::create(['group_id' => $this->group->id, 'user_id' => $leaver->id, 'staff_conversation_id' => $conversation->id, 'text' => 'later words', 'send_at' => now()->addDay()]);
+    $directSchedule = $schedule($dm);
+    $taskSchedule   = $schedule($task);
+
+    $this->artisan('slack:erase-direct-words', ['person' => $leaver->username, '--approved-by' => $admin->username, '--hold' => 'legal_duty', '--hold-until' => now()->addMonth()->toDateString()])->assertExitCode(0);
+    $held = DB::table('slack_erasure_requests')->where('user_id', $leaver->id)->sole();
+    expect($held->slack_user_id)->toBeNull()
+        ->and(\App\Models\Chat\StaffMessage::whereIn('id', [$mine->id, $mine2->id])->exists())->toBeFalse()
+        ->and(\App\Models\Chat\StaffMessage::withTrashed()->whereIn('id', [$mine->id, $mine2->id])->count())->toBe(2)
+        ->and(\App\Models\Chat\StaffMessage::whereIn('id', [$theirs->id, $inNamed->id, $inTask->id])->count())->toBe(3)
+        ->and($directSchedule->refresh()->state)->toBe('cancelled')
+        ->and($taskSchedule->refresh()->state)->toBe('pending');
+
+    $this->travel(32)->days();
+    expect(\App\Actions\Chat\Staff\Slack\EraseSlackDirectWords::make()->due())->toBe(1);
+    $this->travelBack();
+
+    $row = DB::table('slack_erasure_requests')->find($held->id);
+    expect($row->status)->toBe('erased')
+        ->and($row->messages_erased)->toBe(2)
+        ->and($row->files_erased)->toBe(1)
+        ->and(\App\Models\Chat\StaffMessage::withTrashed()->whereIn('id', [$mine->id, $mine2->id])->exists())->toBeFalse()
+        ->and(DB::table('staff_message_translations')->where('staff_message_id', $mine->id)->exists())->toBeFalse()
+        ->and(DB::table('media')->where('id', $picture->id)->exists())->toBeFalse()
+        ->and(\App\Models\Chat\StaffMessageSchedule::whereKey($directSchedule->id)->exists())->toBeFalse()
+        ->and($theirs->refresh()->body)->toBe("words of $ben->id")
+        ->and($theirs->parent_id)->toBeNull()
+        ->and($inNamed->refresh()->body)->toBe("words of $leaver->id")
+        ->and($inTask->refresh()->body)->toBe("words of $leaver->id");
+    \Illuminate\Support\Facades\Storage::disk('media')->assertMissing($picture->getPathRelativeToRoot());
+
+    $benSlackDm = SlackChannel::create(['group_id' => $this->group->id, 'slack_id' => 'DVB'.Str::upper(Str::random(6)), 'direct_type' => 'im', 'is_private' => true, 'is_public' => false, 'is_member' => false]);
+    $benSlack   = \App\Models\Chat\SlackMessage::create(['slack_channel_id' => $benSlackDm->id, 'ts' => '1789800100.000100', 'slack_user_id' => ($this->slackIdOf)($ben), 'text' => 'slack words', 'data' => [], 'sent_at' => now()]);
+    $both       = \App\Actions\Chat\Staff\Slack\EraseSlackDirectWords::make()->request($ben, $admin);
+    expect(DB::table('slack_erasure_requests')->find($both)->messages_erased)->toBe(2)
+        ->and(\App\Models\Chat\SlackMessage::withTrashed()->whereKey($benSlack->id)->exists())->toBeFalse()
+        ->and(\App\Models\Chat\StaffMessage::withTrashed()->whereKey($theirs->id)->exists())->toBeFalse();
+
+    $cat       = ($this->makeUser)();
+    $catVerba  = $say($chat('dm'), $cat);
+    $catSlack  = \App\Models\Chat\SlackMessage::create(['slack_channel_id' => $benSlackDm->id, 'ts' => '1789800101.000100', 'slack_user_id' => ($this->slackIdOf)($cat), 'text' => 'slack words', 'data' => [], 'sent_at' => now()]);
+    $bySlackId = \App\Actions\Chat\Staff\Slack\EraseSlackDirectWords::make()->request(($this->slackIdOf)($cat), $admin, holdReason: 'dispute');
+    expect(DB::table('slack_erasure_requests')->find($bySlackId)->user_id)->toBe($cat->id)
+        ->and(\App\Models\Chat\StaffMessage::whereKey($catVerba->id)->exists())->toBeFalse()
+        ->and(\App\Models\Chat\SlackMessage::whereKey($catSlack->id)->exists())->toBeFalse()
+        ->and(\App\Actions\Chat\Staff\Slack\EraseSlackDirectWords::isHeld(($this->slackIdOf)($cat)))->toBeTrue();
+
+    $this->artisan('slack:erase-direct-words', ['--erase' => $bySlackId])->assertExitCode(0);
+    expect(\App\Models\Chat\StaffMessage::withTrashed()->whereKey($catVerba->id)->exists())->toBeFalse()
+        ->and(\App\Models\Chat\SlackMessage::withTrashed()->whereKey($catSlack->id)->exists())->toBeFalse();
+});
+
+test('connecting a second Slack workspace is its own connection: it needs an account there, signs in to that team with that app, refuses another person or team, and connecting or disconnecting it never touches the main connection or its private consent, INI-540', function () {
+    Config::set('services.slack.other_workspaces', [['team_id' => 'TAWA', 'bot_token' => 'xoxb-awa', 'signing_secret' => 'awa-signing', 'client_id' => 'awa-client', 'client_secret' => 'awa-client-secret', 'name' => 'AW Advantage', 'name_suffix' => 'awa']]);
+    $user  = ($this->makeUser)();
+    $start = fn () => actingAs($user)->get(route('grp.chat.staff.slack.connect.start', ['team_id' => 'TAWA']));
+
+    $start()->assertRedirect(route('grp.profile.edit', ['section' => 'slack']))->assertSessionHas(StartSlackConnection::ERROR_KEY, 'You have no account in this Slack workspace, so it cannot be connected');
+
+    $awaId = 'UAWA'.Str::upper(Str::random(8));
+    SlackUser::create(['slack_id' => $awaId, 'name' => 'aw.person', 'email' => $user->email, 'user_id' => $user->id, 'data' => ['team_id' => 'TAWA']]);
+    $main = ($this->connect)($user);
+    $main->forceFill(['private_consented_at' => now(), 'private_consent_version' => 'v-test', 'private_terms_version' => 't-test'])->save();
+
+    $answer = null;
+    Http::fake([
+        'slack.com/api/oauth.v2.access' => function () use (&$answer) {
+            return Http::response($answer);
+        },
+        'slack.com/api/auth.revoke'     => Http::response(['ok' => true, 'revoked' => true]),
+    ]);
+    $callback = function (array $authedUser, string $team = 'TAWA') use (&$answer, $start, $user) {
+        $answer = ['ok' => true, 'team' => ['id' => $team], 'authed_user' => array_merge(['scope' => implode(',', SlackWriteAccess::USER_SCOPES), 'access_token' => 'xoxp-awa-token', 'token_type' => 'user'], $authedUser)];
+        $location = $start()->headers->get('Location');
+        parse_str((string) parse_url($location, PHP_URL_QUERY), $query);
+        expect($query['client_id'])->toBe('awa-client')->and($query['team'])->toBe('TAWA');
+
+        return actingAs($user)->get(route('grp.chat.staff.slack.connect.callback', ['code' => 'c', 'state' => $query['state']]));
+    };
+
+    $callback(['id' => $main->slack_user_id])->assertSessionHas(StartSlackConnection::ERROR_KEY);
+    $callback(['id' => $awaId], 'TOURTEAM')->assertSessionHas(StartSlackConnection::ERROR_KEY);
+    expect(SlackConnection::where('user_id', $user->id)->count())->toBe(1);
+
+    $callback(['id' => $awaId])->assertSessionHas(StartSlackConnection::NOTICE_KEY);
+    Http::assertSent(fn (Request $request) => $request->url() === 'https://slack.com/api/oauth.v2.access' && $request->hasHeader('Authorization', 'Basic '.base64_encode('awa-client:awa-client-secret')));
+    $awa = SlackConnection::where('user_id', $user->id)->where('team_id', 'TAWA')->sole();
+    expect($awa->token)->toBe('xoxp-awa-token')
+        ->and($awa->slack_user_id)->toBe($awaId)
+        ->and($main->fresh()->token)->toBe($this->token)
+        ->and($main->fresh()->private_consented_at)->not->toBeNull()
+        ->and(SlackConnection::main()->where('user_id', $user->id)->sole()->is($main))->toBeTrue();
+
+    actingAs($user)->delete(route('grp.chat.staff.slack.connect.delete', ['team_id' => 'TGONE']))->assertSessionHas(StartSlackConnection::ERROR_KEY);
+    expect($main->fresh()->isLive())->toBeTrue()
+        ->and($awa->fresh()->isLive())->toBeTrue();
+
+    actingAs($user)->delete(route('grp.chat.staff.slack.connect.delete', ['team_id' => 'TAWA']))->assertRedirect();
+    expect($awa->fresh()->isLive())->toBeFalse()
+        ->and($main->fresh()->isLive())->toBeTrue()
+        ->and($main->fresh()->private_consented_at)->not->toBeNull();
 });

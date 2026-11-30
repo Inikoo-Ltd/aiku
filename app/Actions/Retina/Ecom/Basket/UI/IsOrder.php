@@ -241,7 +241,7 @@ trait IsOrder
         }
 
         $invoicesData = [];
-        foreach ($order->invoices as $invoice) {
+        foreach ($order->invoices->concat(array_filter([$order->sharedBillingInvoice()])) as $invoice) {
             if (request()->routeIs('retina.*')) {
                 $routeShow     = [
                     'name'       => 'retina.dropshipping.invoices.show',
@@ -358,9 +358,9 @@ trait IsOrder
                         ],
 
                         'fetch_route' => [
-                            'name'       => 'grp.json.shippers.index',
+                            'name'       => 'grp.json.delivery_note.shippers.index',
                             'parameters' => [
-                                'organisation' => $deliveryNote->organisation->slug,
+                                'deliveryNote' => $deliveryNote->id,
                             ]
                         ],
 

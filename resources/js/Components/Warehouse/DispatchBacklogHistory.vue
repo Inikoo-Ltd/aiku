@@ -23,10 +23,11 @@ type Day = { backlog: number; created: number; dispatched: number; cancelled: nu
 const props = defineProps<{
     history: {
         interval: string
+        timezone?: string
         options: Record<string, string>
         channels: { value: string; label: string }[]
         daily: { date: string; channels: Record<string, Day> }[]
-        forecast?: Record<string, { date: string; backlog: number; low: number; high: number }[]>
+        forecast?: Record<string, { date: string; backlog: number; low: number; high: number; created: number }[]>
     }
 }>()
 
@@ -54,19 +55,25 @@ const change = computed(() => (days.value.length ? days.value[days.value.length 
 
 const label = (date: string) => new Date(`${date}T00:00:00`).toLocaleDateString(undefined, { day: "numeric", month: "short" })
 
+const todayIndex = computed(() => (forecast.value.length ? days.value.length - 1 : -1))
+
 const chartData = computed(() => {
-    const pointRadius = days.value.length + forecast.value.length > 40 ? 0 : 2
+    const radius = days.value.length + forecast.value.length > 40 ? 0 : 2
+    const pointRadius = (context: { dataIndex: number }) => (context.dataIndex === todayIndex.value ? 4 : radius)
+    const segment = { borderColor: (context: { p1DataIndex: number }) => (context.p1DataIndex === todayIndex.value ? "transparent" : undefined) }
     const ahead = forecast.value.slice(1).map(() => null)
     const past = days.value.slice(0, -2).map(() => null)
     const yesterday = days.value.at(-2)?.backlog ?? 0
+    const createdYesterday = days.value.at(-2)?.created ?? 0
     const datasets: Record<string, unknown>[] = [
-        { label: ctrans("Backlog"), data: [...days.value.map((day) => day.backlog), ...ahead], borderColor: "#f59e0b", backgroundColor: "#f59e0b", tension: 0, borderWidth: 2.5, pointRadius },
-        { label: ctrans("New"), data: [...days.value.map((day) => day.created), ...ahead], borderColor: "#c0399f", backgroundColor: "#c0399f", tension: 0, borderWidth: 1.5, pointRadius },
-        { label: ctrans("Dispatched"), data: [...days.value.map((day) => day.dispatched), ...ahead], borderColor: "#1f845a", backgroundColor: "#1f845a", tension: 0, borderWidth: 1.5, pointRadius },
+        { label: ctrans("Backlog"), data: [...days.value.map((day) => day.backlog), ...ahead], borderColor: "#f59e0b", backgroundColor: "#f59e0b", tension: 0, borderWidth: 2.5, pointRadius, segment },
+        { label: ctrans("New"), data: [...days.value.map((day) => day.created), ...ahead], borderColor: "#c0399f", backgroundColor: "#c0399f", tension: 0, borderWidth: 1.5, pointRadius, segment },
+        { label: ctrans("Dispatched"), data: [...days.value.map((day) => day.dispatched), ...ahead], borderColor: "#1f845a", backgroundColor: "#1f845a", tension: 0, borderWidth: 1.5, pointRadius, segment },
     ]
     if (forecast.value.length) {
         datasets.push(
             { label: ctrans("Forecast"), data: [...past, yesterday, ...forecast.value.map((day) => day.backlog)], borderColor: "#f59e0b", backgroundColor: "#f59e0b", borderDash: [6, 4], tension: 0, borderWidth: 2, pointRadius: 0 },
+            { label: ctrans("New forecast"), data: [...past, createdYesterday, ...forecast.value.map((day) => day.created)], borderColor: "#c0399f", backgroundColor: "#c0399f", borderDash: [6, 4], tension: 0, borderWidth: 1.5, pointRadius: 0 },
             { label: ctrans("Likely low"), data: [...past, yesterday, ...forecast.value.map((day) => day.low)], borderColor: "transparent", backgroundColor: "transparent", pointRadius: 0, fill: false, band: true },
             { label: ctrans("Likely high"), data: [...past, yesterday, ...forecast.value.map((day) => day.high)], borderColor: "transparent", backgroundColor: "rgba(245, 158, 11, 0.15)", pointRadius: 0, fill: "-1", band: true },
         )
@@ -75,16 +82,24 @@ const chartData = computed(() => {
     return { labels: [...days.value.map((day) => label(day.date)), ...forecast.value.slice(1).map((day) => label(day.date))], datasets }
 })
 
-const chartOptions = {
+const chartOptions = computed(() => ({
     responsive: true,
     maintainAspectRatio: false,
     interaction: { mode: "index", intersect: false },
-    plugins: { legend: { position: "bottom", labels: { boxWidth: 12, filter: (item: { datasetIndex: number }, data: { datasets: { band?: boolean }[] }) => !data.datasets[item.datasetIndex].band } } },
+    plugins: {
+        tooltip: {
+            callbacks: {
+                title: (items: { dataIndex: number; label: string }[]) =>
+                    items[0]?.dataIndex === todayIndex.value ? `${items[0].label} · ${ctrans("today so far, forecast to end of day")}` : items[0]?.label,
+            },
+        },
+        legend: { position: "bottom", labels: { boxWidth: 12, filter: (item: { datasetIndex: number }, data: { datasets: { band?: boolean }[] }) => !data.datasets[item.datasetIndex].band } },
+    },
     scales: {
         x: { grid: { display: false }, ticks: { autoSkip: true, maxTicksLimit: 12, maxRotation: 0 } },
         y: { beginAtZero: true, ticks: { precision: 0 } },
     },
-}
+}))
 </script>
 
 <template>
@@ -112,6 +127,9 @@ const chartOptions = {
             <div class="h-72">
                 <Chart type="line" :data="chartData" :options="chartOptions" class="h-full" />
             </div>
+            <p v-if="history.timezone" class="px-1 pt-2 text-xs text-gray-400">
+                {{ ctrans("Days in :timezone time. Today counts so far; the forecast is each day's end.", { timezone: history.timezone }) }}
+            </p>
         </DashboardWidgetBox>
     </div>
     </div>

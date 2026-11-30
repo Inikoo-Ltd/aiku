@@ -42,8 +42,8 @@ class DuplicateBundle extends OrgAction
                 ->all(),
         ]);
 
-        $images = $product->images()->wherePivot('scope', 'image')->get();
-        if ($images->isNotEmpty()) {
+        $images = $product->images()->wherePivotIn('scope', ['image', 'photo'])->get();
+        if ($images->contains(fn (Media $media) => $media->pivot->scope === 'image')) {
             UpdateBundle::make()->action($copy, [
                 'images' => $images->map(fn (Media $media) => ['id' => $media->id, 'is_main' => $media->id === $product->image_id])->all(),
             ]);

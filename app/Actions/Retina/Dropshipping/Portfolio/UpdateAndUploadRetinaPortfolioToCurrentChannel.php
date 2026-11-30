@@ -182,7 +182,11 @@ class UpdateAndUploadRetinaPortfolioToCurrentChannel extends RetinaAction
         $this->enableSanitize();
         $this->initialisation($request);
         $this->handle($portfolio, $this->validatedData);
+        $this->throwIfShopifyRefusedPrice();
+    }
 
+    public function throwIfShopifyRefusedPrice(): void
+    {
         if ($this->shopifyPriceRefusal !== null) {
             throw ValidationException::withMessages([
                 'price' => __('Saved, but Shopify did not accept the price: :reason', ['reason' => $this->shopifyPriceRefusal])

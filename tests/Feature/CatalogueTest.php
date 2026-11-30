@@ -1843,6 +1843,20 @@ test('iris collection lists the product that owns a member product webpage', fun
     AttachModelToCollection::make()->action($collection, $sample);
 
     expect($listed()->all())->toBe([$sample->code]);
+
+    $otherCode = $shop->language->code === 'de' ? 'fr' : 'de';
+    DB::table('products')->where('id', $sample->id)->update(['name' => 'Lavender oil', 'name_i8n' => json_encode([$otherCode => 'Lavendelöl'])]);
+    $listedNames = fn () => collect(IndexIrisCatalogue::make()->initialisation($request)->handle([
+        'scope'      => 'product',
+        'parent'     => 'collection',
+        'parent_key' => $collection->id,
+    ])->items())->pluck('name')->all();
+
+    \App\Helpers\WebsiteLanguage::set($shop, $otherCode);
+    expect($listedNames())->toBe(['Lavendelöl']);
+
+    request()->attributes->remove('website_translation_locale');
+    expect($listedNames())->toBe(['Lavender oil']);
 });
 
 test('shop products json carries the outer size from the stock, not the product units', function () {
@@ -2927,4 +2941,10 @@ test('a product page closes when the product stops being for sale and reopens wh
 
     expect($reopened->state)->toBe(WebpageStateEnum::LIVE)
         ->and(\App\Models\Web\Redirect::where('website_id', $reopened->website_id)->where('from_path', $reopened->url)->exists())->toBeFalse();
+});
+
+test('incoming stock says goods already at the warehouse are there, not still with the supplier', function () {
+    expect(\App\Actions\Catalogue\Product\GetProductIncomingStock::stockDeliveryStateLabel('checked'))->toBe('At the warehouse, checked, being booked in')
+        ->and(\App\Actions\Catalogue\Product\GetProductIncomingStock::stockDeliveryStateLabel('received'))->toBe('At the warehouse, to be checked')
+        ->and(\App\Actions\Catalogue\Product\GetProductIncomingStock::stockDeliveryStateLabel('dispatched'))->toBe('Dispatched');
 });

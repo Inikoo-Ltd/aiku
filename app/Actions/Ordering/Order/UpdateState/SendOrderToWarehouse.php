@@ -18,7 +18,9 @@ use App\Actions\Comms\WhatsappOutbox\SendCustomerNotificationWhatsapp;
 use App\Enums\Comms\Outbox\OutboxCodeEnum;
 use App\Actions\Dispatching\DeliveryNote\Hydrators\DeliveryNoteHydrateDeliveryNoteItemsSalesType;
 use App\Actions\Dispatching\DeliveryNote\ReusePicksFromCancelledDeliveryNote;
+use App\Actions\Dispatching\CrossDispatch\RaiseCrossDispatchDeliveryNote;
 use App\Actions\Dispatching\CrossDispatch\ResolveCrossDispatch;
+use App\Actions\Dispatching\CrossDispatch\RouteOrderToOtherWarehouse;
 use App\Actions\Dispatching\DeliveryNote\StoreDeliveryNote;
 use App\Actions\Dispatching\FulfilmentGate\GetGateCoverage;
 use App\Actions\Dispatching\DeliveryNoteItem\StoreDeliveryNoteItem;
@@ -28,8 +30,10 @@ use App\Actions\Ordering\Order\UpdateOrder;
 use App\Actions\OrgAction;
 use App\Actions\Traits\Authorisations\Ordering\WithOrderingEditAuthorisation;
 use App\Actions\Traits\WithActionUpdate;
+use App\Enums\Accounting\Invoice\InvoiceTypeEnum;
 use App\Enums\Catalogue\Shop\ShopTypeEnum;
 use App\Enums\Dispatching\DeliveryNote\DeliveryNoteStateEnum;
+use App\Enums\Dispatching\DeliveryNote\DeliveryNoteTypeEnum;
 use App\Enums\Ordering\Order\OrderStateEnum;
 use App\Enums\Ordering\SalesChannel\SalesChannelTypeEnum;
 use App\Enums\Ordering\Transaction\TransactionStateEnum;
@@ -42,7 +46,9 @@ use App\Models\Ordering\Order;
 use App\Models\Ordering\Transaction;
 use App\Models\SysAdmin\Organisation;
 use Illuminate\Console\Command;
+use App\Models\Catalogue\Shop;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Redirect;
@@ -51,6 +57,7 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Illuminate\Validation\Validator;
 use Lorisleiva\Actions\ActionRequest;
+use Throwable;
 
 class SendOrderToWarehouse extends OrgAction
 {
@@ -66,13 +73,29 @@ class SendOrderToWarehouse extends OrgAction
 
     public const string SENT_WITHOUT_AN_ADDRESS_MARKER = 'Sent without an address on purpose';
 
+    public const string SENT_DESPITE_HOLD_MARKER = 'Sent to the warehouse despite the hold';
+
+    public const string TO_FILL_MARKER = 'Bottles still being filled by production:';
+
+    /** INI-485. Where in the order data a hold for another warehouse keeps its reason */
+    public const string OTHER_WAREHOUSE_HOLD = 'other_warehouse_hold';
+
+    /** Set from the "Send anyway" button of the held bar: staff take responsibility for the missing bottles or SKOs (HELP-4969) */
+    private bool $despiteHold = false;
+
     private bool $releaseFromGate = false;
+
+    /** Staff pressed a send to warehouse button: that is the office approval of a held export order (HELP-4961) */
+    private bool $officeRelease = false;
 
     /** Set from the "send it anyway" button: the customer could not be reached for an address */
     private bool $withoutAnAddress = false;
 
     /** INI-484. The company whose warehouse gets the note when it is not the one the order was placed in; only RaiseCrossDispatchDeliveryNote sets it */
     private ?Organisation $dispatcher = null;
+
+    /** INI-484. Staff moved an order that already had a note: it goes where they said and its customer is not told twice; only MoveOrderToWarehouse sets it */
+    private bool $moved = false;
 
 
     /**
@@ -110,9 +133,11 @@ class SendOrderToWarehouse extends OrgAction
      */
     private function missingComposition(Order $order): bool
     {
-        $productCodes = Product::whereIn('id', $order->transactions()->where('model_type', 'Product')->select('model_id'))
-            ->whereDoesntHave('orgStocks')
-            ->pluck('code');
+        if ($this->sentDespiteHold($order)) {
+            return false;
+        }
+
+        $productCodes = $this->productCodesWithoutSkos($order);
 
         if ($productCodes->isEmpty()) {
             return false;
@@ -133,12 +158,24 @@ class SendOrderToWarehouse extends OrgAction
     /** Bottles filled to order hold the whole order until the artisan has filled them; FillToOrder::release sends it (HELP-4556) */
     private function waitingForFilling(Order $order): bool
     {
+        if ($this->sentDespiteHold($order)) {
+            return false;
+        }
+
         if (StoreToProduceItemsFromOrder::make()->handle($order, fillsOnly: true)) {
             DB::afterCommit(fn () => rescue(fn () => AssignToProduceLinesAutomatically::run($order)));
         }
 
         $lines = FillToOrder::make()->pendingLines($order);
-        if ($lines->isEmpty()) {
+        if ($lines->isEmpty() || self::sendsBeforeFilled($order->shop)) {
+            $toFill = $lines->isEmpty() ? null : self::TO_FILL_MARKER.' '.$lines->map(fn ($line) => $line->transaction->model->code)->unique()->implode(', ');
+            $note   = collect(explode(' — ', (string)self::withoutHeldNote($order->private_warehouse_note)))
+                ->reject(fn (string $part) => str_starts_with($part, self::TO_FILL_MARKER))
+                ->push($toFill)->filter()->implode(' — ');
+            if (($note ?: null) !== $order->private_warehouse_note && ($lines->isNotEmpty() || str_contains((string)$order->private_warehouse_note, self::TO_FILL_MARKER))) {
+                $this->update($order, ['private_warehouse_note' => $note ?: null]);
+            }
+
             return false;
         }
 
@@ -152,6 +189,184 @@ class SendOrderToWarehouse extends OrgAction
         }
 
         return true;
+    }
+
+    /**
+     * HELP-4961. Export orders from new customers that fail the office checks used to be picked and then cancelled.
+     * A first order of a customer to the countries in the organisation settings, or any order staff marked
+     * "Do not pick", waits in submitted; the office releases it with "Send to warehouse".
+     */
+    private function awaitingOfficeApproval(Order $order): bool
+    {
+        $reason = $this->officeHoldReason($order);
+        if (!$reason) {
+            return false;
+        }
+
+        $note = collect([
+            self::withoutHeldNote($order->private_warehouse_note),
+            self::HELD_MARKER.' '.$reason,
+        ])->filter()->implode(' — ');
+
+        if ($note !== $order->private_warehouse_note) {
+            $this->update($order, ['private_warehouse_note' => $note]);
+        }
+
+        return true;
+    }
+
+    /** Why the order waits for the office before the warehouse, also read live by the order page; null when it does not */
+    public function officeHoldReason(Order $order): ?string
+    {
+        if (!$this->dispatcher && Arr::get($order->data, 'do_not_pick')) {
+            return __('do not pick, the office must check it and send it to the warehouse');
+        }
+
+        $countryCode = $this->officeApprovalCountry($order);
+        if (!$countryCode || Arr::get($order->data, 'office_released_country') === $countryCode) {
+            return null;
+        }
+
+        return Arr::get($order->organisation->settings, 'order_release.new_customers_only', true)
+            ? __('new customer, export to :country, the office must check it and send it to the warehouse', ['country' => $countryCode])
+            : __('export to :country, the office must check it and send it to the warehouse', ['country' => $countryCode]);
+    }
+
+    /** The delivery country when the organisation makes new customers' orders to it wait for the office, otherwise null */
+    private function officeApprovalCountry(Order $order): ?string
+    {
+        if ($this->dispatcher || $this->releaseFromGate || $order->collection_address_id) {
+            return null;
+        }
+
+        $countryCodes = Arr::get($order->organisation->settings, 'order_release.hold_countries') ?: [];
+        $countryCode  = $order->deliveryAddress?->country_code;
+        if (!$countryCodes || !$countryCode || in_array($countryCode, $countryCodes, true) === (bool)Arr::get($order->organisation->settings, 'order_release.except_countries', false)) {
+            return null;
+        }
+
+        $newCustomersOnly = (bool)Arr::get($order->organisation->settings, 'order_release.new_customers_only', true);
+
+        return !$newCustomersOnly || $this->isNewCustomer($order) ? $countryCode : null;
+    }
+
+    /** No earlier order of the customer was invoiced or dispatched: regular customers and partners go straight to the warehouse */
+    private function isNewCustomer(Order $order): bool
+    {
+        return $order->customer->invoices()->where('type', InvoiceTypeEnum::INVOICE)->whereNull('deleted_at')->doesntExist()
+            && $order->customer->orders()
+                ->whereKeyNot($order->id)
+                ->whereIn('state', [OrderStateEnum::FINALISED, OrderStateEnum::DISPATCHED])
+                ->doesntExist();
+    }
+
+    /** Recorded before any other hold, so an order the office released is not held for it again once filling or an address clears; a new delivery country needs a new release */
+    private function recordOfficeRelease(Order $order): void
+    {
+        if ($this->officeRelease && Arr::get($order->data, 'do_not_pick')) {
+            $this->update($order, ['data' => array_merge($order->data ?? [], ['do_not_pick' => false])]);
+        }
+
+        $countryCode = $this->officeApprovalCountry($order);
+        if (!$this->officeRelease || !$countryCode || Arr::get($order->data, 'office_released_country') === $countryCode) {
+            return;
+        }
+
+        $this->update($order, ['data' => array_merge($order->data ?? [], [
+            'office_released_country' => $countryCode,
+            'office_released_at'      => now()->toIso8601String(),
+        ])]);
+    }
+
+    /** HELP-4985: on by default, so an order goes to the warehouse while production fills its bottles; a shop can switch it off to hold the order until filled */
+    public static function sendsBeforeFilled(Shop $shop): bool
+    {
+        return (bool)Arr::get($shop->settings, 'orders.send_before_filled', true);
+    }
+
+    /**
+     * INI-485 D1/D4. Raises the note in the other warehouse that can ship the order whole, or holds the order for staff
+     * with the reason. A refusal, or anything else going wrong, holds the order instead of reaching the payment that
+     * sent it here. False: the order goes home as today.
+     */
+    private function routeToOtherWarehouse(Order $order): DeliveryNote|null|false
+    {
+        $route = rescue(fn () => DB::transaction(fn () => RouteOrderToOtherWarehouse::run($order)));
+        if (!$route) {
+            return false;
+        }
+
+        if (isset($route['dispatcher'])) {
+            try {
+                return RaiseCrossDispatchDeliveryNote::run($order, $route['dispatcher']);
+            } catch (Throwable $exception) {
+                if (!$exception instanceof ValidationException) {
+                    report($exception);
+                }
+                $route = ['hold' => __(':warehouse could not take it, send it there or home: :reason', [
+                    'warehouse' => $route['dispatcher']->name,
+                    'reason'    => $exception instanceof ValidationException ? Arr::first(Arr::flatten($exception->errors())) : __('an error, the team has been notified'),
+                ])];
+            }
+        }
+
+        $order->refresh();
+        if ($order->state !== OrderStateEnum::SUBMITTED || $order->deliveryNotes()->where('delivery_notes.state', '!=', DeliveryNoteStateEnum::CANCELLED)->exists()) {
+            return null;
+        }
+
+        $note = collect([self::withoutHeldNote($order->private_warehouse_note), self::HELD_MARKER.' '.$route['hold']])->filter()->implode(' — ');
+        $this->update($order, ['private_warehouse_note' => $note, 'data' => [self::OTHER_WAREHOUSE_HOLD => $route['hold']]], $order->data === null ? [] : ['data']);
+
+        return null;
+    }
+
+    /** Takes the hold for another warehouse off the order, leaving the rest of its data as it is now in the database */
+    public static function forgetOtherWarehouseHold(Order $order): void
+    {
+        if (!Arr::has($order->data ?? [], self::OTHER_WAREHOUSE_HOLD)) {
+            return;
+        }
+
+        Order::whereKey($order->id)->update(['data' => DB::raw("coalesce(data, '{}'::jsonb) - '".self::OTHER_WAREHOUSE_HOLD."'")]);
+        $order->setRawAttributes(array_merge($order->getAttributes(), ['data' => DB::table('orders')->where('id', $order->id)->value('data')]), true);
+    }
+
+    private function sentDespiteHold(Order $order): bool
+    {
+        return $this->despiteHold || str_contains((string)$order->private_warehouse_note, self::SENT_DESPITE_HOLD_MARKER);
+    }
+
+    /** @return Collection<int, string> */
+    private function productCodesWithoutSkos(Order $order): Collection
+    {
+        return Product::whereIn('id', $order->transactions()->where('model_type', 'Product')->select('model_id'))
+            ->whereDoesntHave('orgStocks')
+            ->pluck('code');
+    }
+
+    /** Read live for the order page, in the reader's language: the holds only the bottles being filled, a fixed product composition or another warehouse can clear */
+    public function blockedReason(Order $order): ?string
+    {
+        if ($order->state != OrderStateEnum::SUBMITTED || $this->sentDespiteHold($order)) {
+            return null;
+        }
+
+        $productCodes = $this->productCodesWithoutSkos($order);
+        if ($productCodes->isNotEmpty()) {
+            return __(':products have no SKOs, fix the product composition before sending it to the warehouse', ['products' => $productCodes->implode(', ')]);
+        }
+
+        $lines = FillToOrder::make()->pendingLines($order);
+        if ($lines->isNotEmpty() && !self::sendsBeforeFilled($order->shop)) {
+            return __('waiting for filling: :products', ['products' => $lines->map(fn ($line) => $line->transaction->model->code)->unique()->implode(', ')]);
+        }
+
+        if (!Arr::has($order->data ?? [], self::OTHER_WAREHOUSE_HOLD)) {
+            return null;
+        }
+
+        return Arr::get(RouteOrderToOtherWarehouse::run($order), 'hold') ?? Arr::get($order->data, self::OTHER_WAREHOUSE_HOLD);
     }
 
     /** Why the order is held, read from its warehouse note: "waiting for filling: FOKG-160-10ml" */
@@ -233,14 +448,25 @@ class SendOrderToWarehouse extends OrgAction
         }
 
 
-        if ($this->missingAddress($order) || $this->missingComposition($order) || $this->waitingForFilling($order)) {
+        $this->recordOfficeRelease($order);
+
+        if ($this->missingAddress($order) || $this->missingComposition($order) || $this->waitingForFilling($order) || $this->awaitingOfficeApproval($order)) {
             return null;
+        }
+
+        if (!$this->dispatcher && !$this->moved && !$this->releaseFromGate && !$this->sentDespiteHold($order)
+            && (Arr::get($order->shop->settings, 'stock_from_other_warehouses') || Arr::has($order->data ?? [], self::OTHER_WAREHOUSE_HOLD))) {
+            $routed = $this->routeToOtherWarehouse($order);
+            if ($routed !== false) {
+                return $routed;
+            }
         }
 
         /** Released: the warning goes, so it is not copied onto the delivery note the picker reads */
         if (str_contains((string)$order->private_warehouse_note, self::HELD_MARKER)) {
             $this->update($order, ['private_warehouse_note' => self::withoutHeldNote($order->private_warehouse_note)]);
         }
+        self::forgetOtherWarehouseHold($order);
 
         if (!$this->dispatcher
             && !$this->releaseFromGate
@@ -276,6 +502,10 @@ class SendOrderToWarehouse extends OrgAction
         ];
 
         $deliveryNote = DB::transaction(function () use ($order, $deliveryNoteData, $date) {
+            if ($this->alreadyInOtherWarehouse($order)) {
+                return null;
+            }
+
             /** @var Transaction $transactions */
             $transactions = $order->transactions()->whereIn('state', [TransactionStateEnum::CREATING, TransactionStateEnum::SUBMITTED])->get();
             foreach ($transactions as $transaction) {
@@ -317,6 +547,10 @@ class SendOrderToWarehouse extends OrgAction
             return $deliveryNote;
         });
 
+        if (!$deliveryNote) {
+            return null;
+        }
+
         DeliveryNoteHydrateDeliveryNoteItemsSalesType::run($deliveryNote);
 
         ReusePicksFromCancelledDeliveryNote::make()->action($order, $deliveryNote);
@@ -334,7 +568,7 @@ class SendOrderToWarehouse extends OrgAction
             $deliveryNote->refresh();
         }
 
-        if (in_array($order->salesChannel?->type, [
+        if (!$this->moved && in_array($order->salesChannel?->type, [
             SalesChannelTypeEnum::PHONE,
             SalesChannelTypeEnum::SHOWROOM,
             SalesChannelTypeEnum::EMAIL,
@@ -350,6 +584,25 @@ class SendOrderToWarehouse extends OrgAction
         }
 
         return $deliveryNote;
+    }
+
+    /**
+     * INI-484. A home send that raced a send to another company's warehouse would raise a second note, since references
+     * are only unique per company. Under the order's lock it sees the other note and leaves the order there.
+     */
+    private function alreadyInOtherWarehouse(Order $order): bool
+    {
+        if ($this->dispatcher || $order->shop->type !== ShopTypeEnum::DROPSHIPPING) {
+            return false;
+        }
+
+        Order::whereKey($order->id)->lockForUpdate()->value('id');
+
+        return $order->deliveryNotes()
+            ->where('delivery_notes.state', '!=', DeliveryNoteStateEnum::CANCELLED)
+            ->where('delivery_notes.type', DeliveryNoteTypeEnum::ORDER)
+            ->where('delivery_notes.organisation_id', '!=', $order->organisation_id)
+            ->exists();
     }
 
     public function getEmail(Order $order): ?string
@@ -418,6 +671,7 @@ class SendOrderToWarehouse extends OrgAction
                     ->where('organisation_id', ($this->dispatcher ?? $this->organisation)->id),
             ],
             'without_an_address' => ['sometimes', 'boolean'],
+            'despite_hold'       => ['sometimes', 'boolean'],
         ];
     }
 
@@ -452,7 +706,7 @@ class SendOrderToWarehouse extends OrgAction
     /**
      * @throws \Throwable
      */
-    public function action(Order $order, array $modelData, bool $releaseFromGate = false, bool $withoutAnAddress = false, ?Organisation $dispatcher = null): ?DeliveryNote
+    public function action(Order $order, array $modelData, bool $releaseFromGate = false, bool $withoutAnAddress = false, ?Organisation $dispatcher = null, bool $officeRelease = false, bool $moved = false): ?DeliveryNote
     {
         $this->dispatcher       = $dispatcher?->id === $order->organisation_id ? null : $dispatcher;
         if ($this->dispatcher) {
@@ -461,6 +715,8 @@ class SendOrderToWarehouse extends OrgAction
         $this->asAction         = true;
         $this->releaseFromGate  = $releaseFromGate;
         $this->withoutAnAddress = $withoutAnAddress;
+        $this->officeRelease    = $officeRelease;
+        $this->moved            = $moved;
         $this->order            = $order;
         $this->initialisationFromShop($order->shop, $modelData);
 
@@ -472,10 +728,38 @@ class SendOrderToWarehouse extends OrgAction
      */
     public function asController(Order $order, ActionRequest $request): ?DeliveryNote
     {
-        $this->order = $order;
+        $this->order         = $order;
+        $this->officeRelease = true;
         $this->initialisationFromShop($order->shop, $request);
 
+        if (Arr::has($order->data ?? [], self::OTHER_WAREHOUSE_HOLD)) {
+            return DB::transaction(function () use ($order, $request) {
+                $lockedOrder = RouteOrderToOtherWarehouse::lockStillHeld($order);
+
+                return $lockedOrder ? $this->sendFromController($lockedOrder, $request) : null;
+            });
+        }
+
+        return $this->sendFromController($order, $request);
+    }
+
+    /**
+     * @throws \Throwable
+     */
+    private function sendFromController(Order $order, ActionRequest $request): ?DeliveryNote
+    {
         $this->withoutAnAddress = (bool)Arr::pull($this->validatedData, 'without_an_address', false);
+        $despiteHold            = (bool)Arr::pull($this->validatedData, 'despite_hold', false);
+
+        if ($despiteHold && $blockedReason = $this->blockedReason($order)) {
+            $this->update($order, [
+                'private_warehouse_note' => collect([
+                    self::withoutHeldNote($order->private_warehouse_note),
+                    self::SENT_DESPITE_HOLD_MARKER.' ('.$blockedReason.') '.__('by :user', ['user' => $request->user()->contact_name ?: $request->user()->username]),
+                ])->filter()->implode(' — ')
+            ]);
+        }
+        $this->despiteHold = $despiteHold;
 
         /** Otherwise the ordinary button quietly does nothing and the order sits there (HELP-3102) */
         if (!$this->withoutAnAddress && $order->isMissingARequiredAddress()) {
@@ -521,7 +805,8 @@ class SendOrderToWarehouse extends OrgAction
      */
     public function asCommand(Command $command): int
     {
-        $order = Order::where('slug', $command->argument('order'))->firstOrFail();
+        $order               = Order::where('slug', $command->argument('order'))->firstOrFail();
+        $this->officeRelease = true;
 
         $this->handle($order, [
             'warehouse_id' => $order->organisation->warehouses()->first()->id

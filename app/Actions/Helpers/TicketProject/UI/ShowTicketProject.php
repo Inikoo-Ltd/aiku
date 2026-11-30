@@ -380,7 +380,9 @@ class ShowTicketProject extends OrgAction
                 'activity'    => self::activity($project, $work, $updates, $commits),
                 'workload'    => self::workload($work),
                 'updates'     => $updates->all(),
-                'can_edit'    => $project->canBeEditedBy($user),
+                'files'       => $project->projectFiles(),
+                'can_edit'    => !$project->isClosed() && $project->canBeEditedBy($user),
+                'can_reopen'  => $project->isClosed() && $project->canBeEditedBy($user),
                 'options'     => [
                     'statuses' => TicketProjectStatusEnum::options(),
                     'healths'  => TicketProjectHealthEnum::options(),
@@ -393,6 +395,7 @@ class ShowTicketProject extends OrgAction
                     'update'      => ['name' => 'grp.models.ticket_project.update', 'parameters' => ['ticketProject' => $project->id]],
                     'post_update' => ['name' => 'grp.models.ticket_project.update.store', 'parameters' => ['ticketProject' => $project->id]],
                     'attach_work' => ['name' => 'grp.models.ticket_project.work.attach', 'parameters' => ['ticketProject' => $project->id]],
+                    'store_file'  => ['name' => 'grp.models.ticket_project.files.store', 'parameters' => ['ticketProject' => $project->id]],
                     'create_ticket' => ['name' => 'grp.tickets.create', 'parameters' => ['project' => $project->slug]],
                 ],
             ]

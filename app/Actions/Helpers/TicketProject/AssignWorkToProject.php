@@ -8,6 +8,7 @@
 
 namespace App\Actions\Helpers\TicketProject;
 
+use App\Enums\Helpers\Ticket\TicketProjectStatusEnum;
 use App\Actions\OrgAction;
 use App\Models\Helpers\Ticket;
 use App\Models\Helpers\TicketProject;
@@ -77,7 +78,7 @@ class AssignWorkToProject extends OrgAction
     public function rules(): array
     {
         return [
-            'ticket_project_id'           => ['sometimes', 'nullable', Rule::exists('ticket_projects', 'id')->where('group_id', $this->group->id)->whereNull('deleted_at')],
+            'ticket_project_id'           => ['sometimes', 'nullable', Rule::exists('ticket_projects', 'id')->where('group_id', $this->group->id)->whereNull('deleted_at')->whereNotIn('status', TicketProjectStatusEnum::closedValues())],
             'ticket_project_milestone_id' => [
                 'sometimes',
                 'nullable',

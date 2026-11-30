@@ -49,12 +49,14 @@ class ClassifyChatTurn
 
     private const array CLAIM_KINDS = ['missing', 'damaged', 'wrong_item'];
 
+    public const array DS_TOPICS = ['dropship_terms', 'order_status', 'shipping', 'store_connection'];
+
     /**
      * The turn of the customer's latest message, asked once: the urgent flag and the out of hours
      * claim check run on the same message at the same time, and whichever comes first asks Jev
      * for the other.
      *
-     * @return array{branch: string|null, answers: array<string, mixed>, urgent: string|null, closing: float, claim: bool, names_items: bool, ds_kind: string|null}|null null when there is nothing to read or Jev could not be asked
+     * @return array{branch: string|null, answers: array<string, mixed>, urgent: string|null, closing: float, claim: bool, names_items: bool, ds_kind: string|null, ds_topic: string|null}|null null when there is nothing to read or Jev could not be asked
      */
     public static function forSession(ChatSession|MetaChatSession $chatSession): ?array
     {
@@ -121,7 +123,7 @@ class ClassifyChatTurn
     }
 
     /**
-     * @return array{branch: string|null, answers: array<string, mixed>, urgent: string|null, closing: float, claim: bool, names_items: bool, ds_kind: string|null}|null null when Jev could not be asked
+     * @return array{branch: string|null, answers: array<string, mixed>, urgent: string|null, closing: float, claim: bool, names_items: bool, ds_kind: string|null, ds_topic: string|null}|null null when Jev could not be asked
      */
     public function handle(ChatSession|MetaChatSession $chatSession, string $customerWrote, string $weSaid, ?int $customerMessageId = null): ?array
     {
@@ -147,6 +149,7 @@ class ClassifyChatTurn
             'claim'       => $claim,
             'names_items' => $claim && self::yes($answers, 'names_items') >= 0.5,
             'ds_kind'     => $isDropship ? self::dsKind($answers) : null,
+            'ds_topic'    => $isDropship ? self::dsTopic($answers) : null,
         ];
 
         $reading = $chatSession->shop
@@ -236,6 +239,18 @@ class ClassifyChatTurn
         return in_array($kind, ['documents', 'integration'], true) && self::sureOf($answers, 'ds_kind', $kind) ? $kind : null;
     }
 
+    /**
+     * The dropshipping questions aiku drafts a reply for at once (INI-608), named only when Jev is sure.
+     *
+     * @param  array<string, mixed>  $answers
+     */
+    public static function dsTopic(array $answers): ?string
+    {
+        $topic = Arr::get($answers, 'ds_topic.choice');
+
+        return in_array($topic, self::DS_TOPICS, true) && self::sureOf($answers, 'ds_topic', $topic) ? $topic : null;
+    }
+
     public static function firstRound(bool $isDropship = false): array
     {
         $dropship = $isDropship ? [
@@ -243,6 +258,13 @@ class ClassifyChatTurn
                 'documents'   => 'A document: a safety or compliance document (CPSR, SDS, MSDS, CLP, IFRA, allergen or ingredient lists, certificate of analysis), an invoice or a copy of one, or customs paperwork',
                 'integration' => 'Technical help with how their store or marketplace is connected to us: Shopify, WooCommerce, Wix, eBay, TikTok, Amazon, Faire or the API, products not syncing, orders not coming through',
                 'cs'          => 'Anything else',
+            ]),
+            'ds_topic' => self::choice('Which one question is the customer asking?', [
+                'dropship_terms'   => 'How dropshipping with us works: signing up, fees, prices, minimum order, branding, invoices to their customers, returns policy',
+                'order_status'     => 'Where an order they placed is: whether it has been sent, when it will be sent, its tracking',
+                'shipping'         => 'Shipping costs, delivery times or countries we deliver to, for orders in general',
+                'store_connection' => 'How to connect their online store or marketplace to us, or how adding products to it works',
+                'other'            => 'Something else, or several different questions',
             ]),
         ] : [];
 

@@ -211,7 +211,7 @@ class ProcessInboundEmail
                 : SaveZentradaNoticeFromEmail::run($shop, $client, $gmailMessageId, $raw);
 
             if ($savedAgainst !== null) {
-                $client->fileAway($gmailMessageId, $isDeliveryOrder ? 'aiku/zentrada-orders' : 'aiku/zentrada', Arr::get($raw, 'labelIds', []));
+                $client->fileAway($gmailMessageId, 'Marketplaces', Arr::get($raw, 'labelIds', []));
 
                 return null;
             }

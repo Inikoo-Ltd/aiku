@@ -576,43 +576,93 @@ test('dispatch from other warehouses is off by default, with the default terms a
         ]);
 });
 
-test('each company switches only its own side, and a direction is on once both have', function () {
+test('nobody switches a direction on or off from the screen, only code does, and it is on once both sides are', function () {
     $orgPartner = crossDispatchDirection($this->organisation);
     $dispatcher = $orgPartner->partner;
     $dataBefore = $orgPartner->data;
+    $patch      = fn ($organisation, array $data) => $this->patch(route('grp.org.settings.cross_dispatch.update', [$organisation->slug, $orgPartner->id]), $data);
+    $on         = fn () => $orgPartner->fresh()->isCrossDispatchEnabled();
 
+    $bothAdmin = ['org-admin.'.$this->organisation->id, 'org-admin.'.$dispatcher->id];
+    foreach ([$bothAdmin, [...$bothAdmin, 'organisations.edit']] as $permissions) {
+        userWithOnlyPermissions($this->organisation, $permissions);
+        foreach ([$this->organisation, $dispatcher] as $organisation) {
+            foreach ([['enabled' => true], ['enabled' => true, 'settlement_period' => 'quarterly'], ['enabled' => false], ['enabled' => ''], ['enabled' => ' '], ['enabled' => null], ['enabled' => []], ['enabled' => '1']] as $data) {
+                $patch($organisation, $data)->assertSessionHasErrors('enabled');
+            }
+        }
+    }
     userWithOnlyPermissions($this->organisation, ['org-admin.'.$this->organisation->id]);
-    $this->patch(route('grp.org.settings.cross_dispatch.update', [$this->organisation->slug, $orgPartner->id]), [
-        'enabled'               => true,
-        'enabled_by_dispatcher' => true,
-    ])->assertRedirect();
+    $patch($this->organisation, ['enabled_by_origin' => true, 'enabled_by_dispatcher' => true, 'data' => ['cross_dispatch' => ['enabled_by_origin' => true]]])->assertSessionHasNoErrors();
+    $this->withoutMiddleware([\App\Http\Middleware\TrimStrings::class, \Illuminate\Foundation\Http\Middleware\ConvertEmptyStringsToNull::class]);
+    $patch($this->organisation, ['enabled' => ' '])->assertSessionHasErrors('enabled');
+    $this->withMiddleware([\App\Http\Middleware\TrimStrings::class, \Illuminate\Foundation\Http\Middleware\ConvertEmptyStringsToNull::class]);
+    expect($orgPartner->fresh()->data)->toBe($dataBefore);
 
-    $orgPartner->refresh();
-    expect($orgPartner->crossDispatchSettings()['enabled_by_origin'])->toBeTrue()
-        ->and($orgPartner->crossDispatchSettings()['enabled_by_dispatcher'])->toBeFalse()
-        ->and($orgPartner->isCrossDispatchEnabled())->toBeFalse()
-        ->and(Arr::except($orgPartner->data, 'cross_dispatch'))->toBe($dataBefore);
+    OrgPartner::enableAuditing();
+    UpdateCrossDispatchSettings::make()->action($orgPartner, $this->organisation, ['enabled' => true]);
+    expect($on())->toBeFalse()
+        ->and($orgPartner->audits()->orderByDesc('id')->first()->new_values)->toBe(['data.cross_dispatch.enabled_by_origin' => true]);
+    UpdateCrossDispatchSettings::make()->action($orgPartner->fresh(), $dispatcher, ['enabled' => true]);
+    expect($on())->toBeTrue();
+    $patch($this->organisation, ['enabled' => false])->assertSessionHasErrors('enabled');
+    expect($on())->toBeTrue();
 
+    $patch($this->organisation, ['dispatch_fee_per_parcel' => 1.5, 'settlement_period' => 'quarterly'])->assertSessionHasNoErrors();
+    expect($orgPartner->fresh()->crossDispatchSettings()['dispatch_fee_per_parcel'])->toBe(1.5)
+        ->and(Arr::except($orgPartner->fresh()->data, 'cross_dispatch'))->toBe($dataBefore);
+    $patch($this->organisation, ['settlement_period' => 'daily'])->assertSessionHasErrors('settlement_period');
+    $patch($this->organisation, ['allow_customs_crossing' => true])->assertSessionHasErrors('allow_customs_crossing');
+    $patch($this->organisation, ['tax_treatment' => 'origin_shop_rules'])->assertSessionHasErrors('tax_treatment');
+    expect($orgPartner->fresh()->crossDispatchSettings()['allow_customs_crossing'])->toBeFalse();
+
+    UpdateCrossDispatchSettings::make()->action($orgPartner->fresh(), $dispatcher, ['enabled' => false]);
+    expect($on())->toBeFalse()
+        ->and($orgPartner->fresh()->crossDispatchSettings()['enabled_by_origin'])->toBeTrue();
+});
+
+test('admins of either company ask for a direction with one click, which raises one ticket and switches nothing', function () {
+    $orgPartner = crossDispatchDirection($this->organisation);
+    $dispatcher = $orgPartner->partner;
+    $ask        = fn ($organisation) => $this->post(route('grp.org.settings.cross_dispatch.request_switch', [$organisation->slug, $orgPartner->id]));
+    $tickets    = fn () => \App\Models\Helpers\Ticket::where('model_type', 'OrgPartner')->where('model_id', $orgPartner->id)->orderBy('id')->get();
+    $shown      = fn ($organisation) => collect($this->get(route('grp.org.settings.cross_dispatch.index', [$organisation->slug]))->viewData('page')['props']['data']['data'])->firstWhere('id', $orgPartner->id)['switch_request'];
+
+    userWithOnlyPermissions($this->organisation, ["org-supervisor.{$this->organisation->id}.procurement"]);
+    $ask($this->organisation)->assertForbidden();
+
+    $admin = userWithOnlyPermissions($this->organisation, ['org-admin.'.$this->organisation->id]);
+    expect($shown($this->organisation))->toBeNull();
+    $ask($dispatcher)->assertForbidden();
+    $outsider = Organisation::where('code', 'xdw3')->first()
+        ?? StoreOrganisation::make()->action($this->group, array_merge(Organisation::factory()->definition(), ['code' => 'xdw3', 'type' => OrganisationTypeEnum::SHOP]));
+    userWithOnlyPermissions($this->organisation, ['org-admin.'.$outsider->id]);
+    $ask($outsider)->assertNotFound();
+    expect($tickets())->toHaveCount(0);
+    $this->actingAs($admin);
+    $ask($this->organisation)->assertRedirect();
+    $ask($this->organisation)->assertRedirect();
     userWithOnlyPermissions($this->organisation, ['org-admin.'.$dispatcher->id]);
-    $this->patch(route('grp.org.settings.cross_dispatch.update', [$dispatcher->slug, $orgPartner->id]), [
-        'enabled'                 => true,
-        'dispatch_fee_per_parcel' => 1.5,
-        'settlement_period'       => 'quarterly',
-    ])->assertRedirect();
+    $ask($dispatcher)->assertRedirect();
 
-    $orgPartner->refresh();
-    expect($orgPartner->isCrossDispatchEnabled())->toBeTrue()
-        ->and($orgPartner->crossDispatchSettings()['dispatch_fee_per_parcel'])->toBe(1.5)
-        ->and($orgPartner->crossDispatchSettings()['settlement_period'])->toBe('quarterly');
+    $ticket = $tickets()->sole();
+    expect([$ticket->reporter_id, $ticket->type->value, $ticket->subject, $ticket->data['cross_dispatch_switch']])
+        ->toBe([$admin->id, 'help', "Switch on: {$this->organisation->name} orders dispatched by $dispatcher->name", 'on'])
+        ->and($ticket->description)->toContain('accountants')
+        ->and($shown($dispatcher))->toBe($ticket->reference)
+        ->and($orgPartner->fresh()->isCrossDispatchEnabled())->toBeFalse();
 
-    $this->patch(route('grp.org.settings.cross_dispatch.update', [$dispatcher->slug, $orgPartner->id]), ['enabled' => false])->assertRedirect();
+    UpdateCrossDispatchSettings::make()->action($orgPartner->fresh(), $this->organisation, ['enabled' => true]);
+    UpdateCrossDispatchSettings::make()->action($orgPartner->fresh(), $dispatcher, ['enabled' => true]);
+    expect($shown($dispatcher))->toBeNull();
+    $ask($dispatcher)->assertRedirect();
+    expect($tickets())->toHaveCount(2)
+        ->and($tickets()->last()->data['cross_dispatch_switch'])->toBe('off')
+        ->and($orgPartner->fresh()->isCrossDispatchEnabled())->toBeTrue();
 
-    $orgPartner->refresh();
-    expect($orgPartner->isCrossDispatchEnabled())->toBeFalse()
-        ->and($orgPartner->crossDispatchSettings()['enabled_by_origin'])->toBeTrue();
-
-    $this->patch(route('grp.org.settings.cross_dispatch.update', [$dispatcher->slug, $orgPartner->id]), ['settlement_period' => 'daily'])
-        ->assertSessionHasErrors('settlement_period');
+    $tickets()->last()->updateQuietly(['status' => \App\Enums\Helpers\Ticket\TicketStatusEnum::RESOLVED]);
+    $ask($dispatcher)->assertRedirect();
+    expect($tickets())->toHaveCount(3);
 });
 
 test('only an organisation admin of one of the two companies changes the dispatch from other warehouses settings', function () {
@@ -622,21 +672,21 @@ test('only an organisation admin of one of the two companies changes the dispatc
         ?? StoreOrganisation::make()->action($this->group, array_merge(Organisation::factory()->definition(), ['code' => 'xdw3', 'type' => OrganisationTypeEnum::SHOP]));
 
     userWithOnlyPermissions($this->organisation, ['org-admin.'.$this->organisation->id, 'org-admin.'.$outsider->id]);
-    $this->patch(route('grp.org.settings.cross_dispatch.update', [$dispatcher->slug, $orgPartner->id]), ['enabled' => true])->assertForbidden();
+    $this->patch(route('grp.org.settings.cross_dispatch.update', [$dispatcher->slug, $orgPartner->id]), ['dispatch_fee_per_parcel' => 2])->assertForbidden();
     $this->get(route('grp.org.settings.cross_dispatch.index', [$dispatcher->slug]))->assertForbidden();
-    $this->patch(route('grp.org.settings.cross_dispatch.update', [$outsider->slug, $orgPartner->id]), ['enabled' => true])->assertNotFound();
+    $this->patch(route('grp.org.settings.cross_dispatch.update', [$outsider->slug, $orgPartner->id]), ['dispatch_fee_per_parcel' => 2])->assertNotFound();
 
     $hiddenPair = OrgPartner::where('organisation_id', $this->organisation->id)->where('partner_id', $outsider->id)->firstOrFail();
     userWithOnlyPermissions($this->organisation, ['org-admin.'.$this->organisation->id]);
-    $this->patch(route('grp.org.settings.cross_dispatch.update', [$this->organisation->slug, $hiddenPair->id]), ['enabled' => true])->assertNotFound();
+    $this->patch(route('grp.org.settings.cross_dispatch.update', [$this->organisation->slug, $hiddenPair->id]), ['dispatch_fee_per_parcel' => 2])->assertNotFound();
     expect(fn () => UpdateCrossDispatchSettings::make()->action($orgPartner, $outsider, ['enabled' => true]))->toThrow(NotFoundHttpException::class)
         ->and($hiddenPair->refresh()->data)->not->toHaveKey('cross_dispatch');
 
     userWithOnlyPermissions($this->organisation, []);
-    $this->patch(route('grp.org.settings.cross_dispatch.update', [$outsider->slug, $orgPartner->id]), ['enabled' => true])->assertForbidden();
+    $this->patch(route('grp.org.settings.cross_dispatch.update', [$outsider->slug, $orgPartner->id]), ['dispatch_fee_per_parcel' => 2])->assertForbidden();
 
     userWithOnlyPermissions($this->organisation, ["org-supervisor.{$this->organisation->id}.procurement"]);
-    $this->patch(route('grp.org.settings.cross_dispatch.update', [$this->organisation->slug, $orgPartner->id]), ['enabled' => true])->assertForbidden();
+    $this->patch(route('grp.org.settings.cross_dispatch.update', [$this->organisation->slug, $orgPartner->id]), ['dispatch_fee_per_parcel' => 2])->assertForbidden();
 
     expect($orgPartner->refresh()->data)->not->toHaveKey('cross_dispatch');
 });
@@ -648,18 +698,17 @@ test('changes to the dispatch from other warehouses settings are kept in the his
     $auditsCount = $orgPartner->audits()->count();
 
     $this->patch(route('grp.org.settings.cross_dispatch.update', [$this->organisation->slug, $orgPartner->id]), [
-        'enabled'                 => true,
         'dispatch_fee_per_parcel' => 0,
-        'settlement_period'       => 'monthly',
+        'settlement_period'       => 'weekly',
     ])->assertRedirect();
 
     $audit = $orgPartner->audits()->orderByDesc('id')->first();
     expect($orgPartner->audits()->count())->toBe($auditsCount + 1)
         ->and($audit->event)->toBe('updated')
         ->and($audit->user_id)->toBe($admin->id)
-        ->and($audit->new_values)->toBe(['data.cross_dispatch.enabled_by_origin' => true]);
+        ->and($audit->new_values)->toBe(['data.cross_dispatch.settlement_period' => 'weekly']);
 
-    $this->patch(route('grp.org.settings.cross_dispatch.update', [$this->organisation->slug, $orgPartner->id]), ['enabled' => true])->assertRedirect();
+    $this->patch(route('grp.org.settings.cross_dispatch.update', [$this->organisation->slug, $orgPartner->id]), ['settlement_period' => 'weekly'])->assertRedirect();
     expect($orgPartner->audits()->count())->toBe($auditsCount + 1);
 });
 
@@ -699,10 +748,10 @@ test('the dispatch from other warehouses screen shows the history of a direction
     $dispatcher = $orgPartner->partner;
 
     $admin = userWithOnlyPermissions($this->organisation, ['org-admin.'.$dispatcher->id]);
-    $this->patch(route('grp.org.settings.cross_dispatch.update', [$dispatcher->slug, $orgPartner->id]), ['enabled' => true])->assertRedirect();
+    $this->patch(route('grp.org.settings.cross_dispatch.update', [$dispatcher->slug, $orgPartner->id]), ['settlement_period' => 'weekly'])->assertRedirect();
 
     $audit = $orgPartner->audits()->orderByDesc('id')->first();
-    expect($audit->new_values)->toBe(['data.cross_dispatch.enabled_by_dispatcher' => true])
+    expect($audit->new_values)->toBe(['data.cross_dispatch.settlement_period' => 'weekly'])
         ->and($audit->organisation_id)->toBe($this->organisation->id);
 
     $listsTheChange = fn (AssertableInertia $page) => $page
@@ -710,7 +759,7 @@ test('the dispatch from other warehouses screen shows the history of a direction
             fn (array $row) => $row['id'] === $audit->id
                 && $row['user_id'] === $admin->id
                 && $row['record'] === $this->organisation->name.' → '.$dispatcher->name
-                && $row['new_values'] === ['data.cross_dispatch.enabled_by_dispatcher' => true]
+                && $row['new_values'] === ['data.cross_dispatch.settlement_period' => 'weekly']
         ))
         ->etc();
 
@@ -720,7 +769,7 @@ test('the dispatch from other warehouses screen shows the history of a direction
     $this->get(route('grp.org.settings.cross_dispatch.index', [$this->organisation->slug]))->assertInertia($listsTheChange);
 });
 
-test('the dispatch from other warehouses screen lists both directions of the organisation, each with its own switch', function () {
+test('the dispatch from other warehouses screen lists both directions of the organisation, without a switch', function () {
     $outgoing   = crossDispatchDirection($this->organisation);
     $dispatcher = $outgoing->partner;
     $incoming   = crossDispatchDirection($dispatcher, $this->organisation);
@@ -745,8 +794,8 @@ test('the dispatch from other warehouses screen lists both directions of the org
                     $rows = collect($rows)->keyBy('id');
 
                     return $rows->every(fn (array $row) => $row['origin_name'] !== $row['dispatcher_name'])
-                        && Arr::only($rows[$outgoing->id], ['is_origin', 'our_enabled', 'their_enabled', 'is_on', 'currency_code']) === ['is_origin' => true, 'our_enabled' => false, 'their_enabled' => true, 'is_on' => false, 'currency_code' => $dispatcher->currency->code]
-                        && Arr::only($rows[$incoming->id], ['is_origin', 'our_enabled', 'their_enabled']) === ['is_origin' => false, 'our_enabled' => false, 'their_enabled' => false]
+                        && Arr::only($rows[$outgoing->id], ['is_origin', 'is_on', 'currency_code', 'our_enabled', 'their_enabled']) === ['is_origin' => true, 'is_on' => false, 'currency_code' => $dispatcher->currency->code]
+                        && Arr::only($rows[$incoming->id], ['is_origin', 'is_on']) === ['is_origin' => false, 'is_on' => false]
                         && $rows[$incoming->id]['update_route']['parameters'] === [$this->organisation->slug, $incoming->id];
                 })
                 ->etc());

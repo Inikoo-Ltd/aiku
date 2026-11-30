@@ -9,6 +9,7 @@
 
 namespace App\Actions\Retina\Dropshipping\Checkout\UI;
 
+use App\Actions\Ordering\Order\UpdateOrderPacketaPickupPoint;
 use App\Actions\Ordering\Order\CaptureOrderGoogleAnalyticsClient;
 use App\Actions\Web\WebsiteConversionEvent\RecordOrderCheckoutConversionEvent;
 use App\Actions\Ordering\PreOrder\GetOrderAmountToPayNow;
@@ -51,9 +52,11 @@ class ShowRetinaDropshippingCheckout extends RetinaAction
 
 
         $insertsWithoutArtwork = GetOrderInsertsWithoutArtwork::run($order);
+        $chosenPickupPoint     = data_get($order->data, UpdateOrderPacketaPickupPoint::DATA_KEY);
+        $pickupPointError      = $chosenPickupPoint ? UpdateOrderPacketaPickupPoint::make()->getPointError($order, $chosenPickupPoint) : null;
 
-        if ($insertsWithoutArtwork) {
-            $notification = [
+        if ($insertsWithoutArtwork || $pickupPointError) {
+            $notification = $pickupPointError ? null : [
                 'status'      => 'error',
                 'title'       => __('Insert file missing'),
                 'description' => __('Upload the file for :inserts before checking out.', [
@@ -146,8 +149,9 @@ class ShowRetinaDropshippingCheckout extends RetinaAction
     public function htmlResponse(array $checkoutData): Response|RedirectResponse
     {
         if (Arr::get($checkoutData, 'redirect') === true) {
-            return Redirect::route(Arr::get($checkoutData, 'route.name'), Arr::get($checkoutData, 'route.parameters'))
-                ->with('notification', Arr::get($checkoutData, 'notification'));
+            $redirect = Redirect::route(Arr::get($checkoutData, 'route.name'), Arr::get($checkoutData, 'route.parameters'));
+
+            return Arr::get($checkoutData, 'notification') ? $redirect->with('notification', Arr::get($checkoutData, 'notification')) : $redirect;
         }
 
         /** @var Order $order */

@@ -28,7 +28,7 @@ class StoreAssistantChatDraft
 {
     use AsAction;
 
-    public function handle(ChatSession|MetaChatSession $chatSession, User $user, string $text, ?string $client): ChatAiDraft
+    public function handle(ChatSession|MetaChatSession $chatSession, ?User $user, string $text, ?string $client): ChatAiDraft
     {
         $shop          = $chatSession->shop;
         $sessionColumn = $chatSession instanceof MetaChatSession ? 'meta_chat_session_id' : 'chat_session_id';
@@ -48,7 +48,7 @@ class StoreAssistantChatDraft
                 'facts'              => [
                     'mode'    => DraftChatReply::ASSISTANT,
                     'client'  => $client,
-                    'user_id' => $user->id,
+                    'user_id' => $user?->id,
                 ],
                 'text'               => $text,
                 'status'             => ChatAiDraftStatusEnum::PENDING,

@@ -86,9 +86,9 @@ class GetMiniDeliveryNoteShipments extends OrgAction
                     ...$additionalShipmentRoutes,
                     'can_work'    => request()->user() instanceof \App\Models\SysAdmin\User && $deliveryNote->canBeShippedBy(request()->user()),
                     'fetch_route' => [
-                        'name'       => 'grp.json.shippers.index',
+                        'name'       => 'grp.json.delivery_note.shippers.index',
                         'parameters' => [
-                            'organisation' => $deliveryNote->organisation->slug,
+                            'deliveryNote' => $deliveryNote->id,
                         ]
                     ],
                 ],

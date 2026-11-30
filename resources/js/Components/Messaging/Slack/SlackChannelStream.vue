@@ -8,9 +8,9 @@
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue"
 import axios from "axios"
 import { Deferred, InfiniteScroll, router, usePage } from "@inertiajs/vue3"
-import { Popover } from "primevue"
+import { Dialog, InputText, Popover, ToggleSwitch } from "primevue"
 import { library } from "@fortawesome/fontawesome-svg-core"
-import { faArchive, faArrowDown, faChevronLeft, faCommentDots, faHashtag, faLink, faThumbtack, faUsers } from "@fal"
+import { faArchive, faArrowDown, faChevronLeft, faCommentDots, faFolder, faHashtag, faLink, faLock, faPencil, faPlus, faThumbtack, faTimes, faTrashAlt, faUsers } from "@fal"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { isToday, isYesterday } from "date-fns"
 import { ctrans } from "@/Composables/useTrans"
@@ -20,24 +20,46 @@ import LoadingIcon from "@/Components/Utils/LoadingIcon.vue"
 import SlackNodes from "@/Components/Messaging/Slack/SlackNodes.vue"
 import SlackMessageRow, { type SlackStreamMessage } from "@/Components/Messaging/Slack/SlackMessageRow.vue"
 import SlackThreadPanel from "@/Components/Messaging/Slack/SlackThreadPanel.vue"
+import FilesAndLinksPanel, { type SharedItem } from "@/Components/Messaging/FilesAndLinksPanel.vue"
 import SlackMessageComposer, { type SlackSentMessage, type SlackWriteState } from "@/Components/Messaging/Slack/SlackMessageComposer.vue"
 import { isInSlackStream, myReactions, slackReloads, useSlackLive, type SlackLiveEvent } from "@/Components/Messaging/Slack/slackLive"
+import ChatWallpaperButton from "@/Components/Messaging/ChatWallpaperButton.vue"
+import ChatStatsButton from "@/Components/Messaging/ChatStatsButton.vue"
+import SlackChannelMenu from "@/Components/Messaging/Slack/SlackChannelMenu.vue"
+import { hasWallpaper, useBubbles, wallpaperStyle, type ChatWallpaper } from "@/Components/Messaging/chatWallpaper"
 
 export type { SlackStreamMessage }
 
-library.add(faArchive, faArrowDown, faChevronLeft, faCommentDots, faHashtag, faLink, faThumbtack, faUsers)
+library.add(faArchive, faArrowDown, faChevronLeft, faCommentDots, faFolder, faHashtag, faLink, faLock, faPencil, faPlus, faThumbtack, faTimes, faTrashAlt, faUsers)
+
+export interface SlackBookmark {
+    id: number
+    title: string
+    url: string | null
+    emoji_name: string | null
+    emoji: { unicode?: string; url?: string | null } | null
+}
 
 export interface SlackChannelHeader {
     id: number
     name: string | null
+    slack_name?: string | null
     topic: string | null
     purpose?: string | null
     is_archived: boolean
+    is_private?: boolean
+    is_direct?: boolean
+    live_channel?: string | null
+    brought_by?: string | null
+    is_listed?: boolean | null
     member_count?: number
+    is_mine?: boolean | null
     pinned_count?: number
-    bookmarks?: { id: number; title: string; url: string | null; emoji: { unicode?: string; url?: string | null } | null }[]
+    bookmarks?: SlackBookmark[]
     last_read_ts?: string | null
     write?: SlackWriteState | null
+    wallpaper?: ChatWallpaper | null
+    wallpaper_is_set?: boolean
 }
 
 const props = defineProps<{
@@ -51,6 +73,11 @@ const props = defineProps<{
 }>()
 
 const emit = defineEmits<{ (e: "back"): void; (e: "read", ts: string): void }>()
+
+const isWallpapered = computed(() => hasWallpaper(props.channel.wallpaper))
+const bubbles = useBubbles()
+
+const onWallpaperSaved = (wallpaper: ChatWallpaper, isSet: boolean) => Object.assign(props.channel, { wallpaper, wallpaper_is_set: isSet })
 
 const myId = computed<number | null>(() => (usePage().props as any)?.auth?.user?.id ?? null)
 const live = ref<Record<string, SlackStreamMessage | null>>({})
@@ -138,6 +165,50 @@ watch(() => [props.messages?.data.length, pendingAround.value], async () => {
     })
 }, { immediate: true })
 
+const bookmarks = ref<SlackBookmark[]>(props.channel.bookmarks ?? [])
+watch(() => props.channel.bookmarks, (next) => (bookmarks.value = next ?? []))
+
+const bookmarkDialog = ref(false)
+const bookmarkId = ref<number | null>(null)
+const bookmarkForm = ref({ title: "", link: "", emoji: "" })
+const bookmarkBusy = ref(false)
+const bookmarkError = ref<string | null>(null)
+const bookmarkNeedsConnect = ref(false)
+
+const openBookmark = (bookmark: SlackBookmark | null) => {
+    bookmarkError.value = null
+    bookmarkNeedsConnect.value = !!write.value?.reason
+    if (bookmarkNeedsConnect.value) {
+        bookmarkDialog.value = true
+        return
+    }
+    bookmarkId.value = bookmark?.id ?? null
+    bookmarkForm.value = { title: bookmark && bookmark.title !== bookmark.url ? bookmark.title : "", link: bookmark?.url ?? "", emoji: bookmark?.emoji_name ?? "" }
+    bookmarkDialog.value = true
+}
+
+const sendBookmark = async (method: "post" | "patch" | "delete") => {
+    if (bookmarkBusy.value) return
+    bookmarkBusy.value = true
+    bookmarkError.value = null
+    const url = bookmarkId.value === null
+        ? route("grp.chat.staff.slack.bookmarks.store", { slackChannel: props.channel.id })
+        : route(method === "delete" ? "grp.chat.staff.slack.bookmarks.delete" : "grp.chat.staff.slack.bookmarks.update", { slackChannel: props.channel.id, bookmark: bookmarkId.value })
+    try {
+        const { data } = await axios.request({ method, url, data: method === "delete" ? undefined : { ...bookmarkForm.value, emoji: bookmarkForm.value.emoji || null } })
+        bookmarks.value = data.bookmarks
+        bookmarkDialog.value = false
+    } catch (exception: any) {
+        const errors = exception?.response?.data?.errors ?? {}
+        bookmarkError.value = errors.slack?.[0] ?? errors.link?.[0] ?? errors.title?.[0] ?? errors.emoji?.[0]
+            ?? (exception?.response?.status === 429 ? ctrans("Too many changes at once, wait a minute") : ctrans("Slack did not accept this, try again later"))
+    } finally {
+        bookmarkBusy.value = false
+    }
+}
+
+watch(() => props.channel.pinned_count, () => (pins.value = null))
+
 const pinsPopover = ref()
 const pins = ref<SlackStreamMessage[] | null>(null)
 const pinsLoading = ref(false)
@@ -158,7 +229,18 @@ const togglePins = async (event: Event) => {
     }
 }
 
-const jumpTo = (pin: SlackStreamMessage) => {
+const activeTab = ref<"messages" | "files">("messages")
+const hasOpenedFiles = ref(false)
+watch(activeTab, (tab) => (hasOpenedFiles.value ||= tab === "files"))
+watch(() => props.channel.id, () => (activeTab.value = "messages"))
+
+const showSharedItem = async (item: SharedItem) => {
+    activeTab.value = "messages"
+    await nextTick()
+    if (item.ts) jumpTo({ ts: item.ts, thread_ts: item.thread_ts ?? null, is_broadcast: !!item.is_broadcast })
+}
+
+const jumpTo = (pin: Pick<SlackStreamMessage, "ts" | "thread_ts" | "is_broadcast">) => {
     pinsPopover.value?.hide()
     if (pin.thread_ts && pin.thread_ts !== pin.ts && !pin.is_broadcast) {
         openThread(pin.thread_ts, pin.ts)
@@ -238,7 +320,7 @@ useSlackLive(() => props.liveChannel, (event: SlackLiveEvent) => {
     }
 })
 
-const write = computed(() => (props.channel.is_archived ? null : props.channel.write ?? null))
+const write = computed(() => (props.channel.is_archived && !props.channel.is_direct ? null : props.channel.write ?? null))
 const canWriteNow = computed(() => !!write.value?.allowed && !write.value.reason)
 
 const onSent = (sent: SlackSentMessage) => {
@@ -260,43 +342,57 @@ const onThreadSent = (sent: SlackSentMessage) => {
 }
 
 const showPurpose = computed(() => props.channel.purpose && props.channel.purpose !== props.channel.topic)
+
+const isSavingListing = ref(false)
+const updateListing = (isListed: boolean) => {
+    router.patch(route("grp.chat.staff.groups.slack.listing.update", props.channel.id), { is_listed: isListed }, {
+        preserveScroll: true,
+        preserveState: true,
+        only: ["slack_channel"],
+        onStart: () => { isSavingListing.value = true },
+        onFinish: () => { isSavingListing.value = false },
+    })
+}
 </script>
 
 <template>
     <div class="relative flex h-full w-full min-w-0 bg-white text-gray-900">
-        <div class="relative flex h-full min-w-0 flex-1 flex-col">
-            <div class="shrink-0 border-b border-[#dddddd] bg-white">
+        <div class="relative flex h-full min-w-0 flex-1 flex-col" :style="wallpaperStyle(channel.wallpaper)">
+            <div class="shrink-0 bg-[var(--vx-head-bg,#ffffff)]" :class="isWallpapered ? 'm-2 mb-0 overflow-hidden rounded-xl border border-[var(--vx-head-line,#dddddd)] shadow-sm' : 'border-b border-[var(--vx-head-line,#dddddd)]'">
                 <div class="flex min-h-[64px] items-center gap-x-2 px-5 py-2.5">
-                    <button type="button" :aria-label="ctrans('Back')" class="-ml-3 p-2 text-gray-600 md:hidden" @click="emit('back')">
+                    <button type="button" :aria-label="ctrans('Back')" class="-ml-3 p-2 text-[var(--vx-head-muted,#4b5563)] md:hidden" @click="emit('back')">
                         <FontAwesomeIcon icon="fal fa-chevron-left" fixed-width aria-hidden="true" />
                     </button>
                     <div class="min-w-0 flex-1">
                         <div class="flex items-center gap-x-2">
-                            <h2 class="truncate text-[18px] font-black leading-6 text-[#1d1c1d]"><span class="font-bold">#</span>{{ channel.name }}</h2>
-                            <span v-if="channel.is_archived" class="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded bg-gray-100 px-1.5 py-0.5 text-xs text-[#616061]">
+                            <h2 class="truncate text-[18px] font-black leading-6 text-[var(--vx-head-text,#1d1c1d)]"><FontAwesomeIcon v-if="channel.is_private" icon="fal fa-lock" class="mr-1 text-base" fixed-width :aria-label="channel.is_direct ? ctrans('Direct message') : ctrans('Private channel')" /><span v-else class="font-bold">#</span>{{ channel.name }}</h2>
+                            <span v-if="channel.is_archived" class="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded bg-gray-100 px-1.5 py-0.5 text-xs text-[var(--vx-head-muted,#616061)]">
                                 <FontAwesomeIcon icon="fal fa-archive" fixed-width aria-hidden="true" />{{ ctrans("Archived") }}
                             </span>
                         </div>
-                        <div class="flex min-w-0 items-center text-[13px] leading-5 text-[#616061]">
+                        <div class="flex min-w-0 items-center text-[13px] leading-5 text-[var(--vx-head-muted,#616061)]">
                             <span v-if="channel.member_count" class="inline-flex shrink-0 items-center gap-1 whitespace-nowrap" v-tooltip="ctrans('Members in Slack')">
                                 <FontAwesomeIcon icon="fal fa-users" fixed-width aria-hidden="true" />{{ channel.member_count }}
                             </span>
                             <template v-if="channel.pinned_count">
-                                <span v-if="channel.member_count" class="mx-2 h-3 w-px shrink-0 bg-[#dddddd]" />
-                                <button type="button" class="inline-flex shrink-0 items-center gap-1 whitespace-nowrap hover:text-[#1d1c1d]" :aria-label="ctrans('Pinned (:count)', { count: String(channel.pinned_count) })" v-tooltip="ctrans('Pinned messages')" @click="togglePins">
+                                <span v-if="channel.member_count" class="mx-2 h-3 w-px shrink-0 bg-[var(--vx-head-line,#dddddd)]" />
+                                <button type="button" class="inline-flex shrink-0 items-center gap-1 whitespace-nowrap hover:text-[var(--vx-head-text,#1d1c1d)]" :aria-label="ctrans('Pinned (:count)', { count: String(channel.pinned_count) })" v-tooltip="ctrans('Pinned messages')" @click="togglePins">
                                     <FontAwesomeIcon icon="fal fa-thumbtack" fixed-width aria-hidden="true" />{{ channel.pinned_count }}
                                 </button>
                             </template>
                             <template v-if="channel.topic || showPurpose">
-                                <span v-if="channel.member_count || channel.pinned_count" class="mx-2 h-3 w-px shrink-0 bg-[#dddddd]" />
+                                <span v-if="channel.member_count || channel.pinned_count" class="mx-2 h-3 w-px shrink-0 bg-[var(--vx-head-line,#dddddd)]" />
                                 <span class="truncate" v-tooltip="showPurpose ? channel.purpose : undefined">{{ channel.topic || channel.purpose }}</span>
                             </template>
                         </div>
                     </div>
-                    <span v-if="!canWriteNow" class="hidden shrink-0 whitespace-nowrap text-xs text-[#616061] sm:inline">{{ ctrans("Read only, from Slack") }}</span>
+                    <ChatStatsButton :url="route('grp.chat.staff.slack.stats', { slackChannel: channel.id })" :for-name="channel.is_direct || channel.is_private ? channel.name : '#' + (channel.name ?? '')" button-class="text-[var(--vx-head-muted,#616061)] hover:bg-black/5" />
+                    <ChatWallpaperButton :slack-channel-id="channel.id" :for-name="channel.is_direct || channel.is_private ? channel.name : '#' + (channel.name ?? '')" :wallpaper="channel.wallpaper" :is-set="!!channel.wallpaper_is_set" @saved="onWallpaperSaved" />
+                    <SlackChannelMenu v-if="write?.allowed && !write.direct && !channel.is_private && !channel.is_archived" :channel="channel" :write="write" />
+                    <span v-if="!canWriteNow" class="hidden shrink-0 whitespace-nowrap text-xs text-[var(--vx-head-muted,#616061)] sm:inline">{{ ctrans("Read only, from Slack") }}</span>
                 </div>
-                <div v-if="channel.bookmarks?.length" class="flex gap-x-1.5 overflow-x-auto px-3 pb-2">
-                    <template v-for="bookmark in channel.bookmarks" :key="bookmark.id">
+                <div v-if="bookmarks.length || (write?.allowed && !write.direct)" class="flex items-center gap-x-1.5 overflow-x-auto px-3 pb-2">
+                    <span v-for="bookmark in bookmarks" :key="bookmark.id" class="group/bookmark inline-flex shrink-0 items-center gap-x-0.5">
                         <a
                             v-if="bookmark.url"
                             :href="bookmark.url"
@@ -316,11 +412,33 @@ const showPurpose = computed(() => props.channel.purpose && props.channel.purpos
                             <span v-if="bookmark.emoji?.unicode" aria-hidden="true">{{ bookmark.emoji.unicode }}</span>
                             <span class="truncate">{{ bookmark.title }}</span>
                         </span>
-                    </template>
+                        <Button
+                            v-if="write?.allowed && !write.direct && bookmark.url"
+                            type="tertiary"
+                            size="xs"
+                            class="opacity-0 focus:opacity-100 group-hover/bookmark:opacity-100"
+                            icon="fal fa-pencil"
+                            :tooltip="ctrans('Edit bookmark')"
+                            @click="openBookmark(bookmark)" />
+                    </span>
+                    <Button v-if="write?.allowed && !write.direct" type="tertiary" size="xs" class="shrink-0 whitespace-nowrap" icon="fal fa-plus" :label="ctrans('Add a bookmark')" @click="openBookmark(null)" />
+                </div>
+                <div class="flex items-center gap-x-1 px-3" role="tablist" :aria-label="ctrans('Channel views')">
+                    <button
+                        v-for="tab in [{ key: 'messages', label: ctrans('Messages'), icon: 'fal fa-comment-dots' }, { key: 'files', label: ctrans('Files & links'), icon: 'fal fa-folder' }]"
+                        :key="tab.key"
+                        type="button"
+                        role="tab"
+                        :aria-selected="activeTab === tab.key"
+                        class="-mb-px inline-flex items-center gap-1.5 border-b-2 px-2.5 py-1.5 text-[13px] font-semibold transition-colors"
+                        :class="activeTab === tab.key ? 'border-[var(--vx-head-accent,var(--app-accent))] text-[var(--vx-head-text,#1d1c1d)]' : 'border-transparent text-[var(--vx-head-muted,#616061)] hover:text-[var(--vx-head-text,#1d1c1d)]'"
+                        @click="activeTab = tab.key as 'messages' | 'files'">
+                        <FontAwesomeIcon :icon="tab.icon" fixed-width aria-hidden="true" />{{ tab.label }}
+                    </button>
                 </div>
             </div>
 
-            <div ref="streamEl" class="min-h-0 flex-1 overflow-y-auto px-3 pb-3" @scroll.passive="onStreamScroll">
+            <div v-show="activeTab === 'messages'" ref="streamEl" class="min-h-0 flex-1 overflow-y-auto px-3 pb-3" @scroll.passive="onStreamScroll">
                 <Deferred data="slack_messages">
                     <template #fallback>
                         <div class="space-y-4 py-4" :aria-label="ctrans('Loading…')" aria-busy="true">
@@ -363,23 +481,55 @@ const showPurpose = computed(() => props.channel.purpose && props.channel.purpos
                                 <span class="h-px flex-1 bg-[#e01e5a]" />
                                 <span class="absolute right-0 rounded-r bg-white pl-1.5 pr-1 text-xs font-bold text-[#e01e5a]">{{ ctrans("New") }}</span>
                             </div>
-                            <SlackMessageRow :message="message" :continues="continues" :channel-links="channelLinks" @open-thread="openThread($event)" />
+                            <SlackMessageRow :message="message" :continues="continues" :channel-links="channelLinks" :bubble="bubbles && !message.is_system ? (message.author.user_id === myId ? 'mine' : 'theirs') : null" :on-wallpaper="isWallpapered" @open-thread="openThread($event)" />
                         </div>
                     </InfiniteScroll>
                 </Deferred>
             </div>
+            <FilesAndLinksPanel v-if="hasOpenedFiles" v-show="activeTab === 'files'" :url="route('grp.chat.staff.slack.files-links', { slackChannel: channel.id })" class="min-h-0 flex-1" @jump="showSharedItem" />
             <Button
-                v-if="newBelow"
+                v-if="newBelow && activeTab === 'messages'"
                 type="tertiary"
                 size="xs"
                 icon="fal fa-arrow-down"
                 class="absolute bottom-4 left-1/2 z-10 -translate-x-1/2 shadow"
                 :label="newBelow === 1 ? ctrans('1 new message') : ctrans(':count new messages', { count: String(newBelow) })"
                 @click="scrollToBottom" />
-            <SlackMessageComposer v-if="write" :channel-id="channel.id" :write="write" :placeholder="ctrans('Message #:channel', { channel: channel.name ?? '' })" @sent="onSent" />
+            <p v-if="channel.brought_by && activeTab === 'messages'" class="shrink-0 border-t border-[#dddddd] px-5 py-2 text-xs text-[#616061]">{{ ctrans("This channel is now in Verba, brought by :name", { name: channel.brought_by }) }}</p>
+            <div v-if="channel.is_private && !channel.is_direct && channel.is_listed !== null && channel.is_listed !== undefined && activeTab === 'messages'" class="flex shrink-0 items-center gap-x-3 border-t border-[#dddddd] px-5 py-2 text-xs text-[#616061]">
+                <ToggleSwitch :model-value="!!channel.is_listed" input-id="slack-channel-listed" :disabled="isSavingListing" @update:model-value="updateListing" />
+                <label for="slack-channel-listed" class="cursor-pointer">{{ channel.is_listed ? ctrans("Shown in V·Desks: everyone can see this channel's name and ask to join. Its messages stay for members only.") : ctrans("Show this channel's name in V·Desks, so others can ask to join. Its messages stay for members only.") }}</label>
+            </div>
+            <p v-if="channel.is_private && !channel.is_direct && activeTab === 'messages'" class="shrink-0 border-t border-[#dddddd] px-5 py-3 text-xs text-[#616061]">{{ ctrans("Private channel, read only. Writing from Verba comes later: reply in Slack for now.") }}</p>
+            <SlackMessageComposer v-if="write" v-show="activeTab === 'messages'" :channel-id="channel.id" :write="write" :live-channel="liveChannel" :placeholder="channel.is_direct ? ctrans('Message :name', { name: channel.name ?? '' }) : ctrans('Message #:channel', { channel: channel.name ?? '' })" @sent="onSent" />
         </div>
 
         <SlackThreadPanel v-if="openThreadTs" :channel-id="channel.id" :live-channel="liveChannel" :ts="openThreadTs" :focus-ts="focusReplyTs" :channel-links="channelLinks" :write="write" @close="openThreadTs = null" @sent="onThreadSent" />
+
+        <Dialog v-model:visible="bookmarkDialog" modal :header="bookmarkId === null ? ctrans('Add a bookmark') : ctrans('Edit bookmark')" :style="{ width: '24rem' }" :breakpoints="{ '640px': '92vw' }">
+            <p v-if="bookmarkNeedsConnect && write?.reason" class="text-sm text-gray-700">
+                {{ write.reason }}
+                <a v-if="write.connect_url" :href="write.connect_url" class="ml-1 font-medium text-[var(--app-accent)] hover:underline">{{ ctrans("Connect Slack") }}</a>
+            </p>
+            <form v-else class="space-y-2" @submit.prevent="sendBookmark(bookmarkId === null ? 'post' : 'patch')">
+                <label class="block text-xs text-gray-600">{{ ctrans("Name") }}
+                    <InputText v-model="bookmarkForm.title" class="mt-0.5 w-full" maxlength="200" autofocus />
+                </label>
+                <label class="block text-xs text-gray-600">{{ ctrans("Link") }}
+                    <InputText v-model="bookmarkForm.link" class="mt-0.5 w-full" placeholder="https://" inputmode="url" />
+                </label>
+                <label class="block text-xs text-gray-600">{{ ctrans("Emoji name (optional)") }}
+                    <InputText v-model="bookmarkForm.emoji" class="mt-0.5 w-full" placeholder="books" />
+                </label>
+                <p v-if="bookmarkError" class="text-xs text-red-600">{{ bookmarkError }}</p>
+                <div class="flex gap-2 pt-1">
+                    <Button v-if="bookmarkId !== null" type="tertiary" class="shrink-0" :label="ctrans('Remove')" :disabled="bookmarkBusy" @click="sendBookmark('delete')">
+                        <template #icon><FontAwesomeIcon icon="fal fa-trash-alt" class="text-red-500" fixed-width aria-hidden="true" /></template>
+                    </Button>
+                    <Button type="tertiary" full :label="ctrans('Save')" :loading="bookmarkBusy" @click="sendBookmark(bookmarkId === null ? 'post' : 'patch')" />
+                </div>
+            </form>
+        </Dialog>
 
         <Popover ref="pinsPopover">
             <div class="w-[min(24rem,calc(100vw-2rem))]">

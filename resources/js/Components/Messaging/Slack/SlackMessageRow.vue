@@ -7,22 +7,27 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from "vue"
 import axios from "axios"
-import { usePage } from "@inertiajs/vue3"
-import { Dialog, Popover, Textarea } from "primevue"
+import { router, usePage } from "@inertiajs/vue3"
+import { Dialog, Popover } from "primevue"
+import StaffProfileTrigger from "@/Components/Messaging/StaffProfileTrigger.vue"
 import { library } from "@fortawesome/fontawesome-svg-core"
-import { faCheck, faCommentDots, faFile, faLink, faPencil, faReply, faRobot, faSmilePlus, faThumbtack, faTimes, faTrashAlt } from "@fal"
+import { faBell, faCheck, faCommentDots, faFile, faLink, faPencil, faReply, faRobot, faSmilePlus, faThumbtack, faTimes, faTrashAlt } from "@fal"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { ctrans } from "@/Composables/useTrans"
 import { useFormatTime } from "@/Composables/useFormatTime"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import DeskMessageToolbar, { type DeskToolbarMenuItem } from "@/Components/Messaging/DeskMessageToolbar.vue"
 import EmojiPicker from "@/Components/Messaging/EmojiPicker.vue"
+import DeskMessageEditor, { type DeskPerson } from "@/Components/Messaging/DeskMessageEditor.vue"
+import { slackTextToBox } from "@/Components/Messaging/deskMarkup"
 import TicketUserAvatar from "@/Components/Tickets/TicketUserAvatar.vue"
 import SlackNodes, { type SlackNode } from "@/Components/Messaging/Slack/SlackNodes.vue"
 import SlackMessageVersions from "@/Components/Messaging/Slack/SlackMessageVersions.vue"
 import SlackMessageFiles, { type SlackMessageFile } from "@/Components/Messaging/Slack/SlackMessageFiles.vue"
+import ScheduleTimeDialog from "@/Components/Messaging/ScheduleTimeDialog.vue"
+import { errorOf as scheduleErrorOf, inAnHour, tomorrowAtNine, useUserTimezone, wallClockLabel } from "@/Components/Messaging/scheduledMessages"
 
-library.add(faCheck, faCommentDots, faFile, faLink, faPencil, faReply, faRobot, faSmilePlus, faThumbtack, faTimes, faTrashAlt)
+library.add(faBell, faCheck, faCommentDots, faFile, faLink, faPencil, faReply, faRobot, faSmilePlus, faThumbtack, faTimes, faTrashAlt)
 
 export interface SlackStreamMessage {
     id: number
@@ -31,6 +36,7 @@ export interface SlackStreamMessage {
     is_broadcast: boolean
     is_deleted: boolean
     is_system: boolean
+    is_gap?: boolean
     text?: string
     author: { key: string | null; user_id: number | null; name: string | null; avatar: Record<string, string> | null; is_bot: boolean }
     sent_at: string
@@ -44,6 +50,7 @@ export interface SlackStreamMessage {
     latest_reply_at: string | null
     reply_users: { name: string | null; avatar: Record<string, string> | null }[]
     files: SlackMessageFile[]
+    voice_listened_by?: number[]
 }
 
 const props = withDefaults(defineProps<{
@@ -51,7 +58,9 @@ const props = withDefaults(defineProps<{
     channelLinks: Record<string, number>
     continues?: boolean
     inThread?: boolean
-}>(), { continues: false, inThread: false })
+    bubble?: "mine" | "theirs" | null
+    onWallpaper?: boolean
+}>(), { continues: false, inThread: false, bubble: null, onWallpaper: false })
 
 const emit = defineEmits<{ (e: "openThread", ts: string): void }>()
 
@@ -61,7 +70,7 @@ const time = (iso: string) => useFormatTime(iso, { formatTime: "HH:mm" })
 const reactionTooltip = (reaction: SlackStreamMessage["reactions"][number]) =>
     reaction.people.length ? reaction.people.join(", ") : ctrans(":count people", { count: String(reaction.count) })
 
-type SlackWrite = { allowed: boolean; reason: string | null; connect_url: string | null }
+type SlackWrite = { allowed: boolean; reason: string | null; stand_in?: boolean; direct?: boolean; connect_url: string | null; people?: DeskPerson[]; channels?: DeskPerson[] }
 type Reaction = SlackStreamMessage["reactions"][number]
 
 const page = usePage()
@@ -70,12 +79,26 @@ const write = computed<SlackWrite | null>(() => pageProps.value.slack_channel?.w
 const channelId = computed<number | null>(() => (pageProps.value.slack_channel?.is_archived ? null : pageProps.value.slack_channel?.id ?? null))
 const myId = computed<number | null>(() => pageProps.value.auth?.user?.id ?? null)
 
+const heardHere = ref(false)
+const voiceListened = computed(() => {
+    const listeners = props.message.voice_listened_by ?? []
+    if (myId.value !== null && props.message.author.user_id === myId.value) return listeners.length > 0
+    return heardHere.value || (myId.value !== null && listeners.includes(myId.value))
+})
+const markVoiceListened = () => {
+    if (voiceListened.value || myId.value === null || props.message.author.user_id === myId.value) return
+    heardHere.value = true
+    axios.post(route("grp.chat.staff.slack.voice.listened", { slackMessage: props.message.id })).catch(() => {})
+}
+
 const override = ref<SlackStreamMessage | null>(null)
 watch(() => props.message, () => (override.value = null))
 const shown = computed(() => override.value ?? props.message)
 const isGone = computed(() => !!override.value?.is_deleted && !override.value.reply_count)
 
 const canAct = computed(() => !!write.value?.allowed && channelId.value !== null && !shown.value.is_deleted && !shown.value.is_system)
+const canReact = canAct
+const canPin = computed(() => canAct.value && !write.value?.direct)
 const isOwn = computed(() => canAct.value && !shown.value.author.is_bot && shown.value.author.user_id !== null && shown.value.author.user_id === myId.value)
 
 const isMine = (name: string) => shown.value.my_reactions?.includes(name)
@@ -83,9 +106,9 @@ const error = ref<string | null>(null)
 const showConnect = ref(false)
 const busy = ref(false)
 
-const ready = () => {
+const ready = (standInMay = false) => {
     error.value = null
-    if (write.value?.reason) {
+    if (write.value?.reason && !(standInMay && write.value?.stand_in)) {
         showConnect.value = true
         return false
     }
@@ -127,7 +150,7 @@ const react = async (key: string, body: { name: string } | { emoji: string }, ad
 }
 
 const onChip = (reaction: Reaction) => {
-    if (canAct.value) react(reaction.name, { name: reaction.name }, !isMine(reaction.name))
+    if (canReact.value) react(reaction.name, { name: reaction.name }, !isMine(reaction.name))
 }
 
 const picker = ref()
@@ -163,8 +186,42 @@ const copyLink = async () => {
         error.value = ctrans("Could not copy the link")
     }
 }
+const togglePin = async () => {
+    if (busy.value || !ready()) return
+    busy.value = true
+    try {
+        await send("post", "grp.chat.staff.slack.pin.toggle", { pinned: !shown.value.is_pinned })
+        router.reload({ only: ["slack_channel"] })
+    } catch (exception) {
+        error.value = errorOf(exception)
+    } finally {
+        busy.value = false
+    }
+}
+const timezone = useUserTimezone()
+const choosingReminder = ref(false)
+const reminderError = ref<string | null>(null)
+const reminderSet = ref<string | null>(null)
+const remind = async (local: string) => {
+    error.value = null
+    reminderError.value = null
+    try {
+        await axios.post(route("grp.chat.staff.slack.reminders.store", { slackChannel: channelId.value }), { ts: shown.value.ts, remind_at: local })
+        choosingReminder.value = false
+        reminderSet.value = ctrans("Reminder set for :time", { time: wallClockLabel(local) })
+        setTimeout(() => (reminderSet.value = null), 4000)
+    } catch (exception) {
+        const sentence = scheduleErrorOf(exception, ctrans("The reminder was not set. Try again."))
+        if (choosingReminder.value) reminderError.value = sentence
+        else error.value = sentence
+    }
+}
 const toolbarMenu = computed<DeskToolbarMenuItem[]>(() => [
     { label: ctrans("Copy link"), icon: "fal fa-link", command: copyLink },
+    { label: ctrans("Remind me in an hour"), icon: "fal fa-bell", command: () => remind(inAnHour(timezone.value)) },
+    { label: ctrans("Remind me tomorrow at 9:00"), icon: "fal fa-bell", command: () => remind(tomorrowAtNine(timezone.value)) },
+    { label: ctrans("Remind me at a time…"), icon: "fal fa-bell", command: () => (choosingReminder.value = true) },
+    ...(canPin.value ? [{ label: shown.value.is_pinned ? ctrans("Unpin from channel") : ctrans("Pin to channel"), icon: "fal fa-thumbtack", command: togglePin }] : []),
     ...(isOwn.value
         ? [
             { label: ctrans("Edit message"), icon: "fal fa-pencil", command: startEdit },
@@ -188,7 +245,7 @@ const draft = ref("")
 const original = ref("")
 const editBox = ref()
 const startEdit = async () => {
-    if (busy.value || !ready()) return
+    if (busy.value || !ready(true)) return
     let text = shown.value.text
     if (text === undefined) {
         busy.value = true
@@ -202,10 +259,10 @@ const startEdit = async () => {
             busy.value = false
         }
     }
-    original.value = text ?? ""
+    original.value = slackTextToBox(text ?? "", write.value?.people, write.value?.channels)
     draft.value = original.value
     editing.value = true
-    nextTick(() => editBox.value?.$el?.focus())
+    nextTick(() => editBox.value?.focus())
 }
 const cancelEdit = () => {
     editing.value = false
@@ -224,7 +281,7 @@ const saveEdit = async () => {
     busy.value = true
     error.value = null
     try {
-        await send("patch", "grp.chat.staff.slack.messages.update", { text: draft.value })
+        await send("patch", "grp.chat.staff.slack.messages.update", { text: draft.value, format: "readable" })
         editing.value = false
     } catch (exception) {
         error.value = errorOf(exception)
@@ -232,20 +289,11 @@ const saveEdit = async () => {
         busy.value = false
     }
 }
-const onEditKey = (event: KeyboardEvent) => {
-    if (event.key === "Escape") {
-        event.preventDefault()
-        cancelEdit()
-    } else if (event.key === "Enter" && !event.shiftKey && !event.isComposing) {
-        event.preventDefault()
-        saveEdit()
-    }
-}
 
 const confirmingDelete = ref(false)
 const deleteError = ref<string | null>(null)
 const askDelete = () => {
-    if (!ready()) return
+    if (!ready(true)) return
     deleteError.value = null
     confirmingDelete.value = true
 }
@@ -272,15 +320,17 @@ const confirmDelete = async () => {
         <span class="shrink-0 text-xs text-[#616061]">{{ time(shown.sent_at) }}</span>
     </div>
 
-    <div v-else class="group relative flex gap-x-2 px-1 text-[#1d1c1d]" :class="[continues ? 'py-0.5' : 'mt-2 pt-1 pb-0.5', shown.is_pinned ? 'bg-[#fef9ed]' : 'hover:bg-[#f8f8f8]']">
+    <div v-else class="group relative flex gap-x-2 px-1 text-[#1d1c1d]" :class="[continues ? 'py-0.5' : 'mt-2 pt-1 pb-0.5', shown.is_pinned ? 'bg-[#fef9ed]' : bubble ? '' : 'hover:bg-black/[0.03]']">
         <div class="w-9 shrink-0">
             <span v-if="shown.is_deleted && !continues" class="flex h-9 w-9 items-center justify-center rounded-[22%] bg-[#f8f8f8] text-[#616061]">
                 <FontAwesomeIcon icon="fal fa-comment-dots" fixed-width aria-hidden="true" />
             </span>
-            <TicketUserAvatar v-else-if="!continues" :name="shown.author.name" :avatar="shown.author.avatar" size="lg" square />
+            <StaffProfileTrigger v-else-if="!continues" :user-id="shown.author.is_bot ? null : shown.author.user_id">
+                <TicketUserAvatar :name="shown.author.name" :avatar="shown.author.avatar" size="lg" square />
+            </StaffProfileTrigger>
             <span v-else class="block pt-0.5 text-right text-xs leading-5 text-[#616061] opacity-0 group-hover:opacity-100">{{ time(shown.sent_at) }}</span>
         </div>
-        <div class="min-w-0 flex-1 text-[15px] leading-[1.46668]">
+        <div class="min-w-0 text-[15px] leading-[1.46668]" :class="bubble ? ['max-w-[85%] rounded-lg px-3 py-1.5 shadow-sm', bubble === 'mine' ? 'bg-[var(--app-accent-soft)]' : onWallpaper ? 'bg-white' : 'bg-gray-100'] : 'flex-1'">
             <template v-if="shown.is_deleted">
                 <div class="flex flex-wrap items-baseline gap-x-1.5">
                     <span class="italic text-[#616061]">{{ ctrans("This message was deleted.") }}</span>
@@ -296,7 +346,9 @@ const confirmDelete = async () => {
                     <FontAwesomeIcon icon="fal fa-reply" fixed-width aria-hidden="true" />{{ ctrans("Replied to a thread") }}
                 </button>
                 <div v-if="!continues" class="flex flex-wrap items-baseline gap-x-1.5">
-                    <span class="font-black" :class="shown.author.name ? 'text-[#1d1c1d]' : 'italic text-[#616061]'">{{ authorName(shown) }}</span>
+                    <StaffProfileTrigger :user-id="shown.author.is_bot ? null : shown.author.user_id">
+                        <span class="font-black" :class="[shown.author.name ? 'text-[#1d1c1d]' : 'italic text-[#616061]', shown.author.user_id && !shown.author.is_bot && 'hover:underline']">{{ authorName(shown) }}</span>
+                    </StaffProfileTrigger>
                     <span v-if="shown.author.is_bot" class="inline-flex items-center gap-0.5 rounded bg-gray-200 px-1 text-xxs font-medium uppercase text-gray-600">
                         <FontAwesomeIcon icon="fal fa-robot" fixed-width aria-hidden="true" />{{ ctrans("Bot") }}
                     </span>
@@ -310,16 +362,17 @@ const confirmDelete = async () => {
                 </div>
 
                 <div v-if="editing" class="mt-0.5">
-                    <Textarea
+                    <DeskMessageEditor
                         ref="editBox"
                         v-model="draft"
-                        auto-resize
-                        rows="1"
-                        maxlength="4000"
-                        class="w-full !text-sm"
+                        :sending="busy"
                         :disabled="busy"
-                        :aria-label="ctrans('Edit message')"
-                        @keydown="onEditKey" />
+                        :people="write?.people ?? []"
+                        :channels="write?.channels ?? []"
+                        mention-tokens
+                        attach-disabled
+                        @submit="saveEdit"
+                        @keydown.esc.prevent="cancelEdit" />
                     <div class="mt-1 flex items-center gap-x-2">
                         <Button type="tertiary" size="xxs" :label="ctrans('Cancel')" :disabled="busy" @click="cancelEdit">
                             <template #icon><FontAwesomeIcon icon="fal fa-times" class="text-red-500" fixed-width aria-hidden="true" /></template>
@@ -331,26 +384,30 @@ const confirmDelete = async () => {
                     </div>
                 </div>
 
+                <p v-else-if="shown.is_gap" class="italic text-[#616061]">
+                    {{ shown.text !== undefined ? ctrans("Your message is not in Verba yet. Bring your messages to see it here") : ctrans("Not brought to Verba yet") }}
+                </p>
+
                 <div v-else class="text-[#1d1c1d]" :class="shown.is_edited && '[&>p:last-of-type]:inline'">
                     <SlackNodes :nodes="shown.nodes" :channel-links="channelLinks" />
                     <SlackMessageVersions v-if="shown.is_edited && shown.versions_url" :url="shown.versions_url" :channel-links="channelLinks" />
                     <span v-else-if="shown.is_edited" class="ml-1 text-xs text-[#616061]" v-tooltip="ctrans('Edited in Slack')">({{ ctrans("edited") }})</span>
                 </div>
 
-                <SlackMessageFiles v-if="shown.files.length" :files="shown.files" />
+                <SlackMessageFiles v-if="shown.files.length" :files="shown.files" :voice-listened="voiceListened" @voice-play="markVoiceListened" />
 
                 <div v-if="shown.reactions.length" class="mt-1 flex flex-wrap gap-1">
                     <component
-                        :is="canAct ? 'button' : 'span'"
+                        :is="canReact ? 'button' : 'span'"
                         v-for="reaction in shown.reactions"
                         :key="reaction.name"
                         v-tooltip="reactionTooltip(reaction)"
-                        :type="canAct ? 'button' : undefined"
-                        :aria-pressed="canAct ? isMine(reaction.name) : undefined"
+                        :type="canReact ? 'button' : undefined"
+                        :aria-pressed="canReact ? isMine(reaction.name) : undefined"
                         class="inline-flex h-6 items-center gap-x-1 rounded-xl border px-1.5 text-xs"
                         :class="[
                             isMine(reaction.name) ? 'border-[#1d9bd1] bg-[#e8f5fa] text-[#1264a3]' : 'border-transparent bg-[#1d1c1d0f] text-[#1d1c1d]',
-                            canAct ? 'cursor-pointer hover:border-[#1d1c1d80] hover:bg-white' : 'cursor-default',
+                            canReact ? 'cursor-pointer hover:border-[#1d1c1d80] hover:bg-white' : 'cursor-default',
                         ]"
                         @click="onChip(reaction)">
                         <span v-if="reaction.unicode">{{ reaction.unicode }}</span>
@@ -359,7 +416,7 @@ const confirmDelete = async () => {
                         <span class="tabular-nums">{{ reaction.count }}</span>
                     </component>
                     <button
-                        v-if="canAct"
+                        v-if="canReact"
                         type="button"
                         class="inline-flex h-6 items-center rounded-xl border border-transparent bg-[#1d1c1d0f] px-1.5 text-xs text-[#616061] opacity-0 hover:border-[#1d1c1d80] hover:bg-white group-hover:opacity-100 focus:opacity-100"
                         :aria-label="ctrans('Add reaction')"
@@ -391,7 +448,7 @@ const confirmDelete = async () => {
 
         <div v-if="hasToolbar" class="absolute -top-4 right-4 z-10 invisible transition-[visibility] delay-0 group-hover:visible group-hover:delay-100 group-focus-within:visible">
             <DeskMessageToolbar
-                :can-react="canAct"
+                :can-react="canReact"
                 :mine="mineUnicode"
                 :reply-label="inThread ? null : ctrans('Reply in thread')"
                 :menu="toolbarMenu"
@@ -403,8 +460,10 @@ const confirmDelete = async () => {
             <FontAwesomeIcon icon="fal fa-pencil" fixed-width aria-hidden="true" />
         </button>
         <span v-if="copied" class="absolute -top-4 right-4 z-20 rounded bg-[#1d1c1d] px-2 py-1 text-xs text-white" role="status">{{ ctrans("Link copied") }}</span>
+        <span v-else-if="reminderSet" class="absolute -top-4 right-4 z-20 rounded bg-[#1d1c1d] px-2 py-1 text-xs text-white" role="status">{{ reminderSet }}</span>
+        <ScheduleTimeDialog v-if="choosingReminder" v-model:visible="choosingReminder" :header="ctrans('Remind me')" :confirm-label="ctrans('Set reminder')" :error="reminderError" @pick="remind" />
 
-        <Popover v-if="canAct" ref="picker">
+        <Popover v-if="canReact" ref="picker">
             <EmojiPicker @pick="onPick" />
         </Popover>
 

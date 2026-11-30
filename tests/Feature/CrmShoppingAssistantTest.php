@@ -400,6 +400,8 @@ test('asking from the storefront stores the message, queues the answer and refus
     $url      = 'http://'.$website->domain.'/json/shopping-assistant/ask';
     Queue::fake();
 
+    $this->actingAs($webUser, 'retina')->postJson($url, ['message' => str_repeat('a', AskShoppingAssistant::MAX_MESSAGE + 1)])->assertUnprocessable();
+
     $response = $this->actingAs($webUser, 'retina')->postJson($url, ['message' => 'Candles for a gift shop'])->assertStatus(202);
 
     $conversation = ShoppingAssistantConversation::where('ulid', $response->json('conversation'))->first();
@@ -414,6 +416,11 @@ test('asking from the storefront stores the message, queues the answer and refus
         ->assertStatus(409)
         ->assertExactJson(['pending' => true]);
     expect($conversation->messages()->count())->toBe(1);
+
+    $longest = substr(str_repeat("a\n", AskShoppingAssistant::MAX_MESSAGE), 0, AskShoppingAssistant::MAX_MESSAGE - 1).'a';
+    $asked   = $this->actingAs($webUser, 'retina')->postJson($url, ['message' => str_replace("\n", "\r\n", $longest)])->assertStatus(202);
+    expect(ShoppingAssistantConversation::where('ulid', $asked->json('conversation'))->first()->messages()->value('body'))->toBe($longest);
+    $this->actingAs($webUser, 'retina')->postJson(str_replace('/ask', '/hand-over', $url), ['message' => $longest.'a'])->assertUnprocessable();
 
     UpdateWebsite::make()->action($website, ['shopping_assistant_enabled' => false]);
     $this->actingAs($webUser, 'retina')->postJson($url, ['message' => 'Hello'])->assertNotFound();
@@ -464,8 +471,7 @@ test('the answer job stores the assistant reply and the conversation returns it 
     expect($response->json('conversation'))->toBe($conversation->ulid)
         ->and($response->json('status'))->toBe('open')
         ->and($response->json('pending'))->toBeFalse()
-        ->and(array_keys($response->json()))->toBe(['conversation', 'status', 'pending', 'awaiting_team', 'hand_over_available', 'messages'])
-        ->and($response->json('awaiting_team'))->toBeFalse()
+        ->and(array_keys($response->json()))->toBe(['conversation', 'status', 'pending', 'hand_over_available', 'messages'])
         ->and($messages)->toHaveCount(2)
         ->and(array_keys($messages[0]))->toBe(['id', 'role', 'body', 'images', 'created_at'])
         ->and(array_keys($messages[1]))->toBe(['id', 'role', 'body', 'created_at', 'follow_ups', 'basket_added', 'links', 'hand_over_offer', 'handed_over', 'feedback', 'claim', 'groups'])
@@ -1649,6 +1655,53 @@ test('dispatch times and shipping cost are answered with a sentence built from o
     Illuminate\Support\Facades\Cache::forget('shopping_assistant:dispatch_days:'.$this->shop->id);
 });
 
+test('vat is answered live from the tax rules the invoice uses, so Canarias pays no IVA and the mainland pays it, never from a stored text (PRE-139)', function () {
+    shoppingAssistantStorefront($this);
+    $customer  = shoppingAssistantCustomer($this->shop);
+    $countryId = $this->organisation->country_id;
+    $this->organisation->update(['country_id' => App\Models\Helpers\Country::where('code', 'ES')->value('id')]);
+
+    try {
+        $conversation = StartShoppingAssistantConversation::run($customer->fresh(), ShoppingAssistantEntryPointEnum::COMMAND);
+        $tools        = GetShoppingAssistantTools::make();
+        $locale       = $conversation->language_code;
+        $canarias     = $tools->execute($conversation, 'vat', ['country_code' => 'ES', 'postcode' => '35320']);
+        $mainland     = $tools->execute($conversation, 'vat', ['country_code' => 'es', 'postcode' => '28001']);
+        $noPostcode   = $tools->execute($conversation, 'vat', ['country_code' => 'ES']);
+        $place        = fn (string $postcode) => Locale::getDisplayRegion('-ES', $locale).' ('.$postcode.')';
+
+        expect($canarias['fact'])->toBe(__('Orders delivered to :place are invoiced without VAT, on the products and on the shipping. Any import taxes or duties there are not charged by us.', ['place' => $place('35320')], $locale))
+            ->and($mainland['fact'])->toBe(__('Orders delivered to :place are invoiced with :tax, on the products and on the shipping.', ['place' => $place('28001'), 'tax' => App\Models\Helpers\TaxCategory::where('label', 'ES-SR')->where('status', true)->value('name')], $locale))
+            ->and(json_encode([$canarias['content'], $mainland['content'], $noPostcode['content']]))->not->toMatch('/\d/')
+            ->and($noPostcode)->not->toHaveKey('fact')
+            ->and($noPostcode['content']['available'])->toBeFalse()
+            ->and($tools->execute($conversation, 'vat', ['country_code' => 'XX'])['error'])->not->toBeNull()
+            ->and($tools->execute($conversation, 'vat', ['country_code' => 'BE', 'postcode' => '5300'])['fact'])->toContain(Locale::getDisplayRegion('-BE', $locale).' ')->not->toContain('5300');
+
+        Http::fake(['*chat/completions' => Http::sequence()
+            ->push(shoppingAssistantModelReply(['tool_calls' => [shoppingAssistantToolCall('vat', ['country_code' => 'ES', 'postcode' => '35320'])]], 'tool_calls'))
+            ->push(shoppingAssistantModelReply(['content' => 'Here is how tax works for that delivery.'], 'stop'))]);
+
+        expect(AskShoppingAssistant::run($conversation, 'Do you charge IVA on shipping to Canarias?')['reply'])->toBe("Here is how tax works for that delivery.\n\n".$canarias['fact']);
+    } finally {
+        $this->organisation->update(['country_id' => $countryId]);
+    }
+});
+
+test('a text that states a tax rate or who pays tax is never kept as knowledge, a price threshold before VAT is (PRE-139)', function (string $text, bool $statesTax) {
+    expect(App\Models\Chat\ChatKnowledgeEntry::statesTaxTreatment($text))->toBe($statesTax);
+})->with([
+    ['VAT (21% ES-SR) is charged on the shipping too.', true],
+    ['Customers in the Canary Islands do not pay VAT at checkout.', true],
+    ['Tenga en cuenta que al envío también se le aplica el 21 % de IVA.', true],
+    ['Ceuta y Melilla: envíos sin IVA', true],
+    ['orders get the outside-tax category, so no Spanish IVA is charged', true],
+    ['Orders over 750€+IVA qualify for free shipping.', false],
+    ['31% off orders from €150 + IVA gross', false],
+    ['Shipping for Z1 is 6.50 EUR (goods before VAT)', false],
+    ['We ship to the Canary Islands using Correos Express.', false],
+]);
+
 test('a question about a range is answered from the family description, with no products and a link to the family page', function () {
     $website  = shoppingAssistantStorefront($this);
     $customer = shoppingAssistantCustomer($this->shop);
@@ -1777,7 +1830,7 @@ test('the assistant prompt lists the families ordered in the last 12 months apar
     expect($prompt)->toContain('Product families they ordered most in the last 12 months: '.$this->product->family->name."\n")
         ->and($prompt)->toContain('Product families they used to order but not in the last 12 months: '.$oldFamily->name."\n")
         ->and($prompt)->toContain('Always finish with present_products')
-        ->and($prompt)->toContain('When in doubt, ask our team instead of answering')
+        ->and($prompt)->toContain('When in doubt, do not answer')
         ->and($prompt)->toContain('say you have noted the request for our buyers')
         ->and($prompt)->toContain('When the customer writes to you in another language, answer them in their language and keep to it')
         ->and($present['function']['description'])->toContain('also when you show no products')
@@ -2002,9 +2055,7 @@ test('a planned big order becomes one high priority customer services task for t
     Illuminate\Support\Facades\Notification::assertSentTo($manager, App\Notifications\ShoppingAssistantSalesLeadNotification::class, fn ($notification) => !$notification->isReminder);
 
     $mail  = (string) (new App\Notifications\ShoppingAssistantSalesLeadNotification($task))->toMail($manager)->render();
-    $slack = json_encode(App\Actions\CRM\ShoppingAssistant\AlertShoppingAssistantSalesLead::make()->slackMessage($task, true)->toArray());
-    expect($mail)->toContain($task->reference)->toContain('Christmas stock for two shops')
-        ->and($slack)->toContain($task->reference)->toContain('Nobody has called');
+    expect($mail)->toContain($task->reference)->toContain('Christmas stock for two shops');
 });
 
 test('a big order lead nobody has taken is raised again to the manager in working hours, once a day, and not once someone takes it', function () {
@@ -2040,7 +2091,7 @@ test('a big order lead nobody has taken is raised again to the manager in workin
     Illuminate\Support\Facades\Notification::assertSentTo($manager, App\Notifications\ShoppingAssistantSalesLeadNotification::class, fn ($notification) => $notification->isReminder);
 });
 
-test('the sales leads manager, threshold and Slack channel are organisation settings, and the AI assistant report lists the leads', function () {
+test('the sales leads manager and threshold are organisation settings, and the AI assistant report lists the leads', function () {
     GetCurrencyExchange::mock()->shouldReceive('handle')->andReturn(1.0);
     Illuminate\Support\Facades\Notification::fake();
     $manager = createAdminGuest($this->organisation->group)->getUser();
@@ -2048,7 +2099,6 @@ test('the sales leads manager, threshold and Slack channel are organisation sett
     App\Actions\SysAdmin\Organisation\UpdateOrganisation::make()->action($this->organisation, [
         'sales_leads_manager_user_ids' => [$manager->id],
         'sales_leads_threshold_eur'    => '2500',
-        'sales_leads_slack_channel'    => ' #sales-leads ',
     ]);
     $settings = $this->organisation->fresh()->settings['sales_leads'];
 
@@ -2064,8 +2114,7 @@ test('the sales leads manager, threshold and Slack channel are organisation sett
             ->where('sales_leads', fn ($leads) => collect($leads)->contains(fn ($lead) => $lead['reference'] === $task->reference && $lead['agreed_to_call'] === false && $lead['assignee'] === null)));
 
     expect($settings['manager_user_ids'])->toBe([$manager->id])
-        ->and((float) $settings['threshold_eur'])->toBe(2500.0)
-        ->and($settings['slack_channel'])->toBe('#sales-leads');
+        ->and((float) $settings['threshold_eur'])->toBe(2500.0);
 });
 
 test('a follow-up with a number nobody gave is dropped alone, and the prompt asks for the form of address the storefront uses', function () {
@@ -2981,6 +3030,8 @@ test('the assistant page lists the signed-in customer\'s own conversations by th
     $cleared = shoppingAssistantShown($customer, [])->conversation;
     $cleared->update(['status' => ShoppingAssistantConversationStatusEnum::CLEARED]);
     $someoneElses = shoppingAssistantShown(shoppingAssistantCustomer($this->shop), [])->conversation;
+    $onWhatsapp   = shoppingAssistantShown($customer, [])->conversation;
+    $onWhatsapp->update(['entry_point' => ShoppingAssistantEntryPointEnum::WHATSAPP, 'last_message_at' => now()->subHour()]);
 
     $older->update(['last_message_at' => now()->subDay()]);
     $newer->update(['last_message_at' => now()]);
@@ -2989,7 +3040,7 @@ test('the assistant page lists the signed-in customer\'s own conversations by th
 
     expect(collect($listed)->pluck('conversation')->all())->toBe([$newer->ulid, $older->ulid])
         ->and($listed[0]['title'])->toBe('Ideas please')
-        ->and(collect($listed)->pluck('conversation'))->not->toContain($cleared->ulid, $someoneElses->ulid);
+        ->and(collect($listed)->pluck('conversation'))->not->toContain($cleared->ulid, $someoneElses->ulid, $onWhatsapp->ulid);
 
     UpdateWebsite::make()->action($website, ['shopping_assistant_enabled' => false]);
     $this->actingAs($webUser, 'retina')->getJson($url)->assertNotFound();
@@ -3667,7 +3718,6 @@ test('a yes to asking purchasing keeps the model words and opens no team questio
     $conversation = StartShoppingAssistantConversation::run($customer, ShoppingAssistantEntryPointEnum::COMMAND);
     $purchasing   = AskShoppingAssistant::run($conversation, 'Yes, please ask the purchasing team');
     $dispatch     = AskShoppingAssistant::run($conversation->fresh(), 'How fast do you send orders?');
-    $teamTasks    = App\Models\Tasks\StaffTask::where('data->kind', App\Actions\CRM\ShoppingAssistant\StoreShoppingAssistantTeamQuestion::TASK_KIND)->where('data->customer_id', $customer->id)->count();
     $fact         = __('Over the last 30 days, 9 out of 10 orders were dispatched within :days days of being placed. This is dispatch from our warehouse, not delivery to you.', ['days' => 3], $conversation->language_code);
 
     expect($purchasing['reply'])->toBe('Done: our purchasing team will reply by email.')
@@ -3675,8 +3725,7 @@ test('a yes to asking purchasing keeps the model words and opens no team questio
         ->and($purchasing['message']->flags)->toBeNull()
         ->and($dispatch['reply'])->toBe($fact)
         ->and($dispatch['message']->refresh()->hand_over_offer)->toBeNull()
-        ->and($dispatch['message']->flags)->toBeNull()
-        ->and($teamTasks)->toBe(0);
+        ->and($dispatch['message']->flags)->toBeNull();
 });
 
 test('the question just answered is not answered again when it is sent a second time, and a typed yes to an offer of a person hands over instead of asking the model', function () {
@@ -3983,6 +4032,10 @@ test('Merlin finds the order a customer asks about without a number, says it wai
     $unpaid->update(['data' => []]);
 
     $unpaid->update(['pay_status' => \App\Enums\Ordering\Order\OrderPayStatusEnum::PAID, 'state' => \App\Enums\Ordering\Order\OrderStateEnum::DISPATCHED, 'dispatched_at' => now()]);
+    $onWhatsapp = $conversation->replicate(['ulid'])->fill(['ulid' => (string) Str::ulid(), 'entry_point' => ShoppingAssistantEntryPointEnum::WHATSAPP]);
+    $onWhatsapp->save();
+    expect($tools->execute($onWhatsapp, 'order_status', ['reference' => $queued->reference])['content'])->not->toHaveKey('priority')
+        ->and($queued->refresh()->is_premium_dispatch)->toBeFalse();
     $guessed = $tools->execute($conversation, 'order_status', []);
     $again   = $tools->execute($conversation, 'order_status', ['reference' => $queued->reference]);
 
@@ -4034,12 +4087,11 @@ test('Merlin finds the order a customer asks about without a number, says it wai
     expect($others->map(fn ($order) => $order->refresh()->is_premium_dispatch)->all())->toBe([true, true, false]);
 });
 
-test('a customer nobody answered after a hand-over to the live chat or a question to our team is told once when the team is back', function () {
+test('a customer nobody answered after a hand-over to the live chat is told once when the team is back', function () {
     $customer     = shoppingAssistantCustomer($this->shop);
     $conversation = StartShoppingAssistantConversation::run($customer, ShoppingAssistantEntryPointEnum::SEARCH);
     $answered     = StartShoppingAssistantConversation::run(shoppingAssistantCustomer($this->shop), ShoppingAssistantEntryPointEnum::SEARCH);
     $fresh        = StartShoppingAssistantConversation::run(shoppingAssistantCustomer($this->shop), ShoppingAssistantEntryPointEnum::SEARCH);
-    $asked        = StartShoppingAssistantConversation::run(shoppingAssistantCustomer($this->shop), ShoppingAssistantEntryPointEnum::SEARCH);
     $now          = CarbonImmutable::now();
     $waited       = $now->subMinutes(\App\Actions\CRM\ShoppingAssistant\TellShoppingAssistantCustomersTeamIsAway::WAIT_MINUTES + 5);
 
@@ -4050,30 +4102,19 @@ test('a customer nobody answered after a hand-over to the live chat or a questio
     shoppingAssistantHandOver($answered, $waited, 'not_sure', 'live_chat', true, $answeredChat);
     shoppingAssistantHandOver($fresh, $now, 'not_sure', 'live_chat', true, $freshChat);
 
-    $task = \App\Actions\Tasks\StoreStaffTask::run(\App\Actions\Tasks\GetAikuAssistant::run($customer->group_id), [
-        'subject' => 'Question', 'assignee_id' => $this->user->id, 'notify' => false,
-        'data'    => ['kind' => \App\Actions\CRM\ShoppingAssistant\StoreShoppingAssistantTeamQuestion::TASK_KIND, 'conversation_id' => $asked->id, 'customer_id' => $asked->customer_id, 'question' => 'Samples?', 'wait_until' => $waited->addMinutes(5)->toIso8601String()],
-    ]);
-    DB::table('staff_tasks')->where('id', $task->id)->update(['created_at' => $waited]);
-
     $teller = \App\Actions\CRM\ShoppingAssistant\TellShoppingAssistantCustomersTeamIsAway::make();
     $first  = $teller->handle();
     $second = $teller->handle();
     $told   = fn (ShoppingAssistantConversation $one) => $one->messages()->whereJsonContains('flags', 'team_away')->get();
     $chatSentences  = ['Our team is back on :day at :time and will reply in the chat on this website.', 'Nobody from our team is free right now. They will reply in the chat on this website.'];
-    $emailSentences = ['Our team is back on :day at :time and will reply by email, to the address on your account.', 'Nobody from our team is free right now. They will reply by email, to the address on your account.'];
     $starts = fn (string $body, array $sentences) => collect($sentences)->contains(fn (string $sentence) => str_starts_with($body, Str::before(__($sentence, [], $conversation->language_code), ':day')));
 
-    expect($first['hand_overs'])->toBeGreaterThanOrEqual(1)
-        ->and($first['questions'])->toBeGreaterThanOrEqual(1)
-        ->and($second)->toBe(['hand_overs' => 0, 'questions' => 0])
+    expect($first)->toBeGreaterThanOrEqual(1)
+        ->and($second)->toBe(0)
         ->and($told($conversation))->toHaveCount(1)
         ->and($starts($told($conversation)->first()->body, $chatSentences))->toBeTrue()
         ->and($told($answered))->toHaveCount(0)
-        ->and($told($fresh))->toHaveCount(0)
-        ->and($told($asked))->toHaveCount(1)
-        ->and($starts($told($asked)->first()->body, $emailSentences))->toBeTrue()
-        ->and(data_get($task->refresh()->data, 'away_told_at'))->not->toBeNull();
+        ->and($told($fresh))->toHaveCount(0);
 });
 
 test('a message that is only the code of a product in stock is answered from the search without a model call, and any other code still goes to the model', function () {
@@ -4764,6 +4805,18 @@ test('an order waiting in the warehouse gets an estimated dispatch day range wit
         ->and($busyGeneral['fact'])->toStartWith($busySentence.' ')
         ->and($busyGeneral['content']['busy'])->toContain('customer service');
 
+    $jev = \App\Actions\Helpers\AI\AskJev::mock();
+    $jev->shouldReceive('noul')->andReturn(0.1);
+    $jev->shouldReceive('handle')->andReturn([]);
+    $jev->shouldReceive('choice')->andReturn(null);
+    Http::fake(['*chat/completions' => Http::sequence()
+        ->push(shoppingAssistantModelReply(['tool_calls' => [shoppingAssistantToolCall('order_status', ['reference' => $order->reference]), shoppingAssistantToolCall('dispatch_times', [], 'call_2')]], 'tool_calls'))
+        ->push(shoppingAssistantPresent(['reply' => 'Here is where your order is.', 'answer_kind' => 'offer_person', 'offer_reason' => 'order_question', 'language' => 'en']))]);
+    $bothLines = AskShoppingAssistant::run($conversation, 'When will my order go out, and a new one?');
+
+    expect(substr_count($bothLines['reply'], $busySentence))->toBe(1)
+        ->and($bothLines['reply'])->toContain(__('Based on how our warehouse is running this week, an order placed today should go out between', [], 'en'));
+
     foreach (\App\Actions\Dispatching\Capacity\GetWarehouseCapacity::STREAMS as $stream) {
         \Illuminate\Support\Facades\Cache::put('dispatch-outlook-capacity:'.$warehouse->id.':'.$stream, ['out_per_day' => 0.01, 'median_hours' => 40], 900);
     }
@@ -4964,6 +5017,30 @@ test('an order question offered to our team keeps Merlin\'s grounded words above
         ->and($second['message']->refresh()->hand_over_offer->value)->toBe('order_question');
 });
 
+test('an order answer Jev finds more likely right than wrong is kept', function () {
+    $customer     = shoppingAssistantCustomer($this->shop);
+    $conversation = StartShoppingAssistantConversation::run($customer, ShoppingAssistantEntryPointEnum::COMMAND);
+    $jev          = \App\Actions\Helpers\AI\AskJev::mock();
+    $jev->shouldReceive('noul')->andReturnUsing(fn (mixed $state, string $instructions) => str_contains($instructions, 'partial answer') ? 0.6 : 0.1);
+    $jev->shouldReceive('handle')->andReturn([]);
+    $jev->shouldReceive('choice')->andReturn(null);
+    $draft = 'Your order has been placed but is not paid yet, so it is waiting for the payment before it joins our warehouse queue.';
+    Http::fake(['*chat/completions' => Http::sequence()
+        ->push(shoppingAssistantModelReply(['tool_calls' => [shoppingAssistantToolCall('order_status', [])]], 'tool_calls'))
+        ->push(shoppingAssistantPresent(['reply' => $draft, 'answer_kind' => 'offer_person', 'offer_reason' => 'order_question', 'language' => 'en']))]);
+
+    $turn = AskShoppingAssistant::run($conversation, 'When will you ship my order?');
+
+    expect($turn['reply'])->toStartWith($draft)
+        ->and($turn['message']->flags)->toContain('partial_answer');
+});
+
+test('a not sure answer at the order bar is still refused', function () {
+    $notSure = shoppingAssistantNotSureTurn($this, 'Our delivery texts do not give a last order date for Christmas. Dispatch takes a few working days.', 0.6);
+
+    expect($notSure['message']->flags)->toContain('partial_answer_refused');
+});
+
 test('a not sure answer Jev doubts stays the fixed sentence alone', function () {
     $turn = shoppingAssistantNotSureTurn($this, 'Orders placed by mid December always arrive before Christmas. Dispatch takes a few working days.', 0.4);
 
@@ -5029,6 +5106,26 @@ test('the page the customer asks from reaches the prompt only when it is a live 
     WipeShoppingAssistantConversations::run([$onPage->shopping_assistant_conversation_id]);
     expect($onPage->refresh()->webpage_id)->toBeNull()
         ->and($onPage->trail_webpage_ids)->toBeNull();
+});
+
+test('a page note is replayed on its message exactly as first sent, so the cached prompt still matches on the next question', function () {
+    shoppingAssistantStorefront($this);
+    $customer     = shoppingAssistantCustomer($this->shop);
+    $product      = shoppingAssistantLiveProduct($this->product);
+    $conversation = StartShoppingAssistantConversation::run($customer, ShoppingAssistantEntryPointEnum::CHAT);
+    $completions  = fn () => collect(Http::recorded())->filter(fn ($pair) => str_contains($pair[0]->url(), 'chat/completions'))->values();
+    Http::fake(['*chat/completions' => Http::response(shoppingAssistantModelReply(['content' => 'Here you go.'], 'stop'))]);
+
+    $first = AskShoppingAssistant::make()->storeCustomerMessage($conversation, 'Suggest an opening order from this page', [], $product->webpage->id);
+    AskShoppingAssistant::make()->answer($conversation, $first);
+    $sent = last($completions()->last()[0]['messages'])['content'];
+
+    $second = AskShoppingAssistant::make()->storeCustomerMessage($conversation->refresh(), 'Which of these would sell best in a gift shop like mine?');
+    AskShoppingAssistant::make()->answer($conversation->refresh(), $second);
+    $replayed = collect($completions()->last()[0]['messages'])->firstWhere('role', 'user')['content'];
+
+    expect($sent)->toContain('Page open: the product "'.$product->name)
+        ->and($replayed)->toBe($sent);
 });
 
 test('polling the conversation does not use up the Talk to our team button', function () {

@@ -29,10 +29,13 @@ class GetSlackMessageFiles
     public const string ID_PATTERN = '[A-Za-z0-9]+';
 
     /**
+     * Files of a private channel or DM use only their private copies (INI-441), never a copy found by the same Slack file id in
+     * a public channel, and the other way round; they get no preview or thumbnail, and one not copied yet shows as not available.
+     *
      * @param  Collection<int, SlackMessage>  $messages
      * @return array<int, list<array<string, mixed>>>
      */
-    public function handle(Collection $messages): array
+    public function handle(Collection $messages, bool $isPrivateChannel = false): array
     {
         $entries = $messages->mapWithKeys(fn (SlackMessage $message) => [
             $message->id => array_values(array_filter(is_array($message->data['files'] ?? null) ? $message->data['files'] : [], 'is_array')),
@@ -40,11 +43,16 @@ class GetSlackMessageFiles
 
         $ids = $entries->flatten(1)->pluck('id')->filter(fn ($id) => is_string($id) && $id !== '')->unique()->values()->all();
         $copies = $ids === [] ? collect() : SlackFile::whereIn('slack_id', $ids)
-            ->get(['id', 'slack_id', 'name', 'mime_type', 'size', 'mode', 'state', 'reason', 'media_id', 'disk', 'path', 'data'])
+            ->where('is_private', $isPrivateChannel)
+            ->get(['id', 'slack_id', 'name', 'mime_type', 'size', 'mode', 'state', 'reason', 'media_id', 'disk', 'path', 'data', 'is_private'])
             ->keyBy('slack_id');
 
         return $entries->map(fn (array $files, int $messageId) => array_map(
-            fn (array $file) => $this->row($messageId, $file, is_string($file['id'] ?? null) ? $copies->get($file['id']) : null),
+            function (array $file) use ($messageId, $copies, $isPrivateChannel) {
+                $copy = is_string($file['id'] ?? null) ? $copies->get($file['id']) : null;
+
+                return $isPrivateChannel && !$copy ? $this->privateRow($file) : $this->row($messageId, $file, $copy, $isPrivateChannel);
+            },
             $files
         ))->all();
     }
@@ -53,7 +61,7 @@ class GetSlackMessageFiles
      * @param  array<string, mixed>  $file  one entry of the message's data->files
      * @return array<string, mixed>
      */
-    private function row(int $messageId, array $file, ?SlackFile $copy): array
+    private function row(int $messageId, array $file, ?SlackFile $copy, bool $isPrivate = false): array
     {
         $id    = is_string($file['id'] ?? null) && preg_match('/^'.self::ID_PATTERN.'$/', $file['id']) ? $file['id'] : null;
         $name  = $this->stringOrNull($file['name'] ?? null) ?? $this->stringOrNull($file['title'] ?? null) ?? $copy?->name ?? __('file');
@@ -62,7 +70,7 @@ class GetSlackMessageFiles
         $state = $state === 'ready' && $id === null ? 'pending' : $state;
         $ready = $state === 'ready';
         $url   = $ready ? route(self::ROUTE, ['slackMessage' => $messageId, 'slackFile' => $id]) : null;
-        $shown = $ready && $copy->media_id && in_array($mime, CopySlackMessageFile::IMAGE_MIME_TYPES, true);
+        $shown = $ready && !$isPrivate && $copy->media_id && in_array($mime, CopySlackMessageFile::IMAGE_MIME_TYPES, true);
 
         return [
             'id'            => $id,
@@ -70,12 +78,54 @@ class GetSlackMessageFiles
             'type'          => $this->type($name, $file),
             'size'          => is_numeric($copy?->size ?? $file['size'] ?? null) ? (int) ($copy?->size ?? $file['size']) : null,
             'state'         => $state,
-            'note'          => $this->note($state, $copy),
+            'note'          => $isPrivate && $state === 'pending' ? __('File not available yet') : $this->note($state, $copy),
             'is_image'      => $shown,
-            'opens_in_tab'  => $ready && $copy->media_id && $mime === ShowSlackMessageFile::PDF,
+            'opens_in_tab'  => $ready && !$isPrivate && $copy->media_id && $mime === ShowSlackMessageFile::PDF,
+            'audio_type'    => $this->audioType($name, $mime),
             'url'           => $url,
             'thumbnail_url' => $shown ? $url.'?variant=thumbnail' : null,
             'external_url'  => $state === 'external' ? $this->externalUrl($file, $copy) : null,
+        ];
+    }
+
+    /**
+     * The type to play a voice message sent from Verba with (named voice-message-…, at most 3 minutes). Other audio
+     * files keep the download chip: the player fetches the whole file. Browsers record audio-only WebM or MP4, which
+     * Slack and the server's sniffing may label as video.
+     */
+    private function audioType(string $name, ?string $mime): ?string
+    {
+        if ($mime === null || !str_starts_with($name, 'voice-message-')) {
+            return null;
+        }
+        if (str_starts_with($mime, 'audio/')) {
+            return $mime;
+        }
+
+        return in_array($mime, ['video/webm', 'video/mp4'], true) ? 'audio/'.substr($mime, 6) : null;
+    }
+
+    /**
+     * @param  array<string, mixed>  $file
+     * @return array<string, mixed>
+     */
+    private function privateRow(array $file): array
+    {
+        $name = $this->stringOrNull($file['name'] ?? null) ?? $this->stringOrNull($file['title'] ?? null) ?? __('file');
+
+        return [
+            'id'            => null,
+            'name'          => $name,
+            'type'          => $this->type($name, $file),
+            'size'          => is_numeric($file['size'] ?? null) ? (int) $file['size'] : null,
+            'state'         => 'pending',
+            'note'          => __('File not available yet'),
+            'is_image'      => false,
+            'opens_in_tab'  => false,
+            'audio_type'    => null,
+            'url'           => null,
+            'thumbnail_url' => null,
+            'external_url'  => null,
         ];
     }
 
@@ -98,6 +148,10 @@ class GetSlackMessageFiles
 
     public static function hasCopy(SlackFile $copy): bool
     {
+        if ($copy->is_private) {
+            return $copy->media_id === null && in_array($copy->disk, [CopySlackMessageFile::LARGE_DISK, CopySlackMessageFile::PRIVATE_DISK], true) && (string) $copy->path !== '';
+        }
+
         return $copy->media_id !== null || ($copy->disk === CopySlackMessageFile::LARGE_DISK && (string) $copy->path !== '');
     }
 

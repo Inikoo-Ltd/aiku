@@ -17,6 +17,7 @@ use App\Models\Dispatching\Trolley;
 use App\Models\SysAdmin\User;
 use Illuminate\Support\Arr;
 use Illuminate\Validation\Rule;
+use Illuminate\Support\Facades\DB;
 use Lorisleiva\Actions\ActionRequest;
 
 class StartHandlingWithTrolleyDeliveryNote extends OrgAction
@@ -29,10 +30,12 @@ class StartHandlingWithTrolleyDeliveryNote extends OrgAction
             $trolley = Trolley::find($modelData['trolley']);
         }
 
-        if ($trolley) {
-            AttachTrolleyToDeliveryNote::run($trolley, $deliveryNote);
-        }
-        StartHandlingDeliveryNote::run($deliveryNote, $user);
+        DB::transaction(function () use ($trolley, $deliveryNote, $user) {
+            if ($trolley) {
+                AttachTrolleyToDeliveryNote::run($trolley, $deliveryNote);
+            }
+            StartHandlingDeliveryNote::run($deliveryNote, $user);
+        });
 
         return $deliveryNote;
     }

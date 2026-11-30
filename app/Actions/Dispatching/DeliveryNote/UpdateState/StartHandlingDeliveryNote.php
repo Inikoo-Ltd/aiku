@@ -31,6 +31,7 @@ class StartHandlingDeliveryNote extends OrgAction
     use WithDeliveryNoteWorkAuthorisation;
     use WithActionUpdate;
     use HasDeliveryNoteHydrators;
+    use WithCancelledMeanwhileGuard;
 
     protected User $user;
 
@@ -59,6 +60,7 @@ class StartHandlingDeliveryNote extends OrgAction
 
 
             $deliveryNote = DB::transaction(function () use ($deliveryNote, $modelData) {
+                $this->ensureNotCancelledMeanwhile($deliveryNote);
                 $deliveryNote = UpdateDeliveryNote::run($deliveryNote, $modelData);
 
                 if ($deliveryNote->type != DeliveryNoteTypeEnum::REPLACEMENT) {

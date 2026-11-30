@@ -9,6 +9,7 @@
 namespace App\Actions\Chat\Staff\Slack\Write;
 
 use App\Actions\Chat\Staff\Slack\GetSlackChannelMessages;
+use App\Actions\Chat\Staff\Slack\SlackWorkspace;
 use App\Models\Chat\SlackChannel;
 use App\Models\Chat\SlackMessage;
 use App\Models\SysAdmin\User;
@@ -25,7 +26,29 @@ trait WithSlackMessageWrite
     {
         $slackChannel = $request->route('slackChannel');
 
-        return $slackChannel instanceof SlackChannel && self::mayWrite($request->user(), $slackChannel);
+        return $slackChannel instanceof SlackChannel && $this->mayWriteHere($request->user(), $slackChannel);
+    }
+
+    /**
+     * Only sending, editing and deleting open Slack DMs and group DMs (INI-593); every other write stays on public channels.
+     */
+    protected function writesDirect(): bool
+    {
+        return false;
+    }
+
+    /**
+     * Members only, as directVisibleTo, no role bypass. The private opt-in and a live token are asked by clientFor, so
+     * someone without them gets the reason under the box rather than a refusal.
+     */
+    public static function mayWriteDirect(User $user, SlackChannel $slackChannel): bool
+    {
+        return $slackChannel->direct_type !== null && $slackChannel->slack_team_id === null && !$slackChannel->is_archived && SlackWriteAccess::allows($user) && $slackChannel->isDirectVisibleTo($user);
+    }
+
+    protected function mayWriteHere(User $user, SlackChannel $slackChannel): bool
+    {
+        return $slackChannel->direct_type ? $this->writesDirect() && self::mayWriteDirect($user, $slackChannel) : self::mayWrite($user, $slackChannel);
     }
 
     public static function mayWrite(User $user, SlackChannel $slackChannel): bool
@@ -38,7 +61,7 @@ trait WithSlackMessageWrite
      */
     protected function ensureMayWrite(User $user, SlackChannel $slackChannel): void
     {
-        if (!self::mayWrite($user, $slackChannel)) {
+        if (!$this->mayWriteHere($user, $slackChannel)) {
             $this->refuse(__('Messages cannot be changed in this channel'));
         }
     }
@@ -48,11 +71,24 @@ trait WithSlackMessageWrite
         return SlackMessage::where('slack_channel_id', $slackChannel->id)->where('ts', $ts)->firstOrFail();
     }
 
-    protected function clientFor(User $user): SlackWriteClient
+    /**
+     * The person's own connection to the channel's workspace (INI-540); without one, posting, editing and deleting go
+     * through that workspace's bot in their place.
+     */
+    protected function clientFor(User $user, bool $standInAllowed = false, ?SlackChannel $channel = null): SlackWriteClient
     {
-        $client = SlackWriteClient::for($user);
+        if ($channel?->direct_type) {
+            $client = SlackWriteAccess::directReasonUnavailable($user) === null ? SlackWriteClient::for($user) : null;
+            if (!$client) {
+                $this->refuse(SlackWriteAccess::directReasonUnavailable($user) ?? __('Reconnect your Slack account to reply here'));
+            }
+
+            return $client;
+        }
+        $workspace = $channel ? SlackWorkspace::forChannel($channel) : SlackWorkspace::main();
+        $client    = $workspace ? (SlackWriteClient::for($user, $workspace) ?? ($standInAllowed ? SlackWriteClient::standInFor($user, $workspace) : null)) : null;
         if (!$client) {
-            $this->refuse(SlackWriteAccess::reasonUnavailable($user) ?? __('Connect your Slack account first'));
+            $this->refuse(($workspace ? SlackWriteAccess::reasonUnavailable($user, $workspace) : null) ?? __('Connect your Slack account first'));
         }
 
         return $client;
@@ -67,6 +103,7 @@ trait WithSlackMessageWrite
     {
         $isOwn = $message->slack_user_id !== null
             && $message->slack_user_id === $client->slackUserId()
+            && (!$client->isStandIn() || $message->sent_from_aiku)
             && !GetSlackChannelMessages::isBotMessage($message)
             && !in_array($message->subtype, GetSlackChannelMessages::SYSTEM_SUBTYPES, true);
 
@@ -105,6 +142,11 @@ trait WithSlackMessageWrite
             'invalid_name'         => __('Slack does not know this emoji'),
             'is_archived', 'is_inactive', 'channel_not_found' => __('This channel can no longer be written to in Slack'),
             'unreachable'          => __('Slack could not be reached. Try again in a minute'),
+            'too_many_pins'        => __('This channel already has as many pinned messages as Slack allows'),
+            'invalid_link', 'bad_link' => __('Slack does not accept this link'),
+            'too_many_bookmarks'   => __('This channel already has as many bookmarks as Slack allows'),
+            'bookmark_not_found'   => __('This bookmark is no longer in Slack'),
+            'restricted_action', 'not_in_channel' => __('Slack does not let you do this in this channel'),
             'thread_locked'        => __('This thread is locked in Slack'),
             'msg_too_long'         => __('The message is too long for Slack'),
             'no_text'              => __('Write something before saving'),

@@ -13,11 +13,14 @@ import Textarea from "primevue/textarea"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { faCheck, faTimes } from "@fal"
+import ProductDialogHeader from "@/Components/Product/ProductDialogHeader.vue"
 import { ctrans } from "@/Composables/useTrans"
 import { routeType } from "@/types/route"
 
 const props = defineProps<{
 	code: string
+	name?: string | null
+	image?: object | null
 	keepAtAgent: {
 		quantity: number
 		min_note_length: number
@@ -47,11 +50,14 @@ watch(
 	{ immediate: true }
 )
 
+const noteLength = computed(() => note.value.trim().length)
+const isNoteLongEnough = computed(() => noteLength.value >= props.keepAtAgent.min_note_length)
+
 const canSubmit = computed(
 	() => !isSaving.value
 		&& (quantity.value ?? 0) > 0
 		&& (quantity.value ?? 0) <= props.keepAtAgent.quantity
-		&& note.value.trim().length >= props.keepAtAgent.min_note_length
+		&& isNoteLongEnough.value
 )
 
 function submit() {
@@ -79,6 +85,8 @@ function submit() {
 <template>
 	<Dialog v-model:visible="visible" modal :header="ctrans('Keep rest of :code at agent', { code })" :style="{ width: '28rem', maxWidth: 'calc(100vw - 2rem)' }" :draggable="false">
 		<div class="space-y-4 text-sm">
+			<ProductDialogHeader :code="code" :name="name" :image="image" />
+
 			<p class="text-gray-600">{{ ctrans("These units stay at the agent. The order can finish without them, and they can still go in a later shipment.") }}</p>
 
 			<label class="block space-y-1">
@@ -89,6 +97,10 @@ function submit() {
 			<label class="block space-y-1">
 				<span class="text-xs font-medium text-gray-700">{{ ctrans("Why?") }} <span class="text-red-500">*</span></span>
 				<Textarea v-model="note" rows="2" autoResize :class="fieldFocusClass" fluid />
+				<span class="flex justify-between text-xs" :class="isNoteLongEnough ? 'text-green-600' : 'text-gray-500'">
+					<span>{{ ctrans("At least :min characters", { min: keepAtAgent.min_note_length }) }}</span>
+					<span class="tabular-nums">{{ noteLength }}/{{ keepAtAgent.min_note_length }}</span>
+				</span>
 			</label>
 
 			<p v-if="error" class="text-xs text-red-500">{{ error }}</p>

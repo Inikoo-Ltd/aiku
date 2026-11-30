@@ -8,6 +8,7 @@
 
 namespace App\Http\Resources\Chat;
 
+use App\Actions\Chat\Staff\StaffChatWallpaper;
 use App\Enums\Tasks\StaffTaskStatusEnum;
 use App\Models\Analytics\UserRequest;
 use App\Models\Chat\StaffConversation;
@@ -72,9 +73,51 @@ class StaffConversationResource extends JsonResource
         ];
     }
 
+    /**
+     * An older Verba DM between two people who also have a Slack DM in Verba points to it (INI-593), so they carry on there.
+     * The viewer's Slack DMs are read once per request: other person's aiku user id => Slack DM id.
+     */
+    protected function slackDirectUrl(?User $viewer, \Illuminate\Http\Request $request): ?string
+    {
+        if (!$viewer || $this->type !== 'dm') {
+            return null;
+        }
+        $key = 'staff-chat-slack-direct-map:'.$viewer->id;
+        if (!$request->attributes->has($key)) {
+            $request->attributes->set($key, self::slackDirectMap($viewer));
+        }
+        $other = $this->participants->first(fn (User $user) => $user->id !== $viewer->id);
+        $id    = $other ? ($request->attributes->get($key)[$other->id] ?? null) : null;
+
+        return $id ? route('grp.chat.staff.direct.slack.show', $id) : null;
+    }
+
+    /**
+     * @return array<int, int>
+     */
+    public static function slackDirectMap(User $viewer): array
+    {
+        $ims = \App\Models\Chat\SlackChannel::directVisibleTo($viewer)->where('direct_type', 'im')->where('is_archived', false)->pluck('id');
+        if ($ims->isEmpty()) {
+            return [];
+        }
+
+        return \App\Models\Chat\SlackChannelMember::query()
+            ->join('slack_users', 'slack_users.slack_id', '=', 'slack_channel_members.slack_user_id')
+            ->whereIn('slack_channel_members.slack_channel_id', $ims)
+            ->whereNotIn('slack_channel_members.slack_user_id', \App\Models\Chat\SlackChannel::linkedSlackIds($viewer))
+            ->whereNotNull('slack_users.user_id')
+            ->where('slack_users.user_id', '!=', $viewer->id)
+            ->orderBy('slack_channel_members.slack_channel_id')
+            ->pluck('slack_channel_members.slack_channel_id', 'slack_users.user_id')
+            ->all();
+    }
+
     public function toArray($request): array
     {
-        $myPivot      = $this->participants->firstWhere('id', $request->user()?->id)?->pivot;
+        $viewer       = $request->user();
+        $myPivot      = $this->participants->firstWhere('id', $viewer?->id)?->pivot;
+        $myWallpaper  = $myPivot?->wallpaper ? json_decode($myPivot->wallpaper, true) : null;
         $myLeftAt     = $myPivot?->left_at;
         $participants = $this->participants->filter(fn (User $user) => !$user->pivot?->left_at)->map(fn (User $user) => [
             'id'     => $user->id,
@@ -98,12 +141,37 @@ class StaffConversationResource extends JsonResource
             'participants'    => $participants,
             'my_left_at'      => $myLeftAt ? Carbon::parse($myLeftAt)->toIso8601ZuluString() : null,
             'is_watching'     => (bool) ($myPivot?->is_watching ?? false),
+            'wallpaper'       => $viewer ? StaffChatWallpaper::forConversation($viewer, $myWallpaper) : null,
+            'wallpaper_is_set' => (bool) $myWallpaper,
             'can_call'        => $myPivot && !$myLeftAt && \App\Models\Chat\StaffCall::isEnabled() && \App\Models\Chat\StaffCall::canBeHeldIn($this->resource),
+            'can_get_help'    => $myPivot && !$myLeftAt && !$this->resource->isBotDirect() && \App\Models\Chat\StaffCall::canBeHeldIn($this->resource) && $participants->count() === 2,
             'last_message_at' => $this->last_message_at,
             'last_message'    => \App\Models\Chat\StaffCall::entryText($this->last_message_body ?? null),
+            'last_message_is_voice' => (bool) ($this->last_message_is_voice ?? false),
             'last_message_user_id' => $this->last_message_user_id ?? null,
             'unread_count'    => (int) ($this->unread_count ?? 0),
             'has_mention'     => (bool) ($this->has_mention ?? false),
+            'slack_direct_url' => $this->slackDirectUrl($viewer, $request),
+            'is_muted'        => (bool) $myPivot?->muted_at,
+            'team'            => $this->team(),
+        ];
+    }
+
+    /**
+     * @return array{region: string|null, crest: array<string, string>, logo: mixed, is_archived: bool}|null
+     */
+    protected function team(): ?array
+    {
+        if (!$this->resource->isTeam()) {
+            return null;
+        }
+        $logoOwner = $this->image_id ? $this->resource : ($this->team_parent_id ? StaffConversation::find($this->team_parent_id) : null);
+
+        return [
+            'region'      => $this->team_region,
+            'crest'       => $this->crest ?: (object) [],
+            'logo'        => $logoOwner?->image_id ? $logoOwner->imageSources(96, 96) : null,
+            'is_archived' => $this->team_archived_at !== null,
         ];
     }
 }

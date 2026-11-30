@@ -79,6 +79,7 @@ class IndexDeliveryNotesInBatchCode
             ->leftJoin('customers', 'delivery_notes.customer_id', '=', 'customers.id')
             ->leftJoin('shops', 'delivery_notes.shop_id', '=', 'shops.id')
             ->leftJoin('organisations', 'delivery_notes.organisation_id', '=', 'organisations.id')
+            ->leftJoin('organisations as shop_organisations', 'shops.organisation_id', '=', 'shop_organisations.id')
             ->defaultSort('-delivery_notes.date')
             ->select([
                 'delivery_notes.id',
@@ -106,6 +107,7 @@ class IndexDeliveryNotesInBatchCode
                 'shops.name as shop_name',
                 'organisations.slug as organisation_slug',
                 'organisations.name as organisation_name',
+                'shop_organisations.slug as shop_organisation_slug',
             ])
             ->selectSub($pickingSessionsCount, 'picking_sessions_count')
             ->selectSub($pickingSessionIds, 'picking_session_ids')

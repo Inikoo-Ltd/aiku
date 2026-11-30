@@ -149,7 +149,9 @@ test('update bundle products recalculates items and price', function (Bundle $bu
     ]);
 
     expect($bundle->items()->count())->toBe(1)
-        ->and($bundle->items()->first()->quantity)->toBe(3);
+        ->and($bundle->items()->first()->quantity)->toBe(3)
+        ->and((float) $bundle->bundleable->refresh()->price)->toEqual(round($this->product->price * 3 * (1 - Bundle::discountPercentage($this->product->shop) / 100), 2))
+        ->and((float) $bundle->bundleable->rrp)->toEqual(round($this->product->rrp * 3, 2));
 
     return $bundle;
 })->depends('store bundle with explicit price/rrp/code');
@@ -524,6 +526,81 @@ test('editing a bundle keeps exactly the pictures chosen, so a replaced componen
     $bundleProduct->refresh();
     expect($bundleProduct->images()->pluck('media.id')->all())->toBe([$newCandle->id])
         ->and($bundleProduct->image_id)->toBe($newCandle->id);
+});
+
+test('a bundle keeps the pictures its customer chose when it is saved or its trade unit photos are copied again', function () {
+    $storeImage = function (string $name) {
+        $path = tempnam(sys_get_temp_dir(), 'bundle').'.png';
+        imagepng(imagecreatetruecolor(2, 2), $path);
+
+        return \App\Actions\Helpers\Media\StoreMediaFromFile::run($this->product, [
+            'path'         => $path,
+            'originalName' => $name,
+            'extension'    => 'png',
+            'checksum'     => md5($name.md5_file($path)),
+        ], 'products', 'image');
+    };
+
+    $stockPhoto    = $storeImage('stock-photo.png');
+    $customerImage = $storeImage('customer-image.png');
+
+    $this->tradeUnit->images()->sync([$stockPhoto->id => ['scope' => 'photo', 'group_id' => $this->group->id, 'data' => '{}']]);
+    $this->tradeUnit->updateQuietly(['image_id' => $stockPhoto->id, 'front_image_id' => $stockPhoto->id]);
+
+    $bundle = StoreBundle::make()->action($this->customerSalesChannel, [
+        'name'     => 'Own Pictures Bundle',
+        'products' => [
+            ['product_id' => $this->product->id, 'quantity' => 1],
+        ],
+    ]);
+    $bundleProduct = $bundle->bundleable;
+
+    \App\Actions\Catalogue\Product\CloneProductImagesFromTradeUnits::run($bundleProduct->refresh());
+    expect($bundleProduct->refresh()->is_single_trade_unit)->toBeTrue()
+        ->and($bundleProduct->images()->pluck('media.id')->all())->toBe([$stockPhoto->id])
+        ->and($bundleProduct->image_id)->toBe($stockPhoto->id);
+
+    $bundleProduct->updateQuietly(['left_image_id' => $stockPhoto->id]);
+    UpdateBundle::make()->action($bundle, ['images' => [['id' => $stockPhoto->id, 'is_main' => true]]]);
+    expect($bundleProduct->refresh()->left_image_id)->toBe($stockPhoto->id)
+        ->and($bundleProduct->front_image_id)->toBe($stockPhoto->id);
+
+    $payloadItems = [['bundle_item_id' => $bundle->items()->first()->id, 'quantity' => 1]];
+
+    UpdateBundle::make()->action($bundle, [
+        'rrp'          => 16.99,
+        'payloadItems' => $payloadItems,
+        'images'       => [['id' => $customerImage->id, 'is_main' => true]],
+    ]);
+    expect($bundleProduct->refresh()->images()->pluck('media.id')->all())->toBe([$customerImage->id])
+        ->and($bundleProduct->image_id)->toBe($customerImage->id);
+
+    UpdateBundle::make()->action($bundle->refresh(), ['rrp' => 17.99, 'payloadItems' => $payloadItems]);
+    \App\Actions\Catalogue\Product\CloneProductImagesFromTradeUnits::run($bundleProduct->refresh());
+    expect($bundleProduct->refresh()->images()->pluck('media.id')->all())->toBe([$customerImage->id])
+        ->and($bundleProduct->image_id)->toBe($customerImage->id);
+
+    expect($bundleProduct->front_image_id)->toBeNull()
+        ->and($bundleProduct->left_image_id)->toBeNull();
+
+    $tickedAiImage   = $storeImage('ticked-ai.png');
+    $untickedAiImage = $storeImage('unticked-ai.png');
+    $bundleProduct->images()->attach([$tickedAiImage->id, $untickedAiImage->id], ['scope' => 'images', 'group_id' => $this->group->id, 'data' => '{}']);
+    UpdateBundle::make()->action($bundle->refresh(), [
+        'images' => [['id' => $customerImage->id, 'is_main' => true], ['id' => $tickedAiImage->id]],
+    ]);
+    expect($bundleProduct->orderedImages()->pluck('id')->all())->toBe([$customerImage->id, $tickedAiImage->id]);
+
+    UpdateBundle::make()->action($bundle->refresh(), ['images' => [['id' => $customerImage->id, 'is_main' => true]]]);
+    $bundleProduct->refresh();
+
+    $bundleProduct->images()->attach($stockPhoto->id, ['scope' => 'photo', 'group_id' => $this->group->id, 'data' => '{}']);
+    $copy = \App\Actions\Dropshipping\Bundle\DuplicateBundle::make()->action($bundle->refresh());
+    expect($copy->bundleable->images()->pluck('media.id')->sort()->values()->all())->toBe([$stockPhoto->id, $customerImage->id])
+        ->and($copy->bundleable->image_id)->toBe($customerImage->id);
+
+    $this->tradeUnit->images()->detach();
+    $this->tradeUnit->updateQuietly(['image_id' => null, 'front_image_id' => null]);
 });
 
 test('a component swapped for another one moves the bundle portfolio sku to the new component set', function () {
@@ -950,4 +1027,49 @@ test('a bundle is copied to another channel of the customer as an unlisted bundl
         ->and($copy->items()->pluck('quantity', 'item_id')->map(fn ($quantity) => (float) $quantity)->sortKeys()->all())
         ->toBe([$this->product->id => 1.0, $this->secondProduct->id => 2.0])
         ->and($bundle->refresh()->customer_sales_channel_id)->toBe($this->customerSalesChannel->id);
+});
+
+test('my products badge counts the channel products still listed after a bundle is deleted', function () {
+    $channel = StoreCustomerSalesChannel::make()->action(
+        $this->customer,
+        $this->group->platforms()->where('type', PlatformTypeEnum::MANUAL)->first(),
+        ['reference' => 'badge_after_deleted_bundle_channel']
+    );
+
+    $bundle = StoreBundle::make()->action($channel, [
+        'products' => [
+            ['product_id' => $this->product->id, 'quantity' => 1],
+        ],
+    ]);
+    DeleteBundle::make()->handle($bundle);
+    \App\Actions\Dropshipping\CustomerSalesChannel\Hydrators\CustomerSalesChannelsHydratePortfolios::run($channel);
+
+    $channel->refresh();
+    $badge = \App\Actions\Retina\UI\Layout\GetRetinaDropshippingCustomerSalesChannelNavigation::run($channel)['portfolios']['right_label']['number'];
+
+    expect($channel->portfolios()->where('status', false)->exists())->toBeTrue()
+        ->and($badge)->toBe($channel->portfolios()->where('status', true)->count());
+});
+
+test('every picture uploaded to a bundle at once comes back to the screen', function () {
+    $bundle = StoreBundle::make()->action($this->customerSalesChannel, [
+        'name'     => 'Several Pictures Bundle',
+        'products' => [
+            ['product_id' => $this->product->id, 'quantity' => 1],
+        ],
+    ]);
+
+    $upload = \App\Actions\Retina\Dropshipping\Bundle\UploadRetinaBundleProductImages::make();
+    $medias = $upload->handle($bundle->bundleable, ['images' => [
+        \Illuminate\Http\UploadedFile::fake()->image('one.png', 2, 2),
+        \Illuminate\Http\UploadedFile::fake()->image('two.png', 3, 3),
+        \Illuminate\Http\UploadedFile::fake()->image('three.png', 4, 4),
+    ]]);
+    $response = $upload->jsonResponse($medias)->response()->getData(true);
+    $attached = $bundle->bundleable->images()->wherePivot('scope', 'image')->pluck('media.id')->sort()->values()->all();
+
+    expect($attached)->toHaveCount(3)
+        ->and(collect($response['images'])->pluck('id')->sort()->values()->all())->toBe($attached)
+        ->and($response['data']['id'])->toBe($medias[0]->id)
+        ->and($response['images'][2]['source'])->toHaveKey('original');
 });

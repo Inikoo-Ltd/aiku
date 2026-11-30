@@ -75,7 +75,9 @@ use App\Actions\Dispatching\PickingSession\AutoFinishPackingPickingSession;
 use App\Actions\Dispatching\PickingSession\CalculatePickingSessionPicks;
 use App\Actions\Dispatching\DeliveryNote\UpdateState\UndoWaitingDeliveryNote;
 use App\Actions\Dispatching\DeliveryNote\UpdateState\UpdateDeliveryNoteStateToPicked;
+use App\Actions\Dispatching\Picking\SendBackWaitingWarehouse;
 use App\Actions\Dispatching\Picking\SetAsWaitingCrm;
+use App\Actions\Dispatching\Picking\SetAsWaitingProduction;
 use App\Actions\Dispatching\Picking\SetAsWaitingWarehouse;
 use App\Actions\Dispatching\PickingSession\StartPickPickingSession;
 use App\Actions\Dispatching\PickingSession\StorePickingSession;
@@ -2791,6 +2793,230 @@ test('packeta refuses a pick-up point it cannot book instead of booking home del
         ->and($client->packetAttributes)->toBe([]);
 });
 
+test('gls refuses a delivery that asks for a sameday easybox instead of booking home delivery', function () {
+    [$deliveryNote] = handlingDeliveryNoteWithPicking($this);
+    $deliveryNote->update(['shipping_notes' => 'Sameday Easy BOX ID: 71 - easybox Grand Crangasi', 'customer_notes' => null]);
+
+    $response = \App\Actions\Dispatching\Shipment\ApiCalls\CallApiGlsSkShipping::make()->handle($deliveryNote->refresh(), new \App\Models\Dispatching\Shipper());
+
+    expect($response['status'])->toBe('fail')
+        ->and($response['errorData']['message'])->toContain('Book it with Packeta or manually');
+});
+
+function fakePacketaPickupPointFeeds(array $boxes, array $branches): void
+{
+    $filler = array_map(fn (int $id) => ['id' => (string) (900000 + $id), 'name' => "Z-BOX Filler $id", 'street' => "Filler $id", 'city' => 'Filler', 'zip' => '000 00', 'country' => 'hu', 'maxWeight' => '15'], range(1, 10000));
+    \Illuminate\Support\Facades\Http::fake([
+        'pickup-point.api.packeta.com/v5/*/box/json*'    => \Illuminate\Support\Facades\Http::response([...$boxes, ...$filler]),
+        'pickup-point.api.packeta.com/v5/*/branch/json*' => \Illuminate\Support\Facades\Http::response($branches),
+    ]);
+}
+
+function packetaPickupPointDeliveryNote(object $testCase, string $countryCode, array $address, array $noteAttributes = []): DeliveryNote
+{
+    [$deliveryNote] = handlingDeliveryNoteWithPicking($testCase);
+    $country        = \App\Models\Helpers\Country::where('code', $countryCode)->firstOrFail();
+    \App\Actions\Dispatching\DeliveryNote\StoreDeliveryNoteAddress::make()->action($deliveryNote, ['address' => new Address(array_merge(Address::factory()->definition(), [
+        'address_line_2' => null,
+        'country_id'     => $country->id,
+        'country_code'   => $countryCode,
+    ], $address))]);
+    $deliveryNote->update(array_merge([
+        'is_cash_on_delivery' => false,
+        'parcels'             => [['weight' => 1.2, 'dimensions' => [30, 20, 10]]],
+        'shipping_notes'      => null,
+        'customer_notes'      => null,
+    ], $noteAttributes));
+
+    config(['app.sandbox.shipper_packeta_access_token' => json_encode(['api_password' => 'test', 'api_key' => 'key'])]);
+    fakePacketaPickupPointFeeds([
+        ['id' => '34611', 'name' => 'Z-BOX Bratislava, Budatínska 24', 'street' => 'Budatínska 24', 'city' => 'Bratislava', 'zip' => '851 06', 'country' => 'sk', 'maxWeight' => '15'],
+        ['id' => '31693', 'name' => 'Z-BOX Banská Bystrica, Hronské predmestie 12', 'street' => 'Hronské predmestie 12', 'city' => 'Banská Bystrica', 'zip' => '974 01', 'country' => 'sk', 'maxWeight' => '15'],
+        ['id' => '38321', 'name' => 'Z-BOX Zlín, Vejvanovská 1394', 'street' => 'Vejvanovská 1394', 'city' => 'Zlín', 'zip' => '760 01', 'country' => 'cz', 'maxWeight' => '15'],
+        ['id' => '35338', 'name' => 'Z-BOX Mladá Boleslav, Jana Palacha 1297', 'street' => 'Jana Palacha 1297', 'city' => 'Mladá Boleslav', 'zip' => '293 01', 'country' => 'cz', 'maxWeight' => '15'],
+        ['id' => '50001', 'name' => 'Z-BOX Tábor, Husova 1 (Lidl)', 'street' => 'Husova 1', 'city' => 'Tábor', 'zip' => '390 01', 'country' => 'cz', 'maxWeight' => '15'],
+        ['id' => '50002', 'name' => 'Z-BOX Tábor, Husova 1 (Billa)', 'street' => 'Husova 1', 'city' => 'Tábor', 'zip' => '390 01', 'country' => 'cz', 'maxWeight' => '15'],
+        ['id' => '60002', 'name' => 'Z-BOX Banská Bystrica, Malá 1', 'street' => 'Malá 1', 'city' => 'Banská Bystrica', 'zip' => '974 01', 'country' => 'sk', 'maxWeight' => '5'],
+        ['id' => '60001', 'name' => 'Z-BOX Kolín, Malá 3', 'street' => 'Malá 3', 'city' => 'Kolín', 'zip' => '280 02', 'country' => 'cz', 'maxWeight' => '5'],
+    ], [
+        ['id' => '155', 'name' => 'Praha 5, Plzeňská 10', 'street' => 'Plzeňská 10', 'city' => 'Praha', 'zip' => '150 00', 'country' => 'cz', 'maxWeight' => '15'],
+        ['id' => '14137', 'name' => 'Chrast, U Pošty 395', 'street' => 'U Pošty 395', 'city' => 'Chrast', 'zip' => '538 51', 'country' => 'cz', 'maxWeight' => '15'],
+        ['id' => '39124', 'name' => 'Mladá Boleslav, Jana Palacha 1297 (pasáž Trio, Traficon 121)', 'street' => 'Jana Palacha 1297', 'city' => 'Mladá Boleslav', 'zip' => '293 01', 'country' => 'cz', 'maxWeight' => '15'],
+        ['id' => '7943', 'name' => 'Cífer, Námestie Andreja Hlinku 33', 'street' => 'Námestie Andreja Hlinku 33', 'city' => 'Cífer', 'zip' => '919 43', 'country' => 'sk', 'maxWeight' => '15'],
+    ]);
+    \App\Actions\Dispatching\Shipment\ApiCalls\FindPacketaPickupPoint::make()->refresh(new \App\Models\Dispatching\Shipper());
+
+    return $deliveryNote->refresh();
+}
+
+test('packeta sends the delivery to the Packeta point or Z-BOX written in the notes or the address', function (string $countryCode, array $address, array $noteAttributes, int $expectedPoint) {
+    $deliveryNote = packetaPickupPointDeliveryNote($this, $countryCode, $address, $noteAttributes);
+    $client       = fakePacketaSoapClient(false);
+    $action       = \Mockery::mock(\App\Actions\Dispatching\Shipment\ApiCalls\CallApiPacketaShipping::class)->makePartial();
+    $action->shouldReceive('soapClient')->andReturn($client);
+
+    $response = $action->handle($deliveryNote, new \App\Models\Dispatching\Shipper());
+
+    expect($response['status'])->toBe('success')
+        ->and($client->packetAttributes['addressId'])->toBe($expectedPoint)
+        ->and($client->packetAttributes)->not->toHaveKey('carrierPickupPoint')
+        ->and($response['modelData']['delivery_type'])->toBe(\App\Enums\Dispatching\Shipment\ShipmentDeliveryTypeEnum::PICKUP_POINT)
+        ->and($response['modelData']['pickup_point_code'])->toBe((string) $expectedPoint);
+})->with([
+    'number in brackets'         => ['SK', ['address_line_1' => 'Hronské predmestie 12', 'locality' => 'Banská Bystrica', 'postal_code' => '974 01'], ['shipping_notes' => 'Banská Bystrica [31693], Hronské predmestie 12 - Z-BOX'], 31693],
+    'shopify packeta app note'   => ['CZ', ['address_line_1' => 'Vejvanovska 517', 'locality' => 'Zlin', 'postal_code' => '760 01'], ['customer_notes' => 'Výdejní místo Zásilkovny: Z-BOX Zlín, Vejvanovská 1394 (ID: 38321)'], 38321],
+    'number in the address'      => ['SK', ['address_line_1' => 'PACKETA ID 7943/ NALE TABAK, Námestie Andreja Hlinku 33', 'locality' => 'Cífer', 'postal_code' => '919 43'], [], 7943],
+    'point name and street only' => ['CZ', ['address_line_1' => 'Budovatelská 726', 'locality' => 'Chrast', 'postal_code' => '538 51'], ['shipping_notes' => 'Zásilkovna – Chrast, U Pošty 395'], 14137],
+    'full name picks the z-box'  => ['CZ', ['address_line_1' => 'Semice 156', 'locality' => 'Semice', 'postal_code' => '294 21'], ['shipping_notes' => 'Z-BOX Mladá Boleslav, Jana Palacha 1297'], 35338],
+    'number alone from staff'    => ['CZ', ['address_line_1' => 'Husova 8', 'locality' => 'Tábor', 'postal_code' => '390 01'], ['shipping_notes' => ' Z-BOX 50002 ', 'customer_notes' => 'Z-BOX Tábor, Husova 1'], 50002],
+]);
+
+test('packeta refuses a Packeta point it cannot be sure of or that cannot take the parcel', function (string $countryCode, array $address, array $noteAttributes, bool $listLoaded, string $expectedMessage) {
+    $deliveryNote = packetaPickupPointDeliveryNote($this, $countryCode, $address, $noteAttributes);
+    if (!$listLoaded) {
+        \Illuminate\Support\Facades\Cache::forget(\App\Actions\Dispatching\Shipment\ApiCalls\FindPacketaPickupPoint::CACHE_KEY);
+    }
+    $client = fakePacketaSoapClient(false);
+    $action = \Mockery::mock(\App\Actions\Dispatching\Shipment\ApiCalls\CallApiPacketaShipping::class)->makePartial();
+    $action->shouldReceive('soapClient')->andReturn($client);
+
+    $response = $action->handle($deliveryNote, new \App\Models\Dispatching\Shipper());
+
+    expect($response['status'])->toBe('fail')
+        ->and($response['errorData']['message'])->toContain($expectedMessage)
+        ->and($client->packetAttributes)->toBe([]);
+})->with([
+    'two z-boxes fit the note' => ['CZ', ['address_line_1' => 'Husova 8', 'locality' => 'Tábor', 'postal_code' => '390 01'], ['shipping_notes' => 'Z-BOX Tábor, Husova 1'], true, 'more than one Packeta pickup point: 50001'],
+    'too heavy for the z-box'  => ['CZ', ['address_line_1' => 'Velká 1', 'locality' => 'Kolín', 'postal_code' => '280 02'], ['shipping_notes' => 'Z-BOX Kolín, Malá 3', 'parcels' => [['weight' => 8, 'dimensions' => [30, 20, 10]]]], true, 'takes at most 5 kg'],
+    'point not in the list'    => ['CZ', ['address_line_1' => 'Husova 8', 'locality' => 'Tábor', 'postal_code' => '390 01'], ['shipping_notes' => 'Z-BOX Tábor, Nádražní 9'], true, 'cannot find in the Packeta list'],
+    'postcode is not a point'  => ['CZ', ['address_line_1' => 'Vltavská 3', 'locality' => 'Praha', 'postal_code' => '155 00'], ['shipping_notes' => 'Z-BOX, 155 00 Praha 5'], true, 'cannot find in the Packeta list'],
+    'staff number of another country' => ['SK', ['address_line_1' => 'Hlavná 5', 'locality' => 'Bratislava', 'postal_code' => '811 01'], ['shipping_notes' => 'Z-BOX 38321'], true, 'cannot find in the Packeta list'],
+    'point list not loaded'    => ['SK', ['address_line_1' => 'Hronské predmestie 12', 'locality' => 'Banská Bystrica', 'postal_code' => '974 01'], ['shipping_notes' => 'Banská Bystrica [31693] - Z-BOX'], false, 'not loaded yet'],
+]);
+
+test('packeta books home delivery when the notes only name Packeta', function (string $countryCode, array $address, array $noteAttributes) {
+    $deliveryNote = packetaPickupPointDeliveryNote($this, $countryCode, $address, $noteAttributes);
+    $client       = fakePacketaSoapClient(false);
+    $action       = \Mockery::mock(\App\Actions\Dispatching\Shipment\ApiCalls\CallApiPacketaShipping::class)->makePartial();
+    $action->shouldReceive('soapClient')->andReturn($client);
+
+    $response = $action->handle($deliveryNote, new \App\Models\Dispatching\Shipper());
+
+    expect($response['status'])->toBe('success')
+        ->and($client->packetAttributes['addressId'])->toBe($action->getAddressIdByCountryCode($countryCode, 1.2))
+        ->and($response['modelData'])->not->toHaveKey('pickup_point_code');
+})->with([
+    'home address is also a point'   => ['CZ', ['address_line_1' => 'Jana Palacha 1297', 'locality' => 'Mladá Boleslav', 'postal_code' => '293 01'], ['shipping_notes' => 'poslat přes Packeta na adresu']],
+    'order number next to packeta'   => ['SK', ['address_line_1' => 'Hlavná 5', 'locality' => 'Bratislava', 'postal_code' => '811 01'], ['shipping_notes' => 'poslať cez Packeta, order ID 34611']],
+    'zasilkovna home delivery'       => ['CZ', ['address_line_1' => 'Husova 8', 'locality' => 'Tábor', 'postal_code' => '390 01'], ['shipping_notes' => 'Doprava: Zásilkovna – doručení na adresu']],
+]);
+
+test('the Packeta point list is kept when Packeta sends too few points', function () {
+    config(['app.sandbox.shipper_packeta_access_token' => json_encode(['api_password' => 'test', 'api_key' => 'key'])]);
+    \Illuminate\Support\Facades\Cache::put(\App\Actions\Dispatching\Shipment\ApiCalls\FindPacketaPickupPoint::CACHE_KEY, ['1' => ['id' => '1']]);
+    \Illuminate\Support\Facades\Http::fake(['pickup-point.api.packeta.com/*' => \Illuminate\Support\Facades\Http::response([['id' => '2', 'name' => 'Z-BOX X', 'street' => 'X 1', 'city' => 'X', 'country' => 'cz']])]);
+
+    expect(fn () => \App\Actions\Dispatching\Shipment\ApiCalls\FindPacketaPickupPoint::make()->refresh(new \App\Models\Dispatching\Shipper()))->toThrow(\RuntimeException::class)
+        ->and(\App\Actions\Dispatching\Shipment\ApiCalls\FindPacketaPickupPoint::make()->getPoints())->toBe(['1' => ['id' => '1']]);
+});
+
+/**
+ * @return array{0: DeliveryNote, 1: \App\Models\Ordering\Order, 2: Shipper, 3: \App\Models\Catalogue\PreferredShipping}
+ */
+function packetaChoiceOrder(object $testCase, string $pointShipperCode = 'packeta'): array
+{
+    $deliveryNote = packetaPickupPointDeliveryNote($testCase, 'SK', ['address_line_1' => 'Hlavná 5', 'locality' => 'Banská Bystrica', 'postal_code' => '974 01']);
+    $packeta      = Shipper::where('organisation_id', $deliveryNote->organisation_id)->where('api_shipper', 'packeta-sk')->where('status', true)->first()
+        ?? StoreShipper::make()->action($testCase->organisation, ['code' => 'PKT'.Str::random(4), 'name' => 'Packeta', 'trade_as' => 'pkt', 'api_shipper' => 'packeta-sk']);
+    $ruleShipper  = $pointShipperCode === 'packeta' ? $packeta : StoreShipper::make()->action($testCase->organisation, ['code' => 'DPD'.Str::random(4), 'name' => 'DPD', 'trade_as' => 'dpd']);
+    $rule         = \App\Models\Catalogue\PreferredShipping::create([
+        'group_id'        => $deliveryNote->group_id,
+        'organisation_id' => $deliveryNote->organisation_id,
+        'shop_id'         => $deliveryNote->shop_id,
+        'shipper_id'      => $ruleShipper->id,
+        'trade_scope'     => StoreShipment::make()->tradeScopeForShopType($deliveryNote->shop->type),
+        'important'       => true,
+    ]);
+    $order = $deliveryNote->orders->first();
+    $order->forceFill(['delivery_address_id' => $deliveryNote->address_id, 'estimated_weight' => 1000, 'is_shipper_locked' => false, 'data' => ['basket_log' => [['e' => 'add']]]])->saveQuietly();
+
+    return [$deliveryNote, $order->refresh(), $packeta, $rule];
+}
+
+test('a Packeta point chosen at checkout locks Packeta and the parcel is booked to it', function () {
+    [$deliveryNote, $order, $packeta, $rule] = packetaChoiceOrder($this);
+    $choice                                   = \App\Actions\Ordering\Order\UpdateOrderPacketaPickupPoint::make();
+
+    expect($choice->getBasketOption($order))->toMatchArray(['api_key' => 'key', 'country' => 'sk', 'selected' => null, 'error' => null]);
+
+    $order = $choice->handle($order, '31693');
+    expect($order->data['packeta_pickup_point'])->toMatchArray(['id' => '31693', 'name' => 'Z-BOX Banská Bystrica, Hronské predmestie 12', 'country' => 'sk'])
+        ->and($order->data['basket_log'])->toBe([['e' => 'add']])
+        ->and(\App\Actions\Dispatching\Shipment\GetShipmentDeliveryType::make()->resolve($order->data, 'SK', ['Hlavná 5', null], []))
+        ->toBe(['delivery_type' => \App\Enums\Dispatching\Shipment\ShipmentDeliveryTypeEnum::PICKUP_POINT, 'pickup_point_code' => '31693']);
+
+    $directive = StoreShipment::make()->getShipperDirective($deliveryNote->refresh());
+    expect($directive['locked_shipper_id'])->toBe($packeta->id)
+        ->and($directive['locked_by'])->toBe('customer')
+        ->and($directive['locked_scope'])->toContain('31693');
+
+    foreach ([null => 31693, 'Z-BOX 34611' => 34611] as $staffNote => $expectedPoint) {
+        $deliveryNote->update(['shipping_notes' => $staffNote ?: null]);
+        $client = fakePacketaSoapClient(false);
+        $action = \Mockery::mock(\App\Actions\Dispatching\Shipment\ApiCalls\CallApiPacketaShipping::class)->makePartial();
+        $action->shouldReceive('soapClient')->andReturn($client);
+
+        $response = $action->handle($deliveryNote->refresh(), $packeta);
+        expect($response['status'])->toBe('success')
+            ->and($client->packetAttributes['addressId'])->toBe($expectedPoint)
+            ->and($response['modelData']['pickup_point_code'])->toBe((string) $expectedPoint);
+    }
+
+    expect($choice->handle($order, null)->data)->not->toHaveKey('packeta_pickup_point');
+    $rule->delete();
+});
+
+test('a Packeta point chosen at checkout is refused when it cannot take the order', function (string $pointShipperCode, string $pointId, int $estimatedWeight, string $expectedMessage) {
+    [, $order, , $rule] = packetaChoiceOrder($this, $pointShipperCode);
+    $order->forceFill(['estimated_weight' => $estimatedWeight])->saveQuietly();
+
+    expect(fn () => \App\Actions\Ordering\Order\UpdateOrderPacketaPickupPoint::run($order->refresh(), $pointId))
+        ->toThrow(\Illuminate\Validation\ValidationException::class, $expectedMessage)
+        ->and($order->refresh()->data)->not->toHaveKey('packeta_pickup_point');
+    $rule->delete();
+})->with([
+    'unknown point'               => ['packeta', '99999', 1000, 'was not found'],
+    'point in another country'    => ['packeta', '38321', 1000, 'not in the country of the delivery address'],
+    'too heavy for the point'     => ['packeta', '60002', 6000, 'takes parcels up to 5 kg'],
+    'order goes with another courier' => ['dpd', '31693', 1000, 'not available for this order'],
+]);
+
+test('a chosen Packeta point that Packeta no longer lists is refused at booking and the countries rebuild from the list', function () {
+    [$deliveryNote, $order, $packeta, $rule] = packetaChoiceOrder($this);
+    $order->forceFill(['data' => ['packeta_pickup_point' => ['id' => '77777', 'name' => 'Z-BOX Zvolen, Námestie 1', 'country' => 'sk', 'max_weight' => 15.0]]])->saveQuietly();
+    $client = fakePacketaSoapClient(false);
+    $action = \Mockery::mock(\App\Actions\Dispatching\Shipment\ApiCalls\CallApiPacketaShipping::class)->makePartial();
+    $action->shouldReceive('soapClient')->andReturn($client);
+
+    $response = $action->handle($deliveryNote->refresh(), $packeta);
+    expect($response['status'])->toBe('fail')
+        ->and($response['errorData']['message'])->toContain('no longer lists')
+        ->and($client->packetAttributes)->toBe([]);
+
+    \Illuminate\Support\Facades\Cache::forget(\App\Actions\Dispatching\Shipment\ApiCalls\FindPacketaPickupPoint::CACHE_KEY.'-countries');
+    expect(\App\Actions\Dispatching\Shipment\ApiCalls\FindPacketaPickupPoint::make()->getCountries())->toContain('sk', 'cz', 'hu');
+    $rule->delete();
+});
+
+test('the basket blocks checkout when the chosen Packeta point no longer fits the order', function () {
+    [, $order, , $rule] = packetaChoiceOrder($this);
+    $order              = \App\Actions\Ordering\Order\UpdateOrderPacketaPickupPoint::run($order, '31693');
+    $order->forceFill(['estimated_weight' => 20000])->saveQuietly();
+
+    expect(\App\Actions\Ordering\Order\UpdateOrderPacketaPickupPoint::make()->getBasketOption($order->refresh())['error'])->toContain('takes parcels up to 15 kg');
+    $rule->delete();
+});
+
 test('packeta sends the customer email when the delivery note has none', function (?string $noteEmail, string $expectedEmail) {
     [$deliveryNote] = handlingDeliveryNoteWithPicking($this);
     $deliveryNote->customer->update(['email' => 'dropshipper@example.com']);
@@ -3171,6 +3397,64 @@ test('a waiting delivery note with only items waiting for customer services is n
 
     expect($deliveryNote->refresh()->state)->toBe(DeliveryNoteStateEnum::HANDLING_BLOCKED)
         ->and((float)$item->refresh()->quantity_waiting_crm)->toBe(4.0);
+});
+
+test('restockers move a waiting item to waiting for production and back, and passing it to customer services clears it', function () {
+    [$deliveryNote, $item] = waitingDeliveryNoteWithItemWaitingForWarehouse($this);
+    $state = DeliveryNoteStateEnum::HANDLING_BLOCKED;
+    $user  = $this->adminGuest->getUser();
+
+    $listed = fn (string $waitingType) => \App\Actions\Dispatching\DeliveryNoteItem\UI\IndexWaitingDeliveryNoteItemsItemized::make()
+        ->handle($this->warehouse, $waitingType, $state)->getCollection()->pluck('id')->contains($item->id);
+
+    $waitingBefore    = GetDispatchingWaitingBadgeData::make()->totalCount($user);
+    $productionBefore = GetDispatchingWaitingBadgeData::make()->productionTotalCount($user);
+    expect($listed('warehouse'))->toBeTrue()->and($listed('production'))->toBeFalse();
+
+    $backlogCounts = fn () => \App\Models\Dispatching\DeliveryNoteItem::waitingCounts(
+        $this->warehouse->deliveryNotes()
+            ->join('delivery_note_items', 'delivery_notes.id', '=', 'delivery_note_items.delivery_note_id')
+            ->where('delivery_note_items.has_waiting_warehouse', true)
+            ->where('delivery_notes.state', $state)
+    );
+    $backlogBefore = $backlogCounts();
+
+    $item->orgStock->update(['is_made_in_house' => false]);
+    $this->post(route('grp.models.delivery_note_item.set_as_waiting_production', $item->id), ['waiting_production' => true])->assertStatus(422);
+    expect($item->refresh()->waiting_production_at)->toBeNull();
+
+    $item->orgStock->update(['is_made_in_house' => true]);
+    $this->from(route('grp.org.warehouses.show.dispatching.waiting_items', [$this->organisation->slug, $this->warehouse->slug]))
+        ->post(route('grp.models.delivery_note_item.set_as_waiting_production', $item->id), ['waiting_production' => true])
+        ->assertRedirect(route('grp.org.warehouses.show.dispatching.waiting_items', [$this->organisation->slug, $this->warehouse->slug]));
+
+    expect($item->refresh()->waiting_production_at)->not->toBeNull()
+        ->and((float)$item->quantity_waiting_warehouse)->toBe(4.0)
+        ->and($backlogCounts()['count'])->toBe($backlogBefore['count'] - 1)
+        ->and($backlogCounts()['production'])->toBe($backlogBefore['production'] + 1)
+        ->and($listed('warehouse'))->toBeFalse()
+        ->and($listed('production'))->toBeTrue()
+        ->and(GetDispatchingWaitingBadgeData::make()->totalCount($user))->toBe($waitingBefore - 1)
+        ->and(GetDispatchingWaitingBadgeData::make()->productionTotalCount($user))->toBe($productionBefore + 1);
+
+    get(route('grp.org.warehouses.show.dispatching.waiting_items', [$this->organisation->slug, $this->warehouse->slug, 'tab' => 'waiting_production']))->assertOk();
+
+    SetAsWaitingProduction::make()->action($item, $this->user, ['waiting_production' => false]);
+    expect($item->refresh()->waiting_production_at)->toBeNull()
+        ->and($listed('warehouse'))->toBeTrue();
+
+    SetAsWaitingProduction::make()->action($item, $this->user, ['waiting_production' => true]);
+    SetAsWaitingCrm::make()->action($item->refresh(), $this->user, ['quantity' => 1]);
+    expect($item->refresh()->waiting_production_at)->not->toBeNull();
+    SendBackWaitingWarehouse::make()->action($item, $this->user, []);
+    expect($item->refresh()->waiting_production_at)->toBeNull();
+
+    SetAsWaitingProduction::make()->action($item, $this->user, ['waiting_production' => true]);
+    SetAsWaitingCrm::make()->action($item->refresh(), $this->user, ['quantity' => 4]);
+    expect($item->refresh()->waiting_production_at)->toBeNull();
+
+    expect(fn () => SetAsWaitingProduction::make()->action($item, $this->user, ['waiting_production' => true]))
+        ->toThrow(\Symfony\Component\HttpKernel\Exception\HttpException::class);
 });
 
 test('only a waiting delivery note can be stepped back to picking', function () {
@@ -10008,7 +10292,8 @@ test('backlog per day counts a new delivery note until it is dispatched', functi
     $deliveryNote->update(['state' => DeliveryNoteStateEnum::DISPATCHED, 'dispatched_at' => now()]);
 
     expect($today())->toMatchArray(['backlog' => $before['backlog'], 'dispatched' => $before['dispatched'] + 1])
-        ->and(\App\Actions\UI\Dispatch\GetDispatchBacklogHistory::run($this->warehouse, 'all')['interval'])->toBe('1m');
+        ->and(\App\Actions\UI\Dispatch\GetDispatchBacklogHistory::run($this->warehouse, 'all')['interval'])->toBe('1m')
+        ->and(\App\Actions\UI\Dispatch\GetDispatchBacklogHistory::run($this->warehouse, '1m')['timezone'])->toBe($this->warehouse->organisation->timezone?->name ?? 'UTC');
 });
 
 test('backlog forecast follows last year scaled by the last four weeks, with a band from its past misses', function () {
@@ -10029,8 +10314,91 @@ test('backlog forecast follows last year scaled by the last four weeks, with a b
     $grown            = $forecast->projection($doubled, $closed, 500);
     expect($grown[27]['backlog'])->toBe(500 + 100 * $workingDaysAhead)
         ->and($grown[27]['low'])->toBeLessThanOrEqual($grown[27]['backlog'])
-        ->and($grown[27]['high'])->toBeGreaterThanOrEqual($grown[27]['backlog']);
+        ->and($grown[27]['high'])->toBeGreaterThanOrEqual($grown[27]['backlog'])
+        ->and(array_column($grown, 'created'))->toBe(array_map(fn (int $day) => $doubled[$day], $lastYearAhead));
 
     expect($forecast->projection(array_slice($created, 0, 300), array_slice($closed, 0, 300), 500))->toBe([])
         ->and($forecast->projection($created, array_map(fn (int $count) => $count * 3, $closed), 50)[27]['backlog'])->toBe(0);
+});
+
+test('return all puts every item still to do back into its default location (HELP-4957)', function () {
+    [$deliveryNote, $deliveryNoteItem] = handlingDeliveryNoteWithPicking($this);
+    $deliveryNote->update(['state' => DeliveryNoteStateEnum::DISPATCHED]);
+    $deliveryNoteItem->update(['quantity_dispatched' => 2]);
+
+    $returnDeliveryNote = \App\Actions\GoodsIn\ReturnDeliveryNote\ProcessReturnDeliveryNote::make()->handle($deliveryNote, []);
+    $returnItem         = $returnDeliveryNote->returnDeliveryNoteItem()->first();
+    $returnItem->update(['total_expected_qty' => 2]);
+    $locationOrgStock = \App\Models\Inventory\LocationOrgStock::where('org_stock_id', $deliveryNoteItem->org_stock_id)->first();
+    $route            = route('grp.models.return_delivery_note.return_all_items', $returnDeliveryNote->id);
+
+    actingAs($this->user);
+
+    $this->patchJson($route)->assertJsonValidationErrors('message');
+    expect($returnItem->sowings()->count())->toBe(0);
+
+    $returnDeliveryNote->update(['state' => ReturnDeliveryNoteStateEnum::RETURNING]);
+    $this->patch($route, [], ['X-Inertia' => 'true'])->assertRedirect()->assertSessionHasNoErrors();
+
+    $returnItem->refresh();
+    expect((float) $returnItem->total_item_returned)->toBe(2.0)
+        ->and($returnItem->is_handled)->toBeTrue()
+        ->and($returnItem->sowings()->first()->location_id)->toBe($locationOrgStock->location_id);
+});
+
+test('handling blocked delivery notes list shows the picked bays column', function () {
+    request()->setRouteResolver(fn () => new Route('GET', 'test', []));
+    request()->setUserResolver(fn () => $this->user);
+
+    $table = new InertiaTable(request());
+    \App\Actions\Dispatching\DeliveryNote\UI\IndexDeliveryNotes::make()->tableStructure($this->warehouse, bucket: 'handling_blocked')($table);
+
+    $columns = (new \ReflectionProperty(InertiaTable::class, 'columns'))->getValue($table);
+
+    expect($columns->pluck('key'))->toContain('sort_picked_bays');
+});
+
+test('a waiting delivery note shows how many waiting items now have stock on a shelf, and can be filtered by it (HELP-4985)', function () {
+    [$deliveryNote, $item] = handlingDeliveryNoteWithPicking($this);
+    $deliveryNote->update(['state' => DeliveryNoteStateEnum::HANDLING_BLOCKED, 'handling_blocked_at' => now()]);
+    $item->updateQuietly(['quantity_waiting_warehouse' => 5]);
+    $locationOrgStock = \App\Models\Inventory\LocationOrgStock::where('org_stock_id', $item->org_stock_id)->sole();
+
+    $listed = function (?string $readyToPick) use ($deliveryNote) {
+        $rows = get(route('grp.org.warehouses.show.dispatching.handling-blocked.delivery-notes', [
+            $this->organisation->slug,
+            $this->warehouse->slug,
+            ...($readyToPick ? ['filter' => ['ready_to_pick' => $readyToPick]] : []),
+        ]))->assertOk()->viewData('page')['props']['data']['data'];
+
+        return collect($rows)->firstWhere('id', $deliveryNote->id);
+    };
+
+    $locationOrgStock->updateQuietly(['quantity' => 100]);
+    expect($listed(null)['ready_to_pick_count'])->toBe(1)
+        ->and($listed(null)['items_count'])->toBe(1)
+        ->and($listed('all'))->not->toBeNull()
+        ->and($listed('some'))->not->toBeNull()
+        ->and($listed('not_all'))->toBeNull();
+
+    $locationOrgStock->updateQuietly(['quantity' => 4]);
+    expect($listed(null)['ready_to_pick_count'])->toBe(0)
+        ->and($listed('some'))->toBeNull()
+        ->and($listed('not_all'))->not->toBeNull();
+
+    $locationOrgStock->updateQuietly(['quantity' => 100]);
+    \App\Models\Production\Production::where('organisation_id', $this->organisation->id)->orderBy('id')->first()
+        ?->update(['factory_location_id' => $locationOrgStock->location_id]);
+    if (\App\Models\Production\Production::where('factory_location_id', $locationOrgStock->location_id)->exists()) {
+        expect($listed(null)['ready_to_pick_count'])->toBe(0);
+    }
+
+    \App\Models\Production\Production::where('factory_location_id', $locationOrgStock->location_id)->update(['factory_location_id' => null]);
+    get(route('grp.org.warehouses.show.dispatching.backlog', [$this->organisation->slug, $this->warehouse->slug]))
+        ->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('delivery_note.totals.handling_blocked.ready.value', fn ($value) => $value >= 1)
+            ->where('delivery_note.totals.handling_blocked.ready.route_target.parameters.filter.ready_to_pick', 'all')
+            ->where('delivery_note.totals.handling_blocked.not_ready.route_target.parameters.filter.ready_to_pick', 'not_all')
+            ->etc());
 });

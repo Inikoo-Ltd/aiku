@@ -64,3 +64,124 @@ const block = (node: DeskNode, tokens: boolean): string[] => {
 export const deskDocToSlackText = (doc: DeskNode, tokens = false): string => (doc.content ?? []).flatMap((node) => block(node, tokens)).join("\n").replace(/\s+$/, "")
 
 export const mentionsEveryone = (text: string): boolean => text.includes(`${SEPARATOR}!here${SEPARATOR}`) || text.includes(`${SEPARATOR}!channel${SEPARATOR}`)
+
+const MENTION_TOKEN = /^(@U[A-Z0-9]{2,20}|#C[A-Z0-9]{2,20}|!here|!channel)$/
+
+type DeskLabels = Record<string, string>
+
+/** A stored Slack message as the box holds it: entities undone, and a mention that can be a chip written as one; anything else stays as Slack had it. */
+export const slackTextToBox = (stored: string, people: { id: string }[] = [], channels: { id: string }[] = []): string => {
+    const known = new Set([...people.map((person) => (person.id.startsWith("!") ? person.id : `@${person.id}`)), ...channels.map((channel) => `#${channel.id}`)])
+    return stored
+        .split(/(<[^<>]*>)/)
+        .map((part, index) => {
+            if (index % 2) {
+                const code = part.slice(1, -1)
+                return MENTION_TOKEN.test(code) && known.has(code) ? SEPARATOR + code + SEPARATOR : part
+            }
+            return part.replaceAll("&lt;", "<").replaceAll("&gt;", ">").replaceAll("&amp;", "&")
+        })
+        .join("")
+}
+
+/** The editor's paragraphs for a box text: chips become mention nodes, labelled from the people and channels the box knows. */
+const STYLED = /`([^`\n]+)`|(?<![\w*])\*([^*\s](?:[^*\n]*[^*\s])?)\*(?![\w*])|(?<![\w_])_([^_\s](?:[^_\n]*[^_\s])?)_(?![\w_])|(?<![\w~])~([^~\s](?:[^~\n]*[^~\s])?)~(?![\w~])/g
+const STYLED_MARKS = ["code", "bold", "italic", "strike"]
+
+const styledText = (text: string, marks: { type: string }[] = []): DeskNode[] => {
+    const nodes: DeskNode[] = []
+    let from = 0
+    for (const match of text.matchAll(STYLED)) {
+        const at = STYLED_MARKS[[1, 2, 3, 4].findIndex((group) => match[group] !== undefined)]
+        if (match.index > from) nodes.push({ type: "text", text: text.slice(from, match.index), ...(marks.length ? { marks } : {}) })
+        nodes.push(...(at === "code" ? [{ type: "text", text: match[1], marks: [...marks, { type: at }] }] : styledText(match[[1, 2, 3, 4][STYLED_MARKS.indexOf(at)]], [...marks, { type: at }])))
+        from = match.index + match[0].length
+    }
+    if (from < text.length) nodes.push({ type: "text", text: text.slice(from), ...(marks.length ? { marks } : {}) })
+    return nodes
+}
+
+export const boxTextToDoc = (text: string, people: { id: string; label: string }[] = [], channels: { id: string; label: string }[] = [], styled = false) => {
+    const labels: DeskLabels = {}
+    people.forEach((person) => (labels[person.id.startsWith("!") ? person.id : `@${person.id}`] = person.label))
+    channels.forEach((channel) => (labels[`#${channel.id}`] = channel.label))
+
+    const paragraph = (line: string): DeskNode => ({
+        type: "paragraph",
+        content: line
+            .split(new RegExp(`${SEPARATOR}([^${SEPARATOR}]*)${SEPARATOR}`))
+            .flatMap((part, index) => {
+                if (!part) return []
+                if (index % 2 === 0 || !MENTION_TOKEN.test(part)) return styled ? styledText(part) : [{ type: "text", text: part }]
+                const id = part.startsWith("!") ? part : part.slice(1)
+                return [{ type: "mention", attrs: { id, label: labels[part] ?? id, mentionSuggestionChar: part[0] === "#" ? "#" : "@" } }]
+            }),
+    })
+
+    const lines = text.split("\n")
+    return styled ? styledBlocks(lines, paragraph) : lines.map(paragraph)
+}
+
+const LIST_ITEM = /^(• |(\d+)\. )/
+const INDENT = "    "
+
+const styledBlocks = (lines: string[], paragraph: (line: string) => DeskNode): DeskNode[] => {
+    const blocks: DeskNode[] = []
+    let at = 0
+    while (at < lines.length) {
+        const line = lines[at]
+        if (line === "```") {
+            const end = lines.indexOf("```", at + 1)
+            if (end !== -1) {
+                const code = lines.slice(at + 1, end).join("\n")
+                blocks.push({ type: "codeBlock", content: code ? [{ type: "text", text: code }] : [] })
+                at = end + 1
+                continue
+            }
+        }
+        if (line.startsWith("> ") || line === ">") {
+            const quoted: string[] = []
+            while (at < lines.length && (lines[at].startsWith("> ") || lines[at] === ">")) quoted.push(lines[at++].replace(/^> ?/, ""))
+            blocks.push({ type: "blockquote", content: styledBlocks(quoted, paragraph) })
+            continue
+        }
+        if (LIST_ITEM.test(line)) {
+            const [node, next] = styledList(lines, at, 0, paragraph)
+            blocks.push(node)
+            at = next
+            continue
+        }
+        blocks.push(paragraph(line))
+        at++
+    }
+    return blocks
+}
+
+const styledList = (lines: string[], from: number, depth: number, paragraph: (line: string) => DeskNode): [DeskNode, number] => {
+    const own = INDENT.repeat(depth)
+    const first = lines[from].slice(own.length).match(LIST_ITEM)!
+    const ordered = first[2] !== undefined
+    const items: DeskNode[] = []
+    let at = from
+    while (at < lines.length) {
+        const line = lines[at]
+        if (!line.startsWith(own)) break
+        const marker = line.slice(own.length).match(LIST_ITEM)
+        if (!marker || (marker[2] !== undefined) !== ordered) break
+        const item: DeskNode = { type: "listItem", content: [paragraph(line.slice(own.length + marker[0].length))] }
+        at++
+        const inner = own + INDENT
+        while (at < lines.length && lines[at].startsWith(inner)) {
+            if (LIST_ITEM.test(lines[at].slice(inner.length))) {
+                const [nested, next] = styledList(lines, at, depth + 1, paragraph)
+                item.content!.push(nested)
+                at = next
+            } else {
+                item.content!.push(paragraph(lines[at].slice(inner.length)))
+                at++
+            }
+        }
+        items.push(item)
+    }
+    return [ordered ? { type: "orderedList", attrs: { start: Number(first[2]) }, content: items } : { type: "bulletList", content: items }, at]
+}

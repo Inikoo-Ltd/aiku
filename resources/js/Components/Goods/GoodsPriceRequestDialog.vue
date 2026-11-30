@@ -12,18 +12,29 @@ import axios from "axios"
 import Dialog from "primevue/dialog"
 import InputNumber from "primevue/inputnumber"
 import Checkbox from "primevue/checkbox"
+import Textarea from "primevue/textarea"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
-import { faCheck, faTimes, faPen, faTags, faExternalLink, faLayerGroup, faCube, faInfoCircle } from "@fal"
+import { faCheck, faTimes, faPen, faTags, faExternalLink, faLayerGroup, faCube, faInfoCircle, faIndustry } from "@fal"
 import { faStar } from "@fas"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import LoadingIcon from "@/Components/Utils/LoadingIcon.vue"
 import PingIcon from "@/Components/Utils/PingIcon.vue"
+import ProductDialogHeader from "@/Components/Product/ProductDialogHeader.vue"
 import { ctrans } from "@/Composables/useTrans"
 import { useFormatTime } from "@/Composables/useFormatTime"
 import { useLocaleStore } from "@/Stores/locale"
 import { routeType } from "@/types/route"
 
 type Answer = "accepted" | "rejected" | "adjusted"
+
+interface LastCostChange {
+    changed_at: string | null
+    changed_after: string | null
+    old_cost: number | null
+    new_cost: number | null
+    currency: string | null
+    since: string | null
+}
 
 interface PriceRequest {
     id: number
@@ -41,9 +52,46 @@ interface PriceRequest {
     note: string | null
     asked_by: string | null
     asked_at: string | null
+    last_cost_change: LastCostChange | null
+    master_costs_at_new_price: Record<number, number>
     can_update_supplier_cost: boolean
     answer_route: routeType | null
 }
+
+interface SupplierPriceChange {
+    id: number
+    state: string
+    supplier: string | null
+    supplier_code: string | null
+    code: string | null
+    currency: string | null
+    cost: number | null
+    proposed_cost: number
+    units_per_carton: number
+    minimum_carton_order: number | null
+    proposed_moq: number | null
+    effective_from: string | null
+    effective_until: string | null
+    reason: string | null
+    submitted_at: string | null
+    last_cost_change: LastCostChange | null
+    url: string
+    master_costs_at_new_price: Record<number, number>
+    open_purchase_order_lines: OpenPurchaseOrderLine[]
+    decide_route: routeType | null
+}
+
+interface OpenPurchaseOrderLine {
+    id: number
+    organisation: string
+    reference: string
+    state: string
+    url: string
+    quantity_ordered: number
+    unit_cost: number
+}
+
+type SupplierDecision = "accepted" | "not_proceeding"
 
 interface MasterProduct {
     id: number
@@ -79,7 +127,9 @@ interface NewPrice {
 interface PriceRequestData {
     code: string
     name: string | null
+    image: object | null
     requests: PriceRequest[]
+    supplier_price_changes: SupplierPriceChange[]
     new_price: NewPrice | null
     master_products: MasterProduct[]
     can_edit_master_prices: boolean
@@ -106,6 +156,136 @@ const updateSupplierCost = reactive<Record<number, boolean>>({})
 const answering = ref<{ id: number; answer: Answer } | null>(null)
 const requestErrors = reactive<Record<number, string | null>>({})
 
+const rejectingSupplierChangeId = ref<number | null>(null)
+const supplierRejectFeedback = reactive<Record<number, string>>({})
+const decidingSupplierChange = ref<{ id: number; decision: SupplierDecision } | null>(null)
+const supplierChangeErrors = reactive<Record<number, string | null>>({})
+const updateOpenPurchaseOrders = reactive<Record<number, boolean>>({})
+
+interface AcceptedPrice {
+    currency: string | null
+    old: number
+    new: number
+}
+
+const acceptedPrice = ref<AcceptedPrice | null>(null)
+const suggestedPrices = reactive<Record<number, Record<string, { old: number; new: number }>>>({})
+
+function acceptedRatio(): number | null {
+    return acceptedPrice.value && acceptedPrice.value.old > 0 ? acceptedPrice.value.new / acceptedPrice.value.old : null
+}
+
+type PriceSuggestions = Record<number, Record<string, { old: number; new: number }>>
+
+function priceSuggestions(costsAtNewPrice: Record<number, number | null>): PriceSuggestions {
+    const result: PriceSuggestions = {}
+    for (const masterProduct of data.value?.master_products ?? []) {
+        const costAtNewPrice = costsAtNewPrice[masterProduct.id]
+        if (!masterProduct.cost || !costAtNewPrice || costAtNewPrice === masterProduct.cost) {
+            continue
+        }
+
+        const factor = costAtNewPrice / masterProduct.cost
+        const suggestions: Record<string, { old: number; new: number }> = {}
+        for (const currency of masterProduct.main_currencies) {
+            const oldPrice = masterProduct.prices[currency]
+            if (!oldPrice) {
+                continue
+            }
+
+            const newPrice = Math.round(oldPrice * factor * 100) / 100
+            if (newPrice !== oldPrice) {
+                suggestions[currency] = { old: oldPrice, new: newPrice }
+            }
+        }
+
+        if (Object.keys(suggestions).length) {
+            result[masterProduct.id] = suggestions
+        }
+    }
+
+    return result
+}
+
+function suggestMasterPrices(): void {
+    const costsAtNewPrice = Object.fromEntries((data.value?.master_products ?? []).map((masterProduct) => [masterProduct.id, masterProduct.cost_at_new_price]))
+    Object.assign(suggestedPrices, priceSuggestions(costsAtNewPrice))
+}
+
+const alsoSaveSellingPrices = reactive<Record<string, boolean>>({})
+
+function previewFor(costsAtNewPrice: Record<number, number>): { masterProduct: MasterProduct; currencies: { currency: string; old: number; new: number }[] }[] {
+    if (!data.value?.can_edit_master_prices) {
+        return []
+    }
+
+    const suggestions = priceSuggestions(costsAtNewPrice)
+
+    return (data.value.master_products ?? [])
+        .filter((masterProduct) => suggestions[masterProduct.id])
+        .map((masterProduct) => ({
+            masterProduct,
+            currencies: Object.entries(suggestions[masterProduct.id]).map(([currency, suggestion]) => ({ currency, ...suggestion })),
+        }))
+}
+
+async function acceptAndMaybeSave(price: AcceptedPrice, saveKey: string): Promise<void> {
+    await acceptPrice(price)
+    if (alsoSaveSellingPrices[saveKey] && suggestionCount.value) {
+        await saveAllSuggested()
+    }
+}
+
+function fillSuggestedPrices(): void {
+    for (const [masterProductId, suggestions] of Object.entries(suggestedPrices)) {
+        const form = masterForms[Number(masterProductId)]
+        if (!form) {
+            continue
+        }
+
+        for (const [currency, suggestion] of Object.entries(suggestions)) {
+            form.prices[currency] = suggestion.new
+        }
+    }
+}
+
+async function acceptPrice(price: AcceptedPrice): Promise<void> {
+    acceptedPrice.value = price
+    for (const masterProductId of Object.keys(suggestedPrices)) {
+        delete suggestedPrices[Number(masterProductId)]
+    }
+
+    await fetchData()
+    if (data.value?.can_edit_master_prices) {
+        suggestMasterPrices()
+        fillSuggestedPrices()
+    }
+}
+
+function hasSuggestion(masterProduct: MasterProduct, currency?: string): boolean {
+    const suggestions = suggestedPrices[masterProduct.id]
+
+    return !!suggestions && (currency === undefined || !!suggestions[currency])
+}
+
+const suggestionCount = computed(() => Object.keys(suggestedPrices).length)
+
+const acceptedPriceSummary = computed(() => {
+    const price = acceptedPrice.value
+    if (!price) {
+        return null
+    }
+
+    const ratio = acceptedRatio()
+    const percent = ratio === null ? null : Math.round((ratio - 1) * 1000) / 10
+
+    return ctrans("You accepted :new per unit, was :old (:percent).", {
+        new: unitCost(price.currency, price.new),
+        old: unitCost(price.currency, price.old),
+        percent: percent === null ? "—" : `${percent > 0 ? "+" : ""}${percent}%`,
+    })
+})
+
 const masterForms = reactive<Record<number, { prices: Record<string, number | null>; rrps: Record<string, number | null> }>>({})
 const savingMasterId = ref<number | null>(null)
 const masterErrors = reactive<Record<number, string | null>>({})
@@ -129,10 +309,19 @@ async function fetchData(): Promise<void> {
     isLoading.value = true
     loadError.value = null
     try {
-        const response = await axios.get(route("grp.goods.products.price_requests", { stock: props.stockSlug }))
+        const ratio = acceptedRatio()
+        const response = await axios.get(route("grp.goods.products.price_requests", { stock: props.stockSlug }), { params: ratio === null ? {} : { price_ratio: ratio } })
         data.value = response.data
         for (const masterProduct of data.value?.master_products ?? []) {
             masterForms[masterProduct.id] = { prices: { ...masterProduct.prices }, rrps: rrpsPerUnit(masterProduct) }
+        }
+        fillSuggestedPrices()
+        for (const change of data.value?.supplier_price_changes ?? []) {
+            updateOpenPurchaseOrders[change.id] ??= change.open_purchase_order_lines.length > 0
+            alsoSaveSellingPrices[`supplier-${change.id}`] ??= true
+        }
+        for (const request of data.value?.requests ?? []) {
+            alsoSaveSellingPrices[`agent-${request.id}`] ??= true
         }
         for (const request of data.value?.requests ?? []) {
             updateSupplierCost[request.id] ??= request.can_update_supplier_cost
@@ -152,6 +341,11 @@ watch(
             adjustingId.value = null
             savedMasterId.value = null
             answeredHere.value = false
+            rejectingSupplierChangeId.value = null
+            acceptedPrice.value = null
+            for (const masterProductId of Object.keys(suggestedPrices)) {
+                delete suggestedPrices[Number(masterProductId)]
+            }
             fetchData()
         }
     },
@@ -165,7 +359,7 @@ const header = computed(() => {
         return ctrans("Prices")
     }
 
-    return data.value.requests.length || answeredHere.value ? ctrans("Price requests for :code", { code: data.value.code }) : ctrans("Price and RRP of :code", { code: data.value.code })
+    return data.value.requests.length || data.value.supplier_price_changes.length || answeredHere.value ? ctrans("Price requests for :code", { code: data.value.code }) : ctrans("Price and RRP of :code", { code: data.value.code })
 })
 
 const unitCost = (currency: string | null, amount: number | null): string => locale.currencyFormatUnitCost(currency, amount ?? 0)
@@ -213,7 +407,13 @@ function answer(request: PriceRequest, answerValue: Answer): void {
             onSuccess: () => {
                 adjustingId.value = null
                 answeredHere.value = true
-                fetchData()
+                const oldCost = request.previous_unit_cost ?? request.unit_cost
+                const newCost = answerValue === "adjusted" ? adjustedCosts[request.id] : request.asked_unit_cost
+                if (answerValue !== "rejected" && newCost && oldCost && newCost !== oldCost) {
+                    acceptAndMaybeSave({ currency: request.currency, old: oldCost, new: newCost }, `agent-${request.id}`)
+                } else {
+                    fetchData()
+                }
             },
             onError: (errors) => (requestErrors[request.id] = firstError(errors)),
             onFinish: () => (answering.value = null),
@@ -223,6 +423,93 @@ function answer(request: PriceRequest, answerValue: Answer): void {
 
 function isAnswering(request: PriceRequest, answerValue: Answer): boolean {
     return answering.value?.id === request.id && answering.value.answer === answerValue
+}
+
+function daysAgo(dateIso: string): string {
+    const days = Math.max(0, Math.floor((Date.now() - new Date(dateIso).getTime()) / 86400000))
+
+    return days === 1 ? ctrans("1 day") : ctrans(":days days", { days })
+}
+
+function lastCostChangeText(change: LastCostChange | null, fallbackCurrency: string | null): string {
+    const currency = change?.currency ?? fallbackCurrency
+    const fromTo = change?.old_cost !== null && change?.old_cost !== undefined && change?.new_cost !== null && change?.new_cost !== undefined
+        ? `: ${unitCost(currency, change.old_cost)} → ${unitCost(currency, change.new_cost)}`
+        : ""
+
+    if (change?.changed_at) {
+        return ctrans("Last price change :date, :ago ago", { date: useFormatTime(change.changed_at), ago: daysAgo(change.changed_at) }) + fromTo
+    }
+
+    if (change?.changed_after) {
+        return ctrans("Last price change some time after :date, :ago ago", { date: useFormatTime(change.changed_after), ago: daysAgo(change.changed_after) }) + fromTo
+    }
+
+    if (change?.since) {
+        return ctrans("Last price change N/A, same price for :ago, since :date", { date: useFormatTime(change.since), ago: daysAgo(change.since) })
+    }
+
+    return ctrans("Last price change N/A")
+}
+
+function lastCostChangePercent(change: LastCostChange | null): number | null {
+    if (!change?.old_cost || change.new_cost === null) {
+        return null
+    }
+
+    return Math.round((change.new_cost / change.old_cost - 1) * 1000) / 10
+}
+
+function supplierChangePercent(change: SupplierPriceChange): number | null {
+    if (!change.cost) {
+        return null
+    }
+
+    return Math.round((change.proposed_cost / change.cost - 1) * 1000) / 10
+}
+
+function decideSupplierChange(change: SupplierPriceChange, decision: SupplierDecision): void {
+    if (!change.decide_route) {
+        return
+    }
+
+    decidingSupplierChange.value = { id: change.id, decision }
+    supplierChangeErrors[change.id] = null
+
+    router.post(
+        route(change.decide_route.name, change.decide_route.parameters),
+        {
+            state: decision,
+            ...(decision === "accepted" ? { update_open_purchase_orders: change.open_purchase_order_lines.length > 0 && !!updateOpenPurchaseOrders[change.id] } : {}),
+            ...(decision === "not_proceeding" ? { feedback: supplierRejectFeedback[change.id] } : {}),
+        },
+        {
+            preserveState: true,
+            preserveScroll: true,
+            only: props.reloadProps,
+            onSuccess: () => {
+                rejectingSupplierChangeId.value = null
+                answeredHere.value = true
+                if (decision === "accepted" && change.cost && change.proposed_cost !== change.cost) {
+                    acceptAndMaybeSave({ currency: change.currency, old: change.cost, new: change.proposed_cost }, `supplier-${change.id}`)
+                } else {
+                    fetchData()
+                }
+            },
+            onError: (errors) => (supplierChangeErrors[change.id] = firstError(errors)),
+            onFinish: () => (decidingSupplierChange.value = null),
+        }
+    )
+}
+
+function isDecidingSupplierChange(change: SupplierPriceChange, decision: SupplierDecision): boolean {
+    return decidingSupplierChange.value?.id === change.id && decidingSupplierChange.value.decision === decision
+}
+
+function openSupplierReject(change: SupplierPriceChange): void {
+    rejectingSupplierChangeId.value = change.id
+    supplierRejectFeedback[change.id] ??= ""
+    supplierChangeErrors[change.id] = null
 }
 
 function marginCost(masterProduct: MasterProduct): number | null {
@@ -388,13 +675,31 @@ function changedValues(current: Record<string, number | null>, saved: Record<str
     return Object.fromEntries(Object.entries(current).filter(([currency, value]) => value !== null && value !== saved[currency])) as Record<string, number>
 }
 
-function saveMaster(masterProduct: MasterProduct): void {
+const isSavingAll = ref(false)
+
+async function saveAllSuggested(): Promise<void> {
+    isSavingAll.value = true
+    try {
+        for (const masterProduct of data.value?.master_products ?? []) {
+            if (hasSuggestion(masterProduct) && isMasterChanged(masterProduct)) {
+                const saved = await saveMaster(masterProduct)
+                if (!saved) {
+                    return
+                }
+            }
+        }
+    } finally {
+        isSavingAll.value = false
+    }
+}
+
+function saveMaster(masterProduct: MasterProduct): Promise<boolean> {
     const form = masterForms[masterProduct.id]
     savingMasterId.value = masterProduct.id
     masterErrors[masterProduct.id] = null
     savedMasterId.value = null
 
-    router.patch(
+    return new Promise((resolve) => router.patch(
         route(masterProduct.update_route.name, masterProduct.update_route.parameters),
         {
             master_prices: changedValues(form.prices, masterProduct.prices),
@@ -407,13 +712,19 @@ function saveMaster(masterProduct: MasterProduct): void {
             only: props.reloadProps,
             onSuccess: async () => {
                 copyRrps[masterProduct.id] = false
+                delete suggestedPrices[masterProduct.id]
                 await fetchData()
                 savedMasterId.value = masterProduct.id
+                resolve(true)
             },
-            onError: (errors) => (masterErrors[masterProduct.id] = firstError(errors)),
+            onError: (errors) => {
+                masterErrors[masterProduct.id] = firstError(errors)
+                resolve(false)
+            },
+            onCancel: () => resolve(false),
             onFinish: () => (savingMasterId.value = null),
         }
-    )
+    ))
 }
 </script>
 
@@ -426,7 +737,7 @@ function saveMaster(masterProduct: MasterProduct): void {
         <p v-else-if="loadError" class="text-sm text-red-600">{{ loadError }}</p>
 
         <div v-else-if="data" class="space-y-5 text-sm">
-            <p v-if="data.name" class="-mt-2 text-xs text-gray-500">{{ data.name }}</p>
+            <ProductDialogHeader :code="data.code" :name="data.name" :image="data.image" />
 
             <section v-if="data.requests.length || answeredHere" class="space-y-2">
                 <h3 class="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-gray-500">
@@ -466,6 +777,12 @@ function saveMaster(masterProduct: MasterProduct): void {
                             {{ ctrans(":new per carton of :units", { new: unitCost(request.currency, request.asked_unit_cost * request.units_per_carton), units: request.units_per_carton }) }}
                         </span>
                     </div>
+                    <p class="flex flex-wrap items-baseline gap-x-2 text-xs tabular-nums text-gray-500">
+                        <span>{{ lastCostChangeText(request.last_cost_change, request.currency) }}</span>
+                        <span v-if="lastCostChangePercent(request.last_cost_change) !== null" class="font-semibold" :class="(lastCostChangePercent(request.last_cost_change) as number) > 0 ? 'text-red-600' : 'text-green-700'">
+                            {{ (lastCostChangePercent(request.last_cost_change) as number) > 0 ? "+" : "" }}{{ lastCostChangePercent(request.last_cost_change) }}%
+                        </span>
+                    </p>
                     <p v-if="request.note" class="text-xs italic text-gray-600">{{ request.note }}</p>
 
                     <template v-if="request.answer_route">
@@ -473,6 +790,32 @@ function saveMaster(masterProduct: MasterProduct): void {
                             <Checkbox v-model="updateSupplierCost[request.id]" binary size="small" />
                             {{ ctrans("Also save the new price as the supplier product cost") }}
                         </label>
+
+                        <div v-if="previewFor(request.master_costs_at_new_price).length" class="space-y-1 rounded border border-orange-200 bg-white px-2 py-1.5">
+                            <p class="flex items-center gap-1.5 text-xs font-semibold text-orange-800">
+                                <PingIcon class="text-[6px] text-orange-500" aria-hidden="true" />
+                                {{ previewFor(request.master_costs_at_new_price).length === 1 ? ctrans("To do: new selling price for 1 master product") : ctrans("To do: new selling prices for :count master products", { count: previewFor(request.master_costs_at_new_price).length }) }}
+                            </p>
+                            <ul class="space-y-0.5 pl-4 text-xs text-gray-600">
+                                <li v-for="item in previewFor(request.master_costs_at_new_price)" :key="item.masterProduct.id" class="flex flex-wrap items-baseline gap-x-2 tabular-nums">
+                                    <span class="whitespace-nowrap font-semibold text-gray-700">{{ item.masterProduct.master_shop?.toUpperCase() }} {{ item.masterProduct.code }}</span>
+                                    <span v-for="price in item.currencies" :key="price.currency" class="whitespace-nowrap">
+                                        {{ ctrans(":old → :new", { old: money(price.currency, price.old), new: money(price.currency, price.new) }) }}
+                                    </span>
+                                </li>
+                            </ul>
+                            <label class="flex w-fit cursor-pointer items-center gap-2 text-xs text-gray-700">
+                                <Checkbox v-model="alsoSaveSellingPrices[`agent-${request.id}`]" binary size="small" />
+                                {{ ctrans("Also save these selling prices when I accept") }}
+                                <FontAwesomeIcon
+                                    v-tooltip="ctrans('Each price keeps the product\'s current margin: price × cost at the new price ÷ current cost. A bundle moves only by this SKU\'s share of its cost. Unticked, the prices are only filled in below for you to check and save. The RRPs stay as they are.')"
+                                    :icon="faInfoCircle"
+                                    class="cursor-help text-gray-400"
+                                    fixed-width
+                                    aria-hidden="true"
+                                />
+                            </label>
+                        </div>
 
                         <div class="flex flex-wrap items-center gap-1.5">
                             <Button type="tertiary" size="xs" :label="ctrans('Accept')" :loading="isAnswering(request, 'accepted')" :disabled="!!answering" @click="answer(request, 'accepted')">
@@ -515,6 +858,144 @@ function saveMaster(masterProduct: MasterProduct): void {
                 </div>
             </section>
 
+            <section v-if="data.supplier_price_changes.length" class="space-y-2">
+                <h3 class="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-gray-500">
+                    <FontAwesomeIcon :icon="faIndustry" class="text-amber-600" fixed-width aria-hidden="true" />
+                    {{ ctrans("Price or MOQ changes proposed by the supplier") }}
+                    <LoadingIcon v-if="isLoading" />
+                </h3>
+
+                <div v-for="change in data.supplier_price_changes" :key="change.id" class="space-y-2 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2">
+                    <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1 text-xs text-gray-600">
+                        <span v-if="change.supplier_code" class="whitespace-nowrap rounded bg-white px-1.5 py-0.5 font-semibold text-gray-700">{{ change.supplier_code }}</span>
+                        <span v-if="change.supplier">{{ change.supplier }}</span>
+                        <a :href="change.url" target="_blank" class="flex items-center gap-1 whitespace-nowrap font-medium text-[var(--app-accent)] hover:underline">
+                            {{ change.code ?? ctrans("Submission") }}
+                            <FontAwesomeIcon :icon="faExternalLink" class="text-[10px]" aria-hidden="true" />
+                        </a>
+                        <span v-if="change.submitted_at" class="ml-auto text-gray-500">{{ ctrans("Sent :date", { date: useFormatTime(change.submitted_at) }) }}</span>
+                    </div>
+
+                    <div class="flex flex-wrap items-baseline gap-x-3 tabular-nums text-amber-900">
+                        <span v-if="change.cost !== null">
+                            {{ ctrans("Current price :old per unit, the supplier proposes :new", { new: unitCost(change.currency, change.proposed_cost), old: unitCost(change.currency, change.cost) }) }}
+                        </span>
+                        <span v-else>{{ ctrans("The supplier proposes :new per unit", { new: unitCost(change.currency, change.proposed_cost) }) }}</span>
+                        <span v-if="supplierChangePercent(change) !== null" class="font-semibold" :class="(supplierChangePercent(change) as number) > 0 ? 'text-red-600' : 'text-green-700'">
+                            {{ (supplierChangePercent(change) as number) > 0 ? "+" : "" }}{{ supplierChangePercent(change) }}%
+                        </span>
+                        <span v-if="change.units_per_carton > 1" class="text-xs text-gray-500">
+                            {{ ctrans(":new per carton of :units", { new: unitCost(change.currency, change.proposed_cost * change.units_per_carton), units: change.units_per_carton }) }}
+                        </span>
+                    </div>
+                    <p class="flex flex-wrap items-baseline gap-x-2 text-xs tabular-nums text-gray-500">
+                        <span>{{ lastCostChangeText(change.last_cost_change, change.currency) }}</span>
+                        <span v-if="lastCostChangePercent(change.last_cost_change) !== null" class="font-semibold" :class="(lastCostChangePercent(change.last_cost_change) as number) > 0 ? 'text-red-600' : 'text-green-700'">
+                            {{ (lastCostChangePercent(change.last_cost_change) as number) > 0 ? "+" : "" }}{{ lastCostChangePercent(change.last_cost_change) }}%
+                        </span>
+                    </p>
+                    <p v-if="change.proposed_moq" class="text-xs text-amber-900">
+                        {{ change.minimum_carton_order && change.minimum_carton_order !== change.proposed_moq ? ctrans("Current MOQ :old cartons, the supplier proposes :new", { new: change.proposed_moq, old: change.minimum_carton_order }) : ctrans("MOQ :new cartons", { new: change.proposed_moq }) }}
+                    </p>
+                    <p v-if="change.effective_from || change.effective_until" class="text-xs text-gray-600">
+                        <template v-if="change.effective_from">{{ ctrans("From :date", { date: useFormatTime(change.effective_from) }) }}</template>
+                        <template v-if="change.effective_from && change.effective_until"> · </template>
+                        <template v-if="change.effective_until">{{ ctrans("Until :date", { date: useFormatTime(change.effective_until) }) }}</template>
+                    </p>
+                    <p v-if="change.reason" class="text-xs italic text-gray-600">{{ change.reason }}</p>
+
+                    <template v-if="change.decide_route">
+                        <div v-if="rejectingSupplierChangeId !== change.id && change.open_purchase_order_lines.length" class="space-y-1">
+                            <label class="flex w-fit cursor-pointer items-center gap-2 text-xs text-gray-700">
+                                <Checkbox v-model="updateOpenPurchaseOrders[change.id]" binary size="small" />
+                                {{ change.open_purchase_order_lines.length === 1 ? ctrans("Also use the new price on 1 open purchase order") : ctrans("Also use the new price on :count open purchase orders", { count: change.open_purchase_order_lines.length }) }}
+                                <FontAwesomeIcon
+                                    v-tooltip="ctrans('On accept, the unit cost of this product changes to the new price on draft and submitted purchase orders of every organisation you can edit procurement in. Agreed orders keep the price agreed with the supplier, and lines with a price request from the agent are answered on their own.')"
+                                    :icon="faInfoCircle"
+                                    class="cursor-help text-gray-400"
+                                    fixed-width
+                                    aria-hidden="true"
+                                />
+                            </label>
+                            <ul class="space-y-0.5 pl-6 text-xs text-gray-600">
+                                <li v-for="line in change.open_purchase_order_lines" :key="line.id" class="flex flex-wrap items-baseline gap-x-2 tabular-nums">
+                                    <span class="rounded bg-white px-1.5 py-0.5 font-semibold text-gray-700">{{ line.organisation }}</span>
+                                    <a :href="line.url" target="_blank" class="flex items-center gap-1 whitespace-nowrap font-medium text-[var(--app-accent)] hover:underline">
+                                        {{ line.reference }}
+                                        <FontAwesomeIcon :icon="faExternalLink" class="text-[10px]" aria-hidden="true" />
+                                    </a>
+                                    <span>{{ ctrans(":quantity units", { quantity: line.quantity_ordered }) }}</span>
+                                    <span :class="updateOpenPurchaseOrders[change.id] ? 'text-amber-900' : 'text-gray-500'">
+                                        {{ unitCost(change.currency, line.unit_cost) }}<template v-if="updateOpenPurchaseOrders[change.id]"> → {{ unitCost(change.currency, change.proposed_cost) }}</template>
+                                    </span>
+                                </li>
+                            </ul>
+                        </div>
+
+                        <div v-if="rejectingSupplierChangeId !== change.id && previewFor(change.master_costs_at_new_price).length" class="space-y-1 rounded border border-orange-200 bg-white px-2 py-1.5">
+                            <p class="flex items-center gap-1.5 text-xs font-semibold text-orange-800">
+                                <PingIcon class="text-[6px] text-orange-500" aria-hidden="true" />
+                                {{ previewFor(change.master_costs_at_new_price).length === 1 ? ctrans("To do: new selling price for 1 master product") : ctrans("To do: new selling prices for :count master products", { count: previewFor(change.master_costs_at_new_price).length }) }}
+                            </p>
+                            <ul class="space-y-0.5 pl-4 text-xs text-gray-600">
+                                <li v-for="item in previewFor(change.master_costs_at_new_price)" :key="item.masterProduct.id" class="flex flex-wrap items-baseline gap-x-2 tabular-nums">
+                                    <span class="whitespace-nowrap font-semibold text-gray-700">{{ item.masterProduct.master_shop?.toUpperCase() }} {{ item.masterProduct.code }}</span>
+                                    <span v-for="price in item.currencies" :key="price.currency" class="whitespace-nowrap">
+                                        {{ ctrans(":old → :new", { old: money(price.currency, price.old), new: money(price.currency, price.new) }) }}
+                                    </span>
+                                </li>
+                            </ul>
+                            <label class="flex w-fit cursor-pointer items-center gap-2 text-xs text-gray-700">
+                                <Checkbox v-model="alsoSaveSellingPrices[`supplier-${change.id}`]" binary size="small" />
+                                {{ ctrans("Also save these selling prices when I accept") }}
+                                <FontAwesomeIcon
+                                    v-tooltip="ctrans('Each price keeps the product\'s current margin: price × cost at the new price ÷ current cost. A bundle moves only by this SKU\'s share of its cost. Unticked, the prices are only filled in below for you to check and save. The RRPs stay as they are.')"
+                                    :icon="faInfoCircle"
+                                    class="cursor-help text-gray-400"
+                                    fixed-width
+                                    aria-hidden="true"
+                                />
+                            </label>
+                        </div>
+
+                        <div v-if="rejectingSupplierChangeId !== change.id" class="flex flex-wrap items-center gap-1.5">
+                            <Button type="tertiary" size="xs" :label="ctrans('Accept, save as supplier cost')" :loading="isDecidingSupplierChange(change, 'accepted')" :disabled="!!decidingSupplierChange" @click="decideSupplierChange(change, 'accepted')">
+                                <template #icon>
+                                    <FontAwesomeIcon :icon="faCheck" class="text-green-600" fixed-width aria-hidden="true" />
+                                </template>
+                            </Button>
+                            <Button type="tertiary" size="xs" :label="ctrans('Reject')" :disabled="!!decidingSupplierChange" @click="openSupplierReject(change)">
+                                <template #icon>
+                                    <FontAwesomeIcon :icon="faTimes" class="text-red-500" fixed-width aria-hidden="true" />
+                                </template>
+                            </Button>
+                        </div>
+
+                        <div v-else class="space-y-1.5">
+                            <label class="block space-y-1">
+                                <span class="block text-xs text-gray-500">{{ ctrans("Tell the supplier why") }} <span class="text-red-500">*</span></span>
+                                <Textarea v-model="supplierRejectFeedback[change.id]" rows="2" autoResize class="w-full text-sm" />
+                            </label>
+                            <div class="flex flex-wrap items-center gap-1.5">
+                                <Button type="tertiary" size="xs" :label="ctrans('Cancel')" @click="rejectingSupplierChangeId = null">
+                                    <template #icon>
+                                        <FontAwesomeIcon :icon="faTimes" class="text-red-500" fixed-width aria-hidden="true" />
+                                    </template>
+                                </Button>
+                                <Button type="tertiary" size="xs" :label="ctrans('Reject, keep current cost')" :loading="isDecidingSupplierChange(change, 'not_proceeding')" :disabled="!supplierRejectFeedback[change.id]?.trim() || !!decidingSupplierChange" @click="decideSupplierChange(change, 'not_proceeding')">
+                                    <template #icon>
+                                        <FontAwesomeIcon :icon="faCheck" class="text-green-600" fixed-width aria-hidden="true" />
+                                    </template>
+                                </Button>
+                            </div>
+                        </div>
+                    </template>
+                    <p v-else class="text-xs text-gray-500">{{ ctrans("You need supply chain edit rights to decide this change") }}</p>
+
+                    <p v-if="supplierChangeErrors[change.id]" class="text-xs text-red-600">{{ supplierChangeErrors[change.id] }}</p>
+                </div>
+            </section>
+
             <section class="space-y-2">
                 <h3 class="text-xs font-semibold uppercase tracking-wide text-gray-500">{{ ctrans("Selling price and RRP of the master products") }}</h3>
 
@@ -522,8 +1003,12 @@ function saveMaster(masterProduct: MasterProduct): void {
                 <p v-if="!data.master_products.length" class="text-xs text-gray-500">{{ ctrans("No active master product sells this product") }}</p>
                 <p v-else-if="!data.can_edit_master_prices" class="text-xs text-gray-500">{{ ctrans("You need master edit rights to change these prices") }}</p>
 
-                <div v-for="masterProduct in data.master_products" :key="masterProduct.id" class="space-y-2 rounded-lg border border-gray-200 px-3 py-2">
+                <div v-for="masterProduct in data.master_products" :key="masterProduct.id" class="space-y-2 rounded-lg border px-3 py-2" :class="hasSuggestion(masterProduct) ? 'border-orange-300' : 'border-gray-200'">
                     <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1 text-xs text-gray-600">
+                        <span v-if="hasSuggestion(masterProduct)" class="flex items-center gap-1.5 whitespace-nowrap rounded bg-orange-100 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-orange-700">
+                            <PingIcon class="text-[6px] text-orange-500" aria-hidden="true" />
+                            {{ ctrans("To do: save new price") }}
+                        </span>
                         <span v-if="masterProduct.master_shop" class="rounded bg-gray-100 px-1.5 py-0.5 font-semibold uppercase text-gray-700">{{ masterProduct.master_shop }}</span>
                         <a v-if="masterProduct.url" :href="masterProduct.url" target="_blank" class="flex items-center gap-1 whitespace-nowrap font-medium text-[var(--app-accent)] hover:underline">
                             {{ masterProduct.code }}
@@ -568,7 +1053,7 @@ function saveMaster(masterProduct: MasterProduct): void {
                         <thead class="whitespace-nowrap text-left text-[10px] uppercase tracking-wide text-gray-400">
                             <tr>
                                 <th class="w-16 pr-3 font-medium">{{ ctrans("Currency") }}</th>
-                                <th class="w-px pr-2 font-medium">{{ ctrans("Price per outer") }}</th>
+                                <th class="w-px pr-2 font-medium">{{ (masterProduct.units || 1) === 1 ? ctrans("Price per outer (1 unit)") : ctrans("Price per outer (:units units)", { units: masterProduct.units }) }}</th>
                                 <th class="w-px pr-6 font-medium">
                                     <span v-tooltip="ctrans('Our margin = (price per outer − cost) ÷ price per outer')" class="inline-flex cursor-help items-center gap-1">{{ ctrans("Our margin") }}<FontAwesomeIcon :icon="faInfoCircle" class="text-[10px] text-gray-400" fixed-width aria-hidden="true" /></span>
                                 </th>
@@ -599,6 +1084,10 @@ function saveMaster(masterProduct: MasterProduct): void {
                                         size="small"
                                     />
                                     <span v-else>{{ money(currency, masterProduct.prices[currency]) }}</span>
+                                    <span v-if="hasSuggestion(masterProduct, currency)" class="mt-0.5 flex items-center gap-1 whitespace-nowrap text-[10px] text-orange-700">
+                                        <PingIcon class="text-[5px] text-orange-500" aria-hidden="true" />
+                                        {{ ctrans("Suggested price. Previous was :old", { old: money(currency, suggestedPrices[masterProduct.id][currency].old) }) }}
+                                    </span>
                                 </td>
                                 <td class="py-1 pr-3">
                                     <span v-if="margin(masterProduct, currency) !== null" v-tooltip="marginTooltip(masterProduct, currency)" class="inline-flex cursor-help items-center gap-1" :class="(margin(masterProduct, currency) as number) < 0 ? 'text-red-600' : 'text-gray-700'">{{ margin(masterProduct, currency) }}%<FontAwesomeIcon :icon="faInfoCircle" class="text-[10px] text-gray-400" fixed-width aria-hidden="true" /></span>
@@ -688,6 +1177,31 @@ function saveMaster(masterProduct: MasterProduct): void {
                     </div>
                     <p v-if="masterErrors[masterProduct.id]" class="text-xs text-red-600">{{ masterErrors[masterProduct.id] }}</p>
                 </div>
+
+                <div v-if="acceptedPriceSummary && suggestionCount" class="flex items-start gap-2 rounded-lg border border-orange-300 bg-orange-50 px-3 py-2 text-xs text-gray-700">
+                    <PingIcon class="mt-1 shrink-0 text-[7px] text-orange-500" aria-hidden="true" />
+                    <div class="space-y-1">
+                        <p class="font-semibold text-orange-800">
+                            {{ suggestionCount === 1 ? ctrans("To do: check and save the new selling price of 1 master product") : ctrans("To do: check and save the new selling prices of :count master products", { count: suggestionCount }) }}
+                        </p>
+                        <p>{{ acceptedPriceSummary }}</p>
+                        <p>{{ ctrans("The prices marked above are filled in to keep each product's current margin: price × cost at the new price ÷ current cost. A bundle moves only by this SKU's share of its cost.") }}</p>
+                        <p>{{ ctrans("Nothing is saved yet: change a price if you want, then click Save price and RRP on each product, or Save all suggested prices. The RRPs stay as they are.") }}</p>
+                        <div class="flex flex-wrap items-center gap-2 pt-1">
+                            <Button type="tertiary" size="xs" :label="suggestionCount === 1 ? ctrans('Save the suggested price') : ctrans('Save all :count suggested prices', { count: suggestionCount })" :loading="isSavingAll" :disabled="savingMasterId !== null" @click="saveAllSuggested">
+                                <template #icon>
+                                    <FontAwesomeIcon :icon="faCheck" class="text-green-600" fixed-width aria-hidden="true" />
+                                </template>
+                            </Button>
+                        </div>
+                    </div>
+                </div>
+                <p v-else-if="acceptedPriceSummary && data.can_edit_master_prices" class="rounded border border-green-200 bg-green-50 px-3 py-2 text-xs text-green-800">
+                    {{ acceptedPriceSummary }} {{ ctrans("Every master product is saved or has no cost to work from, so no selling price is waiting.") }}
+                </p>
+                <p v-else-if="acceptedPriceSummary" class="text-xs text-gray-500">
+                    {{ acceptedPriceSummary }} {{ ctrans("Ask someone with master edit rights to update the selling prices.") }}
+                </p>
             </section>
         </div>
 

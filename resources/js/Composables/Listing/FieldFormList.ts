@@ -24,6 +24,7 @@ import ColorMode from '@/Components/Forms/Fields/ColorMode.vue'
 import Checkbox from '@/Components/Forms/Fields/Checkbox.vue'
 import AppTheme from '@/Components/Forms/Fields/AppTheme.vue'
 import ChatTheme from '@/Components/Forms/Fields/ChatTheme.vue'
+import ChatWallpaper from '@/Components/Forms/Fields/ChatWallpaper.vue'
 import AlertSounds from '@/Components/Forms/Fields/AlertSounds.vue'
 import AlertEvents from '@/Components/Forms/Fields/AlertEvents.vue'
 import OrgThemes from '@/Components/Forms/Fields/OrgThemes.vue'
@@ -54,6 +55,7 @@ const FreeGift = defineAsyncComponent(() => import('@/Components/Forms/Fields/Fr
 const ProductParts = defineAsyncComponent(() => import('@/Components/Forms/Fields/ProductParts.vue'))
 const PollTypeSelect = defineAsyncComponent(() => import('@/Components/Forms/Fields/PollTypeSelect.vue'))
 const PartnerPrices = defineAsyncComponent(() => import('@/Components/Forms/Fields/PartnerPrices.vue'))
+const StockFromOtherWarehouses = defineAsyncComponent(() => import('@/Components/Forms/Fields/StockFromOtherWarehouses.vue'))
 const EmployeeState = defineAsyncComponent(() => import('@/Components/Forms/Fields/Employee/EmployeeState.vue'))
 const Language = defineAsyncComponent(() => import("@/Components/Forms/Fields/Language.vue"))
 const WebRegistrations = defineAsyncComponent(() => import('@/Components/Forms/Fields/WebRegistrations.vue'))
@@ -81,6 +83,7 @@ import PricingZoneMode from '@/Components/Forms/Fields/PricingZoneMode.vue'
 import TerritoryZone from '@/Components/Forms/Fields/TerritoryZone.vue'
 import SelectPrinter from '@/Components/Forms/Fields/SelectPrinter.vue'
 import PreferredShippingModal from '@/Components/Forms/Fields/PreferredShippingModal.vue'
+import OrderReleaseCountries from '@/Components/Forms/Fields/OrderReleaseCountries.vue'
 import BoxPackingListDestinations from '@/Components/Forms/Fields/BoxPackingListDestinations.vue'
 import ListSelectorFrom from '@/Components/Forms/Fields/ListSelectorFrom.vue'
 import BrandsTradeUnit from '@/Components/Forms/Fields/BrandsTradeUnit.vue'
@@ -178,6 +181,7 @@ export const componentsList: { [key: string]: Component } = {
     'select_billing_cycle': SelectBillingCycle,
     'select_printer': SelectPrinter,
     'preferred_shipping': PreferredShippingModal,
+    'order_release': OrderReleaseCountries,
     'box_packing_list_destinations': BoxPackingListDestinations,
 
     'action': Action,
@@ -191,6 +195,7 @@ export const componentsList: { [key: string]: Component } = {
     'app_login': AppLogin,
     'app_theme': AppTheme,
     'chat_theme': ChatTheme,
+    'chat_wallpaper': ChatWallpaper,
     'alert_sounds': AlertSounds,
     'alert_events': AlertEvents,
     'org_themes': OrgThemes,
@@ -278,6 +283,7 @@ export const componentsList: { [key: string]: Component } = {
 	field_group: FieldGroup,
     'multiple_price_currency' : MultiplePriceCurrency,
     'partner_prices' : PartnerPrices,
+    'stock_from_other_warehouses': StockFromOtherWarehouses,
     'master_shop_price_exchanges' : MasterShopPriceExchanges,
     'contact_options_panel' : ContactOptionsPanel,
     'whatsapp_phone_status' : WhatsappPhoneStatus,

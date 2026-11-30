@@ -9,9 +9,12 @@
 
 namespace App\Actions\Retina\SysAdmin;
 
+use App\Actions\CRM\Customer\CompanyIdLabels;
+use App\Models\Helpers\Country;
 use App\Actions\Accounting\EInvoice\BuildUblInvoice;
 use Closure;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Str;
 use App\Actions\CRM\Customer\UpdateCustomer;
 use App\Actions\RetinaAction;
 use App\Actions\Traits\WithActionUpdate;
@@ -35,9 +38,13 @@ class UpdateRetinaCustomer extends RetinaAction
 
     public function handle(Customer $customer, array $modelData): Customer
     {
+        if (Arr::pull($modelData, 'buys_as_private_person')) {
+            $modelData['data'] = ['buys_as_private_person' => now()->toIso8601String()];
+        }
+
         if (Arr::has($modelData, 'peppol_dic')) {
             $dic = Arr::pull($modelData, 'peppol_dic');
-            if (self::needsPeppolDic($customer)) {
+            if (self::showsDicField($customer)) {
                 $modelData['peppol_id'] = $dic ? BuildUblInvoice::PEPPOL_SCHEME.':'.$dic : null;
             }
         }
@@ -46,9 +53,8 @@ class UpdateRetinaCustomer extends RetinaAction
     }
 
     /**
-     * Only Slovak business customers (company name or company number) of an e-invoicing organisation without a validated
-     * VAT number (their DIČ is taken from it) are asked for their DIČ, or those who already gave one. A Peppol ID staff
-     * entered in another scheme is never shown or overwritten here.
+     * Slovak business customers (company name or company number) of a Slovak company have a DIČ, where their e-invoices go,
+     * as do those who already gave one. A Peppol ID staff entered in another scheme is never shown or overwritten as a DIČ.
      */
     public static function needsPeppolDic(Customer $customer): bool
     {
@@ -56,12 +62,51 @@ class UpdateRetinaCustomer extends RetinaAction
             return str_starts_with($customer->peppol_id, BuildUblInvoice::PEPPOL_SCHEME.':');
         }
 
-        $countryCode = $customer->address?->country_code;
-
-        return $countryCode === 'SK'
-            && in_array($countryCode, Arr::get($customer->organisation->settings, 'e_invoicing.countries') ?? [], true)
-            && !($customer->taxNumber?->valid && $customer->taxNumber->country_code === 'SK')
+        return !self::buysAsPrivatePerson($customer)
+            && $customer->address?->country_code === 'SK'
+            && $customer->organisation->country?->code === 'SK'
             && (trim((string)$customer->company_name) !== '' || strlen(preg_replace('/\D/', '', (string)$customer->identity_document_number)) >= 8);
+    }
+
+    /**
+     * Where the DIČ field shows (account page, back office): customers who need a DIČ, and those who said they buy as a
+     * private person, so one that clicked it by mistake can still give its DIČ, which puts it back on e-invoices.
+     */
+    public static function showsDicField(Customer $customer): bool
+    {
+        return self::needsPeppolDic($customer) || (self::buysAsPrivatePerson($customer) && !$customer->peppol_id);
+    }
+
+    /**
+     * The customer said, when asked for its DIČ, that it buys as a private person: never asked again nor e-invoiced
+     * (a DIČ staff enter later still counts).
+     */
+    public static function buysAsPrivatePerson(Customer $customer): bool
+    {
+        return Arr::has($customer->data ?? [], 'buys_as_private_person');
+    }
+
+    /**
+     * A Slovak business customer of an organisation that e-invoices Slovakia, with no DIČ to send its e-invoices to:
+     * staff are told on its orders so the DIČ is fixed before invoicing and the e-invoice still goes out the same day.
+     */
+    public static function lacksDicForEInvoices(Customer $customer): bool
+    {
+        return in_array('SK', Arr::get($customer->organisation->settings, 'e_invoicing.countries') ?? [], true)
+            && self::needsPeppolDic($customer)
+            && self::dicFor($customer) === null;
+    }
+
+    /**
+     * The DIČ e-invoices go to, in the order BuildUblInvoice uses: a validated Slovak VAT number first, else the one stored.
+     */
+    public static function dicFor(Customer $customer): ?string
+    {
+        $fromVat = $customer->taxNumber?->valid && $customer->taxNumber->country_code === 'SK'
+            ? BuildUblInvoice::participantId('SK'.preg_replace('/^SK/i', '', (string)$customer->taxNumber->number))['id'] ?? null
+            : null;
+
+        return $fromVat ?? ($customer->peppol_id && str_starts_with($customer->peppol_id, BuildUblInvoice::PEPPOL_SCHEME.':') ? Str::after($customer->peppol_id, ':') : null);
     }
 
     public function authorize(ActionRequest $request): bool
@@ -119,14 +164,15 @@ class UpdateRetinaCustomer extends RetinaAction
             ],
             'phone'                        => ['sometimes', 'nullable', new Phone()],
             'contact_address'              => ['sometimes', 'required', new ValidAddress(requireFullAddress: !$this->asAction)],
-            'tax_number'                   => ['sometimes', 'nullable', 'array'],
+            'tax_number'                   => ['sometimes', 'nullable', 'array', CompanyIdLabels::spanishVatNumberRule(fn () => Country::find($this->get('contact_address.country_id'))?->code ?? $this->customer?->address?->country_code, $this->customer?->taxNumber?->number)],
             'is_re'                        => ['sometimes', 'boolean'],
             'delivery_address'             => ['sometimes', 'nullable', new ValidAddress(requireFullAddress: !$this->asAction)],
             'delivery_address_id'          => ['sometimes', 'integer'],
             'tags'                         => ['sometimes', 'array'],
             'is_gift_opted_out'            => ['sometimes', 'boolean'],
-            'identity_document_number'     => ['sometimes', 'nullable', 'string'],
+            'identity_document_number'     => ['sometimes', 'nullable', 'string', CompanyIdLabels::nationalNumberRule(fn () => Country::find($this->get('contact_address.country_id'))?->code ?? $this->customer?->address?->country_code, $this->customer?->shop, $this->customer?->identity_document_number)],
             'identity_document_number_alt' => ['sometimes', 'nullable', 'string'],
+            'buys_as_private_person'       => ['sometimes', 'boolean'],
             'peppol_dic'                   => [
                 'sometimes',
                 'nullable',

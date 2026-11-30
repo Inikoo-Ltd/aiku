@@ -39,9 +39,8 @@ import { useColorTheme } from "@/Composables/useStockList"
 import { computed } from "vue"
 import { useAppAccentVariables } from "@/Composables/useAppAccent"
 import AlertToast from "@/Components/Utils/AlertToast.vue"
-import AssistantQuestionPopup from "@/Components/Utils/AssistantQuestionPopup.vue"
-import GuruWelcomeDialog from "@/Components/Utils/GuruWelcomeDialog.vue"
-import { loadMyAssistantQuestions, assistantQuestionsOffset } from "@/Composables/useAssistantQuestions"
+import GuruFarewellDialog from "@/Components/Utils/GuruFarewellDialog.vue"
+import MaintenanceNotice from "@/Components/Utils/MaintenanceNotice.vue"
 import { useMediaQuery, useWindowSize } from "@vueuse/core"
 import axios from "axios"
 import { library } from "@fortawesome/fontawesome-svg-core"
@@ -64,9 +63,27 @@ initialiseApp()
 const MessagingDock = defineAsyncComponent(() => import("@/Components/Messaging/MessagingDock.vue"))
 const PhoneCallDock = defineAsyncComponent(() => import("@/Components/Chat/PhoneCallDock.vue"))
 const StaffCallHost = defineAsyncComponent(() => import("@/Components/Messaging/Call/StaffCallHost.vue"))
+const StaffHelpBar = defineAsyncComponent(() => import("@/Components/Messaging/Help/StaffHelpBar.vue"))
 
 
 const layout = useLayoutStore()
+const isVerbaRoute = computed(() => (layout.currentRoute ?? "").startsWith("grp.chat.staff."))
+const verbaFoldsBars = computed(() => isVerbaRoute.value && (usePage().props as any).auth?.user?.settings?.verba_more_room !== false)
+let barsBeforeVerba: { left: boolean; right: boolean; micro: boolean } | null = null
+const foldBarsForVerba = (folding: boolean) => {
+    if (folding && !barsBeforeVerba) {
+        barsBeforeVerba = { left: layout.leftSidebar.show, right: layout.messagingSidebar.show, micro: !!layout.messagingSidebar.micro }
+        layout.leftSidebar.show = false
+        layout.messagingSidebar.show = false
+    } else if (!folding && barsBeforeVerba) {
+        layout.leftSidebar.show = barsBeforeVerba.left
+        layout.messagingSidebar.show = barsBeforeVerba.right
+        layout.messagingSidebar.micro = barsBeforeVerba.micro
+        barsBeforeVerba = null
+    }
+}
+onMounted(() => foldBarsForVerba(verbaFoldsBars.value))
+watch(verbaFoldsBars, foldBarsForVerba)
 const isEmbedded = window.self !== window.top
 const sidebarOpen = ref(false)
 useAppAccentVariables(() => layout.app?.theme)
@@ -78,11 +95,6 @@ const { width: windowWidth } = useWindowSize()
 const alertPopupsRightPx = computed(() => layout.messagingSidebar.show ? 224 : (layout.messagingSidebar.micro || !isTablet.value ? 24 : 48))
 const alertPopupsWidth = computed(() => Math.min(340, windowWidth.value - alertPopupsRightPx.value - 8))
 const alertPopupsStyle = computed(() => ({ top: "3.5rem", right: `${alertPopupsRightPx.value}px` }))
-const assistantQuestionsStyle = computed(() => ({
-    top: "3.5rem",
-    right: `${isDesktop.value ? alertPopupsRightPx.value + alertPopupsWidth.value + 8 : alertPopupsRightPx.value}px`,
-    transform: `translate(${assistantQuestionsOffset.value.x}px, ${assistantQuestionsOffset.value.y}px)`,
-}))
 
 const orderAmountClass = (orderAlertType: string | undefined) => ({
     ecom_small: "text-gray-500",
@@ -211,7 +223,6 @@ onMounted(() => {
     if (!isEmbedded) {
         startWorkAlerts(useStaffMessaging())
         startOrderAlerts()
-        loadMyAssistantQuestions()
     }
     checkScreenType()
     window.addEventListener("resize", checkScreenType)
@@ -261,7 +272,8 @@ const safeTheme = computed(() => {
 
         <!-- Section: Breadcrumbs -->
         <Breadcrumbs
-            class="bg-white fixed z-[19] transition-all duration-200 ease-in-out px-4"
+            v-if="!isVerbaRoute"
+            class="bg-white fixed z-[19] transition-all duration-300 ease-in-out px-4"
             :class="[
 				layout.messagingSidebar.show
 					? 'md:pr-[calc(1rem_+_var(--chat-pane,0px))]'
@@ -296,7 +308,7 @@ const safeTheme = computed(() => {
 
         <!-- Main Content -->
         <main
-            class="h-full relative flex flex-col md:pr-[var(--chat-pane,0px)] pt-[36px] md:pt-[33px] lg:pt-10 xl:xpt-10 text-gray-700 transition-all duration-200 ease-in-out"
+            class="h-full relative flex flex-col md:pr-[var(--chat-pane,0px)] pt-[36px] md:pt-[33px] lg:pt-10 xl:xpt-10 text-gray-700 transition-all duration-300 ease-in-out"
             :class="[
 				['Tickets/Ticket', 'Chat/StaffMessaging'].includes(usePage().component) ? 'pb-0' : ['Tasks/StaffTask', 'SupplyChain/SupplyChainPurchaseOrderJourney', 'Tasks/StaffTasksBoard', 'Tickets/TicketsBoard', 'Goods/CreateProductDevelopment', 'Goods/ProductDevelopmentsBoard'].includes(usePage().component) ? 'pb-6' : 'pb-6 md:pb-24',
 				layout.leftSidebar.show ? 'ml-0 md:ml-48' : 'ml-0 md:ml-12',
@@ -320,6 +332,9 @@ const safeTheme = computed(() => {
         </Teleport>
         <Teleport to="body">
             <StaffCallHost v-if="usePage().props.staff_calls" />
+        </Teleport>
+        <Teleport to="body">
+            <StaffHelpBar v-if="usePage().props.auth?.user?.help" />
         </Teleport>
 
         <!-- Sidebar: Right -->
@@ -475,18 +490,8 @@ const safeTheme = computed(() => {
         </template>
     </notifications>
 
-    <GuruWelcomeDialog v-if="!isEmbedded" />
-
-    <notifications
-        group="assistant-questions"
-        position="top right"
-        :max="3"
-        :width="Math.min(380, windowWidth - 16)"
-        :style="assistantQuestionsStyle">
-        <template #body="{ item, close }">
-            <AssistantQuestionPopup :question="item.data.question" @close="close" />
-        </template>
-    </notifications>
+    <GuruFarewellDialog v-if="!isEmbedded" />
+    <MaintenanceNotice v-if="!isEmbedded" />
 
     <notifications
         group="alert-popups"

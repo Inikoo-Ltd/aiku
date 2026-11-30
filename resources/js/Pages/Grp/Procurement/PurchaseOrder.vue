@@ -45,7 +45,6 @@ import DatePicker from "primevue/datepicker"
 import Dialog from "primevue/dialog"
 import Select from "primevue/select"
 import StaffTaskDialog from "@/Components/Tasks/StaffTaskDialog.vue"
-import AspoDepositsChecklist from "@/Components/Procurement/AspoDepositsChecklist.vue"
 import BoxNote from "@/Components/Pallet/BoxNote.vue"
 import type { PDRNotes } from "@/types/Pallet"
 import PurchaseOrderPayments from "@/Components/Procurement/PurchaseOrderPayments.vue"
@@ -152,14 +151,13 @@ const props = defineProps < {
         date: string | null
         number_purchase_orders: number
     }[]
-    stages?: { stages: InstanceType<typeof PurchaseOrderStages>["$props"]["stages"]; route: routeType; upload_route: routeType | null; skip_route?: routeType | null; deposit: InstanceType<typeof PurchaseOrderStages>["$props"]["deposit"]; sample: InstanceType<typeof PurchaseOrderStages>["$props"]["sample"]; cho?: InstanceType<typeof PurchaseOrderStages>["$props"]["cho"]; close_old?: InstanceType<typeof PurchaseOrderStages>["$props"]["closeOld"] } | null
+    stages?: { stages: InstanceType<typeof PurchaseOrderStages>["$props"]["stages"]; route: routeType; upload_route: routeType | null; skip_route?: routeType | null; deposit: InstanceType<typeof PurchaseOrderStages>["$props"]["deposit"]; deposit_request_reject_route?: routeType | null; sample: InstanceType<typeof PurchaseOrderStages>["$props"]["sample"]; cho?: InstanceType<typeof PurchaseOrderStages>["$props"]["cho"]; close_old?: InstanceType<typeof PurchaseOrderStages>["$props"]["closeOld"] } | null
     ready_checks?: { packing: ReadyCheckItems; qc: ReadyCheckItems } | null
     stage_containers?: { containers: InstanceType<typeof PurchaseOrderStageContainers>["$props"]["containers"]; items_to_add: InstanceType<typeof PurchaseOrderStageContainers>["$props"]["itemsToAdd"] } | null
     agent_receiving?: InstanceType<typeof AgentPurchaseOrderGoodsReceipts>["$props"]["receiving"] | null
     compliance?: object
     compliance_summary?: InstanceType<typeof TablePurchaseOrderComplianceDocuments>["$props"]["compliance"]
     compliance_checklist?: ComplianceChecklist | null
-    deposits?: object | null
     payments?: PurchaseOrderPaymentsData | null
     agent_money?: AgentPurchaseOrderMoneyData | null
     delivery_items: {
@@ -1048,6 +1046,12 @@ const isReceiveGoodsNextStep = computed(() => {
 	return !!props.agent_receiving?.receive && !uncheckedReceiptItems.value.length && ["in_production", "in_warehouse"].includes(currentStage ?? "")
 })
 
+const depositPayments = ref<InstanceType<typeof PurchaseOrderDepositPayments> | null>(null)
+const setDepositPayments = (component: unknown) => {
+	if (component) depositPayments.value = component as InstanceType<typeof PurchaseOrderDepositPayments>
+}
+const acceptDepositRequest = (amount: number) => depositPayments.value?.openPayDialog(amount)
+
 const stageActionLoading: Record<string, () => boolean> = {
 	undo_confirm_purchase_order: () => undoConfirmLoading.value,
 	cancel_purchase_order: () => cancelLoading.value,
@@ -1370,12 +1374,12 @@ const handleTabUpdate = (tabSlug: string) => useTabChange(tabSlug, currentTab)
 		/>
 	</div>
 
-	<PurchaseOrderStages v-if="stages" :stages="stages.stages" :route="stages.route" :uploadRoute="stages.upload_route" :skipRoute="stages.skip_route" :deposit="stages.deposit" :sample="stages.sample" :cho="stages.cho" :closeOld="stages.close_old" :blockedChecks="blockedChecks" @blockedCheck="showReceiveGoods">
+	<PurchaseOrderStages v-if="stages" :stages="stages.stages" :route="stages.route" :uploadRoute="stages.upload_route" :skipRoute="stages.skip_route" :deposit="stages.deposit" :depositRequestRejectRoute="stages.deposit_request_reject_route" :canAcceptDepositRequest="!agent_money && !!payments?.can_confirm" @acceptDepositRequest="acceptDepositRequest" :sample="stages.sample" :cho="stages.cho" :closeOld="stages.close_old" :blockedChecks="blockedChecks" @blockedCheck="showReceiveGoods">
 		<template v-if="agent_money && !stageActions.deposit_paid" #stage-deposit_paid>
 			<AgentPurchaseOrderMoney :money="agent_money" />
 		</template>
 		<template v-else-if="payments && !stageActions.deposit_paid" #stage-deposit_paid>
-			<PurchaseOrderDepositPayments :payments="payments" :org-currency-code="box_stats.third_block.org_currency" :org-rate="paymentsOrgRate" />
+			<PurchaseOrderDepositPayments :ref="setDepositPayments" :payments="payments" :org-currency-code="box_stats.third_block.org_currency" :org-rate="paymentsOrgRate" />
 		</template>
 		<template v-if="agent_money" #check-balance>
 			<AgentPurchaseOrderMoney :money="agent_money" />
@@ -1486,7 +1490,7 @@ const handleTabUpdate = (tabSlug: string) => useTabChange(tabSlug, currentTab)
 				</template>
 				<template v-if="stageKey === 'deposit_paid'">
 					<AgentPurchaseOrderMoney v-if="agent_money" :money="agent_money" />
-					<PurchaseOrderDepositPayments v-else-if="payments" :payments="payments" :org-currency-code="box_stats.third_block.org_currency" :org-rate="paymentsOrgRate" />
+					<PurchaseOrderDepositPayments v-else-if="payments" :ref="setDepositPayments" :payments="payments" :org-currency-code="box_stats.third_block.org_currency" :org-rate="paymentsOrgRate" />
 				</template>
 			</div>
 		</template>
@@ -1730,8 +1734,6 @@ const handleTabUpdate = (tabSlug: string) => useTabChange(tabSlug, currentTab)
 			</div>
 		</BoxStatPallet>
 	</div>
-
-	<AspoDepositsChecklist v-if="deposits" :deposits="deposits" />
 
 	<div v-if="agreement.supplier_agreement_status?.warning || agreement.supplier_agreement_status?.order_acceptance" class="px-4 pt-4">
 		<p v-if="agreement.supplier_agreement_status.warning" class="flex items-center gap-2 rounded border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">

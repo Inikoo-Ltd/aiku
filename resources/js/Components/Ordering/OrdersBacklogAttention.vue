@@ -2,12 +2,12 @@
 import { computed } from "vue"
 import { Link } from "@inertiajs/vue3"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
-import { faHourglassHalf, faBoxOpen, faHeadset, faCheckCircle } from "@fal"
+import { faHourglassHalf, faBoxOpen, faHeadset, faCheckCircle, faWarehouse } from "@fal"
 import { ctrans } from "@/Composables/useTrans"
 import { useFormatTime, useRangeFromNow } from "@/Composables/useFormatTime"
 import { routeType } from "@/types/route"
 
-type Signal = "stuck" | "waiting_stock" | "waiting_cs"
+type Signal = "stuck" | "waiting_stock" | "waiting_cs" | "other_warehouse"
 
 type Stage = {
     tab: string
@@ -15,6 +15,7 @@ type Stage = {
     stuck: number
     waiting_stock: number
     waiting_cs: number
+    other_warehouse: number
     oldest_since: string | null
 }
 
@@ -61,11 +62,19 @@ const cards = computed(() => [
         tone: "text-amber-600",
         chip: "border-amber-200 bg-amber-50 text-amber-700 hover:border-amber-400",
     },
+    {
+        key: "other_warehouse" as Signal,
+        icon: faWarehouse,
+        title: ctrans("Needs another warehouse"),
+        hint: ctrans("Held because home cannot ship the whole order. Open it to see why and where it can go, or wait for stock."),
+        tone: "text-amber-600",
+        chip: "border-amber-200 bg-amber-50 text-amber-700 hover:border-amber-400",
+    },
 ].map(card => ({
     ...card,
-    total: props.attention.stages.reduce((sum, stage) => sum + stage[card.key], 0),
-    stages: props.attention.stages.filter(stage => stage[card.key] > 0),
-})))
+    total: props.attention.stages.reduce((sum, stage) => sum + (stage[card.key] ?? 0), 0),
+    stages: props.attention.stages.filter(stage => (stage[card.key] ?? 0) > 0),
+})).filter(card => card.key !== "other_warehouse" || card.total > 0))
 
 const nothingToDo = computed(() => cards.value.every(card => card.total === 0))
 
@@ -89,7 +98,7 @@ const orderHref = (order: { organisation_slug: string, shop_slug: string, slug: 
             {{ ctrans("Nothing needs attention: no order has sat in a stage for more than :days working days and no line is waiting.", { days: attention.stuck_after_working_days }) }}
         </div>
 
-        <div v-else class="grid gap-3 lg:grid-cols-4">
+        <div v-else class="grid gap-3" :class="cards.length > 3 ? 'lg:grid-cols-3 xl:grid-cols-6' : 'lg:grid-cols-4'">
             <div v-for="card in cards" :key="card.key" class="rounded-lg border border-gray-200 bg-white px-4 py-3 dark:border-gray-700 dark:bg-gray-900">
                 <div class="flex items-baseline justify-between gap-2">
                     <div class="text-xs font-medium uppercase tracking-wide text-gray-500" v-tooltip="card.hint">
@@ -119,7 +128,7 @@ const orderHref = (order: { organisation_slug: string, shop_slug: string, slug: 
                 </Link>
             </div>
 
-            <div class="rounded-lg border border-gray-200 bg-white px-4 py-3 dark:border-gray-700 dark:bg-gray-900">
+            <div class="rounded-lg border border-gray-200 bg-white px-4 py-3 dark:border-gray-700 dark:bg-gray-900" :class="{ 'lg:col-span-2': cards.length > 3 }">
                 <div class="text-xs font-medium uppercase tracking-wide text-gray-500">{{ ctrans("Waiting longest") }}</div>
                 <div v-if="!attention.oldest.length" class="mt-2 text-xs text-gray-400">{{ ctrans("No stuck orders") }}</div>
                 <ul v-else class="mt-2 space-y-1 text-xs">

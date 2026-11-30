@@ -8,7 +8,10 @@
 
 namespace App\Actions\CRM\Customer;
 
+use App\Models\Helpers\Country;
 use App\Actions\Accounting\EInvoice\BuildUblInvoice;
+use App\Actions\Accounting\EInvoice\VerifyCustomerDic;
+use Closure;
 use App\Actions\Catalogue\Shop\Hydrators\ShopHydrateCustomersDashboard;
 use App\Actions\CRM\Customer\Hydrators\CustomerHydrateIsStaff;
 use App\Actions\Catalogue\Shop\Hydrators\ShopHydrateCrmStats;
@@ -78,6 +81,10 @@ class StoreCustomer extends OrgAction
         $deliveryAddressData = Arr::get($modelData, 'delivery_address', []);
         Arr::forget($modelData, 'delivery_address');
         $taxNumberData = Arr::pull($modelData, 'tax_number');
+        $dic           = preg_replace('/\D/', '', (string)Arr::pull($modelData, 'peppol_dic'));
+        if ($dic !== '') {
+            $modelData['peppol_id'] = BuildUblInvoice::PEPPOL_SCHEME.':'.$dic;
+        }
 
         data_set($modelData, 'group_id', $shop->group_id);
         data_set($modelData, 'organisation_id', $shop->organisation_id);
@@ -206,6 +213,8 @@ class StoreCustomer extends OrgAction
             MatchCustomerProspects::run($customer);
         }
 
+        CompanyIdLabels::fillNationalNumber($customer);
+
         return $customer;
     }
 
@@ -294,8 +303,19 @@ class StoreCustomer extends OrgAction
                 'nullable',
                 'string:32'
             ],
-            'identity_document_number' => ['sometimes', 'nullable', 'string'],
+            'identity_document_number' => ['sometimes', 'nullable', 'string', CompanyIdLabels::nationalNumberRule(fn () => Country::find($this->get('contact_address.country_id'))?->code, $this->shop)],
             'peppol_id'                => BuildUblInvoice::peppolIdRules(),
+            'peppol_dic'               => [
+                'sometimes',
+                'nullable',
+                'string',
+                function (string $attribute, mixed $value, Closure $fail) {
+                    $dic = preg_replace('/\D/', '', (string)$value);
+                    if ($dic !== '' && !BuildUblInvoice::isSlovakDic($dic)) {
+                        $fail(__('This is not a valid Slovak DIČ. Please check the number.'));
+                    }
+                },
+            ],
             'contact_website'          => ['sometimes', 'nullable', 'string', 'max:255'],
             'contact_address'          => ['sometimes', 'required', new ValidAddress(requireFullAddress: !$this->asAction)],
             'delivery_address'         => ['sometimes', 'required', new ValidAddress(requireFullAddress: !$this->asAction)],
@@ -318,7 +338,7 @@ class StoreCustomer extends OrgAction
             'email_subscriptions.is_subscribed_to_basket_reminder'  => ['sometimes', 'boolean'],
             'email_subscriptions.is_subscribed_to_whatsapp_newsletter' => ['sometimes', 'boolean'],
             'traffic_sources'                                       => ['sometimes', 'nullable'],
-            'tax_number'                                            => ['sometimes', 'nullable', 'array'],
+            'tax_number'                                            => ['sometimes', 'nullable', 'array', CompanyIdLabels::spanishVatNumberRule(fn () => Country::find($this->get('contact_address.country_id'))?->code)],
             'is_re'                                                 => ['sometimes', 'boolean'],
 
 
@@ -335,6 +355,8 @@ class StoreCustomer extends OrgAction
             $rules['is_vip']             = ['sometimes', 'boolean'];
             $rules['as_organisation_id'] = ['sometimes', 'nullable', 'integer'];
             $rules['as_employee_id']     = ['sometimes', 'nullable', 'integer'];
+            $rules['identity_document_number'] = ['sometimes', 'nullable', 'string'];
+            $rules['tax_number']               = ['sometimes', 'nullable', 'array'];
 
             $rules['phone']           = ['sometimes', 'nullable', 'string', 'max:255'];
             $rules['email']           = [
@@ -381,7 +403,10 @@ class StoreCustomer extends OrgAction
     {
         $this->initialisationFromShop($shop, $request);
 
-        return $this->handle($shop, $this->validatedData);
+        $customer = $this->handle($shop, $this->validatedData);
+        VerifyCustomerDic::dispatchIfApplies($customer);
+
+        return $customer;
     }
 
     /**

@@ -9,6 +9,7 @@
 use App\Actions\UI\AikuPublic\BlogPosts;
 use App\Actions\UI\AikuPublic\IndexNotesInTypesense;
 use App\Actions\UI\AikuPublic\PingIndexNow;
+use App\Actions\UI\AikuPublic\ShowDoc;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
 
@@ -80,6 +81,7 @@ test('blog post renders markdown and structured data', function () {
 
 test('renamed slugs redirect permanently', function () {
     get($this->host.'/blog/an-mcp-server-for-a-whole-business')->assertRedirect(route('aiku-public.blog.show', 'rag-is-dead-give-the-model-the-tools'))->assertStatus(301);
+    get($this->host.'/docs/staff-chat-es')->assertRedirect(route('aiku-public.docs.show', 'verba-es'))->assertStatus(301);
 });
 
 test('unknown post is 404 and slug is validated', function () {
@@ -242,6 +244,8 @@ test('future-dated posts stay hidden until their date', function () {
     $path = resource_path("markdown/aiku-public/blog/{$slug}.md");
     File::partialMock()->shouldReceive('glob')->with(resource_path('markdown/aiku-public/blog/*.md'))->andReturn([$path]);
     File::shouldReceive('isFile')->with($path)->andReturnTrue();
+    File::shouldReceive('lastModified')->with($path)->andReturn(0);
+    File::shouldReceive('hash')->with($path)->andReturn($slug);
     File::shouldReceive('get')->with($path)->andReturn("---\ntitle: Scheduled\nsummary: Not yet\ndate: ".now()->addDays(3)->toDateString()."\ntags: test\n---\n\nSoon.\n");
 
     expect(BlogPosts::all()->pluck('slug'))->not->toContain($slug)
@@ -292,7 +296,7 @@ test('docs index and article render with layout nav', function () {
 
 test('a rendered doc page is cached until a doc file changes', function () {
     $slug = BlogPosts::all('docs')->first()['slug'];
-    $key  = 'aiku-public-doc:'.$slug.':'.BlogPosts::version('docs');
+    $key  = ShowDoc::cacheKey($slug);
     cache()->forget($key);
 
     $host = 'https://'.config('app.domain');
@@ -307,7 +311,21 @@ test('a rendered doc page is cached until a doc file changes', function () {
         ->and(get($host.'/docs/'.$slug)->assertOk()->getContent())->toBe($first);
 
     get($host.'/docs/does-not-exist')->assertNotFound();
-    expect(cache()->has('aiku-public-doc:does-not-exist:'.BlogPosts::version('docs')))->toBeFalse();
+    expect(cache()->has(ShowDoc::cacheKey('does-not-exist')))->toBeFalse();
+});
+
+test('doc caches survive a deploy that only gives the files new mtimes', function () {
+    $files   = File::glob(resource_path('markdown/aiku-public/docs').'/*.md');
+    $version = BlogPosts::version('docs');
+    BlogPosts::everything('docs');
+    $postsKey = 'aiku-public-posts:'.BlogPosts::contentHash($files);
+
+    touch($files[0], time() + 60);
+    clearstatcache();
+
+    expect(BlogPosts::version('docs'))->toBe($version)
+        ->and(cache()->has('aiku-public-posts:'.BlogPosts::contentHash($files)))->toBeTrue()
+        ->and('aiku-public-posts:'.BlogPosts::contentHash($files))->toBe($postsKey);
 });
 
 test('production docs render and paint the production island', function () {
@@ -357,7 +375,9 @@ test('helpFor matches grp routes to docs by longest prefix', function () {
         ->and(BlogPosts::helpFor('grp.org.procurement.org_partners.show.shopping_list.index')['title'])->toBe('Buying from a partner')
         ->and(BlogPosts::helpFor('grp.org.procurement.org_partners.index')['title'])->toBe('Ordering from a partner organisation')
         ->and(BlogPosts::helpFor('grp.org.shops.show.chat.reports')['url'])->toContain('/docs/customer-chat')
-        ->and(BlogPosts::helpFor('grp.chat.staff.show', 'sk')['url'])->toEndWith('/docs/staff-chat-sk')
+        ->and(BlogPosts::helpFor('grp.chat.staff.show', 'sk')['url'])->toEndWith('/docs/verba-verbations-and-v-ds-sk')
+        ->and(BlogPosts::helpFor('grp.chat.staff.calls.index')['url'])->toEndWith('/docs/verba-calls')
+        ->and(BlogPosts::helpFor('grp.chat.staff.reports')['url'])->toEndWith('/docs/verba')
         ->and(BlogPosts::helpFor('grp.profile.edit')['url'])->toContain('/docs/getting-notifications-on-your-computer-and-phone')
         ->and(BlogPosts::helpFor('grp.org.warehouses.show.inventory.org_stock_families.show.org_stocks.show.labels')['title'])->toBe('Making compliance labels')
         ->and(BlogPosts::helpFor('grp.org.procurement.agent_labels.index', 'zh-hans')['url'])->toEndWith('/docs/printing-labels-as-an-agent-zh-hans')
@@ -430,6 +450,10 @@ test('translation freshness is shown against the English source date', function 
     File::partialMock()->shouldReceive('glob')->with(resource_path('markdown/aiku-public/docs/*.md'))->andReturn([$englishPath, $translationPath]);
     File::shouldReceive('isFile')->with($englishPath)->andReturnTrue();
     File::shouldReceive('isFile')->with($translationPath)->andReturnTrue();
+    File::shouldReceive('lastModified')->with($englishPath)->andReturn(0);
+    File::shouldReceive('lastModified')->with($translationPath)->andReturn(0);
+    File::shouldReceive('hash')->with($englishPath)->andReturn($slug.$sourceDate);
+    File::shouldReceive('hash')->with($translationPath)->andReturn($slug.$sourceDate.'-id');
     File::shouldReceive('get')->with($englishPath)->andReturn("---\ntitle: English guide\nsummary: Test guide\ndate: 2026-01-02\ncategory: production\n---\nEnglish body\n");
     File::shouldReceive('get')->with($translationPath)->andReturn("---\ntitle: Panduan\nsummary: Test guide\ndate: 2026-01-03\nsource_date: {$sourceDate}\ncategory: production\n---\nIndonesian body\n");
     $this->travelTo(\Illuminate\Support\Carbon::parse('2026-01-10'));
@@ -451,6 +475,7 @@ test('help falls back to English when the requested translation is missing', fun
     $path = resource_path("markdown/aiku-public/docs/{$slug}.md");
     File::partialMock()->shouldReceive('glob')->with(resource_path('markdown/aiku-public/docs/*.md'))->andReturn([$path]);
     File::shouldReceive('lastModified')->with($path)->andReturn(0);
+    File::shouldReceive('hash')->with($path)->andReturn($slug);
     File::shouldReceive('get')->with($path)->andReturn("---\ntitle: English guide\nsummary: Test guide\ndate: 2026-01-02\nhelp_routes: grp.fixture.\n---\nEnglish body\n");
     $this->travelTo(\Illuminate\Support\Carbon::parse('2026-01-10'));
 

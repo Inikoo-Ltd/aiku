@@ -10,6 +10,7 @@ namespace App\Actions\Catalogue\Product\UI;
 
 use App\Actions\SupplyChain\SupplierProduct\UI\GetSupplierProductsShowcaseData;
 use App\Actions\Catalogue\Product\GetProductIncomingStock;
+use App\Actions\Dispatching\CrossDispatch\ResolveCrossDispatch;
 use App\Actions\Traits\Authorisations\WithShopPpcPermissions;
 use App\Actions\Traits\HasBucketImages;
 use App\Actions\Traits\WithSearchInWebsiteAvailabilityChecklist;
@@ -23,6 +24,8 @@ use App\Enums\Web\Webpage\WebpageStateEnum;
 use App\Http\Resources\Catalogue\ProductResource;
 use App\Http\Resources\Catalogue\TagsResource;
 use App\Models\Catalogue\Product;
+use App\Models\SysAdmin\Organisation;
+use App\Actions\Masters\MasterAsset\UI\GetMasterProductShowcase;
 use Lorisleiva\Actions\Concerns\AsObject;
 use App\Actions\Inventory\OrgStock\Json\GetOrgStocksInProduct;
 use App\Actions\Traits\HasBucketAttachment;
@@ -140,6 +143,49 @@ class GetProductShowcase
             ],
             'search_in_website_availability' => $product->webpage ? $this->getSearchInWebsiteAvailabilityChecklist($product) : null,
             'completeness'                 => $product->shop->type == ShopTypeEnum::EXTERNAL ? null : $this->getCompleteness($product),
+            'aromaPricing'                 => $this->getAromaPricing($product),
+        ];
+    }
+
+    /**
+     * Aromatics only: the master's cost and partner cards, with this product's own price and RRP, a link to the
+     * master's Pricing section for those who can edit masters and to its competitors.
+     *
+     * @return array<string, mixed>|null
+     */
+    private function getAromaPricing(Product $product): ?array
+    {
+        $masterProduct = $product->masterProduct;
+        if (!$masterProduct) {
+            return null;
+        }
+
+        $cards = GetMasterProductShowcase::make()->aromaPricingCards($masterProduct);
+        if (!$cards) {
+            return null;
+        }
+
+        $masterParameters = [
+            'masterShop'    => $masterProduct->masterShop->slug,
+            'masterProduct' => $masterProduct->slug,
+        ];
+
+        return [
+            ...$cards,
+            'editPricingRoute' => request()->user()?->authTo('masters.edit') ? [
+                'name'       => 'grp.masters.master_shops.show.master_products.edit',
+                'parameters' => [...$masterParameters, 'section' => 3],
+            ] : null,
+            'competitorsRoute' => [
+                'name'       => 'grp.masters.master_shops.show.master_products.show',
+                'parameters' => [...$masterParameters, 'tab' => 'competitors'],
+            ],
+            'product'          => [
+                'currency_code' => $product->currency->code,
+                'price'         => $product->price !== null ? (float) $product->price : null,
+                'rrp'           => $product->rrp !== null ? (float) $product->rrp : null,
+                'units'         => (float) $product->units,
+            ],
         ];
     }
 
@@ -181,6 +227,41 @@ class GetProductShowcase
                 'method'     => 'post',
             ] : null,
         ];
+    }
+
+    /**
+     * INI-485. What each warehouse the shop sells from could ship of the product as one whole line, after its margin.
+     * The product's available figure is the best of them, never their sum. Empty when the shop lists no other warehouse.
+     * Staff only: ShowProduct adds it, never handle(), which the customer's catalogue page also sends.
+     *
+     * @return array<int, array{name: string, is_home: bool, quantity: ?int, safety_margin: int}>
+     */
+    public function getStockByWarehouse(Product $product): array
+    {
+        $otherWarehouses = $product->shop->stockFromOtherWarehouses();
+        if (!$otherWarehouses) {
+            return [];
+        }
+
+        $resolver   = ResolveCrossDispatch::make();
+        $warehouses = [[
+            'name'          => $product->organisation->name,
+            'is_home'       => true,
+            'quantity'      => $product->homeAvailableQuantity(),
+            'safety_margin' => 0,
+        ]];
+        foreach ($otherWarehouses as $entry) {
+            if ($organisation = Organisation::find($entry['organisation_id'])) {
+                $warehouses[] = [
+                    'name'          => $organisation->name,
+                    'is_home'       => false,
+                    'quantity'      => $resolver->wholeProductsIn($product, $organisation, $entry['safety_margin']),
+                    'safety_margin' => $entry['safety_margin'],
+                ];
+            }
+        }
+
+        return $warehouses;
     }
 
     /**

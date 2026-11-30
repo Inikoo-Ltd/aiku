@@ -2149,6 +2149,24 @@ test('hydrate effective cost weights org costs by available stock', function () 
         ->toBe(round(6 / 2 * 2 * $exchange, 4));
 });
 
+test('effective cost of a trade unit made in-house counts only its makers, never what partners paid them', function () {
+    $orgStock = fn (bool $made, array $costs) => new \App\Models\Inventory\OrgStock(['is_made_in_house' => $made, 'packed_in' => 1, ...$costs]);
+    $costing  = fn (array $orgStocks) => MasterAssetHydrateEffectiveCost::costingOrgStocks(collect($orgStocks))->all();
+
+    $maker     = $orgStock(true, ['lpp_per_sku' => 4.10]);
+    $partner   = $orgStock(false, ['lpp_per_sku' => 7.72]);
+    $placeholder = $orgStock(true, ['sku_value' => 1]);
+    $dearer      = $orgStock(true, ['lpp_per_sku' => 9]);
+    $tooCheap    = $orgStock(true, ['lpp_per_sku' => 0.5]);
+
+    expect($costing([$maker, $partner]))->toBe([$maker])
+        ->and($costing([$partner]))->toBe([$partner])
+        ->and($costing([$maker]))->toBe([$maker])
+        ->and($costing([$placeholder, $partner]))->toBe([$placeholder, $partner])
+        ->and($costing([$dearer, $partner]))->toBe([$dearer, $partner])
+        ->and($costing([$tooCheap, $partner]))->toBe([$tooCheap, $partner]);
+});
+
 test('effective cost hydrator is scheduled nightly and queued low-priority', function () {
     expect(\App\Actions\Masters\MasterAsset\Hydrators\MasterAssetHydrateEffectiveCost::make()->jobQueue)
         ->toBe('low-priority');

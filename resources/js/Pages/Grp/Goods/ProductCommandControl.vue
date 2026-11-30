@@ -18,16 +18,18 @@ import { ctrans } from "@/Composables/useTrans"
 import { routeType } from "@/types/route"
 import Select from "primevue/select"
 import InputText from "primevue/inputtext"
+import ToggleSwitch from "primevue/toggleswitch"
 import Popover from "primevue/popover"
 import Table from "@/Components/Table/Table.vue"
 import PillFilterBar from "@/Components/Utils/PillFilterBar.vue"
+import ZoomableImage from "@/Components/Utils/ZoomableImage.vue"
 import { useFormatTime } from "@/Composables/useFormatTime"
 
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { library } from "@fortawesome/fontawesome-svg-core"
-import { faSlidersH, faWarehouse, faBan, faExclamationTriangle, faBoxes, faPlug, faDownload, faThumbsDown, faTags } from "@fal"
+import { faSlidersH, faWarehouse, faBan, faExclamationTriangle, faBoxes, faPlug, faDownload, faThumbsDown, faTags, faIndustry } from "@fal"
 import { faCheckCircle, faPauseCircle, faTimesCircle, faExclamationCircle } from "@fas"
-library.add(faSlidersH, faWarehouse, faBan, faExclamationTriangle, faBoxes, faPlug, faDownload, faThumbsDown, faTags, faCheckCircle, faPauseCircle, faTimesCircle, faExclamationCircle)
+library.add(faSlidersH, faWarehouse, faBan, faExclamationTriangle, faBoxes, faPlug, faDownload, faThumbsDown, faTags, faIndustry, faCheckCircle, faPauseCircle, faTimesCircle, faExclamationCircle)
 
 type Condition = "ok" | "low" | "oos" | "ns" | "over" | "off" | "sell" | "hold" | "ret" | "dead"
 type Period = "30d" | "90d" | "quarter" | "year"
@@ -54,6 +56,8 @@ interface Row {
     slug: string
     code: string
     name: string | null
+    image_thumbnail: object | null
+    image_full: { original_url: string; download_url: string } | null
     family_code: string | null
     sales: number
     trend: number | null
@@ -103,9 +107,18 @@ interface Filters {
     condition: string | null
     state: string | null
     feedback: FeedbackLevel | null
+    supplier_country: string | null
+    no_stock: boolean
+    not_ordered_years: number | null
     search: string | null
     sort: string
     period: Period
+}
+
+interface SupplierCountryOption {
+    code: string
+    name: string
+    count: number
 }
 
 const props = defineProps<{
@@ -116,6 +129,7 @@ const props = defineProps<{
     can_edit: boolean
     organisations?: OrganisationMeta[]
     families?: string[]
+    supplier_countries?: SupplierCountryOption[]
     missing_rates?: string[]
     rates?: RateInfo[]
     period: Period
@@ -135,7 +149,6 @@ const props = defineProps<{
         suggestions: number
         price_requested: number
         price_requests: number
-        supplier_price_changed: number
         feedback_levels: Record<FeedbackLevel, number>
     }
     rows?: { data: Row[]; total: number }
@@ -145,7 +158,7 @@ const props = defineProps<{
     can_change_group?: boolean
 }>()
 
-const dashboardProps = ["queryBuilderProps", "built_at", "organisations", "families", "missing_rates", "rates", "kpis", "rows", "pagination", "editable_organisations", "can_change_group", "filters", "period"]
+const dashboardProps = ["queryBuilderProps", "built_at", "organisations", "families", "supplier_countries", "missing_rates", "rates", "kpis", "rows", "pagination", "editable_organisations", "can_change_group", "filters", "period"]
 
 const conditions: Record<Condition, { label: string; tooltip: string; class: string }> = {
     ok: { label: ctrans("OK"), tooltip: ctrans("Covered"), class: "bg-green-50 text-green-700" },
@@ -194,8 +207,7 @@ const conditionFilters = computed(() => [
     { value: "hold", label: ctrans("On hold") },
     { value: "ok", label: ctrans("OK") },
     { value: "suggested", label: ctrans("Suggested to discontinue") },
-    { value: "price_request", label: props.kpis?.price_requested ? ctrans("Price request from agent (:count)", { count: props.kpis.price_requested }) : ctrans("Price request from agent") },
-    { value: "supplier_price_change", label: props.kpis?.supplier_price_changed ? ctrans("Price or MOQ request pending approval (:count)", { count: props.kpis.supplier_price_changed }) : ctrans("Price or MOQ request pending approval") },
+    { value: "price_request", label: props.kpis?.price_requested ? ctrans("Price or MOQ change waiting for answer, from agent or supplier (:count)", { count: props.kpis.price_requested }) : ctrans("Price or MOQ change waiting for answer, from agent or supplier") },
 ])
 
 const filterState = reactive({ ...props.filters })
@@ -227,13 +239,26 @@ onUnmounted(() => {
     stopFinish?.()
 })
 
-function load(changes: Partial<Filters> = {}, page = 1): void {
-    Object.assign(filterState, changes)
+function filterParams(): Record<string, string | number> {
     const params: Record<string, string | number> = {}
     for (const [key, value] of Object.entries(filterState)) {
-        if (value !== null && value !== "" && !(key === "sort" && value === "-sales") && !(key === "period" && value === "90d")) {
-            params[key] = value
+        if (value === null || value === "" || value === false) {
+            continue
         }
+        params[key] = value === true ? 1 : value
+    }
+
+    return params
+}
+
+function load(changes: Partial<Filters> = {}, page = 1): void {
+    Object.assign(filterState, changes)
+    const params = filterParams()
+    if (params.sort === "-sales") {
+        delete params.sort
+    }
+    if (params.period === "90d") {
+        delete params.period
     }
     if (page > 1) {
         params.page = page
@@ -247,7 +272,7 @@ function load(changes: Partial<Filters> = {}, page = 1): void {
 }
 
 function reset(): void {
-    load({ organisation: null, family: null, condition: null, state: null, feedback: null, search: null, sort: "-sales", period: "90d" })
+    load({ organisation: null, family: null, condition: null, state: null, feedback: null, supplier_country: null, no_stock: false, not_ordered_years: null, search: null, sort: "-sales", period: "90d" })
 }
 
 function toggleCondition(condition: string): void {
@@ -352,17 +377,11 @@ function suggestionSummary(times: number, people: number): string {
 }
 
 const hasFilters = computed(() =>
-    ["organisation", "family", "condition", "state", "feedback", "search"].some((key) => props.filters[key as keyof Filters])
+    ["organisation", "family", "condition", "state", "feedback", "supplier_country", "no_stock", "not_ordered_years", "search"].some((key) => props.filters[key as keyof Filters])
 )
 
 function exportCsv(): void {
-    const params: Record<string, string> = {}
-    for (const [key, value] of Object.entries(filterState)) {
-        if (value !== null && value !== "") {
-            params[key] = value as string
-        }
-    }
-    window.location.href = route("grp.goods.export", params)
+    window.location.href = route("grp.goods.export", filterParams())
 }
 
 const money = (amount: number | null, compact = false): string =>
@@ -502,6 +521,15 @@ const fieldClass = "[&.p-focus]:!border-[var(--app-accent)] focus:!border-[var(-
 
 const filterSelectPt = { label: { class: "!text-sm" } }
 
+const supplierCountryOptions = computed(() =>
+    (props.supplier_countries ?? []).map((country) => ({ value: country.code, label: `${country.name} (${country.count})` }))
+)
+
+const notOrderedYearsOptions = [1, 2, 3, 4, 5].map((years) => ({
+    value: years,
+    label: years === 1 ? ctrans("Not ordered in 1 year") : ctrans("Not ordered in :years years", { years }),
+}))
+
 const rowSelectPt = {
     label: { class: "!text-xs" },
     option: ({ context }: { context: { disabled: boolean } }) => ({
@@ -606,7 +634,11 @@ function openPriceRequestsFromDrawer(row: Row): void {
 }
 
 function priceRequestLabel(count: number): string {
-    return count === 1 ? ctrans("1 price request") : ctrans(":count price requests", { count })
+    return count === 1 ? ctrans("1 agent price request") : ctrans(":count agent price requests", { count })
+}
+
+function supplierPriceChangeLabel(count: number): string {
+    return count === 1 ? ctrans("1 supplier price change") : ctrans(":count supplier price changes", { count })
 }
 </script>
 
@@ -735,6 +767,43 @@ function priceRequestLabel(count: number): string {
             :disabled="loading"
             @change="load()"
         />
+        <Select
+            v-model="filterState.supplier_country"
+            :options="supplierCountryOptions"
+            optionLabel="label"
+            optionValue="value"
+            filter
+            showClear
+            class="w-48"
+            :class="fieldClass"
+            :pt="filterSelectPt"
+            :placeholder="ctrans('Any supplier country')"
+            :aria-label="ctrans('Supplier country')"
+            :disabled="loading || !supplier_countries"
+            @change="load()"
+        />
+        <Select
+            v-model="filterState.not_ordered_years"
+            v-tooltip="ctrans('No purchase order or stock delivery from a supplier in this time, or never ordered')"
+            :options="notOrderedYearsOptions"
+            optionLabel="label"
+            optionValue="value"
+            showClear
+            class="w-52"
+            :class="fieldClass"
+            :pt="filterSelectPt"
+            :placeholder="ctrans('Any last order')"
+            :aria-label="ctrans('Last ordered from supplier')"
+            :disabled="loading"
+            @change="load()"
+        />
+        <label
+            v-tooltip="ctrans('Nothing in the warehouse and nothing on the way')"
+            class="flex cursor-pointer items-center gap-2 rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm text-gray-700"
+        >
+            <ToggleSwitch v-model="filterState.no_stock" :disabled="loading" :aria-label="ctrans('No stock')" @update:modelValue="load()" />
+            {{ ctrans("No stock") }}
+        </label>
         <InputText
             v-model="filterState.search"
             type="search"
@@ -851,6 +920,9 @@ function priceRequestLabel(count: number): string {
             :isParentLoading="loading"
             @onSelectRow="onSelectRow"
         >
+            <template #cell(image_thumbnail)="{ item: row }">
+                <ZoomableImage :src="row.image_thumbnail" :full="row.image_full" :alt="row.code" class="h-10 w-10" />
+            </template>
             <template #cell(code)="{ item: row }">
                 <button type="button" class="group grid w-full max-w-[40rem] grid-cols-[6.5rem_minmax(0,1fr)] items-baseline gap-x-2 text-left" :title="`${row.code} — ${row.name ?? ''}${row.family_code ? ' (' + row.family_code + ')' : ''}`" @click="openDrawer(row)">
                     <span class="truncate font-medium text-gray-900 group-hover:underline">{{ row.code }}</span>
@@ -931,7 +1003,17 @@ function priceRequestLabel(count: number): string {
                         {{ priceRequestLabel(row.price_requests) }}
                     </button>
                     <button
-                        v-else
+                        v-if="row.supplier_price_changes > 0"
+                        v-tooltip="ctrans('The supplier proposes a new price or MOQ. Click to accept or reject it, and to change the selling price and RRP')"
+                        type="button"
+                        class="flex items-center gap-1 whitespace-nowrap rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-amber-700 hover:bg-amber-200"
+                        @click="openPriceRequests(row)"
+                    >
+                        <FontAwesomeIcon :icon="['fal', 'industry']" fixed-width aria-hidden="true" />
+                        {{ supplierPriceChangeLabel(row.supplier_price_changes) }}
+                    </button>
+                    <button
+                        v-if="!row.price_requests && !row.supplier_price_changes"
                         v-tooltip="ctrans('Change the selling price and RRP')"
                         type="button"
                         class="rounded p-1 text-gray-400 transition-colors hover:bg-[var(--app-accent-soft)] hover:text-[var(--app-accent)]"
@@ -1089,7 +1171,10 @@ function priceRequestLabel(count: number): string {
                 <span v-if="drawerRow.price_requests > 0" class="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-amber-700">
                     {{ priceRequestLabel(drawerRow.price_requests) }}
                 </span>
-                <Button type="tertiary" size="xs" class="ml-auto" :label="drawerRow.price_requests > 0 ? ctrans('Answer and change prices') : ctrans('Change prices')" @click="openPriceRequestsFromDrawer(drawerRow)">
+                <span v-if="drawerRow.supplier_price_changes > 0" class="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-amber-700">
+                    {{ supplierPriceChangeLabel(drawerRow.supplier_price_changes) }}
+                </span>
+                <Button type="tertiary" size="xs" class="ml-auto" :label="drawerRow.price_requests > 0 || drawerRow.supplier_price_changes > 0 ? ctrans('Answer and change prices') : ctrans('Change prices')" @click="openPriceRequestsFromDrawer(drawerRow)">
                     <template #icon>
                         <FontAwesomeIcon :icon="['fal', 'tags']" class="text-[var(--app-accent)]" fixed-width aria-hidden="true" />
                     </template>

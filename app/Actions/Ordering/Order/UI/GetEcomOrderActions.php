@@ -8,6 +8,8 @@
 
 namespace App\Actions\Ordering\Order\UI;
 
+use App\Actions\Ordering\Order\UpdateState\CancelOrder;
+use App\Actions\Ordering\Order\UpdateState\SendOrderToWarehouse;
 use App\Actions\CRM\CustomerClaim\GetCustomerClaimSettings;
 use App\Enums\Dispatching\DeliveryNote\DeliveryNoteStateEnum;
 use App\Enums\Dispatching\DeliveryNote\DeliveryNoteTypeEnum;
@@ -19,11 +21,42 @@ use App\Actions\Ordering\Order\StoreOrder;
 use App\Actions\Ordering\Order\UpdateOrderIsShippingTBC;
 use App\Models\Dispatching\DeliveryNote;
 use App\Models\Ordering\Order;
+use Illuminate\Support\Arr;
 use Lorisleiva\Actions\Concerns\AsObject;
 
 class GetEcomOrderActions
 {
     use AsObject;
+
+    /** HELP-4961: the office keeps a submitted order out of the warehouse until it presses Send to warehouse */
+    public static function doNotPickAction(Order $order): array
+    {
+        $doNotPick = (bool)Arr::get($order->data, 'do_not_pick');
+        if ($doNotPick && SendOrderToWarehouse::heldReason($order->private_warehouse_note)) {
+            return [];
+        }
+
+        return [
+            'type'    => 'button',
+            'style'   => 'tertiary',
+            'icon'    => $doNotPick ? 'fal fa-hand-paper' : 'fal fa-ban',
+            'key'     => 'do-not-pick',
+            'label'   => $doNotPick ? __('Allow picking') : __('Do not pick'),
+            'tooltip' => $doNotPick
+                ? __('The order goes to the warehouse as usual once it is paid')
+                : __('The order waits for the office even when it is paid, until someone presses Send to warehouse'),
+            'route'   => [
+                'method'     => 'patch',
+                'name'       => 'grp.models.order.update',
+                'parameters' => [
+                    'order' => $order->id,
+                ],
+                'body'       => [
+                    'do_not_pick' => !$doNotPick,
+                ],
+            ],
+        ];
+    }
 
     public function handle(Order $order, $canEdit = false): array
     {
@@ -134,6 +167,7 @@ class GetEcomOrderActions
                 ],
                 OrderStateEnum::SUBMITTED => [
                     ...$sendWithoutAnAddress,
+                    self::doNotPickAction($order),
                     [
                         'type'   => 'buttonGroup',
                         'key'    => 'upload-add',
@@ -226,7 +260,7 @@ class GetEcomOrderActions
                 ],
                 OrderStateEnum::FINALISED => [
 
-                    $order->invoices->count() == 0 ?
+                    $order->invoices->count() == 0 && !$order->sharedBillingInvoice() ?
                         [
                             'type'    => 'button',
                             'style'   => '',
@@ -245,7 +279,7 @@ class GetEcomOrderActions
 
                 OrderStateEnum::DISPATCHED => [
 
-                    $order->invoices->count() == 0 ?
+                    $order->invoices->count() == 0 && !$order->sharedBillingInvoice() ?
                         [
                             'type'    => 'button',
                             'style'   => '',
@@ -330,11 +364,13 @@ class GetEcomOrderActions
                         'type'                 => 'button',
                         'style'                => 'cancel',
                         'key'                  => 'cancel',
-                        'tooltip'              => __("Cancel the order. If payment has already been made, the amount will be credited to the customer's balance"),
+                        'tooltip'              => __("Cancel the order. Money already paid goes back as the shop's refund setting says: to the card, or to the customer's balance"),
                         'icon'                 => 'fas fa-skull',
                         'label'                => __('Cancel'),
                         'cancellation_reasons' => OrderCancellationReasonEnum::staffOptions(),
                         'is_paid'              => $order->payment_amount > 0,
+                        'refund_to_card'       => $order->payment_amount > 0 && CancelOrder::isRefundToCard($order),
+                        'can_refund_to_card'   => $order->payment_amount > 0 && CancelOrder::hasCardRefundableByApi($order),
                         'route'                => [
                             'method'     => 'patch',
                             'name'       => 'grp.models.order.state.cancelled',

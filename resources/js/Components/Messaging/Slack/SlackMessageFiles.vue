@@ -14,6 +14,7 @@ export interface SlackMessageFile {
     note: string | null
     is_image: boolean
     opens_in_tab: boolean
+    audio_type?: string | null
     url: string | null
     thumbnail_url: string | null
     external_url: string | null
@@ -28,10 +29,13 @@ import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { ctrans } from "@/Composables/useTrans"
 import { formatBytes } from "@/Composables/useUploadLimits"
 import TicketAttachmentPreview, { attachmentIconFor } from "@/Components/Tickets/TicketAttachmentPreview.vue"
+import VoiceMessage from "@/Components/Messaging/VoiceMessage.vue"
 
 library.add(faDownload, faExternalLink, faFile)
 
-const props = defineProps<{ files: SlackMessageFile[] }>()
+const props = defineProps<{ files: SlackMessageFile[]; voiceListened?: boolean }>()
+
+const emit = defineEmits<{ (e: "voicePlay"): void }>()
 
 const brokenThumbnails = ref<string[]>([])
 const previewIndex = ref<number | null>(null)
@@ -64,8 +68,9 @@ const iconOf = (file: SlackMessageFile) => attachmentIconFor({ name: file.name, 
 
         <div v-if="others.length" class="flex flex-wrap gap-1.5">
             <template v-for="(file, index) in others" :key="(file.id ?? file.name) + index">
+                <VoiceMessage v-if="file.state === 'ready' && file.url && file.audio_type" :url="file.url" :type="file.audio_type" :listened="voiceListened" class="text-gray-700" @play="emit('voicePlay')" />
                 <a
-                    v-if="file.state === 'ready' && file.url"
+                    v-else-if="file.state === 'ready' && file.url"
                     :href="file.url"
                     :download="file.opens_in_tab ? undefined : file.name"
                     :target="file.opens_in_tab ? '_blank' : undefined"

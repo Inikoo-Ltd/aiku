@@ -6,6 +6,7 @@
  */
 
 import { routeType } from "@/types/route"
+import { SupplierOptionFields } from "@/types/supplier"
 
 export interface CopyProducts {
 	agent_id: number
@@ -16,11 +17,9 @@ export interface CopyProducts {
 	can_make_preferred: boolean
 }
 
-export interface CopyTarget {
+export interface CopyTarget extends SupplierOptionFields {
 	id: number
 	agent_id: number
 	label: string
 	number_products: number
-	company_name: string | null
-	contact_name: string | null
 }

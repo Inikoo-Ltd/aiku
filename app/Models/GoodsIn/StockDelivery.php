@@ -8,6 +8,7 @@
 
 namespace App\Models\GoodsIn;
 
+use App\Models\Traits\BroadcastsMobileRecordChanges;
 use App\Models\SupplyChain\Agent;
 use App\Models\SupplyChain\AgentInvoice;
 use App\Models\SupplyChain\SupplierInvoice;
@@ -65,6 +66,7 @@ use Spatie\Sluggable\SlugOptions;
  * @property \Illuminate\Support\Carbon|null $checked_at
  * @property \Illuminate\Support\Carbon|null $placed_at
  * @property \Illuminate\Support\Carbon|null $cancelled_at
+ * @property int|null $cancelled_by_user_id
  * @property \Illuminate\Support\Carbon|null $not_received_at
  * @property int|null $agent_id
  * @property int|null $supplier_id
@@ -130,6 +132,7 @@ use Spatie\Sluggable\SlugOptions;
  */
 class StockDelivery extends Model implements HasMedia, Auditable
 {
+    use BroadcastsMobileRecordChanges;
     use SoftDeletes;
     use HasAddress;
     use HasAddresses;
@@ -530,10 +533,6 @@ class StockDelivery extends Model implements HasMedia, Auditable
             ->withTimestamps();
     }
 
-    public function depositApplications(): HasMany
-    {
-        return $this->hasMany(StockDeliveryDepositApplication::class);
-    }
 
     public function parent(): MorphTo
     {

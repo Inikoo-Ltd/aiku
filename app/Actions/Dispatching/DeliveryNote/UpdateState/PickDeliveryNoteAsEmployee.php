@@ -21,6 +21,7 @@ use App\Models\Dispatching\DeliveryNote;
 use App\Models\SysAdmin\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Redirect;
+use Illuminate\Support\Facades\DB;
 use Lorisleiva\Actions\ActionRequest;
 
 class PickDeliveryNoteAsEmployee extends OrgAction
@@ -28,26 +29,31 @@ class PickDeliveryNoteAsEmployee extends OrgAction
     use WithDeliveryNoteWorkAuthorisation;
     use WithActionUpdate;
     use HasDeliveryNoteHydrators;
+    use WithCancelledMeanwhileGuard;
 
     private DeliveryNote $deliveryNote;
 
     public function handle(DeliveryNote $deliveryNote, User $user): DeliveryNote
     {
         $oldState = $deliveryNote->state;
-        $deliveryNote = UpdateDeliveryNote::make()->action($deliveryNote, [
-            'picker_user_id' => $user->id,
-        ]);
+        $deliveryNote = DB::transaction(function () use ($deliveryNote, $user) {
+            $this->ensureNotCancelledMeanwhile($deliveryNote);
 
-        data_set($modelData, 'handling_at', now());
-        data_set($modelData, 'state', DeliveryNoteStateEnum::HANDLING->value);
-
-        foreach ($deliveryNote->deliveryNoteItems as $item) {
-            UpdateDeliveryNoteItem::make()->action($item, [
-                'state' => DeliveryNoteItemStateEnum::HANDLING->value
+            $deliveryNote = UpdateDeliveryNote::make()->action($deliveryNote, [
+                'picker_user_id' => $user->id,
             ]);
-        }
 
-        $deliveryNote = $this->update($deliveryNote, $modelData);
+            data_set($modelData, 'handling_at', now());
+            data_set($modelData, 'state', DeliveryNoteStateEnum::HANDLING->value);
+
+            foreach ($deliveryNote->deliveryNoteItems as $item) {
+                UpdateDeliveryNoteItem::make()->action($item, [
+                    'state' => DeliveryNoteItemStateEnum::HANDLING->value
+                ]);
+            }
+
+            return $this->update($deliveryNote, $modelData);
+        });
 
         $this->deliveryNoteHandlingHydrators($deliveryNote, $oldState);
         $this->deliveryNoteHandlingHydrators($deliveryNote, DeliveryNoteStateEnum::HANDLING);

@@ -19,4 +19,5 @@ enum ShoppingAssistantEntryPointEnum: string
     case CHAT = 'chat';
     case COMMAND = 'command';
     case PANEL = 'panel';
+    case WHATSAPP = 'whatsapp';
 }

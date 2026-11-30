@@ -139,6 +139,11 @@ class AppServiceProvider extends ServiceProvider
 
         Event::listen(fn (Audited $event) => BroadcastPurchaseOrderLastEdited::fromAudited($event));
 
+        Event::listen(fn (\Illuminate\Auth\Events\Logout $event) => $event->user instanceof \App\Models\SysAdmin\User
+            ? \App\Models\Chat\StaffHelpGrant::where('helper_user_id', $event->user->id)->whereNull('ended_at')->get()
+                ->each(fn (\App\Models\Chat\StaffHelpGrant $grant) => $grant->end(\App\Models\Chat\StaffHelpGrant::HELPER_LOGGED_OUT))
+            : null);
+
         Event::listen(function (CommandStarting $event) {
             if (in_array($event->command, [
                 'fetch:orders',
@@ -257,7 +262,6 @@ class AppServiceProvider extends ServiceProvider
                 'ReturnItem'                       => 'App\Models\GoodsIn\ReturnItem',
 
                 // Goods In
-                'StockDeliveryDepositApplication'  => 'App\Models\GoodsIn\StockDeliveryDepositApplication',
                 'OrderReturn'                      => 'App\Models\GoodsIn\OrderReturn',
                 'Sowing'                           => 'App\Models\GoodsIn\Sowing',
                 'StockDelivery'                    => 'App\Models\GoodsIn\StockDelivery',
@@ -344,6 +348,7 @@ class AppServiceProvider extends ServiceProvider
                 'Tag'                              => 'App\Models\Helpers\Tag',
                 'Ticket'                           => 'App\Models\Helpers\Ticket',
                 'TicketComment'                    => 'App\Models\Helpers\TicketComment',
+                'TicketProject'                    => 'App\Models\Helpers\TicketProject',
                 'TaxNumber'                        => 'App\Models\Helpers\TaxNumber',
                 'Upload'                           => 'App\Models\Helpers\Upload',
                 'UploadRecord'                     => 'App\Models\Helpers\UploadRecord',
@@ -396,6 +401,7 @@ class AppServiceProvider extends ServiceProvider
                 'WhatsappSubscriber'               => 'App\Models\Comms\WhatsappSubscriber',
                 'MetaChatSession'                  => 'App\Models\Chat\MetaChatSession',
                 'ChatSession'                      => 'App\Models\Chat\ChatSession',
+                'SlackChannel'                     => 'App\Models\Chat\SlackChannel',
 
                 // Catalogue
                 'Subscription'                     => 'App\Models\Catalogue\Subscription',
@@ -447,7 +453,6 @@ class AppServiceProvider extends ServiceProvider
 
 
                 // Supply Chain
-                'AspoDeposit'                      => 'App\Models\SupplyChain\AspoDeposit',
                 'SupplierSubmission'               => 'App\Models\SupplyChain\SupplierSubmission',
                 'AgentSupplierPurchaseOrder'       => 'App\Models\SupplyChain\AgentSupplierPurchaseOrder',
                 'HistoricSupplierProduct'          => 'App\Models\SupplyChain\HistoricSupplierProduct',

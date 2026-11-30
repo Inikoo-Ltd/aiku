@@ -119,7 +119,6 @@ use App\Models\SysAdmin\Organisation;
 use App\Enums\SysAdmin\Organisation\OrganisationTypeEnum;
 use App\Actions\SysAdmin\Organisation\StoreOrganisation;
 use App\Models\GoodsIn\StockDelivery;
-use App\Models\Helpers\Currency;
 use App\Models\Inventory\OrgStock;
 use App\Models\GoodsIn\StockDeliveryItem;
 use App\Http\Resources\Procurement\StockDeliveryItemResource;
@@ -747,7 +746,7 @@ test('agent manager only sees their own agent organisation', function () {
     $subNavigation = collect($this->get(route('grp.org.agent.org_suppliers.show', [$organisation->slug, $orgSupplierOfAnotherOrganisation->supplier->slug]))->inertiaProps('pageHead.subNavigation'));
     expect($subNavigation->filter(fn ($item) => str_starts_with($item['route']['name'], 'grp.org.'))->map(fn ($item) => $item['route']['parameters']['organisation'] ?? $item['route']['parameters'][0])->unique()->values()->all())
         ->toBe([$organisation->slug])
-        ->and($subNavigation->firstWhere('label', __('Open purchase orders')))->toHaveKey('number');
+        ->and($subNavigation->firstWhere('label', __('Purchase Orders')))->toHaveKey('openNumber');
 
     $ownOrgAgent      = OrgAgent::where('agent_id', $this->agent->id)->where('organisation_id', '!=', $organisation->id)->firstOrFail();
     [$ownOrgSupplier] = createAgentOrgSupplierWithProduct($this, $ownOrgAgent);
@@ -1200,7 +1199,7 @@ test('a direct order owes no deposit, an order without deliveries follows its ow
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->where('stages.stages.0.current', true)
             ->where('stages.stages.1.reached', false)
-            ->where('stages.stages.1.not_required', true)
+            ->where('stages.stages.1.not_required', false)
             ->where('stages.stages.1.unpaid', false)
             ->where('stages.deposit.agrees', true));
     UpdatePurchaseOrder::make()->action($purchaseOrder->refresh(), ['deposit_amount' => 0]);
@@ -1568,6 +1567,41 @@ test('stages carry expected dates, late orders reach the weekly summary and agen
     );
 
     $purchaseOrder->updateQuietly(['state' => PurchaseOrderStateEnum::IN_PROCESS, 'created_at' => now(), 'submitted_at' => null, 'buyer_id' => null, 'deposit_paid_at' => null]);
+})->depends('create purchase order through an agent');
+
+test('an agent shipping a container tells each buyer once, listing their orders in it (HELP-4977)', function (PurchaseOrder $purchaseOrder) {
+    \Illuminate\Support\Facades\Notification::fake();
+    $agentUser  = User::where('username', 'agent-clerk')->firstOrFail();
+    $admin      = $this->adminGuest->getUser();
+    $otherBuyer = User::factory()->create(['group_id' => $this->group->id, 'status' => true]);
+    $copy       = fn (string $suffix, User $buyer) => tap($purchaseOrder->replicate(['source_id'])->fill([
+        'reference' => $purchaseOrder->reference.'-'.$suffix,
+        'slug'      => $purchaseOrder->slug.'-'.Str::lower($suffix).'-'.Str::lower(Str::random(4)),
+        'buyer_id'  => $buyer->id,
+    ]))->saveQuietly();
+
+    $orders        = [$copy('B', $admin), $copy('A', $admin), $copy('C', $otherBuyer)];
+    $stockDelivery = createStockDeliveryWithItems($this, 'H4977-'.Str::random(6), [1]);
+    $stockDelivery->purchaseOrders()->attach(collect($orders)->pluck('id'));
+
+    DispatchStockDelivery::make()->notifyBuyers($stockDelivery, $agentUser);
+
+    \Illuminate\Support\Facades\Notification::assertSentToTimes($admin, \App\Notifications\StockDeliveryDispatchedByAgentNotification::class, 1);
+    \Illuminate\Support\Facades\Notification::assertSentTo(
+        $admin,
+        \App\Notifications\StockDeliveryDispatchedByAgentNotification::class,
+        fn ($notification) => $notification->purchaseOrders->pluck('reference')->all() === [$orders[1]->reference, $orders[0]->reference]
+            && str_contains($notification->title(), $stockDelivery->reference)
+            && str_contains($notification->toMail($admin)->render(), $orders[1]->reference)
+    );
+    \Illuminate\Support\Facades\Notification::assertSentToTimes($otherBuyer, \App\Notifications\StockDeliveryDispatchedByAgentNotification::class, 1);
+    \Illuminate\Support\Facades\Notification::assertNotSentTo($admin, \App\Notifications\PurchaseOrderStageChangedByAgentNotification::class);
+
+    DispatchStockDelivery::make()->notifyBuyers($stockDelivery, $admin);
+    \Illuminate\Support\Facades\Notification::assertSentToTimes($otherBuyer, \App\Notifications\StockDeliveryDispatchedByAgentNotification::class, 1);
+
+    $stockDelivery->purchaseOrders()->detach();
+    collect($orders)->each->forceDelete();
 })->depends('create purchase order through an agent');
 
 test('a purchase order lists the compliance documents of its products, due by the arrival estimate less a buffer', function (PurchaseOrder $purchaseOrder) {
@@ -2101,7 +2135,7 @@ test('UI show agent purchase order', function (PurchaseOrder $purchaseOrder) {
         ->component('Procurement/PurchaseOrder')
         ->has('title')
         ->has('breadcrumbs')
-        ->has('deposits.list')
+        ->missing('deposits')
         ->has('box_stats.first_block.clean_handover')
         ->where('box_stats.first_block.orderer.via_agent.slug', $purchaseOrder->parent->orgAgent->slug)
         ->where('routes.updatePurchaseOrderRoute.name', 'grp.models.purchase-order.update'));
@@ -3555,48 +3589,6 @@ test('stock delivery from a confirmed agent order is created under the org agent
         ->and($orderTwo->stockDeliveries()->pluck('stock_deliveries.id')->all())->toBe([$deliveryOne->id]);
 });
 
-test('a stock delivery only takes the paid deposits of its own purchase orders in its own currency', function () {
-    [$orgSupplierOne, $orgSupplierProductOne] = createAgentOrgSupplierWithProduct($this);
-    [$orgSupplierTwo, $orgSupplierProductTwo] = createAgentOrgSupplierWithProduct($this);
-
-    $orderOne = createConfirmedAgentOrder($this, $orgSupplierOne, $orgSupplierProductOne, 0, 10);
-    $orderTwo = createConfirmedAgentOrder($this, $orgSupplierTwo, $orgSupplierProductTwo, 1, 20);
-
-    $delivery = StoreStockDeliveryFromPurchaseOrder::make()->action($orderOne->refresh());
-
-    $ownDeposit     = createPaidAspoDeposit($orderOne);
-    $otherOrderDeposit = createPaidAspoDeposit($orderTwo);
-    $otherCurrency  = Currency::where('id', '!=', $orderOne->currency_id)->firstOrFail();
-    $foreignDeposit = createPaidAspoDeposit($orderOne, ['currency_id' => $otherCurrency->id]);
-
-    expect($delivery->agent_id)->toBe($orderOne->agent_id)
-        ->and(offeredDepositIds($delivery))->toContain($ownDeposit->id)
-        ->and(offeredDepositIds($delivery))->not->toContain($otherOrderDeposit->id)
-        ->and(offeredDepositIds($delivery))->not->toContain($foreignDeposit->id);
-
-    foreach ([$otherOrderDeposit, $foreignDeposit] as $refused) {
-        expect(fn () => \App\Actions\GoodsIn\StockDelivery\ApplyStockDeliveryDeposit::make()->action($delivery->refresh(), [
-            'aspo_deposit_id' => $refused->id,
-            'amount'          => 10,
-        ]))->toThrow(ValidationException::class);
-    }
-
-    expect($delivery->depositApplications()->count())->toBe(0);
-
-    $application = \App\Actions\GoodsIn\StockDelivery\ApplyStockDeliveryDeposit::make()->action($delivery->refresh(), [
-        'aspo_deposit_id' => $ownDeposit->id,
-        'amount'          => 40,
-    ]);
-
-    expect((float) $application->amount)->toBe(40.0);
-
-    StoreStockDeliveryFromPurchaseOrder::make()->action($orderTwo->refresh(), ['stock_delivery_id' => $delivery->id]);
-
-    expect(offeredDepositIds($delivery->refresh()))->toContain($ownDeposit->id)
-        ->and(offeredDepositIds($delivery))->toContain($otherOrderDeposit->id)
-        ->and(offeredDepositIds($delivery))->not->toContain($foreignDeposit->id);
-});
-
 test('an agent order joining a stock delivery fills the fields still empty and keeps the ones already set', function () {
     [$orgSupplierOne, $orgSupplierProductOne] = createAgentOrgSupplierWithProduct($this);
     [$orgSupplierTwo, $orgSupplierProductTwo] = createAgentOrgSupplierWithProduct($this);
@@ -3693,7 +3685,6 @@ test('a money request asks an open order\'s advance by what was asked only, not 
         ->assertSessionHasNoErrors();
     $depositRequest = \App\Models\SupplyChain\DepositRequest::where('agent_id', $agent->id)->latest('id')->firstOrFail();
 
-    $this->patch(route('grp.models.deposit_request_item.mark_paid', $depositRequest->items()->firstOrFail()->id))->assertNotFound();
     $this->patch(route('grp.models.org_agent.agent_fee.update', $orgAgent->id), ['agent_fee_percentage' => 5])->assertSessionHasNoErrors();
     expect((float) $orgAgent->refresh()->agent_fee_percentage)->toBe(5.0);
 
@@ -3708,7 +3699,7 @@ test('a money request asks an open order\'s advance by what was asked only, not 
     $this->post(route('grp.models.deposit_request.pay', $depositRequest->id), ['date' => date('Y-m-d'), 'amount' => $advance, 'receipt' => $receipt()])->assertSessionHasNoErrors();
 
     $transfer = \App\Models\SupplyChain\AgentPayment::where('deposit_request_id', $depositRequest->id)->firstOrFail();
-    expect($depositRequest->refresh()->state)->toBe(\App\Enums\SupplyChain\AspoDeposit\DepositRequestStateEnum::SETTLED)
+    expect($depositRequest->refresh()->state)->toBe(\App\Enums\SupplyChain\DepositRequest\DepositRequestStateEnum::SETTLED)
         ->and($transfer->isRecordedByClient())->toBeTrue();
 
     actingAs($agentUser);
@@ -3717,7 +3708,7 @@ test('a money request asks an open order\'s advance by what was asked only, not 
 
     actingAs($clientUser);
     $this->delete(route('grp.models.agent_payment.delete', $transfer->id))->assertForbidden();
-    expect($depositRequest->refresh()->state)->toBe(\App\Enums\SupplyChain\AspoDeposit\DepositRequestStateEnum::SETTLED);
+    expect($depositRequest->refresh()->state)->toBe(\App\Enums\SupplyChain\DepositRequest\DepositRequestStateEnum::SETTLED);
 
     $walletLine = \App\Actions\SupplyChain\AgentPayment\StoreAgentLedgerEntry::make()->action($agent, ['organisation_id' => $client->id, 'type' => 'transfer_received', 'date' => date('Y-m-d'), 'amount' => 1, 'receipt' => \Illuminate\Http\UploadedFile::fake()->create('receipt.pdf', 10, 'application/pdf')]);
     $receipt    = \App\Models\Helpers\Media::findOrFail($walletLine->media_id);
@@ -3790,8 +3781,12 @@ test('an agent order the agent keeps a ledger for shows its goods, money request
             ->where('data.recently_paid.0.purchase_order', $order->reference)
             ->where('data.recently_paid.0.amount', fn ($amount) => (float) $amount === 30.0));
 
+    $this->get(route('grp.org.agent.accounting.dashboard', [$agentOrganisation->slug]).'/deposits')->assertNotFound();
+
     $this->get(route('grp.org.agent.purchase_orders.show', [$agentOrganisation->slug, $order->slug]))
-        ->assertInertia(fn (AssertableInertia $page) => $page->where('agent_money.requested', fn ($amount) => abs((float) $amount - $advance) < 0.001));
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('agent_money.requested', fn ($amount) => abs((float) $amount - $advance) < 0.001)
+            ->missing('deposits'));
 
     actingAs($this->adminGuest->getUser());
 });
@@ -4146,6 +4141,31 @@ test('the goods price request dialog shows the master product cost and margin at
         ->and($asked['new_price']['unit_cost'])->toEqual($newUnitCost)
         ->and($dialogAsset($asked)['cost'])->toEqual(round($effectiveCost, 2))
         ->and($dialogAsset($asked)['cost_at_new_price'])->toEqual($expectedCost);
+
+    $supplierProduct  = $line->supplierProduct;
+    $lastCostChange   = fn () => collect($dialog()['requests'])->firstWhere('id', $line->id)['last_cost_change'];
+    $supplierProduct->audits()->delete();
+    expect($lastCostChange())->toMatchArray(['changed_at' => null, 'old_cost' => null, 'new_cost' => null])
+        ->and($lastCostChange()['since'])->not->toBeNull();
+
+    $supplierAuditingWasDisabled = SupplierProduct::$auditingDisabled;
+    SupplierProduct::enableAuditing();
+    $oldSupplierCost = (float) $supplierProduct->cost;
+    UpdateSupplierProduct::make()->action($supplierProduct, ['cost' => $oldSupplierCost + 7]);
+    UpdateSupplierProduct::make()->action($supplierProduct->refresh(), ['name' => 'Renamed '.uniqid()]);
+    $changed = $lastCostChange();
+    expect($changed['changed_at'])->not->toBeNull()
+        ->and($changed['changed_after'])->toBeNull()
+        ->and($changed['old_cost'])->toEqual($oldSupplierCost)
+        ->and($changed['new_cost'])->toEqual($oldSupplierCost + 7);
+
+    $supplierProduct->refresh()->updateQuietly(['cost' => $oldSupplierCost + 9]);
+    $unrecorded = $lastCostChange();
+    expect($unrecorded['changed_at'])->toBeNull()
+        ->and($unrecorded['changed_after'])->not->toBeNull()
+        ->and($unrecorded['old_cost'])->toEqual($oldSupplierCost + 7)
+        ->and($unrecorded['new_cost'])->toEqual($oldSupplierCost + 9);
+    SupplierProduct::$auditingDisabled = $supplierAuditingWasDisabled;
 
     AnswerPurchaseOrderTransactionPriceChange::make()->action($line->refresh(), ['answer' => PurchaseOrderTransactionPriceQueryStateEnum::ACCEPTED->value]);
     $accepted = $dialog();

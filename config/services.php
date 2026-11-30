@@ -114,12 +114,23 @@ return [
         'client_id'       => env('SLACK_CLIENT_ID'),
         'client_secret'   => env('SLACK_CLIENT_SECRET'),
         'team_id'         => env('SLACK_TEAM_ID'),
-        'connect_redirect_path' => env('SLACK_CONNECT_REDIRECT_PATH', '/chat/staff/slack-connect/callback'),
+        'connect_redirect_path' => env('SLACK_CONNECT_REDIRECT_PATH', '/vx/slack-connect/callback'),
         'ticket_reaction' => env('SLACK_TICKET_REACTION', 'ticket'),
         'notifications' => [
             'bot_user_oauth_token' => env('SLACK_BOT_USER_OAUTH_TOKEN'),
             'channel'              => env('SLACK_CHANNEL', '#general'),
             'tickets_channel'      => env('SLACK_TICKETS_CHANNEL'),
+        ],
+        'other_workspaces' => [
+            [
+                'team_id'        => env('SLACK_AWA_TEAM_ID'),
+                'bot_token'      => env('SLACK_AWA_BOT_TOKEN'),
+                'signing_secret' => env('SLACK_AWA_SIGNING_SECRET'),
+                'client_id'      => env('SLACK_AWA_CLIENT_ID'),
+                'client_secret'  => env('SLACK_AWA_CLIENT_SECRET'),
+                'name_suffix'    => 'awa',
+                'name'           => 'AW Advantage',
+            ],
         ],
     ],
     // Atlassian Jira Service Desk (embedded widget)
@@ -165,6 +176,10 @@ return [
     'competitor_intel' => [
         'extraction_model' => env('COMPETITOR_INTEL_EXTRACTION_MODEL', 'anthropic/claude-sonnet-5.5'),
         'briefing_model' => env('COMPETITOR_INTEL_BRIEFING_MODEL', 'anthropic/claude-opus-5.5'),
+    ],
+    'financna_sprava' => [
+        'url'     => env('FINANCNA_SPRAVA_URL', 'https://iz.opendata.financnasprava.sk/api'),
+        'api_key' => env('FINANCNA_SPRAVA_API_KEY'),
     ],
     'softip' => [
         'url'             => env('SOFTIP_URL'),
@@ -232,6 +247,7 @@ return [
         'url'        => env('LIVEKIT_URL'),
         'api_key'    => env('LIVEKIT_API_KEY'),
         'api_secret' => env('LIVEKIT_API_SECRET'),
+        'recording'  => (bool) env('LIVEKIT_RECORDING', false),
     ],
 
     'sentry_issues_url' => env('SENTRY_ISSUES_URL', 'https://inikoo-ltd.sentry.io/issues/'),

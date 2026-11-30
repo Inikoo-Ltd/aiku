@@ -10,6 +10,7 @@ namespace App\Actions\Procurement\PurchaseOrder\UI;
 
 use App\Actions\GoodsIn\StockDelivery\StoreStockDeliveryFromPurchaseOrder;
 use App\Actions\Procurement\AgentGoodsReceipt\StoreAgentGoodsReceipt;
+use App\Actions\Procurement\AgentWarehouseStock\UI\IndexAgentProductsInProduction;
 use App\Actions\Procurement\PurchaseOrder\RecordPurchaseOrderHandedOverWhenReady;
 use App\Enums\GoodsIn\StockDelivery\StockDeliveryStateEnum;
 use App\Enums\Procurement\AgentGoodsReceipt\AgentGoodsReceiptStateEnum;
@@ -161,7 +162,8 @@ class GetPurchaseOrderStages
         $isDispatched = $deliveries->isEmpty()
             ? in_array(StockDeliveryStateEnum::tryFrom((string) $purchaseOrder->delivery_state?->value), self::SHIPPED_STATES)
             : $dispatched->isNotEmpty();
-        $dispatchedAt = $dispatched->pluck('dispatched_at')->filter()->min();
+        $dispatchedAt = $dispatched->pluck('dispatched_at')->filter()->min()
+            ?? ($purchaseOrder->isAgentOrder() ? null : $dispatched->pluck('received_at')->filter()->min());
         $sendsOnNextContainer = $purchaseOrder->choMode() === 'next_container';
         $onContainers         = $sendsOnNextContainer ? $this->allOnContainersAt($purchaseOrder) : null;
         $packedAt             = $sendsOnNextContainer ? $this->warehouseDates($purchaseOrder)['warehouse_packed_at'] : null;
@@ -237,6 +239,17 @@ class GetPurchaseOrderStages
         return $purchaseOrder->deposit_amount === null
             ? !$purchaseOrder->isAgentOrder()
             : (float) $purchaseOrder->deposit_amount == 0;
+    }
+
+    /**
+     * A submitted order straight to a supplier with no deposit set still waits for the terms to be agreed, so its
+     * deposit stage is not shown as not required until someone marks No deposit needed.
+     */
+    private function depositChoicePending(PurchaseOrder $purchaseOrder): bool
+    {
+        return $purchaseOrder->state === PurchaseOrderStateEnum::SUBMITTED
+            && $purchaseOrder->deposit_amount === null
+            && $purchaseOrder->deposit_paid_at === null;
     }
 
     /**
@@ -360,6 +373,7 @@ class GetPurchaseOrderStages
                 ? (int) Carbon::parse($expected[$stage->value]['date'])->diffInDays($today)
                 : 0,
             'deliveries'  => $stages[$stage->value]['deliveries'],
+            'received_lines' => $stage === Stage::IN_WAREHOUSE && $this->usesAgentWarehouse($purchaseOrder) ? $this->receivedLineCounts($purchaseOrder) : null,
             'note'        => match (true) {
                 $stage === Stage::SUBMITTED && (bool) $purchaseOrder->agent_reference => __('Agent\'s number: :number', ['number' => $purchaseOrder->agent_reference]),
                 $stage === Stage::DEPOSIT_PAID && ($paidByAgent = $this->paidByAgentNote($purchaseOrder)) !== null => $paidByAgent,
@@ -373,8 +387,9 @@ class GetPurchaseOrderStages
                 default => null,
             },
             'checks'      => $stage === Stage::READY ? $this->readyChecks($purchaseOrder) : null,
-            'not_required' => $stage === Stage::DEPOSIT_PAID && $this->depositNotRequired($purchaseOrder),
+            'not_required' => $stage === Stage::DEPOSIT_PAID && $this->depositNotRequired($purchaseOrder) && !$this->depositChoicePending($purchaseOrder),
             'unpaid'       => $stage === Stage::DEPOSIT_PAID && $stages[$stage->value]['reached'] && $purchaseOrder->deposit_paid_at === null && !$this->depositNotRequired($purchaseOrder),
+            'deposit_request' => $stage === Stage::DEPOSIT_PAID ? $this->pendingSupplierDepositRequest($purchaseOrder) : null,
             'steps'       => collect($steps[$stage->value] ?? [])->map(fn (array $step) => [
                 'key'   => $step['key'],
                 'label' => $step['label'],
@@ -423,6 +438,26 @@ class GetPurchaseOrderStages
                     'blocked'     => $this->blockedReason($purchaseOrder, $stage, $stages),
                 ])->values()->all(),
         ])->all();
+    }
+
+    /**
+     * The deposit the supplier asked for from its portal, while it is still not paid.
+     *
+     * @return array{percentage: int|float, amount: float, currency_code: string|null, requested_at: string|null}|null
+     */
+    private function pendingSupplierDepositRequest(PurchaseOrder $purchaseOrder): ?array
+    {
+        $request = Arr::get($purchaseOrder->data ?? [], 'supplier_deposit_request');
+        if (!$request || $purchaseOrder->deposit_paid_at !== null || $purchaseOrder->isDepositPaid()) {
+            return null;
+        }
+
+        return [
+            'percentage'    => $request['percentage'],
+            'amount'        => (float) $request['amount'],
+            'currency_code' => $purchaseOrder->currency?->code,
+            'requested_at'  => $request['requested_at'] ?? null,
+        ];
     }
 
     /**
@@ -675,6 +710,36 @@ class GetPurchaseOrderStages
     /**
      * @return array{warehouse_arrived_at: ?Carbon, warehouse_checked_at: ?Carbon, warehouse_packed_at: ?Carbon}
      */
+    /**
+     * How much of the order the agent warehouse has accepted, by quantity and by lines received in full, so a stage
+     * reached by a first receipt still shows what is missing.
+     *
+     * @return array{received: int, total: int, quantity_received: float, quantity_ordered: float}|null
+     */
+    private function receivedLineCounts(PurchaseOrder $purchaseOrder): ?array
+    {
+        $lines = $purchaseOrder->purchaseOrderTransactions()
+            ->leftJoinSub(IndexAgentProductsInProduction::receivedLines(), 'received_lines', 'received_lines.purchase_order_transaction_id', 'purchase_order_transactions.id')
+            ->whereNotNull('purchase_order_transactions.supplier_product_id')
+            ->whereIn('purchase_order_transactions.state', [PurchaseOrderTransactionStateEnum::SUBMITTED, PurchaseOrderTransactionStateEnum::CONFIRMED])
+            ->selectRaw('count(*) as total')
+            ->selectRaw('count(*) filter (where purchase_order_transactions.quantity_ordered <= coalesce(received_lines.quantity_accepted, 0)) as received')
+            ->selectRaw('sum(least(coalesce(received_lines.quantity_accepted, 0), purchase_order_transactions.quantity_ordered)) as quantity_received')
+            ->selectRaw('sum(purchase_order_transactions.quantity_ordered) as quantity_ordered')
+            ->first();
+
+        if (!$lines || (int) $lines->total === 0) {
+            return null;
+        }
+
+        return [
+            'received'          => (int) $lines->received,
+            'total'             => (int) $lines->total,
+            'quantity_received' => (float) $lines->quantity_received,
+            'quantity_ordered'  => (float) $lines->quantity_ordered,
+        ];
+    }
+
     private function warehouseDates(PurchaseOrder $purchaseOrder): array
     {
         return $this->warehouseDates[$purchaseOrder->id] ??= $this->computeWarehouseDates($purchaseOrder);

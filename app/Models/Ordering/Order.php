@@ -513,13 +513,21 @@ class Order extends Model implements HasMedia, Auditable
         ])->first();
     }
 
+    /**
+     * INI-484 C3. Cancelled notes go nowhere and are left out when the order has others, so an order whose home note
+     * was cancelled for one shipped from another company's warehouse is undone with the right on that note alone.
+     */
     public function canBeUndispatchedBy(User $user): bool
     {
-        if ($this->deliveryNotes->isEmpty()) {
+        $deliveryNotes = $this->deliveryNotes->reject(fn (DeliveryNote $deliveryNote) => $deliveryNote->state === DeliveryNoteStateEnum::CANCELLED);
+        if ($deliveryNotes->isEmpty()) {
+            $deliveryNotes = $this->deliveryNotes;
+        }
+        if ($deliveryNotes->isEmpty()) {
             return $user->authTo("org-admin.$this->organisation_id");
         }
 
-        return $this->deliveryNotes->every(fn (DeliveryNote $deliveryNote) => $deliveryNote->canBeUndispatchedBy($user));
+        return $deliveryNotes->every(fn (DeliveryNote $deliveryNote) => $deliveryNote->canBeUndispatchedBy($user));
     }
 
     public function payments(): MorphToMany
@@ -598,7 +606,7 @@ class Order extends Model implements HasMedia, Auditable
             return __('billing address');
         }
 
-        if (!$this->collection_address_id && !$this->deliveryAddress?->hasAnyLine()) {
+        if (!$this->collection_address_id && (!$this->deliveryAddress?->hasAnyLine() || !$this->deliveryAddress->country_code)) {
             return __('delivery address');
         }
 

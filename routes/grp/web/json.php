@@ -150,6 +150,7 @@ use App\Actions\Procurement\OrgSupplierProducts\Json\GetOrgSupplierProducts;
 use App\Actions\SupplyChain\SupplierChangeRequest\Json\GetSupplierChangeRequestPreview;
 use App\Actions\SupplyChain\SupplierChangeRequest\Json\GetSupplierChangeRequestProgress;
 use App\Actions\SupplyChain\SupplierProduct\Json\GetSupplierProductsToCopy;
+use App\Actions\SupplyChain\SupplierProduct\Json\GetSupplierProductMoveTargets;
 use App\Actions\SupplyChain\Supplier\Json\GetSuppliersRelationshipContactOptions;
 use App\Actions\Procurement\OrgSupplier\Json\GetOrgSuppliers;
 use App\Actions\Accounting\BankTransaction\Json\GetBankTransactionCustomerCandidates;
@@ -199,6 +200,7 @@ use App\Actions\Web\WebLayoutTemplate\IndexWebLayoutTemplates;
 use App\Actions\Web\Webpage\Json\GetBlogAuthors;
 use App\Actions\Web\Webpage\Json\GetBlogWebpages;
 use App\Actions\Web\Webpage\Json\GetWebpageSnapshotsComparison;
+use App\Actions\Web\Webpage\Json\GetBlogProductCarouselPreview;
 use App\Actions\Web\Webpage\Json\GetWebpagesForCollection;
 use App\Actions\Web\Webpage\UI\GetWebpagesForWorkshopSelect;
 use App\Actions\Web\Website\GetWebsiteCloudflareUniqueVisitors;
@@ -316,6 +318,7 @@ Route::get('order/{order:id}/charges', GetOrderCharges::class)->name('order.char
 Route::get('order/{order:id}/services', GetOrderServices::class)->name('order.services');
 Route::get('order/{order:id}/products-for-modify', GetOrderProductsForModification::class)->name('order.products_for_modify');
 Route::get('organisation/{organisation}/shippers', GetShippers::class)->name('shippers.index');
+Route::get('delivery-note/{deliveryNote:id}/shippers', [GetShippers::class, 'inDeliveryNote'])->name('delivery_note.shippers.index');
 Route::get('organisation/{organisation:id}/org-stocks', GetOrgStocks::class)->name('org_stocks.index');
 Route::get('organisation/{organisation}/org-suppliers', GetOrgSuppliers::class)->name('org_suppliers.index');
 Route::get('organisation/{organisation:id}/bank-payee-link-options', App\Actions\Accounting\BankPayee\Json\GetBankPayeeLinkOptions::class)->name('bank_payee.link_options');
@@ -326,6 +329,7 @@ Route::get('organisation/{organisation:id}/shop/{shop:id}/bank-transaction/{bank
 Route::get('organisation/{organisation}/org-supplier-products', GetOrgSupplierProducts::class)->name('org_supplier_products.index');
 Route::get('organisation/{organisation:id}/supplier/{supplier:id}/copy-from', GetSupplierProductsToCopy::class)->name('supplier.supplier_products_to_copy')->withoutScopedBindings();
 Route::get('supplier/{supplier:id}/copy-from', [GetSupplierProductsToCopy::class, 'inGroup'])->name('supplier.supplier_products_to_copy_in_group');
+Route::get('agent/{agent:id}/supplier-products/move-targets', GetSupplierProductMoveTargets::class)->name('agent.supplier_products.move_targets');
 Route::get('suppliers/relationship-contact-options', GetSuppliersRelationshipContactOptions::class)->name('suppliers.relationship_contact_options');
 Route::get('supplier-change-request/{supplierChangeRequest:id}/preview', GetSupplierChangeRequestPreview::class)->name('supplier_change_request.preview');
 Route::get('supplier-change-request/{supplierChangeRequest:id}/progress', GetSupplierChangeRequestProgress::class)->name('supplier_change_request.progress');
@@ -409,6 +413,7 @@ Route::get('master-shop/{masterShop}/master-collection/{masterCollection}/produc
 
 Route::get('webpage/{webpage:id}/product-trends', GetProductTrendsInWorkshop::class)->name('webpage.product_trends.index')->withoutScopedBindings();
 Route::get('webpage/{webpage:id}/snapshots-comparison', GetWebpageSnapshotsComparison::class)->name('webpage.snapshots_comparison')->withoutScopedBindings();
+Route::get('webpage/{webpage:id}/blog-product-carousel-preview', GetBlogProductCarouselPreview::class)->name('webpage.blog_product_carousel_preview')->withoutScopedBindings();
 Route::get('webpage/{webpage:id}/product-alternatives', GetProductAlternativesInWorkshop::class)->name('webpage.product_alternatives.index')->withoutScopedBindings();
 
 Route::get('master-product-category/{masterProductCategory:id}/recommended-trade-units', GetRecommendedTradeUnits::class)->name('master-product-category.recommended-trade-units')->withoutScopedBindings();

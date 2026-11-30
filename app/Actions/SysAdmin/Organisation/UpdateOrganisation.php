@@ -118,6 +118,13 @@ class UpdateOrganisation extends OrgAction
             data_set($modelData, 'settings.e_invoicing.countries', array_values(array_unique(Arr::pull($modelData, 'e_invoice_countries') ?? [])));
         }
 
+        if (Arr::has($modelData, 'order_release')) {
+            $orderRelease = Arr::pull($modelData, 'order_release');
+            data_set($modelData, 'settings.order_release.except_countries', (bool)Arr::get($orderRelease, 'except_countries'));
+            data_set($modelData, 'settings.order_release.hold_countries', array_values(array_unique(Arr::get($orderRelease, 'countries') ?? [])));
+            data_set($modelData, 'settings.order_release.new_customers_only', (bool)Arr::get($orderRelease, 'new_customers_only', true));
+        }
+
         if (Arr::has($modelData, 'show_tax_liability_date')) {
             data_set($modelData, "settings.invoicing.show_tax_liability_date", Arr::pull($modelData, 'show_tax_liability_date'));
         }
@@ -147,19 +154,8 @@ class UpdateOrganisation extends OrgAction
             data_set($modelData, 'settings.restock_questions.enabled', (bool) Arr::pull($modelData, 'restock_questions_enabled'));
         }
 
-        foreach (['assistant_questions_user_id' => 'user_id', 'assistant_questions_backup_user_id' => 'backup_user_id'] as $field => $key) {
-            if (Arr::has($modelData, $field)) {
-                $userId = Arr::pull($modelData, $field);
-                data_set($modelData, 'settings.assistant_questions.'.$key, $userId ? (int) $userId : null);
-            }
-        }
-
         if (Arr::has($modelData, 'restock_questions_user_ids')) {
             data_set($modelData, 'settings.restock_questions.user_ids', array_values(array_map('intval', Arr::pull($modelData, 'restock_questions_user_ids') ?? [])));
-        }
-
-        if (Arr::has($modelData, 'sales_leads_slack_channel')) {
-            data_set($modelData, 'settings.sales_leads.slack_channel', trim((string) Arr::pull($modelData, 'sales_leads_slack_channel')) ?: null);
         }
 
         if (Arr::has($modelData, 'staff_chat_warehouse_backup_user_ids')) {
@@ -402,6 +398,11 @@ class UpdateOrganisation extends OrgAction
             'e_invoice_countries'                   => ['sometimes', 'nullable', 'array'],
             'e_invoice_starts_on'                   => ['sometimes', 'nullable', 'date'],
             'e_invoice_countries.*'                 => ['string', Rule::exists('countries', 'code')],
+            'order_release'                         => ['sometimes', 'array'],
+            'order_release.except_countries'        => ['required_with:order_release', 'boolean'],
+            'order_release.countries'               => ['present_with:order_release', 'nullable', 'array'],
+            'order_release.new_customers_only'      => ['sometimes', 'boolean'],
+            'order_release.countries.*'             => ['string', Rule::exists('countries', 'code')],
             'google_drive_folder_key'               => ['sometimes', 'string'],
             'access_id'                             => ['sometimes', 'string', 'nullable'],
             'access_key'                            => ['sometimes', 'string', 'nullable'],
@@ -474,9 +475,6 @@ class UpdateOrganisation extends OrgAction
             'sales_leads_manager_user_ids'          => ['sometimes', 'nullable', 'array', 'max:5'],
             'sales_leads_manager_user_ids.*'         => ['integer', Rule::exists('users', 'id')->where('group_id', $this->organisation->group_id)->where('status', true)],
             'sales_leads_threshold_eur'             => ['sometimes', 'nullable', 'numeric', 'min:0', 'max:1000000'],
-            'sales_leads_slack_channel'             => ['sometimes', 'nullable', 'string', 'max:100'],
-            'assistant_questions_user_id'           => ['sometimes', 'nullable', 'integer', Rule::exists('users', 'id')->where('group_id', $this->organisation->group_id)->where('status', true)],
-            'assistant_questions_backup_user_id'    => ['sometimes', 'nullable', 'integer', Rule::exists('users', 'id')->where('group_id', $this->organisation->group_id)->where('status', true)],
             'restock_questions_enabled'             => ['sometimes', 'boolean'],
             'restock_questions_user_ids'            => ['sometimes', 'nullable', 'array', 'max:10'],
             'restock_questions_user_ids.*'          => ['integer', Rule::exists('users', 'id')->where('group_id', $this->organisation->group_id)->where('status', true)],

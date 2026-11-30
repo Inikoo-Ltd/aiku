@@ -9,20 +9,20 @@ import LeftSidebarNavigation from "@/Layouts/Grp/LeftSidebarNavigation.vue"
 import LeftSidebarBottomNav from "@/Layouts/Grp/LeftSidebarBottomNav.vue"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { faChevronLeft } from "@far"
-import { faSignOutAlt, faSensor, faLifeRing, faHeadset, faCommentAlt, faSignOut, faServer, faTasks, faRobot, faProjectDiagram, faLightbulbOn, faHatWizard } from "@fal"
+import { faSignOutAlt, faSensor, faLifeRing, faHeadset, faCommentAlt, faSignOut, faServer, faTasks, faRobot, faProjectDiagram, faLightbulbOn, faHatWizard, faParachuteBox } from "@fal"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
-import { faSlack } from "@fortawesome/free-brands-svg-icons"
 import { computed, inject, onBeforeUnmount, onMounted, ref } from "vue"
 import { layoutStructure } from "@/Composables/useLayoutStructure"
 import { ctrans } from "@/Composables/useTrans"
 import { isNavigationActive } from "@/Composables/useUrl"
-import { Link } from "@inertiajs/vue3"
+import { Link, usePage } from "@inertiajs/vue3"
 import LoadingIcon from "@/Components/Utils/LoadingIcon.vue"
 import DeskIcon from "@/Components/Messaging/DeskIcon.vue"
 
-library.add(faSlack, faTasks, faChevronLeft, faSignOutAlt, faSensor, faLifeRing, faHeadset, faCommentAlt, faSignOut, faServer, faRobot, faProjectDiagram, faLightbulbOn, faHatWizard)
+library.add(faTasks, faChevronLeft, faSignOutAlt, faSensor, faLifeRing, faHeadset, faCommentAlt, faSignOut, faServer, faRobot, faProjectDiagram, faLightbulbOn, faHatWizard, faParachuteBox)
 
 const layout = inject("layout", layoutStructure)
+const isFoldedForVerba = computed(() => (layout.currentRoute ?? "").startsWith("grp.chat.staff.") && (usePage().props as any).auth?.user?.settings?.verba_more_room !== false)
 
 // Set the LeftSidebar value to local storage
 const handleToggleLeftBar = () => {
@@ -107,7 +107,7 @@ const allBottomLinks = computed(() => [
     isEngineer.value ? devopsLink.value : tasksLink.value,
     { route: ticketsRoute.value.name, parameters: ticketsRoute.value.parameters, root: ticketsRoute.value.root, label: ctrans("Tickets"), tooltip: ctrans("Tickets: report a problem or ask for help"), icon: "fal fa-life-ring", problems: 0 },
     { route: chatRoute.value.name, parameters: chatRoute.value.parameters, root: chatRoute.value.root, label: ctrans("Chat"), tooltip: ctrans("Chat with customers and colleagues"), icon: "fal fa-comment-alt", problems: 0 },
-    { route: "grp.chat.staff.index", parameters: {}, root: "grp.chat.staff.", label: ctrans("Verba"), tooltip: ctrans("Verba: messages, channels and calls with colleagues"), icon: "desk", problems: 0 },
+    { route: "grp.chat.staff.feed", parameters: {}, root: "grp.chat.staff.", label: "Verba", tooltip: ctrans("Verba: messages, channels and calls with colleagues"), icon: "desk", problems: 0 },
 ])
 
 const loadingRoute = ref<string | null>(null)
@@ -143,8 +143,10 @@ onBeforeUnmount(() => bottomLinksObserver?.disconnect())
         id="leftSidebar">
         <!-- Toggle: collapse-expand LeftSideBar -->
         <div
+            v-if="!isFoldedForVerba"
             @click="handleToggleLeftBar"
-            class="hidden absolute z-10 right-0 top-2/4 -translate-y-full translate-x-1/2 w-8 lg:w-5 aspect-square border border-gray-300 rounded-full md:flex md:justify-center md:items-center cursor-pointer"
+            class="hidden absolute z-10 right-0 -translate-y-1/2 translate-x-1/2 w-8 lg:w-5 aspect-square border border-gray-300 rounded-full md:flex md:justify-center md:items-center cursor-pointer"
+            :class="layout.hasTopBanner ? 'top-[calc(50dvh-2.75rem)] lg:top-[calc(50dvh-4rem)]' : 'top-[calc(50dvh-2.75rem)] lg:top-[calc(50dvh-2.5rem)]'"
             :title="layout.leftSidebar.show ? 'Collapse the bar' : 'Expand the bar'"
             :style="{
 				'background-color': `color-mix(in srgb, ${layout.app.navigation_theme[0]} 85%, black)`,
@@ -174,13 +176,13 @@ onBeforeUnmount(() => bottomLinksObserver?.disconnect())
                     class="relative w-full group flex items-center px-2 text-sm gap-x-2"
                     :class="isNavigationActive(layout.currentRoute, link.root) && !(link.icon !== 'desk' && isNavigationActive(layout.currentRoute, 'grp.chat.staff.')) ? 'navigationActive' : 'navigation'"
                     v-tooltip="{
-						content: link.tooltip,
-						delay: { show: layout.leftSidebar.show ? 500 : 100, hide: 100 },
+						content: layout.leftSidebar.show ? '' : link.label,
+						delay: { show: 100, hide: 100 },
 					}"
                     @start="() => (loadingRoute = link.route)"
                     @finish="() => (loadingRoute = null)">
                     <LoadingIcon v-if="loadingRoute === link.route" class="flex-shrink-0 h-4 w-4" />
-                    <DeskIcon v-else-if="link.icon === 'desk'" class="flex-shrink-0 h-4 w-4" />
+                    <DeskIcon v-else-if="link.icon === 'desk'" mono class="flex-shrink-0 h-4 w-4" />
                     <FontAwesomeIcon
                         v-else
                         aria-hidden="true"
@@ -197,6 +199,7 @@ onBeforeUnmount(() => bottomLinksObserver?.disconnect())
 								layout.leftSidebar.show
 									? 'truncate block md:block'
 									: 'block md:hidden',
+								link.icon === 'desk' && 'font-[Lobster] !font-normal text-[17px] tracking-[0.01em]',
 							]">
 							{{ link.label }}
 						</span>
@@ -204,7 +207,6 @@ onBeforeUnmount(() => bottomLinksObserver?.disconnect())
 							{{ link.label }}
 						</span>
                     </Transition>
-                    <FontAwesomeIcon v-if="link.icon === 'desk' && layout.leftSidebar.show" icon="fab fa-slack" class="h-3.5 w-3.5 opacity-80" fixed-width aria-hidden="true" />
                 </Link>
 
             </div>

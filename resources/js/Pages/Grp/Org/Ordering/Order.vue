@@ -16,7 +16,7 @@ import { useTabChange } from "@/Composables/tab-change"
 import TimelineResponsive from "@/Components/Utils/TimelineResponsive.vue"
 import Popover from "@/Components/Popover.vue"
 import PrimePopover from "primevue/popover"
-import { Checkbox, InputNumber, InputGroup, InputGroupAddon, Popover as PopoverPrimevue, RadioButton, Select, InputText, Column, DataTable, Dialog } from 'primevue';
+import { Checkbox, InputNumber, InputGroup, InputGroupAddon, Popover as PopoverPrimevue, Select, InputText, Column, DataTable, Dialog } from 'primevue';
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import StaffChatContextButtons from "@/Components/Messaging/StaffChatContextButtons.vue"
 import StaffTaskPanel from "@/Components/Tasks/StaffTaskPanel.vue"
@@ -83,6 +83,9 @@ import {
     faHandHoldingUsd,
     faInfoCircle,
     faGift,
+    faBan,
+    faHandPaper,
+    faWarehouse,
 } from "@fal"
 import { Currency } from "@/types/LayoutRules"
 import TableInvoices from "@/Components/Tables/Grp/Org/Accounting/TableInvoices.vue"
@@ -96,6 +99,7 @@ import { useConfirm } from "primevue/useconfirm";
 import ConfirmDialog from 'primevue/confirmdialog';
 import Icon from "@/Components/Icon.vue"
 import ButtonWithLink from "@/Components/Elements/Buttons/ButtonWithLink.vue"
+import OrderMoveWarehouse from "@/Components/Ordering/OrderMoveWarehouse.vue"
 import ModalConfirmationDelete from "@/Components/Utils/ModalConfirmationDelete.vue"
 import { ToggleSwitch } from "primevue"
 import AddressEditModal from "@/Components/Utils/AddressEditModal.vue"
@@ -114,7 +118,7 @@ import CustomsExportLink from "@/Components/Warehouse/DeliveryNotes/CustomsExpor
 import { ctrans } from "@/Composables/useTrans"
 import { useFormatTime } from "@/Composables/useFormatTime"
 
-library.add(faParachuteBox, faEllipsisH, faSortNumericDown, fadExclamationTriangle, faExclamationTriangle, faDollarSign, faIdCardAlt, faShippingFast, faIdCard, faEnvelope, faPhone, faEdit, faWeight, faStickyNote, faExclamation, faTruck, faFilePdf, faPaperclip, faSpinnerThird, faMapMarkerAlt, faUndo, faStar, faShieldAlt, faPlus, faCopy, faMoneyCheckEditAlt, faSackDollar, faInfoCircle, faGift)
+library.add(faParachuteBox, faEllipsisH, faSortNumericDown, fadExclamationTriangle, faExclamationTriangle, faDollarSign, faIdCardAlt, faShippingFast, faIdCard, faEnvelope, faPhone, faEdit, faWeight, faStickyNote, faExclamation, faTruck, faFilePdf, faPaperclip, faSpinnerThird, faMapMarkerAlt, faUndo, faStar, faShieldAlt, faPlus, faCopy, faMoneyCheckEditAlt, faSackDollar, faInfoCircle, faGift, faBan, faHandPaper, faWarehouse)
 
 const EmailCustomerDialog = defineAsyncComponent(() => import("@/Components/Chat/EmailCustomerDialog.vue"))
 
@@ -142,7 +146,11 @@ interface UploadSection {
 const props = defineProps<{
     pre_order?: any
     split_pre_order?: { reference: string, slug: string } | null
+    e_invoice_dic_missing?: { name: string, parameters: (string | number)[] } | null
     aurora_notice?: string | null
+    send_to_warehouse_hold?: { reason: string, route: routeType, other_warehouses?: { name: string, can_ship: boolean, shortfall: string | null, route: routeType }[] } | null
+    move_warehouse?: InstanceType<typeof OrderMoveWarehouse>['$props']['data'] | null
+    office_hold?: string | null
     production_review?: InstanceType<typeof ProductionReviewBar>['$props']['review'] | null
     basket_customer_balance?: number | string | null
     title: string
@@ -260,7 +268,7 @@ const props = defineProps<{
             }
             excess_refund?: {
                 state: 'pending' | 'unknown' | 'refunded' | 'kept_as_credit' | 'failed'
-                source: 'shop' | 'customer'
+                source: 'shop' | 'customer' | 'staff'
                 reason: string | null
             } | null
             estimated_weight: number
@@ -363,6 +371,7 @@ const openEmailCustomer = () => {
 
 
 const isModalUploadOpen = ref(false)
+const sendDespiteHoldError = ref<string | null>(null)
 const exportProofHelp = ref()
 const showExportProofHelp = (event: MouseEvent) => exportProofHelp.value?.show(event, event.currentTarget)
 const isModalProductListOpen = ref(false)
@@ -619,15 +628,16 @@ const generateRouteDeliveryNote = (slug: string) => {
 const cancelLoading = ref(false)
 const isModalCancelOrder = ref(false)
 const cancelOrderAction = ref<any>(null)
-const cancelOrderData = ref<{ cancellation_reason: string | null, cancellation_notes: string, refund_to_original_payment: boolean }>({
+const cancelOrderData = ref<{ cancellation_reason: string | null, cancellation_notes: string, other_way: boolean, save_for_customer: boolean }>({
     cancellation_reason: null,
     cancellation_notes: '',
-    refund_to_original_payment: false
+    other_way: false,
+    save_for_customer: false
 })
 
 const openCancelOrderModal = (action) => {
     cancelOrderAction.value = action
-    cancelOrderData.value = { cancellation_reason: null, cancellation_notes: '', refund_to_original_payment: false }
+    cancelOrderData.value = { cancellation_reason: null, cancellation_notes: '', other_way: false, save_for_customer: false }
     isModalCancelOrder.value = true
 }
 
@@ -637,7 +647,12 @@ const onSubmitCancelOrder = () => {
 
     router[action.route.method](
         route(action.route.name, action.route.parameters),
-        { ...cancelOrderData.value },
+        {
+            cancellation_reason: cancelOrderData.value.cancellation_reason,
+            cancellation_notes: cancelOrderData.value.cancellation_notes,
+            refund_instead: cancelOrderData.value.other_way ? (action.refund_to_card ? 'credit' : 'refund') : null,
+            save_for_customer: cancelOrderData.value.other_way && cancelOrderData.value.save_for_customer,
+        },
         {
             onStart: () => {
                 cancelLoading.value = true
@@ -1722,6 +1737,52 @@ const getShipmentFromPlatform = (deliveryNote: {}) => {
         </template>
     </ConfirmDialog>
 
+    <div v-if="send_to_warehouse_hold" class="m-3 flex flex-wrap items-center gap-4 rounded-lg border-2 border-amber-400 bg-amber-50 p-4 text-amber-900">
+        <FontAwesomeIcon :icon="fadExclamationTriangle" class="text-3xl text-amber-500" fixed-width aria-hidden="true" />
+        <div class="min-w-0 flex-1">
+            <div class="text-lg font-semibold">{{ ctrans("Can not be sent to the warehouse yet") }}</div>
+            <div class="text-sm">{{ ctrans("Held: :reason", { reason: send_to_warehouse_hold.reason }) }}</div>
+            <div v-if="sendDespiteHoldError" role="alert" class="mt-1 text-xs text-red-600">{{ sendDespiteHoldError }}</div>
+        </div>
+        <ButtonWithLink
+            type="tertiary"
+            icon="fal fa-exclamation-triangle"
+            :label="ctrans('Send to warehouse anyway')"
+            :tooltip="ctrans('Send it to the warehouse without waiting, the warehouse note will say who did it')"
+            :routeTarget="send_to_warehouse_hold.route"
+            :isWithError="false"
+            @start="() => (sendDespiteHoldError = null)"
+            @error="(errors: Record<string, string>) => (sendDespiteHoldError = Object.values(errors ?? {})[0] ?? ctrans('Could not send it, please try again'))"
+        />
+        <div v-if="send_to_warehouse_hold.other_warehouses?.length" class="flex w-full flex-wrap items-center gap-2">
+            <template v-for="warehouse in send_to_warehouse_hold.other_warehouses" :key="warehouse.name">
+                <ButtonWithLink
+                    v-if="warehouse.can_ship"
+                    type="tertiary"
+                    icon="fal fa-warehouse"
+                    :label="ctrans('Send to :warehouse', { warehouse: warehouse.name })"
+                    :tooltip="ctrans(':warehouse can ship the whole order now', { warehouse: warehouse.name })"
+                    :routeTarget="warehouse.route"
+                    :isWithError="false"
+                    @start="() => (sendDespiteHoldError = null)"
+                    @error="(errors: Record<string, string>) => (sendDespiteHoldError = Object.values(errors ?? {})[0] ?? ctrans('Could not send it, please try again'))"
+                />
+                <span v-else class="text-xs text-amber-800">{{ ctrans(":warehouse cannot ship it whole: :shortfall", { warehouse: warehouse.name, shortfall: warehouse.shortfall ?? "" }) }}</span>
+            </template>
+        </div>
+    </div>
+
+    <div v-if="office_hold" class="m-3 flex flex-wrap items-center gap-4 rounded-lg border-2 border-amber-400 bg-amber-50 p-4 text-amber-900">
+        <FontAwesomeIcon :icon="faHandPaper" class="text-3xl text-amber-500" fixed-width aria-hidden="true" />
+        <div class="min-w-0 flex-1">
+            <div class="text-lg font-semibold">{{ ctrans("Waiting for the office") }}</div>
+            <div class="text-sm">{{ ctrans("Held: :reason", { reason: office_hold }) }}</div>
+            <div class="text-sm">{{ ctrans("When it is checked, press Send to warehouse.") }}</div>
+        </div>
+    </div>
+
+    <OrderMoveWarehouse v-if="move_warehouse" :data="move_warehouse" />
+
     <PageHeading :data="pageHeadWithUploadInAddGroup">
         <template #button-add-product="{ action }">
             <div class="contents">
@@ -2008,6 +2069,10 @@ const getShipmentFromPlatform = (deliveryNote: {}) => {
     </div>
 
     <PreOrderPanel v-if="pre_order" :pre_order :canEdit="pre_order.can_manage" />
+    <div v-if="e_invoice_dic_missing" class="border-b border-amber-300 bg-amber-50 px-4 py-2 text-sm text-amber-900">
+        {{ ctrans("This Slovak business customer has no DIČ, so its invoice cannot go out as an e-invoice. Add the DIČ before invoicing, the e-invoice must be sent the same day.") }}
+        <Link :href="route(e_invoice_dic_missing.name, e_invoice_dic_missing.parameters)" class="ml-1 font-semibold underline">{{ ctrans("Add DIČ") }}</Link>
+    </div>
     <div v-if="split_pre_order" class="border-b border-amber-300 bg-amber-50 px-4 py-2 text-sm text-amber-900">
         {{ ctrans("The pre-order items of this order were split into order :reference, sent when they arrive.", { reference: split_pre_order.reference }) }}
     </div>
@@ -2448,6 +2513,7 @@ const getShipmentFromPlatform = (deliveryNote: {}) => {
                         <template v-else-if="box_stats.products.excess_refund.state === 'failed'">
                             {{ ctrans('Refund failed: :reason, kept as credit', { reason: box_stats.products.excess_refund.reason }) }}
                         </template>
+                        <template v-else-if="box_stats.products.excess_refund.state === 'refunded' && box_stats.products.excess_refund.source === 'staff'">{{ ctrans('Refunded to card (chosen when cancelling)') }}</template>
                         <template v-else-if="box_stats.products.excess_refund.state === 'refunded' && box_stats.products.excess_refund.source === 'customer'">{{ ctrans('Refunded to card (customer setting)') }}</template>
                         <template v-else-if="box_stats.products.excess_refund.state === 'refunded'">{{ ctrans('Refunded to card (shop setting)') }}</template>
                         <template v-else-if="box_stats.products.excess_refund.source === 'customer'">{{ ctrans('Kept as credit (customer setting)') }}</template>
@@ -2547,7 +2613,7 @@ const getShipmentFromPlatform = (deliveryNote: {}) => {
                                         <li v-for="(parcel, parcelIdx) in note?.parcels" :key="parcelIdx"
                                             class="tabular-nums">
                                             <span class="truncate">
-                                                {{ parcel.weight }} kg
+                                                {{ parcel.weight ? `${parcel.weight} kg` : ctrans('not weighed') }}
                                             </span>
 
                                             <span class="text-gray-500 truncate">
@@ -3366,14 +3432,20 @@ const getShipmentFromPlatform = (deliveryNote: {}) => {
                     <label class="block text-sm font-medium leading-6">
                         {{ ctrans("Paid amount") }}
                     </label>
-                    <div class="mt-1 flex flex-col gap-y-2 text-sm">
-                        <label class="flex items-center gap-x-2 cursor-pointer">
-                            <RadioButton v-model="cancelOrderData.refund_to_original_payment" :value="false" />
-                            {{ ctrans("Keep as store credit, the customer is emailed about the credit") }}
+                    <p class="mt-1 text-sm text-gray-600">
+                        {{ cancelOrderAction.refund_to_card
+                            ? ctrans("Refunded to the card it was paid with, as the refund setting says")
+                            : ctrans("Kept as store credit, the customer is emailed about the credit") }}
+                    </p>
+                    <div v-if="cancelOrderAction.refund_to_card || cancelOrderAction.can_refund_to_card"
+                        class="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-gray-500">
+                        <label class="flex items-center gap-x-1.5 cursor-pointer">
+                            <Checkbox v-model="cancelOrderData.other_way" binary />
+                            {{ cancelOrderAction.refund_to_card ? ctrans("Keep as store credit instead") : ctrans("Refund to card instead") }}
                         </label>
-                        <label class="flex items-center gap-x-2 cursor-pointer">
-                            <RadioButton v-model="cancelOrderData.refund_to_original_payment" :value="true" />
-                            {{ ctrans("Customer wants a refund to the original payment method, no credit email is sent") }}
+                        <label v-if="cancelOrderData.other_way" class="flex items-center gap-x-1.5 cursor-pointer">
+                            <Checkbox v-model="cancelOrderData.save_for_customer" binary />
+                            {{ ctrans("Save for this customer") }}
                         </label>
                     </div>
                 </div>

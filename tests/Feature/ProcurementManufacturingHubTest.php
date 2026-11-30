@@ -478,6 +478,9 @@ describe('partner shopping list', function () {
         $this->post(route('grp.org.productions.show.to_produce.items.cant_be_done', [$seller->slug, $production->slug]), ['ids' => [$item->id]])
             ->assertSessionHasErrors('reason');
 
+        expect(get(route('grp.org.productions.show.to_produce.list', [$seller->slug, $production->slug]))
+            ->assertOk()->viewData('page')['props']['canDismiss'])->toBeTrue();
+
         $dismissed = \App\Actions\Production\PartnerShippingList\DismissToProduceItems::make()->action($production, [$item->id, $inJob->id], 'No honey in stock until November', $user);
 
         expect($dismissed->pluck('id')->all())->toBe([$item->id])
@@ -599,6 +602,25 @@ describe('partner shopping list', function () {
 
         $customerId = data_get($this->orgPartner->refresh()->data, "intercompany_customers.{$this->sellerShop->id}");
         expect($customerId)->toBe($order->customer_id);
+    });
+
+    test('an ordered basket line holds its SKO back from auto-fill only until its order is dispatched (HELP-4992)', function () {
+        $item    = submittedPartnerShoppingListItem($this->orgPartner, $this->buyerOrgStock, ['quantity' => 25]);
+        $order   = CherryPickPartnerShoppingListItems::make()->action($this->orgPartner->partner, [['id' => $item->id]])['orders'][0];
+        $buckets = GetPartnerStockCoverBuckets::make();
+        $isComing = fn () => (bool) DB::selectOne(
+            'select '.(new ReflectionMethod($buckets, 'alreadyComingExpression'))->invoke($buckets, $this->orgPartner).' as coming from org_stocks os where os.id = ?',
+            [$this->buyerOrgStock->id]
+        )->coming;
+
+        expect($isComing())->toBeTrue();
+
+        $order->updateQuietly(['state' => OrderStateEnum::FINALISED]);
+        expect($isComing())->toBeTrue();
+
+        $order->updateQuietly(['state' => OrderStateEnum::DISPATCHED]);
+        expect($item->refresh()->state)->toBe(ShoppingListItemStateEnum::ORDERED)
+            ->and($isComing())->toBeFalse();
     });
 
     test('hub partners buy at the hub partner discount from settings, not from shop offers', function () {
@@ -3589,6 +3611,56 @@ describe('partner shopping list', function () {
 
         expect(SubmitPartnerShoppingList::make()->action($this->orgPartner, orderKind: 'production'))->toBe(1)
             ->and($production->refresh()->state)->toBe(ShoppingListItemStateEnum::OPEN);
+    });
+
+    test('a hub with rescue purchase orders takes only what it makes in the basket and the rest on a purchase order at the hub price', function () {
+        PartnerShoppingListItem::where('org_partner_id', $this->orgPartner->id)->where('state', ShoppingListItemStateEnum::DRAFT)->delete();
+        $this->orgPartner->purchaseOrders()->where('state', PurchaseOrderStateEnum::IN_PROCESS)->delete();
+        $hub = $this->orgPartner->partner;
+        $hub->update(['is_manufacturing_hub' => true]);
+        if (!$hub->warehouses()->exists()) {
+            StoreWarehouse::make()->action($hub, Warehouse::factory()->definition());
+        }
+
+        $made = createOrgStocks($this->orgPartner->organisation, [StoreStock::make()->action($hub->group, Stock::factory()->definition())])[0];
+        madeBySeller(createOrgStocks($hub, [$made->stock])[0]);
+        $heldOnly = createOrgStocks($this->orgPartner->organisation, [StoreStock::make()->action($hub->group, Stock::factory()->definition())])[0];
+        createOrgStocks($hub, [$heldOnly->stock]);
+
+        $sellerOrgStock = $this->sellerProduct->orgStocks()->first();
+        $liveArtefacts  = Artefact::where('org_stock_id', $sellerOrgStock->id)->whereNull('deleted_at')->pluck('id');
+        Artefact::whereIn('id', $liveArtefacts)->update(['deleted_at' => now()]);
+        $this->buyerOrgStock->update(['packed_in' => $sellerOrgStock->packed_in]);
+        $unitsPerProduct = (float) $sellerOrgStock->pivot->quantity * (float) ($sellerOrgStock->packed_in ?: 1);
+
+        expect(fn () => StorePurchaseOrder::make()->action($this->orgPartner, []))->toThrow(ValidationException::class);
+
+        $settings = $hub->settings ?? [];
+        $hub->update(['settings' => array_replace_recursive($settings, ['procurement' => ['shop_id' => $this->sellerShop->id, 'rescue_by_purchase_order' => true]])]);
+        $orgPartner = $this->orgPartner->refresh();
+
+        try {
+            expect(StorePartnerShoppingListItem::make()->action($orgPartner, $made, ['quantity' => 4])->state)->toBe(ShoppingListItemStateEnum::DRAFT)
+                ->and(fn () => StorePartnerShoppingListItem::make()->action($orgPartner, $heldOnly, ['quantity' => 2]))->toThrow(ValidationException::class, 'order it on a purchase order');
+
+            $purchaseOrder = StorePurchaseOrder::make()->action($orgPartner, []);
+            expect(SendPartnerPurchaseOrderToSeller::appliesTo($purchaseOrder))->toBeTrue()
+                ->and(fn () => StorePurchaseOrderTransaction::make()->addPartnerOrgStock($purchaseOrder, $made, ['quantity_ordered' => 1]))->toThrow(ValidationException::class, 'order it in the basket');
+
+            StorePurchaseOrderTransaction::make()->addPartnerOrgStock($purchaseOrder, $this->buyerOrgStock->refresh(), ['quantity_ordered' => 3 * $unitsPerProduct]);
+            UpdatePurchaseOrderStateToSubmitted::make()->action($purchaseOrder->refresh());
+            $purchaseOrder->refresh();
+            $sellerLine = \App\Models\Ordering\Order::find(data_get($purchaseOrder->data, 'seller_order_id'))->transactions()->first();
+            $hubPrice   = round(3 * (float) $this->sellerProduct->price * (1 - GetPartnerBuyingPriceFactor::hubPartnerDiscount($hub)), 2);
+
+            expect($purchaseOrder->state)->toBe(PurchaseOrderStateEnum::CONFIRMED)
+                ->and((float) $sellerLine->gross_amount)->toBe(round(3 * (float) $this->sellerProduct->price, 2))
+                ->and((float) $sellerLine->net_amount)->toEqualWithDelta($hubPrice, 0.01)
+                ->and(PartnerShoppingListItem::where('transaction_id', $sellerLine->id)->exists())->toBeFalse();
+        } finally {
+            $hub->update(['settings' => $settings]);
+            Artefact::whereIn('id', $liveArtefacts)->update(['deleted_at' => null]);
+        }
     });
 
     test('submitting the list of a partner of another organisation is not found', function () {

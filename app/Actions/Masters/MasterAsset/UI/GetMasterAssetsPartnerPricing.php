@@ -32,6 +32,19 @@ class GetMasterAssetsPartnerPricing
 
     public const string AROMA_MASTER_SHOP_SLUG = 'aroma';
 
+    /**
+     * INI-567, 26 Nov 2026: rough Aromatics production overhead per unit made, in group currency, revised after QA
+     * (≈ £470–530k a year over ≈ 1.7–1.9M units: production time not on the tablets, production management, building
+     * and energy; selling and warehouse staff left out). Shown as a hint next to the cost, never added to
+     * effective_cost. Replace with real figures once Aroma's main bank account is connected.
+     */
+    public const float ESTIMATED_OVERHEAD_PER_UNIT = 0.30;
+
+    public static function estimatedOverhead(MasterAsset $masterAsset): float
+    {
+        return round(self::ESTIMATED_OVERHEAD_PER_UNIT * ((float) $masterAsset->units ?: 1), 4);
+    }
+
     public static function appliesTo(?MasterShop $masterShop): bool
     {
         return $masterShop?->slug === self::AROMA_MASTER_SHOP_SLUG;
@@ -97,6 +110,7 @@ class GetMasterAssetsPartnerPricing
                     $orgPartner->id => $custom->has($orgPartner->id) ? (float) $custom->get($orgPartner->id)->price : null,
                 ])->all(),
                 'sibling'    => $siblings[mb_strtolower($masterAsset->code)] ?? null,
+                'overhead'   => self::estimatedOverhead($masterAsset),
             ];
         }
 

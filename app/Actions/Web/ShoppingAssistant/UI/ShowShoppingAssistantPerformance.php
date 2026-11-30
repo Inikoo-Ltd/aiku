@@ -219,6 +219,7 @@ class ShowShoppingAssistantPerformance extends OrgAction
             ShoppingAssistantEntryPointEnum::SEARCH->value  => __('Search'),
             ShoppingAssistantEntryPointEnum::CHAT->value    => __('Chat'),
             ShoppingAssistantEntryPointEnum::PANEL->value   => __('Range Advisor panel'),
+            ShoppingAssistantEntryPointEnum::WHATSAPP->value => __('WhatsApp'),
             default                                         => __('Command line'),
         };
     }

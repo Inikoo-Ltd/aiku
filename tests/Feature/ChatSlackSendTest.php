@@ -8,14 +8,24 @@
 
 /** @noinspection PhpUnhandledExceptionInspection */
 
+use App\Actions\Chat\Staff\Json\SearchSlackMessages;
 use App\Actions\Chat\Staff\Slack\FormatSlackMessages;
 use App\Actions\Chat\Staff\Slack\StoreSlackMessage;
+use App\Actions\Chat\Staff\Slack\CopySlackMessageFile;
 use App\Actions\Chat\Staff\Slack\Write\SendSlackMessage;
 use App\Actions\Chat\Staff\Slack\Write\SlackWriteAccess;
+use App\Actions\Chat\Staff\Slack\Write\UploadSlackLargeFile;
 use App\Events\BroadcastPersonalNotification;
 use App\Events\SlackChannelMessageChanged;
+use App\Mcp\Servers\AikuServer;
+use App\Mcp\Tools\VerbaChannelSettingsTool;
+use App\Mcp\Tools\VerbaPreferencesTool;
+use App\Mcp\Tools\VerbaSendTool;
+use App\Mcp\Tools\VerbaTool;
 use App\Models\Chat\SlackChannel;
+use App\Models\Chat\StaffConversation;
 use App\Models\Chat\SlackConnection;
+use App\Models\Chat\SlackFile;
 use App\Models\Chat\SlackMessage;
 use App\Models\Chat\SlackUser;
 use App\Models\SysAdmin\User;
@@ -24,10 +34,14 @@ use App\Notifications\SlackMentionNotification;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Request;
+use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia;
 
@@ -256,7 +270,7 @@ test('refused before Slack is called: a channel that is hidden, archived, not pu
     foreach ([$this->archived, $this->ignored, $this->private, $this->gone] as $channel) {
         ($this->send)($channel, 'Hello')->assertForbidden();
     }
-    ($this->send)($this->general, 'Hello', as: $this->reader)->assertForbidden();
+    ($this->send)($this->general, 'Hello', as: $this->reader)->assertUnprocessable()->assertJsonPath('message', 'Connect your Slack account to write here');
     ($this->send)($this->general, '   ')->assertUnprocessable();
     ($this->send)($this->general, str_repeat('a', SendSlackMessage::MAX_LENGTH + 1))->assertUnprocessable()->assertJsonPath('message', fn (string $message) => str_contains($message, 'too long'));
     ($this->send)($this->general, str_repeat('&', 1500))->assertUnprocessable()->assertJsonPath('message', fn (string $message) => str_contains($message, 'too long'));
@@ -295,7 +309,7 @@ test('the channel screen tells the composer who may write, and why not yet, INI-
     };
 
     expect($state($this->writer))->toMatchArray(['allowed' => true, 'reason' => null])
-        ->and($state($this->reader))->toMatchArray(['allowed' => false, 'reason' => null]);
+        ->and($state($this->reader))->toMatchArray(['allowed' => true, 'reason' => 'Connect your Slack account to write here']);
 
     SlackConnection::where('user_id', $this->writer->id)->delete();
     expect($state($this->writer)['reason'])->toBe('Connect your Slack account to write here');
@@ -368,4 +382,948 @@ test('what the box sends comes back from the renderer with the same names it sho
 
     $stored = ($this->messages)($this->general)->first();
     expect(trim(FormatSlackMessages::plainText(FormatSlackMessages::make()->handle([$stored])[$stored->id])))->toBe("@Bob Person please check #{$this->general->name} @here");
+});
+
+test('a person who has not connected Slack posts through the Desk bot under their own name and photo, stays the author through the echo, can edit it, cannot react, and is offered to connect, INI-548', function () {
+    Config::set('services.slack.notifications.bot_user_oauth_token', 'xoxb-test-'.$this->s);
+    SlackUser::where('slack_id', "UREAD{$this->s}")->update(['avatar_url' => 'https://avatars.example/reader.png']);
+    ($this->slack)(function (Request $request) {
+        $ts = sprintf('%d.%06d', now()->timestamp, 800001);
+
+        return Http::response(['ok' => true, 'channel' => $request['channel'], 'ts' => $ts, 'message' => [
+            'type' => 'message', 'subtype' => 'bot_message', 'bot_id' => 'B0AIKU', 'username' => $request['username'], 'text' => $request['text'], 'ts' => $ts,
+        ]]);
+    });
+
+    $response = ($this->send)($this->general, 'Hello from Desk', as: $this->reader)->assertOk()->assertJsonPath('stand_in', true);
+
+    [$request] = ($this->posts)()[0];
+    expect($request->header('Authorization')[0])->toBe('Bearer xoxb-test-'.$this->s)
+        ->and($request['username'])->toBe('Reader Person')
+        ->and($request['icon_url'])->toBe('https://avatars.example/reader.png');
+
+    $ts      = $response->json('ts');
+    $stored  = fn () => SlackMessage::where('slack_channel_id', $this->general->id)->where('ts', $ts)->sole();
+    $isOwned = fn (SlackMessage $message) => $message->slack_user_id === "UREAD{$this->s}" && $message->user_id === $this->reader->id && $message->subtype === null && $message->sent_from_aiku;
+    expect($isOwned($stored()))->toBeTrue();
+
+    StoreSlackMessage::make()->store($this->general, ['type' => 'message', 'subtype' => 'bot_message', 'bot_id' => 'B0AIKU', 'text' => 'Hello from Desk', 'ts' => $ts]);
+    expect($isOwned($stored()))->toBeTrue();
+
+    Http::fake(['slack.com/api/chat.update' => Http::response(['ok' => true, 'ts' => $ts, 'text' => 'Hello again from Desk'])]);
+    actingAs($this->reader)->patchJson(route('grp.chat.staff.slack.messages.update', ['slackChannel' => $this->general->id]), ['ts' => $ts, 'text' => 'Hello again from Desk'])->assertOk();
+    expect($stored()->text)->toBe('Hello again from Desk')
+        ->and($isOwned($stored()))->toBeTrue();
+
+    actingAs($this->reader)->postJson(route('grp.chat.staff.slack.reactions.toggle', ['slackChannel' => $this->general->id]), ['ts' => $ts, 'name' => 'eyes', 'add' => true])
+        ->assertUnprocessable()->assertJsonPath('message', 'Connect your Slack account to write here');
+
+    actingAs($this->reader)->get(route('grp.chat.staff.slack.show', ['slackChannel' => $this->general->id]))->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page->where('slack_channel.write.stand_in', true)->where('slack_channel.write.allowed', true));
+});
+
+test('what the formatting bar writes reaches Slack as its own markup: bold, italic, strike, code, code block, quote, lists and bare links; typed < > & are escaped everywhere else, INI-463', function () {
+    ($this->slack)();
+
+    ($this->send)($this->general, "*bold* _it_ ~gone~ `code` a > b & c\n```\nx <b> & y\n```\n> quote\n> more\n• one\n• two\n1. first\nhttps://aiku.io/a?b=1&c=2 and <https://aiku.io/x>\n&gt; typed entity")->assertOk();
+
+    expect(($this->posts)()[0][0]['text'])->toBe("*bold* _it_ ~gone~ `code` a &gt; b &amp; c\n```\nx &lt;b&gt; &amp; y\n```\n> quote\n> more\n• one\n• two\n1. first\nhttps://aiku.io/a?b=1&amp;c=2 and <https://aiku.io/x>\n&amp;gt; typed entity");
+});
+
+test('the markup the box sends is rendered by the renderer as formatting: bold, italic, strike, code, code block, quote, bullet and numbered lists and a link, INI-463', function () {
+    ($this->slack)(function (Request $request) {
+        $ts = sprintf('%d.%06d', now()->timestamp, 900001);
+
+        return Http::response(['ok' => true, 'channel' => $request['channel'], 'ts' => $ts, 'message' => ['type' => 'message', 'user' => "UWRITE{$this->s}", 'text' => preg_replace(['/^>/m', '/(?<!<)(https?:\/\/\S+)/'], ['&gt;', '<$1>'], $request['text']), 'ts' => $ts]]);
+    });
+
+    ($this->send)($this->general, "*bold* _it_ ~gone~ `code`\n```\nblock\n```\n> quote\n• one\n• two\n\n1. first\n2. second\n\nhttps://aiku.io/x")->assertOk();
+
+    $stored = ($this->messages)($this->general)->first();
+    $types  = [];
+    array_walk_recursive(FormatSlackMessages::make()->handle([$stored])[$stored->id], function ($value, $key) use (&$types) {
+        if ($key === 'type') {
+            $types[] = $value;
+        }
+    });
+
+    expect($types)->toContain('bold', 'italic', 'strike', 'code', 'pre', 'quote', 'list', 'link');
+});
+
+test('editing a message: its mentions come back as chips and are sent as real mentions for live people only, typed codes and typed entities stay plain, INI-461', function () {
+    ($this->slack)();
+    $chosen = fn (string $token) => "\u{E000}{$token}\u{E000}";
+    $ts     = ($this->send)($this->general, $chosen("@UBOB{$this->s}").' hello')->assertOk()->json('ts');
+    Http::fake(['slack.com/api/chat.update' => fn (Request $request) => Http::response(['ok' => true, 'channel' => $request['channel'], 'ts' => $request['ts'], 'text' => $request['text'], 'message' => ['text' => $request['text'], 'user' => "UWRITE{$this->s}"]])]);
+
+    actingAs($this->writer)->patchJson(route('grp.chat.staff.slack.messages.update', ['slackChannel' => $this->general->id]), [
+        'ts'   => $ts,
+        'format' => 'readable',
+        'text' => $chosen("@UBOB{$this->s}").' and '.$chosen("@UREAD{$this->s}").' '.$chosen('@UNKNOWN1')." typed <@UWRITE{$this->s}> <!channel> & more > less",
+    ])->assertOk();
+
+    Http::assertSent(fn (Request $request) => str_contains($request->url(), 'chat.update')
+        && $request['text'] === "<@UBOB{$this->s}> and <@UREAD{$this->s}> @UNKNOWN1 typed &lt;@UWRITE{$this->s}&gt; &lt;!channel&gt; &amp; more &gt; less");
+});
+
+test('an edit may keep a here or channel the message already had without asking again, but cannot add one in a large channel without confirmation, INI-461', function () {
+    ($this->slack)();
+    foreach (range(1, SendSlackMessage::EVERYONE_CONFIRM_ABOVE + 1) as $member) {
+        $this->general->members()->create(['slack_user_id' => "UMEMBER{$member}{$this->s}"]);
+    }
+    $ts = ($this->send)($this->general, 'Hello')->assertOk()->json('ts');
+    Http::fake(['slack.com/api/chat.update' => fn (Request $request) => Http::response(['ok' => true, 'ts' => $request['ts'], 'text' => $request['text'], 'message' => ['text' => $request['text'], 'user' => "UWRITE{$this->s}"]])]);
+    $edit = fn (string $text) => actingAs($this->writer)->patchJson(route('grp.chat.staff.slack.messages.update', ['slackChannel' => $this->general->id]), ['ts' => $ts, 'text' => $text]);
+
+    $edit("Hello \u{E000}!here\u{E000}")->assertStatus(422)->assertJsonValidationErrors('notify_everyone');
+    $edit("Hello \u{E000}!here\u{E000}")->assertStatus(422);
+    actingAs($this->writer)->patchJson(route('grp.chat.staff.slack.messages.update', ['slackChannel' => $this->general->id]), ['ts' => $ts, 'text' => "Hello \u{E000}!here\u{E000}", 'notify_everyone' => true])->assertOk();
+    $edit("Hello again \u{E000}!here\u{E000}")->assertOk();
+    $edit("Hello again \u{E000}!here\u{E000} \u{E000}!channel\u{E000}")->assertStatus(422)->assertJsonValidationErrors('notify_everyone');
+});
+
+test('an edit from a box that still sends Slack\'s own entities keeps them, while the readable box escapes every &, INI-461', function () {
+    ($this->slack)();
+    $ts = ($this->send)($this->general, 'Hello')->assertOk()->json('ts');
+    Http::fake(['slack.com/api/chat.update' => fn (Request $request) => Http::response(['ok' => true, 'ts' => $request['ts'], 'text' => $request['text'], 'message' => ['text' => $request['text'], 'user' => "UWRITE{$this->s}"]])]);
+    $edit = fn (array $extra) => actingAs($this->writer)->patchJson(route('grp.chat.staff.slack.messages.update', ['slackChannel' => $this->general->id]), ['ts' => $ts, 'text' => 'a &amp; b &lt;x&gt;', ...$extra])->assertOk();
+
+    $edit([]);
+    $edit(['format' => 'readable']);
+
+    $sent = Http::recorded(fn (Request $request) => str_contains($request->url(), 'chat.update'))->map(fn (array $pair) => $pair[0]['text'])->all();
+    expect($sent)->toBe(['a &amp; b &lt;x&gt;', 'a &amp;amp; b &amp;lt;x&amp;gt;']);
+});
+
+
+describe('files sent from aiku, INI-465', function () {
+    beforeEach(function () {
+        Storage::fake(config('media-library.disk_name'));
+        $this->fileCalls   = [];
+        $this->bytesStatus   = 200;
+        $this->completeThrows = false;
+        Http::fake([
+            'slack.com/api/files.getUploadURLExternal' => function (Request $request) {
+                $this->fileCalls[] = 'getUploadURLExternal';
+                $id = 'F'.Str::upper(Str::random(8));
+
+                return Http::response(['ok' => true, 'file_id' => $id, 'upload_url' => "https://files.slack.com/upload/v1/$id"]);
+            },
+            'files.slack.com/upload/*' => function () {
+                $this->fileCalls[] = 'bytes';
+
+                return Http::response('OK - 4', $this->bytesStatus);
+            },
+            'slack.com/api/files.completeUploadExternal' => function () {
+                $this->fileCalls[] = 'completeUploadExternal';
+                if ($this->completeThrows) {
+                    throw new ConnectionException('timeout');
+                }
+
+                return Http::response(['ok' => true, 'files' => []]);
+            },
+        ]);
+        $this->upload = fn (UploadedFile $file, ?User $as = null, ?SlackChannel $channel = null) => actingAs($as ?? $this->writer)
+            ->post(route('grp.chat.staff.slack.files.upload', ['slackChannel' => ($channel ?? $this->general)->id]), ['file' => $file], ['Accept' => 'application/json']);
+        $this->completeFiles = fn (array $ids, array $extra = []) => actingAs($this->writer)
+            ->postJson(route('grp.chat.staff.slack.files.send', ['slackChannel' => $this->general->id]), ['file_ids' => $ids, 'idempotency_key' => Str::uuid()->toString(), ...$extra]);
+    });
+
+    test('a file goes through Slack\'s three calls in order with the person token, our copy is kept at once and the file_share event downloads nothing', function () {
+        $response = ($this->upload)(UploadedFile::fake()->image('pallet.png', 20, 20))->assertOk();
+        $fileId   = $response->json('file_id');
+        ($this->completeFiles)([$fileId], ['text' => 'See <!channel> & this'])->assertOk()->assertJsonPath('file_ids.0', $fileId);
+
+        expect($this->fileCalls)->toBe(['getUploadURLExternal', 'bytes', 'completeUploadExternal']);
+        $calls = Http::recorded(fn (Request $request) => str_contains($request->url(), 'slack.com/api/files.'))->values();
+        expect($calls[0][0]->header('Authorization')[0])->toBe('Bearer '.$this->token)
+            ->and($calls[0][0]['filename'])->toBe('pallet.png')
+            ->and($calls[1][0]->header('Authorization')[0])->toBe('Bearer '.$this->token)
+            ->and($calls[1][0]['channel_id'])->toBe($this->general->slack_id)
+            ->and($calls[1][0]['initial_comment'])->toBe('See &lt;!channel&gt; &amp; this')
+            ->and(json_decode($calls[1][0]['files'], true))->toBe([['id' => $fileId, 'title' => 'pallet.png']])
+            ->and($calls[1][0]->data())->not->toHaveKey('thread_ts');
+
+        $copy = SlackFile::where('slack_id', $fileId)->first();
+        expect($copy->state->value)->toBe('copied')->and($copy->media_id)->not->toBeNull();
+
+        $message = StoreSlackMessage::make()->handle([
+            'type' => 'message', 'subtype' => 'file_share', 'channel' => $this->general->slack_id, 'channel_type' => 'channel',
+            'user' => "UWRITE{$this->s}", 'ts' => sprintf('%d.%06d', now()->timestamp, 900001), 'text' => 'See',
+            'files' => [['id' => $fileId, 'name' => 'pallet.png', 'mimetype' => 'image/png', 'size' => 100, 'url_private_download' => "https://files.slack.com/files-pri/T1-$fileId/pallet.png"]],
+        ]);
+        expect($message->sent_from_aiku)->toBeTrue();
+
+        $before = count(Http::recorded());
+        CopySlackMessageFile::make()->handle($message, $message->data['files'][0]);
+        expect(count(Http::recorded()))->toBe($before)->and(SlackFile::where('slack_id', $fileId)->count())->toBe(1);
+    });
+
+    test('a file in a thread carries the thread root, and a reply to a reply goes to the root', function () {
+        $root = SlackMessage::create(['slack_channel_id' => $this->general->id, 'ts' => '1700000000.000100', 'text' => 'root', 'sent_at' => now(), 'data' => []]);
+        $reply = SlackMessage::create(['slack_channel_id' => $this->general->id, 'ts' => '1700000000.000200', 'thread_ts' => $root->ts, 'text' => 'reply', 'sent_at' => now(), 'data' => []]);
+        $fileId = ($this->upload)(UploadedFile::fake()->createWithContent('notes.pdf', "%PDF-1.4\n%test\n"))->assertOk()->json('file_id');
+
+        ($this->completeFiles)([$fileId], ['thread_ts' => $reply->ts])->assertOk();
+
+        $calls = Http::recorded(fn (Request $request) => str_contains($request->url(), 'files.completeUploadExternal'))->values();
+        expect($calls[0][0]['thread_ts'])->toBe($root->ts);
+    });
+
+    test('a file over the cap is refused before anything is sent to Slack', function () {
+        ($this->upload)(UploadedFile::fake()->createWithContent('big.pdf', "%PDF-1.4\n".str_repeat('a', 25 * 1024 * 1024)))->assertUnprocessable();
+
+        expect($this->fileCalls)->toBe([]);
+    });
+
+    test('the real content decides the type, not the file name', function () {
+        $page = UploadedFile::fake()->createWithContent('photo.png', '<html><body><script>alert(1)</script></body></html>');
+        ($this->upload)($page)->assertUnprocessable();
+
+        expect($this->fileCalls)->toBe([]);
+    });
+
+    test('one failed file does not lose the others: each file is its own request and only files uploaded earlier can be completed', function () {
+        $good = ($this->upload)(UploadedFile::fake()->image('a.png', 10, 10))->assertOk()->json('file_id');
+        $this->bytesStatus = 500;
+        ($this->upload)(UploadedFile::fake()->image('b.png', 10, 10))->assertUnprocessable();
+
+        ($this->completeFiles)([$good])->assertOk();
+        ($this->completeFiles)(['FNEVERUPLOADED'])->assertUnprocessable();
+        ($this->completeFiles)([$good, 'FNEVERUPLOADED'])->assertUnprocessable();
+    });
+
+    test('a person who has not connected is asked to connect, and a read-only or archived channel refuses', function () {
+        $fileId = ($this->upload)(UploadedFile::fake()->image('a.png', 10, 10))->assertOk()->json('file_id');
+        SlackConnection::where('user_id', $this->writer->id)->delete();
+
+        ($this->upload)(UploadedFile::fake()->image('b.png', 10, 10))->assertUnprocessable();
+        ($this->completeFiles)([$fileId])->assertUnprocessable();
+
+        SlackConnection::create(['user_id' => $this->writer->id, 'slack_user_id' => "UWRITE{$this->s}", 'team_id' => 'T1', 'token' => $this->token, 'scopes' => implode(',', SlackWriteAccess::USER_SCOPES), 'connected_at' => now()]);
+        ($this->upload)(UploadedFile::fake()->image('c.png', 10, 10), null, $this->archived)->assertForbidden();
+        ($this->upload)(UploadedFile::fake()->image('d.png', 10, 10), null, $this->private)->assertForbidden();
+    });
+
+    test('an unreachable Slack on complete keeps the claim and markers so a retry does not double-send, and a definite refusal frees them', function () {
+        $fileId = ($this->upload)(UploadedFile::fake()->image('a.png', 10, 10))->assertOk()->json('file_id');
+        $key    = Str::uuid()->toString();
+        $this->completeThrows = true;
+
+        ($this->completeFiles)([$fileId], ['idempotency_key' => $key])->assertUnprocessable();
+        expect(Cache::has(\App\Actions\Chat\Staff\Slack\Write\SendSlackFiles::sentMarkerKey($fileId)))->toBeTrue();
+        ($this->completeFiles)([$fileId], ['idempotency_key' => $key])->assertUnprocessable();
+        expect(array_count_values($this->fileCalls)['completeUploadExternal'])->toBe(1);
+    });
+
+    test('a file uploaded in another channel cannot be completed here', function () {
+        $fileId = ($this->upload)(UploadedFile::fake()->image('a.png', 10, 10))->assertOk()->json('file_id');
+        $other  = SlackChannel::create(['group_id' => $this->group->id, 'slack_id' => "COTHER{$this->s}", 'name' => "other-{$this->s}", 'is_member' => true]);
+
+        actingAs($this->writer)->postJson(route('grp.chat.staff.slack.files.send', ['slackChannel' => $other->id]), ['file_ids' => [$fileId], 'idempotency_key' => Str::uuid()->toString()])->assertUnprocessable();
+    });
+
+    test('a file sent to a Slack DM from Verba goes with the person token, keeps no copy until Slack\'s file_share event, which stores the message once and queues the private copy with the author\'s token, INI-593', function () {
+        Config::set('services.slack.team_id', 'T1');
+        \Illuminate\Support\Facades\Queue::fake();
+        $dm = slackDirectForSend($this, 'im', ["UWRITE{$this->s}", "UREAD{$this->s}"]);
+        optInPrivately($this);
+
+        $fileId = ($this->upload)(UploadedFile::fake()->image('payslip.png', 20, 20), null, $dm)->assertOk()->json('file_id');
+        expect(SlackFile::where('slack_id', $fileId)->exists())->toBeFalse();
+
+        actingAs($this->writer)->postJson(route('grp.chat.staff.slack.files.send', ['slackChannel' => $dm->id]), ['file_ids' => [$fileId], 'idempotency_key' => Str::uuid()->toString()])->assertOk();
+        $complete = Http::recorded(fn (Request $request) => str_contains($request->url(), 'files.completeUploadExternal'))->last()[0];
+        expect($complete->header('Authorization')[0])->toBe('Bearer '.$this->token)
+            ->and($complete['channel_id'])->toBe($dm->slack_id);
+
+        $ts    = sprintf('%d.000321', now()->timestamp);
+        $share = ['type' => 'message', 'subtype' => 'file_share', 'channel' => $dm->slack_id, 'channel_type' => 'im', 'user' => "UWRITE{$this->s}", 'bot_id' => 'B0AIKU', 'text' => '', 'ts' => $ts, 'files' => [['id' => $fileId, 'name' => 'payslip.png', 'mimetype' => 'image/png']]];
+        \App\Actions\Chat\Staff\Slack\StoreSlackDirectMessage::make()->handle($share, ['team_id' => 'T1', 'user_id' => "UWRITE{$this->s}", 'is_bot' => false]);
+        \App\Actions\Chat\Staff\Slack\StoreSlackDirectMessage::make()->handle($share, ['team_id' => 'T1', 'user_id' => "UWRITE{$this->s}", 'is_bot' => false]);
+        $rows = ($this->messages)($dm);
+        expect($rows)->toHaveCount(1)
+            ->and($rows[0]->sent_from_aiku)->toBeTrue()
+            ->and(SlackFile::where('slack_id', $fileId)->where('is_private', false)->exists())->toBeFalse();
+        CopySlackMessageFile::assertPushed(2);
+        expect(CopySlackMessageFile::privateReadingToken($rows[0]))->toBe($this->token);
+
+        ($this->upload)(UploadedFile::fake()->image('not-mine.png', 20, 20), $this->bob, $dm)->assertForbidden();
+    });
+
+    describe('files over 25 MB, straight to R2 then relayed to Slack by a job, INI-491', function () {
+        beforeEach(function () {
+            $this->r2Calls = [];
+            $this->r2Size  = 120 * 1024 * 1024;
+            Config::set('filesystems.disks.staff-chat-r2', [
+                'driver' => 's3', 'key' => 'key', 'secret' => 'secret', 'region' => 'auto', 'endpoint' => 'https://account.r2.cloudflarestorage.com',
+                'bucket' => 'aiku-staff-chat', 'use_path_style_endpoint' => true, 'throw' => true,
+                'handler' => function (\Aws\CommandInterface $command) {
+                    $this->r2Calls[] = $command->getName();
+
+                    return \GuzzleHttp\Promise\Create::promiseFor(new \Aws\Result(match ($command->getName()) {
+                        'CreateMultipartUpload' => ['UploadId' => 'UP1'],
+                        'HeadObject'            => ['ContentLength' => $this->r2Size],
+                        default                 => [],
+                    }));
+                },
+            ]);
+            Storage::forgetDisk('staff-chat-r2');
+            $this->startLarge = fn (array $file, ?User $as = null, ?SlackChannel $channel = null) => actingAs($as ?? $this->writer)
+                ->postJson(route('grp.chat.staff.slack.large-files.start', ['slackChannel' => ($channel ?? $this->general)->id]), $file);
+        });
+
+        test('aiku signs one short-lived R2 link per 50 MB part on a key it chooses, and refuses what it could never send before touching R2', function () {
+            $started = ($this->startLarge)(['name' => '../training.mp4', 'size' => $this->r2Size, 'mime_type' => 'video/mp4'])->assertOk();
+
+            expect($started->json('urls'))->toHaveCount(3)
+                ->and($started->json('urls.2'))->toContain('account.r2.cloudflarestorage.com/aiku-staff-chat/slack-uploads/'.$started->json('upload'))
+                ->toContain('partNumber=3')->toContain('uploadId=UP1')->toContain('X-Amz-Expires=7200')
+                ->and(Cache::get(UploadSlackLargeFile::stateKey($started->json('upload')))['name'])->toBe('training.mp4')
+                ->and($this->r2Calls)->toBe(['CreateMultipartUpload']);
+
+            ($this->startLarge)(['name' => 'huge.mp4', 'size' => 1024 ** 3 + 1, 'mime_type' => 'video/mp4'])->assertUnprocessable();
+            ($this->startLarge)(['name' => 'page.html', 'size' => $this->r2Size, 'mime_type' => 'text/html'])->assertUnprocessable();
+            ($this->startLarge)(['name' => 'archive.7z', 'size' => $this->r2Size, 'mime_type' => 'application/octet-stream'])->assertOk();
+            ($this->startLarge)(['name' => 'a.mp4', 'size' => $this->r2Size, 'mime_type' => 'video/mp4'], null, $this->private)->assertForbidden();
+            ($this->startLarge)(['name' => 'a.mp4', 'size' => $this->r2Size, 'mime_type' => 'video/mp4'], $this->bob)->assertUnprocessable();
+            Config::set('filesystems.disks.staff-chat-r2.bucket', null);
+            ($this->startLarge)(['name' => 'a.mp4', 'size' => $this->r2Size, 'mime_type' => 'video/mp4'])->assertUnprocessable();
+            expect($this->r2Calls)->toBe(['CreateMultipartUpload', 'CreateMultipartUpload']);
+        });
+
+        test('completing checks the real size in R2: a short file is deleted and refused, a whole one is queued for Slack; only its uploader in that channel sees its state', function () {
+            \Illuminate\Support\Facades\Queue::fake();
+            $upload   = ($this->startLarge)(['name' => 'training.mp4', 'size' => $this->r2Size, 'mime_type' => 'video/mp4'])->json('upload');
+            $parts    = [['part' => 1, 'etag' => '"a"'], ['part' => 2, 'etag' => '"b"'], ['part' => 3, 'etag' => '"c"']];
+            $complete = fn (array $parts, ?User $as = null) => actingAs($as ?? $this->writer)
+                ->postJson(route('grp.chat.staff.slack.large-files.complete', ['slackChannel' => $this->general->id, 'upload' => $upload]), ['parts' => $parts]);
+
+            $complete(array_slice($parts, 0, 2))->assertUnprocessable();
+            $complete($parts, $this->reader)->assertNotFound();
+
+            $this->r2Size = 1024;
+            $complete($parts)->assertUnprocessable();
+            expect($this->r2Calls)->toContain('AbortMultipartUpload')->toContain('DeleteObject');
+            UploadSlackLargeFile::assertNotPushed();
+
+            $upload       = ($this->startLarge)(['name' => 'training.mp4', 'size' => 120 * 1024 * 1024, 'mime_type' => 'video/mp4'])->json('upload');
+            $this->r2Size = 120 * 1024 * 1024;
+            actingAs($this->writer)->postJson(route('grp.chat.staff.slack.large-files.complete', ['slackChannel' => $this->general->id, 'upload' => $upload]), ['parts' => $parts])
+                ->assertOk()->assertJsonPath('state', 'relaying');
+            UploadSlackLargeFile::assertPushed(1);
+            actingAs($this->writer)->getJson(route('grp.chat.staff.slack.large-files.show', ['slackChannel' => $this->private->id, 'upload' => $upload]))->assertNotFound();
+            actingAs($this->writer)->getJson(route('grp.chat.staff.slack.large-files.show', ['slackChannel' => $this->general->id, 'upload' => $upload]))->assertJsonPath('state', 'relaying');
+        });
+
+        test('the job checks the real type from R2, relays the bytes to Slack as the person, keeps the R2 object as our copy and leaves the file ready for SendSlackFiles; a disguised page is deleted unsent', function () {
+            Storage::fake('staff-chat-r2');
+            $relay = function (string $name, string $bytes) {
+                $upload = strtolower((string) Str::ulid());
+                Storage::disk('staff-chat-r2')->put("slack-uploads/$upload", $bytes);
+                Cache::put(UploadSlackLargeFile::stateKey($upload), [
+                    'user_id' => $this->writer->id, 'channel_id' => $this->general->id, 'upload_id' => 'UP1', 'path' => "slack-uploads/$upload",
+                    'name' => $name, 'size' => strlen($bytes), 'parts' => 1, 'state' => 'relaying', 'file_id' => null, 'error' => null,
+                ]);
+                setPermissionsTeamId(null);
+                app()->forgetInstance('group');
+                UploadSlackLargeFile::make()->asJob($upload);
+
+                return [$upload, Cache::get(UploadSlackLargeFile::stateKey($upload))];
+            };
+
+            [$page, $refused] = $relay('photo.png', '<html><body><script>alert(1)</script></body></html>');
+            expect($refused['state'])->toBe('failed')->and($refused['error'])->not->toBeNull()
+                ->and(Storage::disk('staff-chat-r2')->exists("slack-uploads/$page"))->toBeFalse()
+                ->and($this->fileCalls)->toBe([]);
+
+            [$upload, $done] = $relay('notes.pdf', "%PDF-1.4\n".str_repeat('a', 2048));
+            expect($done['state'])->toBe('done')->and($this->fileCalls)->toBe(['getUploadURLExternal', 'bytes']);
+            $bytes = Http::recorded(fn (Request $request) => str_contains($request->url(), 'files.slack.com/upload'))->last()[0];
+            expect($bytes->header('Content-Length')[0])->toBe('2057')->and($bytes->header('Content-Type')[0])->toBe('application/pdf');
+            $copy = SlackFile::where('slack_id', $done['file_id'])->where('is_private', false)->first();
+            expect($copy->state->value)->toBe('copied')->and($copy->media_id)->not->toBeNull()->and($copy->disk)->toBeNull()
+                ->and(Storage::disk('staff-chat-r2')->exists("slack-uploads/$upload"))->toBeFalse();
+
+            setPermissionsTeamId($this->group->id);
+            app()->instance('group', $this->group);
+            ($this->completeFiles)([$done['file_id']])->assertOk();
+            expect($this->fileCalls)->toBe(['getUploadURLExternal', 'bytes', 'completeUploadExternal']);
+
+            Config::set('media-library.max_file_size', 1024);
+            [$video, $kept] = $relay('notes-long.pdf', "%PDF-1.4\n".str_repeat('b', 4096));
+            $copy = SlackFile::where('slack_id', $kept['file_id'])->where('is_private', false)->first();
+            expect($kept['state'])->toBe('done')->and($copy->media_id)->toBeNull()->and($copy->disk)->toBe('staff-chat-r2')->and($copy->path)->toBe("slack-files/{$kept['file_id']}/notes-long.pdf")
+                ->and(Storage::disk('staff-chat-r2')->exists($copy->path))->toBeTrue()
+                ->and(Storage::disk('staff-chat-r2')->exists("slack-uploads/$video"))->toBeFalse();
+        });
+
+        test('a job killed mid-relay leaves no file stuck on Sending to Slack and deletes the object', function () {
+            Storage::fake('staff-chat-r2');
+            $upload = strtolower((string) Str::ulid());
+            Storage::disk('staff-chat-r2')->put("slack-uploads/$upload", 'bytes');
+            Cache::put(UploadSlackLargeFile::stateKey($upload), ['user_id' => $this->writer->id, 'channel_id' => $this->general->id, 'upload_id' => 'UP1', 'path' => "slack-uploads/$upload", 'name' => 'a.mp4', 'size' => 5, 'parts' => 1, 'state' => 'relaying', 'file_id' => null, 'error' => null]);
+
+            UploadSlackLargeFile::make()->jobFailed(new RuntimeException('timeout'), $upload);
+
+            expect(Cache::get(UploadSlackLargeFile::stateKey($upload))['state'])->toBe('failed')
+                ->and(Storage::disk('staff-chat-r2')->exists("slack-uploads/$upload"))->toBeFalse();
+        });
+    });
+});
+
+test('Slack second workspace: a message in an aw-advantage channel goes through that workspace\'s bot under the person\'s own account there, never their main token; reactions there are refused, INI-540', function () {
+    Config::set('services.slack.notifications.bot_user_oauth_token', 'xoxb-main');
+    Config::set('services.slack.other_workspaces', [['team_id' => 'TAWA', 'bot_token' => 'xoxb-awa', 'signing_secret' => 'awa-secret', 'name_suffix' => 'awa']]);
+    $awaChannel = SlackChannel::create(['group_id' => $this->group->id, 'slack_id' => "CAWA{$this->s}", 'name' => "awa-{$this->s}", 'is_member' => true, 'slack_team_id' => 'TAWA']);
+
+    ($this->send)($awaChannel, 'Hello aw team')->assertOk();
+    $post = ($this->posts)()->last()[0];
+    expect($post->header('Authorization')[0])->toBe('Bearer xoxb-awa')
+        ->and($post['username'])->toBe('Writer Person')
+        ->and(($this->messages)($awaChannel)->last()->slack_user_id)->toBe("UWRITE{$this->s}");
+
+    SlackUser::create(['slack_id' => "UWAWA{$this->s}", 'user_id' => $this->writer->id, 'email' => $this->writer->email, 'real_name' => 'Writer at AW', 'data' => ['team_id' => 'TAWA']]);
+    ($this->send)($awaChannel, 'Hello again')->assertOk();
+    expect(($this->posts)()->last()[0]['username'])->toBe('Writer at AW')
+        ->and(($this->messages)($awaChannel)->last()->slack_user_id)->toBe("UWAWA{$this->s}");
+
+    ($this->send)($this->general, 'Main as before')->assertOk();
+    expect(($this->posts)()->last()[0]->header('Authorization')[0])->toBe('Bearer '.$this->token);
+
+    $lastTs = ($this->messages)($awaChannel)->last()->ts;
+    actingAs($this->writer)->postJson(route('grp.chat.staff.slack.reactions.toggle', ['slackChannel' => $awaChannel->id]), ['ts' => $lastTs, 'name' => 'eyes', 'add' => true])
+        ->assertUnprocessable()->assertJsonPath('message', 'Connect your Slack account to write here');
+
+    SlackConnection::create(['user_id' => $this->writer->id, 'slack_user_id' => "UWAWA{$this->s}", 'team_id' => 'TAWA', 'token' => 'xoxp-awa-'.$this->s, 'scopes' => implode(',', SlackWriteAccess::USER_SCOPES), 'connected_at' => now()]);
+    Http::fake(['slack.com/api/reactions.add' => Http::response(['ok' => true])]);
+    actingAs($this->writer)->postJson(route('grp.chat.staff.slack.reactions.toggle', ['slackChannel' => $awaChannel->id]), ['ts' => $lastTs, 'name' => 'eyes', 'add' => true])->assertOk();
+    expect(Http::recorded(fn (Request $request) => str_contains($request->url(), 'reactions.add'))->last()[0]->header('Authorization')[0])->toBe('Bearer xoxp-awa-'.$this->s);
+
+    ($this->send)($this->general, 'Main still uses the main token')->assertOk();
+    expect(($this->posts)()->last()[0]->header('Authorization')[0])->toBe('Bearer '.$this->token);
+});
+
+function slackDirectForSend(object $test, string $type, array $slackIds): SlackChannel
+{
+    $channel = SlackChannel::create(['group_id' => $test->group->id, 'slack_id' => strtoupper($type).'D'.Str::upper(Str::random(8)), 'direct_type' => $type, 'is_private' => true, 'is_public' => false, 'is_member' => false]);
+    \App\Actions\Chat\Staff\Slack\StoreSlackDirectMessage::make()->addMembers($channel, $slackIds);
+
+    return $channel;
+}
+
+function optInPrivately(object $test): SlackConnection
+{
+    $connection = SlackConnection::where('user_id', $test->writer->id)->sole();
+    $connection->forceFill(['scopes' => implode(',', [...SlackWriteAccess::USER_SCOPES, ...SlackWriteAccess::PRIVATE_SCOPES])])->save();
+    $connection->grantPrivateConsent(SlackWriteAccess::PRIVATE_CONSENT_VERSION, SlackWriteAccess::PRIVATE_TERMS_VERSION);
+
+    return $connection;
+}
+
+test('an opted-in member replies, edits and deletes in a Slack DM from Verba with their own token, stored once and never broadcast; the echo adds nothing; non-members and other writes are refused, INI-593', function () {
+    Event::fake([SlackChannelMessageChanged::class, BroadcastPersonalNotification::class, \App\Events\SlackDirectMessageChanged::class]);
+    Config::set('services.slack.team_id', 'T1');
+    $dm = slackDirectForSend($this, 'im', ["UWRITE{$this->s}", "UREAD{$this->s}"]);
+    optInPrivately($this);
+
+    actingAs($this->writer)->get(route('grp.chat.staff.direct.slack.show', $dm))->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page->where('slack_channel.write.allowed', true)->where('slack_channel.write.reason', null)->where('slack_channel.write.direct', true)->where('slack_channel.write.stand_in', false));
+
+    ($this->send)($dm, 'Lunch at one?')->assertOk();
+    $rows = ($this->messages)($dm);
+    $post = ($this->posts)()->last()[0];
+    expect($rows)->toHaveCount(1)
+        ->and($rows[0]->only(['slack_user_id', 'user_id', 'text', 'sent_from_aiku']))->toBe(['slack_user_id' => "UWRITE{$this->s}", 'user_id' => $this->writer->id, 'text' => 'Lunch at one?', 'sent_from_aiku' => true])
+        ->and($post->header('Authorization')[0])->toBe('Bearer '.$this->token)
+        ->and($post['channel'])->toBe($dm->slack_id)
+        ->and($post['username'] ?? null)->toBeNull()
+        ->and(($this->kinds)())->toBe([]);
+    $announced = fn () => Event::dispatched(\App\Events\SlackDirectMessageChanged::class)->map(fn (array $args) => $args[0]->kind)->values()->all();
+    $event     = Event::dispatched(\App\Events\SlackDirectMessageChanged::class)->first()[0];
+    expect($announced())->toBe(['new'])
+        ->and($event->broadcastWith()['message'])->toBeNull()
+        ->and($event->broadcastWith()['user_id'])->toBe($this->writer->id)
+        ->and(collect($event->broadcastOn())->map(fn ($channel) => $channel->name)->sort()->values()->all())->toBe(collect(['private-grp.slack-direct.'.$this->writer->id, 'private-grp.slack-direct.'.$this->reader->id])->sort()->values()->all());
+
+    $ts       = $rows[0]->ts;
+    $fromApp  = ['type' => 'message', 'channel' => $dm->slack_id, 'channel_type' => 'im', 'user' => "UWRITE{$this->s}", 'bot_id' => 'B0AIKU', 'app_id' => 'A0AIKU', 'text' => 'Lunch at one?', 'ts' => $ts];
+    $byWriter = ['team_id' => 'T1', 'user_id' => "UWRITE{$this->s}", 'is_bot' => false];
+    \App\Actions\Chat\Staff\Slack\StoreSlackDirectMessage::make()->handle($fromApp, $byWriter);
+    expect(($this->messages)($dm))->toHaveCount(1)
+        ->and(($this->messages)($dm)[0]->sent_from_aiku)->toBeTrue()
+        ->and($announced())->toBe(['new', 'changed']);
+
+    \App\Actions\Chat\Staff\Slack\StoreSlackDirectMessage::make()->handle(['type' => 'message', 'subtype' => 'message_changed', 'channel' => $dm->slack_id, 'channel_type' => 'im', 'message' => [...$fromApp, 'text' => 'Lunch at half one?', 'edited' => ['ts' => sprintf('%d.000005', now()->timestamp)]]], $byWriter);
+    expect(($this->messages)($dm)[0]->text)->toBe('Lunch at half one?');
+    \App\Actions\Chat\Staff\Slack\StoreSlackDirectMessage::make()->handle([...$fromApp, 'ts' => sprintf('%d.000077', now()->timestamp), 'subtype' => 'bot_message', 'text' => 'an app speaking'], $byWriter);
+    \App\Actions\Chat\Staff\Slack\StoreSlackDirectMessage::make()->handle([...$fromApp, 'ts' => sprintf('%d.000078', now()->timestamp), 'user' => "UNOBODY{$this->s}", 'text' => 'an unknown app user'], $byWriter);
+    expect(($this->messages)($dm))->toHaveCount(1);
+
+    Http::fake([
+        'slack.com/api/chat.update' => Http::response(['ok' => true, 'channel' => $dm->slack_id, 'ts' => $ts, 'text' => 'Lunch at two?', 'message' => ['text' => 'Lunch at two?', 'edited' => ['user' => "UWRITE{$this->s}", 'ts' => sprintf('%d.000009', now()->timestamp)]]]),
+        'slack.com/api/chat.delete' => Http::response(['ok' => true, 'channel' => $dm->slack_id, 'ts' => $ts]),
+    ]);
+    actingAs($this->writer)->patchJson(route('grp.chat.staff.slack.messages.update', ['slackChannel' => $dm->id]), ['ts' => $ts, 'text' => 'Lunch at two?', 'format' => 'readable'])->assertOk();
+    $edited = SlackMessage::where('slack_channel_id', $dm->id)->where('ts', $ts)->sole();
+    expect($edited->text)->toBe('Lunch at two?')
+        ->and($edited->versions()->count())->toBe(2);
+
+    Http::fake(['slack.com/api/reactions.add' => Http::response(['ok' => true])]);
+    actingAs($this->writer)->postJson(route('grp.chat.staff.slack.reactions.toggle', ['slackChannel' => $dm->id]), ['ts' => $ts, 'name' => 'eyes', 'add' => true])->assertOk()
+        ->assertJsonPath('message.my_reactions', ['eyes']);
+    $reacted = Http::recorded(fn (Request $request) => str_contains($request->url(), 'reactions.add'))->last()[0];
+    expect($reacted->header('Authorization')[0])->toBe('Bearer '.$this->token)
+        ->and($reacted['channel'])->toBe($dm->slack_id)
+        ->and($edited->reactions()->pluck('name', 'slack_user_id')->all())->toBe(["UWRITE{$this->s}" => 'eyes'])
+        ->and(Arr::last($announced()))->toBe('changed');
+
+    Config::set('services.slack.signing_secret', 'shh');
+    $webhook = function (array $event, string $deliveredBy) {
+        $body      = json_encode(['type' => 'event_callback', 'event' => $event, 'authorizations' => [['team_id' => 'T1', 'user_id' => $deliveredBy, 'is_bot' => false]]]);
+        $timestamp = (string) time();
+
+        return $this->call('POST', route('webhooks.slack_events'), [], [], [], ['HTTP_X_SLACK_REQUEST_TIMESTAMP' => $timestamp, 'HTTP_X_SLACK_SIGNATURE' => 'v0='.hash_hmac('sha256', "v0:$timestamp:$body", 'shh'), 'CONTENT_TYPE' => 'application/json'], $body);
+    };
+    $readerReacts = ['type' => 'reaction_added', 'user' => "UREAD{$this->s}", 'reaction' => 'tada', 'item' => ['type' => 'message', 'channel' => $dm->slack_id, 'ts' => $ts], 'event_ts' => sprintf('%d.000010', now()->timestamp)];
+    $webhook($readerReacts, "UBOB{$this->s}")->assertOk();
+    expect($edited->reactions()->where('name', 'tada')->exists())->toBeFalse();
+    $webhook($readerReacts, "UWRITE{$this->s}")->assertOk();
+    expect($edited->reactions()->where('name', 'tada')->exists())->toBeTrue();
+
+    actingAs($this->writer)->postJson(route('grp.chat.staff.slack.pin.toggle', ['slackChannel' => $dm->id]), ['ts' => $ts, 'pinned' => true])->assertForbidden();
+
+    actingAs($this->writer)->deleteJson(route('grp.chat.staff.slack.messages.delete', ['slackChannel' => $dm->id]), ['ts' => $ts])->assertOk();
+    expect(SlackMessage::withTrashed()->where('slack_channel_id', $dm->id)->where('ts', $ts)->sole()->trashed())->toBeTrue()
+        ->and(array_slice($announced(), -2))->toBe(['changed', 'deleted']);
+
+    \App\Actions\Chat\Staff\Slack\PurgeSlackDirectWords::run("UWRITE{$this->s}");
+    $purged = SlackMessage::withTrashed()->where('slack_channel_id', $dm->id)->where('ts', $ts)->sole();
+    expect($purged->text)->toBeNull()
+        ->and($purged->data)->toBeNull()
+        ->and($purged->versions()->count())->toBe(0);
+
+    $sentBefore = ($this->posts)()->count();
+    ($this->send)($dm, 'Not my chat', as: $this->bob)->assertForbidden();
+    actingAs($this->bob)->get(route('grp.chat.staff.direct.slack.show', $dm))->assertForbidden();
+    expect(($this->posts)()->count())->toBe($sentBefore)
+        ->and(($this->messages)($dm))->toHaveCount(1);
+});
+
+test('without the private opt-in, or with a Slack connection that needs renewing, a Slack DM says why under the box and nothing reaches Slack, INI-593', function () {
+    Config::set('services.slack.team_id', 'T1');
+    $dm = slackDirectForSend($this, 'mpim', ["UWRITE{$this->s}", "UREAD{$this->s}", "UBOB{$this->s}"]);
+
+    actingAs($this->writer)->get(route('grp.chat.staff.direct.slack.show', $dm))->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page->where('slack_channel.write.allowed', true)->where('slack_channel.write.reason', 'Turn on private conversations in your Slack settings to reply here')->where('slack_channel.write.direct', true));
+    ($this->send)($dm, 'Hello all')->assertUnprocessable()->assertJsonPath('errors.slack.0', 'Turn on private conversations in your Slack settings to reply here');
+
+    optInPrivately($this)->forceFill(['needs_reconnect' => true])->save();
+    actingAs($this->writer)->get(route('grp.chat.staff.direct.slack.show', $dm))->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page->where('slack_channel.write.reason', 'Reconnect your Slack account to reply here'));
+    ($this->send)($dm, 'Hello all')->assertUnprocessable()->assertJsonPath('errors.slack.0', 'Reconnect your Slack account to reply here');
+    SlackConnection::where('user_id', $this->writer->id)->sole()->forceFill(['needs_reconnect' => false, 'revoked_at' => now()])->save();
+    ($this->send)($dm, 'Hello all')->assertUnprocessable()->assertJsonPath('errors.slack.0', 'Reconnect your Slack account to reply here');
+
+    expect(($this->posts)())->toHaveCount(0)
+        ->and(($this->messages)($dm))->toHaveCount(0);
+
+    SlackConnection::where('user_id', $this->writer->id)->sole()->forceFill(['revoked_at' => null])->save();
+    $closing = slackDirectForSend($this, 'im', ["UWRITE{$this->s}", "UREAD{$this->s}"]);
+    ($this->slack)(['ok' => false, 'error' => 'is_archived']);
+    ($this->send)($closing, 'Are you there?')->assertUnprocessable()->assertJsonPath('errors.slack.0', 'This conversation is closed in Slack, the other person is no longer there.');
+    expect($closing->refresh()->is_archived)->toBeTrue();
+    actingAs($this->writer)->get(route('grp.chat.staff.direct.slack.show', $closing))->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page->where('slack_channel.write.reason', 'This conversation is closed in Slack, the other person is no longer there.')->where('slack_channel.write.connect_url', null));
+});
+
+test('starting a chat in Verba opens the Slack DM or group DM with those people, or opens one in Slack, whenever the starter is opted in, even over an older Verba DM, which then points to it; a call, a named chat, someone without a Slack person, a starter not opted in or Slack failing get a Verba chat, INI-593', function () {
+    Config::set('services.slack.team_id', 'T1');
+    $dm      = slackDirectForSend($this, 'im', ["UWRITE{$this->s}", "UREAD{$this->s}"]);
+    $start   = fn (array $with, bool $preferSlack = true, array $extra = []) => actingAs($this->writer)->postJson(route('grp.chat.staff.conversations.store'), ['user_ids' => array_map(fn (User $user) => $user->id, $with), 'prefer_slack' => $preferSlack, ...$extra]);
+    $verbaDm = fn (User $with) => \App\Models\Chat\StaffConversation::where('dm_key', \App\Models\Chat\StaffConversation::dmKey([$this->writer->id, $with->id]))->first();
+    $opened   = null;
+    $openFails = false;
+    Http::fake(['slack.com/api/conversations.open' => function (Request $request) use (&$opened, &$openFails) {
+        $opened = $request['users'];
+        if ($openFails) {
+            return Http::response(['ok' => false, 'error' => 'ratelimited']);
+        }
+
+        return Http::response(str_contains($request['users'], ',') ? ['ok' => true, 'channel' => ['id' => "GMP{$this->s}"]] : ['ok' => true, 'channel' => ['id' => "DBOB{$this->s}"]]);
+    }]);
+    optInPrivately($this);
+
+    $start([$this->reader], preferSlack: false)->assertSuccessful()->assertJsonMissingPath('slack_direct');
+    $older = $verbaDm($this->reader);
+    expect($older)->not->toBeNull();
+
+    $start([$this->reader])->assertOk()->assertJsonPath('slack_direct.id', $dm->id)->assertJsonPath('slack_direct.url', route('grp.chat.staff.direct.slack.show', $dm->id));
+    expect($opened)->toBeNull();
+    $pointer = function (User $viewer) use ($older): ?string {
+        $request = \Illuminate\Http\Request::create('/');
+        $request->setUserResolver(fn () => $viewer);
+
+        return (new \App\Http\Resources\Chat\StaffConversationResource($older->fresh('participants')))->toArray($request)['slack_direct_url'];
+    };
+    expect($pointer($this->writer))->toBe(route('grp.chat.staff.direct.slack.show', $dm->id))
+        ->and($pointer($this->reader))->toBe(route('grp.chat.staff.direct.slack.show', $dm->id))
+        ->and($pointer($this->bob))->toBeNull();
+    $start([$this->reader], preferSlack: false)->assertSuccessful()->assertJsonMissingPath('slack_direct');
+    $start([$this->reader], extra: ['name' => 'Planning'])->assertSuccessful()->assertJsonMissingPath('slack_direct');
+
+    $response = $start([$this->bob])->assertOk();
+    $bobDm    = SlackChannel::where('slack_id', "DBOB{$this->s}")->sole();
+    expect($opened)->toBe("UBOB{$this->s}")
+        ->and($response->json('slack_direct.id'))->toBe($bobDm->id)
+        ->and($bobDm->direct_type)->toBe('im')
+        ->and($bobDm->members()->pluck('slack_user_id')->sort()->values()->all())->toBe(collect(["UBOB{$this->s}", "UWRITE{$this->s}"])->sort()->values()->all());
+
+    $group = $start([$this->reader, $this->bob])->assertOk();
+    $mpim  = SlackChannel::where('slack_id', "GMP{$this->s}")->sole();
+    expect(collect(explode(',', $opened))->sort()->values()->all())->toBe(collect(["UREAD{$this->s}", "UBOB{$this->s}"])->sort()->values()->all())
+        ->and($group->json('slack_direct.id'))->toBe($mpim->id)
+        ->and($mpim->direct_type)->toBe('mpim')
+        ->and($mpim->members()->count())->toBe(3);
+
+    $start([$this->user])->assertSuccessful()->assertJsonMissingPath('slack_direct');
+    $openFails = true;
+    $start([$this->reader, $this->bob])->assertSuccessful()->assertJsonMissingPath('slack_direct');
+
+    SlackConnection::where('user_id', $this->writer->id)->sole()->endPrivateConsent('withdrawn');
+    $start([$this->reader])->assertSuccessful()->assertJsonMissingPath('slack_direct');
+});
+
+describe('Verba through MCP, INI-596', function () {
+    beforeEach(function () {
+        $this->verbaDm = StaffConversation::create(['group_id' => $this->group->id, 'type' => 'dm', 'dm_key' => "verba-{$this->s}", 'last_message_at' => now()]);
+        $this->verbaDm->addParticipants([$this->writer->id, $this->reader->id]);
+        $this->others = StaffConversation::create(['group_id' => $this->group->id, 'type' => 'group', 'name' => "Others {$this->s}", 'last_message_at' => now()]);
+        $this->others->addParticipants([$this->reader->id, $this->bob->id]);
+        $this->others->messages()->create(['user_id' => $this->bob->id, 'body' => "secret-{$this->s}"]);
+        $this->keptPrivate = SlackChannel::create(['group_id' => $this->group->id, 'slack_id' => "GPRIV{$this->s}", 'name' => "hush-{$this->s}", 'is_public' => false, 'is_private' => true, 'is_member' => true]);
+        $this->keptPrivate->members()->create(['slack_user_id' => "UWRITE{$this->s}"]);
+        $this->bobDm = SlackChannel::create(['group_id' => $this->group->id, 'slack_id' => "DBOBREAD{$this->s}", 'direct_type' => 'im', 'is_private' => true, 'is_public' => false, 'is_member' => false]);
+        $this->bobDm->members()->createMany([['slack_user_id' => "UBOB{$this->s}"], ['slack_user_id' => "UREAD{$this->s}"]]);
+        $this->tool = fn (string $tool, array $arguments = [], ?User $as = null) => AikuServer::actingAs($as ?? $this->writer)->tool($tool, $arguments);
+        $this->confirmToken = function (array $arguments): string {
+            actingAs($this->writer);
+
+            return json_decode((string) app(VerbaSendTool::class)->handle(new Laravel\Mcp\Request($arguments))->content(), true)['confirm_token'];
+        };
+    });
+
+    test('lists and reads only what the user may read in Verba, the same answer for others\' and unknown ids', function () {
+        ($this->tool)(VerbaTool::class)->assertOk()
+            ->assertSee([$this->verbaDm->ulid, '"slack-'.$this->general->id.'"', '"slack-'.$this->keptPrivate->id.'"'])
+            ->assertDontSee([$this->others->ulid, $this->others->name, '"slack-'.$this->private->id.'"', '"slack-'.$this->ignored->id.'"', '"slack-'.$this->bobDm->id.'"']);
+
+        foreach ([$this->others->ulid, 'slack-'.$this->private->id, 'slack-'.$this->bobDm->id, 'slack-'.$this->gone->id, 'slack-999999999', 'nonsense'] as $id) {
+            ($this->tool)(VerbaTool::class, ['conversation' => $id])->assertHasErrors(['No Verba conversation or V·Desk'])->assertDontSee("secret-{$this->s}");
+        }
+        ($this->tool)(VerbaTool::class, ['conversation' => 'slack-'.$this->keptPrivate->id])->assertOk()->assertSee('private_v_desk');
+        ($this->tool)(VerbaTool::class, ['conversation' => 'slack-'.$this->keptPrivate->id], $this->reader)->assertHasErrors(['No Verba conversation or V·Desk']);
+        ($this->tool)(VerbaTool::class, ['conversation' => $this->others->ulid], $this->bob)->assertOk()->assertSee("secret-{$this->s}");
+    });
+
+    test('someone who left reads up to the moment they left and cannot write', function () {
+        $this->others->addParticipants([$this->writer->id]);
+        $this->travelTo(now()->addMinute());
+        $this->others->removeParticipants([$this->writer->id]);
+        $this->travelTo(now()->addMinute());
+        $this->others->messages()->create(['user_id' => $this->bob->id, 'body' => "after-{$this->s}"]);
+
+        ($this->tool)(VerbaTool::class, ['conversation' => $this->others->ulid])->assertOk()->assertSee("secret-{$this->s}")->assertDontSee("after-{$this->s}");
+        ($this->tool)(VerbaSendTool::class, ['conversation' => $this->others->ulid, 'text' => 'hello'])->assertHasErrors(['no longer in that conversation']);
+        expect($this->others->messages()->where('body', 'hello')->exists())->toBeFalse();
+    });
+
+    test('sends to Verba and Slack only after confirm, through the existing actions, once, with no real mentions and nothing in the request log', function () {
+        $verba = ['conversation' => $this->verbaDm->ulid, 'text' => 'Pallet <b>ready</b>'];
+        ($this->tool)(VerbaSendTool::class, $verba)->assertOk()->assertSee(['Nothing was sent', '"text":"Pallet ready"']);
+        expect($this->verbaDm->messages()->count())->toBe(0);
+
+        ($this->tool)(VerbaSendTool::class, [...$verba, 'confirm' => true, 'confirm_token' => 'made-up', 'request_text' => 'yes'])->assertHasErrors(['confirm_token is unknown']);
+        $token = ($this->confirmToken)($verba);
+        ($this->tool)(VerbaSendTool::class, [...$verba, 'text' => 'Pallet gone', 'confirm' => true, 'confirm_token' => $token, 'request_text' => 'yes'])->assertHasErrors(['for another message']);
+        $token = ($this->confirmToken)($verba);
+        ($this->tool)(VerbaSendTool::class, [...$verba, 'confirm' => true, 'confirm_token' => $token, 'request_text' => 'tell reader the pallet is ready'])->assertOk();
+        ($this->tool)(VerbaSendTool::class, [...$verba, 'confirm' => true, 'confirm_token' => $token, 'request_text' => 'tell reader the pallet is ready'])->assertHasErrors(['used']);
+        expect($this->verbaDm->messages()->sole()->only(['user_id', 'body']))->toBe(['user_id' => $this->writer->id, 'body' => 'Pallet ready']);
+        ($this->tool)(VerbaTool::class, ['conversation' => $this->verbaDm->ulid], $this->reader)->assertOk()->assertSee('Pallet ready');
+
+        $slack = ['conversation' => 'slack-'.$this->general->id, 'text' => "Hi \u{E000}!channel\u{E000} and \u{E000}@UBOB{$this->s}\u{E000}"];
+        ($this->tool)(VerbaSendTool::class, $slack)->assertOk()->assertSee('Slack, as the user');
+        expect(($this->posts)())->toHaveCount(0);
+
+        $token = ($this->confirmToken)($slack);
+        ($this->tool)(VerbaSendTool::class, [...$slack, 'confirm' => true, 'confirm_token' => $token, 'request_text' => 'post it'])->assertOk();
+        ($this->tool)(VerbaSendTool::class, [...$slack, 'confirm' => true, 'confirm_token' => $token, 'request_text' => 'post it'])->assertHasErrors(['used']);
+        $posts = ($this->posts)();
+        expect($posts)->toHaveCount(1)
+            ->and($posts[0][0]['text'])->not->toContain('<!channel>')->not->toContain('<@UBOB')
+            ->and($posts[0][0]->header('Authorization')[0])->toBe('Bearer '.$this->token);
+        ($this->tool)(VerbaTool::class, ['conversation' => 'slack-'.$this->general->id])->assertOk()->assertSee('!channel');
+
+        ($this->tool)(VerbaSendTool::class, ['conversation' => 'slack-'.$this->keptPrivate->id, 'text' => 'x'])->assertHasErrors(['read only'])->assertDontSee($this->keptPrivate->name);
+        ($this->tool)(VerbaSendTool::class, ['conversation' => 'slack-'.$this->bobDm->id, 'text' => 'x'])->assertHasErrors(['No Verba conversation or V·Desk']);
+        expect(($this->posts)())->toHaveCount(1);
+
+        $request = Illuminate\Http\Request::create('/mcp/aiku', 'POST', content: json_encode(['method' => 'tools/call', 'params' => ['name' => 'verba_send', 'arguments' => ['conversation' => $this->verbaDm->ulid, 'message' => "words-{$this->s}", 'request_text' => "asked-{$this->s}"]]]));
+        $request->setUserResolver(fn () => $this->writer);
+        (new App\Http\Middleware\LogMcpRequest())->terminate($request, response('{}'));
+        expect(App\Models\SysAdmin\McpRequest::where('user_id', $this->writer->id)->latest('id')->first()->arguments)->toBe(['conversation' => $this->verbaDm->ulid]);
+    });
+
+    test('searches public V·Desks only, reads a period, gives reactions, files and unread, all bounded, INI-457', function () {
+        $word  = 'zebra'.strtolower($this->s);
+        $start = now()->subDays(3)->startOfMinute();
+        $store = fn (SlackChannel $channel, int $minute, string $text, array $data = [], array $extra = []) => SlackMessage::create(array_merge(['slack_channel_id' => $channel->id, 'ts' => sprintf('%d.000100', $start->timestamp + $minute * 60), 'slack_user_id' => "UBOB{$this->s}", 'text' => $text, 'sent_at' => $start->copy()->addMinutes($minute), 'data' => $data], $extra));
+
+        foreach ([$this->keptPrivate, $this->private, $this->ignored, $this->bobDm] as $channel) {
+            $store($channel, 1, "hidden $word");
+        }
+        $this->verbaDm->messages()->create(['user_id' => $this->reader->id, 'body' => "hidden $word"]);
+        foreach (range(1, 25) as $minute) {
+            $last = $store($this->general, $minute, "open $word $minute", [], []);
+        }
+        $last->reactions()->create(['name' => 'thumbsup', 'slack_user_id' => "UREAD{$this->s}"]);
+        $last->update(['data' => ['files' => [['id' => 'FA1', 'name' => 'voice-message-1.webm', 'mode' => 'external', 'external_url' => 'https://files.test/voice'], ['id' => 'FA2', 'name' => 'plan.pdf', 'mode' => 'external', 'external_url' => 'https://files.test/plan']]]]);
+        App\Actions\Chat\Staff\Slack\RefreshSlackMessageSearch::make()->handle(SlackMessage::with('slackUser')->where('text', 'like', "%$word%")->get());
+
+        actingAs($this->writer);
+        $call  = fn (array $arguments) => json_decode((string) app(VerbaTool::class)->handle(new Laravel\Mcp\Request($arguments))->content(), true);
+        $first = $call(['search' => $word, 'limit' => 50]);
+        expect($first['found'])->toHaveCount(20)
+            ->and(array_unique(array_column($first['found'], 'conversation')))->toBe(['slack-'.$this->general->id])
+            ->and($first['found'][0]['thread_ts'])->toBe($last->ts);
+        expect($call(['search' => $word, 'cursor' => $first['next_cursor']])['found'])->toHaveCount(5);
+        expect($call(['search' => $word, 'from' => $start->copy()->addMinutes(24)->setTimezone('+08:00')->toIso8601String()])['found'])->toHaveCount(2);
+
+        foreach ([$this->verbaDm->ulid, 'slack-'.$this->keptPrivate->id] as $id) {
+            ($this->tool)(VerbaTool::class, ['search' => $word, 'conversation' => $id])->assertHasErrors(['Only public V·Desks'])->assertDontSee('hidden');
+        }
+        ($this->tool)(VerbaTool::class, ['search' => $word, 'conversation' => 'slack-'.$this->bobDm->id])->assertHasErrors(['No Verba conversation or V·Desk']);
+        ($this->tool)(VerbaTool::class, ['search' => 'a'])->assertHasErrors(['at least one word']);
+        ($this->tool)(VerbaTool::class, ['conversation' => 'slack-'.$this->general->id, 'limit' => 51])->assertHasErrors();
+
+        $period = $call(['conversation' => 'slack-'.$this->general->id, 'from' => $start->copy()->addMinutes(3)->toIso8601String(), 'to' => $start->copy()->addMinutes(6)->toIso8601String()]);
+        expect(array_column($period['messages'], 'text'))->toBe(array_map(fn (int $minute) => "open $word $minute", range(3, 6)));
+
+        $newest = $call(['conversation' => 'slack-'.$this->general->id, 'limit' => 1])['messages'][0];
+        expect(array_values($newest['reactions']))->toBe([[$this->reader->chatName()]])
+            ->and($newest['files'][0])->toMatchArray(['name' => 'voice-message-1.webm', 'voice' => true])->not->toHaveKey('url')
+            ->and($newest['files'][1]['url'])->toBe('https://files.test/plan');
+
+        $root = $store($this->general, 30, 'root', [], ['thread_ts' => sprintf('%d.000100', $start->timestamp + 30 * 60)]);
+        $one  = $store($this->general, 31, 'reply one', [], ['thread_ts' => $root->ts]);
+        $two  = $store($this->general, 32, 'reply two', [], ['thread_ts' => $root->ts]);
+        $thread = $call(['conversation' => 'slack-'.$this->general->id, 'thread_ts' => $root->ts, 'limit' => 1]);
+        expect(array_column($thread['messages'], 'ts'))->toBe([$root->ts, $one->ts]);
+        expect(array_column($call(['conversation' => 'slack-'.$this->general->id, 'thread_ts' => $root->ts, 'limit' => 1, 'cursor' => $thread['next_cursor']])['messages'], 'ts'))->toBe([$two->ts]);
+
+        $store($this->general, 33, "also sent $word", [], ['thread_ts' => $root->ts, 'subtype' => 'thread_broadcast']);
+        App\Actions\Chat\Staff\Slack\RefreshSlackMessageSearch::make()->handle(SlackMessage::where('text', "also sent $word")->get());
+        $hit = $call(['search' => "also $word"])['found'][0];
+        expect($hit['thread_ts'])->toBe($root->ts);
+        SlackMessage::where('text', "also sent $word")->delete();
+
+        $message = $this->verbaDm->messages()->latest('id')->first();
+        $message->reactions()->create(['user_id' => $this->reader->id, 'emoji' => '👍']);
+        expect($call(['conversation' => $this->verbaDm->ulid])['messages'][0]['reactions'])->toBe(['👍' => [$this->reader->chatName()]]);
+        expect($call(['conversation' => $this->verbaDm->ulid, 'to' => now()->subDay()->toIso8601String()])['messages'])->toBe([]);
+
+        DB::table('slack_channel_reads')->insert(['slack_channel_id' => $this->general->id, 'user_id' => $this->writer->id, 'last_read_ts' => $last->ts]);
+        expect(collect($call([])['public_v_desks'])->firstWhere('id', 'slack-'.$this->general->id)['unread'])->toBe(1)
+            ->and(DB::table('slack_channel_reads')->where('user_id', $this->writer->id)->pluck('last_read_ts')->all())->toBe([$last->ts]);
+
+        $request = Illuminate\Http\Request::create('/mcp/aiku', 'POST', content: json_encode(['method' => 'tools/call', 'params' => ['name' => 'verba-tool', 'arguments' => ['search' => $word, 'from' => '2026-11-28']]]));
+        $request->setUserResolver(fn () => $this->writer);
+        (new App\Http\Middleware\LogMcpRequest())->terminate($request, response('{}'));
+        expect(App\Models\SysAdmin\McpRequest::where('user_id', $this->writer->id)->latest('id')->first()->arguments)->toBe(['from' => '2026-11-28']);
+    });
+
+    test('preferences are the user\'s own and star only what they can read', function () {
+        ($this->tool)(VerbaPreferencesTool::class, ['pattern' => 'dots', 'colour' => 'sage', 'star' => ['slack-'.$this->general->id, $this->verbaDm->ulid], 'welcome_seen' => true])->assertOk()->assertSee('"after"');
+        expect(Arr::get($this->writer->refresh()->settings, 'desk_starred'))->toBeNull();
+
+        ($this->tool)(VerbaPreferencesTool::class, ['star' => [$this->others->ulid], 'confirm' => true, 'request_text' => 'star it'])->assertHasErrors(['this user can read']);
+        ($this->tool)(VerbaPreferencesTool::class, ['star' => ['slack-'.$this->bobDm->id], 'confirm' => true, 'request_text' => 'star it'])->assertHasErrors(['this user can read']);
+        ($this->tool)(VerbaPreferencesTool::class, ['pattern' => 'dots', 'colour' => 'sage', 'star' => ['slack-'.$this->general->id, $this->verbaDm->ulid], 'welcome_seen' => true, 'confirm' => true, 'request_text' => 'dots and sage'])->assertOk();
+
+        $settings = $this->writer->refresh()->settings;
+        expect(Arr::only($settings['chat_wallpaper'], ['pattern', 'colour']))->toEqual(['pattern' => 'dots', 'colour' => 'sage'])
+            ->and($settings['desk_starred'])->toBe(['slack-'.$this->general->id, 'dm-'.$this->verbaDm->ulid])
+            ->and($settings['verba_welcome_seen'])->toBeTrue()
+            ->and(Arr::get($this->reader->refresh()->settings, 'desk_starred'))->toBeNull();
+
+        ($this->tool)(VerbaPreferencesTool::class, ['wallpaper_conversation' => $this->others->ulid, 'pattern' => 'waves', 'confirm' => true, 'request_text' => 'x'])->assertHasErrors(['No Verba conversation or V·Desk']);
+    });
+
+    test('Verba settings are for Verba admins, public channels only, and the change is recorded as the admin', function () {
+        ($this->tool)(VerbaChannelSettingsTool::class, [], $this->reader)->assertHasErrors(['Verba admins only']);
+
+        $admin = User::factory()->create(['group_id' => $this->group->id, 'language_id' => $this->user->language_id]);
+        $admin->assignRole(App\Enums\SysAdmin\Authorisation\RolesEnum::getRoleName(App\Enums\SysAdmin\Authorisation\RolesEnum::VERBA_ADMIN->value, $this->group));
+
+        ($this->tool)(VerbaChannelSettingsTool::class, ['search' => $this->s], $admin)->assertOk()->assertSee($this->general->name)->assertDontSee([$this->keptPrivate->name, $this->private->name]);
+        ($this->tool)(VerbaChannelSettingsTool::class, ['channel' => $this->keptPrivate->name, 'hidden' => true], $admin)->assertHasErrors(['No public V·Desk']);
+        ($this->tool)(VerbaChannelSettingsTool::class, ['channel' => 'slack-'.$this->bobDm->id, 'hidden' => true], $admin)->assertHasErrors(['No public V·Desk']);
+
+        $change = ['channel' => '#'.$this->general->name, 'hidden' => true, 'shows_to' => [$this->organisation->code]];
+        ($this->tool)(VerbaChannelSettingsTool::class, $change, $admin)->assertOk()->assertSee('"before"');
+        expect($this->general->refresh()->is_hidden_in_lists)->toBeFalse();
+
+        ($this->tool)(VerbaChannelSettingsTool::class, [...$change, 'confirm' => true, 'request_text' => 'only for us, hidden'], $admin)->assertOk();
+        expect($this->general->refresh()->is_hidden_in_lists)->toBeTrue()
+            ->and($this->general->organisations()->pluck('organisations.id')->all())->toBe([$this->organisation->id])
+            ->and(App\Models\Helpers\Audit::where('auditable_type', 'SlackChannel')->where('auditable_id', $this->general->id)->pluck('user_id')->unique()->all())->toBe([$admin->id]);
+    });
+});
+
+describe('scheduled messages and reminders, INI-471', function () {
+    beforeEach(function () {
+        $this->local    = fn (Illuminate\Support\Carbon $at) => $at->copy()->setTimezone($this->writer->timezone_name)->format('Y-m-d H:i');
+        $this->schedule = fn (SlackChannel|StaffConversation $target, string $text, Illuminate\Support\Carbon $at, array $extra = [], ?User $as = null) => actingAs($as ?? $this->writer)->postJson(
+            $target instanceof SlackChannel
+                ? route('grp.chat.staff.slack.scheduled.store', ['slackChannel' => $target->id])
+                : route('grp.chat.staff.conversations.scheduled.store', ['staffConversation' => $target->ulid]),
+            ['text' => $text, 'send_at' => ($this->local)($at), ...$extra]
+        );
+        $this->bells = fn (User $user, string $type) => Illuminate\Notifications\DatabaseNotification::where('notifiable_id', $user->id)->get()->filter(fn ($bell) => $bell->data['type'] === $type)->values();
+    });
+
+    test('a message is kept with the person time, sent once at its minute as the person, and a later one waits', function () {
+        ($this->slack)();
+        $due   = ($this->schedule)($this->general, 'Morning team', now()->addMinutes(5))->assertCreated()->assertJsonPath('data.state', 'pending')->json('data.id');
+        $later = ($this->schedule)($this->general, 'Afternoon team', now()->addHours(3))->assertCreated()->json('data.id');
+
+        App\Actions\Chat\Staff\Scheduled\SendDueStaffMessages::run();
+        expect(($this->posts)())->toHaveCount(0);
+
+        $this->travel(6)->minutes();
+        $this->artisan('verba:send-due')->assertSuccessful();
+        $this->artisan('verba:send-due')->assertSuccessful();
+
+        $posts = ($this->posts)();
+        expect($posts)->toHaveCount(1)
+            ->and($posts[0][0]['text'])->toBe('Morning team')
+            ->and($posts[0][0]->header('Authorization')[0])->toBe('Bearer '.$this->token);
+        $sent = App\Models\Chat\StaffMessageSchedule::find($due);
+        expect($sent->state)->toBe('sent')
+            ->and($sent->slackMessage->text)->toBe('Morning team')
+            ->and($sent->slackMessage->user_id)->toBe($this->writer->id)
+            ->and(App\Models\Chat\StaffMessageSchedule::find($later)->state)->toBe('pending');
+    });
+
+    test('overlapping runs and a Send now at the same minute send once; a claimed or cancelled message is never sent', function () {
+        ($this->slack)();
+        $make = fn (string $text, string $state = 'pending') => App\Models\Chat\StaffMessageSchedule::create([
+            'group_id' => $this->group->id, 'user_id' => $this->writer->id, 'slack_channel_id' => $this->general->id, 'text' => $text, 'send_at' => now()->subMinute(), 'state' => $state, 'claimed_at' => $state === 'sending' ? now() : null,
+        ]);
+        $due       = $make('Once only');
+        $claimed   = $make('Claimed elsewhere', 'sending');
+        $cancelled = $make('Changed my mind', 'cancelled');
+
+        expect(App\Actions\Chat\Staff\Scheduled\SendStaffMessageSchedule::run($due))->toBeTrue()
+            ->and(App\Actions\Chat\Staff\Scheduled\SendStaffMessageSchedule::run($due->fresh()))->toBeFalse()
+            ->and(App\Actions\Chat\Staff\Scheduled\SendStaffMessageSchedule::run($claimed))->toBeFalse();
+        actingAs($this->writer)->postJson(route('grp.chat.staff.scheduled.send', ['staffMessageSchedule' => $due->id]))->assertUnprocessable();
+        App\Actions\Chat\Staff\Scheduled\SendDueStaffMessages::run();
+
+        expect(($this->posts)())->toHaveCount(1)
+            ->and($claimed->fresh()->state)->toBe('sending')
+            ->and($cancelled->fresh()->state)->toBe('cancelled');
+
+        $this->travel(App\Actions\Chat\Staff\Scheduled\SendDueStaffMessages::STUCK_MINUTES + 1)->minutes();
+        App\Actions\Chat\Staff\Scheduled\SendDueStaffMessages::run();
+        expect($claimed->fresh()->state)->toBe('failed')
+            ->and(($this->posts)())->toHaveCount(1);
+    });
+
+    test('a channel archived before the minute fails the message, keeps why and rings the bell without the words', function () {
+        ($this->slack)();
+        $id = ($this->schedule)($this->general, 'Secret plan', now()->addMinutes(2))->assertCreated()->json('data.id');
+        $this->general->update(['is_archived' => true]);
+
+        $this->travel(3)->minutes();
+        App\Actions\Chat\Staff\Scheduled\SendDueStaffMessages::run();
+
+        $schedule = App\Models\Chat\StaffMessageSchedule::find($id);
+        $bells    = ($this->bells)($this->writer, 'verba_scheduled_failed');
+        expect(($this->posts)())->toHaveCount(0)
+            ->and($schedule->state)->toBe('failed')
+            ->and($schedule->failure_reason)->toBe('Messages cannot be sent to this channel.')
+            ->and($bells)->toHaveCount(1)
+            ->and(json_encode($bells->first()->data))->not->toContain('Secret plan');
+
+        actingAs($this->writer)->getJson(route('grp.chat.staff.scheduled.index'))->assertOk()->assertJsonPath('data.0.state', 'failed');
+        actingAs($this->writer)->deleteJson(route('grp.chat.staff.scheduled.cancel', ['staffMessageSchedule' => $id]))->assertOk()->assertJsonPath('data.state', 'cancelled');
+        actingAs($this->writer)->getJson(route('grp.chat.staff.scheduled.index'))->assertOk()->assertJsonCount(0, 'data');
+    });
+
+    test('scheduling checks the channel, the time and @here at once; edit, cancel and send now are for the author only', function () {
+        ($this->slack)();
+        ($this->schedule)($this->archived, 'Hi', now()->addHour())->assertUnprocessable();
+        ($this->schedule)($this->general, 'Hi', now()->subMinutes(5))->assertUnprocessable()->assertJsonValidationErrors('send_at');
+        ($this->schedule)($this->general, "Look \u{E000}!here\u{E000}", now()->addHour())->assertUnprocessable()->assertJsonValidationErrors('notify_everyone');
+        ($this->schedule)($this->general, 'Hi', now()->addHour(), as: User::factory()->create(['group_id' => $this->group->id, 'language_id' => $this->user->language_id]))->assertUnprocessable();
+
+        $mention = ($this->schedule)($this->general, "Hi \u{E000}@UBOB{$this->s}\u{E000}", now()->addHour())->assertCreated()->assertJsonPath('data.has_mentions', true)->json('data.id');
+        actingAs($this->writer)->patchJson(route('grp.chat.staff.scheduled.update', ['staffMessageSchedule' => $mention]), ['text' => 'Hi Bob', 'send_at' => ($this->local)(now()->addHours(3))])
+            ->assertOk()->assertJsonPath('data.text', fn (string $text) => str_starts_with($text, 'Hi @') && !str_contains($text, "\u{E000}"));
+        expect(App\Models\Chat\StaffMessageSchedule::find($mention)->text)->toBe("Hi \u{E000}@UBOB{$this->s}\u{E000}");
+        actingAs($this->writer)->deleteJson(route('grp.chat.staff.scheduled.cancel', ['staffMessageSchedule' => $mention]))->assertOk();
+
+        $id = ($this->schedule)($this->general, 'Draft', now()->addHour())->assertCreated()->json('data.id');
+        actingAs($this->reader)->patchJson(route('grp.chat.staff.scheduled.update', ['staffMessageSchedule' => $id]), ['text' => 'Hijacked', 'send_at' => ($this->local)(now()->addHours(2))])->assertNotFound();
+        actingAs($this->reader)->deleteJson(route('grp.chat.staff.scheduled.cancel', ['staffMessageSchedule' => $id]))->assertNotFound();
+        actingAs($this->reader)->postJson(route('grp.chat.staff.scheduled.send', ['staffMessageSchedule' => $id]))->assertNotFound();
+
+        actingAs($this->writer)->patchJson(route('grp.chat.staff.scheduled.update', ['staffMessageSchedule' => $id]), ['text' => 'Final', 'send_at' => ($this->local)(now()->addHours(2))])
+            ->assertOk()->assertJsonPath('data.text', 'Final')->assertJsonPath('data.send_at_local', ($this->local)(now()->addHours(2)));
+        actingAs($this->writer)->postJson(route('grp.chat.staff.scheduled.send', ['staffMessageSchedule' => $id]))->assertOk()->assertJsonPath('data.state', 'sent');
+        actingAs($this->writer)->deleteJson(route('grp.chat.staff.scheduled.cancel', ['staffMessageSchedule' => $id]))->assertUnprocessable();
+
+        expect(($this->posts)())->toHaveCount(1)
+            ->and(($this->posts)()[0][0]['text'])->toBe('Final');
+    });
+
+    test('a Verba conversation message is sent through the same send as the box, and not once the person has left', function () {
+        $conversation = App\Actions\Chat\Staff\StoreStaffConversation::run($this->writer, ['user_ids' => [$this->reader->id]]);
+        $id           = ($this->schedule)($conversation, 'See you at nine', now()->addMinutes(2))->assertCreated()->json('data.id');
+        $left         = ($this->schedule)($conversation, 'Still here?', now()->addMinutes(2))->assertCreated()->json('data.id');
+
+        $this->travel(3)->minutes();
+        App\Actions\Chat\Staff\Scheduled\SendStaffMessageSchedule::run(App\Models\Chat\StaffMessageSchedule::find($id));
+        $conversation->removeParticipants([$this->writer->id]);
+        App\Actions\Chat\Staff\Scheduled\SendDueStaffMessages::run();
+
+        expect(App\Models\Chat\StaffMessageSchedule::find($id)->staffMessage->body)->toBe('See you at nine')
+            ->and(App\Models\Chat\StaffMessageSchedule::find($left)->state)->toBe('failed')
+            ->and($conversation->messages()->where('body', 'Still here?')->exists())->toBeFalse();
+    });
+
+    test('a reminder rings the bell once at its time with a link, and not for a message deleted since', function () {
+        $message = SlackMessage::create(['slack_channel_id' => $this->general->id, 'ts' => '1790000000.000001', 'text' => 'Ship the pallets', 'sent_at' => now()]);
+        $gone    = SlackMessage::create(['slack_channel_id' => $this->general->id, 'ts' => '1790000000.000002', 'text' => 'Old news', 'sent_at' => now()]);
+        $remind  = fn (SlackMessage $message, ?User $as = null) => actingAs($as ?? $this->writer)->postJson(route('grp.chat.staff.slack.reminders.store', ['slackChannel' => $this->general->id]), ['ts' => $message->ts, 'remind_at' => ($this->local)(now()->addHour())]);
+
+        $remind($message)->assertOk()->assertJsonPath('remind_at', ($this->local)(now()->addHour()));
+        $remind($gone)->assertOk();
+        actingAs($this->writer)->postJson(route('grp.chat.staff.slack.reminders.store', ['slackChannel' => $this->private->id]), ['ts' => '1790000000.000001', 'remind_at' => ($this->local)(now()->addHour())])->assertNotFound();
+        $gone->delete();
+
+        App\Actions\Chat\Staff\Scheduled\SendDueStaffMessages::run();
+        expect(($this->bells)($this->writer, 'verba_message_reminder'))->toHaveCount(0);
+
+        $this->travel(61)->minutes();
+        App\Actions\Chat\Staff\Scheduled\SendDueStaffMessages::run();
+        App\Actions\Chat\Staff\Scheduled\SendDueStaffMessages::run();
+
+        $bells = ($this->bells)($this->writer, 'verba_message_reminder');
+        expect($bells)->toHaveCount(1)
+            ->and($bells->first()->data['route'])->toBe(SearchSlackMessages::messageUrl($message))
+            ->and(json_encode($bells->first()->data))->not->toContain('Ship the pallets');
+    });
 });

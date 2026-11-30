@@ -1,0 +1,13 @@
+## Installed as /etc/audit/rules.d/audit.rules, replacing the package default (INI-600).
+## Records every program run by a session that logged in (SSH, console, cron), root
+## included. Services started by systemd or supervisor have no login uid and are skipped.
+-D
+
+## A full queue drops events instead of making every program on the box wait for auditd.
+-b 16384
+--backlog_wait_time 0
+## Report failures to the kernel log. Never 2, which panics the server.
+-f 1
+
+-a always,exit -F arch=b64 -S execve,execveat -F auid!=unset -F key=cmd
+-a always,exit -F arch=b32 -S execve,execveat -F auid!=unset -F key=cmd

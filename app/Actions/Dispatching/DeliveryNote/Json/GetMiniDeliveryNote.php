@@ -57,7 +57,7 @@ class GetMiniDeliveryNote extends OrgAction
                         'route'     => [
                             'name'       => 'grp.org.shops.show.crm.customers.show',
                             'parameters' => [
-                                'organisation' => $deliveryNote->organisation->slug,
+                                'organisation' => $deliveryNote->shop->organisation->slug,
                                 'shop'         => $deliveryNote->shop->slug,
                                 'customer'     => $deliveryNote->customer->slug
                             ]

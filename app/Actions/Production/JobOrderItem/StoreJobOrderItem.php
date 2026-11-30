@@ -122,6 +122,9 @@ class StoreJobOrderItem extends OrgAction
             'data.expiry_date'   => ['sometimes', 'nullable', 'date'],
             'data.period_after_opening' => ['sometimes', 'nullable', 'string', 'max:16'],
             'data.fill'          => ['sometimes', 'array'],
+            'data.steps'         => ['sometimes', 'array'],
+            'data.steps.*'       => ['string'],
+            'data.repack_from'   => ['sometimes', 'integer'],
         ];
     }
 
@@ -129,6 +132,7 @@ class StoreJobOrderItem extends OrgAction
     public function asController(JobOrder $jobOrder, ActionRequest $request): JobOrderItem
     {
         $this->initialisationFromProduction($jobOrder->production, $request);
+        Arr::forget($this->validatedData, ['data.steps', 'data.repack_from']);
 
         $artefact = Artefact::with('orgStock')->find($this->validatedData['artefact_id']);
         data_set($this->validatedData, 'quantity', BatchedUnitsForDemand::make()->wholeOuters(

@@ -243,6 +243,19 @@ class JobOrderItem extends Model
             ->get();
     }
 
+    public function producedQuantity(): float
+    {
+        $lastTask = $this->finalTask();
+
+        return $lastTask ? min((float) $this->quantity, $lastTask->artefactsIn()) : 0.0;
+    }
+
+    /** What this line has made and not yet put into stock */
+    public function receivableQuantity(): float
+    {
+        return max(0.0, round($this->producedQuantity() - (float) $this->quantity_received, 3));
+    }
+
     public function artefact(): BelongsTo
     {
         return $this->belongsTo(Artefact::class)->withTrashed();
@@ -322,6 +335,21 @@ class JobOrderItem extends Model
         $for = FillToOrder::make()->orderLabel(FillToOrder::make()->orderFor($this)) ?? ($fill['order'] ? __('order :reference', ['reference' => $fill['order']]) : null);
 
         return $this->artefact->name.' – '.trim($fill['oil'].' '.($fill['oil_name'] ?? '')).($for ? ', '.$for : '');
+    }
+
+    /**
+     * A repack or rework line runs only the recipe steps it was raised with (HELP-4991); the others never
+     * reach the floor, the receive or a recipe change. Steps are kept by key (task + label), so they
+     * survive a recipe edit that recreates the rows; the recipe's last step always runs, so relabelling
+     * it never leaves the line with nothing to make.
+     */
+    public function runsStep(ArtefactManufactureTask $recipeStep): bool
+    {
+        $steps = Arr::get($this->data, 'steps');
+
+        return !$steps
+            || in_array($recipeStep->stepKey(), $steps, true)
+            || $recipeStep->id === $this->artefact->recipeSteps()->reorder()->orderByDesc('position')->orderByDesc('id')->value('id');
     }
 
     public function isFinished(): bool

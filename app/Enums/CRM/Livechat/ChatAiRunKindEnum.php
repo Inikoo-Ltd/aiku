@@ -17,4 +17,5 @@ enum ChatAiRunKindEnum: string
     case HOURLY = 'hourly';
     case EARLY_SWEEP = 'early_sweep';
     case MANUAL = 'manual';
+    case CHAT = 'chat';
 }

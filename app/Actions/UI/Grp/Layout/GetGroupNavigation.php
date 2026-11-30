@@ -8,10 +8,13 @@
 
 namespace App\Actions\UI\Grp\Layout;
 
+use App\Models\Chat\StaffCall;
+use App\Models\Chat\StaffMessageAccessRequest;
 use App\Actions\Chat\UI\IndexChatAiAcceptance;
 use App\Actions\Accounting\BankTransaction\UI\IndexBankIncoming;
 use App\Actions\Goods\ProductDevelopment\ProductDevelopmentAccess;
 use App\Actions\CRM\ShoppingAssistant\GetShoppingAssistantSettings;
+use App\Actions\Dropshipping\UI\ShowDropshippingCommandCentre;
 use App\Actions\Traits\Authorisations\WithShopPpcPermissions;
 use App\Models\Helpers\Ticket;
 use App\Models\SysAdmin\User;
@@ -106,6 +109,27 @@ class GetGroupNavigation
             $groupNavigation['organisations'] = $this->getOrganisationsNavs();
         }
 
+        if (ShowDropshippingCommandCentre::visibleShops($user->group, $user)->isNotEmpty()) {
+            $groupNavigation['dropshipping'] = [
+                'label' => __('Dropshipping'),
+                'icon'  => ['fal', 'fa-parachute-box'],
+                'root'  => 'grp.dropshipping.',
+                'route' => [
+                    'name' => 'grp.dropshipping.dashboard',
+                ],
+                'topMenu' => [
+                    'subSections' => [
+                        [
+                            'label' => __('Overview'),
+                            'icon'  => ['fal', 'fa-tachometer-alt'],
+                            'root'  => 'grp.dropshipping.dashboard',
+                            'route' => ['name' => 'grp.dropshipping.dashboard'],
+                        ],
+                    ],
+                ],
+            ];
+        }
+
         if (app()->isLocal()) {
             $groupNavigation['sales-channels'] = $this->getSalesChannelsNavs();
         }
@@ -162,27 +186,25 @@ class GetGroupNavigation
                 'topMenu' => [
                     'subSections' => [
                         [
-                            'label' => __('Dashboard'),
-                            'icon'  => ['fal', 'fa-tachometer-alt'],
-                            'root'  => 'grp.financials.dashboard',
-                            'route' => [
+                            'label'   => null,
+                            'tooltip' => __('Dashboard'),
+                            'icon'    => ['fal', 'fa-tachometer-alt'],
+                            'root'    => 'grp.financials.dashboard',
+                            'route'   => [
                                 'name' => 'grp.financials.dashboard',
                             ],
                         ],
                         [
-                            'label' => __('Bank incoming'),
+                            'label' => __('Bank'),
                             'icon'  => ['fal', 'fa-university'],
                             'root'  => 'grp.financials.bank_incoming.',
+                            'roots' => ['grp.financials.bank_outgoing.'],
                             'route' => [
                                 'name' => 'grp.financials.bank_incoming.index',
                             ],
-                        ],
-                        [
-                            'label' => __('Bank outgoing'),
-                            'icon'  => ['fal', 'fa-money-check-alt'],
-                            'root'  => 'grp.financials.bank_outgoing.',
-                            'route' => [
-                                'name' => 'grp.financials.bank_outgoing.index',
+                            'parts' => [
+                                ['label' => __('In'), 'root' => 'grp.financials.bank_incoming.', 'route' => ['name' => 'grp.financials.bank_incoming.index']],
+                                ['label' => __('Out'), 'root' => 'grp.financials.bank_outgoing.', 'route' => ['name' => 'grp.financials.bank_outgoing.index']],
                             ],
                         ],
                         [
@@ -200,6 +222,14 @@ class GetGroupNavigation
                             'root'  => 'grp.financials.payouts.',
                             'route' => [
                                 'name' => 'grp.financials.payouts.index',
+                            ],
+                        ],
+                        [
+                            'label'   => __('Payment methods'),
+                            'icon'    => ['fal', 'fa-credit-card'],
+                            'root'  => 'grp.financials.payment_methods.',
+                            'route' => [
+                                'name' => 'grp.financials.payment_methods.index',
                             ],
                         ],
                         [
@@ -299,11 +329,12 @@ class GetGroupNavigation
         ];
 
         $groupNavigation['chat'] = [
-            'label'   => __('Chat'),
-            'tooltip' => __('Chat'),
-            'icon'    => ['fal', 'fa-comment-alt'],
-            'root'    => 'grp.chat.',
-            'route'   => [
+            'label'        => __('Chat'),
+            'tooltip'      => __('Chat'),
+            'icon'         => ['fal', 'fa-comment-alt'],
+            'root'         => 'grp.chat.',
+            'excludeRoots' => ['grp.chat.staff.'],
+            'route'        => [
                 'name' => 'grp.chat.reports',
             ],
             'topMenu' => [
@@ -315,15 +346,6 @@ class GetGroupNavigation
                         'root'    => 'grp.chat.inbox',
                         'route'   => [
                             'name' => 'grp.chat.inbox',
-                        ],
-                    ],
-                    [
-                        'label'   => __('Verba'),
-                        'tooltip' => __('Verba'),
-                        'icon'    => ['fal', 'fa-comments'],
-                        'root'    => 'grp.chat.staff.index',
-                        'route'   => [
-                            'name' => 'grp.chat.staff.index',
                         ],
                     ],
                     ...($user->hasGroupAccess() ? [[
@@ -353,6 +375,82 @@ class GetGroupNavigation
                     //         'name' => 'grp.chat.agents.show',
                     //     ],
                     // ],
+                ],
+            ],
+        ];
+
+        $isVerbaAdmin         = $user->authTo(\App\Enums\SysAdmin\Authorisation\GroupPermissionsEnum::VERBA_ADMIN->value);
+        $isMessageAccessAdmin = StaffMessageAccessRequest::isOwnGroupAdmin($user);
+
+        $groupNavigation['verba'] = [
+            'label'   => __('Verba'),
+            'tooltip' => __('Verba'),
+            'icon'    => ['fal', 'fa-comments'],
+            'root'    => 'grp.chat.staff.',
+            'route'   => [
+                'name' => 'grp.chat.staff.feed',
+            ],
+            'topMenu' => [
+                'subSections' => [
+                    [
+                        'label'   => 'V·Home',
+                        'tooltip' => __('Verba home: highlights from your chats and channels'),
+                        'icon'    => ['fal', 'fa-home'],
+                        'root'    => 'grp.chat.staff.feed',
+                        'route'   => [
+                            'name' => 'grp.chat.staff.feed',
+                        ],
+                    ],
+                    [
+                        'label'   => 'V·Desks',
+                        'tooltip' => __('V·Desks: channels, public and private'),
+                        'icon'    => ['fal', 'fa-hashtag'],
+                        'root'    => 'grp.chat.staff.slack.',
+                        'roots'   => ['grp.chat.staff.groups.'],
+                        'route'   => [
+                            'name' => 'grp.chat.staff.slack.index',
+                        ],
+                    ],
+                    [
+                        'label'   => 'V·Ds',
+                        'tooltip' => __('Verba directs: direct messages and group chats'),
+                        'icon'    => ['fal', 'fa-comments'],
+                        'root'    => 'grp.chat.staff.index',
+                        'roots'   => ['grp.chat.staff.show'],
+                        'route'   => [
+                            'name' => 'grp.chat.staff.index',
+                        ],
+                    ],
+                    ...(StaffCall::isEnabled() ? [[
+                        'label'   => __('Calls'),
+                        'tooltip' => __('Your calls, missed ones included'),
+                        'icon'    => ['fal', 'fa-phone'],
+                        'root'    => 'grp.chat.staff.calls.index',
+                        'route'   => [
+                            'name' => 'grp.chat.staff.calls.index',
+                        ],
+                    ]] : []),
+                    ...($user->hasGroupAccess() ? [[
+                        'label'      => null,
+                        'alignRight' => true,
+                        'tooltip' => __('Analytics'),
+                        'icon'    => ['fal', 'fa-chart-line'],
+                        'root'    => 'grp.chat.staff.reports',
+                        'route'   => [
+                            'name' => 'grp.chat.staff.reports',
+                        ],
+                    ]] : []),
+                    ...($isVerbaAdmin || $isMessageAccessAdmin ? [[
+                        'label'      => null,
+                        'alignRight' => true,
+                        'tooltip' => __('Settings'),
+                        'icon'    => ['fal', 'fa-cog'],
+                        'root'    => 'grp.chat.staff.settings.',
+                        'roots'   => ['grp.chat.staff.access.'],
+                        'route'   => [
+                            'name' => $isVerbaAdmin ? 'grp.chat.staff.settings.index' : 'grp.chat.staff.access.index',
+                        ],
+                    ]] : []),
                 ],
             ],
         ];

@@ -8,7 +8,9 @@
 
 namespace App\Actions\Retina\SysAdmin;
 
+use App\Actions\CRM\Customer\CompanyIdLabels;
 use App\Actions\Accounting\EInvoice\BuildUblInvoice;
+use App\Actions\Accounting\EInvoice\VerifyCustomerDic;
 use App\Actions\CRM\Customer\RegisterCustomer;
 use App\Actions\Fulfilment\FulfilmentCustomer\RegisterFulfilmentCustomer;
 use App\Actions\Web\WebsiteConversionEvent\ProcessRegistrationConversionEvent;
@@ -52,6 +54,7 @@ trait WithRetinaRegistration
                 $this->shop,
                 $modelData
             );
+            VerifyCustomerDic::dispatchIfApplies($customer);
 
             if ($sessionId) {
                 ProcessRegistrationConversionEvent::dispatch($customer, $sessionId);
@@ -210,6 +213,7 @@ trait WithRetinaRegistration
         if (self::asksForDic($this->shop) && $this->isSlovakAddress($this->all())) {
             $dic = preg_replace('/\D/', '', (string)$this->get('dic'));
             $this->set('dic', $dic ?: $this->dicFromSlovakVatNumber($this->get('tax_number')));
+            $this->set('identity_document_number', preg_replace('/\D/', '', (string)$this->get('identity_document_number')) ?: null);
         } elseif ($this->has('dic')) {
             $this->set('dic', null);
         }
@@ -281,7 +285,18 @@ trait WithRetinaRegistration
                     }
                 },
             ],
-            'tax_number'      => [Arr::get($this->shop->settings, 'registration.tax_number_is_required', false) ? 'required' : 'nullable', 'array'],
+            'identity_document_number' => [
+                'sometimes',
+                'nullable',
+                'string',
+                function (string $attribute, mixed $value, Closure $fail) {
+                    if (is_string($value) && self::asksForDic($this->shop) && $this->isSlovakAddress($this->all()) && !preg_match('/^\d{6,8}$/', $value)) {
+                        $fail(__('The IČO has 6 to 8 digits.'));
+                    }
+                },
+                CompanyIdLabels::nationalNumberRule(fn () => Country::find($this->get('contact_address.country_id'))?->code, $this->shop),
+            ],
+            'tax_number'      => [Arr::get($this->shop->settings, 'registration.tax_number_is_required', false) ? 'required' : 'nullable', 'array', CompanyIdLabels::spanishVatNumberRule(fn () => Country::find($this->get('contact_address.country_id'))?->code)],
             'password'        =>
                 [
                     'required',

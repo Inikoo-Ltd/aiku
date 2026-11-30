@@ -396,7 +396,7 @@ const senderLabel = computed(() => {
 // so it renders as the same chip the event stream uses.
 const isSystemNotice = computed(() => props.message.sender_type === "system" && !isMailedNotice.value)
 
-const AUTOMATED_METADATA_KEYS = ["automated", "ai_answered_at", "claim_details_asked_at", "out_of_hours_replied_at", "asked_if_customer", "greeted_at", "greeting"]
+const AUTOMATED_METADATA_KEYS = ["automated", "ai_answered_at", "claim_details_asked_at", "out_of_hours_replied_at", "asked_if_customer", "greeted_at", "greeting", "window_nudged_at", "merlin_answered_at", "after_hours_answered_at"]
 
 const flagUrl = computed(() => {
     const metadata = props.message.metadata ?? {}
@@ -1047,6 +1047,9 @@ watch(selectedLanguage, async (val) => {
     <div v-if="isSystemNotice" class="w-full flex justify-center">
         <div class="flex flex-col items-center gap-1">
             <ChatTimelineEvent :event="{ description: displayText, created_at: message.created_at, event_type: message.metadata?.email_bounce || message.metadata?.email_not_sent ? 'email_bounce' : null }" />
+            <div v-if="message.metadata?.wa_buttons?.length" class="flex gap-1.5">
+                <span v-for="title in message.metadata.wa_buttons" :key="title" class="rounded-full border border-gray-300 bg-white px-2.5 py-0.5 text-xs text-gray-600">{{ title }}</span>
+            </div>
             <FlagWrongButton v-if="flagUrl" :url="flagUrl" :flagged="!!message.metadata?.flagged_wrong_at" />
         </div>
     </div>

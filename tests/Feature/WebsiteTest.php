@@ -978,6 +978,74 @@ test('a shop viewer sees the webpage but none of the controls to change it', fun
     SetUserAuthorisedModels::run($this->user);
 })->depends('create webpage', 'store redirect');
 
+test('the create blog and webpage pages and buttons show only to users who can save, group webmasters included', function (Website $website) {
+    $originalRoles = $this->user->roles->pluck('name')->toArray();
+    $shopId        = $website->shop_id;
+    $websiteRoute  = [$this->organisation->slug, $this->shop->slug, $website->slug];
+    $createActions = fn (string $indexRoute) => collect(get(route($indexRoute, $websiteRoute))->viewData('page')['props']['pageHead']['actions'])
+        ->pluck('route.name')
+        ->filter(fn (?string $name) => $name && str_ends_with($name, '.create'));
+
+    actingAsUserWithOnlyPermissions($this->user, ["web.$shopId.view", "web.$shopId.edit.landing-pages", "supervisor-web.$shopId"]);
+
+    get(route('grp.org.shops.show.web.blogs.create', $websiteRoute))->assertForbidden();
+    get(route('grp.org.shops.show.web.webpages.create', $websiteRoute))->assertForbidden();
+    expect($createActions('grp.org.shops.show.web.blogs.index'))->toBeEmpty()
+        ->and($createActions('grp.org.shops.show.web.webpages.index'))->toBeEmpty();
+    post(route('grp.models.shop.blog_webpage.store', [$shopId, $website->id]), [
+        'code'     => 'viewer-blog',
+        'title'    => 'Коледни украси',
+        'url'      => 'viewer-blog',
+        'sub_type' => WebpageSubTypeEnum::BUSINESS_TIPS->value,
+    ])->assertForbidden();
+
+    foreach ([["web.$shopId.view", "web.$shopId.edit"], ['group-webmaster']] as $index => $editorPermissions) {
+        actingAsUserWithOnlyPermissions($this->user, $editorPermissions);
+
+        get(route('grp.org.shops.show.web.blogs.create', $websiteRoute))->assertOk();
+        get(route('grp.org.shops.show.web.webpages.create', $websiteRoute))->assertOk();
+        expect($createActions('grp.org.shops.show.web.blogs.index'))->toContain('grp.org.shops.show.web.blogs.create')
+            ->and($createActions('grp.org.shops.show.web.webpages.index'))->toContain('grp.org.shops.show.web.webpages.create');
+
+        post(route('grp.models.shop.blog_webpage.store', [$shopId, $website->id]), [
+            'code'     => "editor-blog-$index",
+            'title'    => 'Коледни украси на едро',
+            'url'      => "editor-blog-$index",
+            'sub_type' => WebpageSubTypeEnum::BUSINESS_TIPS->value,
+        ])->assertRedirect();
+        expect(Webpage::where('website_id', $website->id)->where('code', "editor-blog-$index")->exists())->toBeTrue();
+    }
+
+    actingAsUserWithRoles($this->user, $originalRoles);
+    SetUserAuthorisedModels::run($this->user);
+})->depends('launch website');
+
+test('the create announcement page, button and save are refused to users who can only view the website', function (Website $website) {
+    $originalRoles = $this->user->roles->pluck('name')->toArray();
+    $shopId        = $website->shop_id;
+    $websiteRoute  = [$this->organisation->slug, $this->shop->slug, $website->slug];
+    $createActions = fn () => collect(get(route('grp.org.shops.show.web.announcements.index', $websiteRoute))->viewData('page')['props']['pageHead']['actions'] ?? [])
+        ->pluck('route.name')
+        ->filter(fn (?string $name) => $name && str_ends_with($name, '.create'));
+
+    actingAsUserWithOnlyPermissions($this->user, ["web.$shopId.view", "web.$shopId.edit.landing-pages"]);
+
+    get(route('grp.org.shops.show.web.announcements.create', $websiteRoute))->assertForbidden();
+    expect($createActions())->toBeEmpty();
+    post(route('grp.models.shop.website.announcement.store', [$shopId, $website->id]), ['name' => 'Viewer announcement'])->assertForbidden();
+    expect($website->announcements()->where('name', 'Viewer announcement')->exists())->toBeFalse();
+
+    actingAsUserWithOnlyPermissions($this->user, ["web.$shopId.view", "web.$shopId.edit"]);
+
+    get(route('grp.org.shops.show.web.announcements.create', $websiteRoute))->assertOk();
+    expect($createActions())->toContain('grp.org.shops.show.web.announcements.create');
+    post(route('grp.models.shop.website.announcement.store', [$shopId, $website->id]), ['name' => 'Editor announcement'])->assertRedirect();
+    expect($website->announcements()->where('name', 'Editor announcement')->exists())->toBeTrue();
+
+    actingAsUserWithRoles($this->user, $originalRoles);
+    SetUserAuthorisedModels::run($this->user);
+})->depends('launch website');
+
 
 test('web sitemap creation', function () {
 
@@ -3390,6 +3458,7 @@ test('SEO customer journey filters the tracked orders by source, visits, amount,
         ->and($beyondLastPage['currency_code'])->toBe($shop->currency->code)
         ->and(collect($beyondLastPage['orders'])->pluck('purchase_id')->all())->toBe([$returningPurchase, $singleVisitPurchase]);
 
+    $returningCustomer->update(['name' => 'Returning '.$token]);
     $byCustomer = GetWebsiteOrderJourneys::run($website, $from, now(), ['search' => $returningCustomer->name]);
     expect(collect($byCustomer['orders'])->pluck('purchase_id')->all())->toContain($returningPurchase)
         ->not->toContain($singleVisitPurchase);
@@ -5210,3 +5279,35 @@ test('rechecking external links marks a link that is not a url as an error and s
     expect($notAUrl->refresh()->status)->toBe('error')
         ->and($url->refresh()->status)->toBe('200');
 });
+
+test('UI website languages tab shows each website language of a dropshipping shop, preview ones marked', function (Website $website) {
+    $original = DB::table('shops')->where('id', $this->shop->id)->first(['type', 'settings']);
+    $preview  = \App\Models\Helpers\Language::where('id', '!=', $this->shop->language_id)->whereIn('code', ['de', 'fr', 'es'])->orderBy('code')->first();
+    $settings = json_decode($original->settings ?? '{}', true) ?: [];
+
+    $page = function (array $query = []) use ($website): array {
+        $response = get(route('grp.org.shops.show.web.websites.show', array_merge([$this->organisation->slug, $this->shop->slug, $website->slug], $query)))->assertOk();
+
+        return $response->original->getData()['page']['props'];
+    };
+
+    try {
+        expect($page()['tabs']['navigation'])->not->toHaveKey('languages');
+
+        DB::table('shops')->where('id', $this->shop->id)->update([
+            'type'     => ShopTypeEnum::DROPSHIPPING->value,
+            'settings' => json_encode(array_merge($settings, ['preview_languages' => [$preview->id]])),
+        ]);
+        \Illuminate\Support\Facades\Cache::tags(["dashboard-shop-{$this->shop->id}"])->flush();
+
+        $props = $page(['tab' => 'languages']);
+        $rows  = collect($props['languages']['data'])->keyBy('code');
+
+        expect($props['tabs']['navigation'])->toHaveKey('languages')
+            ->and($rows[$this->shop->language->code]['is_main'])->toBeTrue()
+            ->and($rows[$preview->code]['is_preview'])->toBeTrue()
+            ->and($rows[$preview->code]['customers_route']['parameters']['filter[language]'])->toBe($preview->code);
+    } finally {
+        DB::table('shops')->where('id', $this->shop->id)->update(['type' => $original->type, 'settings' => $original->settings]);
+    }
+})->depends('launch website');

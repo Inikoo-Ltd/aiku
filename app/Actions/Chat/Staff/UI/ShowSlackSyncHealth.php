@@ -58,6 +58,8 @@ class ShowSlackSyncHealth extends OrgAction
         'slack:sync-channel-members'    => '03:45',
         'slack:sync-pins-and-bookmarks' => '03:50',
         'slack:sync-emojis'             => '03:55',
+        'slack:sync-private-channels'   => '04:00',
+        'slack:bring-direct-history'    => '04:20',
     ];
 
     private const string STATUS_SQL = "case when slack_channels.is_ignored then 'ignored' when slack_channels.deleted_in_slack_at is not null then 'deleted' when not slack_channels.is_public then 'private' when slack_channels.is_archived then 'archived' when not slack_channels.is_member then 'not_joined' else 'kept' end";
@@ -317,7 +319,17 @@ class ShowSlackSyncHealth extends OrgAction
             'runs'        => $runs,
             'warnings'    => $this->warnings($summary, $runs),
             'data'        => JsonResource::collection($channels),
-        ])->table($this->tableStructure());
+            'writing'     => GetSlackWritingFromAiku::make()->handle($this->group),
+            'writing_channels' => JsonResource::collection(
+                GetSlackWritingFromAiku::make()->channels($this->group)->through(fn (SlackChannel $channel) => [
+                    'id'        => $channel->id,
+                    'name'      => $channel->name,
+                    'messages'  => (int) $channel->getAttribute('messages'),
+                    'from_aiku' => (int) $channel->getAttribute('from_aiku'),
+                    'share'     => (float) $channel->getAttribute('share'),
+                ])
+            ),
+        ])->table($this->tableStructure())->table(GetSlackWritingFromAiku::make()->tableStructure());
     }
 
     public function getBreadcrumbs(): array

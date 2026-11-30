@@ -10,6 +10,7 @@ namespace App\Actions\Production\Artefact\UI;
 
 use App\Actions\OrgAction;
 use App\Actions\Overview\ShowGroupOverviewHub;
+use App\Actions\Production\Artefact\GetArtefactsCostCompleteness;
 use App\Actions\Production\Production\UI\ShowCraftsDashboard;
 use App\Enums\UI\Production\ArtefactsTabsEnum;
 use App\Enums\Production\Artefact\ArtefactStateEnum;
@@ -18,6 +19,7 @@ use App\InertiaTable\InertiaTable;
 use App\Models\Production\Artefact;
 use App\Models\Production\ArtefactDepartment;
 use App\Models\Production\ArtefactFamily;
+use App\Models\Production\ManufactureTask;
 use App\Models\Production\Production;
 use App\Models\SysAdmin\Group;
 use App\Models\SysAdmin\Organisation;
@@ -104,6 +106,7 @@ class IndexArtefacts extends OrgAction
     protected function getElementGroups(Group|Production|Organisation|ArtefactDepartment|ArtefactFamily $parent): array
     {
         $assignmentCounts = $this->getAssignmentCounts($parent);
+        $costCounts       = GetArtefactsCostCompleteness::run($this->parentColumn($parent), $parent->id)['counts'];
 
         return [
             'state' => [
@@ -154,6 +157,18 @@ class IndexArtefacts extends OrgAction
                     $this->applyAssignmentFilter($query, 'artefacts.shelf_life_days', $elements);
                 },
             ],
+            'costing' => [
+                'label'    => __('Costing'),
+                'elements' => [
+                    'complete'          => [__('Cost complete'), $costCounts['complete']],
+                    'no_labour'         => [__('Step without target'), $costCounts['no_labour']],
+                    'unpriced_material' => [__('Material without cost'), $costCounts['unpriced_material']],
+                    'no_recipe'         => [__('No recipe materials'), $costCounts['no_recipe']],
+                ],
+                'engine'   => function ($query, $elements) {
+                    $query->whereRaw('('.GetArtefactsCostCompleteness::statusSql().') IN ('.implode(',', array_fill(0, count($elements), '?')).')', $elements);
+                },
+            ],
             'family' => [
                 'label'    => __('Family'),
                 'elements' => [
@@ -170,17 +185,20 @@ class IndexArtefacts extends OrgAction
     /**
      * @return array{department_assigned: int, department_unassigned: int, family_assigned: int, family_unassigned: int, batch_size_assigned: int, batch_size_unassigned: int, batch_size_fractional: int, shelf_life_assigned: int, shelf_life_unassigned: int}
      */
-    private function getAssignmentCounts(Group|Production|Organisation|ArtefactDepartment|ArtefactFamily $parent): array
+    private function parentColumn(Group|Production|Organisation|ArtefactDepartment|ArtefactFamily $parent): string
     {
-        $column = match (true) {
+        return match (true) {
             $parent instanceof Group              => 'group_id',
             $parent instanceof Organisation       => 'organisation_id',
             $parent instanceof ArtefactDepartment => 'artefact_department_id',
             $parent instanceof ArtefactFamily     => 'artefact_family_id',
             default                               => 'production_id',
         };
+    }
 
-        $counts = Artefact::where($column, $parent->id)
+    private function getAssignmentCounts(Group|Production|Organisation|ArtefactDepartment|ArtefactFamily $parent): array
+    {
+        $counts = Artefact::where($this->parentColumn($parent), $parent->id)
             ->selectRaw('count(artefact_department_id) as department_assigned')
             ->selectRaw('count(*) - count(artefact_department_id) as department_unassigned')
             ->selectRaw('count(artefact_family_id) as family_assigned')
@@ -363,6 +381,22 @@ class IndexArtefacts extends OrgAction
             'set_route' => ['name' => 'grp.models.production.artefacts.set_mix_batch', 'parameters' => [$production->id]],
             'sizes_kg'  => $production->mixBatchSizesKg(),
             'sizes_route' => ['name' => 'grp.models.production.mix_batch_sizes.update', 'parameters' => [$production->id]],
+        ];
+    }
+
+    /**
+     * HELP-4982: production managers only, the same as the switch on the recipe.
+     */
+    public function getSetStepDevelopmentProps(Production $production): ?array
+    {
+        if (!request()->user()?->authTo("org-supervisor.{$production->organisation_id}")) {
+            return null;
+        }
+
+        return [
+            'set_route' => ['name' => 'grp.models.production.artefacts.set_step_development', 'parameters' => [$production->id]],
+            'tasks'     => ManufactureTask::where('production_id', $production->id)->where('is_piece_rate', true)->orderBy('name')->get(['id', 'name'])
+                ->map(fn (ManufactureTask $task) => ['value' => $task->id, 'label' => $task->name])->all(),
         ];
     }
 
@@ -586,6 +620,7 @@ class IndexArtefacts extends OrgAction
                 'set_state'          => $this->parent instanceof Production ? $this->getSetStateProps($this->parent, $this->canEdit) : null,
                 'set_recipe'         => $this->parent instanceof Production ? $this->getSetRecipeProps($this->parent, $this->canEdit) : null,
                 'set_mix_batch'      => $this->parent instanceof Production ? $this->getSetMixBatchProps($this->parent, $this->canEdit) : null,
+                'set_step_development' => $this->parent instanceof Production ? $this->getSetStepDevelopmentProps($this->parent) : null,
                 'tabs'        => [
                     'current'    => $this->tab,
                     'navigation' => $this->parent instanceof Group ? Arr::except(ArtefactsTabsEnum::navigation(), [ArtefactsTabsEnum::ARTEFACTS_HISTORIES->value]) : ArtefactsTabsEnum::navigation(),

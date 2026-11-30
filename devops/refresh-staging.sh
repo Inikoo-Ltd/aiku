@@ -10,7 +10,8 @@
 #
 # Safety invariants:
 #   - The app NEVER starts against an un-sanitized DB: sanitize runs before
-#     start, and on ANY failure the DB is dropped and the app stays stopped.
+#     start, and on ANY failure from step 3 up to sanitize the DB is dropped and
+#     the app stays stopped. Before step 3 staging is left running, untouched.
 #   - The dump file (full prod secrets) is deleted on every exit path.
 #   - All destructive commands run on the LOCAL postgres socket only; the only
 #     remote commands are read-only (pg_dump, rsync pull).
@@ -37,23 +38,38 @@ for v in "$REPLICA" "$PROD_DB" "$STAGING_DB" "$STAGING_ROLE"; do
 done
 
 # Big log/history tables — structure kept, data skipped (staging doesn't need
-# them; failed_jobs excluded so prod job payloads never even land on disk here)
+# them; failed_jobs excluded so prod job payloads never even land on disk here;
+# staff and Slack messages so nobody reads what staff wrote to each other)
 EXCLUDES=(
   dispatched_emails email_tracking_events email_copies
   mailshot_has_dispatched_emails customer_has_dispatched_emails
   location_org_stock_histories org_stock_histories org_stock_movements audits
   failed_jobs
+  staff_messages staff_message_reactions staff_message_translations staff_message_stories
+  staff_message_schedules staff_message_reminders
+  staff_message_access_requests staff_message_access_views
+  slack_messages slack_message_reactions slack_message_versions slack_files
+  staff_call_recordings staff_call_recording_tracks
 )
 EXCLUDE_ARGS=""; for t in "${EXCLUDES[@]}"; do EXCLUDE_ARGS+=" --exclude-table-data=$t"; done
 
 log(){ echo "[$(date +%T)] $*"; }
 
+# Held until this script exits: deploy:migrate on staging refuses to run meanwhile.
+# Taken before the trap, which would drop the DB under the refresh already running.
+exec 9>/run/refresh-staging.lock
+flock -n 9 || { log "another refresh is running — aborting with staging untouched"; exit 1; }
+
+REPLACING=0
 SANITIZED=0
 DONE=0
 cleanup(){
   rm -f "$DUMP"
   [ "$DONE" = 1 ] && return
-  if [ "$SANITIZED" != 1 ]; then
+  if [ "$REPLACING" != 1 ]; then
+    log "FAILED before touching $STAGING_DB — staging keeps running on its current data"
+    touch /home/staging/logs/refresh-staging.FAILED
+  elif [ "$SANITIZED" != 1 ]; then
     log "FAILED before sanitize completed — dropping DB and keeping app STOPPED"
     sudo -u postgres psql -c "DROP DATABASE IF EXISTS $STAGING_DB;" || true
     touch /home/staging/logs/refresh-staging.FAILED
@@ -79,6 +95,7 @@ setfacl -m u:postgres:x /home/staging "$DUMP_DIR"
 setfacl -m u:postgres:r "$DUMP"
 sudo -u postgres pg_restore -l "$DUMP" >/dev/null || { log "dump corrupt/truncated — aborting with staging untouched"; exit 1; }
 
+REPLACING=1
 log "3/9 stop app + drop + recreate $STAGING_DB (local socket only)"
 supervisorctl stop octane horizon || true
 sudo -u postgres psql -c "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname='$STAGING_DB' AND pid<>pg_backend_pid();" >/dev/null || true

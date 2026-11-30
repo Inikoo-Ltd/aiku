@@ -11,18 +11,23 @@ export interface DropdownLink {
 }
 
 export interface SubSection {
-    label: string
+    label: string | null
+    note?: string
+    noteIcon?: string | string[]
     icon?: string | string[]
     tooltip?: string
     root: string
     roots?: string[]
     route: routeType
     badge?: string
+    alignRight?: boolean
+    parts?: { label: string; root: string; route: routeType }[]
 }
 
 export interface Navigation {
     root?: string  // For Navigation active state purpose
     roots?: string[]
+    excludeRoots?: string[]
     label: string
     tooltip?: string
     scope?: string

@@ -24,6 +24,8 @@ enum UserNotificationEnum: string
     case PURCHASE_ORDER_MINIMUM_POKE = 'purchase_order_minimum_poke';
     case PURCHASE_ORDER_BALANCE_DUE = 'purchase_order_balance_due';
     case PURCHASE_ORDER_DEPOSIT_REQUESTED = 'purchase_order_deposit_requested';
+    case PURCHASE_ORDER_SHIPPED_BY_SUPPLIER = 'purchase_order_shipped_by_supplier';
+    case SUPPLIER_ORDER_PROPOSAL = 'supplier_order_proposal';
     case MONEY_REQUEST_CREATED = 'money_request_created';
     case MONEY_REQUEST_APPROVED = 'money_request_approved';
     case MONEY_REQUEST_PAID = 'money_request_paid';
@@ -46,7 +48,6 @@ enum UserNotificationEnum: string
     case PRODUCTION_SHORTFALL = 'production_shortfall';
     case SALES_LEAD = 'sales_lead';
     case RESTOCK_QUESTION = 'restock_question';
-    case ASSISTANT_QUESTION = 'assistant_question';
     case DELIVERY_FEEDBACK = 'delivery_feedback';
     case SLACK_MENTION = 'slack_mention';
     case E_INVOICE_PROBLEM = 'e_invoice_problem';
@@ -67,6 +68,8 @@ enum UserNotificationEnum: string
         self::PURCHASE_ORDER_MINIMUM_POKE,
         self::PURCHASE_ORDER_BALANCE_DUE,
         self::PURCHASE_ORDER_DEPOSIT_REQUESTED,
+        self::PURCHASE_ORDER_SHIPPED_BY_SUPPLIER,
+        self::SUPPLIER_ORDER_PROPOSAL,
         self::MONEY_REQUEST_CREATED,
         self::MONEY_REQUEST_APPROVED,
         self::MONEY_REQUEST_PAID,
@@ -97,6 +100,8 @@ enum UserNotificationEnum: string
             self::PURCHASE_ORDER_COMPLIANCE_DUE => __('Compliance documents of my purchase order are due'),
             self::PURCHASE_ORDER_BALANCE_DUE    => __('A purchase order passed its QC and its balance can be paid, or its agent reminds me to pay it'),
             self::PURCHASE_ORDER_DEPOSIT_REQUESTED => __('A supplier asks for a deposit on a purchase order I buy or my organisation buys or handles as agent'),
+            self::PURCHASE_ORDER_SHIPPED_BY_SUPPLIER => __('A supplier marks from its portal that it shipped a purchase order I buy or my organisation buys'),
+            self::SUPPLIER_ORDER_PROPOSAL       => __('A supplier proposes from its portal to order products my organisation is out of, or will run out of before a new order can arrive'),
             self::MONEY_REQUEST_CREATED         => __('An agent asks for money on a money request I approve, pay or am copied on'),
             self::MONEY_REQUEST_APPROVED        => __('The client approves a money request I asked for or am copied on'),
             self::MONEY_REQUEST_PAID            => __('A money request I asked for or am copied on is paid'),
@@ -120,7 +125,6 @@ enum UserNotificationEnum: string
             self::PURCHASE_ORDER_MINIMUM_POKE   => __('Another organisation asks me to add to my draft to reach a supplier minimum (email and Slack come grouped every 15 minutes)'),
             self::SALES_LEAD                    => __('A customer of my organisation asks the AI assistant for a call about a big order, and when nobody has taken it yet'),
             self::RESTOCK_QUESTION              => __('A customer of my organisation asks the AI assistant when a product will be back in stock and we have no reliable date, and when nobody has answered yet'),
-            self::ASSISTANT_QUESTION            => __('A customer of my organisation asks the AI assistant something only our team can answer, and I am the person or the backup who answers'),
             self::DELIVERY_FEEDBACK             => __('Someone gives feedback on a delivery I bought'),
             self::SLACK_MENTION                 => __('Someone @mentions me in a Slack channel (off until you pick a channel; the notification inside Aiku comes with it)'),
             self::E_INVOICE_PROBLEM             => __('An invoice of my organisation could not be sent as an e-invoice, or the customer\'s system refused it'),
@@ -163,7 +167,7 @@ enum UserNotificationEnum: string
             return ['email', 'browser'];
         }
 
-        if ($this === self::SALES_LEAD || $this === self::RESTOCK_QUESTION || $this === self::ASSISTANT_QUESTION) {
+        if ($this === self::SALES_LEAD || $this === self::RESTOCK_QUESTION) {
             return self::CHANNELS;
         }
 
@@ -192,6 +196,8 @@ enum UserNotificationEnum: string
             self::PURCHASE_ORDER_COMPLIANCE_DUE => 'fal fa-clipboard-check',
             self::PURCHASE_ORDER_BALANCE_DUE    => 'fal fa-file-invoice',
             self::PURCHASE_ORDER_DEPOSIT_REQUESTED => 'fal fa-coins',
+            self::PURCHASE_ORDER_SHIPPED_BY_SUPPLIER => 'fal fa-shipping-fast',
+            self::SUPPLIER_ORDER_PROPOSAL       => 'fal fa-cart-plus',
             self::MONEY_REQUEST_CREATED         => 'fal fa-money-check-alt',
             self::MONEY_REQUEST_APPROVED        => 'fal fa-thumbs-up',
             self::MONEY_REQUEST_PAID            => 'fal fa-hand-holding-usd',
@@ -215,7 +221,6 @@ enum UserNotificationEnum: string
             self::PRODUCTION_SHORTFALL          => 'fal fa-industry-alt',
             self::SALES_LEAD                    => 'fal fa-phone-alt',
             self::RESTOCK_QUESTION              => 'fal fa-box-open',
-            self::ASSISTANT_QUESTION            => 'fal fa-head-side-brain',
             self::DELIVERY_FEEDBACK             => 'fal fa-star',
             self::SLACK_MENTION                 => 'fal fa-at',
             self::E_INVOICE_PROBLEM             => 'fal fa-file-invoice',

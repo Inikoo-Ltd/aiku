@@ -16,6 +16,7 @@ use App\Actions\Accounting\Payment\CheckoutCom\SweepStuckCheckoutComPaymentApiPo
 use App\Actions\Catalogue\Shop\NotifyShopStockArrivals;
 use App\Actions\Catalogue\RebuildCatalogueRankings;
 use App\Actions\Dispatching\DeliveryNote\SweepStrandedDeliveryNotes;
+use App\Actions\Dispatching\Shipment\ApiCalls\FindPacketaPickupPoint;
 use App\Actions\Dispatching\Shipment\ApiCalls\TrackGlsEsShipments;
 use App\Actions\Inventory\LocationOrgStock\DisassociateEmptyLocationOrgStocks;
 use App\Actions\Inventory\OrgStock\ApplyScheduledOrgStockStateChanges;
@@ -112,6 +113,7 @@ use App\Actions\Web\Website\SaveWebsitesSitemap;
 use App\Models\Comms\WhatsappOutbox;
 use App\Traits\LoggableSchedule;
 use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Foundation\Console\Kernel as ConsoleKernel;
 
 class Kernel extends ConsoleKernel
@@ -125,13 +127,17 @@ class Kernel extends ConsoleKernel
         $schedule->command('tickets:cancel_stale')->everyFifteenMinutes()->onOneServer();
         $schedule->call(fn () => StoreTicketUpload::pruneAbandoned())->name('ticket-uploads:prune')->daily()->onOneServer();
         $schedule->command('staff-tasks:nudge')->hourly()->onOneServer();
+        $schedule->command('static_website:check_live_domain')->hourlyAt(35)->onOneServer()->withoutOverlapping(30);
         $schedule->command('staff-calls:close-stale')->everyMinute()->onOneServer()->withoutOverlapping();
+        $schedule->command('staff-calls:sweep-recordings')->everyFiveMinutes()->onOneServer()->withoutOverlapping();
         $schedule->command('webpages:break_new_in_pages_cache')->dailyAt('03:10')->timezone('Europe/London')->onOneServer()->withoutOverlapping();
         $schedule->command('accounting:refresh-payment-methods-dashboard')->everySixHours()->onOneServer()->withoutOverlapping()->runInBackground();
         $schedule->command('accounting:refresh-invoice-countries-dashboard')->everySixHours()->onOneServer()->withoutOverlapping()->runInBackground();
         $schedule->command('procurement:send-minimum-poke-digests')->everyFifteenMinutes()->onOneServer()->withoutOverlapping();
         $schedule->command('e-invoices:poll')->everyTenMinutes()->onOneServer()->withoutOverlapping(30)->runInBackground();
         $schedule->command('e-invoices:fetch-received sk')->everyFifteenMinutes()->onOneServer()->withoutOverlapping(60)->runInBackground();
+        $schedule->command('customers:request-company-details --organisation=sk')->dailyAt('09:00')->timezone('Europe/Bratislava')
+            ->when(fn () => now('Europe/Bratislava')->isSameDay('2026-11-30'))->onOneServer()->withoutOverlapping(120);
         $schedule->command('bank-connections:sync')->everyFifteenMinutes()->onOneServer()->withoutOverlapping(60)->runInBackground();
         $schedule->command('bank-transactions:cod-payouts --commit --days=30')->hourlyAt(20)->onOneServer()->withoutOverlapping(60)->runInBackground();
         $schedule->command('bank-transactions:checkout-payouts --commit')->hourlyAt(25)->onOneServer()->withoutOverlapping(60)->runInBackground();
@@ -145,8 +151,11 @@ class Kernel extends ConsoleKernel
         $schedule->command('currency:warm')->everyFourHours()->onOneServer()->withoutOverlapping(30);
         $schedule->command('currency:fill-today')->dailyAt('23:30')->timezone('UTC')->onOneServer()->withoutOverlapping(30);
         $schedule->command('cloudflare:reload')->daily()->onOneServer();
+        $schedule->command('packeta:refresh_pickup_points')->dailyAt('02:40')->timezone('UTC')->onOneServer()->withoutOverlapping(60)->runInBackground();
+        $schedule->command('packeta:refresh_pickup_points')->hourlyAt(50)->when(fn () => !Cache::has(FindPacketaPickupPoint::CACHE_KEY))->onOneServer()->withoutOverlapping(60)->runInBackground();
         $schedule->command('repair:eu-tax-numbers')->dailyAt('02:30')->timezone('UTC')->onOneServer()->withoutOverlapping(60);
         $schedule->command('sales-analysis:warm')->dailyAt('01:30')->onOneServer()->withoutOverlapping();
+        $schedule->command('accounting:hydrate-cost-of-goods-months')->dailyAt('02:50')->timezone('UTC')->onOneServer()->withoutOverlapping(60);
         $schedule->command('epr:build-flow-lines')->dailyAt('03:15')->timezone('UTC')->onOneServer()->withoutOverlapping();
         $schedule->command('mailbox:fetch')->everyMinute()->onOneServer()->withoutOverlapping();
         $schedule->command('procurement-mailbox:fetch')->everyMinute()->onOneServer()->withoutOverlapping();
@@ -187,8 +196,6 @@ class Kernel extends ConsoleKernel
         $schedule->command('shopping-assistant:wipe-old')->dailyAt('03:40')->timezone('UTC')->onOneServer()->withoutOverlapping(60);
         $schedule->command('shopping-assistant:weekly-summary')->weeklyOn(1, '07:00')->timezone('Europe/London')->onOneServer();
         $schedule->command('shopping-assistant:unmet-needs')->weeklyOn(1, '07:05')->timezone('Europe/London')->onOneServer();
-        $schedule->command('shopping-assistant:morning-round')->everyFifteenMinutes()->timezone('UTC')->onOneServer()->withoutOverlapping(10);
-        $schedule->command('shopping-assistant:close-unanswered-questions')->hourlyAt(15)->onOneServer()->withoutOverlapping(30);
         $schedule->command('shopping-assistant:tell-waiting-customers')->everyFiveMinutes()->timezone('UTC')->onOneServer()->withoutOverlapping(10);
         $schedule->command('catalogue:embed-search')->dailyAt('02:30')->timezone('UTC')->onOneServer()->withoutOverlapping(120)->runInBackground();
         $schedule->command('nightowl:prune')->dailyAt('04:00')->timezone('UTC')->onOneServer()->withoutOverlapping(180);
@@ -802,6 +809,33 @@ class Kernel extends ConsoleKernel
                     monitorSlug: 'UpdateTiktokInventory',
                 ),
                 name: 'UpdateTiktokInventory',
+                type: 'command',
+                scheduledAt: now()->format('H:i')
+            );
+
+            $this->logSchedule(
+                $schedule->command('products:hydrate-stock-from-other-warehouses')->dailyAt('02:15')->timezone('UTC')->withoutOverlapping()->onOneServer()->sentryMonitor(
+                    monitorSlug: 'HydrateProductsStockFromOtherWarehouses',
+                ),
+                name: 'HydrateProductsStockFromOtherWarehouses',
+                type: 'command',
+                scheduledAt: now()->format('H:i')
+            );
+
+            $this->logSchedule(
+                $schedule->command('cross-dispatch:cost-charges')->dailyAt('03:10')->timezone('UTC')->withoutOverlapping()->onOneServer()->sentryMonitor(
+                    monitorSlug: 'CostCrossDispatchCharges',
+                ),
+                name: 'CostCrossDispatchCharges',
+                type: 'command',
+                scheduledAt: now()->format('H:i')
+            );
+
+            $this->logSchedule(
+                $schedule->command('tiktok:sync-fulfilment-orders')->dailyAt('03:30')->withoutOverlapping()->onOneServer()->sentryMonitor(
+                    monitorSlug: 'SyncTiktokFulfilmentOrderStatus',
+                ),
+                name: 'SyncTiktokFulfilmentOrderStatus',
                 type: 'command',
                 scheduledAt: now()->format('H:i')
             );
@@ -1750,6 +1784,24 @@ class Kernel extends ConsoleKernel
             );
 
             $this->logSchedule(
+                $schedule->command('chat:keep-whatsapp-window-open')->everyTenMinutes()->timezone('UTC')->onOneServer()->withoutOverlapping(9)->sentryMonitor(
+                    monitorSlug: 'KeepWhatsappWindowOpen',
+                ),
+                name: 'KeepWhatsappWindowOpen',
+                type: 'command',
+                scheduledAt: now()->format('H:i')
+            );
+
+            $this->logSchedule(
+                $schedule->command('chat:edit-stories')->everyThirtyMinutes()->timezone('UTC')->onOneServer()->withoutOverlapping(25)->sentryMonitor(
+                    monitorSlug: 'EditStaffMessageStories',
+                ),
+                name: 'EditStaffMessageStories',
+                type: 'command',
+                scheduledAt: now()->format('H:i')
+            );
+
+            $this->logSchedule(
                 $schedule->command('chat:hydrate-reply-examples')->dailyAt('03:50')->timezone('UTC')->onOneServer()->withoutOverlapping()->sentryMonitor(
                     monitorSlug: 'HydrateChatReplyExamples',
                 ),
@@ -1911,6 +1963,10 @@ class Kernel extends ConsoleKernel
                 scheduledAt: now()->format('H:i')
             );
 
+            $schedule->command('verba:send-due')->everyMinute()->onOneServer()->withoutOverlapping(5);
+            $schedule->command('verba:sync-teams')->everyFiveMinutes()->onOneServer()->withoutOverlapping(10);
+            $schedule->command('verba:close-team-votes')->everyFiveMinutes()->onOneServer()->withoutOverlapping(10);
+
             $this->logSchedule(
                 $schedule->command('slack:sync-public-channels --history --catch-up')->dailyAt('02:40')->timezone('UTC')->onOneServer()->withoutOverlapping(180)->sentryMonitor(
                     monitorSlug: 'SyncSlackPublicChannels',
@@ -1954,6 +2010,33 @@ class Kernel extends ConsoleKernel
                 name: 'SyncSlackEmojis',
                 type: 'command',
                 scheduledAt: '03:55'
+            );
+
+            $this->logSchedule(
+                $schedule->command('slack:sync-private-channels --history')->dailyAt('04:00')->timezone('UTC')->onOneServer()->withoutOverlapping(120)->sentryMonitor(
+                    monitorSlug: 'SyncSlackPrivateChannels',
+                ),
+                name: 'SyncSlackPrivateChannels',
+                type: 'command',
+                scheduledAt: '04:00'
+            );
+
+            $this->logSchedule(
+                $schedule->command('slack:bring-direct-history')->dailyAt('04:20')->timezone('UTC')->onOneServer()->withoutOverlapping(10)->sentryMonitor(
+                    monitorSlug: 'BringSlackDirectHistory',
+                ),
+                name: 'BringSlackDirectHistory',
+                type: 'command',
+                scheduledAt: '04:20'
+            );
+
+            $this->logSchedule(
+                $schedule->command('slack:erase-direct-words --due')->dailyAt('04:30')->timezone('UTC')->onOneServer()->withoutOverlapping(60)->sentryMonitor(
+                    monitorSlug: 'EraseSlackDirectWords',
+                ),
+                name: 'EraseSlackDirectWords',
+                type: 'command',
+                scheduledAt: '04:30'
             );
 
             $this->logSchedule(

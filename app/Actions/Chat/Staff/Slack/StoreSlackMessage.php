@@ -8,6 +8,9 @@
 
 namespace App\Actions\Chat\Staff\Slack;
 
+use App\Actions\Chat\Staff\Home\QuickEditStaffMessageStory;
+use App\Models\Chat\StaffMessageStory;
+use App\Actions\Chat\Staff\Slack\Write\SendSlackFiles;
 use App\Events\SlackChannelMessageChanged;
 use App\Models\Chat\SlackChannel;
 use App\Models\Chat\SlackMessage;
@@ -16,6 +19,7 @@ use App\Models\SysAdmin\Group;
 use App\Models\SysAdmin\User;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Lorisleiva\Actions\Concerns\AsAction;
 
@@ -57,18 +61,40 @@ class StoreSlackMessage
         }
 
         $isNew = $message->wasRecentlyCreated && $subtype !== 'message_changed';
+        $isEdited = !$message->wasRecentlyCreated && $message->wasChanged('text');
+        if (!$message->sent_from_aiku && !$message->trashed() && $this->carriesFileSentFromAiku($message)) {
+            $message->forceFill(['sent_from_aiku' => true])->saveQuietly();
+        }
         rescue(fn () => SlackChannelMessageChanged::dispatch($channel, $message, $message->trashed() ? 'deleted' : ($isNew ? 'new' : 'changed')));
 
         if (!$message->trashed()) {
-            foreach ((array) Arr::get($message->data, 'files', []) as $file) {
-                CopySlackMessageFile::dispatch($message, (array) $file);
-            }
+            CopySlackMessageFile::dispatchFor($message);
             if ($isNew || !$message->wasRecentlyCreated) {
                 rescue(fn () => NotifySlackMentions::run($message));
+            }
+            if ($isEdited) {
+                StaffMessageStory::query()->where('slack_message_id', $message->id)->delete();
+            }
+            if (($isNew || $isEdited) && QuickEditStaffMessageStory::isCandidate($message)) {
+                QuickEditStaffMessageStory::dispatch($message);
             }
         }
 
         return $message;
+    }
+
+    /**
+     * Files sent from aiku leave a short-lived marker per Slack file id (SendSlackFiles), since the message itself only arrives with Slack's event.
+     */
+    private function carriesFileSentFromAiku(SlackMessage $message): bool
+    {
+        foreach ((array) Arr::get($message->data, 'files', []) as $file) {
+            if (is_array($file) && ($id = Arr::get($file, 'id')) && Cache::has(SendSlackFiles::sentMarkerKey((string) $id))) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
@@ -92,6 +118,10 @@ class StoreSlackMessage
                 return $stored;
             }
             $this->keepEarlierVersion($stored, $message, $editedTs);
+            if ($stored?->slack_user_id && !$slackUserId && Arr::get($message, 'bot_id')) {
+                $slackUserId = $stored->slack_user_id;
+                $message     = [...$message, 'subtype' => $stored->subtype];
+            }
 
             return tap(SlackMessage::withTrashed()->updateOrCreate(
                 ['slack_channel_id' => $channel->id, 'ts' => $ts],
@@ -130,6 +160,9 @@ class StoreSlackMessage
     {
         $message = $channel->messages()->where('ts', $ts)->first();
         $message?->delete();
+        if ($message) {
+            StaffMessageStory::query()->where('slack_message_id', $message->id)->delete();
+        }
 
         return $message;
     }

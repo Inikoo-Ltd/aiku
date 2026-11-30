@@ -9,20 +9,23 @@ import { computed, onBeforeUnmount, onMounted, reactive, ref, shallowRef, watch 
 import { ctrans } from "@/Composables/useTrans"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { library } from "@fortawesome/fontawesome-svg-core"
-import { faMicrophone, faMicrophoneSlash, faVideo, faVideoSlash, faDesktop, faCog, faPhoneSlash, faExpand, faCompress, faExclamationTriangle, faVolumeUp, faSignal, faTachometerAltSlow } from "@fal"
+import { faMicrophone, faMicrophoneSlash, faVideo, faVideoSlash, faDesktop, faCog, faPhoneSlash, faExpand, faCompress, faExclamationTriangle, faVolumeUp, faSignal, faTachometerAltSlow, faLink, faLock, faLockOpen, faCheck, faTimes, faUserMinus, faPencil, faEraser, faBan, faWindowMaximize } from "@fal"
 import Popover from "primevue/popover"
 import Select from "primevue/select"
 import LoadingIcon from "@/Components/Utils/LoadingIcon.vue"
 import StaffCallTrack from "@/Components/Messaging/Call/StaffCallTrack.vue"
+import StaffCallMarksCanvas from "@/Components/Messaging/Call/StaffCallMarksCanvas.vue"
+import { MarkBoard, MARKS_TOPIC, PAGE_MARKS_CHANNEL, encodeMark, markRateLimiter, pointsIn, readMark, type MarkMessage, type PageMarkEvent, type SharedSurface } from "@/Components/Messaging/Call/staffCallMarks"
 import SegmentedToggle from "@/Components/Utils/SegmentedToggle.vue"
 import { useStaffCalls, type StaffCallJoin } from "@/Stores/staff-calls"
-import { rememberDataMode, rememberedDataMode, staffCallQuality, type StaffCallDataMode } from "@/Components/Messaging/Call/staffCallQuality"
+import { rememberDataMode, rememberedDataMode, staffCallQuality, staffCallQualitySampler, type StaffCallDataMode } from "@/Components/Messaging/Call/staffCallQuality"
 import type { LocalTrack, Participant, Room, Track } from "livekit-client"
 
-library.add(faMicrophone, faMicrophoneSlash, faVideo, faVideoSlash, faDesktop, faCog, faPhoneSlash, faExpand, faCompress, faExclamationTriangle, faVolumeUp, faSignal, faTachometerAltSlow)
+library.add(faMicrophone, faMicrophoneSlash, faVideo, faVideoSlash, faDesktop, faCog, faPhoneSlash, faExpand, faCompress, faExclamationTriangle, faVolumeUp, faSignal, faTachometerAltSlow, faLink, faLock, faLockOpen, faCheck, faTimes, faUserMinus, faPencil, faEraser, faBan, faWindowMaximize)
 
 const props = defineProps<{
     join: StaffCallJoin
+    startExpanded?: boolean
 }>()
 
 const store = useStaffCalls()
@@ -37,6 +40,7 @@ const dataModeOptions = [
 ]
 let isLeaving = false
 let pingTimer: ReturnType<typeof setInterval> | null = null
+let sampleQuality: ReturnType<typeof staffCallQualitySampler> | null = null
 let ringTimer: ReturnType<typeof setTimeout> | null = null
 
 const version = ref(0)
@@ -45,7 +49,7 @@ const connection = ref<"connecting" | "connected" | "reconnecting" | "failed">("
 const connectError = ref<string | null>(null)
 const mediaError = ref<string | null>(null)
 const audioBlocked = ref(false)
-const isExpanded = ref(false)
+const isExpanded = ref(!!props.startExpanded)
 const audioSink = ref<HTMLElement | null>(null)
 const screenBox = ref<HTMLElement | null>(null)
 const devicesPopover = ref()
@@ -57,7 +61,52 @@ const canChooseSpeaker = typeof HTMLMediaElement !== "undefined" && "setSinkId" 
 
 const call = computed(() => props.join.call)
 const isDm = computed(() => call.value.conversation_type === "dm")
-const isWaitingForAnswer = computed(() => isDm.value && !call.value.answered_at && call.value.started_by_user_id === store.myId)
+const isDirect = computed(() => !!call.value.is_direct)
+const isGuest = computed(() => !!store.guest)
+const isWaitingForAnswer = computed(() => isDm.value && !isGuest.value && !call.value.answered_at && call.value.started_by_user_id === store.myId)
+
+const linkState = ref<"idle" | "copying" | "copied" | "failed">("idle")
+const copyMeetingLink = async () => {
+    linkState.value = "copying"
+    try {
+        const url = await store.shareLink(call.value)
+        if (!url) throw new Error()
+        await navigator.clipboard.writeText(url)
+        linkState.value = "copied"
+        setTimeout(() => (linkState.value = "idle"), 2500)
+    } catch {
+        linkState.value = "failed"
+    }
+}
+
+const recordingBy = ref<string | null>(null)
+const readRecordingMark = (metadata: string | undefined) => {
+    try {
+        recordingBy.value = metadata ? JSON.parse(metadata)?.recording?.by ?? null : null
+    } catch {
+        recordingBy.value = null
+    }
+}
+const recordPopover = ref()
+const keepAudioMonths = ref(0)
+const keepAudioOptions = [
+    { label: ctrans("Delete the audio once the summary is written"), value: 0 },
+    { label: ctrans("Keep the audio for 1 month"), value: 1 },
+    { label: ctrans("Keep the audio for 3 months"), value: 3 },
+    { label: ctrans("Keep the audio for 6 months"), value: 6 },
+    { label: ctrans("Keep the audio for 12 months"), value: 12 },
+]
+const recordingBusy = ref(false)
+const recordingError = ref<string | null>(null)
+const setRecording = async (record: boolean) => {
+    recordingBusy.value = true
+    recordingError.value = null
+    if (!(await store.setRecording(call.value, record, keepAudioMonths.value))) {
+        recordingError.value = record ? ctrans("Could not start recording. Try again.") : ctrans("Could not stop recording. Try again.")
+    }
+    recordingBusy.value = false
+    recordPopover.value?.hide()
+}
 
 const participants = computed<Participant[]>(() => {
     version.value
@@ -82,10 +131,149 @@ const local = computed(() => {
 
 const sharedScreen = computed(() => {
     version.value
-    if (!livekit) return null
+    if (!livekit || !room.value) return null
+    const me = room.value.localParticipant
+    const myScreen = trackOf(me, livekit.Track.Source.ScreenShare)
+    if (myScreen) return { identity: me.identity, name: ctrans("You"), track: myScreen, isMine: true }
     const sharers = participants.value.filter((participant) => !participant.isLocal && trackOf(participant, livekit!.Track.Source.ScreenShare))
     const sharer = sharers[sharers.length - 1]
-    return sharer ? { name: sharer.name || sharer.identity, track: trackOf(sharer, livekit.Track.Source.ScreenShare)! } : null
+    return sharer ? { identity: sharer.identity, name: sharer.name || ctrans("Guest"), track: trackOf(sharer, livekit.Track.Source.ScreenShare)!, isMine: false } : null
+})
+
+const PAGE_MARKS_KEY = "staff-call-marks-on-page"
+const marks = new MarkBoard()
+const allowMarks = markRateLimiter()
+const screenView = ref<{ element: HTMLVideoElement | null } | null>(null)
+const pencil = ref(false)
+const othersDrawingOff = ref(false)
+const marksOnMyPage = ref((() => {
+    try {
+        return localStorage.getItem(PAGE_MARKS_KEY) !== "off"
+    } catch {
+        return true
+    }
+})())
+const canDraw = computed(() => !!sharedScreen.value && (sharedScreen.value.isMine || !othersDrawingOff.value))
+const isDrawing = computed(() => pencil.value && canDraw.value)
+const pageChannel = typeof BroadcastChannel !== "undefined" ? new BroadcastChannel(PAGE_MARKS_CHANNEL) : null
+const postToPage = (event: PageMarkEvent) => pageChannel?.postMessage(event)
+
+const relayToPage = (identity: string, name: string, mark: MarkMessage) => {
+    const screen = sharedScreen.value
+    if (!screen?.isMine || !marksOnMyPage.value) return
+    const track = screen.track.mediaStreamTrack
+    const settings = track.getSettings() as MediaTrackSettings & { displaySurface?: string }
+    if (!settings.width || !settings.height || !["browser", "window", "monitor"].includes(settings.displaySurface ?? "")) return
+    postToPage({
+        type: "mark",
+        identity,
+        name,
+        mark,
+        surface: settings.displaySurface as SharedSurface,
+        width: settings.width,
+        height: settings.height,
+        handle: (track as MediaStreamTrack & { getCaptureHandle?: () => { handle?: string } | null }).getCaptureHandle?.()?.handle ?? null,
+    })
+}
+
+const showMark = (identity: string, name: string, mark: MarkMessage) => {
+    marks.apply(identity, name, mark)
+    relayToPage(identity, name, mark)
+}
+
+const sendMark = (mark: MarkMessage, reliable = true) => {
+    room.value?.localParticipant.publishData(encodeMark(mark), { reliable, topic: MARKS_TOPIC }).catch(() => null)
+}
+
+const showAndSendMine = (mark: MarkMessage, reliable = true) => {
+    const me = room.value!.localParticipant
+    showMark(me.identity, me.name || ctrans("You"), mark)
+    sendMark(mark, reliable)
+}
+
+const receiveMark = (payload: Uint8Array, participant?: Participant, topic?: string) => {
+    if (topic !== MARKS_TOPIC || !participant) return
+    const mark = readMark(payload)
+    const screen = sharedScreen.value
+    if (!mark || !screen || mark.s !== screen.identity) return
+    if (mark.t === "o") {
+        if (participant.identity === screen.identity) othersDrawingOff.value = mark.off
+        return
+    }
+    if (othersDrawingOff.value && participant.identity !== screen.identity) return
+    if (!allowMarks(participant.identity, pointsIn(mark))) return
+    showMark(participant.identity, participant.name || ctrans("Guest"), mark)
+}
+
+let lastPointerAt = 0
+let strokeKey = 0
+let strokeBatch: number[] = []
+let strokeTimer: ReturnType<typeof setInterval> | null = null
+let lastStrokePoint: [number, number] | null = null
+
+const pointAt = (x: number, y: number) => {
+    const now = performance.now()
+    if (now - lastPointerAt < 50) return
+    lastPointerAt = now
+    showAndSendMine({ t: "p", s: sharedScreen.value!.identity, x, y }, false)
+}
+
+const pointerGone = () => showAndSendMine({ t: "h", s: sharedScreen.value!.identity }, false)
+
+const sendStrokeBatch = (isLast = false) => {
+    if (!strokeBatch.length && !isLast) return
+    sendMark({ t: "d", s: sharedScreen.value!.identity, k: strokeKey, p: strokeBatch, ...(isLast ? { e: 1 as const } : {}) })
+    strokeBatch = []
+}
+
+const strokePoint = (x: number, y: number) => {
+    if (lastStrokePoint && Math.hypot(x - lastStrokePoint[0], y - lastStrokePoint[1]) < 0.002) return
+    lastStrokePoint = [x, y]
+    const me = room.value!.localParticipant
+    showMark(me.identity, me.name || ctrans("You"), { t: "d", s: sharedScreen.value!.identity, k: strokeKey, p: [x, y] })
+    strokeBatch.push(x, y)
+    if (strokeBatch.length >= 120) sendStrokeBatch()
+    strokeTimer ??= setInterval(sendStrokeBatch, 50)
+}
+
+const strokeEnd = () => {
+    if (strokeTimer) clearInterval(strokeTimer)
+    strokeTimer = null
+    if (sharedScreen.value) {
+        sendStrokeBatch(true)
+        const me = room.value!.localParticipant
+        showMark(me.identity, me.name || ctrans("You"), { t: "d", s: sharedScreen.value.identity, k: strokeKey, p: [], e: 1 })
+    }
+    strokeKey++
+    lastStrokePoint = null
+}
+
+const clearMarks = () => showAndSendMine({ t: "c", s: sharedScreen.value!.identity })
+
+const switchOthersDrawing = () => {
+    othersDrawingOff.value = !othersDrawingOff.value
+    sendMark({ t: "o", s: room.value!.localParticipant.identity, off: othersDrawingOff.value })
+}
+
+const switchMarksOnMyPage = () => {
+    marksOnMyPage.value = !marksOnMyPage.value
+    try {
+        localStorage.setItem(PAGE_MARKS_KEY, marksOnMyPage.value ? "on" : "off")
+    } catch { }
+    if (!marksOnMyPage.value) postToPage({ type: "end" })
+}
+
+const tellNewcomerDrawingIsOff = () => {
+    if (sharedScreen.value?.isMine && othersDrawingOff.value) {
+        setTimeout(() => sendMark({ t: "o", s: room.value!.localParticipant.identity, off: true }), 1000)
+    }
+}
+
+watch(() => sharedScreen.value?.identity ?? null, () => {
+    marks.clear()
+    othersDrawingOff.value = false
+    pencil.value = false
+    postToPage({ type: "end" })
 })
 
 const tiles = computed(() => {
@@ -93,7 +281,8 @@ const tiles = computed(() => {
     if (!livekit) return []
     return participants.value.map((participant) => ({
         key: participant.identity,
-        name: participant.isLocal ? ctrans("You") : participant.name || participant.identity,
+        name: participant.isLocal ? ctrans("You") : participant.name || ctrans("Guest"),
+        isGuest: participant.identity.startsWith("guest-"),
         initial: (participant.name || participant.identity || "?").charAt(0).toUpperCase(),
         camera: trackOf(participant, livekit!.Track.Source.Camera),
         isLocal: participant.isLocal,
@@ -233,7 +422,7 @@ let aloneTimer: ReturnType<typeof setTimeout> | null = null
 const endWhenLeftAlone = () => {
     if (aloneTimer) clearTimeout(aloneTimer)
     aloneTimer = setTimeout(() => {
-        if (isDm.value && call.value.answered_at && room.value && room.value.remoteParticipants.size === 0) hangUp()
+        if (isDirect.value && call.value.answered_at && room.value && room.value.remoteParticipants.size === 0) hangUp()
     }, 3000)
 }
 
@@ -247,6 +436,7 @@ const connect = async () => {
     const { Room, RoomEvent, Track: LkTrack } = livekit
     const lkRoom = new Room(quality.room)
     room.value = lkRoom
+    sampleQuality = staffCallQualitySampler(lkRoom)
 
     lkRoom
         .on(RoomEvent.TrackSubscribed, (track) => {
@@ -260,7 +450,11 @@ const connect = async () => {
             track.detach().forEach((element) => element.remove())
             bump()
         })
-        .on(RoomEvent.ParticipantConnected, bump)
+        .on(RoomEvent.ParticipantConnected, () => {
+            bump()
+            tellNewcomerDrawingIsOff()
+        })
+        .on(RoomEvent.DataReceived, (payload, participant, _kind, topic) => receiveMark(payload, participant, topic))
         .on(RoomEvent.ParticipantDisconnected, () => {
             bump()
             endWhenLeftAlone()
@@ -270,6 +464,7 @@ const connect = async () => {
             bump()
         })
         .on(RoomEvent.ConnectionQualityChanged, bump)
+        .on(RoomEvent.RoomMetadataChanged, readRecordingMark)
         .on(RoomEvent.TrackUnpublished, bump)
         .on(RoomEvent.LocalTrackPublished, bump)
         .on(RoomEvent.LocalTrackUnpublished, bump)
@@ -312,6 +507,7 @@ const connect = async () => {
         return
     }
     connection.value = "connected"
+    readRecordingMark(lkRoom.metadata)
     audioBlocked.value = !lkRoom.canPlaybackAudio
     applyRemoteDataMode()
 
@@ -335,8 +531,8 @@ const connect = async () => {
 watch(() => [call.value.ended_at, call.value.present_user_ids.join(","), call.value.answered_at], () => {
     const others = call.value.present_user_ids.filter((id) => id !== store.myId)
     const otherJoinedBefore = call.value.joined_user_ids.some((id) => id !== store.myId)
-    const droppedByServer = connection.value === "connected" && !call.value.present_user_ids.includes(store.myId as number)
-    if (call.value.ended_at || droppedByServer || (isDm.value && call.value.answered_at && otherJoinedBefore && !others.length)) {
+    const droppedByServer = !isGuest.value && connection.value === "connected" && !call.value.present_user_ids.includes(store.myId as number)
+    if (call.value.ended_at || droppedByServer || (isDirect.value && call.value.answered_at && otherJoinedBefore && !others.length)) {
         hangUp()
     }
 })
@@ -344,7 +540,10 @@ watch(() => [call.value.ended_at, call.value.present_user_ids.join(","), call.va
 onMounted(() => {
     window.addEventListener("beforeunload", warnBeforeUnload)
     window.addEventListener("pagehide", leaveOnPageHide)
-    pingTimer = setInterval(() => store.ping(), store.pingSeconds * 1000)
+    pingTimer = setInterval(async () => {
+        const sample = sampleQuality ? await Promise.race([sampleQuality().catch(() => null), new Promise<null>((resolve) => setTimeout(() => resolve(null), 2000))]) : null
+        store.ping(sample)
+    }, store.pingSeconds * 1000)
     if (isWaitingForAnswer.value) {
         const ringLeft = store.ringSeconds * 1000 - (Date.now() - (call.value.local_started_at ?? Date.now()))
         ringTimer = setTimeout(() => {
@@ -360,11 +559,15 @@ onBeforeUnmount(() => {
     if (aloneTimer) clearTimeout(aloneTimer)
     if (pingTimer) clearInterval(pingTimer)
     if (ringTimer) clearTimeout(ringTimer)
+    if (strokeTimer) clearInterval(strokeTimer)
+    postToPage({ type: "end" })
+    pageChannel?.close()
     isLeaving = true
     props.join.screen?.getTracks().forEach((track) => track.stop())
     room.value?.disconnect()
 })
 
+const markButtonClass = "flex h-7 w-7 items-center justify-center rounded bg-black/60 text-white transition duration-200 hover:bg-black/80 disabled:opacity-40"
 const controlClass = "flex h-10 w-10 items-center justify-center rounded-full bg-white/10 text-white transition duration-200 hover:bg-white/20 active:!bg-white/30 disabled:opacity-40"
 </script>
 
@@ -378,7 +581,7 @@ const controlClass = "flex h-10 w-10 items-center justify-center rounded-full bg
             <span class="h-2 w-2 shrink-0 rounded-full" :class="connection === 'connected' ? 'bg-green-500' : 'bg-amber-400'" />
             <span class="min-w-0 flex-1 truncate font-medium">
                 <template v-if="isWaitingForAnswer">{{ ctrans("Calling…") }}</template>
-                <template v-else>{{ call.conversation_name || (call.started_by_user_id === store.myId ? ctrans("Call") : ctrans("Call with :name", { name: call.started_by_name })) }}</template>
+                <template v-else>{{ call.conversation_name || (isGuest || call.conversation_type === "meeting" ? ctrans("Meeting") : call.started_by_user_id === store.myId ? ctrans("Call") : ctrans("Call with :name", { name: call.started_by_name })) }}</template>
             </span>
             <span v-if="connection === 'reconnecting'" class="flex items-center gap-1 whitespace-nowrap text-xs text-amber-300">
                 <LoadingIcon />
@@ -387,6 +590,76 @@ const controlClass = "flex h-10 w-10 items-center justify-center rounded-full bg
             <button type="button" v-tooltip="isExpanded ? ctrans('Smaller') : ctrans('Bigger')" :aria-label="isExpanded ? ctrans('Smaller') : ctrans('Bigger')" class="flex h-7 w-7 items-center justify-center rounded text-gray-300 hover:bg-white/10" @click="isExpanded = !isExpanded">
                 <FontAwesomeIcon :icon="isExpanded ? 'fal fa-compress' : 'fal fa-expand'" fixed-width aria-hidden="true" />
             </button>
+        </div>
+
+        <div v-if="recordingBy" class="flex items-center gap-2 bg-red-600 px-3 py-1 text-xs text-white" role="status">
+            <span class="h-2 w-2 shrink-0 animate-pulse rounded-full bg-white" aria-hidden="true" />
+            <span class="flex-1">
+                <template v-if="isGuest">{{ ctrans("This call is being recorded and transcribed.") }}</template>
+                <template v-else>{{ ctrans("Recording, started by :name. Everyone in the call gets the transcript and a summary.", { name: recordingBy }) }}</template>
+            </span>
+            <button v-if="!isGuest && call.can_record" type="button" class="font-semibold underline" :disabled="recordingBusy" @click="setRecording(false)">{{ ctrans("Stop") }}</button>
+        </div>
+
+        <div v-if="!isGuest" class="flex flex-col gap-1 border-b border-white/10 px-3 py-1.5 text-xs">
+            <div class="flex items-center gap-2">
+                <button type="button" class="flex items-center gap-1.5 rounded px-1.5 py-1 text-gray-200 hover:bg-white/10" :disabled="linkState === 'copying'" @click="copyMeetingLink">
+                    <FontAwesomeIcon :icon="linkState === 'copied' ? 'fal fa-check' : 'fal fa-link'" :class="linkState === 'copied' && 'text-green-400'" fixed-width aria-hidden="true" />
+                    {{ linkState === "copied" ? ctrans("Copied") : ctrans("Copy meeting link") }}
+                </button>
+                <span v-if="linkState === 'failed'" class="text-red-300">{{ ctrans("Could not copy the link.") }}</span>
+                <button
+                    v-if="call.can_record && !recordingBy"
+                    type="button"
+                    class="flex items-center gap-1.5 rounded px-1.5 py-1 text-gray-200 hover:bg-white/10"
+                    v-tooltip="ctrans('Record the call for a transcript and a summary')"
+                    @click="recordPopover?.toggle($event)">
+                    <span class="h-2 w-2 rounded-full bg-red-500" aria-hidden="true" />
+                    {{ ctrans("Record") }}
+                </button>
+                <span v-if="recordingError" class="text-red-300">{{ recordingError }}</span>
+                <Popover ref="recordPopover">
+                    <div class="flex w-72 flex-col gap-3 text-sm">
+                        <p class="text-gray-600">{{ ctrans("Everyone in the call sees that it is being recorded. The transcript and summary go to the people in the call.") }}</p>
+                        <Select v-model="keepAudioMonths" :options="keepAudioOptions" option-label="label" option-value="value" class="w-full" />
+                        <button
+                            type="button"
+                            class="flex items-center justify-center gap-2 rounded bg-red-600 px-3 py-1.5 font-semibold text-white hover:bg-red-700 disabled:opacity-50"
+                            :disabled="recordingBusy"
+                            @click="setRecording(true)">
+                            <LoadingIcon v-if="recordingBusy" />
+                            {{ ctrans("Start recording") }}
+                        </button>
+                    </div>
+                </Popover>
+                <button
+                    v-if="call.meeting_url"
+                    type="button"
+                    class="ml-auto flex items-center gap-1.5 rounded px-1.5 py-1 text-gray-200 hover:bg-white/10"
+                    v-tooltip="call.meeting_locked ? ctrans('Locked: nobody new can ask to join. Colleagues can still join.') : ctrans('Lock the meeting so nobody new can ask to join')"
+                    @click="store.lockMeeting(call, !call.meeting_locked)">
+                    <FontAwesomeIcon :icon="call.meeting_locked ? 'fal fa-lock' : 'fal fa-lock-open'" :class="call.meeting_locked && 'text-amber-300'" fixed-width aria-hidden="true" />
+                    {{ call.meeting_locked ? ctrans("Locked") : ctrans("Lock") }}
+                </button>
+            </div>
+            <div v-for="guest in call.guests_waiting" :key="guest.ulid" class="flex items-center gap-2 rounded bg-white/10 px-2 py-1.5" role="alert">
+                <span class="min-w-0 flex-1 truncate">{{ ctrans(":name wants to join", { name: guest.name }) }}</span>
+                <button type="button" class="flex items-center gap-1 rounded px-1.5 py-0.5 hover:bg-white/10" @click="store.decideGuest(call, guest.ulid, 'deny')">
+                    <FontAwesomeIcon icon="fal fa-times" class="text-red-400" fixed-width aria-hidden="true" />
+                    {{ ctrans("Deny") }}
+                </button>
+                <button type="button" class="flex items-center gap-1 rounded px-1.5 py-0.5 hover:bg-white/10" @click="store.decideGuest(call, guest.ulid, 'admit')">
+                    <FontAwesomeIcon icon="fal fa-check" class="text-green-400" fixed-width aria-hidden="true" />
+                    {{ ctrans("Admit") }}
+                </button>
+            </div>
+            <div v-for="guest in call.guests_in" :key="guest.ulid" class="flex items-center gap-2 px-2 text-gray-300">
+                <span class="min-w-0 flex-1 truncate">{{ ctrans(":name (guest)", { name: guest.name }) }}</span>
+                <button type="button" class="flex items-center gap-1 rounded px-1.5 py-0.5 hover:bg-white/10" @click="store.decideGuest(call, guest.ulid, 'remove')">
+                    <FontAwesomeIcon icon="fal fa-user-minus" class="text-red-400" fixed-width aria-hidden="true" />
+                    {{ ctrans("Remove") }}
+                </button>
+            </div>
         </div>
 
         <div v-if="local.screen" class="flex items-center gap-2 bg-[var(--app-accent)] px-3 py-1 text-xs text-[var(--app-accent-text)]">
@@ -405,12 +678,55 @@ const controlClass = "flex h-10 w-10 items-center justify-center rounded-full bg
                 <div
                     v-if="sharedScreen"
                     ref="screenBox"
-                    v-tooltip="ctrans('Click to see full size')"
-                    class="relative min-h-0 flex-1 cursor-zoom-in overflow-hidden rounded bg-black"
-                    :class="isExpanded ? '' : 'aspect-video flex-none'"
-                    @click="showScreenFull">
-                    <StaffCallTrack :track="sharedScreen.track" fit="contain" />
-                    <span class="absolute left-2 top-2 rounded bg-black/60 px-1.5 py-0.5 text-xs">{{ ctrans(":name's screen", { name: sharedScreen.name }) }}</span>
+                    v-tooltip="isDrawing ? null : ctrans('Click to see full size')"
+                    class="relative min-h-0 flex-1 overflow-hidden rounded bg-black"
+                    :class="[isExpanded ? '' : 'aspect-video flex-none', !isDrawing && 'cursor-zoom-in']"
+                    @click="!isDrawing && showScreenFull()">
+                    <StaffCallTrack ref="screenView" :track="sharedScreen.track" fit="contain" />
+                    <StaffCallMarksCanvas
+                        :board="marks"
+                        :video="screenView?.element ?? null"
+                        :drawing="isDrawing"
+                        @pointer="pointAt"
+                        @pointer-gone="pointerGone"
+                        @stroke-point="strokePoint"
+                        @stroke-end="strokeEnd" />
+                    <span class="pointer-events-none absolute left-2 top-2 rounded bg-black/60 px-1.5 py-0.5 text-xs">{{ sharedScreen.isMine ? ctrans("Your screen") : ctrans(":name's screen", { name: sharedScreen.name }) }}</span>
+                    <div class="absolute right-2 top-2 flex gap-1" @click.stop>
+                        <button
+                            type="button"
+                            :class="[markButtonClass, isDrawing && '!bg-[var(--app-accent)] !text-[var(--app-accent-text)]']"
+                            :disabled="!canDraw"
+                            :aria-pressed="isDrawing"
+                            :aria-label="ctrans('Draw and point')"
+                            v-tooltip="canDraw ? ctrans('Draw and point on the shared screen. Everyone in the call sees it. The person sharing sees it here in the call panel and on their aiku pages, never on other programs.') : ctrans(':name switched drawing off', { name: sharedScreen.name })"
+                            @click="pencil = !pencil">
+                            <FontAwesomeIcon icon="fal fa-pencil" fixed-width aria-hidden="true" />
+                        </button>
+                        <button v-if="isDrawing" type="button" :class="markButtonClass" :aria-label="ctrans('Clear drawings')" v-tooltip="ctrans('Clear all drawings for everyone')" @click="clearMarks">
+                            <FontAwesomeIcon icon="fal fa-eraser" fixed-width aria-hidden="true" />
+                        </button>
+                        <template v-if="sharedScreen.isMine">
+                            <button
+                                type="button"
+                                :class="[markButtonClass, othersDrawingOff && '!bg-amber-500 !text-black']"
+                                :aria-pressed="othersDrawingOff"
+                                :aria-label="ctrans('Drawing off for others')"
+                                v-tooltip="othersDrawingOff ? ctrans('Others cannot draw on your screen. Click to let them.') : ctrans('Stop others drawing on your screen')"
+                                @click="switchOthersDrawing">
+                                <FontAwesomeIcon icon="fal fa-ban" fixed-width aria-hidden="true" />
+                            </button>
+                            <button
+                                type="button"
+                                :class="[markButtonClass, marksOnMyPage && '!bg-white/30']"
+                                :aria-pressed="marksOnMyPage"
+                                :aria-label="ctrans('Marks on my aiku page')"
+                                v-tooltip="marksOnMyPage ? ctrans('Marks also show on your aiku page when it is what you share. Click to show them only here.') : ctrans('Also show marks on your aiku page when it is what you share')"
+                                @click="switchMarksOnMyPage">
+                                <FontAwesomeIcon icon="fal fa-window-maximize" fixed-width aria-hidden="true" />
+                            </button>
+                        </template>
+                    </div>
                 </div>
                 <div class="grid gap-2" :class="sharedScreen ? 'grid-flow-col auto-cols-[7rem] overflow-x-auto' : tiles.length > 2 ? 'grid-cols-2 md:grid-cols-3' : 'grid-cols-2'">
                     <div
@@ -428,6 +744,7 @@ const controlClass = "flex h-10 w-10 items-center justify-center rounded-full bg
                         <span class="absolute bottom-1 left-1 flex max-w-[90%] items-center gap-1 truncate rounded bg-black/60 px-1.5 py-0.5 text-xs">
                             <FontAwesomeIcon v-if="tile.isMuted" icon="fal fa-microphone-slash" class="text-gray-300" fixed-width :aria-label="ctrans('Muted')" />
                             {{ tile.name }}
+                            <span v-if="tile.isGuest" class="rounded bg-white/20 px-1 text-[10px] uppercase">{{ ctrans("Guest") }}</span>
                         </span>
                     </div>
                 </div>
@@ -459,7 +776,7 @@ const controlClass = "flex h-10 w-10 items-center justify-center rounded-full bg
             </button>
             <button type="button" class="flex h-10 items-center gap-1.5 rounded-full bg-red-600 px-4 text-sm font-medium text-white transition duration-200 hover:bg-red-700" @click="hangUp()">
                 <FontAwesomeIcon icon="fal fa-phone-slash" fixed-width aria-hidden="true" />
-                {{ isDm ? ctrans("Hang up") : ctrans("Leave") }}
+                {{ isDirect ? ctrans("Hang up") : ctrans("Leave") }}
             </button>
         </div>
 

@@ -588,7 +588,13 @@ test('pre-pick list only shows partner lines that have stock behind them', funct
     expect($props['data']['data'][0]['is_cosmetic'])->toBeTrue()
         ->and(collect($props['filters']['cosmetic']['options'])->pluck('value')->all())->toBe(['cosmetic']);
 
-    expect($this->get($prePickUrl.'?elements[cosmetic]=cosmetic')->viewData('page')['props']['data']['data'])->toHaveCount(1);
+    expect($this->get($prePickUrl.'?elements[cosmetic]=cosmetic')->viewData('page')['props']['data']['data'])->toHaveCount(1)
+        ->and($props['canDismiss'])->toBeTrue();
+
+    $this->post(route('grp.org.productions.show.to_produce.items.cant_be_done', [$seller->slug, $production->slug]), ['ids' => [$item->id], 'reason' => 'The supplier stopped making it'])
+        ->assertRedirect();
+    expect($item->fresh()->state)->toBe(ShoppingListItemStateEnum::DISMISSED)
+        ->and($this->get($prePickUrl)->viewData('page')['props']['data']['data'])->toBe([]);
 
     $withStock->stock->update(['is_cosmetic' => false]);
     $sellerStock->update(['quantity_available' => 0]);
@@ -3609,6 +3615,45 @@ test('repair supplier drift repoints org supplier products to the right org supp
     expect($drifted->refresh()->org_supplier_id)->toBe($orgSupplierB->id);
 });
 
+test('supplier product lists of an org supplier leave out products of another supplier', function () {
+    $supplierA = StoreSupplier::make()->action(
+        parent: $this->group,
+        modelData: Supplier::factory()->definition()
+    );
+    $supplierB = StoreSupplier::make()->action(
+        parent: $this->group,
+        modelData: Supplier::factory()->definition()
+    );
+
+    $orgSupplierA = $supplierA->orgSuppliers()->where('organisation_id', $this->organisation->id)->first();
+
+    $ownProduct = StoreSupplierProduct::make()->action($supplierA, [
+        'code'             => 'OWN-1',
+        'name'             => 'Own Asset',
+        'cost'             => 100,
+        'stock_id'         => $this->stocks[0]->id,
+        'units_per_pack'   => 10,
+        'units_per_carton' => 100
+    ]);
+    $foreignProduct = StoreSupplierProduct::make()->action($supplierA, [
+        'code'             => 'FOREIGN-1',
+        'name'             => 'Foreign Asset',
+        'cost'             => 100,
+        'stock_id'         => $this->stocks[0]->id,
+        'units_per_pack'   => 10,
+        'units_per_carton' => 100
+    ]);
+    $foreignProduct->updateQuietly(['supplier_id' => $supplierB->id]);
+
+    $this->get(route('grp.org.procurement.org_suppliers.show.supplier_products.index', [$this->organisation->slug, $orgSupplierA->slug]))
+        ->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->has('index.data', 1)
+            ->where('index.data.0.code', 'OWN-1'));
+
+    expect(App\Actions\GoodsIn\StockDelivery\UI\IndexStockDeliveries::numberActiveSupplierProducts([$orgSupplierA->id]))->toBe(1);
+});
+
 test('repair supplier drift leaves rows whose correct twin already exists', function () {
     $supplierA = StoreSupplier::make()->action(
         parent: $this->group,
@@ -3703,6 +3748,73 @@ test('repair supplier drift moves open purchase order lines to the twin and disc
         ->and($settledLine->refresh()->org_supplier_product_id)->toBe($drifted->id)
         ->and($drifted->refresh()->state)->toBe(OrgSupplierProductStateEnum::DISCONTINUED->value)
         ->and($twin->refresh()->state)->toBe(OrgSupplierProductStateEnum::ACTIVE->value);
+});
+
+test('repair supplier drift with history moves finished lines of the twin and deletes the row, keeping rows with lines of another supplier', function () {
+    $supplierA = StoreSupplier::make()->action(
+        parent: $this->group,
+        modelData: Supplier::factory()->definition()
+    );
+    $supplierB = StoreSupplier::make()->action(
+        parent: $this->group,
+        modelData: Supplier::factory()->definition()
+    );
+
+    $orgSupplierA = $supplierA->orgSuppliers()->where('organisation_id', $this->organisation->id)->first();
+    $orgSupplierB = $supplierB->orgSuppliers()->where('organisation_id', $this->organisation->id)->first();
+
+    $driftedWithLineOn = function (string $code, OrgSupplier $purchaseOrderParent) use ($supplierB, $orgSupplierA, $orgSupplierB): array {
+        $supplierProduct = StoreSupplierProduct::make()->action($supplierB, [
+            'code'             => $code,
+            'name'             => $code,
+            'cost'             => 100,
+            'stock_id'         => $this->stocks[0]->id,
+            'units_per_pack'   => 10,
+            'units_per_carton' => 100
+        ]);
+        $twin    = OrgSupplierProduct::where('org_supplier_id', $orgSupplierB->id)->where('supplier_product_id', $supplierProduct->id)->firstOrFail();
+        $drifted = $twin->replicate()->fill(['org_supplier_id' => $orgSupplierA->id, 'slug' => strtolower($code).'-'.Str::random(6), 'state' => OrgSupplierProductStateEnum::DISCONTINUED]);
+        $drifted->saveQuietly();
+
+        $purchaseOrder = StorePurchaseOrder::make()->action($purchaseOrderParent, PurchaseOrder::factory()->definition());
+        $line          = StorePurchaseOrderTransaction::make()->action(
+            $purchaseOrder,
+            $supplierProduct->historicSupplierProduct,
+            $this->orgStocks[0],
+            PurchaseOrderTransaction::factory()->definition()
+        );
+        $purchaseOrder->updateQuietly(['state' => PurchaseOrderStateEnum::SETTLED]);
+        $line->updateQuietly(['org_supplier_product_id' => $drifted->id]);
+
+        return [$twin, $drifted, $line];
+    };
+
+    StoreSupplierProduct::make()->action($supplierA, [
+        'code'             => 'OWN-H',
+        'name'             => 'Own product of supplier A',
+        'cost'             => 100,
+        'stock_id'         => $this->stocks[0]->id,
+        'units_per_pack'   => 10,
+        'units_per_carton' => 100
+    ]);
+
+    [$twin, $drifted, $twinLine]          = $driftedWithLineOn('DRIFT-H1', $orgSupplierB);
+    [, $foreignDrifted, $foreignLine]     = $driftedWithLineOn('DRIFT-H2', $orgSupplierA);
+
+    $repair = RepairOrgSupplierProductsSupplierDrift::make();
+    $repair->handle(withHistory: true);
+    $dryRunOutcomes = collect($repair->historyReport)->pluck('outcome', 'id');
+
+    expect($dryRunOutcomes[$drifted->id])->toBe('would move and delete')
+        ->and($dryRunOutcomes[$foreignDrifted->id])->toBe('kept: lines of another supplier')
+        ->and($twinLine->refresh()->org_supplier_product_id)->toBe($drifted->id);
+
+    RepairOrgSupplierProductsSupplierDrift::make()->handle(fix: true, withHistory: true);
+
+    expect($twinLine->refresh()->org_supplier_product_id)->toBe($twin->id)
+        ->and(OrgSupplierProduct::find($drifted->id))->toBeNull()
+        ->and($foreignLine->refresh()->org_supplier_product_id)->toBe($foreignDrifted->id)
+        ->and(OrgSupplierProduct::find($foreignDrifted->id))->not->toBeNull();
 });
 
 test('repair supplier drift only treats a drifted row as a redundant copy when its org supplier keeps the product live through a same code copy', function () {
@@ -4273,7 +4385,7 @@ test('a ledger line a standing money request asks for keeps its type, order and 
         ->and($rows[$unasked->id]['money_request_lock'])->toBeNull()
         ->and($rows[$unasked->id]['delete_route'])->not->toBeNull();
 
-    $depositRequest->update(['state' => \App\Enums\SupplyChain\AspoDeposit\DepositRequestStateEnum::CANCELLED]);
+    $depositRequest->update(['state' => \App\Enums\SupplyChain\DepositRequest\DepositRequestStateEnum::CANCELLED]);
 
     $this->patch(route('grp.models.agent_payment.update', $charge->id), ['date' => date('Y-m-d'), 'type' => 'samples'])->assertSessionHasNoErrors();
     $this->delete(route('grp.models.agent_payment.delete', $expense->id))->assertSessionHasNoErrors();
@@ -4593,13 +4705,13 @@ test('one transfer set as paid from the money tab settles the approved requests 
         ->and($transfers->sum(fn ($transfer) => (float) $transfer->original_amount))->toBe(70.0)
         ->and($transfers->pluck('media_id')->unique()->count())->toBe(1)
         ->and($transfers->first()->media_id)->not->toBeNull()
-        ->and($older->refresh()->state)->toBe(\App\Enums\SupplyChain\AspoDeposit\DepositRequestStateEnum::SETTLED)
-        ->and($newer->refresh()->state)->toBe(\App\Enums\SupplyChain\AspoDeposit\DepositRequestStateEnum::REQUESTED)
+        ->and($older->refresh()->state)->toBe(\App\Enums\SupplyChain\DepositRequest\DepositRequestStateEnum::SETTLED)
+        ->and($newer->refresh()->state)->toBe(\App\Enums\SupplyChain\DepositRequest\DepositRequestStateEnum::REQUESTED)
         ->and(\App\Actions\SupplyChain\DepositRequest\PayAgentMoneyRequest::outstanding($newer))->toBe(50.0)
         ->and(\App\Models\SupplyChain\AgentPayment::where('deposit_request_id', $waiting->id)->exists())->toBeFalse();
 
     $this->post($payRoute, ['date' => date('Y-m-d'), 'amount' => 50, 'receipt' => $receipt()])->assertSessionHasNoErrors();
-    expect($newer->refresh()->state)->toBe(\App\Enums\SupplyChain\AspoDeposit\DepositRequestStateEnum::SETTLED);
+    expect($newer->refresh()->state)->toBe(\App\Enums\SupplyChain\DepositRequest\DepositRequestStateEnum::SETTLED);
     $this->post($payRoute, ['date' => date('Y-m-d'), 'amount' => 1, 'receipt' => $receipt()])->assertForbidden();
 
     actingAs($this->adminGuest->getUser());
@@ -4833,7 +4945,7 @@ test('transfers the client\'s bank sent the agent that add up exactly to what is
     $transfers = \App\Models\SupplyChain\AgentPayment::where('deposit_request_id', $request->id)->orderBy('id')->get();
     expect($transfers->map(fn ($transfer) => [(float) $transfer->amount, $transfer->bank_transaction_id, $transfer->original_amount])->all())->toBe([[100.0, $first->id, null], [200.0, $second->id, null]])
         ->and($transfers->first()->date->toDateString())->toBe($first->booked_at->copy()->setTimezone($orgAgent->organisation->timezone?->name ?? config('app.timezone'))->toDateString())
-        ->and($request->refresh()->state)->toBe(\App\Enums\SupplyChain\AspoDeposit\DepositRequestStateEnum::SETTLED);
+        ->and($request->refresh()->state)->toBe(\App\Enums\SupplyChain\DepositRequest\DepositRequestStateEnum::SETTLED);
 
     $next = $ask(50);
     \App\Actions\SupplyChain\DepositRequest\ApproveAgentMoneyRequest::make()->handle($next, null);
@@ -4844,7 +4956,7 @@ test('transfers the client\'s bank sent the agent that add up exactly to what is
     $third = $line(50.50, 50, now()->subMinutes(5));
     expect(\App\Actions\SupplyChain\DepositRequest\MatchAgentMoneyTransfers::run($client))->toBe(1)
         ->and(\App\Models\SupplyChain\AgentPayment::where('deposit_request_id', $next->id)->value('bank_transaction_id'))->toBe($third->id)
-        ->and($next->refresh()->state)->toBe(\App\Enums\SupplyChain\AspoDeposit\DepositRequestStateEnum::SETTLED);
+        ->and($next->refresh()->state)->toBe(\App\Enums\SupplyChain\DepositRequest\DepositRequestStateEnum::SETTLED);
 });
 
 test('a transfer to the agent that does not add up, or follows one recorded by hand, waits on the money tab for the payer to confirm or set aside (HELP-4864)', function () {
@@ -4883,7 +4995,7 @@ test('a transfer to the agent that does not add up, or follows one recorded by h
         ->and((float) $fromBank->original_amount)->toBe(9.0)
         ->and($fromBank->original_currency_id)->toBe($otherCurrency->id)
         ->and($fromBank->created_by)->toBe($payer->id)
-        ->and($request->refresh()->state)->toBe(\App\Enums\SupplyChain\AspoDeposit\DepositRequestStateEnum::SETTLED);
+        ->and($request->refresh()->state)->toBe(\App\Enums\SupplyChain\DepositRequest\DepositRequestStateEnum::SETTLED);
 
     $this->withoutVite()->get($moneyTab)->assertInertia(fn (AssertableInertia $page) => $page->where('money.bank_lines', [])->etc());
 
@@ -4901,8 +5013,8 @@ test('transfers split over two approved requests are recorded together, a same-d
     $line(250, 250, now()->subDays(2)->startOfDay());
     $line(150, 150, now()->subDays(2)->startOfDay()->addHours(20));
     expect(\App\Actions\SupplyChain\DepositRequest\MatchAgentMoneyTransfers::run($client))->toBe(2)
-        ->and($older->refresh()->state)->toBe(\App\Enums\SupplyChain\AspoDeposit\DepositRequestStateEnum::SETTLED)
-        ->and($newer->refresh()->state)->toBe(\App\Enums\SupplyChain\AspoDeposit\DepositRequestStateEnum::SETTLED)
+        ->and($older->refresh()->state)->toBe(\App\Enums\SupplyChain\DepositRequest\DepositRequestStateEnum::SETTLED)
+        ->and($newer->refresh()->state)->toBe(\App\Enums\SupplyChain\DepositRequest\DepositRequestStateEnum::SETTLED)
         ->and(\App\Models\SupplyChain\AgentPayment::whereIn('deposit_request_id', [$older->id, $newer->id])->whereNotNull('created_by')->exists())->toBeFalse();
 
     $third = $ask(80);
@@ -4910,7 +5022,7 @@ test('transfers split over two approved requests are recorded together, a same-d
     \App\Actions\SupplyChain\AgentPayment\StoreAgentLedgerEntry::make()->action($orgAgent->agent, ['organisation_id' => $client->id, 'date' => date('Y-m-d'), 'type' => 'transfer_received', 'amount' => 80, 'notes' => 'H4864W agent entered']);
     $line(80, 80, now()->addMinute());
     expect(\App\Actions\SupplyChain\DepositRequest\MatchAgentMoneyTransfers::run($client))->toBe(0)
-        ->and($third->refresh()->state)->toBe(\App\Enums\SupplyChain\AspoDeposit\DepositRequestStateEnum::REQUESTED);
+        ->and($third->refresh()->state)->toBe(\App\Enums\SupplyChain\DepositRequest\DepositRequestStateEnum::REQUESTED);
 });
 
 test('a bank line booked at Prague midnight on the request\'s day counts, a hand record a few days before the window still stops recording on its own, and two equal lines wait for a person (HELP-4864)', function () {
@@ -4932,7 +5044,7 @@ test('a bank line booked at Prague midnight on the request\'s day counts, a hand
     \App\Models\SupplyChain\AgentPayment::where('deposit_request_id', $paidByHand->id)->update(['created_at' => now()->subDays(30)]);
     $line(60, null, now()->setTimezone('Europe/Prague')->startOfDay()->addHours(2));
     expect(\App\Actions\SupplyChain\DepositRequest\MatchAgentMoneyTransfers::run($client))->toBe(0)
-        ->and($request->refresh()->state)->toBe(\App\Enums\SupplyChain\AspoDeposit\DepositRequestStateEnum::REQUESTED);
+        ->and($request->refresh()->state)->toBe(\App\Enums\SupplyChain\DepositRequest\DepositRequestStateEnum::REQUESTED);
 });
 
 test('a payer undoes what was set as paid from a bank transfer: the request opens again and the line is offered but never recorded on its own again; a reversed line is flagged and a line set aside can still be paid (HELP-4864)', function () {
@@ -4968,7 +5080,7 @@ test('a payer undoes what was set as paid from a bank transfer: the request open
         && str_contains($notification->body(), 'open to pay again')
         && $notification->route['name'] === 'grp.org.agent.accounting.deposit_requests.index');
     \Illuminate\Support\Facades\Notification::assertNotSentTo($payer, \App\Notifications\MoneyRequestPaymentUndoneNotification::class);
-    expect($request->refresh()->state)->toBe(\App\Enums\SupplyChain\AspoDeposit\DepositRequestStateEnum::REQUESTED)
+    expect($request->refresh()->state)->toBe(\App\Enums\SupplyChain\DepositRequest\DepositRequestStateEnum::REQUESTED)
         ->and($recorded->refresh()->trashed())->toBeTrue()
         ->and(\App\Actions\SupplyChain\DepositRequest\MatchAgentMoneyTransfers::run($client))->toBe(0);
     $this->patch($undoRoute)->assertNotFound();
@@ -4982,7 +5094,7 @@ test('a payer undoes what was set as paid from a bank transfer: the request open
     $this->patch(route('grp.models.org_agent.money_requests.bank_line.dismiss', [$orgAgent->id, $wrong->id]))->assertRedirect()->assertSessionHasNoErrors();
     $this->withoutVite()->get($moneyTab)->assertInertia(fn (AssertableInertia $page) => $page->where('money.bank_lines.0.set_aside', true)->etc());
     $this->post(route('grp.models.org_agent.money_requests.pay_from_bank', [$orgAgent->id, $wrong->id]), ['amount' => 300])->assertRedirect()->assertSessionHasNoErrors();
-    expect($request->refresh()->state)->toBe(\App\Enums\SupplyChain\AspoDeposit\DepositRequestStateEnum::SETTLED);
+    expect($request->refresh()->state)->toBe(\App\Enums\SupplyChain\DepositRequest\DepositRequestStateEnum::SETTLED);
 
     actingAs($this->adminGuest->getUser());
 });

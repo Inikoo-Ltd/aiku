@@ -43,14 +43,14 @@ class SendUnDispatchedOrderEmailToSubscribers extends OrgAction
                 'order_reference' => $deliveryNote->reference,
                 'undispatched_date' => now()->format('F jS, Y'),
                 'customer_link' => route('grp.org.shops.show.crm.customers.show', [
-                    $deliveryNote->organisation->slug,
+                    $deliveryNote->shop->organisation->slug,
                     $deliveryNote->shop->slug,
                     $customer->slug
                 ]),
                 'delivery_note_reference' => $deliveryNote->reference,
-                'delivery_note_link' => route('grp.org.warehouses.show.dispatching.delivery_notes.show', [
-                    $deliveryNote->organisation->slug,
-                    $deliveryNote->warehouse->slug,
+                'delivery_note_link' => route('grp.org.shops.show.ordering.delivery-notes.show', [
+                    $deliveryNote->shop->organisation->slug,
+                    $deliveryNote->shop->slug,
                     $deliveryNote->slug
                 ]),
             ]

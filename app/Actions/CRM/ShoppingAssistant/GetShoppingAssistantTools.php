@@ -20,6 +20,9 @@ use App\Enums\Helpers\Ticket\TicketKindEnum;
 use App\Enums\CRM\Customer\CustomerShopTypeEnum;
 use App\Actions\Iris\Basket\StoreEcomBasketTransactions;
 use App\Actions\CRM\CustomerClaim\GetCustomerClaimForm;
+use App\Actions\CRM\CustomerClaim\RejectCustomerClaim;
+use App\Enums\CRM\CustomerClaim\CustomerClaimKindEnum;
+use App\Enums\CRM\CustomerClaim\CustomerClaimStateEnum;
 use App\Actions\Tasks\GetAikuAssistant;
 use App\Actions\Tasks\StoreStaffTask;
 use App\Enums\CRM\Livechat\ChatPriorityEnum;
@@ -39,6 +42,7 @@ use App\Enums\Accounting\Payment\PaymentStateEnum;
 use App\Actions\Dispatching\Capacity\GetWarehouseCapacity;
 use App\Actions\Dispatching\Capacity\IsWarehouseOverCapacity;
 use App\Actions\Ordering\Order\UpdateOrderPremiumDispatch;
+use App\Enums\CRM\ShoppingAssistant\ShoppingAssistantEntryPointEnum;
 use App\Models\Ordering\Order;
 use App\Models\Ordering\Transaction;
 use App\Models\Catalogue\Product;
@@ -56,6 +60,7 @@ use App\Models\Comms\Outbox;
 use App\Models\Comms\MailshotRecipient;
 use Illuminate\Support\Str;
 use App\Models\CRM\Customer;
+use App\Models\CRM\CustomerClaim\CustomerClaim;
 use App\Models\CRM\ShoppingAssistant\ShoppingAssistantConversation;
 use App\Enums\Web\Website\WebsiteStateEnum;
 use App\Models\Web\Website;
@@ -64,6 +69,10 @@ use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Arr;
 use App\Models\Catalogue\Shop;
 use App\Models\Helpers\Country;
+use App\Models\Helpers\Address;
+use App\Models\Helpers\TaxCategory;
+use App\Actions\Helpers\TaxCategory\GetTaxCategory;
+use App\Enums\Helpers\TaxCategories\TaxCategoryTypeEnum;
 use App\Models\Discounts\Offer;
 use App\Enums\Discounts\Offer\OfferStateEnum;
 use App\Helpers\DimensionsFormatter;
@@ -72,6 +81,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Number;
+use Locale;
 use Lorisleiva\Actions\Concerns\AsAction;
 use Throwable;
 
@@ -142,7 +152,7 @@ use Throwable;
  * B2B shop that checkout uses that credit first (ShowRetinaEcomCheckout pays by balance before any
  * other method): INI-386, customers asked a guru when they registered and how to spend their credit.
  *
- * dispatch_times, shipping_cost and account_details never give the model a figure: each returns a `fact`, a sentence
+ * dispatch_times, shipping_cost, vat and account_details never give the model a figure: each returns a `fact`, a sentence
  * written here from our data in the shop's language, which AskShoppingAssistant puts under the
  * model's reply. Shipping is read from the customer's own basket, where the system has already
  * worked it out; nothing is estimated.
@@ -160,6 +170,19 @@ class GetShoppingAssistantTools
     public const array NOT_FOR_DROPSHIPPING = ['add_to_basket', 'shipping_cost', 'big_order_lead', 'better_price_options'];
 
     public const array ONLY_FOR_DROPSHIPPING = ['products_not_in_store', 'ebay_listing_problems'];
+
+    /**
+     * On WhatsApp out of hours (INI-611) Merlin only looks things up: no basket, lead, ticket,
+     * note, purchasing question or memory, and nothing about the account beyond their orders.
+     * No product lists or promotions either: WhatsApp shows no product cards, and the replay of
+     * 30 Nov had six answers pointing at cards the customer would never see. A list of what is
+     * allowed, so a tool added later stays off WhatsApp until it is added here.
+     */
+    public const array ON_WHATSAPP = [
+        'product_details', 'product_documents', 'restock_information',
+        'order_status', 'claim_status', 'dispatch_times', 'shipping_cost', 'vat', 'shop_information',
+        self::PRESENT_PRODUCTS,
+    ];
 
     private const string ON_ORDER_NOTE = 'on_order_not_listed are items we have on order with our supplier that are not on the website yet (names cleaned, never to be shown). When one is the same kind of item the customer asked for, not just the same material, colour or theme, and none of the products found is that kind of item, call on_order_not_listed with the same query and never say we do not have it. Otherwise ignore them.';
 
@@ -250,7 +273,7 @@ class GetShoppingAssistantTools
     /**
      * @return array<int, array{type: string, function: array{name: string, description: string, parameters: array<string, mixed>}}>
      */
-    public function definitions(bool $dropshipping = false, bool $hasSisterShop = false, bool $claimsEnabled = false): array
+    public function definitions(bool $dropshipping = false, bool $hasSisterShop = false, bool $claimsEnabled = false, bool $whatsapp = false): array
     {
         $excluded = $dropshipping ? self::NOT_FOR_DROPSHIPPING : self::ONLY_FOR_DROPSHIPPING;
         if (!$hasSisterShop) {
@@ -258,11 +281,12 @@ class GetShoppingAssistantTools
         }
         if (!$claimsEnabled) {
             $excluded[] = 'report_order_problem';
+            $excluded[] = 'claim_status';
         }
 
         return array_values(array_map(
             fn (array $tool) => $tool['function']['name'] === self::PRESENT_PRODUCTS ? $tool : self::withReplyLanguage($tool),
-            array_filter($this->everyDefinition(), fn (array $tool) => !in_array($tool['function']['name'], $excluded, true))
+            array_filter($this->everyDefinition(), fn (array $tool) => !in_array($tool['function']['name'], $excluded, true) && (!$whatsapp || in_array($tool['function']['name'], self::ON_WHATSAPP, true)))
         ));
     }
 
@@ -378,14 +402,6 @@ class GetShoppingAssistantTools
                 ['family_id']
             ),
             $this->tool(
-                'ask_our_team',
-                'Ask a person in our team, whenever you are in doubt, a question our texts, family descriptions and product documents do not clearly answer: about buying from us (samples, a discount code, a document that is not online, a special request) or about our products (how to use one, whether it suits a purpose, safety, other sizes or colours). Better to ask than to guess: their answer is kept so you can answer it yourself next time. Not for the customer\'s own orders, invoices or deliveries, and not when they ask for a person. Returns whether it was passed on and whether the answer can still appear in this conversation within minutes. Returns no products.',
-                [
-                    'question' => ['type' => 'string', 'description' => 'The customer\'s question in one sentence, in English.'],
-                ],
-                ['question']
-            ),
-            $this->tool(
                 'product_documents',
                 'The public documents of one product and its compliance details: SDS (safety data sheet), IFRA certificate, allergen declaration, declaration of conformity, CPSR, test reports and how-to-use guides, plus its CPNP number, ingredients and countries of origin. Use it whenever the customer asks for any of these, for a product or a kind of product. The download links, the CPNP number and the ingredients are added under your reply by the system; you get only which documents exist. Returns no products.',
                 [
@@ -402,6 +418,11 @@ class GetShoppingAssistantTools
                 'report_order_problem',
                 'Opens our claim form in the chat for one of the customer\'s own orders that arrived with items damaged, broken, leaking, missing, wrong or faulty, or a parcel that never arrived. The customer fills it in themselves: items, quantities, photos and whether they want credit, a replacement or the items in their next order. Pass the order or invoice number they wrote as reference; without one you get their last dispatched order. Never ask for photos or details in the chat when the form opens: the form asks. Returns no products.',
                 ['reference' => ['type' => 'string', 'description' => 'The order or invoice number the customer wrote, exactly as written. Leave it out when they gave none.']]
+            ),
+            $this->tool(
+                'claim_status',
+                'What happened to the customer\'s own claims for damaged, missing or wrong items: received and waiting for our team, approved with what was done (credit to their balance, the replacement and whether it left our warehouse with its tracking, or the items free in their next order), or not accepted with the reason. Use it when they ask about a claim, a replacement, a credit for a problem or a return. Pass the claim or order number they wrote as reference; without one you get their latest claims. Returns no products.',
+                ['reference' => ['type' => 'string', 'description' => 'The claim or order number the customer wrote, exactly as written. Leave it out when they gave none.']]
             ),
             $this->tool(
                 'coming_soon',
@@ -432,6 +453,14 @@ class GetShoppingAssistantTools
                 'shipping_cost',
                 'What shipping costs for the customer\'s current basket. Use it when the customer asks about shipping, postage, carriage or delivery cost. The sentence with the amount is added under your reply by the system; you get no figure. Returns no products.',
                 []
+            ),
+            $this->tool(
+                'vat',
+                'The VAT (or other sales tax) we charge on an order delivered to a place, worked out live by the same rules as the checkout and the invoice: the customer\'s VAT number, recargo de equivalencia and special areas (Canarias, Ceuta, Melilla, Madeira, Azores). Use it for every question about VAT, IVA or tax: whether it is charged, the rate, on shipping, exemptions. With no country it answers for the customer\'s current basket, else their own address. The sentence is added under your reply by the system; you get no figure and never state a rate or exemption yourself. Returns no products.',
+                [
+                    'country_code' => ['type' => 'string', 'description' => 'Two-letter ISO code of the delivery country the customer asks about, when it is not simply their own address.'],
+                    'postcode'     => ['type' => 'string', 'description' => 'The delivery postcode, or its first digits: needed for Spain (Canarias 35 and 38, Ceuta 51, Melilla 52) and Portugal (Madeira and Azores start with 9).'],
+                ]
             ),
             $this->tool(
                 'on_order_not_listed',
@@ -522,7 +551,7 @@ class GetShoppingAssistantTools
             ),
             $this->tool(
                 'shop_information',
-                'What our own pages, shop settings and customer service notes say about buying from this shop: payment, delivery and its cost rules, returns, ordering, minimum order, the customer\'s account, our terms. Use it for every general question about the shop that is not a request for products; for a question with two parts (delivery cost and VAT), call it once per part. Returns up to 6 texts, each with an id. Answer only from these texts and list the ids you used in sources. Returns no products.',
+                'What our own pages, shop settings and customer service notes say about buying from this shop: payment, delivery and its cost rules, returns, ordering, minimum order, the customer\'s account, our terms. Use it for every general question about the shop that is not a request for products; for a question with two parts (delivery cost and returns), call it once per part. VAT and tax questions go to vat, never here. Returns up to 6 texts, each with an id. Answer only from these texts and list the ids you used in sources. Returns no products.',
                 [
                     'question'            => ['type' => 'string', 'description' => 'The customer\'s question, in their words.'],
                     'question_in_english' => ['type' => 'string', 'description' => 'The same question in one sentence in English, when the customer did not write in English.'],
@@ -584,6 +613,10 @@ class GetShoppingAssistantTools
             return $this->error("$name is only available on a dropshipping shop.");
         }
 
+        if ($conversation->entry_point === ShoppingAssistantEntryPointEnum::WHATSAPP && !in_array($name, self::ON_WHATSAPP, true)) {
+            return $this->error("$name is not available on WhatsApp.");
+        }
+
         try {
             return match ($name) {
                 'search_products'                => $this->searchProducts($customer, $arguments, $conversation->language_code),
@@ -610,11 +643,12 @@ class GetShoppingAssistantTools
                 'coming_soon'                    => GetComingSoon::make()->handle($customer, $conversation->language_code, $this->sendsBackInStockEmails($customer)),
                 'order_status'                   => $this->orderStatus($customer, $arguments, $conversation->language_code, $conversation),
                 'report_order_problem'           => GetCustomerClaimForm::enabledFor($customer->shop) ? $this->reportOrderProblem($customer, $arguments) : $this->error('report_order_problem is not available on this shop.'),
+                'claim_status'                   => GetCustomerClaimForm::enabledFor($customer->shop) ? $this->claimStatus($customer, $arguments, $conversation->language_code) : $this->error('claim_status is not available on this shop.'),
                 'family_information'             => $this->familyInformation($customer, $arguments),
                 'product_documents'              => $this->productDocuments($customer, $arguments, $conversation->language_code),
-                'ask_our_team'                   => $this->askOurTeam($conversation, $arguments),
                 'report_to_engineers'            => $this->reportToEngineers($conversation, $arguments),
                 'shipping_cost'                  => $this->shippingCost($customer, $conversation->language_code),
+                'vat'                            => $this->vat($customer, $arguments, $conversation->language_code),
                 'on_order_not_listed'            => $this->onOrderNotListed($customer, $arguments, $conversation->language_code),
                 'sister_shop_products'           => $this->sisterShopProducts($conversation, $arguments),
                 'shop_information'               => $this->shopInformation($customer, $arguments),
@@ -1220,7 +1254,7 @@ class GetShoppingAssistantTools
         return [
             'content'  => [
                 'texts' => $sources->map(fn (array $source) => ['id' => $source['id'], 'title' => $source['title'], 'text' => $source['body'], 'checked_by_staff' => $source['checked']])->all(),
-                'note'  => 'Answer only if these texts clearly answer the question, in two or three short sentences, in your own words and in the customer\'s language, with answer_kind shop_answer and the ids you used in sources. You may repeat a figure only exactly as a text states it. A text marked checked_by_staff is newer than our pages: when it disagrees with a page, follow it and cite it. The text with id 0 comes from the shop\'s delivery settings, which the checkout enforces: it is the answer to whether we deliver to a country. Some texts are notes written for our staff: tell the customer only what answers their question, in plain words, and never repeat internal codes, ids, system or file names, what staff can do, or that a page of ours is wrong or out of date. Never repeat anything about one specific customer (a name, contact, address, order, invoice or payment number, an amount refunded or owed, or a deal made only for them): skip that part, it is not for this customer. Dispatch times written in these texts (such as a number of working days) can be out of date in busy weeks: never repeat one; how long dispatch takes now comes only from dispatch_times. If the texts do not answer the question, do not guess: answer with answer_kind offer_person and offer_reason not_sure.',
+                'note'  => 'Answer only if these texts clearly answer the question, in two or three short sentences, in your own words and in the customer\'s language, with answer_kind shop_answer and the ids you used in sources. You may repeat a figure only exactly as a text states it. A text marked checked_by_staff is newer than our pages: when it disagrees with a page, follow it and cite it. The text with id 0 comes from the shop\'s delivery settings, which the checkout enforces: it is the answer to whether we deliver to a country. Some texts are notes written for our staff: tell the customer only what answers their question, in plain words, and never repeat internal codes, ids, system or file names, what staff can do, or that a page of ours is wrong or out of date. Never repeat anything about one specific customer (a name, contact, address, order, invoice or payment number, an amount refunded or owed, or a deal made only for them): skip that part, it is not for this customer. Dispatch times written in these texts (such as a number of working days) can be out of date in busy weeks: never repeat one; how long dispatch takes now comes only from dispatch_times. Never repeat a VAT or tax rate, exemption or who pays tax from these texts: it changes and depends on the delivery address, so it comes only from vat. If the texts do not answer the question, do not guess: answer with answer_kind offer_person and offer_reason not_sure.',
             ],
             'products' => [],
             'error'    => null,
@@ -1326,9 +1360,18 @@ class GetShoppingAssistantTools
      */
     private function busySentence(string $locale): string
     {
-        return in_array(now()->month, [11, 12], true)
-            ? __('This is our busiest time of the year, so orders are taking longer than usual to go out.', [], $locale)
-            : __('We are busier than usual at the moment, so orders are taking longer than usual to go out.', [], $locale);
+        return self::busySentences($locale)[in_array(now()->month, [11, 12], true) ? 0 : 1];
+    }
+
+    /**
+     * @return array{0: string, 1: string}
+     */
+    public static function busySentences(string $locale): array
+    {
+        return [
+            __('This is our busiest time of the year, so orders are taking longer than usual to go out.', [], $locale),
+            __('We are busier than usual at the moment, so orders are taking longer than usual to go out.', [], $locale),
+        ];
     }
 
     /**
@@ -1477,6 +1520,106 @@ class GetShoppingAssistantTools
         ], 'products' => [], 'error' => null, 'claim_order_id' => $order->id];
     }
 
+    /**
+     * The signed-in customer's own claims (HELP-4869), found by claim or order number, else their
+     * latest: where each is and what was done, read from the claim, its replacement note and that
+     * note's shipment. Never another customer's.
+     *
+     * @param  array<string, mixed>  $arguments
+     *
+     * @return array{content: array<string, mixed>, products: array{}, error: ?string, fact?: string}
+     */
+    private function claimStatus(Customer $customer, array $arguments, string $locale): array
+    {
+        $reference  = is_string($arguments['reference'] ?? null) ? trim($arguments['reference'], " \t\n\r#") : '';
+        $comparable = str_replace([' ', '-'], '', mb_strtoupper($reference));
+        $claims     = CustomerClaim::where('customer_id', $customer->id)->where('kind', CustomerClaimKindEnum::ITEMS)->with(['order:id,reference', 'lines']);
+
+        if ($reference !== '') {
+            $claims->where(fn ($query) => $query->whereRaw("translate(upper(reference), ' -', '') = ?", [$comparable])
+                ->orWhereHas('order', fn ($orders) => $orders->whereRaw("translate(upper(reference), ' -', '') = ?", [$comparable])->orWhereRaw("translate(upper(customer_reference), ' -', '') = ?", [$comparable])));
+        }
+
+        $found = $claims->latest('id')->limit(3)->get();
+        if ($found->isEmpty()) {
+            return ['content' => ['found' => false, 'note' => $reference !== ''
+                ? 'No claim with that claim or order number in their account. Say so and ask them to check the number; if something arrived wrong, report_order_problem opens the claim form.'
+                : 'They have made no claim. If something arrived damaged, missing or wrong, report_order_problem opens the claim form.'], 'products' => [], 'error' => null];
+        }
+
+        $claims = $found->map(fn (CustomerClaim $claim) => $this->claimStatusOf($claim, $locale))->all();
+
+        return ['content' => [
+            'found'  => true,
+            'claims' => array_map(fn (array $claim) => [
+                'state'                => $claim['state'],
+                'asked_for'            => $claim['asked_for'],
+                'credited'             => $claim['credited'] !== null,
+                'replacement_sent'     => (bool) ($claim['replacement']['dispatched'] ?? false),
+                'in_next_order'        => !empty($claim['in_next_order']),
+                'not_accepted_because' => $claim['not_accepted_because'],
+                'return_requested'     => $claim['return_requested'],
+            ], $claims),
+            'note'   => 'The system writes a line for each claim under your reply, with its number, amounts, dates and tracking. Say where each claim stands in plain words, without numbers. in_review means our team will reply by email; never promise an outcome or a date for it.',
+        ], 'products' => [], 'error' => null, 'fact' => implode("\n", array_map(fn (array $claim) => $this->claimStatusLine($claim, $locale), $claims))];
+    }
+
+    /**
+     * One claim in the customer's words, written by code so its figures pass the number rule.
+     *
+     * @param  array<string, mixed>  $claim  from claimStatusOf
+     */
+    private function claimStatusLine(array $claim, string $locale): string
+    {
+        $replace     = ['reference' => $claim['claim'], 'order' => (string) $claim['order']];
+        $replacement = $claim['replacement'];
+
+        $line = match (true) {
+            $claim['state'] === 'in_review'                     => __('Claim :reference (order :order): received, our team will reply by email.', $replace, $locale),
+            $claim['state'] === 'rejected'                      => __('Claim :reference (order :order): not accepted: :reason', $replace + ['reason' => (string) $claim['not_accepted_because']], $locale),
+            $claim['credited'] !== null                         => __('Claim :reference (order :order): approved, :amount added to your balance.', $replace + ['amount' => $claim['credited']], $locale),
+            $replacement && $replacement['dispatched']          => trim(__('Claim :reference (order :order): approved, the replacement left our warehouse on :date.', $replace + ['date' => Carbon::parse($replacement['dispatched_on'])->locale($locale)->isoFormat('LL')], $locale).($replacement['tracking'] ? ' '.__('Tracking: :tracking', ['tracking' => trim($replacement['carrier'].' '.$replacement['tracking'])], $locale) : '')),
+            (bool) $replacement                                 => __('Claim :reference (order :order): approved, the replacement is being prepared in our warehouse.', $replace, $locale),
+            !empty($claim['in_next_order'])                     => __('Claim :reference (order :order): approved, the items will be added free to your next order.', $replace, $locale),
+            default                                             => __('Claim :reference (order :order): approved.', $replace, $locale),
+        };
+
+        return $claim['return_requested'] ? $line.' '.__('Please send the items back with the claim slip from the approved email.', [], $locale) : $line;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function claimStatusOf(CustomerClaim $claim, string $locale): array
+    {
+        $replacement = null;
+        if ($noteReference = data_get($claim->result, 'replacement')) {
+            $note = $claim->order?->deliveryNotes()->where('delivery_notes.reference', $noteReference)->with('shipments.shipper:id,name,trade_as')->first();
+            $shipment = $note?->shipments->first();
+            $replacement = [
+                'reference'  => $noteReference,
+                'dispatched' => (bool) $note?->dispatched_at,
+                'dispatched_on' => $note?->dispatched_at?->toDateString(),
+                'carrier'    => $shipment ? ($shipment->shipper?->trade_as ?: $shipment->shipper?->name) : null,
+                'tracking'   => $shipment?->tracking,
+            ];
+        }
+
+        return [
+            'claim'            => $claim->reference,
+            'order'            => $claim->order?->reference,
+            'made_on'          => $claim->created_at->toDateString(),
+            'state'            => $claim->state->value,
+            'asked_for'        => $claim->resolution,
+            'items'            => $claim->lines->map(fn ($line) => ($line->name ?: $line->code).' x'.(float) $line->quantity)->all(),
+            'credited'         => $claim->state === CustomerClaimStateEnum::SETTLED && $claim->resolution === 'refund_to_balance' ? Number::currency((float) $claim->amount, (string) $claim->currency_code, $locale) : null,
+            'replacement'      => $replacement,
+            'in_next_order'    => data_get($claim->result, 'in_next_order'),
+            'not_accepted_because' => $claim->state === CustomerClaimStateEnum::REJECTED ? trim(RejectCustomerClaim::reasonLabel((string) $claim->rejection_reason).($claim->rejection_note ? ': '.$claim->rejection_note : '')) : null,
+            'return_requested' => (bool) data_get($claim->result, 'return_requested'),
+        ];
+    }
+
     private function orderStatus(Customer $customer, array $arguments, string $locale, ?ShoppingAssistantConversation $conversation = null): array
     {
         $reference = is_string($arguments['reference'] ?? null) ? trim($arguments['reference'], " \t\n\r#") : '';
@@ -1511,7 +1654,7 @@ class GetShoppingAssistantTools
             ...$tracking->all(),
         ]));
 
-        $priority    = $this->priorityFor($order);
+        $priority    = $conversation?->entry_point === ShoppingAssistantEntryPointEnum::WHATSAPP ? null : $this->priorityFor($order);
         $basketLines = $order->state === OrderStateEnum::CREATING ? $this->basketLines($order, $locale) : [];
         if ($basketLines) {
             $line .= "\n".__('In your basket (packs ordered × units in each pack = units):', [], $locale)."\n".implode("\n", $basketLines);
@@ -1611,6 +1754,10 @@ class GetShoppingAssistantTools
      */
     private function stuckOrderTask(Order $order, array $outlook, ?ShoppingAssistantConversation $conversation): ?StaffTask
     {
+        if (config('services.shopping_assistant.side_effects') === false) {
+            return null;
+        }
+
         $open = StaffTask::open()->where('data->kind', self::STUCK_ORDER_TASK_KIND)->where('data->order_id', $order->id)->latest('id')->first();
         if ($open) {
             return $open;
@@ -1852,6 +1999,76 @@ class GetShoppingAssistantTools
     }
 
     /**
+     * PRE-139: the tax we charge, worked out by GetTaxCategory like the order and the invoice, never
+     * read from shop texts, which go stale when a rate changes and missed that Canarias pays no IVA.
+     * An explicit destination is asked about as is; otherwise the current basket's own tax category,
+     * else the customer's delivery address. Spain and Portugal need the postcode for their special areas.
+     *
+     * @param  array<string, mixed>  $arguments
+     *
+     * @return array{content: array<string, mixed>, products: array{}, error: ?string, fact?: string}
+     */
+    private function vat(Customer $customer, array $arguments, string $locale): array
+    {
+        $countryCode = strtoupper(trim(is_string($arguments['country_code'] ?? null) ? $arguments['country_code'] : ''));
+        $postcode    = trim(is_string($arguments['postcode'] ?? null) ? $arguments['postcode'] : '');
+        $billing     = $customer->address;
+        $basket      = $countryCode === '' ? Order::where('customer_id', $customer->id)->where('state', OrderStateEnum::CREATING)->latest('id')->first() : null;
+
+        if ($basket?->taxCategory && $basket->taxableDeliveryAddress()) {
+            return $this->vatFact($basket->taxCategory, $basket->taxableDeliveryAddress(), $locale);
+        }
+
+        if ($countryCode !== '') {
+            $country = Country::where('code', $countryCode)->first();
+            if (!$country) {
+                return $this->error('country_code must be a two-letter ISO country code.');
+            }
+            if (in_array($countryCode, ['ES', 'PT'], true) && $postcode === '') {
+                return ['content' => ['available' => false, 'note' => 'The tax depends on the area of this country. Ask the customer for the delivery postcode (or the island or region), then call vat again with it. Do not say whether tax is charged.'], 'products' => [], 'error' => null];
+            }
+            $delivery = new Address(['country_id' => $country->id, 'country_code' => $country->code, 'postal_code' => $postcode]);
+        } else {
+            $delivery = $customer->deliveryAddress ?? $billing;
+        }
+
+        if (!$billing || !$delivery?->country_id) {
+            return ['content' => ['available' => false, 'note' => 'We do not know where the order goes. Ask the customer for the delivery country (and the postcode for Spain or Portugal), then call vat again. Do not say whether tax is charged.'], 'products' => [], 'error' => null];
+        }
+
+        $category = GetTaxCategory::run(
+            country: $customer->organisation->country,
+            taxNumber: $customer->taxNumber,
+            billingAddress: $billing,
+            deliveryAddress: $delivery,
+            isRe: (bool) $customer->is_re,
+        );
+
+        return $this->vatFact($category, $delivery, $locale);
+    }
+
+    /**
+     * @return array{content: array<string, mixed>, products: array{}, error: null, fact: string}
+     */
+    private function vatFact(TaxCategory $category, Address $delivery, string $locale): array
+    {
+        $place = (Locale::getDisplayRegion('-'.$delivery->country_code, $locale) ?: $delivery->country_code).($delivery->postal_code && in_array($delivery->country_code, ['ES', 'PT'], true) ? ' ('.$delivery->postal_code.')' : '');
+
+        $fact = match (true) {
+            $category->type === TaxCategoryTypeEnum::EU_VTC  => __('Orders delivered to :place are invoiced without VAT, because your VAT number is valid (reverse charge).', ['place' => $place], $locale),
+            $category->type === TaxCategoryTypeEnum::OUTSIDE => __('Orders delivered to :place are invoiced without VAT, on the products and on the shipping. Any import taxes or duties there are not charged by us.', ['place' => $place], $locale),
+            default                                          => __('Orders delivered to :place are invoiced with :tax, on the products and on the shipping.', ['place' => $place, 'tax' => $category->name], $locale),
+        };
+
+        return [
+            'content'  => ['available' => true, 'note' => 'A sentence with the tax we charge on that delivery is added under your reply. Write one short lead-in without any rate, figure or exemption.'],
+            'products' => [],
+            'error'    => null,
+            'fact'     => $fact,
+        ];
+    }
+
+    /**
      * The live website of the shop customers are sent to for what this one does not sell, set per
      * website in settings.shopping_assistant.sister_website_id (Raul, 18 Nov 2026: aw-aromatics.com
      * to ancientwisdom.biz, both in the UK).
@@ -2051,38 +2268,6 @@ class GetShoppingAssistantTools
             'error'    => null,
             'fact'     => $fact,
         ];
-    }
-
-    private function askOurTeam(ShoppingAssistantConversation $conversation, array $arguments): array
-    {
-        $question = is_string($arguments['question'] ?? null) ? trim($arguments['question']) : '';
-        if ($question === '') {
-            return $this->error('question must be the customer\'s question in one English sentence.');
-        }
-
-        $words  = (string) $conversation->messages()->where('role', 'customer')->latest('id')->value('body');
-        $result = StoreShoppingAssistantTeamQuestion::run($conversation, $question, $words ?: $question);
-
-        if ($result['status'] === 'to_engineers') {
-            return [
-                'content'  => ['passed_on' => true, 'to_engineers' => true, 'note' => 'This is a fault, so it went to our engineers, not to a person in our team; the ticket reference is added under your reply. Say in one or two sentences that our engineers will look into it, without promising a time or a fix, and offer to help with anything else meanwhile.'],
-                'products' => [],
-                'error'    => null,
-                'fact'     => StoreShoppingAssistantEngineerTicket::customerSentence($conversation, $result['ticket'], $result['already_reported']),
-            ];
-        }
-
-        $note = match (true) {
-            $result['status'] === 'off', $result['status'] === 'limit' => 'Our team cannot be asked now: say you are not sure and offer a person (answer_kind offer_person, offer_reason not_sure).',
-            $result['live']                                            => 'Passed on to a person. Say honestly, in one or two sentences, that you do not know and have asked one of our experts; if someone is free in the next few minutes their answer will appear here, otherwise we will get back to them as soon as we can. Never promise an answer or a time, and never guess the answer.',
-            default                                                    => 'Passed on to a person. Say honestly, in one sentence, that you do not know and have passed it to one of our experts, who will get back to them as soon as they can. Never promise an answer or a time, and never guess the answer.',
-        };
-
-        if (in_array($result['status'], ['off', 'limit'], true)) {
-            return ['content' => ['passed_on' => false, 'note' => $note], 'products' => [], 'error' => 'not passed on'];
-        }
-
-        return ['content' => ['passed_on' => true, 'answer_may_come_here' => $result['live'], 'note' => $note], 'products' => [], 'error' => null];
     }
 
     /**

@@ -132,6 +132,18 @@ test('customer service edits the shop out of hours email in chat settings, other
     expect($email())->toBe('Closed on bank holidays.')
         ->and(\App\Actions\Chat\ChatSession\SendOutOfHoursReply::make()->text($this->shop->fresh(), true, null, true))->toStartWith('Thank you for your message.');
 
+    get(route('grp.org.shops.show.chat.settings', $parameters).'?tab=out_of_hours')->assertInertia(fn (AssertableInertia $page) => $page->where('outOfHours.whatsapp_keep_window_open', false));
+    patch(route('grp.org.shops.show.chat.settings.out_of_hours_message.update', $parameters), ['message' => 'Closed on bank holidays.', 'whatsapp_keep_window_open' => true])->assertRedirect();
+    get(route('grp.org.shops.show.chat.settings', $parameters).'?tab=out_of_hours')->assertInertia(fn (AssertableInertia $page) => $page->where('outOfHours.whatsapp_keep_window_open', true));
+    patch(route('grp.org.shops.show.chat.settings.out_of_hours_message.update', $parameters), ['message' => 'Closed on bank holidays.', 'whatsapp_keep_window_open' => false])->assertRedirect();
+    expect(data_get($this->shop->fresh()->settings, \App\Actions\Chat\Whatsapp\KeepWhatsappWindowOpen::SETTING))->toBeFalse();
+    patch(route('grp.org.shops.show.chat.settings.out_of_hours_message.update', $parameters), ['message' => 'Closed on bank holidays.', 'whatsapp_merlin' => true])->assertRedirect();
+    get(route('grp.org.shops.show.chat.settings', $parameters).'?tab=out_of_hours')->assertInertia(fn (AssertableInertia $page) => $page->where('outOfHours.whatsapp_merlin', true));
+    \App\Actions\Chat\UpdateShopOutOfHoursMessage::make()->handle($this->shop->fresh(), ['message' => 'Closed on bank holidays.', 'whatsapp_merlin' => false]);
+    patch(route('grp.org.shops.show.chat.settings.out_of_hours_message.update', $parameters), ['message' => 'Closed on bank holidays.', 'whatsapp_after_hours' => true])->assertRedirect();
+    get(route('grp.org.shops.show.chat.settings', $parameters).'?tab=out_of_hours')->assertInertia(fn (AssertableInertia $page) => $page->where('outOfHours.whatsapp_after_hours', true));
+    \App\Actions\Chat\UpdateShopOutOfHoursMessage::make()->handle($this->shop->fresh(), ['message' => 'Closed on bank holidays.', 'whatsapp_after_hours' => false]);
+
     \App\Actions\Chat\UpdateShopOutOfHoursMessage::make()->handle($this->shop->fresh(), ['message' => '']);
     expect($email())->toStartWith('Thank you for your message.');
     \App\Actions\Chat\UpdateShopOutOfHoursMessage::make()->handle($this->shop->fresh(), ['message' => 'Closed on bank holidays.']);
@@ -2040,7 +2052,7 @@ test('the chat customer panel says what erasing a customer would keep, and offer
 
     expect($erasure['orders'])->toBe(0)
         ->and($erasure['invoices'])->toBe(0)
-        ->and($erasure['confirmation'])->toBe($customer->reference)
+        ->and($erasure['confirmation'])->toBeNull()
         ->and($erasure['route'])->toBeNull();
 });
 

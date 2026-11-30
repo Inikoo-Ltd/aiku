@@ -761,6 +761,15 @@ test('dropshipping docs are listed in the website language and only for their sh
     }
 });
 
+test('dropshipping docs are shown in czech, polish, slovak and hungarian', function () {
+    foreach (['cs', 'pl', 'sk', 'hu'] as $languageCode) {
+        $website = asDropshippingWebsite($this->website, 'dssk', $languageCode);
+
+        expect(collect(ShowIrisDocs::make()->handle($website))->pluck('slug'))->toContain('getting-started-'.$languageCode);
+        expect(ShowIrisDoc::make()->handle($website, 'getting-started')['doc']['html'])->toContain('href="/docs/connecting-shopify-'.$languageCode.'"');
+    }
+});
+
 test('shopify docs explain that our products ship only from the aiku location and following our prices without changing yours', function () {
     $website = asDropshippingWebsite($this->website, 'dssk', 'en');
 
@@ -773,7 +782,7 @@ test('shopify docs explain that our products ship only from the aiku location an
         ->toContain('Price managed in your Shopify');
 });
 
-test('shopify fulfilment location doc explains our AW Connect shipping profile and AW Standard rate, in every language', function (string $language, string $heading) {
+test('shopify fulfilment location doc explains our AW Connect shipping profile and AW Standard rate, in every language', function (string $language, string $heading, string $surchargePostcodes) {
     $website = asDropshippingWebsite($this->website, 'dssk', $language);
 
     $slug = $language === 'en' ? 'shopify-fulfilment-location' : "shopify-fulfilment-location-$language";
@@ -783,15 +792,16 @@ test('shopify fulfilment location doc explains our AW Connect shipping profile a
         ->toContain('AW Connect shipping (sho-ab12cd-3e)')
         ->toContain('AW Standard')
         ->toContain('Ships from')
-        ->toContain('Shipping has moved to Markets');
+        ->toContain('Shipping has moved to Markets')
+        ->toContain($surchargePostcodes);
 })->with([
-    ['en', 'Stores on shipping by market'],
-    ['de', 'Shops mit Versand nach Märkten'],
-    ['es', 'Tiendas con envío por mercados'],
-    ['fr', 'Boutiques avec expédition par marché'],
-    ['it', 'Negozi con spedizione per mercati'],
-    ['nl', 'Winkels met verzending per markt'],
-    ['pt', 'Lojas com envio por mercados'],
+    ['en', 'Stores on shipping by market', 'checkout shows the rate most of the country pays'],
+    ['de', 'Shops mit Versand nach Märkten', 'zeigt der Checkout den Tarif, den der größte Teil des Landes zahlt'],
+    ['es', 'Tiendas con envío por mercados', 'el checkout muestra la tarifa que paga la mayor parte del país'],
+    ['fr', 'Boutiques avec expédition par marché', 'le paiement affiche le tarif que paie la plus grande partie du pays'],
+    ['it', 'Negozi con spedizione per mercati', 'il checkout mostra la tariffa che paga la maggior parte del paese'],
+    ['nl', 'Winkels met verzending per markt', 'toont het afrekenen het tarief dat het grootste deel van het land betaalt'],
+    ['pt', 'Lojas com envio por mercados', 'o checkout mostra a tarifa que paga a maior parte do país'],
 ]);
 
 test('exporting product data doc says available quantity counts packs, with 250 for on demand', function () {
@@ -1638,6 +1648,8 @@ test('a website visitor in another language gets the translated product and cate
         ->and(\App\Helpers\WebsiteLanguage::text($family, 'name'))->toBe('Ätherische Öle')
         ->and($resource['name'])->toBe('Lavendelöl')
         ->and($resource['description'])->toBe('Shop description')
+        ->and(\App\Http\Resources\Web\ProductOfVariantResource::make($product)->toArray(request())['name'])->toBe('Lavendelöl')
+        ->and(\App\Http\Resources\Catalogue\ProductsWebpageResource::make($product)->toArray(request())['name'])->toBe('Lavendelöl')
         ->and($productName())->toBe('Lavendelöl')
         ->and(\App\Actions\Iris\Json\GetIrisSidebarData::cacheKey($this->website->id, $otherCode))->toBe('irisData:website:'.$this->website->id.':sideBar:'.$otherCode);
 
@@ -1707,6 +1719,30 @@ test('preview languages work in the website address and for staff customers, nev
     expect(app()->getLocale())->toBe($shop->language->code);
 
     auth('retina')->logout();
+    $settings = $shop->fresh()->settings;
+    unset($settings['preview_languages']);
+    $shop->settings = $settings;
+    $shop->saveQuietly();
+    enableShopLanguages($this->shop, null);
+});
+
+test('a preview language leaves the preview list once it is enabled for customers, and can not be added to it while enabled', function () {
+    Http::fake();
+    [$firstCode, $secondCode] = otherLanguageCodes($this->shop);
+    $firstId  = Language::where('code', $firstCode)->value('id');
+    $secondId = Language::where('code', $secondCode)->value('id');
+    enableShopLanguages($this->shop, [$this->shop->language->code]);
+
+    $shop = \App\Actions\Catalogue\Shop\UpdateShop::make()->action($this->shop->fresh(), ['preview_languages' => [$firstId, $secondId]]);
+    expect($shop->settings['preview_languages'])->toBe([$firstId, $secondId]);
+
+    $shop = \App\Actions\Catalogue\Shop\UpdateShop::make()->action($shop->fresh(), ['enabled_languages' => [$firstId]]);
+    expect($shop->settings['preview_languages'])->toBe([$secondId])
+        ->and($shop->websiteLanguageCodes())->toContain($firstCode, $secondCode);
+
+    $shop = \App\Actions\Catalogue\Shop\UpdateShop::make()->action($shop->fresh(), ['preview_languages' => [$firstId, $secondId]]);
+    expect($shop->settings['preview_languages'])->toBe([$secondId]);
+
     $settings = $shop->fresh()->settings;
     unset($settings['preview_languages']);
     $shop->settings = $settings;
@@ -2051,7 +2087,17 @@ test('website texts typed into layouts are collected without links, styles, scri
     expect(data_get($rendered, 'web_blocks.0.web_block.layout.data.fieldValue.value'))->toBe('Aromatherapie')
         ->and($rendered['webpage_data']['title'])->toContain('Aromatherapie');
 
+    $website = $this->website->fresh();
+    $website->published_layout = array_merge($website->published_layout ?? [], ['collection' => ['data' => ['fieldValue' => ['title' => 'Aromatherapy']]]]);
+    $page->setRelation('website', $website);
+    $templateTitle = fn () => data_get(\App\Actions\Web\WebBlock\GetWebBlockCollections::make()->handle($page, []), 'web_block.layout.data.fieldValue.title');
+
+    expect(array_values(\App\Helpers\WebsiteTexts::collectWebsiteLayout($website->published_layout)))->toContain('Aromatherapy')
+        ->and($templateTitle())->toBe('Aromatherapie')
+        ->and(\App\Helpers\WebsiteTexts::fieldValueForVisitor($this->website->id, ['title' => 'Aromatherapy', 'tabs' => [['label' => 'Aromatherapy']]]))->toBe(['title' => 'Aromatherapie', 'tabs' => [['label' => 'Aromatherapie']]]);
+
     request()->attributes->remove('website_translation_locale');
+    expect($templateTitle())->toBe('Aromatherapy');
 });
 
 test('website texts are machine translated only when new, never over an existing translation, and a broken translation is left out (INI-510)', function () {
@@ -2105,6 +2151,14 @@ test('website texts are machine translated only when new, never over an existing
     Queue::fake();
     \App\Actions\Web\Website\TranslateWebsiteTexts::dispatchIfTranslated($website);
     Queue::assertPushedOn('low-priority', \App\Jobs\BoundedUniqueUntilProcessingJobDecorator::class, fn ($job) => $job->getAction() instanceof \App\Actions\Web\Website\TranslateWebsiteTexts);
+
+    Queue::fake();
+    foreach (['cs', 'pl', 'cs'] as $locale) {
+        \App\Actions\Web\Website\TranslateWebsiteTexts::dispatch($website, null, null, null, $locale);
+    }
+    Queue::assertPushed(\App\Jobs\BoundedUniqueUntilProcessingJobDecorator::class, 2);
+    expect(\App\Actions\Web\Website\TranslateWebsiteTexts::make()->getJobUniqueId($website, onlyLocale: 'pl'))->toBe($website->id.'-all-pl')
+        ->and(\App\Actions\Web\Website\TranslateWebsiteTexts::make()->getJobUniqueId($website))->toBe($website->id.'-all');
 
     enableShopLanguages($this->shop, null);
 });
@@ -2280,4 +2334,22 @@ test('staff correct the website languages of a product, a category and a website
 
     enableShopLanguages($shop, [$shop->language->code]);
     expect(\App\Actions\Catalogue\Product\UI\EditProduct::make()->websiteTranslationSection($product, $shop->fresh()))->toBeNull();
+});
+
+test('the logged in customer shows by its customer contact name and a profile photo uploaded from the dashboard is shown back', function () {
+    $customer = createCustomer($this->shop);
+    $webUser  = createWebUser($customer);
+    $webUser->updateQuietly(['is_root' => true, 'contact_name' => null]);
+    $customer->updateQuietly(['contact_name' => 'Tomas Belan']);
+
+    expect(\App\Http\Resources\UI\LoggedWebUserResource::make($webUser->fresh())->getArray())
+        ->contact_name->toBe('Tomas Belan')
+        ->avatar_thumbnail->toBeNull();
+
+    \App\Actions\Retina\UI\Profile\UpdateRetinaProfile::make()->action($webUser->fresh(), [
+        'image' => \Illuminate\Http\UploadedFile::fake()->image('me.jpg', 200, 200),
+    ]);
+
+    expect($webUser->fresh()->image_id)->not->toBeNull()
+        ->and(\App\Http\Resources\UI\LoggedWebUserResource::make($webUser->fresh())->getArray()['avatar_thumbnail'])->not->toBeNull();
 });

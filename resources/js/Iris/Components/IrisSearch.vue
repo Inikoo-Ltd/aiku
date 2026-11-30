@@ -112,27 +112,37 @@ const onPopoverHide = () => {
     window.removeEventListener('scroll', updateCaretPosition, true)
 }
 
+// A slow typist starts a search per letter; aborting the previous one meant nothing showed
+// until typing stopped (HELP-5006). Every answer is shown unless a newer one already is.
+let internalRequestId = 0
+let lastShownRequestId = 0
+
 const fetchResults = debounce(async (query: string) => {
-    internalAbort?.abort()
-    const abort = new AbortController()
-    internalAbort = abort
+    const requestId = ++internalRequestId
+    if (!internalAbort || internalAbort.signal.aborted) {
+        internalAbort = new AbortController()
+    }
     isInternalLoading.value = true
     try {
         const { data } = await axios.get(
             route(searchRoute('catalogue'), { q: query, source: 'desktop_bar', ...(assistant.value ? { assistant: 1 } : {}) }),
-            { signal: abort.signal }
+            { signal: internalAbort.signal }
         )
         cacheResponse(query, data)
+        if (requestId < lastShownRequestId) {
+            return
+        }
+        lastShownRequestId = requestId
         internalResults.value = data.results ?? null
         searchLogUlid.value = data.search_log_ulid ?? null
     } catch (error) {
-        if (axios.isCancel(error)) {
+        if (axios.isCancel(error) || requestId !== internalRequestId) {
             return
         }
         console.error('Iris catalogue search failed', error)
         internalResults.value = null
     } finally {
-        if (internalAbort === abort) {
+        if (requestId === internalRequestId) {
             isInternalLoading.value = false
         }
     }
@@ -307,7 +317,7 @@ const visitSearchPage = () => {
                     <SearchResultCatalogue
                         v-model:open="showDropdown"
                         :results="internalResults"
-                        :is-loading="isInternalLoading"
+                        :is-loading="isInternalLoading && !internalResults"
                         :query="inputValue"
                         :search-log-ulid="searchLogUlid"
                     />

@@ -2238,3 +2238,94 @@ test('clicks on the Aura box buttons are counted per day, user, shop and button 
         ->and($shop['clicks']['close_answer_in'])->toBeGreaterThanOrEqual($before + 2)
         ->and(collect($aura['users'])->firstWhere('name', $this->user->contact_name)['clicks']['close_answer_in'] ?? null)->toBeGreaterThanOrEqual($before + 2);
 });
+
+test('a dropshipping website chat gets an instant draft for the first question of a known kind, once, and never where staff or Merlin are already on it', function () {
+    fakeActionJobs(\App\Actions\Chat\ChatSession\ProcessChatMessageSideEffects::class, TranslateChatMessage::class);
+    \Illuminate\Support\Facades\Event::fake([\App\Events\BroadcastChatAiDraft::class]);
+    \App\Actions\Helpers\Translations\DetectLanguageWithJev::shouldRun()->andReturn(null);
+    config()->set('services.openrouter.api_key', 'or-key');
+    config()->set('chat.ai_teams', ['test' => ['label' => 'Test', 'organisations' => [$this->shop->organisation->slug], 'timezone' => 'UTC', 'start' => '08:00', 'end' => '16:00']]);
+    $this->travelTo(\Illuminate\Support\Carbon::parse('next wednesday 10:00', 'UTC'));
+
+    $sure = true;
+    \Illuminate\Support\Facades\Http::fake([
+        '*embeddings'       => \Illuminate\Support\Facades\Http::response([], 500),
+        '*chat/completions' => function () use (&$sure) {
+            return \Illuminate\Support\Facades\Http::response([
+                'choices' => [['message' => ['tool_calls' => [['function' => ['name' => 'write_draft', 'arguments' => json_encode(['sure' => $sure, 'reply' => $sure ? 'We deliver to most of Europe; see our delivery page for prices.' : ''])]]]]]],
+                'usage'   => ['prompt_tokens' => 1000, 'completion_tokens' => 30, 'cost' => 0.02],
+            ]);
+        },
+    ]);
+    \App\Actions\Helpers\AI\AskJev::mock()->shouldReceive('handle')->andReturn([
+        'ds_topic' => ['type' => 'choice', 'choice' => 'shipping', 'probabilities' => ['shipping' => 0.9]],
+        'act'      => ['type' => 'choice', 'choice' => 'asking', 'probabilities' => ['asking' => 0.9]],
+    ]);
+
+    $originalType     = $this->shop->type;
+    $originalSettings = $this->shop->settings;
+    $originalSuggests = $this->shop->send_chat_ai_suggestions;
+
+    try {
+        $this->shop->update(['type' => \App\Enums\Catalogue\Shop\ShopTypeEnum::DROPSHIPPING, 'send_chat_ai_suggestions' => true]);
+
+        $chat = function (string $text) {
+            $session = ChatSession::create([
+                'ulid'                    => (string) Str::ulid(),
+                'status'                  => ChatSessionStatusEnum::WAITING,
+                'channel'                 => ChatChannelEnum::WEBSITE,
+                'shop_id'                 => $this->shop->id,
+                'last_visitor_message_at' => now(),
+            ]);
+
+            return [$session, $session->messages()->create(['message_text' => $text, 'message_type' => ChatMessageTypeEnum::TEXT, 'sender_type' => ChatSenderTypeEnum::GUEST])];
+        };
+        $draftFor = fn (ChatSession $session, ChatMessage $message) => \App\Actions\Chat\ChatSession\DraftInstantChatReply::make()->handle(ChatSession::find($session->id), $message->id);
+
+        expect(\App\Actions\Chat\ChatSession\DraftInstantChatReply::make()->orderNumbersIn('Where is my order please?'))->toBe([])
+            ->and(\App\Actions\Chat\ChatSession\DraftInstantChatReply::make()->orderNumbersIn('Has AWD-205266 been sent?'))->toBe(['AWD205266']);
+
+        [$off, $offMessage] = $chat('How much is shipping to Germany?');
+        expect($draftFor($off, $offMessage))->toBeNull();
+
+        $this->shop->update(['settings' => array_replace_recursive((array) $this->shop->settings, ['chat' => ['instant_drafts' => true]])]);
+
+        [$session, $message] = $chat('How much is shipping to Germany?');
+        $draft = $draftFor($session, $message);
+
+        expect($draft)->not->toBeNull()
+            ->and($draft->text)->toBe('We deliver to most of Europe; see our delivery page for prices.')
+            ->and($draft->facts['client'])->toBe(\App\Actions\Chat\ChatSession\DraftInstantChatReply::CLIENT)
+            ->and($draft->facts['mode'])->toBe(\App\Actions\Chat\ChatSession\DraftChatReply::ASSISTANT)
+            ->and($draft->facts['topic'])->toBe('shipping')
+            ->and($draft->facts['user_id'])->toBeNull()
+            ->and($draft->trigger_message_id)->toBe($message->id)
+            ->and(\App\Actions\Chat\ChatSession\DraftInstantChatReply::draftedLatestMessage($session))->toBeTrue()
+            ->and(ChatSession::whereKey($session->id)->notSettledByAikuSinceCustomerWrote()->exists())->toBeFalse()
+            ->and($draftFor($session, $message))->toBeNull();
+
+        $draft->update(['change_class' => 'as_is']);
+        expect(\App\Actions\Chat\Reports\GetChatAiAcceptance::make()->instant($this->shop->group)['adopted'])->toBeGreaterThanOrEqual(1);
+
+        [$answered, $answeredMessage] = $chat('How much is shipping to Germany?');
+        $answered->messages()->create(['message_text' => 'Hello!', 'message_type' => ChatMessageTypeEnum::TEXT, 'sender_type' => ChatSenderTypeEnum::AGENT]);
+        $followUp = $answered->messages()->create(['message_text' => 'And to France?', 'message_type' => ChatMessageTypeEnum::TEXT, 'sender_type' => ChatSenderTypeEnum::GUEST]);
+        expect(\App\Actions\Chat\ChatSession\DraftInstantChatReply::make()->skipReason($answered, $followUp))->toBe('not_first_turn')
+            ->and($draftFor($answered, $answeredMessage))->toBeNull();
+
+        [$handedOver, $handedOverMessage] = $chat('How much is shipping to Germany?');
+        $handedOver->forceFill(['shopping_assistant_conversation_id' => 1]);
+        expect(\App\Actions\Chat\ChatSession\DraftInstantChatReply::make()->skipReason($handedOver, $handedOverMessage))->toBe('merlin_hand_over');
+
+        [$unsure, $unsureMessage] = $chat('How much is shipping to Germany?');
+        $sure = false;
+        expect($draftFor($unsure, $unsureMessage))->toBeNull()
+            ->and($unsure->aiOutcomes()->exists())->toBeFalse();
+
+        $this->travelTo(\Illuminate\Support\Carbon::parse('next saturday 10:00', 'UTC'));
+        [$weekend, $weekendMessage] = $chat('How much is shipping to Germany?');
+        expect(\App\Actions\Chat\ChatSession\DraftInstantChatReply::make()->skipReason($weekend, $weekendMessage))->toBe('out_of_hours');
+    } finally {
+        $this->shop->update(['type' => $originalType, 'settings' => $originalSettings, 'send_chat_ai_suggestions' => $originalSuggests]);
+    }
+});

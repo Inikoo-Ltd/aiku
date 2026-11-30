@@ -1043,6 +1043,19 @@ class ShowDeliveryNote extends OrgAction
         ];
     }
 
+    /**
+     * INI-484. The dispatching company's warehouse staff work notes of shops in other companies they cannot open, so the
+     * customer and order are shown to them without a link.
+     */
+    private function opensShopPages(int $shopOrganisationId): bool
+    {
+        $user = request()->user();
+
+        return $shopOrganisationId === $this->organisation->id
+            || !$user instanceof \App\Models\SysAdmin\User
+            || $user->isAuthorisedInOrganisation($shopOrganisationId);
+    }
+
     public function getBoxStats(DeliveryNote $deliveryNote): array
     {
         $estWeight     = ($deliveryNote->estimated_weight ?? 0) / 1000;
@@ -1078,6 +1091,8 @@ class ShowDeliveryNote extends OrgAction
         }
 
 
+        $opensShop = $this->opensShopPages($deliveryNote->shop->organisation_id);
+
         return [
             'state'                        => $deliveryNote->state,
             'state_icon'                   => DeliveryNoteStateEnum::stateIcon()[$deliveryNote->state->value],
@@ -1091,14 +1106,14 @@ class ShowDeliveryNote extends OrgAction
                     'addresses' => [
                         'delivery' => AddressResource::make($deliveryNote->deliveryAddress ?? new Address()),
                     ],
-                    'route'     => [
+                    'route'     => $opensShop ? [
                         'name'       => 'grp.org.shops.show.crm.customers.show',
                         'parameters' => [
-                            'organisation' => $deliveryNote->organisation->slug,
+                            'organisation' => $deliveryNote->shop->organisation->slug,
                             'shop'         => $deliveryNote->shop->slug,
                             'customer'     => $deliveryNote->customer->slug
                         ]
-                    ]
+                    ] : null
                 ]
             ),
             'customer_client'              => $deliveryNote->customerClient,
@@ -1122,14 +1137,14 @@ class ShowDeliveryNote extends OrgAction
             ],
             'order'                        => [
                 'reference' => $order->reference,
-                'route'     => [
+                'route'     => $opensShop ? [
                     'name'       => 'grp.org.shops.show.ordering.orders.show',
                     'parameters' => [
                         'organisation' => $order->organisation->slug,
                         'shop'         => $order->shop->slug,
                         'order'        => $order->slug
                     ]
-                ],
+                ] : null,
             ],
             'address'                      => [
                 'delivery' => AddressResource::make($deliveryNote->deliveryAddress ?? new Address()),
@@ -1156,9 +1171,9 @@ class ShowDeliveryNote extends OrgAction
                 'can_work' => request()->user() instanceof \App\Models\SysAdmin\User && $deliveryNote->canBeShippedBy(request()->user()),
                 ...$additionalShipmentRoutes,
                 'fetch_route' => [
-                    'name'       => 'grp.json.shippers.index',
+                    'name'       => 'grp.json.delivery_note.shippers.index',
                     'parameters' => [
-                        'organisation' => $deliveryNote->organisation->slug,
+                        'deliveryNote' => $deliveryNote->id,
                     ]
                 ],
 
@@ -1596,9 +1611,9 @@ class ShowDeliveryNote extends OrgAction
                 ],
 
                 'fetch_route' => [
-                    'name'       => 'grp.json.shippers.index',
+                    'name'       => 'grp.json.delivery_note.shippers.index',
                     'parameters' => [
-                        'organisation' => $deliveryNote->organisation->slug,
+                        'deliveryNote' => $deliveryNote->id,
                     ]
                 ],
 

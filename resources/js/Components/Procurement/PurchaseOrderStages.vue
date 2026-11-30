@@ -4,6 +4,7 @@ import { router } from "@inertiajs/vue3"
 import axios from "axios"
 import { ctrans } from "@/Composables/useTrans"
 import { useFormatTime } from "@/Composables/useFormatTime"
+import { useLocaleStore } from "@/Stores/locale"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import LoadingIcon from "@/Components/Utils/LoadingIcon.vue"
 import InformationIcon from "@/Components/Utils/InformationIcon.vue"
@@ -78,8 +79,10 @@ interface Stage {
     planned?: string | null
     planned_note?: string | null
     deliveries: { reached: number, total: number } | null
+    received_lines?: { received: number, total: number, quantity_received: number, quantity_ordered: number } | null
     not_required?: boolean
     unpaid?: boolean
+    deposit_request?: { percentage: number, amount: number, currency_code: string | null, requested_at: string | null } | null
     note?: string | null
     steps: Step[]
     checks?: Check[] | null
@@ -114,6 +117,8 @@ const props = defineProps<{
     uploadRoute?: routeType | null
     skipRoute?: routeType | null
     deposit?: { not_needed: boolean, agrees?: boolean, route: routeType } | null
+    depositRequestRejectRoute?: routeType | null
+    canAcceptDepositRequest?: boolean
     sample?: { required: boolean, approved: boolean, override_reason: string | null, skipped?: boolean, route: routeType | null } | null
     cho?: { passed: boolean, misses: string[], penalty_percentage: number } | null
     closeOld?: CloseOld | null
@@ -122,6 +127,7 @@ const props = defineProps<{
 
 const emit = defineEmits<{
     (event: "blockedCheck", key: string): void
+    (event: "acceptDepositRequest", amount: number): void
 }>()
 
 const slots = useSlots()
@@ -159,7 +165,14 @@ const groupGridClass = (count: number): string => {
     return `grid-cols-2 md:grid-cols-4 ${wideColumns[count] ?? "xl:grid-cols-7"}`
 }
 
-const isComplete = (stage: Stage): boolean => stage.reached || !!stage.not_required
+const isPartial = (stage: Stage): boolean => !!stage.received_lines
+    && stage.current
+    && stage.received_lines.quantity_received > 0
+    && stage.received_lines.quantity_received < stage.received_lines.quantity_ordered
+const isComplete = (stage: Stage): boolean => (stage.reached || !!stage.not_required) && !isPartial(stage)
+const receivedPercentage = (stage: Stage): number => stage.received_lines?.quantity_ordered
+    ? Math.min(100, Math.round(stage.received_lines.quantity_received / stage.received_lines.quantity_ordered * 100))
+    : 0
 
 const zeroDate = computed(() => props.stages.find((stage) => stage.number === 1)?.date ?? null)
 const zeroOffsetLabel = (offset: number): string => offset < 0 ? `Z${offset}` : `Z+${offset}`
@@ -333,6 +346,7 @@ async function upload(evidence: Evidence, event: Event) {
 }
 
 const formatDate = (date: string | Date | null) => date ? useFormatTime(date, { formatTime: "d MMM yyyy" }) : null
+const locale = useLocaleStore()
 
 const toIso = (date: Date | null) => date ? `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}` : null
 
@@ -450,6 +464,32 @@ function saveSkip() {
     })
 }
 
+const rejectingDepositRequest = ref(false)
+const depositRejectReason = ref("")
+const savingDepositReject = ref(false)
+const depositRejectErrors = ref<Record<string, string>>({})
+
+function openDepositReject() {
+    depositRejectReason.value = ""
+    depositRejectErrors.value = {}
+    rejectingDepositRequest.value = true
+}
+
+function saveDepositReject() {
+    if (!props.depositRequestRejectRoute) {
+        return
+    }
+    router.patch(route(props.depositRequestRejectRoute.name, props.depositRequestRejectRoute.parameters), {
+        reason: depositRejectReason.value.trim(),
+    }, {
+        preserveScroll: true,
+        onStart: () => savingDepositReject.value = true,
+        onFinish: () => savingDepositReject.value = false,
+        onError: (error) => depositRejectErrors.value = error,
+        onSuccess: () => rejectingDepositRequest.value = false,
+    })
+}
+
 const closeOldDialog = ref(false)
 const closeOldUndoDialog = ref(false)
 const closeOldForm = ref<{ stock_delivery_id: number | null, reason: string }>({ stock_delivery_id: null, reason: "" })
@@ -554,7 +594,7 @@ function save() {
                     :type="stage.key === 'handed_over' ? 'button' : undefined"
                     class="flex items-center gap-2 text-left font-medium"
                     :class="[
-                        isComplete(stage) ? 'text-gray-800' : 'text-gray-400',
+                        isComplete(stage) || isPartial(stage) ? 'text-gray-800' : 'text-gray-400',
                         stage.key === 'handed_over' ? 'cursor-pointer rounded hover:text-[var(--app-accent)] focus:outline-none focus-visible:ring-1 focus-visible:ring-[var(--app-accent)]' : '',
                     ]"
                     v-tooltip="stage.description"
@@ -564,6 +604,7 @@ function save() {
                     <span v-else class="w-4 text-center tabular-nums">{{ stage.number }}</span>
                     {{ stage.label }}
                     <FontAwesomeIcon v-if="!stage.unpaid && isComplete(stage)" icon="fas fa-check-circle" class="text-green-600" fixed-width aria-hidden="true" />
+                    <FontAwesomeIcon v-else-if="isPartial(stage)" icon="fal fa-check-circle" class="text-green-600" fixed-width aria-hidden="true" />
                 </component>
                 <div v-if="stage.caption" class="text-xs text-gray-400 italic">{{ stage.caption }}</div>
             </div>
@@ -585,6 +626,20 @@ function save() {
                 <template v-if="stage.days_late"> · {{ ctrans(":days days late", { days: stage.days_late }) }}</template>
             </div>
 
+            <div v-if="stage.deposit_request" class="mt-1 rounded border border-amber-200 bg-amber-50 px-1.5 py-1 text-xs text-amber-800" v-tooltip="stage.deposit_request.requested_at ? ctrans('Requested by the supplier on :date', { date: formatDate(stage.deposit_request.requested_at) as string }) : null">
+                <div class="font-medium tabular-nums">
+                    {{ ctrans("Deposit request pending: :amount (:percentage%)", { amount: locale.currencyFormat(stage.deposit_request.currency_code ?? "", stage.deposit_request.amount), percentage: stage.deposit_request.percentage }) }}
+                </div>
+                <div v-if="depositRequestRejectRoute || canAcceptDepositRequest" class="mt-1 flex gap-1">
+                    <Button v-if="depositRequestRejectRoute" type="negative" size="xs" full :label="ctrans('Reject')" :tooltip="ctrans('Reject the supplier\'s deposit request with a reason')" @click="openDepositReject">
+                        <template #icon><FontAwesomeIcon icon="fal fa-times" fixed-width aria-hidden="true" /></template>
+                    </Button>
+                    <Button v-if="canAcceptDepositRequest" type="positive" size="xs" full :label="ctrans('Accept')" :tooltip="ctrans('Record the deposit paid to the supplier, filled in with the amount it requested')" @click="emit('acceptDepositRequest', (stage.deposit_request as NonNullable<Stage['deposit_request']>).amount)">
+                        <template #icon><FontAwesomeIcon icon="fal fa-check" fixed-width aria-hidden="true" /></template>
+                    </Button>
+                </div>
+            </div>
+
             <div v-if="stage.note" class="mt-0.5 text-xs text-gray-500">{{ stage.note }}</div>
 
             <div v-if="stage.key === 'handed_over' && stage.reached && cho" class="mt-1 cursor-pointer" @click="choStage = stage">
@@ -600,6 +655,18 @@ function save() {
                     </span>
                     <div class="mt-0.5 text-xs text-red-600">{{ cho.misses.join(", ") }}</div>
                 </template>
+            </div>
+
+            <div v-if="isPartial(stage) && stage.received_lines" class="mt-1.5 text-xs">
+                <div class="h-1.5 overflow-hidden rounded-full bg-gray-200" role="progressbar" :aria-valuenow="receivedPercentage(stage)" aria-valuemin="0" aria-valuemax="100">
+                    <div class="h-full rounded-full bg-green-500" :style="{ width: `${receivedPercentage(stage)}%` }" />
+                </div>
+                <div class="mt-1 tabular-nums text-green-700">
+                    {{ ctrans(":received of :ordered received", { received: stage.received_lines.quantity_received, ordered: stage.received_lines.quantity_ordered }) }}
+                </div>
+                <div class="tabular-nums text-gray-500">
+                    {{ ctrans(":received of :total lines complete", { received: stage.received_lines.received, total: stage.received_lines.total }) }}
+                </div>
             </div>
 
             <div v-if="stage.deliveries && stage.deliveries.total" class="mt-1 flex items-center gap-1 text-xs text-gray-500">
@@ -1066,6 +1133,32 @@ function save() {
             </div>
         </template>
     </Dialog>
+    <Dialog
+        :visible="rejectingDepositRequest"
+        modal
+        :header="ctrans('Reject deposit request')"
+        :style="{ width: '32rem', maxWidth: 'calc(100vw - 2rem)' }"
+        :draggable="false"
+        @update:visible="(visible: boolean) => !visible && (rejectingDepositRequest = false)"
+    >
+        <div class="space-y-3 text-sm">
+            <p class="text-gray-600">{{ ctrans("The supplier is emailed and sees on its page: Your deposit request has been rejected because (your reason). Please resubmit to continue.") }}</p>
+            <label class="block space-y-1">
+                <span class="block text-xs text-gray-500">{{ ctrans("Reason") }} <span class="text-red-500">*</span></span>
+                <Textarea v-model="depositRejectReason" rows="3" autoResize class="w-full" />
+                <span v-if="depositRejectErrors.reason" class="block text-xs text-red-600">{{ depositRejectErrors.reason }}</span>
+            </label>
+        </div>
+        <template #footer>
+            <div class="flex w-full gap-2">
+                <Button type="tertiary" class="shrink-0" :label="ctrans('Cancel')" @click="rejectingDepositRequest = false">
+                    <template #icon><FontAwesomeIcon icon="fal fa-times" class="text-red-500" fixed-width aria-hidden="true" /></template>
+                </Button>
+                <Button type="delete" full :label="ctrans('Reject request')" :loading="savingDepositReject" :disabled="!depositRejectReason.trim()" @click="saveDepositReject" />
+            </div>
+        </template>
+    </Dialog>
+
     <Dialog
         :visible="closeOldDialog"
         modal

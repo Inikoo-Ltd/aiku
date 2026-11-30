@@ -20,11 +20,11 @@ return [
      * Credentials, card tokens, private messages: no tier, not even engineering.
      */
     'never' => [
-        'oauth_*', 'personal_access_tokens', 'passkeys', 'password_resets', 'web_user_password_resets',
+        'oauth_*', 'mcp_oauth_attempts', 'personal_access_tokens', 'passkeys', 'password_resets', 'web_user_password_resets',
         'mit_saved_cards', 'fcm_tokens', 'user_push_subscriptions', 'user_failed_log_ins', 'web_user_failed_logins',
         'allegro_users', 'amazon_users', 'ebay_users', 'magento_users', 'shopify_users', 'tiktok_users', 'wix_users', 'woo_commerce_users',
         'shopify_user_has_fulfilments', 'tiktok_user_has_*', 'wc_user_has_products',
-        'shipper_accounts', 'carrier_rate_cards', 'staff_messages', 'staff_message_*', 'slack_*', 'email_archive_messages',
+        'shipper_accounts', 'carrier_rate_cards', 'staff_messages', 'staff_message_*', 'staff_call_recording*', 'slack_*', 'email_archive_messages', 'staff_meeting_guests',
         'bank_connections', 'bank_transactions', 'bank_balances', 'bank_payees',
         'telescope_*', 'migrations', 'pg_stat_statements*',
     ],
@@ -45,6 +45,7 @@ return [
         'shops'             => ['settings'],
         'shippers'          => ['settings', 'data'],
         'payment_accounts'  => ['data'],
+        'staff_meetings'    => ['code'],
         'manufacture_pay_bands'     => ['hourly_rate'],
         'manufacture_task_sessions' => ['hourly_rate', 'bonus', 'operative_reward_amount', 'pay', 'task_work_cost'],
         'manufacture_tasks'         => ['operative_reward_amount'],
@@ -63,6 +64,25 @@ return [
         'hr_records' => [
             'employees' => ['identity_document_type', 'identity_document_number', 'identity_document_issued_by', 'insurance_number'],
         ],
+    ],
+
+    /*
+     * Columns the full read only login of unrestricted users (mcp_sql_unrestricted) cannot read either:
+     * what staff wrote to each other. Ids, times, authors, members, channel names (private ones too) and counts stay readable for fixing things
+     * (Raul, 26 Nov 2026, INI-427; names and members confirmed 27 Nov, INI-435).
+     */
+    'unrestricted_hidden_columns' => [
+        'staff_messages'             => ['body'],
+        'staff_message_schedules'    => ['text', 'failure_reason'],
+        'staff_message_translations' => ['body'],
+        'staff_message_stories'      => ['headline', 'blurb'],
+        'staff_message_access_requests' => ['subject_user_id', 'reason_details', 'tell_forbidden', 'tell_forbidden_basis'],
+        'slack_messages'             => ['text', 'data', 'search_vector'],
+        'slack_message_versions'     => ['text', 'data'],
+        'slack_files'                => ['name', 'data'],
+        'slack_connections'          => ['token'],
+        'staff_call_recordings'      => ['transcript', 'summary'],
+        'staff_call_recording_tracks' => ['speaker'],
     ],
 
     /*
@@ -138,7 +158,7 @@ return [
         'procurement' => [
             'suppliers', 'supplier_*', 'packing_spec_lines', 'historic_supplier_product*', 'org_suppliers', 'org_supplier_*',
             'agents', 'agent_*', 'org_agents', 'org_partners', 'partner_shopping_list_items',
-            'purchase_order*', 'stock_deliver*', 'aspo_deposits', 'deposit_request*', 'competitor*',
+            'purchase_order*', 'stock_deliver*', 'deposit_request*', 'competitor*',
             'org_stock_discontinue_suggestions', 'procurement_notes',
         ],
 
@@ -158,7 +178,7 @@ return [
         'finance' => [
             'payments', 'model_has_payments', 'payment_*', 'org_payment_service_provider*', 'credit_transactions', 'top_ups', 'top_up_*',
             'order_payment_api_points', 'adjustments', 'intrastat_*', '*_accounting_stats', 'invoice_transaction_date_repairs',
-            'invoice_e_invoice_transmissions', 'received_e_invoices',
+            'invoice_e_invoice_transmissions', 'received_e_invoices', 'cost_of_goods_months', 'cross_dispatch_charges',
         ],
 
         'hr' => [
@@ -175,8 +195,8 @@ return [
             'audits', 'failed_jobs', 'job_exceptions', 'job_statistics', 'queue_statistics', 'queries', 'query_has_models', 'scheduled_task_logs',
             'deployments', 'app_deployments', 'ci_runs', 'ci_metric_snapshots', 'committers', 'servers', 'server_metric*', 'disaster_recovery_rehearsals', 'debug_webhooks', 'payment_gateway_logs',
             'fetch*', 'chunks', 'uploads', 'upload_records', 'mcp_*', 'ai_usages', 'notifications', 'retina_api_requests', 'aiku_*',
-            'staff_conversations', 'staff_conversation_participants', 'staff_calls', 'staff_call_participants', 'e_invoice_api_calls', 'mobile_offline_*',
-            'model_has_attachments', 'external_subscriber_*', 'web_vital_samples', 'rail_usage', 'aura_button_usage', 'restricted_country_region_logs', 'subscription_events',
+            'staff_conversations', 'staff_conversation_participants', 'staff_calls', 'staff_call_participants', 'staff_meetings', 'staff_help_grants', 'e_invoice_api_calls', 'mobile_offline_*',
+            'model_has_attachments', 'external_subscriber_*', 'web_vital_samples', 'rail_usage', 'aura_button_usage', 'verba_join_usage', 'restricted_country_region_logs', 'subscription_events',
         ],
     ],
 

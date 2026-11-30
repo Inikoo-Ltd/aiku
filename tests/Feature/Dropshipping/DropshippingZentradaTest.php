@@ -372,3 +372,70 @@ test('a Zentrada transaction is billed to the account holding the VAT number Zen
         ->and($import('ATU'.random_int(10000000, 99999999)))->toBeNull()
         ->and(StaffTask::where('group_id', $this->shop->group_id)->count())->toBe($tasks + 1);
 });
+
+test('zentrada feed always sends GPSRIsRequired as 1 or 2', function () {
+    $withWarnings = zentradaFeedProduct($this->product, ['price' => 10, 'units' => 1, 'gpsr_warnings' => '<p>Keep away from children</p>', 'gpsr_manual' => null]);
+    $withManual   = zentradaFeedProduct($this->product, ['price' => 10, 'units' => 1, 'gpsr_warnings' => null, 'gpsr_manual' => 'Light the wick']);
+    $withNeither  = zentradaFeedProduct($this->product, ['price' => 10, 'units' => 1, 'gpsr_warnings' => null, 'gpsr_manual' => '']);
+
+    $rows = readZentradaFeed($this->shop)['rows'];
+
+    expect($rows[$withWarnings->code]['GPSRIsRequired'])->toBe('1')
+        ->and($rows[$withManual->code]['GPSRIsRequired'])->toBe('1')
+        ->and($rows[$withNeither->code]['GPSRIsRequired'])->toBe('2')
+        ->and(collect($rows)->pluck('GPSRIsRequired')->unique()->diff(['1', '2']))->toBeEmpty();
+});
+
+test('TradeSafe mail is filed under Marketplaces: read once it is saved, unread when the import leaves it', function () {
+    $customer = zentradaOrderSetup($this->shop);
+    $settings = $this->shop->refresh()->settings;
+
+    $settings['gmail'] = [
+        'email'         => 'contact@shop.test',
+        'refresh_token' => \Illuminate\Support\Facades\Crypt::encryptString('rt'),
+        'history_id'    => '1',
+    ];
+    $this->shop->update(['settings' => $settings]);
+
+    $message = fn (string $id, string $subject) => \Illuminate\Support\Facades\Http::response([
+        'id'       => $id,
+        'threadId' => "t$id",
+        'labelIds' => ['INBOX', 'UNREAD'],
+        'payload'  => [
+            'mimeType' => 'text/plain',
+            'headers'  => [
+                ['name' => 'Authentication-Results', 'value' => 'mx.google.com; dkim=pass header.i=@tradesafe.eu header.s=s1; spf=pass smtp.mailfrom=service-eu@tradesafe.eu'],
+                ['name' => 'From', 'value' => 'zentrada TradeSafe <service-eu@tradesafe.eu>'],
+                ['name' => 'Subject', 'value' => $subject],
+            ],
+            'body' => ['data' => rtrim(strtr(base64_encode('Payout of 1.234,00 EUR'), '+/', '-_'), '=')],
+        ],
+    ]);
+
+    \Illuminate\Support\Facades\Http::fake([
+        'oauth2.googleapis.com/token'                          => \Illuminate\Support\Facades\Http::response(['access_token' => 'at']),
+        'gmail.googleapis.com/gmail/v1/users/me/messages/zt1*' => $message('zt1', 'Payout notice 11/2026'),
+        'gmail.googleapis.com/gmail/v1/users/me/messages/zt2*' => $message('zt2', 'Payout notice 12/2026'),
+        'gmail.googleapis.com/gmail/v1/users/me/labels'        => \Illuminate\Support\Facades\Http::response(['labels' => [
+            ['id' => 'LM', 'name' => 'Marketplaces'],
+            ['id' => 'LF', 'name' => 'aiku/filtered'],
+        ]]),
+        'gmail.googleapis.com/*' => \Illuminate\Support\Facades\Http::response([]),
+    ]);
+
+    $attachmentsBefore = $customer->attachments()->count();
+
+    expect(\App\Actions\Comms\Mailbox\ProcessInboundEmail::run($this->shop->fresh(), 'zt1'))->toBeNull()
+        ->and($customer->attachments()->count())->toBe($attachmentsBefore + 1);
+
+    UpdateShop::make()->action($this->shop->fresh(), ['zentrada_import_orders' => false]);
+
+    expect(\App\Actions\Comms\Mailbox\ProcessInboundEmail::run($this->shop->fresh(), 'zt2'))->toBeNull()
+        ->and($customer->attachments()->count())->toBe($attachmentsBefore + 1);
+
+    $filed = fn (string $id) => \Illuminate\Support\Facades\Http::recorded(fn ($request) => str_ends_with($request->url(), "messages/$id/modify"))
+        ->map(fn ($pair) => $pair[0]->data())->first();
+
+    expect($filed('zt1'))->toBe(['addLabelIds' => ['LM'], 'removeLabelIds' => ['INBOX', 'UNREAD']])
+        ->and($filed('zt2'))->toBe(['addLabelIds' => ['LM'], 'removeLabelIds' => ['INBOX']]);
+});

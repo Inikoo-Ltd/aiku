@@ -28,6 +28,7 @@ use Illuminate\Support\Arr;
  * @property mixed $number_items
  * @property mixed $organisation_name
  * @property mixed $organisation_slug
+ * @property string $shop_organisation_slug
  * @property mixed $shop_name
  * @property mixed $type
  * @property mixed $estimated_weight
@@ -120,6 +121,7 @@ class DeliveryNotesResource extends JsonResource
             'number_items'                => $this->number_items,
             'organisation_name'           => $this->organisation_name,
             'organisation_slug'           => $this->organisation_slug,
+            'shop_organisation_slug'      => $this->shop_organisation_slug,
             'shop_name'                   => $this->shop_name,
             'is_premium_dispatch'         => $this->is_premium_dispatch,
             'is_export'                   => (bool) $this->is_export,
@@ -130,6 +132,8 @@ class DeliveryNotesResource extends JsonResource
             'picking_sessions_count'      => $this->picking_sessions_count,
             'picking_session_ids'         => $this->picking_session_ids,
             'waiting_warehouse_count'     => (int) $this->waiting_warehouse_count,
+            'ready_to_pick_count'         => (int) ($this->ready_to_pick_count ?? 0),
+            'items_count'                 => (int) ($this->items_count ?? 0),
             'waiting_crm_count'           => (int) $this->waiting_crm_count,
             'customer_notes'              => $this->customer_notes,
             'internal_notes'              => $this->internal_notes,

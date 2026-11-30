@@ -11,7 +11,6 @@ namespace App\Actions\Chat\Staff\UI;
 use App\Actions\OrgAction;
 use App\Actions\UI\Dashboards\ShowGroupDashboard;
 use App\Actions\UI\WithInertia;
-use App\Http\Resources\Chat\StaffConversationResource;
 use App\Models\Chat\StaffConversation;
 use App\Models\SysAdmin\Group;
 use App\Models\Tasks\StaffTask;
@@ -59,6 +58,10 @@ class ShowStaffMessaging extends OrgAction
             return redirect()->route('grp.tasks.show', $conversation->context->reference);
         }
 
+        if ($conversation && $conversation->isVerbration() !== $request->routeIs('grp.chat.staff.groups.show')) {
+            return redirect()->route($conversation->isVerbration() ? 'grp.chat.staff.groups.show' : 'grp.chat.staff.show', $conversation->ulid);
+        }
+
         return Inertia::render(
             'Chat/StaffMessaging',
             [
@@ -72,9 +75,6 @@ class ShowStaffMessaging extends OrgAction
                     ],
                 ],
                 'selected_ulid'  => $conversation?->ulid,
-                'selected_conversation' => $conversation
-                    ? (new StaffConversationResource($conversation->load('participants')))->resolve()
-                    : null,
                 'slack_channel'         => null,
                 ...ShowStaffSlackChannels::make()->listProps($group, $request->user(), deferred: true),
             ]

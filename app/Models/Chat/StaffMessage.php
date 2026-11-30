@@ -15,6 +15,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use App\Models\Traits\HasImage;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Facades\DB;
 use Spatie\MediaLibrary\HasMedia;
 use Spatie\MediaLibrary\InteractsWithMedia;
 
@@ -39,7 +40,58 @@ class StaffMessage extends Model implements HasMedia
     {
         return [
             'mentions' => 'array',
+            'voice'    => 'array',
         ];
+    }
+
+    public const string VOICE_COLLECTION = 'staff_chat_voice';
+
+    public const string VOICE_TRANSCRIBING = 'transcribing';
+
+    public const string VOICE_TRANSCRIBED = 'transcribed';
+
+    public const string VOICE_NOT_TRANSCRIBED = 'not_transcribed';
+
+    public function isVoice(): bool
+    {
+        return $this->voice !== null;
+    }
+
+    /**
+     * Someone who left the conversation, or was taken out of a V·Team, keeps the messages up to then and nothing after.
+     */
+    public function isReadableBy(User $user): bool
+    {
+        $conversation = $this->conversation;
+        if (!$conversation || !$conversation->canBeAccessedBy($user)) {
+            return false;
+        }
+        $leftAt = $conversation->leftAtFor($user);
+
+        return $leftAt === null || $this->created_at->lte($leftAt);
+    }
+
+    /**
+     * One atomic update, so two people listening at once, or the transcript landing meanwhile, never lose each other's
+     * write. The first listen time is kept.
+     */
+    public function markListenedBy(User $user): bool
+    {
+        $updated = DB::update(
+            "update staff_messages set voice = voice || jsonb_build_object('listened', jsonb_build_object(?::text, ?::text) || coalesce(voice->'listened', '{}'::jsonb))
+             where id = ? and voice is not null and not jsonb_exists(coalesce(voice->'listened', '{}'::jsonb), ?::text)",
+            [(string) $user->id, now()->toIso8601String(), $this->id, (string) $user->id]
+        );
+
+        return $updated > 0;
+    }
+
+    /**
+     * @return array<int, int>
+     */
+    public function voiceListenerIds(): array
+    {
+        return array_map('intval', array_keys($this->voice['listened'] ?? []));
     }
 
     public function conversation(): BelongsTo

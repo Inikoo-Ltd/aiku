@@ -1223,6 +1223,21 @@ test('a job order is raised in whole outers, unless the batch itself is not whol
         ->and($batched->wholeOuters(7, null, null))->toBe(7);
 });
 
+test('a job line below whole mixes is offered the pieces its mixes make, decided by the mix that makes fewest', function () {
+    $batched = \App\Actions\Production\JobOrder\BatchedUnitsForDemand::make();
+    $colours = [['kg_per_piece' => 0.0675, 'mix_kg' => 50.0], ['kg_per_piece' => 0.0675, 'mix_kg' => 50.0]];
+
+    expect($batched->wholeMixes(200, 1, $colours))->toBe(['mix_kg' => 50.0, 'pieces_per_mix' => 740, 'suggested_quantity' => 740])
+        ->and($batched->wholeMixes(740, 1, $colours)['suggested_quantity'])->toBeNull()
+        ->and($batched->wholeMixes(900, 1, $colours)['suggested_quantity'])->toBe(1481)
+        ->and($batched->wholeMixes(200, 12, $colours)['suggested_quantity'])->toBe(732)
+        ->and($batched->wholeMixes(100, 1, [['kg_per_piece' => 0.1, 'mix_kg' => 50.0], ['kg_per_piece' => 0.1, 'mix_kg' => 20.0]]))
+        ->toBe(['mix_kg' => 20.0, 'pieces_per_mix' => 200, 'suggested_quantity' => 200])
+        ->and($batched->wholeMixes(200, 1, $colours, 740)['suggested_quantity'])->toBe(740)
+        ->and($batched->wholeMixes(500, 1, $colours, 250)['suggested_quantity'])->toBeNull()
+        ->and($batched->wholeMixes(200, 1, []))->toBeNull();
+});
+
 test('the partner order quantum is one batch of units rounded down to whole SKOs', function () {
     $quantum = fn (?int $packedIn, ?int $batchSize) => \App\Actions\Production\JobOrder\BatchedUnitsForDemand::make()->quantumInSkos($packedIn, $batchSize);
 
@@ -1953,6 +1968,7 @@ test('an order raises to produce lines for stock already promised to earlier ord
 test('a bottle filled to order puts a fill line on To Produce, holds the whole order and releases it once filled', function () {
     [, , $shop] = createShop();
     createWarehouse();
+    $shop->update(['settings' => array_replace_recursive($shop->settings ?? [], ['orders' => ['send_before_filled' => false]])]);
     [, $product] = createProduct($shop);
     $orgStock    = $product->orgStocks()->first();
     $product->update(['code' => $orgStock->code.'-10ml']);
@@ -2053,9 +2069,55 @@ test('a decant that also lists its bottle and cap SKOs is still filled to order 
         ->and($lines[0]->org_stock_id)->toBe($orgStock->id);
 });
 
+test('decants whose bulk oil can not cover the whole order also raise the missing oil as a restock line of the bulk, never tied to the order line', function () {
+    [, , $shop] = createShop();
+    createWarehouse();
+    [, $product] = createProduct($shop);
+    $bulk        = $product->orgStocks()->first();
+    $perBottle   = (float) $bulk->pivot->quantity ?: 1.0;
+    $product->update(['code' => $bulk->code.'-10ml']);
+
+    StoreArtefact::make()->action($this->production, ['state' => \App\Enums\Production\Artefact\ArtefactStateEnum::ACTIVE->value, 'code' => 'FILL-10ML-'.uniqid(), 'name' => 'Fill 10ml'])
+        ->update(['settings' => ['fills_size' => '10ml'], 'org_stock_id' => null]);
+    if (!Artefact::where('organisation_id', $shop->organisation_id)->where('org_stock_id', $bulk->id)->exists()) {
+        StoreArtefact::make()->action($this->production, ['state' => \App\Enums\Production\Artefact\ArtefactStateEnum::ACTIVE->value, 'code' => 'BULK-'.uniqid(), 'name' => 'Bulk oil'])
+            ->update(['org_stock_id' => $bulk->id]);
+    }
+
+    $customer = createCustomer($shop);
+    $submit   = function () use ($customer, $product) {
+        $order = \App\Actions\Ordering\Order\StoreOrder::make()->action($customer, [
+            'reference'        => 'DECANT-'.uniqid(),
+            'date'             => date('Y-m-d'),
+            'customer_id'      => $customer->id,
+            'delivery_address' => new \App\Models\Helpers\Address(\App\Models\Helpers\Address::factory()->definition()),
+            'billing_address'  => new \App\Models\Helpers\Address(\App\Models\Helpers\Address::factory()->definition()),
+        ]);
+        \App\Actions\Ordering\Transaction\StoreTransaction::make()->action($order, $product->refresh()->historicAsset, array_merge(\App\Models\Ordering\Transaction::factory()->definition(), ['quantity_ordered' => 4]));
+
+        return [$order, collect(\App\Actions\Production\PartnerShippingList\StoreToProduceItemsFromOrder::run($order->refresh()))];
+    };
+
+    $bulk->update(['quantity_in_locations' => 3 * $perBottle, 'quantity_available' => 3 * $perBottle]);
+    [$order, $lines] = $submit();
+    $fills   = $lines->whereNotNull('transaction_id');
+    $restock = $lines->whereNull('transaction_id');
+    expect($fills->map(fn ($line) => (float) $line->quantity)->values()->all())->toBe([4.0])
+        ->and($restock)->toHaveCount(1)
+        ->and((float) $restock->first()->quantity)->toBe($perBottle)
+        ->and($restock->first()->org_stock_id)->toBe($bulk->id)
+        ->and(\App\Actions\Production\JobOrder\FillToOrder::make()->pendingLines($order)->pluck('id')->sort()->values()->all())->toBe($fills->pluck('id')->sort()->values()->all());
+
+    $bulk->update(['quantity_in_locations' => 4 * $perBottle, 'quantity_available' => 4 * $perBottle]);
+    [, $lines] = $submit();
+    expect($lines)->toHaveCount(1)
+        ->and($lines->whereNull('transaction_id'))->toHaveCount(0);
+});
+
 test('a fill product given its SKO after the order was submitted gets its fill line when the order goes to the warehouse', function () {
     [, , $shop] = createShop();
     createWarehouse();
+    $shop->update(['settings' => array_replace_recursive($shop->settings ?? [], ['orders' => ['send_before_filled' => false]])]);
     [, $product] = createProduct($shop);
     $orgStock    = $product->orgStocks()->first();
     $product->update(['code' => $orgStock->code.'-10ml']);
@@ -2626,4 +2688,88 @@ test('an order short of a product made in-house tells the floor supervisors, and
     \Illuminate\Support\Facades\Notification::fake();
     expect(\App\Actions\Production\PartnerShippingList\NotifyProductionShortfall::run($order, [$lines[0]->id]))->toBe(0);
     \Illuminate\Support\Facades\Notification::assertNothingSent();
+});
+
+test('an order held for filling tells staff why on its page, and staff can still send it anyway', function () {
+    [, , $shop] = createShop();
+    createWarehouse();
+    $shop->update(['settings' => array_replace_recursive($shop->settings ?? [], ['orders' => ['send_before_filled' => false]])]);
+    [, $product] = createProduct($shop);
+    $orgStock    = $product->orgStocks()->first();
+    $product->update(['code' => $orgStock->code.'-10ml']);
+
+    $fill = StoreArtefact::make()->action($this->production, ['state' => \App\Enums\Production\Artefact\ArtefactStateEnum::ACTIVE->value, 'code' => 'FILL-10ML-'.uniqid(), 'name' => 'Fill 10ml']);
+    $fill->update(['settings' => ['fills_size' => '10ml'], 'org_stock_id' => null]);
+
+    $customer = createCustomer($shop);
+    $order    = \App\Actions\Ordering\Order\StoreOrder::make()->action($customer, [
+        'reference'        => 'FILLHOLD-'.uniqid(),
+        'date'             => date('Y-m-d'),
+        'customer_id'      => $customer->id,
+        'delivery_address' => new \App\Models\Helpers\Address(\App\Models\Helpers\Address::factory()->definition()),
+        'billing_address'  => new \App\Models\Helpers\Address(\App\Models\Helpers\Address::factory()->definition()),
+    ]);
+    \App\Actions\Ordering\Transaction\StoreTransaction::make()->action($order, $product->refresh()->historicAsset, array_merge(\App\Models\Ordering\Transaction::factory()->definition(), ['quantity_ordered' => 2]));
+    $orgStock->update(['quantity_in_locations' => 100, 'quantity_available' => 100]);
+    \App\Actions\Production\PartnerShippingList\StoreToProduceItemsFromOrder::run($order->refresh());
+    $order->update(['state' => \App\Enums\Ordering\Order\OrderStateEnum::SUBMITTED, 'pay_status' => \App\Enums\Ordering\Order\OrderPayStatusEnum::PAID]);
+
+    $sendToWarehouse = \App\Actions\Ordering\Order\UpdateState\SendOrderToWarehouse::make();
+    expect($sendToWarehouse->blockedReason($order->refresh()))->toBe('waiting for filling: '.$product->code);
+
+    actingAs($this->guest->getUser());
+    $this->patch(route('grp.models.order.state.in-warehouse', $order->id))->assertSessionHasNoErrors();
+    expect($order->refresh()->state)->toBe(\App\Enums\Ordering\Order\OrderStateEnum::SUBMITTED);
+
+    $this->patch(route('grp.models.order.state.in-warehouse', $order->id), ['despite_hold' => true])->assertSessionHasNoErrors();
+    expect($order->refresh()->state)->toBe(\App\Enums\Ordering\Order\OrderStateEnum::IN_WAREHOUSE)
+        ->and($order->private_warehouse_note)->toContain(\App\Actions\Ordering\Order\UpdateState\SendOrderToWarehouse::SENT_DESPITE_HOLD_MARKER.' (waiting for filling: '.$product->code.')')
+        ->and(\App\Actions\Ordering\Order\UpdateState\SendOrderToWarehouse::heldReason($order->private_warehouse_note))->toBeNull()
+        ->and($sendToWarehouse->blockedReason($order))->toBeNull();
+});
+
+test('by default an order goes to the warehouse while its bottles are filled, and the filled note reaches its delivery note (HELP-4985)', function () {
+    [, , $shop] = createShop();
+    createWarehouse();
+    \App\Actions\Catalogue\Shop\UpdateShop::make()->action($shop, ['send_orders_before_filled' => true]);
+    expect(\App\Actions\Ordering\Order\UpdateState\SendOrderToWarehouse::sendsBeforeFilled($shop->refresh()))->toBeTrue();
+    [, $product] = createProduct($shop);
+    $orgStock    = $product->orgStocks()->first();
+    $product->update(['code' => $orgStock->code.'-10ml']);
+
+    $fill = StoreArtefact::make()->action($this->production, ['state' => \App\Enums\Production\Artefact\ArtefactStateEnum::ACTIVE->value, 'code' => 'FILL-10ML-'.uniqid(), 'name' => 'Fill 10ml']);
+    $fill->update(['settings' => ['fills_size' => '10ml'], 'org_stock_id' => null]);
+    $fill->manufactureTasks()->sync([$this->manufactureTask->id => ['position' => 1, 'units_per_artefact' => 1]]);
+
+    $customer = createCustomer($shop);
+    $order    = \App\Actions\Ordering\Order\StoreOrder::make()->action($customer, [
+        'reference'        => 'FILLSEND-'.uniqid(),
+        'date'             => date('Y-m-d'),
+        'customer_id'      => $customer->id,
+        'delivery_address' => new \App\Models\Helpers\Address(\App\Models\Helpers\Address::factory()->definition()),
+        'billing_address'  => new \App\Models\Helpers\Address(\App\Models\Helpers\Address::factory()->definition()),
+    ]);
+    \App\Actions\Ordering\Transaction\StoreTransaction::make()->action($order, $product->refresh()->historicAsset, array_merge(\App\Models\Ordering\Transaction::factory()->definition(), ['quantity_ordered' => 2]));
+    $orgStock->update(['quantity_in_locations' => 100, 'quantity_available' => 100]);
+    $lines = \App\Actions\Production\PartnerShippingList\StoreToProduceItemsFromOrder::run($order->refresh());
+    $order->update(['state' => \App\Enums\Ordering\Order\OrderStateEnum::SUBMITTED, 'pay_status' => \App\Enums\Ordering\Order\OrderPayStatusEnum::PAID]);
+
+    expect(\App\Actions\Ordering\Order\UpdateState\SendOrderToWarehouse::make()->blockedReason($order->refresh()))->toBeNull();
+    $deliveryNote = \App\Actions\Ordering\Order\UpdateState\SendOrderToWarehouse::make()->action($order, []);
+    expect($deliveryNote)->not->toBeNull()
+        ->and($order->refresh()->state)->toBe(\App\Enums\Ordering\Order\OrderStateEnum::IN_WAREHOUSE)
+        ->and($deliveryNote->private_warehouse_note)->toContain(\App\Actions\Ordering\Order\UpdateState\SendOrderToWarehouse::TO_FILL_MARKER.' '.$product->code)
+        ->and($lines[0]->refresh()->state)->toBe(\App\Enums\Procurement\ShoppingListItem\ShoppingListItemStateEnum::OPEN);
+
+    $jobOrder = \App\Actions\Production\PartnerShippingList\StoreJobOrdersFromToProduceItems::make()->action($this->production, [$lines[0]->id])['job_orders'][0];
+    $item     = $jobOrder->jobOrderItems()->first();
+    ConfirmJobOrder::make()->action($jobOrder);
+    CloseManufactureTaskSession::make()->action(StartManufactureTaskSession::make()->action($this->guest->getUser(), $item->tasks()->first()), ['quantity_made' => 2]);
+
+    expect($lines[0]->refresh()->state)->toBe(\App\Enums\Procurement\ShoppingListItem\ShoppingListItemStateEnum::DISMISSED)
+        ->and($deliveryNote->refresh()->private_warehouse_note)->toContain($product->code.' ×2 filled on '.$jobOrder->reference);
+
+    \App\Actions\Catalogue\Shop\UpdateShop::make()->action($shop, ['send_orders_before_filled' => false]);
+    expect(\App\Actions\Ordering\Order\UpdateState\SendOrderToWarehouse::sendsBeforeFilled($shop->refresh()))->toBeFalse();
+    \App\Actions\Catalogue\Shop\UpdateShop::make()->action($shop, ['send_orders_before_filled' => true]);
 });

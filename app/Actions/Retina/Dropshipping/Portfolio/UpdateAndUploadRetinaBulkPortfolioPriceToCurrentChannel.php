@@ -27,12 +27,21 @@ class UpdateAndUploadRetinaBulkPortfolioPriceToCurrentChannel extends RetinaActi
 
         $portfolios = Portfolio::where('customer_id', $customer->id)->whereIn('id', $items)->with('item')->get();
 
+        $refusals = [];
+
         foreach ($portfolios as $portfolio) {
+            $update = UpdateAndUploadRetinaPortfolioToCurrentChannel::make();
+
             try {
-                UpdateAndUploadRetinaPortfolioToCurrentChannel::run($portfolio, $modelData, $isDraft);
-            } catch (ValidationException) {
-                continue;
+                $update->handle($portfolio, $modelData, $isDraft);
+                $update->throwIfShopifyRefusedPrice();
+            } catch (ValidationException $e) {
+                $refusals[] = $portfolio->item_code.': '.collect($e->errors())->flatten()->first();
             }
+        }
+
+        if ($refusals) {
+            throw ValidationException::withMessages(['products' => $refusals]);
         }
     }
 

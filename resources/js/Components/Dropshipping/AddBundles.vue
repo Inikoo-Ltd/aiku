@@ -331,6 +331,7 @@ const submitBundle = async () => {
                 })
                 bundle.resetBundle()
                 selectedMedia.value = []
+                uploadError.value = null
                 selectedMediaIds.value = []
                 selectedMediaForAI.value = []
                 props.step.current = 0
@@ -383,14 +384,14 @@ const toggleSelectAI = (media: any) => {
 // action iamge
 const fileInput = ref<HTMLInputElement | null>(null)
 
+const uploadError = ref<string | null>(null)
 const uploadFilesLocal = async (files: FileList) => {
+    uploadError.value = null
     if (!bundle.product_id.value) {
-        notify({
-            title: ctrans('Error'),
-            text: ctrans('Reload Pages'),
-            type: 'error'
-        })
+        uploadError.value = ctrans('Reload Pages')
+        return
     }
+
     try {
         const formData = new FormData()
 
@@ -415,9 +416,7 @@ const uploadFilesLocal = async (files: FileList) => {
                 }
             }
         )
-        const media = res.data?.data || []
-
-        if (media) {
+        res.data.images.forEach((media: any) => {
             selectedMedia.value.push({
                 key: `upload-${media.id}`,
                 id: media.id,
@@ -427,19 +426,9 @@ const uploadFilesLocal = async (files: FileList) => {
                 is_ai: false,
                 is_main: false
             })
-        }
-        
-        notify({
-            title: 'Success Upload Image',
-            type: 'success'
         })
-
-    } catch (e) {
-        console.error('UPLOAD ERROR', e)
-        notify({
-            title: 'Failed Upload Image',
-            type: 'error'
-        })
+    } catch (e: any) {
+        uploadError.value = e?.response?.data?.message || ctrans('Failed to upload image')
     }
 }
 
@@ -484,6 +473,7 @@ const handleDelete = () => {
             bundle.resetBundle()
             bundle.products.value = []
             selectedMedia.value = []
+            uploadError.value = null
             selectedMediaIds.value = []
             selectedMediaForAI.value = []
             idxSubmitSuccess.value++
@@ -815,6 +805,9 @@ watch(
 
                         <input ref="fileInput" type="file" multiple accept="image/*" class="hidden"
                             @change="onFileChange" />
+                        <div v-if="uploadError" class="text-xs text-red-500 mt-2">
+                            {{ uploadError }}
+                        </div>
 
                         <!-- ACTION -->
                         <div class="flex flex-col gap-2 mt-3 sm:flex-row">

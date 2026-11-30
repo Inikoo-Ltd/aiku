@@ -9,6 +9,7 @@ import { computed, ref, watch } from "vue"
 import { router } from "@inertiajs/vue3"
 import axios from "axios"
 import Dialog from "primevue/dialog"
+import ProductDialogHeader from "@/Components/Product/ProductDialogHeader.vue"
 import Select from "primevue/select"
 import InputNumber from "primevue/inputnumber"
 import InputText from "primevue/inputtext"
@@ -21,6 +22,8 @@ import { faCheck, faTimes, faExclamationTriangle, faPlus, faExternalLink } from 
 import { ctrans, ctransChoice } from "@/Composables/useTrans"
 import { useLocaleStore } from "@/Stores/locale"
 import { routeType } from "@/types/route"
+import { SupplierOptionFields, supplierOptionFilterFields } from "@/types/supplier"
+import SupplierSelectOption from "@/Components/SupplyChain/SupplierSelectOption.vue"
 
 type SupplierProduct = { code: string; cost: number; units_per_carton: number }
 
@@ -32,14 +35,11 @@ type UnsettledPurchaseOrder = {
 	can_take_lines: boolean
 }
 
-type SupplierOption = {
+type SupplierOption = SupplierOptionFields & {
 	org_supplier_id: number
 	slug: string
 	is_current: boolean
-	code: string
 	name: string
-	company_name: string | null
-	contact_name: string | null
 	currency: string | null
 	reference: string
 	open_purchase_orders: string[]
@@ -52,6 +52,8 @@ type MoveItem = {
 	id: number
 	code: string
 	name?: string | null
+	image_thumbnail?: object | null
+	image_preview?: object | null
 	quantity_ordered: number | string
 	unit_cost: number | string | null
 	net_currency: string | null
@@ -89,6 +91,7 @@ const isFetching = ref(false)
 const moveTarget = ref<MoveTarget>("other_supplier")
 const onlySuppliersWithProducts = ref(false)
 const orgSupplierId = ref<number | null>(null)
+const supplierSearch = ref("")
 const purchaseOrderReference = ref("")
 const referenceSuggestions = ref<string[]>([])
 const lines = ref<Record<number, LineForm>>({})
@@ -123,8 +126,7 @@ const supplierOptions = computed(() =>
 		.sort((first, second) => second.products_count - first.products_count)
 		.map((option) => ({
 			...option,
-			label: `${option.code} ${option.name}`,
-			search: [option.code, option.name, option.company_name, option.contact_name].filter(Boolean).join(" "),
+			label: [option.code, option.company_name, option.contact_name, option.nickname].filter(Boolean).join(" · "),
 		}))
 )
 
@@ -272,6 +274,7 @@ function submit() {
 		:draggable="false"
 	>
 		<div class="space-y-4 text-sm">
+			<ProductDialogHeader v-if="!isMany && items[0]" :code="items[0].code" :name="items[0].name" :image="items[0].image_preview ?? items[0].image_thumbnail" />
 			<div class="space-y-1">
 				<span class="block text-xs text-gray-500">{{ ctrans("Move to") }}</span>
 				<div class="flex flex-wrap gap-x-5 gap-y-2">
@@ -295,9 +298,12 @@ function submit() {
 					optionValue="org_supplier_id"
 					filter
 					autoFilterFocus
-					:filterFields="['search']"
+					:filterFields="supplierOptionFilterFields"
 					:loading="isFetching"
 					:placeholder="ctrans('Choose a supplier of the same agent')"
+					:filterPlaceholder="ctrans('Code, name, contact or product code')"
+					@filter="(event) => supplierSearch = event.value"
+					@hide="supplierSearch = ''"
 					:emptyMessage="isFetching
 						? ctrans('Loading…')
 						: onlySuppliersWithProducts
@@ -307,24 +313,23 @@ function submit() {
 					fluid
 				>
 					<template #option="{ option }">
-						<div class="flex w-full min-w-0 items-center gap-2">
-							<span class="whitespace-nowrap font-medium">{{ option.code }}</span>
-							<span class="truncate text-gray-500">{{ option.name }}</span>
-							<span v-if="option.company_name && option.company_name !== option.name" class="truncate text-xs text-gray-400">{{ option.company_name }}</span>
-							<span
-								v-if="sellsEveryProduct(option)"
-								class="ml-auto flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full bg-green-50 px-2 py-0.5 text-xs text-green-700"
-							>
-								<FontAwesomeIcon :icon="faCheck" fixed-width aria-hidden="true" />
-								{{ isMany ? ctrans("Has all products") : ctrans("Has this product") }}
-							</span>
-							<span
-								v-else-if="sellsSomeProducts(option)"
-								class="ml-auto shrink-0 whitespace-nowrap rounded-full bg-gray-100 px-2 py-0.5 text-xs text-gray-600"
-							>
-								{{ ctrans("Has :count of :total", { count: option.products_count, total: items.length }) }}
-							</span>
-						</div>
+						<SupplierSelectOption :supplier="option" :search="supplierSearch">
+							<template #aside>
+								<span
+									v-if="sellsEveryProduct(option)"
+									class="flex items-center gap-1 whitespace-nowrap rounded-full bg-green-50 px-2 py-0.5 text-xs text-green-700"
+								>
+									<FontAwesomeIcon :icon="faCheck" fixed-width aria-hidden="true" />
+									{{ isMany ? ctrans("Has all products") : ctrans("Has this product") }}
+								</span>
+								<span
+									v-else-if="sellsSomeProducts(option)"
+									class="whitespace-nowrap rounded-full bg-gray-100 px-2 py-0.5 text-xs text-gray-600"
+								>
+									{{ ctrans("Has :count of :total", { count: option.products_count, total: items.length }) }}
+								</span>
+							</template>
+						</SupplierSelectOption>
 					</template>
 				</Select>
 				<a

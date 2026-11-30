@@ -373,8 +373,14 @@ test('an org stock can not be linked to another organisation\'s supplier product
 test('every organisation and group top menu subsection carries a label', function () {
     $iconOnlyByDesign = [
         'accounting: grp.org.accounting.dashboard',
+        'accounting: grp.org.accounting.payment-accounts.index',
+        'accounting: grp.org.accounting.payments.index',
+        'accounting: grp.org.accounting.invoices.index',
+        'accounting: grp.org.accounting.balances.index',
         'procurement: grp.org.procurement.dashboard',
         'procurement: grp.org.procurement.settings.edit',
+        'verba: grp.chat.staff.reports',
+        'verba: grp.chat.staff.settings.index',
     ];
     $unlabelled       = function (array $navigation) use ($iconOnlyByDesign) {
         return collect($navigation)
@@ -2713,7 +2719,7 @@ test('costs on a stock delivery that no checklist row stands behind can be remov
     $remove        = fn () => $this->delete(route('grp.models.stock-delivery.unbacked-costs.remove', [$stockDelivery->id]));
 
     $this->get(route('grp.org.procurement.stock_deliveries.show', [$this->organisation->slug, $stockDelivery->slug]))
-        ->assertInertia(fn (AssertableInertia $page) => $page->where('box_stats.third_block.remove_unbacked_costs_route.name', 'grp.models.stock-delivery.unbacked-costs.remove'));
+        ->assertInertia(fn (AssertableInertia $page) => $page->where('box_stats.third_block.remove_unbacked_costs_route.name', 'grp.models.stock-delivery.unbacked-costs.remove')->where('box_stats.third_block.costs_include_agent_charges', false));
 
     $remove()->assertSessionHasNoErrors();
 
@@ -2910,6 +2916,9 @@ test('document checks find amounts and delivery numbers the way documents print 
         ->and($checks::mentions('AWChina-92-VAL26036', $invoice))->toBeFalse()
         ->and($checks::mentions('PO-1234', 'Your order PO 1234 of May'))->toBeTrue()
         ->and($checks::mentions('PO-1234', 'Your order PO-12345 of May'))->toBeFalse()
+        ->and($checks::mentions('Brenntag-00035', 'C690 | 26.00716-00035.015-ID-GB | JP'))->toBeFalse()
+        ->and($checks::mentions('Brenntag-00035', 'Your order Brenntag 00035'))->toBeTrue()
+        ->and($checks::mentions('0000228359', 'Ref 0000228359'))->toBeTrue()
         ->and($checks::mentions('Spring', $invoice))->toBeNull()
         ->and($checks::mentions('2026-10', 'Invoice date 2026-10-13'))->toBeNull()
         ->and($checks::amountInText(12, 'Weight 12,000 kg'))->toBeFalse()
@@ -5021,7 +5030,7 @@ test('an agent has one page per supplier with an organisation selector, and the 
 
     $productRows = $this->get(route('grp.org.agent.org_suppliers.show.supplier_products.index', [$agentOrganisation->slug, $supplier->slug]))
         ->assertOk()->viewData('page')['props']['index']['data'];
-    expect(collect($productRows)->pluck('organisation_code')->unique()->sort()->values()->all())
+    expect(collect($productRows)->pluck('buying_organisations')->flatten(1)->pluck('code')->unique()->sort()->values()->all())
         ->toBe(OrgSupplierProduct::whereIn('org_supplier_id', OrgSupplier::where('supplier_id', $supplier->id)->select('id'))->with('organisation')->get()->pluck('organisation.code')->unique()->sort()->values()->all());
 
     $editLabels = fn () => collect($this->get(route('grp.org.agent.org_suppliers.edit', [$agentOrganisation->slug, $supplier->slug]).'?organisation='.$otherBuyer->slug)

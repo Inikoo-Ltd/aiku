@@ -42,7 +42,9 @@ use App\Actions\Iris\CaptureTrafficSource;
 use App\Actions\CRM\TrafficSource\StoreTrafficSourceCost;
 use App\Actions\CRM\TrafficSource\UI\IndexTrafficSources;
 use App\Actions\CRM\TrafficSourceCampaign\UI\IndexGoogleAdsCampaigns;
+use App\Enums\CRM\TrafficSource\GoogleAdsCampaignStateEnum;
 use App\Actions\CRM\TrafficSourceCampaign\UI\IndexGoogleAdsOrders;
+use App\Actions\CRM\TrafficSourceCampaign\GoogleAds\RepairGoogleAdsGhostCampaigns;
 use App\Actions\CRM\TrafficSourceCampaign\UI\ShowGoogleAdsCampaign;
 use App\Actions\CRM\TrafficSource\UI\TrafficSourceTabsEnum;
 use App\Actions\Catalogue\Shop\StoreShop;
@@ -2114,6 +2116,75 @@ describe('traffic source costs', function () {
         expect($row->name)->toBe('Spring Sale');
         expect($row->status)->toBe('ENABLED');
         expect((float) $row->spend)->toBe(10.0);
+    });
+
+    it('lists only active Google Ads campaigns unless asked for other statuses', function () {
+        $campaigns = collect([
+            'serving'   => ['status' => 'ENABLED', 'primary_status' => 'ELIGIBLE'],
+            'limited'   => ['status' => 'ENABLED', 'primary_status' => 'LIMITED'],
+            'paused'    => ['status' => 'PAUSED', 'primary_status' => 'PAUSED'],
+            'ended'     => ['status' => 'ENABLED', 'primary_status' => 'ENDED'],
+            'removed'   => ['status' => 'REMOVED'],
+            'unread'    => [],
+        ])->map(fn (array $data, string $name) => TrafficSourceCampaign::create([
+            'traffic_source_id' => $this->trafficSource->id,
+            'reference'         => 'ref-'.uniqid(),
+            'name'              => 'Status '.$name,
+            'type'              => 'google-ads',
+            'data'              => $data,
+        ]));
+
+        $ghostReference = (string) random_int(10000000000, 99999999999);
+        $campaigns['ghost'] = TrafficSourceCampaign::create([
+            'traffic_source_id' => $this->trafficSource->id,
+            'reference'         => $ghostReference,
+            'name'              => $ghostReference,
+            'type'              => 'google-ads',
+        ]);
+
+        $spendingReference = (string) random_int(10000000000, 99999999999);
+        $campaigns['unnamed'] = TrafficSourceCampaign::create([
+            'traffic_source_id' => $this->trafficSource->id,
+            'reference'         => $spendingReference,
+            'name'              => $spendingReference,
+            'type'              => 'google-ads',
+        ]);
+
+        StoreTrafficSourceCost::run($this->trafficSource, [
+            'date'                       => now()->subDays(1)->toDateString(),
+            'source_amount'              => 5.00,
+            'source_currency_id'         => $this->currency->id,
+            'traffic_source_campaign_id' => $campaigns['unnamed']->id,
+        ]);
+
+        $campaigns['draft'] = TrafficSourceCampaign::create([
+            'traffic_source_id' => $this->trafficSource->id,
+            'reference'         => 'ref-'.uniqid(),
+            'name'              => 'Status draft',
+            'type'              => 'google-ads',
+            'state'             => GoogleAdsCampaignStateEnum::IN_PROCESS,
+            'data'              => [],
+        ]);
+
+        fakeCurrentRoute();
+
+        $listed = fn () => IndexGoogleAdsCampaigns::make()->handle($this->shop)->pluck('id')
+            ->intersect($campaigns->pluck('id'))
+            ->map(fn (int $id) => $campaigns->search(fn ($campaign) => $campaign->id === $id))
+            ->sort()->values()->all();
+
+        expect($listed())->toBe(['limited', 'serving', 'unnamed', 'unread']);
+
+        request()->merge(['elements' => ['status' => 'paused,ended']]);
+        expect($listed())->toBe(['ended', 'paused', 'removed']);
+
+        request()->merge(['elements' => ['status' => 'in_process']]);
+        expect($listed())->toBe(['draft']);
+
+        request()->merge(['elements' => ['status' => 'active,paused,ended,in_process']]);
+        expect($listed())->toHaveCount(8)->not->toContain('ghost');
+
+        request()->offsetUnset('elements');
     });
 
     it('shows a Google Ads campaign with its spend', function () {
@@ -5178,6 +5249,17 @@ describe('serving an info website on its own domain', function () {
             ->and($response->headers->has('Set-Cookie'))->toBeFalse();
     });
 
+    it('loads the Elfsight platform script once, only on pages with an Elfsight widget', function () {
+        $this->staticWebsite->webpages()->where('path', '/our-story')->update(['html' => '<!DOCTYPE html><html><head><title>Our story</title></head><body><h1>How it started</h1>'
+            .'<div class="elfsight-app-38e4796d-6f09-4e6c-9a6f-89ca8c59d9ef" data-elfsight-app-lazy></div><div class="elfsight-app-11111111-2222-3333-4444-555555555555"></div></body></html>']);
+
+        $story = Pest\Laravel\get($this->www.'/our-story')->assertOk()->getContent();
+        $home  = Pest\Laravel\get($this->www.'/')->assertOk()->getContent();
+
+        expect(substr_count($story, '<script src="https://elfsightcdn.com/platform.js" async></script>'))->toBe(1)
+            ->and($home)->not->toContain('elfsightcdn.com');
+    });
+
     it('sends the bare domain to the www address, keeping the path and query', function () {
         Pest\Laravel\get('https://'.$this->staticWebsite->domain.'/our-story?ref=old')
             ->assertStatus(301)
@@ -5205,6 +5287,32 @@ describe('serving an info website on its own domain', function () {
         Pest\Laravel\get($this->www.'/sitemap.xml')->assertOk()
             ->assertSee('<loc>'.$this->www.'/</loc>', false)
             ->assertSee('<loc>'.$this->www.'/our-story</loc>', false);
+    });
+
+    it('records whether the live domain shows the pages in Aiku or another website', function () {
+        $www = 'https://www.'.$this->staticWebsite->domain.'/';
+
+        Illuminate\Support\Facades\Http::fake([$www => Illuminate\Support\Facades\Http::sequence()
+            ->push('<h1>Welcome home</h1>', 200, ['X-AIKU-STATIC-WEBSITE' => '1'])
+            ->push('<h1>Old host</h1>', 200, ['Server' => 'Squarespace'])
+            ->pushFailedConnection()]);
+        App\Actions\Web\StaticWebsite\CheckStaticWebsiteLiveDomain::run($this->staticWebsite);
+        expect($this->staticWebsite->live_domain_status)->toBe(App\Enums\Web\StaticWebsite\StaticWebsiteLiveDomainStatusEnum::AIKU)
+            ->and($this->staticWebsite->live_domain_checked_at)->not->toBeNull()
+            ->and($this->staticWebsite->liveDomainWarning())->toBeNull();
+
+        App\Actions\Web\StaticWebsite\CheckStaticWebsiteLiveDomain::run($this->staticWebsite);
+        expect($this->staticWebsite->live_domain_status)->toBe(App\Enums\Web\StaticWebsite\StaticWebsiteLiveDomainStatusEnum::ELSEWHERE)
+            ->and($this->staticWebsite->liveDomainWarning())->toContain('still shows a website hosted somewhere else');
+
+        App\Actions\Web\StaticWebsite\CheckStaticWebsiteLiveDomain::run($this->staticWebsite);
+        expect($this->staticWebsite->live_domain_status)->toBe(App\Enums\Web\StaticWebsite\StaticWebsiteLiveDomainStatusEnum::UNREACHABLE);
+
+        Pest\Laravel\actingAs($this->user);
+        Pest\Laravel\get(route('grp.marketing.info_websites.index'))->assertOk()
+            ->assertInertia(fn (Inertia\Testing\AssertableInertia $page) => $page->where('data.data.0.live_domain_status', fn ($status) => in_array($status, ['aiku', 'elsewhere', 'unreachable', null], true)));
+        Pest\Laravel\get(route('grp.marketing.info_websites.show', [$this->staticWebsite->slug]))->assertOk()
+            ->assertInertia(fn (Inertia\Testing\AssertableInertia $page) => $page->where('live_domain_warning', $this->staticWebsite->liveDomainWarning()));
     });
 
     it('leaves the domain to the rest of Aiku while the info website is not live', function () {
@@ -5512,10 +5620,11 @@ describe('browsing and restoring an info website', function () {
             ->and($bans->where('host', 'http://varnish-a.test')->pluck('page')->sort()->values()->all())->toBe([
                 "$domain/",
                 "$domain/our%20story",
+                "$domain/our%20story/",
                 "$domain/robots.txt",
                 "$domain/sitemap.xml",
             ])
-            ->and($bans->where('host', 'http://varnish-b.test'))->toHaveCount(4);
+            ->and($bans->where('host', 'http://varnish-b.test'))->toHaveCount(5);
     });
 
     it('bans the pages a change makes stale from varnish once the change is committed', function () {
@@ -5540,13 +5649,13 @@ describe('browsing and restoring an info website', function () {
         expect($bans())->toBe([]);
 
         $story = $this->staticWebsite->webpages()->create(['path' => '/story', 'title' => 'Story', 'html' => '<p>Story</p>']);
-        expect($bans())->toBe(["$domain/sitemap.xml", "$domain/story"]);
+        expect($bans())->toBe(["$domain/sitemap.xml", "$domain/story", "$domain/story/"]);
 
         $story->update(['path' => '/our-story']);
-        expect($bans())->toBe(["$domain/our-story", "$domain/sitemap.xml", "$domain/story"]);
+        expect($bans())->toBe(["$domain/our-story", "$domain/our-story/", "$domain/sitemap.xml", "$domain/story", "$domain/story/"]);
 
         $story->delete();
-        expect($bans())->toBe(["$domain/our-story", "$domain/sitemap.xml"]);
+        expect($bans())->toBe(["$domain/our-story", "$domain/our-story/", "$domain/sitemap.xml"]);
 
         $this->header->update(['html' => '<nav>New menu</nav>']);
         expect($bans())->toBe(["$domain/", "$domain/robots.txt", "$domain/sitemap.xml"]);
@@ -5983,5 +6092,87 @@ describe('google ads profit', function () {
             ->and($orderA->campaign)->toBe('Spring Sale')
             ->and((float) $orderA->profit)->toEqualWithDelta(googleAdsOrderProfit($this->springOrderA, 4), 0.01)
             ->and((bool) $orderA->is_estimated)->toBeTrue();
+    });
+});
+
+describe('merging Google Ads ghost campaigns', function () {
+    beforeEach(function () {
+        resetMarketingFixtures();
+        Illuminate\Support\Facades\Queue::fake();
+
+        list(
+            $this->organisation,
+            $this->user,
+            $this->shop
+        ) = createOwnShop('ghost campaign merge');
+
+        $this->googleAds = createTrafficSource($this->shop, 'google-ads', 'Google Ads');
+
+        $campaign = fn (string $name, array $data = []) => TrafficSourceCampaign::create([
+            'traffic_source_id' => $this->googleAds->id,
+            'reference'         => (string) random_int(10000000000, 99999999999),
+            'name'              => $name,
+            'type'              => 'google-ads',
+            'data'              => $data,
+        ]);
+
+        $this->pmax   = $campaign('PMax | Best Selling Product', ['status' => 'ENABLED']);
+        $this->ghostA = $campaign('ghost a');
+        $this->ghostB = $campaign('ghost b');
+
+        $this->attribute = function (string $type, int $id, TrafficSourceCampaign $campaign, float $share, string $first, string $last): void {
+            DB::table('model_has_traffic_sources')->insert([
+                'model_type'                 => $type,
+                'model_id'                   => $id,
+                'traffic_source_id'          => $this->googleAds->id,
+                'traffic_source_campaign_id' => $campaign->id,
+                'share'                      => $share,
+                'first_touch_at'             => $first,
+                'last_touch_at'              => $last,
+                'created_at'                 => now(),
+                'updated_at'                 => now(),
+            ]);
+        };
+    });
+
+    it('folds attribution the target already has instead of failing on the unique key', function () {
+        ($this->attribute)('Order', 9000001, $this->ghostA, 0.5, '2026-11-10 10:00:00', '2026-11-12 10:00:00');
+        ($this->attribute)('Order', 9000001, $this->pmax, 0.5, '2026-11-11 10:00:00', '2026-11-11 10:00:00');
+        ($this->attribute)('Order', 9000002, $this->ghostA, 1, '2026-11-15 10:00:00', '2026-11-15 10:00:00');
+
+        $folded = RepairGoogleAdsGhostCampaigns::make()->merge($this->ghostA, $this->pmax);
+
+        $rows = DB::table('model_has_traffic_sources')->where('model_type', 'Order')->orderBy('model_id')->get();
+
+        expect($folded)->toBe(1)
+            ->and($rows)->toHaveCount(2)
+            ->and($rows->pluck('traffic_source_campaign_id')->unique()->all())->toBe([$this->pmax->id])
+            ->and((float) $rows[0]->share)->toBe(1.0)
+            ->and(Carbon::parse($rows[0]->first_touch_at)->toDateTimeString())->toBe('2026-11-10 10:00:00')
+            ->and(Carbon::parse($rows[0]->last_touch_at)->toDateTimeString())->toBe('2026-11-12 10:00:00')
+            ->and($this->ghostA->fresh()->merged_into_id)->toBe($this->pmax->id);
+    });
+
+    it('merges a second ghost into a campaign an earlier ghost already filled', function () {
+        ($this->attribute)('Order', 9000003, $this->ghostA, 0.5, '2026-11-10 10:00:00', '2026-11-10 10:00:00');
+        ($this->attribute)('Order', 9000003, $this->ghostB, 0.5, '2026-11-11 10:00:00', '2026-11-11 10:00:00');
+
+        RepairGoogleAdsGhostCampaigns::make()->merge($this->ghostA, $this->pmax);
+        RepairGoogleAdsGhostCampaigns::make()->merge($this->ghostB, $this->pmax);
+
+        $rows = DB::table('model_has_traffic_sources')->where('model_id', 9000003)->get();
+
+        expect($rows)->toHaveCount(1)
+            ->and($rows[0]->traffic_source_campaign_id)->toBe($this->pmax->id)
+            ->and((float) $rows[0]->share)->toBe(1.0)
+            ->and($this->ghostB->fresh()->merged_into_id)->toBe($this->pmax->id);
+    });
+
+    it('points ghosts merged into a ghost at the final campaign', function () {
+        $this->ghostB->update(['merged_into_id' => $this->ghostA->id]);
+
+        RepairGoogleAdsGhostCampaigns::make()->merge($this->ghostA, $this->pmax);
+
+        expect($this->ghostB->fresh()->merged_into_id)->toBe($this->pmax->id);
     });
 });

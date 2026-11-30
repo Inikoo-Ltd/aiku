@@ -327,8 +327,8 @@ class ShowStockDelivery extends OrgAction
                     : Inertia::optional(fn () => $this->getItems($stockDelivery)),
 
                 StockDeliveryTabsEnum::PENDING_ITEMS->value => $this->tab == StockDeliveryTabsEnum::PENDING_ITEMS->value ?
-                    fn () => StockDeliveryItemResource::collection(IndexStockDeliveryItems::run($stockDelivery, StockDeliveryTabsEnum::PENDING_ITEMS->value, stateFilter: $this->pendingItemStates()))
-                    : Inertia::optional(fn () => StockDeliveryItemResource::collection(IndexStockDeliveryItems::run($stockDelivery, StockDeliveryTabsEnum::PENDING_ITEMS->value, stateFilter: $this->pendingItemStates()))),
+                    fn () => StockDeliveryItemResource::collection(IndexStockDeliveryItems::run($stockDelivery, StockDeliveryTabsEnum::PENDING_ITEMS->value, stateFilter: IndexStockDeliveryItems::pendingItemStates()))
+                    : Inertia::optional(fn () => StockDeliveryItemResource::collection(IndexStockDeliveryItems::run($stockDelivery, StockDeliveryTabsEnum::PENDING_ITEMS->value, stateFilter: IndexStockDeliveryItems::pendingItemStates()))),
 
                 StockDeliveryTabsEnum::DONE_ITEMS->value => $this->tab == StockDeliveryTabsEnum::DONE_ITEMS->value ?
                     fn () => StockDeliveryItemResource::collection(IndexStockDeliveryItems::run($stockDelivery, StockDeliveryTabsEnum::DONE_ITEMS->value, stateFilter: $this->doneItemStates()))
@@ -916,6 +916,7 @@ class ShowStockDelivery extends OrgAction
                 'tax'          => $this->viewedByAgent ? null : $stockDelivery->cost_tax,
                 'total'        => $this->viewedByAgent ? null : $stockDelivery->cost_total,
                 'org_items'    => $stockDelivery->items()->sum('org_net_amount'),
+                'costs_include_agent_charges' => $stockDelivery->source_id || Arr::get($stockDelivery->data ?? [], ApplyAgentInvoiceCosting::APPLIED_AT),
                 'remove_unbacked_costs_route' => $this->canEdit && !$this->viewedByAgent && RemoveStockDeliveryUnbackedCosts::hasUnbackedCosts($stockDelivery) ? [
                     'name'       => 'grp.models.stock-delivery.unbacked-costs.remove',
                     'parameters' => [$stockDelivery->id],
@@ -1239,14 +1240,6 @@ class ShowStockDelivery extends OrgAction
         ]] : [];
     }
 
-    private function pendingItemStates(): array
-    {
-        return StockDeliveryItemStateEnum::valuesExcept([
-            StockDeliveryItemStateEnum::PLACED->value,
-            StockDeliveryItemStateEnum::CANCELLED->value,
-        ]);
-    }
-
     private function doneItemStates(): array
     {
         return [StockDeliveryItemStateEnum::PLACED->value, StockDeliveryItemStateEnum::CANCELLED->value];
@@ -1340,10 +1333,6 @@ class ShowStockDelivery extends OrgAction
 
         $agentInvoice = $costs->firstWhere('type', StockDeliveryCostTypeEnum::AGENT_INVOICE);
 
-        $applications  = $stockDelivery->depositApplications()->orderBy('id')->get();
-        $depositsTotal = (float) $applications->sum('amount');
-        $agentInvoiceAmount = (float) ($agentInvoice?->amount ?? 0);
-
         return [
             'is_costed'                  => $stockDelivery->is_costed,
             'is_partner'                 => $stockDelivery->parent_type === 'OrgPartner',
@@ -1381,7 +1370,6 @@ class ShowStockDelivery extends OrgAction
                 'parameters' => ['stockDelivery' => $stockDelivery->id],
                 'method'     => 'patch',
             ] : null,
-            'deposits'                    => $this->getDepositSettlement($stockDelivery, $applications, $agentInvoiceAmount, $depositsTotal),
             'partner_invoice'             => $this->getPartnerInvoice($stockDelivery),
         ];
     }
@@ -1446,44 +1434,6 @@ class ShowStockDelivery extends OrgAction
             'by'     => User::find(Arr::get($reopened, 'user_id'))?->contact_name,
             'reason' => Arr::get($reopened, 'reason'),
             'assignee' => User::find(Arr::get($reopened, 'assignee_id'))?->contact_name,
-        ];
-    }
-
-    private function getDepositSettlement(StockDelivery $stockDelivery, $applications, float $agentInvoiceAmount, float $depositsTotal): array
-    {
-        $availableDeposits = $stockDelivery->agent_id
-            ? \App\Models\SupplyChain\AspoDeposit::applicableToStockDelivery($stockDelivery)
-                ->where('state', 'paid_to_supplier')
-                ->get()
-                ->filter(fn ($deposit) => $deposit->unapplied_amount > 0)
-            : collect();
-
-        return [
-            'applied'            => $applications->map(fn ($application) => [
-                'id'     => $application->id,
-                'amount' => $application->amount,
-                'aspo_deposit_id' => $application->aspo_deposit_id,
-                'reference' => $application->aspoDeposit?->reference,
-                'deleteRoute' => $this->canEditPayments ? [
-                    'name'       => 'grp.models.stock-delivery-deposit-application.delete',
-                    'parameters' => ['stockDeliveryDepositApplication' => $application->id],
-                    'method'     => 'delete',
-                ] : null,
-            ])->all(),
-            'applied_total'      => $depositsTotal,
-            'agent_invoice_amount' => $agentInvoiceAmount,
-            'balance_due'        => $agentInvoiceAmount - $depositsTotal,
-            'available'          => $availableDeposits->map(fn ($deposit) => [
-                'id'                => $deposit->id,
-                'reference'         => $deposit->reference,
-                'unapplied_amount'  => $deposit->unapplied_amount,
-                'currency_code'     => $deposit->currency->code,
-            ])->values()->all(),
-            'applyRoute'         => [
-                'name'       => 'grp.models.stock-delivery.deposit.apply',
-                'parameters' => ['stockDelivery' => $stockDelivery->id],
-                'method'     => 'post',
-            ],
         ];
     }
 

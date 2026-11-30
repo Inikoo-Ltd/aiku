@@ -11,6 +11,7 @@ namespace App\Actions\Chat\ChatSession;
 use App\Actions\Helpers\AI\EmbedTexts;
 use App\Models\Catalogue\Shop;
 use App\Models\Chat\ChatReplyExample;
+use Carbon\CarbonInterface;
 use Lorisleiva\Actions\Concerns\AsAction;
 
 /**
@@ -31,7 +32,7 @@ class FindChatReplyExamples
 
     public const int RECENT_MONTHS = 18;
 
-    public function handle(Shop $shop, string $customerWrote, int $limit = self::LIMIT): ?array
+    public function handle(Shop $shop, string $customerWrote, int $limit = self::LIMIT, ?CarbonInterface $before = null): ?array
     {
         $customerWrote = trim($customerWrote);
         if ($customerWrote === '') {
@@ -45,7 +46,8 @@ class FindChatReplyExamples
 
         return ChatReplyExample::where('shop_id', $shop->id)
             ->whereNotNull('embedding')
-            ->where('replied_at', '>=', now()->subMonths(self::RECENT_MONTHS))
+            ->where('replied_at', '>=', ($before ?? now())->copy()->subMonths(self::RECENT_MONTHS))
+            ->when($before, fn ($query) => $query->where('replied_at', '<', $before))
             ->orderByVectorDistance('embedding', $vector)
             ->limit($limit)
             ->get(['customer_wrote', 'reply', 'replied_at'])

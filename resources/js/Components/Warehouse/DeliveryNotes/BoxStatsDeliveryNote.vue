@@ -355,8 +355,8 @@ const onDeleteParcel = (index: number) => {
     parcelsCopy.value.splice(index, 1)
 }
 const newParcel = () => (props.boxStats?.shop_type === 'dropshipping'
-    ? { weight: 1, dimensions: [5, 5, 5] }
-    : { weight: 1, dimensions: [null, null, null] })
+    ? { weight: null, dimensions: [5, 5, 5] }
+    : { weight: null, dimensions: [null, null, null] })
 
 const isDimensionsRequired = computed(() => props.boxStats?.shop_type !== 'dropshipping')
 const isDimensionMissing = (dimension) => isDimensionsRequired.value && !(Number(dimension) > 0)
@@ -479,9 +479,9 @@ function returnNoteRoute(returnDeliveryNote) {
                 <div class="space-y-0.5 pl-1">
                     <!-- Field: Order reference -->
                     <div v-if="boxStats?.order" class="flex items-center gap-x-1">
-                        <Link
-                            :href="route(boxStats?.order?.route?.name, boxStats?.order?.route?.parameters)"
-                            class="w-fit flex items-center gap-3 gap-x-1.5 primaryLink cursor-pointer">
+                        <component :is="boxStats?.order?.route ? Link : 'div'"
+                            :href="boxStats?.order?.route ? route(boxStats.order.route.name, boxStats.order.route.parameters) : undefined"
+                            class="w-fit flex items-center gap-3 gap-x-1.5" :class="boxStats?.order?.route ? 'primaryLink cursor-pointer' : ''">
                         <dt class="flex-none">
                             <FontAwesomeIcon icon='fal fa-shopping-cart' fixed-width aria-hidden='true'
                                 class="text-gray-500" />
@@ -489,14 +489,14 @@ function returnNoteRoute(returnDeliveryNote) {
                         <dd class="text-gray-500 " v-tooltip="ctrans('Order')">
                             {{ boxStats?.order?.reference }}
                         </dd>
-                        </Link>
+                        </component>
                         <CopyButton :text="boxStats?.order?.reference" />
                     </div>
                     <!-- Field: Reference Number -->
                     <div v-if="boxStats?.customer.reference" class="flex items-center gap-x-1">
-                        <Link as="a"
-                            :href="route(boxStats?.customer.route.name, boxStats?.customer.route.parameters)"
-                            class="pl-1 flex items-center w-fit flex-none gap-x-2 cursor-pointer secondaryLink">
+                        <component :is="boxStats?.customer.route ? Link : 'div'" :as="boxStats?.customer.route ? 'a' : undefined"
+                            :href="boxStats?.customer.route ? route(boxStats.customer.route.name, boxStats.customer.route.parameters) : undefined"
+                            class="pl-1 flex items-center w-fit flex-none gap-x-2" :class="boxStats?.customer.route ? 'cursor-pointer secondaryLink' : ''">
                         <dt v-tooltip="'Company name'" class="flex-none">
                             <FontAwesomeIcon icon="fal fa-id-card-alt" class="text-gray-400" fixed-width
                                 aria-hidden="true" />
@@ -504,7 +504,7 @@ function returnNoteRoute(returnDeliveryNote) {
                         <dd class="text-gray-500" v-tooltip="ctrans('Customer')">
                              {{ boxStats?.customer.name }} ({{ boxStats?.customer.reference }})
                         </dd>
-                        </Link>
+                        </component>
                         <CopyButton :text="`${boxStats?.customer.name} (${boxStats?.customer.reference})`" />
                     </div>
                     <!-- Field: Contact name -->
@@ -878,7 +878,7 @@ function returnNoteRoute(returnDeliveryNote) {
                                 <li v-for="(parcel, parcelIdx) in boxStats?.parcels" :key="parcelIdx"
                                     class="xtabular-nums">
                                     <span class="truncate">
-                                        {{ parcel.weight }} kg
+                                        {{ parcel.weight ? `${parcel.weight} kg` : ctrans('not weighed') }}
                                     </span>
 
                                     <span v-if="isParcelMissingDimensions(parcel)" class="text-red-500">
