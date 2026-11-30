@@ -706,7 +706,10 @@ test('a person asks for their DM words to be removed: a group administrator appr
     expect(DB::table('slack_erasure_requests')->find($now)->messages_erased)->toBe(2)
         ->and(\App\Models\Chat\SlackMessage::withTrashed()->where('slack_channel_id', $dm->id)->exists())->toBeFalse();
 
+    setPermissionsTeamId(null);
     $this->artisan('slack:erase-direct-words', ['person' => $annId, '--approved-by' => $clerk->username])->assertExitCode(1);
+    setPermissionsTeamId(null);
+    $this->artisan('slack:erase-direct-words', ['person' => $annId, '--approved-by' => $admin->username])->assertExitCode(0);
 });
 
 test('the same request covers their own words in Verba direct messages and group chats, translations, pictures and scheduled copies included; channels and record threads stay, and no Slack account is needed, INI-603', function () {
