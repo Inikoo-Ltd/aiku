@@ -30,7 +30,8 @@ curl -fsSL https://packagecloud.io/varnishcache/varnish80/gpgkey | gpg --dearmor
 echo "deb [signed-by=/etc/apt/keyrings/varnish.gpg] https://packagecloud.io/varnishcache/varnish80/ubuntu/ noble main" > /etc/apt/sources.list.d/varnish.list
 curl -fsSL https://download.docker.com/linux/ubuntu/gpg | gpg --dearmor --yes -o /etc/apt/keyrings/docker.gpg
 echo "deb [signed-by=/etc/apt/keyrings/docker.gpg] https://download.docker.com/linux/ubuntu noble stable" > /etc/apt/sources.list.d/docker.list
-add-apt-repository -y ppa:ondrej/php
+curl -fsSL https://packages.sury.org/php/apt.gpg -o /etc/apt/keyrings/sury-php.gpg
+echo "deb [signed-by=/etc/apt/keyrings/sury-php.gpg] https://packages.sury.org/php/ noble main" > /etc/apt/sources.list.d/php.list
 add-apt-repository -y ppa:vbernat/haproxy-3.0
 apt-get update
 
