@@ -27302,6 +27302,8 @@
     "Log in for full access": "Prihlásiť sa pre plný prístup",
     "The IČO has 6 to 8 digits.": "IČO má 6 až 8 číslic.",
     "Please fill in your IČO.": "Vyplňte, prosím, svoje IČO.",
+    "Please fill in your DIČ.": "Vyplňte, prosím, svoje DIČ.",
+    "Thank you, we have received your details. The register could not confirm them, so we will check them before we change your account. If there is a mistake, correct it and save again.": "Ďakujeme, vaše údaje sme dostali. Register ich nepotvrdil, preto ich pred zmenou vášho účtu skontrolujeme. Ak je v nich chyba, opravte ju a uložte znova.",
     "This IČO is not in the Finančná správa register. Please check it, or log in to your account to change it.": "Toto IČO nie je v registri Finančnej správy. Skontrolujte ho, prosím, alebo sa prihláste do svojho účtu a zmeňte ho.",
     "The register has this IČO under another name. Please log in to your account to change your details.": "Register má toto IČO vedené pod iným názvom. Ak chcete zmeniť svoje údaje, prihláste sa do svojho účtu.",
     "This DIČ is not the one the register has for your IČO.": "Toto DIČ nie je to, ktoré má register pre vaše IČO.",

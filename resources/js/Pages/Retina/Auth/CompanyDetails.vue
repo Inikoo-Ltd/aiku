@@ -22,7 +22,8 @@ const props = defineProps<{
     save_url: string
     login_url: string
     saved: boolean
-    labels: Record<"intro" | "saved" | "company" | "address" | "no_vat_payer" | "cannot_check" | "save" | "change_held" | "log_in", string>
+    sent_for_check: boolean
+    labels: Record<"intro" | "saved" | "sent_for_check" | "company" | "address" | "no_vat_payer" | "cannot_check" | "save" | "change_held" | "log_in", string>
 }>()
 
 const form = useForm({ ico: "", dic: "", vat_number: "" })
@@ -35,7 +36,7 @@ const fields = computed(() => [
 
 const hasMissing = computed(() => fields.value.some((field) => !field.held))
 
-const submit = () => form.post(props.save_url, { preserveScroll: true, onSuccess: () => form.reset() })
+const submit = () => form.post(props.save_url, { preserveScroll: true, onSuccess: () => props.saved && form.reset() })
 </script>
 
 <template>
@@ -45,9 +46,9 @@ const submit = () => form.post(props.save_url, { preserveScroll: true, onSuccess
         <h1 class="text-xl font-semibold text-gray-900">{{ title }}</h1>
         <p class="mt-2 text-sm text-gray-600">{{ labels.intro }}</p>
 
-        <div v-if="saved" class="mt-6 flex items-center gap-2 rounded border border-green-200 bg-green-50 px-3 py-2 text-sm text-green-700">
+        <div v-if="saved || sent_for_check" class="mt-6 flex items-center gap-2 rounded border border-green-200 bg-green-50 px-3 py-2 text-sm text-green-700">
             <FontAwesomeIcon icon="fal fa-check-circle" fixed-width aria-hidden="true" />
-            {{ labels.saved }}
+            {{ saved ? labels.saved : labels.sent_for_check }}
         </div>
 
         <dl class="mt-6 divide-y divide-gray-100 rounded border border-gray-200 text-sm">
@@ -91,7 +92,7 @@ const submit = () => form.post(props.save_url, { preserveScroll: true, onSuccess
                 :label="labels.save"
                 :loading="form.processing"
                 :disabled="!can_check"
-                @click="submit"
+                nativeType="submit"
             />
         </form>
 
