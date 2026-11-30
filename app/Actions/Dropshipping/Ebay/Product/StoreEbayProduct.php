@@ -36,6 +36,8 @@ class StoreEbayProduct extends RetinaAction
 
     private const int MAX_MISSING_ASPECT_ATTEMPTS = 6;
 
+    private const float FALLBACK_DIMENSION_IN_CM = 0.5;
+
     /**
      * @throws \Exception
      */
@@ -196,15 +198,6 @@ class StoreEbayProduct extends RetinaAction
                 ];
             }
 
-            $height = Arr::get($product->marketing_dimensions, 'h');
-            $h = in_array($height, [null, 0]) ? 0.5 : $height;
-
-            $length = Arr::get($product->marketing_dimensions, 'l');
-            $l = in_array($length, [null, 0]) ? 0.5 : $length;
-
-            $width = Arr::get($product->marketing_dimensions, 'w');
-            $w = in_array($width, [null, 0]) ? 0.5 : $width;
-
             $availableQuantity = $product->available_quantity;
 
             if ($availableQuantity < 1) {
@@ -235,12 +228,7 @@ class StoreEbayProduct extends RetinaAction
                 ],
                 'condition' => 'NEW',
                 'packageWeightAndSize' => [
-                    'dimensions' => [
-                        'height' => $h,
-                        'length' => $l,
-                        'unit' => 'CENTIMETER',
-                        'width' => $w,
-                    ],
+                    'dimensions' => self::packageDimensions($product),
                     'weight' => [
                         'unit' => 'KILOGRAM',
                         'value' => ($product->gross_weight ?: $product->marketing_weight ?: 100) / 1000
@@ -581,5 +569,28 @@ class StoreEbayProduct extends RetinaAction
         }
 
         return [$publishedOffer, $inventoryItem];
+    }
+
+    /**
+     * Marketing dimensions are held in metres, eBay reads the package in centimetres.
+     *
+     * @return array{height: float, length: float, unit: string, width: float}
+     */
+    public static function packageDimensions(Product $product): array
+    {
+        $centimetres = function (string $dimension) use ($product): float {
+            $value = Arr::get($product->marketing_dimensions, $dimension);
+
+            return is_numeric($value) && (float) $value > 0
+                ? round((float) $value * 100, 2)
+                : self::FALLBACK_DIMENSION_IN_CM;
+        };
+
+        return [
+            'height' => $centimetres('h'),
+            'length' => $centimetres('l'),
+            'unit'   => 'CENTIMETER',
+            'width'  => $centimetres('w'),
+        ];
     }
 }

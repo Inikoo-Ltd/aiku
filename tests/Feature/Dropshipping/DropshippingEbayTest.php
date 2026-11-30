@@ -945,6 +945,23 @@ test('uploading a product creates the inventory item, the offer and publishes it
     sentEbayRequest('POST', '/sell/inventory/v1/offer/offer-new/publish');
 });
 
+test('uploading sends the metre marketing dimensions as a package in centimetres, with half a centimetre for a missing side', function (array $dimensions, array $package) {
+    $ebayUser  = ebayChannel($this);
+    $portfolio = StorePortfolio::make()->action($ebayUser->customerSalesChannel, $this->product, []);
+    $this->product->updateQuietly(['marketing_dimensions' => $dimensions]);
+
+    fakeEbay($this, ebayCatalogueRoutes() + ['/sell/inventory/v1/offer' => ebayOfferRoutes()]);
+
+    $portfolio = StoreEbayProduct::run($ebayUser, $portfolio->refresh())->refresh();
+
+    $inventoryItem = sentEbayRequest('PUT', '/sell/inventory/v1/inventory_item/'.$portfolio->sku)->data();
+    expect($inventoryItem['packageWeightAndSize']['dimensions'])->toEqual($package + ['unit' => 'CENTIMETER']);
+})->with([
+    'shown in millimetres' => [['l' => 0.2, 'w' => 0.29, 'h' => 0.023, 'type' => 'rectangular', 'units' => 'mm'], ['length' => 20, 'width' => 29, 'height' => 2.3]],
+    'zero and absent side' => [['l' => 0.3, 'h' => 0, 'type' => 'sheet', 'units' => 'cm'], ['length' => 30, 'width' => 0.5, 'height' => 0.5]],
+    'no dimensions'        => [[], ['length' => 0.5, 'width' => 0.5, 'height' => 0.5]],
+]);
+
 test('uploading as draft stores the offer id without publishing', function () {
     $ebayUser = ebayChannel($this);
     $ebayUser->customerSalesChannel->update(['settings' => ['upload_as_draft' => true]]);
