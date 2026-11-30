@@ -13,6 +13,7 @@ use App\Actions\Dispatching\CrossDispatch\RaiseCrossDispatchDeliveryNote;
 use App\Actions\Dispatching\CrossDispatch\ResolveCrossDispatch;
 use App\Actions\Dispatching\DeliveryNote\UpdateDeliveryNoteDeliveryAddress;
 use App\Actions\Dispatching\DeliveryNote\UpdateState\CancelDeliveryNote;
+use App\Actions\Dispatching\Shipment\StoreShipment;
 use App\Actions\OrgAction;
 use App\Actions\Traits\Authorisations\Ordering\WithOrderingEditAuthorisation;
 use App\Enums\Catalogue\Shop\ShopTypeEnum;
@@ -52,8 +53,34 @@ class MoveOrderToWarehouse extends OrgAction
      */
     public function handle(Order $order, Organisation $target, ?User $user = null): DeliveryNote
     {
-        return DB::transaction(function () use ($order, $target, $user) {
-            $noteIds = $this->liveNotes($order)->pluck('id');
+        $liveNotes = $this->liveNotes($order);
+        $locks     = [];
+
+        try {
+            foreach ($liveNotes as $liveNote) {
+                $lock = StoreShipment::lockFor($liveNote);
+                if (!$lock->get()) {
+                    throw ResolveCrossDispatch::refusal([['reason' => CrossDispatchRefusalEnum::SHIPMENT_EXISTS->value]]);
+                }
+                $locks[] = $lock;
+            }
+
+            return $this->move($order, $target, $user, $liveNotes->pluck('id'));
+        } finally {
+            foreach ($locks as $lock) {
+                $lock->release();
+            }
+        }
+    }
+
+    /**
+     * @param  Collection<int, int>  $noteIds
+     *
+     * @throws \Throwable
+     */
+    private function move(Order $order, Organisation $target, ?User $user, Collection $noteIds): DeliveryNote
+    {
+        return DB::transaction(function () use ($order, $target, $user, $noteIds) {
             DeliveryNote::whereIn('id', $noteIds)->orderBy('id')->lockForUpdate()->get();
             DeliveryNoteItem::whereIn('delivery_note_id', $noteIds)->orderBy('id')->lockForUpdate()->get();
             $order = Order::lockForUpdate()->findOrFail($order->id);
@@ -117,7 +144,8 @@ class MoveOrderToWarehouse extends OrgAction
             $targets = Organisation::whereIn('id', array_keys(GetCrossDispatchCoverage::run($order)))
                 ->where('id', '!=', $crossNote?->organisation_id ?? 0)
                 ->orderBy('id')
-                ->get();
+                ->get()
+                ->reject(fn (Organisation $organisation) => $notes->contains(fn (DeliveryNote $note) => $this->crossesForbiddenBorder($order->organisation_id, $organisation, $note->deliveryAddress?->country_code)));
             $moves = collect($crossNote ? [$order->organisation] : [])->concat($targets)->map(fn (Organisation $organisation) => [
                 'name'  => $organisation->name,
                 'home'  => $organisation->id === $order->organisation_id,
@@ -149,12 +177,12 @@ class MoveOrderToWarehouse extends OrgAction
         return match (true) {
             $order->shop->type !== ShopTypeEnum::DROPSHIPPING => CrossDispatchRefusalEnum::NOT_DROPSHIPPING,
             $notes->contains(fn (DeliveryNote $note) => $note->type === DeliveryNoteTypeEnum::REPLACEMENT) => CrossDispatchRefusalEnum::REPLACEMENT,
+            $notes->count() === 1 && !in_array($note->state, [DeliveryNoteStateEnum::UNASSIGNED, DeliveryNoteStateEnum::QUEUED], true) => CrossDispatchRefusalEnum::PICKED,
             $notes->count() > 1,
             $order->isLockedInAurora(),
             $order->state !== ($note ? OrderStateEnum::IN_WAREHOUSE : OrderStateEnum::SUBMITTED) => CrossDispatchRefusalEnum::ORDER_STATE,
             !$note && (Arr::has($order->data ?? [], SendOrderToWarehouse::OTHER_WAREHOUSE_HOLD) || SendOrderToWarehouse::make()->officeHoldReason($order)) => CrossDispatchRefusalEnum::ORDER_HELD,
             !$note => null,
-            !in_array($note->state, [DeliveryNoteStateEnum::UNASSIGNED, DeliveryNoteStateEnum::QUEUED], true),
             $note->pickings()->exists(),
             $note->deliveryNoteItems()->where(fn ($query) => $query->where('quantity_picked', '>', 0)->orWhere('quantity_waiting_warehouse', '>', 0)->orWhere('quantity_waiting_crm', '>', 0))->exists() => CrossDispatchRefusalEnum::PICKED,
             $note->shipments()->exists() => CrossDispatchRefusalEnum::SHIPMENT_EXISTS,
@@ -176,13 +204,18 @@ class MoveOrderToWarehouse extends OrgAction
 
         if (
             $to->isCrossDispatch()
-            && ResolveCrossDispatch::crossesCustomsBorderBetween(ResolveCrossDispatch::warehouseCountryCode($to->organisation), $to->deliveryAddress?->country_code)
-            && !ResolveCrossDispatch::direction($to->shop->organisation_id, $to->organisation_id)?->crossDispatchSettings()['allow_customs_crossing']
+            && $this->crossesForbiddenBorder($to->shop->organisation_id, $to->organisation, $to->deliveryAddress?->country_code)
         ) {
             throw ResolveCrossDispatch::refusal([['reason' => CrossDispatchRefusalEnum::CUSTOMS_CROSSING->value]]);
         }
 
         $to->update($from->only(self::CARRIED_FIELDS));
+    }
+
+    private function crossesForbiddenBorder(int $orderingOrganisationId, Organisation $dispatcher, ?string $countryCode): bool
+    {
+        return ResolveCrossDispatch::crossesCustomsBorderBetween(ResolveCrossDispatch::warehouseCountryCode($dispatcher), $countryCode)
+            && !ResolveCrossDispatch::direction($orderingOrganisationId, $dispatcher->id)?->crossDispatchSettings()['allow_customs_crossing'];
     }
 
     /**
@@ -209,6 +242,7 @@ class MoveOrderToWarehouse extends OrgAction
             'order_held'        => __('This order is on hold.'),
             'not_enough_stock'  => __('There is not enough stock there.'),
             'same_organisation' => __('This order is already there.'),
+            'customs_crossing'  => __('The delivery address is across a customs border from there.'),
             default             => __('This order can not be moved.'),
         };
     }

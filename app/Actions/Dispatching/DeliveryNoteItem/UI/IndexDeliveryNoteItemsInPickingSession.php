@@ -8,6 +8,7 @@
 
 namespace App\Actions\Dispatching\DeliveryNoteItem\UI;
 
+use App\Enums\Dispatching\DeliveryNote\DeliveryNoteStateEnum;
 use App\Actions\OrgAction;
 use App\Enums\Dispatching\PickingSession\PickingSessionStateEnum;
 use App\InertiaTable\InertiaTable;
@@ -70,6 +71,7 @@ class IndexDeliveryNoteItemsInPickingSession extends OrgAction
         ]);
 
         $query->where('delivery_note_items.quantity_required', '>', 0);
+        $query->where('delivery_notes.state', '!=', DeliveryNoteStateEnum::CANCELLED->value);
 
         return $query
             ->allowedSorts(['id', 'org_stock_name', 'org_stock_code', 'quantity_required', 'quantity_picked', 'quantity_packed', 'state'])

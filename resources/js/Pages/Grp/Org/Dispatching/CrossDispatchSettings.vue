@@ -146,17 +146,17 @@ function save() {
 	<Table :resource="data" class="mt-4">
 		<template #cell(origin_name)="{ item: direction }">
 			<span :class="direction.is_origin ? 'font-medium' : ''">{{ direction.origin_name }}</span>
-			<span v-if="direction.is_origin" class="ml-1 text-xs text-gray-500">({{ ctrans("us") }})</span>
+			<span v-if="direction.is_origin" class="ml-1 text-xs text-gray-500">({{ ctrans("this company") }})</span>
 		</template>
 
 		<template #cell(dispatcher_name)="{ item: direction }">
 			<span :class="direction.is_origin ? '' : 'font-medium'">{{ direction.dispatcher_name }}</span>
-			<span v-if="!direction.is_origin" class="ml-1 text-xs text-gray-500">({{ ctrans("us") }})</span>
+			<span v-if="!direction.is_origin" class="ml-1 text-xs text-gray-500">({{ ctrans("this company") }})</span>
 		</template>
 
 		<template #cell(is_on)="{ item: direction }">
 			<span class="whitespace-nowrap rounded px-2 py-0.5 text-xs font-medium" :class="direction.is_on ? 'bg-green-50 text-green-700' : 'bg-gray-100 text-gray-600'">
-				{{ direction.is_on ? ctrans("On") : ctrans("Off") }}
+				{{ direction.is_on ? ctrans("Switched on") : ctrans("Switched off") }}
 			</span>
 			<div class="mt-1 whitespace-nowrap text-xs">
 				<span v-if="direction.switch_request" class="text-gray-600">{{ ctrans("Asked: :ticket", { ticket: direction.switch_request }) }}</span>

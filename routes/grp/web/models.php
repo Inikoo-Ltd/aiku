@@ -86,6 +86,7 @@ use App\Actions\SupplyChain\SupplierPayment\DeleteSupplierPayment;
 use App\Actions\SupplyChain\SupplierPayment\StoreSupplierPayment;
 use App\Actions\Accounting\CreditTransaction\DecreaseCreditTransactionCustomer;
 use App\Actions\Accounting\Payment\RefundCustomerBalanceByApi;
+use App\Http\Middleware\EnsureDeliveryNoteNotCancelled;
 use App\Http\Middleware\EnsureNotHandledInAurora;
 use App\Actions\Accounting\CreditTransaction\IncreaseCreditTransactionCustomer;
 use App\Actions\Accounting\CreditTransaction\StoreCreditTransaction;
@@ -2501,10 +2502,10 @@ Route::patch('master-variant/{masterVariant:id}/reorder-products', UpdateMasterV
 Route::patch('variant/{variant:id}', UpdateVariant::class)->name('variant.update');
 Route::patch('variant/{variant:id}/reorder-products', UpdateVariantProductOrder::class)->name('variant.reorder_products');
 
-Route::patch('delivery-note-item/{deliveryNoteItem:id}', UpdateDeliveryNoteItem::class)->name('delivery_note_item.update')->middleware(EnsureNotHandledInAurora::class);
-Route::patch('delivery-note-item/{deliveryNoteItem:id}/apply-new-composition', ApplyNewCompositionToDeliveryNoteItem::class)->name('delivery_note_item.apply_new_composition')->middleware(EnsureNotHandledInAurora::class);
-Route::patch('delivery-note-item/{deliveryNoteItem:id}/store-packing', UpdateDeliveryNoteItemPacking::class)->name('delivery_note_item.packing.store')->middleware(EnsureNotHandledInAurora::class);
-Route::delete('delivery-note-item/{deliveryNoteItem:id}/unpack-packing', UpdateDeliveryNoteItemUnpack::class)->name('delivery_note_item.packing.delete')->middleware(EnsureNotHandledInAurora::class);
+Route::patch('delivery-note-item/{deliveryNoteItem:id}', UpdateDeliveryNoteItem::class)->name('delivery_note_item.update')->middleware([EnsureNotHandledInAurora::class, EnsureDeliveryNoteNotCancelled::class]);
+Route::patch('delivery-note-item/{deliveryNoteItem:id}/apply-new-composition', ApplyNewCompositionToDeliveryNoteItem::class)->name('delivery_note_item.apply_new_composition')->middleware([EnsureNotHandledInAurora::class, EnsureDeliveryNoteNotCancelled::class]);
+Route::patch('delivery-note-item/{deliveryNoteItem:id}/store-packing', UpdateDeliveryNoteItemPacking::class)->name('delivery_note_item.packing.store')->middleware([EnsureNotHandledInAurora::class, EnsureDeliveryNoteNotCancelled::class]);
+Route::delete('delivery-note-item/{deliveryNoteItem:id}/unpack-packing', UpdateDeliveryNoteItemUnpack::class)->name('delivery_note_item.packing.delete')->middleware([EnsureNotHandledInAurora::class, EnsureDeliveryNoteNotCancelled::class]);
 
 Route::name('clocking-machine.')->prefix('clocking-machine')->group(function () {
     Route::post('{clockingMachine}/qr/generate', GenerateClockingMachineQrCode::class)->name('qr.generate');

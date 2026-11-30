@@ -12,6 +12,7 @@ use App\Actions\Dispatching\DeliveryNote\UpdateState\AutoFinishWaitingDeliveryNo
 use App\Actions\Dispatching\DeliveryNoteItem\CalculateDeliveryNoteItemTotalPicked;
 use App\Actions\Inventory\OrgStockMovement\StoreOrgStockMovement;
 use App\Actions\OrgAction;
+use App\Enums\Dispatching\DeliveryNote\DeliveryNoteStateEnum;
 use App\Enums\Dispatching\Picking\PickingNotPickedReasonEnum;
 use App\Enums\Dispatching\Picking\PickingEngineEnum;
 use App\Enums\Dispatching\Picking\PickingTypeEnum;
@@ -22,6 +23,7 @@ use App\Models\Inventory\LocationOrgStock;
 use App\Models\SysAdmin\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Lorisleiva\Actions\ActionRequest;
 use App\Actions\Audits\DispatchSimpleAudit;
 use App\Actions\Dispatching\Picking\Traits\AutoIgnoreZeroQuantityItems;
@@ -83,6 +85,10 @@ class StorePicking extends OrgAction
          */
         $picking = DB::transaction(function () use (&$deliveryNoteItem, $locationOrgStock, $modelData, $type) {
             $deliveryNoteItem = DeliveryNoteItem::lockForUpdate()->find($deliveryNoteItem->id);
+
+            if ($deliveryNoteItem->deliveryNote->state === DeliveryNoteStateEnum::CANCELLED) {
+                throw ValidationException::withMessages(['message' => __('This delivery note has just been cancelled.')]);
+            }
 
             if (in_array($type, [PickingTypeEnum::PICK, PickingTypeEnum::MAGIC_PICK], true)) {
                 /*

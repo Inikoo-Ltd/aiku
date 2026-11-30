@@ -34,6 +34,7 @@ class DispatchDeliveryNote extends OrgAction
     use HasDeliveryNoteHydrators;
     use WithUnprintedLeafletsGuard;
     use WithAlreadyDispatchedGuard;
+    use WithCancelledMeanwhileGuard;
 
     /**
      * @throws \Throwable
@@ -57,6 +58,10 @@ class DispatchDeliveryNote extends OrgAction
                 $alreadyDispatched = true;
 
                 return $deliveryNote->refresh();
+            }
+
+            if (!$repair) {
+                $this->ensureNotCancelledMeanwhile($deliveryNote);
             }
 
             data_set($modelData, 'dispatched_at', $dispatchedAt);

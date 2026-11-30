@@ -43,6 +43,7 @@ class UpdateDeliveryNoteStatePacked extends OrgAction
     use WithDeliveryNoteWorkAuthorisation;
     use WithActionUpdate;
     use HasDeliveryNoteHydrators;
+    use WithCancelledMeanwhileGuard;
     use WithUnprintedLeafletsGuard;
 
     private DeliveryNote $deliveryNote;
@@ -87,6 +88,8 @@ class UpdateDeliveryNoteStatePacked extends OrgAction
 
 
         $deliveryNote = DB::transaction(function () use ($deliveryNote, $modelData, $returnsToFinalised) {
+            $this->ensureNotCancelledMeanwhile($deliveryNote);
+
             $notFullyPacked = $deliveryNote->deliveryNoteItems->reject(
                 fn ($item) => UpdateDeliveryNoteItemPacking::isFullyPacked($item)
             );

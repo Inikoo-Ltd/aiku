@@ -217,6 +217,7 @@ class PickPickingSessionItemByScan extends OrgAction
     protected function loadDeliveryNoteItems(PickingSession $pickingSession): Collection
     {
         return $pickingSession->deliveryNotesItems()
+            ->whereRelation('deliveryNote', 'state', '!=', DeliveryNoteStateEnum::CANCELLED)
             ->with(['orgStock', 'shop', 'deliveryNote'])
             ->get();
     }

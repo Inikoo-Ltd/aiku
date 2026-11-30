@@ -24,6 +24,7 @@ class UpdateDeliveryNoteStateToPicked extends OrgAction
 {
     use WithActionUpdate;
     use HasDeliveryNoteHydrators;
+    use WithCancelledMeanwhileGuard;
 
 
     /**
@@ -77,7 +78,8 @@ class UpdateDeliveryNoteStateToPicked extends OrgAction
              * on the order again, and handing the hydrators an old state that has already been
              * counted away.
              */
-            $currentState = DeliveryNote::whereKey($deliveryNote->id)->lockForUpdate()->value('state');
+            $this->ensureNotCancelledMeanwhile($deliveryNote);
+            $currentState = DeliveryNote::whereKey($deliveryNote->id)->value('state');
 
             if ($currentState === DeliveryNoteStateEnum::PICKED) {
                 return $deliveryNote->refresh();

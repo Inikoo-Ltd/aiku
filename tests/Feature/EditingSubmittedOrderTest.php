@@ -1492,6 +1492,81 @@ test('staff move a whole order to another company\'s warehouse and bring it back
         ->and($live($order)->sole()->id)->toBe($crossNote->id);
 });
 
+test('a cancelled delivery note is never worked on again from an old page, an old record or a picking session, and can still be put back', function () {
+    $states = '\App\Actions\Dispatching\DeliveryNote\UpdateState\\';
+    $find   = fn ($note) => \App\Models\Dispatching\DeliveryNote::find($note->id);
+
+    [$order, $dispatcher] = crossDispatchOrder($this, 10);
+    $order->fresh()->update(['is_shipping_tbc' => false]);
+    $note    = SendOrderToWarehouse::make()->action($order->fresh(), []);
+    $session = \App\Actions\Dispatching\PickingSession\StorePickingSession::make()->handle($this->warehouse, ['delivery_notes' => [$note->id], 'user_id' => $this->user->id]);
+    $item    = $note->deliveryNoteItems()->first();
+    $listed  = fn () => collect([
+        \App\Actions\Dispatching\DeliveryNoteItem\UI\IndexDeliveryNoteItemsInPickingSession::class,
+        \App\Actions\Dispatching\DeliveryNoteItem\UI\IndexDeliveryNoteItemsInPickingSessionStateActive::class,
+    ])->map(fn ($list) => collect($list::make()->handle($session->fresh())->items())->pluck('id')->contains($item->id))->all();
+    $this->get('/');
+    expect($listed())->toBe([true, true]);
+
+    $location = \App\Models\Inventory\LocationOrgStock::where('org_stock_id', $item->org_stock_id)->where('warehouse_id', $this->warehouse->id)->first()
+        ?? \App\Actions\Inventory\LocationOrgStock\StoreLocationOrgStock::make()->action($item->orgStock, $this->warehouse->locations()->first() ?? \App\Actions\Inventory\Location\StoreLocation::make()->action($this->warehouse, \App\Models\Inventory\Location::factory()->definition()), ['type' => \App\Enums\Inventory\LocationStock\LocationStockTypeEnum::PICKING]);
+    $location->updateQuietly(['quantity' => 100]);
+
+    $labelBeingCreated = \App\Actions\Dispatching\Shipment\StoreShipment::lockFor($note);
+    expect($labelBeingCreated->get())->toBeTrue()
+        ->and(fn () => \App\Actions\Ordering\Order\UpdateState\MoveOrderToWarehouse::make()->handle($order->fresh(), $dispatcher->fresh(), $this->user))
+        ->toThrow(\Illuminate\Validation\ValidationException::class, 'shipment_exists')
+        ->and($find($note)->state)->not->toBe(DeliveryNoteStateEnum::CANCELLED);
+    $labelBeingCreated->release();
+    $staleLabel = $find($note);
+
+    [$stalePicked, $stalePacked, $staleUndoPicked, $staleUndoPacking, $staleUnpack, $staleDispatch] = array_map(fn () => $find($note), range(1, 6));
+    \App\Actions\Ordering\Order\UpdateState\MoveOrderToWarehouse::make()->handle($order->fresh(), $dispatcher->fresh(), $this->user);
+    expect($find($note)->state)->toBe(DeliveryNoteStateEnum::CANCELLED)
+        ->and($listed())->toBe([false, false])
+        ->and(fn () => \App\Actions\Dispatching\Picking\StorePicking::make()->action($item->fresh(), $this->user, ['location_org_stock_id' => $location->id, 'quantity' => 1, 'picker_user_id' => $this->user->id]))
+        ->toThrow(\Illuminate\Validation\ValidationException::class, 'just been cancelled');
+
+    foreach ([
+        fn () => ($states.'UpdateDeliveryNoteStateToPicked')::run($stalePicked),
+        fn () => ($states.'UpdateDeliveryNoteStatePacked')::make()->action($stalePacked, $this->user),
+        fn () => ($states.'UndoSetAsPickedDeliveryNote')::make()->action($staleUndoPicked, $this->user),
+        fn () => ($states.'UndoPackingDeliveryNote')::make()->action($staleUndoPacking, $this->user),
+        fn () => ($states.'UnpackDeliveryNote')::make()->action($staleUnpack, $this->user),
+        fn () => ($states.'DispatchDeliveryNote')::make()->action($staleDispatch),
+        fn () => \App\Actions\Dispatching\Shipment\StoreShipment::make()->handle($staleLabel, shipperOf($this->organisation), []),
+    ] as $revive) {
+        expect($revive)->toThrow(\Illuminate\Validation\ValidationException::class, 'just been cancelled');
+    }
+
+    $before = [$order->fresh()->state, $item->fresh()->state, $note->pickings()->count()];
+    foreach (['packed', 'set_as_picked_with_picked_bay', 'undo_set_as_picked', 'undo_packing', 'unpacked', 'rollback', 'finalised', 'dispatched', 'finalise_and_dispatch', 'handling', 'change_trolley'] as $state) {
+        $this->patch(route("grp.models.delivery_note.state.$state", [$note->id]))->assertSessionHasErrors(['message' => 'This delivery note has just been cancelled.']);
+    }
+    $this->patch(route('grp.models.delivery_note.update', [$note->id]), ['state' => 'packed'])->assertSessionHasErrors('message');
+    $this->post(route('grp.models.delivery_note.shipment.store', [$note->id]))->assertSessionHasErrors('message');
+    foreach (['picking.upsert', 'picking_all.store', 'not_picking.store', 'set_as_waiting_warehouse', 'set_as_waiting_crm'] as $line) {
+        $this->post(route("grp.models.delivery_note_item.$line", [$item->id]), ['location_org_stock_id' => $location->id, 'quantity' => 1])->assertSessionHasErrors('message');
+    }
+    $this->patch(route('grp.models.delivery_note_item.packing.store', [$item->id]))->assertSessionHasErrors('message');
+    expect($find($note)->state)->toBe(DeliveryNoteStateEnum::CANCELLED)
+        ->and([$order->fresh()->state, $item->fresh()->state, $note->pickings()->count()])->toEqual($before);
+    $this->patch(route('grp.models.delivery_note.update', [$note->id]), ['private_warehouse_note' => 'Left on shelf'])->assertSessionHasNoErrors();
+
+    giveReturnStatsTheColumnProductionHas();
+    foreach ([false, true] as $createReturn) {
+        [$pickedOrder] = crossDispatchOrder($this, 2);
+        $pickedNote    = SendOrderToWarehouse::make()->action($pickedOrder->fresh(), []);
+        ($states.'StartHandlingDeliveryNote')::make()->action($find($pickedNote), $this->user);
+        $pickedItem = $pickedNote->deliveryNoteItems()->first();
+        $location->updateQuietly(['quantity' => 100]);
+        \App\Actions\Dispatching\Picking\StorePicking::make()->action($pickedItem->fresh(), $this->user, ['location_org_stock_id' => $location->id, 'quantity' => 1, 'picker_user_id' => $this->user->id]);
+        $this->patch(route('grp.models.delivery_note.state.cancel', [$pickedNote->id]), ['create_return' => $createReturn])->assertSessionHasNoErrors();
+        expect($find($pickedNote)->state)->toBe(DeliveryNoteStateEnum::CANCELLED)
+            ->and(\App\Models\GoodsIn\ReturnDeliveryNote::where('order_id', $pickedOrder->id)->exists())->toBe($createReturn);
+    }
+});
+
 test('a sale shipped from another company\'s warehouse is booked on the SKO that moved, with margin, history, Intrastat and bundles in the right currency and from the note that shipped', function () {
     giveReturnStatsTheColumnProductionHas();
     [$order, $dispatcher, $sko, $homeSko] = crossDispatchOrder($this, 10);
