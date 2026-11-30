@@ -2193,6 +2193,22 @@ test('Verba lives at /vx, /chat/staff redirects there permanently keeping the pa
         ->and($chat)->not->toContain(__('Verba'));
 });
 
+test('staff without group access get the Verba menu without Analytics and Settings, HELP-5012', function () {
+    $clerk = User::factory()->create(['group_id' => $this->user->group_id, 'language_id' => $this->user->language_id, 'status' => true]);
+
+    expect($clerk->hasGroupAccess())->toBeFalse()
+        ->and($clerk->worksOnlyForAgents())->toBeFalse();
+
+    $navigation = App\Actions\UI\Grp\Layout\GetGroupNavigation::make()->handle($clerk);
+
+    expect($navigation)->toHaveKey('verba')
+        ->and(array_intersect(['chat', 'ai', 'devops'], array_keys($navigation)))->toBe([]);
+
+    $verba = collect($navigation['verba']['topMenu']['subSections'])->map(fn (array $subSection) => $subSection['label'] ?? $subSection['tooltip'])->all();
+
+    expect($verba)->toBe(['V·Home', 'V·Desks', 'V·Ds', ...(App\Models\Chat\StaffCall::isEnabled() ? [__('Calls')] : [])]);
+});
+
 test('a named group is a Verbration: it is never merged into the DM with the same person, lives on its own tab, and its plain link moves there', function () {
     $other = User::factory()->create(['group_id' => $this->user->group_id, 'language_id' => $this->user->language_id, 'status' => true]);
     $dm    = \App\Actions\Chat\Staff\StoreStaffConversation::run($this->user, ['user_ids' => [$other->id]]);

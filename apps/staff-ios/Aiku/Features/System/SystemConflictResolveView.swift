@@ -56,6 +56,10 @@ struct SystemConflictResolveView: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.horizontal, 4)
             }
+            if let code = ErrorCode.forSyncReason(entry.reason) {
+                ErrorHelp(code: code)
+                    .padding(.horizontal, 4)
+            }
             let notes = ConflictDetails.notes(entry)
             if !notes.isEmpty {
                 Card {

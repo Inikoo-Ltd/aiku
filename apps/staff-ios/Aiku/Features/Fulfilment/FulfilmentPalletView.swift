@@ -25,6 +25,7 @@ private struct StoredPalletScreen: View {
     @Environment(ToastCenter.self) private var toasts
     @State private var isMoving = false
     @State private var isReporting = false
+    @State private var isConfirmingBackToStoring = false
 
     var body: some View {
         Group {
@@ -33,7 +34,7 @@ private struct StoredPalletScreen: View {
             } else {
                 AppScreen(title: reference, kicker: "Pallet") {
                     if let message = live.loadError {
-                        InlineAlert(title: L10n.format("Couldn’t load pallet %@", reference), message: message)
+                        InlineAlert(title: L10n.format("Couldn’t load pallet %@", reference), problem: message)
                         AikuButton("Try again", kind: .secondary) {
                             Task { await live.load() }
                         }
@@ -62,7 +63,7 @@ private struct StoredPalletScreen: View {
     private func loaded(_ pallet: MobileStoredPallet) -> some View {
         AppScreen(title: pallet.reference, kicker: PalletDeliveryText.joined([FulfilmentStorageText.typeText(pallet) ?? L10n.text("Pallet"), pallet.customer?.name])) {
             if let message = live.loadError {
-                GoodsOutLoadProblem(title: "Couldn’t refresh this pallet", message: message) {
+                GoodsOutLoadProblem(title: "Couldn’t refresh this pallet", problem: message) {
                     Task { await live.load() }
                 }
             }
@@ -98,6 +99,14 @@ private struct StoredPalletScreen: View {
         }
         .aikuSheet(isPresented: $isReporting) {
             PalletIncidentReportSheet(live: live, pallet: pallet) { isReporting = false }
+        }
+        .aikuConfirm(
+            L10n.format("Set %@ back to storing?", pallet.reference),
+            isPresented: $isConfirmingBackToStoring,
+            message: FulfilmentStorageText.backToStoringMessage(pallet),
+            confirmTitle: pallet.action("back_to_storing")?.label.nilIfEmpty ?? "Set back to storing"
+        ) {
+            Task { await live.setBackToStoring() }
         }
     }
 
@@ -170,7 +179,8 @@ private struct StoredPalletScreen: View {
         let canMove = pallet.action("move") != nil
         let canAudit = pallet.action("audit") != nil
         let canReport = !pallet.incidentStates.isEmpty
-        if canMove || canAudit || canReport {
+        let canSetBackToStoring = pallet.action("back_to_storing") != nil
+        if canMove || canAudit || canReport || canSetBackToStoring {
             SectionHeading("Actions")
             Card {
                 if canMove {
@@ -193,8 +203,20 @@ private struct StoredPalletScreen: View {
                     .disabled(live.isWorking)
                     .accessibilityIdentifier("fulfilment.pallet.audit")
                 }
-                if canReport {
+                if canSetBackToStoring {
                     if canMove || canAudit { RowDivider() }
+                    ListRow("Set back to storing", subtitle: FulfilmentStorageText.backToStoringExplanation, icon: .undo, iconTone: .warn, action: {
+                        isConfirmingBackToStoring = true
+                    }, trailing: {
+                        if live.working == "back_to_storing" {
+                            ProgressView()
+                        }
+                    })
+                    .disabled(live.isWorking)
+                    .accessibilityIdentifier("fulfilment.pallet.backToStoring")
+                }
+                if canReport {
+                    if canMove || canAudit || canSetBackToStoring { RowDivider() }
                     ListRow("Set as damaged or lost", subtitle: "Report an incident", icon: .warning, iconTone: .danger) {
                         live.clearSheetError()
                         isReporting = true

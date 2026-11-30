@@ -20,7 +20,7 @@ final class InventoryFamiliesFeed {
     private(set) var lastPage = 0
     private(set) var isLoading = false
     private(set) var isLoadingMore = false
-    private(set) var loadError: String?
+    private(set) var loadError: LoadProblem?
     private(set) var loadedRequest: InventoryFamiliesRequest?
     @ObservationIgnored private var known: [String: InventoryFamily] = [:]
 
@@ -44,7 +44,7 @@ final class InventoryFamiliesFeed {
         } catch where error.isCancellation {
             return
         } catch {
-            loadError = error.localizedDescription
+            loadError = LoadProblem(error, error.localizedDescription)
         }
     }
 
@@ -61,7 +61,7 @@ final class InventoryFamiliesFeed {
         } catch where error.isCancellation {
             return
         } catch {
-            loadError = error.localizedDescription
+            loadError = LoadProblem(error, error.localizedDescription)
         }
     }
 
@@ -111,7 +111,7 @@ final class InventoryFamilySkosFeed {
     private(set) var lastPage = 0
     private(set) var isLoading = false
     private(set) var isLoadingMore = false
-    private(set) var loadError: String?
+    private(set) var loadError: LoadProblem?
 
     init(warehouseID: Int, familyID: Int) {
         self.warehouseID = warehouseID
@@ -134,7 +134,7 @@ final class InventoryFamilySkosFeed {
         } catch where error.isCancellation {
             return
         } catch {
-            loadError = error.localizedDescription
+            loadError = LoadProblem(error, error.localizedDescription)
         }
     }
 
@@ -150,7 +150,7 @@ final class InventoryFamilySkosFeed {
         } catch where error.isCancellation {
             return
         } catch {
-            loadError = error.localizedDescription
+            loadError = LoadProblem(error, error.localizedDescription)
         }
     }
 

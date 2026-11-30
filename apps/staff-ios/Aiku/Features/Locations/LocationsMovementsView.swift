@@ -24,7 +24,7 @@ private struct LocationsMovementsList: View {
     var body: some View {
         AppScreen(title: "Stock movements", kicker: feed.total.map { L10n.format("Location %@ · %@", code, $0.locationsGrouped) } ?? L10n.format("Location %@", code)) {
             if let message = feed.loadError {
-                InlineAlert(title: "Couldn’t load stock movements", message: message)
+                InlineAlert(title: "Couldn’t load stock movements", problem: message)
             }
             if feed.movements.isEmpty {
                 if feed.isLoading || feed.total == nil {

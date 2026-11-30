@@ -27,7 +27,7 @@ final class DispatchStore {
         } catch where error.isCancellation {
             trolleysState.isLoading = false
         } catch {
-            trolleysState.fail(PickingSessionErrorText.message(error, offline: "Trolleys need internet. Check Wi-Fi and try again."))
+            trolleysState.fail(LoadProblem(error, PickingSessionErrorText.message(error, offline: "Trolleys need internet. Check Wi-Fi and try again.")))
         }
     }
 
@@ -40,7 +40,7 @@ final class DispatchStore {
         } catch where error.isCancellation {
             baysState.isLoading = false
         } catch {
-            baysState.fail(PickingSessionErrorText.message(error, offline: "Picked bays need internet. Check Wi-Fi and try again."))
+            baysState.fail(LoadProblem(error, PickingSessionErrorText.message(error, offline: "Picked bays need internet. Check Wi-Fi and try again.")))
         }
     }
 
@@ -53,7 +53,7 @@ struct DispatchListState: Equatable, Sendable {
     var warehouseID: Int?
     var isLoading = false
     var hasLoaded = false
-    var error: String?
+    var error: LoadProblem?
 
     mutating func begin(_ warehouseID: Int) {
         if self.warehouseID != warehouseID { hasLoaded = false }
@@ -67,7 +67,7 @@ struct DispatchListState: Equatable, Sendable {
         hasLoaded = true
     }
 
-    mutating func fail(_ message: String) {
+    mutating func fail(_ message: LoadProblem) {
         isLoading = false
         error = message
     }

@@ -92,6 +92,7 @@ struct ShellScanCapabilities: View {
 struct ShellScanNotFoundCard: View {
     let code: String
     let onTypeCode: () -> Void
+    @State private var report: ProblemReportContext?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -111,7 +112,13 @@ struct ShellScanNotFoundCard: View {
             }
             AikuButton("Type code", kind: .tertiary, size: .small, fullWidth: false, action: onTypeCode)
                 .accessibilityIdentifier("shell.scan.typeCode")
+            LinkButton("Report unknown barcode") {
+                report = ProblemReportContext(category: .unknownBarcode, errorCode: .barcodeUnknown, lastScan: code)
+            }
+            .accessibilityIdentifier("shell.scan.report")
+            ErrorHelp(code: .barcodeUnknown)
         }
+        .reportProblemSheet($report)
         .padding(14)
         .background(AikuColor.surface, in: RoundedRectangle(cornerRadius: 8))
         .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(AikuColor.dangerBd))
@@ -144,8 +151,8 @@ struct ShellScanOutcomeContent: View {
                 ShellScanResultContent(target: target)
             case .notFound(let code):
                 ShellScanNotFoundCard(code: code, onTypeCode: onTypeCode)
-            case .failed(let code, let message):
-                InlineAlert(title: L10n.format("Couldn’t look up %@", code), message: message) {
+            case .failed(let code, let problem):
+                InlineAlert(title: L10n.format("Couldn’t look up %@", code), problem: problem) {
                     LinkButton("Try again", action: onRetry)
                 }
             case .needsWarehouse:

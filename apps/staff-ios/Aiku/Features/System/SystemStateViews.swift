@@ -18,6 +18,7 @@ struct SystemOfflineView: View {
                 message: Text("No internet connection. Scans and counts are saved on this phone and will sync automatically when you’re back online.")
             ) {
                 queueCard
+                ErrorHelp(code: .unreachable, alignment: .center)
             }
         } actions: {
             AikuButton("Try again", icon: .retry) { router.back() }
@@ -78,7 +79,9 @@ struct SystemSessionExpiredView: View {
                 icon: SystemStateIcon(icon: .lock, foreground: AikuColor.link, background: AikuColor.soft),
                 title: "Session expired",
                 message: Text("For security you were signed out after a long time without activity. Sign in again to continue. Nothing you saved is lost.")
-            )
+            ) {
+                ErrorHelp(code: .sessionExpired, alignment: .center)
+            }
         } actions: {
             AikuButton("Sign in again", icon: .next) { signOut() }
                 .accessibilityIdentifier("system.session.signIn")
@@ -125,6 +128,7 @@ struct SystemNoAccessView: View {
                 Text("Missing permission: \(permission)")
                     .font(.aiku(12))
                     .foregroundStyle(AikuColor.text4)
+                ErrorHelp(code: .noAccess, alignment: .center)
             }
         } actions: {
             AikuButton("Back to Home", icon: .home) { router.select(.home) }
@@ -138,7 +142,7 @@ struct SystemNoAccessView: View {
 
 struct SystemNotFoundView: View {
     @Environment(AppRouter.self) private var router
-    @Environment(ToastCenter.self) private var toasts
+    @State private var report: ProblemReportContext?
     var code = "5060123456789"
 
     var body: some View {
@@ -153,23 +157,23 @@ struct SystemNotFoundView: View {
                 Text("Check the label isn’t damaged, or that you’re in the right warehouse.")
                     .font(.aiku(13))
                     .foregroundStyle(AikuColor.text3)
+                ErrorHelp(code: .barcodeUnknown, alignment: .center)
             }
         } actions: {
             AikuButton("Scan again", icon: .scan, kind: .scan) { router.select(.scan) }
                 .accessibilityIdentifier("system.notFound.scan")
             AikuButton("Type the code", icon: .keyboard, kind: .tertiary) { router.open(ShellRoute.search) }
             LinkButton("Report unknown barcode") {
-                toasts.show("Unknown barcode \(code) reported")
+                report = ProblemReportContext(category: .unknownBarcode, errorCode: .barcodeUnknown, lastScan: code)
             }
             .frame(minHeight: 44)
         }
+        .reportProblemSheet($report)
     }
 }
 
 struct SystemServerErrorView: View {
     @Environment(AppRouter.self) private var router
-    @Environment(ToastCenter.self) private var toasts
-    var reference = "7F3A-2C19"
 
     var body: some View {
         SystemStateScreen {
@@ -178,17 +182,11 @@ struct SystemServerErrorView: View {
                 title: "Something went wrong",
                 message: Text("Aiku didn’t respond. Your last action was not saved. Try again in a moment.")
             ) {
-                Text("Error 500 · Ref \(reference) · 09:41")
-                    .font(.aiku(12))
-                    .monospacedDigit()
-                    .foregroundStyle(AikuColor.text4)
+                ErrorHelp(code: .serverError, alignment: .center)
             }
         } actions: {
             AikuButton("Try again", icon: .retry) { router.back() }
                 .accessibilityIdentifier("system.server.retry")
-            AikuButton("Report problem", kind: .tertiary) {
-                toasts.show("Problem reported · Ref \(reference)")
-            }
         }
     }
 }
@@ -205,7 +203,9 @@ struct SystemCameraOffView: View {
                 icon: SystemStateIcon(icon: .camera, foreground: AikuColor.text3, background: AikuColor.surface2),
                 title: "Camera access is off",
                 message: Text("Aiku needs the camera to scan barcodes. Turn it on in your phone settings, or use a scanner device instead.")
-            )
+            ) {
+                ErrorHelp(code: .cameraBlocked, alignment: .center)
+            }
         } actions: {
             AikuButton("Open settings", icon: .next) {
                 if let url = URL(string: UIApplication.openSettingsURLString) {

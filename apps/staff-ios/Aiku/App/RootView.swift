@@ -84,6 +84,9 @@ struct RootView: View {
         .onChange(of: warehouseStore.selected, initial: true) { _, _ in
             applySelectedWarehouse()
         }
+        .onChange(of: warehouseStore.selected?.organisation.id, initial: true) { _, organisationID in
+            theme.showOrganisation(organisationID)
+        }
         .onChange(of: OfflineWork.shared.isOnline) { _, isOnline in
             guard isOnline, authStore.isSignedIn, authStore.mobileProfile == nil else { return }
             Task { await authStore.refreshProfile() }

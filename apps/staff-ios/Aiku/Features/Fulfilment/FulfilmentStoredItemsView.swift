@@ -22,7 +22,7 @@ struct FulfilmentStoredItemsView: View {
             }
             SearchField(text: $feed.search, placeholder: "Search reference, barcode or name")
             if let message = feed.loadError {
-                GoodsOutLoadProblem(title: "Couldn’t load the stored items", message: message) {
+                GoodsOutLoadProblem(title: "Couldn’t load the stored items", problem: message) {
                     Task {
                         guard let warehouseID else { return }
                         await feed.reload(warehouseID: warehouseID, apiClient: apiClient)
@@ -100,7 +100,7 @@ private struct StoredItemSheet: View {
     let onClose: () -> Void
     @Environment(\.apiClient) private var apiClient
     @State private var detail: MobileStoredItemRow?
-    @State private var problem: String?
+    @State private var problem: LoadProblem?
 
     var body: some View {
         let shown = detail ?? row
@@ -138,7 +138,7 @@ private struct StoredItemSheet: View {
                     }
                 }
             } else if let problem {
-                InlineAlert(title: L10n.format("Couldn’t load %@", row.reference), message: problem)
+                InlineAlert(title: L10n.format("Couldn’t load %@", row.reference), problem: problem)
             } else {
                 SkeletonRow()
                 SkeletonRow()
@@ -152,7 +152,7 @@ private struct StoredItemSheet: View {
             } catch where error.isCancellation {
                 return
             } catch {
-                problem = PalletDeliveryText.message(for: error)
+                problem = LoadProblem(error, PalletDeliveryText.message(for: error))
             }
         }
     }

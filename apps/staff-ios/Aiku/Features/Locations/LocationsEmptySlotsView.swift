@@ -17,7 +17,7 @@ struct LocationsEmptySlotsView: View {
         } content: {
             LocationsLoadErrorBanner(store: store)
             if let message = feed.loadError {
-                InlineAlert(title: "Couldn’t load empty locations", message: message)
+                InlineAlert(title: "Couldn’t load empty locations", problem: message)
             }
             SearchField(text: $query, placeholder: "SKO or location code (starts with)")
             if store.source != .remote {

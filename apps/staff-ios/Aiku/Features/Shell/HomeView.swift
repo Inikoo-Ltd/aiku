@@ -11,6 +11,7 @@ struct HomeView: View {
     private let inbox = ShellInboxStore.shared
     private let appVersions = AppVersionStore.shared
     private let offline = OfflineWork.shared
+    private let lastScreen = LastScreenStore.shared
 
     var body: some View {
         ScreenScaffold(spacing: 20) {
@@ -24,8 +25,13 @@ struct HomeView: View {
                 }
             }
             clockingCard
-            conflictsRow
+            if offline.needsYouCount > 0 {
+                conflictsRow
+            }
             if session.hasWarehouseAccess {
+                if let target = lastScreen.target(for: session.modules) {
+                    moduleRow(ShellHomeModule(id: "continue", title: "Continue where you left off", subtitle: L10n.text(target.title), icon: .faHistory, link: target.link))
+                }
                 shortcuts
             }
             modules
@@ -215,35 +221,33 @@ struct HomeView: View {
     }
 
     private var conflictsRow: some View {
-        let needsYou = offline.needsYouCount
-        let needsAttention = needsYou > 0
-        return Button {
+        Button {
             router.open(SystemRoute.conflicts)
         } label: {
             HStack(spacing: 14) {
                 AppIcon.faExclamationTriangle.image
                     .font(.system(size: 20))
-                    .foregroundStyle(needsAttention ? AikuColor.warnInk : AikuColor.link)
+                    .foregroundStyle(AikuColor.warnInk)
                     .frame(width: 44, height: 44)
-                    .background(needsAttention ? AikuColor.surface : AikuColor.soft, in: RoundedRectangle(cornerRadius: 10))
+                    .background(AikuColor.surface, in: RoundedRectangle(cornerRadius: 10))
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Resolve conflicts")
                         .font(.aiku(16, .bold))
-                        .foregroundStyle(needsAttention ? AikuColor.warnInk : AikuColor.text)
-                    Text(ShellHomeContent.conflictsText(needsYou: needsYou))
-                        .font(.aiku(13, needsAttention ? .semibold : .regular))
-                        .foregroundStyle(needsAttention ? AikuColor.warnInk : AikuColor.text3)
+                        .foregroundStyle(AikuColor.warnInk)
+                    Text(ShellHomeContent.conflictsText(needsYou: offline.needsYouCount))
+                        .font(.aiku(13, .semibold))
+                        .foregroundStyle(AikuColor.warnInk)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 AppIcon.chevronRight.image
                     .font(.system(size: 14, weight: .semibold))
-                    .foregroundStyle(needsAttention ? AikuColor.warnInk : AikuColor.faint)
+                    .foregroundStyle(AikuColor.warnInk)
                     .accessibilityHidden(true)
             }
             .padding(14)
-            .background(needsAttention ? AikuColor.warnSoft : AikuColor.surface, in: RoundedRectangle(cornerRadius: 12))
-            .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(needsAttention ? AikuColor.warnInk.opacity(0.35) : AikuColor.border))
+            .background(AikuColor.warnSoft, in: RoundedRectangle(cornerRadius: 12))
+            .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(AikuColor.warnInk.opacity(0.35)))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -255,36 +259,7 @@ struct HomeView: View {
     private var modules: some View {
         if session.hasWarehouseAccess {
             ForEach(ShellHomeContent.modules(hasWarehouseAccess: true, warehouseLabel: session.warehouseLabel)) { module in
-                Button {
-                    router.shellFollow(module.link)
-                } label: {
-                    HStack(spacing: 14) {
-                        IconTile(module.icon, tone: .info, size: 44, radius: 10)
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(L10n.text(module.title))
-                                .font(.aiku(16, .bold))
-                                .foregroundStyle(AikuColor.text)
-                            if module.subtitle.isEmpty {
-                                SkeletonBlock(width: 110, height: 10, radius: 5)
-                                    .padding(.vertical, 3)
-                            } else {
-                                Text(module.subtitle)
-                                    .font(.aiku(13))
-                                    .foregroundStyle(AikuColor.text3)
-                            }
-                        }
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        AppIcon.chevronRight.image
-                            .font(.system(size: 14, weight: .semibold))
-                            .foregroundStyle(AikuColor.faint)
-                            .accessibilityHidden(true)
-                    }
-                    .padding(14)
-                    .cardSurface()
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityIdentifier("shell.home.module.\(module.id)")
+                moduleRow(module)
             }
         } else {
             Text("Warehouse appears here when your account has access to it.")
@@ -292,6 +267,39 @@ struct HomeView: View {
                 .foregroundStyle(AikuColor.text3)
                 .padding(.horizontal, 4)
         }
+    }
+
+    private func moduleRow(_ module: ShellHomeModule) -> some View {
+        Button {
+            router.shellFollow(module.link)
+        } label: {
+            HStack(spacing: 14) {
+                IconTile(module.icon, tone: .info, size: 44, radius: 10)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(L10n.text(module.title))
+                        .font(.aiku(16, .bold))
+                        .foregroundStyle(AikuColor.text)
+                    if module.subtitle.isEmpty {
+                        SkeletonBlock(width: 110, height: 10, radius: 5)
+                            .padding(.vertical, 3)
+                    } else {
+                        Text(module.subtitle)
+                            .font(.aiku(13))
+                            .foregroundStyle(AikuColor.text3)
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                AppIcon.chevronRight.image
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundStyle(AikuColor.faint)
+                    .accessibilityHidden(true)
+            }
+            .padding(14)
+            .cardSurface()
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("shell.home.module.\(module.id)")
     }
 
     private var profileLink: some View {

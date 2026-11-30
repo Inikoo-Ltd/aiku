@@ -154,7 +154,7 @@ extension GoodsOutStore {
         } catch where error.isCancellation {
             return .failure(GoodsOutProblem(message: ""))
         } catch {
-            return .failure(GoodsOutProblem(message: GoodsOutMapper.message(for: error)))
+            return .failure(GoodsOutProblem(message: GoodsOutMapper.message(for: error), code: ErrorCode(error)))
         }
     }
 

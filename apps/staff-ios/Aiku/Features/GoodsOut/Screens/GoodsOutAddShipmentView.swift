@@ -123,7 +123,7 @@ struct GoodsOutRemoteAddShipmentView: View {
     @Environment(AppRouter.self) private var router
     @Environment(ToastCenter.self) private var toasts
     @State private var list: GoodsOutShipperList?
-    @State private var loadProblem: String?
+    @State private var loadProblem: LoadProblem?
     @State private var chosenID: Int?
     @State private var tracking = ""
     @State private var search = ""
@@ -140,7 +140,7 @@ struct GoodsOutRemoteAddShipmentView: View {
                 screen(note)
             } else if let error = store.noteError(reference: reference) {
                 AppScreen(title: "Add shipment", kicker: L10n.format("Delivery note %@", reference)) {
-                    GoodsOutLoadProblem(title: L10n.format("Couldn’t load delivery note %@", reference), message: error) {
+                    GoodsOutLoadProblem(title: L10n.format("Couldn’t load delivery note %@", reference), problem: error) {
                         Task { await store.loadNote(reference: reference) }
                     }
                 }
@@ -237,7 +237,7 @@ struct GoodsOutRemoteAddShipmentView: View {
                 )
             }
         } else if let loadProblem {
-            GoodsOutLoadProblem(title: "Couldn’t load the shippers", message: loadProblem) {
+            GoodsOutLoadProblem(title: "Couldn’t load the shippers", problem: loadProblem) {
                 Task { await loadShippers() }
             }
         } else {
@@ -287,7 +287,7 @@ struct GoodsOutRemoteAddShipmentView: View {
             list = loaded
         case .failure(let failure):
             if !failure.message.isEmpty {
-                loadProblem = failure.message
+                loadProblem = failure.loadProblem
             }
         }
     }

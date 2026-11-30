@@ -656,6 +656,8 @@ use App\Actions\Procurement\PurchaseOrderTransaction\UndoMovePurchaseOrderTransa
 use App\Actions\Procurement\PurchaseOrderTransaction\GetPurchaseOrderPullSources;
 use App\Actions\Procurement\PurchaseOrderTransaction\GetPurchaseOrderPullSourceLines;
 use App\Actions\Procurement\PurchaseOrderTransaction\PullPurchaseOrderTransactions;
+use App\Actions\Procurement\PurchaseOrderTransaction\GetBabyPurchaseOrderSplit;
+use App\Actions\Procurement\PurchaseOrderTransaction\SplitPurchaseOrderTransactionsToBabyPurchaseOrder;
 use App\Actions\Procurement\PurchaseOrderTransaction\PackPurchaseOrderTransaction;
 use App\Actions\Procurement\PurchaseOrderTransaction\KeepPurchaseOrderTransactionAtAgent;
 use App\Actions\Procurement\PurchaseOrderTransaction\UndoKeepPurchaseOrderTransactionAtAgent;
@@ -2248,6 +2250,8 @@ Route::name('purchase-order.')->prefix('purchase-order/{purchaseOrder:id}')->gro
     Route::get('transactions/pull-sources', GetPurchaseOrderPullSources::class)->name('transaction.pull.sources');
     Route::get('transactions/pull-lines', GetPurchaseOrderPullSourceLines::class)->name('transaction.pull.lines');
     Route::post('transactions/pull', PullPurchaseOrderTransactions::class)->name('transaction.pull');
+    Route::get('transactions/split', GetBabyPurchaseOrderSplit::class)->name('transaction.split.show');
+    Route::post('transactions/split', SplitPurchaseOrderTransactionsToBabyPurchaseOrder::class)->name('transaction.split');
     Route::post('transactions/{purchaseOrderTransaction:id}/price-change', AskPurchaseOrderTransactionPriceChange::class)->name('transaction.price_change.ask')->withoutScopedBindings();
     Route::patch('transactions/{purchaseOrderTransaction:id}/price-change', AnswerPurchaseOrderTransactionPriceChange::class)->name('transaction.price_change.answer')->withoutScopedBindings();
     Route::post('transactions/{purchaseOrderTransaction:id}/quantity-change', AskPurchaseOrderTransactionQuantityChange::class)->name('transaction.quantity_change.ask')->withoutScopedBindings();

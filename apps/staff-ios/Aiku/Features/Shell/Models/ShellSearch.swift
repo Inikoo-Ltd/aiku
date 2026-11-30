@@ -180,8 +180,8 @@ final class ShellSearchStore {
     private(set) var page = 1
     private(set) var isSearching = false
     private(set) var isLoadingMore = false
-    private(set) var problem: String?
-    private(set) var moreProblem: String?
+    private(set) var problem: LoadProblem?
+    private(set) var moreProblem: LoadProblem?
     private(set) var recent: [String] = []
     private(set) var isSessionExpired = false
     private(set) var warehouseID: Int?
@@ -381,7 +381,7 @@ final class ShellSearchStore {
         if (error as? APIError) == .unauthorized {
             isSessionExpired = true
         } else if Self.isForbidden(error), !isSearching, !hasResults {
-            problem = ShellSearchFormat.problem(error)
+            problem = LoadProblem(error, ShellSearchFormat.problem(error))
         }
     }
 
@@ -442,7 +442,7 @@ final class ShellSearchStore {
         exact = nil
         groups = []
         loadedQuery = nil
-        problem = ShellSearchFormat.problem(error)
+        problem = LoadProblem(error, ShellSearchFormat.problem(error))
     }
 
     private func applyMoreFailure(_ error: Error, generation requestGeneration: Int) {
@@ -455,7 +455,7 @@ final class ShellSearchStore {
             isSessionExpired = true
             return
         }
-        moreProblem = ShellSearchFormat.problem(error)
+        moreProblem = LoadProblem(error, ShellSearchFormat.problem(error))
     }
 
     private static func isForbidden(_ error: Error) -> Bool {

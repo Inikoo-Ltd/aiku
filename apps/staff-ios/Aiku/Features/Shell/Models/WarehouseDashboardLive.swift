@@ -15,7 +15,7 @@ final class WarehouseDashboardStore {
     private(set) var dashboard: MobileWarehouseDashboard?
     private(set) var loadedWarehouseID: Int?
     private(set) var isLoading = false
-    private(set) var loadError: String?
+    private(set) var loadError: LoadProblem?
     @ObservationIgnored private let service: WarehouseDashboardService
 
     init(service: WarehouseDashboardService = .live(.shared)) {
@@ -47,7 +47,7 @@ final class WarehouseDashboardStore {
             return
         } catch {
             guard warehouseID == loadedWarehouseID else { return }
-            loadError = PickingSessionErrorText.message(error)
+            loadError = LoadProblem(error, PickingSessionErrorText.message(error))
         }
     }
 }

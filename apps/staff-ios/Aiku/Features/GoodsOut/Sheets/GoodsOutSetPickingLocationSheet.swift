@@ -54,7 +54,7 @@ struct SkoPickingLocationSheet: View {
     let saveLocations: (GoodsOutPickingLocations, GoodsOutPickingDefaults) async -> GoodsOutPickingLocationsOutcome
     let onClose: () -> Void
     @State private var locations: GoodsOutPickingLocations?
-    @State private var loadProblem: String?
+    @State private var loadProblem: LoadProblem?
     @State private var saveProblem: String?
     @State private var chosen = GoodsOutPickingDefaults()
     @State private var isSaving = false
@@ -91,7 +91,7 @@ struct SkoPickingLocationSheet: View {
                 }
             }
         } else if let loadProblem {
-            GoodsOutLoadProblem(title: "Couldn’t load the SKO’s locations", message: loadProblem) {
+            GoodsOutLoadProblem(title: "Couldn’t load the SKO’s locations", problem: loadProblem) {
                 Task { await reload() }
             }
         } else {
@@ -120,7 +120,7 @@ struct SkoPickingLocationSheet: View {
             locations = loaded
         case .failure(let problem):
             if !problem.message.isEmpty {
-                loadProblem = problem.message
+                loadProblem = problem.loadProblem
             }
         }
     }

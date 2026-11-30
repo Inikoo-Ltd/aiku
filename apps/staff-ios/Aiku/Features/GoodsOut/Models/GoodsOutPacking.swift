@@ -69,7 +69,7 @@ struct GoodsOutParcel: Identifiable, Hashable, Sendable {
 
     @MainActor
     var summary: String {
-        var parts = [weightText, dimensionsText ?? L10n.text("dimensions missing")]
+        var parts = [weightKg > 0 ? weightText : nil, dimensionsText ?? L10n.text("dimensions missing")].compactMap { $0 }
         if let boxes {
             parts.append(L10n.format("%lld boxes", boxes))
         }

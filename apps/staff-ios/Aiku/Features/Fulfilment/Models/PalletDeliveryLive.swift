@@ -231,6 +231,7 @@ extension MobilePalletDeliveryWrite {
         case .finishBooking: "finish_booking"
         case .bookIn: "book_in"
         case .notReceived: "not_received"
+        case .notReceivedRemaining: "not_received_remaining"
         case .undoNotReceived: "undo_not_received"
         }
     }
@@ -269,6 +270,7 @@ extension MobilePalletDeliveryDetail {
 
     func palletLabelled(_ code: String) -> MobileDeliveryPallet? {
         let scanned = code.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !scanned.isEmpty else { return nil }
         if let exact = palletList.first(where: { $0.reference.caseInsensitiveCompare(scanned) == .orderedSame }) { return exact }
         let matches = palletList.filter { $0.isLabelled(scanned) }
         return matches.count == 1 ? matches[0] : nil
@@ -303,7 +305,7 @@ final class PalletDeliveriesFeed {
     private(set) var total: Int?
     private(set) var isLoading = false
     private(set) var isLoadingMore = false
-    private(set) var loadError: String?
+    private(set) var loadError: LoadProblem?
     private(set) var currentPage = 0
     private(set) var lastPage = 0
     private(set) var loadedRequest: Request?
@@ -381,10 +383,10 @@ final class PalletDeliveriesFeed {
         } catch APIError.offline {
             guard request == self.request(warehouseID: warehouseID) else { return }
             guard !showSavedRows(request) else { return }
-            loadError = PalletDeliveryText.message(for: APIError.offline)
+            loadError = LoadProblem(APIError.offline, PalletDeliveryText.message(for: APIError.offline))
             loadedRequest = request
         } catch {
-            loadError = PalletDeliveryText.message(for: error)
+            loadError = LoadProblem(error, PalletDeliveryText.message(for: error))
             loadedRequest = request
         }
     }
@@ -417,7 +419,7 @@ final class PalletDeliveriesFeed {
         } catch where error.isCancellation {
             return
         } catch {
-            loadError = PalletDeliveryText.message(for: error)
+            loadError = LoadProblem(error, PalletDeliveryText.message(for: error))
         }
     }
 
@@ -445,7 +447,7 @@ final class PalletDeliveryLive {
     private let apiClient: APIClient
 
     private(set) var delivery: MobilePalletDeliveryDetail?
-    private(set) var loadError: String?
+    private(set) var loadError: LoadProblem?
     private(set) var working: MobilePalletDeliveryWrite?
     private(set) var done: PalletDeliveryDone?
     private(set) var fieldError: String?
@@ -478,7 +480,7 @@ final class PalletDeliveryLive {
         } catch where error.isCancellation {
             return
         } catch {
-            loadError = PalletDeliveryText.message(for: error)
+            loadError = LoadProblem(error, PalletDeliveryText.message(for: error))
         }
     }
 
@@ -502,6 +504,7 @@ final class PalletDeliveryLive {
     func startBooking() async { await act(.startBooking) }
     func finishBooking() async { await act(.finishBooking) }
     func notReceived(_ palletID: Int) async { await act(.notReceived(palletID: palletID)) }
+    func notReceivedRemaining() async { await act(.notReceivedRemaining) }
     func undoNotReceived(_ palletID: Int) async { await act(.undoNotReceived(palletID: palletID)) }
 
     func bookIn(_ palletID: Int, location: MobileFulfilmentLocation) async {

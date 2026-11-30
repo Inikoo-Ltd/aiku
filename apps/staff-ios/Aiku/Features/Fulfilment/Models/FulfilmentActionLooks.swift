@@ -10,6 +10,8 @@ enum FulfilmentInboundActionLooks {
         "finish_booking": AikuButtonLook(.finish, icon: .check),
         "undo_not_received": AikuButtonLook(.caution, icon: .undo),
         "not_received": AikuButtonLook(.danger, icon: .xCircle),
+        "not_received_remaining": AikuButtonLook(.danger, icon: .xCircle),
+        "back_to_storing": AikuButtonLook(.caution, icon: .undo),
         "damaged": AikuButtonLook(.danger, icon: .warning),
         "lost": AikuButtonLook(.danger, icon: .warning),
         "move": Self.neutral,

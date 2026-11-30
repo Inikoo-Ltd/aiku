@@ -80,6 +80,7 @@ class GetPurchaseOrderTransactionMoveSuppliers extends OrgAction
                     ...$optionFields->get($orgSupplier->supplier_id),
                     'currency'             => $orgSupplier->supplier->currency?->code,
                     'reference'            => $move->openPurchaseOrderOf($orgSupplier, $purchaseOrder, $openPurchaseOrders)?->reference ?? $move->referenceForMovedLines($purchaseOrder, $orgSupplier, $takenReferences),
+                    'new_reference'        => $move->referenceForMovedLines($purchaseOrder, $orgSupplier, $takenReferences),
                     'open_purchase_orders' => $openPurchaseOrders->pluck('reference')->all(),
                     'unsettled_purchase_orders' => $unsettledBySupplier->get($orgSupplier->id, collect())->map(fn (PurchaseOrder $unsettledPurchaseOrder) => [
                         'reference'       => $unsettledPurchaseOrder->reference,

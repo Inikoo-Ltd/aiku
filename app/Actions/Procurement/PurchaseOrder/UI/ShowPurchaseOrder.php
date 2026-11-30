@@ -42,6 +42,7 @@ use App\Actions\Procurement\PurchaseOrder\ResolvePurchaseOrderDeliveryAddress;
 use App\Actions\Procurement\PurchaseOrder\Traits\WithPurchaseOrderWeightAndVolume;
 use App\Actions\Procurement\PurchaseOrder\ChangePurchaseOrderSupplier;
 use App\Actions\Procurement\PurchaseOrderTransaction\MovePurchaseOrderTransactionToSupplier;
+use App\Actions\Procurement\PurchaseOrderTransaction\SplitPurchaseOrderTransactionsToBabyPurchaseOrder;
 use App\Actions\Procurement\PurchaseOrderTransaction\UI\IndexPurchaseOrderTransactions;
 use App\Actions\Procurement\UI\ShowProcurementDashboard;
 use App\Actions\Procurement\WithAgentOrganisation;
@@ -329,6 +330,7 @@ class ShowPurchaseOrder extends OrgAction
                 'stages'                   => $this->getStages($purchaseOrder),
                 'ready_checks'             => fn () => $purchaseOrder->state === PurchaseOrderStateEnum::IN_PROCESS ? null : GetPurchaseOrderReadyChecks::run($purchaseOrder, $this->agentCanEdit),
                 'stage_containers'         => fn () => $purchaseOrder->state === PurchaseOrderStateEnum::IN_PROCESS ? null : GetPurchaseOrderContainers::run($purchaseOrder, $this->organisation, $request),
+                'baby_split'               => $this->agentCanEdit && SplitPurchaseOrderTransactionsToBabyPurchaseOrder::isSplittableOrder($purchaseOrder) ? ['purchase_order_id' => $purchaseOrder->id] : null,
                 'agent_receiving'          => fn () => $this->isAgentViewingOwnOrder($purchaseOrder) ? GetPurchaseOrderGoodsReceipts::run($purchaseOrder, $this->agentCanEdit) : null,
                 'open_agent_deliveries'    => $purchaseOrder->state->isAgreed()
                     ? StoreStockDeliveryFromPurchaseOrder::openAgentDeliveries($purchaseOrder)

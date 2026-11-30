@@ -13,6 +13,7 @@ use App\Actions\GoodsIn\StockDelivery\UpdatePurchaseOrdersDeliveryStateFromStock
 use App\Actions\OrgAction;
 use App\Actions\Procurement\PurchaseOrder\Hydrators\PurchaseOrderHydrateTransactions;
 use App\Actions\Procurement\PurchaseOrder\Traits\HasPurchaseOrderHydrators;
+use App\Actions\Procurement\PurchaseOrderTransaction\SplitPurchaseOrderTransactionsToBabyPurchaseOrder;
 use App\Enums\GoodsIn\StockDelivery\StockDeliveryStateEnum;
 use App\Enums\Procurement\PurchaseOrder\PurchaseOrderStateEnum;
 use App\Enums\Procurement\PurchaseOrderTransaction\PurchaseOrderTransactionStateEnum;
@@ -175,7 +176,9 @@ class CloseOldPurchaseOrder extends OrgAction
             return true;
         }
 
-        $startedAt = $purchaseOrder->startedAt();
+        $startedAt = Arr::get($purchaseOrder->data, 'split_from.kind') === SplitPurchaseOrderTransactionsToBabyPurchaseOrder::KIND
+            ? $purchaseOrder->created_at
+            : $purchaseOrder->startedAt();
 
         return $startedAt !== null && $startedAt->lt(PurchaseOrder::AGENT_TRACKING_STARTED_AT);
     }

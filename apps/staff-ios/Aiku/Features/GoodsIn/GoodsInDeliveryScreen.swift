@@ -55,9 +55,11 @@ private struct GoodsInDeliveryContent: View {
     @State private var sheetProblem: String?
     @State private var isConfirmingCheckAll = false
     @State private var confirmingUnreceive: MobileGoodsInAction?
+    @State private var confirmingCancel: MobileGoodsInAction?
 
     private var view: GoodsInDeliveryView? { feed.view }
     private var unreceive: MobileGoodsInAction? { delivery.availableActions.action(GoodsInActionKey.unreceive) }
+    private var cancel: MobileGoodsInAction? { delivery.availableActions.action(GoodsInActionKey.cancel) }
     private var addItem: MobileGoodsInAction? { delivery.availableActions.action(GoodsInActionKey.addItem) }
 
     var body: some View {
@@ -96,6 +98,21 @@ private struct GoodsInDeliveryContent: View {
             ) {
                 Task { await feed.unreceive() }
             }
+            .aikuConfirm(
+                L10n.format("Cancel %@?", delivery.reference),
+                isPresented: Binding(get: { confirmingCancel != nil }, set: { if !$0 { confirmingCancel = nil } }),
+                message: cancelExplanation,
+                confirmTitle: confirmingCancel.map(cancelTitle) ?? "Cancel stock delivery",
+                isDestructive: true
+            ) {
+                Task { await feed.cancel() }
+            }
+    }
+
+    private let cancelExplanation = "The delivery and all its items are cancelled. Only possible while nothing is placed. Aiku records that you cancelled it."
+
+    private func cancelTitle(_ action: MobileGoodsInAction) -> String {
+        action.label.isEmpty ? "Cancel stock delivery" : action.label
     }
 
     private var kicker: String {
@@ -104,7 +121,7 @@ private struct GoodsInDeliveryContent: View {
     }
 
     private var headerActions: [HeaderAction] {
-        guard unreceive != nil || addItem != nil else { return [] }
+        guard unreceive != nil || addItem != nil || cancel != nil else { return [] }
         return [HeaderAction(.more, label: "More actions") { open(.more) }]
     }
 
@@ -126,7 +143,7 @@ private struct GoodsInDeliveryContent: View {
     @ViewBuilder
     private var content: some View {
         if let problem = feed.loadError {
-            GoodsOutLoadProblem(title: "The stock delivery could not be refreshed", message: problem) {
+            GoodsOutLoadProblem(title: "The stock delivery could not be refreshed", problem: problem) {
                 Task { await feed.load() }
             }
         }
@@ -309,6 +326,24 @@ private struct GoodsInDeliveryContent: View {
                         )
                     }
                 }
+                if let cancel {
+                    Card {
+                        GoodsInActionLinkRow(
+                            icon: .xCircle,
+                            title: cancelTitle(cancel),
+                            subtitle: cancel.disabledReason ?? cancelExplanation,
+                            tone: .danger,
+                            identifier: "goodsIn.cancel",
+                            action: cancel.isDisabled ? nil : {
+                                sheet = nil
+                                Task { @MainActor in
+                                    try? await Task.sleep(for: .milliseconds(350))
+                                    confirmingCancel = cancel
+                                }
+                            }
+                        )
+                    }
+                }
             }
         case .addExtra(let scanned):
             GoodsInAddExtraItemSheet(
@@ -376,6 +411,8 @@ private struct GoodsInDeliveryContent: View {
             return L10n.format("%@ marked as received", current.reference)
         case .unreceive:
             return L10n.format("%@ is back to dispatched", current.reference)
+        case .cancel:
+            return L10n.format("%@ cancelled", current.reference)
         case .checkAll:
             return L10n.format("Every item of %@ checked", current.reference)
         case let .check(itemID, sent):

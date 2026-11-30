@@ -1,6 +1,6 @@
 import Foundation
 
-struct ListDateRange: Hashable, Sendable {
+struct ListDateRange: Hashable, Codable, Sendable {
     var from: Date?
     var to: Date?
 

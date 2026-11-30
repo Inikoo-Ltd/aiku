@@ -298,9 +298,9 @@ struct GoodsInListFilterTests {
         await returns.start()
 
         #expect(deliveries.savedAt == nil)
-        #expect(deliveries.list.firstPageProblem == GoodsInText.offline)
+        #expect(deliveries.list.firstPageProblem?.message == GoodsInText.offline)
         #expect(returns.savedAt == nil)
-        #expect(returns.list.firstPageProblem == GoodsInText.offline)
+        #expect(returns.list.firstPageProblem?.message == GoodsInText.offline)
     }
 
     @Test func deliveryRowsShowTheMostRelevantDateWithACaptionOnlyWhenItAddsToTheStatus() throws {

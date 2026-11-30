@@ -93,7 +93,7 @@ final class LeaveStore {
     private(set) var holidays: [LeavesResponse.Holiday] = []
     private(set) var isLoading = false
     private(set) var hasLoaded = false
-    private(set) var loadError: String?
+    private(set) var loadError: LoadProblem?
 
     @ObservationIgnored private let service: LeaveService
     @ObservationIgnored private let today: @Sendable () -> String
@@ -137,7 +137,7 @@ final class LeaveStore {
         } catch where error.isCancellation {
             return
         } catch {
-            loadError = error.localizedDescription
+            loadError = LoadProblem(error, error.localizedDescription)
         }
     }
 

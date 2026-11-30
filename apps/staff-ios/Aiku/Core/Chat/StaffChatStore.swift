@@ -16,7 +16,7 @@ final class StaffChatStore {
     private(set) var isOpening = false
     private(set) var isLoadingOlder = false
     private(set) var isSending = false
-    private(set) var loadError: String?
+    private(set) var loadError: LoadProblem?
     private(set) var sendError: String?
     private(set) var isSessionExpired = false
     var draft = "" {
@@ -156,7 +156,7 @@ final class StaffChatStore {
         if case APIError.unauthorized = error {
             isSessionExpired = true
         } else if !error.isCancellation {
-            loadError = StaffChatFormat.problem(error)
+            loadError = LoadProblem(error, StaffChatFormat.problem(error))
         }
     }
 

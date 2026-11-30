@@ -70,7 +70,7 @@ struct DispatchPickingSessionsView: View {
     @ViewBuilder
     private var list: some View {
         if let problem = store.loadError {
-            DispatchLoadProblem(title: "Couldn’t load the picking sessions", message: problem) { await reload() }
+            DispatchLoadProblem(title: "Couldn’t load the picking sessions", problem: problem) { await reload() }
         }
         if let savedAt = store.savedCopyAt {
             SavedCopyNote(savedAt: savedAt)
@@ -92,7 +92,7 @@ struct DispatchPickingSessionsView: View {
                 DispatchLoadMoreRow(isLoading: store.loadingPage != nil, page: store.page) { await store.loadMore() }
             }
             if let problem = store.loadMoreError {
-                DispatchLoadProblem(title: "Couldn’t load more picking sessions", message: problem) { await store.retryMore() }
+                DispatchLoadProblem(title: "Couldn’t load more picking sessions", problem: problem) { await store.retryMore() }
             }
         } else if store.hasLoaded, store.loadingPage == nil {
             EmptyState(

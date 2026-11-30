@@ -12,7 +12,7 @@ struct InboxView: View {
         let now = Date()
         AppScreen(title: "Inbox", kicker: inbox.hasLoaded ? InboxFormat.kicker(unread: inbox.unreadCount) : nil, back: .none, spacing: 10) {
             if let problem = inbox.loadError {
-                InlineAlert(title: "Couldn’t load your inbox", message: problem) {
+                InlineAlert(title: "Couldn’t load your inbox", problem: problem) {
                     AikuButton("Try again", kind: .secondary, size: .small, fullWidth: false) {
                         Task { await inbox.load() }
                     }
@@ -32,7 +32,7 @@ struct InboxView: View {
                     }
                 }
                 if let problem = inbox.loadMoreError {
-                    InlineAlert(title: "Couldn’t load more notifications", message: problem) {
+                    InlineAlert(title: "Couldn’t load more notifications", problem: problem) {
                         AikuButton("Try again", kind: .secondary, size: .small, fullWidth: false) {
                             Task { await inbox.retryMore() }
                         }

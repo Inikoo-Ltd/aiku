@@ -115,7 +115,7 @@ final class OvertimeStore {
     private(set) var typeOptions: [OvertimeRequestsResponse.TypeOption] = []
     private(set) var isLoading = false
     private(set) var hasLoaded = false
-    private(set) var loadError: String?
+    private(set) var loadError: LoadProblem?
 
     @ObservationIgnored private let service: OvertimeService
     @ObservationIgnored private let timeZoneProvider: @MainActor () -> TimeZone
@@ -177,7 +177,7 @@ final class OvertimeStore {
         } catch where error.isCancellation {
             return
         } catch {
-            loadError = error.localizedDescription
+            loadError = LoadProblem(error, error.localizedDescription)
         }
     }
 

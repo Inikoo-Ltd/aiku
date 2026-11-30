@@ -204,7 +204,7 @@ struct LocationsAPITests {
         store.selectedWarehouse = { paris }
         await store.refreshWarehouse(apiClient: client())
 
-        #expect(store.loadError == "You don’t have access to locations in Paris.")
+        #expect(store.loadError?.message == "You don’t have access to locations in Paris.")
     }
 
     @Test func refreshingTheListAfterAWarehouseSwitchLoadsTheChosenWarehouse() async {
@@ -217,7 +217,7 @@ struct LocationsAPITests {
         store.selectedWarehouse = { paris }
         await store.refreshList(apiClient: client())
 
-        #expect(store.loadError == "You don’t have access to locations in Paris.")
+        #expect(store.loadError?.message == "You don’t have access to locations in Paris.")
     }
 
     @Test func locationOutsideTheLoadedPageIsLookedUpByCode() async {
@@ -307,7 +307,7 @@ struct LocationsAPITests {
         await store.loadRemote(for: 291, warehouse: await warehouse(4), apiClient: client())
 
         #expect(store.source == .sample)
-        #expect(store.loadError == "You don’t have access to locations in Paris.")
+        #expect(store.loadError?.message == "You don’t have access to locations in Paris.")
     }
 
     @Test func warehouseStorePrefersAWarehouseWithLocationAccessThenRemembersTheChoice() async {

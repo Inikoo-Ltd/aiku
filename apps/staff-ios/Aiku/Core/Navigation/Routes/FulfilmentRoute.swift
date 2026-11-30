@@ -1,6 +1,6 @@
 import Foundation
 
-enum FulfilmentRoute: Hashable, Sendable {
+enum FulfilmentRoute: Hashable, Codable, Sendable {
     case deliveries
     case palletDelivery(id: Int, reference: String)
     case pallets

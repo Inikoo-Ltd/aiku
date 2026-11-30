@@ -50,7 +50,7 @@ private struct StoredItemAuditScreen: View {
             } else {
                 AppScreen(title: reference, kicker: "Stored item audit") {
                     if let message = live.loadError {
-                        InlineAlert(title: L10n.format("Couldn’t load the audit of %@", reference), message: message)
+                        InlineAlert(title: L10n.format("Couldn’t load the audit of %@", reference), problem: message)
                         AikuButton("Try again", kind: .secondary) {
                             Task { await live.load() }
                         }
@@ -85,7 +85,7 @@ private struct StoredItemAuditScreen: View {
             kicker: PalletDeliveryText.joined([L10n.text("Stored item audit"), L10n.format("Pallet %@", palletReference), audit.stateLabel])
         ) {
             if let message = live.loadError {
-                GoodsOutLoadProblem(title: "Couldn’t refresh this screen", message: message) {
+                GoodsOutLoadProblem(title: "Couldn’t refresh this screen", problem: message) {
                     Task { await live.load() }
                 }
             }
@@ -273,7 +273,7 @@ private struct AddItemSheet: View {
         SheetScaffold(title: "Add an item not on the list") {
             SearchField(text: $live.choiceSearch, placeholder: "Search reference, barcode or name")
             if let message = live.choicesError {
-                InlineAlert(title: "Couldn’t load the customer’s items", message: message)
+                InlineAlert(title: "Couldn’t load the customer’s items", problem: message)
             } else if live.isLoadingChoices, live.choices.isEmpty {
                 SkeletonRow()
                 SkeletonRow()

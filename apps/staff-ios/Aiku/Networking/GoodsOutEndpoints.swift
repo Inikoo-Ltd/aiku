@@ -277,7 +277,7 @@ struct GoodsOutShippingDTO: Decodable, Equatable, Sendable {
     let lockedBy: String?
     let canOverrideLock: Bool?
     let trackingChannel: String?
-    let unconfirmedShippingOrder: Bool?
+    let unconfirmedShippingOrder: String?
     let external: External?
 }
 

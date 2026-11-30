@@ -37,8 +37,9 @@ final class SystemSyncStore {
     private(set) var recentOperations: [OfflineOperationEntry] = []
     private(set) var hasLoaded = false
     private(set) var isLoading = false
-    private(set) var loadError: String?
+    private(set) var loadError: LoadProblem?
     private(set) var workingOn: Int?
+    private(set) var resolvingAll: OfflineResolution?
     private(set) var ranAgain: [Int: [OfflineOperationEntry]] = [:]
 
     @ObservationIgnored private let service: SystemSyncService
@@ -54,15 +55,14 @@ final class SystemSyncStore {
         do {
             async let open = service.operations(.open)
             async let recent = service.operations(.recent)
-            openOperations = try await open
-            recentOperations = try await recent
+            (openOperations, recentOperations) = try await (open, recent)
             hasLoaded = true
             loadError = nil
             rememberTitles(openOperations + recentOperations)
         } catch where error.isCancellation {
             return
         } catch {
-            loadError = Self.message(for: error)
+            loadError = LoadProblem(error, Self.message(for: error))
         }
     }
 
@@ -71,7 +71,7 @@ final class SystemSyncStore {
     }
 
     func resolve(_ id: Int, with resolution: OfflineResolution) async -> SystemSyncChange? {
-        guard workingOn == nil, operation(id)?.allowedResolutions.contains(resolution) == true else { return nil }
+        guard workingOn == nil, resolvingAll == nil, operation(id)?.allowedResolutions.contains(resolution) == true else { return nil }
         workingOn = id
         defer { workingOn = nil }
         do {
@@ -84,8 +84,36 @@ final class SystemSyncStore {
         }
     }
 
+    func resolveAll(_ record: OfflineRecordKey, with resolution: OfflineResolution) async -> ConflictRecordOutcome? {
+        let group = ConflictGroup(record: record, lines: openOperations.filter { $0.record?.key == record })
+        guard workingOn == nil, resolvingAll == nil, group.bulkResolutions.contains(resolution) else { return nil }
+        resolvingAll = resolution
+        var results: [ConflictLineResult] = []
+        var resolved: [(id: Int, outcome: OfflineResolveOutcome)] = []
+        defer {
+            for line in resolved {
+                replace(line.outcome.operation)
+                ranAgain[line.id] = line.outcome.results
+            }
+            resolvingAll = nil
+        }
+        for line in group.lines {
+            guard let id = line.key else { continue }
+            do {
+                let outcome = try await service.resolve(id, resolution)
+                resolved.append((id, outcome))
+                results.append(ConflictLineResult(line: line, outcome: outcome.operation, failure: nil))
+            } catch APIError.unauthorized {
+                return .sessionExpired
+            } catch {
+                results.append(ConflictLineResult(line: line, outcome: nil, failure: Self.message(for: error)))
+            }
+        }
+        return .finished(results)
+    }
+
     func rollback(_ id: Int, reason: String?) async -> SystemSyncChange? {
-        guard workingOn == nil, operation(id)?.canRollback == true else { return nil }
+        guard workingOn == nil, resolvingAll == nil, operation(id)?.canRollback == true else { return nil }
         workingOn = id
         defer { workingOn = nil }
         do {

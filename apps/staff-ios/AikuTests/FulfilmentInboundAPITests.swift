@@ -48,6 +48,7 @@ struct FulfilmentInboundAPITests {
         "mobile/warehouses/1/pallet-deliveries/392/receive": #"{"data":"# + detail + #","result":{"status":"done","message":"Delivery marked as received."}}"#,
         "mobile/warehouses/1/pallet-deliveries/392/start-booking": #"{"data":"# + detail + #","result":{"status":"done","message":"Booking in started."}}"#,
         "mobile/warehouses/1/pallet-deliveries/392/finish-booking": #"{"data":"# + detail + #","result":{"status":"done","message":"Delivery booked in."}}"#,
+        "mobile/warehouses/1/pallet-deliveries/392/not-received": #"{"data":"# + detail + #","result":{"status":"done","message":"2 pallets set as not received."}}"#,
         "mobile/warehouses/1/pallets/39217/book-in": #"{"data":"# + detail + #","result":{"status":"done","message":"Pallet booked in at F-01."}}"#,
         "mobile/warehouses/1/pallets/39217/not-received": #"{"data":"# + detail + #","result":{"status":"done","message":"Pallet set as not received."}}"#,
         "mobile/warehouses/1/pallets/39217/undo-not-received": #"{"data":"# + detail + #","result":{"status":"done","message":"Pallet set back to received."}}"#,
@@ -127,6 +128,18 @@ struct FulfilmentInboundAPITests {
         #expect(delivery.services?.first?.name == "Unloading")
     }
 
+    @Test func aPalletWithoutAReferenceStillOpensItsDelivery() throws {
+        let decoder = JSONDecoder()
+        decoder.keyDecodingStrategy = .convertFromSnakeCase
+        let json = #"{"id":311,"reference":"424127-awf-063","state":"booked_in","counts":{"pallets":3,"boxes":0,"oversizes":0,"total":3,"booked_in":2,"not_received":0},"pallets":[{"id":38271,"reference":null,"state":"dispatched"},{"id":38272,"state":"booked_in"},{"id":38273,"reference":"424127-awf-p1","state":"booked_in"}]}"#
+
+        let delivery = try decoder.decode(MobilePalletDeliveryDetail.self, from: Data(json.utf8))
+
+        #expect(delivery.palletList.map(\.reference) == ["", "", "424127-awf-p1"])
+        #expect(delivery.palletLabelled(" ") == nil)
+        #expect(delivery.palletLabelled("424127-awf-p1")?.id == 38273)
+    }
+
     @Test func deliveryWritesHitTheirEndpoints() async {
         let (live, transport) = await loadedLive()
 
@@ -145,6 +158,16 @@ struct FulfilmentInboundAPITests {
             "/app/api/mobile/warehouses/1/pallets/39217/undo-not-received"
         ])
         #expect(live.done?.message == "Pallet set back to received.")
+    }
+
+    @Test func theRestOfADeliveryIsSetAsNotReceivedAtOnce() async {
+        let (live, transport) = await loadedLive()
+
+        await live.notReceivedRemaining()
+
+        #expect(transport.requests.last?.httpMethod == "POST")
+        #expect(transport.requests.last?.url?.path == "/app/api/mobile/warehouses/1/pallet-deliveries/392/not-received")
+        #expect(live.done?.message == "2 pallets set as not received.")
     }
 
     @Test func bookingInAPickedLocationSendsItsID() async throws {
@@ -249,6 +272,7 @@ struct FulfilmentInboundAPITests {
         #expect(MobilePalletDeliveryWrite.finishBooking.actionKey == "finish_booking")
         #expect(MobilePalletDeliveryWrite.bookIn(palletID: 1, body: body).actionKey == "book_in")
         #expect(MobilePalletDeliveryWrite.notReceived(palletID: 1).actionKey == "not_received")
+        #expect(MobilePalletDeliveryWrite.notReceivedRemaining.actionKey == "not_received_remaining")
         #expect(MobilePalletDeliveryWrite.undoNotReceived(palletID: 1).actionKey == "undo_not_received")
     }
 

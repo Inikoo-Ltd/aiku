@@ -30,7 +30,7 @@ struct FulfilmentReturnsView: View {
                 onClear: { feed.listFilter = ListFilter() }
             )
             if let message = feed.loadError {
-                GoodsOutLoadProblem(title: "Couldn’t load the fulfilment returns", message: message) {
+                GoodsOutLoadProblem(title: "Couldn’t load the fulfilment returns", problem: message) {
                     Task {
                         guard let warehouseID else { return }
                         await feed.reload(warehouseID: warehouseID, apiClient: apiClient)

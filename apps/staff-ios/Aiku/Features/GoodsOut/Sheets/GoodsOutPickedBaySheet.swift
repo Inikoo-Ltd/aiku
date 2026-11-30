@@ -23,7 +23,7 @@ struct GoodsOutPickedBaySheet: View {
         SheetScaffold(title: "Select picked bay", subtitle: L10n.format("Delivery note %@ · leave the picked goods here for packing", note.reference)) {
             let choices = store.bayChoices(for: note.reference)
             if let error = store.resourcesError, choices.isEmpty {
-                GoodsOutLoadProblem(title: "Couldn’t load picked bays", message: error) {
+                GoodsOutLoadProblem(title: "Couldn’t load picked bays", problem: error) {
                     Task { await store.loadPickedBays() }
                 }
             } else if store.isRemote, store.isLoadingResources, choices.isEmpty {

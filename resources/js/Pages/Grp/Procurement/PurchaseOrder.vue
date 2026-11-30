@@ -47,6 +47,7 @@ import Select from "primevue/select"
 import StaffTaskDialog from "@/Components/Tasks/StaffTaskDialog.vue"
 import BoxNote from "@/Components/Pallet/BoxNote.vue"
 import type { PDRNotes } from "@/types/Pallet"
+import PurchaseOrderLineMoveDialog from "@/Components/Procurement/PurchaseOrderLineMoveDialog.vue"
 import PurchaseOrderPayments from "@/Components/Procurement/PurchaseOrderPayments.vue"
 import PurchaseOrderDepositPayments, { type PurchaseOrderPaymentsData } from "@/Components/Procurement/PurchaseOrderDepositPayments.vue"
 import AgentPurchaseOrderMoney, { type AgentPurchaseOrderMoneyData } from "@/Components/Procurement/AgentPurchaseOrderMoney.vue"
@@ -80,7 +81,7 @@ import { Timeline as TSTimeline } from "@/types/Timeline"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import Icon from "@/Components/Icon.vue"
 import { library } from "@fortawesome/fontawesome-svg-core"
-import { faIdCardAlt, faEnvelope, faPhone, faWeight, faCube, faShoppingCart, faStickyNote, faShip, faBox, faHandHoldingBox, faPaperPlane, faExclamationTriangle, faClipboardList, faPeopleArrows, faCalendarAlt, faDownload, faSearch, faChevronDown, faChevronRight, faTimes, faBan, faThLarge, faList, faFileExcel, faCheckDouble, faBoxOpen, faClipboardCheck, faCubes, faUndo, faCheck, faExternalLink, faExchange, faFilePdf, faUpload, faPlus as falPlus } from "@fal"
+import { faIdCardAlt, faEnvelope, faPhone, faWeight, faCube, faShoppingCart, faStickyNote, faShip, faBox, faHandHoldingBox, faPaperPlane, faExclamationTriangle, faClipboardList, faPeopleArrows, faCalendarAlt, faDownload, faSearch, faChevronDown, faChevronRight, faTimes, faBan, faThLarge, faList, faFileExcel, faCheckDouble, faBoxOpen, faClipboardCheck, faCubes, faUndo, faCheck, faExternalLink, faExchange, faFilePdf, faUpload, faPlus as falPlus, faCodeBranch } from "@fal"
 import { faArrowCircleDown, faArrowCircleLeft, faArrowCircleRight, faBars, faExclamationCircle, faInventory, faPencil, faShare, faTruck } from "@fas"
 import { faPlus } from "@far"
 
@@ -155,6 +156,7 @@ const props = defineProps < {
     ready_checks?: { packing: ReadyCheckItems; qc: ReadyCheckItems } | null
     stage_containers?: { containers: InstanceType<typeof PurchaseOrderStageContainers>["$props"]["containers"]; items_to_add: InstanceType<typeof PurchaseOrderStageContainers>["$props"]["itemsToAdd"] } | null
     agent_receiving?: InstanceType<typeof AgentPurchaseOrderGoodsReceipts>["$props"]["receiving"] | null
+    baby_split?: { purchase_order_id: number } | null
     compliance?: object
     compliance_summary?: InstanceType<typeof TablePurchaseOrderComplianceDocuments>["$props"]["compliance"]
     compliance_checklist?: ComplianceChecklist | null
@@ -959,6 +961,7 @@ const pageHeadWrappedActionKeys = ["edit", "delete_purchase_order"]
 const stageActionKeys: Record<string, string[]> = {
 	submitted: ["undo_confirm_purchase_order", "cancel_purchase_order"],
 	deposit_paid: [],
+	in_production: [],
 	in_warehouse: ["packing_instructions"],
 	handed_over: ["new_stock_delivery"],
 	received: ["edit_estimated_delivery_date"],
@@ -1036,9 +1039,18 @@ const stageActions = computed<Record<string, Action[]>>(() => {
 		Object.entries(stageActionKeys)
 			.filter(([stageKey]) => stageKeys.includes(stageKey))
 			.map(([stageKey, keys]) => [stageKey, actions.filter((action) => keys.includes(action.key))])
-			.filter(([stageKey, stageActionList]) => stageActionList.length || (stageKey === "deposit_paid" && props.supplier_proformas) || (stageKey === "in_warehouse" && (props.agent_receiving?.receive || uncheckedReceiptItems.value.length)))
+			.filter(([stageKey, stageActionList]) => stageActionList.length
+				|| (stageKey === "deposit_paid" && props.supplier_proformas)
+				|| (stageKey === "in_warehouse" && (props.agent_receiving?.receive || uncheckedReceiptItems.value.length))
+				|| (stageKey === "in_production" && !!props.baby_split))
 	)
 })
+
+const isSplitDialogVisible = ref(false)
+
+function onSplit() {
+	router.reload({ only: [currentTab.value, "items", "products", "box_stats", "pageHead", "stages"] })
+}
 
 const isReceiveGoodsNextStep = computed(() => {
 	const currentStage = props.stages?.stages.find((stage) => stage.current)?.key
@@ -1492,9 +1504,28 @@ const handleTabUpdate = (tabSlug: string) => useTabChange(tabSlug, currentTab)
 					<AgentPurchaseOrderMoney v-if="agent_money" :money="agent_money" />
 					<PurchaseOrderDepositPayments v-else-if="payments" :ref="setDepositPayments" :payments="payments" :org-currency-code="box_stats.third_block.org_currency" :org-rate="paymentsOrgRate" />
 				</template>
+				<Button
+					v-if="stageKey === 'in_production' && baby_split"
+					type="tertiary"
+					size="xs"
+					full
+					:label="ctrans('Split PO')"
+					:tooltip="ctrans('Split products off to a baby PO when the supplier can not make them with this order: of the same supplier, or of another supplier of the agent')"
+					@click="isSplitDialogVisible = true"
+				>
+					<template #icon>
+						<FontAwesomeIcon :icon="faCodeBranch" class="text-gray-500" fixed-width aria-hidden="true" />
+					</template>
+				</Button>
 			</div>
 		</template>
 	</PurchaseOrderStages>
+	<PurchaseOrderLineMoveDialog
+		v-if="baby_split"
+		v-model:visible="isSplitDialogVisible"
+		:splitPurchaseOrderId="baby_split.purchase_order_id"
+		@moved="onSplit"
+	/>
 	<div v-else-if="timelines" class="py-2 border-b border-gray-300">
 		<Timeline
 			:options="timelines"

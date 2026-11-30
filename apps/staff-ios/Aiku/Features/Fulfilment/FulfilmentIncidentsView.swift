@@ -17,7 +17,7 @@ struct FulfilmentIncidentsView: View {
                 filter.count(in: feed.counts)
             }
             if let message = feed.loadError {
-                GoodsOutLoadProblem(title: "Couldn’t load the incidents", message: message) {
+                GoodsOutLoadProblem(title: "Couldn’t load the incidents", problem: message) {
                     Task {
                         guard let warehouseID else { return }
                         await feed.reload(warehouseID: warehouseID, apiClient: apiClient)

@@ -28,6 +28,7 @@ struct UpdateRequiredView: View {
                         .multilineTextAlignment(.center)
                         .accessibilityIdentifier("update.required.noApp")
                 }
+                ErrorHelp(code: .updateRequired, alignment: .center)
             }
         } actions: {
             if let updateURL {

@@ -1,7 +1,7 @@
 import Foundation
 import Observation
 
-enum LocationsEmptySlotsKind: Hashable, Sendable {
+enum LocationsEmptySlotsKind: Hashable, Codable, Sendable {
     case toRemove
     case removedLastWeek
 
@@ -60,7 +60,7 @@ final class LocationsEmptySlotsFeed {
     private(set) var lastPage = 0
     private(set) var isLoading = false
     private(set) var isLoadingMore = false
-    private(set) var loadError: String?
+    private(set) var loadError: LoadProblem?
     @ObservationIgnored private var loadedRequest: LocationsEmptySlotsRequest?
 
     init(kind: LocationsEmptySlotsKind) {
@@ -83,7 +83,7 @@ final class LocationsEmptySlotsFeed {
         } catch where error.isCancellation {
             return
         } catch {
-            loadError = error.localizedDescription
+            loadError = LoadProblem(error, error.localizedDescription)
         }
     }
 
@@ -100,7 +100,7 @@ final class LocationsEmptySlotsFeed {
         } catch where error.isCancellation {
             return
         } catch {
-            loadError = error.localizedDescription
+            loadError = LoadProblem(error, error.localizedDescription)
         }
     }
 

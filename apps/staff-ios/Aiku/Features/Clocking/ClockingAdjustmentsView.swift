@@ -18,7 +18,7 @@ struct ClockingAdjustmentsView: View {
             AikuButton("Request adjustment", icon: .plus) { isRequesting = true }
                 .accessibilityIdentifier("adjustments.request")
             if let error = store.adjustmentsError {
-                InlineAlert(tone: .danger, title: "Couldn’t load your requests", message: error) {
+                InlineAlert(tone: .danger, title: "Couldn’t load your requests", problem: error) {
                     LinkButton("Try again", size: 13) { Task { await store.loadAdjustments() } }
                 }
             }

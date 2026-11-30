@@ -34,7 +34,7 @@ struct FulfilmentPalletsView: View {
                 InlineAlert(tone: .info, title: L10n.format("Looking up %@…", lookingUpCode))
             }
             if let message = feed.loadError {
-                GoodsOutLoadProblem(title: "Couldn’t load the pallets", message: message) {
+                GoodsOutLoadProblem(title: "Couldn’t load the pallets", problem: message) {
                     Task {
                         guard let warehouseID else { return }
                         await feed.reload(warehouseID: warehouseID, apiClient: apiClient)

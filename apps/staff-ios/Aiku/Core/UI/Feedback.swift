@@ -60,6 +60,7 @@ struct InlineAlert<Actions: View>: View {
     var icon: AppIcon?
     let title: String
     var message: String?
+    var code: ErrorCode?
     @ViewBuilder var actions: Actions
 
     init(
@@ -67,13 +68,19 @@ struct InlineAlert<Actions: View>: View {
         icon: AppIcon? = nil,
         title: String,
         message: String? = nil,
+        code: ErrorCode? = nil,
         @ViewBuilder actions: () -> Actions
     ) {
         self.tone = tone
         self.icon = icon
         self.title = title
         self.message = message
+        self.code = code
         self.actions = actions()
+    }
+
+    init(tone: Tone = .danger, title: String, problem: LoadProblem, @ViewBuilder actions: () -> Actions) {
+        self.init(tone: tone, title: title, message: problem.message, code: problem.code, actions: actions)
     }
 
     var body: some View {
@@ -92,6 +99,9 @@ struct InlineAlert<Actions: View>: View {
                         .foregroundStyle(tone.ink)
                 }
                 actions
+                if let code {
+                    ErrorHelp(code: code)
+                }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
@@ -112,6 +122,10 @@ struct InlineAlert<Actions: View>: View {
 extension InlineAlert where Actions == EmptyView {
     init(tone: Tone = .danger, icon: AppIcon? = nil, title: String, message: String? = nil) {
         self.init(tone: tone, icon: icon, title: title, message: message) { EmptyView() }
+    }
+
+    init(tone: Tone = .danger, title: String, problem: LoadProblem) {
+        self.init(tone: tone, title: title, problem: problem) { EmptyView() }
     }
 }
 

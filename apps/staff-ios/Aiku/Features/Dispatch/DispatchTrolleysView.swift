@@ -15,7 +15,7 @@ struct DispatchTrolleysView: View {
                 DispatchNoWarehouse()
             } else {
                 if let problem = store.trolleysState.error {
-                    DispatchLoadProblem(title: "Couldn’t load the trolleys", message: problem) { await reload() }
+                    DispatchLoadProblem(title: "Couldn’t load the trolleys", problem: problem) { await reload() }
                 }
                 if !store.trolleys.isEmpty {
                     CardList(store.trolleys) { trolley in

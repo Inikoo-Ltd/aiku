@@ -58,17 +58,23 @@ class MovePurchaseOrderTransactionToSupplier extends OrgAction
 {
     use WithPurchaseOrderAgentEditAuthorisation;
 
+    /** @var array<string, string> */
+    private array $unnumberedReferences = [];
+
     /**
      * @param array{org_supplier_id: int, quantity: float|string, reference?: string|null, code?: string|null, name?: string|null, cost?: float|string|null, units_per_carton?: float|string|null} $modelData
      *
      * @param PurchaseOrder|null $into the order pulling the line; its supplier and reference replace org_supplier_id and reference
      * @param bool $acceptsSupplierPrice the buyer pulls: a line changing supplier takes that supplier's price instead of asking the buyer
      *
-     * @return array{source: PurchaseOrderTransaction, moved: PurchaseOrderTransaction, source_cancelled: bool, source_empty: bool, deposit_paid: bool}
+     * @param PurchaseOrder|null $alongside the order the earlier lines of the same move landed on, whatever its state is by now
+     * @param string|null $kind kept in the move trail of both lines, SplitPurchaseOrderTransactionsToBabyPurchaseOrder::KIND for a split
+     *
+     * @return array{source: PurchaseOrderTransaction, moved: PurchaseOrderTransaction, is_new: bool, source_cancelled: bool, source_empty: bool, deposit_paid: bool}
      */
-    public function handle(PurchaseOrderTransaction $purchaseOrderTransaction, array $modelData, ?User $user = null, ?PurchaseOrder $into = null, bool $acceptsSupplierPrice = false): array
+    public function handle(PurchaseOrderTransaction $purchaseOrderTransaction, array $modelData, ?User $user = null, ?PurchaseOrder $into = null, bool $acceptsSupplierPrice = false, ?PurchaseOrder $alongside = null, ?string $kind = null): array
     {
-        $result = DB::transaction(function () use ($purchaseOrderTransaction, $modelData, $user, $into, $acceptsSupplierPrice) {
+        $result = DB::transaction(function () use ($purchaseOrderTransaction, $modelData, $user, $into, $acceptsSupplierPrice, $alongside, $kind) {
             $sourcePurchaseOrder = PurchaseOrder::whereKey($purchaseOrderTransaction->purchase_order_id)->lockForUpdate()->first();
             $purchaseOrderTransaction->refresh();
             $quantity = round((float) $modelData['quantity'], 3);
@@ -111,9 +117,10 @@ class MovePurchaseOrderTransactionToSupplier extends OrgAction
             $unitCost            = $takesSupplierPrice ? (float) $supplierProduct->cost : $agreedUnitCost;
             $typedReference      = trim((string) Arr::get($modelData, 'reference'));
             $targetPurchaseOrder = match (true) {
-                $into !== null        => $into,
+                $into !== null         => $into,
+                $alongside !== null    => PurchaseOrder::whereKey($alongside->id)->lockForUpdate()->firstOrFail(),
                 $typedReference !== '' => $this->purchaseOrderNamed($orgSupplier, $sourcePurchaseOrder, $typedReference),
-                default               => $this->openPurchaseOrderOf($orgSupplier, $sourcePurchaseOrder),
+                default                => $this->openPurchaseOrderOf($orgSupplier, $sourcePurchaseOrder),
             };
             $isNewPurchaseOrder  = $targetPurchaseOrder === null;
 
@@ -155,7 +162,7 @@ class MovePurchaseOrderTransactionToSupplier extends OrgAction
             }
 
             if (!$into) {
-                $this->carryContainerUnits($purchaseOrderTransaction, $moved->refresh(), $quantity, $sourcePurchaseOrder, $targetPurchaseOrder);
+                $this->carryContainerUnits($purchaseOrderTransaction, $moved->refresh(), $quantity, $sourcePurchaseOrder, $targetPurchaseOrder, leavesContainerUnitsLast: $kind === SplitPurchaseOrderTransactionsToBabyPurchaseOrder::KIND);
             }
 
             $isWholeLine = $quantity >= (float) $purchaseOrderTransaction->quantity_ordered;
@@ -163,25 +170,26 @@ class MovePurchaseOrderTransactionToSupplier extends OrgAction
                 ? CancelPurchaseOrderTransaction::make()->action($purchaseOrderTransaction, cancelEmptyOrder: false, evenInProduction: true)
                 : UpdatePurchaseOrderTransaction::make()->action($purchaseOrderTransaction, ['quantity_ordered' => round((float) $purchaseOrderTransaction->quantity_ordered - $quantity, 3)]);
 
-            $movedAt = now()->toIso8601String();
-            $source->update(['data' => array_merge($source->data ?? [], ['moved_to' => array_merge($source->data['moved_to'] ?? [], [[
+            $trail = array_filter(['kind' => $kind]) + [
+                'quantity' => $quantity,
+                'by'       => $user?->id,
+                'at'       => now()->toIso8601String(),
+            ];
+            $source->update(['data' => array_merge($source->data ?? [], ['moved_to' => array_merge($source->data['moved_to'] ?? [], [$trail + [
                 'purchase_order_id'             => $targetPurchaseOrder->id,
                 'reference'                     => $targetPurchaseOrder->reference,
                 'purchase_order_transaction_id' => $moved->id,
                 'supplier_code'                 => $orgSupplier->supplier->code,
-                'quantity'                      => $quantity,
-                'by'                            => $user?->id,
-                'at'                            => $movedAt,
             ]])])]);
-            $moved->update(['data' => array_merge($moved->data ?? [], ['moved_from' => [
-                'purchase_order_id'             => $sourcePurchaseOrder->id,
-                'reference'                     => $sourcePurchaseOrder->reference,
-                'purchase_order_transaction_id' => $source->id,
-                'supplier_code'                 => $sourcePurchaseOrder->parent_code,
-                'quantity'                      => $quantity,
-                'by'                            => $user?->id,
-                'at'                            => $movedAt,
-            ]])]);
+            $moved->update([
+                'agent_unit_expense' => $isSameSupplier && !$into ? $purchaseOrderTransaction->agent_unit_expense : $moved->agent_unit_expense,
+                'data'               => array_merge($moved->data ?? [], ['moved_from' => $trail + [
+                    'purchase_order_id'             => $sourcePurchaseOrder->id,
+                    'reference'                     => $sourcePurchaseOrder->reference,
+                    'purchase_order_transaction_id' => $source->id,
+                    'supplier_code'                 => $sourcePurchaseOrder->parent_code,
+                ]]),
+            ]);
 
             $sourcePurchaseOrder->refresh();
             $isSourceEmpty   = $sourcePurchaseOrder->purchaseOrderTransactions()->whereIn('state', [PurchaseOrderTransactionStateEnum::SUBMITTED, PurchaseOrderTransactionStateEnum::CONFIRMED])->doesntExist();
@@ -191,6 +199,7 @@ class MovePurchaseOrderTransactionToSupplier extends OrgAction
             return [
                 'source'           => $source->refresh(),
                 'moved'            => $moved->refresh(),
+                'is_new'           => $isNewPurchaseOrder,
                 'source_cancelled' => $sourceCancelled,
                 'source_empty'     => $isSourceEmpty,
                 'deposit_paid'     => $depositPaid,
@@ -247,13 +256,7 @@ class MovePurchaseOrderTransactionToSupplier extends OrgAction
     {
         $purchaseOrderTransaction->setRelation('purchaseOrder', $purchaseOrder);
 
-        $lineAtAgent = PurchaseOrderTransaction::whereKey($purchaseOrderTransaction->id)
-            ->select('purchase_order_transactions.id')
-            ->selectSub(self::looseAtAgentQuantity(), 'loose_at_agent')
-            ->selectSub(fn (Builder $items) => self::lockedDeliveryItemsOfTransaction($items)->selectRaw('count(*) > 0'), 'is_on_locked_delivery')
-            ->first();
-
-        $movableQuantity = self::movableQuantity($purchaseOrderTransaction, (float) $lineAtAgent->loose_at_agent, (bool) $lineAtAgent->is_on_locked_delivery);
+        $movableQuantity = self::movableQuantities(collect([$purchaseOrderTransaction]))->get($purchaseOrderTransaction->id);
 
         if ($movableQuantity <= 0) {
             throw ValidationException::withMessages(['purchase_order_transaction' => __('Only items of an open agent order, not received loose at the agent nor in a container already shipped, can be moved')]);
@@ -262,6 +265,31 @@ class MovePurchaseOrderTransactionToSupplier extends OrgAction
         if ($quantity <= 0 || $quantity > $movableQuantity) {
             throw ValidationException::withMessages(['quantity' => __('Move between 1 and :quantity units', ['quantity' => trimDecimalZeros($movableQuantity)])]);
         }
+    }
+
+    /**
+     * movableQuantity of many lines, with one query; their purchaseOrder must be loaded.
+     *
+     * @param Collection<int, PurchaseOrderTransaction> $purchaseOrderTransactions
+     *
+     * @return Collection<int, float>
+     */
+    public static function movableQuantities(Collection $purchaseOrderTransactions): Collection
+    {
+        $linesAtAgent = PurchaseOrderTransaction::whereIn('id', $purchaseOrderTransactions->pluck('id'))
+            ->select('purchase_order_transactions.id')
+            ->selectSub(self::looseAtAgentQuantity(), 'loose_at_agent')
+            ->selectSub(fn (Builder $items) => self::lockedDeliveryItemsOfTransaction($items)->selectRaw('count(*) > 0'), 'is_on_locked_delivery')
+            ->get()
+            ->keyBy('id');
+
+        return $purchaseOrderTransactions->toBase()->mapWithKeys(fn (PurchaseOrderTransaction $purchaseOrderTransaction) => [
+            $purchaseOrderTransaction->id => self::movableQuantity(
+                $purchaseOrderTransaction,
+                (float) $linesAtAgent->get($purchaseOrderTransaction->id)?->loose_at_agent,
+                (bool) $linesAtAgent->get($purchaseOrderTransaction->id)?->is_on_locked_delivery
+            ),
+        ]);
     }
 
     /**
@@ -309,9 +337,10 @@ class MovePurchaseOrderTransactionToSupplier extends OrgAction
 
     /**
      * The moved units stay in the containers in process they were packed in: those container items now belong to the
-     * moved line, split when only part of an item moves, and the order taking the line joins the container.
+     * moved line, split when only part of an item moves, and the order taking the line joins the container. A split
+     * takes the units not made yet first, so it only carries the container units it needs beyond those.
      */
-    private function carryContainerUnits(PurchaseOrderTransaction $source, PurchaseOrderTransaction $moved, float $quantity, PurchaseOrder $sourcePurchaseOrder, PurchaseOrder $targetPurchaseOrder): void
+    private function carryContainerUnits(PurchaseOrderTransaction $source, PurchaseOrderTransaction $moved, float $quantity, PurchaseOrder $sourcePurchaseOrder, PurchaseOrder $targetPurchaseOrder, bool $leavesContainerUnitsLast = false): void
     {
         $containerItems = StockDeliveryItem::query()
             ->whereRaw("(stock_delivery_items.data->>'purchase_order_transaction_id')::bigint = ?", [$source->id])
@@ -328,7 +357,9 @@ class MovePurchaseOrderTransactionToSupplier extends OrgAction
         }
 
         $movedUnitNet = (float) $moved->quantity_ordered > 0 ? (float) $moved->net_amount / (float) $moved->quantity_ordered : 0.0;
-        $unitsToCarry = $quantity;
+        $unitsToCarry = $leavesContainerUnitsLast
+            ? round($quantity - $this->unitsNotAtAgent($source, (float) $containerItems->sum('unit_quantity')), 3)
+            : $quantity;
         $containers   = collect();
 
         foreach ($containerItems as $containerItem) {
@@ -372,6 +403,11 @@ class MovePurchaseOrderTransactionToSupplier extends OrgAction
 
         PurchaseOrderHydrateDeliveryState::run($sourcePurchaseOrder);
         PurchaseOrderHydrateDeliveryState::run($targetPurchaseOrder);
+    }
+
+    private function unitsNotAtAgent(PurchaseOrderTransaction $source, float $unitsInContainers): float
+    {
+        return max(0.0, self::movableQuantities(collect([$source]))->get($source->id) - $unitsInContainers);
     }
 
     private function splitContainerItem(StockDeliveryItem $containerItem, float $carriedUnits): StockDeliveryItem
@@ -595,7 +631,9 @@ class MovePurchaseOrderTransactionToSupplier extends OrgAction
      */
     public function openPurchaseOrderOf(OrgSupplier $orgSupplier, PurchaseOrder $sourcePurchaseOrder, ?Collection $purchaseOrdersTakingMovedLines = null): ?PurchaseOrder
     {
-        $movedLinesReference = mb_strtolower($this->stemReferenceForMovedLines($sourcePurchaseOrder, $orgSupplier));
+        $movedLinesReference = mb_strtolower($orgSupplier->id === $sourcePurchaseOrder->parent_id
+            ? $sourcePurchaseOrder->reference
+            : $this->stemReferenceForMovedLines($sourcePurchaseOrder, $orgSupplier));
         $agentOrderReference = $sourcePurchaseOrder->agent_order_reference ? mb_strtolower($sourcePurchaseOrder->agent_order_reference) : null;
 
         return ($purchaseOrdersTakingMovedLines ?? $this->purchaseOrdersTakingMovedLines($orgSupplier, $sourcePurchaseOrder))
@@ -681,7 +719,7 @@ class MovePurchaseOrderTransactionToSupplier extends OrgAction
     /**
      * The source reference with the new supplier's code, the way buyers split agent orders by hand (AWChina-94-SK-KEL):
      * a line already moved once swaps the previous supplier's code instead of stacking codes. Lines staying with the same
-     * supplier get the source reference with the next free number (SET-AWIndo-134-2).
+     * supplier get the source reference with the next free number (SET-AWIndo-134-2, then SET-AWIndo-134-3 also from -2).
      *
      * @param Collection<int, string>|null $takenReferences lower case references starting with the source's, to name many suppliers with one query
      */
@@ -704,7 +742,7 @@ class MovePurchaseOrderTransactionToSupplier extends OrgAction
     private function stemReferenceForMovedLines(PurchaseOrder $sourcePurchaseOrder, OrgSupplier $orgSupplier): string
     {
         return $orgSupplier->id === $sourcePurchaseOrder->parent_id
-            ? $sourcePurchaseOrder->reference
+            ? $this->unnumberedReference($sourcePurchaseOrder)
             : $this->baseReferenceForMovedLines($sourcePurchaseOrder).'-'.$orgSupplier->supplier->code;
     }
 
@@ -725,10 +763,48 @@ class MovePurchaseOrderTransactionToSupplier extends OrgAction
     private function baseReferenceForMovedLines(PurchaseOrder $sourcePurchaseOrder): string
     {
         $sourceParentCode = (string) $sourcePurchaseOrder->parent_code;
+        $sourceReference  = $this->unnumberedReference($sourcePurchaseOrder);
 
         return $sourceParentCode !== ''
-            ? preg_replace('/-'.preg_quote($sourceParentCode, '/').'$/i', '', $sourcePurchaseOrder->reference)
-            : $sourcePurchaseOrder->reference;
+            ? preg_replace('/-'.preg_quote($sourceParentCode, '/').'$/i', '', $sourceReference)
+            : $sourceReference;
+    }
+
+    /**
+     * The reference without its copy number: AWChina-285-SK-YWDY for AWChina-285-SK-YWDY-2. A number is a copy number only
+     * on an order split off from the one without it, or after the supplier's code when that order exists: KBrass-KBrass-05
+     * and SK-David-NewOrder-MS-2026 end with a number of their own.
+     */
+    private function unnumberedReference(PurchaseOrder $purchaseOrder): string
+    {
+        $reference = $purchaseOrder->reference;
+
+        return $this->unnumberedReferences["$purchaseOrder->id:$reference"] ??= $this->resolveUnnumberedReference($purchaseOrder, $reference);
+    }
+
+    private function resolveUnnumberedReference(PurchaseOrder $purchaseOrder, string $reference): string
+    {
+        if (!preg_match('/^(.+)-([2-9]|[1-9]\d+)$/', $reference, $matches)) {
+            return $reference;
+        }
+
+        $unnumbered = $matches[1];
+        $splitFrom  = Arr::get($purchaseOrder->data, 'split_from', []);
+
+        if (Arr::get($splitFrom, 'kind') === SplitPurchaseOrderTransactionsToBabyPurchaseOrder::KIND
+            && in_array(mb_strtolower($unnumbered), array_map('mb_strtolower', array_filter([Arr::get($splitFrom, 'reference'), Arr::get($splitFrom, 'parent_reference')])), true)) {
+            return $unnumbered;
+        }
+
+        $parentCode = (string) $purchaseOrder->parent_code;
+        $isCopy     = $parentCode !== ''
+            && str_ends_with(mb_strtolower($unnumbered), '-'.mb_strtolower($parentCode))
+            && PurchaseOrder::withTrashed()
+                ->where('organisation_id', $purchaseOrder->organisation_id)
+                ->whereRaw('lower(reference) = ?', [mb_strtolower($unnumbered)])
+                ->exists();
+
+        return $isCopy ? $unnumbered : $reference;
     }
 
     /**
@@ -781,9 +857,9 @@ class MovePurchaseOrderTransactionToSupplier extends OrgAction
     /**
      * One message to the buyer for lines moved together to the same supplier order.
      *
-     * @param array<int, array{source: PurchaseOrderTransaction, moved: PurchaseOrderTransaction, source_cancelled: bool, source_empty: bool, deposit_paid: bool}> $results
+     * @param array<int, array{source: PurchaseOrderTransaction, moved: PurchaseOrderTransaction, is_new: bool, source_cancelled: bool, source_empty: bool, deposit_paid: bool}> $results
      */
-    public static function notifyBuyer(PurchaseOrder $purchaseOrder, User $user, array $results): void
+    public static function notifyBuyer(PurchaseOrder $purchaseOrder, User $user, array $results, bool $isSplit = false): void
     {
         $lastResult  = end($results);
         $targetOrder = $lastResult['moved']->purchaseOrder;
@@ -794,16 +870,22 @@ class MovePurchaseOrderTransactionToSupplier extends OrgAction
         ]))->implode(', ');
 
         NotifyBuyerOfAgentStageChange::run($purchaseOrder, $user, fn () => implode(' ', array_filter([
-            $targetOrder->parent_id === $purchaseOrder->parent_id
-                ? __('the agent moved :lines to :reference, another order of the same supplier.', [
+            match (true) {
+                $isSplit => __('the agent split :lines off to :reference (:supplier), the supplier can not make them with this order.', [
                     'lines'     => $movedLines,
                     'reference' => $targetOrder->reference,
-                ])
-                : __('the agent moved :lines to :supplier (:reference), the supplier can not make them.', [
+                    'supplier'  => $targetOrder->parent_name,
+                ]),
+                $targetOrder->parent_id === $purchaseOrder->parent_id => __('the agent moved :lines to :reference, another order of the same supplier.', [
+                    'lines'     => $movedLines,
+                    'reference' => $targetOrder->reference,
+                ]),
+                default => __('the agent moved :lines to :supplier (:reference), the supplier can not make them.', [
                     'lines'     => $movedLines,
                     'supplier'  => $targetOrder->parent_name,
                     'reference' => $targetOrder->reference,
                 ]),
+            },
             ...collect($results)->filter(fn (array $result) => $result['moved']->price_query_state)->map(fn (array $result) => __('New supplier price of :code :new, was :old: answer it on :reference.', [
                 'code'      => $result['moved']->supplierProduct?->code ?? $result['moved']->orgStock?->code,
                 'new'       => trimDecimalZeros($result['moved']->price_query_unit_cost).' '.$currency,

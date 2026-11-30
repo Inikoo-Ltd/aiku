@@ -23,7 +23,7 @@ struct DispatchPickingSessionView: View {
             } else {
                 AppScreen(title: "Picking session", kicker: "Loading") {
                     if let problem = store.loadError {
-                        DispatchLoadProblem(title: "Couldn’t load this picking session", message: problem) { await store.load() }
+                        DispatchLoadProblem(title: "Couldn’t load this picking session", problem: problem) { await store.load() }
                     } else {
                         DispatchSkeletonList(rows: 2)
                         DispatchSkeletonList(rows: 4)
@@ -46,7 +46,7 @@ struct DispatchPickingSessionView: View {
             }]
         ) {
             if let problem = store.loadError {
-                DispatchLoadProblem(title: "Couldn’t refresh this picking session", message: problem) { await store.load() }
+                DispatchLoadProblem(title: "Couldn’t refresh this picking session", problem: problem) { await store.load() }
             }
             summary(item)
             trolleys(item)
@@ -340,7 +340,7 @@ struct DispatchTrolleyChoiceSheet: View {
     var body: some View {
         SheetScaffold(title: "Add a trolley", subtitle: store.session.map { L10n.format("Picking session %@", $0.reference) }) {
             if let error = store.trolleysError {
-                DispatchLoadProblem(title: "Couldn’t load the trolleys", message: error) { await load() }
+                DispatchLoadProblem(title: "Couldn’t load the trolleys", problem: error) { await load() }
             } else if store.isLoadingTrolleys && store.trolleyChoices.isEmpty {
                 DispatchSkeletonList(rows: 3)
             } else if store.trolleyChoices.isEmpty {
