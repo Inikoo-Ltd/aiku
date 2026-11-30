@@ -133,7 +133,7 @@ class RouteOrderToOtherWarehouse
         };
     }
 
-    private function staysHome(Order $order): bool
+    public function staysHome(Order $order): bool
     {
         return in_array(PlatformTypeEnum::TIKTOK, [$order->platform?->type, $order->customerSalesChannel?->platform?->type], true)
             || $order->collection_address_id
@@ -164,7 +164,7 @@ class RouteOrderToOtherWarehouse
     /**
      * @param  array<int, array<int, array{home_org_stock_id: int, org_stock_id: int, quantity: float}>>  $mapping
      */
-    private function coversAfterMargin(array $mapping, int $safetyMargin): bool
+    public function coversAfterMargin(array $mapping, int $safetyMargin): bool
     {
         if ($safetyMargin <= 0) {
             return true;

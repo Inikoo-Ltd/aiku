@@ -100,6 +100,7 @@ import ConfirmDialog from 'primevue/confirmdialog';
 import Icon from "@/Components/Icon.vue"
 import ButtonWithLink from "@/Components/Elements/Buttons/ButtonWithLink.vue"
 import OrderMoveWarehouse from "@/Components/Ordering/OrderMoveWarehouse.vue"
+import OrderWarehouseRouter from "@/Components/Ordering/OrderWarehouseRouter.vue"
 import ModalConfirmationDelete from "@/Components/Utils/ModalConfirmationDelete.vue"
 import { ToggleSwitch } from "primevue"
 import AddressEditModal from "@/Components/Utils/AddressEditModal.vue"
@@ -149,6 +150,7 @@ const props = defineProps<{
     e_invoice_dic_missing?: { name: string, parameters: (string | number)[] } | null
     aurora_notice?: string | null
     send_to_warehouse_hold?: { reason: string, route: routeType, other_warehouses?: { name: string, can_ship: boolean, shortfall: string | null, route: routeType }[] } | null
+    warehouse_router?: InstanceType<typeof OrderWarehouseRouter>['$props']['data'] | null
     move_warehouse?: InstanceType<typeof OrderMoveWarehouse>['$props']['data'] | null
     office_hold?: string | null
     production_review?: InstanceType<typeof ProductionReviewBar>['$props']['review'] | null
@@ -1781,6 +1783,7 @@ const getShipmentFromPlatform = (deliveryNote: {}) => {
         </div>
     </div>
 
+    <OrderWarehouseRouter v-if="warehouse_router" :data="warehouse_router" />
     <OrderMoveWarehouse v-if="move_warehouse" :data="move_warehouse" />
 
     <PageHeading :data="pageHeadWithUploadInAddGroup">

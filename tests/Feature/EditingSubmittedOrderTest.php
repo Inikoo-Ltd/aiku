@@ -3465,3 +3465,233 @@ test('the staff product page lists what home and each listed warehouse could shi
         forgetShopRoutingToOtherWarehouse($this);
     }
 });
+
+/**
+ * INI-486. The fixture shop with the router on and no other warehouse listed, so nothing but the router moves an order.
+ *
+ * @return array{0: array<string, Product>, 1: array<string, OrgStock>, 2: \App\Models\SysAdmin\Organisation, 3: \Closure}
+ */
+function shopWithWarehouseRouter($test, string $mode, array $rules = []): array
+{
+    [$products, $skos, $dispatcher, $submit] = shopRoutingToOtherWarehouse($test);
+    $settings = \Illuminate\Support\Arr::except($test->shop->fresh()->settings ?? [], ['stock_from_other_warehouses', 'stock_elsewhere', 'packaging_and_inserts']);
+    $test->shop->updateQuietly(['settings' => array_merge($settings, ['warehouse_router' => ['mode' => $mode, 'rules' => array_map(
+        fn (string $rule) => ['rule' => $rule, 'enabled' => in_array($rule, $rules, true)],
+        array_values(array_unique([...$rules, 'customs_side', 'whole_order', 'cheapest_shipping', 'most_cover']))
+    )]])]);
+    \App\Actions\Inventory\OrgStock\Hydrators\OrgStockHydrateProductsInOtherShops::forgetShopsListing();
+
+    return [$products, $skos, $dispatcher, $submit];
+}
+
+function forgetWarehouseRouter($test): void
+{
+    $test->shop->updateQuietly(['settings' => \Illuminate\Support\Arr::except($test->shop->fresh()->settings ?? [], 'warehouse_router')]);
+    forgetShopRoutingToOtherWarehouse($test);
+}
+
+function routerChoice(\App\Models\Ordering\Order $order): ?array
+{
+    return $order->fresh()->data[\App\Actions\Dispatching\CrossDispatch\ChooseWarehouseForOrder::DATA_KEY] ?? null;
+}
+
+test('the router sends an order by itself only in automatic mode, keeps its choice when it only suggests, and does nothing when off', function () {
+    foreach (['off' => false, 'suggest' => false, 'automatic' => true] as $mode => $sentThere) {
+        [$products, $skos, $dispatcher, $submit] = shopWithWarehouseRouter($this, $mode, ['whole_order']);
+
+        try {
+            $order        = $submit([[$products['at_zero'], 3]], ['data' => ['kept' => true]]);
+            $deliveryNote = SendOrderToWarehouse::make()->action($order, []);
+
+            expect($deliveryNote->organisation_id)->toBe($sentThere ? $dispatcher->id : $this->organisation->id)
+                ->and($order->fresh()->data['kept'])->toBeTrue()
+                ->and(routerChoice($order)['chosen'] ?? null)->toBe($mode === 'off' ? null : $dispatcher->id);
+
+            $explained = \App\Actions\Dispatching\CrossDispatch\ChooseWarehouseForOrder::make()->explain($order->fresh());
+            $mode === 'off'
+                ? expect($explained)->toBeNull()
+                : expect($explained['reasons'])->toBe(['Has the whole order in stock']);
+            expect($order->state)->toBe($sentThere ? OrderStateEnum::IN_WAREHOUSE : $order->state);
+
+            \App\Actions\Dispatching\CrossDispatch\ChooseWarehouseForOrder::forget($order->refresh());
+            expect(routerChoice($order))->toBeNull()
+                ->and($order->fresh()->data['kept'])->toBeTrue();
+
+            $homeOrder = $submit([[$products['in_stock'], 2]]);
+            expect(SendOrderToWarehouse::make()->action($homeOrder, [])->organisation_id)->toBe($this->organisation->id);
+        } finally {
+            forgetWarehouseRouter($this);
+        }
+    }
+});
+
+test('a switched off pair is only a suggestion that is not possible yet, and automatic mode never looks at it', function () {
+    foreach (['suggest', 'automatic'] as $mode) {
+        [$products, $skos, $dispatcher, $submit] = shopWithWarehouseRouter($this, $mode, ['whole_order']);
+        $orgPartner = ResolveCrossDispatch::direction($this->organisation->id, $dispatcher->id);
+        UpdateCrossDispatchSettings::make()->action($orgPartner, $dispatcher, ['enabled' => false]);
+
+        try {
+            $order        = $submit([[$products['at_zero'], 3]]);
+            $deliveryNote = SendOrderToWarehouse::make()->action($order, []);
+            $choice       = routerChoice($order);
+
+            expect($deliveryNote->organisation_id)->toBe($this->organisation->id)
+                ->and($choice['chosen'])->toBe($this->organisation->id)
+                ->and($choice['candidates'])->toBe([$this->organisation->id])
+                ->and($choice['if_switched_on']['chosen'] ?? null)->toBe($mode === 'suggest' ? $dispatcher->id : null)
+                ->and(ResolveCrossDispatch::run($order->fresh(), $dispatcher)['refusals'])->toContain(['reason' => 'not_enabled']);
+        } finally {
+            forgetWarehouseRouter($this);
+        }
+    }
+});
+
+test('the router rules work in the shop\'s order, an unknown shipping cost keeps the order home, and ties stay home', function () {
+    [$products, $skos, $dispatcher, $submit] = shopWithWarehouseRouter($this, 'suggest', ['cheapest_shipping', 'most_cover']);
+    $theirSko = OrgStock::where('organisation_id', $dispatcher->id)->where('stock_id', $skos['in_stock']->stock_id)->sole();
+    $setCover = fn (OrgStock $sko, ?float $days, ?float $usage) => DB::table('org_stock_stats')->where('org_stock_id', $sko->id)->update(['days_of_cover' => $days, 'predicted_daily_usage' => $usage]);
+    $addCard  = fn (\App\Models\SysAdmin\Organisation $organisation, float $price) => \App\Models\Dispatching\CarrierRateCard::create([
+        'group_id' => $organisation->group_id, 'organisation_id' => $organisation->id, 'carrier' => 'INI486', 'service' => 'Test',
+        'valid_from' => now()->subDay(), 'volumetric_kg_per_m3' => 200, 'max_kg' => 30, 'surcharge_percent' => 0,
+        'zones' => [['name' => 'All', 'match' => [['country' => 'SK']], 'bands' => ['0.5' => $price, '5' => $price * 10], 'extra_kg' => null]],
+    ]);
+    $setRules = fn (array $rules) => $this->shop->updateQuietly(['settings' => array_merge($this->shop->fresh()->settings, ['warehouse_router' => ['mode' => 'suggest', 'rules' => array_map(
+        fn (string $rule) => ['rule' => $rule, 'enabled' => in_array($rule, $rules, true)],
+        array_values(array_unique([...$rules, 'customs_side', 'whole_order', 'cheapest_shipping', 'most_cover']))
+    )]])]);
+
+    try {
+        $order = $submit([[$products['in_stock'], 2]], ['estimated_weight' => 450]);
+        $order->deliveryAddress->updateQuietly(['country_code' => 'SK', 'country_id' => \App\Models\Helpers\Country::where('code', 'SK')->value('id')]);
+        $choose = fn () => \App\Actions\Dispatching\CrossDispatch\ChooseWarehouseForOrder::run(\App\Models\Ordering\Order::find($order->id));
+        $setCover($skos['in_stock'], 20, 1);
+        $setCover($theirSko, 400, 1);
+
+        $addCard($this->organisation, 4);
+        $choice = $choose();
+        expect($choice['chosen'])->toBe($this->organisation->id)
+            ->and(array_column($choice['steps'], 'outcome', 'rule'))->toBe(['cheapest_shipping' => 'unknown']);
+
+        $setRules(['most_cover', 'cheapest_shipping']);
+        $choice = $choose();
+        expect($choice['chosen'])->toBe($this->organisation->id)
+            ->and(array_column($choice['steps'], 'outcome', 'rule'))->toBe(['cheapest_shipping' => 'unknown']);
+        $setRules(['most_cover']);
+        expect($choose()['chosen'])->toBe($dispatcher->id);
+        $setRules(['cheapest_shipping', 'most_cover']);
+
+        $card   = $addCard($dispatcher, 3);
+        $choice = $choose();
+        expect($choice['chosen'])->toBe($dispatcher->id)
+            ->and(array_column($choice['steps'], 'outcome', 'rule'))->toBe(['cheapest_shipping' => 'narrowed'])
+            ->and(json_encode($choice))->not->toContain('INI486');
+
+        $card->update(['zones' => array_map(fn (array $zone) => array_merge($zone, ['bands' => ['0.5' => 4]]), $card->zones)]);
+        $choice = $choose();
+        expect($choice['chosen'])->toBe($dispatcher->id)
+            ->and(array_column($choice['steps'], 'outcome', 'rule'))->toBe(['cheapest_shipping' => 'equal', 'most_cover' => 'narrowed']);
+
+        $setCover($theirSko, null, null);
+        expect($choose()['chosen'])->toBe($this->organisation->id)
+            ->and(array_column($choose()['steps'], 'outcome', 'rule')['most_cover'])->toBe('unknown');
+        $setCover($theirSko, null, 0);
+        expect($choose()['chosen'])->toBe($dispatcher->id);
+
+        $setRules(['most_cover', 'cheapest_shipping']);
+        $setCover($theirSko, 10, 1);
+        $card->update(['zones' => array_map(fn (array $zone) => array_merge($zone, ['bands' => ['0.5' => 1]]), $card->zones)]);
+        expect($choose()['chosen'])->toBe($this->organisation->id);
+
+        $setRules([]);
+        expect($choose())->toMatchArray(['chosen' => $this->organisation->id, 'steps' => []]);
+    } finally {
+        \App\Models\Dispatching\CarrierRateCard::where('carrier', 'INI486')->delete();
+        forgetWarehouseRouter($this);
+    }
+});
+
+test('the customs rule keeps the warehouses on the delivery address\'s side of the border', function () {
+    [$products, $skos, $dispatcher, $submit] = shopWithWarehouseRouter($this, 'suggest', ['customs_side']);
+    $addressOf = fn (\App\Models\SysAdmin\Organisation $organisation) => $organisation->warehouses()->orderBy('id')->first()->address;
+    $countryId = fn (string $code) => \App\Models\Helpers\Country::where('code', $code)->value('id');
+    $before    = [];
+
+    try {
+        foreach ([[$this->organisation, 'GB'], [$dispatcher, 'SK']] as [$organisation, $code]) {
+            $address = $addressOf($organisation);
+            if (!$address) {
+                $organisation->updateQuietly(['country_id' => $countryId($code)]);
+                continue;
+            }
+            $before[] = [$address, $address->only(['country_id', 'country_code'])];
+            $address->updateQuietly(['country_id' => $countryId($code), 'country_code' => $code]);
+        }
+
+        $order = $submit([[$products['in_stock'], 1]]);
+        foreach (['DE' => $dispatcher->id, 'GB' => $this->organisation->id, 'US' => $this->organisation->id] as $code => $chosen) {
+            $order->deliveryAddress->updateQuietly(['country_code' => $code, 'country_id' => $countryId($code)]);
+            expect(\App\Actions\Dispatching\CrossDispatch\ChooseWarehouseForOrder::run(\App\Models\Ordering\Order::find($order->id))['chosen'])->toBe($chosen);
+        }
+    } finally {
+        foreach ($before as [$address, $country]) {
+            $address->updateQuietly($country);
+        }
+        forgetWarehouseRouter($this);
+    }
+});
+
+test('a router send that fails leaves the order going home as today, and orders that always ship from home are not routed', function () {
+    [$products, $skos, $dispatcher, $submit] = shopWithWarehouseRouter($this, 'automatic', ['whole_order']);
+
+    try {
+        foreach ([\Illuminate\Validation\ValidationException::withMessages(['cross_dispatch' => ['reference taken']]), new RuntimeException('broken')] as $failure) {
+            $this->mock(\App\Actions\Dispatching\CrossDispatch\RaiseCrossDispatchDeliveryNote::class)->shouldReceive('handle')->andThrow($failure);
+            $order = $submit([[$products['at_zero'], 2]]);
+            expect(SendOrderToWarehouse::make()->action($order, [])->organisation_id)->toBe($this->organisation->id)
+                ->and(routerChoice($order)['failed'])->toBeTrue();
+            app()->forgetInstance(\App\Actions\Dispatching\CrossDispatch\RaiseCrossDispatchDeliveryNote::class);
+        }
+
+        $this->mock(\App\Actions\Dispatching\CrossDispatch\ChooseWarehouseForOrder::class)->shouldReceive('handle')->andThrow(new RuntimeException('broken'));
+        expect(SendOrderToWarehouse::make()->action($submit([[$products['at_zero'], 2]]), [])->organisation_id)->toBe($this->organisation->id);
+        app()->forgetInstance(\App\Actions\Dispatching\CrossDispatch\ChooseWarehouseForOrder::class);
+
+        foreach ([['insert_types' => [1]], ['data' => ['banned_delivery' => true]], ['at_gate_at' => now()]] as $attributes) {
+            $order = $submit([[$products['at_zero'], 2]], $attributes);
+            expect(\App\Actions\Dispatching\CrossDispatch\ChooseWarehouseForOrder::run($order))->toBeNull();
+        }
+    } finally {
+        app()->forgetInstance(\App\Actions\Dispatching\CrossDispatch\RaiseCrossDispatchDeliveryNote::class);
+        app()->forgetInstance(\App\Actions\Dispatching\CrossDispatch\ChooseWarehouseForOrder::class);
+        forgetWarehouseRouter($this);
+    }
+});
+
+test('only organisation admins set the router mode and reorder its rules, each rule once', function () {
+    shopWithWarehouseRouter($this, 'off');
+    $update = fn (array $data) => $this->patch(route('grp.models.org.shop.update', [$this->organisation->id, $this->shop->id]), $data);
+    $rules  = array_map(fn (string $rule) => ['rule' => $rule, 'enabled' => $rule !== 'most_cover'], ['whole_order', 'most_cover', 'customs_side', 'cheapest_shipping']);
+
+    try {
+        actingAsUserWithOnlyPermissions(userWithOnlyPermissions($this->organisation, ['shop-admin.'.$this->shop->id]), ['shop-admin.'.$this->shop->id]);
+        $update(['warehouse_router_mode' => 'automatic'])->assertSessionHasErrors('warehouse_router_mode');
+        expect($this->shop->fresh()->warehouseRouterMode())->toBe('off');
+
+        actingAsUserWithOnlyPermissions(userWithOnlyPermissions($this->organisation, ['org-admin.'.$this->organisation->id]), ['org-admin.'.$this->organisation->id]);
+        $update(['warehouse_router_mode' => 'always'])->assertSessionHasErrors('warehouse_router_mode');
+        $update(['warehouse_router_rules' => [$rules[0], $rules[0], $rules[1], $rules[2]]])->assertSessionHasErrors('warehouse_router_rules.0.rule');
+        $update(['warehouse_router_mode' => 'suggest'])->assertSessionHasNoErrors();
+        $update(['warehouse_router_rules' => $rules])->assertSessionHasNoErrors();
+
+        expect($this->shop->fresh()->warehouseRouterMode())->toBe('suggest')
+            ->and($this->shop->fresh()->warehouseRouterRules())->toBe($rules);
+
+        $this->shop->updateQuietly(['settings' => array_merge($this->shop->fresh()->settings, ['warehouse_router' => ['mode' => 'nonsense', 'rules' => ['x', ['rule' => 'gone'], ['rule' => 'most_cover', 'enabled' => false]]]])]);
+        expect($this->shop->fresh()->warehouseRouterMode())->toBe('off')
+            ->and(array_column($this->shop->fresh()->warehouseRouterRules(), 'enabled', 'rule'))->toBe(['most_cover' => false, 'customs_side' => true, 'whole_order' => true, 'cheapest_shipping' => true]);
+    } finally {
+        actingAs($this->user);
+        forgetWarehouseRouter($this);
+    }
+});

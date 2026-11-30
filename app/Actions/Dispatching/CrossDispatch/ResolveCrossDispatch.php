@@ -48,11 +48,12 @@ class ResolveCrossDispatch
      * In a refusal `home_org_stock_id` is always the ordering organisation's SKO and `org_stock_id` always the dispatching organisation's.
      *
      * @param  array<int, int>|null  $fillToOrderProductIds  from fillToOrderProductIds(), when one order is resolved against several organisations
+     * @param  bool  $evenIfSwitchedOff  INI-486: what would happen were the direction on; never raise a note from it
      * @return array{mapping: array<int, array<int, array{home_org_stock_id: int, org_stock_id: int, quantity: float}>>, refusals: array<int, array{reason: string, transaction_id?: int, home_org_stock_id?: int, org_stock_id?: int, stock_id?: int}>}
      */
-    public function handle(Order $order, Organisation $dispatcher, ?array $fillToOrderProductIds = null): array
+    public function handle(Order $order, Organisation $dispatcher, ?array $fillToOrderProductIds = null, bool $evenIfSwitchedOff = false): array
     {
-        $refusals = $this->orderRefusals($order, $dispatcher);
+        $refusals = $this->orderRefusals($order, $dispatcher, $evenIfSwitchedOff);
 
         $lines = DB::table('transactions')
             ->leftJoin('product_has_org_stocks', 'product_has_org_stocks.product_id', 'transactions.model_id')
@@ -377,7 +378,7 @@ class ResolveCrossDispatch
     /**
      * @return array<int, array{reason: string}>
      */
-    private function orderRefusals(Order $order, Organisation $dispatcher): array
+    private function orderRefusals(Order $order, Organisation $dispatcher, bool $evenIfSwitchedOff): array
     {
         $reasons = [];
 
@@ -386,7 +387,7 @@ class ResolveCrossDispatch
         if ($dispatcher->id === $order->organisation_id || $dispatcher->group_id !== $order->group_id) {
             $reasons[] = CrossDispatchRefusalEnum::SAME_ORGANISATION;
         }
-        if (!$orgPartner?->isCrossDispatchEnabled()) {
+        if (!$evenIfSwitchedOff && !$orgPartner?->isCrossDispatchEnabled()) {
             $reasons[] = CrossDispatchRefusalEnum::NOT_ENABLED;
         }
         if ($order->shop->type !== ShopTypeEnum::DROPSHIPPING) {
