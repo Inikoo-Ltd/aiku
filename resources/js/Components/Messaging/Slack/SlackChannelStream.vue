@@ -4,13 +4,19 @@
   - Copyright (c) 2026, Raul A Perusquia Flores
   -->
 
+<script lang="ts">
+import type { SearchMemory } from "@/Components/Messaging/ConversationSearch.vue"
+
+const channelSearch: SearchMemory & { channelId: number | null } = { channelId: null, words: "", results: null, hasMore: false, index: -1 }
+</script>
+
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue"
 import axios from "axios"
 import { Deferred, InfiniteScroll, router, usePage } from "@inertiajs/vue3"
 import { Dialog, InputText, Popover, ToggleSwitch } from "primevue"
 import { library } from "@fortawesome/fontawesome-svg-core"
-import { faArchive, faArrowDown, faChevronDown, faChevronLeft, faCommentDots, faFolder, faHashtag, faLink, faLock, faPencil, faPlus, faThumbtack, faTimes, faTrashAlt, faUsers } from "@fal"
+import { faArchive, faArrowDown, faChevronDown, faChevronLeft, faCommentDots, faFolder, faHashtag, faLink, faLock, faPencil, faPlus, faSearch, faThumbtack, faTimes, faTrashAlt, faUsers } from "@fal"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { isToday, isYesterday } from "date-fns"
 import { ctrans } from "@/Composables/useTrans"
@@ -25,6 +31,7 @@ import SlackMessageComposer, { type SlackSentMessage, type SlackWriteState } fro
 import { isInSlackStream, myReactions, slackReloads, useSlackLive, type SlackLiveEvent } from "@/Components/Messaging/Slack/slackLive"
 import ChatWallpaperButton from "@/Components/Messaging/ChatWallpaperButton.vue"
 import ChatStatsButton from "@/Components/Messaging/ChatStatsButton.vue"
+import ConversationSearch from "@/Components/Messaging/ConversationSearch.vue"
 import ChatInfoDrawer from "@/Components/Messaging/ChatInfoDrawer.vue"
 import { useIsVerbaPhone } from "@/Composables/useVerbaPhone"
 import SlackChannelMenu from "@/Components/Messaging/Slack/SlackChannelMenu.vue"
@@ -34,7 +41,7 @@ import { useScrollArrows } from "@/Composables/useScrollArrows"
 
 export type { SlackStreamMessage }
 
-library.add(faArchive, faArrowDown, faChevronDown, faChevronLeft, faCommentDots, faFolder, faHashtag, faLink, faLock, faPencil, faPlus, faThumbtack, faTimes, faTrashAlt, faUsers)
+library.add(faArchive, faArrowDown, faChevronDown, faChevronLeft, faCommentDots, faFolder, faHashtag, faLink, faLock, faPencil, faPlus, faSearch, faThumbtack, faTimes, faTrashAlt, faUsers)
 
 export interface SlackBookmark {
     id: number
@@ -268,6 +275,48 @@ const jumpTo = (pin: Pick<SlackStreamMessage, "ts" | "thread_ts" | "is_broadcast
     }
 }
 
+const canSearch = computed(() => !props.channel.is_private && !props.channel.is_direct)
+const isSearchOpen = ref(canSearch.value && !!props.aroundTs && channelSearch.channelId === props.channel.id)
+const forgetSearch = () => Object.assign(channelSearch, { channelId: null, words: "", results: null, hasMore: false, index: -1 })
+if (!isSearchOpen.value) forgetSearch()
+const closeSearch = () => {
+    isSearchOpen.value = false
+    forgetSearch()
+}
+const toggleSearch = () => {
+    if (isSearchOpen.value) {
+        closeSearch()
+        return
+    }
+    channelSearch.channelId = props.channel.id
+    isSearchOpen.value = true
+    activeTab.value = "messages"
+}
+
+interface FoundMessage {
+    id: number
+    ts: string
+    thread_ts: string
+    is_reply: boolean
+    sent_at: string | null
+    author: { name: string | null }
+    segments: { text: string; hit: boolean }[]
+}
+
+const findMessages = async (words: string) => {
+    const { data } = await axios.get(route("grp.chat.staff.slack.search"), { params: { q: words, channel: props.channel.id } })
+    return {
+        items: (data.data as FoundMessage[]).map((message) => ({ key: message.id, author: message.author.name, sent_at: message.sent_at, segments: message.segments, target: message })),
+        hasMore: !!data.next_cursor,
+    }
+}
+const jumpToFound = async (message: FoundMessage) => {
+    activeTab.value = "messages"
+    await nextTick()
+    jumpTo({ ts: message.ts, thread_ts: message.is_reply ? message.thread_ts : null, is_broadcast: false })
+    return true
+}
+
 const isNearBottom = () => {
     const container = streamEl.value
     return !container || container.scrollHeight - container.scrollTop - container.clientHeight < 120
@@ -468,9 +517,20 @@ const updateListing = (isListed: boolean) => {
                         @click="activeTab = tab.key as 'messages' | 'files'">
                         <FontAwesomeIcon :icon="tab.icon" fixed-width aria-hidden="true" />{{ tab.label }}
                     </button>
+                    <button
+                        v-if="canSearch"
+                        type="button"
+                        class="ml-auto inline-flex h-7 items-center gap-1.5 rounded-md px-2 text-[13px] text-[var(--vx-head-muted,#616061)] hover:bg-black/5 hover:text-[var(--vx-head-text,#1d1c1d)]"
+                        :aria-label="ctrans('Search in this channel')"
+                        :aria-expanded="isSearchOpen"
+                        @click="toggleSearch">
+                        <FontAwesomeIcon icon="fal fa-search" fixed-width aria-hidden="true" /><span class="max-md:hidden">{{ ctrans("Search") }}</span>
+                    </button>
                 </div>
                 </div>
             </div>
+
+            <ConversationSearch v-if="isSearchOpen" :key="'search-' + channel.id" :find="findMessages" :jump="jumpToFound" :memory="channelSearch" @close="closeSearch" />
 
             <div v-show="activeTab === 'messages'" ref="streamEl" class="min-h-0 flex-1 overflow-y-auto px-3 pb-3 [scrollbar-color:var(--vx-heat-2,#907390)_transparent] [scrollbar-width:thin]" @scroll.passive="onStreamScroll">
                 <Deferred data="slack_messages">

@@ -1,6 +1,22 @@
+<script lang="ts">
+export interface SearchResult<T = unknown> {
+    key: string | number
+    author: string | null
+    sent_at: string | null
+    segments: { text: string; hit: boolean }[]
+    target: T
+}
+
+export interface SearchMemory {
+    words: string
+    results: SearchResult[] | null
+    hasMore: boolean
+    index: number
+}
+</script>
+
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue"
-import axios from "axios"
 import { InputText } from "primevue"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { faChevronDown, faChevronUp, faSearch, faTimes } from "@fal"
@@ -9,26 +25,23 @@ import { ctrans } from "@/Composables/useTrans"
 import { useFormatTime } from "@/Composables/useFormatTime"
 import LoadingIcon from "@/Components/Utils/LoadingIcon.vue"
 
-interface SearchResult {
-    message_id: number
-    author: string | null
-    sent_at: string | null
-    text: string
-}
-
 const MIN_LETTERS = 2
 
-const props = defineProps<{ url: string; jump: (messageId: number) => Promise<boolean> }>()
+const props = defineProps<{
+    find: (words: string) => Promise<{ items: SearchResult[]; hasMore: boolean }>
+    jump: (target: any) => Promise<boolean>
+    memory?: SearchMemory
+}>()
 const emit = defineEmits<{ (e: "close"): void }>()
 
 const root = ref<HTMLElement | null>(null)
-const query = ref("")
-const results = ref<SearchResult[] | null>(null)
-const hasMore = ref(false)
+const query = ref(props.memory?.words ?? "")
+const results = ref<SearchResult[] | null>(props.memory?.results ?? null)
+const hasMore = ref(props.memory?.hasMore ?? false)
 const isLoading = ref(false)
-const isListOpen = ref(true)
+const isListOpen = ref(!props.memory?.results)
 const error = ref<string | null>(null)
-const index = ref(-1)
+const index = ref(props.memory?.index ?? -1)
 const isJumping = ref(false)
 
 const words = computed(() => query.value.trim())
@@ -46,10 +59,10 @@ const load = async () => {
     isLoading.value = true
     error.value = null
     try {
-        const { data } = await axios.get(props.url, { params: { q: words.value } })
+        const found = await props.find(words.value)
         if (current !== requestId) return
-        results.value = data.items
-        hasMore.value = data.has_more
+        results.value = found.items
+        hasMore.value = found.hasMore
         index.value = -1
     } catch {
         if (current !== requestId) return
@@ -69,15 +82,20 @@ watch(words, () => {
     timeout = setTimeout(load, 300)
 })
 
+const remember = () => {
+    if (props.memory) Object.assign(props.memory, { words: words.value, results: results.value, hasMore: hasMore.value, index: index.value })
+}
+
 const show = async (position: number) => {
     const result = results.value?.[position]
     if (!result || isJumping.value) return
     index.value = position
+    remember()
     isListOpen.value = false
     isJumping.value = true
     error.value = null
     try {
-        if (!(await props.jump(result.message_id))) error.value = ctrans("That message is too far back to show here")
+        if (!(await props.jump(result.target))) error.value = ctrans("That message is too far back to show here")
     } catch {
         error.value = ctrans("The messages could not be loaded, try again")
     } finally {
@@ -92,12 +110,9 @@ const onEnter = (event: KeyboardEvent) => {
     else step(event.shiftKey ? -1 : 1)
 }
 
-const partsOf = (text: string) => {
-    const at = text.toLowerCase().indexOf(words.value.toLowerCase())
-    return at < 0 || !words.value ? [text, "", ""] : [text.slice(0, at), text.slice(at, at + words.value.length), text.slice(at + words.value.length)]
-}
-
-onMounted(() => nextTick(() => root.value?.querySelector("input")?.focus()))
+onMounted(() => {
+    if (!props.memory?.results) nextTick(() => root.value?.querySelector("input")?.focus())
+})
 onUnmounted(() => {
     requestId++
     if (timeout) clearTimeout(timeout)
@@ -130,13 +145,13 @@ const buttonClass = "flex h-8 w-8 shrink-0 items-center justify-center rounded-m
         <div v-if="isListOpen && canSearch && results && !error" class="absolute inset-x-0 top-full max-h-[min(24rem,50dvh)] overflow-y-auto border-b border-gray-200 bg-white shadow-lg">
             <p v-if="!total && !isLoading" class="px-4 py-3 text-sm text-gray-500">{{ ctrans("No messages match “:words”", { words }) }}</p>
             <ul v-else class="divide-y divide-gray-100">
-                <li v-for="(result, position) in results" :key="result.message_id">
+                <li v-for="(result, position) in results" :key="result.key">
                     <button type="button" class="block w-full px-4 py-2 text-left hover:bg-gray-50" :class="position === index && 'bg-[var(--app-accent-soft)]'" @click="show(position)">
                         <span class="flex items-baseline gap-x-2">
                             <span class="truncate text-sm font-semibold text-gray-900">{{ result.author ?? ctrans("Unknown person") }}</span>
                             <span v-if="result.sent_at" class="shrink-0 text-xs text-gray-500">{{ useFormatTime(result.sent_at, { formatTime: "hm" }) }}</span>
                         </span>
-                        <span class="line-clamp-2 break-words text-sm text-gray-600">{{ partsOf(result.text)[0] }}<mark class="rounded bg-amber-200 text-gray-900">{{ partsOf(result.text)[1] }}</mark>{{ partsOf(result.text)[2] }}</span>
+                        <span class="line-clamp-2 break-words text-sm text-gray-600"><template v-for="(segment, part) in result.segments" :key="part"><mark v-if="segment.hit" class="rounded bg-amber-200 text-gray-900">{{ segment.text }}</mark><template v-else>{{ segment.text }}</template></template></span>
                     </button>
                 </li>
             </ul>

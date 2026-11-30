@@ -506,6 +506,28 @@ const toggleSearch = () => {
 }
 watch(() => props.conversation.ulid, () => (isSearchOpen.value = false))
 const jumpToResult = (messageId: number) => showMessage({ message_id: messageId })
+const segmentsOf = (text: string, words: string) => {
+    const at = text.toLowerCase().indexOf(words.toLowerCase())
+    if (at < 0) return [{ text, hit: false }]
+    return [
+        { text: text.slice(0, at), hit: false },
+        { text: text.slice(at, at + words.length), hit: true },
+        { text: text.slice(at + words.length), hit: false },
+    ]
+}
+const findMessages = async (words: string) => {
+    const { data } = await axios.get(route("grp.chat.staff.conversations.search", { staffConversation: props.conversation.ulid }), { params: { q: words } })
+    return {
+        items: data.items.map((item: { message_id: number; author: string | null; sent_at: string | null; text: string }) => ({
+            key: item.message_id,
+            author: item.author,
+            sent_at: item.sent_at,
+            segments: segmentsOf(item.text, words),
+            target: item.message_id,
+        })),
+        hasMore: data.has_more,
+    }
+}
 
 const MAX_PAGES_TO_FIND = 40
 const showMessage = async (item: Pick<SharedItem, "message_id">): Promise<boolean> => {
@@ -1027,7 +1049,7 @@ const onReactionPick = (emoji: string) => {
         <ConversationSearch
             v-if="isSearchOpen && showsTabs"
             :key="'search-' + conversation.ulid"
-            :url="route('grp.chat.staff.conversations.search', { staffConversation: conversation.ulid })"
+            :find="findMessages"
             :jump="jumpToResult"
             @close="isSearchOpen = false" />
 
