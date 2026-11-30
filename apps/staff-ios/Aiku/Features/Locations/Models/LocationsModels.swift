@@ -111,6 +111,7 @@ struct LocationsSlot: Identifiable, Hashable, Sendable {
     var remoteOrgStockID: Int? = nil
     var remoteLinkID: Int? = nil
     var quantityLabel: String? = nil
+    var packedIn: Double? = nil
 
     var id: String { skoReference }
     var isEmpty: Bool { quantity <= 0 }

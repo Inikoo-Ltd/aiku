@@ -114,6 +114,7 @@ struct DateRangeFields: View {
                 }
             }
         }
+        .environment(\.timeZone, OrganisationTimeZone.current)
     }
 
     private func field(_ label: String, date: Date?, bounds: PartialRangeThrough<Date>? = nil, lower: Date? = nil, onPick: @escaping (Date?) -> Void) -> some View {

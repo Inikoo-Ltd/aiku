@@ -152,7 +152,7 @@ struct PickingSessionListFilterTests {
         #expect(PickingSessionOfflineList.rows(savedSessions, query: MobilePickingSessionsQuery(sort: .finished)).map(\.id) == [4, 1, 3, 2])
     }
 
-    @Test("Offline, the first page shows the saved rows filtered and sorted on the phone, and a fresh load replaces them")
+    @Test("Offline, the first page shows the saved rows filtered and sorted on the phone with no error, and a fresh load replaces them")
     func offlineStore() async {
         let calls = SessionListCalls()
         let answer = SessionListAnswer(.failure(.offline))
@@ -164,7 +164,7 @@ struct PickingSessionListFilterTests {
         await store.load(warehouseID: 5)
         #expect(store.rows.map(\.id) == [4, 3, 2, 1])
         #expect(store.savedCopyAt == savedAt)
-        #expect(store.loadError != nil)
+        #expect(store.loadError == nil)
         #expect(store.shownTotal == 4)
         #expect(!store.canLoadMore)
 

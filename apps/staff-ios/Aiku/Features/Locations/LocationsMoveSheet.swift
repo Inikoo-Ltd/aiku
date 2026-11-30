@@ -164,7 +164,7 @@ struct LocationsMoveSheet: View {
                         get: { moving },
                         set: { quantities[slot.skoReference] = $0 }
                     ),
-                    valueText: FractionGlyphs.apply(StockFraction.label(moving, packedIn: nil)),
+                    valueText: FractionGlyphs.apply(StockFraction.label(moving, packedIn: slot.packedIn)),
                     range: 0...max(slot.quantity, 0)
                 )
             }

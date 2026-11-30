@@ -105,7 +105,8 @@ extension LocationsSlot {
             unitValue: quantity > 0 ? value / quantity : 0,
             remoteOrgStockID: remote.id,
             remoteLinkID: remote.locationOrgStockId,
-            quantityLabel: remote.quantityLabel
+            quantityLabel: remote.quantityLabel,
+            packedIn: remote.packedIn?.value
         )
     }
 }

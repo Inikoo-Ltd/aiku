@@ -174,7 +174,7 @@ private struct LocationsBlindAuditSheet: View {
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     if let value {
-                        StatusChip(L10n.format("Counted %@", quantityText(value)), tone: .success)
+                        StatusChip(L10n.format("Counted %@", quantityText(value, slot: slot)), tone: .success)
                     } else {
                         StatusChip("To count")
                     }
@@ -184,9 +184,9 @@ private struct LocationsBlindAuditSheet: View {
             .buttonStyle(.plain)
             .accessibilityIdentifier("locations.audit.row.\(slot.skoReference)")
             if isEditing {
-                DecimalQuantityStepper(value: countBinding(slot), valueText: quantityText(value ?? 0))
+                DecimalQuantityStepper(value: countBinding(slot), valueText: quantityText(value ?? 0, slot: slot))
                     .accessibilityLabel(L10n.format("Counted in %@", slot.skoReference))
-                AikuButton(L10n.format("Done: %@", quantityText(value ?? 0)), icon: .check, kind: .secondary) {
+                AikuButton(L10n.format("Done: %@", quantityText(value ?? 0, slot: slot)), icon: .check, kind: .secondary) {
                     counted[slot.skoReference] = value ?? 0
                     editing = nil
                 }
@@ -198,8 +198,8 @@ private struct LocationsBlindAuditSheet: View {
         .frame(minHeight: 60)
     }
 
-    private func quantityText(_ value: Double) -> String {
-        StockConfirmText.quantityLabel(value, packedIn: nil)
+    private func quantityText(_ value: Double, slot: LocationsSlot) -> String {
+        StockConfirmText.quantityLabel(value, packedIn: slot.packedIn)
     }
 
     private func countBinding(_ slot: LocationsSlot) -> Binding<Double> {
@@ -318,7 +318,7 @@ private struct LocationsAuditReviewSheet: View {
 
     private var auditSummary: String {
         slots.map { slot in
-            StockConfirmText.auditLine(slot.skoReference, wasText: slot.quantityText, counted: countedValue(slot), was: slot.quantity, packedIn: nil)
+            StockConfirmText.auditLine(slot.skoReference, wasText: slot.quantityText, counted: countedValue(slot), was: slot.quantity, packedIn: slot.packedIn)
         }
         .joined(separator: "\n")
     }
@@ -328,7 +328,7 @@ private struct LocationsAuditReviewSheet: View {
     }
 
     private func countedText(_ slot: LocationsSlot) -> String {
-        StockConfirmText.countedText(countedValue(slot), was: slot.quantity, wasText: slot.quantityText, packedIn: nil)
+        StockConfirmText.countedText(countedValue(slot), was: slot.quantity, wasText: slot.quantityText, packedIn: slot.packedIn)
     }
 
     private func save() {

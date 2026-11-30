@@ -61,6 +61,18 @@ struct SystemTests {
         #expect(OfflineTexts.reason(entry.reason) == "Aiku shows less stock at this location")
     }
 
+    @Test("A partly applied operation that can be rolled back offers its resolutions and Roll back together, as on Android")
+    func partlyAppliedOffersResolutionsAndRollback() throws {
+        let entry = try Self.entry(Self.refusedPick.replacingOccurrences(of: #""can_rollback": false"#, with: #""can_rollback": true"#))
+
+        #expect(OfflineResolution.footerButtons(for: entry).map(\.resolution) == [.putBack, .done])
+        #expect(entry.canRollback)
+
+        let resolved = try Self.entry(#"{"operation_id": 41, "status": "partly_applied", "state": "resolved", "operation": "pick", "resolutions": ["done"], "can_rollback": true}"#)
+        #expect(OfflineResolution.footerButtons(for: resolved).isEmpty)
+        #expect(resolved.canRollback)
+    }
+
     @Test("Loading keeps open and recent operations apart")
     func loadsOpenAndRecent() async throws {
         let open = try Self.entry(Self.refusedPick)

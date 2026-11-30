@@ -4,7 +4,7 @@ import Observation
 @MainActor
 @Observable
 final class ClockingStore {
-    static let shared = ClockingStore(service: .live(.shared), cache: .shared)
+    static let shared = ClockingStore(service: .live(.shared), cache: .shared, publishTimeZone: { OrganisationTimeZone.set($0) })
     static let historyDays = 28
 
     private(set) var today: ClockingDay
@@ -39,11 +39,13 @@ final class ClockingStore {
     @ObservationIgnored private let service: ClockingService
     @ObservationIgnored private let clock: @Sendable () -> Date
     @ObservationIgnored private let cache: ScreenCache?
+    @ObservationIgnored private let publishTimeZone: @Sendable (TimeZone?) -> Void
 
-    init(service: ClockingService, clock: @escaping @Sendable () -> Date = { .now }, cache: ScreenCache? = nil) {
+    init(service: ClockingService, clock: @escaping @Sendable () -> Date = { .now }, cache: ScreenCache? = nil, publishTimeZone: @escaping @Sendable (TimeZone?) -> Void = { _ in }) {
         self.service = service
         self.clock = clock
         self.cache = cache
+        self.publishTimeZone = publishTimeZone
         today = ClockingMapper.day(date: ClockingMapper.dayString(clock(), in: .current), sessions: [], in: .current, isToday: true)
     }
 
@@ -152,10 +154,15 @@ final class ClockingStore {
             .sorted { $0.date > $1.date }
     }
 
+    private func publishOrganisationTimeZone(_ identifier: String?) {
+        publishTimeZone(identifier.flatMap(TimeZone.init(identifier:)))
+    }
+
     func showSavedCopy() {
         guard !hasLoaded, savedAt == nil, let saved = cache?.read(ClockingSavedCopy.self, key: ScreenCacheKey.clocking) else { return }
         let copy = saved.value
         timeZone = ClockingMapper.timeZone(copy.timezone)
+        publishOrganisationTimeZone(copy.timezone)
         let currentDate = ClockingMapper.dayString(clock(), in: timeZone)
         let sessions = copy.todayDate == currentDate ? copy.sessions : []
         today = ClockingMapper.day(date: currentDate, sessions: sessions, in: timeZone, isToday: true)
@@ -169,6 +176,7 @@ final class ClockingStore {
 
     func apply(_ status: ClockingStatusResponse) {
         timeZone = ClockingMapper.timeZone(status.timezone)
+        publishOrganisationTimeZone(status.timezone)
         let todayDate = status.today?.date ?? ClockingMapper.dayString(clock(), in: timeZone)
         today = ClockingMapper.day(date: todayDate, sessions: status.sessions, in: timeZone, isToday: true)
         enabledMethods = status.methods.compactMap(ClockingMapper.method)
@@ -182,6 +190,7 @@ final class ClockingStore {
 
     func reset() {
         timeZone = .current
+        publishOrganisationTimeZone(nil)
         today = ClockingMapper.day(date: ClockingMapper.dayString(clock(), in: .current), sessions: [], in: .current, isToday: true)
         pastDays = []
         enabledMethods = []

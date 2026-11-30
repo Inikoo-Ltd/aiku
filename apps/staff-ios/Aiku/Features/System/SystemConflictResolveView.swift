@@ -90,21 +90,23 @@ struct SystemConflictResolveView: View {
                 }
             }
         } footer: {
-            if entry.isOpen, !entry.allowedResolutions.isEmpty {
+            let buttons = OfflineResolution.footerButtons(for: entry)
+            if !buttons.isEmpty || entry.canRollback {
                 VStack(spacing: 8) {
-                    ForEach(OfflineResolution.footerButtons(entry.allowedResolutions), id: \.resolution) { button in
+                    ForEach(buttons, id: \.resolution) { button in
                         let resolution = button.resolution
                         AikuButton(resolution.label, look: button.look, isLoading: store.workingOn == id) {
                             Task { await resolve(id, with: resolution) }
                         }
                         .accessibilityIdentifier("system.resolve.\(resolution.rawValue)")
                     }
+                    if entry.canRollback {
+                        AikuButton("Roll back", icon: .undo, kind: .danger, isLoading: store.workingOn == id) {
+                            isConfirmingRollback = true
+                        }
+                        .accessibilityIdentifier("system.rollback")
+                    }
                 }
-            } else if entry.canRollback {
-                AikuButton("Roll back", icon: .undo, kind: .danger, isLoading: store.workingOn == id) {
-                    isConfirmingRollback = true
-                }
-                .accessibilityIdentifier("system.rollback")
             }
         }
         .aikuConfirm(
@@ -303,6 +305,10 @@ extension OfflineResolution {
         case .keepCount: AikuButtonLook(.caution)
         case .discard: AikuButtonLook(.danger)
         }
+    }
+
+    static func footerButtons(for entry: OfflineOperationEntry) -> [(resolution: OfflineResolution, look: AikuButtonLook)] {
+        footerButtons(entry.isOpen ? entry.allowedResolutions : [])
     }
 
     static func footerButtons(_ allowed: [OfflineResolution]) -> [(resolution: OfflineResolution, look: AikuButtonLook)] {

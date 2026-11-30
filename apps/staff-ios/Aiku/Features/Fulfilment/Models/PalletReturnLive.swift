@@ -157,7 +157,7 @@ enum PalletReturnText {
         row.typeLabel ?? (row.typeGroup == "items" ? L10n.text("Stored items") : L10n.text("Pallets"))
     }
 
-    static func rowDate(_ row: MobilePalletReturnRow, in timeZone: TimeZone = .current) -> String? {
+    static func rowDate(_ row: MobilePalletReturnRow, in timeZone: TimeZone = OrganisationTimeZone.current) -> String? {
         ListDates.recordDate(row.date, in: timeZone)
     }
 

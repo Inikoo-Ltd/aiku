@@ -1,4 +1,5 @@
 import Foundation
+import os
 
 struct ListDateRange: Hashable, Codable, Sendable {
     var from: Date?
@@ -21,13 +22,27 @@ struct ListDateRange: Hashable, Codable, Sendable {
     }
 }
 
+enum OrganisationTimeZone {
+    private static let known = OSAllocatedUnfairLock<TimeZone?>(initialState: nil)
+
+    static var current: TimeZone { current(orElse: .current) }
+
+    static func current(orElse fallback: TimeZone) -> TimeZone {
+        known.withLock { $0 } ?? fallback
+    }
+
+    static func set(_ timeZone: TimeZone?) {
+        known.withLock { $0 = timeZone }
+    }
+}
+
 enum ListDates {
-    static func apiDay(_ date: Date, in timeZone: TimeZone = .current) -> String {
+    static func apiDay(_ date: Date, in timeZone: TimeZone = OrganisationTimeZone.current) -> String {
         let parts = Calendar.gregorian(in: timeZone).dateComponents([.year, .month, .day], from: date)
         return String(format: "%04d-%02d-%02d", parts.year ?? 0, parts.month ?? 0, parts.day ?? 0)
     }
 
-    static func day(_ text: String, in timeZone: TimeZone = .current) -> Date? {
+    static func day(_ text: String, in timeZone: TimeZone = OrganisationTimeZone.current) -> Date? {
         let parts = text.split(separator: "-").compactMap { Int($0) }
         guard parts.count == 3 else { return nil }
         return Calendar.gregorian(in: timeZone).date(from: DateComponents(year: parts[0], month: parts[1], day: parts[2]))
@@ -42,13 +57,13 @@ enum ListDates {
         return formatter.date(from: text)
     }
 
-    static func recordDate(_ value: String?, in timeZone: TimeZone = .current) -> String? {
+    static func recordDate(_ value: String?, in timeZone: TimeZone = OrganisationTimeZone.current) -> String? {
         guard let raw = value?.trimmingCharacters(in: .whitespacesAndNewlines), !raw.isEmpty else { return nil }
         guard let date = instant(raw) ?? day(String(raw.prefix(10)), in: timeZone) else { return nil }
         return text(date, in: timeZone)
     }
 
-    static func text(_ date: Date, in timeZone: TimeZone = .current) -> String {
+    static func text(_ date: Date, in timeZone: TimeZone = OrganisationTimeZone.current) -> String {
         let formatter = DateFormatter()
         formatter.locale = L10n.formatLocale
         formatter.timeZone = timeZone
