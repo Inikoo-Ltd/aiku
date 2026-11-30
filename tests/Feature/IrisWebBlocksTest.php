@@ -1780,8 +1780,49 @@ test('video carousel refuses a reel that is on none of our instagram accounts wi
 
     expect(fn () => App\Actions\Web\ModelHasWebBlocks\ImportSocialVideoToModelHasWebBlocks::make()
         ->handle($shop, 'https://www.instagram.com/reel/NotOurs'.Illuminate\Support\Str::random(6).'/'))
-        ->toThrow(Illuminate\Validation\ValidationException::class, 'not on an Instagram account');
+        ->toThrow(Illuminate\Validation\ValidationException::class, 'no Instagram account connected');
     Illuminate\Support\Facades\Http::assertNothingSent();
+});
+
+test('video carousel finds an old reel around the date its shortcode encodes', function () {
+    fakeWebVideoStorage();
+    $shop = $this->shop;
+    $shop->update(['settings' => array_merge($shop->settings ?? [], ['meta_social' => ['instagram_account_id' => '17840000000000001', 'access_token' => 'token']])]);
+
+    Illuminate\Support\Facades\Http::fake([
+        'graph.facebook.com/*' => fn ($request) => Illuminate\Support\Facades\Http::response(['data' => isset($request->data()['since']) ? [[
+            'id'         => '1',
+            'media_type' => 'VIDEO',
+            'permalink'  => 'https://www.instagram.com/reel/C8W7HjrMfds/',
+            'media_url'  => 'https://scontent.cdninstagram.com/old.mp4',
+        ]] : []]),
+        'scontent.cdninstagram.com/old.mp4' => Illuminate\Support\Facades\Http::response('old-reel'),
+    ]);
+
+    $source = App\Actions\Web\ModelHasWebBlocks\ImportSocialVideoToModelHasWebBlocks::make()
+        ->handle($shop, 'https://www.instagram.com/reel/C8W7HjrMfds/?utm_source=ig_web_copy_link');
+
+    expect($source['video_url'])->toBe('https://storage.aiku.test/web-videos/'.md5('old-reel').'.mp4');
+    Illuminate\Support\Facades\Http::assertSentCount(2);
+    Illuminate\Support\Facades\Http::assertSent(fn ($request) => (int) ($request->data()['since'] ?? 0) === Illuminate\Support\Carbon::parse('2024-06-17 13:08:59 UTC')->timestamp
+        && (int) $request->data()['until'] === Illuminate\Support\Carbon::parse('2024-07-18 13:08:59 UTC')->timestamp);
+});
+
+test('video carousel stops looking for a reel when the lookup time runs out', function () {
+    $this->freezeTime();
+    $shop = $this->shop;
+    $shop->update(['settings' => array_merge($shop->settings ?? [], ['meta_social' => ['instagram_account_id' => '17840000000000001', 'access_token' => 'token']])]);
+
+    Illuminate\Support\Facades\Http::fake(function () {
+        $this->travel(4)->seconds();
+
+        return Illuminate\Support\Facades\Http::response(['data' => [], 'paging' => ['cursors' => ['after' => 'next'], 'next' => 'https://graph.facebook.com/next']]);
+    });
+
+    expect(fn () => App\Actions\Web\ModelHasWebBlocks\ImportSocialVideoToModelHasWebBlocks::make()
+        ->handle($shop, 'https://www.instagram.com/reel/C8W7HjrMfdt/'))
+        ->toThrow(Illuminate\Validation\ValidationException::class, 'was not found');
+    Illuminate\Support\Facades\Http::assertSentCount(3);
 });
 
 test('video carousel keeps a tiktok video id for the tiktok player and copies its cover', function () {
