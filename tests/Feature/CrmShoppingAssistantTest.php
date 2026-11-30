@@ -15,6 +15,7 @@ use App\Actions\CRM\Customer\UpdateCustomer;
 use App\Actions\Catalogue\Product\StoreProductWebpage;
 use App\Actions\CRM\ShoppingAssistant\AnswerShoppingAssistantMessage;
 use App\Actions\CRM\ShoppingAssistant\AskShoppingAssistant;
+use App\Actions\CRM\ShoppingAssistant\GetOrderDispatchOutlook;
 use App\Actions\CRM\ShoppingAssistant\GetShoppingAssistantBudget;
 use App\Actions\CRM\ShoppingAssistant\GetShoppingAssistantReport;
 use App\Actions\CRM\ShoppingAssistant\GetShoppingAssistantSettings;
@@ -4842,6 +4843,67 @@ test('an order waiting in the warehouse gets an estimated dispatch day range wit
     $late = $tools->execute($conversation, 'order_status', ['reference' => $order->reference]);
 
     expect($late['fact'])->toContain(__('Your order has been waiting longer than it should. Our team has been told and will look into it.', [], 'en'));
+    Carbon::setTestNow();
+});
+
+test('a premium or replacement delivery note only waits for the older premium and replacement ones, any other note also for every older one (PRE-154)', function () {
+    Carbon::setTestNow(CarbonImmutable::parse('2026-11-18 10:00:00'));
+    $warehouse = createWarehouse();
+    $customer  = shoppingAssistantCustomer($this->shop);
+    $address   = fn () => new \App\Models\Helpers\Address(\App\Models\Helpers\Address::factory()->definition());
+    $storeNote = function (int $hoursAgo, array $attributes = []) use ($customer, $warehouse, $address) {
+        $order = \App\Actions\Ordering\Order\StoreOrder::make()->action($customer, ['reference' => 'DP-'.Str::upper(Str::random(8)), 'date' => now()->toDateString(), 'delivery_address' => $address(), 'billing_address' => $address()]);
+        $note  = \App\Actions\Dispatching\DeliveryNote\StoreDeliveryNote::make()->action($order, [
+            'reference'        => 'DN'.Str::upper(Str::random(8)),
+            'email'            => 'buyer@example-shop.test',
+            'phone'            => '+44000000000',
+            'date'             => now()->subHours($hoursAgo)->toDateTimeString(),
+            'delivery_address' => $address(),
+            'warehouse_id'     => $warehouse->id,
+        ]);
+        $note->update(['state' => \App\Enums\Dispatching\DeliveryNote\DeliveryNoteStateEnum::UNASSIGNED, ...$attributes]);
+
+        return $note;
+    };
+    $replacement = ['type' => \App\Enums\Dispatching\DeliveryNote\DeliveryNoteTypeEnum::REPLACEMENT];
+    $note        = $storeNote(20);
+    $order       = $note->orders()->first();
+    $ahead       = function (array $attributes) use ($note, $warehouse) {
+        $note->update(['is_premium_dispatch' => false, 'type' => \App\Enums\Dispatching\DeliveryNote\DeliveryNoteTypeEnum::ORDER, ...$attributes]);
+        $outlook = GetOrderDispatchOutlook::make();
+        $stream  = (fn () => $this->streamOf($note->shop_id))->call($outlook);
+
+        return (fn () => $this->ordersAhead($warehouse->id, $stream, $note->fresh()))->call($outlook);
+    };
+    $counts = fn () => [$ahead([]), $ahead(['is_premium_dispatch' => true]), $ahead($replacement)];
+
+    [$normal, $premium, $replaced] = $counts();
+    $storeNote(30);
+    expect($counts())->toBe([$normal + 1, $premium, $replaced]);
+    $storeNote(30, ['is_premium_dispatch' => true]);
+    expect($counts())->toBe([$normal + 2, $premium + 1, $replaced + 1]);
+    $storeNote(30, $replacement);
+    expect($counts())->toBe([$normal + 3, $premium + 2, $replaced + 2]);
+    $storeNote(10, ['is_premium_dispatch' => true]);
+    $storeNote(10, $replacement);
+    expect($counts())->toBe([$normal + 5, $premium + 2, $replaced + 2]);
+    $storeNote(10);
+    expect($counts())->toBe([$normal + 5, $premium + 2, $replaced + 2]);
+    $storeNote(10, ['state' => \App\Enums\Dispatching\DeliveryNote\DeliveryNoteStateEnum::PACKED]);
+    expect($counts())->toBe([$normal + 6, $premium + 3, $replaced + 3]);
+
+    $pace = max(($premium + 3) / GetOrderDispatchOutlook::BUSY_DAYS, ($normal + 7) / 8);
+    foreach (\App\Actions\Dispatching\Capacity\GetWarehouseCapacity::STREAMS as $stream) {
+        \Illuminate\Support\Facades\Cache::put('dispatch-outlook-capacity:'.$warehouse->id.':'.$stream, ['out_per_day' => $pace, 'median_hours' => 40], 900);
+    }
+    $ahead([]);
+    $normalOutlook = GetOrderDispatchOutlook::run($order->fresh());
+    $ahead(['is_premium_dispatch' => true]);
+    $premiumOutlook = GetOrderDispatchOutlook::run($order->fresh());
+
+    expect($normalOutlook['busy'])->toBeTrue()
+        ->and($premiumOutlook['busy'])->toBeFalse()
+        ->and($premiumOutlook['to']->lte($normalOutlook['to']))->toBeTrue();
     Carbon::setTestNow();
 });
 

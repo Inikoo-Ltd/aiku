@@ -10,6 +10,7 @@ namespace App\Actions\CRM\ShoppingAssistant;
 use App\Actions\Dispatching\Capacity\GetWarehouseCapacity;
 use App\Enums\Catalogue\Shop\ShopTypeEnum;
 use App\Enums\Dispatching\DeliveryNote\DeliveryNoteStateEnum;
+use App\Enums\Dispatching\DeliveryNote\DeliveryNoteTypeEnum;
 use App\Models\Catalogue\Shop;
 use App\Models\Dispatching\DeliveryNote;
 use App\Models\Inventory\Warehouse;
@@ -101,9 +102,16 @@ class GetOrderDispatchOutlook
             return null;
         }
 
-        $range = $this->range($this->ordersAhead($note->warehouse_id, $stream, $note), $pace, $stream, $now, $note->warehouse->organisation->timezone?->name ?? 'UTC');
+        $ahead = $this->ordersAhead($note->warehouse_id, $stream, $note);
+        $range = $this->range($ahead, $pace, $stream, $now, $note->warehouse->organisation->timezone?->name ?? 'UTC');
 
-        return $range ? ['kind' => 'estimate', ...$range, 'busy' => $this->ordersAhead($note->warehouse_id, $stream) / $pace > self::BUSY_DAYS, 'delivery_note_id' => $note->id] : null;
+        if (!$range) {
+            return null;
+        }
+
+        $backlog = $this->isPriority($note) ? $ahead : $this->ordersAhead($note->warehouse_id, $stream);
+
+        return ['kind' => 'estimate', ...$range, 'busy' => $backlog / $pace > self::BUSY_DAYS, 'delivery_note_id' => $note->id];
     }
 
     /**
@@ -167,15 +175,20 @@ class GetOrderDispatchOutlook
 
     /**
      * Delivery notes of the same warehouse and stream that will leave before this one: every one
-     * already picked or being packed, and those waiting to be picked that are older or have premium
-     * dispatch. Notes on hold are left out: they do not hold this one up. Without a note (an order
-     * placed now) every note waiting in the warehouse is ahead.
+     * already picked or being packed, and those waiting to be picked that the warehouse takes first.
+     * Premium dispatch and replacements are picked before the rest, as in the warehouse lists
+     * (IsDeliveryNotesIndex is_priority): a priority note only waits for older priority ones, any
+     * other note for every priority one and every older one (PRE-154). Notes on hold are left out:
+     * they do not hold this one up. Without a note (an order placed now) every note waiting in the
+     * warehouse is ahead.
      */
     private function ordersAhead(int $warehouseId, string $stream, ?DeliveryNote $note = null): int
     {
         $dropshippingShopIds = DB::table('shops')->whereRaw(Shop::dispatchingChannelSql().' = ?', [ShopTypeEnum::DROPSHIPPING->value])->pluck('id');
         $toPick              = array_map(fn (DeliveryNoteStateEnum $state) => $state->value, array_filter(GetWarehouseCapacity::WAITING_TO_BE_PICKED, fn (DeliveryNoteStateEnum $state) => $state !== DeliveryNoteStateEnum::HANDLING_BLOCKED));
         $afterPick           = array_map(fn (DeliveryNoteStateEnum $state) => $state->value, [...GetWarehouseCapacity::WAITING_TO_BE_PACKED, ...GetWarehouseCapacity::WAITING_TO_BE_SHIPPED]);
+
+        $priority            = fn ($query) => $query->where('is_premium_dispatch', true)->orWhere('type', DeliveryNoteTypeEnum::REPLACEMENT->value);
 
         return DB::table('delivery_notes')
             ->where('warehouse_id', $warehouseId)
@@ -187,8 +200,16 @@ class GetOrderDispatchOutlook
                 fn ($query) => $query->where(fn ($query) => $query->whereNotIn('shop_id', $dropshippingShopIds)->orWhereNull('shop_id'))
             )
             ->where(fn ($query) => $query->whereIn('state', $afterPick)
-                ->orWhere(fn ($query) => $query->whereIn('state', $toPick)->when($note, fn ($query) => $query->where(fn ($query) => $query->where('date', '<', $note->date)->orWhere('is_premium_dispatch', true)))))
+                ->orWhere(fn ($query) => $query->whereIn('state', $toPick)->when($note, fn ($query) => $query->where(
+                    fn ($query) => $query->where('date', '<', $note->date)
+                        ->where($priority, null, null, $this->isPriority($note) ? 'and' : 'or')
+                ))))
             ->count();
+    }
+
+    private function isPriority(DeliveryNote $note): bool
+    {
+        return $note->is_premium_dispatch || $note->type === DeliveryNoteTypeEnum::REPLACEMENT;
     }
 
     /**
