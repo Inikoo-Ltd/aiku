@@ -20,6 +20,7 @@ use App\Actions\Accounting\InvoiceTransaction\StoreInvoiceTransactionFromAdjustm
 use App\Actions\Accounting\InvoiceTransaction\StoreInvoiceTransactionFromCharge;
 use App\Actions\Accounting\InvoiceTransaction\StoreInvoiceTransactionFromShipping;
 use App\Actions\Accounting\Payment\CancelPayment;
+use App\Actions\Accounting\Payment\PastPay\FinalizeOrderWithPastpay;
 use App\Models\Accounting\BankTransaction;
 use App\Actions\Accounting\Payment\StorePayment;
 use App\Actions\OrgAction;
@@ -261,6 +262,16 @@ class GenerateInvoiceFromOrder extends OrgAction
 
             $invoice->refresh();
             SendEInvoice::dispatchIfEnabled($invoice);
+
+            if ($invoice->is_pastpay) {
+                DB::afterCommit(function () use ($invoice) {
+                    try {
+                        FinalizeOrderWithPastpay::run($invoice->fresh());
+                    } catch (\Throwable $e) {
+                        \Sentry::captureException($e);
+                    }
+                });
+            }
 
             return $invoice;
         });

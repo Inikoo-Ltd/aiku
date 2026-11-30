@@ -21,6 +21,7 @@ use App\Actions\Accounting\PaymentAccountShop\StorePaymentAccountShop;
 use App\Actions\Accounting\PaymentAccountShop\UI\GetRetinaPaymentAccountShopData;
 use App\Actions\Accounting\PaymentAccountShop\UpdatePaymentAccountShop;
 use App\Actions\Billables\Charge\StoreCharge;
+use App\Actions\Ordering\Order\GenerateInvoiceFromOrder;
 use App\Actions\Ordering\Order\StoreOrder;
 use App\Actions\Ordering\Transaction\StoreTransaction;
 use App\Enums\Accounting\CreditTransaction\CreditTransactionTypeEnum;
@@ -39,6 +40,7 @@ use App\Models\Helpers\Address;
 use App\Models\Ordering\Order;
 use App\Models\Ordering\Transaction;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\DB;
 
 use function Pest\Laravel\actingAs;
 
@@ -265,7 +267,7 @@ test('failure redirect never clobbers a successful api point', function () {
     expect($resultApiPoint->state)->toBe(OrderPaymentApiPointStateEnum::SUCCESS);
 });
 
-test('pastpay invoice uses payment account shop footer and finalizes with base64 pdf', function () {
+test('pastpay invoice uses payment account shop footer and finalizes after commit with a base64 pdf of its lines', function () {
     $paymentAccountShop = createPastpayPaymentAccountShop($this->organisation, $this->shop);
     PaymentAccountShop::where('shop_id', $this->shop->id)
         ->where('type', PaymentAccountTypeEnum::PASTPAY)
@@ -290,8 +292,19 @@ test('pastpay invoice uses payment account shop footer and finalizes with base64
     expect($order->is_pastpay)->toBeTrue();
 
     $finalizePayload = null;
+    $whenPdfWasBuilt = null;
     FinalizeOrderWithPastpay::partialMock()
-        ->shouldReceive('getInvoicePdfContent')->andReturn('PDFBYTES')
+        ->shouldReceive('getInvoicePdfContent')
+        ->andReturnUsing(function (Invoice $invoice) use (&$whenPdfWasBuilt) {
+            $whenPdfWasBuilt = [
+                'product_lines' => FinalizeOrderWithPastpay::make()->getInvoicePdfTransactions($invoice)->where('model_type', 'Product')->count(),
+                'total_amount'  => (float) $invoice->total_amount,
+                'pay_status'    => $invoice->pay_status,
+                'payments'      => $invoice->payments->count(),
+            ];
+
+            return 'PDFBYTES';
+        })
         ->shouldReceive('pastpayPost')
         ->withArgs(function ($endpoint, $payload) use (&$finalizePayload) {
             $finalizePayload = $payload;
@@ -300,11 +313,32 @@ test('pastpay invoice uses payment account shop footer and finalizes with base64
         })
         ->andReturn(['message' => 'Order created']);
 
-    $invoiceData = Invoice::factory()->definition();
-    data_set($invoiceData, 'billing_address', new Address(Address::factory()->definition()));
-    $invoice = StoreInvoice::make()->action($order, $invoiceData);
+    expect(fn () => DB::transaction(function () use ($order) {
+        GenerateInvoiceFromOrder::make()->action($order->fresh());
 
-    expect($invoice->is_pastpay)->toBeTrue()
+        throw new RuntimeException('dispatch failed');
+    }))->toThrow(RuntimeException::class, 'dispatch failed')
+        ->and($finalizePayload)->toBeNull()
+        ->and($order->invoices()->count())->toBe(0);
+
+    $invoice = DB::transaction(function () use ($order, &$finalizePayload) {
+        $invoice = GenerateInvoiceFromOrder::make()->action($order->fresh());
+
+        expect($finalizePayload)->toBeNull();
+
+        return $invoice;
+    });
+    $invoice->refresh();
+
+    expect($whenPdfWasBuilt)->toBe([
+        'product_lines' => $invoice->invoiceTransactions()->where('model_type', 'Product')->count(),
+        'total_amount'  => (float) $invoice->total_amount,
+        'pay_status'    => $invoice->pay_status,
+        'payments'      => $invoice->payments()->count(),
+    ])
+        ->and($whenPdfWasBuilt['product_lines'])->toBeGreaterThan(0)
+        ->and($whenPdfWasBuilt['payments'])->toBeGreaterThan(0)
+        ->and($invoice->is_pastpay)->toBeTrue()
         ->and($finalizePayload)->not->toBeNull()
         ->and($invoice->footer)->toBe('Pay to PastPay bank account XYZ')
         ->and($finalizePayload['invoicePdf'])->toBe('data:application/pdf;base64,'.base64_encode('PDFBYTES'))
