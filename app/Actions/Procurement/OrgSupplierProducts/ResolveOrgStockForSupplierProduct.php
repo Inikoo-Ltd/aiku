@@ -55,7 +55,7 @@ class ResolveOrgStockForSupplierProduct
 
             if ($stock) {
                 return Cache::lock("org-stock:{$organisation->id}:{$stock->id}", 10)->block(5, function () use ($organisation, $stock) {
-                    return OrgStock::where('organisation_id', $organisation->id)->where('stock_id', $stock->id)->first()
+                    return OrgStock::where('organisation_id', $organisation->id)->where('stock_id', $stock->id)->liveFirst()->first()
                         ?? StoreOrgStock::make()->action($organisation, $stock);
                 });
             }

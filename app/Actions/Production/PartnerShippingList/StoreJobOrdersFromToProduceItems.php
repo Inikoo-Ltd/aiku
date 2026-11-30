@@ -12,6 +12,7 @@ use App\Enums\Production\Artefact\ArtefactStateEnum;
 use App\Actions\OrgAction;
 use App\Actions\Production\JobOrder\StoreJobOrdersGroupedByArtisan;
 use App\Enums\Procurement\ShoppingListItem\ShoppingListItemStateEnum;
+use App\Enums\Inventory\OrgStock\OrgStockStateEnum;
 use App\Models\Inventory\OrgStock;
 use App\Models\Procurement\PartnerShoppingListItem;
 use App\Actions\Production\JobOrder\FillToOrder;
@@ -161,15 +162,13 @@ class StoreJobOrdersFromToProduceItems extends OrgAction
             return $fillArtefact->production_id == $production->id ? $fillArtefact : null;
         }
 
-        $orgStockId = OrgStock::where('organisation_id', $production->organisation_id)
+        $orgStocks = OrgStock::where('organisation_id', $production->organisation_id)
             ->where('stock_id', $item->stock_id)
-            ->value('id');
-        if (!$orgStockId) {
-            return null;
-        }
+            ->get(['id', 'state']);
+        $liveOrgStocks = $orgStocks->where('state', '!=', OrgStockStateEnum::DISCONTINUED);
 
         return Artefact::where('production_id', $production->id)
-            ->where('org_stock_id', $orgStockId)
+            ->whereIn('org_stock_id', ($liveOrgStocks->isNotEmpty() ? $liveOrgStocks : $orgStocks)->pluck('id'))
             ->whereIn('state', ArtefactStateEnum::launched())
             ->first();
     }

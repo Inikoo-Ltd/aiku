@@ -294,7 +294,7 @@ class ProductionRecordsTool extends Tool
                 'trade_unit' => ['description' => $newSko['description'] ?? $newSko['name'] ?? $modelData['name'] ?? $modelData['code']],
             ]);
 
-        $orgStock = OrgStock::where('organisation_id', $production->organisation_id)->where('stock_id', $stock->id)->first()
+        $orgStock = OrgStock::where('organisation_id', $production->organisation_id)->where('stock_id', $stock->id)->liveFirst()->first()
             ?? StoreOrgStock::make()->action($production->organisation, $stock);
 
         if ($taken = Artefact::where('org_stock_id', $orgStock->id)->value('code')) {

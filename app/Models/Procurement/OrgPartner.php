@@ -216,7 +216,7 @@ class OrgPartner extends Model implements Auditable
 
     public function isGbPallet(int $stockId): bool
     {
-        return (bool) OrgStock::where('organisation_id', $this->organisation_id)->where('stock_id', $stockId)->first()?->isOnGbPallet();
+        return (bool) OrgStock::where('organisation_id', $this->organisation_id)->where('stock_id', $stockId)->liveFirst()->first()?->isOnGbPallet();
     }
 
     /**

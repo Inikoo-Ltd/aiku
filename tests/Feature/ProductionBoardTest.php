@@ -1563,6 +1563,45 @@ test('a discontinued SKO leaves the to produce board unless a job order already 
     expect($listed())->toContain($stocks[0]->code);
 });
 
+test('a discontinued duplicate SKO of the same stock never replaces the live one when making or sending back, and is made only when no SKO is live', function () {
+    $stock = \App\Actions\Goods\Stock\StoreStock::make()->action($this->group, array_merge(\App\Models\Goods\Stock::factory()->definition(), ['state' => \App\Enums\Goods\Stock\StockStateEnum::ACTIVE]));
+    $duplicate = createOrgStocks($this->organisation, [$stock])[0];
+    $duplicate->update(['code' => $duplicate->code.'-error', 'state' => \App\Enums\Inventory\OrgStock\OrgStockStateEnum::DISCONTINUED, 'quantity_available' => 0]);
+    $live = $duplicate->replicate(['slug']);
+    $live->fill(['code' => $stock->code.'-live', 'state' => \App\Enums\Inventory\OrgStock\OrgStockStateEnum::ACTIVE, 'quantity_available' => 9])->save();
+
+    $artefact = StoreArtefact::make()->action($this->production, ['state' => \App\Enums\Production\Artefact\ArtefactStateEnum::ACTIVE->value, 'code' => 'DUP-SKO-01', 'name' => 'Duplicate SKO']);
+    $artefact->update(['org_stock_id' => $live->id]);
+
+    $line = \App\Models\Procurement\PartnerShoppingListItem::create([
+        'group_id'        => $this->group->id,
+        'organisation_id' => $this->organisation->id,
+        'stock_id'        => $stock->id,
+        'org_stock_id'    => $live->id,
+        'quantity'        => 5,
+    ]);
+
+    $result = \App\Actions\Production\PartnerShippingList\StoreJobOrdersFromToProduceItems::make()->action($this->production, [$line->id]);
+    expect($result['skipped'])->toBe([])
+        ->and($result['job_orders'])->toHaveCount(1)
+        ->and($result['job_orders'][0]->jobOrderItems()->value('artefact_id'))->toBe($artefact->id)
+        ->and(\App\Models\Inventory\OrgStock::where('organisation_id', $this->organisation->id)->where('stock_id', $stock->id)->liveFirst()->value('id'))->toBe($live->id);
+
+    $live->update(['state' => \App\Enums\Inventory\OrgStock\OrgStockStateEnum::DISCONTINUED]);
+    \App\Actions\Production\PartnerShippingList\UnassignToProduceItems::make()->action($this->production, [$line->id]);
+    expect($line->refresh()->job_order_id)->toBeNull()
+        ->and($result['job_orders'][0]->jobOrderItems()->exists())->toBeFalse();
+
+    $onlyDiscontinued = \App\Actions\Production\PartnerShippingList\StoreJobOrdersFromToProduceItems::make()->action($this->production, [$line->id]);
+    expect($onlyDiscontinued['skipped'])->toBe([])
+        ->and($onlyDiscontinued['job_orders'][0]->jobOrderItems()->value('artefact_id'))->toBe($artefact->id);
+
+    \App\Actions\Production\PartnerShippingList\UnassignToProduceItems::make()->action($this->production, [$line->id]);
+    $live->update(['state' => \App\Enums\Inventory\OrgStock\OrgStockStateEnum::ACTIVE]);
+    $artefact->update(['org_stock_id' => $duplicate->id]);
+    expect(\App\Actions\Production\PartnerShippingList\StoreJobOrdersFromToProduceItems::make()->action($this->production, [$line->id])['skipped'])->toHaveCount(1);
+});
+
 test('a job carried to another day is one row on the board, with the amount the whole job asks for', function () {
     $this->artefact->manufactureTasks()->sync([
         $this->manufactureTask->id => ['position' => 1, 'units_per_artefact' => 1],

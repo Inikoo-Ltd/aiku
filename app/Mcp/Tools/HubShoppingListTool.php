@@ -126,7 +126,9 @@ class HubShoppingListTool extends Tool
 
         $buyerOrgStocks = OrgStock::where('organisation_id', $organisation->id)
             ->whereIn('stock_id', $autoOrder->keys()->map(fn (string $code) => $orgStocks[$code]->stock_id)->all())
+            ->liveFirst()
             ->get()
+            ->unique('stock_id')
             ->keyBy('stock_id');
         $notStocked = $autoOrder->keys()->reject(fn (string $code) => $buyerOrgStocks->has($orgStocks[$code]->stock_id));
         if ($notStocked->isNotEmpty()) {

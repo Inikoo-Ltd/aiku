@@ -324,7 +324,7 @@ class PartnerShoppingListItem extends Model
 
         $partnerStock = array_key_exists('partner_quantity_in_locations', $this->getAttributes())
             ? $this->getAttribute('partner_quantity_in_locations')
-            : OrgStock::where('organisation_id', $this->partner_organisation_id)->where('stock_id', $this->stock_id)->value('quantity_in_locations');
+            : OrgStock::where('organisation_id', $this->partner_organisation_id)->where('stock_id', $this->stock_id)->liveFirst()->value('quantity_in_locations');
 
         return round((float) $partnerStock, 3) < round((float) $this->quantity, 3);
     }
