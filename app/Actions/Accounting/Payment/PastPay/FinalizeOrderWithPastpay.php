@@ -31,6 +31,10 @@ class FinalizeOrderWithPastpay extends RetinaAction
      */
     public function handle(Invoice $invoice): array
     {
+        if ((float) $invoice->total_amount <= 0) {
+            throw new \RuntimeException("[PastPay] Invoice $invoice->reference was not sent: its total is $invoice->total_amount");
+        }
+
         $order = $invoice->order;
 
         /** @var PaymentAccountShop $paymentAccountShop */

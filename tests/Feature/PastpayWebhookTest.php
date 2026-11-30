@@ -21,9 +21,11 @@ use App\Actions\Accounting\PaymentAccountShop\StorePaymentAccountShop;
 use App\Actions\Accounting\PaymentAccountShop\UI\GetRetinaPaymentAccountShopData;
 use App\Actions\Accounting\PaymentAccountShop\UpdatePaymentAccountShop;
 use App\Actions\Billables\Charge\StoreCharge;
+use App\Actions\Ordering\Adjustment\StoreAdjustment;
 use App\Actions\Ordering\Order\GenerateInvoiceFromOrder;
 use App\Actions\Ordering\Order\StoreOrder;
 use App\Actions\Ordering\Transaction\StoreTransaction;
+use App\Actions\Ordering\Transaction\StoreTransactionFromAdjustment;
 use App\Enums\Accounting\CreditTransaction\CreditTransactionTypeEnum;
 use App\Enums\Accounting\OrderPaymentApiPoint\OrderPaymentApiPointStateEnum;
 use App\Enums\Accounting\PaymentAccount\PaymentAccountTypeEnum;
@@ -31,6 +33,7 @@ use App\Enums\Accounting\PaymentAccountShop\PaymentAccountShopStateEnum;
 use App\Enums\Catalogue\Charge\ChargeStateEnum;
 use App\Enums\Catalogue\Charge\ChargeTriggerEnum;
 use App\Enums\Catalogue\Charge\ChargeTypeEnum;
+use App\Enums\Ordering\Adjustment\AdjustmentTypeEnum;
 use App\Enums\Ordering\Order\OrderStateEnum;
 use App\Models\Accounting\Invoice;
 use App\Models\Accounting\PaymentAccount;
@@ -41,6 +44,7 @@ use App\Models\Ordering\Order;
 use App\Models\Ordering\Transaction;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
+use Sentry\Laravel\Facade as Sentry;
 
 use function Pest\Laravel\actingAs;
 
@@ -347,6 +351,51 @@ test('pastpay invoice uses payment account shop footer and finalizes after commi
         ->and($finalizePayload['dueDate'])->toBe($invoice->date->copy()->addDays(30)->toDateString())
         ->and(isset($finalizePayload['termDays']))->toBeFalse();
 });
+
+test('a pastpay invoice of 0 or less is reported to sentry and never sent', function (float $netAmount) {
+    $paymentAccountShop = createPastpayPaymentAccountShop($this->organisation, $this->shop);
+    list($order) = createOrderWithPastpayApiPoint($this->customer, $this->product, $paymentAccountShop);
+
+    $order->transactions()->delete();
+    $order->update(['is_pastpay' => true, 'amount_off' => 0]);
+
+    if ($netAmount < 0) {
+        $adjustment = StoreAdjustment::make()->action($this->shop, [
+            'type'       => AdjustmentTypeEnum::CREDIT,
+            'net_amount' => $netAmount,
+        ]);
+        StoreTransactionFromAdjustment::make()->action($order, $adjustment, ['quantity_ordered' => 1], strict: false);
+    }
+
+    if (!$this->customer->taxNumber) {
+        $this->customer->taxNumber()->create(['number' => '10307078', 'country_code' => 'HU']);
+    }
+
+    $sent     = false;
+    $reported = [];
+    FinalizeOrderWithPastpay::partialMock()
+        ->shouldReceive('getInvoicePdfContent')->andReturn('PDFBYTES')
+        ->shouldReceive('pastpayPost')
+        ->andReturnUsing(function () use (&$sent) {
+            $sent = true;
+
+            return [];
+        });
+    Sentry::spy();
+    Sentry::shouldReceive('captureException')
+        ->andReturnUsing(function (Throwable $exception) use (&$reported) {
+            $reported[] = $exception->getMessage();
+
+            return null;
+        });
+
+    $invoice = GenerateInvoiceFromOrder::make()->action($order->fresh());
+
+    expect((float) $invoice->total_amount <=> 0.0)->toBe($netAmount <=> 0.0)
+        ->and($invoice->is_pastpay)->toBeTrue()
+        ->and($sent)->toBeFalse()
+        ->and($reported)->toBe(["[PastPay] Invoice $invoice->reference was not sent: its total is $invoice->total_amount"]);
+})->with([0.0, -5.0]);
 
 test('updating pastpay shop account stores creditor tax number on parent payment account', function () {
     $paymentAccountShop = createPastpayPaymentAccountShop($this->organisation, $this->shop);
