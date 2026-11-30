@@ -60,6 +60,7 @@ class GetLiveStaffCalls
             ->latest('started_at')
             ->limit(30)
             ->get()
+            ->toBase()
             ->map(fn (StaffCall $call) => $call->conversation->participants->firstWhere('id', '!=', $user->id)?->id)
             ->filter()
             ->unique()

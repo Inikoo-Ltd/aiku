@@ -118,6 +118,9 @@ test('Slack threads: reply count and repliers counted from our rows, the thread 
         ->and(json_encode($gone))->not->toContain('Gone question')
         ->and(array_map($this->text, $gone['replies']))->toBe(['Answer to a gone question']);
 
+    $onlyDeleted = SlackMessage::withTrashed()->where('slack_channel_id', $this->channel->id)->where('ts', $ts(10))->with(GetSlackChannelMessages::relations())->get(GetSlackChannelMessages::COLUMNS);
+    expect(GetSlackChannelMessages::make()->rows($this->channel, $onlyDeleted, $this->viewer)[0])->toMatchArray(['is_deleted' => true, 'reply_count' => 1]);
+
     for ($i = 20; $i < 23; $i++) {
         $store($i, "Long $i", ['thread_ts' => $ts(10)]);
     }
