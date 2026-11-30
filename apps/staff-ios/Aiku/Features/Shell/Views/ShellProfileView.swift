@@ -23,7 +23,7 @@ struct ShellProfileView: View {
             userCard
             if session.hasWarehouseAccess {
                 section("Organisation & warehouse") {
-                    ShellWarehouseRow(label: "Current", value: session.contextLabel) {
+                    ShellWarehouseRow(label: "Current", lines: [session.contextLabel]) {
                         isChoosingWarehouse = true
                     }
                     .cardSurface()

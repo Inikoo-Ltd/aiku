@@ -109,27 +109,29 @@ struct HomeView: View {
 
     private func clockingCardContent(_ status: ShellClockStatus?) -> some View {
         let isClockedIn = status?.isClockedIn == true
-        return ViewThatFits(in: .horizontal) {
+        return ButtonBesideOrBelow(minimumMainWidth: clockingMinimumMainWidth(status)) {
             HStack(spacing: 14) {
                 clockingIcon(isClockedIn: isClockedIn)
                 clockingTexts(status)
-                    .frame(minWidth: 130, idealWidth: 130, maxWidth: .infinity, alignment: .leading)
-                clockingButton
-                    .fixedSize()
+                    .frame(maxWidth: .infinity, alignment: .leading)
             }
-            VStack(alignment: .leading, spacing: 12) {
-                HStack(spacing: 14) {
-                    clockingIcon(isClockedIn: isClockedIn)
-                    clockingTexts(status)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                }
-                clockingButton
-            }
+            clockingButton
         }
         .padding(16)
         .cardSurface()
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Clocking")
+    }
+
+    private func clockingMinimumMainWidth(_ status: ShellClockStatus?) -> CGFloat {
+        guard let status else { return 0 }
+        let smallTexts = [status.detail, ShellHomeContent.weekTotal(clocking).map { L10n.format("This week %@", $0) }]
+            .compactMap { $0 }
+        let longestWord = max(
+            LongestWord.width(of: [status.title], fontSize: 16, weight: .bold),
+            LongestWord.width(of: smallTexts, fontSize: 13, weight: .regular)
+        )
+        return 44 + 14 + longestWord
     }
 
     private func clockingIcon(isClockedIn: Bool) -> some View {
@@ -142,7 +144,7 @@ struct HomeView: View {
     }
 
     private var clockingButton: some View {
-        AikuButton("Clocking", size: .small, fullWidth: false) {
+        AikuButton("Clocking", size: .small) {
             router.open(ClockingRoute.clocking)
         }
         .accessibilityIdentifier("shell.home.clocking")

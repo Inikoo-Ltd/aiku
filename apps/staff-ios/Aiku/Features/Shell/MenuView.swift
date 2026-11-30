@@ -31,7 +31,7 @@ struct MenuView: View {
         } content: {
             profileCard
             if session.hasWarehouseAccess {
-                ShellWarehouseRow(label: "Warehouse", value: session.fullContextLabel) {
+                ShellWarehouseRow(label: "Warehouse", lines: [session.profile.organisation, session.warehouseLabel]) {
                     isChoosingWarehouse = true
                 }
                 .background(AikuColor.soft, in: RoundedRectangle(cornerRadius: 12))

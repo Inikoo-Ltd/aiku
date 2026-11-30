@@ -152,7 +152,7 @@ struct ShellGroupHeading: View {
 
 struct ShellWarehouseRow: View {
     let label: String
-    let value: String
+    let lines: [String]
     var showsIcon = true
     let action: () -> Void
 
@@ -169,15 +169,18 @@ struct ShellWarehouseRow: View {
                     Text(L10n.text(label))
                         .font(.aiku(12))
                         .foregroundStyle(AikuColor.text3)
-                    if value.isEmpty {
+                    let shownLines = lines.filter { !$0.isEmpty }
+                    if shownLines.isEmpty {
                         SkeletonBlock(width: 180, height: 14)
                             .padding(.vertical, 3)
                     } else {
-                        Text(value)
-                            .font(.aiku(15, .semibold))
-                            .foregroundStyle(AikuColor.text)
-                            .lineLimit(2)
-                            .minimumScaleFactor(0.85)
+                        ForEach(Array(shownLines.enumerated()), id: \.offset) { _, line in
+                            Text(line)
+                                .font(.aiku(15, .semibold))
+                                .foregroundStyle(AikuColor.text)
+                                .lineLimit(2)
+                                .minimumScaleFactor(0.85)
+                        }
                     }
                 }
                 .multilineTextAlignment(.leading)
