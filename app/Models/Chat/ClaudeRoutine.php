@@ -9,6 +9,7 @@
 namespace App\Models\Chat;
 
 use App\Enums\CRM\Livechat\ClaudeRoutineJobEnum;
+use App\Models\SysAdmin\User;
 use App\Models\Traits\HasHistory;
 use Illuminate\Database\Eloquent\Model;
 use OwenIt\Auditing\Contracts\Auditable;
@@ -66,6 +67,16 @@ class ClaudeRoutine extends Model implements Auditable
             'retry_after_at'  => 'datetime',
             'stopped_at'      => 'datetime',
         ];
+    }
+
+    /**
+     * Group admins, and the lead engineer who also has unrestricted SQL (given by hand, on no
+     * screen): not every lead engineer. Never a bot or with permissions somebody lent them: the
+     * routines sign in as bots that hold both positions and unrestricted SQL.
+     */
+    public static function canBeManagedBy(User $user): bool
+    {
+        return $user->isGroupAdminThemselves() || ($user->mcp_sql_unrestricted && $user->isLeadEngineerThemselves());
     }
 
     public function generateTags(): array

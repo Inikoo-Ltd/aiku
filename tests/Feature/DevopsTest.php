@@ -1312,7 +1312,7 @@ it('shares Monday mornings with the accounts that help then, never when normal C
     Illuminate\Support\Carbon::setTestNow();
 });
 
-it('lets only a group admin themselves set up Claude routines, always off at first, and never shows or records the key', function () {
+it('lets only group admins and the lead engineer with unrestricted SQL set up Claude routines, always off at first, and never shows or records the key', function () {
     $group = createGroup();
     $user  = createAdminGuest($group)->getUser();
     $key   = 'sk-ant-oat01-'.Illuminate\Support\Str::random(40);
@@ -1324,6 +1324,26 @@ it('lets only a group admin themselves set up Claude routines, always off at fir
     $borrower->borrowPermissionsFrom($user);
     $this->actingAs($borrower)->post(route('grp.devops.claude_routines.save'), ['job' => 'normal', 'account' => 'raul@', 'trigger_id' => 'trig_1', 'api_key' => $key])->assertForbidden();
     expect(App\Models\Chat\ClaudeRoutine::count())->toBe(0);
+
+    $leadEngineer = App\Actions\SysAdmin\Guest\StoreGuest::make()->action($group, array_merge(App\Models\SysAdmin\Guest::factory()->definition(), ['positions' => []]))->getUser();
+    $canManage    = fn () => App\Models\Chat\ClaudeRoutine::canBeManagedBy($leadEngineer->refresh());
+    $leadEngineer->assignRole('help-desk-supervisor');
+    expect($canManage())->toBeFalse();
+    $leadEngineer->pseudoJobPositions()->attach(App\Models\HumanResources\JobPosition::where('group_id', $group->id)->where('code', 'gp-hd-m')->firstOrFail()->id, ['group_id' => $group->id, 'scopes' => []]);
+    expect($canManage())->toBeFalse();
+    $this->actingAs($leadEngineer)->post(route('grp.devops.claude_routines.save'), ['job' => 'normal', 'account' => 'lead@', 'trigger_id' => 'trig_lead', 'api_key' => $key])->assertForbidden();
+    $leadEngineer->update(['mcp_sql_unrestricted' => true]);
+    expect($canManage())->toBeTrue()
+        ->and($leadEngineer->isGroupAdminThemselves())->toBeFalse();
+    $this->actingAs($leadEngineer)->post(route('grp.devops.claude_routines.save'), ['job' => 'normal', 'account' => 'lead@', 'trigger_id' => 'trig_lead', 'api_key' => $key])->assertSessionHasNoErrors()->assertRedirect();
+    expect(App\Models\Chat\ClaudeRoutine::sole()->is_on)->toBeFalse();
+    App\Models\Chat\ClaudeRoutine::query()->delete();
+    $borrower->borrowPermissionsFrom($leadEngineer);
+    $borrower->update(['mcp_sql_unrestricted' => true]);
+    expect(App\Models\Chat\ClaudeRoutine::canBeManagedBy($borrower))->toBeFalse();
+    $leadEngineer->update(['is_bot' => true]);
+    expect($canManage())->toBeFalse();
+    $this->actingAs($leadEngineer)->post(route('grp.devops.claude_routines.save'), ['job' => 'normal', 'account' => 'lead@', 'trigger_id' => 'trig_lead', 'api_key' => $key])->assertForbidden();
     expect($user->isGroupAdminThemselves())->toBeTrue();
 
     config(['audit.console' => true]);

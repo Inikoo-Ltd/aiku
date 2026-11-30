@@ -264,9 +264,25 @@ class User extends Authenticatable implements HasMedia, Auditable, PasskeyUser
             && $this->holdsGroupAdminPosition();
     }
 
+    /**
+     * Given the lead engineer position themselves, as isGroupAdminThemselves() means it.
+     */
+    public function isLeadEngineerThemselves(): bool
+    {
+        return $this->status
+            && !$this->is_bot
+            && $this->permissionsLender() === null
+            && $this->holdsPositionWithRole(RolesEnum::HELP_DESK_SUPERVISOR);
+    }
+
     private function holdsGroupAdminPosition(): bool
     {
-        return $this->pseudoJobPositions()->whereHas('roles', fn ($query) => $query->where('roles.name', RolesEnum::GROUP_ADMIN->value))->exists();
+        return $this->holdsPositionWithRole(RolesEnum::GROUP_ADMIN);
+    }
+
+    private function holdsPositionWithRole(RolesEnum $role): bool
+    {
+        return $this->pseudoJobPositions()->whereHas('roles', fn ($query) => $query->where('roles.name', $role->value))->exists();
     }
 
     /**

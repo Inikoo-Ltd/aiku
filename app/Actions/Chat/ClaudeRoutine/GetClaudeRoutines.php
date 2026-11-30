@@ -30,7 +30,7 @@ class GetClaudeRoutines
         $routines = ClaudeRoutine::where('group_id', $group->id)->get();
 
         return [
-            'can_edit' => $canEdit = $user->isGroupAdminThemselves(),
+            'can_edit' => $canEdit = ClaudeRoutine::canBeManagedBy($user),
             'accounts' => collect($usageAccounts)->concat($routines->pluck('account'))->unique()->sort()->values()->all(),
             'jobs'     => ClaudeRoutineJobEnum::labels(),
             'routines' => $routines->map(fn (ClaudeRoutine $routine) => [

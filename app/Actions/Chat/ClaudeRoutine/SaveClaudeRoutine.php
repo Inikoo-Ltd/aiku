@@ -19,7 +19,7 @@ use Lorisleiva\Actions\Concerns\AsAction;
 
 /**
  * Sets up the routine of one job on one account (always off at first), gives it a new key, or
- * switches it on or off. Only group admins themselves, never with permissions somebody lent them.
+ * switches it on or off. Only who ClaudeRoutine::canBeManagedBy allows.
  */
 class SaveClaudeRoutine
 {
@@ -27,7 +27,7 @@ class SaveClaudeRoutine
 
     public function authorize(ActionRequest $request): bool
     {
-        return $request->user()->isGroupAdminThemselves();
+        return ClaudeRoutine::canBeManagedBy($request->user());
     }
 
     /** @return array<string, array<int, mixed>> */
