@@ -30,6 +30,7 @@ const props = defineProps<{
     scopeOptions?: { name: string, code: string }[]
     readonly?: boolean
     removeWithReason?: boolean
+    removableIds?: number[]
 }>()
 
 const emits = defineEmits<{
@@ -312,7 +313,7 @@ const confirmDelete = (event, attachment: { id: number, media_id: number, captio
 
                 <!-- Button: Delete -->
                 <Button
-                    v-if="!readonly && attachment.is_can_deleted"
+                    v-if="!readonly && attachment.is_can_deleted && (!removableIds || removableIds.includes(attachment.media_id))"
                     @click="(e) => confirmDelete(e, attachment)"
                     type="negative"
                     icon="fal fa-trash-alt"

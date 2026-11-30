@@ -1,8 +1,8 @@
 ---
 title: Zaznamenávanie postupu objednávky ako agent
 summary: Pre agentov — dátumy, ktoré zaznamenávate na každej objednávke dodávateľovi (zaplatená záloha, začatie výroby, dokončená výroba, navrhovaný dátum pripravenosti, odovzdanie tovaru) a vaše vlastné číslo objednávky, kedy a kde ich zaznamenať, čo namiesto toho zaznamenáva nakupujúca spoločnosť, a prečo sa chýbajúci dátum zobrazuje ako meškanie.
-date: 2026-11-11
-source_date: 2026-11-11
+date: 2026-12-01
+source_date: 2026-12-01
 tags: procurement, agents, supply-chain
 category: procurement
 series: PO journey
@@ -103,6 +103,14 @@ Kusy prejdú na objednávku tohto dodávateľa v rovnakom stave, alebo na novú 
 Riadok môžete presunúť len dovtedy, kým by ste ho ešte mohli zrušiť: pred začiatkom výroby a skôr, než je na dodávke zásob. Ak na pôvodnej objednávke nič nezostane, zruší sa, pokiaľ na ňu nebola zaplatená záloha: vtedy zostane otvorená, aby sa záloha dala získať späť.
 
 Ak bola objednávka zrušená omylom, alebo ju nakupujúca spoločnosť predsa len chce, otvorte ju a kliknite na **Undo cancel**. Vráti sa do stavu, v akom bola, s jej riadkami, sumami a nákladmi. Uveďte dôvod a potvrďte, že nakupujúca spoločnosť a dodávateľ vedia, že objednávka platí znova. Ak sú rovnaké produkty na objednávke vytvorenej po zrušení, dialóg ju ukáže ako prvú, aby sa neobjednali dvakrát. Objednávku zrušenú preto, že sa jej riadky presunuli k inému dodávateľovi, alebo preto, že zostala prázdna, nemožno vrátiť späť.
+
+## Keď ste zaznamenali nesprávnu platbu alebo súbor
+
+Platba zaznamenaná na nesprávnej objednávke sa odstráni a znova zaznamená na správnej. Ak dodávateľa platíte zo svojej účtovnej knihy, kliknite na kôš vedľa platby v časti **Supplier payments** na objednávke alebo na jej riadku v účtovnej knihe a uveďte dôvod. Dátumy platieb objednávky sa prepočítajú, ale objednávka zostane v stave **Agreed**. Kôš sa nezobrazuje, kým túto platbu žiada žiadosť o peniaze.
+
+Pri nesprávnej proforme kliknite na **x** vedľa nej v časti **Supplier proforma**, uveďte dôvod a nahrajte správnu. V časti **Attachments** môžete odstrániť aj bankový výpis, keď ho už nepoužíva žiadna platba objednávky. Tieto súbory môžete odstrániť, kým je objednávka otvorená; ostatné súbory odstraňuje nakupujúca spoločnosť.
+
+Dôvod zostane v histórii objednávky s vaším menom a nákupca objednávky dostane upozornenie.
 
 ## Dobré návyky
 

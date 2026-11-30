@@ -9,6 +9,8 @@
 namespace App\Actions\SupplyChain\AgentPayment;
 
 use App\Actions\OrgAction;
+use App\Actions\Procurement\PurchaseOrder\MarkPurchaseOrderStage;
+use App\Actions\Procurement\PurchaseOrder\NotifyBuyerOfAgentStageChange;
 use App\Actions\Procurement\PurchaseOrder\SyncPurchaseOrderPaidFromAgentLedger;
 use App\Actions\SupplyChain\AgentInvoice\SyncAgentInvoiceChargesFromLedger;
 use App\Enums\SupplyChain\AgentPayment\AgentPaymentTypeEnum;
@@ -17,6 +19,7 @@ use App\Models\Procurement\PurchaseOrder;
 use App\Models\SupplyChain\AgentPayment;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 use Lorisleiva\Actions\ActionRequest;
@@ -77,7 +80,18 @@ class UpdateAgentLedgerEntry extends OrgAction
             'org_stock_id'      => ['nullable', 'integer'],
             'reference'         => ['nullable', 'string', 'max:255'],
             'notes'             => ['nullable', 'string', 'max:2000'],
+            'reason'            => [Rule::requiredIf(fn () => $this->leavesItsOrder()), 'nullable', 'string', 'min:5', 'max:1000'],
         ];
+    }
+
+    /**
+     * Moving a supplier payment to another order, or making it another type, takes it off its order as removing it does.
+     */
+    private function leavesItsOrder(): bool
+    {
+        return DeleteAgentPayment::needsReason($this->agentPayment)
+            && ((int) $this->get('purchase_order_id') !== $this->agentPayment->purchase_order_id
+                || !AgentPaymentTypeEnum::tryFrom((string) $this->get('type'))?->isSupplierPayment());
     }
 
     public function afterValidator(Validator $validator): void
@@ -127,7 +141,33 @@ class UpdateAgentLedgerEntry extends OrgAction
         $this->agentPayment = $agentPayment;
         $this->initialisation($agentPayment->agent->organisation, $request);
 
-        return $this->handle($agentPayment, $this->validatedData);
+        $formerOrder = DeleteAgentPayment::needsReason($agentPayment) ? PurchaseOrder::find($agentPayment->purchase_order_id) : null;
+        $former      = $agentPayment->auditSummary();
+
+        $reason      = Arr::pull($this->validatedData, 'reason');
+
+        [$agentPayment, $order, $leftOrder] = DB::transaction(function () use ($agentPayment, $formerOrder, $former, $reason) {
+            $agentPayment = $this->handle($agentPayment, $this->validatedData);
+            $order        = DeleteAgentPayment::needsReason($agentPayment) ? PurchaseOrder::find($agentPayment->purchase_order_id) : null;
+            $leftOrder    = $formerOrder && $formerOrder->id !== $order?->id;
+
+            if ($leftOrder) {
+                MarkPurchaseOrderStage::audit($formerOrder, 'supplier_payment_moved', $former, ['moved_to' => $order?->reference, 'reason' => $reason]);
+                if ($order) {
+                    MarkPurchaseOrderStage::audit($order, 'supplier_payment_moved', ['moved_from' => $formerOrder->reference], [...$agentPayment->auditSummary(), 'reason' => $reason]);
+                }
+            }
+
+            return [$agentPayment, $order, $leftOrder];
+        });
+
+        if ($leftOrder) {
+            NotifyBuyerOfAgentStageChange::run($formerOrder, $request->user(), fn () => $order
+                ? __('Supplier payment moved to :order. Reason: :reason', ['order' => $order->reference, 'reason' => $reason])
+                : __('Supplier payment taken off this order. Reason: :reason', ['reason' => $reason]));
+        }
+
+        return $agentPayment;
     }
 
     public function htmlResponse(): RedirectResponse

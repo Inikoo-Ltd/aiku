@@ -27674,5 +27674,15 @@
     "See all the new prices the supplier asks on this order and answer several at once": "Zobraziť všetky nové ceny, ktoré dodávateľ žiada pri tejto objednávke, a odpovedať na viaceré naraz",
     "Answer :count new price|Answer :count new prices": "Odpovedať na :count novú cenu|Odpovedať na :count nové ceny|Odpovedať na :count nových cien",
     "Accept :count new price|Accept :count new prices": "Prijať :count novú cenu|Prijať :count nové ceny|Prijať :count nových cien",
-    "Keep :count old price|Keep :count old prices": "Ponechať :count pôvodnú cenu|Ponechať :count pôvodné ceny|Ponechať :count pôvodných cien"
+    "Keep :count old price|Keep :count old prices": "Ponechať :count pôvodnú cenu|Ponechať :count pôvodné ceny|Ponechať :count pôvodných cien",
+    "Remove this payment": "Odstrániť túto platbu",
+    "The order's paid dates are worked out again. The receipt stays in Attachments. Your name and the reason are kept in the order's history.": "Dátumy platieb objednávky sa prepočítajú. Doklad zostane v Prílohách. Vaše meno a dôvod zostanú v histórii objednávky.",
+    "Only this file is taken off the order. Your name and the reason are kept in the order's history.": "Z objednávky sa odstráni len tento súbor. Vaše meno a dôvod zostanú v histórii objednávky.",
+    "This file is the receipt of a payment on this order: remove the payment first": "Tento súbor je doklad o platbe tejto objednávky: najprv odstráňte platbu",
+    "File :file removed. Reason: :reason": "Súbor :file bol odstránený. Dôvod: :reason",
+    "Supplier payment of :amount removed. Reason: :reason": "Platba dodávateľovi :amount bola odstránená. Dôvod: :reason",
+    "Supplier payment moved to :order. Reason: :reason": "Platba dodávateľovi presunutá na :order. Dôvod: :reason",
+    "Supplier payment taken off this order. Reason: :reason": "Platba dodávateľovi odobratá z tejto objednávky. Dôvod: :reason",
+    "This file is already on this order as another type: the buying company has to remove it first": "Tento súbor už je na tejto objednávke ako iný typ: najprv ho musí odstrániť nakupujúca spoločnosť",
+    "Reason for taking this payment off its order": "Dôvod odobratia tejto platby z jej objednávky"
 }

@@ -17,6 +17,8 @@ import { routeType } from "@/types/route"
 
 const props = defineProps<{
     only?: string[]
+    title?: string
+    note?: string
 }>()
 
 const file = defineModel<{ name: string, removeRoute: routeType } | null>("file", { default: null })
@@ -62,10 +64,10 @@ const remove = () => {
 </script>
 
 <template>
-    <Dialog v-model:visible="visible" modal :header="ctrans('Remove this file')" :style="{ width: '28rem', maxWidth: 'calc(100vw - 2rem)' }" :draggable="false">
+    <Dialog v-model:visible="visible" modal :header="title ?? ctrans('Remove this file')" :style="{ width: '28rem', maxWidth: 'calc(100vw - 2rem)' }" :draggable="false">
         <div class="space-y-3 text-sm text-gray-600">
             <p class="break-words font-medium text-gray-900">{{ file?.name }}</p>
-            <p>{{ ctrans("Only this file is removed, costs do not change. Your name and the reason are kept in the history.") }}</p>
+            <p>{{ note ?? ctrans("Only this file is removed, costs do not change. Your name and the reason are kept in the history.") }}</p>
             <label class="block">
                 <span class="mb-1 block">{{ ctrans("Reason") }} <span class="text-red-500">*</span></span>
                 <Textarea v-model="reason" rows="2" maxlength="1000" fluid autofocus :placeholder="ctrans('At least 5 characters')" class="focus:!border-[var(--app-accent)]" />

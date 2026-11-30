@@ -108,10 +108,19 @@ class MarkPurchaseOrderStage extends OrgAction
 
     public static function auditOverride(PurchaseOrder $purchaseOrder, string $field, ?string $old, ?string $new, string $reason): void
     {
-        $purchaseOrder->auditEvent     = 'stage_override';
+        self::audit($purchaseOrder, 'stage_override', [$field => $old], [$field => $new, 'reason' => $reason]);
+    }
+
+    /**
+     * @param  array<string, mixed>  $old
+     * @param  array<string, mixed>  $new
+     */
+    public static function audit(PurchaseOrder $purchaseOrder, string $event, array $old, array $new): void
+    {
+        $purchaseOrder->auditEvent     = $event;
         $purchaseOrder->isCustomEvent  = true;
-        $purchaseOrder->auditCustomOld = [$field => $old];
-        $purchaseOrder->auditCustomNew = [$field => $new, 'reason' => $reason];
+        $purchaseOrder->auditCustomOld = $old;
+        $purchaseOrder->auditCustomNew = $new;
         Event::dispatch(new AuditCustom($purchaseOrder));
         $purchaseOrder->isCustomEvent  = false;
         $purchaseOrder->auditCustomOld = $purchaseOrder->auditCustomNew = [];

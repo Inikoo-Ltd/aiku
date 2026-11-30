@@ -1,7 +1,7 @@
 ---
 title: Recording order progress as an agent
 summary: For agents — the dates you record on each order to a supplier (deposit paid, production started, production done, proposed ready date, handed over) and your own order number, when and where to record them, what the buying company records instead, and why a missing date shows as a delay.
-date: 2026-11-11
+date: 2026-12-01
 tags: procurement, agents, supply-chain
 category: procurement
 help_routes: grp.org.procurement.purchase_orders
@@ -103,6 +103,14 @@ The units go onto that supplier's order in the same state, or onto a new order i
 You can move a line only while you could still cancel it: before production starts and before it is on a stock delivery. If nothing is left on the original order, it is cancelled, unless a deposit was paid on it: then it stays open so the deposit can be recovered.
 
 If an order was cancelled by mistake, or the buying company wants it after all, open it and click **Undo cancel**. It goes back to the state it had, with its lines, amounts and costs. Give a reason and confirm the buying company and the supplier know the order is back on. If the same products are on an order raised after the cancellation, the dialog lists it first so they are not ordered twice. An order cancelled because its lines were moved to another supplier, or because it was left empty, cannot be brought back.
+
+## When you recorded the wrong payment or file
+
+A payment recorded on the wrong order is removed and recorded again on the right one. If your ledger pays the supplier, click the bin next to the payment under **Supplier payments** on the order, or on its line in your ledger, and give a reason. The order's paid dates are worked out again, but the order stays **Agreed**. The bin does not show while a money request asks for that payment.
+
+For a wrong proforma, click the **x** next to it under **Supplier proforma**, give a reason and upload the right one. In **Attachments** you can also remove a bank statement once no payment on the order uses it. You can remove these files while the order is open; the buying company removes any other file.
+
+The reason is kept in the order's history, with your name, and the order's buyer is notified.
 
 ## Good habits
 

@@ -31,6 +31,7 @@ import TablePurchaseOrderComplianceDocuments from "@/Components/Tables/Grp/Org/P
 import TableHistories from "@/Components/Tables/Grp/Helpers/TableHistories.vue"
 import TableAttachments from "@/Components/Tables/Grp/Helpers/TableAttachments.vue"
 import UploadAttachment from "@/Components/Upload/UploadAttachment.vue"
+import RemoveStockDeliveryAttachmentDialog from "@/Components/Procurement/RemoveStockDeliveryAttachmentDialog.vue"
 import TableDispatchedEmailsInOrder from "@/Pages/Grp/Org/Ordering/TableDispatchedEmailsInOrder.vue"
 import ModalProductList from "@/Components/Utils/ModalProductList.vue"
 import Button from "@/Components/Elements/Buttons/Button.vue"
@@ -281,7 +282,8 @@ const props = defineProps < {
 	attachments?: {}
 	attachmentRoutes: { attachRoute: routeType; detachRoute: routeType }
 	attachmentScopes: { name: string; code: string }[]
-	supplier_proformas?: { caption: string; media_ulid: string }[] | null
+	supplier_proformas?: { caption: string; media_ulid: string; media_id: number }[] | null
+	removable_attachment_ids?: number[]
 	history?: {}
     rename_reference?: RenameReference | null
     upload_excel?: {
@@ -880,6 +882,11 @@ function openSupplierEmail(action: { mailto?: string, pdfUrl: string }) {
 
 const isModalUploadAttachmentOpen = ref(false)
 const isModalUploadProformaOpen = ref(false)
+const fileToRemove = ref<{ name: string; removeRoute: routeType } | null>(null)
+const removeProforma = (proforma: { caption: string; media_id: number }) => {
+	const { name, parameters } = props.attachmentRoutes.detachRoute
+	fileToRemove.value = { name: proforma.caption, removeRoute: { name, parameters: { ...(parameters as object), attachment: proforma.media_id } } as routeType }
+}
 const proformaScopeOptions = computed(() => props.attachmentScopes.filter((scope) => scope.code === "Proforma"))
 
 const productsView = ref<"cards" | "list">("list")
@@ -1475,9 +1482,8 @@ const handleTabUpdate = (tabSlug: string) => useTabChange(tabSlug, currentTab)
 				<template v-if="stageKey === 'deposit_paid' && supplier_proformas">
 					<div v-if="supplier_proformas.length" class="flex flex-col gap-y-1 rounded-md border border-gray-200 bg-white px-2 py-1.5">
 						<div class="text-[10px] font-medium uppercase tracking-wide text-gray-400">{{ ctrans("Supplier proforma") }}</div>
+						<div v-for="proforma in supplier_proformas" :key="proforma.media_ulid" class="flex min-w-0 items-center justify-between gap-x-1">
 						<a
-							v-for="proforma in supplier_proformas"
-							:key="proforma.media_ulid"
 							v-tooltip="proforma.caption"
 							:href="route('grp.media.download', { id: proforma.media_ulid })"
 							target="_blank"
@@ -1487,6 +1493,16 @@ const handleTabUpdate = (tabSlug: string) => useTabChange(tabSlug, currentTab)
 							<span class="min-w-0 truncate">{{ proforma.caption }}</span>
 							<FontAwesomeIcon :icon="faExternalLink" class="shrink-0 text-[10px] text-gray-400" fixed-width aria-hidden="true" />
 						</a>
+						<button
+							v-if="removable_attachment_ids?.includes(proforma.media_id)"
+							type="button"
+							class="shrink-0 text-xs text-gray-400 hover:text-red-600"
+							:title="ctrans('Remove')"
+							:aria-label="ctrans('Remove')"
+							@click="removeProforma(proforma)">
+							<FontAwesomeIcon :icon="faTimes" fixed-width aria-hidden="true" />
+						</button>
+						</div>
 					</div>
 					<Button
 						type="tertiary"
@@ -1861,11 +1877,11 @@ const handleTabUpdate = (tabSlug: string) => useTabChange(tabSlug, currentTab)
 			:compliance="currentTab === 'compliance' ? compliance_summary : undefined"
 			:priceRequests="currentTab === 'items' ? price_requests : undefined"
 			:detachRoute="attachmentRoutes.detachRoute"
-			v-bind="isOrderingLevelTab ? {
+			v-bind="{ ...(currentTab === 'attachments' ? { removeWithReason: true, removableIds: removable_attachment_ids ?? [], onRemoveFile: (file: { name: string; removeRoute: routeType }) => (fileToRemove = file) } : {}), ...(isOrderingLevelTab ? {
 				level: currentLevel,
 				isPartner: data.data.is_partner,
 				'onUpdate:level': (value: OrderingLevel) => currentLevel = value,
-			} : {}"
+			} : {}) }"
 			@update:tab="handleTabUpdate"
 		/>
 	</div>
@@ -1878,6 +1894,8 @@ const handleTabUpdate = (tabSlug: string) => useTabChange(tabSlug, currentTab)
 		:attachmentRoutes="attachmentRoutes"
 		:options="attachmentScopes"
 	/>
+
+	<RemoveStockDeliveryAttachmentDialog v-model:file="fileToRemove" :note="ctrans('Only this file is taken off the order. Your name and the reason are kept in the order\'s history.')" />
 
 	<UploadAttachment
 		v-if="supplier_proformas"

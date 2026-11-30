@@ -1,8 +1,8 @@
 ---
 title: Registrar el progreso de un pedido como agente
 summary: Para agentes — las fechas que registras en cada pedido a un proveedor (depósito pagado, producción iniciada, producción terminada, fecha de listo propuesta, entregado) y tu propio número de pedido, cuándo y dónde registrarlas, qué registra en su lugar la empresa compradora, y por qué una fecha que falta aparece como un retraso.
-date: 2026-11-11
-source_date: 2026-11-11
+date: 2026-12-01
+source_date: 2026-12-01
 tags: procurement, agents, supply-chain
 category: procurement
 series: PO journey
@@ -103,6 +103,14 @@ Las unidades van al pedido de ese proveedor en el mismo estado, o a un pedido nu
 Solo puedes mover una línea mientras aún podrías cancelarla: antes de que empiece la producción y antes de que esté en una entrega de stock. Si en el pedido original no queda nada, se cancela, salvo que se haya pagado un depósito: entonces queda abierto para poder recuperarlo.
 
 Si un pedido se canceló por error, o la empresa compradora lo quiere después de todo, ábrelo y pulsa **Undo cancel**. Vuelve al estado que tenía, con sus líneas, importes y costes. Indica un motivo y confirma que la empresa compradora y el proveedor saben que el pedido sigue adelante. Si los mismos productos están en un pedido creado después de la cancelación, el diálogo lo muestra primero para que no se pidan dos veces. Un pedido cancelado porque sus líneas se movieron a otro proveedor, o porque quedó vacío, no se puede recuperar.
+
+## Cuando registraste un pago o un archivo equivocado
+
+Un pago registrado en el pedido equivocado se quita y se vuelve a registrar en el correcto. Si pagas al proveedor desde tu libro de cuentas, haz clic en la papelera junto al pago, en **Supplier payments** del pedido o en su línea del libro, e indica un motivo. Las fechas de pago del pedido se calculan de nuevo, pero el pedido sigue en **Agreed**. La papelera no aparece mientras una solicitud de dinero pida ese pago.
+
+Si la proforma es incorrecta, haz clic en la **x** junto a ella en **Supplier proforma**, indica un motivo y sube la correcta. En **Attachments** también puedes quitar un extracto bancario cuando ningún pago del pedido lo use. Puedes quitar estos archivos mientras el pedido esté abierto; cualquier otro archivo lo quita la empresa compradora.
+
+El motivo queda en el historial del pedido, con tu nombre, y se avisa al comprador del pedido.
 
 ## Buenos hábitos
 

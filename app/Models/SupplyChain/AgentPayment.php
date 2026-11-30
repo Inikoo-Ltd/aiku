@@ -145,6 +145,23 @@ class AgentPayment extends Model implements Auditable
     }
 
     /**
+     * What the history of its purchase order keeps when this payment leaves it.
+     *
+     * @return array{payment_id: int, type: string, date: string|null, amount: string, reference: string|null, media_id: int|null}
+     */
+    public function auditSummary(): array
+    {
+        return [
+            'payment_id' => $this->id,
+            'type'       => $this->type->value,
+            'date'       => $this->date?->toDateString(),
+            'amount'     => $this->amount,
+            'reference'  => $this->reference,
+            'media_id'   => $this->media_id,
+        ];
+    }
+
+    /**
      * A payment the client recorded itself, against a container or a money request: only the client removes it.
      */
     public function isRecordedByClient(): bool

@@ -38,6 +38,7 @@ use App\Actions\Procurement\OrgSupplier\UI\ShowOrgSupplier;
 use App\Actions\Procurement\PurchaseOrder\ConfirmPurchaseOrderPayment;
 use App\Actions\Procurement\PurchaseOrder\NotifyPurchaseOrderBalanceDue;
 use App\Actions\Procurement\PurchaseOrder\RemindPurchaseOrderBalancePayment;
+use App\Actions\Procurement\PurchaseOrder\RemovePurchaseOrderAttachment;
 use App\Actions\Procurement\PurchaseOrder\ResolvePurchaseOrderDeliveryAddress;
 use App\Actions\Procurement\PurchaseOrder\Traits\WithPurchaseOrderWeightAndVolume;
 use App\Actions\Procurement\PurchaseOrder\ChangePurchaseOrderSupplier;
@@ -50,6 +51,8 @@ use App\Actions\Procurement\WithAgentOrganisation;
 use App\Actions\SupplyChain\DepositRequest\GetAgentMoneyRequestLines;
 use App\Actions\SupplyChain\Agent\UI\GetAgentCleanHandoverScore;
 use App\Actions\SupplyChain\AgentInvoice\SyncAgentInvoiceChargesFromLedger;
+use App\Actions\SupplyChain\AgentPayment\DeleteAgentPayment;
+use App\Models\SupplyChain\AgentPayment;
 use App\Enums\GoodsIn\StockDelivery\StockDeliveryStateEnum;
 use App\Enums\Procurement\PurchaseOrder\PurchaseOrderDeliveryStateEnum;
 use App\Enums\Procurement\PurchaseOrder\PurchaseOrderStageEnum;
@@ -505,6 +508,8 @@ class ShowPurchaseOrder extends OrgAction
                     ],
                 ],
                 'price_requests' => fn () => $this->priceRequests($purchaseOrder, $request->user()),
+
+                'removable_attachment_ids' => fn () => RemovePurchaseOrderAttachment::make()->removableMediaIds($purchaseOrder, $request->user()),
 
                 'attachmentScopes' => PurchaseOrderAttachmentScopeEnum::options(),
                 'supplier_proformas' => in_array($purchaseOrder->parent_type, ['OrgAgent', 'OrgSupplier']) ? $this->supplierProformas($purchaseOrder) : null,
@@ -1316,6 +1321,9 @@ class ShowPurchaseOrder extends OrgAction
             ->orderBy('agent_payments.date')
             ->orderBy('agent_payments.id')
             ->get(['agent_payments.id', 'agent_payments.type', 'agent_payments.date', 'agent_payments.amount', 'agent_payments.reference', 'media.ulid as receipt']);
+        $removablePaymentIds = $this->agentCanEdit && $purchaseOrder->state->isOpen()
+            ? AgentPayment::whereKey($supplierPayments->pluck('id'))->get()->filter(fn (AgentPayment $payment) => DeleteAgentPayment::canDelete($payment, request()->user()))->pluck('id')->all()
+            : [];
 
         $goods     = round((float) $purchaseOrder->cost_items, 2);
         $requested = round((float) $requestLines->sum('amount'), 2);
@@ -1352,6 +1360,10 @@ class ShowPurchaseOrder extends OrgAction
                 'amount'    => round((float) $payment->amount, 2),
                 'reference' => $payment->reference,
                 'receipt'   => $payment->receipt,
+                'remove_route' => in_array($payment->id, $removablePaymentIds) ? [
+                    'name'       => 'grp.models.agent_payment.delete',
+                    'parameters' => ['agentPayment' => $payment->id],
+                ] : null,
             ])->values()->all(),
             'route'             => $this->agentMoneyRoute($purchaseOrder),
             'requests_route'    => $this->agentMoneyRequestsRoute($purchaseOrder),
@@ -1673,7 +1685,7 @@ class ShowPurchaseOrder extends OrgAction
     }
 
     /**
-     * @return list<array{caption: string, media_ulid: string}>
+     * @return list<array{caption: string, media_ulid: string, media_id: int}>
      */
     private function supplierProformas(PurchaseOrder $purchaseOrder): array
     {
@@ -1684,6 +1696,7 @@ class ShowPurchaseOrder extends OrgAction
             ->map(fn ($media) => [
                 'caption'    => $media->pivot->caption ?: $media->file_name,
                 'media_ulid' => $media->ulid,
+                'media_id'   => $media->id,
             ])
             ->all();
     }

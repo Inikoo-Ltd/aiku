@@ -5262,3 +5262,94 @@ test('an agent order pulls part or all of a line from another order of the agent
     expect($paidLine->refresh()->state)->toBe(PurchaseOrderTransactionStateEnum::CANCELLED)
         ->and($paid->refresh()->state)->not->toBe(PurchaseOrderStateEnum::CANCELLED);
 });
+
+test('the agent takes a wrong payment and a wrong proforma off an order with a reason the buyer is told (HELP-5034)', function () {
+    \Illuminate\Support\Facades\Notification::fake();
+    PurchaseOrder::enableAuditing();
+    $orgAgent = createFreshOrgAgent($this);
+    [$order, $otherOrder] = collect(createAgentPurchaseOrders($this, $orgAgent, 2))
+        ->map(fn (PurchaseOrder $purchaseOrder) => UpdatePurchaseOrderStateToSubmitted::make()->action($purchaseOrder->refresh())->refresh())->values()->all();
+    $agent  = $orgAgent->agent;
+    $client = $order->organisation;
+    $buyer  = $this->adminGuest->getUser();
+    $agent->organisation->update(['currency_id' => $order->currency_id]);
+    $order->update(['buyer_id' => $buyer->id]);
+
+    setPermissionsTeamId($this->group->id);
+    $clerk = agentOrganisationAdmin($agent->organisation, 'agt-fix-'.Str::lower(Str::random(6)));
+    actingAs($clerk);
+
+    $file    = fn (string $name) => \Illuminate\Http\UploadedFile::fake()->createWithContent($name, '%PDF-1.4 '.$name.' '.Str::random(12));
+    $attach  = fn (string $name, string $scope) => $this->post(route('grp.models.purchase-order.attachment.attach', $order->id), ['attachments' => [$file($name)], 'scope' => $scope])->assertSessionHasNoErrors();
+    $mediaId = fn (string $scope) => $order->attachments()->wherePivot('scope', $scope)->firstOrFail()->id;
+    $detach  = fn (int $id, array $data = []) => $this->delete(route('grp.models.purchase-order.attachment.detach', [$order->id, $id]), $data);
+    $reason  = ['reason' => 'Belongs to another order'];
+    $audit   = fn (PurchaseOrder $purchaseOrder, string $event) => Audit::where('auditable_type', 'PurchaseOrder')->where('auditable_id', $purchaseOrder->id)->where('event', $event)->latest('id')->first();
+
+    $this->post(route('grp.models.agent.ledger_entry.store', $agent->id), [
+        'organisation_id' => $client->id, 'type' => 'supplier_deposit', 'date' => date('Y-m-d'), 'amount' => 1, 'purchase_order_id' => $order->id, 'receipt' => $file('receipt.pdf'),
+    ])->assertSessionHasNoErrors();
+    $payment = \App\Models\SupplyChain\AgentPayment::where('purchase_order_id', $order->id)->firstOrFail();
+    $attach('wrong-proforma.pdf', 'Proforma');
+    $attach('sample.pdf', 'Sample photo');
+    $proformaId = $mediaId('Proforma');
+
+    expect($order->refresh()->deposit_paid_at)->not->toBeNull()
+        ->and($order->state)->toBe(PurchaseOrderStateEnum::CONFIRMED);
+
+    $this->withoutVite();
+    $this->get(route('grp.org.agent.purchase_orders.show', [$agent->organisation->slug, $order->slug]))
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('removable_attachment_ids', [$proformaId])
+            ->where('agent_money.supplier_payments.0.remove_route.name', 'grp.models.agent_payment.delete'));
+
+    $detach($proformaId)->assertSessionHasErrors('reason');
+    $detach($mediaId('Sample photo'), $reason)->assertForbidden();
+    $detach($payment->media_id, $reason)->assertSessionHasErrors('attachment');
+    $detach($proformaId, $reason)->assertSessionHasNoErrors();
+
+    $evidence = fn () => \Illuminate\Http\UploadedFile::fake()->createWithContent('evidence.pdf', '%PDF-1.4 evidence of '.$order->reference);
+    $this->post(route('grp.models.purchase-order.attachment.attach', $order->id), ['attachments' => [$evidence()], 'scope' => 'QC report'])->assertSessionHasNoErrors();
+    $this->post(route('grp.models.purchase-order.attachment.attach', $order->id), ['attachments' => [$evidence()], 'scope' => 'Proforma'])->assertSessionHasErrors('attachments');
+    $evidenceAsReceipt = $evidence();
+    \App\Actions\Helpers\Media\SaveModelAttachment::make()->action($order, ['path' => $evidenceAsReceipt->getPathname(), 'originalName' => 'evidence.pdf', 'extension' => 'pdf', 'scope' => 'Bank statement']);
+    expect($order->attachments()->wherePivot('scope', 'QC report')->count())->toBe(1);
+
+    expect($order->attachments()->where('media.id', $proformaId)->exists())->toBeFalse()
+        ->and(\App\Models\Helpers\Media::find($proformaId))->not->toBeNull()
+        ->and($audit($order, 'attachment_removed')->new_values['reason'])->toBe($reason['reason'])
+        ->and($audit($order, 'attachment_removed')->user_id)->toBe($clerk->id);
+
+    $update = fn (array $data) => $this->patch(route('grp.models.agent_payment.update', $payment->id), ['date' => date('Y-m-d'), 'type' => 'supplier_deposit', 'purchase_order_id' => $order->id, ...$data]);
+    $update(['purchase_order_id' => $otherOrder->id])->assertSessionHasErrors('reason');
+    $update(['type' => 'other_expense'])->assertSessionHasErrors('reason');
+    $update(['notes' => 'Same order'])->assertSessionHasNoErrors();
+    $move = fn (PurchaseOrder $to) => $update(['purchase_order_id' => $to->id, ...$reason])->assertSessionHasNoErrors();
+    $move($otherOrder);
+    expect($audit($order, 'supplier_payment_moved')->new_values)->toMatchArray(['moved_to' => $otherOrder->reference, ...$reason])
+        ->and($order->refresh()->deposit_paid_at)->toBeNull()
+        ->and($otherOrder->refresh()->deposit_paid_at)->not->toBeNull();
+    $move($order);
+
+    $this->delete(route('grp.models.agent_payment.delete', $payment->id))->assertSessionHasErrors('reason');
+    $this->delete(route('grp.models.agent_payment.delete', $payment->id), $reason)->assertSessionHasNoErrors();
+
+    expect($order->refresh()->deposit_paid_at)->toBeNull()
+        ->and($order->state)->toBe(PurchaseOrderStateEnum::CONFIRMED)
+        ->and($payment->refresh()->trashed())->toBeTrue()
+        ->and($audit($order, 'supplier_payment_removed')->old_values['payment_id'])->toBe($payment->id)
+        ->and($audit($order, 'supplier_payment_removed')->new_values['reason'])->toBe($reason['reason']);
+
+    \Illuminate\Support\Facades\Notification::assertSentTo($buyer, \App\Notifications\PurchaseOrderStageChangedByAgentNotification::class, fn ($notification) => str_contains($notification->change, 'Supplier payment') && str_contains($notification->change, $reason['reason']));
+
+    $detach($payment->media_id, $reason)->assertSessionHasNoErrors();
+
+    $attach('late-proforma.pdf', 'Proforma');
+    $order->updateQuietly(['state' => PurchaseOrderStateEnum::SETTLED]);
+    $detach($mediaId('Proforma'), $reason)->assertForbidden();
+
+    actingAs($buyer);
+    $detach($mediaId('Sample photo'), $reason)->assertSessionHasNoErrors();
+
+    PurchaseOrder::disableAuditing();
+});

@@ -3,14 +3,16 @@ import { ref } from "vue"
 import { Link } from "@inertiajs/vue3"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { library } from "@fortawesome/fontawesome-svg-core"
-import { faMoneyCheckAlt, faPaperclip, faHandHoldingUsd } from "@fal"
+import { faMoneyCheckAlt, faPaperclip, faHandHoldingUsd, faTrashAlt } from "@fal"
 import Button from "@/Components/Elements/Buttons/Button.vue"
+import RemoveStockDeliveryAttachmentDialog from "@/Components/Procurement/RemoveStockDeliveryAttachmentDialog.vue"
+import { routeType } from "@/types/route"
 import AgentPurchaseOrderPaySupplierDialog, { type PaySupplierForm } from "@/Components/Procurement/AgentPurchaseOrderPaySupplierDialog.vue"
 import { useLocaleStore } from "@/Stores/locale"
 import { useFormatTime } from "@/Composables/useFormatTime"
 import { ctrans } from "@/Composables/useTrans"
 
-library.add(faMoneyCheckAlt, faPaperclip, faHandHoldingUsd)
+library.add(faMoneyCheckAlt, faPaperclip, faHandHoldingUsd, faTrashAlt)
 
 export interface AgentPurchaseOrderMoneyData {
 	currency_code: string
@@ -38,6 +40,7 @@ export interface AgentPurchaseOrderMoneyData {
 		amount: number
 		reference: string | null
 		receipt: string | null
+		remove_route: routeType | null
 	}[]
 	route: { name: string; parameters: Record<string, unknown>; label: string; tooltip?: string } | null
 	requests_route: { name: string; parameters: Record<string, unknown> } | null
@@ -52,6 +55,7 @@ const locale = useLocaleStore()
 const format = (amount: number) => locale.currencyFormat(props.money.currency_code, amount)
 
 const isPaying = ref(false)
+const paymentToRemove = ref<{ name: string; removeRoute: routeType } | null>(null)
 
 const requestStateClass = (line: AgentPurchaseOrderMoneyData["requests"][number]) =>
 	line.paid_at ? "text-green-600" : line.state === "requested" ? "text-amber-600" : "text-gray-500"
@@ -112,7 +116,18 @@ const requestStateClass = (line: AgentPurchaseOrderMoneyData["requests"][number]
 					</a>
 					<span v-else class="ml-1 text-amber-600">{{ ctrans("No receipt") }}</span>
 				</span>
-				<span class="shrink-0 tabular-nums text-gray-700">{{ format(payment.amount) }}</span>
+				<span class="flex shrink-0 items-baseline gap-1 tabular-nums text-gray-700">
+					{{ format(payment.amount) }}
+					<button
+						v-if="payment.remove_route"
+						type="button"
+						class="text-gray-400 hover:text-red-600"
+						:title="ctrans('Remove')"
+						:aria-label="ctrans('Remove')"
+						@click="paymentToRemove = { name: `${payment.type} · ${format(payment.amount)}`, removeRoute: payment.remove_route }">
+						<FontAwesomeIcon icon="fal fa-trash-alt" fixed-width aria-hidden="true" />
+					</button>
+				</span>
 			</div>
 		</div>
 
@@ -132,6 +147,7 @@ const requestStateClass = (line: AgentPurchaseOrderMoneyData["requests"][number]
 			</Link>
 		</div>
 
+		<RemoveStockDeliveryAttachmentDialog v-model:file="paymentToRemove" :title="ctrans('Remove this payment')" :note="ctrans('The order\'s paid dates are worked out again. The receipt stays in Attachments. Your name and the reason are kept in the order\'s history.')" />
 		<AgentPurchaseOrderPaySupplierDialog v-if="money.pay_form" v-model:visible="isPaying" :payForm="money.pay_form" :currency="money.currency_code" />
 	</div>
 </template>

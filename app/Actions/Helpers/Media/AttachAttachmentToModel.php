@@ -14,6 +14,7 @@ use App\Actions\Fulfilment\PalletReturn\AttachPalletReturnAttachment;
 use App\Actions\Fulfilment\StoredItem\AttachStoredItemManual;
 use App\Actions\GoodsIn\StockDelivery\RemoveStockDeliveryAttachment;
 use App\Actions\OrgAction;
+use App\Actions\Procurement\PurchaseOrder\RemovePurchaseOrderAttachment;
 use App\Enums\Fulfilment\PalletReturn\PalletReturnAttachmentScopeEnum;
 use App\Enums\Goods\TradeUnit\TradeAttachmentScopeEnum;
 use App\Models\Accounting\Invoice;
@@ -96,6 +97,10 @@ class AttachAttachmentToModel extends OrgAction
 
             if ($model instanceof StockDelivery) {
                 RemoveStockDeliveryAttachment::refuseUnlessFiledAs($model, $media, $attachmentData['scope']);
+            }
+
+            if ($model instanceof PurchaseOrder && RemovePurchaseOrderAttachment::keepsItsType($model, $media, $attachmentData['scope'])) {
+                throw ValidationException::withMessages(['attachments' => __('This file is already on this order as another type: the buying company has to remove it first')]);
             }
         }
 

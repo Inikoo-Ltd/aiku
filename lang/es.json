@@ -27582,5 +27582,15 @@
     "See all the new prices the supplier asks on this order and answer several at once": "Ver todos los precios nuevos que pide el proveedor en este pedido y responder a varios a la vez",
     "Answer :count new price|Answer :count new prices": "Responder a :count precio nuevo|Responder a :count precios nuevos",
     "Accept :count new price|Accept :count new prices": "Aceptar :count precio nuevo|Aceptar :count precios nuevos",
-    "Keep :count old price|Keep :count old prices": "Mantener :count precio anterior|Mantener :count precios anteriores"
+    "Keep :count old price|Keep :count old prices": "Mantener :count precio anterior|Mantener :count precios anteriores",
+    "Remove this payment": "Quitar este pago",
+    "The order's paid dates are worked out again. The receipt stays in Attachments. Your name and the reason are kept in the order's history.": "Las fechas de pago del pedido se calculan de nuevo. El justificante sigue en Archivos adjuntos. Tu nombre y el motivo quedan en el historial del pedido.",
+    "Only this file is taken off the order. Your name and the reason are kept in the order's history.": "Solo se quita este archivo del pedido. Tu nombre y el motivo quedan en el historial del pedido.",
+    "This file is the receipt of a payment on this order: remove the payment first": "Este archivo es el justificante de un pago de este pedido: quita primero el pago",
+    "File :file removed. Reason: :reason": "Archivo :file quitado. Motivo: :reason",
+    "Supplier payment of :amount removed. Reason: :reason": "Pago al proveedor de :amount quitado. Motivo: :reason",
+    "Supplier payment moved to :order. Reason: :reason": "Pago al proveedor movido a :order. Motivo: :reason",
+    "Supplier payment taken off this order. Reason: :reason": "Pago al proveedor quitado de este pedido. Motivo: :reason",
+    "This file is already on this order as another type: the buying company has to remove it first": "Este archivo ya está en este pedido con otro tipo: la empresa compradora tiene que quitarlo primero",
+    "Reason for taking this payment off its order": "Motivo para quitar este pago de su pedido"
 }

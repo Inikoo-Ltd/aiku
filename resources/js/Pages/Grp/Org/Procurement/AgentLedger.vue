@@ -8,6 +8,7 @@
 import { computed, ref, watch } from "vue"
 import { Head, Link, router } from "@inertiajs/vue3"
 import ConfirmDialog from "primevue/confirmdialog"
+import RemoveStockDeliveryAttachmentDialog from "@/Components/Procurement/RemoveStockDeliveryAttachmentDialog.vue"
 import DatePicker from "primevue/datepicker"
 import Dialog from "primevue/dialog"
 import FileUpload from "primevue/fileupload"
@@ -93,6 +94,7 @@ interface EntryRow {
 	org_stock_code: string | null
 	needs_review: boolean
 	review_reason: string | null
+	remove_needs_reason: boolean
 	delete_route: routeType | null
 	update_route: routeType | null
 	money_request_lock: string | null
@@ -264,6 +266,13 @@ const clientContainers = computed(() =>
 	withCurrent(props.form?.containers.filter((container) => container.organisation_id === entry.value.organisation_id) ?? [], editing.value?.stock_delivery_id, editing.value?.stock_delivery?.reference)
 )
 
+const reason = ref("")
+const needsReason = computed(
+	() =>
+		!!editing.value?.remove_needs_reason &&
+		(entry.value.purchase_order_id !== editing.value.purchase_order_id || !["supplier_deposit", "supplier_balance", "supplier_payment"].includes(entry.value.type))
+)
+
 const typeOptions = computed(() =>
 	editing.value ? (props.form?.types ?? []).filter((type) => type.money_in === (editing.value!.money_in !== null)) : props.form?.types ?? []
 )
@@ -273,6 +282,7 @@ const canSave = computed(
 		!!entry.value.organisation_id &&
 		(!!entry.value.date || (!!editing.value && !editing.value.date)) &&
 		!!entry.value.amount &&
+		(!needsReason.value || reason.value.trim().length >= 5) &&
 		(!selectedType.value?.needs_order || !!entry.value.purchase_order_id || !!editing.value?.imported) &&
 		(!!editing.value || !selectedType.value?.needs_receipt || !!entry.value.receipt)
 )
@@ -288,6 +298,7 @@ const openEntry = () => {
 
 const openEdit = (row: EntryRow) => {
 	editing.value = row
+	reason.value = ""
 	entry.value = {
 		...emptyEntry(),
 		organisation_id: row.organisation_id,
@@ -318,6 +329,7 @@ const saveEdit = () => {
 			org_stock_id: entry.value.type === "packaging" ? entry.value.org_stock_id : null,
 			reference: entry.value.reference || null,
 			notes: entry.value.notes || null,
+			reason: needsReason.value ? reason.value.trim() : null,
 		},
 		{
 			preserveScroll: true,
@@ -360,7 +372,17 @@ const save = () => {
 
 const confirm = useConfirm()
 
-const confirmRemove = (row: EntryRow) =>
+const paymentToRemove = ref<{ name: string; removeRoute: routeType } | null>(null)
+
+const confirmRemove = (row: EntryRow) => {
+	if (row.remove_needs_reason && row.delete_route) {
+		paymentToRemove.value = {
+			name: [row.purchase_order?.reference, row.type_label, money(row.currency_code, row.money_out ?? 0)].filter(Boolean).join(" · "),
+			removeRoute: row.delete_route,
+		}
+		return
+	}
+
 	confirm.require({
 		group: "agent-ledger",
 		header: ctrans("Remove this line"),
@@ -378,6 +400,7 @@ const confirmRemove = (row: EntryRow) =>
 				onError: (errors) => (removeError.value = firstError(errors)),
 			}),
 	})
+}
 </script>
 
 <template>
@@ -576,6 +599,10 @@ const confirmRemove = (row: EntryRow) =>
 				<span class="text-gray-600">{{ ctrans("Notes") }}</span>
 				<Textarea v-model="entry.notes" rows="2" autoResize class="mt-1 w-full" :class="fieldFocusClass" />
 			</label>
+			<label v-if="needsReason" class="block text-sm">
+				<span class="text-gray-600">{{ ctrans("Reason for taking this payment off its order") }} <span class="text-red-500">*</span></span>
+				<Textarea v-model="reason" rows="2" maxlength="1000" autoResize :placeholder="ctrans('At least 5 characters')" class="mt-1 w-full" :class="fieldFocusClass" />
+			</label>
 			<div v-if="!editing" class="block text-sm">
 				<span v-if="!selectedType?.needs_receipt" class="text-gray-600">{{ ctrans("Receipt (optional)") }}</span>
 				<span v-else class="text-gray-600">{{ ctrans("Receipt") }} <span class="text-red-500">*</span></span>
@@ -714,6 +741,8 @@ const confirmRemove = (row: EntryRow) =>
 			</div>
 		</template>
 	</Dialog>
+
+	<RemoveStockDeliveryAttachmentDialog v-model:file="paymentToRemove" :title="ctrans('Remove this payment')" :note="ctrans('The order\'s paid dates are worked out again. The receipt stays in Attachments. Your name and the reason are kept in the order\'s history.')" />
 
 	<ConfirmDialog group="agent-ledger" :style="{ width: '28rem', maxWidth: 'calc(100vw - 2rem)' }">
 		<template #container="{ message, acceptCallback, rejectCallback }">

@@ -128,13 +128,6 @@ class DetachAttachmentFromModel extends OrgAction
         $this->handle($customer, $attachment);
     }
 
-    public function inPurchaseOrder(PurchaseOrder $purchaseOrder, Media $attachment)
-    {
-        abort_unless(request()->user()?->authTo("procurement.$purchaseOrder->organisation_id.edit"), 403);
-        $this->initialisation($purchaseOrder->organisation, []);
-        $this->handle($purchaseOrder, $attachment);
-    }
-
     public function inOrder(Order $order, Media $attachment)
     {
         abort_unless($this->canChangeAttachments(request()->user(), $order), 403);

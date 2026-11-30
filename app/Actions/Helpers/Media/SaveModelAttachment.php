@@ -10,6 +10,7 @@ namespace App\Actions\Helpers\Media;
 
 use App\Actions\GoodsIn\StockDelivery\RemoveStockDeliveryAttachment;
 use App\Actions\OrgAction;
+use App\Actions\Procurement\PurchaseOrder\RemovePurchaseOrderAttachment;
 use App\Enums\Procurement\PurchaseOrder\PurchaseOrderAttachmentScopeEnum;
 use App\Models\Accounting\Invoice;
 use App\Models\Catalogue\Product;
@@ -98,6 +99,10 @@ class SaveModelAttachment extends OrgAction
 
         if ($model->attachments()->where('media_id', $media->id)->exists()) {
             if ($model instanceof StockDelivery && $this->staysCostingInvoice($model, $media, Arr::get($pivotData, 'scope'))) {
+                return $media;
+            }
+
+            if ($model instanceof PurchaseOrder && RemovePurchaseOrderAttachment::keepsItsType($model, $media, Arr::get($pivotData, 'scope'))) {
                 return $media;
             }
 
