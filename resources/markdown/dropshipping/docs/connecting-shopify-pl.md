@@ -1,8 +1,8 @@
 ---
 title: Połączenie sklepu Shopify
 summary: Połącz sklep Shopify z kontem dropshippingowym za pomocą jego nazwy myshopify.com, zainstaluj naszą aplikację w Shopify i napraw sklep, który nadal wyświetla informację o braku połączenia.
-date: 2026-09-25
-source_date: 2026-09-25
+date: 2026-11-30
+source_date: 2026-11-30
 tags: shopify, kanał sprzedaży, połączenie, instalacja, myshopify
 category: sales-channels
 series: shopify
@@ -69,6 +69,15 @@ Jeśli widoczny jest komunikat <b>Kanał nie jest jeszcze połączony z platform
 4. Wróć na stronę kanału i odśwież ją.
 
 Jeśli to nadal nie pomaga, można kliknąć <b>Usuń</b> obok <b>Albo usuń kanał i spróbuj ponownie</b>, wpisać nazwę kanału i kliknąć <b>Zamknij kanał</b>, a następnie połączyć sklep od początku.
+
+## Jeśli strona Shopify ładuje się zbyt długo (Hiszpania)
+
+Po kliknięciu <b>Połącz</b> nowa karta otwiera adres zaczynający się od <b>pupil.aiku.io</b>. W Hiszpanii niektórzy dostawcy internetu podczas meczów piłki nożnej blokują na kilka godzin adresy sieciowe wielu stron, czasem także ten. Karta pokazuje wtedy w każdej przeglądarce, że strona zbyt długo nie odpowiada, a nasza strona internetowa działa normalnie. Z Państwa kontem i sklepem wszystko jest w porządku.
+
+1. Proszę poczekać na koniec meczów i ponownie kliknąć <b>Połącz</b>. Blokada zwykle znika tej samej nocy lub następnego ranka.
+2. Jeśli nie mogą Państwo czekać, proszę użyć połączenia innego dostawcy lub sieci VPN. Inne połączenie tego samego dostawcy zwykle nie pomaga.
+
+Jeśli strona nie ładuje się także poza godzinami meczów, proszę podać nam na czacie godzinę próby, dostawcę internetu i nazwę myshopify.com.
 
 ## Usuwanie lub resetowanie kanału
 

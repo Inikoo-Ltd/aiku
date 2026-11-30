@@ -1,8 +1,8 @@
 ---
 title: Uw Shopify-winkel koppelen
 summary: Koppel uw Shopify-winkel aan uw dropshippingaccount met de myshopify.com-naam, installeer onze app in Shopify, en herstel een winkel die nog steeds aangeeft niet verbonden te zijn.
-date: 2026-09-25
-source_date: 2026-09-25
+date: 2026-11-30
+source_date: 2026-11-30
 tags: shopify, verkoopkanaal, verbinden, installeren, myshopify
 category: sales-channels
 series: shopify
@@ -68,6 +68,15 @@ Ziet u <b>Your channel is not connected yet to the platform. Please connect it t
 4. Ga terug naar de kanaalpagina en laad deze opnieuw.
 
 Werkt het nog steeds niet, dan kunt u op <b>Delete</b> drukken naast <b>Or delete the channel and try again</b>, de kanaalnaam typen en op <b>Close channel</b> drukken, en de winkel opnieuw vanaf het begin koppelen.
+
+## Als de Shopify-pagina te lang laadt (Spanje)
+
+Als u op <b>Connect</b> drukt, opent het nieuwe tabblad een adres dat begint met <b>pupil.aiku.io</b>. In Spanje blokkeren sommige internetproviders tijdens voetbalwedstrijden een paar uur lang de netwerkadressen van veel websites, soms ook dit adres. Het tabblad meldt dan in elke browser dat het te lang duurde om te reageren, terwijl onze website gewoon werkt. Er is niets mis met uw account of uw winkel.
+
+1. Wacht tot de wedstrijden voorbij zijn en druk dan opnieuw op <b>Connect</b>. De blokkade is meestal dezelfde nacht of de volgende ochtend weer weg.
+2. Kunt u niet wachten, probeer dan een verbinding van een andere provider of een VPN. Een andere verbinding van dezelfde provider helpt meestal niet.
+
+Laadt de pagina ook buiten de wedstrijduren niet, vermeld dan in de chat hoe laat u het probeerde, uw internetprovider en uw myshopify.com-naam.
 
 ## Een kanaal verwijderen of resetten
 

@@ -1,8 +1,8 @@
 ---
 title: Conectar tu tienda Shopify
 summary: Enlaza tu tienda Shopify con tu cuenta de dropshipping con su nombre myshopify.com, instala nuestra aplicación en Shopify, y arregla una tienda que todavía dice que no está conectada.
-date: 2026-09-25
-source_date: 2026-09-25
+date: 2026-11-30
+source_date: 2026-11-30
 tags: shopify, canal de ventas, conectar, instalar, myshopify
 category: sales-channels
 series: shopify
@@ -68,6 +68,15 @@ Si ves <b>Your channel is not connected yet to the platform. Please connect it t
 4. Vuelve a la página del canal y recárgala.
 
 Si sigue sin funcionar, puedes pulsar <b>Borrar</b> junto a <b>O elimina el canal y vuelve a intentarlo.</b>, escribir el nombre del canal y pulsar <b>Cerrar canal</b>, y conectar la tienda de nuevo desde el principio.
+
+## Si la página de Shopify tarda demasiado en cargar (España)
+
+Al pulsar <b>Conectar</b>, la pestaña nueva abre una dirección que empieza por <b>pupil.aiku.io</b>. En España, algunos operadores de internet bloquean durante unas horas, mientras se juegan partidos de fútbol, las direcciones de red de muchas webs, a veces también esta. La pestaña muestra entonces que la página ha tardado demasiado en responder, en cualquier navegador, aunque nuestra web funcione con normalidad. No hay ningún problema con tu cuenta ni con tu tienda.
+
+1. Espera a que terminen los partidos y pulsa <b>Conectar</b> otra vez. El bloqueo suele desaparecer esa misma noche o a la mañana siguiente.
+2. Si no puedes esperar, prueba con una conexión de otro operador o con una VPN. Otra conexión del mismo operador normalmente no ayuda.
+
+Si sigue sin cargar fuera del horario de partidos, dinos en el chat la hora a la que lo intentaste, tu operador de internet y tu nombre myshopify.com.
 
 ## Eliminar o reiniciar un canal
 

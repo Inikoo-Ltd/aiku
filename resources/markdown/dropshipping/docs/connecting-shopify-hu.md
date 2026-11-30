@@ -1,8 +1,8 @@
 ---
 title: A Shopify-áruház csatlakoztatása
 summary: Kapcsolja össze a Shopify-áruházát a dropshipping fiókjával a myshopify.com nevével, telepítse alkalmazásunkat a Shopifyban, és javítson egy olyan áruházat, amely még mindig nem csatlakoztatottnak mutatkozik.
-date: 2026-09-25
-source_date: 2026-09-25
+date: 2026-11-30
+source_date: 2026-11-30
 tags: shopify, értékesítési csatorna, csatlakozás, telepítés, myshopify
 category: sales-channels
 series: shopify
@@ -69,6 +69,15 @@ Ha ezt látja: <b>A csatornája még nincs csatlakoztatva a platformhoz. Kérjü
 4. Térjen vissza a csatorna oldalára, és töltse be újra.
 
 Ha még mindig nem működik, megnyomhatja a <b>Törlés</b> gombot a <b>Vagy törölje a csatornát, és próbálja újra</b> mellett, beírhatja a csatorna nevét, és megnyomhatja a <b>Csatorna bezárása</b> gombot, majd az áruházat elölről csatlakoztathatja újra.
+
+## Ha a Shopify oldala túl sokáig tölt (Spanyolország)
+
+A <b>Csatlakozás</b> gomb megnyomásakor az új lap egy <b>pupil.aiku.io</b> kezdetű címet nyit meg. Spanyolországban egyes internetszolgáltatók a futballmérkőzések idején néhány órára sok weboldal hálózati címét letiltják, néha ezt is. A lap ilyenkor minden böngészőben azt jelzi, hogy az oldal túl sokáig nem válaszolt, miközben a weboldalunk rendesen működik. A fiókjával és az áruházával nincs semmi baj.
+
+1. Várja meg a mérkőzések végét, majd nyomja meg újra a <b>Csatlakozás</b> gombot. A letiltás általában még aznap éjjel vagy másnap reggelre megszűnik.
+2. Ha nem tud várni, próbálja meg egy másik szolgáltató kapcsolatával vagy VPN-nel. Ugyanannak a szolgáltatónak egy másik kapcsolata általában nem segít.
+
+Ha az oldal a mérkőzések idején kívül sem tölt be, írja meg nekünk a chatben a próbálkozás időpontját, az internetszolgáltatóját és a myshopify.com nevét.
 
 ## Csatorna törlése vagy visszaállítása
 

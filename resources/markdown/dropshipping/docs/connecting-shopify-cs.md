@@ -1,8 +1,8 @@
 ---
 title: Připojení obchodu Shopify
 summary: Propojte svůj obchod Shopify se svým dropshippingovým účtem pomocí jeho názvu myshopify.com, nainstalujte v Shopify naši aplikaci a opravte obchod, který stále hlásí, že není připojen.
-date: 2026-09-25
-source_date: 2026-09-25
+date: 2026-11-30
+source_date: 2026-11-30
 tags: shopify, prodejní kanál, připojení, instalace, myshopify
 category: sales-channels
 series: shopify
@@ -69,6 +69,15 @@ Pokud vidíte <b>Váš kanál ještě není připojen k platformě. Pro synchron
 4. Vraťte se na stránku kanálu a znovu ji načtěte.
 
 Pokud to stále nefunguje, můžete stisknout <b>Vymazat</b> vedle <b>Nebo smažte kanál a zkuste to znovu</b>, napsat název kanálu a stisknout <b>Zavřít kanál</b>, a poté obchod připojit znovu od začátku.
+
+## Pokud se stránka Shopify načítá příliš dlouho (Španělsko)
+
+Po stisknutí <b>Připojit</b> otevře nová karta adresu začínající na <b>pupil.aiku.io</b>. Ve Španělsku někteří poskytovatelé internetu během fotbalových zápasů na několik hodin blokují síťové adresy mnoha webů, někdy i tuto. Karta pak v každém prohlížeči hlásí, že odpověď trvala příliš dlouho, zatímco náš web funguje normálně. S vaším účtem ani obchodem není žádný problém.
+
+1. Počkejte, až zápasy skončí, a znovu stiskněte <b>Připojit</b>. Blokování obvykle zmizí ještě tu noc nebo druhý den ráno.
+2. Pokud nemůžete čekat, zkuste připojení od jiného poskytovatele nebo VPN. Jiné připojení od stejného poskytovatele obvykle nepomůže.
+
+Pokud se stránka nenačte ani mimo dobu zápasů, napište nám do chatu čas pokusu, svého poskytovatele internetu a svůj název myshopify.com.
 
 ## Smazání nebo obnovení kanálu
 

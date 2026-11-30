@@ -1,7 +1,7 @@
 ---
 title: Connecting your Shopify store
 summary: Link your Shopify store to your dropshipping account with its myshopify.com name, install our app in Shopify, and fix a store that still says it is not connected.
-date: 2026-09-25
+date: 2026-11-30
 tags: shopify, sales channel, connect, install, myshopify
 category: sales-channels
 series: shopify
@@ -69,6 +69,15 @@ If you see <b>Your channel is not connected yet to the platform. Please connect 
 4. Go back to the channel page and reload it.
 
 If it still does not work, you can press <b>Delete</b> next to <b>Or delete the channel and try again</b>, type the channel name and press <b>Close channel</b>, then connect the store again from the start.
+
+## If the Shopify page takes too long to load (Spain)
+
+When you press <b>Connect</b>, the new tab opens an address starting with <b>pupil.aiku.io</b>. In Spain, some internet providers block the network addresses of many websites, sometimes including this one, for a few hours while football matches are played. The tab then shows "took too long to respond" in every browser, while our website still works normally. Nothing is wrong with your account or your store.
+
+1. Wait until the matches are over, then press <b>Connect</b> again. The block is usually gone later the same night or the next morning.
+2. If you can not wait, try a connection from a different provider, or a VPN. Another connection from the same provider usually does not help.
+
+If it still does not load outside match hours, tell us in the chat the time you tried, your internet provider and your myshopify.com name.
 
 ## Delete or reset a channel
 

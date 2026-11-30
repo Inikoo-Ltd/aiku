@@ -1,8 +1,8 @@
 ---
 title: Ligar a tua loja Shopify
 summary: Liga a tua loja Shopify à tua conta de dropshipping com o nome myshopify.com, instala a nossa aplicação no Shopify, e corrige uma loja que continua a dizer que não está ligada.
-date: 2026-09-25
-source_date: 2026-09-25
+date: 2026-11-30
+source_date: 2026-11-30
 tags: shopify, canal de vendas, ligar, instalar, myshopify
 category: sales-channels
 series: shopify
@@ -68,6 +68,15 @@ Se vires <b>Your channel is not connected yet to the platform. Please connect it
 4. Volta à página do canal e recarrega-a.
 
 Se continuar a não funcionar, podes clicar em <b>Delete</b> junto a <b>Or delete the channel and try again</b>, escrever o nome do canal e clicar em <b>Close channel</b>, depois liga a loja de novo desde o início.
+
+## Se a página do Shopify demorar demasiado a carregar (Espanha)
+
+Ao clicares em <b>Connect</b>, o novo separador abre um endereço que começa por <b>pupil.aiku.io</b>. Em Espanha, alguns operadores de internet bloqueiam durante algumas horas, enquanto decorrem jogos de futebol, os endereços de rede de muitos sites, por vezes também este. O separador indica então que a página demorou demasiado a responder, em qualquer navegador, embora o nosso site funcione normalmente. Não há nenhum problema com a tua conta nem com a tua loja.
+
+1. Espera que os jogos terminem e clica de novo em <b>Connect</b>. O bloqueio costuma desaparecer nessa mesma noite ou na manhã seguinte.
+2. Se não puderes esperar, experimenta uma ligação de outro operador ou uma VPN. Outra ligação do mesmo operador normalmente não ajuda.
+
+Se continuar sem carregar fora das horas dos jogos, diz-nos no chat a hora a que tentaste, o teu operador de internet e o teu nome myshopify.com.
 
 ## Eliminar ou repor um canal
 

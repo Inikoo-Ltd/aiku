@@ -1,8 +1,8 @@
 ---
 title: Ihren Shopify-Shop verbinden
 summary: Verknüpfen Sie Ihren Shopify-Shop über den myshopify.com-Namen mit Ihrem Dropshipping-Konto, installieren Sie unsere App in Shopify, und beheben Sie einen Shop, der weiterhin als nicht verbunden angezeigt wird.
-date: 2026-09-25
-source_date: 2026-09-25
+date: 2026-11-30
+source_date: 2026-11-30
 tags: Shopify, Vertriebskanal, Verbinden, Installieren, myshopify
 category: sales-channels
 series: shopify
@@ -68,6 +68,15 @@ Sehen Sie <b>Your channel is not connected yet to the platform. Please connect i
 4. Gehen Sie zurück zur Kanalseite und laden Sie sie neu.
 
 Funktioniert es weiterhin nicht, können Sie <b>Delete</b> neben <b>Or delete the channel and try again</b> drücken, den Kanalnamen eingeben, <b>Close channel</b> drücken und den Shop von vorne verbinden.
+
+## Wenn die Shopify-Seite zu lange lädt (Spanien)
+
+Wenn Sie <b>Connect</b> drücken, öffnet der neue Tab eine Adresse, die mit <b>pupil.aiku.io</b> beginnt. In Spanien sperren einige Internetanbieter während Fußballspielen für einige Stunden die Netzwerkadressen vieler Websites, manchmal auch diese. Der Tab meldet dann in jedem Browser, dass die Seite zu lange zum Antworten gebraucht hat, während unsere Website normal funktioniert. Mit Ihrem Konto und Ihrem Shop ist alles in Ordnung.
+
+1. Warten Sie, bis die Spiele vorbei sind, und drücken Sie dann erneut <b>Connect</b>. Die Sperre ist meist noch in derselben Nacht oder am nächsten Morgen aufgehoben.
+2. Wenn Sie nicht warten können, versuchen Sie es über die Verbindung eines anderen Anbieters oder mit einem VPN. Eine andere Verbindung desselben Anbieters hilft meist nicht.
+
+Lädt die Seite auch außerhalb der Spielzeiten nicht, teilen Sie uns im Chat die Uhrzeit Ihres Versuchs, Ihren Internetanbieter und Ihren myshopify.com-Namen mit.
 
 ## Einen Kanal löschen oder zurücksetzen
 
