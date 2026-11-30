@@ -2,7 +2,7 @@
 title: Plánovanie výrobného dňa
 summary: Pre výrobného manažéra a vedúceho dielne - zaradenie úloh do denného plánu bez uvedenia mena, pridelenie každého kroku operátorovi a čo sa stane s prácou, ktorá sa v daný deň nedokončila.
 date: 2026-10-15
-source_date: 2026-11-27
+source_date: 2026-11-30
 tags: production, planning, floor
 category: production
 series: Ordering from partners
@@ -88,6 +88,8 @@ V okne **Create job order** (Vytvoriť pracovný príkaz) pridajte GBBB-04 a pod
 
 - **Steps in this job**: odškrtnite kroky, ktoré úloha vynecháva, tu **Mixing** (Mieša sa) a **Making** (Vyrába sa). Posledný krok receptu zostáva vždy, pretože práve ten dáva výrobok na sklad. Vynechané kroky sa nikdy nezobrazia na obrazovkách dielne a na dokončenie úlohy nie sú potrebné.
 - **Take the pieces from**: vyberte GBBBUL-04. Pri prevzatí úlohy sa zo skladu odpíše jedna bomba GBBBUL-04 za každú vyrobenú bombu GBBB-04 (jedno balenie GBBBUL-04 po 8 dá dve škatule po 4), spolu s materiálmi krokov, ktoré úloha vykonáva, napríklad škatuľou na balenie. Materiály vynechaných krokov zostávajú na sklade.
+
+Zo skladu môže byť aj len jedna časť darčekovej sady. Ak sú hviezdy XBB-03 už na sklade, ale vločky sa vyrábajú v úlohe, odškrtnite iba **Mixing**, **Making** a **Shrinking** hviezdy, v **Take the pieces from** vyberte SKO hviezdy a v **Pieces of it for each piece made** nastavte 2, pretože každá sada má 2 hviezdy. Kroky vločky a **Packing** prebiehajú ako zvyčajne. Hviezda potrebuje vlastné SKO a artefakt a recept musí mať pre každú časť krok s vlastným štítkom. Nastavte to pri vytváraní úlohy; neskôr sa to k úlohe pridať nedá.
 
 Prebaľovacia úloha sa vystaví presne na SKO, ktoré požadujete, nikdy nie zaokrúhlená na dávku zmesi. Ciele a odmena za jej kroky fungujú ako pri každej inej úlohe. Recept a ostatné úlohy výrobku sa nemenia.
 

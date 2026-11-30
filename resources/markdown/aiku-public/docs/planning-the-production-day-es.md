@@ -2,7 +2,7 @@
 title: Planificar el día de producción
 summary: Para el responsable de producción y el supervisor de planta - poner trabajos en el plan de un día sin nombrar a nadie, dar cada paso a un operario, y qué pasa con el trabajo que no se terminó en su día.
 date: 2026-10-15
-source_date: 2026-11-27
+source_date: 2026-11-30
 tags: production, planning, floor
 category: production
 series: Ordering from partners
@@ -88,6 +88,8 @@ En **Create job order** (Crear orden de trabajo), añade GBBB-04 y pulsa **Repac
 
 - **Steps in this job** (Pasos de este trabajo): desmarca los pasos que el trabajo se salta, aquí **Mixing** (Mezclando) y **Making** (Fabricando). El último paso de la receta siempre se queda, porque es el que mete el producto en stock. Los pasos omitidos no llegan nunca a las pantallas de planta y no hacen falta para terminar el trabajo.
 - **Take the pieces from** (Tomar las piezas de): elige GBBBUL-04. Al recibir el trabajo, por cada bomba de baño GBBB-04 fabricada sale del stock una bomba de baño GBBBUL-04 (un paquete de 8 GBBBUL-04 da dos cajas de 4), junto con los materiales de los pasos que el trabajo sí hace, como la caja de **Packing**. Los materiales de los pasos omitidos se quedan en stock.
+
+También puede salir del stock una sola parte de un set de regalo. Si las estrellas de XBB-03 ya están en stock pero los copos de nieve se hacen en el trabajo, desmarca solo **Mixing**, **Making** y **Shrinking** de la estrella, elige el SKO de la estrella en **Take the pieces from** y pon 2 en **Pieces of it for each piece made**, porque cada set lleva 2 estrellas. Los pasos del copo y **Packing** se hacen como siempre. La estrella necesita su propio SKO y artefacto, y la receta un paso con etiqueta para cada parte. Se indica al crear el trabajo; no se puede añadir después.
 
 Un trabajo de reenvasado se crea exactamente para los SKO que pides, nunca redondeado a un lote de mezcla. Los objetivos y la paga de sus pasos funcionan como en cualquier otro trabajo. La receta y los demás trabajos del producto no cambian.
 

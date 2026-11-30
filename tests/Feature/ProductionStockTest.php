@@ -2086,3 +2086,66 @@ test('a repack job runs only the steps it was raised with and takes its pieces f
         ->and($taken($mould))->toBe(0.0)
         ->and((float) \App\Models\Inventory\OrgStockMovement::where('org_stock_id', $packed->id)->where('quantity', '>', 0)->sum('quantity'))->toBe(2.0);
 });
+
+test('a set takes one of its parts from stock and runs the steps of the other', function () {
+    $suffix   = 'SET'.uniqid();
+    $newStock = fn () => tap(\App\Actions\Inventory\OrgStock\StoreOrgStock::make()->action($this->organisation, \App\Actions\Goods\Stock\StoreStock::make()->action(
+        $this->group,
+        array_merge(\App\Models\Goods\Stock::factory()->definition(), ['state' => \App\Enums\Goods\Stock\StockStateEnum::ACTIVE])
+    )), fn ($orgStock) => $orgStock->update(['packed_in' => 1]));
+    [$set, $star, $treeWrap, $starWrap, $sleeve] = [$newStock(), $newStock(), $newStock(), $newStock(), $newStock()];
+
+    $making   = StoreManufactureTask::make()->action($this->production, ['code' => 'MK'.$suffix, 'name' => 'Making '.$suffix, 'is_piece_rate' => true]);
+    $packing  = StoreManufactureTask::make()->action($this->production, ['code' => 'PK'.$suffix, 'name' => 'Packing '.$suffix, 'is_piece_rate' => true]);
+    $artefact = StoreArtefact::make()->action($this->production, ['state' => \App\Enums\Production\Artefact\ArtefactStateEnum::ACTIVE->value, 'code' => 'XB'.$suffix, 'name' => 'Gift set', 'org_stock_id' => $set->id]);
+    $step     = fn ($task, int $position, int $units, ?string $label, array $waitsFor) => \App\Models\Production\ArtefactManufactureTask::create([
+        'artefact_id' => $artefact->id, 'manufacture_task_id' => $task->id, 'position' => $position, 'units_per_artefact' => $units, 'label' => $label, 'waits_for' => $waitsFor,
+    ]);
+    $treeStep = $step($making, 1, 2, 'Tree', []);
+    $starStep = $step($making, 2, 2, 'Star', []);
+    $packStep = $step($packing, 3, 1, null, [$treeStep->id, $starStep->id]);
+    foreach ([[$treeStep, $treeWrap, 'TW'], [$starStep, $starWrap, 'SW'], [$packStep, $sleeve, 'SL']] as [$recipeStep, $orgStock, $code]) {
+        $rawMaterial = StoreRawMaterial::make()->action($this->production, [
+            'type' => RawMaterialTypeEnum::CONSUMABLE->value, 'state' => RawMaterialStateEnum::ORPHAN->value,
+            'code' => $code.$suffix, 'description' => $code, 'unit' => RawMaterialUnitEnum::UNIT->value, 'unit_cost' => 1,
+        ]);
+        UpdateRawMaterial::make()->action($rawMaterial, ['org_stock_id' => $orgStock->id]);
+        AttachRawMaterialToRecipeStep::make()->action($recipeStep, ['raw_material_id' => $rawMaterial->id, 'quantity_per_unit' => 1]);
+    }
+
+    $raise = fn (float $quantity) => \App\Actions\Production\JobOrder\StoreManualJobOrder::make()->action($this->production, [
+        'reason' => 'stock',
+        'lines'  => [['artefact_id' => $artefact->id, 'quantity' => 4, 'steps' => [$treeStep->id, $packStep->id], 'repack_from' => $star->id, 'repack_quantity' => $quantity]],
+    ]);
+    expect(fn () => $raise(0))->toThrow(ValidationException::class);
+    $jobOrder = $raise(2);
+    $item     = $jobOrder->jobOrderItems()->first();
+
+    \App\Actions\Production\Artefact\AttachManufactureTaskToArtefact::make()->action($artefact, [
+        'manufacture_task_id' => $making->id, 'step_id' => $treeStep->id, 'label' => 'Silent Night Tree', 'position' => 1, 'units_per_artefact' => 2,
+    ]);
+    expect($item->refresh()->tasks()->pluck('label')->all())->toBe(['Silent Night Tree', null]);
+
+    $warehouse = \App\Actions\Inventory\Warehouse\StoreWarehouse::make()->action($this->organisation, ['code' => 'WH'.substr($suffix, -6), 'name' => 'Set warehouse']);
+    $area      = \App\Actions\Inventory\WarehouseArea\StoreWarehouseArea::make()->action($warehouse, ['code' => 'A'.substr($suffix, -6), 'name' => 'Set area']);
+    $location  = \App\Actions\Inventory\Location\StoreLocation::make()->action($area, ['code' => 'L'.substr($suffix, -6), 'name' => 'Set loc'] + \App\Models\Inventory\Location::factory()->definition());
+    foreach ([$star, $treeWrap, $starWrap, $sleeve] as $orgStock) {
+        \App\Actions\Inventory\LocationOrgStock\StoreLocationOrgStock::make()->action($orgStock, $location, ['type' => \App\Enums\Inventory\LocationStock\LocationStockTypeEnum::PICKING]);
+        \App\Actions\Inventory\OrgStockMovement\StoreOrgStockMovement::make()->action($orgStock, $location, ['quantity' => 50, 'type' => \App\Enums\Inventory\OrgStockMovement\OrgStockMovementTypeEnum::PRODUCTION]);
+    }
+
+    ConfirmJobOrder::make()->action($jobOrder);
+    [$treeTask, $packTask] = $item->tasks()->get()->all();
+    expect($packTask->blockingStep($item->tasks()->get())?->id)->toBe($treeTask->id);
+
+    CloseManufactureTaskSession::make()->action(StartManufactureTaskSession::make()->action($this->guest->getUser(), $treeTask), ['quantity_made' => 8]);
+    CloseManufactureTaskSession::make()->action(StartManufactureTaskSession::make()->action($this->guest->getUser(), $packTask->refresh()), ['quantity_made' => 4]);
+    \App\Actions\Production\JobOrder\ReceiveJobOrderIntoStock::make()->action($jobOrder->refresh(), ['location_id' => $location->id]);
+
+    $taken = fn ($orgStock) => (float) \App\Models\Inventory\OrgStockMovement::where('org_stock_id', $orgStock->id)->where('quantity', '<', 0)->sum('quantity');
+    expect($jobOrder->refresh()->state)->toBe(JobOrderStateEnum::RECEIVED)
+        ->and($taken($star))->toBe(-8.0)
+        ->and($taken($treeWrap))->toBe(-4.0)
+        ->and($taken($sleeve))->toBe(-4.0)
+        ->and($taken($starWrap))->toBe(0.0);
+});

@@ -15,7 +15,7 @@ import { ctrans } from "@/Composables/useTrans"
 import { useLocaleStore } from "@/Stores/locale"
 
 type ArtefactOption = { id: number, code: string, name: string, artefact_department_id: number | null, packed_in: number | null, stock_available: number | null, gross_weight: number | null, on_board: number, run_sources?: string[], shelf_life?: RunShelfLife | null, org_stock_id?: number, steps?: { id: number, name: string }[] }
-type Line = { artefact: ArtefactOption, quantity: number, batch_code: string, expiry_date: string, period_after_opening: string | null, repack: boolean, steps: number[], repack_from: number | null }
+type Line = { artefact: ArtefactOption, quantity: number, batch_code: string, expiry_date: string, period_after_opening: string | null, repack: boolean, steps: number[], repack_from: number | null, repack_quantity: number }
 
 const props = defineProps<{
     isOpen: boolean
@@ -63,8 +63,8 @@ watch(() => [props.isOpen, props.options, props.prefill] as const, ([open, optio
 }, { immediate: true })
 
 const reasonOptions = computed(() => (props.options?.reasons ?? []).map(reason => ({ value: reason, label: reasonLabels[reason] ?? reason })))
-const lineError = (index: number) => errors.value[`lines.${index}.batch_code`] ?? errors.value[`lines.${index}.expiry_date`] ?? errors.value[`lines.${index}.period_after_opening`] ?? errors.value[`lines.${index}.steps`] ?? errors.value[`lines.${index}.repack_from`] ?? null
-const otherError = computed(() => Object.entries(errors.value).find(([key]) => key !== "reason" && key !== "lines" && !/^lines\.\d+\.(batch_code|expiry_date|period_after_opening|steps|repack_from)$/.test(key))?.[1] ?? null)
+const lineError = (index: number) => errors.value[`lines.${index}.batch_code`] ?? errors.value[`lines.${index}.expiry_date`] ?? errors.value[`lines.${index}.period_after_opening`] ?? errors.value[`lines.${index}.steps`] ?? errors.value[`lines.${index}.repack_from`] ?? errors.value[`lines.${index}.repack_quantity`] ?? null
+const otherError = computed(() => Object.entries(errors.value).find(([key]) => key !== "reason" && key !== "lines" && !/^lines\.\d+\.(batch_code|expiry_date|period_after_opening|steps|repack_from|repack_quantity)$/.test(key))?.[1] ?? null)
 
 const matches = computed(() => {
     const term = search.value.trim().toLowerCase()
@@ -94,6 +94,7 @@ function addLine(artefact: ArtefactOption) {
         repack: false,
         steps: (artefact.steps ?? []).map(step => step.id),
         repack_from: null,
+        repack_quantity: 1,
     })
     search.value = ""
 }
@@ -122,7 +123,7 @@ const units = (line: Line) => line.artefact.packed_in ? line.quantity * line.art
 const totalUnits = computed(() => form.lines.reduce((total, line) => total + (units(line) ?? 0), 0))
 const totalKilos = computed(() => form.lines.reduce((total, line) => total + (line.artefact.gross_weight ?? 0) * line.quantity, 0) / 1000)
 
-const canSave = computed(() => !saving.value && !!form.reason && form.lines.length > 0 && form.lines.every(line => line.quantity > 0 && (!line.repack || line.steps.length > 0)))
+const canSave = computed(() => !saving.value && !!form.reason && form.lines.length > 0 && form.lines.every(line => line.quantity > 0 && (!line.repack || (line.steps.length > 0 && (!line.repack_from || line.repack_quantity > 0)))))
 
 function close() {
     form.reason = ""
@@ -151,6 +152,7 @@ function save() {
                 period_after_opening: line.period_after_opening,
                 steps: line.repack && line.steps.length < (line.artefact.steps?.length ?? 0) ? line.steps : null,
                 repack_from: line.repack ? line.repack_from : null,
+                repack_quantity: line.repack && line.repack_from ? line.repack_quantity : null,
             })),
         },
         {
@@ -267,7 +269,7 @@ const smallInputPt = { root: { class: "w-full min-w-0 !py-0.5 !text-xs" } }
                                 <div v-show="line.repack" class="mt-1.5 rounded border border-gray-200 p-2 text-xs dark:border-gray-700">
                                     <div class="flex items-center justify-between">
                                         <span class="text-gray-500">{{ ctrans("Steps in this job") }}</span>
-                                        <button type="button" class="text-gray-400 hover:text-red-600" :title="ctrans('Use the whole recipe')" @click="line.repack = false; line.repack_from = null; line.steps = (line.artefact.steps ?? []).map(step => step.id)">
+                                        <button type="button" class="text-gray-400 hover:text-red-600" :title="ctrans('Use the whole recipe')" @click="line.repack = false; line.repack_from = null; line.repack_quantity = 1; line.steps = (line.artefact.steps ?? []).map(step => step.id)">
                                             <FontAwesomeIcon :icon="faTimes" fixed-width aria-hidden="true" />
                                         </button>
                                     </div>
@@ -279,9 +281,14 @@ const smallInputPt = { root: { class: "w-full min-w-0 !py-0.5 !text-xs" } }
                                     </div>
                                     <label class="mt-2 flex min-w-0 flex-col gap-0.5">
                                         <span class="text-gray-500">{{ ctrans("Take the pieces from") }}</span>
-                                        <Select v-model="line.repack_from" :options="sourceOptions(line)" optionLabel="label" optionValue="value" filter showClear :placeholder="ctrans('Nothing: made from the recipe')" :pt="smallInputPt" />
+                                        <Select v-model="line.repack_from" @change="line.repack_quantity = 1" :options="sourceOptions(line)" optionLabel="label" optionValue="value" filter showClear :placeholder="ctrans('Nothing: made from the recipe')" :pt="smallInputPt" />
                                     </label>
-                                    <p v-if="line.repack_from" class="mt-1 text-gray-400">{{ ctrans("One piece of it leaves stock for each piece made, when the job is received.") }}</p>
+                                    <label v-if="line.repack_from" class="mt-2 flex items-center gap-2">
+                                        <span class="text-gray-500">{{ ctrans("Pieces of it for each piece made") }}</span>
+                                        <InputNumber v-model="line.repack_quantity" :min="0.001" :max="1000" :maxFractionDigits="3" :useGrouping="false" :pt="{ root: { class: 'w-20' }, pcInputText: { root: { class: '!w-20 !py-0.5 !text-xs' } } }" />
+                                    </label>
+                                    <p v-if="line.repack_from && !line.repack_quantity" class="mt-1 text-red-600">{{ ctrans("Say how many leave stock for each piece made.") }}</p>
+                                    <p v-else-if="line.repack_from" class="mt-1 text-gray-400">{{ ctrans("When the job is received, :count leave stock for each piece made. Untick the steps that make them.", { count: useLocaleStore().number(line.repack_quantity) }) }}</p>
                                 </div>
                                 <div v-if="lineError(index)" class="mt-1 text-xs text-red-600">{{ lineError(index) }}</div>
                             </td>

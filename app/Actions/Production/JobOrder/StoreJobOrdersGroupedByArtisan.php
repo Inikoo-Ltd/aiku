@@ -83,6 +83,7 @@ class StoreJobOrdersGroupedByArtisan
             'period_after_opening' => ($line['period_after_opening'] ?? null) ?: null,
             'steps'       => $line['steps'] ?? null,
             'repack_from' => $line['repack_from'] ?? null,
-        ], fn ($value, $key) => !in_array($key, ['fill', 'order', 'period_after_opening', 'steps', 'repack_from']) || $value !== null, ARRAY_FILTER_USE_BOTH);
+            'repack_quantity' => $line['repack_quantity'] ?? null,
+        ], fn ($value, $key) => !in_array($key, ['fill', 'order', 'period_after_opening', 'steps', 'repack_from', 'repack_quantity']) || $value !== null, ARRAY_FILTER_USE_BOTH);
     }
 }

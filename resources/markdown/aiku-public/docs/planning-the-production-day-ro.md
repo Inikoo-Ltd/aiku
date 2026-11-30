@@ -2,7 +2,7 @@
 title: Planificarea zilei de producție
 summary: Pentru managerul de producție și supervizorul de hală - cum pui sarcinile în planul unei zile fără să numești pe nimeni, cum dai fiecare pas unui operator și ce se întâmplă cu munca nefinalizată în ziua ei.
 date: 2026-10-15
-source_date: 2026-11-27
+source_date: 2026-11-30
 tags: production, planning, floor
 category: production
 series: Ordering from partners
@@ -88,6 +88,8 @@ Uneori un produs se face din stoc deja existent, fără toată rețeta lui: bile
 
 - **Steps in this job**: debifează pașii pe care sarcina îi sare, aici **Mixing** și **Making**. Ultimul pas al rețetei rămâne mereu, pentru că el pune produsul în stoc. Pașii lăsați deoparte nu ajung niciodată pe ecranele din hală și nu sunt necesari pentru a termina sarcina.
 - **Take the pieces from**: alege GBBBUL-04. Când sarcina este recepționată, pentru fiecare bilă de baie GBBB-04 făcută iese din stoc o bilă de baie GBBBUL-04 (un pachet GBBBUL-04 de 8 face două cutii de 4), împreună cu materialele pașilor pe care îi parcurge sarcina, cum ar fi cutia de la **Packing**. Materialele pașilor săriți rămân în stoc.
+
+Din stoc poate veni și doar o parte a unui set cadou. Dacă stelele XBB-03 sunt deja în stoc, dar fulgii se fac în sarcină, debifează doar **Mixing**, **Making** și **Shrinking** pentru stea, alege SKO-ul stelei la **Take the pieces from** și pune 2 la **Pieces of it for each piece made**, pentru că fiecare set are 2 stele. Pașii fulgului și **Packing** se fac ca de obicei. Steaua are nevoie de propriul SKO și artefact, iar rețeta de un pas cu etichetă pentru fiecare parte. Se alege la crearea sarcinii; nu se poate adăuga mai târziu.
 
 O sarcină de reambalare se face exact pentru SKO-urile cerute, niciodată rotunjite în sus la un lot de amestec. Țintele și plata pentru pașii ei funcționează ca la orice altă sarcină. Rețeta și celelalte sarcini ale produsului nu se schimbă.
 

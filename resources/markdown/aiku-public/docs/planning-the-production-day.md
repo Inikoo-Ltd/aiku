@@ -1,7 +1,7 @@
 ---
 title: Planning the production day
 summary: For the production manager and the floor supervisor - putting jobs on a day's plan without naming anyone, giving each step to an operator, and what happens to work not finished on its day.
-date: 2026-11-27
+date: 2026-11-30
 tags: production, planning, floor
 category: production
 help_routes: grp.org.productions.show.operations.day_plan, grp.org.productions.show.operations.materials_check
@@ -88,6 +88,8 @@ In **Create job order**, add GBBB-04 and press **Repack from stock / only some s
 
 - **Steps in this job**: untick the steps the job skips, here **Mixing** and **Making**. The last step of the recipe always stays, because it is what puts the product in stock. The steps left out never reach the floor screens and are not needed to finish the job.
 - **Take the pieces from**: choose GBBBUL-04. When the job is received, one GBBBUL-04 bath bomb leaves stock for every GBBB-04 bath bomb made (one GBBBUL-04 pack of 8 makes two boxes of 4), together with the materials of the steps the job runs, such as the Packing box. The materials of the skipped steps stay in stock.
+
+Stock can also be one part of a gift set. If the XBB-03 stars are already in stock but the snowflakes are made on the job, untick only the star's **Mixing**, **Making** and **Shrinking**, choose the star's SKO in **Take the pieces from**, and set **Pieces of it for each piece made** to 2, because each set has 2 stars. The snowflake steps and **Packing** run as usual. The star needs its own SKO and artefact, and the recipe needs a labelled step for each part. Set this when the job is created; it cannot be added to a job afterwards.
 
 A repack job is raised for exactly the SKOs you ask for, never rounded up to a mix batch. Targets and pay for its steps work as for any other job. The recipe and the other jobs of the product do not change.
 

@@ -2,7 +2,7 @@
 title: Planowanie dnia produkcji
 summary: Dla kierownika produkcji i kierownika hali - wstawianie zadań do planu dnia bez wskazywania osoby, przydzielanie każdego kroku pracownikowi oraz co dzieje się z pracą niezakończoną w swoim dniu.
 date: 2026-10-15
-source_date: 2026-11-27
+source_date: 2026-11-30
 tags: production, planning, floor
 category: production
 series: Ordering from partners
@@ -88,6 +88,8 @@ W oknie **Utwórz zlecenie produkcyjne** dodaj GBBB-04 i naciśnij **Repack from
 
 - **Steps in this job** (Kroki w tym zadaniu): odznacz kroki, które zadanie pomija, tutaj **Mixing** i **Making**. Ostatni krok receptury zawsze zostaje, bo to on wprowadza produkt na stan. Pominięte kroki nie trafiają na ekrany hali i nie są potrzebne do zakończenia zadania.
 - **Take the pieces from** (Weź sztuki z): wybierz GBBBUL-04. Gdy zadanie zostanie przyjęte, na każdą wykonaną kulę GBBB-04 ze stanu schodzi jedna kula GBBBUL-04 (jedna paczka GBBBUL-04 po 8 daje dwa pudełka po 4), razem z materiałami kroków, które zadanie wykonuje, na przykład pudełkiem do pakowania. Materiały pominiętych kroków zostają na stanie.
+
+Ze stanu może pochodzić także tylko jedna część zestawu prezentowego. Jeśli gwiazdki XBB-03 są już na stanie, a śnieżynki powstają w zadaniu, odznacz tylko **Mixing**, **Making** i **Shrinking** gwiazdki, w **Take the pieces from** wybierz SKO gwiazdki, a w **Pieces of it for each piece made** wpisz 2, bo każdy zestaw ma 2 gwiazdki. Kroki śnieżynki i **Packing** przebiegają jak zwykle. Gwiazdka potrzebuje własnego SKO i artefaktu, a receptura osobnego kroku z etykietą dla każdej części. Ustaw to przy tworzeniu zadania; później nie można tego dodać.
 
 Zadanie przepakowania powstaje dokładnie dla tylu SKO, o ile prosisz, nigdy nie jest zaokrąglane w górę do partii mieszania. Cele i płace za jego kroki działają jak w każdym innym zadaniu. Receptura i pozostałe zadania produktu się nie zmieniają.
 

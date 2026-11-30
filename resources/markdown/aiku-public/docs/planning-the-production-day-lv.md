@@ -2,7 +2,7 @@
 title: Ražošanas dienas plānošana
 summary: Ražošanas vadītājam un maiņas vadītājam - darbu ievietošana dienas plānā, nenorādot nevienu cilvēku, katra soļa nodošana strādniekam un kas notiek ar darbu, kas savā dienā nav pabeigts.
 date: 2026-10-15
-source_date: 2026-11-27
+source_date: 2026-11-30
 tags: production, planning, floor
 category: production
 series: Ordering from partners
@@ -88,6 +88,8 @@ Logā **Izveidot darba pasūtījumu** pievieno GBBB-04 un zem rindas nospied **R
 
 - **Steps in this job**: noņem ķeksīti soļiem, kurus darbs izlaiž, šeit tie ir **Mixing** un **Making**. Receptes pēdējais solis vienmēr paliek, jo tieši tas ieliek produktu krājumā. Izlaistie soļi nekad nenonāk ražotnes ekrānos, un darba pabeigšanai tie nav vajadzīgi.
 - **Take the pieces from**: izvēlies GBBBUL-04. Kad darbs ir saņemts, par katru izgatavoto GBBB-04 vannas bumbu no krājuma aiziet viena GBBBUL-04 vannas bumba (viena GBBBUL-04 pakā pa 8 dod divas kastītes pa 4), kā arī to soļu materiāli, kurus darbs izpilda, piemēram, Packing kastīte. Izlaisto soļu materiāli paliek krājumā.
+
+No krājuma var ņemt arī tikai vienu dāvanu komplekta daļu. Ja XBB-03 zvaigznes jau ir krājumā, bet sniegpārslas izgatavo darbā, noņem ķeksīti tikai zvaigznes **Mixing**, **Making** un **Shrinking**, laukā **Take the pieces from** izvēlies zvaigznes SKO un laukā **Pieces of it for each piece made** ieraksti 2, jo katrā komplektā ir 2 zvaigznes. Sniegpārslas soļi un **Packing** notiek kā parasti. Zvaigznei vajag savu SKO un artefaktu, un receptē katrai daļai jābūt solim ar savu etiķeti. Norādi to, veidojot darbu; vēlāk darbam to pievienot nevar.
 
 Pārpakošanas darbs tiek izveidots tieši tik SKO, cik pieprasīji, nekad netiek noapaļots līdz maisījuma partijai. Tā soļu normas un atalgojums darbojas kā jebkuram citam darbam. Receptes un produkta pārējie darbi nemainās.
 
