@@ -5021,6 +5021,63 @@ describe('changing info websites through the assistant', function () {
         $add(['image_url' => 'https://127.0.0.1/hero.png'])->assertHasErrors();
         $add(['image_url' => 'http://93.184.215.14/hero.png'])->assertHasErrors();
     });
+
+    it('sets the share image of link previews, replacing old tags in pages and shared parts', function () {
+        $picture = imagecreatetruecolor(2000, 1000);
+        imagesavealpha($picture, true);
+        imagefill($picture, 0, 0, imagecolorallocatealpha($picture, 0, 0, 0, 127));
+        ob_start();
+        imagepng($picture);
+        Illuminate\Support\Facades\Http::fake(['https://93.184.215.14/share.png' => Illuminate\Support\Facades\Http::response(ob_get_clean())]);
+
+        $image = infoWebsiteToolJson(AikuServer::actingAs($this->user)->tool(App\Mcp\Tools\InfoWebsiteImageTool::class, [
+            'website'     => $this->staticWebsite->domain,
+            'image'       => ['download_url' => 'https://93.184.215.14/share.png', 'file_id' => 'file_1', 'file_name' => 'Spell Incense.png'],
+            'for_sharing' => true,
+        ]));
+        $stored = imagecreatefromstring(App\Models\Web\StaticWebsite::assetDisk()->get($this->staticWebsite->assetStoragePath($image['name'])));
+        expect($image['src'])->toMatch('#^/_assets/spell-incense-[0-9a-f]{12}-share\.jpg$#')
+            ->and([$image['width'], $image['height']])->toBe([1200, 600])
+            ->and(imagecolorat($stored, 600, 300) & 0xFF)->toBeGreaterThan(250);
+
+        $oldTags = '<meta property="og:image" content="https://old.test/old.webp"><meta property="og:image:width" content="2000"><meta name="twitter:image" content="https://old.test/old.webp">';
+        $this->staticWebsite->components()->create(['code' => 'styles', 'html' => $oldTags.'<style>a{}</style>']);
+        foreach ($this->staticWebsite->webpages as $webpage) {
+            $webpage->update(['html' => str_replace('</head>', '<!--aiku:component:styles--></head>', $webpage->html)]);
+        }
+        $seo = fn (string $path) => App\Actions\Web\StaticWebsite\GetStaticWebpageSeo::run($this->staticWebsite->webpages()->where('path', $path)->first())['share_image'];
+        expect($seo('/')['url'])->toBe('https://old.test/old.webp');
+
+        $preview = fn (array $arguments) => AikuServer::actingAs($this->user)->tool(App\Mcp\Tools\InfoWebsitePreviewTool::class, array_merge([
+            'website' => $this->staticWebsite->domain, 'operation' => 'set_share_image', 'share_image' => $image['src'], 'share_image_alt' => 'Spell "Incense"',
+        ], $arguments));
+        $save = fn (array $change) => AikuServer::actingAs($this->user)->tool(App\Mcp\Tools\InfoWebsiteWriteTool::class, ['change_id' => $change['change_id'], 'request_text' => 'yes, use it'])->assertOk();
+
+        $preview(['share_image' => '/_assets/missing.jpg'])->assertHasErrors();
+        $preview(['share_image' => 'https://elsewhere.test/a.jpg'])->assertHasErrors();
+        $this->staticWebsite->webpages()->create(['path' => '/empty', 'title' => 'Empty']);
+        $preview(['pages' => ['/empty']])->assertHasErrors();
+
+        $url    = 'https://www.'.$this->staticWebsite->domain.$image['src'];
+        $change = infoWebsiteToolJson($preview(['pages' => ['/about']]));
+        expect($change['edits'][0])->toMatchArray(['before' => 'https://old.test/old.webp', 'after' => $url])
+            ->and($change['warnings'])->toHaveCount(1)
+            ->and($seo('/about')['url'])->toBe('https://old.test/old.webp');
+        $save($change);
+        expect($seo('/about'))->toBe(['url' => $url, 'alt' => 'Spell "Incense"'])
+            ->and($seo('/')['url'])->toBe('https://old.test/old.webp')
+            ->and($this->staticWebsite->components()->where('code', 'styles')->value('html'))->toBe('<style>a{}</style>');
+
+        $this->staticWebsite->webpages()->createMany(collect(range(1, 15))->map(fn (int $number) => [
+            'path' => "/journal/a-long-page-address-number-$number", 'title' => "Journal $number", 'html' => $this->staticWebsite->webpages()->where('path', '/')->value('html'),
+        ])->all());
+        $this->staticWebsite->webpages()->where('path', '/empty')->first()->delete();
+        $save(infoWebsiteToolJson($preview([])));
+        $home = $this->staticWebsite->webpages()->where('path', '/')->value('html');
+        expect($seo('/')['url'])->toBe($url)
+            ->and($home)->not->toContain('old.test')
+            ->and(substr_count($home, 'property="og:image"'))->toBe(1);
+    });
 });
 
 describe('product packaging tool', function () {

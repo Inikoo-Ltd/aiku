@@ -28,7 +28,7 @@ class StageStaticWebsiteChange
     use WithStaticWebsiteEditing;
     use WithStaticWebsiteHtml;
 
-    public const array OPERATIONS = ['update_page', 'create_page', 'delete_page', 'update_component', 'create_component', 'delete_component'];
+    public const array OPERATIONS = ['update_page', 'create_page', 'delete_page', 'update_component', 'create_component', 'delete_component', 'set_share_image'];
 
     public const string CACHE_PREFIX = 'static_website_change:';
 
@@ -49,6 +49,7 @@ class StageStaticWebsiteChange
             'update_component' => $this->updateComponent($staticWebsite, $input),
             'create_component' => $this->createComponent($staticWebsite, $input),
             'delete_component' => $this->deleteComponent($staticWebsite, $input),
+            'set_share_image'  => $this->setShareImage($staticWebsite, $input),
         };
 
         $id     = (string) Str::uuid();
@@ -252,6 +253,73 @@ class StageStaticWebsiteChange
             previewPath: array_key_first($pages) ?? '/',
             warnings: in_array($component->code, ['header', 'footer'], true)
                 ? ['Every page using it loses its '.$component->code.(($component->code === 'header') ? ' and menu' : '').'.']
+                : [],
+        );
+    }
+
+    /**
+     * Share image tags held by a shared part would override the new ones, so they are taken out of it
+     * and written on the pages that keep the old image.
+     */
+    private function setShareImage(StaticWebsite $staticWebsite, array $input): array
+    {
+        $tags     = $this->shareImageTags($staticWebsite, trim((string) ($input['share_image'] ?? '')), $this->optionalText($input, 'share_image_alt', 420) ?: $staticWebsite->name);
+        $webpages = $staticWebsite->webpages()->whereNotNull('html')->orderBy('path')->get()->keyBy('path');
+
+        $requested = $input['pages'] ?? 'all';
+        $paths     = $requested === 'all'
+            ? $webpages->keys()->all()
+            : collect((array) $requested)->map(fn ($path) => $this->existingPage($staticWebsite, $path)->path)->unique()->values()->all();
+        if (!$paths) {
+            $this->refuse('There is no page to set the share image on.');
+        }
+        if ($empty = array_diff($paths, $webpages->keys()->all())) {
+            $this->refuse('These pages are still empty, so they cannot have a share image yet: '.implode(', ', $empty).'.');
+        }
+
+        $components    = [];
+        $componentTags = [];
+        foreach ($staticWebsite->components()->get() as $component) {
+            if ($oldTags = $this->findShareImageTags($component->html)) {
+                $componentTags[$component->code] = $oldTags;
+                $components[$component->code]    = $this->withoutShareImageTags($component->html);
+            }
+        }
+
+        $pages     = [];
+        $oldImages = [];
+        foreach ($webpages as $path => $webpage) {
+            $html          = (string) $webpage->html;
+            $inheritedTags = implode('', array_intersect_key($componentTags, array_flip(StaticWebsiteComponent::codesIn($html))));
+            $selected      = in_array($path, $paths, true);
+
+            if ($selected) {
+                $oldImages[] = $this->shareImageUrl($this->findShareImageTags($html).$inheritedTags);
+                $html        = $this->withShareImageTags($this->withoutShareImageTags($html), $tags, $path);
+            } elseif ($inheritedTags !== '') {
+                $html = $this->withShareImageTags($this->withoutShareImageTags($html), $this->findShareImageTags($html) ?: $inheritedTags, $path);
+            } else {
+                continue;
+            }
+
+            $pages[$path] = ['title' => $webpage->title, 'description' => $webpage->description, 'html' => $html];
+        }
+
+        $count = count($paths);
+
+        return $this->stagedResult(
+            summary: 'Set the share image on '.$count.' page'.($count === 1 ? '' : 's'),
+            pages: $pages,
+            components: $components,
+            diffs: [[
+                'action'      => 'set_share_image',
+                'before'      => implode(', ', array_unique(array_filter($oldImages))),
+                'after'       => (string) $this->shareImageUrl($tags),
+                'occurrences' => $count,
+            ]],
+            previewPath: $paths[0],
+            warnings: count($pages) > $count
+                ? ['The old share image was in a shared part. It moves to the other pages using that part, which keep showing it.']
                 : [],
         );
     }

@@ -15,8 +15,9 @@ use Lorisleiva\Actions\Concerns\AsAction;
 
 /**
  * What search engines and link previews read from an info website page, taken from the head of the
- * page as it is stored, in the shape the shop webpages' SEO block shows. Only what an info page can
- * carry is returned, so the block leaves out the shop's breadcrumb label, title prefix and suffix.
+ * page as it is served (shared parts can hold head tags too), in the shape the shop webpages' SEO
+ * block shows. Only what an info page can carry is returned, so the block leaves out the shop's
+ * breadcrumb label, title prefix and suffix.
  */
 class GetStaticWebpageSeo
 {
@@ -28,7 +29,7 @@ class GetStaticWebpageSeo
     public function handle(StaticWebpage $webpage): array
     {
         $staticWebsite = $webpage->staticWebsite;
-        $head          = $this->head((string) $webpage->html);
+        $head          = $this->head(RenderStaticWebpage::run($staticWebsite, (string) $webpage->html));
 
         $content = fn (string $selector) => $this->filled($head?->querySelector($selector)?->getAttribute('content'));
         $robots  = strtolower((string) $content('meta[name="robots"]'));

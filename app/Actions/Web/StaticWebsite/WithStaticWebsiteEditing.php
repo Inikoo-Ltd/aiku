@@ -22,6 +22,8 @@ trait WithStaticWebsiteEditing
 {
     public const array EDIT_ACTIONS = ['replace', 'insert_before', 'insert_after', 'remove'];
 
+    public const string SHARE_IMAGE_TAG_PATTERN = '/<meta\b[^>]*\b(?:property|name)\s*=\s*["\'](?:og|twitter):image(?::[a-z_]+)?["\'][^>]*>\s*/i';
+
     /**
      * @param list<array{action: string, find: string, html?: string|null, all?: bool}> $edits
      *
@@ -153,6 +155,67 @@ trait WithStaticWebsiteEditing
         }
 
         return $html;
+    }
+
+    /**
+     * The tags link previews read their picture from. Apps need its full address, and a file of this
+     * website, which stays where it is.
+     */
+    protected function shareImageTags(StaticWebsite $staticWebsite, string $src, string $alt): string
+    {
+        $name = Str::after($src, StaticWebsite::ASSET_URL_PREFIX);
+        if (!str_starts_with($src, StaticWebsite::ASSET_URL_PREFIX) || !preg_match('/^[A-Za-z0-9._-]+\.(?:jpe?g|png|webp)$/i', $name)) {
+            $this->refuse('share_image must be the src of a JPG, PNG or WebP image returned by info-website-image-tool, like '.StaticWebsite::ASSET_URL_PREFIX.'incense-0123456789ab-share.jpg.');
+        }
+
+        $contents = StaticWebsite::assetDisk()->get($staticWebsite->assetStoragePath($name));
+        $size     = $contents ? @getimagesizefromstring($contents) : false;
+        if (!$size) {
+            $this->refuse("$src is not an image of this website; add it first with info-website-image-tool.");
+        }
+
+        $url = e('https://www.'.$staticWebsite->domain.$src);
+        $alt = e($alt);
+
+        return <<<HTML
+            <meta property="og:image" content="$url">
+            <meta property="og:image:width" content="$size[0]">
+            <meta property="og:image:height" content="$size[1]">
+            <meta property="og:image:alt" content="$alt">
+            <meta name="twitter:image" content="$url">
+            <meta name="twitter:image:alt" content="$alt">
+
+            HTML;
+    }
+
+    protected function findShareImageTags(string $html): string
+    {
+        preg_match_all(self::SHARE_IMAGE_TAG_PATTERN, $html, $matches);
+
+        return implode('', $matches[0]);
+    }
+
+    protected function withoutShareImageTags(string $html): string
+    {
+        return preg_replace(self::SHARE_IMAGE_TAG_PATTERN, '', $html) ?? $html;
+    }
+
+    protected function withShareImageTags(string $html, string $tags, string $path): string
+    {
+        $headEnd = stripos($html, '</head>');
+        if ($headEnd === false) {
+            $this->refuse("$path has no head to put the share image in.");
+        }
+
+        return substr_replace($html, $tags, $headEnd, 0);
+    }
+
+    protected function shareImageUrl(string $tags): ?string
+    {
+        $head = HTMLDocument::createFromString('<!DOCTYPE html><html><head>'.$tags.'</head></html>', LIBXML_NOERROR)->head;
+        $meta = $head->querySelector('meta[property="og:image"], meta[name="og:image"]') ?? $head->querySelector('meta[name="twitter:image"]');
+
+        return $meta?->getAttribute('content');
     }
 
     /**
