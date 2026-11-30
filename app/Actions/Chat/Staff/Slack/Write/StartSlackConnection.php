@@ -115,6 +115,11 @@ class StartSlackConnection
             return self::backToSettings(self::ERROR_KEY, $reason);
         }
 
-        return redirect()->away(self::authorizeUrl($request->user(), SlackWriteAccess::USER_SCOPES, workspace: $workspace));
+        $backToVerba = $request->boolean('back_to_verba');
+        if ($backToVerba) {
+            RecordVerbaJoinEvent::run($request->user()->id, 'agreed');
+        }
+
+        return redirect()->away(self::authorizeUrl($request->user(), SlackWriteAccess::USER_SCOPES, workspace: $workspace, backToVerba: $backToVerba));
     }
 }

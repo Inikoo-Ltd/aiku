@@ -21,11 +21,12 @@ export const joinLater = () => {
 
 export type VerbaSlackJoin = {
     linked: boolean
+    private: boolean
     returning: boolean
     company: string
     consent_version: string
     terms_version: string
-    start_route: { name: string }
+    start_route: { name: string, parameters?: Record<string, string | number> }
 }
 
 export const useVerbaJoin = () => {
@@ -33,7 +34,7 @@ export const useVerbaJoin = () => {
     const preview = layout.app?.environment === "local" ? joinPreview : null
 
     const slackJoin = computed<VerbaSlackJoin | null>(() => isJoinLaterToday.value ? null : layout.user?.verba_slack_join
-        ?? (preview ? { linked: preview !== "unlinked", returning: true, company: "AW", consent_version: "preview", terms_version: "preview", start_route: { name: "grp.chat.staff.slack.connect.private.start" } } : null))
+        ?? (preview ? { linked: preview !== "unlinked", private: preview !== "other", returning: true, company: "AW", consent_version: "preview", terms_version: "preview", start_route: { name: "grp.chat.staff.slack.connect.private.start" } } : null))
     const mustJoin = computed(() => (layout.currentRoute ?? "").startsWith("grp.chat.staff.") && !!slackJoin.value)
 
     return { slackJoin, mustJoin }
