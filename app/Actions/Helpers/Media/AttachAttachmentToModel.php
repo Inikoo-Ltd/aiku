@@ -12,6 +12,7 @@ namespace App\Actions\Helpers\Media;
 use App\Actions\Catalogue\Product\CloneProductAttachmentsFromTradeUnits;
 use App\Actions\Fulfilment\PalletReturn\AttachPalletReturnAttachment;
 use App\Actions\Fulfilment\StoredItem\AttachStoredItemManual;
+use App\Actions\GoodsIn\StockDelivery\RemoveStockDeliveryAttachment;
 use App\Actions\OrgAction;
 use App\Enums\Fulfilment\PalletReturn\PalletReturnAttachmentScopeEnum;
 use App\Enums\Goods\TradeUnit\TradeAttachmentScopeEnum;
@@ -91,7 +92,11 @@ class AttachAttachmentToModel extends OrgAction
                 'data'         => Arr::get($modelData, 'data'),
             ];
 
-            SaveModelAttachment::make()->action($model, $attachmentData);
+            $media = SaveModelAttachment::make()->action($model, $attachmentData);
+
+            if ($model instanceof StockDelivery) {
+                RemoveStockDeliveryAttachment::refuseUnlessFiledAs($model, $media, $attachmentData['scope']);
+            }
         }
 
         if ($model instanceof Order && Arr::get($modelData, 'scope') === Order::EXPORT_PROOF_ATTACHMENT_SCOPE) {

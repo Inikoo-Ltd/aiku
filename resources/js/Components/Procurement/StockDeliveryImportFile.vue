@@ -14,7 +14,6 @@ import LoadingIcon from "@/Components/Utils/LoadingIcon.vue"
 import StockDeliveryAgentPayments from "@/Components/Procurement/StockDeliveryAgentPayments.vue"
 import StockDeliverySupplierPayments from "@/Components/Procurement/StockDeliverySupplierPayments.vue"
 import { ctrans } from "@/Composables/useTrans"
-import { useConfirm } from "primevue/useconfirm"
 import { useFormatTime } from "@/Composables/useFormatTime"
 import { useLocaleStore } from "@/Stores/locale"
 import { routeType } from "@/types/route"
@@ -101,6 +100,7 @@ const props = defineProps<{
 }>()
 
 const emits = defineEmits<{
+	(e: "removeFile", file: { name: string; removeRoute: routeType }): void
 	(e: "openCosting", section: CostingSection): void
 }>()
 
@@ -207,30 +207,11 @@ const upload = (step: Step, event: Event) => {
 	)
 }
 
-const removingFileId = ref<number | null>(null)
-const confirm = useConfirm()
-
-const confirmRemoveFile = (step: Step, file: Step["files"][number]) => {
-	confirm.require({
-		group: "stock-delivery",
-		header: ctrans("Remove this file"),
-		message: ctrans(":file is taken off the :step step and off this delivery. Upload it again if you remove it by mistake.", { file: file.caption || file.file_name || "", step: step.label }),
-		rejectProps: { label: ctrans("Cancel") },
-		acceptProps: { label: ctrans("Remove"), severity: "danger" },
-		accept: () => removeFile(step, file),
+const removeFile = (file: Step["files"][number]) =>
+	emits("removeFile", {
+		name: file.caption || file.file_name || "",
+		removeRoute: { ...props.data.detach_route, parameters: { ...(props.data.detach_route.parameters as object), attachment: file.media_id } } as routeType,
 	})
-}
-
-const removeFile = (step: Step, file: Step["files"][number]) => {
-	removingFileId.value = file.id
-	errors.value = { ...errors.value, [step.key]: "" }
-	router.delete(route(props.data.detach_route.name, { ...props.data.detach_route.parameters, attachment: file.media_id }), {
-		preserveScroll: true,
-		only: ["import_file"],
-		onError: (bag) => (errors.value = { ...errors.value, [step.key]: Object.values(bag).join(" ") }),
-		onFinish: () => (removingFileId.value = null),
-	})
-}
 
 const statusIconClass: Record<Status, string> = {
 	done: "text-green-600",
@@ -449,13 +430,12 @@ const statusIconClass: Record<Status, string> = {
 										<FontAwesomeIcon :icon="faFileAlt" class="text-gray-400" aria-hidden="true" />
 										<span class="truncate">{{ file.caption || file.file_name }}</span>
 									</a>
-									<LoadingIcon v-if="removingFileId === file.id" />
 									<button
-										v-else-if="data.can_upload && !file.is_applied"
+										v-if="data.can_upload && !file.is_applied"
 										type="button"
 										v-tooltip="ctrans('Remove this file')"
 										class="text-red-500 hover:text-red-700"
-										@click="confirmRemoveFile(step, file)"
+										@click="removeFile(file)"
 									>
 										<FontAwesomeIcon :icon="faTimes" fixed-width aria-hidden="true" />
 										<span class="sr-only">{{ ctrans("Remove this file") }}</span>

@@ -135,13 +135,6 @@ class DetachAttachmentFromModel extends OrgAction
         $this->handle($purchaseOrder, $attachment);
     }
 
-    public function inStockDelivery(StockDelivery $stockDelivery, Media $attachment)
-    {
-        abort_unless($this->canChangeAttachments(request()->user(), $stockDelivery), 403);
-        $this->initialisation($stockDelivery->organisation, []);
-        $this->handle($stockDelivery, $attachment);
-    }
-
     public function inOrder(Order $order, Media $attachment)
     {
         abort_unless($this->canChangeAttachments(request()->user(), $order), 403);

@@ -136,6 +136,10 @@ A delivery is costed when its invoice is in and its shipping, duty and extra cos
 
 After that the costs are locked. To correct them, an accounting manager presses **Update costing**, makes the changes and presses **Finish costing**. While one of the costs is an estimate, anyone who can edit procurement can do the same to enter the real bill. The stock is valued again and the change is recorded with their name and reason.
 
+Whoever first finished the costing can also press **Update costing** for 2 working days, to correct a mistake. Finishing it again does not give them 2 more days. After that, accounting managers and organisation administrators can do it, or choose who does.
+
+If you uploaded the wrong invoice, press the **×** next to it and write why. You can do this only while the costing is open, and only if its amounts have not been added to the costing. The costs do not change, and your name and reason are kept in the history.
+
 ## Costs come before the goods
 
 For deliveries created from 12 October 2026:

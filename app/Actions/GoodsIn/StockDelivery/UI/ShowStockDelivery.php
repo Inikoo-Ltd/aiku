@@ -1489,7 +1489,15 @@ class ShowStockDelivery extends OrgAction
             'invoice_overdue'        => (bool) ($row?->is_waiting_for_invoice && $row->invoice_expected_at?->isBefore(today())),
             'waiting_label'          => $row?->waitingLabel(),
             'attachments'           => collect($row?->attachments)->concat($files)->unique('id')
-                ->map(fn (Media $media) => ['name' => $media->name ?: $media->file_name, 'ulid' => $media->ulid])->values()->all(),
+                ->map(fn (Media $media) => [
+                    'name'        => $media->name ?: $media->file_name,
+                    'ulid'        => $media->ulid,
+                    'removeRoute' => match (true) {
+                        (bool) $row?->attachments->contains('id', $media->id) => ['name' => 'grp.models.stock-delivery-cost.attachment.remove', 'parameters' => ['stockDeliveryCost' => $row->id, 'attachment' => $media->id], 'method' => 'delete'],
+                        $isInvoice && !Arr::get(json_decode((string) $media->pivot->data, true) ?? [], 'invoice_reading.applied_at') => ['name' => 'grp.models.stock-delivery.attachment.detach', 'parameters' => ['stockDelivery' => $media->pivot->model_id, 'attachment' => $media->id], 'method' => 'delete'],
+                        default => null,
+                    },
+                ])->values()->all(),
             'uploadRoute'           => $uploadRoute,
             'id'          => $row?->id,
             'type'        => $type->value,

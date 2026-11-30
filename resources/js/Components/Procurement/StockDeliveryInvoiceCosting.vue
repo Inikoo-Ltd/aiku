@@ -7,7 +7,6 @@
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from "vue"
 import { router, usePoll } from "@inertiajs/vue3"
-import { notify } from "@kyvg/vue3-notification"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import Checkbox from "primevue/checkbox"
 import Dialog from "primevue/dialog"
@@ -17,6 +16,7 @@ import { faFileInvoiceDollar, faCheck, faTimes, faExchange, faPaperclip } from "
 import { faSpinnerThird } from "@fad"
 import { faExclamationTriangle, faCheckCircle } from "@fas"
 import Button from "@/Components/Elements/Buttons/Button.vue"
+import RemoveStockDeliveryAttachmentDialog from "@/Components/Procurement/RemoveStockDeliveryAttachmentDialog.vue"
 import StockDeliveryInvoiceDifferences from "@/Components/Procurement/StockDeliveryInvoiceDifferences.vue"
 import { ctrans } from "@/Composables/useTrans"
 import { useLocaleStore } from "@/Stores/locale"
@@ -89,6 +89,7 @@ interface Invoice {
     scope: string
     readRoute: routeType
     applyRoute: routeType
+    removeRoute: routeType | null
     reading: Reading | null
 }
 
@@ -109,6 +110,8 @@ const fieldFocusClass = "[&.p-focus]:!border-[--app-accent]"
 const drafts = reactive<Record<string, Draft>>({})
 const openInvoice = ref<number | null>(null)
 const busy = ref<number | null>(null)
+const applyError = ref<{ mediaId: number; message: string } | null>(null)
+const fileToRemove = ref<{ name: string; removeRoute: routeType } | null>(null)
 const choosing = ref<Invoice | null>(null)
 const exchange = ref("")
 
@@ -213,10 +216,12 @@ const apply = (invoice: Invoice, currencyChoice: { follow_invoice?: boolean; exc
         ...currencyChoice,
     }, {
         preserveScroll: true,
-        onStart: () => (busy.value = invoice.media_id),
+        onStart: () => {
+            busy.value = invoice.media_id
+            applyError.value = null
+        },
         onFinish: () => (busy.value = null),
-        onSuccess: () => notify({ title: ctrans("The invoice is in the costing"), type: "success" }),
-        onError: (errors) => notify({ title: ctrans("The costs were not applied"), text: Object.values(errors).join(" "), type: "error" }),
+        onError: (errors) => (applyError.value = { mediaId: invoice.media_id, message: Object.values(errors).join(" ") }),
     })
 }
 </script>
@@ -252,7 +257,18 @@ const apply = (invoice: Invoice, currencyChoice: { follow_invoice?: boolean; exc
                 <Button v-if="invoice.reading?.state === 'read' && invoice.reading.items"
                     :label="openInvoice === invoice.media_id ? ctrans('Hide') : ctrans('Review invoice')"
                     type="tertiary" size="xs" @click="openInvoice = openInvoice === invoice.media_id ? null : invoice.media_id" />
+                <button
+                    v-if="canEdit && invoice.removeRoute"
+                    type="button"
+                    class="text-gray-400 hover:text-red-500"
+                    v-tooltip="ctrans('Remove this file')"
+                    :aria-label="ctrans('Remove this file')"
+                    @click="fileToRemove = { name: invoice.name, removeRoute: invoice.removeRoute }"
+                >
+                    <FontAwesomeIcon :icon="faTimes" fixed-width aria-hidden="true" />
+                </button>
             </div>
+            <p v-if="applyError?.mediaId === invoice.media_id" class="mt-1 text-xs text-red-600" role="alert">{{ ctrans("The costs were not applied") }}: {{ applyError.message }}</p>
 
             <ul v-if="invoice.reading?.state === 'read' && !invoice.reading.items && invoice.reading.problems?.length" class="mt-1 text-amber-700">
                 <li v-for="problem in invoice.reading.problems" :key="problem">{{ problem }}</li>
@@ -452,5 +468,7 @@ const apply = (invoice: Invoice, currencyChoice: { follow_invoice?: boolean; exc
                 </div>
             </div>
         </Dialog>
+
+        <RemoveStockDeliveryAttachmentDialog v-model:file="fileToRemove" />
     </div>
 </template>

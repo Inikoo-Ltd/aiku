@@ -52,8 +52,13 @@ class GetStockDeliveryInvoiceCosting
         return $invoices->map(fn (Media $media) => [
             'media_id'   => $media->id,
             'ulid'       => $media->ulid,
-            'name'       => $media->file_name,
+            'name'       => $media->name ?: $media->file_name,
             'scope'      => $media->pivot->scope,
+            'removeRoute' => RemoveStockDeliveryAttachment::isInCosting($stockDelivery, $media) ? null : [
+                'name'       => 'grp.models.stock-delivery.attachment.detach',
+                'parameters' => ['stockDelivery' => $stockDelivery->id, 'attachment' => $media->id],
+                'method'     => 'delete',
+            ],
             'readRoute'  => [
                 'name'       => 'grp.models.stock-delivery.invoice.read',
                 'parameters' => ['stockDelivery' => $stockDelivery->id, 'media' => $media->id],

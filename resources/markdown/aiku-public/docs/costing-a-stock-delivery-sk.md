@@ -136,6 +136,10 @@ Dodávka je ocenená, keď je zadaná faktúra a jej preprava, clo a ďalšie n�
 
 Potom sú náklady zamknuté. Ak ich treba opraviť, manažér účtovníctva stlačí **Update costing**, urobí zmeny a stlačí **Finish costing**. Kým je niektorý z nákladov odhad, môže to isté urobiť každý, kto môže upravovať nákup, aby zadal skutočný účet. Sklad sa ocení znova a zmena sa zaznamená s jeho menom a dôvodom.
 
+Kto ocenenie dokončil prvýkrát, môže tiež 2 pracovné dni stlačiť **Update costing** a opraviť chybu. Opätovné dokončenie mu nedá ďalšie 2 dni. Potom to môžu urobiť manažéri účtovníctva a administrátori organizácie, alebo určiť, kto to urobí.
+
+Ak ste nahrali nesprávnu faktúru, stlačte **×** vedľa nej a napíšte dôvod. Dá sa to, len kým je ocenenie otvorené a kým jej sumy neboli pridané do nákladov. Náklady sa nezmenia a vaše meno a dôvod zostanú v histórii.
+
 ## Náklady prichádzajú pred tovarom
 
 Pre dodávky vytvorené od 12. októbra 2026:

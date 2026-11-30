@@ -18,6 +18,7 @@ import { useLocaleStore } from "@/Stores/locale"
 import { useFormatTime } from "@/Composables/useFormatTime"
 import ServiceInvoiceTypeChip from "@/Components/Procurement/ServiceInvoiceTypeChip.vue"
 import Button from "@/Components/Elements/Buttons/Button.vue"
+import RemoveStockDeliveryAttachmentDialog from "@/Components/Procurement/RemoveStockDeliveryAttachmentDialog.vue"
 import InputText from "primevue/inputtext"
 import Select from "primevue/select"
 import MultiSelect from "primevue/multiselect"
@@ -36,7 +37,7 @@ interface CostRow {
     updateRoute: routeType | null
     deleteRoute: routeType | null
     from_service_invoices: boolean
-    attachments: { name: string, ulid: string }[]
+    attachments: { name: string, ulid: string, removeRoute: routeType | null }[]
     uploadRoute: routeType | null
     category: string | null
     category_label: string | null
@@ -221,6 +222,7 @@ const addExtra = () => {
     )
 }
 
+const fileToRemove = ref<{ name: string, removeRoute: routeType } | null>(null)
 const uploading = ref<string | null>(null)
 const fileInputs = ref<{ [key: string]: HTMLInputElement | null }>({})
 
@@ -546,15 +548,25 @@ const removeExtra = (row: CostRow) => {
                             </td>
                             <td class="px-3 py-2 align-middle">
                                 <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
-                                    <a
-                                        v-for="file in row.attachments"
-                                        :key="file.ulid"
-                                        :href="route('grp.media.download', { id: file.ulid })"
-                                        class="flex items-center gap-1 text-gray-600 hover:text-gray-900 hover:underline"
-                                    >
-                                        <FontAwesomeIcon icon="fal fa-paperclip" fixed-width aria-hidden="true" />
-                                        <span class="max-w-[10rem] truncate">{{ file.name }}</span>
-                                    </a>
+                                    <span v-for="file in row.attachments" :key="file.ulid" class="flex items-center gap-1">
+                                        <a
+                                            :href="route('grp.media.download', { id: file.ulid })"
+                                            class="flex items-center gap-1 text-gray-600 hover:text-gray-900 hover:underline"
+                                        >
+                                            <FontAwesomeIcon icon="fal fa-paperclip" fixed-width aria-hidden="true" />
+                                            <span class="max-w-[10rem] truncate">{{ file.name }}</span>
+                                        </a>
+                                        <button
+                                            v-if="canEdit && file.removeRoute"
+                                            type="button"
+                                            class="text-gray-400 hover:text-red-500"
+                                            v-tooltip="ctrans('Remove this file')"
+                                            :aria-label="ctrans('Remove this file')"
+                                            @click="fileToRemove = { name: file.name, removeRoute: file.removeRoute }"
+                                        >
+                                            <FontAwesomeIcon icon="fal fa-times" fixed-width aria-hidden="true" />
+                                        </button>
+                                    </span>
                                     <template v-if="row.uploadRoute && !row.is_na">
                                         <input
                                             :ref="(el) => { fileInputs[rowKey(row)] = el as HTMLInputElement | null }"
@@ -678,5 +690,6 @@ const removeExtra = (row: CostRow) => {
                 </div>
             </div>
         </template>
+        <RemoveStockDeliveryAttachmentDialog v-model:file="fileToRemove" :only="[...quietVisit.only, 'import_file']" />
     </div>
 </template>

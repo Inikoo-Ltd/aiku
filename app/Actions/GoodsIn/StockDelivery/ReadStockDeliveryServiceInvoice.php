@@ -294,6 +294,8 @@ class ReadStockDeliveryServiceInvoice extends OrgAction
                 'caption'      => pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME),
             ]);
 
+            RemoveStockDeliveryAttachment::refuseUnlessFiledAs($stockDelivery, $media, PurchaseOrderAttachmentScopeEnum::SERVICE_INVOICE->value);
+
             if (!self::isApplied($stockDelivery, $media)) {
                 self::queue($stockDelivery, $media);
             }

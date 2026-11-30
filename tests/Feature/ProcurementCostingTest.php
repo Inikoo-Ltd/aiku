@@ -1562,9 +1562,22 @@ test('whoever finished the costing can undo it for 2 working days without an acc
 
     $this->travelTo(Carbon::parse('next monday 09:00'));
     expect($stockDelivery->fresh()->canUndoCosting($buyer))->toBeTrue();
+    $firstCosted = $stockDelivery->fresh()->data['costed'];
+    $reopen()->assertSessionHasNoErrors();
+    $this->patch(route('grp.models.stock-delivery.finish-costing', $stockDelivery->id))->assertSessionHasNoErrors();
+    expect($stockDelivery->fresh()->is_costed)->toBeTrue()
+        ->and($stockDelivery->fresh()->data['costed'])->toBe($firstCosted);
     $this->travelTo(Carbon::parse('tuesday 16:30'));
     expect($stockDelivery->fresh()->canUndoCosting($buyer))->toBeFalse();
     $reopen()->assertForbidden();
+
+    actingAs($this->adminGuest->getUser());
+    $stockDelivery->update(['data' => \Illuminate\Support\Arr::except($stockDelivery->fresh()->data, 'costed')]);
+    $this->patch(route('grp.models.stock-delivery.reopen-costing', $stockDelivery->id), ['reason' => 'Correct it', 'assignee_id' => $otherBuyer->id])->assertSessionHasNoErrors();
+    actingAs($otherBuyer);
+    $this->patch(route('grp.models.stock-delivery.finish-costing', $stockDelivery->id))->assertSessionHasNoErrors();
+    expect($stockDelivery->fresh()->is_costed)->toBeTrue()
+        ->and($stockDelivery->fresh()->canUndoCosting($otherBuyer))->toBeFalse();
     $this->travelBack();
 
     actingAs($this->adminGuest->getUser());

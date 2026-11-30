@@ -136,6 +136,10 @@ Una entrega está calculada cuando su factura está introducida y su transporte,
 
 Después de eso, los costes quedan bloqueados. Para corregirlos, un responsable de contabilidad pulsa **Update costing**, hace los cambios y pulsa **Finish costing**. Mientras alguno de los costes sea una estimación, cualquier persona que pueda editar compras puede hacer lo mismo para introducir la factura real. El stock se valora de nuevo y el cambio queda registrado con su nombre y el motivo.
 
+Quien terminó el cálculo por primera vez también puede pulsar **Update costing** durante 2 días laborables, para corregir un error. Terminarlo otra vez no le da 2 días más. Después, pueden hacerlo los responsables de contabilidad y los administradores de la organización, o elegir quién lo hace.
+
+Si has subido una factura equivocada, pulsa la **×** que tiene al lado y escribe el motivo. Solo puedes hacerlo mientras el cálculo esté abierto y si sus importes no se han añadido a los costes. Los costes no cambian, y tu nombre y el motivo quedan en el historial.
+
 ## Los costes van antes que la mercancía
 
 Para las entregas creadas a partir del 12 de octubre de 2026:

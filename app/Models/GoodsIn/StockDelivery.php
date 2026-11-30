@@ -362,7 +362,7 @@ class StockDelivery extends Model implements HasMedia, Auditable
     }
 
     /**
-     * Whoever finished the costing may reopen it themselves for 2 working days (Monday to Friday), to correct a mistake without an accounting manager (HELP-4329).
+     * Whoever first finished the costing may reopen it themselves for 2 working days (Monday to Friday), to correct a mistake without an accounting manager (HELP-4329). Finishing it again never starts the 2 days again (HELP-5024).
      */
     public function canUndoCosting(User $user): bool
     {

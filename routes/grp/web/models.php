@@ -418,6 +418,7 @@ use App\Actions\GoodsIn\StockDelivery\StartStockDeliveryCosting;
 use App\Actions\GoodsIn\StockDelivery\ReopenStockDeliveryCosting;
 use App\Actions\GoodsIn\StockDelivery\FinishStockDeliveryCosting;
 use App\Actions\GoodsIn\StockDelivery\AttachStockDeliveryCostInvoice;
+use App\Actions\GoodsIn\StockDelivery\RemoveStockDeliveryAttachment;
 use App\Actions\GoodsIn\StockDelivery\StoreStockDeliveryCost;
 use App\Actions\GoodsIn\StockDeliveryServiceInvoice\DeleteStockDeliveryServiceInvoice;
 use App\Actions\GoodsIn\StockDeliveryServiceInvoice\MarkStockDeliveryServiceInvoicePaid;
@@ -2154,7 +2155,7 @@ Route::name('stock-delivery.')->prefix('stock-delivery/{stockDelivery:id}')->gro
     Route::post('service-invoice/read', [ReadStockDeliveryServiceInvoice::class, 'inUpload'])->name('service-invoice.read-upload');
     Route::post('service-invoice/{media:id}/read', ReadStockDeliveryServiceInvoice::class)->name('service-invoice.read')->withoutScopedBindings();
     Route::post('service-invoice/{media:id}/apply', ApplyStockDeliveryServiceInvoiceReading::class)->name('service-invoice.apply')->withoutScopedBindings();
-    Route::delete('attachment/{attachment:id}/detach', [DetachAttachmentFromModel::class, 'inStockDelivery'])->name('attachment.detach')->withoutScopedBindings();
+    Route::delete('attachment/{attachment:id}/detach', [RemoveStockDeliveryAttachment::class, 'inStockDelivery'])->name('attachment.detach')->withoutScopedBindings();
     Route::patch('attachment/{attachment:id}', [UpdateModelAttachment::class, 'inStockDelivery'])->name('attachment.update')->withoutScopedBindings();
 });
 
@@ -2167,6 +2168,7 @@ Route::name('stock_delivery_service_invoice.')->prefix('stock-delivery-service-i
 Route::name('stock-delivery-cost.')->prefix('stock-delivery-cost/{stockDeliveryCost:id}')->group(function () {
     Route::patch('update', UpdateStockDeliveryCost::class)->name('update');
     Route::delete('', DeleteStockDeliveryCost::class)->name('delete');
+    Route::delete('attachment/{attachment:id}', [RemoveStockDeliveryAttachment::class, 'inStockDeliveryCost'])->name('attachment.remove')->withoutScopedBindings();
 });
 
 Route::post('stock-delivery-packing-check/{stockDeliveryPackingCheck:id}', RecordStockDeliveryPackingCheck::class)->name('stock_delivery_packing_check.record');

@@ -13,7 +13,6 @@ import { routeType } from "@/types/route"
 import { ctrans } from "@/Composables/useTrans"
 import ConfirmPopup from "primevue/confirmpopup"
 import { useConfirm } from "primevue/useconfirm"
-import { notify } from "@kyvg/vue3-notification"
 import { faTrashAlt, faPencil, faCheck, faTimes } from "@fal"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
@@ -30,7 +29,14 @@ const props = defineProps<{
     updateRoute?: routeType
     scopeOptions?: { name: string, code: string }[]
     readonly?: boolean
+    removeWithReason?: boolean
 }>()
+
+const emits = defineEmits<{
+    (e: "removeFile", file: { name: string, removeRoute: routeType }): void
+}>()
+
+const saveError = ref<{ id: number, message: string } | null>(null)
 
 
 function mediaRoute(attachment: { media_ulid: string }) {
@@ -70,18 +76,19 @@ const formatFileSize = (bytes?: number | null): string => {
 const isLoading = ref<number[]>([])
 const onDelete = (media_id: number, id: number) => {
     if (!props.detachRoute?.name) {
-        notify({
-            title: ctrans("Something went wrong"),
-            text: ctrans("No detach route provided"),
-            type: "error"
-        })
+        saveError.value = { id, message: ctrans("No detach route provided") }
+        return
     }
 
     router.delete(
-        route(props.detachRoute?.name, { ...props.detachRoute?.parameters, attachment: media_id }),
+        route(props.detachRoute.name, { ...props.detachRoute.parameters, attachment: media_id }),
         {
             onStart: () => {
+                saveError.value = null
                 isLoading.value.push(id)
+            },
+            onError: (errors) => {
+                saveError.value = { id, message: Object.values(errors)[0] ?? ctrans("Something went wrong") }
             },
             onFinish: () => {
                 const index = isLoading.value.indexOf(id)
@@ -112,7 +119,7 @@ const cancelEditCaption = () => {
 const savingScopeId = ref<number | null>(null)
 
 const updateAttachment = (
-    attachment: { media_id: number },
+    attachment: { id: number, media_id: number },
     data: { caption?: string, scope?: string },
     callbacks: { onStart: () => void, onSuccess?: () => void, onFinish: () => void }
 ) => {
@@ -120,6 +127,7 @@ const updateAttachment = (
         return
     }
 
+    saveError.value = null
     router.patch(
         route(props.updateRoute.name, { ...props.updateRoute.parameters, attachment: attachment.media_id }),
         data,
@@ -127,11 +135,7 @@ const updateAttachment = (
             onStart: callbacks.onStart,
             onSuccess: callbacks.onSuccess,
             onError: (errors) => {
-                notify({
-                    title: ctrans("Something went wrong"),
-                    text: errors?.caption ?? errors?.scope ?? ctrans("The attachment could not be saved"),
-                    type: "error"
-                })
+                saveError.value = { id: attachment.id, message: errors?.caption ?? errors?.scope ?? ctrans("The attachment could not be saved") }
             },
             onFinish: callbacks.onFinish,
             preserveScroll: true,
@@ -192,7 +196,17 @@ const scopeOptionsFor = (scope: string | null) => {
 
 const canUpdate = () => !props.readonly && !!props.updateRoute?.name
 
-const confirmDelete = (event, media_id: number, id: number) => {
+const confirmDelete = (event, attachment: { id: number, media_id: number, caption: string | null }) => {
+    const { id, media_id } = attachment
+
+    if (props.removeWithReason && props.detachRoute?.name) {
+        emits("removeFile", {
+            name: attachment.caption ?? "",
+            removeRoute: { ...props.detachRoute, parameters: { ...(props.detachRoute.parameters as object), attachment: media_id } } as routeType,
+        })
+        return
+    }
+
     confirm.require({
         target: event.currentTarget,
         message: ctrans("Are you sure you want to delete?"),
@@ -226,6 +240,7 @@ const confirmDelete = (event, media_id: number, id: number) => {
                 @update:modelValue="(scope: string) => saveScope(attachment, scope)"
             />
             <span v-else>{{ attachment["scope"] }}</span>
+            <p v-if="saveError?.id === attachment.id" class="mt-1 max-w-56 text-xs text-red-600" role="alert">{{ saveError.message }}</p>
         </template>
         <template #cell(file_type)="{ item: attachment }">
             <span v-if="attachment.file_type" class="rounded border border-gray-300 bg-gray-50 px-1.5 py-0.5 font-mono text-xs uppercase text-gray-600">
@@ -298,7 +313,7 @@ const confirmDelete = (event, media_id: number, id: number) => {
                 <!-- Button: Delete -->
                 <Button
                     v-if="!readonly && attachment.is_can_deleted"
-                    @click="(e) => confirmDelete(e, attachment.media_id, attachment.id)"
+                    @click="(e) => confirmDelete(e, attachment)"
                     type="negative"
                     icon="fal fa-trash-alt"
                     :loading="isLoading.includes(attachment.id)"

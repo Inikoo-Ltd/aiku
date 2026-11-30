@@ -8,7 +8,9 @@
 
 namespace App\Actions\Helpers\Media;
 
+use App\Actions\GoodsIn\StockDelivery\RemoveStockDeliveryAttachment;
 use App\Actions\OrgAction;
+use App\Enums\Procurement\PurchaseOrder\PurchaseOrderAttachmentScopeEnum;
 use App\Models\Accounting\Invoice;
 use App\Models\Catalogue\Product;
 use App\Models\Catalogue\ProductCategory;
@@ -95,6 +97,9 @@ class SaveModelAttachment extends OrgAction
         }
 
         if ($model->attachments()->where('media_id', $media->id)->exists()) {
+            if ($model instanceof StockDelivery && $this->staysCostingInvoice($model, $media, Arr::get($pivotData, 'scope'))) {
+                return $media;
+            }
 
             $model->attachments()->updateExistingPivot(
                 $media->id,
@@ -113,6 +118,15 @@ class SaveModelAttachment extends OrgAction
 
 
         return $media;
+    }
+
+    /**
+     * Uploading a costing invoice again as another type must not take it out of the costing (HELP-5024).
+     */
+    private function staysCostingInvoice(StockDelivery $stockDelivery, Media $media, ?string $scope): bool
+    {
+        return RemoveStockDeliveryAttachment::isCostingInvoice($stockDelivery, $media)
+            && (!in_array($scope, PurchaseOrderAttachmentScopeEnum::costingInvoices(), true) || RemoveStockDeliveryAttachment::lockedReason($stockDelivery, $media));
     }
 
     public function rules(): array
