@@ -4,7 +4,7 @@ import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
 import { library } from '@fortawesome/fontawesome-svg-core'
 import { faArrowUp, faArrowDown, faTrashAlt, faPlus, faImage, faLock } from '@fal'
 import TiptapImageDialog from '@/Components/Forms/Fields/BubleTextEditor/TiptapImageDialog.vue'
-import EditorV2 from '@/Components/Forms/Fields/BubleTextEditor/EditorV2.vue'
+import EmailWorkshopInlineEditor from './EmailWorkshopInlineEditor.vue'
 import EmailWorkshopField from './EmailWorkshopField.vue'
 import EmailWorkshopPadding from './EmailWorkshopPadding.vue'
 import EmailWorkshopSection from './EmailWorkshopSection.vue'
@@ -15,7 +15,7 @@ import { ctrans } from '@/Composables/useTrans'
 import { routeType } from '@/types/route'
 import {
     DEFAULT_SOCIAL_ICON_SET, EmailBody, EmailModule, EmailRow, MODULE_TYPES, SOCIAL_ICON_SETS, SOCIAL_NETWORKS, addTableColumn, addTableRow, applySocialIconSet,
-    createIconItem, createSocialIcon, getModuleText, isTableModule, isUnsubscribeModule, moduleTextToggles, removeTableColumn, removeTableRow, rowHasUnsubscribeBlock, setModuleText,
+    createIconItem, createSocialIcon, getModuleText, isTableModule, isUnsubscribeModule, removeTableColumn, removeTableRow, rowHasUnsubscribeBlock, setModuleText,
     socialIconSetOf, socialIconSrc, tableColumnCount, videoThumbnailFromUrl, vimeoVideoId, isVideoPageUrl, dynamicContentSource, setBackgroundImage, buttonBorder, setButtonBorder,
 } from './emailWorkshopBlocks'
 import { isLinkUnderlined, moduleMobileStyle, withoutLinkUnderlineChoices } from './renderEmailHtml'
@@ -32,6 +32,8 @@ const props = defineProps<{
     mergeTags?: Array<{ name: string, value: string }>
     readyMadeLinks?: ReadyMadeLink[]
     textRevision?: number
+    isMobile?: boolean
+    textSurroundingStyle?: Record<string, any>
     videoThumbnailState?: 'loading' | 'error'
 }>()
 
@@ -83,17 +85,6 @@ const ensureObject = (target: Record<string, any>, key: string): Record<string, 
 }
 
 const localTextRevision = ref(0)
-
-const moduleText = computed({
-    get: () => props.module ? getModuleText(props.module) : '',
-    set: (html: string) => {
-        if (!props.module) {
-            return
-        }
-        setModuleText(props.module, html)
-        emits('textEdited')
-    },
-})
 
 const moduleStyle = computed(() => ensureObject(descriptor.value, 'style'))
 const moduleComputedStyle = computed(() => ensureObject(descriptor.value, 'computedStyle'))
@@ -408,6 +399,9 @@ const TEXT_DESCRIPTOR_KEYS: Record<string, string> = {
     [MODULE_TYPES.list]: 'list',
 }
 
+const hasEditableText = computed(() => moduleType.value === MODULE_TYPES.button || moduleType.value in TEXT_DESCRIPTOR_KEYS)
+const bodyLinkColor = computed(() => bodyComputedStyle.value.linkColor ?? '#0068A5')
+
 const moduleLinkUnderline = computed({
     get: () => isLinkUnderlined(descriptor.value[TEXT_DESCRIPTOR_KEYS[moduleType.value]]?.computedStyle?.linkUnderline, bodyComputedStyle.value.linkUnderline),
     set: (isUnderlined: boolean) => {
@@ -464,10 +458,13 @@ const contentSectionTitle = computed(() => ({
     <div class="text-sm">
         <template v-if="module">
             <EmailWorkshopSection :title="contentSectionTitle">
+                <div v-if="hasEditableText" class="my-2 rounded border border-gray-300 px-2 py-1.5" :style="textSurroundingStyle">
+                    <EmailWorkshopInlineEditor :key="`${module.uuid}-${textRevision}-${localTextRevision}`" :module="module" isPanel :isMobile="isMobile"
+                        :linkColor="bodyLinkColor" :isLinkUnderlined="bodyLinkUnderline" :mergeTags="mergeTags" :readyMadeLinks="readyMadeLinks"
+                        @edited="emits('textEdited')" />
+                </div>
+
                 <template v-if="moduleType === MODULE_TYPES.heading">
-                    <div class="my-2 rounded border border-gray-300 px-2 py-1.5 text-[13px]">
-                        <EditorV2 :key="`${module.uuid}-${textRevision}-${localTextRevision}`" v-model="moduleText" :toggle="moduleTextToggles(module)" :mergeTags="mergeTags" :readyMadeLinks="readyMadeLinks" :linkUnderline="moduleLinkUnderline" />
-                    </div>
                     <EmailWorkshopField v-model="descriptor.heading.title" type="select" :options="headingLevelOptions" :label="ctrans('Title')" />
                     <EmailWorkshopField v-model="descriptor.heading.style['font-family']" type="select" :options="inheritableFontOptions" :label="ctrans('Font')" />
                     <EmailWorkshopField v-model="descriptor.heading.style['font-size']" type="px" :label="ctrans('Font size')" />
@@ -480,9 +477,6 @@ const contentSectionTitle = computed(() => ({
                 </template>
 
                 <template v-else-if="moduleType === MODULE_TYPES.paragraph">
-                    <div class="my-2 rounded border border-gray-300 px-2 py-1.5 text-[13px]">
-                        <EditorV2 :key="`${module.uuid}-${textRevision}-${localTextRevision}`" v-model="moduleText" :toggle="moduleTextToggles(module)" :mergeTags="mergeTags" :readyMadeLinks="readyMadeLinks" :linkUnderline="moduleLinkUnderline" />
-                    </div>
                     <EmailWorkshopField v-model="descriptor.paragraph.style['font-family']" type="select" :options="inheritableFontOptions" :label="ctrans('Font')" />
                     <EmailWorkshopField v-model="descriptor.paragraph.style['font-size']" type="px" :label="ctrans('Font size')" />
                     <EmailWorkshopField v-model="descriptor.paragraph.style['font-weight']" type="select" :options="fontWeightOptions" :label="ctrans('Font weight')" />
@@ -496,9 +490,6 @@ const contentSectionTitle = computed(() => ({
                 </template>
 
                 <template v-else-if="moduleType === MODULE_TYPES.text">
-                    <div class="my-2 rounded border border-gray-300 px-2 py-1.5 text-[13px]">
-                        <EditorV2 :key="`${module.uuid}-${textRevision}-${localTextRevision}`" v-model="moduleText" :toggle="moduleTextToggles(module)" :mergeTags="mergeTags" :readyMadeLinks="readyMadeLinks" :linkUnderline="moduleLinkUnderline" />
-                    </div>
                     <EmailWorkshopField v-model="descriptor.text.style['font-family']" type="select" :options="inheritableFontOptions" :label="ctrans('Font')" />
                     <EmailWorkshopField v-model="descriptor.text.style['font-size']" type="px" :label="ctrans('Font size')" />
                     <EmailWorkshopField v-model="descriptor.text.style['font-weight']" type="select" :options="fontWeightOptions" :label="ctrans('Font weight')" />
@@ -512,9 +503,6 @@ const contentSectionTitle = computed(() => ({
                 </template>
 
                 <template v-else-if="moduleType === MODULE_TYPES.list">
-                    <div class="my-2 rounded border border-gray-300 px-2 py-1.5 text-[13px]">
-                        <EditorV2 :key="`${module.uuid}-${textRevision}-${localTextRevision}`" v-model="moduleText" :toggle="moduleTextToggles(module)" :mergeTags="mergeTags" :readyMadeLinks="readyMadeLinks" :linkUnderline="moduleLinkUnderline" />
-                    </div>
                     <EmailWorkshopField v-model="listType" type="select" :options="listTypeOptions" :label="ctrans('List type')" />
                     <EmailWorkshopField v-model="listMarkerType" type="select" :options="listMarkerOptions" :label="ctrans('Marker style')" />
                     <EmailWorkshopField v-model="listMarkerPosition" type="select" :options="listMarkerPositionOptions" :label="ctrans('Marker position')" />
@@ -548,9 +536,6 @@ const contentSectionTitle = computed(() => ({
                 </template>
 
                 <template v-else-if="moduleType === MODULE_TYPES.button">
-                    <div class="my-2 rounded border border-gray-300 px-2 py-1.5 text-[13px]">
-                        <EditorV2 :key="`${module.uuid}-${textRevision}-${localTextRevision}`" v-model="moduleText" :toggle="moduleTextToggles(module)" :mergeTags="mergeTags" :readyMadeLinks="readyMadeLinks" />
-                    </div>
                     <EmailWorkshopField v-model="descriptor.button.href" :label="ctrans('Link')" />
                     <EmailWorkshopReadyMadeLink v-model="descriptor.button.href" :readyMadeLinks="readyMadeLinks ?? []" />
                     <EmailWorkshopField v-model="descriptor.button.style['background-color']" type="color" :label="ctrans('Background color')" />

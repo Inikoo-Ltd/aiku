@@ -111,14 +111,55 @@ export const applyLinkColor = (html: string, linkColor: string | undefined, isUn
         return `<a${attributes.replace(styleMatch[0], ` style="${[...additions, styleMatch[1]].filter(Boolean).join(';')}"`)}>`
     })
 
-const paragraphSpacingHtml = (rawHtml: string, spacing: string | undefined): string => {
+export const textBlockLinkColor = (module: EmailModule, bodyLinkColor: string): string => {
+    const descriptor = module.descriptor ?? {}
+    if (module.type === MODULE_TYPES.heading) {
+        return descriptor.heading?.style?.['link-color'] ?? bodyLinkColor
+    }
+    const text = descriptor.paragraph ?? descriptor.text ?? descriptor.list ?? {}
+
+    return text.computedStyle?.linkColor ?? bodyLinkColor
+}
+
+export const textBlockParagraphSpacing = (module: EmailModule): string => {
+    const descriptor = module.descriptor ?? {}
+
+    return module.type === MODULE_TYPES.paragraph
+        ? descriptor.paragraph?.computedStyle?.paragraphSpacing ?? '16px'
+        : descriptor.text?.computedStyle?.paragraphSpacing ?? '0'
+}
+
+const BACKDROP_KEYS = ['background-color', 'background-image', 'background-size', 'background-position', 'background-repeat']
+const INHERITED_TEXT_KEYS = ['color', 'font-family', 'font-size', 'font-weight', 'font-style', 'letter-spacing', 'line-height', 'text-align', 'direction', 'text-transform']
+
+const hasBackdrop = (style: CssStyle | undefined | null): boolean => {
+    const color = String(style?.['background-color'] ?? '').trim()
+    const image = String(style?.['background-image'] ?? '').trim()
+
+    return (color !== '' && color !== 'transparent') || (image !== '' && image !== 'none')
+}
+
+export const moduleSurroundingStyle = (email: EmailJson, moduleUuid: string | null | undefined): CssStyle => {
+    const body = email.page.body
+    const row = email.page.rows.find((candidate) => candidate.columns.some((column) => column.modules.some((module) => module.uuid === moduleUuid)))
+    const column = row?.columns.find((candidate) => candidate.modules.some((module) => module.uuid === moduleUuid))
+    const layers: (CssStyle | undefined)[] = [body.content?.style, row?.container?.style, row?.content?.style, column?.style]
+    const pageBackground = { 'background-color': body.container?.style?.['background-color'] ?? '#FFFFFF' }
+    const backdrop = layers.filter(hasBackdrop).at(-1) ?? pageBackground
+    const inheritedText = layers.map((layer) =>
+        Object.fromEntries(Object.entries(pickStyle(layer, INHERITED_TEXT_KEYS)).filter(([, value]) => value !== null && value !== undefined && value !== '')))
+
+    return Object.assign({ 'font-size': '16px', 'line-height': '1.5' }, ...inheritedText, pageBackground, pickStyle(backdrop, BACKDROP_KEYS))
+}
+
+const paragraphSpacingHtml = (rawHtml: string, spacing: string): string => {
     const html = rawHtml.replace(/(<p(?=[\s>])[^>]*>)\s*(<\/p>)/gi, '$1&nbsp;$2')
     const paragraphs = html.match(/<p(?=[\s>])[^>]*>/gi) ?? []
     let seen = 0
 
     return html.replace(/<p(?=[\s>])([^>]*)>/gi, (_match, attributes: string) => {
         seen += 1
-        const margin = seen === paragraphs.length ? '0' : `0 0 ${spacing ?? '16px'} 0`
+        const margin = seen === paragraphs.length ? '0' : `0 0 ${spacing} 0`
         const styleMatch = attributes.match(/\sstyle="([^"]*)"/i)
         if (styleMatch) {
             return `<p${attributes.replace(styleMatch[0], ` style="margin:${margin};${styleMatch[1]}"`)}>`
@@ -215,7 +256,7 @@ const renderImage = (module: EmailModule, context: RenderContext): string => {
 const renderHeading = (module: EmailModule, context: RenderContext): string => {
     const heading = module.descriptor?.heading ?? {}
     const tag = ['h1', 'h2', 'h3', 'h4', 'h5', 'h6'].includes(heading.title) ? heading.title : 'h1'
-    const linkColor = heading.style?.['link-color'] ?? context.linkColor
+    const linkColor = textBlockLinkColor(module, context.linkColor)
     const isUnderlined = isLinkUnderlined(heading.computedStyle?.linkUnderline, context.isLinkUnderlined)
     registerMobileStyle(module, context, tag)
 
@@ -224,9 +265,9 @@ const renderHeading = (module: EmailModule, context: RenderContext): string => {
 
 const renderParagraph = (module: EmailModule, context: RenderContext): string => {
     const paragraph = module.descriptor?.paragraph ?? {}
-    const linkColor = paragraph.computedStyle?.linkColor ?? context.linkColor
+    const linkColor = textBlockLinkColor(module, context.linkColor)
     const isUnderlined = isLinkUnderlined(paragraph.computedStyle?.linkUnderline, context.isLinkUnderlined)
-    const html = paragraphSpacingHtml(applyLinkColor(paragraph.html ?? '', linkColor, isUnderlined), paragraph.computedStyle?.paragraphSpacing)
+    const html = paragraphSpacingHtml(applyLinkColor(paragraph.html ?? '', linkColor, isUnderlined), textBlockParagraphSpacing(module))
     registerMobileStyle(module, context, '.pad > div')
 
     return blockTable('paragraph_block', module, context, `<div style="${styleToString(responsiveContentStyle(module, paragraph.style, context.isMobile))}">${html}</div>`)
@@ -234,10 +275,10 @@ const renderParagraph = (module: EmailModule, context: RenderContext): string =>
 
 const renderText = (module: EmailModule, context: RenderContext): string => {
     const text = module.descriptor?.text ?? {}
-    const linkColor = text.computedStyle?.linkColor ?? context.linkColor
+    const linkColor = textBlockLinkColor(module, context.linkColor)
     const isUnderlined = isLinkUnderlined(text.computedStyle?.linkUnderline, context.isLinkUnderlined)
 
-    return blockTable('text_block', module, context, `<div style="${styleToString(text.style)}">${paragraphSpacingHtml(applyLinkColor(text.html ?? '', linkColor, isUnderlined), text.computedStyle?.paragraphSpacing ?? '0')}</div>`)
+    return blockTable('text_block', module, context, `<div style="${styleToString(text.style)}">${paragraphSpacingHtml(applyLinkColor(text.html ?? '', linkColor, isUnderlined), textBlockParagraphSpacing(module))}</div>`)
 }
 
 const withStyleAttribute = (attributes: string, style: string): string => {
@@ -265,7 +306,7 @@ export const listMarkerType = (tag: string, listStyleType: string | undefined): 
 const renderList = (module: EmailModule, context: RenderContext): string => {
     const list = module.descriptor?.list ?? {}
     const computedStyle = list.computedStyle ?? {}
-    const linkColor = computedStyle.linkColor ?? context.linkColor
+    const linkColor = textBlockLinkColor(module, context.linkColor)
     const isUnderlined = isLinkUnderlined(computedStyle.linkUnderline, context.isLinkUnderlined)
     const indent = computedStyle.liIndent ?? '24px'
     const position = computedStyle.listStylePosition === 'inside' ? 'inside' : 'outside'
