@@ -2140,6 +2140,16 @@ test('a set takes one of its parts from stock and runs the steps of the other', 
     \App\Actions\Production\JobOrder\CancelJobOrder::make()->action($jobOrder, ['mode' => 'backlog', 'kind' => 'missing_materials']);
     $setLabels('Fir Tree', 'Gold Star');
     $boardLine = \App\Models\Procurement\PartnerShoppingListItem::where('org_stock_id', $set->id)->firstOrFail();
+
+    $artefact->update(['recommended_batch_size' => 100]);
+    \Pest\Laravel\actingAs($this->guest->getUser());
+    $card = fn () => collect(\Pest\Laravel\get(route('grp.org.productions.show.to_produce.index', [$this->organisation->slug, $this->production->slug]))
+        ->assertOk()->viewData('page')['props']['groups'])->flatMap(fn (array $group) => $group['items'])->firstWhere('id', $boardLine->id);
+    expect($card())->not->toBeNull()
+        ->and($card()['is_hitchhiker'])->toBeFalse()
+        ->and($card()['batch_size'])->toBeNull()
+        ->and((float) $card()['job_units'])->toBe(4.0)
+        ->and($card()['repack_label'])->toContain('Fir Tree')->toContain('2 of '.$star->code)->not->toContain('Gold Star');
     $jobOrder  = \App\Actions\Production\PartnerShippingList\StoreJobOrdersFromToProduceItems::make()->action($this->production, [$boardLine->id])['job_orders'][0];
     $item      = $jobOrder->jobOrderItems()->first();
     expect($item->tasks()->pluck('label')->all())->toBe(['Fir Tree', null])
