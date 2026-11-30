@@ -134,7 +134,7 @@ Ak zadáte sumu, kým náklad čaká, ide o **estimate** (odhad). Odhad sa v oce
 
 Dodávka je ocenená, keď je zadaná faktúra a jej preprava, clo a ďalšie náklady majú každé sumu, odhad alebo **N/A**. V tej chvíli tovar uložený z dodávky na sklad dostane svoju nákladovú cenu. Riadok **Landed total** potom vypíše každý náklad s jeho percentom z tovaru a povie, koľko nákladov navyše pripadá na každé euro tovaru.
 
-Potom sú náklady zamknuté. Ak ich chcete opraviť alebo nahradiť odhad skutočným účtom, manažér účtovníctva stlačí **Update costing**, urobí zmeny a stlačí **Finish costing**. Sklad sa ocení znova a zmena sa zaznamená s jeho menom a dôvodom.
+Potom sú náklady zamknuté. Ak ich treba opraviť, manažér účtovníctva stlačí **Update costing**, urobí zmeny a stlačí **Finish costing**. Kým je niektorý z nákladov odhad, môže to isté urobiť každý, kto môže upravovať nákup, aby zadal skutočný účet. Sklad sa ocení znova a zmena sa zaznamená s jeho menom a dôvodom.
 
 ## Náklady prichádzajú pred tovarom
 
@@ -161,12 +161,12 @@ Dashboard **Procurement** sa otvára pruhom, ktorý ukazuje, koľko dodávok eš
 <li><b>Pridať účet:</b> otvorte <b>Landed costs</b> → <b>Add</b> vedľa <b>Service invoices</b>.</li>
 <li><b>Nechať si účet načítať z jeho súboru:</b> otvorte <b>Landed costs</b> → <b>Read an invoice</b> pod <b>Read from a document</b> → <b>Review</b> → <b>Add to the service invoices</b>.</li>
 <li><b>Zadať náklad, označiť ho ako N/A alebo čakajúci:</b> otvorte <b>Landed costs</b> → <b>Edit landed costs</b>.</li>
-<li><b>Opraviť ocenenú dodávku (manažéri účtovníctva):</b> <b>Update costing</b> hore na dodávke, potom <b>Finish costing</b>.</li>
+<li><b>Opraviť ocenenú dodávku (manažéri účtovníctva, alebo nákup, kým je niektorý náklad odhad):</b> <b>Update costing</b> hore na dodávke, potom <b>Finish costing</b>.</li>
 <li><b>Pozrieť, čo čaká:</b> dashboard <b>Procurement</b>, pruh hore; alebo filter <b>Costing</b> v zozname stock deliveries.</li>
 <li><b>Dovoliť niekomu ukladať náklady cez jeho AI asistenta (administrátori):</b> <b>Sysadmin → Users</b> → otvorte používateľa → <b>Edit</b> → zapnite <b>Can save stock delivery costs through their AI assistant</b>.</li>
 </ul>
 </aside>
 
 <aside class="permissions"><strong>Oprávnenia, ktoré potrebujete</strong>
-Na zobrazenie oceňovania potrebujete oprávnenie zobrazovať nákup alebo účtovníctvo organizácie a na zadávanie nákladov a účtov oprávnenie upravovať nákup alebo účtovníctvo. Zmena už ocenenej dodávky vyžaduje pozíciu manažéra účtovníctva. Ukladanie tovaru na regál a označenie dodávky ako prijatej sa riadia oprávneniami skladového príjmu.
+Na zobrazenie oceňovania potrebujete oprávnenie zobrazovať nákup alebo účtovníctvo organizácie a na zadávanie nákladov a účtov oprávnenie upravovať nákup alebo účtovníctvo. Zmena už ocenenej dodávky vyžaduje pozíciu manažéra účtovníctva, alebo oprávnenie upravovať nákup, kým je niektorý z jej nákladov odhad. Ukladanie tovaru na regál a označenie dodávky ako prijatej sa riadia oprávneniami skladového príjmu.
 </aside>

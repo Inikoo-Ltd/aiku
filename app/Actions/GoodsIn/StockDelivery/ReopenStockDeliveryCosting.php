@@ -26,7 +26,7 @@ use OwenIt\Auditing\Events\AuditCustom;
 
 /**
  * Lets an accounting manager correct a costed delivery, or name who makes the correction (HELP-4256). Whoever finished the costing may also reopen it
- * themselves for 2 working days and is then its assignee (HELP-4329). The put away stock keeps its value until the costing is finished again, then it is repriced
+ * themselves for 2 working days (HELP-4329), and procurement while a cost is an estimate (HELP-5025); they are then its assignee. The put away stock keeps its value until the costing is finished again, then it is repriced
  * and its stock history rebuilt (EvaluateStockDeliveryCosting).
  */
 class ReopenStockDeliveryCosting extends OrgAction
@@ -40,7 +40,8 @@ class ReopenStockDeliveryCosting extends OrgAction
         }
 
         return $request->user()->authTo("org-supervisor.{$this->organisation->id}.accounting")
-            || $this->stockDelivery->canUndoCosting($request->user());
+            || $this->stockDelivery->canUndoCosting($request->user())
+            || $this->stockDelivery->canReplaceCostEstimates($request->user());
     }
 
     public function rules(): array

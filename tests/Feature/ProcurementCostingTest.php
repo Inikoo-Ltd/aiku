@@ -1570,6 +1570,78 @@ test('whoever finished the costing can undo it for 2 working days without an acc
     actingAs($this->adminGuest->getUser());
 });
 
+test('procurement can reopen a costed delivery to replace an estimate with the real invoice, only while it has one (HELP-5025)', function () {
+    $stockDelivery = placedStockDeliveryWithTwoLines($this, 'COST-ESTIMATE');
+
+    $suffix   = StockDelivery::count();
+    $closer   = userWithJobPosition($this, 'buy', 'cost-estimate-closer-'.$suffix);
+    $buyer    = userWithJobPosition($this, 'buy', 'cost-estimate-buyer-'.$suffix);
+    $outsider = userWithJobPosition($this, 'hr-c', 'cost-estimate-outsider-'.$suffix);
+    $reopen   = fn () => $this->patch(route('grp.models.stock-delivery.reopen-costing', $stockDelivery->id), ['reason' => 'Duty invoice arrived']);
+
+    $shipping = $stockDelivery->costs()->where('type', StockDeliveryCostTypeEnum::SHIPPING)->first();
+    $bill     = fn () => $this->post(route('grp.models.org.stock_delivery_service_invoice.store', $this->organisation->id), [
+        'type'         => 'freight',
+        'issuer'       => 'Sea Forwarder',
+        'date'         => today()->toDateString(),
+        'currency_id'  => $this->organisation->currency_id,
+        'total_amount' => 70,
+        'allocations'  => [['stock_delivery_id' => $stockDelivery->id]],
+    ]);
+
+    actingAs($closer);
+    $this->patch(route('grp.models.stock-delivery-cost.update', $shipping->id), ['is_na' => false, 'is_waiting_for_invoice' => true, 'amount' => 60])
+        ->assertSessionHasNoErrors();
+    $this->post(route('grp.models.stock-delivery.cost.store', $stockDelivery->id), [
+        'type'                   => StockDeliveryCostTypeEnum::DUTY->value,
+        'amount'                 => 40,
+        'is_waiting_for_invoice' => true,
+    ])->assertSessionHasNoErrors();
+
+    $duty = $stockDelivery->costs()->where('type', StockDeliveryCostTypeEnum::DUTY)->first();
+    expect($stockDelivery->fresh()->is_costed)->toBeTrue()
+        ->and($duty->is_estimate)->toBeTrue()
+        ->and($shipping->fresh()->is_estimate)->toBeTrue();
+
+    $this->travelTo(now()->addWeeks(3));
+
+    actingAs($outsider);
+    $reopen()->assertForbidden();
+
+    actingAs($buyer);
+    $this->withoutVite();
+    $this->get(route('grp.org.procurement.stock_deliveries.show', [$this->organisation->slug, $stockDelivery->slug]))
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('pageHead.actions', fn ($actions) => collect($actions)->contains(fn (array $action) => ($action['key'] ?? null) === 'reopen_stock_delivery_costing' && $action['assignable_users'] === []))
+            ->etc());
+    $this->patch(route('grp.models.stock-delivery-cost.update', $duty->id), ['amount' => 55])->assertSessionHasErrors('state');
+    $bill()->assertSessionHasErrors('allocations');
+    $reopen()->assertSessionHasNoErrors();
+    expect($stockDelivery->fresh()->data['costing_reopened']['assignee_id'])->toBe($buyer->id);
+
+    $this->patch(route('grp.models.stock-delivery-cost.update', $duty->id), ['is_waiting_for_invoice' => false])->assertSessionHasNoErrors();
+    $this->patch(route('grp.models.stock-delivery-cost.update', $duty->id), ['amount' => 55, 'received_at' => now()->toIso8601String()])->assertSessionHasNoErrors();
+    $bill()->assertSessionHasNoErrors();
+
+    Queue::fake();
+    $this->patch(route('grp.models.stock-delivery.finish-costing', $stockDelivery->id))->assertSessionHasNoErrors();
+
+    $stockDelivery = $stockDelivery->fresh();
+    expect($stockDelivery->is_costed)->toBeTrue()
+        ->and($duty->fresh()->is_estimate)->toBeFalse()
+        ->and($shipping->fresh()->is_estimate)->toBeFalse()
+        ->and((float) $stockDelivery->items()->sum('cost_duties'))->toBe(55.0)
+        ->and(round($shipping->fresh()->amountInDeliveryCurrency(), 2))->toBe(round((float) $stockDelivery->items()->sum('cost_shipping'), 2))
+        ->and((float) $shipping->fresh()->amount)->toBe(70.0)
+        ->and($stockDelivery->canReplaceCostEstimates($buyer))->toBeFalse();
+
+    actingAs($closer);
+    $reopen()->assertForbidden();
+
+    $this->travelBack();
+    actingAs($this->adminGuest->getUser());
+});
+
 test('rebuilding stock histories since a day writes each past day and today', function () {
     $orgStock = OrgStock::where('organisation_id', $this->organisation->id)->first();
 

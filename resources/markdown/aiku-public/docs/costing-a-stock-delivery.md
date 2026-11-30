@@ -134,7 +134,7 @@ If you type an amount while the cost is waiting, it is an **estimate**. An estim
 
 A delivery is costed when its invoice is in and its shipping, duty and extra costs each have an amount, an estimate or **N/A**. At that moment the stock put away from the delivery takes its landed cost. The **Landed total** row then lists every cost with its percentage of the goods, and says how much extra cost there is for every euro of goods.
 
-After that the costs are locked. To correct them, or to replace an estimate with the real bill, an accounting manager presses **Update costing**, makes the changes and presses **Finish costing**. The stock is valued again and the change is recorded with their name and reason.
+After that the costs are locked. To correct them, an accounting manager presses **Update costing**, makes the changes and presses **Finish costing**. While one of the costs is an estimate, anyone who can edit procurement can do the same to enter the real bill. The stock is valued again and the change is recorded with their name and reason.
 
 ## Costs come before the goods
 
@@ -161,12 +161,12 @@ People who cost deliveries can ask their AI assistant to show the costs of a del
 <li><b>Add a bill:</b> open <b>Landed costs</b> → <b>Add</b> next to <b>Service invoices</b>.</li>
 <li><b>Have a bill read from its file:</b> open <b>Landed costs</b> → <b>Read an invoice</b> under <b>Read from a document</b> → <b>Review</b> → <b>Add to the service invoices</b>.</li>
 <li><b>Type a cost, mark it N/A or waiting:</b> open <b>Landed costs</b> → <b>Edit landed costs</b>.</li>
-<li><b>Correct a costed delivery (accounting managers):</b> <b>Update costing</b> at the top of the delivery, then <b>Finish costing</b>.</li>
+<li><b>Correct a costed delivery (accounting managers, or procurement while a cost is an estimate):</b> <b>Update costing</b> at the top of the delivery, then <b>Finish costing</b>.</li>
 <li><b>See what is waiting:</b> <b>Procurement</b> dashboard, the bar at the top; or the <b>Costing</b> filter of the stock deliveries list.</li>
 <li><b>Let someone save costs through their AI assistant (administrators):</b> <b>Sysadmin → Users</b> → open the user → <b>Edit</b> → switch on <b>Can save stock delivery costs through their AI assistant</b>.</li>
 </ul>
 </aside>
 
 <aside class="permissions"><strong>Permissions you need</strong>
-You need permission to view procurement or accounting for the organisation to see the costing, and permission to edit procurement or accounting to enter costs and bills. Changing a delivery that is already costed needs the accounting manager position. Putting goods away and marking a delivery as received follow the warehouse goods-in permissions.
+You need permission to view procurement or accounting for the organisation to see the costing, and permission to edit procurement or accounting to enter costs and bills. Changing a delivery that is already costed needs the accounting manager position, or permission to edit procurement while one of its costs is an estimate. Putting goods away and marking a delivery as received follow the warehouse goods-in permissions.
 </aside>

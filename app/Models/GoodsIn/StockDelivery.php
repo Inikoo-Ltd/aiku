@@ -374,6 +374,16 @@ class StockDelivery extends Model implements HasMedia, Auditable
             && now()->lt(Carbon::parse($costedAt)->addWeekdays(2));
     }
 
+    /**
+     * Procurement may reopen a costed delivery for as long as one of its costs is an estimate, to enter the real invoice (HELP-5025).
+     */
+    public function canReplaceCostEstimates(User $user): bool
+    {
+        return $this->is_costed
+            && $user->authTo("procurement.{$this->organisation_id}.edit")
+            && $this->costs()->where('is_estimate', true)->exists();
+    }
+
     public function isCostingReopenable(): bool
     {
         return $this->is_costed
