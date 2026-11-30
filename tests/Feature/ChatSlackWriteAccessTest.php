@@ -557,9 +557,37 @@ test('Verba asks every staff member to connect all their Slack in one go before 
         ->and(DB::table('verba_join_usage')->where('user_id', $unlinked->id)->pluck('count', 'event')->all())->toEqual(['asked_link' => 2, 'not_in_slack' => 1]);
 
     actingAs($user)->post(route('grp.chat.staff.slack.connect.event'), ['event' => 'policy_opened'])->assertNoContent();
-    actingAs($this->user)->get(route('grp.chat.staff.reports'))->assertInertia(fn (AssertableInertia $page) => $page
-        ->where('joining_summary', ['shown' => 1, 'policy_opened' => 1, 'later' => 0, 'connected' => 1, 'not_in_slack' => 1, 'asked_link' => 1])
-        ->has('joining.data', 2));
+    $fromSettings = ($this->makeUser)();
+    SlackConnection::create(['user_id' => $fromSettings->id, 'team_id' => 'TAWA', 'slack_user_id' => ($this->slackIdOf)($fromSettings), 'token' => $this->token, 'scopes' => implode(',', SlackWriteAccess::USER_SCOPES), 'connected_at' => now()]);
+    DB::table('verba_join_usage')->insert(['date' => now()->toDateString(), 'user_id' => $fromSettings->id, 'event' => 'not_in_slack', 'count' => 1]);
+    $revoked = ($this->makeUser)();
+    SlackConnection::create(['user_id' => $revoked->id, 'team_id' => 'TOURTEAM', 'slack_user_id' => ($this->slackIdOf)($revoked), 'token' => $this->token, 'scopes' => '', 'connected_at' => now(), 'revoked_at' => now()]);
+    DB::table('verba_join_usage')->insert(['date' => now()->toDateString(), 'user_id' => $revoked->id, 'event' => 'connected', 'count' => 1]);
+    Config::set('services.slack.other_workspaces', [['team_id' => 'TAWA', 'bot_token' => 'xoxb-awa', 'signing_secret' => 'awa-signing', 'name' => 'AW Advantage']]);
+
+    $namesAt = function (?string $status) {
+        $names = [];
+        actingAs($this->user)->get(route('grp.chat.staff.reports', array_filter(['joining_status' => $status, 'joining_perPage' => 100])))->assertInertia(function (AssertableInertia $page) use (&$names, $status) {
+            $page->where('joining_status', $status)
+                ->where('joining_summary.main_workspace', 'Our Workspace')
+                ->where('joining_summary.other_workspaces', 'AW Advantage')
+                ->where('joining_summary.people', function ($people) use ($page, $status) {
+                    return !isset($people[$status]) || $people[$status] === count($page->toArray()['props']['joining']['data']);
+                });
+            $names = array_column($page->toArray()['props']['joining']['data'], 'id');
+        });
+
+        return $names;
+    };
+
+    expect($namesAt('main_private'))->toContain($user->id)->not->toContain($fromSettings->id)
+        ->and($namesAt('other_workspace'))->toContain($fromSettings->id)->not->toContain($user->id)
+        ->and($namesAt('connected'))->toContain($user->id, $fromSettings->id)->not->toContain($revoked->id, $unlinked->id)
+        ->and($namesAt('asked_link'))->toContain($unlinked->id)
+        ->and($namesAt('not_in_slack'))->not->toContain($fromSettings->id)
+        ->and($namesAt('not_yet'))->toContain($revoked->id)
+        ->and($namesAt('not_connected'))->toContain($revoked->id, $unlinked->id)->not->toContain($user->id)
+        ->and($namesAt(null))->toContain($user->id, $fromSettings->id, $revoked->id, $unlinked->id);
 });
 
 test('someone whose only Slack account is in another workspace is recognised on the Verba join page and connects that workspace; someone in both still connects the main one, HELP-5011', function () {
