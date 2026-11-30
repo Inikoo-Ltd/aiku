@@ -24,6 +24,7 @@ use App\Models\Tasks\StaffTask;
 use App\Models\Comms\EmailAddress;
 use App\Models\Comms\WhatsappSubscriber;
 use App\Models\CRM\Customer;
+use App\Models\CRM\CustomerCompanyDetailsLog;
 use App\Models\CRM\Prospect;
 use App\Models\CRM\CustomerClaim\CustomerClaim;
 use App\Models\CRM\ShoppingAssistant\ShoppingAssistantConversation;
@@ -168,6 +169,8 @@ class AnonymiseCustomer extends OrgAction
 
     private function anonymiseCustomerRecord(Customer $customer, bool $keepCompanyName): void
     {
+        CustomerCompanyDetailsLog::where('customer_id', $customer->id)->delete();
+
         $location    = $customer->location;
         $location[2] = '';
 

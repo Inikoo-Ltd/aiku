@@ -871,11 +871,20 @@ test('the company details request goes, from each shop, to the organisation\'s S
 
     expect($recipients())->toContain($this->customer->id);
 
-    $this->customer->fresh()->update(['data' => ['company_details_requested_at' => now()->subDays(3)->toIso8601String()]]);
+    $log = \App\Models\CRM\CustomerCompanyDetailsLog::create(['customer_id' => $this->customer->id, 'event' => 'email_sent', 'created_at' => now()->subDays(3)]);
     expect($recipients())->not->toContain($this->customer->id);
 
-    $this->customer->fresh()->update(['data' => ['company_details_requested_at' => now()->subDays(20)->toIso8601String()]]);
+    $log->update(['event' => 'email_failed']);
     expect($recipients())->toContain($this->customer->id);
+
+    $log->update(['event' => 'email_sent', 'created_at' => now()->subDays(20)]);
+    expect($recipients())->toContain($this->customer->id);
+
+    $pick = fn (?string $limit) => \App\Actions\CRM\Customer\SendCompanyDetailsRequest::pick(\App\Actions\CRM\Customer\SendCompanyDetailsRequest::recipients($this->organisation->fresh(), 14), $limit);
+    expect($pick('0'))->toHaveCount(0)
+        ->and($pick('1'))->toHaveCount(1)
+        ->and($pick(null)->all())->toEqualCanonicalizing($recipients()->all());
+    $log->delete();
 
     $this->customer->fresh()->update(['data' => ['dic_verification' => ['status' => 'matched']]]);
     expect($recipients())->not->toContain($this->customer->id);
@@ -893,6 +902,87 @@ test('the company details request goes, from each shop, to the organisation\'s S
 
     $this->customer->fresh()->update(['identity_document_number' => null]);
     $this->organisation->update(['settings' => array_merge($this->organisation->fresh()->settings, ['e_invoicing' => ['countries' => []]])]);
+});
+
+test('each company details email is recorded with the email it sent, once a day, and a failed one can be sent again', function () {
+    $logs = fn () => \App\Models\CRM\CustomerCompanyDetailsLog::where('customer_id', $this->customer->id);
+    $logs()->delete();
+    $this->customer->shop->website ?? createWebsite($this->customer->shop);
+    $this->customer->fresh()->update(['email' => 'ziadost@example.com']);
+    /** @var \App\Models\Comms\Outbox $outbox */
+    $outbox = $this->customer->shop->outboxes()->where('code', 'company_details_request')->first();
+    $outbox->update(['state' => 'active']);
+    $email = $outbox->emailOngoingRun->email;
+    $snapshot = \App\Actions\Helpers\Snapshot\StoreEmailSnapshot::make()->action($email, ['builder' => 'blade', 'layout' => ['blade_template' => '<div>[Email Body]</div>'], 'state' => 'live', 'published_at' => now(), 'first_commit' => true, 'recyclable' => false], strict: false);
+    $email->update(['live_snapshot_id' => $snapshot->id]);
+    $send = fn (?string $sampleTo = null) => \App\Actions\CRM\Customer\SendCompanyDetailsRequest::make()->handle($this->customer->id, $sampleTo);
+
+    $sample = $send('sample@example.com');
+    expect($sample)->not->toBeNull()
+        ->and($logs()->sole()->only(['event', 'dispatched_email_id']))->toBe(['event' => 'sample_sent', 'dispatched_email_id' => $sample->id]);
+
+    $sent = $send();
+    expect($sent)->not->toBeNull()
+        ->and($logs()->latest('id')->first()->only(['event', 'dispatched_email_id']))->toBe(['event' => 'email_sent', 'dispatched_email_id' => $sent->id])
+        ->and($send())->toBeNull()
+        ->and($logs()->latest('id')->first()->only(['event', 'reason']))->toBe(['event' => 'email_skipped', 'reason' => 'already_sent']);
+
+    $logs()->delete();
+    \App\Actions\Comms\Ses\SendSesEmail::shouldRun()->once()->andReturnUsing(function (...$arguments) {
+        $dispatchedEmail = $arguments['dispatchedEmail'] ?? $arguments[2];
+        $dispatchedEmail->update(['state' => 'error']);
+
+        return $dispatchedEmail;
+    });
+    $send();
+    expect($logs()->sole()->only(['event', 'reason']))->toBe(['event' => 'email_failed', 'reason' => 'provider_error']);
+
+    \App\Actions\Comms\Ses\SendSesEmail::clearFake();
+    \App\Actions\Comms\Ses\SendSesEmail::shouldRun()->once()->andThrow(new RuntimeException('boom'));
+    expect($send())->toBeNull()
+        ->and($logs()->latest('id')->first()->only(['event', 'reason', 'data']))->toBe(['event' => 'email_failed', 'reason' => 'exception', 'data' => ['exception' => 'RuntimeException: boom']]);
+
+    \App\Actions\Comms\Ses\SendSesEmail::clearFake();
+    $logs()->delete();
+});
+
+test('every request to the company details link is recorded with how it ended, without its signature', function () {
+    $logs = fn () => \App\Models\CRM\CustomerCompanyDetailsLog::where('customer_id', $this->customer->id);
+    $logs()->delete();
+    $visit = function (string $method, $response, array $attributes = [], array $input = [], $customer = null) use ($logs) {
+        $request = Illuminate\Http\Request::create('/app/company-details/'.($customer ?? $this->customer->id).'?expires=9999999999&signature=secret-signature', $method, $input);
+        $route   = (new Illuminate\Routing\Route([$method], 'app/company-details/{customer}', fn () => null))->bind($request);
+        $request->setRouteResolver(fn () => $route);
+        $request->attributes->add($attributes);
+        (new \App\Http\Middleware\LogCompanyDetailsVisit())->terminate($request, $response);
+
+        return $logs()->latest('id')->first();
+    };
+
+    expect($visit('GET', response('page'), ['company_details_outcome' => 'page_opened'])->event)->toBe('page_opened')
+        ->and($visit('HEAD', response('page'), ['company_details_outcome' => 'page_opened'])->event)->toBe('link_checked')
+        ->and($visit('GET', response('no', 403))->reason)->toBe('link_changed')
+        ->and($visit('POST', response('no', 419))->reason)->toBe('session_expired')
+        ->and($visit('POST', redirect('/back')->withException(new Illuminate\Session\TokenMismatchException()))->reason)->toBe('session_expired')
+        ->and($visit('POST', response('no', 429))->reason)->toBe('too_many_attempts')
+        ->and($visit('GET', redirect('/elsewhere'))->reason)->toBe('redirected_elsewhere');
+
+    $refused = redirect('/back')->withException(Illuminate\Validation\ValidationException::withMessages(['ico' => 'Nie je v registri']));
+    $log     = $visit('POST', $refused, ['company_details_reason' => 'ico_not_in_register'], ['ico' => "12345678\0", 'dic' => ['x'], 'other' => 'ignored']);
+    expect($log->event)->toBe('save_refused')
+        ->and($log->reason)->toBe('ico_not_in_register')
+        ->and($log->data['input'])->toBe(['ico' => '12345678'])
+        ->and($log->data['messages'])->toBe(['ico' => ['Nie je v registri']]);
+
+    $crashed = response('crash', 500)->withException(new RuntimeException('boom'));
+    expect($visit('POST', $crashed, ['company_details_outcome' => 'saved'])->data['exception'])->toBe('RuntimeException: boom')
+        ->and($logs()->count())->toBe(9)
+        ->and($logs()->get()->toJson())->not->toContain('secret-signature');
+
+    $visit('GET', response('no', 403), [], [], 2147483000);
+    $visit('GET', response('no', 403), [], [], '99999999999999999999');
+    expect($logs()->count())->toBe(9);
+    $logs()->delete();
 });
 
 test('the company details link sends only the customer\'s own logged-in account user to the full account page', function () {

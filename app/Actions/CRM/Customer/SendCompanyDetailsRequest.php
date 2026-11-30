@@ -12,6 +12,7 @@ use App\Actions\Accounting\EInvoice\GetCustomersDicStatus;
 use App\Actions\Comms\DispatchedEmail\StoreDispatchedEmail;
 use App\Actions\Comms\Traits\WithSendBulkEmails;
 use App\Actions\Retina\CRM\ShowRetinaCompanyDetails;
+use App\Enums\Comms\DispatchedEmail\DispatchedEmailStateEnum;
 use App\Enums\Comms\Outbox\OutboxCodeEnum;
 use App\Enums\Comms\Outbox\OutboxStateEnum;
 use App\Enums\CRM\Customer\CustomerStatusEnum;
@@ -19,10 +20,13 @@ use App\Models\Comms\DispatchedEmail;
 use App\Models\Catalogue\Shop;
 use App\Models\Comms\Outbox;
 use App\Models\CRM\Customer;
+use App\Models\CRM\CustomerCompanyDetailsLog;
 use App\Models\SysAdmin\Organisation;
 use Illuminate\Console\Command;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Str;
 use Lorisleiva\Actions\Concerns\AsAction;
 use Sentry;
 use Throwable;
@@ -32,14 +36,16 @@ use Throwable;
  * business customer of an organisation whose DIČ the register has not confirmed to check the company details we hold
  * before e-invoicing starts, with a signed link to the page where they fill in what is missing. Each email goes from the
  * customer's own shop. A customer emailed in the last --resend-after-days days is skipped, so a rerun reaches only those
- * still missing details.
+ * still missing details, plus those whose email failed. --limit sends to that many customers picked at random, as a
+ * pilot. Every email is recorded in CustomerCompanyDetailsLog before it is sent, next to what the customer then does
+ * with the link (LogCompanyDetailsVisit).
  */
 class SendCompanyDetailsRequest
 {
     use AsAction;
     use WithSendBulkEmails;
 
-    public string $commandSignature = 'customers:request-company-details {customer? : send to this customer id only} {--sample-to= : with a customer, send its email to this address instead} {--organisation=sk : organisation slug} {--dry-run : only count, send nothing} {--resend-after-days=14}';
+    public string $commandSignature = 'customers:request-company-details {customer? : send to this customer id only} {--sample-to= : with a customer, send its email to this address instead} {--organisation=sk : organisation slug} {--dry-run : only count, send nothing} {--resend-after-days=14} {--limit= : send to this many customers only, picked at random}';
 
     public string $jobQueue = 'low-priority';
 
@@ -52,8 +58,18 @@ class SendCompanyDetailsRequest
             ->whereNotNull('customers.email')
             ->where('customers.email', '<>', '')
             ->whereExists(fn (\Illuminate\Database\Query\Builder $website) => $website->selectRaw('1')->from('websites')->whereColumn('websites.shop_id', 'customers.shop_id'))
-            ->where(fn (Builder $query) => $query->whereRaw("customers.data->>'company_details_requested_at' is null")
-                ->orWhereRaw("(customers.data->>'company_details_requested_at')::timestamptz < ?", [now()->subDays($resendAfterDays)]));
+            ->whereNotExists(fn (\Illuminate\Database\Query\Builder $log) => $log->selectRaw('1')->from('customer_company_details_logs')
+                ->whereColumn('customer_company_details_logs.customer_id', 'customers.id')
+                ->where('customer_company_details_logs.event', CustomerCompanyDetailsLog::EMAIL_SENT)
+                ->where('customer_company_details_logs.created_at', '>=', now()->subDays($resendAfterDays)));
+    }
+
+    /**
+     * @return Collection<int, int>
+     */
+    public static function pick(Builder $recipients, ?string $limit): Collection
+    {
+        return $recipients->when($limit !== null, fn (Builder $query) => $query->inRandomOrder()->limit(max(0, (int)$limit)))->pluck('customers.id');
     }
 
     public static function template(Shop $shop): ?string
@@ -70,28 +86,43 @@ class SendCompanyDetailsRequest
     public function handle(int|Customer $customer, ?string $sampleTo = null): ?DispatchedEmail
     {
         $customer = $customer instanceof Customer ? $customer : Customer::find($customer);
-        if (!$customer?->email || !$customer->shop->website) {
-            return null;
-        }
-        if (!$sampleTo && data_get($customer->data, 'company_details_requested_at') && now()->subDay()->lt(data_get($customer->data, 'company_details_requested_at'))) {
+        if (!$customer) {
             return null;
         }
 
         $emailHtmlBody = self::template($customer->shop);
-        if (!$emailHtmlBody) {
+        $skipReason    = match (true) {
+            !$customer->email => 'no_email',
+            !$customer->shop->website => 'no_website',
+            !$emailHtmlBody => 'no_template',
+            !$sampleTo && CustomerCompanyDetailsLog::where('customer_id', $customer->id)->where('event', CustomerCompanyDetailsLog::EMAIL_SENT)->where('created_at', '>=', now()->subDay())->exists() => 'already_sent',
+            default => null,
+        };
+        if ($skipReason) {
+            CustomerCompanyDetailsLog::create(['customer_id' => $customer->id, 'event' => CustomerCompanyDetailsLog::EMAIL_SKIPPED, 'reason' => $skipReason]);
+
             return null;
         }
+
         /** @var Outbox $outbox */
         $outbox = $customer->shop->outboxes()->where('code', OutboxCodeEnum::COMPANY_DETAILS_REQUEST)->first();
 
         $previousLocale = app()->getLocale();
         app()->setLocale('sk');
+        $log         = null;
+        $failedEvent = $sampleTo ? CustomerCompanyDetailsLog::SAMPLE_SENT : CustomerCompanyDetailsLog::EMAIL_FAILED;
 
         try {
+            $log = CustomerCompanyDetailsLog::create([
+                'customer_id' => $customer->id,
+                'event'       => $sampleTo ? CustomerCompanyDetailsLog::SAMPLE_SENT : CustomerCompanyDetailsLog::EMAIL_SENT,
+            ]);
+
             $dispatchedEmail = StoreDispatchedEmail::run($outbox->emailOngoingRun, $customer, [
                 'outbox_id'     => $outbox->id,
                 'email_address' => $sampleTo ?? $customer->email,
             ]);
+            $log->update(['dispatched_email_id' => $dispatchedEmail->id]);
 
             $dispatchedEmail = $this->sendEmailWithMergeTags(
                 $dispatchedEmail->refresh(),
@@ -107,13 +138,14 @@ class SendCompanyDetailsRequest
                 senderName: $outbox->emailOngoingRun->senderName(),
             );
 
-            if (!$sampleTo) {
-                Customer::where('id', $customer->id)->update(['data->company_details_requested_at' => now()->toIso8601String()]);
+            if ($dispatchedEmail->refresh()->state === DispatchedEmailStateEnum::ERROR) {
+                $log->update(['event' => $failedEvent, 'reason' => 'provider_error']);
             }
 
             return $dispatchedEmail;
         } catch (Throwable $exception) {
             Sentry::captureException($exception);
+            $log?->update(['event' => $failedEvent, 'reason' => 'exception', 'data' => ['exception' => class_basename($exception).': '.Str::limit($exception->getMessage(), 300)]]);
 
             return null;
         } finally {
@@ -177,13 +209,10 @@ class SendCompanyDetailsRequest
             return 0;
         }
 
-        $recipients->select('customers.id')->orderBy('customers.id')->chunkById(500, function ($customers) {
-            foreach ($customers as $customer) {
-                static::dispatch($customer->id);
-            }
-        }, 'customers.id', 'id');
+        $customerIds = self::pick($recipients, $command->option('limit'));
+        $customerIds->each(fn (int $customerId) => static::dispatch($customerId));
 
-        $command->info('Queued.');
+        $command->info('Queued: '.$customerIds->count());
 
         return 0;
     }
