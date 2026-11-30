@@ -38,9 +38,9 @@ use Throwable;
 
 /**
  * A TradeSafe "Delivery order transaction" email is sent once Zentrada holds the buyer's payment, so it
- * is the signal to dispatch. Zentrada decides which of its accounts each transaction is invoiced to and
- * says so with its VAT number (N_UID_ZE), so the order is billed to the customer holding that VAT number,
- * delivered to the buyer, priced as Zentrada priced it, with Zentrada's freight. It goes straight to the warehouse when every line matches the feed and is in stock; anything
+ * is the signal to dispatch. Zentrada decides which of its accounts each transaction is invoiced to; its
+ * VAT number (N_UID_ZE) names the account only when one customer holds it, otherwise the order waits for
+ * someone to pick the account. It is delivered to the buyer, priced as Zentrada priced it, with Zentrada's freight. It goes straight to the warehouse when every line matches the feed and is in stock; anything
  * else leaves it unsubmitted with the reasons in its internal notes and a task for the person in charge.
  */
 class ImportZentradaOrder
@@ -152,8 +152,11 @@ class ImportZentradaOrder
         }
 
         $country  = $this->deliveryCountry($transaction);
-        $customer = $this->customerFor($shop, $country, $transaction['vat_number']);
+        [$customer, $accountProblem] = $this->customerFor($shop, $country, $transaction['vat_number']);
         [$lines, $problems] = $this->lines($shop, $transaction['lines']);
+        if ($accountProblem) {
+            $problems[] = $accountProblem;
+        }
 
         if (!$lines) {
             throw new RuntimeException(implode('; ', $problems));
@@ -214,11 +217,12 @@ class ImportZentradaOrder
 
     /**
      * Zentrada sells our packs by the piece (HELP-4923): D_MENGE_VE is packs, E_MENGE_STUECK the pieces
-     * in them, and the piece price has to be the one the feed publishes for that many packs.
+     * in them, and the piece price has to be the one the feed publishes for that many packs. Each line is
+     * charged at the pack price Zentrada charged, as an agreed price, so the shop's offers never apply to it.
      *
      * @param list<array{code: string, packs: float, pieces: ?float, piece_price: ?float, amount: float, ean: string}> $csvLines
      *
-     * @return array{0: list<array{product: Product, quantity_ordered: float, net_amount: float, gross_amount: float}>, 1: list<string>}
+     * @return array{0: list<array{product: Product, quantity_ordered: float, agreed_unit_price: float}>, 1: list<string>}
      */
     private function lines(Shop $shop, array $csvLines): array
     {
@@ -253,10 +257,9 @@ class ImportZentradaOrder
             }
 
             $lines[$product->id] = [
-                'product'          => $product,
-                'quantity_ordered' => $csvLine['packs'],
-                'net_amount'       => round($csvLine['amount'], 2),
-                'gross_amount'     => round($csvLine['amount'], 2),
+                'product'           => $product,
+                'quantity_ordered'  => $csvLine['packs'],
+                'agreed_unit_price' => round($csvLine['amount'] / $csvLine['packs'], 2),
             ];
         }
 
@@ -326,11 +329,15 @@ class ImportZentradaOrder
     }
 
     /**
-     * Several Zentrada accounts share one VAT number (DE813805341 for DE, FR, NL, IT and non-EU), so when
-     * more than one customer holds it the shop's Zentrada customer settles it. A VAT number no customer
-     * holds is never billed to another account: the order is held for someone to open the account.
+     * Zentrada chooses which of its accounts each transaction is invoiced to (Pavol, HELP-4938). A VAT number
+     * held by one customer names it. Several accounts share DE813805341 (DE, FR, NL, IT and non-EU) and
+     * nothing in the transaction says which one Zentrada chose, so such an order is put on the shop's Zentrada
+     * customer and held for someone to move it to the right account. A VAT number no customer holds is
+     * never billed to another account: no order, and a task to open the account.
+     *
+     * @return array{0: Customer, 1: ?string}
      */
-    private function customerFor(Shop $shop, Country $country, string $vatNumber): Customer
+    private function customerFor(Shop $shop, Country $country, string $vatNumber): array
     {
         $isEu             = in_array($country->code, Country::getCountryCodesInEU(), true);
         $defaultReference = $isEu
@@ -343,7 +350,7 @@ class ImportZentradaOrder
                 throw new RuntimeException(__('No Zentrada customer :reference in the shop to bill this order to', ['reference' => $defaultReference]));
             }
 
-            return $customer;
+            return [$customer, __('Zentrada sent no VAT number: put on :reference for now, move it to the account Zentrada chose for this transaction', ['reference' => $customer->reference])];
         }
 
         $accounts = $this->customersWithVatNumber($shop, $vatNumber);
@@ -359,7 +366,15 @@ class ImportZentradaOrder
                 ]));
         }
 
-        return $customer;
+        if ($accounts->count() === 1) {
+            return [$customer, null];
+        }
+
+        return [$customer, __('Customers :references all have Zentrada\'s VAT number :vat: put on :reference for now, move it to the account Zentrada chose for this transaction', [
+            'references' => $accounts->pluck('reference')->implode(', '),
+            'vat'        => $vatNumber,
+            'reference'  => $customer->reference,
+        ])];
     }
 
     /**

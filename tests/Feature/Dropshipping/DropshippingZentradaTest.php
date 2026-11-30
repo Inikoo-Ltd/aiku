@@ -14,6 +14,8 @@ use App\Actions\Dropshipping\Zentrada\ImportZentradaOrderFromEmail;
 use App\Actions\Dropshipping\Zentrada\ParseZentradaTransactionCsv;
 use App\Actions\Dropshipping\Zentrada\SaveZentradaNoticeFromEmail;
 use App\Actions\Helpers\TaxNumber\StoreTaxNumber;
+use App\Actions\Ordering\Order\CalculateOrderDiscounts;
+use App\Actions\Ordering\Order\Hydrators\OrderHydrateDiscretionaryOffersData;
 use App\Actions\Ordering\SalesChannel\StoreSalesChannel;
 use App\Actions\Retina\Dropshipping\Portfolio\ZentradaWebApi;
 use App\Models\Catalogue\Product;
@@ -289,6 +291,8 @@ test('a Zentrada transaction becomes an order at Zentrada prices with its freigh
         ->and($order->deliveryAddress->address_line_1)->toBe('Meir 12')
         ->and($order->shipping_notes)->toContain('30.11.2026')
         ->and((float) $line->quantity_ordered)->toBe(2.0)
+        ->and((float) $line->agreed_unit_price)->toBe(5.4)
+        ->and((float) $line->gross_amount)->toBe(10.8)
         ->and((float) $line->net_amount)->toBe(10.8)
         ->and((float) $order->shipping_amount)->toBe(9.95)
         ->and($order->attachments()->count())->toBe(1)
@@ -312,6 +316,15 @@ test('a Zentrada transaction that does not match the feed is left unsubmitted wi
         ->and($order->internal_notes)->toContain('0.70 a piece, the feed sends 0.90')
         ->and($order->internal_notes)->toContain('2 packs ordered, 1 in stock')
         ->and(StaffTask::where('group_id', $this->shop->group_id)->count())->toBe($tasksBefore + 1);
+
+    $line = $order->transactions()->where('model_type', 'Product')->sole();
+    $line->update(['discretionary_offer' => 0.3, 'discretionary_offer_label' => 'shop offer']);
+    OrderHydrateDiscretionaryOffersData::run($order);
+    CalculateOrderDiscounts::run($order->refresh());
+
+    expect((float) $line->refresh()->agreed_unit_price)->toBe(4.2)
+        ->and((float) $line->net_amount)->toBe(8.4)
+        ->and($line->offers_data)->toBeEmpty();
 
     $order->update(['customer_reference' => null, 'external_id' => null]);
     $sameTransactionKeyedByHand = array_merge($parsed, ['transaction' => 'EU-BE '.random_int(100000, 999999), 'lines' => [$parsed['lines'][0]]]);
@@ -350,7 +363,7 @@ test('other TradeSafe mail is kept on the order of its transaction, or on the Ze
         ->and(ImportZentradaOrderFromEmail::isDeliveryOrderSubject('Re: Delivery order transaction EU-NL 958559'))->toBeFalse();
 });
 
-test('a Zentrada transaction is billed to the account holding the VAT number Zentrada invoices it under', function () {
+test('a Zentrada transaction is billed to the only account holding its VAT number, and held when several accounts share it', function () {
     $default = zentradaOrderSetup($this->shop);
     zentradaAccount($this->shop, 'DE813805341');
     $code    = 'ZENORD-'.Str::upper(Str::random(5));
@@ -367,10 +380,16 @@ test('a Zentrada transaction is billed to the account holding the VAT number Zen
         )
     );
 
-    expect($import($spanishVat)->customer_id)->toBe($spanish->id)
-        ->and($import('DE 813 805 341')->customer_id)->toBe($default->id)
+    $spanishOrder = $import($spanishVat);
+    $sharedOrder  = $import('DE 813 805 341');
+
+    expect($spanishOrder->customer_id)->toBe($spanish->id)
+        ->and($spanishOrder->state)->toBe(OrderStateEnum::IN_WAREHOUSE)
+        ->and($sharedOrder->customer_id)->toBe($default->id)
+        ->and($sharedOrder->state)->toBe(OrderStateEnum::CREATING)
+        ->and($sharedOrder->internal_notes)->toContain('move it to the account Zentrada chose')
         ->and($import('ATU'.random_int(10000000, 99999999)))->toBeNull()
-        ->and(StaffTask::where('group_id', $this->shop->group_id)->count())->toBe($tasks + 1);
+        ->and(StaffTask::where('group_id', $this->shop->group_id)->count())->toBe($tasks + 2);
 });
 
 test('zentrada feed always sends GPSRIsRequired as 1 or 2', function () {
