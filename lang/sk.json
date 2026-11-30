@@ -27276,6 +27276,8 @@
     "EVERY order waits for the office, except orders to :countries.": "KAŽDÁ objednávka čaká na kanceláriu, okrem objednávok do :countries.",
     "Orders to :countries wait for the office, every other order goes to the warehouse.": "Objednávky do :countries čakajú na kanceláriu, každá iná objednávka ide do skladu.",
     "Apply only for new customers": "Uplatniť len pre nových zákazníkov",
+    "Exclude dropshipping orders": "Vynechať dropshippingové objednávky",
+    "Dropshipping orders do not wait.": "Dropshippingové objednávky nečakajú.",
     "With \"Apply only for new customers\" on, only customers with no earlier order invoiced or dispatched wait; regular customers and partners go to the warehouse as before. A waiting order stays submitted until someone in the office opens it and presses \"Send to warehouse\". Any order can also be held with \"Do not pick\" on the order. No countries chosen: nothing waits.": "So zapnutým „Uplatniť len pre nových zákazníkov“ čakajú len zákazníci bez skoršej fakturovanej alebo odoslanej objednávky; stáli zákazníci a partneri idú do skladu ako doteraz. Čakajúca objednávka zostane v stave odoslaná, kým ju niekto v kancelárii neotvorí a nestlačí „Odoslať do skladu“. Akúkoľvek objednávku možno zadržať aj tlačidlom „Nevychystávať“ na objednávke. Bez vybraných krajín nič nečaká.",
     "Incoterms": "Incoterms",
     "Your order :reference placed on :date is still on hold.": "Vaša objednávka :reference zo dňa :date je stále pozastavená.",

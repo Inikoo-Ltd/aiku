@@ -4289,6 +4289,29 @@ test('new customers\' orders to an export country, and orders marked do not pick
     expect($regularToHeldCountry->state)->toEqual(OrderStateEnum::SUBMITTED)
         ->and(SendOrderToWarehouse::heldReason($regularToHeldCountry->private_warehouse_note))->toStartWith('export to');
 
+    $heldFor = function (\App\Enums\Catalogue\Shop\ShopTypeEnum $shopType, array $data = []) use ($regularToHeldCountry) {
+        $order = Order::find($regularToHeldCountry->id);
+        $order->shop->type = $shopType;
+        $order->data = array_merge($order->data ?? [], $data);
+
+        return SendOrderToWarehouse::make()->officeHoldReason($order);
+    };
+    $dropshipping = \App\Enums\Catalogue\Shop\ShopTypeEnum::DROPSHIPPING;
+    expect($heldFor($dropshipping))->toStartWith('export to');
+
+    $excludeDropshipping = ['order_release' => ['except_countries' => false, 'countries' => [$otherCountry->code], 'new_customers_only' => false, 'exclude_dropshipping' => true]];
+    \App\Actions\SysAdmin\Organisation\UpdateOrganisation::make()->action($this->organisation->refresh(), $excludeDropshipping);
+    $this->shop->refresh();
+    expect($heldFor($dropshipping))->toBeNull()
+        ->and($heldFor($dropshipping, ['do_not_pick' => true]))->toStartWith('do not pick')
+        ->and($heldFor(\App\Enums\Catalogue\Shop\ShopTypeEnum::B2B))->toStartWith('export to');
+    get(route('grp.org.settings.edit', $this->organisation->slug))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page->where('formData.blueprint', fn ($blueprint) => collect($blueprint)->contains(
+            fn ($section) => str_ends_with((string)data_get($section, 'fields.order_release.current'), 'Dropshipping orders do not wait.')
+                && data_get($section, 'fields.order_release.value.exclude_dropshipping') === true
+        )));
+
     $collection = $submittedOrder(['country_id' => $otherCountry->id, 'country_code' => $otherCountry->code]);
     $collection->update(['collection_address_id' => $collection->billing_address_id]);
     SendOrderToWarehouse::make()->action($collection, []);

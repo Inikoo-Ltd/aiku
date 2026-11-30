@@ -240,6 +240,10 @@ class SendOrderToWarehouse extends OrgAction
             return null;
         }
 
+        if ($order->shop->type === ShopTypeEnum::DROPSHIPPING && Arr::get($order->organisation->settings, 'order_release.exclude_dropshipping', false)) {
+            return null;
+        }
+
         $countryCodes = Arr::get($order->organisation->settings, 'order_release.hold_countries') ?: [];
         $countryCode  = $order->deliveryAddress?->country_code;
         if (!$countryCodes || !$countryCode || in_array($countryCode, $countryCodes, true) === (bool)Arr::get($order->organisation->settings, 'order_release.except_countries', false)) {
