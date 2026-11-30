@@ -329,7 +329,7 @@ const createMeetingLink = async () => {
 
                     <div class="flex flex-col items-center rounded-xl border border-dashed border-gray-300 bg-white px-6 py-12 text-center text-gray-500">
                         <FontAwesomeIcon :icon="tab !== 'directs' ? 'fal fa-hashtag' : 'fal fa-edit'" class="mb-3 text-3xl text-gray-400" fixed-width aria-hidden="true" />
-                        <p class="text-sm">{{ tab !== "directs" ? ctrans("Pick a V·Desk on the left, search every channel at the top, or start a private one.") : ctrans("Pick a chat on the left, or start a new Verb.") }}</p>
+                        <p class="text-sm">{{ tab !== "directs" ? ctrans("Pick a V·Desk on the left, or start a private one.") : ctrans("Pick a chat on the left, or start a new Verb.") }}</p>
                         <Button type="tertiary" class="mt-4 bg-white" :label="tab !== 'directs' ? ctrans('New private V·Desk') : ctrans('New Verb')" @click="tab !== 'directs' ? emit('newVerbration') : emit('newVerb')">
                             <template #icon><FontAwesomeIcon :icon="tab !== 'directs' ? 'fal fa-lock' : 'fal fa-edit'" class="text-[var(--app-accent)]" fixed-width aria-hidden="true" /></template>
                         </Button>
