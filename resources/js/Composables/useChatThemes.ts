@@ -227,6 +227,12 @@ const verbaVariables = (theme: typeof useChatThemes[string]): Record<string, str
         '--vx-head-muted': header.muted,
         '--vx-head-line': header.line,
         '--vx-head-accent': header.accent,
+        '--vx-heat-panel': mixColours('#ffffff', header.accent, 0.04),
+        '--vx-heat-0': mixColours('#ffffff', header.accent, 0.11),
+        '--vx-heat-1': mixColours('#ffffff', header.accent, 0.35),
+        '--vx-heat-2': mixColours('#ffffff', header.accent, 0.58),
+        '--vx-heat-3': mixColours('#ffffff', header.accent, 0.8),
+        '--vx-heat-4': header.accent,
     }
 }
 

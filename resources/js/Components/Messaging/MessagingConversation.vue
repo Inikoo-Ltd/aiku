@@ -43,7 +43,7 @@ import SendLaterButton from "@/Components/Messaging/SendLaterButton.vue"
 import ScheduledMessagesDialog from "@/Components/Messaging/ScheduledMessagesDialog.vue"
 import ScheduleTimeDialog from "@/Components/Messaging/ScheduleTimeDialog.vue"
 import { errorOf, inAnHour, tomorrowAtNine, useScheduledMessages, useUserTimezone, wallClockLabel } from "@/Components/Messaging/scheduledMessages"
-import { hasWallpaper, useBubbles, wallpaperStyle } from "@/Components/Messaging/chatWallpaper"
+import { hasWallpaper, useBubbles, useOwnOnRight, wallpaperStyle } from "@/Components/Messaging/chatWallpaper"
 import VoiceMessage from "@/Components/Messaging/VoiceMessage.vue"
 import VoiceRecorder from "@/Components/Messaging/VoiceRecorder.vue"
 import LoadingIcon from "@/Components/Utils/LoadingIcon.vue"
@@ -65,6 +65,7 @@ const emit = defineEmits<{
     close: []
     minimise: []
     back: []
+    openRoom: [atMembers: boolean]
 }>()
 
 const store = useStaffMessaging()
@@ -224,6 +225,8 @@ useLiveStaffTasks(refreshTaskInfo, (event) => !props.embedded && event.reference
 
 const isWallpapered = computed(() => hasWallpaper(props.conversation.wallpaper))
 const bubbles = useBubbles()
+const ownOnRight = useOwnOnRight()
+const onRight = (message: StaffMessage) => isDesk.value && bubbles.value && ownOnRight.value && isMine(message)
 const floatsHeader = computed(() => isWallpapered.value && !!props.fullScreen && !props.embedded)
 const theirBubbleClass = computed(() => (isWallpapered.value ? "bg-white text-gray-900 shadow-sm" : "bg-gray-100 text-gray-900"))
 
@@ -770,9 +773,11 @@ const onReactionPick = (emoji: string) => {
                 <span class="absolute bottom-0 right-0 z-[1] h-2 w-2 rounded-full ring-1" :class="[fullScreen ? 'ring-white' : 'ring-[var(--chat-bg)]', !isOnline ? (fullScreen ? 'bg-gray-400' : 'bg-[var(--chat-muted)]') : isIdle ? (fullScreen ? 'bg-yellow-400' : 'bg-[var(--chat-yellow)]') : (fullScreen ? 'bg-green-500' : 'bg-[var(--chat-green)]')]" />
             </div>
             <div class="flex-1 min-w-0">
-                <div class="text-sm font-medium truncate" :class="fullScreen ? (isDesk ? 'text-[var(--vx-head-text,#111827)]' : '') : 'text-[var(--chat-text)]'">{{ displayName }}</div>
+                <button v-if="isDesk && conversation.team" type="button" class="block max-w-full truncate text-left text-sm font-medium text-[var(--vx-head-text,#111827)] hover:underline" v-tooltip="ctrans('Open the team room')" @click="emit('openRoom', false)">{{ displayName }}</button>
+                <div v-else class="text-sm font-medium truncate" :class="fullScreen ? (isDesk ? 'text-[var(--vx-head-text,#111827)]' : '') : 'text-[var(--chat-text)]'">{{ displayName }}</div>
                 <div class="text-xs h-4" :class="fullScreen ? (isDesk ? 'text-[var(--vx-head-muted,#6b7280)]' : 'text-gray-500') : 'text-[var(--chat-muted)]'">
-                    <span v-if="conversation.team" v-tooltip="ctrans('Everyone with the team\'s job positions is in. Nobody joins, is invited or leaves by hand.')">{{ ctrans("V·Team · :count members", { count: conversation.participants.length }) }}</span>
+                    <span v-if="isDesk && conversation.team">{{ ctrans("V·Team") }} · <button type="button" class="hover:underline" v-tooltip="ctrans('Everyone with the team\'s job positions is in. Nobody joins, is invited or leaves by hand.')" @click="emit('openRoom', true)">{{ conversation.participants.length === 1 ? ctrans("1 member") : ctrans(":count members", { count: String(conversation.participants.length) }) }}</button></span>
+                    <span v-else-if="conversation.team" v-tooltip="ctrans('Everyone with the team\'s job positions is in. Nobody joins, is invited or leaves by hand.')">{{ ctrans("V·Team · :count members", { count: conversation.participants.length }) }}</span>
                     <span v-else-if="lastSeenAt && !isOnline">{{ ctrans('Last seen') }} {{ formatDistanceToNow(new Date(lastSeenAt), { addSuffix: true }) }}</span>
                     <span v-else-if="conversation.type === 'dm' && isOnline">{{ isIdle ? ctrans('Idle') : ctrans('Active') }}</span>
                     <span v-else-if="conversation.context_url" class="flex min-w-0 items-center gap-1.5">
@@ -883,7 +888,7 @@ const onReactionPick = (emoji: string) => {
             <button v-if="!fullScreen" v-tooltip="ctrans('Minimize')" class="p-2 text-[var(--chat-muted)] hover:text-[var(--chat-text)]" @click="emit('minimise')">
                 <FontAwesomeIcon icon="fal fa-chevron-down" fixed-width aria-hidden="true" />
             </button>
-            <button v-if="!embedded" v-tooltip="conversation.type === 'dm' ? ctrans('Done talking to :name', { name: displayName }) : ctrans('Leave this conversation for now')" class="p-2" :class="fullScreen ? (isDesk ? 'text-[var(--vx-head-muted,#6b7280)] hover:text-[var(--vx-head-text,#1f2937)]' : 'text-gray-500 hover:text-gray-800') : 'text-[var(--chat-muted)] hover:text-[var(--chat-text)]'" @click="emit('close')">
+            <button v-if="!embedded && !(isDesk && conversation.type !== 'dm')" v-tooltip="conversation.type === 'dm' ? ctrans('Done talking to :name', { name: displayName }) : ctrans('Leave this conversation for now')" class="p-2" :class="fullScreen ? (isDesk ? 'text-[var(--vx-head-muted,#6b7280)] hover:text-[var(--vx-head-text,#1f2937)]' : 'text-gray-500 hover:text-gray-800') : 'text-[var(--chat-muted)] hover:text-[var(--chat-text)]'" @click="emit('close')">
                 <FontAwesomeIcon icon="fal fa-times" fixed-width aria-hidden="true" />
             </button>
         </div>
@@ -985,7 +990,7 @@ const onReactionPick = (emoji: string) => {
             @jump="showMessage" />
 
         <!-- Messages -->
-        <div v-show="activeTab === 'messages'" ref="messagesContainer" class="flex-1 overflow-y-auto py-2" :class="isDesk ? 'text-[#1d1c1d]' : 'px-3'" :style="floatsHeader ? undefined : wallpaperStyle(conversation.wallpaper)" @scroll="onScroll">
+        <div v-show="activeTab === 'messages'" ref="messagesContainer" class="flex-1 overflow-y-auto py-2" :class="isDesk ? 'text-[#1d1c1d] [scrollbar-color:var(--vx-heat-2,#907390)_transparent] [scrollbar-width:thin]' : 'px-3'" :style="floatsHeader ? undefined : wallpaperStyle(conversation.wallpaper)" @scroll="onScroll">
             <div v-if="isLoadingFirstMessages" class="space-y-3 py-2" :aria-label="ctrans('Loading…')" aria-busy="true">
                 <div v-for="(side, row) in ['left', 'right', 'left', 'right']" :key="'message-skeleton-' + row" class="flex items-end gap-2" :class="side === 'right' ? 'justify-end' : 'justify-start'">
                     <span v-if="side === 'left' && isGroupChat" class="h-7 w-7 shrink-0 animate-pulse rounded-full bg-gray-200" />
@@ -1003,7 +1008,7 @@ const onReactionPick = (emoji: string) => {
                 :data-message-id="message.id"
                 class="flex transition-colors duration-700"
                 :class="isDesk
-                    ? ['group relative px-5', bubbles ? '' : isWallpapered ? 'hover:bg-black/[0.04]' : 'hover:bg-[#f8f8f8]', highlightedMessageId === message.id && '!bg-amber-100/70', message.call ? 'justify-center py-1' : startsRun(messageIndex) ? 'mt-2 pt-1 pb-0.5' : 'py-0.5']
+                    ? ['group relative px-5', onRight(message) && !message.call && 'flex-row-reverse', bubbles ? '' : isWallpapered ? 'hover:bg-black/[0.04]' : 'hover:bg-[#f8f8f8]', highlightedMessageId === message.id && '!bg-amber-100/70', message.call ? 'justify-center py-1' : startsRun(messageIndex) ? 'mt-2 pt-1 pb-0.5' : 'py-0.5']
                     : [
                         message.call ? 'justify-center' : message.user_id === myId ? 'justify-end' : 'justify-start',
                         messageIndex === 0 ? '' : isGroupChat && !startsRun(messageIndex) ? 'mt-0.5' : 'mt-2.5',
@@ -1015,11 +1020,11 @@ const onReactionPick = (emoji: string) => {
                 <span v-if="isGroupChat || message.call.started_by_user_id !== myId" class="text-gray-400">· {{ message.user_name }}</span>
                 <span class="text-gray-400">· {{ useFormatTime(message.created_at, { formatTime: 'hm' }) }}</span>
             </div>
-            <div v-else-if="isDesk" class="mr-2 w-9 shrink-0">
+            <div v-else-if="isDesk" class="w-9 shrink-0" :class="onRight(message) ? 'ml-2' : 'mr-2'">
                 <StaffProfileTrigger v-if="startsRun(messageIndex)" :user-id="message.user_id">
                     <TicketUserAvatar :name="message.user_name" :avatar="senderAvatar(message)" size="lg" square />
                 </StaffProfileTrigger>
-                <span v-else class="block pt-0.5 text-right text-xs leading-5 text-[#616061] opacity-0 group-hover:opacity-100">{{ useFormatTime(message.created_at, { formatTime: 'HH:mm' }) }}</span>
+                <span v-else class="block pt-0.5 text-xs leading-5 text-[#616061] opacity-0 group-hover:opacity-100" :class="onRight(message) ? 'text-left' : 'text-right'">{{ useFormatTime(message.created_at, { formatTime: 'HH:mm' }) }}</span>
             </div>
             <div v-else-if="isGroupChat && message.user_id !== myId" class="mr-1.5 w-7 shrink-0">
                 <TicketUserAvatar

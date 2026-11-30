@@ -45,6 +45,9 @@ class StaffChatWallpaper
     /** rows: names and text in lines; bubbles: each message in its own bubble. */
     public const array STYLES = ['rows', 'bubbles'];
 
+    /** Where the person's own bubbles stand in Verba. */
+    public const array OWN_SIDES = ['left', 'right'];
+
     public static function isOffered(string $pattern, ?Carbon $today = null): bool
     {
         $definition = self::PATTERNS[$pattern] ?? null;
@@ -92,7 +95,7 @@ class StaffChatWallpaper
     }
 
     /**
-     * @return array{pattern: string, colour: string, style: string, previous_pattern: string|null, seen: string[]}
+     * @return array{pattern: string, colour: string, style: string, own_side: string, previous_pattern: string|null, seen: string[]}
      */
     public static function stored(User $user): array
     {
@@ -102,6 +105,7 @@ class StaffChatWallpaper
             'pattern'          => (string) ($stored['pattern'] ?? self::NONE),
             'colour'           => (string) ($stored['colour'] ?? self::NONE),
             'style'            => in_array($stored['style'] ?? null, self::STYLES, true) ? $stored['style'] : 'rows',
+            'own_side'         => in_array($stored['own_side'] ?? null, self::OWN_SIDES, true) ? $stored['own_side'] : 'left',
             'previous_pattern' => $stored['previous_pattern'] ?? null,
             'seen'             => array_values((array) ($stored['seen'] ?? [])),
         ];
@@ -173,9 +177,10 @@ class StaffChatWallpaper
                 ])->values()->all(),
             'colours'  => collect(self::COLOURS)->map(fn (string $hex, string $key) => ['key' => $key, 'hex' => $hex])->values()->all(),
             'stored'   => [
-                'pattern' => $stored['pattern'],
-                'colour'  => $stored['colour'],
-                'style'   => $stored['style'],
+                'pattern'  => $stored['pattern'],
+                'colour'   => $stored['colour'],
+                'style'    => $stored['style'],
+                'own_side' => $stored['own_side'],
             ],
         ];
     }

@@ -43,7 +43,7 @@ const props = defineProps<{
     buttonClass?: string
 }>()
 
-const HEAT = ["#f1ede9", "#f6d2b8", "#eeaa7c", "#e08048", "#c2571f"]
+const HEAT = ["#f1ede9", "#f6d2b8", "#eeaa7c", "#e08048", "#c2571f"].map((colour, heat) => `var(--vx-heat-${heat}, ${colour})`)
 const WEEKDAYS = [1, 2, 3, 4, 5, 6, 7]
 const CALENDAR_WEEKS = 26
 const BOOKS = [
@@ -192,7 +192,7 @@ const burstLine = computed(() => {
                     <div class="relative" :class="{ 'opacity-50': isLoading }">
                         <div v-if="!stats.messages" class="py-8 text-center text-gray-500">{{ ctrans("Nobody wrote here in this period yet.") }}</div>
                         <div v-else class="space-y-4">
-                            <div class="overflow-x-auto rounded-lg bg-[#faf8f6] p-3">
+                            <div class="overflow-x-auto rounded-lg bg-[var(--vx-heat-panel,#faf8f6)] p-3">
                                 <div class="flex w-max min-w-full justify-center" :class="calendar.length > 8 ? 'gap-[3px]' : 'gap-1.5'" role="img" :aria-label="ctrans('Messages per day')">
                                     <div v-for="(week, weekIndex) in calendar" :key="weekIndex" class="flex flex-col" :class="calendar.length > 8 ? 'gap-[3px]' : 'gap-1.5'">
                                         <span
@@ -200,7 +200,7 @@ const burstLine = computed(() => {
                                             :key="cell.day"
                                             v-tooltip="cell.inRange ? ctrans(':date: :count messages', { date: dayLabel(cell.day), count: number(cell.count) }) : undefined"
                                             class="block rounded-[3px]"
-                                            :class="[calendar.length > 8 ? 'h-3.5 w-3.5' : 'h-5 w-5 rounded-md', { invisible: !cell.inRange, 'ring-1 ring-[#c2571f]': cell.day === stats.to }]"
+                                            :class="[calendar.length > 8 ? 'h-3.5 w-3.5' : 'h-5 w-5 rounded-md', { invisible: !cell.inRange, 'ring-1 ring-[var(--vx-heat-4,#c2571f)]': cell.day === stats.to }]"
                                             :style="{ backgroundColor: HEAT[cell.level] }" />
                                     </div>
                                 </div>
@@ -215,7 +215,7 @@ const burstLine = computed(() => {
 
                             <div v-if="bookLine || burstLine" class="space-y-1 text-xs text-gray-600">
                                 <div v-if="bookLine" class="flex items-center gap-2 font-medium text-gray-800">
-                                    <FontAwesomeIcon icon="fal fa-book" fixed-width aria-hidden="true" class="text-[#c2571f]" />
+                                    <FontAwesomeIcon icon="fal fa-book" fixed-width aria-hidden="true" class="text-[var(--vx-heat-4,#c2571f)]" />
                                     {{ bookLine }}
                                 </div>
                                 <div v-if="burstLine">{{ burstLine }} · {{ ctrans("active on :count days", { count: number(stats.active_days) }) }}</div>
@@ -247,7 +247,7 @@ const burstLine = computed(() => {
                                         <TicketUserAvatar :name="person.name" :avatar="person.avatar" size="sm" />
                                         <span class="min-w-0 flex-1 truncate">{{ person.name }}</span>
                                         <span class="h-1.5 w-24 overflow-hidden rounded-full bg-gray-100">
-                                            <span class="block h-full rounded-full bg-[#e08048]" :style="{ width: `${Math.round((person.messages / stats.top_people[0].messages) * 100)}%` }" />
+                                            <span class="block h-full rounded-full bg-[var(--vx-heat-3,#e08048)]" :style="{ width: `${Math.round((person.messages / stats.top_people[0].messages) * 100)}%` }" />
                                         </span>
                                         <span class="w-12 whitespace-nowrap text-right text-xs tabular-nums text-gray-600" v-tooltip="ctrans(':count words', { count: number(person.words) })">{{ compactNumber(person.messages) }}</span>
                                     </li>
