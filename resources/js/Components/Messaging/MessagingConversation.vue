@@ -37,12 +37,13 @@ import DeskMessageEditor, { type DeskPerson } from "@/Components/Messaging/DeskM
 import DeskMessageToolbar, { type DeskToolbarMenuItem } from "@/Components/Messaging/DeskMessageToolbar.vue"
 import { STAFF_MESSAGE_COUNT_SHOWN_FROM, STAFF_MESSAGE_MAX_CHARACTERS, staffMessageCharacters } from "@/Components/Messaging/staffMessageLimit"
 import { useLocaleStore } from "@/Stores/locale"
-import { faLifeRing, faTasks, faCommentDots, faFolder, faBell, faBellSlash } from "@fal"
+import { faLifeRing, faRedo, faSearch, faTasks, faCommentDots, faFolder, faBell, faBellSlash } from "@fal"
 import StaffTeamCrest from "@/Components/Messaging/Team/StaffTeamCrest.vue"
 import { faPhone, faPhoneSlash, faVideo, faDesktop } from "@fal"
 import StaffHelpGrantButton from "@/Components/Messaging/Help/StaffHelpGrantButton.vue"
 import ChatWallpaperButton from "@/Components/Messaging/ChatWallpaperButton.vue"
 import ChatStatsButton from "@/Components/Messaging/ChatStatsButton.vue"
+import ConversationSearch from "@/Components/Messaging/ConversationSearch.vue"
 import ChatInfoDrawer from "@/Components/Messaging/ChatInfoDrawer.vue"
 import { useIsVerbaPhone } from "@/Composables/useVerbaPhone"
 import SendLaterButton from "@/Components/Messaging/SendLaterButton.vue"
@@ -52,6 +53,7 @@ import { errorOf, inAnHour, tomorrowAtNine, useScheduledMessages, useUserTimezon
 import { hasWallpaper, useBubbles, useOwnOnRight, wallpaperStyle } from "@/Components/Messaging/chatWallpaper"
 import VoiceMessage from "@/Components/Messaging/VoiceMessage.vue"
 import VoiceRecorder from "@/Components/Messaging/VoiceRecorder.vue"
+import Button from "@/Components/Elements/Buttons/Button.vue"
 import LoadingIcon from "@/Components/Utils/LoadingIcon.vue"
 
 library.add(faTimes, faChevronDown, faPaperPlane, faChevronLeft, faQuoteLeft, faPaperclip, faSmile, faExpandAlt, faCheck, faCheckDouble, faExclamationCircle, faComments, faCheckCircle, faCircle, faSpinner, faBan, faEye, faEyeSlash, faChevronRight, faLink, faExternalLink, faInfoCircle)
@@ -75,7 +77,7 @@ const emit = defineEmits<{
 
 const store = useStaffMessaging()
 const calls = useStaffCalls()
-library.add(faLifeRing, faPhone, faPhoneSlash, faVideo, faDesktop, faTasks, faCommentDots, faFolder, faBell, faBellSlash)
+library.add(faLifeRing, faRedo, faSearch, faPhone, faPhoneSlash, faVideo, faDesktop, faTasks, faCommentDots, faFolder, faBell, faBellSlash)
 
 const isDesk = computed(() => !!props.desk)
 
@@ -107,8 +109,11 @@ const messages = computed(() => store.messagesByUlid[props.conversation.ulid] ??
 
 const isGroupChat = computed(() => props.conversation.type === "group")
 
-const isLoadingFirstMessages = computed(() => !messages.value.length && (store.loadingMessages[props.conversation.ulid] || store.messagesByUlid[props.conversation.ulid] === undefined))
-const hasNoMessages = computed(() => !messages.value.length && !isLoadingFirstMessages.value)
+const isLoadFailed = computed(() => !!store.failedMessages[props.conversation.ulid] && !store.loadingMessages[props.conversation.ulid] && store.messagesByUlid[props.conversation.ulid] === undefined)
+const isKnownEmpty = computed(() => !props.conversation.last_message_at)
+const retryLoading = () => store.loadMessages(props.conversation.ulid).catch(() => undefined)
+const isLoadingFirstMessages = computed(() => !isLoadFailed.value && !isKnownEmpty.value && !messages.value.length && (store.loadingMessages[props.conversation.ulid] || store.messagesByUlid[props.conversation.ulid] === undefined))
+const hasNoMessages = computed(() => !messages.value.length && !isLoadingFirstMessages.value && !isLoadFailed.value)
 const RUN_GAP_MS = 5 * 60 * 1000
 
 const isSameRun = (previous: StaffMessage | undefined, message: StaffMessage | undefined) =>
@@ -494,8 +499,16 @@ watch(() => props.conversation.ulid, () => {
     hasOpenedFiles.value = false
 })
 
+const isSearchOpen = ref(false)
+const toggleSearch = () => {
+    isSearchOpen.value = !isSearchOpen.value
+    if (isSearchOpen.value) activeTab.value = "messages"
+}
+watch(() => props.conversation.ulid, () => (isSearchOpen.value = false))
+const jumpToResult = (messageId: number) => showMessage({ message_id: messageId })
+
 const MAX_PAGES_TO_FIND = 40
-const showMessage = async (item: SharedItem) => {
+const showMessage = async (item: Pick<SharedItem, "message_id">): Promise<boolean> => {
     activeTab.value = "messages"
     isNearBottom = false
     await nextTick()
@@ -508,10 +521,11 @@ const showMessage = async (item: SharedItem) => {
     }
     const element = find()
     const container = messagesContainer.value
-    if (!element || !container) return
+    if (!element || !container) return false
     container.scrollTop += element.getBoundingClientRect().top - container.getBoundingClientRect().top - (container.clientHeight - element.offsetHeight) / 2
     highlightedMessageId.value = item.message_id
     setTimeout(() => (highlightedMessageId.value === item.message_id ? (highlightedMessageId.value = null) : null), 2500)
+    return true
 }
 const linkedMessageId = Number(new URLSearchParams(window.location.search).get("message"))
 const stopWaitingForLinked = watch(() => messages.value.length, async (count) => {
@@ -999,8 +1013,23 @@ const onReactionPick = (emoji: string) => {
                 @click="activeTab = tab.key as 'messages' | 'files'">
                 <FontAwesomeIcon :icon="tab.icon" fixed-width aria-hidden="true" />{{ tab.label }}
             </button>
+            <button
+                type="button"
+                class="ml-auto inline-flex h-7 items-center gap-1.5 rounded-md px-2 text-[13px] text-[var(--vx-head-muted,#616061)] hover:bg-black/5 hover:text-[var(--vx-head-text,#1d1c1d)]"
+                :aria-label="ctrans('Search in this chat')"
+                :aria-expanded="isSearchOpen"
+                @click="toggleSearch">
+                <FontAwesomeIcon icon="fal fa-search" fixed-width aria-hidden="true" /><span class="max-md:hidden">{{ ctrans("Search") }}</span>
+            </button>
         </div>
         </div>
+
+        <ConversationSearch
+            v-if="isSearchOpen && showsTabs"
+            :key="'search-' + conversation.ulid"
+            :url="route('grp.chat.staff.conversations.search', { staffConversation: conversation.ulid })"
+            :jump="jumpToResult"
+            @close="isSearchOpen = false" />
 
         <FilesAndLinksPanel
             v-if="showsTabs && hasOpenedFiles"
@@ -1012,16 +1041,31 @@ const onReactionPick = (emoji: string) => {
 
         <!-- Messages -->
         <div v-show="activeTab === 'messages'" ref="messagesContainer" class="flex-1 overflow-y-auto py-2" :class="isDesk ? 'text-[#1d1c1d] [scrollbar-color:var(--vx-heat-2,#907390)_transparent] [scrollbar-width:thin]' : 'px-3'" :style="floatsHeader ? undefined : wallpaperStyle(conversation.wallpaper)" @scroll="onScroll">
-            <div v-if="isLoadingFirstMessages" class="space-y-3 py-2" :aria-label="ctrans('Loading…')" aria-busy="true">
+            <div v-if="isLoadFailed" class="flex h-full flex-col items-center justify-center gap-3 px-5 text-center text-sm text-gray-600" role="alert">
+                {{ ctrans("The messages could not be loaded, try again") }}
+                <Button type="tertiary" class="bg-white" :label="ctrans('Retry')" @click="retryLoading">
+                    <template #icon><FontAwesomeIcon icon="fal fa-redo" class="text-[var(--app-accent)]" fixed-width aria-hidden="true" /></template>
+                </Button>
+            </div>
+            <div v-else-if="isLoadingFirstMessages && isDesk" class="space-y-5 px-5 py-2" :aria-label="ctrans('Loading…')" aria-busy="true">
+                <div v-for="row in 5" :key="'desk-skeleton-' + row" class="flex items-start gap-2">
+                    <span class="skeleton h-9 w-9 shrink-0 rounded-lg" />
+                    <div class="min-w-0 flex-1 space-y-2">
+                        <span class="skeleton block h-3 w-28 rounded" />
+                        <span class="skeleton block h-3 max-w-md rounded" :class="row % 2 ? 'w-3/4' : 'w-1/2'" />
+                    </div>
+                </div>
+            </div>
+            <div v-else-if="isLoadingFirstMessages" class="space-y-3 py-2" :aria-label="ctrans('Loading…')" aria-busy="true">
                 <div v-for="(side, row) in ['left', 'right', 'left', 'right']" :key="'message-skeleton-' + row" class="flex items-end gap-2" :class="side === 'right' ? 'justify-end' : 'justify-start'">
-                    <span v-if="side === 'left' && isGroupChat" class="h-7 w-7 shrink-0 animate-pulse rounded-full bg-gray-200" />
-                    <span class="h-9 animate-pulse rounded-lg" :class="[side === 'right' ? 'bg-[--app-accent-soft]' : 'bg-gray-100', row % 2 ? 'w-32' : 'w-48']" />
+                    <span v-if="side === 'left' && isGroupChat" class="skeleton h-7 w-7 shrink-0 rounded-full" />
+                    <span class="skeleton h-9 rounded-lg" :class="row % 2 ? 'w-32' : 'w-48'" />
                 </div>
             </div>
             <div v-else-if="hasNoMessages" class="flex h-full flex-col items-center justify-center gap-1 text-center text-sm text-gray-400">
                 <FontAwesomeIcon icon="fal fa-comments" class="text-2xl text-gray-300" fixed-width aria-hidden="true" />
                 {{ ctrans("No messages yet") }}
-                <span class="text-xs">{{ ctrans("Say hello, or tap a quick reply below") }}</span>
+                <span v-if="!isVerbaPhone" class="text-xs">{{ ctrans("Say hello, or tap a quick reply below") }}</span>
             </div>
             <div
                 v-for="(message, messageIndex) in messages"

@@ -15,6 +15,7 @@ import DeploymentChangeLog from "@/Components/DevOps/DeploymentChangeLog.vue"
 import { useLayoutStore } from "@/Stores/layout"
 import { useLocaleStore } from "@/Stores/locale"
 import "@/Composables/Icon/NavigationImportIcon"
+import { useVerbaFull } from "@/Composables/useVerbaFull"
 import TopBar from "@/Layouts/Grp/TopBar.vue"
 import LeftSideBar from "@/Layouts/Grp/LeftSideBar.vue"
 import RightSideBar from "@/Layouts/Grp/RightSideBar.vue"
@@ -87,6 +88,7 @@ const foldBarsForVerba = (folding: boolean) => {
 onMounted(() => foldBarsForVerba(verbaFoldsBars.value))
 watch(verbaFoldsBars, foldBarsForVerba)
 useVerbaPhone(isVerbaRoute)
+useVerbaFull(isVerbaRoute)
 const isEmbedded = window.self !== window.top
 const sidebarOpen = ref(false)
 useAppAccentVariables(() => layout.app?.theme)

@@ -8,6 +8,7 @@ import { unreadRailNotifications } from '@/Composables/useRailNotifications'
 const Profile = defineAsyncComponent(() => import("@/Pages/Grp/Profile.vue"))
 import WaitingWarehouseList from "@/Layouts/Grp/WaitingWarehouseList.vue"
 import FocusModeButton from "@/Layouts/Grp/FocusModeButton.vue"
+import VerbaFullButton from "@/Layouts/Grp/VerbaFullButton.vue"
 import QuickCallButton from "@/Layouts/Grp/QuickCallButton.vue"
 import VerbaWelcomeDialog from "@/Components/Messaging/VerbaWelcomeDialog.vue"
 import WaitingCrmList from "@/Layouts/Grp/WaitingCrmList.vue"
@@ -94,6 +95,7 @@ const isUserMac = navigator.platform.includes('Mac')
             <VerbaWelcomeDialog class="sm:pl-4" />
             <QuickCallButton class="sm:pl-4" :class="isVerbaRoute && 'max-md:hidden'" />
             <FocusModeButton class="pl-2" />
+            <VerbaFullButton v-if="isVerbaRoute" class="sm:pl-4" />
 
             <!-- Search: AI -->
             <!-- <button v-if="true" @click="showAskBot = !showAskBot" id="ask-bot"

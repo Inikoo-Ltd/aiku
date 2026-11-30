@@ -276,6 +276,43 @@ describe('staff messaging', function () {
         actingAs(User::factory()->create(['group_id' => $this->user->group_id]))->getJson($url())->assertForbidden();
     });
 
+    test('a chat is searched by its words, only by its people and never past the moment they left', function () {
+        Event::fake([\App\Events\StaffMessageSent::class]);
+        fakeActionJobs(\App\Actions\Chat\Staff\TranslateStaffMessage::class);
+        $third        = User::factory()->create(['group_id' => $this->user->group_id]);
+        $conversation = \App\Actions\Chat\Staff\StoreStaffConversation::run($this->user, ['user_ids' => [$this->otherUser->id, $third->id], 'name' => 'Search room']);
+        $word         = 'zebra'.Str::lower(Str::random(8));
+        $send         = fn (string $body) => $conversation->messages()->create(['user_id' => $this->user->id, 'body' => $body]);
+
+        $old     = $send("The {$word} order is packed");
+        $literal = $send("100% {$word}");
+        $send("https://media.example.com/{$word}.gif");
+        $send('nothing to see');
+
+        $url   = fn (string $search) => route('grp.chat.staff.conversations.search', ['staffConversation' => $conversation->ulid, 'q' => $search]);
+        $found = fn (string $search, ?User $as = null) => array_column(actingAs($as ?? $this->user)->getJson($url($search))->assertOk()->json('items'), 'message_id');
+
+        expect($found(Str::upper($word)))->toBe([$literal->id, $old->id])
+            ->and($found('100% '.$word))->toBe([$literal->id])
+            ->and($found('%%'))->toBe([])
+            ->and($found('missing'.$word))->toBe([]);
+
+        $languageId = $this->user->language_id;
+        $translated = $send('palabras');
+        $translated->translations()->create(['language_id' => $languageId, 'body' => "other {$word} text"]);
+        expect($found("other {$word}"))->toBe([$translated->id]);
+
+        $old->update(['created_at' => now()->subHour()]);
+        $conversation->participants()->updateExistingPivot($this->otherUser->id, ['left_at' => now()->subMinutes(30)->format(\App\Models\Chat\StaffConversation::PRECISE_DATE_FORMAT)]);
+        expect($found($word, $this->otherUser))->toBe([$old->id]);
+
+        $literal->delete();
+        expect($found($word))->not->toContain($literal->id);
+
+        actingAs($this->user)->getJson($url('z'))->assertUnprocessable();
+        actingAs(User::factory()->create(['group_id' => $this->user->group_id]))->getJson($url($word))->assertForbidden();
+    });
+
     test('non participant is rejected by the message endpoint', function () {
         Event::fake([\App\Events\StaffMessageSent::class]);
         $stranger     = User::factory()->create(['group_id' => $this->user->group_id]);

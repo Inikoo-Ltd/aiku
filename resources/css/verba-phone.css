@@ -493,4 +493,18 @@
         min-height: 32px !important;
         justify-content: center;
     }
+
+    html.verba-phone .verba-search :is(button, input) {
+        min-height: 40px !important;
+    }
+
+    html.verba-phone .verba-search > :first-child {
+        gap: 0;
+        padding-inline: 0.5rem 0.25rem;
+    }
+
+    html.verba-phone .verba-search > :first-child > button {
+        min-width: 36px;
+        width: 36px;
+    }
 }

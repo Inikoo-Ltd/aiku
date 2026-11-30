@@ -201,6 +201,7 @@ export const useStaffMessaging = defineStore("staff-messaging", {
         conversations: [] as StaffConversation[],
         visitingConversations: [] as StaffConversation[],
         messagesByUlid: {} as Record<string, StaffMessage[]>,
+        failedMessages: {} as Record<string, boolean>,
         notesByUlid: {} as Record<string, ArchivedNote[]>,
         openWindows: [] as WindowState[],
         fullViewUlid: null as string | null,
@@ -445,6 +446,7 @@ export const useStaffMessaging = defineStore("staff-messaging", {
         async loadMessages(ulid: string, beforeId?: number) {
             if (this.loadingMessages[ulid]) return
             this.loadingMessages[ulid] = true
+            this.failedMessages[ulid] = false
 
             const request = axios.get(route("grp.chat.staff.conversations.messages.index", ulid), {
                 params: beforeId ? { before_id: beforeId } : {},
@@ -463,6 +465,9 @@ export const useStaffMessaging = defineStore("staff-messaging", {
                 const current = this.messagesByUlid[ulid] ?? []
                 this.messagesByUlid[ulid] = beforeId ? [...incoming, ...current] : [...incoming, ...current.filter((m) => !!m.client_status)]
                 if (!beforeId) this.cacheChatSoon(ulid)
+            } catch (error) {
+                this.failedMessages[ulid] = true
+                throw error
             } finally {
                 this.loadingMessages[ulid] = false
             }
