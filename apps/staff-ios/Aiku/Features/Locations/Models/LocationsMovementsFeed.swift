@@ -46,7 +46,7 @@ final class LocationsMovementsFeed {
     private(set) var lastPage = 0
     private(set) var isLoading = false
     private(set) var isLoadingMore = false
-    private(set) var loadError: String?
+    private(set) var loadError: LoadProblem?
 
     init(locationID: Int) {
         self.locationID = locationID
@@ -67,7 +67,7 @@ final class LocationsMovementsFeed {
         } catch where error.isCancellation {
             return
         } catch {
-            loadError = error.localizedDescription
+            loadError = LoadProblem(error, error.localizedDescription)
         }
     }
 
@@ -83,7 +83,7 @@ final class LocationsMovementsFeed {
         } catch where error.isCancellation {
             return
         } catch {
-            loadError = error.localizedDescription
+            loadError = LoadProblem(error, error.localizedDescription)
         }
     }
 

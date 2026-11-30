@@ -18,12 +18,12 @@ final class PickingSessionsStore {
     private(set) var page = 0
     private(set) var lastPage = 0
     private(set) var loadingPage: Int?
-    private(set) var loadError: String?
-    private(set) var loadMoreError: String?
+    private(set) var loadError: LoadProblem?
+    private(set) var loadMoreError: LoadProblem?
     private(set) var savedCopyAt: Date?
     private(set) var candidates: [MobileSessionCandidateNote] = []
     private(set) var isLoadingCandidates = false
-    private(set) var candidatesError: String?
+    private(set) var candidatesError: LoadProblem?
     private(set) var isCreating = false
 
     @ObservationIgnored private let service: PickingSessionService
@@ -159,12 +159,12 @@ final class PickingSessionsStore {
             loadingPage = nil
             guard !error.isCancellation else { return }
             if requested == 1 {
-                loadError = PickingSessionErrorText.message(error, offline: "Picking sessions need internet. Check Wi-Fi and try again.")
+                loadError = LoadProblem(error, PickingSessionErrorText.message(error, offline: "Picking sessions need internet. Check Wi-Fi and try again."))
                 if let apiError = error as? APIError, apiError == .offline {
                     showSavedRows(warehouseID: warehouseID)
                 }
             } else {
-                loadMoreError = PickingSessionErrorText.message(error)
+                loadMoreError = LoadProblem(error, PickingSessionErrorText.message(error))
             }
         }
     }
@@ -199,7 +199,7 @@ final class PickingSessionsStore {
             candidates = try await service.candidates(warehouseID)
         } catch where error.isCancellation {
         } catch {
-            candidatesError = PickingSessionErrorText.message(error)
+            candidatesError = LoadProblem(error, PickingSessionErrorText.message(error))
         }
         isLoadingCandidates = false
     }

@@ -7,7 +7,7 @@ final class PickingSessionStore {
     let sessionID: Int
     private(set) var session: MobilePickingSession?
     private(set) var isLoading = false
-    private(set) var loadError: String?
+    private(set) var loadError: LoadProblem?
     private(set) var working: PickingSessionWrite?
     private(set) var currentPickKey: String?
     private(set) var scanTarget: PickingSessionScanTarget?
@@ -16,7 +16,7 @@ final class PickingSessionStore {
     private(set) var scanMisses = 0
     private(set) var trolleyChoices: [MobileSessionTrolley] = []
     private(set) var isLoadingTrolleys = false
-    private(set) var trolleysError: String?
+    private(set) var trolleysError: LoadProblem?
     var event: PickingSessionEvent?
 
     @ObservationIgnored private let service: PickingSessionService
@@ -47,7 +47,7 @@ final class PickingSessionStore {
             apply(try await service.session(sessionID))
         } catch where error.isCancellation {
         } catch {
-            loadError = PickingSessionErrorText.message(error, offline: "This picking session needs internet. Check Wi-Fi and try again.")
+            loadError = LoadProblem(error, PickingSessionErrorText.message(error, offline: "This picking session needs internet. Check Wi-Fi and try again."))
         }
         isLoading = false
     }
@@ -74,7 +74,7 @@ final class PickingSessionStore {
             trolleyChoices = try await service.trolleys(warehouseID, true)
         } catch where error.isCancellation {
         } catch {
-            trolleysError = PickingSessionErrorText.message(error)
+            trolleysError = LoadProblem(error, PickingSessionErrorText.message(error))
         }
         isLoadingTrolleys = false
     }

@@ -347,7 +347,7 @@ struct SearchAPITests {
 
         store.updateQuery("lav")
         await store.searchTask?.value
-        #expect(store.problem == "Search needs internet. Check Wi-Fi and try again.")
+        #expect(store.problem?.message == "Search needs internet. Check Wi-Fi and try again.")
         #expect(!store.isSearching)
         #expect(!store.hasResults)
 

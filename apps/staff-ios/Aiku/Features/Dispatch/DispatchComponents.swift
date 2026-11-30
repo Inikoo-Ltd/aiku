@@ -126,11 +126,11 @@ struct DispatchNote: View {
 
 struct DispatchLoadProblem: View {
     let title: String
-    let message: String
+    let problem: LoadProblem
     let retry: () async -> Void
 
     var body: some View {
-        InlineAlert(title: title, message: message) {
+        InlineAlert(title: title, problem: problem) {
             LinkButton("Try again") {
                 Task { await retry() }
             }
@@ -198,7 +198,7 @@ struct DispatchSessionByReference<Content: View>: View {
     let title: String
     @ViewBuilder let content: (Int) -> Content
     @State private var sessionID: Int?
-    @State private var problem: String?
+    @State private var problem: LoadProblem?
     @State private var isMissing = false
     @State private var warehouseStore = WarehouseStore.shared
     private let store = PickingSessionsStore.shared
@@ -209,7 +209,7 @@ struct DispatchSessionByReference<Content: View>: View {
         } else {
             AppScreen(title: title, kicker: reference) {
                 if let problem {
-                    DispatchLoadProblem(title: "Couldn’t load this picking session", message: problem) { await resolve() }
+                    DispatchLoadProblem(title: "Couldn’t load this picking session", problem: problem) { await resolve() }
                 } else if isMissing {
                     EmptyState(icon: .trolley, title: "Picking session not found")
                 } else {
@@ -238,7 +238,7 @@ struct DispatchSessionByReference<Content: View>: View {
             }
         } catch where error.isCancellation {
         } catch {
-            problem = PickingSessionErrorText.message(error)
+            problem = LoadProblem(error, PickingSessionErrorText.message(error))
         }
     }
 }

@@ -1,6 +1,6 @@
 import Foundation
 
-enum ClockingRoute: Hashable, Sendable {
+enum ClockingRoute: Hashable, Codable, Sendable {
     case clocking
     case timesheets
     case leave

@@ -41,7 +41,7 @@ struct MobileStoredPallet: Decodable, Sendable, Equatable, Identifiable {
     }
 
     let id: Int
-    let reference: String
+    @EmptyWhenNull var reference: String
     var customerReference: String? = nil
     var type: String? = nil
     var typeLabel: String? = nil
@@ -100,7 +100,7 @@ struct MobileStoredItemRow: Decodable, Sendable, Equatable, Identifiable {
     struct PalletLine: Decodable, Sendable, Equatable {
         struct Pallet: Decodable, Sendable, Equatable {
             let id: Int
-            let reference: String
+            @EmptyWhenNull var reference: String
             var customerReference: String? = nil
             var state: String? = nil
             var stateLabel: String? = nil
@@ -139,7 +139,7 @@ struct MobileStoredItemsPage: Decodable, Sendable, Equatable {
 struct MobileStoredItemAudit: Decodable, Sendable, Equatable {
     struct Pallet: Decodable, Sendable, Equatable {
         let id: Int
-        let reference: String
+        @EmptyWhenNull var reference: String
         var customerReference: String? = nil
         var location: MobileStoredPallet.Location? = nil
     }
@@ -246,6 +246,7 @@ struct MobileStoredItemsQuery: Equatable, Sendable {
 enum MobileStoredPalletWrite: Equatable, Sendable {
     case move(MobilePalletBookInBody)
     case incident(MobilePalletIncidentBody)
+    case backToStoring
 }
 
 enum MobileStoredItemAuditWrite: Equatable, Sendable {
@@ -268,6 +269,7 @@ extension Endpoint {
         switch write {
         case .move(let body): return .jsonBody("\(base)/move", method: .post, body)
         case .incident(let body): return .jsonBody("\(base)/incident", method: .post, body)
+        case .backToStoring: return .jsonBody("\(base)/back-to-storing", method: .post, MobileEmptyBody())
         }
     }
 

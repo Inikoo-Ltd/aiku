@@ -15,7 +15,7 @@ struct ClockingTimesheetsView: View {
             ClockingSectionTabs(current: .timesheets) { isAdjusting = true }
         } content: {
             if let error = store.loadError {
-                InlineAlert(tone: .danger, title: "Couldn’t load timesheets", message: error) {
+                InlineAlert(tone: .danger, title: "Couldn’t load timesheets", problem: error) {
                     LinkButton("Try again", size: 13) { Task { await store.load() } }
                 }
                 if let updatedAt = store.lastUpdated {

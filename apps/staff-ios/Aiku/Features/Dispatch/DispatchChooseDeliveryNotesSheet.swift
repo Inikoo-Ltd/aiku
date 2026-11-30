@@ -17,7 +17,7 @@ struct DispatchChooseDeliveryNotesSheet: View {
     var body: some View {
         SheetScaffold(title: title, subtitle: "Only delivery notes waiting to be picked, outside any picking session, can be chosen") {
             if let error = store.candidatesError {
-                DispatchLoadProblem(title: "Couldn’t load the delivery notes", message: error) { await store.loadCandidates() }
+                DispatchLoadProblem(title: "Couldn’t load the delivery notes", problem: error) { await store.loadCandidates() }
             } else if store.isLoadingCandidates && store.candidates.isEmpty {
                 DispatchSkeletonList(rows: 3)
             } else if store.candidates.isEmpty {

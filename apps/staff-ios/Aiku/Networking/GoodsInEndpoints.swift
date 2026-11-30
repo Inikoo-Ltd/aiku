@@ -952,7 +952,7 @@ struct MobileReturnWriteResult: Decodable, Sendable, Equatable {
     var result: MobileGoodsInResult? = nil
 }
 
-enum GoodsInDeliveryStateFilter: String, CaseIterable, Hashable, Sendable {
+enum GoodsInDeliveryStateFilter: String, CaseIterable, Codable, Hashable, Sendable {
     case active
     case dispatched
     case received
@@ -964,19 +964,19 @@ enum GoodsInDeliveryStateFilter: String, CaseIterable, Hashable, Sendable {
     case cancelled
 }
 
-enum GoodsInDeliverySource: String, CaseIterable, Hashable, Sendable {
+enum GoodsInDeliverySource: String, CaseIterable, Codable, Hashable, Sendable {
     case suppliers
     case agents
     case partners
 }
 
-enum GoodsInDispatchedBucket: String, CaseIterable, Hashable, Sendable {
+enum GoodsInDispatchedBucket: String, CaseIterable, Codable, Hashable, Sendable {
     case today
     case week
     case older
 }
 
-enum GoodsInDeliverySort: String, CaseIterable, Hashable, Sendable {
+enum GoodsInDeliverySort: String, CaseIterable, Codable, Hashable, Sendable {
     case newest = "-date"
     case oldest = "date"
     case reference
@@ -1010,7 +1010,7 @@ struct MobileStockDeliveriesQuery: Hashable, Sendable {
     }
 }
 
-enum GoodsInReturnStateFilter: String, CaseIterable, Hashable, Sendable {
+enum GoodsInReturnStateFilter: String, CaseIterable, Codable, Hashable, Sendable {
     case all
     case toProcess = "to_process"
     case received
@@ -1139,6 +1139,7 @@ struct MobileAddableItems: Decodable, Sendable {
 enum GoodsInDeliveryWrite: Hashable, Sendable {
     case receive
     case unreceive
+    case cancel
     case checkAll
     case addItem(itemID: Int, skoQuantity: Double)
     case check(itemID: Int, skoQuantity: Double)
@@ -1162,6 +1163,7 @@ enum GoodsInDeliveryWrite: Hashable, Sendable {
         switch self {
         case .receive: "receive"
         case .unreceive: "unreceive"
+        case .cancel: "cancel"
         case .checkAll: "check-all"
         case .addItem: "items"
         case .check(let itemID, _): "items/\(itemID)/check"
@@ -1173,7 +1175,7 @@ enum GoodsInDeliveryWrite: Hashable, Sendable {
 
     var body: [String: GoodsInJSONValue] {
         switch self {
-        case .receive, .unreceive, .checkAll:
+        case .receive, .unreceive, .cancel, .checkAll:
             return [:]
         case let .addItem(itemID, skoQuantity):
             return ["item_id": .int(itemID), "sko_quantity": .number(skoQuantity)]

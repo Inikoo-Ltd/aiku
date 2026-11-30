@@ -7,6 +7,7 @@ struct ClockingErrorScreen<Extra: View, Actions: View>: View {
     let icon: SystemStateIcon
     let title: String
     let message: String
+    let code: ErrorCode
     @ViewBuilder var extra: Extra
     @ViewBuilder var actions: (_ backToClocking: @escaping (ClockingPendingAction?) -> Void) -> Actions
 
@@ -16,6 +17,7 @@ struct ClockingErrorScreen<Extra: View, Actions: View>: View {
         } body: {
             SystemStateBody(icon: icon, title: L10n.text(title), message: Text(L10n.text(message)), spacing: 14) {
                 extra
+                ErrorHelp(code: code, alignment: .center)
             }
         } actions: {
             actions(backToClocking)
@@ -40,7 +42,8 @@ struct ClockingQrInvalidView: View {
             kicker: "Clocking · QR Code",
             icon: SystemStateIcon(icon: .qrCode, foreground: AikuColor.danger, background: AikuColor.dangerSoft, size: 72, glyph: 34),
             title: "Failed Scan QR",
-            message: "The code you scanned was not accepted. The message below comes from Aiku."
+            message: "The code you scanned was not accepted. The message below comes from Aiku.",
+            code: .clockingQrInvalid
         ) {
             Card {
                 detailRow("Message", store.rejection.message)
@@ -77,7 +80,8 @@ struct ClockingLocationBlockedView: View {
             kicker: "Clocking · QR Code",
             icon: SystemStateIcon(icon: .pin, foreground: AikuColor.warn, background: AikuColor.warnSoft, size: 72, glyph: 34),
             title: "Location blocked",
-            message: "Please enable location permission in your phone settings. You can still open the camera and scan the machine."
+            message: "Please enable location permission in your phone settings. You can still open the camera and scan the machine.",
+            code: .clockingLocationNeeded
         ) {
             EmptyView()
         } actions: { back in
@@ -94,7 +98,8 @@ struct ClockingNoPinView: View {
             kicker: "Clocking · PIN",
             icon: SystemStateIcon(icon: .hash, foreground: AikuColor.text3, background: AikuColor.surface, size: 72, glyph: 34),
             title: "No PIN yet",
-            message: "No PIN has been generated for you yet. Please contact HR."
+            message: "No PIN has been generated for you yet. Please contact HR.",
+            code: .clockingNoPin
         ) {
             Card {
                 KeyValueRow("Barcode", "Same message when no barcode exists")
@@ -115,7 +120,8 @@ struct ClockingNoConnectionView: View {
             kicker: "Clocking · QR Code",
             icon: SystemStateIcon(icon: .wifi, foreground: AikuColor.warn, background: AikuColor.warnSoft, size: 72, glyph: 34),
             title: "No connection",
-            message: "Aiku checks the machine’s QR code when you scan, so clocking needs a connection. Nothing was saved."
+            message: "Aiku checks the machine’s QR code when you scan, so clocking needs a connection. Nothing was saved.",
+            code: .unreachable
         ) {
             EmptyView()
         } actions: { back in

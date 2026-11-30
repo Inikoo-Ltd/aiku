@@ -1,5 +1,24 @@
 import Foundation
 
+@propertyWrapper
+struct EmptyWhenNull: Decodable, Sendable, Equatable {
+    var wrappedValue: String
+
+    init(wrappedValue: String = "") {
+        self.wrappedValue = wrappedValue
+    }
+
+    init(from decoder: Decoder) throws {
+        wrappedValue = try String(from: decoder)
+    }
+}
+
+extension KeyedDecodingContainer {
+    func decode(_ type: EmptyWhenNull.Type, forKey key: Key) throws -> EmptyWhenNull {
+        try decodeIfPresent(type, forKey: key) ?? EmptyWhenNull()
+    }
+}
+
 struct MobileFulfilmentAction: Decodable, Sendable, Equatable {
     let key: String
     let label: String
@@ -69,7 +88,7 @@ struct MobileDeliveryPallet: Decodable, Sendable, Equatable {
     }
 
     let id: Int
-    let reference: String
+    @EmptyWhenNull var reference: String
     var customerReference: String? = nil
     var type: String? = nil
     var typeLabel: String? = nil
@@ -167,12 +186,13 @@ enum MobilePalletDeliveryWrite: Equatable, Sendable {
     case finishBooking
     case bookIn(palletID: Int, body: MobilePalletBookInBody)
     case notReceived(palletID: Int)
+    case notReceivedRemaining
     case undoNotReceived(palletID: Int)
 
     var palletID: Int? {
         switch self {
         case .bookIn(let id, _), .notReceived(let id), .undoNotReceived(let id): id
-        case .receive, .startBooking, .finishBooking: nil
+        case .receive, .startBooking, .finishBooking, .notReceivedRemaining: nil
         }
     }
 }
@@ -198,6 +218,7 @@ extension Endpoint {
         case .finishBooking: return .jsonBody("\(base)/pallet-deliveries/\(deliveryID)/finish-booking", method: .post, MobileEmptyBody())
         case .bookIn(let palletID, let body): return .jsonBody("\(base)/pallets/\(palletID)/book-in", method: .post, body)
         case .notReceived(let palletID): return .jsonBody("\(base)/pallets/\(palletID)/not-received", method: .post, MobileEmptyBody())
+        case .notReceivedRemaining: return .jsonBody("\(base)/pallet-deliveries/\(deliveryID)/not-received", method: .post, MobileEmptyBody())
         case .undoNotReceived(let palletID): return .jsonBody("\(base)/pallets/\(palletID)/undo-not-received", method: .post, MobileEmptyBody())
         }
     }

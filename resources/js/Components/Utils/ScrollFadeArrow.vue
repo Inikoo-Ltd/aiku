@@ -14,7 +14,7 @@
         <ScrollFadeArrow direction="right" :visible="canScrollRight" @click="scrollBy(1)" />
     For a tall box that scrolls vertically use direction="up" / "down" with canScrollUp,
     canScrollDown and scrollVerticallyBy from the same composable.
-    tone="gray" for strips on a gray-50 background (the top bar), rounded for rounded boxes,
+    tone="gray" for strips on a gray-50 background (the top bar), tone="verba" on the tinted Verba chat header, rounded for rounded boxes,
     wrapperClass for breakpoints (e.g. sm:hidden) and iconClass to keep the chevron in view on
     tall strips (e.g. "sticky top-24 bottom-24" on tables). Use this rather than a new arrow so
     every scrolling strip looks and behaves the same.
@@ -29,7 +29,7 @@ import { ctrans } from "@/Composables/useTrans"
 const props = withDefaults(defineProps<{
     direction: "left" | "right" | "up" | "down"
     visible: boolean
-    tone?: "white" | "gray"
+    tone?: "white" | "gray" | "verba"
     rounded?: boolean
     wrapperClass?: string
     iconClass?: string
@@ -135,37 +135,41 @@ const ariaLabel = computed(() => ({
     down: ctrans("Scroll down"),
 })[props.direction])
 
+const TONES = {
+    white: { solid: "bg-white", line: "border-gray-200 text-gray-500 hover:text-gray-800", fade: "from-white", top: "border-t-white", bottom: "border-b-white", left: "border-l-white", right: "border-r-white" },
+    gray: { solid: "bg-gray-50", line: "border-gray-200 text-gray-500 hover:text-gray-800", fade: "from-gray-50", top: "border-t-gray-50", bottom: "border-b-gray-50", left: "border-l-gray-50", right: "border-r-gray-50" },
+    verba: {
+        solid: "bg-[var(--vx-head-bg,#ffffff)]",
+        line: "border-[color:var(--vx-head-line,#e5e7eb)] text-[color:var(--vx-head-muted,#6b7280)] hover:text-[color:var(--vx-head-text,#1f2937)]",
+        fade: "from-[var(--vx-head-bg,#ffffff)]",
+        top: "border-t-[color:var(--vx-head-bg,#ffffff)]",
+        bottom: "border-b-[color:var(--vx-head-bg,#ffffff)]",
+        left: "border-l-[color:var(--vx-head-bg,#ffffff)]",
+        right: "border-r-[color:var(--vx-head-bg,#ffffff)]",
+    },
+}
+
+const toneClasses = computed(() => TONES[props.tone])
+
 const verticalSolidClass = computed(() => [
-    props.tone === "gray" ? "bg-gray-50" : "bg-white",
+    toneClasses.value.solid,
+    toneClasses.value.line,
     "border-y",
-    isUp.value
-        ? (props.tone === "gray" ? "border-t-gray-50" : "border-t-white")
-        : (props.tone === "gray" ? "border-b-gray-50" : "border-b-white"),
+    isUp.value ? toneClasses.value.top : toneClasses.value.bottom,
     props.rounded ? (isUp.value ? "rounded-t" : "rounded-b") : "",
 ])
 
-const verticalFadeClass = computed(() => {
-    const from = props.tone === "gray" ? "from-gray-50" : "from-white"
-
-    return isUp.value ? `bg-gradient-to-b ${from}` : `bg-gradient-to-t ${from}`
-})
+const verticalFadeClass = computed(() => [isUp.value ? "bg-gradient-to-b" : "bg-gradient-to-t", toneClasses.value.fade])
 
 const solidClass = computed(() => [
-    props.tone === "gray" ? "bg-gray-50" : "bg-white",
+    toneClasses.value.solid,
+    toneClasses.value.line,
     "border-x",
-    isLeft.value
-        ? (props.tone === "gray" ? "border-l-gray-50" : "border-l-white")
-        : (props.tone === "gray" ? "border-r-gray-50" : "border-r-white"),
+    isLeft.value ? toneClasses.value.left : toneClasses.value.right,
     props.rounded ? (isLeft.value ? "rounded-l" : "rounded-r") : "",
 ])
 
-const fadeClass = computed(() => {
-    if (props.tone === "gray") {
-        return isLeft.value ? "bg-gradient-to-r from-gray-50" : "bg-gradient-to-l from-gray-50"
-    }
-
-    return isLeft.value ? "bg-gradient-to-r from-white" : "bg-gradient-to-l from-white"
-})
+const fadeClass = computed(() => [isLeft.value ? "bg-gradient-to-r" : "bg-gradient-to-l", toneClasses.value.fade])
 </script>
 
 <template>
@@ -182,7 +186,7 @@ const fadeClass = computed(() => {
             :class="[isUp ? '-top-px' : '-bottom-px flex-col-reverse', wrapperClass]">
             <button
                 type="button"
-                class="pointer-events-auto flex h-7 items-center justify-center border-gray-200 text-gray-500 transition-colors hover:text-gray-800"
+                class="pointer-events-auto flex h-7 items-center justify-center transition-colors"
                 :class="verticalSolidClass"
                 :aria-label="ariaLabel"
                 @click="emit('click')">
@@ -199,7 +203,7 @@ const fadeClass = computed(() => {
             :class="[isLeft ? '-left-px' : '-right-px flex-row-reverse', wrapperClass]">
             <button
                 type="button"
-                class="pointer-events-auto flex w-7 items-center justify-center border-gray-200 text-gray-500 transition-colors hover:text-gray-800"
+                class="pointer-events-auto flex w-7 items-center justify-center transition-colors"
                 :class="solidClass"
                 :aria-label="isLeft ? ctrans('Scroll left') : ctrans('Scroll right')"
                 @click="emit('click')">

@@ -85,7 +85,7 @@ struct ShellScanTarget: Hashable, Sendable {
 enum ShellScanOutcome: Hashable, Sendable {
     case found(ShellScanTarget)
     case notFound(code: String)
-    case failed(code: String, message: String)
+    case failed(code: String, problem: LoadProblem)
     case needsWarehouse
     case sessionExpired
 }
@@ -237,7 +237,7 @@ final class ShellScanLookup {
         } catch where error.isCancellation {
             return nil
         } catch {
-            result = .failed(code: code, message: ShellScanCatalog.problem(error))
+            result = .failed(code: code, problem: LoadProblem(error, ShellScanCatalog.problem(error)))
         }
         outcome = result
         return result

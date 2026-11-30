@@ -22,7 +22,7 @@ struct MyWorkView: View {
                 EmptyState(icon: .work, title: "Choose a warehouse", message: "Your work is listed per warehouse.")
             } else {
                 if let message = feed.loadError {
-                    InlineAlert(title: "Couldn’t load your work", message: message)
+                    InlineAlert(title: "Couldn’t load your work", problem: message)
                     AikuButton("Try again", kind: .secondary) {
                         Task { await reload() }
                     }

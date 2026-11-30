@@ -1,6 +1,6 @@
 import Foundation
 
-enum ShellLink: Hashable, Sendable {
+enum ShellLink: Hashable, Codable, Sendable {
     case shell(ShellRoute)
     case system(SystemRoute)
     case inventory(InventoryRoute)

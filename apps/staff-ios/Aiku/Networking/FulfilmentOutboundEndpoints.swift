@@ -169,8 +169,28 @@ struct MobileReturnShipment: Decodable, Sendable, Equatable, Identifiable {
 }
 
 struct MobileReturnParcel: Decodable, Sendable, Equatable {
-    var weight: Double = 0
+    var weight: Double? = nil
     var dimensions: [Double] = []
+}
+
+struct MobileReturnLeaving: Decodable, Sendable, Equatable {
+    var deliveryAddress: [String]? = nil
+    var canSetCollection = false
+    var canSetShipment = false
+
+    var canChange: Bool { canSetCollection || canSetShipment }
+    var addressText: String { (deliveryAddress ?? []).filter { !$0.isEmpty }.joined(separator: ", ") }
+}
+
+struct MobileReturnAddress: Decodable, Sendable, Equatable, Identifiable {
+    let id: Int
+    let lines: [String]
+    let isDefaultDelivery: Bool
+    let isSelected: Bool
+}
+
+struct MobileReturnAddresses: Decodable, Sendable, Equatable {
+    let data: [MobileReturnAddress]
 }
 
 struct MobilePalletReturnDetail: Decodable, Sendable, Equatable {
@@ -217,7 +237,9 @@ struct MobilePalletReturnDetail: Decodable, Sendable, Equatable {
     var dispatchBlocked: String? = nil
     var canScan: Bool = false
     var availableActions: [MobileFulfilmentAction] = []
+    var leaving: MobileReturnLeaving? = nil
 
+    var howItLeaves: MobileReturnLeaving { leaving ?? MobileReturnLeaving() }
     var isItems: Bool { typeGroup == "items" }
     func action(_ key: String) -> MobileFulfilmentAction? { availableActions.first { $0.key == key && $0.disabledReason == nil } }
     var hasLineActions: Bool { pallets.contains { $0.hasActions } || storedItems.contains { $0.lines.contains { $0.hasActions } } }
@@ -263,6 +285,12 @@ enum MobilePalletReturnWrite: Equatable, Sendable {
     case addShipment(shipperID: Int, tracking: String?)
     case deleteShipment(id: Int)
     case printLabel(shipmentID: Int)
+    case setLeaving(collection: Bool, addressID: Int?)
+}
+
+private struct LeavingBody: Encodable, Sendable {
+    let collection: Bool
+    var addressId: Int?
 }
 
 private struct PickBody: Encodable, Sendable {
@@ -331,6 +359,10 @@ extension Endpoint {
         Endpoint(path: "mobile/warehouses/\(warehouseID)/pallet-returns/\(id)/shippers")
     }
 
+    static func mobilePalletReturnAddresses(warehouseID: Int, id: Int) -> Endpoint {
+        Endpoint(path: "mobile/warehouses/\(warehouseID)/pallet-returns/\(id)/addresses")
+    }
+
     static func mobilePalletReturnLabel(warehouseID: Int, id: Int, shipmentID: Int) -> Endpoint {
         Endpoint(path: "mobile/warehouses/\(warehouseID)/pallet-returns/\(id)/shipments/\(shipmentID)/label")
     }
@@ -358,6 +390,8 @@ extension Endpoint {
             return .jsonBody("\(base)/shipments", method: .post, ShipmentBody(shipperId: shipperID, tracking: tracking))
         case .deleteShipment(let shipmentID): return Endpoint(path: "\(base)/shipments/\(shipmentID)", method: .delete)
         case .printLabel(let shipmentID): return .jsonBody("\(base)/shipments/\(shipmentID)/print-label", method: .post, MobileEmptyBody())
+        case .setLeaving(let collection, let addressID):
+            return .jsonBody("\(base)/leaving", method: .post, LeavingBody(collection: collection, addressId: collection ? nil : addressID))
         }
     }
 }
@@ -373,6 +407,10 @@ extension APIClient {
 
     func fetchPalletReturnShippers(warehouseID: Int, id: Int) async throws -> GoodsOutShippersDTO {
         try await send(.mobilePalletReturnShippers(warehouseID: warehouseID, id: id), as: GoodsOutShippersDTO.self)
+    }
+
+    func fetchPalletReturnAddresses(warehouseID: Int, id: Int) async throws -> [MobileReturnAddress] {
+        try await send(.mobilePalletReturnAddresses(warehouseID: warehouseID, id: id), as: MobileReturnAddresses.self).data
     }
 
     func downloadPalletReturnLabel(warehouseID: Int, id: Int, shipmentID: Int) async throws -> Data {

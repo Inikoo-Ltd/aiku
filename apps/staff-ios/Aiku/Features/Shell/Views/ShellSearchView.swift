@@ -56,7 +56,7 @@ struct ShellSearchView: View {
                 LinkButton("Choose warehouse") { isChoosingWarehouse = true }
             }
         } else if let problem = store.problem {
-            InlineAlert(title: "Couldn’t search", message: problem) {
+            InlineAlert(title: "Couldn’t search", problem: problem) {
                 LinkButton("Try again") { store.retry() }
             }
         } else if store.needle.isEmpty {
@@ -141,7 +141,7 @@ struct ShellSearchView: View {
             }
         }
         if let moreProblem = store.moreProblem {
-            InlineAlert(title: "Couldn’t load more results", message: moreProblem) {
+            InlineAlert(title: "Couldn’t load more results", problem: moreProblem) {
                 LinkButton("Try again") { store.retry() }
             }
         }

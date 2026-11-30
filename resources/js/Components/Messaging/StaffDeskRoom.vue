@@ -8,12 +8,12 @@
 import { computed, ref, watch } from "vue"
 import axios from "axios"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
-import { faChevronRight } from "@far"
 import { formatDistanceToNowStrict } from "date-fns"
 import Image from "@/Common/Components/Image.vue"
 import LoadingIcon from "@/Components/Utils/LoadingIcon.vue"
 import type { SharedItem } from "@/Components/Messaging/FilesAndLinksPanel.vue"
 import { ctrans } from "@/Composables/useTrans"
+import { useVerbaRoom } from "@/Composables/useVerbaRoom"
 
 type Member = { id: number; name: string; avatar?: object | null }
 
@@ -26,13 +26,8 @@ const props = defineProps<{
 }>()
 
 const FILES_SHOWN = 5
-const COLLAPSED_KEY = "verba-desk-room-collapsed"
 
-const isCollapsed = ref(localStorage.getItem(COLLAPSED_KEY) === "1")
-const toggle = () => {
-    isCollapsed.value = !isCollapsed.value
-    localStorage.setItem(COLLAPSED_KEY, isCollapsed.value ? "1" : "0")
-}
+const { isRoomCollapsed } = useVerbaRoom("desk")
 
 const week = ref<{ messages: number; people: number } | null>(null)
 const latestFiles = ref<SharedItem[]>([])
@@ -64,17 +59,8 @@ const iconOf = (item: SharedItem) => item.kind === "link" ? "fal fa-link" : item
 </script>
 
 <template>
-    <div class="relative hidden shrink-0 lg:flex">
-        <button
-            type="button"
-            class="absolute left-0 top-[calc(50dvh-2.5rem)] z-10 flex aspect-square w-5 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-gray-300 bg-white text-gray-500 hover:text-gray-800"
-            :aria-label="isCollapsed ? ctrans('Show the side panel') : ctrans('Hide the side panel')"
-            v-tooltip="isCollapsed ? ctrans('Show the side panel') : ctrans('Hide the side panel')"
-            :aria-expanded="!isCollapsed"
-            @click="toggle">
-            <FontAwesomeIcon :icon="faChevronRight" class="h-[10px] leading-none transition-transform duration-300" :class="isCollapsed && 'rotate-180'" fixed-width aria-hidden="true" />
-        </button>
-        <aside v-show="!isCollapsed" class="flex w-72 flex-col overflow-y-auto border-l border-gray-200 bg-white text-sm" :aria-label="ctrans('V·Desk details')">
+    <div class="hidden shrink-0 lg:flex">
+        <aside v-show="!isRoomCollapsed" class="flex w-72 flex-col overflow-y-auto border-l border-gray-200 bg-white text-sm" :aria-label="ctrans('V·Desk details')">
             <div class="border-b border-gray-100 px-4 py-5 text-center font-semibold text-gray-900">{{ conversation.name }}</div>
 
             <div v-if="!week" class="flex justify-center py-6"><LoadingIcon /></div>

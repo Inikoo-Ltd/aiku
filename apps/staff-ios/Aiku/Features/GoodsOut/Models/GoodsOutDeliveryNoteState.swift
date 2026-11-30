@@ -1,6 +1,6 @@
 import Foundation
 
-enum GoodsOutDeliveryNoteState: String, CaseIterable, Hashable, Sendable {
+enum GoodsOutDeliveryNoteState: String, CaseIterable, Codable, Hashable, Sendable {
     case todo
     case picking
     case picked

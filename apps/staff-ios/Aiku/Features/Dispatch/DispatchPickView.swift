@@ -20,7 +20,7 @@ struct DispatchPickView: View {
             } else {
                 AppScreen(title: "Pick by location", kicker: "Picking session") {
                     if let problem = store.loadError {
-                        DispatchLoadProblem(title: "Couldn’t load this picking session", message: problem) { await store.load() }
+                        DispatchLoadProblem(title: "Couldn’t load this picking session", problem: problem) { await store.load() }
                     } else {
                         DispatchSkeletonList(rows: 2)
                         DispatchSkeletonList(rows: 4)
@@ -50,7 +50,7 @@ struct DispatchPickView: View {
             title: "Pick by location",
             kicker: [item.reference, item.stateTitle, PickingSessionFormat.pickedProgress(item.pickingPercentage)].joined(separator: PickingSessionFormat.separator)) {
             if let problem = store.loadError {
-                DispatchLoadProblem(title: "Couldn’t refresh this picking session", message: problem) { await store.load() }
+                DispatchLoadProblem(title: "Couldn’t refresh this picking session", problem: problem) { await store.load() }
             }
             if let current = store.currentPick {
                 if !canScan {

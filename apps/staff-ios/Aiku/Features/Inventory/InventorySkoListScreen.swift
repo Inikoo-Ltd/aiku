@@ -157,7 +157,7 @@ struct InventorySkoListScreen: View {
     @ViewBuilder
     private var liveList: some View {
         if let message = feed.loadError {
-            InventoryLoadAlert(title: "Couldn’t load the SKOs", message: message) {
+            InventoryLoadAlert(title: "Couldn’t load the SKOs", problem: message) {
                 Task {
                     if let request { await feed.reload(request) }
                 }

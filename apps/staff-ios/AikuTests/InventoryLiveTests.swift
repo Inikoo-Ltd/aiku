@@ -69,7 +69,7 @@ struct InventoryLiveTests {
         await feed.load(warehouseID: 4)
 
         #expect(feed.summary == nil)
-        #expect(feed.loadError == "You need an internet connection to do this. Check the connection and try again.")
+        #expect(feed.loadError?.message == "You need an internet connection to do this. Check the connection and try again.")
     }
 
     @Test func skoListSendsBucketFamilySortAndSearch() throws {

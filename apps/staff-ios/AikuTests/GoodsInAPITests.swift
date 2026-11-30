@@ -61,6 +61,7 @@ struct GoodsInAPITests {
         "mobile/warehouses/1/stock-deliveries/36604/items/177817/place": #"{"data":"# + detail + #","result":{"status":"done","message":"Placed"}}"#,
         "mobile/warehouses/1/stock-deliveries/36604/items/177817/place-all": #"{"data":"# + detail + #","result":{"status":"done","message":"Placed"}}"#,
         "mobile/warehouses/1/stock-deliveries/36604/check-all": #"{"data":"# + detail + #","result":{"status":"done","message":"1 item checked as expected."}}"#,
+        "mobile/warehouses/1/stock-deliveries/36604/cancel": #"{"data":"# + detail.replacingOccurrences(of: #""state":"received","state_label":"Received","supplier":{"type""#, with: #""state":"cancelled","state_label":"Cancelled","supplier":{"type""#) + #","result":{"status":"done","message":"Stock delivery cancelled."}}"#,
         "mobile/warehouses/1/stock-deliveries/36604/checklist": #"{"data":"# + detail + #","result":{"status":"done","message":"Check failed"}}"#,
         "mobile/warehouses/1/stock-deliveries/36604/addable-items": #"{"data":[{"id":901,"field":"org_supplier_product_id","code":"SUP-9","name":"Lavender oil","sko":{"id":4242,"code":"LAV-01","name":"Lavender Oil 10ml","packed_in":"6"}},{"id":902,"field":"org_supplier_product_id","code":"LAV-02","name":null,"sko":{"id":4243,"code":"LAV-02"}}]}"#,
         "mobile/warehouses/1/stock-deliveries/36604/items": #"{"data":"# + detail + #","result":{"status":"done","message":"LAV-01 added as an extra item."}}"#,
@@ -208,6 +209,17 @@ struct GoodsInAPITests {
         #expect(feed.delivery?.item(177817)?.skoChecked == nil)
     }
 
+    @Test func cancellingShowsTheCancelledDelivery() async throws {
+        let (feed, transport) = await loadedDelivery()
+
+        await feed.cancel()
+
+        #expect(transport.requests.last?.httpMethod == "POST")
+        #expect(transport.requests.last?.url?.path.hasSuffix("/stock-deliveries/36604/cancel") == true)
+        #expect(feed.delivery?.state == GoodsInDeliveryStateKey.cancelled)
+        #expect(feed.lastWrite == .cancel)
+    }
+
     @Test func aServerErrorIsReportedNotHidden() async throws {
         let (feed, transport) = await loadedDelivery()
         transport.fail("mobile/warehouses/1/stock-deliveries/36604/check-all", status: 500)
@@ -350,7 +362,7 @@ struct GoodsInAPITests {
         await feed.loadAddable(search: nil, orgStockID: nil)
 
         #expect(feed.addable.items.isEmpty)
-        #expect(feed.addable.problem == "Items can only be added while the delivery is being booked in")
+        #expect(feed.addable.problem?.message == "Items can only be added while the delivery is being booked in")
         #expect(!feed.addable.isLoading)
     }
 

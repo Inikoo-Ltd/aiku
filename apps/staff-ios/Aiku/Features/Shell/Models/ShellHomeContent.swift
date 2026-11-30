@@ -66,7 +66,7 @@ enum ShellHomeContent {
 
     @MainActor
     static func conflictsText(needsYou: Int) -> String {
-        needsYou > 0 ? L10n.format("%lld need you", needsYou) : L10n.text("Nothing needs you")
+        L10n.format("%lld need you", needsYou)
     }
 
     @MainActor

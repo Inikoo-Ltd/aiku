@@ -58,7 +58,7 @@ struct GoodsInAddExtraItemSheet: View {
     @ViewBuilder
     private var choices: some View {
         if let message = addable.problem {
-            GoodsOutLoadProblem(title: "Couldn’t load the products you can add", message: message) {
+            GoodsOutLoadProblem(title: "Couldn’t load the products you can add", problem: message) {
                 Task { await load() }
             }
         } else if addable.isLoading, addable.items.isEmpty {

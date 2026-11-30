@@ -304,7 +304,7 @@ final class InventoryDashboardFeed {
 
     private(set) var summary: InventoryDashboardSummary?
     private(set) var isLoading = false
-    private(set) var loadError: String?
+    private(set) var loadError: LoadProblem?
     private(set) var loadedWarehouseID: Int?
     @ObservationIgnored private let service: InventoryService
 
@@ -325,7 +325,7 @@ final class InventoryDashboardFeed {
         } catch where error.isCancellation {
             return
         } catch {
-            loadError = InventoryLive.message(for: error)
+            loadError = LoadProblem(error, InventoryLive.message(for: error))
         }
     }
 }
@@ -363,7 +363,7 @@ final class InventorySkoListFeed {
     private(set) var lastPage = 0
     private(set) var isLoading = false
     private(set) var isLoadingMore = false
-    private(set) var loadError: String?
+    private(set) var loadError: LoadProblem?
     private(set) var loadedRequest: InventorySkoListRequest?
     private(set) var familyOptions: [InventoryFamilyOption]?
     private(set) var filterOptions: MobileOrgStocksPage.FilterOptions?
@@ -389,7 +389,7 @@ final class InventorySkoListFeed {
         } catch where error.isCancellation {
             return
         } catch {
-            loadError = InventoryLive.message(for: error)
+            loadError = LoadProblem(error, InventoryLive.message(for: error))
         }
     }
 
@@ -406,7 +406,7 @@ final class InventorySkoListFeed {
         } catch where error.isCancellation {
             return
         } catch {
-            loadError = InventoryLive.message(for: error)
+            loadError = LoadProblem(error, InventoryLive.message(for: error))
         }
     }
 
@@ -468,7 +468,7 @@ final class InventorySkoFeed {
     private(set) var copyAt: Date?
     private(set) var isLoading = false
     private(set) var isNotFound = false
-    private(set) var loadError: String?
+    private(set) var loadError: LoadProblem?
     private(set) var reasons: MobileStockMovementReasons?
     private(set) var reasonsError: String?
     @ObservationIgnored private let service: InventoryService
@@ -527,14 +527,14 @@ final class InventorySkoFeed {
             isNotFound = true
         } catch APIError.offline {
             guard let copy = offlineQueue?.copy(MobileOrgStockDetail.self) else {
-                loadError = InventoryLive.message(for: APIError.offline)
+                loadError = LoadProblem(APIError.offline, InventoryLive.message(for: APIError.offline))
                 return
             }
             apply(copy.value)
             copyAt = copy.downloadedAt
             loadError = nil
         } catch {
-            loadError = InventoryLive.message(for: error)
+            loadError = LoadProblem(error, InventoryLive.message(for: error))
         }
     }
 
@@ -709,7 +709,7 @@ final class InventoryMovementsFeed {
     private(set) var isLoading = false
     private(set) var isLoadingMore = false
     private(set) var isNotFound = false
-    private(set) var loadError: String?
+    private(set) var loadError: LoadProblem?
     private(set) var loadedFilter: InventoryHistoryFilter?
     @ObservationIgnored private let service: InventoryService
 
@@ -745,7 +745,7 @@ final class InventoryMovementsFeed {
         } catch APIError.http(statusCode: 404) {
             isNotFound = true
         } catch {
-            loadError = InventoryLive.message(for: error)
+            loadError = LoadProblem(error, InventoryLive.message(for: error))
         }
     }
 
@@ -762,7 +762,7 @@ final class InventoryMovementsFeed {
         } catch where error.isCancellation {
             return
         } catch {
-            loadError = InventoryLive.message(for: error)
+            loadError = LoadProblem(error, InventoryLive.message(for: error))
         }
     }
 

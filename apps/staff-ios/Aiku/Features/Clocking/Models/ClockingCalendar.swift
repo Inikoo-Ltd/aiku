@@ -273,7 +273,7 @@ final class CalendarStore {
     private(set) var loadedMonth: CalendarMonth?
     private(set) var isLoading = false
     private(set) var hasLoaded = false
-    private(set) var loadError: String?
+    private(set) var loadError: LoadProblem?
 
     @ObservationIgnored private let service: CalendarService
     @ObservationIgnored private let today: @Sendable () -> String
@@ -402,7 +402,7 @@ final class CalendarStore {
         } catch where error.isCancellation {
         } catch {
             if generation == loadGeneration {
-                loadError = error.localizedDescription
+                loadError = LoadProblem(error, error.localizedDescription)
             }
         }
         if generation == loadGeneration {

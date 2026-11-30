@@ -234,7 +234,7 @@ struct WarehouseDashboardAPITests {
         await store.load(warehouseID: 7)
 
         #expect(store.dashboard == remote)
-        #expect(store.loadError == "This needs internet. Check Wi-Fi and try again.")
+        #expect(store.loadError?.message == "This needs internet. Check Wi-Fi and try again.")
 
         await store.load(warehouseID: 7)
 

@@ -97,6 +97,8 @@ struct FulfilmentReturnsAPITests {
         "\(base)/6385/pallet-stored-items/77/pick": write(itemsReturn),
         "\(base)/6385/scan": write(itemsReturn, status: "picked", message: "SI-55 picked", lineID: "900"),
         "\(base)/6381/parcels": write(palletsReturn),
+        "\(base)/6381/leaving": write(palletsReturn, message: "This return will be shipped."),
+        "\(base)/6381/addresses": #"{"data":[{"id":11,"lines":["1 High St","Bath"],"is_default_delivery":true,"is_selected":false},{"id":12,"lines":["2 Low St"],"is_default_delivery":false,"is_selected":true}]}"#,
         "\(base)/6381/shipments": write(palletsReturn, message: "Shipment added."),
         "\(base)/6381/shipments/31": write(palletsReturn),
         "\(base)/6381/shipments/31/print-label": write(palletsReturn, message: "Label sent to the printer."),
@@ -481,6 +483,73 @@ struct FulfilmentReturnsAPITests {
         #expect(detail.availableActions.count == 2)
         #expect(detail.action("add_shipment") != nil)
         #expect(detail.action("dispatch") == nil)
+    }
+
+    @Test func aReturnWithABoxNobodyWeighedOpensAndItsWeightIsLeftToFillIn() throws {
+        let json = Self.palletsReturn.replacingOccurrences(of: #""weight":2.5"#, with: #""weight":null"#)
+        let decoder = JSONDecoder()
+        decoder.keyDecodingStrategy = .convertFromSnakeCase
+        let parcel = try #require(try decoder.decode(MobilePalletReturnDetail.self, from: Data(json.utf8)).parcels.first)
+
+        #expect(parcel == MobileReturnParcel(weight: nil, dimensions: [30, 20, 10]))
+        let draft = ReturnParcelDraft.from(parcel)
+        #expect(draft.weight == "")
+        #expect(draft.problem == "Enter the weight.")
+    }
+
+    private func returnLeaving(_ leaving: String, isCollection: Bool = false) throws -> MobilePalletReturnDetail {
+        let json = Self.palletsReturn
+            .replacingOccurrences(of: #""is_collection":false"#, with: #""is_collection":\#(isCollection),"leaving":\#(leaving)"#)
+        let decoder = JSONDecoder()
+        decoder.keyDecodingStrategy = .convertFromSnakeCase
+        return try decoder.decode(MobilePalletReturnDetail.self, from: Data(json.utf8))
+    }
+
+    @Test func aReturnSaysHowItLeaves() throws {
+        let shipped = try returnLeaving(#"{"delivery_address":["1 High St","Bath"],"can_set_collection":true,"can_set_shipment":true}"#)
+        #expect(PalletReturnText.leaving(shipped) == "1 High St, Bath")
+        #expect(shipped.howItLeaves.canChange)
+
+        let noAddress = try returnLeaving(#"{"delivery_address":null,"can_set_collection":false,"can_set_shipment":false}"#)
+        #expect(PalletReturnText.leaving(noAddress) == "To be shipped, no address yet")
+        #expect(noAddress.howItLeaves.canChange == false)
+
+        let collected = try returnLeaving(#"{"delivery_address":null,"can_set_collection":false,"can_set_shipment":true}"#, isCollection: true)
+        #expect(PalletReturnText.leaving(collected) == "Customer collects")
+    }
+
+    @Test func theLeavingChoiceStartsOnTheSelectedAddress() async throws {
+        let (live, _) = await live(6381)
+        await live.loadAddresses()
+        let detail = try #require(live.detail)
+        var choice = ReturnLeavingChoice(isCollection: false)
+
+        #expect(live.addresses.map(\.id) == [11, 12])
+        #expect(PalletReturnText.addressDetail(live.addresses[0]) == "Bath · Default delivery address")
+        #expect(PalletReturnText.addressDetail(live.addresses[1]) == nil)
+        #expect(choice.addressID(in: live.addresses) == 12)
+        #expect(choice.isChanged(from: detail, addresses: live.addresses) == false)
+        choice.chosenAddressID = 11
+        #expect(choice.isChanged(from: detail, addresses: live.addresses))
+        choice.isCollection = true
+        #expect(choice.isChanged(from: detail, addresses: []))
+        #expect(choice.isComplete([]))
+        #expect(ReturnLeavingChoice(isCollection: false).isComplete([]) == false)
+    }
+
+    @Test func changingHowAReturnLeavesSendsAnAddressOnlyWhenItIsShipped() async throws {
+        let (live, transport) = await live(6381)
+
+        #expect(await live.setLeaving(collection: false, addressID: 11))
+        let shipped = try body(transport.requests.last)
+        #expect(transport.requests.last?.url?.path.hasSuffix("/6381/leaving") == true)
+        #expect(shipped["collection"] as? Bool == false)
+        #expect(shipped["address_id"] as? Int == 11)
+
+        #expect(await live.setLeaving(collection: true, addressID: 11))
+        let collected = try body(transport.requests.last)
+        #expect(collected["collection"] as? Bool == true)
+        #expect(collected["address_id"] == nil)
     }
 
     @Test func aScanThatPicksNothingVibratesButAMissingAnswerDoesNotLikeAndroid() async {

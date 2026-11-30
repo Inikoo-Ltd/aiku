@@ -13,7 +13,7 @@ struct ClockingLeaveView: View {
             ClockingSectionTabs(current: .leave) { isAdjusting = true }
         } content: {
             if let error = store.loadError {
-                InlineAlert(tone: .danger, title: "Couldn’t load leave", message: error) {
+                InlineAlert(tone: .danger, title: "Couldn’t load leave", problem: error) {
                     LinkButton("Try again", size: 13) { Task { await store.load() } }
                 }
             }

@@ -50,7 +50,7 @@ extension GoodsOutStore {
             if error as? APIError == .offline, let saved = savedDeliveryNotes(warehouseID: warehouseID) {
                 showSavedList(saved, generation: generation)
             } else {
-                finishListLoad(generation, error: GoodsOutMapper.message(for: error))
+                finishListLoad(generation, error: LoadProblem(error, GoodsOutMapper.message(for: error)))
             }
         }
     }
@@ -73,7 +73,7 @@ extension GoodsOutStore {
         } catch where error.isCancellation {
             finishListLoad(generation, error: nil)
         } catch {
-            finishListLoad(generation, error: GoodsOutMapper.message(for: error))
+            finishListLoad(generation, error: LoadProblem(error, GoodsOutMapper.message(for: error)))
         }
     }
 
@@ -87,7 +87,7 @@ extension GoodsOutStore {
         } catch where error.isCancellation {
             setCountsLoading(false)
         } catch {
-            setCounts(counts, error: GoodsOutMapper.message(for: error))
+            setCounts(counts, error: LoadProblem(error, GoodsOutMapper.message(for: error)))
         }
     }
 
@@ -99,7 +99,7 @@ extension GoodsOutStore {
         } catch where error.isCancellation {
             setCountsLoading(false)
         } catch {
-            setCounts(counts, error: GoodsOutMapper.message(for: error))
+            setCounts(counts, error: LoadProblem(error, GoodsOutMapper.message(for: error)))
         }
     }
 
@@ -107,7 +107,7 @@ extension GoodsOutStore {
     func loadNote(reference: String) async -> GoodsOutDeliveryNote? {
         guard isRemote else { return note(reference) }
         guard let id = noteID(for: reference) else {
-            setNoteError("This delivery note is not in the selected warehouse.", for: reference)
+            setNoteError(LoadProblem("This delivery note is not in the selected warehouse.", code: .notFound), for: reference)
             return nil
         }
         return await loadNote(id: id, errorKey: reference)
@@ -120,9 +120,9 @@ extension GoodsOutStore {
 
     static func errorKey(id: Int) -> String { "id:\(id)" }
 
-    func noteError(reference: String) -> String? { noteErrors[reference] }
+    func noteError(reference: String) -> LoadProblem? { noteErrors[reference] }
 
-    func noteError(id: Int) -> String? { noteErrors[Self.errorKey(id: id)] }
+    func noteError(id: Int) -> LoadProblem? { noteErrors[Self.errorKey(id: id)] }
 
     func isLoadingNote(id: Int?) -> Bool {
         id.map { loadingNoteIDs.contains($0) } ?? false
@@ -232,7 +232,7 @@ extension GoodsOutStore {
         } catch where error.isCancellation {
             return
         } catch {
-            setPersonnel(pickers: pickersNow, packers: packersNow, error: GoodsOutMapper.message(for: error))
+            setPersonnel(pickers: pickersNow, packers: packersNow, error: LoadProblem(error, GoodsOutMapper.message(for: error)))
         }
     }
 

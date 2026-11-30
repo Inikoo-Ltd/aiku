@@ -206,11 +206,11 @@ struct InventoryQuantityField: View {
 
 struct InventoryLoadAlert: View {
     let title: String
-    let message: String
+    let problem: LoadProblem
     let retry: () -> Void
 
     var body: some View {
-        InlineAlert(tone: .danger, title: title, message: message) {
+        InlineAlert(tone: .danger, title: title, problem: problem) {
             LinkButton("Try again", size: 13, action: retry)
                 .frame(minHeight: 44, alignment: .leading)
         }

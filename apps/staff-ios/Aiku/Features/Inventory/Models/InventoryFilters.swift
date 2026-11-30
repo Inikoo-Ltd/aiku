@@ -1,6 +1,6 @@
 import Foundation
 
-enum InventorySkoScope: String, CaseIterable, Hashable, Sendable {
+enum InventorySkoScope: String, CaseIterable, Codable, Hashable, Sendable {
     case current
     case discontinued
     case abnormalities

@@ -198,6 +198,22 @@ struct GoodsOutAPITests {
         #expect(older.can.viewGoodsOut == false)
     }
 
+    @Test func aNoteWhoseOrderAwaitsAShippingAmountOpens() throws {
+        let json = handlingNoteJSON.replacingOccurrences(of: #""tracking_channel": null"#, with: #""unconfirmed_shipping_order": "GB550706", "tracking_channel": null"#)
+        let dto = try decode(GoodsOutDeliveryNoteDTO.self, json)
+
+        #expect(dto.shipping?.unconfirmedShippingOrder == "GB550706")
+        #expect(try decode(GoodsOutDeliveryNoteDTO.self, handlingNoteJSON).shipping?.unconfirmedShippingOrder == nil)
+    }
+
+    @Test func boxesNobodyWeighedShowNoWeightAndTheEstimateIsShipped() throws {
+        let json = handlingNoteJSON.replacingOccurrences(of: #"{"weight_kg": 1.5,"#, with: #"{"weight_kg": null,"#)
+        let note = GoodsOutMapper.note(from: try decode(GoodsOutDeliveryNoteDTO.self, json), currentUserID: 7, currentUser: "Artha (me)", now: GoodsOutDateFormat.date(day: 11, hour: 10, minute: 0))
+
+        #expect(note.parcels.first?.summary.hasPrefix("30 × 20 × 10 cm") == true)
+        #expect(note.shippedWeightText == GoodsOutWeight.text(2.5))
+    }
+
     @Test func detailDecodesAndMapsLinesActionsAndAddress() throws {
         let dto = try decode(GoodsOutDeliveryNoteDTO.self, handlingNoteJSON)
         #expect(dto.shipments?.first?.trackingNumbers == ["T1"])

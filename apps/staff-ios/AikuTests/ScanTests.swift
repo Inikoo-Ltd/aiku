@@ -71,8 +71,8 @@ struct ScanTests {
         let calls = ScanCalls()
         #expect(await lookup(.failure(.offline), calls: calls).lookUp("A-03-02", warehouseID: nil) == .needsWarehouse)
         #expect(await calls.requests.isEmpty)
-        #expect(await lookup(.failure(.offline)).lookUp("A-03-02", warehouseID: 1) == .failed(code: "A-03-02", message: "Scanning needs internet. Check Wi-Fi and try again."))
-        #expect(await lookup(.failure(.rejected(message: "No access"))).lookUp("A", warehouseID: 1) == .failed(code: "A", message: "No access"))
+        #expect(await lookup(.failure(.offline)).lookUp("A-03-02", warehouseID: 1) == .failed(code: "A-03-02", problem: LoadProblem("Scanning needs internet. Check Wi-Fi and try again.", code: .unreachable)))
+        #expect(await lookup(.failure(.rejected(message: "No access"))).lookUp("A", warehouseID: 1) == .failed(code: "A", problem: LoadProblem("No access")))
         #expect(await lookup(.failure(.unauthorized)).lookUp("A", warehouseID: 1) == .sessionExpired)
     }
 }

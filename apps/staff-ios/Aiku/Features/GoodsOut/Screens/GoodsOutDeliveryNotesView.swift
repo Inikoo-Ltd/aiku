@@ -88,7 +88,7 @@ struct GoodsOutDeliveryNotesView: View {
         }
         let results = store.listResults
         if let error = store.listError, results.isEmpty {
-            GoodsOutLoadProblem(title: "Couldn’t load delivery notes", message: error) {
+            GoodsOutLoadProblem(title: "Couldn’t load delivery notes", problem: error) {
                 Task { await store.loadList() }
             }
         } else if store.isRemote, store.isLoadingList, results.isEmpty {
@@ -109,7 +109,7 @@ struct GoodsOutDeliveryNotesView: View {
                 }
             }
             if let error = store.listError {
-                GoodsOutLoadProblem(title: "Couldn’t load more delivery notes", message: error) {
+                GoodsOutLoadProblem(title: "Couldn’t load more delivery notes", problem: error) {
                     Task { await store.loadMoreList() }
                 }
             } else if store.hasMoreList {

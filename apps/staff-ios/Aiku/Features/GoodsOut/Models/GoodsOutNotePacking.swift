@@ -33,7 +33,7 @@ extension GoodsOutDeliveryNote {
         return isCollection ? L10n.format("%lld parcels", count) : L10n.format("%lld boxes", count)
     }
 
-    var shippedWeightText: String { GoodsOutWeight.text(parcels.isEmpty ? weightKg : parcelWeightKg) }
+    var shippedWeightText: String { GoodsOutWeight.text(parcelWeightKg > 0 ? parcelWeightKg : weightKg) }
 
     @MainActor
     var dispatchSummary: String {
@@ -492,6 +492,9 @@ struct GoodsOutParcelDraft: Identifiable, Hashable, Sendable {
 
 struct GoodsOutProblem: Error, Hashable, Sendable {
     let message: String
+    var code: ErrorCode? = nil
+
+    var loadProblem: LoadProblem { LoadProblem(message, code: code) }
 }
 
 struct GoodsOutBoxDraft: Identifiable, Hashable, Sendable {

@@ -48,7 +48,7 @@ test('the general wallpaper is saved and loaded, and the default stays plain', f
 
     $this->user->refresh();
     expect(StaffChatWallpaper::general($this->user))->toBe(['pattern' => 'dots', 'colour' => StaffChatWallpaper::COLOURS['sage']])
-        ->and(GetLoggedUser::run($this->user)['settings']['chat_wallpapers']['stored'])->toBe(['pattern' => 'dots', 'colour' => 'sage', 'style' => 'rows']);
+        ->and(GetLoggedUser::run($this->user)['settings']['chat_wallpapers']['stored'])->toBe(['pattern' => 'dots', 'colour' => 'sage', 'style' => 'rows', 'own_side' => 'left']);
 
     actingAs($this->user)->patchJson(route('grp.models.profile.update'), ['chat_wallpaper' => ['style' => 'bubbles']])->assertSuccessful();
     expect(StaffChatWallpaper::stored($this->user->fresh())['style'])->toBe('bubbles')
@@ -59,6 +59,7 @@ test('an unknown wallpaper is rejected', function () {
     actingAs($this->user)->patchJson(route('grp.models.profile.update'), ['chat_wallpaper' => ['pattern' => 'flag-of-somewhere']])->assertUnprocessable();
     actingAs($this->user)->patchJson(route('grp.models.profile.update'), ['chat_wallpaper' => ['colour' => '#ff0000']])->assertUnprocessable();
     actingAs($this->user)->patchJson(route('grp.models.profile.update'), ['chat_wallpaper' => ['style' => 'cards']])->assertUnprocessable();
+    actingAs($this->user)->patchJson(route('grp.models.profile.update'), ['chat_wallpaper' => ['own_side' => 'middle']])->assertUnprocessable();
     actingAs($this->user)->postJson(route('grp.chat.staff.wallpaper.update'), ['conversation_ulid' => $this->conversation->ulid, 'pattern' => 'nope', 'colour' => 'none'])->assertUnprocessable();
 });
 
@@ -125,4 +126,18 @@ test('Verba look and feel holds the sidebar colour, wallpaper and the more room 
     expect(GetLoggedUser::run($this->user->fresh())['settings']['verba_more_room'])->toBeFalse();
 
     actingAs($this->user)->patchJson(route('grp.models.profile.update'), ['verba_more_room' => 'sometimes'])->assertUnprocessable();
+});
+
+test('the side of my own chat bubbles is left until I move it, and other wallpaper changes keep it', function () {
+    expect(StaffChatWallpaper::stored($this->user->fresh())['own_side'])->toBe('left');
+
+    actingAs($this->user)->patchJson(route('grp.models.profile.update'), ['chat_wallpaper' => ['own_side' => 'right']])->assertSuccessful();
+    actingAs($this->user)->patchJson(route('grp.models.profile.update'), ['chat_wallpaper' => ['pattern' => 'dots', 'style' => 'bubbles']])->assertSuccessful();
+    actingAs($this->user)->postJson(route('grp.chat.staff.wallpaper.seen'))->assertSuccessful();
+
+    expect(GetLoggedUser::run($this->user->fresh())['settings']['chat_wallpapers']['stored'])
+        ->toBe(['pattern' => 'dots', 'colour' => 'none', 'style' => 'bubbles', 'own_side' => 'right']);
+
+    $verba = collect(\App\Actions\UI\Profile\EditProfileSettings::make()->generateBlueprint($this->user->fresh())['formData']['blueprint'])->firstWhere('key', 'verba');
+    expect($verba['fields']['chat_wallpaper']['value']['own_side'])->toBe('right');
 });

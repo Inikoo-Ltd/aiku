@@ -59,7 +59,7 @@ struct InventoryDashboardScreen: View {
     @ViewBuilder
     private var liveContent: some View {
         if let message = feed.loadError {
-            InventoryLoadAlert(title: "Couldn’t load the inventory dashboard", message: message) {
+            InventoryLoadAlert(title: "Couldn’t load the inventory dashboard", problem: message) {
                 Task { await reload() }
             }
         }

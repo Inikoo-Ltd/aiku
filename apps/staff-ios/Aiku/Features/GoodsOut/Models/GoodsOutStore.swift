@@ -26,21 +26,21 @@ final class GoodsOutStore {
     private(set) var listLastPage = 0
     private(set) var listTotal: Int?
     private(set) var isLoadingList = false
-    private(set) var listError: String?
+    private(set) var listError: LoadProblem?
     private(set) var canWorkInWarehouse = false
     private(set) var counts: GoodsOutCountsDTO?
-    private(set) var countsError: String?
+    private(set) var countsError: LoadProblem?
     private(set) var isLoadingCounts = false
-    private(set) var noteErrors: [String: String] = [:]
+    private(set) var noteErrors: [String: LoadProblem] = [:]
     private(set) var loadingNoteIDs: Set<Int> = []
     private(set) var workingReferences: Set<String> = []
     private(set) var pendingLines: [String: [GoodsOutLine.ID: GoodsOutLine]] = [:]
     @ObservationIgnored var lineQueues: [String: Task<Void, Never>] = [:]
-    private(set) var resourcesError: String?
+    private(set) var resourcesError: LoadProblem?
     private(set) var isLoadingResources = false
     private(set) var pickersNow: [GoodsOutPersonActivity] = []
     private(set) var packersNow: [GoodsOutPersonActivity] = []
-    private(set) var personnelError: String?
+    private(set) var personnelError: LoadProblem?
     private(set) var knownIDs: [String: Int] = [:]
     private(set) var listSavedAt: Date?
     @ObservationIgnored var service: GoodsOutService
@@ -354,7 +354,7 @@ extension GoodsOutStore {
         generation == listGeneration
     }
 
-    func finishListLoad(_ generation: Int, error: String?) {
+    func finishListLoad(_ generation: Int, error: LoadProblem?) {
         guard generation == listGeneration else { return }
         isLoadingList = false
         listError = error
@@ -415,14 +415,14 @@ extension GoodsOutStore {
         isLoadingCounts = loading
     }
 
-    func setCounts(_ loaded: GoodsOutCountsDTO?, error: String?) {
+    func setCounts(_ loaded: GoodsOutCountsDTO?, error: LoadProblem?) {
         counts = loaded
         countsError = error
         isLoadingCounts = false
     }
 
-    func setNoteError(_ message: String?, for key: String) {
-        noteErrors[key] = message
+    func setNoteError(_ problem: LoadProblem?, for key: String) {
+        noteErrors[key] = problem
     }
 
     func loadNote(id: Int, errorKey: String) async -> GoodsOutDeliveryNote? {
@@ -439,7 +439,7 @@ extension GoodsOutStore {
                 noteErrors[errorKey] = nil
                 return copy
             }
-            noteErrors[errorKey] = GoodsOutMapper.message(for: error)
+            noteErrors[errorKey] = LoadProblem(error, GoodsOutMapper.message(for: error))
             return nil
         }
     }
@@ -496,11 +496,11 @@ extension GoodsOutStore {
             isLoadingResources = false
         } catch {
             isLoadingResources = false
-            resourcesError = GoodsOutMapper.message(for: error)
+            resourcesError = LoadProblem(error, GoodsOutMapper.message(for: error))
         }
     }
 
-    func setPersonnel(pickers: [GoodsOutPersonActivity], packers: [GoodsOutPersonActivity], error: String?) {
+    func setPersonnel(pickers: [GoodsOutPersonActivity], packers: [GoodsOutPersonActivity], error: LoadProblem?) {
         pickersNow = pickers
         packersNow = packers
         personnelError = error

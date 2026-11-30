@@ -85,6 +85,14 @@ enum StoredItemStateFilter: String, CaseIterable, Hashable, Sendable {
 }
 
 enum FulfilmentStorageText {
+    static let backToStoringExplanation = "The incident is cleared and the pallet is stored again."
+
+    @MainActor
+    static func backToStoringMessage(_ pallet: MobileStoredPallet) -> String {
+        guard let reference = pallet.return?.reference.nilIfEmpty else { return backToStoringExplanation }
+        return L10n.format("The incident is cleared and the pallet is stored again. It is taken off return %@, and that return is cancelled if nothing else is left on it.", reference)
+    }
+
     static func palletTone(state: String, status: String?, incidentState: String?) -> Tone {
         if status == "incident" { return incidentTone(incidentState ?? state) }
         switch state {
@@ -235,7 +243,7 @@ final class StoredPalletsFeed {
     private(set) var rows: [MobileStoredPallet] = []
     private(set) var counts: MobileStoredPalletsPage.Counts?
     private(set) var isLoadingMore = false
-    private(set) var loadError: String?
+    private(set) var loadError: LoadProblem?
     private(set) var currentPage = 0
     private(set) var lastPage = 0
     private(set) var loadedRequest: Request?
@@ -271,7 +279,7 @@ final class StoredPalletsFeed {
         } catch where error.isCancellation {
             return
         } catch {
-            loadError = PalletDeliveryText.message(for: error)
+            loadError = LoadProblem(error, PalletDeliveryText.message(for: error))
             loadedRequest = request
         }
     }
@@ -291,7 +299,7 @@ final class StoredPalletsFeed {
         } catch where error.isCancellation {
             return
         } catch {
-            loadError = PalletDeliveryText.message(for: error)
+            loadError = LoadProblem(error, PalletDeliveryText.message(for: error))
         }
     }
 
@@ -308,7 +316,7 @@ final class StoredPalletLive {
     private let apiClient: APIClient
 
     private(set) var pallet: MobileStoredPallet?
-    private(set) var loadError: String?
+    private(set) var loadError: LoadProblem?
     private(set) var working: String?
     private(set) var done: FulfilmentDone?
     private(set) var sheetError: String?
@@ -336,7 +344,7 @@ final class StoredPalletLive {
         } catch where error.isCancellation {
             return
         } catch {
-            loadError = PalletDeliveryText.message(for: error)
+            loadError = LoadProblem(error, PalletDeliveryText.message(for: error))
         }
     }
 
@@ -392,6 +400,12 @@ final class StoredPalletLive {
         return await write(.incident(MobilePalletIncidentBody(state: state, message: trimmed.isEmpty ? nil : trimmed)), key: "incident")
     }
 
+    func setBackToStoring() async {
+        guard pallet != nil, !isWorking, await !write(.backToStoring, key: "back_to_storing"), let problem = sheetError else { return }
+        done = FulfilmentDone(message: problem, tone: .danger)
+        sheetError = nil
+    }
+
     func startAudit() async {
         guard pallet != nil, !isWorking else { return }
         working = "audit"
@@ -436,7 +450,7 @@ final class StoredItemsFeed {
     private(set) var rows: [MobileStoredItemRow] = []
     private(set) var counts: MobileStoredItemsPage.Counts?
     private(set) var isLoadingMore = false
-    private(set) var loadError: String?
+    private(set) var loadError: LoadProblem?
     private(set) var currentPage = 0
     private(set) var lastPage = 0
     private(set) var loadedRequest: Request?
@@ -467,7 +481,7 @@ final class StoredItemsFeed {
         } catch where error.isCancellation {
             return
         } catch {
-            loadError = PalletDeliveryText.message(for: error)
+            loadError = LoadProblem(error, PalletDeliveryText.message(for: error))
             loadedRequest = request
         }
     }
@@ -487,7 +501,7 @@ final class StoredItemsFeed {
         } catch where error.isCancellation {
             return
         } catch {
-            loadError = PalletDeliveryText.message(for: error)
+            loadError = LoadProblem(error, PalletDeliveryText.message(for: error))
         }
     }
 }
@@ -501,7 +515,7 @@ final class StoredItemAuditLive {
     private let makeRequestID: @Sendable () -> String
 
     private(set) var audit: MobileStoredItemAudit?
-    private(set) var loadError: String?
+    private(set) var loadError: LoadProblem?
     private(set) var working: MobileStoredItemAuditWrite?
     private(set) var done: FulfilmentDone?
     private(set) var sheetError: String?
@@ -519,7 +533,7 @@ final class StoredItemAuditLive {
     var choiceSearch = ""
     private(set) var choices: [MobileAuditChoice] = []
     private(set) var isLoadingChoices = false
-    private(set) var choicesError: String?
+    private(set) var choicesError: LoadProblem?
 
     init(warehouseID: Int, auditID: Int, apiClient: APIClient, makeRequestID: @escaping @Sendable () -> String = { UUID().uuidString.lowercased() }) {
         self.warehouseID = warehouseID
@@ -551,7 +565,7 @@ final class StoredItemAuditLive {
         } catch where error.isCancellation {
             return
         } catch {
-            loadError = PalletDeliveryText.message(for: error)
+            loadError = LoadProblem(error, PalletDeliveryText.message(for: error))
         }
     }
 
@@ -598,7 +612,7 @@ final class StoredItemAuditLive {
         } catch where error.isCancellation {
             return
         } catch {
-            choicesError = PalletDeliveryText.message(for: error)
+            choicesError = LoadProblem(error, PalletDeliveryText.message(for: error))
         }
     }
 

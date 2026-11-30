@@ -4,6 +4,7 @@ private enum PalletDeliveryConfirm: Identifiable, Equatable {
     case receive
     case finish
     case notReceived(id: Int, reference: String)
+    case notReceivedRemaining
     case undoNotReceived(id: Int, reference: String)
 
     var id: String {
@@ -11,6 +12,7 @@ private enum PalletDeliveryConfirm: Identifiable, Equatable {
         case .receive: "receive"
         case .finish: "finish"
         case .notReceived(let id, _): "not-received-\(id)"
+        case .notReceivedRemaining: "not-received-remaining"
         case .undoNotReceived(let id, _): "undo-\(id)"
         }
     }
@@ -54,7 +56,7 @@ private struct PalletDeliveryScreen: View {
             } else {
                 AppScreen(title: reference, kicker: "Fulfilment delivery") {
                     if let message = live.loadError {
-                        InlineAlert(title: L10n.format("Couldn’t load delivery %@", reference), message: message)
+                        InlineAlert(title: L10n.format("Couldn’t load delivery %@", reference), problem: message)
                         AikuButton("Try again", kind: .secondary) {
                             Task { await live.load() }
                         }
@@ -112,7 +114,7 @@ private struct PalletDeliveryScreen: View {
             isPresented: Binding(get: { confirm != nil }, set: { if !$0 { confirm = nil } }),
             message: confirmMessage,
             confirmTitle: confirmButton(delivery),
-            isDestructive: { if case .notReceived = confirm { return true }; return false }()
+            isDestructive: isDestructiveConfirm
         ) {
             guard let current = confirm else { return }
             confirm = nil
@@ -126,12 +128,19 @@ private struct PalletDeliveryScreen: View {
 
     @ViewBuilder
     private func screen<Content: View>(_ delivery: MobilePalletDeliveryDetail, kicker: String, @ViewBuilder content: () -> Content) -> some View {
-        if let footer = footerKind(delivery) {
+        let footer = footerKind(delivery)
+        let notReceivedRemaining = delivery.action("not_received_remaining")
+        if footer != nil || notReceivedRemaining != nil {
             AppScreen(title: delivery.reference, kicker: kicker) {
                 refreshProblem
                 content()
             } footer: {
-                footerView(footer, delivery: delivery)
+                if let footer {
+                    footerView(footer, delivery: delivery)
+                }
+                if let notReceivedRemaining {
+                    notReceivedRemainingButton(notReceivedRemaining)
+                }
             }
         } else {
             AppScreen(title: delivery.reference, kicker: kicker) {
@@ -144,7 +153,7 @@ private struct PalletDeliveryScreen: View {
     @ViewBuilder
     private var refreshProblem: some View {
         if let message = live.loadError {
-            GoodsOutLoadProblem(title: "Couldn’t refresh this delivery", message: message) {
+            GoodsOutLoadProblem(title: "Couldn’t refresh this delivery", problem: message) {
                 Task { await live.load() }
             }
         }
@@ -507,11 +516,27 @@ private struct PalletDeliveryScreen: View {
         }
     }
 
+    private func notReceivedRemainingButton(_ action: MobileFulfilmentAction) -> some View {
+        AikuButton(action.label.isEmpty ? "Not received" : action.label, look: FulfilmentInboundActionLooks.look(for: action.key), isLoading: live.isWorking(on: action.key)) {
+            confirm = .notReceivedRemaining
+        }
+        .disabled(live.isWorking)
+        .accessibilityIdentifier("fulfilment.delivery.notReceivedRemaining")
+    }
+
+    private var isDestructiveConfirm: Bool {
+        switch confirm {
+        case .notReceived, .notReceivedRemaining: true
+        default: false
+        }
+    }
+
     private var confirmTitle: String {
         switch confirm {
         case .receive: L10n.format("Mark %@ as received?", live.delivery?.reference ?? reference)
         case .finish: L10n.format("Set %@ as booked in?", live.delivery?.reference ?? reference)
         case .notReceived(_, let palletReference): L10n.format("Set %@ as not received?", palletReference)
+        case .notReceivedRemaining: L10n.format("Pallets of %@ not received?", live.delivery?.reference ?? reference)
         case .undoNotReceived(_, let palletReference): L10n.format("Undo not received for %@?", palletReference)
         case nil: ""
         }
@@ -522,6 +547,7 @@ private struct PalletDeliveryScreen: View {
         case .receive: "Every pallet in this delivery is set as received."
         case .finish: "Booked-in pallets start storing at their locations. Pallets set as not received stay as they are."
         case .notReceived: "Use this when the pallet did not arrive with this delivery."
+        case .notReceivedRemaining: "Every pallet of this delivery that is not booked in yet is set as not received. When no pallet arrived at all, the delivery becomes Not received."
         case .undoNotReceived: "The pallet is set back to received."
         case nil: ""
         }
@@ -532,6 +558,7 @@ private struct PalletDeliveryScreen: View {
         case .receive: delivery.action("receive")?.label ?? L10n.text("Mark as received")
         case .finish: delivery.action("finish_booking")?.label ?? L10n.text("Set as booked in")
         case .notReceived: L10n.text("Not received")
+        case .notReceivedRemaining: delivery.action("not_received_remaining")?.label.nilIfEmpty ?? L10n.text("Not received")
         case .undoNotReceived: L10n.text("Undo not received")
         case nil: L10n.text("OK")
         }
@@ -542,6 +569,7 @@ private struct PalletDeliveryScreen: View {
         case .receive: await live.receive()
         case .finish: await live.finishBooking()
         case .notReceived(let id, _): await live.notReceived(id)
+        case .notReceivedRemaining: await live.notReceivedRemaining()
         case .undoNotReceived(let id, _): await live.undoNotReceived(id)
         }
     }

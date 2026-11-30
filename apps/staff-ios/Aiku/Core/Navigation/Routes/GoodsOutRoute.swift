@@ -1,6 +1,6 @@
 import Foundation
 
-enum GoodsOutRoute: Hashable, Sendable {
+enum GoodsOutRoute: Hashable, Codable, Sendable {
     case backlog
     case deliveryNotes
     case deliveryNotesIn(state: GoodsOutDeliveryNoteState)

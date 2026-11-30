@@ -69,6 +69,33 @@ struct ThemeTests {
     }
 
     @MainActor
+    @Test func eachOrganisationKeepsItsOwnThemeWhileTheModeIsShared() throws {
+        let suite = "theme-tests-\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+
+        let store = ThemeStore(defaults: defaults)
+        store.showOrganisation(1)
+        store.theme = .ukAw
+        #expect(store.theme == .ukAw)
+
+        store.colourPerOrganisation = true
+        #expect(store.theme == .ukAw)
+        store.theme = .deepSea
+        store.mode = .dark
+        store.showOrganisation(2)
+        #expect(store.theme == .ukAw)
+        #expect(store.palette == Palette(theme: .ukAw, dark: true))
+
+        let restored = ThemeStore(defaults: defaults)
+        #expect(restored.theme == .ukAw)
+        restored.showOrganisation(1)
+        #expect(restored.theme == .deepSea)
+        restored.colourPerOrganisation = false
+        #expect(restored.theme == .ukAw)
+    }
+
+    @MainActor
     @Test func systemModeFollowsTheDevice() throws {
         let suite = "theme-tests-\(UUID().uuidString)"
         let defaults = try #require(UserDefaults(suiteName: suite))

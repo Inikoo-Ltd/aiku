@@ -75,7 +75,7 @@ final class MyWorkFeed {
     private(set) var rows: [MobileMyWorkRow] = []
     private(set) var hasLoaded = false
     private(set) var isLoading = false
-    private(set) var loadError: String?
+    private(set) var loadError: LoadProblem?
     private(set) var loadedWarehouseID: Int?
 
     var isEmpty: Bool { hasLoaded && rows.isEmpty && loadError == nil }
@@ -96,7 +96,7 @@ final class MyWorkFeed {
         } catch where error.isCancellation {
             return
         } catch {
-            loadError = PickingSessionErrorText.message(error)
+            loadError = LoadProblem(error, PickingSessionErrorText.message(error))
         }
     }
 }

@@ -176,6 +176,21 @@ enum PalletReturnText {
     }
 
     @MainActor
+    static func leaving(_ detail: MobilePalletReturnDetail) -> String {
+        if detail.isCollection { return L10n.text("Customer collects") }
+        let address = detail.howItLeaves.addressText
+        return address.isEmpty ? L10n.text("To be shipped, no address yet") : address
+    }
+
+    @MainActor
+    static func addressDetail(_ address: MobileReturnAddress) -> String? {
+        PalletDeliveryText.joined([
+            address.lines.dropFirst().filter { !$0.isEmpty }.joined(separator: ", "),
+            address.isDefaultDelivery ? L10n.text("Default delivery address") : nil
+        ]).nilIfEmpty
+    }
+
+    @MainActor
     static func kicker(_ detail: MobilePalletReturnDetail) -> String {
         PalletDeliveryText.joined([L10n.text("Fulfilment return"), detail.typeLabel ?? (detail.isItems ? L10n.text("Stored items") : L10n.text("Pallets")), detail.customer?.name])
     }
@@ -183,6 +198,24 @@ enum PalletReturnText {
     @MainActor
     static func locationText(_ location: MobileStoredPallet.Location?) -> String {
         location?.code ?? L10n.text("no location")
+    }
+}
+
+struct ReturnLeavingChoice: Equatable {
+    var isCollection: Bool
+    var chosenAddressID: Int?
+
+    func addressID(in addresses: [MobileReturnAddress]) -> Int? {
+        chosenAddressID ?? addresses.first(where: \.isSelected)?.id
+    }
+
+    func isComplete(_ addresses: [MobileReturnAddress]) -> Bool {
+        isCollection || addressID(in: addresses) != nil
+    }
+
+    func isChanged(from detail: MobilePalletReturnDetail, addresses: [MobileReturnAddress]) -> Bool {
+        if isCollection != detail.isCollection { return true }
+        return !isCollection && addressID(in: addresses) != addresses.first(where: \.isSelected)?.id
     }
 }
 
@@ -226,7 +259,7 @@ final class PalletReturnsFeed {
     private(set) var counts: MobilePalletReturnsPage.Counts?
     private(set) var total: Int?
     private(set) var isLoadingMore = false
-    private(set) var loadError: String?
+    private(set) var loadError: LoadProblem?
     private(set) var currentPage = 0
     private(set) var lastPage = 0
     private(set) var loadedRequest: Request?
@@ -285,10 +318,10 @@ final class PalletReturnsFeed {
         } catch APIError.offline {
             guard request == self.request(warehouseID: warehouseID) else { return }
             guard !showSavedRows(request) else { return }
-            loadError = PalletDeliveryText.message(for: APIError.offline)
+            loadError = LoadProblem(APIError.offline, PalletDeliveryText.message(for: APIError.offline))
             loadedRequest = request
         } catch {
-            loadError = PalletDeliveryText.message(for: error)
+            loadError = LoadProblem(error, PalletDeliveryText.message(for: error))
             loadedRequest = request
         }
     }
@@ -321,7 +354,7 @@ final class PalletReturnsFeed {
         } catch where error.isCancellation {
             return
         } catch {
-            loadError = PalletDeliveryText.message(for: error)
+            loadError = LoadProblem(error, PalletDeliveryText.message(for: error))
         }
     }
 
@@ -401,7 +434,7 @@ final class PalletReturnLive {
     private let makeRequestID: @Sendable () -> String
 
     private(set) var detail: MobilePalletReturnDetail?
-    private(set) var loadError: String?
+    private(set) var loadError: LoadProblem?
     private(set) var working: MobilePalletReturnWrite?
     private(set) var event: PalletReturnEvent?
     private(set) var sheetError: String?
@@ -411,7 +444,10 @@ final class PalletReturnLive {
     private(set) var unsure: MobilePalletReturnWrite?
     private(set) var shippers = GoodsOutShipperList()
     private(set) var isLoadingShippers = false
-    private(set) var shippersError: String?
+    private(set) var shippersError: LoadProblem?
+    private(set) var addresses: [MobileReturnAddress] = []
+    private(set) var isLoadingAddresses = false
+    private(set) var addressesError: LoadProblem?
     var selectedPalletID: Int?
 
     private var pending: [QueuedReturnWrite] = []
@@ -428,6 +464,11 @@ final class PalletReturnLive {
 
     var isWorking: Bool { working != nil || isDraining }
 
+    var isSavingLeaving: Bool {
+        if case .setLeaving = working { return true }
+        return false
+    }
+
     private func scanMissed() {
         scanMisses += 1
         ScanFeedback.shared.rejected()
@@ -441,7 +482,7 @@ final class PalletReturnLive {
         } catch where error.isCancellation {
             return
         } catch {
-            loadError = PalletDeliveryText.message(for: error)
+            loadError = LoadProblem(error, PalletDeliveryText.message(for: error))
         }
     }
 
@@ -464,6 +505,21 @@ final class PalletReturnLive {
     }
     func deleteShipment(_ id: Int) async -> Bool { await act(.deleteShipment(id: id)) }
     func printLabel(_ id: Int) async -> Bool { await act(.printLabel(shipmentID: id)) }
+    func setLeaving(collection: Bool, addressID: Int?) async -> Bool { await act(.setLeaving(collection: collection, addressID: addressID)) }
+
+    func loadAddresses() async {
+        guard !isLoadingAddresses else { return }
+        isLoadingAddresses = true
+        addressesError = nil
+        defer { isLoadingAddresses = false }
+        do {
+            addresses = try await apiClient.fetchPalletReturnAddresses(warehouseID: warehouseID, id: returnID)
+        } catch where error.isCancellation {
+            return
+        } catch {
+            addressesError = LoadProblem(error, PalletDeliveryText.message(for: error))
+        }
+    }
 
     func createShipment(shipperID: Int, tracking: String?, parcels: [MobileReturnParcelBody]?) async -> Bool {
         if let parcels {
@@ -505,7 +561,7 @@ final class PalletReturnLive {
         } catch where error.isCancellation {
             return
         } catch {
-            shippersError = PalletDeliveryText.message(for: error)
+            shippersError = LoadProblem(error, PalletDeliveryText.message(for: error))
         }
     }
 

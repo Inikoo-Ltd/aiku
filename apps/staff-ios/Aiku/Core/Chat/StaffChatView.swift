@@ -96,7 +96,7 @@ private struct StaffChatTranscript: View {
                 LinkButton("Sign in again") { signOut() }
             }
         } else if let loadError = store.loadError {
-            InlineAlert(title: "Couldn’t open the conversation", message: loadError) {
+            InlineAlert(title: "Couldn’t open the conversation", problem: loadError) {
                 LinkButton("Try again") {
                     Task { await store.refresh() }
                 }

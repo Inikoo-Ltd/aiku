@@ -32,6 +32,9 @@ struct ShellScanCameraView: View {
                     .foregroundStyle(.white)
                     .multilineTextAlignment(.center)
                     .padding(.horizontal, 24)
+                if cameraAllowed == false {
+                    ErrorHelp(code: .cameraBlocked, alignment: .center, isOnDark: true)
+                }
                 feedback
                     .padding(.horizontal, 16)
                 Spacer(minLength: 0)
@@ -65,8 +68,8 @@ struct ShellScanCameraView: View {
         switch lookup.outcome {
         case .notFound(let code):
             ShellScanNotFoundCard(code: code, onTypeCode: onTypeCode)
-        case .failed(let code, let message):
-            ScanFeedbackBanner(tone: .danger, title: L10n.format("Couldn’t look up %@", code), detail: message)
+        case .failed(let code, let problem):
+            ScanFeedbackBanner(tone: .danger, title: L10n.format("Couldn’t look up %@", code), detail: problem.message)
         case .needsWarehouse:
             ScanFeedbackBanner(tone: .warn, title: "Choose a warehouse", detail: "A scan looks the code up in your warehouse.")
         case .sessionExpired:

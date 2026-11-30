@@ -16,7 +16,7 @@ struct DispatchPickedBaysView: View {
                 DispatchNoWarehouse()
             } else {
                 if let problem = store.baysState.error {
-                    DispatchLoadProblem(title: "Couldn’t load the picked bays", message: problem) { await reload() }
+                    DispatchLoadProblem(title: "Couldn’t load the picked bays", problem: problem) { await reload() }
                 }
                 if !store.bays.isEmpty {
                     CardList(store.bays) { bay in

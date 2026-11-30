@@ -311,7 +311,7 @@ struct InboxAPITests {
 
         let offline = ShellInboxStore(service: service(pages: [:]))
         await offline.load()
-        #expect(offline.loadError == "The inbox needs internet. Check Wi-Fi and try again.")
+        #expect(offline.loadError?.message == "The inbox needs internet. Check Wi-Fi and try again.")
         #expect(!offline.isEmpty)
 
         let empty = ShellInboxStore(service: service(pages: [1: MobileInboxPage(notifications: [], unread: 0)]))

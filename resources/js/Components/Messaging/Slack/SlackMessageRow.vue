@@ -19,6 +19,7 @@ import Button from "@/Components/Elements/Buttons/Button.vue"
 import DeskMessageToolbar, { type DeskToolbarMenuItem } from "@/Components/Messaging/DeskMessageToolbar.vue"
 import EmojiPicker from "@/Components/Messaging/EmojiPicker.vue"
 import DeskMessageEditor, { type DeskPerson } from "@/Components/Messaging/DeskMessageEditor.vue"
+import { useOwnOnRight } from "@/Components/Messaging/chatWallpaper"
 import { slackTextToBox } from "@/Components/Messaging/deskMarkup"
 import TicketUserAvatar from "@/Components/Tickets/TicketUserAvatar.vue"
 import SlackNodes, { type SlackNode } from "@/Components/Messaging/Slack/SlackNodes.vue"
@@ -63,6 +64,9 @@ const props = withDefaults(defineProps<{
 }>(), { continues: false, inThread: false, bubble: null, onWallpaper: false })
 
 const emit = defineEmits<{ (e: "openThread", ts: string): void }>()
+
+const ownOnRight = useOwnOnRight()
+const onRight = computed(() => props.bubble === "mine" && ownOnRight.value)
 
 const inlineNodes = (nodes: SlackNode[]) => nodes.flatMap((node) => (node.type === "paragraph" ? node.children : [node]))
 const authorName = (message: SlackStreamMessage) => message.author.name ?? ctrans("Unknown person")
@@ -320,7 +324,7 @@ const confirmDelete = async () => {
         <span class="shrink-0 text-xs text-[#616061]">{{ time(shown.sent_at) }}</span>
     </div>
 
-    <div v-else class="group relative flex gap-x-2 px-1 text-[#1d1c1d]" :class="[continues ? 'py-0.5' : 'mt-2 pt-1 pb-0.5', shown.is_pinned ? 'bg-[#fef9ed]' : bubble ? '' : 'hover:bg-black/[0.03]']">
+    <div v-else class="group relative flex gap-x-2 px-1 text-[#1d1c1d]" :class="[onRight && 'flex-row-reverse', continues ? 'py-0.5' : 'mt-2 pt-1 pb-0.5', shown.is_pinned ? 'bg-[#fef9ed]' : bubble ? '' : 'hover:bg-black/[0.03]']">
         <div class="w-9 shrink-0">
             <span v-if="shown.is_deleted && !continues" class="flex h-9 w-9 items-center justify-center rounded-[22%] bg-[#f8f8f8] text-[#616061]">
                 <FontAwesomeIcon icon="fal fa-comment-dots" fixed-width aria-hidden="true" />
@@ -328,9 +332,9 @@ const confirmDelete = async () => {
             <StaffProfileTrigger v-else-if="!continues" :user-id="shown.author.is_bot ? null : shown.author.user_id">
                 <TicketUserAvatar :name="shown.author.name" :avatar="shown.author.avatar" size="lg" square />
             </StaffProfileTrigger>
-            <span v-else class="block pt-0.5 text-right text-xs leading-5 text-[#616061] opacity-0 group-hover:opacity-100">{{ time(shown.sent_at) }}</span>
+            <span v-else class="block pt-0.5 text-xs leading-5 text-[#616061] opacity-0 group-hover:opacity-100" :class="onRight ? 'text-left' : 'text-right'">{{ time(shown.sent_at) }}</span>
         </div>
-        <div class="min-w-0 text-[15px] leading-[1.46668]" :class="bubble ? ['max-w-[85%] rounded-lg px-3 py-1.5 shadow-sm', bubble === 'mine' ? 'bg-[var(--app-accent-soft)]' : onWallpaper ? 'bg-white' : 'bg-gray-100'] : 'flex-1'">
+        <div class="min-w-0 text-[15px] leading-[1.46668]" :class="bubble ? [onRight ? 'max-w-[85%] md:max-w-[min(85%,calc(100%_-_17rem))]' : 'max-w-[85%]', 'rounded-lg px-3 py-1.5 shadow-sm', bubble === 'mine' ? 'bg-[var(--app-accent-soft)]' : onWallpaper ? 'bg-white' : 'bg-gray-100'] : 'flex-1'">
             <template v-if="shown.is_deleted">
                 <div class="flex flex-wrap items-baseline gap-x-1.5">
                     <span class="italic text-[#616061]">{{ ctrans("This message was deleted.") }}</span>
@@ -446,8 +450,9 @@ const confirmDelete = async () => {
             </button>
         </div>
 
-        <div v-if="hasToolbar" class="absolute -top-4 right-4 z-10 invisible transition-[visibility] delay-0 group-hover:visible group-hover:delay-100 group-focus-within:visible">
+        <div v-if="hasToolbar" class="z-10 invisible transition-[visibility] delay-0 group-hover:visible group-hover:delay-100 group-focus-within:visible" :class="onRight ? 'relative w-0 self-start' : 'absolute -top-4 right-4'">
             <DeskMessageToolbar
+                :class="onRight && 'absolute right-0 top-0'"
                 :can-react="canReact"
                 :mine="mineUnicode"
                 :reply-label="inThread ? null : ctrans('Reply in thread')"
@@ -459,8 +464,8 @@ const confirmDelete = async () => {
         <button v-if="isOwn && hasToolbar" type="button" class="sr-only" tabindex="-1" data-desk-own-edit :aria-label="ctrans('Edit message')" @click="startEdit">
             <FontAwesomeIcon icon="fal fa-pencil" fixed-width aria-hidden="true" />
         </button>
-        <span v-if="copied" class="absolute -top-4 right-4 z-20 rounded bg-[#1d1c1d] px-2 py-1 text-xs text-white" role="status">{{ ctrans("Link copied") }}</span>
-        <span v-else-if="reminderSet" class="absolute -top-4 right-4 z-20 rounded bg-[#1d1c1d] px-2 py-1 text-xs text-white" role="status">{{ reminderSet }}</span>
+        <span v-if="copied" class="absolute -top-4 z-20 rounded bg-[#1d1c1d] px-2 py-1 text-xs text-white" :class="onRight ? 'left-4' : 'right-4'" role="status">{{ ctrans("Link copied") }}</span>
+        <span v-else-if="reminderSet" class="absolute -top-4 z-20 rounded bg-[#1d1c1d] px-2 py-1 text-xs text-white" :class="onRight ? 'left-4' : 'right-4'" role="status">{{ reminderSet }}</span>
         <ScheduleTimeDialog v-if="choosingReminder" v-model:visible="choosingReminder" :header="ctrans('Remind me')" :confirm-label="ctrans('Set reminder')" :error="reminderError" @pick="remind" />
 
         <Popover v-if="canReact" ref="picker">

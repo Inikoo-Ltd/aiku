@@ -8,6 +8,7 @@ struct SystemDestination: View {
         case .syncQueue: SystemSyncQueueView()
         case .conflicts: SystemConflictsView()
         case .conflict(let reference): SystemConflictResolveView(reference: reference)
+        case let .conflictRecord(type, id): SystemConflictRecordView(record: OfflineRecordKey(type: type, id: id))
         case .statesGallery: SystemStatesGalleryView()
         case .onlineOnlyAction: SystemOnlineOnlyView()
         case .offline: SystemOfflineView()

@@ -20,7 +20,7 @@ struct DispatchPackView: View {
             } else {
                 AppScreen(title: "Pack by scan", kicker: "Picking session") {
                     if let problem = store.loadError {
-                        DispatchLoadProblem(title: "Couldn’t load this picking session", message: problem) { await store.load() }
+                        DispatchLoadProblem(title: "Couldn’t load this picking session", problem: problem) { await store.load() }
                     } else {
                         DispatchSkeletonList(rows: 2)
                         DispatchSkeletonList(rows: 4)
@@ -51,7 +51,7 @@ struct DispatchPackView: View {
             title: "Pack by scan",
             kicker: [item.reference, item.stateTitle, PickingSessionFormat.packingProgress(item.packingPercentage)].joined(separator: PickingSessionFormat.separator)) {
             if let problem = store.loadError {
-                DispatchLoadProblem(title: "Couldn’t refresh this picking session", message: problem) { await store.load() }
+                DispatchLoadProblem(title: "Couldn’t refresh this picking session", problem: problem) { await store.load() }
             }
             if canScan {
                 DispatchScanCard(

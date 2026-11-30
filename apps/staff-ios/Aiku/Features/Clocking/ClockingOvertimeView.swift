@@ -12,7 +12,7 @@ struct ClockingOvertimeView: View {
             ClockingSectionTabs(current: .overtime) { isAdjusting = true }
         } content: {
             if let error = store.loadError {
-                InlineAlert(tone: .danger, title: "Couldn’t load overtime", message: error) {
+                InlineAlert(tone: .danger, title: "Couldn’t load overtime", problem: error) {
                     LinkButton("Try again", size: 13) { Task { await store.load() } }
                 }
             }

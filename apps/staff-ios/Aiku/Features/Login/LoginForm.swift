@@ -48,7 +48,7 @@ enum LoginFailure: Error, Equatable, Sendable {
             }
         case .tooManyAttempts(let message):
             self = .tooManyAttempts(message: message)
-        case .rejected(let message):
+        case .rejected(let message, _):
             self = .server(message: message)
         case .offline:
             self = .offline

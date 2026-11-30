@@ -87,7 +87,7 @@ struct GoodsOutBacklogView: View {
     private var channelCards: some View {
         let rows = store.backlogRows
         if let error = store.countsError, rows.isEmpty {
-            GoodsOutLoadProblem(title: "Couldn’t load the backlog", message: error) {
+            GoodsOutLoadProblem(title: "Couldn’t load the backlog", problem: error) {
                 Task { await store.loadBacklogCounts() }
             }
         } else if store.isRemote, store.counts == nil {
@@ -108,7 +108,7 @@ struct GoodsOutBacklogView: View {
         let active = pickerActivities
         GoodsOutSectionTitle(title: "Pickers now")
         if let error = store.personnelError, active.isEmpty {
-            GoodsOutLoadProblem(title: "Couldn’t load who is working", message: error) {
+            GoodsOutLoadProblem(title: "Couldn’t load who is working", problem: error) {
                 Task { await store.loadPersonnel() }
             }
         } else if active.isEmpty {

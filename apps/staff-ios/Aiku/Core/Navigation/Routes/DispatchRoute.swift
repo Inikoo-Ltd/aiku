@@ -1,6 +1,6 @@
 import Foundation
 
-enum DispatchRoute: Hashable, Sendable {
+enum DispatchRoute: Hashable, Codable, Sendable {
     case pickingSessions
     case pickingSession(reference: String)
     case trolleys
