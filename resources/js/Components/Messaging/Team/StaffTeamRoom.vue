@@ -5,11 +5,10 @@
   -->
 
 <script setup lang="ts">
-import { computed, ref, watch } from "vue"
+import { computed, nextTick, ref, watch } from "vue"
 import axios from "axios"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
-import { faChevronRight } from "@far"
-import { faCheck, faFlag, faInfoCircle, faPlus, faVoteYea } from "@fal"
+import { faCheck, faFlag, faInfoCircle, faPlus, faTimes, faVoteYea } from "@fal"
 import { formatDistanceToNowStrict } from "date-fns"
 import Image from "@/Common/Components/Image.vue"
 import StaffProfileTrigger from "@/Components/Messaging/StaffProfileTrigger.vue"
@@ -20,6 +19,7 @@ import StaffTeamVoteOptionDialog, { type VoteKind } from "@/Components/Messaging
 import StaffTeamWelcomeDialog from "@/Components/Messaging/Team/StaffTeamWelcomeDialog.vue"
 import type { SharedItem } from "@/Components/Messaging/FilesAndLinksPanel.vue"
 import { ctrans } from "@/Composables/useTrans"
+import { useVerbaRoom } from "@/Composables/useVerbaRoom"
 
 type VoteOption = { id: number; is_keep: boolean; name: string | null; region: string | null; crest: StaffTeamCrestData; logo: object | null; votes: number }
 type Vote = {
@@ -58,16 +58,15 @@ const props = defineProps<{
 }>()
 
 const FILES_SHOWN = 5
-const COLLAPSED_KEY = "verba-team-room-collapsed"
 
-const isCollapsed = ref(localStorage.getItem(COLLAPSED_KEY) === "1")
-const toggle = () => {
-    isCollapsed.value = !isCollapsed.value
-    localStorage.setItem(COLLAPSED_KEY, isCollapsed.value ? "1" : "0")
-}
+const { isRoomCollapsed, isMembersRequested, toggleRoom } = useVerbaRoom("team")
 
 const room = ref<Room | null>(null)
 const latestFiles = ref<SharedItem[]>([])
+const hasLoadedFiles = ref(false)
+const aside = ref<HTMLElement | null>(null)
+const header = ref<HTMLElement | null>(null)
+const membersSection = ref<HTMLElement | null>(null)
 const voteError = ref<string | null>(null)
 const votingOn = ref<number | null>(null)
 
@@ -92,15 +91,32 @@ const loadFiles = async () => {
         }
     } catch {
         latestFiles.value = []
+    } finally {
+        if (ulid === props.conversation.ulid) {
+            hasLoadedFiles.value = true
+        }
     }
 }
 
 watch(() => props.conversation.ulid, () => {
+    isMembersRequested.value = false
     room.value = null
     latestFiles.value = []
+    hasLoadedFiles.value = false
     loadRoom()
     loadFiles()
 }, { immediate: true })
+
+watch([isMembersRequested, room, hasLoadedFiles], async () => {
+    if (!isMembersRequested.value || !room.value || !hasLoadedFiles.value) {
+        return
+    }
+    isMembersRequested.value = false
+    await nextTick()
+    if (aside.value && header.value && membersSection.value) {
+        aside.value.scrollTo({ top: aside.value.scrollTop + membersSection.value.getBoundingClientRect().top - header.value.getBoundingClientRect().bottom, behavior: "smooth" })
+    }
+})
 
 const membersById = computed(() => new Map(props.conversation.participants.map((member) => [member.id, member])))
 const sortedMembers = (ids: number[]): Member[] => ids
@@ -193,18 +209,17 @@ const iconOf = (item: SharedItem) => item.kind === "link" ? "fal fa-link" : item
 </script>
 
 <template>
-    <div class="relative hidden shrink-0 lg:flex">
-        <button
-            type="button"
-            class="absolute left-0 top-[calc(50dvh-2.5rem)] z-10 flex aspect-square w-5 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-gray-300 bg-white text-gray-500 hover:text-gray-800"
-            :aria-label="isCollapsed ? ctrans('Show the team room') : ctrans('Hide the team room')"
-            v-tooltip="isCollapsed ? ctrans('Show the team room') : ctrans('Hide the team room')"
-            :aria-expanded="!isCollapsed"
-            @click="toggle">
-            <FontAwesomeIcon :icon="faChevronRight" class="h-[10px] leading-none transition-transform duration-300" :class="isCollapsed && 'rotate-180'" fixed-width aria-hidden="true" />
-        </button>
-        <aside v-show="!isCollapsed" class="flex w-72 flex-col overflow-y-auto border-l border-gray-200 bg-white text-sm" :aria-label="ctrans('Team room')">
-            <div class="order-[-2] flex flex-col items-center gap-2 border-b border-gray-100 px-4 py-5 text-center">
+    <div class="hidden shrink-0 lg:flex">
+        <aside ref="aside" v-show="!isRoomCollapsed" class="flex w-72 flex-col overflow-y-auto border-l border-gray-200 bg-white text-sm [scrollbar-color:var(--vx-heat-2,#907390)_transparent] [scrollbar-width:thin]" :aria-label="ctrans('Team room')">
+            <div ref="header" class="sticky top-0 z-10 order-[-2] flex shrink-0 flex-col items-center gap-2 border-b bg-white border-gray-100 px-4 py-5 text-center">
+                <button
+                    type="button"
+                    class="absolute right-2 top-2 flex h-8 w-8 items-center justify-center rounded-md text-gray-500 transition duration-200 hover:bg-gray-100 hover:text-gray-800"
+                    :aria-label="ctrans('Close the team room')"
+                    v-tooltip="ctrans('Close the team room')"
+                    @click="toggleRoom">
+                    <FontAwesomeIcon :icon="faTimes" fixed-width aria-hidden="true" />
+                </button>
                 <StaffTeamCrest :name="conversation.name" :crest="conversation.team.crest" :logo="conversation.team.logo" :region="conversation.team.region" :size="64" />
                 <div class="font-semibold text-gray-900">{{ conversation.name }}</div>
                 <div v-if="room" class="text-xs text-gray-500">{{ room.is_group_wide ? ctrans("Group-wide") : room.organisations.map((organisation) => organisation.name).join(", ") }}</div>
@@ -303,7 +318,7 @@ const iconOf = (item: SharedItem) => item.kind === "link" ? "fal fa-link" : item
                     </a>
                 </section>
 
-                <section class="px-4 py-3">
+                <section ref="membersSection" class="px-4 py-3">
                     <h3 class="mb-1.5 text-xs font-semibold uppercase tracking-wide text-gray-500">{{ ctrans("Members (:count)", { count: conversation.participants.length }) }}</h3>
                     <div v-for="organisation in membersByOrganisation" :key="organisation.id" class="mb-3">
                         <div class="group mb-0.5 flex items-center gap-1.5 text-xs font-medium text-gray-600">

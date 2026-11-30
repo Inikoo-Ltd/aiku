@@ -27,6 +27,8 @@ import ChatWallpaperButton from "@/Components/Messaging/ChatWallpaperButton.vue"
 import ChatStatsButton from "@/Components/Messaging/ChatStatsButton.vue"
 import SlackChannelMenu from "@/Components/Messaging/Slack/SlackChannelMenu.vue"
 import { hasWallpaper, useBubbles, wallpaperStyle, type ChatWallpaper } from "@/Components/Messaging/chatWallpaper"
+import ScrollFadeArrow from "@/Components/Utils/ScrollFadeArrow.vue"
+import { useScrollArrows } from "@/Composables/useScrollArrows"
 
 export type { SlackStreamMessage }
 
@@ -76,6 +78,8 @@ const emit = defineEmits<{ (e: "back"): void; (e: "read", ts: string): void }>()
 
 const isWallpapered = computed(() => hasWallpaper(props.channel.wallpaper))
 const bubbles = useBubbles()
+const bookmarkScroller = ref<HTMLElement | null>(null)
+const { canScrollLeft, canScrollRight, scrollBy } = useScrollArrows(bookmarkScroller)
 
 const onWallpaperSaved = (wallpaper: ChatWallpaper, isSet: boolean) => Object.assign(props.channel, { wallpaper, wallpaper_is_set: isSet })
 
@@ -391,37 +395,46 @@ const updateListing = (isListed: boolean) => {
                     <SlackChannelMenu v-if="write?.allowed && !write.direct && !channel.is_private && !channel.is_archived" :channel="channel" :write="write" />
                     <span v-if="!canWriteNow" class="hidden shrink-0 whitespace-nowrap text-xs text-[var(--vx-head-muted,#616061)] sm:inline">{{ ctrans("Read only, from Slack") }}</span>
                 </div>
-                <div v-if="bookmarks.length || (write?.allowed && !write.direct)" class="flex items-center gap-x-1.5 overflow-x-auto px-3 pb-2">
-                    <span v-for="bookmark in bookmarks" :key="bookmark.id" class="group/bookmark inline-flex shrink-0 items-center gap-x-0.5">
-                        <a
-                            v-if="bookmark.url"
-                            :href="bookmark.url"
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            class="inline-flex max-w-[14rem] shrink-0 items-center gap-1 rounded border border-gray-200 bg-white px-2 py-0.5 text-xs text-gray-700 hover:border-gray-300 hover:underline"
-                            v-tooltip="bookmark.url">
-                            <span v-if="bookmark.emoji?.unicode" aria-hidden="true">{{ bookmark.emoji.unicode }}</span>
-                            <img v-else-if="bookmark.emoji?.url" :src="bookmark.emoji.url" alt="" class="h-3.5 w-3.5 object-contain" loading="lazy" />
-                            <FontAwesomeIcon v-else icon="fal fa-link" class="text-gray-400" fixed-width aria-hidden="true" />
-                            <span class="truncate">{{ bookmark.title }}</span>
-                        </a>
-                        <span
-                            v-else
-                            class="inline-flex max-w-[14rem] shrink-0 cursor-default items-center gap-1 rounded border border-dashed border-gray-200 px-2 py-0.5 text-xs text-gray-400"
-                            v-tooltip="ctrans('Not opened from aiku: the link is not a web or email address')">
-                            <span v-if="bookmark.emoji?.unicode" aria-hidden="true">{{ bookmark.emoji.unicode }}</span>
-                            <span class="truncate">{{ bookmark.title }}</span>
-                        </span>
-                        <Button
-                            v-if="write?.allowed && !write.direct && bookmark.url"
-                            type="tertiary"
-                            size="xs"
-                            class="opacity-0 focus:opacity-100 group-hover/bookmark:opacity-100"
-                            icon="fal fa-pencil"
-                            :tooltip="ctrans('Edit bookmark')"
-                            @click="openBookmark(bookmark)" />
-                    </span>
-                    <Button v-if="write?.allowed && !write.direct" type="tertiary" size="xs" class="shrink-0 whitespace-nowrap" icon="fal fa-plus" :label="ctrans('Add a bookmark')" @click="openBookmark(null)" />
+                <div v-if="bookmarks.length || (write?.allowed && !write.direct)" class="flex items-center gap-x-2.5 px-3 pb-2">
+                    <div v-if="bookmarks.length" class="relative isolate min-w-0">
+                        <div ref="bookmarkScroller" class="flex items-center gap-x-1.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                            <span v-for="bookmark in bookmarks" :key="bookmark.id" class="group/bookmark relative inline-flex shrink-0 items-center overflow-hidden rounded">
+                                <a
+                                    v-if="bookmark.url"
+                                    :href="bookmark.url"
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    class="inline-flex max-w-[14rem] shrink-0 items-center gap-1 rounded border border-gray-200 bg-white px-2 py-0.5 text-xs text-gray-700 hover:border-gray-300 hover:underline"
+                                    v-tooltip="bookmark.url">
+                                    <span v-if="bookmark.emoji?.unicode" aria-hidden="true">{{ bookmark.emoji.unicode }}</span>
+                                    <img v-else-if="bookmark.emoji?.url" :src="bookmark.emoji.url" alt="" class="h-3.5 w-3.5 object-contain" loading="lazy" />
+                                    <FontAwesomeIcon v-else icon="fal fa-link" class="text-gray-400" fixed-width aria-hidden="true" />
+                                    <span class="truncate">{{ bookmark.title }}</span>
+                                </a>
+                                <span
+                                    v-else
+                                    class="inline-flex max-w-[14rem] shrink-0 cursor-default items-center gap-1 rounded border border-dashed border-gray-200 px-2 py-0.5 text-xs text-gray-400"
+                                    v-tooltip="ctrans('Not opened from aiku: the link is not a web or email address')">
+                                    <span v-if="bookmark.emoji?.unicode" aria-hidden="true">{{ bookmark.emoji.unicode }}</span>
+                                    <span class="truncate">{{ bookmark.title }}</span>
+                                </span>
+                                <button
+                                    v-if="write?.allowed && !write.direct && bookmark.url"
+                                    type="button"
+                                    class="pointer-events-none absolute inset-y-px right-px flex items-center rounded-r bg-gradient-to-l from-white from-60% to-transparent pl-5 pr-1 text-xs text-[color:var(--vx-head-muted,#6b7280)] opacity-0 transition-opacity duration-150 hover:text-[color:var(--vx-head-accent,#1f2937)] focus-visible:pointer-events-auto focus-visible:opacity-100 group-hover/bookmark:pointer-events-auto group-hover/bookmark:opacity-100"
+                                    v-tooltip="ctrans('Edit bookmark')"
+                                    :aria-label="ctrans('Edit bookmark')"
+                                    @click="openBookmark(bookmark)">
+                                    <FontAwesomeIcon icon="fal fa-pencil" fixed-width aria-hidden="true" />
+                                </button>
+                            </span>
+                        </div>
+                        <ScrollFadeArrow direction="left" tone="verba" :visible="canScrollLeft" @click="scrollBy(-1)" />
+                        <ScrollFadeArrow direction="right" tone="verba" :visible="canScrollRight" @click="scrollBy(1)" />
+                    </div>
+                    <Button v-if="write?.allowed && !write.direct" type="tertiary" size="xs" class="shrink-0 whitespace-nowrap !border-[color:var(--vx-heat-2,#d1d5db)] !text-[color:var(--vx-head-text,#374151)] hover:!bg-[var(--vx-heat-1,#e5e7eb)]" :label="ctrans('Add a bookmark')" @click="openBookmark(null)">
+                        <template #icon><FontAwesomeIcon icon="fal fa-plus" class="text-[color:var(--vx-head-accent,#374151)]" fixed-width aria-hidden="true" /></template>
+                    </Button>
                 </div>
                 <div class="flex items-center gap-x-1 px-3" role="tablist" :aria-label="ctrans('Channel views')">
                     <button
@@ -438,7 +451,7 @@ const updateListing = (isListed: boolean) => {
                 </div>
             </div>
 
-            <div v-show="activeTab === 'messages'" ref="streamEl" class="min-h-0 flex-1 overflow-y-auto px-3 pb-3" @scroll.passive="onStreamScroll">
+            <div v-show="activeTab === 'messages'" ref="streamEl" class="min-h-0 flex-1 overflow-y-auto px-3 pb-3 [scrollbar-color:var(--vx-heat-2,#907390)_transparent] [scrollbar-width:thin]" @scroll.passive="onStreamScroll">
                 <Deferred data="slack_messages">
                     <template #fallback>
                         <div class="space-y-4 py-4" :aria-label="ctrans('Loading…')" aria-busy="true">
