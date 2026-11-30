@@ -5134,7 +5134,7 @@ test('the page the customer asks from reaches the prompt only when it is a live 
         'trail'       => ['/some/range/'.$product->webpage->url, '/no-such-page', '/'.$familyPage->url, '/assistant', 42],
     ])->assertStatus(202)->json('message_id'));
     expect($onPage->webpage_id)->toBe($product->webpage->id)
-        ->and($onPage->trail_webpage_ids)->toBe([$familyPage->id]);
+        ->and($onPage->trail_webpage_ids)->toBeNull();
 
     ShoppingAssistantConversation::where('customer_id', $customer->id)->update(['status' => ShoppingAssistantConversationStatusEnum::CLOSED]);
     expect($asked('/no-such-page', 'Candles please')->webpage_id)->toBeNull();
@@ -5150,11 +5150,11 @@ test('the page the customer asks from reaches the prompt only when it is a live 
     $prompt   = last($messages)['content'];
     expect($messages[0]['content'])->toContain('call search_products with its family code as the query')->not->toContain($product->name);
     expect($prompt)->toContain('Page open: the product "'.$product->name.'" (code '.$product->code)
-        ->and($prompt)->toContain('Pages looked at before, latest first: the product family "'.$family->name.'" (family code '.$family->code.', family_id '.$family->id.').');
+        ->and($prompt)->not->toContain('family_id '.$family->id)->not->toContain('looked at before');
 
     $onPage->conversation->update(['entry_point' => ShoppingAssistantEntryPointEnum::SEARCH]);
     $onPage->update(['webpage_id' => $familyPage->id]);
-    $followUp = $onPage->conversation->messages()->create(['role' => ShoppingAssistantMessageRoleEnum::CUSTOMER, 'body' => 'And the retail value?']);
+    $followUp = $onPage->conversation->messages()->create(['role' => ShoppingAssistantMessageRoleEnum::CUSTOMER, 'body' => 'And the retail value?', 'trail_webpage_ids' => [$product->webpage->id]]);
     AskShoppingAssistant::make()->answer($onPage->conversation->refresh(), $followUp);
     $prompt = last(collect(Http::recorded())->last(fn ($pair) => str_contains($pair[0]->url(), 'chat/completions'))[0]['messages'])['content'];
     expect($prompt)->toContain('Page open: the product family "'.$family->name.'" (family code '.$family->code.', family_id '.$family->id.').');
