@@ -1,0 +1,128 @@
+<?php
+
+/*
+ * Author: Raul Perusquia <raul@inikoo.com>
+ * Created: Mon, 30 Nov 2026 16:00:00 Malaysia Time, Kuala Lumpur, Malaysia
+ * Copyright (c) 2026, Raul A Perusquia Flores
+ */
+
+namespace App\Models\Chat;
+
+use App\Models\SysAdmin\McpRequest;
+use App\Models\SysAdmin\User;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Str;
+
+/**
+ * A message sent to @Aiku in Verba (INI-460). Who answers is decided once, when it is asked: the person's own assistant
+ * when it is connected to the aiku MCP server, our paid API only for people who are not connected. It holds ids, times,
+ * tokens and cost, never what was written: the question and its answer are staff messages like any other.
+ *
+ * @property int $id
+ * @property string $ulid
+ * @property int $group_id
+ * @property int $user_id
+ * @property int $staff_message_id
+ * @property string $route
+ * @property string $status
+ * @property bool $is_private_answer
+ * @property int|null $answer_message_id
+ * @property int|null $shared_message_id
+ * @property string|null $failure
+ * @property string|null $model
+ * @property int $model_calls
+ * @property int $prompt_tokens
+ * @property int $completion_tokens
+ * @property float $cost
+ * @property array<string, int> $tools
+ * @property \Illuminate\Support\Carbon|null $routine_started_at
+ * @property \Illuminate\Support\Carbon|null $opened_at
+ * @property \Illuminate\Support\Carbon|null $answered_at
+ * @property \Illuminate\Support\Carbon|null $shared_at
+ * @property \Illuminate\Support\Carbon $created_at
+ * @property-read User $user
+ * @property-read StaffMessage|null $message
+ * @property-read StaffMessage|null $answer
+ */
+class VerbaQuestion extends Model
+{
+    public const string ROUTE_OWN_ASSISTANT = 'own_assistant';
+    public const string ROUTE_API = 'api';
+
+    public const string STATUS_WAITING = 'waiting';
+    public const string STATUS_WORKING = 'working';
+    public const string STATUS_ANSWERED = 'answered';
+    public const string STATUS_LIMITED = 'limited';
+    public const string STATUS_FAILED = 'failed';
+
+    public const int CONNECTED_DAYS = 30;
+
+    protected $guarded = [];
+
+    protected $attributes = [
+        'tools' => '{}',
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'is_private_answer'  => 'boolean',
+            'cost'               => 'float',
+            'tools'              => 'array',
+            'routine_started_at' => 'datetime',
+            'opened_at'          => 'datetime',
+            'answered_at'        => 'datetime',
+            'shared_at'          => 'datetime',
+        ];
+    }
+
+    protected static function booted(): void
+    {
+        static::creating(function (VerbaQuestion $question) {
+            $question->ulid ??= (string) Str::ulid();
+        });
+    }
+
+    public function getRouteKeyName(): string
+    {
+        return 'ulid';
+    }
+
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
+
+    public function message(): BelongsTo
+    {
+        return $this->belongsTo(StaffMessage::class, 'staff_message_id');
+    }
+
+    public function answer(): BelongsTo
+    {
+        return $this->belongsTo(StaffMessage::class, 'answer_message_id');
+    }
+
+    /**
+     * Connected = allowed to use MCP and really using it: an assistant switched on but never connected would leave the
+     * question waiting for ever.
+     */
+    public static function isConnected(User $user): bool
+    {
+        return $user->can_use_mcp
+            && McpRequest::where('user_id', $user->id)->where('created_at', '>', now()->subDays(self::CONNECTED_DAYS))->exists();
+    }
+
+    public static function routeFor(User $user): ?string
+    {
+        if (!$user->status || $user->is_bot) {
+            return null;
+        }
+        if (self::isConnected($user)) {
+            return self::ROUTE_OWN_ASSISTANT;
+        }
+
+        return $user->can_use_verba_ai ? self::ROUTE_API : null;
+    }
+}

@@ -90,6 +90,10 @@ Con <b>Can connect AI assistant</b> activado, tu asistente responde preguntas so
 
 Tu asistente lee tus propias conversaciones de Verba, los V·Desks que puedes leer y tus DMs de Slack, y puede enviar un mensaje ahí en tu nombre. Primero te muestra adónde va el mensaje y el texto exacto, y solo lo envía cuando dices que sí. Nunca lee las conversaciones de otras personas, y leer no marca nada como leído. También puede buscar en los V·Desks públicos que puedes leer, o mirar solo ciertas fechas; los V·Desks privados, los DMs de Slack y las conversaciones de Verba nunca se buscan. También puede cambiar tu fondo de Verba y tus V·Desks destacados.
 
+**Pregunta con @Aiku en Verba.** Escribe @Aiku en una conversación de Verba o envía a Aiku un mensaje directo. Si tu asistente ha usado Aiku en los últimos 30 días, tu pregunta lo espera: dile *"responde mis preguntas de Verba"*. La respuesta te llega primero en privado y tú decides si compartirla donde preguntaste. @Aiku no responde en los V·Desks de Slack.
+
+Tu asistente también puede gestionar Verba por ti: crear V·Desks, ver los miembros, programar mensajes, poner recordatorios, reaccionar, fijar mensajes, añadir marcadores, silenciar, seguir y marcar como leído. Primero te muestra cada cambio y solo lo hace cuando dices que sí. No puede cambiar quién está en un V·Team, su nombre ni sus votaciones.
+
 > *"¿Qué me he perdido esta mañana en Verba? Resume mis conversaciones sin leer."*
 
 > *"Di en el V·Desk de empaquetado que el mensajero viene hoy a las 15:00."*

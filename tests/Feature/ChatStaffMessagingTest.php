@@ -22,6 +22,7 @@ use App\Models\SysAdmin\User;
 use App\Models\Web\Website;
 use Illuminate\Http\Client\Request as HttpRequest;
 use Illuminate\Support\Facades\Config;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Sleep;
@@ -3078,4 +3079,431 @@ test('chat stats show members counts, streaks and the most active people, never 
 
     expect(actingAs($member)->getJson(route('grp.chat.staff.conversations.stats', ['staffConversation' => $desk->ulid, 'range' => 'all']))->json('messages'))->toBe(6);
     actingAs($outsider)->getJson(route('grp.chat.staff.conversations.stats', $desk->ulid))->assertForbidden();
+});
+
+describe('@Aiku in Verba, INI-460', function () {
+    beforeEach(function () {
+        Event::fake([\App\Events\StaffMessageSent::class]);
+        fakeActionJobs(\App\Actions\Chat\Staff\TranslateStaffMessage::class, \App\Actions\Chat\Staff\Assistant\AnswerVerbaQuestionWithApi::class);
+        Http::preventStrayRequests();
+        Config::set('services.openrouter.api_key', 'test');
+
+        $person           = fn (array $extra = []) => User::factory()->create(['group_id' => $this->user->group_id, 'language_id' => $this->user->language_id, 'status' => true, ...$extra]);
+        $this->connected  = $person(['can_use_mcp' => true, 'can_use_verba_ai' => true]);
+        $this->apiPerson  = $person(['can_use_verba_ai' => true]);
+        $this->nobody     = $person();
+        \App\Models\SysAdmin\McpRequest::create(['group_id' => $this->user->group_id, 'user_id' => $this->connected->id, 'tool' => 'my-access-tool', 'arguments' => [], 'is_error' => false]);
+        $this->desk = \App\Actions\Chat\Staff\StoreStaffConversation::run($this->connected, ['name' => 'Aiku '.Str::random(8), 'user_ids' => [$this->apiPerson->id, $this->nobody->id]]);
+
+        $this->ask = function (User $from, string $body = 'Is it late, @Aiku?', ?\App\Models\Chat\StaffConversation $in = null): ?\App\Models\Chat\VerbaQuestion {
+            $id = actingAs($from)->postJson(route('grp.chat.staff.conversations.messages.store', ($in ?? $this->desk)->ulid), ['body' => $body])->assertSuccessful()->json('data.id');
+
+            return \App\Models\Chat\VerbaQuestion::where('staff_message_id', $id)->first();
+        };
+        $this->bot      = \App\Actions\Tasks\GetAikuAssistant::run($this->user->group_id);
+        $this->directOf = fn (User $user) => \App\Actions\Chat\Staff\StoreStaffConversation::run($this->bot, ['user_ids' => [$user->id]]);
+        $this->inbox    = fn (User $as, array $arguments = []) => \App\Mcp\Servers\AikuServer::actingAs($as)->tool(\App\Mcp\Tools\VerbaQuestionsTool::class, $arguments);
+        $this->runApi   = fn (\App\Models\Chat\VerbaQuestion $question) => \App\Actions\Chat\Staff\Assistant\AnswerVerbaQuestionWithApi::make()->handle($question->fresh());
+        $this->says     = fn (string $text) => ['choices' => [['message' => ['role' => 'assistant', 'content' => $text]]], 'usage' => ['prompt_tokens' => 100, 'completion_tokens' => 10, 'cost' => 0.02]];
+        $this->calls    = fn (string $tool, array $arguments) => ['choices' => [['message' => ['role' => 'assistant', 'content' => null, 'tool_calls' => [['id' => 'c1', 'type' => 'function', 'function' => ['name' => $tool, 'arguments' => json_encode($arguments)]]]]]], 'usage' => ['prompt_tokens' => 100, 'completion_tokens' => 10, 'cost' => 0.02]];
+    });
+
+    test('a connected person is answered by their own assistant, the API only by those who are not connected and switched on', function () {
+        $own = ($this->ask)($this->connected);
+        $api = ($this->ask)($this->apiPerson);
+
+        expect($own->route)->toBe('own_assistant')
+            ->and($own->status)->toBe('waiting')
+            ->and($api->route)->toBe('api')
+            ->and(($this->ask)($this->nobody))->toBeNull()
+            ->and(($this->ask)($this->connected, 'see raul@aiku.io or @aiku-assistant or @aikudo'))->toBeNull()
+            ->and(($this->ask)($this->connected, 'no mention here'))->toBeNull()
+            ->and(($this->ask)($this->connected, 'no mention needed', ($this->directOf)($this->connected)))->not->toBeNull()
+            ->and($own->message->mentions)->toBe([]);
+
+        ($this->runApi)($own);
+        Http::assertNothingSent();
+        expect($own->fresh()->status)->toBe('waiting');
+
+        \App\Models\SysAdmin\McpRequest::where('user_id', $this->connected->id)->update(['created_at' => now()->subDays(31)]);
+        expect(($this->ask)($this->connected)->route)->toBe('api');
+    });
+
+    test('only what a person sends themselves raises a question, never a task line, an MCP send or an answer', function () {
+        $before = \App\Models\Chat\VerbaQuestion::count();
+        \App\Actions\Chat\Staff\SendStaffMessage::run($this->desk, $this->connected, ['body' => 'task line for @Aiku']);
+        $send = ['conversation' => $this->desk->ulid, 'text' => 'sent by my assistant, @Aiku'];
+        actingAs($this->connected);
+        $token = json_decode((string) app(\App\Mcp\Tools\VerbaSendTool::class)->handle(new Laravel\Mcp\Request($send))->content(), true)['confirm_token'];
+        \App\Mcp\Servers\AikuServer::actingAs($this->connected)->tool(\App\Mcp\Tools\VerbaSendTool::class, [...$send, 'confirm' => true, 'confirm_token' => $token, 'request_text' => 'yes'])->assertOk();
+        expect($this->desk->messages()->where('body', 'sent by my assistant, @Aiku')->exists())->toBeTrue()
+            ->and(\App\Models\Chat\VerbaQuestion::count())->toBe($before);
+
+        $question = ($this->ask)($this->connected);
+        ($this->inbox)($this->connected, ['question' => $question->ulid, 'answer' => 'Ask @Aiku or @'.$this->nobody->username.' about 3 <5'])->assertOk();
+
+        expect(\App\Models\Chat\VerbaQuestion::count())->toBe($before + 1)
+            ->and($question->fresh()->answer->mentions)->toBe([])
+            ->and($question->fresh()->answer->body)->toContain('< 5');
+    });
+
+    test('a question sent from the mobile app is raised too', function () {
+        Config::set('app.mobile_app_keys', ['mobile-test-key']);
+        \Laravel\Sanctum\Sanctum::actingAs($this->connected, ['mobile']);
+        $this->postJson(route('grp.api.mobile.chat.messages.store', $this->desk->ulid), ['body' => 'From my phone, @Aiku'], ['X-Aiku-App-Key' => 'mobile-test-key'])->assertSuccessful();
+
+        $message = $this->desk->messages()->where('body', 'From my phone, @Aiku')->sole();
+        expect($message->question->route)->toBe('own_assistant');
+    });
+
+    test('the inbox holds only the own questions, the answer is private first, posted once and shared only by the asker', function () {
+        $question = ($this->ask)($this->connected, 'private words @Aiku');
+
+        ($this->inbox)($this->connected)->assertOk()->assertSee([$question->ulid, 'private words']);
+        ($this->inbox)($this->apiPerson)->assertOk()->assertDontSee([$question->ulid, 'private words']);
+        ($this->inbox)($this->user, ['question' => $question->ulid])->assertHasErrors(['No waiting question']);
+        ($this->inbox)($this->apiPerson, ['question' => $question->ulid, 'answer' => 'mine now'])->assertHasErrors(['No waiting question']);
+        ($this->inbox)($this->connected, ['question' => $question->ulid])->assertOk()->assertSee('is_question');
+        ($this->inbox)($this->connected, ['question' => $question->ulid, 'answer' => 'It left today'])->assertOk();
+        ($this->inbox)($this->connected, ['question' => $question->ulid, 'answer' => 'again'])->assertHasErrors(['No waiting question']);
+
+        $question->refresh();
+        expect($question->status)->toBe('answered')
+            ->and($question->is_private_answer)->toBeTrue()
+            ->and($question->opened_at)->not->toBeNull()
+            ->and($question->answer->staff_conversation_id)->toBe(($this->directOf)($this->connected)->id)
+            ->and($this->desk->messages()->where('body', 'It left today')->exists())->toBeFalse();
+
+        $shown = fn (\App\Models\Chat\StaffMessage $message) => (new \App\Http\Resources\Chat\StaffMessageResource($message))->resolve()['assistant'];
+        expect($shown($question->answer))->toBe(['of' => $this->connected->chatName(), 'share' => $question->ulid]);
+
+        actingAs($this->apiPerson)->postJson(route('grp.chat.staff.questions.share', $question->ulid))->assertForbidden();
+        actingAs($this->connected)->postJson(route('grp.chat.staff.questions.share', $question->ulid))->assertOk()->assertJson(['shared' => true]);
+        actingAs($this->connected)->postJson(route('grp.chat.staff.questions.share', $question->ulid))->assertOk()->assertJson(['shared' => false]);
+
+        $shared = $this->desk->messages()->where('body', 'It left today')->sole();
+        expect($shared->parent_id)->toBe($question->staff_message_id)
+            ->and($shown($shared))->toBe(['of' => $this->connected->chatName(), 'share' => null]);
+    });
+
+    test('the API answers once in the thread, asks for zero retention, and counts its cost', function () {
+        Http::fake(['openrouter.ai/*' => Http::response(($this->says)('Hello'))]);
+        $question = ($this->ask)($this->apiPerson);
+        ($this->runApi)($question);
+        ($this->runApi)($question);
+
+        $question->refresh();
+        expect($question->status)->toBe('answered')
+            ->and($question->is_private_answer)->toBeFalse()
+            ->and($question->answer->parent_id)->toBe($question->staff_message_id)
+            ->and($question->answer->user_id)->toBe($this->bot->id)
+            ->and($question->cost)->toBe(0.02)
+            ->and($question->model_calls)->toBe(1);
+        Http::assertSentCount(1);
+        Http::assertSent(fn (HttpRequest $request) => $request['provider'] == ['only' => ['amazon-bedrock'], 'allow_fallbacks' => false, 'zdr' => true, 'data_collection' => 'deny']
+            && str_contains($request['messages'][1]['content'], 'Is it late'));
+    });
+
+    test('look-ups run as the asker, and an answer others could not look up goes to the asker alone', function () {
+        $warehouse = ['warehouse' => $this->warehouse->slug, 'query' => 'x'];
+        setPermissionsTeamId($this->user->group_id);
+        $this->apiPerson->givePermissionTo(\App\Enums\SysAdmin\Authorisation\WarehousePermissionsEnum::getPermissionName('stocks.view', $this->warehouse));
+        \App\Actions\SysAdmin\CleanUserCaches::make()->clearPermissionsCache($this->apiPerson);
+
+        $lookup   = fn (User $user) => \App\Actions\Chat\Staff\Assistant\RunVerbaLookup::run($user, 'stock-levels-tool', $warehouse);
+        $resolver = app('auth')->userResolver();
+        expect($lookup($this->apiPerson))->toContain('"results"')
+            ->and($lookup($this->nobody))->not->toContain('"results"')
+            ->and(app('auth')->userResolver())->toBe($resolver)
+            ->and(array_keys(\App\Actions\Chat\Staff\Assistant\RunVerbaLookup::toolsFor($this->nobody)))->not->toContain('tickets-tool');
+
+        Http::fake(['openrouter.ai/*' => Http::sequence()->push(($this->calls)('stock-levels-tool', $warehouse))->push(($this->says)('Plenty in stock'))]);
+        $question = ($this->ask)($this->apiPerson);
+        ($this->runApi)($question);
+
+        $question->refresh();
+        expect($question->is_private_answer)->toBeTrue()
+            ->and($question->tools)->toBe(['stock-levels-tool' => 1])
+            ->and($question->answer->staff_conversation_id)->toBe(($this->directOf)($this->apiPerson)->id)
+            ->and($this->desk->messages()->where('body', 'Plenty in stock')->exists())->toBeFalse()
+            ->and((new \App\Http\Resources\Chat\StaffMessageResource($question->answer))->resolve()['assistant'])->toBe(['of' => null, 'share' => null])
+            ->and($question->answer->language_id)->toBe($this->apiPerson->language_id);
+        actingAs($this->apiPerson)->postJson(route('grp.chat.staff.questions.share', $question->ulid))->assertOk()->assertJson(['shared' => false]);
+        expect($this->desk->messages()->where('body', 'Plenty in stock')->exists())->toBeFalse();
+
+        $lookups = array_fill(0, 9, ['id' => 'c', 'type' => 'function', 'function' => ['name' => 'stock-levels-tool', 'arguments' => json_encode($warehouse)]]);
+        Http::swap(new \Illuminate\Http\Client\Factory());
+        Http::preventStrayRequests();
+        Http::fake(['openrouter.ai/*' => Http::sequence()->push(['choices' => [['message' => ['role' => 'assistant', 'content' => null, 'tool_calls' => $lookups]]], 'usage' => ['cost' => 0.01]])->push(($this->says)('Enough'))]);
+        $many = ($this->ask)($this->apiPerson);
+        ($this->runApi)($many);
+        expect($many->fresh()->tools)->toBe(['stock-levels-tool' => 4]);
+    });
+
+    test('a spending limit refuses politely without calling the model, for the person and for everyone', function () {
+        Http::fake();
+        $first = ($this->ask)($this->apiPerson);
+        $first->update(['status' => 'answered', 'cost' => 1]);
+        $second = ($this->ask)($this->apiPerson);
+        ($this->runApi)($second);
+        expect($second->fresh()->status)->toBe('limited')
+            ->and($second->fresh()->failure)->toBe('person')
+            ->and($second->fresh()->answer->body)->toContain('tomorrow');
+
+        $first->update(['user_id' => $this->nobody->id, 'cost' => 10]);
+        $third = ($this->ask)($this->apiPerson);
+        ($this->runApi)($third);
+        expect($third->fresh()->failure)->toBe('everyone');
+        Http::assertNothingSent();
+        $first->update(['cost' => 0]);
+    });
+
+    test('a failure says so plainly, and without a zero retention provider nothing is sent', function () {
+        Http::fake(['openrouter.ai/*' => Http::response('no', 500)]);
+        $question = ($this->ask)($this->apiPerson);
+        ($this->runApi)($question);
+        expect($question->fresh()->status)->toBe('failed')
+            ->and($question->fresh()->answer->body)->toContain('could not answer');
+
+        Config::set('services.openrouter.api_key', null);
+        $unsent = ($this->ask)($this->apiPerson);
+        ($this->runApi)($unsent);
+        expect($unsent->fresh()->status)->toBe('failed');
+        Http::assertSentCount(1);
+
+        $killed = ($this->ask)($this->apiPerson);
+        $killed->update(['status' => 'working']);
+        \App\Actions\Chat\Staff\Assistant\AnswerVerbaQuestionWithApi::make()->jobFailed(new RuntimeException('timeout'), $killed);
+        expect($killed->fresh()->failure)->toBe('stopped');
+    });
+
+    test('the routine starts once, only for the one person of the trial, with the id alone, and a failed start leaves the question waiting', function () {
+        $start = fn (\App\Models\Chat\VerbaQuestion $question) => \App\Actions\Chat\Staff\Assistant\StartVerbaRoutine::make()->handle($question->fresh());
+        fakeActionJobs(\App\Actions\Chat\Staff\TranslateStaffMessage::class, \App\Actions\Chat\Staff\Assistant\AnswerVerbaQuestionWithApi::class, \App\Actions\Chat\Staff\Assistant\StartVerbaRoutine::class);
+        $question = ($this->ask)($this->connected, 'hidden words @Aiku');
+
+        Http::fake(['api.anthropic.com/*' => Http::sequence()->push('no', 503)->push(['type' => 'routine_fire'])]);
+        expect($start($question))->toBeFalse();
+        Config::set('services.verba_assistant.routine', ['username' => $this->apiPerson->username, 'id' => 'trig_test', 'token' => 'routine-key']);
+        expect($start($question))->toBeFalse();
+        Http::assertNothingSent();
+
+        Config::set('services.verba_assistant.routine.username', $this->connected->username);
+        expect($start($question))->toBeFalse()
+            ->and($question->fresh()->status)->toBe('waiting')
+            ->and($question->fresh()->routine_started_at)->toBeNull()
+            ->and($start($question))->toBeTrue()
+            ->and($start($question))->toBeFalse()
+            ->and($question->fresh()->status)->toBe('waiting');
+        Http::assertSentCount(2);
+        Http::assertSent(fn (HttpRequest $request) => $request->url() === 'https://api.anthropic.com/v1/claude_code/routines/trig_test/fire'
+            && $request->hasHeader('Authorization', 'Bearer routine-key')
+            && $request->data() === ['text' => 'Verba question '.$question->ulid]);
+    });
+
+    test('the address of the routine has only tools marked read-only and the one that answers', function () {
+        expect(\App\Mcp\Servers\VerbaRoutineServer::isAllowed(\App\Mcp\Tools\VerbaQuestionsTool::class))->toBeTrue()
+            ->and(\App\Mcp\Servers\VerbaRoutineServer::isAllowed(\App\Mcp\Tools\StockLevelsTool::class))->toBeTrue()
+            ->and(\App\Mcp\Servers\VerbaRoutineServer::isAllowed(\App\Mcp\Tools\VerbaSendTool::class))->toBeFalse()
+            ->and(\App\Mcp\Servers\VerbaRoutineServer::isAllowed(\App\Mcp\Tools\SupplierPurchaseOrderTool::class))->toBeFalse()
+            ->and(\App\Mcp\Servers\VerbaRoutineServer::isAllowed(\App\Mcp\Tools\TicketWriteTool::class))->toBeFalse();
+
+        $tools  = (new ReflectionClass(\App\Mcp\Servers\AikuServer::class))->getDefaultProperties()['tools'];
+        $opaque = ['change_id', 'revert_id', 'upload_id', 'chat_id', 'match_id'];
+        foreach ($tools as $tool) {
+            $isMarked = (new ReflectionClass($tool))->getAttributes(\Laravel\Mcp\Server\Tools\Annotations\IsReadOnly::class) !== [];
+            expect(\App\Mcp\Servers\VerbaRoutineServer::isAllowed($tool))->toBe($isMarked || $tool === \App\Mcp\Tools\VerbaQuestionsTool::class);
+
+            $arguments = array_keys((array) (app($tool)->toArray()['inputSchema']['properties'] ?? []));
+            if (!$isMarked && array_intersect($arguments, $opaque)) {
+                expect(\App\Mcp\Servers\VerbaRoutineServer::LEFT_OUT)->toContain($tool);
+            }
+        }
+        foreach (\App\Mcp\Servers\VerbaRoutineServer::LEFT_OUT as $tool) {
+            expect(\App\Mcp\Servers\VerbaRoutineServer::toolNamed(app($tool)->name()))->toBeNull();
+        }
+
+        $question = ($this->ask)($this->connected);
+        \App\Mcp\Servers\VerbaRoutineServer::actingAs($this->connected)->tool(\App\Mcp\Tools\VerbaQuestionsTool::class, ['question' => $question->ulid, 'answer' => 'From the routine'])->assertOk();
+        expect($question->fresh()->status)->toBe('answered');
+    });
+
+    test('a change asked for by the routine runs only after the own yes of its person, once, exactly as shown, and its details are then deleted', function () {
+        fakeActionJobs(\App\Actions\Chat\Staff\TranslateStaffMessage::class, \App\Actions\Chat\Staff\Assistant\ExpireVerbaApproval::class);
+        Config::set('services.verba_assistant.routine', ['username' => $this->connected->username, 'id' => 'trig_test', 'token' => 'routine-key']);
+        $routine  = fn (string $tool, array $arguments, ?User $as = null) => \App\Mcp\Servers\VerbaRoutineServer::actingAs($as ?? $this->connected)->tool($tool, $arguments);
+        $approval = fn () => \App\Models\Chat\VerbaApproval::where('user_id', $this->connected->id)->latest('id')->first();
+        $decide   = fn (User $as, \App\Models\Chat\VerbaApproval $on, bool $approve) => actingAs($as)->postJson(route('grp.chat.staff.approvals.decide', $on->ulid), ['approve' => $approve]);
+        $sent     = fn () => $this->desk->messages()->where('body', 'Pallet *ready*')->count();
+        $send     = ['conversation' => $this->desk->ulid, 'text' => 'Pallet *ready*'];
+
+        actingAs($this->connected);
+        $token = json_decode((string) app(\App\Mcp\Tools\VerbaSendTool::class)->handle(new Laravel\Mcp\Request($send))->content(), true)['confirm_token'];
+        $routine(\App\Mcp\Tools\VerbaSendTool::class, $send)->assertOk()->assertSee('confirm_token');
+        expect($approval())->toBeNull();
+
+        $confirmed = [...$send, 'confirm' => true, 'confirm_token' => $token, 'request_text' => 'yes'];
+        $routine(\App\Mcp\Tools\VerbaSendTool::class, $confirmed, $this->apiPerson)->assertHasErrors(['not possible here']);
+        $routine(\App\Mcp\Tools\VerbaSendTool::class, $confirmed)->assertOk()->assertSee('Nothing was changed');
+
+        $first = $approval();
+        $raw   = DB::table('verba_approvals')->where('id', $first->id)->value('arguments');
+        $card  = function (\App\Models\Chat\VerbaApproval $of, User $viewer) {
+            actingAs($viewer);
+            request()->setUserResolver(fn () => $viewer);
+
+            return (new \App\Http\Resources\Chat\StaffMessageResource($of->message->fresh()))->resolve(request())['approval'];
+        };
+        expect($sent())->toBe(0)
+            ->and($raw)->not->toContain('Pallet')
+            ->and($first->message->body)->not->toContain('Pallet')
+            ->and($card($first, $this->connected)['details'])->toContain('Pallet *ready*', $this->desk->name)->not->toContain($token)
+            ->and($card($first, $this->apiPerson))->toBeNull();
+
+        auth()->forgetGuards();
+        request()->setUserResolver(fn () => null);
+        $broadcast = new \App\Events\StaffMessageSent($first->message->fresh(), 'staff-message-translated');
+        expect(collect($broadcast->broadcastOn())->map(fn ($channel) => $channel->name)->all())->each->toBeIn(['private-grp.personal.'.$this->connected->id, 'private-grp.personal.'.$this->bot->id])
+            ->and($broadcast->broadcastWith()['approval']['details'])->toContain('Pallet *ready*');
+
+        $decide($this->apiPerson, $first, true)->assertForbidden();
+        $decide($this->user, $first, true)->assertForbidden();
+        expect($sent())->toBe(0);
+        $decide($this->connected, $first, true)->assertOk()->assertJson(['status' => 'approved']);
+        $decide($this->connected, $first, true)->assertOk();
+        expect($sent())->toBe(1)
+            ->and($first->fresh()->arguments)->toBeNull()
+            ->and($card($first, $this->connected)['details'])->toBeNull()
+            ->and(\App\Models\SysAdmin\McpRequest::where('user_id', $this->connected->id)->where('tool', 'verba-send-tool')->latest('id')->first()->arguments)->not->toHaveKey('text');
+
+        $muted = fn () => $this->desk->participants()->where('users.id', $this->connected->id)->first()->pivot->muted_at;
+        $task  = fn () => $routine(\App\Mcp\Tools\StaffTaskWriteTool::class, ['subject' => 'Count A-1', 'assignee' => $this->nobody->username])->assertOk();
+        $tasks = \App\Models\Tasks\StaffTask::count();
+        $task();
+        $declined = $approval();
+        $decide($this->connected, $declined, false)->assertJson(['status' => 'declined']);
+        $task();
+        $late = $approval();
+        $this->travel(31)->minutes();
+        $decide($this->connected, $late, true)->assertJson(['status' => 'pending']);
+        \App\Actions\Chat\Staff\Assistant\ExpireVerbaApproval::make()->handle($late);
+        expect(\App\Models\Tasks\StaffTask::count())->toBe($tasks)
+            ->and($declined->fresh()->arguments)->toBeNull()
+            ->and($late->fresh()->status)->toBe('expired')
+            ->and($late->fresh()->arguments)->toBeNull()
+            ->and($muted())->toBeNull();
+
+        $task();
+        $noLonger = $approval();
+        $this->connected->update(['can_use_mcp' => false]);
+        $decide($this->connected, $noLonger, true)->assertOk();
+        expect(\App\Models\Tasks\StaffTask::count())->toBe($tasks);
+
+        $this->connected->update(['can_use_mcp' => true]);
+        $before = $approval()->id;
+        $routine(\App\Mcp\Tools\StaffTaskWriteTool::class, ['subject' => str_repeat('long ', 1000)])->assertSee('too long');
+        $routine(\App\Mcp\Tools\StaffTaskWriteTool::class, ['subject' => "hid\u{202E}den"])->assertSee('hidden characters');
+        expect($approval()->id)->toBe($before);
+    });
+
+    test('verba-manage-tool changes Verba only after a preview of that change, and only where its user may', function () {
+        $manage  = fn (array $arguments, ?User $as = null) => \App\Mcp\Servers\AikuServer::actingAs($as ?? $this->connected)->tool(\App\Mcp\Tools\VerbaManageTool::class, $arguments);
+        $confirm = function (array $arguments) use ($manage) {
+            actingAs($this->connected);
+            $token = json_decode((string) app(\App\Mcp\Tools\VerbaManageTool::class)->handle(new Laravel\Mcp\Request($arguments))->content(), true)['confirm_token'];
+
+            return $manage([...$arguments, 'confirm' => true, 'confirm_token' => $token, 'request_text' => 'yes']);
+        };
+        $outsider = User::factory()->create(['group_id' => $this->user->group_id, 'language_id' => $this->user->language_id, 'status' => true]);
+        $in       = ['conversation' => $this->desk->ulid];
+        $message  = \App\Actions\Chat\Staff\SendStaffMessage::run($this->desk, $this->apiPerson, ['body' => 'hidden words']);
+        $mine     = fn () => $this->desk->participants()->where('users.id', $this->connected->id)->first()->pivot;
+
+        $manage(['action' => 'members', ...$in])->assertOk()->assertSee($this->apiPerson->username);
+        foreach ([['action' => 'members'], ['action' => 'mute'], ['action' => 'mark_read'], ['action' => 'react', 'message' => (string) $message->id, 'emoji' => '👍']] as $arguments) {
+            $manage([...$arguments, ...$in], $outsider)->assertHasErrors(['No Verba conversation or V·Desk'])->assertDontSee('hidden words');
+        }
+
+        $mute = ['action' => 'mute', ...$in];
+        $manage($mute)->assertOk()->assertSee('Nothing was changed');
+        $manage([...$mute, 'confirm' => true, 'confirm_token' => 'made-up', 'request_text' => 'yes'])->assertHasErrors(['confirm_token is unknown']);
+        expect($mine()->muted_at)->toBeNull();
+        actingAs($this->connected);
+        $token = json_decode((string) app(\App\Mcp\Tools\VerbaManageTool::class)->handle(new Laravel\Mcp\Request(['action' => 'mark_read', ...$in]))->content(), true)['confirm_token'];
+        $manage([...$mute, 'confirm' => true, 'confirm_token' => $token, 'request_text' => 'yes'])->assertHasErrors(['for another change']);
+        expect($mine()->muted_at)->toBeNull();
+        $token = json_decode((string) app(\App\Mcp\Tools\VerbaManageTool::class)->handle(new Laravel\Mcp\Request(['action' => 'follow', ...$in]))->content(), true)['confirm_token'];
+        $manage(['action' => 'follow', ...$in, 'confirm' => true, 'confirm_token' => $token, 'request_text' => 'yes'])->assertOk();
+        $manage(['action' => 'follow', ...$in, 'confirm' => true, 'confirm_token' => $token, 'request_text' => 'yes'])->assertHasErrors(['used']);
+        $manage(['action' => 'schedule', ...$in, 'text' => 'Reply', 'reply_to' => $message->id, 'send_at' => now($this->connected->timezone_name)->addDay()->format('Y-m-d H:i')])->assertOk()->assertSee('hidden words');
+        $confirm($mute)->assertOk();
+        expect($mine()->muted_at)->not->toBeNull();
+
+        $react = ['action' => 'react', ...$in, 'message' => (string) $message->id, 'emoji' => '👍'];
+        $confirm($react)->assertOk();
+        $confirm($react)->assertOk();
+        expect($message->reactions()->count())->toBe(1);
+        $elsewhere = \App\Actions\Chat\Staff\SendStaffMessage::run(($this->directOf)($outsider), $outsider, ['body' => 'other chat']);
+        $manage([...$react, 'message' => (string) $elsewhere->id])->assertHasErrors(['not in this conversation'])->assertDontSee('other chat');
+
+        $confirm(['action' => 'create_private_v_desk', 'name' => 'Made by assistant', 'people' => [$this->nobody->username]])->assertOk();
+        $made = \App\Models\Chat\StaffConversation::where('name', 'Made by assistant')->latest('id')->first();
+        expect($made->participants()->pluck('users.id')->sort()->values()->all())->toBe(collect([$this->connected->id, $this->nobody->id])->sort()->values()->all());
+        $manage(['action' => 'create_private_v_desk', 'name' => 'x', 'people' => ['no-such-person']])->assertHasErrors(['No active colleague']);
+
+        $confirm(['action' => 'schedule', ...$in, 'text' => 'Later', 'send_at' => now($this->connected->timezone_name)->addDay()->format('Y-m-d H:i')])->assertOk();
+        $schedule = \App\Models\Chat\StaffMessageSchedule::where('user_id', $this->connected->id)->latest('id')->first();
+        $manage(['action' => 'scheduled'])->assertOk()->assertSee('Later');
+        $manage(['action' => 'scheduled'], $this->apiPerson)->assertOk()->assertDontSee('Later');
+        $manage(['action' => 'cancel_scheduled', 'schedule' => $schedule->id], $this->apiPerson)->assertHasErrors(['No scheduled message']);
+        $confirm(['action' => 'cancel_scheduled', 'schedule' => $schedule->id])->assertOk();
+        expect($schedule->fresh()->state)->toBe('cancelled');
+        $manage(['action' => 'pin', ...$in, 'message' => (string) $message->id])->assertHasErrors(['only in public']);
+
+        expect(array_keys(\App\Http\Middleware\LogMcpRequest::loggedArguments('verba-manage-tool', [...$react, 'text' => 'a', 'name' => 'b', 'link' => 'c', 'people' => [], 'request_text' => 'd'])))->toBe(['conversation']);
+    });
+
+    test('the analytics show own assistants next to the API, with what they cost and saved and never text', function () {
+        $own = ($this->ask)($this->connected, 'secret words @Aiku');
+        ($this->inbox)($this->connected, ['question' => $own->ulid]);
+        \App\Models\SysAdmin\McpRequest::create(['group_id' => $this->user->group_id, 'user_id' => $this->connected->id, 'tool' => 'stock-levels-tool', 'arguments' => [], 'is_error' => false]);
+        $this->travel(5)->seconds();
+        ($this->inbox)($this->connected, ['question' => $own->ulid, 'answer' => 'secret answer']);
+        $api = ($this->ask)($this->apiPerson);
+        $api->update(['status' => 'answered', 'answered_at' => now(), 'cost' => 0.5, 'tools' => ['order-status-tool' => 2]]);
+
+        $group = $this->user->group;
+        \App\Models\Chat\VerbaQuestion::whereNotIn('id', [$own->id, $api->id])->update(['created_at' => now()->subYear()]);
+        $report = \App\Actions\Chat\Staff\Assistant\GetVerbaAssistantReport::run($group, now()->subDay(), now()->addMinute(), 'day');
+        $tools  = collect($report['tools'])->keyBy('name');
+
+        expect($report['own_assistant'])->toMatchArray(['asked' => 1, 'answered' => 1, 'waiting' => 0, 'cost' => 0.0])
+            ->and($report['api'])->toMatchArray(['asked' => 1, 'answered' => 1, 'cost' => 0.5])
+            ->and($report['saved'])->toBe(0.5)
+            ->and($report['saved_from_merlin'])->toBeFalse()
+            ->and(array_sum($report['series']['own_assistant']))->toBe(1)
+            ->and(collect($report['people'])->pluck('name')->all())->toContain($this->connected->contact_name ?: $this->connected->username)
+            ->and($tools['stock-levels-tool']['own_assistant'])->toBe(1)
+            ->and($tools['order-status-tool']['api'])->toBe(2)
+            ->and(json_encode($report))->not->toContain('secret');
+
+        $api->update(['cost' => 0]);
+        $report = \App\Actions\Chat\Staff\Assistant\GetVerbaAssistantReport::run($group, now()->subDay(), now()->addMinute(), 'day');
+        expect($report['saved'])->toBe(0.09)->and($report['saved_from_merlin'])->toBeTrue();
+    });
+
+    test('only group administrators switch paid answers on, and @Aiku is offered only to people it answers', function () {
+        $offered = fn (User $user) => actingAs($user)->getJson(route('grp.chat.staff.conversations.index'))->assertOk()->json('data.0.can_ask_aiku');
+        \App\Actions\Chat\Staff\SendStaffMessage::run($this->desk, $this->connected, ['body' => 'hello']);
+        expect($offered($this->connected))->toBeTrue()
+            ->and($offered($this->apiPerson))->toBeTrue()
+            ->and($offered($this->nobody))->toBeFalse();
+
+        actingAs($this->nobody)->patchJson(route('grp.models.user.update', $this->nobody->id), ['can_use_verba_ai' => true])->assertForbidden();
+        expect($this->nobody->fresh()->can_use_verba_ai)->toBeFalse();
+
+        $this->user->refresh();
+        actingAs($this->user)->patchJson(route('grp.models.user.update', $this->nobody->id), ['can_use_verba_ai' => true])->assertSuccessful();
+        expect($this->nobody->fresh()->can_use_verba_ai)->toBeTrue();
+    });
 });

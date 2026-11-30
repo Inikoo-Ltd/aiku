@@ -13,6 +13,7 @@ import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { faTimes, faChevronDown, faPaperPlane, faChevronLeft, faQuoteLeft, faPaperclip, faSmile, faExpandAlt, faCheck, faCheckDouble, faExclamationCircle, faComments, faCheckCircle, faCircle, faSpinner, faBan, faEye, faEyeSlash, faChevronRight, faLink, faExternalLink, faInfoCircle } from "@fal"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import Image from "@/Common/Components/Image.vue"
+import MessageAssistantStatus from "@/Components/Messaging/MessageAssistantStatus.vue"
 import MessageRecordChips from "@/Components/Messaging/Records/MessageRecordChips.vue"
 import MessageRecordDialogs from "@/Components/Messaging/Records/MessageRecordDialogs.vue"
 import { linkReferences } from "@/Components/Messaging/Records/messageRecords"
@@ -264,9 +265,13 @@ const messageLengthText = computed(() => {
         ? ctrans("Too long to send: :count of :max characters. Shorten it or send it in parts.", replacements)
         : ctrans(":count of :max characters. Longer messages cannot be sent.", replacements)
 })
+const AIKU: StaffParticipant = { id: 0, name: "Aiku", handle: "Aiku", avatar: null }
+const mentionable = computed<StaffParticipant[]>(() => [
+    ...(props.conversation.can_ask_aiku ? [AIKU] : []),
+    ...participants.value.filter((participant) => participant.id !== myId.value),
+])
 const mentionPeople = computed<DeskPerson[]>(() =>
-    participants.value
-        .filter((participant) => participant.id !== myId.value)
+    mentionable.value
         .map((participant) => ({ id: String(participant.id), label: participant.handle ?? participant.name ?? "", avatar: participant.avatar ?? null }))
         .filter((person) => person.label))
 const composer = ref<InstanceType<typeof DeskMessageEditor> | null>(null)
@@ -276,8 +281,8 @@ const mentionActiveIndex = ref(0)
 const mentionMatches = computed(() => {
     if (mentionQuery.value === null) return []
     const q = mentionQuery.value.toLowerCase()
-    return participants.value
-        .filter((p) => p.id !== myId.value && (p.name?.toLowerCase().startsWith(q) || p.handle?.toLowerCase().startsWith(q)))
+    return mentionable.value
+        .filter((p) => p.name?.toLowerCase().startsWith(q) || p.handle?.toLowerCase().startsWith(q))
         .slice(0, 6)
 })
 const showMentionPopup = computed(() => mentionMatches.value.length > 0)
@@ -349,7 +354,7 @@ const escapeHtml = (text: string) =>
 
 const renderBody = (message: StaffMessage, text: string) => {
     const handles = new Set(
-        participants.value.map((p) => p.handle).filter((h): h is string => !!h)
+        ["Aiku", "aiku", ...participants.value.map((p) => p.handle)].filter((h): h is string => !!h)
     )
     const own = message.user_id === myId.value && !isDesk.value
     const cls = isDesk.value ? "rounded bg-[#1d9bd11a] px-0.5 text-[#1264a3]" : own ? "font-medium text-yellow-200" : "font-medium text-[--app-accent-strong]"
@@ -1149,6 +1154,7 @@ const onReactionPick = (emoji: string) => {
                     </button>
                 </div>
 
+                <MessageAssistantStatus :key="`assistant-${message.id}`" :message="message" />
                 <MessageRecordChips v-if="!message.client_status" source="verba" :message-id="message.id" />
                 <TransitionGroup tag="div" name="reaction-pop" class="flex flex-wrap gap-1 mt-0.5 empty:hidden">
                     <button

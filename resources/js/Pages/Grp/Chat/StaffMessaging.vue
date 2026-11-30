@@ -78,10 +78,15 @@ const props = defineProps<{
     slack_around_ts?: string | null
     slack_reply_ts?: string | null
     desk_starred?: string[]
+    aiku_user_id?: number | null
     slack_private_opt_in?: { consent_version: string; terms_version: string; start_route: { name: string }; unavailable_reason: string | null } | null
 }>()
 
 const knownSlackChannels = ref<SlackChannelListItem[] | null>(props.slack_channels ?? null)
+const knownAikuUserId = ref<number | null>(props.aiku_user_id ?? null)
+watch(() => props.aiku_user_id, (userId) => {
+    if (userId !== undefined) knownAikuUserId.value = userId
+})
 const knownSlackLiveChannel = ref<string | null>(props.slack_live_channel ?? null)
 const knownTeamLiveChannels = ref<string[]>(props.slack_live_team_channels ?? [])
 watch(() => props.slack_live_team_channels, (channels) => {
@@ -327,7 +332,7 @@ const selectConversation = (ulid: string) => {
     }
 }
 
-const startChatWith = async (coworker: StaffCoworker) => {
+const startChatWith = async (coworker: Pick<StaffCoworker, "id">) => {
     const conversation = await store.openWithUser(coworker.id, { openWindow: false })
     if (conversation) selectConversation(conversation.ulid)
 }
@@ -754,6 +759,14 @@ onUnmounted(() => {
                             </div>
                             <p v-if="joinError" class="px-4 py-1 text-xs text-red-300" role="alert">{{ joinError }}</p>
                         </template>
+                        <button
+                            v-if="!filterText && !isGroups && knownAikuUserId"
+                            type="button"
+                            class="mx-2 flex h-7 w-[calc(100%-1rem)] items-center gap-x-2 rounded-md px-4 text-left hover:bg-[var(--desk-hover)]"
+                            @click="startChatWith({ id: knownAikuUserId })">
+                            <span class="flex h-5 w-5 shrink-0 items-center justify-center rounded bg-[var(--desk-chip)] text-xs">@</span>
+                            <span class="truncate">{{ ctrans("Ask Aiku") }}</span>
+                        </button>
                         <button
                             v-if="!filterText && !isPrivateFolded"
                             type="button"

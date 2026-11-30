@@ -11,6 +11,7 @@ import Chart from "primevue/chart"
 import PageHeading from "@/Components/Headings/PageHeading.vue"
 import SegmentedToggle from "@/Components/Utils/SegmentedToggle.vue"
 import Table from "@/Components/Table/Table.vue"
+import VerbaAssistantReport, { type AssistantReport } from "@/Components/Messaging/VerbaAssistantReport.vue"
 import { capitalize } from "@/Composables/capitalize"
 import { ctrans } from "@/Composables/useTrans"
 import { useFormatTime } from "@/Composables/useFormatTime"
@@ -69,6 +70,7 @@ const props = defineProps<{
 		series: Record<"messages" | "people" | "slack_messages" | "slack_people" | "calls" | "answered" | "missed" | "talk_minutes", number[]> & { buckets: string[] }
 	}
 	people: object
+	assistant: AssistantReport | null
 	joining: object | null
 	joining_summary: null | Record<"shown" | "policy_opened" | "later" | "connected" | "not_in_slack" | "asked_link", number>
 }>()
@@ -345,6 +347,15 @@ const chatFacts = computed(() => [
 					</div>
 				</div>
 			</div>
+
+			<VerbaAssistantReport
+				v-if="assistant"
+				:report="assistant"
+				:buckets="report.series.buckets"
+				:labels="labels"
+				:options="chartOptions"
+				:line="line"
+				:duration="duration" />
 
 			<div v-if="joining_summary && joining">
 				<h3 class="text-sm font-semibold text-gray-800">{{ ctrans("Joining Verba") }}</h3>

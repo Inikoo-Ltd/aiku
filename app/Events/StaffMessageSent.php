@@ -45,7 +45,7 @@ class StaffMessageSent implements ShouldBroadcastNow, ShouldRescue, ShouldDispat
 
     public function broadcastWith(): array
     {
-        $this->message->load(['user', 'translations', 'reactions', 'conversation', 'call.users']);
+        $this->message->load(StaffMessageResource::RELATIONS);
 
         return (new StaffMessageResource($this->message))->resolve();
     }

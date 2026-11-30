@@ -8,6 +8,7 @@
 
 namespace App\Actions\Chat\Staff;
 
+use App\Actions\Chat\Staff\Assistant\StoreVerbaQuestion;
 use App\Actions\Chat\Staff\Home\QuickEditStaffMessageStory;
 use App\Actions\Chat\Staff\Voice\TranscribeStaffVoiceMessage;
 use App\Actions\Helpers\Media\StoreMediaFromFile;
@@ -25,7 +26,7 @@ class SendStaffMessage
     use AsAction;
 
     /**
-     * @param array{body?: string, parent_id?: int, image?: UploadedFile, voice?: UploadedFile, voice_duration?: float} $modelData
+     * @param array{body?: string, parent_id?: int, image?: UploadedFile, voice?: UploadedFile, voice_duration?: float, verba_question_id?: int, language_id?: int|null} $modelData
      */
     public function handle(StaffConversation $conversation, User $sender, array $modelData): StaffMessage
     {
@@ -35,8 +36,9 @@ class SendStaffMessage
             'user_id'     => $sender->id,
             'parent_id'   => $modelData['parent_id'] ?? null,
             'body'        => $body,
-            'language_id' => $sender->language_id,
-            'mentions'    => $this->resolveMentions($conversation, $body),
+            'language_id' => $modelData['language_id'] ?? $sender->language_id,
+            'mentions'    => isset($modelData['verba_question_id']) ? [] : $this->resolveMentions($conversation, $body),
+            'verba_question_id' => $modelData['verba_question_id'] ?? null,
         ]);
 
         if (($modelData['image'] ?? null) instanceof UploadedFile) {
@@ -93,6 +95,10 @@ class SendStaffMessage
         $mentions     = [];
 
         foreach ($matches[1] as $token) {
+            if (strcasecmp(rtrim($token, '.'), 'aiku') === 0) {
+                continue;
+            }
+
             $participant = $participants->first(
                 fn (User $user) => strcasecmp($user->nickname ?? '', $token) === 0 || strcasecmp($user->username ?? '', $token) === 0
             );
@@ -124,7 +130,8 @@ class SendStaffMessage
     public function asController(StaffConversation $staffConversation, ActionRequest $request): StaffMessageResource
     {
         $message = $this->handle($staffConversation, $request->user(), $request->validated() + ['image' => $request->file('image'), 'voice' => $request->file('voice')]);
-        $message->load(['user', 'translations', 'reactions', 'conversation', 'call.users']);
+        StoreVerbaQuestion::run($message, $request->user());
+        $message->load(StaffMessageResource::RELATIONS);
 
         return new StaffMessageResource($message);
     }

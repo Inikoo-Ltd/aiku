@@ -117,12 +117,13 @@ class UpdateUser extends OrgAction
 
     private function changesAiAssistantAccess(array $modelData): bool
     {
-        return collect(array_keys($modelData))->contains(fn (string $key) => str_starts_with($key, 'can_use_mcp'));
+        return collect(array_keys($modelData))->contains(fn (string $key) => str_starts_with($key, 'can_use_mcp') || $key === 'can_use_verba_ai');
     }
 
     public function rules(): array
     {
         $rules = [
+            'can_use_verba_ai' => ['sometimes', 'boolean'],
             'can_use_mcp'     => ['sometimes', 'boolean'],
             'can_use_mcp_sql' => ['sometimes', 'boolean'],
             'can_use_mcp_discontinue' => ['sometimes', 'boolean'],

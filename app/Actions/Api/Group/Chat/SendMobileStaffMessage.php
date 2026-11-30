@@ -9,6 +9,7 @@
 
 namespace App\Actions\Api\Group\Chat;
 
+use App\Actions\Chat\Staff\Assistant\StoreVerbaQuestion;
 use App\Actions\Chat\Staff\SendStaffMessage;
 use App\Models\Chat\StaffConversation;
 use App\Models\SysAdmin\User;
@@ -33,6 +34,7 @@ class SendMobileStaffMessage
         ])->validate();
 
         $message = SendStaffMessage::make()->handle($staffConversation, $user, ['body' => $data['body']]);
+        StoreVerbaQuestion::run($message, $user);
 
         return response()->json(['data' => $this->messagePayload($message->load('user'), $user)]);
     }

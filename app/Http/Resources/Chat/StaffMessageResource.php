@@ -8,7 +8,10 @@
 
 namespace App\Http\Resources\Chat;
 
+use App\Actions\Tasks\GetAikuAssistant;
 use App\Models\Chat\StaffMessage;
+use App\Models\Chat\VerbaApproval;
+use App\Models\Chat\VerbaQuestion;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
@@ -16,6 +19,8 @@ use Illuminate\Http\Resources\Json\JsonResource;
  */
 class StaffMessageResource extends JsonResource
 {
+    public const array RELATIONS = ['user', 'translations', 'reactions', 'conversation', 'call.users', 'question.user', 'verbaQuestion.user', 'approval'];
+
     public function toArray($request): array
     {
         $translations = [];
@@ -54,7 +59,59 @@ class StaffMessageResource extends JsonResource
             ] : null,
             'gif_url'           => $gifUrl,
             'call'              => $this->staff_call_id ? $this->call?->entrySummary() : null,
+            'question'          => $this->question ? [
+                'route'      => $this->question->route,
+                'status'     => $this->question->status,
+                'is_private' => $this->question->is_private_answer,
+                'is_shared'  => $this->question->shared_message_id !== null,
+                'asker'      => $this->question->user->chatName(),
+            ] : null,
+            'assistant'         => $this->assistant(),
+            'approval'          => $this->approval($request?->user()?->id ?? auth()->id()),
             'created_at'        => $this->created_at,
+        ];
+    }
+
+    /**
+     * Only its own person ever gets one, and the call itself only while it waits for them. Without a viewer this is a
+     * broadcast built in a queue worker, which goes only to the personal channels of the direct chat with Aiku; left
+     * out there, a translation or the expiry would take the card off the screen.
+     *
+     * @return array{ulid: string, status: string, tool: string, details: string|null}|null
+     */
+    private function approval(?int $viewerId): ?array
+    {
+        $approval = $this->resource->approval;
+        if (!$approval || ($viewerId !== null && $approval->user_id !== $viewerId)) {
+            return null;
+        }
+        $isPending = $approval->isPending();
+
+        return [
+            'ulid'    => $approval->ulid,
+            'status'  => $approval->status === VerbaApproval::STATUS_PENDING && !$isPending ? VerbaApproval::STATUS_EXPIRED : $approval->status,
+            'tool'    => $approval->tool,
+            'details' => $isPending ? VerbaApproval::shown($approval->arguments['call'] ?? [], $approval->arguments['preview'] ?? null) : null,
+        ];
+    }
+
+    /**
+     * Marks every message of the Aiku account. An answer by a person's own assistant names that person, and only its
+     * private copy can be shared.
+     *
+     * @return array{of: string|null, share: string|null}|null
+     */
+    private function assistant(): ?array
+    {
+        if ($this->user->username !== GetAikuAssistant::USERNAME) {
+            return null;
+        }
+        $question = $this->verbaQuestion;
+
+        return [
+            'of'    => $question?->route === VerbaQuestion::ROUTE_OWN_ASSISTANT ? $question->user->chatName() : null,
+            'share' => $question && $question->route === VerbaQuestion::ROUTE_OWN_ASSISTANT && $question->is_private_answer && $question->status === VerbaQuestion::STATUS_ANSWERED
+                && $question->answer_message_id === $this->id && !$question->shared_message_id ? $question->ulid : null,
         ];
     }
 }

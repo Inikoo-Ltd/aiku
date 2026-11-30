@@ -47,6 +47,7 @@ EMPTY_TABLES=(
   staff_message_schedules staff_message_reminders staff_message_links
   staff_message_access_requests staff_message_access_views
   staff_call_recordings staff_call_recording_tracks
+  verba_questions verba_approvals
 )
 EMPTY_PATTERNS=('crawl\_%' 'search\_console\_%' 'bank\_%')
 NULLED_COLUMNS=(shipments.label supplier_messages.dispatched_email_id agent_payments.bank_transaction_id)

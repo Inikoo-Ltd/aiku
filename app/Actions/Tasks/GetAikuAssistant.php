@@ -22,6 +22,9 @@ class GetAikuAssistant
 
     public const string USERNAME = 'aiku-assistant';
 
+    /** Its name in Verba, where people write @Aiku; tasks keep the full name, as the system user is also called Aiku */
+    public const string CHAT_NAME = 'Aiku';
+
     public function handle(int $groupId): User
     {
         $assistant = User::where('group_id', $groupId)->where('username', self::USERNAME)->first();
@@ -35,6 +38,7 @@ class GetAikuAssistant
                 'group_id'     => $groupId,
                 'username'     => self::USERNAME,
                 'contact_name' => 'Aiku assistant',
+                'nickname'     => User::where('nickname', self::CHAT_NAME)->exists() ? null : self::CHAT_NAME,
                 'status'       => false,
             ]);
             $assistant->stats()->create();

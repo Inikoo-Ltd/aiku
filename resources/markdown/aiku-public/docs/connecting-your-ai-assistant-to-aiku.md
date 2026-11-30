@@ -89,6 +89,10 @@ With <b>Can connect AI assistant</b> on, your assistant answers questions about 
 
 Your assistant reads your own Verba conversations, the V·Desks you can read and your Slack DMs, and can send a message there in your name. It shows you where the message goes and the exact words first, and sends only after your yes. It never reads anyone else's conversations, and reading does not mark anything as read. It can also search the public V·Desks you can read, or look only at certain dates; private V·Desks, Slack DMs and Verba conversations are never searched. It can also change your Verba wallpaper and starred V·Desks.
 
+**Ask with @Aiku in Verba.** Write @Aiku in a Verba conversation, or send Aiku a direct message. If your assistant has used Aiku in the last 30 days, your question waits for it: tell your assistant *"answer my Verba questions"*. Its answer comes to you privately first, and you choose whether to share it where you asked. @Aiku does not answer in Slack V·Desks.
+
+Your assistant can also manage Verba for you: create V·Desks, list members, schedule messages, set reminders, react, pin, add bookmarks, mute, follow and mark as read. It shows you each change first and makes it only after your yes. It cannot change who is in a V·Team, its name or its votes.
+
 > *"What did I miss in Verba this morning? Summarise my unread conversations."*
 
 > *"Tell the packing V·Desk that the courier comes at 3 pm today."*

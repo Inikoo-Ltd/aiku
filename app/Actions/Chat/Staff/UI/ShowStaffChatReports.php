@@ -410,6 +410,7 @@ class ShowStaffChatReports extends OrgAction
                 'periods'     => self::PERIODS,
                 'report'      => $report,
                 'people'      => JsonResource::collection($this->people($group, $window['from'], $window['to'])),
+                'assistant'   => $seesJoining ? \App\Actions\Chat\Staff\Assistant\GetVerbaAssistantReport::run($group, $window['from'], $window['to'], $this->by) : null,
                 'joining'     => $seesJoining ? JsonResource::collection($this->joining($group)) : null,
                 'joining_summary' => $seesJoining ? $this->joiningSummary($group) : null,
             ]

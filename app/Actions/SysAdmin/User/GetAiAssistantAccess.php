@@ -151,6 +151,8 @@ class GetAiAssistantAccess
                     __('Send a Discord message to a colleague in their name.'),
                     __('Read their own Verba conversations, the V·Desks they may read and their Slack DMs, search the public V·Desks, and send a message there in their name once they have seen it and said yes. Never anyone else\'s conversations.'),
                     __('Change their own Verba wallpaper and starred V·Desks.'),
+                    __('Answer the questions they ask @Aiku in Verba. The answer comes to them privately first.'),
+                    __('Manage Verba for them (V·Desks, scheduled messages, reminders, reactions, pins, bookmarks, mute and follow), each change only once they have seen it and said yes.'),
                     __('Verba admins: choose which organisations get each public V·Desk in their list, or hide it.'),
                 ],
                 'note'  => __('It only reads, unless one of the switches below is on.'),
