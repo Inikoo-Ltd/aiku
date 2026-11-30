@@ -792,6 +792,14 @@ describe('staff messaging chat theme', function () {
         expect(Arr::get($this->user->fresh()->settings, 'chat_theme'))->toBe('nord');
     });
 
+    test('user can set the midnight chat theme', function () {
+        actingAs($this->user)
+            ->patchJson(route('grp.models.profile.update'), ['chat_theme' => 'midnight'])
+            ->assertOk();
+
+        expect(Arr::get($this->user->fresh()->settings, 'chat_theme'))->toBe('midnight');
+    });
+
     test('users without a chat theme get classic and can pick it', function () {
         $this->user->update(['settings' => Arr::except($this->user->settings ?? [], 'chat_theme')]);
 

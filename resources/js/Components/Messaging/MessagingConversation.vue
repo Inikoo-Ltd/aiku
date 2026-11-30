@@ -1034,7 +1034,7 @@ const onReactionPick = (emoji: string) => {
             <div
                 v-if="!message.call"
                 class="flex min-w-0 flex-1 flex-col"
-                :class="isDesk ? (bubbles ? ['flex-none items-start rounded-lg px-3 py-1.5 shadow-sm', isMine(message) ? 'max-w-[85%]' : 'max-w-[85%] md:max-w-[min(85%,calc(100%_-_17rem))]', isMine(message) ? 'bg-[var(--app-accent-soft)]' : isWallpapered ? 'bg-white' : 'bg-gray-100'] : 'items-start') : ['group', message.user_id === myId ? 'items-end' : 'items-start']"
+                :class="isDesk ? (bubbles ? ['flex-none items-start rounded-lg px-3 py-1.5 shadow-sm', isMine(message) ? 'max-w-[85%]' : 'max-w-[85%] md:max-w-[min(85%,calc(100%_-_17rem))]', isMine(message) ? 'bg-[var(--vx-own-bubble,var(--app-accent-soft))]' : isWallpapered ? 'bg-white' : 'bg-gray-100'] : 'items-start') : ['group', message.user_id === myId ? 'items-end' : 'items-start']"
             >
                 <div v-if="isDesk && startsRun(messageIndex)" class="flex flex-wrap items-baseline gap-x-2">
                     <StaffProfileTrigger :user-id="message.user_id">

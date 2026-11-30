@@ -189,6 +189,21 @@ export const useChatThemes: Record<string, {
         red: '#dc322f',
         yellow: '#b58900',
     },
+    midnight: {
+        dark: true,
+        name: 'Midnight',
+        bg: '#000000',
+        bgAlt: '#000000',
+        line: '#2c3e50',
+        muted: '#5d6d7e',
+        label: '#a9b7c6',
+        text: '#eaf0f6',
+        accent: '#4a90e2',
+        green: '#4ade80',
+        cyan: '#56c2e6',
+        red: '#e5484d',
+        yellow: '#f5c451',
+    },
 }
 
 const mixColours = (from: string, to: string, amount: number) => {
@@ -202,10 +217,10 @@ const verbaVariables = (theme: typeof useChatThemes[string]): Record<string, str
     const sidebar = theme.dark ? theme.bgAlt : mixColours(theme.bgAlt, theme.text, 0.04)
     const header = theme.dark
         ? {
-            bg: mixColours(mixColours('#ffffff', theme.bg, 0.06), theme.accent, 0.06),
+            bg: mixColours(mixColours('#ffffff', theme.bg, 0.1), theme.accent, 0.1),
             text: mixColours(theme.bg, '#000000', 0.25),
             muted: mixColours(theme.muted, '#000000', 0.2),
-            line: mixColours(mixColours('#ffffff', theme.bg, 0.12), theme.accent, 0.1),
+            line: mixColours(mixColours('#ffffff', theme.bg, 0.16), theme.accent, 0.14),
             accent: mixColours(theme.accent, '#000000', 0.25),
         }
         : { bg: theme.bg, text: theme.text, muted: theme.muted, line: theme.line, accent: theme.accent }
@@ -227,6 +242,7 @@ const verbaVariables = (theme: typeof useChatThemes[string]): Record<string, str
         '--vx-head-muted': header.muted,
         '--vx-head-line': header.line,
         '--vx-head-accent': header.accent,
+        '--vx-own-bubble': mixColours('#ffffff', header.accent, 0.2),
         '--vx-heat-panel': mixColours('#ffffff', header.accent, 0.04),
         '--vx-heat-0': mixColours('#ffffff', header.accent, 0.11),
         '--vx-heat-1': mixColours('#ffffff', header.accent, 0.35),
