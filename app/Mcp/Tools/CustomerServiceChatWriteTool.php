@@ -171,7 +171,7 @@ class CustomerServiceChatWriteTool extends AikuCustomerServiceTool
 
         if (in_array($action, self::AFTER_HOURS_ACTIONS, true)) {
             return $chatSession instanceof MetaChatSession
-                ? $this->afterHours($request, $chatSession, $action)
+                ? $this->afterHours($request, $chatSession, $action, $run)
                 : Response::error("{$action} is only for WhatsApp chats. Nothing was changed.");
         }
 
@@ -583,10 +583,13 @@ class CustomerServiceChatWriteTool extends AikuCustomerServiceTool
      * with no confirm, only where AnswerWhatsappAfterHours::refused allows it; leave_after_hours
      * marks the customer's latest message as left for the team so later runs skip it.
      */
-    private function afterHours(Request $request, MetaChatSession $chatSession, string $action): Response
+    private function afterHours(Request $request, MetaChatSession $chatSession, string $action, ChatAiRun $run): Response
     {
         if ($action === 'leave_after_hours') {
-            AnswerWhatsappAfterHours::leave($chatSession);
+            if (!AnswerWhatsappAfterHours::isLeft($chatSession)) {
+                AnswerWhatsappAfterHours::leave($chatSession);
+                $run->addToCounts('left_after_hours', 'whatsapp');
+            }
 
             return Response::json(['done' => $action, 'chat' => $chatSession->ulid]);
         }
@@ -615,6 +618,7 @@ class CustomerServiceChatWriteTool extends AikuCustomerServiceTool
         }
 
         AnswerWhatsappAfterHours::leave($chatSession);
+        $run->addToCounts('answered_after_hours', 'whatsapp');
 
         return Response::json(['done' => $action, 'chat' => $chatSession->ulid, 'sent' => true]);
     }
@@ -687,7 +691,7 @@ class CustomerServiceChatWriteTool extends AikuCustomerServiceTool
 
     private function finishRun(ChatAiRun $run): Response
     {
-        $counts = [];
+        $counts = $run->counts;
         foreach ($run->outcomes()->selectRaw('outcome, channel, count(*) as total')->groupBy('outcome', 'channel')->toBase()->get() as $row) {
             $counts[$row->outcome][$row->channel] = (int) $row->total;
         }
@@ -821,7 +825,7 @@ class CustomerServiceChatWriteTool extends AikuCustomerServiceTool
             'reason'       => $schema->string()->description('For record_outcome, add_note, mark_spam and close_thanks: one short line on why, for the coverage report'),
             'run_id'       => $schema->integer()->description('The run_id start_run returned; pass it to claim_chats, save_draft, add_note, record_outcome, mark_spam and close_thanks, and to finish_run'),
             'chat_ids'     => $schema->array()->items($schema->string())->description('For claim_chats: the Chat IDs this run is about to work, up to 300'),
-            'run_kind'     => $schema->string()->enum(array_column(ChatAiRunKindEnum::cases(), 'value'))->description('For start_run: hourly, early_sweep, manual, or chat for the routine that works only website chat and WhatsApp'),
+            'run_kind'     => $schema->string()->enum(array_column(ChatAiRunKindEnum::cases(), 'value'))->description('For start_run: hourly, early_sweep, manual, chat for the routine that works only website chat and WhatsApp, or whatsapp_after_hours for the one that answers WhatsApp after hours'),
             'teams'        => $schema->array()->items($schema->string())->description('For start_run: the teams this run covers, e.g. ["es_sk", "aw_aroma"]'),
             'model'        => $schema->string()->description('For start_run: the model running the sweep'),
             'account'      => $schema->string()->description('For start_run: the label of the claude.ai account running the sweep, as given in its routine prompt, so runs can be told apart by account'),

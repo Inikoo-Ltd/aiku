@@ -2312,7 +2312,12 @@ test('outside chat hours the website chat is in Merlin mode until an agent of th
     expect(\App\Actions\Chat\ChatSession\IsChatStaffed::run($shop))->toBeTrue()
         ->and(\App\Actions\HumanResources\WorkSchedule\GetChatConfig::make()->forShop($shop, true)['is_online'])->toBeTrue();
 
-    $agent->update(['is_available' => false]);
+    $agent->update(['last_heartbeat_at' => now()->subMinutes(11)]);
+
+    expect(\App\Actions\Chat\ChatSession\IsChatStaffed::run($shop))->toBeFalse()
+        ->and(ChatAgent::online()->whereKey($agent->id)->exists())->toBeTrue();
+
+    $agent->update(['last_heartbeat_at' => now(), 'is_available' => false]);
 
     expect(\App\Actions\Chat\ChatSession\IsChatStaffed::run($shop))->toBeFalse();
 

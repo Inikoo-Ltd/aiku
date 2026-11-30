@@ -14,6 +14,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Query\Builder as QueryBuilder;
+use Illuminate\Support\Facades\DB;
 
 /**
  * One pass of the AI customer service sweep over the inboxes, so what it did can be read run by run.
@@ -67,6 +68,21 @@ class ChatAiRun extends Model
         if (!$this->finished_at) {
             $this->update(['last_activity_at' => now()]);
         }
+    }
+
+    /**
+     * Counts work that must leave no outcome, as an outcome settles the customer's message and the
+     * team would get no draft for it. Locked, as a run's workers report at the same time.
+     */
+    public function addToCounts(string $what, string $channel): void
+    {
+        DB::transaction(function () use ($what, $channel) {
+            $run    = self::lockForUpdate()->findOrFail($this->id);
+            $counts = $run->counts;
+
+            $counts[$what][$channel] = ($counts[$what][$channel] ?? 0) + 1;
+            $run->update(['counts' => $counts]);
+        });
     }
 
     /**

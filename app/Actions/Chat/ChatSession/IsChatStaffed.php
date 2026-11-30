@@ -15,16 +15,20 @@ use Lorisleiva\Actions\Concerns\AsAction;
 
 /**
  * Whether a person can answer the shop's chat now: within its chat hours, or outside them while an
- * agent of the shop is online and available (an early start or a late finish). Outside both the
- * website chat is in Merlin mode. Reports keep using IsWithinWorkingHours, as they measure hours.
+ * agent of the shop is online and available (an early start or a late finish). Outside them that
+ * agent's browser must have pinged in the last RECENT_PING_MINUTES: any page of the app pings, and
+ * an agent otherwise stays online two hours after a quick look, which stopped every out-of-hours
+ * answer for that long. Outside both the website chat is in Merlin mode. Reports keep using IsWithinWorkingHours, as they measure hours.
  */
 class IsChatStaffed
 {
     use AsAction;
 
+    public const int RECENT_PING_MINUTES = 10;
+
     public function handle(Shop $shop): bool
     {
         return IsWithinWorkingHours::make()->chatHours()->handle($shop, now())
-            || ChatAgent::online()->where('is_available', true)->where('last_heartbeat_at', '<=', now())->forShop($shop->id)->exists();
+            || ChatAgent::online()->where('is_available', true)->whereBetween('last_heartbeat_at', [now()->subMinutes(self::RECENT_PING_MINUTES), now()])->forShop($shop->id)->exists();
     }
 }

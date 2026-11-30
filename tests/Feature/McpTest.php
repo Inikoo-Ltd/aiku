@@ -3886,7 +3886,7 @@ describe('customer service tools', function () {
             $whatsapp->update(['last_visitor_message_at' => now()]);
         };
 
-        ($this->csTool)(App\Mcp\Tools\CustomerServiceChatWriteTool::class, ['action' => 'start_run', 'run_kind' => 'chat', 'account' => 'raul@'])->assertOk();
+        ($this->csTool)(App\Mcp\Tools\CustomerServiceChatWriteTool::class, ['action' => 'start_run', 'run_kind' => 'whatsapp_after_hours', 'account' => 'raul@'])->assertOk();
         $run = App\Models\Chat\ChatAiRun::latest('id')->firstOrFail();
 
         expect($listed())->toBeNull();
@@ -3926,6 +3926,9 @@ describe('customer service tools', function () {
         ($this->csTool)(App\Mcp\Tools\CustomerServiceChatWriteTool::class, ['action' => 'send_after_hours', 'run_id' => $run->id, 'message' => 'Hi'])->assertSee('only for WhatsApp chats');
 
         ($this->csTool)(App\Mcp\Tools\CustomerServiceChatWriteTool::class, ['action' => 'finish_run', 'run_id' => $run->id])->assertOk();
+        expect($run->refresh()->kind)->toBe(App\Enums\CRM\Livechat\ChatAiRunKindEnum::WHATSAPP_AFTER_HOURS)
+            ->and($run->counts)->toEqual(['answered_after_hours' => ['whatsapp' => 2], 'left_after_hours' => ['whatsapp' => 1]])
+            ->and($whatsapp->aiOutcomes()->exists())->toBeFalse();
         $whatsapp->messages()->forceDelete();
         $whatsapp->forceDelete();
         $this->shop->update(['type' => $shopType, 'settings' => $settings]);

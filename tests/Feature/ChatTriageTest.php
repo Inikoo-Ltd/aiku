@@ -560,6 +560,12 @@ test('a stranger who only says hello on WhatsApp is asked once what they want', 
         ->and($hello->refresh()->last_agent_message_at)->toBeNull()
         ->and($hello->is_spam)->toBeFalse();
 
+    $toldClosed = noiseTestWhatsappSession($this->shop->fresh(), '+447500000003', 'Hello i want to order');
+    $toldClosed->update(['metadata' => [\App\Actions\Chat\ChatSession\SendOutOfHoursReply::SENT_KEY => now()->subHours(10)->toISOString()]]);
+    \App\Actions\Chat\ChatSession\ClassifyChatSessionNoise::make()->handle($toldClosed);
+
+    expect($toldClosed->messages()->where('sender_type', ChatSenderTypeEnum::SYSTEM)->exists())->toBeFalse();
+
     \Illuminate\Support\Carbon::setTestNow();
 });
 
@@ -1191,8 +1197,22 @@ test('a waiting WhatsApp chat whose window closes out of hours is asked Yes or N
     expect($keep->handle())->toBe([]);
 
     $at('2026-09-26 13:30');
-    expect($keep->handle())->toBe([$friday->id])
+    $colleague = \App\Models\SysAdmin\User::factory()->create(['group_id' => $this->shop->group_id]);
+    makeChatWorker($colleague, $this->shop);
+    $online = ChatAgent::create([
+        'user_id'              => $colleague->id,
+        'max_concurrent_chats' => 5,
+        'language_id'          => 68,
+        'is_online'            => true,
+        'is_available'         => true,
+        'current_chat_count'   => 0,
+        'presence_status'      => \App\Enums\CRM\Livechat\ChatAgentPresenceStatusEnum::ONLINE,
+        'last_heartbeat_at'    => now(),
+    ]);
+    expect(\App\Actions\Chat\ChatSession\IsChatStaffed::run($this->shop->fresh()))->toBeTrue()
+        ->and($keep->handle())->toBe([$friday->id])
         ->and($keep->handle())->toBe([]);
+    $online->delete();
 
     $nudge = $friday->messages()->where('sender_type', ChatSenderTypeEnum::SYSTEM)->sole();
     expect($nudge->message_text)->toStartWith("We're closed now and open again from 10am on Monday (BST). Would you like our team to reply to you then?")
