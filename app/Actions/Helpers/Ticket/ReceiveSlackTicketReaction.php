@@ -19,6 +19,7 @@ use App\Actions\Chat\Staff\Slack\UpdateSlackChannelMember;
 use App\Actions\Chat\Staff\Slack\StoreSlackUser;
 use App\Actions\Chat\Staff\Slack\SlackWorkspace;
 use App\Models\Chat\SlackChannel;
+use App\Models\Chat\StaffMessageLink;
 use App\Actions\Helpers\Ticket\Concerns\WithSlack;
 use App\Models\Helpers\Ticket;
 use App\Models\SysAdmin\Group;
@@ -40,7 +41,7 @@ class ReceiveSlackTicketReaction
             fn ($query) => $query
             ->where(fn ($origin) => $origin->where('data->slack->ts', $ts)->where('data->slack->channel_id', $channel))
             ->orWhere(fn ($alert) => $alert->where('data->slack_alert->ts', $ts)->where('data->slack_alert->channel', $channel))
-        )->first();
+        )->first() ?? $this->ticketRaisedInVerba($channel, $ts);
         if ($existing) {
             return $existing;
         }
@@ -67,6 +68,16 @@ class ReceiveSlackTicketReaction
             'description' => $description,
             'files'       => Arr::get($message, 'files', []),
         ]);
+    }
+
+    private function ticketRaisedInVerba(string $channel, string $ts): ?Ticket
+    {
+        $link = StaffMessageLink::where('model_type', 'Ticket')
+            ->where('type', StaffMessageLink::RAISED)
+            ->whereHas('slackMessage', fn ($message) => $message->where('ts', $ts)->whereHas('channel', fn ($slackChannel) => $slackChannel->where('slack_id', $channel)))
+            ->first();
+
+        return $link?->model;
     }
 
     public function asController(Request $request): JsonResponse

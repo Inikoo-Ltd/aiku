@@ -29,6 +29,8 @@ const props = defineProps<{
     project?: { id: number; name: string } | null
     linkFrom?: { id: number; reference: string; subject: string; types: { value: string; label: string }[] } | null
     stay?: boolean
+    initial?: { subject?: string; description?: string }
+    extra?: Record<string, unknown>
 }>()
 
 const emit = defineEmits<{
@@ -36,8 +38,8 @@ const emit = defineEmits<{
 }>()
 
 const form = useForm<{ subject: string; description: string; reference_url: string; priority: string; type: string | null; kind: string | null; module: string | null; images: File[]; reporter_muted: boolean; ticket_project_id: number | null; link_ticket_id: number | null; link_type: string | null }>({
-    subject: "",
-    description: "",
+    subject: props.initial?.subject ?? "",
+    description: props.initial?.description ?? "",
     reference_url: "",
     priority: "normal",
     type: props.linkFrom ? "engineer" : props.types?.[0]?.value ?? null,
@@ -91,6 +93,7 @@ const submit = () =>
                 delete payload.link_type
             }
             if (props.stay) payload.stay = true
+            Object.assign(payload, props.extra ?? {})
             return payload
         })
         .post(route(props.storeRoute.name, props.storeRoute.parameters ?? {}), {

@@ -16,10 +16,14 @@ use App\Notifications\StaffTaskNotification;
 use Illuminate\Support\Facades\Notification;
 use App\Http\Resources\Tasks\StaffTaskResource;
 use App\Models\Chat\StaffConversation;
+use App\Models\Chat\SlackMessage;
 use App\Models\Chat\StaffMessage;
+use App\Models\Chat\StaffMessageLink;
+use App\Actions\Chat\Staff\Records\StaffMessageSource;
 use App\Models\Tasks\StaffTask;
 use App\Models\SysAdmin\User;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Fluent;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
@@ -39,8 +43,9 @@ class StoreStaffTask
         $extraData        = Arr::pull($modelData, 'data', []);
         $notify           = Arr::pull($modelData, 'notify', true);
         $sourceMessage = isset($modelData['source_message_id']) ? StaffMessage::with('conversation')->find($modelData['source_message_id']) : null;
+        $slackMessage  = isset($modelData['source_slack_message_id']) ? SlackMessage::find($modelData['source_slack_message_id']) : null;
 
-        return DB::transaction(function () use ($requester, $modelData, $sourceMessage, $images, $extraData, $notify) {
+        return DB::transaction(function () use ($requester, $modelData, $sourceMessage, $slackMessage, $images, $extraData, $notify) {
             $number = DB::selectOne('SELECT nextval(?) AS number', ['staff_task_number_seq'])->number;
 
             $task = StaffTask::create([
@@ -85,6 +90,10 @@ class StoreStaffTask
 
             SendStaffMessage::run($conversation, $requester, ['body' => $task->description ?: $task->subject]);
 
+            if ($linkedMessage = $sourceMessage ?? $slackMessage) {
+                StaffMessageLink::connect($linkedMessage, $task, StaffMessageLink::RAISED, $requester);
+            }
+
             if ($sourceMessage) {
                 SendStaffMessage::run($sourceMessage->conversation, $requester, ['body' => __('Raised :reference: :subject', ['reference' => $task->reference, 'subject' => $task->subject]), 'parent_id' => $sourceMessage->id]);
             }
@@ -123,7 +132,9 @@ class StoreStaffTask
             'due_at'            => ['sometimes', 'nullable', 'date'],
             'model_type'        => ['sometimes', 'nullable', Rule::in(StaffTask::LINKABLE_MODELS)],
             'model_id'          => ['required_with:model_type', 'nullable', 'integer'],
-            'source_message_id' => ['sometimes', 'nullable', 'integer', 'exists:staff_messages,id'],
+            'source_message_id' => ['sometimes', 'nullable', 'integer', fn ($attribute, $value, $fail) => $value && !$this->canRaiseFromMessage('verba', (int) $value) ? $fail(__('You cannot raise a task from this message')) : null],
+            'source_slack_message_id' => ['sometimes', 'nullable', 'integer', 'prohibits:source_message_id', fn ($attribute, $value, $fail) => $value && !$this->canRaiseFromMessage('slack', (int) $value) ? $fail(__('You cannot raise a task from this message')) : null],
+            'confirm_copy'      => Rule::when(fn ($input) => $this->isFromPrivateMessage($input), ['accepted'], ['sometimes']),
             'subtasks'          => ['sometimes', 'array'],
             'subtasks.*.title'  => ['required', 'string', 'max:255'],
             'subtasks.*.status' => ['sometimes', Rule::in(StaffTask::SUBTASK_STATUSES)],
@@ -132,6 +143,25 @@ class StoreStaffTask
             'ticket_project_id' => ['sometimes', 'nullable', Rule::exists('ticket_projects', 'id')->where('group_id', $groupId)->whereNull('deleted_at')->whereNotIn('status', TicketProjectStatusEnum::closedValues())],
             'ticket_project_milestone_id' => ['sometimes', 'nullable', 'integer'],
         ];
+    }
+
+    /**
+     * The requester must be able to read the message and, in a Verba chat, still write there: the task replies under it.
+     */
+    private function canRaiseFromMessage(string $source, int $messageId): bool
+    {
+        return StaffMessageSource::mayCopy($this->requester ?? request()->user(), StaffMessageSource::find($source, $messageId));
+    }
+
+    private function isFromPrivateMessage(Fluent $input): bool
+    {
+        $message = match (true) {
+            is_numeric($input->source_message_id)       => StaffMessageSource::find('verba', (int) $input->source_message_id),
+            is_numeric($input->source_slack_message_id) => StaffMessageSource::find('slack', (int) $input->source_slack_message_id),
+            default                                     => null,
+        };
+
+        return $message !== null && StaffMessageSource::isPrivate($message);
     }
 
     public function getValidationMessages(): array
