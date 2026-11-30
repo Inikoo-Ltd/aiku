@@ -68,7 +68,9 @@ const unplaced = computed(() => {
         group.steps.push(step)
         groups.set(step.unplaced_reason as string, group)
     })
-    return [...groups.entries()].map(([reason, group]) => ({ reason, ...group }))
+    return [...groups.entries()]
+        .map(([reason, group]) => ({ reason, ...group }))
+        .sort((a, b) => Number(b.reason === "added") - Number(a.reason === "added"))
 })
 
 const here = computed(() => props.board.artisans.filter((artisan) => artisan.capacity > 0 || planned.value.some((step) => step.employee_id === artisan.id)))
