@@ -10,7 +10,6 @@ namespace App\Actions\Goods\TradeUnit;
 
 use App\Actions\Goods\TradeUnit\Hydrators\TradeUnitHydrateImages;
 use App\Actions\Goods\TradeUnit\Hydrators\TradeUnitsHydrateCustomerExclusiveProducts;
-use App\Actions\Goods\TradeUnit\Hydrators\TradeUnitsHydrateMarketingIngredients;
 use App\Actions\Goods\TradeUnit\Hydrators\TradeUnitsHydrateOrgStocks;
 use App\Actions\Goods\TradeUnit\Hydrators\TradeUnitsHydrateProducts;
 use App\Actions\Goods\TradeUnit\Hydrators\TradeUnitsHydrateStocks;
@@ -36,7 +35,6 @@ class HydrateTradeUnits
         TradeUnitsHydrateStocks::run($tradeUnit);
         SetTradeUnitStatus::run($tradeUnit);
         TradeUnitHydrateImages::run($tradeUnit);
-        TradeUnitsHydrateMarketingIngredients::run($tradeUnit);
     }
 
 }

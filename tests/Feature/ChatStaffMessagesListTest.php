@@ -82,7 +82,7 @@ test('one list: the conversations page opens with the same queries as before for
                 ->and(collect($queries)->filter(fn (string $query) => str_contains(strtolower($query), 'slack')))->toBeEmpty();
             $page->assertInertia(fn (AssertableInertia $inertia) => $inertia->component('Chat/StaffMessaging')
                 ->missing('slack_channels')->missing('slack_live_channel')->where('slack_channel', null));
-            expect($page->viewData('page')['deferredProps']['slack'] ?? [])->toEqualCanonicalizing(['slack_private_opt_in', 'slack_channels', 'slack_private_channels', 'slack_listed_channels', 'slack_direct_channels', 'slack_live_channel', 'slack_live_team_channels']);
+            expect($page->viewData('page')['deferredProps']['slack'] ?? [])->toEqualCanonicalizing(['slack_private_opt_in', 'slack_channels', 'slack_private_channels', 'slack_listed_channels', 'slack_direct_channels', 'slack_live_channel', 'slack_live_team_channels', 'aiku_user_id']);
         }
     }
 

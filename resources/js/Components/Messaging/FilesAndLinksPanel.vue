@@ -132,19 +132,19 @@ const open = (item: SharedItem) => {
 </script>
 
 <template>
-    <div class="flex h-full min-h-0 flex-col">
+    <div class="verba-files flex h-full min-h-0 flex-col">
         <div class="shrink-0 space-y-2 px-5 pb-2 pt-3">
             <span class="relative block">
-                <FontAwesomeIcon icon="fal fa-search" class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" fixed-width aria-hidden="true" />
+                <FontAwesomeIcon icon="fal fa-search" class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[color:var(--vx-head-muted,#9ca3af)]" fixed-width aria-hidden="true" />
                 <InputText v-model="search" class="w-full !pl-9" :placeholder="ctrans('Search')" :aria-label="ctrans('Search files and links')" />
             </span>
             <div class="flex flex-wrap items-center justify-between gap-2">
                 <SegmentedToggle v-model="kind" :options="kindOptions" :ariaLabel="ctrans('Show')" />
-                <Select v-model="sort" :options="sortOptions" optionLabel="label" optionValue="value" size="small" :aria-label="ctrans('Sort')" />
+                <Select v-model="sort" :options="sortOptions" optionLabel="label" optionValue="value" size="small" overlayClass="verba-files-sort" :aria-label="ctrans('Sort')" />
             </div>
         </div>
 
-        <div class="min-h-0 flex-1 overflow-y-auto px-5 pb-4">
+        <div class="min-h-0 flex-1 overflow-y-auto px-5 pb-4 [scrollbar-color:var(--vx-heat-2,#907390)_transparent] [scrollbar-width:thin]">
             <div v-if="isLoading && !items.length" class="space-y-2 py-2" aria-busy="true" :aria-label="ctrans('Loading…')">
                 <div v-for="row in 5" :key="'files-skeleton-' + row" class="flex items-center gap-3 rounded border border-gray-100 p-3">
                     <span class="skeleton h-9 w-9 shrink-0 rounded" />
@@ -157,13 +157,13 @@ const open = (item: SharedItem) => {
 
             <p v-else-if="loadError" class="py-3 text-xs text-red-600">{{ loadError }}</p>
 
-            <div v-else-if="!items.length" class="flex flex-col items-center justify-center gap-1 py-16 text-center text-sm text-gray-400">
-                <FontAwesomeIcon icon="fal fa-link" class="text-2xl text-gray-300" fixed-width aria-hidden="true" />
+            <div v-else-if="!items.length" class="flex flex-col items-center justify-center gap-1 py-16 text-center text-sm text-[color:var(--vx-head-muted,#9ca3af)]">
+                <FontAwesomeIcon icon="fal fa-link" class="text-2xl text-[color:var(--vx-heat-2,#d1d5db)]" fixed-width aria-hidden="true" />
                 {{ search.trim() ? ctrans("Nothing matches “:search”", { search: search.trim() }) : ctrans("No files or links shared here yet") }}
             </div>
 
-            <ul v-else class="divide-y divide-gray-100 overflow-hidden rounded border border-gray-200">
-                <li v-for="item in items" :key="item.key" class="group/item flex items-center gap-3 px-3 py-2.5 hover:bg-gray-50">
+            <ul v-else class="divide-y divide-gray-100 overflow-hidden rounded border border-[color:var(--vx-head-line,#e5e7eb)]">
+                <li v-for="item in items" :key="item.key" class="group/item flex items-center gap-3 px-3 py-2.5 hover:bg-[var(--vx-heat-panel,#f9fafb)]">
                     <button
                         v-if="item.kind === 'media' && isThumbnailShown(item)"
                         type="button"
@@ -186,12 +186,12 @@ const open = (item: SharedItem) => {
                             :href="item.link!.url"
                             target="_blank"
                             rel="noopener noreferrer"
-                            class="block truncate text-sm font-semibold text-[#1d1c1d] hover:text-[var(--app-accent-strong)] hover:underline"
+                            class="block truncate text-sm font-semibold text-[#1d1c1d] hover:text-[color:var(--vx-head-accent,var(--app-accent-strong))] hover:underline"
                             v-tooltip="item.link!.url">{{ titleOf(item) }}</a>
                         <button
                             v-else-if="item.media"
                             type="button"
-                            class="block max-w-full truncate text-left text-sm font-semibold text-[#1d1c1d] hover:text-[var(--app-accent-strong)] hover:underline"
+                            class="block max-w-full truncate text-left text-sm font-semibold text-[#1d1c1d] hover:text-[color:var(--vx-head-accent,var(--app-accent-strong))] hover:underline"
                             @click="open(item)">{{ titleOf(item) }}</button>
                         <a
                             v-else-if="fileHref(item)"
@@ -199,7 +199,7 @@ const open = (item: SharedItem) => {
                             :download="opensInTab(item) ? undefined : titleOf(item)"
                             :target="opensInTab(item) ? '_blank' : undefined"
                             :rel="opensInTab(item) ? 'noopener noreferrer' : undefined"
-                            class="block truncate text-sm font-semibold text-[#1d1c1d] hover:text-[var(--app-accent-strong)] hover:underline"
+                            class="block truncate text-sm font-semibold text-[#1d1c1d] hover:text-[color:var(--vx-head-accent,var(--app-accent-strong))] hover:underline"
                             @click="item.kind === 'media' && isThumbnailShown(item) && ($event.preventDefault(), open(item))">{{ titleOf(item) }}</a>
                         <span v-else class="block truncate text-sm font-semibold text-gray-500" v-tooltip="item.file?.note ?? ctrans('Not available')">{{ titleOf(item) }}</span>
                         <span class="block truncate text-xs text-[#616061]" v-tooltip="fullDate(item)">
@@ -226,3 +226,44 @@ const open = (item: SharedItem) => {
         <TicketAttachmentPreview v-model:index="previewIndex" :files="previewFiles" />
     </div>
 </template>
+
+<style>
+.verba-files {
+    --p-inputtext-border-color: var(--vx-heat-1, #cbd5e1);
+    --p-inputtext-hover-border-color: var(--vx-heat-2, #94a3b8);
+    --p-inputtext-focus-border-color: var(--vx-head-accent, #64748b);
+    --p-inputtext-placeholder-color: var(--vx-head-muted, #64748b);
+    --p-select-border-color: var(--vx-heat-1, #cbd5e1);
+    --p-select-hover-border-color: var(--vx-heat-2, #94a3b8);
+    --p-select-focus-border-color: var(--vx-head-accent, #64748b);
+    --p-select-color: var(--vx-head-text, #334155);
+    --p-select-dropdown-color: var(--vx-head-muted, #94a3b8);
+}
+
+.verba-files .segmented-toggle.segmented-toggle {
+    background-color: var(--vx-heat-0, rgb(243 244 246));
+}
+
+.verba-files .segmented-toggle.segmented-toggle .p-togglebutton:not(.p-togglebutton-checked) {
+    color: color-mix(in srgb, var(--vx-head-muted, rgb(75 85 99)) 55%, var(--vx-head-text, rgb(75 85 99)));
+}
+
+.verba-files .segmented-toggle.segmented-toggle .p-togglebutton:not(.p-togglebutton-checked):hover {
+    background-color: var(--vx-heat-1, rgb(229 231 235));
+    color: var(--vx-head-text, rgb(17 24 39));
+}
+
+.verba-files .segmented-toggle.segmented-toggle .p-togglebutton-checked .p-togglebutton-content {
+    color: var(--vx-head-text, rgb(17 24 39));
+}
+
+.verba-files-sort {
+    --p-select-overlay-border-color: var(--vx-heat-1, #e2e8f0);
+    --p-select-option-focus-background: var(--vx-heat-panel, #f1f5f9);
+    --p-select-option-focus-color: var(--vx-head-text, #1e293b);
+    --p-select-option-selected-background: var(--vx-heat-0, #f1f5f9);
+    --p-select-option-selected-color: var(--vx-head-text, #1e293b);
+    --p-select-option-selected-focus-background: var(--vx-heat-0, #f1f5f9);
+    --p-select-option-selected-focus-color: var(--vx-head-text, #1e293b);
+}
+</style>

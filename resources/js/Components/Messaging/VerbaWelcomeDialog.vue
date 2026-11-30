@@ -41,7 +41,7 @@ watch([mustJoin, () => page.component, () => page.url], ([isJoining, component, 
 
 const lines = computed(() => [
     { meaning: ctrans("Channels, public and private"), name: "V·Desks", icon: "fal fa-hashtag", colour: "#7c5cff" },
-    { meaning: ctrans("Direct messages"), name: "V·Ds", icon: "fal fa-comments", colour: "#14c2a3" },
+    { meaning: ctrans("Direct messages"), name: "Verbs", icon: "fal fa-comments", colour: "#14c2a3" },
     { meaning: ctrans("Your team, in by your job position: nobody has to add you"), name: "V·Teams", icon: "fal fa-shield", colour: "#ff5a7a" },
 ])
 

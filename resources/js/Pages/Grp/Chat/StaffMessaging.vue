@@ -30,7 +30,9 @@ import DeskJumpDialog, { type DeskJumpTarget } from "@/Components/Messaging/Desk
 import NewVerbrationDialog from "@/Components/Messaging/NewVerbrationDialog.vue"
 import SlackChannelDirectoryDialog from "@/Components/Messaging/Slack/SlackChannelDirectoryDialog.vue"
 import VerbaHome from "@/Components/Messaging/VerbaHome.vue"
+import LoadingIcon from "@/Components/Utils/LoadingIcon.vue"
 import VerbaJoinCard from "@/Components/Messaging/VerbaJoinCard.vue"
+import { isVerbaPhoneSearchOpen } from "@/Composables/useVerbaPhone"
 import { useVerbaJoin } from "@/Composables/useVerbaJoin"
 import SegmentedToggle from "@/Components/Utils/SegmentedToggle.vue"
 import SlackPrivateConsentDialog from "@/Components/Forms/Fields/SlackPrivateConsentDialog.vue"
@@ -78,10 +80,15 @@ const props = defineProps<{
     slack_around_ts?: string | null
     slack_reply_ts?: string | null
     desk_starred?: string[]
+    aiku_user_id?: number | null
     slack_private_opt_in?: { consent_version: string; terms_version: string; start_route: { name: string }; unavailable_reason: string | null } | null
 }>()
 
 const knownSlackChannels = ref<SlackChannelListItem[] | null>(props.slack_channels ?? null)
+const knownAikuUserId = ref<number | null>(props.aiku_user_id ?? null)
+watch(() => props.aiku_user_id, (userId) => {
+    if (userId !== undefined) knownAikuUserId.value = userId
+})
 const knownSlackLiveChannel = ref<string | null>(props.slack_live_channel ?? null)
 const knownTeamLiveChannels = ref<string[]>(props.slack_live_team_channels ?? [])
 watch(() => props.slack_live_team_channels, (channels) => {
@@ -242,7 +249,7 @@ const store = useStaffMessaging()
 const myId = computed(() => usePage().props?.auth?.user?.id)
 useSlackLive(() => (knownDirectChannels.value.length && myId.value ? "grp.slack-direct." + myId.value : null), onSlackLive)
 
-const selectedUlid = ref<string | null>(window.innerWidth < 768 ? null : props.selected_ulid)
+const selectedUlid = ref<string | null>(props.selected_ulid)
 const isMobile = ref(window.innerWidth < 768)
 
 const handleResize = () => {
@@ -280,10 +287,6 @@ watch(() => props.selected_ulid, (ulid) => {
     openSlackChannelId.value = null
     store.loadMessages(ulid)
     store.markRead(ulid)
-    if (isMobile.value) {
-        store.openConversation(ulid)
-        return
-    }
     store.fullViewUlid = ulid
     selectedUlid.value = ulid
 })
@@ -297,7 +300,8 @@ const openTaskThreadPage = (ulid: string) => {
 
 const showConversationUrl = (ulid: string) => {
     if (!props.slack_channel) {
-        router.replace({
+        const visit = isMobile.value ? router.push : router.replace
+        visit.call(router, {
             url: route(conversationRoute(ulid), ulid),
             preserveState: true,
             preserveScroll: true,
@@ -309,7 +313,7 @@ const showConversationUrl = (ulid: string) => {
         only: ["breadcrumbs", "title", "selected_ulid", "slack_channel"],
         preserveState: true,
         preserveScroll: true,
-        replace: true,
+        replace: !isMobile.value,
     })
 }
 
@@ -318,16 +322,11 @@ const selectConversation = (ulid: string) => {
     store.loadMessages(ulid)
     store.markRead(ulid)
     openSlackChannelId.value = null
-
-    if (isMobile.value) {
-        store.openConversation(ulid)
-    } else {
-        selectedUlid.value = ulid
-        showConversationUrl(ulid)
-    }
+    selectedUlid.value = ulid
+    showConversationUrl(ulid)
 }
 
-const startChatWith = async (coworker: StaffCoworker) => {
+const startChatWith = async (coworker: Pick<StaffCoworker, "id">) => {
     const conversation = await store.openWithUser(coworker.id, { openWindow: false })
     if (conversation) selectConversation(conversation.ulid)
 }
@@ -369,10 +368,6 @@ watch(() => store.fullViewUlid, (ulid) => {
     }
     if (openTaskThreadPage(ulid)) {
         store.fullViewUlid = null
-        return
-    }
-    if (isMobile.value) {
-        store.openConversation(ulid)
         return
     }
     selectedUlid.value = ulid
@@ -456,6 +451,10 @@ watch([() => (showSlackChannel.value ? props.slack_channel?.id : null), selected
 }, { immediate: true })
 const isFeed = computed(() => currentRouteName.value === "grp.chat.staff.feed")
 const { slackJoin, mustJoin } = useVerbaJoin()
+const CHATS_OPEN_WITHOUT_JOINING = ["DeliveryNote", "Order", "PickingSession"]
+const isOpenWithoutJoining = computed(() => !isFeed.value && CHATS_OPEN_WITHOUT_JOINING.includes(selectedConversation.value?.context_type ?? ""))
+const isChatListChecked = ref(false)
+const isSelectedChatLoading = computed(() => !isFeed.value && !!selectedUlid.value && !selectedConversation.value && !isChatListChecked.value)
 const homeTab = computed(() => (isChannelsTab.value ? "desks" : "directs"))
 const isNothingSelected = computed(() => !selectedUlid.value && !showSlackChannel.value)
 const homeRoute = computed(() => route(isGroupsRoute.value ? "grp.chat.staff.groups.index" : isChannelsTab.value ? "grp.chat.staff.slack.index" : "grp.chat.staff.index"))
@@ -468,7 +467,7 @@ const teamConversations = computed(() => (isChannelsTab.value
 const isNewVerbrationOpen = ref(false)
 const directoryMode = ref<"browse" | "create" | null>(null)
 const isPrivateConsentOpen = ref(false)
-const filterLabel = computed(() => (isChannelsTab.value ? ctrans("Filter V·Desks") : ctrans("Filter V·Ds")))
+const filterLabel = computed(() => (isChannelsTab.value ? ctrans("Filter V·Desks") : ctrans("Filter Verbs")))
 
 
 const starredKeys = ref<string[]>(props.desk_starred ?? [])
@@ -549,6 +548,7 @@ useDeskShortcuts({
 const shortcutList = deskShortcutList()
 
 const footerHeight = ref(0)
+const isPhoneSearchOpen = computed(() => isVerbaPhoneSearchOpen.value && hasSlack.value && !showSlackChannel.value)
 let footerObserver: ResizeObserver | null = null
 
 onMounted(async () => {
@@ -559,11 +559,9 @@ onMounted(async () => {
         footerObserver.observe(footer)
     }
     window.Echo?.connector?.pusher?.connection?.bind("state_change", onSlackConnectionState)
-    await store.fetchConversations()
+    await store.fetchConversations().finally(() => { isChatListChecked.value = true })
 
-    if (isMobile.value && props.selected_ulid) {
-        store.openConversation(props.selected_ulid)
-    } else if (selectedUlid.value) {
+    if (selectedUlid.value) {
         store.fullViewUlid = selectedUlid.value
         store.loadMessages(selectedUlid.value)
         store.markRead(selectedUlid.value)
@@ -585,14 +583,14 @@ onUnmounted(() => {
     <div class="desk-palette relative flex min-h-[50vh] md:min-h-[70vh] h-[calc(100dvh_-_2.75rem_-_var(--desk-footer,0px))] lg:h-[calc(100dvh_-_2.5rem_-_var(--desk-footer,0px))] font-desk text-[15px]" :style="{ '--desk-footer': footerHeight + 'px' }">
         <div
             class="relative shrink-0 bg-[var(--desk-sidebar)] md:overflow-hidden md:transition-[width] md:duration-200 md:ease-in-out"
-            :class="[mustJoin || selectedUlid || showSlackChannel || isFeed ? 'hidden md:block' : 'w-full md:block', isSidebarCollapsed ? 'md:w-14' : 'md:w-64']">
+            :class="[mustJoin || selectedUlid || showSlackChannel || isFeed || isPhoneSearchOpen ? 'hidden md:block' : 'w-full md:block', isSidebarCollapsed ? 'md:w-14' : 'md:w-64']">
             <nav
                 v-if="!mustJoin"
                 class="flex h-full w-full md:w-64 flex-col bg-[var(--desk-sidebar)] text-[var(--desk-text)] md:transition-opacity md:duration-200"
                 :class="isSidebarCollapsed && 'md:pointer-events-none md:opacity-0'"
                 :inert="(isSidebarCollapsed && !isMobile) || undefined"
                 :aria-label="ctrans('Verba')">
-                <div class="shrink-0 space-y-4 border-b border-[var(--desk-border)] py-2">
+                <div class="shrink-0 space-y-1.5 border-b border-[var(--desk-border)] py-1.5 md:space-y-4 md:py-2">
                     <label class="mx-2 flex h-7 items-center gap-x-2 rounded-md bg-[var(--desk-chip)] px-2 text-[13px] text-[var(--desk-text)] focus-within:bg-[var(--desk-chip-strong)] focus-within:ring-1 focus-within:ring-[var(--desk-text)] hover:bg-[var(--desk-chip-strong)]">
                         <FontAwesomeIcon icon="fal fa-filter" fixed-width aria-hidden="true" />
                         <InputText
@@ -619,10 +617,21 @@ onUnmounted(() => {
 
                     <SegmentedToggle v-if="isChannelsTab" v-model="deskKind" :options="deskKindOptions" soft class="desk-kind-toggle mx-2" :aria-label="ctrans('Show channels')" />
 
-                    <DeskSidebarRow v-if="!sidebarFilter" :label="ctrans('Home')" icon="fal fa-newspaper" :is-active="isNothingSelected" no-star @select="goHome" />
+                    <DeskSidebarRow v-if="!sidebarFilter" class="max-md:hidden" :label="ctrans('Home')" icon="fal fa-newspaper" :is-active="isNothingSelected" no-star @select="goHome" />
                 </div>
 
-                <div class="min-h-0 flex-1 overflow-y-auto py-2">
+                <div class="min-h-0 flex-1 overflow-y-auto py-2 max-md:pt-1">
+                    <div v-if="isDesks && hasSlack && !filterText" class="mb-2 max-md:mb-0">
+                        <button type="button" class="mx-2 flex h-7 w-[calc(100%-1rem)] items-center gap-x-2 rounded-md px-4 text-left hover:bg-[var(--desk-hover)]" @click="directoryMode = 'create'">
+                            <span class="flex h-5 w-5 shrink-0 items-center justify-center rounded bg-[var(--desk-chip)] text-sm">+</span>
+                            <span class="truncate">{{ ctrans("New public V·Desk") }}</span>
+                        </button>
+                        <button type="button" class="mx-2 flex h-7 w-[calc(100%-1rem)] items-center gap-x-2 rounded-md px-4 text-left hover:bg-[var(--desk-hover)]" @click="directoryMode = 'browse'">
+                            <FontAwesomeIcon icon="fal fa-search" class="w-5 shrink-0 text-[13px]" fixed-width aria-hidden="true" />
+                            <span class="truncate">{{ ctrans("Browse V·Desks") }}</span>
+                        </button>
+                    </div>
+
                     <p v-if="hasNoFilterMatch" class="px-4 py-2 text-[13px]">{{ isChannelsTab ? ctrans("No V·Desks match “:filter”", { filter: sidebarFilter.trim() }) : ctrans("No people match “:filter”", { filter: sidebarFilter.trim() }) }}</p>
     
                     <div v-if="slackReadError" class="px-4 py-1 text-[13px] text-red-300">{{ slackReadError }}</div>
@@ -755,6 +764,14 @@ onUnmounted(() => {
                             <p v-if="joinError" class="px-4 py-1 text-xs text-red-300" role="alert">{{ joinError }}</p>
                         </template>
                         <button
+                            v-if="!filterText && !isGroups && knownAikuUserId"
+                            type="button"
+                            class="mx-2 flex h-7 w-[calc(100%-1rem)] items-center gap-x-2 rounded-md px-4 text-left hover:bg-[var(--desk-hover)]"
+                            @click="startChatWith({ id: knownAikuUserId })">
+                            <span class="flex h-5 w-5 shrink-0 items-center justify-center rounded bg-[var(--desk-chip)] text-xs">@</span>
+                            <span class="truncate">{{ ctrans("Ask Aiku") }}</span>
+                        </button>
+                        <button
                             v-if="!filterText && !isPrivateFolded"
                             type="button"
                             class="mx-2 flex h-7 w-[calc(100%-1rem)] items-center gap-x-2 rounded-md px-4 text-left hover:bg-[var(--desk-hover)]"
@@ -783,16 +800,6 @@ onUnmounted(() => {
                             :is-active="isSelectedChannel(channel.id)"
                             :is-starred="false"
                             @toggle-star="toggleStar('slack-' + channel.id)" />
-                        <template v-if="!filterText && !isCollapsed('general')">
-                            <button type="button" class="mx-2 flex h-7 w-[calc(100%-1rem)] items-center gap-x-2 rounded-md px-4 text-left hover:bg-[var(--desk-hover)]" @click="directoryMode = 'create'">
-                                <span class="flex h-5 w-5 shrink-0 items-center justify-center rounded bg-[var(--desk-chip)] text-sm">+</span>
-                                <span class="truncate">{{ ctrans("New public V·Desk") }}</span>
-                            </button>
-                            <button type="button" class="mx-2 flex h-7 w-[calc(100%-1rem)] items-center gap-x-2 rounded-md px-4 text-left hover:bg-[var(--desk-hover)]" @click="directoryMode = 'browse'">
-                                <FontAwesomeIcon icon="fal fa-search" class="w-5 shrink-0 text-[13px]" fixed-width aria-hidden="true" />
-                                <span class="truncate">{{ ctrans("Browse V·Desks") }}</span>
-                            </button>
-                        </template>
                     </section>
     
                     <section v-if="isDesks && hasSlack && (filterText ? shownArchivedChannels.length : listedArchivedChannels.length)" class="mt-3">
@@ -848,7 +855,7 @@ onUnmounted(() => {
     
                 <button
                     type="button"
-                    class="flex h-9 shrink-0 items-center gap-x-2 border-t border-[var(--desk-border)] px-4 text-[13px] hover:bg-[var(--desk-hover)]"
+                    class="flex max-md:hidden h-9 shrink-0 items-center gap-x-2 border-t border-[var(--desk-border)] px-4 text-[13px] hover:bg-[var(--desk-hover)]"
                     @click="isShortcutsOpen = true">
                     <FontAwesomeIcon icon="fal fa-keyboard" fixed-width aria-hidden="true" />
                     <span class="flex-1 truncate text-left">{{ ctrans("Keyboard shortcuts") }}</span>
@@ -962,8 +969,11 @@ onUnmounted(() => {
             <FontAwesomeIcon icon="far fa-chevron-left" class="h-[10px] leading-none transition-transform duration-300" :class="isSidebarCollapsed && 'rotate-180'" fixed-width aria-hidden="true" />
         </button>
 
-        <div class="flex-1 h-full min-w-0 border-t border-gray-200" :class="mustJoin || isFeed || selectedUlid || showSlackChannel ? 'flex' : 'hidden md:flex'">
-            <VerbaJoinCard v-if="mustJoin && slackJoin" :join="slackJoin" />
+        <div class="flex-1 h-full min-w-0 border-t border-gray-200" :class="mustJoin || isFeed || selectedUlid || showSlackChannel || isPhoneSearchOpen ? 'flex' : 'hidden md:flex'">
+            <template v-if="mustJoin && slackJoin && !isOpenWithoutJoining">
+                <div v-if="isSelectedChatLoading" class="flex w-full items-center justify-center text-gray-400"><LoadingIcon /></div>
+                <VerbaJoinCard v-else :join="slackJoin" />
+            </template>
             <VerbaHome v-else-if="isFeed" @new-verb="isJumpOpen = true" @new-verbration="isNewVerbrationOpen = true" />
             <MessagingConversation
                 v-else-if="selectedConversation"
@@ -998,7 +1008,7 @@ onUnmounted(() => {
                 :live-channel="null"
                 @read="onSlackChannelRead(slack_channel.id, $event)"
                 @back="router.visit(route(slack_channel.is_direct ? 'grp.chat.staff.index' : 'grp.chat.staff.groups.index'))" />
-            <SlackMessageSearch v-else-if="hasSlack && !selectedUlid" :channels="knownSlackChannels ?? []">
+            <SlackMessageSearch v-else-if="hasSlack && !selectedUlid" :channels="knownSlackChannels ?? []" :phone-open="isPhoneSearchOpen" @close="isVerbaPhoneSearchOpen = false">
                 <SlackChannelStream
                     v-if="showSlackChannel && slack_channel"
                     :key="'slack-' + slack_channel.id"

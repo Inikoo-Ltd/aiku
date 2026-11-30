@@ -170,7 +170,7 @@ const label = {
                     </button>
 
                     <!-- App Title: Image and Title -->
-                    <div v-if="!layoutStore.user?.settings?.hide_logo" class="overflow-hidden relative flex flex-1 items-center justify-center md:justify-start transition-all duration-300 ease-in-out"
+                    <div v-if="!layoutStore.user?.settings?.hide_logo" class="verba-full-hidden overflow-hidden relative flex flex-1 items-center justify-center md:justify-start transition-all duration-300 ease-in-out"
                          :class="[layoutStore.leftSidebar.show ? 'md:w-48 md:pr-4' : 'md:w-12']"
                          :style="{
                             'background-color': layoutStore.app.navigation_theme[0],
@@ -218,6 +218,11 @@ const label = {
                             <span class="font-[Lobster] text-[28px] leading-none tracking-[0.01em]">Verba</span>
                         </Link>
                     </div>
+
+                    <Link v-if="isVerbaRoute" :href="route('grp.chat.staff.feed')" class="verba-brand flex items-center gap-x-1.5 md:hidden" aria-label="Verba">
+                        <DeskIcon class="text-2xl" />
+                        <span class="font-[Lobster] text-[22px] leading-none text-[var(--vx-sidebar,#3f0e40)] max-[379px]:hidden">Verba</span>
+                    </Link>
 
                     <!-- Dropdown: TopBars -->
                     <Menu v-if="!isVerbaRoute && (layoutStore.group || (layoutStore.organisations.data?.length > 1))" as="div" class="ml-2 relative text-left" v-slot="{ open: isOrgMenuOpen, close: closeOrgMenu }">

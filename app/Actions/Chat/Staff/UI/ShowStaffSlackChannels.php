@@ -24,6 +24,8 @@ use App\Models\Chat\SlackChannel;
 use App\Models\Chat\SlackChannelBookmark;
 use App\Models\Chat\SlackMessage;
 use App\Models\Chat\SlackUser;
+use App\Models\Chat\VerbaQuestion;
+use App\Actions\Tasks\GetAikuAssistant;
 use App\Models\SysAdmin\Group;
 use App\Models\SysAdmin\User;
 use Illuminate\Database\Eloquent\Builder;
@@ -88,7 +90,7 @@ class ShowStaffSlackChannels extends OrgAction
     }
 
     /**
-     * A Slack DM or group DM opens on the V·Ds tab, for its members only (SlackChannel::directVisibleTo); an opted-in member writes in it (INI-593).
+     * A Slack DM or group DM opens on the Verbs (DMs) tab, for its members only (SlackChannel::directVisibleTo); an opted-in member writes in it (INI-593).
      */
     public function inDirectSlackChannel(SlackChannel $slackChannel, ActionRequest $request): Group
     {
@@ -195,6 +197,7 @@ class ShowStaffSlackChannels extends OrgAction
             return ['slack_channels' => [], 'slack_private_channels' => [], 'slack_listed_channels' => [], 'slack_direct_channels' => [], 'slack_live_channel' => null, 'slack_live_team_channels' => [], 'desk_starred' => $starred, 'slack_private_opt_in' => null];
         }
 
+        $aikuId      = fn (): ?int => VerbaQuestion::routeFor($user) ? GetAikuAssistant::run($group->id)->id : null;
         $memo        = null;
         $channels    = function () use (&$memo, $user): array {
             return $memo ??= $this->channels($user);
@@ -207,12 +210,12 @@ class ShowStaffSlackChannels extends OrgAction
         $listed      = fn (): array => $this->listedChannels($user);
 
         return $deferred
-            ? ['slack_private_opt_in' => Inertia::defer(fn () => $this->privateOptIn($user), 'slack'), 'slack_channels' => Inertia::defer($channels, 'slack'), 'slack_private_channels' => Inertia::defer($private, 'slack'), 'slack_listed_channels' => Inertia::defer($listed, 'slack'), 'slack_direct_channels' => Inertia::defer($direct, 'slack'), 'slack_live_channel' => Inertia::defer($liveChannel, 'slack'), 'slack_live_team_channels' => Inertia::defer($teamLive, 'slack'), 'desk_starred' => $starred]
-            : ['slack_private_opt_in' => $this->privateOptIn($user), 'slack_channels' => $channels, 'slack_private_channels' => $private, 'slack_listed_channels' => $listed, 'slack_direct_channels' => $direct, 'slack_live_channel' => $liveChannel, 'slack_live_team_channels' => $teamLive, 'desk_starred' => $starred];
+            ? ['slack_private_opt_in' => Inertia::defer(fn () => $this->privateOptIn($user), 'slack'), 'slack_channels' => Inertia::defer($channels, 'slack'), 'slack_private_channels' => Inertia::defer($private, 'slack'), 'slack_listed_channels' => Inertia::defer($listed, 'slack'), 'slack_direct_channels' => Inertia::defer($direct, 'slack'), 'slack_live_channel' => Inertia::defer($liveChannel, 'slack'), 'slack_live_team_channels' => Inertia::defer($teamLive, 'slack'), 'desk_starred' => $starred, 'aiku_user_id' => Inertia::defer($aikuId, 'slack')]
+            : ['slack_private_opt_in' => $this->privateOptIn($user), 'slack_channels' => $channels, 'slack_private_channels' => $private, 'slack_listed_channels' => $listed, 'slack_direct_channels' => $direct, 'slack_live_channel' => $liveChannel, 'slack_live_team_channels' => $teamLive, 'desk_starred' => $starred, 'aiku_user_id' => $aikuId];
     }
 
     /**
-     * The private conversations yes (INI-429) offered where it matters, on V·Ds and Verbrations, until the person has given it.
+     * The private conversations yes (INI-429) offered where it matters, on Verbs (DMs) and Verbrations, until the person has given it.
      *
      * @return array{consent_version: string, terms_version: string, start_route: array{name: string}, unavailable_reason: string|null}|null
      */

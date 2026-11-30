@@ -8,7 +8,7 @@
 import { computed, ref } from "vue"
 import { Link, router } from "@inertiajs/vue3"
 import { library } from "@fortawesome/fontawesome-svg-core"
-import { faDolly, faBoxCheck, faBoxes, faBoxOpen, faExclamationTriangle, faTruckContainer, faInfoCircle, faLink } from "@fal"
+import { faDolly, faBoxCheck, faBoxes, faBoxOpen, faExclamationTriangle, faTruckContainer, faInfoCircle, faLink, faTrashAlt } from "@fal"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import ConfirmDialog from "primevue/confirmdialog"
 import { useConfirm } from "primevue/useconfirm"
@@ -20,6 +20,7 @@ import PingIcon from "@/Components/Utils/PingIcon.vue"
 import PurchaseOrderLineAddToContainerDialog from "@/Components/Procurement/PurchaseOrderLineAddToContainerDialog.vue"
 import AgentWarehouseStockPackDialog from "@/Components/Procurement/AgentWarehouseStockPackDialog.vue"
 import AgentWarehouseStockLinkPurchaseOrderDialog from "@/Components/Procurement/AgentWarehouseStockLinkPurchaseOrderDialog.vue"
+import AgentWarehouseStockDeleteImportedDialog from "@/Components/Procurement/AgentWarehouseStockDeleteImportedDialog.vue"
 import { ctrans, ctransChoice } from "@/Composables/useTrans"
 import { useLocaleStore } from "@/Stores/locale"
 
@@ -107,6 +108,21 @@ const isLinkDialogVisible = ref(false)
 function openLinkDialog(stock: any) {
 	linkDialogStock.value = stock
 	isLinkDialogVisible.value = true
+}
+
+const isDeletableImport = (stock: any) => !!props.canPack && stock.is_unlinked_import && stock.state === "received" && stock.goods_receipts?.length > 0
+const deleteDialogStock = ref<any | null>(null)
+const isDeleteDialogVisible = ref(false)
+
+function openDeleteDialog(stock: any) {
+	isLinkDialogVisible.value = false
+	deleteDialogStock.value = stock
+	isDeleteDialogVisible.value = true
+}
+
+function onDeleted() {
+	_table.value?.clearSelection()
+	selectedRows.value = {}
 }
 
 const confirm = useConfirm()
@@ -313,6 +329,18 @@ function unpack(stock: any) {
 						<FontAwesomeIcon :icon="faBoxOpen" class="text-amber-500" fixed-width aria-hidden="true" />
 					</template>
 				</Button>
+				<Button
+					v-if="isDeletableImport(stock)"
+					:label="ctrans('Delete')"
+					:tooltip="ctrans('This line was imported, and :code also has a goods receipt: compare them, and delete this line if its units are counted twice', { code: stock.code })"
+					type="tertiary"
+					size="xs"
+					@click="openDeleteDialog(stock)"
+				>
+					<template #icon>
+						<FontAwesomeIcon :icon="faTrashAlt" class="text-red-500" fixed-width aria-hidden="true" />
+					</template>
+				</Button>
 				<p v-if="unpackErrors[stock.id]" class="mt-1 text-xs text-red-500">{{ unpackErrors[stock.id] }}</p>
 			</template>
 		</Table>
@@ -322,6 +350,16 @@ function unpack(stock: any) {
 			v-model:visible="isLinkDialogVisible"
 			:stock="linkDialogStock"
 			:organisation="organisation"
+			:canDelete="isDeletableImport(linkDialogStock)"
+			@delete="openDeleteDialog(linkDialogStock)"
+		/>
+
+		<AgentWarehouseStockDeleteImportedDialog
+			v-if="deleteDialogStock"
+			v-model:visible="isDeleteDialogVisible"
+			:stock="deleteDialogStock"
+			:organisation="organisation"
+			@deleted="onDeleted"
 		/>
 
 		<ConfirmDialog group="agent-warehouse-stocks" :style="{ width: '28rem', maxWidth: 'calc(100vw - 2rem)' }">

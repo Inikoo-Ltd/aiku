@@ -17,7 +17,7 @@ use Lorisleiva\Actions\ActionRequest;
 use Lorisleiva\Actions\Concerns\AsAction;
 
 /**
- * The "Files & links" tab of a V·D or Verbration: pictures, GIFs and web links shared in it, newest or oldest first,
+ * The "Files & links" tab of a direct message or Verbration: pictures, GIFs and web links shared in it, newest or oldest first,
  * never past the moment the person left. Staff messages carry no other files, so media and links are the only kinds.
  * Pages are counted in messages and continued from the last message's id.
  */

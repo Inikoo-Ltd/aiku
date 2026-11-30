@@ -11,7 +11,7 @@ import { router, usePage } from "@inertiajs/vue3"
 import { Dialog, Popover } from "primevue"
 import StaffProfileTrigger from "@/Components/Messaging/StaffProfileTrigger.vue"
 import { library } from "@fortawesome/fontawesome-svg-core"
-import { faBell, faCheck, faCommentDots, faFile, faLink, faPencil, faReply, faRobot, faSmilePlus, faThumbtack, faTimes, faTrashAlt } from "@fal"
+import { faLifeRing, faTasks, faBell, faCheck, faCommentDots, faFile, faLink, faPencil, faReply, faRobot, faSmilePlus, faThumbtack, faTimes, faTrashAlt } from "@fal"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { ctrans } from "@/Composables/useTrans"
 import { useFormatTime } from "@/Composables/useFormatTime"
@@ -23,12 +23,14 @@ import { useOwnOnRight } from "@/Components/Messaging/chatWallpaper"
 import { slackTextToBox } from "@/Components/Messaging/deskMarkup"
 import TicketUserAvatar from "@/Components/Tickets/TicketUserAvatar.vue"
 import SlackNodes, { type SlackNode } from "@/Components/Messaging/Slack/SlackNodes.vue"
+import MessageRecordChips from "@/Components/Messaging/Records/MessageRecordChips.vue"
+import MessageRecordDialogs from "@/Components/Messaging/Records/MessageRecordDialogs.vue"
 import SlackMessageVersions from "@/Components/Messaging/Slack/SlackMessageVersions.vue"
 import SlackMessageFiles, { type SlackMessageFile } from "@/Components/Messaging/Slack/SlackMessageFiles.vue"
 import ScheduleTimeDialog from "@/Components/Messaging/ScheduleTimeDialog.vue"
 import { errorOf as scheduleErrorOf, inAnHour, tomorrowAtNine, useUserTimezone, wallClockLabel } from "@/Components/Messaging/scheduledMessages"
 
-library.add(faBell, faCheck, faCommentDots, faFile, faLink, faPencil, faReply, faRobot, faSmilePlus, faThumbtack, faTimes, faTrashAlt)
+library.add(faLifeRing, faTasks, faBell, faCheck, faCommentDots, faFile, faLink, faPencil, faReply, faRobot, faSmilePlus, faThumbtack, faTimes, faTrashAlt)
 
 export interface SlackStreamMessage {
     id: number
@@ -220,8 +222,14 @@ const remind = async (local: string) => {
         else error.value = sentence
     }
 }
+const recordDialogs = ref<InstanceType<typeof MessageRecordDialogs> | null>(null)
 const toolbarMenu = computed<DeskToolbarMenuItem[]>(() => [
     { label: ctrans("Copy link"), icon: "fal fa-link", command: copyLink },
+    ...(shown.value.is_gap ? [] : [
+        { label: ctrans("Raise a ticket"), icon: "fal fa-life-ring", command: () => recordDialogs.value?.open("ticket", shown.value.id) },
+        { label: ctrans("Create a task"), icon: "fal fa-tasks", command: () => recordDialogs.value?.open("task", shown.value.id) },
+        { label: ctrans("Add to ticket…"), icon: "fal fa-link", command: () => recordDialogs.value?.open("add", shown.value.id) },
+    ]),
     { label: ctrans("Remind me in an hour"), icon: "fal fa-bell", command: () => remind(inAnHour(timezone.value)) },
     { label: ctrans("Remind me tomorrow at 9:00"), icon: "fal fa-bell", command: () => remind(tomorrowAtNine(timezone.value)) },
     { label: ctrans("Remind me at a time…"), icon: "fal fa-bell", command: () => (choosingReminder.value = true) },
@@ -334,7 +342,7 @@ const confirmDelete = async () => {
             </StaffProfileTrigger>
             <span v-else class="block pt-0.5 text-xs leading-5 text-[#616061] opacity-0 group-hover:opacity-100" :class="onRight ? 'text-left' : 'text-right'">{{ time(shown.sent_at) }}</span>
         </div>
-        <div class="min-w-0 text-[15px] leading-[1.46668]" :class="bubble ? [onRight ? 'max-w-[85%] md:max-w-[min(85%,calc(100%_-_17rem))]' : 'max-w-[85%]', 'rounded-lg px-3 py-1.5 shadow-sm', bubble === 'mine' ? 'bg-[var(--app-accent-soft)]' : onWallpaper ? 'bg-white' : 'bg-gray-100'] : 'flex-1'">
+        <div class="min-w-0 text-[15px] leading-[1.46668]" :class="bubble ? [onRight ? 'max-w-[85%] md:max-w-[min(85%,calc(100%_-_17rem))]' : 'max-w-[85%]', 'rounded-lg px-3 py-1.5 shadow-sm', bubble === 'mine' ? 'bg-[var(--vx-own-bubble,var(--app-accent-soft))]' : onWallpaper ? 'bg-white' : 'bg-gray-100'] : 'flex-1'">
             <template v-if="shown.is_deleted">
                 <div class="flex flex-wrap items-baseline gap-x-1.5">
                     <span class="italic text-[#616061]">{{ ctrans("This message was deleted.") }}</span>
@@ -400,7 +408,9 @@ const confirmDelete = async () => {
 
                 <SlackMessageFiles v-if="shown.files.length" :files="shown.files" :voice-listened="voiceListened" @voice-play="markVoiceListened" />
 
-                <div v-if="shown.reactions.length" class="mt-1 flex flex-wrap gap-1">
+                <MessageRecordChips source="slack" :message-id="shown.id" />
+
+                <div v-if="shown.reactions.length" class="verba-reactions mt-1 flex flex-wrap gap-1">
                     <component
                         :is="canReact ? 'button' : 'span'"
                         v-for="reaction in shown.reactions"
@@ -467,6 +477,8 @@ const confirmDelete = async () => {
         <span v-if="copied" class="absolute -top-4 z-20 rounded bg-[#1d1c1d] px-2 py-1 text-xs text-white" :class="onRight ? 'left-4' : 'right-4'" role="status">{{ ctrans("Link copied") }}</span>
         <span v-else-if="reminderSet" class="absolute -top-4 z-20 rounded bg-[#1d1c1d] px-2 py-1 text-xs text-white" :class="onRight ? 'left-4' : 'right-4'" role="status">{{ reminderSet }}</span>
         <ScheduleTimeDialog v-if="choosingReminder" v-model:visible="choosingReminder" :header="ctrans('Remind me')" :confirm-label="ctrans('Set reminder')" :error="reminderError" @pick="remind" />
+
+        <MessageRecordDialogs ref="recordDialogs" source="slack" />
 
         <Popover v-if="canReact" ref="picker">
             <EmojiPicker @pick="onPick" />

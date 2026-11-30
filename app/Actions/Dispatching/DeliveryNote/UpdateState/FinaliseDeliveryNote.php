@@ -29,6 +29,7 @@ class FinaliseDeliveryNote extends OrgAction
     use HasDeliveryNoteHydrators;
     use WithUnprintedLeafletsGuard;
     use WithAlreadyDispatchedGuard;
+    use WithCancelledMeanwhileGuard;
 
     /**
      * @throws \Throwable
@@ -59,6 +60,8 @@ class FinaliseDeliveryNote extends OrgAction
 
                 return $deliveryNote->refresh();
             }
+
+            $this->ensureNotCancelledMeanwhile($deliveryNote);
 
             data_set($modelData, 'finalised_at', now());
             data_set($modelData, 'state', DeliveryNoteStateEnum::FINALISED->value);

@@ -33,6 +33,8 @@ const props = defineProps<{
     description?: string
     department?: string | null
     sourceMessageId?: number | null
+    sourceSlackMessageId?: number | null
+    confirmCopy?: boolean
     modelType?: string | null
     modelId?: number | null
     storeUrl?: string
@@ -148,6 +150,8 @@ const submit = async () => {
             model_type: props.modelType ?? null,
             model_id: props.modelId ?? null,
             source_message_id: props.sourceMessageId ?? null,
+            ...(props.sourceSlackMessageId ? { source_slack_message_id: props.sourceSlackMessageId } : {}),
+            ...(props.confirmCopy ? { confirm_copy: 1 } : {}),
             ...(props.ticketProjectId ? { ticket_project_id: props.ticketProjectId } : {}),
             ...(props.ticketProjectMilestoneId ? { ticket_project_milestone_id: props.ticketProjectMilestoneId } : {}),
             images: form.value.images,

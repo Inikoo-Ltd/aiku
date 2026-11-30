@@ -8,6 +8,7 @@
 
 namespace App\Actions\Helpers\Ticket\UI;
 
+use App\Actions\Chat\Staff\Records\GetStaffMessageLinks;
 use App\Actions\Helpers\Ticket\MarkTicketNotificationsAsRead;
 use App\Actions\Helpers\Ticket\GetTicketBadgeData;
 use App\Actions\Helpers\Ticket\RateTicket;
@@ -301,6 +302,7 @@ class ShowTicket extends OrgAction
             'can_comment_internally' => $ticket->canWriteEngineeringNotesBy($user),
             'can_edit_content'       => $ticket->canEditContentBy($user),
             'attachment_gallery'     => $ticket->attachmentGalleryFor($user),
+            'came_from'              => GetStaffMessageLinks::make()->cameFrom($user, $ticket),
             'can_link'               => $ticket->canLinkBy($user),
             'links'                  => $this->linksFor($ticket, $user),
             'link_types'             => TicketLinkTypeEnum::choices(),

@@ -67,6 +67,7 @@ let observer: IntersectionObserver | null = null
 const fetchVoice = () => {
     observer?.disconnect()
     observer = null
+    failed.value = false
     load(props.url, props.type).then((result) => (voice.value = result)).catch(() => (failed.value = true))
 }
 
@@ -89,7 +90,10 @@ onBeforeUnmount(() => observer?.disconnect())
             :known-duration="duration"
             :listened="listened"
             @play="emit('play')" />
-        <a v-else-if="failed" :href="url" download class="text-xs underline opacity-70 hover:opacity-100">{{ ctrans("Voice message: download") }}</a>
+        <div v-else-if="failed" class="flex flex-wrap items-center gap-x-1.5 text-xs" role="status">
+            <span class="opacity-70">{{ ctrans("This voice message could not be loaded") }}</span>
+            <button type="button" class="font-medium underline opacity-80 hover:opacity-100 active:opacity-60" @click.stop="fetchVoice">{{ ctrans("Retry") }}</button>
+        </div>
         <div v-else class="skeleton h-7 w-[190px] rounded-full" />
     </div>
 </template>

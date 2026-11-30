@@ -15,6 +15,14 @@ Veľká práca - napríklad sťahovanie skladu - sú mnohé tickety a úlohy. <b
 
 V ľavom menu otvorte <b>Tickets</b> a potom <b>Projects</b> (projekty) v hornom menu. Každý projekt je karta s jeho stavom zdravia, stavom, ukazovateľom pokroku, vlastníkom a tímom. Kliknutím ho otvoríte.
 
+Ponuka pod nadpisom má tri zoznamy:
+
+- <b>Open projects</b> (otvorené): prebiehajúce projekty vrátane pozastavených. Ak sa za posledných 7 dní niečo dokončilo, ukáže to zelený rámik hore, <b>Completed in the last 7 days</b> (dokončené za posledných 7 dní). Dokončené podprojekty v zozname nie sú, ich práca sa však naďalej počíta do pokroku hlavného projektu.
+- <b>Completed</b> (dokončené): všetky dokončené projekty a podprojekty, najnovšie ako prvé, s dátumom dokončenia.
+- <b>Cancelled</b> (zrušené): zastavené projekty s dátumom.
+
+Dokončený projekt, ktorý má ešte otvorený podprojekt, zostáva aj v zozname <b>Open projects</b>, aby sa podprojekt dal nájsť. Ak projekt znova otvoríte, vráti sa do zoznamu <b>Open projects</b>.
+
 ## Založenie projektu
 
 Stlačte <b>New project</b> (nový projekt) a vyplňte <b>Name</b> (názov), <b>Goal</b> (cieľ - ako vyzerá hotová práca), <b>Start</b> (začiatok), <b>Target</b> (cieľový dátum, dokedy to chcete mať hotové), <b>Owner</b> (vlastník) a <b>Team</b> (tím). Stlačte <b>Create</b> (vytvoriť). Projekt môže založiť ktokoľvek.

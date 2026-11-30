@@ -9,6 +9,7 @@
 namespace App\Actions\Chat\Staff\Call;
 
 use App\Events\StaffCallUpdated;
+use App\Models\Chat\StaffHelpGrant;
 use App\Models\Chat\StaffCall;
 use App\Models\Chat\StaffCallRecording;
 use App\Models\SysAdmin\User;
@@ -33,15 +34,17 @@ class JoinStaffCall
 
         $token = IssueStaffCallToken::run($call, $user);
 
-        DB::transaction(function () use ($call, $user) {
+        $browserSession = request()->hasSession() ? StaffHelpGrant::sessionHash(request()->session()->getId()) : null;
+
+        DB::transaction(function () use ($call, $user, $browserSession) {
             $locked = StaffCall::whereKey($call->id)->lockForUpdate()->first();
             abort_if(!$locked || $locked->ended_at, 403);
 
             $now = now();
             DB::table('staff_call_participants')->upsert(
-                [['staff_call_id' => $call->id, 'user_id' => $user->id, 'joined_at' => $now, 'left_at' => null, 'last_seen_at' => $now, 'created_at' => $now, 'updated_at' => $now]],
+                [['staff_call_id' => $call->id, 'user_id' => $user->id, 'joined_at' => $now, 'left_at' => null, 'last_seen_at' => $now, 'browser_session' => $browserSession, 'created_at' => $now, 'updated_at' => $now]],
                 ['staff_call_id', 'user_id'],
-                ['left_at', 'last_seen_at', 'updated_at']
+                ['left_at', 'last_seen_at', 'browser_session', 'updated_at']
             );
 
             if ($user->id !== $locked->started_by_user_id && $locked->answered_at === null) {

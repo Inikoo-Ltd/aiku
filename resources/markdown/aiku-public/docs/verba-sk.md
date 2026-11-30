@@ -1,6 +1,6 @@
 ---
 title: Verba, chat pre zamestnancov
-summary: Čo je Verba, jej záložky, tlačidlo rýchleho hovoru a slová, ktoré používame - Verb, V·Desk, súkromný V·Desk a V·D.
+summary: Čo je Verba, jej záložky, tlačidlo rýchleho hovoru a slová, ktoré používame - Verb, V·Desk, súkromný V·Desk a Verbs (DMs).
 date: 2026-11-28
 source_date: 2026-11-28
 tags: chat, messaging, verba
@@ -18,7 +18,7 @@ Verba je miesto, kde sa medzi sebou rozprávajú ľudia, ktorí pracujú v aiku:
 - **Verb**: správa. "Pošli nám Verb, keď vzorky dorazia."
 - **V·Desk**: kanál pre tím alebo tému. Verejný V·Desk môže čítať každý, kto V·Desks vidí.
 - **Súkromný V·Desk**: V·Desk, ktorý vidia iba ľudia, čo v ňom sú. Namiesto # má zámok.
-- **V·D**: priama správa jednému kolegovi alebo niekoľkým.
+- **Verbs (DMs)**: vaše priame správy jednému kolegovi alebo niekoľkým.
 
 <h2 id="tabs">Záložky</h2>
 
@@ -28,7 +28,7 @@ Kliknite na **Verba** v ľavom menu. Záložky navrchu sú:
 | --- | --- | --- |
 | **V·Home** | Zaujímavosti z vašich chatov a kanálov za tento týždeň, vaše posledné chaty a tlačidlá na začatie Verbu, súkromného V·Desku alebo hovoru. | [V·Home](/docs/verba-news-sk) |
 | **V·Desks** | Všetky kanály, verejné aj súkromné. | [V·Desks](/docs/verba-v-desks-sk) |
-| **V·Ds** | Priame správy a skupinové chaty. | [Súkromné V·Desks a V·Ds](/docs/verba-verbations-and-v-ds-sk) |
+| **Verbs (DMs)** | Priame správy a skupinové chaty. | [Súkromné V·Desks a Verbs (DMs)](/docs/verba-verbations-and-v-ds-sk) |
 | **Calls** | Vaše hovory, vrátane zmeškaných. | [Hovory](/docs/verba-calls-sk) |
 | **Analytics** | Čísla o správach, hovoroch a ľuďoch. | Táto stránka |
 | **Settings** | Ktoré verejné V·Desks sa zobrazia v zozname ktorej organizácie, a V·Teams. | [Settings](#settings) |
@@ -97,7 +97,7 @@ Ak vidíte záložku **Analytics**, ukazuje počet odoslaných Verbs, koľko ľu
 <aside class="wayfinder"><strong>Kde kliknúť v aiku</strong>
 <ul>
 <li><b>Otvoriť Verbu:</b> ľavé menu → <b>Verba</b>.</li>
-<li><b>Záložky:</b> <b>V·Home</b>, <b>V·Desks</b>, <b>V·Ds</b>, <b>Calls</b>, <b>Analytics</b> a <b>Settings</b> pre administrátorov Verby.</li>
+<li><b>Záložky:</b> <b>V·Home</b>, <b>V·Desks</b>, <b>Verbs (DMs)</b>, <b>Calls</b>, <b>Analytics</b> a <b>Settings</b> pre administrátorov Verby.</li>
 <li><b>Skryť verejný V·Desk zo zoznamov:</b> <b>Verba → Settings</b> → vyberte organizácie, alebo <b>Hidden</b>.</li>
 <li><b>Rýchlo zavolať:</b> tlačidlo telefónu vpravo hore → <b>Find a colleague</b> → zelený telefón.</li>
 <li><b>Skočiť kamkoľvek:</b> <b>Ctrl + J</b> / <b>⌘ J</b>.</li>

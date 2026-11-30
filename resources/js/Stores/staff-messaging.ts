@@ -32,6 +32,9 @@ export interface StaffMessage {
     gif_url?: string | null
     voice?: { url: string; duration: number | null; status: "transcribing" | "transcribed" | "not_transcribed" | null; listened_by: number[] } | null
     call?: { ulid: string; kind?: "voice" | "video" | "screen"; outcome: "answered" | "declined" | "missed" | "cancelled" | null; started_by_user_id: number; duration_seconds: number | null; joined: string[] } | null
+    question?: { route: "own_assistant" | "api"; status: "waiting" | "working" | "answered" | "limited" | "failed"; is_private: boolean; is_shared: boolean; asker: string } | null
+    assistant?: { of: string | null; share: string | null } | null
+    approval?: { ulid: string; status: "pending" | "approved" | "declined" | "expired"; tool: string; details: string | null } | null
     created_at: string
     client_status?: "sending" | "failed"
     client_key?: string
@@ -101,6 +104,7 @@ export interface StaffConversation {
     is_watching?: boolean
     can_call?: boolean
     can_get_help?: boolean
+    can_ask_aiku?: boolean
     last_message_user_id?: number | null
     wallpaper?: { pattern: string | null; colour: string | null } | null
     wallpaper_is_set?: boolean
@@ -197,6 +201,7 @@ export const useStaffMessaging = defineStore("staff-messaging", {
         conversations: [] as StaffConversation[],
         visitingConversations: [] as StaffConversation[],
         messagesByUlid: {} as Record<string, StaffMessage[]>,
+        failedMessages: {} as Record<string, boolean>,
         notesByUlid: {} as Record<string, ArchivedNote[]>,
         openWindows: [] as WindowState[],
         fullViewUlid: null as string | null,
@@ -441,6 +446,7 @@ export const useStaffMessaging = defineStore("staff-messaging", {
         async loadMessages(ulid: string, beforeId?: number) {
             if (this.loadingMessages[ulid]) return
             this.loadingMessages[ulid] = true
+            this.failedMessages[ulid] = false
 
             const request = axios.get(route("grp.chat.staff.conversations.messages.index", ulid), {
                 params: beforeId ? { before_id: beforeId } : {},
@@ -459,6 +465,9 @@ export const useStaffMessaging = defineStore("staff-messaging", {
                 const current = this.messagesByUlid[ulid] ?? []
                 this.messagesByUlid[ulid] = beforeId ? [...incoming, ...current] : [...incoming, ...current.filter((m) => !!m.client_status)]
                 if (!beforeId) this.cacheChatSoon(ulid)
+            } catch (error) {
+                this.failedMessages[ulid] = true
+                throw error
             } finally {
                 this.loadingMessages[ulid] = false
             }

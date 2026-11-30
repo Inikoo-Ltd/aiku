@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { Head, Link, router, useForm } from '@inertiajs/vue3'
 import LoginPassword from '@/Components/Auth/LoginPassword.vue'
-import Checkbox from '@/Components/Checkbox.vue'
+import Checkbox from 'primevue/checkbox'
+import InputText from 'primevue/inputtext'
 import ValidationErrors from '@/Components/ValidationErrors.vue'
 import { ctrans } from '@/Composables/useTrans'
 import { onMounted, onBeforeUnmount, ref } from 'vue'
@@ -15,10 +16,12 @@ defineProps<{
     connectingAssistant?: string | null
 }>()
 
+const isPhone = window.matchMedia('(pointer: coarse) and (max-width: 767px)').matches
+
 const form = useForm({
     username: '',
     password: '',
-    remember: false,
+    remember: isPhone,
 })
 
 
@@ -55,19 +58,19 @@ const loginWithPasskey = async () => {
     }
 }
 
-const _inputUsername = ref<HTMLInputElement | null>(null)
+const _inputUsername = ref<{ $el: HTMLInputElement } | null>(null)
 
 const hasFocused = ref(false)
 
 const focusUsernameOnReturn = () => {
     if (document.visibilityState === 'visible' && !hasFocused.value) {
-        _inputUsername.value?.focus()
+        _inputUsername.value?.$el.focus()
     }
 }
 
 onMounted(() => {
     if (!hasFocused.value && _inputUsername.value) {
-        _inputUsername.value.focus()
+        _inputUsername.value.$el.focus()
         hasFocused.value = true
     }
 
@@ -91,27 +94,27 @@ onBeforeUnmount(() => {
         <div>
             <label for="login" class="block text-sm font-medium text-gray-700">{{ ctrans('Username') }}</label>
             <div class="mt-1">
-                <input v-model="form.username" ref="_inputUsername" id="username" name="username" :autofocus="true"
+                <InputText v-model="form.username" ref="_inputUsername" id="username" name="username" fluid :autofocus="true"
                     autocomplete="username" required autocapitalize="none" autocorrect="off" spellcheck="false"
                     :placeholder="ctrans('Username')"
                     @keydown.enter="submit"
                     type="text"
-                    class="appearance-none block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm placeholder-gray-400 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm" />
+                    class="max-md:min-h-[44px] max-md:!text-[16px]" />
             </div>
         </div>
 
         <div>
             <label for="password" class="block text-sm font-medium text-gray-700"> {{ ctrans('Password') }} </label>
             <div class="mt-1 flex flex-col rounded-md">
-                <LoginPassword @keydown.enter="submit" :showProcessing="false" id="password" name="password" :form=form fieldName='password' placeholder="********" />
-                <Link href="/resetpassword" class="w-fit text-xs mt-2 italic text-gray-600 hover:underline cursor-pointer">Forgot password?</Link>
+                <LoginPassword class="max-md:min-h-[44px] max-md:!text-[16px]" @keydown.enter="submit" :showProcessing="false" id="password" name="password" :form=form fieldName='password' placeholder="********" />
+                <Link href="/resetpassword" class="w-fit text-xs max-md:text-[14px] max-md:py-3 mt-2 italic text-gray-600 hover:underline cursor-pointer">Forgot password?</Link>
             </div>
         </div>
 
         <div class="flex items-center justify-between">
             <div class="flex items-center">
-                <Checkbox name="remember-me" id="remember-me" v-model:checked="form.remember" />
-                <label for="remember-me" class="ml-2 block text-sm select-none"> {{ ctrans('Remember me') }} </label>
+                <Checkbox name="remember-me" input-id="remember-me" v-model="form.remember" binary />
+                <label for="remember-me" class="pl-2 block text-sm select-none max-md:text-[16px] max-md:leading-[44px]"> {{ ctrans('Remember me') }} </label>
             </div>
         </div>
 

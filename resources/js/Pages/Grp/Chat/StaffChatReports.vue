@@ -5,12 +5,14 @@
   -->
 
 <script setup lang="ts">
-import { Head, router } from "@inertiajs/vue3"
+import { Head, Link, router } from "@inertiajs/vue3"
 import { computed } from "vue"
 import Chart from "primevue/chart"
 import PageHeading from "@/Components/Headings/PageHeading.vue"
 import SegmentedToggle from "@/Components/Utils/SegmentedToggle.vue"
 import Table from "@/Components/Table/Table.vue"
+import EdgeRequestSankey from "@/Components/Web/EdgeRequestSankey.vue"
+import VerbaAssistantReport, { type AssistantReport } from "@/Components/Messaging/VerbaAssistantReport.vue"
 import { capitalize } from "@/Composables/capitalize"
 import { ctrans } from "@/Composables/useTrans"
 import { useFormatTime } from "@/Composables/useFormatTime"
@@ -69,8 +71,14 @@ const props = defineProps<{
 		series: Record<"messages" | "people" | "slack_messages" | "slack_people" | "calls" | "answered" | "missed" | "talk_minutes", number[]> & { buckets: string[] }
 	}
 	people: object
+	assistant: AssistantReport | null
 	joining: object | null
-	joining_summary: null | Record<"shown" | "policy_opened" | "later" | "connected" | "not_in_slack" | "asked_link", number>
+	joining_status: string | null
+	joining_summary: null | {
+		people: Record<"main_private" | "main_channels" | "other_workspace" | "asked_link" | "not_in_slack" | "later" | "not_yet", number>
+		main_workspace: string
+		other_workspaces: string
+	}
 }>()
 
 const VERBA = "#7c5cff"
@@ -121,28 +129,61 @@ const verbaShare = computed(() => {
 	return total ? Math.round((current.value.messages / total) * 100) : null
 })
 
-const joiningCards = computed(() => !props.joining_summary ? [] : [
-	{ key: "shown", label: ctrans("Saw the join page"), value: props.joining_summary.shown },
-	{ key: "policy_opened", label: ctrans("Read the privacy policy"), value: props.joining_summary.policy_opened },
-	{ key: "later", label: ctrans("Chose Not now"), value: props.joining_summary.later },
-	{ key: "connected", label: ctrans("Connected"), value: props.joining_summary.connected },
-	{ key: "not_in_slack", label: ctrans("Not in Slack"), value: props.joining_summary.not_in_slack },
-	{ key: "asked_link", label: ctrans("Asked to be linked"), value: props.joining_summary.asked_link },
-])
+const joiningHref = (status?: string) => route("grp.chat.staff.reports", { days: props.report.days, by: props.report.by, ...(status ? { joining_status: status } : {}) })
 
 const outcomeLabel = (outcome: string) => ({
 	connected: ctrans("Connected"),
-	not_in_slack: ctrans("Not in Slack"),
+	not_connected: ctrans("Not connected"),
+	main_private: ctrans(":workspace, everything", { workspace: props.joining_summary?.main_workspace ?? "" }),
+	main_channels: ctrans(":workspace, channels only", { workspace: props.joining_summary?.main_workspace ?? "" }),
+	other_workspace: props.joining_summary?.other_workspaces ?? "",
 	asked_link: ctrans("Asked to be linked"),
+	not_in_slack: ctrans("Not in Slack"),
+	later: ctrans("Chose Not now"),
 	not_yet: ctrans("Not yet"),
 } as Record<string, string>)[outcome] ?? outcome
 
 const outcomeClass = (outcome: string) => ({
-	connected: "text-green-700",
+	main_private: "text-green-700",
+	main_channels: "text-green-700",
+	other_workspace: "text-green-700",
 	not_in_slack: "text-gray-600",
 	asked_link: "text-amber-700",
+	later: "text-amber-700",
 	not_yet: "text-red-600",
 } as Record<string, string>)[outcome] ?? ""
+
+const joiningFlow = computed(() => {
+	const people = props.joining_summary?.people
+	if (!people) {
+		return { nodes: [], links: [], total: 0 }
+	}
+	const node = (id: string, value: number, color: string, column: number) => ({ id, label: outcomeLabel(id), value, color, column, href: joiningHref(id) })
+	const accepted = { note: ctrans("Accepted"), outcome: "hit" as const }
+	const connected = [
+		{ ...node("main_private", people.main_private, VERBA, 2), ...accepted },
+		{ ...node("main_channels", people.main_channels, "#2a78d6", 2), ...accepted },
+		{ ...node("other_workspace", people.other_workspace, ANSWERED, 2), ...accepted },
+	]
+	const notConnected = [
+		node("asked_link", people.asked_link, SLACK, 2),
+		node("not_in_slack", people.not_in_slack, "#6b7280", 2),
+		node("later", people.later, "#eb6834", 2),
+		node("not_yet", people.not_yet, MISSED, 2),
+	]
+	const sum = (nodes: { value: number }[]) => nodes.reduce((total, { value }) => total + value, 0)
+	const total = sum(connected) + sum(notConnected)
+	const groups = [node("connected", sum(connected), "#16a34a", 1), node("not_connected", sum(notConnected), "#f87171", 1)]
+	return {
+		total,
+		nodes: [{ id: "all", label: ctrans("People"), value: total, color: "#9ca3af", column: 0, href: joiningHref() }, ...groups, ...connected, ...notConnected],
+		links: [
+			...groups.map(({ id, value }) => ({ source: "all", target: id, value })),
+			...connected.map(({ id, value }) => ({ source: "connected", target: id, value })),
+			...notConnected.map(({ id, value }) => ({ source: "not_connected", target: id, value })),
+		],
+	}
+})
 
 const cards = computed(() => [
 	{ key: "messages", label: ctrans("Verbs sent"), icon: "fal fa-comments", value: locale.number(current.value.messages), change: change(current.value.messages, previous.value.messages), note: ctrans(":count chats", { count: current.value.conversations }) },
@@ -346,16 +387,26 @@ const chatFacts = computed(() => [
 				</div>
 			</div>
 
+			<VerbaAssistantReport
+				v-if="assistant"
+				:report="assistant"
+				:buckets="report.series.buckets"
+				:labels="labels"
+				:options="chartOptions"
+				:line="line"
+				:duration="duration" />
+
 			<div v-if="joining_summary && joining">
 				<h3 class="text-sm font-semibold text-gray-800">{{ ctrans("Joining Verba") }}</h3>
-				<p class="text-xs text-gray-500">{{ ctrans("People who reached the Connect your Slack page, since it started") }}</p>
-				<div class="mt-2 grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
-					<div v-for="card in joiningCards" :key="card.key" class="rounded-lg border border-gray-200 bg-white px-4 py-3">
-						<div class="truncate text-xs text-gray-500">{{ card.label }}</div>
-						<div class="mt-1 text-2xl font-semibold tabular-nums text-gray-900">{{ locale.number(card.value) }}</div>
-					</div>
+				<p class="text-xs text-gray-500">{{ ctrans("People who reached the Connect your Slack page or connected from their settings, and where they are now. Click a part to see who they are.") }}</p>
+				<div class="mt-2 rounded-lg border border-gray-200 bg-white px-4 py-3">
+					<EdgeRequestSankey :nodes="joiningFlow.nodes" :links="joiningFlow.links" :total="joiningFlow.total" stay />
 				</div>
-				<Table :resource="joining" name="joining" class="mt-3">
+				<div v-if="joining_status" class="mt-3 flex items-center gap-x-2 text-sm text-gray-700">
+					<span class="font-medium">{{ outcomeLabel(joining_status) }}</span>
+					<Link :href="joiningHref()" preserve-scroll preserve-state class="text-gray-600 underline decoration-dotted underline-offset-4 hover:text-gray-800">{{ ctrans("Show everyone") }}</Link>
+				</div>
+				<Table :key="joining_status ?? 'everyone'" :resource="joining" name="joining" class="mt-3">
 					<template #cell(outcome)="{ item }">
 						<span :class="outcomeClass(item.outcome)">{{ outcomeLabel(item.outcome) }}</span>
 					</template>

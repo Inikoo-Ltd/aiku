@@ -25,7 +25,8 @@ trait WithPortfolioSKU
      * product built on that stock and survives a recode, so it can be the code of another product.
      * A product made of several stocks keeps the composite of their slugs, and so does a bundle,
      * whose sku is already on the listings and is the inventory key on eBay. A bundle holding several
-     * of one stock adds the quantity to its slug, or a two pack would carry the sku of the single.
+     * of one stock adds how many products made of it it holds, or a two pack would carry the sku of the
+     * single. The quantity of the stock itself is a fraction when its SKO packs several products (PRE-152).
      * A composite longer than the portfolios.sku column is no sku at all: writing it would abort
      * whatever was saving the product (HELP-4801, a 25 stock gift set), so the portfolio is left
      * without one and the customer is told why on upload, as for a product with no SKO.
@@ -40,11 +41,14 @@ trait WithPortfolioSKU
             return Str::lower($item->code);
         }
 
-        $skuArray = [];
+        $skuArray         = [];
+        $productsPerStock = $item->is_bundle ? $this->getBundleProductsPerStock(collect([$item->id])) : collect();
 
         foreach ($item->orgStocks as $orgStock) {
             $slug       = $orgStock->stock ? $orgStock->stock->slug : $orgStock->slug;
-            $skuArray[] = $item->is_bundle ? $this->bundleSkuPart($slug, $orgStock->pivot->quantity) : $slug;
+            $skuArray[] = $item->is_bundle
+                ? $this->bundleSkuPart($slug, $productsPerStock->get($item->id.':'.$orgStock->id, $orgStock->pivot->quantity))
+                : $slug;
         }
 
         $sku = implode('-', $skuArray);
@@ -57,6 +61,23 @@ trait WithPortfolioSKU
         $quantity = (float) $quantity;
 
         return $quantity > 1 ? $slug.'-x'.$quantity : $slug;
+    }
+
+    /**
+     * @param  Collection<int, int>  $bundleProductIds
+     * @return Collection<string, int|string> keyed by bundle product id and org stock id, as "12:34"
+     */
+    private function getBundleProductsPerStock(Collection $bundleProductIds): Collection
+    {
+        return DB::table('bundles')
+            ->join('bundle_items', 'bundle_items.bundle_id', '=', 'bundles.id')
+            ->join('product_has_org_stocks', 'product_has_org_stocks.product_id', '=', 'bundle_items.item_id')
+            ->where('bundles.bundleable_type', class_basename(Product::class))
+            ->where('bundle_items.item_type', class_basename(Product::class))
+            ->whereIn('bundles.bundleable_id', $bundleProductIds)
+            ->groupBy('bundles.bundleable_id', 'product_has_org_stocks.org_stock_id')
+            ->selectRaw("concat(bundles.bundleable_id, ':', product_has_org_stocks.org_stock_id) as bundle_stock, sum(bundle_items.quantity) as products")
+            ->pluck('products', 'bundle_stock');
     }
 
     public function findItemBySKU(string $sku, ?Shop $shop = null, ?string $itemType = null): Product|StoredItem|null
@@ -169,17 +190,21 @@ trait WithPortfolioSKU
      */
     private function getSlugsByProduct(Collection $productIds): Collection
     {
+        $productsPerStock = $this->getBundleProductsPerStock($productIds);
+
         return DB::table('product_has_org_stocks')
             ->join('org_stocks', 'org_stocks.id', '=', 'product_has_org_stocks.org_stock_id')
             ->leftJoin('stocks', 'stocks.id', '=', 'org_stocks.stock_id')
             ->join('products', 'products.id', '=', 'product_has_org_stocks.product_id')
             ->whereIn('product_has_org_stocks.product_id', $productIds)
-            ->selectRaw('product_has_org_stocks.product_id, coalesce(stocks.slug, org_stocks.slug) as slug, product_has_org_stocks.quantity, products.is_bundle')
+            ->selectRaw('product_has_org_stocks.product_id, product_has_org_stocks.org_stock_id, coalesce(stocks.slug, org_stocks.slug) as slug, product_has_org_stocks.quantity, products.is_bundle')
             ->get()
             ->groupBy('product_id')
             ->map(fn ($rows) => $rows
                 ->filter(fn ($row) => filled($row->slug))
-                ->map(fn ($row) => $row->is_bundle ? $this->bundleSkuPart($row->slug, $row->quantity) : $row->slug)
+                ->map(fn ($row) => $row->is_bundle
+                    ? $this->bundleSkuPart($row->slug, $productsPerStock->get($row->product_id.':'.$row->org_stock_id, $row->quantity))
+                    : $row->slug)
                 ->values()
                 ->all());
     }

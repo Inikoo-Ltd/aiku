@@ -8,6 +8,7 @@
 
 namespace App\Actions\Dispatching\DeliveryNoteItem\UI;
 
+use App\Enums\Dispatching\DeliveryNote\DeliveryNoteStateEnum;
 use App\Actions\Dispatching\DeliveryNoteItem\UI\Traits\WithDeliveryNoteItemUI;
 use App\Actions\OrgAction;
 use App\InertiaTable\InertiaTable;
@@ -49,6 +50,7 @@ class IndexDeliveryNoteItemsInPickingSessionStateActive extends OrgAction
         $this->applyDeliveryNoteItemPickingJoins($query);
 
         $query->where('delivery_note_items.quantity_required', '>', 0);
+        $query->where('delivery_notes.state', '!=', DeliveryNoteStateEnum::CANCELLED->value);
 
         return $query
             ->defaultSort('locations.sort_code', 'org_stocks.code')

@@ -113,6 +113,19 @@ class StaffConversationResource extends JsonResource
             ->all();
     }
 
+    /**
+     * Asked once per request: the list shows many conversations of the same viewer.
+     */
+    private function canAskAiku(User $viewer, $request): bool
+    {
+        $key = 'can-ask-aiku:'.$viewer->id;
+        if (!$request->attributes->has($key)) {
+            $request->attributes->set($key, \App\Models\Chat\VerbaQuestion::routeFor($viewer) !== null);
+        }
+
+        return $request->attributes->get($key);
+    }
+
     public function toArray($request): array
     {
         $viewer       = $request->user();
@@ -143,8 +156,9 @@ class StaffConversationResource extends JsonResource
             'is_watching'     => (bool) ($myPivot?->is_watching ?? false),
             'wallpaper'       => $viewer ? StaffChatWallpaper::forConversation($viewer, $myWallpaper) : null,
             'wallpaper_is_set' => (bool) $myWallpaper,
-            'can_call'        => $myPivot && !$myLeftAt && \App\Models\Chat\StaffCall::isEnabled() && \App\Models\Chat\StaffCall::canBeHeldIn($this->resource),
+            'can_call'        => $myPivot && !$myLeftAt && !$this->resource->isBotDirect() && \App\Models\Chat\StaffCall::isEnabled() && \App\Models\Chat\StaffCall::canBeHeldIn($this->resource),
             'can_get_help'    => $myPivot && !$myLeftAt && !$this->resource->isBotDirect() && \App\Models\Chat\StaffCall::canBeHeldIn($this->resource) && $participants->count() === 2,
+            'can_ask_aiku'    => $viewer && $myPivot && !$myLeftAt && !$this->resource->isBotDirect() && $this->canAskAiku($viewer, $request),
             'last_message_at' => $this->last_message_at,
             'last_message'    => \App\Models\Chat\StaffCall::entryText($this->last_message_body ?? null),
             'last_message_is_voice' => (bool) ($this->last_message_is_voice ?? false),

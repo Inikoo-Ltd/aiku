@@ -8,6 +8,7 @@ import { unreadRailNotifications } from '@/Composables/useRailNotifications'
 const Profile = defineAsyncComponent(() => import("@/Pages/Grp/Profile.vue"))
 import WaitingWarehouseList from "@/Layouts/Grp/WaitingWarehouseList.vue"
 import FocusModeButton from "@/Layouts/Grp/FocusModeButton.vue"
+import VerbaFullButton from "@/Layouts/Grp/VerbaFullButton.vue"
 import QuickCallButton from "@/Layouts/Grp/QuickCallButton.vue"
 import VerbaWelcomeDialog from "@/Components/Messaging/VerbaWelcomeDialog.vue"
 import WaitingCrmList from "@/Layouts/Grp/WaitingCrmList.vue"
@@ -75,9 +76,9 @@ const isUserMac = navigator.platform.includes('Mac')
 
 <template>
     <!-- Avatar Group -->
-    <div class="py-0.5 z-10 bg-gray-50 pl-3 pr-6 flex justify-between gap-x-2 flex-shrink-0">
+    <div class="verba-touch verba-topright py-0.5 z-10 bg-gray-50 pl-3 pr-6 flex justify-between gap-x-2 flex-shrink-0">
         <div class="flex items-center gap-x-0 sm:gap-x-4 sm:divide-x divide-gray-200">
-            <div v-show="isVerbaRoute" id="VerbaTopSearch" class="hidden sm:block sm:w-48 md:w-56 lg:w-80 sm:empty:hidden" />
+            <div id="VerbaTopSearch" class="hidden" />
             <!-- Button: Search -->
             <button v-show="!isVerbaRoute" @click="showSearchDialog = !showSearchDialog" id="search"
                 class="h-7 w-fit flex items-center justify-center gap-x-3 ring-1 ring-gray-300 rounded-md px-3 text-gray-500 hover:bg-gray-200 hover:text-gray-500 focus:outline-none focus:ring-2 focus:ring-gray-500">
@@ -92,8 +93,9 @@ const isUserMac = navigator.platform.includes('Mac')
             </button>
 
             <VerbaWelcomeDialog class="sm:pl-4" />
-            <QuickCallButton class="sm:pl-4" />
+            <QuickCallButton class="sm:pl-4" :class="isVerbaRoute && 'max-md:hidden'" />
             <FocusModeButton class="pl-2" />
+            <VerbaFullButton v-if="isVerbaRoute" class="sm:pl-4" />
 
             <!-- Search: AI -->
             <!-- <button v-if="true" @click="showAskBot = !showAskBot" id="ask-bot"
@@ -115,7 +117,7 @@ const isUserMac = navigator.platform.includes('Mac')
             </button> -->
 
             <!-- Shown on mobile always; on md+ only in the micro sidebar view, which has no rail to hold these -->
-            <div class="pl-2 sm:pl-4 flex items-center gap-x-2" :class="layout?.messagingSidebar?.micro ? '' : 'md:hidden'">
+            <div class="verba-account pl-2 sm:pl-4 flex items-center gap-x-2" :class="layout?.messagingSidebar?.micro ? '' : 'md:hidden'">
 
                 <!-- Badge: Warehouse Waiting Items -->
                 <div v-if="layout?.dispatching_waiting_count > 0" class="relative items-center hidden md:flex">

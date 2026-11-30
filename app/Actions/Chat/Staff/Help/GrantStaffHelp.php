@@ -25,15 +25,15 @@ class GrantStaffHelp
      * Only the person being helped grants, to the other person of a direct conversation they are both still in. A new
      * grant ends the granter's previous one, so one colleague at a time.
      */
-    public function handle(StaffConversation $conversation, User $granter, int $minutes): StaffHelpGrant
+    public function handle(StaffConversation $conversation, User $granter, int $minutes, string $mode = StaffHelpGrant::MODE_SEEN): StaffHelpGrant
     {
         $helper = self::helperIn($conversation, $granter);
         abort_unless($helper, 403);
 
-        $grant = DB::transaction(function () use ($conversation, $granter, $helper, $minutes) {
+        $grant = DB::transaction(function () use ($conversation, $granter, $helper, $minutes, $mode) {
             DB::select('SELECT pg_advisory_xact_lock(?, ?)', [496, $granter->id]);
             StaffHelpGrant::where('granter_user_id', $granter->id)->whereNull('ended_at')->lockForUpdate()->get()
-                ->each(fn (StaffHelpGrant $open) => $open->end(StaffHelpGrant::REPLACED));
+                ->each(fn (StaffHelpGrant $open) => $open->settle()->end(StaffHelpGrant::REPLACED));
 
             return StaffHelpGrant::create([
                 'group_id'              => $granter->group_id,
@@ -41,6 +41,8 @@ class GrantStaffHelp
                 'helper_user_id'        => $helper->id,
                 'staff_conversation_id' => $conversation->id,
                 'minutes'               => $minutes,
+                'mode'                  => $mode,
+                'mode_log'              => [['mode' => $mode, 'at' => now()->toIso8601ZuluString()]],
                 'granted_at'            => now(),
                 'expires_at'            => now()->addMinutes($minutes),
             ]);
@@ -77,7 +79,10 @@ class GrantStaffHelp
 
     public function rules(): array
     {
-        return ['minutes' => ['sometimes', 'integer', 'in:'.implode(',', StaffHelpGrant::MINUTES)]];
+        return [
+            'minutes' => ['sometimes', 'integer', 'in:'.implode(',', StaffHelpGrant::MINUTES)],
+            'mode'    => ['sometimes', 'string', 'in:'.implode(',', StaffHelpGrant::MODES)],
+        ];
     }
 
     /**
@@ -85,6 +90,6 @@ class GrantStaffHelp
      */
     public function asController(StaffConversation $staffConversation, ActionRequest $request): array
     {
-        return $this->handle($staffConversation, $request->user(), (int) ($request->validated('minutes') ?? StaffHelpGrant::DEFAULT_MINUTES))->toBanner();
+        return $this->handle($staffConversation, $request->user(), (int) ($request->validated('minutes') ?? StaffHelpGrant::DEFAULT_MINUTES), $request->validated('mode') ?? StaffHelpGrant::MODE_SEEN)->toBanner();
     }
 }

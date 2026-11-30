@@ -108,6 +108,20 @@ class EditUser extends OrgAction
                                 ] : []),
                             ],
                             ...($this->canChangeAiAssistantAccess($request->user()) ? [
+                                "can_use_verba_ai" => [
+                                    "type"        => "toggle",
+                                    "icon"        => "fal fa-robot",
+                                    "label"       => __("Can ask Aiku in Verba without an AI assistant of their own"),
+                                    "value"       => $user->can_use_verba_ai,
+                                    "help"        => [
+                                        'title' => __('Ask Aiku in Verba'),
+                                        'items' => [
+                                            __('Aiku answers when they write @Aiku in Verba or send it a direct message.'),
+                                            __('It only looks things up, and only what this person can see in Aiku. It cannot change anything.'),
+                                        ],
+                                        'note'  => __('These answers cost us money, so there is a daily limit for each person and for everyone. Someone who has their own AI assistant connected uses that one instead, at no cost to us.'),
+                                    ],
+                                ],
                                 "can_use_mcp" => [
                                     "type"        => "toggle",
                                     "icon"        => "fal fa-robot",

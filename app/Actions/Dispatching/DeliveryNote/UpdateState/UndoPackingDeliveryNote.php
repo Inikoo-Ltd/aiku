@@ -24,6 +24,7 @@ use App\Models\Dispatching\DeliveryNote;
 use App\Models\Dispatching\DeliveryNoteItem;
 use App\Models\SysAdmin\User;
 use Illuminate\Console\Command;
+use Illuminate\Support\Facades\DB;
 use Lorisleiva\Actions\ActionRequest;
 
 class UndoPackingDeliveryNote extends OrgAction
@@ -31,6 +32,7 @@ class UndoPackingDeliveryNote extends OrgAction
     use WithDeliveryNoteWorkAuthorisation;
     use WithActionUpdate;
     use HasDeliveryNoteHydrators;
+    use WithCancelledMeanwhileGuard;
 
     private DeliveryNote $deliveryNote;
     protected ?User $user;
@@ -39,6 +41,18 @@ class UndoPackingDeliveryNote extends OrgAction
      * @throws \Illuminate\Validation\ValidationException
      */
     public function handle(DeliveryNote $deliveryNote): DeliveryNote
+    {
+        return DB::transaction(function () use ($deliveryNote) {
+            $this->ensureNotCancelledMeanwhile($deliveryNote);
+
+            return $this->undoPacking($deliveryNote);
+        });
+    }
+
+    /**
+     * @throws \Illuminate\Validation\ValidationException
+     */
+    private function undoPacking(DeliveryNote $deliveryNote): DeliveryNote
     {
         $oldState = $deliveryNote->state;
 

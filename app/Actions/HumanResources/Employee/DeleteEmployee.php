@@ -10,6 +10,7 @@ namespace App\Actions\HumanResources\Employee;
 
 use App\Actions\OrgAction;
 use App\Actions\Traits\Authorisations\WithHumanResourcesEditAuthorisation;
+use App\Models\Chat\StaffHelpGrant;
 use App\Models\HumanResources\Employee;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Redirect;
@@ -21,6 +22,8 @@ class DeleteEmployee extends OrgAction
 
     public function handle(Employee $employee): Employee
     {
+        StaffHelpGrant::refuseLastingChange($employee->users);
+
         $employee->delete();
 
         return $employee;

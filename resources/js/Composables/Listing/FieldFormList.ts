@@ -56,6 +56,7 @@ const ProductParts = defineAsyncComponent(() => import('@/Components/Forms/Field
 const PollTypeSelect = defineAsyncComponent(() => import('@/Components/Forms/Fields/PollTypeSelect.vue'))
 const PartnerPrices = defineAsyncComponent(() => import('@/Components/Forms/Fields/PartnerPrices.vue'))
 const StockFromOtherWarehouses = defineAsyncComponent(() => import('@/Components/Forms/Fields/StockFromOtherWarehouses.vue'))
+const WarehouseRouterRules = defineAsyncComponent(() => import('@/Components/Forms/Fields/WarehouseRouterRules.vue'))
 const EmployeeState = defineAsyncComponent(() => import('@/Components/Forms/Fields/Employee/EmployeeState.vue'))
 const Language = defineAsyncComponent(() => import("@/Components/Forms/Fields/Language.vue"))
 const WebRegistrations = defineAsyncComponent(() => import('@/Components/Forms/Fields/WebRegistrations.vue'))
@@ -284,6 +285,7 @@ export const componentsList: { [key: string]: Component } = {
     'multiple_price_currency' : MultiplePriceCurrency,
     'partner_prices' : PartnerPrices,
     'stock_from_other_warehouses': StockFromOtherWarehouses,
+    'warehouse_router_rules': WarehouseRouterRules,
     'master_shop_price_exchanges' : MasterShopPriceExchanges,
     'contact_options_panel' : ContactOptionsPanel,
     'whatsapp_phone_status' : WhatsappPhoneStatus,

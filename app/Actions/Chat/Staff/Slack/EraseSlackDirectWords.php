@@ -58,7 +58,8 @@ class EraseSlackDirectWords
 
     public function request(User|string $person, User $approvedBy, ?string $ticket = null, ?string $holdReason = null, ?Carbon $holdUntil = null): int
     {
-        if (!$approvedBy->status || $approvedBy->roles->where('name', RolesEnum::GROUP_ADMIN->value)->isEmpty()) {
+        setPermissionsTeamId($approvedBy->group_id);
+        if (!$approvedBy->status || !$approvedBy->roles()->where('name', RolesEnum::GROUP_ADMIN->value)->exists()) {
             throw ValidationException::withMessages(['approved_by' => 'Only a group administrator approves the removal of DM words']);
         }
         if ($holdReason !== null && !in_array($holdReason, self::HOLD_REASONS, true)) {

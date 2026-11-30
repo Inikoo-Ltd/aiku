@@ -150,7 +150,11 @@ class UpdateBundle extends OrgAction
                     'rrp'         => $productRrp
                 ]);
 
-                data_set($portfolioData, 'sku', $this->getSKU($product->refresh()));
+                $product->refresh();
+
+                if ($portfolio && !$portfolio->platform_product_id && !$portfolio->platform_product_variant_id) {
+                    data_set($portfolioData, 'sku', $this->getSKU($product));
+                }
             }
 
             $portfolioPrice = $productRrp ?? Arr::get($modelData, 'rrp');
@@ -163,7 +167,8 @@ class UpdateBundle extends OrgAction
                 UpdatePortfolio::make()->action($portfolio, $portfolioData);
                 UpdateAndUploadRetinaPortfolioToCurrentChannel::run(
                     $portfolio,
-                    $portfolioPrice === null ? [] : ['customer_price' => (string) $portfolioPrice]
+                    $portfolioPrice === null ? [] : ['customer_price' => (string) $portfolioPrice],
+                    isDraft: (bool) Arr::get($portfolio->data, 'is_platform_draft')
                 );
             }
 

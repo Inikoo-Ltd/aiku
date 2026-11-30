@@ -47,6 +47,7 @@ use App\Enums\Catalogue\Review\ReviewRatingDimensionEnum;
 use App\Enums\Catalogue\Review\ReviewValidationScopeEnum;
 use App\Enums\Catalogue\Shop\ShopStateEnum;
 use App\Enums\Catalogue\Shop\ShopTypeEnum;
+use App\Enums\Dispatching\CrossDispatch\WarehouseRouterRuleEnum;
 use App\Enums\SysAdmin\Organisation\OrganisationTypeEnum;
 use App\Enums\Comms\Ses\SesRegionEnum;
 use App\Enums\Helpers\SerialReference\SerialReferenceModelEnum;
@@ -134,7 +135,7 @@ class UpdateShop extends OrgAction
             $validator->errors()->add('faire_order_from_days', __('Only organisation admins can change the days to dispatch.'));
         }
 
-        $stockElsewhereKey = collect(['stock_from_other_warehouses', ...array_map(fn (string $key) => "stock_elsewhere_$key", array_keys(Shop::STOCK_ELSEWHERE_DEFAULTS))])
+        $stockElsewhereKey = collect(['stock_from_other_warehouses', 'warehouse_router_mode', 'warehouse_router_rules', ...array_map(fn (string $key) => "stock_elsewhere_$key", array_keys(Shop::STOCK_ELSEWHERE_DEFAULTS))])
             ->first(fn (string $key) => $request->has($key));
         if (!$this->asAction && $stockElsewhereKey && !$request->user()->authTo(['organisations.edit', 'org-admin.' . $this->shop->organisation_id])) {
             $validator->errors()->add($stockElsewhereKey, __('Only organisation admins can change how this shop uses the warehouses of other companies.'));
@@ -319,6 +320,17 @@ class UpdateShop extends OrgAction
                 $value = Arr::pull($modelData, "stock_elsewhere_$stockElsewhereSetting");
                 data_set($modelData, "settings.stock_elsewhere.$stockElsewhereSetting", $stockElsewhereSetting === 'marks_new' ? (bool) $value : $value);
             }
+        }
+
+        if (Arr::has($modelData, 'warehouse_router_mode')) {
+            data_set($modelData, 'settings.warehouse_router.mode', Arr::pull($modelData, 'warehouse_router_mode'));
+        }
+
+        if (Arr::has($modelData, 'warehouse_router_rules')) {
+            data_set($modelData, 'settings.warehouse_router.rules', array_map(
+                fn (array $entry) => ['rule' => $entry['rule'], 'enabled' => (bool) $entry['enabled']],
+                array_values(Arr::pull($modelData, 'warehouse_router_rules'))
+            ));
         }
 
         if (Arr::has($modelData, 'stock_from_other_warehouses')) {
@@ -1512,6 +1524,15 @@ class UpdateShop extends OrgAction
         $rules['stock_elsewhere_only_elsewhere'] = ['sometimes', Rule::in(['send', 'hold'])];
         $rules['stock_elsewhere_mixed']          = ['sometimes', Rule::in(['hold', 'home'])];
         $rules['stock_elsewhere_marks_new']      = ['sometimes', 'boolean'];
+
+        if ($this->has('warehouse_router_mode')) {
+            $rules['warehouse_router_mode'] = [$this->shop->type === ShopTypeEnum::DROPSHIPPING ? 'required' : 'prohibited', Rule::in(Shop::WAREHOUSE_ROUTER_MODES)];
+        }
+        if ($this->has('warehouse_router_rules')) {
+            $rules['warehouse_router_rules']           = [$this->shop->type === ShopTypeEnum::DROPSHIPPING ? 'required' : 'prohibited', 'array', 'size:'.count(WarehouseRouterRuleEnum::cases())];
+            $rules['warehouse_router_rules.*.rule']    = ['required', 'distinct', Rule::enum(WarehouseRouterRuleEnum::class)];
+            $rules['warehouse_router_rules.*.enabled'] = ['required', 'boolean'];
+        }
 
         if (!$this->strict) {
             $rules = $this->noStrictUpdateRules($rules);

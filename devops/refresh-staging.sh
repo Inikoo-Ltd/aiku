@@ -39,17 +39,20 @@ done
 
 # Big log/history tables — structure kept, data skipped (staging doesn't need
 # them; failed_jobs excluded so prod job payloads never even land on disk here;
-# staff and Slack messages so nobody reads what staff wrote to each other)
+# staff and Slack messages so nobody reads what staff wrote to each other;
+# slack_connections because it holds each person's own Slack token)
 EXCLUDES=(
   dispatched_emails email_tracking_events email_copies
   mailshot_has_dispatched_emails customer_has_dispatched_emails
   location_org_stock_histories org_stock_histories org_stock_movements audits
   failed_jobs
   staff_messages staff_message_reactions staff_message_translations staff_message_stories
-  staff_message_schedules staff_message_reminders
+  staff_message_schedules staff_message_reminders staff_message_links
   staff_message_access_requests staff_message_access_views
   slack_messages slack_message_reactions slack_message_versions slack_files
+  slack_connections
   staff_call_recordings staff_call_recording_tracks
+  verba_questions verba_approvals
 )
 EXCLUDE_ARGS=""; for t in "${EXCLUDES[@]}"; do EXCLUDE_ARGS+=" --exclude-table-data=$t"; done
 

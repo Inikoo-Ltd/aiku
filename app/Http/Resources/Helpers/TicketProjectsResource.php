@@ -36,12 +36,14 @@ class TicketProjectsResource extends JsonResource
             'health_label' => $health['health_label'],
             'start_date'   => $project->start_date->toDateString(),
             'target_date'  => $project->target_date?->toDateString(),
+            'closed_at'    => $project->closed_at,
+            'parent'       => $project->relationLoaded('parent') ? $project->parent?->only(['slug', 'name']) : null,
             'owner'        => IndexTicketProjects::person($project->owner),
             'members'      => $project->members->map(fn (User $member) => IndexTicketProjects::person($member))->values()->all(),
             'progress'     => $progress,
             'quiet_days'   => IndexTicketProjects::quietDays($project),
             'children'     => $project->relationLoaded('children')
-                ? $project->children->map(fn (TicketProject $child) => (new self($child))->toArray($request))->values()->all()
+                ? $project->children->reject(fn (TicketProject $child) => $child->isClosed())->map(fn (TicketProject $child) => (new self($child))->toArray($request))->values()->all()
                 : [],
         ];
     }

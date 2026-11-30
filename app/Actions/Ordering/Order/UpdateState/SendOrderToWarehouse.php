@@ -18,6 +18,7 @@ use App\Actions\Comms\WhatsappOutbox\SendCustomerNotificationWhatsapp;
 use App\Enums\Comms\Outbox\OutboxCodeEnum;
 use App\Actions\Dispatching\DeliveryNote\Hydrators\DeliveryNoteHydrateDeliveryNoteItemsSalesType;
 use App\Actions\Dispatching\DeliveryNote\ReusePicksFromCancelledDeliveryNote;
+use App\Actions\Dispatching\CrossDispatch\ChooseWarehouseForOrder;
 use App\Actions\Dispatching\CrossDispatch\RaiseCrossDispatchDeliveryNote;
 use App\Actions\Dispatching\CrossDispatch\ResolveCrossDispatch;
 use App\Actions\Dispatching\CrossDispatch\RouteOrderToOtherWarehouse;
@@ -285,6 +286,53 @@ class SendOrderToWarehouse extends OrgAction
     }
 
     /**
+     * INI-486. Keeps on the order the warehouse the shop's rules choose and, in automatic mode, raises the note there.
+     * Whatever goes wrong, the order goes on as today and never breaks the payment that sent it here. False: it goes on;
+     * null: another send took the order meanwhile.
+     */
+    private function routeByWarehouseRules(Order $order): DeliveryNote|null|false
+    {
+        rescue(fn () => DB::transaction(fn () => ChooseWarehouseForOrder::forget($order)));
+
+        if ($order->shop->warehouseRouterMode() === Shop::WAREHOUSE_ROUTER_OFF) {
+            return false;
+        }
+
+        $choice = rescue(fn () => DB::transaction(function () use ($order) {
+            $choice = ChooseWarehouseForOrder::run($order);
+            if ($choice) {
+                ChooseWarehouseForOrder::record($order, $choice);
+            }
+
+            return $choice;
+        }));
+
+        if (!$choice || $choice['mode'] !== Shop::WAREHOUSE_ROUTER_AUTOMATIC || $choice['chosen'] === $choice['home']) {
+            return false;
+        }
+
+        try {
+            $deliveryNote = RaiseCrossDispatchDeliveryNote::run($order, Organisation::findOrFail($choice['chosen']));
+            $order->refresh();
+
+            return $deliveryNote;
+        } catch (Throwable $exception) {
+            if (!$exception instanceof ValidationException) {
+                report($exception);
+            }
+        }
+
+        $order->refresh();
+        if ($order->state !== OrderStateEnum::SUBMITTED || $order->deliveryNotes()->where('delivery_notes.state', '!=', DeliveryNoteStateEnum::CANCELLED)->exists()) {
+            return null;
+        }
+
+        rescue(fn () => DB::transaction(fn () => ChooseWarehouseForOrder::record($order, $choice + ['failed' => true])));
+
+        return false;
+    }
+
+    /**
      * INI-485 D1/D4. Raises the note in the other warehouse that can ship the order whole, or holds the order for staff
      * with the reason. A refusal, or anything else going wrong, holds the order instead of reaching the payment that
      * sent it here. False: the order goes home as today.
@@ -452,6 +500,13 @@ class SendOrderToWarehouse extends OrgAction
 
         if ($this->missingAddress($order) || $this->missingComposition($order) || $this->waitingForFilling($order) || $this->awaitingOfficeApproval($order)) {
             return null;
+        }
+
+        if (!$this->dispatcher && !$this->moved && !$this->releaseFromGate && !$this->sentDespiteHold($order)) {
+            $routed = $this->routeByWarehouseRules($order);
+            if ($routed !== false) {
+                return $routed;
+            }
         }
 
         if (!$this->dispatcher && !$this->moved && !$this->releaseFromGate && !$this->sentDespiteHold($order)

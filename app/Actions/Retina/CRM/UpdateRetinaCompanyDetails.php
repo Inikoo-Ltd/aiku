@@ -11,7 +11,9 @@ namespace App\Actions\Retina\CRM;
 use App\Actions\Accounting\EInvoice\BuildUblInvoice;
 use App\Actions\Accounting\EInvoice\VerifyCustomerDic;
 use App\Actions\CRM\Customer\UpdateCustomer;
+use App\Http\Middleware\LogCompanyDetailsVisit;
 use App\Models\CRM\Customer;
+use App\Models\CRM\CustomerCompanyDetailsLog;
 use App\Models\Helpers\Country;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -48,46 +50,46 @@ class UpdateRetinaCompanyDetails
         ];
 
         if ($typed['ico'] && (strlen($typed['ico']) < 6 || strlen($typed['ico']) > 8)) {
-            throw ValidationException::withMessages(['ico' => __('The IČO has 6 to 8 digits.')]);
+            throw self::refused('ico_length', 'ico', __('The IČO has 6 to 8 digits.'));
         }
         if ($typed['dic'] && !BuildUblInvoice::isSlovakDic($typed['dic'])) {
-            throw ValidationException::withMessages(['dic' => __('This is not a valid Slovak DIČ. Please check the number.')]);
+            throw self::refused('dic_invalid', 'dic', __('This is not a valid Slovak DIČ. Please check the number.'));
         }
 
         $ico = $held['ico'] ?? ($typed['ico'] ? str_pad($typed['ico'], 8, '0', STR_PAD_LEFT) : null);
         if (!$ico) {
-            throw ValidationException::withMessages(['ico' => __('Please fill in your IČO.')]);
+            throw self::refused('ico_missing', 'ico', __('Please fill in your IČO.'));
         }
 
         try {
             $registered = $register->lookupByIco($ico);
         } catch (Throwable) {
-            throw ValidationException::withMessages(['ico' => __('We could not check the register just now. Please try again later or log in to your account.')]);
+            throw self::refused('register_unavailable', 'ico', __('We could not check the register just now. Please try again later or log in to your account.'));
         }
 
         if (!$registered) {
-            throw ValidationException::withMessages(['ico' => __('This IČO is not in the Finančná správa register. Please check it, or log in to your account to change it.')]);
+            throw self::refused('ico_not_in_register', 'ico', __('This IČO is not in the Finančná správa register. Please check it, or log in to your account to change it.'));
         }
         if (!self::isRegisteredToCustomer($customer, $registered)) {
-            throw ValidationException::withMessages(['ico' => __('The register has this IČO under another name. Please log in to your account to change your details.')]);
+            throw self::refused('ico_under_another_name', 'ico', __('The register has this IČO under another name. Please log in to your account to change your details.'));
         }
 
         $dic = $held['dic'] ?? $typed['dic'] ?? $registered['dic'];
         if ($dic !== $registered['dic']) {
-            throw ValidationException::withMessages(['dic' => __('This DIČ is not the one the register has for your IČO.')]);
+            throw self::refused('dic_differs_from_register', 'dic', __('This DIČ is not the one the register has for your IČO.'));
         }
 
         if ($typed['vat_number']) {
             if ($typed['vat_number'] !== $dic) {
-                throw ValidationException::withMessages(['vat_number' => __('Your IČ DPH is SK followed by your DIČ.')]);
+                throw self::refused('vat_number_differs_from_dic', 'vat_number', __('Your IČ DPH is SK followed by your DIČ.'));
             }
             try {
                 $isVatPayer = $register->lookupByVatNumber('SK'.$dic) !== null;
             } catch (Throwable) {
-                throw ValidationException::withMessages(['vat_number' => __('We could not check the register just now. Please try again later or log in to your account.')]);
+                throw self::refused('register_unavailable', 'vat_number', __('We could not check the register just now. Please try again later or log in to your account.'));
             }
             if (!$isVatPayer) {
-                throw ValidationException::withMessages(['vat_number' => __('This IČ DPH is not in the list of VAT payers. Leave it empty if you are not a VAT payer.')]);
+                throw self::refused('not_a_vat_payer', 'vat_number', __('This IČ DPH is not in the list of VAT payers. Leave it empty if you are not a VAT payer.'));
             }
         }
 
@@ -98,13 +100,13 @@ class UpdateRetinaCompanyDetails
         ]);
 
         if (!$changes) {
-            throw ValidationException::withMessages(['ico' => __('Please fill in the details that are missing.')]);
+            throw self::refused('nothing_to_save', 'ico', __('Please fill in the details that are missing.'));
         }
 
         DB::transaction(function () use ($customer, $held, $changes) {
             $locked = Customer::lockForUpdate()->findOrFail($customer->id);
             if (ShowRetinaCompanyDetails::heldDetails($locked) !== $held) {
-                throw ValidationException::withMessages(['ico' => __('Your details have just changed. Please reload the page.')]);
+                throw self::refused('details_just_changed', 'ico', __('Your details have just changed. Please reload the page.'));
             }
 
             $modelData = array_filter([
@@ -123,6 +125,13 @@ class UpdateRetinaCompanyDetails
         });
 
         return $changes;
+    }
+
+    private static function refused(string $reason, string $field, string $message): ValidationException
+    {
+        request()->attributes->set(LogCompanyDetailsVisit::REASON, $reason);
+
+        return ValidationException::withMessages([$field => $message]);
     }
 
     /**
@@ -151,14 +160,18 @@ class UpdateRetinaCompanyDetails
             'vat_number' => ['nullable', 'string', 'max:32'],
         ]);
 
+        $request->attributes->set(LogCompanyDetailsVisit::INPUT, $input);
+
         $previousLocale = app()->getLocale();
         app()->setLocale('sk');
 
         try {
-            $this->handle($customer, $input, VerifyCustomerDic::make());
+            $request->attributes->set(LogCompanyDetailsVisit::CHANGES, $this->handle($customer, $input, VerifyCustomerDic::make()));
         } finally {
             app()->setLocale($previousLocale);
         }
+
+        $request->attributes->set(LogCompanyDetailsVisit::OUTCOME, CustomerCompanyDetailsLog::SAVED);
 
         return back()->with('company_details_saved', true);
     }

@@ -13,6 +13,10 @@ import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { faTimes, faChevronDown, faPaperPlane, faChevronLeft, faQuoteLeft, faPaperclip, faSmile, faExpandAlt, faCheck, faCheckDouble, faExclamationCircle, faComments, faCheckCircle, faCircle, faSpinner, faBan, faEye, faEyeSlash, faChevronRight, faLink, faExternalLink, faInfoCircle } from "@fal"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import Image from "@/Common/Components/Image.vue"
+import MessageAssistantStatus from "@/Components/Messaging/MessageAssistantStatus.vue"
+import MessageRecordChips from "@/Components/Messaging/Records/MessageRecordChips.vue"
+import MessageRecordDialogs from "@/Components/Messaging/Records/MessageRecordDialogs.vue"
+import { linkReferences } from "@/Components/Messaging/Records/messageRecords"
 import FilesAndLinksPanel, { type SharedItem } from "@/Components/Messaging/FilesAndLinksPanel.vue"
 import TicketUserAvatar from "@/Components/Tickets/TicketUserAvatar.vue"
 import { useLiveUsers } from "@/Stores/active-users"
@@ -33,12 +37,16 @@ import DeskMessageEditor, { type DeskPerson } from "@/Components/Messaging/DeskM
 import DeskMessageToolbar, { type DeskToolbarMenuItem } from "@/Components/Messaging/DeskMessageToolbar.vue"
 import { STAFF_MESSAGE_COUNT_SHOWN_FROM, STAFF_MESSAGE_MAX_CHARACTERS, staffMessageCharacters } from "@/Components/Messaging/staffMessageLimit"
 import { useLocaleStore } from "@/Stores/locale"
-import { faTasks, faCommentDots, faFolder, faBell, faBellSlash } from "@fal"
+import { faLifeRing, faRedo, faTasks, faCommentDots, faFolder, faBell, faBellSlash } from "@fal"
 import StaffTeamCrest from "@/Components/Messaging/Team/StaffTeamCrest.vue"
 import { faPhone, faPhoneSlash, faVideo, faDesktop } from "@fal"
 import StaffHelpGrantButton from "@/Components/Messaging/Help/StaffHelpGrantButton.vue"
 import ChatWallpaperButton from "@/Components/Messaging/ChatWallpaperButton.vue"
 import ChatStatsButton from "@/Components/Messaging/ChatStatsButton.vue"
+import ChatSearchButton from "@/Components/Messaging/ChatSearchButton.vue"
+import ConversationSearch from "@/Components/Messaging/ConversationSearch.vue"
+import ChatInfoDrawer from "@/Components/Messaging/ChatInfoDrawer.vue"
+import { useIsVerbaPhone } from "@/Composables/useVerbaPhone"
 import SendLaterButton from "@/Components/Messaging/SendLaterButton.vue"
 import ScheduledMessagesDialog from "@/Components/Messaging/ScheduledMessagesDialog.vue"
 import ScheduleTimeDialog from "@/Components/Messaging/ScheduleTimeDialog.vue"
@@ -46,13 +54,13 @@ import { errorOf, inAnHour, tomorrowAtNine, useScheduledMessages, useUserTimezon
 import { hasWallpaper, useBubbles, useOwnOnRight, wallpaperStyle } from "@/Components/Messaging/chatWallpaper"
 import VoiceMessage from "@/Components/Messaging/VoiceMessage.vue"
 import VoiceRecorder from "@/Components/Messaging/VoiceRecorder.vue"
+import Button from "@/Components/Elements/Buttons/Button.vue"
 import LoadingIcon from "@/Components/Utils/LoadingIcon.vue"
 
 library.add(faTimes, faChevronDown, faPaperPlane, faChevronLeft, faQuoteLeft, faPaperclip, faSmile, faExpandAlt, faCheck, faCheckDouble, faExclamationCircle, faComments, faCheckCircle, faCircle, faSpinner, faBan, faEye, faEyeSlash, faChevronRight, faLink, faExternalLink, faInfoCircle)
 
 const GifPicker = defineAsyncComponent(() => import("./GifPicker.vue"))
 const EmojiPicker = defineAsyncComponent(() => import("./EmojiPicker.vue"))
-const StaffTaskDialog = defineAsyncComponent(() => import("@/Components/Tasks/StaffTaskDialog.vue"))
 
 const props = defineProps<{
     conversation: StaffConversation
@@ -70,7 +78,7 @@ const emit = defineEmits<{
 
 const store = useStaffMessaging()
 const calls = useStaffCalls()
-library.add(faPhone, faPhoneSlash, faVideo, faDesktop, faTasks, faCommentDots, faFolder, faBell, faBellSlash)
+library.add(faLifeRing, faRedo, faPhone, faPhoneSlash, faVideo, faDesktop, faTasks, faCommentDots, faFolder, faBell, faBellSlash)
 
 const isDesk = computed(() => !!props.desk)
 
@@ -102,8 +110,11 @@ const messages = computed(() => store.messagesByUlid[props.conversation.ulid] ??
 
 const isGroupChat = computed(() => props.conversation.type === "group")
 
-const isLoadingFirstMessages = computed(() => !messages.value.length && (store.loadingMessages[props.conversation.ulid] || store.messagesByUlid[props.conversation.ulid] === undefined))
-const hasNoMessages = computed(() => !messages.value.length && !isLoadingFirstMessages.value)
+const isLoadFailed = computed(() => !!store.failedMessages[props.conversation.ulid] && !store.loadingMessages[props.conversation.ulid] && store.messagesByUlid[props.conversation.ulid] === undefined)
+const isKnownEmpty = computed(() => !props.conversation.last_message_at)
+const retryLoading = () => store.loadMessages(props.conversation.ulid).catch(() => undefined)
+const isLoadingFirstMessages = computed(() => !isLoadFailed.value && !isKnownEmpty.value && !messages.value.length && (store.loadingMessages[props.conversation.ulid] || store.messagesByUlid[props.conversation.ulid] === undefined))
+const hasNoMessages = computed(() => !messages.value.length && !isLoadingFirstMessages.value && !isLoadFailed.value)
 const RUN_GAP_MS = 5 * 60 * 1000
 
 const isSameRun = (previous: StaffMessage | undefined, message: StaffMessage | undefined) =>
@@ -227,6 +238,9 @@ const isWallpapered = computed(() => hasWallpaper(props.conversation.wallpaper))
 const bubbles = useBubbles()
 const ownOnRight = useOwnOnRight()
 const onRight = (message: StaffMessage) => isDesk.value && bubbles.value && ownOnRight.value && isMine(message)
+const isVerbaPhone = useIsVerbaPhone()
+const isInfoOpen = ref(false)
+const opensInfo = computed(() => isVerbaPhone.value && props.conversation.type !== "dm" && !props.embedded)
 const floatsHeader = computed(() => isWallpapered.value && !!props.fullScreen && !props.embedded)
 const theirBubbleClass = computed(() => (isWallpapered.value ? "bg-white text-gray-900 shadow-sm" : "bg-gray-100 text-gray-900"))
 
@@ -262,9 +276,13 @@ const messageLengthText = computed(() => {
         ? ctrans("Too long to send: :count of :max characters. Shorten it or send it in parts.", replacements)
         : ctrans(":count of :max characters. Longer messages cannot be sent.", replacements)
 })
+const AIKU: StaffParticipant = { id: 0, name: "Aiku", handle: "Aiku", avatar: null }
+const mentionable = computed<StaffParticipant[]>(() => [
+    ...(props.conversation.can_ask_aiku ? [AIKU] : []),
+    ...participants.value.filter((participant) => participant.id !== myId.value),
+])
 const mentionPeople = computed<DeskPerson[]>(() =>
-    participants.value
-        .filter((participant) => participant.id !== myId.value)
+    mentionable.value
         .map((participant) => ({ id: String(participant.id), label: participant.handle ?? participant.name ?? "", avatar: participant.avatar ?? null }))
         .filter((person) => person.label))
 const composer = ref<InstanceType<typeof DeskMessageEditor> | null>(null)
@@ -274,8 +292,8 @@ const mentionActiveIndex = ref(0)
 const mentionMatches = computed(() => {
     if (mentionQuery.value === null) return []
     const q = mentionQuery.value.toLowerCase()
-    return participants.value
-        .filter((p) => p.id !== myId.value && (p.name?.toLowerCase().startsWith(q) || p.handle?.toLowerCase().startsWith(q)))
+    return mentionable.value
+        .filter((p) => p.name?.toLowerCase().startsWith(q) || p.handle?.toLowerCase().startsWith(q))
         .slice(0, 6)
 })
 const showMentionPopup = computed(() => mentionMatches.value.length > 0)
@@ -347,7 +365,7 @@ const escapeHtml = (text: string) =>
 
 const renderBody = (message: StaffMessage, text: string) => {
     const handles = new Set(
-        participants.value.map((p) => p.handle).filter((h): h is string => !!h)
+        ["Aiku", "aiku", ...participants.value.map((p) => p.handle)].filter((h): h is string => !!h)
     )
     const own = message.user_id === myId.value && !isDesk.value
     const cls = isDesk.value ? "rounded bg-[#1d9bd11a] px-0.5 text-[#1264a3]" : own ? "font-medium text-yellow-200" : "font-medium text-[--app-accent-strong]"
@@ -356,7 +374,7 @@ const renderBody = (message: StaffMessage, text: string) => {
         : own
             ? "text-sky-200 underline decoration-sky-200/60 underline-offset-2 hover:text-sky-100 hover:decoration-sky-100"
             : "text-sky-600 underline decoration-sky-600/50 underline-offset-2 hover:text-sky-700"
-    const withMentions = (segment: string) => segment.replace(/@([\p{L}\p{N}._-]+)/gu, (full, handle) =>
+    const withMentions = (segment: string) => linkReferences(segment, linkCls).replace(/@([\p{L}\p{N}._-]+)/gu, (full, handle) =>
         handles.has(handle) ? `<span class="${cls}">@${escapeHtml(handle)}</span>` : full
     )
 
@@ -397,9 +415,6 @@ const showOriginal = ref<Record<number, boolean>>({})
 const showTranscript = ref<Record<number, boolean>>({})
 
 const hasTranscript = (message: StaffMessage) => !!message.voice && !!message.body?.trim()
-
-const voiceBesideName = (message: StaffMessage, index: number) =>
-    isDesk.value && !!message.voice && !showTranscript.value[message.id] && startsRun(index)
 
 const messagesContainer = ref<HTMLElement | null>(null)
 const activeReactionFor = ref<number | null>(null)
@@ -485,8 +500,38 @@ watch(() => props.conversation.ulid, () => {
     hasOpenedFiles.value = false
 })
 
+const isSearchOpen = ref(false)
+const toggleSearch = () => {
+    isSearchOpen.value = !isSearchOpen.value
+    if (isSearchOpen.value) activeTab.value = "messages"
+}
+watch(() => props.conversation.ulid, () => (isSearchOpen.value = false))
+const jumpToResult = (messageId: number) => showMessage({ message_id: messageId })
+const segmentsOf = (text: string, words: string) => {
+    const at = text.toLowerCase().indexOf(words.toLowerCase())
+    if (at < 0) return [{ text, hit: false }]
+    return [
+        { text: text.slice(0, at), hit: false },
+        { text: text.slice(at, at + words.length), hit: true },
+        { text: text.slice(at + words.length), hit: false },
+    ]
+}
+const findMessages = async (words: string) => {
+    const { data } = await axios.get(route("grp.chat.staff.conversations.search", { staffConversation: props.conversation.ulid }), { params: { q: words } })
+    return {
+        items: data.items.map((item: { message_id: number; author: string | null; sent_at: string | null; text: string }) => ({
+            key: item.message_id,
+            author: item.author,
+            sent_at: item.sent_at,
+            segments: segmentsOf(item.text, words),
+            target: item.message_id,
+        })),
+        hasMore: data.has_more,
+    }
+}
+
 const MAX_PAGES_TO_FIND = 40
-const showMessage = async (item: SharedItem) => {
+const showMessage = async (item: Pick<SharedItem, "message_id">): Promise<boolean> => {
     activeTab.value = "messages"
     isNearBottom = false
     await nextTick()
@@ -499,11 +544,19 @@ const showMessage = async (item: SharedItem) => {
     }
     const element = find()
     const container = messagesContainer.value
-    if (!element || !container) return
+    if (!element || !container) return false
     container.scrollTop += element.getBoundingClientRect().top - container.getBoundingClientRect().top - (container.clientHeight - element.offsetHeight) / 2
     highlightedMessageId.value = item.message_id
     setTimeout(() => (highlightedMessageId.value === item.message_id ? (highlightedMessageId.value = null) : null), 2500)
+    return true
 }
+const linkedMessageId = Number(new URLSearchParams(window.location.search).get("message"))
+const stopWaitingForLinked = watch(() => messages.value.length, async (count) => {
+    if (!count || !linkedMessageId || !window.location.pathname.endsWith(props.conversation.ulid)) return
+    await nextTick()
+    stopWaitingForLinked()
+    showMessage({ message_id: linkedMessageId } as SharedItem)
+}, { immediate: true })
 const loadOlder = async () => {
     if (isLoadingOlder || !hasOlder || !messages.value.length) return
     isLoadingOlder = true
@@ -724,21 +777,22 @@ const toggleReaction = async (message: StaffMessage, emoji: string) => {
     await store.toggleReaction(message, emoji, myId.value)
 }
 
-const taskDialogOpen = ref(false)
-const taskSource = ref<StaffMessage | null>(null)
-const taskFromMessage = (message: StaffMessage) => {
-    taskSource.value = message
-    taskDialogOpen.value = true
-}
+const recordDialogs = ref<InstanceType<typeof MessageRecordDialogs> | null>(null)
+const taskFromMessage = (message: StaffMessage) => recordDialogs.value?.open("task", message.id)
+const canCopy = (message: StaffMessage) => !message.client_status && !message.call
 
 const reactionEntries = (message: StaffMessage) => Object.entries(message.reactions ?? {})
 const hasMyReaction = (message: StaffMessage, emoji: string) =>
     (message.reactions?.[emoji] ?? []).includes(myId.value)
 
 const myReactionsOf = (message: StaffMessage) => reactionEntries(message).filter(([, userIds]) => (userIds as number[]).includes(myId.value)).map(([emoji]) => emoji)
-const canCreateTaskFrom = (message: StaffMessage) => !message.client_status && !message.gif_url && !!messageText(message) && props.conversation.context_type !== "StaffTask"
+const canCreateTaskFrom = (message: StaffMessage) => canCopy(message) && !message.gif_url && !!messageText(message) && props.conversation.context_type !== "StaffTask"
 const deskMenuOf = (message: StaffMessage): DeskToolbarMenuItem[] => [
     ...(canCreateTaskFrom(message) ? [{ label: ctrans("Create a task from this message"), icon: "fal fa-tasks", command: () => taskFromMessage(message) }] : []),
+    ...(canCopy(message) ? [
+        { label: ctrans("Raise a ticket"), icon: "fal fa-life-ring", command: () => recordDialogs.value?.open("ticket", message.id) },
+        { label: ctrans("Add to ticket…"), icon: "fal fa-link", command: () => recordDialogs.value?.open("add", message.id) },
+    ] : []),
     { label: ctrans("Remind me in an hour"), icon: "fal fa-bell", command: () => remind(message, inAnHour(timezone.value)) },
     { label: ctrans("Remind me tomorrow at 9:00"), icon: "fal fa-bell", command: () => remind(message, tomorrowAtNine(timezone.value)) },
     { label: ctrans("Remind me at a time…"), icon: "fal fa-bell", command: () => (remindFor.value = message) },
@@ -760,7 +814,7 @@ const onReactionPick = (emoji: string) => {
     <div class="flex flex-col bg-white text-gray-900 text-left h-full w-full font-desk" :class="fullScreen ? '' : 'rounded-t-lg border border-gray-200 shadow-lg'" :style="floatsHeader ? wallpaperStyle(conversation.wallpaper) : undefined">
         <div :class="floatsHeader ? 'm-2 mb-0 shrink-0 overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm' : 'contents'">
         <!-- Header -->
-        <div class="flex items-center gap-x-2 px-3 py-2 border-b" :class="fullScreen ? (isDesk ? 'shrink-0 border-[var(--vx-head-line,#e5e7eb)] bg-[var(--vx-head-bg,#f9fafb)]' : 'shrink-0 border-gray-200 bg-gray-50') : 'rounded-t-lg border-[var(--chat-line)] bg-[var(--chat-bg)]'">
+        <div class="verba-head flex items-center gap-x-2 px-3 py-2 border-b" :class="fullScreen ? (isDesk ? 'shrink-0 border-[var(--vx-head-line,#e5e7eb)] bg-[var(--vx-head-bg,#f9fafb)]' : 'shrink-0 border-gray-200 bg-gray-50') : 'rounded-t-lg border-[var(--chat-line)] bg-[var(--chat-bg)]'">
             <button v-if="fullScreen && !embedded" :aria-label="ctrans('Back')" class="p-2 -ml-2" :class="isDesk ? 'text-[var(--vx-head-muted,#4b5563)]' : 'text-gray-600'" @click="emit('back')">
                 <FontAwesomeIcon icon="fal fa-chevron-left" fixed-width aria-hidden="true" />
             </button>
@@ -773,9 +827,13 @@ const onReactionPick = (emoji: string) => {
                 <span class="absolute bottom-0 right-0 z-[1] h-2 w-2 rounded-full ring-1" :class="[fullScreen ? 'ring-white' : 'ring-[var(--chat-bg)]', !isOnline ? (fullScreen ? 'bg-gray-400' : 'bg-[var(--chat-muted)]') : isIdle ? (fullScreen ? 'bg-yellow-400' : 'bg-[var(--chat-yellow)]') : (fullScreen ? 'bg-green-500' : 'bg-[var(--chat-green)]')]" />
             </div>
             <div class="flex-1 min-w-0">
-                <button v-if="isDesk && conversation.team" type="button" class="block max-w-full truncate text-left text-sm font-medium text-[var(--vx-head-text,#111827)] hover:underline" v-tooltip="ctrans('Open the team room')" @click="emit('openRoom', false)">{{ displayName }}</button>
+                <button v-if="isDesk && conversation.team && !isVerbaPhone" type="button" class="block max-w-full truncate text-left text-sm font-medium text-[var(--vx-head-text,#111827)] hover:underline" v-tooltip="ctrans('Open the team room')" @click="emit('openRoom', false)">{{ displayName }}</button>
+                <button v-else-if="opensInfo" type="button" class="verba-head-name flex w-full min-w-0 items-center gap-x-1.5 text-left text-sm font-medium" :class="isDesk ? 'text-[var(--vx-head-text,#111827)]' : ''" aria-haspopup="dialog" :aria-expanded="isInfoOpen" :aria-label="ctrans('About :name', { name: displayName })" @click="isInfoOpen = true">
+                    <span class="truncate">{{ displayName }}</span>
+                    <FontAwesomeIcon icon="fal fa-chevron-down" class="shrink-0 text-xs opacity-70" fixed-width aria-hidden="true" />
+                </button>
                 <div v-else class="text-sm font-medium truncate" :class="fullScreen ? (isDesk ? 'text-[var(--vx-head-text,#111827)]' : '') : 'text-[var(--chat-text)]'">{{ displayName }}</div>
-                <div class="text-xs h-4" :class="fullScreen ? (isDesk ? 'text-[var(--vx-head-muted,#6b7280)]' : 'text-gray-500') : 'text-[var(--chat-muted)]'">
+                <div v-if="!isVerbaPhone || !conversation.team && (conversation.type === 'dm' || conversation.context_url)" class="text-xs h-4" :class="fullScreen ? (isDesk ? 'text-[var(--vx-head-muted,#6b7280)]' : 'text-gray-500') : 'text-[var(--chat-muted)]'">
                     <span v-if="isDesk && conversation.team">{{ ctrans("V·Team") }} · <button type="button" class="hover:underline" v-tooltip="ctrans('Everyone with the team\'s job positions is in. Nobody joins, is invited or leaves by hand.')" @click="emit('openRoom', true)">{{ conversation.participants.length === 1 ? ctrans("1 member") : ctrans(":count members", { count: String(conversation.participants.length) }) }}</button></span>
                     <span v-else-if="conversation.team" v-tooltip="ctrans('Everyone with the team\'s job positions is in. Nobody joins, is invited or leaves by hand.')">{{ ctrans("V·Team · :count members", { count: conversation.participants.length }) }}</span>
                     <span v-else-if="lastSeenAt && !isOnline">{{ ctrans('Last seen') }} {{ formatDistanceToNow(new Date(lastSeenAt), { addSuffix: true }) }}</span>
@@ -888,7 +946,7 @@ const onReactionPick = (emoji: string) => {
             <button v-if="!fullScreen" v-tooltip="ctrans('Minimize')" class="p-2 text-[var(--chat-muted)] hover:text-[var(--chat-text)]" @click="emit('minimise')">
                 <FontAwesomeIcon icon="fal fa-chevron-down" fixed-width aria-hidden="true" />
             </button>
-            <button v-if="!embedded && !(isDesk && conversation.type !== 'dm')" v-tooltip="conversation.type === 'dm' ? ctrans('Done talking to :name', { name: displayName }) : ctrans('Leave this conversation for now')" class="p-2" :class="fullScreen ? (isDesk ? 'text-[var(--vx-head-muted,#6b7280)] hover:text-[var(--vx-head-text,#1f2937)]' : 'text-gray-500 hover:text-gray-800') : 'text-[var(--chat-muted)] hover:text-[var(--chat-text)]'" @click="emit('close')">
+            <button v-if="!embedded && !(isDesk && (isVerbaPhone || conversation.type !== 'dm'))" v-tooltip="conversation.type === 'dm' ? ctrans('Done talking to :name', { name: displayName }) : ctrans('Leave this conversation for now')" class="p-2" :class="fullScreen ? (isDesk ? 'text-[var(--vx-head-muted,#6b7280)] hover:text-[var(--vx-head-text,#1f2937)]' : 'text-gray-500 hover:text-gray-800') : 'text-[var(--chat-muted)] hover:text-[var(--chat-text)]'" @click="emit('close')">
                 <FontAwesomeIcon icon="fal fa-times" fixed-width aria-hidden="true" />
             </button>
         </div>
@@ -964,7 +1022,7 @@ const onReactionPick = (emoji: string) => {
 
         <StaffTaskSubtaskProgress v-if="taskInfo?.subtasks.length && !embedded" :subtasks="taskInfo.subtasks" @opened="refreshTaskInfo" />
 
-        <div v-if="showsTabs" class="flex shrink-0 items-center gap-x-1 border-b px-3" :class="isDesk ? 'border-[var(--vx-head-line,#e5e7eb)] bg-[var(--vx-head-bg,#ffffff)]' : 'border-gray-200'" role="tablist" :aria-label="ctrans('Conversation views')">
+        <div v-if="showsTabs" class="verba-head-tabs flex shrink-0 items-center gap-x-1 border-b px-3" :class="isDesk ? 'border-[var(--vx-head-line,#e5e7eb)] bg-[var(--vx-head-bg,#ffffff)]' : 'border-gray-200'" role="tablist" :aria-label="ctrans('Conversation views')">
             <button
                 v-for="tab in [{ key: 'messages', label: ctrans('Messages'), icon: 'fal fa-comment-dots' }, { key: 'files', label: ctrans('Files & links'), icon: 'fal fa-folder' }]"
                 :key="tab.key"
@@ -978,8 +1036,16 @@ const onReactionPick = (emoji: string) => {
                 @click="activeTab = tab.key as 'messages' | 'files'">
                 <FontAwesomeIcon :icon="tab.icon" fixed-width aria-hidden="true" />{{ tab.label }}
             </button>
+            <ChatSearchButton :label="ctrans('Search in this chat')" :is-open="isSearchOpen" @toggle="toggleSearch" />
         </div>
         </div>
+
+        <ConversationSearch
+            v-if="isSearchOpen && showsTabs"
+            :key="'search-' + conversation.ulid"
+            :find="findMessages"
+            :jump="jumpToResult"
+            @close="isSearchOpen = false" />
 
         <FilesAndLinksPanel
             v-if="showsTabs && hasOpenedFiles"
@@ -991,16 +1057,31 @@ const onReactionPick = (emoji: string) => {
 
         <!-- Messages -->
         <div v-show="activeTab === 'messages'" ref="messagesContainer" class="flex-1 overflow-y-auto py-2" :class="isDesk ? 'text-[#1d1c1d] [scrollbar-color:var(--vx-heat-2,#907390)_transparent] [scrollbar-width:thin]' : 'px-3'" :style="floatsHeader ? undefined : wallpaperStyle(conversation.wallpaper)" @scroll="onScroll">
-            <div v-if="isLoadingFirstMessages" class="space-y-3 py-2" :aria-label="ctrans('Loading…')" aria-busy="true">
+            <div v-if="isLoadFailed" class="flex h-full flex-col items-center justify-center gap-3 px-5 text-center text-sm text-gray-600" role="alert">
+                {{ ctrans("The messages could not be loaded, try again") }}
+                <Button type="tertiary" class="bg-white" :label="ctrans('Retry')" @click="retryLoading">
+                    <template #icon><FontAwesomeIcon icon="fal fa-redo" class="text-[var(--app-accent)]" fixed-width aria-hidden="true" /></template>
+                </Button>
+            </div>
+            <div v-else-if="isLoadingFirstMessages && isDesk" class="space-y-5 px-5 py-2" :aria-label="ctrans('Loading…')" aria-busy="true">
+                <div v-for="row in 5" :key="'desk-skeleton-' + row" class="flex items-start gap-2">
+                    <span class="skeleton h-9 w-9 shrink-0 rounded-lg" />
+                    <div class="min-w-0 flex-1 space-y-2">
+                        <span class="skeleton block h-3 w-28 rounded" />
+                        <span class="skeleton block h-3 max-w-md rounded" :class="row % 2 ? 'w-3/4' : 'w-1/2'" />
+                    </div>
+                </div>
+            </div>
+            <div v-else-if="isLoadingFirstMessages" class="space-y-3 py-2" :aria-label="ctrans('Loading…')" aria-busy="true">
                 <div v-for="(side, row) in ['left', 'right', 'left', 'right']" :key="'message-skeleton-' + row" class="flex items-end gap-2" :class="side === 'right' ? 'justify-end' : 'justify-start'">
-                    <span v-if="side === 'left' && isGroupChat" class="h-7 w-7 shrink-0 animate-pulse rounded-full bg-gray-200" />
-                    <span class="h-9 animate-pulse rounded-lg" :class="[side === 'right' ? 'bg-[--app-accent-soft]' : 'bg-gray-100', row % 2 ? 'w-32' : 'w-48']" />
+                    <span v-if="side === 'left' && isGroupChat" class="skeleton h-7 w-7 shrink-0 rounded-full" />
+                    <span class="skeleton h-9 rounded-lg" :class="row % 2 ? 'w-32' : 'w-48'" />
                 </div>
             </div>
             <div v-else-if="hasNoMessages" class="flex h-full flex-col items-center justify-center gap-1 text-center text-sm text-gray-400">
                 <FontAwesomeIcon icon="fal fa-comments" class="text-2xl text-gray-300" fixed-width aria-hidden="true" />
                 {{ ctrans("No messages yet") }}
-                <span class="text-xs">{{ ctrans("Say hello, or tap a quick reply below") }}</span>
+                <span v-if="!isVerbaPhone" class="text-xs">{{ ctrans("Say hello, or tap a quick reply below") }}</span>
             </div>
             <div
                 v-for="(message, messageIndex) in messages"
@@ -1037,9 +1118,9 @@ const onReactionPick = (emoji: string) => {
             <div
                 v-if="!message.call"
                 class="flex min-w-0 flex-1 flex-col"
-                :class="isDesk ? (bubbles ? ['flex-none max-w-[85%] items-start rounded-lg px-3 py-1.5 shadow-sm', isMine(message) ? 'bg-[var(--app-accent-soft)]' : isWallpapered ? 'bg-white' : 'bg-gray-100'] : 'items-start') : ['group', message.user_id === myId ? 'items-end' : 'items-start']"
+                :class="isDesk ? (bubbles ? ['flex-none items-start rounded-lg px-3 py-1.5 shadow-sm', isMine(message) ? 'max-w-[85%]' : 'max-w-[85%] md:max-w-[min(85%,calc(100%_-_17rem))]', isMine(message) ? 'bg-[var(--vx-own-bubble,var(--app-accent-soft))]' : isWallpapered ? 'bg-white' : 'bg-gray-100'] : 'items-start') : ['group', message.user_id === myId ? 'items-end' : 'items-start']"
             >
-                <div v-if="isDesk && startsRun(messageIndex)" class="flex flex-wrap gap-x-2" :class="voiceBesideName(message, messageIndex) ? 'items-center' : 'items-baseline'">
+                <div v-if="isDesk && startsRun(messageIndex)" class="verba-message-head flex flex-wrap items-baseline gap-x-2">
                     <StaffProfileTrigger :user-id="message.user_id">
                         <span class="font-black text-[#1d1c1d] hover:underline">{{ message.user_name }}</span>
                     </StaffProfileTrigger>
@@ -1051,19 +1132,11 @@ const onReactionPick = (emoji: string) => {
                             type="button"
                             v-tooltip="ticksTooltip(lastOfRun(messageIndex))"
                             :aria-label="ticksTooltip(lastOfRun(messageIndex))"
-                            class="self-center rounded text-xxs leading-none transition duration-200"
+                            class="verba-ticks self-center rounded text-xxs leading-none transition duration-200"
                             :class="[isWallpapered ? 'text-gray-600' : 'text-gray-400', isGroupChat ? 'cursor-pointer hover:bg-gray-100 active:!bg-gray-200' : 'cursor-default']"
                             @click.stop="openReadInfo($event, lastOfRun(messageIndex))">
                             <StaffMessageTicks :state="tickOf(lastOfRun(messageIndex))" />
                         </button>
-                    </template>
-                    <template v-if="voiceBesideName(message, messageIndex)">
-                        <VoiceMessage
-                            :url="message.voice.url"
-                            :duration="message.voice.duration"
-                            :listened="voiceListened(message)"
-                            @play="store.markVoiceListened(message, myId)" />
-                        <button v-if="hasTranscript(message)" type="button" class="text-xs opacity-60 hover:opacity-100 hover:underline" @click.stop="showTranscript[message.id] = !showTranscript[message.id]">{{ showTranscript[message.id] ? ctrans("Hide transcript") : ctrans("Transcript") }}</button>
                     </template>
                 </div>
                 <div v-if="parentById(message.parent_id)" class="mb-0.5 border-l-4 px-2 py-0.5" :class="isDesk ? 'max-w-full border-[#dddddd] text-[13px] text-[#616061]' : ['max-w-[80%] rounded border-l-2 border-gray-300 text-xxs text-gray-500', isWallpapered ? 'bg-white/90' : 'bg-gray-100']">
@@ -1093,8 +1166,8 @@ const onReactionPick = (emoji: string) => {
                             <span v-tooltip="message.user_name" class="cursor-default">{{ shortSenderName(message.user_name) }}</span>
                         </div>
                         <Image v-if="message.image" :src="message.image" alt="" image-cover class="max-w-[220px] rounded mb-1" />
-                        <template v-if="message.voice && !voiceBesideName(message, messageIndex)">
-                            <div class="flex flex-wrap items-center gap-x-2">
+                        <template v-if="message.voice">
+                            <div class="flex flex-wrap items-center gap-x-2" :class="isDesk && 'py-0.5'">
                                 <VoiceMessage
                                     :url="message.voice.url"
                                     :duration="message.voice.duration"
@@ -1145,9 +1218,14 @@ const onReactionPick = (emoji: string) => {
                     <button v-if="!isDesk && canCreateTaskFrom(message)" class="opacity-0 group-hover:opacity-100 text-xxs text-gray-400 px-1" @click="taskFromMessage(message)">
                         {{ ctrans('task') }}
                     </button>
+                    <button v-if="!isDesk && canCopy(message)" class="opacity-0 group-hover:opacity-100 text-xxs text-gray-400 px-1" @click="recordDialogs?.open('ticket', message.id)">
+                        {{ ctrans('ticket') }}
+                    </button>
                 </div>
 
-                <TransitionGroup tag="div" name="reaction-pop" class="flex flex-wrap gap-1 mt-0.5 empty:hidden">
+                <MessageAssistantStatus :key="`assistant-${message.id}`" :message="message" />
+                <MessageRecordChips v-if="!message.client_status" source="verba" :message-id="message.id" />
+                <TransitionGroup tag="div" name="reaction-pop" class="verba-reactions flex flex-wrap gap-1 mt-0.5 empty:hidden">
                     <button
                         v-for="[emoji, userIds] in reactionEntries(message)"
                         :key="emoji"
@@ -1181,7 +1259,7 @@ const onReactionPick = (emoji: string) => {
                                 type="button"
                                 v-tooltip="ticksTooltip(message)"
                                 :aria-label="ticksTooltip(message)"
-                                class="rounded leading-none transition duration-200"
+                                class="verba-ticks rounded leading-none transition duration-200"
                                 :class="isGroupChat ? 'cursor-pointer hover:bg-gray-100 active:!bg-gray-200' : 'cursor-default'"
                                 @click.stop="openReadInfo($event, message)">
                                 <StaffMessageTicks :state="tickOf(message)" />
@@ -1191,13 +1269,14 @@ const onReactionPick = (emoji: string) => {
                 </div>
             </div>
             <div
-                v-if="isDesk && !message.call && !message.client_status && !isMine(message)"
+                v-if="isDesk && !message.call && !message.client_status"
                 class="z-10 group-hover:block group-focus-within:block"
-                :class="[bubbles ? 'ml-2 self-center' : 'absolute -top-4 right-4', activeReactionFor === message.id ? 'block' : 'hidden']">
+                :class="[bubbles ? ['absolute -top-4 right-4 md:relative md:right-auto md:top-auto md:h-0 md:w-0 md:self-center', onRight(message) ? 'md:mr-2' : 'md:ml-2'] : 'absolute -top-4 right-4', activeReactionFor === message.id ? 'block' : 'hidden']">
                 <DeskMessageToolbar
-                    can-react
+                    :class="bubbles && ['md:absolute md:top-0 md:-translate-y-1/2', onRight(message) ? 'md:right-0' : 'md:left-0']"
+                    :can-react="!isMine(message)"
                     :mine="myReactionsOf(message)"
-                    :reply-label="ctrans('Reply')"
+                    :reply-label="isMine(message) ? null : ctrans('Reply')"
                     :menu="deskMenuOf(message)"
                     @react="toggleReaction(message, $event)"
                     @add-reaction="openReactionPicker($event, message)"
@@ -1275,21 +1354,21 @@ const onReactionPick = (emoji: string) => {
         </div>
 
         <!-- Composer -->
-        <div v-else v-show="activeTab === 'messages'" class="border-t border-gray-200 px-2 pt-2 shrink-0" :style="fullScreen ? { paddingBottom: 'env(safe-area-inset-bottom)' } : {}">
-            <div v-if="parentMessage" class="flex items-center justify-between px-2 py-1 mb-1 rounded bg-gray-100 text-xs text-gray-600">
+        <div v-else v-show="activeTab === 'messages'" class="verba-composer border-t px-2 pt-2 shrink-0" :class="isDesk ? 'border-[color:var(--vx-head-line,#e5e7eb)] bg-[var(--vx-head-bg,#f9fafb)]' : 'border-gray-200'" :style="fullScreen ? { paddingBottom: 'env(safe-area-inset-bottom)' } : {}">
+            <div v-if="parentMessage" class="flex items-center justify-between px-2 py-1 mb-1 rounded text-xs" :class="isDesk ? 'bg-[var(--vx-heat-0,#f3f4f6)] text-[color:var(--vx-head-text,#4b5563)]' : 'bg-gray-100 text-gray-600'">
                 <span class="truncate">{{ ctrans('Replying to') }}: {{ parentMessage.body }}</span>
                 <button class="ml-2 shrink-0" @click="clearReply">
                     <FontAwesomeIcon icon="fal fa-times" fixed-width aria-hidden="true" />
                 </button>
             </div>
 
-            <div class="flex items-start gap-1.5 pb-1.5">
+            <div class="verba-quick flex items-start gap-1.5 pb-1.5">
                 <div class="flex flex-wrap gap-1.5 flex-1">
                     <button
                         v-for="reply in quickReplies"
                         :key="reply"
-                        class="rounded-full border border-gray-300 text-gray-700 hover:bg-gray-100 whitespace-nowrap"
-                        :class="fullScreen ? 'text-xs px-3 py-1.5' : 'text-xxs px-2 py-0.5'"
+                        class="rounded-full border whitespace-nowrap"
+                        :class="[fullScreen ? 'text-xs px-3 py-1.5' : 'text-xxs px-2 py-0.5', isDesk ? 'border-[color:var(--vx-heat-2,#9ca3af)] bg-white font-medium text-[color:color-mix(in_srgb,var(--vx-head-accent,#374151)_70%,black)] shadow-sm transition duration-150 hover:border-[color:var(--vx-heat-4,#6b7280)] hover:bg-[var(--vx-heat-0,#f3f4f6)] active:bg-[var(--vx-heat-1,#e5e7eb)] active:shadow-none' : 'border-gray-300 text-gray-700 hover:bg-gray-100']"
                         @click="sendQuickReply(reply)"
                     >
                         {{ reply }}
@@ -1300,8 +1379,8 @@ const onReactionPick = (emoji: string) => {
                     <button
                         ref="gifButton"
                         v-tooltip="ctrans('Send a GIF')"
-                        class="rounded-full border border-gray-300 text-gray-500 flex items-center justify-center hover:bg-gray-100"
-                        :class="fullScreen ? 'h-8 min-w-[36px] text-xs' : 'h-[22px] min-w-[28px] px-1.5 text-xxs'"
+                        class="rounded-full border flex items-center justify-center"
+                        :class="[fullScreen ? 'h-8 min-w-[36px] text-xs' : 'h-[22px] min-w-[28px] px-1.5 text-xxs', isDesk ? 'border-[color:var(--vx-heat-2,#9ca3af)] bg-white font-medium text-[color:color-mix(in_srgb,var(--vx-head-accent,#374151)_70%,black)] shadow-sm transition duration-150 hover:border-[color:var(--vx-heat-4,#6b7280)] hover:bg-[var(--vx-heat-0,#f3f4f6)] active:bg-[var(--vx-heat-1,#e5e7eb)] active:shadow-none' : 'border-gray-300 text-gray-500 hover:bg-gray-100']"
                         @click.stop="showGifPicker = !showGifPicker; showEmojiPicker = false"
                     >
                         <span :class="fullScreen ? 'text-xs' : 'text-xxs'" class="font-medium">GIF</span>
@@ -1347,7 +1426,7 @@ const onReactionPick = (emoji: string) => {
                     ref="composer"
                     v-model="newMessage"
                     class="min-w-0 flex-1"
-                    :placeholder="ctrans('Write a message…')"
+                    :placeholder="isVerbaPhone ? ctrans('Message :name', { name: displayName }) : ctrans('Write a message…')"
                     :people="mentionPeople"
                     :can-send="!!pendingImage"
                     :sending="isMessageTooLong"
@@ -1356,7 +1435,19 @@ const onReactionPick = (emoji: string) => {
                     @voice="sendVoice"
                     @attach="pickImage"
                     @submit="sendCurrent"
-                    @paste="onPaste" />
+                    @paste="onPaste">
+                    <template v-if="isVerbaPhone" #actions>
+                        <SendLaterButton
+                            class="verba-send-later"
+                            icon-only
+                            ref="sendLater"
+                            :disabled="!newMessage.trim() || !!pendingImage || isMessageTooLong"
+                            :disabled-reason="pendingImage ? ctrans('Pictures cannot be scheduled yet, only text.') : null"
+                            :busy="scheduling"
+                            :error="scheduleError"
+                            @pick="scheduleCurrent" />
+                    </template>
+                </DeskMessageEditor>
                 <template v-else>
                     <div v-if="showMentionPopup" class="absolute bottom-full left-0 mb-1 z-20 bg-white border border-gray-200 rounded-lg shadow-lg py-1 w-56 max-h-48 overflow-y-auto">
                         <button
@@ -1398,8 +1489,9 @@ const onReactionPick = (emoji: string) => {
                 </template>
             </div>
 
-            <div v-if="isDesk" class="-mt-1 flex items-center gap-x-3 px-1 pb-2">
+            <div v-if="isDesk" class="verba-later -mt-1 flex items-center gap-x-3 px-1 pb-2">
                 <SendLaterButton
+                    v-if="!isVerbaPhone"
                     ref="sendLater"
                     :disabled="!newMessage.trim() || !!pendingImage || isMessageTooLong"
                     :disabled-reason="pendingImage ? ctrans('Pictures cannot be scheduled yet, only text.') : null"
@@ -1435,11 +1527,9 @@ const onReactionPick = (emoji: string) => {
             </p>
         </div>
 
-        <StaffTaskDialog
-            :is-open="taskDialogOpen"
-            :subject="taskSource ? messageText(taskSource).slice(0, 255) : ''"
-            :source-message-id="taskSource?.id ?? null"
-            @close="taskDialogOpen = false" />
+        <MessageRecordDialogs ref="recordDialogs" source="verba" />
+
+        <ChatInfoDrawer v-if="opensInfo" v-model:visible="isInfoOpen" :name="displayName" :member-count="participants.length" :participants="participants" />
 
         <Drawer v-if="taskInfo && !embedded" v-model:visible="isTaskMembersOpen" position="right" :header="ctrans('In this chat')" class="!w-80 !max-w-[85vw]" :pt="{ content: { class: '!p-0' } }">
             <p class="border-b border-gray-200 px-3 pb-2 text-xs text-gray-500">{{ ctrans(":online of :total online", { online: taskOnlineCount, total: taskMembers.length }) }}</p>

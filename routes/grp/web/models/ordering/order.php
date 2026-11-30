@@ -10,6 +10,7 @@ use App\Actions\CRM\CustomerClaim\StoreStaffCustomerClaim;
 use App\Actions\Ordering\PreOrder\UpdatePreOrder;
 use App\Actions\Accounting\OrderPaymentApiPoint\StoreOrderPaymentLink;
 use App\Actions\Billables\Charge\StoreDiscretionaryChargeTransaction;
+use App\Http\Middleware\EnsureDeliveryNoteNotCancelled;
 use App\Http\Middleware\EnsureNotHandledInAurora;
 use App\Http\Middleware\EnsurePreOrderIsUnlocked;
 use App\Http\Middleware\EnsureHubPartnerOrderFromShoppingList;
@@ -155,7 +156,7 @@ Route::name('order.')->prefix('order/{order:id}')->middleware([EnsureNotHandledI
     Route::patch('pre-order', UpdatePreOrder::class)->name('pre_order.update');
 });
 
-Route::name('picking.')->prefix('picking/{picking:id}')->middleware(EnsureNotHandledInAurora::class)->group(function () {
+Route::name('picking.')->prefix('picking/{picking:id}')->middleware([EnsureNotHandledInAurora::class, EnsureDeliveryNoteNotCancelled::class])->group(function () {
     Route::patch('update', UpdatePicking::class)->name('update');
     Route::delete('delete', DeletePicking::class)->name('delete');
     Route::post('split', SplitPicking::class)->name('split');

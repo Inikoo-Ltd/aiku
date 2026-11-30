@@ -6,6 +6,9 @@ use App\Actions\OrgAction;
 use App\Actions\Traits\Authorisations\WithHumanResourcesEditAuthorisation;
 use App\Enums\HumanResources\Employee\EmployeeStateEnum;
 use App\Enums\HumanResources\Leave\LeaveStatusEnum;
+use App\Models\Chat\StaffHelpGrant;
+use Closure;
+use App\Models\HumanResources\Employee;
 use App\Models\HumanResources\Leave;
 use App\Models\SysAdmin\Organisation;
 use App\Notifications\LeaveCoverNotification;
@@ -29,6 +32,8 @@ class UpdateLeaveCover extends OrgAction
      */
     public function handle(Leave $leave, array $modelData): Leave
     {
+        self::refuseReplacingCoverWhileHelping($leave, $modelData);
+
         $previousCover = $leave->coverEmployee;
         $coverEmployeeId = $modelData['cover_employee_id'] ?? null;
 
@@ -45,6 +50,16 @@ class UpdateLeaveCover extends OrgAction
         $this->startCover($leave, notify: $leave->coverEmployee?->id !== $previousCover?->id);
 
         return $leave;
+    }
+
+    /**
+     * Taking the cover away from somebody takes the absent colleague's access from them.
+     */
+    public static function refuseReplacingCoverWhileHelping(Leave $leave, array $modelData): void
+    {
+        if (array_key_exists('cover_employee_id', $modelData) && (int) $modelData['cover_employee_id'] !== (int) $leave->cover_employee_id) {
+            StaffHelpGrant::refuseLastingChange($leave->coverEmployee->users ?? []);
+        }
     }
 
     /**
@@ -78,6 +93,11 @@ class UpdateLeaveCover extends OrgAction
                 Rule::exists('employees', 'id')
                     ->where('organisation_id', $organisation->id)
                     ->where('state', EmployeeStateEnum::WORKING->value),
+                function (string $attribute, mixed $value, Closure $fail) {
+                    if ($value && StaffHelpGrant::wouldOutlastHelp(Employee::find((int) $value)->users ?? [])) {
+                        $fail(__('Not while helping: this would last after the help ends'));
+                    }
+                },
             ],
         ];
     }

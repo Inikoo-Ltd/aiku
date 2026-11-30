@@ -901,6 +901,53 @@ test('a pinned project is an ongoing area: no target date, first in the list, se
     get(route('grp.projects.show', $area->slug))->assertInertia(fn (AssertableInertia $page) => $page->where('project.is_pinned', false));
 });
 
+test('the projects list shows open projects only, with those completed this week on top and closed ones in their own lists', function () {
+    $start     = now()->subWeeks(4)->toDateString();
+    $parent    = StoreTicketProject::make()->action($this->group, ['name' => 'Listed parent', 'start_date' => $start]);
+    $doneChild = StoreTicketProject::make()->action($this->group, ['name' => 'Listed done child', 'start_date' => $start, 'parent_id' => $parent->id]);
+    $openChild = StoreTicketProject::make()->action($this->group, ['name' => 'Listed open child', 'start_date' => $start, 'parent_id' => $parent->id]);
+    $old       = StoreTicketProject::make()->action($this->group, ['name' => 'Listed old', 'start_date' => $start]);
+    $dropped   = StoreTicketProject::make()->action($this->group, ['name' => 'Listed dropped', 'start_date' => $start]);
+    $ticket    = StoreTicket::make()->action($this->group, ['subject' => 'Work of the done child']);
+    $ticket->update(['ticket_project_id' => $doneChild->id, 'status' => TicketStatusEnum::RESOLVED]);
+
+    patch(route('grp.models.ticket_project.update', $doneChild->id), ['status' => 'done'])->assertSessionHasNoErrors();
+    patch(route('grp.models.ticket_project.update', $old->id), ['status' => 'done'])->assertSessionHasNoErrors();
+    patch(route('grp.models.ticket_project.update', $dropped->id), ['status' => 'cancelled'])->assertSessionHasNoErrors();
+    $old->fresh()->update(['closed_at' => now()->subDays(8)]);
+    $old->fresh()->touch();
+
+    $slugs  = fn (string $list, string $search = 'Listed') => collect(get(route("grp.projects.$list", ['filter' => ['global' => $search]]))->assertOk()->inertiaProps('data.data'))->pluck('slug')->all();
+    $recent = fn () => collect(get(route('grp.projects.index'))->assertOk()->inertiaProps('recently_completed'))->pluck('slug');
+
+    expect($slugs('index'))->toBe([$parent->slug])
+        ->and($slugs('index', 'Listed done child'))->toBe([])
+        ->and($slugs('completed'))->toBe([$doneChild->slug, $old->slug])
+        ->and($slugs('cancelled'))->toBe([$dropped->slug])
+        ->and($recent())->toContain($doneChild->slug)->not->toContain($old->slug)->not->toContain($dropped->slug);
+
+    get(route('grp.projects.index', ['filter' => ['global' => 'Listed']]))->assertInertia(fn (AssertableInertia $page) => $page
+        ->has('data.data.0.children', 1)
+        ->where('data.data.0.children.0.slug', $openChild->slug)
+        ->where('data.data.0.progress.done', 1)
+        ->where('pageHead.subNavigation.0.active', true)
+        ->where('pageHead.subNavigation.1.active', false));
+    get(route('grp.projects.completed', ['filter' => ['global' => 'Listed done child']]))->assertInertia(fn (AssertableInertia $page) => $page
+        ->where('data.data.0.parent.slug', $parent->slug)
+        ->where('recently_completed', [])
+        ->where('pageHead.subNavigation.1.active', true));
+
+    patch(route('grp.models.ticket_project.update', $parent->id), ['status' => 'done'])->assertSessionHasNoErrors();
+    expect($slugs('index'))->toBe([$parent->slug]);
+
+    patch(route('grp.models.ticket_project.update', $old->id), ['status' => 'active'])->assertSessionHasNoErrors();
+    expect($old->fresh()->closed_at)->toBeNull()
+        ->and($slugs('index'))->toContain($old->slug)
+        ->and($slugs('completed'))->not->toContain($old->slug);
+
+    expect($recent())->toContain($parent->slug);
+});
+
 test('ticket page suggests similar tickets the viewer can see', function () {
     setPermissionsTeamId($this->group->id);
     $outsider = User::factory()->create(['group_id' => $this->group->id]);

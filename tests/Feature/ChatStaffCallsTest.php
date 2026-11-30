@@ -1022,6 +1022,11 @@ test('the quick call list offers the people called last, then starred colleagues
         ->and($people->pluck('id'))->not->toContain($retired->id)
         ->and($people->pluck('id')->duplicates())->toBeEmpty()
         ->and($people->firstWhere('id', $this->outsider->id)['starred'])->toBeTrue();
+
+    $neverCalled = User::factory()->create(['group_id' => $this->user->group_id, 'language_id' => $this->user->language_id, 'status' => true]);
+    $neverCalled->teamMembers()->syncWithoutDetaching([$this->outsider->id]);
+
+    expect(actingAs($neverCalled)->getJson(route('grp.chat.staff.calls.live'))->assertOk()->json('quick_people.*.id'))->toBe([$this->outsider->id]);
 });
 
 test('the calls page lists a person\'s calls, shows a call they never picked up as missed, and filters to missed ones', function () {

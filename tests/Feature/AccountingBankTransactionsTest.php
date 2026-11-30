@@ -3382,11 +3382,17 @@ test('a paypal account is mirrored as a bank: lines net of fee, customer payment
         'reference'               => 'YYW9999999999999/PAYPAL',
     ]));
 
+    $this->travel(15)->minutes();
     expect(SyncBankConnection::run($bankConnection->refresh()))->toBe(['synced' => 0, 'skipped' => 0, 'skipped_examples' => []])
         ->and($arrival->refresh()->provider_type)->toBe(\App\Actions\Accounting\BankPayee\ClassifyBankOutgoing::OWN_BALANCE_TYPE)
         ->and($arrival->match_state)->toBeNull()
         ->and($arrival->match_data)->toBe(['paypal_withdrawal_id' => $stored['withdraw']->id])
         ->and($otherIncoming->refresh()->provider_type)->toBe('TRANSFER');
+
+    $searchStarts = Http::recorded(fn ($request) => str_contains($request->url(), '/v1/reporting/transactions'))
+        ->map(fn (array $pair) => \Illuminate\Support\Carbon::parse($pair[0]['start_date']));
+    expect($searchStarts->filter(fn ($start) => $start->gt(now()->subDay()))->all())->toBe([])
+        ->and($searchStarts->last()->between(now()->subDays(31), now()->subDays(30)))->toBeTrue();
 
     expect($stored['refund']->refresh()->out_category)->toBe(\App\Enums\Accounting\BankPayee\BankPayeeCategoryEnum::CUSTOMER_REFUNDS->value);
 

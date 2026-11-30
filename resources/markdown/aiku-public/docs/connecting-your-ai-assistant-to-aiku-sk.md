@@ -90,6 +90,10 @@ Keď je <b>Can connect AI assistant</b> zapnuté, tvoj asistent odpovedá na ot�
 
 Tvoj asistent číta tvoje vlastné konverzácie vo Verbe, V·Desky, ktoré môžeš čítať, a tvoje Slack DM, a môže tam v tvojom mene poslať správu. Najprv ti ukáže, kam správa pôjde a jej presné znenie, a pošle ju až po tvojom áno. Nikdy nečíta konverzácie iných ľudí a čítaním nič neoznačí ako prečítané. Vie aj hľadať vo verejných V·Deskoch, ktoré môžeš čítať, alebo sa pozrieť len na určité dátumy; v súkromných V·Deskoch, Slack DM a konverzáciách Verby sa nikdy nehľadá. Vie aj zmeniť tvoju tapetu vo Verbe a tvoje V·Desky s hviezdičkou.
 
+**Pýtaj sa cez @Aiku vo Verbe.** Napíš @Aiku v konverzácii vo Verbe alebo pošli Aiku priamu správu. Ak tvoj asistent použil Aiku za posledných 30 dní, otázka čaká naňho: povedz mu *"odpovedz na moje otázky z Verby"*. Odpoveď najprv dostaneš súkromne a ty rozhodneš, či sa zdieľa tam, kde sa otázka objavila. @Aiku neodpovedá v Slack V·Deskoch.
+
+Asistent môže za teba aj spravovať Verbu: vytvárať V·Desky, zobraziť členov, plánovať správy, nastaviť pripomienky, reagovať, pripínať správy, pridávať záložky, stlmiť, sledovať a označiť ako prečítané. Každú zmenu ti najprv ukáže a urobí ju až po tvojom áno. Nemôže meniť členov V·Teamu, jeho názov ani hlasovania.
+
 > *"Čo som dnes ráno zmeškal vo Verbe? Zhrň moje neprečítané konverzácie."*
 
 > *"Napíš do V·Desku balenia, že kuriér príde dnes o 15:00."*

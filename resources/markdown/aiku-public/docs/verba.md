@@ -1,6 +1,6 @@
 ---
 title: Verba, the staff chat
-summary: What Verba is, its tabs, the quick call button and the words we use - Verb, V·Desk, private V·Desk and V·D.
+summary: What Verba is, its tabs, the quick call button and the words we use - Verb, V·Desk, private V·Desk and Verbs (DMs).
 date: 2026-11-28
 tags: chat, messaging, verba
 category: help-desk
@@ -18,7 +18,7 @@ Verba is where people who work in aiku talk to each other: public and private ch
 - **Verb**: a message. "Drop us a Verb when the samples land."
 - **V·Desk**: a channel for a team or a topic. A public V·Desk can be read by everyone who can see V·Desks.
 - **Private V·Desk**: a V·Desk only the people in it see. It shows a lock instead of #.
-- **V·D**: a direct message, to one colleague or to a few.
+- **Verbs (DMs)**: your direct messages, to one colleague or to a few.
 
 <h2 id="tabs">The tabs</h2>
 
@@ -28,7 +28,7 @@ Click **Verba** in the left menu. The tabs along the top are:
 | --- | --- | --- |
 | **V·Home** | Highlights from your chats and channels this week, your recent chats, and buttons to start a Verb, a private V·Desk or a call. | [V·Home](/docs/verba-news) |
 | **V·Desks** | Every channel, public and private. | [V·Desks](/docs/verba-v-desks) |
-| **V·Ds** | Direct messages and group chats. | [Private V·Desks and V·Ds](/docs/verba-verbations-and-v-ds) |
+| **Verbs (DMs)** | Direct messages and group chats. | [Private V·Desks and Verbs (DMs)](/docs/verba-verbations-and-v-ds) |
 | **Calls** | Your calls, missed ones included. | [Calls](/docs/verba-calls) |
 | **Analytics** | Numbers on messages, calls and people. | This page |
 | **Settings** | Which public V·Desks show in which organisation's list, and the V·Teams. | [Settings](#settings) |
@@ -97,7 +97,7 @@ If you see the **Analytics** tab, it shows Verbs sent, people writing, typical r
 <aside class="wayfinder"><strong>Where to click in aiku</strong>
 <ul>
 <li><b>Open Verba:</b> left menu → <b>Verba</b>.</li>
-<li><b>Tabs:</b> <b>V·Home</b>, <b>V·Desks</b>, <b>V·Ds</b>, <b>Calls</b>, <b>Analytics</b>, and <b>Settings</b> for Verba admins.</li>
+<li><b>Tabs:</b> <b>V·Home</b>, <b>V·Desks</b>, <b>Verbs (DMs)</b>, <b>Calls</b>, <b>Analytics</b>, and <b>Settings</b> for Verba admins.</li>
 <li><b>Hide a public V·Desk from lists:</b> <b>Verba → Settings</b> → pick organisations, or <b>Hidden</b>.</li>
 <li><b>Call someone fast:</b> phone button at the top right → <b>Find a colleague</b> → green phone.</li>
 <li><b>Jump anywhere:</b> <b>Ctrl + J</b> / <b>⌘ J</b>.</li>

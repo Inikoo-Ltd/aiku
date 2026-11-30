@@ -24,7 +24,7 @@ return [
         'mit_saved_cards', 'fcm_tokens', 'user_push_subscriptions', 'user_failed_log_ins', 'web_user_failed_logins',
         'allegro_users', 'amazon_users', 'ebay_users', 'magento_users', 'shopify_users', 'tiktok_users', 'wix_users', 'woo_commerce_users',
         'shopify_user_has_fulfilments', 'tiktok_user_has_*', 'wc_user_has_products',
-        'shipper_accounts', 'carrier_rate_cards', 'staff_messages', 'staff_message_*', 'staff_call_recording*', 'slack_*', 'email_archive_messages', 'staff_meeting_guests',
+        'shipper_accounts', 'carrier_rate_cards', 'staff_messages', 'staff_message_*', 'staff_call_recording*', 'slack_*', 'email_archive_messages', 'staff_meeting_guests', 'verba_approvals',
         'bank_connections', 'bank_transactions', 'bank_balances', 'bank_payees',
         'telescope_*', 'migrations', 'pg_stat_statements*',
     ],
@@ -83,6 +83,7 @@ return [
         'slack_connections'          => ['token'],
         'staff_call_recordings'      => ['transcript', 'summary'],
         'staff_call_recording_tracks' => ['speaker'],
+        'verba_approvals'            => ['arguments'],
     ],
 
     /*
@@ -195,7 +196,7 @@ return [
             'audits', 'failed_jobs', 'job_exceptions', 'job_statistics', 'queue_statistics', 'queries', 'query_has_models', 'scheduled_task_logs',
             'deployments', 'app_deployments', 'ci_runs', 'ci_metric_snapshots', 'committers', 'servers', 'server_metric*', 'disaster_recovery_rehearsals', 'debug_webhooks', 'payment_gateway_logs',
             'fetch*', 'chunks', 'uploads', 'upload_records', 'mcp_*', 'ai_usages', 'notifications', 'retina_api_requests', 'aiku_*',
-            'staff_conversations', 'staff_conversation_participants', 'staff_calls', 'staff_call_participants', 'staff_meetings', 'staff_help_grants', 'e_invoice_api_calls', 'mobile_offline_*',
+            'staff_conversations', 'staff_conversation_participants', 'staff_calls', 'staff_call_participants', 'staff_meetings', 'staff_help_grants', 'verba_questions', 'e_invoice_api_calls', 'mobile_offline_*',
             'model_has_attachments', 'external_subscriber_*', 'web_vital_samples', 'rail_usage', 'aura_button_usage', 'verba_join_usage', 'restricted_country_region_logs', 'subscription_events',
         ],
     ],

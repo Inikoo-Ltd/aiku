@@ -10,7 +10,9 @@ namespace App\Actions\Retina\CRM;
 
 use App\Actions\Accounting\EInvoice\VerifyCustomerDic;
 use App\Actions\Retina\SysAdmin\UpdateRetinaCustomer;
+use App\Http\Middleware\LogCompanyDetailsVisit;
 use App\Models\CRM\Customer;
+use App\Models\CRM\CustomerCompanyDetailsLog;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -31,9 +33,12 @@ class ShowRetinaCompanyDetails
 
     public static function url(Customer $customer): string
     {
-        $path = URL::temporarySignedRoute('retina.company_details.show', Carbon::parse('2027-02-01 00:00:00'), ['customer' => $customer->id], absolute: false);
+        return 'https://'.$customer->shop->website->domain.self::path('retina.company_details.show', $customer);
+    }
 
-        return 'https://'.$customer->shop->website->domain.$path;
+    private static function path(string $routeName, Customer $customer): string
+    {
+        return URL::temporarySignedRoute($routeName, Carbon::parse('2027-02-01 00:00:00'), ['customer' => $customer->id], absolute: false);
     }
 
     public static function isOwnAccount(Request $request, Customer $customer): bool
@@ -62,9 +67,12 @@ class ShowRetinaCompanyDetails
         abort_unless($request->input('website')?->shop_id === $customer->shop_id && !$customer->deleted_at, 404);
 
         if (self::isOwnAccount($request, $customer)) {
+            $request->attributes->set(LogCompanyDetailsVisit::OUTCOME, CustomerCompanyDetailsLog::SENT_TO_ACCOUNT);
+
             return redirect()->route('retina.sysadmin.settings.edit');
         }
 
+        $request->attributes->set(LogCompanyDetailsVisit::OUTCOME, CustomerCompanyDetailsLog::PAGE_OPENED);
         $customer->loadMissing('address', 'taxNumber');
 
         $previousLocale = app()->getLocale();
@@ -78,7 +86,7 @@ class ShowRetinaCompanyDetails
                 'held'      => self::heldDetails($customer),
                 'can_check' => VerifyCustomerDic::isConfigured(),
                 'save_url'  => $request->getRequestUri(),
-                'login_url' => route('retina.login.show'),
+                'login_url' => self::path('retina.company_details.log_in', $customer),
                 'saved'     => (bool)session('company_details_saved'),
                 'labels'    => [
                     'intro'        => __('From 1 January 2027 our invoices reach you as electronic invoices. Please check your details and fill in what is missing.'),
@@ -95,5 +103,12 @@ class ShowRetinaCompanyDetails
         } finally {
             app()->setLocale($previousLocale);
         }
+    }
+
+    public function logIn(Customer $customer, Request $request): RedirectResponse
+    {
+        $request->attributes->set(LogCompanyDetailsVisit::OUTCOME, CustomerCompanyDetailsLog::LOG_IN_CLICKED);
+
+        return redirect()->route('retina.login.show');
     }
 }

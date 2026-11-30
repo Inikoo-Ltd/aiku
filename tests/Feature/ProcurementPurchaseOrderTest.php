@@ -799,6 +799,8 @@ test('agent manager only sees their own agent organisation', function () {
     $this->get(route('grp.supply-chain.dashboard'))->assertForbidden();
     $this->get(route('grp.tickets.index'))->assertOk();
     $this->get(route('grp.projects.index'))->assertForbidden();
+    $this->get(route('grp.projects.completed'))->assertForbidden();
+    $this->get(route('grp.projects.cancelled'))->assertForbidden();
 
     $orgAdmin    = JobPosition::where('organisation_id', $organisation->id)->where('code', 'org-admin')->firstOrFail();
     $agentClerk  = JobPosition::where('organisation_id', $organisation->id)->where('code', 'agt-c')->firstOrFail();
@@ -4173,6 +4175,72 @@ test('the goods price request dialog shows the master product cost and margin at
         ->and((float) $masterAsset->refresh()->effective_cost)->toEqual($effectiveCost)
         ->and($dialogAsset($accepted)['cost_at_new_price'])->toEqual($expectedCost)
         ->and(collect($accepted['requests'])->pluck('id'))->not->toContain($line->id);
+});
+
+test('the same price asked on several orders is one request, answered only where the buyer may, and accepting can reprice the other open orders', function () {
+    \Illuminate\Support\Facades\Notification::fake();
+    $orgAgent = createFreshOrgAgent($this);
+    $lines    = collect(createAgentPurchaseOrders($this, $orgAgent, 4))
+        ->map(fn (PurchaseOrder $order) => UpdatePurchaseOrderStateToSubmitted::make()->action($order->refresh())->purchaseOrderTransactions()->firstOrFail());
+
+    $supplierProduct   = $lines[0]->supplierProduct;
+    $stock             = $lines[0]->orgStock->stock;
+    $otherOrganisation = $orgAgent->agent->organisation;
+    $lines->each(fn ($line) => $line->updateQuietly(['supplier_product_id' => $supplierProduct->id, 'currency_id' => $supplierProduct->currency_id, 'unit_cost' => 100]));
+    $lines[2]->updateQuietly(['organisation_id' => $otherOrganisation->id]);
+    [$line, $sameOrganisationLine, $otherOrganisationLine, $notAskedLine] = $lines->all();
+
+    $tally       = fn () => \App\Actions\Goods\UI\ShowGoodsStockPriceRequests::tallyByStock($this->group->id)[$stock->id] ?? 0;
+    $tallyBefore = $tally();
+    foreach ([$line, $sameOrganisationLine, $otherOrganisationLine] as $askedLine) {
+        AskPurchaseOrderTransactionPriceChange::make()->action($askedLine->refresh(), ['unit_cost' => 119]);
+    }
+    expect($tally())->toBe($tallyBefore + 1);
+
+    $buyer            = User::factory()->create(['group_id' => $this->group->id, 'status' => true]);
+    $buyerPermissions = ['goods.view', "procurement.{$this->organisation->id}.view", "procurement.{$this->organisation->id}.edit"];
+    actingAsUserWithOnlyPermissions($buyer, $buyerPermissions);
+    $request = fn () => collect($this->getJson(route('grp.goods.products.price_requests', $stock))->assertOk()->json('requests'))
+        ->first(fn (array $request) => collect($request['lines'])->contains('id', $otherOrganisationLine->id));
+
+    $asked = $request();
+    expect(collect($asked['lines'])->pluck('can_answer', 'id')->all())->toEqual([
+        $line->id                  => true,
+        $sameOrganisationLine->id  => true,
+        $otherOrganisationLine->id => false,
+    ])
+        ->and($asked['id'])->not->toBe($otherOrganisationLine->id)
+        ->and(collect($asked['open_purchase_order_lines'])->pluck('id')->all())->toContain($notAskedLine->id)->not->toContain($sameOrganisationLine->id);
+
+    $answerRoute = route('grp.models.purchase-order.transaction.price_change.answer', [$line->purchase_order_id, $line->id]);
+    $this->patch($answerRoute, ['answer' => 'accepted', 'also_answer_transaction_ids' => [$sameOrganisationLine->id, $otherOrganisationLine->id]])
+        ->assertSessionHasErrors('also_answer_transaction_ids');
+    $this->patch($answerRoute, ['answer' => 'rejected', 'update_open_purchase_orders' => true])->assertSessionHasErrors('update_open_purchase_orders');
+    expect($line->refresh()->price_query_state)->toBe(PurchaseOrderTransactionPriceQueryStateEnum::PENDING)
+        ->and((float) $otherOrganisationLine->refresh()->unit_cost)->toEqual(100.0);
+
+    $this->patch($answerRoute, ['answer' => 'accepted', 'also_answer_transaction_ids' => [$sameOrganisationLine->id], 'update_open_purchase_orders' => true])
+        ->assertSessionHasNoErrors();
+    foreach ([$line, $sameOrganisationLine] as $acceptedLine) {
+        expect($acceptedLine->refresh()->price_query_state)->toBe(PurchaseOrderTransactionPriceQueryStateEnum::ACCEPTED)
+            ->and((float) $acceptedLine->unit_cost)->toEqual(119.0);
+    }
+    expect((float) $notAskedLine->refresh()->unit_cost)->toEqual(119.0)
+        ->and($notAskedLine->price_query_state)->toBeNull()
+        ->and($otherOrganisationLine->refresh()->price_query_state)->toBe(PurchaseOrderTransactionPriceQueryStateEnum::PENDING)
+        ->and((float) $otherOrganisationLine->unit_cost)->toEqual(100.0);
+
+    expect($this->getJson(route('grp.goods.products.price_requests', $stock))->json('earlier_accepted_price.unit_cost'))->toEqual(119);
+
+    AskPurchaseOrderTransactionPriceChange::make()->action($line->refresh(), ['unit_cost' => 125]);
+    AskPurchaseOrderTransactionPriceChange::make()->action($otherOrganisationLine->refresh(), ['unit_cost' => 125]);
+    actingAsUserWithOnlyPermissions($buyer, [...$buyerPermissions, "procurement.$otherOrganisation->id.edit"]);
+    $this->patch($answerRoute, ['answer' => 'adjusted', 'unit_cost' => 122, 'also_answer_transaction_ids' => [$otherOrganisationLine->id]])
+        ->assertSessionHasNoErrors();
+    expect((float) $line->refresh()->unit_cost)->toEqual(122.0)
+        ->and((float) $otherOrganisationLine->refresh()->unit_cost)->toEqual(122.0)
+        ->and($otherOrganisationLine->price_query_state)->toBe(PurchaseOrderTransactionPriceQueryStateEnum::ADJUSTED);
+    actingAs($this->adminGuest->getUser());
 });
 
 test('the agent asks the organisation for a new quantity and confirms only once it is answered', function () {

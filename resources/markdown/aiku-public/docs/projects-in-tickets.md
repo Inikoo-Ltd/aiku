@@ -14,6 +14,14 @@ A big piece of work - a warehouse move, say - is many tickets and tasks. A <b>pr
 
 In the left menu open <b>Tickets</b>, then <b>Projects</b> in the top menu. Every project is a card showing its health, status, progress bar, owner and team. Click one to open it.
 
+The menu under the title has three lists:
+
+- <b>Open projects</b>: the projects still going on, including those on hold. When something was finished in the last 7 days, a green box at the top, <b>Completed in the last 7 days</b>, shows it. Finished sub-projects are not listed, but their work still counts in the progress of the main project.
+- <b>Completed</b>: every finished project and sub-project, the latest first, with the date it was completed.
+- <b>Cancelled</b>: the projects that were stopped, with the date.
+
+A finished project that still has an open sub-project stays in <b>Open projects</b> too, so the sub-project can be found. If you reopen a project, it goes back to <b>Open projects</b>.
+
 ## Starting a project
 
 Press <b>New project</b> and fill in <b>Name</b>, <b>Goal</b> (what done looks like), <b>Start</b>, <b>Target</b> (the date you want it finished), <b>Owner</b> and <b>Team</b>. Press <b>Create</b>. Anyone can start a project.

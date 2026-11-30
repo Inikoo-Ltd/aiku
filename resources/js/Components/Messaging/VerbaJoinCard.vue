@@ -55,6 +55,11 @@ const agreeAndConnect = () => {
         error.value = "Preview only: Slack cannot connect from a local machine."
         return
     }
+    if (!props.join.private) {
+        isBusy.value = true
+        window.location.href = route(props.join.start_route.name, props.join.start_route.parameters)
+        return
+    }
     router.post(route(props.join.start_route.name), {
         understood: true,
         back_to_verba: true,
@@ -95,9 +100,11 @@ const startWithoutSlack = () => {
             <template v-if="join.linked">
                 <p class="flex items-center justify-center font-semibold text-gray-800">
                     
-                    <span>{{ ctrans("Good news: Slack can now") }} <span class="relative inline-block text-[var(--app-accent)]">{{ ctrans("fully") }}<svg class="pointer-events-none absolute -bottom-1.5 left-[-4%] h-2 w-[108%]" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><path d="M2 6 C 18 2, 34 9, 52 5 S 84 3, 98 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" /></svg></span> {{ ctrans("connect to Verba") }}</span>
+                    <span v-if="!join.private">{{ ctrans("Connect your :company Slack to Verba", { company: join.company }) }}</span>
+                    <span v-else>{{ ctrans("Good news: Slack can now") }} <span class="relative inline-block text-[var(--app-accent)]">{{ ctrans("fully") }}<svg class="pointer-events-none absolute -bottom-1.5 left-[-4%] h-2 w-[108%]" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><path d="M2 6 C 18 2, 34 9, 52 5 S 84 3, 98 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" /></svg></span> {{ ctrans("connect to Verba") }}</span>
                 </p>
-                <p>{{ ctrans("All your channels, direct messages and group chats in one place. Only the people in each conversation can see them.") }}</p>
+                <p v-if="join.private">{{ ctrans("All your channels, direct messages and group chats in one place. Only the people in each conversation can see them.") }}</p>
+                <p v-else>{{ ctrans("Read and write in your :company Slack channels from Verba. Your Slack direct messages stay in Slack.", { company: join.company }) }}</p>
                 <p v-if="error" class="text-xs text-red-600" role="alert">{{ error }}</p>
                 <div class="flex gap-2">
                     <Button type="tertiary" class="shrink-0" :label="ctrans('Not now')" @click="later" />
@@ -110,8 +117,10 @@ const startWithoutSlack = () => {
                         </template>
                     </Button>
                 </div>
-                <button type="button" class="text-xs text-gray-500 underline focus:outline-none" @click="showDetails = !showDetails">{{ ctrans("Privacy policy") }}</button>
-                <SlackConsentDetails v-if="showDetails" />
+                <template v-if="join.private">
+                    <button type="button" class="text-xs text-gray-500 underline focus:outline-none" @click="showDetails = !showDetails">{{ ctrans("Privacy policy") }}</button>
+                    <SlackConsentDetails v-if="showDetails" />
+                </template>
             </template>
 
             <template v-else>

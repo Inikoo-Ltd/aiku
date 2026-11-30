@@ -34,7 +34,7 @@ const OVERLAYS = [
     "[role='listbox']",
 ].join(", ")
 
-const hasOverlayOpen = () => !!document.querySelector(OVERLAYS)
+export const hasOverlayOpen = () => !!document.querySelector(OVERLAYS)
 
 const isTyping = (target: EventTarget | null) =>
     target instanceof HTMLElement && (target.isContentEditable || target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement)
@@ -50,6 +50,7 @@ export const deskShortcutList = () => {
     const alt = isMac ? "⌥" : "Alt"
     return [
         { keys: [mod, "J"], label: ctrans("Jump to a channel or person") },
+        { keys: [mod, "F"], label: ctrans("Search in this chat") },
         { keys: ["↑"], label: ctrans("Edit your last message (in an empty message box)") },
         { keys: ["Esc"], label: ctrans("Mark the current channel as read") },
         { keys: ["Shift", "Esc"], label: ctrans("Mark all messages as read") },

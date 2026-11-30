@@ -10,14 +10,14 @@ order: 5
 ---
 
 <aside class="tldr">
-Puedes llamar a cualquier compañero desde Verba: voz, vídeo o compartiendo tu pantalla. Una llamada con una persona empieza desde su V·D o desde el botón de llamada rápida; una llamada con varias personas, o con alguien de fuera de la empresa, usa un enlace de reunión. Si no ves ningún botón de llamada, las llamadas no están configuradas en tu servidor.
+Puedes llamar a cualquier compañero desde Verba: voz, vídeo o compartiendo tu pantalla. Una llamada con una persona empieza desde tu mensaje directo con esa persona o desde el botón de llamada rápida; una llamada con varias personas, o con alguien de fuera de la empresa, usa un enlace de reunión. Si no ves ningún botón de llamada, las llamadas no están configuradas en tu servidor.
 </aside>
 
 <h2 id="quick-call">El botón de llamada rápida</h2>
 
 Cuando las llamadas están configuradas, el botón de teléfono **Quick call** está arriba a la derecha en todas las pantallas, a la izquierda de la luna. Muestra las últimas 3 personas a las que has llamado una a una y los compañeros de tu equipo (los de la estrella en la [barra de mensajes](/docs/verba-verbations-and-v-ds-es#bar)). Escribe en **Find a colleague** para cualquier otra persona. Junto a cada persona, el bocadillo abre un mensaje y el teléfono verde la llama.
 
-<h2 id="calling">Llamar desde un V·D</h2>
+<h2 id="calling">Llamar desde un mensaje directo</h2>
 
 Abre un mensaje directo con un compañero. Arriba están los botones **Call** (voz), **Video call** y, si tu navegador puede compartir pantalla, **Call and share your screen**. La pestaña **V·Home** también tiene **Call** y **Video call**: escribe un nombre y empieza la llamada.
 
@@ -60,12 +60,12 @@ Si ves un botón rojo **Record** en la ventana de la llamada, puedes grabarla pa
 2. Pulsa **Start recording**. Todos los de la llamada, invitados incluidos, ven una barra roja que avisa de que se está grabando.
 3. Cualquier compañero de la llamada puede pulsar **Stop**. La grabación también termina con la llamada. Solo se graba el audio, nunca el vídeo.
 
-Después, el **Aiku assistant** te envía un V·D: **Summary of your call**, con un enlace a la página de la llamada. La página muestra el **Summary**, las **Decisions**, los **Action items** y la **Transcript** completa. Solo llega a los compañeros que estaban en la llamada mientras se grababa, y solo ellos pueden abrir la página.
+Después, el **Aiku assistant** te envía un Verb: **Summary of your call**, con un enlace a la página de la llamada. La página muestra el **Summary**, las **Decisions**, los **Action items** y la **Transcript** completa. Solo llega a los compañeros que estaban en la llamada mientras se grababa, y solo ellos pueden abrir la página.
 
 <aside class="wayfinder"><strong>Dónde hacer clic en aiku</strong>
 <ul>
 <li><b>Llamada rápida:</b> botón de teléfono arriba a la derecha → nombre → teléfono verde.</li>
-<li><b>Llamar desde un chat:</b> <b>Verba → V·Ds</b> → abre el chat → <b>Call</b> / <b>Video call</b> / <b>Call and share your screen</b>.</li>
+<li><b>Llamar desde un chat:</b> <b>Verba → Verbs (DMs)</b> → abre el chat → <b>Call</b> / <b>Video call</b> / <b>Call and share your screen</b>.</li>
 <li><b>Enlace de reunión:</b> <b>Verba → V·Home → New meeting link</b>; en una llamada, <b>Copy meeting link</b>.</li>
 <li><b>Llamadas perdidas:</b> <b>Verba → Calls</b> → <b>Missed</b> → <b>Call back</b>.</li>
 <li><b>Grabar:</b> en la ventana de la llamada → <b>Record</b> → <b>Start recording</b>.</li>

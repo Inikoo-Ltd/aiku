@@ -16,7 +16,7 @@ import { inAnHour, tomorrowAtNine, useUserTimezone, wallClockLabel } from "@/Com
 
 library.add(faClock)
 
-defineProps<{ disabled?: boolean; disabledReason?: string | null; error?: string | null; busy?: boolean }>()
+defineProps<{ iconOnly?: boolean; disabled?: boolean; disabledReason?: string | null; error?: string | null; busy?: boolean }>()
 const emit = defineEmits<{ (e: "pick", local: string): void }>()
 
 const timezone = useUserTimezone()
@@ -48,13 +48,13 @@ defineExpose({ close: () => (choosing.value = false) })
     <span class="inline-flex">
         <button
             type="button"
-            class="inline-flex items-center gap-x-1 whitespace-nowrap rounded px-1.5 py-0.5 text-xs text-gray-600 hover:bg-gray-100 hover:text-gray-900 disabled:cursor-not-allowed disabled:opacity-40"
+            class="inline-flex items-center gap-x-1 whitespace-nowrap rounded px-1.5 py-0.5 text-xs text-[color:color-mix(in_srgb,var(--vx-head-muted,#4b5563)_55%,var(--vx-head-text,#4b5563))] hover:bg-[var(--vx-heat-0,#f3f4f6)] hover:text-[color:var(--vx-head-text,#111827)] disabled:cursor-not-allowed disabled:opacity-40"
             :disabled="disabled || busy"
             :title="disabledReason ?? ctrans('Send this message later')"
             aria-haspopup="true"
             @click="open">
             <FontAwesomeIcon icon="fal fa-clock" fixed-width aria-hidden="true" />
-            {{ ctrans("Send later") }}
+            <span :class="iconOnly && 'sr-only'">{{ ctrans("Send later") }}</span>
         </button>
         <Menu ref="menu" :model="model" popup />
         <ScheduleTimeDialog v-model:visible="choosing" :header="ctrans('Send later')" :confirm-label="ctrans('Schedule message')" :error="error" :busy="busy" @pick="pick" />

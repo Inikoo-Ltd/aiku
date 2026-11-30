@@ -15,6 +15,7 @@ import DeploymentChangeLog from "@/Components/DevOps/DeploymentChangeLog.vue"
 import { useLayoutStore } from "@/Stores/layout"
 import { useLocaleStore } from "@/Stores/locale"
 import "@/Composables/Icon/NavigationImportIcon"
+import { useVerbaFull } from "@/Composables/useVerbaFull"
 import TopBar from "@/Layouts/Grp/TopBar.vue"
 import LeftSideBar from "@/Layouts/Grp/LeftSideBar.vue"
 import RightSideBar from "@/Layouts/Grp/RightSideBar.vue"
@@ -38,6 +39,8 @@ import StockDeliveriesCostingReminder from "@/Components/Procurement/StockDelive
 import { useColorTheme } from "@/Composables/useStockList"
 import { computed } from "vue"
 import { useAppAccentVariables } from "@/Composables/useAppAccent"
+import VerbaBottomNav from "@/Layouts/Grp/VerbaBottomNav.vue"
+import { useVerbaPhone } from "@/Composables/useVerbaPhone"
 import AlertToast from "@/Components/Utils/AlertToast.vue"
 import GuruFarewellDialog from "@/Components/Utils/GuruFarewellDialog.vue"
 import MaintenanceNotice from "@/Components/Utils/MaintenanceNotice.vue"
@@ -84,6 +87,8 @@ const foldBarsForVerba = (folding: boolean) => {
 }
 onMounted(() => foldBarsForVerba(verbaFoldsBars.value))
 watch(verbaFoldsBars, foldBarsForVerba)
+useVerbaPhone(isVerbaRoute)
+useVerbaFull(isVerbaRoute)
 const isEmbedded = window.self !== window.top
 const sidebarOpen = ref(false)
 useAppAccentVariables(() => layout.app?.theme)
@@ -364,6 +369,7 @@ const safeTheme = computed(() => {
         </Teleport>
     </div>
 
+    <VerbaBottomNav />
     <Footer />
 
     <CloneFromMasterProgress />

@@ -22,6 +22,7 @@ const props = defineProps<{
     nodes: SankeyNode[]
     links: SankeyLink[]
     total: number
+    stay?: boolean
 }>()
 
 const locale = useLocaleStore()
@@ -90,7 +91,7 @@ const layout = computed(() => {
 })
 
 const share = (value: number) => (props.total && value !== props.total ? `${((value / props.total) * 100).toFixed(1)}%` : "")
-const open = (href?: string) => href && router.visit(href)
+const open = (href?: string) => href && router.visit(href, { preserveScroll: props.stay, preserveState: props.stay })
 const hovered = ref<string | null>(null)
 const outcomes = {
     hit: { icon: "fal fa-check", note: "fill-green-700", color: "text-green-600" },

@@ -14,7 +14,10 @@ import RadioButton from "primevue/radiobutton"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import LoadingIcon from "@/Components/Utils/LoadingIcon.vue"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
-import { faCheck, faTimes, faExternalLink, faCoins } from "@fal"
+import { faCheck, faTimes, faExternalLink, faCoins, faTrashAlt } from "@fal"
+import ProductDialogHeader from "@/Components/Product/ProductDialogHeader.vue"
+import AgentWarehouseGoodsReceiptList from "@/Components/Procurement/AgentWarehouseGoodsReceiptList.vue"
+import type { AgentWarehouseGoodsReceipt } from "@/types/agent-warehouse-goods-receipt"
 import { ctrans } from "@/Composables/useTrans"
 import { useLocaleStore } from "@/Stores/locale"
 
@@ -22,6 +25,8 @@ type Stock = {
 	id: number
 	code: string
 	name?: string | null
+	image_thumbnail?: object | null
+	goods_receipts?: AgentWarehouseGoodsReceipt[]
 	quantity: number
 	purchase_order_reference?: string | null
 	purchase_order_state?: string | null
@@ -44,10 +49,12 @@ type PurchaseOrderLine = {
 const props = defineProps<{
 	stock: Stock
 	organisation: string
+	canDelete?: boolean
 }>()
 
 const emit = defineEmits<{
 	(e: "linked"): void
+	(e: "delete"): void
 }>()
 
 const visible = defineModel<boolean>("visible", { default: false })
@@ -66,6 +73,9 @@ const depositLabel = (line: PurchaseOrderLine) =>
 	line.deposit_amount && line.currency_code
 		? ctrans("Deposit :amount", { amount: locale.currencyFormat(line.currency_code, line.deposit_amount) })
 		: ctrans("Deposit paid")
+
+const hasLinkableLine = computed(() => lines.value.some((line) => !line.has_goods_receipt))
+const isProbablyDuplicate = computed(() => !isLoading.value && !error.value && !hasLinkableLine.value && !!props.stock.goods_receipts?.length)
 
 const canSubmit = computed(() => selectedLineId.value !== null && !isSaving.value)
 
@@ -131,8 +141,7 @@ function submit() {
 	>
 		<div class="space-y-4 text-sm">
 			<div class="text-gray-700">
-				<span class="whitespace-nowrap font-medium text-gray-800">{{ stock.code }}</span>
-				<span v-if="stock.name" class="ml-1 text-xs text-gray-500">{{ stock.name }}</span>
+				<ProductDialogHeader :code="stock.code" :name="stock.name" :image="stock.image_thumbnail" />
 				<p class="mt-1 text-xs text-gray-500">
 					{{ ctrans(":units units in the warehouse", { units: locale.number(stock.quantity) }) }}
 					<template v-if="stock.purchase_order_reference">
@@ -195,6 +204,19 @@ function submit() {
 						</p>
 					</div>
 				</label>
+			</div>
+
+			<div v-if="isProbablyDuplicate" class="space-y-2">
+				<p class="text-gray-700">
+					{{ ctrans("There is no order to link, but :code was already received through a goods receipt. These units may be counted twice: compare them.", { code: stock.code }) }}
+				</p>
+				<AgentWarehouseGoodsReceiptList :goodsReceipts="stock.goods_receipts ?? []" :organisation="organisation" />
+				<Button v-if="canDelete" type="tertiary" size="xs" :label="ctrans('Delete this imported line')" @click="emit('delete')">
+					<template #icon>
+						<FontAwesomeIcon :icon="faTrashAlt" class="text-red-500" fixed-width aria-hidden="true" />
+					</template>
+				</Button>
+				<p v-else class="text-xs text-gray-500">{{ ctrans("To delete this imported line, unpack it first.") }}</p>
 			</div>
 
 			<p v-if="error" class="text-xs text-red-500">{{ error }}</p>

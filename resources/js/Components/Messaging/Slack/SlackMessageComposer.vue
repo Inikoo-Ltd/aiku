@@ -14,6 +14,7 @@ import { ctrans } from "@/Composables/useTrans"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { faCheck, faRedo, faTimes } from "@fal"
+import { useIsVerbaPhone } from "@/Composables/useVerbaPhone"
 import DeskMessageEditor, { type DeskPerson } from "@/Components/Messaging/DeskMessageEditor.vue"
 import { mentionsEveryone } from "@/Components/Messaging/deskMarkup"
 import { formatBytes } from "@/Composables/useUploadLimits"
@@ -44,6 +45,8 @@ export interface SlackSentMessage {
     parent: SlackStreamMessage | null
     stand_in?: boolean
 }
+
+const isVerbaPhone = useIsVerbaPhone()
 
 const props = defineProps<{
     channelId: number
@@ -424,7 +427,7 @@ const editLast = () => {
 </script>
 
 <template>
-    <div v-if="write.allowed" ref="rootEl" class="shrink-0 bg-white px-4 pb-4 pt-1">
+    <div v-if="write.allowed" ref="rootEl" class="verba-composer shrink-0 border-t border-[color:var(--vx-head-line,#e5e7eb)] bg-[var(--vx-head-bg,#ffffff)] px-4 pb-4 pt-2">
         <p v-if="write.reason && !write.stand_in" class="text-xs text-gray-500">
             {{ write.reason }}
             <a v-if="write.connect_url" :href="write.connect_url" class="font-medium text-gray-700 underline hover:text-gray-900">{{ write.direct ? ctrans("Open Slack settings") : ctrans("Connect Slack") }}</a>
@@ -459,7 +462,19 @@ const editLast = () => {
                 @attach="fileInput?.click()"
                 @paste="onPaste"
                 @submit="send()"
-                @edit-last="editLast" />
+                @edit-last="editLast">
+                <template v-if="isVerbaPhone" #actions>
+                    <SendLaterButton
+                        class="verba-send-later"
+                        icon-only
+                        ref="sendLater"
+                        :disabled="!text.trim() || attached.length > 0 || sending"
+                        :disabled-reason="attached.length ? ctrans('Files cannot be scheduled yet, only text.') : null"
+                        :busy="scheduling"
+                        :error="error"
+                        @pick="schedule($event)" />
+                </template>
+            </DeskMessageEditor>
             <input ref="fileInput" type="file" multiple class="hidden" @change="onPick">
             <ul v-if="attached.length" class="mt-1.5 space-y-1">
                 <li v-for="item in attached" :key="item.key" class="rounded border border-gray-200 px-2.5 py-1.5 text-xs">
@@ -484,12 +499,13 @@ const editLast = () => {
             </ul>
             <p v-if="hasFailed" class="mt-1 text-xs text-gray-500">{{ ctrans("Retry or remove the files that failed, then send.") }}</p>
             <p v-if="pendingFiles" class="mt-1.5 text-xs text-gray-500">{{ ctrans("Sending :files to Slack…", { files: pendingFiles.names.join(", ") }) }}</p>
-            <div class="flex items-center gap-x-3 pt-1.5">
+            <div class="verba-later flex items-center gap-x-3 pt-1.5">
                 <label v-if="threadTs && !attached.length" class="inline-flex cursor-pointer items-center gap-x-2 text-[13px] text-[#1d1c1d]">
                     <Checkbox v-model="alsoToChannel" binary size="small" :disabled="sending" input-id="desk-also-to-channel" />
                     {{ write.direct ? ctrans("Also send to the conversation") : channelName ? ctrans("Also send to #:channel", { channel: channelName }) : ctrans("Also send to channel") }}
                 </label>
                 <SendLaterButton
+                    v-if="!isVerbaPhone"
                     ref="sendLater"
                     :disabled="!text.trim() || attached.length > 0 || sending"
                     :disabled-reason="attached.length ? ctrans('Files cannot be scheduled yet, only text.') : null"
@@ -504,7 +520,7 @@ const editLast = () => {
                     {{ scheduledNotice }}
                     <button type="button" class="font-medium underline hover:text-gray-900" @click="showScheduled = true">{{ ctrans("See scheduled") }}</button>
                 </p>
-                <p v-else class="ml-auto hidden text-xxs text-gray-400 sm:block">{{ ctrans("Shift + Enter to add a new line") }}</p>
+                <p v-else class="ml-auto hidden text-xxs text-[color:color-mix(in_srgb,var(--vx-head-muted,#9ca3af)_55%,var(--vx-head-text,#9ca3af))] sm:block">{{ ctrans("Shift + Enter to add a new line") }}</p>
             </div>
         </template>
         <Dialog v-model:visible="confirmingEveryone" modal :header="ctrans('Notify everyone?')" :style="{ width: '28rem' }">

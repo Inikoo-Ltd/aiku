@@ -13,6 +13,7 @@ use App\Actions\Dispatching\DeliveryNoteLeaflet\PrintDeliveryNoteLeaflet;
 use App\Actions\Dispatching\DeliveryNoteLeaflet\PrintDeliveryNoteLeafletInBrowser;
 use App\Actions\Dispatching\DeliveryNoteLeaflet\PullDeliveryNoteLeafletMediaFromPreference;
 use App\Actions\Dispatching\DeliveryNoteLeaflet\PrintDeliveryNoteLeaflets;
+use App\Http\Middleware\EnsureDeliveryNoteNotCancelled;
 use App\Http\Middleware\EnsureNotHandledInAurora;
 use App\Actions\Dispatching\DeliveryNote\UI\ExportDeliveryNoteTariffCodes;
 use App\Actions\Dispatching\DeliveryNote\CustomsExport\ExportDeliveryNoteCustomsItems;
@@ -50,7 +51,7 @@ use App\Actions\Dropshipping\Tiktok\Order\ProcessTiktokOrderShipment;
 use App\Actions\GoodsIn\ReturnDeliveryNote\ProcessReturnDeliveryNote;
 use Illuminate\Support\Facades\Route;
 
-Route::name('delivery_note.')->prefix('delivery-note/{deliveryNote:id}')->middleware(EnsureNotHandledInAurora::class)->group(function () {
+Route::name('delivery_note.')->prefix('delivery-note/{deliveryNote:id}')->middleware([EnsureNotHandledInAurora::class, EnsureDeliveryNoteNotCancelled::class])->group(function () {
     Route::name('return.')->prefix('return')->group(function () {
         Route::patch('process', ProcessReturnDeliveryNote::class)->name('process');
     });

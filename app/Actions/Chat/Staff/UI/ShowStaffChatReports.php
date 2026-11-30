@@ -8,10 +8,13 @@
 
 namespace App\Actions\Chat\Staff\UI;
 
+use App\Actions\Chat\Staff\Slack\SlackWorkspace;
 use App\Actions\OrgAction;
 use App\Actions\UI\WithInertia;
 use App\InertiaTable\InertiaTable;
 use App\Models\Chat\SlackChannel;
+use App\Models\Chat\SlackConnection;
+use App\Models\Chat\SlackUser;
 use App\Enums\SysAdmin\Authorisation\RolesEnum;
 use App\Models\Helpers\Ticket;
 use App\Models\SysAdmin\Group;
@@ -19,9 +22,11 @@ use App\Models\SysAdmin\User;
 use App\Services\QueryBuilder;
 use Closure;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 use Lorisleiva\Actions\ActionRequest;
@@ -49,6 +54,7 @@ class ShowStaffChatReports extends OrgAction
         return [
             'days' => ['sometimes', 'integer', 'in:'.implode(',', self::PERIODS)],
             'by'   => ['sometimes', 'string', 'in:day,week'],
+            'joining_status' => ['sometimes', 'string', Rule::in(['connected', 'not_connected', ...self::CONNECTED_STATUSES, ...self::NOT_CONNECTED_STATUSES])],
         ];
     }
 
@@ -308,29 +314,67 @@ class ShowStaffChatReports extends OrgAction
             ->withQueryString();
     }
 
-    public const array JOIN_EVENTS = ['shown', 'policy_opened', 'later', 'connected', 'not_in_slack', 'asked_link'];
+    public const array CONNECTED_STATUSES = ['main_private', 'main_channels', 'other_workspace'];
+
+    public const array NOT_CONNECTED_STATUSES = ['asked_link', 'not_in_slack', 'later', 'not_yet'];
 
     /**
-     * How many people reached each step of the Verba join page, since it started.
-     *
-     * @return array<string, int>
+     * Where one person is now, the first that applies. Connected is their live Slack connection, however they made it
+     * (the join page or their settings); asking to be linked or saying they are not in Slack counts only while no
+     * Slack person is linked to them.
      */
-    public function joiningSummary(Group $group): array
+    private function joiners(Group $group): Builder
     {
-        $people = DB::table('verba_join_usage')
-            ->join('users', 'users.id', '=', 'verba_join_usage.user_id')
-            ->where('users.group_id', $group->id)
-            ->groupBy('verba_join_usage.event')
-            ->selectRaw('verba_join_usage.event, count(distinct verba_join_usage.user_id) as people')
-            ->pluck('people', 'event');
+        $usage      = fn () => DB::table('verba_join_usage')->whereColumn('verba_join_usage.user_id', 'users.id');
+        $connection = fn () => SlackConnection::query()->live()->whereColumn('slack_connections.user_id', 'users.id');
+        $unlinked   = fn (string $event) => $usage()->where('verba_join_usage.event', $event)
+            ->whereNotExists(SlackUser::query()->whereColumn('slack_users.user_id', 'users.id')->where('slack_users.is_bot', false)->where('slack_users.is_deleted', false)
+                ->where(fn ($query) => $query->whereNotNull('slack_users.link_confirmed_at')->orWhereRaw('lower(slack_users.email) = lower(users.email)'))
+                ->whereRaw("coalesce((slack_users.data->>'is_restricted')::boolean, false) = false")
+                ->toBase());
 
-        return collect(self::JOIN_EVENTS)->mapWithKeys(fn (string $event) => [$event => (int) ($people[$event] ?? 0)])->all();
+        $statuses = [
+            'main_private'    => $connection()->main()->whereNotNull('slack_connections.private_consented_at'),
+            'main_channels'   => $connection()->main(),
+            'other_workspace' => $connection(),
+            'asked_link'      => $unlinked('asked_link'),
+            'not_in_slack'    => $unlinked('not_in_slack'),
+            'later'           => $usage()->where('verba_join_usage.event', 'later'),
+        ];
+        $cases    = collect($statuses)->map(fn ($query, string $status) => "when exists ({$query->toSql()}) then '$status'")->implode(' ');
+        $bindings = collect($statuses)->flatMap(fn ($query) => $query->getBindings())->values()->all();
+
+        return User::query()
+            ->where('users.group_id', $group->id)
+            ->where(fn ($query) => $query->whereExists($usage())->orWhereExists($connection()->toBase()))
+            ->select('users.id')
+            ->selectRaw("case $cases else 'not_yet' end as outcome", $bindings);
     }
 
     /**
-     * Each person who reached the Verba join page: how often they saw it, read the privacy policy or chose Later, and how it ended.
+     * How many people are at each status now, with the names of the Slack workspaces they connect.
+     *
+     * @return array{people: array<string, int>, main_workspace: string, other_workspaces: string}
      */
-    public function joining(Group $group, string $prefix = 'joining'): LengthAwarePaginator
+    public function joiningSummary(Group $group): array
+    {
+        $people = DB::query()->fromSub($this->joiners($group), 'joiners')
+            ->groupBy('outcome')
+            ->selectRaw('outcome, count(*) as people')
+            ->pluck('people', 'outcome');
+
+        return [
+            'people'           => collect([...self::CONNECTED_STATUSES, ...self::NOT_CONNECTED_STATUSES])->mapWithKeys(fn (string $status) => [$status => (int) ($people[$status] ?? 0)])->all(),
+            'main_workspace'   => SlackWorkspace::main()->displayName() ?? $group->name,
+            'other_workspaces' => collect(SlackWorkspace::others())->map(fn (SlackWorkspace $workspace) => $workspace->displayName())->implode(', ') ?: __('Another Slack workspace'),
+        ];
+    }
+
+    /**
+     * Each person who reached the Verba join page or connected their Slack: how often they saw it, read the privacy policy
+     * or chose Later, and where they are now, all of them or only those at one status.
+     */
+    public function joining(Group $group, ?string $status = null, string $prefix = 'joining'): LengthAwarePaginator
     {
         InertiaTable::updateQueryBuilderParameters($prefix);
 
@@ -341,15 +385,21 @@ class ShowStaffChatReports extends OrgAction
             $query->where(fn ($where) => $where->whereStartWith('users.contact_name', $value)->orWhereStartWith('users.username', $value));
         });
 
+        $statuses = match ($status) {
+            null            => null,
+            'connected'     => self::CONNECTED_STATUSES,
+            'not_connected' => self::NOT_CONNECTED_STATUSES,
+            default         => [$status],
+        };
+
         return QueryBuilder::for(User::class)
-            ->where('users.group_id', $group->id)
-            ->whereExists($usage)
-            ->select(['users.id', 'users.username', 'users.contact_name'])
+            ->joinSub($this->joiners($group), 'joiners', 'joiners.id', '=', 'users.id')
+            ->when($statuses, fn ($query) => $query->whereIn('joiners.outcome', $statuses))
+            ->select(['users.id', 'users.username', 'users.contact_name', 'joiners.outcome'])
             ->selectSub($times('shown'), 'shown')
             ->selectSub($times('policy_opened'), 'policy_opened')
             ->selectSub($times('later'), 'later')
-            ->selectSub(fn ($query) => $usage($query)->selectRaw("case when bool_or(verba_join_usage.event = 'connected') then 'connected' when bool_or(verba_join_usage.event = 'not_in_slack') then 'not_in_slack' when bool_or(verba_join_usage.event = 'asked_link') then 'asked_link' else 'not_yet' end"), 'outcome')
-            ->selectSub(fn ($query) => $usage($query)->selectRaw('max(verba_join_usage.date)'), 'last_seen')
+            ->selectSub(fn ($query) => $usage($query)->selectRaw('coalesce(max(verba_join_usage.date), (select max(slack_connections.connected_at)::date from slack_connections where slack_connections.user_id = users.id))'), 'last_seen')
             ->defaultSort('-last_seen')
             ->allowedSorts(['contact_name', 'shown', 'policy_opened', 'later', 'outcome', 'last_seen'])
             ->allowedFilters([$globalSearch])
@@ -410,7 +460,9 @@ class ShowStaffChatReports extends OrgAction
                 'periods'     => self::PERIODS,
                 'report'      => $report,
                 'people'      => JsonResource::collection($this->people($group, $window['from'], $window['to'])),
-                'joining'     => $seesJoining ? JsonResource::collection($this->joining($group)) : null,
+                'assistant'   => $seesJoining ? \App\Actions\Chat\Staff\Assistant\GetVerbaAssistantReport::run($group, $window['from'], $window['to'], $this->by) : null,
+                'joining'     => $seesJoining ? JsonResource::collection($this->joining($group, $request->query('joining_status'))) : null,
+                'joining_status'  => $request->query('joining_status'),
                 'joining_summary' => $seesJoining ? $this->joiningSummary($group) : null,
             ]
         )->table($this->tableStructure());

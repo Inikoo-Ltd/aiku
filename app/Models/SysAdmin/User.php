@@ -107,6 +107,7 @@ use Spatie\Sluggable\SlugOptions;
  * @property bool $can_use_mcp_goods
  * @property bool $can_use_mcp_locations
  * @property bool $can_use_mcp_settings
+ * @property bool $can_use_verba_ai
  * @property bool $mcp_sql_unrestricted
  * @property int|null $timezone_id
  * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\Helpers\Audit> $audits

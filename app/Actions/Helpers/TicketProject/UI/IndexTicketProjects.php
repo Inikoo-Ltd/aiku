@@ -40,20 +40,26 @@ class IndexTicketProjects extends OrgAction
 {
     use WithTicketsScope;
 
+    private ?TicketProjectStatusEnum $closedStatus = null;
+
     public function authorize(ActionRequest $request): bool
     {
         return $request->user() !== null && !$request->user()->worksOnlyForAgents();
     }
 
     /**
-     * Top-level projects for the standard table; each brings its sub-projects, whose work rolls up into it.
+     * Without a closed status, the open projects: top-level ones, each bringing its sub-projects, whose
+     * work rolls up into it. A closed parent stays there while one of its sub-projects is still open.
+     * With one, every project and sub-project closed that way, last closed first.
      */
-    public function handle(Group $group, ?string $prefix = null): LengthAwarePaginator
+    public function handle(Group $group, ?TicketProjectStatusEnum $closedStatus = null, ?string $prefix = null): LengthAwarePaginator
     {
-        $globalSearch = AllowedFilter::callback('global', function ($query, $value) {
+        $globalSearch = AllowedFilter::callback('global', function ($query, $value) use ($closedStatus) {
             $query->where(fn ($query) => $query
                 ->whereRaw('ticket_projects.name ilike ?', ["%$value%"])
-                ->orWhereHas('children', fn ($child) => $child->whereRaw('name ilike ?', ["%$value%"])));
+                ->when(!$closedStatus, fn ($query) => $query->orWhereHas('children', fn ($child) => $child
+                    ->whereNotIn('status', TicketProjectStatusEnum::closedValues())
+                    ->whereRaw('name ilike ?', ["%$value%"]))));
         });
 
         if ($prefix) {
@@ -67,10 +73,14 @@ class IndexTicketProjects extends OrgAction
             }
         };
 
-        return QueryBuilder::for(self::projectsQuery($group)->whereNull('ticket_projects.parent_id')->orderByDesc('ticket_projects.is_pinned')->with(['children' => fn ($query) => self::withProgress($query)]))
+        $query = self::withProgress(self::listQuery($group, $closedStatus))
+            ->with(['parent:id,slug,name', 'children' => fn ($query) => self::withProgress($query)])
+            ->when(!$closedStatus, fn ($query) => $query->orderByDesc('ticket_projects.is_pinned'));
+
+        return QueryBuilder::for($query)
             ->allowedFilters([$globalSearch])
-            ->defaultSort(AllowedSort::custom('status', $statusOrder), 'target_date')
-            ->allowedSorts([AllowedSort::custom('status', $statusOrder), 'name', 'start_date', 'target_date'])
+            ->defaultSort(...($closedStatus ? ['-closed_at'] : [AllowedSort::custom('status', $statusOrder), 'target_date']))
+            ->allowedSorts([AllowedSort::custom('status', $statusOrder), 'name', 'start_date', 'target_date', 'closed_at'])
             ->withPaginator($prefix, tableName: request()->route()->getName())
             ->withQueryString();
     }
@@ -80,6 +90,75 @@ class IndexTicketProjects extends OrgAction
         $this->initialisationFromTicketsScope($request);
 
         return $this->handle($this->group);
+    }
+
+    public function completed(ActionRequest $request): LengthAwarePaginator
+    {
+        return $this->closedList($request, TicketProjectStatusEnum::DONE);
+    }
+
+    public function cancelled(ActionRequest $request): LengthAwarePaginator
+    {
+        return $this->closedList($request, TicketProjectStatusEnum::CANCELLED);
+    }
+
+    private function closedList(ActionRequest $request, TicketProjectStatusEnum $closedStatus): LengthAwarePaginator
+    {
+        $this->closedStatus = $closedStatus;
+        $this->initialisationFromTicketsScope($request);
+
+        return $this->handle($this->group, $closedStatus);
+    }
+
+    private static function listQuery(Group $group, ?TicketProjectStatusEnum $closedStatus): Builder
+    {
+        $query = TicketProject::where('ticket_projects.group_id', $group->id);
+
+        if ($closedStatus) {
+            return $query->where('ticket_projects.status', $closedStatus);
+        }
+
+        return $query->whereNull('ticket_projects.parent_id')
+            ->where(fn ($query) => $query
+                ->whereNotIn('ticket_projects.status', TicketProjectStatusEnum::closedValues())
+                ->orWhereHas('children', fn ($child) => $child->whereNotIn('status', TicketProjectStatusEnum::closedValues())));
+    }
+
+    /**
+     * Projects and sub-projects completed in the last 7 days, last completed first.
+     *
+     * @return array<int, array{slug: string, name: string, parent: string|null, owner: array|null, closed_at: Carbon}>
+     */
+    private static function recentlyCompleted(Group $group): array
+    {
+        return self::listQuery($group, TicketProjectStatusEnum::DONE)
+            ->where('closed_at', '>=', now()->subWeek())
+            ->with(['owner.image', 'parent:id,name'])
+            ->orderByDesc('closed_at')
+            ->get()
+            ->map(fn (TicketProject $project) => [
+                'slug'      => $project->slug,
+                'name'      => $project->name,
+                'parent'    => $project->parent?->name,
+                'owner'     => self::person($project->owner),
+                'closed_at' => $project->closed_at,
+            ])
+            ->all();
+    }
+
+    private function subNavigation(): array
+    {
+        return collect([
+            ['index', null, __('Open projects'), 'fa-project-diagram'],
+            ['completed', TicketProjectStatusEnum::DONE, __('Completed'), 'fa-check'],
+            ['cancelled', TicketProjectStatusEnum::CANCELLED, __('Cancelled'), 'fa-times'],
+        ])->map(fn (array $list) => [
+            'label'    => $list[2],
+            'number'   => self::listQuery($this->group, $list[1])->count(),
+            'active'   => $this->closedStatus === $list[1],
+            'route'    => ['name' => 'grp.projects.'.$list[0], 'parameters' => []],
+            'leftIcon' => ['icon' => ['fal', $list[3]], 'tooltip' => $list[2]],
+        ])->all();
     }
 
     /**
@@ -317,18 +396,28 @@ class IndexTicketProjects extends OrgAction
 
     public function htmlResponse(LengthAwarePaginator $projects, ActionRequest $request): Response
     {
+        $title = match ($this->closedStatus) {
+            TicketProjectStatusEnum::DONE      => __('Completed projects'),
+            TicketProjectStatusEnum::CANCELLED => __('Cancelled projects'),
+            default                            => __('Projects'),
+        };
+
         return Inertia::render(
             'Tickets/TicketProjects',
             [
                 'breadcrumbs' => array_merge(
                     $this->moduleScopeParentBreadcrumbs(),
-                    [['type' => 'simple', 'simple' => ['route' => ['name' => 'grp.projects.index'], 'label' => __('Projects')]]]
+                    [['type' => 'simple', 'simple' => ['route' => ['name' => 'grp.projects.index'], 'label' => __('Projects')]]],
+                    $this->closedStatus ? [['type' => 'simple', 'simple' => ['route' => ['name' => $request->route()->getName()], 'label' => $title]]] : []
                 ),
-                'title'    => __('Projects'),
+                'title'    => $title,
                 'pageHead' => [
-                    'title' => __('Projects'),
-                    'icon'  => ['fal', 'fa-project-diagram'],
+                    'title'         => $title,
+                    'icon'          => ['fal', 'fa-project-diagram'],
+                    'subNavigation' => $this->subNavigation(),
                 ],
+                'closed_status'      => $this->closedStatus?->value,
+                'recently_completed' => $this->closedStatus ? [] : self::recentlyCompleted($this->group),
                 'data'            => TicketProjectsResource::collection($projects),
                 'view'            => data_get($request->user()->settings, 'projects_view', 'table'),
                 'can_create'      => TicketProject::canBeCreatedBy($request->user()),
@@ -336,12 +425,12 @@ class IndexTicketProjects extends OrgAction
                 'parent_options'  => self::parentOptions($this->group),
                 'store_route'     => ['name' => 'grp.models.ticket_project.store'],
             ]
-        )->table($this->tableStructure());
+        )->table($this->tableStructure($this->closedStatus));
     }
 
-    public function tableStructure(?string $prefix = null): Closure
+    public function tableStructure(?TicketProjectStatusEnum $closedStatus = null, ?string $prefix = null): Closure
     {
-        return function (InertiaTable $table) use ($prefix) {
+        return function (InertiaTable $table) use ($closedStatus, $prefix) {
             if ($prefix) {
                 $table->name($prefix)->pageName($prefix.'Page');
             }
@@ -349,16 +438,29 @@ class IndexTicketProjects extends OrgAction
             $table
                 ->withGlobalSearch(__('Search projects'))
                 ->withLabelRecord([__('project'), __('projects')])
-                ->withEmptyState(['title' => __('No projects yet'), 'description' => __('A project groups the tickets, milestones and progress notes of one big piece of work.')])
-                ->column(key: 'name', label: __('Project'), canBeHidden: false, sortable: true, searchable: true, className: 'w-full')
-                ->column(key: 'status', label: __('Status'), canBeHidden: false, sortable: true, className: 'whitespace-nowrap w-px')
-                ->column(key: 'progress', label: __('Work done'), canBeHidden: false, align: 'right', className: 'whitespace-nowrap w-px lg:pr-9')
-                ->column(key: 'time', label: __('Time used'), canBeHidden: false, align: 'right', className: 'whitespace-nowrap w-px lg:pr-9')
+                ->withEmptyState($closedStatus
+                    ? ['title' => $closedStatus === TicketProjectStatusEnum::DONE ? __('No completed projects') : __('No cancelled projects')]
+                    : ['title' => __('No open projects'), 'description' => __('A project groups the tickets, milestones and progress notes of one big piece of work.')])
+                ->column(key: 'name', label: __('Project'), canBeHidden: false, sortable: true, searchable: true, className: 'w-full');
+
+            if ($closedStatus) {
+                $table->column(key: 'closed_at', label: $closedStatus === TicketProjectStatusEnum::DONE ? __('Completed') : __('Cancelled'), canBeHidden: false, sortable: true, align: 'right', className: 'whitespace-nowrap w-px');
+            } else {
+                $table->column(key: 'status', label: __('Status'), canBeHidden: false, sortable: true, className: 'whitespace-nowrap w-px');
+            }
+
+            $table->column(key: 'progress', label: __('Work done'), canBeHidden: false, align: 'right', className: 'whitespace-nowrap w-px lg:pr-9');
+
+            if (!$closedStatus) {
+                $table->column(key: 'time', label: __('Time used'), canBeHidden: false, align: 'right', className: 'whitespace-nowrap w-px lg:pr-9');
+            }
+
+            $table
                 ->column(key: 'start_date', label: __('Start'), canBeHidden: false, sortable: true, align: 'right', className: 'whitespace-nowrap w-px')
                 ->column(key: 'target_date', label: __('Target'), canBeHidden: false, sortable: true, align: 'right', className: 'whitespace-nowrap w-px')
                 ->column(key: 'owner', label: __('Leader'), canBeHidden: false, className: 'whitespace-nowrap w-px')
                 ->column(key: 'members', label: __('Team'), canBeHidden: false, className: 'whitespace-nowrap w-px')
-                ->defaultSort('status');
+                ->defaultSort($closedStatus ? '-closed_at' : 'status');
         };
     }
 

@@ -14,6 +14,7 @@ use App\Models\Chat\StaffHelpGrant;
 use App\Models\Helpers\Audit;
 use App\Services\QueryBuilder;
 use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Carbon;
 use Inertia\Inertia;
 use Inertia\Response;
 use Lorisleiva\Actions\ActionRequest;
@@ -47,7 +48,7 @@ class ShowStaffHelpGrant
 
     public function asController(StaffHelpGrant $staffHelpGrant, ActionRequest $request): Response
     {
-        $staffHelpGrant->load(['granter', 'helper']);
+        $staffHelpGrant = StaffHelpGrant::current($staffHelpGrant->id)->settle();
         $title = __(':helper helping :granter', ['helper' => $staffHelpGrant->helper->contact_name, 'granter' => $staffHelpGrant->granter->contact_name]);
         $ended = $staffHelpGrant->ended_at ?? ($staffHelpGrant->expires_at->isPast() ? $staffHelpGrant->expires_at : null);
 
@@ -60,6 +61,10 @@ class ShowStaffHelpGrant
                 'afterTitle' => [
                     'label' => collect([
                         __('Granted :date for :minutes min', ['date' => $staffHelpGrant->granted_at->timezone($request->user()->timezone_name ?? 'UTC')->format('j M Y H:i'), 'minutes' => $staffHelpGrant->minutes]),
+                        ...collect($staffHelpGrant->mode_log)->map(fn (array $choice) => __(':mode from :time', [
+                            'mode' => $choice['mode'] === StaffHelpGrant::MODE_TRUST ? __('fully trusted') : __('only while seen'),
+                            'time' => Carbon::parse($choice['at'])->timezone($request->user()->timezone_name ?? 'UTC')->format('H:i'),
+                        ])),
                         $staffHelpGrant->started_at ? null : __('never started'),
                         $ended ? __('ended :time (:reason)', ['time' => $ended->timezone($request->user()->timezone_name ?? 'UTC')->format('H:i'), 'reason' => __(str_replace('_', ' ', $staffHelpGrant->end_reason ?? StaffHelpGrant::EXPIRED))]) : __('still open'),
                     ])->filter()->implode(' · '),

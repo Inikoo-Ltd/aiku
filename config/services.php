@@ -186,6 +186,18 @@ return [
         'api_key'         => env('SOFTIP_API_KEY'),
         'organization_id' => env('SOFTIP_ORGANIZATION_ID'),
     ],
+    'verba_assistant' => [
+        'model'              => env('VERBA_ASSISTANT_MODEL', 'anthropic/claude-opus-5.5'),
+        'max_model_calls'    => 5,
+        'timeout'            => 25,
+        'daily_limit_person' => 1,
+        'daily_limit_total'  => 10,
+        'routine'            => [
+            'username' => env('VERBA_ROUTINE_USERNAME'),
+            'id'       => env('VERBA_ROUTINE_ID'),
+            'token'    => env('VERBA_ROUTINE_TOKEN'),
+        ],
+    ],
     'shopping_assistant' => [
         'model'           => env('SHOPPING_ASSISTANT_MODEL', 'anthropic/claude-opus-5.5'),
         'follow_up_model' => env('SHOPPING_ASSISTANT_FOLLOW_UP_MODEL'),

@@ -44,6 +44,7 @@ use App\Actions\UI\Dashboards\GetGroupWarehouseDashboardData;
 use App\Actions\UI\Dashboards\GetOperationsDashboardData;
 use App\Actions\Goods\Stock\StoreStock;
 use App\Actions\Goods\Ingredient\StoreIngredient;
+use App\Actions\Goods\TradeUnit\HydrateTradeUnits;
 use App\Actions\Inventory\OrgStock\StoreOrgStock;
 use App\Actions\Inventory\Location\StoreLocation;
 use App\Actions\Inventory\LocationOrgStock\StoreLocationOrgStock;
@@ -3139,6 +3140,23 @@ test('trade unit ingredients keep the order they were entered in, and a correcte
     expect($tradeUnit->refresh()->load('ingredients')->ingredients->pluck('slug')->all())->toBe([$aqua->slug, $zinc->slug, $glycerin->slug])
         ->and($tradeUnit->marketing_ingredients)->toBe("Aqua $suffix, Zinc $suffix, Glicerin $suffix")
         ->and($tradeUnit->ingredients()->toSql())->toContain('order by "trade_unit_has_ingredients"."position" asc, "trade_unit_has_ingredients"."id" asc');
+
+    $publishedText = "Zinc $suffix, Aqua $suffix, Glicerin $suffix, Parfum $suffix";
+    $tradeUnit->update(['marketing_ingredients' => $publishedText]);
+    DB::table('trade_unit_has_ingredients')->where('trade_unit_id', $tradeUnit->id)->update(['position' => 1]);
+    $tiedOrder = $tradeUnit->ingredients()->pluck('slug')->all();
+
+    patch(route('grp.models.trade-unit.update', $tradeUnit->id), ['ingredients' => $tiedOrder])->assertSessionHasNoErrors();
+
+    expect($tradeUnit->refresh()->marketing_ingredients)->toBe($publishedText)
+        ->and($tradeUnit->ingredients()->pluck('slug')->all())->toBe($tiedOrder)
+        ->and($tradeUnit->ingredients()->get()->pluck('pivot.position')->all())->toBe([1, 2, 3]);
+
+    HydrateTradeUnits::run($tradeUnit);
+    expect($tradeUnit->refresh()->marketing_ingredients)->toBe($publishedText);
+
+    patch(route('grp.models.trade-unit.update', $tradeUnit->id), ['ingredients' => [$aqua->slug, $zinc->slug, $glycerin->slug]])->assertSessionHasNoErrors();
+    expect($tradeUnit->refresh()->marketing_ingredients)->toBe("Aqua $suffix, Zinc $suffix, Glicerin $suffix");
 
     $slug = $glycerin->slug;
     get(route('grp.goods.ingredients.edit', $slug))->assertOk();

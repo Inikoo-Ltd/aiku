@@ -30,6 +30,7 @@ use App\Actions\Reviews\GetReviews;
 use App\Actions\Search\GetIrisSearchFeaturedItems;
 use App\Actions\Search\RecordWebsiteSearchClick;
 use App\Actions\Search\SearchIrisCatalogue;
+use App\Http\Middleware\LogCompanyDetailsVisit;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('json')->name('json.')->group(function () {
@@ -45,9 +46,10 @@ Route::prefix('json')->name('json.')->group(function () {
     });
 });
 
-Route::middleware(['signed:relative', 'throttle:30,1'])->group(function () {
+Route::middleware([LogCompanyDetailsVisit::class, 'signed:relative', 'throttle:30,1'])->group(function () {
     Route::get('company-details/{customer:id}', ShowRetinaCompanyDetails::class)->name('company_details.show')->whereNumber('customer');
-    Route::post('company-details/{customer:id}', UpdateRetinaCompanyDetails::class)->name('company_details.update')->whereNumber('customer')->middleware('throttle:6,1');
+    Route::post('company-details/{customer:id}', UpdateRetinaCompanyDetails::class)->name('company_details.update')->whereNumber('customer')->middleware('throttle:6,1,company-details-save|');
+    Route::get('company-details/{customer:id}/log-in', [ShowRetinaCompanyDetails::class, 'logIn'])->name('company_details.log_in')->whereNumber('customer');
 });
 
 Route::middleware('guest:retina')->group(function () {

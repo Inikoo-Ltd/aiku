@@ -17,8 +17,8 @@ order: 2
 
 Navrchu v **V·Home** sú tlačidlá:
 
-- **New Verb**: napíšte kolegovi. Vyberte meno a otvorí sa V·D.
-- **New private V·Desk**: vytvorí súkromný kanál. Pozrite si [Súkromné V·Desks a V·Ds](/docs/verba-verbations-and-v-ds-sk).
+- **New Verb**: napíšte kolegovi. Vyberte meno a otvorí sa chat.
+- **New private V·Desk**: vytvorí súkromný kanál. Pozrite si [Súkromné V·Desks a Verbs (DMs)](/docs/verba-verbations-and-v-ds-sk).
 - **Call** a **Video call**: napíšte meno a hovor sa začne. Pozrite si [Hovory](/docs/verba-calls-sk).
 - **New meeting link**: vytvorí odkaz a skopíruje ho za vás (tlačidlo sa zmení na **Link copied**). Pošlite ho komukoľvek: kolegovia vstúpia rovno, ľudia mimo firmy požiadajú o vstup a niekto zo stretnutia ich pustí dnu. **Open the meeting** vás tam zavedie.
 
@@ -38,7 +38,7 @@ Na boku **Recent chats** ukazuje ľudí, s ktorými ste naposledy hovorili jeden
 
 <h2 id="slack">Preniesť vaše konverzácie zo Slacku</h2>
 
-Keď otvoríte záložku **V·Ds** alebo **V·Desks** bez vybraného chatu, zobrazuje sa karta **Bring your Slack conversations**, kým neodpoviete áno. Vysvetlenie nájdete v [Súkromné V·Desks a V·Ds](/docs/verba-verbations-and-v-ds-sk#slack).
+Keď otvoríte záložku **Verbs (DMs)** alebo **V·Desks** bez vybraného chatu, zobrazuje sa karta **Bring your Slack conversations**, kým neodpoviete áno. Vysvetlenie nájdete v [Súkromné V·Desks a Verbs (DMs)](/docs/verba-verbations-and-v-ds-sk#slack).
 
 <aside class="wayfinder"><strong>Kde kliknúť v aiku</strong>
 <ul>

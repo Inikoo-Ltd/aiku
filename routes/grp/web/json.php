@@ -492,6 +492,7 @@ Route::get('tickets/recently-updated', GetRecentlyUpdatedTickets::class)->name('
 Route::get('tickets/{ticket:id}/controls', GetTicketControls::class)->name('ticket.controls')->whereNumber('ticket');
 Route::get('tickets/{ticket:id}/similar', GetSimilarTickets::class)->name('ticket.similar')->whereNumber('ticket');
 Route::post('tickets/similar', GetSimilarTicketsForDraft::class)->name('ticket.similar_draft');
+Route::get('tickets/search', [SearchTicketsToLink::class, 'inGroup'])->name('tickets.search');
 Route::get('tickets/{ticket:id}/link-search', SearchTicketsToLink::class)->name('ticket.link_search')->whereNumber('ticket');
 Route::get('tickets/{ticket:id}/row', GetTicketRow::class)->name('ticket.row')->whereNumber('ticket');
 Route::get('tickets/{ticket:id}/pull-request', GetTicketPullRequest::class)->name('ticket.pull_request')->whereNumber('ticket');

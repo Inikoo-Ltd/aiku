@@ -8,6 +8,7 @@
 
 namespace App\Actions\Tasks\UI;
 
+use App\Actions\Chat\Staff\Records\GetStaffMessageLinks;
 use App\Actions\OrgAction;
 use App\Actions\Tasks\SendStaffTaskBadgeUpdateToUsers;
 use App\Enums\CRM\Livechat\ChatPriorityEnum;
@@ -197,6 +198,7 @@ class ShowStaffTask extends OrgAction
             ],
             'task'         => StaffTaskResource::make($staffTask)->resolve(),
             'linked_url'   => $this->linkedRecordUrl($staffTask),
+            'came_from'    => GetStaffMessageLinks::make()->cameFrom($viewer, $staffTask),
             'conversation' => $conversation?->canBeAccessedBy($viewer) ? StaffConversationResource::make($conversation)->resolve() : null,
             'can_edit'     => $staffTask->isWorkedOnBy($viewer),
             'can_claim'    => $staffTask->canBeClaimedBy($viewer),

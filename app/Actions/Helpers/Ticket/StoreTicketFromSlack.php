@@ -12,6 +12,8 @@ use App\Actions\Helpers\Ticket\Concerns\WithSlack;
 use App\Enums\Helpers\Ticket\TicketKindEnum;
 use App\Enums\Helpers\Ticket\TicketTypeEnum;
 use App\Models\Helpers\Ticket;
+use App\Models\Chat\SlackMessage;
+use App\Models\Chat\StaffMessageLink;
 use App\Models\SysAdmin\Group;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Log;
@@ -46,6 +48,12 @@ class StoreTicketFromSlack
                 'slack' => Arr::only($slackData, ['user_id', 'channel_id', 'ts']),
             ],
         ], fn ($value) => $value !== null));
+
+        $slackMessage = Arr::get($slackData, 'ts') ? SlackMessage::where('ts', $slackData['ts'])
+            ->whereHas('channel', fn ($channel) => $channel->where('slack_id', Arr::get($slackData, 'channel_id')))->first() : null;
+        if ($slackMessage) {
+            StaffMessageLink::connect($slackMessage, $ticket, StaffMessageLink::RAISED, $reporter);
+        }
 
         foreach (Arr::get($slackData, 'files', []) as $file) {
             $this->attachSlackFile($ticket, $file);

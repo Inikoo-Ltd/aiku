@@ -13,6 +13,7 @@ use App\Models\SysAdmin\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use App\Models\Traits\HasImage;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\DB;
@@ -122,6 +123,27 @@ class StaffMessage extends Model implements HasMedia
     public function call(): BelongsTo
     {
         return $this->belongsTo(StaffCall::class, 'staff_call_id');
+    }
+
+    /**
+     * The question this message asked @Aiku, if it did.
+     */
+    public function question(): HasOne
+    {
+        return $this->hasOne(VerbaQuestion::class);
+    }
+
+    /**
+     * The question this message answers, if it is an answer of @Aiku or a person's assistant.
+     */
+    public function verbaQuestion(): BelongsTo
+    {
+        return $this->belongsTo(VerbaQuestion::class);
+    }
+
+    public function approval(): HasOne
+    {
+        return $this->hasOne(VerbaApproval::class);
     }
 
     public function attachment(): BelongsTo

@@ -67,7 +67,7 @@ const initials = () => props.label.replace(/[^a-z0-9]/gi, "").slice(0, 2).toUppe
             class="absolute -top-1.5 right-0 z-[1] min-w-[18px] rounded-full border-2 border-[var(--desk-sidebar)] bg-[var(--desk-badge)] px-1 text-center text-[10px] font-bold leading-[14px] text-white"
             :aria-label="ctrans(':count unread', { count: unreadText() })">{{ unreadText() }}</span>
     </component>
-    <div v-else class="group/row relative mx-2">
+    <div v-else class="verba-row group/row relative mx-2">
         <component
             :is="href ? Link : 'button'"
             v-bind="href ? { href, preserveState: true, preserveScroll: true } : { type: 'button' }"

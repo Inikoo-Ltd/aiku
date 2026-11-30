@@ -6,7 +6,7 @@
 
 <script setup lang="ts">
 import { Head, router } from "@inertiajs/vue3"
-import { computed } from "vue"
+import { computed, ref } from "vue"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { faPhone, faVideo, faDesktop, faArrowDown, faArrowUp, faUser, faHashtag } from "@fal"
@@ -44,7 +44,16 @@ const props = defineProps<{
     calls: object
 }>()
 
-const calls = useStaffCalls()
+const callStore = useStaffCalls()
+
+const calledBackRow = ref<string | null>(null)
+const callBack = (row: CallRow) => {
+    if (!row.conversation_ulid || callStore.active || callStore.joining) {
+        return
+    }
+    calledBackRow.value = row.ulid
+    callStore.start(row.conversation_ulid, "voice")
+}
 
 const showModel = computed({
     get: () => (props.missedOnly ? "missed" : "all"),
@@ -86,7 +95,7 @@ const duration = (seconds: number | null) => {
         <div class="space-y-3 px-4 pb-8 pt-4">
             <SegmentedToggle v-model="showModel" :options="showOptions" :aria-label="ctrans('Show')" />
 
-            <Table :resource="calls" name="calls">
+            <Table :key="showModel" :resource="calls" name="calls">
                 <template #cell(status)="{ item }">
                     <span class="inline-flex items-center gap-x-1.5 whitespace-nowrap text-xs" :class="isBad(item) ? 'text-red-600' : item.status === 'live' ? 'text-amber-600' : 'text-gray-500'">
                         <FontAwesomeIcon :icon="item.direction === 'incoming' ? 'fal fa-arrow-down' : 'fal fa-arrow-up'" transform="rotate-45" fixed-width :title="item.direction === 'incoming' ? ctrans('Called you') : ctrans('You called')" />
@@ -115,10 +124,10 @@ const duration = (seconds: number | null) => {
                     <span class="tabular-nums">{{ duration(item.duration_seconds) }}</span>
                 </template>
                 <template #cell(actions)="{ item }">
-                    <Button v-if="item.can_call_back" type="tertiary" size="xs" :label="ctrans('Call back')" :disabled="!!calls.active || calls.joining === item.conversation_ulid" @click="calls.start(item.conversation_ulid, 'voice')">
+                    <Button v-if="item.can_call_back" type="tertiary" size="xs" :label="ctrans('Call back')" :disabled="!!callStore.active || !!callStore.joining" @click="callBack(item)">
                         <template #icon><FontAwesomeIcon icon="fal fa-phone" class="text-green-600" fixed-width aria-hidden="true" /></template>
                     </Button>
-                    <p v-if="calls.error?.conversationUlid === item.conversation_ulid" class="mt-1 text-xs text-red-600">{{ calls.error?.text }}</p>
+                    <p v-if="calledBackRow === item.ulid && callStore.error?.conversationUlid === item.conversation_ulid" class="mt-1 text-xs text-red-600">{{ callStore.error?.text }}</p>
                 </template>
             </Table>
         </div>

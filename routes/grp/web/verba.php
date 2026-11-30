@@ -24,6 +24,7 @@ Route::name('staff.')->middleware('throttle:240,1')->group(function () {
     Route::get('/cache-key', \App\Actions\Chat\Staff\Json\GetStaffChatCacheKey::class)->name('cache_key');
     Route::post('/conversations', \App\Actions\Chat\Staff\StoreStaffConversation::class)->name('conversations.store');
     Route::get('/conversations/{staffConversation}/messages', \App\Actions\Chat\Staff\Json\GetStaffMessages::class)->name('conversations.messages.index');
+    Route::get('/conversations/{staffConversation}/search', \App\Actions\Chat\Staff\Json\SearchStaffConversationMessages::class)->middleware('throttle:120,1,verba-conversation-search')->name('conversations.search');
     Route::get('/conversations/{staffConversation}/files-links', \App\Actions\Chat\Staff\Json\GetStaffConversationFilesAndLinks::class)->name('conversations.files-links');
     Route::get('/conversations/{staffConversation}/stats', \App\Actions\Chat\Staff\Json\GetChatStats::class)->middleware('throttle:30,1,verba-stats')->name('conversations.stats');
     Route::post('/conversations/{staffConversation}/messages', \App\Actions\Chat\Staff\SendStaffMessage::class)->name('conversations.messages.store');
@@ -40,6 +41,8 @@ Route::name('staff.')->middleware('throttle:240,1')->group(function () {
     Route::post('/conversations/{staffConversation}/team-votes', \App\Actions\Chat\Staff\Team\Referendum\StoreStaffTeamReferendum::class)->name('conversations.team-votes.store');
     Route::post('/team-votes/{staffTeamReferendum}/options', \App\Actions\Chat\Staff\Team\Referendum\StoreStaffTeamReferendumOption::class)->name('team-votes.options.store');
     Route::post('/team-votes/{staffTeamReferendum}/vote', \App\Actions\Chat\Staff\Team\Referendum\CastStaffTeamReferendumVote::class)->name('team-votes.vote');
+    Route::post('/approvals/{verbaApproval}', \App\Actions\Chat\Staff\Assistant\DecideVerbaApproval::class)->middleware('throttle:30,1,verba-approval')->name('approvals.decide');
+    Route::post('/questions/{verbaQuestion}/share', \App\Actions\Chat\Staff\Assistant\ShareVerbaAnswer::class)->middleware('throttle:30,1,verba-answer-share')->name('questions.share');
     Route::post('/messages/{staffMessage}/reactions', \App\Actions\Chat\Staff\ToggleStaffMessageReaction::class)->name('messages.reactions.toggle');
     Route::post('/messages/{staffMessage}/voice/listened', \App\Actions\Chat\Staff\Voice\MarkStaffVoiceMessageListened::class)->name('messages.voice.listened');
     Route::post('/voice/transcribe', \App\Actions\Chat\Staff\Voice\TranscribeVoiceNote::class)->middleware('throttle:20,1,staff-voice-transcribe')->name('voice.transcribe');
@@ -68,6 +71,8 @@ Route::name('staff.')->middleware('throttle:240,1')->group(function () {
     Route::post('/settings/teams/{staffConversation}', \App\Actions\Chat\Staff\Team\UpdateStaffTeam::class)->name('settings.teams.update');
     Route::post('/conversations/{staffConversation}/help', \App\Actions\Chat\Staff\Help\GrantStaffHelp::class)->middleware('throttle:10,1,staff-help-grant')->name('conversations.help.store');
     Route::post('/help/{staffHelpGrant}/start', \App\Actions\Chat\Staff\Help\StartStaffHelp::class)->name('help.start');
+    Route::post('/help/{staffHelpGrant}/pulse', \App\Actions\Chat\Staff\Help\PulseStaffHelp::class)->middleware('throttle:300,1,staff-help-pulse')->name('help.pulse');
+    Route::patch('/help/{staffHelpGrant}/mode', \App\Actions\Chat\Staff\Help\UpdateStaffHelpMode::class)->middleware('throttle:30,1,staff-help-mode')->name('help.mode.update');
     Route::delete('/help/{staffHelpGrant}', \App\Actions\Chat\Staff\Help\EndStaffHelp::class)->name('help.destroy');
     Route::get('/help/{staffHelpGrant}', \App\Actions\Chat\Staff\Help\UI\ShowStaffHelpGrant::class)->name('help.show');
     Route::get('/calls/live', \App\Actions\Chat\Staff\Call\GetLiveStaffCalls::class)->name('calls.live');
@@ -120,6 +125,12 @@ Route::name('staff.')->middleware('throttle:240,1')->group(function () {
         Route::post('/messages/{staffMessage}/reminders', [\App\Actions\Chat\Staff\Scheduled\StoreStaffMessageReminder::class, 'inStaffMessage'])->name('messages.reminders.store');
     });
     Route::get('/scheduled', \App\Actions\Chat\Staff\Scheduled\GetStaffMessageSchedules::class)->name('scheduled.index');
+    Route::prefix('/message-records/{source}')->whereIn('source', ['verba', 'slack'])->name('message-records.')->group(function () {
+        Route::post('/links', \App\Actions\Chat\Staff\Records\GetStaffMessageLinks::class)->name('links');
+        Route::get('/{id}/draft', \App\Actions\Chat\Staff\Records\GetStaffMessageDraft::class)->whereNumber('id')->name('draft');
+        Route::post('/{id}/ticket', \App\Actions\Chat\Staff\Records\RaiseTicketFromStaffMessage::class)->whereNumber('id')->middleware('throttle:20,1,verba-message-ticket')->name('ticket.store');
+        Route::post('/{id}/ticket-comment', \App\Actions\Chat\Staff\Records\AddStaffMessageToTicket::class)->whereNumber('id')->middleware('throttle:20,1,verba-message-ticket')->name('ticket-comment.store');
+    });
     Route::get('/slack-channels', \App\Actions\Chat\Staff\Json\GetSlackPublicChannelDirectory::class)->name('slack.directory');
     Route::post('/slack-channels', \App\Actions\Chat\Staff\Slack\Write\StoreSlackPublicChannel::class)->middleware('throttle:10,1,slack-channel-create')->name('slack.channels.store');
     Route::patch('/slack/{slackChannel}/channel', \App\Actions\Chat\Staff\Slack\Write\UpdateSlackPublicChannel::class)->middleware('throttle:20,1,slack-channel-update')->name('slack.channels.update');

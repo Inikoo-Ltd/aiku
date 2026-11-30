@@ -10,6 +10,7 @@ namespace App\Actions\Chat\Staff\Call;
 
 use App\Events\StaffCallUpdated;
 use App\Models\Chat\StaffCall;
+use App\Models\Chat\StaffHelpGrant;
 use App\Models\SysAdmin\User;
 use Lorisleiva\Actions\ActionRequest;
 use Lorisleiva\Actions\Concerns\AsAction;
@@ -31,6 +32,8 @@ class LeaveStaffCall
             ->where('user_id', $user->id)
             ->whereNull('left_at')
             ->update(['left_at' => now(), 'updated_at' => now()]);
+
+        StaffHelpGrant::endForCall($call, $user);
 
         $call->refresh();
         if ($call->ended_at === null) {

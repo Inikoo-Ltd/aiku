@@ -412,7 +412,7 @@ class GetGroupNavigation
                         ],
                     ],
                     [
-                        'label'   => 'V·Ds',
+                        'label'   => 'Verbs (DMs)',
                         'tooltip' => __('Verba directs: direct messages and group chats'),
                         'icon'    => ['fal', 'fa-comments'],
                         'root'    => 'grp.chat.staff.index',
