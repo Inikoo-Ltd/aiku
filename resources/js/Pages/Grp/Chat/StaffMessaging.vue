@@ -30,6 +30,7 @@ import DeskJumpDialog, { type DeskJumpTarget } from "@/Components/Messaging/Desk
 import NewVerbrationDialog from "@/Components/Messaging/NewVerbrationDialog.vue"
 import SlackChannelDirectoryDialog from "@/Components/Messaging/Slack/SlackChannelDirectoryDialog.vue"
 import VerbaHome from "@/Components/Messaging/VerbaHome.vue"
+import LoadingIcon from "@/Components/Utils/LoadingIcon.vue"
 import VerbaJoinCard from "@/Components/Messaging/VerbaJoinCard.vue"
 import { isVerbaPhoneSearchOpen } from "@/Composables/useVerbaPhone"
 import { useVerbaJoin } from "@/Composables/useVerbaJoin"
@@ -450,6 +451,10 @@ watch([() => (showSlackChannel.value ? props.slack_channel?.id : null), selected
 }, { immediate: true })
 const isFeed = computed(() => currentRouteName.value === "grp.chat.staff.feed")
 const { slackJoin, mustJoin } = useVerbaJoin()
+const CHATS_OPEN_WITHOUT_JOINING = ["DeliveryNote", "Order", "PickingSession"]
+const isOpenWithoutJoining = computed(() => !isFeed.value && CHATS_OPEN_WITHOUT_JOINING.includes(selectedConversation.value?.context_type ?? ""))
+const isChatListChecked = ref(false)
+const isSelectedChatLoading = computed(() => !isFeed.value && !!selectedUlid.value && !selectedConversation.value && !isChatListChecked.value)
 const homeTab = computed(() => (isChannelsTab.value ? "desks" : "directs"))
 const isNothingSelected = computed(() => !selectedUlid.value && !showSlackChannel.value)
 const homeRoute = computed(() => route(isGroupsRoute.value ? "grp.chat.staff.groups.index" : isChannelsTab.value ? "grp.chat.staff.slack.index" : "grp.chat.staff.index"))
@@ -554,7 +559,7 @@ onMounted(async () => {
         footerObserver.observe(footer)
     }
     window.Echo?.connector?.pusher?.connection?.bind("state_change", onSlackConnectionState)
-    await store.fetchConversations()
+    await store.fetchConversations().finally(() => { isChatListChecked.value = true })
 
     if (selectedUlid.value) {
         store.fullViewUlid = selectedUlid.value
@@ -965,7 +970,10 @@ onUnmounted(() => {
         </button>
 
         <div class="flex-1 h-full min-w-0 border-t border-gray-200" :class="mustJoin || isFeed || selectedUlid || showSlackChannel || isPhoneSearchOpen ? 'flex' : 'hidden md:flex'">
-            <VerbaJoinCard v-if="mustJoin && slackJoin" :join="slackJoin" />
+            <template v-if="mustJoin && slackJoin && !isOpenWithoutJoining">
+                <div v-if="isSelectedChatLoading" class="flex w-full items-center justify-center text-gray-400"><LoadingIcon /></div>
+                <VerbaJoinCard v-else :join="slackJoin" />
+            </template>
             <VerbaHome v-else-if="isFeed" @new-verb="isJumpOpen = true" @new-verbration="isNewVerbrationOpen = true" />
             <MessagingConversation
                 v-else-if="selectedConversation"
