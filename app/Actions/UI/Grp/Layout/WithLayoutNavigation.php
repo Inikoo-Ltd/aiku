@@ -9,6 +9,7 @@
 namespace App\Actions\UI\Grp\Layout;
 
 use App\Actions\Accounting\EInvoice\UI\IndexCustomersMissingPeppolId;
+use App\Actions\Accounting\EInvoice\UI\ShowCompanyDetailsRequests;
 use App\Enums\SysAdmin\Organisation\OrganisationTypeEnum;
 use App\Models\Inventory\Warehouse;
 use App\Models\SysAdmin\Organisation;
@@ -207,6 +208,15 @@ trait WithLayoutNavigation
                             'root'  => 'grp.org.accounting.customers_missing_peppol_id.',
                             'route' => [
                                 'name'       => 'grp.org.accounting.customers_missing_peppol_id.index',
+                                'parameters' => [$organisation->slug],
+                            ]
+                        ]] : []),
+                        ...(ShowCompanyDetailsRequests::appliesTo($organisation) ? [[
+                            'label' => __('Company details requests'),
+                            'icon'  => ['fal', 'fa-envelope-open-text'],
+                            'root'  => 'grp.org.accounting.company_details_requests.',
+                            'route' => [
+                                'name'       => 'grp.org.accounting.company_details_requests.index',
                                 'parameters' => [$organisation->slug],
                             ]
                         ]] : []),

@@ -974,15 +974,65 @@ test('every request to the company details link is recorded with how it ended, w
         ->and($log->data['input'])->toBe(['ico' => '12345678'])
         ->and($log->data['messages'])->toBe(['ico' => ['Nie je v registri']]);
 
+    $toLogin = fn (Throwable $exception) => redirect('app/login')->withException($exception);
+    expect($visit('GET', $toLogin(new Illuminate\Routing\Exceptions\InvalidSignatureException()))->reason)->toBe('link_changed')
+        ->and($visit('GET', $toLogin(new Symfony\Component\HttpKernel\Exception\NotFoundHttpException()))->reason)->toBe('not_found')
+        ->and($visit('POST', $toLogin(new RuntimeException('hidden')))->only(['event', 'reason']))->toBe(['event' => 'error', 'reason' => 'http_500'])
+        ->and($logs()->latest('id')->first()->data['exception'])->toBe('RuntimeException: hidden');
+
     $crashed = response('crash', 500)->withException(new RuntimeException('boom'));
     expect($visit('POST', $crashed, ['company_details_outcome' => 'saved'])->data['exception'])->toBe('RuntimeException: boom')
-        ->and($logs()->count())->toBe(9)
+        ->and($logs()->count())->toBe(12)
         ->and($logs()->get()->toJson())->not->toContain('secret-signature');
 
     $visit('GET', response('no', 403), [], [], 2147483000);
     $visit('GET', response('no', 403), [], [], '99999999999999999999');
-    expect($logs()->count())->toBe(9);
+    expect($logs()->count())->toBe(12);
     $logs()->delete();
+});
+
+test('the company details requests page counts each customer once from their latest email and lists everything recorded', function () {
+    $originalSettings = $this->organisation->settings;
+    $logs = fn () => \App\Models\CRM\CustomerCompanyDetailsLog::where('customer_id', $this->customer->id);
+    $logs()->delete();
+    $record = fn (string $event, int $hoursAgo, array $more = []) => \App\Models\CRM\CustomerCompanyDetailsLog::create(['customer_id' => $this->customer->id, 'event' => $event, 'created_at' => now()->subHours($hoursAgo), ...$more]);
+    $totals = fn () => \App\Actions\Accounting\EInvoice\UI\ShowCompanyDetailsRequests::summary($this->organisation)['totals'];
+
+    $before = $totals();
+    $change = fn () => collect($totals())->map(fn (int $total, string $step) => $total - $before[$step])->filter()->all();
+    $record('email_sent', 500);
+    $record('saved', 499);
+    $record('email_sent', 50);
+    expect($change())->toBe(['sent' => 1]);
+
+    $record('page_opened', 40);
+    $record('save_refused', 39, ['reason' => 'ico_not_in_register', 'data' => ['input' => ['ico' => '12345678'], 'messages' => ['ico' => ['Nie je v registri']]]]);
+    expect($change())->toBe(['sent' => 1, 'visited' => 1, 'stuck' => 1]);
+
+    $record('saved', 38, ['data' => ['changes' => ['peppol_dic' => '2021344160']]]);
+    expect($change())->toBe(['sent' => 1, 'visited' => 1, 'saved' => 1]);
+
+    $this->withoutVite();
+    config(['inertia.pages.paths' => [resource_path('js/Pages/Grp')]]);
+    [, $user] = createShop();
+    $this->actingAs($user);
+    $page = fn (array $query = []) => $this->get(route('grp.org.accounting.company_details_requests.index', [$this->organisation->slug, ...$query]));
+    $this->organisation->update(['settings' => array_merge($originalSettings ?? [], ['e_invoicing' => ['countries' => []]])]);
+    $page()->assertNotFound();
+
+    $this->organisation->update(['settings' => array_merge($originalSettings ?? [], ['e_invoicing' => ['countries' => ['SK']]])]);
+    $page()->assertOk()->assertInertia(fn (Inertia\Testing\AssertableInertia $inertia) => $inertia
+        ->component('Org/Accounting/CompanyDetailsRequests')
+        ->where('data.data.0.changes.peppol_dic', '2021344160')
+        ->where('data.data.1.reason_label', 'IČO is not in the register')
+        ->where('data.data.1.messages', ['Nie je v registri'])
+        ->has('summary.waves', 1));
+    $page(['show' => 'problems'])->assertOk()->assertInertia(fn (Inertia\Testing\AssertableInertia $inertia) => $inertia
+        ->where('onlyProblems', true)
+        ->where('data.data', fn ($rows) => collect($rows)->pluck('event')->unique()->all() === ['save_refused']));
+
+    $logs()->delete();
+    $this->organisation->update(['settings' => $originalSettings]);
 });
 
 test('the company details link sends only the customer\'s own logged-in account user to the full account page', function () {
