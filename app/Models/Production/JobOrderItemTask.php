@@ -138,14 +138,17 @@ class JobOrderItemTask extends Model
         return $this->recipeStep !== null;
     }
 
-    public function setRequiredQuantity(float $quantity): self
+    /**
+     * @param  bool  $givesBack  whether a shared step asking for less hands back what it was given past that
+     */
+    public function setRequiredQuantity(float $quantity, bool $givesBack = true): self
     {
         $this->update(['quantity_required' => $quantity]);
         $task = CalculateJobOrderItemTaskQuantities::run($this);
         if (!ShareMixPool::poolKey($task)) {
             return $task;
         }
-        ShareMixPool::make()->settle($task);
+        ShareMixPool::make()->settle($task, $givesBack);
 
         return $task->refresh();
     }

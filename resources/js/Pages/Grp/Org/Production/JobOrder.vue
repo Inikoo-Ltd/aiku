@@ -137,7 +137,7 @@ const props = defineProps<{
         employee_id: number | null
         artisan: string | null
         proposed_artisan: { id: number, name: string } | null
-        overproductions: { step: string, artefact_code: string, quantity: number, pack_size?: number | null, made_by: string, manager: string, method: 'qr' | 'pin', at: string }[]
+        overproductions: { step: string, artefact_code: string, quantity: number, authorised_quantity?: number, pack_size?: number | null, made_by: string, manager: string, method: 'qr' | 'pin', at: string }[]
         corrections: { step: string, artefact_code: string, pack_size: number | null, from: number, to: number, by: string | null, at: string, from_step?: string, from_artefact_code?: string, from_job?: string, to_job?: string, line_from?: number, line_to?: number, reason?: string | null }[]
         non_productive: { activity: string, hours: number, pay: string | null }[]
         raw_material_batches?: { artefact_code: string | null, step: string, code: string, name: string, batch_code: string | null, expiry_date: string | null, artisan: string | null, recorded_at: string }[]
@@ -574,7 +574,7 @@ function receiveIntoStock() {
             <div class="font-semibold text-amber-800 mb-1">{{ ctrans('Overproduction') }}</div>
             <div v-for="(entry, index) in job_order.overproductions" :key="index">
                 {{ ctrans('+:quantity :code on :step by :maker, authorised by :manager via :method', {
-                    quantity: entry.pack_size ? ctrans(':packs packs of :size (:pieces) of', { packs: entry.quantity, size: entry.pack_size, pieces: Math.round(entry.quantity * entry.pack_size) }) : entry.quantity,
+                    quantity: entry.pack_size ? ctrans(':packs packs of :size (:pieces) of', { packs: entry.authorised_quantity ?? entry.quantity, size: entry.pack_size, pieces: Math.round((entry.authorised_quantity ?? entry.quantity) * entry.pack_size) }) : entry.authorised_quantity ?? entry.quantity,
                     code: entry.artefact_code,
                     step: entry.step,
                     maker: entry.made_by,

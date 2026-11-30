@@ -366,7 +366,7 @@ class CorrectManufactureTaskSessionQuantity extends OrgAction
         $takenOff = $authorised->pluck('taken_off_lines')->filter()->first() ?? [];
 
         $data['overproductions'] = collect($data['overproductions'])
-            ->map(fn (array $entry) => ($entry['session_id'] ?? null) == $session->id ? array_merge($entry, ['quantity' => $extraLeft]) : $entry)
+            ->map(fn (array $entry) => ($entry['session_id'] ?? null) == $session->id ? array_merge(Arr::except($entry, 'authorised_quantity'), ['quantity' => $extraLeft]) : $entry)
             ->reject(fn (array $entry) => ($entry['session_id'] ?? null) == $session->id && $extraLeft <= 0)
             ->values()
             ->all();

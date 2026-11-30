@@ -135,7 +135,7 @@ other: recipe changes and trial runs. It ends one of three ways:
   `data.recipe_history`. The branch ends **merged**, terminal like cancelled, under the
   room's Merged back tab. Open job orders of the original follow the new recipe the same
   way they follow any recipe edit (pay targets and raw materials are read from the live
-  recipe): steps with work recorded keep their count, and whoever merges sees which job
+  recipe): what was recorded stays as it was entered, and whoever merges sees which job
   orders change and confirms first.
 - **Launch as its own product** (a new scent or size): the normal Launch, with its own SKO,
   never the original's.
