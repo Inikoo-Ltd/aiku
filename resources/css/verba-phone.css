@@ -515,4 +515,49 @@
     html.verba-phone .verba-head-tabs [role="tab"] {
         padding-inline: 0.375rem;
     }
+
+    html.verba-phone:has(.desk-palette),
+    html.verba-phone:has(.desk-palette) body {
+        height: 100%;
+        overflow: hidden !important;
+        overscroll-behavior: none;
+    }
+
+    html.verba-phone:has(.desk-palette) #grp_app {
+        display: flex;
+        flex-direction: column;
+        height: var(--verba-height, 100dvh);
+        min-height: 0;
+        overflow: hidden;
+        transition: none;
+    }
+
+    html.verba-phone #grp_app > main:has(.desk-palette) {
+        flex: 1 1 0;
+        height: auto;
+        min-height: 0;
+    }
+
+    html.verba-phone #grp_app > main > .desk-palette {
+        flex: 1 1 0;
+        height: auto;
+        min-height: 0;
+        background: var(--vx-head-bg, #ffffff);
+    }
+
+    html.verba-phone.verba-keyboard .desk-palette {
+        padding-bottom: 0 !important;
+    }
+
+    html.verba-phone .desk-palette .verba-composer {
+        padding-bottom: 0.5rem !important;
+    }
+
+    html.verba-phone.verba-nav:has(.desk-palette) body {
+        background: var(--vx-head-bg, #ffffff);
+    }
+
+    html.verba-phone.verba-nav-shown:has(.desk-palette) body {
+        background: var(--vx-sidebar, #3f0e40);
+    }
 }
