@@ -158,6 +158,7 @@ const props = defineProps < {
     agent_receiving?: InstanceType<typeof AgentPurchaseOrderGoodsReceipts>["$props"]["receiving"] | null
     baby_split?: { purchase_order_id: number } | null
     compliance?: object
+    price_requests?: InstanceType<typeof TablePurchaseOrderTransactions>["$props"]["priceRequests"]
     compliance_summary?: InstanceType<typeof TablePurchaseOrderComplianceDocuments>["$props"]["compliance"]
     compliance_checklist?: ComplianceChecklist | null
     payments?: PurchaseOrderPaymentsData | null
@@ -1858,6 +1859,7 @@ const handleTabUpdate = (tabSlug: string) => useTabChange(tabSlug, currentTab)
 			:storeRoute="currentTab === 'notes' && note_form?.can_write !== false ? note_store_route : undefined"
 			:agreement="currentTab === 'notes' ? note_form : undefined"
 			:compliance="currentTab === 'compliance' ? compliance_summary : undefined"
+			:priceRequests="currentTab === 'items' ? price_requests : undefined"
 			:detachRoute="attachmentRoutes.detachRoute"
 			v-bind="isOrderingLevelTab ? {
 				level: currentLevel,

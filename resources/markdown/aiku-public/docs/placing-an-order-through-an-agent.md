@@ -1,7 +1,7 @@
 ---
 title: Placing an order through an agent
 summary: For buyers - how to place a purchase order with a supplier you buy from through an agent, send it to the agent, and follow it through to the stock delivery.
-date: 2026-11-05
+date: 2026-11-30
 tags: procurement, purchase orders, agents
 category: procurement
 help_routes: grp.org.procurement.org_agents
@@ -31,7 +31,7 @@ When the agent ships, one stock delivery can carry the orders of several of its 
 
 ## When the supplier changes a price
 
-Before confirming a submitted order, the agent may hear that the supplier wants a new price for a product. The agent records it on that line, with the new price and an optional note, and you are notified. The line shows an amber box with the price the supplier asks and the price it replaces.
+Before confirming a submitted order, the agent may hear that the supplier wants a new price for a product. The agent records it on that line, with the new price and an optional note, and you are notified. You get one notice per order: it comes when the agent has asked nothing more on that order for 15 minutes and lists every price still waiting for your answer. The requests show on the order straight away. The line shows an amber box with the price the supplier asks and the price it replaces.
 
 Answer on the line with one of three buttons:
 
@@ -40,6 +40,8 @@ Answer on the line with one of three buttons:
 - **Set another price**: you type the price you agree to, and the line takes it.
 
 Tick **Also update supplier price** on the line before answering to make the price you choose the supplier product's price as well. The agent cannot confirm the order while a price question is unanswered: **Confirm** stays grey and says how many lines are waiting. The agent is notified of your answer.
+
+When two or more prices wait on the same order, **Answer new prices** appears above the items, with the number waiting. It lists all of them with the current price, the requested price and the change, whatever page of the table they are on. Tick the ones you agree on, then accept the new prices or keep the old ones. **Also update supplier price when I accept** starts ticked if you may change supplier prices. Selling prices do not change. A product already shipped can only keep its price. The agent who asked gets one notice for the prices you answer together.
 
 ## When the agent asks for another quantity
 

@@ -1,8 +1,8 @@
 ---
 title: Hacer un pedido a través de un agente
 summary: Para compradores - cómo hacer una orden de compra a un proveedor al que compras a través de un agente, mandársela al agente y seguirla hasta la entrega de stock.
-date: 2026-11-05
-source_date: 2026-11-05
+date: 2026-11-30
+source_date: 2026-11-30
 tags: procurement, purchase orders, agents
 category: procurement
 ---
@@ -31,7 +31,7 @@ Cuando el agente envía, una sola entrega de stock puede llevar los pedidos de v
 
 ## Cuando el proveedor cambia un precio
 
-Antes de confirmar un pedido enviado, el agente puede enterarse de que el proveedor quiere un precio nuevo para un producto. El agente lo registra en esa línea, con el precio nuevo y una nota opcional, y recibes una notificación. La línea muestra un recuadro ámbar con el precio que pide el proveedor y el precio al que sustituye.
+Antes de confirmar un pedido enviado, el agente puede enterarse de que el proveedor quiere un precio nuevo para un producto. El agente lo registra en esa línea, con el precio nuevo y una nota opcional, y recibes una notificación. Recibes un solo aviso por pedido: llega cuando el agente lleva 15 minutos sin pedir nada más en ese pedido e indica todos los precios que aún esperan tu respuesta. Las solicitudes aparecen en el pedido al momento. La línea muestra un recuadro ámbar con el precio que pide el proveedor y el precio al que sustituye.
 
 Responde en la línea con uno de tres botones:
 
@@ -40,6 +40,8 @@ Responde en la línea con uno de tres botones:
 - **Set another price**: escribes el precio con el que estás de acuerdo y la línea lo toma.
 
 Marca **Also update supplier price** en la línea antes de responder para que el precio que elijas pase a ser también el precio del producto del proveedor. El agente no puede confirmar el pedido mientras haya una pregunta de precio sin responder: **Confirm** queda en gris e indica cuántas líneas están esperando. El agente recibe una notificación con tu respuesta.
+
+Cuando dos o más precios esperan en el mismo pedido, encima de los productos aparece **Answer new prices**, con el número de precios en espera. Muestra todos con el precio actual, el precio pedido y el cambio, estén en la página de la tabla que estén. Marca los que quieras y acepta los precios nuevos o mantén los anteriores. **Also update supplier price when I accept** aparece marcado si puedes cambiar los precios de proveedor. Los precios de venta no cambian. Un producto ya enviado solo puede mantener su precio. El agente que los pidió recibe un solo aviso por los precios que respondes juntos.
 
 ## Cuando el agente pide otra cantidad
 

@@ -4032,8 +4032,8 @@ test('the agent asks the organisation about a new supplier price and confirms on
         ->and($line->price_queried_by_id)->toBe($agentUser->id);
     \Illuminate\Support\Facades\Notification::assertSentTo(
         $admin,
-        \App\Notifications\PurchaseOrderStageChangedByAgentNotification::class,
-        fn ($notification) => $notification->purchaseOrder->is($order) && str_contains($notification->change, $line->supplierProduct->code)
+        \App\Notifications\PurchaseOrderPricesAskedByAgentNotification::class,
+        fn ($notification) => $notification->purchaseOrder->is($order) && str_contains($notification->title(), $line->supplierProduct->code)
     );
 
     $this->patch($confirmRoute)->assertSessionHasErrors('price_change');
@@ -4096,6 +4096,115 @@ test('the agent asks the organisation about a new supplier price and confirms on
     actingAs($agentUser);
     $this->post($askRoute, ['unit_cost' => $oldUnitCost + 6])->assertSessionHasNoErrors();
     expect($line->refresh()->price_query_state)->toBe(PurchaseOrderTransactionPriceQueryStateEnum::PENDING);
+    actingAs($this->adminGuest->getUser());
+});
+
+test('the buyer gets one notice for the prices an agent asks on an order and answers several at once (HELP-5030)', function () {
+    \Illuminate\Support\Facades\Notification::fake();
+    $orgAgent = createFreshOrgAgent($this);
+    $buyer    = User::factory()->create(['group_id' => $this->group->id, 'status' => true]);
+    $buyerPermissions = ["procurement.{$this->organisation->id}.view", "procurement.{$this->organisation->id}.edit"];
+    actingAsUserWithOnlyPermissions($buyer, [...$buyerPermissions, 'supply-chain.edit']);
+    [$order, $otherOrder] = collect(createAgentPurchaseOrders($this, $orgAgent, 2))
+        ->map(fn (PurchaseOrder $order) => UpdatePurchaseOrderStateToSubmitted::make()->action($order->refresh())->refresh())
+        ->all();
+    $order->updateQuietly(['buyer_id' => $buyer->id]);
+    $agentUser = agentOrganisationAdmin($orgAgent->agent->organisation, 'agent-prices-'.Str::lower(Str::random(6)));
+
+    $line  = $order->purchaseOrderTransactions()->firstOrFail();
+    $lines = collect([$line, ...collect(range(1, 2))->map(fn () => tap($line->replicate(['source_id']))->saveQuietly())]);
+    $lines->each(fn ($line) => $line->updateQuietly(['unit_cost' => 100, 'currency_id' => $line->supplierProduct->currency_id]));
+    $otherLine = $otherOrder->purchaseOrderTransactions()->firstOrFail();
+    $otherLine->updateQuietly(['unit_cost' => 100]);
+
+    \Illuminate\Support\Facades\Queue::fake();
+    $this->travelTo(now()->startOfSecond());
+    $notice = fn () => \Illuminate\Support\Facades\Notification::sent($buyer, \App\Notifications\PurchaseOrderPricesAskedByAgentNotification::class);
+    $job    = \App\Actions\Procurement\PurchaseOrder\NotifyBuyerOfAgentPriceRequests::class;
+    $ask    = function ($line, float $unitCost) use ($order, $agentUser) {
+        actingAs($agentUser);
+        $this->post(route('grp.models.purchase-order.transaction.price_change.ask', [$order->id, $line->id]), ['unit_cost' => $unitCost])->assertSessionHasNoErrors();
+    };
+    $queued = [];
+    foreach ($lines as $index => $askedLine) {
+        $ask($askedLine, 110 + $index);
+        $this->travel(5)->minutes();
+    }
+    $job::assertPushed(3, function ($action, array $parameters, $decorator) use (&$queued) {
+        $queued[$parameters[1]] = $parameters;
+
+        return $decorator->delay !== null;
+    });
+    $queued = array_values($queued);
+    expect($queued)->toHaveCount(3)
+        ->and($notice())->toHaveCount(0)
+        ->and(collect($queued)->pluck(2)->unique())->toHaveCount(1);
+
+    foreach ($queued as $parameters) {
+        $job::make()->handle(...$parameters);
+    }
+    expect($notice())->toHaveCount(1);
+    $notification = $notice()->first();
+    expect($notification->transactions->pluck('id')->all())->toBe($lines->pluck('id')->all())
+        ->and($notification->title())->toContain($order->reference)->toContain('3')
+        ->and((string) $notification->toMail($buyer)->render())->toContain('110 ')->toContain('112 ');
+
+    $this->travel(1)->hours();
+    $ask($lines[0], 120);
+    $job::assertPushed(4, function ($action, array $parameters) use (&$lastQueued) {
+        $lastQueued = $parameters;
+
+        return true;
+    });
+    $job::make()->handle(...$lastQueued);
+    expect($notice())->toHaveCount(2)
+        ->and($notice()->last()->transactions->pluck('id')->all())->toBe([$lines[0]->id]);
+
+    $indexRoute  = route('grp.models.purchase-order.transaction.price_requests.index', $order->id);
+    $answerRoute = route('grp.models.purchase-order.transaction.price_requests.answer', $order->id);
+    $answer      = fn (string $answer, array $prices, array $extra = []) => $this->patch($answerRoute, [
+        'answer'       => $answer,
+        'transactions' => collect($prices)->map(fn ($unitCost, $id) => ['id' => $id, 'unit_cost' => $unitCost])->values()->all(),
+        ...$extra,
+    ]);
+
+    $pageProp = fn (string $url) => $this->get($url)->assertOk()->viewData('page')['props']['price_requests'];
+    $buyerUrl = route('grp.org.procurement.purchase_orders.show', [$order->organisation->slug, $order->slug]);
+
+    actingAs($agentUser);
+    expect($pageProp(route('grp.org.agent.purchase_orders.show', [$orgAgent->agent->organisation->slug, $order->slug])))->toBeNull();
+    $this->getJson($indexRoute)->assertForbidden();
+    $answer('accepted', [$lines[0]->id => 120])->assertForbidden();
+
+    actingAsUserWithOnlyPermissions($buyer, $buyerPermissions);
+    expect($pageProp($buyerUrl)['count'])->toBe(3);
+    expect(collect($this->getJson($indexRoute)->assertOk()->json())->pluck('new_unit_cost', 'id')->all())
+        ->toEqual([$lines[0]->id => 120, $lines[1]->id => 111, $lines[2]->id => 112]);
+    $answer('accepted', [$lines[0]->id => 120], ['update_supplier_cost' => true])->assertSessionHasErrors('update_supplier_cost');
+    $answer('accepted', [$lines[0]->id => 110, $lines[1]->id => 111])->assertSessionHasErrors('transactions');
+    $answer('accepted', [$lines[0]->id => 120, $otherLine->id => 100])->assertSessionHasErrors('transactions');
+    expect($lines[0]->refresh()->price_query_state)->toBe(PurchaseOrderTransactionPriceQueryStateEnum::PENDING)
+        ->and((float) $lines[0]->unit_cost)->toEqual(100.0);
+
+    actingAsUserWithOnlyPermissions($buyer, [...$buyerPermissions, 'supply-chain.edit']);
+    $answer('accepted', [$lines[0]->id => 120, $lines[1]->id => 111], ['update_supplier_cost' => true])->assertSessionHasNoErrors();
+    expect((float) $lines[0]->refresh()->unit_cost)->toEqual(120.0)
+        ->and((float) $lines[1]->refresh()->unit_cost)->toEqual(111.0)
+        ->and($lines[1]->price_query_state)->toBe(PurchaseOrderTransactionPriceQueryStateEnum::ACCEPTED)
+        ->and((float) $line->supplierProduct->refresh()->cost)->toEqual(111.0)
+        ->and($lines[2]->refresh()->price_query_state)->toBe(PurchaseOrderTransactionPriceQueryStateEnum::PENDING);
+    \Illuminate\Support\Facades\Notification::assertSentToTimes($agentUser, \App\Notifications\PurchaseOrderPriceChangesAnsweredNotification::class, 1);
+    \Illuminate\Support\Facades\Notification::assertNotSentTo($agentUser, \App\Notifications\PurchaseOrderPriceChangeAnsweredNotification::class);
+
+    expect($pageProp($buyerUrl))->toBeNull();
+    $answer('rejected', [$lines[2]->id => 112])->assertSessionHasNoErrors();
+    expect((float) $lines[2]->refresh()->unit_cost)->toEqual(100.0)
+        ->and($lines[2]->price_query_state)->toBe(PurchaseOrderTransactionPriceQueryStateEnum::REJECTED);
+    \Illuminate\Support\Facades\Notification::assertSentToTimes($agentUser, \App\Notifications\PurchaseOrderPriceChangeAnsweredNotification::class, 1);
+
+    $this->travelBack();
+    $lines->slice(1)->each->forceDelete();
+    $lines->take(1)->each(fn ($line) => $line->updateQuietly(['price_query_state' => null, 'price_query_unit_cost' => null, 'price_queried_at' => null, 'price_query_answered_at' => null]));
     actingAs($this->adminGuest->getUser());
 });
 

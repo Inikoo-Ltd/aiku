@@ -41,6 +41,7 @@ use App\Actions\Procurement\PurchaseOrder\RemindPurchaseOrderBalancePayment;
 use App\Actions\Procurement\PurchaseOrder\ResolvePurchaseOrderDeliveryAddress;
 use App\Actions\Procurement\PurchaseOrder\Traits\WithPurchaseOrderWeightAndVolume;
 use App\Actions\Procurement\PurchaseOrder\ChangePurchaseOrderSupplier;
+use App\Actions\Procurement\PurchaseOrderTransaction\GetPurchaseOrderPriceRequests;
 use App\Actions\Procurement\PurchaseOrderTransaction\MovePurchaseOrderTransactionToSupplier;
 use App\Actions\Procurement\PurchaseOrderTransaction\SplitPurchaseOrderTransactionsToBabyPurchaseOrder;
 use App\Actions\Procurement\PurchaseOrderTransaction\UI\IndexPurchaseOrderTransactions;
@@ -503,6 +504,8 @@ class ShowPurchaseOrder extends OrgAction
                         'parameters' => ['purchaseOrder' => $purchaseOrder->id],
                     ],
                 ],
+                'price_requests' => fn () => $this->priceRequests($purchaseOrder, $request->user()),
+
                 'attachmentScopes' => PurchaseOrderAttachmentScopeEnum::options(),
                 'supplier_proformas' => in_array($purchaseOrder->parent_type, ['OrgAgent', 'OrgSupplier']) ? $this->supplierProformas($purchaseOrder) : null,
 
@@ -534,6 +537,33 @@ class ShowPurchaseOrder extends OrgAction
     /**
      * The buyer changes where the goods go until they are handed over to the carrier.
      */
+    /**
+     * Several new prices waiting on the order can be answered together by whoever edits the buying organisation's procurement.
+     */
+    private function priceRequests(PurchaseOrder $purchaseOrder, User $user): ?array
+    {
+        if ($this->isAgentViewingOwnOrder($purchaseOrder)
+            || !in_array($purchaseOrder->state, PurchaseOrderStateEnum::open(), true)
+            || !$user->authTo("procurement.$purchaseOrder->organisation_id.edit")) {
+            return null;
+        }
+
+        $count = GetPurchaseOrderPriceRequests::waitingQuery($purchaseOrder)->count();
+
+        return $count < 2 ? null : [
+            'count'       => $count,
+            'indexRoute'  => [
+                'name'       => 'grp.models.purchase-order.transaction.price_requests.index',
+                'parameters' => ['purchaseOrder' => $purchaseOrder->id],
+            ],
+            'answerRoute' => [
+                'name'       => 'grp.models.purchase-order.transaction.price_requests.answer',
+                'parameters' => ['purchaseOrder' => $purchaseOrder->id],
+                'method'     => 'patch',
+            ],
+        ];
+    }
+
     private function canChangeDeliveryAddress(PurchaseOrder $purchaseOrder, ActionRequest $request): bool
     {
         return UpdatePurchaseOrder::isDeliveryAddressChangeable($purchaseOrder)
