@@ -3002,6 +3002,137 @@ test('only group admins themselves let somebody read payments out one by one, an
     expect($target->refresh()->itemisedBankOutgoingOrganisationIds())->toBe([]);
 });
 
+test('read only logins see payees as numbers, whatever the category, and money received in full; the payment is found on screen by its id', function () {
+    $group = $this->organisation->group;
+    $line  = fn (string $id, string $payee, BankTransactionDirectionEnum $direction, string $type = 'TRANSFER') => BankTransaction::create([
+        'group_id'                => $group->id,
+        'organisation_id'         => $this->organisation->id,
+        'bank_connection_id'      => bankMatchingConnection($this->organisation)->id,
+        'provider_transaction_id' => 'masked-'.$id,
+        'provider_type'           => $type,
+        'direction'               => $direction,
+        'amount'                  => $direction === BankTransactionDirectionEnum::OUT ? -4321 : 4321,
+        'currency_id'             => $group->currency_id,
+        'status'                  => BankTransactionStatusEnum::BOOKED,
+        'counterparty_name'       => $payee,
+        'counterparty_account'    => "account of $payee",
+        'reference'               => "pay for $payee",
+        'description'             => "pay for $payee",
+        'data'                    => ['raw' => $payee],
+        'booked_at'               => now()->subDay(),
+    ]);
+    $wage      = $line('1', 'Potoroo Wage Earner', BankTransactionDirectionEnum::OUT);
+    $sameWage  = $line('2', 'POTOROO wage earner', BankTransactionDirectionEnum::OUT);
+    $waiting   = $line('3', 'Bettong Wage Earner', BankTransactionDirectionEnum::OUT);
+    $noKey     = $line('4', 'Kowari Wage Earner', BankTransactionDirectionEnum::OUT, 'BALANCE_ADJUSTMENT');
+    $customer  = $line('5', 'Echidna Paying Customer', BankTransactionDirectionEnum::IN);
+    $this->artisan('bank-transactions:classify-outgoing')->assertExitCode(0);
+    \App\Models\Accounting\BankPayee::create(['group_id' => $group->id, 'key' => $wage->refresh()->payee_key, 'name' => 'Potoroo Wage Earner', 'category' => 'staff', 'source' => 'person']);
+    $this->artisan('bank-transactions:classify-outgoing')->assertExitCode(0);
+
+    $login = 'bank_masked_'.uniqid();
+    config()->set('mcp.sql_read_only_user', $login);
+    \Illuminate\Support\Facades\DB::statement("CREATE ROLE $login NOLOGIN");
+    \Illuminate\Support\Facades\DB::statement("GRANT SELECT ON ALL TABLES IN SCHEMA public TO $login");
+
+    try {
+        \App\Actions\SysAdmin\McpSql\SyncMcpSqlRoles::run();
+
+        $as = fn (string $sql) => \Illuminate\Support\Facades\DB::transaction(function () use ($login, $sql) {
+            \Illuminate\Support\Facades\DB::statement("SET LOCAL ROLE $login");
+            $rows = \Illuminate\Support\Facades\DB::select($sql);
+            \Illuminate\Support\Facades\DB::statement('RESET ROLE');
+
+            return collect($rows);
+        });
+
+        $rows = $as('select * from bank_transactions_masked where id in ('.implode(',', [$wage->id, $sameWage->id, $waiting->id, $noKey->id, $customer->id]).')')->keyBy('id');
+
+        expect($rows)->toHaveCount(5)
+            ->and($rows[$wage->id]->counterparty)->toMatch('/^Employee \d{9}$/')
+            ->and($rows[$sameWage->id]->counterparty)->toBe($rows[$wage->id]->counterparty)
+            ->and($rows[$waiting->id]->counterparty)->toMatch('/^Payee \d{9}$/')
+            ->and($rows[$noKey->id]->counterparty)->toBe('Payee')
+            ->and((float) $rows[$wage->id]->amount)->toBe(-4321.0)
+            ->and($rows[$wage->id]->out_category)->toBe('staff')
+            ->and(strtolower(json_encode($rows->except($customer->id))))->not->toContain('wage earner')
+            ->and(strtolower(json_encode($rows->except($customer->id))))->not->toContain('masked-')
+            ->and($rows[$customer->id]->counterparty)->toBe('Echidna Paying Customer')
+            ->and($rows[$customer->id]->counterparty_account)->toBe('account of Echidna Paying Customer')
+            ->and($rows[$customer->id]->reference)->toBe('pay for Echidna Paying Customer')
+            ->and($rows[$customer->id]->provider_transaction_id)->toBe('masked-5');
+
+        foreach (['bank_transactions', 'bank_payees', 'bank_payee_aliases'] as $table) {
+            expect(fn () => $as("select id from $table limit 1"))->toThrow(\Illuminate\Database\QueryException::class, 'permission denied');
+        }
+        expect($as('select id from shops limit 1'))->toHaveCount(1);
+    } finally {
+        \Illuminate\Support\Facades\DB::statement("DROP OWNED BY $login");
+        \Illuminate\Support\Facades\DB::statement("DROP ROLE $login");
+    }
+
+    Config::set('inertia.pages.paths', [resource_path('js/Pages/Grp')]);
+    $admin = createAdminGuest($group)->getUser();
+    allowItemisedBankOutgoing($admin, $this->organisation);
+    actingAs($admin);
+    $found = get(route('grp.org.accounting.bank_outgoing.staff', [$this->organisation->slug, 'filter' => ['global' => "#$wage->id"]]))->assertOk()->viewData('page')['props']['data']['data'];
+    expect(collect($found)->pluck('id')->all())->toBe([$wage->id]);
+});
+
+test('a bot signed in to the screens has no financials, sysadmin or way to change access, and keeps them everywhere else', function () {
+    $group = $this->organisation->group;
+    setPermissionsTeamId($group->id);
+    $newUser = fn () => \App\Actions\SysAdmin\Guest\StoreGuest::make()->action($group, array_merge(\App\Models\SysAdmin\Guest::factory()->definition(), ['positions' => [['slug' => 'group-admin', 'scopes' => []]]]))->getUser();
+    $bot     = $newUser();
+    $person  = $newUser();
+    foreach ([$bot, $person] as $user) {
+        $user->givePermissionTo('financials');
+    }
+    $bot->forceFill(['is_bot' => true])->saveQuietly();
+    Config::set('inertia.pages.paths', [resource_path('js/Pages/Grp')]);
+
+    $accounting = "accounting.{$this->organisation->id}.view";
+    $fresh      = fn () => \App\Models\SysAdmin\User::findOrFail($bot->id);
+    expect($fresh()->authTo($accounting))->toBeTrue()
+        ->and($fresh()->authTo('sysadmin.edit'))->toBeTrue();
+
+    $screenBot = $fresh();
+    actingAs($screenBot);
+    get(route('grp.financials.dashboard'))->assertForbidden();
+    get(route('grp.org.accounting.dashboard', [$this->organisation->slug]))->assertForbidden();
+    get(route('grp.sysadmin.dashboard'))->assertForbidden();
+    \Pest\Laravel\patch(route('grp.models.user.itemised_bank_outgoing.update', [$person->id]), ['itemised_bank_outgoing' => [$this->organisation->id]])->assertForbidden();
+    \Pest\Laravel\patch(route('grp.models.user.group_permissions.update', [$person->id]), ['permissions' => []])->assertForbidden();
+    post(route('grp.models.user.borrow_permissions', [$person->id]))->assertForbidden();
+    get(route('grp.dashboard.show'))->assertOk();
+
+    expect($screenBot->authTo($accounting))->toBeFalse()
+        ->and($screenBot->authTo('financials'))->toBeFalse()
+        ->and($screenBot->authTo('sysadmin.edit'))->toBeFalse()
+        ->and($screenBot->authTo(["human-resources.{$this->organisation->id}.edit", "org-supervisor.{$this->organisation->id}.human-resources"]))->toBeFalse()
+        ->and($screenBot->authTo("human-resources.{$this->organisation->id}.view"))->toBeTrue()
+        ->and($screenBot->authTo("org-admin.{$this->organisation->id}"))->toBeTrue()
+        ->and($screenBot->isGroupAdminThemselves())->toBeFalse()
+        ->and(\App\Actions\SysAdmin\User\BorrowUserPermissions::canBorrowSomebody($screenBot))->toBeFalse()
+        ->and($fresh()->authTo($accounting))->toBeTrue()
+        ->and($fresh()->authTo('financials'))->toBeTrue()
+        ->and($fresh()->authTo('sysadmin.edit'))->toBeTrue()
+        ->and($person->refresh()->itemisedBankOutgoingOrganisationIds())->toBe([]);
+
+    actingAs($person);
+    get(route('grp.financials.dashboard'))->assertOk();
+    get(route('grp.sysadmin.dashboard'))->assertOk();
+    expect(\Illuminate\Support\Facades\Gate::forUser($fresh())->allows('viewHorizon'))->toBeFalse()
+        ->and(\Illuminate\Support\Facades\Gate::forUser($person)->allows('viewHorizon'))->toBeTrue();
+
+    $this->withSession([\App\Actions\SysAdmin\User\BorrowUserPermissions::SESSION_KEY => $bot->id]);
+    get(route('grp.financials.dashboard'))->assertForbidden();
+    get(route('grp.org.accounting.dashboard', [$this->organisation->slug]))->assertForbidden();
+    get(route('grp.sysadmin.dashboard'))->assertForbidden();
+    expect($person->permissionsLender()?->id)->toBe($bot->id)
+        ->and($fresh()->authTo('sysadmin.edit'))->toBeTrue();
+});
+
 function fioMovement(int $id, float $amount, ?string $counterAccount, ?string $message, string $currency = 'CZK'): array
 {
     return [

@@ -25,7 +25,7 @@ return [
         'allegro_users', 'amazon_users', 'ebay_users', 'magento_users', 'shopify_users', 'tiktok_users', 'wix_users', 'woo_commerce_users',
         'shopify_user_has_fulfilments', 'tiktok_user_has_*', 'wc_user_has_products',
         'shipper_accounts', 'carrier_rate_cards', 'staff_messages', 'staff_message_*', 'staff_call_recording*', 'slack_*', 'email_archive_messages', 'staff_meeting_guests', 'verba_approvals',
-        'bank_connections', 'bank_transactions', 'bank_balances', 'bank_payees',
+        'bank_connections', 'bank_transactions', 'bank_transactions_masked', 'bank_balances', 'bank_payees', 'bank_payee_aliases',
         'telescope_*', 'migrations', 'pg_stat_statements*',
     ],
 
@@ -65,6 +65,18 @@ return [
             'employees' => ['identity_document_type', 'identity_document_number', 'identity_document_issued_by', 'insurance_number'],
         ],
     ],
+
+    /*
+     * Tables no read only login reads whole, not even the one of unrestricted users: who is paid what, wages included
+     * (Raul, 30 Nov 2026). They read bank_transactions_masked instead, where money paid out shows a payee number in
+     * place of the name; the name of a line is looked up on screen by somebody allowed to see it.
+     */
+    'unrestricted_hidden_tables' => ['bank_transactions', 'bank_payees', 'bank_payee_aliases'],
+
+    /*
+     * Other read only logins of the database that lose the tables above, besides the one of unrestricted users.
+     */
+    'other_read_only_logins' => ['claude_ro'],
 
     /*
      * Columns the full read only login of unrestricted users (mcp_sql_unrestricted) cannot read either:

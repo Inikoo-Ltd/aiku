@@ -37,6 +37,21 @@ trait HasRoles
      */
     private ?User $permissionsLender = null;
 
+    private bool $keptOutOfFinancialsAndSysadmin = false;
+
+    /**
+     * For this instance only, so a bot restricted on a screen request keeps its access in MCP, the API and commands.
+     */
+    public function keepOutOfFinancialsAndSysadmin(): void
+    {
+        $this->keptOutOfFinancialsAndSysadmin = true;
+    }
+
+    public function isKeptOutOfFinancialsAndSysadmin(): bool
+    {
+        return $this->keptOutOfFinancialsAndSysadmin;
+    }
+
     public function borrowPermissionsFrom(?User $lender): void
     {
         $this->permissionsLender = $lender;
@@ -159,6 +174,11 @@ trait HasRoles
      */
     private function withoutAccountingWhenKeptOut(array $permissions): array
     {
+        if ($this->keptOutOfFinancialsAndSysadmin) {
+            $permissions = array_values(array_filter($permissions, fn (mixed $permission): bool => !is_string($permission)
+                || !preg_match('/^(financials$|sysadmin(\.|$)|accounting\.|bank-outgoing-itemised\.|human-resources\.\d+(\.edit)?$|org-supervisor\.\d+\.(accounting|human-resources)$)/', $permission)));
+        }
+
         $isAccounting = fn (mixed $permission): bool => is_string($permission)
             && ($permission === GroupPermissionsEnum::FINANCIALS->value || str_starts_with($permission, 'accounting.'));
 

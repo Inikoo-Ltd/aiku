@@ -252,11 +252,13 @@ class User extends Authenticatable implements HasMedia, Auditable, PasskeyUser
     }
 
     /**
-     * Given the group admin position themselves: not through a leave cover or the permissions they borrow.
+     * Given the group admin position themselves: not through a leave cover or the permissions they borrow, and never
+     * a bot.
      */
     public function isGroupAdminThemselves(): bool
     {
         return $this->status
+            && !$this->is_bot
             && $this->permissionsLender() === null
             && $this->holdsGroupAdminPosition();
     }

@@ -57,6 +57,7 @@ class ClassifyBankOutgoing
     public function handle(Group $group): array
     {
         $this->keyPayees($group);
+        $this->numberPayees($group);
         $this->linkRefundedOrders($group);
         $this->guessPayees($group);
 
@@ -126,6 +127,21 @@ class ClassifyBankOutgoing
                     ->where(fn ($query) => $line->counterparty_name === null ? $query->whereNull('counterparty_name') : $query->where('counterparty_name', $line->counterparty_name))
                     ->update(['payee_key' => $key]);
             });
+    }
+
+    /**
+     * Each payee gets a random number, shown in place of the name to the read only logins of the database.
+     */
+    private function numberPayees(Group $group): void
+    {
+        DB::insert(
+            'insert into bank_payee_aliases (group_id, payee_key)
+            select distinct group_id, payee_key from bank_transactions
+            where group_id = ? and direction = ? and payee_key is not null
+            and not exists (select 1 from bank_payee_aliases where bank_payee_aliases.group_id = bank_transactions.group_id and bank_payee_aliases.payee_key = bank_transactions.payee_key)
+            on conflict do nothing',
+            [$group->id, BankTransactionDirectionEnum::OUT->value]
+        );
     }
 
     /**

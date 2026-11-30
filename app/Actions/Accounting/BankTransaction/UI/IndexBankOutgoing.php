@@ -76,6 +76,9 @@ class IndexBankOutgoing extends OrgAction
                 $query->whereWith('bank_transactions.reference', $value)
                     ->orWhereAnyWordStartWith('bank_transactions.counterparty_name', $value)
                     ->orWhereWith('bank_connections.name', $value);
+                if (preg_match('/^#(\d{1,18})$/', trim($value), $matches)) {
+                    $query->orWhere('bank_transactions.id', (int) $matches[1]);
+                }
                 $amount = $this->searchedAmount($value);
                 if ($amount !== null) {
                     $query->orWhere('bank_transactions.amount', '-'.$amount);

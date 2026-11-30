@@ -47,6 +47,7 @@ class SyncMcpSqlRoles
 
             $counts = $this->createTierRoles();
             $this->hideColumnsFromUnrestrictedLogin();
+            $this->hideTablesFromReadOnlyLogins();
 
             $connection = GetMcpSqlConnection::make();
             $roles->filter(fn ($role) => str_starts_with($role->rolname, $this->mcpRolePrefix().'set_'))
@@ -124,6 +125,26 @@ class SyncMcpSqlRoles
         foreach ($columns as $table => $tableColumns) {
             DB::statement('REVOKE SELECT ON '.$this->quoteIdentifier($table).' FROM '.$role);
             $this->grantColumns($table, array_diff($tableColumns, $hidden[$table]), $role);
+        }
+    }
+
+    /**
+     * Revoking on the table also takes the grants on its columns. New tables are granted to these logins by the
+     * database's default privileges, so this runs on every sync.
+     */
+    protected function hideTablesFromReadOnlyLogins(): void
+    {
+        $owner  = config('database.connections.'.config('database.default').'.username');
+        $logins = collect([config('mcp.sql_read_only_user'), ...config('mcp_sql_tiers.other_read_only_logins')])
+            ->filter(fn (?string $login) => filled($login) && $login !== $owner)
+            ->unique()
+            ->filter(fn (string $login) => DB::selectOne('SELECT 1 AS found FROM pg_roles WHERE rolname = ?', [$login]));
+        $tables = collect(config('mcp_sql_tiers.unrestricted_hidden_tables'))->map(fn (string $table) => $this->quoteIdentifier($table))->implode(', ');
+
+        foreach ($logins as $login) {
+            $role = $this->quoteIdentifier($login);
+            DB::statement("REVOKE ALL ON $tables FROM $role");
+            DB::statement("GRANT SELECT ON bank_transactions_masked TO $role");
         }
     }
 

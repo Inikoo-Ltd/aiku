@@ -32,7 +32,7 @@ class BorrowUserPermissions
      */
     public static function canBorrow(User $borrower, User $lender): bool
     {
-        if ($borrower->id === $lender->id || $borrower->group_id !== $lender->group_id) {
+        if ($borrower->is_bot || $borrower->id === $lender->id || $borrower->group_id !== $lender->group_id) {
             return false;
         }
 
@@ -53,7 +53,7 @@ class BorrowUserPermissions
 
     public static function canBorrowSomebody(User $borrower): bool
     {
-        return self::canBorrowAnybody($borrower) || self::administeredOrganisationIds($borrower)->isNotEmpty();
+        return !$borrower->is_bot && (self::canBorrowAnybody($borrower) || self::administeredOrganisationIds($borrower)->isNotEmpty());
     }
 
     private static function canBorrowAnybody(User $borrower): bool

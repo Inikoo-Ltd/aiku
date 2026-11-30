@@ -26,7 +26,7 @@ class SetUserAuthorisedModels
 
     public function handle(User $user): void
     {
-        if ($user->permissionsLender()) {
+        if ($user->permissionsLender() || $user->isKeptOutOfFinancialsAndSysadmin()) {
             $user = User::find($user->id);
         }
 

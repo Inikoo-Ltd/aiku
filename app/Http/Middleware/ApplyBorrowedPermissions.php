@@ -67,6 +67,10 @@ class ApplyBorrowedPermissions
             abort(403, __('Not while helping: this would last after the help ends'));
         }
 
+        if ($lender?->is_bot) {
+            $lender->keepOutOfFinancialsAndSysadmin();
+        }
+
         $user->borrowPermissionsFrom($lender);
 
         if ($lender) {

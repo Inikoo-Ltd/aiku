@@ -36,7 +36,7 @@ class HorizonServiceProvider extends HorizonApplicationServiceProvider
     protected function gate(): void
     {
         Gate::define('viewHorizon', function ($user) {
-            return ($user->hasPermissionTo('sysadmin'));
+            return !$user->is_bot && $user->hasPermissionTo('sysadmin');
         });
     }
 }
