@@ -34,6 +34,10 @@ use RuntimeException;
  * and its release cancel out, and PayPal may settle one but not the other (a pending T1501 hold, a settled T1105
  * release), which would leave the lines short of the balance. Currency conversions (T02xx) and withdrawals to our bank (T04xx) are moves between our
  * own balances, and so are deposits from our bank (T03xx) and a withdrawal that bounced back (T1101); customer payments are labelled as PayPal payouts with PayPal's fee as the processor fee.
+ *
+ * PayPal's reporting shows a line two hours or more after it happens, and since 29 Nov 2026 it answers 404 "Data for
+ * the given start date is not available" to a search starting after what it has. The overlap is therefore one day shorter than the window, so a
+ * regular sync is a single search from 30 days back to now and never one starting at the last sync.
  */
 class SyncPaypalBankConnection
 {
@@ -45,7 +49,7 @@ class SyncPaypalBankConnection
 
     public const int WINDOW_DAYS = 31;
 
-    public const int OVERLAP_DAYS = 31;
+    public const int OVERLAP_DAYS = 30;
 
     public const int PAGE_SIZE = 500;
 
