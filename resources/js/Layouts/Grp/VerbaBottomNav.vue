@@ -31,7 +31,7 @@ const isSearching = computed(() => isVerbaPhoneSearchOpen.value)
 const tabs = computed(() => [
     { key: "home", label: ctrans("Home"), icon: "fal fa-home", route: "grp.chat.staff.feed", roots: ["grp.chat.staff.feed"], unread: 0 },
     { key: "desks", label: "V·Desks", icon: "fal fa-hashtag", route: "grp.chat.staff.slack.index", roots: ["grp.chat.staff.slack.", "grp.chat.staff.groups."], unread: 0 },
-    { key: "directs", label: "V·Ds", icon: "fal fa-comments", route: "grp.chat.staff.index", roots: ["grp.chat.staff.index", "grp.chat.staff.show"], unread: messaging.totalUnread },
+    { key: "directs", label: "Verbs", icon: "fal fa-comments", route: "grp.chat.staff.index", roots: ["grp.chat.staff.index", "grp.chat.staff.show"], unread: messaging.totalUnread },
     ...(calls.enabled ? [{ key: "calls", label: ctrans("Calls"), icon: "fal fa-phone", route: "grp.chat.staff.calls.index", roots: ["grp.chat.staff.calls."], unread: 0 }] : []),
 ])
 const isActive = (roots: string[]) => !isSearching.value && roots.some((root) => currentRoute.value.startsWith(root))
