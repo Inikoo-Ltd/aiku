@@ -398,9 +398,6 @@ const showTranscript = ref<Record<number, boolean>>({})
 
 const hasTranscript = (message: StaffMessage) => !!message.voice && !!message.body?.trim()
 
-const voiceBesideName = (message: StaffMessage, index: number) =>
-    isDesk.value && !!message.voice && !showTranscript.value[message.id] && startsRun(index)
-
 const messagesContainer = ref<HTMLElement | null>(null)
 const activeReactionFor = ref<number | null>(null)
 const showGifPicker = ref(false)
@@ -1037,9 +1034,9 @@ const onReactionPick = (emoji: string) => {
             <div
                 v-if="!message.call"
                 class="flex min-w-0 flex-1 flex-col"
-                :class="isDesk ? (bubbles ? ['flex-none max-w-[85%] items-start rounded-lg px-3 py-1.5 shadow-sm', isMine(message) ? 'bg-[var(--app-accent-soft)]' : isWallpapered ? 'bg-white' : 'bg-gray-100'] : 'items-start') : ['group', message.user_id === myId ? 'items-end' : 'items-start']"
+                :class="isDesk ? (bubbles ? ['flex-none items-start rounded-lg px-3 py-1.5 shadow-sm', isMine(message) ? 'max-w-[85%]' : 'max-w-[85%] md:max-w-[min(85%,calc(100%_-_17rem))]', isMine(message) ? 'bg-[var(--app-accent-soft)]' : isWallpapered ? 'bg-white' : 'bg-gray-100'] : 'items-start') : ['group', message.user_id === myId ? 'items-end' : 'items-start']"
             >
-                <div v-if="isDesk && startsRun(messageIndex)" class="flex flex-wrap gap-x-2" :class="voiceBesideName(message, messageIndex) ? 'items-center' : 'items-baseline'">
+                <div v-if="isDesk && startsRun(messageIndex)" class="flex flex-wrap items-baseline gap-x-2">
                     <StaffProfileTrigger :user-id="message.user_id">
                         <span class="font-black text-[#1d1c1d] hover:underline">{{ message.user_name }}</span>
                     </StaffProfileTrigger>
@@ -1056,14 +1053,6 @@ const onReactionPick = (emoji: string) => {
                             @click.stop="openReadInfo($event, lastOfRun(messageIndex))">
                             <StaffMessageTicks :state="tickOf(lastOfRun(messageIndex))" />
                         </button>
-                    </template>
-                    <template v-if="voiceBesideName(message, messageIndex)">
-                        <VoiceMessage
-                            :url="message.voice.url"
-                            :duration="message.voice.duration"
-                            :listened="voiceListened(message)"
-                            @play="store.markVoiceListened(message, myId)" />
-                        <button v-if="hasTranscript(message)" type="button" class="text-xs opacity-60 hover:opacity-100 hover:underline" @click.stop="showTranscript[message.id] = !showTranscript[message.id]">{{ showTranscript[message.id] ? ctrans("Hide transcript") : ctrans("Transcript") }}</button>
                     </template>
                 </div>
                 <div v-if="parentById(message.parent_id)" class="mb-0.5 border-l-4 px-2 py-0.5" :class="isDesk ? 'max-w-full border-[#dddddd] text-[13px] text-[#616061]' : ['max-w-[80%] rounded border-l-2 border-gray-300 text-xxs text-gray-500', isWallpapered ? 'bg-white/90' : 'bg-gray-100']">
@@ -1093,8 +1082,8 @@ const onReactionPick = (emoji: string) => {
                             <span v-tooltip="message.user_name" class="cursor-default">{{ shortSenderName(message.user_name) }}</span>
                         </div>
                         <Image v-if="message.image" :src="message.image" alt="" image-cover class="max-w-[220px] rounded mb-1" />
-                        <template v-if="message.voice && !voiceBesideName(message, messageIndex)">
-                            <div class="flex flex-wrap items-center gap-x-2">
+                        <template v-if="message.voice">
+                            <div class="flex flex-wrap items-center gap-x-2" :class="isDesk && 'py-0.5'">
                                 <VoiceMessage
                                     :url="message.voice.url"
                                     :duration="message.voice.duration"
@@ -1193,8 +1182,9 @@ const onReactionPick = (emoji: string) => {
             <div
                 v-if="isDesk && !message.call && !message.client_status && !isMine(message)"
                 class="z-10 group-hover:block group-focus-within:block"
-                :class="[bubbles ? 'ml-2 self-center' : 'absolute -top-4 right-4', activeReactionFor === message.id ? 'block' : 'hidden']">
+                :class="[bubbles ? 'absolute -top-4 right-4 md:relative md:right-auto md:top-auto md:ml-2 md:h-0 md:w-0 md:self-center' : 'absolute -top-4 right-4', activeReactionFor === message.id ? 'block' : 'hidden']">
                 <DeskMessageToolbar
+                    :class="bubbles && 'md:absolute md:left-0 md:top-0 md:-translate-y-1/2'"
                     can-react
                     :mine="myReactionsOf(message)"
                     :reply-label="ctrans('Reply')"
