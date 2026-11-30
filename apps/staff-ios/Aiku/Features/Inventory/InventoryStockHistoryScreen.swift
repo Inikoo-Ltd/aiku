@@ -36,7 +36,7 @@ private struct InventoryLiveStockHistory: View {
                 onSelect: { filter = $0 }
             )
             if let message = feed.loadError {
-                InventoryLoadAlert(title: "Couldn’t load the stock movements", message: message) {
+                InventoryLoadAlert(title: "Couldn’t load the stock movements", problem: message) {
                     Task { await feed.reload(filter) }
                 }
             }

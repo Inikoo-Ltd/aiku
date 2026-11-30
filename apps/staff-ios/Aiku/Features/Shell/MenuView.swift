@@ -5,6 +5,7 @@ struct MenuView: View {
     @Environment(Session.self) private var session
     @Environment(\.signOut) private var signOut
     @State private var isChoosingWarehouse = false
+    @State private var report: ProblemReportContext?
     @Environment(\.apiClient) private var apiClient
     @State private var warehouseStore = WarehouseStore.shared
     private let workBadges = WorkBadgesStore.shared
@@ -31,7 +32,7 @@ struct MenuView: View {
         } content: {
             profileCard
             if session.hasWarehouseAccess {
-                ShellWarehouseRow(label: "Warehouse", value: session.fullContextLabel) {
+                ShellWarehouseRow(label: "Warehouse", lines: [session.profile.organisation, session.warehouseLabel]) {
                     isChoosingWarehouse = true
                 }
                 .background(AikuColor.soft, in: RoundedRectangle(cornerRadius: 12))
@@ -64,6 +65,11 @@ struct MenuView: View {
                 ShellMenuRow(title: "Appearance", subtitle: "Theme colour · light or dark", icon: .palette) {
                     router.open(ShellRoute.appearance)
                 }
+                RowDivider()
+                ShellMenuRow(title: "Report a problem", subtitle: "Something wrong in the app or in Aiku? Tell the Aiku team", icon: .warning) {
+                    report = ProblemReportContext()
+                }
+                .accessibilityIdentifier("shell.menu.report")
             }
             AikuButton("Log out", icon: .logout, kind: .danger) {
                 signOut()
@@ -73,6 +79,7 @@ struct MenuView: View {
             EmptyView()
         }
         .shellWarehouseSheet(isPresented: $isChoosingWarehouse)
+        .reportProblemSheet($report)
         .task(id: warehouseStore.selectedID) {
             await workBadges.refresh(warehouseID: warehouseStore.selectedID, apiClient: apiClient)
         }

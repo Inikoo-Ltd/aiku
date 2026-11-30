@@ -31,7 +31,7 @@ struct LocationsLoadErrorBanner: View {
 
     var body: some View {
         if let message = store.loadError {
-            InlineAlert(title: "Couldn’t load locations from Aiku", message: message)
+            InlineAlert(title: "Couldn’t load locations from Aiku", problem: message)
         }
     }
 }

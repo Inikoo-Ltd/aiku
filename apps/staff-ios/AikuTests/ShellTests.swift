@@ -38,7 +38,6 @@ struct ShellTests {
         #expect(staff.isEmpty)
         #expect(warehouse.map(\.id) == ["warehouse"])
         #expect(warehouse.first?.icon == .faWarehouse)
-        #expect(ShellHomeContent.conflictsText(needsYou: 0) == "Nothing needs you")
         #expect(ShellHomeContent.conflictsText(needsYou: 2) == "2 need you")
     }
 

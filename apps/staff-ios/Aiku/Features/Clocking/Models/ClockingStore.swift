@@ -24,11 +24,11 @@ final class ClockingStore {
     private(set) var rejection = ClockingRejection(message: "", scanned: "")
     private(set) var workingHoursLabel = "—"
     private(set) var adjustmentRequests: [ClockingAdjustmentResponse] = []
-    private(set) var adjustmentsError: String?
+    private(set) var adjustmentsError: LoadProblem?
     private(set) var hasLoadedAdjustments = false
     private(set) var isLoading = false
     private(set) var hasLoaded = false
-    private(set) var loadError: String?
+    private(set) var loadError: LoadProblem?
     private(set) var loadedAt: Date?
     var pendingAction: ClockingPendingAction?
     var openedErrorFromClocking = false
@@ -141,7 +141,7 @@ final class ClockingStore {
         } catch where error.isCancellation {
             return
         } catch {
-            loadError = ClockingText.loadProblem(error)
+            loadError = LoadProblem(error, ClockingText.loadProblem(error))
         }
     }
 
@@ -299,7 +299,7 @@ final class ClockingStore {
         } catch where error.isCancellation {
             return
         } catch {
-            adjustmentsError = error.localizedDescription
+            adjustmentsError = LoadProblem(error, error.localizedDescription)
         }
     }
 

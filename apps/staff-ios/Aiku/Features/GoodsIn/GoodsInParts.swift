@@ -485,13 +485,13 @@ struct GoodsInLoadingScreen: View {
     let title: String
     let kicker: String
     let failedTitle: String
-    let problem: String?
+    let problem: LoadProblem?
     let retry: () -> Void
 
     var body: some View {
         AppScreen(title: title, kicker: kicker) {
             if let problem {
-                GoodsOutLoadProblem(title: failedTitle, message: problem, retry: retry)
+                GoodsOutLoadProblem(title: failedTitle, problem: problem, retry: retry)
             } else {
                 GoodsOutSkeletonCard(rows: 2)
                 GoodsOutSkeletonCard(rows: 4)

@@ -43,7 +43,7 @@ struct ShellWarehouseDashboardView: View {
     @ViewBuilder
     private var figures: some View {
         if let message = store.loadError {
-            InlineAlert(title: "Couldn’t load the dashboard", message: message) {
+            InlineAlert(title: "Couldn’t load the dashboard", problem: message) {
                 LinkButton("Try again", size: 13) {
                     Task { await reload() }
                 }

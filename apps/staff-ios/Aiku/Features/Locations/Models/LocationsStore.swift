@@ -21,7 +21,7 @@ final class LocationsStore {
     private(set) var isLoadingMore = false
     private(set) var currentPage = 0
     private(set) var lastPage = 0
-    private(set) var loadError: String?
+    private(set) var loadError: LoadProblem?
     private(set) var detailLoadedCodes: Set<String> = []
     @ObservationIgnored var selectedWarehouseID: @MainActor () -> Int? = { WarehouseStore.shared.selectedID }
     @ObservationIgnored var selectedWarehouse: @MainActor () -> MobileWarehouse? = { WarehouseStore.shared.selected }
@@ -118,13 +118,13 @@ final class LocationsStore {
         loadError = nil
         guard let chosen else {
             loadedKey = key
-            loadError = "Your account has no warehouse in Aiku."
+            loadError = LoadProblem("Your account has no warehouse in Aiku.")
             isLoadingList = false
             return
         }
         guard chosen.can.viewLocations else {
             loadedKey = key
-            loadError = L10n.format("You don’t have access to locations in %@.", chosen.name)
+            loadError = LoadProblem(L10n.format("You don’t have access to locations in %@.", chosen.name), code: .noAccess)
             isLoadingList = false
             return
         }
@@ -147,7 +147,7 @@ final class LocationsStore {
         } catch where error.isCancellation {
             return
         } catch {
-            loadError = error.localizedDescription
+            loadError = LoadProblem(error, error.localizedDescription)
             isLoadingList = false
         }
     }
@@ -184,7 +184,7 @@ final class LocationsStore {
         } catch where error.isCancellation {
             return
         } catch {
-            loadError = error.localizedDescription
+            loadError = LoadProblem(error, error.localizedDescription)
         }
     }
 
@@ -208,7 +208,7 @@ final class LocationsStore {
         } catch where error.isCancellation {
             return
         } catch {
-            loadError = error.localizedDescription
+            loadError = LoadProblem(error, error.localizedDescription)
         }
     }
 
@@ -236,7 +236,7 @@ final class LocationsStore {
         } catch where error.isCancellation {
             return
         } catch {
-            loadError = error.localizedDescription
+            loadError = LoadProblem(error, error.localizedDescription)
         }
     }
 
@@ -278,7 +278,7 @@ final class LocationsStore {
                 query.page += 1
             } while true
         } catch {
-            loadError = error.isCancellation ? loadError : error.localizedDescription
+            loadError = error.isCancellation ? loadError : LoadProblem(error, error.localizedDescription)
         }
     }
 
@@ -308,7 +308,7 @@ final class LocationsStore {
                 return
             }
             detailLoadedCodes.insert(code)
-            loadError = error.localizedDescription
+            loadError = LoadProblem(error, error.localizedDescription)
         }
     }
 

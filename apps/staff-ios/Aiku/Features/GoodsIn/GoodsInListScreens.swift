@@ -116,14 +116,14 @@ struct GoodsInStateChips<Option: Hashable>: View {
 
 struct GoodsInPagedFooter: View {
     let isLoadingMore: Bool
-    let nextPageProblem: String?
+    let nextPageProblem: LoadProblem?
     let failedTitle: String
     let canLoadMore: Bool
     let onLoadMore: () -> Void
 
     var body: some View {
         if let nextPageProblem {
-            GoodsOutLoadProblem(title: failedTitle, message: nextPageProblem, retry: onLoadMore)
+            GoodsOutLoadProblem(title: failedTitle, problem: nextPageProblem, retry: onLoadMore)
         } else if isLoadingMore {
             ProgressView()
                 .frame(maxWidth: .infinity, minHeight: 44)
@@ -140,8 +140,8 @@ struct GoodsInPagedFooter: View {
 
 extension GoodsInPagedList {
     var isLoadingMore: Bool { (loadingPage ?? 0) > 1 }
-    var firstPageProblem: String? { failedPage == 1 ? problem : nil }
-    var nextPageProblem: String? { (failedPage ?? 0) > 1 ? problem : nil }
+    var firstPageProblem: LoadProblem? { failedPage == 1 ? problem : nil }
+    var nextPageProblem: LoadProblem? { (failedPage ?? 0) > 1 ? problem : nil }
     var showsEmpty: Bool { hasLoaded && (loadingPage == nil || isRefreshing) && rows.isEmpty }
 }
 
@@ -235,7 +235,7 @@ struct GoodsInDeliveriesScreen: View {
             InlineAlert(tone: .info, title: L10n.format("Looking up %@…", code))
         }
         if let problem = list.firstPageProblem {
-            GoodsOutLoadProblem(title: "Stock deliveries could not be loaded", message: problem) {
+            GoodsOutLoadProblem(title: "Stock deliveries could not be loaded", problem: problem) {
                 Task { await feed.retry() }
             }
         }
@@ -402,7 +402,7 @@ struct GoodsInReturnsScreen: View {
             Task { await feed.clearFilters() }
         }
         if let problem = list.firstPageProblem {
-            GoodsOutLoadProblem(title: "Returns could not be loaded", message: problem) {
+            GoodsOutLoadProblem(title: "Returns could not be loaded", problem: problem) {
                 Task { await feed.retry() }
             }
         }
@@ -456,7 +456,7 @@ struct GoodsInBacklogScreen: View {
         let can = warehouseStore.selected?.can
         let rows = feed.rows.map { rows in rows.filter { row in can.map(row.isVisible) ?? false } }
         if let problem = feed.loadError {
-            GoodsOutLoadProblem(title: "The incoming hub could not be loaded", message: problem) {
+            GoodsOutLoadProblem(title: "The incoming hub could not be loaded", problem: problem) {
                 Task { await feed.load() }
             }
         }

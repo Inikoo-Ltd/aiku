@@ -208,7 +208,7 @@ struct ClockingTests {
         await store.load()
 
         #expect(store.hasLoaded == false)
-        #expect(store.loadError == "There is no connection. Check Wi-Fi and try again.")
+        #expect(store.loadError?.message == "There is no connection. Check Wi-Fi and try again.")
         #expect(store.lastUpdated == nil)
     }
 
@@ -371,7 +371,7 @@ struct ClockingAPITests {
         }
         let client = APIClient(configuration: AppConfiguration(apiBaseURL: URL(string: "http://localhost/app/api")!), transport: Transport())
 
-        await #expect(throws: APIError.rejected(message: "Invalid QR Code.")) {
+        await #expect(throws: APIError.rejected(message: "Invalid QR Code.", statusCode: 400)) {
             try await client.clockByQr(ClockingQrRequest(qrCode: "x", latitude: nil, longitude: nil))
         }
     }

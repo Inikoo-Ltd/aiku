@@ -37,7 +37,7 @@ struct GoodsOutDeliveryNoteScreen: View {
                     }
             } else if store.isRemote, let error = store.noteError(reference: reference) {
                 AppScreen(title: reference, kicker: "Delivery note") {
-                    GoodsOutLoadProblem(title: L10n.format("Couldn’t load %@", reference), message: error) {
+                    GoodsOutLoadProblem(title: L10n.format("Couldn’t load %@", reference), problem: error) {
                         Task { await store.loadNote(reference: reference) }
                     }
                 }
@@ -266,7 +266,7 @@ struct GoodsOutDeliveryNoteByIDScreen: View {
                 GoodsOutDeliveryNoteScreen(reference: reference)
             } else if let error = store.noteError(id: id) {
                 AppScreen(title: "Delivery note", kicker: "Goods out") {
-                    GoodsOutLoadProblem(title: "Couldn’t load the delivery note", message: error) {
+                    GoodsOutLoadProblem(title: "Couldn’t load the delivery note", problem: error) {
                         Task { await store.loadNote(id: id) }
                     }
                 }

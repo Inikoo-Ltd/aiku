@@ -29,8 +29,8 @@ final class ShellInboxStore {
     private(set) var lastPage = 0
     private(set) var unread: Int?
     private(set) var loadingPage: Int?
-    private(set) var loadError: String?
-    private(set) var loadMoreError: String?
+    private(set) var loadError: LoadProblem?
+    private(set) var loadMoreError: LoadProblem?
 
     @ObservationIgnored private let service: InboxService
     @ObservationIgnored private let clock: @Sendable () -> Date
@@ -189,9 +189,9 @@ final class ShellInboxStore {
             guard generation == self.generation else { return }
             loadingPage = nil
             if requested == 1 {
-                loadError = PickingSessionErrorText.message(error, offline: "The inbox needs internet. Check Wi-Fi and try again.")
+                loadError = LoadProblem(error, PickingSessionErrorText.message(error, offline: "The inbox needs internet. Check Wi-Fi and try again."))
             } else {
-                loadMoreError = PickingSessionErrorText.message(error)
+                loadMoreError = LoadProblem(error, PickingSessionErrorText.message(error))
             }
         }
     }

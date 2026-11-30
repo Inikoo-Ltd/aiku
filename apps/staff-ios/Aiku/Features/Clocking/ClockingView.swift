@@ -14,7 +14,7 @@ struct ClockingView: View {
             ClockingSectionTabs(current: .clock) { isAdjusting = true }
         } content: {
             if let error = store.loadError {
-                InlineAlert(tone: .danger, title: "Couldn’t load clocking", message: error) {
+                InlineAlert(tone: .danger, title: "Couldn’t load clocking", problem: error) {
                     LinkButton("Try again", size: 13) { Task { await store.load() } }
                 }
                 if let updatedAt = store.lastUpdated {

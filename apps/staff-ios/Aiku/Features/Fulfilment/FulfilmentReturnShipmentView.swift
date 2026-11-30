@@ -31,7 +31,7 @@ struct ReturnParcelDraft: Identifiable, Equatable {
 
     static func from(_ parcel: MobileReturnParcel) -> ReturnParcelDraft {
         var draft = ReturnParcelDraft()
-        draft.weight = GoodsInQuantity.decimal(parcel.weight)
+        draft.weight = parcel.weight.map(GoodsInQuantity.decimal) ?? ""
         let dimensions = parcel.dimensions.map(GoodsInQuantity.decimal)
         if dimensions.count == 3 {
             draft.length = dimensions[0]
@@ -76,7 +76,7 @@ private struct ReturnShipmentScreen: View {
             } else {
                 AppScreen(title: "Add shipment", kicker: reference) {
                     if let message = live.loadError {
-                        InlineAlert(title: L10n.format("Couldn’t load %@", reference), message: message)
+                        InlineAlert(title: L10n.format("Couldn’t load %@", reference), problem: message)
                     } else {
                         SkeletonRow()
                         SkeletonRow()
@@ -136,7 +136,7 @@ private struct ReturnShipmentScreen: View {
     @ViewBuilder
     private var refreshProblem: some View {
         if let message = live.loadError {
-            GoodsOutLoadProblem(title: "Couldn’t refresh this screen", message: message) {
+            GoodsOutLoadProblem(title: "Couldn’t refresh this screen", problem: message) {
                 Task { await live.load() }
             }
         }
@@ -149,7 +149,7 @@ private struct ReturnShipmentScreen: View {
             SkeletonRow()
             SkeletonRow()
         } else if let message = live.shippersError {
-            InlineAlert(title: "Couldn’t load the shippers", message: message)
+            InlineAlert(title: "Couldn’t load the shippers", problem: message)
         } else if list.available.isEmpty {
             HelperText("No shipper is available for this return.")
         } else {

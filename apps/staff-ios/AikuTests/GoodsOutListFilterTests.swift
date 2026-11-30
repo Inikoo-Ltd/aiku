@@ -361,7 +361,7 @@ struct GoodsOutListFilterTests {
 
         await store.loadList()
         #expect(store.listSavedAt == nil)
-        #expect(store.listError == GoodsOutMapper.message(for: APIError.offline))
+        #expect(store.listError == LoadProblem(GoodsOutMapper.message(for: APIError.offline), code: .unreachable))
         #expect(store.listResults.isEmpty)
     }
 

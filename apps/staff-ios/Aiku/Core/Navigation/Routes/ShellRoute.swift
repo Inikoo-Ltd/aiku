@@ -1,6 +1,6 @@
 import Foundation
 
-enum ShellRoute: Hashable, Sendable {
+enum ShellRoute: Hashable, Codable, Sendable {
     case profile
     case appearance
     case language

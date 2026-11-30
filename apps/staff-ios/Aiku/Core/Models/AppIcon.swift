@@ -117,6 +117,7 @@ enum AppIcon: String, Sendable, CaseIterable {
     case faClockPencil = "fa.clock-pencil"
     case faClock = "fa.clock"
     case faCalendar = "fa.calendar"
+    case faHistory = "fa.history"
     case faExclamationTriangle = "fa.exclamation-triangle"
 
     var fontAwesome: FontAwesomeGlyph? {

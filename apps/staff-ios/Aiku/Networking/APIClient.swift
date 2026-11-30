@@ -27,7 +27,7 @@ enum APIError: LocalizedError, Equatable {
     case http(statusCode: Int)
     case validation(message: String, code: String?, fields: [String: [String]] = [:])
     case tooManyAttempts(message: String)
-    case rejected(message: String)
+    case rejected(message: String, statusCode: Int? = nil)
     case offline
     case unexpectedBody
 
@@ -38,7 +38,7 @@ enum APIError: LocalizedError, Equatable {
         case .http(let statusCode): L10n.formatInSavedLanguage("Server error (%lld)", statusCode)
         case .validation(let message, _, _): message
         case .tooManyAttempts(let message): message
-        case .rejected(let message): message
+        case .rejected(let message, _): message
         case .offline: L10n.formatInSavedLanguage("No connection")
         case .unexpectedBody: L10n.formatInSavedLanguage("Unexpected server response")
         }
@@ -57,7 +57,8 @@ final class APIClient: Sendable {
         tokenProvider: { KeychainTokenStore.shared.load() },
         languageProvider: { LanguageStore.savedLanguageID() },
         clientIdentity: .current,
-        responseObserver: OfflineNetworkObserver.shared
+        responseObserver: OfflineNetworkObserver.shared,
+        supportReferences: .shared
     )
 
     private let configuration: AppConfiguration
@@ -66,6 +67,7 @@ final class APIClient: Sendable {
     private let languageProvider: @Sendable () -> String?
     private let clientIdentity: APIClientIdentity?
     private let responseObserver: (any APIResponseObserving)?
+    private let supportReferences: SupportReferences?
 
     init(
         configuration: AppConfiguration,
@@ -73,7 +75,8 @@ final class APIClient: Sendable {
         tokenProvider: @escaping @Sendable () -> String? = { nil },
         languageProvider: @escaping @Sendable () -> String? = { nil },
         clientIdentity: APIClientIdentity? = nil,
-        responseObserver: (any APIResponseObserving)? = nil
+        responseObserver: (any APIResponseObserving)? = nil,
+        supportReferences: SupportReferences? = nil
     ) {
         self.configuration = configuration
         self.transport = transport
@@ -81,6 +84,7 @@ final class APIClient: Sendable {
         self.languageProvider = languageProvider
         self.clientIdentity = clientIdentity
         self.responseObserver = responseObserver
+        self.supportReferences = supportReferences
     }
 
     func makeRequest(for endpoint: Endpoint) -> URLRequest {
@@ -138,6 +142,7 @@ final class APIClient: Sendable {
             throw APIError.invalidResponse
         }
         responseObserver?.observe(request: request, response: httpResponse, data: data)
+        supportReferences?.observe(statusCode: httpResponse.statusCode, data: data)
         return (data, httpResponse)
     }
 
@@ -157,7 +162,7 @@ final class APIClient: Sendable {
             if (400..<500).contains(httpResponse.statusCode),
                let message = (try? JSONDecoder().decode(APIValidationBody.self, from: data))?.message,
                !message.isEmpty {
-                throw APIError.rejected(message: message)
+                throw APIError.rejected(message: message, statusCode: httpResponse.statusCode)
             }
             throw APIError.http(statusCode: httpResponse.statusCode)
         }

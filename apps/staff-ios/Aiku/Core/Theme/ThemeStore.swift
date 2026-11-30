@@ -10,13 +10,27 @@ final class ThemeStore {
         static let theme = "appearance.theme"
         static let mode = "appearance.mode"
         static let colourPerOrganisation = "appearance.colourPerOrganisation"
+
+        static func theme(organisationID: Int) -> String {
+            "appearance.theme.organisation.\(organisationID)"
+        }
     }
 
     @ObservationIgnored private let defaults: UserDefaults
+    private var sharedTheme: ThemeID
+    private var organisationTheme: ThemeID?
+    private var organisationID: Int?
 
     var theme: ThemeID {
-        didSet {
-            defaults.set(theme.rawValue, forKey: Key.theme)
+        get { organisationTheme ?? sharedTheme }
+        set {
+            if colourPerOrganisation, let organisationID {
+                defaults.set(newValue.rawValue, forKey: Key.theme(organisationID: organisationID))
+                organisationTheme = newValue
+            } else {
+                defaults.set(newValue.rawValue, forKey: Key.theme)
+                sharedTheme = newValue
+            }
             rebuild()
         }
     }
@@ -33,7 +47,10 @@ final class ThemeStore {
     }
 
     var colourPerOrganisation: Bool {
-        didSet { defaults.set(colourPerOrganisation, forKey: Key.colourPerOrganisation) }
+        didSet {
+            defaults.set(colourPerOrganisation, forKey: Key.colourPerOrganisation)
+            applyOrganisationTheme()
+        }
     }
 
     private(set) var palette: Palette
@@ -42,7 +59,7 @@ final class ThemeStore {
         self.defaults = defaults
         let theme = defaults.string(forKey: Key.theme).flatMap(ThemeID.init(rawValue:)) ?? .deepSea
         let mode = defaults.string(forKey: Key.mode).flatMap(AppearanceMode.init(rawValue:)) ?? .light
-        self.theme = theme
+        sharedTheme = theme
         self.mode = mode
         colourPerOrganisation = defaults.bool(forKey: Key.colourPerOrganisation)
         palette = Palette(theme: theme, dark: mode == .dark)
@@ -54,6 +71,19 @@ final class ThemeStore {
         case .dark: true
         case .system: systemIsDark
         }
+    }
+
+    func showOrganisation(_ id: Int?) {
+        guard id != organisationID else { return }
+        organisationID = id
+        applyOrganisationTheme()
+    }
+
+    private func applyOrganisationTheme() {
+        organisationTheme = organisationID.flatMap { id in
+            colourPerOrganisation ? defaults.string(forKey: Key.theme(organisationID: id)).flatMap(ThemeID.init(rawValue:)) : nil
+        }
+        rebuild()
     }
 
     private func rebuild() {

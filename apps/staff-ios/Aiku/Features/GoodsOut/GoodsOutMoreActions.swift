@@ -206,7 +206,7 @@ struct GoodsOutPackerSheet: View {
             if store.isLoadingResources, store.pickers.isEmpty {
                 GoodsOutSkeletonCard(rows: 3)
             } else if let error = store.resourcesError, store.pickers.isEmpty {
-                GoodsOutLoadProblem(title: "Couldn’t load the packers", message: error) {
+                GoodsOutLoadProblem(title: "Couldn’t load the packers", problem: error) {
                     Task { await store.loadPickers() }
                 }
             } else if choices.isEmpty {

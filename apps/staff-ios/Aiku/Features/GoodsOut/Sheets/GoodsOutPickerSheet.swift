@@ -96,7 +96,7 @@ struct GoodsOutPickerSheet: View {
             GoodsOutSkeletonCard(rows: 1)
         }
         if let error = store.resourcesError, store.pickers.isEmpty {
-            GoodsOutLoadProblem(title: "Couldn’t load pickers", message: error) {
+            GoodsOutLoadProblem(title: "Couldn’t load pickers", problem: error) {
                 Task { await store.loadPickers() }
             }
         }

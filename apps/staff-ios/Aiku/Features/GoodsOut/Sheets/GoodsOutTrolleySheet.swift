@@ -25,7 +25,7 @@ struct GoodsOutTrolleySheet: View {
         SheetScaffold(title: startsPicking ? "Select trolley to start picking" : "Change trolley", subtitle: L10n.format("Delivery note %@", note.reference)) {
             SheetSectionLabel("Available trolleys")
             if let error = store.resourcesError, choices.isEmpty {
-                GoodsOutLoadProblem(title: "Couldn’t load trolleys", message: error) {
+                GoodsOutLoadProblem(title: "Couldn’t load trolleys", problem: error) {
                     Task { await store.loadTrolleys() }
                 }
             } else if store.isRemote, store.isLoadingResources, choices.isEmpty {

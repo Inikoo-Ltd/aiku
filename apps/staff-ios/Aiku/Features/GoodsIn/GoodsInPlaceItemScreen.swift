@@ -126,7 +126,7 @@ private struct GoodsInPlaceItemContent: View {
                 } catch where error.isCancellation {
                     return .failure(GoodsOutProblem(message: ""))
                 } catch {
-                    return .failure(GoodsOutProblem(message: GoodsInText.problem(error)))
+                    return .failure(GoodsOutProblem(message: GoodsInText.problem(error), code: ErrorCode(error)))
                 }
             },
             saveLocations: { locations, chosen in
@@ -191,7 +191,7 @@ private struct GoodsInPlaceItemContent: View {
     @ViewBuilder
     private var content: some View {
         if let problem = feed.loadError {
-            GoodsOutLoadProblem(title: "The stock delivery could not be refreshed", message: problem) {
+            GoodsOutLoadProblem(title: "The stock delivery could not be refreshed", problem: problem) {
                 Task { await feed.load() }
             }
         }
@@ -460,6 +460,7 @@ struct GoodsInLocationPicker: View {
             .accessibilityIdentifier("goodsIn.place.camera")
         } else if cameraAllowed == false {
             GoodsInHelper("Camera access is off. Allow it in Settings, or type the code.")
+            ErrorHelp(code: .cameraBlocked)
         } else if cameraAllowed == true {
             GoodsInHelper("This device can’t scan barcodes. Type the code instead.")
         }

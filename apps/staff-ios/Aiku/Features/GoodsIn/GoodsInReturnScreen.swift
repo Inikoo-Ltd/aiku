@@ -156,7 +156,7 @@ private struct GoodsInReturnContent: View {
     @ViewBuilder
     private var content: some View {
         if let problem = feed.loadError {
-            GoodsOutLoadProblem(title: "The return could not be refreshed", message: problem) {
+            GoodsOutLoadProblem(title: "The return could not be refreshed", problem: problem) {
                 Task { await feed.load() }
             }
         }

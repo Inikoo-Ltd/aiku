@@ -72,7 +72,7 @@ private struct PalletReturnScreen: View {
             } else {
                 AppScreen(title: reference, kicker: "Fulfilment return") {
                     if let message = live.loadError {
-                        InlineAlert(title: L10n.format("Couldn’t load %@", reference), message: message)
+                        InlineAlert(title: L10n.format("Couldn’t load %@", reference), problem: message)
                         AikuButton("Try again", kind: .secondary) {
                             Task { await live.load() }
                         }
@@ -154,12 +154,15 @@ private struct PalletReturnScreen: View {
     @ViewBuilder
     private func sections(_ detail: MobilePalletReturnDetail) -> some View {
         if let message = live.loadError {
-            GoodsOutLoadProblem(title: "Couldn’t refresh this screen", message: message) {
+            GoodsOutLoadProblem(title: "Couldn’t refresh this screen", problem: message) {
                 Task { await live.load() }
             }
         }
         stateBlock(detail)
         notices(detail)
+        if !["dispatched", "cancel"].contains(detail.state) {
+            FulfilmentReturnLeavingCard(live: live, detail: detail)
+        }
         switch detail.state {
         case "picked":
             pickedContent(detail)
@@ -383,7 +386,7 @@ private struct PalletReturnScreen: View {
                 ListRow(
                     L10n.format("Parcel %lld", entry.index + 1),
                     subtitle: PalletDeliveryText.joined([
-                        "\(GoodsInQuantity.decimal(entry.parcel.weight)) kg",
+                        entry.parcel.weight.map { "\(GoodsInQuantity.decimal($0)) kg" },
                         entry.parcel.dimensions.isEmpty ? nil : entry.parcel.dimensions.map(GoodsInQuantity.decimal).joined(separator: " × ") + " cm"
                     ])
                 )

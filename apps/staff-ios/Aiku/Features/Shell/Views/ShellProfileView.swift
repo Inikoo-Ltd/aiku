@@ -14,16 +14,18 @@ struct ShellProfileView: View {
     private let languages = LanguageStore.shared
     @State private var isChoosingWarehouse = false
     @State private var isConfirmingSignOut = false
+    @State private var isChoosingStartScreen = false
     @State private var notificationAccess = UNAuthorizationStatus.notDetermined
     private let offline = OfflineWork.shared
     private let clocking = ClockingStore.shared
+    private let lastScreen = LastScreenStore.shared
 
     var body: some View {
         AppScreen(title: "Profile", kicker: "Account", spacing: 16) {
             userCard
             if session.hasWarehouseAccess {
                 section("Organisation & warehouse") {
-                    ShellWarehouseRow(label: "Current", value: session.contextLabel) {
+                    ShellWarehouseRow(label: "Current", lines: [session.contextLabel]) {
                         isChoosingWarehouse = true
                     }
                     .cardSurface()
@@ -63,6 +65,11 @@ struct ShellProfileView: View {
                         router.open(ShellRoute.language)
                     }
                     RowDivider()
+                    ShellValueRow(title: "Open the app on", value: lastScreen.opensOnLastScreen ? "Where I left off" : "Home") {
+                        isChoosingStartScreen = true
+                    }
+                    .accessibilityIdentifier("shell.profile.startScreen")
+                    RowDivider()
                     ShellValueRow(
                         title: "Offline & sync",
                         value: ShellProfileContent.syncValue(waiting: offline.waitingCount, needsYou: offline.needsYouCount),
@@ -100,6 +107,12 @@ struct ShellProfileView: View {
             #endif
         }
         .shellWarehouseSheet(isPresented: $isChoosingWarehouse)
+        .aikuSheet(isPresented: $isChoosingStartScreen) {
+            SheetScaffold(title: "Open the app on", spacing: 8) {
+                startScreenCard("Home", subtitle: "Always start on the Home tab", opensOnLastScreen: false)
+                startScreenCard("Where I left off", subtitle: "Start on the last list you had open in this warehouse. Back goes to Home.", opensOnLastScreen: true)
+            }
+        }
         .aikuConfirm(
             "Work waiting to sync",
             isPresented: $isConfirmingSignOut,
@@ -218,6 +231,14 @@ struct ShellProfileView: View {
         .buttonStyle(.plain)
         .accessibilityAddTraits(inputMode == mode ? .isSelected : [])
         .accessibilityIdentifier("shell.profile.scan.\(mode.rawValue)")
+    }
+
+    private func startScreenCard(_ title: String, subtitle: String, opensOnLastScreen: Bool) -> some View {
+        RadioCard(title, subtitle: subtitle, isSelected: lastScreen.opensOnLastScreen == opensOnLastScreen) {
+            lastScreen.opensOnLastScreen = opensOnLastScreen
+            isChoosingStartScreen = false
+        }
+        .accessibilityIdentifier("shell.profile.startScreen.\(opensOnLastScreen ? "last" : "home")")
     }
 
     private var appVersion: String {

@@ -103,6 +103,7 @@ struct FulfilmentStorageAPITests {
         "mobile/warehouses/1/pallets/49928": #"{"data":"# + pallet + "}",
         "mobile/warehouses/1/pallets/49928/move": #"{"data":"# + pallet + #","result":{"status":"done","message":"Pallet moved to 4W12."}}"#,
         "mobile/warehouses/1/pallets/49928/incident": #"{"data":"# + damaged + #","result":{"status":"done","message":"Pallet set as damaged."}}"#,
+        "mobile/warehouses/1/pallets/49928/back-to-storing": #"{"data":"# + pallet + #","result":{"status":"done","message":"Pallet set back to storing."}}"#,
         "mobile/warehouses/1/pallets/49928/audit": #"{"data":"# + audit + #","result":{"status":"done","message":"Audit started."}}"#,
         "mobile/warehouses/1/stored-items": #"{"data":[{"id":5,"reference":"SI-5","name":"Soap","barcode":"501","state":"active","state_label":"Active","customer":{"id":35,"name":"CAHM"},"quantity":40,"number_pallets":3}],"meta":{"current_page":1,"last_page":1,"per_page":50,"total":1},"counts":{"active":1,"discontinuing":0,"discontinued":2,"all":3}}"#,
         "mobile/warehouses/1/stored-items/5": #"{"data":{"id":5,"reference":"SI-5","name":"Soap","state":"active","quantity":40,"number_pallets":1,"pallets":[{"pallet":{"id":49928,"reference":"000035-awf-p0019","customer_reference":"BX-1","state":"storing","state_label":"Storing"},"location":{"id":7,"code":"4W11"},"quantity":10}]}}"#,
@@ -217,6 +218,49 @@ struct FulfilmentStorageAPITests {
         #expect(sent["state"] as? String == "damaged")
         #expect(sent["message"] as? String == "Crushed")
         #expect(live.pallet?.status == "incident")
+    }
+
+    @Test func aPalletWithAnIncidentGoesBackToStoring() async {
+        let (transport, client) = client()
+        let live = StoredPalletLive(warehouseID: 1, palletID: 49928, apiClient: client)
+        await live.load()
+        _ = await live.reportIncident(state: "damaged", message: "")
+
+        await live.setBackToStoring()
+
+        #expect(transport.requests.last?.url?.path.hasSuffix("/pallets/49928/back-to-storing") == true)
+        #expect(live.pallet?.status == "storing")
+        #expect(live.done?.message == "Pallet set back to storing.")
+    }
+
+    @Test func aPalletThatCannotGoBackToStoringSaysWhy() async {
+        let (transport, client) = client()
+        let live = StoredPalletLive(warehouseID: 1, palletID: 49928, apiClient: client)
+        await live.load()
+        transport.fail("mobile/warehouses/1/pallets/49928/back-to-storing", status: 409, body: #"{"message":"Only a pallet with an incident can be set back to storing."}"#)
+
+        await live.setBackToStoring()
+
+        #expect(live.done == FulfilmentDone(message: "Only a pallet with an incident can be set back to storing.", tone: .danger))
+        #expect(live.sheetError == nil)
+    }
+
+    @Test func goingBackToStoringNamesTheReturnThePalletIsOn() throws {
+        let decoder = JSONDecoder()
+        decoder.keyDecodingStrategy = .convertFromSnakeCase
+        func pallet(_ json: String) throws -> MobileStoredPallet { try decoder.decode(MobileStoredPallet.self, from: Data(json.utf8)) }
+
+        #expect(FulfilmentStorageText.backToStoringMessage(try pallet(#"{"id":1,"reference":"P-1","state":"lost"}"#)) == "The incident is cleared and the pallet is stored again.")
+        #expect(FulfilmentStorageText.backToStoringMessage(try pallet(#"{"id":1,"reference":"P-1","state":"lost","return":{"id":2,"reference":"R-2"}}"#)).contains("return R-2"))
+    }
+
+    @Test func aStoredPalletWithoutAReferenceIsStillRead() throws {
+        let decoder = JSONDecoder()
+        decoder.keyDecodingStrategy = .convertFromSnakeCase
+
+        let pallets = try decoder.decode([MobileStoredPallet].self, from: Data(#"[{"id":38271,"reference":null,"state":"dispatched","status":"returned"},{"id":1,"reference":"P-1","state":"storing"}]"#.utf8))
+
+        #expect(pallets.map(\.reference) == ["", "P-1"])
     }
 
     @Test func startingAnAuditGivesTheAuditToOpen() async {
@@ -472,8 +516,8 @@ struct FulfilmentStorageAPITests {
         await pallet.load()
         await audit.load()
 
-        #expect(pallet.loadError == "It doesn’t exist, or it belongs to another warehouse.")
-        #expect(audit.loadError == "It doesn’t exist, or it belongs to another warehouse.")
+        #expect(pallet.loadError?.message == "It doesn’t exist, or it belongs to another warehouse.")
+        #expect(audit.loadError?.message == "It doesn’t exist, or it belongs to another warehouse.")
     }
 
     @Test func aBarcodeAikuDoesNotKnowVibratesButAMissingAnswerDoesNotLikeAndroid() async {

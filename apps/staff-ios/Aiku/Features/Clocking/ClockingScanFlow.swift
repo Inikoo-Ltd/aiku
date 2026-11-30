@@ -42,6 +42,9 @@ struct ClockingScanFlow: View {
                     .foregroundStyle(.white)
                     .multilineTextAlignment(.center)
                     .padding(.horizontal, 24)
+                if cameraAllowed == false {
+                    ErrorHelp(code: .cameraBlocked, alignment: .center, isOnDark: true)
+                }
                 Spacer(minLength: 0)
                 Button {
                     typedCode = ""

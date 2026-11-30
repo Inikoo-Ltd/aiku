@@ -1,6 +1,6 @@
 import Foundation
 
-enum InventoryRoute: Hashable, Sendable {
+enum InventoryRoute: Hashable, Codable, Sendable {
     case dashboard
     case families
     case family(code: String)

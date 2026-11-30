@@ -1,6 +1,6 @@
 import Foundation
 
-enum LocationsRoute: Hashable, Sendable {
+enum LocationsRoute: Hashable, Codable, Sendable {
     case warehouse
     case areas
     case area(code: String)

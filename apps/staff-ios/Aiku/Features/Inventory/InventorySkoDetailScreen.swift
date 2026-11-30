@@ -90,7 +90,7 @@ private struct InventoryLiveSkoDetail: View {
                     if feed.isNotFound {
                         EmptyState(icon: .sko, title: "SKO not found", message: L10n.format("%@ is not an SKO of this warehouse.", feed.title))
                     } else if let message = feed.loadError {
-                        InventoryLoadAlert(title: "Couldn’t load the SKO", message: message) {
+                        InventoryLoadAlert(title: "Couldn’t load the SKO", problem: message) {
                             Task { await feed.load() }
                         }
                     } else {

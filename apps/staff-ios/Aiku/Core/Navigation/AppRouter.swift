@@ -1,7 +1,7 @@
 import Observation
 import SwiftUI
 
-enum MainTab: Hashable, CaseIterable, Sendable {
+enum MainTab: Hashable, CaseIterable, Codable, Sendable {
     case home
     case work
     case scan

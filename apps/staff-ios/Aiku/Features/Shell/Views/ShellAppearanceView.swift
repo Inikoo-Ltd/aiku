@@ -1,7 +1,16 @@
 import SwiftUI
 
 struct ShellAppearanceView: View {
+    @Environment(Session.self) private var session
     @Bindable private var themeStore = ThemeStore.shared
+
+    private var colourPerOrganisationCaption: String {
+        let organisation = session.profile.organisation
+        guard themeStore.colourPerOrganisation, !organisation.isEmpty else {
+            return L10n.text("Different bar colour for each organisation")
+        }
+        return L10n.format("The theme colour above is kept for %@. Each organisation keeps its own.", organisation)
+    }
 
     var body: some View {
         AppScreen(title: "Appearance", kicker: "My profile · Personal settings", spacing: 16) {
@@ -44,7 +53,7 @@ struct ShellAppearanceView: View {
             }
             preview
             Card {
-                ToggleRow("Colour per organisation", subtitle: "Different bar colour for each organisation", isOn: $themeStore.colourPerOrganisation)
+                ToggleRow("Colour per organisation", subtitle: colourPerOrganisationCaption, isOn: $themeStore.colourPerOrganisation)
                     .padding(.vertical, 4)
             }
             Text("Saved to your profile — matches Appearance in the Aiku web app.")

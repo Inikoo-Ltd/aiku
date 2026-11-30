@@ -137,7 +137,7 @@ struct StaffChatTests {
     @Test func openFailuresSayWhatWentWrong() async {
         let offline = StaffChatStore(kind: .deliveryNote, contextID: 7, service: service(StaffChatCalls(), openFailure: .offline))
         #expect(await offline.open() == false)
-        #expect(offline.loadError == "The chat needs internet. Check Wi-Fi and try again.")
+        #expect(offline.loadError?.message == "The chat needs internet. Check Wi-Fi and try again.")
 
         let expired = StaffChatStore(kind: .deliveryNote, contextID: 7, service: service(StaffChatCalls(), openFailure: .unauthorized))
         await expired.open()

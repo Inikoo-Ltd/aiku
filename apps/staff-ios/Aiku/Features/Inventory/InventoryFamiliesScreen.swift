@@ -38,7 +38,7 @@ struct InventoryFamiliesScreen: View {
                 isScanning = true
             }
             if isRemote, let message = feed.loadError {
-                InlineAlert(title: "Couldn’t load SKO families", message: message)
+                InlineAlert(title: "Couldn’t load SKO families", problem: message)
             }
             if families.isEmpty, isRemote, feed.isLoading || feed.loadedRequest != request {
                 ProgressView()
@@ -152,7 +152,7 @@ private struct InventoryRemoteFamilyDetail: View {
             }
             SectionHeading("SKOs")
             if let message = feed.loadError {
-                InlineAlert(title: "Couldn’t load SKOs", message: message)
+                InlineAlert(title: "Couldn’t load SKOs", problem: message)
             }
             if feed.skos.isEmpty {
                 if feed.isLoading || feed.total == nil {

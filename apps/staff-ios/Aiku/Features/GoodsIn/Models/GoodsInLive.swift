@@ -43,7 +43,7 @@ enum GoodsInText {
             switch apiError {
             case .offline: return L10n.text(offline)
             case .unauthorized: return L10n.text("Your session has ended. Sign in again.")
-            case .rejected(let message), .validation(let message, _, _), .tooManyAttempts(let message): return message
+            case .rejected(let message, _), .validation(let message, _, _), .tooManyAttempts(let message): return message
             case .http(403): return L10n.text(forbidden)
             case .http(404): return L10n.text(notFound)
             default: return L10n.text(server)
@@ -154,7 +154,7 @@ struct GoodsInPagedList<Row: Sendable & Equatable>: Equatable, Sendable {
     var total: Int?
     var loadingPage: Int?
     var failedPage: Int?
-    var problem: String?
+    var problem: LoadProblem?
     var isRefreshing = false
 
     var hasLoaded: Bool { page > 0 }
@@ -193,7 +193,7 @@ struct GoodsInPagedList<Row: Sendable & Equatable>: Equatable, Sendable {
         return copy
     }
 
-    func failed(_ page: Int, problem: String) -> GoodsInPagedList {
+    func failed(_ page: Int, problem: LoadProblem) -> GoodsInPagedList {
         var copy = self
         copy.loadingPage = nil
         copy.failedPage = page
@@ -313,7 +313,7 @@ struct GoodsInScannedExtra: Hashable, Sendable {
 struct GoodsInAddableChoices: Equatable, Sendable {
     var items: [MobileAddableItem] = []
     var isLoading = false
-    var problem: String?
+    var problem: LoadProblem?
 }
 
 @MainActor
@@ -324,7 +324,7 @@ final class GoodsInDeliveryFeed {
     private(set) var base: MobileStockDelivery?
     private(set) var copyAt: Date?
     private(set) var isLoading = false
-    private(set) var loadError: String?
+    private(set) var loadError: LoadProblem?
     var chosenView: GoodsInDeliveryView?
     private(set) var working: GoodsInDeliveryWrite?
     var event: GoodsInEvent?
@@ -387,12 +387,13 @@ final class GoodsInDeliveryFeed {
                 copyAt = copy.downloadedAt
                 return
             }
-            loadError = GoodsInText.problem(error)
+            loadError = LoadProblem(error, GoodsInText.problem(error))
         }
     }
 
     func receive() async { await act(.receive) }
     func unreceive() async { await act(.unreceive) }
+    func cancel() async { await act(.cancel) }
     func checkAll() async { await act(.checkAll) }
 
     func check(itemID: Int, skoQuantity: Double) async {
@@ -450,7 +451,7 @@ final class GoodsInDeliveryFeed {
         } catch {
             guard !Task.isCancelled else { return }
             addable.isLoading = false
-            addable.problem = GoodsInText.problem(error)
+            addable.problem = LoadProblem(error, GoodsInText.problem(error))
         }
     }
 
@@ -558,7 +559,7 @@ final class GoodsInReturnFeed {
     private(set) var base: MobileReturn?
     private(set) var copyAt: Date?
     private(set) var isLoading = false
-    private(set) var loadError: String?
+    private(set) var loadError: LoadProblem?
     private(set) var working: GoodsInReturnWrite?
     var event: GoodsInEvent?
     private(set) var lastWrite: GoodsInReturnWrite?
@@ -609,7 +610,7 @@ final class GoodsInReturnFeed {
                 copyAt = copy.downloadedAt
                 return
             }
-            loadError = GoodsInText.problem(error)
+            loadError = LoadProblem(error, GoodsInText.problem(error))
         }
     }
 
@@ -682,7 +683,7 @@ final class GoodsInReturnFeed {
     }
 }
 
-struct GoodsInDeliveryFilter: Hashable, Sendable {
+struct GoodsInDeliveryFilter: Hashable, Codable, Sendable {
     var state: GoodsInDeliveryStateFilter = .active
     var source: GoodsInDeliverySource?
     var search = ""
@@ -852,7 +853,7 @@ final class GoodsInDeliveriesFeed {
             } catch {
                 guard requested == filter else { return }
                 if page == 1, error as? APIError == .offline, showSavedRows() { return }
-                list = list.failed(page, problem: GoodsInText.problem(error))
+                list = list.failed(page, problem: LoadProblem(error, GoodsInText.problem(error)))
             }
         }
         listTask = task
@@ -978,7 +979,7 @@ final class GoodsInReturnsFeed {
             } catch {
                 guard requested == query(page: page) else { return }
                 if page == 1, error as? APIError == .offline, showSavedRows() { return }
-                list = list.failed(page, problem: GoodsInText.problem(error))
+                list = list.failed(page, problem: LoadProblem(error, GoodsInText.problem(error)))
             }
         }
         listTask = task
@@ -1058,7 +1059,7 @@ final class GoodsInBacklogFeed {
     let warehouseID: Int
     private(set) var rows: [MobileGoodsInHubEntry]?
     private(set) var isLoading = false
-    private(set) var loadError: String?
+    private(set) var loadError: LoadProblem?
     @ObservationIgnored private let service: GoodsInService
 
     init(warehouseID: Int, service: GoodsInService) {
@@ -1075,7 +1076,7 @@ final class GoodsInBacklogFeed {
         } catch where error.isCancellation {
             return
         } catch {
-            loadError = GoodsInText.problem(error)
+            loadError = LoadProblem(error, GoodsInText.problem(error))
         }
     }
 }

@@ -3,6 +3,18 @@ import Testing
 @testable import Aiku
 
 @MainActor
+private final class ResolvingProbe {
+    var store: SystemSyncStore?
+    private(set) var openLines: [[Int]] = []
+    private(set) var resolving: [OfflineResolution?] = []
+
+    func record() {
+        openLines.append(store?.openOperations.compactMap(\.key) ?? [])
+        resolving.append(store?.resolvingAll)
+    }
+}
+
+@MainActor
 struct SystemTests {
     private static func entry(_ json: String) throws -> OfflineOperationEntry {
         let decoder = JSONDecoder()
@@ -91,6 +103,107 @@ struct SystemTests {
 
         #expect(await store.resolve(41, with: .done) == .refused("Already resolved."))
         #expect(store.openOperations.count == 1)
+    }
+
+    private static func line(_ id: Int, record: String = #"{"type": "delivery_note", "id": 501}"#, resolutions: String) throws -> OfflineOperationEntry {
+        try entry(#"{"operation_id": \#(id), "status": "refused", "operation": "pick", "labels": {"title": "AR24811 · Line \#(id)"}, "record": \#(record), "resolutions": \#(resolutions)}"#)
+    }
+
+    @Test("Lines of one record are one group, offering what every line allows")
+    func conflictsAreGroupedPerRecord() throws {
+        let groups = ConflictGroup.grouping([
+            try Self.line(1, resolutions: #"["put_back", "done", "retry"]"#),
+            try Self.line(2, record: #"{"type": "location", "id": 7}"#, resolutions: #"["recount"]"#),
+            try Self.line(3, record: "null", resolutions: #"["done"]"#),
+            try Self.line(4, resolutions: #"["done", "retry"]"#),
+            try Self.line(5, record: "null", resolutions: #"["done"]"#),
+        ])
+
+        #expect(groups.map { $0.lines.compactMap(\.key) } == [[1, 4], [2], [3], [5]])
+        #expect(groups.map(\.sharedRecord) == [.deliveryNote(501), nil, nil, nil])
+        #expect(groups.map(\.bulkResolutions) == [[.done, .retry], [], [], []])
+        #expect(Set(groups.map(\.id)).count == 4)
+    }
+
+    @Test("Resolving a record sends each line once and reports each result")
+    func resolvingARecord() async throws {
+        let open = [
+            try Self.line(1, resolutions: #"["done", "retry"]"#),
+            try Self.line(2, resolutions: #"["done"]"#),
+            try Self.line(3, record: #"{"type": "location", "id": 7}"#, resolutions: #"["done"]"#),
+        ]
+        let resolved = try Self.entry(#"{"operation_id": 1, "status": "refused", "state": "resolved", "operation": "pick"}"#)
+        let store = SystemSyncStore(service: SystemSyncService(
+            operations: { state in state == .open ? open : [] },
+            resolve: { id, _ in
+                if id == 2 { throw APIError.rejected(message: "Already resolved.", statusCode: 409) }
+                return OfflineResolveOutcome(operation: resolved, results: [])
+            },
+            rollback: { _, _ in throw APIError.offline }
+        ))
+        await store.load()
+
+        #expect(await store.resolveAll(.deliveryNote(501), with: .retry) == nil)
+        let outcome = await store.resolveAll(.deliveryNote(501), with: .done)
+
+        #expect(outcome == .finished([
+            ConflictLineResult(line: open[0], outcome: resolved, failure: nil),
+            ConflictLineResult(line: open[1], outcome: nil, failure: "Already resolved."),
+        ]))
+        #expect(store.openOperations.compactMap(\.key) == [2, 3])
+        #expect(store.resolvingAll == nil)
+    }
+
+    @Test("The lines of a record stay listed until every answer is in")
+    func linesStayWhileResolvingARecord() async throws {
+        let open = [try Self.line(1, resolutions: #"["done"]"#), try Self.line(2, resolutions: #"["done"]"#)]
+        let answers = try [1, 2].map { try Self.entry(#"{"operation_id": \#($0), "status": "refused", "state": "resolved", "operation": "pick"}"#) }
+        let probe = ResolvingProbe()
+        let store = SystemSyncStore(service: SystemSyncService(
+            operations: { state in state == .open ? open : [] },
+            resolve: { id, _ in
+                await probe.record()
+                return OfflineResolveOutcome(operation: answers[id - 1], results: [])
+            },
+            rollback: { _, _ in throw APIError.offline }
+        ))
+        probe.store = store
+        await store.load()
+
+        _ = await store.resolveAll(.deliveryNote(501), with: .done)
+
+        #expect(probe.openLines == [[1, 2], [1, 2]])
+        #expect(probe.resolving == [.done, .done])
+        #expect(store.openOperations.isEmpty)
+        #expect(store.recentOperations.compactMap(\.key) == [2, 1])
+    }
+
+    @Test("An ended session keeps the lines already resolved")
+    func resolvingARecordSignedOutPartWay() async throws {
+        let open = [try Self.line(1, resolutions: #"["done"]"#), try Self.line(2, resolutions: #"["done"]"#)]
+        let resolved = try Self.entry(#"{"operation_id": 1, "status": "refused", "state": "resolved", "operation": "pick"}"#)
+        let store = SystemSyncStore(service: SystemSyncService(
+            operations: { state in state == .open ? open : [] },
+            resolve: { id, _ in
+                if id == 2 { throw APIError.unauthorized }
+                return OfflineResolveOutcome(operation: resolved, results: [])
+            },
+            rollback: { _, _ in throw APIError.offline }
+        ))
+        await store.load()
+
+        #expect(await store.resolveAll(.deliveryNote(501), with: .done) == .sessionExpired)
+        #expect(store.openOperations.compactMap(\.key) == [2])
+        #expect(store.resolvingAll == nil)
+    }
+
+    @Test("An ended session stops resolving a record")
+    func resolvingARecordSignedOut() async throws {
+        let store = Self.store(open: [try Self.line(1, resolutions: #"["done"]"#), try Self.line(2, resolutions: #"["done"]"#)], failure: .unauthorized)
+        await store.load()
+
+        #expect(await store.resolveAll(.deliveryNote(501), with: .done) == .sessionExpired)
+        #expect(store.openOperations.count == 2)
     }
 
     @Test("A record is titled with the reference the operation's item sends")

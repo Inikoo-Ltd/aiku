@@ -209,7 +209,7 @@ struct FulfilmentListFilterTests {
 
         #expect(feed.rows.isEmpty)
         #expect(!feed.isShowingSavedRows)
-        #expect(feed.loadError == PalletDeliveryText.message(for: APIError.offline))
+        #expect(feed.loadError == LoadProblem(PalletDeliveryText.message(for: APIError.offline), code: .unreachable))
     }
 
     @Test("Saved deliveries are filtered by tab, search and booked in day and sorted like Aiku on the phone")
