@@ -15,23 +15,29 @@
 #     keep their rows with bank_transaction_id blanked
 #   - what staff wrote to each other: staff_messages and slack_messages (with their
 #     reactions, translations, versions and files); conversations and channels stay
+#   - slack_connections, as the full dump does: it holds each person's own Slack token
 # org_stock_movements stays: pickings point at it.
 #
 # Runs on boro as inikoo, after backup_aiku.sh, from the primary. Everything is
 # read in one snapshot, so the rows dumped separately match the rest of the dump.
 # It writes to boro's own disk, not the /sel storage box: large writes over CIFS
 # fail there with "Cannot allocate memory", and this copy is not a backup.
+# Developers log in as staging, so the folder belongs to that group; /home/inikoo
+# stays closed to every other account. Once, as root:
+#     install -d -o inikoo -g staging -m 2750 /srv/aiku-dev-dump
 #     install -m 755 devops/postgres/aiku-dev-dump.sh /usr/local/bin/aiku-dev-dump
 #     /etc/crontab:  30 3 * * * inikoo cd /home/inikoo; ./backup_aiku.sh; /usr/local/bin/aiku-dev-dump
 #
-# Developers download both files (rsync resumes a dropped connection, scp starts over):
-#     rsync -P --append-verify boro:/home/inikoo/dev-dump/aiku_dev.dump boro:/home/inikoo/dev-dump/aiku_dev_rows.sql.gz .
+# Developers download both files, always as a pair from the same night. rsync resumes
+# a dropped connection, scp starts over. No --append-verify: it skips the download
+# when the file already here is as big as the new one or bigger.
+#     rsync -tP staging:/srv/aiku-dev-dump/{aiku_dev.dump,aiku_dev_rows.sql.gz} .
 # and restore them with devops/postgres/restore-dev-dump.sh.
 #
 set -euo pipefail
 
 DB="${AIKU_DEV_DUMP_DB:-aiku}"
-OUT_DIR="${AIKU_DEV_DUMP_DIR:-/home/inikoo/dev-dump}"
+OUT_DIR="${AIKU_DEV_DUMP_DIR:-/srv/aiku-dev-dump}"
 DUMP="$OUT_DIR/aiku_dev.dump"
 ROWS="$OUT_DIR/aiku_dev_rows.sql.gz"
 
@@ -44,6 +50,7 @@ EMPTY_TABLES=(
   mailshot_has_dispatched_emails customer_has_dispatched_emails ses_notifications notifications
   manufacture_payroll_adjustments
   staff_messages slack_messages staff_message_stories slack_message_versions slack_files
+  slack_connections
   staff_message_schedules staff_message_reminders staff_message_links
   staff_message_access_requests staff_message_access_views
   staff_call_recordings staff_call_recording_tracks
