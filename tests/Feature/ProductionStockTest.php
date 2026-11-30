@@ -2101,6 +2101,7 @@ test('a set takes one of its parts from stock and runs the steps of the other', 
     $step     = fn ($task, int $position, int $units, ?string $label, array $waitsFor) => \App\Models\Production\ArtefactManufactureTask::create([
         'artefact_id' => $artefact->id, 'manufacture_task_id' => $task->id, 'position' => $position, 'units_per_artefact' => $units, 'label' => $label, 'waits_for' => $waitsFor,
     ]);
+    $artefact->manufactureTasks()->detach();
     $treeStep = $step($making, 1, 2, 'Tree', []);
     $starStep = $step($making, 2, 2, 'Star', []);
     $packStep = $step($packing, 3, 1, null, [$treeStep->id, $starStep->id]);
@@ -2125,6 +2126,28 @@ test('a set takes one of its parts from stock and runs the steps of the other', 
         'manufacture_task_id' => $making->id, 'step_id' => $treeStep->id, 'label' => 'Silent Night Tree', 'position' => 1, 'units_per_artefact' => 2,
     ]);
     expect($item->refresh()->tasks()->pluck('label')->all())->toBe(['Silent Night Tree', null]);
+
+    $recipe    = \App\Actions\Production\Artefact\BranchArtefact::recipeOf($artefact);
+    $setLabels = fn (string $tree, string $star) => \App\Actions\Production\Artefact\SetArtefactsRecipe::make()->action($this->production, [
+        'artefacts' => [$artefact->id],
+        'steps'     => array_map(fn (array $recipeStep) => ['label' => match ($recipeStep['position']) {
+            1 => $tree,
+            2 => $star,
+            default => null,
+        }] + $recipeStep, $recipe),
+    ]);
+
+    \App\Actions\Production\JobOrder\CancelJobOrder::make()->action($jobOrder, ['mode' => 'backlog', 'kind' => 'missing_materials']);
+    $setLabels('Fir Tree', 'Gold Star');
+    $boardLine = \App\Models\Procurement\PartnerShoppingListItem::where('org_stock_id', $set->id)->firstOrFail();
+    $jobOrder  = \App\Actions\Production\PartnerShippingList\StoreJobOrdersFromToProduceItems::make()->action($this->production, [$boardLine->id])['job_orders'][0];
+    $item      = $jobOrder->jobOrderItems()->first();
+    expect($item->tasks()->pluck('label')->all())->toBe(['Fir Tree', null])
+        ->and($item->data['repack_from'])->toBe($star->id)
+        ->and((float) $item->data['repack_quantity'])->toBe(2.0);
+
+    $setLabels('Big Tree', 'Gold Star');
+    expect($item->refresh()->tasks()->pluck('label')->all())->toBe(['Big Tree', null]);
 
     $warehouse = \App\Actions\Inventory\Warehouse\StoreWarehouse::make()->action($this->organisation, ['code' => 'WH'.substr($suffix, -6), 'name' => 'Set warehouse']);
     $area      = \App\Actions\Inventory\WarehouseArea\StoreWarehouseArea::make()->action($warehouse, ['code' => 'A'.substr($suffix, -6), 'name' => 'Set area']);

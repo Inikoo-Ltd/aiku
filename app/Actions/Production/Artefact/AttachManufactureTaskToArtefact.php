@@ -17,7 +17,6 @@ use App\Models\Production\ArtefactManufactureTask;
 use App\Models\Production\ArtefactStepTarget;
 use App\Models\Production\JobOrderItemTask;
 use App\Models\Production\ManufactureTask;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
@@ -89,17 +88,7 @@ class AttachManufactureTaskToArtefact extends OrgAction
         JobOrderItemTask::where('artefact_manufacture_task_id', $recipeStep->id)->update(['label' => $recipeStep->label]);
         ArtefactStepTarget::ofStep($recipeStep->artefact_id, $recipeStep->manufacture_task_id, $previousLabel)->update(['label' => $recipeStep->label]);
 
-        $previousKey = ArtefactManufactureTask::key($recipeStep->manufacture_task_id, $previousLabel);
-        DB::transaction(fn () => JobOrderItem::where('artefact_id', $recipeStep->artefact_id)
-            ->whereHas('jobOrder', fn ($query) => $query->whereIn('state', JobOrderStateEnum::open()))
-            ->whereJsonContains('data->steps', $previousKey)
-            ->lockForUpdate()
-            ->get()
-            ->each(fn (JobOrderItem $jobOrderItem) => $jobOrderItem->update([
-                'data' => array_merge($jobOrderItem->data, [
-                    'steps' => array_map(fn (string $key) => $key === $previousKey ? $recipeStep->stepKey() : $key, $jobOrderItem->data['steps']),
-                ]),
-            ])));
+        RenameStepOfRepackLines::run($recipeStep->artefact, [ArtefactManufactureTask::key($recipeStep->manufacture_task_id, $previousLabel) => $recipeStep->stepKey()]);
     }
 
     /**

@@ -109,6 +109,7 @@ class StoreManualJobOrder extends OrgAction
                     'batch_code'           => $batchCode,
                     'expiry_date'          => $expiryDate,
                     'period_after_opening' => $periodAfterOpening,
+                    'repack'               => $repacks[$index] ?: null,
                 ]);
 
                 $lines[] = [

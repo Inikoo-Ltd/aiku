@@ -70,6 +70,7 @@ class StoreJobOrdersFromToProduceItems extends OrgAction
                 'expiry_date' => $item->expiry_date?->format('Y-m-d'),
                 'period_after_opening' => $item->period_after_opening,
                 'after'       => fn (JobOrder $jobOrder) => $item->update(['job_order_id' => $jobOrder->id]),
+                ...($item->repack ?? []),
                 'order'       => $item->transaction?->order?->reference,
                 'fill'        => $artefact->org_stock_id ? null : [
                     'to_produce_id' => $item->id,
@@ -130,6 +131,7 @@ class StoreJobOrdersFromToProduceItems extends OrgAction
                 'notes',
                 'transaction_id',
                 'added_by_user_id',
+                'repack',
             ]),
             'parent_id'  => $item->id,
             'quantity'   => $shortfall,
