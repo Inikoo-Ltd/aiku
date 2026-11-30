@@ -108,6 +108,10 @@ class GenerateInvoiceFromOrder extends OrgAction
 
             $this->checkTaxCategories($transactions);
             $this->lineTotals = $this->recalculateTransactionsTotals($transactions->where('model_type', 'Product'), $deliveryNote);
+            $hasItemsNotShipped = $transactions->where('model_type', 'Product')->contains(
+                fn (Transaction $transaction) => !$transaction->is_gift
+                    && round((float)$this->lineTotals[$transaction->id]['quantity'], 3) < round((float)$transaction->quantity_ordered + (float)$transaction->quantity_bonus, 3)
+            );
 
             if ($deliveryNote) {
                 $updatedData = $this->recalculateTotals($order, $deliveryNote, $transactions);
@@ -243,7 +247,9 @@ class GenerateInvoiceFromOrder extends OrgAction
                     'amount'     => $amountToCredit,
                     'type'       => CreditTransactionTypeEnum::FROM_EXCESS,
                     'reason'     => CreditTransactionReasonEnum::OTHER,
-                    'notes'      => __('Refund for items not shipped in order :reference', ['reference' => $order->reference]),
+                    'notes'      => $hasItemsNotShipped
+                        ? __('Refund for items not shipped in order :reference', ['reference' => $order->reference], $order->shop->language?->code)
+                        : __('Overpayment on order :reference', ['reference' => $order->reference], $order->shop->language?->code),
                     'payment_id' => $creditPayment->id,
                     'date'       => now()
                 ]);

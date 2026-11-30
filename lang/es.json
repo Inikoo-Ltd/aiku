@@ -13886,6 +13886,7 @@
     "Overdue, was due :date": "Con retraso; fecha límite: :date",
     "Overpaid": "Sobrepagado",
     "Overpaid orders": "Pedidos pagados en exceso",
+    "Overpayment on order :reference": "Pago en exceso del pedido :reference",
     "Overproduction": "Sobreproducción",
     "Overridden": "Sustituido",
     "Override the locked shipper?": "¿Cambiar el transportista fijado?",

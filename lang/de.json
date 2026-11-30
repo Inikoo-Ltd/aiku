@@ -13823,6 +13823,7 @@
     "Overdue, was due :date": "Überfällig, fällig war :date",
     "Overpaid": "Überzahlt",
     "Overpaid orders": "Überzahlte Bestellungen",
+    "Overpayment on order :reference": "Überzahlung der Bestellung :reference",
     "Overproduction": "Überproduktion",
     "Overridden": "Überschrieben",
     "Override the locked shipper?": "Sperre des Versenders aufheben?",

@@ -6561,6 +6561,7 @@
     "Overdue": "Zaległy",
     "Overpaid": "Nadpłacone",
     "Overpaid orders": "Nadpłacone zamówienia",
+    "Overpayment on order :reference": "Nadpłata za zamówienie :reference",
     "Overproduction": "Nadprodukcja",
     "Override the locked shipper?": "Ominąć zablokowanego przewoźnika?",
     "Overrode the lock set by the shipping rules for :scope": "Nadpisano blokadę ustawioną przez reguły wysyłki dla :scope",

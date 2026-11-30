@@ -8733,6 +8733,7 @@
     "Overdue inbound": "Gecikmiş gelen",
     "Overpaid": "Fazla ödendi",
     "Overpaid orders": "Fazla ödenmiş siparişler",
+    "Overpayment on order :reference": ":reference siparişindeki fazla ödeme",
     "Override the locked shipper?": "Kilitli kargo firması geçersiz kılınsın mı?",
     "Overrode the lock set by the shipping rules for :scope": ":scope için kargo kurallarının koyduğu kilit geçersiz kılındı",
     "Overrode the shipper chosen by the customer": "Müşterinin seçtiği kargo firması geçersiz kılındı",
