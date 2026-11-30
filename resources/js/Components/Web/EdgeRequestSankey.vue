@@ -34,14 +34,17 @@ const TOP = 18
 const NODE_WIDTH = 6
 const GAP = 16
 const MIN_BAND = 3
-const LABEL_SPACE = 300
+const MIN_LABEL_SPACE = 300
+const OUTCOME_ICON_SPACE = 17
+
+const labelSpace = ref(MIN_LABEL_SPACE)
 
 const layout = computed(() => {
     const nodes = props.nodes.filter((node) => node.value > 0)
     const columns = Math.max(0, ...nodes.map((node) => node.column)) + 1
     const byColumn = Array.from({ length: columns }, (_, column) => nodes.filter((node) => node.column === column))
     const scale = Math.min(...byColumn.map((column) => (HEIGHT - GAP * (column.length - 1)) / Math.max(1, column.reduce((total, node) => total + node.value, 0))))
-    const usable = Math.max(0, width.value - LABEL_SPACE - NODE_WIDTH)
+    const usable = Math.max(0, width.value - labelSpace.value - NODE_WIDTH)
 
     const ids = new Set(nodes.map((node) => node.id))
     const links = props.links.filter((link) => link.value > 0 && ids.has(link.source) && ids.has(link.target)).map((link) => ({ ...link, thickness: Math.max(MIN_BAND, link.value * scale) }))
@@ -106,6 +109,14 @@ watch(
     async () => {
         await nextTick()
         partWidths.value = Object.fromEntries(parts.value.map((part) => [part.dataset.part, part.getComputedTextLength()]))
+        const lastColumn = Math.max(0, ...layout.value.nodes.map((node) => node.column))
+        const needed = layout.value.nodes
+            .filter((node) => node.column === lastColumn && !node.above)
+            .map((node) => {
+                const { share, outcome } = cells({ x: 0, column: node.column })
+                return (node.outcome ? outcome + OUTCOME_ICON_SPACE + (partWidths.value[`${node.id}:note`] ?? 0) : share) - NODE_WIDTH
+            })
+        labelSpace.value = Math.max(MIN_LABEL_SPACE, Math.ceil(Math.max(0, ...needed)) + 4)
     },
     { immediate: true }
 )
@@ -185,7 +196,7 @@ const isActive = (band: { key: string; source: string; target: string }) => hove
                             height="12"
                             aria-hidden="true"
                         />
-                        <text :x="cells(node).outcome + 17" :y="node.y + node.h / 2" dominant-baseline="middle" :class="outcomes[node.outcome].note">{{ node.note }}</text>
+                        <text ref="parts" :data-part="`${node.id}:note`" :x="cells(node).outcome + OUTCOME_ICON_SPACE" :y="node.y + node.h / 2" dominant-baseline="middle" :class="outcomes[node.outcome].note">{{ node.note }}</text>
                     </template>
                     <title>{{ node.label }}: {{ locale.number(node.value) }} {{ share(node.value) }}{{ node.note ? ` · ${node.note}` : "" }}</title>
                 </g>
