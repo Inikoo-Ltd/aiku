@@ -44,6 +44,12 @@ const props = defineProps<{
         }
         updatePseudoJobPositionsRoute: routeType
         updateOrganisationPermissionsRoute: routeType
+        itemised_bank_outgoing?: {
+            organisation_ids: number[]
+            available_in: number[]
+            can_edit: boolean
+            update_route: routeType
+        }
     }
     updateRoute: routeType
 }>()

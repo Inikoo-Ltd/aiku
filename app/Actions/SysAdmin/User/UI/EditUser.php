@@ -13,6 +13,7 @@ use App\Actions\SysAdmin\User\GetAiAssistantAccess;
 use App\Actions\SysAdmin\User\UI\Traits\HasPermissionsForm;
 use App\Actions\Traits\Authorisations\WithUserPermissionsEditAuthorisation;
 use App\Enums\HumanResources\Employee\EmployeeStateEnum;
+use App\Enums\SysAdmin\Organisation\OrganisationTypeEnum;
 use App\Models\HumanResources\Employee;
 use App\Models\SysAdmin\Organisation;
 use App\Models\SysAdmin\User;
@@ -363,22 +364,21 @@ class EditUser extends OrgAction
                         "icon"    => "fa-light fa-user-lock",
                         "current" => false,
                         "fields"  => [
-                            "permissions" => $this->getPermissionsFieldDefinition($user, $permissionsData, $request->user()),
-                            ...($request->user()->isGroupAdminThemselves() ? [
-                                "itemised_bank_outgoing" => [
-                                    "type"        => "select",
-                                    "mode"        => "multiple",
-                                    "label"       => __("Can see each payment out of the bank, wages included"),
-                                    "information" => __("Choose the organisations. They also need to see the accounting of the organisation. No role gives this."),
-                                    "options"     => $user->group->organisations()->orderBy('name')->get(['id', 'name'])->map(fn (Organisation $organisation) => ['value' => $organisation->id, 'label' => $organisation->name])->all(),
-                                    "value"       => $user->itemisedBankOutgoingOrganisationIds(),
-                                    "updateRoute" => [
-                                        "method"     => "patch",
-                                        "name"       => "grp.models.user.itemised_bank_outgoing.update",
-                                        "parameters" => [$user->id],
+                            "permissions" => [
+                                ...$this->getPermissionsFieldDefinition($user, $permissionsData, $request->user()),
+                                ...($request->user()->authTo('sysadmin.view') ? [
+                                    "itemised_bank_outgoing" => [
+                                        "organisation_ids" => $user->itemisedBankOutgoingOrganisationIds(),
+                                        "available_in"     => $user->group->organisations()->whereNot('type', OrganisationTypeEnum::AGENT)->pluck('id')->all(),
+                                        "can_edit"         => $request->user()->isGroupAdminThemselves(),
+                                        "update_route"     => [
+                                            "method"     => "patch",
+                                            "name"       => "grp.models.user.itemised_bank_outgoing.update",
+                                            "parameters" => [$user->id],
+                                        ],
                                     ],
-                                ],
-                            ] : []),
+                                ] : []),
+                            ],
                         ],
                     ],
 

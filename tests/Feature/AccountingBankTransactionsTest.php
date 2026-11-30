@@ -2843,7 +2843,9 @@ test('bank outgoing: a transfer naming one of our orders is a customer refund, o
 
 function allowItemisedBankOutgoing(\App\Models\SysAdmin\User $user, Organisation ...$organisations): void
 {
-    \App\Actions\SysAdmin\User\UpdateUserItemisedBankOutgoing::make()->handle($user, ['itemised_bank_outgoing' => array_column($organisations, 'id')]);
+    foreach ($organisations as $organisation) {
+        \App\Actions\SysAdmin\User\UpdateUserItemisedBankOutgoing::make()->handle($user, ['organisation_id' => $organisation->id, 'can_see' => true]);
+    }
     $user->refresh();
 }
 
@@ -2945,7 +2947,7 @@ test('only group admins themselves let somebody read payments out one by one, an
     $newUser    = fn () => \App\Actions\SysAdmin\Guest\StoreGuest::make()->action($group, array_merge(\App\Models\SysAdmin\Guest::factory()->definition(), ['positions' => []]))->getUser();
     $groupAdmin = createAdminGuest($group)->getUser();
     $target     = $newUser();
-    $give       = fn () => \Pest\Laravel\patch(route('grp.models.user.itemised_bank_outgoing.update', [$target->id]), ['itemised_bank_outgoing' => [$this->organisation->id]]);
+    $give       = fn () => \Pest\Laravel\patch(route('grp.models.user.itemised_bank_outgoing.update', [$target->id]), ['organisation_id' => $this->organisation->id, 'can_see' => true]);
 
     $orgAdmin = $newUser();
     $orgAdmin->assignRole(\App\Enums\SysAdmin\Authorisation\RolesEnum::getRoleName(\App\Enums\SysAdmin\Authorisation\RolesEnum::ORG_ADMIN->value, $this->organisation));
@@ -2974,7 +2976,7 @@ test('only group admins themselves let somebody read payments out one by one, an
     actingAsUserWithOnlyPermissions($sysadmin, ['sysadmin', 'sysadmin.view', 'sysadmin.edit']);
     $give()->assertForbidden();
     get(route('grp.sysadmin.users.edit', [$target]))->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page->missing('formData.blueprint.permissions.fields.itemised_bank_outgoing'));
+        ->assertInertia(fn (AssertableInertia $page) => $page->where('formData.blueprint.permissions.fields.permissions.itemised_bank_outgoing.can_edit', false));
     \Pest\Laravel\patch(route('grp.models.user.group_permissions.update', [$sysadmin->id]), ['permissions' => ['group-admin']]);
     \Pest\Laravel\patch(route('grp.models.user.organisation_pseudo_job_positions.update', [$sysadmin->id, $this->organisation->id]), ['permissions' => ['group-admin' => []]]);
     expect($sysadmin->refresh()->pseudoJobPositions()->where('code', 'group-admin')->exists())->toBeFalse();
@@ -2996,7 +2998,8 @@ test('only group admins themselves let somebody read payments out one by one, an
 
     actingAs($groupAdmin);
     get(route('grp.sysadmin.users.edit', [$target]))->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page->where('formData.blueprint.permissions.fields.itemised_bank_outgoing.value', []));
+        ->assertInertia(fn (AssertableInertia $page) => $page->where('formData.blueprint.permissions.fields.permissions.itemised_bank_outgoing.organisation_ids', [])
+            ->where('formData.blueprint.permissions.fields.permissions.itemised_bank_outgoing.can_edit', true));
     $give()->assertSessionHasNoErrors()->assertRedirect();
     expect($target->refresh()->itemisedBankOutgoingOrganisationIds())->toBe([$this->organisation->id])
         ->and($target->audits()->where('event', 'itemised_bank_outgoing')->where('user_id', $groupAdmin->id)->exists())->toBeTrue();
@@ -3005,7 +3008,7 @@ test('only group admins themselves let somebody read payments out one by one, an
     \Pest\Laravel\patch(route('grp.models.user.update', [$target->id]), ['email' => 'takeover@example.com'])->assertForbidden();
 
     actingAs($groupAdmin);
-    \Pest\Laravel\patch(route('grp.models.user.itemised_bank_outgoing.update', [$target->id]), ['itemised_bank_outgoing' => []])->assertSessionHasNoErrors();
+    \Pest\Laravel\patch(route('grp.models.user.itemised_bank_outgoing.update', [$target->id]), ['organisation_id' => $this->organisation->id, 'can_see' => false])->assertSessionHasNoErrors();
     expect($target->refresh()->itemisedBankOutgoingOrganisationIds())->toBe([]);
 });
 
@@ -3108,7 +3111,7 @@ test('a bot signed in to the screens has no financials, sysadmin or way to chang
     get(route('grp.financials.dashboard'))->assertForbidden();
     get(route('grp.org.accounting.dashboard', [$this->organisation->slug]))->assertForbidden();
     get(route('grp.sysadmin.dashboard'))->assertForbidden();
-    \Pest\Laravel\patch(route('grp.models.user.itemised_bank_outgoing.update', [$person->id]), ['itemised_bank_outgoing' => [$this->organisation->id]])->assertForbidden();
+    \Pest\Laravel\patch(route('grp.models.user.itemised_bank_outgoing.update', [$person->id]), ['organisation_id' => $this->organisation->id, 'can_see' => true])->assertForbidden();
     \Pest\Laravel\patch(route('grp.models.user.group_permissions.update', [$person->id]), ['permissions' => []])->assertForbidden();
     post(route('grp.models.user.borrow_permissions', [$person->id]))->assertForbidden();
     get(route('grp.dashboard.show'))->assertOk();

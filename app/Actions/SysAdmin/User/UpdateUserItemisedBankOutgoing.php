@@ -12,6 +12,7 @@ use App\Actions\OrgAction;
 use App\Actions\SysAdmin\CleanUserCaches;
 use App\Actions\UI\Grp\BreakUserUiProps;
 use App\Enums\SysAdmin\Authorisation\OrganisationPermissionsEnum;
+use App\Enums\SysAdmin\Organisation\OrganisationTypeEnum;
 use App\Models\Chat\StaffHelpGrant;
 use App\Models\SysAdmin\Organisation;
 use App\Models\SysAdmin\Permission;
@@ -30,27 +31,27 @@ use OwenIt\Auditing\Events\AuditCustom;
 class UpdateUserItemisedBankOutgoing extends OrgAction
 {
     /**
-     * @param array{itemised_bank_outgoing: array<int, int>} $modelData
+     * One organisation at a time, so a page left open never gives back what another group admin took away.
+     *
+     * @param array{organisation_id: int, can_see: bool} $modelData
      */
     public function handle(User $user, array $modelData): User
     {
         StaffHelpGrant::refuseLastingChange([$user]);
 
-        $before = $user->itemisedBankOutgoingOrganisationIds();
-        $after  = array_map('intval', $modelData['itemised_bank_outgoing']);
-        $given  = array_diff($after, $before);
-        $taken  = array_diff($before, $after);
+        $organisation = $user->group->organisations()->findOrFail($modelData['organisation_id']);
+        $before       = $user->itemisedBankOutgoingOrganisationIds();
+        $canSee       = (bool) $modelData['can_see'];
 
-        if ($given === [] && $taken === []) {
+        if ($canSee === in_array($organisation->id, $before, true)) {
             return $user;
         }
 
-        DB::transaction(function () use ($user, $before, $after, $given, $taken) {
-            foreach ($user->group->organisations()->whereIn('id', [...$given, ...$taken])->get() as $organisation) {
-                $permission = $this->permission($organisation);
-                in_array($organisation->id, $given, true) ? $user->givePermissionTo($permission) : $user->revokePermissionTo($permission);
-            }
+        DB::transaction(function () use ($user, $organisation, $before, $canSee) {
+            $permission = $this->permission($organisation);
+            $canSee ? $user->givePermissionTo($permission) : $user->revokePermissionTo($permission);
 
+            $after                = $canSee ? [...$before, $organisation->id] : array_diff($before, [$organisation->id]);
             $codes                = fn (array $organisationIds) => $user->group->organisations()->whereIn('id', $organisationIds)->orderBy('code')->pluck('code')->implode(', ');
             $user->auditEvent     = 'itemised_bank_outgoing';
             $user->isCustomEvent  = true;
@@ -85,8 +86,8 @@ class UpdateUserItemisedBankOutgoing extends OrgAction
     public function rules(): array
     {
         return [
-            'itemised_bank_outgoing'   => ['present', 'array'],
-            'itemised_bank_outgoing.*' => ['integer', Rule::exists('organisations', 'id')->where('group_id', $this->group->id)],
+            'organisation_id' => ['required', 'integer', Rule::exists('organisations', 'id')->where('group_id', $this->group->id)->whereNot('type', OrganisationTypeEnum::AGENT->value)],
+            'can_see'         => ['required', 'boolean'],
         ];
     }
 
