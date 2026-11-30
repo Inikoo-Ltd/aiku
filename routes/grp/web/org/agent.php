@@ -41,6 +41,7 @@ use App\Actions\Procurement\AgentGoodsReceipt\UploadAgentGoodsReceiptAttachments
 use App\Actions\Procurement\AgentWarehouseStock\UI\GetAgentProductsInProductionToReceive;
 use App\Actions\Procurement\AgentWarehouseStock\UI\IndexAgentProductsInProduction;
 use App\Actions\Procurement\AgentWarehouseStock\UI\IndexAgentReceivedProducts;
+use App\Actions\Procurement\AgentWarehouseStock\DeleteImportedAgentWarehouseStock;
 use App\Actions\Procurement\AgentWarehouseStock\PackAgentWarehouseStock;
 use App\Actions\Procurement\AgentWarehouseStock\PackAgentWarehouseStocks;
 use App\Actions\Procurement\AgentWarehouseStock\UnpackAgentWarehouseStock;
@@ -192,6 +193,7 @@ Route::patch('warehouse/{agentWarehouseStock:id}/pack', PackAgentWarehouseStock:
 Route::patch('warehouse/{agentWarehouseStock:id}/unpack', UnpackAgentWarehouseStock::class)->name('warehouse.unpack')->withoutScopedBindings();
 Route::get('warehouse/{agentWarehouseStock:id}/purchase-order-lines', GetAgentWarehouseStockPurchaseOrderLines::class)->name('warehouse.purchase_order_lines')->withoutScopedBindings();
 Route::patch('warehouse/{agentWarehouseStock:id}/link-purchase-order', LinkAgentWarehouseStockToPurchaseOrderTransaction::class)->name('warehouse.link_purchase_order')->withoutScopedBindings();
+Route::delete('warehouse/{agentWarehouseStock:id}/imported', DeleteImportedAgentWarehouseStock::class)->name('warehouse.delete_imported')->withoutScopedBindings();
 Route::get('warehouse/in-production', IndexAgentProductsInProduction::class)->name('warehouse.in_production');
 Route::get('warehouse/in-production/to-receive', GetAgentProductsInProductionToReceive::class)->name('warehouse.in_production.to_receive');
 Route::post('warehouse/in-production/receive', StoreAgentGoodsReceipt::class)->name('warehouse.in_production.receive');
