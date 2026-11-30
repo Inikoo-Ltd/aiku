@@ -1144,6 +1144,37 @@ test('every picture uploaded to a bundle at once comes back to the screen', func
         ->and($response['images'][2]['source'])->toHaveKey('original');
 });
 
+test('a bundle never takes the barcode of the product it holds, and one it already has is not cleared (PRE-153)', function (int $quantity) {
+    $barcode = '5060000153153';
+    $this->tradeUnit->updateQuietly(['barcode' => $barcode]);
+    $hydrator = \App\Actions\Catalogue\Product\Hydrators\ProductHydrateBarcodeFromTradeUnit::make();
+
+    $single = Product::findOrFail($this->secondProduct->id);
+    $hydrator->handle($single);
+
+    $bundle = StoreBundle::make()->action($this->customerSalesChannel, [
+        'products' => [
+            ['product_id' => $single->id, 'quantity' => $quantity],
+        ],
+    ]);
+    $bundleProduct = Product::findOrFail($bundle->bundleable_id);
+    $hydrator->handle($bundleProduct);
+    $portfolio = Portfolio::where('bundle_id', $bundle->id)->firstOrFail();
+
+    expect($single->refresh()->barcode)->toBe($barcode)
+        ->and($bundleProduct->refresh()->is_bundle)->toBeTrue()
+        ->and($bundleProduct->is_single_trade_unit)->toBeTrue()
+        ->and($bundleProduct->barcode)->toBeNull()
+        ->and($portfolio->barcode)->toBeNull();
+
+    $bundleProduct->updateQuietly(['barcode' => '5060000153160']);
+    $portfolio->updateQuietly(['barcode' => '5060000153160']);
+    $hydrator->handle($bundleProduct->refresh());
+
+    expect($bundleProduct->refresh()->barcode)->toBe('5060000153160')
+        ->and($portfolio->refresh()->barcode)->toBe('5060000153160');
+})->with([1, 10]);
+
 test('saving a bundle again keeps its units, its unit and the weight of everything in it', function (int $quantity, int $otherQuantity) {
     $this->tradeUnit->updateQuietly(['marketing_weight' => 120]);
     $products    = [['product_id' => $this->secondProduct->id, 'quantity' => $quantity]];
