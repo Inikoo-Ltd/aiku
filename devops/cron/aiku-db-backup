@@ -46,9 +46,10 @@
 # Rebuilding helio from it: devops/helio-rebuild.md.
 #
 # This does not replace /home/inikoo/backup_aiku.sh, which
-# /etc/crontab on boro runs at 03:30 and which overwrites one aiku.dump every night.
-# That job stays: its aiku_latest.dump, taken from the primary, is the copy developers
-# download, and a dump from here would be 12 hours older.
+# /etc/crontab on boro runs at 03:30 and which replaces one aiku_latest.dump every
+# night, from the primary. It dumps to boro's own disk and uses --copy to put a
+# checked copy on the storage box. Developers download the smaller copy made after
+# it (devops/postgres/aiku-dev-dump.sh), not this one.
 #
 # Restore, onto an empty database (first: sha256sum -c aiku-YYYY-MM-DD.dump.sha256):
 #     psql -f aiku-YYYY-MM-DD.globals.sql postgres
