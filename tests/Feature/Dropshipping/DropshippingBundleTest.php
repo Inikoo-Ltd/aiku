@@ -474,6 +474,43 @@ test('a bundle of several of one stock gets its own sku instead of the sku of th
         ->and(\App\Actions\Dropshipping\Portfolio\StorePortfolio::make()->findProductBySKU($twoPackSku, $this->shop)?->id)->toBe($twoPack->bundleable->id);
 });
 
+test('a bundle of several products that are a fraction of their SKO adds the product count to its sku (PRE-152)', function () {
+    $channel = StoreCustomerSalesChannel::make()->action(
+        $this->customer,
+        $this->group->platforms()->where('type', PlatformTypeEnum::TIKTOK)->first(),
+        ['reference' => 'fractional_pack_sku_channel']
+    );
+
+    $stock     = \App\Actions\Goods\Stock\StoreStock::make()->action($this->group, \App\Models\Goods\Stock::factory()->definition());
+    $tradeUnit = $stock->tradeUnits()->firstOrFail();
+    $single    = \App\Actions\Catalogue\Product\StoreProduct::make()->action($this->product->family, array_merge(
+        Product::factory()->definition(),
+        [
+            'trade_units' => [['id' => $tradeUnit->id, 'quantity' => 1]],
+            'price'       => 10,
+            'rrp'         => 20,
+        ]
+    ));
+    $single = \App\Actions\Catalogue\Product\UpdateProduct::make()->action($single, ['state' => ProductStateEnum::ACTIVE]);
+
+    $bundles = collect([1, 10, 150])->mapWithKeys(fn (int $count) => [$count => StoreBundle::make()->action($channel, [
+        'name'     => 'Cords '.$count,
+        'products' => [['product_id' => $single->id, 'quantity' => $count]],
+    ])]);
+
+    $sku = \App\Actions\Dropshipping\Portfolio\StorePortfolio::make();
+
+    foreach ([1 => $stock->slug, 10 => $stock->slug.'-x10', 150 => $stock->slug.'-x150'] as $count => $expectedSku) {
+        $bundleProduct = $bundles[$count]->bundleable;
+        $bundleProduct->orgStocks()->updateExistingPivot($bundleProduct->orgStocks()->firstOrFail()->id, ['quantity' => $count / 100]);
+
+        expect($sku->getSKU($bundleProduct->refresh()))->toBe($expectedSku);
+    }
+
+    expect($sku->findProductBySKU($stock->slug.'-x10', $this->shop)?->id)->toBe($bundles[10]->bundleable->id)
+        ->and($sku->findProductBySKU($stock->slug.'-x1.5', $this->shop))->toBeNull();
+});
+
 test('a customer bundle stays out of the public shop data feed', function () {
     $bundle = StoreBundle::make()->action(
         $this->customerSalesChannel,
@@ -795,22 +832,24 @@ test('changing what a component is made of reaches the bundles that hold it', fu
 
     expect($heldByTheBundle())->toEqual(6.0);
 
+    $portfolio->update(['sku' => 'outdated-sku']);
+
     \App\Actions\Catalogue\Product\UpdateProduct::make()->action($component, [
         'trade_units' => [['id' => $tradeUnit->id, 'quantity' => 5]],
     ]);
 
     expect($heldByTheBundle())->toEqual(10.0)
         ->and($bundleProduct->refresh()->price)->toEqual($priceBefore)
-        ->and($portfolio->refresh()->sku)->toBe($stock->slug.'-x10');
+        ->and($portfolio->refresh()->sku)->toBe($stock->slug.'-x2');
 
-    $portfolio->update(['platform_product_id' => 'listing-of-the-customer']);
+    $portfolio->update(['platform_product_id' => 'listing-of-the-customer', 'sku' => 'sku-the-store-has']);
 
     \App\Actions\Catalogue\Product\UpdateProduct::make()->action($component, [
         'trade_units' => [['id' => $tradeUnit->id, 'quantity' => 4]],
     ]);
 
     expect($heldByTheBundle())->toEqual(8.0)
-        ->and($portfolio->refresh()->sku)->toBe($stock->slug.'-x10');
+        ->and($portfolio->refresh()->sku)->toBe('sku-the-store-has');
 });
 
 test('a bundle line being refunded lists its components with what one piece of each was charged', function () {
@@ -861,7 +900,7 @@ test('a bundle listed in the customer store keeps its products, but its title ca
     expect(UpdateBundle::make()->componentsAreLocked($bundle))->toBeFalse();
 
     $portfolio = Portfolio::where('bundle_id', $bundle->id)->firstOrFail();
-    $portfolio->update(['platform_product_id' => 'gid://shopify/Product/1']);
+    $portfolio->update(['platform_product_id' => 'gid://shopify/Product/1', 'sku' => 'sku-the-store-has']);
     $skuBefore = $portfolio->sku;
 
     $sameProducts = [
