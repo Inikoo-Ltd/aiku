@@ -40,6 +40,8 @@ class ShowStaffChatReports extends OrgAction
 
     public const array PERIODS = [7, 30, 90];
 
+    public const int MIN_CALL_PEOPLE = 3;
+
     private int $days = 30;
 
     private string $by = 'day';
@@ -90,6 +92,7 @@ class ShowStaffChatReports extends OrgAction
             'current'  => $this->totals($group, $window['from'], $window['to']),
             'previous' => $this->totals($group, $window['previous_from'], $window['from']),
             'series'   => $this->series($group, $window['from'], $window['to'], $by),
+            'organisation_calls' => $this->organisationCalls($group, $window['from'], $window['to']),
         ];
     }
 
@@ -98,11 +101,91 @@ class ShowStaffChatReports extends OrgAction
         return SlackChannel::query()->kept()->where('group_id', $group->id)->pluck('id')->all();
     }
 
-    private function messageScope(): string
+    private function allMessagesScope(): string
     {
         return 'from staff_messages m join staff_conversations c on c.id = m.staff_conversation_id
             where c.group_id = :group and m.staff_call_id is null and m.deleted_at is null
             and m.created_at >= :from and m.created_at < :to';
+    }
+
+    private function messageScope(): string
+    {
+        return $this->allMessagesScope().' and c.context_type is null';
+    }
+
+    private function workMessageCounts(): string
+    {
+        return "count(*) filter (where c.context_type = 'StaffTask') as task_messages,
+            count(distinct m.user_id) filter (where c.context_type = 'StaffTask') as task_people,
+            count(*) filter (where c.context_type <> 'StaffTask') as record_messages,
+            count(distinct m.user_id) filter (where c.context_type <> 'StaffTask') as record_people";
+    }
+
+    /**
+     * Answered calls by the organisations of the people in them. A row needs MIN_CALL_PEOPLE callers from each
+     * organisation; the rest is added up in one row that always mixes several groups, so no small group can be
+     * worked out from the totals on the page.
+     *
+     * @return array<int, array{organisations: array<int, string>|null, calls: int, minutes: int}>
+     */
+    private function organisationCalls(Group $group, Carbon $from, Carbon $to): array
+    {
+        $participants = DB::select(
+            "select sc.id as call_id, p.user_id, employer.name as organisation,
+                coalesce(extract(epoch from sc.ended_at - sc.answered_at), 0) as seconds
+            from staff_calls sc
+            join staff_call_participants p on p.staff_call_id = sc.id
+            left join lateral (
+                select o.name from user_has_models uhm
+                join employees e on e.id = uhm.model_id and e.deleted_at is null
+                join organisations o on o.id = e.organisation_id
+                where uhm.user_id = p.user_id and uhm.model_type = 'Employee'
+                order by (e.state = 'working') desc, e.id
+                limit 1
+            ) employer on true
+            where sc.group_id = :group and sc.answered_at is not null and sc.started_at >= :from and sc.started_at < :to",
+            ['group' => $group->id, 'from' => $from, 'to' => $to]
+        );
+
+        $groups = collect($participants)
+            ->groupBy('call_id')
+            ->groupBy(fn ($call) => $call->pluck('organisation')->map(fn ($name) => $name ?? '')->unique()->sort()->values()->toJson())
+            ->map(function ($calls, string $key) {
+                $people = $calls->flatten(1)->unique('user_id');
+
+                return [
+                    'organisations' => json_decode($key, true),
+                    'calls'         => $calls->count(),
+                    'seconds'       => $calls->sum(fn ($call) => (float) $call->first()->seconds),
+                    'user_ids'      => $people->pluck('user_id')->all(),
+                    'fewest_people' => $people->countBy(fn ($person) => $person->organisation ?? '')->min(),
+                ];
+            })
+            ->sortByDesc('calls')
+            ->values();
+
+        [$shown, $hidden] = $groups->partition(
+            fn (array $row) => !in_array('', $row['organisations'], true) && $row['fewest_people'] >= self::MIN_CALL_PEOPLE
+        );
+
+        while ($hidden->isNotEmpty() && $shown->isNotEmpty()
+            && ($hidden->count() < 2 || $hidden->pluck('user_ids')->flatten()->unique()->count() < self::MIN_CALL_PEOPLE)) {
+            $hidden->push($shown->pop());
+        }
+
+        if ($shown->isEmpty()) {
+            return [];
+        }
+
+        $row = fn (?array $organisations, int $calls, float $seconds) => [
+            'organisations' => $organisations,
+            'calls'         => $calls,
+            'minutes'       => (int) round($seconds / 60),
+        ];
+
+        $rows = $shown->map(fn (array $shownRow) => $row($shownRow['organisations'], $shownRow['calls'], $shownRow['seconds']))->values()->all();
+
+        return $hidden->isEmpty() ? $rows : [...$rows, $row(null, $hidden->sum('calls'), $hidden->sum('seconds'))];
     }
 
     private function totals(Group $group, Carbon $from, Carbon $to): array
@@ -116,6 +199,8 @@ class ShowStaffChatReports extends OrgAction
             ".$this->messageScope(),
             $bindings
         );
+
+        $work = DB::selectOne('select '.$this->workMessageCounts().' '.$this->allMessagesScope(), $bindings);
 
         $reply = DB::selectOne(
             'select percentile_cont(0.5) within group (order by gap) as median_seconds, count(*) as replies from (
@@ -188,6 +273,8 @@ class ShowStaffChatReports extends OrgAction
             'conversations'         => (int) $messages->conversations,
             'direct_messages'       => (int) $messages->direct_messages,
             'group_messages'        => (int) $messages->messages - (int) $messages->direct_messages,
+            'task_messages'         => (int) $work->task_messages,
+            'record_messages'       => (int) $work->record_messages,
             'reply_median_seconds'  => $reply->median_seconds === null ? null : (int) round($reply->median_seconds),
             'calls'                 => (int) $calls->calls,
             'answered'              => (int) $calls->answered,
@@ -230,6 +317,11 @@ class ShowStaffChatReports extends OrgAction
             $bindings
         ))->keyBy(fn ($row) => (string) $row->bucket);
 
+        $work = collect(DB::select(
+            'select date_trunc(:by, m.created_at)::date as bucket, '.$this->workMessageCounts().' '.$this->allMessagesScope().' group by 1',
+            $bindings
+        ))->keyBy(fn ($row) => (string) $row->bucket);
+
         $calls = collect(DB::select(
             "select date_trunc(:by, started_at)::date as bucket, count(*) as calls,
                 count(*) filter (where outcome = 'answered') as answered,
@@ -256,6 +348,10 @@ class ShowStaffChatReports extends OrgAction
             'buckets'        => $buckets,
             'messages'       => array_map(fn ($bucket) => (int) ($messages[$bucket]->messages ?? 0), $buckets),
             'people'         => array_map(fn ($bucket) => (int) ($messages[$bucket]->people ?? 0), $buckets),
+            'task_messages' => array_map(fn ($bucket) => (int) ($work[$bucket]->task_messages ?? 0), $buckets),
+            'task_people' => array_map(fn ($bucket) => (int) ($work[$bucket]->task_people ?? 0), $buckets),
+            'record_messages' => array_map(fn ($bucket) => (int) ($work[$bucket]->record_messages ?? 0), $buckets),
+            'record_people' => array_map(fn ($bucket) => (int) ($work[$bucket]->record_people ?? 0), $buckets),
             'slack_messages' => array_map(fn ($bucket) => (int) ($slack[$bucket]->messages ?? 0), $buckets),
             'slack_people'   => array_map(fn ($bucket) => (int) ($slack[$bucket]->people ?? 0), $buckets),
             'calls'          => array_map(fn ($bucket) => (int) ($calls[$bucket]->calls ?? 0), $buckets),
@@ -272,13 +368,15 @@ class ShowStaffChatReports extends OrgAction
         $slackChannelIds = $this->slackChannelIds($group) ?: [0];
         $range           = [$from, $to];
 
-        $messages = fn ($query) => $query->from('staff_messages')
+        $allMessages = fn ($query) => $query->from('staff_messages')
             ->join('staff_conversations', 'staff_conversations.id', '=', 'staff_messages.staff_conversation_id')
             ->whereColumn('staff_messages.user_id', 'users.id')
             ->where('staff_conversations.group_id', $group->id)
             ->whereNull('staff_messages.staff_call_id')
             ->whereNull('staff_messages.deleted_at')
             ->whereBetween('staff_messages.created_at', $range);
+        $messages     = fn ($query) => $allMessages($query)->whereNull('staff_conversations.context_type');
+        $workMessages = fn ($query) => $allMessages($query)->whereNotNull('staff_conversations.context_type');
         $participations = fn ($query) => $query->from('staff_call_participants')
             ->join('staff_calls', 'staff_calls.id', '=', 'staff_call_participants.staff_call_id')
             ->whereColumn('staff_call_participants.user_id', 'users.id')
@@ -296,9 +394,10 @@ class ShowStaffChatReports extends OrgAction
 
         return QueryBuilder::for(User::class)
             ->where('users.group_id', $group->id)
-            ->where(fn ($query) => $query->whereExists($messages)->orWhereExists($participations)->orWhereExists($slackMessages))
+            ->where(fn ($query) => $query->whereExists($allMessages)->orWhereExists($participations)->orWhereExists($slackMessages))
             ->select(['users.id', 'users.username', 'users.contact_name'])
             ->selectSub(fn ($query) => $messages($query)->selectRaw('count(*)'), 'messages')
+            ->selectSub(fn ($query) => $workMessages($query)->selectRaw('count(*)'), 'work_messages')
             ->selectSub(fn ($query) => $messages($query)->selectRaw('count(distinct staff_messages.staff_conversation_id)'), 'conversations')
             ->selectSub(fn ($query) => $query->from('staff_calls')->whereColumn('staff_calls.started_by_user_id', 'users.id')->where('staff_calls.group_id', $group->id)->whereBetween('staff_calls.started_at', $range)->selectRaw('count(*)'), 'calls_started')
             ->selectSub(fn ($query) => $participations($query)->selectRaw('count(*)'), 'calls')
@@ -308,7 +407,7 @@ class ShowStaffChatReports extends OrgAction
             ->selectSub(fn ($query) => $participations($query)->selectRaw("round(coalesce(sum((staff_call_participants.quality->'received_audio_kbps'->>'sum')::float) / nullif(sum((staff_call_participants.quality->'received_audio_kbps'->>'n')::float), 0), 0) + coalesce(sum((staff_call_participants.quality->'received_video_kbps'->>'sum')::float) / nullif(sum((staff_call_participants.quality->'received_video_kbps'->>'n')::float), 0), 0))::int"), 'call_kbps')
             ->selectSub(fn ($query) => $slackMessages($query)->selectRaw('count(*)'), 'slack_messages')
             ->defaultSort('-messages')
-            ->allowedSorts(['contact_name', 'messages', 'conversations', 'calls_started', 'calls', 'call_minutes', 'call_delay_ms', 'call_loss_pct', 'call_kbps', 'slack_messages'])
+            ->allowedSorts(['contact_name', 'messages', 'work_messages', 'conversations', 'calls_started', 'calls', 'call_minutes', 'call_delay_ms', 'call_loss_pct', 'call_kbps', 'slack_messages'])
             ->allowedFilters([$globalSearch])
             ->withPaginator($prefix, tableName: request()->route()?->getName())
             ->withQueryString();
@@ -429,6 +528,7 @@ class ShowStaffChatReports extends OrgAction
                 ->withGlobalSearch()
                 ->column(key: 'contact_name', label: __('Person'), canBeHidden: false, sortable: true, searchable: true)
                 ->column(key: 'messages', label: __('Verbs'), canBeHidden: false, sortable: true, align: 'right')
+                ->column(key: 'work_messages', label: __('Task and Ask chats'), sortable: true, align: 'right')
                 ->column(key: 'conversations', label: __('Chats'), sortable: true, align: 'right')
                 ->column(key: 'calls_started', label: __('Calls made'), sortable: true, align: 'right')
                 ->column(key: 'calls', label: __('Calls joined'), sortable: true, align: 'right')

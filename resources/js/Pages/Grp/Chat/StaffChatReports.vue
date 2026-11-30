@@ -31,6 +31,8 @@ type Totals = {
 	conversations: number
 	direct_messages: number
 	group_messages: number
+	task_messages: number
+	record_messages: number
 	reply_median_seconds: number | null
 	calls: number
 	answered: number
@@ -68,7 +70,8 @@ const props = defineProps<{
 		to: string
 		current: Totals
 		previous: Totals
-		series: Record<"messages" | "people" | "slack_messages" | "slack_people" | "calls" | "answered" | "missed" | "talk_minutes", number[]> & { buckets: string[] }
+		series: Record<"messages" | "people" | "task_messages" | "task_people" | "record_messages" | "record_people" | "slack_messages" | "slack_people" | "calls" | "answered" | "missed" | "talk_minutes", number[]> & { buckets: string[] }
+		organisation_calls: { organisations: string[] | null; calls: number; minutes: number }[]
 	}
 	people: object
 	assistant: AssistantReport | null
@@ -83,6 +86,8 @@ const props = defineProps<{
 
 const VERBA = "#7c5cff"
 const SLACK = "#e8a33d"
+const TASKS = "#2a78d6"
+const ASK = "#db2777"
 const ANSWERED = "#14c2a3"
 const MISSED = "#ef4444"
 
@@ -194,7 +199,7 @@ const cards = computed(() => [
 	{ key: "share", label: ctrans("Verba share"), icon: "fab fa-slack", value: verbaShare.value === null ? "—" : `${verbaShare.value}%`, change: null, note: ctrans("of messages, against :count on Slack", { count: locale.number(current.value.slack_messages) }) },
 ])
 
-const isEmpty = computed(() => current.value.messages + current.value.calls + current.value.slack_messages === 0)
+const isEmpty = computed(() => current.value.messages + current.value.task_messages + current.value.record_messages + current.value.calls + current.value.slack_messages === 0)
 
 const bucketLabel = (bucket: string) => useFormatTime(bucket, { formatTime: props.report.by === "week" ? "d MMM" : "EEE d MMM" })
 const labels = computed(() => props.report.series.buckets.map(bucketLabel))
@@ -265,11 +270,11 @@ const chartOptions = {
 
 const messagesChart = computed(() => ({
 	labels: labels.value,
-	datasets: [line(ctrans("Verba"), props.report.series.messages, VERBA), line(ctrans("Slack"), props.report.series.slack_messages, SLACK)],
+	datasets: [line(ctrans("Verba"), props.report.series.messages, VERBA), line(ctrans("Task chats"), props.report.series.task_messages, TASKS), line(ctrans("Ask CRM / warehouse"), props.report.series.record_messages, ASK), line(ctrans("Slack"), props.report.series.slack_messages, SLACK)],
 }))
 const peopleChart = computed(() => ({
 	labels: labels.value,
-	datasets: [line(ctrans("Verba"), props.report.series.people, VERBA), line(ctrans("Slack"), props.report.series.slack_people, SLACK)],
+	datasets: [line(ctrans("Verba"), props.report.series.people, VERBA), line(ctrans("Task chats"), props.report.series.task_people, TASKS), line(ctrans("Ask CRM / warehouse"), props.report.series.record_people, ASK), line(ctrans("Slack"), props.report.series.slack_people, SLACK)],
 }))
 const callsChart = computed(() => ({
 	labels: labels.value,
@@ -291,10 +296,19 @@ const callFacts = computed(() => [
 	{ label: ctrans("People not on the direct path"), value: ctrans(":count of :total measured", { count: locale.number(current.value.quality_not_direct), total: locale.number(current.value.quality_measured) }) },
 ])
 
+const organisationCallsLabel = (organisations: string[] | null) => {
+	if (organisations === null) {
+		return ctrans("Other calls")
+	}
+	return organisations.length === 1 ? ctrans("Inside :organisation", { organisation: organisations[0] }) : organisations.join(" ↔ ")
+}
+
 const chatFacts = computed(() => [
 	{ label: ctrans("Chats with messages"), value: locale.number(current.value.conversations) },
 	{ label: ctrans("Verbs in 1:1 chats"), value: locale.number(current.value.direct_messages) },
 	{ label: ctrans("Verbs in private V·Desks"), value: locale.number(current.value.group_messages) },
+	{ label: ctrans("Messages in task chats"), value: locale.number(current.value.task_messages) },
+	{ label: ctrans("Messages in Ask CRM / warehouse chats"), value: locale.number(current.value.record_messages) },
 	{ label: ctrans("Slack messages sent from aiku"), value: locale.number(current.value.slack_from_aiku) },
 ])
 </script>
@@ -342,13 +356,13 @@ const chatFacts = computed(() => [
 
 			<div class="grid gap-4 lg:grid-cols-2">
 				<div class="rounded-lg border border-gray-200 bg-white p-4">
-					<h3 class="text-sm font-semibold text-gray-800">{{ ctrans("Messages: Verba and Slack") }}</h3>
+					<h3 class="text-sm font-semibold text-gray-800">{{ ctrans("Messages: Verba, work chats and Slack") }}</h3>
 					<div class="mt-3 h-64">
 						<Chart type="line" :data="messagesChart" :options="chartOptions" class="h-full" />
 					</div>
 				</div>
 				<div class="rounded-lg border border-gray-200 bg-white p-4">
-					<h3 class="text-sm font-semibold text-gray-800">{{ ctrans("People writing: Verba and Slack") }}</h3>
+					<h3 class="text-sm font-semibold text-gray-800">{{ ctrans("People writing: Verba, work chats and Slack") }}</h3>
 					<div class="mt-3 h-64">
 						<Chart type="line" :data="peopleChart" :options="chartOptions" class="h-full" />
 					</div>
@@ -356,11 +370,32 @@ const chatFacts = computed(() => [
 			</div>
 
 			<div class="grid gap-4 lg:grid-cols-3">
-				<div class="rounded-lg border border-gray-200 bg-white p-4 lg:col-span-2">
+				<div class="flex flex-col rounded-lg border border-gray-200 bg-white p-4 lg:col-span-2">
 					<h3 class="text-sm font-semibold text-gray-800">{{ ctrans("Calls and meetings") }}</h3>
-					<div class="mt-3 h-64">
-						<Chart type="line" :data="callsChart" :options="chartOptions" class="h-full" />
+					<div class="relative mt-3 min-h-64 flex-1">
+						<div class="absolute inset-0">
+							<Chart type="line" :data="callsChart" :options="chartOptions" class="h-full" />
+						</div>
 					</div>
+					<h3 class="mt-6 text-sm font-semibold text-gray-800">{{ ctrans("Answered calls inside and between organisations") }}</h3>
+					<table v-if="report.organisation_calls.length" class="mt-2 w-full text-sm">
+						<thead>
+							<tr class="border-b border-gray-200 text-xs text-gray-500">
+								<th class="whitespace-nowrap py-1.5 text-left font-medium">{{ ctrans("Organisations") }}</th>
+								<th class="whitespace-nowrap py-1.5 pl-4 text-right font-medium">{{ ctrans("Calls") }}</th>
+								<th class="whitespace-nowrap py-1.5 pl-4 text-right font-medium">{{ ctrans("Time") }}</th>
+							</tr>
+						</thead>
+						<tbody class="divide-y divide-gray-100">
+							<tr v-for="row in report.organisation_calls" :key="row.organisations?.join('|') ?? 'other'">
+								<td class="py-1.5 text-gray-700">{{ organisationCallsLabel(row.organisations) }}</td>
+								<td class="py-1.5 pl-4 text-right font-medium tabular-nums text-gray-900">{{ locale.number(row.calls) }}</td>
+								<td class="py-1.5 pl-4 text-right font-medium tabular-nums text-gray-900">{{ minutes(row.minutes) }}</td>
+							</tr>
+						</tbody>
+					</table>
+					<p v-else class="mt-2 text-sm text-gray-500">{{ ctrans("Not enough callers in this period to show this.") }}</p>
+					<p class="mt-2 text-xs text-gray-500">{{ ctrans("Organisations show once at least 3 people from each took part. Smaller groups are added together.") }}</p>
 				</div>
 				<div class="space-y-4">
 					<div class="rounded-lg border border-gray-200 bg-white p-4">
