@@ -17,8 +17,8 @@ order: 2
 
 Arriba en **V·Home** hay botones:
 
-- **New Verb**: escribe a un compañero. Elige un nombre y se abre el V·D.
-- **New private V·Desk**: crea un canal privado. Consulta [V·Desks privados y V·Ds](/docs/verba-verbations-and-v-ds-es).
+- **New Verb**: escribe a un compañero. Elige un nombre y se abre el chat.
+- **New private V·Desk**: crea un canal privado. Consulta [V·Desks privados y Verbs (DMs)](/docs/verba-verbations-and-v-ds-es).
 - **Call** y **Video call**: escribe un nombre y empieza la llamada. Consulta [Llamadas](/docs/verba-calls-es).
 - **New meeting link**: crea un enlace y lo copia por ti (el botón cambia a **Link copied**). Envíaselo a quien quieras: los compañeros entran directamente, las personas de fuera de la empresa piden unirse y alguien de la reunión las deja entrar. **Open the meeting** te lleva a la reunión.
 
@@ -38,7 +38,7 @@ A un lado, **Recent chats** muestra las últimas personas con las que has hablad
 
 <h2 id="slack">Traer tus conversaciones de Slack</h2>
 
-Cuando abres la pestaña **V·Ds** o **V·Desks** sin elegir ningún chat, aparece una tarjeta **Bring your Slack conversations** hasta que respondes que sí. Se explica en [V·Desks privados y V·Ds](/docs/verba-verbations-and-v-ds-es#slack).
+Cuando abres la pestaña **Verbs (DMs)** o **V·Desks** sin elegir ningún chat, aparece una tarjeta **Bring your Slack conversations** hasta que respondes que sí. Se explica en [V·Desks privados y Verbs (DMs)](/docs/verba-verbations-and-v-ds-es#slack).
 
 <aside class="wayfinder"><strong>Dónde hacer clic en aiku</strong>
 <ul>

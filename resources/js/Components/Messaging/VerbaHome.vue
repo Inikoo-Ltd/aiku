@@ -302,7 +302,7 @@ const createMeetingLink = async () => {
                 <section v-if="tab" class="min-w-0 space-y-4">
                     <div v-if="privateOptIn" class="rounded-xl border border-gray-200 bg-white p-5">
                         <h2 class="text-base font-semibold text-gray-900">{{ ctrans("Bring your Slack conversations") }}</h2>
-                        <p class="mt-1 max-w-prose text-sm text-gray-600">{{ tab !== "directs" ? ctrans("Say yes once and the Slack private channels you are in come to V·Desks. Only the people in each channel see it.") : ctrans("Say yes once and your Slack direct messages and group chats come to V·Ds. Only the people in each conversation see them.") }}</p>
+                        <p class="mt-1 max-w-prose text-sm text-gray-600">{{ tab !== "directs" ? ctrans("Say yes once and the Slack private channels you are in come to V·Desks. Only the people in each channel see it.") : ctrans("Say yes once and your Slack direct messages and group chats come to Verbs. Only the people in each conversation see them.") }}</p>
                         <Button type="tertiary" class="mt-4 bg-white" :label="ctrans('Read and say yes')" @click="emit('privateOptIn')">
                             <template #icon><FontAwesomeIcon :icon="faSlack" class="text-[var(--app-accent)]" fixed-width aria-hidden="true" /></template>
                         </Button>

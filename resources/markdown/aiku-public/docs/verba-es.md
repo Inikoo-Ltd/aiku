@@ -1,6 +1,6 @@
 ---
 title: Verba, el chat del personal
-summary: Qué es Verba, sus pestañas, el botón de llamada rápida y las palabras que usamos - Verb, V·Desk, V·Desk privado y V·D.
+summary: Qué es Verba, sus pestañas, el botón de llamada rápida y las palabras que usamos - Verb, V·Desk, V·Desk privado y Verbs (DMs).
 date: 2026-11-28
 source_date: 2026-11-28
 tags: chat, messaging, verba
@@ -20,7 +20,7 @@ Estas palabras no se traducen, son los nombres propios de Verba:
 - **Verb**: un mensaje. "Mándanos un Verb cuando lleguen las muestras."
 - **V·Desk**: un canal para un equipo o un tema. Un V·Desk público lo puede leer cualquiera que vea los V·Desks.
 - **V·Desk privado**: un V·Desk que solo ven las personas que están dentro. Muestra un candado en lugar de #.
-- **V·D**: un mensaje directo, a un compañero o a unos pocos.
+- **Verbs (DMs)**: tus mensajes directos, a un compañero o a unos pocos.
 
 <h2 id="tabs">Las pestañas</h2>
 
@@ -30,7 +30,7 @@ Haz clic en **Verba** en el menú de la izquierda. Las pestañas de arriba son:
 | --- | --- | --- |
 | **V·Home** | Lo más destacado de tus chats y canales de esta semana, tus chats recientes y botones para empezar un Verb, un V·Desk privado o una llamada. | [V·Home](/docs/verba-news-es) |
 | **V·Desks** | Todos los canales, públicos y privados. | [V·Desks](/docs/verba-v-desks-es) |
-| **V·Ds** | Mensajes directos y chats de grupo. | [V·Desks privados y V·Ds](/docs/verba-verbations-and-v-ds-es) |
+| **Verbs (DMs)** | Mensajes directos y chats de grupo. | [V·Desks privados y Verbs (DMs)](/docs/verba-verbations-and-v-ds-es) |
 | **Calls** | Tus llamadas, incluidas las perdidas. | [Llamadas](/docs/verba-calls-es) |
 | **Analytics** | Cifras de mensajes, llamadas y personas. | Esta página |
 | **Settings** | Qué V·Desks públicos aparecen en la lista de cada organización, y los V·Teams. | [Settings](#settings) |
@@ -99,7 +99,7 @@ Si ves la pestaña **Analytics**, muestra los Verbs enviados, las personas que e
 <aside class="wayfinder"><strong>Dónde hacer clic en aiku</strong>
 <ul>
 <li><b>Abrir Verba:</b> menú de la izquierda → <b>Verba</b>.</li>
-<li><b>Pestañas:</b> <b>V·Home</b>, <b>V·Desks</b>, <b>V·Ds</b>, <b>Calls</b>, <b>Analytics</b> y <b>Settings</b> para administradores de Verba.</li>
+<li><b>Pestañas:</b> <b>V·Home</b>, <b>V·Desks</b>, <b>Verbs (DMs)</b>, <b>Calls</b>, <b>Analytics</b> y <b>Settings</b> para administradores de Verba.</li>
 <li><b>Quitar un V·Desk público de las listas:</b> <b>Verba → Settings</b> → elige organizaciones, o <b>Hidden</b>.</li>
 <li><b>Llamar a alguien rápido:</b> botón de teléfono arriba a la derecha → <b>Find a colleague</b> → teléfono verde.</li>
 <li><b>Saltar a cualquier sitio:</b> <b>Ctrl + J</b> / <b>⌘ J</b>.</li>

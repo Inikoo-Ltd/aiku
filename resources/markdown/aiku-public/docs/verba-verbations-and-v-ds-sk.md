@@ -1,5 +1,5 @@
 ---
-title: Súkromné V·Desks a V·Ds, súkromné kanály a priame správy
+title: Súkromné V·Desks a Verbs (DMs), súkromné kanály a priame správy
 summary: Súkromné V·Desks a priame správy vo Verbe - ako ich začať, písanie, preklad, rýchle odpovede, odškrtnutia, prenesenie vašich konverzácií zo Slacku, bočná lišta správ a Ask CRM / Ask warehouse.
 date: 2026-11-28
 source_date: 2026-11-28
@@ -10,12 +10,12 @@ order: 4
 ---
 
 <aside class="tldr">
-<b>V·D</b> je priama správa jednému kolegovi alebo niekoľkým. <b>Súkromný V·Desk</b> je súkromný kanál s názvom, ktorý má namiesto # zámok. Konverzáciu vidia len ľudia, ktorí v nej sú. Ak vám prišiel chat s názvom <b>CRM · </b><i>číslo dokladu</i>, ktorý ste nečakali, skočte na <a href="#who-receives">Kto dostáva Ask CRM</a>.
+<b>Verbs (DMs)</b> sú priame správy jednému kolegovi alebo niekoľkým. <b>Súkromný V·Desk</b> je súkromný kanál s názvom, ktorý má namiesto # zámok. Konverzáciu vidia len ľudia, ktorí v nej sú. Ak vám prišiel chat s názvom <b>CRM · </b><i>číslo dokladu</i>, ktorý ste nečakali, skočte na <a href="#who-receives">Kto dostáva Ask CRM</a>.
 </aside>
 
-<h2 id="v-ds">V·Ds: priame správy</h2>
+<h2 id="v-ds">Verbs (DMs): priame správy</h2>
 
-Začnite cez **New Verb** na záložke **V·Home** alebo **V·Ds**, alebo cez **Add coworkers** dolu v zozname V·Ds, a vyberte jedno alebo viac mien. Písanie jednej osobe vytvorí priamu správu; pridaním ďalších vznikne skupinový chat. Môžete tiež kliknúť na obrázok ktoréhokoľvek človeka a stlačiť **Message**.
+Začnite cez **New Verb** na záložke **V·Home** alebo **Verbs (DMs)**, alebo cez **Add coworkers** dolu v zozname Verbs (DMs), a vyberte jedno alebo viac mien. Písanie jednej osobe vytvorí priamu správu; pridaním ďalších vznikne skupinový chat. Môžete tiež kliknúť na obrázok ktoréhokoľvek človeka a stlačiť **Message**.
 
 Píšte do **Write a message…** a stlačte **Enter**. Môžete priložiť obrázok, poslať GIF alebo emoji, odpovedať na jednu správu (**Reply**) a reagovať rýchlym emoji. Menu **More actions** pri správe obsahuje aj **Create a task from this message**.
 
@@ -44,7 +44,7 @@ Ak chcete vidieť len svoje súkromné V·Desks, použite filter **All · Public
 
 Vaše priame správy, skupinové chaty a súkromné kanály zo Slacku sa do Verby samy nedostanú. Rozhodujete vy:
 
-- **Vaše priame správy a skupinové chaty:** na záložke **V·Ds** alebo **V·Desks** stlačte **Read and say yes** na karte **Bring your Slack conversations**, alebo zapnite **Private conversations** vo vašich **Personal settings** pod **Slack**. Dialóg presne vysvetlí, čo Verba uchová a kto to uvidí; prečítajte si ho, zaškrtnite **I understand** a stlačte **Bring my messages**. Z priamych správ a skupinových chatov prídu len vaše vlastné slová; súkromné kanály, v ktorých ste, prídu celé. Kde kolega ešte neodpovedal áno, namiesto jeho správy uvidíte **Not brought to Verba yet**.
+- **Vaše priame správy a skupinové chaty:** na záložke **Verbs (DMs)** alebo **V·Desks** stlačte **Read and say yes** na karte **Bring your Slack conversations**, alebo zapnite **Private conversations** vo vašich **Personal settings** pod **Slack**. Dialóg presne vysvetlí, čo Verba uchová a kto to uvidí; prečítajte si ho, zaškrtnite **I understand** a stlačte **Bring my messages**. Z priamych správ a skupinových chatov prídu len vaše vlastné slová; súkromné kanály, v ktorých ste, prídu celé. Kde kolega ešte neodpovedal áno, namiesto jeho správy uvidíte **Not brought to Verba yet**.
 - **Súkromný kanál, celý, pre všetkých v ňom:** otvorte kanál v Slacku a napíšte `/invite @aiku`. O chvíľu sa objaví vo V·Desks s riadkom, kto ho priniesol.
 
 Priame správy zo Slacku sú vo Verbe zatiaľ len na čítanie: odpovedáte v Slacku.
@@ -63,7 +63,7 @@ Niektoré obrazovky majú tlačidlo, ktoré otvorí chat o presne tomto doklade,
 - Stránka **Order** (objednávka): **Ask warehouse** a **Ask CRM**.
 - Stránka **Picking session**: **Ask CRM**.
 
-Chat sa volá podľa dokladu, napríklad **CRM · AFR26782**. Keď tlačidlo stlačíte neskôr znova, otvorí sa ten istý chat. Tieto chaty sú vypísané pod **Legacy chats** dolu v zozname V·Ds.
+Chat sa volá podľa dokladu, napríklad **CRM · AFR26782**. Keď tlačidlo stlačíte neskôr znova, otvorí sa ten istý chat. Tieto chaty sú vypísané pod **Legacy chats** dolu v zozname Verbs (DMs).
 
 <h2 id="who-receives">Kto dostáva Ask CRM a Ask warehouse</h2>
 
@@ -79,9 +79,9 @@ Keď sa tlačidlo stlačí: ak je niekto z hlavného zoznamu aktívny, pridajú 
 
 <aside class="wayfinder"><strong>Kde kliknúť v aiku</strong>
 <ul>
-<li><b>Priama správa:</b> <b>Verba → V·Ds</b> → <b>New Verb</b> alebo <b>Add coworkers</b> → meno.</li>
+<li><b>Priama správa:</b> <b>Verba → Verbs (DMs)</b> → <b>New Verb</b> alebo <b>Add coworkers</b> → meno.</li>
 <li><b>Súkromný V·Desk:</b> <b>Verba → V·Desks</b> → <b>New private V·Desk</b>.</li>
-<li><b>Preniesť konverzácie zo Slacku:</b> <b>V·Ds</b> alebo <b>V·Desks</b> → <b>Read and say yes</b>; alebo váš avatar → <b>Personal settings</b> → <b>Slack</b> → <b>Private conversations</b>.</li>
+<li><b>Preniesť konverzácie zo Slacku:</b> <b>Verbs (DMs)</b> alebo <b>V·Desks</b> → <b>Read and say yes</b>; alebo váš avatar → <b>Personal settings</b> → <b>Slack</b> → <b>Private conversations</b>.</li>
 <li><b>Opýtať sa na doklad:</b> dodací list, objednávka alebo picking session → <b>Ask CRM</b> / <b>Ask warehouse</b>.</li>
 <li><b>Kto tieto otázky dostane:</b> obchod → <b>Settings → Verba</b>; organizácia → <b>Settings → Verba</b> pre predvolené zoznamy skladu.</li>
 <li><b>Rýchle odpovede:</b> skupina <b>Settings → Verba → Quick replies</b>.</li>
@@ -90,7 +90,7 @@ Keď sa tlačidlo stlačí: ak je niekto z hlavného zoznamu aktívny, pridajú 
 
 <aside class="wayfinder"><strong>Aké oprávnenia potrebujete</strong>
 <ul>
-<li><b>V·Ds:</b> akékoľvek prihlásenie do aiku.</li>
+<li><b>Verbs (DMs):</b> akékoľvek prihlásenie do aiku.</li>
 <li><b>New private V·Desk:</b> váš účet v Slacku pripojený.</li>
 <li><b>Ask CRM / Ask warehouse:</b> každý, kto môže otvoriť dodací list, objednávku alebo picking session.</li>
 <li><b>Upraviť zoznamy Ask:</b> každý, kto môže upraviť nastavenia obchodu alebo organizácie.</li>

@@ -473,7 +473,7 @@ const teamConversations = computed(() => (isChannelsTab.value
 const isNewVerbrationOpen = ref(false)
 const directoryMode = ref<"browse" | "create" | null>(null)
 const isPrivateConsentOpen = ref(false)
-const filterLabel = computed(() => (isChannelsTab.value ? ctrans("Filter V·Desks") : ctrans("Filter V·Ds")))
+const filterLabel = computed(() => (isChannelsTab.value ? ctrans("Filter V·Desks") : ctrans("Filter Verbs")))
 
 
 const starredKeys = ref<string[]>(props.desk_starred ?? [])

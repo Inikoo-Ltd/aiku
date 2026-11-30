@@ -18,7 +18,7 @@ If you know Slack, you already know Verba. For a while you can use both: the pub
 | --- | --- |
 | Public channel | **V·Desk** |
 | Private channel | **Private V·Desk** |
-| Direct message, group DM | **V·D** |
+| Direct message, group DM | **Verbs (DMs)** |
 | Message | **Verb** |
 
 <h2 id="both">Using both</h2>
@@ -35,7 +35,7 @@ To have your Verbs show in Slack as you, not through the aiku app, connect your 
 
 <h2 id="bring">Bringing your Slack conversations</h2>
 
-Your own Slack direct messages, group chats and private channels come to Verba only if you say yes: on the **V·Ds** or **V·Desks** tab, press **Read and say yes** on **Bring your Slack conversations**. A private channel can also be brought whole for everyone in it: type `/invite @aiku` in it in Slack. Details in [Private V·Desks and V·Ds](/docs/verba-verbations-and-v-ds#slack).
+Your own Slack direct messages, group chats and private channels come to Verba only if you say yes: on the **Verbs (DMs)** or **V·Desks** tab, press **Read and say yes** on **Bring your Slack conversations**. A private channel can also be brought whole for everyone in it: type `/invite @aiku` in it in Slack. Details in [Private V·Desks and Verbs (DMs)](/docs/verba-verbations-and-v-ds#slack).
 
 <h2 id="notifications">Moving your notifications</h2>
 
@@ -45,7 +45,7 @@ aiku can send its notifications to Slack, to Verba, or both. In your avatar → 
 <ul>
 <li><b>Open Verba:</b> left menu → <b>Verba</b>.</li>
 <li><b>Show as yourself in Slack:</b> your avatar → <b>Personal settings</b> → <b>Slack</b> → <b>Connect</b>.</li>
-<li><b>Bring your conversations:</b> <b>Verba → V·Ds</b> → <b>Read and say yes</b>.</li>
+<li><b>Bring your conversations:</b> <b>Verba → Verbs (DMs)</b> → <b>Read and say yes</b>.</li>
 <li><b>Notifications in Verba:</b> your avatar → <b>Personal settings</b> → <b>Notifications</b> → <b>Verba</b>.</li>
 </ul>
 </aside>

@@ -90,7 +90,7 @@ class ShowStaffSlackChannels extends OrgAction
     }
 
     /**
-     * A Slack DM or group DM opens on the V·Ds tab, for its members only (SlackChannel::directVisibleTo); an opted-in member writes in it (INI-593).
+     * A Slack DM or group DM opens on the Verbs (DMs) tab, for its members only (SlackChannel::directVisibleTo); an opted-in member writes in it (INI-593).
      */
     public function inDirectSlackChannel(SlackChannel $slackChannel, ActionRequest $request): Group
     {
@@ -215,7 +215,7 @@ class ShowStaffSlackChannels extends OrgAction
     }
 
     /**
-     * The private conversations yes (INI-429) offered where it matters, on V·Ds and Verbrations, until the person has given it.
+     * The private conversations yes (INI-429) offered where it matters, on Verbs (DMs) and Verbrations, until the person has given it.
      *
      * @return array{consent_version: string, terms_version: string, start_route: array{name: string}, unavailable_reason: string|null}|null
      */

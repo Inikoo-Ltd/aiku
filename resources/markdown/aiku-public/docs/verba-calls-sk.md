@@ -10,14 +10,14 @@ order: 5
 ---
 
 <aside class="tldr">
-Z Verby môžete zavolať ktorémukoľvek kolegovi: hlasovo, videom alebo so zdieľaním obrazovky. Hovor s jedným človekom začnete z jeho V·D alebo tlačidlom rýchleho hovoru; hovor s viacerými ľuďmi alebo s niekým mimo firmy používa odkaz na stretnutie. Ak nevidíte žiadne tlačidlá hovorov, hovory nie sú na vašom serveri nastavené.
+Z Verby môžete zavolať ktorémukoľvek kolegovi: hlasovo, videom alebo so zdieľaním obrazovky. Hovor s jedným človekom začnete z priamej správy s ním alebo tlačidlom rýchleho hovoru; hovor s viacerými ľuďmi alebo s niekým mimo firmy používa odkaz na stretnutie. Ak nevidíte žiadne tlačidlá hovorov, hovory nie sú na vašom serveri nastavené.
 </aside>
 
 <h2 id="quick-call">Tlačidlo rýchleho hovoru</h2>
 
 Keď sú hovory nastavené, tlačidlo telefónu **Quick call** je vpravo hore na každej obrazovke, vľavo od mesiaca. Zobrazuje poslední 3 ľudí, ktorým ste volali jeden na jedného, a kolegov vo vašom tíme (označených hviezdičkou v [bočnej lište správ](/docs/verba-verbations-and-v-ds-sk#bar)). Do **Find a colleague** napíšte hocikoho iného. Pri každom človeku bublina otvorí správu a zelený telefón mu zavolá.
 
-<h2 id="calling">Volanie z V·D</h2>
+<h2 id="calling">Volanie z priamej správy</h2>
 
 Otvorte priamu správu s jedným kolegom. Navrchu sú tlačidlá **Call** (hlasový), **Video call** a, ak váš prehliadač vie zdieľať obrazovku, **Call and share your screen**. Záložka **V·Home** má tiež **Call** a **Video call**: napíšte meno a hovor sa začne.
 
@@ -60,12 +60,12 @@ Ak v okne hovoru vidíte červené tlačidlo **Record**, môžete hovor nahrať 
 2. Stlačte **Start recording**. Všetci v hovore, vrátane hostí, vidia červený pruh, že hovor sa nahráva.
 3. Ktorýkoľvek kolega v hovore môže stlačiť **Stop**. Nahrávanie sa skončí aj s hovorom. Nahráva sa len zvuk, nikdy video.
 
-Potom vám **Aiku assistant** pošle V·D: **Summary of your call**, s odkazom na stránku hovoru. Stránka ukazuje **Summary**, **Decisions**, **Action items** a celý **Transcript**. Dostanú ho len kolegovia, ktorí boli v hovore, kým sa nahrával, a len oni môžu stránku otvoriť.
+Potom vám **Aiku assistant** pošle Verb: **Summary of your call**, s odkazom na stránku hovoru. Stránka ukazuje **Summary**, **Decisions**, **Action items** a celý **Transcript**. Dostanú ho len kolegovia, ktorí boli v hovore, kým sa nahrával, a len oni môžu stránku otvoriť.
 
 <aside class="wayfinder"><strong>Kde kliknúť v aiku</strong>
 <ul>
 <li><b>Quick call:</b> tlačidlo telefónu vpravo hore → meno → zelený telefón.</li>
-<li><b>Hovor z chatu:</b> <b>Verba → V·Ds</b> → otvorte chat → <b>Call</b> / <b>Video call</b> / <b>Call and share your screen</b>.</li>
+<li><b>Hovor z chatu:</b> <b>Verba → Verbs (DMs)</b> → otvorte chat → <b>Call</b> / <b>Video call</b> / <b>Call and share your screen</b>.</li>
 <li><b>Odkaz na stretnutie:</b> <b>Verba → V·Home → New meeting link</b>; v hovore <b>Copy meeting link</b>.</li>
 <li><b>Zmeškané hovory:</b> <b>Verba → Calls</b> → <b>Missed</b> → <b>Call back</b>.</li>
 <li><b>Nahrávať:</b> v okne hovoru → <b>Record</b> → <b>Start recording</b>.</li>
