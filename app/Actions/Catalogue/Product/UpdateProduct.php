@@ -147,7 +147,7 @@ class UpdateProduct extends OrgAction
             if ($orgStocks !== null) {
                 $this->syncOrgStocksToBeDeleted($product, $orgStocks);
             }
-        } elseif (!Arr::has($modelData, 'trade_units') && Arr::has($modelData, 'has_independent_units') && !Arr::get($modelData, 'has_independent_units') && $product->has_independent_units) {
+        } elseif (!$product->is_bundle && !Arr::has($modelData, 'trade_units') && Arr::has($modelData, 'has_independent_units') && !Arr::get($modelData, 'has_independent_units') && $product->has_independent_units) {
             $unitsFromComposition = $this->getUnitsFromCurrentTradeUnits($product);
             if ($unitsFromComposition !== null) {
                 data_set($modelData, 'units', $unitsFromComposition);
@@ -159,7 +159,7 @@ class UpdateProduct extends OrgAction
             $tradeUnitsChanged = $tradeUnitsBefore != $this->getTradeUnitQuantities($product);
 
             $hasIndependentUnits = Arr::get($modelData, 'has_independent_units', $product->has_independent_units);
-            if (!empty($tradeUnits) && !$hasIndependentUnits && !Arr::has($modelData, 'units')) {
+            if (!$product->is_bundle && !empty($tradeUnits) && !$hasIndependentUnits && !Arr::has($modelData, 'units')) {
                 $unitsFromTradeUnits = $this->getUnitsFromTradeUnits($tradeUnits);
                 if ($unitsFromTradeUnits['units'] !== null) {
                     data_set($modelData, 'units', $unitsFromTradeUnits['units']);

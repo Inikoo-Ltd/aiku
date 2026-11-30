@@ -1143,3 +1143,85 @@ test('every picture uploaded to a bundle at once comes back to the screen', func
         ->and($response['data']['id'])->toBe($medias[0]->id)
         ->and($response['images'][2]['source'])->toHaveKey('original');
 });
+
+test('saving a bundle again keeps its units, its unit and the weight of everything in it', function (int $quantity, int $otherQuantity) {
+    $this->tradeUnit->updateQuietly(['marketing_weight' => 120]);
+    $products    = [['product_id' => $this->secondProduct->id, 'quantity' => $quantity]];
+    $weightOfAll = 120 * $quantity;
+
+    if ($otherQuantity > 0) {
+        $otherTradeUnit = \App\Actions\Goods\Stock\StoreStock::make()
+            ->action($this->group, \App\Models\Goods\Stock::factory()->definition())
+            ->tradeUnits()->firstOrFail();
+        $otherTradeUnit->updateQuietly(['marketing_weight' => 70]);
+
+        $otherProduct = \App\Actions\Catalogue\Product\StoreProduct::make()->action($this->secondProduct->family, array_merge(
+            Product::factory()->definition(),
+            ['trade_units' => [['id' => $otherTradeUnit->id, 'quantity' => 1]], 'price' => 10, 'rrp' => 20]
+        ));
+
+        $products[]  = ['product_id' => $otherProduct->id, 'quantity' => $otherQuantity];
+        $weightOfAll += 70 * $otherQuantity;
+    }
+
+    $bundle        = StoreBundle::make()->action($this->customerSalesChannel, ['products' => $products]);
+    $bundleProduct = Product::findOrFail($bundle->bundleable_id);
+
+    expect((float) $bundleProduct->units)->toEqual(1.0)
+        ->and($bundleProduct->unit)->toBe('BUNDLE')
+        ->and($bundleProduct->marketing_weight)->toBe($weightOfAll);
+
+    UpdateBundle::make()->action($bundle, ['name' => 'Saved Again', 'products' => $products]);
+
+    $bundleProduct = Product::findOrFail($bundle->bundleable_id);
+
+    expect((float) $bundleProduct->units)->toEqual(1.0)
+        ->and($bundleProduct->unit)->toBe('BUNDLE')
+        ->and($bundleProduct->marketing_weight)->toBe($weightOfAll);
+})->with([
+    'several of one product'            => [5, 0],
+    'the same number of two products'   => [2, 2],
+    'different numbers of two products' => [2, 3],
+]);
+
+test('a new title on an ordered bundle of several does not change how many are picked for that order', function () {
+    $tradeUnit = \App\Actions\Goods\Stock\StoreStock::make()
+        ->action($this->group, \App\Models\Goods\Stock::factory()->definition())
+        ->tradeUnits()->firstOrFail();
+
+    $component = \App\Actions\Catalogue\Product\StoreProduct::make()->action($this->secondProduct->family, array_merge(
+        Product::factory()->definition(),
+        ['trade_units' => [['id' => $tradeUnit->id, 'quantity' => 1]], 'price' => 10, 'rrp' => 20]
+    ));
+
+    $products = [['product_id' => $component->id, 'quantity' => 5]];
+    $bundle   = StoreBundle::make()->action($this->customerSalesChannel, ['products' => $products]);
+
+    $order = \App\Actions\Ordering\Order\StoreOrder::make()->action($this->customer, [
+        'reference'        => 'bundle-pick-'.$bundle->id,
+        'date'             => date('Y-m-d'),
+        'customer_id'      => $this->customer->id,
+        'delivery_address' => new \App\Models\Helpers\Address(\App\Models\Helpers\Address::factory()->definition()),
+        'billing_address'  => new \App\Models\Helpers\Address(\App\Models\Helpers\Address::factory()->definition()),
+    ]);
+    $transaction = \App\Actions\Ordering\Transaction\StoreTransaction::make()->action($order, $bundle->bundleable->historicAsset, ['quantity_ordered' => 1]);
+    $order->update(['state' => \App\Enums\Ordering\Order\OrderStateEnum::SUBMITTED]);
+    $transaction->update(['state' => \App\Enums\Ordering\Transaction\TransactionStateEnum::SUBMITTED]);
+
+    $quantityToPick = function () use ($transaction, $bundle) {
+        $deliveryNoteItem = new \App\Models\Dispatching\DeliveryNoteItem();
+        $deliveryNoteItem->setRelation('transaction', \App\Models\Ordering\Transaction::findOrFail($transaction->id));
+
+        return \App\Actions\Dispatching\DeliveryNoteItem\SyncDeliveryNoteItemsRequiredPickQuantity::make()
+            ->getQuantityRequired(Product::findOrFail($bundle->bundleable_id)->orgStocks()->firstOrFail(), $deliveryNoteItem);
+    };
+
+    $toPickWhenOrdered = $quantityToPick();
+
+    expect($toPickWhenOrdered)->toBeGreaterThan(0)
+        ->and(UpdateBundle::make()->componentsAreLocked($bundle))->toBeTrue();
+
+    UpdateBundle::make()->action($bundle, ['name' => 'New Title', 'products' => $products]);
+
+    expect($quantityToPick())->toEqual($toPickWhenOrdered);
+});
