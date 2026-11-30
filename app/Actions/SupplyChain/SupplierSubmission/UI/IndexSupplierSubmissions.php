@@ -24,6 +24,8 @@ use App\Models\SysAdmin\User;
 use App\Services\QueryBuilder;
 use Closure;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -62,11 +64,17 @@ class IndexSupplierSubmissions extends OrgAction
         ];
     }
 
+    /**
+     * @param  string|array<string>  $value
+     */
+    public static function search(Builder|QueryBuilder $query, string|array $value): void
+    {
+        $query->where(fn ($query) => $query->whereStartWith('suppliers.code', $value)->orWhereAnyWordStartWith('suppliers.name', $value)->orWhereStartWith('supplier_products.code', $value));
+    }
+
     public function handle(Group $group, ?string $prefix = null): LengthAwarePaginator
     {
-        $globalSearch = AllowedFilter::callback('global', function ($query, $value) {
-            $query->where(fn ($query) => $query->whereStartWith('suppliers.code', $value)->orWhereAnyWordStartWith('suppliers.name', $value)->orWhereStartWith('supplier_products.code', $value));
-        });
+        $globalSearch = AllowedFilter::callback('global', fn ($query, $value) => self::search($query, $value));
 
         if ($prefix) {
             InertiaTable::updateQueryBuilderParameters($prefix);
@@ -109,6 +117,7 @@ class IndexSupplierSubmissions extends OrgAction
                 'state',
             ])
             ->allowedFilters([$globalSearch])
+            ->orderBy('supplier_submissions.id', str_starts_with(Arr::first(Arr::wrap(request()->input(($prefix ? $prefix.'_' : '').'sort'))) ?? '-', '-') ? 'desc' : 'asc')
             ->withPaginator($prefix, tableName: request()->route()->getName())
             ->withQueryString();
     }
