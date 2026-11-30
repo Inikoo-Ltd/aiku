@@ -80,7 +80,7 @@ return [
 
     /*
      * Columns the full read only login of unrestricted users (mcp_sql_unrestricted) cannot read either:
-     * what staff wrote to each other. Ids, times, authors, members, channel names (private ones too) and counts stay readable for fixing things
+     * what staff wrote to each other, and the keys that start the Claude routines (INI-621). Ids, times, authors, members, channel names (private ones too) and counts stay readable for fixing things
      * (Raul, 26 Nov 2026, INI-427; names and members confirmed 27 Nov, INI-435).
      */
     'unrestricted_hidden_columns' => [
@@ -96,6 +96,7 @@ return [
         'staff_call_recordings'      => ['transcript', 'summary'],
         'staff_call_recording_tracks' => ['speaker'],
         'verba_approvals'            => ['arguments'],
+        'claude_routines'            => ['api_key'],
     ],
 
     /*

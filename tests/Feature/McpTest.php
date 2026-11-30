@@ -2880,7 +2880,7 @@ describe('sql tiers', function () {
         $login = 'mcp_unrestricted_'.uniqid();
         config()->set('mcp.sql_read_only_user', $login);
         DB::statement("CREATE ROLE $login NOLOGIN");
-        DB::statement("GRANT SELECT ON staff_messages, slack_messages, shops TO $login");
+        DB::statement("GRANT SELECT ON staff_messages, slack_messages, shops, claude_routines TO $login");
 
         try {
             SyncMcpSqlRoles::run();
@@ -2891,6 +2891,8 @@ describe('sql tiers', function () {
                 ->and($can('slack_messages', 'text'))->toBeFalse()
                 ->and($can('slack_messages', 'data'))->toBeFalse()
                 ->and($can('slack_messages', 'sent_at'))->toBeTrue()
+                ->and($can('claude_routines', 'api_key'))->toBeFalse()
+                ->and($can('claude_routines', 'last_error'))->toBeTrue()
                 ->and($can('shops', 'name'))->toBeTrue();
         } finally {
             DB::statement("DROP OWNED BY $login");
