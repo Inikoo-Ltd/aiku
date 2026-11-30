@@ -9,6 +9,7 @@ import { computed, ref } from "vue"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { faUserHardHat } from "@fal"
+import JobArtisanSuggestions, { type SuggestionJob } from "@/Components/Production/JobArtisanSuggestions.vue"
 import { ctrans } from "@/Composables/useTrans"
 
 library.add(faUserHardHat)
@@ -19,6 +20,7 @@ const props = defineProps<{
 	artisans: Artisan[]
 	defaultMaker?: { maker_id?: number | null; maker?: string | null } | null
 	departmentIds?: (number | null | undefined)[]
+	job?: SuggestionJob | null
 }>()
 
 const emit = defineEmits<{ (e: "pick", artisanId: number): void }>()
@@ -92,6 +94,7 @@ const choices = computed(() => {
 
 <template>
 	<div>
+		<JobArtisanSuggestions v-if="job" class="mb-2 border-b border-gray-100 pb-2" :job="job" stacked @assign="(artisanId) => emit('pick', artisanId)" />
 		<input
 			v-if="artisans.length > 8"
 			v-model="search"

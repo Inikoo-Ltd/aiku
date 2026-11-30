@@ -14,6 +14,7 @@ import PageHeading from "@/Components/Headings/PageHeading.vue"
 import Table from "@/Components/Table/Table.vue"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import IngredientShortfalls, { type IngredientShortfall } from "@/Components/Production/IngredientShortfalls.vue"
+import StepArtisanSuggestions, { type ArtisanSuggestion } from "@/Components/Production/StepArtisanSuggestions.vue"
 import { capitalize } from "@/Composables/capitalize"
 import { useFormatTime } from "@/Composables/useFormatTime"
 import { useLocaleStore } from "@/Stores/locale"
@@ -41,6 +42,7 @@ type Step = {
     employee_id: number | null
     only_for: number[]
     operator: string | null
+    suggestions: ArtisanSuggestion[]
     working_on_by: string[]
 }
 
@@ -174,7 +176,7 @@ function setPosition(item: PlanItem, position: number | null) {
 
         <template #cell(steps)="{ item }">
             <div class="flex flex-col gap-1">
-                <div v-for="step in (item as PlanItem).steps" :key="step.id" class="flex items-center gap-2 text-xs">
+                <div v-for="step in (item as PlanItem).steps" :key="step.id" class="flex flex-wrap items-center gap-2 text-xs">
                     <FontAwesomeIcon
                         :icon="step.state === 'done' ? 'fal fa-check' : step.state === 'in_progress' ? 'fal fa-spinner' : 'fal fa-circle'"
                         :class="step.state === 'done' ? 'text-green-600' : step.state === 'in_progress' ? 'text-amber-500' : 'text-gray-300'"
@@ -198,6 +200,7 @@ function setPosition(item: PlanItem, position: number | null) {
                         @update:modelValue="(employeeId: number | null) => assign(step, employeeId)" />
                     <span v-else class="w-44 truncate" :class="step.operator ? 'text-gray-700' : 'text-gray-400'">{{ step.operator ?? ctrans("Nobody") }}</span>
                     <span v-if="step.working_on_by.length" class="text-amber-700">{{ ctrans("working now: :names", { names: step.working_on_by.join(", ") }) }}</span>
+                    <StepArtisanSuggestions v-if="can_edit && step.state !== 'done'" class="basis-full pl-6" :suggestions="step.suggestions" :assignedId="step.employee_id" :unit="step" :showClockedIn="date === today" @assign="(employeeId) => assign(step, employeeId)" />
                 </div>
             </div>
         </template>

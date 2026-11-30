@@ -10,6 +10,7 @@ namespace App\Actions\Production\JobOrder\UI;
 
 use App\Actions\OrgAction;
 use App\Actions\Production\Artisan\GetArtisanDepartments;
+use App\Actions\Production\Artisan\GetStepArtisanSuggestions;
 use App\Actions\Production\JobOrder\GetMadeIngredientShortfalls;
 use App\Actions\Production\Production\UI\ShowOperationsDashboard;
 use App\Enums\HumanResources\Employee\EmployeeStateEnum;
@@ -111,6 +112,11 @@ class IndexJobOrderPlan extends OrgAction
             $item->setAttribute('ingredient_shortfalls', $shortfalls[$item->id] ?? []);
             $item->tasks->each(fn (JobOrderItemTask $task) => $task->setRelation('jobOrderItem', $item));
         });
+
+        $suggestions = $this->canEdit
+            ? GetStepArtisanSuggestions::run($production, $paginator->getCollection()->flatMap(fn (JobOrderItem $item) => $item->tasks))
+            : [];
+        $paginator->getCollection()->each(fn (JobOrderItem $item) => $item->setAttribute('artisan_suggestions', $suggestions));
 
         return $paginator;
     }

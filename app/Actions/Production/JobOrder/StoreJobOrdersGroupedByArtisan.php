@@ -46,11 +46,7 @@ class StoreJobOrdersGroupedByArtisan
             foreach ($artisanLines as $line) {
                 StoreJobOrderItem::make()->action($jobOrder, [
                     'artefact_id' => $line['artefact']->id,
-                    'quantity'    => isset($line['fill']) ? (int) ceil((float) $line['quantity']) : BatchedUnitsForDemand::run(
-                        (float) $line['quantity'],
-                        $line['artefact']->orgStock?->packed_in,
-                        isset($line['steps']) || isset($line['repack_from']) ? null : $line['artefact']->recommended_batch_size
-                    ),
+                    'quantity'    => self::unitsFor($line),
                     'data'        => $this->getRunData($jobOrder, $line),
                 ]);
                 if (isset($line['after'])) {
@@ -62,6 +58,20 @@ class StoreJobOrdersGroupedByArtisan
         }
 
         return $jobOrders;
+    }
+
+    /**
+     * The units a line is raised for.
+     *
+     * @param  array<string, mixed>  $line
+     */
+    public static function unitsFor(array $line): int
+    {
+        return isset($line['fill']) ? (int) ceil((float) $line['quantity']) : BatchedUnitsForDemand::run(
+            (float) $line['quantity'],
+            $line['artefact']->orgStock?->packed_in,
+            isset($line['steps']) || isset($line['repack_from']) ? null : $line['artefact']->recommended_batch_size
+        );
     }
 
     /**

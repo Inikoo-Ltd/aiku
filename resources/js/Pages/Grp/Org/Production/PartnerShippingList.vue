@@ -22,6 +22,7 @@ import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { faUserHardHat, faPencil, faFilePdf, faPrint, faHashtag, faBars, faBuilding, faBells } from "@fal"
 import LoadingIcon from "@/Components/Utils/LoadingIcon.vue"
 import CopyButton from "@/Components/Utils/CopyButton.vue"
+import type { SuggestionJob } from "@/Components/Production/JobArtisanSuggestions.vue"
 import ArtisanPicker from "@/Components/Production/ArtisanPicker.vue"
 import ModalCreateManualJobOrder from "@/Components/Production/ModalCreateManualJobOrder.vue"
 import IngredientShortfalls, { type IngredientShortfall } from "@/Components/Production/IngredientShortfalls.vue"
@@ -504,6 +505,15 @@ function addRun(item: BoardItem) {
 
 const autoMakerTooltip = ctrans("Picked for you: the least busy artisan in the area where this product is made, clocked in today first")
 
+const pendingJob = computed<SuggestionJob | null>(() => {
+    const first = pendingFirst.value
+    if (!first || !props.canCreateJobOrder) return null
+    if (pickerMode.value === "reassign") return { job_order_id: first.job_order_id }
+    if (first.kind === "mix") return first.artefact_id ? { lines: [{ artefact_id: first.artefact_id, quantity: pendingQuantities[first.id] }] } : null
+
+    return { ids: pendingItems.value.map(item => item.id) }
+})
+
 const pendingDefaultMaker = computed(() => {
     const makers = new Set(pendingItems.value.map(item => item.maker_id ?? item.maker ?? null))
     return makers.size === 1 ? pendingFirst.value : null
@@ -775,7 +785,7 @@ function jobOrderHref(item: { job_order_slug: string }) {
 
     <Teleport to="body">
         <div v-if="pendingFirst" class="fixed inset-0 z-40" @click="pendingItems = []" />
-        <div v-if="pendingFirst" class="fixed z-50 rounded-lg border border-[var(--app-accent-muted)] bg-white p-3 text-xs shadow-xl dark:bg-gray-900" :class="simpleBoard && pickerMode === 'prepare' ? 'w-96' : 'w-80'" :style="{ left: pickerPosition.x + 'px', top: pickerPosition.y + 'px' }">
+        <div v-if="pendingFirst" class="fixed z-50 overflow-y-auto rounded-lg border border-[var(--app-accent-muted)] bg-white p-3 text-xs shadow-xl dark:bg-gray-900" :class="simpleBoard && pickerMode === 'prepare' ? 'w-96' : 'w-80'" :style="{ left: pickerPosition.x + 'px', top: pickerPosition.y + 'px', maxHeight: `calc(100vh - ${pickerPosition.y + 8}px)` }">
             <div v-if="pendingItems.length === 1" class="mb-1.5 font-medium">{{ pendingFirst.stock_code }} <span class="font-normal text-gray-500">{{ pendingFirst.stock_name }}</span></div>
             <div v-else class="mb-1.5 font-medium">{{ ctrans(":count cards", { count: pendingItems.length }) }}</div>
 
@@ -902,7 +912,7 @@ function jobOrderHref(item: { job_order_slug: string }) {
                         </template>
                     </Button>
                 </div>
-                <ArtisanPicker :artisans="artisanWorkload ?? []" :default-maker="pendingDefaultMaker" :department-ids="pendingItems.map(item => item.artefact_department_id)" @pick="assign" />
+                <ArtisanPicker :artisans="artisanWorkload ?? []" :default-maker="pendingDefaultMaker" :department-ids="pendingItems.map(item => item.artefact_department_id)" :job="pendingJob" @pick="assign" />
             </template>
         </div>
     </Teleport>

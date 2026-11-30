@@ -11,6 +11,7 @@ import DatePicker from "primevue/datepicker"
 import Checkbox from "primevue/checkbox"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { faCheck, faTimes } from "@fal"
+import JobArtisanSuggestions, { type SuggestionJob } from "@/Components/Production/JobArtisanSuggestions.vue"
 import { ctrans } from "@/Composables/useTrans"
 import { useLocaleStore } from "@/Stores/locale"
 
@@ -164,6 +165,15 @@ function save() {
     )
 }
 
+const suggestionJob = computed<SuggestionJob>(() => ({
+    lines: form.lines.filter(line => line.quantity > 0).map(line => ({
+        artefact_id: line.artefact.id,
+        quantity: line.quantity,
+        steps: line.repack && line.steps.length < (line.artefact.steps?.length ?? 0) ? line.steps : null,
+        repack_from: line.repack ? line.repack_from : null,
+    })),
+}))
+
 const inputPt = { root: { class: "w-full" } }
 const smallInputPt = { root: { class: "w-full min-w-0 !py-0.5 !text-xs" } }
 </script>
@@ -203,6 +213,8 @@ const smallInputPt = { root: { class: "w-full min-w-0 !py-0.5 !text-xs" } }
                     <DatePicker v-model="form.needed_by" dateFormat="dd/mm/yy" showButtonBar :pt="inputPt" />
                 </label>
             </div>
+
+            <JobArtisanSuggestions v-if="isOpen" class="mt-3" :job="suggestionJob" :assignedId="form.employee_id" @assign="(employeeId) => form.employee_id = employeeId" />
 
             <div class="mt-5">
                 <div class="font-medium">{{ ctrans("Products to make") }} <span class="text-red-500">*</span> <span class="font-normal text-gray-400">· {{ ctrans("in SKOs, as the board counts them") }}</span></div>

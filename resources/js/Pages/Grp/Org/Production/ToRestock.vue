@@ -625,7 +625,7 @@ function sendOne(row: Row) {
 							class="flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 transition"
 							:class="
 								activeFilters[key].includes(option.value)
-									? 'border-indigo-500 bg-indigo-600 text-white shadow-sm'
+									? 'border-[var(--app-accent)] bg-[var(--app-accent)] text-[var(--app-accent-text)] shadow-sm'
 									: 'border-gray-200 bg-gray-50 text-gray-600 hover:border-gray-300 hover:bg-white'
 							"
 							@click="toggleFilter(key, option.value)">
@@ -659,14 +659,14 @@ function sendOne(row: Row) {
 
 	<div
 		v-if="selectedCount"
-		class="sticky top-0 z-10 mx-4 mt-3 flex items-center justify-between rounded-lg border border-gray-200 border-l-4 border-l-indigo-500 bg-white px-4 py-2 text-sm text-gray-700 shadow-sm dark:bg-gray-900">
+		class="sticky top-0 z-10 mx-4 mt-3 flex items-center justify-between rounded-lg border border-gray-200 border-l-4 border-l-[var(--app-accent)] bg-white px-4 py-2 text-sm text-gray-700 shadow-sm dark:bg-gray-900">
 		<span>{{ ctrans(":count selected", { count: selectedCount }) }}</span>
 		<Button
 			type="white-w-outline"
 			size="s"
 			icon="fal fa-clipboard-list"
 			iconRight="fal fa-arrow-right"
-			class="font-semibold hover:!border-indigo-400 hover:!text-indigo-700"
+			class="font-semibold hover:!border-[var(--app-accent)] hover:!text-[var(--app-accent-strong)]"
 			:disabled="sendingAll"
 			:label="
 				ctrans('Send :count to Prepare (≈ :units units)', {
@@ -823,7 +823,7 @@ function sendOne(row: Row) {
 					size="xs"
 					icon="fal fa-clipboard-list"
 					iconRight="fal fa-arrow-right"
-					class="whitespace-nowrap hover:!border-indigo-400 hover:!text-indigo-700"
+					class="whitespace-nowrap hover:!border-[var(--app-accent)] hover:!text-[var(--app-accent-strong)]"
 					:disabled="sending[item.artefact_id]"
 					:label="ctrans('Send to Prepare')"
 					@click="sendOne(item)" />
@@ -887,8 +887,8 @@ function sendOne(row: Row) {
 		<div v-if="picking" class="fixed inset-0 z-40" @click="picking = null" />
 		<div
 			v-if="picking"
-			class="fixed z-50 w-80 rounded-lg border border-indigo-300 bg-white p-3 text-xs shadow-xl dark:bg-gray-900"
-			:style="{ left: picking.x + 'px', top: picking.y + 'px' }">
+			class="fixed z-50 w-80 overflow-y-auto rounded-lg border border-[var(--app-accent-muted)] bg-white p-3 text-xs shadow-xl dark:bg-gray-900"
+			:style="{ left: picking.x + 'px', top: picking.y + 'px', maxHeight: `calc(100vh - ${picking.y + 8}px)` }">
 			<div class="mb-1.5 font-medium">
 				{{ picking.card.stock_code }}
 				<span class="font-normal text-gray-500">{{ picking.card.stock_name }}</span>
@@ -902,7 +902,7 @@ function sendOne(row: Row) {
 					})
 				}}
 			</div>
-			<ArtisanPicker :artisans="artisans" :department-ids="[picking.card.artefact_department_id]" @pick="assign" />
+			<ArtisanPicker :artisans="artisans" :department-ids="[picking.card.artefact_department_id]" :job="{ ids: [picking.card.id] }" @pick="assign" />
 		</div>
 	</Teleport>
 

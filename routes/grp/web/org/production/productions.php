@@ -11,6 +11,7 @@ use App\Actions\Production\PartnerShippingList\StoreJobOrdersFromToProduceItems;
 use App\Actions\Production\PartnerShippingList\UnassignToProduceItems;
 use App\Actions\Production\PartnerShippingList\DismissToProduceItems;
 use App\Actions\Production\PartnerShippingList\StoreJobOrdersForMixes;
+use App\Actions\Production\Artisan\GetJobArtisanSuggestions;
 use App\Actions\Production\Artisan\SetArtisanWorkAreas;
 use App\Actions\Production\WorkArea\DeleteWorkArea;
 use App\Actions\Production\WorkArea\StoreWorkArea;
@@ -150,6 +151,7 @@ Route::prefix('{production}')
                         Route::get('for', [IndexPartnerShippingList::class, 'byFor'])->name('by_for');
                         Route::get('mixes', [IndexPartnerShippingList::class, 'mixes'])->name('mixes');
                         Route::post('mixes/job-orders', StoreJobOrdersForMixes::class)->name('mixes.job_orders.store');
+                        Route::get('job-artisan-suggestions', GetJobArtisanSuggestions::class)->name('job_artisan_suggestions');
                         Route::post('job-orders', StoreJobOrdersFromToProduceItems::class)->name('job_orders.store');
                         Route::post('manual-job-order', StoreManualJobOrder::class)->name('manual_job_order.store');
                         Route::post('job-orders/finish', FinishJobOrderFromBoard::class)->name('job_orders.finish');

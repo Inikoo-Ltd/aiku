@@ -29,6 +29,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
  * @property string|null $artefact_name
  * @property int|null $artefact_department_id
  * @property array<int, array<string, mixed>> $ingredient_shortfalls
+ * @property array<int, array<int, array<string, mixed>>> $artisan_suggestions
  * @property-read \Illuminate\Database\Eloquent\Collection<int, JobOrderItemTask> $tasks
  */
 class JobOrderPlanItemsResource extends JsonResource
@@ -66,6 +67,7 @@ class JobOrderPlanItemsResource extends JsonResource
                 'employee_id'       => $task->employee_id,
                 'only_for'          => $task->manufactureTask->artisans->pluck('id')->all(),
                 'operator'          => $task->assignee()?->contact_name,
+                'suggestions'       => $this->artisan_suggestions[$task->id] ?? [],
                 'working_on_by'     => $task->sessions->map(fn (ManufactureTaskSession $session) => $session->user->contact_name ?: $session->user->username)->values()->all(),
             ])->values()->all(),
         ];
