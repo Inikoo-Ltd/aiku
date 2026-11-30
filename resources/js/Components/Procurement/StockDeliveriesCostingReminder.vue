@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { computed, ref, watch } from "vue"
+import { computed, ref } from "vue"
 import { router, usePage } from "@inertiajs/vue3"
 import Dialog from "primevue/dialog"
 import InputText from "primevue/inputtext"
 import DatePicker from "primevue/datepicker"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
+import { faCheck, faTimes } from "@fal"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import { ctrans } from "@/Composables/useTrans"
 import { routeType } from "@/types/route"
@@ -15,11 +16,13 @@ interface Delivery {
 	organisation: string
 	days: number
 	needs_reason: boolean
+	can_dismiss: boolean
 	route: routeType
 }
 
 interface Reminder {
 	reason_after_days: number
+	reason_min_length: number
 	remind_on_max: string
 	deliveries: Delivery[]
 	acknowledge_route: routeType
@@ -34,9 +37,19 @@ const isoDate = (date: Date) => `${date.getFullYear()}-${String(date.getMonth() 
 const errors = ref<Record<string, string>>({})
 const sending = ref(false)
 
-watch(reminder, () => { errors.value = {} })
-
 const lateDeliveries = computed(() => reminder.value?.deliveries.filter(delivery => delivery.needs_reason) ?? [])
+
+const canDismiss = computed(() => reminder.value?.deliveries.some(delivery => delivery.can_dismiss) ?? false)
+
+const notMyTask = () => {
+	if (!reminder.value) return
+	router.post(route(reminder.value.acknowledge_route.name, reminder.value.acknowledge_route.parameters), { not_my_task: true }, {
+		preserveScroll: true,
+		preserveState: true,
+		onStart: () => { sending.value = true; errors.value = {} },
+		onFinish: () => { sending.value = false },
+	})
+}
 
 const acknowledge = () => {
 	if (!reminder.value) return
@@ -46,7 +59,7 @@ const acknowledge = () => {
 	}, {
 		preserveScroll: true,
 		preserveState: true,
-		onStart: () => { sending.value = true },
+		onStart: () => { sending.value = true; errors.value = {} },
 		onFinish: () => { sending.value = false },
 		onSuccess: () => { reasons.value = {}; remindOn.value = {} },
 		onError: (formErrors: Record<string, string>) => { errors.value = formErrors },
@@ -71,7 +84,7 @@ const acknowledge = () => {
 		<div v-if="reminder" class="space-y-3 text-sm text-gray-700">
 			<p>{{ ctrans("The warehouse has booked in these deliveries, and their costs are still not entered. Costs should be in before the goods arrive: until they are, this stock is valued at the purchase order price and its margins are wrong.") }}</p>
 			<p v-if="lateDeliveries.length" class="font-medium text-red-700">
-				{{ ctrans("Waiting more than :days working days: say why for each one. It is written in the delivery's history under your name. You can choose when to be reminded again, at most a month from today.", { days: String(reminder.reason_after_days) }) }}
+				{{ ctrans("Waiting more than :days working days: say why for each one, in at least :min characters. It is written in the delivery's history under your name. You can choose when to be reminded again, at most a month from today.", { days: String(reminder.reason_after_days), min: String(reminder.reason_min_length) }) }}
 			</p>
 
 			<table class="w-full">
@@ -79,7 +92,7 @@ const acknowledge = () => {
 					<tr>
 						<th class="py-1.5 pr-3 text-left font-medium">{{ ctrans("Delivery") }}</th>
 						<th class="py-1.5 pr-3 text-right font-medium">{{ ctrans("Working days") }}</th>
-						<th class="py-1.5 text-left font-medium">{{ ctrans("Reason") }}</th>
+						<th class="py-1.5 text-left font-medium">{{ ctrans("Reason") }} <span v-if="lateDeliveries.length" class="text-red-500">*</span></th>
 					</tr>
 				</thead>
 				<tbody class="divide-y divide-gray-100">
@@ -117,11 +130,18 @@ const acknowledge = () => {
 		</div>
 
 		<template #footer>
-			<Button type="tertiary" :label="ctrans('I will enter the costs today')" :loading="sending" @click="acknowledge">
-				<template #icon>
-					<FontAwesomeIcon icon="fal fa-check" class="text-green-600" fixed-width aria-hidden="true" />
-				</template>
-			</Button>
+			<div class="flex w-full gap-2">
+				<Button v-if="canDismiss" type="tertiary" class="shrink-0" :label="ctrans('Not my task')" :disabled="sending" @click="notMyTask">
+					<template #icon>
+						<FontAwesomeIcon :icon="faTimes" class="text-red-500" fixed-width aria-hidden="true" />
+					</template>
+				</Button>
+				<Button type="primary" full :label="lateDeliveries.length ? ctrans('Save reasons and close') : ctrans('I will enter the costs today')" :loading="sending" @click="acknowledge">
+					<template #icon>
+						<FontAwesomeIcon :icon="faCheck" fixed-width aria-hidden="true" />
+					</template>
+				</Button>
+			</div>
 		</template>
 	</Dialog>
 </template>

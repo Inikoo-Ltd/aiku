@@ -13,6 +13,7 @@ use App\Enums\GoodsIn\StockDeliveryItem\StockDeliveryItemStateEnum;
 use App\Models\GoodsIn\StockDelivery;
 use App\Models\GoodsIn\StockDeliveryItem;
 use Spatie\Permission\Models\Permission;
+use App\Models\SysAdmin\Organisation;
 use App\Models\SysAdmin\User;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Arr;
@@ -57,7 +58,7 @@ class ReopenStockDeliveryCosting extends OrgAction
         }
 
         $assigneeId = $validator->getData()['assignee_id'] ?? null;
-        if ($assigneeId && !self::assignableUsers($this->stockDelivery)->contains('id', (int) $assigneeId)) {
+        if ($assigneeId && !self::assignableUsers($this->organisation)->contains('id', (int) $assigneeId)) {
             $validator->errors()->add('assignee_id', __('That person can not edit costings in this organisation'));
         }
 
@@ -107,13 +108,13 @@ class ReopenStockDeliveryCosting extends OrgAction
      *
      * @return Collection<int, User>
      */
-    public static function assignableUsers(StockDelivery $stockDelivery): Collection
+    public static function assignableUsers(Organisation $organisation): Collection
     {
         $permissions = Permission::whereIn('name', [
-            "procurement.{$stockDelivery->organisation_id}",
-            "procurement.{$stockDelivery->organisation_id}.edit",
-            "accounting.{$stockDelivery->organisation_id}",
-            "accounting.{$stockDelivery->organisation_id}.edit",
+            "procurement.{$organisation->id}",
+            "procurement.{$organisation->id}.edit",
+            "accounting.{$organisation->id}",
+            "accounting.{$organisation->id}.edit",
         ])->pluck('name')->all();
 
         if (!$permissions) {
@@ -121,7 +122,7 @@ class ReopenStockDeliveryCosting extends OrgAction
         }
 
         return User::permission($permissions)
-            ->where('group_id', $stockDelivery->group_id)
+            ->where('group_id', $organisation->group_id)
             ->where('status', true)
             ->orderBy('contact_name')
             ->get(['users.id', 'users.contact_name', 'users.username']);

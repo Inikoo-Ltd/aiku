@@ -23,7 +23,8 @@ use OwenIt\Auditing\Events\AuditCustom;
 /**
  * Closes today's costing reminder. Each delivery waiting more than the reminder's days gets the reason the user
  * typed written in its history under their name, and may be left out of the reminder until a date at most
- * a month away (data.costing_reminder_snoozed_until).
+ * a month away (data.costing_reminder_snoozed_until). "Not my task" only hides, for this user and today, the
+ * deliveries they see as a stand-in; those they are responsible for stay until acknowledged.
  */
 class AcknowledgeStockDeliveriesCostingReminder
 {
@@ -37,6 +38,7 @@ class AcknowledgeStockDeliveriesCostingReminder
     public function rules(): array
     {
         return [
+            'not_my_task' => ['sometimes', 'boolean'],
             'reasons'   => ['sometimes', 'array'],
             'reasons.*' => ['nullable', 'string', 'max:500'],
             'remind_on'   => ['sometimes', 'array'],
@@ -52,10 +54,10 @@ class AcknowledgeStockDeliveriesCostingReminder
     {
         $late = array_filter(GetStockDeliveriesCostingReminder::make()->deliveries($user), fn (array $delivery) => $delivery['needs_reason']);
 
-        $missing = array_filter($late, fn (array $delivery) => mb_strlen(trim((string) Arr::get($reasons, $delivery['id']))) < 5);
+        $missing = array_filter($late, fn (array $delivery) => mb_strlen(trim((string) Arr::get($reasons, $delivery['id']))) < GetStockDeliveriesCostingReminder::REASON_MIN_LENGTH);
         if ($missing) {
             throw ValidationException::withMessages(
-                collect($missing)->mapWithKeys(fn (array $delivery) => ["reasons.{$delivery['id']}" => __('Say why :reference is still not costed', ['reference' => $delivery['reference']])])->all()
+                collect($missing)->mapWithKeys(fn (array $delivery) => ["reasons.{$delivery['id']}" => __('Say why :reference is still not costed, in at least :min characters', ['reference' => $delivery['reference'], 'min' => GetStockDeliveriesCostingReminder::REASON_MIN_LENGTH])])->all()
             );
         }
 
@@ -80,6 +82,12 @@ class AcknowledgeStockDeliveriesCostingReminder
 
     public function asController(ActionRequest $request): void
     {
+        if ($request->boolean('not_my_task')) {
+            Cache::put(GetStockDeliveriesCostingReminder::notMyTaskCacheKey($request->user()), true, now()->endOfDay());
+
+            return;
+        }
+
         $this->handle($request->user(), $request->validated('reasons', []), $request->validated('remind_on', []));
     }
 

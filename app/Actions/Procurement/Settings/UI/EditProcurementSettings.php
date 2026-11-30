@@ -7,6 +7,7 @@
 
 namespace App\Actions\Procurement\Settings\UI;
 
+use App\Actions\GoodsIn\StockDelivery\ReopenStockDeliveryCosting;
 use App\Actions\OrgAction;
 use App\Actions\Procurement\UI\ShowProcurementDashboard;
 use App\Enums\GoodsIn\StockDelivery\StockDeliveryTypeEnum;
@@ -174,6 +175,20 @@ class EditProcurementSettings extends OrgAction
                                     'information' => __('Owns delivery discrepancies and is told of delivery feedback when no buyer can be told from the purchase orders.'),
                                     'options'     => $this->procurementUsers($organisation),
                                     'value'       => Arr::get($organisation->settings, 'procurement.delivery_buyer_id'),
+                                ],
+                            ],
+                        ],
+                        [
+                            'label'  => __('Costing'),
+                            'icon'   => 'fal fa-coins',
+                            'fields' => [
+                                'costing_reminder_user_id' => [
+                                    'type'        => 'select',
+                                    'label'       => __('Costing reminder goes to'),
+                                    'searchable'  => true,
+                                    'information' => __('Is reminded every day of the deliveries booked in without their costs. With nobody chosen, every procurement clerk and supervisor is reminded.'),
+                                    'options'     => ReopenStockDeliveryCosting::assignableUsers($organisation)->map(fn (User $user) => ['value' => $user->id, 'label' => $user->contact_name ?: $user->username])->all(),
+                                    'value'       => Arr::get($organisation->settings, 'procurement.costing_reminder_user_id'),
                                 ],
                             ],
                         ],

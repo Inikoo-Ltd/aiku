@@ -7,6 +7,7 @@
 
 namespace App\Actions\Procurement\Settings;
 
+use App\Actions\GoodsIn\StockDelivery\ReopenStockDeliveryCosting;
 use App\Actions\OrgAction;
 use Illuminate\Validation\Rule;
 use App\Enums\GoodsIn\StockDelivery\StockDeliveryTypeEnum;
@@ -61,6 +62,10 @@ class UpdateProcurementSettings extends OrgAction
             data_set($settings, 'procurement.delivery_buyer_id', filled($modelData['delivery_buyer_id']) ? (int) $modelData['delivery_buyer_id'] : null);
         }
 
+        if (array_key_exists('costing_reminder_user_id', $modelData)) {
+            data_set($settings, 'procurement.costing_reminder_user_id', filled($modelData['costing_reminder_user_id']) ? (int) $modelData['costing_reminder_user_id'] : null);
+        }
+
         $organisation->settings = $settings;
 
         foreach (self::WHATSAPP_TEMPLATE_FIELDS as $field => $key) {
@@ -113,6 +118,7 @@ class UpdateProcurementSettings extends OrgAction
             'default_delivery_type'            => ['sometimes', 'nullable', Rule::enum(StockDeliveryTypeEnum::class)],
             'purchase_order_delivery_address'  => ['sometimes', 'nullable', 'string', 'max:1000'],
             'delivery_buyer_id'                => ['sometimes', 'nullable', 'integer', Rule::exists('users', 'id')->where('group_id', $this->organisation->group_id)->where('status', true)],
+            'costing_reminder_user_id'         => ['sometimes', 'nullable', 'integer', Rule::in(ReopenStockDeliveryCosting::assignableUsers($this->organisation)->modelKeys())],
         ];
     }
 

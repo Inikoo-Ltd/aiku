@@ -443,7 +443,7 @@ class ShowStockDelivery extends OrgAction
                     'icon'    => 'fal fa-edit',
                     'key'     => 'reopen_stock_delivery_costing',
                     'assignable_users' => $this->canUpdateCosting
-                        ? ReopenStockDeliveryCosting::assignableUsers($stockDelivery)
+                        ? ReopenStockDeliveryCosting::assignableUsers($stockDelivery->organisation)
                             ->map(fn (User $user) => ['id' => $user->id, 'name' => $user->contact_name ?: $user->username])
                             ->values()->all()
                         : [],

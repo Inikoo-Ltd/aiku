@@ -2053,6 +2053,56 @@ test('the warehouse puts away a delivery without costs, procurement is told once
     \App\Actions\Inventory\OrgStock\Stock\RebuildOrgStockHistoriesSince::assertPushed();
 });
 
+test('the costing reminder goes to the person set for the organisation, and only stand-ins can say it is not their task', function () {
+    $responsible = userWithJobPosition($this, 'buy', 'cost-resp-'.Str::lower(Str::random(6)));
+    $clerk       = userWithJobPosition($this, 'buy', 'cost-clerk-'.Str::lower(Str::random(6)));
+
+    $stockDelivery = createStockDeliveryWithItems($this, 'COST-REMINDER-TO', [10]);
+    $stockDelivery->update(['state' => StockDeliveryStateEnum::BOOKED_IN, 'booked_in_at' => now()->subWeekdays(6)]);
+
+    $listed = fn (User $user) => collect(GetStockDeliveriesCostingReminder::make()->deliveries($user->fresh()))->firstWhere('id', $stockDelivery->id);
+    $set    = function (?int $userId) {
+        actingAs($this->adminGuest->getUser());
+
+        return $this->patch(route('grp.org.procurement.settings.update', [$this->organisation->slug]), ['costing_reminder_user_id' => $userId]);
+    };
+    $notMyTask = function (User $user) {
+        actingAs($user->fresh());
+        $this->post(route('grp.models.costing_reminder.acknowledge'), ['not_my_task' => true])->assertSessionHasNoErrors();
+    };
+
+    $set($responsible->id)->assertSessionHasNoErrors();
+    expect($listed($responsible)['can_dismiss'])->toBeFalse()
+        ->and($listed($clerk))->toBeNull();
+
+    $notMyTask($responsible);
+    expect($listed($responsible))->not->toBeNull()
+        ->and(GetStockDeliveriesCostingReminder::run($responsible->fresh()))->not->toBeNull();
+
+    $reasonsBefore = $stockDelivery->audits()->where('event', 'costing_late_reason')->count();
+    $this->post(route('grp.models.costing_reminder.acknowledge'), ['reasons' => [$stockDelivery->id => 'abcd']])->assertSessionHasErrors("reasons.$stockDelivery->id");
+
+    $responsible->update(['status' => false]);
+    expect($listed($clerk)['can_dismiss'])->toBeTrue();
+    $responsible->update(['status' => true]);
+
+    $set(null)->assertSessionHasNoErrors();
+    expect($listed($clerk)['can_dismiss'])->toBeTrue();
+
+    $notMyTask($clerk);
+    expect($listed($clerk))->toBeNull()
+        ->and(GetStockDeliveriesCostingReminder::run($clerk->fresh()))->toBeNull()
+        ->and($stockDelivery->audits()->where('event', 'costing_late_reason')->count())->toBe($reasonsBefore)
+        ->and(data_get($stockDelivery->fresh()->data, 'costing_reminder_snoozed_until'))->toBeNull();
+
+    $this->travel(1)->days();
+    expect($listed($clerk))->not->toBeNull();
+    $this->travelBack();
+
+    $outsider = userWithJobPosition($this, 'hr-c', 'cost-out-'.Str::lower(Str::random(6)));
+    $set($outsider->id)->assertSessionHasErrors('costing_reminder_user_id');
+});
+
 test('stock delivery item confirmation sets confirmed_at real column', function () {
     $stockDelivery = createStockDeliveryWithItems($this, 'CONFIRM-TS', [10]);
 
