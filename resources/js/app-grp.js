@@ -6,6 +6,7 @@
 
 import "./bootstrap";
 import "../css/app.css";
+import "../css/verba-phone.css";
 import { createApp, h } from "vue";
 import { createInertiaApp, http, router } from "@inertiajs/vue3";
 import axios from "axios";

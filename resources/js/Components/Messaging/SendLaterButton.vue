@@ -16,7 +16,7 @@ import { inAnHour, tomorrowAtNine, useUserTimezone, wallClockLabel } from "@/Com
 
 library.add(faClock)
 
-defineProps<{ disabled?: boolean; disabledReason?: string | null; error?: string | null; busy?: boolean }>()
+defineProps<{ iconOnly?: boolean; disabled?: boolean; disabledReason?: string | null; error?: string | null; busy?: boolean }>()
 const emit = defineEmits<{ (e: "pick", local: string): void }>()
 
 const timezone = useUserTimezone()
@@ -54,7 +54,7 @@ defineExpose({ close: () => (choosing.value = false) })
             aria-haspopup="true"
             @click="open">
             <FontAwesomeIcon icon="fal fa-clock" fixed-width aria-hidden="true" />
-            {{ ctrans("Send later") }}
+            <span :class="iconOnly && 'sr-only'">{{ ctrans("Send later") }}</span>
         </button>
         <Menu ref="menu" :model="model" popup />
         <ScheduleTimeDialog v-model:visible="choosing" :header="ctrans('Send later')" :confirm-label="ctrans('Schedule message')" :error="error" :busy="busy" @pick="pick" />

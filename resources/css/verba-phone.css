@@ -1,0 +1,496 @@
+@media (max-width: 767px) {
+    html.verba-phone {
+        font-size: 16px;
+    }
+
+    html.verba-phone #grp_app > main {
+        padding-top: 44px;
+    }
+
+    html.verba-phone :is(.text-xxs, [class*="text-[7px]"], [class*="text-[8px]"], [class*="text-[9px]"], [class*="text-[10px]"], [class*="text-[11px]"]) {
+        font-size: 12px !important;
+    }
+
+    html.verba-phone :is(input:not([type="checkbox"]):not([type="radio"]), textarea, select, .ProseMirror) {
+        font-size: 16px !important;
+    }
+
+    html.verba-phone :is(.desk-palette, .verba-touch) :is(button, input:not([type="checkbox"]):not([type="radio"]), textarea) {
+        min-height: 44px;
+    }
+
+    html.verba-phone :is(.desk-palette, .verba-touch) button {
+        min-width: 44px;
+    }
+
+    html.verba-phone #topbar_grp :is(.border-b, .border-gray-300) {
+        border-color: #e5e7eb;
+    }
+
+    html.verba-phone .verba-brand {
+        min-height: 43px;
+        padding-inline: 0.25rem 0.5rem;
+    }
+
+    html.verba-phone #topbar_grp div:has(> div > div > #TopBarSubsections) {
+        gap: 0;
+        padding-left: 0;
+    }
+
+    html.verba-phone #topbar_grp div:has(> div > #TopBarSubsections) {
+        padding-left: 0;
+    }
+
+    html.verba-phone #TopBarSubsections::before {
+        content: "";
+        margin-left: auto;
+    }
+
+    html.verba-phone #TopBarSubsections > * {
+        width: 40px;
+        min-height: 43px;
+        padding: 0;
+        color: #6b7280;
+        justify-content: center;
+    }
+
+    html.verba-phone #TopBarSubsections svg {
+        width: 18px;
+        height: 18px;
+        opacity: 1;
+    }
+
+    html.verba-phone .desk-palette nav :is(button, input) {
+        min-height: 36px !important;
+    }
+
+    html.verba-phone .desk-palette nav label button {
+        min-width: 36px;
+    }
+
+    html.verba-phone .desk-palette nav label:has(input) {
+        height: 36px;
+    }
+
+    html.verba-phone .desk-palette nav .desk-kind-toggle :is(button, .p-togglebutton-content) {
+        min-height: 32px !important;
+        padding-block: 0;
+        font-size: 14px;
+    }
+
+    html.verba-phone .desk-palette nav div:has(> button[aria-expanded]) {
+        height: auto;
+    }
+
+    html.verba-phone .desk-palette nav section {
+        margin-block: 0;
+    }
+
+    html.verba-phone .verba-row > :first-child {
+        min-height: 36px;
+        padding-left: 0.75rem;
+        padding-right: 2.75rem;
+    }
+
+    html.verba-phone .verba-row > button:last-child:not(:first-child) {
+        top: 0;
+        right: 0;
+        height: 36px;
+        min-height: 36px !important;
+        width: 44px;
+        opacity: 0.6;
+    }
+
+    html.verba-phone .desk-formatting {
+        overflow-x: auto;
+        scrollbar-width: none;
+    }
+
+    html.verba-phone .desk-formatting :is(button, div, span) {
+        flex-shrink: 0;
+    }
+
+    html.verba-phone #grp_footer {
+        padding-bottom: env(safe-area-inset-bottom);
+    }
+
+    html.verba-phone #grp_footer > div > :first-child {
+        display: none;
+    }
+
+    html.verba-phone #grp_footer > div > :last-child {
+        margin-inline: auto;
+    }
+
+    html.verba-phone #grp_footer button {
+        padding-inline: 0.375rem;
+    }
+
+    html.verba-phone .verba-topright {
+        padding: 0 0.5rem 0 0;
+        max-height: 43px;
+        overflow: visible;
+    }
+
+    @media (max-width: 379px) {
+        html.verba-phone .verba-topright {
+            padding-right: 0.25rem;
+        }
+
+        html.verba-phone .verba-account > button > span {
+            display: none;
+        }
+    }
+
+    html.verba-phone .verba-topright > div {
+        gap: 0;
+        border: 0;
+    }
+
+    html.verba-phone .verba-topright > div > * {
+        border: 0;
+    }
+
+    html.verba-phone .verba-topright > div > * {
+        padding-left: 0;
+    }
+
+    html.verba-phone .verba-topright button {
+        min-width: 40px;
+        min-height: 42px;
+        justify-content: center;
+        padding-inline: 0.25rem;
+        color: #6b7280;
+        box-shadow: none;
+        background: transparent;
+        border-radius: 0.5rem;
+    }
+
+    html.verba-phone .verba-topright button:active {
+        background: #e5e7eb;
+    }
+
+    html.verba-phone .verba-topright button > svg {
+        width: 18px;
+        height: 18px;
+    }
+
+    html.verba-phone .verba-topright .verba-account {
+        gap: 0.25rem;
+    }
+
+    html.verba-phone .verba-topright .verba-account > button {
+        padding-inline: 0.375rem;
+        font-size: 13px;
+    }
+
+    html.verba-phone div:has(> div > .p-chart) {
+        min-width: 0;
+    }
+
+    html.verba-phone .p-chart canvas {
+        max-width: 100%;
+    }
+
+    html.verba-phone.verba-nav #grp_footer {
+        display: none;
+    }
+
+    html.verba-phone.verba-nav .desk-palette {
+        padding-bottom: env(safe-area-inset-bottom);
+    }
+
+    html.verba-phone.verba-nav-shown .desk-palette {
+        padding-bottom: calc(53px + env(safe-area-inset-bottom));
+    }
+
+    html.verba-phone.verba-nav-shown #grp_app > main:not(:has(.desk-palette)) {
+        padding-bottom: calc(53px + env(safe-area-inset-bottom));
+    }
+
+    html.verba-phone .verba-home-actions {
+        display: grid;
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        align-items: stretch;
+        gap: 0.375rem;
+        margin-top: 0.625rem;
+    }
+
+    html.verba-phone .verba-home-actions > p {
+        grid-column: 1 / -1;
+    }
+
+    html.verba-phone .verba-home-actions > button {
+        flex-direction: column;
+        justify-content: center;
+        gap: 0.25rem;
+        min-width: 0;
+        height: 56px;
+        padding: 0.25rem 0;
+        border-color: #e5e7eb;
+        border-radius: 0.75rem;
+    }
+
+    html.verba-phone .verba-home-actions > button > svg {
+        width: 20px;
+        height: 18px;
+    }
+
+    html.verba-phone .verba-home-actions > button > span {
+        max-width: 100%;
+        font-size: 12px;
+        line-height: 14px;
+        text-align: center;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    html.verba-phone .verba-home aside div:has(> button.grid) {
+        gap: 0;
+        padding-block: 0;
+    }
+
+    html.verba-phone :is(.desk-palette, .verba-touch) .verba-head {
+        min-height: 44px;
+        gap: 0;
+        padding: 0 0.25rem 0 0.5rem;
+    }
+
+    html.verba-phone :is(.desk-palette, .verba-touch) .verba-head > button:first-child {
+        min-width: 36px;
+        margin-left: 0;
+        padding: 0;
+    }
+
+    html.verba-phone :is(.desk-palette, .verba-touch) .verba-head button {
+        min-width: 40px;
+    }
+
+    html.verba-phone :is(.desk-palette, .verba-touch) .verba-head h2 {
+        font-size: 16px;
+        line-height: 20px;
+    }
+
+    html.verba-phone :is(.desk-palette, .verba-touch) .verba-head h2 + span,
+    html.verba-phone :is(.desk-palette, .verba-touch) .verba-head div:has(> h2) + div {
+        font-size: 12px;
+        line-height: 16px;
+    }
+
+    html.verba-phone :is(.desk-palette, .verba-touch) .verba-head div:has(> h2) + div button {
+        min-width: 0;
+        min-height: 0 !important;
+    }
+
+    html.verba-phone :is(.desk-palette, .verba-touch) .verba-head-tabs button {
+        min-height: 36px !important;
+        padding-block: 0;
+    }
+
+    html.verba-phone :is(.desk-palette, .verba-touch) .verba-head-bar {
+        display: flex;
+        align-items: center;
+        overflow-x: auto;
+        scrollbar-width: none;
+    }
+
+    html.verba-phone :is(.desk-palette, .verba-touch) .verba-head-bar > .verba-head-tabs {
+        order: -1;
+        flex-shrink: 0;
+        padding-right: 0;
+    }
+
+    html.verba-phone :is(.desk-palette, .verba-touch) .verba-head-bar > .verba-head-tabs button {
+        margin-bottom: 0;
+    }
+
+    html.verba-phone :is(.desk-palette, .verba-touch) .verba-head-bookmarks {
+        flex: 1 0 auto;
+        gap: 0.25rem;
+        padding: 0 0.25rem 0 0.5rem;
+    }
+
+    html.verba-phone :is(.desk-palette, .verba-touch) .verba-head-bookmarks > div > div {
+        overflow: visible;
+    }
+
+    html.verba-phone :is(.desk-palette, .verba-touch) .verba-head-bookmarks > button {
+        width: 40px;
+        min-width: 40px;
+        min-height: 36px !important;
+        margin-left: auto;
+        padding: 0;
+        border: 0;
+        justify-content: center;
+    }
+
+    html.verba-phone :is(.desk-palette, .verba-touch) .verba-head-bookmarks > button > span {
+        display: none;
+    }
+
+    html.verba-phone :is(.desk-palette, .verba-touch) .verba-head-bookmarks span > button {
+        min-width: 0;
+        min-height: 0 !important;
+    }
+
+    html.verba-phone :is(.desk-palette, .verba-touch) .verba-head .h-4.text-xs {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        line-height: 16px;
+    }
+
+    html.verba-phone :is(.desk-palette, .verba-touch) .verba-head .h-4.text-xs button {
+        min-width: 0;
+        min-height: 0 !important;
+    }
+
+    html.verba-phone :is(.desk-palette, .verba-touch) .verba-head > .flex-1 {
+        padding-left: 0.5rem;
+    }
+
+    html.verba-phone :is(.desk-palette, .verba-touch) .verba-head > button:first-child + .flex-1 {
+        padding-left: 0;
+    }
+
+    html.verba-phone :is(.desk-palette, .verba-touch) .verba-head .verba-head-name {
+        min-width: 0;
+    }
+
+    html.verba-phone :is(.desk-palette, .verba-touch) .verba-head .flex-1:has(> .text-xs.h-4) > .verba-head-name {
+        min-height: 24px !important;
+    }
+
+    html.verba-phone :is(.desk-palette, .verba-touch) .verba-later {
+        padding-bottom: 0.25rem;
+    }
+
+    html.verba-phone :is(.desk-palette, .verba-touch) .verba-later button {
+        min-height: 32px !important;
+    }
+
+    html.verba-phone .desk-box {
+        border-radius: 1.25rem;
+    }
+
+    html.verba-phone .desk-box .desk-formatting {
+        border-radius: 1.25rem 1.25rem 0 0;
+    }
+
+    html.verba-phone .desk-box .desk-actions {
+        gap: 0;
+        padding: 0 0.25rem 0.25rem;
+    }
+
+    html.verba-phone .desk-box .desk-actions button {
+        width: 40px;
+        height: 40px;
+        min-width: 40px;
+        min-height: 40px !important;
+        padding: 0;
+        border-radius: 9999px;
+    }
+
+    html.verba-phone .desk-box.is-compact {
+        display: flex;
+        align-items: center;
+        min-height: 44px;
+        padding-inline: 0.25rem;
+        border-radius: 9999px;
+    }
+
+    html.verba-phone .desk-box.is-compact .desk-actions {
+        display: contents;
+    }
+
+    html.verba-phone .desk-box.is-compact .desk-actions > :not(.desk-attach):not(.desk-voice) {
+        display: none;
+    }
+
+    html.verba-phone .desk-box.is-compact .desk-attach {
+        order: -1;
+    }
+
+    html.verba-phone .desk-box.is-compact .desk-editor {
+        flex: 1;
+        min-width: 0;
+        padding: 0.625rem 0.5rem;
+        overflow: hidden;
+    }
+
+    html.verba-phone .desk-box.is-compact .desk-editor p.is-editor-empty {
+        overflow: hidden;
+        white-space: nowrap;
+        height: 22px;
+    }
+
+    html.verba-phone .desk-box.is-compact .desk-editor p.is-editor-empty::before {
+        float: none !important;
+        display: block;
+        height: 22px !important;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    html.verba-phone .verba-composer {
+        padding: 0.5rem 0.5rem calc(0.5rem + env(safe-area-inset-bottom));
+    }
+
+    html.verba-phone .verba-composer .verba-quick {
+        display: none;
+    }
+
+    html.verba-phone .verba-composer .verba-later {
+        margin-top: 0;
+        padding-top: 0;
+    }
+
+    html.verba-phone .desk-box:not(.has-text) .verba-send-later,
+    html.verba-phone .verba-later:not(:has(> :not(.sm\:block))) {
+        display: none;
+    }
+
+    html.verba-phone .desk-box .verba-send-later {
+        order: 1;
+    }
+
+    html.verba-phone .desk-box .verba-send-later button {
+        justify-content: center;
+        font-size: 16px;
+    }
+
+    html.verba-phone .desk-box .desk-send {
+        order: 2;
+    }
+
+    html.verba-phone .desk-box .desk-voice > * {
+        order: 1;
+    }
+
+    html.verba-phone .verba-message-head button,
+    html.verba-phone .verba-ticks {
+        min-width: 0 !important;
+        min-height: 0 !important;
+    }
+
+    html.verba-phone .verba-ticks {
+        position: relative;
+    }
+
+    html.verba-phone .verba-ticks::after {
+        content: "";
+        position: absolute;
+        inset: -12px;
+    }
+
+    html.verba-phone .verba-message-head {
+        column-gap: 0.375rem;
+    }
+
+    html.verba-phone .verba-reactions button {
+        min-width: 40px !important;
+        min-height: 32px !important;
+        justify-content: center;
+    }
+}

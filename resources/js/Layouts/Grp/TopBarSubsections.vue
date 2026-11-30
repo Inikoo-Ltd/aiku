@@ -54,6 +54,9 @@ const startsGroup = (idx: number) => idx > 0 && !!props.subSections[idx]?.label 
 
 const startsRightGroup = (idx: number) => !!props.subSections[idx]?.alignRight && !props.subSections[idx - 1]?.alignRight
 
+const BOTTOM_NAV_ROOTS = ["grp.chat.staff.feed", "grp.chat.staff.slack.", "grp.chat.staff.index", "grp.chat.staff.calls.index"]
+const isInBottomNav = (subSection: SubSection) => BOTTOM_NAV_ROOTS.includes(subSection.root ?? "")
+
 const isPartActive = (root: string) => (layoutStore.currentRoute ?? "").includes(root)
 
 const getTooltip = (subSection: SubSection) => {
@@ -96,7 +99,7 @@ const getTooltip = (subSection: SubSection) => {
             :is="subSection.route?.name ? Link : 'div'"
             :href="subSection.route?.name ? route(subSection.route.name, subSection.route.parameters) : '#'"
             class="group relative text-gray-700 text-sm flex justify-end items-center cursor-pointer py-3 gap-x-2 outline-none focus-visible:bg-gray-100"
-            :class="[subSection.label ? 'px-3 md:px-4 lg:px-4' : 'px-2 lg:px-2.5', startsRightGroup(idxSubSec) ? 'ml-auto' : startsGroup(idxSubSec) ? 'ml-4' : '']"
+            :class="[isInBottomNav(subSection) && 'max-md:hidden', subSection.label ? 'px-3 md:px-4 lg:px-4' : 'px-2 lg:px-2.5', startsRightGroup(idxSubSec) ? 'ml-auto' : startsGroup(idxSubSec) ? 'ml-4' : '']"
             v-tooltip="getTooltip(subSection)"
             @start="() => isLoading = 'subSection' + idxSubSec"
             @finish="() => isLoading = false"

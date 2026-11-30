@@ -75,7 +75,7 @@ const isUserMac = navigator.platform.includes('Mac')
 
 <template>
     <!-- Avatar Group -->
-    <div class="py-0.5 z-10 bg-gray-50 pl-3 pr-6 flex justify-between gap-x-2 flex-shrink-0">
+    <div class="verba-touch verba-topright py-0.5 z-10 bg-gray-50 pl-3 pr-6 flex justify-between gap-x-2 flex-shrink-0">
         <div class="flex items-center gap-x-0 sm:gap-x-4 sm:divide-x divide-gray-200">
             <div v-show="isVerbaRoute" id="VerbaTopSearch" class="hidden sm:block sm:w-48 md:w-56 lg:w-80 sm:empty:hidden" />
             <!-- Button: Search -->
@@ -92,7 +92,7 @@ const isUserMac = navigator.platform.includes('Mac')
             </button>
 
             <VerbaWelcomeDialog class="sm:pl-4" />
-            <QuickCallButton class="sm:pl-4" />
+            <QuickCallButton class="sm:pl-4" :class="isVerbaRoute && 'max-md:hidden'" />
             <FocusModeButton class="pl-2" />
 
             <!-- Search: AI -->
@@ -115,7 +115,7 @@ const isUserMac = navigator.platform.includes('Mac')
             </button> -->
 
             <!-- Shown on mobile always; on md+ only in the micro sidebar view, which has no rail to hold these -->
-            <div class="pl-2 sm:pl-4 flex items-center gap-x-2" :class="layout?.messagingSidebar?.micro ? '' : 'md:hidden'">
+            <div class="verba-account pl-2 sm:pl-4 flex items-center gap-x-2" :class="layout?.messagingSidebar?.micro ? '' : 'md:hidden'">
 
                 <!-- Badge: Warehouse Waiting Items -->
                 <div v-if="layout?.dispatching_waiting_count > 0" class="relative items-center hidden md:flex">

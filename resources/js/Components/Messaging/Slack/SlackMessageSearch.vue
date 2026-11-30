@@ -37,7 +37,8 @@ let ownerId: number | null = null
 </script>
 
 <script setup lang="ts">
-import { computed, onUnmounted, watch } from "vue"
+import { computed, nextTick, onUnmounted, useTemplateRef, watch } from "vue"
+import { useMediaQuery } from "@vueuse/core"
 import { router, usePage } from "@inertiajs/vue3"
 import axios from "axios"
 import { library } from "@fortawesome/fontawesome-svg-core"
@@ -56,8 +57,13 @@ library.add(faArrowLeft, faArrowRight, faChevronDown, faSearch, faTimes)
 
 const props = defineProps<{
     channels: { id: number; name: string | null }[]
+    phoneOpen?: boolean
 }>()
 
+const emit = defineEmits<{ (e: "close"): void }>()
+
+const isPhone = useMediaQuery("(max-width: 639px)")
+const searchForm = useTemplateRef<HTMLFormElement>("searchForm")
 
 const viewerId = (usePage().props?.auth as { user?: { id?: number } } | undefined)?.user?.id ?? null
 if (ownerId !== viewerId) {
@@ -161,10 +167,18 @@ const clear = () => {
     from.value = null
     to.value = null
     hasFile.value = false
+    emit("close")
 }
+
+watch(() => props.phoneOpen, async (isOpen) => {
+    if (!isOpen) return
+    await nextTick()
+    searchForm.value?.querySelector<HTMLInputElement>("[role=search] input")?.focus()
+}, { immediate: true, flush: "post" })
 
 const open = (result: SlackSearchResult) => {
     showResults.value = false
+    emit("close")
     router.visit(result.url)
 }
 
@@ -189,8 +203,8 @@ const groups = computed(() => {
 
 <template>
     <div class="flex h-full w-full min-w-0 flex-col text-[#1d1c1d]">
-        <form class="shrink-0 bg-white" :class="isActive && 'border-b border-[#e2e2e2] px-4 py-2.5'" @submit.prevent="search()">
-            <Teleport to="#VerbaTopSearch" defer>
+        <form v-show="!isPhone || phoneOpen || isActive" ref="searchForm" class="shrink-0 bg-white" :class="(isActive || isPhone) && 'border-b border-[#e2e2e2] px-4 py-2.5'" @submit.prevent="search()">
+            <Teleport to="#VerbaTopSearch" defer :disabled="isPhone">
                 <div class="relative min-w-0 flex-1" role="search">
                     <FontAwesomeIcon icon="fal fa-search" class="absolute left-2.5 top-1/2 -translate-y-1/2 text-[13px] text-[#616061]" fixed-width aria-hidden="true" />
                     <InputText
@@ -205,11 +219,11 @@ const groups = computed(() => {
                         @keydown.enter.prevent="search()" />
                 </div>
             </Teleport>
-            <div v-if="isActive" class="flex items-center justify-end gap-2">
+            <div v-if="isActive || phoneOpen" class="flex items-center justify-end gap-2">
                 <button v-if="isActive && !showResults" type="button" class="inline-flex h-8 shrink-0 items-center gap-x-1.5 rounded-md border border-[#dddddd] px-3 text-[13px] font-bold hover:bg-[#f8f8f8]" @click="showResults = true">
                     <FontAwesomeIcon icon="fal fa-arrow-left" fixed-width aria-hidden="true" />{{ ctrans("Back to results") }}
                 </button>
-                <button v-if="isActive" type="button" v-tooltip.bottom="ctrans('Close search')" :aria-label="ctrans('Close search')" class="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-[#616061] hover:bg-[#1d1c1d]/[.06] hover:text-[#1d1c1d]" @click="clear">
+                <button type="button" v-tooltip.bottom="ctrans('Close search')" :aria-label="ctrans('Close search')" class="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-[#616061] hover:bg-[#1d1c1d]/[.06] hover:text-[#1d1c1d]" @click="clear">
                     <FontAwesomeIcon icon="fal fa-times" class="text-base" fixed-width aria-hidden="true" />
                 </button>
             </div>

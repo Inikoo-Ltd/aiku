@@ -43,6 +43,8 @@ import { faPhone, faPhoneSlash, faVideo, faDesktop } from "@fal"
 import StaffHelpGrantButton from "@/Components/Messaging/Help/StaffHelpGrantButton.vue"
 import ChatWallpaperButton from "@/Components/Messaging/ChatWallpaperButton.vue"
 import ChatStatsButton from "@/Components/Messaging/ChatStatsButton.vue"
+import ChatInfoDrawer from "@/Components/Messaging/ChatInfoDrawer.vue"
+import { useIsVerbaPhone } from "@/Composables/useVerbaPhone"
 import SendLaterButton from "@/Components/Messaging/SendLaterButton.vue"
 import ScheduledMessagesDialog from "@/Components/Messaging/ScheduledMessagesDialog.vue"
 import ScheduleTimeDialog from "@/Components/Messaging/ScheduleTimeDialog.vue"
@@ -230,6 +232,9 @@ const isWallpapered = computed(() => hasWallpaper(props.conversation.wallpaper))
 const bubbles = useBubbles()
 const ownOnRight = useOwnOnRight()
 const onRight = (message: StaffMessage) => isDesk.value && bubbles.value && ownOnRight.value && isMine(message)
+const isVerbaPhone = useIsVerbaPhone()
+const isInfoOpen = ref(false)
+const opensInfo = computed(() => isVerbaPhone.value && props.conversation.type !== "dm" && !props.embedded)
 const floatsHeader = computed(() => isWallpapered.value && !!props.fullScreen && !props.embedded)
 const theirBubbleClass = computed(() => (isWallpapered.value ? "bg-white text-gray-900 shadow-sm" : "bg-gray-100 text-gray-900"))
 
@@ -772,7 +777,7 @@ const onReactionPick = (emoji: string) => {
     <div class="flex flex-col bg-white text-gray-900 text-left h-full w-full font-desk" :class="fullScreen ? '' : 'rounded-t-lg border border-gray-200 shadow-lg'" :style="floatsHeader ? wallpaperStyle(conversation.wallpaper) : undefined">
         <div :class="floatsHeader ? 'm-2 mb-0 shrink-0 overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm' : 'contents'">
         <!-- Header -->
-        <div class="flex items-center gap-x-2 px-3 py-2 border-b" :class="fullScreen ? (isDesk ? 'shrink-0 border-[var(--vx-head-line,#e5e7eb)] bg-[var(--vx-head-bg,#f9fafb)]' : 'shrink-0 border-gray-200 bg-gray-50') : 'rounded-t-lg border-[var(--chat-line)] bg-[var(--chat-bg)]'">
+        <div class="verba-head flex items-center gap-x-2 px-3 py-2 border-b" :class="fullScreen ? (isDesk ? 'shrink-0 border-[var(--vx-head-line,#e5e7eb)] bg-[var(--vx-head-bg,#f9fafb)]' : 'shrink-0 border-gray-200 bg-gray-50') : 'rounded-t-lg border-[var(--chat-line)] bg-[var(--chat-bg)]'">
             <button v-if="fullScreen && !embedded" :aria-label="ctrans('Back')" class="p-2 -ml-2" :class="isDesk ? 'text-[var(--vx-head-muted,#4b5563)]' : 'text-gray-600'" @click="emit('back')">
                 <FontAwesomeIcon icon="fal fa-chevron-left" fixed-width aria-hidden="true" />
             </button>
@@ -785,9 +790,13 @@ const onReactionPick = (emoji: string) => {
                 <span class="absolute bottom-0 right-0 z-[1] h-2 w-2 rounded-full ring-1" :class="[fullScreen ? 'ring-white' : 'ring-[var(--chat-bg)]', !isOnline ? (fullScreen ? 'bg-gray-400' : 'bg-[var(--chat-muted)]') : isIdle ? (fullScreen ? 'bg-yellow-400' : 'bg-[var(--chat-yellow)]') : (fullScreen ? 'bg-green-500' : 'bg-[var(--chat-green)]')]" />
             </div>
             <div class="flex-1 min-w-0">
-                <button v-if="isDesk && conversation.team" type="button" class="block max-w-full truncate text-left text-sm font-medium text-[var(--vx-head-text,#111827)] hover:underline" v-tooltip="ctrans('Open the team room')" @click="emit('openRoom', false)">{{ displayName }}</button>
+                <button v-if="isDesk && conversation.team && !isVerbaPhone" type="button" class="block max-w-full truncate text-left text-sm font-medium text-[var(--vx-head-text,#111827)] hover:underline" v-tooltip="ctrans('Open the team room')" @click="emit('openRoom', false)">{{ displayName }}</button>
+                <button v-else-if="opensInfo" type="button" class="verba-head-name flex w-full min-w-0 items-center gap-x-1.5 text-left text-sm font-medium" :class="isDesk ? 'text-[var(--vx-head-text,#111827)]' : ''" aria-haspopup="dialog" :aria-expanded="isInfoOpen" :aria-label="ctrans('About :name', { name: displayName })" @click="isInfoOpen = true">
+                    <span class="truncate">{{ displayName }}</span>
+                    <FontAwesomeIcon icon="fal fa-chevron-down" class="shrink-0 text-xs opacity-70" fixed-width aria-hidden="true" />
+                </button>
                 <div v-else class="text-sm font-medium truncate" :class="fullScreen ? (isDesk ? 'text-[var(--vx-head-text,#111827)]' : '') : 'text-[var(--chat-text)]'">{{ displayName }}</div>
-                <div class="text-xs h-4" :class="fullScreen ? (isDesk ? 'text-[var(--vx-head-muted,#6b7280)]' : 'text-gray-500') : 'text-[var(--chat-muted)]'">
+                <div v-if="!isVerbaPhone || !conversation.team && (conversation.type === 'dm' || conversation.context_url)" class="text-xs h-4" :class="fullScreen ? (isDesk ? 'text-[var(--vx-head-muted,#6b7280)]' : 'text-gray-500') : 'text-[var(--chat-muted)]'">
                     <span v-if="isDesk && conversation.team">{{ ctrans("V·Team") }} · <button type="button" class="hover:underline" v-tooltip="ctrans('Everyone with the team\'s job positions is in. Nobody joins, is invited or leaves by hand.')" @click="emit('openRoom', true)">{{ conversation.participants.length === 1 ? ctrans("1 member") : ctrans(":count members", { count: String(conversation.participants.length) }) }}</button></span>
                     <span v-else-if="conversation.team" v-tooltip="ctrans('Everyone with the team\'s job positions is in. Nobody joins, is invited or leaves by hand.')">{{ ctrans("V·Team · :count members", { count: conversation.participants.length }) }}</span>
                     <span v-else-if="lastSeenAt && !isOnline">{{ ctrans('Last seen') }} {{ formatDistanceToNow(new Date(lastSeenAt), { addSuffix: true }) }}</span>
@@ -900,7 +909,7 @@ const onReactionPick = (emoji: string) => {
             <button v-if="!fullScreen" v-tooltip="ctrans('Minimize')" class="p-2 text-[var(--chat-muted)] hover:text-[var(--chat-text)]" @click="emit('minimise')">
                 <FontAwesomeIcon icon="fal fa-chevron-down" fixed-width aria-hidden="true" />
             </button>
-            <button v-if="!embedded && !(isDesk && conversation.type !== 'dm')" v-tooltip="conversation.type === 'dm' ? ctrans('Done talking to :name', { name: displayName }) : ctrans('Leave this conversation for now')" class="p-2" :class="fullScreen ? (isDesk ? 'text-[var(--vx-head-muted,#6b7280)] hover:text-[var(--vx-head-text,#1f2937)]' : 'text-gray-500 hover:text-gray-800') : 'text-[var(--chat-muted)] hover:text-[var(--chat-text)]'" @click="emit('close')">
+            <button v-if="!embedded && !(isDesk && (isVerbaPhone || conversation.type !== 'dm'))" v-tooltip="conversation.type === 'dm' ? ctrans('Done talking to :name', { name: displayName }) : ctrans('Leave this conversation for now')" class="p-2" :class="fullScreen ? (isDesk ? 'text-[var(--vx-head-muted,#6b7280)] hover:text-[var(--vx-head-text,#1f2937)]' : 'text-gray-500 hover:text-gray-800') : 'text-[var(--chat-muted)] hover:text-[var(--chat-text)]'" @click="emit('close')">
                 <FontAwesomeIcon icon="fal fa-times" fixed-width aria-hidden="true" />
             </button>
         </div>
@@ -976,7 +985,7 @@ const onReactionPick = (emoji: string) => {
 
         <StaffTaskSubtaskProgress v-if="taskInfo?.subtasks.length && !embedded" :subtasks="taskInfo.subtasks" @opened="refreshTaskInfo" />
 
-        <div v-if="showsTabs" class="flex shrink-0 items-center gap-x-1 border-b px-3" :class="isDesk ? 'border-[var(--vx-head-line,#e5e7eb)] bg-[var(--vx-head-bg,#ffffff)]' : 'border-gray-200'" role="tablist" :aria-label="ctrans('Conversation views')">
+        <div v-if="showsTabs" class="verba-head-tabs flex shrink-0 items-center gap-x-1 border-b px-3" :class="isDesk ? 'border-[var(--vx-head-line,#e5e7eb)] bg-[var(--vx-head-bg,#ffffff)]' : 'border-gray-200'" role="tablist" :aria-label="ctrans('Conversation views')">
             <button
                 v-for="tab in [{ key: 'messages', label: ctrans('Messages'), icon: 'fal fa-comment-dots' }, { key: 'files', label: ctrans('Files & links'), icon: 'fal fa-folder' }]"
                 :key="tab.key"
@@ -1051,7 +1060,7 @@ const onReactionPick = (emoji: string) => {
                 class="flex min-w-0 flex-1 flex-col"
                 :class="isDesk ? (bubbles ? ['flex-none items-start rounded-lg px-3 py-1.5 shadow-sm', isMine(message) ? 'max-w-[85%]' : 'max-w-[85%] md:max-w-[min(85%,calc(100%_-_17rem))]', isMine(message) ? 'bg-[var(--vx-own-bubble,var(--app-accent-soft))]' : isWallpapered ? 'bg-white' : 'bg-gray-100'] : 'items-start') : ['group', message.user_id === myId ? 'items-end' : 'items-start']"
             >
-                <div v-if="isDesk && startsRun(messageIndex)" class="flex flex-wrap items-baseline gap-x-2">
+                <div v-if="isDesk && startsRun(messageIndex)" class="verba-message-head flex flex-wrap items-baseline gap-x-2">
                     <StaffProfileTrigger :user-id="message.user_id">
                         <span class="font-black text-[#1d1c1d] hover:underline">{{ message.user_name }}</span>
                     </StaffProfileTrigger>
@@ -1063,7 +1072,7 @@ const onReactionPick = (emoji: string) => {
                             type="button"
                             v-tooltip="ticksTooltip(lastOfRun(messageIndex))"
                             :aria-label="ticksTooltip(lastOfRun(messageIndex))"
-                            class="self-center rounded text-xxs leading-none transition duration-200"
+                            class="verba-ticks self-center rounded text-xxs leading-none transition duration-200"
                             :class="[isWallpapered ? 'text-gray-600' : 'text-gray-400', isGroupChat ? 'cursor-pointer hover:bg-gray-100 active:!bg-gray-200' : 'cursor-default']"
                             @click.stop="openReadInfo($event, lastOfRun(messageIndex))">
                             <StaffMessageTicks :state="tickOf(lastOfRun(messageIndex))" />
@@ -1156,7 +1165,7 @@ const onReactionPick = (emoji: string) => {
 
                 <MessageAssistantStatus :key="`assistant-${message.id}`" :message="message" />
                 <MessageRecordChips v-if="!message.client_status" source="verba" :message-id="message.id" />
-                <TransitionGroup tag="div" name="reaction-pop" class="flex flex-wrap gap-1 mt-0.5 empty:hidden">
+                <TransitionGroup tag="div" name="reaction-pop" class="verba-reactions flex flex-wrap gap-1 mt-0.5 empty:hidden">
                     <button
                         v-for="[emoji, userIds] in reactionEntries(message)"
                         :key="emoji"
@@ -1190,7 +1199,7 @@ const onReactionPick = (emoji: string) => {
                                 type="button"
                                 v-tooltip="ticksTooltip(message)"
                                 :aria-label="ticksTooltip(message)"
-                                class="rounded leading-none transition duration-200"
+                                class="verba-ticks rounded leading-none transition duration-200"
                                 :class="isGroupChat ? 'cursor-pointer hover:bg-gray-100 active:!bg-gray-200' : 'cursor-default'"
                                 @click.stop="openReadInfo($event, message)">
                                 <StaffMessageTicks :state="tickOf(message)" />
@@ -1285,7 +1294,7 @@ const onReactionPick = (emoji: string) => {
         </div>
 
         <!-- Composer -->
-        <div v-else v-show="activeTab === 'messages'" class="border-t px-2 pt-2 shrink-0" :class="isDesk ? 'border-[color:var(--vx-head-line,#e5e7eb)] bg-[var(--vx-head-bg,#f9fafb)]' : 'border-gray-200'" :style="fullScreen ? { paddingBottom: 'env(safe-area-inset-bottom)' } : {}">
+        <div v-else v-show="activeTab === 'messages'" class="verba-composer border-t px-2 pt-2 shrink-0" :class="isDesk ? 'border-[color:var(--vx-head-line,#e5e7eb)] bg-[var(--vx-head-bg,#f9fafb)]' : 'border-gray-200'" :style="fullScreen ? { paddingBottom: 'env(safe-area-inset-bottom)' } : {}">
             <div v-if="parentMessage" class="flex items-center justify-between px-2 py-1 mb-1 rounded text-xs" :class="isDesk ? 'bg-[var(--vx-heat-0,#f3f4f6)] text-[color:var(--vx-head-text,#4b5563)]' : 'bg-gray-100 text-gray-600'">
                 <span class="truncate">{{ ctrans('Replying to') }}: {{ parentMessage.body }}</span>
                 <button class="ml-2 shrink-0" @click="clearReply">
@@ -1293,7 +1302,7 @@ const onReactionPick = (emoji: string) => {
                 </button>
             </div>
 
-            <div class="flex items-start gap-1.5 pb-1.5">
+            <div class="verba-quick flex items-start gap-1.5 pb-1.5">
                 <div class="flex flex-wrap gap-1.5 flex-1">
                     <button
                         v-for="reply in quickReplies"
@@ -1357,7 +1366,7 @@ const onReactionPick = (emoji: string) => {
                     ref="composer"
                     v-model="newMessage"
                     class="min-w-0 flex-1"
-                    :placeholder="ctrans('Write a message…')"
+                    :placeholder="isVerbaPhone ? ctrans('Message :name', { name: displayName }) : ctrans('Write a message…')"
                     :people="mentionPeople"
                     :can-send="!!pendingImage"
                     :sending="isMessageTooLong"
@@ -1366,7 +1375,19 @@ const onReactionPick = (emoji: string) => {
                     @voice="sendVoice"
                     @attach="pickImage"
                     @submit="sendCurrent"
-                    @paste="onPaste" />
+                    @paste="onPaste">
+                    <template v-if="isVerbaPhone" #actions>
+                        <SendLaterButton
+                            class="verba-send-later"
+                            icon-only
+                            ref="sendLater"
+                            :disabled="!newMessage.trim() || !!pendingImage || isMessageTooLong"
+                            :disabled-reason="pendingImage ? ctrans('Pictures cannot be scheduled yet, only text.') : null"
+                            :busy="scheduling"
+                            :error="scheduleError"
+                            @pick="scheduleCurrent" />
+                    </template>
+                </DeskMessageEditor>
                 <template v-else>
                     <div v-if="showMentionPopup" class="absolute bottom-full left-0 mb-1 z-20 bg-white border border-gray-200 rounded-lg shadow-lg py-1 w-56 max-h-48 overflow-y-auto">
                         <button
@@ -1408,8 +1429,9 @@ const onReactionPick = (emoji: string) => {
                 </template>
             </div>
 
-            <div v-if="isDesk" class="-mt-1 flex items-center gap-x-3 px-1 pb-2">
+            <div v-if="isDesk" class="verba-later -mt-1 flex items-center gap-x-3 px-1 pb-2">
                 <SendLaterButton
+                    v-if="!isVerbaPhone"
                     ref="sendLater"
                     :disabled="!newMessage.trim() || !!pendingImage || isMessageTooLong"
                     :disabled-reason="pendingImage ? ctrans('Pictures cannot be scheduled yet, only text.') : null"
@@ -1446,6 +1468,8 @@ const onReactionPick = (emoji: string) => {
         </div>
 
         <MessageRecordDialogs ref="recordDialogs" source="verba" />
+
+        <ChatInfoDrawer v-if="opensInfo" v-model:visible="isInfoOpen" :name="displayName" :member-count="participants.length" :participants="participants" />
 
         <Drawer v-if="taskInfo && !embedded" v-model:visible="isTaskMembersOpen" position="right" :header="ctrans('In this chat')" class="!w-80 !max-w-[85vw]" :pt="{ content: { class: '!p-0' } }">
             <p class="border-b border-gray-200 px-3 pb-2 text-xs text-gray-500">{{ ctrans(":online of :total online", { online: taskOnlineCount, total: taskMembers.length }) }}</p>

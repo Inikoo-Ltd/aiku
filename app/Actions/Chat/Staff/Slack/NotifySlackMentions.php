@@ -83,7 +83,7 @@ class NotifySlackMentions
         }
 
         if (in_array('browser', $channels, true) && $user->pushSubscriptions()->exists()) {
-            SendUserPushNotification::dispatch($user, ['title' => $title, 'body' => $body, 'url' => $url, 'tag' => UserNotificationEnum::SLACK_MENTION->value]);
+            SendUserPushNotification::dispatch($user, ['title' => $title, 'body' => $body, 'url' => $url, 'tag' => UserNotificationEnum::SLACK_MENTION->value.'-'.$message->id]);
         }
     }
 

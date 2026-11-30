@@ -14,7 +14,7 @@ import { faBirthdayCake, faBox, faBullhorn, faChartLine, faEdit, faNewspaper, fa
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { faSlack } from "@fortawesome/free-brands-svg-icons"
 import Image from "@/Common/Components/Image.vue"
-import { onClickOutside } from "@vueuse/core"
+import { onClickOutside, useMediaQuery } from "@vueuse/core"
 import InputText from "primevue/inputtext"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import SegmentedToggle from "@/Components/Utils/SegmentedToggle.vue"
@@ -123,6 +123,16 @@ let searchTimeout: ReturnType<typeof setTimeout> | null = null
 
 const picker = ref<HTMLElement | null>(null)
 const pickerLeft = ref(0)
+
+const isPhone = useMediaQuery("(max-width: 767px)")
+
+const meetingLabel = computed(() => {
+    if (meetingLink.value.state === "copied") {
+        return isPhone.value ? ctrans("Copied") : ctrans("Link copied")
+    }
+
+    return isPhone.value ? ctrans("Meeting") : ctrans("New meeting link")
+})
 
 const openPicker = (kind: StaffCallKind, event: MouseEvent) => {
     const target = event.currentTarget as HTMLElement
@@ -255,28 +265,28 @@ const createMeetingLink = async () => {
 </script>
 
 <template>
-    <div class="flex h-full flex-1 flex-col overflow-y-auto bg-gray-50 font-desk">
-        <div class="mx-auto w-full max-w-6xl flex-1 px-4 sm:px-6 pt-8 pb-12">
+    <div class="verba-home flex h-full flex-1 flex-col overflow-y-auto bg-gray-50 font-desk">
+        <div class="mx-auto w-full max-w-6xl flex-1 px-4 sm:px-6 pt-8 pb-12 max-md:px-3 max-md:pb-3 max-md:pt-3">
             <header>
                 <div class="text-xs font-medium uppercase tracking-wider text-gray-500">{{ today }}</div>
-                <h1 class="mt-1 text-2xl font-semibold text-gray-900">{{ greeting }}</h1>
+                <h1 class="mt-1 text-2xl font-semibold text-gray-900 max-md:mt-0 max-md:text-lg max-md:leading-6">{{ greeting }}</h1>
             </header>
 
-            <section class="relative mt-5 flex flex-wrap items-center gap-2">
-                <Button type="tertiary" :label="ctrans('New Verb')" class="bg-white" @click="emit('newVerb')">
+            <section class="verba-home-actions relative mt-5 flex flex-wrap items-center gap-2">
+                <Button type="tertiary" :label="isPhone ? ctrans('Verb') : ctrans('New Verb')" :aria-label="ctrans('New Verb')" class="bg-white" @click="emit('newVerb')">
                     <template #icon><FontAwesomeIcon icon="fal fa-edit" class="text-[var(--app-accent)]" fixed-width aria-hidden="true" /></template>
                 </Button>
-                <Button type="tertiary" :label="ctrans('New private V·Desk')" class="bg-white" @click="emit('newVerbration')">
+                <Button type="tertiary" :label="isPhone ? ctrans('V·Desk') : ctrans('New private V·Desk')" :aria-label="ctrans('New private V·Desk')" class="bg-white" @click="emit('newVerbration')">
                     <template #icon><FontAwesomeIcon icon="fal fa-users" class="text-[var(--app-accent)]" fixed-width aria-hidden="true" /></template>
                 </Button>
                 <span class="mx-1 hidden h-6 w-px bg-gray-200 sm:block" aria-hidden="true" />
                 <Button type="tertiary" :label="ctrans('Call')" class="verba-call-button bg-white" @click="openPicker('voice', $event)">
                     <template #icon><FontAwesomeIcon icon="fal fa-phone" class="text-green-600" fixed-width aria-hidden="true" /></template>
                 </Button>
-                <Button type="tertiary" :label="ctrans('Video call')" class="verba-call-button bg-white" @click="openPicker('video', $event)">
+                <Button type="tertiary" :label="isPhone ? ctrans('Video') : ctrans('Video call')" :aria-label="ctrans('Video call')" class="verba-call-button bg-white" @click="openPicker('video', $event)">
                     <template #icon><FontAwesomeIcon icon="fal fa-video" class="text-green-600" fixed-width aria-hidden="true" /></template>
                 </Button>
-                <Button type="tertiary" :label="meetingLink.state === 'copied' ? ctrans('Link copied') : ctrans('New meeting link')" class="bg-white" :loading="meetingLink.state === 'creating'" @click="createMeetingLink">
+                <Button type="tertiary" :label="meetingLabel" :aria-label="meetingLink.state === 'copied' ? ctrans('Link copied') : ctrans('New meeting link')" class="bg-white" :loading="meetingLink.state === 'creating'" @click="createMeetingLink">
                     <template #icon><FontAwesomeIcon :icon="meetingLink.state === 'copied' ? 'fal fa-check' : 'fal fa-link'" class="text-green-600" fixed-width aria-hidden="true" /></template>
                 </Button>
                 <p v-if="meetingLink.url" class="basis-full text-xs text-gray-500">
@@ -284,7 +294,7 @@ const createMeetingLink = async () => {
                     <a :href="meetingLink.url" class="ml-1 font-medium text-gray-700 underline">{{ ctrans("Open the meeting") }}</a>
                 </p>
                 <p v-if="meetingLink.error" class="basis-full text-xs text-red-600">{{ meetingLink.error }}</p>
-                <div v-if="pickKind" ref="picker" class="absolute top-full z-20 mt-2 w-80 rounded-lg border border-gray-200 bg-white p-3 shadow-lg" :style="{ left: pickerLeft + 'px' }">
+                <div v-if="pickKind" ref="picker" class="absolute top-full z-20 mt-2 w-80 rounded-lg border border-gray-200 bg-white p-3 shadow-lg max-md:!left-0 max-md:w-full" :style="{ left: pickerLeft + 'px' }">
                     <InputText v-model="query" autofocus class="w-full" :placeholder="ctrans('Type a name')" @input="onSearch" />
                     <ul class="mt-2 divide-y divide-gray-100">
                         <li v-for="person in coworkers" :key="person.id">
@@ -298,7 +308,7 @@ const createMeetingLink = async () => {
                 </div>
             </section>
 
-            <div class="mt-8 grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_18rem]">
+            <div class="mt-8 grid items-start gap-8 max-md:grid-cols-1 max-md:mt-3 max-md:gap-3 lg:grid-cols-[minmax(0,1fr)_18rem]">
                 <section v-if="tab" class="min-w-0 space-y-4">
                     <div v-if="privateOptIn" class="rounded-xl border border-gray-200 bg-white p-5">
                         <h2 class="text-base font-semibold text-gray-900">{{ ctrans("Bring your Slack conversations") }}</h2>
@@ -327,7 +337,7 @@ const createMeetingLink = async () => {
                 </section>
 
                 <section v-else class="min-w-0">
-                    <div class="mb-3 flex flex-wrap items-end justify-between gap-3">
+                    <div class="mb-3 flex flex-wrap items-end justify-between gap-3 max-md:mb-2 max-md:gap-2">
                         <div>
                             <h2 class="text-base font-semibold text-gray-900">{{ ctrans("Highlights") }}</h2>
                             <p class="text-sm text-gray-500">{{ ctrans("News from your chats and channels this week") }}</p>
@@ -341,19 +351,19 @@ const createMeetingLink = async () => {
                         <div class="skeleton h-28 rounded-xl" />
                     </div>
 
-                    <div v-else-if="!stories.length" class="flex flex-col items-center rounded-xl border border-dashed border-gray-300 bg-white py-16 text-gray-400">
-                        <FontAwesomeIcon icon="fal fa-newspaper" class="mb-3 text-4xl" fixed-width aria-hidden="true" />
+                    <div v-else-if="!stories.length" class="flex flex-col items-center rounded-xl border border-dashed border-gray-300 bg-white py-16 text-gray-400 max-md:flex-row max-md:justify-center max-md:gap-2 max-md:py-4">
+                        <FontAwesomeIcon icon="fal fa-newspaper" class="mb-3 text-4xl max-md:mb-0 max-md:text-lg" fixed-width aria-hidden="true" />
                         <span class="text-sm">{{ ctrans("No news this week yet") }}</span>
                     </div>
 
-                    <div v-else class="space-y-4">
+                    <div v-else class="space-y-4 max-md:space-y-3">
                         <Link v-for="story in featured" :key="story.id" :href="story.url"
                             class="group flex flex-col overflow-hidden rounded-xl border border-gray-200 bg-white transition-shadow hover:shadow-md sm:flex-row">
                             <div v-if="story.image" class="shrink-0 overflow-hidden bg-gray-100 sm:w-64">
                                 <img v-if="typeof story.image === 'string'" :src="story.image" :alt="story.headline" class="h-full max-h-64 w-full object-cover" />
                                 <Image v-else :src="story.image" :alt="story.headline" class="h-full w-full" image-cover />
                             </div>
-                            <div class="min-w-0 flex-1 p-5">
+                            <div class="min-w-0 flex-1 p-5 max-md:p-3">
                                 <div class="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-gray-500">
                                     <span class="inline-flex items-center gap-1 rounded px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide" :class="tagClass[story.category] ?? tagClass.other">
                                         <FontAwesomeIcon :icon="categoryIcon[story.category] ?? categoryIcon.other" fixed-width aria-hidden="true" />{{ categoryLabel(story.category) }}
@@ -361,9 +371,9 @@ const createMeetingLink = async () => {
                                     <span class="inline-flex items-center gap-1 rounded bg-red-50 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-red-600">{{ ctrans("Important") }}</span>
                                     <span class="truncate">{{ story.where }} · {{ ago(story.happened_at) }}</span>
                                 </div>
-                                <h3 class="mt-2 text-xl font-semibold leading-snug text-gray-900 text-balance group-hover:text-[var(--app-accent)]">{{ story.headline }}</h3>
+                                <h3 class="mt-2 text-xl font-semibold leading-snug max-md:mt-1.5 max-md:text-base max-md:leading-snug text-gray-900 text-balance group-hover:text-[var(--app-accent)]">{{ story.headline }}</h3>
                                 <p class="mt-2 max-w-prose text-sm leading-relaxed text-gray-600">{{ story.blurb }}</p>
-                                <div class="mt-4 flex items-center justify-between gap-3">
+                                <div class="mt-4 flex items-center justify-between gap-3 max-md:mt-2">
                                     <span class="flex min-w-0 items-center gap-2 text-sm text-gray-600">
                                         <span class="h-6 w-6 shrink-0 overflow-hidden rounded-full bg-gray-200"><Image v-if="story.avatar" :src="story.avatar" :alt="story.author ?? ''" image-cover /></span>
                                         <span class="truncate font-medium text-gray-800">{{ story.author }}</span>
@@ -374,7 +384,7 @@ const createMeetingLink = async () => {
                         </Link>
 
                         <div v-if="others.length" class="divide-y divide-gray-100 overflow-hidden rounded-xl border border-gray-200 bg-white">
-                            <Link v-for="story in others" :key="story.id" :href="story.url" class="group flex gap-4 px-5 py-4 hover:bg-gray-50">
+                            <Link v-for="story in others" :key="story.id" :href="story.url" class="group flex gap-4 px-5 py-4 max-md:px-3 max-md:py-2.5 hover:bg-gray-50">
                                 <div class="min-w-0 flex-1">
                                     <div class="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-gray-500">
                                         <span class="inline-flex items-center gap-1 rounded px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide" :class="tagClass[story.category] ?? tagClass.other">
@@ -396,7 +406,7 @@ const createMeetingLink = async () => {
                             </Link>
                         </div>
 
-                        <section v-if="celebrations.length" class="rounded-xl border border-gray-200 bg-white p-4">
+                        <section v-if="celebrations.length" class="rounded-xl border border-gray-200 bg-white p-4 max-md:p-3">
                             <div class="mb-3 flex items-center gap-2">
                                 <span class="inline-flex items-center gap-1 rounded px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide" :class="tagClass.celebration">
                                     <FontAwesomeIcon :icon="categoryIcon.celebration" fixed-width aria-hidden="true" />{{ ctrans("Celebrations") }}
@@ -421,7 +431,7 @@ const createMeetingLink = async () => {
                 </section>
 
                 <aside class="space-y-4">
-                    <section class="rounded-xl border border-gray-200 bg-white p-4">
+                    <section class="rounded-xl border border-gray-200 bg-white p-4 max-md:p-3">
                         <h2 class="mb-2 text-sm font-semibold text-gray-900">{{ ctrans("People") }}</h2>
                         <span class="relative block">
                             <FontAwesomeIcon icon="fal fa-search" class="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-xs text-gray-400" fixed-width aria-hidden="true" />
@@ -478,8 +488,8 @@ const createMeetingLink = async () => {
                 </aside>
             </div>
         </div>
-        <div v-if="!tab" class="sticky bottom-0 flex bg-gray-50/90 px-4 py-3 backdrop-blur-sm sm:px-6">
-            <Link :href="route('grp.profile.edit', { section: 'verba' })" class="flex items-center gap-2 px-1 text-sm text-gray-500 hover:text-gray-800">
+        <div v-if="!tab" class="sticky bottom-0 flex bg-gray-50/90 px-4 py-3 backdrop-blur-sm max-md:static max-md:px-3 max-md:py-0 sm:px-6">
+            <Link :href="route('grp.profile.edit', { section: 'verba' })" class="flex items-center gap-2 px-1 text-sm text-gray-500 max-md:min-h-[44px] hover:text-gray-800">
                 <FontAwesomeIcon icon="fal fa-palette" fixed-width aria-hidden="true" />{{ ctrans("Default look and feel") }}
             </Link>
         </div>

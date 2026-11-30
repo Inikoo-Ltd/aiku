@@ -8,7 +8,7 @@
 import DeskIcon from "@/Components/Messaging/DeskIcon.vue"
 import { computed, inject, onMounted, onUnmounted, ref, watch } from "vue"
 import { layoutStructure } from "@/Composables/useLayoutStructure"
-import { usePage } from "@inertiajs/vue3"
+import { router, usePage } from "@inertiajs/vue3"
 import axios from "axios"
 import { ctrans } from "@/Composables/useTrans"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
@@ -61,7 +61,23 @@ const syncSheetToViewport = () => {
     const gap = viewportHeight > SHEET_MIN_HEIGHT_FOR_GAP ? SHEET_TOP_GAP : 0
     sheetStyle.value = { top: `${viewportTop + gap}px`, height: `${viewportHeight - gap}px` }
 }
-const hasMobileOverlay = computed(() => (isMobile.value && mobilePanelOpen.value) || (isCompact.value && visibleConversationWindows.value.length > 0))
+const isVerbaPhone = computed(() => isMobile.value && (layout.currentRoute ?? "").startsWith("grp.chat.staff."))
+const hasMobileOverlay = computed(() => (isMobile.value && mobilePanelOpen.value) || (isCompact.value && !isVerbaPhone.value && visibleConversationWindows.value.length > 0))
+watch([isVerbaPhone, () => store.openWindowsVisible.length], () => {
+    if (isVerbaPhone.value) store.openWindowsVisible.forEach((openWindow) => (openWindow.minimised = true))
+}, { immediate: true })
+
+const stopOpeningPages = store.$onAction(({ name, args, after }) => {
+    if (name !== "openConversation") return
+    after(() => {
+        const ulid = args[0] as string
+        if (!isVerbaPhone.value || store.fullViewUlid === ulid) return
+        const conversation = store.conversationByUlid(ulid)
+        router.visit(conversation?.context_type === "StaffTask" && conversation.context_url ? conversation.context_url : route("grp.chat.staff.show", ulid))
+    })
+})
+onUnmounted(stopOpeningPages)
+
 watch(hasMobileOverlay, (open) => {
     document.documentElement.style.overflow = open ? "hidden" : ""
     document.body.style.overflow = open ? "hidden" : ""
@@ -201,6 +217,7 @@ const clusterDrag = ref<{ startX: number; startY: number; origX: number; origY: 
 const isSidebarMinimised = computed(() => (isMobile.value ? !layout.messagingSidebar.show : Boolean(layout.messagingSidebar.micro)))
 
 const isDockShown = computed(() => orderedBubbles.value.length > 0
+    && !isVerbaPhone.value
     && isSidebarMinimised.value
     && !(isCompact.value && (mobilePanelOpen.value || visibleConversationWindows.value.length > 0)))
 const hasDockButton = computed(() => isMobile.value && !mobilePanelOpen.value && !visibleConversationWindows.value.length)
@@ -325,7 +342,7 @@ onUnmounted(() => {
         <!-- Mobile: floating button + full-screen panel sheet -->
         <template v-if="isMobile">
             <button
-                v-if="!mobilePanelOpen && !visibleConversationWindows.length && !orderedBubbles.length"
+                v-if="!isVerbaPhone && !mobilePanelOpen && !visibleConversationWindows.length && !orderedBubbles.length"
                 class="fixed right-3 z-40 rounded-full bg-[--app-accent] text-[--app-accent-text] shadow-lg flex items-center justify-center"
                 :class="isOnChatInbox ? 'bottom-40 h-11 w-11' : 'bottom-12 h-14 w-14'"
                 @click="mobilePanelOpen = true"
@@ -335,7 +352,7 @@ onUnmounted(() => {
             </button>
             <Teleport to="body">
             <Transition enter-active-class="transition-transform duration-300 ease-out" enter-from-class="translate-y-full" leave-active-class="transition-transform duration-200 ease-in" leave-to-class="translate-y-full">
-            <div v-if="mobilePanelOpen" class="fixed left-0 right-0 z-[60] bg-white text-gray-900 flex flex-col overflow-hidden rounded-t-2xl shadow-[0_-8px_24px_rgba(0,0,0,0.15)]" :style="sheetStyle">
+            <div v-if="mobilePanelOpen" class="verba-touch fixed left-0 right-0 z-[60] bg-white text-gray-900 flex flex-col overflow-hidden rounded-t-2xl shadow-[0_-8px_24px_rgba(0,0,0,0.15)]" :style="sheetStyle">
                 <div class="p-2 border-b border-gray-200 shrink-0 flex items-center gap-x-2">
                     <button class="p-3 -ml-1 text-gray-600" @click="mobilePanelOpen = false">
                         <FontAwesomeIcon icon="fal fa-chevron-left" fixed-width aria-hidden="true" />
@@ -399,7 +416,7 @@ onUnmounted(() => {
         <!-- Mobile + tablet: single full-screen sheet -->
         <template v-if="isCompact">
             <Transition enter-active-class="transition-transform duration-300 ease-out" enter-from-class="translate-y-full" leave-active-class="transition-transform duration-200 ease-in" leave-to-class="translate-y-full">
-            <div v-if="visibleConversationWindows[0]" class="fixed left-0 right-0 z-[60] rounded-t-2xl bg-white shadow-[0_-8px_24px_rgba(0,0,0,0.15)] [&>div]:rounded-t-2xl [&>div>div:first-child]:rounded-t-2xl" :style="sheetStyle">
+            <div v-if="visibleConversationWindows[0] && !isVerbaPhone" class="verba-touch fixed left-0 right-0 z-[60] rounded-t-2xl bg-white shadow-[0_-8px_24px_rgba(0,0,0,0.15)] [&>div]:rounded-t-2xl [&>div>div:first-child]:rounded-t-2xl" :style="sheetStyle">
                 <MessagingConversation
                     :conversation="visibleConversationWindows[0].conversation"
                     full-screen

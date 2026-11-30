@@ -23,6 +23,7 @@ import TicketUserAvatar from "@/Components/Tickets/TicketUserAvatar.vue"
 import { DESK_EMOJI_NAMES } from "@/Components/Messaging/deskEmojiNames"
 import { boxTextToDoc, deskDocToSlackText } from "@/Components/Messaging/deskMarkup"
 import EmojiPicker from "@/Components/Messaging/EmojiPicker.vue"
+import { useIsVerbaPhone } from "@/Composables/useVerbaPhone"
 import VoiceRecorder from "@/Components/Messaging/VoiceRecorder.vue"
 
 library.add(faAt, faBracketsCurly, faCode, faPaperPlane, faPlus, faQuoteRight, faSmile)
@@ -62,6 +63,20 @@ const emit = defineEmits<{
 }>()
 
 const isNarrow = typeof window !== "undefined" && window.matchMedia("(max-width: 640px)").matches
+
+const isVerbaPhone = useIsVerbaPhone()
+const root = ref<HTMLElement | null>(null)
+const isFocused = ref(false)
+const isFormatting = ref(false)
+const isEmojiOpen = ref(false)
+const isCompact = computed(() => isVerbaPhone.value && !isFocused.value && !isFormatting.value && !isEmojiOpen.value && !props.modelValue.trim() && !props.canSend)
+const onFocusIn = (event: FocusEvent) => (isFocused.value ||= event.target instanceof HTMLElement && event.target.isContentEditable)
+const onFocusOut = (event: FocusEvent) => {
+    if (!root.value?.contains(event.relatedTarget as Node | null)) isFocused.value = false
+}
+const keepKeyboardOpen = (event: MouseEvent) => {
+    if (isVerbaPhone.value) event.preventDefault()
+}
 
 const suggest = reactive<{ open: boolean; kind: "@" | "#" | ":"; query: string; items: Suggestion[]; index: number; pick: ((item: Suggestion) => void) | null }>({
     open: false,
@@ -258,7 +273,7 @@ defineExpose({
 </script>
 
 <template>
-    <div class="relative">
+    <div ref="root" class="relative" @focusin="onFocusIn" @focusout="onFocusOut">
         <div v-if="listOpen" class="absolute bottom-full left-0 right-0 z-30 mb-1 overflow-hidden rounded-lg border border-gray-200 bg-white py-1.5 shadow-lg" role="listbox" :aria-label="suggest.kind === '@' ? ctrans('People') : suggest.kind === '#' ? ctrans('Channels') : ctrans('Emoji')">
             <p v-if="suggest.kind === ':'" class="px-4 pb-1 text-xs text-gray-500">{{ ctrans("Emoji matching :query", { query: ":" + suggest.query }) }}</p>
             <button
@@ -286,8 +301,8 @@ defineExpose({
             </button>
         </div>
 
-        <div class="rounded-lg border border-[color:var(--vx-heat-1,#d1d5db)] bg-white transition-shadow focus-within:border-[color:var(--vx-heat-3,#9ca3af)] focus-within:shadow-[0_1px_4px_rgba(0,0,0,0.12)]" :class="disabled ? 'opacity-60' : ''">
-            <div class="desk-toolbar flex items-center gap-x-0.5 rounded-t-lg bg-[var(--vx-heat-panel,#f9fafb)] px-1.5 py-1">
+        <div class="desk-box rounded-lg border border-[color:var(--vx-heat-1,#d1d5db)] bg-white transition-shadow focus-within:border-[color:var(--vx-heat-3,#9ca3af)] focus-within:shadow-[0_1px_4px_rgba(0,0,0,0.12)]" :class="[disabled ? 'opacity-60' : '', isCompact && 'is-compact', hasText && 'has-text']">
+            <div v-show="!isVerbaPhone || isFormatting" class="desk-formatting desk-toolbar flex items-center gap-x-0.5 rounded-t-lg bg-[var(--vx-heat-panel,#f9fafb)] px-1.5 py-1">
                 <ChatFormattingToolbar :editor="editor" allow-link />
                 <span class="mx-1 h-5 w-px bg-[var(--vx-heat-1,#e5e7eb)]" aria-hidden="true" />
                 <button
@@ -308,16 +323,17 @@ defineExpose({
                 :editor="editor"
                 class="desk-editor max-h-60 overflow-y-auto px-3 py-2 text-[15px] leading-[22px] text-gray-900 [&_.ProseMirror]:outline-none [&_ul]:list-disc [&_ul]:pl-6 [&_ol]:list-decimal [&_ol]:pl-6 [&_blockquote]:border-l-4 [&_blockquote]:border-gray-300 [&_blockquote]:pl-3 [&_code]:rounded [&_code]:border [&_code]:border-gray-200 [&_code]:bg-gray-100 [&_code]:px-1 [&_code]:font-mono [&_code]:text-[13px] [&_code]:text-[#c01343] [&_pre]:my-1 [&_pre]:rounded [&_pre]:border [&_pre]:border-gray-200 [&_pre]:bg-gray-50 [&_pre]:p-2 [&_pre_code]:border-0 [&_pre_code]:bg-transparent [&_pre_code]:p-0 [&_pre_code]:text-gray-800" />
 
-            <div class="desk-actions flex items-center gap-x-1 px-1.5 pb-1.5">
+            <div class="desk-actions flex items-center gap-x-1 px-1.5 pb-1.5" @mousedown="keepKeyboardOpen">
                 <button
                     type="button"
-                    class="flex h-7 w-7 items-center justify-center rounded-full bg-[var(--vx-heat-0,#f3f4f6)] text-[color:var(--vx-head-text,#4b5563)] hover:bg-[var(--vx-heat-1,#e5e7eb)] disabled:cursor-not-allowed disabled:opacity-50"
+                    class="desk-attach flex h-7 w-7 items-center justify-center rounded-full bg-[var(--vx-heat-0,#f3f4f6)] text-[color:var(--vx-head-text,#4b5563)] hover:bg-[var(--vx-heat-1,#e5e7eb)] disabled:cursor-not-allowed disabled:opacity-50"
                     :disabled="attachDisabled"
                     v-tooltip="attachLabel ?? ctrans('Attach')"
                     :aria-label="attachLabel ?? ctrans('Attach')"
                     @click="emit('attach')">
                     <FontAwesomeIcon icon="fal fa-plus" fixed-width aria-hidden="true" />
                 </button>
+                <button v-if="isVerbaPhone" type="button" class="flex h-7 w-7 items-center justify-center rounded text-[15px] text-[color:var(--vx-head-muted,#6b7280)]" :class="isFormatting && 'bg-[var(--vx-heat-1,#e5e7eb)]'" :aria-label="ctrans('Text formatting')" :aria-pressed="isFormatting" @click="isFormatting = !isFormatting">Aa</button>
                 <slot name="actions" />
                 <button type="button" class="flex h-7 w-7 items-center justify-center rounded text-[color:var(--vx-head-muted,#6b7280)] hover:bg-[var(--vx-heat-0,#f3f4f6)]" v-tooltip="ctrans('Emoji')" :aria-label="ctrans('Emoji')" @mousedown.prevent @click="emojiPopover?.toggle($event)">
                     <FontAwesomeIcon icon="fal fa-smile" fixed-width aria-hidden="true" />
@@ -328,13 +344,14 @@ defineExpose({
                 <span class="flex-1" />
                 <VoiceRecorder
                     v-if="voice && !hasText"
+                    class="desk-voice"
                     :disabled="disabled || sending || Boolean(voiceDisabledReason)"
                     :disabled-reason="voiceDisabledReason"
                     :big="isNarrow"
                     @recorded="(file, seconds) => emit('voice', file, seconds)" />
                 <button
                     type="button"
-                    class="flex h-7 items-center justify-center rounded px-2.5 transition-colors"
+                    class="desk-send flex h-7 items-center justify-center rounded px-2.5 transition-colors"
                     :class="(hasText || canSend) && !sending ? 'bg-[var(--vx-head-accent,#007a5a)] text-white hover:brightness-90' : 'text-[color:var(--vx-heat-2,#9ca3af)]'"
                     :disabled="sending || disabled || (!hasText && !canSend)"
                     v-tooltip="ctrans('Send now')"
@@ -345,7 +362,7 @@ defineExpose({
             </div>
         </div>
 
-        <Popover ref="emojiPopover" @show="realignEmojiPopoverOnceRendered">
+        <Popover ref="emojiPopover" @show="isEmojiOpen = true; realignEmojiPopoverOnceRendered()" @hide="isEmojiOpen = false">
             <EmojiPicker @pick="insertEmoji" />
         </Popover>
     </div>

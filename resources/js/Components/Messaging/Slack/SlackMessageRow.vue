@@ -410,7 +410,7 @@ const confirmDelete = async () => {
 
                 <MessageRecordChips source="slack" :message-id="shown.id" />
 
-                <div v-if="shown.reactions.length" class="mt-1 flex flex-wrap gap-1">
+                <div v-if="shown.reactions.length" class="verba-reactions mt-1 flex flex-wrap gap-1">
                     <component
                         :is="canReact ? 'button' : 'span'"
                         v-for="reaction in shown.reactions"
