@@ -34,10 +34,14 @@ class SyncIngredientsToTradeUnit extends OrgAction
             }
         }
 
+        $isUnchanged = $slugs === $tradeUnit->ingredients()->pluck('slug')->all();
+
         $tradeUnit->ingredients()->sync($syncData);
         $tradeUnit->refresh();
 
-        TradeUnitsHydrateMarketingIngredients::run($tradeUnit);
+        if (!$isUnchanged || !$tradeUnit->marketing_ingredients) {
+            TradeUnitsHydrateMarketingIngredients::run($tradeUnit);
+        }
 
         return $tradeUnit->refresh();
     }
