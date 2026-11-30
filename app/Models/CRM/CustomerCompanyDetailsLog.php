@@ -33,6 +33,7 @@ class CustomerCompanyDetailsLog extends Model
     public const string SENT_TO_ACCOUNT = 'sent_to_account';
     public const string LOG_IN_CLICKED = 'log_in_clicked';
     public const string SAVED = 'saved';
+    public const string SENT_FOR_CHECK = 'sent_for_check';
     public const string SAVE_REFUSED = 'save_refused';
     public const string LINK_REJECTED = 'link_rejected';
     public const string ERROR = 'error';

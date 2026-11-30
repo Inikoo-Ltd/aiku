@@ -21,7 +21,7 @@ import { faEnvelopeOpenText } from "@fal"
 
 library.add(faEnvelopeOpenText)
 
-type Step = "sent" | "delivered" | "opened" | "visited" | "saved" | "confirmed"
+type Step = "sent" | "delivered" | "opened" | "visited" | "saved" | "updated" | "sent_for_check" | "confirmed"
 type Totals = Record<Step | "bounced" | "stuck", number>
 
 const props = defineProps<{
@@ -29,6 +29,17 @@ const props = defineProps<{
     pageHead: PageHeadingTypes
     data: object
     onlyProblems: boolean
+    toCheck: {
+        id: number
+        created_at: string
+        reference: string
+        name: string
+        typed: Record<string, string>
+        held: Record<string, string>
+        reason_label: string | null
+        registered: { name: string; dic: string } | null
+        customer_route: { name: string; parameters: string[] }
+    }[]
     summary: {
         totals: Totals
         waves: (Totals & { label: string })[]
@@ -46,6 +57,8 @@ const steps: { key: Step; label: string }[] = [
     { key: "opened", label: ctrans("Opened the email") },
     { key: "visited", label: ctrans("Opened the page") },
     { key: "saved", label: ctrans("Saved their details") },
+    { key: "updated", label: ctrans("Updated in their account") },
+    { key: "sent_for_check", label: ctrans("Sent for us to check") },
     { key: "confirmed", label: ctrans("Confirmed by the register") },
 ]
 const columns = [...steps, { key: "bounced" as const, label: ctrans("Bounced") }, { key: "stuck" as const, label: ctrans("Had a problem, not saved") }]
@@ -100,6 +113,7 @@ const activity = computed({
 const eventColor = (event: string) => {
     if (["email_failed", "error", "link_rejected"].includes(event)) return "text-red-600"
     if (["save_refused", "email_skipped"].includes(event)) return "text-amber-700"
+    if (event === "sent_for_check") return "text-amber-700"
     return event === "saved" ? "text-green-700" : "text-gray-700"
 }
 const fieldLabels: Record<string, string> = { ico: "IČO", dic: "DIČ", vat_number: "IČ DPH", identity_document_number: "IČO", peppol_dic: "DIČ" }
@@ -120,7 +134,7 @@ const fields = (values: Record<string, string>) =>
 
         <template v-else>
             <section>
-                <ol class="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
+                <ol class="grid grid-cols-2 gap-3 md:grid-cols-4 2xl:grid-cols-8">
                     <li v-for="step in steps" :key="step.key" class="rounded-lg border border-gray-200 px-4 py-3">
                         <div class="text-xs text-gray-500">{{ step.label }}</div>
                         <div class="mt-1 flex items-baseline justify-between gap-2 tabular-nums">
@@ -135,6 +149,41 @@ const fields = (values: Record<string, string>) =>
                 <p class="mt-2 text-xs text-gray-500">
                     {{ ctrans("Percentages are of the customers emailed. Email programs and scanners can open emails and links by themselves, so both opens are only a guide. Confirmed also counts customers who changed their details in their account, or whom we changed.") }}
                 </p>
+            </section>
+
+            <section v-if="toCheck.length">
+                <h2 class="font-semibold text-gray-700">{{ ctrans("To check") }}</h2>
+                <p class="mt-1 text-xs text-gray-500">
+                    {{ ctrans("The register could not confirm these details, so nothing was changed. They came from the email link without logging in: confirm them with the customer, using the contact details we already have, before you enter them. A customer leaves this list when their account has these details or the register confirms them.") }}
+                </p>
+                <div class="mt-2 overflow-x-auto">
+                    <table class="w-full">
+                        <thead class="whitespace-nowrap border-b border-gray-200 text-left text-xs text-gray-600">
+                            <tr>
+                                <th class="py-1.5 pr-3 font-medium">{{ ctrans("Customer") }}</th>
+                                <th class="px-3 py-1.5 font-medium">{{ ctrans("They sent") }}</th>
+                                <th class="px-3 py-1.5 font-medium">{{ ctrans("We have") }}</th>
+                                <th class="px-3 py-1.5 font-medium">{{ ctrans("Why") }}</th>
+                                <th class="py-1.5 pl-3 text-right font-medium">{{ ctrans("When") }}</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-gray-100 text-gray-700">
+                            <tr v-for="request in toCheck" :key="request.id">
+                                <td class="py-1.5 pr-3">
+                                    <Link :href="route(request.customer_route.name, request.customer_route.parameters)" class="whitespace-nowrap font-medium hover:underline">{{ request.reference }}</Link>
+                                    <div class="text-xs text-gray-500">{{ request.name }}</div>
+                                </td>
+                                <td class="px-3 py-1.5 tabular-nums">{{ fields(request.typed) }}</td>
+                                <td class="px-3 py-1.5 tabular-nums">{{ fields(request.held) }}</td>
+                                <td class="px-3 py-1.5">
+                                    <span class="text-amber-700">{{ request.reason_label }}</span>
+                                    <div v-if="request.registered" class="text-xs text-gray-500">{{ request.registered.name }}, DIČ {{ request.registered.dic }}</div>
+                                </td>
+                                <td class="whitespace-nowrap py-1.5 pl-3 text-right text-gray-500">{{ useFormatTime(request.created_at, { formatTime: "hm" }) }}</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
             </section>
 
             <div class="grid gap-6 lg:grid-cols-2">

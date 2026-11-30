@@ -88,9 +88,11 @@ class ShowRetinaCompanyDetails
                 'save_url'  => $request->getRequestUri(),
                 'login_url' => self::path('retina.company_details.log_in', $customer),
                 'saved'     => (bool)session('company_details_saved'),
+                'sent_for_check' => (bool)session('company_details_sent_for_check'),
                 'labels'    => [
                     'intro'        => __('From 1 January 2027 our invoices reach you as electronic invoices. Please check your details and fill in what is missing.'),
                     'saved'        => __('Thank you, your details are saved.'),
+                    'sent_for_check' => __('Thank you, we have received your details. The register could not confirm them, so we will check them before we change your account. If there is a mistake, correct it and save again.'),
                     'company'      => __('Company'),
                     'address'      => __('Address'),
                     'no_vat_payer' => __('Leave IČ DPH empty if you are not a VAT payer.'),

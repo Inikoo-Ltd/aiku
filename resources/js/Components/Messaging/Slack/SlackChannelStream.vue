@@ -229,6 +229,7 @@ const pinsLoading = ref(false)
 const pinsError = ref<string | null>(null)
 
 const isVerbaPhone = useIsVerbaPhone()
+const canBookmark = computed(() => !!write.value?.allowed && !write.value.direct)
 const isInfoOpen = ref(false)
 const infoButton = ref<HTMLElement | null>(null)
 const channelTitle = computed(() => (props.channel.is_private ? "" : "#") + (props.channel.name ?? ""))
@@ -426,7 +427,7 @@ const updateListing = (isListed: boolean) => {
     <div class="relative flex h-full w-full min-w-0 bg-white text-gray-900">
         <div class="relative flex h-full min-w-0 flex-1 flex-col" :style="wallpaperStyle(channel.wallpaper)">
             <div class="shrink-0 bg-[var(--vx-head-bg,#ffffff)]" :class="isWallpapered ? 'm-2 mb-0 overflow-hidden rounded-xl border border-[var(--vx-head-line,#dddddd)] shadow-sm' : 'border-b border-[var(--vx-head-line,#dddddd)]'">
-                <div class="verba-head flex min-h-[64px] items-center gap-x-2 px-5 py-2.5">
+                <div class="verba-head flex min-h-[48px] items-center gap-x-2 px-5 py-1.5">
                     <button type="button" :aria-label="ctrans('Back')" class="-ml-3 p-2 text-[var(--vx-head-muted,#4b5563)] md:hidden" @click="emit('back')">
                         <FontAwesomeIcon icon="fal fa-chevron-left" fixed-width aria-hidden="true" />
                     </button>
@@ -443,29 +444,31 @@ const updateListing = (isListed: boolean) => {
                                 <FontAwesomeIcon icon="fal fa-archive" fixed-width aria-hidden="true" />{{ ctrans("Archived") }}
                             </span>
                         </div>
-                        <div class="flex min-w-0 items-center text-[13px] leading-5 text-[var(--vx-head-muted,#616061)]">
-                            <span v-if="channel.member_count" class="inline-flex shrink-0 items-center gap-1 whitespace-nowrap" v-tooltip="ctrans('Members in Slack')">
-                                <FontAwesomeIcon icon="fal fa-users" fixed-width aria-hidden="true" />{{ channel.member_count }}
-                            </span>
+                        <div v-if="channel.pinned_count || channel.topic || showPurpose" class="flex min-w-0 items-center text-[13px] leading-5 text-[var(--vx-head-muted,#616061)]">
                             <template v-if="channel.pinned_count">
-                                <span v-if="channel.member_count" class="mx-2 h-3 w-px shrink-0 bg-[var(--vx-head-line,#dddddd)]" />
                                 <button type="button" class="inline-flex shrink-0 items-center gap-1 whitespace-nowrap hover:text-[var(--vx-head-text,#1d1c1d)]" :aria-label="ctrans('Pinned (:count)', { count: String(channel.pinned_count) })" v-tooltip="ctrans('Pinned messages')" @click="togglePins">
                                     <FontAwesomeIcon icon="fal fa-thumbtack" fixed-width aria-hidden="true" />{{ channel.pinned_count }}
                                 </button>
                             </template>
                             <template v-if="channel.topic || showPurpose">
-                                <span v-if="channel.member_count || channel.pinned_count" class="mx-2 h-3 w-px shrink-0 bg-[var(--vx-head-line,#dddddd)]" />
+                                <span v-if="channel.pinned_count" class="mx-2 h-3 w-px shrink-0 bg-[var(--vx-head-line,#dddddd)]" />
                                 <span class="truncate" v-tooltip="showPurpose ? channel.purpose : undefined">{{ channel.topic || channel.purpose }}</span>
                             </template>
                         </div>
                     </div>
+                    <span v-if="channel.member_count && !isVerbaPhone" class="inline-flex shrink-0 text-[13px] text-[var(--vx-head-muted,#616061)] items-center gap-1 whitespace-nowrap" v-tooltip="ctrans('Members in Slack')">
+                        <FontAwesomeIcon icon="fal fa-users" fixed-width aria-hidden="true" />{{ channel.member_count }}
+                    </span>
+                    <Button v-if="!isVerbaPhone && canBookmark" type="tertiary" size="xs" v-tooltip.bottom="ctrans('Add a bookmark')" class="[&>span]:max-lg:hidden shrink-0 whitespace-nowrap !border-[color:var(--vx-heat-2,#d1d5db)] !text-[color:var(--vx-head-text,#374151)] hover:!bg-[var(--vx-heat-1,#e5e7eb)]" :label="ctrans('Add a bookmark')" :aria-label="ctrans('Add a bookmark')" @click="openBookmark(null)">
+                        <template #icon><FontAwesomeIcon icon="fal fa-plus" class="text-[color:var(--vx-head-accent,#374151)]" fixed-width aria-hidden="true" /></template>
+                    </Button>
                     <ChatStatsButton :url="route('grp.chat.staff.slack.stats', { slackChannel: channel.id })" :for-name="channel.is_direct || channel.is_private ? channel.name : '#' + (channel.name ?? '')" button-class="text-[var(--vx-head-muted,#616061)] hover:bg-black/5" />
                     <ChatWallpaperButton :slack-channel-id="channel.id" :for-name="channel.is_direct || channel.is_private ? channel.name : '#' + (channel.name ?? '')" :wallpaper="channel.wallpaper" :is-set="!!channel.wallpaper_is_set" @saved="onWallpaperSaved" />
                     <SlackChannelMenu v-if="write?.allowed && !write.direct && !channel.is_private && !channel.is_archived" :channel="channel" :write="write" />
                     <span v-if="!canWriteNow" class="hidden shrink-0 whitespace-nowrap text-xs text-[var(--vx-head-muted,#616061)] sm:inline">{{ ctrans("Read only, from Slack") }}</span>
                 </div>
                 <div class="verba-head-bar">
-                <div v-if="bookmarks.length || (write?.allowed && !write.direct)" class="verba-head-bookmarks flex items-center gap-x-2.5 px-3 pb-2">
+                <div v-if="bookmarks.length || (isVerbaPhone && canBookmark)" class="verba-head-bookmarks flex items-center gap-x-2.5 px-3 pb-2">
                     <div v-if="bookmarks.length" class="relative isolate min-w-0">
                         <div ref="bookmarkScroller" class="flex items-center gap-x-1.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                             <span v-for="bookmark in bookmarks" :key="bookmark.id" class="group/bookmark relative inline-flex shrink-0 items-center overflow-hidden rounded">
@@ -502,7 +505,7 @@ const updateListing = (isListed: boolean) => {
                         <ScrollFadeArrow direction="left" tone="verba" :visible="canScrollLeft" @click="scrollBy(-1)" />
                         <ScrollFadeArrow direction="right" tone="verba" :visible="canScrollRight" @click="scrollBy(1)" />
                     </div>
-                    <Button v-if="write?.allowed && !write.direct" type="tertiary" size="xs" class="shrink-0 whitespace-nowrap !border-[color:var(--vx-heat-2,#d1d5db)] !text-[color:var(--vx-head-text,#374151)] hover:!bg-[var(--vx-heat-1,#e5e7eb)]" :label="ctrans('Add a bookmark')" :aria-label="ctrans('Add a bookmark')" @click="openBookmark(null)">
+                    <Button v-if="isVerbaPhone && canBookmark" type="tertiary" size="xs" class="shrink-0 whitespace-nowrap !border-[color:var(--vx-heat-2,#d1d5db)] !text-[color:var(--vx-head-text,#374151)] hover:!bg-[var(--vx-heat-1,#e5e7eb)]" :label="ctrans('Add a bookmark')" :aria-label="ctrans('Add a bookmark')" @click="openBookmark(null)">
                         <template #icon><FontAwesomeIcon icon="fal fa-plus" class="text-[color:var(--vx-head-accent,#374151)]" fixed-width aria-hidden="true" /></template>
                     </Button>
                 </div>

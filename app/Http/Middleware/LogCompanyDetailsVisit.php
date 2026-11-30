@@ -35,6 +35,7 @@ class LogCompanyDetailsVisit
     public const string REASON = 'company_details_reason';
     public const string INPUT = 'company_details_input';
     public const string CHANGES = 'company_details_changes';
+    public const string REGISTERED = 'company_details_registered';
 
     private const int MAX_ROWS_PER_MINUTE = 60;
 
@@ -76,7 +77,7 @@ class LogCompanyDetailsVisit
             $status === 429 => [CustomerCompanyDetailsLog::ERROR, 'too_many_attempts'],
             $status >= 400 => [CustomerCompanyDetailsLog::ERROR, 'http_'.$status],
             $request->isMethod('HEAD') => [CustomerCompanyDetailsLog::LINK_CHECKED, null],
-            $request->attributes->has(self::OUTCOME) => [$request->attributes->get(self::OUTCOME), null],
+            $request->attributes->has(self::OUTCOME) => [$request->attributes->get(self::OUTCOME), $request->attributes->get(self::REASON)],
             default => [CustomerCompanyDetailsLog::ERROR, 'redirected_elsewhere'],
         };
 
@@ -89,6 +90,7 @@ class LogCompanyDetailsVisit
                 'status'     => $status,
                 'input'      => $request->isMethod('POST') ? $this->input($request) : null,
                 'changes'    => $request->attributes->get(self::CHANGES),
+                'registered' => $request->attributes->get(self::REGISTERED),
                 'messages'   => $exception instanceof ValidationException ? $exception->errors() : null,
                 'exception'  => $status >= 500 && $exception ? class_basename($exception).': '.Str::limit($exception->getMessage(), 300) : null,
                 'user_agent' => Str::limit(mb_scrub((string)$request->userAgent()), 250),

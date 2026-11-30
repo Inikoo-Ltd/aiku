@@ -830,12 +830,23 @@ test('the company details link fills in only missing IČO, DIČ and IČ DPH, and
         ->and($this->customer->fresh()->identity_document_number)->toBeNull();
 
     softipFake(['/data/ds_dsrdp/search' => $registerRows([['dic' => '2021344160', 'ico' => '50920600', 'nazov_ds' => 'Celkom Iná Firma s.r.o.']])]);
-    expect($fails(['ico' => '50920600'], 'ico'))->toBeTrue();
+    expect($fails(['ico' => '50920600'], 'dic'))->toBeTrue()
+        ->and($save(['ico' => '50920600', 'dic' => '2021965990']))->toBeNull()
+        ->and(request()->attributes->get('company_details_reason'))->toBe('ico_under_another_name')
+        ->and(request()->attributes->get('company_details_registered')['name'])->toBe('Celkom Iná Firma s.r.o.');
+
+    softipFake(['/data/ds_dsrdp/search' => Http::response(['message' => 'Search not found'], 404)]);
+    expect($fails(['ico' => '50920600'], 'dic'))->toBeTrue()
+        ->and($fails(['ico' => '50920600', 'dic' => '1234567890'], 'dic'))->toBeTrue()
+        ->and($save(['ico' => '50920600', 'dic' => '2021344160']))->toBeNull()
+        ->and(request()->attributes->get('company_details_reason'))->toBe('ico_not_in_register')
+        ->and($this->customer->fresh()->only(['identity_document_number', 'peppol_id']))->toBe(['identity_document_number' => null, 'peppol_id' => null]);
 
     softipFake(['/data/ds_dsrdp/search' => $registerRows([$ours])]);
     $this->customer->fresh()->update(['contact_name' => 'Ján Novák']);
     softipFake(['/data/ds_dsrdp/search' => $registerRows([['dic' => '2021344160', 'ico' => '50920600', 'nazov_ds' => 'Ján Novák']])]);
-    expect($fails(['ico' => '50920600'], 'ico'))->toBeTrue();
+    expect($save(['ico' => '50920600', 'dic' => '2021344160']))->toBeNull()
+        ->and($this->customer->fresh()->peppol_id)->toBeNull();
 
     softipFake(['/data/ds_dsrdp/search' => $registerRows([$ours])]);
     request()->merge(['tax_number' => ['number' => 'SK2021965990', 'country_id' => \App\Models\Helpers\Country::where('code', 'SK')->value('id')]]);
@@ -967,6 +978,11 @@ test('every request to the company details link is recorded with how it ended, w
         ->and($visit('POST', response('no', 429))->reason)->toBe('too_many_attempts')
         ->and($visit('GET', redirect('/elsewhere'))->reason)->toBe('redirected_elsewhere');
 
+    $sent = $visit('POST', redirect('/back'), ['company_details_outcome' => 'sent_for_check', 'company_details_reason' => 'ico_not_in_register'], ['dic' => '2021344160']);
+    expect($sent->only(['event', 'reason']))->toBe(['event' => 'sent_for_check', 'reason' => 'ico_not_in_register'])
+        ->and($sent->data['input'])->toBe(['dic' => '2021344160']);
+    $sent->delete();
+
     $refused = redirect('/back')->withException(Illuminate\Validation\ValidationException::withMessages(['ico' => 'Nie je v registri']));
     $log     = $visit('POST', $refused, ['company_details_reason' => 'ico_not_in_register'], ['ico' => "12345678\0", 'dic' => ['x'], 'other' => 'ignored']);
     expect($log->event)->toBe('save_refused')
@@ -1011,6 +1027,31 @@ test('the company details requests page counts each customer once from their lat
 
     $record('saved', 38, ['data' => ['changes' => ['peppol_dic' => '2021344160']]]);
     expect($change())->toBe(['sent' => 1, 'visited' => 1, 'saved' => 1]);
+
+    $audit = fn (int $hoursAgo, array $values, string $url = 'https://shop.test/app/models/customer/1/update') => Illuminate\Support\Facades\DB::table('audits')->insertGetId([
+        'auditable_type' => 'Customer', 'auditable_id' => $this->customer->id, 'user_type' => 'WebUser', 'user_id' => 1, 'event' => 'updated', 'tags' => '["crm"]',
+        'old_values' => '{}', 'new_values' => json_encode($values), 'url' => $url, 'created_at' => now()->subHours($hoursAgo), 'updated_at' => now(),
+    ]);
+    $audits = [
+        $audit(60, ['peppol_id' => '0245:2021344160']),
+        $audit(30, ['peppol_id' => null]),
+        $audit(30, ['phone' => '+421900000000']),
+        $audit(30, ['peppol_id' => '0245:2021344160'], 'https://shop.test/app/company-details/1?expires=1'),
+    ];
+    expect($change())->toBe(['sent' => 1, 'visited' => 1, 'saved' => 1]);
+    $audits[] = $audit(29, ['peppol_id' => '0245:2021344160']);
+    expect($change())->toBe(['sent' => 1, 'visited' => 1, 'saved' => 1, 'updated' => 1]);
+    Illuminate\Support\Facades\DB::table('audits')->whereIn('id', $audits)->delete();
+
+    $this->customer->fresh()->taxNumber?->delete();
+    $this->customer->fresh()->update(['identity_document_number' => '01234567', 'peppol_id' => null, 'data' => ['dic_verification' => ['status' => 'not_found']]]);
+    $toCheck = fn () => collect(\App\Actions\Accounting\EInvoice\UI\ShowCompanyDetailsRequests::toCheck($this->organisation))->where('reference', $this->customer->reference)->values();
+    $sent    = $record('sent_for_check', 37, ['reason' => 'ico_not_in_register', 'data' => ['input' => ['ico' => '1234567', 'dic' => '2021344160']]]);
+    expect($toCheck()->pluck('typed')->all())->toBe([['dic' => '2021344160']]);
+    $this->customer->fresh()->update(['peppol_id' => '0245:2021344160']);
+    expect($toCheck())->toHaveCount(0);
+    $this->customer->fresh()->update(['identity_document_number' => null, 'peppol_id' => null, 'data' => []]);
+    $sent->delete();
 
     $this->withoutVite();
     config(['inertia.pages.paths' => [resource_path('js/Pages/Grp')]]);

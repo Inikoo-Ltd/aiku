@@ -26,7 +26,8 @@ use Throwable;
  * Saves the IČO, DIČ and IČ DPH a customer fills in from the company details request link (HELP-4976) without logging
  * in. A field we already hold is never changed, and nothing is saved unless the Finančná správa register has the IČO
  * under the customer's own name with the same DIČ, and the IČ DPH is that DIČ in the list of VAT payers, so a forwarded
- * link can at worst fill in the customer's correct details. A DIČ the register gives for the IČO is filled in too. The
+ * link can at worst fill in the customer's correct details. A DIČ the register gives for the IČO is filled in too. When
+ * the register does not have the IČO, or has it under another name, the details are only recorded for staff to check. The
  * live request is emptied before UpdateCustomer runs, since it reads tax_number from the request (HELP-4808), so a field
  * added to the form can never reach the customer.
  */
@@ -37,10 +38,11 @@ class UpdateRetinaCompanyDetails
     /**
      * @param array{ico?: string|null, dic?: string|null, vat_number?: string|null} $input
      *
-     * @return array{identity_document_number?: string, peppol_dic?: string, vat_number?: string}
+     * @return array{identity_document_number?: string, peppol_dic?: string, vat_number?: string}|null null when nothing is
+     * saved and staff have to check the details
      * @throws ValidationException
      */
-    public function handle(Customer $customer, array $input, VerifyCustomerDic $register): array
+    public function handle(Customer $customer, array $input, VerifyCustomerDic $register): ?array
     {
         $held  = ShowRetinaCompanyDetails::heldDetails($customer);
         $typed = [
@@ -67,15 +69,17 @@ class UpdateRetinaCompanyDetails
             throw self::refused('register_unavailable', 'ico', __('We could not check the register just now. Please try again later or log in to your account.'));
         }
 
-        if (!$registered) {
-            throw self::refused('ico_not_in_register', 'ico', __('This IČO is not in the Finančná správa register. Please check it, or log in to your account to change it.'));
-        }
-        if (!self::isRegisteredToCustomer($customer, $registered)) {
-            throw self::refused('ico_under_another_name', 'ico', __('The register has this IČO under another name. Please log in to your account to change your details.'));
-        }
+        $checkReason = match (true) {
+            !$registered => 'ico_not_in_register',
+            !self::isRegisteredToCustomer($customer, $registered) => 'ico_under_another_name',
+            default => null,
+        };
 
-        $dic = $held['dic'] ?? $typed['dic'] ?? $registered['dic'];
-        if ($dic !== $registered['dic']) {
+        $dic = $held['dic'] ?? $typed['dic'] ?? ($checkReason ? null : $registered['dic']);
+        if (!$dic) {
+            throw self::refused('dic_missing', 'dic', __('Please fill in your DIČ.'));
+        }
+        if (!$checkReason && $dic !== $registered['dic']) {
             throw self::refused('dic_differs_from_register', 'dic', __('This DIČ is not the one the register has for your IČO.'));
         }
 
@@ -91,6 +95,13 @@ class UpdateRetinaCompanyDetails
             if (!$isVatPayer) {
                 throw self::refused('not_a_vat_payer', 'vat_number', __('This IČ DPH is not in the list of VAT payers. Leave it empty if you are not a VAT payer.'));
             }
+        }
+
+        if ($checkReason) {
+            request()->attributes->set(LogCompanyDetailsVisit::REASON, $checkReason);
+            request()->attributes->set(LogCompanyDetailsVisit::REGISTERED, $registered);
+
+            return null;
         }
 
         $changes = array_filter([
@@ -166,11 +177,18 @@ class UpdateRetinaCompanyDetails
         app()->setLocale('sk');
 
         try {
-            $request->attributes->set(LogCompanyDetailsVisit::CHANGES, $this->handle($customer, $input, VerifyCustomerDic::make()));
+            $changes = $this->handle($customer, $input, VerifyCustomerDic::make());
         } finally {
             app()->setLocale($previousLocale);
         }
 
+        if ($changes === null) {
+            $request->attributes->set(LogCompanyDetailsVisit::OUTCOME, CustomerCompanyDetailsLog::SENT_FOR_CHECK);
+
+            return back()->with('company_details_sent_for_check', true);
+        }
+
+        $request->attributes->set(LogCompanyDetailsVisit::CHANGES, $changes);
         $request->attributes->set(LogCompanyDetailsVisit::OUTCOME, CustomerCompanyDetailsLog::SAVED);
 
         return back()->with('company_details_saved', true);
