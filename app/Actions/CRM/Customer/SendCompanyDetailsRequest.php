@@ -183,7 +183,7 @@ class SendCompanyDetailsRequest
     {
         if ($customerId = $command->argument('customer')) {
             $dispatchedEmail = $this->handle((int)$customerId, $command->option('sample-to') ?: null);
-            $command->info($dispatchedEmail ? 'Sent to '.$dispatchedEmail->email_address : 'Not sent: no email, website or live template for this customer\'s shop.');
+            $command->info($dispatchedEmail ? 'Sent to '.$dispatchedEmail->emailAddress?->email : 'Not sent: no email, website or live template for this customer\'s shop.');
 
             return $dispatchedEmail ? 0 : 1;
         }

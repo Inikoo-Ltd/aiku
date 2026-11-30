@@ -11,6 +11,7 @@ namespace App\Http\Middleware;
 use App\Models\CRM\Customer;
 use App\Models\CRM\CustomerCompanyDetailsLog;
 use Closure;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\Request;
 use Illuminate\Session\TokenMismatchException;
 use Illuminate\Support\Facades\RateLimiter;
@@ -18,12 +19,14 @@ use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 use Throwable;
 
 /**
  * Records every request to the company details link (HELP-4976) with how it ended. It runs on terminate, which Laravel
  * calls even when an earlier middleware refused the request, so a changed or expired link, an expired session (419), too
- * many attempts (429) and a crash are recorded too. The link's signature and the IP address are never kept. Rows per IP
+ * many attempts (429) and a crash are recorded too. The status comes from the exception, since in production the handler
+ * answers a visitor who is not logged in with a redirect to the login page. The link's signature and the IP address are never kept. Rows per IP
  * are capped, since the link rejects visitors only after this route is reached.
  */
 class LogCompanyDetailsVisit
@@ -58,7 +61,12 @@ class LogCompanyDetailsVisit
         }
 
         $exception = $response->exception ?? null;
-        $status    = $response->getStatusCode();
+        $status    = match (true) {
+            $exception instanceof HttpExceptionInterface => $exception->getStatusCode(),
+            $exception instanceof ModelNotFoundException => 404,
+            $exception === null || $exception instanceof ValidationException || $exception instanceof TokenMismatchException => $response->getStatusCode(),
+            default => max(500, $response->getStatusCode()),
+        };
 
         [$event, $reason] = match (true) {
             $exception instanceof ValidationException => [CustomerCompanyDetailsLog::SAVE_REFUSED, $request->attributes->get(self::REASON, 'invalid_input')],
