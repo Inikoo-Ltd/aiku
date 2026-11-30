@@ -26426,5 +26426,15 @@
     "This order can not be moved.": "此订单无法转移。",
     "This order will ship from :warehouse again. The customer sees no difference.": "此订单将重新从 :warehouse 发货。客户不会察觉任何变化。",
     "This order will ship from :warehouse. The customer sees no difference.": "此订单将从 :warehouse 发货。客户不会察觉任何变化。",
+    "Open projects": "进行中的项目",
+    "Completed projects": "已完成的项目",
+    "Cancelled projects": "已取消的项目",
+    "No open projects": "没有进行中的项目",
+    "No completed projects": "没有已完成的项目",
+    "No cancelled projects": "没有已取消的项目",
+    "Completed in the last 7 days": "最近 7 天完成",
+    "Completed on :date": "完成于 :date",
+    "Cancelled on :date": "取消于 :date",
+    "Sub-project of": "所属项目",
     "Shipped by": "发货方"
 }

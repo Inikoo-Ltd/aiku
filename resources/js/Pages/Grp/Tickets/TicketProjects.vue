@@ -38,6 +38,8 @@ type ProjectRow = {
     health_label: string | null
     start_date: string
     target_date: string | null
+    closed_at: string | null
+    parent: { slug: string; name: string } | null
     owner: Person | null
     members: Person[]
     progress: Progress
@@ -50,6 +52,8 @@ const props = defineProps<{
     pageHead: any
     title: string
     data: { data: ProjectRow[] }
+    closed_status: "done" | "cancelled" | null
+    recently_completed: { slug: string; name: string; parent: string | null; owner: Person | null; closed_at: string }[]
     view: "table" | "cards"
     can_create: boolean
     staff: { label: string; value: number }[]
@@ -66,7 +70,7 @@ watch(view, (value) => {
     if (value) axios.patch(route("grp.models.profile.update"), { projects_view: value })
 })
 
-const projects = computed(() => props.data?.data ?? [])
+const projects = computed(() => (props.data?.data ?? []).map((project) => (props.closed_status ? { ...project, children: [] } : project)))
 
 const toIso = (date: Date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`
 const asDate = (value: string | null | undefined) => (value ? new Date(value.slice(0, 10) + "T00:00:00") : null)
@@ -104,10 +108,19 @@ const healthClasses: Record<string, string> = {
 
 const tableRows = computed(() => ({
     ...props.data,
-    data: props.data.data.flatMap((project) => [project, ...project.children.map((child) => ({ ...child, is_sub_project: true }))]),
+    data: projects.value.flatMap((project) => [project, ...project.children.map((child) => ({ ...child, is_sub_project: true }))]),
 }))
-const isBehind = (progress: Progress) => progress.percent !== null && progress.time_percent !== null && progress.percent + 10 < progress.time_percent
+const isBehind = (progress: Progress) => !props.closed_status && progress.percent !== null && progress.time_percent !== null && progress.percent + 10 < progress.time_percent
 const shortDate = (date: string | null) => (date ? useFormatTime(date + "T00:00:00", { formatTime: "d MMM yy" }) : "—")
+const closedLabel = (project: ProjectRow) => {
+    const date = useFormatTime(project.closed_at ?? undefined, { formatTime: "d MMM yy" })
+    return project.status === "cancelled" ? ctrans("Cancelled on :date", { date }) : ctrans("Completed on :date", { date })
+}
+const emptyLabel = computed(() => {
+    if (props.closed_status === "done") return ctrans("No completed projects")
+    if (props.closed_status === "cancelled") return ctrans("No cancelled projects")
+    return ctrans("No open projects")
+})
 const workLabel = (progress: Progress) =>
     (progress.milestones > 0
         ? ctrans(":done / :total milestones", { done: progress.milestones_done, total: progress.milestones })
@@ -134,6 +147,22 @@ const timeLabel = (progress: Progress) => {
         </template>
     </PageHeading>
 
+    <section v-if="recently_completed.length" class="mx-4 my-4 rounded-lg border border-green-200 bg-green-50 px-4 py-3">
+        <h2 class="text-sm font-medium text-green-800">
+            <FontAwesomeIcon icon="fal fa-check" class="mr-1.5" fixed-width aria-hidden="true" />{{ ctrans("Completed in the last 7 days") }}
+        </h2>
+        <ul class="mt-2 flex flex-wrap gap-2">
+            <li v-for="project in recently_completed" :key="project.slug" class="flex items-center gap-2 rounded-md border border-green-200 bg-white px-3 py-1.5 text-sm">
+                <TicketUserAvatar v-if="project.owner" v-tooltip="ctrans('Leader') + ': ' + project.owner.name" :name="project.owner.name" :avatar="project.owner.avatar" size="sm" />
+                <span>
+                    <Link :href="route('grp.projects.show', project.slug)" class="font-medium text-gray-800 hover:underline">{{ project.name }}</Link>
+                    <span v-if="project.parent" class="ml-1.5 text-xs text-gray-500">{{ project.parent }}</span>
+                </span>
+                <span class="whitespace-nowrap text-xs tabular-nums text-gray-500">{{ useFormatTime(project.closed_at, { formatTime: "d MMM" }) }}</span>
+            </li>
+        </ul>
+    </section>
+
     <Table v-if="view === 'table'" :resource="tableRows" class="mt-2" :useTopPagination="true">
         <template #cell(name)="{ item }">
             <span v-if="item.is_sub_project" class="flex items-center gap-1.5 pl-4">
@@ -144,7 +173,11 @@ const timeLabel = (progress: Progress) => {
                 <FontAwesomeIcon v-if="item.is_pinned" v-tooltip="ctrans('Pinned: an ongoing area with no end date')" icon="fal fa-thumbtack" class="mr-1.5 text-[var(--app-accent)]" fixed-width />
                 <Link :href="route('grp.projects.show', item.slug)" class="font-medium text-gray-800 hover:underline">{{ item.name }}</Link>
                 <SlackToDeskIcons v-if="item.slug === 'staff-chat-slack-sync'" class="ml-2" />
+                <Link v-if="item.parent" :href="route('grp.projects.show', item.parent.slug)" class="ml-2 text-xs text-gray-500 hover:underline">{{ item.parent.name }}</Link>
             </template>
+        </template>
+        <template #cell(closed_at)="{ item }">
+            <span class="whitespace-nowrap tabular-nums">{{ useFormatTime(item.closed_at ?? undefined, { formatTime: "d MMM yy" }) }}</span>
         </template>
         <template #cell(status)="{ item }">
             <span class="flex gap-1">
@@ -190,7 +223,7 @@ const timeLabel = (progress: Progress) => {
     </Table>
 
     <div v-else class="p-4">
-        <p v-if="!projects.length" class="py-16 text-center text-gray-500">{{ ctrans("No projects yet. A project groups the tickets, milestones and progress notes of one big piece of work.") }}</p>
+        <p v-if="!projects.length" class="py-16 text-center text-gray-500">{{ emptyLabel }}</p>
 
         <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
             <div v-for="project in projects" :key="project.slug" class="relative rounded-lg border border-gray-200 p-4 transition hover:border-gray-400 hover:shadow-sm">
@@ -206,7 +239,12 @@ const timeLabel = (progress: Progress) => {
                     </div>
                 </div>
                 <div class="mt-3">
-                    <TicketProjectProgress :progress="project.progress" :start-date="project.start_date" :target-date="project.target_date" />
+                    <div v-if="closed_status" class="space-y-1 text-xs text-gray-500">
+                        <p v-if="project.parent">{{ ctrans("Sub-project of") }} {{ project.parent.name }}</p>
+                        <p class="tabular-nums">{{ closedLabel(project) }}</p>
+                        <p class="tabular-nums">{{ workLabel(project.progress) }}</p>
+                    </div>
+                    <TicketProjectProgress v-else :progress="project.progress" :start-date="project.start_date" :target-date="project.target_date" />
                 </div>
                 <div v-if="project.children.length" class="relative z-10 mt-3 space-y-1 border-t border-gray-100 pt-2">
                     <p class="text-xs text-gray-400">{{ ctrans("Sub-projects") }}</p>

@@ -27225,5 +27225,15 @@
     "This order can not be moved.": "This order can not be moved.",
     "This order will ship from :warehouse again. The customer sees no difference.": "This order will ship from :warehouse again. The customer sees no difference.",
     "This order will ship from :warehouse. The customer sees no difference.": "This order will ship from :warehouse. The customer sees no difference.",
+    "Open projects": "Open projects",
+    "Completed projects": "Completed projects",
+    "Cancelled projects": "Cancelled projects",
+    "No open projects": "No open projects",
+    "No completed projects": "No completed projects",
+    "No cancelled projects": "No cancelled projects",
+    "Completed in the last 7 days": "Completed in the last 7 days",
+    "Completed on :date": "Completed on :date",
+    "Cancelled on :date": "Cancelled on :date",
+    "Sub-project of": "Sub-project of",
     "Shipped by": "Shipped by"
 }

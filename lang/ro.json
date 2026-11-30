@@ -26636,5 +26636,15 @@
     "This order can not be moved.": "Această comandă nu poate fi mutată.",
     "This order will ship from :warehouse again. The customer sees no difference.": "Această comandă va fi expediată din nou din :warehouse. Clientul nu vede nicio diferență.",
     "This order will ship from :warehouse. The customer sees no difference.": "Această comandă va fi expediată din :warehouse. Clientul nu vede nicio diferență.",
+    "Open projects": "Proiecte deschise",
+    "Completed projects": "Proiecte finalizate",
+    "Cancelled projects": "Proiecte anulate",
+    "No open projects": "Niciun proiect deschis",
+    "No completed projects": "Niciun proiect finalizat",
+    "No cancelled projects": "Niciun proiect anulat",
+    "Completed in the last 7 days": "Finalizate în ultimele 7 zile",
+    "Completed on :date": "Finalizat la :date",
+    "Cancelled on :date": "Anulat la :date",
+    "Sub-project of": "Subproiect al",
     "Shipped by": "Expediat de"
 }

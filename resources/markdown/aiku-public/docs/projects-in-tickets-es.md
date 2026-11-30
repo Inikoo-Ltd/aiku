@@ -15,6 +15,14 @@ Un trabajo grande - por ejemplo un traslado de almacén - son muchos tickets y t
 
 En el menú izquierdo abre <b>Tickets</b> (Tickets) y luego <b>Projects</b> (Proyectos) en el menú superior. Cada proyecto es una tarjeta con su salud, estado, barra de progreso, responsable y equipo. Haz clic en uno para abrirlo.
 
+El menú debajo del título tiene tres listas:
+
+- <b>Open projects</b> (Abiertos): los proyectos en marcha, incluidos los que están en pausa. Cuando algo se ha terminado en los últimos 7 días, un recuadro verde en la parte superior, <b>Completed in the last 7 days</b> (Terminados en los últimos 7 días), lo muestra. Los subproyectos terminados no aparecen en la lista, pero su trabajo sigue contando en el progreso del proyecto principal.
+- <b>Completed</b> (Terminados): todos los proyectos y subproyectos terminados, los más recientes primero, con la fecha en que se completaron.
+- <b>Cancelled</b> (Cancelados): los proyectos que se detuvieron, con la fecha.
+
+Un proyecto terminado que aún tiene un subproyecto abierto sigue también en <b>Open projects</b>, para que se pueda encontrar el subproyecto. Si reabres un proyecto, vuelve a <b>Open projects</b>.
+
 ## Empezar un proyecto
 
 Pulsa <b>New project</b> (Nuevo proyecto) y rellena <b>Name</b> (Nombre), <b>Goal</b> (Objetivo: cómo se ve el trabajo terminado), <b>Start</b> (Inicio), <b>Target</b> (Meta: la fecha en que quieres terminarlo), <b>Owner</b> (Responsable) y <b>Team</b> (Equipo). Pulsa <b>Create</b> (Crear). Cualquiera puede empezar un proyecto.

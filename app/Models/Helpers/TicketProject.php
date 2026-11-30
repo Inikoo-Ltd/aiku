@@ -34,6 +34,7 @@ use Spatie\Sluggable\SlugOptions;
  * @property int|null $owner_id
  * @property \Illuminate\Support\Carbon $start_date
  * @property \Illuminate\Support\Carbon|null $target_date
+ * @property \Illuminate\Support\Carbon|null $closed_at
  * @property \Illuminate\Support\Carbon|null $created_at
  * @property \Illuminate\Support\Carbon|null $updated_at
  * @property \Illuminate\Support\Carbon|null $deleted_at
@@ -69,7 +70,17 @@ class TicketProject extends Model implements HasMedia
             'is_pinned'   => 'boolean',
             'start_date'  => 'date',
             'target_date' => 'date',
+            'closed_at'   => 'datetime',
         ];
+    }
+
+    protected static function booted(): void
+    {
+        static::saving(function (TicketProject $project) {
+            if ($project->isDirty('status')) {
+                $project->closed_at = $project->isClosed() ? ($project->closed_at ?? now()) : null;
+            }
+        });
     }
 
     public function getSlugOptions(): SlugOptions

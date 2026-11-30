@@ -27634,5 +27634,15 @@
     "Customs border": "Colná hranica",
     "Dispatch from other warehouses": "Odosielanie z iných skladov",
     "The delivery address is across a customs border from there.": "Dodacia adresa je odtiaľ za colnou hranicou.",
+    "Open projects": "Otvorené projekty",
+    "Completed projects": "Dokončené projekty",
+    "Cancelled projects": "Zrušené projekty",
+    "No open projects": "Žiadne otvorené projekty",
+    "No completed projects": "Žiadne dokončené projekty",
+    "No cancelled projects": "Žiadne zrušené projekty",
+    "Completed in the last 7 days": "Dokončené za posledných 7 dní",
+    "Completed on :date": "Dokončené :date",
+    "Cancelled on :date": "Zrušené :date",
+    "Sub-project of": "Podprojekt projektu",
     "Shipped by": "Odosiela"
 }

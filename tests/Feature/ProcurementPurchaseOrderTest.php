@@ -799,6 +799,8 @@ test('agent manager only sees their own agent organisation', function () {
     $this->get(route('grp.supply-chain.dashboard'))->assertForbidden();
     $this->get(route('grp.tickets.index'))->assertOk();
     $this->get(route('grp.projects.index'))->assertForbidden();
+    $this->get(route('grp.projects.completed'))->assertForbidden();
+    $this->get(route('grp.projects.cancelled'))->assertForbidden();
 
     $orgAdmin    = JobPosition::where('organisation_id', $organisation->id)->where('code', 'org-admin')->firstOrFail();
     $agentClerk  = JobPosition::where('organisation_id', $organisation->id)->where('code', 'agt-c')->firstOrFail();

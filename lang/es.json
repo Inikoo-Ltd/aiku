@@ -27544,5 +27544,15 @@
     "Customs border": "Frontera aduanera",
     "Dispatch from other warehouses": "Envío desde otros almacenes",
     "The delivery address is across a customs border from there.": "La dirección de entrega está al otro lado de una frontera aduanera.",
+    "Open projects": "Proyectos abiertos",
+    "Completed projects": "Proyectos terminados",
+    "Cancelled projects": "Proyectos cancelados",
+    "No open projects": "No hay proyectos abiertos",
+    "No completed projects": "No hay proyectos terminados",
+    "No cancelled projects": "No hay proyectos cancelados",
+    "Completed in the last 7 days": "Terminados en los últimos 7 días",
+    "Completed on :date": "Terminado el :date",
+    "Cancelled on :date": "Cancelado el :date",
+    "Sub-project of": "Subproyecto de",
     "Shipped by": "Enviado por"
 }

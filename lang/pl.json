@@ -26694,5 +26694,15 @@
     "This order can not be moved.": "Tego zamówienia nie można przenieść.",
     "This order will ship from :warehouse again. The customer sees no difference.": "To zamówienie zostanie znów wysłane z :warehouse. Klient nie zauważy różnicy.",
     "This order will ship from :warehouse. The customer sees no difference.": "To zamówienie zostanie wysłane z :warehouse. Klient nie zauważy różnicy.",
+    "Open projects": "Otwarte projekty",
+    "Completed projects": "Zakończone projekty",
+    "Cancelled projects": "Anulowane projekty",
+    "No open projects": "Brak otwartych projektów",
+    "No completed projects": "Brak zakończonych projektów",
+    "No cancelled projects": "Brak anulowanych projektów",
+    "Completed in the last 7 days": "Zakończone w ciągu ostatnich 7 dni",
+    "Completed on :date": "Zakończono :date",
+    "Cancelled on :date": "Anulowano :date",
+    "Sub-project of": "Podprojekt projektu",
     "Shipped by": "Wysyła"
 }
