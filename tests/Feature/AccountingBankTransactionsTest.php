@@ -1794,6 +1794,157 @@ test('a fulfilment customer paying without an invoice number is matched by payer
         ->and((float)$messy->refresh()->balance)->toBe(500.0);
 });
 
+test('a payer name cut by the bank is already paid when hand payments explain it, else goes to review and is never auto-paid', function () {
+    GetCurrencyExchange::shouldRun()->andReturn(1.0);
+
+    $fulfilmentShop = bankMatchingFulfilmentShop($this->organisation, $this->shop->currency_id);
+    $bankConnection = bankMatchingConnection($this->organisation);
+    $bankAccount    = StoreOrgPaymentServiceProviderAccount::make()->action(
+        $this->organisation,
+        PaymentServiceProvider::where('code', 'bank')->firstOrFail(),
+        ['code' => 'cut'.random_int(1000, 9999), 'name' => 'Cut name test']
+    );
+    SetBankConnectionAutoPay::run($bankConnection, [$fulfilmentShop->currency->code => $bankAccount->code]);
+
+    $suffix   = random_int(1000, 9999);
+    $customer = fn (string $name) => tap(bankMatchingFulfilmentCustomer($fulfilmentShop))->updateQuietly(['company_name' => $name]);
+    $paid     = $customer("Bilby$suffix Power UK Limited");
+    $owing    = $customer("Dingo$suffix Haulage Ltd");
+    $shopper  = $customer("Emu$suffix Trading Limited");
+    $customer("Possum$suffix Storage One");
+    $customer("Possum$suffix Storage Two");
+    \App\Actions\CRM\Customer\StoreCustomer::make()->action($this->shop, \App\Models\CRM\Customer::factory()->definition())->updateQuietly(['company_name' => "Emu$suffix Trading Group"]);
+
+    bankMatchingPayByHand(bankMatchingFulfilmentInvoice($paid, 893.18), $bankAccount, 893.18);
+    $open = bankMatchingFulfilmentInvoice($owing, 250);
+    bankMatchingFulfilmentInvoice($shopper, 90);
+
+    $line = fn (string $payer, float $amount) => BankTransaction::create([
+        'group_id'                => $bankConnection->group_id,
+        'organisation_id'         => $bankConnection->organisation_id,
+        'bank_connection_id'      => $bankConnection->id,
+        'provider_transaction_id' => 'cut-'.fake()->unique()->uuid(),
+        'provider_type'           => 'TRANSFER',
+        'direction'               => BankTransactionDirectionEnum::IN,
+        'amount'                  => $amount,
+        'currency_id'             => $fulfilmentShop->currency_id,
+        'status'                  => BankTransactionStatusEnum::BOOKED,
+        'counterparty_name'       => $payer,
+        'reference'               => 'storage fee',
+        'booked_at'               => now()->addMinute(),
+    ]);
+    $explained = $line("BILBY$suffix POWER UK LIMIT", 893.18);
+    $unpaid    = $line("DINGO$suffix HAULAG", 250);
+    $nearly    = $line("BILBY$suffix POWER UK LIM", 890);
+    $ignored   = [$line("EMU$suffix TRADING", 90), $line("POSSUM$suffix STORAGE", 90), $line('DINGO'.substr((string)$suffix, 0, 2), 250)];
+    MatchBankTransactions::run($bankConnection);
+
+    expect($explained->refresh()->match_state)->toBe(BankTransactionMatchStateEnum::ALREADY_PAID)
+        ->and($explained->match_data['hand_payment_ids'])->toHaveCount(1)
+        ->and($nearly->refresh()->match_state)->toBe(BankTransactionMatchStateEnum::REVIEW)
+        ->and($unpaid->refresh()->match_state)->toBe(BankTransactionMatchStateEnum::REVIEW)
+        ->and($unpaid->match_data['customer_name'])->toBe("Dingo$suffix Haulage Ltd")
+        ->and($unpaid->match_data['reason'])->toBe('check the customer before placing this payment');
+    foreach ($ignored as $ignoredLine) {
+        expect($ignoredLine->refresh()->match_state)->toBe(BankTransactionMatchStateEnum::UNMATCHED);
+    }
+
+    expect(PayMatchedBankTransactions::run($bankConnection->refresh()))->toBe([])
+        ->and((float)$open->refresh()->payment_amount)->toBe(0.0);
+
+    bankMatchingPayByHand($open, $bankAccount, 250);
+    MatchBankTransactions::run($bankConnection);
+    expect($unpaid->refresh()->match_state)->toBe(BankTransactionMatchStateEnum::ALREADY_PAID);
+});
+
+test('already paid takes a fulfilment invoice paid by hand, and a hand payment never explains two transfers', function () {
+    GetCurrencyExchange::shouldRun()->andReturn(1.0);
+    actingAs(createAdminGuest($this->organisation->group)->getUser());
+
+    $fulfilmentShop = bankMatchingFulfilmentShop($this->organisation, $this->shop->currency_id);
+    $bankConnection = bankMatchingConnection($this->organisation);
+    $bankAccount    = StoreOrgPaymentServiceProviderAccount::make()->action(
+        $this->organisation,
+        PaymentServiceProvider::where('code', 'bank')->firstOrFail(),
+        ['code' => 'inv'.random_int(1000, 9999), 'name' => 'Invoice pick test']
+    );
+
+    $suffix   = random_int(1000, 9999);
+    $customer = tap(bankMatchingFulfilmentCustomer($fulfilmentShop))->updateQuietly(['name' => "Tmq$suffix Power"]);
+    $inside   = tap(bankMatchingFulfilmentCustomer($fulfilmentShop))->updateQuietly(['name' => "Ritmq$suffix Studio"]);
+    $invoice  = bankMatchingFulfilmentInvoice($customer, 300);
+    $payment  = bankMatchingPayByHand($invoice, $bankAccount, 200);
+    $second   = bankMatchingPayByHand($invoice, $bankAccount, 100);
+    $unpaid   = bankMatchingFulfilmentInvoice($customer, 200);
+    bankMatchingPayByHand(bankMatchingFulfilmentInvoice($inside, 200), $bankAccount, 200);
+    $older    = bankMatchingFulfilmentInvoice($customer, 200);
+    bankMatchingPayByHand($older, $bankAccount, 200);
+
+    $line = fn (float $amount, array $extra = []) => BankTransaction::create(array_merge([
+        'group_id'                => $bankConnection->group_id,
+        'organisation_id'         => $bankConnection->organisation_id,
+        'bank_connection_id'      => $bankConnection->id,
+        'provider_transaction_id' => 'inv-'.fake()->unique()->uuid(),
+        'provider_type'           => 'TRANSFER',
+        'direction'               => BankTransactionDirectionEnum::IN,
+        'amount'                  => $amount,
+        'currency_id'             => $fulfilmentShop->currency_id,
+        'status'                  => BankTransactionStatusEnum::BOOKED,
+        'counterparty_name'       => "TMQ$suffix LTD MA",
+        'reference'               => 'storage fee',
+        'booked_at'               => now(),
+        'match_state'             => BankTransactionMatchStateEnum::UNMATCHED,
+        'match_data'              => ['reason' => 'no order number in the reference'],
+    ], $extra));
+    $line(200, ['match_state' => BankTransactionMatchStateEnum::ALREADY_PAID, 'match_data' => ['invoice_ids' => [$older->id]]]);
+    $first = $line(200);
+    $again = $line(200);
+    $rest  = $line(100);
+
+    $candidates = fn (BankTransaction $bankTransaction, array $query) => collect(get(route('grp.json.bank_transaction.order_candidates', [$this->organisation->id, $bankTransaction->id, ...$query]))->assertOk()->json())->where('type', 'invoice');
+    $dismiss    = fn (BankTransaction $bankTransaction, array $data) => $this->post(route('grp.models.org.bank_transaction.dismiss', [$this->organisation->id, $bankTransaction->id]), ['note' => 'By hand', 'already_paid' => true, ...$data]);
+
+    $offered = $candidates($first, ['payer' => 1, 'paid' => 1]);
+    expect($offered->pluck('id')->all())->toBe([$invoice->id])
+        ->and($offered->first()['amount_matches'])->toBeTrue()
+        ->and($candidates($first, ['search' => "mq$suffix", 'paid' => 1]))->toBeEmpty()
+        ->and($candidates($first, ['search' => $invoice->reference, 'paid' => 1])->pluck('id')->all())->toBe([$invoice->id])
+        ->and($candidates($first, ['search' => $invoice->reference]))->toBeEmpty();
+
+    $dismiss($first, ['invoice_id' => $unpaid->id])->assertSessionHasErrors('note');
+    $dismiss($first, ['invoice_id' => $older->id])->assertSessionHasErrors('note');
+    expect($first->refresh()->match_state)->toBe(BankTransactionMatchStateEnum::UNMATCHED);
+
+    $dismiss($first, ['invoice_id' => $invoice->id])->assertSessionHasNoErrors();
+    expect($first->refresh()->match_state)->toBe(BankTransactionMatchStateEnum::ALREADY_PAID)
+        ->and($first->match_data['hand_payment_ids'])->toBe([$payment->id])
+        ->and($first->match_data)->not->toHaveKey('reason');
+
+    $dismiss($rest, ['invoice_id' => $invoice->id])->assertSessionHasNoErrors();
+    expect($rest->refresh()->match_data['hand_payment_ids'])->toBe([$second->id]);
+
+    $dismiss($again, ['invoice_id' => $invoice->id])->assertSessionHasErrors('note');
+    expect($again->refresh()->match_state)->toBe(BankTransactionMatchStateEnum::UNMATCHED)
+        ->and((float)$invoice->refresh()->payment_amount)->toBe(300.0);
+
+    $solo = bankMatchingFulfilmentInvoice($customer, 70);
+    bankMatchingPayByHand($solo, $bankAccount, 70);
+    $dismiss($line(70), ['invoice_id' => $solo->id])->assertSessionHasNoErrors();
+    $namesSolo = $line(70, ['reference' => $solo->reference, 'match_state' => null, 'match_data' => []]);
+
+    $stranger  = tap(bankMatchingFulfilmentCustomer($fulfilmentShop))->updateQuietly(['company_name' => "Bandicoot$suffix Ltd"]);
+    $legacy    = bankMatchingFulfilmentInvoice($stranger, 60);
+    bankMatchingPayByHand($legacy, $bankAccount, 60);
+    $line(60, ['match_state' => BankTransactionMatchStateEnum::ALREADY_PAID, 'match_data' => ['invoice_ids' => [$legacy->id]]]);
+    $sameAsOld = $line(60, ['counterparty_name' => "BANDICOOT$suffix LTD", 'match_state' => null, 'match_data' => []]);
+
+    MatchBankTransactions::run($bankConnection);
+    expect($namesSolo->refresh()->match_state)->toBe(BankTransactionMatchStateEnum::REVIEW)
+        ->and($namesSolo->match_data['reason'])->toBe('another bank line already accounts for the payment on the invoices named')
+        ->and($sameAsOld->refresh()->match_state)->toBe(BankTransactionMatchStateEnum::REVIEW)
+        ->and($sameAsOld->match_data['reason'])->toBe('staff recorded other bank payments for this customer around this date');
+});
+
 test('a carrier cash on delivery payout is read from its emailed list: payments staff typed are linked, missing ones recorded, differences reported', function () {
     GetCurrencyExchange::shouldRun()->andReturn(1.0);
     $bankConnection = bankMatchingConnection($this->organisation);

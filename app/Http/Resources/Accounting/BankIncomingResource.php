@@ -68,6 +68,7 @@ class BankIncomingResource extends JsonResource
                 $this->match_state === null => in_array($this->provider_type, MatchBankTransactions::CUSTOMER_TRANSFER_TYPES, true)
                     ? __('Not matched yet')
                     : __('Movement of the bank itself (:type), not a payment received', ['type' => str_replace('_', ' ', strtolower((string) $this->provider_type))]),
+                $this->match_state === BankTransactionMatchStateEnum::REVIEW && isset($this->match_data['customer_name']) => __('Payer looks like :customer', ['customer' => $this->match_data['customer_name']]).': '.__($this->match_data['reason'] ?? ''),
                 default                                                               => $this->match_data['reason'] ?? null,
             },
             'is_dismissed'      => $this->match_state === BankTransactionMatchStateEnum::DISMISSED,

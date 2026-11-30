@@ -12,6 +12,7 @@ Before planning or editing, find the row whose globs match the file's path and r
 | app/Actions/Dispatching/Shipment/ApiCalls/** | .ai/rules/api-calls.md |
 | apps/** | .ai/rules/apps.md |
 | app/Actions/Production/Artisan/** | .ai/rules/artisan.md |
+| app/Actions/Accounting/BankTransaction/** | .ai/rules/bank-transaction.md |
 | config/blueprint/job_positions.php | .ai/rules/blueprint.md |
 | app/Actions/Chat/** | .ai/rules/chat.md |
 | app/Actions/Web/Website/Cloudflare/** | .ai/rules/cloudflare.md |
