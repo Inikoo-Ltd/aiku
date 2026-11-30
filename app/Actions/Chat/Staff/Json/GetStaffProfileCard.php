@@ -9,24 +9,24 @@
 
 namespace App\Actions\Chat\Staff\Json;
 
+use App\Actions\Chat\Staff\Presence\StaffPresence;
 use App\Models\SysAdmin\Organisation;
 use App\Models\SysAdmin\User;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Lorisleiva\Actions\ActionRequest;
 use Lorisleiva\Actions\Concerns\AsAction;
 
 /**
  * What the card shown on hovering a person in VX needs: their name, a picture big enough for the card,
- * the organisations they work for and when they were last active. Online, idle and focus come from
- * the live presence channel in the browser, so they are not repeated here.
+ * the organisations they work for, their status, local time and when they were last active. Whether they are online
+ * comes from the live presence channel in the browser.
  */
 class GetStaffProfileCard
 {
     use AsAction;
 
     /**
-     * @return array{id: int, name: string, is_me: bool, avatar: array|null, organisations: array<int, array{slug: string, code: string, name: string}>, last_active_at: int|null}
+     * @return array{id: int, name: string, is_me: bool, avatar: array|null, organisations: array<int, array{slug: string, code: string, name: string}>, last_active_at: int|null, slack_active: bool, status: array|null, quiet_until: string|null, leave_until: string|null, timezone: string, is_outside_hours: bool|null}
      */
     public function handle(User $user, User $viewer): array
     {
@@ -38,7 +38,9 @@ class GetStaffProfileCard
             'is_me'          => $user->id === $viewer->id,
             'avatar'         => $user->image_id ? User::chatAvatarOf($user->imageSources(0, 160)) : null,
             'organisations'  => $this->organisationsOf($user),
-            'last_active_at' => Cache::get('staff-last-active:'.$user->id),
+            'timezone'       => $user->timezone_name,
+            'is_outside_hours' => StaffPresence::isOutsideWorkingHours($user),
+            ...StaffPresence::of($user->group_id, [$user->id])[$user->id],
         ];
     }
 

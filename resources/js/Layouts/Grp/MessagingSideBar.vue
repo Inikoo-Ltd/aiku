@@ -5,6 +5,10 @@
   -->
 
 <script setup lang="ts">
+import { applyMyPresence } from "@/Composables/useFocusMode"
+import StaffPresenceDot from "@/Components/Messaging/StaffPresenceDot.vue"
+import StaffStatusEmoji from "@/Components/Messaging/StaffStatusEmoji.vue"
+import { presenceLabel, quietUntilOf, reachOf, rememberStaffPresence } from "@/Composables/useStaffPresence"
 import { computed, defineAsyncComponent, inject, nextTick, onMounted, onUnmounted, ref, watch } from "vue"
 import StaffConversationPreview from "@/Components/Messaging/StaffConversationPreview.vue"
 import { useMediaQuery } from "@vueuse/core"
@@ -23,7 +27,6 @@ import TicketUserAvatar from "@/Components/Tickets/TicketUserAvatar.vue"
 const ManageTeamModal = defineAsyncComponent(() => import("@/Components/Messaging/ManageTeamModal.vue"))
 import { layoutStructure } from "@/Composables/useLayoutStructure"
 import { useLiveUsers } from "@/Stores/active-users"
-import { isFocusingUntil } from "@/Composables/useFocusMode"
 import { useStaffMessaging, isAlerting, isWorkThread, isHiddenChat, canArchiveConversation, type StaffCoworker } from "@/Stores/staff-messaging"
 import CustomersWaiting from "@/Layouts/Grp/CustomersWaiting.vue"
 import WhatsappCallAlert from "@/Layouts/Grp/WhatsappCallAlert.vue"
@@ -158,8 +161,6 @@ let searchTimeout: ReturnType<typeof setTimeout> | null = null
 let refreshInterval: ReturnType<typeof setInterval> | null = null
 let tickInterval: ReturnType<typeof setInterval> | null = null
 
-const ACTIVE_WINDOW = 15 * 60
-const isActive = (c: StaffCoworker) => !!c.last_active_at && (Date.now() / 1000 - c.last_active_at) < ACTIVE_WINDOW
 const lastActiveAgo = (c: StaffCoworker) => {
     if (!c.last_active_at) return ''
     const seconds = Math.max(0, Math.floor((nowTick.value, Date.now() / 1000 - c.last_active_at)))
@@ -168,11 +169,14 @@ const lastActiveAgo = (c: StaffCoworker) => {
     if (seconds < 86400) return `${Math.floor(seconds / 3600)}h`
     return `${Math.floor(seconds / 86400)}d`
 }
-const presence = (c: StaffCoworker) => isOnline(c.id) ? (isActive(c) ? 'online' : 'idle') : 'offline'
+const presence = (c: StaffCoworker) => reachOf(c.id)
 
 const fetchCoworkers = async (q: string) => {
+    const askedAt = Date.now()
     const { data } = await axios.get(route("grp.chat.staff.coworkers.index"), { params: q ? { q } : {} })
     coworkers.value = data.data ?? []
+    rememberStaffPresence(coworkers.value)
+    applyMyPresence(data.me, askedAt)
 }
 
 const PRESENCE_EVERY_MS = 60000
@@ -181,9 +185,11 @@ let presenceRefreshedAt = Date.now()
 /** Who is online or on the telephone, written into the rows already listed so only what changed re-renders. A hidden tab waits until it is shown. */
 const refreshPresence = async () => {
     if (document.visibilityState === "hidden") return
-    presenceRefreshedAt = Date.now()
+    const askedAt = presenceRefreshedAt = Date.now()
     const { data } = await axios.get(route("grp.chat.staff.coworkers.index"), { params: { presence: 1 } })
     const presenceById = new Map<number, Partial<StaffCoworker>>((data.data ?? []).map((row: StaffCoworker) => [row.id, row]))
+    rememberStaffPresence(data.data ?? [])
+    applyMyPresence(data.me, askedAt)
     for (const coworker of coworkers.value) {
         const fresh = presenceById.get(coworker.id)
         if (!fresh) continue
@@ -260,8 +266,7 @@ onUnmounted(() => {
     document.removeEventListener("click", recordRailClick, true)
     document.removeEventListener("rail-click", recordRailClickEvent)
 })
-const isOnline = (id: number) => useLiveUsers().liveUsers[id]?.action === 'navigate'
-const isFocusing = (c: StaffCoworker) => (nowTick.value, isFocusingUntil(useLiveUsers().liveUsers[c.id]?.focus_until))
+const isFocusing = (c: StaffCoworker) => !!quietUntilOf(c.id)
 
 const getCurrentPage = (coworkerId: number) => useLiveUsers().liveUsers[coworkerId]?.current_page
 
@@ -639,10 +644,7 @@ onUnmounted(() => {
                     </span>
                     <TicketUserAvatar v-else :name="conversationTitle(conversation)" :avatar="conversationAvatar(conversation)" size="md" />
                 </span>
-                <span
-                    v-if="conversation.type !== 'group'"
-                    class="absolute bottom-0 right-0 h-2 w-2 rounded-full ring-1 ring-[var(--chat-bg)]"
-                    :class="isOnline(conversationOtherId(conversation)) ? 'bg-[var(--chat-green)]' : 'bg-[var(--chat-muted)]'" />
+                <StaffPresenceDot v-if="conversation.type !== 'group'" class="absolute bottom-0 right-0" ring="ring-[var(--chat-bg)]" :user-id="conversationOtherId(conversation)" />
                 <span
                     v-if="conversation.unread_count > 0"
                     class="absolute -right-1.5 -top-1.5 flex h-4 min-w-[1rem] items-center justify-center rounded-full bg-[var(--chat-red)] px-1 text-[9px] font-semibold leading-none text-white ring-2 ring-[var(--chat-bg)]">
@@ -701,12 +703,13 @@ onUnmounted(() => {
                             <Image v-if="coworker.avatar" :src="coworker.avatar" :alt="coworker.name" image-cover />
                             <FontAwesomeIcon v-else icon="fal fa-user" class="flex items-center justify-center h-full text-[var(--chat-muted)]" fixed-width aria-hidden="true" />
                         </div>
-                        <FontAwesomeIcon v-if="presence(coworker) !== 'offline' && isFocusing(coworker)" icon="fas fa-moon" class="absolute -bottom-0.5 -right-0.5 rounded-full bg-[var(--chat-bg)] p-px text-[0.55rem] text-violet-300" fixed-width :title="ctrans('Focus mode, please do not disturb')" />
-                        <span v-else class="absolute bottom-0 right-0 h-1.5 w-1.5 rounded-full ring-1 ring-[var(--chat-bg)]" :class="[presence(coworker) === 'online' ? 'bg-[var(--chat-green)]' : (presence(coworker) === 'idle' ? 'bg-[var(--chat-yellow)]' : 'bg-[var(--chat-muted)]')]" :title="presence(coworker) === 'idle' ? ctrans('Idle') : ''" />
+                        <FontAwesomeIcon v-if="isFocusing(coworker)" icon="fas fa-moon" class="absolute -bottom-0.5 -right-0.5 rounded-full bg-[var(--chat-bg)] p-px text-[0.55rem] text-violet-300" fixed-width :title="presenceLabel(coworker.id)" />
+                        <StaffPresenceDot v-else class="absolute bottom-0 right-0" size="h-1.5 w-1.5" ring="ring-[var(--chat-bg)]" :user-id="coworker.id" />
                     </div>
                     <div class="flex-1 flex flex-col min-w-0">
                         <span class="text-xs text-[var(--chat-text)] flex items-center gap-x-1">
                             <span class="truncate">{{ coworker.name }}</span>
+                            <StaffStatusEmoji :user-id="coworker.id" />
                             <span v-if="lastActiveAgo(coworker)" class="ml-auto shrink-0 text-xxs tabular-nums text-[var(--chat-muted)]" v-tooltip="ctrans('Last activity')">{{ lastActiveAgo(coworker) }}</span>
                         </span>
                         <template v-if="getCurrentPage(coworker.id)?.label">
@@ -739,7 +742,7 @@ onUnmounted(() => {
                     </div>
                     <div v-else class="relative shrink-0">
                         <TicketUserAvatar :name="conversationTitle(conversation)" :avatar="conversationAvatar(conversation)" size="sm" />
-                        <span class="absolute bottom-0 right-0 h-1.5 w-1.5 rounded-full ring-1 ring-[var(--chat-bg)]" :class="isOnline(conversationOtherId(conversation)) ? 'bg-[var(--chat-green)]' : 'bg-[var(--chat-muted)]'" />
+                        <StaffPresenceDot class="absolute bottom-0 right-0" size="h-1.5 w-1.5" ring="ring-[var(--chat-bg)]" :user-id="conversationOtherId(conversation)" />
                     </div>
                     <div class="flex-1 min-w-0">
                         <div class="text-xs truncate" :class="conversation.unread_count > 0 ? 'font-semibold text-white' : 'text-[var(--chat-text)]'">{{ conversationTitle(conversation) }}</div>
@@ -814,12 +817,13 @@ onUnmounted(() => {
                         <Image v-if="coworker.avatar" :src="coworker.avatar" :alt="coworker.name" image-cover />
                         <FontAwesomeIcon v-else icon="fal fa-user" class="flex items-center justify-center h-full text-[var(--chat-muted)]" fixed-width aria-hidden="true" />
                     </div>
-                    <FontAwesomeIcon v-if="presence(coworker) !== 'offline' && isFocusing(coworker)" icon="fas fa-moon" class="absolute -bottom-0.5 -right-0.5 rounded-full bg-[var(--chat-bg)] p-px text-[0.55rem] text-violet-300" fixed-width :title="ctrans('Focus mode, please do not disturb')" />
-                        <span v-else class="absolute bottom-0 right-0 h-1.5 w-1.5 rounded-full ring-1 ring-[var(--chat-bg)]" :class="[presence(coworker) === 'online' ? 'bg-[var(--chat-green)]' : (presence(coworker) === 'idle' ? 'bg-[var(--chat-yellow)]' : 'bg-[var(--chat-muted)]')]" :title="presence(coworker) === 'idle' ? ctrans('Idle') : ''" />
+                    <FontAwesomeIcon v-if="isFocusing(coworker)" icon="fas fa-moon" class="absolute -bottom-0.5 -right-0.5 rounded-full bg-[var(--chat-bg)] p-px text-[0.55rem] text-violet-300" fixed-width :title="presenceLabel(coworker.id)" />
+                        <StaffPresenceDot v-else class="absolute bottom-0 right-0" size="h-1.5 w-1.5" ring="ring-[var(--chat-bg)]" :user-id="coworker.id" />
                 </div>
                 <div class="flex-1 flex flex-col min-w-0">
                     <span class="text-xs text-[var(--chat-text)] flex items-center gap-x-1">
                         <span class="truncate">{{ coworker.name }}</span>
+                            <StaffStatusEmoji :user-id="coworker.id" />
                         <FontAwesomeIcon v-if="coworker.on_call" icon="fas fa-phone"
                             class="text-[9px] text-[var(--chat-green)] shrink-0"
                             v-tooltip="ctrans('On a phone call')" fixed-width aria-hidden="true" />

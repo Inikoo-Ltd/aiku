@@ -570,9 +570,9 @@ describe('staff messaging team', function () {
         $presence = collect(actingAs($this->user)->getJson(route('grp.chat.staff.coworkers.index', ['presence' => 1]))->assertOk()->json('data'))->keyBy('id');
 
         expect($presence->keys()->sort()->values()->all())->toBe($full->keys()->sort()->values()->all())
-            ->and(array_keys($presence[$other->id]))->toBe(['id', 'last_active_at', 'on_call', 'on_call_since'])
+            ->and(array_keys($presence[$other->id]))->toBe(['id', 'last_active_at', 'slack_active', 'status', 'quiet_until', 'leave_until', 'on_call', 'on_call_since'])
             ->and($presence[$other->id]['last_active_at'])->toBe(1_700_000_000)
-            ->and($presence[$other->id])->toBe(\Illuminate\Support\Arr::only($full[$other->id], ['id', 'last_active_at', 'on_call', 'on_call_since']));
+            ->and($presence[$other->id])->toBe(\Illuminate\Support\Arr::only($full[$other->id], ['id', 'last_active_at', 'slack_active', 'status', 'quiet_until', 'leave_until', 'on_call', 'on_call_since']));
     });
 
     test('json-only grp routes exist and skip building the layout', function () {

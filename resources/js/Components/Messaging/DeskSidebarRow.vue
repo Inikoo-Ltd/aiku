@@ -5,6 +5,8 @@
   -->
 
 <script setup lang="ts">
+import StaffPresenceDot from "@/Components/Messaging/StaffPresenceDot.vue"
+import StaffStatusEmoji from "@/Components/Messaging/StaffStatusEmoji.vue"
 import { Link } from "@inertiajs/vue3"
 import { ctrans } from "@/Composables/useTrans"
 import { library } from "@fortawesome/fontawesome-svg-core"
@@ -23,6 +25,7 @@ const props = defineProps<{
     icon?: string
     avatar?: ImageProxy | null
     groupSize?: number
+    userId?: number | null
     unread?: number
     isActive?: boolean
     isMuted?: boolean
@@ -62,6 +65,7 @@ const initials = () => props.label.replace(/[^a-z0-9]/gi, "").slice(0, 2).toUppe
             <FontAwesomeIcon :icon="icon" fixed-width aria-hidden="true" />
         </span>
         <span v-else class="flex h-full w-full items-center justify-center rounded-md bg-[var(--desk-chip)] text-xs font-bold text-[var(--desk-strong)]" :class="isMuted && 'opacity-70'">{{ initials() }}</span>
+        <StaffPresenceDot class="absolute -bottom-0.5 -right-0.5" ring="ring-[var(--desk-sidebar)]" :user-id="userId" />
         <span
             v-if="unread && !isActive"
             class="absolute -top-1.5 right-0 z-[1] min-w-[18px] rounded-full border-2 border-[var(--desk-sidebar)] bg-[var(--desk-badge)] px-1 text-center text-[10px] font-bold leading-[14px] text-white"
@@ -76,12 +80,18 @@ const initials = () => props.label.replace(/[^a-z0-9]/gi, "").slice(0, 2).toUppe
             @click="!href && emit('select')">
             <StaffTeamCrest v-if="team" :name="label" :crest="team.crest" :logo="team.logo" :size="20" />
             <span v-else-if="groupSize" class="flex h-5 w-5 shrink-0 items-center justify-center rounded bg-[var(--desk-chip-strong)] text-[11px] font-bold text-[var(--desk-strong)]">{{ groupSize }}</span>
-            <span v-else-if="icon === undefined" class="h-5 w-5 shrink-0 overflow-hidden rounded bg-[var(--desk-chip-strong)]">
-                <Image v-if="avatar" :src="avatar" :alt="label" image-cover />
-                <FontAwesomeIcon v-else icon="fal fa-user" class="flex h-full items-center justify-center text-xs" fixed-width aria-hidden="true" />
+            <span v-else-if="icon === undefined" class="relative h-5 w-5 shrink-0">
+                <span class="block h-full w-full overflow-hidden rounded bg-[var(--desk-chip-strong)]">
+                    <Image v-if="avatar" :src="avatar" :alt="label" image-cover />
+                    <FontAwesomeIcon v-else icon="fal fa-user" class="flex h-full items-center justify-center text-xs" fixed-width aria-hidden="true" />
+                </span>
+                <StaffPresenceDot class="absolute -bottom-0.5 -right-0.5" ring="ring-[var(--desk-sidebar)]" :user-id="userId" />
             </span>
-            <FontAwesomeIcon v-else :icon="icon" class="shrink-0 text-[13px]" fixed-width aria-hidden="true" />
-            <span class="min-w-0 flex-1 truncate">{{ label }}</span>
+            <span v-else class="relative shrink-0 text-[13px]">
+                <FontAwesomeIcon :icon="icon" fixed-width aria-hidden="true" />
+                <StaffPresenceDot class="absolute -bottom-0.5 -right-0.5" ring="ring-[var(--desk-sidebar)]" :user-id="userId" />
+            </span>
+            <span class="flex min-w-0 flex-1 items-center gap-x-1"><span class="truncate">{{ label }}</span><StaffStatusEmoji class="text-xs" :user-id="userId" /></span>
             <span v-if="team?.region" class="shrink-0 rounded-sm bg-[var(--desk-chip-strong)] px-[3px] text-[9px] font-bold leading-[13px]">{{ team.region }}</span>
             <span v-if="workspace" class="shrink-0 rounded-sm bg-amber-400 px-[3px] text-[9px] font-bold leading-[13px] text-black" v-tooltip="ctrans(':workspace Slack (Bali)', { workspace })" :aria-label="ctrans(':workspace Slack (Bali)', { workspace })">B</span>
             <span v-if="swatch" class="h-2.5 w-2.5 shrink-0 rounded-full ring-1 ring-white/40" :style="{ backgroundColor: swatch }" v-tooltip="ctrans('Wallpaper colour of this chat')" />

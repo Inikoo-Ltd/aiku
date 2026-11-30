@@ -46,6 +46,7 @@ import { isInSlackStream, reloadSlack, useSlackLive, useSlackLiveMany, type Slac
 library.add(faSlack, faArchive, faCaretDown, faCheckDouble, faColumns, faComments, faEdit, faFilter, faHashtag, faKeyboard, faLock, faSearch, faTimes, faUser, faUsers, faTasks, faChevronLeft, faStarSolid)
 
 interface SlackChannelListItem {
+    other_user_id?: number | null
     id: number
     slack_id: string
     name: string | null
@@ -705,6 +706,7 @@ onUnmounted(() => {
                             :swatch="listSwatch(conversation)"
                             :avatar="conversationAvatar(conversation)"
                             :group-size="conversation.type === 'group' ? conversation.participants.length - 1 : undefined"
+                            :user-id="conversation.type === 'dm' ? conversation.participants.find((participant) => participant.id !== myId)?.id : null"
                             :unread="conversation.unread_count"
                             :is-active="selectedUlid === conversation.ulid"
                             is-starred
@@ -725,6 +727,7 @@ onUnmounted(() => {
                             :label="channel.name ?? ''"
                             :workspace="channel.workspace"
                             :href="route('grp.chat.staff.direct.slack.show', channel.id)"
+                            :user-id="channel.other_user_id"
                             icon="fab fa-slack"
                             :unread="unreadOf(channel.id)"
                             :is-active="isSelectedChannel(channel.id)"
@@ -748,6 +751,7 @@ onUnmounted(() => {
                             :swatch="listSwatch(conversation)"
                             :avatar="conversationAvatar(conversation)"
                             :group-size="conversation.type === 'group' ? conversation.participants.length - 1 : undefined"
+                            :user-id="conversation.type === 'dm' ? conversation.participants.find((participant) => participant.id !== myId)?.id : null"
                             :unread="conversation.unread_count"
                             :is-active="selectedUlid === conversation.ulid"
                             :is-starred="false"
@@ -897,6 +901,7 @@ onUnmounted(() => {
                             :swatch="listSwatch(conversation)"
                             :avatar="conversationAvatar(conversation)"
                             :group-size="conversation.type === 'group' ? conversation.participants.length - 1 : undefined"
+                            :user-id="conversation.type === 'dm' ? conversation.participants.find((participant) => participant.id !== myId)?.id : null"
                             :unread="conversation.unread_count"
                             :is-active="selectedUlid === conversation.ulid"
                             @select="selectConversation(conversation.ulid)" />
@@ -947,6 +952,7 @@ onUnmounted(() => {
                         :swatch="listSwatch(conversation)"
                         :avatar="conversationAvatar(conversation)"
                         :group-size="conversation.type === 'group' ? conversation.participants.length - 1 : undefined"
+                        :user-id="conversation.type === 'dm' ? conversation.participants.find((participant) => participant.id !== myId)?.id : null"
                         :unread="conversation.unread_count"
                         :is-active="selectedUlid === conversation.ulid"
                         @select="selectConversation(conversation.ulid)" />

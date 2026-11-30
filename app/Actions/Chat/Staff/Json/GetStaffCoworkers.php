@@ -8,6 +8,7 @@
 
 namespace App\Actions\Chat\Staff\Json;
 
+use App\Actions\Chat\Staff\Presence\StaffPresence;
 use App\Models\Chat\ChatPhoneCall;
 use App\Models\SysAdmin\User;
 use App\Models\Tasks\StaffTask;
@@ -151,7 +152,7 @@ class GetStaffCoworkers
         // The rail's minute refresh only needs who is online or on the telephone: the full rows
         // (avatars in every size) were 280 KB per tab per minute.
         if ($request->boolean('presence')) {
-            return ['data' => $this->presenceOf($rows)];
+            return ['data' => $this->presenceOf($me->group_id, $rows), 'me' => StaffPresence::mine($me)];
         }
 
         if (in_array($modelType = $request->validated('model_type'), StaffTask::PEOPLE_SCOPED_MODELS, true)) {
@@ -162,7 +163,7 @@ class GetStaffCoworkers
         $myOrgIds = $this->organisationIdsByUser([$me->id])[$me->id] ?? [];
         $teamIds  = DB::table('user_has_team_members')->where('user_id', $me->id)->pluck('member_user_id')->all();
 
-        $presence = collect($this->presenceOf($rows))->keyBy('id');
+        $presence = collect($this->presenceOf($me->group_id, $rows))->keyBy('id');
 
         $data = collect($rows)
             ->map(fn (array $row) => $row + [
@@ -172,18 +173,16 @@ class GetStaffCoworkers
             ->sortBy([['in_team', 'desc'], ['is_close', 'desc'], ['name', 'asc']])
             ->values();
 
-        return ['data' => $data->all()];
+        return ['data' => $data->all(), 'me' => StaffPresence::mine($me)];
     }
 
     /**
      * @param array<int, array{id: int}> $rows
-     * @return array<int, array{id: int, last_active_at: int|null, on_call: bool, on_call_since: string|null}>
+     * @return array<int, array{id: int, last_active_at: int|null, slack_active: bool, status: array|null, quiet_until: string|null, leave_until: string|null, on_call: bool, on_call_since: string|null}>
      */
-    protected function presenceOf(array $rows): array
+    protected function presenceOf(int $groupId, array $rows): array
     {
-        $lastActive = $rows === []
-            ? []
-            : Cache::many(array_map(fn (array $row) => 'staff-last-active:'.$row['id'], $rows));
+        $presence = StaffPresence::of($groupId, array_column($rows, 'id'));
 
         // Read outside the cached rows on purpose: somebody picking up the telephone has to show
         // within seconds, which is the whole reason a colleague looks at this list.
@@ -191,7 +190,7 @@ class GetStaffCoworkers
 
         return array_map(fn (array $row) => [
             'id'             => $row['id'],
-            'last_active_at' => $lastActive['staff-last-active:'.$row['id']] ?? null,
+            ...$presence[$row['id']],
             'on_call'        => $onCall->has($row['id']),
             'on_call_since'  => $onCall->get($row['id'])?->toIso8601String(),
         ], $rows);

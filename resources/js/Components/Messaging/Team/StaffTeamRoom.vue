@@ -5,6 +5,8 @@
   -->
 
 <script setup lang="ts">
+import StaffPresenceDot from "@/Components/Messaging/StaffPresenceDot.vue"
+import StaffStatusEmoji from "@/Components/Messaging/StaffStatusEmoji.vue"
 import { computed, nextTick, ref, watch } from "vue"
 import axios from "axios"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
@@ -341,7 +343,9 @@ const iconOf = (item: SharedItem) => item.kind === "link" ? "fal fa-link" : item
                                     <Image v-if="member.avatar" :src="member.avatar" :alt="member.name" image-cover />
                                     <span v-else class="flex h-full items-center justify-center text-[10px] text-gray-600">{{ member.name[0] }}</span>
                                 </span>
+                                <StaffPresenceDot :user-id="member.id" />
                                 <span class="truncate text-gray-800">{{ member.name }}</span>
+                                <StaffStatusEmoji :user-id="member.id" />
                             </span>
                         </StaffProfileTrigger>
                     </div>

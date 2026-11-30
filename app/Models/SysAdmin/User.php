@@ -8,6 +8,7 @@
 
 namespace App\Models\SysAdmin;
 
+use App\Actions\Chat\Staff\Presence\StaffPresence;
 use App\Audits\Redactors\PasswordRedactor;
 use App\Enums\SysAdmin\Organisation\OrganisationTypeEnum;
 use App\Enums\SysAdmin\Authorisation\GroupPermissionsEnum;
@@ -321,14 +322,17 @@ class User extends Authenticatable implements HasMedia, Auditable, PasskeyUser
     }
 
     /**
-     * Focus mode, chosen next to the search for 30 minutes to 8 hours: nothing pops up, rings,
+     * Focus mode, chosen next to the search, or the person's daily quiet hours: nothing pops up, rings,
      * emails, pushes or messages them on Slack until it ends; the bell and task list still fill.
      */
     public function isFocusing(): bool
     {
-        $until = Arr::get($this->settings, 'focus_until');
+        return $this->quietUntil() !== null;
+    }
 
-        return $until && now()->lt($until);
+    public function quietUntil(): ?\Carbon\CarbonInterface
+    {
+        return StaffPresence::quietUntil($this->settings, Arr::get($this->settings, 'quiet_hours') ? $this->timezone_name : 'UTC');
     }
 
     /**

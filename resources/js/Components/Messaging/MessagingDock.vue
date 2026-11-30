@@ -5,6 +5,9 @@
   -->
 
 <script setup lang="ts">
+import StaffPresenceDot from "@/Components/Messaging/StaffPresenceDot.vue"
+import StaffStatusEmoji from "@/Components/Messaging/StaffStatusEmoji.vue"
+import { reachOf, rememberStaffPresence } from "@/Composables/useStaffPresence"
 import DeskIcon from "@/Components/Messaging/DeskIcon.vue"
 import { computed, inject, onMounted, onUnmounted, ref, watch } from "vue"
 import { layoutStructure } from "@/Composables/useLayoutStructure"
@@ -16,7 +19,6 @@ import { faComments, faSearch, faUser, faChevronLeft, faTimes, faEye, faEyeSlash
 import { faEye as faEyeSolid } from "@fas"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import Image from "@/Common/Components/Image.vue"
-import { useLiveUsers } from "@/Stores/active-users"
 import { useStaffMessaging, bubblesStorageKey, isAlerting, isWorkThread, isHiddenChat, type StaffConversation, type StaffCoworker } from "@/Stores/staff-messaging"
 import { useTruncate } from "@/Composables/useTruncate"
 import StaffConversationPreview from "@/Components/Messaging/StaffConversationPreview.vue"
@@ -93,6 +95,7 @@ let searchTimeout: ReturnType<typeof setTimeout> | null = null
 const fetchCoworkers = async (q: string) => {
     const { data } = await axios.get(route("grp.chat.staff.coworkers.index"), { params: q ? { q } : {} })
     coworkers.value = data.data
+    rememberStaffPresence(coworkers.value)
 }
 
 // The coworker list only shows in the phone sheet, so it is fetched when the sheet opens, not on every page load.
@@ -106,8 +109,8 @@ watch(search, (value) => {
 })
 
 const sortedCoworkers = computed(() => {
-    const online = coworkers.value.filter((c) => !!useLiveUsers().liveUsers[c.id])
-    const offline = coworkers.value.filter((c) => !useLiveUsers().liveUsers[c.id])
+    const online = coworkers.value.filter((c) => isCoworkerOnline(c.id))
+    const offline = coworkers.value.filter((c) => !isCoworkerOnline(c.id))
     const closeOnly = coworkers.value.filter((c) => c.is_close)
     const list = search.value ? [...online, ...offline] : [...online.filter((c) => c.is_close), ...offline.filter((c) => c.is_close), ...online.filter((c) => !c.is_close), ...offline.filter((c) => !c.is_close)]
     return list
@@ -115,7 +118,7 @@ const sortedCoworkers = computed(() => {
 
 const visibleCoworkers = computed(() => (showAllCoworkers.value ? sortedCoworkers.value : sortedCoworkers.value.slice(0, 8)))
 
-const isCoworkerOnline = (id: number) => !!useLiveUsers().liveUsers[id]
+const isCoworkerOnline = (id: number) => reachOf(id) !== "offline"
 
 const lastMessagePreview = (text: string | null) => (text ? useTruncate(text, 40) : "")
 
@@ -150,7 +153,6 @@ const myId = computed(() => usePage().props?.auth?.user?.id)
 const others = (conversation: any) => (conversation?.participants ?? []).filter((p: any) => p.id !== myId.value)
 const otherName = (conversation: any) => conversation?.name || others(conversation).map((p: any) => p.name).join(", ")
 const otherAvatar = (conversation: any) => others(conversation)[0]?.avatar ?? null
-const otherOnline = (conversation: any) => isCoworkerOnline(others(conversation)[0]?.id)
 
 const unreadOf = (ulid: string) => store.conversationByUlid(ulid)?.unread_count ?? 0
 const isQuietUnread = (ulid: string) => unreadOf(ulid) > 0 && !isAlerting(store.conversationByUlid(ulid))
@@ -377,7 +379,7 @@ onUnmounted(() => {
                         <div class="relative h-10 w-10 rounded-full overflow-hidden bg-gray-200 shrink-0">
                             <Image v-if="otherAvatar(conversation)" :src="otherAvatar(conversation)" :alt="otherName(conversation)" image-cover />
                             <FontAwesomeIcon v-else icon="fal fa-user" class="flex items-center justify-center h-full text-gray-500" fixed-width aria-hidden="true" />
-                            <span v-if="conversation.type === 'dm'" class="absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full ring-1 ring-white" :class="otherOnline(conversation) ? 'bg-green-500' : 'bg-gray-400'" />
+                            <StaffPresenceDot v-if="conversation.type === 'dm'" class="absolute bottom-0 right-0" size="h-2.5 w-2.5" :user-id="others(conversation)[0]?.id" />
                         </div>
                         <div class="flex-1 min-w-0">
                             <div class="flex items-center gap-1.5">
@@ -401,9 +403,10 @@ onUnmounted(() => {
                         <div class="relative h-10 w-10 rounded-full overflow-hidden bg-gray-200 shrink-0">
                             <Image v-if="coworker.avatar" :src="coworker.avatar" :alt="coworker.name" image-cover />
                             <FontAwesomeIcon v-else icon="fal fa-user" class="flex items-center justify-center h-full text-gray-500" fixed-width aria-hidden="true" />
-                            <span class="absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full ring-1 ring-white" :class="isCoworkerOnline(coworker.id) ? 'bg-green-500' : 'bg-gray-400'" />
+                            <StaffPresenceDot class="absolute bottom-0 right-0" size="h-2.5 w-2.5" :user-id="coworker.id" />
                         </div>
                         <div class="text-base truncate">{{ coworker.name }}</div>
+                        <StaffStatusEmoji :user-id="coworker.id" />
                     </button>
                     <button v-if="!showAllCoworkers && sortedCoworkers.length > 8" class="w-full text-left px-4 py-3 text-sm text-[--app-accent-strong]" @click="showAllCoworkers = true">{{ ctrans('Show more') }}</button>
                 </div>

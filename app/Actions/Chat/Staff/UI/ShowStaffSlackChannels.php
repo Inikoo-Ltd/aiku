@@ -26,6 +26,7 @@ use App\Models\Chat\SlackMessage;
 use App\Models\Chat\SlackUser;
 use App\Models\Chat\VerbaQuestion;
 use App\Actions\Tasks\GetAikuAssistant;
+use App\Http\Resources\Chat\StaffConversationResource;
 use App\Models\SysAdmin\Group;
 use App\Models\SysAdmin\User;
 use Illuminate\Database\Eloquent\Builder;
@@ -145,6 +146,8 @@ class ShowStaffSlackChannels extends OrgAction
             $reads += GetSlackChannelUnreadCounts::make()->handle($user, $unseen);
         }
 
+        $otherUserIds = $direct ? array_flip(StaffConversationResource::slackDirectMap($user)) : [];
+
         return $channels
             ->sortBy([['last_message_at', 'desc'], ['name', 'asc']])
             ->map(fn (SlackChannel $channel) => [
@@ -154,6 +157,7 @@ class ShowStaffSlackChannels extends OrgAction
                 'topic'           => ($channel->data['topic']['value'] ?? null) ?: ($channel->data['purpose']['value'] ?? null) ?: null,
                 'is_archived'     => $channel->is_archived,
                 'workspace'       => $channel->slack_team_id ? SlackWorkspace::forTeam($channel->slack_team_id)?->name : null,
+                'other_user_id'   => $otherUserIds[$channel->id] ?? null,
                 'in_list'         => !$public || (bool) $channel->in_list,
                 'last_message_at' => $channel->last_message_at ? Carbon::parse($channel->last_message_at)->toIso8601String() : null,
                 'unread_count'    => $reads[$channel->id]['count'] ?? 0,
@@ -321,6 +325,7 @@ class ShowStaffSlackChannels extends OrgAction
                     'name'         => $channelName,
                     'slack_name'   => $slackChannel->getRawOriginal('name'),
                     'is_direct'    => (bool) $slackChannel->direct_type,
+                    'other_user_id' => $slackChannel->direct_type === 'im' ? SlackUser::whereIn('slack_id', $slackChannel->members()->select('slack_user_id'))->whereNotIn('slack_id', SlackChannel::linkedSlackIds($request->user()))->whereNotNull('user_id')->value('user_id') : null,
                     'topic'        => ($slackChannel->data['topic']['value'] ?? null) ?: null,
                     'purpose'      => ($slackChannel->data['purpose']['value'] ?? null) ?: null,
                     'is_archived'  => $slackChannel->is_archived,

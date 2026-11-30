@@ -5,6 +5,10 @@
   -->
 
 <script setup lang="ts">
+import StaffPresenceDot from "@/Components/Messaging/StaffPresenceDot.vue"
+import StaffStatusEmoji from "@/Components/Messaging/StaffStatusEmoji.vue"
+import StaffOutsideHoursNotice from "@/Components/Messaging/StaffOutsideHoursNotice.vue"
+import { presenceLabel, reachOf, statusOf } from "@/Composables/useStaffPresence"
 import { computed, defineAsyncComponent, nextTick, onMounted, onUnmounted, reactive, ref, watch } from "vue"
 import { usePage, router, Link } from "@inertiajs/vue3"
 import { ctrans } from "@/Composables/useTrans"
@@ -19,7 +23,6 @@ import MessageRecordDialogs from "@/Components/Messaging/Records/MessageRecordDi
 import { linkReferences } from "@/Components/Messaging/Records/messageRecords"
 import FilesAndLinksPanel, { type SharedItem } from "@/Components/Messaging/FilesAndLinksPanel.vue"
 import TicketUserAvatar from "@/Components/Tickets/TicketUserAvatar.vue"
-import { useLiveUsers } from "@/Stores/active-users"
 import { callEntryText as callEntryTextFor, deliveredAtOf, tickStateOf, useStaffMessaging, type StaffConversation, type StaffConversationTask, type StaffMessage, type StaffParticipant } from "@/Stores/staff-messaging"
 import { useFormatTime } from "@/Composables/useFormatTime"
 import { formatWhatsappMarkup } from "@/Composables/useWhatsappMarkup"
@@ -186,19 +189,18 @@ const shortSenderName = (name: string) => {
     const [firstName, ...otherNames] = name.trim().split(/\s+/)
     return otherNames.length ? `${firstName} ${otherNames.map((part) => `${part.charAt(0).toUpperCase()}.`).join("")}` : firstName
 }
-const isOnline = computed(() =>
-    participants.value.some((p) => p.id !== myId.value && !!useLiveUsers().liveUsers[p.id])
-)
+const otherUserId = computed(() => props.conversation.type === "dm" ? otherParticipants.value[0]?.id ?? null : null)
+const isOnline = computed(() => otherParticipants.value.some((p) => reachOf(p.id) !== "offline"))
 
 const otherParticipants = computed(() => participants.value.filter((p) => p.id !== myId.value))
 const displayName = computed(() => props.conversation.name || otherParticipants.value.map((p) => p.name).join(", "))
 const displayAvatar = computed(() => otherParticipants.value[0]?.avatar ?? null)
 const lastSeenAt = computed(() => props.conversation.type === "dm" && otherParticipants.value[0]?.last_seen_at ? otherParticipants.value[0].last_seen_at : null)
 
-const ACTIVE_WINDOW_MS = 15 * 60 * 1000
 const now = ref(Date.now())
 let nowInterval: ReturnType<typeof setInterval> | null = null
-const isIdle = computed(() => isOnline.value && !!lastSeenAt.value && now.value - new Date(lastSeenAt.value).getTime() >= ACTIVE_WINDOW_MS)
+
+const otherStatus = computed(() => statusOf(otherUserId.value))
 
 const freshTaskInfo = ref<StaffConversationTask | null>(null)
 const taskInfo = computed(() => freshTaskInfo.value ?? props.conversation.task ?? null)
@@ -824,7 +826,7 @@ const onReactionPick = (emoji: string) => {
                     <Image v-if="displayAvatar" :src="displayAvatar" :alt="displayName" image-cover />
                     <span v-else class="flex items-center justify-center h-full text-xs" :class="fullScreen ? 'text-gray-600' : 'text-[var(--chat-text)]'">{{ displayName?.[0] }}</span>
                 </div>
-                <span class="absolute bottom-0 right-0 z-[1] h-2 w-2 rounded-full ring-1" :class="[fullScreen ? 'ring-white' : 'ring-[var(--chat-bg)]', !isOnline ? (fullScreen ? 'bg-gray-400' : 'bg-[var(--chat-muted)]') : isIdle ? (fullScreen ? 'bg-yellow-400' : 'bg-[var(--chat-yellow)]') : (fullScreen ? 'bg-green-500' : 'bg-[var(--chat-green)]')]" />
+                <StaffPresenceDot class="absolute bottom-0 right-0 z-[1]" :ring="fullScreen ? 'ring-white' : 'ring-[var(--chat-bg)]'" :user-id="otherUserId" />
             </div>
             <div class="flex-1 min-w-0">
                 <button v-if="isDesk && conversation.team && !isVerbaPhone" type="button" class="block max-w-full truncate text-left text-sm font-medium text-[var(--vx-head-text,#111827)] hover:underline" v-tooltip="ctrans('Open the team room')" @click="emit('openRoom', false)">{{ displayName }}</button>
@@ -836,8 +838,9 @@ const onReactionPick = (emoji: string) => {
                 <div v-if="!isVerbaPhone || !conversation.team && (conversation.type === 'dm' || conversation.context_url)" class="text-xs h-4" :class="fullScreen ? (isDesk ? 'text-[var(--vx-head-muted,#6b7280)]' : 'text-gray-500') : 'text-[var(--chat-muted)]'">
                     <span v-if="isDesk && conversation.team">{{ ctrans("V·Team") }} · <button type="button" class="hover:underline" v-tooltip="ctrans('Everyone with the team\'s job positions is in. Nobody joins, is invited or leaves by hand.')" @click="emit('openRoom', true)">{{ conversation.participants.length === 1 ? ctrans("1 member") : ctrans(":count members", { count: String(conversation.participants.length) }) }}</button></span>
                     <span v-else-if="conversation.team" v-tooltip="ctrans('Everyone with the team\'s job positions is in. Nobody joins, is invited or leaves by hand.')">{{ ctrans("V·Team · :count members", { count: conversation.participants.length }) }}</span>
+                    <span v-else-if="otherStatus" class="block truncate">{{ otherStatus.emoji }} {{ otherStatus.label }}</span>
                     <span v-else-if="lastSeenAt && !isOnline">{{ ctrans('Last seen') }} {{ formatDistanceToNow(new Date(lastSeenAt), { addSuffix: true }) }}</span>
-                    <span v-else-if="conversation.type === 'dm' && isOnline">{{ isIdle ? ctrans('Idle') : ctrans('Active') }}</span>
+                    <span v-else-if="otherUserId && isOnline">{{ presenceLabel(otherUserId) }}</span>
                     <span v-else-if="conversation.context_url" class="flex min-w-0 items-center gap-1.5">
                         <a :href="conversation.context_url" class="truncate" :class="fullScreen ? (isDesk ? 'text-[var(--vx-head-accent,var(--app-accent-strong))] hover:underline' : 'text-[--app-accent-strong] hover:underline') : 'text-[var(--chat-accent)] hover:underline'">{{ conversation.context_label }}</a>
                         <span v-if="taskInfo?.status_label" class="inline-flex shrink-0 items-center gap-0.5 whitespace-nowrap">
@@ -1103,7 +1106,10 @@ const onReactionPick = (emoji: string) => {
             </div>
             <div v-else-if="isDesk" class="w-9 shrink-0" :class="onRight(message) ? 'ml-2' : 'mr-2'">
                 <StaffProfileTrigger v-if="startsRun(messageIndex)" :user-id="message.user_id">
-                    <TicketUserAvatar :name="message.user_name" :avatar="senderAvatar(message)" size="lg" square />
+                    <span class="relative inline-flex">
+                        <TicketUserAvatar :name="message.user_name" :avatar="senderAvatar(message)" size="lg" square />
+                        <StaffPresenceDot class="absolute -bottom-0.5 -right-0.5" :user-id="message.user_id" />
+                    </span>
                 </StaffProfileTrigger>
                 <span v-else class="block pt-0.5 text-xs leading-5 text-[#616061] opacity-0 group-hover:opacity-100" :class="onRight(message) ? 'text-left' : 'text-right'">{{ useFormatTime(message.created_at, { formatTime: 'HH:mm' }) }}</span>
             </div>
@@ -1124,6 +1130,7 @@ const onReactionPick = (emoji: string) => {
                     <StaffProfileTrigger :user-id="message.user_id">
                         <span class="font-black text-[#1d1c1d] hover:underline">{{ message.user_name }}</span>
                     </StaffProfileTrigger>
+                    <StaffStatusEmoji :user-id="message.user_id" />
                     <span class="text-xs text-[#616061] hover:underline" v-tooltip="useFormatTime(message.created_at, { formatTime: 'hm' })">{{ useFormatTime(message.created_at, { formatTime: 'HH:mm' }) }}</span>
                     <template v-if="isMine(message)">
                         <FontAwesomeIcon v-if="lastOfRun(messageIndex).client_status === 'sending'" v-tooltip="ctrans('Sending')" icon="fal fa-check" class="self-center text-xxs text-gray-400" fixed-width :aria-label="ctrans('Sending')" />
@@ -1355,6 +1362,7 @@ const onReactionPick = (emoji: string) => {
 
         <!-- Composer -->
         <div v-else v-show="activeTab === 'messages'" class="verba-composer border-t px-2 pt-2 shrink-0" :class="isDesk ? 'border-[color:var(--vx-head-line,#e5e7eb)] bg-[var(--vx-head-bg,#f9fafb)]' : 'border-gray-200'" :style="fullScreen ? { paddingBottom: 'env(safe-area-inset-bottom)' } : {}">
+            <StaffOutsideHoursNotice v-if="otherUserId" :user-id="otherUserId" :name="displayName" />
             <div v-if="parentMessage" class="flex items-center justify-between px-2 py-1 mb-1 rounded text-xs" :class="isDesk ? 'bg-[var(--vx-heat-0,#f3f4f6)] text-[color:var(--vx-head-text,#4b5563)]' : 'bg-gray-100 text-gray-600'">
                 <span class="truncate">{{ ctrans('Replying to') }}: {{ parentMessage.body }}</span>
                 <button class="ml-2 shrink-0" @click="clearReply">

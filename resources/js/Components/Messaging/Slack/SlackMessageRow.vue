@@ -5,6 +5,8 @@
   -->
 
 <script setup lang="ts">
+import StaffPresenceDot from "@/Components/Messaging/StaffPresenceDot.vue"
+import StaffStatusEmoji from "@/Components/Messaging/StaffStatusEmoji.vue"
 import { computed, nextTick, ref, watch } from "vue"
 import axios from "axios"
 import { router, usePage } from "@inertiajs/vue3"
@@ -338,7 +340,10 @@ const confirmDelete = async () => {
                 <FontAwesomeIcon icon="fal fa-comment-dots" fixed-width aria-hidden="true" />
             </span>
             <StaffProfileTrigger v-else-if="!continues" :user-id="shown.author.is_bot ? null : shown.author.user_id">
-                <TicketUserAvatar :name="shown.author.name" :avatar="shown.author.avatar" size="lg" square />
+                <span class="relative inline-flex">
+                    <TicketUserAvatar :name="shown.author.name" :avatar="shown.author.avatar" size="lg" square />
+                    <StaffPresenceDot v-if="!shown.author.is_bot" class="absolute -bottom-0.5 -right-0.5" :user-id="shown.author.user_id" />
+                </span>
             </StaffProfileTrigger>
             <span v-else class="block pt-0.5 text-xs leading-5 text-[#616061] opacity-0 group-hover:opacity-100" :class="onRight ? 'text-left' : 'text-right'">{{ time(shown.sent_at) }}</span>
         </div>
@@ -361,6 +366,7 @@ const confirmDelete = async () => {
                     <StaffProfileTrigger :user-id="shown.author.is_bot ? null : shown.author.user_id">
                         <span class="font-black" :class="[shown.author.name ? 'text-[#1d1c1d]' : 'italic text-[#616061]', shown.author.user_id && !shown.author.is_bot && 'hover:underline']">{{ authorName(shown) }}</span>
                     </StaffProfileTrigger>
+                    <StaffStatusEmoji v-if="!shown.author.is_bot" :user-id="shown.author.user_id" />
                     <span v-if="shown.author.is_bot" class="inline-flex items-center gap-0.5 rounded bg-gray-200 px-1 text-xxs font-medium uppercase text-gray-600">
                         <FontAwesomeIcon icon="fal fa-robot" fixed-width aria-hidden="true" />{{ ctrans("Bot") }}
                     </span>

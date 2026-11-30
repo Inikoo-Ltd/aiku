@@ -5,6 +5,8 @@
  * Copyright (c) 2026, Raul A Perusquia Flores
  */
 
+import StaffPresenceDot from "@/Components/Messaging/StaffPresenceDot.vue"
+import StaffStatusEmoji from "@/Components/Messaging/StaffStatusEmoji.vue"
 import { computed, nextTick, onMounted, ref } from "vue"
 import { Link, router, usePage } from "@inertiajs/vue3"
 import axios from "axios"
@@ -42,6 +44,7 @@ type VerbaTab = "desks" | "groups" | "directs"
 
 
 interface Person {
+    user_id?: number
     conversation_ulid: string
     name: string
     avatar: object | null
@@ -299,8 +302,8 @@ const createMeetingLink = async () => {
                     <ul class="mt-2 divide-y divide-gray-100">
                         <li v-for="person in coworkers" :key="person.id">
                             <button type="button" class="flex w-full items-center gap-x-3 rounded px-2 py-2 text-left text-sm hover:bg-gray-50" @click="callCoworker(person.id)">
-                                <span class="h-7 w-7 shrink-0 overflow-hidden rounded-full bg-gray-100"><Image v-if="person.avatar" :src="person.avatar" :alt="person.name" image-cover /></span>
-                                <span class="flex-1 truncate">{{ person.name }}</span>
+                                <span class="relative shrink-0"><span class="block h-7 w-7 overflow-hidden rounded-full bg-gray-100"><Image v-if="person.avatar" :src="person.avatar" :alt="person.name" image-cover /></span><StaffPresenceDot class="absolute bottom-0 right-0" :user-id="person.id" /></span>
+                                <span class="flex-1 truncate">{{ person.name }} <StaffStatusEmoji :user-id="person.id" /></span>
                                 <FontAwesomeIcon :icon="pickKind === 'video' ? 'fal fa-video' : 'fal fa-phone'" class="text-gray-400" fixed-width aria-hidden="true" />
                             </button>
                         </li>
@@ -443,8 +446,8 @@ const createMeetingLink = async () => {
                             <p v-if="!peopleFound.length" class="py-2 text-sm text-gray-400">{{ ctrans("Nobody found") }}</p>
                             <div v-for="person in peopleFound" :key="'found-' + person.id" class="-mx-2 flex items-center gap-2 rounded-lg px-2 py-1.5 hover:bg-gray-50">
                                 <button type="button" class="flex min-w-0 flex-1 items-center gap-3 text-left" :title="ctrans('Message :name', { name: person.name })" @click="messageCoworker(person.id)">
-                                    <span class="h-8 w-8 shrink-0 overflow-hidden rounded-full bg-gray-100"><Image v-if="person.avatar" :src="person.avatar" :alt="person.name" image-cover /></span>
-                                    <span class="truncate text-sm font-medium text-gray-800">{{ person.name }}</span>
+                                    <span class="relative shrink-0"><span class="block h-8 w-8 overflow-hidden rounded-full bg-gray-100"><Image v-if="person.avatar" :src="person.avatar" :alt="person.name" image-cover /></span><StaffPresenceDot class="absolute bottom-0 right-0" :user-id="person.id" /></span>
+                                    <span class="truncate text-sm font-medium text-gray-800">{{ person.name }} <StaffStatusEmoji :user-id="person.id" /></span>
                                 </button>
                                 <button type="button" class="grid h-7 w-7 shrink-0 place-items-center rounded-md text-gray-400 hover:bg-white hover:text-[var(--app-accent)] hover:ring-1 hover:ring-gray-200" :title="ctrans('Message :name', { name: person.name })" @click="messageCoworker(person.id)">
                                     <FontAwesomeIcon icon="fal fa-comment-dots" fixed-width aria-hidden="true" />
@@ -468,8 +471,8 @@ const createMeetingLink = async () => {
                                         <h3 class="mb-1 mt-3 text-xs font-medium text-gray-500">{{ group.title }}</h3>
                                         <div v-for="person in group.list" :key="group.key + person.conversation_ulid" class="-mx-2 flex items-center gap-3 rounded-lg px-2 py-1.5 hover:bg-gray-50">
                                             <Link :href="route('grp.chat.staff.show', person.conversation_ulid)" class="flex min-w-0 flex-1 items-center gap-3">
-                                                <span class="h-8 w-8 shrink-0 overflow-hidden rounded-full bg-gray-100"><Image v-if="person.avatar" :src="person.avatar" :alt="person.name" image-cover /></span>
-                                                <span class="truncate text-sm font-medium text-gray-800">{{ person.name }}</span>
+                                                <span class="relative shrink-0"><span class="block h-8 w-8 overflow-hidden rounded-full bg-gray-100"><Image v-if="person.avatar" :src="person.avatar" :alt="person.name" image-cover /></span><StaffPresenceDot class="absolute bottom-0 right-0" :user-id="person.user_id" /></span>
+                                                <span class="truncate text-sm font-medium text-gray-800">{{ person.name }} <StaffStatusEmoji :user-id="person.user_id" /></span>
                                             </Link>
                                             <button type="button" class="grid h-7 w-7 shrink-0 place-items-center rounded-md text-gray-400 hover:bg-white hover:text-[var(--app-accent)] hover:ring-1 hover:ring-gray-200" :title="ctrans('Call :name', { name: person.name })" @click="call(person, 'voice')">
                                                 <FontAwesomeIcon icon="fal fa-phone" fixed-width aria-hidden="true" />

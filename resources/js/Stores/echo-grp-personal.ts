@@ -15,6 +15,7 @@ import { useStaffCalls, type StaffCall } from "@/Stores/staff-calls"
 import { ctrans } from "@/Composables/useTrans"
 import { alertOnce, alertWayIsOn, chosenAlertSound, showAssignedPopup, showTicketPopup, type AlertSoundKind } from "@/Composables/useNotificationSound"
 import { openChatPane } from "@/Composables/useChatPane"
+import { applyMyPresence, type MyPresence } from "@/Composables/useFocusMode"
 import { trimRailNotifications } from "@/Composables/useRailNotifications"
 
 const ticketAlertSpokenLines = (): Record<string, string> => ({ raised: ctrans('New ticket'), answered: ctrans('Ticket answered'), qa: ctrans('Ticket QA') })
@@ -130,6 +131,7 @@ export const useEchoGrpPersonal = defineStore("echo-grp-personal", {
                 layout.dispatching_production_count = eventData.dispatching_production_count ?? 0
                 layout.crm_waiting_count = eventData.crm_waiting_count
             })
+            .listen('.my-presence', (mine: MyPresence) => applyMyPresence(mine))
             .listen('.task-badges-update', (eventData: { task_badges: TaskBadges }) => {
                 useLayoutStore().task_badges = eventData.task_badges
             })

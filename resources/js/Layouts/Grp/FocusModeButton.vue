@@ -6,7 +6,9 @@ import { library } from "@fortawesome/fontawesome-svg-core"
 import { faMoon } from "@fal"
 import { faMoon as fasMoon } from "@fas"
 import { ctrans } from "@/Composables/useTrans"
-import { FOCUS_MINUTES, focusUntil, isFocusOn, setFocus } from "@/Composables/useFocusMode"
+import { FOCUS_MINUTES, UNTIL_TURNED_OFF, focusUntil, isFocusOn, isQuietAt, isUntilTurnedOff, quietHours, setFocus } from "@/Composables/useFocusMode"
+import { isStatusDialogOpen } from "@/Composables/useStaffStatus"
+import StaffStatusDialog from "@/Components/Messaging/StaffStatusDialog.vue"
 
 library.add(faMoon, fasMoon)
 
@@ -21,8 +23,13 @@ onMounted(() => {
 })
 onUnmounted(() => clearInterval(ticker))
 
-const isOn = computed(() => !!focusUntil.value && Date.parse(focusUntil.value) > now.value)
-const endsAt = computed(() => (focusUntil.value ? new Date(focusUntil.value).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : ""))
+const hasFocus = computed(() => !!focusUntil.value && Date.parse(focusUntil.value) > now.value)
+const isOn = computed(() => isQuietAt(now.value))
+const endsAt = computed(() => {
+    if (!hasFocus.value) return isOn.value ? quietHours.value?.to ?? "" : ""
+    return isUntilTurnedOff(focusUntil.value) ? "" : new Date(focusUntil.value!).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
+})
+const onLabel = computed(() => (endsAt.value ? ctrans("Do not disturb until :time", { time: endsAt.value }) : ctrans("Do not disturb")))
 
 const durationLabel = (minutes: number) =>
     minutes < 60 ? ctrans(":minutes minutes", { minutes: String(minutes) }) : ctrans(":hours h", { hours: String(minutes / 60) })
@@ -33,16 +40,19 @@ const choose = async (minutes: number) => {
         await setFocus(minutes)
         now.value = Date.now()
     } catch {
-        errorMessage.value = ctrans("Focus mode could not be changed")
+        errorMessage.value = ctrans("Do not disturb could not be changed")
     }
 }
 
 const items = computed(() => [
     {
-        label: isOn.value ? ctrans("Focus until :time", { time: endsAt.value }) : ctrans("Focus: no pop-ups, sounds, Slack or phone alerts"),
+        label: isOn.value ? onLabel.value : ctrans("Do not disturb: no pop-ups, sounds, Slack or phone alerts"),
         items: [
             ...FOCUS_MINUTES.map((minutes) => ({ label: durationLabel(minutes), command: () => choose(minutes) })),
-            ...(isOn.value ? [{ label: ctrans("Turn off focus"), command: () => choose(0) }] : []),
+            { label: ctrans("Until I turn it off"), command: () => choose(UNTIL_TURNED_OFF) },
+            ...(hasFocus.value ? [{ label: ctrans("Turn off"), command: () => choose(0) }] : []),
+            { separator: true },
+            { label: ctrans("Set a status or quiet hours"), command: () => (isStatusDialogOpen.value = true) },
         ],
     },
 ])
@@ -54,14 +64,15 @@ const items = computed(() => [
             type="button"
             class="h-7 flex items-center gap-x-1.5 rounded-md px-2 text-xs ring-1 focus:outline-none focus:ring-2 focus:ring-[var(--app-accent)]"
             :class="isOn ? 'ring-[var(--app-accent-muted)] bg-[var(--app-accent-soft)] text-[var(--app-accent-deep)]' : 'ring-gray-300 text-gray-500 hover:bg-gray-200'"
-            :title="errorMessage || (isOn ? ctrans('Focus until :time', { time: endsAt }) : ctrans('Focus mode'))"
+            :title="errorMessage || (isOn ? onLabel : ctrans('Status and do not disturb'))"
             aria-haspopup="true"
             @click="(event) => menu.toggle(event)">
             <FontAwesomeIcon :icon="isOn ? 'fas fa-moon' : 'fal fa-moon'" fixed-width aria-hidden="true" />
             <span v-if="isOn" class="whitespace-nowrap">{{ endsAt }}</span>
-            <span v-else class="sr-only">{{ ctrans("Focus mode") }}</span>
+            <span v-else class="sr-only">{{ ctrans("Status and do not disturb") }}</span>
         </button>
         <Menu ref="menu" :model="items" popup />
+        <StaffStatusDialog />
         <p v-if="errorMessage" class="absolute right-0 top-full mt-1 whitespace-nowrap text-xs text-red-600">{{ errorMessage }}</p>
     </div>
 </template>

@@ -5,6 +5,7 @@
   -->
 
 <script setup lang="ts">
+import StaffPresenceDot from "@/Components/Messaging/StaffPresenceDot.vue"
 import { computed, onMounted, ref } from "vue"
 import axios from "axios"
 import { ctrans } from "@/Composables/useTrans"
@@ -13,7 +14,6 @@ import { faTimes, faPlus, faUser } from "@fal"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import Image from "@/Common/Components/Image.vue"
 import Modal from "@/Components/Utils/Modal.vue"
-import { useLiveUsers } from "@/Stores/active-users"
 import type { StaffCoworker } from "@/Stores/staff-messaging"
 
 library.add(faTimes, faPlus, faUser)
@@ -32,8 +32,6 @@ const searchInput = ref<HTMLInputElement | null>(null)
 const coworkers = ref<StaffCoworker[]>([])
 const teamMembers = ref<StaffCoworker[]>([])
 let searchTimeout: ReturnType<typeof setTimeout> | null = null
-
-const isOnline = (id: number) => !!useLiveUsers().liveUsers[id]
 
 const fetchCoworkers = async (q: string) => {
     const { data } = await axios.get(route("grp.chat.staff.coworkers.index"), { params: q ? { q } : {} })
@@ -90,7 +88,7 @@ onMounted(() => {
                 <div class="relative h-6 w-6 rounded-full overflow-hidden bg-gray-100 shrink-0">
                     <Image v-if="coworker.avatar" :src="coworker.avatar" :alt="coworker.name" image-cover />
                     <FontAwesomeIcon v-else icon="fal fa-user" class="flex items-center justify-center h-full text-gray-400" fixed-width aria-hidden="true" />
-                    <span class="absolute bottom-0 right-0 h-2 w-2 rounded-full ring-1 ring-white" :class="isOnline(coworker.id) ? 'bg-green-500' : 'bg-gray-400'" />
+                    <StaffPresenceDot class="absolute bottom-0 right-0" :user-id="coworker.id" />
                 </div>
                 <span class="flex-1 text-sm truncate text-gray-900">{{ coworker.name }}</span>
                 <button class="text-gray-400 hover:text-red-500 shrink-0" @click="toggleTeam(coworker)" v-tooltip="ctrans('Remove from my team')">
@@ -106,7 +104,7 @@ onMounted(() => {
                 <div class="relative h-6 w-6 rounded-full overflow-hidden bg-gray-100 shrink-0">
                     <Image v-if="coworker.avatar" :src="coworker.avatar" :alt="coworker.name" image-cover />
                     <FontAwesomeIcon v-else icon="fal fa-user" class="flex items-center justify-center h-full text-gray-400" fixed-width aria-hidden="true" />
-                    <span class="absolute bottom-0 right-0 h-2 w-2 rounded-full ring-1 ring-white" :class="isOnline(coworker.id) ? 'bg-green-500' : 'bg-gray-400'" />
+                    <StaffPresenceDot class="absolute bottom-0 right-0" :user-id="coworker.id" />
                 </div>
                 <span class="flex-1 text-sm truncate text-gray-900">{{ coworker.name }}</span>
                 <button class="text-gray-400 hover:text-indigo-600 shrink-0" @click="toggleTeam(coworker)" v-tooltip="ctrans('Add to my team')">
