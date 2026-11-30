@@ -7,7 +7,7 @@ struct SystemSyncQueueView: View {
     private let store = SystemSyncStore.shared
 
     var body: some View {
-        AppScreen(title: "Offline & sync", kicker: "Profile") {
+        AppScreen(title: "Offline & sync", kicker: "Profile", showsFooter: offline.isOnline && offline.waitingCount > 0) {
             banner
             if offline.needsYouCount > 0 {
                 InlineAlert(
@@ -52,12 +52,10 @@ struct SystemSyncQueueView: View {
             }
             HelperText("Line-level work (picks, packs, put-away, return puts, moves and counts) is saved on the phone while offline and checked by Aiku when it syncs. Status changes need a connection.")
         } footer: {
-            if offline.isOnline && offline.waitingCount > 0 {
-                AikuButton("Sync now", icon: .sync, isLoading: offline.isSyncing) {
-                    offline.syncNow(.manual)
-                }
-                .accessibilityIdentifier("system.syncNow")
+            AikuButton("Sync now", icon: .sync, isLoading: offline.isSyncing) {
+                offline.syncNow(.manual)
             }
+            .accessibilityIdentifier("system.syncNow")
         }
         .task {
             await store.load()

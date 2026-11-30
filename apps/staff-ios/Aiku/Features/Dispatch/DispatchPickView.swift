@@ -48,7 +48,9 @@ struct DispatchPickView: View {
         let target = canScan ? store.scanTarget : nil
         return AppScreen(
             title: "Pick by location",
-            kicker: [item.reference, item.stateTitle, PickingSessionFormat.pickedProgress(item.pickingPercentage)].joined(separator: PickingSessionFormat.separator)) {
+            kicker: [item.reference, item.stateTitle, PickingSessionFormat.pickedProgress(item.pickingPercentage)].joined(separator: PickingSessionFormat.separator),
+            showsFooter: store.nextPick != nil
+        ) {
             if let problem = store.loadError {
                 DispatchLoadProblem(title: "Couldn’t refresh this picking session", problem: problem) { await store.load() }
             }
@@ -99,9 +101,7 @@ struct DispatchPickView: View {
                 ? "Each scan picks 1 for the next delivery note that needs it, or tap a delivery note to pick by hand. When every line is handled, the session moves to Picking finished; if a line is waiting it moves to Waiting."
                 : "Tap a delivery note to pick its line by hand. When every line is handled, the session moves to Picking finished; if a line is waiting it moves to Waiting.")
         } footer: {
-            if store.nextPick != nil {
-                AikuButton("Next location", icon: .chevronRight, kind: .tertiary, action: store.nextLocation)
-            }
+            AikuButton("Next location", icon: .chevronRight, kind: .tertiary, action: store.nextLocation)
         }
         .screenRefreshable { await store.load() }
         .fullScreenCover(isPresented: $isScanning) {

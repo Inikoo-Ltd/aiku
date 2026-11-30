@@ -174,4 +174,35 @@ struct OvertimeTests {
         #expect(response.overtimeRequests.first?.rejectedAt == nil)
         #expect(response.typeOptions == [.init(value: 1, label: "Overtime")])
     }
+
+    @Test("Signing out forgets the overtime, and an answer still on its way is dropped")
+    func signingOutForgetsTheOvertime() async {
+        let held = HeldAnswer()
+        let answers = service(requests: [overtime(1, status: "pending", date: "2026-11-03")])
+        let loaded = store(answers)
+        var slow = answers
+        slow.list = {
+            await held.hold()
+            return try await answers.list()
+        }
+        let loading = store(slow)
+
+        await loaded.load()
+        #expect(loaded.hasLoaded)
+        loaded.reset()
+        let load = Task { await loading.load() }
+        await held.requested()
+        loading.reset()
+        await held.release()
+        await load.value
+
+        for store in [loaded, loading] {
+            #expect(!store.hasLoaded)
+            #expect(store.requests.isEmpty)
+            #expect(store.typeOptions.isEmpty)
+            #expect(store.loadError == nil)
+        }
+        await loaded.load()
+        #expect(loaded.requests.map(\.id) == [1])
+    }
 }

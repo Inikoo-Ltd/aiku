@@ -13,12 +13,10 @@ struct StaffChatView: View {
     }
 
     var body: some View {
-        AppScreen(title: "Ask CRM", kicker: kicker, scrolls: false) {
+        AppScreen(title: "Ask CRM", kicker: kicker, showsFooter: store.conversation != nil, scrolls: false) {
             StaffChatTranscript(store: store)
         } footer: {
-            if store.conversation != nil {
-                composer
-            }
+            composer
         }
         .task(id: scenePhase == .active) {
             guard scenePhase == .active else { return }

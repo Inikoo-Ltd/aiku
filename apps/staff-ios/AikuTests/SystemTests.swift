@@ -87,6 +87,19 @@ struct SystemTests {
         #expect(store.operation(41)?.currentState == "resolved")
     }
 
+    @Test("The footer shows only what can still be done, and nothing once the action is settled")
+    func footerFollowsWhatCanStillBeDone() throws {
+        let open = try Self.entry(Self.refusedPick)
+        let settled = try Self.entry(#"{"operation_id": 41, "status": "partly_applied", "state": "resolved", "operation": "pick", "resolutions": ["put_back"]}"#)
+        let applied = try Self.entry(#"{"operation_id": 41, "status": "applied", "operation": "pick", "can_rollback": true}"#)
+        let openWithoutResolutions = try Self.entry(#"{"operation_id": 41, "status": "refused", "operation": "pick"}"#)
+
+        #expect(ConflictDetails.footer(open) == .resolutions([.putBack, .done]))
+        #expect(ConflictDetails.footer(settled) == nil)
+        #expect(ConflictDetails.footer(applied) == .rollback)
+        #expect(ConflictDetails.footer(openWithoutResolutions) == nil)
+    }
+
     @Test("A resolution the operation does not offer is not sent")
     func unofferedResolutionIsIgnored() async throws {
         let store = Self.store(open: [try Self.entry(Self.refusedPick)])

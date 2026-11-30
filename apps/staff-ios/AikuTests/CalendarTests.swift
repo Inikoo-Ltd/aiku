@@ -189,4 +189,41 @@ struct CalendarTests {
         #expect(await calls.months == ["2026-11", "2026-12", "2026-11"])
         #expect(await calls.ranges == ["2026-11-01…2026-11-11", "2026-11-01…2026-11-11"])
     }
+
+    @Test("Signing out forgets the calendar, and an answer still on its way is dropped")
+    func signingOutForgetsTheCalendar() async throws {
+        let held = HeldAnswer()
+        let answers = try service(calls: CalendarCalls())
+        let loaded = CalendarStore(service: answers, today: { "2026-11-11" })
+        var slow = answers
+        slow.calendar = { month in
+            await held.hold()
+            return try await answers.calendar(month)
+        }
+        let loading = CalendarStore(service: slow, today: { "2026-11-11" })
+
+        await loaded.load()
+        await loaded.showNextMonth()
+        #expect(loaded.hasLoaded)
+        loaded.reset()
+        let load = Task { await loading.load() }
+        await held.requested()
+        loading.reset()
+        await held.release()
+        await load.value
+
+        for store in [loaded, loading] {
+            #expect(!store.hasLoaded)
+            #expect(!store.isLoading)
+            #expect(store.isShowingCurrentMonth)
+            #expect(store.selectedDate == "2026-11-11")
+            #expect(store.leaves.isEmpty)
+            #expect(store.timesheets.isEmpty)
+            #expect(store.holidays.isEmpty)
+            #expect(store.holidayRanges.isEmpty)
+            #expect(store.holidayYear == nil)
+            #expect(store.loadedMonth == nil)
+            #expect(store.loadError == nil)
+        }
+    }
 }

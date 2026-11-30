@@ -82,11 +82,15 @@ final class OfflineNotifications: NSObject, UNUserNotificationCenterDelegate, @u
         UNUserNotificationCenter.current().add(request) { _ in }
     }
 
-    func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
-        guard response.notification.request.identifier == Self.needsYouIdentifier else { return }
-        await MainActor.run {
-            OfflineWork.shared.openConflictsFromNotification()
+    func userNotificationCenter(
+        _ center: UNUserNotificationCenter,
+        didReceive response: UNNotificationResponse,
+        withCompletionHandler completionHandler: @escaping () -> Void
+    ) {
+        if response.notification.request.identifier == Self.needsYouIdentifier {
+            Task { @MainActor in OfflineWork.shared.openConflictsFromNotification() }
         }
+        completionHandler()
     }
 
     func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification) async -> UNNotificationPresentationOptions {

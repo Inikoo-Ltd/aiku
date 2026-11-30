@@ -31,7 +31,19 @@ struct ConflictItemSummary: Equatable, Sendable {
     }
 }
 
+enum ConflictFooter: Equatable, Sendable {
+    case resolutions([OfflineResolution])
+    case rollback
+}
+
 enum ConflictDetails {
+    static func footer(_ entry: OfflineOperationEntry) -> ConflictFooter? {
+        if entry.isOpen, !entry.allowedResolutions.isEmpty {
+            return .resolutions(entry.allowedResolutions)
+        }
+        return entry.canRollback ? .rollback : nil
+    }
+
     static func differences(_ entry: OfflineOperationEntry) -> [ConflictDifference] {
         let rows = entry.countedRows
         guard !rows.isEmpty else {

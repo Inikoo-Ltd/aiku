@@ -80,7 +80,7 @@ enum WarehouseDashboardText {
         L10n.format("Dispatching backlog · %@ in the warehouse", goodsOut.inWarehouse.grouped)
     }
 
-    static let goodsInSubtitle = "Incoming hub"
+    static var goodsInSubtitle: String { L10n.text("Incoming hub") }
 
     static func inventorySubtitle(_ inventory: MobileWarehouseDashboard.Inventory) -> String {
         let count = inventory.numberCurrentOrgStocks

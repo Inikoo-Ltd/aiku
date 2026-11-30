@@ -161,7 +161,11 @@ struct GoodsOutRemoteAddShipmentView: View {
 
     private func screen(_ note: GoodsOutDeliveryNote) -> some View {
         let chosen = list.flatMap(selected)
-        return AppScreen(title: "Add shipment", kicker: L10n.format("Delivery note %@ · %@", note.reference, note.remote?.stateLabel ?? note.state.title)) {
+        return AppScreen(
+            title: "Add shipment",
+            kicker: L10n.format("Delivery note %@ · %@", note.reference, note.remote?.stateLabel ?? note.state.title),
+            showsFooter: chosen != nil || !note.allows(.addShipment)
+        ) {
             GoodsOutStateStepper(state: note.state)
             Card {
                 ListRow("Delivery address", subtitle: note.addressText ?? "No delivery address", icon: .locations)

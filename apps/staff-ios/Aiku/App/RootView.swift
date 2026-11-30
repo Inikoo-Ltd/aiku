@@ -68,6 +68,10 @@ struct RootView: View {
             if !isSignedIn {
                 OfflineWork.shared.signedOut()
                 session.forgetProfile()
+                ClockingStore.shared.reset()
+                LeaveStore.shared.reset()
+                OvertimeStore.shared.reset()
+                CalendarStore.shared.reset()
                 ScreenCache.shared.clear()
             }
         }
