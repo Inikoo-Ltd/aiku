@@ -10,7 +10,7 @@ import { computed, reactive, ref, watch } from "vue"
 import { router } from "@inertiajs/vue3"
 import axios from "axios"
 import Dialog from "primevue/dialog"
-import InputNumber from "primevue/inputnumber"
+import InputNumber, { type InputNumberInputEvent } from "primevue/inputnumber"
 import Checkbox from "primevue/checkbox"
 import Textarea from "primevue/textarea"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
@@ -36,20 +36,27 @@ interface LastCostChange {
     since: string | null
 }
 
-interface PriceRequest {
+interface PriceRequestLine {
     id: number
     organisation: string
-    purchase_order: { reference: string; state: string; url: string }
+    purchase_order: { reference: string; url: string }
+    previous_unit_cost: number
+    note: string | null
+    can_answer: boolean
+    can_change_price: boolean
+}
+
+interface PriceRequest {
+    id: number
+    lines: PriceRequestLine[]
+    open_purchase_order_lines: OpenPurchaseOrderLine[]
     agent: string | null
     supplier: string | null
     code: string
     units_per_carton: number
-    quantity_ordered: number
     currency: string | null
-    unit_cost: number
     asked_unit_cost: number
-    previous_unit_cost: number | null
-    note: string | null
+    previous_unit_cost: number
     asked_by: string | null
     asked_at: string | null
     last_cost_change: LastCostChange | null
@@ -130,6 +137,13 @@ interface PriceRequestData {
     image: object | null
     requests: PriceRequest[]
     supplier_price_changes: SupplierPriceChange[]
+    earlier_accepted_price: {
+        organisation: string
+        purchase_order: string
+        currency: string | null
+        unit_cost: number
+        answered_at: string | null
+    } | null
     new_price: NewPrice | null
     master_products: MasterProduct[]
     can_edit_master_prices: boolean
@@ -161,6 +175,7 @@ const supplierRejectFeedback = reactive<Record<number, string>>({})
 const decidingSupplierChange = ref<{ id: number; decision: SupplierDecision } | null>(null)
 const supplierChangeErrors = reactive<Record<number, string | null>>({})
 const updateOpenPurchaseOrders = reactive<Record<number, boolean>>({})
+const updateOpenPurchaseOrdersOfRequest = reactive<Record<number, boolean>>({})
 
 interface AcceptedPrice {
     currency: string | null
@@ -321,7 +336,8 @@ async function fetchData(): Promise<void> {
             alsoSaveSellingPrices[`supplier-${change.id}`] ??= true
         }
         for (const request of data.value?.requests ?? []) {
-            alsoSaveSellingPrices[`agent-${request.id}`] ??= true
+            alsoSaveSellingPrices[sellingPricesKey(request)] ??= !repeatsAcceptedIncrease(request) && !hasDifferentOldPrices(request)
+            updateOpenPurchaseOrdersOfRequest[request.id] ??= true
         }
         for (const request of data.value?.requests ?? []) {
             updateSupplierCost[request.id] ??= request.can_update_supplier_cost
@@ -366,13 +382,52 @@ const unitCost = (currency: string | null, amount: number | null): string => loc
 
 const money = (currency: string, amount: number | null): string => (amount === null ? "—" : String(locale.currencyFormat(currency, amount)))
 
-function changePercent(request: PriceRequest): number | null {
-    const before = request.previous_unit_cost ?? request.unit_cost
+function changePercent(request: PriceRequest, before: number = request.previous_unit_cost): number | null {
     if (!before) {
         return null
     }
 
     return Math.round((request.asked_unit_cost / before - 1) * 1000) / 10
+}
+
+function hasDifferentOldPrices(request: PriceRequest): boolean {
+    return request.lines.some((line) => line.previous_unit_cost !== request.previous_unit_cost)
+}
+
+/** A request starting from the price accepted earlier is a further increase; from an older price it repeats that one. */
+function repeatsAcceptedIncrease(request: PriceRequest): boolean {
+    const earlier = data.value?.earlier_accepted_price
+
+    return !!earlier && (earlier.currency !== request.currency || request.lines.some((line) => line.previous_unit_cost !== earlier.unit_cost))
+}
+
+function sellingPricesKey(request: PriceRequest): string {
+    return `agent-${request.id}${repeatsAcceptedIncrease(request) ? "-again" : ""}`
+}
+
+function lineHint(line: PriceRequestLine): string | null {
+    if (!line.can_answer) {
+        return ctrans("You can not answer for :organisation: it needs procurement edit rights there", { organisation: line.organisation })
+    }
+
+    return line.can_change_price ? null : ctrans("Already shipped, it can only keep its old price")
+}
+
+function answeredLines(request: PriceRequest, answerValue: Answer): PriceRequestLine[] {
+    return request.lines.filter((line) => line.can_answer && (answerValue === "rejected" || line.can_change_price))
+}
+
+function answerLabel(request: PriceRequest, answerValue: Answer): string {
+    const count = answeredLines(request, answerValue).length
+    if (answerValue === "accepted") {
+        return count > 1 ? ctrans("Accept on :count orders", { count }) : ctrans("Accept")
+    }
+
+    if (answerValue === "adjusted") {
+        return count > 1 ? ctrans("Save price on :count orders", { count }) : ctrans("Save price")
+    }
+
+    return count > 1 ? ctrans("Reject, keep old price on :count orders", { count }) : ctrans("Reject, keep old price")
 }
 
 function openAdjust(request: PriceRequest): void {
@@ -390,6 +445,8 @@ function answer(request: PriceRequest, answerValue: Answer): void {
         return
     }
 
+    const saveKey = sellingPricesKey(request)
+    const isRepeatedIncrease = repeatsAcceptedIncrease(request)
     answering.value = { id: request.id, answer: answerValue }
     requestErrors[request.id] = null
 
@@ -398,6 +455,8 @@ function answer(request: PriceRequest, answerValue: Answer): void {
         {
             answer: answerValue,
             update_supplier_cost: answerValue !== "rejected" && !!updateSupplierCost[request.id],
+            also_answer_transaction_ids: answeredLines(request, answerValue).map((line) => line.id).filter((id) => id !== request.id),
+            update_open_purchase_orders: answerValue === "accepted" && request.open_purchase_order_lines.length > 0 && !!updateOpenPurchaseOrdersOfRequest[request.id],
             ...(answerValue === "adjusted" ? { unit_cost: adjustedCosts[request.id] } : {}),
         },
         {
@@ -407,10 +466,11 @@ function answer(request: PriceRequest, answerValue: Answer): void {
             onSuccess: () => {
                 adjustingId.value = null
                 answeredHere.value = true
-                const oldCost = request.previous_unit_cost ?? request.unit_cost
+                const oldCost = request.previous_unit_cost
                 const newCost = answerValue === "adjusted" ? adjustedCosts[request.id] : request.asked_unit_cost
-                if (answerValue !== "rejected" && newCost && oldCost && newCost !== oldCost) {
-                    acceptAndMaybeSave({ currency: request.currency, old: oldCost, new: newCost }, `agent-${request.id}`)
+                const changesSellingPrices = !isRepeatedIncrease || alsoSaveSellingPrices[saveKey]
+                if (answerValue !== "rejected" && newCost && oldCost && newCost !== oldCost && changesSellingPrices) {
+                    acceptAndMaybeSave({ currency: request.currency, old: oldCost, new: newCost }, saveKey)
                 } else {
                     fetchData()
                 }
@@ -752,11 +812,6 @@ function saveMaster(masterProduct: MasterProduct): Promise<boolean> {
 
                 <div v-for="request in data.requests" :key="request.id" class="space-y-2 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2">
                     <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1 text-xs text-gray-600">
-                        <span class="rounded bg-white px-1.5 py-0.5 font-semibold text-gray-700">{{ request.organisation }}</span>
-                        <a :href="request.purchase_order.url" target="_blank" class="flex items-center gap-1 whitespace-nowrap font-medium text-[var(--app-accent)] hover:underline">
-                            {{ request.purchase_order.reference }}
-                            <FontAwesomeIcon :icon="faExternalLink" class="text-[10px]" aria-hidden="true" />
-                        </a>
                         <span class="whitespace-nowrap font-medium text-gray-800">{{ request.code }}</span>
                         <span v-if="request.supplier">{{ request.supplier }}</span>
                         <span v-if="request.agent" class="text-gray-500">{{ ctrans("via :agent", { agent: request.agent }) }}</span>
@@ -768,9 +823,11 @@ function saveMaster(masterProduct: MasterProduct): Promise<boolean> {
 
                     <div class="flex flex-wrap items-baseline gap-x-3 tabular-nums text-amber-900">
                         <span>
-                            {{ ctrans("The supplier asks :new per unit, was :old", { new: unitCost(request.currency, request.asked_unit_cost), old: unitCost(request.currency, request.previous_unit_cost ?? request.unit_cost) }) }}
+                            {{ hasDifferentOldPrices(request)
+                                ? ctrans("The supplier asks :new per unit", { new: unitCost(request.currency, request.asked_unit_cost) })
+                                : ctrans("The supplier asks :new per unit, was :old", { new: unitCost(request.currency, request.asked_unit_cost), old: unitCost(request.currency, request.previous_unit_cost) }) }}
                         </span>
-                        <span v-if="changePercent(request) !== null" class="font-semibold" :class="(changePercent(request) as number) > 0 ? 'text-red-600' : 'text-green-700'">
+                        <span v-if="!hasDifferentOldPrices(request) && changePercent(request) !== null" class="font-semibold" :class="(changePercent(request) as number) > 0 ? 'text-red-600' : 'text-green-700'">
                             {{ (changePercent(request) as number) > 0 ? "+" : "" }}{{ changePercent(request) }}%
                         </span>
                         <span v-if="request.units_per_carton > 1" class="text-xs text-gray-500">
@@ -783,9 +840,46 @@ function saveMaster(masterProduct: MasterProduct): Promise<boolean> {
                             {{ (lastCostChangePercent(request.last_cost_change) as number) > 0 ? "+" : "" }}{{ lastCostChangePercent(request.last_cost_change) }}%
                         </span>
                     </p>
-                    <p v-if="request.note" class="text-xs italic text-gray-600">{{ request.note }}</p>
+                    <ul class="space-y-0.5 text-xs text-gray-600">
+                        <li v-for="line in request.lines" :key="line.id" class="flex flex-wrap items-baseline gap-x-2 tabular-nums">
+                            <span class="rounded bg-white px-1.5 py-0.5 font-semibold text-gray-700">{{ line.organisation }}</span>
+                            <a :href="line.purchase_order.url" target="_blank" class="flex items-center gap-1 whitespace-nowrap font-medium text-[var(--app-accent)] hover:underline">
+                                {{ line.purchase_order.reference }}
+                                <FontAwesomeIcon :icon="faExternalLink" class="text-[10px]" aria-hidden="true" />
+                            </a>
+                            <template v-if="hasDifferentOldPrices(request)">
+                                <span>{{ ctrans("was :old", { old: unitCost(request.currency, line.previous_unit_cost) }) }}</span>
+                                <span v-if="changePercent(request, line.previous_unit_cost) !== null" class="font-semibold" :class="(changePercent(request, line.previous_unit_cost) as number) > 0 ? 'text-red-600' : 'text-green-700'">
+                                    {{ (changePercent(request, line.previous_unit_cost) as number) > 0 ? "+" : "" }}{{ changePercent(request, line.previous_unit_cost) }}%
+                                </span>
+                            </template>
+                            <span v-if="line.note" class="italic">{{ line.note }}</span>
+                            <span v-if="lineHint(line)" class="text-gray-500">{{ lineHint(line) }}</span>
+                        </li>
+                    </ul>
 
                     <template v-if="request.answer_route">
+                        <div v-if="request.open_purchase_order_lines.length" class="space-y-1">
+                            <label class="flex w-fit cursor-pointer items-center gap-2 text-xs text-gray-700">
+                                <Checkbox v-model="updateOpenPurchaseOrdersOfRequest[request.id]" binary size="small" />
+                                {{ request.open_purchase_order_lines.length === 1 ? ctrans("Also use the new price on 1 open purchase order") : ctrans("Also use the new price on :count open purchase orders", { count: request.open_purchase_order_lines.length }) }}
+                                <FontAwesomeIcon
+                                    v-tooltip="ctrans('On accept, these draft and submitted orders take the new price too, so the agent does not need to ask again for each one. Agreed orders keep the price agreed with the supplier.')"
+                                    :icon="faInfoCircle"
+                                    class="cursor-help text-gray-400"
+                                    fixed-width
+                                    aria-hidden="true"
+                                />
+                            </label>
+                            <ul class="space-y-0.5 pl-6 text-xs text-gray-600">
+                                <li v-for="line in request.open_purchase_order_lines" :key="line.id" class="flex flex-wrap items-baseline gap-x-2 tabular-nums">
+                                    <span class="rounded bg-white px-1.5 py-0.5 font-semibold text-gray-700">{{ line.organisation }}</span>
+                                    <a :href="line.url" target="_blank" class="whitespace-nowrap font-medium text-[var(--app-accent)] hover:underline">{{ line.reference }}</a>
+                                    <span>{{ ctrans(":old → :new", { old: unitCost(request.currency, line.unit_cost), new: unitCost(request.currency, request.asked_unit_cost) }) }}</span>
+                                </li>
+                            </ul>
+                        </div>
+
                         <label v-if="request.can_update_supplier_cost" class="flex w-fit cursor-pointer items-center gap-2 text-xs text-gray-700">
                             <Checkbox v-model="updateSupplierCost[request.id]" binary size="small" />
                             {{ ctrans("Also save the new price as the supplier product cost") }}
@@ -805,7 +899,7 @@ function saveMaster(masterProduct: MasterProduct): Promise<boolean> {
                                 </li>
                             </ul>
                             <label class="flex w-fit cursor-pointer items-center gap-2 text-xs text-gray-700">
-                                <Checkbox v-model="alsoSaveSellingPrices[`agent-${request.id}`]" binary size="small" />
+                                <Checkbox v-model="alsoSaveSellingPrices[sellingPricesKey(request)]" binary size="small" />
                                 {{ ctrans("Also save these selling prices when I accept") }}
                                 <FontAwesomeIcon
                                     v-tooltip="ctrans('Each price keeps the product\'s current margin: price × cost at the new price ÷ current cost. A bundle moves only by this SKU\'s share of its cost. Unticked, the prices are only filled in below for you to check and save. The RRPs stay as they are.')"
@@ -815,15 +909,25 @@ function saveMaster(masterProduct: MasterProduct): Promise<boolean> {
                                     aria-hidden="true"
                                 />
                             </label>
+                            <p v-if="data.earlier_accepted_price && repeatsAcceptedIncrease(request)" class="text-xs text-orange-800">
+                                {{ ctrans("A new price of :price was already accepted for :organisation (:reference). Tick this only if the selling prices were not raised then.", {
+                                    price: unitCost(data.earlier_accepted_price.currency, data.earlier_accepted_price.unit_cost),
+                                    organisation: data.earlier_accepted_price.organisation,
+                                    reference: data.earlier_accepted_price.purchase_order,
+                                }) }}
+                            </p>
+                            <p v-else-if="hasDifferentOldPrices(request)" class="text-xs text-orange-800">
+                                {{ ctrans("The orders had different old prices: these selling prices follow :reference, check them before saving.", { reference: request.lines[0].purchase_order.reference }) }}
+                            </p>
                         </div>
 
                         <div class="flex flex-wrap items-center gap-1.5">
-                            <Button type="tertiary" size="xs" :label="ctrans('Accept')" :loading="isAnswering(request, 'accepted')" :disabled="!!answering" @click="answer(request, 'accepted')">
+                            <Button type="tertiary" size="xs" :label="answerLabel(request, 'accepted')" :loading="isAnswering(request, 'accepted')" :disabled="!!answering" @click="answer(request, 'accepted')">
                                 <template #icon>
                                     <FontAwesomeIcon :icon="faCheck" class="text-green-600" fixed-width aria-hidden="true" />
                                 </template>
                             </Button>
-                            <Button type="tertiary" size="xs" :label="ctrans('Reject, keep old price')" :loading="isAnswering(request, 'rejected')" :disabled="!!answering" @click="answer(request, 'rejected')">
+                            <Button type="tertiary" size="xs" :label="answerLabel(request, 'rejected')" :loading="isAnswering(request, 'rejected')" :disabled="!!answering" @click="answer(request, 'rejected')">
                                 <template #icon>
                                     <FontAwesomeIcon :icon="faTimes" class="text-red-500" fixed-width aria-hidden="true" />
                                 </template>
@@ -838,21 +942,20 @@ function saveMaster(masterProduct: MasterProduct): Promise<boolean> {
                         <div v-if="adjustingId === request.id" class="flex flex-wrap items-end gap-2">
                             <label class="space-y-1">
                                 <span class="block text-xs text-gray-500">{{ ctrans("Your price per unit") }} <span class="text-red-500">*</span></span>
-                                <InputNumber v-model="adjustedCosts[request.id]" @input="(event) => (adjustedCosts[request.id] = event.value as number)" :min="0" v-bind="locale.unitCostInputOptions(request.currency)" :class="fieldFocusClass" size="small" />
+                                <InputNumber v-model="adjustedCosts[request.id]" @input="(event: InputNumberInputEvent) => (adjustedCosts[request.id] = typeof event.value === 'number' ? event.value : null)" :min="0" v-bind="locale.unitCostInputOptions(request.currency)" :class="fieldFocusClass" size="small" />
                             </label>
                             <Button type="tertiary" size="xs" :label="ctrans('Cancel')" @click="adjustingId = null">
                                 <template #icon>
                                     <FontAwesomeIcon :icon="faTimes" class="text-red-500" fixed-width aria-hidden="true" />
                                 </template>
                             </Button>
-                            <Button type="tertiary" size="xs" :label="ctrans('Save price')" :loading="isAnswering(request, 'adjusted')" :disabled="!adjustedCosts[request.id] || !!answering" @click="answer(request, 'adjusted')">
+                            <Button type="tertiary" size="xs" :label="answerLabel(request, 'adjusted')" :loading="isAnswering(request, 'adjusted')" :disabled="!adjustedCosts[request.id] || !!answering" @click="answer(request, 'adjusted')">
                                 <template #icon>
                                     <FontAwesomeIcon :icon="faCheck" class="text-green-600" fixed-width aria-hidden="true" />
                                 </template>
                             </Button>
                         </div>
                     </template>
-                    <p v-else class="text-xs text-gray-500">{{ ctrans("You can not answer for :organisation: it needs procurement edit rights there", { organisation: request.organisation }) }}</p>
 
                     <p v-if="requestErrors[request.id]" class="text-xs text-red-600">{{ requestErrors[request.id] }}</p>
                 </div>

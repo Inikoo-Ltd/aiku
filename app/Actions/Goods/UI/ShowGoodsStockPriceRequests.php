@@ -12,6 +12,8 @@ namespace App\Actions\Goods\UI;
 use App\Actions\Helpers\CurrencyExchange\GetCurrencyExchange;
 use App\Actions\Masters\MasterAsset\Hydrators\MasterAssetHydrateEffectiveCost;
 use App\Actions\OrgAction;
+use App\Actions\Procurement\PurchaseOrderTransaction\AnswerPurchaseOrderTransactionPriceChange;
+use App\Actions\Procurement\PurchaseOrderTransaction\AskPurchaseOrderTransactionPriceChange;
 use App\Actions\Procurement\PurchaseOrderTransaction\RepriceOpenPurchaseOrderTransactions;
 use App\Actions\SupplyChain\SupplierSubmission\DecideSupplierSubmission;
 use App\Enums\Masters\MasterAsset\MasterAssetTypeEnum;
@@ -87,23 +89,26 @@ class ShowGoodsStockPriceRequests extends OrgAction
     }
 
     /**
-     * @return array<int, int> pending lines by group stock id
+     * The same price asked for the same supplier product on several orders is one request, as in the dialog.
+     *
+     * @return array<int, int> pending requests by group stock id
      */
     public static function tallyByStock(int $groupId): array
     {
         return self::pendingQuery()
             ->join('org_stocks', 'org_stocks.id', 'purchase_order_transactions.org_stock_id')
+            ->join('purchase_orders', 'purchase_orders.id', 'purchase_order_transactions.purchase_order_id')
             ->where('purchase_order_transactions.group_id', $groupId)
             ->whereNotNull('org_stocks.stock_id')
             ->groupBy('org_stocks.stock_id')
-            ->select('org_stocks.stock_id', DB::raw('count(*) as pending_lines'))
-            ->pluck('pending_lines', 'stock_id')
+            ->select('org_stocks.stock_id', DB::raw('count(distinct (coalesce(purchase_order_transactions.supplier_product_id, -purchase_order_transactions.id), purchase_order_transactions.price_query_unit_cost, coalesce(purchase_order_transactions.currency_id, purchase_orders.currency_id))) as pending_requests'))
+            ->pluck('pending_requests', 'stock_id')
             ->map(fn ($count) => (int) $count)
             ->all();
     }
 
     /**
-     * @return array{code: string, name: ?string, image: ?array, requests: array, supplier_price_changes: array, new_price: ?array, master_products: array, can_edit_master_prices: bool}
+     * @return array{code: string, name: ?string, image: ?array, requests: array, supplier_price_changes: array, earlier_accepted_price: ?array, new_price: ?array, master_products: array, can_edit_master_prices: bool}
      */
     /**
      * A price ratio given here is the change just accepted in the dialog (new cost ÷ old cost): the margins and the
@@ -121,6 +126,7 @@ class ShowGoodsStockPriceRequests extends OrgAction
             'image'                  => ($stock->image_id ? $stock : $stock->tradeUnits()->first())?->imageSources(160, 160),
             'requests'               => $this->requests($stock, $user, $masterAssets),
             'supplier_price_changes' => $this->supplierPriceChanges($stock, $user, $masterAssets),
+            'earlier_accepted_price' => $this->earlierAcceptedPrice($stock),
             'new_price'              => $newPriceLine ? $this->newPrice($newPriceLine) : null,
             'master_products'        => $this->masterProducts($masterAssets, $stock, $priceRatio),
             'can_edit_master_prices' => $user->authTo('masters.edit'),
@@ -145,6 +151,34 @@ class ShowGoodsStockPriceRequests extends OrgAction
             ->orderByDesc('id')
             ->get()
             ->first(fn (PurchaseOrderTransaction $transaction) => $this->priceRatio($transaction) !== null);
+    }
+
+    /**
+     * The last new price accepted for this stock on goods not yet received. The selling prices may already follow it,
+     * while effective_cost does not until the goods arrive, so raising them again would add the same increase twice.
+     *
+     * @return array{organisation: string, purchase_order: string, currency: ?string, unit_cost: float, answered_at: mixed}|null
+     */
+    private function earlierAcceptedPrice(Stock $stock): ?array
+    {
+        $transaction = self::openLinesQuery()
+            ->whereIn('purchase_order_transactions.price_query_state', [
+                PurchaseOrderTransactionPriceQueryStateEnum::ACCEPTED->value,
+                PurchaseOrderTransactionPriceQueryStateEnum::ADJUSTED->value,
+            ])
+            ->whereHas('orgStock', fn (Builder $query) => $query->where('stock_id', $stock->id))
+            ->with(['purchaseOrder.organisation', 'purchaseOrder.currency', 'currency'])
+            ->orderByDesc('price_query_answered_at')
+            ->orderByDesc('id')
+            ->first();
+
+        return $transaction ? [
+            'organisation'   => $transaction->purchaseOrder->organisation->code,
+            'purchase_order' => $transaction->purchaseOrder->reference,
+            'currency'       => $transaction->currencyCodeIn($transaction->purchaseOrder),
+            'unit_cost'      => $this->newUnitCost($transaction),
+            'answered_at'    => $transaction->price_query_answered_at,
+        ] : null;
     }
 
     private function newUnitCost(PurchaseOrderTransaction $transaction): float
@@ -182,7 +216,19 @@ class ShowGoodsStockPriceRequests extends OrgAction
         ];
     }
 
+    private function requestKey(PurchaseOrderTransaction $transaction): string
+    {
+        return implode('|', [
+            $transaction->supplier_product_id ?? "line-$transaction->id",
+            round((float) $transaction->price_query_unit_cost, 6),
+            $transaction->currencyCodeIn($transaction->purchaseOrder),
+        ]);
+    }
+
     /**
+     * One request per supplier product and asked price, with the order lines it was asked on. It is answered through
+     * its first line the user can answer, together with the others.
+     *
      * @param  Collection<int, MasterAsset>  $masterAssets
      */
     private function requests(Stock $stock, User $user, Collection $masterAssets): array
@@ -197,29 +243,31 @@ class ShowGoodsStockPriceRequests extends OrgAction
         $lastCostChanges = $this->lastCostChanges($transactions->pluck('supplierProduct')->filter());
 
         return $transactions
-            ->map(function (PurchaseOrderTransaction $transaction) use ($user, $canUpdateSupplierCost, $stock, $masterAssets, $lastCostChanges) {
+            ->groupBy(fn (PurchaseOrderTransaction $transaction) => $this->requestKey($transaction))
+            ->map(function (Collection $sameRequest) use ($user, $canUpdateSupplierCost, $stock, $masterAssets, $lastCostChanges) {
+                $lines = $sameRequest
+                    ->map(fn (PurchaseOrderTransaction $transaction) => $this->requestLine($transaction, $user))
+                    ->sortBy(fn (array $line) => [!$line['can_answer'], !$line['can_change_price']])
+                    ->values();
+
+                $transaction   = $sameRequest->firstWhere('id', $lines->first()['id']);
                 $purchaseOrder = $transaction->purchaseOrder;
-                $previousCost  = (float) ($transaction->price_query_previous_unit_cost ?? $transaction->unit_cost);
-                $canAnswer     = $user->authTo("procurement.$transaction->organisation_id.edit");
+                $previousCost  = $this->previousUnitCost($transaction);
+                $canAnswer     = $lines->first()['can_answer'];
 
                 return [
                     'id'                       => $transaction->id,
-                    'organisation'             => $purchaseOrder->organisation->code,
-                    'purchase_order'           => [
-                        'reference' => $purchaseOrder->reference,
-                        'state'     => $purchaseOrder->state->value,
-                        'url'       => route('grp.org.procurement.purchase_orders.show', [$purchaseOrder->organisation->slug, $purchaseOrder->slug]),
-                    ],
+                    'lines'                    => $lines->all(),
+                    'open_purchase_order_lines' => $canAnswer && AnswerPurchaseOrderTransactionPriceChange::canRepriceOpenOrders($transaction)
+                        ? $this->openPurchaseOrderLines($transaction->supplierProduct, $user, (float) $transaction->price_query_unit_cost)
+                        : [],
                     'agent'                    => $purchaseOrder->agent?->name,
                     'supplier'                 => $transaction->supplierProduct?->supplier?->name ?? $purchaseOrder->parent?->name,
                     'code'                     => $transaction->supplierProduct?->code ?? $transaction->orgStock?->code,
                     'units_per_carton'         => (float) ($transaction->supplierProduct?->units_per_carton ?: 1),
-                    'quantity_ordered'         => (float) $transaction->quantity_ordered,
                     'currency'                 => $transaction->currencyCodeIn($purchaseOrder),
-                    'unit_cost'                => (float) $transaction->unit_cost,
                     'asked_unit_cost'          => (float) $transaction->price_query_unit_cost,
-                    'previous_unit_cost'       => $transaction->price_query_previous_unit_cost !== null ? (float) $transaction->price_query_previous_unit_cost : null,
-                    'note'                     => $transaction->price_query_note,
+                    'previous_unit_cost'       => $previousCost,
                     'asked_by'                 => $transaction->priceQueriedBy?->contact_name ?: $transaction->priceQueriedBy?->username,
                     'asked_at'                 => $transaction->price_queried_at,
                     'last_cost_change'         => $lastCostChanges[$transaction->supplier_product_id] ?? null,
@@ -237,6 +285,27 @@ class ShowGoodsStockPriceRequests extends OrgAction
             })
             ->values()
             ->all();
+    }
+
+    /**
+     * @return array{id: int, organisation: string, purchase_order: array{reference: string, url: string}, previous_unit_cost: float, note: ?string, can_answer: bool, can_change_price: bool}
+     */
+    private function requestLine(PurchaseOrderTransaction $transaction, User $user): array
+    {
+        $purchaseOrder = $transaction->purchaseOrder;
+
+        return [
+            'id'                 => $transaction->id,
+            'organisation'       => $purchaseOrder->organisation->code,
+            'purchase_order'     => [
+                'reference' => $purchaseOrder->reference,
+                'url'       => route('grp.org.procurement.purchase_orders.show', [$purchaseOrder->organisation->slug, $purchaseOrder->slug]),
+            ],
+            'previous_unit_cost' => $this->previousUnitCost($transaction),
+            'note'               => $transaction->price_query_note,
+            'can_answer'         => $user->authTo("procurement.$transaction->organisation_id.edit"),
+            'can_change_price'   => AskPurchaseOrderTransactionPriceChange::isAskable($transaction),
+        ];
     }
 
     /**
