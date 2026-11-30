@@ -103,9 +103,63 @@ class AnswerPurchaseOrderTransactionPriceChange extends OrgAction
             ->values();
     }
 
+    /**
+     * The same question on other orders, of any organisation the user buys for: the agent asks the same price for the
+     * same product once per order, and the buyer answers them together. A shipped line can only keep its price.
+     *
+     * @return Collection<int, PurchaseOrderTransaction>
+     */
+    public static function sameQuestions(PurchaseOrderTransaction $purchaseOrderTransaction, User $user, bool $changesPrice): Collection
+    {
+        $stockId = $purchaseOrderTransaction->orgStock?->stock_id;
+        if ($purchaseOrderTransaction->supplier_product_id === null || $stockId === null) {
+            return collect();
+        }
+
+        return PurchaseOrderTransaction::query()
+            ->with(['purchaseOrder.currency', 'currency'])
+            ->whereKeyNot($purchaseOrderTransaction->id)
+            ->where('group_id', $purchaseOrderTransaction->group_id)
+            ->where('supplier_product_id', $purchaseOrderTransaction->supplier_product_id)
+            ->where('price_query_unit_cost', $purchaseOrderTransaction->price_query_unit_cost)
+            ->where('price_query_state', PurchaseOrderTransactionPriceQueryStateEnum::PENDING)
+            ->whereIn('state', [PurchaseOrderTransactionStateEnum::SUBMITTED, PurchaseOrderTransactionStateEnum::CONFIRMED])
+            ->whereHas('purchaseOrder', fn ($query) => $query->whereIn('state', PurchaseOrderStateEnum::open()))
+            ->whereHas('orgStock', fn ($query) => $query->where('stock_id', $stockId))
+            ->orderBy('id')
+            ->get()
+            ->filter(fn (PurchaseOrderTransaction $other) => $other->currencyCodeIn($other->purchaseOrder) === $purchaseOrderTransaction->currencyCodeIn($purchaseOrderTransaction->purchaseOrder)
+                && $user->authTo("procurement.$other->organisation_id.edit")
+                && (!$changesPrice || AskPurchaseOrderTransactionPriceChange::isAskable($other)))
+            ->values();
+    }
+
+    /**
+     * Whether the price asked on this line can also become the price of the product's other open order lines, which
+     * are priced in the supplier product's currency.
+     */
+    public static function canRepriceOpenOrders(PurchaseOrderTransaction $purchaseOrderTransaction): bool
+    {
+        return $purchaseOrderTransaction->supplierProduct !== null
+            && ($purchaseOrderTransaction->currency_id ?? $purchaseOrderTransaction->purchaseOrder->currency_id) === $purchaseOrderTransaction->supplierProduct->currency_id;
+    }
+
     public function afterValidator(Validator $validator, ActionRequest $request): void
     {
         $this->addAnswerErrors($validator);
+
+        $sameQuestionIds = $this->get('also_answer_transaction_ids', []);
+        if (!empty($sameQuestionIds)) {
+            $changesPrice = $this->get('answer') !== PurchaseOrderTransactionPriceQueryStateEnum::REJECTED->value;
+            if (!$request->user() || array_diff($sameQuestionIds, self::sameQuestions($this->purchaseOrderTransaction, $request->user(), $changesPrice)->pluck('id')->all())) {
+                $validator->errors()->add('also_answer_transaction_ids', __('The new price on another order is no longer waiting for your answer, reload the page'));
+            }
+        }
+
+        if ($this->get('update_open_purchase_orders')
+            && ($this->get('answer') !== PurchaseOrderTransactionPriceQueryStateEnum::ACCEPTED->value || !self::canRepriceOpenOrders($this->purchaseOrderTransaction))) {
+            $validator->errors()->add('update_open_purchase_orders', __('Only an accepted price in the currency of the supplier product can be used on other orders too'));
+        }
 
         $siblingIds = $this->get('also_accept_transaction_ids', []);
         if (!empty($siblingIds)) {
@@ -149,6 +203,9 @@ class AnswerPurchaseOrderTransactionPriceChange extends OrgAction
             'update_supplier_cost' => ['sometimes', 'boolean'],
             'also_accept_transaction_ids'   => ['sometimes', 'array'],
             'also_accept_transaction_ids.*' => ['integer'],
+            'also_answer_transaction_ids'   => ['sometimes', 'array'],
+            'also_answer_transaction_ids.*' => ['integer'],
+            'update_open_purchase_orders'   => ['sometimes', 'boolean'],
         ];
     }
 
@@ -167,15 +224,21 @@ class AnswerPurchaseOrderTransactionPriceChange extends OrgAction
         $this->purchaseOrderTransaction = $purchaseOrderTransaction;
         $this->initialisation($purchaseOrderTransaction->organisation, $request);
 
-        $siblings = self::pendingSiblings($purchaseOrderTransaction)->whereIn('id', $this->validatedData['also_accept_transaction_ids'] ?? []);
+        $changesPrice  = $this->validatedData['answer'] !== PurchaseOrderTransactionPriceQueryStateEnum::REJECTED->value;
+        $siblings      = self::pendingSiblings($purchaseOrderTransaction)->whereIn('id', $this->validatedData['also_accept_transaction_ids'] ?? []);
+        $sameQuestions = self::sameQuestions($purchaseOrderTransaction, $request->user(), $changesPrice)->whereIn('id', $this->validatedData['also_answer_transaction_ids'] ?? []);
+        $siblings      = $siblings->concat($sameQuestions)->unique('id');
 
-        $purchaseOrderTransaction = DB::transaction(function () use ($purchaseOrderTransaction, $siblings) {
-            $answered = $this->handle($purchaseOrderTransaction, Arr::except($this->validatedData, 'also_accept_transaction_ids'));
+        $purchaseOrderTransaction = DB::transaction(function () use ($purchaseOrderTransaction, $siblings, $request) {
+            $acceptedUnitCost = (float) $purchaseOrderTransaction->price_query_unit_cost;
+            $answered         = $this->handle($purchaseOrderTransaction, Arr::except($this->validatedData, ['also_accept_transaction_ids', 'also_answer_transaction_ids', 'update_open_purchase_orders']));
 
             foreach ($siblings as $sibling) {
-                AnswerPurchaseOrderTransactionPriceChange::make()->action($sibling, [
-                    'answer' => PurchaseOrderTransactionPriceQueryStateEnum::ACCEPTED->value,
-                ]);
+                AnswerPurchaseOrderTransactionPriceChange::make()->action($sibling, Arr::only($this->validatedData, ['answer', 'unit_cost']));
+            }
+
+            if ($this->validatedData['update_open_purchase_orders'] ?? false) {
+                RepriceOpenPurchaseOrderTransactions::run($answered->supplierProduct, $acceptedUnitCost, $request->user());
             }
 
             return $answered;
