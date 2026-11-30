@@ -16,7 +16,7 @@ import axios from "axios"
 import { Deferred, InfiniteScroll, router, usePage } from "@inertiajs/vue3"
 import { Dialog, InputText, Popover, ToggleSwitch } from "primevue"
 import { library } from "@fortawesome/fontawesome-svg-core"
-import { faArchive, faArrowDown, faChevronDown, faChevronLeft, faCommentDots, faFolder, faHashtag, faLink, faLock, faPencil, faPlus, faSearch, faThumbtack, faTimes, faTrashAlt, faUsers } from "@fal"
+import { faArchive, faArrowDown, faChevronDown, faChevronLeft, faCommentDots, faFolder, faHashtag, faLink, faLock, faPencil, faPlus, faThumbtack, faTimes, faTrashAlt, faUsers } from "@fal"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { isToday, isYesterday } from "date-fns"
 import { ctrans } from "@/Composables/useTrans"
@@ -31,6 +31,7 @@ import SlackMessageComposer, { type SlackSentMessage, type SlackWriteState } fro
 import { isInSlackStream, myReactions, slackReloads, useSlackLive, type SlackLiveEvent } from "@/Components/Messaging/Slack/slackLive"
 import ChatWallpaperButton from "@/Components/Messaging/ChatWallpaperButton.vue"
 import ChatStatsButton from "@/Components/Messaging/ChatStatsButton.vue"
+import ChatSearchButton from "@/Components/Messaging/ChatSearchButton.vue"
 import ConversationSearch from "@/Components/Messaging/ConversationSearch.vue"
 import ChatInfoDrawer from "@/Components/Messaging/ChatInfoDrawer.vue"
 import { useIsVerbaPhone } from "@/Composables/useVerbaPhone"
@@ -41,7 +42,7 @@ import { useScrollArrows } from "@/Composables/useScrollArrows"
 
 export type { SlackStreamMessage }
 
-library.add(faArchive, faArrowDown, faChevronDown, faChevronLeft, faCommentDots, faFolder, faHashtag, faLink, faLock, faPencil, faPlus, faSearch, faThumbtack, faTimes, faTrashAlt, faUsers)
+library.add(faArchive, faArrowDown, faChevronDown, faChevronLeft, faCommentDots, faFolder, faHashtag, faLink, faLock, faPencil, faPlus, faThumbtack, faTimes, faTrashAlt, faUsers)
 
 export interface SlackBookmark {
     id: number
@@ -517,15 +518,7 @@ const updateListing = (isListed: boolean) => {
                         @click="activeTab = tab.key as 'messages' | 'files'">
                         <FontAwesomeIcon :icon="tab.icon" fixed-width aria-hidden="true" />{{ tab.label }}
                     </button>
-                    <button
-                        v-if="canSearch"
-                        type="button"
-                        class="ml-auto inline-flex h-7 items-center gap-1.5 rounded-md px-2 text-[13px] text-[var(--vx-head-muted,#616061)] hover:bg-black/5 hover:text-[var(--vx-head-text,#1d1c1d)]"
-                        :aria-label="ctrans('Search in this channel')"
-                        :aria-expanded="isSearchOpen"
-                        @click="toggleSearch">
-                        <FontAwesomeIcon icon="fal fa-search" fixed-width aria-hidden="true" /><span class="max-md:hidden">{{ ctrans("Search") }}</span>
-                    </button>
+                    <ChatSearchButton v-if="canSearch" :label="ctrans('Search in this channel')" :is-open="isSearchOpen" @toggle="toggleSearch" />
                 </div>
                 </div>
             </div>

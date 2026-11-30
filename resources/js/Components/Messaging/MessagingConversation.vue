@@ -37,12 +37,13 @@ import DeskMessageEditor, { type DeskPerson } from "@/Components/Messaging/DeskM
 import DeskMessageToolbar, { type DeskToolbarMenuItem } from "@/Components/Messaging/DeskMessageToolbar.vue"
 import { STAFF_MESSAGE_COUNT_SHOWN_FROM, STAFF_MESSAGE_MAX_CHARACTERS, staffMessageCharacters } from "@/Components/Messaging/staffMessageLimit"
 import { useLocaleStore } from "@/Stores/locale"
-import { faLifeRing, faRedo, faSearch, faTasks, faCommentDots, faFolder, faBell, faBellSlash } from "@fal"
+import { faLifeRing, faRedo, faTasks, faCommentDots, faFolder, faBell, faBellSlash } from "@fal"
 import StaffTeamCrest from "@/Components/Messaging/Team/StaffTeamCrest.vue"
 import { faPhone, faPhoneSlash, faVideo, faDesktop } from "@fal"
 import StaffHelpGrantButton from "@/Components/Messaging/Help/StaffHelpGrantButton.vue"
 import ChatWallpaperButton from "@/Components/Messaging/ChatWallpaperButton.vue"
 import ChatStatsButton from "@/Components/Messaging/ChatStatsButton.vue"
+import ChatSearchButton from "@/Components/Messaging/ChatSearchButton.vue"
 import ConversationSearch from "@/Components/Messaging/ConversationSearch.vue"
 import ChatInfoDrawer from "@/Components/Messaging/ChatInfoDrawer.vue"
 import { useIsVerbaPhone } from "@/Composables/useVerbaPhone"
@@ -77,7 +78,7 @@ const emit = defineEmits<{
 
 const store = useStaffMessaging()
 const calls = useStaffCalls()
-library.add(faLifeRing, faRedo, faSearch, faPhone, faPhoneSlash, faVideo, faDesktop, faTasks, faCommentDots, faFolder, faBell, faBellSlash)
+library.add(faLifeRing, faRedo, faPhone, faPhoneSlash, faVideo, faDesktop, faTasks, faCommentDots, faFolder, faBell, faBellSlash)
 
 const isDesk = computed(() => !!props.desk)
 
@@ -1035,14 +1036,7 @@ const onReactionPick = (emoji: string) => {
                 @click="activeTab = tab.key as 'messages' | 'files'">
                 <FontAwesomeIcon :icon="tab.icon" fixed-width aria-hidden="true" />{{ tab.label }}
             </button>
-            <button
-                type="button"
-                class="ml-auto inline-flex h-7 items-center gap-1.5 rounded-md px-2 text-[13px] text-[var(--vx-head-muted,#616061)] hover:bg-black/5 hover:text-[var(--vx-head-text,#1d1c1d)]"
-                :aria-label="ctrans('Search in this chat')"
-                :aria-expanded="isSearchOpen"
-                @click="toggleSearch">
-                <FontAwesomeIcon icon="fal fa-search" fixed-width aria-hidden="true" /><span class="max-md:hidden">{{ ctrans("Search") }}</span>
-            </button>
+            <ChatSearchButton :label="ctrans('Search in this chat')" :is-open="isSearchOpen" @toggle="toggleSearch" />
         </div>
         </div>
 
