@@ -4,7 +4,7 @@ summary: For the production manager and the floor supervisor - putting jobs on a
 date: 2026-11-30
 tags: production, planning, floor
 category: production
-help_routes: grp.org.productions.show.operations.day_plan, grp.org.productions.show.operations.materials_check
+help_routes: grp.org.productions.show.operations.day_plan, grp.org.productions.show.operations.day_plan_proposal, grp.org.productions.show.operations.materials_check
 series: Ordering from partners
 order: 14
 ---
@@ -50,6 +50,22 @@ Under a step not done yet, **Fastest** shows up to three artisans who are quicke
 To change who does a step during the day, choose another name. To take a step back from someone, press the small cross in the list. If the person had already started, the work they did stays recorded under their name: the list only decides who sees the step from now on.
 
 The date at the top moves to another day. Tomorrow's plan can be given out today.
+
+## Letting Aiku propose the plan
+
+On the **Day plan**, **Plan the day** opens a page where Aiku proposes who does which steps. It is only a draft: nothing changes for the artisans until the production manager presses **Approve**. Floor supervisors can look at the plan but not change it.
+
+Press **Propose a plan**. Aiku fills each artisan's day with the hours in their shift, up to **Hours to fill per artisan**. It leaves out holidays, approved leave and anyone you mark off. Work that is late or needed by that day comes first, then what is already planned, then the rest by needed-by date, priority and age. A step only goes on the plan when the steps it waits for are finished or come before it. Jobs on hold, trial runs and jobs planned for a later day are left out. A combined batch or shared mix counts once.
+
+The time comes from the artisan's own speed. If they have none, it comes from the step's target, or else from the team's usual speed, and the step is marked *Learning*. Steps with no timer keep their artisan, or stay open to the artisans allowed to do them, and add no hours. A long job shows the part that fits in the day.
+
+At the side is what was left out and why: materials short, no time estimate, in development, no time left, no artisan, or waiting for an earlier step. Choose a name in **Give to…** to add a step anyway. *Materials not checked* means the recipe lists none. Aiku only warns of a late job when it has a needed-by date.
+
+Drag a step by its handle to another artisan or place, set its hours with the pencil, or take it off with the cross. A moved step is locked, so **Propose again** keeps it where you put it. Press the padlock to unlock it.
+
+When you approve, Aiku checks every step again and shows why any could not be applied. Work somebody is doing now stays with them. Approving a later day's plan gives out its steps straight away. After that, every move reaches the tablets at once and is kept in the history. A step taken off goes back to nobody, unless the whole job has an artisan: they still have it. **Look for new work** adds steps raised since: those with no timer join the plan, and the others wait at the side for you to give out.
+
+**Tablets only show work from approved plans** is off until the production manager turns it on. When it is on, artisans only see and can only start steps from approved plans, plus started steps and trial runs. **New customer orders to fill do not appear until you press Look for new work.** Production managers and floor supervisors still see everything.
 
 ## Following the day
 
@@ -162,6 +178,7 @@ When a finished job is received into stock, its materials are used up from the f
 <ul>
 <li>Positions are set on the employee record under Human Resources and carry the rights with them.</li>
 <li>Planning a day, giving out steps, changing the order: <b>Floor supervisor</b> for the factory.</li>
+<li>Proposing, changing and approving a plan, and the tablet setting: <b>Production manager</b>; a <b>Floor supervisor</b> can look at it.</li>
 <li>Seeing the Day plan without changing it: <b>Foreman</b>.</li>
 <li>Working a step given to you: <b>Operative</b>, on the floor screen.</li>
 <li>Asking the warehouse for materials: anyone who sees the factory's Operations.</li>

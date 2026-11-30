@@ -56,6 +56,7 @@ use App\Actions\Production\JobOrder\UI\IndexJobOrderPlan;
 use App\Actions\Production\MaterialRequest\UI\IndexDayMaterialsCheck;
 use App\Actions\Production\ManufactureTaskSession\ExportManufacturePayroll;
 use App\Actions\Production\ManufactureTaskSession\UI\IndexArtisans;
+use App\Actions\Production\ManufactureDayPlan\UI\ShowManufactureDayPlan;
 use App\Actions\Production\ManufactureArtisanDay\SetManufactureHoursTolerance;
 use App\Actions\Production\ManufactureArtisanDay\SetManufacturePaidTimeRule;
 use App\Actions\Production\ManufactureOvertime\RecordManufactureToilTaken;
@@ -104,6 +105,7 @@ Route::prefix('{production}')
                     ->group(function () {
                         Route::get('', ShowOperationsDashboard::class)->name('dashboard');
                         Route::get('day-plan', IndexJobOrderPlan::class)->name('day_plan');
+                        Route::get('day-plan/proposal', ShowManufactureDayPlan::class)->name('day_plan_proposal');
                         Route::get('materials-check', IndexDayMaterialsCheck::class)->name('materials_check');
                         Route::get('job-orders', IndexJobOrders::class)->name('job-orders.index');
                         Route::get('job-orders/{jobOrder}', ShowJobOrder::class)->name('job-orders.show');

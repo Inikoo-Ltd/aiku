@@ -500,6 +500,8 @@ class AppServiceProvider extends ServiceProvider
                 'ManufactureTaskSession'           => 'App\Models\Production\ManufactureTaskSession',
                 'ManufactureBreak'                 => 'App\Models\Production\ManufactureBreak',
                 'ManufactureArtisanDay'            => 'App\Models\Production\ManufactureArtisanDay',
+                'ManufactureDayPlan'               => 'App\Models\Production\ManufactureDayPlan',
+                'ManufactureDayPlanStep'           => 'App\Models\Production\ManufactureDayPlanStep',
                 'ManufacturePayrollAdjustment'     => 'App\Models\Production\ManufacturePayrollAdjustment',
                 'ManufactureOvertime'              => 'App\Models\Production\ManufactureOvertime',
                 'ManufactureToilTaken'             => 'App\Models\Production\ManufactureToilTaken',

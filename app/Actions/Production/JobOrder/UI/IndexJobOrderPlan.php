@@ -12,6 +12,7 @@ use App\Actions\OrgAction;
 use App\Actions\Production\Artisan\GetArtisanDepartments;
 use App\Actions\Production\Artisan\GetStepArtisanSuggestions;
 use App\Actions\Production\JobOrder\GetMadeIngredientShortfalls;
+use App\Actions\Production\ManufactureDayPlan\UI\ShowManufactureDayPlan;
 use App\Actions\Production\Production\UI\ShowOperationsDashboard;
 use App\Enums\HumanResources\Employee\EmployeeStateEnum;
 use App\Enums\Production\JobOrder\JobOrderStateEnum;
@@ -227,6 +228,18 @@ class IndexJobOrderPlan extends OrgAction
                         'icon'  => ['fal', 'fa-calendar-day'],
                         'title' => __('Day plan'),
                     ],
+                    'actions' => array_values(array_filter([
+                        ShowManufactureDayPlan::canView($request->user(), $this->production) ? [
+                            'type'  => 'button',
+                            'style' => 'tertiary',
+                            'icon'  => 'fal fa-calendar-check',
+                            'label' => __('Plan the day'),
+                            'route' => [
+                                'name'       => 'grp.org.productions.show.operations.day_plan_proposal',
+                                'parameters' => ['organisation' => $this->organisation->slug, 'production' => $this->production->slug, 'date' => $this->date],
+                            ],
+                        ] : null,
+                    ])),
                 ],
                 'date'      => $this->date,
                 'today'     => self::today($this->production),

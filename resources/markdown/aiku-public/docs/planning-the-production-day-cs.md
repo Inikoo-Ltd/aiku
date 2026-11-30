@@ -51,6 +51,22 @@ Chcete-li během dne změnit, kdo krok dělá, vyberte jiné jméno. Chcete-li k
 
 Datum nahoře přepíná na jiný den. Plán na zítřek lze rozdělit už dnes.
 
+## Plán, který navrhne Aiku
+
+Na stránce **Day plan** (Plán dne) otevře **Plan the day** (Naplánovat den) stránku, kde Aiku navrhne, kdo udělá které kroky. Je to jen návrh: pro řemeslníky se nic nezmění, dokud manažer výroby nestiskne **Approve** (Schválit). Vedoucí výroby si plán mohou prohlédnout, ale ne měnit.
+
+Stiskněte **Propose a plan** (Navrhnout plán). Aiku zaplní den každého řemeslníka podle hodin jeho směny, nejvýše do hodnoty **Hours to fill per artisan** (Hodiny na řemeslníka). Vynechá svátky, schválené volno a každého, koho označíte jako nepřítomného. Nejdřív jde práce, která je po termínu nebo je potřeba do toho dne, pak už naplánovaná a nakonec ostatní podle termínu, priority a stáří. Krok se do plánu dostane, jen když jsou kroky, na které čeká, hotové nebo jdou před ním. Pozastavené zakázky, zkušební výroby a zakázky naplánované na pozdější den se vynechají. Spojená dávka nebo společná směs se počítá jednou.
+
+Čas vychází z vlastní rychlosti řemeslníka. Pokud ji nemá, použije se cíl kroku, jinak obvyklá rychlost týmu, a krok se označí *Learning* (Učí se). Kroky bez časovače zůstávají svému řemeslníkovi nebo jsou otevřené těm, kdo je smějí dělat, a nepřidávají hodiny. U dlouhé práce vidíte část, která se do dne vejde.
+
+Na straně je to, co se do plánu nedostalo, a proč: chybí materiál, odhad času, řemeslník nebo volný čas, krok je ve vývoji nebo čeká na dřívější krok. Pokud ho chcete přesto přidat, vyberte jméno v **Give to…** (Přidělit…). *Materials not checked* znamená, že receptura žádné materiály neuvádí. Na zpoždění Aiku upozorní, jen když má práce termín.
+
+Krok přetáhněte za úchyt k jinému řemeslníkovi nebo na jiné místo, tužkou nastavte hodiny nebo ho křížkem odeberte. Přesunutý krok se uzamkne a **Propose again** (Navrhnout znovu) ho nechá tam, kam jste ho dali. Odemknete ho zámkem.
+
+Při schválení Aiku znovu zkontroluje každý krok a ukáže, proč se některý nepodařilo použít. Práce, kterou někdo právě dělá, mu zůstane. Schválení plánu na pozdější den přidělí kroky hned. Potom se každá změna ihned projeví na tabletech a uloží do historie. Odebraný krok nepatří nikomu, kromě případu, kdy má řemeslníka celá zakázka: tomu zůstane. **Look for new work** (Najít novou práci) přidá kroky vytvořené později: kroky bez časovače se přidají do plánu, ostatní čekají na straně, než je přidělíte.
+
+**Tablets only show work from approved plans** (Tablety ukazují jen práci ze schválených plánů) je vypnuté, dokud ho nezapne manažer výroby. Po zapnutí řemeslníci vidí a mohou začít jen kroky ze schválených plánů, už započaté kroky a zkušební výroby. **Nové objednávky zákazníků k plnění se nezobrazí, dokud nestisknete Look for new work.** Manažeři výroby a vedoucí výroby dál vidí všechno.
+
 ## Sledování dne
 
 Stejná stránka ukazuje, jak den probíhá, a obnovuje se sama:

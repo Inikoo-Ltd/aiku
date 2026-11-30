@@ -51,6 +51,22 @@ Para cambiar quién hace un paso durante el día, elige otro nombre. Para quitar
 
 La fecha de arriba cambia a otro día. El plan de mañana se puede repartir hoy.
 
+## Dejar que Aiku proponga el plan
+
+En **Day plan** (Plan del día), **Plan the day** (Planificar el día) abre una página donde Aiku propone quién hace cada paso. Es solo un borrador: nada cambia para los artesanos hasta que el responsable de producción pulsa **Approve** (Aprobar). Los supervisores de planta pueden ver el plan, pero no cambiarlo.
+
+Pulsa **Propose a plan** (Proponer un plan). Aiku llena el día de cada artesano con las horas de su turno, hasta las indicadas en **Hours to fill per artisan** (Horas por artesano). No cuenta los festivos, las ausencias aprobadas ni a quien marques como ausente. Primero va lo que está atrasado o se necesita para ese día, después lo ya planificado y luego el resto, por fecha necesaria, prioridad y antigüedad. Un paso solo entra en el plan si los pasos que espera están terminados o van antes. No entran los trabajos en espera, las pruebas ni los trabajos planificados para un día posterior. Un lote combinado o una mezcla compartida cuenta una sola vez.
+
+El tiempo sale de la velocidad del propio artesano. Si no tiene, sale del objetivo del paso o, si no hay, de la velocidad habitual del equipo, y el paso se marca como *Learning* (Aprendiendo). Los pasos sin temporizador siguen con su artesano, o quedan abiertos a los artesanos que pueden hacerlos, y no suman horas. Un trabajo largo muestra la parte que cabe en el día.
+
+Al lado aparece lo que quedó fuera y por qué: faltan materiales, no hay tiempo estimado, está en desarrollo, no queda tiempo, no hay artesano o espera un paso anterior. Elige un nombre en **Give to…** (Dar a…) para añadir el paso de todos modos. *Materials not checked* significa que la receta no tiene materiales. Aiku solo avisa de un retraso si el trabajo tiene fecha necesaria.
+
+Arrastra un paso por su tirador a otro artesano o lugar, cambia sus horas con el lápiz o quítalo con la cruz. Un paso movido queda bloqueado, y **Propose again** (Proponer de nuevo) lo deja donde lo pusiste. Pulsa el candado para desbloquearlo.
+
+Al aprobar, Aiku vuelve a comprobar cada paso y muestra por qué alguno no se pudo aplicar. Lo que alguien está haciendo ahora sigue con esa persona. Aprobar el plan de un día posterior reparte sus pasos de inmediato. Después, cada cambio llega enseguida a las tabletas y queda en el historial. Un paso quitado vuelve a no tener a nadie, salvo que todo el trabajo tenga un artesano, que lo conserva. **Look for new work** (Buscar trabajo nuevo) añade los pasos creados después: los que no tienen temporizador entran en el plan y los demás esperan al lado para que los repartas.
+
+**Tablets only show work from approved plans** (Las tabletas solo muestran trabajo de planes aprobados) está desactivado hasta que lo active el responsable de producción. Al activarlo, los artesanos solo ven y pueden empezar los pasos de planes aprobados, además de los pasos ya empezados y las pruebas. **Los pedidos nuevos de clientes por llenar no aparecen hasta que pulses Look for new work.** Los responsables de producción y los supervisores de planta siguen viendo todo.
+
 ## Seguir el día
 
 La misma página muestra cómo va el día y se actualiza sola:

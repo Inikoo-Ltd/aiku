@@ -51,6 +51,22 @@ Ca să schimbi cine face un pas în cursul zilei, alege alt nume. Ca să iei un 
 
 Data din partea de sus trece la altă zi. Planul de mâine poate fi dat de azi.
 
+## Planul propus de Aiku
+
+În **Day plan** (Planul zilei), **Plan the day** (Planifică ziua) deschide o pagină în care Aiku propune cine face fiecare pas. Este doar o ciornă: pentru artizani nu se schimbă nimic până când managerul de producție apasă **Approve** (Aprobă). Supervizorii pot vedea planul, dar nu îl pot schimba.
+
+Apasă **Propose a plan** (Propune un plan). Aiku umple ziua fiecărui artizan cu orele din tura lui, cel mult până la **Hours to fill per artisan** (Ore pentru fiecare artizan). Nu include sărbătorile, concediile aprobate și persoanele marcate ca absente. Mai întâi vine ce este întârziat sau necesar până în acea zi, apoi ce este deja planificat, apoi restul, după data necesară, prioritate și vechime. Un pas intră în plan doar dacă pașii pe care îi așteaptă sunt terminați sau sunt înaintea lui. Nu intră lucrările puse în așteptare, probele și lucrările planificate pentru o zi ulterioară. Un lot combinat sau un amestec comun se numără o singură dată.
+
+Timpul vine din viteza artizanului. Dacă nu are una, se folosește ținta pasului sau, dacă lipsește, viteza obișnuită a echipei, iar pasul este marcat *Learning* (Învață). Pașii fără cronometru rămân la artizanul lor sau deschiși celor care îi pot face și nu adaugă ore. O lucrare lungă arată partea care încape în zi.
+
+În lateral apare ce a rămas pe dinafară și de ce: lipsesc materiale, timpul estimat, un artizan sau timp liber, pasul este în dezvoltare sau așteaptă un pas anterior. Pentru a-l adăuga oricum, alege un nume în **Give to…** (Dă-l lui…). *Materials not checked* înseamnă că rețeta nu are materiale. Aiku avertizează despre o întârziere doar dacă lucrarea are o dată necesară.
+
+Trage un pas de mâner la alt artizan sau în alt loc, schimbă orele cu creionul sau scoate-l cu crucea. Un pas mutat este blocat, iar **Propose again** (Propune din nou) îl lasă unde l-ai pus. Apasă lacătul pentru a-l debloca.
+
+Când aprobi, Aiku verifică din nou fiecare pas și arată de ce vreunul nu a putut fi aplicat. Ce face cineva acum rămâne la acea persoană. Aprobarea planului pentru o zi ulterioară dă pașii imediat. După aceea, fiecare schimbare ajunge imediat pe tablete și rămâne în istoric. Un pas scos nu mai este la nimeni, cu excepția cazului în care toată lucrarea are un artizan: rămâne la el. **Look for new work** (Caută lucru nou) adaugă pașii creați între timp: cei fără cronometru intră în plan, iar ceilalți așteaptă în lateral să îi dai cuiva.
+
+**Tablets only show work from approved plans** (Tabletele arată doar lucrul din planurile aprobate) este oprit până când îl pornește managerul de producție. Când este pornit, artizanii văd și pot începe doar pașii din planurile aprobate, pașii deja începuți și probele. **Comenzile noi ale clienților de umplut nu apar până când nu apeși Look for new work.** Managerii de producție și supervizorii văd în continuare totul.
+
 ## Urmărirea zilei
 
 Aceeași pagină arată cum merge ziua și se reîmprospătează singură:

@@ -51,6 +51,22 @@ Lai mainītu, kas veic soli dienas laikā, izvēlies citu vārdu. Lai soli atņe
 
 Datums augšā pārslēdz uz citu dienu. Rītdienas plānu var izdalīt jau šodien.
 
+## Aiku piedāvātais plāns
+
+Lapā **Day plan** (Dienas plāns) poga **Plan the day** (Plānot dienu) atver lapu, kur Aiku piedāvā, kurš veiks katru soli. Tas ir tikai melnraksts: amatniekiem nekas nemainās, kamēr ražošanas vadītājs nenospiež **Approve** (Apstiprināt). Maiņas vadītāji plānu var skatīt, bet ne mainīt.
+
+Nospiediet **Propose a plan** (Piedāvāt plānu). Aiku aizpilda katra amatnieka dienu pēc viņa maiņas stundām, bet ne vairāk kā **Hours to fill per artisan** (Stundas vienam amatniekam). Netiek iekļautas brīvdienas, apstiprināti atvaļinājumi un cilvēki, kurus atzīmējat kā prombūtnē esošus. Vispirms ir darbs, kas kavējas vai vajadzīgs līdz šai dienai, tad jau ieplānotais un pēc tam pārējais pēc vajadzīgā datuma, prioritātes un vecuma. Solis nonāk plānā tikai tad, ja soļi, kurus tas gaida, ir pabeigti vai ir pirms tā. Netiek iekļauti apturēti darbi, izmēģinājumi un darbi, kas ieplānoti vēlākai dienai. Apvienota partija vai kopīgs maisījums tiek skaitīts vienreiz.
+
+Laiku aprēķina pēc amatnieka paša ātruma. Ja tā nav, izmanto soļa mērķi vai, ja nav arī tā, komandas parasto ātrumu, un solis tiek atzīmēts ar *Learning* (Mācās). Soļi bez taimera paliek savam amatniekam vai ir pieejami tiem, kas tos drīkst veikt, un nepievieno stundas. Garam darbam redzama daļa, kas ietilpst dienā.
+
+Sānos redzams, kas nav iekļauts un kāpēc: trūkst materiālu, laika aplēses, amatnieka vai brīva laika, solis ir izstrādē vai gaida agrāku soli. Lai to tomēr pievienotu, izvēlieties vārdu laukā **Give to…** (Iedot…). *Materials not checked* nozīmē, ka receptē nav norādīti materiāli. Aiku brīdina par kavēšanos tikai tad, ja darbam ir vajadzīgais datums.
+
+Velciet soli aiz roktura pie cita amatnieka vai uz citu vietu, ar zīmuli iestatiet stundas vai noņemiet to ar krustiņu. Pārvietots solis tiek bloķēts, un **Propose again** (Piedāvāt vēlreiz) to atstāj tur, kur ielikāt. Lai to atbloķētu, nospiediet slēdzeni.
+
+Apstiprinot Aiku vēlreiz pārbauda katru soli un parāda, kāpēc kādu nevarēja piemērot. Darbs, ko kāds pašlaik dara, paliek viņam. Apstiprinot vēlākas dienas plānu, soļi tiek izdalīti uzreiz. Pēc tam katra izmaiņa uzreiz nonāk planšetēs un tiek saglabāta vēsturē. Noņemts solis vairs nav nevienam, ja vien visam darbam nav amatnieka: tad tas paliek viņam. **Look for new work** (Meklēt jaunu darbu) pievieno vēlāk izveidotus soļus: soļi bez taimera nonāk plānā, bet pārējie sānos gaida, kamēr tos izdalīsiet.
+
+**Tablets only show work from approved plans** (Planšetēs redzams tikai darbs no apstiprinātiem plāniem) ir izslēgts, kamēr to neieslēdz ražošanas vadītājs. Kad tas ir ieslēgts, amatnieki redz un var sākt tikai soļus no apstiprinātiem plāniem, kā arī jau sāktus soļus un izmēģinājumus. **Jauni klientu pasūtījumi, kas jāpilda, neparādās, kamēr nenospiežat Look for new work.** Ražošanas vadītāji un maiņas vadītāji joprojām redz visu.
+
 ## Dienas gaitas uzraudzība
 
 Tā pati lapa rāda, kā diena virzās, un atjaunojas pati:

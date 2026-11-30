@@ -24,9 +24,9 @@ import { mixBatchesLabel } from "@/Composables/mixBatches"
 import { PageHeadingTypes } from "@/types/PageHeading"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
-import { faCalendarDay, faCheck, faTimes, faCircle, faSpinner, faExclamationTriangle } from "@fal"
+import { faCalendarCheck, faCalendarDay, faCheck, faTimes, faCircle, faSpinner, faExclamationTriangle } from "@fal"
 
-library.add(faCalendarDay, faCheck, faTimes, faCircle, faSpinner, faExclamationTriangle)
+library.add(faCalendarCheck, faCalendarDay, faCheck, faTimes, faCircle, faSpinner, faExclamationTriangle)
 
 type Step = {
     id: number

@@ -65,6 +65,24 @@ class JobOrderItemTask extends Model
      */
     public const string ASSIGNEE_SQL = 'coalesce(job_order_item_tasks.employee_id, job_order_items.employee_id, job_orders.employee_id)';
 
+    private const string APPROVED_PLAN_STEPS_SQL = "from manufacture_day_plan_steps plan_steps
+        join manufacture_day_plans plans on plans.id = plan_steps.manufacture_day_plan_id
+        where plan_steps.job_order_item_task_id = job_order_item_tasks.id and plans.state = 'approved'";
+
+    /**
+     * Where a production releases work by day plan (HELP-5028), what artisans can see and start: a started step, a
+     * trial run, or a step its latest approved plan up to the day (the binding) has on. Needs job_orders joined.
+     */
+    public const string RELEASED_BY_DAY_PLAN_SQL = "(job_order_item_tasks.state = 'in_progress' or not (".JobOrder::NOT_TRIAL_RUN_SQL.") or coalesce((
+        select plan_steps.unplaced_reason is null and not jsonb_exists(plan_steps.data, 'not_applied') ".self::APPROVED_PLAN_STEPS_SQL."
+        and plans.date <= ? order by plans.date desc limit 1), false))";
+
+    /**
+     * The step's place in an artisan's approved day: bindings are the day and the employee id.
+     */
+    public const string DAY_PLAN_POSITION_SQL = "(select plan_steps.position ".self::APPROVED_PLAN_STEPS_SQL."
+        and plans.date = ? and plan_steps.employee_id = ? and plan_steps.unplaced_reason is null)";
+
     protected static function booted(): void
     {
         static::saved(function (self $model) {
@@ -315,6 +333,14 @@ class JobOrderItemTask extends Model
         }
 
         return $this->isRestricted() ? null : $this->jobOrderItem->artisan();
+    }
+
+    public function isReleasedByDayPlan(string $today): bool
+    {
+        return self::whereKey($this->id)
+            ->join('job_orders', 'job_orders.id', '=', 'job_order_item_tasks.job_order_id')
+            ->whereRaw(self::RELEASED_BY_DAY_PLAN_SQL, [$today])
+            ->exists();
     }
 
     public function scopeUnworked(Builder $query): Builder

@@ -2273,3 +2273,180 @@ test('HELP-4897 a job order on hold leaves the floor and cannot be started, a st
         ->and(fn () => StartManufactureTaskSession::make()->action($user, $otherTask))
         ->toThrow(ValidationException::class, 'Job order '.$heldJobOrder->reference.' is on hold');
 });
+
+test('HELP-5028 a day plan is proposed as a draft, approved by the production manager, and can decide what the tablets show', function () {
+    $suffix = rand(1000, 9999);
+    $today  = \App\Actions\Production\JobOrder\UI\IndexJobOrderPlan::today($this->production);
+    $date   = \Illuminate\Support\Carbon::parse($today)->addDays(3)->toDateString();
+    \App\Models\HumanResources\Holiday::where('organisation_id', $this->organisation->id)->delete();
+    \App\Models\Production\JobOrder::where('production_id', $this->production->id)->whereIn('state', JobOrderStateEnum::open())->update(['planned_for' => \Illuminate\Support\Carbon::parse($today)->addYear()->toDateString()]);
+
+    [$artisan, $partTimer] = collect(['Aaa' => 8, 'Bbb' => 2])->map(function (int $hours, string $name) {
+        $employee = dayPlanOperator($this->organisation);
+        $employee->update(['contact_name' => $name]);
+        $schedule = \App\Models\HumanResources\WorkSchedule::create([
+            'schedulable_type' => 'Employee',
+            'schedulable_id'   => $employee->id,
+            'name'             => 'Working hours',
+            'type'             => 'default',
+            'is_active'        => true,
+            'timezone_id'      => $this->organisation->timezone_id,
+        ]);
+        foreach (range(1, 7) as $day) {
+            $schedule->days()->create(['day_of_week' => $day, 'is_working_day' => true, 'start_time' => '08:00', 'end_time' => sprintf('%02d:00', 8 + $hours), 'unpaid_break_minutes' => 0]);
+        }
+
+        return $employee;
+    })->values()->all();
+
+    [$making, $packing, $filling] = collect(['M' => 'Making', 'P' => 'Packing', 'F' => 'Filling'])
+        ->map(fn (string $name, string $letter) => stepTestManufactureTask($this->production, 'DP'.$letter.$suffix, $name))
+        ->values()->all();
+    $making->artisans()->attach([$artisan->id => ['position' => 1], $partTimer->id => ['position' => 2]]);
+    $packing->artisans()->attach([$partTimer->id => ['position' => 1]]);
+    $filling->artisans()->attach([$artisan->id => ['position' => 1], $partTimer->id => ['position' => 2]]);
+    $filling->update(['is_quantity_only' => true]);
+
+    $artefactOf = function (string $letter, array $steps) use ($suffix) {
+        $artefact = StoreArtefact::make()->action($this->production, ['code' => 'DP'.$letter.$suffix, 'name' => 'Day plan '.$letter, 'state' => \App\Enums\Production\Artefact\ArtefactStateEnum::ACTIVE->value]);
+        $artefact->manufactureTasks()->sync($steps);
+
+        return $artefact->refresh();
+    };
+    $jobOf = fn (\App\Models\Production\Artefact $artefact, int $quantity) => StoreJobOrderItem::make()
+        ->action(StoreJobOrder::make()->action($this->production, []), ['artefact_id' => $artefact->id, 'quantity' => $quantity])
+        ->tasks()->orderBy('position')->get();
+
+    [$made, $packed] = $jobOf($artefactOf('A', [
+        $making->id  => ['position' => 1, 'units_per_artefact' => 1, 'standard_rate' => 60],
+        $packing->id => ['position' => 2, 'units_per_artefact' => 1, 'standard_rate' => 60],
+    ]), 60)->all();
+    $untimed = $jobOf($artefactOf('B', [$filling->id => ['position' => 1, 'units_per_artefact' => 1]]), 5)->first();
+    $noTime  = $jobOf($artefactOf('C', [$making->id => ['position' => 1, 'units_per_artefact' => 1]]), 5)->first();
+    $held    = $jobOf($artefactOf('D', [$making->id => ['position' => 1, 'units_per_artefact' => 1, 'standard_rate' => 60]]), 5)->first();
+    $held->jobOrder->update(['data' => ['hold' => ['reason' => 'labels']]]);
+    $later   = $jobOf($artefactOf('E', [$making->id => ['position' => 1, 'units_per_artefact' => 1, 'standard_rate' => 60]]), 5)->first();
+    $later->jobOrder->update(['planned_for' => \Illuminate\Support\Carbon::parse($date)->addDay()->toDateString()]);
+
+    $propose = fn () => \App\Actions\Production\ManufactureDayPlan\ProposeManufactureDayPlan::make()->action($this->production->refresh(), $date, $this->guest->getUser());
+    $rowOf   = fn (\App\Models\Production\ManufactureDayPlan $plan, \App\Models\Production\JobOrderItemTask $task) => $plan->steps()->where('job_order_item_task_id', $task->id)->first();
+    $plan    = $propose();
+
+    expect($plan->isApproved())->toBeFalse()
+        ->and($rowOf($plan, $made)->only(['employee_id', 'minutes', 'planned_minutes']))->toBe(['employee_id' => $artisan->id, 'minutes' => 60, 'planned_minutes' => 60])
+        ->and($rowOf($plan, $made)->minutes_source->value)->toBe('target')
+        ->and($rowOf($plan, $packed)->employee_id)->toBe($partTimer->id)
+        ->and($rowOf($plan, $packed)->planned_minutes)->toBe(60)
+        ->and($rowOf($plan, $untimed)->only(['employee_id', 'minutes', 'unplaced_reason']))->toBe(['employee_id' => null, 'minutes' => null, 'unplaced_reason' => null])
+        ->and($rowOf($plan, $untimed)->minutes_source->value)->toBe('untimed')
+        ->and($rowOf($plan, $noTime)->unplaced_reason->value)->toBe('no_time')
+        ->and($rowOf($plan, $held))->toBeNull()
+        ->and($rowOf($plan, $later))->toBeNull()
+        ->and($made->refresh()->employee_id)->toBeNull()
+        ->and($made->jobOrder->refresh()->planned_for)->toBeNull();
+
+    $update = fn (\App\Models\Production\JobOrderItemTask $task, array $modelData) => \App\Actions\Production\ManufactureDayPlan\UpdateManufactureDayPlanStep::make()->action($rowOf($plan, $task), $modelData);
+    expect(fn () => $update($packed, ['employee_id' => $artisan->id]))->toThrow(ValidationException::class);
+    $update($noTime, ['minutes' => 30]);
+    $update($made, ['employee_id' => $partTimer->id]);
+    $plan = $propose();
+    expect($rowOf($plan, $noTime)->only(['minutes', 'unplaced_reason']))->toBe(['minutes' => 30, 'unplaced_reason' => null])
+        ->and($rowOf($plan, $noTime)->minutes_source->value)->toBe('manual')
+        ->and($rowOf($plan, $made)->employee_id)->toBe($partTimer->id)
+        ->and($rowOf($plan, $made)->is_locked)->toBeTrue()
+        ->and($plan->steps()->whereNull('lead_id')->where('employee_id', $partTimer->id)->sum('planned_minutes'))->toBeLessThanOrEqual(120);
+
+    $setOff = fn (array $ids) => \App\Actions\Production\ManufactureDayPlan\UpdateManufactureDayPlan::make()->action($plan, ['off_employee_ids' => $ids]);
+    expect($rowOf($setOff([$partTimer->id]), $made)->unplaced_reason->value)->toBe('no_artisan')
+        ->and($rowOf($setOff([]), $made)->employee_id)->toBe($partTimer->id);
+
+    $update($made, ['is_locked' => false]);
+    $made->update(['state' => JobOrderItemTaskStateEnum::IN_PROGRESS, 'employee_id' => $partTimer->id]);
+    expect($rowOf($propose(), $made)->employee_id)->toBe($partTimer->id);
+    $made->update(['state' => JobOrderItemTaskStateEnum::TODO, 'employee_id' => null]);
+
+    \App\Models\HumanResources\Leave::create([
+        'group_id'        => $this->group->id,
+        'organisation_id' => $this->organisation->id,
+        'employee_id'     => $artisan->id,
+        'employee_name'   => $artisan->contact_name,
+        'type'            => 'annual',
+        'start_date'      => $date,
+        'end_date'        => $date,
+        'duration_days'   => 1,
+        'status'          => \App\Enums\HumanResources\Leave\LeaveStatusEnum::APPROVED,
+    ]);
+    $plan = \App\Actions\Production\ManufactureDayPlan\UpdateManufactureDayPlan::make()->action($plan, ['off_employee_ids' => [$partTimer->id]]);
+    expect($rowOf($plan, $made)->unplaced_reason->value)->toBe('no_artisan')
+        ->and($rowOf($plan, $packed)->unplaced_reason->value)->toBe('waits');
+    \App\Models\HumanResources\Leave::where('employee_id', $artisan->id)->delete();
+    $plan = \App\Actions\Production\ManufactureDayPlan\UpdateManufactureDayPlan::make()->action($plan, ['off_employee_ids' => []]);
+    expect($rowOf($plan, $made)->employee_id)->toBe($artisan->id);
+
+    $page = fn () => get(route('grp.org.productions.show.operations.day_plan_proposal', [$this->organisation->slug, $this->production->slug, 'date' => $date]));
+    $board = $page()->assertOk()->viewData('page')['props']['board'];
+    expect(collect($board['steps'])->firstWhere('reference', $made->jobOrder->reference)['waits_for'])->toBe([])
+        ->and(collect($board['artisans'])->firstWhere('id', $partTimer->id)['capacity'])->toBe(120);
+
+    $supervisor = \App\Models\SysAdmin\User::factory()->create(['group_id' => $this->group->id]);
+    $supervisor->givePermissionTo("productions_operations.{$this->production->id}.orchestrate");
+    actingAs($supervisor);
+    $page()->assertOk();
+    patch(route('grp.models.manufacture_day_plan.approve', $plan->id))->assertForbidden();
+    actingAs($this->guest->getUser());
+
+    $noTime->jobOrder->update(['data' => ['hold' => ['reason' => 'labels']]]);
+    patch(route('grp.models.manufacture_day_plan.approve', $plan->id))->assertSessionHasNoErrors();
+    expect($plan->refresh()->isApproved())->toBeTrue()
+        ->and($made->refresh()->employee_id)->toBe($artisan->id)
+        ->and($made->jobOrder->refresh()->planned_for->toDateString())->toBe($date)
+        ->and($packed->refresh()->employee_id)->toBe($partTimer->id)
+        ->and($untimed->refresh()->employee_id)->toBeNull()
+        ->and($noTime->refresh()->employee_id)->toBeNull()
+        ->and($rowOf($plan, $noTime)->data)->toHaveKey('not_applied');
+
+    $update($made, ['employee_id' => null]);
+    expect($made->refresh()->employee_id)->toBeNull();
+    $update($made, ['employee_id' => $partTimer->id]);
+    expect($made->refresh()->employee_id)->toBe($partTimer->id);
+
+    $raised     = $jobOf($artefactOf('H', [$making->id => ['position' => 1, 'units_per_artefact' => 1, 'standard_rate' => 60]]), 10)->first();
+    $raisedFill = $jobOf($artefactOf('I', [$filling->id => ['position' => 1, 'units_per_artefact' => 1]]), 2)->first();
+    $propose();
+    expect($rowOf($plan, $raised)->unplaced_reason->value)->toBe('added')
+        ->and($rowOf($plan, $raisedFill)->unplaced_reason)->toBeNull()
+        ->and($raisedFill->refresh()->employee_id)->toBeNull()
+        ->and($rowOf($plan, $made)->employee_id)->toBe($partTimer->id);
+    $update($raised, ['employee_id' => $artisan->id]);
+    expect($raised->refresh()->employee_id)->toBe($artisan->id);
+
+    $worker = \App\Models\SysAdmin\User::factory()->create(['group_id' => $this->group->id]);
+    $worker->employees()->attach($partTimer->id, ['group_id' => $this->group->id, 'organisation_id' => $this->organisation->id]);
+    $worker->givePermissionTo("productions_operations.{$this->production->id}.view");
+    $unplanned = $jobOf($artefactOf('G', [$making->id => ['position' => 1, 'units_per_artefact' => 1, 'standard_rate' => 60]]), 5)->first();
+    $unplanned->update(['employee_id' => $partTimer->id]);
+    $floorTasks = function () use ($worker) {
+        actingAs($worker);
+        $ids = collect(get(route('grp.org.productions.show.floor', [$this->organisation->slug, $this->production->slug]))->viewData('page')['props']['tasks'])->pluck('id');
+        actingAs($this->guest->getUser());
+
+        return $ids;
+    };
+
+    expect($floorTasks())->toContain($unplanned->id, $made->id);
+
+    patch(route('grp.models.production.day_plan_settings.update', $this->production->id), ['releases_by_day_plan' => true])->assertSessionHasNoErrors();
+    $this->production->refresh();
+    expect($floorTasks())->not->toContain($unplanned->id)->not->toContain($made->id)
+        ->and(fn () => StartManufactureTaskSession::make()->action($worker, $unplanned->refresh()))->toThrow(ValidationException::class, 'not in an approved day plan');
+
+    $plan->update(['date' => $today]);
+    expect($floorTasks())->toContain($made->id)->not->toContain($unplanned->id);
+    $session = StartManufactureTaskSession::make()->action($worker, $made->refresh());
+    expect($session->employee_id)->toBe($partTimer->id)
+        ->and(fn () => $update($made, ['employee_id' => $artisan->id]))->toThrow(ValidationException::class);
+    $session->update(['state' => ManufactureTaskSessionStateEnum::VOIDED]);
+
+    \App\Actions\Production\ManufactureDayPlan\SetDayPlanSettings::make()->action($this->production, ['releases_by_day_plan' => false]);
+    expect($floorTasks())->toContain($unplanned->id);
+});

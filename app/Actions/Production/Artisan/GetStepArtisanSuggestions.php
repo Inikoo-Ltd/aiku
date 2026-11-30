@@ -18,6 +18,7 @@ use App\Models\Production\ArtefactManufactureTask;
 use App\Models\Production\JobOrderItemTask;
 use App\Models\Production\ManufacturePayrollAdjustment;
 use App\Models\Production\Production;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Lorisleiva\Actions\Concerns\AsObject;
@@ -87,9 +88,39 @@ class GetStepArtisanSuggestions
      */
     public function speeds(Production $production, Collection $steps): Collection
     {
+        $today = now(ManufacturePayrollAdjustment::timezone($production))->toDateString();
+
+        return $this->comparableSessions($production, $steps)
+            ->groupBy('employees.id', 'employees.contact_name')
+            ->orderByDesc('rate')
+            ->orderBy('employees.contact_name')
+            ->addSelect(['employees.id as employee_id', 'employees.contact_name'])
+            ->selectRaw("exists(select 1 from timesheets where timesheets.subject_type = 'Employee' and timesheets.subject_id = employees.id and timesheets.date = ?) as clocked_in", [$today])
+            ->get()
+            ->groupBy(fn (object $speed) => self::keyOfSpeed($speed));
+    }
+
+    /**
+     * The units per hour of all the artisans together on each step, for an artisan with no speed of their own.
+     *
+     * @param  Collection<int, array{artefact: Artefact, step: ArtefactManufactureTask, left: float}>  $steps
+     *
+     * @return Collection<string, float> by stepKey()
+     */
+    public function teamRates(Production $production, Collection $steps): Collection
+    {
+        return $this->comparableSessions($production, $steps)
+            ->get()
+            ->mapWithKeys(fn (object $speed) => [self::keyOfSpeed($speed) => (float) $speed->rate]);
+    }
+
+    /**
+     * @param  Collection<int, array{artefact: Artefact, step: ArtefactManufactureTask, left: float}>  $steps
+     */
+    private function comparableSessions(Production $production, Collection $steps): Builder
+    {
         $artefacts = $steps->pluck('artefact');
         $label     = "lower(trim(coalesce(artefacts_manufacture_tasks.label, '')))";
-        $today     = now(ManufacturePayrollAdjustment::timezone($production))->toDateString();
 
         return DB::table('manufacture_task_sessions')
             ->join('job_order_item_tasks', 'job_order_item_tasks.id', 'manufacture_task_sessions.job_order_item_task_id')
@@ -120,13 +151,9 @@ class GetStepArtisanSuggestions
                 ->whereIn('artefacts.artefact_family_id', $artefacts->pluck('artefact_family_id')->filter()->unique()->values())
                 ->orWhereIn('artefacts.id', $artefacts->whereNull('artefact_family_id')->pluck('id')->unique()->values())
             )
-            ->groupBy('employees.id', 'employees.contact_name', 'product', 'artefacts_manufacture_tasks.manufacture_task_id', 'step_label', 'artefacts_manufacture_tasks.units_per_artefact', 'artefacts_manufacture_tasks.standard_rate')
+            ->groupBy('product', 'artefacts_manufacture_tasks.manufacture_task_id', 'step_label', 'artefacts_manufacture_tasks.units_per_artefact', 'artefacts_manufacture_tasks.standard_rate')
             ->havingRaw('count(*) >= ?', [self::MIN_SESSIONS])
-            ->orderByDesc('rate')
-            ->orderBy('employees.contact_name')
             ->select([
-                'employees.id as employee_id',
-                'employees.contact_name',
                 'artefacts_manufacture_tasks.manufacture_task_id',
                 'artefacts_manufacture_tasks.units_per_artefact',
                 'artefacts_manufacture_tasks.standard_rate',
@@ -134,10 +161,12 @@ class GetStepArtisanSuggestions
                 DB::raw("coalesce('family-' || artefacts.artefact_family_id, 'artefact-' || artefacts.id) as product"),
                 DB::raw('count(*) as sessions'),
                 DB::raw('percentile_cont(0.5) within group (order by manufacture_task_sessions.quantity_made / '.self::PAID_HOURS_SQL.') as rate'),
-            ])
-            ->selectRaw("exists(select 1 from timesheets where timesheets.subject_type = 'Employee' and timesheets.subject_id = employees.id and timesheets.date = ?) as clocked_in", [$today])
-            ->get()
-            ->groupBy(fn (object $speed) => self::key($speed->product, $speed->manufacture_task_id, $speed->step_label, $speed->units_per_artefact, $speed->standard_rate));
+            ]);
+    }
+
+    private static function keyOfSpeed(object $speed): string
+    {
+        return self::key($speed->product, $speed->manufacture_task_id, $speed->step_label, $speed->units_per_artefact, $speed->standard_rate);
     }
 
     /**

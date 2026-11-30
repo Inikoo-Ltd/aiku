@@ -51,6 +51,22 @@ Aby zmienić, kto wykonuje krok w ciągu dnia, wybierz inne nazwisko. Aby odebra
 
 Data u góry przenosi na inny dzień. Plan na jutro można przydzielić już dzisiaj.
 
+## Plan proponowany przez Aiku
+
+Na stronie **Day plan** (Plan dnia) przycisk **Plan the day** (Zaplanuj dzień) otwiera stronę, na której Aiku proponuje, kto wykona które kroki. To tylko wersja robocza: dla rzemieślników nic się nie zmienia, dopóki kierownik produkcji nie naciśnie **Approve** (Zatwierdź). Kierownicy hali mogą oglądać plan, ale nie mogą go zmieniać.
+
+Naciśnij **Propose a plan** (Zaproponuj plan). Aiku wypełnia dzień każdego rzemieślnika według godzin jego zmiany, najwyżej do wartości **Hours to fill per artisan** (Godziny na rzemieślnika). Pomija święta, zatwierdzone urlopy i osoby oznaczone jako nieobecne. Najpierw idzie praca spóźniona lub potrzebna na ten dzień, potem już zaplanowana, a na końcu reszta według wymaganej daty, priorytetu i wieku. Krok trafia do planu tylko wtedy, gdy kroki, na które czeka, są gotowe albo są przed nim. Pomijane są zlecenia wstrzymane, próbne i zaplanowane na późniejszy dzień. Połączona partia lub wspólna mieszanka liczy się raz.
+
+Czas wynika z własnego tempa rzemieślnika. Jeśli go nie ma, liczy się cel kroku, a gdy i jego brak, zwykłe tempo zespołu, i krok jest oznaczony *Learning* (Uczy się). Kroki bez licznika czasu zostają u swojego rzemieślnika albo są otwarte dla osób, które mogą je wykonać, i nie dodają godzin. Długa praca pokazuje część, która zmieści się w ciągu dnia.
+
+Z boku widać, co nie weszło do planu i dlaczego: brakuje materiałów, szacowanego czasu, rzemieślnika lub wolnego czasu, krok jest w fazie rozwoju albo czeka na wcześniejszy krok. Aby mimo to go dodać, wybierz nazwisko w **Give to…** (Przydziel…). *Materials not checked* oznacza, że receptura nie ma materiałów. Aiku ostrzega o spóźnieniu tylko wtedy, gdy praca ma wymaganą datę.
+
+Przeciągnij krok za uchwyt do innego rzemieślnika lub w inne miejsce, ustaw godziny ołówkiem albo usuń go krzyżykiem. Przeniesiony krok jest blokowany, a **Propose again** (Zaproponuj ponownie) zostawia go tam, gdzie go umieszczono. Aby go odblokować, naciśnij kłódkę.
+
+Przy zatwierdzaniu Aiku ponownie sprawdza każdy krok i pokazuje, dlaczego któregoś nie udało się zastosować. Praca, którą ktoś teraz wykonuje, zostaje u tej osoby. Zatwierdzenie planu na późniejszy dzień od razu przydziela kroki. Potem każda zmiana od razu trafia na tablety i do historii. Zdjęty krok nie ma już nikogo, chyba że całe zlecenie ma rzemieślnika: wtedy zostaje u niego. **Look for new work** (Szukaj nowej pracy) dodaje kroki utworzone później: te bez licznika czasu trafiają do planu, a pozostałe czekają z boku na przydzielenie.
+
+**Tablets only show work from approved plans** (Tablety pokazują tylko pracę z zatwierdzonych planów) jest wyłączone, dopóki nie włączy go kierownik produkcji. Po włączeniu rzemieślnicy widzą i mogą zacząć tylko kroki z zatwierdzonych planów, a także kroki już rozpoczęte i zlecenia próbne. **Nowe zamówienia klientów do napełnienia nie pojawią się, dopóki nie naciśniesz Look for new work.** Kierownicy produkcji i kierownicy hali nadal widzą wszystko.
+
 ## Śledzenie dnia
 
 Ta sama strona pokazuje, jak idzie dzień, i odświeża się sama:
