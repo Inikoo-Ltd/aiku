@@ -7,6 +7,7 @@
  */
 
 
+use App\Actions\Chat\ClaudeRoutine\SaveClaudeRoutine;
 use App\Actions\Chat\Staff\UI\ShowSlackSyncHealth;
 use App\Actions\DevOps\DisasterRecoveryRehearsal\StoreDisasterRecoveryRehearsal;
 use App\Actions\DevOps\UI\ShowDevopsDashboard;
@@ -18,4 +19,5 @@ Route::get('/dashboard', ShowDevopsDashboard::class)->name('dashboard');
 Route::get('/slack-sync', ShowSlackSyncHealth::class)->name('slack_sync');
 Route::get('/servers/{server}', ShowServer::class)->name('servers.show');
 Route::patch('/telemetry/issues/{issueId}', UpdateNightOwlIssue::class)->whereNumber('issueId')->name('telemetry.issues.update');
+Route::post('/claude-routines', SaveClaudeRoutine::class)->name('claude_routines.save');
 Route::post('/disaster-recovery-rehearsals', StoreDisasterRecoveryRehearsal::class)->name('disaster_recovery_rehearsals.store');

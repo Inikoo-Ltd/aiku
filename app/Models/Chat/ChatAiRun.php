@@ -9,6 +9,7 @@
 namespace App\Models\Chat;
 
 use App\Enums\CRM\Livechat\ChatAiRunKindEnum;
+use App\Enums\CRM\Livechat\ClaudeRoutineJobEnum;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -40,6 +41,8 @@ class ChatAiRun extends Model
 
     public const int IDLE_MINUTES = 30;
 
+    public const int MONDAY_MAX_CHATS = 40;
+
     protected $guarded = [];
 
     protected $attributes = [
@@ -57,6 +60,16 @@ class ChatAiRun extends Model
             'finished_at'      => 'datetime',
             'last_activity_at' => 'datetime',
         ];
+    }
+
+    /**
+     * The most chats this run may hold, or null without a limit. It keeps them until it finishes, so
+     * that is the most it works, unless it was quiet for so long that another run took some over.
+     */
+    public function maxChats(): ?int
+    {
+        return in_array($this->kind, [ChatAiRunKindEnum::HOURLY, ChatAiRunKindEnum::EARLY_SWEEP], true)
+            && ClaudeRoutineJobEnum::isMondayBacklog($this->started_at) ? self::MONDAY_MAX_CHATS : null;
     }
 
     /**

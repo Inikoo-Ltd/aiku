@@ -9,13 +9,9 @@
 namespace App\Mcp\Tools;
 
 use App\Actions\Chat\ChatSession\DraftChatReply;
-use App\Enums\CRM\Livechat\ChatAiDraftStatusEnum;
 use App\Enums\CRM\Livechat\ChatAssignmentStatusEnum;
 use App\Enums\CRM\Livechat\ChatChannelEnum;
 use App\Enums\CRM\Livechat\ChatSenderTypeEnum;
-use App\Enums\Helpers\Ticket\TicketStatusEnum;
-use App\Enums\Helpers\Ticket\TicketTypeEnum;
-use App\Enums\CRM\Livechat\ChatSessionStatusEnum;
 use App\Models\Catalogue\Shop;
 use App\Models\Chat\ChatAiRun;
 use App\Models\Chat\ChatSession;
@@ -73,22 +69,11 @@ class CustomerServiceInboxTool extends AikuCustomerServiceTool
             return $this->afterHours($request, $workedShops);
         }
 
-        $premonitionFixed = fn ($query) => $query->where('status', ChatAiDraftStatusEnum::PENDING->value)
-            ->whereExists(fn ($ticket) => $ticket->from('tickets')
-                ->where('tickets.type', TicketTypeEnum::PREMONITION->value)
-                ->where('tickets.status', TicketStatusEnum::RESOLVED->value)
-                ->whereColumn('tickets.resolved_at', '>', 'chat_ai_drafts.created_at')
-                ->whereRaw("jsonb_exists(chat_ai_drafts.facts->'premonitions', tickets.reference)"));
-
         $unread = fn ($query) => $query->whereIn('sender_type', [ChatSenderTypeEnum::GUEST->value, ChatSenderTypeEnum::USER->value])->where('is_read', false);
 
         $limit = $request->integer('limit', 30);
 
-        $waitingOnUser = fn ($sessions) => $sessions->whereIn('shop_id', $shopIds)
-            ->whereIn('status', [ChatSessionStatusEnum::ACTIVE->value, ChatSessionStatusEnum::WAITING->value])
-            ->where('is_spam', false)
-            ->whereNotNull('last_visitor_message_at')
-            ->where(fn ($query) => $query->whereNull('last_agent_message_at')->orWhereColumn('last_visitor_message_at', '>', 'last_agent_message_at'))
+        $waitingOnUser = fn ($sessions) => $sessions->waitingForAiku($shopIds)
             ->when(
                 $request->boolean('held_unanswered_only'),
                 fn ($query) => $query->heldUnansweredForAiku(),
@@ -99,11 +84,11 @@ class CustomerServiceInboxTool extends AikuCustomerServiceTool
             ->when($request->boolean('unopened_only'), fn ($query) => $query->unopenedForAiku())
             ->when($request->boolean('opened_unanswered_only'), fn ($query) => $query->openedUnansweredForAiku())
             ->when($request->filled('run_id'), fn ($query) => $query->notClaimedByAnotherAiRun($request->integer('run_id')))
-            ->when($request->boolean('premonition_fixed_only'), fn ($query) => $query->whereHas('aiDrafts', $premonitionFixed))
+            ->when($request->boolean('premonition_fixed_only'), fn ($query) => $query->withPremonitionFixed())
             ->withExists(['assignments as held' => fn ($query) => $query->where('status', ChatAssignmentStatusEnum::ACTIVE->value)])
             ->withExists(['messages as unopened' => $unread])
-            ->withExists(['aiDrafts as draft_waiting' => fn ($draft) => $draft->where('status', ChatAiDraftStatusEnum::PENDING->value)->whereRaw("facts->>'mode' = ?", [DraftChatReply::ASSISTANT])->whereColumn('chat_ai_drafts.created_at', '>=', $sessions->getModel()->getTable().'.last_visitor_message_at')])
-            ->withExists(['aiDrafts as premonition_fixed' => $premonitionFixed])
+            ->withExists(['aiDrafts as draft_waiting' => $sessions->getModel()::assistantDraftWaiting(...)])
+            ->withExists(['aiDrafts as premonition_fixed' => $sessions->getModel()::premonitionFixedDraft(...)])
             ->orderBy('last_visitor_message_at')
             ->limit($limit);
 
@@ -165,14 +150,7 @@ class CustomerServiceInboxTool extends AikuCustomerServiceTool
     {
         $shopIds = $workedShops->filter(fn (Shop $shop) => (bool) data_get($shop->settings, AnswerWhatsappAfterHours::SETTING))->pluck('id');
 
-        $chats = MetaChatSession::with(['shop', 'customer:id,shop_id,name'])
-            ->whereIn('shop_id', $shopIds)
-            ->where('is_spam', false)
-            ->where('last_visitor_message_at', '>=', now()->subDay())
-            ->when($request->filled('run_id'), fn ($query) => $query->notClaimedByAnotherAiRun($request->integer('run_id')))
-            ->orderBy('last_visitor_message_at')
-            ->get()
-            ->filter(fn (MetaChatSession $chatSession) => AnswerWhatsappAfterHours::refused($chatSession) === null && !AnswerWhatsappAfterHours::isLeft($chatSession))
+        $chats = AnswerWhatsappAfterHours::answerable($shopIds, $request->filled('run_id') ? $request->integer('run_id') : null, $request->filled('run_id'))
             ->take($request->integer('limit', 30));
 
         return Response::json([

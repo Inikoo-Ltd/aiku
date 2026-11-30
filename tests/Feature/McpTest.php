@@ -3873,12 +3873,80 @@ describe('customer service tools', function () {
             ->and($listed(['whatsapp']))->toContain($whatsapp->ulid)->not->toContain($this->chat->ulid)
             ->and($listed(['email']))->not->toContain($this->chat->ulid)->not->toContain($whatsapp->ulid);
 
+        $hasWork = fn (App\Enums\CRM\Livechat\ClaudeRoutineJobEnum $job) => App\Actions\Chat\ClaudeRoutine\HasClaudeRoutineWork::run($this->organisation->group, $job);
+        $onlyChat = fn (string $ulid) => [
+            App\Models\Chat\ChatSession::where('ulid', '!=', $ulid)->update(['is_rubbish' => true]),
+            App\Models\Chat\MetaChatSession::where('ulid', '!=', $ulid)->update(['is_spam' => true]),
+        ];
+        Illuminate\Support\Facades\DB::beginTransaction();
+        $onlyChat($whatsapp->ulid);
+        expect($hasWork(App\Enums\CRM\Livechat\ClaudeRoutineJobEnum::CHAT_FAST))->toBeTrue()
+            ->and($hasWork(App\Enums\CRM\Livechat\ClaudeRoutineJobEnum::NORMAL))->toBeTrue();
+        $whatsapp->update(['last_visitor_message_at' => now()->subMinutes(11)]);
+        expect($hasWork(App\Enums\CRM\Livechat\ClaudeRoutineJobEnum::CHAT_FAST))->toBeFalse()
+            ->and($hasWork(App\Enums\CRM\Livechat\ClaudeRoutineJobEnum::NORMAL))->toBeTrue();
+        $claiming = App\Models\Chat\ChatAiRun::factory()->create(['group_id' => $this->organisation->group_id, 'started_at' => now(), 'finished_at' => null, 'last_activity_at' => now()]);
+        $whatsapp->update(['ai_claim_run_id' => $claiming->id, 'ai_claimed_at' => now()]);
+        expect($hasWork(App\Enums\CRM\Livechat\ClaudeRoutineJobEnum::NORMAL))->toBeFalse();
+        Illuminate\Support\Facades\DB::rollBack();
+
+        Illuminate\Support\Facades\DB::beginTransaction();
+        $onlyChat($this->chat->ulid);
+        expect($hasWork(App\Enums\CRM\Livechat\ClaudeRoutineJobEnum::CHAT_FAST))->toBeTrue();
+        $this->shop->update(['send_chat_ai_suggestions' => false]);
+        expect($hasWork(App\Enums\CRM\Livechat\ClaudeRoutineJobEnum::CHAT_FAST))->toBeFalse()
+            ->and($hasWork(App\Enums\CRM\Livechat\ClaudeRoutineJobEnum::NORMAL))->toBeFalse();
+        Illuminate\Support\Facades\DB::rollBack();
+        $this->shop->refresh();
+        $whatsapp->refresh();
+
         ($this->csTool)(App\Mcp\Tools\CustomerServiceChatWriteTool::class, ['action' => 'start_run', 'run_kind' => 'chat', 'account' => 'louis@'])->assertOk();
         $run = App\Models\Chat\ChatAiRun::latest('id')->firstOrFail();
         expect($run->kind)->toBe(App\Enums\CRM\Livechat\ChatAiRunKindEnum::CHAT);
 
         ($this->csTool)(App\Mcp\Tools\CustomerServiceChatWriteTool::class, ['action' => 'finish_run', 'run_id' => $run->id])->assertOk();
         $whatsapp->delete();
+    });
+
+    test('on Monday mornings a normal run claims at most its share of the chats and leaves the rest for the next one', function () {
+        $claim = fn (App\Models\Chat\ChatAiRun $run, array $chatIds) => json_decode((string) app(App\Mcp\Tools\CustomerServiceChatWriteTool::class)->handle(new Laravel\Mcp\Request(['action' => 'claim_chats', 'run_id' => $run->id, 'chat_ids' => $chatIds]))->content(), true);
+        $run   = fn (string $kind) => App\Models\Chat\ChatAiRun::factory()->create(['group_id' => $this->organisation->group_id, 'kind' => $kind, 'started_at' => now(), 'last_activity_at' => now(), 'finished_at' => null]);
+        $max   = App\Models\Chat\ChatAiRun::MONDAY_MAX_CHATS;
+        Illuminate\Support\Facades\Auth::setUser($this->user);
+
+        Illuminate\Support\Carbon::setTestNow('2026-12-07 02:10:00');
+        $whatsapp = collect(range(1, $max + 1))->map(fn () => mcpTestWhatsappChat($this->shop, $this->csCustomer, 'Hello', now()->subMinutes(5)));
+        $ids      = [...$whatsapp->pluck('ulid')->all(), $this->chat->ulid];
+
+        $first = $run('hourly');
+        $done  = $claim($first, array_slice($ids, 0, $max - 1));
+        expect($done['work_these'])->toHaveCount($max - 1)
+            ->and($done)->not->toHaveKey('left_for_other_runs');
+
+        $done = $claim($first, $ids);
+        expect($done['work_these'])->toEqualCanonicalizing(array_slice($ids, 0, $max))
+            ->and($done['left_for_other_runs'])->toBe(array_slice($ids, $max))
+            ->and($done['held_by_other_runs'])->toBe([])
+            ->and($done['next_step'])->toContain('finish_run')
+            ->and($this->chat->refresh()->ai_claim_run_id)->toBeNull();
+
+        $done = $claim($run('early_sweep'), $ids);
+        expect($done['work_these'])->toEqualCanonicalizing(array_slice($ids, $max))
+            ->and($done['held_by_other_runs'])->toHaveCount($max);
+
+        $first->update(['finished_at' => now()]);
+        expect((string) app(App\Mcp\Tools\CustomerServiceChatWriteTool::class)->handle(new Laravel\Mcp\Request(['action' => 'claim_chats', 'run_id' => $first->id, 'chat_ids' => $ids]))->content())->toContain('This run has finished');
+
+        expect($run('chat')->maxChats())->toBeNull()
+            ->and($run('manual')->maxChats())->toBeNull();
+        Illuminate\Support\Carbon::setTestNow('2026-12-07 08:00:00');
+        expect($run('hourly')->maxChats())->toBeNull();
+        Illuminate\Support\Carbon::setTestNow('2026-12-08 05:00:00');
+        expect($run('hourly')->maxChats())->toBeNull();
+
+        Illuminate\Support\Carbon::setTestNow();
+        $whatsapp->each->delete();
+        $this->chat->update(['ai_claim_run_id' => null, 'ai_claimed_at' => null]);
     });
 
     test('the WhatsApp after-hours routine sends only where aiku allows it: shop switched on, closed, customer waiting, no staff for 7 days, twice a wait, and a chat it leaves is no longer listed', function () {
@@ -3895,7 +3963,10 @@ describe('customer service tools', function () {
         $listed   = function () use ($whatsapp) {
             Illuminate\Support\Facades\Auth::setUser($this->user);
 
-            return collect(json_decode((string) app(App\Mcp\Tools\CustomerServiceInboxTool::class)->handle(new Laravel\Mcp\Request(['after_hours_only' => true]))->content(), true)['waiting'] ?? [])->firstWhere('chat_id', $whatsapp->ulid);
+            $found = collect(json_decode((string) app(App\Mcp\Tools\CustomerServiceInboxTool::class)->handle(new Laravel\Mcp\Request(['after_hours_only' => true]))->content(), true)['waiting'] ?? [])->firstWhere('chat_id', $whatsapp->ulid);
+            expect(App\Actions\Chat\ClaudeRoutine\HasClaudeRoutineWork::run($this->organisation->group, App\Enums\CRM\Livechat\ClaudeRoutineJobEnum::WHATSAPP_AFTER_HOURS))->toBe($found !== null);
+
+            return $found;
         };
         $send = fn (array $arguments = []) => AikuServer::actingAs($this->user)->tool(App\Mcp\Tools\CustomerServiceChatWriteTool::class, ['chat_id' => $whatsapp->ulid, 'action' => 'send_after_hours', 'message' => 'Yes, we deliver to Malta.', ...$arguments]);
         $write = function (string $text) use ($whatsapp) {

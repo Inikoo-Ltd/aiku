@@ -402,6 +402,7 @@ class AppServiceProvider extends ServiceProvider
                 'MetaChatSession'                  => 'App\Models\Chat\MetaChatSession',
                 'ChatSession'                      => 'App\Models\Chat\ChatSession',
                 'SlackChannel'                     => 'App\Models\Chat\SlackChannel',
+                'ClaudeRoutine'                    => 'App\Models\Chat\ClaudeRoutine',
 
                 // Catalogue
                 'Subscription'                     => 'App\Models\Catalogue\Subscription',

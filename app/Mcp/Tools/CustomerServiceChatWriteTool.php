@@ -47,6 +47,7 @@ use App\Models\CRM\Customer;
 use App\Models\SysAdmin\User;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Laravel\Mcp\Request;
 use Laravel\Mcp\Response;
@@ -657,6 +658,16 @@ class CustomerServiceChatWriteTool extends AikuCustomerServiceTool
      */
     private function claimChats(Request $request, ChatAiRun $run): Response
     {
+        return $run->maxChats() === null
+            ? $this->claimFor($request, $run, null)
+            : DB::transaction(fn () => $this->claimFor($request, ChatAiRun::lockForUpdate()->findOrFail($run->id), $run->maxChats()));
+    }
+
+    /**
+     * With a limit, the run is locked so its workers, claiming at the same moment, cannot pass it together.
+     */
+    private function claimFor(Request $request, ChatAiRun $run, ?int $maxChats): Response
+    {
         if ($run->finished_at) {
             return Response::error('This run has finished. Start a new one with start_run. Nothing was changed.');
         }
@@ -665,6 +676,8 @@ class CustomerServiceChatWriteTool extends AikuCustomerServiceTool
         $claimed        = 0;
         $mine           = [];
         $suggestionsOff = [];
+        $overLimit      = $maxChats === null ? [] : $this->claimsOverLimit($run, $chatIds, $maxChats);
+        $chatIds        = array_values(array_diff($chatIds, $overLimit));
 
         foreach ([ChatSession::class, MetaChatSession::class] as $sessionClass) {
             $claimed += $sessionClass::whereIn('ulid', $chatIds)
@@ -686,7 +699,34 @@ class CustomerServiceChatWriteTool extends AikuCustomerServiceTool
             'work_these'         => $mine,
             'held_by_other_runs' => array_values(array_diff($chatIds, $mine, $suggestionsOff)),
             'suggestions_off'    => $suggestionsOff,
+            ...($overLimit ? [
+                'left_for_other_runs' => $overLimit,
+                'next_step'           => "This run has its {$maxChats} chats, the most one run takes on Monday mornings so the accounts share the work. Finish the ones it claimed and call finish_run; list and claim no more. The next run takes the rest: leave them as they are, with no outcome, note or draft.",
+            ] : []),
         ]);
+    }
+
+    /**
+     * The asked chats this run could claim but that would take it over its limit, in the order asked.
+     *
+     * @param  list<string>  $chatIds
+     * @return list<string>
+     */
+    private function claimsOverLimit(ChatAiRun $run, array $chatIds, int $maxChats): array
+    {
+        $held = 0;
+        $new  = [];
+
+        foreach ([ChatSession::class, MetaChatSession::class] as $sessionClass) {
+            $held += $sessionClass::where('ai_claim_run_id', $run->id)->count();
+            $new   = [...$new, ...$sessionClass::whereIn('ulid', $chatIds)
+                ->where(fn ($chat) => $chat->whereNull('ai_claim_run_id')->orWhere('ai_claim_run_id', '!=', $run->id))
+                ->whereHas('shop', fn ($shop) => $shop->where('group_id', $run->group_id)->where('send_chat_ai_suggestions', true))
+                ->notClaimedByAnotherAiRun($run->id)
+                ->pluck('ulid')->all()];
+        }
+
+        return array_slice(array_values(array_intersect($chatIds, $new)), max(0, $maxChats - $held));
     }
 
     private function finishRun(ChatAiRun $run): Response

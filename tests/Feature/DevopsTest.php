@@ -1146,3 +1146,219 @@ it('announces and clears a maintenance notice', function () {
     expect(AnnounceMaintenance::current())->toBeNull();
     Event::assertDispatched(MaintenanceNoticeWebsocketEvent::class, fn ($event) => $event->broadcastWith()['notice'] === null);
 });
+
+it('starts the Claude routine of a job only when it is on, in hours and has work, never twice, and takes turns', function () {
+    $group = createGroup();
+    $url   = fn (string $triggerId) => sprintf(App\Actions\Chat\ClaudeRoutine\StartClaudeRoutines::URL, $triggerId);
+    $job   = App\Enums\CRM\Livechat\ClaudeRoutineJobEnum::CHAT_FAST;
+    $make  = fn (string $account, string $triggerId) => App\Models\Chat\ClaudeRoutine::create(['group_id' => $group->id, 'job' => $job, 'account' => $account, 'trigger_id' => $triggerId, 'api_key' => 'sk-ant-test-'.$account, 'api_key_set_at' => now(), 'is_on' => true]);
+    $start = fn () => App\Actions\Chat\ClaudeRoutine\StartClaudeRoutines::make()->handle();
+    $ok    = Http::response(['type' => 'routine_fire', 'claude_code_session_url' => 'https://claude.ai/code/session_1']);
+    $later = fn (int $minutes) => Illuminate\Support\Carbon::setTestNow(now()->addMinutes($minutes));
+
+    App\Models\Chat\ClaudeRoutine::query()->delete();
+    Illuminate\Support\Carbon::setTestNow('2026-12-01 08:00:00');
+    $hasWork = false;
+    App\Actions\Chat\ClaudeRoutine\HasClaudeRoutineWork::mock()->shouldReceive('handle')->andReturnUsing(function () use (&$hasWork) {
+        return $hasWork instanceof Closure ? (bool) $hasWork() : $hasWork;
+    });
+
+    $first  = $make('first', 'trig_first');
+    $second = $make('second', 'trig_second');
+    $answer = $ok;
+    Http::fake(function ($request) use (&$answer) {
+        return is_callable($answer) ? $answer($request) : $answer;
+    });
+
+    expect($start())->toBe([]);
+    Http::assertNothingSent();
+
+    $hasWork = true;
+    expect($start())->toBe(['chat_fast on first'])
+        ->and($start())->toBe([])
+        ->and($first->refresh()->last_session_url)->toBe('https://claude.ai/code/session_1');
+    Http::assertSentCount(1);
+    Http::assertSent(fn ($request) => $request->url() === $url('trig_first')
+        && $request->method() === 'POST'
+        && $request->hasHeader('Authorization', 'Bearer sk-ant-test-first')
+        && $request->hasHeader('anthropic-version')
+        && $request->body() === '');
+
+    $later(4);
+    expect($start())->toBe([]);
+    $later(1);
+    expect($start())->toBe(['chat_fast on second']);
+
+    $later(5);
+    $answer = Http::response([], 503);
+    expect($start())->toBe(['chat_fast on first'])
+        ->and($first->refresh()->last_error)->toContain('503')
+        ->and($first->last_session_url)->toBeNull()
+        ->and($start())->toBe([]);
+
+    $later(5);
+    $answer = Http::response([], 408);
+    $sent   = Http::recorded()->count();
+    expect($start())->toBe(['chat_fast on second'])
+        ->and($second->refresh()->stopped_at)->toBeNull()
+        ->and($second->last_error)->toContain('408')
+        ->and(Http::recorded()->count())->toBe($sent + 1);
+
+    $later(5);
+    $answer = $ok;
+    expect($start())->toBe(['chat_fast on first']);
+
+    $later(5);
+    $answer = fn () => throw new Illuminate\Http\Client\ConnectionException('timed out');
+    expect($start())->toBe(['chat_fast on second'])
+        ->and($second->refresh()->last_error)->toContain('did not answer')
+        ->and($start())->toBe([]);
+    Http::assertSentCount(5);
+
+    $later(5);
+    $startedAt = $first->refresh()->last_started_at;
+    $answer    = fn ($request) => str_contains($request->url(), 'trig_first') ? Http::response([], 429, ['Retry-After' => '600']) : $ok;
+    expect($start())->toBe(['chat_fast on second'])
+        ->and($first->refresh()->last_started_at->equalTo($startedAt))->toBeTrue()
+        ->and($first->retry_after_at->equalTo(now()->addMinutes(10)))->toBeTrue()
+        ->and($second->refresh()->last_error)->toBeNull();
+
+    $later(15);
+    $answer = fn ($request) => str_contains($request->url(), 'trig_first') ? Http::response([], 401) : $ok;
+    expect($start())->toBe(['chat_fast on second'])
+        ->and($first->refresh()->stopped_at)->not->toBeNull()
+        ->and($first->last_error)->toContain('refused the key');
+
+    $later(5);
+    $second->update(['is_on' => false]);
+    expect($start())->toBe([]);
+
+    $second->update(['is_on' => true]);
+    $answer = Http::response([], 400);
+    expect($start())->toBe([])
+        ->and($second->refresh()->stopped_at)->toBeNull()
+        ->and($second->retry_after_at->equalTo(now()->addMinutes(30)))->toBeTrue();
+    $later(31);
+
+    $third  = $make('third', 'trig_third');
+    $answer = $ok;
+    $sent   = Http::recorded()->count();
+    $hasWork = fn () => DB::table('claude_routines')->where('id', $third->id)->update(['last_started_at' => now()]);
+    expect($start())->toBe([])
+        ->and(Http::recorded()->count())->toBe($sent);
+    $hasWork = true;
+    $third->delete();
+    $second->update(['is_on' => false]);
+
+    App\Actions\Chat\ClaudeRoutine\SaveClaudeRoutine::make()->handle($group, ['job' => $job->value, 'account' => 'first', 'api_key' => 'sk-ant-new']);
+    $answer = $ok;
+    expect($start())->toBe(['chat_fast on first'])
+        ->and($first->refresh()->last_error)->toBeNull();
+
+    Illuminate\Support\Carbon::setTestNow('2026-12-05 10:00:00');
+    expect($start())->toBe([])
+        ->and($job->gapMinutes(now()))->toBeNull()
+        ->and(App\Enums\CRM\Livechat\ClaudeRoutineJobEnum::WHATSAPP_AFTER_HOURS->gapMinutes(now()))->toBe(15)
+        ->and(App\Enums\CRM\Livechat\ClaudeRoutineJobEnum::NORMAL->gapMinutes(now()))->toBeNull()
+        ->and(App\Enums\CRM\Livechat\ClaudeRoutineJobEnum::NORMAL->gapMinutes(Illuminate\Support\Carbon::parse('2026-12-01 19:05')))->toBeNull()
+        ->and(App\Enums\CRM\Livechat\ClaudeRoutineJobEnum::NORMAL->gapMinutes(Illuminate\Support\Carbon::parse('2026-12-01 04:59')))->toBeNull()
+        ->and(App\Enums\CRM\Livechat\ClaudeRoutineJobEnum::NORMAL->gapMinutes(Illuminate\Support\Carbon::parse('2026-12-01 02:05')))->toBeNull()
+        ->and(App\Enums\CRM\Livechat\ClaudeRoutineJobEnum::NORMAL->gapMinutes(Illuminate\Support\Carbon::parse('2026-12-07 02:05')))->toBe(15)
+        ->and(App\Enums\CRM\Livechat\ClaudeRoutineJobEnum::NORMAL->gapMinutes(Illuminate\Support\Carbon::parse('2026-12-07 10:05', 'Asia/Kuala_Lumpur')))->toBe(15)
+        ->and(App\Enums\CRM\Livechat\ClaudeRoutineJobEnum::NORMAL->gapMinutes(Illuminate\Support\Carbon::parse('2026-12-01 13:30', 'Asia/Kuala_Lumpur')))->toBe(15)
+        ->and(App\Enums\CRM\Livechat\ClaudeRoutineJobEnum::WHATSAPP_AFTER_HOURS->gapMinutes(Illuminate\Support\Carbon::parse('2026-12-01 12:00')))->toBeNull();
+
+    App\Models\Chat\ClaudeRoutine::query()->delete();
+    Illuminate\Support\Carbon::setTestNow();
+});
+
+it('shares Monday mornings with the accounts that help then, never when normal CS is off everywhere', function () {
+    $group = createGroup();
+    $start = fn () => App\Actions\Chat\ClaudeRoutine\StartClaudeRoutines::make()->handle();
+    $later = fn () => Illuminate\Support\Carbon::setTestNow(now()->addMinutes(15));
+    $make  = fn (string $account, array $data) => App\Models\Chat\ClaudeRoutine::create(['group_id' => $group->id, 'job' => App\Enums\CRM\Livechat\ClaudeRoutineJobEnum::NORMAL, 'account' => $account, 'trigger_id' => 'trig_'.$account, 'api_key' => 'sk-ant-test', 'api_key_set_at' => now(), ...$data]);
+
+    App\Models\Chat\ClaudeRoutine::query()->delete();
+    App\Actions\Chat\ClaudeRoutine\HasClaudeRoutineWork::mock()->shouldReceive('handle')->andReturn(true);
+    Http::fake(['*' => Http::response(['claude_code_session_url' => 'https://claude.ai/code/session_1'])]);
+    Illuminate\Support\Carbon::setTestNow('2026-12-07 02:00:00');
+
+    $main = $make('main', ['is_on' => true]);
+    $make('helper', ['helps_on_mondays' => true]);
+    $make('off', []);
+
+    expect($start())->toBe(['normal on main']);
+    $later();
+    expect($start())->toBe(['normal on helper']);
+    $later();
+    expect($start())->toBe(['normal on main']);
+
+    $main->update(['is_on' => false]);
+    $later();
+    expect($start())->toBe([]);
+
+    $main->update(['is_on' => true]);
+    Illuminate\Support\Carbon::setTestNow('2026-12-07 08:00:00');
+    expect($start())->toBe(['normal on main']);
+    $later();
+    expect($start())->toBe(['normal on main']);
+
+    Illuminate\Support\Carbon::setTestNow('2026-12-08 05:00:00');
+    expect($start())->toBe(['normal on main']);
+    $later();
+    expect($start())->toBe(['normal on main']);
+
+    App\Models\Chat\ClaudeRoutine::query()->delete();
+    Illuminate\Support\Carbon::setTestNow();
+});
+
+it('lets only a group admin themselves set up Claude routines, always off at first, and never shows or records the key', function () {
+    $group = createGroup();
+    $user  = createAdminGuest($group)->getUser();
+    $key   = 'sk-ant-oat01-'.Illuminate\Support\Str::random(40);
+    $post  = fn (array $data) => $this->actingAs($user)->from(route('grp.devops.dashboard'))->post(route('grp.devops.claude_routines.save'), ['job' => 'normal', 'account' => 'raul@', ...$data]);
+    App\Models\Chat\ClaudeRoutine::query()->delete();
+
+    setPermissionsTeamId($group->id);
+    $borrower = App\Actions\SysAdmin\Guest\StoreGuest::make()->action($group, array_merge(App\Models\SysAdmin\Guest::factory()->definition(), ['positions' => []]))->getUser();
+    $borrower->borrowPermissionsFrom($user);
+    $this->actingAs($borrower)->post(route('grp.devops.claude_routines.save'), ['job' => 'normal', 'account' => 'raul@', 'trigger_id' => 'trig_1', 'api_key' => $key])->assertForbidden();
+    expect(App\Models\Chat\ClaudeRoutine::count())->toBe(0);
+    expect($user->isGroupAdminThemselves())->toBeTrue();
+
+    config(['audit.console' => true]);
+    App\Models\Chat\ClaudeRoutine::enableAuditing();
+
+    $post(['is_on' => true])->assertSessionHasErrors('trigger_id');
+    $post(['trigger_id' => 'trig_1/../x', 'api_key' => $key])->assertSessionHasErrors('trigger_id');
+    expect(session()->getOldInput('api_key'))->toBeNull();
+
+    $post(['trigger_id' => 'trig_1', 'api_key' => $key])->assertSessionHasNoErrors();
+    $routine = App\Models\Chat\ClaudeRoutine::sole();
+    expect($routine->is_on)->toBeFalse()
+        ->and($routine->api_key)->toBe($key)
+        ->and($routine->getRawOriginal('api_key'))->not->toContain($key)
+        ->and($routine->toArray())->not->toHaveKey('api_key');
+
+    $post(['trigger_id' => 'trig_2'])->assertSessionHasErrors('api_key');
+    $post(['account' => 'artha@', 'trigger_id' => 'trig_1', 'api_key' => $key])->assertSessionHasErrors('trigger_id');
+
+    $post(['job' => 'chat_fast', 'helps_on_mondays' => true])->assertSessionHasErrors('helps_on_mondays');
+    $post(['is_on' => true])->assertSessionHasNoErrors();
+    expect($routine->refresh()->is_on)->toBeTrue()
+        ->and($routine->api_key)->toBe($key);
+
+    $audits = DB::table('audits')->where('auditable_type', 'ClaudeRoutine')->where('auditable_id', $routine->id)->get();
+    expect($audits)->toHaveCount(2)
+        ->and($audits->toJson())->not->toContain($key)->not->toContain('"api_key\\"')
+        ->and($audits->last()->user_id)->toBe($user->id);
+
+    $this->actingAs($user)->get(route('grp.devops.dashboard'))
+        ->assertDontSee($key)
+        ->assertInertia(fn (Inertia\Testing\AssertableInertia $page) => $page
+            ->where('claudeRoutines.can_edit', true)
+            ->where('claudeRoutines.routines.0.is_on', true)
+            ->missing('claudeRoutines.routines.0.api_key'));
+
+    $routine->delete();
+});

@@ -1,0 +1,70 @@
+<?php
+
+/*
+ * Author: Raul Perusquia <raul@inikoo.com>
+ * Created: Tue, 01 Dec 2026 00:05:00 Malaysia Time, Kuala Lumpur, Malaysia
+ * Copyright (c) 2026, Raul A Perusquia Flores
+ */
+
+namespace App\Enums\CRM\Livechat;
+
+use App\Enums\EnumHelperTrait;
+use Carbon\CarbonInterface;
+
+enum ClaudeRoutineJobEnum: string
+{
+    use EnumHelperTrait;
+
+    case NORMAL = 'normal';
+    case CHAT_FAST = 'chat_fast';
+    case WHATSAPP_AFTER_HOURS = 'whatsapp_after_hours';
+
+    /**
+     * @return array<string, string>
+     */
+    public static function labels(): array
+    {
+        return [
+            self::NORMAL->value               => __('Aura CS'),
+            self::CHAT_FAST->value            => __('Fast chat'),
+            self::WHATSAPP_AFTER_HOURS->value => __('WhatsApp after hours'),
+        ];
+    }
+
+    /**
+     * The fewest minutes between two starts of this job, all accounts together, or null outside its
+     * hours. In UTC, as the briefs are. Claude takes at most 30 starts an hour of one routine.
+     *
+     * Normal CS writes drafts for staff, and nobody reads them while the offices are closed, so what
+     * comes in then waits until 05:00 UTC: 2 hours before the first team opens in winter, 1 in summer.
+     * On Mondays it also starts during the 02:00 UTC hour, for the weekend's backlog.
+     */
+    public function gapMinutes(CarbonInterface $at): ?int
+    {
+        $at      = $at->copy()->utc();
+        $weekend = $at->isWeekend();
+        $hour    = $at->hour;
+
+        return match ($this) {
+            self::NORMAL               => match (true) {
+                !$weekend && $hour >= 5 && $hour <= 15 => 15,
+                $at->isMonday() && $hour === 2         => 15,
+                default                                => null,
+            },
+            self::CHAT_FAST            => !$weekend && $hour >= 7 && $hour <= 15 ? 5 : null,
+            self::WHATSAPP_AFTER_HOURS => $weekend || $hour <= 8 || $hour >= 15 ? 15 : null,
+        };
+    }
+
+    /**
+     * Monday until 08:00 UTC, when the weekend's backlog (about 300 drafts) is shared between
+     * accounts: the ones that help on Mondays join in, and no run may claim more than
+     * ChatAiRun::MONDAY_MAX_CHATS, or the first one takes nearly everything.
+     */
+    public static function isMondayBacklog(CarbonInterface $at): bool
+    {
+        $at = $at->copy()->utc();
+
+        return $at->isMonday() && $at->hour < 8;
+    }
+}
