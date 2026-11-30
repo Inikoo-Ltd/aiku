@@ -1574,9 +1574,9 @@ test('procurement can reopen a costed delivery to replace an estimate with the r
     $stockDelivery = placedStockDeliveryWithTwoLines($this, 'COST-ESTIMATE');
 
     $suffix   = StockDelivery::count();
-    $closer   = userWithJobPosition($this, 'buy', 'cost-estimate-closer-'.$suffix);
-    $buyer    = userWithJobPosition($this, 'buy', 'cost-estimate-buyer-'.$suffix);
-    $outsider = userWithJobPosition($this, 'hr-c', 'cost-estimate-outsider-'.$suffix);
+    $closer   = userWithJobPosition($this, 'buy', 'cost-est-closer-'.$suffix);
+    $buyer    = userWithJobPosition($this, 'buy', 'cost-est-buyer-'.$suffix);
+    $outsider = userWithJobPosition($this, 'hr-c', 'cost-est-out-'.$suffix);
     $reopen   = fn () => $this->patch(route('grp.models.stock-delivery.reopen-costing', $stockDelivery->id), ['reason' => 'Duty invoice arrived']);
 
     $shipping = $stockDelivery->costs()->where('type', StockDeliveryCostTypeEnum::SHIPPING)->first();
