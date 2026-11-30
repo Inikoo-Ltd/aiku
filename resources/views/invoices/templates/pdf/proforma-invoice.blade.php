@@ -289,7 +289,7 @@
                 @if($price_breakdown)
                     @php($grossAmount = (float) $transaction->gross_amount)
                     <td style="text-align:left">
-                        {{ $transaction->historicAsset?->name }}
+                        {{ $transaction->line_name ?? $transaction->historicAsset?->name }}
                         @if($transaction->historicAsset)
                             ({{ $order->currency->symbol }}{{ number_format((float) $transaction->historicAsset->price, 2) }})
                         @endif
@@ -298,10 +298,10 @@
                     <td style="text-align:right">{{ $order->currency->symbol }}{{ number_format($grossAmount, 2) }}</td>
                     <td style="text-align:right">{{ $grossAmount - $netAmount != 0 ? '-'.$order->currency->symbol.number_format($grossAmount - $netAmount, 2) : '-' }}</td>
                 @elseif($pro_mode)
-                    <td style="text-align:left" colspan="2">{{ $transaction->historicAsset?->name }}</td>
+                    <td style="text-align:left" colspan="2">{{ $transaction->line_name ?? $transaction->historicAsset?->name }}</td>
                 @else
                     <td style="text-align:left" colspan="2">
-                        {{ $transaction->historicAsset?->name }}
+                        {{ $transaction->line_name ?? $transaction->historicAsset?->name }}
 
                         @if($transaction->historicAsset)
                             ({{ $order->currency->symbol }}{{ number_format((float) $transaction->historicAsset->price, 2) }})
@@ -311,7 +311,7 @@
                             RRP: {{ $transaction->model->rrp }} <br>
                         @endif
                         @if($parts)
-                            {{ __('Parts') }}: {{ $transaction->historicAsset?->name }} <br>
+                            {{ __('Parts') }}: {{ $transaction->line_name ?? $transaction->historicAsset?->name }} <br>
                         @endif
                         @if($commodity_codes)
                             {{ __('Tariff Code') }}: {{ $transaction->model->tariff_code }} <br>

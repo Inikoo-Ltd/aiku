@@ -44,6 +44,7 @@ use App\Models\Fulfilment\StoredItem;
 use App\Models\Goods\Stock;
 use App\Models\GoodsIn\ReturnDeliveryNote;
 use App\Models\Helpers\Address;
+use App\Models\Helpers\Language;
 use App\Models\Helpers\Media;
 use App\Models\Helpers\Tag;
 use App\Models\Helpers\TaxNumber;
@@ -475,6 +476,26 @@ class Customer extends Model implements HasMedia, Auditable
     public function webUsers(): HasMany
     {
         return $this->hasMany(WebUser::class);
+    }
+
+    /**
+     * The main web user's language when the shop offers it to this customer, otherwise the shop's. It does not
+     * depend on the request, so queued jobs and staff get the same answer as the customer.
+     */
+    public function languageCode(): string
+    {
+        $languageId = $this->webUsers()->orderByDesc('is_root')->orderBy('id')->value('language_id');
+
+        if (!$languageId || $languageId == $this->shop->language_id || !in_array($languageId, $this->shop->languageIdsFor($this))) {
+            return $this->shop->language->code;
+        }
+
+        return Language::whereKey($languageId)->value('code') ?? $this->shop->language->code;
+    }
+
+    public function documentsLocale(): string
+    {
+        return $this->shop->issuesDocumentsInCustomerLanguage() ? $this->languageCode() : $this->shop->language->code;
     }
 
 

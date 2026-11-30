@@ -26,7 +26,7 @@ class PdfTopupPdf extends RetinaAction
 
     public function handle(Customer $customer, array $options): Response
     {
-        $locale = $customer->shop->language->code;
+        $locale = $customer->documentsLocale();
         app()->setLocale($locale);
 
         try {

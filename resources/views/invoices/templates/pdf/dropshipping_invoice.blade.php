@@ -320,7 +320,7 @@
                         @if(!$pro_mode && $packUnits > 1)
                             {{ trimDecimalZeros($packUnits) }}x
                         @endif
-                        {{ $transaction->historicAsset->name }}
+                        {{ $transaction->issuedName($invoice) }}
                         @if($invoice->order?->preOrder && $preOrderNote = \App\Actions\Ordering\PreOrder\GetProductPreOrder::make()->lineNote($invoice->shop, data_get($transaction->transaction?->data, 'pre_order')))
                             <br>
                             {{ $preOrderNote }}
@@ -339,7 +339,7 @@
                         @endif
                         @if($parts)
                             <br>
-                            {{ __('Parts') }}: {{ $transaction->historicAsset->name }}
+                            {{ __('Parts') }}: {{ $transaction->issuedName($invoice) }}
                         @endif
                         @if($commodity_codes && $transaction->model?->tariff_code)
                             <br>

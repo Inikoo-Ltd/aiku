@@ -20,7 +20,7 @@ trait WithSingleTopUpReceipt
     {
         $customer = $topUp->customer;
 
-        $locale = $customer->shop->language->code;
+        $locale = $customer->documentsLocale();
         app()->setLocale($locale);
         $auth = auth()->guard();
         if ($auth->name == 'retina' && $customer->id !== $auth->user()->customer->id) {

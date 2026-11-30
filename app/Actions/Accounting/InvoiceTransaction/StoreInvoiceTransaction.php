@@ -84,6 +84,11 @@ class StoreInvoiceTransaction extends OrgAction
                 $modelData['department_id']     = $product->department_id;
                 $modelData['sub_department_id'] = $product->sub_department_id;
 
+                $invoiceLanguage = Arr::get($invoice->data ?? [], 'language');
+                if ($invoiceLanguage && $invoiceLanguage !== $invoice->shop->language->code) {
+                    data_set($modelData, 'data.name', $product->nameIn($invoiceLanguage, $historicAsset->name));
+                }
+
                 $brand = $product->brand();
                 if ($brand) {
                     $modelData['brand_id'] = $brand->id;

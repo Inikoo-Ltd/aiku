@@ -95,6 +95,10 @@ class StoreInvoice extends OrgAction
         }
 
 
+        if ($this->strict && $this->shop->issuesDocumentsInCustomerLanguage()) {
+            data_set($modelData, 'data.language', $customer->documentsLocale());
+        }
+
         data_set($modelData, 'customer_id', $customer->id);
         data_set($modelData, 'customer_name', $customer->name, false);
         data_set($modelData, 'customer_contact_name', $customer->contact_name, false);

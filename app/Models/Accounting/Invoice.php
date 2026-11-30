@@ -40,6 +40,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Database\Eloquent\Relations\MorphToMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Carbon;
 use App\Models\Traits\HasSearch;
 use Illuminate\Database\Eloquent\Relations\MorphOne;
@@ -358,6 +359,14 @@ class Invoice extends Model implements Auditable, HasMedia
      * @return \Illuminate\Database\Eloquent\Relations\BelongsTo
      * @noinspection PhpUnused
      */
+    /**
+     * The language saved when the invoice was issued (INI-582), otherwise the shop's.
+     */
+    public function documentLocale(): string
+    {
+        return Arr::get($this->data ?? [], 'language') ?? $this->shop->language->code;
+    }
+
     public function originalInvoice(): BelongsTo
     {
         return $this->belongsTo(Invoice::class, 'original_invoice_id');

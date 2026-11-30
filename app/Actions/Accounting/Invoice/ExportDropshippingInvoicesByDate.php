@@ -52,7 +52,12 @@ class ExportDropshippingInvoicesByDate extends RetinaAction
             'margin_bottom' => 2,
         ]);
 
+        $viewerLocale = app()->getLocale();
+
         foreach ($invoices as $index => $invoice) {
+            $hasOwnLanguage = $invoice->shop->issuesDocumentsInCustomerLanguage() || isset($invoice->data['language']);
+            app()->setLocale($hasOwnLanguage ? $invoice->documentLocale() : $viewerLocale);
+
             $orderData = $invoice->order->data ?? [];
             $recipientName = null;
 

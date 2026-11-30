@@ -2231,3 +2231,176 @@ test('dropshipping command centre page and menu item only for users who can see 
 
     actingAs($this->user);
 });
+
+test('dropship documents follow the customer language only when the shop switched it on, and an issued invoice never changes', function () {
+    \App\Actions\Helpers\CurrencyExchange\GetCurrencyExchange::shouldRun()->andReturn(1);
+    createWebsite($this->shop);
+
+    $shopLocale = $this->shop->language->code;
+    $language   = \App\Models\Helpers\Language::where('code', $shopLocale === 'de' ? 'fr' : 'de')->firstOrFail();
+    $locale     = $language->code;
+    $customer   = StoreCustomer::make()->action($this->shop, Customer::factory()->definition());
+    $webUser    = \App\Actions\CRM\WebUser\StoreWebUser::make()->action($customer, [
+        'username' => 'documents-'.uniqid(),
+        'email'    => uniqid().'@documents.test',
+        'password' => 'test',
+    ]);
+    $webUser->updateQuietly(['language_id' => $language->id, 'is_root' => true]);
+
+    $product      = $this->product->refresh();
+    $originalName = $product->name;
+    $product->setTranslation('name_i8n', $locale, 'Übersetzter Name')->saveQuietly();
+
+    $issueInvoice = function () use (&$customer, &$product) {
+        $invoice = \App\Actions\Accounting\Invoice\StoreInvoice::make()->action($customer->fresh(), \App\Models\Accounting\Invoice::factory()->definition());
+        $line    = \App\Actions\Accounting\InvoiceTransaction\StoreInvoiceTransaction::make()->action($invoice, $product->historicAsset->fresh(), [
+            'date'            => now(),
+            'tax_category_id' => $invoice->tax_category_id,
+            'quantity'        => 2,
+            'gross_amount'    => 200,
+            'net_amount'      => 200,
+        ]);
+
+        return [$invoice->fresh(), $line->fresh()];
+    };
+
+    $this->shop = UpdateShop::make()->action($this->shop, ['enabled_languages' => [$language->id], 'document_languages' => false]);
+    [$invoiceBefore, $lineBefore] = $issueInvoice();
+
+    expect($customer->fresh()->languageCode())->toBe($locale)
+        ->and($customer->fresh()->documentsLocale())->toBe($shopLocale)
+        ->and($invoiceBefore->data)->not->toHaveKey('language')
+        ->and($lineBefore->data)->not->toHaveKey('name');
+
+    $this->shop = UpdateShop::make()->action($this->shop, ['enabled_languages' => [], 'document_languages' => true]);
+    expect($customer->fresh()->documentsLocale())->toBe($shopLocale);
+
+    $this->shop = UpdateShop::make()->action($this->shop, ['enabled_languages' => [$language->id]]);
+    [$invoice, $line] = $issueInvoice();
+
+    expect($customer->fresh()->documentsLocale())->toBe($locale)
+        ->and($invoiceBefore->fresh()->documentLocale())->toBe($shopLocale)
+        ->and($invoice->documentLocale())->toBe($locale)
+        ->and($line->data['name'])->toBe('Übersetzter Name');
+
+    $refund     = \App\Actions\Accounting\Invoice\StoreRefund::make()->action($invoice, []);
+    $refundLine = \App\Actions\Accounting\InvoiceTransaction\StoreRefundInvoiceTransaction::make()->action($refund, $line, ['net_amount' => 200]);
+    $oldRefund  = \App\Actions\Accounting\Invoice\StoreRefund::make()->action($invoiceBefore, []);
+
+    $proforma = null;
+    Event::listen('composing: invoices.templates.pdf.proforma-invoice', function ($view) use (&$proforma) {
+        $proforma = ['locale' => app()->getLocale(), 'names' => $view->getData()['transactions']->pluck('line_name')->all()];
+    });
+    $order = \App\Actions\Ordering\Order\StoreOrder::make()->action($customer->fresh(), \App\Models\Ordering\Order::factory()->definition());
+    \App\Actions\Ordering\Transaction\StoreTransaction::make()->action($order, $product->historicAsset->fresh(), \App\Models\Ordering\Transaction::factory()->definition());
+    expect(\App\Actions\Ordering\Order\PdfProformaInvoice::make()->handle($order->fresh(), [])->getStatusCode())->toBe(200)
+        ->and($proforma)->toBe(['locale' => $locale, 'names' => ['Übersetzter Name']]);
+
+    $orderInvoice = \App\Actions\Ordering\Order\GenerateInvoiceFromOrder::make()->action($order->fresh())->fresh();
+    expect($orderInvoice->documentLocale())->toBe($locale)
+        ->and($orderInvoice->invoiceTransactions()->where('model_type', 'Product')->firstOrFail()->data['name'])->toBe('Übersetzter Name');
+
+    $product->setTranslation('name_i8n', $locale, 'Späterer Name')->saveQuietly();
+    $webUser->updateQuietly(['language_id' => $this->shop->language_id]);
+    $this->shop = UpdateShop::make()->action($this->shop, ['document_languages' => false]);
+
+    $rendered = null;
+    Event::listen('composing: invoices.templates.pdf.invoice', function ($view) use (&$rendered) {
+        $data     = $view->getData();
+        $rendered = ['locale' => app()->getLocale(), 'names' => $data['transactions']->map(fn ($transaction) => $transaction->issuedName($data['invoice']))->values()->all()];
+    });
+    $pdfInvoice = \App\Actions\Accounting\Invoice\PdfInvoice::make();
+    $translated = ['locale' => $locale, 'names' => ['Übersetzter Name']];
+
+    $pdfInvoice->getInvoicePdfContent($invoice->fresh());
+    expect($rendered)->toBe($translated)
+        ->and(app()->getLocale())->toBe($shopLocale);
+
+    $pdfInvoice->handle($invoice->fresh());
+    expect($rendered)->toBe($translated);
+
+    $pdfInvoice->handle($refund->fresh());
+    expect($rendered)->toBe($translated)
+        ->and($refundLine->fresh()->data['name'])->toBe('Übersetzter Name')
+        ->and($oldRefund->fresh()->documentLocale())->toBe($shopLocale);
+
+    $pdfInvoice->handle($invoice->fresh(), ['lang' => 'en']);
+    expect($rendered)->toBe(['locale' => 'en', 'names' => [$originalName]])
+        ->and($invoice->fresh()->documentLocale())->toBe($locale);
+
+    expect(\App\Actions\Accounting\Invoice\ISDocInvoice::run($invoice->fresh()))->toContain('Übersetzter Name')
+        ->and(\App\Actions\Accounting\Invoice\ISDocInvoice::run($invoiceBefore->fresh()))->not->toContain('Übersetzter Name');
+
+    $pdfInvoice->handle($invoiceBefore->fresh());
+    expect($rendered)->toBe(['locale' => $shopLocale, 'names' => [$originalName]]);
+
+    $exported = [];
+    Event::listen('composing: invoices.templates.pdf.dropshipping_invoice', function ($view) use (&$exported) {
+        $data                             = $view->getData();
+        $exported[$data['invoice']->id] = ['locale' => app()->getLocale(), 'names' => $data['transactions']->map(fn ($transaction) => $transaction->issuedName($data['invoice']))->all()];
+    });
+    $exportDate = now()->subYears(3);
+    \App\Models\Accounting\Invoice::whereIn('id', [$invoice->id, $oldRefund->id])->update(['date' => $exportDate]);
+    app()->setLocale('en');
+    \App\Actions\Accounting\Invoice\ExportDropshippingInvoicesByDate::make()->handle($customer->fresh(), $exportDate->toDateString());
+    expect($exported[$invoice->id])->toBe($translated)
+        ->and($exported[$oldRefund->id]['locale'])->toBe('en');
+
+    expect($product->nameIn($locale, 'Name before a rename'))->toBe('Name before a rename')
+        ->and($product->nameIn('xx', $originalName))->toBe($originalName)
+        ->and($product->nameIn(null, $originalName))->toBe($originalName);
+
+    app()->setLocale($shopLocale);
+    UpdateShop::make()->action($this->shop, ['enabled_languages' => [], 'document_languages' => false]);
+    $product->forgetTranslation('name_i8n', $locale)->saveQuietly();
+});
+
+test('top-up receipts and packing lists are opened in the customer language, whoever opens them', function () {
+    $shopLocale = $this->shop->language->code;
+    $customer   = \Mockery::mock($this->customer)->makePartial();
+    $customer->shouldReceive('documentsLocale')->andReturn($shopLocale === 'de' ? 'fr' : 'de');
+    $locale = $customer->documentsLocale();
+
+    $receiptLocale = null;
+    Event::listen('composing: invoices.templates.pdf.topup-all', function () use (&$receiptLocale) {
+        $receiptLocale = app()->getLocale();
+    });
+    \App\Actions\Retina\Accounting\TopUp\PdfTopupPdf::make()->handle($customer, []);
+    expect($receiptLocale)->toBe($locale);
+
+    $singleReceiptLocale = null;
+    Event::listen('composing: invoices.templates.pdf.topup-receipt', function () use (&$singleReceiptLocale) {
+        $singleReceiptLocale = app()->getLocale();
+    });
+    $topUp = new \App\Models\Accounting\TopUp(['reference' => 'language-test']);
+    $topUp->setRelation('customer', $customer);
+    $topUp->setRelation('payment', null);
+    app()->setLocale($shopLocale);
+    \App\Actions\Accounting\Payment\ShowTopUpReceipt::make()->processDataExportPdf($topUp);
+    expect($singleReceiptLocale)->toBe($locale);
+
+    $this->product->refresh()->setTranslation('name_i8n', $locale, 'Übersetzter Name');
+    $transaction = new \App\Models\Ordering\Transaction(['quantity_ordered' => 1]);
+    $transaction->setRelation('historicAsset', $this->product->historicAsset);
+    $transaction->setRelation('model', $this->product);
+    $item = new \App\Models\Dispatching\DeliveryNoteItem(['quantity_required' => 1, 'quantity_packed' => 1]);
+    $item->setRelation('transaction', $transaction);
+    $item->setRelation('orgStock', null);
+
+    $deliveryNote = new \App\Models\Dispatching\DeliveryNote(['reference' => 'language-test']);
+    $deliveryNote->slug = 'language-test';
+    $deliveryNote->setRelation('shop', $this->shop);
+    $deliveryNote->setRelation('customer', $customer);
+    $deliveryNote->setRelation('orders', new \Illuminate\Database\Eloquent\Collection());
+    $deliveryNote->setRelation('deliveryAddress', null);
+    $deliveryNote->setRelation('deliveryNoteItems', new \Illuminate\Database\Eloquent\Collection([$item]));
+
+    $packingList = null;
+    Event::listen('composing: deliveryNote.templates.pdf.packing-list', function ($view) use (&$packingList) {
+        $packingList = ['locale' => app()->getLocale(), 'name' => $view->getData()['lines']->first()['description']];
+    });
+    \App\Actions\Dispatching\DeliveryNote\PdfPackingList::make()->handle($deliveryNote);
+    expect($packingList)->toBe(['locale' => $locale, 'name' => 'Übersetzter Name']);
+
+    app()->setLocale($shopLocale);
+});

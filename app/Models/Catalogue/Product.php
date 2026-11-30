@@ -581,6 +581,21 @@ class Product extends Model implements Auditable, HasMedia
         return $this->belongsTo(ProductCategory::class, 'department_id');
     }
 
+    /**
+     * The name on a document in another language. A product renamed since its name was put on the document, or
+     * without a translation, keeps that name. A null locale is the shop's own language.
+     */
+    public function nameIn(?string $locale, ?string $documentName): ?string
+    {
+        if (!$locale || $documentName !== $this->name) {
+            return $documentName;
+        }
+
+        $translation = $this->getTranslation('name_i8n', $locale, false);
+
+        return filled($translation) ? $translation : $documentName;
+    }
+
     public function shop(): BelongsTo
     {
         return $this->belongsTo(Shop::class, 'shop_id');

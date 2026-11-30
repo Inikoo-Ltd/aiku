@@ -397,7 +397,7 @@
 
                     <td style="text-align:left" colspan="2">
                         @if($transaction->historicAsset)
-                            {{ $transaction->historicAsset->name }}
+                            {{ $transaction->issuedName($invoice) }}
                             @if(isset($transaction->pallet))
                                 <br>
                                 {{ __('Pallet') }}: {{$transaction->customerPallet}} ({{ $transaction->pallet }})
@@ -420,7 +420,7 @@
                             @endif
                             @if($parts)
                                 <br>
-                                {{ __('Parts') }}: {{ $transaction->historicAsset->name }}
+                                {{ __('Parts') }}: {{ $transaction->issuedName($invoice) }}
                             @endif
                             @if($commodity_codes && $transaction->model?->tariff_code)
                                 <br>
@@ -520,7 +520,7 @@
                             </td>
 
                             <td style="text-align:left; color:#333; font-size:8pt;" colspan="2">
-                                {{ $linkedProduct?->name ?? '' }}
+                                {{ $linkedProduct?->nameIn($translateTo ?? null, $linkedProduct->name) ?? '' }}
 
                                 @if($commodity_codes && $linkedProduct?->tariff_code)
                                     <br>
@@ -745,7 +745,7 @@
                     @if(!$pro_mode && $transaction->model && $transaction->model->units > 1)
                         {{ trimDecimalZeros($transaction->model->units) }}x
                     @endif
-                    {{ $transaction->historicAsset?->name }}
+                    {{ $transaction->issuedName($invoice) }}
                 </td>
                 <td style="text-align:right">{{ trimDecimalZeros($transaction->transaction?->quantity_ordered ?? 0) }}</td>
                 <td style="text-align:right">{{ trimDecimalZeros($transaction->quantity_not_supplied ?? 0) }}</td>
@@ -753,7 +753,7 @@
             @foreach(collect($transaction->bundle_components ?? [])->where('quantity_not_supplied', '>', 0) as $bundleComponent)
                 <tr>
                     <td style="text-align:left; padding-left:20px; font-size:8pt;">↳ {{ $bundleComponent->product?->code }}</td>
-                    <td style="text-align:left; font-size:8pt;" colspan="2">{{ $bundleComponent->product?->name }}</td>
+                    <td style="text-align:left; font-size:8pt;" colspan="2">{{ $bundleComponent->product?->nameIn($translateTo ?? null, $bundleComponent->product->name) }}</td>
                     <td></td>
                     <td style="text-align:right; font-size:8pt;">{{ trimDecimalZeros($bundleComponent->quantity_not_supplied) }}</td>
                 </tr>

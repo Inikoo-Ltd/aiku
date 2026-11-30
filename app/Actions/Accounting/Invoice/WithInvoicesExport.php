@@ -32,8 +32,7 @@ trait WithInvoicesExport
 {
     public function getInvoicePdfContent(Invoice $invoice): string
     {
-        $locale = $invoice->shop->language->code;
-        app()->setLocale($locale);
+        app()->setLocale($invoice->documentLocale());
 
         try {
             [$pdf] = $this->buildInvoicePdf($invoice);
@@ -43,12 +42,14 @@ trait WithInvoicesExport
             Sentry::captureException($e);
 
             throw $e;
+        } finally {
+            app()->setLocale($invoice->shop->language->code);
         }
     }
 
     public function processDataExportPdf(Invoice $invoice, ?string $locale = null): \Symfony\Component\HttpFoundation\Response
     {
-        $locale ??= $invoice->shop->language->code;
+        $locale ??= $invoice->documentLocale();
         app()->setLocale($locale);
 
         try {
@@ -430,7 +431,10 @@ trait WithInvoicesExport
 
         $netWeight = (float)Arr::get($invoice->data, 'export_details.net_weight');
 
+        $locale = app()->getLocale();
+
         $pdf = PDF::loadView('invoices.templates.pdf.invoice', [
+            'translateTo'             => $locale === $invoice->documentLocale() && $locale !== $invoice->shop->language->code ? $locale : null,
             'shop'                    => $invoice->shop,
             'invoice'                 => $invoice,
             'companyIdLabels'         => $this->invoicePdfCompanyIdLabels($invoice),

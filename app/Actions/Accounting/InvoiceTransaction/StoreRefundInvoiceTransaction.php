@@ -109,6 +109,10 @@ class StoreRefundInvoiceTransaction extends OrgAction
         data_set($modelData, 'family_id', $invoiceTransaction->family_id);
         data_set($modelData, 'historic_asset_id', $invoiceTransaction->historic_asset_id);
 
+        if ($issuedName = Arr::get($invoiceTransaction->data ?? [], 'name')) {
+            data_set($modelData, 'data.name', $issuedName);
+        }
+
         data_set($modelData, 'in_process', true);
         // 4 months ago you added this field under invoice transactions and even a repair file, but didn't set it up under StoreRefundInvoiceTransaction Raul. I add this here to ensure it's working as intended
         data_set($modelData, 'is_refund', true);
