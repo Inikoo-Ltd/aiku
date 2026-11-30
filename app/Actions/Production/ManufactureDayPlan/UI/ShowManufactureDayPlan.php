@@ -15,6 +15,7 @@ use App\Actions\Production\ManufactureDayPlan\GetDayPlanWork;
 use App\Actions\Production\ManufactureDayPlan\WithDayPlanAuthorisation;
 use App\Enums\Production\JobOrderItemTask\JobOrderItemTaskStateEnum;
 use App\Enums\Production\ManufactureDayPlan\ManufactureDayPlanMinutesSourceEnum;
+use App\Models\Production\ArtisanExclusion;
 use App\Models\Production\ManufactureDayPlan;
 use App\Models\Production\ManufactureDayPlanStep;
 use App\Models\Production\Production;
@@ -149,6 +150,7 @@ class ShowManufactureDayPlan extends OrgAction
             'source'              => $row->minutes_source?->value,
             'source_label'        => $row->minutes_source ? $row->minutes_source::labels()[$row->minutes_source->value] : null,
             'step'                => $task->stepName(),
+            'artefact_id'         => $task->jobOrderItem->artefact_id,
             'artefact_code'       => $task->jobOrderItem->artefact?->code,
             'artefact_name'       => $task->jobOrderItem->artefact?->name,
             'reference'           => $task->jobOrder->reference,
@@ -160,6 +162,9 @@ class ShowManufactureDayPlan extends OrgAction
             'unit_name'           => $task->unitName(),
             'piece_name'          => $task->pieceName(),
             'now_with'            => $task->assignee() && $task->assigneeId() !== $row->employee_id ? $task->assignee()->contact_name : null,
+            'is_excluded'         => $row->employee_id !== null && in_array($row->employee_id, $unit['excluded_ids'] ?? []),
+            'excluded_ids'        => $unit['excluded_ids'] ?? [],
+            'profile'             => $row->minutes_source === ManufactureDayPlanMinutesSourceEnum::ARTISAN ? ($unit['profiles'][$row->employee_id] ?? null) : null,
             'only_for'            => $task->manufactureTask->artisans->pluck('id')->all(),
             'is_done'             => $isDone,
             'is_being_worked'     => (bool) ($unit['is_being_worked'] ?? false),
@@ -171,6 +176,29 @@ class ShowManufactureDayPlan extends OrgAction
             'waits_for'           => $waitsFor,
             'not_applied'         => $row->data['not_applied'] ?? null,
         ];
+    }
+
+    /**
+     * @return array<int, array{id: int, artisan: string, artefact_code: string, artefact_name: string|null, excluded_by: string|null, created_at: mixed}>
+     */
+    public function getExclusions(Production $production): array
+    {
+        return ArtisanExclusion::where('production_id', $production->id)
+            ->whereHas('employee')
+            ->whereHas('artefact')
+            ->with(['employee', 'artefact', 'excludedBy'])
+            ->get()
+            ->sortBy([fn ($a, $b) => strnatcasecmp($a->employee->contact_name, $b->employee->contact_name), fn ($a, $b) => strnatcasecmp($a->artefact->code, $b->artefact->code)])
+            ->map(fn (ArtisanExclusion $exclusion) => [
+                'id'            => $exclusion->id,
+                'artisan'       => $exclusion->employee->contact_name,
+                'artefact_code' => $exclusion->artefact->code,
+                'artefact_name' => $exclusion->artefact->name,
+                'excluded_by'   => $exclusion->excludedBy?->contact_name,
+                'created_at'    => $exclusion->created_at,
+            ])
+            ->values()
+            ->all();
     }
 
     public function htmlResponse(?ManufactureDayPlan $plan, ActionRequest $request): Response
@@ -208,6 +236,7 @@ class ShowManufactureDayPlan extends OrgAction
                     'releases_by_day_plan' => $this->production->releasesByDayPlan(),
                     'productive_minutes'   => $this->production->dayPlanProductiveMinutes(),
                 ],
+                'exclusions' => $this->getExclusions($this->production),
                 'board'    => $this->getBoard($this->production, $this->date, $plan),
             ]
         );

@@ -2489,8 +2489,8 @@ test('HELP-5028 a step suggests the fastest artisans of the same step in the fam
     }
 
     $expected = [
-        ['id' => $fast->id, 'name' => $fast->contact_name, 'rate' => 20.0, 'hours' => 2.0, 'sessions' => 3, 'clocked_in' => false],
-        ['id' => $steady->id, 'name' => $steady->contact_name, 'rate' => 15.0, 'hours' => 2.7, 'sessions' => 3, 'clocked_in' => false],
+        ['id' => $fast->id, 'name' => $fast->contact_name, 'rate' => 20.0, 'low' => null, 'high' => null, 'hours' => 2.0, 'sessions' => 3, 'clocked_in' => false],
+        ['id' => $steady->id, 'name' => $steady->contact_name, 'rate' => 15.0, 'low' => null, 'high' => null, 'hours' => 2.7, 'sessions' => 3, 'clocked_in' => false],
     ];
     $suggest = fn () => \App\Actions\Production\Artisan\GetStepArtisanSuggestions::run(
         $this->production->refresh(),
@@ -2561,6 +2561,23 @@ test('HELP-5028 a step suggests the fastest artisans of the same step in the fam
     expect($jobOrderPage())->toMatchArray(['can_assign' => true, 'suggestions' => []]);
     get(route('grp.org.productions.show.to_produce.job_artisan_suggestions', [$this->organisation->slug, $this->production->slug, 'job_order_id' => $step->job_order_id]))->assertForbidden();
     actingAs($this->guest->getUser());
+
+    $exclusion = \App\Actions\Production\ManufactureDayPlan\StoreArtisanExclusion::make()->action($this->production, ['employee_id' => $fast->id, 'artefact_id' => $artefact->id]);
+    expect(array_column($suggest(), 'id'))->toBe([$steady->id])
+        ->and(array_column($wholeJob(['job_order_id' => $step->job_order_id]), 0))->toBe([$steady->id])
+        ->and(array_column($wholeJob(['job_order_id' => $twoStepsJob->id]), 0))->toBe([$fast->id, $steady->id]);
+    \App\Actions\Production\ManufactureDayPlan\DeleteArtisanExclusion::make()->action($exclusion);
+    expect(array_column($suggest(), 'id'))->toBe([$fast->id, $steady->id]);
+
+    $record($siblingStep, $fast, 30, 60, ['standard_rate' => 20]);
+    expect($suggest()[0])->toMatchArray(['rate' => 25.0, 'low' => null, 'high' => null, 'sessions' => 4]);
+    $record($siblingStep, $fast, 30, 60, ['standard_rate' => 20]);
+    expect($suggest()[0])->toMatchArray(['rate' => 30.0, 'sessions' => 5])
+        ->and($suggest()[0]['low'])->toBeLessThan(30)
+        ->and($suggest()[0]['high'])->toBeGreaterThan(30);
+    ManufactureTaskSession::where('job_order_item_task_id', $siblingStep->id)->where('employee_id', $fast->id)->where('quantity_made', '>=', 30)
+        ->update(['started_at' => now()->subDays(90), 'ended_at' => now()->subDays(90)->addHour()]);
+    expect($suggest()[0]['rate'])->toBeLessThan(20.0);
 
     $task->artisans()->attach($steady->id, ['position' => 1]);
     expect(array_column($suggest(), 'id'))->toBe([$steady->id]);

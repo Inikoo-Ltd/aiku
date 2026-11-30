@@ -9,6 +9,15 @@ export interface DayPlanArtisan {
     reason: "off" | "holiday" | "leave" | "half_day" | "no_shift" | "day_off" | null
 }
 
+export interface DayPlanExclusion {
+    id: number
+    artisan: string
+    artefact_code: string
+    artefact_name: string | null
+    excluded_by: string | null
+    created_at: string
+}
+
 export interface DayPlanStep extends Countable {
     id: number
     employee_id: number | null
@@ -21,6 +30,7 @@ export interface DayPlanStep extends Countable {
     source: "artisan" | "target" | "team" | "manual" | "untimed" | null
     source_label: string | null
     step: string
+    artefact_id: number | null
     artefact_code: string | null
     artefact_name: string | null
     reference: string
@@ -29,6 +39,9 @@ export interface DayPlanStep extends Countable {
     quantity: number
     now_with: string | null
     only_for: number[]
+    is_excluded: boolean
+    excluded_ids: number[]
+    profile: null | { rate: number, low: number | null, high: number | null, sessions: number }
     is_done: boolean
     is_being_worked: boolean
     is_not_open: boolean

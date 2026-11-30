@@ -15,10 +15,10 @@ use App\Enums\Production\ManufactureTaskSession\ManufactureTaskSessionActivityTy
 use App\Enums\Production\ManufactureTaskSession\ManufactureTaskSessionStateEnum;
 use App\Models\Production\Artefact;
 use App\Models\Production\ArtefactManufactureTask;
+use App\Models\Production\ArtisanExclusion;
 use App\Models\Production\JobOrderItemTask;
 use App\Models\Production\ManufacturePayrollAdjustment;
 use App\Models\Production\Production;
-use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Lorisleiva\Actions\Concerns\AsObject;
@@ -36,6 +36,8 @@ class GetStepArtisanSuggestions
     public const int MIN_SESSIONS = 3;
     public const int MIN_SESSION_MINUTES = 15;
     public const int LOOK_BACK_DAYS = 180;
+    public const int MIN_PROFILE_SESSIONS = 5;
+    public const int HALF_LIFE_DAYS = 30;
     public const float MAX_TARGET_CHANGE = 1.5;
 
     private const string PAID_HOURS_SQL = '(extract(epoch from manufacture_task_sessions.ended_at - manufacture_task_sessions.started_at) / 3600 - manufacture_task_sessions.break_minutes / 60.0)';
@@ -43,7 +45,7 @@ class GetStepArtisanSuggestions
     /**
      * @param  Collection<int, JobOrderItemTask>  $tasks  with jobOrderItem.artefact, recipeStep and manufactureTask.artisans
      *
-     * @return array<int, array<int, array{id: int, name: string, rate: float, hours: float, sessions: int, clocked_in: bool}>> keyed by job step id
+     * @return array<int, array<int, array{id: int, name: string, rate: float, low: float|null, high: float|null, hours: float, sessions: int, clocked_in: bool}>> keyed by job step id
      */
     public function handle(Production $production, Collection $tasks): array
     {
@@ -58,19 +60,23 @@ class GetStepArtisanSuggestions
             return [];
         }
 
-        $speeds = $this->speeds($production, $tasks->map(fn (JobOrderItemTask $task) => self::stepOfTask($task)));
+        $speeds   = $this->speeds($production, $tasks->map(fn (JobOrderItemTask $task) => self::stepOfTask($task)));
+        $excluded = ArtisanExclusion::employeeIdsByArtefact($tasks->map(fn (JobOrderItemTask $task) => $task->jobOrderItem->artefact_id));
 
-        return $tasks->mapWithKeys(function (JobOrderItemTask $task) use ($speeds) {
+        return $tasks->mapWithKeys(function (JobOrderItemTask $task) use ($speeds, $excluded) {
             $left = (float) $task->quantity_required - (float) $task->quantity_made;
 
             return [
                 $task->id => $speeds->get(self::stepKey(self::stepOfTask($task)), collect())
                     ->filter(fn (object $speed) => !$task->isRestricted() || $task->manufactureTask->artisans->contains('id', $speed->employee_id))
+                    ->reject(fn (object $speed) => in_array($speed->employee_id, $excluded[$task->jobOrderItem->artefact_id] ?? []))
                     ->take(self::MAX_SUGGESTIONS)
                     ->map(fn (object $speed) => [
                         'id'         => $speed->employee_id,
                         'name'       => $speed->contact_name,
                         'rate'       => round((float) $speed->rate, 1),
+                        'low'        => $speed->low === null ? null : round($speed->low, 1),
+                        'high'       => $speed->high === null ? null : round($speed->high, 1),
                         'hours'      => round($left / (float) $speed->rate, 1),
                         'sessions'   => (int) $speed->sessions,
                         'clocked_in' => (bool) $speed->clocked_in,
@@ -88,16 +94,30 @@ class GetStepArtisanSuggestions
      */
     public function speeds(Production $production, Collection $steps): Collection
     {
-        $today = now(ManufacturePayrollAdjustment::timezone($production))->toDateString();
+        $sessions  = $this->comparableSessions($production, $steps);
+        $clockedIn = DB::table('timesheets')
+            ->where('subject_type', 'Employee')
+            ->whereIn('subject_id', $sessions->flatten(1)->pluck('employee_id')->unique()->values())
+            ->whereDate('date', now(ManufacturePayrollAdjustment::timezone($production))->toDateString())
+            ->pluck('subject_id')
+            ->flip();
 
-        return $this->comparableSessions($production, $steps)
-            ->groupBy('employees.id', 'employees.contact_name')
-            ->orderByDesc('rate')
-            ->orderBy('employees.contact_name')
-            ->addSelect(['employees.id as employee_id', 'employees.contact_name'])
-            ->selectRaw("exists(select 1 from timesheets where timesheets.subject_type = 'Employee' and timesheets.subject_id = employees.id and timesheets.date = ?) as clocked_in", [$today])
-            ->get()
-            ->groupBy(fn (object $speed) => self::keyOfSpeed($speed));
+        return $sessions->map(
+            fn (Collection $ofStep) => $ofStep
+            ->groupBy('employee_id')
+            ->filter(fn (Collection $own) => $own->count() >= self::MIN_SESSIONS)
+            ->map(fn (Collection $own, int $employeeId) => (object) [
+                'employee_id'  => $employeeId,
+                'contact_name' => $own->first()->contact_name,
+                'rate'         => self::rateAt($own, 0.5),
+                'low'          => $own->count() >= self::MIN_PROFILE_SESSIONS ? self::rateAt($own, 0.25) : null,
+                'high'         => $own->count() >= self::MIN_PROFILE_SESSIONS ? self::rateAt($own, 0.75) : null,
+                'sessions'     => $own->count(),
+                'clocked_in'   => $clockedIn->has($employeeId),
+            ])
+            ->sortBy([['rate', 'desc'], ['contact_name', 'asc']])
+            ->values()
+        )->filter(fn (Collection $speeds) => $speeds->isNotEmpty());
     }
 
     /**
@@ -110,17 +130,48 @@ class GetStepArtisanSuggestions
     public function teamRates(Production $production, Collection $steps): Collection
     {
         return $this->comparableSessions($production, $steps)
-            ->get()
-            ->mapWithKeys(fn (object $speed) => [self::keyOfSpeed($speed) => (float) $speed->rate]);
+            ->filter(fn (Collection $sessions) => $sessions->count() >= self::MIN_SESSIONS)
+            ->map(fn (Collection $sessions) => self::rateAt($sessions, 0.5));
+    }
+
+    /**
+     * The speed a share of the work is slower than: 0.5 is the median. From MIN_PROFILE_SESSIONS a session counts half
+     * as much for every HALF_LIFE_DAYS of age; with fewer, one unusual recent session would decide the speed.
+     *
+     * @param  Collection<int, object>  $sessions
+     */
+    private static function rateAt(Collection $sessions, float $share): float
+    {
+        $isWeighted = $sessions->count() >= self::MIN_PROFILE_SESSIONS;
+        $weights    = $sessions->sortBy([['rate', 'asc'], ['id', 'asc']])->values()->map(fn (object $session) => [
+            'rate'   => (float) $session->rate,
+            'weight' => $isWeighted ? 0.5 ** (max(0, (float) $session->age_days) / self::HALF_LIFE_DAYS) : 1.0,
+        ]);
+        $target   = $weights->sum('weight') * $share;
+        $sum      = 0.0;
+        $previous = null;
+        foreach ($weights as $session) {
+            $at = $sum + $session['weight'] / 2;
+            if ($at >= $target) {
+                return $previous
+                    ? $previous['rate'] + ($session['rate'] - $previous['rate']) * ($target - $previous['at']) / ($at - $previous['at'])
+                    : $session['rate'];
+            }
+            $previous = ['rate' => $session['rate'], 'at' => $at];
+            $sum     += $session['weight'];
+        }
+
+        return $previous['rate'];
     }
 
     /**
      * @param  Collection<int, array{artefact: Artefact, step: ArtefactManufactureTask, left: float}>  $steps
+     *
+     * @return Collection<string, Collection<int, object>> by stepKey()
      */
-    private function comparableSessions(Production $production, Collection $steps): Builder
+    private function comparableSessions(Production $production, Collection $steps): Collection
     {
         $artefacts = $steps->pluck('artefact');
-        $label     = "lower(trim(coalesce(artefacts_manufacture_tasks.label, '')))";
 
         return DB::table('manufacture_task_sessions')
             ->join('job_order_item_tasks', 'job_order_item_tasks.id', 'manufacture_task_sessions.job_order_item_task_id')
@@ -151,22 +202,20 @@ class GetStepArtisanSuggestions
                 ->whereIn('artefacts.artefact_family_id', $artefacts->pluck('artefact_family_id')->filter()->unique()->values())
                 ->orWhereIn('artefacts.id', $artefacts->whereNull('artefact_family_id')->pluck('id')->unique()->values())
             )
-            ->groupBy('product', 'artefacts_manufacture_tasks.manufacture_task_id', 'step_label', 'artefacts_manufacture_tasks.units_per_artefact', 'artefacts_manufacture_tasks.standard_rate')
-            ->havingRaw('count(*) >= ?', [self::MIN_SESSIONS])
             ->select([
+                'manufacture_task_sessions.id',
+                'employees.id as employee_id',
+                'employees.contact_name',
                 'artefacts_manufacture_tasks.manufacture_task_id',
                 'artefacts_manufacture_tasks.units_per_artefact',
                 'artefacts_manufacture_tasks.standard_rate',
-                DB::raw("$label as step_label"),
+                'artefacts_manufacture_tasks.label as step_label',
                 DB::raw("coalesce('family-' || artefacts.artefact_family_id, 'artefact-' || artefacts.id) as product"),
-                DB::raw('count(*) as sessions'),
-                DB::raw('percentile_cont(0.5) within group (order by manufacture_task_sessions.quantity_made / '.self::PAID_HOURS_SQL.') as rate'),
-            ]);
-    }
-
-    private static function keyOfSpeed(object $speed): string
-    {
-        return self::key($speed->product, $speed->manufacture_task_id, $speed->step_label, $speed->units_per_artefact, $speed->standard_rate);
+                DB::raw('manufacture_task_sessions.quantity_made / '.self::PAID_HOURS_SQL.' as rate'),
+            ])
+            ->selectRaw('extract(epoch from ?::timestamptz - manufacture_task_sessions.started_at) / 86400 as age_days', [now()->toIso8601String()])
+            ->get()
+            ->groupBy(fn (object $session) => self::key($session->product, $session->manufacture_task_id, $session->step_label, $session->units_per_artefact, $session->standard_rate));
     }
 
     /**
