@@ -54,6 +54,7 @@ class ImportAgentWarehouseStocksFromContainerList
         $sheet        = IOFactory::load($file)->getSheet(0);
         $sheetImport  = ImportAgentWarehouseStocksFromSheet::make();
         $receipts     = $sheetImport->goodsReceiptsByProductAndOrder($agent, $organisation);
+        $receiptsByCode = $sheetImport->goodsReceiptsByCode($agent, $organisation);
 
         foreach ($sheet->toArray(null, true, false, true) as $rowNumber => $line) {
             $rawCode = trim((string) ($line[self::CODE] ?? ''));
@@ -86,6 +87,9 @@ class ImportAgentWarehouseStocksFromContainerList
             }
             if ($otherReceipts = $sheetImport->goodsReceiptsOfProduct($receipts, $supplierProduct->id)) {
                 $warnings[] = "$rawCode imported, but already received through $otherReceipts on another purchase order: check it is not the same goods";
+            }
+            if ($twinReceipts = $sheetImport->goodsReceiptsOfTwinProducts($receiptsByCode, $supplierProduct)) {
+                $warnings[] = "$rawCode imported, but the same code was already received under another supplier product through $twinReceipts: check it is not the same goods";
             }
 
             $rows[] = [

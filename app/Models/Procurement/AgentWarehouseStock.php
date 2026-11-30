@@ -84,6 +84,15 @@ class AgentWarehouseStock extends Model
     }
 
     /**
+     * Only the stock spreadsheet and container list imports make rows with neither a goods receipt nor a purchase order
+     * line. Once linked to its line a row is no longer told apart this way.
+     */
+    public function isUnlinkedImport(): bool
+    {
+        return !$this->agent_goods_receipt_id && !$this->purchase_order_transaction_id;
+    }
+
+    /**
      * The rows packed off a goods receipt row: same goods receipt, purchase order line and supplier product, with no
      * receipt line of their own. Together with the row they hold what its receipt line accepted.
      */

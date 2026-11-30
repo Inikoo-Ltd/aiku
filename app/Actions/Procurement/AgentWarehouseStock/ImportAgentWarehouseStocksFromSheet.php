@@ -64,6 +64,7 @@ class ImportAgentWarehouseStocksFromSheet
         $warnings  = [];
         $sheetTabs = $this->tabNames($sheetId);
         $receipts  = $this->goodsReceiptsByProductAndOrder($agent, $organisation);
+        $receiptsByCode = $this->goodsReceiptsByCode($agent, $organisation);
 
         $inProduction  = [];
         $productionTab = collect($sheetTabs)->first(fn (string $name) => strcasecmp(trim($name), self::PRODUCTION_TAB) === 0);
@@ -114,6 +115,9 @@ class ImportAgentWarehouseStocksFromSheet
                 }
                 if ($otherReceipts = $this->goodsReceiptsOfProduct($receipts, $supplierProduct->id)) {
                     $warnings[] = "$tab: $code imported, but already received through $otherReceipts on another purchase order: check it is not the same goods";
+                }
+                if ($twinReceipts = $this->goodsReceiptsOfTwinProducts($receiptsByCode, $supplierProduct)) {
+                    $warnings[] = "$tab: $code imported, but the same code was already received under another supplier product through $twinReceipts: check it is not the same goods";
                 }
 
                 $rows[] = [
@@ -178,6 +182,38 @@ class ImportAgentWarehouseStocksFromSheet
     public function goodsReceiptsOfProduct(SupportCollection $receipts, int $supplierProductId): ?string
     {
         return $receipts->filter(fn (string $references, string $key) => str_starts_with($key, "$supplierProductId|"))->implode(', ') ?: null;
+    }
+
+    /**
+     * @return SupportCollection<string, SupportCollection<int, object{supplier_product_id: int, reference: string, supplier_code: ?string}>> keyed by lower case product code
+     */
+    public function goodsReceiptsByCode(Agent $agent, Organisation $organisation): SupportCollection
+    {
+        return DB::table('agent_warehouse_stocks')
+            ->join('agent_goods_receipts', 'agent_goods_receipts.id', 'agent_warehouse_stocks.agent_goods_receipt_id')
+            ->join('supplier_products', 'supplier_products.id', 'agent_warehouse_stocks.supplier_product_id')
+            ->leftJoin('suppliers', 'suppliers.id', 'supplier_products.supplier_id')
+            ->where('agent_warehouse_stocks.agent_id', $agent->id)
+            ->where('agent_warehouse_stocks.organisation_id', $organisation->id)
+            ->where('agent_warehouse_stocks.quantity', '>', 0)
+            ->get(['agent_warehouse_stocks.supplier_product_id', 'agent_goods_receipts.reference', 'suppliers.code as supplier_code', 'supplier_products.code'])
+            ->groupBy(fn (object $row) => mb_strtolower($row->code));
+    }
+
+    /**
+     * The same product is often recorded under two suppliers of an agent. When its order moves to the other one, the
+     * goods receipt is of the twin product and no check by supplier product sees it (DMI-01: sheet under MM, GR-00081
+     * under KM). A twin can also be real stock of another order, so it only warns.
+     *
+     * @param  SupportCollection<string, SupportCollection<int, object>>  $receiptsByCode
+     */
+    public function goodsReceiptsOfTwinProducts(SupportCollection $receiptsByCode, SupplierProduct $supplierProduct): ?string
+    {
+        return $receiptsByCode->get(mb_strtolower($supplierProduct->code), collect())
+            ->where('supplier_product_id', '!=', $supplierProduct->id)
+            ->map(fn (object $row) => $row->supplier_code ? "$row->reference ($row->supplier_code)" : $row->reference)
+            ->unique()
+            ->implode(', ') ?: null;
     }
 
     /**

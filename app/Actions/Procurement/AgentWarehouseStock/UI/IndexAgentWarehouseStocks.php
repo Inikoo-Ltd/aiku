@@ -11,6 +11,7 @@ namespace App\Actions\Procurement\AgentWarehouseStock\UI;
 use App\Actions\GoodsIn\StockDelivery\StoreStockDeliveryFromPurchaseOrder;
 use App\Actions\OrgAction;
 use App\Actions\Procurement\UI\ShowProcurementDashboard;
+use App\Actions\Procurement\AgentWarehouseStock\GetGoodsReceiptsOfImportedAgentWarehouseStocks;
 use App\Actions\Procurement\AgentWarehouseStock\ImportAgentWarehouseStocksFromSheet;
 use App\Actions\Procurement\PurchaseOrderTransaction\UI\IndexPurchaseOrderTransactions;
 use App\Actions\Procurement\WithAgentOrganisation;
@@ -65,7 +66,7 @@ class IndexAgentWarehouseStocks extends OrgAction
         $stateFilter = AllowedFilter::callback('state', fn ($query, $value) => $query->where('agent_warehouse_stocks.state', $value));
         $organisationFilter = AllowedFilter::callback('organisation', fn ($query, $value) => $query->where('organisations.slug', $value));
 
-        return $this->withLinesReadyToShip($this->withProductImages($query
+        return $this->withGoodsReceiptsOfImports($this->withLinesReadyToShip($this->withProductImages($query
             ->select([
                 'agent_warehouse_stocks.id',
                 'agent_warehouse_stocks.state',
@@ -114,7 +115,8 @@ class IndexAgentWarehouseStocks extends OrgAction
                 'quantity_request'         => $this->quantityRequest($stock),
                 'purchase_order_transaction_id' => $stock->purchase_order_transaction_id,
                 'purchase_order_warning'   => $this->purchaseOrderWarning($stock),
-            ])));
+                'is_unlinked_import'       => $stock->isUnlinkedImport(),
+            ]))));
     }
 
     /**
@@ -167,6 +169,20 @@ class IndexAgentWarehouseStocks extends OrgAction
         }
 
         return $isClosed ? ['kind' => 'closed', 'sheet_order' => null, 'label' => $state, 'tooltip' => $closed] : null;
+    }
+
+    /**
+     * The goods receipts of the same product code each imported row may have been entered twice with, under any supplier.
+     */
+    private function withGoodsReceiptsOfImports(LengthAwarePaginator $rows): LengthAwarePaginator
+    {
+        $goodsReceipts = GetGoodsReceiptsOfImportedAgentWarehouseStocks::run($rows->getCollection()->where('is_unlinked_import', true)->pluck('id')->all());
+
+        $rows->getCollection()->transform(fn (array $row) => array_merge($row, [
+            'goods_receipts' => $goodsReceipts->get($row['id'], []),
+        ]));
+
+        return $rows;
     }
 
     /**

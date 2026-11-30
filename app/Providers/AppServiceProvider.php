@@ -445,6 +445,7 @@ class AppServiceProvider extends ServiceProvider
                 'OrgSupplierProduct'               => 'App\Models\Procurement\OrgSupplierProduct',
                 'PurchaseOrder'                    => 'App\Models\Procurement\PurchaseOrder',
                 'ProcurementNote'                  => 'App\Models\Procurement\ProcurementNote',
+                'AgentWarehouseStock'              => 'App\Models\Procurement\AgentWarehouseStock',
                 'AgentGoodsReceipt'                => 'App\Models\Procurement\AgentGoodsReceipt',
                 'AgentGoodsReceiptItem'            => 'App\Models\Procurement\AgentGoodsReceiptItem',
                 'SupplierAgreedTerm'               => 'App\Models\Procurement\SupplierAgreedTerm',
