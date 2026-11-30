@@ -64,7 +64,7 @@ class DescribeTablesTool extends Tool
 
             return Response::json([
                 'matching_tables' => $matches,
-                'hint'            => trim('Call again with tables: [...] to see columns and foreign keys. '.$this->orgStockWriteToolsHint($request, $search)),
+                'hint'            => trim('Call again with tables: [...] to see columns and foreign keys. '.$this->writeToolsHint($request, $search)),
             ]);
         }
 
@@ -111,7 +111,7 @@ class DescribeTablesTool extends Tool
             'tables'    => $schema,
             'not_found' => array_values(array_diff($tables, array_keys($schema))) ?: null,
             'not_found_hint' => array_diff($tables, array_keys($schema)) ? 'Not found means the table does not exist or is outside this user\'s access. Do not query it.' : null,
-            'hint'      => $this->orgStockWriteToolsHint($request, implode(' ', $tables)),
+            'hint'      => $this->writeToolsHint($request, implode(' ', $tables)),
         ], fn ($value) => $value !== null));
     }
 

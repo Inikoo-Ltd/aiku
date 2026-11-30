@@ -609,6 +609,24 @@ describe('the sql query tool', function () {
         ])->assertOk()->assertDontSee('org-stock-discontinue-preview-tool');
     });
 
+    test('master product answers point an enrolled user to the product family tool', function () {
+        $this->user->update(['can_use_mcp_sql' => true, 'can_use_mcp_web' => true, 'can_use_mcp_discontinue' => false]);
+
+        AikuServer::actingAs($this->user)->tool(SqlQueryTool::class, [
+            'sql' => 'select count(*) as total from master_assets',
+        ])->assertOk()->assertSee('product-family-tool')->assertDontSee('org-stock-discontinue-preview-tool');
+
+        AikuServer::actingAs($this->user)->tool(DescribeTablesTool::class, [
+            'tables' => ['master_assets'],
+        ])->assertOk()->assertSee('product-family-tool');
+
+        $this->user->update(['can_use_mcp_web' => false]);
+
+        AikuServer::actingAs($this->user)->tool(SqlQueryTool::class, [
+            'sql' => 'select count(*) as total from master_assets',
+        ])->assertOk()->assertDontSee('product-family-tool');
+    });
+
     test('unknown database is rejected', function () {
         $this->user->update(['can_use_mcp_sql' => true]);
 

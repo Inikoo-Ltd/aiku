@@ -70,7 +70,7 @@ class SqlQueryTool extends Tool
             'row_count' => count($rows),
             'truncated' => count($rows) > $maxRows,
             'rows'      => array_map($this->encodableRow(...), array_slice($rows, 0, $maxRows)),
-            'hint'      => $this->orgStockWriteToolsHint($request, $sql),
+            'hint'      => $this->writeToolsHint($request, $sql),
         ], fn ($value) => $value !== null));
     }
 

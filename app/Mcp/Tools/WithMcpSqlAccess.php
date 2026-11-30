@@ -11,6 +11,7 @@ namespace App\Mcp\Tools;
 use App\Actions\SysAdmin\McpSql\GetMcpSqlConnection;
 use App\Actions\SysAdmin\McpSql\GetMcpSqlTiers;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Laravel\Mcp\Request;
 use Laravel\Mcp\Response;
 
@@ -99,12 +100,23 @@ trait WithMcpSqlAccess
      * Assistants cache the tool list, so one connected before the write tools shipped only sees SQL
      * and concludes aiku refuses the change. The hint rides on answers it does get.
      */
-    protected function orgStockWriteToolsHint(Request $request, string $subject): ?string
+    protected function writeToolsHint(Request $request, string $subject): ?string
     {
-        if (!$request->user()?->can_use_mcp_discontinue || (!str_contains(strtolower($subject), 'org_stock') && !str_contains(strtolower($subject), 'supplier_product'))) {
+        $user  = $request->user();
+        $hints = [];
+
+        if ($user?->can_use_mcp_discontinue && Str::contains($subject, ['org_stock', 'supplier_product'], true)) {
+            $hints[] = 'This user is enrolled to change the state of SKOs (discontinue, suspend, back to active): use org-stock-discontinue-preview-tool, then org-stock-discontinue-tool after they confirm; to stop ordering them from the supplier, supplier-product-availability-tool.';
+        }
+
+        if ($user?->can_use_mcp_web && Str::contains($subject, ['master_assets', 'is_golden_product'], true)) {
+            $hints[] = 'This user is enrolled to move products to another family and switch their golden product flag: use product-family-tool, first without request_text to show the plan, then with it after they confirm. Never open the aiku website in a browser for this.';
+        }
+
+        if (!$hints) {
             return null;
         }
 
-        return 'SQL is read-only. This user is enrolled to change the state of SKOs (discontinue, suspend, back to active): use org-stock-discontinue-preview-tool, then org-stock-discontinue-tool after they confirm; to stop ordering them from the supplier, supplier-product-availability-tool. If those tools are not in your tool list, your copy of the aiku tools is out of date: tell the user to refresh the aiku connector in their assistant settings and allow its write actions. Aiku permissions are not the problem.';
+        return 'SQL is read-only. '.implode(' ', $hints).' If those tools are not in your tool list, your copy of the aiku tools is out of date: tell the user to refresh the aiku connector in their assistant settings and allow its write actions. Reconnecting may not be enough: when the aiku app is shared by a workspace, such as in ChatGPT, ask whoever manages it there to refresh its tools and allow the new ones. The missing tool does not mean aiku refused the change.';
     }
 }
