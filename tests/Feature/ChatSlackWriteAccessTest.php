@@ -528,6 +528,7 @@ test('Verba asks every staff member to connect all their Slack in one go before 
     $user->forceFill(['settings' => ['verba_no_slack' => true]])->save();
     expect(SlackWriteAccess::joinPending($user))->toBe([
             'linked'          => true,
+            'private'         => true,
             'returning'       => false,
             'company'         => 'Our Workspace',
             'consent_version' => SlackWriteAccess::PRIVATE_CONSENT_VERSION,
@@ -559,6 +560,45 @@ test('Verba asks every staff member to connect all their Slack in one go before 
     actingAs($this->user)->get(route('grp.chat.staff.reports'))->assertInertia(fn (AssertableInertia $page) => $page
         ->where('joining_summary', ['shown' => 1, 'policy_opened' => 1, 'later' => 0, 'connected' => 1, 'not_in_slack' => 1, 'asked_link' => 1])
         ->has('joining.data', 2));
+});
+
+test('someone whose only Slack account is in another workspace is recognised on the Verba join page and connects that workspace; someone in both still connects the main one, HELP-5011', function () {
+    Config::set('services.slack.other_workspaces', [['team_id' => 'TAWA', 'bot_token' => 'xoxb-awa', 'signing_secret' => 'awa-signing', 'client_id' => 'awa-client', 'client_secret' => 'awa-client-secret', 'name' => 'AW Advantage', 'name_suffix' => 'awa']]);
+    $addAwaAccount = fn (User $user) => SlackUser::create(['slack_id' => 'UAWA'.Str::upper(Str::random(8)), 'name' => 'awa.'.$user->id, 'email' => $user->email, 'user_id' => $user->id, 'data' => ['team_id' => 'TAWA']]);
+    $awaOnly       = ($this->makeUser)(null, false);
+    $awaAccount    = $addAwaAccount($awaOnly);
+    $awaOnly->forceFill(['settings' => ['verba_no_slack' => true]])->save();
+
+    $join = SlackWriteAccess::joinPending($awaOnly);
+    expect($join)->toMatchArray([
+        'linked'      => true,
+        'private'     => false,
+        'company'     => 'AW Advantage',
+        'start_route' => ['name' => 'grp.chat.staff.slack.connect.start', 'parameters' => ['team_id' => 'TAWA', 'back_to_verba' => 1]],
+    ]);
+
+    $location = actingAs($awaOnly)->get(route($join['start_route']['name'], $join['start_route']['parameters']))->headers->get('Location');
+    parse_str((string) parse_url($location, PHP_URL_QUERY), $query);
+    expect($query['team'])->toBe('TAWA')
+        ->and($query['client_id'])->toBe('awa-client')
+        ->and($query['user_scope'])->toBe(implode(',', SlackWriteAccess::USER_SCOPES));
+    ($this->fakeSlack)($awaOnly, [], 'TAWA');
+    actingAs($awaOnly)->get(route('grp.chat.staff.slack.connect.callback', ['code' => 'c', 'state' => $query['state']]))
+        ->assertRedirect(route('grp.chat.staff.index'));
+
+    $connection = SlackConnection::where('user_id', $awaOnly->id)->sole();
+    expect($connection->team_id)->toBe('TAWA')
+        ->and($connection->slack_user_id)->toBe($awaAccount->slack_id)
+        ->and($connection->private_consented_at)->toBeNull()
+        ->and(SlackWriteAccess::joinPending($awaOnly->refresh()))->toBeNull()
+        ->and(DB::table('verba_join_usage')->where('user_id', $awaOnly->id)->pluck('count', 'event')->all())->toEqual(['agreed' => 1, 'connected' => 1]);
+
+    $connection->update(['needs_reconnect' => true]);
+    expect(SlackWriteAccess::joinPending($awaOnly)['private'])->toBeFalse();
+
+    $both = ($this->makeUser)();
+    $addAwaAccount($both);
+    expect(SlackWriteAccess::joinPending($both))->toMatchArray(['linked' => true, 'private' => true, 'start_route' => ['name' => 'grp.chat.staff.slack.connect.private.start']]);
 });
 
 test('Not now on the Verba join page lets the person in and asks again the next day', function () {
@@ -706,7 +746,10 @@ test('a person asks for their DM words to be removed: a group administrator appr
     expect(DB::table('slack_erasure_requests')->find($now)->messages_erased)->toBe(2)
         ->and(\App\Models\Chat\SlackMessage::withTrashed()->where('slack_channel_id', $dm->id)->exists())->toBeFalse();
 
+    setPermissionsTeamId(null);
     $this->artisan('slack:erase-direct-words', ['person' => $annId, '--approved-by' => $clerk->username])->assertExitCode(1);
+    setPermissionsTeamId(null);
+    $this->artisan('slack:erase-direct-words', ['person' => $annId, '--approved-by' => $admin->username])->assertExitCode(0);
 });
 
 test('the same request covers their own words in Verba direct messages and group chats, translations, pictures and scheduled copies included; channels and record threads stay, and no Slack account is needed, INI-603', function () {

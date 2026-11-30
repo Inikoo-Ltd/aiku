@@ -163,7 +163,8 @@ class UpdateBundle extends OrgAction
                 UpdatePortfolio::make()->action($portfolio, $portfolioData);
                 UpdateAndUploadRetinaPortfolioToCurrentChannel::run(
                     $portfolio,
-                    $portfolioPrice === null ? [] : ['customer_price' => (string) $portfolioPrice]
+                    $portfolioPrice === null ? [] : ['customer_price' => (string) $portfolioPrice],
+                    isDraft: (bool) Arr::get($portfolio->data, 'is_platform_draft')
                 );
             }
 

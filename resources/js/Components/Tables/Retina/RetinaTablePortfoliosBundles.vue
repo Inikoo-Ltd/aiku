@@ -1367,7 +1367,31 @@ onBeforeUnmount(() => {
 		<!-- Column: Actions (connect) -->
 		<template #cell(matches)="{ item }">
 			<template v-if="item.customer_sales_channel_platform_status">
-				<template v-if="!item.platform_status">
+				<template v-if="item.is_platform_draft">
+					<div v-if="!disabled" class="flex flex-col items-center gap-y-0.5">
+						<ButtonWithLink
+							:routeTarget="{
+								method: 'post',
+								name: 'retina.models.portfolio.publish_ebay_product',
+								parameters: {
+									portfolio: item.id,
+								},
+							}"
+							:bindToLink="{ preserveScroll: true }"
+							type="primary"
+							:label="ctrans('Publish on eBay')"
+							size="xxs"
+							icon="fal fa-upload"
+							:disabled="disableButtons(item)" />
+						<span class="text-[10px] leading-tight text-gray-500 italic text-center">
+							{{ ctrans('Draft: uploaded to eBay but not published yet') }}
+						</span>
+						<span class="text-[10px] leading-tight text-gray-400 italic text-center">
+							{{ ctrans('Not shown in eBay Seller Hub until published') }}
+						</span>
+					</div>
+				</template>
+				<template v-else-if="!item.platform_status">
 					<div v-if="item.platform_possible_matches?.number_matches" class="border rounded p-1" :class="selectedProducts?.includes(item.id)
 						? 'bg-green-200 border-green-400'
 						: 'border-gray-300'
@@ -1474,7 +1498,7 @@ onBeforeUnmount(() => {
 		<!-- Column: Actions 2 (Modal shopify) -->
 		<template #cell(create_new)="{ item }" v-if="!disabled">
 			<!-- {{ item.customer_sales_channel_platform_status }} --- {{ !item.platform_status }} -->
-			<div v-if="item.customer_sales_channel_platform_status && !item.platform_status"
+			<div v-if="item.customer_sales_channel_platform_status && !item.platform_status && !item.is_platform_draft"
 				class="flex gap-x-2 items-center">
 				<ButtonWithLink v-tooltip="item.is_for_sale
 					? ctrans('Will create new product in :platform', {

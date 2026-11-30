@@ -81,28 +81,43 @@ class SlackWriteAccess
 
     /**
      * Verba opens only after a staff member has agreed and connected all their Slack in one go. The only way past without it
-     * is to say they are not in the company's Slack, which counts only while no Slack person is linked to them. Null when they may go in.
+     * is to say they are not in the company's Slack, which counts only while no Slack person is linked to them. Someone whose only
+     * account is in another workspace (AWA) connects that one, without the main-only private consent. Null when they may go in.
      *
-     * @return array{linked: bool, returning: bool, company: string, consent_version: string, terms_version: string, start_route: array{name: string}}|null
+     * @return array{linked: bool, private: bool, returning: bool, company: string, consent_version: string, terms_version: string, start_route: array{name: string, parameters?: array{team_id: string, back_to_verba: int}}}|null
      */
     public static function joinPending(User $user): ?array
     {
         if (!$user->status || !self::privateOptInOpen() || Arr::get($user->settings, 'verba_join_later_until', '') > now()->toDateString()
-            || !app()->environment(self::WRITE_ENVIRONMENTS) || !StartSlackConnection::isConfigured() || $user->worksOnlyForAgents()) {
+            || !app()->environment(self::WRITE_ENVIRONMENTS) || $user->worksOnlyForAgents()) {
             return null;
         }
-        $linked = SlackWorkspace::main()->personOf($user) !== null;
-        if ($linked ? SlackConnection::main()->where('user_id', $user->id)->first()?->hasPrivateConsent() : Arr::get($user->settings, 'verba_no_slack')) {
+        $person    = SlackChannel::linkedSlackPerson($user);
+        $teamId    = $person?->data['team_id'] ?? null;
+        $workspace = SlackWorkspace::isOtherTeam($teamId) ? SlackWorkspace::forTeam($teamId) : SlackWorkspace::main();
+        if (!StartSlackConnection::isConfigured($workspace)) {
+            return null;
+        }
+        $linked     = $person !== null;
+        $connection = $linked ? SlackConnection::forWorkspace($workspace)->where('user_id', $user->id)->first() : null;
+        if (match (true) {
+            !$linked             => Arr::get($user->settings, 'verba_no_slack'),
+            $workspace->isMain() => $connection?->hasPrivateConsent(),
+            default              => $connection?->isLive(),
+        }) {
             return null;
         }
 
         return [
             'linked'          => $linked,
+            'private'         => $workspace->isMain(),
             'returning'       => Arr::get($user->settings, 'verba_welcome_seen') || SlackConnection::where('user_id', $user->id)->exists() || StaffMessage::where('user_id', $user->id)->exists(),
-            'company'         => SlackWorkspace::main()->displayName() ?? (string) $user->group?->name,
+            'company'         => $workspace->displayName() ?? (string) $user->group?->name,
             'consent_version' => self::PRIVATE_CONSENT_VERSION,
             'terms_version'   => self::PRIVATE_TERMS_VERSION,
-            'start_route'     => ['name' => 'grp.chat.staff.slack.connect.private.start'],
+            'start_route'     => $workspace->isMain()
+                ? ['name' => 'grp.chat.staff.slack.connect.private.start']
+                : ['name' => 'grp.chat.staff.slack.connect.start', 'parameters' => ['team_id' => $workspace->teamId, 'back_to_verba' => 1]],
         ];
     }
 

@@ -126,7 +126,7 @@ class GetSlackChannelMessages
             ->get(['slack_id', 'user_id', 'name', 'real_name', 'display_name', 'is_bot'])
             ->keyBy('slack_id');
 
-        $userIds = $live->map(fn (SlackMessage $message) => $this->linkedUserId($message))
+        $userIds = $live->toBase()->map(fn (SlackMessage $message) => $this->linkedUserId($message))
             ->merge($people->where('is_bot', false)->pluck('user_id'))
             ->filter()->unique()->values()->all();
         $users = $userIds === [] ? collect() : User::whereIn('id', $userIds)

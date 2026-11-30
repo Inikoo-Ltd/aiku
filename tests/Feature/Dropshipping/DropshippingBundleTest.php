@@ -1000,6 +1000,37 @@ test('an rrp changed on a listed ebay bundle becomes its portfolio price and is 
         ->and((float) $portfolio->selling_price)->toEqual(16.99);
 });
 
+test('saving a bundle whose ebay listing is a draft updates the draft without publishing it', function () {
+    $ebayChannel = StoreCustomerSalesChannel::make()->action(
+        $this->customer,
+        $this->group->platforms()->where('type', PlatformTypeEnum::EBAY)->first(),
+        ['reference' => 'bundle_test_ebay_draft_channel']
+    );
+
+    $bundle = StoreBundle::make()->action($ebayChannel, [
+        'name'     => 'eBay Draft Bundle',
+        'rrp'      => 11.5,
+        'products' => [['product_id' => $this->product->id, 'quantity' => 1]],
+    ]);
+
+    $portfolio = Portfolio::where('bundle_id', $bundle->id)->firstOrFail();
+    $portfolio->update(['platform_product_id' => '360483695012', 'platform_status' => false, 'data' => ['is_platform_draft' => true]]);
+
+    \App\Actions\Dropshipping\Ebay\Product\UpdateEbayOffer::mock()
+        ->shouldReceive('handle')
+        ->once()
+        ->withArgs(fn (Portfolio $sentPortfolio, bool $withTitle, bool $withPrice) => $withTitle && $withPrice && (float) $sentPortfolio->customer_price === 16.99)
+        ->andReturnNull();
+    \App\Actions\Retina\Ebay\PublishRetinaEbayPortfolio::mock()->shouldNotReceive('handle');
+
+    UpdateBundle::make()->action($bundle, ['name' => 'eBay Draft Bundle Renamed', 'rrp' => 16.99]);
+
+    $portfolio->refresh();
+    expect($portfolio->data['is_platform_draft'])->toBeTrue()
+        ->and($portfolio->customer_product_name)->toBe('eBay Draft Bundle Renamed')
+        ->and((float) $portfolio->customer_price)->toEqual(16.99);
+});
+
 test('a bundle is copied to another channel of the customer as an unlisted bundle there', function () {
     $otherChannel = StoreCustomerSalesChannel::make()->action(
         $this->customer,
