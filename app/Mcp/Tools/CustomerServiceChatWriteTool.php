@@ -58,6 +58,7 @@ use Laravel\Passport\Passport;
 class CustomerServiceChatWriteTool extends AikuCustomerServiceTool
 {
     use WithMcpChangeLog;
+    use WithRunTokens;
 
     public const array QUESTION_STATUSES = ['answered', 'usual_decision', 'gap'];
 
@@ -114,7 +115,8 @@ class CustomerServiceChatWriteTool extends AikuCustomerServiceTool
             'run_id'       => ['required_if:action,finish_run,claim_chats,send_after_hours,leave_after_hours', 'nullable', 'integer'],
             'chat_ids'     => ['required_if:action,claim_chats', 'nullable', 'array', 'max:300'],
             'chat_ids.*'   => ['string', 'max:40'],
-            'run_kind'     => ['required_if:action,start_run', 'nullable', Rule::enum(ChatAiRunKindEnum::class)],
+            'run_kind'     => ['required_if:action,start_run', 'nullable', Rule::enum(ChatAiRunKindEnum::class)->except([ChatAiRunKindEnum::COMPETITOR_MATCHES])],
+            'found_nothing' => ['sometimes', 'boolean'],
             'teams'        => ['sometimes', 'nullable', 'array', 'max:10'],
             'teams.*'      => ['string', 'max:40'],
             'model'        => ['sometimes', 'nullable', 'string', 'max:80'],
@@ -158,7 +160,7 @@ class CustomerServiceChatWriteTool extends AikuCustomerServiceTool
         }
 
         if ($action === 'finish_run') {
-            return $this->finishRun($run);
+            return $this->finishRun($run, $this->tokens($request));
         }
 
         [$chatSession, $error] = $this->chatSessionFor($request, toActOnIt: true);
@@ -634,6 +636,8 @@ class CustomerServiceChatWriteTool extends AikuCustomerServiceTool
 
     private function startRun(Request $request): Response
     {
+        $foundNothing = $request->boolean('found_nothing');
+
         $run = ChatAiRun::create([
             'group_id'           => $request->user()->group_id,
             'kind'               => ChatAiRunKindEnum::from($request->string('run_kind')->toString()),
@@ -643,7 +647,14 @@ class CustomerServiceChatWriteTool extends AikuCustomerServiceTool
             'started_by_user_id' => $request->user()->id,
             'started_at'         => now(),
             'last_activity_at'   => now(),
+            'finished_at'        => $foundNothing ? now() : null,
+            'found_nothing'      => $foundNothing,
+            'tokens'             => $foundNothing ? $this->tokens($request) : null,
         ]);
+
+        if ($foundNothing) {
+            return Response::json(['done' => 'start_run', 'run_id' => $run->id, 'next_step' => 'Recorded and finished: do not call finish_run.']);
+        }
 
         return Response::json([
             'done'      => 'start_run',
@@ -729,14 +740,17 @@ class CustomerServiceChatWriteTool extends AikuCustomerServiceTool
         return array_slice(array_values(array_intersect($chatIds, $new)), max(0, $maxChats - $held));
     }
 
-    private function finishRun(ChatAiRun $run): Response
+    /**
+     * @param  list<array<string, int|string>>|null  $tokens
+     */
+    private function finishRun(ChatAiRun $run, ?array $tokens): Response
     {
         $counts = $run->counts;
         foreach ($run->outcomes()->selectRaw('outcome, channel, count(*) as total')->groupBy('outcome', 'channel')->toBase()->get() as $row) {
             $counts[$row->outcome][$row->channel] = (int) $row->total;
         }
 
-        $run->update(['finished_at' => now(), 'counts' => $counts]);
+        $run->update(['finished_at' => now(), 'counts' => $counts, 'tokens' => $tokens ?? $run->tokens]);
 
         foreach ([ChatSession::class, MetaChatSession::class] as $sessionClass) {
             $sessionClass::where('ai_claim_run_id', $run->id)->update(['ai_claim_run_id' => null, 'ai_claimed_at' => null]);
@@ -746,6 +760,7 @@ class CustomerServiceChatWriteTool extends AikuCustomerServiceTool
             'done'   => 'finish_run',
             'run_id' => $run->id,
             'counts' => $counts,
+            'tokens_saved' => $run->tokens !== null,
         ]);
     }
 
@@ -865,7 +880,9 @@ class CustomerServiceChatWriteTool extends AikuCustomerServiceTool
             'reason'       => $schema->string()->description('For record_outcome, add_note, mark_spam and close_thanks: one short line on why, for the coverage report'),
             'run_id'       => $schema->integer()->description('The run_id start_run returned; pass it to claim_chats, save_draft, add_note, record_outcome, mark_spam and close_thanks, and to finish_run'),
             'chat_ids'     => $schema->array()->items($schema->string())->description('For claim_chats: the Chat IDs this run is about to work, up to 300'),
-            'run_kind'     => $schema->string()->enum(array_column(ChatAiRunKindEnum::cases(), 'value'))->description('For start_run: hourly, early_sweep, manual, chat for the routine that works only website chat and WhatsApp, or whatsapp_after_hours for the one that answers WhatsApp after hours'),
+            'run_kind'     => $schema->string()->enum(array_values(array_diff(array_column(ChatAiRunKindEnum::cases(), 'value'), [ChatAiRunKindEnum::COMPETITOR_MATCHES->value])))->description('For start_run: hourly, early_sweep, manual, chat for the routine that works only website chat and WhatsApp, or whatsapp_after_hours for the one that answers WhatsApp after hours'),
+            'found_nothing' => $schema->boolean()->description('For start_run: true records a run that found no work, already finished'),
+            'tokens'       => $this->tokensSchema($schema, 'For finish_run, and for start_run with found_nothing'),
             'teams'        => $schema->array()->items($schema->string())->description('For start_run: the teams this run covers, e.g. ["es_sk", "aw_aroma"]'),
             'model'        => $schema->string()->description('For start_run: the model running the sweep'),
             'account'      => $schema->string()->description('For start_run: the label of the claude.ai account running the sweep, as given in its routine prompt, so runs can be told apart by account'),

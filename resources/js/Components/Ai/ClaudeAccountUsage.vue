@@ -50,14 +50,14 @@ const timeFormat = (iso: string) => new Date(iso).toLocaleString(undefined, { we
 <template>
     <div class="rounded-xl border border-gray-200 bg-white p-4 text-sm shadow-sm">
         <div class="mb-3 flex items-baseline justify-between gap-2">
-            <div class="font-semibold text-gray-800">{{ ctrans("Claude accounts: weekly usage") }}</div>
+            <Link :href="route('grp.ai.claude.dashboard')" class="font-semibold text-gray-800 hover:underline">{{ ctrans("Claude accounts: weekly usage") }}</Link>
             <Link :href="route('grp.chat.ai.dashboard')" class="text-xs text-gray-500 hover:text-gray-700 hover:underline">{{ ctrans("Customer service runs") }}</Link>
         </div>
         <div v-if="!Object.keys(usage).length" class="text-xs text-gray-500">{{ ctrans("No usage reading in the last two weeks") }}</div>
         <div v-for="(row, account) in usage" :key="account" class="py-1.5">
             <div class="flex items-baseline justify-between gap-3">
                 <span class="flex min-w-0 items-baseline gap-1.5">
-                    <span class="truncate text-gray-800">{{ String(account).split(" · ")[0] }}</span>
+                    <Link :href="route('grp.ai.claude.accounts.show', { account })" class="primaryLink truncate">{{ String(account).split(" · ")[0] }}</Link>
                     <span v-if="String(account).includes(' · ')" class="whitespace-nowrap rounded border border-gray-200 bg-gray-50 px-1.5 text-xs text-gray-400">{{ String(account).split(" · ")[1] }}</span>
                 </span>
                 <span class="whitespace-nowrap tabular-nums" :class="usageClass(row)">

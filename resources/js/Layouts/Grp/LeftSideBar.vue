@@ -15,9 +15,11 @@ import { computed, inject, onBeforeUnmount, onMounted, ref } from "vue"
 import { layoutStructure } from "@/Composables/useLayoutStructure"
 import { ctrans } from "@/Composables/useTrans"
 import { isNavigationActive } from "@/Composables/useUrl"
+import { useChatRoute } from "@/Composables/useChatRoute"
 import { Link, usePage } from "@inertiajs/vue3"
 import LoadingIcon from "@/Components/Utils/LoadingIcon.vue"
 import DeskIcon from "@/Components/Messaging/DeskIcon.vue"
+import AuraIcon from "@/Components/Chat/Agent/AuraIcon.vue"
 
 library.add(faTasks, faChevronLeft, faSignOutAlt, faSensor, faLifeRing, faHeadset, faCommentAlt, faSignOut, faServer, faRobot, faProjectDiagram, faLightbulbOn, faHatWizard, faParachuteBox)
 
@@ -32,38 +34,7 @@ const handleToggleLeftBar = () => {
     layout.leftSidebar.show = !layout.leftSidebar.show
 }
 
-const chatRoute = computed(() => {
-    const organisation = layout.currentParams?.organisation
-    const shop = layout.currentParams?.shop
-    const fulfilment = layout.currentParams?.fulfilment
-    const isChatAgent = !!layout.user?.is_agent
-
-    if (organisation && shop) {
-        return {
-            name: isChatAgent ? "grp.org.shops.show.chat.inbox" : "grp.org.shops.show.chat.reports",
-            parameters: { organisation, shop },
-            root: "grp.org.shops.show.chat.",
-        }
-    }
-
-    if (organisation && fulfilment) {
-        return {
-            name: "grp.org.fulfilments.show.chat.reports",
-            parameters: { organisation, fulfilment },
-            root: "grp.org.fulfilments.show.chat.",
-        }
-    }
-
-    if (organisation) {
-        return {
-            name: isChatAgent ? "grp.org.chat.inbox" : "grp.org.chat.reports",
-            parameters: { organisation },
-            root: "grp.org.chat.",
-        }
-    }
-
-    return { name: isChatAgent ? "grp.chat.inbox" : "grp.chat.reports", parameters: {}, root: "grp.chat." }
-})
+const chatRoute = useChatRoute()
 
 const scopedModuleRoute = (module: string, page = "index") => {
     const organisation = layout.currentParams?.organisation
@@ -102,11 +73,16 @@ const devopsLink = computed(() => ({
 
 const tasksLink = computed(() => ({ route: tasksRoute.value.name, parameters: tasksRoute.value.parameters, root: tasksRoute.value.root, label: ctrans("Tasks"), tooltip: ctrans("Tasks: ask a colleague or a department for something"), icon: "fal fa-tasks", problems: 0 }))
 
+const chatLink = computed(() => ({ route: chatRoute.value.name, parameters: chatRoute.value.parameters, root: chatRoute.value.root, label: ctrans("Chat"), tooltip: ctrans("Chat with customers and colleagues"), icon: "fal fa-comment-alt", problems: 0 }))
+
+const aiLink = computed(() => ({ route: "grp.ai.dashboard", parameters: {}, root: "grp.ai.", label: "Aura", tooltip: ctrans("AI: spending, Claude accounts and jobs"), icon: "aura", problems: 0 }))
+
 const allBottomLinks = computed(() => [
+    ...(isEngineer.value && layout.can_view_devops ? [aiLink.value] : []),
     { route: "grp.projects.index", parameters: {}, root: "grp.projects.", label: ctrans("Projects"), tooltip: ctrans("Projects: big pieces of work with milestones, tickets and tasks"), icon: "fal fa-project-diagram", problems: 0 },
     isEngineer.value ? devopsLink.value : tasksLink.value,
     { route: ticketsRoute.value.name, parameters: ticketsRoute.value.parameters, root: ticketsRoute.value.root, label: ctrans("Tickets"), tooltip: ctrans("Tickets: report a problem or ask for help"), icon: "fal fa-life-ring", problems: 0 },
-    { route: chatRoute.value.name, parameters: chatRoute.value.parameters, root: chatRoute.value.root, label: ctrans("Chat"), tooltip: ctrans("Chat with customers and colleagues"), icon: "fal fa-comment-alt", problems: 0 },
+    ...(isEngineer.value ? [] : [chatLink.value]),
     { route: "grp.chat.staff.feed", parameters: {}, root: "grp.chat.staff.", label: "Verba", tooltip: ctrans("Verba: messages, channels and calls with colleagues"), icon: "desk", problems: 0 },
 ])
 
@@ -183,6 +159,7 @@ onBeforeUnmount(() => bottomLinksObserver?.disconnect())
                     @finish="() => (loadingRoute = null)">
                     <LoadingIcon v-if="loadingRoute === link.route" class="flex-shrink-0 h-4 w-4" />
                     <DeskIcon v-else-if="link.icon === 'desk'" mono class="flex-shrink-0 h-4 w-4" />
+                    <AuraIcon v-else-if="link.icon === 'aura'" class="-mx-px -my-0.5 h-5 w-5 flex-shrink-0" />
                     <FontAwesomeIcon
                         v-else
                         aria-hidden="true"

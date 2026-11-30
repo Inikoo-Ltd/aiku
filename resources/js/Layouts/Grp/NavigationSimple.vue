@@ -7,6 +7,7 @@
 <script setup lang="ts">
 import { Navigation } from "@/types/Navigation"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
+import AuraIcon from "@/Components/Chat/Agent/AuraIcon.vue"
 import { faRoute, faBars } from "@fal"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { Link, router } from "@inertiajs/vue3"
@@ -77,6 +78,7 @@ onUnmounted(() => {
 			delay: { show: 100, hide: 100 },
 		}">
 		<LoadingIcon v-if="isLoading" class="flex-shrink-0 h-4 w-4" />
+		<AuraIcon v-else-if="navKey === 'ai'" class="-mx-px -my-0.5 h-5 w-5 flex-shrink-0" />
 		<FontAwesomeIcon
 			v-else-if="nav.icon"
 			aria-hidden="true"

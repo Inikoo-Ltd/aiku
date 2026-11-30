@@ -2375,6 +2375,16 @@ describe('competitor match review tool', function () {
         AikuServer::actingAs($this->user)->tool(CompetitorMatchReviewTool::class, ['match_id' => $unclear->id, 'decision' => 'cannot_tell', 'note' => 'The listing gives no pack size.'])->assertOk();
         AikuServer::actingAs($this->user)->tool(CompetitorMatchReviewTool::class, ['match_id' => $unclear->id, 'decision' => 'same_item', 'note' => 'No units.'])->assertHasErrors();
 
+        AikuServer::actingAs($this->user)->tool(CompetitorMatchReviewTool::class, ['finish' => true])->assertHasErrors();
+        AikuServer::actingAs($this->user)->tool(CompetitorMatchReviewTool::class, [...$finish = ['finish' => true, 'account' => 'artha@', 'verdicts' => 3, 'started_at' => now()->subMinutes(9)->toIso8601String(), 'tokens' => [['by' => 'main', 'model' => 'claude-opus-5-5', 'transcripts' => 1, 'input' => 1, 'cache_write_5m' => 2, 'cache_write_1h' => 3, 'cache_read' => 4, 'output' => 5]]]])->assertOk()->assertDontSee('"matches"');
+        AikuServer::actingAs($this->user)->tool(CompetitorMatchReviewTool::class, $finish)->assertOk();
+        $checkRun = App\Models\Chat\ChatAiRun::where('kind', 'competitor_matches')->sole();
+        expect($checkRun->counts)->toEqual(['checked' => ['match' => 3]])
+            ->and($checkRun->account)->toBe('artha@')
+            ->and($checkRun->found_nothing)->toBeFalse()
+            ->and($checkRun->tokens[0]['cache_write_1h'])->toBe(3);
+        $checkRun->delete();
+
         expect($other->refresh()->status)->toBe(\App\Enums\Masters\Competitor\MasterAssetCompetitorProductStatusEnum::REJECTED)
             ->and($other->is_same_item)->toBeFalse()
             ->and($other->reviewed_by_user_id)->toBeNull()
@@ -3944,7 +3954,26 @@ describe('customer service tools', function () {
         $run = App\Models\Chat\ChatAiRun::latest('id')->firstOrFail();
         expect($run->kind)->toBe(App\Enums\CRM\Livechat\ChatAiRunKindEnum::CHAT);
 
-        ($this->csTool)(App\Mcp\Tools\CustomerServiceChatWriteTool::class, ['action' => 'finish_run', 'run_id' => $run->id])->assertOk();
+        $tokens = ['by' => 'workers', 'model' => 'claude-opus-5-5', 'transcripts' => 2, 'input' => 10, 'cache_write_5m' => 20, 'cache_write_1h' => 0, 'cache_read' => 30, 'output' => 40];
+        $write  = fn (array $data) => ($this->csTool)(App\Mcp\Tools\CustomerServiceChatWriteTool::class, $data);
+        foreach ([[], 'none', ['a'], [[...$tokens, 'output' => -1]], [[...$tokens, 'model' => null]], [Illuminate\Support\Arr::except($tokens, 'output')]] as $wrong) {
+            $run->update(['finished_at' => null]);
+            $write(['action' => 'finish_run', 'run_id' => $run->id, 'tokens' => $wrong])->assertOk()->assertSee('"tokens_saved":false');
+            expect($run->refresh()->finished_at)->not->toBeNull()
+                ->and($run->tokens)->toBeNull();
+        }
+        $write(['action' => 'finish_run', 'run_id' => $run->id, 'tokens' => [[...$tokens, 'note' => 'left out']]])->assertOk();
+        expect($run->refresh()->tokens)->toEqual([$tokens])
+            ->and($run->found_nothing)->toBeFalse();
+        $write(['action' => 'finish_run', 'run_id' => $run->id])->assertOk();
+        expect($run->refresh()->tokens)->toEqual([$tokens]);
+
+        $write(['action' => 'start_run', 'run_kind' => 'chat', 'account' => 'louis@', 'found_nothing' => true, 'tokens' => [$tokens]])->assertOk()->assertSee('do not call finish_run');
+        $empty = App\Models\Chat\ChatAiRun::latest('id')->firstOrFail();
+        expect($empty->found_nothing)->toBeTrue()
+            ->and($empty->finished_at)->not->toBeNull()
+            ->and($empty->tokens)->toEqual([$tokens]);
+        $write(['action' => 'start_run', 'run_kind' => 'competitor_matches'])->assertHasErrors();
         $whatsapp->delete();
     });
 

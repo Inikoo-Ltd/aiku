@@ -70,13 +70,13 @@ class ClaudeRoutine extends Model implements Auditable
     }
 
     /**
-     * Group admins, and the lead engineer who also has unrestricted SQL (given by hand, on no
-     * screen): not every lead engineer. Never a bot or with permissions somebody lent them: the
+     * Only the lead engineer who also has unrestricted SQL (given by hand, on no screen): not every
+     * lead engineer, and no group admin (Raul, 1 Dec 2026). Never a bot or with permissions somebody lent them: the
      * routines sign in as bots that hold both positions and unrestricted SQL.
      */
     public static function canBeManagedBy(User $user): bool
     {
-        return $user->isGroupAdminThemselves() || ($user->mcp_sql_unrestricted && $user->isLeadEngineerThemselves());
+        return $user->mcp_sql_unrestricted && $user->isLeadEngineerThemselves();
     }
 
     public function generateTags(): array

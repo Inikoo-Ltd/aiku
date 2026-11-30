@@ -547,13 +547,12 @@ it('records server usage samples, rolls them into hours and shows them on the de
     expect(App\Actions\DevOps\Server\StoreServerLiveMetric::recentReadings('metrics-box'))->toHaveCount(2)
         ->and(App\Models\DevOps\ServerMetric::where('server_id', $server->id)->count())->toBe(2);
 
-    App\Models\Chat\ChatAiAccountUsageSample::create(['group_id' => createGroup()->id, 'account' => 'devops-widget-account', 'percent_used' => 27, 'resets_at' => now()->addDays(4), 'sampled_at' => now()->subMinutes(5)]);
-
     $this->actingAs(createAdminGuest(createGroup())->getUser())
         ->get(route('grp.devops.dashboard'))
         ->assertInertia(fn (Inertia\Testing\AssertableInertia $page) => $page
             ->component('Devops/Dashboard', false)
-            ->where('claudeUsage.devops-widget-account.percent_used', 27)
+            ->missing('claudeUsage')
+            ->missing('claudeRoutines')
             ->where('servers', fn ($servers) => collect($servers)->contains(fn ($row) => $row['slug'] === 'metrics-box' && (float) $row['cpu_percent'] === 90.0 && (float) $row['cpu_24h_max'] === 90.0))
             ->has('liveReadings.metrics-box', 2)
             ->where('databaseReplicas', [])
@@ -1331,17 +1330,16 @@ it('shares Monday mornings with the accounts that help then, never when normal C
     Illuminate\Support\Carbon::setTestNow();
 });
 
-it('lets only group admins and the lead engineer with unrestricted SQL set up Claude routines, always off at first, and never shows or records the key', function () {
+it('lets only the lead engineer with unrestricted SQL set up Claude routines, always off at first, and never shows or records the key', function () {
     $group = createGroup();
-    $user  = createAdminGuest($group)->getUser();
+    $admin = createAdminGuest($group)->getUser();
     $key   = 'sk-ant-oat01-'.Illuminate\Support\Str::random(40);
-    $post  = fn (array $data) => $this->actingAs($user)->from(route('grp.devops.dashboard'))->post(route('grp.devops.claude_routines.save'), ['job' => 'normal', 'account' => 'raul@', ...$data]);
     App\Models\Chat\ClaudeRoutine::query()->delete();
 
     setPermissionsTeamId($group->id);
     $borrower = App\Actions\SysAdmin\Guest\StoreGuest::make()->action($group, array_merge(App\Models\SysAdmin\Guest::factory()->definition(), ['positions' => []]))->getUser();
-    $borrower->borrowPermissionsFrom($user);
-    $this->actingAs($borrower)->post(route('grp.devops.claude_routines.save'), ['job' => 'normal', 'account' => 'raul@', 'trigger_id' => 'trig_1', 'api_key' => $key])->assertForbidden();
+    $borrower->borrowPermissionsFrom($admin);
+    $this->actingAs($borrower)->post(route('grp.ai.claude.routines.save'), ['job' => 'normal', 'account' => 'raul@', 'trigger_id' => 'trig_1', 'api_key' => $key])->assertForbidden();
     expect(App\Models\Chat\ClaudeRoutine::count())->toBe(0);
 
     $leadEngineer = App\Actions\SysAdmin\Guest\StoreGuest::make()->action($group, array_merge(App\Models\SysAdmin\Guest::factory()->definition(), ['positions' => []]))->getUser();
@@ -1350,11 +1348,11 @@ it('lets only group admins and the lead engineer with unrestricted SQL set up Cl
     expect($canManage())->toBeFalse();
     $leadEngineer->pseudoJobPositions()->attach(App\Models\HumanResources\JobPosition::where('group_id', $group->id)->where('code', 'gp-hd-m')->firstOrFail()->id, ['group_id' => $group->id, 'scopes' => []]);
     expect($canManage())->toBeFalse();
-    $this->actingAs($leadEngineer)->post(route('grp.devops.claude_routines.save'), ['job' => 'normal', 'account' => 'lead@', 'trigger_id' => 'trig_lead', 'api_key' => $key])->assertForbidden();
+    $this->actingAs($leadEngineer)->post(route('grp.ai.claude.routines.save'), ['job' => 'normal', 'account' => 'lead@', 'trigger_id' => 'trig_lead', 'api_key' => $key])->assertForbidden();
     $leadEngineer->update(['mcp_sql_unrestricted' => true]);
     expect($canManage())->toBeTrue()
         ->and($leadEngineer->isGroupAdminThemselves())->toBeFalse();
-    $this->actingAs($leadEngineer)->post(route('grp.devops.claude_routines.save'), ['job' => 'normal', 'account' => 'lead@', 'trigger_id' => 'trig_lead', 'api_key' => $key])->assertSessionHasNoErrors()->assertRedirect();
+    $this->actingAs($leadEngineer)->post(route('grp.ai.claude.routines.save'), ['job' => 'normal', 'account' => 'lead@', 'trigger_id' => 'trig_lead', 'api_key' => $key])->assertSessionHasNoErrors()->assertRedirect();
     expect(App\Models\Chat\ClaudeRoutine::sole()->is_on)->toBeFalse();
     App\Models\Chat\ClaudeRoutine::query()->delete();
     $borrower->borrowPermissionsFrom($leadEngineer);
@@ -1362,8 +1360,17 @@ it('lets only group admins and the lead engineer with unrestricted SQL set up Cl
     expect(App\Models\Chat\ClaudeRoutine::canBeManagedBy($borrower))->toBeFalse();
     $leadEngineer->update(['is_bot' => true]);
     expect($canManage())->toBeFalse();
-    $this->actingAs($leadEngineer)->post(route('grp.devops.claude_routines.save'), ['job' => 'normal', 'account' => 'lead@', 'trigger_id' => 'trig_lead', 'api_key' => $key])->assertForbidden();
-    expect($user->isGroupAdminThemselves())->toBeTrue();
+    $this->actingAs($leadEngineer)->post(route('grp.ai.claude.routines.save'), ['job' => 'normal', 'account' => 'lead@', 'trigger_id' => 'trig_lead', 'api_key' => $key])->assertForbidden();
+    $leadEngineer->update(['is_bot' => false]);
+
+    $admin->update(['mcp_sql_unrestricted' => true]);
+    expect($admin->isGroupAdminThemselves())->toBeTrue()
+        ->and(App\Models\Chat\ClaudeRoutine::canBeManagedBy($admin))->toBeFalse();
+    $this->actingAs($admin)->post(route('grp.ai.claude.routines.save'), ['job' => 'normal', 'account' => 'raul@', 'trigger_id' => 'trig_1', 'api_key' => $key])->assertForbidden();
+    expect(App\Models\Chat\ClaudeRoutine::count())->toBe(0);
+
+    $user = $leadEngineer->refresh();
+    $post = fn (array $data) => $this->actingAs($user)->from(route('grp.ai.claude.dashboard'))->post(route('grp.ai.claude.routines.save'), ['job' => 'normal', 'account' => 'raul@', ...$data]);
 
     config(['audit.console' => true]);
     App\Models\Chat\ClaudeRoutine::enableAuditing();
@@ -1392,7 +1399,11 @@ it('lets only group admins and the lead engineer with unrestricted SQL set up Cl
         ->and($audits->toJson())->not->toContain($key)->not->toContain('"api_key\\"')
         ->and($audits->last()->user_id)->toBe($user->id);
 
-    $this->actingAs($user)->get(route('grp.devops.dashboard'))
+    $this->actingAs($admin)->get(route('grp.ai.claude.dashboard'))
+        ->assertInertia(fn (Inertia\Testing\AssertableInertia $page) => $page->where('claudeRoutines.can_edit', false)->where('claudeRoutines.routines.0.trigger_id', null));
+    $admin->update(['mcp_sql_unrestricted' => false]);
+
+    $this->actingAs($user)->get(route('grp.ai.claude.dashboard'))
         ->assertDontSee($key)
         ->assertInertia(fn (Inertia\Testing\AssertableInertia $page) => $page
             ->where('claudeRoutines.can_edit', true)
@@ -1400,4 +1411,96 @@ it('lets only group admins and the lead engineer with unrestricted SQL set up Cl
             ->missing('claudeRoutines.routines.0.api_key'));
 
     $routine->delete();
+});
+
+it('adds up what the Claude runs used per day, job and account, and never takes an uncounted run as zero', function () {
+    $group = createGroup();
+    App\Models\Chat\ChatAiRun::query()->delete();
+
+    $row = fn (array $row) => [...['by' => 'main', 'model' => 'claude-opus-5-5', 'transcripts' => 1, 'input' => 0, 'cache_write_5m' => 0, 'cache_write_1h' => 0, 'cache_read' => 0, 'output' => 0], ...$row];
+    $run = fn (array $data) => App\Models\Chat\ChatAiRun::factory()->create([...['group_id' => $group->id, 'account' => 'artha@', 'finished_at' => now()], ...$data]);
+
+    $run([
+        'counts' => ['draft' => ['email' => 3, 'whatsapp' => 1], 'spam' => ['email' => 5]],
+        'tokens' => [
+            $row(['input' => 1_000_000, 'cache_write_5m' => 100_000, 'cache_read' => 1_000_000]),
+            $row(['by' => 'workers', 'model' => 'claude-sonnet-5-5[1m]', 'cache_write_1h' => 500_000, 'output' => 100_000]),
+        ],
+    ]);
+    $run(['kind' => 'early_sweep', 'found_nothing' => true, 'tokens' => [$row(['output' => 10_000])]]);
+    $run(['counts' => ['draft' => ['email' => 2]]]);
+    $run(['tokens' => [$row(['input' => 5]), $row(['model' => 'claude-unknown-9', 'input' => 5])]]);
+    $run(['kind' => 'manual', 'tokens' => [$row(['input' => 5])]]);
+    $run(['kind' => 'competitor_matches', 'counts' => ['checked' => ['match' => 50]]]);
+    $run(['started_at' => now()->subDays(15)]);
+
+    $stats = App\Actions\Chat\ClaudeRoutine\GetClaudeRunStats::run($group);
+    $rows  = collect($stats['rows'])->keyBy('job');
+
+    expect($rows->keys()->sort()->values()->all())->toBe(['competitor_matches', 'normal'])
+        ->and($rows['normal'])->toMatchArray(['runs' => 4, 'no_result' => 2, 'results' => 6, 'counted_runs' => 2, 'counted_results' => 4, 'tokens' => 2_710_000])
+        ->and(round($rows['normal']['cost'], 4))->toBe(7.9)
+        ->and(round($rows['normal']['workers_cost'], 4))->toBe(3.0)
+        ->and($rows['competitor_matches'])->toMatchArray(['runs' => 1, 'results' => 50, 'counted_runs' => 0, 'tokens' => 0]);
+
+    $admin = createAdminGuest($group)->getUser();
+    $this->actingAs($admin)->get(route('grp.ai.claude.dashboard'))
+        ->assertInertia(fn (Inertia\Testing\AssertableInertia $page) => $page->has('claudeRunStats.rows', 2)->has('claudeRunStats.jobs.competitor_matches'));
+
+    App\Models\Chat\ChatAiRun::query()->delete();
+    App\Models\Chat\ChatAiAccountUsageSample::query()->delete();
+    $resets = now()->addDays(3)->startOfHour();
+    $read   = fn (string $account, float $percent, int $hoursAgo, $resetsAt = null) => App\Models\Chat\ChatAiAccountUsageSample::create(['group_id' => $group->id, 'account' => $account, 'percent_used' => $percent, 'resets_at' => $resetsAt ?? $resets, 'sampled_at' => now()->subHours($hoursAgo)]);
+    $spent  = fn (string $account, int $dollars, int $hoursAgo, array $data = []) => $run(['account' => $account, 'started_at' => now()->subHours($hoursAgo), 'finished_at' => now()->subHours($hoursAgo)->addMinutes(10), 'tokens' => [$row(['input' => $dollars * 250_000])], ...$data]);
+
+    $read('raul@ · Team', 10, 20);
+    $spent('raul@ · Team', 14, 19, ['counts' => ['draft' => ['email' => 2]]]);
+    $spent('raul@ · Team', 100, 21);
+    $read('raul@ · Team', 13, 15);
+    $read('raul@ · Team', 15, 10);
+    $spent('raul@ · Team', 7, 8, ['kind' => 'chat']);
+    $read('raul@ · Team', 22, 5);
+    $read('raul@ · Team', 40, 1, $resets->copy()->addWeek());
+    $spent('raul@ · Team', 90, 5, ['started_at' => now()->subHours(5)->subMinutes(12), 'finished_at' => now()->subHours(5)->subMinutes(5), 'kind' => 'manual']);
+    $read('dev@', 10, 20);
+    $spent('dev@', 5, 19);
+    $read('dev@', 14, 10);
+    $spent('louis@', 5, 1, ['finished_at' => null, 'last_activity_at' => now()->subHour()]);
+
+    expect(App\Actions\Chat\ClaudeRoutine\EstimateClaudeSubscriptionPoint::run($group))->toEqual(['raul@ · Team' => 2.0]);
+
+    $this->actingAs($admin)->get(route('grp.ai.claude.accounts.show', ['account' => 'raul@ · Team']))
+        ->assertInertia(fn (Inertia\Testing\AssertableInertia $page) => $page
+            ->component('Ai/ClaudeRuns', false)
+            ->where('overview.group_by', 'job')
+            ->has('overview.readings', 5)
+            ->has('overview.usage.percent_used')
+            ->where('overview.stats.rows', fn ($rows) => collect($rows)->sum('subscription_percent') == 60.5 && collect($rows)->sum('seconds') === 1800 && collect($rows)->pluck('account')->unique()->all() === ['raul@ · Team'])
+            ->missing('runs'));
+
+    $this->actingAs($admin)->get(route('grp.ai.claude.accounts.show', ['account' => 'raul@ · Team', 'tab' => 'runs', 'runs_sort' => 'started_at']))
+        ->assertInertia(fn (Inertia\Testing\AssertableInertia $page) => $page
+            ->missing('overview')
+            ->has('runs.data', 3)
+            ->where('runs.data.1.results', 2)
+            ->where('runs.data.1.seconds', 600)
+            ->where('runs.data.1.tokens', 3_500_000)
+            ->where('runs.data.1.share_percent', fn ($share) => (float) $share === 7.0));
+
+    $this->actingAs($admin)->get(route('grp.ai.claude.jobs.show', ['job' => 'normal', 'tab' => 'runs']))
+        ->assertInertia(fn (Inertia\Testing\AssertableInertia $page) => $page
+            ->has('runs.data', 4)
+            ->where('runs.data.0.account', 'louis@')
+            ->where('runs.data.0.state', 'stopped')
+            ->where('runs.data.0.share_percent', null));
+    $this->actingAs($admin)->get(route('grp.ai.claude.jobs.show', ['job' => 'normal']))->assertInertia(fn (Inertia\Testing\AssertableInertia $page) => $page->where('overview.usage', null)->where('overview.group_by', 'account'));
+    $this->actingAs($admin)->get(route('grp.ai.claude.jobs.show', ['job' => 'normal', 'tab' => 'runs', 'runs_sort' => '-seconds']))->assertInertia(fn (Inertia\Testing\AssertableInertia $page) => $page->where('runs.data.0.seconds', 600)->where('runs.data.3.seconds', null));
+    $this->actingAs($admin)->get(route('grp.ai.claude.jobs.show', ['job' => 'nothing']))->assertNotFound();
+    $this->actingAs($admin)->get(route('grp.ai.claude.accounts.show', ['account' => 'nobody@']))->assertNotFound();
+    $this->actingAs(App\Actions\SysAdmin\Guest\StoreGuest::make()->action($group, array_merge(App\Models\SysAdmin\Guest::factory()->definition(), ['positions' => []]))->getUser())
+        ->get(route('grp.ai.claude.jobs.show', ['job' => 'normal']))->assertForbidden();
+
+    App\Models\Chat\ChatAiAccountUsageSample::query()->delete();
+
+    App\Models\Chat\ChatAiRun::query()->delete();
 });

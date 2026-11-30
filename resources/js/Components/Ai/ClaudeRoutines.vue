@@ -6,7 +6,7 @@
 
 <script setup lang="ts">
 import { computed, ref } from "vue"
-import { router } from "@inertiajs/vue3"
+import { Link, router } from "@inertiajs/vue3"
 import Checkbox from "primevue/checkbox"
 import Dialog from "primevue/dialog"
 import InputText from "primevue/inputtext"
@@ -57,7 +57,7 @@ const switchError = ref<{ job: string; message: string } | null>(null)
 
 const saveChoice = (routine: ClaudeRoutine, choice: { is_on: boolean } | { helps_on_mondays: boolean }) => {
     switchError.value = null
-    router.post(route("grp.devops.claude_routines.save"), { job: routine.job, account: routine.account, ...choice }, {
+    router.post(route("grp.ai.claude.routines.save"), { job: routine.job, account: routine.account, ...choice }, {
         preserveScroll: true,
         preserveState: true,
         only: ["claudeRoutines", "errors"],
@@ -88,7 +88,7 @@ const open = (forJob: string, forAccount: string) => {
 }
 
 const save = () => {
-    router.post(route("grp.devops.claude_routines.save"), {
+    router.post(route("grp.ai.claude.routines.save"), {
         job: job.value,
         account: account.value,
         trigger_id: triggerId.value.trim(),
@@ -118,13 +118,13 @@ const save = () => {
                 <thead class="whitespace-nowrap">
                     <tr class="border-b border-gray-200 text-left text-xs text-gray-500">
                         <th class="py-1.5 pr-4 font-medium">{{ ctrans("Job") }}</th>
-                        <th v-for="name in data.accounts" :key="name" class="px-3 py-1.5 font-medium">{{ accountName(name) }}</th>
+                        <th v-for="name in data.accounts" :key="name" class="px-3 py-1.5 font-medium"><Link :href="route('grp.ai.claude.accounts.show', { account: name })" class="hover:text-gray-700 hover:underline">{{ accountName(name) }}</Link></th>
                     </tr>
                 </thead>
                 <tbody>
                     <tr v-for="(label, jobKey) in data.jobs" :key="jobKey" class="border-b border-gray-100 align-top last:border-0">
                         <td class="whitespace-nowrap py-2.5 pr-4">
-                            <div class="text-gray-800">{{ label }}</div>
+                            <Link :href="route('grp.ai.claude.jobs.show', { job: jobKey })" class="primaryLink">{{ label }}</Link>
                             <div v-if="!isJobOn(jobKey)" class="text-xs text-gray-400">{{ ctrans("Not started by aiku") }}</div>
                             <div v-if="switchError?.job === jobKey" class="whitespace-normal text-xs text-red-600" role="alert">{{ switchError.message }}</div>
                         </td>
@@ -225,6 +225,13 @@ const save = () => {
 </template>
 
 <style scoped>
+.routine-switch {
+    --p-toggleswitch-width: 1.75rem;
+    --p-toggleswitch-height: 1rem;
+    --p-toggleswitch-handle-size: 0.625rem;
+    --p-toggleswitch-gap: 0.1875rem;
+}
+
 .routine-switch :deep(.p-toggleswitch-slider) {
     transition: background-color 150ms;
 }

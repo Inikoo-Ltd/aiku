@@ -8,8 +8,6 @@
 
 namespace App\Actions\DevOps\UI;
 
-use App\Actions\Chat\ClaudeRoutine\GetClaudeRoutines;
-use App\Actions\Chat\Reports\GetChatAiAccountUsage;
 use App\Actions\DevOps\MonitorDatabaseReplicas;
 use App\Actions\DevOps\Server\StoreServerLiveMetric;
 use App\Actions\OrgAction;
@@ -87,8 +85,6 @@ class ShowDevopsDashboard extends OrgAction
                 'databaseBackups'  => rescue(fn () => MonitorDatabaseReplicas::make()->backupReport(), null),
                 'disasterRecovery' => $this->getDisasterRecovery(),
                 'ciRuns'           => $this->getCiRuns(),
-                'claudeUsage'      => $claudeUsage = GetChatAiAccountUsage::run($group),
-                'claudeRoutines'   => GetClaudeRoutines::run($group, $request->user(), $claudeUsage->keys()),
                 'codeHealth'       => Inertia::optional(fn () => $this->getCodeHealth()),
                 'liveReadings'     => $servers->mapWithKeys(fn (object $server) => [$server->slug => StoreServerLiveMetric::recentReadings($server->slug)]),
                 'telemetry'        => Inertia::optional(fn () => app(GetNightOwlTelemetry::class)->overview(GetNightOwlTelemetry::range($request->query('range')))),

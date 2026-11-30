@@ -14,6 +14,8 @@ import { ref } from "vue"
 import { useVerbaJoin } from "@/Composables/useVerbaJoin"
 import LoadingIcon from "@/Components/Utils/LoadingIcon.vue"
 import PingIcon from "@/Components/Utils/PingIcon.vue"
+import AuraIcon from "@/Components/Chat/Agent/AuraIcon.vue"
+import { faAnthropic } from "@/Components/Ai/anthropicIcon"
 
 const faSquareCompass = {
     prefix: "fac",
@@ -21,7 +23,7 @@ const faSquareCompass = {
     icon: [512, 512, [], "", "M256 30L420 470L380 470L256 120L132 470L92 470Z M20 250L80 250L256 426L432 250L492 250L256 486Z M212 248Q256 192 300 248Q256 304 212 248Z M230 248Q256 268 282 248Q256 228 230 248Z M243 248a13 13 0 1 0 26 0a13 13 0 1 0 -26 0Z"],
 } as unknown as IconDefinition
 
-library.add(faSquareCompass, faTvRetro, falClock, falPencil, faDrawSquare, faDotCircle, faPallet, faUsers, faMapSigns, faTruckCouch, faSignOut, faSitemap, faUserFriends, faColumns, faChartLine, faBoxOpen, faHistory, faBarcode, faTags, faChartNetwork, faHandHoldingUsd, faMoneyCheckAlt, faFileInvoice, faComments, faPersonDolly, faBoxUsd, faPeopleCarry, faTasks, faClipboardList, faAnalytics, faWarehouseAlt, faIndustryAlt, faInboxIn, faClipboardCheck, faCogs, faTachometerAltFast, faSpider, faUniversity, faTruckContainer, faCog, faHome, faBalanceScale, faCoins, faHandHoldingBox, faCreditCard, faTachometerAlt, faFileInvoiceDollar, faPiggyBank, faEnvelopeOpenText);
+library.add(faAnthropic, faSquareCompass, faTvRetro, falClock, falPencil, faDrawSquare, faDotCircle, faPallet, faUsers, faMapSigns, faTruckCouch, faSignOut, faSitemap, faUserFriends, faColumns, faChartLine, faBoxOpen, faHistory, faBarcode, faTags, faChartNetwork, faHandHoldingUsd, faMoneyCheckAlt, faFileInvoice, faComments, faPersonDolly, faBoxUsd, faPeopleCarry, faTasks, faClipboardList, faAnalytics, faWarehouseAlt, faIndustryAlt, faInboxIn, faClipboardCheck, faCogs, faTachometerAltFast, faSpider, faUniversity, faTruckContainer, faCog, faHome, faBalanceScale, faCoins, faHandHoldingBox, faCreditCard, faTachometerAlt, faFileInvoiceDollar, faPiggyBank, faEnvelopeOpenText);
 
 const layoutStore = useLayoutStore();
 const { mustJoin } = useVerbaJoin();
@@ -116,6 +118,7 @@ const getTooltip = (subSection: SubSection) => {
                 <FontAwesomeIcon :icon="subSection.icon_layers[0]" transform="shrink-2 left-2 up-1" />
                 <FontAwesomeIcon :icon="subSection.icon_layers[1]" transform="shrink-8 right-5 down-5" />
             </FontAwesomeLayers>
+            <AuraIcon v-else-if="subSection.root === 'grp.ai.aura.'" class="h-5 w-5 opacity-70 group-hover:opacity-100 lg:h-4 lg:w-4" />
             <FontAwesomeIcon v-else-if="subSection.icon" :icon="subSection.icon" fixed-width class="h-5 lg:h-3.5 w-auto group-hover:opacity-100 opacity-70" aria-hidden="true" />
             <FontAwesomeIcon v-else icon="fas fa-dot-circle" fixed-width class="h-5 lg:h-3.5" aria-hidden="true" />
             <span v-if="subSection.label" class="hidden lg:inline whitespace-nowrap">{{ subSection.label }}<span v-if="subSection.note" class="ml-1 text-xs text-gray-400">{{ subSection.note }}<FontAwesomeIcon v-if="subSection.noteIcon" :icon="subSection.noteIcon" class="ml-1" aria-hidden="true" /></span></span>

@@ -31,6 +31,8 @@ use Illuminate\Support\Facades\DB;
  * @property \Illuminate\Support\Carbon|null $finished_at
  * @property \Illuminate\Support\Carbon|null $last_activity_at
  * @property array $counts
+ * @property list<array<string, int|string>>|null $tokens
+ * @property bool $found_nothing
  * @property \Illuminate\Support\Carbon|null $created_at
  * @property \Illuminate\Support\Carbon|null $updated_at
  * @property-read \Illuminate\Database\Eloquent\Collection<int, ChatAiOutcome> $outcomes
@@ -56,6 +58,8 @@ class ChatAiRun extends Model
             'kind'        => ChatAiRunKindEnum::class,
             'teams'       => 'array',
             'counts'      => 'array',
+            'tokens'        => 'array',
+            'found_nothing' => 'boolean',
             'started_at'  => 'datetime',
             'finished_at'      => 'datetime',
             'last_activity_at' => 'datetime',
