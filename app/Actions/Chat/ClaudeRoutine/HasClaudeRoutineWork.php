@@ -9,6 +9,7 @@
 namespace App\Actions\Chat\ClaudeRoutine;
 
 use App\Actions\Chat\Whatsapp\AnswerWhatsappAfterHours;
+use App\Actions\Masters\Competitor\GetCompetitorMatchesToCheck;
 use App\Enums\CRM\Livechat\ChatChannelEnum;
 use App\Enums\CRM\Livechat\ClaudeRoutineJobEnum;
 use App\Models\Catalogue\Shop;
@@ -19,7 +20,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Lorisleiva\Actions\Concerns\AsAction;
 
 /**
- * Whether a Claude routine has a chat to work, asked of the database alone. It may say yes when the
+ * Whether a Claude routine has a chat (or a competitor match) to work, asked of the database alone. It may say yes when the
  * routine then finds nothing (its user may not work that shop), never no when there is something.
  */
 class HasClaudeRoutineWork
@@ -33,6 +34,10 @@ class HasClaudeRoutineWork
 
     public function handle(Group $group, ClaudeRoutineJobEnum $job): bool
     {
+        if ($job === ClaudeRoutineJobEnum::COMPETITOR_MATCHES) {
+            return GetCompetitorMatchesToCheck::hasAny($group);
+        }
+
         $shops = Shop::where('group_id', $group->id)->get();
 
         if ($job === ClaudeRoutineJobEnum::WHATSAPP_AFTER_HOURS) {

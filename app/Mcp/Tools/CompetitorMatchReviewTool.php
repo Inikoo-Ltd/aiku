@@ -8,6 +8,7 @@
 
 namespace App\Mcp\Tools;
 
+use App\Actions\Masters\Competitor\GetCompetitorMatchesToCheck;
 use App\Actions\Masters\Competitor\ReadCompetitorListings;
 use App\Actions\Masters\Competitor\UI\WithCompetitorPriceComparison;
 use App\Enums\Masters\Competitor\MasterAssetCompetitorProductStatusEnum;
@@ -87,7 +88,7 @@ class CompetitorMatchReviewTool extends Tool
         }
 
         $kept = $this->save($match, (string) $request->string('decision'), $request->has('units') ? (float) $request->get('units') : null, trim((string) $request->string('note')));
-        $row  = $this->rows($this->base($user->group)->where('master_asset_competitor_products.id', $match->id), $user->group)->first();
+        $row  = $this->rows(GetCompetitorMatchesToCheck::base($user->group)->where('master_asset_competitor_products.id', $match->id), $user->group)->first();
 
         $difference = $row->difference === null ? null : (int) $row->difference;
         $outOfRange = $match->status === MasterAssetCompetitorProductStatusEnum::CONFIRMED && $difference !== null
@@ -144,13 +145,13 @@ class CompetitorMatchReviewTool extends Tool
      */
     private function queue(Group $group, int $limit): array
     {
-        $rows         = $this->rows($this->unchecked($group)->where(fn (QueryBuilder $query) => $query->whereNotNull('competitor_products.page_read_at')->orWhereNull('competitor_products.url')->orWhere('competitors.prices_by_hand', true))->orderBy('stage')->orderBy('master_asset_competitor_products.id')->limit($limit), $group);
+        $rows         = $this->rows(GetCompetitorMatchesToCheck::unchecked($group)->where(fn (QueryBuilder $query) => $query->whereNotNull('competitor_products.page_read_at')->orWhereNull('competitor_products.url')->orWhere('competitors.prices_by_hand', true))->orderBy('stage')->orderBy('master_asset_competitor_products.id')->limit($limit), $group);
         $beingRead    = $this->readNextListings($group, $limit);
         $masterAssets = MasterAsset::whereIn('id', $rows->pluck('master_asset_id'))->with(['tradeUnits:id,code,name', 'masterFamily:id,name'])->get()->keyBy('id');
         $staffUnits   = $this->unitsSetByStaff($rows);
 
         $remaining = DB::query()
-            ->fromSub($this->unchecked($group)->selectRaw($this->stageSql($group).' as stage'), 'unchecked')
+            ->fromSub(GetCompetitorMatchesToCheck::unchecked($group)->selectRaw($this->stageSql($group).' as stage'), 'unchecked')
             ->selectRaw('stage, count(*) as number')
             ->groupBy('stage')
             ->pluck('number', 'stage');
@@ -209,10 +210,8 @@ class CompetitorMatchReviewTool extends Tool
      */
     private function readNextListings(Group $group, int $limit): int
     {
-        $next = $this->unchecked($group)
-            ->whereNull('competitor_products.page_read_at')
-            ->whereNotNull('competitor_products.url')
-            ->where('competitors.prices_by_hand', false)
+        $next = GetCompetitorMatchesToCheck::unchecked($group)
+            ->where(fn (QueryBuilder $query) => GetCompetitorMatchesToCheck::whosePageIsNotRead($query))
             ->selectRaw('competitor_products.id, competitor_products.competitor_id, '.$this->stageSql($group).' as stage')
             ->orderBy('stage')
             ->orderBy('master_asset_competitor_products.id')
@@ -238,25 +237,6 @@ class CompetitorMatchReviewTool extends Tool
             'difference_pct'             => $row->difference === null ? null : (int) $row->difference,
             'compared_pack_against_pack' => $row->compared_as_units !== null,
         ];
-    }
-
-    private function base(Group $group): QueryBuilder
-    {
-        return DB::table('master_asset_competitor_products')
-            ->join('master_assets', 'master_assets.id', '=', 'master_asset_competitor_products.master_asset_id')
-            ->join('competitor_products', 'competitor_products.id', '=', 'master_asset_competitor_products.competitor_product_id')
-            ->join('competitors', 'competitors.id', '=', 'competitor_products.competitor_id')
-            ->where('master_assets.group_id', $group->id);
-    }
-
-    private function unchecked(Group $group): QueryBuilder
-    {
-        return $this->base($group)
-            ->where(fn (QueryBuilder $query) => $query->whereNull('master_asset_competitor_products.checked_at')
-                ->orWhere(fn (QueryBuilder $query) => $query->where('master_asset_competitor_products.units_verified', false)
-                    ->where(fn (QueryBuilder $query) => $query->whereNull('competitor_products.page_read_at')->orWhereColumn('competitor_products.page_read_at', '>', 'master_asset_competitor_products.checked_at'))))
-            ->where('master_asset_competitor_products.status', '!=', MasterAssetCompetitorProductStatusEnum::REJECTED->value)
-            ->whereNotNull('competitor_products.price');
     }
 
     private function stageSql(Group $group): string

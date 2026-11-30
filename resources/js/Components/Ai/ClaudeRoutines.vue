@@ -110,8 +110,8 @@ const save = () => {
 
 <template>
     <div class="rounded-xl border border-gray-200 bg-white p-4 text-sm shadow-sm">
-        <div class="font-semibold text-gray-800">{{ ctrans("Customer service jobs: which account runs them") }}</div>
-        <p class="mt-0.5 text-xs text-gray-500">{{ ctrans("aiku starts a job only when a chat needs it. A job that is off on every account uses nothing. With two accounts on, they take turns.") }}</p>
+        <div class="font-semibold text-gray-800">{{ ctrans("Claude jobs: which account runs them") }}</div>
+        <p class="mt-0.5 text-xs text-gray-500">{{ ctrans("aiku starts a job only when there is work for it. A job that is off on every account uses nothing. With two accounts on, they take turns.") }}</p>
 
         <div class="mt-3 overflow-x-auto">
             <table class="w-full">

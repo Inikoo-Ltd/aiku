@@ -18,6 +18,7 @@ enum ClaudeRoutineJobEnum: string
     case NORMAL = 'normal';
     case CHAT_FAST = 'chat_fast';
     case WHATSAPP_AFTER_HOURS = 'whatsapp_after_hours';
+    case COMPETITOR_MATCHES = 'competitor_matches';
 
     /**
      * @return array<string, string>
@@ -28,6 +29,7 @@ enum ClaudeRoutineJobEnum: string
             self::NORMAL->value               => __('Aura CS'),
             self::CHAT_FAST->value            => __('Fast chat'),
             self::WHATSAPP_AFTER_HOURS->value => __('WhatsApp after hours'),
+            self::COMPETITOR_MATCHES->value   => __('Competitor check'),
         ];
     }
 
@@ -38,6 +40,10 @@ enum ClaudeRoutineJobEnum: string
      * Normal CS writes drafts for staff, and nobody reads them while the offices are closed, so what
      * comes in then waits until 05:00 UTC: 2 hours before the first team opens in winter, 1 in summer.
      * On Mondays it also starts during the 02:00 UTC hour, for the weekend's backlog.
+     *
+     * The competitor check has thousands of matches waiting and nobody waits for it: at most 2 starts a
+     * day, when normal CS does not start. 61, as a gap is due 30 seconds early: 60 would fit a third in
+     * its 2 hours.
      */
     public function gapMinutes(CarbonInterface $at): ?int
     {
@@ -53,6 +59,7 @@ enum ClaudeRoutineJobEnum: string
             },
             self::CHAT_FAST            => !$weekend && $hour >= 7 && $hour <= 15 ? 5 : null,
             self::WHATSAPP_AFTER_HOURS => $weekend || $hour <= 8 || $hour >= 15 ? 15 : null,
+            self::COMPETITOR_MATCHES   => $hour === 3 || $hour === 4 ? 61 : null,
         };
     }
 

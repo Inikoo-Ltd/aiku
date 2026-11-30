@@ -2436,6 +2436,44 @@ describe('competitor match review tool', function () {
         $byHand->competitorProduct->competitor->update(['prices_by_hand' => true]);
         expect(($this->queued)()->pluck('match_id')->all())->toContain($byHand->id);
         \App\Actions\Masters\Competitor\ReadCompetitorListings::assertNotPushed();
+
+        AikuServer::actingAs($this->user)->tool(CompetitorMatchReviewTool::class, ['match_id' => $byHand->id, 'decision' => 'cannot_tell', 'note' => 'Nothing recorded on the pack.'])->assertOk();
+        expect(($this->queued)()->pluck('match_id')->all())->not->toContain($byHand->id);
+    });
+
+    test('the routine has work while a match it checks waits, and one without a page to read does not come back', function () {
+        Illuminate\Support\Facades\Queue::fake();
+        $hasWork = fn () => App\Actions\Chat\ClaudeRoutine\HasClaudeRoutineWork::run($this->group, App\Enums\CRM\Livechat\ClaudeRoutineJobEnum::COMPETITOR_MATCHES);
+        Illuminate\Support\Facades\DB::beginTransaction();
+        $this->beforeApplicationDestroyed(fn () => Illuminate\Support\Facades\DB::transactionLevel() && Illuminate\Support\Facades\DB::rollBack());
+        Illuminate\Support\Facades\DB::table('master_asset_competitor_products')->update(['checked_at' => now()->addYear(), 'units_verified' => true]);
+        expect($hasWork())->toBeFalse();
+
+        $similar = ($this->newMatch)(7.8, ['status' => \App\Enums\Masters\Competitor\MasterAssetCompetitorProductStatusEnum::SUGGESTED, 'is_same_item' => false]);
+        expect($hasWork())->toBeFalse()
+            ->and(($this->queued)()->firstWhere('match_id', $similar->id)['stage'])->toBe(4);
+
+        $noLink = ($this->newMatch)(7.8, ['status' => \App\Enums\Masters\Competitor\MasterAssetCompetitorProductStatusEnum::SUGGESTED]);
+        $noLink->competitorProduct->update(['url' => null, 'page_text' => null, 'page_read_at' => null]);
+        expect($hasWork())->toBeTrue()
+            ->and(($this->queued)()->pluck('match_id')->all())->toContain($noLink->id);
+
+        AikuServer::actingAs($this->user)->tool(CompetitorMatchReviewTool::class, ['match_id' => $noLink->id, 'decision' => 'cannot_tell', 'note' => 'No page and no pack size.'])->assertOk();
+        expect($hasWork())->toBeFalse()
+            ->and(($this->queued)()->pluck('match_id')->all())->not->toContain($noLink->id);
+
+        $noLink->competitorProduct->update(['url' => 'https://rival.example.com/p/found']);
+        expect($hasWork())->toBeTrue();
+        ($this->queued)();
+        \App\Actions\Masters\Competitor\ReadCompetitorListings::assertPushed(fn ($action, array $arguments) => in_array($noLink->competitor_product_id, $arguments[1]));
+
+        $noLink->competitorProduct->update(['page_read_at' => now()->addMinute()]);
+        expect($hasWork())->toBeTrue()
+            ->and(($this->queued)()->pluck('match_id')->all())->toContain($noLink->id);
+
+        Illuminate\Support\Facades\DB::table('master_assets')->where('id', $this->matchMasterAsset->id)->update(['deleted_at' => now()]);
+        expect($hasWork())->toBeFalse()
+            ->and(($this->queued)())->toBeEmpty();
     });
 
     test('units a person typed are kept: the match is neither rejected nor recounted, and it says so in the queue', function () {

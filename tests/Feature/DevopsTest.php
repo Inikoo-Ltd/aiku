@@ -1268,6 +1268,25 @@ it('starts the Claude routine of a job only when it is on, in hours and has work
         ->and(App\Enums\CRM\Livechat\ClaudeRoutineJobEnum::NORMAL->gapMinutes(Illuminate\Support\Carbon::parse('2026-12-01 13:30', 'Asia/Kuala_Lumpur')))->toBe(15)
         ->and(App\Enums\CRM\Livechat\ClaudeRoutineJobEnum::WHATSAPP_AFTER_HOURS->gapMinutes(Illuminate\Support\Carbon::parse('2026-12-01 12:00')))->toBeNull();
 
+    $competitors = App\Enums\CRM\Livechat\ClaudeRoutineJobEnum::COMPETITOR_MATCHES;
+    $starts      = 0;
+    $make('matches', 'trig_matches')->update(['job' => $competitors]);
+    App\Models\Chat\ClaudeRoutine::where('job', '!=', $competitors->value)->delete();
+    foreach (range(0, 24 * 60 - 1, 5) as $minute) {
+        Illuminate\Support\Carbon::setTestNow(Illuminate\Support\Carbon::parse('2026-12-02 00:00:05')->addMinutes($minute));
+        $starts += count($start());
+    }
+    expect($starts)->toBe(2);
+
+    $starts = 0;
+    foreach (['03:00:00', '03:59:30', '04:00:30', '04:59:00', '04:59:59'] as $time) {
+        Illuminate\Support\Carbon::setTestNow("2026-12-03 $time");
+        $starts += count($start());
+    }
+    expect($starts)->toBe(2)
+        ->and($competitors->gapMinutes(Illuminate\Support\Carbon::parse('2026-12-02 11:00', 'Asia/Kuala_Lumpur')))->toBe(61)
+        ->and($competitors->gapMinutes(Illuminate\Support\Carbon::parse('2026-12-02 13:00', 'Asia/Kuala_Lumpur')))->toBeNull();
+
     App\Models\Chat\ClaudeRoutine::query()->delete();
     Illuminate\Support\Carbon::setTestNow();
 });
