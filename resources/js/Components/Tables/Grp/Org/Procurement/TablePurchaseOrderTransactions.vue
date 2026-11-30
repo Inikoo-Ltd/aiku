@@ -31,7 +31,7 @@ import PingIcon from '@/Components/Utils/PingIcon.vue'
 import { getOrderingLevels, unitsPerOrderingLevel, suggestionAtOrderingLevel, type OrderingLevel } from '@/Composables/useOrderingLevel'
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
 import { library } from '@fortawesome/fontawesome-svg-core'
-import { faBox, faPallet, faStopCircle, faTrashAlt, faPeopleArrows, faBalanceScale, faExclamationTriangle, faBoxOpen, faBoxCheck, faTruckContainer, faTimes, faCheck, faExchange, faUndo, faWarehouse } from '@fal'
+import { faBox, faPallet, faStopCircle, faTrashAlt, faPeopleArrows, faBalanceScale, faExclamationTriangle, faBoxOpen, faBoxCheck, faTruckContainer, faTimes, faCheck, faExchange, faUndo, faWarehouse, faCodeBranch } from '@fal'
 import LoadingIcon from '@/Components/Utils/LoadingIcon.vue'
 import { faExclamationCircle, faSpinner, faMinusCircle } from '@fas'
 import ConfirmPopup from 'primevue/confirmpopup'
@@ -400,6 +400,8 @@ const _table = ref<InstanceType<typeof Table> | null>(null)
 const containerDialogItems = ref<any[]>([])
 const moveDialogItems = ref<any[]>([])
 const isMoveDialogVisible = ref(false)
+
+const isSplit = (move: { kind?: string }) => move.kind === 'split'
 
 function openMoveDialog(items: any[]) {
     moveDialogItems.value = items
@@ -987,8 +989,10 @@ function orgStockRoute(item: { org_stock_id?: number }) {
                         :class="item.moved_from.slug ? 'text-[var(--app-accent)] hover:text-[var(--app-accent-strong)] hover:underline' : 'text-gray-500'"
                         v-tooltip="item.moved_from.at ? ctrans('Moved on :date', { date: useFormatTime(item.moved_from.at, { formatTime: 'hm' }) }) : null"
                     >
-                        <FontAwesomeIcon :icon="faExchange" fixed-width aria-hidden="true" />
-                        <template v-if="item.moved_from.by_name">{{ ctrans('Moved from :reference (:supplier) by :name', { reference: item.moved_from.reference, supplier: item.moved_from.supplier_code, name: item.moved_from.by_name }) }}</template>
+                        <FontAwesomeIcon :icon="isSplit(item.moved_from) ? faCodeBranch : faExchange" fixed-width aria-hidden="true" />
+                        <template v-if="isSplit(item.moved_from) && item.moved_from.by_name">{{ ctrans('Split off from :reference (:supplier) by :name', { reference: item.moved_from.reference, supplier: item.moved_from.supplier_code, name: item.moved_from.by_name }) }}</template>
+                        <template v-else-if="isSplit(item.moved_from)">{{ ctrans('Split off from :reference (:supplier)', { reference: item.moved_from.reference, supplier: item.moved_from.supplier_code }) }}</template>
+                        <template v-else-if="item.moved_from.by_name">{{ ctrans('Moved from :reference (:supplier) by :name', { reference: item.moved_from.reference, supplier: item.moved_from.supplier_code, name: item.moved_from.by_name }) }}</template>
                         <template v-else>{{ ctrans('Moved from :reference (:supplier)', { reference: item.moved_from.reference, supplier: item.moved_from.supplier_code }) }}</template>
                         <span v-if="item.moved_from.undone_at" class="text-gray-500">· {{ item.moved_from.undone_by_name ? ctrans('given back by :name', { name: item.moved_from.undone_by_name }) : ctrans('given back') }}</span>
                     </component>
@@ -1018,8 +1022,10 @@ function orgStockRoute(item: { org_stock_id?: number }) {
                         :class="movedTo.slug ? 'text-[var(--app-accent)] hover:text-[var(--app-accent-strong)] hover:underline' : 'text-gray-500'"
                         v-tooltip="movedTo.at ? ctrans('Moved on :date', { date: useFormatTime(movedTo.at, { formatTime: 'hm' }) }) : null"
                     >
-                        <FontAwesomeIcon :icon="faExchange" fixed-width aria-hidden="true" />
-                        <template v-if="movedTo.by_name">{{ ctrans(':quantity units moved to :reference (:supplier) by :name', { quantity: locale.number(Number(movedTo.quantity)), reference: movedTo.reference, supplier: movedTo.supplier_code, name: movedTo.by_name }) }}</template>
+                        <FontAwesomeIcon :icon="isSplit(movedTo) ? faCodeBranch : faExchange" fixed-width aria-hidden="true" />
+                        <template v-if="isSplit(movedTo) && movedTo.by_name">{{ ctrans(':quantity units split off to :reference (:supplier) by :name', { quantity: locale.number(Number(movedTo.quantity)), reference: movedTo.reference, supplier: movedTo.supplier_code, name: movedTo.by_name }) }}</template>
+                        <template v-else-if="isSplit(movedTo)">{{ ctrans(':quantity units split off to :reference (:supplier)', { quantity: locale.number(Number(movedTo.quantity)), reference: movedTo.reference, supplier: movedTo.supplier_code }) }}</template>
+                        <template v-else-if="movedTo.by_name">{{ ctrans(':quantity units moved to :reference (:supplier) by :name', { quantity: locale.number(Number(movedTo.quantity)), reference: movedTo.reference, supplier: movedTo.supplier_code, name: movedTo.by_name }) }}</template>
                         <template v-else>{{ ctrans(':quantity units moved to :reference (:supplier)', { quantity: locale.number(Number(movedTo.quantity)), reference: movedTo.reference, supplier: movedTo.supplier_code }) }}</template>
                         <span v-if="movedTo.undone_at" class="text-gray-500">· {{ movedTo.undone_by_name ? ctrans('given back by :name', { name: movedTo.undone_by_name }) : ctrans('given back') }}</span>
                     </component>

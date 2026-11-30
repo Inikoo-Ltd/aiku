@@ -32,11 +32,11 @@ class MovePurchaseOrderTransactionsToSupplier extends OrgAction
     /**
      * @param array{org_supplier_id: int, reference?: string|null, lines: array<int, array{id: int, quantity: float|string, code?: string|null, name?: string|null, cost?: float|string|null, units_per_carton?: float|string|null}>} $modelData
      *
-     * @return array<int, array{source: PurchaseOrderTransaction, moved: PurchaseOrderTransaction, source_cancelled: bool, source_empty: bool, deposit_paid: bool}>
+     * @return array<int, array{source: PurchaseOrderTransaction, moved: PurchaseOrderTransaction, is_new: bool, source_cancelled: bool, source_empty: bool, deposit_paid: bool}>
      */
-    public function handle(PurchaseOrder $purchaseOrder, array $modelData, ?User $user = null): array
+    public function handle(PurchaseOrder $purchaseOrder, array $modelData, ?User $user = null, ?string $kind = null): array
     {
-        return DB::transaction(function () use ($purchaseOrder, $modelData, $user) {
+        return DB::transaction(function () use ($purchaseOrder, $modelData, $user, $kind) {
             $lines        = $modelData['lines'];
             $transactions = $purchaseOrder->purchaseOrderTransactions()->whereIn('id', Arr::pluck($lines, 'id'))->get()->keyBy('id');
 
@@ -44,7 +44,7 @@ class MovePurchaseOrderTransactionsToSupplier extends OrgAction
                 throw ValidationException::withMessages(['lines' => __('Some items are no longer on this order: reload the page')]);
             }
 
-            $reference = Arr::get($modelData, 'reference');
+            $alongside = null;
             $results   = [];
 
             foreach ($lines as $line) {
@@ -53,8 +53,8 @@ class MovePurchaseOrderTransactionsToSupplier extends OrgAction
                 try {
                     $result = MovePurchaseOrderTransactionToSupplier::make()->handle($transaction, array_merge(
                         Arr::only($line, ['quantity', 'code', 'name', 'cost', 'units_per_carton']),
-                        ['org_supplier_id' => $modelData['org_supplier_id'], 'reference' => $reference]
-                    ), $user);
+                        ['org_supplier_id' => $modelData['org_supplier_id'], 'reference' => Arr::get($modelData, 'reference')]
+                    ), $user, alongside: $alongside, kind: $kind);
                 } catch (ValidationException $exception) {
                     throw ValidationException::withMessages(collect($exception->errors())->mapWithKeys(fn (array $messages, string $field) => [
                         in_array($field, ['org_supplier_id', 'reference'], true) ? $field : "lines.$transaction->id.$field" => $messages,
@@ -62,7 +62,7 @@ class MovePurchaseOrderTransactionsToSupplier extends OrgAction
                 }
 
                 $results[] = $result;
-                $reference = $result['moved']->purchaseOrder->reference;
+                $alongside = $result['moved']->purchaseOrder;
             }
 
             return $results;
