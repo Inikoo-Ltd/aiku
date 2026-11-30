@@ -39,6 +39,7 @@ use App\Enums\Catalogue\MasterProductCategory\MasterProductCategoryTypeEnum;
 use App\Enums\Catalogue\Shop\ShopEngineEnum;
 use App\Actions\Catalogue\Shop\UpdateShop;
 use App\Enums\Catalogue\Shop\ShopTypeEnum;
+use App\Enums\Dispatching\CrossDispatch\WarehouseRouterRuleEnum;
 use App\Enums\Helpers\SerialReference\SerialReferenceModelEnum;
 use App\Enums\Ordering\SalesChannel\SalesChannelTypeEnum;
 use App\Http\Resources\Helpers\AddressFormFieldsResource;
@@ -992,6 +993,33 @@ class EditShop extends OrgAction
                             'label'       => __('Stock in other warehouses can mark products as new'),
                             'information' => __('Off: a product sold only from another warehouse is not shown as new and is not announced as a new arrival; that happens when stock arrives here.'),
                             'value'       => (bool) $shop->stockElsewhereSetting('marks_new'),
+                        ],
+                    ],
+                ] : [],
+
+                $shop->type === ShopTypeEnum::DROPSHIPPING ? [
+                    'label'  => __('Warehouse router'),
+                    'icon'   => 'fa-light fa-route',
+                    'fields' => [
+                        'warehouse_router_mode' => [
+                            'type'        => 'select',
+                            'required'    => true,
+                            'label'       => __('Choose the warehouse of each order'),
+                            'information' => __('Suggest only: orders go home as today, and the order page shows the best warehouse and why. Automatic: orders go to that warehouse, and staff can bring them back until picking starts. Only companies switched on for this one can get orders. TikTok, pre-order and collection orders, and orders with inserts or other packaging than the default, stay home.'),
+                            'value'       => $shop->warehouseRouterMode(),
+                            'options'     => [
+                                ['label' => __('Switched off'), 'value' => Shop::WAREHOUSE_ROUTER_OFF],
+                                ['label' => __('Suggest only'), 'value' => Shop::WAREHOUSE_ROUTER_SUGGEST],
+                                ['label' => __('Automatic'), 'value' => Shop::WAREHOUSE_ROUTER_AUTOMATIC],
+                            ],
+                        ],
+                        'warehouse_router_rules' => [
+                            'type'        => 'warehouse_router_rules',
+                            'label'       => __('Rules, most important first'),
+                            'information' => __('Drag to reorder. Each rule narrows down the warehouses, and a tie stays home. Another company must always have the whole order in stock. While the shipping cost rule is on and a cost is not known, days of stock never takes an order away from home.'),
+                            'full'        => true,
+                            'value'       => $shop->warehouseRouterRules(),
+                            'options'     => array_map(fn (WarehouseRouterRuleEnum $rule) => ['value' => $rule->value, 'label' => $rule->label()], WarehouseRouterRuleEnum::cases()),
                         ],
                     ],
                 ] : [],

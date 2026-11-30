@@ -1103,6 +1103,8 @@ const stopSocketListener = () => {
 
 	</PageHeading>
 
+	<div v-if="delivery_note_state.value === 'cancelled' && $page.props.errors?.message" role="alert" class="mx-4 mt-3 text-sm text-red-600">{{ $page.props.errors.message }}</div>
+
     <div v-if="aurora_notice" class="m-3 flex items-center gap-4 rounded-lg border-4 border-red-600 bg-red-50 p-4 text-red-800">
         <FontAwesomeIcon :icon="faExclamationTriangle" class="text-4xl text-red-600" fixed-width aria-hidden="true" />
         <div>

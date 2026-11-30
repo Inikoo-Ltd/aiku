@@ -22,6 +22,7 @@ import TicketControls from "@/Components/Tickets/TicketControls.vue"
 import TicketAttachmentList from "@/Components/Tickets/TicketAttachmentList.vue"
 import TicketPullRequest from "@/Components/Tickets/TicketPullRequest.vue"
 import TicketSimilar from "@/Components/Tickets/TicketSimilar.vue"
+import RecordCameFrom from "@/Components/Messaging/Records/RecordCameFrom.vue"
 import TicketLinks from "@/Components/Tickets/TicketLinks.vue"
 import TicketForm from "@/Components/Tickets/TicketForm.vue"
 import { Dialog } from "primevue"
@@ -102,6 +103,7 @@ const props = defineProps<{
         link_search: { name: string; parameters: Record<string, unknown> }
     }
     can_link: boolean
+    came_from: { type: string; url: string | null }[]
     links: any[]
     link_types: { value: string; label: string }[]
     linked_ticket_types: { value: string; label: string }[]
@@ -249,6 +251,7 @@ const update = (field: string, value: unknown) => {
         </Teleport>
         <Teleport defer to="#ticket-mobile-similar" :disabled="isDesktop">
             <div class="space-y-4">
+                <RecordCameFrom :came-from="came_from" />
                 <TicketLinks
                     :links="links"
                     :link-types="link_types"

@@ -22,6 +22,7 @@ use App\Enums\Catalogue\Review\ReviewContextEnum;
 use App\Enums\Catalogue\Shop\ShopEngineEnum;
 use App\Enums\Catalogue\Shop\ShopStateEnum;
 use App\Enums\Catalogue\Shop\ShopTypeEnum;
+use App\Enums\Dispatching\CrossDispatch\WarehouseRouterRuleEnum;
 use Illuminate\Support\Arr;
 use App\Models\Accounting\CreditTransaction;
 use App\Models\Accounting\Invoice;
@@ -1090,6 +1091,47 @@ class Shop extends Model implements HasMedia, Auditable
             'mixed'          => in_array($value, ['hold', 'home'], true) ? $value : self::STOCK_ELSEWHERE_DEFAULTS[$key],
             default          => $value === null || $value === '' ? self::STOCK_ELSEWHERE_DEFAULTS[$key] : (bool) $value,
         };
+    }
+
+    public const string WAREHOUSE_ROUTER_OFF = 'off';
+
+    public const string WAREHOUSE_ROUTER_SUGGEST = 'suggest';
+
+    public const string WAREHOUSE_ROUTER_AUTOMATIC = 'automatic';
+
+    public const array WAREHOUSE_ROUTER_MODES = [self::WAREHOUSE_ROUTER_OFF, self::WAREHOUSE_ROUTER_SUGGEST, self::WAREHOUSE_ROUTER_AUTOMATIC];
+
+    /**
+     * INI-486. Whether the router chooses the warehouse of this shop's orders: off (every order goes as without it),
+     * suggest (staff see its choice and can follow it) or automatic. Anything else stored there reads as off.
+     */
+    public function warehouseRouterMode(): string
+    {
+        $mode = Arr::get($this->settings, 'warehouse_router.mode');
+
+        return $this->type === ShopTypeEnum::DROPSHIPPING && in_array($mode, self::WAREHOUSE_ROUTER_MODES, true) ? $mode : self::WAREHOUSE_ROUTER_OFF;
+    }
+
+    /**
+     * Every rule of the router once, in the shop's order and on or off as it chose; a rule it has not saved is on, at the end.
+     *
+     * @return list<array{rule: string, enabled: bool}>
+     */
+    public function warehouseRouterRules(): array
+    {
+        $stored = Arr::get($this->settings, 'warehouse_router.rules');
+        $rules  = [];
+        foreach (is_array($stored) ? $stored : [] as $entry) {
+            $rule = is_array($entry) && is_string($entry['rule'] ?? null) ? WarehouseRouterRuleEnum::tryFrom($entry['rule']) : null;
+            if ($rule) {
+                $rules[$rule->value] ??= ['rule' => $rule->value, 'enabled' => (bool) ($entry['enabled'] ?? true)];
+            }
+        }
+        foreach (WarehouseRouterRuleEnum::cases() as $rule) {
+            $rules[$rule->value] ??= ['rule' => $rule->value, 'enabled' => true];
+        }
+
+        return array_values($rules);
     }
 
     /**

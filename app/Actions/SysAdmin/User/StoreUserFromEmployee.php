@@ -12,6 +12,7 @@ namespace App\Actions\SysAdmin\User;
 use App\Rules\StaffPassword;
 use App\Actions\OrgAction;
 use App\Actions\Traits\Authorisations\WithHumanResourcesEditAuthorisation;
+use App\Models\Chat\StaffHelpGrant;
 use App\Models\HumanResources\Employee;
 use App\Models\SysAdmin\User;
 use App\Rules\AlphaDashDot;
@@ -27,6 +28,8 @@ class StoreUserFromEmployee extends OrgAction
 
     public function handle(Employee $employee, array $modelData): User
     {
+        StaffHelpGrant::refuseLastingChange($employee->users);
+
         if ($employee->user) {
             abort(422, 'User exists for this employee');
         }

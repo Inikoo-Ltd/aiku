@@ -5,6 +5,7 @@ namespace App\Actions\HumanResources\Leave;
 use App\Actions\OrgAction;
 use App\Actions\Traits\Authorisations\WithHumanResourcesEditAuthorisation;
 use App\Enums\HumanResources\Leave\LeaveStatusEnum;
+use App\Models\Chat\StaffHelpGrant;
 use App\Models\HumanResources\Leave;
 use App\Models\SysAdmin\Organisation;
 use Illuminate\Http\RedirectResponse;
@@ -18,6 +19,8 @@ class DeleteLeave extends OrgAction
 
     public function handle(Leave $leave): bool
     {
+        StaffHelpGrant::refuseLastingChange($leave->coverEmployee->users ?? []);
+
         return DB::transaction(function () use ($leave) {
             if ($leave->trashed()) {
                 return false;

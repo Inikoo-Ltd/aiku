@@ -20,6 +20,7 @@ use App\Enums\Dispatching\DeliveryNote\DeliveryNoteTypeEnum;
 use App\Models\Dispatching\DeliveryNote;
 use App\Models\SysAdmin\User;
 use Illuminate\Console\Command;
+use Illuminate\Support\Facades\DB;
 use Lorisleiva\Actions\ActionRequest;
 
 class UndoSetAsPickedDeliveryNote extends OrgAction
@@ -27,6 +28,7 @@ class UndoSetAsPickedDeliveryNote extends OrgAction
     use WithDeliveryNoteWorkAuthorisation;
     use WithActionUpdate;
     use HasDeliveryNoteHydrators;
+    use WithCancelledMeanwhileGuard;
 
     private DeliveryNote $deliveryNote;
     protected ?User $user;
@@ -35,6 +37,18 @@ class UndoSetAsPickedDeliveryNote extends OrgAction
      * @throws \Illuminate\Validation\ValidationException
      */
     public function handle(DeliveryNote $deliveryNote): DeliveryNote
+    {
+        return DB::transaction(function () use ($deliveryNote) {
+            $this->ensureNotCancelledMeanwhile($deliveryNote);
+
+            return $this->undoSetAsPicked($deliveryNote);
+        });
+    }
+
+    /**
+     * @throws \Illuminate\Validation\ValidationException
+     */
+    private function undoSetAsPicked(DeliveryNote $deliveryNote): DeliveryNote
     {
         $oldState = $deliveryNote->state;
         data_set($modelData, 'state', DeliveryNoteStateEnum::HANDLING->value);

@@ -13,6 +13,9 @@ import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { faTimes, faChevronDown, faPaperPlane, faChevronLeft, faQuoteLeft, faPaperclip, faSmile, faExpandAlt, faCheck, faCheckDouble, faExclamationCircle, faComments, faCheckCircle, faCircle, faSpinner, faBan, faEye, faEyeSlash, faChevronRight, faLink, faExternalLink, faInfoCircle } from "@fal"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import Image from "@/Common/Components/Image.vue"
+import MessageRecordChips from "@/Components/Messaging/Records/MessageRecordChips.vue"
+import MessageRecordDialogs from "@/Components/Messaging/Records/MessageRecordDialogs.vue"
+import { linkReferences } from "@/Components/Messaging/Records/messageRecords"
 import FilesAndLinksPanel, { type SharedItem } from "@/Components/Messaging/FilesAndLinksPanel.vue"
 import TicketUserAvatar from "@/Components/Tickets/TicketUserAvatar.vue"
 import { useLiveUsers } from "@/Stores/active-users"
@@ -33,7 +36,7 @@ import DeskMessageEditor, { type DeskPerson } from "@/Components/Messaging/DeskM
 import DeskMessageToolbar, { type DeskToolbarMenuItem } from "@/Components/Messaging/DeskMessageToolbar.vue"
 import { STAFF_MESSAGE_COUNT_SHOWN_FROM, STAFF_MESSAGE_MAX_CHARACTERS, staffMessageCharacters } from "@/Components/Messaging/staffMessageLimit"
 import { useLocaleStore } from "@/Stores/locale"
-import { faTasks, faCommentDots, faFolder, faBell, faBellSlash } from "@fal"
+import { faLifeRing, faTasks, faCommentDots, faFolder, faBell, faBellSlash } from "@fal"
 import StaffTeamCrest from "@/Components/Messaging/Team/StaffTeamCrest.vue"
 import { faPhone, faPhoneSlash, faVideo, faDesktop } from "@fal"
 import StaffHelpGrantButton from "@/Components/Messaging/Help/StaffHelpGrantButton.vue"
@@ -52,7 +55,6 @@ library.add(faTimes, faChevronDown, faPaperPlane, faChevronLeft, faQuoteLeft, fa
 
 const GifPicker = defineAsyncComponent(() => import("./GifPicker.vue"))
 const EmojiPicker = defineAsyncComponent(() => import("./EmojiPicker.vue"))
-const StaffTaskDialog = defineAsyncComponent(() => import("@/Components/Tasks/StaffTaskDialog.vue"))
 
 const props = defineProps<{
     conversation: StaffConversation
@@ -70,7 +72,7 @@ const emit = defineEmits<{
 
 const store = useStaffMessaging()
 const calls = useStaffCalls()
-library.add(faPhone, faPhoneSlash, faVideo, faDesktop, faTasks, faCommentDots, faFolder, faBell, faBellSlash)
+library.add(faLifeRing, faPhone, faPhoneSlash, faVideo, faDesktop, faTasks, faCommentDots, faFolder, faBell, faBellSlash)
 
 const isDesk = computed(() => !!props.desk)
 
@@ -356,7 +358,7 @@ const renderBody = (message: StaffMessage, text: string) => {
         : own
             ? "text-sky-200 underline decoration-sky-200/60 underline-offset-2 hover:text-sky-100 hover:decoration-sky-100"
             : "text-sky-600 underline decoration-sky-600/50 underline-offset-2 hover:text-sky-700"
-    const withMentions = (segment: string) => segment.replace(/@([\p{L}\p{N}._-]+)/gu, (full, handle) =>
+    const withMentions = (segment: string) => linkReferences(segment, linkCls).replace(/@([\p{L}\p{N}._-]+)/gu, (full, handle) =>
         handles.has(handle) ? `<span class="${cls}">@${escapeHtml(handle)}</span>` : full
     )
 
@@ -501,6 +503,13 @@ const showMessage = async (item: SharedItem) => {
     highlightedMessageId.value = item.message_id
     setTimeout(() => (highlightedMessageId.value === item.message_id ? (highlightedMessageId.value = null) : null), 2500)
 }
+const linkedMessageId = Number(new URLSearchParams(window.location.search).get("message"))
+const stopWaitingForLinked = watch(() => messages.value.length, async (count) => {
+    if (!count || !linkedMessageId || !window.location.pathname.endsWith(props.conversation.ulid)) return
+    await nextTick()
+    stopWaitingForLinked()
+    showMessage({ message_id: linkedMessageId } as SharedItem)
+}, { immediate: true })
 const loadOlder = async () => {
     if (isLoadingOlder || !hasOlder || !messages.value.length) return
     isLoadingOlder = true
@@ -721,21 +730,22 @@ const toggleReaction = async (message: StaffMessage, emoji: string) => {
     await store.toggleReaction(message, emoji, myId.value)
 }
 
-const taskDialogOpen = ref(false)
-const taskSource = ref<StaffMessage | null>(null)
-const taskFromMessage = (message: StaffMessage) => {
-    taskSource.value = message
-    taskDialogOpen.value = true
-}
+const recordDialogs = ref<InstanceType<typeof MessageRecordDialogs> | null>(null)
+const taskFromMessage = (message: StaffMessage) => recordDialogs.value?.open("task", message.id)
+const canCopy = (message: StaffMessage) => !message.client_status && !message.call
 
 const reactionEntries = (message: StaffMessage) => Object.entries(message.reactions ?? {})
 const hasMyReaction = (message: StaffMessage, emoji: string) =>
     (message.reactions?.[emoji] ?? []).includes(myId.value)
 
 const myReactionsOf = (message: StaffMessage) => reactionEntries(message).filter(([, userIds]) => (userIds as number[]).includes(myId.value)).map(([emoji]) => emoji)
-const canCreateTaskFrom = (message: StaffMessage) => !message.client_status && !message.gif_url && !!messageText(message) && props.conversation.context_type !== "StaffTask"
+const canCreateTaskFrom = (message: StaffMessage) => canCopy(message) && !message.gif_url && !!messageText(message) && props.conversation.context_type !== "StaffTask"
 const deskMenuOf = (message: StaffMessage): DeskToolbarMenuItem[] => [
     ...(canCreateTaskFrom(message) ? [{ label: ctrans("Create a task from this message"), icon: "fal fa-tasks", command: () => taskFromMessage(message) }] : []),
+    ...(canCopy(message) ? [
+        { label: ctrans("Raise a ticket"), icon: "fal fa-life-ring", command: () => recordDialogs.value?.open("ticket", message.id) },
+        { label: ctrans("Add to ticket…"), icon: "fal fa-link", command: () => recordDialogs.value?.open("add", message.id) },
+    ] : []),
     { label: ctrans("Remind me in an hour"), icon: "fal fa-bell", command: () => remind(message, inAnHour(timezone.value)) },
     { label: ctrans("Remind me tomorrow at 9:00"), icon: "fal fa-bell", command: () => remind(message, tomorrowAtNine(timezone.value)) },
     { label: ctrans("Remind me at a time…"), icon: "fal fa-bell", command: () => (remindFor.value = message) },
@@ -1134,8 +1144,12 @@ const onReactionPick = (emoji: string) => {
                     <button v-if="!isDesk && canCreateTaskFrom(message)" class="opacity-0 group-hover:opacity-100 text-xxs text-gray-400 px-1" @click="taskFromMessage(message)">
                         {{ ctrans('task') }}
                     </button>
+                    <button v-if="!isDesk && canCopy(message)" class="opacity-0 group-hover:opacity-100 text-xxs text-gray-400 px-1" @click="recordDialogs?.open('ticket', message.id)">
+                        {{ ctrans('ticket') }}
+                    </button>
                 </div>
 
+                <MessageRecordChips v-if="!message.client_status" source="verba" :message-id="message.id" />
                 <TransitionGroup tag="div" name="reaction-pop" class="flex flex-wrap gap-1 mt-0.5 empty:hidden">
                     <button
                         v-for="[emoji, userIds] in reactionEntries(message)"
@@ -1180,14 +1194,14 @@ const onReactionPick = (emoji: string) => {
                 </div>
             </div>
             <div
-                v-if="isDesk && !message.call && !message.client_status && !isMine(message)"
+                v-if="isDesk && !message.call && !message.client_status"
                 class="z-10 group-hover:block group-focus-within:block"
-                :class="[bubbles ? 'absolute -top-4 right-4 md:relative md:right-auto md:top-auto md:ml-2 md:h-0 md:w-0 md:self-center' : 'absolute -top-4 right-4', activeReactionFor === message.id ? 'block' : 'hidden']">
+                :class="[bubbles ? ['absolute -top-4 right-4 md:relative md:right-auto md:top-auto md:h-0 md:w-0 md:self-center', onRight(message) ? 'md:mr-2' : 'md:ml-2'] : 'absolute -top-4 right-4', activeReactionFor === message.id ? 'block' : 'hidden']">
                 <DeskMessageToolbar
-                    :class="bubbles && 'md:absolute md:left-0 md:top-0 md:-translate-y-1/2'"
-                    can-react
+                    :class="bubbles && ['md:absolute md:top-0 md:-translate-y-1/2', onRight(message) ? 'md:right-0' : 'md:left-0']"
+                    :can-react="!isMine(message)"
                     :mine="myReactionsOf(message)"
-                    :reply-label="ctrans('Reply')"
+                    :reply-label="isMine(message) ? null : ctrans('Reply')"
                     :menu="deskMenuOf(message)"
                     @react="toggleReaction(message, $event)"
                     @add-reaction="openReactionPicker($event, message)"
@@ -1425,11 +1439,7 @@ const onReactionPick = (emoji: string) => {
             </p>
         </div>
 
-        <StaffTaskDialog
-            :is-open="taskDialogOpen"
-            :subject="taskSource ? messageText(taskSource).slice(0, 255) : ''"
-            :source-message-id="taskSource?.id ?? null"
-            @close="taskDialogOpen = false" />
+        <MessageRecordDialogs ref="recordDialogs" source="verba" />
 
         <Drawer v-if="taskInfo && !embedded" v-model:visible="isTaskMembersOpen" position="right" :header="ctrans('In this chat')" class="!w-80 !max-w-[85vw]" :pt="{ content: { class: '!p-0' } }">
             <p class="border-b border-gray-200 px-3 pb-2 text-xs text-gray-500">{{ ctrans(":online of :total online", { online: taskOnlineCount, total: taskMembers.length }) }}</p>

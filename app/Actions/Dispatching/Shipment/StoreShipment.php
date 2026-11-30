@@ -8,6 +8,7 @@
 
 namespace App\Actions\Dispatching\Shipment;
 
+use Illuminate\Contracts\Cache\Lock;
 use App\Enums\Catalogue\Shop\ShopEngineEnum;
 use App\Actions\Catalogue\Shop\External\Shopify\UpdateShippingShopifyOrder;
 use App\Actions\Catalogue\Shop\External\Wix\UpdateShippingWixOrder;
@@ -54,7 +55,7 @@ class StoreShipment extends OrgAction
      */
     public function handle(DeliveryNote|PalletReturn $parent, Shipper $shipper, array $modelData): Shipment
     {
-        $lock = Cache::lock('store_shipment_'.class_basename($parent).'_'.$parent->id, 120);
+        $lock = self::lockFor($parent);
 
         if (!$lock->get()) {
             throw ValidationException::withMessages([
@@ -63,10 +64,23 @@ class StoreShipment extends OrgAction
         }
 
         try {
+            if ($parent instanceof DeliveryNote && DeliveryNote::whereKey($parent->id)->value('state') === DeliveryNoteStateEnum::CANCELLED) {
+                throw ValidationException::withMessages(['message' => __('This delivery note has just been cancelled.')]);
+            }
+
             return $this->storeShipment($parent, $shipper, $modelData);
         } finally {
             $lock->release();
         }
+    }
+
+    /**
+     * Held while a label is being created, and while the order is moved to another warehouse (INI-484): a label asked
+     * from the carrier just before the move would otherwise be saved on the cancelled note.
+     */
+    public static function lockFor(DeliveryNote|PalletReturn $parent): Lock
+    {
+        return Cache::lock('store_shipment_'.class_basename($parent).'_'.$parent->id, 120);
     }
 
     /**

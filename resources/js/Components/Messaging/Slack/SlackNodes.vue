@@ -7,6 +7,7 @@
 <script setup lang="ts">
 import { Link } from "@inertiajs/vue3"
 import { ctrans } from "@/Composables/useTrans"
+import { splitReferences } from "@/Components/Messaging/Records/messageRecords"
 
 export type SlackNode = { type: string; [key: string]: any }
 
@@ -59,7 +60,7 @@ const isHexColour = (colour: unknown) => typeof colour === "string" && /^#[0-9a-
             </div>
         </div>
 
-        <template v-else-if="node.type === 'text'">{{ node.text }}</template>
+        <template v-else-if="node.type === 'text'"><template v-for="(part, partIndex) in splitReferences(node.text)" :key="partIndex"><a v-if="part.url" :href="part.url" target="_blank" rel="noopener noreferrer" class="whitespace-nowrap text-[#1264a3] hover:underline">{{ part.text }}</a><template v-else>{{ part.text }}</template></template></template>
         <br v-else-if="node.type === 'br'" />
         <strong v-else-if="node.type === 'bold'" class="font-semibold"><SlackNodes :nodes="node.children" :channel-links="channelLinks" /></strong>
         <em v-else-if="node.type === 'italic'"><SlackNodes :nodes="node.children" :channel-links="channelLinks" /></em>

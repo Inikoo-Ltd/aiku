@@ -89,6 +89,32 @@ test('staff task to a department is queued with a thread and the claimer joins i
         ->and(\App\Actions\Tasks\Json\GetStaffTasks::run($worker, 'mine', true)->pluck('id')->all())->toBe([$task->id]);
 });
 
+test('a task cannot be raised from a message of a chat the person is not in, has left, or that was deleted, INI-464', function () {
+    $newColleague = fn () => \App\Actions\SysAdmin\Guest\StoreGuest::make()->action($this->organisation->group, array_merge(\App\Models\SysAdmin\Guest::factory()->definition(), ['positions' => [['slug' => 'group-admin', 'scopes' => []]]]))->getUser();
+    [$member, $other, $outsider] = [$newColleague(), $newColleague(), $newColleague()];
+
+    $conversation = \App\Actions\Chat\Staff\StoreStaffConversation::run($member, ['user_ids' => [$other->id]]);
+    $message      = \App\Actions\Chat\Staff\SendStaffMessage::run($conversation, $member, ['body' => 'only for us two']);
+    $payload      = ['subject' => 'Not mine to raise', 'assignee_id' => $outsider->id, 'source_message_id' => $message->id, 'confirm_copy' => true];
+    $tasksBefore  = \App\Models\Tasks\StaffTask::count();
+
+    $this->actingAs($outsider)->postJson(route('grp.tasks.store'), $payload)->assertJsonValidationErrors('source_message_id');
+    expect(fn () => \App\Actions\Tasks\StoreStaffTask::make()->action($outsider, $payload))->toThrow(\Illuminate\Validation\ValidationException::class);
+
+    $conversation->removeParticipants([$other->id]);
+    $this->actingAs($other)->postJson(route('grp.tasks.store'), $payload)->assertJsonValidationErrors('source_message_id');
+
+    expect($conversation->messages()->count())->toBe(1)
+        ->and(\App\Models\Tasks\StaffTask::count())->toBe($tasksBefore);
+
+    $this->actingAs($member)->postJson(route('grp.tasks.store'), \Illuminate\Support\Arr::except($payload, 'confirm_copy'))->assertJsonValidationErrors('confirm_copy');
+    $this->actingAs($member)->postJson(route('grp.tasks.store'), $payload)->assertSuccessful();
+    expect($conversation->messages()->count())->toBe(2);
+
+    $message->delete();
+    $this->actingAs($member)->postJson(route('grp.tasks.store'), $payload)->assertJsonValidationErrors('source_message_id');
+});
+
 test('staff task raised from a chat message links back to the source thread', function () {
     $requester = $this->user;
     $colleague = \App\Actions\SysAdmin\Guest\StoreGuest::make()->action($this->organisation->group, array_merge(\App\Models\SysAdmin\Guest::factory()->definition(), ['positions' => [['slug' => 'group-admin', 'scopes' => []]]]))->getUser();
@@ -1329,4 +1355,120 @@ test('a department member reads an unassigned department task chat, can take it 
         ->where('can_claim', false));
 
     \App\Models\Tasks\StaffTask::whereKey($task->id)->update(['status' => \App\Enums\Tasks\StaffTaskStatusEnum::DONE, 'closed_at' => now()]);
+});
+
+describe('tickets and tasks from messages, INI-464', function () {
+    beforeEach(function () {
+        $newColleague = fn () => \App\Actions\SysAdmin\Guest\StoreGuest::make()->action($this->organisation->group, array_merge(\App\Models\SysAdmin\Guest::factory()->definition(), ['positions' => []]))->getUser();
+        [$this->asker, $this->raiser, $this->outsider] = [$newColleague(), $newColleague(), $newColleague()];
+        $this->chat    = \App\Actions\Chat\Staff\StoreStaffConversation::run($this->asker, ['user_ids' => [$this->raiser->id]]);
+        $this->message = \App\Actions\Chat\Staff\SendStaffMessage::run($this->chat, $this->asker, ['body' => 'order is stuck, secret words']);
+        $this->url     = fn (string $name, string $source = 'verba', ?int $id = null) => route("grp.chat.staff.message-records.$name", ['source' => $source, 'id' => $id ?? $this->message->id]);
+        $this->links   = fn ($viewer, string $source = 'verba', ?int $id = null) => $this->actingAs($viewer)
+            ->postJson(route('grp.chat.staff.message-records.links', ['source' => $source]), ['ids' => [$id ?? $this->message->id]])->assertOk()->json('links.'.($id ?? $this->message->id));
+    });
+
+    test('a ticket raised from a private message needs a confirmation, is reported by its author and links both ways', function () {
+        $this->actingAs($this->raiser)->getJson(($this->url)('draft'))->assertOk()
+            ->assertJson(['subject' => '', 'description' => 'order is stuck, secret words', 'is_private' => true]);
+        $this->postJson(($this->url)('ticket.store'), ['subject' => 'Order stuck'])->assertJsonValidationErrors('confirm_copy');
+        $this->postJson(($this->url)('ticket.store'), ['subject' => 'Order stuck', 'description' => 'copied', 'confirm_copy' => true, 'type' => 'engineer'])->assertJsonValidationErrors('type');
+        $this->post(($this->url)('ticket.store'), ['subject' => 'Order stuck', 'description' => 'copied', 'confirm_copy' => true, 'reporter_id' => $this->outsider->id])->assertRedirect()->assertSessionHasNoErrors();
+
+        $link   = \App\Models\Chat\StaffMessageLink::where('staff_message_id', $this->message->id)->sole();
+        $ticket = $link->model;
+        $from   = fn ($viewer) => \App\Actions\Chat\Staff\Records\GetStaffMessageLinks::make()->cameFrom($viewer, $ticket);
+
+        expect($ticket)->toBeInstanceOf(\App\Models\Helpers\Ticket::class)
+            ->and($ticket->reporter_id)->toBe($this->asker->id)
+            ->and(($this->links)($this->raiser)[0])->toMatchArray(['reference' => $ticket->reference, 'subject' => 'Order stuck'])
+            ->and($from($this->raiser)[0]['url'])->toContain($this->chat->ulid, 'message='.$this->message->id)
+            ->and($from($this->outsider))->toBe([['type' => 'raised', 'url' => null]])
+            ->and(($this->links)($this->outsider))->toBeNull();
+
+        $ticket->update(['is_confidential' => true]);
+        expect(($this->links)($this->raiser)[0])->toMatchArray(['reference' => $ticket->reference, 'subject' => null, 'url' => null])
+            ->and(($this->links)($this->asker)[0]['subject'])->toBe('Order stuck');
+
+        $this->message->delete();
+        expect($from($this->raiser)[0]['url'])->toBeNull()->and(($this->links)($this->raiser))->toBeNull();
+    });
+
+    test('someone outside the chat, or who left it, can do nothing with its messages', function () {
+        $ticket = \App\Actions\Helpers\Ticket\StoreTicket::make()->action($this->organisation->group, ['subject' => 'Existing']);
+        $this->chat->removeParticipants([$this->raiser->id]);
+
+        foreach ([$this->outsider, $this->raiser] as $person) {
+            $this->actingAs($person)->getJson(($this->url)('draft'))->assertNotFound();
+            $this->postJson(($this->url)('ticket.store'), ['subject' => 'x', 'confirm_copy' => true])->assertNotFound();
+            $this->postJson(($this->url)('ticket-comment.store'), ['ticket' => $ticket->reference, 'confirm_copy' => true])->assertNotFound();
+        }
+        expect(\App\Models\Chat\StaffMessageLink::where('staff_message_id', $this->message->id)->exists())->toBeFalse();
+    });
+
+    test('a thread is added to a ticket, asking again adds only the follow-ups, and private words never go to Slack', function () {
+        \Illuminate\Support\Facades\Queue::fake();
+        $ticket = \App\Actions\Helpers\Ticket\StoreTicket::make()->action($this->organisation->group, ['subject' => 'Existing']);
+        $hidden = \App\Actions\Helpers\Ticket\StoreTicket::make()->action($this->organisation->group, ['subject' => 'Hidden', 'is_confidential' => true]);
+        $add    = fn (string $reference, array $extra = []) => $this->actingAs($this->raiser)->postJson(($this->url)('ticket-comment.store'), ['ticket' => $reference, 'whole_thread' => true, 'confirm_copy' => true, ...$extra]);
+
+        $add($hidden->reference)->assertJsonValidationErrors('ticket');
+        $add($ticket->reference, ['confirm_copy' => false])->assertJsonValidationErrors('confirm_copy');
+        $add($ticket->reference)->assertOk()->assertJson(['added' => 1]);
+        $add($ticket->reference)->assertJsonValidationErrors('ticket');
+
+        \App\Actions\Chat\Staff\SendStaffMessage::run($this->chat, $this->asker, ['body' => 'a follow-up', 'parent_id' => $this->message->id]);
+        expect($ticket->comments()->count())->toBe(1);
+        $add($ticket->reference)->assertOk()->assertJson(['added' => 1]);
+
+        expect($ticket->comments()->count())->toBe(2)
+            ->and($ticket->comments()->latest('id')->first()->body)->toContain('a follow-up')->not->toContain('secret words');
+        \App\Actions\Helpers\Ticket\PostTicketSlackThreadReply::assertNotPushed();
+    });
+
+    test('a task is raised from a public Slack message, and a private Slack channel stays closed to people outside it', function () {
+        $s       = \Illuminate\Support\Str::upper(\Illuminate\Support\Str::random(8));
+        $group   = $this->organisation->group;
+        \App\Models\Chat\SlackUser::create(['slack_id' => "U$s", 'user_id' => $this->raiser->id, 'name' => 'raiser', 'link_confirmed_at' => now()]);
+        $public  = \App\Models\Chat\SlackChannel::create(['group_id' => $group->id, 'slack_id' => "C$s", 'name' => "public-$s", 'is_member' => true]);
+        $private = \App\Models\Chat\SlackChannel::create(['group_id' => $group->id, 'slack_id' => "G$s", 'name' => "private-$s", 'is_member' => true, 'is_public' => false, 'is_private' => true]);
+        $write   = fn ($channel) => \App\Models\Chat\SlackMessage::create(['slack_channel_id' => $channel->id, 'ts' => '1789600000.000100', 'slack_user_id' => "U$s", 'text' => 'count location X', 'sent_at' => now()]);
+        [$open, $closed] = [$write($public), $write($private)];
+
+        $this->actingAs($this->raiser)->getJson(($this->url)('draft', 'slack', $open->id))->assertOk()
+            ->assertJson(['subject' => 'count location X', 'is_private' => false]);
+        $task = fn ($message) => $this->postJson(route('grp.tasks.store'), ['subject' => 'Count X', 'assignee_id' => $this->asker->id, 'source_slack_message_id' => $message->id]);
+        $reference = $task($open)->assertSuccessful()->json('data.reference');
+        expect(($this->links)($this->raiser, 'slack', $open->id)[0]['reference'])->toBe($reference);
+
+        $this->getJson(($this->url)('draft', 'slack', $closed->id))->assertNotFound();
+        $task($closed)->assertJsonValidationErrors('source_slack_message_id');
+    });
+
+    test('the Slack ticket emoji saves the same link, and never raises a second ticket for a message raised from Verba', function () {
+        $s       = \Illuminate\Support\Str::upper(\Illuminate\Support\Str::random(8));
+        $group   = $this->organisation->group;
+        \Illuminate\Support\Facades\Config::set('services.slack.notifications.bot_user_oauth_token', 'xoxb-test');
+        \Illuminate\Support\Facades\Http::fake(['slack.com/api/conversations.history*' => \Illuminate\Support\Facades\Http::response(['ok' => true, 'messages' => [['text' => 'from the emoji', 'user' => "U$s"]]]), '*' => \Illuminate\Support\Facades\Http::response(['ok' => true])]);
+        $channel = \App\Models\Chat\SlackChannel::create(['group_id' => $group->id, 'slack_id' => "C$s", 'name' => "emoji-$s", 'is_member' => true]);
+        $write   = fn (string $ts) => \App\Models\Chat\SlackMessage::create(['slack_channel_id' => $channel->id, 'ts' => $ts, 'slack_user_id' => "U$s", 'text' => 'from the emoji', 'sent_at' => now()]);
+        $react   = fn (string $ts) => \App\Actions\Helpers\Ticket\ReceiveSlackTicketReaction::make()->handle($group, "C$s", $ts);
+        [$reacted, $raised] = [$write('1789600000.000100'), $write('1789600001.000100')];
+
+        $fromEmoji = $react($reacted->ts);
+        $link      = \App\Models\Chat\StaffMessageLink::where('slack_message_id', $reacted->id)->sole();
+        expect($link->model_id)->toBe($fromEmoji->id)->and($link->type)->toBe('raised');
+
+        $fromVerba = \App\Actions\Chat\Staff\Records\RaiseTicketFromStaffMessage::make()->handle($this->raiser, $raised, ['subject' => 'From Verba', 'reporter_muted' => true]);
+        $before    = \App\Models\Helpers\Ticket::count();
+        expect($react($raised->ts)->id)->toBe($fromVerba->id)
+            ->and(\App\Models\Helpers\Ticket::count())->toBe($before);
+    });
+
+    test('muting in the form only counts when the person raising the ticket is its reporter', function () {
+        $raise = fn ($user) => \App\Actions\Chat\Staff\Records\RaiseTicketFromStaffMessage::make()->handle($user, $this->message, ['subject' => 'Muted?', 'reporter_muted' => true]);
+
+        expect((bool) $raise($this->raiser)->fresh()->reporter_muted)->toBeFalse()
+            ->and((bool) $raise($this->asker)->fresh()->reporter_muted)->toBeTrue();
+    });
 });

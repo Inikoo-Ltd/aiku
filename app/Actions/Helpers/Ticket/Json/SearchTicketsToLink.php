@@ -14,6 +14,7 @@ use App\Actions\OrgAction;
 use App\Enums\Helpers\Ticket\TicketStatusEnum;
 use App\Models\Helpers\Ticket;
 use App\Models\SysAdmin\User;
+use Illuminate\Database\Eloquent\Builder;
 use Lorisleiva\Actions\ActionRequest;
 
 class SearchTicketsToLink extends OrgAction
@@ -42,11 +43,19 @@ class SearchTicketsToLink extends OrgAction
             ->push($ticket->id)
             ->all();
 
-        $query = Ticket::query()
-            ->where('tickets.group_id', $ticket->group_id)
-            ->visibleTo($viewer)
-            ->whereNotIn('tickets.id', $linkedIds)
-            ->select('tickets.*');
+        return $this->found(Ticket::query()->where('tickets.group_id', $ticket->group_id)->whereNotIn('tickets.id', $linkedIds), $viewer, $search);
+    }
+
+    /**
+     * @return array<int, array<string, mixed>>
+     */
+    private function found(Builder $query, User $viewer, string $search): array
+    {
+        if ($search === '') {
+            return [];
+        }
+
+        $query->visibleTo($viewer)->select('tickets.*');
 
         ApplyTicketSearch::run($query, $search, $viewer);
 
@@ -61,6 +70,16 @@ class SearchTicketsToLink extends OrgAction
             ])
             ->values()
             ->all();
+    }
+
+    /**
+     * @return array<int, array<string, mixed>>
+     */
+    public function inGroup(ActionRequest $request): array
+    {
+        $this->initialisationFromGroup(group(), $request);
+
+        return $this->found(Ticket::query()->where('tickets.group_id', $this->group->id), $request->user(), trim((string) $request->query('search', '')));
     }
 
     /**

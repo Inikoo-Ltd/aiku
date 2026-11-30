@@ -68,6 +68,8 @@ Route::name('staff.')->middleware('throttle:240,1')->group(function () {
     Route::post('/settings/teams/{staffConversation}', \App\Actions\Chat\Staff\Team\UpdateStaffTeam::class)->name('settings.teams.update');
     Route::post('/conversations/{staffConversation}/help', \App\Actions\Chat\Staff\Help\GrantStaffHelp::class)->middleware('throttle:10,1,staff-help-grant')->name('conversations.help.store');
     Route::post('/help/{staffHelpGrant}/start', \App\Actions\Chat\Staff\Help\StartStaffHelp::class)->name('help.start');
+    Route::post('/help/{staffHelpGrant}/pulse', \App\Actions\Chat\Staff\Help\PulseStaffHelp::class)->middleware('throttle:300,1,staff-help-pulse')->name('help.pulse');
+    Route::patch('/help/{staffHelpGrant}/mode', \App\Actions\Chat\Staff\Help\UpdateStaffHelpMode::class)->middleware('throttle:30,1,staff-help-mode')->name('help.mode.update');
     Route::delete('/help/{staffHelpGrant}', \App\Actions\Chat\Staff\Help\EndStaffHelp::class)->name('help.destroy');
     Route::get('/help/{staffHelpGrant}', \App\Actions\Chat\Staff\Help\UI\ShowStaffHelpGrant::class)->name('help.show');
     Route::get('/calls/live', \App\Actions\Chat\Staff\Call\GetLiveStaffCalls::class)->name('calls.live');
@@ -120,6 +122,12 @@ Route::name('staff.')->middleware('throttle:240,1')->group(function () {
         Route::post('/messages/{staffMessage}/reminders', [\App\Actions\Chat\Staff\Scheduled\StoreStaffMessageReminder::class, 'inStaffMessage'])->name('messages.reminders.store');
     });
     Route::get('/scheduled', \App\Actions\Chat\Staff\Scheduled\GetStaffMessageSchedules::class)->name('scheduled.index');
+    Route::prefix('/message-records/{source}')->whereIn('source', ['verba', 'slack'])->name('message-records.')->group(function () {
+        Route::post('/links', \App\Actions\Chat\Staff\Records\GetStaffMessageLinks::class)->name('links');
+        Route::get('/{id}/draft', \App\Actions\Chat\Staff\Records\GetStaffMessageDraft::class)->whereNumber('id')->name('draft');
+        Route::post('/{id}/ticket', \App\Actions\Chat\Staff\Records\RaiseTicketFromStaffMessage::class)->whereNumber('id')->middleware('throttle:20,1,verba-message-ticket')->name('ticket.store');
+        Route::post('/{id}/ticket-comment', \App\Actions\Chat\Staff\Records\AddStaffMessageToTicket::class)->whereNumber('id')->middleware('throttle:20,1,verba-message-ticket')->name('ticket-comment.store');
+    });
     Route::get('/slack-channels', \App\Actions\Chat\Staff\Json\GetSlackPublicChannelDirectory::class)->name('slack.directory');
     Route::post('/slack-channels', \App\Actions\Chat\Staff\Slack\Write\StoreSlackPublicChannel::class)->middleware('throttle:10,1,slack-channel-create')->name('slack.channels.store');
     Route::patch('/slack/{slackChannel}/channel', \App\Actions\Chat\Staff\Slack\Write\UpdateSlackPublicChannel::class)->middleware('throttle:20,1,slack-channel-update')->name('slack.channels.update');

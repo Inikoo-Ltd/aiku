@@ -31,6 +31,7 @@ import { useStaffTaskMembers } from "@/Composables/useStaffTaskMembers"
 import { useLiveStaffTasks } from "@/Composables/useLiveStaffTasks"
 import { PageHeadingTypes } from "@/types/PageHeading"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
+import RecordCameFrom from "@/Components/Messaging/Records/RecordCameFrom.vue"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { faLink, faComments, faChevronDown, faPlusCircle, faUserCheck, faFlag, faPencil, faExchange, faCalendar, faCircle, faSpinner, faCheckCircle, faBan } from "@fal"
 library.add(faLink, faComments, faChevronDown, faPlusCircle, faUserCheck, faFlag, faPencil, faExchange, faCalendar, faCircle, faSpinner, faCheckCircle, faBan)
@@ -73,6 +74,7 @@ const props = defineProps<{
         attachments?: { ulid?: string; name: string; url: string; mime?: string | null; thumbnail?: Record<string, string> | null }[]
     }
     linked_url: string | null
+    came_from: { type: string; url: string | null }[]
     conversation: StaffConversation | null
     can_edit: boolean
     can_claim?: boolean
@@ -293,6 +295,7 @@ onUnmounted(() => {
                             </button>
                         </div>
                     </template>
+                    <RecordCameFrom :came-from="came_from" class="mb-3" />
                     <div v-if="task.model_label" class="mb-3 flex items-center gap-1.5 text-sm">
                         <FontAwesomeIcon icon="fal fa-link" class="text-gray-400" fixed-width />
                         <Link v-if="linked_url" :href="linked_url" class="truncate text-[--app-accent-strong] hover:underline">{{ task.model_label }}</Link>
