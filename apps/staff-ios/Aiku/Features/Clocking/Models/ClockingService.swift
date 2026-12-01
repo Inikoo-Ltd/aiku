@@ -10,6 +10,7 @@ struct ClockingService: Sendable {
     var cancelAdjustment: @Sendable (Int) async throws -> Void = { _ in }
     var downloadAttachment: @Sendable (ClockingAttachment) async throws -> URL = { _ in throw APIError.unexpectedBody }
     var updateNotes: @Sendable (Int, String?) async throws -> Void
+    var sessionToken: @Sendable () -> String? = { "" }
 
     static func live(_ client: APIClient) -> ClockingService {
         ClockingService(
@@ -21,7 +22,8 @@ struct ClockingService: Sendable {
             adjustments: { try await client.clockingAdjustments() },
             cancelAdjustment: { try await client.cancelClockingAdjustment(id: $0) },
             downloadAttachment: { try await client.downloadClockingAttachment($0) },
-            updateNotes: { try await client.updateClockingNotes(clockingID: $0, notes: $1) }
+            updateNotes: { try await client.updateClockingNotes(clockingID: $0, notes: $1) },
+            sessionToken: { KeychainTokenStore.shared.load() }
         )
     }
 }

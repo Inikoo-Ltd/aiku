@@ -19,6 +19,9 @@ struct InboxView: View {
                     .padding(.top, 6)
                 }
             }
+            if let updatedAt = inbox.lastUpdated {
+                LastUpdatedNote(date: updatedAt)
+            }
             if !inbox.notifications.isEmpty {
                 markAllReadLink
                 ForEach(InboxSection.allCases, id: \.self) { section in

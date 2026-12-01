@@ -659,4 +659,70 @@ struct ClockingLoadTests {
 
         #expect(cache.read(ClockingSavedCopy.self, key: ScreenCacheKey.clocking) == nil)
     }
+
+    @Test("Nothing is asked while nobody is signed in")
+    func signedOutAsksNothing() async {
+        let asked = StatusAttempts()
+        var signedOut = service()
+        signedOut.status = {
+            _ = await asked.next()
+            return status()
+        }
+        signedOut.sessionToken = { nil }
+        let store = ClockingStore(service: signedOut, clock: { nowAt1415 })
+
+        await store.load()
+
+        #expect(await asked.next() == 1)
+        #expect(!store.hasLoaded)
+        #expect(store.loadError == nil)
+    }
+
+    @Test("A failure from the last session is not shown after the next sign-in")
+    func failureFromTheLastSessionIsDropped() async {
+        let session = SessionToken("first")
+        var answers = answers(first: { throw APIError.unauthorized })
+        answers.sessionToken = { session.value }
+        let store = ClockingStore(service: answers, clock: { nowAt1415 })
+
+        let loading = Task { await store.load() }
+        await held.requested()
+        session.value = "second"
+        await held.release()
+        await loading.value
+
+        #expect(store.loadError == nil)
+        #expect(!store.hasLoaded)
+    }
+
+    @Test("An answer from the last session is not shown after the next sign-in", arguments: ClockingRequest.allCases)
+    func answerFromTheLastSessionIsDropped(_ request: ClockingRequest) async {
+        let session = SessionToken("first")
+        var answers = answers(holding: request)
+        answers.sessionToken = { session.value }
+        let store = ClockingStore(service: answers, clock: { nowAt1415 })
+
+        let loading = Task { await store.load() }
+        await held.requested()
+        session.value = "second"
+        await held.release()
+        await loading.value
+
+        #expect(!store.hasLoaded)
+        #expect(store.loadError == nil)
+    }
+}
+
+final class SessionToken: @unchecked Sendable {
+    private let lock = NSLock()
+    private var current: String?
+
+    init(_ value: String?) {
+        current = value
+    }
+
+    var value: String? {
+        get { lock.withLock { current } }
+        set { lock.withLock { current = newValue } }
+    }
 }

@@ -50,6 +50,9 @@ struct ShellWarehouseDashboardView: View {
                 .frame(minHeight: 44, alignment: .leading)
             }
         }
+        if let updatedAt = store.lastUpdated {
+            LastUpdatedNote(date: updatedAt)
+        }
         if store.isShowingSkeleton {
             skeletonPanel
             skeletonPanel
