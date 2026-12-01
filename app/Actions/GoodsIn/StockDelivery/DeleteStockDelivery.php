@@ -6,7 +6,9 @@ use App\Actions\GoodsIn\StockDelivery\Traits\HasStockDeliveryHydrators;
 use App\Actions\OrgAction;
 use App\Actions\Procurement\PurchaseOrder\Hydrators\PurchaseOrderHydrateDeliveryState;
 use App\Enums\GoodsIn\StockDelivery\StockDeliveryStateEnum;
+use App\Enums\SupplyChain\AgentPayment\AgentPaymentTypeEnum;
 use App\Models\GoodsIn\StockDelivery;
+use App\Models\SupplyChain\AgentPayment;
 use App\Models\SysAdmin\Organisation;
 use App\Models\Procurement\PurchaseOrder;
 use Illuminate\Http\RedirectResponse;
@@ -79,13 +81,25 @@ class DeleteStockDelivery extends OrgAction
     public static function recordsRefusal(StockDelivery $stockDelivery): ?string
     {
         return match (true) {
-            $stockDelivery->agentLedgerEntries()->exists(),
+            $stockDelivery->agentLedgerEntries()->exists()                                                 => __(':reference has lines in the agent ledger, remove them first: :lines', ['reference' => $stockDelivery->reference, 'lines' => self::agentLedgerLines($stockDelivery)]),
             $stockDelivery->supplierPayments()->exists()                                                   => __(':reference has payments or deposits, remove them first', ['reference' => $stockDelivery->reference]),
             $stockDelivery->claims()->exists()                                                             => __(':reference has claims, remove them first', ['reference' => $stockDelivery->reference]),
             $stockDelivery->costs()->whereNotNull('amount')->where('amount', '!=', 0)->exists(),
             $stockDelivery->serviceInvoices()->exists()                                                    => __(':reference has costs or service invoices, remove them first', ['reference' => $stockDelivery->reference]),
             default                                                                                        => null,
         };
+    }
+
+    private static function agentLedgerLines(StockDelivery $stockDelivery): string
+    {
+        $typeLabels = AgentPaymentTypeEnum::labels();
+
+        return $stockDelivery->agentLedgerEntries()
+            ->orderBy('id')
+            ->get()
+            ->map(fn (AgentPayment $line) => $typeLabels[$line->type->value].($line->reference ? " ($line->reference)" : ''))
+            ->unique()
+            ->implode(', ');
     }
 
     /**
