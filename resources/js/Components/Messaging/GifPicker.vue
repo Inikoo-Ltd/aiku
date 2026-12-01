@@ -54,7 +54,7 @@ onMounted(() => fetchGifs(false))
             <input
                 v-model="query"
                 type="text"
-                class="w-full text-sm border border-gray-300 rounded px-2 py-1 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+                class="w-full text-sm border border-gray-300 rounded px-2 py-1 focus:outline-none focus:ring-1 focus:ring-[var(--app-accent)]"
                 :placeholder="ctrans('Search GIFs')"
                 @input="onSearchInput"
             />

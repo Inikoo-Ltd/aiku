@@ -9,6 +9,7 @@ import { onMounted, onBeforeUnmount, ref } from 'vue'
 import Button from '@/Components/Elements/Buttons/Button.vue'
 
 import Layout from '@/Layouts/GrpAuth.vue'
+import { releasePushDeviceAtLogin } from '@/Composables/useWebPushDevice'
 import { Passkeys, UserCancelledError } from '@laravel/passkeys'
 defineOptions({ layout: Layout })
 
@@ -38,6 +39,8 @@ const submit = () => {
         }
     })
 }
+
+onMounted(() => releasePushDeviceAtLogin().catch(() => undefined))
 
 const isPasskeySupported = Passkeys.isSupported()
 const isPasskeyLoading = ref(false)

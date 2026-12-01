@@ -11,72 +11,129 @@ namespace App\Actions\Chat\Staff;
 
 use App\Actions\SysAdmin\User\SendUserPushNotification;
 use App\Actions\Tasks\GetAikuAssistant;
+use App\Models\Chat\StaffCall;
 use App\Models\Chat\StaffMessage;
 use App\Models\SysAdmin\User;
 use Illuminate\Support\Arr;
-use Illuminate\Support\Str;
 use Lorisleiva\Actions\Concerns\AsAction;
 
 /**
- * Web push of a chat message to the people it alerts: everyone else in a direct message, only who is mentioned anywhere
- * else. The job carries the message id and never its text, which stays inside the conversation.
+ * Web push of a chat message to the devices of the others in the conversation, for the kinds each of them wants. Neither
+ * the job nor the push carries a word of the message or the name of the group (INI-472): it says who wrote, and opening
+ * it shows the rest.
  */
 class PushStaffMessage
 {
     use AsAction;
 
+    public const string DIRECT = 'direct';
+
+    public const string GROUP = 'group';
+
+    public const string MENTION = 'mention';
+
+    public const array KINDS = [self::DIRECT, self::GROUP, self::MENTION];
+
+    /**
+     * Somebody with the conversation open reads it in this time, and is not told on their other devices.
+     */
+    public const int WAIT_SECONDS = 2;
+
     public string $jobQueue = 'default';
     public int $jobTries = 1;
+
+    /**
+     * Until they choose, people who keep colleague messages off their desktop get no push either.
+     *
+     * @return array<string, bool>
+     */
+    public static function choicesOf(User $user): array
+    {
+        $default = Arr::get($user->settings, 'alert_events.colleague.desktop') !== false;
+
+        return collect(self::KINDS)
+            ->mapWithKeys(fn (string $kind) => [$kind => (bool) Arr::get($user->settings, 'chat_push.'.$kind, $default)])
+            ->all();
+    }
 
     public function handle(int $messageId): void
     {
         $message = StaffMessage::with(['user', 'conversation'])->find($messageId);
-        if (!$message || $message->staff_call_id || $message->user->username === GetAikuAssistant::USERNAME) {
+        if (!$message || $message->staff_call_id || ($message->user->username === GetAikuAssistant::USERNAME && !$message->verba_question_id)) {
             return;
         }
 
-        $conversation = $message->conversation;
-        $alertsAll    = $conversation->type === 'dm' && $conversation->context_type === null;
+        $isWorkThread = $message->conversation->context_type !== null;
 
-        $conversation->activeParticipants()
+        $message->conversation->activeParticipants()
             ->where('users.id', '!=', $message->user_id)
             ->where('users.status', true)
             ->wherePivotNull('muted_at')
             ->whereHas('pushSubscriptions')
-            ->when(!$alertsAll, fn ($query) => $query->whereIn('users.id', $message->mentions ?? []))
+            ->when($isWorkThread, fn ($query) => $query->whereIn('users.id', $message->mentions ?? []))
             ->get()
             ->reject(fn (User $user) => $user->isFocusing()
-                || Arr::get($user->settings, 'alert_events.colleague.desktop') === false
                 || ($user->pivot->last_read_at && $message->created_at->lte($user->pivot->last_read_at)))
-            ->each(fn (User $user) => rescue(fn () => SendUserPushNotification::run($user, $this->payload($message, $user))));
+            ->each(function (User $user) use ($message) {
+                if ($kind = $this->kindFor($message, $user)) {
+                    rescue(fn () => SendUserPushNotification::run($user, $this->payload($message, $user, $kind)));
+                }
+            });
+    }
+
+    private function kindFor(StaffMessage $message, User $user): ?string
+    {
+        $choices     = self::choicesOf($user);
+        $isMentioned = in_array($user->id, $message->mentions ?? [], true);
+        if ($isMentioned && $choices[self::MENTION]) {
+            return self::MENTION;
+        }
+        if ($message->conversation->context_type !== null) {
+            return null;
+        }
+        $kind = $message->conversation->type === 'dm' ? self::DIRECT : self::GROUP;
+
+        return $choices[$kind] ? $kind : null;
     }
 
     /**
-     * @return array{title: string, body: string, url: string, tag: string, skip_in_front: bool}
+     * @return array{title: string, body: string, url: string, tag: string, skip_in_front: bool, unread: int}
      */
-    private function payload(StaffMessage $message, User $user): array
+    private function payload(StaffMessage $message, User $user, string $kind): array
     {
         $conversation = $message->conversation;
-        $name         = $message->user->chatName();
         $locale       = $user->language?->code ?: 'en';
+        $name         = ['name' => $message->user->chatName()];
 
         return [
-            'title'         => $conversation->type !== 'dm' && filled($conversation->name)
-                ? __(':name in :conversation', ['name' => $name, 'conversation' => $conversation->name], $locale)
-                : $name,
-            'body'          => Str::limit($this->body($message, $locale), 200),
-            'url'           => route($conversation->isVerbration() ? 'grp.chat.staff.groups.show' : 'grp.chat.staff.show', $conversation->ulid),
+            'title'         => match ($kind) {
+                self::MENTION => __(':name mentioned you', $name, $locale),
+                self::GROUP   => __('New group message from :name', $name, $locale),
+                default       => __('New message from :name', $name, $locale),
+            },
+            'body'          => __('Open Verba to read it', [], $locale),
+            'url'           => route($conversation->isVerbration() ? 'grp.chat.staff.groups.show' : 'grp.chat.staff.show', ['staffConversation' => $conversation->ulid, 'message' => $message->id]),
             'tag'           => 'staff-'.$conversation->ulid,
             'skip_in_front' => true,
+            'unread'        => $this->unreadCount($user),
         ];
     }
 
-    private function body(StaffMessage $message, string $locale): string
+    /**
+     * The number on the app icon: unread messages of the conversations they have not muted.
+     */
+    private function unreadCount(User $user): int
     {
-        if ($message->isVoice()) {
-            return '🎤 '.($message->body ?: __('Voice message', [], $locale));
-        }
-
-        return $message->body ?: __('Sent an image', [], $locale);
+        return StaffMessage::query()
+            ->join('staff_conversation_participants as me', fn ($join) => $join
+                ->on('me.staff_conversation_id', '=', 'staff_messages.staff_conversation_id')
+                ->where('me.user_id', $user->id))
+            ->whereNull('me.left_at')
+            ->whereNull('me.archived_at')
+            ->whereNull('me.muted_at')
+            ->where('staff_messages.user_id', '!=', $user->id)
+            ->where(fn ($query) => $query->whereNull('staff_messages.staff_call_id')->orWhereIn('staff_messages.body', StaffCall::MISSED_ENTRY_MARKERS))
+            ->whereRaw('staff_messages.created_at > coalesce(me.last_read_at, ?)', ['1970-01-01'])
+            ->count();
     }
 }

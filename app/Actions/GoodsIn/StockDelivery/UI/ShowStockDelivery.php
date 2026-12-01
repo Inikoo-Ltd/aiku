@@ -617,6 +617,7 @@ class ShowStockDelivery extends OrgAction
                 'name'       => 'grp.models.stock-delivery.delete',
                 'parameters' => [
                     'stockDelivery' => $stockDelivery->id,
+                    ...($this->viewedByAgent ? ['from_agent' => 1] : []),
                 ],
             ],
         ];
@@ -740,9 +741,11 @@ class ShowStockDelivery extends OrgAction
 
         if (DeleteStockDelivery::isAgentDelivery($stockDelivery)) {
             $actions = array_values(array_filter($actions, fn (array $action) => $action['key'] !== 'delete_stock_delivery'));
-            if (!DeleteStockDelivery::agentDeliveryRefusal($stockDelivery)) {
+            $deleteRefusal = DeleteStockDelivery::agentDeliveryRefusal($stockDelivery);
+            if (!$deleteRefusal || $stockDelivery->state === StockDeliveryStateEnum::IN_PROCESS) {
                 $actions[] = [
                     ...$deleteButton,
+                    'disabled_reason' => $deleteRefusal,
                     'responsibility' => [
                         'phrase'            => DeleteStockDelivery::needsResponsibility($stockDelivery) ? DeleteStockDelivery::RESPONSIBILITY_PHRASE : null,
                         'min_reason_length' => DeleteStockDelivery::MIN_REASON_LENGTH,

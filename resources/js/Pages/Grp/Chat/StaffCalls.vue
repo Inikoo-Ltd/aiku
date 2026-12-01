@@ -23,6 +23,7 @@ import Image from "@/Common/Components/Image.vue"
 import { capitalize } from "@/Composables/capitalize"
 import { ctrans } from "@/Composables/useTrans"
 import { useFormatTime } from "@/Composables/useFormatTime"
+import { chatOpenedFromCalls } from "@/Composables/useCallPhone"
 import { useMediaQuery } from "@vueuse/core"
 import { useDeskSidebar } from "@/Composables/useDeskSidebar"
 import { useVerbaJoin } from "@/Composables/useVerbaJoin"
@@ -157,6 +158,7 @@ const openChat = async (row: CallRow) => {
     await store.loadConversations().catch(() => undefined)
     const conversation = store.conversationByUlid(ulid)
     if (isPhone.value || mustJoin.value || !conversation || conversation.context_type) {
+        chatOpenedFromCalls.value = ulid
         visitChat(ulid)
         return
     }

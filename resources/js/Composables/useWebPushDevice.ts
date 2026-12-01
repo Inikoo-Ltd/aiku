@@ -139,6 +139,17 @@ export const releasePushDevice = (): string | null => {
     return released
 }
 
+/**
+ * The login page: the last session here ended, however it ended. The owner is kept, so the same person signing in again
+ * gets this device back.
+ */
+export async function releasePushDeviceAtLogin(): Promise<void> {
+    const subscription = await currentSubscription()
+    if (subscription) {
+        await axios.post(route("grp.login.release_push_device"), { endpoint: subscription.endpoint })
+    }
+}
+
 /** Turned off on this device: no pop-ups from an open tab either */
 export const isDeviceSilenced = () => silenced.value
 

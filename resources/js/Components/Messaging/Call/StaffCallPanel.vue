@@ -9,7 +9,7 @@ import { computed, onBeforeUnmount, onMounted, reactive, ref, shallowRef, watch 
 import { ctrans } from "@/Composables/useTrans"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { library } from "@fortawesome/fontawesome-svg-core"
-import { faMicrophone, faMicrophoneSlash, faVideo, faVideoSlash, faDesktop, faCog, faPhoneSlash, faExpand, faCompress, faExclamationTriangle, faVolumeUp, faSignal, faTachometerAltSlow, faLink, faLock, faLockOpen, faCheck, faTimes, faUserMinus, faPencil, faEraser, faBan, faWindowMaximize, faChevronDown, faChevronUp } from "@fal"
+import { faMicrophone, faMicrophoneSlash, faVideo, faVideoSlash, faDesktop, faCog, faPhoneSlash, faExpand, faCompress, faExclamationTriangle, faVolumeUp, faSignal, faTachometerAltSlow, faLink, faLock, faLockOpen, faCheck, faTimes, faUserMinus, faPencil, faEraser, faBan, faWindowMaximize, faChevronDown, faChevronUp, faSync } from "@fal"
 import Popover from "primevue/popover"
 import Select from "primevue/select"
 import LoadingIcon from "@/Components/Utils/LoadingIcon.vue"
@@ -22,9 +22,9 @@ import { callPartner, useIsCallPhone } from "@/Composables/useCallPhone"
 import { useStaffCalls, type StaffCallJoin } from "@/Stores/staff-calls"
 import { rememberDataMode, rememberedDataMode, staffCallQuality, staffCallQualitySampler, type StaffCallDataMode } from "@/Components/Messaging/Call/staffCallQuality"
 import { BEAT_MS, HELP_SIGHT_TOPIC, HelpSight, encodeBeat, helpCall, readBeat, type HelpCall } from "@/Components/Messaging/Help/helpSight"
-import type { LocalTrack, Participant, Room, Track } from "livekit-client"
+import type { LocalTrack, LocalVideoTrack, Participant, Room, Track } from "livekit-client"
 
-library.add(faMicrophone, faMicrophoneSlash, faVideo, faVideoSlash, faDesktop, faCog, faPhoneSlash, faExpand, faCompress, faExclamationTriangle, faVolumeUp, faSignal, faTachometerAltSlow, faLink, faLock, faLockOpen, faCheck, faTimes, faUserMinus, faPencil, faEraser, faBan, faWindowMaximize, faChevronDown, faChevronUp)
+library.add(faMicrophone, faMicrophoneSlash, faVideo, faVideoSlash, faDesktop, faCog, faPhoneSlash, faExpand, faCompress, faExclamationTriangle, faVolumeUp, faSignal, faTachometerAltSlow, faLink, faLock, faLockOpen, faCheck, faTimes, faUserMinus, faPencil, faEraser, faBan, faWindowMaximize, faChevronDown, faChevronUp, faSync)
 
 const props = defineProps<{
     join: StaffCallJoin
@@ -445,7 +445,17 @@ const startCamera = async () => {
     if (existing?.track) await participant.unpublishTrack(existing.track as LocalTrack)
     const { capture, publish } = cameraOptions()
     await participant.setCameraEnabled(true, capture, publish)
+    facing.value = "user"
 }
+
+const facing = ref<"user" | "environment">("user")
+const canFlipCamera = computed(() => isPhone.value && local.value.camera && devices.videoinput.length > 1)
+const flipCamera = () => runMedia("camera", async () => {
+    const track = room.value!.localParticipant.getTrackPublication(livekit!.Track.Source.Camera)?.videoTrack as LocalVideoTrack | undefined
+    const next = facing.value === "user" ? "environment" : "user"
+    await track?.restartTrack({ ...cameraOptions().capture, deviceId: undefined, facingMode: next })
+    facing.value = next
+})
 
 const toggleCamera = () => runMedia("camera", () => (local.value.camera ? room.value!.localParticipant.setCameraEnabled(false) : startCamera()))
 const toggleScreen = () => runMedia("screen", () => room.value!.localParticipant.setScreenShareEnabled(!local.value.screen, {
@@ -500,6 +510,7 @@ const refreshDevices = async () => {
 
 const chooseDevice = async (kind: MediaDeviceKind, deviceId: string) => {
     chosenDevice[kind] = deviceId
+    if (kind === "videoinput") facing.value = "user"
     try {
         await room.value?.switchActiveDevice(kind, deviceId)
     } catch (error) {
@@ -918,7 +929,7 @@ const controlClass = "flex h-10 w-10 shrink-0 max-md:h-12 max-md:w-12 items-cent
                         <div class="absolute inset-0 flex items-center justify-center">
                             <span class="flex items-center justify-center rounded-full bg-gray-600 font-semibold" :class="isPhone && !tile.isLocal && tiles.length === 2 && !sharedScreen ? 'h-28 w-28 overflow-hidden text-4xl' : 'h-10 w-10 text-lg'"><Image v-if="isPhone && !tile.isLocal && tiles.length === 2 && partner?.avatar" :src="partner.avatar" :alt="tile.name" image-cover /><template v-else>{{ tile.initial }}</template></span>
                         </div>
-                        <StaffCallTrack v-if="tile.camera" :track="tile.camera" :mirror="tile.isLocal" class="absolute inset-0" />
+                        <StaffCallTrack v-if="tile.camera" :track="tile.camera" :mirror="tile.isLocal && facing === 'user'" class="absolute inset-0" />
                         <span v-if="tile.signal" v-tooltip="isPhone ? null : tile.signal.label" class="absolute top-1 flex h-3 items-end gap-px rounded bg-black/50 px-1 py-0.5" :class="isPhone && !tile.isLocal ? 'left-1' : 'right-1'" :aria-label="tile.signal.label">
                             <span v-for="bar in 3" :key="bar" class="w-0.5 rounded-sm" :class="[bar <= tile.signal.bars ? tile.signal.colour : 'bg-white/30', bar === 1 ? 'h-1' : bar === 2 ? 'h-1.5' : 'h-2']" />
                         </span>
@@ -948,6 +959,9 @@ const controlClass = "flex h-10 w-10 shrink-0 max-md:h-12 max-md:w-12 items-cent
             </button>
             <button type="button" :class="controlClass" :disabled="connection !== 'connected' || dataMode === 'audio'" :aria-pressed="local.camera" :aria-label="ctrans('Camera')" v-tooltip="isPhone ? null : (dataMode === 'audio' ? ctrans('Audio only is on. Change it in the settings to use the camera.') : local.camera ? ctrans('Turn camera off') : ctrans('Turn camera on'))" @click="toggleCamera">
                 <FontAwesomeIcon :icon="local.camera ? 'fal fa-video' : 'fal fa-video-slash'" fixed-width aria-hidden="true" />
+            </button>
+            <button v-if="canFlipCamera" type="button" :class="controlClass" :aria-label="ctrans('Switch camera')" @click="flipCamera">
+                <FontAwesomeIcon icon="fal fa-sync" fixed-width aria-hidden="true" />
             </button>
             <button v-if="canShareScreen" type="button" :class="[controlClass, local.screen && '!bg-[var(--app-accent)] !text-[var(--app-accent-text)]']" :disabled="connection !== 'connected'" :aria-pressed="local.screen" :aria-label="ctrans('Share screen')" v-tooltip="isPhone ? null : (local.screen ? ctrans('Stop sharing') : ctrans('Share screen'))" @click="toggleScreen">
                 <FontAwesomeIcon icon="fal fa-desktop" fixed-width aria-hidden="true" />

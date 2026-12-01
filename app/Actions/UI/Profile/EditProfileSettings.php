@@ -8,6 +8,7 @@
 
 namespace App\Actions\UI\Profile;
 
+use App\Actions\Chat\Staff\PushStaffMessage;
 use App\Actions\Chat\Staff\StaffChatWallpaper;
 use App\Actions\Chat\WithChatAgentAuthorisation;
 use App\Actions\Helpers\TimeZone\Json\IndexTimeZones;
@@ -191,6 +192,13 @@ class EditProfileSettings
                                 "full"        => true,
                                 "information" => __("Switch the pop-up, the desktop notification and the sound on or off for each event. Everything is on until you switch it off"),
                                 "value"       => Arr::get($user->settings, 'alert_events'),
+                            ],
+                            "chat_push" => [
+                                "type"        => "chat_push",
+                                "label"       => __("Verba push notifications"),
+                                "full"        => true,
+                                "information" => __("Which Verba messages reach the devices you turned notifications on for, also with Aiku closed. The notification says who wrote to you, never what"),
+                                "value"       => PushStaffMessage::choicesOf($user),
                             ],
                             ...$this->chatAlertShopsField($user),
                             "order_alerts" => [

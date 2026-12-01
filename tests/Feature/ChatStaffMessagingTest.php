@@ -84,13 +84,15 @@ describe('staff messaging', function () {
             ->and($first->participants()->count())->toBe(2);
     });
 
-    test('a direct message is pushed to every device of the other person, with no text in the job', function () {
+    test('a chat message is pushed to every device of the others, for the kinds they want, with none of its words', function () {
         Event::fake([\App\Events\StaffMessageSent::class]);
         fakeActionJobs(\App\Actions\Chat\Staff\TranslateStaffMessage::class, \App\Actions\Chat\Staff\PushStaffMessage::class);
         Config::set('services.webpush.public_key', 'public');
         Config::set('services.webpush.private_key', 'private');
         $this->otherUser->pushSubscriptions()->delete();
-        $this->otherUser->update(['settings' => Arr::except($this->otherUser->settings ?? [], ['focus_until', 'quiet_hours', 'alert_events'])]);
+        $settings = Arr::except($this->otherUser->settings ?? [], ['focus_until', 'quiet_hours', 'alert_events', 'chat_push']);
+        $choose   = fn (array $changes) => $this->otherUser->fresh()->updateQuietly(['settings' => [...$settings, ...$changes]]);
+        $choose([]);
 
         foreach (['desktop', 'phone'] as $device) {
             $this->otherUser->pushSubscriptions()->create(['endpoint' => 'https://push.example.com/'.Str::uuid().'/'.$device, 'public_key' => 'p', 'auth_token' => 'a']);
@@ -100,7 +102,9 @@ describe('staff messaging', function () {
 
         \Illuminate\Support\Facades\Bus::assertDispatched(
             \Lorisleiva\Actions\Decorators\JobDecorator::class,
-            fn ($job) => $job->decorates(\App\Actions\Chat\Staff\PushStaffMessage::class) && $job->getParameters() === [$message->id]
+            fn ($job) => $job->decorates(\App\Actions\Chat\Staff\PushStaffMessage::class)
+                && $job->getParameters() === [$message->id]
+                && $job->delay === \App\Actions\Chat\Staff\PushStaffMessage::WAIT_SECONDS
         );
 
         $pushed  = [];
@@ -108,9 +112,7 @@ describe('staff messaging', function () {
         $webPush->shouldReceive('queueNotification')->andReturnUsing(function ($subscription, $payload) use (&$pushed) {
             $pushed[$subscription->getEndpoint()] = json_decode($payload, true);
         });
-        $webPush->shouldReceive('flush')->andReturnUsing(fn () => (function () {
-            yield from [];
-        })());
+        $webPush->shouldReceive('flush')->andReturnUsing(fn () => (function () { yield from []; })());
         app()->bind(\Minishlink\WebPush\WebPush::class, fn () => $webPush);
 
         $push = function (?int $messageId = null) use (&$pushed, $message) {
@@ -119,15 +121,23 @@ describe('staff messaging', function () {
 
             return $pushed;
         };
+        $titles = fn (int $messageId) => array_values(array_unique(array_column($push($messageId), 'title')));
+        $name   = $this->user->chatName();
 
-        expect(array_keys($push()))->toEqualCanonicalizing($this->otherUser->pushSubscriptions()->pluck('endpoint')->all())
-            ->and(array_values($pushed)[0])->toBe([
-                'title'         => $this->user->chatName(),
-                'body'          => 'Ping my phone',
-                'url'           => route('grp.chat.staff.show', $conversation->ulid),
-                'tag'           => 'staff-'.$conversation->ulid,
-                'skip_in_front' => true,
-            ]);
+        expect(array_keys($push()))->toEqualCanonicalizing($this->otherUser->pushSubscriptions()->pluck('endpoint')->all());
+        $payload = array_values($pushed)[0];
+        expect(Arr::except($payload, 'unread'))->toBe([
+            'title'         => 'New message from '.$name,
+            'body'          => 'Open Verba to read it',
+            'url'           => route('grp.chat.staff.show', ['staffConversation' => $conversation->ulid, 'message' => $message->id]),
+            'tag'           => 'staff-'.$conversation->ulid,
+            'skip_in_front' => true,
+        ])
+            ->and(json_encode($payload))->not->toContain('Ping my phone')
+            ->and($payload['unread'])->toBeGreaterThanOrEqual(1);
+
+        $second = $conversation->messages()->create(['user_id' => $this->user->id, 'body' => 'And again']);
+        expect(array_values($push())[0]['unread'])->toBe($payload['unread'] + 1);
 
         $conversation->participants()->updateExistingPivot($this->otherUser->id, ['muted_at' => now()]);
         expect($push())->toBe([]);
@@ -137,28 +147,71 @@ describe('staff messaging', function () {
         expect($push())->toBe([]);
         $conversation->participants()->updateExistingPivot($this->otherUser->id, ['left_at' => null]);
 
-        $settings = $this->otherUser->fresh()->settings ?? [];
-        $this->otherUser->fresh()->updateQuietly(['settings' => [...$settings, 'focus_until' => now()->addHour()->toIso8601String()]]);
+        $choose(['focus_until' => now()->addHour()->toIso8601String()]);
         expect($push())->toBe([]);
-        $this->otherUser->fresh()->updateQuietly(['settings' => [...$settings, 'alert_events' => ['colleague' => ['desktop' => false]]]]);
-        expect($push())->toBe([]);
-        $this->otherUser->fresh()->updateQuietly(['settings' => $settings]);
 
         $conversation->participants()->updateExistingPivot($this->otherUser->id, ['last_read_at' => now()->addSecond()]);
+        $choose([]);
         expect($push())->toBe([]);
         $conversation->participants()->updateExistingPivot($this->otherUser->id, ['last_read_at' => null]);
         expect($push())->toHaveCount(2);
 
-        $group = \App\Actions\Chat\Staff\StoreStaffConversation::run($this->user, ['user_ids' => [$this->otherUser->id, createAdminGuest($this->user->group)->getUser()->id], 'name' => 'Push group']);
-        $quiet = $group->messages()->create(['user_id' => $this->user->id, 'body' => 'for everybody']);
+        $group = \App\Actions\Chat\Staff\StoreStaffConversation::run($this->user, ['user_ids' => [$this->otherUser->id, createAdminGuest($this->user->group)->getUser()->id], 'name' => 'Secret plans']);
+        $plain = $group->messages()->create(['user_id' => $this->user->id, 'body' => 'for everybody']);
         $named = $group->messages()->create(['user_id' => $this->user->id, 'body' => 'for you', 'mentions' => [$this->otherUser->id]]);
-        expect($push($quiet->id))->toBe([])
-            ->and($push($named->id))->toHaveCount(2);
+        expect($titles($plain->id))->toBe(['New group message from '.$name])
+            ->and(json_encode($pushed))->not->toContain('Secret plans')
+            ->and($titles($named->id))->toBe([$name.' mentioned you']);
+
+        $choose(['chat_push' => ['direct' => false, 'group' => true, 'mention' => true]]);
+        expect($push())->toBe([])
+            ->and($titles($plain->id))->toBe(['New group message from '.$name]);
+
+        $choose(['chat_push' => ['direct' => true, 'group' => false, 'mention' => true]]);
+        expect($push())->toHaveCount(2)
+            ->and($push($plain->id))->toBe([])
+            ->and($titles($named->id))->toBe([$name.' mentioned you']);
+
+        $choose(['chat_push' => ['direct' => true, 'group' => false, 'mention' => false]]);
+        expect($push($named->id))->toBe([]);
+
+        $choose(['chat_push' => ['direct' => true, 'group' => true, 'mention' => false]]);
+        expect($titles($named->id))->toBe(['New group message from '.$name]);
+
+        $choose(['alert_events' => ['colleague' => ['desktop' => false]]]);
+        expect($push())->toBe([]);
+        $choose(['alert_events' => ['colleague' => ['desktop' => false]], 'chat_push' => ['direct' => true]]);
+        expect($push())->toHaveCount(2)
+            ->and($push($plain->id))->toBe([]);
+
+        $choose([]);
+        $group->update(['context_type' => 'StaffTask', 'context_id' => 0]);
+        expect($push($plain->id))->toBe([])
+            ->and($titles($named->id))->toBe([$name.' mentioned you']);
 
         $message->forceDelete();
+        $second->forceDelete();
         $group->messages()->forceDelete();
         $group->delete();
         $this->otherUser->pushSubscriptions()->delete();
+    });
+
+    test('push choices for direct messages, groups and mentions are saved from the profile and nothing else is', function () {
+        $this->user->updateQuietly(['settings' => Arr::except($this->user->settings ?? [], ['alert_events', 'chat_push'])]);
+        $choices = fn () => \App\Actions\SysAdmin\User\UI\GetLoggedUser::run($this->user->fresh())['settings']['chat_push'];
+        expect($choices())->toBe(['direct' => true, 'group' => true, 'mention' => true]);
+
+        $save = fn (array $choices) => actingAs($this->user->fresh())->patchJson(route('grp.models.profile.update'), ['chat_push' => $choices]);
+
+        $save(['direct' => true, 'group' => false, 'mention' => true])->assertSuccessful();
+        expect($choices())->toBe(['direct' => true, 'group' => false, 'mention' => true])
+            ->and(Arr::get($this->user->fresh()->settings, 'chat_push'))->toEqual(['direct' => true, 'group' => false, 'mention' => true]);
+
+        $save(['group' => 'loud'])->assertJsonValidationErrorFor('chat_push.group');
+        $save(['everything' => true])->assertJsonValidationErrorFor('chat_push');
+        expect($choices()['group'])->toBeFalse();
+
+        $this->user->fresh()->updateQuietly(['settings' => Arr::except($this->user->fresh()->settings, 'chat_push')]);
     });
 
     test('a browser is registered only for the person who turned it on, until they turn it off or log out', function () {
@@ -3679,4 +3732,17 @@ describe('@Aiku in Verba, INI-460', function () {
         actingAs($this->user)->patchJson(route('grp.models.user.update', $this->nobody->id), ['can_use_verba_ai' => true])->assertSuccessful();
         expect($this->nobody->fresh()->can_use_verba_ai)->toBeTrue();
     });
+});
+
+test('the login page takes the device off whoever was logged in on it last', function () {
+    $endpoint = 'https://push.example.com/'.uniqid();
+    $this->user->pushSubscriptions()->create(['endpoint' => $endpoint, 'public_key' => 'p', 'auth_token' => 'a']);
+    $kept = $this->user->pushSubscriptions()->create(['endpoint' => $endpoint.'/other', 'public_key' => 'p', 'auth_token' => 'a']);
+
+    $this->postJson(route('grp.login.release_push_device'))->assertUnprocessable();
+    $this->postJson(route('grp.login.release_push_device'), ['endpoint' => $endpoint])->assertNoContent();
+
+    expect($this->user->pushSubscriptions()->where('endpoint', $endpoint)->exists())->toBeFalse()
+        ->and($kept->fresh())->not->toBeNull();
+    $kept->delete();
 });

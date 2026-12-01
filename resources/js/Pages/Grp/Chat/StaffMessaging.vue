@@ -19,7 +19,9 @@ import { faChevronLeft } from "@far"
 import { faStar as faStarSolid } from "@fas"
 import { faSlack } from "@fortawesome/free-brands-svg-icons"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
+import VerbaInstallPrompt from "@/Components/Messaging/VerbaInstallPrompt.vue"
 import VerbaActivityList from "@/Components/Messaging/VerbaActivityList.vue"
+import { chatOpenedFromCalls } from "@/Composables/useCallPhone"
 import { isVerbaActivityOpen } from "@/Composables/useVerbaActivity"
 import MessagingConversation from "@/Components/Messaging/MessagingConversation.vue"
 import StaffTeamRoom from "@/Components/Messaging/Team/StaffTeamRoom.vue"
@@ -351,6 +353,7 @@ const showConversationUrl = (ulid: string) => {
 }
 
 const selectConversation = (ulid: string) => {
+    chatOpenedFromCalls.value = null
     store.fullViewUlid = ulid
     store.loadMessages(ulid)
     store.markRead(ulid)
@@ -365,6 +368,13 @@ const startChatWith = async (coworker: Pick<StaffCoworker, "id">) => {
 }
 
 const closeConversation = () => {
+    const isFromCalls = isMobile.value && !!selectedUlid.value && chatOpenedFromCalls.value === selectedUlid.value
+    chatOpenedFromCalls.value = null
+    if (isFromCalls) {
+        store.fullViewUlid = null
+        router.visit(route("grp.chat.staff.calls.index"), { replace: true })
+        return
+    }
     store.fullViewUlid = null
     selectedUlid.value = null
     if (isActivity.value) {
@@ -659,6 +669,8 @@ onUnmounted(() => {
                 </div>
 
                 <div class="min-h-0 flex-1 overflow-y-auto py-2 max-md:pt-1">
+                    <VerbaInstallPrompt v-if="!filterText" />
+
                     <div v-if="isDesks && hasSlack && !filterText" class="mb-2 max-md:mb-0">
                         <button type="button" class="mx-2 flex h-7 w-[calc(100%-1rem)] items-center gap-x-2 rounded-md px-4 text-left hover:bg-[var(--desk-hover)]" @click="directoryMode = 'create'">
                             <span class="flex h-5 w-5 shrink-0 items-center justify-center rounded bg-[var(--desk-chip)] text-sm">+</span>

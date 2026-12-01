@@ -1,3 +1,4 @@
+import { ref } from "vue"
 import { useMediaQuery } from "@vueuse/core"
 import { usePage } from "@inertiajs/vue3"
 import { useStaffMessaging } from "@/Stores/staff-messaging"
@@ -10,3 +11,5 @@ export const callPartner = (call: StaffCall) => {
     const myId = usePage().props?.auth?.user?.id
     return useStaffMessaging().conversationByUlid(call.conversation_ulid)?.participants.find((participant) => participant.id !== myId) ?? null
 }
+
+export const chatOpenedFromCalls = ref<string | null>(null)

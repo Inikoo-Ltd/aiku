@@ -8,6 +8,7 @@
 
 namespace App\Actions\UI\Profile;
 
+use App\Actions\Chat\Staff\PushStaffMessage;
 use App\Actions\Chat\Staff\Slack\Write\RecordVerbaJoinEvent;
 use App\Rules\StaffPassword;
 use App\Actions\Chat\Staff\Presence\StaffPresence;
@@ -197,6 +198,10 @@ class UpdateProfile extends OrgAction
                     ->mapWithKeys(fn (string $way) => [$way => (bool) $submitted[$event][$way]])
                     ->all())
                 ->all();
+        }
+
+        if (Arr::exists($modelData, 'chat_push')) {
+            $modelData['settings']['chat_push'] = array_map('boolval', Arr::only((array) Arr::pull($modelData, 'chat_push'), PushStaffMessage::KINDS));
         }
 
         if (Arr::exists($modelData, 'chat_alert_shops')) {
@@ -406,6 +411,8 @@ class UpdateProfile extends OrgAction
             'alert_events'      => ['sometimes', 'array'],
             'alert_events.*'    => ['array'],
             'alert_events.*.*'  => ['boolean'],
+            'chat_push'         => ['sometimes', 'array:'.implode(',', PushStaffMessage::KINDS)],
+            'chat_push.*'       => ['boolean'],
             'alert_preview_seconds' => ['sometimes', 'integer', 'between:2,30'],
             'chat_alert_shops'         => ['sometimes', 'array', 'max:200'],
             'chat_alert_shops.*.key'   => ['required', 'integer'],
