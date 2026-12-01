@@ -2743,6 +2743,7 @@ test('a forwarder invoice is read by two models and enters the service invoices 
     $this->get(route('grp.org.procurement.stock_deliveries.show', [$this->organisation->slug, $stockDelivery->slug]))
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->where('service_invoices.readings.0.reading.can_apply', true)
+            ->where('service_invoices.readings.0.removeRoute.name', 'grp.models.stock-delivery.attachment.detach')
             ->where('service_invoices.readings.0.reading.invoice_number', $number)
             ->has('service_invoices.readings.0.reading.lines', 3));
 
@@ -2771,6 +2772,8 @@ test('a forwarder invoice is read by two models and enters the service invoices 
 
     $apply(['local_transport', 'freight', 'customs_clearance'])->assertSessionHasErrors('invoice');
     $this->post(route('grp.models.stock-delivery.service-invoice.read', [$stockDelivery->id, $media->id]))->assertStatus(422);
+    $this->get(route('grp.org.procurement.stock_deliveries.show', [$this->organisation->slug, $stockDelivery->slug]))
+        ->assertInertia(fn (AssertableInertia $page) => $page->where('service_invoices.readings.0.removeRoute', null));
 
     [, $again] = readServiceInvoiceDocument(
         $this,
@@ -2899,6 +2902,10 @@ test('a service invoice reading that fails a check is refused and never reaches 
         $this->post(route('grp.models.stock-delivery.service-invoice.apply', [$stockDelivery->id, $media->id]), ['types' => ['freight'], 'read_at' => $review['read_at']])
             ->assertSessionHasErrors('invoice');
     }
+
+    $this->delete(route('grp.models.stock-delivery.attachment.detach', [$stockDelivery->id, $media->id]), ['reason' => 'The supplier invoice, not a service one'])
+        ->assertSessionHasNoErrors();
+    expect(\App\Actions\GoodsIn\StockDelivery\ReadStockDeliveryInvoice::pivot($stockDelivery, $media)->exists())->toBeFalse();
 
     $number           = 'REF-'.Str::upper(Str::random(8));
     [$media, $review] = readServiceInvoiceDocument($this, $stockDelivery, $document($number, $shipment), $reading($number));

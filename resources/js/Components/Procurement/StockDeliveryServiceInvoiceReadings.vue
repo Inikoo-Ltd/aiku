@@ -18,6 +18,7 @@ import { library } from "@fortawesome/fontawesome-svg-core"
 import { faFileSearch, faCheck, faTimes, faRedo, faExclamationTriangle, faCheckCircle, faPaperclip, faPencil } from "@fal"
 import { faSpinnerThird } from "@fad"
 import Button from "@/Components/Elements/Buttons/Button.vue"
+import RemoveStockDeliveryAttachmentDialog from "@/Components/Procurement/RemoveStockDeliveryAttachmentDialog.vue"
 import StockDeliveryHandTypedCostWarning, { type HandTypedCost } from "@/Components/Procurement/StockDeliveryHandTypedCostWarning.vue"
 import { ctrans } from "@/Composables/useTrans"
 import { useLocaleStore } from "@/Stores/locale"
@@ -66,6 +67,7 @@ export interface ServiceInvoiceReading {
 	name: string
 	readRoute: routeType
 	applyRoute: routeType
+	removeRoute: routeType | null
 	reading: Reading | null
 }
 
@@ -91,6 +93,7 @@ const types = reactive<Record<string, (string | null)[]>>({})
 const checked = reactive<Record<string, boolean>>({})
 const dialog = ref(false)
 const confirmation = ref("")
+const fileToRemove = ref<{ name: string; removeRoute: routeType } | null>(null)
 
 const current = computed(() => props.readings.find((row) => row.media_id === open.value) ?? null)
 
@@ -194,8 +197,8 @@ const apply = (row: ServiceInvoiceReading) =>
 <template>
 	<div class="text-sm">
 		<ul v-if="pending.length" class="space-y-1">
-			<li v-for="row in pending" :key="row.media_id">
-				<button type="button" class="flex w-full items-center gap-2 rounded px-1 py-0.5 text-left hover:bg-gray-50" @click="openDialog(row)">
+			<li v-for="row in pending" :key="row.media_id" class="flex items-center gap-1">
+				<button type="button" class="flex min-w-0 flex-1 items-center gap-2 rounded px-1 py-0.5 text-left hover:bg-gray-50" @click="openDialog(row)">
 					<FontAwesomeIcon icon="fal fa-paperclip" class="text-gray-400" fixed-width aria-hidden="true" />
 					<span class="min-w-0 truncate text-gray-700">{{ row.name }}</span>
 					<span v-if="row.reading?.state === 'reading'" class="ml-auto flex shrink-0 items-center gap-1 text-gray-500">
@@ -204,6 +207,16 @@ const apply = (row: ServiceInvoiceReading) =>
 					<span v-else-if="row.reading?.state === 'read' && row.reading.problems?.length" class="ml-auto shrink-0 text-amber-700">{{ ctrans("Enter it by hand") }}</span>
 					<span v-else-if="row.reading?.state === 'read'" class="ml-auto shrink-0 text-amber-700">{{ ctrans("Read, review it to add it") }}</span>
 					<span v-else class="ml-auto shrink-0 text-red-600">{{ row.reading?.error ?? ctrans("Not read") }}</span>
+				</button>
+				<button
+					v-if="canEdit && row.removeRoute"
+					type="button"
+					class="shrink-0 px-1 text-gray-400 hover:text-red-500"
+					v-tooltip="ctrans('Remove this file')"
+					:aria-label="ctrans('Remove this file')"
+					@click="fileToRemove = { name: row.name, removeRoute: row.removeRoute }"
+				>
+					<FontAwesomeIcon icon="fal fa-times" fixed-width aria-hidden="true" />
 				</button>
 			</li>
 		</ul>
@@ -260,7 +273,14 @@ const apply = (row: ServiceInvoiceReading) =>
 						<FontAwesomeIcon icon="fal fa-exclamation-triangle" class="mt-0.5" fixed-width aria-hidden="true" />
 						<span>{{ problem }}</span>
 					</li>
-					<li class="text-gray-600">{{ ctrans("A reading that fails a check is never corrected here: add this invoice by hand with Add.") }}</li>
+					<li class="flex flex-wrap items-center gap-2 text-gray-600">
+						<span>{{ ctrans("A reading that fails a check is never corrected here: add this invoice by hand.") }}</span>
+						<Button v-if="canEdit" type="tertiary" size="xs" :label="ctrans('Type it by hand')" @click="typeByHand">
+							<template #icon>
+								<FontAwesomeIcon icon="fal fa-pencil" class="text-gray-500" fixed-width aria-hidden="true" />
+							</template>
+						</Button>
+					</li>
 				</ul>
 
 				<a :href="route('grp.media.download', { id: current.ulid })" class="inline-flex items-center gap-1 text-xs text-gray-500 hover:underline">
@@ -360,5 +380,7 @@ const apply = (row: ServiceInvoiceReading) =>
 				</div>
 			</div>
 		</Dialog>
+
+		<RemoveStockDeliveryAttachmentDialog v-model:file="fileToRemove" />
 	</div>
 </template>
