@@ -16,6 +16,7 @@ use App\Actions\Tasks\StoreStaffTask;
 use App\Actions\Tasks\UpdateStaffTask;
 use App\Enums\CRM\Livechat\ChatPriorityEnum;
 use App\Enums\Catalogue\Shop\ShopTypeEnum;
+use App\Enums\CRM\ShoppingAssistant\ShoppingAssistantMessageRoleEnum;
 use App\Enums\Dropshipping\CustomerSalesChannelStatusEnum;
 use App\Enums\Helpers\Ticket\TicketKindEnum;
 use App\Enums\Helpers\Ticket\TicketModuleEnum;
@@ -108,7 +109,7 @@ class StoreShoppingAssistantEngineerTicket
         $customer       = $conversation->customer;
         $isDropshipping = $customer->shop->type === ShopTypeEnum::DROPSHIPPING;
         $channels       = $isDropshipping ? $this->channels($conversation) : null;
-        $confidence     = $this->confidenceFault($questionInEnglish, $customerWords, $channels);
+        $confidence     = $this->confidenceFault($questionInEnglish, $customerWords, $this->previousReply($conversation), $channels);
 
         if ($confidence === null || $confidence < self::FAULT_CONFIDENCE) {
             return ['status' => 'not_a_fault', 'ticket' => null, 'confidence' => $confidence];
@@ -310,14 +311,24 @@ class StoreShoppingAssistantEngineerTicket
      * opposed to asking a question a person in our team can answer; null when it cannot be asked,
      * which leaves the customer with the offer of a person.
      */
-    private function confidenceFault(string $question, string $words, ?string $channels): ?float
+    private function confidenceFault(string $question, string $words, ?string $previousReply, ?string $channels): ?float
     {
         return AskJev::make()->noul(
-            array_filter(['question' => $question, 'customer_words' => $words, 'sales_channels' => $channels]),
-            'A customer of a wholesale and dropshipping supplier wrote this to the supplier\'s shopping assistant, which could not answer it. Does the customer report that something of the supplier\'s does not work as it should for them (a product upload or sync to their store or marketplace, stock, prices or photos sent to it, orders not arriving, tracking, the connection, an error on our website or in their account), so that engineers must look at it?',
+            array_filter(['assistant_reply_before' => $previousReply, 'question' => $question, 'customer_words' => $words, 'sales_channels' => $channels]),
+            'A customer of a wholesale and dropshipping supplier wrote this to the supplier\'s shopping assistant, which could not answer it. When assistant_reply_before is given, it is what the assistant told them just before, so read their words as a possible answer to it. Does the customer report that something of the supplier\'s does not work as it should for them (a product upload or sync to their store or marketplace, stock, prices or photos sent to it, orders not arriving, tracking, the connection, an error on our website or in their account), so that engineers must look at it?',
             'They report something of ours not working or showing wrong for them, which engineers must look into.',
             'It is a question a person in the supplier\'s team can answer: about products, prices, policy, samples, delivery, how to do something, or anything that is not a fault on the supplier\'s side.'
         );
+    }
+
+    private function previousReply(ShoppingAssistantConversation $conversation): ?string
+    {
+        $reply = $conversation->messages()
+            ->where('role', ShoppingAssistantMessageRoleEnum::ASSISTANT)
+            ->latest('id')
+            ->value('body');
+
+        return $reply === null ? null : mb_substr($reply, 0, 1500);
     }
 
     private function channels(ShoppingAssistantConversation $conversation): string

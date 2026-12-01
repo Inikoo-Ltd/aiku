@@ -13,12 +13,12 @@ import InputText from "primevue/inputtext"
 import ToggleSwitch from "primevue/toggleswitch"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { library } from "@fortawesome/fontawesome-svg-core"
-import { faCheck, faKey, faPlus, faTimes } from "@fal"
+import { faCheck, faKey, faPencil, faPlus, faTimes } from "@fal"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import { span } from "@/Components/Ai/ClaudeAccountUsage.vue"
 import { ctrans } from "@/Composables/useTrans"
 
-library.add(faCheck, faKey, faPlus, faTimes)
+library.add(faCheck, faKey, faPencil, faPlus, faTimes)
 
 export interface ClaudeRoutine {
     job: string
@@ -51,6 +51,7 @@ const accountName = (account: string) => account.split(" · ")[0]
 const ago = (iso: string) => ctrans("started :age ago", { age: span((Date.now() - Date.parse(iso)) / 1000) })
 const dotClass = (routine: ClaudeRoutine) => (!isUsed(routine) ? "bg-gray-300" : routine.is_stopped ? "bg-red-500" : routine.last_error ? "bg-amber-500" : "bg-green-500")
 
+const isEditing = ref(false)
 const saving = ref("")
 const switchVersion = ref(0)
 const switchError = ref<{ job: string; message: string } | null>(null)
@@ -110,7 +111,14 @@ const save = () => {
 
 <template>
     <div class="rounded-xl border border-gray-200 bg-white p-4 text-sm shadow-sm">
-        <div class="font-semibold text-gray-800">{{ ctrans("Claude jobs: which account runs them") }}</div>
+        <div class="flex items-start justify-between gap-3">
+            <div class="font-semibold text-gray-800">{{ ctrans("Claude jobs: which account runs them") }}</div>
+            <Button v-if="data.can_edit" type="tertiary" size="xs" :label="isEditing ? ctrans('Done') : ctrans('Edit')" :disabled="saving !== ''" @click="isEditing = !isEditing">
+                <template #icon>
+                    <FontAwesomeIcon :icon="isEditing ? 'fal fa-check' : 'fal fa-pencil'" :class="isEditing ? 'text-green-600' : 'text-gray-500'" fixed-width aria-hidden="true" />
+                </template>
+            </Button>
+        </div>
         <p class="mt-0.5 text-xs text-gray-500">{{ ctrans("aiku starts a job only when there is work for it. A job that is off on every account uses nothing. With two accounts on, they take turns.") }}</p>
 
         <div class="mt-3 overflow-x-auto">
@@ -124,7 +132,7 @@ const save = () => {
                 <tbody>
                     <tr v-for="(label, jobKey) in data.jobs" :key="jobKey" class="border-b border-gray-100 align-top last:border-0">
                         <td class="whitespace-nowrap py-2.5 pr-4">
-                            <Link :href="route('grp.ai.claude.jobs.show', { job: jobKey })" class="primaryLink">{{ label }}</Link>
+                            <Link :href="route('grp.ai.claude.jobs.show', { job: jobKey })" class="text-gray-800 hover:underline">{{ label }}</Link>
                             <div v-if="!isJobOn(jobKey)" class="text-xs text-gray-400">{{ ctrans("Not started by aiku") }}</div>
                             <div v-if="switchError?.job === jobKey" class="whitespace-normal text-xs text-red-600" role="alert">{{ switchError.message }}</div>
                         </td>
@@ -133,7 +141,7 @@ const save = () => {
                                 <template v-if="routine">
                                     <div class="flex items-center gap-2">
                                         <ToggleSwitch
-                                            v-if="data.can_edit"
+                                            v-if="isEditing"
                                             :key="switchVersion"
                                             :model-value="routine.is_on"
                                             :disabled="saving !== ''"
@@ -143,7 +151,7 @@ const save = () => {
                                         />
                                         <span v-else class="text-gray-700">{{ routine.is_on ? ctrans("On") : ctrans("Off") }}</span>
                                         <span class="h-2 w-2 rounded-full" :class="dotClass(routine)" aria-hidden="true" />
-                                        <button v-if="data.can_edit" type="button" class="text-gray-400 hover:text-gray-600" v-tooltip="ctrans('Change the routine or its key')" :aria-label="ctrans('Change the routine or its key')" @click="open(jobKey, name)">
+                                        <button v-if="isEditing" type="button" class="text-gray-400 hover:text-gray-600" v-tooltip="ctrans('Change the routine or its key')" :aria-label="ctrans('Change the routine or its key')" @click="open(jobKey, name)">
                                             <FontAwesomeIcon icon="fal fa-key" fixed-width aria-hidden="true" />
                                         </button>
                                     </div>
@@ -155,7 +163,7 @@ const save = () => {
                                         <span v-else>{{ ctrans("Never started") }}</span>
                                     </div>
                                     <template v-if="jobKey === 'normal' && !routine.is_on">
-                                        <label v-if="data.can_edit" class="mt-1.5 flex cursor-pointer items-center gap-1.5 text-xs text-gray-600" v-tooltip="ctrans('Joins on Mondays until 08:00 UTC for the weekend messages, only while Aura CS is on for another account')">
+                                        <label v-if="isEditing" class="mt-1.5 flex cursor-pointer items-center gap-1.5 text-xs text-gray-600" v-tooltip="ctrans('Joins on Mondays until 08:00 UTC for the weekend messages, only while Aura CS is on for another account')">
                                             <Checkbox
                                                 :key="switchVersion"
                                                 :model-value="routine.helps_on_mondays"
@@ -169,7 +177,7 @@ const save = () => {
                                         <div v-else-if="routine.helps_on_mondays" class="mt-1 text-xs text-gray-500">{{ ctrans("Helps on Mondays") }}</div>
                                     </template>
                                 </template>
-                                <Button v-else-if="data.can_edit" type="tertiary" size="xs" :label="ctrans('Set up')" @click="open(jobKey, name)">
+                                <Button v-else-if="isEditing" type="tertiary" size="xs" :label="ctrans('Set up')" @click="open(jobKey, name)">
                                     <template #icon>
                                         <FontAwesomeIcon icon="fal fa-plus" class="text-green-600" fixed-width aria-hidden="true" />
                                     </template>
@@ -187,7 +195,7 @@ const save = () => {
                 {{ data.jobs[routine.job] }}, {{ accountName(routine.account) }}: {{ routine.last_error }}
             </li>
         </ul>
-        <p v-if="data.can_edit" class="mt-3 border-t border-gray-100 pt-3 text-xs text-gray-500">
+        <p v-if="isEditing" class="mt-3 border-t border-gray-100 pt-3 text-xs text-gray-500">
             {{ ctrans("Before you switch a job on here, turn off its scheduled routines on claude.ai, or it runs twice. After an error that stopped it, switch it off and on again, or enter a new key.") }}
         </p>
 
