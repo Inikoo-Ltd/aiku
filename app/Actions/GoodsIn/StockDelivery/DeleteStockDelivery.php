@@ -134,6 +134,7 @@ class DeleteStockDelivery extends OrgAction
         return [
             'responsibility' => ['sometimes', 'nullable', 'string', 'max:255'],
             'reason'         => ['sometimes', 'nullable', 'string', 'max:1000'],
+            'from_agent'     => ['sometimes', 'boolean'],
         ];
     }
 
@@ -221,12 +222,16 @@ class DeleteStockDelivery extends OrgAction
 
     public function htmlResponse(?PurchaseOrder $purchaseOrder): RedirectResponse
     {
-        if ($this->agentOrganisation) {
-            return redirect()->route('grp.org.agent.stock_deliveries.index', ['organisation' => $this->agentOrganisation->slug]);
+        $isContainer       = self::isAgentDelivery($this->stockDelivery);
+        $agentOrganisation = $this->agentOrganisation
+            ?? ($isContainer && $this->get('from_agent') ? $this->stockDelivery->agent?->organisation : null);
+
+        if ($agentOrganisation) {
+            return redirect()->route('grp.org.agent.stock_deliveries.index', ['organisation' => $agentOrganisation->slug]);
         }
 
-        if (!$purchaseOrder) {
-            return redirect()->back();
+        if ($isContainer || !$purchaseOrder) {
+            return redirect()->route('grp.org.procurement.stock_deliveries.index', ['organisation' => $this->stockDelivery->organisation->slug]);
         }
 
         return redirect()->route('grp.org.procurement.purchase_orders.show', [

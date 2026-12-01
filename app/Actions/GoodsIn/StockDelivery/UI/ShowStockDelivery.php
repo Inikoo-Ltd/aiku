@@ -617,6 +617,7 @@ class ShowStockDelivery extends OrgAction
                 'name'       => 'grp.models.stock-delivery.delete',
                 'parameters' => [
                     'stockDelivery' => $stockDelivery->id,
+                    ...($this->viewedByAgent ? ['from_agent' => 1] : []),
                 ],
             ],
         ];
