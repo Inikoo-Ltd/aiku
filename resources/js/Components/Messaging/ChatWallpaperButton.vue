@@ -26,6 +26,7 @@ const props = defineProps<{
     isSet: boolean
     buttonClass?: string
     forName?: string | null
+    hideButton?: boolean
 }>()
 
 const title = computed(() => (props.forName ? ctrans("Wallpaper for :name", { name: props.forName }) : ctrans("Wallpaper for this chat")))
@@ -42,16 +43,18 @@ const keyOfColour = (hex: string | null | undefined) => catalogue.value?.colours
 const pattern = ref("none")
 const colour = ref("none")
 
-const open = (event: Event) => {
+const open = (event: Event, anchor?: HTMLElement) => {
     pattern.value = props.isSet ? props.wallpaper?.pattern ?? "none" : "none"
     colour.value = props.isSet ? keyOfColour(props.wallpaper?.colour) : "none"
     error.value = null
-    popover.value?.toggle(event)
+    popover.value?.toggle(event, anchor)
     if (hasNewSeason.value) {
         catalogue.value?.patterns.forEach((option) => (option.is_new = false))
         axios.post(route("grp.chat.staff.wallpaper.seen")).catch(() => { })
     }
 }
+
+defineExpose({ open, hasNewSeason, isAvailable: computed(() => !!catalogue.value) })
 
 const save = async (choice: { pattern: string; colour: string } | null) => {
     error.value = null
@@ -80,7 +83,7 @@ const useGeneral = async () => {
 <template>
     <span class="contents">
     <button
-        v-if="catalogue"
+        v-if="catalogue && !hideButton"
         type="button"
         v-tooltip="title"
         :aria-label="title"
