@@ -59,7 +59,7 @@ const { lastUpdate, isLive } = useLiveAiUsage(["totals", "features", "queryBuild
         </div>
 
         <AiModelSpend :models="models" class="max-w-4xl" />
-        <p class="text-xs text-gray-500">{{ ctrans("Spend includes what OpenAI charges on our own OpenAI key (BYOK).") }}</p>
+        <p class="text-xs text-gray-500">{{ ctrans("Spend includes what Anthropic and OpenAI charge on our own keys (BYOK).") }}</p>
 
         <Table :resource="features">
             <template #cell(label)="{ item }">

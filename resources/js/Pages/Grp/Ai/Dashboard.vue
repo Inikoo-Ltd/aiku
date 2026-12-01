@@ -27,7 +27,7 @@ library.add(faRobot, faExclamationTriangle)
 const layout = inject("layout", layoutStructure)
 const primaryColor = computed(() => layout.app.theme[4])
 
-const leftPct = (left: number, total: number) => total > 0 ? Math.min(100, Math.max(0, (left / total) * 100)) : 0
+const sharePct = (part: number, total: number) => total > 0 ? Math.min(100, Math.max(0, (part / total) * 100)) : 0
 
 const props = defineProps<{
     claudeUsage: Record<string, ClaudeUsage>
@@ -44,13 +44,31 @@ const props = defineProps<{
         low_credit_alert: number
         is_low: boolean
     } | null
+    paidBy: { anthropic_keys: number, other_keys: number, openrouter: number, unknown: number } | null
     totals: { today: number, week: number, month: number, year: number, calls_month: number, tokens_month: number }
     daily: { day: string, cost: number, calls: number }[]
     aura: AuraHighlights | null
     merlin: MerlinHighlights | null
 }>()
 
-const { lastUpdate, isLive } = useLiveAiUsage(["totals", "daily", "balance", "aura", "merlin"])
+const keyLimitUsed = computed(() => (props.balance?.key_limit ?? 0) - (props.balance?.key_limit_remaining ?? 0))
+const keyLimitUsedPct = computed(() => sharePct(keyLimitUsed.value, props.balance?.key_limit ?? 0))
+
+const paidByFigures = computed(() => {
+    const paidBy = props.paidBy
+
+    if (!paidBy) {
+        return []
+    }
+
+    return [
+        { label: ctrans("Real spending this month"), value: paidBy.openrouter + paidBy.other_keys, note: ctrans("OpenRouter credit :openrouter + our OpenAI and other keys :keys", { openrouter: usd(paidBy.openrouter), keys: usd(paidBy.other_keys) }) },
+        { label: ctrans("On our Anthropic keys (BYOK)"), value: paidBy.anthropic_keys, note: ctrans("Claude calls charged to our Anthropic accounts, not to OpenRouter") },
+        ...(paidBy.unknown > 0 ? [{ label: ctrans("Not recorded who paid"), value: paidBy.unknown, note: ctrans("Calls without this information, such as those from before it was saved") }] : []),
+    ]
+})
+
+const { lastUpdate, isLive } = useLiveAiUsage(["totals", "daily", "balance", "paidBy", "aura", "merlin"])
 </script>
 
 <template>
@@ -89,16 +107,16 @@ const { lastUpdate, isLive } = useLiveAiUsage(["totals", "daily", "balance", "au
                 </div>
                 <div class="rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
                     <div class="text-xs text-gray-500">{{ ctrans("OpenRouter credit") }}</div>
-                    <div class="mt-1 text-xl font-semibold tabular-nums text-gray-900">{{ usd(balance.credits_left) }} <span class="text-xs font-normal text-gray-500">/ {{ usd(balance.credits_total) }}</span></div>
+                    <div class="mt-1 text-xl font-semibold tabular-nums text-gray-900">{{ usd(balance.credits_left) }} <span class="text-xs font-normal text-gray-500">{{ ctrans("left of :total", { total: usd(balance.credits_total) }) }}</span></div>
                     <div class="mt-2 h-1.5 overflow-hidden rounded-full bg-gray-100">
-                        <div class="h-full rounded-full" :style="{ width: leftPct(balance.credits_left, balance.credits_total) + '%', backgroundColor: primaryColor }" />
+                        <div class="h-full rounded-full" :style="{ width: sharePct(balance.credits_left, balance.credits_total) + '%', backgroundColor: primaryColor }" />
                     </div>
                 </div>
                 <div v-if="balance.key_limit !== null" class="rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
                     <div class="text-xs text-gray-500">{{ ctrans("Key limit") }} <span v-if="balance.key_limit_reset">({{ balance.key_limit_reset }})</span></div>
-                    <div class="mt-1 text-xl font-semibold tabular-nums text-gray-900">{{ usd(balance.key_limit_remaining ?? 0) }} <span class="text-xs font-normal text-gray-500">/ {{ usd(balance.key_limit) }}</span></div>
+                    <div class="mt-1 text-xl font-semibold tabular-nums text-gray-900">{{ usd(keyLimitUsed) }} <span class="text-xs font-normal text-gray-500">/ {{ usd(balance.key_limit) }} · {{ ctrans(":percent% used", { percent: keyLimitUsedPct.toFixed(1) }) }}</span></div>
                     <div class="mt-2 h-1.5 overflow-hidden rounded-full bg-gray-100">
-                        <div class="h-full rounded-full" :style="{ width: leftPct(balance.key_limit_remaining ?? 0, balance.key_limit) + '%', backgroundColor: primaryColor }" />
+                        <div class="h-full rounded-full" :style="{ width: keyLimitUsedPct + '%', backgroundColor: primaryColor }" />
                     </div>
                 </div>
             </template>
@@ -107,7 +125,14 @@ const { lastUpdate, isLive } = useLiveAiUsage(["totals", "daily", "balance", "au
                 {{ ctrans("OpenRouter balance not available: the key is not set or OpenRouter did not answer.") }}
             </div>
         </div>
-        <p class="-mt-3 text-xs text-gray-500">{{ ctrans("Spend includes what OpenAI charges on our own OpenAI key (BYOK); the OpenRouter boxes only show OpenRouter credit.") }}</p>
+        <div v-if="paidByFigures.length" class="grid gap-4 sm:grid-cols-3">
+            <div v-for="figure in paidByFigures" :key="figure.label" class="rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
+                <div class="text-xs text-gray-500">{{ figure.label }}</div>
+                <div class="mt-1 text-xl font-semibold tabular-nums text-gray-900">{{ usd(figure.value) }}</div>
+                <div class="mt-1 text-xs text-gray-500">{{ figure.note }}</div>
+            </div>
+        </div>
+        <p class="-mt-3 text-xs text-gray-500">{{ ctrans("Spend includes what Anthropic and OpenAI charge on our own keys (BYOK).") }}</p>
 
         <AiHighlights v-if="aura" :aura="aura" :merlin="merlin" />
         <div v-else class="skeleton h-28 rounded-xl" />

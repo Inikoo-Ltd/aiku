@@ -410,7 +410,21 @@ it('records each ai call under its feature, rolls it into the ai time series and
     expect($usages)->toHaveCount(2)
         ->and($usages->pluck('feature')->unique()->all())->toBe(['DetectLanguageWithAI'])
         ->and($usages->first()->model)->toBe('openai/gpt-4o-mini')
-        ->and((float) $usages->first()->cost)->toBe(0.0021);
+        ->and((float) $usages->first()->cost)->toBe(0.0021)
+        ->and((float) $usages->first()->byok_cost)->toBe(0.002);
+
+    DB::table('ai_usages')->insert([
+        ['created_at' => now(), 'feature' => 'PaidByTest', 'provider' => 'openrouter', 'model' => 'anthropic/claude-opus-5.5', 'cost' => 3.1, 'byok_cost' => 3],
+        ['created_at' => now(), 'feature' => 'PaidByTest', 'provider' => 'openrouter', 'model' => 'anthropic/claude-opus-5.5', 'cost' => 2, 'byok_cost' => 0],
+        ['created_at' => now(), 'feature' => 'PaidByTest', 'provider' => 'openrouter', 'model' => 'anthropic/claude-opus-5.5', 'cost' => 5, 'byok_cost' => null],
+        ['created_at' => now()->startOfMonth()->subDay(), 'feature' => 'PaidByTest', 'provider' => 'openrouter', 'model' => 'anthropic/claude-opus-5.5', 'cost' => 100, 'byok_cost' => 100],
+    ]);
+    $paidBy = App\Actions\Helpers\AI\GetAiDashboardHighlights::make()->build(createGroup())['paid_by'];
+    DB::table('ai_usages')->where('feature', 'PaidByTest')->delete();
+    expect($paidBy['anthropic_keys'])->toEqualWithDelta(3, 0.000001)
+        ->and($paidBy['other_keys'])->toEqualWithDelta(0.004, 0.000001)
+        ->and($paidBy['openrouter'])->toEqualWithDelta(2.1002, 0.000001)
+        ->and($paidBy['unknown'])->toEqualWithDelta(5, 0.000001);
 
     Event::assertDispatched(App\Events\BroadcastAiUsageChanged::class, 2);
 
@@ -430,6 +444,7 @@ it('records each ai call under its feature, rolls it into the ai time series and
             ->component('Ai/Dashboard')
             ->where('balance.left', 9.5)
             ->where('balance.is_low', false)
+            ->has('paidBy.anthropic_keys')
             ->where('totals.calls_month', 2)
             ->where('totals.tokens_month', 102)
             ->has('daily', 1)

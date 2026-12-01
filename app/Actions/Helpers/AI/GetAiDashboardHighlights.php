@@ -36,7 +36,7 @@ class GetAiDashboardHighlights
     public const int MERLIN_CACHE_SECONDS = 3500;
 
     /**
-     * @return array{balance: array<string, mixed>|null, aura: array<string, mixed>, merlin: array<string, mixed>}|null
+     * @return array{balance: array<string, mixed>|null, paid_by: array<string, float>, aura: array<string, mixed>, merlin: array<string, mixed>}|null
      */
     public function handle(Group $group): ?array
     {
@@ -55,15 +55,34 @@ class GetAiDashboardHighlights
     }
 
     /**
-     * @return array{balance: array<string, mixed>|null, aura: array<string, mixed>, merlin: array<string, mixed>}
+     * @return array{balance: array<string, mixed>|null, paid_by: array<string, float>, aura: array<string, mixed>, merlin: array<string, mixed>}
      */
     public function build(Group $group): array
     {
         return [
             'balance' => GetOpenRouterBalance::run(),
+            'paid_by' => $this->paidBy(),
             'aura'    => $this->aura($group),
             'merlin'  => Cache::remember(self::cacheKey($group).':merlin', self::MERLIN_CACHE_SECONDS, fn () => $this->merlin($group)),
         ];
+    }
+
+    /**
+     * Who pays for this month's calls. Calls without byok_cost do not say which key paid, so they stay apart.
+     *
+     * @return array{anthropic_keys: float, other_keys: float, openrouter: float, unknown: float}
+     */
+    private function paidBy(): array
+    {
+        $paidBy = DB::table('ai_usages')
+            ->where('created_at', '>=', now()->startOfMonth())
+            ->selectRaw("coalesce(sum(byok_cost) filter (where model like 'anthropic/%'), 0) as anthropic_keys")
+            ->selectRaw("coalesce(sum(byok_cost) filter (where model is null or model not like 'anthropic/%'), 0) as other_keys")
+            ->selectRaw('coalesce(sum(cost - byok_cost), 0) as openrouter')
+            ->selectRaw('coalesce(sum(cost) filter (where byok_cost is null), 0) as unknown')
+            ->first();
+
+        return array_map('floatval', (array) $paidBy);
     }
 
     /**
