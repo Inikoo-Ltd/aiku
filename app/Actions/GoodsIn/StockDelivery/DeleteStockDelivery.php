@@ -7,6 +7,7 @@ use App\Actions\OrgAction;
 use App\Actions\Procurement\PurchaseOrder\Hydrators\PurchaseOrderHydrateDeliveryState;
 use App\Enums\GoodsIn\StockDelivery\StockDeliveryStateEnum;
 use App\Enums\SupplyChain\AgentPayment\AgentPaymentTypeEnum;
+use App\Enums\SupplyChain\StockDeliveryInvoice\StockDeliveryInvoiceSourceEnum;
 use App\Models\GoodsIn\StockDelivery;
 use App\Models\SupplyChain\AgentPayment;
 use App\Models\SysAdmin\Organisation;
@@ -70,6 +71,13 @@ class DeleteStockDelivery extends OrgAction
     {
         if (!in_array($stockDelivery->state, self::AGENT_DELIVERABLE_STATES, true) || $stockDelivery->items()->where('unit_quantity_placed', '>', 0)->exists()) {
             return __(':reference is already received, unreceive it before deleting it', ['reference' => $stockDelivery->reference]);
+        }
+
+        $agentInvoice = $stockDelivery->state === StockDeliveryStateEnum::IN_PROCESS
+            ? $stockDelivery->agentInvoice()->where('source', StockDeliveryInvoiceSourceEnum::AGENT)->first()
+            : null;
+        if ($agentInvoice) {
+            return __(':reference has the invoice :invoice, the agent has to delete the invoice first', ['reference' => $stockDelivery->reference, 'invoice' => $agentInvoice->reference]);
         }
 
         return self::recordsRefusal($stockDelivery);

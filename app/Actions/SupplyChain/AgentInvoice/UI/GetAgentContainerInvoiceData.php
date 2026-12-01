@@ -9,10 +9,12 @@
 namespace App\Actions\SupplyChain\AgentInvoice\UI;
 
 use App\Actions\SupplyChain\AgentInvoice\ApproveAgentInvoiceCharges;
+use App\Actions\SupplyChain\AgentInvoice\DeleteAgentInvoice;
 use App\Actions\SupplyChain\AgentInvoice\StoreAgentInvoice;
 use App\Actions\SupplyChain\AgentInvoice\SyncAgentInvoiceChargesFromLedger;
 use App\Actions\SupplyChain\AgentPayment\DeleteAgentPayment;
 use App\Actions\SupplyChain\AgentPayment\StoreAgentPayment;
+use App\Enums\GoodsIn\StockDelivery\StockDeliveryStateEnum;
 use App\Enums\Procurement\PurchaseOrder\PurchaseOrderPaymentMethodEnum;
 use App\Enums\SupplyChain\AgentPayment\AgentPaymentTypeEnum;
 use App\Models\GoodsIn\StockDelivery;
@@ -58,6 +60,7 @@ class GetAgentContainerInvoiceData
                 'name'       => 'grp.org.agent.agent_invoices.store',
                 'parameters' => [$organisation->slug, $stockDelivery->slug],
             ],
+            'delete_invoice'       => $this->deleteInvoice($organisation, $stockDelivery, $invoice),
             'charge_form'          => $this->chargeForm($organisation, $stockDelivery, $invoice),
             'ledger_route'         => $organisation->agent ? [
                 'name'       => 'grp.org.agent.accounting.ledger.index',
@@ -86,6 +89,21 @@ class GetAgentContainerInvoiceData
                 ->filter(fn (AgentPaymentTypeEnum $type) => $type->isCharge() && $type !== AgentPaymentTypeEnum::AGENT_FEE)
                 ->map(fn (AgentPaymentTypeEnum $type) => ['value' => $type->value, 'label' => AgentPaymentTypeEnum::labels()[$type->value], 'needs_receipt' => $type->needsReceipt()])
                 ->values()->all(),
+        ];
+    }
+
+    /**
+     * @return array{route: array{name: string, parameters: array<int, int|string>}, disabled_reason: ?string}|null
+     */
+    private function deleteInvoice(Organisation $organisation, StockDelivery $stockDelivery, ?AgentInvoice $invoice): ?array
+    {
+        if (!$invoice || $stockDelivery->state !== StockDeliveryStateEnum::IN_PROCESS || !request()->user()?->authTo("procurement.{$organisation->id}.edit")) {
+            return null;
+        }
+
+        return [
+            'route'           => ['name' => 'grp.org.agent.agent_invoices.delete', 'parameters' => [$organisation->slug, $invoice->id]],
+            'disabled_reason' => DeleteAgentInvoice::refusal($invoice),
         ];
     }
 
