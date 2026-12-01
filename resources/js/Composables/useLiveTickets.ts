@@ -5,7 +5,8 @@
  */
 
 import { onMounted, onBeforeUnmount, watch, type Ref } from "vue"
-import { usePage, router } from "@inertiajs/vue3"
+import { router } from "@inertiajs/vue3"
+import { useLayoutStore } from "@/Stores/layout"
 
 interface TicketChangedEvent {
     id: number
@@ -16,7 +17,7 @@ let restoredFromHistory = false
 globalThis.window?.addEventListener("popstate", () => (restoredFromHistory = true))
 
 export const useLiveTickets = (only: string[], reference?: string, paused?: Ref<boolean>, ticketId?: number, skip?: (event: TicketChangedEvent) => boolean) => {
-    const groupId = (usePage().props.layout as any)?.group?.id
+    const groupId = (useLayoutStore() as any).group?.id
     const channelName = ticketId ? `grp.ticket.${ticketId}` : `grp.${groupId}.general`
     const eventName = ticketId ? ".ticket-updated" : ".ticket-changed"
     const canListen = Boolean(ticketId || groupId)
