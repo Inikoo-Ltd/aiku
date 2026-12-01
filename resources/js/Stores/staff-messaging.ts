@@ -90,6 +90,8 @@ export interface StaffConversation {
     ulid: string
     type: "dm" | "group"
     name: string | null
+    purpose?: string | null
+    is_open?: boolean
     participants: StaffParticipant[]
     last_message_at: string | null
     last_message: string | null
@@ -262,6 +264,15 @@ export const useStaffMessaging = defineStore("staff-messaging", {
                 const messages = this.messagesByUlid[ulid]
                 if (messages?.length) writeCachedChat(userId, ulid, messages)
             }, CACHE_WRITE_DELAY_MS))
+        },
+
+        keepConversation(conversation: StaffConversation) {
+            const existingIndex = this.conversations.findIndex((c) => c.ulid === conversation.ulid)
+            if (existingIndex === -1) {
+                this.conversations.unshift(conversation)
+            } else {
+                this.conversations[existingIndex] = conversation
+            }
         },
 
         async openWithUser(userId: number, { openWindow = true, forCall = false }: { openWindow?: boolean; forCall?: boolean } = {}): Promise<StaffConversation | null> {

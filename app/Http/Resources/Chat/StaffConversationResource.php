@@ -146,6 +146,8 @@ class StaffConversationResource extends JsonResource
             'ulid'            => $this->ulid,
             'type'            => $this->type,
             'name'            => $this->name,
+            'purpose'         => $this->purpose,
+            'is_open'         => (bool) $this->is_open,
             'context_type'    => $this->context_type,
             'context_id'      => $this->context_id,
             'context_label'   => $this->context?->reference ?? $this->name,

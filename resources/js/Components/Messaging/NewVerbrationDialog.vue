@@ -11,25 +11,36 @@ import Dialog from "primevue/dialog"
 import InputText from "primevue/inputtext"
 import AutoComplete from "primevue/autocomplete"
 import Button from "@/Components/Elements/Buttons/Button.vue"
+import SegmentedToggle from "@/Components/Utils/SegmentedToggle.vue"
 import { ctrans } from "@/Composables/useTrans"
-import type { StaffCoworker } from "@/Stores/staff-messaging"
+import type { StaffConversation, StaffCoworker } from "@/Stores/staff-messaging"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { faTimes, faCheck } from "@fal"
 
+const props = defineProps<{ slack?: boolean }>()
 const visible = defineModel<boolean>("visible", { default: false })
-const emit = defineEmits<{ created: [url: string] }>()
+const emit = defineEmits<{ created: [url: string]; conversation: [conversation: StaffConversation] }>()
 
 const name = ref("")
+const purpose = ref("")
+const access = ref<"invite" | "open">("invite")
+const accessOptions = [
+    { label: ctrans("Invite only"), value: "invite" as const },
+    { label: ctrans("Open to everyone"), value: "open" as const },
+]
+const inSlack = computed(() => !!props.slack && access.value === "invite")
 const people = ref<StaffCoworker[]>([])
 const suggestions = ref<StaffCoworker[]>([])
 const error = ref<string | null>(null)
 const isSaving = ref(false)
 
-const canSubmit = computed(() => name.value.trim().length > 0 && people.value.length > 0 && !isSaving.value)
+const canSubmit = computed(() => name.value.trim().length > 0 && (access.value === "open" || people.value.length > 0) && !isSaving.value)
 
 watch(visible, (open) => {
     if (open) {
         name.value = ""
+        purpose.value = ""
+        access.value = "invite"
         people.value = []
         error.value = null
     }
@@ -46,12 +57,19 @@ const submit = async () => {
     isSaving.value = true
     error.value = null
     try {
-        const { data } = await axios.post(route("grp.chat.staff.groups.slack.store"), { name: name.value.trim(), user_ids: people.value.map((person) => person.id) })
+        const userIds = people.value.map((person) => person.id)
+        if (inSlack.value) {
+            const { data } = await axios.post(route("grp.chat.staff.groups.slack.store"), { name: name.value.trim(), user_ids: userIds })
+            visible.value = false
+            emit("created", data.url)
+            return
+        }
+        const { data } = await axios.post(route("grp.chat.staff.conversations.store"), { name: name.value.trim(), purpose: purpose.value.trim() || null, is_open: access.value === "open", user_ids: userIds })
         visible.value = false
-        emit("created", data.url)
+        emit("conversation", data.data)
     } catch (exception: any) {
         const errors = exception?.response?.data?.errors
-        error.value = (errors && (errors.name?.[0] ?? errors.user_ids?.[0])) ?? exception?.response?.data?.message ?? ctrans("The Verbation could not be created. Try again.")
+        error.value = (errors && (errors.name?.[0] ?? errors.user_ids?.[0] ?? errors.is_open?.[0])) ?? exception?.response?.data?.message ?? ctrans("The Verbation could not be created. Try again.")
     } finally {
         isSaving.value = false
     }
@@ -59,15 +77,26 @@ const submit = async () => {
 </script>
 
 <template>
-    <Dialog v-model:visible="visible" modal :header="ctrans('New private V·Desk')" :style="{ width: '28rem', maxWidth: 'calc(100vw - 2rem)' }" :draggable="false">
+    <Dialog v-model:visible="visible" modal :header="ctrans('New V·Desk')" :style="{ width: '28rem', maxWidth: 'calc(100vw - 2rem)' }" :draggable="false">
         <div class="space-y-4 text-sm">
-            <p class="text-gray-500">{{ ctrans("A Slack private channel, created as you: only the people you invite can see it, in Slack and in Verba.") }}</p>
+            <SegmentedToggle v-model="access" :options="accessOptions" :aria-label="ctrans('Who can join')" />
+            <p class="text-gray-500">
+                {{ access === "open"
+                    ? ctrans("Anyone in aiku can find it and join. It lives only in Verba.")
+                    : inSlack
+                        ? ctrans("A Slack private channel, created as you: only the people you invite can see it, in Slack and in Verba.")
+                        : ctrans("Only the people you invite can see it. It lives only in Verba.") }}
+            </p>
             <label class="block space-y-1">
                 <span class="font-medium text-gray-700">{{ ctrans("Name") }} <span class="text-red-500">*</span></span>
                 <InputText v-model="name" class="w-full" maxlength="80" :placeholder="ctrans('e.g. buying-team')" autofocus @keydown.enter="submit" />
             </label>
+            <label v-if="!inSlack" class="block space-y-1">
+                <span class="font-medium text-gray-700">{{ ctrans("Purpose") }}</span>
+                <InputText v-model="purpose" class="w-full" maxlength="500" :placeholder="ctrans('What is it for?')" />
+            </label>
             <label class="block space-y-1">
-                <span class="font-medium text-gray-700">{{ ctrans("People") }} <span class="text-red-500">*</span></span>
+                <span class="font-medium text-gray-700">{{ ctrans("People") }} <span v-if="access === 'invite'" class="text-red-500">*</span></span>
                 <AutoComplete
                     v-model="people"
                     multiple

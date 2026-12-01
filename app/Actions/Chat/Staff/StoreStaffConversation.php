@@ -35,7 +35,7 @@ class StoreStaffConversation
     public const int SLACK_OPENS_PER_MINUTE = 20;
 
     /**
-     * @param array{user_ids: int[], name?: string, context_type?: string, context_id?: int} $modelData
+     * @param array{user_ids: int[], name?: string, purpose?: string, is_open?: bool, context_type?: string, context_id?: int} $modelData
      */
     public function handle(User $creator, array $modelData): StaffConversation
     {
@@ -54,6 +54,8 @@ class StoreStaffConversation
                     'group_id'           => $creator->group_id,
                     'type'               => $isDm ? 'dm' : 'group',
                     'name'               => $modelData['name'] ?? null,
+                    'purpose'            => $modelData['purpose'] ?? null,
+                    'is_open'            => !$isDm && empty($modelData['context_type']) && filled($modelData['name'] ?? null) && ($modelData['is_open'] ?? false),
                     'dm_key'             => $dmKey,
                     'context_type'       => $modelData['context_type'] ?? null,
                     'context_id'         => $modelData['context_id'] ?? null,
@@ -148,13 +150,22 @@ class StoreStaffConversation
     public function rules(): array
     {
         return [
-            'user_ids'     => ['required', 'array', 'min:1', function (string $attribute, mixed $value, \Closure $fail): void {
+            'user_ids'     => [request()->boolean('is_open') ? 'present' : 'required', 'array', function (string $attribute, mixed $value, \Closure $fail): void {
+                if (request()->boolean('is_open')) {
+                    return;
+                }
                 if (collect($value)->map(fn ($userId) => (int) $userId)->reject(fn (int $userId) => $userId === request()->user()->id)->isEmpty()) {
                     $fail(__('You cannot start a conversation with only yourself.'));
                 }
             }],
             'user_ids.*'   => ['integer', Rule::exists('users', 'id')->where('group_id', request()->user()->group_id)],
-            'name'         => ['sometimes', 'nullable', 'string', 'max:255'],
+            'name'         => ['required_if_accepted:is_open', 'nullable', 'string', 'max:255'],
+            'purpose'      => ['sometimes', 'nullable', 'string', 'max:500'],
+            'is_open'      => ['sometimes', 'boolean', function (string $attribute, mixed $value, \Closure $fail): void {
+                if ($value && !StaffConversation::mayJoinOpenChannels(request()->user())) {
+                    $fail(__('You cannot create an open channel.'));
+                }
+            }],
             'prefer_slack' => ['sometimes', 'boolean'],
         ];
     }

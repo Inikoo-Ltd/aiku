@@ -2376,6 +2376,40 @@ test('a named group is a Verbration: it is never merged into the DM with the sam
     actingAs($this->user)->get(route('grp.chat.staff.groups.show', $dm->ulid))->assertRedirect(route('grp.chat.staff.show', $dm->ulid));
 });
 
+test('an open V·Desk lives only in aiku: anyone can find and join it, its messages stay members-only until they join, and an invite-only one is never listed, INI-466', function () {
+    Event::fake([\App\Events\StaffMessageSent::class]);
+    $colleague = User::factory()->create(['group_id' => $this->user->group_id, 'language_id' => $this->user->language_id, 'status' => true]);
+    $invited   = User::factory()->create(['group_id' => $this->user->group_id, 'language_id' => $this->user->language_id, 'status' => true]);
+
+    $open = \App\Models\Chat\StaffConversation::where('ulid', actingAs($this->user)->postJson(route('grp.chat.staff.conversations.store'), ['user_ids' => [], 'name' => 'Warehouse news', 'purpose' => 'Updates for the floor', 'is_open' => true])->assertSuccessful()->json('data.ulid'))->firstOrFail();
+    $closed = \App\Models\Chat\StaffConversation::where('ulid', actingAs($this->user)->postJson(route('grp.chat.staff.conversations.store'), ['user_ids' => [$invited->id], 'name' => 'Buyers only'])->assertSuccessful()->json('data.ulid'))->firstOrFail();
+    $empty = \App\Models\Chat\StaffConversation::where('ulid', actingAs($this->user)->postJson(route('grp.chat.staff.conversations.store'), ['user_ids' => [], 'name' => 'Quiet room', 'is_open' => true])->json('data.ulid'))->firstOrFail();
+    actingAs($colleague)->postJson(route('grp.chat.staff.conversations.join', $empty->ulid))->assertSuccessful();
+    expect(\App\Actions\Chat\Staff\Json\GetStaffConversations::make()->handle($colleague)->pluck('ulid')->all())->toContain($empty->ulid);
+
+    \App\Actions\Chat\Staff\SendStaffMessage::run($open, $this->user, ['body' => 'Dock 3 is closed this afternoon']);
+
+    expect($open->is_open)->toBeTrue()
+        ->and($open->purpose)->toBe('Updates for the floor')
+        ->and($open->isVerbration())->toBeTrue()
+        ->and($closed->is_open)->toBeFalse();
+
+    $listed = actingAs($colleague)->getJson(route('grp.chat.staff.open_channels.index'))->assertOk()->json('data');
+    expect(collect($listed)->pluck('ulid')->all())->toContain($open->ulid)->not->toContain($closed->ulid)
+        ->and(collect($listed)->firstWhere('ulid', $open->ulid))->toBe(['ulid' => $open->ulid, 'name' => 'Warehouse news', 'purpose' => 'Updates for the floor', 'member_count' => 1]);
+
+    actingAs($colleague)->getJson(route('grp.chat.staff.conversations.messages.index', $open->ulid))->assertForbidden();
+    actingAs($colleague)->postJson(route('grp.chat.staff.conversations.join', $closed->ulid))->assertForbidden();
+
+    actingAs($colleague)->postJson(route('grp.chat.staff.conversations.join', $open->ulid))->assertSuccessful();
+    expect($open->isActiveParticipant($colleague))->toBeTrue()
+        ->and(collect(actingAs($colleague)->getJson(route('grp.chat.staff.open_channels.index'))->json('data'))->pluck('ulid')->all())->not->toContain($open->ulid);
+    actingAs($colleague)->getJson(route('grp.chat.staff.conversations.messages.index', $open->ulid))->assertOk()->assertSee('Dock 3 is closed this afternoon');
+
+    actingAs($this->user)->postJson(route('grp.chat.staff.conversations.store'), ['user_ids' => [], 'is_open' => true])->assertJsonValidationErrors('name');
+    actingAs($this->user)->postJson(route('grp.chat.staff.conversations.store'), ['user_ids' => [], 'name' => 'Solo'])->assertJsonValidationErrors('user_ids');
+});
+
 test('Verba Home: Jev picks the news, Haiku writes it within seconds as a quick story, the 30-minute editor gets only what Jev passed and rewrites or drops quick stories; DMs never go to the AI and a story is shown only to members, INI-570', function () {
     Event::fake([\App\Events\StaffMessageSent::class]);
     Config::set('services.openrouter.api_key', 'test-key');

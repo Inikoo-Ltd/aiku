@@ -38,7 +38,7 @@ import { isVerbaPhoneSearchOpen } from "@/Composables/useVerbaPhone"
 import { useVerbaJoin } from "@/Composables/useVerbaJoin"
 import SegmentedToggle from "@/Components/Utils/SegmentedToggle.vue"
 import SlackPrivateConsentDialog from "@/Components/Forms/Fields/SlackPrivateConsentDialog.vue"
-import { useStaffMessaging, type StaffCoworker } from "@/Stores/staff-messaging"
+import { useStaffMessaging, type StaffConversation, type StaffCoworker } from "@/Stores/staff-messaging"
 import { useLayoutStore } from "@/Stores/layout"
 import { deskShortcutList, isMac, useDeskShortcuts } from "@/Composables/useDeskShortcuts"
 import SlackChannelStream, { type SlackChannelHeader, type SlackStreamMessage } from "@/Components/Messaging/Slack/SlackChannelStream.vue"
@@ -120,6 +120,36 @@ const askToJoin = (channel: SlackListedChannel) => {
         onError: () => { joinError.value = ctrans("Could not send the request. Try again.") },
         onFinish: () => { askingToJoin.value = null },
     })
+}
+interface OpenChannel {
+    ulid: string
+    name: string
+    purpose: string | null
+    member_count: number
+}
+const openChannels = ref<OpenChannel[]>([])
+const joiningUlid = ref<string | null>(null)
+const openChannelError = ref<string | null>(null)
+const loadOpenChannels = async () => {
+    try {
+        const { data } = await axios.get(route("grp.chat.staff.open_channels.index"))
+        openChannels.value = data.data
+    } catch {
+        openChannels.value = []
+    }
+}
+const joinOpenChannel = async (channel: OpenChannel) => {
+    joiningUlid.value = channel.ulid
+    openChannelError.value = null
+    try {
+        const { data } = await axios.post(route("grp.chat.staff.conversations.join", channel.ulid))
+        openChannels.value = openChannels.value.filter((open) => open.ulid !== channel.ulid)
+        openNewConversation(data.data)
+    } catch {
+        openChannelError.value = ctrans("Could not join. Try again.")
+    } finally {
+        joiningUlid.value = null
+    }
 }
 const privateChannels = computed(() => [...knownPrivateChannels.value].sort((a, b) => (a.name ?? "").localeCompare(b.name ?? "")))
 const isPrivateChannel = (channelId: number) => knownPrivateChannels.value.some((channel) => channel.id === channelId)
@@ -442,6 +472,13 @@ const deskKindOptions = computed(() => [
 ])
 const isDesks = computed(() => isChannelsTab.value && deskKind.value !== "private")
 const isGroups = computed(() => isChannelsTab.value && deskKind.value !== "public")
+watch(isGroups, (groups) => {
+    if (groups) loadOpenChannels()
+}, { immediate: true })
+const openNewConversation = (conversation: StaffConversation) => {
+    store.keepConversation(conversation)
+    selectConversation(conversation.ulid)
+}
 watch([() => (showSlackChannel.value ? props.slack_channel?.id : null), selectedUlid, () => store.conversations.length], () => {
     if (!isChannelsTab.value || deskKind.value === "all") return
     const channel = showSlackChannel.value ? props.slack_channel : null
@@ -767,6 +804,15 @@ onUnmounted(() => {
                             </div>
                             <p v-if="joinError" class="px-4 py-1 text-xs text-red-300" role="alert">{{ joinError }}</p>
                         </template>
+                        <template v-if="isGroups && openChannels.length && !filterText && !isPrivateFolded">
+                            <p class="px-4 pb-1 pt-3 text-xs opacity-70">{{ ctrans("Open V·Desks you can join") }}</p>
+                            <div v-for="channel in openChannels" :key="'open-' + channel.ulid" class="mx-2 flex h-7 items-center gap-x-2 rounded-md px-4 text-[13px] opacity-80">
+                                <FontAwesomeIcon icon="fal fa-hashtag" class="shrink-0 text-[13px]" fixed-width aria-hidden="true" />
+                                <span class="min-w-0 flex-1 truncate" v-tooltip="channel.purpose || ctrans(':count members', { count: String(channel.member_count) })">{{ channel.name }}</span>
+                                <button type="button" class="shrink-0 rounded px-1.5 text-xs underline hover:bg-[var(--desk-hover)] disabled:opacity-50" :disabled="joiningUlid === channel.ulid" @click="joinOpenChannel(channel)">{{ ctrans("Join") }}</button>
+                            </div>
+                            <p v-if="openChannelError" class="px-4 py-1 text-xs text-red-300" role="alert">{{ openChannelError }}</p>
+                        </template>
                         <button
                             v-if="!filterText && !isGroups && knownAikuUserId"
                             type="button"
@@ -781,7 +827,7 @@ onUnmounted(() => {
                             class="mx-2 flex h-7 w-[calc(100%-1rem)] items-center gap-x-2 rounded-md px-4 text-left hover:bg-[var(--desk-hover)]"
                             @click="isGroups ? (isNewVerbrationOpen = true) : (isJumpOpen = true)">
                             <span class="flex h-5 w-5 shrink-0 items-center justify-center rounded bg-[var(--desk-chip)] text-sm">+</span>
-                            <span class="truncate">{{ isGroups ? ctrans("New private V·Desk") : ctrans("Add coworkers") }}</span>
+                            <span class="truncate">{{ isGroups ? ctrans("New V·Desk") : ctrans("Add coworkers") }}</span>
                         </button>
                     </section>
 
@@ -1046,7 +1092,7 @@ onUnmounted(() => {
             :terms-version="slack_private_opt_in.terms_version"
             :start-route="slack_private_opt_in.start_route"
             :unavailable-reason="slack_private_opt_in.unavailable_reason" />
-        <NewVerbrationDialog v-model:visible="isNewVerbrationOpen" @created="(url) => router.visit(url)" />
+        <NewVerbrationDialog v-model:visible="isNewVerbrationOpen" :slack="hasSlack" @created="(url) => router.visit(url)" @conversation="openNewConversation" />
         <SlackChannelDirectoryDialog :visible="directoryMode !== null" :start-creating="directoryMode === 'create'" @update:visible="(open) => !open && (directoryMode = null)" @created="(url) => router.visit(url)" @joined="router.reload({ only: ['slack_channel'] })" />
         <StaffProfileCard />
 
