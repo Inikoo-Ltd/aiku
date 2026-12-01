@@ -44,7 +44,16 @@ const isAikuInFront = async () => {
     return windowClients.some((client) => client.focused)
 }
 
+const showUnreadOnIcon = (count) => {
+    const change = count > 0 ? self.navigator.setAppBadge?.(count) : self.navigator.clearAppBadge?.()
+
+    return Promise.resolve(change).catch(() => null)
+}
+
 const showPush = async (data) => {
+    if (Number.isInteger(data.unread)) {
+        await showUnreadOnIcon(data.unread)
+    }
     if (data.skip_in_front && !isWebKit && await isAikuInFront()) {
         return
     }

@@ -8,6 +8,7 @@
 
 namespace App\Actions\SysAdmin\User\UI;
 
+use App\Actions\Chat\Staff\PushStaffMessage;
 use App\Actions\Chat\Staff\StaffChatWallpaper;
 use App\Actions\Chat\Staff\Slack\Write\SlackWriteAccess;
 use App\Actions\Chat\ChatSession\GetChatLanguagesRead;
@@ -72,6 +73,7 @@ class GetLoggedUser
                 'staff_status' => Arr::get($user->settings, 'staff_status'),
                 'alert_sounds' => Arr::get($user->settings, 'alert_sounds'),
                 'alert_events' => Arr::get($user->settings, 'alert_events'),
+                'chat_push' => PushStaffMessage::choicesOf($user),
                 'alert_preview_seconds' => Arr::get($user->settings, 'alert_preview_seconds'),
                 'rail_hidden_badges' => Arr::get($user->settings, 'rail_hidden_badges') ?? [],
                 'sales_quarters' => (int) Arr::get($user->settings, 'sales_quarters', 5),

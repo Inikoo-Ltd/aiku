@@ -41,6 +41,7 @@ import { useColorTheme } from "@/Composables/useStockList"
 import { computed } from "vue"
 import { useAppAccentVariables } from "@/Composables/useAppAccent"
 import VerbaBottomNav from "@/Layouts/Grp/VerbaBottomNav.vue"
+import { useVerbaApp } from "@/Composables/useVerbaApp"
 import { useVerbaPhone } from "@/Composables/useVerbaPhone"
 import AlertToast from "@/Components/Utils/AlertToast.vue"
 import GuruFarewellDialog from "@/Components/Utils/GuruFarewellDialog.vue"
@@ -91,6 +92,7 @@ watch(verbaFoldsBars, foldBarsForVerba)
 const isEmbedded = window.self !== window.top
 useVerbaPhone(isVerbaRoute)
 useVerbaFull(isVerbaRoute)
+if (!isEmbedded) useVerbaApp(isVerbaRoute, () => useStaffMessaging().fetched ? useStaffMessaging().totalUnread : null)
 if (!isEmbedded) useVerbaActivity(isVerbaRoute)
 const sidebarOpen = ref(false)
 useAppAccentVariables(() => layout.app?.theme)

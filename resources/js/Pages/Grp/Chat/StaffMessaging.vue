@@ -19,6 +19,7 @@ import { faChevronLeft } from "@far"
 import { faStar as faStarSolid } from "@fas"
 import { faSlack } from "@fortawesome/free-brands-svg-icons"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
+import VerbaInstallPrompt from "@/Components/Messaging/VerbaInstallPrompt.vue"
 import VerbaActivityList from "@/Components/Messaging/VerbaActivityList.vue"
 import { isVerbaActivityOpen } from "@/Composables/useVerbaActivity"
 import MessagingConversation from "@/Components/Messaging/MessagingConversation.vue"
@@ -622,6 +623,8 @@ onUnmounted(() => {
                 </div>
 
                 <div class="min-h-0 flex-1 overflow-y-auto py-2 max-md:pt-1">
+                    <VerbaInstallPrompt v-if="!filterText" />
+
                     <div v-if="isDesks && hasSlack && !filterText" class="mb-2 max-md:mb-0">
                         <button type="button" class="mx-2 flex h-7 w-[calc(100%-1rem)] items-center gap-x-2 rounded-md px-4 text-left hover:bg-[var(--desk-hover)]" @click="directoryMode = 'create'">
                             <span class="flex h-5 w-5 shrink-0 items-center justify-center rounded bg-[var(--desk-chip)] text-sm">+</span>

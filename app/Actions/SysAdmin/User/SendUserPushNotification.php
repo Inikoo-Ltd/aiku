@@ -21,7 +21,7 @@ class SendUserPushNotification
     public string $jobQueue = 'default';
 
     /**
-     * @param array{title: string, body: string, url: string, tag?: string, skip_in_front?: bool} $payload
+     * @param array{title: string, body: string, url: string, tag?: string, skip_in_front?: bool, unread?: int} $payload
      */
     public function handle(User $user, array $payload): int
     {

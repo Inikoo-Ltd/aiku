@@ -27,6 +27,7 @@ import ChatTheme from '@/Components/Forms/Fields/ChatTheme.vue'
 import ChatWallpaper from '@/Components/Forms/Fields/ChatWallpaper.vue'
 import AlertSounds from '@/Components/Forms/Fields/AlertSounds.vue'
 import AlertEvents from '@/Components/Forms/Fields/AlertEvents.vue'
+import ChatPush from '@/Components/Forms/Fields/ChatPush.vue'
 import OrgThemes from '@/Components/Forms/Fields/OrgThemes.vue'
 import OrderAlerts from '@/Components/Forms/Fields/OrderAlerts.vue'
 import AlertPopupPreviews from '@/Components/Forms/Fields/AlertPopupPreviews.vue'
@@ -199,6 +200,7 @@ export const componentsList: { [key: string]: Component } = {
     'chat_wallpaper': ChatWallpaper,
     'alert_sounds': AlertSounds,
     'alert_events': AlertEvents,
+    'chat_push': ChatPush,
     'org_themes': OrgThemes,
     'order_alerts': OrderAlerts,
     'alert_popup_previews': AlertPopupPreviews,
