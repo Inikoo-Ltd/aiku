@@ -10,11 +10,11 @@
 namespace App\Actions\Procurement\PurchaseOrder;
 
 use App\Actions\Procurement\PurchaseOrder\Hydrators\PurchaseOrderHydrateTransactions;
+use App\Actions\Procurement\PurchaseOrder\Traits\WithPurchaseOrderLineOptions;
 use App\Actions\Procurement\PurchaseOrderTransaction\StorePurchaseOrderTransaction;
 use App\Models\Procurement\OrgSupplier;
 use App\Models\Procurement\OrgSupplierProduct;
 use App\Models\Procurement\PurchaseOrder;
-use App\Models\Procurement\PurchaseOrderTransaction;
 use App\Models\SysAdmin\Organisation;
 use App\Models\SysAdmin\User;
 use Illuminate\Console\Command;
@@ -27,8 +27,7 @@ use Lorisleiva\Actions\Concerns\AsAction;
 class StoreBackdatedPurchaseOrder
 {
     use AsAction;
-
-    private const float COST_TOLERANCE = 0.00001;
+    use WithPurchaseOrderLineOptions;
 
     public string $commandSignature = 'procurement:store-backdated-purchase-order
         {organisation : Slug of the buying organisation}
@@ -82,27 +81,6 @@ class StoreBackdatedPurchaseOrder
         });
     }
 
-    /**
-     * @param  array{org_supplier_product: OrgSupplierProduct, units: float, unit_cost: float}  $line
-     */
-    private function ensureTransactionCost(PurchaseOrderTransaction $transaction, PurchaseOrder $purchaseOrder, array $line): void
-    {
-        $code = $line['org_supplier_product']->supplierProduct->code;
-
-        if ((int) $transaction->currency_id !== (int) $purchaseOrder->currency_id) {
-            $this->fail("$code is priced in another currency than the purchase order");
-        }
-
-        $this->ensureCost($code, (float) $transaction->unit_cost, $line['unit_cost']);
-    }
-
-    private function ensureCost(string $code, float $cost, float $expectedCost): void
-    {
-        if (abs($cost - $expectedCost) > self::COST_TOLERANCE) {
-            $this->fail("$code costs $cost in aiku, not $expectedCost");
-        }
-    }
-
     private function ensureReferenceIsFree(OrgSupplier $orgSupplier, string $reference): void
     {
         $isTaken = PurchaseOrder::withTrashed()
@@ -113,59 +91,6 @@ class StoreBackdatedPurchaseOrder
         if ($isTaken) {
             $this->fail("Purchase order $reference already exists");
         }
-    }
-
-    /**
-     * @param  list<string>  $lineOptions
-     * @return Collection<int, array{org_supplier_product: OrgSupplierProduct, units: float, unit_cost: float}>
-     */
-    private function resolveLines(OrgSupplier $orgSupplier, array $lineOptions): Collection
-    {
-        if ($lineOptions === []) {
-            $this->fail('Add at least one --line=CODE:UNITS:UNIT_COST');
-        }
-
-        $lines = collect($lineOptions)->map(function (string $lineOption) use ($orgSupplier) {
-            if (!preg_match('/^(.+):(\d+(?:\.\d{1,3})?):(\d+(?:\.\d{1,4})?)$/', $lineOption, $matches) || (float) $matches[2] <= 0 || (float) $matches[3] <= 0) {
-                $this->fail("$lineOption is not CODE:UNITS:UNIT_COST");
-            }
-
-            $units              = (float) $matches[2];
-            $unitCost           = (float) $matches[3];
-            $orgSupplierProduct = $this->resolveOrgSupplierProduct($orgSupplier, $matches[1]);
-            $supplierProduct    = $orgSupplierProduct->supplierProduct;
-
-            if ($supplierProduct->currency_id !== $orgSupplier->supplier->currency_id) {
-                $this->fail("$supplierProduct->code is priced in another currency than its supplier");
-            }
-            $this->ensureCost($supplierProduct->code, (float) $supplierProduct->cost, $unitCost);
-
-            return [
-                'org_supplier_product' => $orgSupplierProduct,
-                'units'                => $units,
-                'unit_cost'            => $unitCost,
-            ];
-        });
-
-        if ($lines->pluck('org_supplier_product.id')->duplicates()->isNotEmpty()) {
-            $this->fail('The same product is on more than one --line');
-        }
-
-        return $lines->values();
-    }
-
-    private function resolveOrgSupplierProduct(OrgSupplier $orgSupplier, string $code): OrgSupplierProduct
-    {
-        $orgSupplierProducts = $orgSupplier->orgSupplierProducts()
-            ->whereHas('supplierProduct', fn ($query) => $query->whereRaw('lower(code) = ?', [mb_strtolower($code)]))
-            ->with('supplierProduct')
-            ->get();
-
-        if ($orgSupplierProducts->count() !== 1) {
-            $this->fail("{$orgSupplierProducts->count()} products of {$orgSupplier->supplier->code} have the code $code, expected one");
-        }
-
-        return $orgSupplierProducts->first();
     }
 
     private function resolveOrgSupplier(string $organisationSlug, string $supplierCode): OrgSupplier
@@ -208,11 +133,6 @@ class StoreBackdatedPurchaseOrder
         }
 
         return User::where('username', $username)->first() ?? $this->fail("User $username not found");
-    }
-
-    private function fail(string $message): never
-    {
-        throw ValidationException::withMessages(['purchase_order' => $message]);
     }
 
     public function asCommand(Command $command): int
@@ -261,15 +181,6 @@ class StoreBackdatedPurchaseOrder
     {
         $command->line("$reference: {$orgSupplier->organisation->slug} buys from {$orgSupplier->supplier->code} ({$orgSupplier->supplier->name}), submitted {$submittedAt->toDateString()}");
 
-        $command->table(
-            ['Code', 'Units', 'Unit cost', 'Cost'],
-            $lines->map(fn (array $line) => [
-                $line['org_supplier_product']->supplierProduct->code,
-                $line['units'],
-                $line['unit_cost'],
-                round($line['units'] * $line['unit_cost'], 2),
-            ])->all()
-        );
-        $command->line('Total: '.$lines->sum(fn (array $line) => round($line['units'] * $line['unit_cost'], 2))." {$orgSupplier->supplier->currency->code}");
+        $this->showLines($command, $orgSupplier, $lines);
     }
 }
