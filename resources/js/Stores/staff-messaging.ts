@@ -193,7 +193,9 @@ const readShowHiddenChats = () => {
     }
 }
 
-export const isAlerting = (conversation: StaffConversation) => !conversation.is_muted && (conversation.has_mention || (conversation.type === "dm" && !isWorkThread(conversation)))
+const isOrdinaryDirect = (conversation: StaffConversation | undefined) => conversation?.type === "dm" && !isWorkThread(conversation)
+
+export const isAlerting = (conversation: StaffConversation) => !conversation.is_muted && (conversation.has_mention || isOrdinaryDirect(conversation))
 
 export const useStaffMessaging = defineStore("staff-messaging", {
     state: () => ({
@@ -744,6 +746,8 @@ export const useStaffMessaging = defineStore("staff-messaging", {
                 tag: `staff-${ulid}`,
                 sound: chosenAlertSound("colleague"),
                 spoken: ctrans("You have a message from :name", { name: message.user_name }),
+                url: route("grp.chat.staff.show", ulid),
+                isPushed: !message.call && !message.assistant && (!!message.mentions?.includes(myId) || isOrdinaryDirect(this.conversationByUlid(ulid))),
                 onOpen: () => this.openConversation(ulid),
             })
 

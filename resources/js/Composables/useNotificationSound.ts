@@ -8,6 +8,7 @@ import { ctrans } from "@/Composables/useTrans"
 import { useWhatsappCall, type WhatsappCall } from "@/Composables/useWhatsappCall"
 import { ALERT_EVENT_WAYS, alertWayAllowed, type AlertEvent, type AlertWay } from "@/Composables/alertEvents"
 import { isFocusOn } from "@/Composables/useFocusMode"
+import { checkDeviceOnce, isDeviceSilenced, isPhoneOrTablet, notificationPermission, pushEndpoint, showDeviceNotification } from "@/Composables/useWebPushDevice"
 
 export type NotificationSoundOptions = {
 	frequency?: number
@@ -94,7 +95,7 @@ export const chatsWaiting = ref<Waiting>(nobodyWaiting())
 export const emailsWaiting = ref<Waiting>(nobodyWaiting())
 export const channelsWaiting = ref<Record<"website" | "whatsapp" | "email", WaitingSpan> | null>(null)
 export const customerPeek = ref<{ key: string; channel: string; channelKey: string; shop: string | null; language: string | null; sender: string; subject: string | null; text: string; url: string | null } | null>(null)
-export const desktopAlerts = ref<NotificationPermission | "unsupported">(typeof Notification === "undefined" ? "unsupported" : Notification.permission)
+export const desktopAlerts = notificationPermission
 export const soundBlocked = ref(false)
 
 let alertShopsJoined = 0
@@ -250,6 +251,7 @@ type Alert = {
 	url?: string | null
 	onOpen?: () => void
 	sticky?: boolean
+	isPushed?: boolean
 	play?: () => Promise<boolean>
 }
 
@@ -372,7 +374,21 @@ const playAlertSound = async (alert: Alert): Promise<boolean> => {
 }
 
 const showDesktopAlert = (alert: Alert) => {
-	if (desktopAlerts.value !== "granted" || aikuInFront()) return
+	if (desktopAlerts.value !== "granted" || isDeviceSilenced() || aikuInFront()) return
+	if (alert.isPushed && pushEndpoint()) return
+	const showThroughServiceWorker = () => showDeviceNotification(alert.title, {
+		body: alert.body,
+		tag: alert.tag,
+		icon: "/favicon-180.png",
+		badge: "/favicon-32.png",
+		renotify: true,
+		requireInteraction: !!alert.sticky,
+		data: { url: new URL(alert.url ?? window.location.href, window.location.origin).href },
+	} as NotificationOptions).catch(() => { })
+	if (isPhoneOrTablet) {
+		showThroughServiceWorker()
+		return
+	}
 	try {
 		const notification = new Notification(alert.title, { body: alert.body, tag: alert.tag, renotify: true, requireInteraction: !!alert.sticky } as NotificationOptions)
 		notification.onclick = () => {
@@ -384,7 +400,9 @@ const showDesktopAlert = (alert: Alert) => {
 				openChatPane(alert.url)
 			}
 		}
-	} catch { }
+	} catch {
+		showThroughServiceWorker()
+	}
 }
 
 /**
@@ -409,11 +427,6 @@ export const alertOnce = (alert: Alert) =>
 		}
 		writeStorage(ALERTS_KEY, handled)
 	})
-
-export const enableDesktopAlerts = async () => {
-	if (typeof Notification === "undefined") return
-	desktopAlerts.value = await Notification.requestPermission()
-}
 
 export const waitedFor = (since: string | null, now = Date.now()) => {
 	if (!since) return ""
@@ -441,6 +454,7 @@ let started = false
  * WhatsApp stays unanswered, and the count in the browser tab.
  */
 export const startWorkAlerts = (staff: StaffAlertSource) => {
+	checkDeviceOnce()
 	if (started || typeof window === "undefined") return
 	started = true
 
@@ -461,10 +475,7 @@ export const startWorkAlerts = (staff: StaffAlertSource) => {
 	const markFront = () => {
 		if (document.hasFocus()) writeStorage(FRONT_KEY, { at: Date.now(), tab: tabId, open: openUlids() })
 	}
-	window.addEventListener("focus", () => {
-		markFront()
-		if (typeof Notification !== "undefined") desktopAlerts.value = Notification.permission
-	})
+	window.addEventListener("focus", markFront)
 	window.addEventListener("blur", () => {
 		if (readStorage(FRONT_KEY)?.tab === tabId) writeStorage(FRONT_KEY, null)
 	})

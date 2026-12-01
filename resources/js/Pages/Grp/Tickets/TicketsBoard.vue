@@ -11,16 +11,18 @@ import { ticketKindIcons } from "@/Composables/useTicketKindIcons"
 import { Head, Link, router, usePage } from "@inertiajs/vue3"
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from "vue"
 import draggable from "vuedraggable"
+import { useMediaQuery, useResizeObserver } from "@vueuse/core"
 import { ctrans } from "@/Composables/useTrans"
 import { capitalize } from "@/Composables/capitalize"
 import PageHeading from "@/Components/Headings/PageHeading.vue"
 import Icon from "@/Components/Icon.vue"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { library } from "@fortawesome/fontawesome-svg-core"
-import { faVial, faShieldCheck, faForward, faShield, faRocket, faSpinner, faLifeRing, faToolbox, faUserHeadset, faBug, faLightbulb, faTasks, faLevelUp, faBooks, faDatabase, faSearch, faCube, faCommentDots, faCircle, faUserCheck, faClock, faCheckCircle, faBan, faUserTimes, faProjectDiagram, faEye, faEyeSlash } from "@fal"
+import { faVial, faShieldCheck, faForward, faShield, faRocket, faSpinner, faLifeRing, faToolbox, faUserHeadset, faBug, faLightbulb, faTasks, faLevelUp, faBooks, faDatabase, faSearch, faCube, faCommentDots, faCircle, faUserCheck, faClock, faCheckCircle, faBan, faUserTimes, faProjectDiagram, faEye, faEyeSlash, faGripLines } from "@fal"
 import { faCaretDown } from "@fas"
 import { useLiveTickets } from "@/Composables/useLiveTickets"
 import { useBoardDropZones } from "@/Composables/useBoardDropZones"
+import { useFitToViewport } from "@/Components/Goods/ProductDevelopment/useFitToViewport"
 import TicketsCreatedInterval from "@/Components/Tickets/TicketsCreatedInterval.vue"
 import TicketQuickLook from "@/Components/Tickets/TicketQuickLook.vue"
 import TicketUserAvatar from "@/Components/Tickets/TicketUserAvatar.vue"
@@ -30,7 +32,7 @@ import TicketStatusNoteDialog from "@/Components/Tickets/TicketStatusNoteDialog.
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import { Dialog } from "primevue"
 
-library.add(faProjectDiagram, faEye, faEyeSlash, faUserTimes, faLifeRing,faToolbox, faUserHeadset, faVial, faShieldCheck, faForward, faShield, faRocket, faSpinner, faBug, faLightbulb, faTasks, faLevelUp, faBooks, faDatabase, faSearch, faCube, faCommentDots, faCircle, faUserCheck, faClock, faCheckCircle, faBan, faCaretDown)
+library.add(faGripLines, faProjectDiagram, faEye, faEyeSlash, faUserTimes, faLifeRing,faToolbox, faUserHeadset, faVial, faShieldCheck, faForward, faShield, faRocket, faSpinner, faBug, faLightbulb, faTasks, faLevelUp, faBooks, faDatabase, faSearch, faCube, faCommentDots, faCircle, faUserCheck, faClock, faCheckCircle, faBan, faCaretDown)
 
 const kindIcons = ticketKindIcons
 
@@ -368,6 +370,14 @@ const onBoardClick = (event: MouseEvent) => {
 
 }
 
+const isTouchBoard = useMediaQuery("(max-width: 767px), (pointer: coarse)")
+
+const filterBar = ref<HTMLElement | null>(null)
+const boardElement = ref<HTMLElement | null>(null)
+const { height: boardHeight, fit: fitBoard } = useFitToViewport(boardElement, 24, 0, "(min-width: 0px)")
+
+useResizeObserver(filterBar, fitBoard)
+
 const openQuickLook = (ticket: any, event: MouseEvent) => {
 	const target = event.target as HTMLElement | null
 	if (target?.closest("a, button") || Date.now() - lastDragEndedAt < 300) return
@@ -541,9 +551,9 @@ const cancelAssign = () => {
 <template>
 	<Head :title="capitalize(title)" />
 	<PageHeading :data="pageHead" />
-	<div class="p-4 min-w-0">
+	<div class="px-4 pt-4 min-w-0">
 		<TicketsCreatedInterval :options="createdIntervals" :selected="createdInterval" class="mb-3" />
-		<div class="mb-3 flex flex-wrap items-center gap-x-6 gap-y-2 rounded-lg border border-gray-200 bg-white px-4 py-2 text-sm">
+		<div ref="filterBar" class="mb-3 flex flex-wrap items-center gap-x-6 gap-y-2 rounded-lg border border-gray-200 bg-white px-4 py-2 text-sm">
 			<div v-if="typeOptions?.length" class="flex flex-wrap items-center gap-1">
 				<span class="mr-2 text-xs font-medium uppercase tracking-wide text-gray-400">{{ ctrans("Type") }}</span>
 				<button
@@ -747,12 +757,12 @@ const cancelAssign = () => {
 				</div>
 			</div>
 		</div>
-		<div class="-mx-4 overflow-x-auto px-4 pb-2 [scrollbar-width:thin]">
-		<div class="flex gap-3 min-w-max">
+		<div ref="boardElement" class="-mx-4 min-h-[calc(70vh+5.5rem)] overflow-x-auto px-4 pb-2 [scrollbar-width:thin]" :style="{ height: boardHeight }">
+		<div class="flex h-full gap-3 min-w-max">
 			<div
 				v-for="column in columns"
 				:key="column.key"
-				class="w-72 rounded-lg p-2 flex flex-col transition duration-200"
+				class="w-72 min-h-0 rounded-lg p-2 flex flex-col transition duration-200"
 				:class="[columnClasses[column.color], dropZone(column.key, column.color).class]"
 				:style="dropZone(column.key, column.color).style">
 				<div class="flex items-center gap-1.5 px-1 pb-2 flex-nowrap whitespace-nowrap">
@@ -864,13 +874,13 @@ const cancelAssign = () => {
 					group="tickets"
 					:data-column="column.key"
 					:move="onMoveCheck"
+					:handle="isTouchBoard ? '.ticket-drag-handle' : undefined"
 					filter=".ticket-card-locked"
 					:prevent-on-filter="false"
 					:force-fallback="true"
 					:fallback-tolerance="4"
 					:disabled="!can_manage"
 					class="thinScrollbar flex-1 space-y-2 min-h-24 overflow-y-auto pr-1"
-					:class="hasColumnToggle(column.key) ? 'max-h-[70vh]' : 'max-h-[calc(70vh+2.25rem)]'"
 					@start="onDragStart(column, $event)"
 					@end="onDragEnd"
 					@change="onMoved(column, $event)">
@@ -879,9 +889,19 @@ const cancelAssign = () => {
 							v-show="matchesFilters(element, column.key)"
 							class="relative select-none bg-white rounded-md border border-gray-200 shadow-sm p-2.5 hover:border-gray-400"
 							:aria-busy="savingTicketIds.includes(element.id)"
-							:class="canDragTicket(element) ? 'cursor-grab active:cursor-grabbing' : 'ticket-card-locked cursor-pointer'"
+							:class="[
+								!canDragTicket(element) ? 'ticket-card-locked cursor-pointer' : isTouchBoard ? 'cursor-pointer' : 'cursor-grab active:cursor-grabbing',
+								isTouchBoard && can_manage && canDragTicket(element) && 'pl-9',
+							]"
 							:data-ticket-id="element.id"
 							@click="openQuickLook(element, $event)">
+							<span
+								v-if="isTouchBoard && can_manage && canDragTicket(element)"
+								class="ticket-drag-handle absolute inset-y-0 left-0 flex w-8 cursor-grab touch-none items-center justify-center rounded-l-md text-gray-400 active:cursor-grabbing active:bg-gray-100"
+								:aria-label="ctrans('Drag to move')"
+								@click.stop>
+								<FontAwesomeIcon icon="fal fa-grip-lines" fixed-width aria-hidden="true" />
+							</span>
 							<LoadingIcon v-if="savingTicketIds.includes(element.id)" class="absolute right-1.5 top-1.5 text-xs text-gray-400" />
 
 							<div class="flex items-start justify-between gap-2 text-xs">

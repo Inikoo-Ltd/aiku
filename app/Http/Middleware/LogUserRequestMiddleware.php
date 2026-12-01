@@ -26,6 +26,7 @@ class LogUserRequestMiddleware
         'grp.chat.staff.people.show',
         'grp.chat.presence.track',
         'grp.chat.inbox_timings.store',
+        'grp.profile.push-subscriptions.check',
     ];
 
     public function handle(Request $request, Closure $next)
