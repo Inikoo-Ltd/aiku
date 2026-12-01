@@ -372,6 +372,21 @@ final class CalendarStore {
         await load()
     }
 
+    func reset() {
+        loadGeneration += 1
+        month = currentMonth
+        selectedDate = todayDate
+        holidays = []
+        holidayRanges = []
+        holidayYear = nil
+        leaves = []
+        timesheets = [:]
+        loadedMonth = nil
+        isLoading = false
+        hasLoaded = false
+        loadError = nil
+    }
+
     static func timesheetRange(for month: CalendarMonth, today: String) -> (from: String, to: String)? {
         guard month.firstDay <= today else { return nil }
         return (month.firstDay, min(month.lastDay, today))

@@ -113,13 +113,13 @@ final class OvertimeStore {
 
     private(set) var requests: [OvertimeRequestResponse] = []
     private(set) var typeOptions: [OvertimeRequestsResponse.TypeOption] = []
-    private(set) var isLoading = false
     private(set) var hasLoaded = false
     private(set) var loadError: LoadProblem?
 
     @ObservationIgnored private let service: OvertimeService
     @ObservationIgnored private let timeZoneProvider: @MainActor () -> TimeZone
     @ObservationIgnored private let clock: @Sendable () -> Date
+    @ObservationIgnored private var loadTask: Task<Void, Never>?
 
     init(
         service: OvertimeService,
@@ -165,20 +165,33 @@ final class OvertimeStore {
     }
 
     func load() async {
-        guard !isLoading else { return }
-        isLoading = true
-        defer { isLoading = false }
+        loadTask?.cancel()
+        let task = Task { await performLoad() }
+        loadTask = task
+        await task.value
+    }
+
+    private func performLoad() async {
         do {
             let response = try await service.list()
+            try Task.checkCancellation()
             requests = response.overtimeRequests
             typeOptions = response.typeOptions
             loadError = nil
             hasLoaded = true
-        } catch where error.isCancellation {
+        } catch where Task.isCancelled || error.isCancellation {
             return
         } catch {
             loadError = LoadProblem(error, error.localizedDescription)
         }
+    }
+
+    func reset() {
+        loadTask?.cancel()
+        requests = []
+        typeOptions = []
+        hasLoaded = false
+        loadError = nil
     }
 
     func validate(_ draft: OvertimeDraft) -> OvertimeFormError? {

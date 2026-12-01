@@ -26,7 +26,6 @@ final class ClockingStore {
     private(set) var adjustmentRequests: [ClockingAdjustmentResponse] = []
     private(set) var adjustmentsError: LoadProblem?
     private(set) var hasLoadedAdjustments = false
-    private(set) var isLoading = false
     private(set) var hasLoaded = false
     private(set) var loadError: LoadProblem?
     private(set) var loadedAt: Date?
@@ -39,6 +38,7 @@ final class ClockingStore {
     @ObservationIgnored private let service: ClockingService
     @ObservationIgnored private let clock: @Sendable () -> Date
     @ObservationIgnored private let cache: ScreenCache?
+    @ObservationIgnored private var loadTask: Task<Void, Never>?
 
     init(service: ClockingService, clock: @escaping @Sendable () -> Date = { .now }, cache: ScreenCache? = nil) {
         self.service = service
@@ -115,22 +115,32 @@ final class ClockingStore {
     }
 
     func load() async {
-        guard !isLoading else { return }
-        isLoading = true
-        defer { isLoading = false }
+        loadTask?.cancel()
         showSavedCopy()
+        let task = Task { await performLoad() }
+        loadTask = task
+        await task.value
+    }
+
+    private func performLoad() async {
         do {
             let status = try await service.status()
+            try Task.checkCancellation()
             apply(status)
             let to = today.date
             let from = ClockingMapper.parseDay(to).map { ClockingMapper.dayString($0.addingTimeInterval(-Double(Self.historyDays - 1) * 86_400), in: TimeZone(identifier: "UTC")!) } ?? to
             let history = try await service.timesheets(from, to)
+            try Task.checkCancellation()
             today.timesheetID = history.timesheets.first { $0.date == today.date }?.id
             applyPastDays(history.timesheets)
             cache?.save(ClockingSavedCopy(status: status, timesheets: history.timesheets, today: today.date), key: ScreenCacheKey.clocking)
-            adjustmentRequests = (try? await service.adjustments()) ?? adjustmentRequests
+            let adjustments = try? await service.adjustments()
+            try Task.checkCancellation()
+            adjustmentRequests = adjustments ?? adjustmentRequests
             if hasActiveShifts {
-                shifts = ((try? await service.shifts()) ?? [])
+                let available = (try? await service.shifts()) ?? []
+                try Task.checkCancellation()
+                shifts = available
                     .filter { $0.isActive ?? true }
                     .map { ClockingShift(name: $0.name, hours: $0.type?.capitalized ?? "", scheduleID: $0.id) }
             }
@@ -138,7 +148,7 @@ final class ClockingStore {
             loadError = nil
             hasLoaded = true
             loadedAt = Date()
-        } catch where error.isCancellation {
+        } catch where Task.isCancelled || error.isCancellation {
             return
         } catch {
             loadError = LoadProblem(error, ClockingText.loadProblem(error))
@@ -181,6 +191,7 @@ final class ClockingStore {
     }
 
     func reset() {
+        loadTask?.cancel()
         timeZone = .current
         today = ClockingMapper.day(date: ClockingMapper.dayString(clock(), in: .current), sessions: [], in: .current, isToday: true)
         pastDays = []

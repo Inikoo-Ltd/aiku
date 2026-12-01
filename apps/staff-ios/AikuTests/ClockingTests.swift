@@ -494,3 +494,169 @@ struct ClockingSavedCopyTests {
         #expect(copy.thisWeek.map(\.date) == ["2026-11-11"])
     }
 }
+
+actor HeldAnswer {
+    private var isRequested = false
+    private var isReleased = false
+    private var watching: [CheckedContinuation<Void, Never>] = []
+    private var answering: [CheckedContinuation<Void, Never>] = []
+
+    func hold() async {
+        isRequested = true
+        watching.forEach { $0.resume() }
+        watching = []
+        guard !isReleased else { return }
+        await withCheckedContinuation { answering.append($0) }
+    }
+
+    func requested() async {
+        guard !isRequested else { return }
+        await withCheckedContinuation { watching.append($0) }
+    }
+
+    func release() {
+        isReleased = true
+        answering.forEach { $0.resume() }
+        answering = []
+    }
+}
+
+enum ClockingRequest: CaseIterable, Sendable {
+    case status, timesheets, adjustments, shifts
+}
+
+@MainActor
+struct ClockingLoadTests {
+    private let held = HeldAnswer()
+
+    private func answers(holding request: ClockingRequest) -> ClockingService {
+        let held = held
+        let answers = service(status: .success(status(hasShifts: true)))
+        var holding = answers
+        holding.status = {
+            if request == .status { await held.hold() }
+            return try await answers.status()
+        }
+        holding.timesheets = { from, to in
+            if request == .timesheets { await held.hold() }
+            return try await answers.timesheets(from, to)
+        }
+        holding.adjustments = {
+            if request == .adjustments { await held.hold() }
+            return try await answers.adjustments()
+        }
+        holding.shifts = {
+            if request == .shifts { await held.hold() }
+            return try await answers.shifts()
+        }
+        return holding
+    }
+
+    private func answers(first: @escaping @Sendable () async throws -> ClockingStatusResponse) -> ClockingService {
+        let held = held
+        let attempts = StatusAttempts()
+        var answers = service()
+        answers.status = {
+            guard await attempts.next() == 1 else { return status() }
+            await held.hold()
+            return try await first()
+        }
+        return answers
+    }
+
+    @Test("Clocking opened while Home is loading still loads when Home closes")
+    func clockingLoadsWhenHomeCloses() async {
+        let store = ClockingStore(service: answers(first: {
+            try Task.checkCancellation()
+            return status()
+        }), clock: { nowAt1415 })
+
+        let home = Task { await store.load() }
+        await held.requested()
+        await store.load()
+        home.cancel()
+        await held.release()
+        await home.value
+
+        #expect(store.hasLoaded)
+        #expect(store.enabledMethods == [.qrCode, .pin])
+        #expect(store.loadError == nil)
+    }
+
+    @Test("Leaving the screen does not stop its load")
+    func leavingTheScreenKeepsTheLoad() async {
+        let store = ClockingStore(service: answers(first: {
+            try Task.checkCancellation()
+            return status()
+        }), clock: { nowAt1415 })
+
+        let home = Task { await store.load() }
+        await held.requested()
+        home.cancel()
+        await held.release()
+        await home.value
+
+        #expect(store.hasLoaded)
+    }
+
+    @Test("An older answer never replaces a newer one")
+    func olderAnswerIsDropped() async {
+        let store = ClockingStore(service: answers(first: { status(sessions: [todaySessions[0]]) }), clock: { nowAt1415 })
+
+        let older = Task { await store.load() }
+        await held.requested()
+        await store.load()
+        await held.release()
+        await older.value
+
+        #expect(store.isClockedIn)
+    }
+
+    @Test("An older failure never hides a newer answer")
+    func olderFailureIsDropped() async {
+        let store = ClockingStore(service: answers(first: { throw APIError.offline }), clock: { nowAt1415 })
+
+        let older = Task { await store.load() }
+        await held.requested()
+        await store.load()
+        await held.release()
+        await older.value
+
+        #expect(store.hasLoaded)
+        #expect(store.loadError == nil)
+    }
+
+    @Test("Signing out drops whatever is still on its way", arguments: ClockingRequest.allCases)
+    func signingOutDropsTheLoad(_ request: ClockingRequest) async {
+        let store = ClockingStore(service: answers(holding: request), clock: { nowAt1415 })
+
+        let loading = Task { await store.load() }
+        await held.requested()
+        store.reset()
+        await held.release()
+        await loading.value
+
+        #expect(!store.hasLoaded)
+        #expect(store.employeeName == nil)
+        #expect(store.pin == nil)
+        #expect(store.pastDays.isEmpty)
+        #expect(store.adjustmentRequests.isEmpty)
+        #expect(store.shifts.isEmpty)
+        #expect(store.loadError == nil)
+    }
+
+    @Test("Nothing is saved on the phone for a load that sign out stopped")
+    func signingOutSavesNothing() async {
+        let cache = ScreenCache(fileURL: FileManager.default.temporaryDirectory.appending(path: "screen-cache-\(UUID().uuidString).json"), now: { nowAt1415 })
+        cache.signedIn(userID: 291)
+        let store = ClockingStore(service: answers(holding: .timesheets), clock: { nowAt1415 }, cache: cache)
+
+        let loading = Task { await store.load() }
+        await held.requested()
+        store.reset()
+        await held.release()
+        await loading.value
+
+        #expect(cache.read(ClockingSavedCopy.self, key: ScreenCacheKey.clocking) == nil)
+    }
+}

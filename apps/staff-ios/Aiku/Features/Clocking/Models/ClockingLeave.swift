@@ -91,12 +91,12 @@ final class LeaveStore {
     private(set) var remainingAfterSubmission: Double?
     private(set) var typeOptions: [LeavesResponse.TypeOption] = []
     private(set) var holidays: [LeavesResponse.Holiday] = []
-    private(set) var isLoading = false
     private(set) var hasLoaded = false
     private(set) var loadError: LoadProblem?
 
     @ObservationIgnored private let service: LeaveService
     @ObservationIgnored private let today: @Sendable () -> String
+    @ObservationIgnored private var loadTask: Task<Void, Never>?
 
     init(service: LeaveService, today: @escaping @Sendable () -> String = { ClockingMapper.dayString(.now, in: .current) }) {
         self.service = service
@@ -122,11 +122,16 @@ final class LeaveStore {
     }
 
     func load() async {
-        guard !isLoading else { return }
-        isLoading = true
-        defer { isLoading = false }
+        loadTask?.cancel()
+        let task = Task { await performLoad() }
+        loadTask = task
+        await task.value
+    }
+
+    private func performLoad() async {
         do {
             let response = try await service.list()
+            try Task.checkCancellation()
             leaves = response.leaves
             balance = response.balance
             remainingAfterSubmission = response.annualRemainingAfterSubmission
@@ -134,11 +139,22 @@ final class LeaveStore {
             holidays = response.holidays
             loadError = nil
             hasLoaded = true
-        } catch where error.isCancellation {
+        } catch where Task.isCancelled || error.isCancellation {
             return
         } catch {
             loadError = LoadProblem(error, error.localizedDescription)
         }
+    }
+
+    func reset() {
+        loadTask?.cancel()
+        leaves = []
+        balance = nil
+        remainingAfterSubmission = nil
+        typeOptions = []
+        holidays = []
+        hasLoaded = false
+        loadError = nil
     }
 
     func validate(type: String?, start: String, end: String, reason: String) -> LeaveFormError? {

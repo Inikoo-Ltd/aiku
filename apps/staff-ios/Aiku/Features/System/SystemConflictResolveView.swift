@@ -37,7 +37,12 @@ struct SystemConflictResolveView: View {
     }
 
     private func content(_ entry: OfflineOperationEntry, id: Int) -> some View {
-        AppScreen(title: entry.labels.title.isEmpty ? entry.operationLabel : entry.labels.title, kicker: entry.operationLabel) {
+        let footer = ConflictDetails.footer(entry)
+        return AppScreen(
+            title: entry.labels.title.isEmpty ? entry.operationLabel : entry.labels.title,
+            kicker: entry.operationLabel,
+            showsFooter: footer != nil
+        ) {
             if let instruction = OfflineTexts.instruction(entry), entry.isOpen {
                 InlineAlert(tone: .warn, icon: .warning, title: instruction, message: entry.message)
             } else if let message = entry.message {
@@ -90,9 +95,10 @@ struct SystemConflictResolveView: View {
                 }
             }
         } footer: {
-            if entry.isOpen, !entry.allowedResolutions.isEmpty {
+            switch footer {
+            case .resolutions(let allowed):
                 VStack(spacing: 8) {
-                    ForEach(OfflineResolution.footerButtons(entry.allowedResolutions), id: \.resolution) { button in
+                    ForEach(OfflineResolution.footerButtons(allowed), id: \.resolution) { button in
                         let resolution = button.resolution
                         AikuButton(resolution.label, look: button.look, isLoading: store.workingOn == id) {
                             Task { await resolve(id, with: resolution) }
@@ -100,11 +106,13 @@ struct SystemConflictResolveView: View {
                         .accessibilityIdentifier("system.resolve.\(resolution.rawValue)")
                     }
                 }
-            } else if entry.canRollback {
+            case .rollback:
                 AikuButton("Roll back", icon: .undo, kind: .danger, isLoading: store.workingOn == id) {
                     isConfirmingRollback = true
                 }
                 .accessibilityIdentifier("system.rollback")
+            case nil:
+                EmptyView()
             }
         }
         .aikuConfirm(
