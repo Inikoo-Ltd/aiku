@@ -10,16 +10,16 @@ import { computed, ref } from "vue"
 import InputNumber, { type InputNumberInputEvent } from "primevue/inputnumber"
 import Select from "primevue/select"
 import Button from "@/Components/Elements/Buttons/Button.vue"
-import { ctrans } from "@/Composables/useTrans"
+import { ctrans, ctransChoice } from "@/Composables/useTrans"
 import { packCount, unitWord } from "@/Composables/packs"
 import { useFormatTime } from "@/Composables/useFormatTime"
 import { useLocaleStore } from "@/Stores/locale"
 import type { DayPlanArtisan, DayPlanStep } from "@/types/dayPlan"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
-import { faCheck, faExclamationTriangle, faGripVertical, faInfoCircle, faLock, faLockOpen, faPencil, faSpinner, faTimes } from "@fal"
+import { faBan, faCheck, faExclamationTriangle, faGripVertical, faInfoCircle, faLock, faLockOpen, faPencil, faSpinner, faTimes } from "@fal"
 
-library.add(faCheck, faExclamationTriangle, faGripVertical, faInfoCircle, faLock, faLockOpen, faPencil, faSpinner, faTimes)
+library.add(faBan, faCheck, faExclamationTriangle, faGripVertical, faInfoCircle, faLock, faLockOpen, faPencil, faSpinner, faTimes)
 
 const props = defineProps<{
     step: DayPlanStep
@@ -29,7 +29,10 @@ const props = defineProps<{
     error?: string
 }>()
 
-const emit = defineEmits<{ change: [modelData: { employee_id?: number | null, is_locked?: boolean, minutes?: number | null }] }>()
+const emit = defineEmits<{
+    change: [modelData: { employee_id?: number | null, is_locked?: boolean, minutes?: number | null }]
+    exclude: []
+}>()
 
 const locale = useLocaleStore()
 const isEditing = ref(false)
@@ -39,7 +42,18 @@ const hoursLabel = (minutes: number) => ctrans(":hours h", { hours: locale.numbe
 
 const canChange = computed(() => props.canManage && !props.step.is_done && !props.step.is_not_open && !props.step.is_being_worked)
 
-const options = computed(() => props.artisans.filter((artisan) => artisan.capacity > 0 && (!props.step.only_for.length || props.step.only_for.includes(artisan.id))))
+const options = computed(() => props.artisans
+    .filter((artisan) => artisan.capacity > 0 && (!props.step.only_for.length || props.step.only_for.includes(artisan.id)))
+    .map((artisan) => ({ ...artisan, label: props.step.excluded_ids.includes(artisan.id) ? ctrans(":name (not suggested)", { name: artisan.name }) : artisan.name })))
+
+const profileLabel = computed(() => {
+    const profile = props.step.profile
+    if (!profile) return null
+    const parts = [ctrans(":rate :unit per hour", { rate: locale.number(profile.rate), unit: unitWord(props.step) })]
+    if (profile.low && profile.high) parts.push(ctrans("usually :low–:high", { low: locale.number(profile.low), high: locale.number(profile.high) }))
+    parts.push(ctransChoice(":count session|:count sessions", profile.sessions))
+    return parts.join(" · ")
+})
 
 const timeLabel = computed(() => {
     if (props.step.source === "untimed") return ctrans("No timer")
@@ -55,13 +69,14 @@ const isLearning = computed(() => !!props.step.employee_id && ["target", "team"]
 const warnings = computed(() => [
     props.step.not_applied,
     props.step.is_not_open ? ctrans("Its job order is on hold or no longer open") : null,
+    props.step.is_excluded ? ctrans("Aiku does not suggest this artisan for this product") : null,
     props.step.is_late ? ctrans("Needed by :date and not finished by this plan", { date: useFormatTime(props.step.needed_by as string) }) : null,
     props.step.short_materials.length ? ctrans("Not enough in stock: :codes", { codes: props.step.short_materials.join(", ") }) : null,
     props.step.waits_for.length ? ctrans("Waits for :steps", { steps: props.step.waits_for.join(", ") }) : null,
 ].filter((warning): warning is string => !!warning))
 
 const notes = computed(() => [
-    props.step.now_with && props.step.employee_id ? ctrans("Now with :name", { name: props.step.now_with }) : null,
+    props.step.now_with ? ctrans("Now with :name", { name: props.step.now_with }) : null,
     props.step.materials_unchecked ? ctrans("Materials not checked: the recipe lists none") : null,
     props.step.also.length ? ctrans("Together with :jobs", { jobs: props.step.also.join(", ") }) : null,
 ].filter((note): note is string => !!note))
@@ -102,6 +117,9 @@ function saveHours() {
                     <Button v-if="step.employee_id || step.is_locked" type="transparent" size="xxs" :disabled="processing" :tooltip="step.is_locked ? ctrans('Locked: proposing again keeps it here') : ctrans('Lock it here')" :aria-label="step.is_locked ? ctrans('Unlock') : ctrans('Lock it here')" @click="$emit('change', { is_locked: !step.is_locked })">
                         <template #icon><FontAwesomeIcon :icon="step.is_locked ? 'fal fa-lock' : 'fal fa-lock-open'" :class="step.is_locked ? 'text-[var(--app-accent)]' : 'text-gray-400'" fixed-width aria-hidden="true" /></template>
                     </Button>
+                    <Button v-if="step.employee_id && step.artefact_id && !step.is_excluded" type="transparent" size="xxs" :disabled="processing" :tooltip="ctrans('Don\'t suggest this artisan for this product')" :aria-label="ctrans('Don\'t suggest this artisan for this product')" @click="$emit('exclude')">
+                        <template #icon><FontAwesomeIcon icon="fal fa-ban" class="text-gray-400" fixed-width aria-hidden="true" /></template>
+                    </Button>
                     <Button v-if="!step.unplaced_reason" type="transparent" size="xxs" :disabled="processing" :tooltip="ctrans('Take off the plan')" :aria-label="ctrans('Take off the plan')" @click="$emit('change', { employee_id: null })">
                         <template #icon><FontAwesomeIcon icon="fal fa-times" class="text-red-500" fixed-width aria-hidden="true" /></template>
                     </Button>
@@ -127,6 +145,7 @@ function saveHours() {
             </Button>
         </div>
 
+        <div v-if="profileLabel" class="mt-1 tabular-nums text-gray-500">{{ profileLabel }}</div>
         <div v-if="isLearning" class="mt-1 text-gray-500">{{ ctrans("Learning: no speed of their own yet (:source)", { source: step.source_label ?? "" }) }}</div>
         <div v-for="warning in warnings" :key="warning" class="mt-1 text-amber-700">
             <FontAwesomeIcon icon="fal fa-exclamation-triangle" fixed-width aria-hidden="true" /> {{ warning }}
@@ -137,7 +156,7 @@ function saveHours() {
             v-if="canChange && !step.employee_id"
             :modelValue="null"
             :options="options"
-            optionLabel="name"
+            optionLabel="label"
             optionValue="id"
             filter
             :disabled="processing"

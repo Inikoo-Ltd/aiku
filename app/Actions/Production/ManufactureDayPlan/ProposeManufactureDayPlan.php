@@ -103,7 +103,7 @@ class ProposeManufactureDayPlan extends OrgAction
         $position    = (int) $plan->steps()->max('position');
         $joined      = collect();
         foreach ($work as $unit) {
-            $joins    = $unit['is_untimed'] && !$unit['is_development'] && ($unit['assignee_id'] || $unit['allowed_ids']) && !$unit['waits_for'] && !$unit['blocked_by'] && !GetDayPlanWork::shortMaterials($unit, $this->stock);
+            $joins    = !$this->isLeftToExcluded($unit) && $unit['is_untimed'] && !$unit['is_development'] && ($unit['assignee_id'] || $unit['allowed_ids']) && !$unit['waits_for'] && !$unit['blocked_by'] && !GetDayPlanWork::shortMaterials($unit, $this->stock);
             $estimate = GetDayPlanWork::estimate($unit, null);
             $lead     = $this->saveUnit($plan, $unit, [
                 'employee_id'     => $joins ? $unit['assignee_id'] : null,
@@ -223,13 +223,14 @@ class ProposeManufactureDayPlan extends OrgAction
 
         $allowed = collect($this->artisans)
             ->filter(fn (array $artisan) => $artisan['capacity'] > 0 && (!$unit['allowed_ids'] || in_array($artisan['id'], $unit['allowed_ids'])));
+        $suggested  = $allowed->reject(fn (array $artisan) => in_array($artisan['id'], $unit['excluded_ids']));
         $department = $unit['lead']->jobOrderItem->artefact->artefact_department_id;
         $choices    = $unit['is_started'] && $unit['assignee_id'] ? [
             $allowed->filter(fn (array $artisan) => $artisan['id'] === $unit['assignee_id']),
         ] : [
-            $allowed->filter(fn (array $artisan) => isset($unit['speeds'][$artisan['id']])),
-            $allowed->filter(fn (array $artisan) => $artisan['id'] === $unit['assignee_id']),
-            $allowed->filter(fn (array $artisan) => $unit['allowed_ids'] || ($department && in_array($department, $artisan['department_ids']))),
+            $suggested->filter(fn (array $artisan) => isset($unit['speeds'][$artisan['id']])),
+            $suggested->filter(fn (array $artisan) => $artisan['id'] === $unit['assignee_id']),
+            $suggested->filter(fn (array $artisan) => $unit['allowed_ids'] || ($department && in_array($department, $artisan['department_ids']))),
         ];
 
         $hasTime = $hasArtisan = false;
@@ -267,6 +268,22 @@ class ProposeManufactureDayPlan extends OrgAction
     }
 
     /**
+     * Not started, and only with or open to artisans excluded from its product.
+     *
+     * @param  array<string, mixed>  $unit
+     */
+    private function isLeftToExcluded(array $unit): bool
+    {
+        if ($unit['is_started']) {
+            return false;
+        }
+
+        return $unit['assignee_id']
+            ? in_array($unit['assignee_id'], $unit['excluded_ids'])
+            : $unit['allowed_ids'] && !array_diff($unit['allowed_ids'], $unit['excluded_ids']);
+    }
+
+    /**
      * Steps with no timer keep their artisan; one limited to named artisans stays open to all of them until it is given to one.
      *
      * @param  array<string, mixed>  $unit
@@ -274,8 +291,8 @@ class ProposeManufactureDayPlan extends OrgAction
     private function placeUntimed(array $unit, ?ManufactureDayPlanStep $row): void
     {
         $assigneeId = $unit['assignee_id'];
-        $isOpenTo   = !$assigneeId && collect($unit['allowed_ids'])->contains(fn (int $id) => ($this->artisans[$id]['capacity'] ?? 0) > 0);
-        if (!$isOpenTo && (!$assigneeId || ($this->artisans[$assigneeId]['capacity'] ?? 0) <= 0)) {
+        $isOpenTo   = !$assigneeId && collect($unit['allowed_ids'])->diff($unit['excluded_ids'])->contains(fn (int $id) => ($this->artisans[$id]['capacity'] ?? 0) > 0);
+        if ($this->isLeftToExcluded($unit) || !$isOpenTo && (!$assigneeId || ($this->artisans[$assigneeId]['capacity'] ?? 0) <= 0)) {
             $this->leaveOut($unit, ManufactureDayPlanUnplacedReasonEnum::NO_ARTISAN, $row);
 
             return;

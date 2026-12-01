@@ -20,12 +20,12 @@ import { useFormatTime } from "@/Composables/useFormatTime"
 import { useLocaleStore } from "@/Stores/locale"
 import { ctrans, ctransChoice } from "@/Composables/useTrans"
 import { PageHeadingTypes } from "@/types/PageHeading"
-import type { DayPlanArtisan, DayPlanStep } from "@/types/dayPlan"
+import type { DayPlanArtisan, DayPlanExclusion, DayPlanStep } from "@/types/dayPlan"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
-import { faCalendarCheck, faCheck, faExclamationTriangle, faMagic, faTimes, faUserPlus, faUserSlash } from "@fal"
+import { faBan, faCalendarCheck, faCheck, faExclamationTriangle, faMagic, faTimes, faUserPlus, faUserSlash } from "@fal"
 
-library.add(faCalendarCheck, faCheck, faExclamationTriangle, faMagic, faTimes, faUserPlus, faUserSlash)
+library.add(faBan, faCalendarCheck, faCheck, faExclamationTriangle, faMagic, faTimes, faUserPlus, faUserSlash)
 
 type StepChange = { employee_id?: number | null, position?: number, is_locked?: boolean, minutes?: number | null }
 
@@ -38,6 +38,7 @@ const props = defineProps<{
     production_id: number
     plan: null | { id: number, is_approved: boolean, approved_at: string | null, approved_by: string | null, proposed_at: string | null, off_employee_ids: number[] }
     settings: { releases_by_day_plan: boolean, productive_minutes: number }
+    exclusions: DayPlanExclusion[]
     board: { artisans: DayPlanArtisan[], steps: DayPlanStep[] }
 }>()
 
@@ -47,6 +48,7 @@ const error = ref<string | null>(null)
 const stepErrors = ref<Record<number, string>>({})
 const isConfirmingApproval = ref(false)
 const isConfirmingRelease = ref(false)
+const excluding = ref<{ step: DayPlanStep, artisan: DayPlanArtisan } | null>(null)
 const productiveHours = ref<number | null>(props.settings.productive_minutes / 60)
 const lanes = ref<Record<number, DayPlanStep[]>>({})
 const releasesByDayPlan = ref(props.settings.releases_by_day_plan)
@@ -134,6 +136,7 @@ const visitOptions = (onError?: (message: string) => void) => ({
     onSuccess: () => {
         isConfirmingApproval.value = false
         isConfirmingRelease.value = false
+        excluding.value = null
     },
     onError: (errors: Record<string, string>) => {
         const message = Object.values(errors)[0] ?? ctrans("It could not be saved")
@@ -168,6 +171,24 @@ function changeStep(step: DayPlanStep, modelData: StepChange) {
 function onLaneChange(artisan: DayPlanArtisan, event: { added?: { element: DayPlanStep, newIndex: number }, moved?: { element: DayPlanStep, newIndex: number } }) {
     const change = event.added ?? event.moved
     if (change) changeStep(change.element, { employee_id: artisan.id, position: change.newIndex + 1 })
+}
+
+function exclude() {
+    if (!excluding.value) return
+    router.post(route("grp.models.production.artisan_exclusion.store", { production: props.production_id }), {
+        employee_id: excluding.value.artisan.id,
+        artefact_id: excluding.value.step.artefact_id,
+        manufacture_day_plan_id: props.plan?.id ?? null,
+    }, visitOptions())
+}
+
+function startExcluding(step: DayPlanStep, artisan: DayPlanArtisan) {
+    error.value = null
+    excluding.value = { step, artisan }
+}
+
+function removeExclusion(exclusion: DayPlanExclusion) {
+    router.delete(route("grp.models.artisan_exclusion.delete", { artisanExclusion: exclusion.id }), visitOptions())
 }
 
 function saveSettings(modelData: { releases_by_day_plan?: boolean, productive_minutes?: number }) {
@@ -227,6 +248,20 @@ function saveSettings(modelData: { releases_by_day_plan?: boolean, productive_mi
             </label>
         </div>
 
+        <details v-if="exclusions.length" class="mx-4 mt-2 rounded border border-gray-200 bg-white px-4 py-2 text-xs text-gray-600">
+            <summary class="cursor-pointer font-medium text-gray-700">{{ ctrans("Products not suggested for an artisan") }} <span class="tabular-nums text-gray-500">({{ exclusions.length }})</span></summary>
+            <ul class="mt-2 flex max-h-64 flex-col gap-1 overflow-y-auto">
+                <li v-for="exclusion in exclusions" :key="exclusion.id" class="flex flex-wrap items-center gap-x-3 gap-y-1">
+                    <span class="font-medium text-gray-700">{{ exclusion.artisan }}</span>
+                    <span><span class="whitespace-nowrap">{{ exclusion.artefact_code }}</span> {{ exclusion.artefact_name }}</span>
+                    <span class="text-gray-500">{{ exclusion.excluded_by ? ctrans("by :name, :date", { name: exclusion.excluded_by, date: useFormatTime(exclusion.created_at) }) : useFormatTime(exclusion.created_at) }}</span>
+                    <Button v-if="can_manage" type="tertiary" size="xxs" :label="ctrans('Suggest again')" :disabled="processing" @click="removeExclusion(exclusion)">
+                        <template #icon><FontAwesomeIcon icon="fal fa-check" class="text-green-600" fixed-width aria-hidden="true" /></template>
+                    </Button>
+                </li>
+            </ul>
+        </details>
+
         <div v-if="!plan" class="mx-4 mt-8 text-center text-sm text-gray-500">
             {{ canPropose ? ctrans("There is no plan for this day yet. Propose one, then check and change it before approving it.") : ctrans("There is no plan for this day.") }}
         </div>
@@ -266,7 +301,7 @@ function saveSettings(modelData: { releases_by_day_plan?: boolean, productive_mi
                             @change="(event: object) => onLaneChange(artisan, event)">
                             <template #item="{ element }">
                                 <div>
-                                    <DayPlanStepCard :step="element" :artisans="board.artisans" :canManage="canMove" :processing="processing" :error="stepErrors[element.id]" @change="(modelData) => changeStep(element, modelData)" />
+                                    <DayPlanStepCard :step="element" :artisans="board.artisans" :canManage="canMove" :processing="processing" :error="stepErrors[element.id]" @change="(modelData) => changeStep(element, modelData)" @exclude="startExcluding(element, artisan)" />
                                 </div>
                             </template>
                         </draggable>
@@ -315,6 +350,24 @@ function saveSettings(modelData: { releases_by_day_plan?: boolean, productive_mi
                     </Button>
                     <Button type="primary" full :label="ctrans('Approve')" :loading="processing" @click="approve">
                         <template #icon><FontAwesomeIcon icon="fal fa-check" fixed-width aria-hidden="true" /></template>
+                    </Button>
+                </div>
+            </template>
+        </Dialog>
+
+        <Dialog :visible="!!excluding" modal :header="ctrans('Don\'t suggest for this product')" :style="{ width: '28rem' }" @update:visible="excluding = null">
+            <template v-if="excluding">
+                <p class="text-sm text-gray-700">{{ ctrans("Aiku will stop suggesting :name for :code and planning it for them. You can still give them the work yourself.", { name: excluding.artisan.name, code: excluding.step.artefact_code ?? "" }) }}</p>
+                <p class="mt-2 text-sm text-gray-700">{{ isDraft && date >= today ? ctrans("This draft is proposed again. Work already started stays with them.") : ctrans("This approved plan does not change: move the work yourself if you need to.") }}</p>
+                <p v-if="error" class="mt-2 text-xs text-red-600">{{ error }}</p>
+            </template>
+            <template #footer>
+                <div class="flex w-full gap-2">
+                    <Button type="tertiary" class="shrink-0" :label="ctrans('Cancel')" @click="excluding = null">
+                        <template #icon><FontAwesomeIcon icon="fal fa-times" class="text-red-500" fixed-width aria-hidden="true" /></template>
+                    </Button>
+                    <Button type="primary" full :label="ctrans('Don\'t suggest')" :loading="processing" @click="exclude">
+                        <template #icon><FontAwesomeIcon icon="fal fa-ban" fixed-width aria-hidden="true" /></template>
                     </Button>
                 </div>
             </template>

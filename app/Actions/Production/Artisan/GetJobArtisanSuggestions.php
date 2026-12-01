@@ -16,6 +16,7 @@ use App\Enums\Production\JobOrderItemTask\JobOrderItemTaskStateEnum;
 use App\Models\Procurement\PartnerShoppingListItem;
 use App\Models\Production\Artefact;
 use App\Models\Production\ArtefactManufactureTask;
+use App\Models\Production\ArtisanExclusion;
 use App\Models\Production\JobOrder;
 use App\Models\Production\JobOrderItem;
 use App\Models\Production\JobOrderItemTask;
@@ -43,13 +44,14 @@ class GetJobArtisanSuggestions extends OrgAction
             return [];
         }
 
-        $speeds = GetStepArtisanSuggestions::make()->speeds($production, $steps);
+        $speeds   = GetStepArtisanSuggestions::make()->speeds($production, $steps);
+        $excluded = array_merge(...array_values(ArtisanExclusion::employeeIdsByArtefact($steps->map(fn (array $step) => $step['artefact']->id))));
 
         return $steps
             ->flatMap(fn (array $step) => $speeds->get(GetStepArtisanSuggestions::stepKey($step), collect())
                 ->map(fn (object $speed) => ['speed' => $speed, 'hours' => $step['left'] / (float) $speed->rate]))
             ->groupBy(fn (array $row) => $row['speed']->employee_id)
-            ->filter(fn (Collection $rows) => $rows->count() === $steps->count())
+            ->filter(fn (Collection $rows, int $employeeId) => $rows->count() === $steps->count() && !in_array($employeeId, $excluded))
             ->map(fn (Collection $rows) => [
                 'id'         => $rows->first()['speed']->employee_id,
                 'name'       => $rows->first()['speed']->contact_name,
