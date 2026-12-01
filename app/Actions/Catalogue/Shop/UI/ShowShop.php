@@ -68,7 +68,7 @@ class ShowShop extends OrgAction
         $savedInterval = DateIntervalEnum::tryFrom(Arr::get($userSettings, 'selected_interval', 'all')) ?? DateIntervalEnum::ALL;
         [$fromDate, $toDate] = $this->resolvePerformanceDates($savedInterval, $userSettings);
 
-        $timeSeriesData      = GetShopDashboardTimeSeriesData::run($shop, ['shops', $currentTabEnum->dataKey()], $fromDate, $toDate, null, $this->dashboardIncludesPartners($userSettings));
+        $timeSeriesData      = GetShopDashboardTimeSeriesData::run($shop, ['shops', $currentTabEnum->dataKey()], $fromDate, $toDate, null, $this->dashboardPartnerSales($userSettings));
         $shopTimeSeriesStats = $timeSeriesData['shops'];
 
         $waitingItemsData = $this->buildWaitingItemsData($shop, $request);

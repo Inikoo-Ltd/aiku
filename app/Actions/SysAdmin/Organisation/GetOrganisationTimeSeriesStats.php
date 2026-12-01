@@ -2,6 +2,7 @@
 
 namespace App\Actions\SysAdmin\Organisation;
 
+use App\Enums\UI\Dashboard\PartnerSalesTypeEnum;
 use App\Actions\Helpers\Dashboard\CalculateTimeSeriesStats;
 use App\Enums\Helpers\TimeSeries\TimeSeriesFrequencyEnum;
 use App\Enums\SysAdmin\Organisation\OrganisationTypeEnum;
@@ -12,7 +13,7 @@ class GetOrganisationTimeSeriesStats
 {
     use AsObject;
 
-    public function handle(Group $group, $from_date = null, $to_date = null, bool $includePartners = false): array
+    public function handle(Group $group, $from_date = null, $to_date = null, PartnerSalesTypeEnum $partnerSales = PartnerSalesTypeEnum::EXTERNAL): array
     {
         $organisations = $group->organisations()
             ->select(['organisations.id', 'organisations.slug', 'organisations.name', 'organisations.code', 'organisations.colour', 'organisations.currency_id', 'organisations.group_id'])
@@ -57,7 +58,7 @@ class GetOrganisationTimeSeriesStats
                     'registrations_with_orders'    => 'registrations_with_orders',
                     'registrations_without_orders' => 'registrations_without_orders',
                     'customers_invoiced'           => 'customers_invoiced',
-                ], $includePartners),
+                ], $partnerSales),
                 'organisation_time_series_records',
                 'organisation_time_series_id',
                 $from_date,

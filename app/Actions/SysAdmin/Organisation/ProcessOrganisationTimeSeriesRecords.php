@@ -66,7 +66,7 @@ class ProcessOrganisationTimeSeriesRecords implements ShouldBeUnique
             ->where('invoices.date', '<=', $to)
             ->whereNull('invoices.deleted_at');
 
-        $results = $this->applyFrequencyGrouping($this->withoutServicesToPartnerInvoices($query), $timeSeries->frequency, customSelects: [...$this->organisationInvoiceSelects(), ...$this->partnerInvoiceSelects()])->get();
+        $results = $this->applyFrequencyGrouping($this->withoutServicesToPartnerInvoices($query), $timeSeries->frequency, customSelects: [...$this->organisationInvoiceSelects(), ...$this->partnerInvoiceSelects(), ...$this->productionInvoiceSelects()])->get();
 
         foreach ($results as $result) {
             ['period' => $period, 'periodFrom' => $periodFrom, 'periodTo' => $periodTo] = TimeSeriesPeriodCalculator::resolvePeriod($result, $timeSeries->frequency);
@@ -86,6 +86,10 @@ class ProcessOrganisationTimeSeriesRecords implements ShouldBeUnique
                     'sales_grp_currency_internal'  => $result->sales_grp_currency_internal,
                     'invoices_internal' => $result->invoices_internal,
                     'refunds_internal' => $result->refunds_internal,
+                    'sales_org_currency_production' => $result->sales_org_currency_production,
+                    'sales_grp_currency_production' => $result->sales_grp_currency_production,
+                    'invoices_production' => $result->invoices_production,
+                    'refunds_production' => $result->refunds_production,
                     'lost_revenue_org_currency'    => $result->lost_revenue_org_currency,
                     'lost_revenue_grp_currency'    => $result->lost_revenue_grp_currency,
                     'customers_invoiced'           => $result->customers_invoiced,
@@ -134,6 +138,10 @@ class ProcessOrganisationTimeSeriesRecords implements ShouldBeUnique
                     'sales_grp_currency_internal' => 0,
                     'invoices_internal' => 0,
                     'refunds_internal' => 0,
+                    'sales_org_currency_production' => 0,
+                    'sales_grp_currency_production' => 0,
+                    'invoices_production' => 0,
+                    'refunds_production' => 0,
                     'lost_revenue_org_currency'    => 0,
                     'lost_revenue_grp_currency'    => 0,
                     'customers_invoiced'           => 0,
