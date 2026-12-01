@@ -36,7 +36,7 @@ defineProps<{
 	pageHead: PageHeadingTypes
 	title: string
 	data: object
-	filterOptions: { state: FilterOption[]; organisation: FilterOption[] }
+	filterOptions: { state: FilterOption[]; organisation: FilterOption[]; purchase_order: FilterOption[] }
 	cards: OrganisationCard[]
 	canPack?: boolean
 }>()
@@ -55,7 +55,7 @@ const visibleProducts = (card: OrganisationCard) =>
 	cardStateFilter[card.code] ? card.products.filter((product) => product.state === cardStateFilter[card.code]) : card.products
 
 const tableUrl = (card: OrganisationCard, state: string) =>
-	`${location.pathname}?${qs.stringify({ view: "table", filter: { state, organisation: card.slug } })}`
+	`${location.pathname}?${qs.stringify({ view: "table", filter: { state, organisation: card.slug, purchase_order: purchaseOrder.value || undefined } })}`
 
 const viewOptions = [
 	{ label: ctrans("Table"), value: "table", icon: "fal fa-table" },
@@ -71,10 +71,11 @@ watch(view, () => {
 const currentQuery = () => qs.parse(location.search.substring(1)) as Record<string, any>
 const state = ref<string | null>(currentQuery().filter?.state ?? null)
 const organisation = ref<string | null>(currentQuery().filter?.organisation ?? null)
+const purchaseOrder = ref<string | null>(currentQuery().filter?.purchase_order ?? null)
 
-watch([state, organisation], () => {
+watch([state, organisation, purchaseOrder], () => {
 	const query = currentQuery()
-	query.filter = { ...(query.filter ?? {}), state: state.value || undefined, organisation: organisation.value || undefined }
+	query.filter = { ...(query.filter ?? {}), state: state.value || undefined, organisation: organisation.value || undefined, purchase_order: purchaseOrder.value || undefined }
 	delete query.page
 	router.get(`${location.pathname}?${qs.stringify(query, { skipNulls: true })}`, {}, { preserveState: true, preserveScroll: true, replace: true })
 })
@@ -91,6 +92,7 @@ watch([state, organisation], () => {
 		<SegmentedToggle v-model="view" :options="viewOptions" :ariaLabel="ctrans('View')" />
 		<PillFilterBar :label="ctrans('AW company')" :options="filterOptions.organisation" :selected="organisation" @select="(value) => (organisation = value)" />
 		<PillFilterBar :label="ctrans('State')" :options="filterOptions.state" :selected="state" @select="(value) => (state = value)" />
+		<PillFilterBar :label="ctrans('Purchase order')" :options="filterOptions.purchase_order" :selected="purchaseOrder" @select="(value) => (purchaseOrder = value)" />
 	</div>
 	<TableAgentWarehouseStocks v-if="view === 'table'" :data="data" :canPack="canPack" />
 	<div v-else class="grid max-w-[120rem] gap-4 p-4 text-sm text-gray-700 md:grid-cols-2 xl:grid-cols-3">

@@ -27,6 +27,9 @@ struct MyWorkView: View {
                         Task { await reload() }
                     }
                 }
+                if let updatedAt = feed.lastUpdated {
+                    LastUpdatedNote(date: updatedAt)
+                }
                 if !feed.rows.isEmpty {
                     ForEach(feed.rows, id: \.listID) { row in
                         workRow(row, now: now)

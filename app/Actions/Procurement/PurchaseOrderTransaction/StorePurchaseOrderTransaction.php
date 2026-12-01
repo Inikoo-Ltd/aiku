@@ -199,12 +199,13 @@ class StorePurchaseOrderTransaction extends OrgAction
 
     /**
      * @param  array<string, mixed>  $modelData
+     * @param  array<int, PurchaseOrderStateEnum>  $allowedStates
      * @throws ValidationException
      */
-    public function addOrgSupplierProduct(PurchaseOrder $purchaseOrder, OrgSupplierProduct $orgSupplierProduct, array $modelData): PurchaseOrderTransaction
+    public function addOrgSupplierProduct(PurchaseOrder $purchaseOrder, OrgSupplierProduct $orgSupplierProduct, array $modelData, array $allowedStates = [PurchaseOrderStateEnum::IN_PROCESS]): PurchaseOrderTransaction
     {
-        return DB::transaction(function () use ($purchaseOrder, $orgSupplierProduct, $modelData) {
-            $this->ensureCanBeAdded($purchaseOrder, $orgSupplierProduct);
+        return DB::transaction(function () use ($purchaseOrder, $orgSupplierProduct, $modelData, $allowedStates) {
+            $this->ensureCanBeAdded($purchaseOrder, $orgSupplierProduct, $allowedStates);
             $orgStock = $this->resolveOrgStock($purchaseOrder, $orgSupplierProduct);
 
             return $this->handle(
@@ -217,13 +218,14 @@ class StorePurchaseOrderTransaction extends OrgAction
     }
 
     /**
+     * @param  array<int, PurchaseOrderStateEnum>  $allowedStates
      * @throws ValidationException
      */
-    private function ensureCanBeAdded(PurchaseOrder $purchaseOrder, OrgSupplierProduct $orgSupplierProduct): void
+    private function ensureCanBeAdded(PurchaseOrder $purchaseOrder, OrgSupplierProduct $orgSupplierProduct, array $allowedStates): void
     {
         $fail = fn (string $message) => throw ValidationException::withMessages(['org_supplier_product' => $message]);
 
-        if ($purchaseOrder->state !== PurchaseOrderStateEnum::IN_PROCESS) {
+        if (!in_array($purchaseOrder->state, $allowedStates, true)) {
             $fail(__('Products can only be added while the purchase order is in process'));
         }
 

@@ -15,6 +15,7 @@ import DeploymentChangeLog from "@/Components/DevOps/DeploymentChangeLog.vue"
 import { useLayoutStore } from "@/Stores/layout"
 import { useLocaleStore } from "@/Stores/locale"
 import "@/Composables/Icon/NavigationImportIcon"
+import { useVerbaActivity } from "@/Composables/useVerbaActivity"
 import { useVerbaFull } from "@/Composables/useVerbaFull"
 import TopBar from "@/Layouts/Grp/TopBar.vue"
 import LeftSideBar from "@/Layouts/Grp/LeftSideBar.vue"
@@ -87,9 +88,10 @@ const foldBarsForVerba = (folding: boolean) => {
 }
 onMounted(() => foldBarsForVerba(verbaFoldsBars.value))
 watch(verbaFoldsBars, foldBarsForVerba)
+const isEmbedded = window.self !== window.top
 useVerbaPhone(isVerbaRoute)
 useVerbaFull(isVerbaRoute)
-const isEmbedded = window.self !== window.top
+if (!isEmbedded) useVerbaActivity(isVerbaRoute)
 const sidebarOpen = ref(false)
 useAppAccentVariables(() => layout.app?.theme)
 
@@ -315,7 +317,7 @@ const safeTheme = computed(() => {
         <main
             class="h-full relative flex flex-col md:pr-[var(--chat-pane,0px)] pt-[36px] md:pt-[33px] lg:pt-10 xl:xpt-10 text-gray-700 transition-all duration-300 ease-in-out"
             :class="[
-				['Tickets/Ticket', 'Chat/StaffMessaging'].includes(usePage().component) ? 'pb-0' : ['Tasks/StaffTask', 'SupplyChain/SupplyChainPurchaseOrderJourney', 'Tasks/StaffTasksBoard', 'Tickets/TicketsBoard', 'Goods/CreateProductDevelopment', 'Goods/ProductDevelopmentsBoard'].includes(usePage().component) ? 'pb-6' : 'pb-6 md:pb-24',
+				['Tickets/Ticket', 'Chat/StaffMessaging', 'Chat/StaffCalls'].includes(usePage().component) ? 'pb-0' : ['Tasks/StaffTask', 'SupplyChain/SupplyChainPurchaseOrderJourney', 'Tasks/StaffTasksBoard', 'Tickets/TicketsBoard', 'Goods/CreateProductDevelopment', 'Goods/ProductDevelopmentsBoard'].includes(usePage().component) ? 'pb-6' : 'pb-6 md:pb-24',
 				layout.leftSidebar.show ? 'ml-0 md:ml-48' : 'ml-0 md:ml-12',
 				'mr-6',
 				layout.messagingSidebar.show ? 'md:mr-56' : (layout.messagingSidebar.micro ? 'md:mr-6' : 'md:mr-12'),

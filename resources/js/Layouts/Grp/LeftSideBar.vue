@@ -75,7 +75,7 @@ const tasksLink = computed(() => ({ route: tasksRoute.value.name, parameters: ta
 
 const chatLink = computed(() => ({ route: chatRoute.value.name, parameters: chatRoute.value.parameters, root: chatRoute.value.root, label: ctrans("Chat"), tooltip: ctrans("Chat with customers and colleagues"), icon: "fal fa-comment-alt", problems: 0 }))
 
-const aiLink = computed(() => ({ route: "grp.ai.dashboard", parameters: {}, root: "grp.ai.", label: "Aura", tooltip: ctrans("AI: spending, Claude accounts and jobs"), icon: "aura", problems: 0 }))
+const aiLink = computed(() => ({ route: "grp.ai.dashboard", parameters: {}, root: "grp.ai.", label: "Aura & AI", tooltip: ctrans("AI: spending, Claude accounts and jobs"), icon: "aura", problems: 0 }))
 
 const allBottomLinks = computed(() => [
     ...(isEngineer.value && layout.can_view_devops ? [aiLink.value] : []),

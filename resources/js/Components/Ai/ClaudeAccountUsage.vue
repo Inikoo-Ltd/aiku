@@ -57,7 +57,7 @@ const timeFormat = (iso: string) => new Date(iso).toLocaleString(undefined, { we
         <div v-for="(row, account) in usage" :key="account" class="py-1.5">
             <div class="flex items-baseline justify-between gap-3">
                 <span class="flex min-w-0 items-baseline gap-1.5">
-                    <Link :href="route('grp.ai.claude.accounts.show', { account })" class="primaryLink truncate">{{ String(account).split(" · ")[0] }}</Link>
+                    <Link :href="route('grp.ai.claude.accounts.show', { account })" class="truncate text-gray-800 hover:underline">{{ String(account).split(" · ")[0] }}</Link>
                     <span v-if="String(account).includes(' · ')" class="whitespace-nowrap rounded border border-gray-200 bg-gray-50 px-1.5 text-xs text-gray-400">{{ String(account).split(" · ")[1] }}</span>
                 </span>
                 <span class="whitespace-nowrap tabular-nums" :class="usageClass(row)">

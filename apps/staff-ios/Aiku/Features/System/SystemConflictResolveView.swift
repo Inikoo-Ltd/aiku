@@ -36,8 +36,20 @@ struct SystemConflictResolveView: View {
         }
     }
 
+    private func rollbackButton(id: Int) -> some View {
+        AikuButton("Roll back", icon: .undo, kind: .danger, isLoading: store.workingOn == id) {
+            isConfirmingRollback = true
+        }
+        .accessibilityIdentifier("system.rollback")
+    }
+
     private func content(_ entry: OfflineOperationEntry, id: Int) -> some View {
-        AppScreen(title: entry.labels.title.isEmpty ? entry.operationLabel : entry.labels.title, kicker: entry.operationLabel) {
+        let footer = ConflictDetails.footer(entry)
+        return AppScreen(
+            title: entry.labels.title.isEmpty ? entry.operationLabel : entry.labels.title,
+            kicker: entry.operationLabel,
+            showsFooter: footer != nil
+        ) {
             if let instruction = OfflineTexts.instruction(entry), entry.isOpen {
                 InlineAlert(tone: .warn, icon: .warning, title: instruction, message: entry.message)
             } else if let message = entry.message {
@@ -90,10 +102,10 @@ struct SystemConflictResolveView: View {
                 }
             }
         } footer: {
-            let buttons = OfflineResolution.footerButtons(for: entry)
-            if !buttons.isEmpty || entry.canRollback {
+            switch footer {
+            case .resolutions(let allowed):
                 VStack(spacing: 8) {
-                    ForEach(buttons, id: \.resolution) { button in
+                    ForEach(OfflineResolution.footerButtons(allowed), id: \.resolution) { button in
                         let resolution = button.resolution
                         AikuButton(resolution.label, look: button.look, isLoading: store.workingOn == id) {
                             Task { await resolve(id, with: resolution) }
@@ -101,12 +113,13 @@ struct SystemConflictResolveView: View {
                         .accessibilityIdentifier("system.resolve.\(resolution.rawValue)")
                     }
                     if entry.canRollback {
-                        AikuButton("Roll back", icon: .undo, kind: .danger, isLoading: store.workingOn == id) {
-                            isConfirmingRollback = true
-                        }
-                        .accessibilityIdentifier("system.rollback")
+                        rollbackButton(id: id)
                     }
                 }
+            case .rollback:
+                rollbackButton(id: id)
+            case nil:
+                EmptyView()
             }
         }
         .aikuConfirm(
@@ -305,10 +318,6 @@ extension OfflineResolution {
         case .keepCount: AikuButtonLook(.caution)
         case .discard: AikuButtonLook(.danger)
         }
-    }
-
-    static func footerButtons(for entry: OfflineOperationEntry) -> [(resolution: OfflineResolution, look: AikuButtonLook)] {
-        footerButtons(entry.isOpen ? entry.allowedResolutions : [])
     }
 
     static func footerButtons(_ allowed: [OfflineResolution]) -> [(resolution: OfflineResolution, look: AikuButtonLook)] {

@@ -9,6 +9,7 @@
 namespace App\Actions\Chat\ClaudeRoutine\UI;
 
 use App\Actions\Chat\ClaudeRoutine\EstimateClaudeSubscriptionPoint;
+use App\Actions\Chat\ClaudeRoutine\GetClaudeRoutines;
 use App\Actions\Chat\ClaudeRoutine\GetClaudeRunStats;
 use App\Actions\Chat\Reports\GetChatAiAccountUsage;
 use App\Actions\OrgAction;
@@ -51,7 +52,7 @@ class ShowClaudeRuns extends OrgAction
         $this->initialisationFromGroup(app('group'), $request)->withTab(ClaudeRunsTabsEnum::values());
         $this->job = $job;
 
-        return $this->handle(ClaudeRoutineJobEnum::labels()[$job->value], 'grp.ai.claude.jobs.show', ['job' => $job->value]);
+        return $this->handle('grp.ai.claude.jobs.show', 'job', $job->value, ClaudeRoutineJobEnum::labels());
     }
 
     public function inAccount(string $account, ActionRequest $request): Response
@@ -65,11 +66,24 @@ class ShowClaudeRuns extends OrgAction
             404
         );
 
-        return $this->handle($account, 'grp.ai.claude.accounts.show', ['account' => $account]);
+        $accounts = GetClaudeRoutines::run($this->group, $request->user(), GetChatAiAccountUsage::run($this->group)->keys())['accounts'];
+
+        return $this->handle('grp.ai.claude.accounts.show', 'account', $account, array_combine($accounts, $accounts));
     }
 
-    private function handle(string $title, string $routeName, array $parameters): Response
+    /**
+     * @param  array<string, string>  $labels  what the arrows go through, in the order of the jobs card
+     */
+    private function handle(string $routeName, string $parameter, string $key, array $labels): Response
     {
+        $title    = $labels[$key] ?? $key;
+        $keys     = array_map(strval(...), array_keys($labels));
+        $position = array_search($key, $keys, true);
+        $linkTo   = fn (?string $other) => $other === null ? null : [
+            'label' => $labels[$other],
+            'route' => ['name' => $routeName, 'parameters' => [$parameter => $other]],
+        ];
+
         $props = [
             ClaudeRunsTabsEnum::OVERVIEW->value => fn () => $this->overview(),
             ClaudeRunsTabsEnum::RUNS->value     => fn () => $this->runs(),
@@ -80,8 +94,12 @@ class ShowClaudeRuns extends OrgAction
             [
                 'breadcrumbs' => array_merge(ShowClaudeDashboard::make()->getBreadcrumbs(), [[
                     'type'   => 'simple',
-                    'simple' => ['route' => ['name' => $routeName, 'parameters' => $parameters], 'label' => $title],
+                    'simple' => ['route' => ['name' => $routeName, 'parameters' => [$parameter => $key]], 'label' => $title],
                 ]]),
+                'navigation'  => [
+                    'previous' => $position === false ? null : $linkTo($keys[$position - 1] ?? null),
+                    'next'     => $position === false ? null : $linkTo($keys[$position + 1] ?? null),
+                ],
                 'title'       => $title,
                 'pageHead'    => [
                     'title' => $title,
@@ -98,7 +116,7 @@ class ShowClaudeRuns extends OrgAction
     }
 
     /**
-     * @return array{stats: array<string, mixed>, group_by: string, usage: ?array<string, mixed>, readings: list<array{at: string, percent: float}>}
+     * @return array{stats: array<string, mixed>, group_by: string, usage: ?array<string, mixed>, readings: list<array{at: string, percent: ?float}>}
      */
     private function overview(): array
     {
@@ -106,15 +124,47 @@ class ShowClaudeRuns extends OrgAction
             'stats'    => GetClaudeRunStats::run($this->group, $this->job, $this->account),
             'group_by' => $this->job ? 'account' : 'job',
             'usage'    => $this->account === null ? null : GetChatAiAccountUsage::run($this->group)->get($this->account),
-            'readings' => $this->account === null ? [] : DB::table('chat_ai_account_usage_samples')
-                ->where('group_id', $this->group->id)
-                ->where('account', $this->account)
-                ->where('sampled_at', '>=', now()->subDays(GetClaudeRunStats::DAYS))
-                ->orderBy('sampled_at')
-                ->get(['sampled_at', 'percent_used'])
-                ->map(fn (object $reading) => ['at' => Carbon::parse($reading->sampled_at)->toIso8601String(), 'percent' => (float) $reading->percent_used])
-                ->all(),
+            'readings' => $this->account === null ? [] : $this->readings(),
         ];
+    }
+
+    /**
+     * A row is one percentage, from when it was first seen to when it was last seen: two points, so
+     * quiet hours are flat. A null percent breaks the line where the week was reset.
+     *
+     * @return list<array{at: string, percent: ?float}>
+     */
+    private function readings(): array
+    {
+        $points   = [];
+        $previous = null;
+
+        $rows = DB::table('chat_ai_account_usage_samples')
+            ->where('group_id', $this->group->id)
+            ->where('account', $this->account)
+            ->where('sampled_at', '>=', now()->subDays(GetClaudeRunStats::DAYS))
+            ->orderBy('sampled_at')
+            ->get(['created_at', 'sampled_at', 'resets_at', 'percent_used']);
+
+        foreach ($rows as $row) {
+            $lastSeen  = Carbon::parse($row->sampled_at);
+            $firstSeen = Carbon::parse($row->created_at ?? $row->sampled_at)->min($lastSeen);
+
+            if ($previous) {
+                $firstSeen = $firstSeen->max(Carbon::parse($previous->sampled_at));
+                if (EstimateClaudeSubscriptionPoint::isReset($previous, $row)) {
+                    $points[] = ['at' => $firstSeen->toIso8601String(), 'percent' => null];
+                }
+            }
+
+            foreach ($firstSeen->lt($lastSeen) ? [$firstSeen, $lastSeen] : [$lastSeen] as $seen) {
+                $points[] = ['at' => $seen->toIso8601String(), 'percent' => (float) $row->percent_used];
+            }
+
+            $previous = $row;
+        }
+
+        return $points;
     }
 
     private function runs(): AnonymousResourceCollection

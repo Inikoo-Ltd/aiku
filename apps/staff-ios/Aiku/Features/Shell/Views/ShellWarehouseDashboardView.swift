@@ -50,6 +50,9 @@ struct ShellWarehouseDashboardView: View {
                 .frame(minHeight: 44, alignment: .leading)
             }
         }
+        if let updatedAt = store.lastUpdated {
+            LastUpdatedNote(date: updatedAt)
+        }
         if store.isShowingSkeleton {
             skeletonPanel
             skeletonPanel
@@ -99,26 +102,29 @@ struct ShellWarehouseDashboardView: View {
     }
 
     private var shortcuts: some View {
-        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 5), spacing: 8) {
+        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 4), spacing: 8) {
             ForEach(ShellDashboardContent.tiles(for: modules)) { tile in
                 Button {
                     router.shellFollow(tile.link)
                 } label: {
                     VStack(spacing: 6) {
                         IconTile(tile.icon, tone: .info, size: 40, radius: 10)
-                        Text(tile.title)
+                        Text(Hyphenation.softHyphens(in: L10n.text(tile.title), locale: L10n.formatLocale))
                             .font(.aiku(11, .semibold))
                             .foregroundStyle(AikuColor.text2)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.7)
+                            .multilineTextAlignment(.center)
+                            .lineLimit(2)
+                            .minimumScaleFactor(0.8)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
                     .padding(.vertical, 10)
-                    .padding(.horizontal, 2)
-                    .frame(maxWidth: .infinity)
+                    .padding(.horizontal, 4)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
                     .cardSurface(radius: 10)
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                .accessibilityLabel(L10n.text(tile.title))
                 .accessibilityIdentifier("shell.dashboard.tile.\(tile.id)")
             }
         }
@@ -131,7 +137,7 @@ struct ShellWarehouseDashboardView: View {
             } label: {
                 HStack {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(title)
+                        Text(L10n.text(title))
                             .font(.aiku(15, .bold))
                             .foregroundStyle(AikuColor.text)
                         Text(subtitle)
@@ -147,7 +153,7 @@ struct ShellWarehouseDashboardView: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("\(title), \(subtitle)")
+            .accessibilityLabel("\(L10n.text(title)), \(subtitle)")
             .accessibilityHint("View")
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: WarehouseDashboardText.columns(for: tiles.count)), spacing: 8) {
                 ForEach(tiles) { tile in

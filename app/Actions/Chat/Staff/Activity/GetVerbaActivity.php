@@ -1,0 +1,334 @@
+<?php
+
+/*
+ * Author Louis Perez
+ * Created on 01-12-2026-10h-00m
+ * GitHub: https://github.com/louis-perez
+ * Copyright 2026
+*/
+
+namespace App\Actions\Chat\Staff\Activity;
+
+use App\Actions\Chat\Staff\Json\SearchSlackMessages;
+use App\Actions\Chat\Staff\Slack\FormatSlackMessages;
+use App\Actions\Chat\Staff\Slack\NotifySlackMentions;
+use App\Actions\Chat\Staff\Slack\RefreshSlackMessageSearch;
+use App\Models\Chat\SlackChannel;
+use App\Models\Chat\SlackMessage;
+use App\Models\Chat\StaffMessage;
+use App\Models\SysAdmin\User;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Arr;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Lorisleiva\Actions\ActionRequest;
+use Lorisleiva\Actions\Concerns\AsAction;
+
+/**
+ * What concerns one person in Verba over the last DAYS days, newest first: messages that mention them, and threads they
+ * started, answered or were mentioned in (one row per thread, its newest answer by someone else), and their Verba direct messages, one row each. Slack channels are asked
+ * through SlackChannel::visibleTo, so private channels and Slack DMs stay out as in search and mentions; Verba chats
+ * only where they are a participant and never past the moment they left. Nothing is stored but the time they last looked.
+ */
+class GetVerbaActivity
+{
+    use AsAction;
+
+    public const int DAYS = 30;
+
+    public const int PER_PAGE = 40;
+
+    public const int MAX_UNREAD = 99;
+
+    public const array KINDS = ['all', 'dms', 'mentions', 'threads'];
+
+    public const string SEEN_SETTING = 'verba_activity_seen_at';
+
+    private const int EXCERPT_CHARACTERS = 180;
+
+    public function rules(): array
+    {
+        return [
+            'kind'   => ['sometimes', 'string', 'in:'.implode(',', self::KINDS)],
+            'before' => ['sometimes', 'nullable', 'date'],
+        ];
+    }
+
+    /**
+     * @return array{items: list<array<string, mixed>>, next_before: string|null}
+     */
+    public function handle(User $user, string $kind = 'all', ?Carbon $before = null): array
+    {
+        $rows    = $this->rows($user, $kind, $before, self::PER_PAGE + 1);
+        $hasMore = $rows->count() > self::PER_PAGE;
+        $rows    = $rows->take(self::PER_PAGE)->values();
+
+        return [
+            'items'       => $this->present($rows, $user),
+            'next_before' => $hasMore ? $rows->last()['at']->format('Y-m-d\TH:i:s.uP') : null,
+        ];
+    }
+
+    public function unreadCount(User $user): int
+    {
+        $seenAt = self::seenAt($user);
+
+        return $seenAt ? min(self::MAX_UNREAD, $this->rows($user, 'concerns', null, self::MAX_UNREAD, $seenAt)->count()) : 0;
+    }
+
+    public static function seenAt(User $user): ?Carbon
+    {
+        $seenAt = Arr::get($user->settings, self::SEEN_SETTING);
+
+        return is_string($seenAt) ? rescue(fn () => Carbon::parse($seenAt), null, false) : null;
+    }
+
+    /**
+     * @return Collection<int, array{kind: string, source: string, id: int, replies: int, at: Carbon}>
+     */
+    private function rows(User $user, string $kind, ?Carbon $before, int $limit, ?Carbon $after = null): Collection
+    {
+        $from    = now()->subDays(self::DAYS);
+        $from    = $after && $after->gt($from) ? $after : $from;
+        $strict  = $after !== null;
+        $sources = [];
+        $withDirects = $kind !== 'all';
+        if (in_array($kind, ['all', 'concerns', 'mentions'], true)) {
+            $sources[] = $this->slackMentions($user, $from, $before, $strict, $limit);
+            $sources[] = $this->staffMentions($user, $from, $before, $strict, $limit, $withDirects);
+        }
+        if (in_array($kind, ['all', 'concerns', 'threads'], true)) {
+            $sources[] = $this->slackThreads($user, $from, $before, $strict, $limit);
+            $sources[] = $this->staffReplies($user, $from, $before, $strict, $limit, $withDirects);
+        }
+        if (in_array($kind, ['all', 'dms'], true)) {
+            $sources[] = $this->staffDirects($user, $from, $before, $strict, $limit);
+        }
+
+        return collect($sources)->flatten(1)->sortByDesc(fn (array $row) => $row['at']->format('U.u'))->take($limit)->values();
+    }
+
+    private function slackMentions(User $user, Carbon $from, ?Carbon $before, bool $strict, int $limit): Collection
+    {
+        $mention = $this->mentionPattern($user);
+        if ($mention === null) {
+            return collect();
+        }
+
+        return $this->between($this->slackMessagesOfOthers($user), 'sent_at', $from, $before, $strict)
+            ->where('text', '~', $mention)
+            ->latest('sent_at')->limit($limit)->get(['id', 'sent_at'])
+            ->map(fn (SlackMessage $message) => ['kind' => 'mention', 'source' => 'slack', 'id' => $message->id, 'replies' => 0, 'at' => $message->sent_at]);
+    }
+
+    private function slackThreads(User $user, Carbon $from, ?Carbon $before, bool $strict, int $limit): Collection
+    {
+        $mention = $this->mentionPattern($user);
+        $ids     = SlackChannel::linkedSlackIds($user);
+
+        $answers = $this->between($this->slackMessagesOfOthers($user), 'sent_at', $from, null, $strict)
+            ->whereNotNull('thread_ts')->whereColumn('thread_ts', '<>', 'ts')
+            ->when($mention, fn (Builder $query) => $query->whereRaw("coalesce(text, '') !~ ?", [$mention]))
+            ->whereExists(fn ($mine) => $mine->from('slack_messages as mine')
+                ->whereColumn('mine.slack_channel_id', 'slack_messages.slack_channel_id')
+                ->where(fn ($thread) => $thread->whereColumn('mine.thread_ts', 'slack_messages.thread_ts')->orWhereColumn('mine.ts', 'slack_messages.thread_ts'))
+                ->whereNull('mine.deleted_at')
+                ->where(fn ($who) => $who->where('mine.user_id', $user->id)
+                    ->when($ids, fn ($query) => $query->orWhereIn('mine.slack_user_id', $ids))
+                    ->when($mention, fn ($query) => $query->orWhere('mine.text', '~', $mention))))
+            ->toBase()
+            ->selectRaw('id, sent_at, row_number() over (partition by slack_channel_id, thread_ts order by ts desc) as position, count(*) over (partition by slack_channel_id, thread_ts) as replies');
+
+        return DB::query()->fromSub($answers, 'answers')
+            ->where('position', 1)
+            ->when($before, fn ($query) => $query->where('sent_at', '<', $before))
+            ->orderByDesc('sent_at')->limit($limit)->get()
+            ->map(fn ($row) => ['kind' => 'thread', 'source' => 'slack', 'id' => (int) $row->id, 'replies' => (int) $row->replies, 'at' => Carbon::parse($row->sent_at)]);
+    }
+
+    private function staffMentions(User $user, Carbon $from, ?Carbon $before, bool $strict, int $limit, bool $withDirects): Collection
+    {
+        return $this->between($this->staffMessagesOfOthers($user), 'staff_messages.created_at', $from, $before, $strict)
+            ->when(!$withDirects, fn (Builder $query) => $this->inDirects($query, false))
+            ->whereJsonContains('staff_messages.mentions', $user->id)
+            ->latest('staff_messages.created_at')->limit($limit)->get(['staff_messages.id', 'staff_messages.created_at'])
+            ->map(fn (StaffMessage $message) => ['kind' => 'mention', 'source' => 'verba', 'id' => $message->id, 'replies' => 0, 'at' => $message->created_at]);
+    }
+
+    private function staffReplies(User $user, Carbon $from, ?Carbon $before, bool $strict, int $limit, bool $withDirects): Collection
+    {
+        return $this->between($this->staffMessagesOfOthers($user), 'staff_messages.created_at', $from, $before, $strict)
+            ->when(!$withDirects, fn (Builder $query) => $this->inDirects($query, false))
+            ->whereHas('parent', fn (Builder $parent) => $parent->where('user_id', $user->id))
+            ->where(fn (Builder $query) => $query->whereNull('staff_messages.mentions')->orWhereJsonDoesntContain('staff_messages.mentions', $user->id))
+            ->latest('staff_messages.created_at')->limit($limit)->get(['staff_messages.id', 'staff_messages.created_at'])
+            ->map(fn (StaffMessage $message) => ['kind' => 'thread', 'source' => 'verba', 'id' => $message->id, 'replies' => 1, 'at' => $message->created_at]);
+    }
+
+    /**
+     * One row per direct message, its newest message by the other person.
+     */
+    private function staffDirects(User $user, Carbon $from, ?Carbon $before, bool $strict, int $limit): Collection
+    {
+        $messages = $this->inDirects($this->between($this->staffMessagesOfOthers($user), 'staff_messages.created_at', $from, null, $strict), true)
+            ->toBase()
+            ->selectRaw('staff_messages.id, staff_messages.created_at, row_number() over (partition by staff_messages.staff_conversation_id order by staff_messages.id desc) as position');
+
+        return DB::query()->fromSub($messages, 'directs')
+            ->where('position', 1)
+            ->when($before, fn ($query) => $query->where('created_at', '<', $before))
+            ->orderByDesc('created_at')->limit($limit)->get()
+            ->map(fn ($row) => ['kind' => 'dm', 'source' => 'verba', 'id' => (int) $row->id, 'replies' => 0, 'at' => Carbon::parse($row->created_at)]);
+    }
+
+    private function inDirects(Builder $query, bool $isDirect): Builder
+    {
+        return $query->whereHas('conversation', fn (Builder $conversation) => $isDirect
+            ? $conversation->where('type', 'dm')->whereNull('context_type')
+            : $conversation->where(fn (Builder $other) => $other->where('type', '<>', 'dm')->orWhereNotNull('context_type')));
+    }
+
+    private function between(Builder $query, string $column, Carbon $from, ?Carbon $before, bool $strict): Builder
+    {
+        return $query->where($column, $strict ? '>' : '>=', $from)
+            ->when($before, fn (Builder $query) => $query->where($column, '<', $before));
+    }
+
+    private function slackMessagesOfOthers(User $user): Builder
+    {
+        $ids = SlackChannel::linkedSlackIds($user);
+
+        return SlackMessage::query()
+            ->whereIn('slack_channel_id', SlackChannel::visibleTo($user)->select('id'))
+            ->where(fn (Builder $query) => $query->whereNull('subtype')->orWhereIn('subtype', array_filter(NotifySlackMentions::SUBTYPES)))
+            ->where(fn (Builder $query) => $query->whereNull('user_id')->orWhere('user_id', '<>', $user->id))
+            ->when($ids, fn (Builder $query) => $query->where(fn (Builder $query) => $query->whereNull('slack_user_id')->orWhereNotIn('slack_user_id', $ids)));
+    }
+
+    private function staffMessagesOfOthers(User $user): Builder
+    {
+        return StaffMessage::query()
+            ->join('staff_conversation_participants as me', fn ($join) => $join->on('me.staff_conversation_id', '=', 'staff_messages.staff_conversation_id')->where('me.user_id', $user->id))
+            ->where('staff_messages.user_id', '<>', $user->id)
+            ->whereNull('staff_messages.staff_call_id')
+            ->where(fn (Builder $query) => $query->whereNull('me.left_at')->orWhereColumn('staff_messages.created_at', '<=', 'me.left_at'));
+    }
+
+    private function mentionPattern(User $user): ?string
+    {
+        $ids = SlackChannel::linkedSlackIds($user);
+
+        return $ids === [] ? null : '<@('.implode('|', array_map(fn (string $id) => preg_replace('/\W/', '', $id), $ids)).')[|>]';
+    }
+
+    /**
+     * @param  Collection<int, array{kind: string, source: string, id: int, replies: int, at: Carbon}>  $rows
+     * @return list<array<string, mixed>>
+     */
+    private function present(Collection $rows, User $user): array
+    {
+        $seenAt = self::seenAt($user);
+        $slack  = SlackMessage::whereIn('id', $rows->where('source', 'slack')->pluck('id'))
+            ->with(['channel:id,name', 'user', 'slackUser:id,slack_id,user_id,name,real_name,display_name,is_bot', 'slackUser.user'])->get()->keyBy('id');
+        $verba  = StaffMessage::whereIn('id', $rows->where('source', 'verba')->pluck('id'))
+            ->with(['user', 'conversation.participants:id,username,contact_name,nickname,image_id'])->get()->keyBy('id');
+        $nodes  = FormatSlackMessages::make()->handle($slack->values());
+
+        return $rows->map(function (array $row) use ($slack, $verba, $nodes, $user, $seenAt) {
+            $message = ($row['source'] === 'slack' ? $slack : $verba)->get($row['id']);
+            if (!$message) {
+                return null;
+            }
+
+            return [
+                'key'       => $this->key($row, $message),
+                'kind'      => $row['kind'],
+                'replies'   => $row['replies'],
+                'at'        => $row['at']->toIso8601String(),
+                'is_unread' => $seenAt !== null && $row['at']->gt($seenAt),
+                ...($row['source'] === 'slack' ? $this->slackRow($message, $nodes[$message->id] ?? []) : $this->staffRow($message, $user)),
+            ];
+        })->filter()->values()->all();
+    }
+
+    /**
+     * A thread or a direct message keeps its key when something new is written in it, so a list never shows it twice.
+     *
+     * @param  array{kind: string, source: string, id: int, replies: int, at: Carbon}  $row
+     */
+    private function key(array $row, SlackMessage|StaffMessage $message): string
+    {
+        return $row['kind'].'-'.$row['source'].'-'.match (true) {
+            $row['kind'] === 'thread' && $message instanceof SlackMessage => $message->slack_channel_id.'-'.$message->thread_ts,
+            $row['kind'] === 'dm' && $message instanceof StaffMessage     => $message->staff_conversation_id,
+            default                                                       => $row['id'],
+        };
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function slackRow(SlackMessage $message, array $nodes): array
+    {
+        $isBot  = ($message->slackUser?->is_bot ?? false) || isset($message->data['bot_id']);
+        $author = $isBot ? null : ($message->user ?? $message->slackUser?->user);
+
+        return [
+            'who'    => $author?->chatName() ?? ($message->slackUser?->display_name ?: $message->slackUser?->real_name ?: $message->slackUser?->name ?: __('Someone')),
+            'avatar' => $this->avatar($author),
+            'where'  => '#'.$message->channel?->name,
+            'text'   => Str::limit(Str::squish(RefreshSlackMessageSearch::readableText($nodes, $message->data ?? [])), self::EXCERPT_CHARACTERS),
+            'url'    => SearchSlackMessages::messageUrl($message),
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function staffRow(StaffMessage $message, User $user): array
+    {
+        $conversation = $message->conversation;
+        $body         = (string) $message->body;
+        $isGif        = preg_match('#^https://\S+\.(gif|webp)$#i', $body) === 1;
+
+        return [
+            'who'    => $message->user?->chatName() ?? __('Someone'),
+            'avatar' => $this->avatar($message->user),
+            'where'  => $conversation->type === 'dm'
+                ? __('Direct message')
+                : ($conversation->name ?: $conversation->participants->where('id', '!=', $user->id)->map->chatName()->join(', ')),
+            'text'   => match (true) {
+                $isGif             => __('GIF'),
+                $body !== ''       => Str::limit(Str::squish($body), self::EXCERPT_CHARACTERS),
+                $message->isVoice() => __('Voice message'),
+                default            => __('Image'),
+            },
+            'url'    => route($conversation->isVerbration() ? 'grp.chat.staff.groups.show' : 'grp.chat.staff.show', ['staffConversation' => $conversation->ulid, 'message' => $message->id]),
+        ];
+    }
+
+    private function avatar(?User $user): ?array
+    {
+        return $user?->image_id ? User::chatAvatarOf($user->imageSources(0, 64)) : null;
+    }
+
+    /**
+     * @return array{items: list<array<string, mixed>>, next_before: string|null}
+     */
+    public function asController(ActionRequest $request): array
+    {
+        $before = $request->validated('before');
+
+        return $this->handle($request->user(), $request->validated('kind', 'all'), $before ? Carbon::parse($before) : null);
+    }
+
+    /**
+     * @return array{unread: int}
+     */
+    public function inUnread(ActionRequest $request): array
+    {
+        return ['unread' => $this->unreadCount($request->user())];
+    }
+}

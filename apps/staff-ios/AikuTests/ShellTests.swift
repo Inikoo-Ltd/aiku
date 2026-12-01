@@ -51,6 +51,19 @@ struct ShellTests {
         #expect(ShellDashboardContent.tiles(for: .everything).map(\.link) == [.inventory(.dashboard), .locations(.warehouse), .goodsIn(.backlog), .goodsOut(.backlog)])
     }
 
+    @Test("The dashboard's shortcuts and headings are translated in every language", arguments: AppLanguages.all.map(\.id).filter { $0 != AppLanguages.defaultID })
+    func dashboardIsTranslated(_ language: String) throws {
+        let suite = "dashboard-\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        defaults.set(language, forKey: LanguageStore.storageKey)
+        let languages = LanguageStore(defaults: defaults)
+
+        for title in ShellDashboardContent.tiles.map(\.title) + [WarehouseDashboardText.goodsInSubtitle] {
+            #expect(languages.text(title) != title)
+        }
+    }
+
     @Test func greetingFollowsTheTimeOfDay() {
         #expect(ShellHomeContent.greeting(hour: 8, firstName: "Alex") == "Good morning, Alex")
         #expect(ShellHomeContent.greeting(hour: 14, firstName: "Sam") == "Good afternoon, Sam")

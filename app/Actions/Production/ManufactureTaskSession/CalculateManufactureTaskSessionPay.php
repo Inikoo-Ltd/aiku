@@ -125,7 +125,18 @@ class CalculateManufactureTaskSessionPay
             return $bands->firstWhere('code', '0');
         }
 
-        $unitsPerHour = round($session->quantity_made / $hours, 0);
+        return self::speedBand($bands, $session->quantity_made / $hours, $standardRate, $editedThresholds);
+    }
+
+    /**
+     * The band a speed is paid at, in whole units per hour. The day plan's estimate uses it too (HELP-5028).
+     *
+     * @param  Collection<int, ManufacturePayBand>  $bands  in force
+     * @param  array<string, float>  $editedThresholds
+     */
+    public static function speedBand(Collection $bands, float $speed, float $standardRate, array $editedThresholds): ?ManufacturePayBand
+    {
+        $unitsPerHour = round($speed, 0);
 
         $measuredBands = $bands
             ->filter(fn (ManufacturePayBand $band) => $band->target_multiplier !== null && $band->code != '0')

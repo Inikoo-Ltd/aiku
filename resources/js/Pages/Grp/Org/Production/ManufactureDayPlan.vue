@@ -20,12 +20,12 @@ import { useFormatTime } from "@/Composables/useFormatTime"
 import { useLocaleStore } from "@/Stores/locale"
 import { ctrans, ctransChoice } from "@/Composables/useTrans"
 import { PageHeadingTypes } from "@/types/PageHeading"
-import type { DayPlanArtisan, DayPlanStep } from "@/types/dayPlan"
+import type { DayPlanArtisan, DayPlanEarnings, DayPlanExclusion, DayPlanStep } from "@/types/dayPlan"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
-import { faCalendarCheck, faCheck, faExclamationTriangle, faMagic, faTimes, faUserPlus, faUserSlash } from "@fal"
+import { faBan, faCalendarCheck, faCheck, faExclamationTriangle, faMagic, faTimes, faUserPlus, faUserSlash } from "@fal"
 
-library.add(faCalendarCheck, faCheck, faExclamationTriangle, faMagic, faTimes, faUserPlus, faUserSlash)
+library.add(faBan, faCalendarCheck, faCheck, faExclamationTriangle, faMagic, faTimes, faUserPlus, faUserSlash)
 
 type StepChange = { employee_id?: number | null, position?: number, is_locked?: boolean, minutes?: number | null }
 
@@ -38,7 +38,9 @@ const props = defineProps<{
     production_id: number
     plan: null | { id: number, is_approved: boolean, approved_at: string | null, approved_by: string | null, proposed_at: string | null, off_employee_ids: number[] }
     settings: { releases_by_day_plan: boolean, productive_minutes: number }
-    board: { artisans: DayPlanArtisan[], steps: DayPlanStep[] }
+    exclusions: DayPlanExclusion[]
+    currency_code: string
+    board: { artisans: DayPlanArtisan[], steps: DayPlanStep[], earnings?: Record<number, DayPlanEarnings> }
 }>()
 
 const locale = useLocaleStore()
@@ -47,6 +49,7 @@ const error = ref<string | null>(null)
 const stepErrors = ref<Record<number, string>>({})
 const isConfirmingApproval = ref(false)
 const isConfirmingRelease = ref(false)
+const excluding = ref<{ step: DayPlanStep, artisan: DayPlanArtisan } | null>(null)
 const productiveHours = ref<number | null>(props.settings.productive_minutes / 60)
 const lanes = ref<Record<number, DayPlanStep[]>>({})
 const releasesByDayPlan = ref(props.settings.releases_by_day_plan)
@@ -109,6 +112,35 @@ function load(artisan: DayPlanArtisan) {
 
 const loads = computed(() => Object.fromEntries(here.value.map((artisan) => [artisan.id, load(artisan)])))
 
+const money = (amount: number) => String(locale.currencyFormat(props.currency_code, amount))
+
+function withRange(amount: number, low: number, high: number) {
+    return money(low) === money(high)
+        ? ctrans("about :amount", { amount: money(amount) })
+        : ctrans("about :amount (:low to :high)", { amount: money(amount), low: money(low), high: money(high) })
+}
+
+function bonusLabel(earnings: DayPlanEarnings) {
+    if (earnings.is_hourly) return ctrans("Hourly, no speed bonus")
+    if (earnings.bonus === null || earnings.bonus_low === null || earnings.bonus_high === null) return ctrans("Speed bonus not estimated")
+    return ctrans("Speed bonus :amount", { amount: withRange(earnings.bonus, earnings.bonus_low, earnings.bonus_high) })
+}
+
+function dayLabel(earnings: DayPlanEarnings) {
+    const amount = withRange(earnings.day, earnings.day_low, earnings.day_high)
+    return earnings.not_estimated ? ctrans("Day, part estimated: :amount", { amount }) : ctrans("Day :amount", { amount })
+}
+
+function earningsNotes(earnings: DayPlanEarnings) {
+    return [
+        earnings.guru ? ctrans("with :amount Guru bonus", { amount: money(earnings.guru) }) : null,
+        !earnings.is_hourly && earnings.not_estimated ? ctrans("bonus on :part of :total planned", { part: hoursLabel(earnings.estimated_minutes), total: hoursLabel(earnings.planned_minutes) }) : null,
+        earnings.not_estimated ? ctransChoice(":count step not estimated|:count steps not estimated", earnings.not_estimated) : null,
+        earnings.few_sessions ? ctransChoice(":count from under 5 sessions, no range|:count from under 5 sessions, no range", earnings.few_sessions) : null,
+        earnings.is_agency ? ctrans("agency worker") : null,
+    ].filter((note): note is string => !!note).join(" · ")
+}
+
 function loadClass(percentage: number) {
     if (percentage > 100) return "bg-red-500"
     return percentage < 70 ? "bg-amber-400" : "bg-green-500"
@@ -134,6 +166,7 @@ const visitOptions = (onError?: (message: string) => void) => ({
     onSuccess: () => {
         isConfirmingApproval.value = false
         isConfirmingRelease.value = false
+        excluding.value = null
     },
     onError: (errors: Record<string, string>) => {
         const message = Object.values(errors)[0] ?? ctrans("It could not be saved")
@@ -168,6 +201,24 @@ function changeStep(step: DayPlanStep, modelData: StepChange) {
 function onLaneChange(artisan: DayPlanArtisan, event: { added?: { element: DayPlanStep, newIndex: number }, moved?: { element: DayPlanStep, newIndex: number } }) {
     const change = event.added ?? event.moved
     if (change) changeStep(change.element, { employee_id: artisan.id, position: change.newIndex + 1 })
+}
+
+function exclude() {
+    if (!excluding.value) return
+    router.post(route("grp.models.production.artisan_exclusion.store", { production: props.production_id }), {
+        employee_id: excluding.value.artisan.id,
+        artefact_id: excluding.value.step.artefact_id,
+        manufacture_day_plan_id: props.plan?.id ?? null,
+    }, visitOptions())
+}
+
+function startExcluding(step: DayPlanStep, artisan: DayPlanArtisan) {
+    error.value = null
+    excluding.value = { step, artisan }
+}
+
+function removeExclusion(exclusion: DayPlanExclusion) {
+    router.delete(route("grp.models.artisan_exclusion.delete", { artisanExclusion: exclusion.id }), visitOptions())
 }
 
 function saveSettings(modelData: { releases_by_day_plan?: boolean, productive_minutes?: number }) {
@@ -227,6 +278,24 @@ function saveSettings(modelData: { releases_by_day_plan?: boolean, productive_mi
             </label>
         </div>
 
+        <details v-if="exclusions.length" class="mx-4 mt-2 rounded border border-gray-200 bg-white px-4 py-2 text-xs text-gray-600">
+            <summary class="cursor-pointer font-medium text-gray-700">{{ ctrans("Products not suggested for an artisan") }} <span class="tabular-nums text-gray-500">({{ exclusions.length }})</span></summary>
+            <ul class="mt-2 flex max-h-64 flex-col gap-1 overflow-y-auto">
+                <li v-for="exclusion in exclusions" :key="exclusion.id" class="flex flex-wrap items-center gap-x-3 gap-y-1">
+                    <span class="font-medium text-gray-700">{{ exclusion.artisan }}</span>
+                    <span><span class="whitespace-nowrap">{{ exclusion.artefact_code }}</span> {{ exclusion.artefact_name }}</span>
+                    <span class="text-gray-500">{{ exclusion.excluded_by ? ctrans("by :name, :date", { name: exclusion.excluded_by, date: useFormatTime(exclusion.created_at) }) : useFormatTime(exclusion.created_at) }}</span>
+                    <Button v-if="can_manage" type="tertiary" size="xxs" :label="ctrans('Suggest again')" :disabled="processing" @click="removeExclusion(exclusion)">
+                        <template #icon><FontAwesomeIcon icon="fal fa-check" class="text-green-600" fixed-width aria-hidden="true" /></template>
+                    </Button>
+                </li>
+            </ul>
+        </details>
+
+        <p v-if="board.earnings && Object.keys(board.earnings).length" class="mx-4 mt-2 px-4 text-xs text-gray-500">
+            {{ ctrans("Earnings are estimates, not pay: the shift's paid hours at the basic rate, any Guru bonus, and the speed bonus their usual speeds would earn. Overtime, leave pay, payroll changes and the steps not estimated are left out, so days that are part estimated cannot be compared. They are hidden once the day's first shift starts.") }}
+        </p>
+
         <div v-if="!plan" class="mx-4 mt-8 text-center text-sm text-gray-500">
             {{ canPropose ? ctrans("There is no plan for this day yet. Propose one, then check and change it before approving it.") : ctrans("There is no plan for this day.") }}
         </div>
@@ -253,6 +322,11 @@ function saveSettings(modelData: { releases_by_day_plan?: boolean, productive_mi
                             <span v-if="loads[artisan.id].untimed">{{ ctransChoice(":count with no timer|:count with no timer", loads[artisan.id].untimed) }}</span>
                             <span v-if="loads[artisan.id].withoutTime" class="text-amber-700">{{ ctransChoice(":count without a time estimate, not in the hours|:count without a time estimate, not in the hours", loads[artisan.id].withoutTime) }}</span>
                         </div>
+                        <div v-if="board.earnings?.[artisan.id]" class="mt-1 text-xs tabular-nums text-gray-600">
+                            <div>{{ bonusLabel(board.earnings[artisan.id]) }}</div>
+                            <div>{{ dayLabel(board.earnings[artisan.id]) }}</div>
+                            <div v-if="earningsNotes(board.earnings[artisan.id])" class="text-gray-500">{{ earningsNotes(board.earnings[artisan.id]) }}</div>
+                        </div>
                         <draggable
                             v-model="lanes[artisan.id]"
                             itemKey="id"
@@ -266,7 +340,7 @@ function saveSettings(modelData: { releases_by_day_plan?: boolean, productive_mi
                             @change="(event: object) => onLaneChange(artisan, event)">
                             <template #item="{ element }">
                                 <div>
-                                    <DayPlanStepCard :step="element" :artisans="board.artisans" :canManage="canMove" :processing="processing" :error="stepErrors[element.id]" @change="(modelData) => changeStep(element, modelData)" />
+                                    <DayPlanStepCard :step="element" :artisans="board.artisans" :canManage="canMove" :processing="processing" :error="stepErrors[element.id]" @change="(modelData) => changeStep(element, modelData)" @exclude="startExcluding(element, artisan)" />
                                 </div>
                             </template>
                         </draggable>
@@ -315,6 +389,24 @@ function saveSettings(modelData: { releases_by_day_plan?: boolean, productive_mi
                     </Button>
                     <Button type="primary" full :label="ctrans('Approve')" :loading="processing" @click="approve">
                         <template #icon><FontAwesomeIcon icon="fal fa-check" fixed-width aria-hidden="true" /></template>
+                    </Button>
+                </div>
+            </template>
+        </Dialog>
+
+        <Dialog :visible="!!excluding" modal :header="ctrans('Don\'t suggest for this product')" :style="{ width: '28rem' }" @update:visible="excluding = null">
+            <template v-if="excluding">
+                <p class="text-sm text-gray-700">{{ ctrans("Aiku will stop suggesting :name for :code and planning it for them. You can still give them the work yourself.", { name: excluding.artisan.name, code: excluding.step.artefact_code ?? "" }) }}</p>
+                <p class="mt-2 text-sm text-gray-700">{{ isDraft && date >= today ? ctrans("This draft is proposed again. Work already started stays with them.") : ctrans("This approved plan does not change: move the work yourself if you need to.") }}</p>
+                <p v-if="error" class="mt-2 text-xs text-red-600">{{ error }}</p>
+            </template>
+            <template #footer>
+                <div class="flex w-full gap-2">
+                    <Button type="tertiary" class="shrink-0" :label="ctrans('Cancel')" @click="excluding = null">
+                        <template #icon><FontAwesomeIcon icon="fal fa-times" class="text-red-500" fixed-width aria-hidden="true" /></template>
+                    </Button>
+                    <Button type="primary" full :label="ctrans('Don\'t suggest')" :loading="processing" @click="exclude">
+                        <template #icon><FontAwesomeIcon icon="fal fa-ban" fixed-width aria-hidden="true" /></template>
                     </Button>
                 </div>
             </template>

@@ -64,3 +64,10 @@ export function offerEndAt(date: string | null, time: Date | null): string | nul
 
     return `${date} ${String(time.getHours()).padStart(2, '0')}:${String(time.getMinutes()).padStart(2, '0')}`
 }
+
+export function offerQuickIntervalEnd(start: Date, days: number): Date {
+    const end = new Date(start)
+    end.setDate(end.getDate() + days - 1)
+
+    return end
+}

@@ -29,6 +29,7 @@ use App\Models\SysAdmin\Organisation;
 use App\Services\QueryBuilder;
 use Closure;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -43,6 +44,9 @@ class IndexAgentWarehouseStocks extends OrgAction
     use WithAgentOrganisation;
     use WithProcurementAuthorisation;
     use WithAgentWarehouseProductRows;
+
+    private const string WITHOUT_PURCHASE_ORDER = 'none';
+    private const string GUESSED_PURCHASE_ORDER = 'guessed';
 
     public function handle(Agent $agent): LengthAwarePaginator
     {
@@ -65,6 +69,7 @@ class IndexAgentWarehouseStocks extends OrgAction
 
         $stateFilter = AllowedFilter::callback('state', fn ($query, $value) => $query->where('agent_warehouse_stocks.state', $value));
         $organisationFilter = AllowedFilter::callback('organisation', fn ($query, $value) => $query->where('organisations.slug', $value));
+        $purchaseOrderFilter = AllowedFilter::callback('purchase_order', fn ($query, $value) => $this->wherePurchaseOrderLink($query, $value));
 
         return $this->withGoodsReceiptsOfImports($this->withLinesReadyToShip($this->withProductImages($query
             ->select([
@@ -92,7 +97,7 @@ class IndexAgentWarehouseStocks extends OrgAction
             ])
             ->defaultSort('code')
             ->allowedSorts(['code', 'name', 'supplier_code', 'organisation_code', 'quantity', 'state'])
-            ->allowedFilters([$globalSearch, $stateFilter, $organisationFilter])
+            ->allowedFilters([$globalSearch, $stateFilter, $organisationFilter, $purchaseOrderFilter])
             ->withPaginator(null, tableName: request()->route()?->getName())
             ->withQueryString()
             ->through(fn (AgentWarehouseStock $stock) => [
@@ -117,6 +122,22 @@ class IndexAgentWarehouseStocks extends OrgAction
                 'purchase_order_warning'   => $this->purchaseOrderWarning($stock),
                 'is_unlinked_import'       => $stock->isUnlinkedImport(),
             ]))));
+    }
+
+    /**
+     * Guessed follows purchaseOrderWarning(): the order the stock sheet named is not in aiku, so another was picked.
+     */
+    private function wherePurchaseOrderLink(Builder $query, mixed $link): Builder
+    {
+        return match ($link) {
+            self::WITHOUT_PURCHASE_ORDER => $query->whereNull('agent_warehouse_stocks.purchase_order_id'),
+            self::GUESSED_PURCHASE_ORDER => $query
+                ->whereNotNull('agent_warehouse_stocks.purchase_order_id')
+                ->whereNull('agent_warehouse_stocks.agent_goods_receipt_id')
+                ->whereNull('agent_warehouse_stocks.purchase_order_transaction_id')
+                ->whereRaw("agent_warehouse_stocks.notes ~ '(^| · )PO: .+$'"),
+            default => $query,
+        };
     }
 
     /**
@@ -284,7 +305,7 @@ class IndexAgentWarehouseStocks extends OrgAction
     }
 
     /**
-     * @return array{state: array<int, array{label: string, value: string, count: int}>, organisation: array<int, array{label: string, value: string, count: int, tooltip: string}>}
+     * @return array{state: array<int, array{label: string, value: string, count: int}>, organisation: array<int, array{label: string, value: string, count: int, tooltip: string}>, purchase_order: array<int, array{label: string, value: string, count: int, tooltip: string}>}
      */
     public function filterOptions(Agent $agent): array
     {
@@ -299,7 +320,23 @@ class IndexAgentWarehouseStocks extends OrgAction
             ->orderBy('organisations.code')
             ->get();
 
+        $countPurchaseOrderLink = fn (string $link): int => $this->wherePurchaseOrderLink(AgentWarehouseStock::where('agent_warehouse_stocks.agent_id', $agent->id)->whereHeld(), $link)->count();
+
         return [
+            'purchase_order' => [
+                [
+                    'label'   => __('No PO'),
+                    'value'   => self::WITHOUT_PURCHASE_ORDER,
+                    'count'   => $countPurchaseOrderLink(self::WITHOUT_PURCHASE_ORDER),
+                    'tooltip' => __('Products with no purchase order at all'),
+                ],
+                [
+                    'label'   => __('Guessed PO'),
+                    'value'   => self::GUESSED_PURCHASE_ORDER,
+                    'count'   => $countPurchaseOrderLink(self::GUESSED_PURCHASE_ORDER),
+                    'tooltip' => __('The order on the stock sheet is not in aiku, so the newest order with this product was picked: it may be wrong'),
+                ],
+            ],
             'state'        => collect(AgentWarehouseStockStateEnum::labels())->map(fn ($label, $state) => ['label' => $label, 'value' => $state, 'count' => (int) ($stateCounts[$state] ?? 0)])->values()->all(),
             'organisation' => $organisations->map(fn ($organisation) => ['label' => strtoupper($organisation->code), 'value' => $organisation->slug, 'count' => (int) $organisation->total, 'tooltip' => $organisation->country_name ? "{$organisation->name} ({$organisation->country_name})" : $organisation->name])->all(),
         ];
@@ -312,6 +349,7 @@ class IndexAgentWarehouseStocks extends OrgAction
     {
         $state        = $request->input('filter.state');
         $organisation = $request->input('filter.organisation');
+        $purchaseOrderLink = $request->input('filter.purchase_order');
 
         $rows = AgentWarehouseStock::where('agent_warehouse_stocks.agent_id', $agent->id)
             ->whereHeld()
@@ -320,6 +358,7 @@ class IndexAgentWarehouseStocks extends OrgAction
             ->join('supplier_products', 'supplier_products.id', 'agent_warehouse_stocks.supplier_product_id')
             ->when($state, fn ($query) => $query->where('agent_warehouse_stocks.state', $state))
             ->when($organisation, fn ($query) => $query->where('organisations.slug', $organisation))
+            ->when($purchaseOrderLink, fn ($query) => $this->wherePurchaseOrderLink($query, $purchaseOrderLink))
             ->orderBy('organisations.code')
             ->orderBy('supplier_products.code')
             ->get([

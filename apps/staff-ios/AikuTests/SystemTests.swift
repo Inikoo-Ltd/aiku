@@ -65,11 +65,11 @@ struct SystemTests {
     func partlyAppliedOffersResolutionsAndRollback() throws {
         let entry = try Self.entry(Self.refusedPick.replacingOccurrences(of: #""can_rollback": false"#, with: #""can_rollback": true"#))
 
-        #expect(OfflineResolution.footerButtons(for: entry).map(\.resolution) == [.putBack, .done])
+        #expect(ConflictDetails.footer(entry) == .resolutions([.putBack, .done]))
         #expect(entry.canRollback)
 
         let resolved = try Self.entry(#"{"operation_id": 41, "status": "partly_applied", "state": "resolved", "operation": "pick", "resolutions": ["done"], "can_rollback": true}"#)
-        #expect(OfflineResolution.footerButtons(for: resolved).isEmpty)
+        #expect(ConflictDetails.footer(resolved) == .rollback)
         #expect(resolved.canRollback)
     }
 
@@ -97,6 +97,19 @@ struct SystemTests {
         #expect(change == .resolved(.putBack))
         #expect(store.openOperations.isEmpty)
         #expect(store.operation(41)?.currentState == "resolved")
+    }
+
+    @Test("The footer shows only what can still be done, and nothing once the action is settled")
+    func footerFollowsWhatCanStillBeDone() throws {
+        let open = try Self.entry(Self.refusedPick)
+        let settled = try Self.entry(#"{"operation_id": 41, "status": "partly_applied", "state": "resolved", "operation": "pick", "resolutions": ["put_back"]}"#)
+        let applied = try Self.entry(#"{"operation_id": 41, "status": "applied", "operation": "pick", "can_rollback": true}"#)
+        let openWithoutResolutions = try Self.entry(#"{"operation_id": 41, "status": "refused", "operation": "pick"}"#)
+
+        #expect(ConflictDetails.footer(open) == .resolutions([.putBack, .done]))
+        #expect(ConflictDetails.footer(settled) == nil)
+        #expect(ConflictDetails.footer(applied) == .rollback)
+        #expect(ConflictDetails.footer(openWithoutResolutions) == nil)
     }
 
     @Test("A resolution the operation does not offer is not sent")

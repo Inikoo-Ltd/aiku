@@ -40,7 +40,7 @@ interface Story {
     happened_at: string
 }
 
-type VerbaTab = "desks" | "groups" | "directs"
+type VerbaTab = "desks" | "groups" | "directs" | "calls"
 
 
 interface Person {
@@ -51,6 +51,8 @@ interface Person {
 }
 
 const props = defineProps<{ tab?: VerbaTab; privateOptIn?: boolean }>()
+
+const isDesksTab = computed(() => props.tab === "desks" || props.tab === "groups")
 
 const emit = defineEmits<{ newVerb: []; newVerbration: []; privateOptIn: [] }>()
 
@@ -321,7 +323,7 @@ const createMeetingLink = async () => {
                         </Button>
                     </div>
 
-                    <div v-if="tab !== 'directs'" class="rounded-xl border border-gray-200 bg-white p-5">
+                    <div v-if="isDesksTab" class="rounded-xl border border-gray-200 bg-white p-5">
                         <h2 class="text-base font-semibold text-gray-900">{{ ctrans("Bring a Slack private channel") }}</h2>
                         <ol class="mt-2 list-decimal space-y-1 pl-5 text-sm text-gray-600">
                             <li>{{ ctrans("Open the private channel in Slack.") }}</li>
@@ -331,10 +333,10 @@ const createMeetingLink = async () => {
                     </div>
 
                     <div class="flex flex-col items-center rounded-xl border border-dashed border-gray-300 bg-white px-6 py-12 text-center text-gray-500">
-                        <FontAwesomeIcon :icon="tab !== 'directs' ? 'fal fa-hashtag' : 'fal fa-edit'" class="mb-3 text-3xl text-gray-400" fixed-width aria-hidden="true" />
-                        <p class="text-sm">{{ tab !== "directs" ? ctrans("Pick a V·Desk on the left, search every channel at the top, or start a private one.") : ctrans("Pick a chat on the left, or start a new Verb.") }}</p>
-                        <Button type="tertiary" class="mt-4 bg-white" :label="tab !== 'directs' ? ctrans('New private V·Desk') : ctrans('New Verb')" @click="tab !== 'directs' ? emit('newVerbration') : emit('newVerb')">
-                            <template #icon><FontAwesomeIcon :icon="tab !== 'directs' ? 'fal fa-lock' : 'fal fa-edit'" class="text-[var(--app-accent)]" fixed-width aria-hidden="true" /></template>
+                        <FontAwesomeIcon :icon="isDesksTab ? 'fal fa-hashtag' : tab === 'calls' ? 'fal fa-phone' : 'fal fa-edit'" class="mb-3 text-3xl text-gray-400" fixed-width aria-hidden="true" />
+                        <p class="text-sm">{{ isDesksTab ? ctrans("Pick a V·Desk on the left, search every channel at the top, or start a private one.") : tab === "calls" ? ctrans("Pick a call on the left to open its chat, or call someone at the top.") : ctrans("Pick a chat on the left, or start a new Verb.") }}</p>
+                        <Button type="tertiary" class="mt-4 bg-white" :label="isDesksTab ? ctrans('New private V·Desk') : ctrans('New Verb')" @click="isDesksTab ? emit('newVerbration') : emit('newVerb')">
+                            <template #icon><FontAwesomeIcon :icon="isDesksTab ? 'fal fa-lock' : 'fal fa-edit'" class="text-[var(--app-accent)]" fixed-width aria-hidden="true" /></template>
                         </Button>
                     </div>
                 </section>

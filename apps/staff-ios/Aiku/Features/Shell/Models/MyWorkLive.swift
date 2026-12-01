@@ -77,27 +77,51 @@ final class MyWorkFeed {
     private(set) var isLoading = false
     private(set) var loadError: LoadProblem?
     private(set) var loadedWarehouseID: Int?
+    private(set) var savedAt: Date?
+    @ObservationIgnored private let cache: ScreenCache?
+
+    init(cache: ScreenCache? = .shared) {
+        self.cache = cache
+    }
 
     var isEmpty: Bool { hasLoaded && rows.isEmpty && loadError == nil }
+    var lastUpdated: Date? { loadError == nil ? nil : savedAt }
 
     func reload(warehouseID: Int, apiClient: APIClient) async {
+        await reload(warehouseID: warehouseID) { try await apiClient.fetchMyWork(warehouseID: $0) }
+    }
+
+    func reload(warehouseID: Int, fetch: (Int) async throws -> MobileMyWorkPage) async {
         if loadedWarehouseID != warehouseID {
             rows = []
             hasLoaded = false
+            savedAt = nil
+            loadError = nil
+            loadedWarehouseID = warehouseID
+            showSavedCopy(warehouseID: warehouseID)
         }
         isLoading = true
         defer { isLoading = false }
         do {
-            let page = try await apiClient.fetchMyWork(warehouseID: warehouseID)
+            let page = try await fetch(warehouseID)
+            guard warehouseID == loadedWarehouseID else { return }
             rows = page.rows
-            loadedWarehouseID = warehouseID
             hasLoaded = true
+            savedAt = nil
             loadError = nil
         } catch where error.isCancellation {
             return
         } catch {
+            guard warehouseID == loadedWarehouseID else { return }
             loadError = LoadProblem(error, PickingSessionErrorText.message(error))
         }
+    }
+
+    private func showSavedCopy(warehouseID: Int) {
+        guard let saved = cache?.readAnswer(MobileMyWorkPage.self, key: ScreenCacheKey.myWork(warehouseID: warehouseID)) else { return }
+        rows = saved.value.rows
+        hasLoaded = true
+        savedAt = saved.savedAt
     }
 }
 

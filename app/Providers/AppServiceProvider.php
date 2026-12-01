@@ -501,6 +501,7 @@ class AppServiceProvider extends ServiceProvider
                 'ManufactureTaskSession'           => 'App\Models\Production\ManufactureTaskSession',
                 'ManufactureBreak'                 => 'App\Models\Production\ManufactureBreak',
                 'ManufactureArtisanDay'            => 'App\Models\Production\ManufactureArtisanDay',
+                'ArtisanExclusion'                 => 'App\Models\Production\ArtisanExclusion',
                 'ManufactureDayPlan'               => 'App\Models\Production\ManufactureDayPlan',
                 'ManufactureDayPlanStep'           => 'App\Models\Production\ManufactureDayPlanStep',
                 'ManufacturePayrollAdjustment'     => 'App\Models\Production\ManufacturePayrollAdjustment',

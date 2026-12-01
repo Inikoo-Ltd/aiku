@@ -30,6 +30,7 @@ struct ScreenScaffold<Header: View, Content: View, Footer: View>: View {
     @Environment(ToastCenter.self) private var toasts
     @Environment(\.screenRefresh) private var screenRefresh
     var showsTabBar = true
+    var showsFooter = true
     var scrolls = true
     var spacing: CGFloat = 14
     @ViewBuilder var header: Header
@@ -39,6 +40,7 @@ struct ScreenScaffold<Header: View, Content: View, Footer: View>: View {
 
     init(
         showsTabBar: Bool = true,
+        showsFooter: Bool = true,
         scrolls: Bool = true,
         spacing: CGFloat = 14,
         @ViewBuilder header: () -> Header,
@@ -46,6 +48,7 @@ struct ScreenScaffold<Header: View, Content: View, Footer: View>: View {
         @ViewBuilder footer: () -> Footer
     ) {
         self.showsTabBar = showsTabBar
+        self.showsFooter = showsFooter
         self.scrolls = scrolls
         self.spacing = spacing
         self.header = header()
@@ -80,7 +83,7 @@ struct ScreenScaffold<Header: View, Content: View, Footer: View>: View {
                         .padding(.bottom, 12)
                         .transition(.move(edge: .bottom).combined(with: .opacity))
                 }
-                if Footer.self != EmptyView.self {
+                if showsFooter, Footer.self != EmptyView.self {
                     VStack(spacing: 8) {
                         footer
                     }
@@ -114,6 +117,7 @@ struct AppScreen<Accessory: View, Content: View, Footer: View>: View {
     var back: ScreenBack = .pop
     var actions: [HeaderAction] = []
     var showsTabBar = true
+    var showsFooter = true
     var scrolls = true
     var spacing: CGFloat = 14
     @ViewBuilder var accessory: Accessory
@@ -126,6 +130,7 @@ struct AppScreen<Accessory: View, Content: View, Footer: View>: View {
         back: ScreenBack = .pop,
         actions: [HeaderAction] = [],
         showsTabBar: Bool = true,
+        showsFooter: Bool = true,
         scrolls: Bool = true,
         spacing: CGFloat = 14,
         @ViewBuilder accessory: () -> Accessory,
@@ -137,6 +142,7 @@ struct AppScreen<Accessory: View, Content: View, Footer: View>: View {
         self.back = back
         self.actions = actions
         self.showsTabBar = showsTabBar
+        self.showsFooter = showsFooter
         self.scrolls = scrolls
         self.spacing = spacing
         self.accessory = accessory()
@@ -145,7 +151,7 @@ struct AppScreen<Accessory: View, Content: View, Footer: View>: View {
     }
 
     var body: some View {
-        ScreenScaffold(showsTabBar: showsTabBar, scrolls: scrolls, spacing: spacing) {
+        ScreenScaffold(showsTabBar: showsTabBar, showsFooter: showsFooter, scrolls: scrolls, spacing: spacing) {
             HeaderContainer {
                 HeaderTitleRow(title: title, kicker: kicker, back: back, actions: actions)
                 accessory
@@ -204,6 +210,7 @@ extension AppScreen where Accessory == EmptyView {
         back: ScreenBack = .pop,
         actions: [HeaderAction] = [],
         showsTabBar: Bool = true,
+        showsFooter: Bool = true,
         scrolls: Bool = true,
         spacing: CGFloat = 14,
         @ViewBuilder content: () -> Content,
@@ -211,7 +218,7 @@ extension AppScreen where Accessory == EmptyView {
     ) {
         self.init(
             title: title, kicker: kicker, back: back, actions: actions,
-            showsTabBar: showsTabBar, scrolls: scrolls, spacing: spacing,
+            showsTabBar: showsTabBar, showsFooter: showsFooter, scrolls: scrolls, spacing: spacing,
             accessory: { EmptyView() }, content: content, footer: footer
         )
     }

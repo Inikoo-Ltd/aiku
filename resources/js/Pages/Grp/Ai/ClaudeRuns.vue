@@ -33,7 +33,7 @@ const props = defineProps<{
         stats: ClaudeRunStatsData
         group_by: "job" | "account"
         usage: ClaudeUsage | null
-        readings: { at: string, percent: number }[]
+        readings: { at: string, percent: number | null }[]
     }
     runs?: {}
 }>()
@@ -69,9 +69,38 @@ const runsChart = computed(() => ({
 }))
 
 const usageChart = computed(() => ({
-    labels: (props.overview?.readings ?? []).map((reading) => new Date(reading.at).toLocaleString(undefined, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })),
-    datasets: [line(ctrans("Weekly limit used"), (props.overview?.readings ?? []).map((reading) => reading.percent))],
+    datasets: [{ ...line(ctrans("Weekly limit used"), []), data: (props.overview?.readings ?? []).map((reading) => ({ x: Date.parse(reading.at), y: reading.percent })), spanGaps: false, pointRadius: 1 }],
 }))
+
+const DAY = 86_400_000
+const firstDay = computed(() => new Date(props.overview?.readings[0]?.at ?? Date.now()).setHours(0, 0, 0, 0))
+const usageOptions = computed(() => {
+    const base = options((value) => value + "%")
+
+    return {
+        ...base,
+        interaction: { mode: "nearest", axis: "x", intersect: false },
+        plugins: {
+            ...base.plugins,
+            tooltip: {
+                callbacks: {
+                    ...base.plugins.tooltip.callbacks,
+                    title: (items: { parsed: { x: number } }[]) => (items.length ? new Date(items[0].parsed.x).toLocaleString(undefined, { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : ""),
+                },
+            },
+        },
+        scales: {
+            x: {
+                type: "linear",
+                min: firstDay.value,
+                max: Date.now(),
+                grid: { display: false },
+                ticks: { stepSize: 2 * DAY, includeBounds: false, maxRotation: 0, callback: (value: number) => new Date(value).toLocaleDateString(undefined, { day: "numeric", month: "short" }) },
+            },
+            y: { ...base.scales.y, min: 0, max: 100 },
+        },
+    }
+})
 
 const options = (format: (value: number) => string) => ({
     responsive: true,
@@ -93,6 +122,7 @@ const stateLabel = (state: string) => (state === "working" ? ctrans("Working") :
     <Tabs :current="currentTab" :navigation="tabs.navigation" @update:tab="handleTabUpdate" />
 
     <div v-if="currentTab === 'overview' && overview" class="space-y-6 p-4 text-sm text-gray-700">
+        <p class="-mb-3 text-xs text-gray-500">{{ ctrans("Last 14 days (UTC)") }}</p>
         <div class="grid grid-cols-2 gap-4 sm:grid-cols-3 xl:grid-cols-6">
             <div v-for="card in cards" :key="card.label" class="rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
                 <div class="text-xs text-gray-500">{{ card.label }}</div>
@@ -105,8 +135,8 @@ const stateLabel = (state: string) => (state === "working" ? ctrans("Working") :
             <ClaudeAccountUsage v-if="overview.usage" :usage="{ [title]: overview.usage }" />
             <div v-if="overview.readings.length" class="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
                 <div class="font-semibold text-gray-800">{{ ctrans("Weekly limit used") }}</div>
-                <div class="text-xs text-gray-500">{{ ctrans("Everything on the account, programmers' work too. It goes back to 0 when the week resets") }}</div>
-                <div class="mt-4 h-56"><Chart type="line" :data="usageChart" :options="options((value) => value + '%')" class="h-full" /></div>
+                <div class="text-xs text-gray-500">{{ ctrans("Everything on the account, programmers' work too. The line breaks where the week was reset, which can also happen early") }}</div>
+                <div class="mt-4 h-56"><Chart type="line" :data="usageChart" :options="usageOptions" class="h-full" /></div>
             </div>
             <div v-if="total.counted_runs" class="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
                 <div class="font-semibold text-gray-800">{{ ctrans("API value per day") }}</div>

@@ -16,6 +16,7 @@ use App\Enums\CRM\SocialMedia\SocialMediaPostTypeEnum;
 use App\Models\Catalogue\Shop;
 use App\Models\CRM\SocialMediaPost;
 use App\Models\Dropshipping\ModelHasWebBlocks;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Validation\ValidationException;
 use Lorisleiva\Actions\ActionRequest;
@@ -29,8 +30,9 @@ use Throwable;
  * FetchMetaSocialInsights uses), sent as a header so it never appears in a URL or an error. Only the
  * media_url Meta returns is downloaded, never a URL from the request, and only for a synced reel or
  * video whose permalink has exactly the pasted shortcode. Timeouts keep the whole import inside
- * Octane's 45 s request limit, and a download stops as soon as it passes MAX_VIDEO_BYTES. The reel is found among the posts already synced for the group, else in the latest posts
- * of the block's own shop. Meta withholds media_url for some reels (licensed music); those are
+ * Octane's 45 s request limit, and a download stops as soon as it passes MAX_VIDEO_BYTES. The reel is found among the posts already synced for the group, else on the account of the block's
+ * own shop: first around the creation date its shortcode encodes, so old reels need no deep paging,
+ * then in the latest posts until LOOKUP_SECONDS runs out. Meta withholds media_url for some reels (licensed music); those are
  * refused with a request to upload the file.
  *
  * TikTok links keep the video id for TikTok's embed player; only the cover is copied.
@@ -41,7 +43,15 @@ class ImportSocialVideoToModelHasWebBlocks extends OrgAction
 
     public const int MAX_VIDEO_BYTES = 100 * 1024 * 1024;
 
-    public const int LATEST_MEDIA_PAGES = 3;
+    public const int LOOKUP_SECONDS = 12;
+
+    public const int MEDIA_PER_PAGE = 50;
+
+    public const int DAYS_FROM_CREATION_TO_PUBLICATION = 30;
+
+    private const string SHORTCODE_ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+
+    private const int INSTAGRAM_EPOCH_MILLISECONDS = 1314220021721;
 
     public const int GRAPH_TIMEOUT = 6;
 
@@ -101,7 +111,7 @@ class ImportSocialVideoToModelHasWebBlocks extends OrgAction
         $media = $this->instagramMedia($shop, $shortcode);
 
         if (!$media) {
-            throw ValidationException::withMessages(['url' => __('This reel is not on an Instagram account connected to our shops. Upload the video file instead.')]);
+            throw ValidationException::withMessages(['url' => __('This reel was not found among the posts we can search on our connected Instagram accounts. Upload the video file instead.')]);
         }
 
         if (($media['media_type'] ?? null) !== 'VIDEO') {
@@ -141,13 +151,49 @@ class ImportSocialVideoToModelHasWebBlocks extends OrgAction
 
         $instagramId = data_get($shop->settings, 'meta_social.instagram_account_id');
         if (!$instagramId) {
-            return null;
+            throw ValidationException::withMessages(['url' => __('This reel is not in our synced posts and this shop has no Instagram account connected. Upload the video file instead.')]);
         }
 
-        $token = FetchMetaSocialInsights::token($shop);
+        $token    = FetchMetaSocialInsights::token($shop);
+        $deadline = now()->addSeconds(self::LOOKUP_SECONDS);
+        $query    = ['fields' => $fields, 'limit' => self::MEDIA_PER_PAGE];
+
+        if ($createdAt = $this->shortcodeCreatedAt($shortcode)) {
+            $media = $this->searchMedia($instagramId, $shortcode, [
+                ...$query,
+                'since' => $createdAt->copy()->subDay()->timestamp,
+                'until' => $createdAt->copy()->addDays(self::DAYS_FROM_CREATION_TO_PUBLICATION)->min(now())->timestamp,
+            ], $token, $deadline);
+
+            if ($media) {
+                return $media;
+            }
+        }
+
+        return $this->searchMedia($instagramId, $shortcode, $query, $token, $deadline);
+    }
+
+    public function shortcodeCreatedAt(string $shortcode): ?Carbon
+    {
+        $mediaId = 0;
+        foreach (str_split($shortcode) as $character) {
+            $position = strpos(self::SHORTCODE_ALPHABET, $character);
+            if ($position === false || $mediaId > intdiv(PHP_INT_MAX - $position, 64)) {
+                return null;
+            }
+            $mediaId = $mediaId * 64 + $position;
+        }
+
+        $createdAt = Carbon::createFromTimestampMs(($mediaId >> 23) + self::INSTAGRAM_EPOCH_MILLISECONDS);
+
+        return $createdAt->isPast() ? $createdAt : null;
+    }
+
+    private function searchMedia(string $instagramId, string $shortcode, array $query, string $token, Carbon $deadline): ?array
+    {
         $after = null;
-        for ($page = 0; $page < self::LATEST_MEDIA_PAGES; $page++) {
-            $response = $this->graph($instagramId.'/media', array_filter(['fields' => $fields, 'limit' => 50, 'after' => $after]), $token);
+        while (($secondsLeft = (int) now()->diffInSeconds($deadline, false)) >= 1) {
+            $response = $this->graph($instagramId.'/media', array_filter([...$query, 'after' => $after]), $token, min(self::GRAPH_TIMEOUT, $secondsLeft));
 
             foreach ($response['data'] ?? [] as $media) {
                 if ($this->instagramShortcode((string) ($media['permalink'] ?? '')) === $shortcode) {
@@ -164,10 +210,10 @@ class ImportSocialVideoToModelHasWebBlocks extends OrgAction
         return null;
     }
 
-    private function graph(string $path, array $query, string $token): array
+    private function graph(string $path, array $query, string $token, int $timeout = self::GRAPH_TIMEOUT): array
     {
         try {
-            $response = Http::withToken($token)->timeout(self::GRAPH_TIMEOUT)->get(
+            $response = Http::withToken($token)->timeout($timeout)->get(
                 'https://graph.facebook.com/'.config('services.meta_ads.api_version').'/'.$path,
                 $query
             );

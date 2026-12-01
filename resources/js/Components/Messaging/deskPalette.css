@@ -1,0 +1,60 @@
+.desk-palette {
+    --desk-sidebar: var(--vx-sidebar, #3f0e40);
+    --desk-hover: var(--vx-sidebar-hover, #350d36);
+    --desk-active: var(--vx-sidebar-active, rgba(255, 255, 255, 0.92));
+    --desk-active-text: var(--vx-sidebar-active-text, #39063a);
+    --desk-border: var(--vx-sidebar-border, #522653);
+    --desk-badge: var(--vx-sidebar-badge, #cd2553);
+    --desk-text: var(--vx-sidebar-text, rgba(255, 255, 255, 0.7));
+    --desk-strong: var(--vx-sidebar-strong, #ffffff);
+    --desk-chip: var(--vx-sidebar-chip, rgba(255, 255, 255, 0.1));
+    --desk-chip-strong: var(--vx-sidebar-chip-strong, rgba(255, 255, 255, 0.2));
+}
+
+.desk-palette .desk-kind-toggle {
+    display: flex;
+    background-color: var(--desk-chip);
+}
+
+.desk-palette .desk-kind-toggle :deep(.p-togglebutton) {
+    flex: 1 1 0;
+    color: var(--desk-text);
+}
+
+.desk-palette .desk-kind-toggle :deep(.p-togglebutton-content) {
+    justify-content: center;
+    padding: 0.125rem 0.5rem;
+}
+
+.desk-palette .desk-kind-toggle :deep(.p-togglebutton:not(.p-togglebutton-checked):hover) {
+    background-color: var(--desk-chip-strong);
+    color: var(--desk-strong);
+}
+
+.desk-palette .desk-kind-toggle :deep(.p-togglebutton-checked .p-togglebutton-content) {
+    background-color: var(--desk-active);
+    color: var(--desk-active-text);
+    box-shadow: none;
+}
+
+.desk-palette nav :deep(*) {
+    scrollbar-width: thin;
+    scrollbar-color: var(--vx-sidebar-chip-strong, rgba(255, 255, 255, 0.25)) var(--desk-sidebar);
+}
+
+.desk-palette nav :deep(*::-webkit-scrollbar) {
+    width: 8px;
+}
+
+.desk-palette nav :deep(*::-webkit-scrollbar-track) {
+    background: var(--desk-sidebar);
+}
+
+.desk-palette nav :deep(*::-webkit-scrollbar-thumb) {
+    background: var(--vx-sidebar-chip-strong, rgba(255, 255, 255, 0.25));
+    border-radius: 4px;
+}
+
+.desk-palette nav :deep(*::-webkit-scrollbar-thumb:hover) {
+    background: var(--vx-sidebar-text, rgba(255, 255, 255, 0.4));
+}

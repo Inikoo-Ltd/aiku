@@ -18,6 +18,7 @@ use App\Enums\Production\ManufactureDayPlan\ManufactureDayPlanMinutesSourceEnum;
 use App\Enums\Production\ManufactureDayPlan\ManufactureDayPlanStateEnum;
 use App\Enums\Production\ManufactureTaskSession\ManufactureTaskSessionStateEnum;
 use App\Models\Procurement\PartnerShoppingListItem;
+use App\Models\Production\ArtisanExclusion;
 use App\Models\Production\JobOrder;
 use App\Models\Production\JobOrderItemTask;
 use App\Models\Production\ManufactureDayPlanStep;
@@ -44,6 +45,7 @@ class GetDayPlanWork
      *     key: string, lead: JobOrderItemTask, tasks: Collection<int, JobOrderItemTask>, left: float,
      *     waits_for: array<int, string>, blocked_by: array<int, string>, rank: array<int, mixed>, needed_by: string|null,
      *     working_employee_id: int|null, is_being_worked: bool, is_started: bool, assignee_id: int|null, allowed_ids: array<int, int>,
+     *     excluded_ids: array<int, int>, profiles: array<int, array{rate: float, low: float|null, high: float|null, sessions: int}>,
      *     is_development: bool, is_untimed: bool, speeds: array<int, float>, usual: array{minutes: float, source: ManufactureDayPlanMinutesSourceEnum}|null,
      *     materials: array<int, array{code: string, units: float}>, has_unlisted_materials: bool
      * }>
@@ -68,11 +70,12 @@ class GetDayPlanWork
         $steps      = $tasks->filter(fn (JobOrderItemTask $task) => $task->recipeStep !== null)->map(fn (JobOrderItemTask $task) => GetStepArtisanSuggestions::stepOfTask($task))->values();
         $speeds     = GetStepArtisanSuggestions::make()->speeds($production, $steps);
         $teamRates  = GetStepArtisanSuggestions::make()->teamRates($production, $steps);
+        $excluded   = ArtisanExclusion::employeeIdsByArtefact($tasks->map(fn (JobOrderItemTask $task) => $task->jobOrderItem->artefact_id));
         $demand     = $this->demand($tasks->pluck('job_order_id')->unique()->values()->all());
         $materials  = $this->materials($tasks->pluck('id')->all());
 
         return $groups
-            ->map(function (Collection $group, string $key) use ($date, $unitOfTask, $expectedDone, $speeds, $teamRates, $demand, $materials) {
+            ->map(function (Collection $group, string $key) use ($date, $unitOfTask, $expectedDone, $speeds, $teamRates, $excluded, $demand, $materials) {
                 $lead     = $group->firstWhere('id', $group->first()->combined_task_id) ?? $group->first();
                 $sessions = $group->flatMap(fn (JobOrderItemTask $task) => $task->sessions);
                 $waits    = $group->flatMap(fn (JobOrderItemTask $task) => $this->awaited($task))->reject(fn (JobOrderItemTask $awaited) => in_array($awaited->id, $expectedDone));
@@ -92,6 +95,8 @@ class GetDayPlanWork
                     'is_started'             => $group->contains(fn (JobOrderItemTask $task) => $task->state == JobOrderItemTaskStateEnum::IN_PROGRESS),
                     'assignee_id'            => $group->map(fn (JobOrderItemTask $task) => $task->assigneeId())->filter()->first(),
                     'allowed_ids'            => $allowed,
+                    'excluded_ids'           => $group->flatMap(fn (JobOrderItemTask $task) => $excluded[$task->jobOrderItem->artefact_id] ?? [])->unique()->values()->all(),
+                    'profiles'               => $this->profiles($group, $speeds),
                     'is_development'         => $group->contains(fn (JobOrderItemTask $task) => $task->isPaidAsDevelopment()),
                     'is_untimed'             => (bool) $lead->manufactureTask->is_quantity_only,
                     'speeds'                 => $this->ownMinutes($group, $speeds),
@@ -326,6 +331,31 @@ class GetDayPlanWork
             ->groupBy('id')
             ->filter(fn (Collection $rows) => $rows->count() === $group->count())
             ->map(fn (Collection $rows) => $rows->sum('minutes'))
+            ->all();
+    }
+
+    /**
+     * How each artisan does on a step worked on its own; steps worked together count different things.
+     *
+     * @param  Collection<int, JobOrderItemTask>  $group
+     * @param  Collection<string, Collection<int, object>>  $speeds
+     *
+     * @return array<int, array{rate: float, low: float|null, high: float|null, sessions: int}> by employee id
+     */
+    private function profiles(Collection $group, Collection $speeds): array
+    {
+        $task = $group->first();
+        if ($group->count() > 1 || !$task->recipeStep) {
+            return [];
+        }
+
+        return $speeds->get(GetStepArtisanSuggestions::stepKey(GetStepArtisanSuggestions::stepOfTask($task)), collect())
+            ->mapWithKeys(fn (object $speed) => [$speed->employee_id => [
+                'rate'     => $speed->rate,
+                'low'      => $speed->low,
+                'high'     => $speed->high,
+                'sessions' => $speed->sessions,
+            ]])
             ->all();
     }
 

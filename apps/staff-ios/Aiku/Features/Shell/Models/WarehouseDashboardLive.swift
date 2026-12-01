@@ -16,25 +16,32 @@ final class WarehouseDashboardStore {
     private(set) var loadedWarehouseID: Int?
     private(set) var isLoading = false
     private(set) var loadError: LoadProblem?
+    private(set) var savedAt: Date?
     @ObservationIgnored private let service: WarehouseDashboardService
+    @ObservationIgnored private let cache: ScreenCache?
 
-    init(service: WarehouseDashboardService = .live(.shared)) {
+    init(service: WarehouseDashboardService = .live(.shared), cache: ScreenCache? = .shared) {
         self.service = service
+        self.cache = cache
     }
 
     var isShowingSkeleton: Bool { dashboard == nil && loadError == nil }
+    var lastUpdated: Date? { loadError == nil ? nil : savedAt }
 
     func load(warehouseID: Int?) async {
         guard let warehouseID else {
             dashboard = nil
             loadedWarehouseID = nil
             loadError = nil
+            savedAt = nil
             return
         }
         if loadedWarehouseID != warehouseID {
             dashboard = nil
             loadError = nil
+            savedAt = nil
             loadedWarehouseID = warehouseID
+            showSavedCopy(warehouseID: warehouseID)
         }
         isLoading = true
         defer { isLoading = false }
@@ -42,6 +49,7 @@ final class WarehouseDashboardStore {
             let fetched = try await service.dashboard(warehouseID)
             guard warehouseID == loadedWarehouseID else { return }
             dashboard = fetched
+            savedAt = nil
             loadError = nil
         } catch where error.isCancellation {
             return
@@ -49,6 +57,12 @@ final class WarehouseDashboardStore {
             guard warehouseID == loadedWarehouseID else { return }
             loadError = LoadProblem(error, PickingSessionErrorText.message(error))
         }
+    }
+
+    private func showSavedCopy(warehouseID: Int) {
+        guard let saved = cache?.readAnswer(DataEnvelope<MobileWarehouseDashboard>.self, key: ScreenCacheKey.warehouseDashboard(warehouseID: warehouseID)) else { return }
+        dashboard = saved.value.value
+        savedAt = saved.savedAt
     }
 }
 
@@ -80,7 +94,7 @@ enum WarehouseDashboardText {
         L10n.format("Dispatching backlog · %@ in the warehouse", goodsOut.inWarehouse.grouped)
     }
 
-    static let goodsInSubtitle = "Incoming hub"
+    static var goodsInSubtitle: String { L10n.text("Incoming hub") }
 
     static func inventorySubtitle(_ inventory: MobileWarehouseDashboard.Inventory) -> String {
         let count = inventory.numberCurrentOrgStocks

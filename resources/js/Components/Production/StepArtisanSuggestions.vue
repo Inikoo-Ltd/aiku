@@ -19,6 +19,8 @@ export type ArtisanSuggestion = {
     id: number
     name: string
     rate?: number
+    low?: number | null
+    high?: number | null
     hours: number
     sessions: number
     steps?: number
@@ -59,6 +61,7 @@ const sessionsLabel = (suggestion: ArtisanSuggestion) => ((suggestion.steps ?? 1
             </Button>
             <span>
                 <template v-if="unit && suggestion.rate">{{ ctrans(":rate :unit per hour", { rate: locale.number(suggestion.rate), unit: unitWord(unit) }) }} · </template>
+                <template v-if="unit && suggestion.low && suggestion.high">{{ ctrans("usually :low–:high", { low: locale.number(suggestion.low), high: locale.number(suggestion.high) }) }} · </template>
                 {{ hoursLabel(suggestion.hours) }}
                 · {{ sessionsLabel(suggestion) }}
                 <template v-if="showClockedIn && !suggestion.clocked_in">· {{ ctrans("not clocked in today") }}</template>

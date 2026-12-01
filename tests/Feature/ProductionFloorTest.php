@@ -2383,6 +2383,35 @@ test('HELP-5028 a day plan is proposed as a draft, approved by the production ma
     $plan = \App\Actions\Production\ManufactureDayPlan\UpdateManufactureDayPlan::make()->action($plan, ['off_employee_ids' => []]);
     expect($rowOf($plan, $made)->employee_id)->toBe($artisan->id);
 
+    $exclude = fn (Employee $employee) => \App\Actions\Production\ManufactureDayPlan\StoreArtisanExclusion::make()->action($this->production, [
+        'employee_id'             => $employee->id,
+        'artefact_id'             => $made->jobOrderItem->artefact_id,
+        'manufacture_day_plan_id' => $plan->id,
+    ]);
+    $update($made, ['is_locked' => true]);
+    $exclusion = $exclude($artisan);
+    expect($rowOf($plan, $made)->employee_id)->toBe($partTimer->id)
+        ->and($rowOf($plan, $made)->is_locked)->toBeFalse();
+    $update($made, ['employee_id' => $artisan->id]);
+    expect($rowOf($propose(), $made)->employee_id)->toBe($artisan->id);
+    $update($made, ['is_locked' => false]);
+    $made->update(['state' => JobOrderItemTaskStateEnum::IN_PROGRESS, 'employee_id' => $artisan->id]);
+    expect($rowOf($propose(), $made)->employee_id)->toBe($artisan->id);
+    $made->update(['state' => JobOrderItemTaskStateEnum::TODO]);
+    expect($rowOf($propose(), $made)->employee_id)->toBe($partTimer->id);
+    $made->update(['employee_id' => null]);
+    $untimedExclusions = [$artisan, $partTimer];
+    $untimedExclusions = array_map(fn (Employee $employee) => \App\Actions\Production\ManufactureDayPlan\StoreArtisanExclusion::make()->action($this->production, ['employee_id' => $employee->id, 'artefact_id' => $untimed->jobOrderItem->artefact_id]), $untimedExclusions);
+    expect($rowOf($propose(), $untimed)->unplaced_reason->value)->toBe('no_artisan');
+    foreach ([$exclusion, ...$untimedExclusions] as $excluded) {
+        \App\Actions\Production\ManufactureDayPlan\DeleteArtisanExclusion::make()->action($excluded);
+    }
+    $made->jobOrderItem->artefact->artisans()->attach($artisan->id, ['position' => 1]);
+    expect(fn () => $exclude($artisan))->toThrow(ValidationException::class);
+    $made->jobOrderItem->artefact->artisans()->detach($artisan->id);
+    expect($rowOf($propose(), $made)->employee_id)->toBe($artisan->id)
+        ->and($rowOf($plan, $untimed)->unplaced_reason)->toBeNull();
+
     $page = fn () => get(route('grp.org.productions.show.operations.day_plan_proposal', [$this->organisation->slug, $this->production->slug, 'date' => $date]));
     $board = $page()->assertOk()->viewData('page')['props']['board'];
     expect(collect($board['steps'])->firstWhere('reference', $made->jobOrder->reference)['waits_for'])->toBe([])
@@ -2390,9 +2419,12 @@ test('HELP-5028 a day plan is proposed as a draft, approved by the production ma
 
     $supervisor = \App\Models\SysAdmin\User::factory()->create(['group_id' => $this->group->id]);
     $supervisor->givePermissionTo("productions_operations.{$this->production->id}.orchestrate");
+    ensurePayBandZero($this->production);
+    expect($page()->viewData('page')['props']['board'])->toHaveKey('earnings');
     actingAs($supervisor);
-    $page()->assertOk();
+    expect($page()->assertOk()->viewData('page')['props']['board'])->not->toHaveKey('earnings');
     patch(route('grp.models.manufacture_day_plan.approve', $plan->id))->assertForbidden();
+    \Pest\Laravel\post(route('grp.models.production.artisan_exclusion.store', $this->production->id), ['employee_id' => $artisan->id, 'artefact_id' => $made->jobOrderItem->artefact_id])->assertForbidden();
     actingAs($this->guest->getUser());
 
     $noTime->jobOrder->update(['data' => ['hold' => ['reason' => 'labels']]]);

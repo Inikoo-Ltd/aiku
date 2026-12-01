@@ -134,6 +134,21 @@ test('a question Merlin is not sure of that reports something of ours not workin
     $ticket->delete();
 });
 
+test('the fault check reads the customer\'s words with the reply Merlin gave just before them', function () {
+    Http::fake(['*chat/completions' => Http::sequence()->push(merlinNotSureReply())]);
+
+    $conversation  = merlinNotSureConversation($this);
+    $conversation->messages()->create(['role' => ShoppingAssistantMessageRoleEnum::ASSISTANT, 'body' => 'An older reply.']);
+    $conversation->messages()->create(['role' => ShoppingAssistantMessageRoleEnum::ASSISTANT, 'body' => 'Open Channels in the menu.']);
+    $this->isFault = 0.3;
+    $answer        = AskShoppingAssistant::run($conversation, 'i cant see the menu');
+
+    expect($answer['message']->flags ?? [])->not->toContain('reported_engineers');
+    Http::assertSent(fn ($request) => str_contains($request->body(), 'engineers must look at it')
+        && $request['state']['assistant_reply_before'] === 'Open Channels in the menu.'
+        && $request['state']['customer_words'] === 'i cant see the menu');
+});
+
 test('an engineer can raise a MER ticket from a Merlin conversation with the ticket tool, tied to its customer and conversation', function () {
     $conversation = merlinNotSureConversation($this);
     $engineer     = merlinNotSureStaff($this);

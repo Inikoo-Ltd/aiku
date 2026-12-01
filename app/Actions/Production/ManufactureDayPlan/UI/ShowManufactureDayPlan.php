@@ -11,12 +11,16 @@ namespace App\Actions\Production\ManufactureDayPlan\UI;
 use App\Actions\OrgAction;
 use App\Actions\Production\JobOrder\UI\IndexJobOrderPlan;
 use App\Actions\Production\ManufactureDayPlan\GetDayPlanArtisans;
+use App\Actions\Production\ManufactureDayPlan\GetDayPlanEarnings;
 use App\Actions\Production\ManufactureDayPlan\GetDayPlanWork;
 use App\Actions\Production\ManufactureDayPlan\WithDayPlanAuthorisation;
+use App\Actions\Production\Production\UI\ShowArtisansDashboard;
 use App\Enums\Production\JobOrderItemTask\JobOrderItemTaskStateEnum;
 use App\Enums\Production\ManufactureDayPlan\ManufactureDayPlanMinutesSourceEnum;
+use App\Models\Production\ArtisanExclusion;
 use App\Models\Production\ManufactureDayPlan;
 use App\Models\Production\ManufactureDayPlanStep;
+use App\Models\Production\ManufacturePayrollAdjustment;
 use App\Models\Production\Production;
 use App\Models\SysAdmin\Organisation;
 use Illuminate\Support\Arr;
@@ -53,9 +57,11 @@ class ShowManufactureDayPlan extends OrgAction
     }
 
     /**
-     * @return array{artisans: array<int, array<string, mixed>>, steps: array<int, array<string, mixed>>}
+     * @param  bool  $withEarnings  only for who can see artisan earnings (ShowArtisansDashboard::canSeeArtisanEarnings)
+     *
+     * @return array{artisans: array<int, array<string, mixed>>, steps: array<int, array<string, mixed>>, earnings?: array<int, array<string, mixed>>}
      */
-    public function getBoard(Production $production, string $date, ?ManufactureDayPlan $plan): array
+    public function getBoard(Production $production, string $date, ?ManufactureDayPlan $plan, bool $withEarnings = false): array
     {
         $rows = $plan
             ? $plan->steps()
@@ -92,10 +98,48 @@ class ShowManufactureDayPlan extends OrgAction
             ->values()
             ->all();
 
-        return [
+        $board = [
             'artisans' => $artisans->values()->all(),
             'steps'    => $steps,
         ];
+
+        if ($withEarnings && $plan && self::isBeforeFirstShift($production, $date, $artisans)) {
+            $board['earnings'] = GetDayPlanEarnings::run($production, $date, $artisans, $leads
+                ->filter(fn (ManufactureDayPlanStep $row) => $row->employee_id && !$row->unplaced_reason)
+                ->sortBy(fn (ManufactureDayPlanStep $row) => [$row->position, $row->id])
+                ->map(fn (ManufactureDayPlanStep $row) => ['row' => $row, 'unit' => $work->get($unitOf['t'.$row->job_order_item_task_id] ?? '')])
+                ->values());
+        }
+
+        return $board;
+    }
+
+    /**
+     * Once work starts, finished steps leave the plan's open work and an estimate would shrink as they are made.
+     *
+     * @param  Collection<int, array<string, mixed>>  $artisans
+     */
+    public static function isBeforeFirstShift(Production $production, string $date, Collection $artisans): bool
+    {
+        $today = IndexJobOrderPlan::today($production);
+        if ($date !== $today) {
+            return $date > $today;
+        }
+
+        $now   = now(ManufacturePayrollAdjustment::timezone($production));
+        $first = $artisans->whereNotNull('paid_minutes')->min('start');
+
+        return $first !== null && $now->hour * 60 + $now->minute < $first;
+    }
+
+    /**
+     * @param  array{rate: float, low: float|null, high: float|null, sessions: int}|null  $profile
+     *
+     * @return array{rate: float, low: float|null, high: float|null, sessions: int}|null
+     */
+    private static function roundedProfile(?array $profile): ?array
+    {
+        return $profile ? array_map(fn (float|int|null $value) => is_float($value) ? round($value, 1) : $value, $profile) : null;
     }
 
     /**
@@ -149,6 +193,7 @@ class ShowManufactureDayPlan extends OrgAction
             'source'              => $row->minutes_source?->value,
             'source_label'        => $row->minutes_source ? $row->minutes_source::labels()[$row->minutes_source->value] : null,
             'step'                => $task->stepName(),
+            'artefact_id'         => $task->jobOrderItem->artefact_id,
             'artefact_code'       => $task->jobOrderItem->artefact?->code,
             'artefact_name'       => $task->jobOrderItem->artefact?->name,
             'reference'           => $task->jobOrder->reference,
@@ -160,6 +205,9 @@ class ShowManufactureDayPlan extends OrgAction
             'unit_name'           => $task->unitName(),
             'piece_name'          => $task->pieceName(),
             'now_with'            => $task->assignee() && $task->assigneeId() !== $row->employee_id ? $task->assignee()->contact_name : null,
+            'is_excluded'         => $row->employee_id !== null && in_array($row->employee_id, $unit['excluded_ids'] ?? []),
+            'excluded_ids'        => $unit['excluded_ids'] ?? [],
+            'profile'             => $row->minutes_source === ManufactureDayPlanMinutesSourceEnum::ARTISAN ? self::roundedProfile($unit['profiles'][$row->employee_id] ?? null) : null,
             'only_for'            => $task->manufactureTask->artisans->pluck('id')->all(),
             'is_done'             => $isDone,
             'is_being_worked'     => (bool) ($unit['is_being_worked'] ?? false),
@@ -171,6 +219,29 @@ class ShowManufactureDayPlan extends OrgAction
             'waits_for'           => $waitsFor,
             'not_applied'         => $row->data['not_applied'] ?? null,
         ];
+    }
+
+    /**
+     * @return array<int, array{id: int, artisan: string, artefact_code: string, artefact_name: string|null, excluded_by: string|null, created_at: mixed}>
+     */
+    public function getExclusions(Production $production): array
+    {
+        return ArtisanExclusion::where('production_id', $production->id)
+            ->whereHas('employee')
+            ->whereHas('artefact')
+            ->with(['employee', 'artefact', 'excludedBy'])
+            ->get()
+            ->sortBy([fn ($a, $b) => strnatcasecmp($a->employee->contact_name, $b->employee->contact_name), fn ($a, $b) => strnatcasecmp($a->artefact->code, $b->artefact->code)])
+            ->map(fn (ArtisanExclusion $exclusion) => [
+                'id'            => $exclusion->id,
+                'artisan'       => $exclusion->employee->contact_name,
+                'artefact_code' => $exclusion->artefact->code,
+                'artefact_name' => $exclusion->artefact->name,
+                'excluded_by'   => $exclusion->excludedBy?->contact_name,
+                'created_at'    => $exclusion->created_at,
+            ])
+            ->values()
+            ->all();
     }
 
     public function htmlResponse(?ManufactureDayPlan $plan, ActionRequest $request): Response
@@ -208,7 +279,9 @@ class ShowManufactureDayPlan extends OrgAction
                     'releases_by_day_plan' => $this->production->releasesByDayPlan(),
                     'productive_minutes'   => $this->production->dayPlanProductiveMinutes(),
                 ],
-                'board'    => $this->getBoard($this->production, $this->date, $plan),
+                'exclusions' => $this->getExclusions($this->production),
+                'currency_code' => $this->organisation->currency->code,
+                'board'    => $this->getBoard($this->production, $this->date, $plan, ShowArtisansDashboard::canSeeArtisanEarnings($request->user(), $this->production)),
             ]
         );
     }

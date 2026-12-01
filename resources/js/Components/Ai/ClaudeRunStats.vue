@@ -128,7 +128,7 @@ const workersShare = (totals: ClaudeRunTotals) => (totals.cost ? Math.round((100
                 <tbody>
                     <tr v-for="group in groups" :key="group.name" class="border-b border-gray-100 text-right text-gray-600">
                         <td class="whitespace-nowrap py-2 pr-4 text-left text-gray-800">
-                            <Link v-if="groupUrl(group.name)" :href="groupUrl(group.name)!" class="primaryLink">{{ group.label }}</Link>
+                            <Link v-if="groupUrl(group.name)" :href="groupUrl(group.name)!" class="text-gray-800 hover:underline">{{ group.label }}</Link>
                             <template v-else>{{ group.label }}</template>
                         </td>
                         <td class="px-3 py-2">{{ group.runs.toLocaleString() }}</td>

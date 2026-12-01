@@ -126,4 +126,38 @@ struct LeaveTests {
         #expect(leaves.balance?.annualRemaining == 8.5)
         #expect(leaves.typeOptions.first?.value == 0.5)
     }
+
+    @Test("Signing out forgets the leave, and an answer still on its way is dropped")
+    func signingOutForgetsTheLeave() async {
+        let held = HeldAnswer()
+        let mine = response(leaves: [leave(1, status: "pending", start: "2026-12-01", end: "2026-12-02")])
+        let loaded = LeaveStore(service: service(list: mine), today: { "2026-11-11" })
+        var slow = service(list: mine)
+        slow.list = {
+            await held.hold()
+            return mine
+        }
+        let loading = LeaveStore(service: slow, today: { "2026-11-11" })
+
+        await loaded.load()
+        #expect(loaded.hasLoaded)
+        loaded.reset()
+        let load = Task { await loading.load() }
+        await held.requested()
+        loading.reset()
+        await held.release()
+        await load.value
+
+        for store in [loaded, loading] {
+            #expect(!store.hasLoaded)
+            #expect(store.leaves.isEmpty)
+            #expect(store.balance == nil)
+            #expect(store.remainingAfterSubmission == nil)
+            #expect(store.typeOptions.isEmpty)
+            #expect(store.holidays.isEmpty)
+            #expect(store.loadError == nil)
+        }
+        await loaded.load()
+        #expect(loaded.leaves.map(\.id) == [1])
+    }
 }
