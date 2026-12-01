@@ -7,6 +7,7 @@
 
 namespace App\Actions\UI\Dashboards;
 
+use App\Enums\UI\Dashboard\PartnerSalesTypeEnum;
 use App\Actions\Accounting\InvoiceCategory\GetInvoiceCategoryTimeSeriesStats;
 use App\Actions\Ordering\Order\GetOrderBacklog;
 use App\Actions\Catalogue\Shop\GetShopTimeSeriesStats;
@@ -25,23 +26,23 @@ class GetGroupDashboardTimeSeriesData
 {
     use AsObject;
 
-    public function handle(Group $group, $fromDate = null, $toDate = null, ?bool $useCache = null, bool $includePartners = false): array
+    public function handle(Group $group, $fromDate = null, $toDate = null, ?bool $useCache = null, PartnerSalesTypeEnum $partnerSales = PartnerSalesTypeEnum::EXTERNAL): array
     {
         $useCache = $useCache ?? true;
 
         if (!$useCache) {
-            return $this->fetchData($group, $fromDate, $toDate, $includePartners);
+            return $this->fetchData($group, $fromDate, $toDate, $partnerSales);
         }
 
-        $cacheKey = $this->getCacheKey($group, $fromDate, $toDate, $includePartners);
+        $cacheKey = $this->getCacheKey($group, $fromDate, $toDate, $partnerSales);
 
         return Cache::tags(["dashboard-group-{$group->id}"])
-            ->remember($cacheKey, now()->addSeconds(300), function () use ($group, $fromDate, $toDate, $includePartners) {
-                return $this->fetchData($group, $fromDate, $toDate, $includePartners);
+            ->remember($cacheKey, now()->addSeconds(300), function () use ($group, $fromDate, $toDate, $partnerSales) {
+                return $this->fetchData($group, $fromDate, $toDate, $partnerSales);
             });
     }
 
-    protected function getCacheKey(Group $group, $fromDate, $toDate, bool $includePartners): string
+    protected function getCacheKey(Group $group, $fromDate, $toDate, PartnerSalesTypeEnum $partnerSales): string
     {
         [$normalizedFromDate, $normalizedToDate] = $this->normalizeDateBounds($fromDate, $toDate);
 
@@ -50,7 +51,7 @@ class GetGroupDashboardTimeSeriesData
             $group->id,
             $normalizedFromDate,
             $normalizedToDate,
-            $includePartners ? ':partners' : ''
+            ':'.$partnerSales->value
         );
     }
 
@@ -79,12 +80,12 @@ class GetGroupDashboardTimeSeriesData
         return Carbon::parse((string) $date)->toDateString();
     }
 
-    protected function fetchData(Group $group, $fromDate, $toDate, bool $includePartners): array
+    protected function fetchData(Group $group, $fromDate, $toDate, PartnerSalesTypeEnum $partnerSales): array
     {
-        $backlog = GetOrderBacklog::run($group, $includePartners);
+        $backlog = GetOrderBacklog::run($group, $partnerSales);
 
-        $allShops = GetOrderBacklog::addTo(GetShopTimeSeriesStats::run($group, $fromDate, $toDate, null, $includePartners), $backlog['shops']);
-        $allInvoiceCategories = GetInvoiceCategoryTimeSeriesStats::run($group, $fromDate, $toDate, $includePartners, $backlog['invoiceCategories']);
+        $allShops = GetOrderBacklog::addTo(GetShopTimeSeriesStats::run($group, $fromDate, $toDate, null, $partnerSales), $backlog['shops']);
+        $allInvoiceCategories = GetInvoiceCategoryTimeSeriesStats::run($group, $fromDate, $toDate, $partnerSales, $backlog['invoiceCategories']);
 
         $shopsByType = [
             'all' => $allShops,
@@ -113,13 +114,13 @@ class GetGroupDashboardTimeSeriesData
             ->all();
 
         return [
-            'organisations' => GetOrderBacklog::addTo(GetOrganisationTimeSeriesStats::run($group, $fromDate, $toDate, $includePartners), $backlog['organisations']),
+            'organisations' => GetOrderBacklog::addTo(GetOrganisationTimeSeriesStats::run($group, $fromDate, $toDate, $partnerSales), $backlog['organisations']),
             'shops' => $shopsByType,
             'invoiceCategories' => $allInvoiceCategories,
             'faire' => $faireInvoiceCategories,
-            'platforms' => GetOrderBacklog::addTo(GetPlatformTimeSeriesStats::run($group, $fromDate, $toDate, $includePartners), $backlog['platforms']),
-            'salesChannels' => GetOrderBacklog::addTo(GetSalesChannelTimeSeriesStats::run($group, $fromDate, $toDate, $includePartners), $backlog['salesChannels']),
-            'brands' => GetOrderBacklog::addTo(GetBrandTimeSeriesStats::run($group, $fromDate, $toDate, $includePartners), $backlog['brands']),
+            'platforms' => GetOrderBacklog::addTo(GetPlatformTimeSeriesStats::run($group, $fromDate, $toDate, $partnerSales), $backlog['platforms']),
+            'salesChannels' => GetOrderBacklog::addTo(GetSalesChannelTimeSeriesStats::run($group, $fromDate, $toDate, $partnerSales), $backlog['salesChannels']),
+            'brands' => GetOrderBacklog::addTo(GetBrandTimeSeriesStats::run($group, $fromDate, $toDate, $partnerSales), $backlog['brands']),
             'mailshots' => GetShopMailshotsSentStats::run($group, $fromDate, $toDate),
         ];
     }

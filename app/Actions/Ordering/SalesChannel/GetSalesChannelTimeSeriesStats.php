@@ -7,6 +7,7 @@
 
 namespace App\Actions\Ordering\SalesChannel;
 
+use App\Enums\UI\Dashboard\PartnerSalesTypeEnum;
 use App\Actions\Helpers\Dashboard\CalculateTimeSeriesStats;
 use App\Enums\Helpers\TimeSeries\TimeSeriesFrequencyEnum;
 use App\Enums\Ordering\SalesChannel\SalesChannelTypeEnum;
@@ -18,7 +19,7 @@ class GetSalesChannelTimeSeriesStats
 {
     use AsObject;
 
-    public function handle(Group $group, $from_date = null, $to_date = null, bool $includePartners = false): array
+    public function handle(Group $group, $from_date = null, $to_date = null, PartnerSalesTypeEnum $partnerSales = PartnerSalesTypeEnum::EXTERNAL): array
     {
         $salesChannels = SalesChannel::query()
             ->select(['id', 'slug', 'name', 'group_id'])
@@ -50,7 +51,7 @@ class GetSalesChannelTimeSeriesStats
                     'refunds'                     => 'refunds',
                     'invoices'                    => 'invoices',
                     'sales_grp_currency_external' => 'sales_grp_currency_external',
-                ], $includePartners),
+                ], $partnerSales),
                 'sales_channel_time_series_records',
                 'sales_channel_time_series_id',
                 $from_date,

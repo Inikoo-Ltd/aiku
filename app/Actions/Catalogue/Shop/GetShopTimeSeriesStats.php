@@ -2,6 +2,7 @@
 
 namespace App\Actions\Catalogue\Shop;
 
+use App\Enums\UI\Dashboard\PartnerSalesTypeEnum;
 use App\Actions\Helpers\Dashboard\CalculateTimeSeriesStats;
 use App\Enums\Catalogue\Shop\ShopTypeEnum;
 use App\Enums\Helpers\TimeSeries\TimeSeriesFrequencyEnum;
@@ -13,7 +14,7 @@ class GetShopTimeSeriesStats
 {
     use AsObject;
 
-    public function handle(Group|Organisation $parent, $from_date = null, $to_date = null, ?ShopTypeEnum $filterType = null, bool $includePartners = false): array
+    public function handle(Group|Organisation $parent, $from_date = null, $to_date = null, ?ShopTypeEnum $filterType = null, PartnerSalesTypeEnum $partnerSales = PartnerSalesTypeEnum::EXTERNAL): array
     {
         $query = $parent->shops()
             ->select(['shops.id', 'shops.slug', 'shops.name', 'shops.state', 'shops.type', 'shops.colour', 'shops.is_aiku', 'shops.migrated_to_aiku_on', 'shops.currency_id', 'shops.organisation_id', 'shops.group_id'])
@@ -71,7 +72,7 @@ class GetShopTimeSeriesStats
                     'registrations_with_orders'    => 'registrations_with_orders',
                     'registrations_without_orders' => 'registrations_without_orders',
                     'customers_invoiced'           => 'customers_invoiced',
-                ], $includePartners),
+                ], $partnerSales),
                 'shop_time_series_records',
                 'shop_time_series_id',
                 $from_date,

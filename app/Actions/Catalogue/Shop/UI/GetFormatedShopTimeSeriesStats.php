@@ -7,6 +7,7 @@
 
 namespace App\Actions\Catalogue\Shop\UI;
 
+use App\Enums\UI\Dashboard\PartnerSalesTypeEnum;
 use App\Actions\Helpers\Dashboard\CalculateTimeSeriesStats;
 use App\Enums\Helpers\TimeSeries\TimeSeriesFrequencyEnum;
 use App\Models\Catalogue\Shop;
@@ -16,7 +17,7 @@ class GetFormatedShopTimeSeriesStats
 {
     use AsObject;
 
-    public function handle(Shop $shop, $from_date = null, $to_date = null, bool $includePartners = false): array
+    public function handle(Shop $shop, $from_date = null, $to_date = null, PartnerSalesTypeEnum $partnerSales = PartnerSalesTypeEnum::EXTERNAL): array
     {
         $shop->load([
             'timeSeries' => function ($query) {
@@ -54,7 +55,7 @@ class GetFormatedShopTimeSeriesStats
             'registrations_with_orders'    => 'registrations_with_orders',
             'registrations_without_orders' => 'registrations_without_orders',
             'customers_invoiced'           => 'customers_invoiced',
-        ], $includePartners);
+        ], $partnerSales);
 
         $rawStats = CalculateTimeSeriesStats::run(
             [$dailyTimeSeries->id],

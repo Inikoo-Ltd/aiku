@@ -19,6 +19,7 @@ Before planning or editing, find the row whose globs match the file's path and r
 | app/Actions/Chat/ClaudeRoutine/** | .ai/rules/claude-routine.md |
 | app/Actions/Web/Website/Cloudflare/** | .ai/rules/cloudflare.md |
 | app/Actions/CRM/Customer/** | .ai/rules/crm.md |
+| app/Actions/Helpers/Dashboard/** | .ai/rules/dashboard.md |
 | app/Actions/SupplyChain/DepositRequest/** | .ai/rules/deposit-request.md |
 | devops/** | .ai/rules/devops.md |
 | app/Actions/Dispatching/** | .ai/rules/dispatching.md |
@@ -37,6 +38,7 @@ Before planning or editing, find the row whose globs match the file's path and r
 | app/Mcp/** | .ai/rules/mcp.md |
 | app/Http/Middleware/Handle*InertiaRequests.php | .ai/rules/middleware.md |
 | app/Notifications/**, app/Actions/**/Notifications/**, app/Actions/Api/Group/**, apps/** | .ai/rules/notifications.md |
+| app/Actions/Ordering/Order/** | .ai/rules/order.md |
 | app/Actions/Ordering/**, resources/js/Pages/Grp/Org/Ordering/** | .ai/rules/ordering.md |
 | app/Actions/Inventory/OrgStock/** | .ai/rules/org-stock.md |
 | routes/grp/web/org/** | .ai/rules/org.md |

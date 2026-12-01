@@ -41,7 +41,7 @@ class GetOrganisationDashboardTabData extends OrgAction
         $savedInterval = DateIntervalEnum::tryFrom((string) ($intervalParam ?? Arr::get($userSettings, 'selected_interval', 'all'))) ?? DateIntervalEnum::ALL;
         $performanceDates = $this->resolvePerformanceDates($savedInterval, $userSettings);
 
-        $timeSeriesData = GetOrganisationDashboardTimeSeriesData::run($organisation, $performanceDates[0], $performanceDates[1], null, $this->dashboardIncludesPartners($userSettings));
+        $timeSeriesData = GetOrganisationDashboardTimeSeriesData::run($organisation, $performanceDates[0], $performanceDates[1], null, $this->dashboardPartnerSales($userSettings));
 
         $table = $tab->table($organisation, $timeSeriesData);
 

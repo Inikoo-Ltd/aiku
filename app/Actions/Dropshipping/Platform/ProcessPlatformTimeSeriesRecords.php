@@ -77,7 +77,7 @@ class ProcessPlatformTimeSeriesRecords implements ShouldBeUnique
             ->where('invoices.date', '<=', $to)
             ->whereNull('invoices.deleted_at');
 
-        $results = $this->applyFrequencyGrouping($this->withoutServicesToPartnerInvoices($query), $timeSeries->frequency, customSelects: [...$this->platformInvoiceSelects(), ...$this->partnerInvoiceSelects()])->get();
+        $results = $this->applyFrequencyGrouping($this->withoutServicesToPartnerInvoices($query), $timeSeries->frequency, customSelects: [...$this->platformInvoiceSelects(), ...$this->partnerInvoiceSelects(), ...$this->productionInvoiceSelects()])->get();
 
         foreach ($results as $result) {
             ['period' => $period, 'periodFrom' => $periodFrom, 'periodTo' => $periodTo] = TimeSeriesPeriodCalculator::resolvePeriod($result, $timeSeries->frequency);
@@ -101,6 +101,11 @@ class ProcessPlatformTimeSeriesRecords implements ShouldBeUnique
                     'sales_grp_currency_internal' => $result->sales_grp_currency_internal,
                     'invoices_internal' => $result->invoices_internal,
                     'refunds_internal' => $result->refunds_internal,
+                    'sales_production' => $result->sales_production,
+                    'sales_org_currency_production' => $result->sales_org_currency_production,
+                    'sales_grp_currency_production' => $result->sales_grp_currency_production,
+                    'invoices_production' => $result->invoices_production,
+                    'refunds_production' => $result->refunds_production,
                     'invoices'                    => $result->invoices,
                     ...$metrics,
                 ]
@@ -214,6 +219,11 @@ class ProcessPlatformTimeSeriesRecords implements ShouldBeUnique
                     'sales_grp_currency_internal' => 0,
                     'invoices_internal' => 0,
                     'refunds_internal' => 0,
+                    'sales_production' => 0,
+                    'sales_org_currency_production' => 0,
+                    'sales_grp_currency_production' => 0,
+                    'invoices_production' => 0,
+                    'refunds_production' => 0,
                     'invoices'                    => 0,
                     ...$metrics,
                 ]

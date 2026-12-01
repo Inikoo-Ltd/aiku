@@ -8,6 +8,7 @@
 namespace App\Traits;
 
 use App\Enums\Helpers\TimeSeries\TimeSeriesFrequencyEnum;
+use App\Helpers\OwnProductionSales;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 
@@ -51,6 +52,22 @@ trait BuildsInvoiceTransactionTimeSeriesQuery
         return [
             DB::raw('COUNT(DISTINCT CASE WHEN invoice_transactions.is_refund = false AND invoice_transactions.is_partner THEN invoice_transactions.invoice_id END) as invoices_internal'),
             DB::raw('COUNT(DISTINCT CASE WHEN invoice_transactions.is_refund = true AND invoice_transactions.is_partner THEN invoice_transactions.invoice_id END) as refunds_internal'),
+        ];
+    }
+
+    /**
+     * The part of the sales to our own organisations that is the seller's own production.
+     */
+    protected function productionInvoiceTransactionSelects(): array
+    {
+        $isProduction = 'invoice_transactions.is_partner AND '.(new OwnProductionSales())->lineSql('invoice_transactions.organisation_id', 'invoice_transactions.brand_id');
+
+        return [
+            DB::raw("SUM(CASE WHEN $isProduction THEN invoice_transactions.net_amount ELSE 0 END) as sales_production"),
+            DB::raw("SUM(CASE WHEN $isProduction THEN invoice_transactions.org_net_amount ELSE 0 END) as sales_org_currency_production"),
+            DB::raw("SUM(CASE WHEN $isProduction THEN invoice_transactions.grp_net_amount ELSE 0 END) as sales_grp_currency_production"),
+            DB::raw("COUNT(DISTINCT CASE WHEN invoice_transactions.is_refund = false AND $isProduction THEN invoice_transactions.invoice_id END) as invoices_production"),
+            DB::raw("COUNT(DISTINCT CASE WHEN invoice_transactions.is_refund = true AND $isProduction THEN invoice_transactions.invoice_id END) as refunds_production"),
         ];
     }
 
