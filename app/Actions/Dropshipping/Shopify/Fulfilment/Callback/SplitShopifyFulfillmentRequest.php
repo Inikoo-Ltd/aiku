@@ -38,7 +38,8 @@ class SplitShopifyFulfillmentRequest extends OrgAction
                     $shopifyUser->customerSalesChannel,
                     Arr::get($lineItem, 'lineItem.product.id'),
                     Arr::get($lineItem, 'lineItem.variant.id'),
-                    Arr::get($lineItem, 'sku')
+                    Arr::get($lineItem, 'sku'),
+                    healPlatformIds: $shopifyUser->customer->is_dropshipping || !$shopifyUser->customer->is_fulfilment
                 );
 
                 if (!$portfolio) {

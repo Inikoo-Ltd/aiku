@@ -86,6 +86,7 @@ use App\Models\Chat\ChatMessage;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Http;
 use App\Actions\Dropshipping\Portfolio\StorePortfolio;
+use App\Actions\Dropshipping\Shopify\Fulfilment\Callback\SplitShopifyFulfillmentRequest;
 use App\Actions\Dropshipping\Shopify\Order\StoreFulfilmentOrderFromShopify;
 use App\Actions\Dropshipping\ShopifyUser\StoreShopifyUser;
 use App\Actions\Fulfilment\PalletReturn\ImportPalletReturnsFromPickNotice;
@@ -3055,6 +3056,20 @@ test('a pick notice email becomes one stored item collection return per order', 
         ->and($returns[2]->internal_notes)->toContain('XX999');
 
     expect(ImportPalletReturnsFromPickNotice::run($fulfilmentCustomer, $html, 'gmail-pick-1'))->toBe([]);
+
+    $returns[1]->delete();
+    expect(ImportPalletReturnsFromPickNotice::run($fulfilmentCustomer, $html, 'gmail-pick-2'))->toBe([]);
+
+    $row      = fn (string $code, int $quantity) => "<tr><td>$code</td><td>Mower</td><td>$quantity</td></tr>";
+    $twice    = '<div>1 order to pick</div><h2>Pick Notice - ORD632</h2><p>Customer Name:<br>A Twice</p><p>Delivery Address:<br>1 Road<br>AB1 2CD</p><h3>Items</h3><table><tr><th>Product Code</th><th>Description</th><th>Qty</th></tr>'.$row('TG46SE-PN', 1).$row('TG46SE-2', 2).'</table>';
+    $listed   = str_replace('1 order to pick', '2 orders to pick', $twice);
+    $block    = substr($twice, strpos($twice, '<h2>'));
+    expect(ImportPalletReturnsFromPickNotice::parse($listed.$block))->toHaveCount(1)
+        ->and(ImportPalletReturnsFromPickNotice::parse($listed.str_replace('TG46SE-PN', 'OTHER', $block)))->toBeNull();
+
+    $imported = ImportPalletReturnsFromPickNotice::run($fulfilmentCustomer, $twice, 'gmail-pick-3');
+    expect($imported)->toHaveCount(1)
+        ->and((float) PalletReturnItem::where('pallet_return_id', $imported[0]->id)->sum('quantity_ordered'))->toBe(3.0);
 })->depends('set pallet delivery as booked in');
 
 test('a pick notice is read whatever the form of its order numbers, and one without orders is not mail for a person', function () {
@@ -3083,16 +3098,17 @@ test('a fulfilment Shopify order takes the size ordered, and waits for a person 
     }
     SyncStoredItemToPallet::make()->action($pallet, ['stored_item_ids' => $stock]);
 
-    $import = function (string $orderId, string $variantId) use ($shopifyUser): PalletReturn {
+    $import = function (string $orderId, string $variantId, string $productId = 'gid://shopify/Product/632', array $extra = []) use ($shopifyUser): ?PalletReturn {
         StoreFulfilmentOrderFromShopify::run($shopifyUser, [
             'id'               => $orderId,
             'created_at'       => now()->toIso8601String(),
             'customer'         => ['id' => 'gid://shopify/Customer/632', 'firstName' => 'Ada', 'lastName' => 'Glove', 'email' => 'ada@example.test'],
             'shipping_address' => ['address1' => '1 Road', 'city' => 'London', 'zip' => 'N1 1AA', 'countryCode' => 'GB'],
-            'line_items'       => [['sku' => 'GLOVE', 'quantity' => 3, 'product_id' => 'gid://shopify/Product/632', 'product_variant_id' => $variantId]],
+            'line_items'       => array_map(fn (int $quantity) => ['sku' => 'GLOVE', 'quantity' => $quantity, 'product_id' => $productId, 'product_variant_id' => $variantId], [3, 2]),
+            ...$extra,
         ]);
 
-        return PalletReturn::where('platform_order_id', $orderId)->firstOrFail();
+        return PalletReturn::where('platform_order_id', $orderId)->first();
     };
 
     StorePortfolio::make()->action($shopifyUser->customerSalesChannel, StoreStoredItem::make()->action($fulfilmentCustomer, ['reference' => 'INI632-UNLINKED']), [])->update(['platform_product_id' => 'gid://shopify/Product/632']);
@@ -3104,7 +3120,36 @@ test('a fulfilment Shopify order takes the size ordered, and waits for a person 
         ->and($extraLarge->state)->toBe(PalletReturnStateEnum::SUBMITTED)
         ->and($unknown->storedItems()->count())->toBe(0)
         ->and($unknown->state)->toBe(PalletReturnStateEnum::IN_PROCESS)
-        ->and($unknown->internal_notes)->toContain('GLOVE x 3');
+        ->and($unknown->internal_notes)->toContain('GLOVE x 3')
+        ->and((float) PalletReturnItem::where('pallet_return_id', $extraLarge->id)->sum('quantity_ordered'))->toBe(5.0);
+
+    $unlinked = $import('gid://shopify/FulfillmentOrder/6323', 'gid://shopify/ProductVariant/1', 'gid://shopify/Product/633');
+    expect($unlinked->state)->toBe(PalletReturnStateEnum::IN_PROCESS)
+        ->and($unlinked->internal_notes)->toContain('GLOVE x 2')
+        ->and($import('gid://shopify/FulfillmentOrder/6324', 'gid://shopify/ProductVariant/1', 'gid://shopify/Product/633', ['declined_reason' => 'no']))->toBeNull()
+        ->and($import('gid://shopify/FulfillmentOrder/6325', 'gid://shopify/ProductVariant/6322', extra: ['declined_reason' => 'no']))->toBeNull();
+
+    expect($import('gid://shopify/FulfillmentOrder/6327', '')->storedItems()->count())->toBe(0);
+
+    $unknown->delete();
+    expect($import('gid://shopify/FulfillmentOrder/6322', 'gid://shopify/ProductVariant/6329'))->toBeNull();
+
+    $medium = $shopifyUser->customerSalesChannel->portfolios()->where('platform_product_variant_id', 'gid://shopify/ProductVariant/6321')->firstOrFail();
+    $medium->update(['sku' => 'INI632-S']);
+    $split  = fn () => SplitShopifyFulfillmentRequest::run($shopifyUser->refresh(), [
+        'id'          => 'gid://shopify/FulfillmentOrder/6326',
+        'destination' => ['countryCode' => 'GB'],
+        'lineItems'   => ['edges' => [['node' => [
+            'id'                => 'gid://shopify/FulfillmentOrderLineItem/1',
+            'sku'               => 'INI632-S',
+            'remainingQuantity' => 1,
+            'lineItem'          => ['product' => ['id' => 'gid://shopify/Product/632'], 'variant' => ['id' => 'gid://shopify/ProductVariant/6329']],
+        ]]]],
+    ]);
+
+    expect($shopifyUser->customer->is_fulfilment)->toBeTrue()
+        ->and($split())->not->toHaveKey('error')
+        ->and($medium->refresh()->platform_product_variant_id)->toBe('gid://shopify/ProductVariant/6321');
 })->depends('set pallet delivery as booked in');
 
 test('stored item reserved by an open return cannot be over-allocated to another return', function (PalletReturn $palletReturn) {
