@@ -129,7 +129,7 @@ describe('staff messaging', function () {
         expect(Arr::except($payload, 'unread'))->toBe([
             'title'         => 'New message from '.$name,
             'body'          => 'Open Verba to read it',
-            'url'           => route('grp.chat.staff.show', $conversation->ulid),
+            'url'           => route('grp.chat.staff.show', ['staffConversation' => $conversation->ulid, 'message' => $message->id]),
             'tag'           => 'staff-'.$conversation->ulid,
             'skip_in_front' => true,
         ])
@@ -3698,4 +3698,17 @@ describe('@Aiku in Verba, INI-460', function () {
         actingAs($this->user)->patchJson(route('grp.models.user.update', $this->nobody->id), ['can_use_verba_ai' => true])->assertSuccessful();
         expect($this->nobody->fresh()->can_use_verba_ai)->toBeTrue();
     });
+});
+
+test('the login page takes the device off whoever was logged in on it last', function () {
+    $endpoint = 'https://push.example.com/'.uniqid();
+    $this->user->pushSubscriptions()->create(['endpoint' => $endpoint, 'public_key' => 'p', 'auth_token' => 'a']);
+    $kept = $this->user->pushSubscriptions()->create(['endpoint' => $endpoint.'/other', 'public_key' => 'p', 'auth_token' => 'a']);
+
+    $this->postJson(route('grp.login.release_push_device'))->assertUnprocessable();
+    $this->postJson(route('grp.login.release_push_device'), ['endpoint' => $endpoint])->assertNoContent();
+
+    expect($this->user->pushSubscriptions()->where('endpoint', $endpoint)->exists())->toBeFalse()
+        ->and($kept->fresh())->not->toBeNull();
+    $kept->delete();
 });

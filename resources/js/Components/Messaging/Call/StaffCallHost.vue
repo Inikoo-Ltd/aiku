@@ -6,6 +6,7 @@
 
 <script setup lang="ts">
 import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref, watch } from "vue"
+import { usePage } from "@inertiajs/vue3"
 import { ctrans } from "@/Composables/useTrans"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { library } from "@fortawesome/fontawesome-svg-core"
@@ -40,6 +41,8 @@ const ringingText = (call: StaffCall) => (call.kind === "screen" ? ctrans(":name
 const fullScreenRing = computed(() => (isPhone.value ? ringing.value[0] ?? null : null))
 const cards = computed(() => incoming.value.filter((call) => call.ulid !== fullScreenRing.value?.ulid))
 
+const wantsCallPush = () => (usePage().props.auth as { user?: { settings?: { chat_push?: { direct: boolean } } } } | undefined)?.user?.settings?.chat_push?.direct === true
+
 const stopRingAlerts = () => {
     if (ringSoundTimer) clearInterval(ringSoundTimer)
     if (titleTimer) clearInterval(titleTimer)
@@ -60,6 +63,7 @@ watch(() => ringing.value.map((call) => call.ulid).join(","), (ulids) => {
         body: ctrans("Open aiku to answer"),
         tag: `staff-call-${call.ulid}`,
         sound: chosenAlertSound("colleague"),
+        isPushed: call.conversation_type === "dm" && wantsCallPush(),
     })
     ringSoundTimer = setInterval(() => {
         if (document.visibilityState === "visible" && alertWayIsOn("colleague", "sound") && !isFocusOn()) {

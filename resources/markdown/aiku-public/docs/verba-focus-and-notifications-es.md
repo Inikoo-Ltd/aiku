@@ -53,9 +53,9 @@ Verba funciona en el navegador del teléfono. Añádelo una vez a la pantalla de
 
 1. **iPhone (iOS 16.4 o posterior):** abre **app.aiku.io/vx** en Safari, inicia sesión, toca **Compartir** y después **Añadir a pantalla de inicio**. Abre Verba desde el nuevo icono.
 2. **Android:** abre **app.aiku.io/vx** en Chrome, inicia sesión, toca **⋮** y después **Añadir a pantalla de inicio** o **Instalar aplicación**. Abre Verba desde el nuevo icono.
-3. En la pestaña **Home** toca **Turn on** junto a **Get messages and calls on this phone** y permite las notificaciones.
+3. Encima de la lista de chats, en **Get Verba on this device**, toca **Turn on notifications** y permítelas.
 
-Desde entonces los mensajes, menciones y llamadas llegan aunque el teléfono esté bloqueado. Toca uno para abrir ese chat o llamada. No llega nada en modo concentración, en tus horas de silencio ni de un chat silenciado, y al cerrar sesión dejan de llegar a ese teléfono. Elige qué recibes en **Personal settings → Notifications**.
+Desde entonces los mensajes, menciones y llamadas llegan aunque el teléfono esté bloqueado. Toca uno para abrir ese chat o llamada. No llega nada en modo concentración, en tus horas de silencio ni de un chat silenciado, y al cerrar sesión dejan de llegar a ese teléfono. La pantalla de bloqueo muestra quién escribe, no qué. Elige qué recibes en **Personal settings → Alerts → Verba push notifications**; las llamadas siguen a **Direct messages**.
 
 <h2 id="notifications">Adónde van las notificaciones</h2>
 

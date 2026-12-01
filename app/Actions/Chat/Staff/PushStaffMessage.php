@@ -59,7 +59,7 @@ class PushStaffMessage
     public function handle(int $messageId): void
     {
         $message = StaffMessage::with(['user', 'conversation'])->find($messageId);
-        if (!$message || $message->staff_call_id || $message->user->username === GetAikuAssistant::USERNAME) {
+        if (!$message || $message->staff_call_id || ($message->user->username === GetAikuAssistant::USERNAME && !$message->verba_question_id)) {
             return;
         }
 
@@ -112,7 +112,7 @@ class PushStaffMessage
                 default       => __('New message from :name', $name, $locale),
             },
             'body'          => __('Open Verba to read it', [], $locale),
-            'url'           => route($conversation->isVerbration() ? 'grp.chat.staff.groups.show' : 'grp.chat.staff.show', $conversation->ulid),
+            'url'           => route($conversation->isVerbration() ? 'grp.chat.staff.groups.show' : 'grp.chat.staff.show', ['staffConversation' => $conversation->ulid, 'message' => $message->id]),
             'tag'           => 'staff-'.$conversation->ulid,
             'skip_in_front' => true,
             'unread'        => $this->unreadCount($user),

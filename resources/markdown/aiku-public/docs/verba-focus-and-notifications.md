@@ -52,9 +52,9 @@ Verba works in the phone browser. Add it to your home screen once and it opens f
 
 1. **iPhone (iOS 16.4 or newer):** open **app.aiku.io/vx** in Safari, log in, tap **Share**, then **Add to Home Screen**. Open Verba from the new icon.
 2. **Android:** open **app.aiku.io/vx** in Chrome, log in, tap **⋮**, then **Add to Home screen** or **Install app**. Open Verba from the new icon.
-3. On the **Home** tab tap **Turn on** next to **Get messages and calls on this phone**, and allow notifications.
+3. Above the list of chats, in **Get Verba on this device**, tap **Turn on notifications** and allow them.
 
-From then on new messages, mentions and calls arrive even when the phone is locked. Tap one to open that chat or call. Nothing arrives in focus mode, in your quiet hours or from a chat you muted, and logging out stops them on that phone. Choose what you get in **Personal settings → Notifications**.
+From then on new messages, mentions and calls arrive even when the phone is locked. Tap one to open that chat or call. Nothing arrives in focus mode, in your quiet hours or from a chat you muted, and logging out stops them on that phone. The lock screen shows who wrote, not what. Choose what you get in **Personal settings → Alerts → Verba push notifications**; calls follow **Direct messages**.
 
 <h2 id="notifications">Where notifications go</h2>
 

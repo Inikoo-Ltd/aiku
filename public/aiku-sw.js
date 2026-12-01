@@ -50,7 +50,17 @@ const showUnreadOnIcon = (count) => {
     return Promise.resolve(change).catch(() => null)
 }
 
+const CALL_OVER_SHOWN_MS = 1500
+
+const closeCallOver = async (tag) => {
+    await new Promise((resolve) => setTimeout(resolve, CALL_OVER_SHOWN_MS))
+    const shown = await self.registration.getNotifications({ tag })
+    shown.filter((notification) => notification.data?.kind === 'call_over').forEach((notification) => notification.close())
+}
+
 const showPush = async (data) => {
+    const isOver = data.kind === 'call_over'
+
     if (Number.isInteger(data.unread)) {
         await showUnreadOnIcon(data.unread)
     }
@@ -63,9 +73,14 @@ const showPush = async (data) => {
         icon: '/favicon-180.png',
         badge: '/favicon-32.png',
         tag: data.tag,
-        renotify: Boolean(data.tag),
-        data: { url: data.url || '/' },
+        renotify: Boolean(data.tag) && !isOver,
+        requireInteraction: data.kind === 'call',
+        ...(isOver ? { silent: true } : { vibrate: data.kind === 'call' ? [600, 300, 600, 300, 600] : [200] }),
+        data: { url: data.url || '/', kind: data.kind },
     })
+    if (isOver) {
+        await closeCallOver(data.tag)
+    }
 }
 
 self.addEventListener('install', () => self.skipWaiting())

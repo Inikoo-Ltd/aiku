@@ -27,9 +27,11 @@ El teléfono de tu compañero suena durante 30 segundos. Si nadie contesta, la l
 
 Una llamada entrante muestra una tarjeta: **… is calling you**. Pulsa **Accept**, el botón de cámara para **Answer with camera on**, o **Decline**. Si aiku no es la pestaña que estás mirando, el navegador muestra **Open aiku to answer** y el título de la pestaña parpadea. Con el modo concentración activado, la tarjeta sigue apareciendo, pero no suena ni salta ningún aviso.
 
+En un teléfono la llamada entrante ocupa toda la pantalla. Un teléfono donde [activaste las notificaciones](/docs/verba-focus-and-notifications#phone) también te avisa cuando está bloqueado.
+
 <h2 id="controls">Durante una llamada</h2>
 
-La llamada se abre en una ventana pequeña abajo a la derecha. **Bigger** / **Smaller** cambia su tamaño. Los botones son:
+La llamada se abre en una ventana pequeña abajo a la derecha. **Bigger** / **Smaller** cambia su tamaño. En un teléfono ocupa toda la pantalla: la flecha de arriba a la izquierda la convierte en una barra verde para usar aiku durante la llamada y, en una videollamada, **Switch camera** cambia entre la cámara delantera y la trasera. Los botones son:
 
 - Micrófono: **Mute** / **Unmute**.
 - Cámara: **Turn camera on** / **Turn camera off**.

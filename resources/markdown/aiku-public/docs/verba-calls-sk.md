@@ -27,9 +27,11 @@ Kolegovi telefón zvoní 30 sekúnd. Ak nikto nezodvihne, hovor sa sám ukončí
 
 Prichádzajúci hovor ukáže kartu: **… is calling you**. Stlačte **Accept**, tlačidlo kamery pre **Answer with camera on**, alebo **Decline**. Ak aiku nie je karta, na ktorú sa práve pozeráte, prehliadač zobrazí **Open aiku to answer** a názov karty bliká. Pri zapnutom režime sústredenia karta stále zobrazí, ale nič nezvoní ani nevyskakuje.
 
+V telefóne prichádzajúci hovor zaberie celú obrazovku. Telefón, v ktorom ste si [zapli upozornenia](/docs/verba-focus-and-notifications#phone), vás upozorní, aj keď je zamknutý.
+
 <h2 id="controls">Počas hovoru</h2>
 
-Hovor sa otvorí v malom okne vpravo dolu. **Bigger** / **Smaller** mení jeho veľkosť. Tlačidlá sú:
+Hovor sa otvorí v malom okne vpravo dolu. **Bigger** / **Smaller** mení jeho veľkosť. V telefóne zaberie celú obrazovku: šípka vľavo hore ho zmení na zelený pruh, aby ste počas hovoru mohli používať aiku, a pri videohovore **Switch camera** prepína prednú a zadnú kameru. Tlačidlá sú:
 
 - Mikrofón: **Mute** / **Unmute**.
 - Kamera: **Turn camera on** / **Turn camera off**.

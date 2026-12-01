@@ -53,9 +53,9 @@ Verba funguje v prehliadači telefónu. Pridajte si ju raz na plochu a otvorí s
 
 1. **iPhone (iOS 16.4 alebo novší):** otvorte **app.aiku.io/vx** v Safari, prihláste sa, ťuknite na **Zdieľať** a potom na **Pridať na plochu**. Verbu otvorte z novej ikony.
 2. **Android:** otvorte **app.aiku.io/vx** v Chrome, prihláste sa, ťuknite na **⋮** a potom na **Pridať na plochu** alebo **Inštalovať aplikáciu**. Verbu otvorte z novej ikony.
-3. Na karte **Home** ťuknite na **Turn on** pri texte **Get messages and calls on this phone** a povoľte upozornenia.
+3. Nad zoznamom chatov v **Get Verba on this device** ťuknite na **Turn on notifications** a povoľte ich.
 
-Odvtedy prichádzajú správy, zmienky a hovory aj na zamknutý telefón. Ťuknutím otvoríte daný chat alebo hovor. V režime sústredenia, v tichých hodinách ani zo stlmeného chatu nepríde nič a po odhlásení na tento telefón prestanú chodiť. Čo dostávate, si vyberiete v **Personal settings → Notifications**.
+Odvtedy prichádzajú správy, zmienky a hovory aj na zamknutý telefón. Ťuknutím otvoríte daný chat alebo hovor. V režime sústredenia, v tichých hodinách ani zo stlmeného chatu nepríde nič a po odhlásení na tento telefón prestanú chodiť. Zamknutá obrazovka ukáže, kto píše, nie čo. Čo dostávate, si vyberiete v **Personal settings → Alerts → Verba push notifications**; hovory sa riadia podľa **Direct messages**.
 
 <h2 id="notifications">Kam idú upozornenia</h2>
 

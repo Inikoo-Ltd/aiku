@@ -552,12 +552,18 @@ const showMessage = async (item: Pick<SharedItem, "message_id">): Promise<boolea
     setTimeout(() => (highlightedMessageId.value === item.message_id ? (highlightedMessageId.value = null) : null), 2500)
     return true
 }
-const linkedMessageId = Number(new URLSearchParams(window.location.search).get("message"))
-const stopWaitingForLinked = watch(() => messages.value.length, async (count) => {
-    if (!count || !linkedMessageId || !window.location.pathname.endsWith(props.conversation.ulid)) return
+const linkedMessageId = computed(() => (usePage().url, Number(new URLSearchParams(window.location.search).get("message"))))
+let shownLinkedMessage = ""
+watch([() => messages.value.length, linkedMessageId, () => props.conversation.ulid], async ([count, messageId, ulid]) => {
+    const linked = `${ulid}:${messageId}`
+    if (!messageId || !window.location.pathname.endsWith(ulid)) {
+        shownLinkedMessage = ""
+        return
+    }
+    if (!count || shownLinkedMessage === linked) return
+    shownLinkedMessage = linked
     await nextTick()
-    stopWaitingForLinked()
-    showMessage({ message_id: linkedMessageId } as SharedItem)
+    showMessage({ message_id: messageId } as SharedItem)
 }, { immediate: true })
 const loadOlder = async () => {
     if (isLoadingOlder || !hasOlder || !messages.value.length) return

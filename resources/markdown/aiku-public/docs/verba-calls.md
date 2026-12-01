@@ -27,9 +27,11 @@ Your colleague's phone rings for 30 seconds. If nobody answers, the call stops b
 
 An incoming call shows a card: **… is calling you**. Press **Accept**, the camera button to **Answer with camera on**, or **Decline**. If aiku is not the tab you are looking at, the browser shows **Open aiku to answer** and the tab title flashes. With focus mode on, the card still shows, but nothing rings or pops up.
 
+On a phone the incoming call fills the screen. A phone where you [turned notifications on](/docs/verba-focus-and-notifications#phone) also tells you when it is locked.
+
 <h2 id="controls">During a call</h2>
 
-The call opens in a small window at the bottom right. **Bigger** / **Smaller** changes its size. The buttons are:
+The call opens in a small window at the bottom right. **Bigger** / **Smaller** changes its size. On a phone it fills the screen: the arrow at the top left turns it into a green bar so you can use aiku during the call, and in a video call **Switch camera** changes between the front and the back camera. The buttons are:
 
 - Microphone: **Mute** / **Unmute**.
 - Camera: **Turn camera on** / **Turn camera off**.

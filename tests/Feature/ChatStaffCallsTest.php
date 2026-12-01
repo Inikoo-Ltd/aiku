@@ -15,6 +15,7 @@ use App\Actions\Chat\Staff\Call\IssueStaffCallToken;
 use App\Actions\Chat\Staff\Call\JoinStaffCall;
 use App\Actions\Chat\Staff\Call\RemoveFromLiveKitRoom;
 use App\Actions\Chat\Staff\Call\ReceiveLiveKitWebhook;
+use App\Actions\Chat\Staff\Call\PushStaffCall;
 use App\Actions\Chat\Staff\Call\StartStaffCall;
 use App\Actions\Chat\Staff\StoreStaffConversation;
 use App\Events\StaffCallUpdated;
@@ -27,6 +28,7 @@ use Firebase\JWT\Key;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia;
 
@@ -1101,4 +1103,42 @@ test('the calls page lists a person\'s calls, shows a call they never picked up 
         ->and($rowFor($this->callee, ['calls_filter' => ['missed' => 1]]))->not->toBeNull()
         ->and($rowFor($this->user, ['calls_filter' => ['missed' => 1]]))->toBeNull()
         ->and($rowFor($this->outsider))->toBeNull();
+});
+
+test('a call rings the devices of the person called, then says it was missed, with nothing of the room', function () {
+    $this->callee->pushSubscriptions()->create(['endpoint' => 'https://push.example.com/'.uniqid(), 'public_key' => 'p', 'auth_token' => 'a']);
+    $this->user->pushSubscriptions()->create(['endpoint' => 'https://push.example.com/'.uniqid(), 'public_key' => 'p', 'auth_token' => 'a']);
+    Queue::fake();
+
+    $call = StartStaffCall::run($this->dm, $this->user, StaffCall::KIND_VIDEO)['call'];
+    PushStaffCall::assertPushed(1, fn ($action, array $arguments) => $arguments === [$call->id, PushStaffCall::RING]);
+
+    $told    = fn (string $kind = PushStaffCall::RING) => PushStaffCall::make()->recipients($call->fresh(), $kind)->pluck('id')->all();
+    $payload = PushStaffCall::make()->payload($call->fresh(), $this->callee, PushStaffCall::RING);
+    expect($told())->toBe([$this->callee->id])
+        ->and($payload)->toMatchArray(['kind' => 'call', 'url' => route('grp.chat.staff.show', $this->dm->ulid), 'tag' => 'staff-call-'.$call->ulid])
+        ->and(json_encode($payload))->not->toContain($call->room);
+
+    $this->callee->updateQuietly(['settings' => ['focus_until' => now()->addHour()->toIso8601String()]]);
+    expect($told())->toBe([])->and($told(PushStaffCall::OVER))->toBe([$this->callee->id]);
+    $this->callee->updateQuietly(['settings' => ['chat_push' => ['direct' => false]]]);
+    expect($told())->toBe([]);
+
+    EndStaffCall::run($call);
+    PushStaffCall::assertPushed(1, fn ($action, array $arguments) => $arguments === [$call->id, PushStaffCall::MISSED]);
+});
+
+test('answering or declining a call takes its ring off the other devices, once', function () {
+    Queue::fake();
+
+    $call = StartStaffCall::run($this->dm, $this->user)['call'];
+    JoinStaffCall::run($call, $this->callee);
+    JoinStaffCall::run($call, $this->callee);
+    EndStaffCall::run($call);
+    PushStaffCall::assertPushed(1, fn ($action, array $arguments) => $arguments === [$call->id, PushStaffCall::OVER]);
+    PushStaffCall::assertPushed(0, fn ($action, array $arguments) => $arguments === [$call->id, PushStaffCall::MISSED]);
+
+    $declined = StartStaffCall::run($this->dm, $this->user)['call'];
+    EndStaffCall::run($declined, StaffCall::OUTCOME_DECLINED, $this->callee);
+    PushStaffCall::assertPushed(1, fn ($action, array $arguments) => $arguments === [$declined->id, PushStaffCall::OVER]);
 });
