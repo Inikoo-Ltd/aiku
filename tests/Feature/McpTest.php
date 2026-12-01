@@ -3973,6 +3973,46 @@ describe('customer service tools', function () {
         expect($empty->found_nothing)->toBeTrue()
             ->and($empty->finished_at)->not->toBeNull()
             ->and($empty->tokens)->toEqual([$tokens]);
+
+        Illuminate\Support\Facades\DB::beginTransaction();
+        $fast    = App\Enums\CRM\Livechat\ClaudeRoutineJobEnum::CHAT_FAST;
+        $started = function (string $kind) use ($write) {
+            $write(['action' => 'start_run', 'run_kind' => $kind, 'account' => 'louis@'])->assertOk();
+
+            return App\Models\Chat\ChatAiRun::latest('id')->firstOrFail()->id;
+        };
+        $claim = fn (int $runId, string $ulid) => json_decode((string) app(App\Mcp\Tools\CustomerServiceChatWriteTool::class)->handle(new Laravel\Mcp\Request(['action' => 'claim_chats', 'run_id' => $runId, 'chat_ids' => [$ulid]]))->content(), true)['work_these'];
+        foreach ([$whatsapp, $this->chat] as $leftChat) {
+            $leftChat->update(['last_visitor_message_at' => now()->subMinute(), 'is_spam' => false, ...($leftChat instanceof App\Models\Chat\ChatSession ? ['is_rubbish' => false] : [])]);
+            $onlyChat($leftChat->ulid);
+            expect($hasWork($fast))->toBeTrue();
+
+            $normalRun = $started('hourly');
+            expect($claim($normalRun, $leftChat->ulid))->toBe([$leftChat->ulid]);
+            $write(['action' => 'finish_run', 'run_id' => $normalRun])->assertOk();
+            expect($leftChat->refresh()->ai_fast_chat_seen_at)->toBeNull()
+                ->and($hasWork($fast))->toBeTrue();
+
+            $fastRun = $started('chat');
+            expect($claim($fastRun, $leftChat->ulid))->toBe([$leftChat->ulid]);
+            $write(['action' => 'finish_run', 'run_id' => $fastRun])->assertOk();
+            expect($leftChat->refresh()->ai_fast_chat_seen_at)->not->toBeNull()
+                ->and($leftChat->ai_claim_run_id)->toBeNull()
+                ->and($hasWork($fast))->toBeFalse()
+                ->and($hasWork(App\Enums\CRM\Livechat\ClaudeRoutineJobEnum::NORMAL))->toBeTrue()
+                ->and($claim($started('chat'), $leftChat->ulid))->toBe([])
+                ->and($claim($normalRun = $started('hourly'), $leftChat->ulid))->toBe([$leftChat->ulid]);
+            $write(['action' => 'finish_run', 'run_id' => $normalRun])->assertOk();
+
+            $leftChat->update(['last_visitor_message_at' => now()->addSeconds(2)]);
+            expect($hasWork($fast))->toBeTrue()
+                ->and($claim($started('chat'), $leftChat->ulid))->toBe([$leftChat->ulid]);
+            App\Models\Chat\ChatSession::query()->update(['is_rubbish' => false]);
+            App\Models\Chat\MetaChatSession::query()->update(['is_spam' => false]);
+        }
+        Illuminate\Support\Facades\DB::rollBack();
+        $whatsapp->refresh();
+        $this->chat->refresh();
         $write(['action' => 'start_run', 'run_kind' => 'competitor_matches'])->assertHasErrors();
         $whatsapp->delete();
     });
