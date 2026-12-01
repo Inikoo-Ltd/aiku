@@ -687,7 +687,7 @@ function fillTranslationsFixture(object $test, float $siblingUnits = 1): Product
         $texts = collect(json_decode($request['messages'][1]['content'], true))
             ->map(fn (array $input, string $field) => isset($input['clean'])
                 ? (is_array($test->cleanAnswer ?? null) ? ($test->cleanAnswer[$field] ?? $input['clean']) : ($test->cleanAnswer ?? str_replace(' en gros', '', $input['clean'])))
-                : ($test->aiPrefix ?? 'DE ').$input['translate'])
+                : ($test->aiAnswer[$field] ?? ($test->aiPrefix ?? 'DE ').$input['translate']))
             ->map(fn (string $text) => ($test->aiEchoesWrapper ?? false) ? ['translate' => $text] : $text);
 
         return Http::response(['choices' => [['message' => ['content' => json_encode($texts)]]], 'usage' => ['cost' => 0.001]]);
@@ -775,6 +775,18 @@ test('fill translations resumes past done products and never overwrites german a
 
     expect($this->product->refresh()->getTranslation('name_i8n', 'de', false))->toBe('Korrigiert')
         ->and($this->product->getTranslation('description_i8n', 'de', false))->toBe('NOCHMAL <p>Lovely soap</p>');
+});
+
+test('fill translations keeps the name when only the description is rejected, and marks the product for retry failed', function () {
+    fillTranslationsFixture($this, siblingUnits: 6);
+    $this->aiAnswer = ['description' => '<b>Schöne Seife'];
+
+    fillTranslations($this);
+
+    expect($this->product->refresh()->getTranslation('name_i8n', 'de', false))->toBe('DE Lavender soap 100g')
+        ->and($this->product->getTranslation('description_i8n', 'de', false))->toBeEmpty()
+        ->and($this->product->data['translation_sources']['de']['failed'])->toContain('description: HTML tags changed')
+        ->and($this->product->data['translation_sources']['de']['fields'])->toBe(['name' => 'machine']);
 });
 
 test('fill translations marks a rejected product, leaves it alone on later runs and tries it again only with retry failed', function () {
