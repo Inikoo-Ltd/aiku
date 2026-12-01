@@ -351,9 +351,9 @@ class GetDayPlanWork
 
         return $speeds->get(GetStepArtisanSuggestions::stepKey(GetStepArtisanSuggestions::stepOfTask($task)), collect())
             ->mapWithKeys(fn (object $speed) => [$speed->employee_id => [
-                'rate'     => round($speed->rate, 1),
-                'low'      => $speed->low === null ? null : round($speed->low, 1),
-                'high'     => $speed->high === null ? null : round($speed->high, 1),
+                'rate'     => $speed->rate,
+                'low'      => $speed->low,
+                'high'     => $speed->high,
                 'sessions' => $speed->sessions,
             ]])
             ->all();

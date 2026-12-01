@@ -20,7 +20,7 @@ import { useFormatTime } from "@/Composables/useFormatTime"
 import { useLocaleStore } from "@/Stores/locale"
 import { ctrans, ctransChoice } from "@/Composables/useTrans"
 import { PageHeadingTypes } from "@/types/PageHeading"
-import type { DayPlanArtisan, DayPlanExclusion, DayPlanStep } from "@/types/dayPlan"
+import type { DayPlanArtisan, DayPlanEarnings, DayPlanExclusion, DayPlanStep } from "@/types/dayPlan"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { faBan, faCalendarCheck, faCheck, faExclamationTriangle, faMagic, faTimes, faUserPlus, faUserSlash } from "@fal"
@@ -39,7 +39,8 @@ const props = defineProps<{
     plan: null | { id: number, is_approved: boolean, approved_at: string | null, approved_by: string | null, proposed_at: string | null, off_employee_ids: number[] }
     settings: { releases_by_day_plan: boolean, productive_minutes: number }
     exclusions: DayPlanExclusion[]
-    board: { artisans: DayPlanArtisan[], steps: DayPlanStep[] }
+    currency_code: string
+    board: { artisans: DayPlanArtisan[], steps: DayPlanStep[], earnings?: Record<number, DayPlanEarnings> }
 }>()
 
 const locale = useLocaleStore()
@@ -110,6 +111,35 @@ function load(artisan: DayPlanArtisan) {
 }
 
 const loads = computed(() => Object.fromEntries(here.value.map((artisan) => [artisan.id, load(artisan)])))
+
+const money = (amount: number) => String(locale.currencyFormat(props.currency_code, amount))
+
+function withRange(amount: number, low: number, high: number) {
+    return money(low) === money(high)
+        ? ctrans("about :amount", { amount: money(amount) })
+        : ctrans("about :amount (:low to :high)", { amount: money(amount), low: money(low), high: money(high) })
+}
+
+function bonusLabel(earnings: DayPlanEarnings) {
+    if (earnings.is_hourly) return ctrans("Hourly, no speed bonus")
+    if (earnings.bonus === null || earnings.bonus_low === null || earnings.bonus_high === null) return ctrans("Speed bonus not estimated")
+    return ctrans("Speed bonus :amount", { amount: withRange(earnings.bonus, earnings.bonus_low, earnings.bonus_high) })
+}
+
+function dayLabel(earnings: DayPlanEarnings) {
+    const amount = withRange(earnings.day, earnings.day_low, earnings.day_high)
+    return earnings.not_estimated ? ctrans("Day, part estimated: :amount", { amount }) : ctrans("Day :amount", { amount })
+}
+
+function earningsNotes(earnings: DayPlanEarnings) {
+    return [
+        earnings.guru ? ctrans("with :amount Guru bonus", { amount: money(earnings.guru) }) : null,
+        !earnings.is_hourly && earnings.not_estimated ? ctrans("bonus on :part of :total planned", { part: hoursLabel(earnings.estimated_minutes), total: hoursLabel(earnings.planned_minutes) }) : null,
+        earnings.not_estimated ? ctransChoice(":count step not estimated|:count steps not estimated", earnings.not_estimated) : null,
+        earnings.few_sessions ? ctransChoice(":count from under 5 sessions, no range|:count from under 5 sessions, no range", earnings.few_sessions) : null,
+        earnings.is_agency ? ctrans("agency worker") : null,
+    ].filter((note): note is string => !!note).join(" · ")
+}
 
 function loadClass(percentage: number) {
     if (percentage > 100) return "bg-red-500"
@@ -262,6 +292,10 @@ function saveSettings(modelData: { releases_by_day_plan?: boolean, productive_mi
             </ul>
         </details>
 
+        <p v-if="board.earnings && Object.keys(board.earnings).length" class="mx-4 mt-2 px-4 text-xs text-gray-500">
+            {{ ctrans("Earnings are estimates, not pay: the shift's paid hours at the basic rate, any Guru bonus, and the speed bonus their usual speeds would earn. Overtime, leave pay, payroll changes and the steps not estimated are left out, so days that are part estimated cannot be compared. They are hidden once the day's first shift starts.") }}
+        </p>
+
         <div v-if="!plan" class="mx-4 mt-8 text-center text-sm text-gray-500">
             {{ canPropose ? ctrans("There is no plan for this day yet. Propose one, then check and change it before approving it.") : ctrans("There is no plan for this day.") }}
         </div>
@@ -287,6 +321,11 @@ function saveSettings(modelData: { releases_by_day_plan?: boolean, productive_mi
                             <span v-if="artisan.reason">{{ reasonLabels[artisan.reason] }}</span>
                             <span v-if="loads[artisan.id].untimed">{{ ctransChoice(":count with no timer|:count with no timer", loads[artisan.id].untimed) }}</span>
                             <span v-if="loads[artisan.id].withoutTime" class="text-amber-700">{{ ctransChoice(":count without a time estimate, not in the hours|:count without a time estimate, not in the hours", loads[artisan.id].withoutTime) }}</span>
+                        </div>
+                        <div v-if="board.earnings?.[artisan.id]" class="mt-1 text-xs tabular-nums text-gray-600">
+                            <div>{{ bonusLabel(board.earnings[artisan.id]) }}</div>
+                            <div>{{ dayLabel(board.earnings[artisan.id]) }}</div>
+                            <div v-if="earningsNotes(board.earnings[artisan.id])" class="text-gray-500">{{ earningsNotes(board.earnings[artisan.id]) }}</div>
                         </div>
                         <draggable
                             v-model="lanes[artisan.id]"

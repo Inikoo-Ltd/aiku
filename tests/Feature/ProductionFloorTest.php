@@ -2419,8 +2419,10 @@ test('HELP-5028 a day plan is proposed as a draft, approved by the production ma
 
     $supervisor = \App\Models\SysAdmin\User::factory()->create(['group_id' => $this->group->id]);
     $supervisor->givePermissionTo("productions_operations.{$this->production->id}.orchestrate");
+    ensurePayBandZero($this->production);
+    expect($page()->viewData('page')['props']['board'])->toHaveKey('earnings');
     actingAs($supervisor);
-    $page()->assertOk();
+    expect($page()->assertOk()->viewData('page')['props']['board'])->not->toHaveKey('earnings');
     patch(route('grp.models.manufacture_day_plan.approve', $plan->id))->assertForbidden();
     \Pest\Laravel\post(route('grp.models.production.artisan_exclusion.store', $this->production->id), ['employee_id' => $artisan->id, 'artefact_id' => $made->jobOrderItem->artefact_id])->assertForbidden();
     actingAs($this->guest->getUser());

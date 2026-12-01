@@ -9,6 +9,23 @@ export interface DayPlanArtisan {
     reason: "off" | "holiday" | "leave" | "half_day" | "no_shift" | "day_off" | null
 }
 
+export interface DayPlanEarnings {
+    is_hourly: boolean
+    is_agency: boolean
+    bonus: number | null
+    bonus_low: number | null
+    bonus_high: number | null
+    guru: number
+    day: number
+    day_low: number
+    day_high: number
+    estimated: number
+    few_sessions: number
+    not_estimated: number
+    estimated_minutes: number
+    planned_minutes: number
+}
+
 export interface DayPlanExclusion {
     id: number
     artisan: string

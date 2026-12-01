@@ -33,7 +33,7 @@ class GetDayPlanArtisans
      * @param  array<int, int>  $alsoEmployeeIds  artisans to list even when they have not used the tablet lately
      * @param  bool  $fromNow  on the day itself, only the time left of the shift
      *
-     * @return Collection<int, array{id: int, name: string, start: int, end: int, capacity: int, reason: string|null, department_ids: array<int, int>}> keyed by employee id, start and end in minutes since midnight
+     * @return Collection<int, array{id: int, name: string, start: int, end: int, capacity: int, paid_minutes: int|null, reason: string|null, department_ids: array<int, int>}> keyed by employee id, start and end in minutes since midnight
      */
     public function handle(Production $production, string $date, array $offEmployeeIds = [], array $alsoEmployeeIds = [], bool $fromNow = false): Collection
     {
@@ -74,15 +74,18 @@ class GetDayPlanArtisans
                 default                                                           => null,
             };
 
-            $start = $end = $capacity = 0;
+            $start       = $end = $capacity = 0;
+            $paidMinutes = null;
             if (!$reason) {
                 $midnight = $shift['start']->copy()->setTimezone($timezone)->startOfDay();
                 $start    = (int) $midnight->diffInMinutes($shift['start']);
                 $end      = (int) $midnight->diffInMinutes($shift['end']);
-                $capacity = min($expected, $productiveMinutes);
+                $capacity    = min($expected, $productiveMinutes);
+                $paidMinutes = $expected;
                 if ($halfDay = $halfDays->first()) {
                     $middle   = intdiv($start + $end, 2);
-                    $capacity = intdiv($capacity, 2);
+                    $capacity    = intdiv($capacity, 2);
+                    $paidMinutes = intdiv($paidMinutes, 2);
                     $halfDay->session === 'Morning' ? $start = $middle : $end = $middle;
                 }
                 if ($fromNow && $now->toDateString() === $date) {
@@ -97,6 +100,7 @@ class GetDayPlanArtisans
                 'start'          => $start,
                 'end'            => $end,
                 'capacity'       => $capacity,
+                'paid_minutes'   => $paidMinutes,
                 'reason'         => $reason ?? ($halfDays->isNotEmpty() ? 'half_day' : null),
                 'department_ids' => $departments->get($employee->id, []),
             ]];

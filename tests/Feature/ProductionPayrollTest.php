@@ -3121,3 +3121,119 @@ test('the artisans section is hidden from foremen and mixers, and its money from
 
     actingAs($this->guest->getUser());
 });
+
+test('HELP-5028 the day plan estimates earnings with payroll\'s own bands, targets and edited thresholds', function () {
+    $suffix     = rand(1000, 9999);
+    $production = \App\Actions\Production\Production\StoreProduction::make()->action($this->organisation, ['code' => 'EARN'.$suffix, 'name' => 'Earnings '.$suffix]);
+    $date       = now()->addDays(3)->toDateString();
+    $estimate   = \App\Actions\Production\ManufactureDayPlan\GetDayPlanEarnings::make();
+
+    $employee = function (array $data = []) {
+        $employee = dayPlanOperator($this->organisation);
+        $employee->update($data);
+
+        return $employee;
+    };
+    $guru    = $employee(['guru_since' => now()->subDay()->toDateString(), 'is_agency_worker' => true]);
+    $steady  = $employee();
+    $busy    = $employee();
+    $unknown = $employee();
+    $hourly  = $employee(['artisan_pay_type' => \App\Enums\Production\Artisan\ArtisanPayTypeEnum::HOURLY]);
+    $away    = $employee();
+    $artisan = fn (Employee $employee, ?int $paidMinutes = 480) => ['id' => $employee->id, 'start' => 480, 'paid_minutes' => $paidMinutes];
+    $artisans = collect([$artisan($guru), $artisan($steady), $artisan($busy), $artisan($unknown), $artisan($hourly), $artisan($away, null)]);
+
+    expect($estimate->handle($production, $date, $artisans, collect()))->toBe([]);
+
+    foreach (['0' => [12, 1], '1' => [13, 1.025], '2' => [14, 1.105], '3' => [15, 1.185], 'GURU' => [1, null]] as $code => [$rate, $multiplier]) {
+        \App\Models\Production\ManufacturePayBand::create([
+            'group_id'          => $production->group_id,
+            'organisation_id'   => $production->organisation_id,
+            'production_id'     => $production->id,
+            'code'              => (string) $code,
+            'name'              => 'Band '.$code,
+            'hourly_rate'       => $rate,
+            'target_multiplier' => $multiplier,
+            'effective_from'    => now()->subYear(),
+        ]);
+    }
+
+    $task = stepTestManufactureTask($production, 'EARNT'.$suffix, 'Earning step');
+    $task->update(['is_piece_rate' => true]);
+    $artefact = StoreArtefact::make()->action($production, ['code' => 'EARNA'.$suffix, 'name' => 'Earning product', 'state' => \App\Enums\Production\Artefact\ArtefactStateEnum::ACTIVE->value]);
+    $artefact->manufactureTasks()->sync([$task->id => ['position' => 1, 'units_per_artefact' => 1, 'standard_rate' => 100]]);
+    $step = StoreJobOrderItem::make()->action(StoreJobOrder::make()->action($production, []), ['artefact_id' => $artefact->id, 'quantity' => 1000])
+        ->tasks()->with(['manufactureTask', 'recipeStep', 'jobOrderItem.artefact'])->first();
+
+    $planned = function (Employee $employee, int $minutes, ?float $rate, ?float $low = null, ?float $high = null, string $source = 'artisan', array $unit = []) use ($step) {
+        return [
+            'row'  => new \App\Models\Production\ManufactureDayPlanStep(['employee_id' => $employee->id, 'planned_minutes' => $minutes, 'minutes' => $minutes, 'minutes_source' => $source]),
+            'unit' => [
+                'lead'           => $step,
+                'is_untimed'     => false,
+                'is_development' => false,
+                'profiles'       => $rate === null ? [] : [$employee->id => ['rate' => $rate, 'low' => $low, 'high' => $high, 'sessions' => $low === null ? 3 : 5]],
+                ...$unit,
+            ],
+        ];
+    };
+    $sessionsBefore = ManufactureTaskSession::count();
+    $plan           = collect([
+        $planned($guru, 120, 110.5, 102.4, 118.5),
+        $planned($steady, 90, 110.45),
+        $planned($busy, 500, 120.0, 120.0, 120.0),
+        $planned($busy, 60, 120.0, 120.0, 120.0),
+        $planned($unknown, 60, null, source: 'target'),
+        $planned($unknown, 60, 120.0, source: 'manual'),
+        $planned($unknown, 60, 120.0, unit: ['is_development' => true]),
+        ['row' => $planned($unknown, 60, 120.0)['row'], 'unit' => null],
+        $planned($hourly, 120, 120.0),
+    ]);
+    $earnings = $estimate->handle($production, $date, $artisans, $plan);
+
+    expect($earnings)->not->toHaveKey($away->id)
+        ->and($earnings[$guru->id])->toMatchArray(['bonus' => 4.0, 'bonus_low' => 0.0, 'bonus_high' => 6.0, 'guru' => 8.0, 'day' => 108.0, 'day_low' => 104.0, 'day_high' => 110.0, 'few_sessions' => 0, 'is_agency' => true])
+        ->and($earnings[$steady->id])->toMatchArray(['bonus' => 1.5, 'bonus_low' => 1.5, 'bonus_high' => 1.5, 'day' => 97.5, 'few_sessions' => 1])
+        ->and($earnings[$busy->id])->toMatchArray(['bonus' => 24.0, 'day' => 120.0, 'estimated' => 1, 'not_estimated' => 1, 'estimated_minutes' => 480, 'planned_minutes' => 480])
+        ->and($earnings[$unknown->id])->toMatchArray(['bonus' => null, 'day' => 96.0, 'estimated' => 0, 'not_estimated' => 4, 'estimated_minutes' => 0, 'planned_minutes' => 240])
+        ->and($earnings[$hourly->id])->toMatchArray(['is_hourly' => true, 'bonus' => null, 'day' => 96.0, 'not_estimated' => 0])
+        ->and(ManufactureTaskSession::count())->toBe($sessionsBefore);
+
+    $isShown  = fn (string $date) => \App\Actions\Production\ManufactureDayPlan\UI\ShowManufactureDayPlan::isBeforeFirstShift($production, $date, $artisans);
+    $timezone = \App\Models\Production\ManufacturePayrollAdjustment::timezone($production);
+    $today    = now($timezone)->toDateString();
+    $this->travelTo(\Illuminate\Support\Carbon::parse($today.' 07:59', $timezone));
+    expect($isShown($today))->toBeTrue();
+    $this->travelTo(\Illuminate\Support\Carbon::parse($today.' 08:00', $timezone));
+    expect($isShown($today))->toBeFalse()
+        ->and($isShown($date))->toBeTrue()
+        ->and($isShown(\Illuminate\Support\Carbon::parse($today)->subDay()->toDateString()))->toBeFalse();
+    $this->travelBack();
+
+    $session = ManufactureTaskSession::create([
+        'group_id'               => $step->group_id,
+        'organisation_id'        => $step->organisation_id,
+        'production_id'          => $production->id,
+        'job_order_item_task_id' => $step->id,
+        'manufacture_task_id'    => $task->id,
+        'user_id'                => $this->guest->getUser()->id,
+        'employee_id'            => $guru->id,
+        'state'                  => ManufactureTaskSessionStateEnum::CLOSED,
+        'activity_type'          => \App\Enums\Production\ManufactureTaskSession\ManufactureTaskSessionActivityTypeEnum::PRODUCTION,
+        'artisan_pay_type'       => 'piece_rate',
+        'started_at'             => now()->subHours(2),
+        'ended_at'               => now(),
+        'quantity_made'          => 221,
+    ]);
+    \App\Actions\Production\ManufactureTaskSession\CalculateManufactureTaskSessionPay::run($session->refresh());
+    expect($session->refresh()->band_code)->toBe('2')
+        ->and((float) $session->bonus)->toBe(4.0);
+
+    \App\Actions\Production\Artefact\SetManufactureStepTiers::make()->action($artefact, $task, ['apply_to' => 'artefact', 'thresholds' => ['1' => 120, '2' => 130, '3' => 140]]);
+    expect($estimate->handle($production, $date, $artisans, $plan)[$guru->id])->toMatchArray(['bonus' => 0.0, 'bonus_high' => 0.0, 'day' => 104.0])
+        ->and($estimate->handle($production, $date, $artisans, $plan)[$busy->id])->toMatchArray(['bonus' => 8.0, 'day' => 104.0]);
+
+    $task->update(['is_piece_rate' => false]);
+    $step->load('manufactureTask');
+    expect($estimate->handle($production, $date, $artisans, $plan)[$busy->id])->toMatchArray(['bonus' => null, 'not_estimated' => 2, 'day' => 96.0]);
+});
