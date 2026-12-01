@@ -86,6 +86,10 @@ use App\Actions\SupplyChain\Supplier\StoreSupplier;
 use App\Actions\SupplyChain\SupplierProduct\StoreSupplierProduct;
 use App\Enums\Dispatching\DeliveryNote\DeliveryNoteStateEnum;
 use App\Enums\GoodsIn\StockDelivery\StockDeliveryStateEnum;
+use App\Enums\GoodsIn\StockDeliveryClaimStateEnum;
+use App\Enums\Dispatching\DeliveryNote\DeliveryNoteTypeEnum;
+use App\Actions\GoodsIn\StockDeliveryClaim\StoreStockDeliveryClaim;
+use App\Actions\GoodsIn\StockDeliveryClaim\RequestPartnerClaimReplacement;
 use App\Enums\GoodsIn\StockDeliveryItem\StockDeliveryItemStateEnum;
 use App\Enums\Procurement\PurchaseOrder\PurchaseOrderDeliveryStateEnum;
 use App\Enums\Procurement\PurchaseOrder\PurchaseOrderStateEnum;
@@ -1680,6 +1684,66 @@ describe('partner shopping list', function () {
             ->and((float) $stockDelivery->items()->first()->org_net_amount)->toBe(round($netAmount * $orgExchange, 2));
 
         $zeroedLine->delete();
+    });
+
+    test('a claim on a partner delivery asks the partner for a replacement and closes when it is dispatched', function () {
+        $seller = $this->orgPartner->partner;
+        if (!$seller->warehouses()->exists()) {
+            StoreWarehouse::make()->action($seller, Warehouse::factory()->definition());
+        }
+
+        $item  = submittedPartnerShoppingListItem($this->orgPartner, $this->buyerOrgStock, ['quantity' => 12]);
+        $order = CherryPickPartnerShoppingListItems::make()->action($seller, [['id' => $item->id]])['orders'][0];
+
+        $stockDelivery    = SendPartnerOrderToWarehouse::make()->action($order);
+        $deliveryNote     = $order->deliveryNotes()->first();
+        $deliveryNoteItem = $deliveryNote->deliveryNoteItems()->with('orgStock')->first();
+        $packedIn         = (float) ($deliveryNoteItem->orgStock->packed_in ?: 1);
+        $deliveryNote->update(['state' => DeliveryNoteStateEnum::DISPATCHED, 'dispatched_at' => now()]);
+        $order->transactions()->update(['quantity_dispatched' => DB::raw('quantity_ordered')]);
+        $deliveryNote->deliveryNoteItems()->update(['quantity_dispatched' => DB::raw('quantity_required')]);
+
+        $claim = StoreStockDeliveryClaim::run($stockDelivery->items()->first(), $this->adminGuest->getUser(), ['quantity' => 2 * $packedIn, 'amount' => 0]);
+
+        $replacement = $claim->replacementDeliveryNote;
+        expect($claim->state)->toBe(StockDeliveryClaimStateEnum::SENT)
+            ->and($replacement->type)->toBe(DeliveryNoteTypeEnum::REPLACEMENT)
+            ->and($replacement->organisation_id)->toBe($seller->id)
+            ->and((float) $replacement->deliveryNoteItems()->sole()->quantity_required)->toBe(2.0);
+
+        CancelDeliveryNote::make()->action($replacement, $this->adminGuest->getUser(), false);
+        expect($claim->refresh()->state)->toBe(StockDeliveryClaimStateEnum::OPEN)
+            ->and($claim->replacement_delivery_note_id)->toBeNull();
+
+        $replacement = RequestPartnerClaimReplacement::run($claim);
+        $replacement->update(['state' => DeliveryNoteStateEnum::DISPATCHED, 'dispatched_at' => now()]);
+        $replacement->deliveryNoteItems()->update(['quantity_dispatched' => DB::raw('quantity_required')]);
+        $replacementDelivery = SyncPartnerStockDeliveryOnDispatch::run($replacement->refresh());
+
+        expect($claim->refresh()->state)->toBe(StockDeliveryClaimStateEnum::REPLACED)
+            ->and($claim->closed_at)->not->toBeNull()
+            ->and($replacementDelivery->delivery_note_id)->toBe($replacement->id)
+            ->and((float) $replacementDelivery->items()->sole()->unit_quantity)->toBe(2 * $packedIn)
+            ->and((float) $replacementDelivery->items()->sole()->net_amount)->toBe(0.0);
+
+        ReceiveStockDelivery::make()->action($replacementDelivery->refresh());
+        expect($replacementDelivery->refresh()->state)->toBe(StockDeliveryStateEnum::RECEIVED);
+
+        $shortItem  = submittedPartnerShoppingListItem($this->orgPartner, $this->buyerOrgStock, ['quantity' => 12]);
+        $shortOrder = CherryPickPartnerShoppingListItems::make()->action($seller, [['id' => $shortItem->id]])['orders'][0];
+        $shortDelivery = SendPartnerOrderToWarehouse::make()->action($shortOrder);
+        $shortOrder->deliveryNotes()->first()->deliveryNoteItems()->update(['quantity_dispatched' => DB::raw('quantity_required')]);
+        $shortOrder->transactions()->update(['quantity_dispatched' => DB::raw('quantity_ordered')]);
+
+        $shortClaim       = StoreStockDeliveryClaim::run($shortDelivery->items()->first(), $this->adminGuest->getUser(), ['quantity' => 2 * $packedIn, 'amount' => 0]);
+        $shortReplacement = $shortClaim->replacementDeliveryNote;
+        $shortReplacement->update(['state' => DeliveryNoteStateEnum::DISPATCHED, 'dispatched_at' => now()]);
+        $shortReplacement->deliveryNoteItems()->update(['quantity_dispatched' => 1]);
+        SyncPartnerStockDeliveryOnDispatch::run($shortReplacement->refresh());
+
+        expect($shortClaim->refresh()->state)->toBe(StockDeliveryClaimStateEnum::OPEN)
+            ->and($shortClaim->closed_at)->toBeNull()
+            ->and($shortClaim->notes)->toContain($shortReplacement->reference);
     });
 
     test('an order line made of several stocks is shared on the mirror delivery by the seller SKO value, not by SKOs', function () {

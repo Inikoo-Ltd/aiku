@@ -17,6 +17,7 @@ enum StockDeliveryClaimStateEnum: string
     case OPEN = 'open';
     case SENT = 'sent';
     case CREDIT_RECEIVED = 'credit_received';
+    case REPLACED = 'replaced';
     case REJECTED = 'rejected';
 
     public static function labels(): array
@@ -25,12 +26,13 @@ enum StockDeliveryClaimStateEnum: string
             'open'            => __('Open'),
             'sent'            => __('Sent to supplier'),
             'credit_received' => __('Credit received'),
+            'replaced'        => __('Replaced with stock'),
             'rejected'        => __('Rejected'),
         ];
     }
 
     public function isClosed(): bool
     {
-        return in_array($this, [self::CREDIT_RECEIVED, self::REJECTED]);
+        return in_array($this, [self::CREDIT_RECEIVED, self::REPLACED, self::REJECTED]);
     }
 }

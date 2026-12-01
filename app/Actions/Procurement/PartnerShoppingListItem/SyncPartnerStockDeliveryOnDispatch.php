@@ -9,6 +9,7 @@
 namespace App\Actions\Procurement\PartnerShoppingListItem;
 
 use App\Actions\Dispatching\BatchCode\StoreBatchCode;
+use App\Actions\GoodsIn\StockDeliveryClaim\RequestPartnerClaimReplacement;
 use App\Enums\Accounting\Invoice\InvoiceTypeEnum;
 use App\Enums\GoodsIn\StockDelivery\StockDeliveryStateEnum;
 use App\Enums\GoodsIn\StockDeliveryItem\StockDeliveryItemStateEnum;
@@ -26,6 +27,8 @@ class SyncPartnerStockDeliveryOnDispatch
 
     public function handle(DeliveryNote $deliveryNote): ?StockDelivery
     {
+        RequestPartnerClaimReplacement::closeOnDispatch($deliveryNote);
+
         $stockDelivery = StockDelivery::where('delivery_note_id', $deliveryNote->id)->first()
             ?? StorePartnerStockDeliveryFromDeliveryNote::run($deliveryNote);
         if (!$stockDelivery) {

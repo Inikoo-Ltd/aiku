@@ -47,7 +47,7 @@ class IndexBuyerDeliveryDiscrepancies extends OrgAction
 
     private const string OPEN_SQL = "(stock_delivery_items.discrepancy_outcome is null
         or stock_delivery_items.discrepancy_outcome = 'recount_requested'
-        or (stock_delivery_claims.id is not null and stock_delivery_claims.state not in ('credit_received', 'rejected')))";
+        or (stock_delivery_claims.id is not null and stock_delivery_claims.state not in ('credit_received', 'replaced', 'rejected')))";
 
     private const string STATUS_SQL = "case
         when not ".self::OPEN_SQL." then 'closed'
