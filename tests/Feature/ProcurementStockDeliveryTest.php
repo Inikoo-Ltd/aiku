@@ -2053,6 +2053,56 @@ test('the warehouse puts away a delivery without costs, procurement is told once
     \App\Actions\Inventory\OrgStock\Stock\RebuildOrgStockHistoriesSince::assertPushed();
 });
 
+test('the costing reminder goes to the person set for the organisation, and only stand-ins can say it is not their task', function () {
+    $responsible = userWithJobPosition($this, 'buy', 'cost-resp-'.Str::lower(Str::random(6)));
+    $clerk       = userWithJobPosition($this, 'buy', 'cost-clerk-'.Str::lower(Str::random(6)));
+
+    $stockDelivery = createStockDeliveryWithItems($this, 'COST-REMINDER-TO', [10]);
+    $stockDelivery->update(['state' => StockDeliveryStateEnum::BOOKED_IN, 'booked_in_at' => now()->subWeekdays(6)]);
+
+    $listed = fn (User $user) => collect(GetStockDeliveriesCostingReminder::make()->deliveries($user->fresh()))->firstWhere('id', $stockDelivery->id);
+    $set    = function (?int $userId) {
+        actingAs($this->adminGuest->getUser());
+
+        return $this->patch(route('grp.org.procurement.settings.update', [$this->organisation->slug]), ['costing_reminder_user_id' => $userId]);
+    };
+    $notMyTask = function (User $user) {
+        actingAs($user->fresh());
+        $this->post(route('grp.models.costing_reminder.acknowledge'), ['not_my_task' => true])->assertSessionHasNoErrors();
+    };
+
+    $set($responsible->id)->assertSessionHasNoErrors();
+    expect($listed($responsible)['can_dismiss'])->toBeFalse()
+        ->and($listed($clerk))->toBeNull();
+
+    $notMyTask($responsible);
+    expect($listed($responsible))->not->toBeNull()
+        ->and(GetStockDeliveriesCostingReminder::run($responsible->fresh()))->not->toBeNull();
+
+    $reasonsBefore = $stockDelivery->audits()->where('event', 'costing_late_reason')->count();
+    $this->post(route('grp.models.costing_reminder.acknowledge'), ['reasons' => [$stockDelivery->id => 'abcd']])->assertSessionHasErrors("reasons.$stockDelivery->id");
+
+    $responsible->update(['status' => false]);
+    expect($listed($clerk)['can_dismiss'])->toBeTrue();
+    $responsible->update(['status' => true]);
+
+    $set(null)->assertSessionHasNoErrors();
+    expect($listed($clerk)['can_dismiss'])->toBeTrue();
+
+    $notMyTask($clerk);
+    expect($listed($clerk))->toBeNull()
+        ->and(GetStockDeliveriesCostingReminder::run($clerk->fresh()))->toBeNull()
+        ->and($stockDelivery->audits()->where('event', 'costing_late_reason')->count())->toBe($reasonsBefore)
+        ->and(data_get($stockDelivery->fresh()->data, 'costing_reminder_snoozed_until'))->toBeNull();
+
+    $this->travel(1)->days();
+    expect($listed($clerk))->not->toBeNull();
+    $this->travelBack();
+
+    $outsider = userWithJobPosition($this, 'hr-c', 'cost-out-'.Str::lower(Str::random(6)));
+    $set($outsider->id)->assertSessionHasErrors('costing_reminder_user_id');
+});
+
 test('stock delivery item confirmation sets confirmed_at real column', function () {
     $stockDelivery = createStockDeliveryWithItems($this, 'CONFIRM-TS', [10]);
 
@@ -4207,9 +4257,106 @@ test('a file uploaded to the wrong import file step can be removed from the step
     DB::table('model_has_attachments')->where('id', $file['id'])->update(['data' => json_encode(['invoice_reading' => ['applied_at' => now()->toIso8601String()]])]);
     expect(collect(GetStockDeliveryImportFile::run($stockDelivery->refresh())['steps'])->firstWhere('key', 'deposit')['files'][0]['is_applied'])->toBeTrue();
 
-    $this->delete(route($importFile['detach_route']['name'], [...$importFile['detach_route']['parameters'], 'attachment' => $file['media_id']]))->assertSuccessful();
+    $remove = fn (array $data) => $this->delete(route($importFile['detach_route']['name'], [...$importFile['detach_route']['parameters'], 'attachment' => $file['media_id']]), $data);
+    $remove(['reason' => 'Wrong step'])->assertSessionHasErrors('attachment');
+    DB::table('model_has_attachments')->where('id', $file['id'])->update(['data' => '{}']);
+    $remove([])->assertSessionHasErrors('reason');
+    $remove(['reason' => 'Wrong step'])->assertSessionHasNoErrors();
 
     expect(collect(GetStockDeliveryImportFile::run($stockDelivery->refresh())['steps'])->firstWhere('key', 'deposit')['files'])->toBe([]);
+});
+
+test('a costing invoice is removed only while the costing is open, by who can edit it, with a reason kept in the history (HELP-5024)', function () {
+    \Illuminate\Support\Facades\Queue::fake();
+    $this->withExceptionHandling();
+    $this->withoutVite();
+
+    $stockDelivery = placedStockDeliveryWithTwoLines($this, 'REMOVE-INVOICE-5024');
+    $orgAgent      = createFreshOrgAgent($this);
+    $stockDelivery->updateQuietly(['agent_id' => $orgAgent->agent_id]);
+
+    $suffix    = StockDelivery::count();
+    $buyer     = userWithJobPosition($this, 'buy', 'rm-inv-buyer-'.$suffix);
+    $agentUser = agentOrganisationAdmin($orgAgent->agent->organisation, 'rm-inv-agent-'.$suffix);
+    $extra     = $stockDelivery->costs()->where('type', StockDeliveryCostTypeEnum::EXTRA)->sole();
+    $content   = '%PDF-1.4 '.Str::random(20);
+    $pdf       = fn (?string $content = null) => \Illuminate\Http\UploadedFile::fake()->createWithContent('invoice.pdf', $content ?? '%PDF-1.4 '.Str::random(20));
+    $upload    = fn (array $data) => $this->post(route('grp.models.stock-delivery.cost.invoice.attach', $stockDelivery->id), $data)->assertSessionHasNoErrors();
+    $attach    = fn (string $scope) => $this->post(route('grp.models.stock-delivery.attachment.attach', $stockDelivery->id), ['attachments' => [$pdf($content)], 'scope' => $scope])->assertSessionHasErrors('attachments');
+
+    actingAs($buyer);
+    $upload(['type' => StockDeliveryCostTypeEnum::AGENT_INVOICE->value, 'attachments' => [$pdf($content)]]);
+    $upload(['type' => StockDeliveryCostTypeEnum::EXTRA->value, 'cost' => $extra->id, 'attachments' => [$pdf()]]);
+
+    $invoice    = $stockDelivery->attachments()->wherePivot('scope', 'Invoice')->sole();
+    $extraMedia = $extra->attachments()->sole();
+    $scope      = fn () => $stockDelivery->attachments()->where('media.id', $invoice->id)->first()?->pivot->scope;
+    $remove     = fn (array $data = ['reason' => 'Wrong invoice']) => $this->delete(route('grp.models.stock-delivery.attachment.detach', [$stockDelivery->id, $invoice->id]), $data);
+    $removeCost = fn () => $this->delete(route('grp.models.stock-delivery-cost.attachment.remove', [$extra->id, $extraMedia->id]), ['reason' => 'Wrong invoice']);
+    $relabel    = fn () => $this->patch(route('grp.models.stock-delivery.attachment.update', [$stockDelivery->id, $invoice->id]), ['scope' => 'Other']);
+
+    $this->get(route('grp.org.procurement.stock_deliveries.show', [$stockDelivery->organisation->slug, $stockDelivery->slug]))
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('costing.checklist.0.attachments.0.removeRoute.name', 'grp.models.stock-delivery.attachment.detach')
+            ->where('invoice_costing.0.name', fn (string $name) => str_contains($name, 'invoice'))
+            ->where('invoice_costing.0.removeRoute.parameters.attachment', $invoice->id)
+            ->where('costing.checklist.3.attachments.0.removeRoute.name', 'grp.models.stock-delivery-cost.attachment.remove')
+            ->etc());
+
+    actingAs($agentUser);
+    $remove()->assertForbidden();
+    $removeCost()->assertForbidden();
+    $relabel()->assertForbidden();
+
+    actingAs($buyer);
+    $attach('Other');
+    expect($scope())->toBe('Invoice');
+
+    $this->post(route('grp.models.stock-delivery.cost.store', $stockDelivery->id), ['type' => StockDeliveryCostTypeEnum::DUTY->value, 'is_na' => true])->assertSessionHasNoErrors();
+    expect($stockDelivery->refresh()->is_costed)->toBeTrue();
+
+    foreach ([$buyer, $this->adminGuest->getUser()] as $user) {
+        actingAs($user);
+        $remove()->assertSessionHasErrors('attachment');
+        $removeCost()->assertSessionHasErrors('attachment');
+        $relabel()->assertSessionHasErrors('scope');
+        $attach('Service invoice');
+    }
+    expect($scope())->toBe('Invoice')
+        ->and($extra->attachments()->count())->toBe(1);
+
+    actingAs($buyer);
+    $this->patch(route('grp.models.stock-delivery.reopen-costing', $stockDelivery->id), ['reason' => 'Wrong invoice'])->assertSessionHasNoErrors();
+
+    actingAs(userWithJobPosition($this, 'buy', 'rm-inv-other-'.$suffix));
+    $remove()->assertForbidden();
+
+    actingAs($buyer);
+    $reading = \App\Actions\GoodsIn\StockDelivery\ReadStockDeliveryInvoice::class;
+    $reading::storeReading($stockDelivery, $invoice, ['state' => 'read', 'applied_at' => now()->toIso8601String()]);
+    $remove()->assertSessionHasErrors('attachment');
+    $relabel()->assertSessionHasErrors('scope');
+    $reading::storeReading($stockDelivery, $invoice, ['state' => 'read']);
+
+    $costs = $stockDelivery->refresh()->only(['cost_items', 'cost_extra', 'cost_total']);
+    $remove(['reason' => 'no'])->assertSessionHasErrors('reason');
+    $remove()->assertSessionHasNoErrors();
+    $removeCost()->assertSessionHasNoErrors();
+    $remove()->assertNotFound();
+
+    $audits = DB::table('audits')->where('auditable_type', 'StockDelivery')->where('auditable_id', $stockDelivery->id)->where('event', 'attachment_removed')->orderBy('id')->get();
+
+    expect($scope())->toBeNull()
+        ->and($extra->attachments()->count())->toBe(0)
+        ->and(\App\Models\Helpers\Media::whereIn('id', [$invoice->id, $extraMedia->id])->count())->toBe(2)
+        ->and($stockDelivery->refresh()->only(['cost_items', 'cost_extra', 'cost_total']))->toBe($costs)
+        ->and($audits)->toHaveCount(2)
+        ->and($audits[0]->user_id)->toBe($buyer->id)
+        ->and(json_decode($audits[0]->new_values, true)['reason'])->toBe('Wrong invoice')
+        ->and(json_decode($audits[0]->old_values, true))->toMatchArray(['type' => 'Invoice', 'media_id' => $invoice->id])
+        ->and(json_decode($audits[1]->old_values, true)['cost_id'])->toBe($extra->id);
+
+    actingAs($this->adminGuest->getUser());
 });
 
 test('import file deposit row shows each deposit sent as amount, % of its order and bank statement, and the balance row what is left to pay (HELP-4794)', function () {

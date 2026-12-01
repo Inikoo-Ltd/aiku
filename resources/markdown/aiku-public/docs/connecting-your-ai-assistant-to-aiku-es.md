@@ -1,8 +1,8 @@
 ---
 title: Conecta tu asistente de IA a aiku
 summary: Conecta ChatGPT, Claude, Gemini o Perplexity a aiku con tu propio inicio de sesión y pregúntale por ventas, stock, pedidos, clientes y tu equipo; y, si un administrador lo permite, haz que haga cambios por ti. Cómo conectarlo, qué puede leer, qué puede cambiar, ideas para probar y qué hacer cuando falla la conexión.
-date: 2026-11-28
-source_date: 2026-11-28
+date: 2026-11-30
+source_date: 2026-11-30
 tags: profile, ai, access
 category: profile
 ---
@@ -128,7 +128,7 @@ Antes de cambiar nada, tu asistente te muestra qué va a cambiar y espera tu sí
 
 > *"La antigua página de Gift Sets está cerrada: apunta sus redirecciones al departamento Gifts."*
 
-**Info websites.** Los webmasters del grupo pueden cambiar los sitios web solo informativos (páginas, cabecera, pie). No se guarda nada hasta que hayas visto la vista previa.
+**Info websites.** Los webmasters del grupo pueden cambiar los sitios web solo informativos (páginas, cabecera, pie). También pueden poner la imagen para compartir, la que muestran aplicaciones como Slack y WhatsApp cuando alguien comparte un enlace, en todas las páginas o solo en algunas: añade la imagen al chat y pide que se use como imagen para compartir. Si la imagen la ha creado el asistente, guárdala primero y añádela tú al chat. No se guarda nada hasta que hayas visto la vista previa, que indica la dirección de la imagen nueva porque la imagen para compartir no aparece en la propia página. Las aplicaciones pueden seguir mostrando la imagen anterior durante un tiempo.
 
 > *"En aw.gifts, cambia el horario del pie de página a de 9:00 a 17:00 y enséñame la vista previa."*
 

@@ -9,15 +9,23 @@
 namespace App\Actions\SupplyChain\AgentPayment;
 
 use App\Actions\OrgAction;
+use App\Actions\Procurement\PurchaseOrder\MarkPurchaseOrderStage;
+use App\Actions\Procurement\PurchaseOrder\NotifyBuyerOfAgentStageChange;
 use App\Actions\Procurement\PurchaseOrder\SyncPurchaseOrderPaidFromAgentLedger;
 use App\Enums\SupplyChain\DepositRequest\DepositRequestStateEnum;
 use App\Actions\SupplyChain\AgentInvoice\SyncAgentInvoiceChargesFromLedger;
+use App\Models\Procurement\PurchaseOrder;
 use App\Models\SupplyChain\AgentPayment;
 use App\Models\SysAdmin\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use Lorisleiva\Actions\ActionRequest;
 
+/**
+ * Removing a supplier payment of a purchase order needs a reason, kept in the order's history, and the buyer is told
+ * when the agent's staff do it (HELP-5034). Its receipt stays on the order's Attachments tab.
+ */
 class DeleteAgentPayment extends OrgAction
 {
     private AgentPayment $agentPayment;
@@ -44,6 +52,18 @@ class DeleteAgentPayment extends OrgAction
         SyncPurchaseOrderPaidFromAgentLedger::runForOrders($paidDatesBefore);
 
         return $agentPayment;
+    }
+
+    public function rules(): array
+    {
+        return [
+            'reason' => [Rule::requiredIf(self::needsReason($this->agentPayment)), 'nullable', 'string', 'min:5', 'max:1000'],
+        ];
+    }
+
+    public static function needsReason(AgentPayment $agentPayment): bool
+    {
+        return $agentPayment->purchase_order_id !== null && $agentPayment->type->isSupplierPayment();
     }
 
     public function authorize(ActionRequest $request): bool
@@ -81,7 +101,25 @@ class DeleteAgentPayment extends OrgAction
         $this->agentPayment = $agentPayment;
         $this->initialisation($agentPayment->organisation, $request);
 
-        return $this->handle($agentPayment);
+        $purchaseOrder = self::needsReason($agentPayment) ? PurchaseOrder::find($agentPayment->purchase_order_id) : null;
+        $agentPayment  = DB::transaction(function () use ($agentPayment, $purchaseOrder) {
+            $agentPayment = $this->handle($agentPayment);
+
+            if ($purchaseOrder) {
+                MarkPurchaseOrderStage::audit($purchaseOrder, 'supplier_payment_removed', $agentPayment->auditSummary(), ['reason' => $this->validatedData['reason']]);
+            }
+
+            return $agentPayment;
+        });
+
+        if ($purchaseOrder) {
+            NotifyBuyerOfAgentStageChange::run($purchaseOrder, $request->user(), fn () => __('Supplier payment of :amount removed. Reason: :reason', [
+                'amount' => $agentPayment->currency->code.' '.number_format((float) $agentPayment->amount, 2),
+                'reason' => $this->validatedData['reason'],
+            ]));
+        }
+
+        return $agentPayment;
     }
 
     public function htmlResponse(): RedirectResponse

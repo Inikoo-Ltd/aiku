@@ -122,6 +122,22 @@ class Production extends Model implements Auditable
         return (int) ($this->settings['done_not_received_days'] ?? 3);
     }
 
+    /**
+     * The minutes of an artisan's shift a day plan fills (HELP-5028).
+     */
+    public function dayPlanProductiveMinutes(): int
+    {
+        return (int) ($this->settings['day_plan_productive_minutes'] ?? 450);
+    }
+
+    /**
+     * Artisans only see and start the steps of an approved day plan (HELP-5028). Off unless the production manager turns it on.
+     */
+    public function releasesByDayPlan(): bool
+    {
+        return (bool) ($this->settings['releases_by_day_plan'] ?? false);
+    }
+
     public function hasSimpleBoard(): bool
     {
         return (bool) ($this->settings['simple_board'] ?? false);

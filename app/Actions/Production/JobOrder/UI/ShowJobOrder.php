@@ -9,6 +9,7 @@
 namespace App\Actions\Production\JobOrder\UI;
 
 use App\Actions\Production\Artisan\GetArtisanDepartments;
+use App\Actions\Production\Artisan\GetStepArtisanSuggestions;
 use App\Actions\Production\JobOrder\CancelJobOrder;
 use App\Actions\Production\JobOrder\HoldJobOrder;
 use App\Actions\Production\JobOrderItem\GetOpenJobOrderItemsOffBatch;
@@ -106,8 +107,12 @@ class ShowJobOrder extends OrgAction
             ->filter();
         $mixPoolLines    = ShareMixPool::make()->tasksNeedingByPool($this->production->id, $mixPoolKeys->unique()->values()->all());
 
+        $suggestions     = $this->canHold && $isOpen
+            ? GetStepArtisanSuggestions::run($this->production, $allItems->flatMap(fn (JobOrderItem $item) => $item->tasks))
+            : [];
+
         $items = $allItems->whereNull('split_from_id')
-            ->map(function (JobOrderItem $item) use ($jobOrder, $subJobsByLine, $isOpen, $currencySymbol, $mixPoolKeys, $mixPoolLines) {
+            ->map(function (JobOrderItem $item) use ($jobOrder, $subJobsByLine, $isOpen, $currencySymbol, $mixPoolKeys, $mixPoolLines, $suggestions) {
                 $subJobs  = $subJobsByLine->get($item->id);
                 $isSplit  = $subJobs->count() > 1 || $item->employee_id;
                 $received = $subJobs->sum('quantity_received') > 0;
@@ -141,7 +146,7 @@ class ShowJobOrder extends OrgAction
                     'loose_pieces'       => $subJobs->sum(fn (JobOrderItem $subJob) => $subJob->loosePieces()),
                     'produced_quantity'  => (float)$subJobs->sum(fn (JobOrderItem $subJob) => $subJob->finalTask()?->quantity_made ?? 0),
                     'waiting_for'        => GetJobOrderItemMissingMixes::run($item),
-                    'tasks'              => $this->lineTasks($subJobs, $jobOrder, $this->canEdit),
+                    'tasks'              => $this->lineTasks($subJobs, $jobOrder, $this->canEdit, $suggestions),
                     'sub_jobs'           => $isSplit ? $subJobs->values()->map(fn (JobOrderItem $subJob, int $index) => $this->subJob($jobOrder, $subJob, $index, $currencySymbol))->all() : [],
                 ];
             })
@@ -265,14 +270,15 @@ class ShowJobOrder extends OrgAction
      * The recipe steps of a line, summed over all its sub-jobs.
      *
      * @param  Collection<int, JobOrderItem>  $subJobs
+     * @param  array<int, array<int, array<string, mixed>>>  $suggestions  by job step id
      */
-    private function lineTasks(Collection $subJobs, JobOrder $jobOrder, bool $canAssign): array
+    private function lineTasks(Collection $subJobs, JobOrder $jobOrder, bool $canAssign, array $suggestions): array
     {
         $subJobReferences = $subJobs->values()->mapWithKeys(fn (JobOrderItem $subJob, int $index) => [$subJob->id => $jobOrder->reference.'-'.chr(65 + $index)]);
 
         return $subJobs->flatMap(fn (JobOrderItem $subJob) => $subJob->tasks)
             ->groupBy(fn (JobOrderItemTask $task) => $task->stepKey())
-            ->map(function (Collection $tasks) use ($subJobReferences, $subJobs, $canAssign) {
+            ->map(function (Collection $tasks) use ($subJobReferences, $subJobs, $canAssign, $suggestions) {
                 /** @var JobOrderItemTask $task */
                 $task  = $tasks->first();
                 $state = JobOrderItemTaskStateEnum::TODO;
@@ -303,6 +309,7 @@ class ShowJobOrder extends OrgAction
                         'owner'       => $stepTask->assignee()?->contact_name,
                         'only_for'    => $stepTask->manufactureTask->artisans->pluck('id')->all(),
                         'can_assign'  => $canAssign && $stepTask->state != JobOrderItemTaskStateEnum::DONE,
+                        'suggestions' => $suggestions[$stepTask->id] ?? [],
                     ])->values()->all(),
                 ];
             })

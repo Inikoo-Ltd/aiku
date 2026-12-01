@@ -24,7 +24,8 @@ use Spatie\Image\Image;
  * Stores a JPG, PNG or WebP image (a file the user gave ChatGPT, one uploaded through a signed
  * link, or one downloaded from elsewhere) in the info website's own files as a WebP no wider or taller than MAX_SIDE, so pages
  * can show it from /_assets/. The name carries a hash of the image, so an image is stored once and
- * a stored name never changes what it shows (assets are cached for a year).
+ * a stored name never changes what it shows (assets are cached for a year). A share image is stored
+ * as a smaller JPEG instead, the format every app that shows link previews reads.
  */
 class StoreStaticWebsiteImage
 {
@@ -34,6 +35,8 @@ class StoreStaticWebsiteImage
 
     public const int MAX_SIDE = 2400;
 
+    public const int SHARE_IMAGE_MAX_SIDE = 1200;
+
     public const int MAX_PIXELS = 60_000_000;
 
     private const array IMAGE_TYPES = [IMAGETYPE_JPEG, IMAGETYPE_PNG, IMAGETYPE_WEBP];
@@ -41,7 +44,7 @@ class StoreStaticWebsiteImage
     /**
      * @return array{src: string, name: string, width: int, height: int, kilobytes: int, already_stored: bool}
      */
-    public function handle(StaticWebsite $staticWebsite, string $bytes, ?string $fileName = null): array
+    public function handle(StaticWebsite $staticWebsite, string $bytes, ?string $fileName = null, bool $forSharing = false): array
     {
         if (strlen($bytes) > self::MAX_BYTES) {
             $this->refuse('The image is bigger than 20 MB.');
@@ -55,7 +58,7 @@ class StoreStaticWebsiteImage
         }
 
         $stem = Str::limit(Str::slug(pathinfo((string) $fileName, PATHINFO_FILENAME)), 40, '') ?: 'image';
-        $name = $stem.'-'.substr(hash('sha256', $bytes), 0, 12).'.webp';
+        $name = $stem.'-'.substr(hash('sha256', $bytes), 0, 12).($forSharing ? '-share.jpg' : '.webp');
 
         $disk        = StaticWebsite::assetDisk();
         $storagePath = $staticWebsite->assetStoragePath($name);
@@ -63,11 +66,16 @@ class StoreStaticWebsiteImage
 
         if (!$existing) {
             $original  = tempnam(sys_get_temp_dir(), 'static-image-');
-            $optimised = $original.'.webp';
+            $optimised = $original.($forSharing ? '.jpg' : '.webp');
             try {
                 file_put_contents($original, $bytes);
                 try {
-                    Image::load($original)->fit(Fit::Max, self::MAX_SIDE, self::MAX_SIDE)->quality(85)->format('webp')->save($optimised);
+                    $maxSide = $forSharing ? self::SHARE_IMAGE_MAX_SIDE : self::MAX_SIDE;
+                    $image   = Image::load($original)->fit(Fit::Max, $maxSide, $maxSide);
+                    if ($forSharing) {
+                        $image->background('#ffffff');
+                    }
+                    $image->quality(85)->format($forSharing ? 'jpg' : 'webp')->save($optimised);
                 } catch (\Throwable) {
                     $this->refuse('The image could not be read; animated images are not supported.');
                 }

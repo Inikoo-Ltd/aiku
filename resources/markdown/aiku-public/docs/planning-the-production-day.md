@@ -1,10 +1,10 @@
 ---
 title: Planning the production day
 summary: For the production manager and the floor supervisor - putting jobs on a day's plan without naming anyone, giving each step to an operator, and what happens to work not finished on its day.
-date: 2026-11-27
+date: 2026-11-30
 tags: production, planning, floor
 category: production
-help_routes: grp.org.productions.show.operations.day_plan, grp.org.productions.show.operations.materials_check
+help_routes: grp.org.productions.show.operations.day_plan, grp.org.productions.show.operations.day_plan_proposal, grp.org.productions.show.operations.materials_check
 series: Ordering from partners
 order: 14
 ---
@@ -43,9 +43,29 @@ A job that already has someone named can be put on a plan too: press the pencil 
 
 Each step has its own list of names. Choose one and that step appears on that person's floor screen, and on nobody else's. A step with an amber border has nobody yet; the bar at the top counts them, *3 steps without an operator*, so nothing is left out by mistake.
 
+Under a step not done yet, **Fastest** shows up to three artisans who are quickest at that step, with their usual pace per hour, about how many hours the rest would take them, and how many sessions the figure comes from. Press a name to give them the step. It is only a guide: nothing is given out until you press, and the same names appear on the job order's page. The pace comes from the last 180 days on the same step of the same product family, and only for artisans with at least 3 sessions. Sessions made when the step's target was very different from today's (more than one and a half times higher or lower) are left out, because the step may have been counted another way then, and products of the family are only compared when their target is the same. If a step has a target, sessions recorded without one are left out too. Sessions shorter than 15 minutes, development work, combined batches and jobs left open after the shift that nobody has corrected are not counted. *Not clocked in today* means the artisan has not clocked in yet; Aiku does not check holidays here. When nobody has enough sessions, nothing is shown. Only the production manager and the floor supervisors see these figures.
+
+**Fastest for the whole job** shows the same kind of list wherever a whole job is given to one artisan: the *Who makes it?* window on **To produce** and **To restock**, changing the artisan of a job on the board, **Create job order**, and **For** on the job order's page. It adds up the hours of every step the job's artisan would take on, so steps limited to certain artisans or already given to someone are not counted, and it only lists artisans with enough sessions on every one of those steps. When nobody has them, nothing is shown: give out the steps one by one instead.
+
 To change who does a step during the day, choose another name. To take a step back from someone, press the small cross in the list. If the person had already started, the work they did stays recorded under their name: the list only decides who sees the step from now on.
 
 The date at the top moves to another day. Tomorrow's plan can be given out today.
+
+## Letting Aiku propose the plan
+
+On the **Day plan**, **Plan the day** opens a page where Aiku proposes who does which steps. It is only a draft: nothing changes for the artisans until the production manager presses **Approve**. Floor supervisors can look at the plan but not change it.
+
+Press **Propose a plan**. Aiku fills each artisan's day with the hours in their shift, up to **Hours to fill per artisan**. It leaves out holidays, approved leave and anyone you mark off. Work that is late or needed by that day comes first, then what is already planned, then the rest by needed-by date, priority and age. A step only goes on the plan when the steps it waits for are finished or come before it. Jobs on hold, trial runs and jobs planned for a later day are left out. A combined batch or shared mix counts once.
+
+The time comes from the artisan's own speed. If they have none, it comes from the step's target, or else from the team's usual speed, and the step is marked *Learning*. Steps with no timer keep their artisan, or stay open to the artisans allowed to do them, and add no hours. A long job shows the part that fits in the day.
+
+At the side is what was left out and why: materials short, no time estimate, in development, no time left, no artisan, or waiting for an earlier step. Choose a name in **Give to…** to add a step anyway. *Materials not checked* means the recipe lists none. Aiku only warns of a late job when it has a needed-by date.
+
+Drag a step by its handle to another artisan or place, set its hours with the pencil, or take it off with the cross. A moved step is locked, so **Propose again** keeps it where you put it. Press the padlock to unlock it.
+
+When you approve, Aiku checks every step again and shows why any could not be applied. Work somebody is doing now stays with them. Approving a later day's plan gives out its steps straight away. After that, every move reaches the tablets at once and is kept in the history. A step taken off goes back to nobody, unless the whole job has an artisan: they still have it. **Look for new work** adds steps raised since: those with no timer join the plan, and the others wait at the side for you to give out.
+
+**Tablets only show work from approved plans** is off until the production manager turns it on. When it is on, artisans only see and can only start steps from approved plans, plus started steps and trial runs. **New customer orders to fill do not appear until you press Look for new work.** Production managers and floor supervisors still see everything.
 
 ## Following the day
 
@@ -88,6 +108,8 @@ In **Create job order**, add GBBB-04 and press **Repack from stock / only some s
 
 - **Steps in this job**: untick the steps the job skips, here **Mixing** and **Making**. The last step of the recipe always stays, because it is what puts the product in stock. The steps left out never reach the floor screens and are not needed to finish the job.
 - **Take the pieces from**: choose GBBBUL-04. When the job is received, one GBBBUL-04 bath bomb leaves stock for every GBBB-04 bath bomb made (one GBBBUL-04 pack of 8 makes two boxes of 4), together with the materials of the steps the job runs, such as the Packing box. The materials of the skipped steps stay in stock.
+
+Stock can also be one part of a gift set. If the XBB-03 stars are already in stock but the snowflakes are made on the job, untick only the star's **Mixing**, **Making** and **Shrinking**, choose the star's SKO in **Take the pieces from**, and set **Pieces of it for each piece made** to 2, because each set has 2 stars. The snowflake steps and **Packing** run as usual. The star needs its own SKO and artefact, and the recipe needs a labelled step for each part. Set this when the job is created; it cannot be added to a job afterwards.
 
 A repack job is raised for exactly the SKOs you ask for, never rounded up to a mix batch. Targets and pay for its steps work as for any other job. The recipe and the other jobs of the product do not change.
 
@@ -156,6 +178,7 @@ When a finished job is received into stock, its materials are used up from the f
 <ul>
 <li>Positions are set on the employee record under Human Resources and carry the rights with them.</li>
 <li>Planning a day, giving out steps, changing the order: <b>Floor supervisor</b> for the factory.</li>
+<li>Proposing, changing and approving a plan, and the tablet setting: <b>Production manager</b>; a <b>Floor supervisor</b> can look at it.</li>
 <li>Seeing the Day plan without changing it: <b>Foreman</b>.</li>
 <li>Working a step given to you: <b>Operative</b>, on the floor screen.</li>
 <li>Asking the warehouse for materials: anyone who sees the factory's Operations.</li>

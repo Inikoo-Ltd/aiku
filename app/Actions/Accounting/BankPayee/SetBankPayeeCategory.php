@@ -29,7 +29,9 @@ use Lorisleiva\Actions\ActionRequest;
  */
 class SetBankPayeeCategory extends OrgAction
 {
-    use AuthorizesAccountingEdit;
+    use AuthorizesAccountingEdit {
+        authorize as authorizeAccountingEdit;
+    }
 
     private ?User $user = null;
 
@@ -82,6 +84,12 @@ class SetBankPayeeCategory extends OrgAction
             'model_type' => ['nullable', 'string', Rule::in(['Supplier', 'Agent', 'Employee', 'Organisation'])],
             'model_id'   => ['nullable', 'integer'],
         ];
+    }
+
+    public function authorize(ActionRequest $request): bool
+    {
+        return $this->authorizeAccountingEdit($request)
+            && ($this->asAction || $request->user()->canSeeItemisedBankOutgoing($this->organisation));
     }
 
     public function asController(Organisation $organisation, ActionRequest $request): BankPayee

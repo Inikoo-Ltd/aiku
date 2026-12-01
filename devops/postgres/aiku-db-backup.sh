@@ -7,13 +7,16 @@
 #
 # Install: see devops/cron/aiku-db-backup.
 #
-# Usage: aiku-db-backup.sh [--check] [--secrets] [--alert TEXT] [--test] [--self-test]
+# Usage: aiku-db-backup.sh [--check] [--secrets] [--copy SOURCE TARGET] [--alert TEXT] [--test] [--self-test]
 #   (no flag)    dump, copy to the storage box and to R2, rotate
 #   --secrets    on the app server: encrypt .env, the OAuth keys and shared/private onto
 #                the storage box, from where the nightly run copies them to R2, and to
 #                AWS S3 when AIKU_BACKUP_S3 is set (the disaster-recovery server reads them there)
 #   --check      alert when the newest dump on the storage box is too old, or when
 #                AIKU_BACKUP_S3 is set and today's secrets are not in S3
+#   --copy SOURCE TARGET
+#                copy one file to the storage box, read it back and replace TARGET only
+#                when it matches; for the 03:30 full dump on boro
 #   --alert TEXT post TEXT to Discord as a failure, pinging the role; for other
 #                backup jobs on the host to report through (see devops/cron/pgbackrest-archive)
 #   --test       post one test message to Discord
@@ -205,6 +208,17 @@ copy_verified() {
     return 1
 }
 
+run_copy() {
+    local source=$1 target=$2
+    mountpoint -q "$MOUNT" || fail "The storage box is not mounted on ${MOUNT}, so ${source} was not copied."
+    [ -s "$source" ] || fail "${source} is missing or empty, so it was not copied to ${target}."
+
+    if ! copy_verified "$source" "$target.partial" "$(checksum "$source")" || ! mv "$target.partial" "$target"; then
+        rm -f -- "$target.partial"
+        fail "The copy of ${source} to ${target} failed or does not match the original. ${target} is still the one from before, and ${source} is kept on ${HOST}."
+    fi
+}
+
 too_far_behind() {
     [ "${1:-0}" -gt $((MAX_BEHIND_HOURS * 3600)) ]
 }
@@ -369,6 +383,14 @@ self_test() {
     check "$(cmp -s "$dir/original" "$dir/copy" && echo same || echo differs)" same 'the copy is byte for byte the original'
     check "$(copy_verified "$dir/original" "$dir/copy" "$(checksum "$dir/copy" | tr 0-9 1-90)" && echo ok || echo failed)" failed 'a copy whose content differs from the expected checksum is refused, even at the right size'
     check "$(copy_verified "$dir/original" "$dir/missing/copy" "$(checksum "$dir/original")" 2> /dev/null && echo ok || echo failed)" failed 'a copy that cannot be written is refused'
+    printf 'old' > "$dir/latest"
+    (mountpoint() { return 0; }; run_copy "$dir/original" "$dir/latest")
+    check "$(cmp -s "$dir/original" "$dir/latest" && echo same || echo differs)" same '--copy replaces the target with a checked copy'
+    printf 'old' > "$dir/latest"
+    (mountpoint() { return 0; }; notify() { :; }; checksum() { echo wrong; }; run_copy "$dir/original" "$dir/latest")
+    check "$? $(cat "$dir/latest") $(ls "$dir" | grep -c partial)" '1 old 0' '--copy keeps the old target and no partial file when the copy does not match'
+    (mountpoint() { return 1; }; notify() { :; }; run_copy "$dir/original" "$dir/latest")
+    check "$? $(cat "$dir/latest")" '1 old' '--copy does nothing when the storage box is not mounted'
     rm -rf "$dir"
 
     MAX_BEHIND_HOURS=14
@@ -387,8 +409,9 @@ case ${1:-} in
     --self-test) self_test ;;
     --check)     run_check ;;
     --secrets)   run_secrets ;;
+    --copy)      run_copy "${2:?--copy needs SOURCE and TARGET}" "${3:?--copy needs SOURCE and TARGET}" ;;
     --alert)     fail "${2:?--alert needs the text to send}" ;;
     --test)      notify "🧪 **Database backup alert test — ${HOST}**"$'\n'"This is a test — nothing is wrong." ;;
     '')          run_backup ;;
-    *)           printf 'Usage: %s [--check] [--secrets] [--alert TEXT] [--test] [--self-test]\n' "$0" >&2; exit 2 ;;
+    *)           printf 'Usage: %s [--check] [--secrets] [--copy SOURCE TARGET] [--alert TEXT] [--test] [--self-test]\n' "$0" >&2; exit 2 ;;
 esac

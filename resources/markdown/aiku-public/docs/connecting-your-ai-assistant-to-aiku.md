@@ -1,7 +1,7 @@
 ---
 title: Connecting your AI assistant to aiku
 summary: Connect ChatGPT, Claude, Gemini or Perplexity to aiku with your own login, then ask it about sales, stock, orders, customers and your team, and, where an administrator allows it, have it make changes for you. How to connect, what it can read, what it can change, ideas to try and what to do when connecting fails.
-date: 2026-11-28
+date: 2026-11-30
 tags: profile, ai, access
 category: profile
 ---
@@ -127,7 +127,7 @@ Before changing anything your assistant shows you what will change and waits for
 
 > *"The old Gift Sets page is closed: point its redirects to the Gifts department."*
 
-**Info websites.** Group webmasters can change the information-only websites (pages, header, footer). Nothing is saved until you have seen the preview.
+**Info websites.** Group webmasters can change the information-only websites (pages, header, footer). They can also set the share image, the picture apps such as Slack and WhatsApp show when someone shares a link, for every page or only some: add the picture to the chat and ask for it as the share image. If the assistant made the picture, save it first and add it to the chat yourself. Nothing is saved until you have seen the preview, which lists the new picture's address because a share image does not show on the page itself. Apps can keep showing the old picture for a while.
 
 > *"On aw.gifts, change the opening hours in the footer to 9:00 to 17:00 and show me the preview."*
 

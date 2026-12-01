@@ -43,6 +43,16 @@ enum PurchaseOrderAttachmentScopeEnum: string
         return [self::PROFORMA, self::INVOICE, self::PACKING_LIST, self::BILL_OF_LADING, self::CERTIFICATE_OF_ORIGIN, self::OTHER];
     }
 
+    /**
+     * The documents a stock delivery's costing is read from.
+     *
+     * @return list<string>
+     */
+    public static function costingInvoices(): array
+    {
+        return [self::PROFORMA->value, self::INVOICE->value, self::SERVICE_INVOICE->value];
+    }
+
     public static function labels(): array
     {
         return [

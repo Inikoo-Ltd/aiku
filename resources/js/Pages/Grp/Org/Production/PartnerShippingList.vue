@@ -22,6 +22,7 @@ import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { faUserHardHat, faPencil, faFilePdf, faPrint, faHashtag, faBars, faBuilding, faBells } from "@fal"
 import LoadingIcon from "@/Components/Utils/LoadingIcon.vue"
 import CopyButton from "@/Components/Utils/CopyButton.vue"
+import type { SuggestionJob } from "@/Components/Production/JobArtisanSuggestions.vue"
 import ArtisanPicker from "@/Components/Production/ArtisanPicker.vue"
 import ModalCreateManualJobOrder from "@/Components/Production/ModalCreateManualJobOrder.vue"
 import IngredientShortfalls, { type IngredientShortfall } from "@/Components/Production/IngredientShortfalls.vue"
@@ -179,7 +180,7 @@ function createJobOrders(ids: number[] = Object.keys(selected).map(Number), empl
     )
 }
 
-type BoardItem = { id: number, unit_name?: string | null, is_fill?: boolean, order_waiting_days?: number | null, shop_name?: string | null, customer_name?: string | null, order_reference?: string | null, batch_size?: number | null, packed_in?: number | null, order_quantum?: number | null, is_hitchhiker?: boolean, stock_code: string, stock_name: string, state: string, quantity: number, quantity_to_produce: number | null, maker: string | null, maker_id: number | null, maker_is_auto?: boolean, artefact_department_id?: number | null, preparing_at: string | null, kind?: "item" | "mix", artefact_id?: number, job_order_id?: number | null, job_order_state?: string | null, job_order_reference?: string | null, job_order_artisan?: string | null, job_order_hold_reason?: string | null, loose_pieces?: number, done_not_received_days?: number | null, current_steps?: { name: string, artisans: (string | null)[] }[], job_order_sub_jobs?: { reference: string, artisan: string | null, quantity: number }[], stock_available?: number | null, stock_promised?: number | null, stock_cover?: object | null, buyer_code?: string | null, published_labels?: PublishedLabel[], batch_code?: string | null, run_batch_code?: string | null, run_expiry?: string | null, run_period_after_opening?: string | null, shelf_life?: RunShelfLife | null, label_expiry_date?: string | null, ingredient_shortfalls?: IngredientShortfall[], pipeline?: { pending_booking: number, in_production: number, job_orders: string[] } }
+type BoardItem = { id: number, repack_label?: string | null, unit_name?: string | null, is_fill?: boolean, order_waiting_days?: number | null, shop_name?: string | null, customer_name?: string | null, order_reference?: string | null, batch_size?: number | null, packed_in?: number | null, order_quantum?: number | null, is_hitchhiker?: boolean, stock_code: string, stock_name: string, state: string, quantity: number, quantity_to_produce: number | null, maker: string | null, maker_id: number | null, maker_is_auto?: boolean, artefact_department_id?: number | null, preparing_at: string | null, kind?: "item" | "mix", artefact_id?: number, job_order_id?: number | null, job_order_state?: string | null, job_order_reference?: string | null, job_order_artisan?: string | null, job_order_hold_reason?: string | null, loose_pieces?: number, done_not_received_days?: number | null, current_steps?: { name: string, artisans: (string | null)[] }[], job_order_sub_jobs?: { reference: string, artisan: string | null, quantity: number }[], stock_available?: number | null, stock_promised?: number | null, stock_cover?: object | null, buyer_code?: string | null, published_labels?: PublishedLabel[], batch_code?: string | null, run_batch_code?: string | null, run_expiry?: string | null, run_period_after_opening?: string | null, shelf_life?: RunShelfLife | null, label_expiry_date?: string | null, ingredient_shortfalls?: IngredientShortfall[], pipeline?: { pending_booking: number, in_production: number, job_orders: string[] } }
 
 function artisansOf(item: BoardItem): string[] {
     if (item.current_steps?.length) return [...new Set(item.current_steps.flatMap(step => step.artisans.map(artisan => artisan ?? "")))]
@@ -504,6 +505,15 @@ function addRun(item: BoardItem) {
 
 const autoMakerTooltip = ctrans("Picked for you: the least busy artisan in the area where this product is made, clocked in today first")
 
+const pendingJob = computed<SuggestionJob | null>(() => {
+    const first = pendingFirst.value
+    if (!first || !props.canCreateJobOrder) return null
+    if (pickerMode.value === "reassign") return { job_order_id: first.job_order_id }
+    if (first.kind === "mix") return first.artefact_id ? { lines: [{ artefact_id: first.artefact_id, quantity: pendingQuantities[first.id] }] } : null
+
+    return { ids: pendingItems.value.map(item => item.id) }
+})
+
 const pendingDefaultMaker = computed(() => {
     const makers = new Set(pendingItems.value.map(item => item.maker_id ?? item.maker ?? null))
     return makers.size === 1 ? pendingFirst.value : null
@@ -775,7 +785,7 @@ function jobOrderHref(item: { job_order_slug: string }) {
 
     <Teleport to="body">
         <div v-if="pendingFirst" class="fixed inset-0 z-40" @click="pendingItems = []" />
-        <div v-if="pendingFirst" class="fixed z-50 rounded-lg border border-[var(--app-accent-muted)] bg-white p-3 text-xs shadow-xl dark:bg-gray-900" :class="simpleBoard && pickerMode === 'prepare' ? 'w-96' : 'w-80'" :style="{ left: pickerPosition.x + 'px', top: pickerPosition.y + 'px' }">
+        <div v-if="pendingFirst" class="fixed z-50 overflow-y-auto rounded-lg border border-[var(--app-accent-muted)] bg-white p-3 text-xs shadow-xl dark:bg-gray-900" :class="simpleBoard && pickerMode === 'prepare' ? 'w-96' : 'w-80'" :style="{ left: pickerPosition.x + 'px', top: pickerPosition.y + 'px', maxHeight: `calc(100vh - ${pickerPosition.y + 8}px)` }">
             <div v-if="pendingItems.length === 1" class="mb-1.5 font-medium">{{ pendingFirst.stock_code }} <span class="font-normal text-gray-500">{{ pendingFirst.stock_name }}</span></div>
             <div v-else class="mb-1.5 font-medium">{{ ctrans(":count cards", { count: pendingItems.length }) }}</div>
 
@@ -902,7 +912,7 @@ function jobOrderHref(item: { job_order_slug: string }) {
                         </template>
                     </Button>
                 </div>
-                <ArtisanPicker :artisans="artisanWorkload ?? []" :default-maker="pendingDefaultMaker" :department-ids="pendingItems.map(item => item.artefact_department_id)" @pick="assign" />
+                <ArtisanPicker :artisans="artisanWorkload ?? []" :default-maker="pendingDefaultMaker" :department-ids="pendingItems.map(item => item.artefact_department_id)" :job="pendingJob" @pick="assign" />
             </template>
         </div>
     </Teleport>
@@ -1184,6 +1194,7 @@ function jobOrderHref(item: { job_order_slug: string }) {
                     <div class="flex items-center gap-1 text-gray-400">
                         <span>{{ item.buyer_code ?? requesterWithOrder(item) ?? item.notes }}</span>
                         <span v-if="item.family">· {{ item.family }}</span>
+                        <span v-if="item.repack_label" v-tooltip="item.repack_label" class="whitespace-nowrap rounded bg-gray-100 px-1 text-[10px] font-semibold text-gray-600">{{ ctrans("Repack") }}</span>
                         <span
                             v-if="item.order_waiting_days != null"
                             v-tooltip="ctrans('The customer order waits for these bottles before it can go to the warehouse')"

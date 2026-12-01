@@ -14,6 +14,8 @@ import { mixBatchesLabel } from "@/Composables/mixBatches"
 import Modal from "@/Components/Utils/Modal.vue"
 import PageHeading from "@/Components/Headings/PageHeading.vue"
 import TrialRunBrief from "@/Components/Production/TrialRunBrief.vue"
+import StepArtisanSuggestions, { type ArtisanSuggestion } from "@/Components/Production/StepArtisanSuggestions.vue"
+import JobArtisanSuggestions from "@/Components/Production/JobArtisanSuggestions.vue"
 import { capitalize } from "@/Composables/capitalize"
 import { useFormatTime } from "@/Composables/useFormatTime"
 import { library } from "@fortawesome/fontawesome-svg-core"
@@ -75,7 +77,7 @@ interface ItemTask {
     piece_name: string | null
     mix_batch_kg: number | null
     combined_with: string | null
-    owners: { id: number, sub_job: string | null, owner_id: number | null, owner: string | null, only_for: number[], can_assign: boolean }[]
+    owners: { id: number, sub_job: string | null, owner_id: number | null, owner: string | null, only_for: number[], can_assign: boolean, suggestions: ArtisanSuggestion[] }[]
 }
 
 interface SubJob {
@@ -137,7 +139,7 @@ const props = defineProps<{
         employee_id: number | null
         artisan: string | null
         proposed_artisan: { id: number, name: string } | null
-        overproductions: { step: string, artefact_code: string, quantity: number, pack_size?: number | null, made_by: string, manager: string, method: 'qr' | 'pin', at: string }[]
+        overproductions: { step: string, artefact_code: string, quantity: number, authorised_quantity?: number, pack_size?: number | null, made_by: string, manager: string, method: 'qr' | 'pin', at: string }[]
         corrections: { step: string, artefact_code: string, pack_size: number | null, from: number, to: number, by: string | null, at: string, from_step?: string, from_artefact_code?: string, from_job?: string, to_job?: string, line_from?: number, line_to?: number, reason?: string | null }[]
         non_productive: { activity: string, hours: number, pay: string | null }[]
         raw_material_batches?: { artefact_code: string | null, step: string, code: string, name: string, batch_code: string | null, expiry_date: string | null, artisan: string | null, recorded_at: string }[]
@@ -167,6 +169,8 @@ const props = defineProps<{
 }>()
 
 const artisanChoices = computed(() => [{ id: null, name: ctrans('Anyone') }, ...props.artisan_options])
+
+const jobSuggestionsKey = computed(() => JSON.stringify(props.items.map(item => [item.quantity, item.sub_jobs.map(subJob => [subJob.employee_id, subJob.quantity]), item.tasks.map(task => [task.quantity_required, task.quantity_made, task.owners.map(owner => owner.owner_id)])])))
 
 function printJobList() {
     window.open(route(props.pdf_route.name, props.pdf_route.parameters as Record<string, string>), '_blank')
@@ -481,6 +485,7 @@ function receiveIntoStock() {
                     <Select v-if="update_route" :modelValue="job_order.employee_id ?? null" :options="artisanChoices" optionLabel="name" optionValue="id" filter size="small" class="w-52" :placeholder="ctrans('Anyone')" @update:modelValue="(value) => setArtisan(value === null ? '' : String(value))" />
                     <span v-else class="font-medium">{{ job_order.artisan ?? ctrans('Anyone') }}</span>
                 </label>
+                <JobArtisanSuggestions v-if="update_route && hold_route" :key="jobSuggestionsKey" class="basis-full" :job="{ job_order_id: job_order.id }" :assignedId="job_order.employee_id" @assign="(employeeId) => setArtisan(String(employeeId))" />
                 <span v-if="job_order.proposed_artisan && job_order.employee_id !== job_order.proposed_artisan.id" class="flex items-center gap-2 whitespace-nowrap rounded-md border border-amber-200 bg-amber-50 px-2 py-1 text-xs text-amber-800">
                     {{ ctrans('The development team proposes :name', { name: job_order.proposed_artisan.name }) }}
                     <Button v-if="update_route" type="tertiary" size="xs" :label="ctrans('Assign')" @click="setArtisan(String(job_order.proposed_artisan.id))" />
@@ -574,7 +579,7 @@ function receiveIntoStock() {
             <div class="font-semibold text-amber-800 mb-1">{{ ctrans('Overproduction') }}</div>
             <div v-for="(entry, index) in job_order.overproductions" :key="index">
                 {{ ctrans('+:quantity :code on :step by :maker, authorised by :manager via :method', {
-                    quantity: entry.pack_size ? ctrans(':packs packs of :size (:pieces) of', { packs: entry.quantity, size: entry.pack_size, pieces: Math.round(entry.quantity * entry.pack_size) }) : entry.quantity,
+                    quantity: entry.pack_size ? ctrans(':packs packs of :size (:pieces) of', { packs: entry.authorised_quantity ?? entry.quantity, size: entry.pack_size, pieces: Math.round((entry.authorised_quantity ?? entry.quantity) * entry.pack_size) }) : entry.authorised_quantity ?? entry.quantity,
                     code: entry.artefact_code,
                     step: entry.step,
                     maker: entry.made_by,
@@ -719,7 +724,7 @@ function receiveIntoStock() {
                     </div>
                 </div>
                 <div class="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-gray-500">
-                    <div v-for="owner in task.owners" :key="owner.id" class="flex items-center gap-2">
+                    <div v-for="owner in task.owners" :key="owner.id" class="flex flex-wrap items-center gap-2">
                         <span v-if="owner.sub_job" class="whitespace-nowrap">{{ owner.sub_job }}</span>
                         <Select
                             v-if="owner.can_assign"
@@ -736,6 +741,7 @@ function receiveIntoStock() {
                             :aria-label="ctrans('Operator of :step', { step: task.task_name })"
                             @update:modelValue="(employeeId: number | null) => assignStep(owner.id, employeeId)" />
                         <span v-else :class="owner.owner ? 'text-gray-700' : 'text-gray-400'">{{ owner.owner ?? ctrans('Nobody') }}</span>
+                        <StepArtisanSuggestions v-if="owner.can_assign" :suggestions="owner.suggestions" :assignedId="owner.owner_id" :unit="task" showClockedIn @assign="(employeeId) => assignStep(owner.id, employeeId)" />
                     </div>
                 </div>
                 <div class="mt-1 h-2 rounded-full bg-gray-100 overflow-hidden">

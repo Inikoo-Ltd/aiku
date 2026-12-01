@@ -10,6 +10,7 @@ namespace App\Actions\SysAdmin\User;
 
 use App\Events\BroadcastUserPermissionsChanged;
 use App\Enums\Catalogue\Shop\ShopTypeEnum;
+use App\Enums\SysAdmin\Authorisation\OrganisationPermissionsEnum;
 use App\Models\Catalogue\Shop;
 use App\Models\Fulfilment\Fulfilment;
 use App\Models\Inventory\Warehouse;
@@ -25,7 +26,7 @@ class SetUserAuthorisedModels
 
     public function handle(User $user): void
     {
-        if ($user->permissionsLender()) {
+        if ($user->permissionsLender() || $user->isKeptOutOfFinancialsAndSysadmin()) {
             $user = User::find($user->id);
         }
 
@@ -52,6 +53,9 @@ class SetUserAuthorisedModels
 
 
         foreach ($user->getAllPermissions() as $permission) {
+            if (str_starts_with($permission->name, OrganisationPermissionsEnum::BANK_OUTGOING_ITEMISED->value.'.')) {
+                continue;
+            }
 
             if ($permission->scope_type === 'Organisation') {
                 $authorisedOrganisations[$permission->scope_id] = ['org_id' => $permission->scope_id];

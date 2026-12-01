@@ -13821,6 +13821,7 @@
     "Overdue, was due :date": "Em atraso, prazo era :date",
     "Overpaid": "Pagamento excessivo",
     "Overpaid orders": "Encomendas com pagamento em excesso",
+    "Overpayment on order :reference": "Pagamento em excesso da encomenda :reference",
     "Overproduction": "Sobreprodução",
     "Overridden": "Substituído",
     "Override the locked shipper?": "Substituir a transportadora bloqueada?",

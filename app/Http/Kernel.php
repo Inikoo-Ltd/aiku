@@ -27,6 +27,7 @@ use App\Http\Middleware\Authenticate;
 use App\Http\Middleware\ApplyBorrowedPermissions;
 use App\Http\Middleware\EnsureOrganisationIsAuthorised;
 use App\Http\Middleware\KeepAgentStaffInTheirOrganisation;
+use App\Http\Middleware\KeepBotsOutOfFinancialsAndSysadmin;
 use App\Http\Middleware\BindGroupInstance;
 use App\Http\Middleware\CaptureTrafficSourceMiddleWare;
 use App\Http\Middleware\CheckWebsiteState;
@@ -158,6 +159,7 @@ class Kernel extends HttpKernel
             VerifyCsrfToken::class,
             BindGroupInstance::class,
             ApplyBorrowedPermissions::class,
+            KeepBotsOutOfFinancialsAndSysadmin::class,
             SubstituteBindings::class,
             EnsureOrganisationIsAuthorised::class,
             KeepAgentStaffInTheirOrganisation::class,

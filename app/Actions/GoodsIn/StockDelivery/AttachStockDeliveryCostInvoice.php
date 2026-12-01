@@ -59,14 +59,20 @@ class AttachStockDeliveryCostInvoice extends OrgAction
         $isGoodsInvoice = $type === StockDeliveryCostTypeEnum::AGENT_INVOICE;
         $model          = $isReadByAI ? $stockDelivery : $stockDelivery->costs()->findOrFail($modelData['cost']);
 
+        $scope          = ($isReadByAI && !$isGoodsInvoice ? PurchaseOrderAttachmentScopeEnum::SERVICE_INVOICE : PurchaseOrderAttachmentScopeEnum::INVOICE)->value;
+
         foreach ($modelData['attachments'] as $file) {
             $media = SaveModelAttachment::make()->action($model, [
                 'path'         => $file->getPathName(),
                 'originalName' => $file->getClientOriginalName(),
                 'extension'    => $file->getClientOriginalExtension(),
-                'scope'        => $isReadByAI && !$isGoodsInvoice ? PurchaseOrderAttachmentScopeEnum::SERVICE_INVOICE->value : PurchaseOrderAttachmentScopeEnum::INVOICE->value,
+                'scope'        => $scope,
                 'caption'      => pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME),
             ]);
+
+            if ($isReadByAI) {
+                RemoveStockDeliveryAttachment::refuseUnlessFiledAs($stockDelivery, $media, $scope);
+            }
 
             if ($isReadByAI && !in_array(data_get(ReadStockDeliveryInvoice::reading($stockDelivery, $media), 'state'), ['reading', 'read'], true)) {
                 $isGoodsInvoice ? ReadStockDeliveryInvoice::queue($stockDelivery, $media) : ReadStockDeliveryServiceInvoice::queue($stockDelivery, $media);

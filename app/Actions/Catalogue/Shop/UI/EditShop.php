@@ -811,6 +811,12 @@ class EditShop extends OrgAction
                                 'information' => __('Customers pick one of the languages above for each of their sales channels, and products they add to it get their name and description in that language. Products already in their stores keep their texts.'),
                                 'value'       => $shop->customersChooseChannelLanguage(),
                             ],
+                            'document_languages' => [
+                                'type'        => 'toggle',
+                                'label'       => __('Invoices and other documents in the customer\'s language'),
+                                'information' => __('New invoices, their credit notes, pro formas, top-up receipts and packing lists are in the language the customer chose, when it is one of the languages above. Invoices already issued do not change. The invoice footer stays as written in the shop settings. Ask Accounting before switching it on.'),
+                                'value'       => $shop->issuesDocumentsInCustomerLanguage(),
+                            ],
                             'display_currencies' => [
                                 'type'        => 'multiselect-tags',
                                 'label'       => __('Currencies customers can see prices in'),

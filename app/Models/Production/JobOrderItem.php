@@ -109,6 +109,17 @@ class JobOrderItem extends Model
         return $this->belongsTo(JobOrder::class);
     }
 
+    /**
+     * Whether steps with work recorded still follow a change of the recipe: not once the rest of the line was
+     * carried to another job, part of it was received or its job is closed.
+     */
+    public function followsRecipe(): bool
+    {
+        return in_array($this->jobOrder->state, JobOrderStateEnum::open())
+            && (float) $this->quantity_received <= 0
+            && !Arr::has($this->data ?? [], 'carried_to');
+    }
+
     public function carriedTo(): ?JobOrder
     {
         $carriedToId = Arr::get($this->data, 'carried_to');

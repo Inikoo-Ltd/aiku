@@ -752,7 +752,7 @@ export const useStaffMessaging = defineStore("staff-messaging", {
                 this.fetchConversations().then(() => {
                     const fetched = this.conversationByUlid(ulid)
                     if (fetched && message.user_id !== myId) {
-                        if (alertWayIsOn("colleague", "popup") && !conversation.is_muted) this.showAsBubble(ulid)
+                        if (alertWayIsOn("colleague", "popup") && !fetched.is_muted) this.showAsBubble(ulid)
                         if (isAlerting(fetched)) alertMessage()
                     }
                 })

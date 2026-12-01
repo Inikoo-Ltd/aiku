@@ -12,7 +12,6 @@ use App\Enums\Production\Artefact\ArtefactStateEnum;
 use App\Actions\OrgAction;
 use App\Enums\Procurement\ShoppingListItem\ShoppingListItemStateEnum;
 use App\Enums\Production\JobOrder\JobOrderStateEnum;
-use App\Models\Inventory\OrgStock;
 use App\Models\Procurement\PartnerShoppingListItem;
 use App\Models\Production\Artefact;
 use App\Models\Production\JobOrder;
@@ -22,6 +21,7 @@ use App\Models\Production\ManufactureTaskSessionShare;
 use App\Models\Production\Production;
 use App\Models\SysAdmin\Organisation;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Redirect;
 use Lorisleiva\Actions\ActionRequest;
@@ -57,7 +57,7 @@ class UnassignToProduceItems extends OrgAction
             return false;
         }
 
-        $artefactId   = $this->resolveArtefactId($production, $item);
+        $artefactId    = $jobOrder->jobOrderItems()->whereIn('artefact_id', $this->artefactIds($production, $item))->value('artefact_id');
         $jobOrderItems = $artefactId ? $jobOrder->jobOrderItems()->where('artefact_id', $artefactId)->get() : collect();
 
         $taskIds = JobOrderItemTask::whereIn('job_order_item_id', $jobOrderItems->pluck('id'))->select('id');
@@ -87,15 +87,19 @@ class UnassignToProduceItems extends OrgAction
         return true;
     }
 
-    private function resolveArtefactId(Production $production, PartnerShoppingListItem $item): ?int
+    /**
+     * The SKO may have been discontinued after the job was raised, so every SKO of the stock counts here.
+     *
+     * @return Collection<int, int>
+     */
+    private function artefactIds(Production $production, PartnerShoppingListItem $item): Collection
     {
-        $orgStockId = OrgStock::where('organisation_id', $production->organisation_id)
-            ->where('stock_id', $item->stock_id)
-            ->value('id');
-
-        return $orgStockId
-            ? Artefact::where('production_id', $production->id)->where('org_stock_id', $orgStockId)->whereIn('state', ArtefactStateEnum::launched())->value('id')
-            : null;
+        return Artefact::where('production_id', $production->id)
+            ->whereHas('orgStock', fn ($query) => $query
+                ->where('organisation_id', $production->organisation_id)
+                ->where('stock_id', $item->stock_id))
+            ->whereIn('state', ArtefactStateEnum::launched())
+            ->pluck('id');
     }
 
     public function rules(): array

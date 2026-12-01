@@ -49,12 +49,10 @@ class AskIrisShoppingAssistant extends IrisAction
 
     public const float ACCEPTANCE_CONFIDENCE = 0.8;
 
-    public const int TRAIL_PAGES = 5;
-
     /**
      * @param  array<int, UploadedFile>  $images
      */
-    public function handle(Customer $customer, ?ShoppingAssistantConversation $conversation, string $message, int $webUserId, ShoppingAssistantEntryPointEnum $entryPoint = ShoppingAssistantEntryPointEnum::SEARCH, bool $canHandOver = false, array $images = [], ?int $webpageId = null, array $trailWebpageIds = []): JsonResponse
+    public function handle(Customer $customer, ?ShoppingAssistantConversation $conversation, string $message, int $webUserId, ShoppingAssistantEntryPointEnum $entryPoint = ShoppingAssistantEntryPointEnum::SEARCH, bool $canHandOver = false, array $images = [], ?int $webpageId = null): JsonResponse
     {
         if ($conversation?->isPending()) {
             return response()->json(['pending' => true], 409);
@@ -70,7 +68,7 @@ class AskIrisShoppingAssistant extends IrisAction
 
         $conversation ??= StartShoppingAssistantConversation::run($customer, $entryPoint, ['web_user_id' => $webUserId]);
 
-        $customerMessage = AskShoppingAssistant::make()->storeCustomerMessage($conversation, $message, $images, $webpageId, $trailWebpageIds);
+        $customerMessage = AskShoppingAssistant::make()->storeCustomerMessage($conversation, $message, $images, $webpageId);
         AnswerShoppingAssistantMessage::dispatch($customerMessage);
 
         return response()->json([
@@ -144,8 +142,6 @@ class AskIrisShoppingAssistant extends IrisAction
             'can_hand_over' => ['sometimes', 'boolean'],
             'conversation' => ['sometimes', 'nullable', 'string', 'ulid'],
             'page'         => ['sometimes', 'nullable', 'string'],
-            'trail'        => ['sometimes', 'nullable', 'array', 'max:10'],
-            'trail.*'      => ['nullable'],
             'entry_point'  => ['sometimes', 'nullable', Rule::in([ShoppingAssistantEntryPointEnum::SEARCH->value, ShoppingAssistantEntryPointEnum::CHAT->value])],
         ];
     }
@@ -180,7 +176,7 @@ class AskIrisShoppingAssistant extends IrisAction
             abort_unless($conversation, 404);
         }
 
-        return $this->handle($customer, $conversation, (string) Arr::get($this->validatedData, 'message'), $request->user()->id, ShoppingAssistantEntryPointEnum::tryFrom((string) Arr::get($this->validatedData, 'entry_point')) ?? ShoppingAssistantEntryPointEnum::SEARCH, (bool) Arr::get($this->validatedData, 'can_hand_over', false), Arr::get($this->validatedData, 'images', []), $webpageId = $this->openWebpageId(Arr::get($this->validatedData, 'page')), $this->trailWebpageIds(Arr::get($this->validatedData, 'trail') ?? [], $webpageId));
+        return $this->handle($customer, $conversation, (string) Arr::get($this->validatedData, 'message'), $request->user()->id, ShoppingAssistantEntryPointEnum::tryFrom((string) Arr::get($this->validatedData, 'entry_point')) ?? ShoppingAssistantEntryPointEnum::SEARCH, (bool) Arr::get($this->validatedData, 'can_hand_over', false), Arr::get($this->validatedData, 'images', []), $this->openWebpageId(Arr::get($this->validatedData, 'page')));
     }
 
     /**
@@ -189,46 +185,12 @@ class AskIrisShoppingAssistant extends IrisAction
      */
     private function openWebpageId(?string $page): ?int
     {
-        return $this->liveWebpageIds([(string) $page])[0] ?? null;
-    }
+        $url = Str::of(mb_substr((string) $page, 0, 500))->before('?')->before('#')->trim('/')->afterLast('/')->lower()->toString();
 
-    /**
-     * The catalogue pages the customer opened before asking, latest first, without the page they
-     * asked from.
-     *
-     * @param  array<int, mixed>  $paths
-     *
-     * @return array<int, int>
-     */
-    private function trailWebpageIds(array $paths, ?int $openWebpageId): array
-    {
-        $ids       = $this->liveWebpageIds(array_filter($paths, 'is_string'));
-        $catalogue = Webpage::whereIn('id', $ids)->whereIn('model_type', ['Product', 'ProductCategory'])->pluck('id')->flip();
-
-        return array_slice(array_values(array_filter($ids, fn (int $id) => $id !== $openWebpageId && isset($catalogue[$id]))), 0, self::TRAIL_PAGES);
-    }
-
-    /**
-     * @param  array<int, string>  $paths
-     *
-     * @return array<int, int> ids in the order of the paths that resolved, each once
-     */
-    private function liveWebpageIds(array $paths): array
-    {
-        $urls = array_values(array_unique(array_filter(array_map(
-            fn (string $path) => Str::of(mb_substr($path, 0, 500))->before('?')->before('#')->trim('/')->afterLast('/')->lower()->toString(),
-            $paths
-        ))));
-        if (!$urls) {
-            return [];
-        }
-
-        $ids = Webpage::where('website_id', $this->website->id)
-            ->whereIn('url', $urls)
+        return $url === '' ? null : Webpage::where('website_id', $this->website->id)
+            ->where('url', $url)
             ->where('state', WebpageStateEnum::LIVE)
             ->whereNull('deleted_at')
-            ->pluck('id', 'url');
-
-        return array_values(array_filter(array_map(fn (string $url) => $ids[$url] ?? null, $urls)));
+            ->value('id');
     }
 }

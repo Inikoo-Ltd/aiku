@@ -93,6 +93,7 @@ class StorePartnerStockDeliveryFromDeliveryNote
         foreach ($deliveryNoteItems->groupBy(fn ($deliveryNoteItem) => $deliveryNoteItem->orgStock?->stock_id) as $stockId => $stockDeliveryNoteItems) {
             $buyerOrgStock = OrgStock::where('organisation_id', $buyerOrganisation->id)
                 ->where('stock_id', $stockId)
+                ->liveFirst()
                 ->first();
 
             if (!$buyerOrgStock) {

@@ -362,6 +362,7 @@ class EditOrganisationSettings extends OrgAction
                                         'except_countries' => (bool)Arr::get($organisation->settings, 'order_release.except_countries', false),
                                         'countries' => Arr::get($organisation->settings, 'order_release.hold_countries') ?: [],
                                         'new_customers_only' => (bool)Arr::get($organisation->settings, 'order_release.new_customers_only', true),
+                                        'exclude_dropshipping' => (bool)Arr::get($organisation->settings, 'order_release.exclude_dropshipping', false),
                                     ],
                                 ],
                             ],
@@ -662,7 +663,17 @@ class EditOrganisationSettings extends OrgAction
             : __(':countries + :count other countries', ['countries' => $names->take(10)->implode(', '), 'count' => $names->count() - 10])];
         $except    = (bool)Arr::get($organisation->settings, 'order_release.except_countries', false);
 
-        if (Arr::get($organisation->settings, 'order_release.new_customers_only', true)) {
+        $outcome = $this->orderReleaseOutcome($countries, $except, (bool)Arr::get($organisation->settings, 'order_release.new_customers_only', true));
+
+        return Arr::get($organisation->settings, 'order_release.exclude_dropshipping', false)
+            ? $outcome.' '.__('Dropshipping orders do not wait.')
+            : $outcome;
+    }
+
+    /** @param array{countries: string} $countries */
+    private function orderReleaseOutcome(array $countries, bool $except, bool $newCustomersOnly): string
+    {
+        if ($newCustomersOnly) {
             return $except
                 ? __('EVERY new customer\'s order waits for the office, except orders to :countries.', $countries)
                 : __('New customers\' orders to :countries wait for the office, every other order goes to the warehouse.', $countries);

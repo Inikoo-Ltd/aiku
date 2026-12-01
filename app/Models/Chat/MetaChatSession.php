@@ -15,6 +15,7 @@ use App\Enums\CRM\Livechat\ChatSessionStatusEnum;
 use App\Models\CRM\Customer;
 use App\Models\Catalogue\Shop;
 use App\Models\Helpers\Language;
+use App\Models\Traits\WaitsForAiku;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -65,6 +66,7 @@ class MetaChatSession extends Model
 {
     use HasFactory;
     use SoftDeletes;
+    use WaitsForAiku;
 
     protected $table = 'meta_chat_sessions';
 

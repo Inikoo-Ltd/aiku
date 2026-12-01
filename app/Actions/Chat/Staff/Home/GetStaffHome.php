@@ -115,6 +115,7 @@ class GetStaffHome
 
                 return $other ? [
                     'conversation_ulid' => $conversation->ulid,
+                    'user_id'           => $other->id,
                     'name'              => $other->chatName(),
                     'avatar'            => $other->imageSources(64, 64),
                 ] : null;

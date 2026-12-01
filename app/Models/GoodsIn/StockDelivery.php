@@ -362,7 +362,7 @@ class StockDelivery extends Model implements HasMedia, Auditable
     }
 
     /**
-     * Whoever finished the costing may reopen it themselves for 2 working days (Monday to Friday), to correct a mistake without an accounting manager (HELP-4329).
+     * Whoever first finished the costing may reopen it themselves for 2 working days (Monday to Friday), to correct a mistake without an accounting manager (HELP-4329). Finishing it again never starts the 2 days again (HELP-5024).
      */
     public function canUndoCosting(User $user): bool
     {
@@ -372,6 +372,16 @@ class StockDelivery extends Model implements HasMedia, Auditable
             && $costedAt
             && (int) Arr::get($this->data, 'costed.user_id') === $user->id
             && now()->lt(Carbon::parse($costedAt)->addWeekdays(2));
+    }
+
+    /**
+     * Procurement may reopen a costed delivery for as long as one of its costs is an estimate, to enter the real invoice (HELP-5025).
+     */
+    public function canReplaceCostEstimates(User $user): bool
+    {
+        return $this->is_costed
+            && $user->authTo("procurement.{$this->organisation_id}.edit")
+            && $this->costs()->where('is_estimate', true)->exists();
     }
 
     public function isCostingReopenable(): bool

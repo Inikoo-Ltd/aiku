@@ -33,7 +33,6 @@ import {
     shoppingAssistantConversationKey,
     shoppingAssistantQuestionKey,
     shoppingAssistantPageKey,
-    shoppingAssistantTrail,
     useShoppingAssistant,
     askPayload,
     messageTooLong,
@@ -498,7 +497,7 @@ const send = async (text: string, page?: string | null) => {
     isPending.value = true
     const requestGeneration = generation
     try {
-        const { data } = await axios.post(askUrl(), askPayload({ message, conversation: conversation.value, can_hand_over: true, page, trail: shoppingAssistantTrail() }, sending))
+        const { data } = await axios.post(askUrl(), askPayload({ message, conversation: conversation.value, can_hand_over: true, page }, sending))
         if (requestGeneration !== generation) {
             return
         }

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref, watch } from "vue"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
-import { faAd, faPhone, faEye, faBullhorn, faCashRegister, faChessQueen, faCube, faStore, faInfoCircle, faCircle, faCrown, faBars, faAbacus, faChartLine, faCalendarAlt, faCheckDouble, faQuestionCircle, faTimes, faCheckCircle as falCheckCircle } from "@fal"
+import { faMoneyCheckAlt, faAd, faPhone, faEye, faBullhorn, faCashRegister, faChessQueen, faCube, faStore, faInfoCircle, faCircle, faCrown, faBars, faAbacus, faChartLine, faCalendarAlt, faCheckDouble, faQuestionCircle, faTimes, faCheckCircle as falCheckCircle } from "@fal"
 import { faBoxUsd, faHelmetBattle, faExclamationCircle, faCheckCircle as fasCheckCircle, faCrown as fasCrown } from "@fas"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { get, set } from "lodash-es"
@@ -11,7 +11,7 @@ import { routeType } from "@/types/route"
 import { notify } from "@kyvg/vue3-notification"
 
 
-library.add(faAd, faPhone, faEye, faBoxUsd, faHelmetBattle, faChessQueen, faCube, faStore, faCashRegister, faBullhorn, faInfoCircle, faCircle, faCrown, faBars, faAbacus, faChartLine, faCalendarAlt, faCheckDouble, faQuestionCircle, faTimes, faExclamationCircle, fasCheckCircle, falCheckCircle, fasCrown)
+library.add(faMoneyCheckAlt, faAd, faPhone, faEye, faBoxUsd, faHelmetBattle, faChessQueen, faCube, faStore, faCashRegister, faBullhorn, faInfoCircle, faCircle, faCrown, faBars, faAbacus, faChartLine, faCalendarAlt, faCheckDouble, faQuestionCircle, faTimes, faExclamationCircle, fasCheckCircle, falCheckCircle, fasCrown)
 
 interface TypeShop {
     id: number;
@@ -109,6 +109,12 @@ const props = defineProps<{
         updateOrganisationPermissionsRoute: routeType
         updateJobPositionsRoute: routeType
         is_in_organisation: boolean
+        itemised_bank_outgoing?: {
+            organisation_ids: number[]
+            available_in: number[]
+            can_edit: boolean
+            update_route: routeType
+        }
         current_organisation?: {  // the organisation of the employee
             id: number
             name: string
@@ -152,6 +158,40 @@ const onSubmitNewForm = () => {
         )
 }
 
+
+const itemisedBankOutgoing = computed(() => {
+    const permission = props.fieldData.itemised_bank_outgoing
+    return permission?.available_in.includes(props.organisationId) ? permission : undefined
+})
+const canSeeItemised = computed(() => !!itemisedBankOutgoing.value?.organisation_ids.includes(props.organisationId))
+const itemisedForm = useForm({ organisation_id: props.organisationId, can_see: canSeeItemised.value })
+watch(canSeeItemised, (canSee) => {
+    itemisedForm.defaults("can_see", canSee)
+    itemisedForm.reset("can_see")
+})
+const toggleItemised = () => {
+    if (itemisedBankOutgoing.value?.can_edit && !itemisedForm.processing) {
+        itemisedForm.can_see = !itemisedForm.can_see
+    }
+}
+
+const isSaving = computed(() => newForm.processing || itemisedForm.processing)
+const hasChanges = computed(() => newForm.isDirty || itemisedForm.isDirty)
+const saveAll = () => {
+    if (!itemisedForm.isDirty) {
+        onSubmitNewForm()
+        return
+    }
+    const arePositionsChanged = newForm.isDirty
+    itemisedForm.patch(route(itemisedBankOutgoing.value.update_route.name, itemisedBankOutgoing.value.update_route.parameters), {
+        preserveScroll: true,
+        onSuccess: () => {
+            if (arePositionsChanged) {
+                onSubmitNewForm()
+            }
+        }
+    })
+}
 
 const selectableShopStates = ["open", "in_process"]
 const isShopSelectable = (shop: { state: string }) => selectableShopStates.includes(shop.state)
@@ -1010,6 +1050,34 @@ const isSomeShopCheckedInSameGrade = (subDepartmentSlug: string) => {
                                     </Transition>
                                 </div>
                             </div>
+                            <div v-if="departmentName === 'acc' && itemisedBankOutgoing"
+                                 class="grid grid-cols-3 gap-x-1.5 px-2 items-center even:bg-gray-50 transition-all duration-200 ease-in-out">
+                                <div class="flex items-center gap-x-1.5 py-2">
+                                    <FontAwesomeIcon icon="fal fa-money-check-alt" class="text-gray-400" fixed-width aria-hidden="true" />
+                                    {{ ctrans("Itemised bank out payments") }}
+                                </div>
+                                <div class="col-span-2 h-full pl-2">
+                                    <button
+                                        v-tooltip="itemisedBankOutgoing.can_edit ? ctrans('No role gives this, not even administrator. Accounting access is needed too.') : ctrans('Only group administrators can change this.')"
+                                        type="button"
+                                        role="checkbox"
+                                        :aria-checked="itemisedForm.can_see"
+                                        :aria-disabled="!itemisedBankOutgoing.can_edit || isSaving"
+                                        class="group h-full flex items-center justify-start rounded-md py-3 px-3 font-medium"
+                                        :class="itemisedBankOutgoing.can_edit ? 'cursor-pointer' : 'cursor-not-allowed'"
+                                        @click.prevent="toggleItemised"
+                                    >
+                                        <div class="relative text-left">
+                                            <div class="absolute -left-1 -translate-x-full top-1/2 -translate-y-1/2">
+                                                <FontAwesomeIcon v-if="itemisedForm.can_see" icon="fas fa-check-circle" :class="itemisedBankOutgoing.can_edit ? 'text-green-500' : 'text-gray-400'" fixed-width aria-hidden="true" />
+                                                <FontAwesomeIcon v-else icon="fal fa-circle" class="text-gray-400" fixed-width aria-hidden="true" />
+                                            </div>
+                                            <span :class="itemisedBankOutgoing.can_edit ? 'text-gray-600 group-hover:text-gray-700' : 'text-gray-400'">{{ ctrans("Viewer") }}</span>
+                                        </div>
+                                    </button>
+                                    <p v-for="(error, key) in itemisedForm.errors" :key="key" class="pb-2 text-red-500" role="alert">{{ error }}</p>
+                                </div>
+                            </div>
                     </template>
 
                     <div v-if="shopsLength && shopScopeDepartments.length" class="mt-2 pt-2 border-t border-gray-300 overflow-x-auto">
@@ -1077,10 +1145,10 @@ const isSomeShopCheckedInSameGrade = (subDepartmentSlug: string) => {
             </div>
 
             <div v-if="saveButton" class="mt-2 mr-2">
-                <div v-if="newForm.processing" class="h-9 align-bottom text-center">
+                <div v-if="isSaving" class="h-9 align-bottom text-center">
                     <FontAwesomeIcon icon="fad fa-spinner-third" class="text-2xl animate-spin" fixed-width aria-hidden="true" />
                 </div>
-                <div v-else-if="newForm.isDirty" @click="() => onSubmitNewForm()" class="h-9 align-bottom text-center cursor-pointer">
+                <div v-else-if="hasChanges" @click="saveAll" class="h-9 align-bottom text-center cursor-pointer">
                     <FontAwesomeIcon icon="fad fa-save" class="h-8" :style="{ '--fa-secondary-color': 'rgb(0, 255, 4)' }" fixed-width aria-hidden="true" />
                 </div>
                 <div v-else class="h-9 align-bottom text-center">
@@ -1094,7 +1162,7 @@ const isSomeShopCheckedInSameGrade = (subDepartmentSlug: string) => {
         <!-- State: error icon & error description -->
         <Transition name="spin-to-down">
             <FontAwesomeIcon v-if="newForm.errors?.[fieldName]" icon="fas fa-exclamation-circle" class="absolute top-0 right-5 h-6 w-6 text-red-500" fixed-width aria-hidden="true" />
-            <FontAwesomeIcon v-else-if="newForm.recentlySuccessful" icon="fas fa-check-circle" class="absolute top-0 right-5 h-6 w-6 text-green-500" fixed-width aria-hidden="true" />
+            <FontAwesomeIcon v-else-if="newForm.recentlySuccessful || itemisedForm.recentlySuccessful" icon="fas fa-check-circle" class="absolute top-0 right-5 h-6 w-6 text-green-500" fixed-width aria-hidden="true" />
         </Transition>
 
         <div v-if="newForm.errors?.[fieldName]" class="mt-1 flex items-center gap-x-1.5 pointer-events-none">

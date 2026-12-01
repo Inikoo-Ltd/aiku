@@ -115,6 +115,8 @@ class SetArtefactsRecipe extends OrgAction
             $rawMaterials->each(fn (array $rawMaterial) => AttachRawMaterialToRecipeStep::make()->handle($recipeSteps[$index], $rawMaterial));
         }
 
+        RenameStepOfRepackLines::run($artefact, $this->renamedKeys($removedSteps, collect($recipeSteps)->reject(fn (ArtefactManufactureTask $step) => $previousByKey->has($step->stepKey()))));
+
         RawMaterialHydrateFromOrgStock::dispatchIntermediatesOf($artefact->id);
 
         JobOrderItem::where('artefact_id', $artefact->id)
@@ -124,6 +126,31 @@ class SetArtefactsRecipe extends OrgAction
         $this->jobsKeepingTheirCount = [...$this->jobsKeepingTheirCount, ...GenerateJobOrderItemTasks::make()->jobsKeepingTheirCount($artefact, $previousUnits)];
 
         $removedSteps->each(fn (ArtefactManufactureTask $removed) => DetachManufactureTaskFromArtefact::make()->handle($artefact, $removed));
+    }
+
+    /**
+     * A removed step and a new one of the same task are the same step renamed when they share the position, or when
+     * they are the only ones of that task.
+     *
+     * @param  Collection<int, ArtefactManufactureTask>  $removedSteps
+     * @param  Collection<int, ArtefactManufactureTask>  $newSteps
+     * @return array<string, string> new step key by the key it had
+     */
+    private function renamedKeys(Collection $removedSteps, Collection $newSteps): array
+    {
+        $newKeys = [];
+        foreach ($removedSteps as $removed) {
+            $removedOfTask = $removedSteps->where('manufacture_task_id', $removed->manufacture_task_id);
+            $newOfTask     = $newSteps->where('manufacture_task_id', $removed->manufacture_task_id);
+            $renamed       = $newOfTask->firstWhere('position', $removed->position)
+                ?? ($removedOfTask->count() === 1 && $newOfTask->count() === 1 ? $newOfTask->first() : null);
+
+            if ($renamed) {
+                $newKeys[$removed->stepKey()] = $renamed->stepKey();
+            }
+        }
+
+        return $newKeys;
     }
 
     private function rawMaterialsFor(Artefact $artefact, array $step): array

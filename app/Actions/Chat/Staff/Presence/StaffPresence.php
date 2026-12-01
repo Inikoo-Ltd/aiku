@@ -1,0 +1,259 @@
+<?php
+
+/*
+ * Author: Raul Perusquia <raul@inikoo.com>
+ * Created: Mon, 30 Nov 2026 19:00:00 Malaysia Time, Kuala Lumpur, Malaysia
+ * Copyright (c) 2026, Raul A Perusquia Flores
+ */
+
+namespace App\Actions\Chat\Staff\Presence;
+
+use App\Actions\Chat\Staff\Slack\ResolveSlackEmoji;
+use App\Enums\HumanResources\Employee\EmployeeStateEnum;
+use App\Enums\HumanResources\Leave\LeaveStatusEnum;
+use App\Models\HumanResources\Employee;
+use App\Models\SysAdmin\User;
+use Carbon\CarbonInterface;
+use Illuminate\Database\Query\Builder;
+use Illuminate\Support\Arr;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * Who is there now: only the current state, from the cache and the settings people chose. Nothing here is kept once
+ * it passes, so there is no history of when anybody was online (INI-476).
+ */
+class StaffPresence
+{
+    public const int ACTIVE_SECONDS = 15 * 60;
+
+    public const string UNTIL_TURNED_OFF = '2099-12-31T00:00:00+00:00';
+
+    private const int DEFINITIONS_SECONDS = 30;
+
+    public static function markActive(int $userId): void
+    {
+        rescue(fn () => Cache::put('staff-last-active:'.$userId, now()->timestamp, now()->addHours(2)), report: false);
+    }
+
+    public static function slackActiveKey(int $userId): string
+    {
+        return 'staff-slack-active:'.$userId;
+    }
+
+    public static function forget(int $groupId): void
+    {
+        Cache::forget('staff-presence:'.$groupId);
+    }
+
+    /**
+     * When the person's do not disturb ends: the focus they switched on, or the quiet hours they are in, whichever is later.
+     *
+     * @param  array<string, mixed>|null  $settings
+     */
+    public static function quietUntil(?array $settings, string $timezone): ?CarbonInterface
+    {
+        $focusUntil = Arr::get($settings, 'focus_until');
+        $focusUntil = self::moment($focusUntil);
+        $focusUntil = $focusUntil?->isFuture() ? $focusUntil : null;
+        $quietUntil = self::quietHoursEnd(Arr::get($settings, 'quiet_hours'), $timezone);
+
+        return collect([$focusUntil, $quietUntil])->filter()->sortBy(fn (CarbonInterface $until) => $until->getTimestamp())->last();
+    }
+
+    /**
+     * Settings can hold anything, and one person's must never break everybody's list: what is not a time counts as not set.
+     */
+    private static function quietHoursEnd(mixed $quietHours, string $timezone): ?CarbonInterface
+    {
+        $from = is_array($quietHours) ? Arr::get($quietHours, 'from') : null;
+        $to   = is_array($quietHours) ? Arr::get($quietHours, 'to') : null;
+        if (!self::isClock($from) || !self::isClock($to) || $from === $to) {
+            return null;
+        }
+
+        $local = now()->setTimezone($timezone);
+        foreach ([$local->copy()->subDay(), $local] as $day) {
+            $start = Carbon::parse($day->toDateString().' '.$from, $timezone);
+            $end   = Carbon::parse($day->toDateString().' '.$to, $timezone);
+            if ($to < $from) {
+                $end = Carbon::parse($day->copy()->addDay()->toDateString().' '.$to, $timezone);
+            }
+            if ($local->gte($start) && $local->lt($end)) {
+                return $end;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * @return array{emoji: string|null, text: string|null, until: string|null}|null
+     */
+    public static function liveStatus(mixed $status): ?array
+    {
+        if (!is_array($status) || (!Arr::get($status, 'text') && !Arr::get($status, 'emoji'))) {
+            return null;
+        }
+        $until = Arr::get($status, 'until');
+        if ($until && !self::moment($until)?->isFuture()) {
+            return null;
+        }
+
+        return ['emoji' => Arr::get($status, 'emoji'), 'text' => Arr::get($status, 'text'), 'until' => $until];
+    }
+
+    private static function moment(mixed $value): ?CarbonInterface
+    {
+        return is_string($value) && $value !== '' ? rescue(fn () => Carbon::parse($value), report: false) : null;
+    }
+
+    private static function isClock(mixed $value): bool
+    {
+        return is_string($value) && preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', $value) === 1;
+    }
+
+    /**
+     * What every tab and device of this person is told when it changes, and on the minute refresh.
+     *
+     * @return array{focus_until: mixed, quiet_hours: mixed, staff_status: array|null, row: array<string, mixed>}
+     */
+    public static function mine(User $user): array
+    {
+        return [
+            'focus_until'  => Arr::get($user->settings, 'focus_until'),
+            'quiet_hours'  => Arr::get($user->settings, 'quiet_hours'),
+            'staff_status' => self::liveStatus(Arr::get($user->settings, 'staff_status')),
+            'row'          => ['id' => $user->id, ...self::of($user->group_id, [$user->id])[$user->id]],
+        ];
+    }
+
+    /**
+     * The state of each person now. The definitions are shared by everybody for half a minute, and what expires in them
+     * is worked out on every read.
+     *
+     * @param  array<int, int>  $userIds
+     * @return array<int, array{last_active_at: int|null, slack_active: bool, status: array|null, quiet_until: string|null, leave_until: string|null}>
+     */
+    public static function of(int $groupId, array $userIds): array
+    {
+        if ($userIds === []) {
+            return [];
+        }
+
+        $definitions = Cache::remember('staff-presence:'.$groupId, self::DEFINITIONS_SECONDS, fn () => self::definitions($groupId));
+        $active      = Cache::many([
+            ...array_map(fn (int $id) => 'staff-last-active:'.$id, $userIds),
+            ...array_map(fn (int $id) => self::slackActiveKey($id), $userIds),
+        ]);
+
+        $presence = [];
+        foreach ($userIds as $id) {
+            $definition = $definitions[$id] ?? [];
+            $presence[$id] = [
+                'last_active_at' => $active['staff-last-active:'.$id] ?? null,
+                'slack_active'   => (bool) ($active[self::slackActiveKey($id)] ?? false),
+                'status'         => self::liveStatus($definition['status'] ?? null) ?? self::liveStatus($definition['slack_status'] ?? null),
+                'quiet_until'    => self::quietUntil($definition, $definition['timezone'] ?? config('app.timezone'))?->toIso8601String(),
+                'leave_until'    => $definition['leave_until'] ?? null,
+            ];
+        }
+
+        return $presence;
+    }
+
+    /**
+     * @return array<int, array<string, mixed>>
+     */
+    private static function definitions(int $groupId): array
+    {
+        $users       = User::where('group_id', $groupId)->where('status', true)->with('timezone')->get(['id', 'settings', 'timezone_id', 'group_id']);
+        $leaves      = self::leaves($users->pluck('id')->all());
+        $slackStatus = self::slackStatuses();
+
+        return $users->mapWithKeys(fn (User $user) => [$user->id => [
+            'status'       => Arr::get($user->settings, 'staff_status'),
+            'focus_until'  => Arr::get($user->settings, 'focus_until'),
+            'quiet_hours'  => Arr::get($user->settings, 'quiet_hours'),
+            'timezone'     => Arr::get($user->settings, 'quiet_hours') ? $user->timezone_name : null,
+            'leave_until'  => $leaves[$user->id] ?? null,
+            'slack_status' => $slackStatus[$user->id] ?? null,
+        ]])->all();
+    }
+
+    /**
+     * Only that somebody is away and until when, never the kind of leave or its reason. Half days say nothing about now, so they are left out.
+     *
+     * @param  array<int, int>  $userIds
+     * @return array<int, string> user id => last day of the leave
+     */
+    private static function leaves(array $userIds): array
+    {
+        return DB::table('leaves')
+            ->join('user_has_models', fn ($join) => $join->on('user_has_models.model_id', '=', 'leaves.employee_id')->where('user_has_models.model_type', 'Employee'))
+            ->join('employees', 'employees.id', '=', 'leaves.employee_id')
+            ->leftJoin('organisations', 'organisations.id', '=', 'leaves.organisation_id')
+            ->leftJoin('timezones', 'timezones.id', '=', 'organisations.timezone_id')
+            ->whereIn('user_has_models.user_id', $userIds)
+            ->whereIn('employees.state', [EmployeeStateEnum::WORKING->value, EmployeeStateEnum::LEAVING->value])
+            ->where('leaves.status', LeaveStatusEnum::APPROVED->value)
+            ->where('leaves.is_half_day', false)
+            ->whereNull('leaves.deleted_at')
+            ->whereRaw("(now() at time zone coalesce(timezones.name, 'UTC'))::date between leaves.start_date and leaves.end_date")
+            ->groupBy('user_has_models.user_id')
+            ->selectRaw('user_has_models.user_id, max(leaves.end_date) as leave_until')
+            ->pluck('leave_until', 'user_id')
+            ->map(fn (string $date) => substr($date, 0, 10))
+            ->all();
+    }
+
+    /**
+     * The people a Slack account stands for, under the access policy's link rule: live, not a bot, not a guest, and linked
+     * by hand or by the same email.
+     */
+    public static function linkedSlackPeople(): Builder
+    {
+        return DB::table('slack_users')
+            ->join('users', 'users.id', '=', 'slack_users.user_id')
+            ->where('users.status', true)
+            ->where('slack_users.is_bot', false)
+            ->where('slack_users.is_deleted', false)
+            ->where(fn (Builder $query) => $query->whereNotNull('slack_users.link_confirmed_at')->orWhereRaw('lower(slack_users.email) = lower(users.email)'))
+            ->whereRaw("coalesce((slack_users.data->>'is_restricted')::boolean, false) = false");
+    }
+
+    /**
+     * @return array<int, array{emoji: string|null, text: string|null, until: string|null}>
+     */
+    private static function slackStatuses(): array
+    {
+        $people = self::linkedSlackPeople()
+            ->whereRaw("(coalesce(slack_users.data->'profile'->>'status_text', '') <> '' or coalesce(slack_users.data->'profile'->>'status_emoji', '') <> '')")
+            ->orderBy('slack_users.id')
+            ->selectRaw("slack_users.user_id, slack_users.data->'profile'->>'status_text' as text, slack_users.data->'profile'->>'status_emoji' as emoji, slack_users.data->'profile'->>'status_expiration' as expires")
+            ->get();
+        $emojis = ResolveSlackEmoji::make()->many($people->pluck('emoji')->filter()->unique()->all());
+
+        return $people->mapWithKeys(fn (object $person) => [$person->user_id => [
+            'emoji' => $emojis[$person->emoji]['unicode'] ?? '💬',
+            'text'  => html_entity_decode((string) $person->text) ?: null,
+            'until' => (int) $person->expires ? Carbon::createFromTimestamp((int) $person->expires)->toIso8601String() : null,
+        ]])->all();
+    }
+
+    /**
+     * Whether the person is outside their working hours now; null when neither they nor their organisation has a schedule. A day the schedule leaves out is a day off.
+     */
+    public static function isOutsideWorkingHours(User $user): ?bool
+    {
+        $shifts = $user->employees()
+            ->whereIn('employees.state', [EmployeeStateEnum::WORKING->value, EmployeeStateEnum::LEAVING->value])
+            ->get()
+            ->map(fn (Employee $employee) => [$employee, $employee->getEffectiveWorkSchedule()])
+            ->filter(fn (array $work) => $work[1]?->days->isNotEmpty())
+            ->map(fn (array $work) => $work[0]->shiftWindowOn(now(), $work[1]) ?? []);
+
+        return $shifts->isEmpty() ? null : !$shifts->contains(fn (array $shift) => $shift !== [] && now()->between($shift[0], $shift[1]));
+    }
+}

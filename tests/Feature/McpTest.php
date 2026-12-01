@@ -609,6 +609,24 @@ describe('the sql query tool', function () {
         ])->assertOk()->assertDontSee('org-stock-discontinue-preview-tool');
     });
 
+    test('master product answers point an enrolled user to the product family tool', function () {
+        $this->user->update(['can_use_mcp_sql' => true, 'can_use_mcp_web' => true, 'can_use_mcp_discontinue' => false]);
+
+        AikuServer::actingAs($this->user)->tool(SqlQueryTool::class, [
+            'sql' => 'select count(*) as total from master_assets',
+        ])->assertOk()->assertSee('product-family-tool')->assertDontSee('org-stock-discontinue-preview-tool');
+
+        AikuServer::actingAs($this->user)->tool(DescribeTablesTool::class, [
+            'tables' => ['master_assets'],
+        ])->assertOk()->assertSee('product-family-tool');
+
+        $this->user->update(['can_use_mcp_web' => false]);
+
+        AikuServer::actingAs($this->user)->tool(SqlQueryTool::class, [
+            'sql' => 'select count(*) as total from master_assets',
+        ])->assertOk()->assertDontSee('product-family-tool');
+    });
+
     test('unknown database is rejected', function () {
         $this->user->update(['can_use_mcp_sql' => true]);
 
@@ -2357,6 +2375,16 @@ describe('competitor match review tool', function () {
         AikuServer::actingAs($this->user)->tool(CompetitorMatchReviewTool::class, ['match_id' => $unclear->id, 'decision' => 'cannot_tell', 'note' => 'The listing gives no pack size.'])->assertOk();
         AikuServer::actingAs($this->user)->tool(CompetitorMatchReviewTool::class, ['match_id' => $unclear->id, 'decision' => 'same_item', 'note' => 'No units.'])->assertHasErrors();
 
+        AikuServer::actingAs($this->user)->tool(CompetitorMatchReviewTool::class, ['finish' => true])->assertHasErrors();
+        AikuServer::actingAs($this->user)->tool(CompetitorMatchReviewTool::class, [...$finish = ['finish' => true, 'account' => 'artha@', 'verdicts' => 3, 'started_at' => now()->subMinutes(9)->toIso8601String(), 'tokens' => [['by' => 'main', 'model' => 'claude-opus-5-5', 'transcripts' => 1, 'input' => 1, 'cache_write_5m' => 2, 'cache_write_1h' => 3, 'cache_read' => 4, 'output' => 5]]]])->assertOk()->assertDontSee('"matches"');
+        AikuServer::actingAs($this->user)->tool(CompetitorMatchReviewTool::class, $finish)->assertOk();
+        $checkRun = App\Models\Chat\ChatAiRun::where('kind', 'competitor_matches')->sole();
+        expect($checkRun->counts)->toEqual(['checked' => ['match' => 3]])
+            ->and($checkRun->account)->toBe('artha@')
+            ->and($checkRun->found_nothing)->toBeFalse()
+            ->and($checkRun->tokens[0]['cache_write_1h'])->toBe(3);
+        $checkRun->delete();
+
         expect($other->refresh()->status)->toBe(\App\Enums\Masters\Competitor\MasterAssetCompetitorProductStatusEnum::REJECTED)
             ->and($other->is_same_item)->toBeFalse()
             ->and($other->reviewed_by_user_id)->toBeNull()
@@ -2418,6 +2446,44 @@ describe('competitor match review tool', function () {
         $byHand->competitorProduct->competitor->update(['prices_by_hand' => true]);
         expect(($this->queued)()->pluck('match_id')->all())->toContain($byHand->id);
         \App\Actions\Masters\Competitor\ReadCompetitorListings::assertNotPushed();
+
+        AikuServer::actingAs($this->user)->tool(CompetitorMatchReviewTool::class, ['match_id' => $byHand->id, 'decision' => 'cannot_tell', 'note' => 'Nothing recorded on the pack.'])->assertOk();
+        expect(($this->queued)()->pluck('match_id')->all())->not->toContain($byHand->id);
+    });
+
+    test('the routine has work while a match it checks waits, and one without a page to read does not come back', function () {
+        Illuminate\Support\Facades\Queue::fake();
+        $hasWork = fn () => App\Actions\Chat\ClaudeRoutine\HasClaudeRoutineWork::run($this->group, App\Enums\CRM\Livechat\ClaudeRoutineJobEnum::COMPETITOR_MATCHES);
+        Illuminate\Support\Facades\DB::beginTransaction();
+        $this->beforeApplicationDestroyed(fn () => Illuminate\Support\Facades\DB::transactionLevel() && Illuminate\Support\Facades\DB::rollBack());
+        Illuminate\Support\Facades\DB::table('master_asset_competitor_products')->update(['checked_at' => now()->addYear(), 'units_verified' => true]);
+        expect($hasWork())->toBeFalse();
+
+        $similar = ($this->newMatch)(7.8, ['status' => \App\Enums\Masters\Competitor\MasterAssetCompetitorProductStatusEnum::SUGGESTED, 'is_same_item' => false]);
+        expect($hasWork())->toBeFalse()
+            ->and(($this->queued)()->firstWhere('match_id', $similar->id)['stage'])->toBe(4);
+
+        $noLink = ($this->newMatch)(7.8, ['status' => \App\Enums\Masters\Competitor\MasterAssetCompetitorProductStatusEnum::SUGGESTED]);
+        $noLink->competitorProduct->update(['url' => null, 'page_text' => null, 'page_read_at' => null]);
+        expect($hasWork())->toBeTrue()
+            ->and(($this->queued)()->pluck('match_id')->all())->toContain($noLink->id);
+
+        AikuServer::actingAs($this->user)->tool(CompetitorMatchReviewTool::class, ['match_id' => $noLink->id, 'decision' => 'cannot_tell', 'note' => 'No page and no pack size.'])->assertOk();
+        expect($hasWork())->toBeFalse()
+            ->and(($this->queued)()->pluck('match_id')->all())->not->toContain($noLink->id);
+
+        $noLink->competitorProduct->update(['url' => 'https://rival.example.com/p/found']);
+        expect($hasWork())->toBeTrue();
+        ($this->queued)();
+        \App\Actions\Masters\Competitor\ReadCompetitorListings::assertPushed(fn ($action, array $arguments) => in_array($noLink->competitor_product_id, $arguments[1]));
+
+        $noLink->competitorProduct->update(['page_read_at' => now()->addMinute()]);
+        expect($hasWork())->toBeTrue()
+            ->and(($this->queued)()->pluck('match_id')->all())->toContain($noLink->id);
+
+        Illuminate\Support\Facades\DB::table('master_assets')->where('id', $this->matchMasterAsset->id)->update(['deleted_at' => now()]);
+        expect($hasWork())->toBeFalse()
+            ->and(($this->queued)())->toBeEmpty();
     });
 
     test('units a person typed are kept: the match is neither rejected nor recounted, and it says so in the queue', function () {
@@ -2862,7 +2928,7 @@ describe('sql tiers', function () {
         $login = 'mcp_unrestricted_'.uniqid();
         config()->set('mcp.sql_read_only_user', $login);
         DB::statement("CREATE ROLE $login NOLOGIN");
-        DB::statement("GRANT SELECT ON staff_messages, slack_messages, shops TO $login");
+        DB::statement("GRANT SELECT ON staff_messages, slack_messages, shops, claude_routines TO $login");
 
         try {
             SyncMcpSqlRoles::run();
@@ -2873,6 +2939,8 @@ describe('sql tiers', function () {
                 ->and($can('slack_messages', 'text'))->toBeFalse()
                 ->and($can('slack_messages', 'data'))->toBeFalse()
                 ->and($can('slack_messages', 'sent_at'))->toBeTrue()
+                ->and($can('claude_routines', 'api_key'))->toBeFalse()
+                ->and($can('claude_routines', 'last_error'))->toBeTrue()
                 ->and($can('shops', 'name'))->toBeTrue();
         } finally {
             DB::statement("DROP OWNED BY $login");
@@ -3855,12 +3923,99 @@ describe('customer service tools', function () {
             ->and($listed(['whatsapp']))->toContain($whatsapp->ulid)->not->toContain($this->chat->ulid)
             ->and($listed(['email']))->not->toContain($this->chat->ulid)->not->toContain($whatsapp->ulid);
 
+        $hasWork = fn (App\Enums\CRM\Livechat\ClaudeRoutineJobEnum $job) => App\Actions\Chat\ClaudeRoutine\HasClaudeRoutineWork::run($this->organisation->group, $job);
+        $onlyChat = fn (string $ulid) => [
+            App\Models\Chat\ChatSession::where('ulid', '!=', $ulid)->update(['is_rubbish' => true]),
+            App\Models\Chat\MetaChatSession::where('ulid', '!=', $ulid)->update(['is_spam' => true]),
+        ];
+        Illuminate\Support\Facades\DB::beginTransaction();
+        $onlyChat($whatsapp->ulid);
+        expect($hasWork(App\Enums\CRM\Livechat\ClaudeRoutineJobEnum::CHAT_FAST))->toBeTrue()
+            ->and($hasWork(App\Enums\CRM\Livechat\ClaudeRoutineJobEnum::NORMAL))->toBeTrue();
+        $whatsapp->update(['last_visitor_message_at' => now()->subMinutes(11)]);
+        expect($hasWork(App\Enums\CRM\Livechat\ClaudeRoutineJobEnum::CHAT_FAST))->toBeFalse()
+            ->and($hasWork(App\Enums\CRM\Livechat\ClaudeRoutineJobEnum::NORMAL))->toBeTrue();
+        $claiming = App\Models\Chat\ChatAiRun::factory()->create(['group_id' => $this->organisation->group_id, 'started_at' => now(), 'finished_at' => null, 'last_activity_at' => now()]);
+        $whatsapp->update(['ai_claim_run_id' => $claiming->id, 'ai_claimed_at' => now()]);
+        expect($hasWork(App\Enums\CRM\Livechat\ClaudeRoutineJobEnum::NORMAL))->toBeFalse();
+        Illuminate\Support\Facades\DB::rollBack();
+
+        Illuminate\Support\Facades\DB::beginTransaction();
+        $onlyChat($this->chat->ulid);
+        expect($hasWork(App\Enums\CRM\Livechat\ClaudeRoutineJobEnum::CHAT_FAST))->toBeTrue();
+        $this->shop->update(['send_chat_ai_suggestions' => false]);
+        expect($hasWork(App\Enums\CRM\Livechat\ClaudeRoutineJobEnum::CHAT_FAST))->toBeFalse()
+            ->and($hasWork(App\Enums\CRM\Livechat\ClaudeRoutineJobEnum::NORMAL))->toBeFalse();
+        Illuminate\Support\Facades\DB::rollBack();
+        $this->shop->refresh();
+        $whatsapp->refresh();
+
         ($this->csTool)(App\Mcp\Tools\CustomerServiceChatWriteTool::class, ['action' => 'start_run', 'run_kind' => 'chat', 'account' => 'louis@'])->assertOk();
         $run = App\Models\Chat\ChatAiRun::latest('id')->firstOrFail();
         expect($run->kind)->toBe(App\Enums\CRM\Livechat\ChatAiRunKindEnum::CHAT);
 
-        ($this->csTool)(App\Mcp\Tools\CustomerServiceChatWriteTool::class, ['action' => 'finish_run', 'run_id' => $run->id])->assertOk();
+        $tokens = ['by' => 'workers', 'model' => 'claude-opus-5-5', 'transcripts' => 2, 'input' => 10, 'cache_write_5m' => 20, 'cache_write_1h' => 0, 'cache_read' => 30, 'output' => 40];
+        $write  = fn (array $data) => ($this->csTool)(App\Mcp\Tools\CustomerServiceChatWriteTool::class, $data);
+        foreach ([[], 'none', ['a'], [[...$tokens, 'output' => -1]], [[...$tokens, 'model' => null]], [Illuminate\Support\Arr::except($tokens, 'output')]] as $wrong) {
+            $run->update(['finished_at' => null]);
+            $write(['action' => 'finish_run', 'run_id' => $run->id, 'tokens' => $wrong])->assertOk()->assertSee('"tokens_saved":false');
+            expect($run->refresh()->finished_at)->not->toBeNull()
+                ->and($run->tokens)->toBeNull();
+        }
+        $write(['action' => 'finish_run', 'run_id' => $run->id, 'tokens' => [[...$tokens, 'note' => 'left out']]])->assertOk();
+        expect($run->refresh()->tokens)->toEqual([$tokens])
+            ->and($run->found_nothing)->toBeFalse();
+        $write(['action' => 'finish_run', 'run_id' => $run->id])->assertOk();
+        expect($run->refresh()->tokens)->toEqual([$tokens]);
+
+        $write(['action' => 'start_run', 'run_kind' => 'chat', 'account' => 'louis@', 'found_nothing' => true, 'tokens' => [$tokens]])->assertOk()->assertSee('do not call finish_run');
+        $empty = App\Models\Chat\ChatAiRun::latest('id')->firstOrFail();
+        expect($empty->found_nothing)->toBeTrue()
+            ->and($empty->finished_at)->not->toBeNull()
+            ->and($empty->tokens)->toEqual([$tokens]);
+        $write(['action' => 'start_run', 'run_kind' => 'competitor_matches'])->assertHasErrors();
         $whatsapp->delete();
+    });
+
+    test('on Monday mornings a normal run claims at most its share of the chats and leaves the rest for the next one', function () {
+        $claim = fn (App\Models\Chat\ChatAiRun $run, array $chatIds) => json_decode((string) app(App\Mcp\Tools\CustomerServiceChatWriteTool::class)->handle(new Laravel\Mcp\Request(['action' => 'claim_chats', 'run_id' => $run->id, 'chat_ids' => $chatIds]))->content(), true);
+        $run   = fn (string $kind) => App\Models\Chat\ChatAiRun::factory()->create(['group_id' => $this->organisation->group_id, 'kind' => $kind, 'started_at' => now(), 'last_activity_at' => now(), 'finished_at' => null]);
+        $max   = App\Models\Chat\ChatAiRun::MONDAY_MAX_CHATS;
+        Illuminate\Support\Facades\Auth::setUser($this->user);
+
+        Illuminate\Support\Carbon::setTestNow('2026-12-07 02:10:00');
+        $whatsapp = collect(range(1, $max + 1))->map(fn () => mcpTestWhatsappChat($this->shop, $this->csCustomer, 'Hello', now()->subMinutes(5)));
+        $ids      = [...$whatsapp->pluck('ulid')->all(), $this->chat->ulid];
+
+        $first = $run('hourly');
+        $done  = $claim($first, array_slice($ids, 0, $max - 1));
+        expect($done['work_these'])->toHaveCount($max - 1)
+            ->and($done)->not->toHaveKey('left_for_other_runs');
+
+        $done = $claim($first, $ids);
+        expect($done['work_these'])->toEqualCanonicalizing(array_slice($ids, 0, $max))
+            ->and($done['left_for_other_runs'])->toBe(array_slice($ids, $max))
+            ->and($done['held_by_other_runs'])->toBe([])
+            ->and($done['next_step'])->toContain('finish_run')
+            ->and($this->chat->refresh()->ai_claim_run_id)->toBeNull();
+
+        $done = $claim($run('early_sweep'), $ids);
+        expect($done['work_these'])->toEqualCanonicalizing(array_slice($ids, $max))
+            ->and($done['held_by_other_runs'])->toHaveCount($max);
+
+        $first->update(['finished_at' => now()]);
+        expect((string) app(App\Mcp\Tools\CustomerServiceChatWriteTool::class)->handle(new Laravel\Mcp\Request(['action' => 'claim_chats', 'run_id' => $first->id, 'chat_ids' => $ids]))->content())->toContain('This run has finished');
+
+        expect($run('chat')->maxChats())->toBeNull()
+            ->and($run('manual')->maxChats())->toBeNull();
+        Illuminate\Support\Carbon::setTestNow('2026-12-07 08:00:00');
+        expect($run('hourly')->maxChats())->toBeNull();
+        Illuminate\Support\Carbon::setTestNow('2026-12-08 05:00:00');
+        expect($run('hourly')->maxChats())->toBeNull();
+
+        Illuminate\Support\Carbon::setTestNow();
+        $whatsapp->each->delete();
+        $this->chat->update(['ai_claim_run_id' => null, 'ai_claimed_at' => null]);
     });
 
     test('the WhatsApp after-hours routine sends only where aiku allows it: shop switched on, closed, customer waiting, no staff for 7 days, twice a wait, and a chat it leaves is no longer listed', function () {
@@ -3877,7 +4032,10 @@ describe('customer service tools', function () {
         $listed   = function () use ($whatsapp) {
             Illuminate\Support\Facades\Auth::setUser($this->user);
 
-            return collect(json_decode((string) app(App\Mcp\Tools\CustomerServiceInboxTool::class)->handle(new Laravel\Mcp\Request(['after_hours_only' => true]))->content(), true)['waiting'] ?? [])->firstWhere('chat_id', $whatsapp->ulid);
+            $found = collect(json_decode((string) app(App\Mcp\Tools\CustomerServiceInboxTool::class)->handle(new Laravel\Mcp\Request(['after_hours_only' => true]))->content(), true)['waiting'] ?? [])->firstWhere('chat_id', $whatsapp->ulid);
+            expect(App\Actions\Chat\ClaudeRoutine\HasClaudeRoutineWork::run($this->organisation->group, App\Enums\CRM\Livechat\ClaudeRoutineJobEnum::WHATSAPP_AFTER_HOURS))->toBe($found !== null);
+
+            return $found;
         };
         $send = fn (array $arguments = []) => AikuServer::actingAs($this->user)->tool(App\Mcp\Tools\CustomerServiceChatWriteTool::class, ['chat_id' => $whatsapp->ulid, 'action' => 'send_after_hours', 'message' => 'Yes, we deliver to Malta.', ...$arguments]);
         $write = function (string $text) use ($whatsapp) {
@@ -3886,7 +4044,7 @@ describe('customer service tools', function () {
             $whatsapp->update(['last_visitor_message_at' => now()]);
         };
 
-        ($this->csTool)(App\Mcp\Tools\CustomerServiceChatWriteTool::class, ['action' => 'start_run', 'run_kind' => 'chat', 'account' => 'raul@'])->assertOk();
+        ($this->csTool)(App\Mcp\Tools\CustomerServiceChatWriteTool::class, ['action' => 'start_run', 'run_kind' => 'whatsapp_after_hours', 'account' => 'raul@'])->assertOk();
         $run = App\Models\Chat\ChatAiRun::latest('id')->firstOrFail();
 
         expect($listed())->toBeNull();
@@ -3926,6 +4084,9 @@ describe('customer service tools', function () {
         ($this->csTool)(App\Mcp\Tools\CustomerServiceChatWriteTool::class, ['action' => 'send_after_hours', 'run_id' => $run->id, 'message' => 'Hi'])->assertSee('only for WhatsApp chats');
 
         ($this->csTool)(App\Mcp\Tools\CustomerServiceChatWriteTool::class, ['action' => 'finish_run', 'run_id' => $run->id])->assertOk();
+        expect($run->refresh()->kind)->toBe(App\Enums\CRM\Livechat\ChatAiRunKindEnum::WHATSAPP_AFTER_HOURS)
+            ->and($run->counts)->toEqual(['answered_after_hours' => ['whatsapp' => 2], 'left_after_hours' => ['whatsapp' => 1]])
+            ->and($whatsapp->aiOutcomes()->exists())->toBeFalse();
         $whatsapp->messages()->forceDelete();
         $whatsapp->forceDelete();
         $this->shop->update(['type' => $shopType, 'settings' => $settings]);
@@ -4999,6 +5160,63 @@ describe('changing info websites through the assistant', function () {
         $add(['image_url' => 'https://93.184.215.14/notes.txt'])->assertHasErrors(['Only JPG, PNG and WebP images can be added. Nothing was stored.']);
         $add(['image_url' => 'https://127.0.0.1/hero.png'])->assertHasErrors();
         $add(['image_url' => 'http://93.184.215.14/hero.png'])->assertHasErrors();
+    });
+
+    it('sets the share image of link previews, replacing old tags in pages and shared parts', function () {
+        $picture = imagecreatetruecolor(2000, 1000);
+        imagesavealpha($picture, true);
+        imagefill($picture, 0, 0, imagecolorallocatealpha($picture, 0, 0, 0, 127));
+        ob_start();
+        imagepng($picture);
+        Illuminate\Support\Facades\Http::fake(['https://93.184.215.14/share.png' => Illuminate\Support\Facades\Http::response(ob_get_clean())]);
+
+        $image = infoWebsiteToolJson(AikuServer::actingAs($this->user)->tool(App\Mcp\Tools\InfoWebsiteImageTool::class, [
+            'website'     => $this->staticWebsite->domain,
+            'image'       => ['download_url' => 'https://93.184.215.14/share.png', 'file_id' => 'file_1', 'file_name' => 'Spell Incense.png'],
+            'for_sharing' => true,
+        ]));
+        $stored = imagecreatefromstring(App\Models\Web\StaticWebsite::assetDisk()->get($this->staticWebsite->assetStoragePath($image['name'])));
+        expect($image['src'])->toMatch('#^/_assets/spell-incense-[0-9a-f]{12}-share\.jpg$#')
+            ->and([$image['width'], $image['height']])->toBe([1200, 600])
+            ->and(imagecolorat($stored, 600, 300) & 0xFF)->toBeGreaterThan(250);
+
+        $oldTags = '<meta property="og:image" content="https://old.test/old.webp"><meta property="og:image:width" content="2000"><meta name="twitter:image" content="https://old.test/old.webp">';
+        $this->staticWebsite->components()->create(['code' => 'styles', 'html' => $oldTags.'<style>a{}</style>']);
+        foreach ($this->staticWebsite->webpages as $webpage) {
+            $webpage->update(['html' => str_replace('</head>', '<!--aiku:component:styles--></head>', $webpage->html)]);
+        }
+        $seo = fn (string $path) => App\Actions\Web\StaticWebsite\GetStaticWebpageSeo::run($this->staticWebsite->webpages()->where('path', $path)->first())['share_image'];
+        expect($seo('/')['url'])->toBe('https://old.test/old.webp');
+
+        $preview = fn (array $arguments) => AikuServer::actingAs($this->user)->tool(App\Mcp\Tools\InfoWebsitePreviewTool::class, array_merge([
+            'website' => $this->staticWebsite->domain, 'operation' => 'set_share_image', 'share_image' => $image['src'], 'share_image_alt' => 'Spell "Incense"',
+        ], $arguments));
+        $save = fn (array $change) => AikuServer::actingAs($this->user)->tool(App\Mcp\Tools\InfoWebsiteWriteTool::class, ['change_id' => $change['change_id'], 'request_text' => 'yes, use it'])->assertOk();
+
+        $preview(['share_image' => '/_assets/missing.jpg'])->assertHasErrors();
+        $preview(['share_image' => 'https://elsewhere.test/a.jpg'])->assertHasErrors();
+        $this->staticWebsite->webpages()->create(['path' => '/empty', 'title' => 'Empty']);
+        $preview(['pages' => ['/empty']])->assertHasErrors();
+
+        $url    = 'https://www.'.$this->staticWebsite->domain.$image['src'];
+        $change = infoWebsiteToolJson($preview(['pages' => ['/about']]));
+        expect($change['edits'][0])->toMatchArray(['before' => 'https://old.test/old.webp', 'after' => $url])
+            ->and($change['warnings'])->toHaveCount(1)
+            ->and($seo('/about')['url'])->toBe('https://old.test/old.webp');
+        $save($change);
+        expect($seo('/about'))->toBe(['url' => $url, 'alt' => 'Spell "Incense"'])
+            ->and($seo('/')['url'])->toBe('https://old.test/old.webp')
+            ->and($this->staticWebsite->components()->where('code', 'styles')->value('html'))->toBe('<style>a{}</style>');
+
+        $this->staticWebsite->webpages()->createMany(collect(range(1, 15))->map(fn (int $number) => [
+            'path' => "/journal/a-long-page-address-number-$number", 'title' => "Journal $number", 'html' => $this->staticWebsite->webpages()->where('path', '/')->value('html'),
+        ])->all());
+        $this->staticWebsite->webpages()->where('path', '/empty')->first()->delete();
+        $save(infoWebsiteToolJson($preview([])));
+        $home = $this->staticWebsite->webpages()->where('path', '/')->value('html');
+        expect($seo('/')['url'])->toBe($url)
+            ->and($home)->not->toContain('old.test')
+            ->and(substr_count($home, 'property="og:image"'))->toBe(1);
     });
 });
 

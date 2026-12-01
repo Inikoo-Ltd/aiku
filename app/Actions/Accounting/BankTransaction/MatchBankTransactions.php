@@ -30,6 +30,8 @@ use App\Models\Accounting\Payment;
 use App\Models\Helpers\Currency;
 use App\Models\Ordering\Order;
 use Illuminate\Console\Command;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Relations\MorphToMany;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -69,18 +71,15 @@ class MatchBankTransactions
             ->chunkById(500, function ($bankTransactions) use (&$counts) {
                 foreach ($bankTransactions as $bankTransaction) {
                     try {
-                        [$state, $order, $matchData] = $this->decide($bankTransaction);
+                        $decision = $this->decide($bankTransaction);
+                        $state    = isset($decision[2]['hand_payment_ids'])
+                            ? DB::transaction(fn () => $this->saveDecision($bankTransaction, $this->decideUnderCustomerLock($bankTransaction, $decision)))
+                            : $this->saveDecision($bankTransaction, $decision);
                     } catch (Throwable $exception) {
                         Sentry::captureException($exception);
-                        [$state, $order, $matchData] = [BankTransactionMatchStateEnum::REVIEW, null, ['reason' => 'error while matching: '.mb_substr($exception->getMessage(), 0, 200)]];
+                        $state = $this->saveDecision($bankTransaction, [BankTransactionMatchStateEnum::REVIEW, null, ['reason' => 'error while matching: '.mb_substr($exception->getMessage(), 0, 200)]]);
                     }
 
-                    $bankTransaction->update([
-                        'match_state' => $state,
-                        'order_id'    => $order?->id,
-                        'match_data'  => $matchData,
-                        'matched_at'  => now(),
-                    ]);
                     if ($state === BankTransactionMatchStateEnum::PAID_BY_MARKETPLACE) {
                         $this->refreshMarketplaceOrders($bankTransaction->settledOrderIds());
                     }
@@ -103,6 +102,40 @@ class MatchBankTransactions
     }
 
     /**
+     * @param array{0: BankTransactionMatchStateEnum, 1: Order|null, 2: array<string, mixed>} $decision
+     */
+    private function saveDecision(BankTransaction $bankTransaction, array $decision): BankTransactionMatchStateEnum
+    {
+        [$state, $order, $matchData] = $decision;
+        $bankTransaction->update([
+            'match_state' => $state,
+            'order_id'    => $order?->id,
+            'match_data'  => $matchData,
+            'matched_at'  => now(),
+        ]);
+
+        return $state;
+    }
+
+    /**
+     * A decision that takes payments recorded by hand is taken again under their customer's lock, which staff marking a
+     * line already paid take too, so two lines never take the same payment at once.
+     *
+     * @param array{0: BankTransactionMatchStateEnum, 1: Order|null, 2: array<string, mixed>} $decision
+     *
+     * @return array{0: BankTransactionMatchStateEnum, 1: Order|null, 2: array<string, mixed>}
+     */
+    private function decideUnderCustomerLock(BankTransaction $bankTransaction, array $decision): array
+    {
+        if (!isset($decision[2]['hand_payment_ids'])) {
+            return $decision;
+        }
+        Customer::lockForUpdate()->findOrFail($decision[2]['customer_id']);
+
+        return $this->decide($bankTransaction);
+    }
+
+    /**
      * A line waiting in review leaves the queue only when staff have since recorded, by hand, bank payments of this
      * amount on the orders it names. An order settled by other money (a card, the customer's balance) leaves the line
      * where it is. A review line only ever becomes already paid here, never matched: a person may have pulled it back
@@ -117,7 +150,7 @@ class MatchBankTransactions
                     return false;
                 }
 
-                [$state, $order, $matchData] = $this->decide($bankTransaction);
+                [$state, $order, $matchData] = $this->decideUnderCustomerLock($bankTransaction, $this->decide($bankTransaction));
                 if ($state !== BankTransactionMatchStateEnum::ALREADY_PAID) {
                     return false;
                 }
@@ -325,7 +358,9 @@ class MatchBankTransactions
      * named first and then the oldest. A line explained by bank payments staff recorded by hand is already paid; other
      * hand payments around its date send it to review. A
      * customer whose invoices do not reflect what they paid (a bank payment on no invoice, an invoice paid twice) goes
-     * to review, so the money is not spent on an invoice already paid.
+     * to review, so the money is not spent on an invoice already paid. Banks cut the payer's name ("ITM POWER UK
+     * LIMIT"): a name that is only the start of one customer's is already paid or goes to review, never matched, so
+     * auto-pay never moves money on part of a name.
      *
      * @param list<string> $tokens
      *
@@ -344,6 +379,10 @@ class MatchBankTransactions
         $customerIds = $invoices->isNotEmpty()
             ? $invoices->pluck('customer_id')->unique()->values()->all()
             : $this->fulfilmentCustomerIds($bankTransaction->organisation_id)[$this->payerKey($bankTransaction->counterparty_name)] ?? [];
+        $cutNameCustomerId = $customerIds ? null : $this->customerIdOfCutName($bankTransaction);
+        if ($cutNameCustomerId) {
+            $customerIds = [$cutNameCustomerId];
+        }
 
         if (!$customerIds) {
             return [BankTransactionMatchStateEnum::UNMATCHED, null, $tokens ? ['reason' => 'order number not found', 'tokens' => $tokens] : ['reason' => 'no order number in the reference']];
@@ -351,13 +390,16 @@ class MatchBankTransactions
         if (count($customerIds) > 1) {
             return [BankTransactionMatchStateEnum::REVIEW, null, ['reason' => 'several fulfilment customers', 'customer_ids' => $customerIds, 'invoice_ids' => $invoiceIds]];
         }
-        if (!$invoiceIds && $this->payerIsCustomerOfAnotherShop($bankTransaction, $fulfilmentShops)) {
+        if (!$invoiceIds && !$cutNameCustomerId && $this->payerIsCustomerOfAnotherShop($bankTransaction, $fulfilmentShops)) {
             return [BankTransactionMatchStateEnum::REVIEW, null, ['reason' => 'the payer is also a customer of another shop', 'customer_id' => $customerIds[0], 'invoice_ids' => []]];
         }
 
         $customer  = Customer::findOrFail($customerIds[0]);
         $received  = round((float)$bankTransaction->amount, 2);
         $matchData = ['customer_id' => $customer->id, 'invoice_ids' => $invoiceIds, 'matched_by' => $invoiceIds ? 'invoice named' : 'payer', 'received' => $received];
+        if ($cutNameCustomerId) {
+            $matchData = array_merge($matchData, ['matched_by' => 'start of the payer name', 'customer_name' => $customer->company_name ?: $customer->name]);
+        }
 
         if ($this->releasedFromLine($bankTransaction, $customer)) {
             return [BankTransactionMatchStateEnum::REVIEW, null, array_merge($matchData, ['reason' => 'a payment from this line was cancelled'])];
@@ -368,14 +410,23 @@ class MatchBankTransactions
                 ->whereHas('paymentAccount', fn ($query) => $query->where('type', PaymentAccountTypeEnum::BANK))
                 ->pluck('id')
                 ->all();
+            if (Payment::whereIn('id', $handPaymentIds)->whereIn('id', $this->paymentsOfOtherAlreadyPaidLines($bankTransaction))->exists()
+                || Invoice::whereIn('id', $invoiceIds)->whereIn('id', $this->invoicesOfOlderAlreadyPaidLines($bankTransaction))->exists()) {
+                return [BankTransactionMatchStateEnum::REVIEW, null, array_merge($matchData, ['reason' => 'another bank line already accounts for the payment on the invoices named'])];
+            }
 
             return [BankTransactionMatchStateEnum::ALREADY_PAID, null, array_merge($matchData, ['reason' => 'the invoices named carry bank payments of this amount', 'hand_payment_ids' => $handPaymentIds])];
         }
         $handPayments = $this->unclaimedHandPayments($bankTransaction, $customer);
         if ($handPayments->isNotEmpty()) {
-            $tolerance = max(0.01, $this->feeTolerance($received, $bankTransaction));
-            $single    = $handPayments->first(fn (Payment $payment) => abs((float)$payment->amount - $received) <= $tolerance);
-            $explained = $single ? collect([$single]) : (abs((float)$handPayments->sum('amount') - $received) <= $tolerance ? $handPayments : null);
+            $tolerance = $cutNameCustomerId ? 0.01 : max(0.01, $this->feeTolerance($received, $bankTransaction));
+            $matches   = fn (float $amount) => abs(round($amount - $received, 2)) <= $tolerance;
+            $free      = Payment::whereIn('id', $handPayments->pluck('id'))
+                ->whereDoesntHave('invoices', fn ($query) => $query->whereIn('invoices.id', $this->invoicesOfOlderAlreadyPaidLines($bankTransaction)))
+                ->orderBy('date')
+                ->get(['id', 'amount']);
+            $single    = $free->first(fn (Payment $payment) => $matches((float)$payment->amount));
+            $explained = $single ? collect([$single]) : ($free->isNotEmpty() && $matches((float)$free->sum('amount')) ? $free : null);
 
             return $explained
                 ? [BankTransactionMatchStateEnum::ALREADY_PAID, null, array_merge($matchData, ['reason' => 'bank payments of this amount were recorded by hand for this customer', 'hand_payment_ids' => $explained->pluck('id')->all()])]
@@ -393,6 +444,9 @@ class MatchBankTransactions
         $owed = round(array_sum(array_column($this->fulfilmentOpenInvoices($customer), 'owed')), 2);
         if ($owed <= 0.01) {
             return [BankTransactionMatchStateEnum::REVIEW, null, array_merge($matchData, ['reason' => 'the customer owes nothing', 'owed' => 0])];
+        }
+        if ($cutNameCustomerId) {
+            return [BankTransactionMatchStateEnum::REVIEW, null, array_merge($matchData, ['reason' => 'check the customer before placing this payment', 'owed' => $owed])];
         }
 
         return [BankTransactionMatchStateEnum::MATCHED, null, array_merge($matchData, ['owed' => $owed, 'difference' => round($received - $owed, 2)])];
@@ -475,20 +529,61 @@ class MatchBankTransactions
     private function unclaimedHandPayments(BankTransaction $bankTransaction, Customer $customer): Collection
     {
         return Payment::where('customer_id', $customer->id)
-            ->where('currency_id', $bankTransaction->currency_id)
-            ->where('status', PaymentStatusEnum::SUCCESS)
-            ->whereNot('state', PaymentStateEnum::CANCELLED)
-            ->where('amount', '>', 0)
-            ->whereHas('paymentAccount', fn ($query) => $query->where('type', PaymentAccountTypeEnum::BANK))
+            ->where(fn ($query) => $this->onlyUnclaimedHandPayments($query, $bankTransaction))
             ->whereBetween('date', [$bankTransaction->booked_at->copy()->subDays(3), $bankTransaction->booked_at->copy()->addDays(30)])
-            ->whereNull('data->bank_transaction_id')
-            ->whereNotIn('id', BankTransaction::whereNotNull('payment_id')->select('payment_id'))
-            ->whereNotIn('id', BankTransaction::where('id', '!=', $bankTransaction->id)
-                ->where('match_state', BankTransactionMatchStateEnum::ALREADY_PAID)
-                ->whereNotNull('match_data->hand_payment_ids')
-                ->selectRaw("jsonb_array_elements_text(match_data->'hand_payment_ids')::bigint"))
             ->orderBy('date')
             ->get(['id', 'amount']);
+    }
+
+    private function onlyUnclaimedHandPayments(Builder|MorphToMany $query, BankTransaction $bankTransaction): void
+    {
+        $query->where('payments.currency_id', $bankTransaction->currency_id)
+            ->where('payments.status', PaymentStatusEnum::SUCCESS)
+            ->whereNot('payments.state', PaymentStateEnum::CANCELLED)
+            ->where('payments.amount', '>', 0)
+            ->whereHas('paymentAccount', fn ($query) => $query->where('type', PaymentAccountTypeEnum::BANK))
+            ->whereNull('payments.data->bank_transaction_id')
+            ->whereNotIn('payments.id', BankTransaction::whereNotNull('payment_id')->select('payment_id'))
+            ->whereNotIn('payments.id', $this->paymentsOfOtherAlreadyPaidLines($bankTransaction));
+    }
+
+    private function paymentsOfOtherAlreadyPaidLines(BankTransaction $bankTransaction): Builder
+    {
+        return BankTransaction::where('id', '!=', $bankTransaction->id)
+            ->where('match_state', BankTransactionMatchStateEnum::ALREADY_PAID)
+            ->whereNotNull('match_data->hand_payment_ids')
+            ->selectRaw("jsonb_array_elements_text(match_data->'hand_payment_ids')::bigint");
+    }
+
+    /**
+     * Lines marked already paid before they named the payments account for every payment on their invoices.
+     */
+    private function invoicesOfOlderAlreadyPaidLines(BankTransaction $bankTransaction): Builder
+    {
+        return BankTransaction::where('id', '!=', $bankTransaction->id)
+            ->where('match_state', BankTransactionMatchStateEnum::ALREADY_PAID)
+            ->whereNull('match_data->hand_payment_ids')
+            ->whereNotNull('match_data->invoice_ids')
+            ->selectRaw("jsonb_array_elements_text(match_data->'invoice_ids')::bigint");
+    }
+
+    /**
+     * Fulfilment invoices a person may say this line already paid: in its currency and carrying bank payments recorded
+     * by hand that no other line accounts for, which come loaded as their payments.
+     */
+    public function handPaidFulfilmentInvoices(BankTransaction $bankTransaction): Builder
+    {
+        $fulfilmentShops = Shop::where('organisation_id', $bankTransaction->organisation_id)->where('type', ShopTypeEnum::FULFILMENT)->pluck('id');
+        $unclaimed       = fn (Builder|MorphToMany $query) => $this->onlyUnclaimedHandPayments($query->whereIn('payments.shop_id', $fulfilmentShops), $bankTransaction);
+
+        return Invoice::query()
+            ->where('invoices.organisation_id', $bankTransaction->organisation_id)
+            ->where('invoices.currency_id', $bankTransaction->currency_id)
+            ->where('invoices.type', InvoiceTypeEnum::INVOICE)
+            ->whereIn('invoices.shop_id', $fulfilmentShops)
+            ->whereNotIn('invoices.id', $this->invoicesOfOlderAlreadyPaidLines($bankTransaction))
+            ->whereHas('payments', $unclaimed)
+            ->with(['payments' => $unclaimed]);
     }
 
     /**
@@ -503,6 +598,36 @@ class MatchBankTransactions
             ->whereNotIn('shop_id', $fulfilmentShops)
             ->where(fn ($query) => $query->whereRaw($normalised('company_name'), [$payerKey])->orWhereRaw($normalised('name'), [$payerKey]))
             ->exists();
+    }
+
+    private const int CUT_NAME_MIN_LENGTH = 8;
+
+    /**
+     * The one fulfilment customer whose name starts with the payer's, when no customer of another shop's does.
+     */
+    private function customerIdOfCutName(BankTransaction $bankTransaction): ?int
+    {
+        $organisationId = $bankTransaction->organisation_id;
+        $payerKey       = $this->payerKey($bankTransaction->counterparty_name);
+        if (strlen($payerKey) < self::CUT_NAME_MIN_LENGTH) {
+            return null;
+        }
+
+        $customerIds = collect($this->fulfilmentCustomerIds($organisationId))
+            ->filter(fn (array $ids, int|string $key) => str_starts_with((string)$key, $payerKey))
+            ->flatten()
+            ->unique();
+        if ($customerIds->count() !== 1) {
+            return null;
+        }
+
+        $startsWithPayer = fn (string $column) => "lower(regexp_replace($column collate \"C\", '[^a-zA-Z0-9]', '', 'g')) like ?";
+        $inAnotherShop   = Cache::remember("bank-cut-payer-in-another-shop:$organisationId:$payerKey", 3600, fn () => Customer::where('organisation_id', $organisationId)
+            ->whereNotIn('shop_id', Shop::where('organisation_id', $organisationId)->where('type', ShopTypeEnum::FULFILMENT)->select('id'))
+            ->where(fn ($query) => $query->whereRaw($startsWithPayer('company_name'), [$payerKey.'%'])->orWhereRaw($startsWithPayer('name'), [$payerKey.'%']))
+            ->exists() ? 'yes' : 'no');
+
+        return $inAnotherShop === 'no' ? $customerIds->first() : null;
     }
 
     private function releasedFromLine(BankTransaction $bankTransaction, Customer $customer): bool

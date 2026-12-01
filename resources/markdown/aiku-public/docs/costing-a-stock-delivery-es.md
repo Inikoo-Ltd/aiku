@@ -134,7 +134,11 @@ Si escribes un importe mientras el coste está en espera, es una **estimación**
 
 Una entrega está calculada cuando su factura está introducida y su transporte, aranceles y costes extra tienen cada uno un importe, una estimación o **N/A**. En ese momento el stock colocado a partir de la entrega toma su coste puesto en almacén. La fila **Landed total** lista entonces todos los costes con su porcentaje sobre la mercancía, y dice cuánto coste extra hay por cada euro de mercancía.
 
-Después de eso, los costes quedan bloqueados. Para corregirlos, o para sustituir una estimación por la factura real, un responsable de contabilidad pulsa **Update costing**, hace los cambios y pulsa **Finish costing**. El stock se valora de nuevo y el cambio queda registrado con su nombre y el motivo.
+Después de eso, los costes quedan bloqueados. Para corregirlos, un responsable de contabilidad pulsa **Update costing**, hace los cambios y pulsa **Finish costing**. Mientras alguno de los costes sea una estimación, cualquier persona que pueda editar compras puede hacer lo mismo para introducir la factura real. El stock se valora de nuevo y el cambio queda registrado con su nombre y el motivo.
+
+Quien terminó el cálculo por primera vez también puede pulsar **Update costing** durante 2 días laborables, para corregir un error. Terminarlo otra vez no le da 2 días más. Después, pueden hacerlo los responsables de contabilidad y los administradores de la organización, o elegir quién lo hace.
+
+Si has subido una factura equivocada, pulsa la **×** que tiene al lado y escribe el motivo. Solo puedes hacerlo mientras el cálculo esté abierto y si sus importes no se han añadido a los costes. Los costes no cambian, y tu nombre y el motivo quedan en el historial.
 
 ## Los costes van antes que la mercancía
 
@@ -161,12 +165,12 @@ Las personas que calculan el coste de las entregas pueden pedir a su asistente d
 <li><b>Añadir una factura:</b> abre <b>Landed costs</b> → <b>Add</b> junto a <b>Service invoices</b>.</li>
 <li><b>Hacer que se lea una factura desde su archivo:</b> abre <b>Landed costs</b> → <b>Read an invoice</b> bajo <b>Read from a document</b> → <b>Review</b> → <b>Add to the service invoices</b>.</li>
 <li><b>Escribir un coste, marcarlo como N/A o en espera:</b> abre <b>Landed costs</b> → <b>Edit landed costs</b>.</li>
-<li><b>Corregir una entrega ya calculada (responsables de contabilidad):</b> <b>Update costing</b> en la parte superior de la entrega, y luego <b>Finish costing</b>.</li>
+<li><b>Corregir una entrega ya calculada (responsables de contabilidad, o compras mientras un coste sea una estimación):</b> <b>Update costing</b> en la parte superior de la entrega, y luego <b>Finish costing</b>.</li>
 <li><b>Ver lo que está pendiente:</b> dashboard de <b>Procurement</b>, la barra de arriba; o el filtro <b>Costing</b> de la lista de entregas de stock.</li>
 <li><b>Dejar que alguien guarde costes a través de su asistente de IA (administradores):</b> <b>Sysadmin → Users</b> → abre el usuario → <b>Edit</b> → activa <b>Can save stock delivery costs through their AI assistant</b>.</li>
 </ul>
 </aside>
 
 <aside class="permissions"><strong>Permisos que necesitas</strong>
-Necesitas permiso para ver compras (procurement) o contabilidad de la organización para ver el cálculo del coste, y permiso para editar compras o contabilidad para introducir costes y facturas. Cambiar una entrega que ya está calculada requiere el puesto de responsable de contabilidad. Colocar la mercancía y marcar una entrega como recibida siguen los permisos de entrada de mercancía del almacén.
+Necesitas permiso para ver compras (procurement) o contabilidad de la organización para ver el cálculo del coste, y permiso para editar compras o contabilidad para introducir costes y facturas. Cambiar una entrega que ya está calculada requiere el puesto de responsable de contabilidad, o permiso para editar compras mientras alguno de sus costes sea una estimación. Colocar la mercancía y marcar una entrega como recibida siguen los permisos de entrada de mercancía del almacén.
 </aside>

@@ -14,6 +14,9 @@ use App\Enums\Accounting\BankTransaction\BankTransactionDirectionEnum;
 use App\Enums\Accounting\BankTransaction\BankTransactionMatchStateEnum;
 use App\Enums\Accounting\BankTransaction\BankTransactionStatusEnum;
 use App\Models\Accounting\BankTransaction;
+use App\Models\Accounting\Invoice;
+use App\Models\Accounting\Payment;
+use App\Models\CRM\Customer;
 use App\Models\Ordering\Order;
 use App\Models\SysAdmin\Organisation;
 use App\Models\SysAdmin\User;
@@ -25,7 +28,7 @@ use Lorisleiva\Actions\ActionRequest;
 
 /**
  * From the bank review queue: the line pays no order (a marketplace payout, a refund) and leaves the queue with the
- * reason, or, marked already paid, its order already carries the payment staff recorded by hand. Matching never takes it
+ * reason, or, marked already paid, its order or fulfilment invoice already carries the payment staff recorded by hand. Matching never takes it
  * up again.
  */
 class DismissBankTransaction extends OrgAction
@@ -47,6 +50,7 @@ class DismissBankTransaction extends OrgAction
             if ($alreadyPaid && isset($modelData['order_id']) && !$namedOrder) {
                 throw ValidationException::withMessages(['note' => __('This order cannot be used for this bank payment')]);
             }
+            $namedInvoice = $alreadyPaid && isset($modelData['invoice_id']) ? $this->pickedInvoice($bankTransaction, $modelData['invoice_id']) : null;
             if ($namedOrder) {
                 ($modelData['from_suggestion'] ?? false)
                     ? $this->checkHandPaymentOn($namedOrder, $bankTransaction)
@@ -58,6 +62,7 @@ class DismissBankTransaction extends OrgAction
             $problem = match (true) {
                 $bankTransaction->payment_id !== null => __('This bank payment is already recorded on an order'),
                 $bankTransaction->direction !== BankTransactionDirectionEnum::IN || $bankTransaction->status !== BankTransactionStatusEnum::BOOKED => __('Only money received and booked by the bank is reviewed here'),
+                $namedInvoice !== null => null,
                 $alreadyPaid && !$bankTransaction->order => __('No order is named in this bank payment'),
                 $alreadyPaid && $bankTransaction->order->payment_amount <= 0 => __('No payment is recorded on :order yet', ['order' => $bankTransaction->order->reference]),
                 default => null,
@@ -68,7 +73,8 @@ class DismissBankTransaction extends OrgAction
 
             $bankTransaction->update([
                 'match_state' => $alreadyPaid ? BankTransactionMatchStateEnum::ALREADY_PAID : BankTransactionMatchStateEnum::DISMISSED,
-                'match_data'  => array_merge(Arr::except($bankTransaction->match_data, $namedOrder ? ['order_ids', 'reason'] : []), [
+                'order_id'    => $namedInvoice ? null : $bankTransaction->order_id,
+                'match_data'  => array_merge($namedInvoice ? $this->invoiceMatchData($namedInvoice, $bankTransaction) : Arr::except($bankTransaction->match_data, $namedOrder ? ['order_ids', 'reason'] : []), [
                     'dismissed_note' => $modelData['note'],
                     'dismissed_by'   => $this->user?->contact_name ?? $this->user?->username ?? 'staff',
                     'dismissed_at'   => now()->toIso8601String(),
@@ -76,12 +82,51 @@ class DismissBankTransaction extends OrgAction
                 'matched_at'  => now(),
             ]);
             $bankTransaction->recordDecision($alreadyPaid ? 'marked_already_paid' : 'set_aside', array_filter([
-                'order' => $bankTransaction->order?->reference,
+                'order'   => $namedInvoice ? null : $bankTransaction->order?->reference,
+                'invoice' => $namedInvoice?->reference,
                 'note'  => $modelData['note'],
             ]));
 
             return $bankTransaction;
         });
+    }
+
+    /**
+     * Read again under its customer's lock, so a stale page cannot put a second transfer on the same hand payment.
+     */
+    private function pickedInvoice(BankTransaction $bankTransaction, int $invoiceId): Invoice
+    {
+        $invoices   = MatchBankTransactions::make()->handPaidFulfilmentInvoices($bankTransaction);
+        $customerId = (clone $invoices)->whereKey($invoiceId)->value('customer_id');
+        $invoice    = null;
+        if ($customerId && in_array($bankTransaction->match_state, [BankTransactionMatchStateEnum::UNMATCHED, BankTransactionMatchStateEnum::REVIEW, BankTransactionMatchStateEnum::MATCHED], true)) {
+            Customer::lockForUpdate()->findOrFail($customerId);
+            $invoice = $invoices->find($invoiceId);
+        }
+        if (!$invoice) {
+            throw ValidationException::withMessages(['note' => __('This invoice has no bank payment recorded by hand that is free for this one')]);
+        }
+
+        return $invoice;
+    }
+
+    /**
+     * The line accounts for the hand payment of its amount, or for all of the invoice's when none is.
+     *
+     * @return array<string, mixed>
+     */
+    private function invoiceMatchData(Invoice $invoice, BankTransaction $bankTransaction): array
+    {
+        $received   = round((float)$bankTransaction->amount, 2);
+        $sameAmount = $invoice->payments->first(fn (Payment $payment) => abs((float)$payment->amount - $received) <= 0.01);
+
+        return [
+            'customer_id'      => $invoice->customer_id,
+            'invoice_ids'      => [$invoice->id],
+            'matched_by'       => 'staff',
+            'received'         => $received,
+            'hand_payment_ids' => $sameAmount ? [$sameAmount->id] : $invoice->payments->pluck('id')->all(),
+        ];
     }
 
     /**
@@ -125,6 +170,7 @@ class DismissBankTransaction extends OrgAction
             'note' => ['required', 'string', 'max:500'],
             'already_paid' => ['sometimes', 'boolean'],
             'order_id' => ['sometimes', 'nullable', 'integer'],
+            'invoice_id' => ['sometimes', 'nullable', 'integer', 'prohibits:order_id'],
             'from_suggestion' => ['sometimes', 'boolean'],
         ];
     }

@@ -216,6 +216,7 @@ use App\Models\Dispatching\Shipper;
 use App\Models\Dropshipping\CustomerClient;
 use App\Models\Dropshipping\Platform;
 use App\Models\Helpers\Address;
+use App\Models\Helpers\Language;
 use App\Models\Procurement\OrgPartner;
 use App\Models\Helpers\Country;
 use App\Models\Helpers\TaxNumber;
@@ -2069,6 +2070,59 @@ test('invoice from overpaid order credits excess to customer balance', function 
     expect($refund->delivery_address_id)->toBe($invoice->delivery_address_id)
         ->and($refund->delivery_country_id)->toBe($invoice->delivery_country_id);
 });
+
+test('excess credited at invoicing only mentions items not shipped when some were not shipped', function (float $pickedFraction, bool $isGift, string $shopLanguage, string $note) {
+    $order       = StoreOrder::make()->action(freshCustomerLike($this->shop, $this->customer), Order::factory()->definition());
+    $transaction = StoreTransaction::make()->action($order, $this->product->historicAsset, array_merge(Transaction::factory()->definition(), ['quantity_ordered' => 4]));
+
+    SubmitOrder::make()->action($order);
+    $deliveryNote = SendOrderToWarehouse::make()->action($order->refresh(), []);
+    $deliveryNote->deliveryNoteItems()->delete();
+    $transaction->updateQuietly(['is_gift' => $isGift]);
+    DB::table('delivery_note_items')->insert([
+        'group_id'          => $order->group_id,
+        'organisation_id'   => $order->organisation_id,
+        'shop_id'           => $order->shop_id,
+        'delivery_note_id'  => $deliveryNote->id,
+        'transaction_id'    => $transaction->id,
+        'state'             => 'picked',
+        'quantity_required' => 4,
+        'quantity_picked'   => 4 * $pickedFraction,
+        'data'              => '{}',
+    ]);
+
+    $paymentAccount = StoreOrgPaymentServiceProviderAccount::make()->action(
+        $this->organisation,
+        PaymentServiceProvider::where('type', PaymentServiceProviderTypeEnum::CASH->value)->first(),
+        ['code' => 'ACC'.mt_rand(1000, 9999), 'name' => 'Cash Account Excess Note']
+    );
+    PayOrder::make()->action($order->refresh(), $paymentAccount, [
+        'amount' => (float)$order->total_amount + 100,
+        'status' => PaymentStatusEnum::SUCCESS,
+        'state'  => PaymentStateEnum::COMPLETED,
+    ]);
+
+    $shopLanguageId = $this->shop->language_id;
+    $this->shop->updateQuietly(['language_id' => Language::where('code', $shopLanguage)->value('id')]);
+    $staffLocale = app()->getLocale();
+    app()->setLocale('sk');
+
+    try {
+        GenerateInvoiceFromOrder::make()->action($order->fresh());
+
+        expect(CreditTransaction::where('customer_id', $order->customer_id)->where('type', CreditTransactionTypeEnum::FROM_EXCESS)->sole()->notes)
+            ->toBe($note.$order->reference);
+    } finally {
+        app()->setLocale($staffLocale);
+        $this->shop->updateQuietly(['language_id' => $shopLanguageId]);
+    }
+})->with([
+    'all shipped'                => [1, false, 'en', 'Overpayment on order '],
+    'half shipped'               => [0.5, false, 'en', 'Refund for items not shipped in order '],
+    'gift half shipped'          => [0.5, true, 'en', 'Overpayment on order '],
+    'all shipped, czech shop'    => [1, false, 'cs', 'Přeplatek za objednávku '],
+    'half shipped, italian shop' => [0.5, false, 'it', "Rimborso per articoli non spediti dell'ordine "],
+]);
 
 test('invoice from overpaid order paid by bank transfer credits excess to customer balance', function () {
     $billingAddress  = new Address(Address::factory()->definition());
@@ -4288,6 +4342,29 @@ test('new customers\' orders to an export country, and orders marked do not pick
     $regularToHeldCountry->refresh();
     expect($regularToHeldCountry->state)->toEqual(OrderStateEnum::SUBMITTED)
         ->and(SendOrderToWarehouse::heldReason($regularToHeldCountry->private_warehouse_note))->toStartWith('export to');
+
+    $heldFor = function (\App\Enums\Catalogue\Shop\ShopTypeEnum $shopType, array $data = []) use ($regularToHeldCountry) {
+        $order = Order::find($regularToHeldCountry->id);
+        $order->shop->type = $shopType;
+        $order->data = array_merge($order->data ?? [], $data);
+
+        return SendOrderToWarehouse::make()->officeHoldReason($order);
+    };
+    $dropshipping = \App\Enums\Catalogue\Shop\ShopTypeEnum::DROPSHIPPING;
+    expect($heldFor($dropshipping))->toStartWith('export to');
+
+    $excludeDropshipping = ['order_release' => ['except_countries' => false, 'countries' => [$otherCountry->code], 'new_customers_only' => false, 'exclude_dropshipping' => true]];
+    \App\Actions\SysAdmin\Organisation\UpdateOrganisation::make()->action($this->organisation->refresh(), $excludeDropshipping);
+    $this->shop->refresh();
+    expect($heldFor($dropshipping))->toBeNull()
+        ->and($heldFor($dropshipping, ['do_not_pick' => true]))->toStartWith('do not pick')
+        ->and($heldFor(\App\Enums\Catalogue\Shop\ShopTypeEnum::B2B))->toStartWith('export to');
+    get(route('grp.org.settings.edit', $this->organisation->slug))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page->where('formData.blueprint', fn ($blueprint) => collect($blueprint)->contains(
+            fn ($section) => str_ends_with((string)data_get($section, 'fields.order_release.current'), 'Dropshipping orders do not wait.')
+                && data_get($section, 'fields.order_release.value.exclude_dropshipping') === true
+        )));
 
     $collection = $submittedOrder(['country_id' => $otherCountry->id, 'country_code' => $otherCountry->code]);
     $collection->update(['collection_address_id' => $collection->billing_address_id]);

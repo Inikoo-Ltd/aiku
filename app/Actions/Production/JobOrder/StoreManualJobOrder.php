@@ -109,6 +109,7 @@ class StoreManualJobOrder extends OrgAction
                     'batch_code'           => $batchCode,
                     'expiry_date'          => $expiryDate,
                     'period_after_opening' => $periodAfterOpening,
+                    'repack'               => $repacks[$index] ?: null,
                 ]);
 
                 $lines[] = [
@@ -141,11 +142,11 @@ class StoreManualJobOrder extends OrgAction
 
     /**
      * A line can run only some of its recipe steps, e.g. Packing only to repack stock already made, and take
-     * the pieces from another SKO, one piece for each piece made (HELP-4991). The last step must stay, it is
-     * what finishes the line and puts it in stock.
+     * the pieces from another SKO, one piece for each piece made (HELP-4991) or repack_quantity of them when that SKO
+     * is one part of a set, e.g. 2 stars (HELP-5021). The last step must stay, it is what finishes the line and puts it in stock.
      *
-     * @param  array{steps?: array<int, int>|null, repack_from?: int|null}  $line
-     * @return array{steps?: array<int, string>, repack_from?: int}
+     * @param  array{steps?: array<int, int>|null, repack_from?: int|null, repack_quantity?: float|int|null}  $line
+     * @return array{steps?: array<int, string>, repack_from?: int, repack_quantity?: float}
      */
     private function repack(Artefact $artefact, array $line, string $field): array
     {
@@ -173,6 +174,7 @@ class StoreManualJobOrder extends OrgAction
         return array_filter([
             'steps'       => $steps->count() < $recipe->count() ? $steps->map(fn (ArtefactManufactureTask $step) => $step->stepKey())->values()->all() : null,
             'repack_from' => $source ? (int) $source : null,
+            'repack_quantity' => $source && Arr::get($line, 'repack_quantity') ? (float) $line['repack_quantity'] : null,
         ]);
     }
 
@@ -192,6 +194,7 @@ class StoreManualJobOrder extends OrgAction
             'lines.*.steps'       => ['sometimes', 'nullable', 'array'],
             'lines.*.steps.*'     => ['integer', 'distinct'],
             'lines.*.repack_from' => ['sometimes', 'nullable', 'integer', Rule::exists('org_stocks', 'id')->where('organisation_id', $this->organisation->id)],
+            'lines.*.repack_quantity' => ['sometimes', 'nullable', 'numeric', 'min:0.001', 'max:1000'],
         ];
     }
 

@@ -13,6 +13,7 @@ use App\Actions\OrgAction;
 use App\Actions\SupplyChain\SupplierSubmission\ApplySupplierSubmission;
 use App\Actions\SupplyChain\SupplierSubmission\DecideSupplierSubmission;
 use App\Actions\Traits\Authorisations\WithSupplyChainAuthorisation;
+use App\Actions\Traits\UI\WithBucketNavigation;
 use App\Enums\Goods\TradeUnit\TradeAttachmentScopeEnum;
 use App\Enums\SupplyChain\SupplierPortalContact\SupplierPortalContactDesignationEnum;
 use App\Enums\SupplyChain\SupplierSubmission\SupplierSubmissionStateEnum;
@@ -30,15 +31,18 @@ use Lorisleiva\Actions\ActionRequest;
 
 class ShowSupplierSubmission extends OrgAction
 {
+    use WithBucketNavigation;
     use WithSupplyChainAuthorisation {
         authorize as supplyChainAuthorize;
     }
 
     private ?SupplierSubmission $supplierSubmission = null;
 
+    private bool $canViewList = false;
+
     public function authorize(ActionRequest $request): bool
     {
-        $canView = $this->supplyChainAuthorize($request);
+        $canView = $this->canViewList = $this->supplyChainAuthorize($request);
         if ($this->asAction || !$this->supplierSubmission) {
             return $canView;
         }
@@ -149,6 +153,66 @@ class ShowSupplierSubmission extends OrgAction
         ])->reverse()->values()->all();
     }
 
+    /**
+     * The submission before or after this one in the list it was opened from, with the same filters, search and sort.
+     * A submission decided since then has left a list filtered by state, but the next one is still found from it.
+     * Sorting by state is left out: deciding moves the submission in that order, so it walks the most recently sent first.
+     *
+     * @return array{label: string, route: array{name: string, parameters: array<string, int>}}|null
+     */
+    private function getNavigation(SupplierSubmission $submission, ActionRequest $request, bool $forward): ?array
+    {
+        if (!$this->canViewList) {
+            return null;
+        }
+
+        $query = SupplierSubmission::query()
+            ->join('suppliers', 'suppliers.id', 'supplier_submissions.supplier_id')
+            ->leftJoin('supplier_products', 'supplier_products.id', 'supplier_submissions.supplier_product_id')
+            ->where('supplier_submissions.group_id', $submission->group_id)
+            ->where('supplier_submissions.state', '!=', SupplierSubmissionStateEnum::DRAFT->value);
+
+        foreach (['state', 'type'] as $column) {
+            $elements = $request->input("elements.$column");
+            if (is_string($elements) && $elements !== '') {
+                $query->whereIn("supplier_submissions.$column", explode(',', $elements));
+            }
+        }
+
+        $search = $request->input('bucket_search');
+        if (is_string($search) && $search !== '') {
+            IndexSupplierSubmissions::search($query, $search);
+        }
+
+        $sort      = $request->input('bucket_sort');
+        $neighbour = $this->getBucketNeighbour(
+            query: $query,
+            model: $submission,
+            sort: is_string($sort) ? $sort : null,
+            sortColumns: [
+                'submitted_at'          => 'supplier_submissions.submitted_at',
+                'supplier_code'         => 'suppliers.code',
+                'supplier_product_code' => ['(supplier_products.code is null)::int', "coalesce(supplier_products.code, '')"],
+                'type'                  => 'supplier_submissions.type',
+            ],
+            defaultSort: ['supplier_submissions.submitted_at', true],
+            forward: $forward,
+            sortValues: [
+                'suppliers.code'         => $submission->supplier->code,
+                '(supplier_products.code is null)::int' => $submission->supplierProduct?->code === null ? 1 : 0,
+                "coalesce(supplier_products.code, '')" => $submission->supplierProduct?->code ?? '',
+            ],
+        );
+
+        return $neighbour ? [
+            'label' => '#'.$neighbour->id,
+            'route' => [
+                'name'       => 'grp.supply-chain.supplier_submissions.show',
+                'parameters' => ['supplierSubmission' => $neighbour->id],
+            ],
+        ] : null;
+    }
+
     public function htmlResponse(SupplierSubmission $supplierSubmission, ActionRequest $request): Response
     {
         $supplier = $supplierSubmission->supplier;
@@ -162,6 +226,10 @@ class ShowSupplierSubmission extends OrgAction
                 'type'   => 'simple',
                 'simple' => ['label' => '#'.$supplierSubmission->id],
             ]]),
+            'navigation'  => [
+                'previous' => $this->getNavigation($supplierSubmission, $request, forward: false),
+                'next'     => $this->getNavigation($supplierSubmission, $request, forward: true),
+            ],
             'title'       => __('Supplier submission'),
             'pageHead'    => [
                 'title' => SupplierSubmissionTypeEnum::labels()[$supplierSubmission->type->value].' · '.$supplier->code,

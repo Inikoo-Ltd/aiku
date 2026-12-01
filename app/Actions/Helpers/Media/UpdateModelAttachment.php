@@ -9,14 +9,16 @@
 
 namespace App\Actions\Helpers\Media;
 
-use App\Actions\GoodsIn\StockDelivery\ReadStockDeliveryInvoice;
+use App\Actions\GoodsIn\StockDelivery\RemoveStockDeliveryAttachment;
 use App\Actions\OrgAction;
 use App\Actions\Traits\Authorisations\WithAttachmentEditAuthorisation;
+use App\Actions\Traits\Authorisations\WithStockDeliveryCostingEditAuthorisation;
 use App\Enums\Procurement\PurchaseOrder\PurchaseOrderAttachmentScopeEnum;
 use App\Models\GoodsIn\StockDelivery;
 use App\Models\Helpers\Media;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Lorisleiva\Actions\ActionRequest;
@@ -24,8 +26,11 @@ use Lorisleiva\Actions\ActionRequest;
 class UpdateModelAttachment extends OrgAction
 {
     use WithAttachmentEditAuthorisation;
+    use WithStockDeliveryCostingEditAuthorisation;
 
     private StockDelivery $model;
+
+    private Media $attachment;
 
     public function authorize(ActionRequest $request): bool
     {
@@ -33,10 +38,19 @@ class UpdateModelAttachment extends OrgAction
             return true;
         }
 
+        if ($request->has('scope') && RemoveStockDeliveryAttachment::isCostingInvoice($this->model, $this->attachment)) {
+            return $this->canEditStockDeliveryCosting($request->user(), $this->model, $this->organisation->id);
+        }
+
         return $this->canChangeAttachments($request->user(), $this->model);
     }
 
     public function handle(StockDelivery $model, Media $attachment, array $modelData): void
+    {
+        DB::transaction(fn () => $this->updateAttachment(StockDelivery::lockForUpdate()->findOrFail($model->id), $attachment, $modelData));
+    }
+
+    private function updateAttachment(StockDelivery $model, Media $attachment, array $modelData): void
     {
         $currentAttachment = $model->attachments()->where('media.id', $attachment->id)->first();
         abort_unless($currentAttachment, 404);
@@ -48,10 +62,8 @@ class UpdateModelAttachment extends OrgAction
         }
 
         if (Arr::has($modelData, 'scope') && Arr::get($modelData, 'scope') !== $currentAttachment->pivot->scope) {
-            if (Arr::get(ReadStockDeliveryInvoice::reading($model, $attachment), 'applied_at')) {
-                throw ValidationException::withMessages([
-                    'scope' => __('This document is already used in the costing, its type cannot be changed'),
-                ]);
+            if ($lockedReason = RemoveStockDeliveryAttachment::lockedReason($model, $attachment)) {
+                throw ValidationException::withMessages(['scope' => $lockedReason]);
             }
 
             $pivotData['scope'] = Arr::get($modelData, 'scope');
@@ -59,6 +71,14 @@ class UpdateModelAttachment extends OrgAction
 
         if ($pivotData) {
             $model->attachments()->updateExistingPivot($attachment->id, $pivotData);
+        }
+
+        if (Arr::has($pivotData, 'scope')) {
+            RemoveStockDeliveryAttachment::audit($model, 'attachment_type_changed', [
+                'file'     => $currentAttachment->name ?: $currentAttachment->file_name,
+                'type'     => $currentAttachment->pivot->scope,
+                'media_id' => $attachment->id,
+            ], ['type' => $pivotData['scope']]);
         }
     }
 
@@ -86,7 +106,8 @@ class UpdateModelAttachment extends OrgAction
 
     public function inStockDelivery(StockDelivery $stockDelivery, Media $attachment, ActionRequest $request): void
     {
-        $this->model = $stockDelivery;
+        $this->model      = $stockDelivery;
+        $this->attachment = $attachment;
         $this->initialisation($stockDelivery->organisation, $request);
 
         $this->handle($stockDelivery, $attachment, $this->validatedData);

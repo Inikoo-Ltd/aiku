@@ -1,8 +1,8 @@
 ---
 title: Zadanie objednávky cez agenta
 summary: Pre nákupcov - ako zadať purchase order dodávateľovi, od ktorého nakupujete cez agenta, poslať ju agentovi a sledovať ju až po stock delivery.
-date: 2026-11-05
-source_date: 2026-11-05
+date: 2026-11-30
+source_date: 2026-11-30
 tags: procurement, purchase orders, agents
 category: procurement
 ---
@@ -31,7 +31,7 @@ Keď agent odosiela, jedna stock delivery môže niesť objednávky viacerých j
 
 ## Keď dodávateľ zmení cenu
 
-Ešte pred potvrdením odoslanej objednávky sa agent môže dozvedieť, že dodávateľ chce za produkt novú cenu. Agent ju zaznamená na danom riadku spolu s novou cenou a voliteľnou poznámkou a vy dostanete upozornenie. Riadok zobrazí oranžový box s cenou, ktorú dodávateľ žiada, a cenou, ktorú nahrádza.
+Ešte pred potvrdením odoslanej objednávky sa agent môže dozvedieť, že dodávateľ chce za produkt novú cenu. Agent ju zaznamená na danom riadku spolu s novou cenou a voliteľnou poznámkou a vy dostanete upozornenie. Za každú objednávku dostanete jedno upozornenie: príde, keď agent pri nej 15 minút nič ďalšie nežiada, a uvádza všetky ceny, ktoré ešte čakajú na vašu odpoveď. Žiadosti sa na objednávke zobrazia hneď. Riadok zobrazí oranžový box s cenou, ktorú dodávateľ žiada, a cenou, ktorú nahrádza.
 
 Odpovedzte na riadku jedným z troch tlačidiel:
 
@@ -40,6 +40,8 @@ Odpovedzte na riadku jedným z troch tlačidiel:
 - **Set another price**: zadáte cenu, s ktorou súhlasíte, a riadok ju prevezme.
 
 Ak chcete, aby sa cena, ktorú zvolíte, stala aj cenou produktu dodávateľa, zaškrtnite pred odpoveďou na riadku **Also update supplier price**. Kým je nejaká otázka k cene nezodpovedaná, agent objednávku potvrdiť nemôže: **Confirm** zostane sivé a uvedie, koľko riadkov čaká. Agent dostane upozornenie o vašej odpovedi.
+
+Keď na tej istej objednávke čakajú dve alebo viac cien, nad položkami sa zobrazí **Answer new prices** s počtom čakajúcich cien. Ukáže všetky s aktuálnou cenou, požadovanou cenou a zmenou bez ohľadu na to, na ktorej strane tabuľky sú. Zaškrtnite tie, ktoré chcete, a prijmite nové ceny alebo ponechajte pôvodné. **Also update supplier price when I accept** je vopred zaškrtnuté, ak môžete meniť ceny dodávateľov. Predajné ceny sa nemenia. Pri už odoslanom produkte možno cenu len ponechať. Agent, ktorý o ceny požiadal, dostane za ceny zodpovedané naraz jedno upozornenie.
 
 ## Keď agent požiada o iné množstvo
 

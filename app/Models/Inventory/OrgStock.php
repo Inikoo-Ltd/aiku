@@ -256,6 +256,15 @@ class OrgStock extends Model implements Auditable, HasMedia
             ->saveSlugsTo('slug');
     }
 
+    /**
+     * An organisation can hold several SKOs of one stock: the live one comes first, then the oldest,
+     * so picking a single row never returns a discontinued duplicate while a live SKO exists.
+     */
+    public function scopeLiveFirst(Builder $query): Builder
+    {
+        return $query->orderByRaw("org_stocks.state = '".OrgStockStateEnum::DISCONTINUED->value."'")->orderBy('org_stocks.id');
+    }
+
     public function stock(): BelongsTo
     {
         return $this->belongsTo(Stock::class);

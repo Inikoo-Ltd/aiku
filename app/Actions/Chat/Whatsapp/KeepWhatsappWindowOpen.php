@@ -10,7 +10,6 @@ namespace App\Actions\Chat\Whatsapp;
 
 use App\Actions\Chat\ChatSession\ClassifyChatTurn;
 use App\Actions\Chat\ChatSession\GetChatClaimDetails;
-use App\Actions\Chat\ChatSession\IsChatStaffed;
 use App\Actions\Chat\ChatSession\SendOutOfHoursReply;
 use App\Actions\Chat\MetaChatSession\SendMetaChatGreeting;
 use App\Actions\Chat\Reports\IsWithinWorkingHours;
@@ -99,8 +98,9 @@ class KeepWhatsappWindowOpen
     }
 
     /**
-     * A chat that waits for staff while nobody is on chat, and whose window closes before staff
-     * are back: what any automatic out of hours answer on WhatsApp may act on.
+     * A chat that waits for staff outside chat hours, and whose window closes before the shop is
+     * open again. A colleague online out of hours does not stop the question: it only goes to
+     * customers nobody answered for at least ten hours.
      */
     public static function qualifies(MetaChatSession $metaChatSession, ?Carbon $at = null): bool
     {
@@ -117,7 +117,7 @@ class KeepWhatsappWindowOpen
             || !$closes
             || $closes->lt($at->copy()->addMinutes(self::MIN_LEFT_MINUTES))
             || ($metaChatSession->last_agent_message_at && $metaChatSession->last_agent_message_at->gte($metaChatSession->last_visitor_message_at))
-            || IsChatStaffed::run($shop)) {
+            || IsWithinWorkingHours::make()->chatHours()->handle($shop, $at)) {
             return false;
         }
 

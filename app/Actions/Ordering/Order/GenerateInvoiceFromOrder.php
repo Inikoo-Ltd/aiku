@@ -20,6 +20,7 @@ use App\Actions\Accounting\InvoiceTransaction\StoreInvoiceTransactionFromAdjustm
 use App\Actions\Accounting\InvoiceTransaction\StoreInvoiceTransactionFromCharge;
 use App\Actions\Accounting\InvoiceTransaction\StoreInvoiceTransactionFromShipping;
 use App\Actions\Accounting\Payment\CancelPayment;
+use App\Actions\Accounting\Payment\PastPay\FinalizeOrderWithPastpay;
 use App\Models\Accounting\BankTransaction;
 use App\Actions\Accounting\Payment\StorePayment;
 use App\Actions\OrgAction;
@@ -36,6 +37,7 @@ use App\Enums\Dispatching\DeliveryNote\DeliveryNoteTypeEnum;
 use App\Enums\Dispatching\DeliveryNoteItem\DeliveryNoteItemStateEnum;
 use App\Enums\Ordering\PreOrder\PreOrderStateEnum;
 use App\Models\Accounting\Invoice;
+use App\Models\Accounting\Payment;
 use App\Models\Dispatching\DeliveryNote;
 use App\Models\Catalogue\Product;
 use App\Models\Helpers\Address;
@@ -106,6 +108,10 @@ class GenerateInvoiceFromOrder extends OrgAction
 
             $this->checkTaxCategories($transactions);
             $this->lineTotals = $this->recalculateTransactionsTotals($transactions->where('model_type', 'Product'), $deliveryNote);
+            $hasItemsNotShipped = $transactions->where('model_type', 'Product')->contains(
+                fn (Transaction $transaction) => !$transaction->is_gift
+                    && round((float)$this->lineTotals[$transaction->id]['quantity'], 3) < round((float)$transaction->quantity_ordered + (float)$transaction->quantity_bonus, 3)
+            );
 
             if ($deliveryNote) {
                 $updatedData = $this->recalculateTotals($order, $deliveryNote, $transactions);
@@ -180,11 +186,16 @@ class GenerateInvoiceFromOrder extends OrgAction
                 $this->addPreOrderLines($invoice, $preOrderOrder);
             }
 
-            $totalPaid = $order->payments()->where('payments.status', PaymentStatusEnum::SUCCESS)->whereNot('payments.state', PaymentStateEnum::CANCELLED)->sum('payments.amount');
+            $successfulPayments = $order->payments()
+                ->where('payments.status', PaymentStatusEnum::SUCCESS)
+                ->whereNot('payments.state', PaymentStateEnum::CANCELLED)
+                ->with('paymentAccount')
+                ->get();
+            $totalPaid = $successfulPayments->sum('amount');
 
             /** A bank fee we absorbed was never received: it is never credited back, and it is cut to what the
              * invoice still needs once the money received is known against the final total */
-            $absorbedBankFees = $order->absorbedBankFeePayments();
+            $absorbedBankFees = $successfulPayments->filter(fn (Payment $payment) => $payment->paymentAccount?->type === PaymentAccountTypeEnum::BANK_FEE);
             $totalPaid -= $absorbedBankFees->sum('amount');
             $amountToCredit = round($totalPaid - $orderInvoicedAmount, 2);
             $bankFeeStillNeeded = round(min((float)$absorbedBankFees->sum('amount'), max(0, -$amountToCredit)), 2);
@@ -210,12 +221,9 @@ class GenerateInvoiceFromOrder extends OrgAction
                 }
             }
 
-            $hasPaymentSettledAtInvoicing = $order->payments()
-                ->where('payments.status', PaymentStatusEnum::SUCCESS)
-                ->whereNot('payments.state', PaymentStateEnum::CANCELLED)
-                ->whereHas('paymentAccount', function ($query) {
-                    $query->whereIn('type', PaymentAccountTypeEnum::SETTLED_AT_INVOICING);
-                })->exists();
+            $hasPaymentSettledAtInvoicing = $successfulPayments->contains(
+                fn (Payment $payment) => in_array($payment->paymentAccount?->type, PaymentAccountTypeEnum::SETTLED_AT_INVOICING, true)
+            );
 
             if ($amountToCredit > 0 && !$hasPaymentSettledAtInvoicing) {
                 /** @var \App\Models\Accounting\PaymentAccountShop $paymentAccountShop */
@@ -239,7 +247,9 @@ class GenerateInvoiceFromOrder extends OrgAction
                     'amount'     => $amountToCredit,
                     'type'       => CreditTransactionTypeEnum::FROM_EXCESS,
                     'reason'     => CreditTransactionReasonEnum::OTHER,
-                    'notes'      => __('Refund for items not shipped in order :reference', ['reference' => $order->reference]),
+                    'notes'      => $hasItemsNotShipped
+                        ? __('Refund for items not shipped in order :reference', ['reference' => $order->reference], $order->shop->language?->code)
+                        : __('Overpayment on order :reference', ['reference' => $order->reference], $order->shop->language?->code),
                     'payment_id' => $creditPayment->id,
                     'date'       => now()
                 ]);
@@ -258,6 +268,16 @@ class GenerateInvoiceFromOrder extends OrgAction
 
             $invoice->refresh();
             SendEInvoice::dispatchIfEnabled($invoice);
+
+            if ($invoice->is_pastpay) {
+                DB::afterCommit(function () use ($invoice) {
+                    try {
+                        FinalizeOrderWithPastpay::run($invoice->fresh());
+                    } catch (\Throwable $e) {
+                        \Sentry::captureException($e);
+                    }
+                });
+            }
 
             return $invoice;
         });

@@ -1,0 +1,56 @@
+<?php
+
+/*
+ * Author: Raul Perusquia <raul@inikoo.com>
+ * Created: Tue, 01 Dec 2026 00:05:00 Malaysia Time, Kuala Lumpur, Malaysia
+ * Copyright (c) 2026, Raul A Perusquia Flores
+ */
+
+namespace App\Models\Traits;
+
+use App\Actions\Chat\ChatSession\DraftChatReply;
+use App\Enums\CRM\Livechat\ChatAiDraftStatusEnum;
+use App\Enums\CRM\Livechat\ChatSessionStatusEnum;
+use App\Enums\Helpers\Ticket\TicketStatusEnum;
+use App\Enums\Helpers\Ticket\TicketTypeEnum;
+
+/**
+ * Which chats the Claude routines work, shared by the inbox tool that lists them to a routine and by
+ * the command that starts a routine, so a chat the tool would list always starts one.
+ */
+trait WaitsForAiku
+{
+    /**
+     * @param  iterable<int>  $shopIds
+     */
+    public function scopeWaitingForAiku($query, iterable $shopIds)
+    {
+        return $query->whereIn('shop_id', $shopIds)
+            ->whereIn('status', [ChatSessionStatusEnum::ACTIVE->value, ChatSessionStatusEnum::WAITING->value])
+            ->where('is_spam', false)
+            ->whereNotNull('last_visitor_message_at')
+            ->where(fn ($unanswered) => $unanswered->whereNull('last_agent_message_at')->orWhereColumn('last_visitor_message_at', '>', 'last_agent_message_at'));
+    }
+
+    public function scopeWithPremonitionFixed($query)
+    {
+        return $query->whereHas('aiDrafts', self::premonitionFixedDraft(...));
+    }
+
+    public static function premonitionFixedDraft($draft)
+    {
+        return $draft->where('status', ChatAiDraftStatusEnum::PENDING->value)
+            ->whereExists(fn ($ticket) => $ticket->from('tickets')
+                ->where('tickets.type', TicketTypeEnum::PREMONITION->value)
+                ->where('tickets.status', TicketStatusEnum::RESOLVED->value)
+                ->whereColumn('tickets.resolved_at', '>', 'chat_ai_drafts.created_at')
+                ->whereRaw("jsonb_exists(chat_ai_drafts.facts->'premonitions', tickets.reference)"));
+    }
+
+    public static function assistantDraftWaiting($draft)
+    {
+        return $draft->where('status', ChatAiDraftStatusEnum::PENDING->value)
+            ->whereRaw("facts->>'mode' = ?", [DraftChatReply::ASSISTANT])
+            ->whereColumn('chat_ai_drafts.created_at', '>=', (new self())->getTable().'.last_visitor_message_at');
+    }
+}

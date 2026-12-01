@@ -67,9 +67,9 @@ class GetPartnerStagingTasks
                 continue;
             }
 
-            $sellerOrgStockId = DB::table('org_stocks')
-                ->where('organisation_id', $warehouse->organisation_id)
+            $sellerOrgStockId = OrgStock::where('organisation_id', $warehouse->organisation_id)
                 ->where('stock_id', $row->stock_id)
+                ->liveFirst()
                 ->value('id');
 
             $isGbPallet = (bool) DB::table('org_stocks')->where('id', $sellerOrgStockId)->value(DB::raw(OrgStock::gbPalletSql('org_stocks')));

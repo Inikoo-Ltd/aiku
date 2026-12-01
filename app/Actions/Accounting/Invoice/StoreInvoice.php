@@ -9,7 +9,6 @@
 namespace App\Actions\Accounting\Invoice;
 
 use App\Actions\CRM\Customer\CompanyIdLabels;
-use App\Actions\Accounting\Payment\PastPay\FinalizeOrderWithPastpay;
 use App\Actions\CRM\Customer\MatchCustomerProspects;
 use App\Actions\CRM\Customer\UpdateCustomerLastInvoicedDate;
 use App\Actions\CRM\TrafficSource\Hydrator\RefreshCustomerTrafficSourceStats;
@@ -95,6 +94,10 @@ class StoreInvoice extends OrgAction
             $customer = $parent->customer;
         }
 
+
+        if ($this->strict && $this->shop->issuesDocumentsInCustomerLanguage()) {
+            data_set($modelData, 'data.language', $customer->documentsLocale());
+        }
 
         data_set($modelData, 'customer_id', $customer->id);
         data_set($modelData, 'customer_name', $customer->name, false);
@@ -260,14 +263,6 @@ class StoreInvoice extends OrgAction
 
         if ($invoice->customer && $invoice->shop->is_aiku) {
             MatchCustomerProspects::dispatch($invoice->customer);
-        }
-
-        if ($invoice->is_pastpay) {
-            try {
-                FinalizeOrderWithPastpay::run($invoice);
-            } catch (\Throwable $e) {
-                \Sentry::captureException($e);
-            }
         }
 
         return $invoice;

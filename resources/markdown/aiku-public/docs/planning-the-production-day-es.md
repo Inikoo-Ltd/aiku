@@ -2,7 +2,7 @@
 title: Planificar el día de producción
 summary: Para el responsable de producción y el supervisor de planta - poner trabajos en el plan de un día sin nombrar a nadie, dar cada paso a un operario, y qué pasa con el trabajo que no se terminó en su día.
 date: 2026-10-15
-source_date: 2026-11-27
+source_date: 2026-11-30
 tags: production, planning, floor
 category: production
 series: Ordering from partners
@@ -43,9 +43,29 @@ Un trabajo que ya tiene a alguien nombrado también se puede poner en un plan: p
 
 Cada paso tiene su propia lista de nombres. Elige uno y ese paso aparece en la pantalla de planta de esa persona, y en la de nadie más. Un paso con borde ámbar aún no tiene a nadie; la barra de arriba los cuenta, *3 pasos sin operario*, para que no se quede nada olvidado por error.
 
+Debajo de un paso sin terminar, **Fastest** (los más rápidos) muestra hasta tres artesanos que hacen ese paso más deprisa, con su ritmo habitual por hora, las horas aproximadas que les llevaría lo que falta y de cuántas sesiones sale el dato. Pulsa un nombre para darle el paso. Es solo una guía: no se asigna nada hasta que pulsas, y los mismos nombres aparecen en la página de la orden de trabajo. El ritmo sale de los últimos 180 días en el mismo paso de la misma familia de productos, y solo para artesanos con al menos 3 sesiones. No cuentan las sesiones hechas cuando el objetivo del paso era muy distinto del actual (más de una vez y media mayor o menor), porque quizá entonces se contaba de otra forma, y los productos de la familia solo se comparan si tienen el mismo objetivo. Si el paso tiene objetivo, tampoco cuentan las sesiones registradas sin él. No cuentan las sesiones de menos de 15 minutos, el trabajo de desarrollo, los lotes combinados ni los trabajos que quedaron abiertos tras el turno y nadie ha corregido. *Not clocked in today* significa que el artesano aún no ha fichado hoy; aquí Aiku no comprueba las vacaciones. Si nadie tiene suficientes sesiones, no se muestra nada. Solo ven estos datos el responsable de producción y los supervisores de planta.
+
+**Fastest for the whole job** (los más rápidos para todo el trabajo) muestra una lista parecida allí donde se da un trabajo entero a un artesano: la ventana que pregunta quién lo hace en **To produce** y **To restock**, al cambiar el artesano de un trabajo en el tablero, en **Create job order** y en **For** en la página de la orden de trabajo. Suma las horas de todos los pasos que haría ese artesano, así que no cuenta los pasos limitados a ciertos artesanos ni los que ya tiene alguien, y solo muestra artesanos con suficientes sesiones en cada uno de esos pasos. Si no hay nadie, no se muestra nada: reparte los pasos uno a uno.
+
 Para cambiar quién hace un paso durante el día, elige otro nombre. Para quitarle un paso a alguien, pulsa la crucecita de la lista. Si la persona ya había empezado, el trabajo que hizo queda registrado a su nombre: la lista solo decide quién ve el paso a partir de ahora.
 
 La fecha de arriba cambia a otro día. El plan de mañana se puede repartir hoy.
+
+## Dejar que Aiku proponga el plan
+
+En **Day plan** (Plan del día), **Plan the day** (Planificar el día) abre una página donde Aiku propone quién hace cada paso. Es solo un borrador: nada cambia para los artesanos hasta que el responsable de producción pulsa **Approve** (Aprobar). Los supervisores de planta pueden ver el plan, pero no cambiarlo.
+
+Pulsa **Propose a plan** (Proponer un plan). Aiku llena el día de cada artesano con las horas de su turno, hasta las indicadas en **Hours to fill per artisan** (Horas por artesano). No cuenta los festivos, las ausencias aprobadas ni a quien marques como ausente. Primero va lo que está atrasado o se necesita para ese día, después lo ya planificado y luego el resto, por fecha necesaria, prioridad y antigüedad. Un paso solo entra en el plan si los pasos que espera están terminados o van antes. No entran los trabajos en espera, las pruebas ni los trabajos planificados para un día posterior. Un lote combinado o una mezcla compartida cuenta una sola vez.
+
+El tiempo sale de la velocidad del propio artesano. Si no tiene, sale del objetivo del paso o, si no hay, de la velocidad habitual del equipo, y el paso se marca como *Learning* (Aprendiendo). Los pasos sin temporizador siguen con su artesano, o quedan abiertos a los artesanos que pueden hacerlos, y no suman horas. Un trabajo largo muestra la parte que cabe en el día.
+
+Al lado aparece lo que quedó fuera y por qué: faltan materiales, no hay tiempo estimado, está en desarrollo, no queda tiempo, no hay artesano o espera un paso anterior. Elige un nombre en **Give to…** (Dar a…) para añadir el paso de todos modos. *Materials not checked* significa que la receta no tiene materiales. Aiku solo avisa de un retraso si el trabajo tiene fecha necesaria.
+
+Arrastra un paso por su tirador a otro artesano o lugar, cambia sus horas con el lápiz o quítalo con la cruz. Un paso movido queda bloqueado, y **Propose again** (Proponer de nuevo) lo deja donde lo pusiste. Pulsa el candado para desbloquearlo.
+
+Al aprobar, Aiku vuelve a comprobar cada paso y muestra por qué alguno no se pudo aplicar. Lo que alguien está haciendo ahora sigue con esa persona. Aprobar el plan de un día posterior reparte sus pasos de inmediato. Después, cada cambio llega enseguida a las tabletas y queda en el historial. Un paso quitado vuelve a no tener a nadie, salvo que todo el trabajo tenga un artesano, que lo conserva. **Look for new work** (Buscar trabajo nuevo) añade los pasos creados después: los que no tienen temporizador entran en el plan y los demás esperan al lado para que los repartas.
+
+**Tablets only show work from approved plans** (Las tabletas solo muestran trabajo de planes aprobados) está desactivado hasta que lo active el responsable de producción. Al activarlo, los artesanos solo ven y pueden empezar los pasos de planes aprobados, además de los pasos ya empezados y las pruebas. **Los pedidos nuevos de clientes por llenar no aparecen hasta que pulses Look for new work.** Los responsables de producción y los supervisores de planta siguen viendo todo.
 
 ## Seguir el día
 
@@ -88,6 +108,8 @@ En **Create job order** (Crear orden de trabajo), añade GBBB-04 y pulsa **Repac
 
 - **Steps in this job** (Pasos de este trabajo): desmarca los pasos que el trabajo se salta, aquí **Mixing** (Mezclando) y **Making** (Fabricando). El último paso de la receta siempre se queda, porque es el que mete el producto en stock. Los pasos omitidos no llegan nunca a las pantallas de planta y no hacen falta para terminar el trabajo.
 - **Take the pieces from** (Tomar las piezas de): elige GBBBUL-04. Al recibir el trabajo, por cada bomba de baño GBBB-04 fabricada sale del stock una bomba de baño GBBBUL-04 (un paquete de 8 GBBBUL-04 da dos cajas de 4), junto con los materiales de los pasos que el trabajo sí hace, como la caja de **Packing**. Los materiales de los pasos omitidos se quedan en stock.
+
+También puede salir del stock una sola parte de un set de regalo. Si las estrellas de XBB-03 ya están en stock pero los copos de nieve se hacen en el trabajo, desmarca solo **Mixing**, **Making** y **Shrinking** de la estrella, elige el SKO de la estrella en **Take the pieces from** y pon 2 en **Pieces of it for each piece made**, porque cada set lleva 2 estrellas. Los pasos del copo y **Packing** se hacen como siempre. La estrella necesita su propio SKO y artefacto, y la receta un paso con etiqueta para cada parte. Se indica al crear el trabajo; no se puede añadir después.
 
 Un trabajo de reenvasado se crea exactamente para los SKO que pides, nunca redondeado a un lote de mezcla. Los objetivos y la paga de sus pasos funcionan como en cualquier otro trabajo. La receta y los demás trabajos del producto no cambian.
 

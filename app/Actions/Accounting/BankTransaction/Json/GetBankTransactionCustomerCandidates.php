@@ -11,6 +11,7 @@ namespace App\Actions\Accounting\BankTransaction\Json;
 use App\Actions\Accounting\BankTransaction\MatchBankTransactions;
 use App\Actions\OrgAction;
 use App\Actions\Traits\Authorisations\WithAccountingPagesAuthorisation;
+use App\Enums\Accounting\BankTransaction\BankTransactionDirectionEnum;
 use App\Models\Accounting\BankTransaction;
 use App\Models\Catalogue\Shop;
 use App\Models\CRM\Customer;
@@ -65,7 +66,7 @@ class GetBankTransactionCustomerCandidates extends OrgAction
     public function asController(Organisation $organisation, BankTransaction $bankTransaction, ActionRequest $request): array
     {
         $this->initialisation($organisation, $request);
-        abort_unless($bankTransaction->organisation_id === $organisation->id, 404);
+        abort_unless($bankTransaction->organisation_id === $organisation->id && $bankTransaction->direction === BankTransactionDirectionEnum::IN, 404);
 
         return $this->handle($bankTransaction, (string)$request->query('search', ''));
     }
@@ -79,7 +80,7 @@ class GetBankTransactionCustomerCandidates extends OrgAction
     public function inShop(Organisation $organisation, Shop $shop, BankTransaction $bankTransaction, ActionRequest $request): array
     {
         $this->initialisationFromShop($shop, $request);
-        abort_unless($shop->organisation_id === $organisation->id && $bankTransaction->organisation_id === $organisation->id, 404);
+        abort_unless($shop->organisation_id === $organisation->id && $bankTransaction->organisation_id === $organisation->id && $bankTransaction->direction === BankTransactionDirectionEnum::IN, 404);
 
         return $this->handle($bankTransaction, (string)$request->query('search', ''), $shop, $request->boolean('any_currency'));
     }

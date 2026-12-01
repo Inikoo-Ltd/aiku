@@ -151,6 +151,7 @@ class ShowManufactureFloor extends OrgAction
             ->join('job_order_items', 'job_order_items.id', '=', 'job_order_item_tasks.job_order_item_id')
             ->live()
             ->whereRaw(JobOrder::NOT_ON_HOLD_SQL)
+            ->when($production->releasesByDayPlan() && !$this->canCombine, fn ($query) => $query->whereRaw(JobOrderItemTask::RELEASED_BY_DAY_PLAN_SQL, [IndexJobOrderPlan::today($production)]))
             ->when(!$this->canCombine, fn ($query) => $query->whereRaw('(not '.self::RESTRICTED_SQL.' or '.self::ALLOWED_SQL.')', [$this->employee?->id ?? 0]))
             ->where(function ($query) {
                 $query->where('job_orders.state', JobOrderStateEnum::CONFIRMED)
@@ -167,6 +168,7 @@ class ShowManufactureFloor extends OrgAction
                     ->orWhereRaw('(job_order_item_tasks.employee_id is null and '.self::ALLOWED_SQL.')', [$this->employee?->id ?? 0])
                     ->orWhereIn('job_order_item_tasks.combined_task_id', $this->combinedTaskIdsOf($this->employee));
             }))
+            ->orderByRaw(JobOrderItemTask::DAY_PLAN_POSITION_SQL.' nulls last', [IndexJobOrderPlan::today($production), $this->employee?->id ?? 0])
             ->orderByRaw('job_orders.planned_for nulls last')
             ->orderByRaw('job_orders.plan_position nulls last')
             ->orderBy('job_orders.date')

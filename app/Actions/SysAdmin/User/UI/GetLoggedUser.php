@@ -66,7 +66,9 @@ class GetLoggedUser
             'settings' => [
                 'app_theme' => Arr::get($user->settings, 'app_theme'),
                 'hide_logo' => Arr::get($user->settings, 'hide_logo', false),
-                'focus_until' => $user->isFocusing() ? Arr::get($user->settings, 'focus_until') : null,
+                'focus_until' => Arr::get($user->settings, 'focus_until'),
+                'quiet_hours' => Arr::get($user->settings, 'quiet_hours'),
+                'staff_status' => Arr::get($user->settings, 'staff_status'),
                 'alert_sounds' => Arr::get($user->settings, 'alert_sounds'),
                 'alert_events' => Arr::get($user->settings, 'alert_events'),
                 'alert_preview_seconds' => Arr::get($user->settings, 'alert_preview_seconds'),

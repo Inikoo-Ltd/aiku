@@ -8,11 +8,14 @@
 
 namespace App\Mcp\Tools;
 
+use App\Actions\Masters\Competitor\GetCompetitorMatchesToCheck;
 use App\Actions\Masters\Competitor\ReadCompetitorListings;
 use App\Actions\Masters\Competitor\UI\WithCompetitorPriceComparison;
+use App\Enums\CRM\Livechat\ChatAiRunKindEnum;
 use App\Enums\Masters\Competitor\MasterAssetCompetitorProductStatusEnum;
 use App\Enums\SysAdmin\Authorisation\GroupPermissionsEnum;
 use App\Helpers\NaturalLanguage;
+use App\Models\Chat\ChatAiRun;
 use App\Models\Masters\Competitor;
 use App\Models\Masters\MasterAsset;
 use App\Models\Masters\MasterAssetCompetitorProduct;
@@ -39,11 +42,12 @@ use Laravel\Mcp\Server\Tool;
  * turns down stay out of the staff Rejected bucket and are listed under Rejected by AI, where a tick
  * brings one back.
  */
-#[Description('Checks the matches between our products and competitor products, so the price comparison can be trusted. Needs masters edit permission to save. WITHOUT match_id it returns the next matches to check (limit, default 20) and how many remain per stage: 1 confirmed matches whose price gap is out of range or was only inferred pack against pack, 2 the other confirmed matches, 3 matches suggested as the same item, 4 matches suggested as similar. Each has ours (code, name, unit: what we count as one unit, units: how many units our pack counts, trade_units: what is physically in our pack, weight_g, size, family, description, image, pack_price), theirs (competitor, sells_to, name, url, image, pack_price, units_read: the count read from their name, units_on_match, weight_g, description, minimum_order, page: the text of their listing page as our own browser read it, missing when the page could not be opened), comparison (per unit, in "currency"; difference_pct below 0 means they are cheaper; compared_pack_against_pack true means the counts did not fit and the packs were assumed equal) and staff (reviewed, units_set_by_staff). WITH match_id it saves your verdict: decision same_item, different_item or cannot_tell, a note, and units with same_item. Only matches whose listing page has been read are returned; listings_being_read says how many more are being read in the background right now and will be returned by a later call, so an empty list with listings_being_read above 0 means come back later, not that the work is done. HOW TO JUDGE: read theirs.page first, it is their listing as shown to a trade customer: the title, the pack or case size, the weight or volume, the options. Then both descriptions, weights and images. Websites usually turn assistants away, so do not rely on opening their url yourself. same_item means the same kind, brand, design, size and material: a different brand, scent, colour, size or a look-alike is different_item; a product page that is gone or shows another product is different_item. UNITS is how many of OUR units their pack holds, never their own count. Ours unit "Box", units 1, a box of 12 packets; theirs a box of 12 of the same packets: units 1, not 12. Ours units 12 (12 packets); theirs a box of 12 packets: 12; theirs one packet: 1. Ours one stick, units 1; theirs a bundle of 5: 5. Ours a box of 12 counted as 1 and theirs a single packet: 0.083. When they sell by weight and we sell by count, use the weights only if both are stated. After you save, the answer shows the comparison your units give: if their price per unit is still under 40% or over 250% of ours, read both listings again, because a real gap that large is rare and a wrong count or a different size is common; keep your verdict only when the listing proves it, and say what proves it in the note. Never guess: cannot_tell with what is missing is a good answer. A count taken from their other listings, or worked back from the price, is a guess: units are verified only when this listing or its stored description states them. The note is one or two plain sentences for our pricing staff saying what you read ("Their listing says 12 boxes of 15 g, the same box we sell as one unit"), in English, with no competitor criticism. A match a person already decided is not changed: your verdict is kept as a note for them. Saving is immediate and shown to staff on the match; there is no confirmation step.')]
+#[Description('Checks the matches between our products and competitor products, so the price comparison can be trusted. Needs masters edit permission to save. WITHOUT match_id it returns the next matches to check (limit, default 20) and how many remain per stage: 1 confirmed matches whose price gap is out of range or was only inferred pack against pack, 2 the other confirmed matches, 3 matches suggested as the same item, 4 matches suggested as similar. Each has ours (code, name, unit: what we count as one unit, units: how many units our pack counts, trade_units: what is physically in our pack, weight_g, size, family, description, image, pack_price), theirs (competitor, sells_to, name, url, image, pack_price, units_read: the count read from their name, units_on_match, weight_g, description, minimum_order, page: the text of their listing page as our own browser read it, missing when the page could not be opened), comparison (per unit, in "currency"; difference_pct below 0 means they are cheaper; compared_pack_against_pack true means the counts did not fit and the packs were assumed equal) and staff (reviewed, units_set_by_staff). WITH match_id it saves your verdict: decision same_item, different_item or cannot_tell, a note, and units with same_item. Only matches whose listing page has been read are returned; listings_being_read says how many more are being read in the background right now and will be returned by a later call, so an empty list with listings_being_read above 0 means come back later, not that the work is done. HOW TO JUDGE: read theirs.page first, it is their listing as shown to a trade customer: the title, the pack or case size, the weight or volume, the options. Then both descriptions, weights and images. Websites usually turn assistants away, so do not rely on opening their url yourself. same_item means the same kind, brand, design, size and material: a different brand, scent, colour, size or a look-alike is different_item; a product page that is gone or shows another product is different_item. UNITS is how many of OUR units their pack holds, never their own count. Ours unit "Box", units 1, a box of 12 packets; theirs a box of 12 of the same packets: units 1, not 12. Ours units 12 (12 packets); theirs a box of 12 packets: 12; theirs one packet: 1. Ours one stick, units 1; theirs a bundle of 5: 5. Ours a box of 12 counted as 1 and theirs a single packet: 0.083. When they sell by weight and we sell by count, use the weights only if both are stated. After you save, the answer shows the comparison your units give: if their price per unit is still under 40% or over 250% of ours, read both listings again, because a real gap that large is rare and a wrong count or a different size is common; keep your verdict only when the listing proves it, and say what proves it in the note. Never guess: cannot_tell with what is missing is a good answer. A count taken from their other listings, or worked back from the price, is a guess: units are verified only when this listing or its stored description states them. The note is one or two plain sentences for our pricing staff saying what you read ("Their listing says 12 boxes of 15 g, the same box we sell as one unit"), in English, with no competitor criticism. A match a person already decided is not changed: your verdict is kept as a note for them. Saving is immediate and shown to staff on the match; there is no confirmation step. The scheduled check ends its run with finish=true, account, verdicts and tokens, which records the run and lists nothing; nobody else needs it.')]
 class CompetitorMatchReviewTool extends Tool
 {
     use WithCompetitorPriceComparison;
     use WithMcpPermissions;
+    use WithRunTokens;
 
     public const int DEFAULT_LIMIT = 20;
 
@@ -59,12 +63,20 @@ class CompetitorMatchReviewTool extends Tool
             'units'    => ['required_if:decision,same_item', 'numeric', 'min:0.001', 'max:100000'],
             'note'     => ['required_with:match_id', 'string', 'max:500'],
             'limit'    => ['sometimes', 'integer', 'min:1', 'max:'.self::MAX_LIMIT],
+            'finish'   => ['sometimes', 'boolean', 'prohibits:match_id'],
+            'account'  => ['required_if_accepted:finish', 'string', 'max:64'],
+            'started_at' => ['sometimes', 'nullable', 'date'],
+            'verdicts' => ['required_if_accepted:finish', 'integer', 'min:0', 'max:'.self::MAX_LIMIT],
         ]);
 
         /** @var User|null $user */
         $user = $request->user();
         if (!$user?->group || !$this->userCan($request, GroupPermissionsEnum::MASTERS_VIEW->value)) {
             return Response::error('Permission denied.');
+        }
+
+        if ($request->boolean('finish')) {
+            return $this->finishRun($request, $user);
         }
 
         if (!$request->has('match_id')) {
@@ -87,7 +99,7 @@ class CompetitorMatchReviewTool extends Tool
         }
 
         $kept = $this->save($match, (string) $request->string('decision'), $request->has('units') ? (float) $request->get('units') : null, trim((string) $request->string('note')));
-        $row  = $this->rows($this->base($user->group)->where('master_asset_competitor_products.id', $match->id), $user->group)->first();
+        $row  = $this->rows(GetCompetitorMatchesToCheck::base($user->group)->where('master_asset_competitor_products.id', $match->id), $user->group)->first();
 
         $difference = $row->difference === null ? null : (int) $row->difference;
         $outOfRange = $match->status === MasterAssetCompetitorProductStatusEnum::CONFIRMED && $difference !== null
@@ -103,6 +115,37 @@ class CompetitorMatchReviewTool extends Tool
             'kept_as_note_only'   => $kept,
             'still_out_of_range'  => $outOfRange ? 'Their price per unit is still far from ours with these units. Read both listings again and save a corrected verdict, or keep it and say in the note what proves it.' : null,
         ], fn ($value) => $value !== null));
+    }
+
+    /**
+     * The check works no chats, so its run is saved once, at the end, and is never open.
+     */
+    private function finishRun(Request $request, User $user): Response
+    {
+        if (!$this->userCan($request, GroupPermissionsEnum::MASTERS_EDIT->value)) {
+            return Response::error('Recording a run needs masters edit permission, which this user does not have. Nothing was changed.');
+        }
+
+        $verdicts  = $request->integer('verdicts');
+        $startedAt = $request->date('started_at');
+
+        $startedAt = $startedAt?->between(now()->subHours(6), now()) ? $startedAt : now();
+
+        $run = ChatAiRun::firstOrCreate([
+            'group_id'   => $user->group_id,
+            'kind'       => ChatAiRunKindEnum::COMPETITOR_MATCHES,
+            'account'    => $request->get('account'),
+            'started_at' => $startedAt,
+        ], [
+            'started_by_user_id' => $user->id,
+            'finished_at'        => now(),
+            'last_activity_at'   => now(),
+            'counts'             => $verdicts ? ['checked' => ['match' => $verdicts]] : [],
+            'found_nothing'      => $verdicts === 0,
+            'tokens'             => $this->tokens($request),
+        ]);
+
+        return Response::json(['done' => 'finish', 'run_id' => $run->id, 'tokens_saved' => $run->tokens !== null]);
     }
 
     /**
@@ -144,13 +187,13 @@ class CompetitorMatchReviewTool extends Tool
      */
     private function queue(Group $group, int $limit): array
     {
-        $rows         = $this->rows($this->unchecked($group)->where(fn (QueryBuilder $query) => $query->whereNotNull('competitor_products.page_read_at')->orWhereNull('competitor_products.url')->orWhere('competitors.prices_by_hand', true))->orderBy('stage')->orderBy('master_asset_competitor_products.id')->limit($limit), $group);
+        $rows         = $this->rows(GetCompetitorMatchesToCheck::unchecked($group)->where(fn (QueryBuilder $query) => $query->whereNotNull('competitor_products.page_read_at')->orWhereNull('competitor_products.url')->orWhere('competitors.prices_by_hand', true))->orderBy('stage')->orderBy('master_asset_competitor_products.id')->limit($limit), $group);
         $beingRead    = $this->readNextListings($group, $limit);
         $masterAssets = MasterAsset::whereIn('id', $rows->pluck('master_asset_id'))->with(['tradeUnits:id,code,name', 'masterFamily:id,name'])->get()->keyBy('id');
         $staffUnits   = $this->unitsSetByStaff($rows);
 
         $remaining = DB::query()
-            ->fromSub($this->unchecked($group)->selectRaw($this->stageSql($group).' as stage'), 'unchecked')
+            ->fromSub(GetCompetitorMatchesToCheck::unchecked($group)->selectRaw($this->stageSql($group).' as stage'), 'unchecked')
             ->selectRaw('stage, count(*) as number')
             ->groupBy('stage')
             ->pluck('number', 'stage');
@@ -209,10 +252,8 @@ class CompetitorMatchReviewTool extends Tool
      */
     private function readNextListings(Group $group, int $limit): int
     {
-        $next = $this->unchecked($group)
-            ->whereNull('competitor_products.page_read_at')
-            ->whereNotNull('competitor_products.url')
-            ->where('competitors.prices_by_hand', false)
+        $next = GetCompetitorMatchesToCheck::unchecked($group)
+            ->where(fn (QueryBuilder $query) => GetCompetitorMatchesToCheck::whosePageIsNotRead($query))
             ->selectRaw('competitor_products.id, competitor_products.competitor_id, '.$this->stageSql($group).' as stage')
             ->orderBy('stage')
             ->orderBy('master_asset_competitor_products.id')
@@ -238,25 +279,6 @@ class CompetitorMatchReviewTool extends Tool
             'difference_pct'             => $row->difference === null ? null : (int) $row->difference,
             'compared_pack_against_pack' => $row->compared_as_units !== null,
         ];
-    }
-
-    private function base(Group $group): QueryBuilder
-    {
-        return DB::table('master_asset_competitor_products')
-            ->join('master_assets', 'master_assets.id', '=', 'master_asset_competitor_products.master_asset_id')
-            ->join('competitor_products', 'competitor_products.id', '=', 'master_asset_competitor_products.competitor_product_id')
-            ->join('competitors', 'competitors.id', '=', 'competitor_products.competitor_id')
-            ->where('master_assets.group_id', $group->id);
-    }
-
-    private function unchecked(Group $group): QueryBuilder
-    {
-        return $this->base($group)
-            ->where(fn (QueryBuilder $query) => $query->whereNull('master_asset_competitor_products.checked_at')
-                ->orWhere(fn (QueryBuilder $query) => $query->where('master_asset_competitor_products.units_verified', false)
-                    ->where(fn (QueryBuilder $query) => $query->whereNull('competitor_products.page_read_at')->orWhereColumn('competitor_products.page_read_at', '>', 'master_asset_competitor_products.checked_at'))))
-            ->where('master_asset_competitor_products.status', '!=', MasterAssetCompetitorProductStatusEnum::REJECTED->value)
-            ->whereNotNull('competitor_products.price');
     }
 
     private function stageSql(Group $group): string
@@ -335,6 +357,11 @@ class CompetitorMatchReviewTool extends Tool
             'units'    => $schema->number()->description('With same_item: how many of OUR units their pack holds'),
             'note'     => $schema->string()->description('Required with match_id: one or two plain sentences on what their listing says, for our pricing staff'),
             'limit'    => $schema->integer()->description('How many matches to return, 1 to '.self::MAX_LIMIT.', default '.self::DEFAULT_LIMIT),
+            'finish'   => $schema->boolean()->description('true only at the end of a scheduled check run: records the run, with account, verdicts and tokens'),
+            'account'  => $schema->string()->description('With finish: the account label in the routine prompt'),
+            'started_at' => $schema->string()->description('With finish: the UTC time this run started, ISO 8601, as date printed it'),
+            'verdicts' => $schema->integer()->description('With finish: how many verdicts this run saved, 0 when it found nothing'),
+            'tokens'   => $this->tokensSchema($schema, 'With finish'),
         ];
     }
 }

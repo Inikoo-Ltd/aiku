@@ -10,6 +10,7 @@ namespace App\Actions\UI\Profile;
 
 use App\Actions\Chat\Staff\Slack\Write\RecordVerbaJoinEvent;
 use App\Rules\StaffPassword;
+use App\Actions\Chat\Staff\Presence\StaffPresence;
 use App\Actions\Chat\Staff\StaffChatWallpaper;
 use App\Actions\Chat\WithChatAgentAuthorisation;
 use App\Actions\OrgAction;
@@ -19,10 +20,12 @@ use App\Actions\Traits\WithActionUpdate;
 use App\Actions\UI\Grp\BreakUserUiProps;
 use App\Enums\Ordering\Order\OrderAlertTypeEnum;
 use App\Enums\SysAdmin\User\UserNotificationEnum;
+use App\Events\StaffPresenceChanged;
 use App\Models\Helpers\Language;
 use App\Models\Helpers\Timezone;
 use App\Models\SysAdmin\User;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cookie;
 use Illuminate\Support\Facades\Session;
 use Illuminate\Validation\Rule;
@@ -66,9 +69,35 @@ class UpdateProfile extends OrgAction
             $modelData['settings']['hide_logo'] = $hideLogo;
         }
 
+        $presenceSettings = [];
+        if (is_array(Arr::get($modelData, 'settings'))) {
+            $modelData['settings'] = Arr::except($modelData['settings'], ['focus_until', 'staff_status', 'quiet_hours', ...preg_grep('/^(focus_until|staff_status|quiet_hours)\W/', array_map('strval', array_keys($modelData['settings'])))]);
+        }
+
         if (Arr::exists($modelData, 'focus_minutes')) {
-            $focusMinutes                         = (int) Arr::pull($modelData, 'focus_minutes');
-            $modelData['settings']['focus_until'] = $focusMinutes ? now()->addMinutes($focusMinutes)->toIso8601String() : null;
+            $focusMinutes = (int) Arr::pull($modelData, 'focus_minutes');
+            $presenceSettings['settings->focus_until'] = match (true) {
+                $focusMinutes > 0 => now()->addMinutes($focusMinutes)->toIso8601String(),
+                $focusMinutes < 0 => StaffPresence::UNTIL_TURNED_OFF,
+                default           => null,
+            };
+        }
+
+        if (Arr::exists($modelData, 'staff_status')) {
+            $status = Arr::pull($modelData, 'staff_status');
+            $text   = trim((string) Arr::get($status, 'text'));
+
+            $presenceSettings['settings->staff_status'] = $text === '' && !Arr::get($status, 'emoji') ? null : [
+                'emoji' => Arr::get($status, 'emoji') ?: '💬',
+                'text'  => $text ?: null,
+                'until' => Arr::get($status, 'until') ? Carbon::parse(Arr::get($status, 'until'))->toIso8601String() : null,
+            ];
+        }
+
+        if (Arr::exists($modelData, 'quiet_hours')) {
+            $quietHours = Arr::pull($modelData, 'quiet_hours');
+
+            $presenceSettings['settings->quiet_hours'] = $quietHours ? Arr::only($quietHours, ['from', 'to']) : null;
         }
 
         if (Arr::exists($modelData, 'notifications')) {
@@ -275,13 +304,22 @@ class UpdateProfile extends OrgAction
 
         $changes = $user->getChanges();
 
+        if ($presenceSettings !== []) {
+            $this->updatePresence($user, $presenceSettings);
+        }
+
+        if ($presenceSettings !== [] || Arr::has($changes, 'timezone_id')) {
+            StaffPresence::forget($user->group_id);
+            StaffPresenceChanged::dispatch($user);
+        }
+
         /*
          * The avatar is saved by SaveModelImage before the update above, so image_id never appears
          * in getChanges() and has to be tracked on its own. Without the recache the cached first
          * load props keep the old avatar_thumbnail for the rest of their TTL, and without
          * reloadLayout the next Inertia request would not ship those props until a full page load.
          */
-        if ($avatarWasChanged || Arr::hasAny($changes, ['timezone_id', 'settings'])) {
+        if ($avatarWasChanged || $presenceSettings !== [] || Arr::hasAny($changes, ['timezone_id', 'settings'])) {
             BreakUserUiProps::run($user);
         }
 
@@ -317,6 +355,16 @@ class UpdateProfile extends OrgAction
     }
 
 
+    /**
+     * Outside $this->update(), which audits every settings key: when somebody was busy or away is never kept as history (INI-476).
+     *
+     * @param  array<string, mixed>  $presenceSettings
+     */
+    private function updatePresence(User $user, array $presenceSettings): void
+    {
+        $user->updateQuietly($presenceSettings);
+    }
+
     public function rules(): array
     {
         return [
@@ -342,7 +390,14 @@ class UpdateProfile extends OrgAction
             'chat_wallpaper.own_side' => ['sometimes', 'string', Rule::in(StaffChatWallpaper::OWN_SIDES)],
             'chat_languages'    => ['sometimes', 'nullable', 'array', 'max:20'],
             'chat_languages.*'  => ['string', 'exists:languages,code'],
-            'focus_minutes'     => ['sometimes', 'integer', Rule::in([0, 30, 60, 240, 480])],
+            'focus_minutes'     => ['sometimes', 'integer', Rule::in([-1, 0, 30, 60, 240, 480])],
+            'staff_status'       => ['sometimes', 'nullable', 'array'],
+            'staff_status.emoji' => ['nullable', 'string', 'max:16'],
+            'staff_status.text'  => ['nullable', 'string', 'max:100'],
+            'staff_status.until' => ['nullable', 'date', 'after:now'],
+            'quiet_hours'        => ['sometimes', 'nullable', 'array'],
+            'quiet_hours.from'   => ['required_with:quiet_hours', 'date_format:H:i'],
+            'quiet_hours.to'     => ['required_with:quiet_hours', 'date_format:H:i', 'different:quiet_hours.from'],
             'verba_welcome_seen' => ['sometimes', 'boolean'],
             'verba_team_welcome_seen' => ['sometimes', 'boolean'],
             'verba_no_slack'     => ['sometimes', 'boolean'],

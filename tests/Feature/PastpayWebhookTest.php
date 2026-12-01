@@ -21,8 +21,11 @@ use App\Actions\Accounting\PaymentAccountShop\StorePaymentAccountShop;
 use App\Actions\Accounting\PaymentAccountShop\UI\GetRetinaPaymentAccountShopData;
 use App\Actions\Accounting\PaymentAccountShop\UpdatePaymentAccountShop;
 use App\Actions\Billables\Charge\StoreCharge;
+use App\Actions\Ordering\Adjustment\StoreAdjustment;
+use App\Actions\Ordering\Order\GenerateInvoiceFromOrder;
 use App\Actions\Ordering\Order\StoreOrder;
 use App\Actions\Ordering\Transaction\StoreTransaction;
+use App\Actions\Ordering\Transaction\StoreTransactionFromAdjustment;
 use App\Enums\Accounting\CreditTransaction\CreditTransactionTypeEnum;
 use App\Enums\Accounting\OrderPaymentApiPoint\OrderPaymentApiPointStateEnum;
 use App\Enums\Accounting\PaymentAccount\PaymentAccountTypeEnum;
@@ -30,6 +33,7 @@ use App\Enums\Accounting\PaymentAccountShop\PaymentAccountShopStateEnum;
 use App\Enums\Catalogue\Charge\ChargeStateEnum;
 use App\Enums\Catalogue\Charge\ChargeTriggerEnum;
 use App\Enums\Catalogue\Charge\ChargeTypeEnum;
+use App\Enums\Ordering\Adjustment\AdjustmentTypeEnum;
 use App\Enums\Ordering\Order\OrderStateEnum;
 use App\Models\Accounting\Invoice;
 use App\Models\Accounting\PaymentAccount;
@@ -39,6 +43,8 @@ use App\Models\Helpers\Address;
 use App\Models\Ordering\Order;
 use App\Models\Ordering\Transaction;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\DB;
+use Sentry\Laravel\Facade as Sentry;
 
 use function Pest\Laravel\actingAs;
 
@@ -265,7 +271,7 @@ test('failure redirect never clobbers a successful api point', function () {
     expect($resultApiPoint->state)->toBe(OrderPaymentApiPointStateEnum::SUCCESS);
 });
 
-test('pastpay invoice uses payment account shop footer and finalizes with base64 pdf', function () {
+test('pastpay invoice uses payment account shop footer and finalizes after commit with a base64 pdf of its lines', function () {
     $paymentAccountShop = createPastpayPaymentAccountShop($this->organisation, $this->shop);
     PaymentAccountShop::where('shop_id', $this->shop->id)
         ->where('type', PaymentAccountTypeEnum::PASTPAY)
@@ -290,8 +296,19 @@ test('pastpay invoice uses payment account shop footer and finalizes with base64
     expect($order->is_pastpay)->toBeTrue();
 
     $finalizePayload = null;
+    $whenPdfWasBuilt = null;
     FinalizeOrderWithPastpay::partialMock()
-        ->shouldReceive('getInvoicePdfContent')->andReturn('PDFBYTES')
+        ->shouldReceive('getInvoicePdfContent')
+        ->andReturnUsing(function (Invoice $invoice) use (&$whenPdfWasBuilt) {
+            $whenPdfWasBuilt = [
+                'product_lines' => FinalizeOrderWithPastpay::make()->getInvoicePdfTransactions($invoice)->where('model_type', 'Product')->count(),
+                'total_amount'  => (float) $invoice->total_amount,
+                'pay_status'    => $invoice->pay_status,
+                'payments'      => $invoice->payments->count(),
+            ];
+
+            return 'PDFBYTES';
+        })
         ->shouldReceive('pastpayPost')
         ->withArgs(function ($endpoint, $payload) use (&$finalizePayload) {
             $finalizePayload = $payload;
@@ -300,11 +317,32 @@ test('pastpay invoice uses payment account shop footer and finalizes with base64
         })
         ->andReturn(['message' => 'Order created']);
 
-    $invoiceData = Invoice::factory()->definition();
-    data_set($invoiceData, 'billing_address', new Address(Address::factory()->definition()));
-    $invoice = StoreInvoice::make()->action($order, $invoiceData);
+    expect(fn () => DB::transaction(function () use ($order) {
+        GenerateInvoiceFromOrder::make()->action($order->fresh());
 
-    expect($invoice->is_pastpay)->toBeTrue()
+        throw new RuntimeException('dispatch failed');
+    }))->toThrow(RuntimeException::class, 'dispatch failed')
+        ->and($finalizePayload)->toBeNull()
+        ->and($order->invoices()->count())->toBe(0);
+
+    $invoice = DB::transaction(function () use ($order, &$finalizePayload) {
+        $invoice = GenerateInvoiceFromOrder::make()->action($order->fresh());
+
+        expect($finalizePayload)->toBeNull();
+
+        return $invoice;
+    });
+    $invoice->refresh();
+
+    expect($whenPdfWasBuilt)->toBe([
+        'product_lines' => $invoice->invoiceTransactions()->where('model_type', 'Product')->count(),
+        'total_amount'  => (float) $invoice->total_amount,
+        'pay_status'    => $invoice->pay_status,
+        'payments'      => $invoice->payments()->count(),
+    ])
+        ->and($whenPdfWasBuilt['product_lines'])->toBeGreaterThan(0)
+        ->and($whenPdfWasBuilt['payments'])->toBeGreaterThan(0)
+        ->and($invoice->is_pastpay)->toBeTrue()
         ->and($finalizePayload)->not->toBeNull()
         ->and($invoice->footer)->toBe('Pay to PastPay bank account XYZ')
         ->and($finalizePayload['invoicePdf'])->toBe('data:application/pdf;base64,'.base64_encode('PDFBYTES'))
@@ -313,6 +351,51 @@ test('pastpay invoice uses payment account shop footer and finalizes with base64
         ->and($finalizePayload['dueDate'])->toBe($invoice->date->copy()->addDays(30)->toDateString())
         ->and(isset($finalizePayload['termDays']))->toBeFalse();
 });
+
+test('a pastpay invoice of 0 or less is reported to sentry and never sent', function (float $netAmount) {
+    $paymentAccountShop = createPastpayPaymentAccountShop($this->organisation, $this->shop);
+    list($order) = createOrderWithPastpayApiPoint($this->customer, $this->product, $paymentAccountShop);
+
+    $order->transactions()->delete();
+    $order->update(['is_pastpay' => true, 'amount_off' => 0]);
+
+    if ($netAmount < 0) {
+        $adjustment = StoreAdjustment::make()->action($this->shop, [
+            'type'       => AdjustmentTypeEnum::CREDIT,
+            'net_amount' => $netAmount,
+        ]);
+        StoreTransactionFromAdjustment::make()->action($order, $adjustment, ['quantity_ordered' => 1], strict: false);
+    }
+
+    if (!$this->customer->taxNumber) {
+        $this->customer->taxNumber()->create(['number' => '10307078', 'country_code' => 'HU']);
+    }
+
+    $sent     = false;
+    $reported = [];
+    FinalizeOrderWithPastpay::partialMock()
+        ->shouldReceive('getInvoicePdfContent')->andReturn('PDFBYTES')
+        ->shouldReceive('pastpayPost')
+        ->andReturnUsing(function () use (&$sent) {
+            $sent = true;
+
+            return [];
+        });
+    Sentry::spy();
+    Sentry::shouldReceive('captureException')
+        ->andReturnUsing(function (Throwable $exception) use (&$reported) {
+            $reported[] = $exception->getMessage();
+
+            return null;
+        });
+
+    $invoice = GenerateInvoiceFromOrder::make()->action($order->fresh());
+
+    expect((float) $invoice->total_amount <=> 0.0)->toBe($netAmount <=> 0.0)
+        ->and($invoice->is_pastpay)->toBeTrue()
+        ->and($sent)->toBeFalse()
+        ->and($reported)->toBe(["[PastPay] Invoice $invoice->reference was not sent: its total is $invoice->total_amount"]);
+})->with([0.0, -5.0]);
 
 test('updating pastpay shop account stores creditor tax number on parent payment account', function () {
     $paymentAccountShop = createPastpayPaymentAccountShop($this->organisation, $this->shop);

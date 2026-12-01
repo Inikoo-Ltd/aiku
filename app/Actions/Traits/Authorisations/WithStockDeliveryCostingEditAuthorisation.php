@@ -9,6 +9,7 @@
 namespace App\Actions\Traits\Authorisations;
 
 use App\Models\GoodsIn\StockDelivery;
+use App\Models\SysAdmin\User;
 use Illuminate\Support\Arr;
 use Lorisleiva\Actions\ActionRequest;
 
@@ -20,16 +21,19 @@ trait WithStockDeliveryCostingEditAuthorisation
             return true;
         }
 
-        $stockDelivery = $this->costingStockDelivery($request);
+        return $this->canEditStockDeliveryCosting($request->user(), $this->costingStockDelivery($request), $this->organisation->id);
+    }
 
+    protected function canEditStockDeliveryCosting(User $user, ?StockDelivery $stockDelivery, int $organisationId): bool
+    {
         if (Arr::has($stockDelivery?->data ?? [], 'costing_reopened')) {
-            return $stockDelivery->canUpdateCosting($request->user());
+            return $stockDelivery->canUpdateCosting($user);
         }
 
-        return $request->user()->authTo([
-            "procurement.{$this->organisation->id}.edit",
-            "accounting.{$this->organisation->id}.edit",
-            "org-supervisor.{$this->organisation->id}.accounting",
+        return $user->authTo([
+            "procurement.$organisationId.edit",
+            "accounting.$organisationId.edit",
+            "org-supervisor.$organisationId.accounting",
         ]);
     }
 

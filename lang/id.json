@@ -12780,6 +12780,7 @@
     "Overdue, was due :date": "Terlambat, jatuh tempo :date",
     "Overpaid": "Kelebihan bayar",
     "Overpaid orders": "Pesanan kelebihan bayar",
+    "Overpayment on order :reference": "Kelebihan pembayaran untuk pesanan :reference",
     "Overproduction": "Produksi berlebih",
     "Overridden": "Ditimpa",
     "Override the locked shipper?": "Timpa ekspedisi yang dikunci?",

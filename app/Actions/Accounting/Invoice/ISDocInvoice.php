@@ -126,7 +126,7 @@ class ISDocInvoice extends OrgAction
                         )
                     )
                     ->setItem(
-                        (new Item())->setDescription($transaction->historicAsset?->name)
+                        (new Item())->setDescription($transaction->data['name'] ?? $transaction->historicAsset?->name)
                     )
             );
 

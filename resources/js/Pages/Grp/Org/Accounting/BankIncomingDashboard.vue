@@ -40,6 +40,7 @@ const props = defineProps<{
 	query: Record<string, string>
 	orgCurrency: string
 	routeBase: string
+	canOpenLines: boolean
 	organisation: string | null
 	organisations: { value: string; label: string }[]
 	direction?: "in" | "out"
@@ -92,7 +93,7 @@ const t = computed(() =>
 				hand: ctrans("Classified by a person"),
 				unread: ctrans("Not classified yet"),
 				breakdowns: ctrans("Where it went"),
-				breakdownsHint: ctrans("by payee, currency and bank connection"),
+				breakdownsHint: props.canOpenLines ? ctrans("by payee, currency and bank connection") : ctrans("by currency and bank connection"),
 				providers: ctrans("Top payees"),
 				providersEmpty: ctrans("No classified payee was paid in this period."),
 			}
@@ -243,11 +244,11 @@ const donutOptions = {
 	cutout: "70%",
 	hoverOffset: 8,
 	onHover: (_event: unknown, activeElements: { index: number }[], chart: { canvas: HTMLCanvasElement }) => {
-		chart.canvas.style.cursor = activeElements.length ? "pointer" : "default"
+		chart.canvas.style.cursor = activeElements.length && props.canOpenLines ? "pointer" : "default"
 	},
 	onClick: (_event: unknown, activeElements: { index: number }[]) => {
 		const section = donutSections.value[activeElements[0]?.index]
-		if (section) router.visit(sectionRoute(section.key))
+		if (section && props.canOpenLines) router.visit(sectionRoute(section.key))
 	},
 	plugins: {
 		legend: { display: false },
@@ -269,7 +270,7 @@ const placementOptions = {
 }
 
 const breakdowns = computed(() => [
-	{ key: "providers", title: t.value.providers, rows: props.dashboard.providers, color: "#3b82f6", empty: t.value.providersEmpty },
+	...(props.canOpenLines ? [{ key: "providers", title: t.value.providers, rows: props.dashboard.providers, color: "#3b82f6", empty: t.value.providersEmpty }] : []),
 	{ key: "currencies", title: ctrans("By currency"), rows: props.dashboard.currencies, color: "#1f845a", empty: "" },
 	{ key: "banks", title: ctrans("By bank connection"), rows: props.dashboard.banks, color: "#c0399f", empty: "" },
 	...(isGroup.value ? [{ key: "organisations", title: ctrans("By organisation"), rows: props.dashboard.organisations ?? [], color: "#f59e0b", empty: "" }] : []),
@@ -306,11 +307,13 @@ const barWidth = (row: Ranked, rows: Ranked[]) => `${Math.max(2, (row.amount / M
 
 		<template v-else>
 			<div class="grid grid-cols-2 gap-3 lg:grid-cols-5">
-				<Link
+				<component
+					:is="canOpenLines ? Link : 'div'"
 					v-for="section in sections"
 					:key="section.key"
-					:href="sectionRoute(section.key)"
-					class="rounded-lg border border-gray-200 bg-white px-4 py-3 shadow-sm transition hover:border-gray-400 focus:outline-none focus:ring-2 focus:ring-[var(--app-accent)]"
+					:href="canOpenLines ? sectionRoute(section.key) : undefined"
+					class="rounded-lg border border-gray-200 bg-white px-4 py-3 shadow-sm"
+					:class="canOpenLines ? 'transition hover:border-gray-400 focus:outline-none focus:ring-2 focus:ring-[var(--app-accent)]' : ''"
 				>
 					<div class="flex items-center gap-2 text-xs text-gray-600">
 						<span class="h-3 w-3 shrink-0 rounded-sm" :style="{ backgroundColor: section.color }" aria-hidden="true" />
@@ -328,12 +331,12 @@ const barWidth = (row: Ranked, rows: Ranked[]) => `${Math.max(2, (row.amount / M
 						<div v-if="section.waiting" class="mt-1 text-xs text-amber-700">{{ ctrans(":count not linked to an order yet", { count: locale.number(section.waiting) }) }}</div>
 					</template>
 					<div v-else class="mt-2 text-sm text-gray-400">{{ section.key === "needs_person" ? ctrans("Nothing waiting") : ctrans("None in this period") }}</div>
-				</Link>
+				</component>
 			</div>
 			<p v-if="dashboard.own.lines" class="-mt-2 text-xs text-gray-500">
 				{{ ctrans(t.own, { count: locale.number(dashboard.own.lines), amount: money(dashboard.own.amount) }) }}
-				<Link :href="sectionRoute('other')" class="underline decoration-gray-300 hover:text-gray-700">{{ ctrans("See them in Other") }}</Link>
-				<template v-if="ownCompaniesApart"> · <Link :href="sectionRoute('own_companies')" class="underline decoration-gray-300 hover:text-gray-700">{{ ctrans("and in Our companies") }}</Link></template>
+				<Link v-if="canOpenLines" :href="sectionRoute('other')" class="underline decoration-gray-300 hover:text-gray-700">{{ ctrans("See them in Other") }}</Link>
+				<template v-if="ownCompaniesApart && canOpenLines"> · <Link :href="sectionRoute('own_companies')" class="underline decoration-gray-300 hover:text-gray-700">{{ ctrans("and in Our companies") }}</Link></template>
 			</p>
 			<p v-if="isOut && dashboard.transfer_fees" class="-mt-3 text-xs text-gray-500">
 				{{ ctrans("Of what was paid, :amount were the bank's fees on transfers.", { amount: money(dashboard.transfer_fees) }) }}
@@ -371,11 +374,12 @@ const barWidth = (row: Ranked, rows: Ranked[]) => `${Math.max(2, (row.amount / M
 									<tr
 										v-for="section in donutSections"
 										:key="section.key"
-										tabindex="0"
-										role="link"
-										class="group cursor-pointer outline-none"
-										@click="router.visit(sectionRoute(section.key))"
-										@keydown.enter="router.visit(sectionRoute(section.key))">
+										:tabindex="canOpenLines ? 0 : undefined"
+										:role="canOpenLines ? 'link' : undefined"
+										class="outline-none"
+										:class="canOpenLines ? 'group cursor-pointer' : ''"
+										@click="canOpenLines && router.visit(sectionRoute(section.key))"
+										@keydown.enter="canOpenLines && router.visit(sectionRoute(section.key))">
 										<td class="rounded-l-md py-1 pl-2 pr-3 transition duration-200 group-hover:bg-[var(--app-accent-soft)] group-focus-visible:bg-[var(--app-accent-soft)]">
 											<span class="flex items-center gap-2">
 												<span class="h-3 w-3 shrink-0 rounded-sm" :style="{ backgroundColor: section.color }" />
@@ -418,7 +422,7 @@ const barWidth = (row: Ranked, rows: Ranked[]) => `${Math.max(2, (row.amount / M
 									</tr>
 								</tbody>
 							</table>
-							<Link :href="sectionRoute('needs_person')" class="mt-3 inline-block">
+							<Link v-if="canOpenLines" :href="sectionRoute('needs_person')" class="mt-3 inline-block">
 								<Button type="tertiary" size="xs" :label="t.backlogButton">
 									<template #icon>
 										<FontAwesomeIcon icon="fal fa-clipboard-list-check" fixed-width aria-hidden="true" />

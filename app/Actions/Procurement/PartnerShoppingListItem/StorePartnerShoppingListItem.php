@@ -62,6 +62,7 @@ class StorePartnerShoppingListItem extends OrgAction
         if ($orgStock->organisation_id !== $orgPartner->organisation_id) {
             $buyerOrgStock = OrgStock::where('organisation_id', $orgPartner->organisation_id)
                 ->where('stock_id', $orgStock->stock_id)
+                ->liveFirst()
                 ->first()
                 ?? StoreOrgStock::make()->action($orgPartner->organisation, $orgStock->stock);
         }

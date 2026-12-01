@@ -1,0 +1,41 @@
+import type { Countable } from "@/Composables/packs"
+
+export interface DayPlanArtisan {
+    id: number
+    name: string
+    start: number
+    end: number
+    capacity: number
+    reason: "off" | "holiday" | "leave" | "half_day" | "no_shift" | "day_off" | null
+}
+
+export interface DayPlanStep extends Countable {
+    id: number
+    employee_id: number | null
+    position: number
+    is_locked: boolean
+    unplaced_reason: string | null
+    unplaced_label: string | null
+    minutes: number | null
+    planned_minutes: number | null
+    source: "artisan" | "target" | "team" | "manual" | "untimed" | null
+    source_label: string | null
+    step: string
+    artefact_code: string | null
+    artefact_name: string | null
+    reference: string
+    job_order_slug: string
+    also: string[]
+    quantity: number
+    now_with: string | null
+    only_for: number[]
+    is_done: boolean
+    is_being_worked: boolean
+    is_not_open: boolean
+    needed_by: string | null
+    is_late: boolean
+    short_materials: string[]
+    materials_unchecked: boolean
+    waits_for: string[]
+    not_applied: string | null
+}

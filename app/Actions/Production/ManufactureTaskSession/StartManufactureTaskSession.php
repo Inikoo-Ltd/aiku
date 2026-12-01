@@ -12,6 +12,7 @@ use App\Actions\Goods\ProductDevelopment\Recipe\RecordTrialRunFormulation;
 use App\Actions\SysAdmin\User\GetUserCurrentEmployee;
 use App\Actions\OrgAction;
 use App\Actions\Production\JobOrder\ConfirmJobOrder;
+use App\Actions\Production\JobOrder\UI\IndexJobOrderPlan;
 use App\Actions\Production\JobOrderItemTask\UI\ShowManufactureFloor;
 use App\Enums\Production\JobOrder\JobOrderStateEnum;
 use App\Enums\Production\JobOrderItemTask\JobOrderItemTaskStateEnum;
@@ -24,6 +25,7 @@ use App\Models\Production\ManufactureTaskSession;
 use App\Models\SysAdmin\User;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Redirect;
 use Illuminate\Validation\ValidationException;
@@ -103,6 +105,8 @@ class StartManufactureTaskSession extends OrgAction
             }
         }
 
+        $this->checkReleasedByDayPlan($user, $members);
+
         foreach ($members as $member) {
             $blockingStep = $member->state == JobOrderItemTaskStateEnum::TODO
                 ? $member->blockingStep($member->jobOrderItem->tasks)
@@ -170,6 +174,26 @@ class StartManufactureTaskSession extends OrgAction
         }
 
         return $session;
+    }
+
+    /**
+     * The same rule as the floor's list (HELP-5028): whoever runs the floor can start anything.
+     *
+     * @param  Collection<int, JobOrderItemTask>  $members
+     */
+    private function checkReleasedByDayPlan(User $user, Collection $members): void
+    {
+        $production = $members->first()->production;
+        if (!$production->releasesByDayPlan() || $user->authTo(['org-supervisor.'.$production->organisation_id, "productions_operations.$production->id.orchestrate"])) {
+            return;
+        }
+
+        $today = IndexJobOrderPlan::today($production);
+        if ($members->contains(fn (JobOrderItemTask $member) => !$member->isReleasedByDayPlan($today))) {
+            throw ValidationException::withMessages([
+                'job_order_item_task_id' => __('This step is not in an approved day plan yet'),
+            ]);
+        }
     }
 
     /**

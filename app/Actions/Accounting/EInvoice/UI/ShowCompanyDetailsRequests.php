@@ -8,8 +8,10 @@
 
 namespace App\Actions\Accounting\EInvoice\UI;
 
+use App\Actions\Accounting\EInvoice\VerifyCustomerDic;
 use App\Actions\Accounting\UI\ShowAccountingDashboard;
 use App\Actions\OrgAction;
+use App\Actions\Retina\SysAdmin\UpdateRetinaCustomer;
 use App\Actions\Traits\Authorisations\WithAccountingAuthorisation;
 use App\Enums\Comms\DispatchedEmail\DispatchedEmailStateEnum;
 use App\InertiaTable\InertiaTable;
@@ -32,8 +34,10 @@ use Spatie\QueryBuilder\AllowedFilter;
 /**
  * How the company details request (HELP-4976) is doing: from each customer's latest email, how many it reached, who
  * opened the link, saved, and is now confirmed by the register, by send date and shop; what went wrong and for how many;
- * and everything recorded, newest first. Opens are indicative, since email scanners open emails and links too. Confirmed
- * counts every customer the register now confirms, also those who changed it in their account or whom staff changed.
+ * and everything recorded, newest first. Opens are indicative, since email scanners open emails and links too. Updated
+ * counts customers who gave an IČO or DIČ in their account after the email, from the audits (IČ DPH changes have none). Confirmed counts
+ * every customer the register now confirms, also those who changed it in their account or whom staff changed. Details
+ * the register could not confirm wait in the list to check until the customer has them or the register confirms it.
  */
 class ShowCompanyDetailsRequests extends OrgAction
 {
@@ -41,7 +45,7 @@ class ShowCompanyDetailsRequests extends OrgAction
 
     public const string TIMEZONE = 'Europe/Bratislava';
 
-    public const array STEPS = ['sent', 'delivered', 'opened', 'visited', 'saved', 'confirmed'];
+    public const array STEPS = ['sent', 'delivered', 'opened', 'visited', 'saved', 'updated', 'sent_for_check', 'confirmed'];
 
     public const array PROBLEMS = [
         CustomerCompanyDetailsLog::EMAIL_FAILED,
@@ -72,6 +76,7 @@ class ShowCompanyDetailsRequests extends OrgAction
             CustomerCompanyDetailsLog::SENT_TO_ACCOUNT => __('Sent to their account'),
             CustomerCompanyDetailsLog::LOG_IN_CLICKED  => __('Log in clicked'),
             CustomerCompanyDetailsLog::SAVED           => __('Details saved'),
+            CustomerCompanyDetailsLog::SENT_FOR_CHECK  => __('Sent for us to check'),
             CustomerCompanyDetailsLog::SAVE_REFUSED    => __('Save refused'),
             CustomerCompanyDetailsLog::LINK_REJECTED   => __('Link not accepted'),
             CustomerCompanyDetailsLog::ERROR           => __('Error'),
@@ -94,6 +99,7 @@ class ShowCompanyDetailsRequests extends OrgAction
             'ico_missing'                 => __('No IČO given'),
             'ico_not_in_register'         => __('IČO is not in the register'),
             'ico_under_another_name'      => __('The register has the IČO under another name'),
+            'dic_missing'                 => __('No DIČ given'),
             'dic_invalid'                 => __('Not a valid DIČ'),
             'dic_differs_from_register'   => __('DIČ is not the register\'s'),
             'vat_number_differs_from_dic' => __('IČ DPH is not SK and the DIČ'),
@@ -147,6 +153,10 @@ class ShowCompanyDetailsRequests extends OrgAction
             DispatchedEmailStateEnum::HARD_BOUNCE, DispatchedEmailStateEnum::SOFT_BOUNCE, DispatchedEmailStateEnum::REJECTED_BY_PROVIDER, DispatchedEmailStateEnum::ERROR,
         ]))."'";
         $saved     = $did(CustomerCompanyDetailsLog::SAVED);
+        $sent      = $did(CustomerCompanyDetailsLog::SENT_FOR_CHECK);
+        $updated   = "exists (select 1 from audits where audits.auditable_type = 'Customer' and audits.auditable_id = requests.customer_id
+            and audits.user_type = 'WebUser' and audits.created_at >= requests.created_at and coalesce(audits.url, '') not like '%/company-details/%'
+            and (coalesce(audits.new_values->>'peppol_id', '') <> '' or coalesce(audits.new_values->>'identity_document_number', '') <> ''))";
 
         $rows = DB::query()->fromSub($requests, 'requests')
             ->join('customers', 'customers.id', '=', 'requests.customer_id')
@@ -158,7 +168,9 @@ class ShowCompanyDetailsRequests extends OrgAction
             ->selectRaw("count(*) filter (where dispatched_emails.first_read_at is not null or dispatched_emails.state in ('opened', 'clicked')) as opened")
             ->selectRaw('count(*) filter (where '.$did(CustomerCompanyDetailsLog::PAGE_OPENED, CustomerCompanyDetailsLog::SENT_TO_ACCOUNT).') as visited')
             ->selectRaw("count(*) filter (where $saved) as saved")
-            ->selectRaw('count(*) filter (where '.$did(CustomerCompanyDetailsLog::SAVE_REFUSED, CustomerCompanyDetailsLog::ERROR)." and not $saved) as stuck")
+            ->selectRaw("count(*) filter (where $updated) as updated")
+            ->selectRaw("count(*) filter (where $sent) as sent_for_check")
+            ->selectRaw('count(*) filter (where '.$did(CustomerCompanyDetailsLog::SAVE_REFUSED, CustomerCompanyDetailsLog::ERROR)." and not $saved and not $sent and not $updated) as stuck")
             ->selectRaw("count(*) filter (where customers.data->'dic_verification'->>'status' in ('matched', 'filled')) as confirmed")
             ->groupByRaw('1, 2')
             ->get();
@@ -209,6 +221,52 @@ class ShowCompanyDetailsRequests extends OrgAction
                 'problems' => (int)($daily[$day]->problems ?? 0),
             ])->values()->all(),
         ];
+    }
+
+    /**
+     * The latest details each customer sent that the register could not confirm, while we still do not hold them.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public static function toCheck(Organisation $organisation): array
+    {
+        return CustomerCompanyDetailsLog::query()
+            ->where('event', CustomerCompanyDetailsLog::SENT_FOR_CHECK)
+            ->whereHas('customer', fn (Builder $customer) => $customer->where('organisation_id', $organisation->id)->whereNull('deleted_at'))
+            ->with(['customer.shop', 'customer.taxNumber'])
+            ->latest('id')
+            ->get()
+            ->unique('customer_id')
+            ->map(function (CustomerCompanyDetailsLog $log) use ($organisation) {
+                $customer = $log->customer;
+                $held     = [
+                    'ico'        => VerifyCustomerDic::ico($customer),
+                    'dic'        => UpdateRetinaCustomer::dicFor($customer),
+                    'vat_number' => $customer->taxNumber?->number,
+                ];
+                $digits   = fn (?string $value, string $field) => str_pad((string)preg_replace('/\D/', '', (string)$value), $field === 'ico' ? 8 : 0, '0', STR_PAD_LEFT);
+                $typed    = collect(Arr::get($log->data, 'input', []))
+                    ->filter(fn (string $value, string $field) => preg_match('/\d/', $value) && $digits($value, $field) !== $digits($held[$field] ?? null, $field));
+                $isConfirmed = in_array(Arr::get($customer->data ?? [], 'dic_verification.status'), [VerifyCustomerDic::MATCHED, VerifyCustomerDic::FILLED], true);
+
+                return $isConfirmed || $typed->isEmpty() ? null : [
+                    'id'             => $log->id,
+                    'created_at'     => $log->created_at,
+                    'reference'      => $customer->reference,
+                    'name'           => $customer->company_name ?: $customer->name,
+                    'typed'          => $typed->all(),
+                    'held'           => array_filter($held),
+                    'reason_label'   => self::reasonLabel($log->reason),
+                    'registered'     => Arr::get($log->data, 'registered'),
+                    'customer_route' => [
+                        'name'       => 'grp.org.shops.show.crm.customers.show',
+                        'parameters' => [$organisation->slug, $customer->shop->slug, $customer->slug],
+                    ],
+                ];
+            })
+            ->filter()
+            ->values()
+            ->all();
     }
 
     public function handle(Organisation $organisation, bool $onlyProblems = false): LengthAwarePaginator
@@ -286,6 +344,7 @@ class ShowCompanyDetailsRequests extends OrgAction
                     'title' => $title,
                 ],
                 'summary'      => fn () => self::summary($this->organisation),
+                'toCheck'      => fn () => self::toCheck($this->organisation),
                 'onlyProblems' => $this->onlyProblems,
                 'data'         => $logs->through(fn (CustomerCompanyDetailsLog $log) => [
                     'id'             => $log->id,

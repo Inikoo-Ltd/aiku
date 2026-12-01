@@ -2,7 +2,7 @@
 title: Ražošanas dienas plānošana
 summary: Ražošanas vadītājam un maiņas vadītājam - darbu ievietošana dienas plānā, nenorādot nevienu cilvēku, katra soļa nodošana strādniekam un kas notiek ar darbu, kas savā dienā nav pabeigts.
 date: 2026-10-15
-source_date: 2026-11-27
+source_date: 2026-11-30
 tags: production, planning, floor
 category: production
 series: Ordering from partners
@@ -43,9 +43,29 @@ Arī darbu, kam jau ir norādīts cilvēks, var ielikt plānā: nospied zīmuli 
 
 Katram solim ir savs vārdu saraksts. Izvēlies vienu, un šis solis parādās šī cilvēka ražotnes ekrānā un nevienam citam. Solis ar oranžu apmali vēl nav nevienam nodots; josla augšā tos saskaita, *3 steps without an operator* (3 soļi bez strādnieka), lai nekas netiktu aizmirsts.
 
+Zem soļa, kas vēl nav pabeigts, **Fastest** (ātrākie) rāda līdz trim amatniekiem, kuri šo soli veic visātrāk, viņu parasto tempu stundā, aptuveno stundu skaitu, kas viņiem būtu vajadzīgs atlikušajam darbam, un no cik sesijām šis skaitlis iegūts. Nospiediet vārdu, lai uzticētu viņam soli. Tas ir tikai palīgs: nekas netiek piešķirts, kamēr nenospiežat, un tie paši vārdi redzami arī darba uzdevuma lapā. Temps iegūts no pēdējām 180 dienām tajā pašā solī tajā pašā produktu saimē un tikai amatniekiem ar vismaz 3 sesijām. Netiek skaitītas sesijas no laika, kad soļa mērķis ļoti atšķīrās no pašreizējā (bija vairāk nekā pusotru reizi lielāks vai mazāks), jo toreiz soli, iespējams, skaitīja citādi, un saimes produktus salīdzina tikai tad, ja tiem ir vienāds mērķis. Ja solim ir mērķis, netiek skaitītas arī sesijas, kas ierakstītas bez mērķa. Netiek skaitītas sesijas, kas īsākas par 15 minūtēm, izstrādes darbs, apvienotas partijas un darbi, kas pēc maiņas palikuši atvērti un ko neviens nav izlabojis. *Not clocked in today* nozīmē, ka amatnieks šodien vēl nav reģistrējis ierašanos; atvaļinājumus Aiku šeit nepārbauda. Ja nevienam nav pietiekami daudz sesiju, nekas netiek rādīts. Šos datus redz tikai ražošanas vadītājs un ceha uzraugi.
+
+**Fastest for the whole job** (ātrākie visam darbam) rāda līdzīgu sarakstu visur, kur visu darbu uztic vienam amatniekam: logā ar jautājumu, kurš to izgatavos, sadaļās **To produce** un **To restock**, mainot darba amatnieku uz tāfeles, logā **Create job order** un pie **For** darba uzdevuma lapā. Tas saskaita stundas visiem soļiem, ko amatnieks veiktu, tāpēc neskaita soļus, kas paredzēti tikai noteiktiem amatniekiem vai jau kādam uzticēti, un rāda tikai amatniekus ar pietiekami daudz sesijām katrā no šiem soļiem. Ja tāda nav, nekas netiek rādīts: uzticiet soļus pa vienam.
+
 Lai mainītu, kas veic soli dienas laikā, izvēlies citu vārdu. Lai soli atņemtu cilvēkam, nospied mazo krustiņu sarakstā. Ja cilvēks jau bija sācis, viņa padarītais darbs paliek reģistrēts zem viņa vārda: saraksts nosaka tikai to, kam solis būs redzams turpmāk.
 
 Datums augšā pārslēdz uz citu dienu. Rītdienas plānu var izdalīt jau šodien.
+
+## Aiku piedāvātais plāns
+
+Lapā **Day plan** (Dienas plāns) poga **Plan the day** (Plānot dienu) atver lapu, kur Aiku piedāvā, kurš veiks katru soli. Tas ir tikai melnraksts: amatniekiem nekas nemainās, kamēr ražošanas vadītājs nenospiež **Approve** (Apstiprināt). Maiņas vadītāji plānu var skatīt, bet ne mainīt.
+
+Nospiediet **Propose a plan** (Piedāvāt plānu). Aiku aizpilda katra amatnieka dienu pēc viņa maiņas stundām, bet ne vairāk kā **Hours to fill per artisan** (Stundas vienam amatniekam). Netiek iekļautas brīvdienas, apstiprināti atvaļinājumi un cilvēki, kurus atzīmējat kā prombūtnē esošus. Vispirms ir darbs, kas kavējas vai vajadzīgs līdz šai dienai, tad jau ieplānotais un pēc tam pārējais pēc vajadzīgā datuma, prioritātes un vecuma. Solis nonāk plānā tikai tad, ja soļi, kurus tas gaida, ir pabeigti vai ir pirms tā. Netiek iekļauti apturēti darbi, izmēģinājumi un darbi, kas ieplānoti vēlākai dienai. Apvienota partija vai kopīgs maisījums tiek skaitīts vienreiz.
+
+Laiku aprēķina pēc amatnieka paša ātruma. Ja tā nav, izmanto soļa mērķi vai, ja nav arī tā, komandas parasto ātrumu, un solis tiek atzīmēts ar *Learning* (Mācās). Soļi bez taimera paliek savam amatniekam vai ir pieejami tiem, kas tos drīkst veikt, un nepievieno stundas. Garam darbam redzama daļa, kas ietilpst dienā.
+
+Sānos redzams, kas nav iekļauts un kāpēc: trūkst materiālu, laika aplēses, amatnieka vai brīva laika, solis ir izstrādē vai gaida agrāku soli. Lai to tomēr pievienotu, izvēlieties vārdu laukā **Give to…** (Iedot…). *Materials not checked* nozīmē, ka receptē nav norādīti materiāli. Aiku brīdina par kavēšanos tikai tad, ja darbam ir vajadzīgais datums.
+
+Velciet soli aiz roktura pie cita amatnieka vai uz citu vietu, ar zīmuli iestatiet stundas vai noņemiet to ar krustiņu. Pārvietots solis tiek bloķēts, un **Propose again** (Piedāvāt vēlreiz) to atstāj tur, kur ielikāt. Lai to atbloķētu, nospiediet slēdzeni.
+
+Apstiprinot Aiku vēlreiz pārbauda katru soli un parāda, kāpēc kādu nevarēja piemērot. Darbs, ko kāds pašlaik dara, paliek viņam. Apstiprinot vēlākas dienas plānu, soļi tiek izdalīti uzreiz. Pēc tam katra izmaiņa uzreiz nonāk planšetēs un tiek saglabāta vēsturē. Noņemts solis vairs nav nevienam, ja vien visam darbam nav amatnieka: tad tas paliek viņam. **Look for new work** (Meklēt jaunu darbu) pievieno vēlāk izveidotus soļus: soļi bez taimera nonāk plānā, bet pārējie sānos gaida, kamēr tos izdalīsiet.
+
+**Tablets only show work from approved plans** (Planšetēs redzams tikai darbs no apstiprinātiem plāniem) ir izslēgts, kamēr to neieslēdz ražošanas vadītājs. Kad tas ir ieslēgts, amatnieki redz un var sākt tikai soļus no apstiprinātiem plāniem, kā arī jau sāktus soļus un izmēģinājumus. **Jauni klientu pasūtījumi, kas jāpilda, neparādās, kamēr nenospiežat Look for new work.** Ražošanas vadītāji un maiņas vadītāji joprojām redz visu.
 
 ## Dienas gaitas uzraudzība
 
@@ -88,6 +108,8 @@ Logā **Izveidot darba pasūtījumu** pievieno GBBB-04 un zem rindas nospied **R
 
 - **Steps in this job**: noņem ķeksīti soļiem, kurus darbs izlaiž, šeit tie ir **Mixing** un **Making**. Receptes pēdējais solis vienmēr paliek, jo tieši tas ieliek produktu krājumā. Izlaistie soļi nekad nenonāk ražotnes ekrānos, un darba pabeigšanai tie nav vajadzīgi.
 - **Take the pieces from**: izvēlies GBBBUL-04. Kad darbs ir saņemts, par katru izgatavoto GBBB-04 vannas bumbu no krājuma aiziet viena GBBBUL-04 vannas bumba (viena GBBBUL-04 pakā pa 8 dod divas kastītes pa 4), kā arī to soļu materiāli, kurus darbs izpilda, piemēram, Packing kastīte. Izlaisto soļu materiāli paliek krājumā.
+
+No krājuma var ņemt arī tikai vienu dāvanu komplekta daļu. Ja XBB-03 zvaigznes jau ir krājumā, bet sniegpārslas izgatavo darbā, noņem ķeksīti tikai zvaigznes **Mixing**, **Making** un **Shrinking**, laukā **Take the pieces from** izvēlies zvaigznes SKO un laukā **Pieces of it for each piece made** ieraksti 2, jo katrā komplektā ir 2 zvaigznes. Sniegpārslas soļi un **Packing** notiek kā parasti. Zvaigznei vajag savu SKO un artefaktu, un receptē katrai daļai jābūt solim ar savu etiķeti. Norādi to, veidojot darbu; vēlāk darbam to pievienot nevar.
 
 Pārpakošanas darbs tiek izveidots tieši tik SKO, cik pieprasīji, nekad netiek noapaļots līdz maisījuma partijai. Tā soļu normas un atalgojums darbojas kā jebkuram citam darbam. Receptes un produkta pārējie darbi nemainās.
 

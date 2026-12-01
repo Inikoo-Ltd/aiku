@@ -24,6 +24,7 @@ use App\Models\Chat\MetaChatSession;
 use App\Models\Ordering\Order;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\LazyCollection;
 use Lorisleiva\Actions\Concerns\AsAction;
 use Throwable;
 
@@ -94,6 +95,26 @@ class AnswerWhatsappAfterHours
             IsChatStaffed::run($shop)                                                                  => 'The shop is open or someone is on chat: leave it to staff.',
             default                                                                                    => null,
         };
+    }
+
+    /**
+     * The chats an after-hours answer may go to now, longest waiting first, without the ones a run
+     * already left for the team or, when asked, another run is still working.
+     *
+     * @param  iterable<int>  $shopIds
+     * @return LazyCollection<int, MetaChatSession>
+     */
+    public static function answerable(iterable $shopIds, ?int $runId = null, bool $leaveOutClaimed = true): LazyCollection
+    {
+        return MetaChatSession::with(['shop', 'customer:id,shop_id,name'])
+            ->whereIn('shop_id', $shopIds)
+            ->where('is_spam', false)
+            ->where('last_visitor_message_at', '>=', now()->subDay())
+            ->when($leaveOutClaimed, fn ($query) => $query->notClaimedByAnotherAiRun($runId))
+            ->orderBy('last_visitor_message_at')
+            ->orderBy('id')
+            ->lazy(50)
+            ->filter(fn (MetaChatSession $chatSession) => self::refused($chatSession) === null && !self::isLeft($chatSession));
     }
 
     /**

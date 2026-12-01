@@ -119,6 +119,7 @@ class PrePickPartnerShoppingListItems extends OrgAction
 
             $onShelf = (float) OrgStock::where('organisation_id', $seller->id)
                 ->where('stock_id', $item->stock_id)
+                ->liveFirst()
                 ->lockForUpdate()
                 ->value('quantity_available');
 

@@ -4,11 +4,12 @@ import { useFormatTime } from '@/Composables/useFormatTime'
 import { Image as ImageTS } from '@/types/Image'
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
 import { library } from '@fortawesome/fontawesome-svg-core'
-import { faCalendarAlt, faAt, faUserClock, faCamera, faCommentAlt, faPen, faCheck, faTimes, faSignOutAlt, faSlidersH } from '@fal'
+import { faCalendarAlt, faAt, faUserClock, faCamera, faCommentAlt, faPen, faCheck, faTimes, faSignOutAlt, faSlidersH, faSmile } from '@fal'
 import { faCheckCircle, faTimesCircle } from '@fas'
 import { ctrans } from '@/Composables/useTrans'
 import { computed, inject, nextTick, onMounted, ref } from 'vue'
 import axios from 'axios'
+import { isStatusDialogOpen } from '@/Composables/useStaffStatus'
 import { notify } from '@kyvg/vue3-notification'
 import LoadingIcon from '@/Components/Utils/LoadingIcon.vue'
 import Button from '@/Components/Elements/Buttons/Button.vue'
@@ -18,7 +19,7 @@ import { layoutStructure } from '@/Composables/useLayoutStructure'
 import { formatDuration, intervalToDuration } from 'date-fns'
 import { useMediaQuery } from '@vueuse/core'
 
-library.add(faCalendarAlt, faAt, faUserClock, faCamera, faCommentAlt, faPen, faCheck, faTimes, faSignOutAlt, faSlidersH, faCheckCircle, faTimesCircle)
+library.add(faCalendarAlt, faAt, faUserClock, faCamera, faCommentAlt, faPen, faCheck, faTimes, faSignOutAlt, faSlidersH, faSmile, faCheckCircle, faTimesCircle)
 
 interface ProfileData {
     username: string
@@ -177,6 +178,11 @@ const openSettings = () => {
     })
 }
 
+const openStatus = () => {
+    layout.stackedComponents = []
+    isStatusDialogOpen.value = true
+}
+
 const openClocking = () => {
     router.visit(route('grp.clocking_employees.index'), {
         onSuccess: () => layout.stackedComponents = [],
@@ -202,6 +208,7 @@ onMounted(async () => {
             <div class="relative h-16">
 
                 <div class="absolute right-14 top-4 z-10 flex flex-row items-center gap-2 sm:right-16">
+                    <Button v-tooltip="isSmallScreen ? ctrans('Set a status') : undefined" type="tertiary" icon="fal fa-smile" :label="isSmallScreen ? undefined : ctrans('Set a status')" @click="openStatus" />
                     <Button v-tooltip="isSmallScreen ? ctrans('Personal settings') : undefined" type="tertiary" icon="fal fa-sliders-h" :label="isSmallScreen ? undefined : ctrans('Personal settings')" @click="openSettings" />
                     <Button v-tooltip="isSmallScreen ? ctrans('Clocking') : undefined" type="tertiary" icon="fal fa-user-clock" :label="isSmallScreen ? undefined : ctrans('Clocking')" @click="openClocking" />
 

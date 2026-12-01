@@ -1143,3 +1143,156 @@ test('every picture uploaded to a bundle at once comes back to the screen', func
         ->and($response['data']['id'])->toBe($medias[0]->id)
         ->and($response['images'][2]['source'])->toHaveKey('original');
 });
+
+test('a bundle never takes the barcode of the product it holds, and one it already has is not cleared (PRE-153)', function (int $quantity) {
+    $barcode = '5060000153153';
+    $this->tradeUnit->updateQuietly(['barcode' => $barcode]);
+    $hydrator = \App\Actions\Catalogue\Product\Hydrators\ProductHydrateBarcodeFromTradeUnit::make();
+
+    $single = Product::findOrFail($this->secondProduct->id);
+    $hydrator->handle($single);
+
+    $bundle = StoreBundle::make()->action($this->customerSalesChannel, [
+        'products' => [
+            ['product_id' => $single->id, 'quantity' => $quantity],
+        ],
+    ]);
+    $bundleProduct = Product::findOrFail($bundle->bundleable_id);
+    $hydrator->handle($bundleProduct);
+    $portfolio = Portfolio::where('bundle_id', $bundle->id)->firstOrFail();
+
+    expect($single->refresh()->barcode)->toBe($barcode)
+        ->and($bundleProduct->refresh()->is_bundle)->toBeTrue()
+        ->and($bundleProduct->is_single_trade_unit)->toBeTrue()
+        ->and($bundleProduct->barcode)->toBeNull()
+        ->and($portfolio->barcode)->toBeNull();
+
+    $bundleProduct->updateQuietly(['barcode' => '5060000153160']);
+    $portfolio->updateQuietly(['barcode' => '5060000153160']);
+    $hydrator->handle($bundleProduct->refresh());
+
+    expect($bundleProduct->refresh()->barcode)->toBe('5060000153160')
+        ->and($portfolio->refresh()->barcode)->toBe('5060000153160');
+})->with([1, 10]);
+
+test('a bundle of several of one product does not take the dimensions of one, and ones it already has are not cleared', function (int $quantity, bool $takesDimensions) {
+    $dimensions = ['type' => 'rectangular', 'units' => 'cm', 'l' => 0.2, 'w' => 0.1, 'h' => 0.05];
+    $this->tradeUnit->updateQuietly(['marketing_dimensions' => $dimensions]);
+    $hydrator = \App\Actions\Catalogue\Product\Hydrators\ProductHydrateMarketingDimensionFromTradeUnits::make();
+
+    $single = Product::findOrFail($this->secondProduct->id);
+    $hydrator->handle($single);
+
+    $bundle = StoreBundle::make()->action($this->customerSalesChannel, [
+        'products' => [
+            ['product_id' => $single->id, 'quantity' => $quantity],
+        ],
+    ]);
+    $bundleProduct = Product::findOrFail($bundle->bundleable_id);
+    $hydrator->handle($bundleProduct);
+
+    expect($single->refresh()->marketing_dimensions)->toEqual($dimensions)
+        ->and($bundleProduct->refresh()->is_bundle)->toBeTrue()
+        ->and($bundleProduct->is_single_trade_unit)->toBeTrue()
+        ->and($bundleProduct->marketing_dimensions)->toEqual($takesDimensions ? $dimensions : []);
+
+    if (!$takesDimensions) {
+        $ownDimensions = ['type' => 'rectangular', 'units' => 'cm', 'l' => 0.5, 'w' => 0.4, 'h' => 0.3];
+        $bundleProduct->updateQuietly(['marketing_dimensions' => $ownDimensions]);
+        $hydrator->handle($bundleProduct->refresh());
+
+        expect($bundleProduct->refresh()->marketing_dimensions)->toEqual($ownDimensions);
+    }
+
+    $several = Product::findOrFail($this->secondProduct->id);
+    $several->tradeUnits()->updateExistingPivot($this->tradeUnit->id, ['quantity' => 10]);
+    $several->updateQuietly(['marketing_dimensions' => []]);
+    $hydrator->handle($several->refresh());
+
+    expect($several->refresh()->marketing_dimensions)->toEqual($dimensions);
+})->with([
+    'one'     => [1, true],
+    'several' => [10, false],
+]);
+
+test('saving a bundle again keeps its units, its unit and the weight of everything in it', function (int $quantity, int $otherQuantity) {
+    $this->tradeUnit->updateQuietly(['marketing_weight' => 120]);
+    $products    = [['product_id' => $this->secondProduct->id, 'quantity' => $quantity]];
+    $weightOfAll = 120 * $quantity;
+
+    if ($otherQuantity > 0) {
+        $otherTradeUnit = \App\Actions\Goods\Stock\StoreStock::make()
+            ->action($this->group, \App\Models\Goods\Stock::factory()->definition())
+            ->tradeUnits()->firstOrFail();
+        $otherTradeUnit->updateQuietly(['marketing_weight' => 70]);
+
+        $otherProduct = \App\Actions\Catalogue\Product\StoreProduct::make()->action($this->secondProduct->family, array_merge(
+            Product::factory()->definition(),
+            ['trade_units' => [['id' => $otherTradeUnit->id, 'quantity' => 1]], 'price' => 10, 'rrp' => 20]
+        ));
+
+        $products[]  = ['product_id' => $otherProduct->id, 'quantity' => $otherQuantity];
+        $weightOfAll += 70 * $otherQuantity;
+    }
+
+    $bundle        = StoreBundle::make()->action($this->customerSalesChannel, ['products' => $products]);
+    $bundleProduct = Product::findOrFail($bundle->bundleable_id);
+
+    expect((float) $bundleProduct->units)->toEqual(1.0)
+        ->and($bundleProduct->unit)->toBe('BUNDLE')
+        ->and($bundleProduct->marketing_weight)->toBe($weightOfAll);
+
+    UpdateBundle::make()->action($bundle, ['name' => 'Saved Again', 'products' => $products]);
+
+    $bundleProduct = Product::findOrFail($bundle->bundleable_id);
+
+    expect((float) $bundleProduct->units)->toEqual(1.0)
+        ->and($bundleProduct->unit)->toBe('BUNDLE')
+        ->and($bundleProduct->marketing_weight)->toBe($weightOfAll);
+})->with([
+    'several of one product'            => [5, 0],
+    'the same number of two products'   => [2, 2],
+    'different numbers of two products' => [2, 3],
+]);
+
+test('a new title on an ordered bundle of several does not change how many are picked for that order', function () {
+    $tradeUnit = \App\Actions\Goods\Stock\StoreStock::make()
+        ->action($this->group, \App\Models\Goods\Stock::factory()->definition())
+        ->tradeUnits()->firstOrFail();
+
+    $component = \App\Actions\Catalogue\Product\StoreProduct::make()->action($this->secondProduct->family, array_merge(
+        Product::factory()->definition(),
+        ['trade_units' => [['id' => $tradeUnit->id, 'quantity' => 1]], 'price' => 10, 'rrp' => 20]
+    ));
+
+    $products = [['product_id' => $component->id, 'quantity' => 5]];
+    $bundle   = StoreBundle::make()->action($this->customerSalesChannel, ['products' => $products]);
+
+    $order = \App\Actions\Ordering\Order\StoreOrder::make()->action($this->customer, [
+        'reference'        => 'bundle-pick-'.$bundle->id,
+        'date'             => date('Y-m-d'),
+        'customer_id'      => $this->customer->id,
+        'delivery_address' => new \App\Models\Helpers\Address(\App\Models\Helpers\Address::factory()->definition()),
+        'billing_address'  => new \App\Models\Helpers\Address(\App\Models\Helpers\Address::factory()->definition()),
+    ]);
+    $transaction = \App\Actions\Ordering\Transaction\StoreTransaction::make()->action($order, $bundle->bundleable->historicAsset, ['quantity_ordered' => 1]);
+    $order->update(['state' => \App\Enums\Ordering\Order\OrderStateEnum::SUBMITTED]);
+    $transaction->update(['state' => \App\Enums\Ordering\Transaction\TransactionStateEnum::SUBMITTED]);
+
+    $quantityToPick = function () use ($transaction, $bundle) {
+        $deliveryNoteItem = new \App\Models\Dispatching\DeliveryNoteItem();
+        $deliveryNoteItem->setRelation('transaction', \App\Models\Ordering\Transaction::findOrFail($transaction->id));
+
+        return \App\Actions\Dispatching\DeliveryNoteItem\SyncDeliveryNoteItemsRequiredPickQuantity::make()
+            ->getQuantityRequired(Product::findOrFail($bundle->bundleable_id)->orgStocks()->firstOrFail(), $deliveryNoteItem);
+    };
+
+    $toPickWhenOrdered = $quantityToPick();
+
+    expect($toPickWhenOrdered)->toBeGreaterThan(0)
+        ->and(UpdateBundle::make()->componentsAreLocked($bundle))->toBeTrue();
+
+    UpdateBundle::make()->action($bundle, ['name' => 'New Title', 'products' => $products]);
+
+    expect($quantityToPick())->toEqual($toPickWhenOrdered);
+});

@@ -135,3 +135,199 @@ test('acknowledging received messages has its own rate limit', function () {
 
     expect($statuses->last())->toBe(429);
 });
+
+describe('status and presence (INI-476)', function () {
+    beforeEach(function () {
+        \App\Actions\Chat\Staff\Presence\StaffPresence::forget($this->user->group_id);
+        \Illuminate\Support\Facades\Cache::forget('staff-coworkers:'.$this->user->group_id);
+    });
+
+    afterEach(function () {
+        $this->travelBack();
+    });
+
+    function presenceRow(User $viewer, User $person): array
+    {
+        \App\Actions\Chat\Staff\Presence\StaffPresence::forget($viewer->group_id);
+
+        return collect(actingAs($viewer)->getJson(route('grp.chat.staff.coworkers.index', ['presence' => 1]))->assertOk()->json('data'))->firstWhere('id', $person->id);
+    }
+
+    test('presence comes from an active session, on the web or in the app, and a background request does not count', function () {
+        config(['app.log_user_requests' => true]);
+        $key = 'staff-last-active:'.$this->other->id;
+        \Illuminate\Support\Facades\Cache::forget($key);
+
+        actingAs($this->other)->withHeaders(['X-Background-Request' => '1'])->getJson(route('grp.chat.staff.calls.live'));
+        actingAs($this->other)->flushHeaders()->getJson(route('grp.chat.staff.people.show', $this->user->id))->assertOk();
+        expect(\Illuminate\Support\Facades\Cache::get($key))->toBeNull();
+
+        actingAs($this->other)->flushHeaders()->getJson(route('grp.chat.staff.conversations.messages.index', $this->dm->ulid));
+        expect(\Illuminate\Support\Facades\Cache::get($key))->not->toBeNull();
+        \Illuminate\Support\Facades\Cache::forget($key);
+
+        config(['app.mobile_app_keys' => ['mobile-test-key']]);
+        $mobile = fn (string $name, array $parameters = []) => test()->withHeaders(['X-Aiku-App-Key' => 'mobile-test-key'])->getJson(route('grp.api.mobile.'.$name, $parameters))->assertOk();
+        \Laravel\Sanctum\Sanctum::actingAs($this->other, ['mobile']);
+        $mobile('chat.messages.index', ['staffConversation' => $this->dm->ulid, 'after_id' => 1]);
+        expect(\Illuminate\Support\Facades\Cache::get($key))->toBeNull();
+        $mobile('chat.messages.index', ['staffConversation' => $this->dm->ulid]);
+
+        expect(presenceRow($this->user, $this->other)['last_active_at'])->toBeGreaterThan(now()->subMinute()->timestamp);
+    });
+
+    test('a status is saved, shown to colleagues and gone when its time comes', function () {
+        actingAs($this->other)->patchJson(route('grp.models.profile.update'), ['staff_status' => ['emoji' => '🍽️', 'text' => 'At lunch', 'until' => now()->addHour()->toIso8601String()]])->assertSessionHasNoErrors();
+        expect(presenceRow($this->user, $this->other)['status'])->toMatchArray(['emoji' => '🍽️', 'text' => 'At lunch']);
+
+        $this->travel(61)->minutes();
+        expect(presenceRow($this->user, $this->other)['status'])->toBeNull();
+        $this->travelBack();
+
+        actingAs($this->other->refresh())->patchJson(route('grp.models.profile.update'), ['staff_status' => null]);
+        expect($this->other->refresh()->settings['staff_status'])->toBeNull()
+            ->and(presenceRow($this->user, $this->other)['status'])->toBeNull();
+    });
+
+    test('do not disturb: focus, until turned off and quiet hours in the person\'s own time zone', function () {
+        $set = fn (array $settings) => $this->other->update(['settings' => [...$this->other->settings, ...$settings], 'timezone_id' => \App\Models\Helpers\Timezone::where('name', 'Asia/Kuala_Lumpur')->value('id')]);
+
+        actingAs($this->other)->patchJson(route('grp.models.profile.update'), ['focus_minutes' => -1]);
+        expect($this->other->refresh()->isFocusing())->toBeTrue();
+        $set(['focus_until' => null, 'quiet_hours' => ['from' => '22:00', 'to' => '07:00']]);
+
+        foreach (['2026-11-30 13:59' => false, '2026-11-30 14:00' => true, '2026-11-30 22:59' => true, '2026-11-30 23:00' => false] as $utc => $isQuiet) {
+            $this->travelTo(\Illuminate\Support\Carbon::parse($utc, 'UTC'));
+            expect(User::find($this->other->id)->isFocusing())->toBe($isQuiet, $utc);
+        }
+
+        $this->travelTo(\Illuminate\Support\Carbon::parse('2026-11-30 15:00', 'UTC'));
+        expect(\Illuminate\Support\Carbon::parse(presenceRow($this->user, $this->other)['quiet_until'])->utc()->format('Y-m-d H:i'))->toBe('2026-11-30 23:00');
+    });
+
+    test('do not disturb blocks the ring and the push', function () {
+        $call = \App\Models\Chat\StaffCall::create(['group_id' => $this->dm->group_id, 'staff_conversation_id' => $this->dm->id, 'started_by_user_id' => $this->user->id]);
+        expect($call->toBroadcast()['silenced_user_ids'])->toBe([]);
+
+        $this->other->update(['settings' => [...$this->other->settings, 'focus_until' => now()->addHour()->toIso8601String()]]);
+        expect($call->toBroadcast()['silenced_user_ids'])->toBe([$this->other->id])
+            ->and(\App\Enums\SysAdmin\User\UserNotificationEnum::TICKET_MENTION->deliverTo($this->other))->not->toContain('browser', 'slack');
+
+        $pushed       = false;
+        $notification = new class () extends \Illuminate\Notifications\Notification {
+            public ?\Closure $onBuild = null;
+
+            public function toFcm(): array
+            {
+                ($this->onBuild)();
+
+                return [];
+            }
+        };
+        $notification->onBuild = function () use (&$pushed) {
+            $pushed = true;
+            throw new \LogicException('built');
+        };
+        config(['services.fcm.credentials' => json_encode(['client_email' => 'a@b.c', 'private_key' => 'x', 'project_id' => 'p'])]);
+        $this->other->fcmTokens()->create(['fcm_token' => 'presence-'.uniqid(), 'personal_access_token_id' => $this->other->createToken('presence')->accessToken->id]);
+
+        (new \App\Notifications\Channels\FcmChannel())->send($this->other, $notification);
+        expect($pushed)->toBeFalse();
+
+        $this->other->update(['settings' => [...$this->other->settings, 'focus_until' => null]]);
+        expect(fn () => (new \App\Notifications\Channels\FcmChannel())->send($this->other, $notification))->toThrow(\LogicException::class)
+            ->and($pushed)->toBeTrue();
+    });
+
+    test('outside working hours follows the schedule in its own time zone, and no schedule says nothing', function () {
+        expect(\App\Actions\Chat\Staff\Presence\StaffPresence::isOutsideWorkingHours($this->other))->toBeNull();
+
+        $employee = Mockery::mock(\App\Models\HumanResources\Employee::class)->makePartial();
+        $schedule = new \App\Models\HumanResources\WorkSchedule();
+        $schedule->setRelation('timezone', (new \App\Models\Helpers\Timezone())->forceFill(['name' => 'Asia/Jakarta']));
+        $schedule->setRelation('days', collect([1, 2])->map(fn (int $day) => new \App\Models\HumanResources\WorkScheduleDay(['day_of_week' => $day, 'is_working_day' => true, 'start_time' => '09:00', 'end_time' => '17:00'])));
+        $employee->shouldReceive('getEffectiveWorkSchedule')->andReturn($schedule);
+
+        $person = Mockery::mock(User::class)->makePartial();
+        $person->shouldReceive('employees->whereIn->get')->andReturn(collect([$employee]));
+
+        foreach (['2026-11-30 01:59' => true, '2026-11-30 02:01' => false, '2026-11-30 09:59' => false, '2026-11-30 19:10' => true, '2026-12-05 04:00' => true] as $utc => $isOutside) {
+            $this->travelTo(\Illuminate\Support\Carbon::parse($utc, 'UTC'));
+            expect(\App\Actions\Chat\Staff\Presence\StaffPresence::isOutsideWorkingHours($person))->toBe($isOutside, $utc);
+        }
+    });
+
+    test('approved leave shows only its last day, never the kind or reason', function () {
+        $employee = \App\Actions\HumanResources\Employee\StoreEmployee::make()->action($this->organisation, \App\Models\HumanResources\Employee::factory()->definition());
+        $employee->update(['state' => \App\Enums\HumanResources\Employee\EmployeeStateEnum::WORKING]);
+        DB::table('user_has_models')->insert(['user_id' => $this->other->id, 'model_type' => 'Employee', 'model_id' => $employee->id, 'group_id' => $this->user->group_id, 'organisation_id' => $this->organisation->id, 'status' => true]);
+        $leave = \App\Models\HumanResources\Leave::create(['group_id' => $this->user->group_id, 'organisation_id' => $this->organisation->id, 'employee_id' => $employee->id, 'employee_name' => 'X', 'type' => 'annual', 'start_date' => now()->subDay(), 'end_date' => now()->addDays(2), 'duration_days' => 4, 'reason' => 'private', 'status' => 'approved']);
+
+        $row = presenceRow($this->user, $this->other);
+        expect($row['leave_until'])->toBe(now()->addDays(2)->toDateString())
+            ->and(json_encode($row))->not->toContain('private')->not->toContain('annual')
+            ->and(array_keys(actingAs($this->user)->getJson(route('grp.chat.staff.people.show', $this->other->id))->json('data')))->toEqualCanonicalizing(['id', 'name', 'is_me', 'avatar', 'organisations', 'timezone', 'is_outside_hours', 'last_active_at', 'slack_active', 'status', 'quiet_until', 'leave_until']);
+
+        $leave->update(['status' => 'pending']);
+        expect(presenceRow($this->user, $this->other)['leave_until'])->toBeNull();
+    });
+
+    test('someone only in Slack shows their Slack status and presence, and no history is kept', function () {
+        \App\Models\Chat\SlackUser::create(['slack_id' => $slackId = 'UPRES'.strtoupper(\Illuminate\Support\Str::random(6)), 'email' => strtolower($this->other->email), 'user_id' => $this->other->id, 'data' => ['profile' => ['status_text' => 'Trade show', 'status_emoji' => ':airplane:', 'status_expiration' => 0]]]);
+        config(['services.slack.notifications.bot_user_oauth_token' => 'xoxb-test']);
+        \Illuminate\Support\Facades\Cache::forget('staff-slack-presence-cursor');
+        \Illuminate\Support\Facades\Http::fake(fn ($request) => \Illuminate\Support\Facades\Http::response(['ok' => true, 'presence' => str_contains($request->url(), $slackId) ? 'active' : 'away']));
+        $before = fn () => [DB::table('audits')->count(), DB::table('slack_sync_runs')->count(), (array) DB::table('users')->find($this->other->id)];
+        $state  = $before();
+
+        foreach ([['focus_minutes' => 60], ['focus_minutes' => 0], ['staff_status' => ['emoji' => '📅', 'text' => 'In a meeting']], ['staff_status' => null], ['quiet_hours' => ['from' => '22:00', 'to' => '07:00']], ['quiet_hours' => null]] as $change) {
+            actingAs($this->other->refresh())->patchJson(route('grp.models.profile.update'), $change)->assertSessionHasNoErrors();
+        }
+        expect(DB::table('audits')->count())->toBe($state[0]);
+        $state = $before();
+
+        expect(\App\Actions\Chat\Staff\Presence\RefreshSlackPresence::run())->toBeGreaterThan(0);
+
+        $row = presenceRow($this->user, $this->other);
+        expect($row['slack_active'])->toBeTrue()
+            ->and($row['status'])->toMatchArray(['emoji' => '✈️', 'text' => 'Trade show', 'until' => null])
+            ->and($before())->toEqual($state);
+    });
+
+    test('a change reaches the person\'s own tabs and devices only, and the minute refresh carries it too', function () {
+        Event::fake([\App\Events\StaffPresenceChanged::class]);
+        actingAs($this->other)->patchJson(route('grp.models.profile.update'), ['quiet_hours' => ['from' => '22:00', 'to' => '07:00']]);
+
+        Event::assertDispatched(\App\Events\StaffPresenceChanged::class, fn ($event) => $event->broadcastOn()[0]->name === 'private-grp.personal.'.$this->other->id
+            && $event->broadcastWith()['quiet_hours'] === ['from' => '22:00', 'to' => '07:00']);
+        $me = actingAs($this->other->refresh())->getJson(route('grp.chat.staff.coworkers.index', ['presence' => 1]))->json('me');
+        expect($me['quiet_hours'])->toEqual(['from' => '22:00', 'to' => '07:00'])->and($me['row']['id'])->toBe($this->other->id);
+    });
+
+    test('saving one of status and quiet hours leaves the other alone', function () {
+        actingAs($this->other)->patchJson(route('grp.models.profile.update'), ['quiet_hours' => ['from' => '22:00', 'to' => '07:00']]);
+        actingAs($this->other->refresh())->patchJson(route('grp.models.profile.update'), ['staff_status' => ['emoji' => '📅', 'text' => 'In a meeting']]);
+
+        expect($this->other->refresh()->settings)->toMatchArray(['quiet_hours' => ['from' => '22:00', 'to' => '07:00']])
+            ->and($this->other->settings['staff_status']['text'])->toBe('In a meeting');
+    });
+
+    test('bad settings of one person break nobody, and the raw settings door neither saves nor audits presence', function () {
+        $audits = DB::table('audits')->count();
+        foreach ([['quiet_hours' => ['from' => 'x', 'to' => 'y']], ['focus_until' => 'garbage'], ['staff_status' => ['text' => 'x']], ['staff_status.text' => 'x'], ['focus_until->x' => 'y']] as $settings) {
+            actingAs($this->other->refresh())->patchJson(route('grp.models.profile.update'), ['settings' => $settings]);
+        }
+        expect(\Illuminate\Support\Arr::only($this->other->refresh()->settings, ['quiet_hours', 'focus_until', 'staff_status']))->toBe([])
+            ->and(DB::table('audits')->count())->toBe($audits);
+
+        $this->other->update(['settings' => [...$this->other->settings, 'quiet_hours' => ['from' => 'x', 'to' => '25:00'], 'focus_until' => 'garbage', 'staff_status' => ['text' => 'Hi', 'until' => 'nonsense']]]);
+        expect(presenceRow($this->user, $this->other))->toMatchArray(['quiet_until' => null, 'status' => null])
+            ->and($this->other->isFocusing())->toBeFalse();
+    });
+
+    test('a status end without a time zone is fixed to one moment, and words are refused', function () {
+        actingAs($this->other)->patchJson(route('grp.models.profile.update'), ['staff_status' => ['text' => 'Away', 'until' => 'tomorrow']])->assertUnprocessable();
+        actingAs($this->other)->patchJson(route('grp.models.profile.update'), ['staff_status' => ['text' => 'Away', 'until' => now()->addDay()->format('Y-m-d H:i')]]);
+        expect($this->other->refresh()->settings['staff_status']['until'])->toEndWith('+00:00');
+    });
+});

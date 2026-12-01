@@ -2,7 +2,7 @@
 title: Plánovanie výrobného dňa
 summary: Pre výrobného manažéra a vedúceho dielne - zaradenie úloh do denného plánu bez uvedenia mena, pridelenie každého kroku operátorovi a čo sa stane s prácou, ktorá sa v daný deň nedokončila.
 date: 2026-10-15
-source_date: 2026-11-27
+source_date: 2026-11-30
 tags: production, planning, floor
 category: production
 series: Ordering from partners
@@ -43,9 +43,29 @@ Do plánu sa dá zaradiť aj úloha, ktorá už má uvedené meno: stlačte ceru
 
 Každý krok má vlastný zoznam mien. Vyberte meno a krok sa objaví na obrazovke dielne tejto osoby, a na nikoho inom. Krok s oranžovým okrajom ešte nikoho nemá; lišta hore ich počíta, *3 steps without an operator* (3 kroky bez operátora), takže sa nič omylom nevynechá.
 
+Pod krokom, ktorý ešte nie je hotový, **Fastest** (najrýchlejší) ukazuje najviac troch remeselníkov, ktorí tento krok robia najrýchlejšie, ich obvyklé tempo za hodinu, približný počet hodín, ktoré by im zvyšok trval, a z koľkých záznamov práce údaj vychádza. Stlačením mena im krok pridelíte. Je to len pomôcka: nič sa nepridelí, kým meno nestlačíte, a rovnaké mená sú aj na stránke výrobnej zákazky. Tempo vychádza z posledných 180 dní na rovnakom kroku v rovnakej rodine produktov a len u remeselníkov s aspoň 3 záznamami. Nepočítajú sa záznamy z času, keď bol cieľ kroku veľmi odlišný od dnešného (viac ako jeden a pol násobne vyšší alebo nižší), lebo krok sa vtedy mohol počítať inak, a produkty z rodiny sa porovnávajú len vtedy, keď majú rovnaký cieľ. Ak má krok cieľ, nepočítajú sa ani záznamy bez cieľa. Nepočítajú sa záznamy kratšie ako 15 minút, vývojová práca, spojené dávky ani práce, ktoré zostali otvorené po zmene a nikto ich neopravil. *Not clocked in today* znamená, že si remeselník dnes ešte nezaznamenal príchod; dovolenky tu Aiku nekontroluje. Ak nikto nemá dosť záznamov, nezobrazí sa nič. Tieto údaje vidí len manažér výroby a vedúci dielne.
+
+**Fastest for the whole job** (najrýchlejší na celú prácu) ukazuje podobný zoznam všade, kde sa celá práca prideľuje jednému remeselníkovi: v okne s otázkou, kto to vyrobí, na **To produce** a **To restock**, pri zmene remeselníka práce na tabuli, v **Create job order** a pri **For** na stránke výrobnej zákazky. Sčíta hodiny všetkých krokov, ktoré by remeselník robil, takže nepočíta kroky vyhradené určitým remeselníkom ani kroky už niekomu pridelené, a ukazuje len remeselníkov s dostatkom záznamov na každom z týchto krokov. Ak taký nikto nie je, nezobrazí sa nič: prideľte kroky po jednom.
+
 Ak chcete počas dňa zmeniť, kto krok robí, vyberte iné meno. Ak chcete krok niekomu odobrať, stlačte malý krížik v zozname. Ak už osoba začala, jej odvedená práca zostáva zaznamenaná pod jej menom: zoznam rozhoduje len o tom, kto krok vidí odteraz.
 
 Dátum hore posunie plán na iný deň. Zajtrajší plán sa dá rozdeliť už dnes.
+
+## Plán, ktorý navrhne Aiku
+
+Na stránke **Day plan** (Plán dňa) otvorí **Plan the day** (Naplánovať deň) stránku, kde Aiku navrhne, kto urobí ktoré kroky. Je to iba návrh: pre remeselníkov sa nič nezmení, kým manažér výroby nestlačí **Approve** (Schváliť). Vedúci dielne si plán môžu pozrieť, ale nie meniť.
+
+Stlačte **Propose a plan** (Navrhnúť plán). Aiku zaplní deň každého remeselníka podľa hodín jeho zmeny, najviac do hodnoty **Hours to fill per artisan** (Hodiny na remeselníka). Vynechá sviatky, schválené voľno a každého, koho označíte ako neprítomného. Najprv ide práca, ktorá mešká alebo je potrebná do toho dňa, potom už naplánovaná a nakoniec ostatná podľa termínu, priority a veku. Krok sa dostane do plánu, len ak sú kroky, na ktoré čaká, hotové alebo idú pred ním. Pozastavené práce, skúšobné výroby a práce naplánované na neskorší deň sa vynechajú. Spojená dávka alebo spoločná zmes sa počíta raz.
+
+Čas vychádza z vlastnej rýchlosti remeselníka. Ak ju nemá, použije sa cieľ kroku, inak bežná rýchlosť tímu, a krok sa označí ako *Learning* (Učí sa). Kroky bez časovača ostávajú svojmu remeselníkovi alebo sú otvorené pre tých, ktorí ich smú robiť, a nepridávajú hodiny. Pri dlhej práci vidíte časť, ktorá sa zmestí do dňa.
+
+Na boku je to, čo sa do plánu nedostalo, a prečo: chýba materiál, odhad času, remeselník alebo voľný čas, krok je vo vývoji alebo čaká na skorší krok. Ak ho chcete aj tak pridať, vyberte meno v **Give to…** (Prideliť…). *Materials not checked* znamená, že recept neuvádza žiadne materiály. Na meškanie Aiku upozorní, len ak má práca termín.
+
+Krok potiahnite za úchyt k inému remeselníkovi alebo na iné miesto, ceruzkou nastavte hodiny alebo ho krížikom odstráňte. Presunutý krok sa uzamkne a **Propose again** (Navrhnúť znova) ho nechá tam, kam ste ho dali. Odomknete ho zámkom.
+
+Pri schválení Aiku znova skontroluje každý krok a ukáže, prečo sa niektorý nedal použiť. Práca, na ktorej niekto práve robí, mu ostane. Schválenie plánu na neskorší deň pridelí kroky hneď. Potom sa každá zmena ihneď prejaví na tabletoch a uloží do histórie. Odobratý krok nepatrí nikomu, okrem prípadu, keď má remeselníka celá práca: tomu ostane. **Look for new work** (Nájsť novú prácu) pridá kroky vytvorené neskôr: kroky bez časovača sa pridajú do plánu, ostatné čakajú na boku, kým ich pridelíte.
+
+**Tablets only show work from approved plans** (Tablety ukazujú iba prácu zo schválených plánov) je vypnuté, kým ho nezapne manažér výroby. Po zapnutí remeselníci vidia a môžu začať iba kroky zo schválených plánov, začaté kroky a skúšobné výroby. **Nové objednávky zákazníkov na plnenie sa nezobrazia, kým nestlačíte Look for new work.** Manažéri výroby a vedúci dielne stále vidia všetko.
 
 ## Sledovanie dňa
 
@@ -88,6 +108,8 @@ V okne **Create job order** (Vytvoriť pracovný príkaz) pridajte GBBB-04 a pod
 
 - **Steps in this job**: odškrtnite kroky, ktoré úloha vynecháva, tu **Mixing** (Mieša sa) a **Making** (Vyrába sa). Posledný krok receptu zostáva vždy, pretože práve ten dáva výrobok na sklad. Vynechané kroky sa nikdy nezobrazia na obrazovkách dielne a na dokončenie úlohy nie sú potrebné.
 - **Take the pieces from**: vyberte GBBBUL-04. Pri prevzatí úlohy sa zo skladu odpíše jedna bomba GBBBUL-04 za každú vyrobenú bombu GBBB-04 (jedno balenie GBBBUL-04 po 8 dá dve škatule po 4), spolu s materiálmi krokov, ktoré úloha vykonáva, napríklad škatuľou na balenie. Materiály vynechaných krokov zostávajú na sklade.
+
+Zo skladu môže byť aj len jedna časť darčekovej sady. Ak sú hviezdy XBB-03 už na sklade, ale vločky sa vyrábajú v úlohe, odškrtnite iba **Mixing**, **Making** a **Shrinking** hviezdy, v **Take the pieces from** vyberte SKO hviezdy a v **Pieces of it for each piece made** nastavte 2, pretože každá sada má 2 hviezdy. Kroky vločky a **Packing** prebiehajú ako zvyčajne. Hviezda potrebuje vlastné SKO a artefakt a recept musí mať pre každú časť krok s vlastným štítkom. Nastavte to pri vytváraní úlohy; neskôr sa to k úlohe pridať nedá.
 
 Prebaľovacia úloha sa vystaví presne na SKO, ktoré požadujete, nikdy nie zaokrúhlená na dávku zmesi. Ciele a odmena za jej kroky fungujú ako pri každej inej úlohe. Recept a ostatné úlohy výrobku sa nemenia.
 

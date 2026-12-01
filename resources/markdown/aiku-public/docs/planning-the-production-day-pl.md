@@ -2,7 +2,7 @@
 title: Planowanie dnia produkcji
 summary: Dla kierownika produkcji i kierownika hali - wstawianie zadań do planu dnia bez wskazywania osoby, przydzielanie każdego kroku pracownikowi oraz co dzieje się z pracą niezakończoną w swoim dniu.
 date: 2026-10-15
-source_date: 2026-11-27
+source_date: 2026-11-30
 tags: production, planning, floor
 category: production
 series: Ordering from partners
@@ -43,9 +43,29 @@ Zadanie, które ma już wskazaną osobę, też można wstawić do planu: naciśn
 
 Każdy krok ma własną listę nazwisk. Wybierz jedno, a krok pojawi się na ekranie hali tej osoby i niczyim innym. Krok z bursztynową ramką nie ma jeszcze nikogo; pasek u góry je zlicza, *3 kroki bez pracownika*, więc nic nie zostanie pominięte przez pomyłkę.
 
+Pod krokiem, który nie jest jeszcze gotowy, **Fastest** (najszybsi) pokazuje do trzech rzemieślników, którzy wykonują ten krok najszybciej, ich zwykłe tempo na godzinę, przybliżoną liczbę godzin potrzebnych im na resztę oraz liczbę sesji, z których pochodzi wynik. Naciśnij imię, aby przydzielić krok. To tylko wskazówka: nic nie zostanie przydzielone, dopóki nie naciśniesz, a te same osoby widać na stronie zlecenia produkcyjnego. Tempo pochodzi z ostatnich 180 dni z tego samego kroku w tej samej rodzinie produktów i tylko dla rzemieślników z co najmniej 3 sesjami. Nie liczą się sesje z czasu, gdy cel kroku bardzo różnił się od dzisiejszego (był ponad półtora raza wyższy lub niższy), bo krok mógł być wtedy liczony inaczej, a produkty z rodziny porównuje się tylko wtedy, gdy mają ten sam cel. Jeśli krok ma cel, nie liczą się też sesje zapisane bez celu. Nie liczą się sesje krótsze niż 15 minut, praca rozwojowa, połączone partie ani prace pozostawione otwarte po zmianie, których nikt nie poprawił. *Not clocked in today* oznacza, że rzemieślnik nie odbił się jeszcze dzisiaj; Aiku nie sprawdza tu urlopów. Gdy nikt nie ma wystarczającej liczby sesji, nic się nie pokazuje. Te dane widzą tylko kierownik produkcji i brygadziści.
+
+**Fastest for the whole job** (najszybsi dla całej pracy) pokazuje podobną listę wszędzie tam, gdzie całą pracę przydziela się jednemu rzemieślnikowi: w oknie z pytaniem, kto to zrobi, na **To produce** i **To restock**, przy zmianie rzemieślnika pracy na tablicy, w **Create job order** oraz przy **For** na stronie zlecenia produkcyjnego. Sumuje godziny wszystkich kroków, które wykonałby rzemieślnik, więc nie liczy kroków zastrzeżonych dla wybranych rzemieślników ani już komuś przydzielonych, i pokazuje tylko osoby z wystarczającą liczbą sesji w każdym z tych kroków. Gdy nikogo takiego nie ma, nic się nie pokazuje: przydziel kroki pojedynczo.
+
 Aby zmienić, kto wykonuje krok w ciągu dnia, wybierz inne nazwisko. Aby odebrać krok komuś, naciśnij mały krzyżyk na liście. Jeśli ta osoba już zaczęła, jej praca zostaje zapisana na jej nazwisko: lista decyduje tylko o tym, kto widzi krok od teraz.
 
 Data u góry przenosi na inny dzień. Plan na jutro można przydzielić już dzisiaj.
+
+## Plan proponowany przez Aiku
+
+Na stronie **Day plan** (Plan dnia) przycisk **Plan the day** (Zaplanuj dzień) otwiera stronę, na której Aiku proponuje, kto wykona które kroki. To tylko wersja robocza: dla rzemieślników nic się nie zmienia, dopóki kierownik produkcji nie naciśnie **Approve** (Zatwierdź). Kierownicy hali mogą oglądać plan, ale nie mogą go zmieniać.
+
+Naciśnij **Propose a plan** (Zaproponuj plan). Aiku wypełnia dzień każdego rzemieślnika według godzin jego zmiany, najwyżej do wartości **Hours to fill per artisan** (Godziny na rzemieślnika). Pomija święta, zatwierdzone urlopy i osoby oznaczone jako nieobecne. Najpierw idzie praca spóźniona lub potrzebna na ten dzień, potem już zaplanowana, a na końcu reszta według wymaganej daty, priorytetu i wieku. Krok trafia do planu tylko wtedy, gdy kroki, na które czeka, są gotowe albo są przed nim. Pomijane są zlecenia wstrzymane, próbne i zaplanowane na późniejszy dzień. Połączona partia lub wspólna mieszanka liczy się raz.
+
+Czas wynika z własnego tempa rzemieślnika. Jeśli go nie ma, liczy się cel kroku, a gdy i jego brak, zwykłe tempo zespołu, i krok jest oznaczony *Learning* (Uczy się). Kroki bez licznika czasu zostają u swojego rzemieślnika albo są otwarte dla osób, które mogą je wykonać, i nie dodają godzin. Długa praca pokazuje część, która zmieści się w ciągu dnia.
+
+Z boku widać, co nie weszło do planu i dlaczego: brakuje materiałów, szacowanego czasu, rzemieślnika lub wolnego czasu, krok jest w fazie rozwoju albo czeka na wcześniejszy krok. Aby mimo to go dodać, wybierz nazwisko w **Give to…** (Przydziel…). *Materials not checked* oznacza, że receptura nie ma materiałów. Aiku ostrzega o spóźnieniu tylko wtedy, gdy praca ma wymaganą datę.
+
+Przeciągnij krok za uchwyt do innego rzemieślnika lub w inne miejsce, ustaw godziny ołówkiem albo usuń go krzyżykiem. Przeniesiony krok jest blokowany, a **Propose again** (Zaproponuj ponownie) zostawia go tam, gdzie go umieszczono. Aby go odblokować, naciśnij kłódkę.
+
+Przy zatwierdzaniu Aiku ponownie sprawdza każdy krok i pokazuje, dlaczego któregoś nie udało się zastosować. Praca, którą ktoś teraz wykonuje, zostaje u tej osoby. Zatwierdzenie planu na późniejszy dzień od razu przydziela kroki. Potem każda zmiana od razu trafia na tablety i do historii. Zdjęty krok nie ma już nikogo, chyba że całe zlecenie ma rzemieślnika: wtedy zostaje u niego. **Look for new work** (Szukaj nowej pracy) dodaje kroki utworzone później: te bez licznika czasu trafiają do planu, a pozostałe czekają z boku na przydzielenie.
+
+**Tablets only show work from approved plans** (Tablety pokazują tylko pracę z zatwierdzonych planów) jest wyłączone, dopóki nie włączy go kierownik produkcji. Po włączeniu rzemieślnicy widzą i mogą zacząć tylko kroki z zatwierdzonych planów, a także kroki już rozpoczęte i zlecenia próbne. **Nowe zamówienia klientów do napełnienia nie pojawią się, dopóki nie naciśniesz Look for new work.** Kierownicy produkcji i kierownicy hali nadal widzą wszystko.
 
 ## Śledzenie dnia
 
@@ -88,6 +108,8 @@ W oknie **Utwórz zlecenie produkcyjne** dodaj GBBB-04 i naciśnij **Repack from
 
 - **Steps in this job** (Kroki w tym zadaniu): odznacz kroki, które zadanie pomija, tutaj **Mixing** i **Making**. Ostatni krok receptury zawsze zostaje, bo to on wprowadza produkt na stan. Pominięte kroki nie trafiają na ekrany hali i nie są potrzebne do zakończenia zadania.
 - **Take the pieces from** (Weź sztuki z): wybierz GBBBUL-04. Gdy zadanie zostanie przyjęte, na każdą wykonaną kulę GBBB-04 ze stanu schodzi jedna kula GBBBUL-04 (jedna paczka GBBBUL-04 po 8 daje dwa pudełka po 4), razem z materiałami kroków, które zadanie wykonuje, na przykład pudełkiem do pakowania. Materiały pominiętych kroków zostają na stanie.
+
+Ze stanu może pochodzić także tylko jedna część zestawu prezentowego. Jeśli gwiazdki XBB-03 są już na stanie, a śnieżynki powstają w zadaniu, odznacz tylko **Mixing**, **Making** i **Shrinking** gwiazdki, w **Take the pieces from** wybierz SKO gwiazdki, a w **Pieces of it for each piece made** wpisz 2, bo każdy zestaw ma 2 gwiazdki. Kroki śnieżynki i **Packing** przebiegają jak zwykle. Gwiazdka potrzebuje własnego SKO i artefaktu, a receptura osobnego kroku z etykietą dla każdej części. Ustaw to przy tworzeniu zadania; później nie można tego dodać.
 
 Zadanie przepakowania powstaje dokładnie dla tylu SKO, o ile prosisz, nigdy nie jest zaokrąglane w górę do partii mieszania. Cele i płace za jego kroki działają jak w każdym innym zadaniu. Receptura i pozostałe zadania produktu się nie zmieniają.
 

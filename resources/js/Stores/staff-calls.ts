@@ -33,6 +33,7 @@ export interface StaffCall {
     local_started_at?: number
     answered_at: string | null
     ended_at: string | null
+    silenced_user_ids?: number[]
     outcome: "answered" | "declined" | "missed" | "cancelled" | null
     present_user_ids: number[]
     joined_user_ids: number[]

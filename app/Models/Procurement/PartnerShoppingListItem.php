@@ -100,6 +100,7 @@ class PartnerShoppingListItem extends Model
             'state'          => ShoppingListItemStateEnum::class,
             'needed_by'      => 'date',
             'expiry_date'    => 'date',
+            'repack'         => 'array',
             'suggested_by_hub' => 'boolean',
             'dismissed_at'     => 'datetime',
             'poked_at'         => 'datetime',
@@ -323,7 +324,7 @@ class PartnerShoppingListItem extends Model
 
         $partnerStock = array_key_exists('partner_quantity_in_locations', $this->getAttributes())
             ? $this->getAttribute('partner_quantity_in_locations')
-            : OrgStock::where('organisation_id', $this->partner_organisation_id)->where('stock_id', $this->stock_id)->value('quantity_in_locations');
+            : OrgStock::where('organisation_id', $this->partner_organisation_id)->where('stock_id', $this->stock_id)->liveFirst()->value('quantity_in_locations');
 
         return round((float) $partnerStock, 3) < round((float) $this->quantity, 3);
     }
@@ -373,6 +374,7 @@ class PartnerShoppingListItem extends Model
                 'transaction_id',
                 'added_by_user_id',
                 'state',
+                'repack',
             ]),
             'parent_id'           => $this->id,
             'quantity'            => round($wantedSkos - $coveredSkos, 3),

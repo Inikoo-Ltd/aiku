@@ -281,7 +281,7 @@ class ReceiveJobOrderIntoStock extends OrgAction
     /**
      * A step whose mix came from a shared mix already took its raw materials when the mix was recorded (HELP-4562).
      * A recipe listing the artefact's own stock as a raw material (bulk oils, HELP-4770) never takes it back out.
-     * A repack line takes only the materials of the steps it runs, and a piece of its source stock for each piece made (HELP-4991).
+     * A repack line takes only the materials of the steps it runs, and from its source stock a piece (HELP-4991), or repack_quantity of them (HELP-5021), for each piece made.
      */
     private function deductRawMaterials(JobOrderItem $item, float $producedArtefactUnits, ?int $userId): void
     {
@@ -294,7 +294,7 @@ class ReceiveJobOrderIntoStock extends OrgAction
         $consumptionByOrgStock = [];
 
         if ($source = OrgStock::find(Arr::get($item->data, 'repack_from'))) {
-            $consumptionByOrgStock[$source->id] = ['orgStock' => $source, 'quantity' => $producedArtefactUnits];
+            $consumptionByOrgStock[$source->id] = ['orgStock' => $source, 'quantity' => $producedArtefactUnits * (float) Arr::get($item->data, 'repack_quantity', 1)];
         }
 
         foreach ($recipeSteps as $recipeStep) {

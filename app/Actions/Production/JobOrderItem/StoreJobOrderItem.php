@@ -125,6 +125,7 @@ class StoreJobOrderItem extends OrgAction
             'data.steps'         => ['sometimes', 'array'],
             'data.steps.*'       => ['string'],
             'data.repack_from'   => ['sometimes', 'integer'],
+            'data.repack_quantity' => ['sometimes', 'numeric', 'gt:0'],
         ];
     }
 
@@ -132,7 +133,7 @@ class StoreJobOrderItem extends OrgAction
     public function asController(JobOrder $jobOrder, ActionRequest $request): JobOrderItem
     {
         $this->initialisationFromProduction($jobOrder->production, $request);
-        Arr::forget($this->validatedData, ['data.steps', 'data.repack_from']);
+        Arr::forget($this->validatedData, ['data.steps', 'data.repack_from', 'data.repack_quantity']);
 
         $artefact = Artefact::with('orgStock')->find($this->validatedData['artefact_id']);
         data_set($this->validatedData, 'quantity', BatchedUnitsForDemand::make()->wholeOuters(

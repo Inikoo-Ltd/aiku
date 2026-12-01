@@ -1,8 +1,8 @@
 ---
 title: Pripojenie tvojho AI asistenta k aiku
 summary: Pripoj ChatGPT, Claude, Gemini alebo Perplexity k aiku cez svoje vlastné prihlásenie, potom sa ho pýtaj na predaj, sklad, objednávky, zákazníkov a svoj tím a, ak to administrátor povolí, nechaj ho robiť zmeny za teba. Ako sa pripojiť, čo vie čítať, čo vie meniť, nápady na vyskúšanie a čo robiť, keď pripojenie zlyhá.
-date: 2026-11-28
-source_date: 2026-11-28
+date: 2026-11-30
+source_date: 2026-11-30
 tags: profile, ai, access
 category: profile
 ---
@@ -128,7 +128,7 @@ Skôr než niečo zmení, asistent ti ukáže, čo sa zmení, a čaká na tvoje 
 
 > *"Stará stránka Gift Sets je zatvorená: presmeruj jej redirecty na oddelenie Gifts."*
 
-**Info websites.** Webmasteri skupiny môžu meniť čisto informačné weby (stránky, hlavičku, pätu). Nič sa neuloží, kým nevidíš náhľad.
+**Info websites.** Webmasteri skupiny môžu meniť čisto informačné weby (stránky, hlavičku, pätu). Môžu tiež nastaviť obrázok na zdieľanie, ktorý aplikácie ako Slack a WhatsApp ukážu, keď niekto zdieľa odkaz, a to pre všetky stránky alebo len pre niektoré: pridaj obrázok do chatu a požiadaj, aby sa použil ako obrázok na zdieľanie. Ak obrázok vytvoril asistent, najprv si ho ulož a pridaj ho do chatu. Nič sa neuloží, kým nevidíš náhľad, v ktorom je adresa nového obrázka, pretože obrázok na zdieľanie sa na samotnej stránke nezobrazuje. Aplikácie môžu ešte nejaký čas ukazovať starý obrázok.
 
 > *"Na aw.gifts zmeň otváracie hodiny v päte na 9:00 až 17:00 a ukáž mi náhľad."*
 

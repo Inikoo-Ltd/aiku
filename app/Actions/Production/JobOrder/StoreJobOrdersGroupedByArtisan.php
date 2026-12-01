@@ -46,11 +46,7 @@ class StoreJobOrdersGroupedByArtisan
             foreach ($artisanLines as $line) {
                 StoreJobOrderItem::make()->action($jobOrder, [
                     'artefact_id' => $line['artefact']->id,
-                    'quantity'    => isset($line['fill']) ? (int) ceil((float) $line['quantity']) : BatchedUnitsForDemand::run(
-                        (float) $line['quantity'],
-                        $line['artefact']->orgStock?->packed_in,
-                        isset($line['steps']) || isset($line['repack_from']) ? null : $line['artefact']->recommended_batch_size
-                    ),
+                    'quantity'    => self::unitsFor($line),
                     'data'        => $this->getRunData($jobOrder, $line),
                 ]);
                 if (isset($line['after'])) {
@@ -62,6 +58,20 @@ class StoreJobOrdersGroupedByArtisan
         }
 
         return $jobOrders;
+    }
+
+    /**
+     * The units a line is raised for.
+     *
+     * @param  array<string, mixed>  $line
+     */
+    public static function unitsFor(array $line): int
+    {
+        return isset($line['fill']) ? (int) ceil((float) $line['quantity']) : BatchedUnitsForDemand::run(
+            (float) $line['quantity'],
+            $line['artefact']->orgStock?->packed_in,
+            isset($line['steps']) || isset($line['repack_from']) ? null : $line['artefact']->recommended_batch_size
+        );
     }
 
     /**
@@ -83,6 +93,7 @@ class StoreJobOrdersGroupedByArtisan
             'period_after_opening' => ($line['period_after_opening'] ?? null) ?: null,
             'steps'       => $line['steps'] ?? null,
             'repack_from' => $line['repack_from'] ?? null,
-        ], fn ($value, $key) => !in_array($key, ['fill', 'order', 'period_after_opening', 'steps', 'repack_from']) || $value !== null, ARRAY_FILTER_USE_BOTH);
+            'repack_quantity' => $line['repack_quantity'] ?? null,
+        ], fn ($value, $key) => !in_array($key, ['fill', 'order', 'period_after_opening', 'steps', 'repack_from', 'repack_quantity']) || $value !== null, ARRAY_FILTER_USE_BOTH);
     }
 }

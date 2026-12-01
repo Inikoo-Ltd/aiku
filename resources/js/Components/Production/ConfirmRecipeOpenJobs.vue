@@ -32,7 +32,7 @@ watch(() => props.jobs, () => understood.value = false)
             <p>{{ ctrans('Saving this change also changes the job orders already open for it:') }}</p>
             <ul class="list-disc space-y-1 pl-5">
                 <li>{{ ctrans('Steps nobody has started, or started with nothing recorded yet, change to the new amounts straight away. The tablet asks the artisan for the new amount.') }}</li>
-                <li>{{ ctrans('Steps with work already recorded keep their old count, so nothing already counted or paid changes. Check those on the job order.') }}</li>
+                <li>{{ ctrans('Steps with work already recorded also change to the new amounts, and one already done opens again if it now needs more. What was recorded and paid stays. Jobs carried on or being received keep their old count.') }}</li>
                 <li>{{ ctrans('Steps taken out of the recipe are removed from open job orders where nobody worked on them.') }}</li>
             </ul>
             <p class="rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-amber-900">{{ jobs }}</p>

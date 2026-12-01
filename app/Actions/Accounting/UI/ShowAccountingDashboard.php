@@ -87,7 +87,7 @@ class ShowAccountingDashboard extends OrgAction
                     'bank_incoming' => 'grp.org.accounting.bank_incoming.index',
                     'bank_outgoing' => 'grp.org.accounting.bank_outgoing.index',
                     'needs_in'      => 'grp.org.accounting.bank_incoming.needs_person',
-                    'needs_out'     => 'grp.org.accounting.bank_outgoing.needs_person',
+                    'needs_out'     => $request->user()->canSeeItemisedBankOutgoing($organisation) ? 'grp.org.accounting.bank_outgoing.needs_person' : 'grp.org.accounting.bank_outgoing.index',
                     'payouts'       => 'grp.org.accounting.payouts.index',
                     'receivables'   => 'grp.org.accounting.receivables.index',
                     'payables'      => 'grp.org.accounting.payables.index',

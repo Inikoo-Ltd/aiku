@@ -93,8 +93,11 @@ class ClassifyChatSessionNoise
 
         $nothingToRead = !$hasSubstance && (!$rule || $rule['verdict'] === ChatNoiseVerdictEnum::SUPPLIER_CIRCULAR);
 
-        // Out of hours the closed-now reply has already asked what they want.
-        $closedReplyAsked = config('chat.out_of_hours_reply') && !IsChatStaffed::run($chatSession->shop);
+        // Out of hours the closed-now reply asks what they want, and the hourly check must not ask
+        // again once somebody is in.
+        $closedReplyAsked = data_get($chatSession->metadata, SendOutOfHoursReply::SENT_KEY)
+            || data_get($chatSession->metadata, SendOutOfHoursReply::CLAIM_KEY)
+            || (config('chat.out_of_hours_reply') && !IsChatStaffed::run($chatSession->shop));
 
         if ($nothingToRead && $chatSession instanceof MetaChatSession && config('chat.noise.greet_bare_hello') && !$closedReplyAsked) {
             SendMetaChatGreeting::run($chatSession);

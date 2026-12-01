@@ -37,8 +37,8 @@ use Lorisleiva\Actions\ActionRequest;
  * branch ends merged, never launched or revived.
  *
  * Open job orders of the original follow the new recipe like they follow any recipe edit: pay targets and raw
- * materials are read from the live recipe, so there is no older recipe for them to keep. Steps with work recorded
- * keep their count, and whoever merges is told which job orders change and confirms first.
+ * materials are read from the live recipe, so there is no older recipe for them to keep. What was recorded stays as
+ * it was entered, and whoever merges is told which job orders change and confirms first.
  */
 class MergeArtefactBranch extends OrgAction
 {

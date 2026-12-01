@@ -472,6 +472,13 @@ class GetGroupNavigation
                         'root'    => 'grp.ai.dashboard',
                         'route'   => ['name' => 'grp.ai.dashboard', 'parameters' => []],
                     ],
+                    [
+                        'label'   => __('Claude accounts'),
+                        'tooltip' => __('The Claude subscriptions, the jobs they run and what each run used'),
+                        'icon'    => ['fab', 'fa-anthropic'],
+                        'root'    => 'grp.ai.claude.',
+                        'route'   => ['name' => 'grp.ai.claude.dashboard', 'parameters' => []],
+                    ],
                     ...($this->canViewGroupShoppingAssistant($user) ? [[
                         'label'   => GetShoppingAssistantSettings::nameInGroup($user->group_id),
                         'tooltip' => __('What the AI shopping assistant did for sales on every website'),

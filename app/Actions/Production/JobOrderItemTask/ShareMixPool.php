@@ -263,19 +263,20 @@ class ShareMixPool
     /**
      * A line asking for less than it was given hands the difference back, newest session first: extra pieces
      * go to the next line that needs the strand, mix stays unused. A line carried to another job keeps it:
-     * its order credits it to the carried part (HELP-4509).
+     * its order credits it to the carried part (HELP-4509). A line asking for less because its recipe changed
+     * keeps it too: a recipe changed back could not return it from the lines it went to (HELP-5020).
      */
-    public function settle(JobOrderItemTask $task): void
+    public function settle(JobOrderItemTask $task, bool $givesBack = true): void
     {
         $poolKey = self::poolKey($task);
         if (!$poolKey) {
             return;
         }
 
-        DB::transaction(function () use ($task, $poolKey) {
+        DB::transaction(function () use ($task, $poolKey, $givesBack) {
             $this->lock($poolKey);
             $excess = round((float) $task->quantity_made - max((float) $task->quantity_required, self::usedByLaterSteps($task)), 3);
-            if ($excess > self::EPSILON && !Arr::has($task->jobOrderItem->data ?? [], 'carried_to')) {
+            if ($givesBack && $excess > self::EPSILON && !Arr::has($task->jobOrderItem->data ?? [], 'carried_to')) {
                 $this->giveBack($task, $excess);
             }
             $this->reclaimOwnMix($task, $poolKey);

@@ -9,6 +9,7 @@
 namespace App\Actions\Chat\Reports;
 
 use App\Enums\CRM\Livechat\ChatAiOutcomeEnum;
+use App\Enums\CRM\Livechat\ChatAiRunKindEnum;
 use App\Models\Chat\ChatAiRun;
 use App\Models\SysAdmin\Group;
 use App\Models\SysAdmin\Organisation;
@@ -101,9 +102,10 @@ class GetChatAiCoverage
 
         $runs = DB::table('chat_ai_runs')
             ->where('group_id', $group->id)
+            ->where('kind', '!=', ChatAiRunKindEnum::COMPETITOR_MATCHES->value)
             ->where('started_at', '>=', $from->copy()->min(now()->subDays(7)))
             ->selectRaw('account')
-            ->selectRaw("count(*) filter (where $inWindow) as runs", [$from, $to])
+            ->selectRaw("count(*) filter (where $inWindow and not found_nothing) as runs", [$from, $to])
             ->selectRaw("coalesce(sum($settled) filter (where $inWindow), 0) as chats", [$from, $to])
             ->selectRaw('count(*) filter (where finished_at is null and coalesce(last_activity_at, started_at) >= ?) as working', [$quiet])
             ->selectRaw("count(*) filter (where $inWindow and finished_at is null and coalesce(last_activity_at, started_at) < ?) as stopped", [$from, $to, $quiet])

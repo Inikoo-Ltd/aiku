@@ -37,6 +37,10 @@ class FcmChannel
             return;
         }
 
+        if (method_exists($notifiable, 'isFocusing') && $notifiable->isFocusing()) {
+            return;
+        }
+
         $credentials = self::credentials();
         if ($credentials === null) {
             return;

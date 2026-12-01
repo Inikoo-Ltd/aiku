@@ -14,6 +14,7 @@ use App\Enums\Procurement\ShoppingListItem\ShoppingListItemStateEnum;
 use App\Models\Procurement\OrgPartner;
 use App\Models\Procurement\PartnerShoppingListItem;
 use App\Models\SysAdmin\Organisation;
+use App\Enums\Inventory\OrgStock\OrgStockStateEnum;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 use Lorisleiva\Actions\Concerns\AsObject;
@@ -126,7 +127,11 @@ class GetPartnerOrdersInTheMaking
         $sellerOrgStocks = DB::table('org_stocks')
             ->where('organisation_id', $seller->id)
             ->whereIn('stock_id', $lines->flatten(1)->pluck('stock_id')->merge($awaitingPicking->flatten(1)->pluck('stock_id'))->unique())
+            ->whereNull('deleted_at')
+            ->orderByRaw("state = '".OrgStockStateEnum::DISCONTINUED->value."'")
+            ->orderBy('id')
             ->get(['id', 'stock_id', 'quantity_available'])
+            ->unique('stock_id')
             ->keyBy('stock_id');
 
         $onTheShelves = $sellerOrgStocks->map(fn ($orgStock) => max(0, (float) $orgStock->quantity_available))->all();

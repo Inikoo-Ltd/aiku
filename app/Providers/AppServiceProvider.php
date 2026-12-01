@@ -402,6 +402,7 @@ class AppServiceProvider extends ServiceProvider
                 'MetaChatSession'                  => 'App\Models\Chat\MetaChatSession',
                 'ChatSession'                      => 'App\Models\Chat\ChatSession',
                 'SlackChannel'                     => 'App\Models\Chat\SlackChannel',
+                'ClaudeRoutine'                    => 'App\Models\Chat\ClaudeRoutine',
 
                 // Catalogue
                 'Subscription'                     => 'App\Models\Catalogue\Subscription',
@@ -500,6 +501,8 @@ class AppServiceProvider extends ServiceProvider
                 'ManufactureTaskSession'           => 'App\Models\Production\ManufactureTaskSession',
                 'ManufactureBreak'                 => 'App\Models\Production\ManufactureBreak',
                 'ManufactureArtisanDay'            => 'App\Models\Production\ManufactureArtisanDay',
+                'ManufactureDayPlan'               => 'App\Models\Production\ManufactureDayPlan',
+                'ManufactureDayPlanStep'           => 'App\Models\Production\ManufactureDayPlanStep',
                 'ManufacturePayrollAdjustment'     => 'App\Models\Production\ManufacturePayrollAdjustment',
                 'ManufactureOvertime'              => 'App\Models\Production\ManufactureOvertime',
                 'ManufactureToilTaken'             => 'App\Models\Production\ManufactureToilTaken',

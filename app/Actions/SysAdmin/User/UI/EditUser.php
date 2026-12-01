@@ -13,6 +13,7 @@ use App\Actions\SysAdmin\User\GetAiAssistantAccess;
 use App\Actions\SysAdmin\User\UI\Traits\HasPermissionsForm;
 use App\Actions\Traits\Authorisations\WithUserPermissionsEditAuthorisation;
 use App\Enums\HumanResources\Employee\EmployeeStateEnum;
+use App\Enums\SysAdmin\Organisation\OrganisationTypeEnum;
 use App\Models\HumanResources\Employee;
 use App\Models\SysAdmin\Organisation;
 use App\Models\SysAdmin\User;
@@ -363,7 +364,21 @@ class EditUser extends OrgAction
                         "icon"    => "fa-light fa-user-lock",
                         "current" => false,
                         "fields"  => [
-                            "permissions" => $this->getPermissionsFieldDefinition($user, $permissionsData, $request->user()),
+                            "permissions" => [
+                                ...$this->getPermissionsFieldDefinition($user, $permissionsData, $request->user()),
+                                ...($request->user()->authTo('sysadmin.view') ? [
+                                    "itemised_bank_outgoing" => [
+                                        "organisation_ids" => $user->itemisedBankOutgoingOrganisationIds(),
+                                        "available_in"     => $user->group->organisations()->whereNot('type', OrganisationTypeEnum::AGENT)->pluck('id')->all(),
+                                        "can_edit"         => $request->user()->isGroupAdminThemselves(),
+                                        "update_route"     => [
+                                            "method"     => "patch",
+                                            "name"       => "grp.models.user.itemised_bank_outgoing.update",
+                                            "parameters" => [$user->id],
+                                        ],
+                                    ],
+                                ] : []),
+                            ],
                         ],
                     ],
 

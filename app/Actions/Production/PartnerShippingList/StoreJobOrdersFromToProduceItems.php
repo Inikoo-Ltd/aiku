@@ -12,6 +12,7 @@ use App\Enums\Production\Artefact\ArtefactStateEnum;
 use App\Actions\OrgAction;
 use App\Actions\Production\JobOrder\StoreJobOrdersGroupedByArtisan;
 use App\Enums\Procurement\ShoppingListItem\ShoppingListItemStateEnum;
+use App\Enums\Inventory\OrgStock\OrgStockStateEnum;
 use App\Models\Inventory\OrgStock;
 use App\Models\Procurement\PartnerShoppingListItem;
 use App\Actions\Production\JobOrder\FillToOrder;
@@ -23,6 +24,7 @@ use Illuminate\Http\RedirectResponse;
 use App\Enums\HumanResources\Employee\EmployeeStateEnum;
 use Illuminate\Support\Facades\Redirect;
 use App\Enums\Goods\TradeUnit\TradeUnitBestBeforeEnum;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Lorisleiva\Actions\ActionRequest;
@@ -38,20 +40,7 @@ class StoreJobOrdersFromToProduceItems extends OrgAction
      */
     public function handle(Production $production, array $ids, ?int $employeeId = null, float|int|null $quantity = null, ?string $plannedFor = null, array $runs = []): array
     {
-        $seller = $production->organisation;
-
-        $items = PartnerShoppingListItem::query()
-            ->whereIn('id', $ids)
-            ->where('state', ShoppingListItemStateEnum::OPEN)
-            ->whereNull('job_order_id')
-            ->whereNull('pre_picked_at')
-            ->where(function ($query) use ($seller) {
-                $query->where('partner_organisation_id', $seller->id)
-                    ->orWhere(function ($query) use ($seller) {
-                        $query->whereNull('partner_organisation_id')->where('organisation_id', $seller->id);
-                    });
-            })
-            ->get();
+        $items = $this->openItems($production, $ids);
 
         $skipped = [];
         $lines   = [];
@@ -70,6 +59,7 @@ class StoreJobOrdersFromToProduceItems extends OrgAction
                 'expiry_date' => $item->expiry_date?->format('Y-m-d'),
                 'period_after_opening' => $item->period_after_opening,
                 'after'       => fn (JobOrder $jobOrder) => $item->update(['job_order_id' => $jobOrder->id]),
+                ...($item->repack ?? []),
                 'order'       => $item->transaction?->order?->reference,
                 'fill'        => $artefact->org_stock_id ? null : [
                     'to_produce_id' => $item->id,
@@ -130,6 +120,7 @@ class StoreJobOrdersFromToProduceItems extends OrgAction
                 'notes',
                 'transaction_id',
                 'added_by_user_id',
+                'repack',
             ]),
             'parent_id'  => $item->id,
             'quantity'   => $shortfall,
@@ -140,21 +131,44 @@ class StoreJobOrdersFromToProduceItems extends OrgAction
         $item->update(['quantity' => $made]);
     }
 
-    private function resolveArtefact(Production $production, PartnerShoppingListItem $item): ?Artefact
+    /**
+     * The board lines a job can still be raised for.
+     *
+     * @param  array<int, int>  $ids
+     *
+     * @return Collection<int, PartnerShoppingListItem>
+     */
+    public function openItems(Production $production, array $ids): Collection
+    {
+        $seller = $production->organisation;
+
+        return PartnerShoppingListItem::query()
+            ->whereIn('id', $ids)
+            ->where('state', ShoppingListItemStateEnum::OPEN)
+            ->whereNull('job_order_id')
+            ->whereNull('pre_picked_at')
+            ->where(function ($query) use ($seller) {
+                $query->where('partner_organisation_id', $seller->id)
+                    ->orWhere(function ($query) use ($seller) {
+                        $query->whereNull('partner_organisation_id')->where('organisation_id', $seller->id);
+                    });
+            })
+            ->get();
+    }
+
+    public function resolveArtefact(Production $production, PartnerShoppingListItem $item): ?Artefact
     {
         if ($item->transaction_id && ($fillArtefact = FillToOrder::make()->artefactFor($item->transaction?->model))) {
             return $fillArtefact->production_id == $production->id ? $fillArtefact : null;
         }
 
-        $orgStockId = OrgStock::where('organisation_id', $production->organisation_id)
+        $orgStocks = OrgStock::where('organisation_id', $production->organisation_id)
             ->where('stock_id', $item->stock_id)
-            ->value('id');
-        if (!$orgStockId) {
-            return null;
-        }
+            ->get(['id', 'state']);
+        $liveOrgStocks = $orgStocks->where('state', '!=', OrgStockStateEnum::DISCONTINUED);
 
         return Artefact::where('production_id', $production->id)
-            ->where('org_stock_id', $orgStockId)
+            ->whereIn('org_stock_id', ($liveOrgStocks->isNotEmpty() ? $liveOrgStocks : $orgStocks)->pluck('id'))
             ->whereIn('state', ArtefactStateEnum::launched())
             ->first();
     }

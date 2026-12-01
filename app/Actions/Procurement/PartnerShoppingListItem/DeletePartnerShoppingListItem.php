@@ -60,6 +60,7 @@ class DeletePartnerShoppingListItem extends OrgAction
         if ($stopSuggesting) {
             $ourOrgStock = OrgStock::where('organisation_id', $partnerShoppingListItem->organisation_id)
                 ->where('stock_id', $partnerShoppingListItem->stock_id)
+                ->liveFirst()
                 ->first();
             if ($ourOrgStock && !$ourOrgStock->is_excluded_from_auto_ordering) {
                 UpdateOrgStock::make()->action($ourOrgStock, ['is_excluded_from_auto_ordering' => true]);
@@ -79,6 +80,7 @@ class DeletePartnerShoppingListItem extends OrgAction
             ->first();
         $sellerOrgStockId = OrgStock::where('organisation_id', $item->partner_organisation_id)
             ->where('stock_id', $item->stock_id)
+            ->liveFirst()
             ->value('id');
 
         if (!$sellerOrgPartner || !$sellerOrgStockId) {

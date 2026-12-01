@@ -8,8 +8,8 @@
 
 namespace App\Http\Middleware;
 
+use App\Actions\Chat\Staff\Presence\StaffPresence;
 use App\Actions\SysAdmin\UserRequest\ProcessUserRequest;
-use Illuminate\Support\Facades\Cache;
 use App\Models\SysAdmin\User;
 use Closure;
 use Illuminate\Http\Request;
@@ -23,6 +23,7 @@ class LogUserRequestMiddleware
     public const BACKGROUND_ROUTES = [
         'grp.chat.staff.coworkers.index',
         'grp.chat.staff.conversations.index',
+        'grp.chat.staff.people.show',
         'grp.chat.presence.track',
         'grp.chat.inbox_timings.store',
     ];
@@ -51,7 +52,7 @@ class LogUserRequestMiddleware
         $user = $request->user();
 
         if ($user && !$this->isBackgroundRequest($request)) {
-            rescue(fn () => Cache::put('staff-last-active:'.$user->id, now()->timestamp, now()->addHours(2)), report: false);
+            StaffPresence::markActive($user->id);
         }
 
         if ($user) {

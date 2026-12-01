@@ -418,6 +418,7 @@ use App\Actions\GoodsIn\StockDelivery\StartStockDeliveryCosting;
 use App\Actions\GoodsIn\StockDelivery\ReopenStockDeliveryCosting;
 use App\Actions\GoodsIn\StockDelivery\FinishStockDeliveryCosting;
 use App\Actions\GoodsIn\StockDelivery\AttachStockDeliveryCostInvoice;
+use App\Actions\GoodsIn\StockDelivery\RemoveStockDeliveryAttachment;
 use App\Actions\GoodsIn\StockDelivery\StoreStockDeliveryCost;
 use App\Actions\GoodsIn\StockDeliveryServiceInvoice\DeleteStockDeliveryServiceInvoice;
 use App\Actions\GoodsIn\StockDeliveryServiceInvoice\MarkStockDeliveryServiceInvoicePaid;
@@ -611,6 +612,7 @@ use App\Actions\Procurement\OrgSupplierProducts\UpdateAgentSupplierContacts;
 use App\Actions\Procurement\OrgSupplierProducts\UpdateAgentSupplierStockFamily;
 use App\Actions\Procurement\PurchaseOrder\ConfirmPurchaseOrderPayment;
 use App\Actions\Procurement\PurchaseOrder\RemindPurchaseOrderBalancePayment;
+use App\Actions\Procurement\PurchaseOrder\RemovePurchaseOrderAttachment;
 use App\Actions\Procurement\PurchaseOrder\DeletePurchaseOrder;
 use App\Actions\Procurement\PurchaseOrder\DeleteEmptyPurchaseOrders;
 use App\Actions\Procurement\PurchaseOrder\DeletePurchaseOrderTransaction;
@@ -644,7 +646,9 @@ use App\Actions\Procurement\PurchaseOrder\UpdatePurchaseOrderStateToConfirmed;
 use App\Actions\Procurement\PurchaseOrder\UpdatePurchaseOrderStateToInProcess;
 use App\Actions\Procurement\PurchaseOrder\SetPurchaseOrderReadyToSend;
 use App\Actions\Procurement\PurchaseOrder\UpdatePurchaseOrderStateToSubmitted;
+use App\Actions\Procurement\PurchaseOrderTransaction\AnswerPurchaseOrderPriceRequests;
 use App\Actions\Procurement\PurchaseOrderTransaction\AnswerPurchaseOrderTransactionPriceChange;
+use App\Actions\Procurement\PurchaseOrderTransaction\GetPurchaseOrderPriceRequests;
 use App\Actions\Procurement\PurchaseOrderTransaction\AnswerPurchaseOrderTransactionQuantityChange;
 use App\Actions\Procurement\PurchaseOrderTransaction\AskPurchaseOrderTransactionPriceChange;
 use App\Actions\Procurement\PurchaseOrderTransaction\AskPurchaseOrderTransactionQuantityChange;
@@ -695,6 +699,11 @@ use App\Actions\Production\Artefact\CancelArtefactDevelopment;
 use App\Actions\Production\Artefact\DecideArtefactDevelopmentReview;
 use App\Actions\Production\Artefact\StoreArtefactDevelopmentFeedback;
 use App\Actions\Production\Production\SetDevelopmentReviewSettings;
+use App\Actions\Production\ManufactureDayPlan\ApproveManufactureDayPlan;
+use App\Actions\Production\ManufactureDayPlan\ProposeManufactureDayPlan;
+use App\Actions\Production\ManufactureDayPlan\SetDayPlanSettings;
+use App\Actions\Production\ManufactureDayPlan\UpdateManufactureDayPlan;
+use App\Actions\Production\ManufactureDayPlan\UpdateManufactureDayPlanStep;
 use App\Actions\Production\Production\SetProductionRawMaterialBatches;
 use App\Actions\Production\JobOrder\StoreTrialRunJobOrder;
 use App\Actions\Production\Artefact\SetArtefactsBatchSize;
@@ -2005,6 +2014,11 @@ Route::post('/production/{production:id}/development-time', AddManufactureDevelo
 Route::patch('/production/{production:id}/artisan/{employee:id}/development-on-tablet', SetArtisanDevelopmentOnTablet::class)->name('production.artisan.development_on_tablet.update')->withoutScopedBindings();
 Route::patch('/production/{production:id}/preparation-reasons', UpdateManufacturePreparationReasons::class)->name('production.preparation_reasons.update')->withoutScopedBindings();
 Route::patch('/production/{production:id}/mix-batch-sizes', UpdateProductionMixBatchSizes::class)->name('production.mix_batch_sizes.update')->withoutScopedBindings();
+Route::post('/production/{production:id}/day-plan', ProposeManufactureDayPlan::class)->name('production.day_plan.propose')->withoutScopedBindings();
+Route::patch('/production/{production:id}/day-plan-settings', SetDayPlanSettings::class)->name('production.day_plan_settings.update')->withoutScopedBindings();
+Route::patch('/manufacture-day-plan/{manufactureDayPlan:id}', UpdateManufactureDayPlan::class)->name('manufacture_day_plan.update')->withoutScopedBindings();
+Route::patch('/manufacture-day-plan/{manufactureDayPlan:id}/approve', ApproveManufactureDayPlan::class)->name('manufacture_day_plan.approve')->withoutScopedBindings();
+Route::patch('/manufacture-day-plan-step/{manufactureDayPlanStep:id}', UpdateManufactureDayPlanStep::class)->name('manufacture_day_plan_step.update')->withoutScopedBindings();
 Route::patch('/production/{production:id}/raw-material-batches', SetProductionRawMaterialBatches::class)->name('production.raw_material_batches.update')->withoutScopedBindings();
 Route::patch('/production/{production:id}/development-review-settings', SetDevelopmentReviewSettings::class)->name('production.development_review_settings.update')->withoutScopedBindings();
 Route::post('/artefact/{artefact:id}/development-review', DecideArtefactDevelopmentReview::class)->name('artefact.development_review.decide')->withoutScopedBindings();
@@ -2073,7 +2087,7 @@ Route::delete('purchase-orders/empty', DeleteEmptyPurchaseOrders::class)->name('
 
 Route::name('purchase-order.')->prefix('purchase-order/{purchaseOrder:id}')->group(function () {
     Route::post('attachment/attach', [AttachAttachmentToModel::class, 'inPurchaseOrder'])->name('attachment.attach');
-    Route::delete('attachment/{attachment:id}/detach', [DetachAttachmentFromModel::class, 'inPurchaseOrder'])->name('attachment.detach')->withoutScopedBindings();
+    Route::delete('attachment/{attachment:id}/detach', RemovePurchaseOrderAttachment::class)->name('attachment.detach')->withoutScopedBindings();
 });
 
 Route::delete('agent-payment/{agentPayment:id}', DeleteAgentPayment::class)->name('agent_payment.delete');
@@ -2152,7 +2166,7 @@ Route::name('stock-delivery.')->prefix('stock-delivery/{stockDelivery:id}')->gro
     Route::post('service-invoice/read', [ReadStockDeliveryServiceInvoice::class, 'inUpload'])->name('service-invoice.read-upload');
     Route::post('service-invoice/{media:id}/read', ReadStockDeliveryServiceInvoice::class)->name('service-invoice.read')->withoutScopedBindings();
     Route::post('service-invoice/{media:id}/apply', ApplyStockDeliveryServiceInvoiceReading::class)->name('service-invoice.apply')->withoutScopedBindings();
-    Route::delete('attachment/{attachment:id}/detach', [DetachAttachmentFromModel::class, 'inStockDelivery'])->name('attachment.detach')->withoutScopedBindings();
+    Route::delete('attachment/{attachment:id}/detach', [RemoveStockDeliveryAttachment::class, 'inStockDelivery'])->name('attachment.detach')->withoutScopedBindings();
     Route::patch('attachment/{attachment:id}', [UpdateModelAttachment::class, 'inStockDelivery'])->name('attachment.update')->withoutScopedBindings();
 });
 
@@ -2165,6 +2179,7 @@ Route::name('stock_delivery_service_invoice.')->prefix('stock-delivery-service-i
 Route::name('stock-delivery-cost.')->prefix('stock-delivery-cost/{stockDeliveryCost:id}')->group(function () {
     Route::patch('update', UpdateStockDeliveryCost::class)->name('update');
     Route::delete('', DeleteStockDeliveryCost::class)->name('delete');
+    Route::delete('attachment/{attachment:id}', [RemoveStockDeliveryAttachment::class, 'inStockDeliveryCost'])->name('attachment.remove')->withoutScopedBindings();
 });
 
 Route::post('stock-delivery-packing-check/{stockDeliveryPackingCheck:id}', RecordStockDeliveryPackingCheck::class)->name('stock_delivery_packing_check.record');
@@ -2253,6 +2268,8 @@ Route::name('purchase-order.')->prefix('purchase-order/{purchaseOrder:id}')->gro
     Route::post('transactions/pull', PullPurchaseOrderTransactions::class)->name('transaction.pull');
     Route::get('transactions/split', GetBabyPurchaseOrderSplit::class)->name('transaction.split.show');
     Route::post('transactions/split', SplitPurchaseOrderTransactionsToBabyPurchaseOrder::class)->name('transaction.split');
+    Route::get('transactions/price-requests', GetPurchaseOrderPriceRequests::class)->name('transaction.price_requests.index');
+    Route::patch('transactions/price-requests', AnswerPurchaseOrderPriceRequests::class)->name('transaction.price_requests.answer');
     Route::post('transactions/{purchaseOrderTransaction:id}/price-change', AskPurchaseOrderTransactionPriceChange::class)->name('transaction.price_change.ask')->withoutScopedBindings();
     Route::patch('transactions/{purchaseOrderTransaction:id}/price-change', AnswerPurchaseOrderTransactionPriceChange::class)->name('transaction.price_change.answer')->withoutScopedBindings();
     Route::post('transactions/{purchaseOrderTransaction:id}/quantity-change', AskPurchaseOrderTransactionQuantityChange::class)->name('transaction.quantity_change.ask')->withoutScopedBindings();

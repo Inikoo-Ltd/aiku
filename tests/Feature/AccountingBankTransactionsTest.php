@@ -691,7 +691,14 @@ test('invoicing an order paid with an absorbed bank fee leaves its stored pay st
     $transaction->updateQuietly(['quantity_ordered' => 1]);
     $invoice = GenerateInvoiceFromOrder::make()->action($order->refresh());
 
-    expect((float)$invoice->total_amount)->toBeLessThan($received);
+    $credited = CreditTransaction::where('customer_id', $customer->id)
+        ->where('type', \App\Enums\Accounting\CreditTransaction\CreditTransactionTypeEnum::FROM_EXCESS)
+        ->whereIn('payment_id', $order->payments()->select('payments.id'))
+        ->sum('amount');
+
+    expect((float)$invoice->total_amount)->toBeLessThan($received)
+        ->and(round((float)$credited, 2))->toBe(round($received - (float)$invoice->total_amount, 2))
+        ->and($order->absorbedBankFees())->toBe(0.0);
 
     $stored = $order->refresh()->only(['pay_status', 'pay_detailed_status', 'payment_amount']);
     $fresh  = UpdateOrderPaymentsStatus::run($order->refresh())->only(['pay_status', 'pay_detailed_status', 'payment_amount']);
@@ -1794,6 +1801,157 @@ test('a fulfilment customer paying without an invoice number is matched by payer
         ->and((float)$messy->refresh()->balance)->toBe(500.0);
 });
 
+test('a payer name cut by the bank is already paid when hand payments explain it, else goes to review and is never auto-paid', function () {
+    GetCurrencyExchange::shouldRun()->andReturn(1.0);
+
+    $fulfilmentShop = bankMatchingFulfilmentShop($this->organisation, $this->shop->currency_id);
+    $bankConnection = bankMatchingConnection($this->organisation);
+    $bankAccount    = StoreOrgPaymentServiceProviderAccount::make()->action(
+        $this->organisation,
+        PaymentServiceProvider::where('code', 'bank')->firstOrFail(),
+        ['code' => 'cut'.random_int(1000, 9999), 'name' => 'Cut name test']
+    );
+    SetBankConnectionAutoPay::run($bankConnection, [$fulfilmentShop->currency->code => $bankAccount->code]);
+
+    $suffix   = random_int(1000, 9999);
+    $customer = fn (string $name) => tap(bankMatchingFulfilmentCustomer($fulfilmentShop))->updateQuietly(['company_name' => $name]);
+    $paid     = $customer("Bilby$suffix Power UK Limited");
+    $owing    = $customer("Dingo$suffix Haulage Ltd");
+    $shopper  = $customer("Emu$suffix Trading Limited");
+    $customer("Possum$suffix Storage One");
+    $customer("Possum$suffix Storage Two");
+    \App\Actions\CRM\Customer\StoreCustomer::make()->action($this->shop, \App\Models\CRM\Customer::factory()->definition())->updateQuietly(['company_name' => "Emu$suffix Trading Group"]);
+
+    bankMatchingPayByHand(bankMatchingFulfilmentInvoice($paid, 893.18), $bankAccount, 893.18);
+    $open = bankMatchingFulfilmentInvoice($owing, 250);
+    bankMatchingFulfilmentInvoice($shopper, 90);
+
+    $line = fn (string $payer, float $amount) => BankTransaction::create([
+        'group_id'                => $bankConnection->group_id,
+        'organisation_id'         => $bankConnection->organisation_id,
+        'bank_connection_id'      => $bankConnection->id,
+        'provider_transaction_id' => 'cut-'.fake()->unique()->uuid(),
+        'provider_type'           => 'TRANSFER',
+        'direction'               => BankTransactionDirectionEnum::IN,
+        'amount'                  => $amount,
+        'currency_id'             => $fulfilmentShop->currency_id,
+        'status'                  => BankTransactionStatusEnum::BOOKED,
+        'counterparty_name'       => $payer,
+        'reference'               => 'storage fee',
+        'booked_at'               => now()->addMinute(),
+    ]);
+    $explained = $line("BILBY$suffix POWER UK LIMIT", 893.18);
+    $unpaid    = $line("DINGO$suffix HAULAG", 250);
+    $nearly    = $line("BILBY$suffix POWER UK LIM", 890);
+    $ignored   = [$line("EMU$suffix TRADING", 90), $line("POSSUM$suffix STORAGE", 90), $line('DINGO'.substr((string)$suffix, 0, 2), 250)];
+    MatchBankTransactions::run($bankConnection);
+
+    expect($explained->refresh()->match_state)->toBe(BankTransactionMatchStateEnum::ALREADY_PAID)
+        ->and($explained->match_data['hand_payment_ids'])->toHaveCount(1)
+        ->and($nearly->refresh()->match_state)->toBe(BankTransactionMatchStateEnum::REVIEW)
+        ->and($unpaid->refresh()->match_state)->toBe(BankTransactionMatchStateEnum::REVIEW)
+        ->and($unpaid->match_data['customer_name'])->toBe("Dingo$suffix Haulage Ltd")
+        ->and($unpaid->match_data['reason'])->toBe('check the customer before placing this payment');
+    foreach ($ignored as $ignoredLine) {
+        expect($ignoredLine->refresh()->match_state)->toBe(BankTransactionMatchStateEnum::UNMATCHED);
+    }
+
+    expect(PayMatchedBankTransactions::run($bankConnection->refresh()))->toBe([])
+        ->and((float)$open->refresh()->payment_amount)->toBe(0.0);
+
+    bankMatchingPayByHand($open, $bankAccount, 250);
+    MatchBankTransactions::run($bankConnection);
+    expect($unpaid->refresh()->match_state)->toBe(BankTransactionMatchStateEnum::ALREADY_PAID);
+});
+
+test('already paid takes a fulfilment invoice paid by hand, and a hand payment never explains two transfers', function () {
+    GetCurrencyExchange::shouldRun()->andReturn(1.0);
+    actingAs(createAdminGuest($this->organisation->group)->getUser());
+
+    $fulfilmentShop = bankMatchingFulfilmentShop($this->organisation, $this->shop->currency_id);
+    $bankConnection = bankMatchingConnection($this->organisation);
+    $bankAccount    = StoreOrgPaymentServiceProviderAccount::make()->action(
+        $this->organisation,
+        PaymentServiceProvider::where('code', 'bank')->firstOrFail(),
+        ['code' => 'inv'.random_int(1000, 9999), 'name' => 'Invoice pick test']
+    );
+
+    $suffix   = random_int(1000, 9999);
+    $customer = tap(bankMatchingFulfilmentCustomer($fulfilmentShop))->updateQuietly(['name' => "Tmq$suffix Power"]);
+    $inside   = tap(bankMatchingFulfilmentCustomer($fulfilmentShop))->updateQuietly(['name' => "Ritmq$suffix Studio"]);
+    $invoice  = bankMatchingFulfilmentInvoice($customer, 300);
+    $payment  = bankMatchingPayByHand($invoice, $bankAccount, 200);
+    $second   = bankMatchingPayByHand($invoice, $bankAccount, 100);
+    $unpaid   = bankMatchingFulfilmentInvoice($customer, 200);
+    bankMatchingPayByHand(bankMatchingFulfilmentInvoice($inside, 200), $bankAccount, 200);
+    $older    = bankMatchingFulfilmentInvoice($customer, 200);
+    bankMatchingPayByHand($older, $bankAccount, 200);
+
+    $line = fn (float $amount, array $extra = []) => BankTransaction::create(array_merge([
+        'group_id'                => $bankConnection->group_id,
+        'organisation_id'         => $bankConnection->organisation_id,
+        'bank_connection_id'      => $bankConnection->id,
+        'provider_transaction_id' => 'inv-'.fake()->unique()->uuid(),
+        'provider_type'           => 'TRANSFER',
+        'direction'               => BankTransactionDirectionEnum::IN,
+        'amount'                  => $amount,
+        'currency_id'             => $fulfilmentShop->currency_id,
+        'status'                  => BankTransactionStatusEnum::BOOKED,
+        'counterparty_name'       => "TMQ$suffix LTD MA",
+        'reference'               => 'storage fee',
+        'booked_at'               => now(),
+        'match_state'             => BankTransactionMatchStateEnum::UNMATCHED,
+        'match_data'              => ['reason' => 'no order number in the reference'],
+    ], $extra));
+    $line(200, ['match_state' => BankTransactionMatchStateEnum::ALREADY_PAID, 'match_data' => ['invoice_ids' => [$older->id]]]);
+    $first = $line(200);
+    $again = $line(200);
+    $rest  = $line(100);
+
+    $candidates = fn (BankTransaction $bankTransaction, array $query) => collect(get(route('grp.json.bank_transaction.order_candidates', [$this->organisation->id, $bankTransaction->id, ...$query]))->assertOk()->json())->where('type', 'invoice');
+    $dismiss    = fn (BankTransaction $bankTransaction, array $data) => $this->post(route('grp.models.org.bank_transaction.dismiss', [$this->organisation->id, $bankTransaction->id]), ['note' => 'By hand', 'already_paid' => true, ...$data]);
+
+    $offered = $candidates($first, ['payer' => 1, 'paid' => 1]);
+    expect($offered->pluck('id')->all())->toBe([$invoice->id])
+        ->and($offered->first()['amount_matches'])->toBeTrue()
+        ->and($candidates($first, ['search' => "mq$suffix", 'paid' => 1]))->toBeEmpty()
+        ->and($candidates($first, ['search' => $invoice->reference, 'paid' => 1])->pluck('id')->all())->toBe([$invoice->id])
+        ->and($candidates($first, ['search' => $invoice->reference]))->toBeEmpty();
+
+    $dismiss($first, ['invoice_id' => $unpaid->id])->assertSessionHasErrors('note');
+    $dismiss($first, ['invoice_id' => $older->id])->assertSessionHasErrors('note');
+    expect($first->refresh()->match_state)->toBe(BankTransactionMatchStateEnum::UNMATCHED);
+
+    $dismiss($first, ['invoice_id' => $invoice->id])->assertSessionHasNoErrors();
+    expect($first->refresh()->match_state)->toBe(BankTransactionMatchStateEnum::ALREADY_PAID)
+        ->and($first->match_data['hand_payment_ids'])->toBe([$payment->id])
+        ->and($first->match_data)->not->toHaveKey('reason');
+
+    $dismiss($rest, ['invoice_id' => $invoice->id])->assertSessionHasNoErrors();
+    expect($rest->refresh()->match_data['hand_payment_ids'])->toBe([$second->id]);
+
+    $dismiss($again, ['invoice_id' => $invoice->id])->assertSessionHasErrors('note');
+    expect($again->refresh()->match_state)->toBe(BankTransactionMatchStateEnum::UNMATCHED)
+        ->and((float)$invoice->refresh()->payment_amount)->toBe(300.0);
+
+    $solo = bankMatchingFulfilmentInvoice($customer, 70);
+    bankMatchingPayByHand($solo, $bankAccount, 70);
+    $dismiss($line(70), ['invoice_id' => $solo->id])->assertSessionHasNoErrors();
+    $namesSolo = $line(70, ['reference' => $solo->reference, 'match_state' => null, 'match_data' => []]);
+
+    $stranger  = tap(bankMatchingFulfilmentCustomer($fulfilmentShop))->updateQuietly(['company_name' => "Bandicoot$suffix Ltd"]);
+    $legacy    = bankMatchingFulfilmentInvoice($stranger, 60);
+    bankMatchingPayByHand($legacy, $bankAccount, 60);
+    $line(60, ['match_state' => BankTransactionMatchStateEnum::ALREADY_PAID, 'match_data' => ['invoice_ids' => [$legacy->id]]]);
+    $sameAsOld = $line(60, ['counterparty_name' => "BANDICOOT$suffix LTD", 'match_state' => null, 'match_data' => []]);
+
+    MatchBankTransactions::run($bankConnection);
+    expect($namesSolo->refresh()->match_state)->toBe(BankTransactionMatchStateEnum::REVIEW)
+        ->and($namesSolo->match_data['reason'])->toBe('another bank line already accounts for the payment on the invoices named')
+        ->and($sameAsOld->refresh()->match_state)->toBe(BankTransactionMatchStateEnum::REVIEW)
+        ->and($sameAsOld->match_data['reason'])->toBe('staff recorded other bank payments for this customer around this date');
+});
+
 test('a carrier cash on delivery payout is read from its emailed list: payments staff typed are linked, missing ones recorded, differences reported', function () {
     GetCurrencyExchange::shouldRun()->andReturn(1.0);
     $bankConnection = bankMatchingConnection($this->organisation);
@@ -2292,6 +2450,7 @@ test('bank outgoing follows the payee: guessed from a name in aiku, else classif
         ->and($guessed->model_id)->toBe($supplier->id);
 
     $admin = createAdminGuest($group)->getUser();
+    allowItemisedBankOutgoing($admin, $this->organisation);
     actingAs($admin);
     Config::set('inertia.pages.paths', [resource_path('js/Pages/Grp')]);
     $props = fn (string $section, array $query = []) => get(route("grp.org.accounting.bank_outgoing.$section", [$this->organisation->slug, 'filter' => ['global' => 'Outgoing test'], ...$query]))
@@ -2353,6 +2512,8 @@ test('bank outgoing follows the payee: guessed from a name in aiku, else classif
     $viewer->givePermissionTo("accounting.{$this->organisation->id}.view");
     $viewer->refresh();
     actingAs($viewer);
+    get(route('grp.org.accounting.bank_outgoing.suppliers', [$this->organisation->slug]))->assertForbidden();
+    allowItemisedBankOutgoing($viewer, $this->organisation);
     get(route('grp.org.accounting.bank_outgoing.suppliers', [$this->organisation->slug]))
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page->where('canEdit', false));
@@ -2389,6 +2550,7 @@ test('group financials shows bank outgoing of the organisations the user may see
 
     $admin = createAdminGuest($group)->getUser();
     $admin->givePermissionTo('financials');
+    allowItemisedBankOutgoing($admin, $this->organisation, $otherOrganisation);
     $admin->refresh();
     actingAs($admin);
     Config::set('inertia.pages.paths', [resource_path('js/Pages/Grp')]);
@@ -2424,6 +2586,7 @@ test('group financials shows bank outgoing of the organisations the user may see
     post(route('grp.models.org.bank_payee.set', [$this->organisation->id]), ['payee_key' => $mine->refresh()->payee_key, 'category' => 'tax'])->assertForbidden();
 
     $restricted->givePermissionTo('financials');
+    allowItemisedBankOutgoing($restricted, $otherOrganisation);
     $restricted->refresh();
     actingAs($restricted);
     expect($queue()->first()['lines'])->toBe(1)
@@ -2628,6 +2791,7 @@ test('bank outgoing: a transfer naming one of our orders is a customer refund, o
 
     $admin = createAdminGuest($group)->getUser();
     $admin->givePermissionTo('financials');
+    allowItemisedBankOutgoing($admin, $this->organisation);
     $admin->refresh();
     actingAs($admin);
     Config::set('inertia.pages.paths', [resource_path('js/Pages/Grp')]);
@@ -2667,6 +2831,7 @@ test('bank outgoing: a transfer naming one of our orders is a customer refund, o
     setPermissionsTeamId($group->id);
     $editor = \App\Actions\SysAdmin\Guest\StoreGuest::make()->action($group, array_merge(\App\Models\SysAdmin\Guest::factory()->definition(), ['positions' => []]))->getUser();
     $editor->givePermissionTo(["accounting.{$this->organisation->id}.view", "accounting.{$this->organisation->id}.edit"]);
+    allowItemisedBankOutgoing($editor, $this->organisation);
     $editor->refresh();
     actingAs($editor);
     $employees = collect(get(route('grp.json.bank_payee.link_options', [$this->organisation->id]))->assertOk()->json())->where('type', 'Employee')->pluck('id');
@@ -2674,6 +2839,308 @@ test('bank outgoing: a transfer naming one of our orders is a customer refund, o
     post(route('grp.models.org.bank_payee.set', [$this->organisation->id]), ['payee_key' => $nameOnly->payee_key, 'category' => 'staff', 'model_type' => 'Employee', 'model_id' => $theirs->id])->assertSessionHasErrors('model_id');
     post(route('grp.models.org.bank_payee.set', [$this->organisation->id]), ['payee_key' => $nameOnly->payee_key, 'category' => 'customer_refunds'])->assertSessionHasNoErrors();
     expect($nameOnly->refresh()->out_category)->toBe('customer_refunds');
+});
+
+function allowItemisedBankOutgoing(\App\Models\SysAdmin\User $user, Organisation ...$organisations): void
+{
+    foreach ($organisations as $organisation) {
+        \App\Actions\SysAdmin\User\UpdateUserItemisedBankOutgoing::make()->handle($user, ['organisation_id' => $organisation->id, 'can_see' => true]);
+    }
+    $user->refresh();
+}
+
+test('payments out are read one by one only by those personally allowed, in that organisation; accounting sees totals without names', function () {
+    $group                 = $this->organisation->group;
+    $otherOrganisationData = Organisation::factory()->definition();
+    data_set($otherOrganisationData, 'code', 'wag'.random_int(1000, 9999));
+    data_set($otherOrganisationData, 'type', OrganisationTypeEnum::SHOP);
+    $otherOrganisation = StoreOrganisation::make()->action($group, $otherOrganisationData);
+
+    $line = fn (Organisation $organisation, string $id, string $payee) => BankTransaction::create([
+        'group_id'                => $group->id,
+        'organisation_id'         => $organisation->id,
+        'bank_connection_id'      => bankMatchingConnection($organisation)->id,
+        'provider_transaction_id' => $id,
+        'provider_type'           => 'TRANSFER',
+        'direction'               => BankTransactionDirectionEnum::OUT,
+        'amount'                  => -987654,
+        'currency_id'             => $group->currency_id,
+        'status'                  => BankTransactionStatusEnum::BOOKED,
+        'counterparty_name'       => $payee,
+        'reference'               => 'Wages test',
+        'booked_at'               => now()->subDay(),
+    ]);
+    $mine = $line($this->organisation, 'w1', 'Quoll Wage Earner');
+    $line($this->organisation, 'w2', 'Bilby Wage Earner');
+    $line($otherOrganisation, 'w3', 'Dingo Wage Earner');
+    $this->artisan('bank-transactions:classify-outgoing')->assertExitCode(0);
+    \App\Models\Accounting\BankPayee::create(['group_id' => $group->id, 'key' => $mine->refresh()->payee_key, 'name' => 'Quoll Wage Earner', 'category' => 'staff', 'source' => 'person']);
+    $this->artisan('bank-transactions:classify-outgoing')->assertExitCode(0);
+
+    Config::set('inertia.pages.paths', [resource_path('js/Pages/Grp')]);
+    setPermissionsTeamId($group->id);
+    $newUser = fn () => \App\Actions\SysAdmin\Guest\StoreGuest::make()->action($group, array_merge(\App\Models\SysAdmin\Guest::factory()->definition(), ['positions' => []]))->getUser();
+    $role    = fn (\App\Enums\SysAdmin\Authorisation\RolesEnum $role, Organisation $organisation) => \App\Enums\SysAdmin\Authorisation\RolesEnum::getRoleName($role->value, $organisation);
+
+    $orgAdmin = $newUser();
+    $orgAdmin->assignRole($role(\App\Enums\SysAdmin\Authorisation\RolesEnum::ORG_ADMIN, $this->organisation));
+    $accountant = $newUser();
+    $accountant->assignRole($role(\App\Enums\SysAdmin\Authorisation\RolesEnum::ACCOUNTING_SUPERVISOR, $this->organisation));
+    $groupAdmin = createAdminGuest($group)->getUser();
+    allowItemisedBankOutgoing($groupAdmin);
+
+    foreach ([$orgAdmin, $accountant, $groupAdmin] as $user) {
+        actingAs($user->refresh());
+        foreach (\App\Actions\Accounting\BankTransaction\UI\IndexBankOutgoing::SECTIONS as $section) {
+            get(route("grp.org.accounting.bank_outgoing.$section", [$this->organisation->slug]))->assertForbidden();
+        }
+        post(route('grp.models.org.bank_payee.set', [$this->organisation->id]), ['payee_key' => $mine->payee_key, 'category' => 'other'])->assertForbidden();
+        get(route('grp.json.bank_payee.link_options', [$this->organisation->id]))->assertForbidden();
+        get(route('grp.json.bank_transaction.customer_candidates', [$this->organisation->id, $mine->id]))->assertNotFound();
+        get(route('grp.json.bank_transaction.order_candidates', [$this->organisation->id, $mine->id, 'payer' => 1]))->assertNotFound();
+        get(route('grp.json.shop.bank_transaction.customer_candidates', [$this->organisation->id, $this->shop->id, $mine->id, 'any_currency' => 1]))->assertNotFound();
+        get(route('grp.json.shop.bank_transaction.order_candidates', [$this->organisation->id, $this->shop->id, $mine->id, 'payer' => 1]))->assertNotFound();
+        get(route('grp.org.accounting.dashboard', [$this->organisation->slug]))->assertOk()
+            ->assertInertia(fn (AssertableInertia $page) => $page->where('routes.needs_out.name', 'grp.org.accounting.bank_outgoing.index'));
+
+        $summary = get(route('grp.org.accounting.bank_outgoing.index', [$this->organisation->slug]))->assertOk()->viewData('page')['props'];
+        expect($summary['canOpenLines'])->toBeFalse()
+            ->and(collect($summary['dashboard']['sections'])->firstWhere('key', 'staff')['amount'])->toBeGreaterThanOrEqual(987654)
+            ->and($summary['dashboard']['providers'])->toBe([])
+            ->and($summary['dashboard']['backlog']['reasons'])->toBe([])
+            ->and(strtolower(json_encode($summary)))->not->toContain('wage earner');
+    }
+
+    $holder = $newUser();
+    $holder->assignRole($role(\App\Enums\SysAdmin\Authorisation\RolesEnum::ACCOUNTING_SUPERVISOR, $this->organisation));
+    $holder->givePermissionTo(['financials', "accounting.{$otherOrganisation->id}.view"]);
+    allowItemisedBankOutgoing($holder, $this->organisation);
+    actingAs($holder);
+    get(route('grp.org.accounting.bank_outgoing.staff', [$this->organisation->slug]))->assertOk();
+    get(route('grp.org.accounting.bank_outgoing.staff', [$otherOrganisation->slug]))->assertForbidden();
+    expect(strtolower(json_encode(get(route('grp.financials.bank_outgoing.index'))->assertOk()->viewData('page')['props'])))
+        ->toContain('quoll wage earner')->not->toContain('dingo wage earner')
+        ->and(strtolower(json_encode(get(route('grp.financials.bank_outgoing.needs_person', ['org' => $otherOrganisation->slug]))->assertOk()->viewData('page')['props'])))
+        ->not->toContain('dingo wage earner');
+
+    $borrower = $newUser();
+    $borrower->borrowPermissionsFrom($holder);
+    expect($borrower->authTo("accounting.{$this->organisation->id}.view"))->toBeTrue()
+        ->and($borrower->canSeeItemisedBankOutgoing($this->organisation))->toBeFalse();
+
+    \App\Actions\SysAdmin\User\SyncRolesFromJobPositions::run($holder);
+    expect($holder->refresh()->itemisedBankOutgoingOrganisationIds())->toBe([$this->organisation->id])
+        ->and($holder->canSeeItemisedBankOutgoing($this->organisation))->toBeFalse();
+    \App\Actions\SysAdmin\User\SetUserAuthorisedModels::run($holder);
+    expect($holder->authorisedOrganisations()->pluck('organisations.id')->all())->not->toContain($this->organisation->id);
+
+    $qa = $newUser();
+    $qa->assignRole($role(\App\Enums\SysAdmin\Authorisation\RolesEnum::ORG_ADMIN, $this->organisation), \App\Enums\SysAdmin\Authorisation\RolesEnum::QA->value);
+    allowItemisedBankOutgoing($qa, $this->organisation);
+    expect($qa->canSeeItemisedBankOutgoing($this->organisation))->toBeFalse();
+});
+
+test('only group admins themselves let somebody read payments out one by one, and nobody else can become one or sign in as one', function () {
+    $group = $this->organisation->group;
+    Config::set('inertia.pages.paths', [resource_path('js/Pages/Grp')]);
+    setPermissionsTeamId($group->id);
+    $newUser    = fn () => \App\Actions\SysAdmin\Guest\StoreGuest::make()->action($group, array_merge(\App\Models\SysAdmin\Guest::factory()->definition(), ['positions' => []]))->getUser();
+    $groupAdmin = createAdminGuest($group)->getUser();
+    $target     = $newUser();
+    $give       = fn () => \Pest\Laravel\patch(route('grp.models.user.itemised_bank_outgoing.update', [$target->id]), ['organisation_id' => $this->organisation->id, 'can_see' => true]);
+
+    $orgAdmin = $newUser();
+    $orgAdmin->assignRole(\App\Enums\SysAdmin\Authorisation\RolesEnum::getRoleName(\App\Enums\SysAdmin\Authorisation\RolesEnum::ORG_ADMIN->value, $this->organisation));
+    actingAs($orgAdmin->refresh());
+    $give()->assertForbidden();
+
+    $borrower = $newUser();
+    $borrower->borrowPermissionsFrom($groupAdmin);
+    expect($borrower->hasRole('group-admin'))->toBeTrue()
+        ->and($borrower->isGroupAdminThemselves())->toBeFalse();
+
+    $covering = $newUser();
+    $covering->assignRole('group-admin');
+    expect($covering->refresh()->isGroupAdminThemselves())->toBeFalse();
+
+    $position = \App\Models\HumanResources\JobPosition::where('organisation_id', $this->organisation->id)->where('code', 'rep')->firstOrFail();
+    $forger   = $newUser();
+    $forger->pseudoJobPositions()->attach($position->id, ['group_id' => $group->id, 'organisation_id' => $this->organisation->id, 'scopes' => []]);
+    actingAs($orgAdmin->refresh());
+    \Pest\Laravel\patch(route('grp.models.job_position.update', [$position->id]), ['code' => 'group-admin', 'scope' => 'group'])->assertSessionHasErrors('code');
+    $position->updateQuietly(['code' => 'group-admin', 'scope' => 'group']);
+    expect($forger->refresh()->isGroupAdminThemselves())->toBeFalse();
+    $position->updateQuietly(['code' => 'rep', 'scope' => 'organisation']);
+
+    $sysadmin = $newUser();
+    actingAsUserWithOnlyPermissions($sysadmin, ['sysadmin', 'sysadmin.view', 'sysadmin.edit']);
+    $give()->assertForbidden();
+    get(route('grp.sysadmin.users.edit', [$target]))->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page->where('formData.blueprint.permissions.fields.permissions.itemised_bank_outgoing.can_edit', false));
+    \Pest\Laravel\patch(route('grp.models.user.group_permissions.update', [$sysadmin->id]), ['permissions' => ['group-admin']]);
+    \Pest\Laravel\patch(route('grp.models.user.organisation_pseudo_job_positions.update', [$sysadmin->id, $this->organisation->id]), ['permissions' => ['group-admin' => []]]);
+    expect($sysadmin->refresh()->pseudoJobPositions()->where('code', 'group-admin')->exists())->toBeFalse();
+
+    actingAsUserWithOnlyPermissions($sysadmin, ['sysadmin', 'sysadmin.view', 'sysadmin.edit']);
+    \Pest\Laravel\patch(route('grp.models.user.group_permissions.update', [$groupAdmin->id]), ['permissions' => []]);
+    expect($groupAdmin->refresh()->isGroupAdminThemselves())->toBeTrue();
+    \Pest\Laravel\patch(route('grp.models.user.update', [$groupAdmin->id]), ['email' => 'takeover@example.com'])->assertForbidden();
+    \Pest\Laravel\patch(route('grp.models.user.update', [$groupAdmin->id]), ['disable_2fa' => true])->assertForbidden();
+    $readsEverything = $newUser();
+    $readsEverything->update(['mcp_sql_unrestricted' => true]);
+    \Pest\Laravel\patch(route('grp.models.user.update', [$readsEverything->id]), ['email' => 'takeover@example.com'])->assertForbidden();
+    foreach ([$groupAdmin, $readsEverything] as $protected) {
+        $tokens = $protected->tokens()->count();
+        post(route('grp.models.user.access-token.create', [$protected->id]))->assertForbidden();
+        expect($protected->tokens()->count())->toBe($tokens);
+    }
+    post(route('grp.models.user.access-token.create', [$newUser()->id]))->assertSuccessful();
+
+    actingAs($groupAdmin);
+    get(route('grp.sysadmin.users.edit', [$target]))->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page->where('formData.blueprint.permissions.fields.permissions.itemised_bank_outgoing.organisation_ids', [])
+            ->where('formData.blueprint.permissions.fields.permissions.itemised_bank_outgoing.can_edit', true));
+    $give()->assertSessionHasNoErrors()->assertRedirect();
+    expect($target->refresh()->itemisedBankOutgoingOrganisationIds())->toBe([$this->organisation->id])
+        ->and($target->audits()->where('event', 'itemised_bank_outgoing')->where('user_id', $groupAdmin->id)->exists())->toBeTrue();
+
+    actingAsUserWithOnlyPermissions($sysadmin, ['sysadmin', 'sysadmin.view', 'sysadmin.edit']);
+    \Pest\Laravel\patch(route('grp.models.user.update', [$target->id]), ['email' => 'takeover@example.com'])->assertForbidden();
+
+    actingAs($groupAdmin);
+    \Pest\Laravel\patch(route('grp.models.user.itemised_bank_outgoing.update', [$target->id]), ['organisation_id' => $this->organisation->id, 'can_see' => false])->assertSessionHasNoErrors();
+    expect($target->refresh()->itemisedBankOutgoingOrganisationIds())->toBe([]);
+});
+
+test('read only logins see payees as numbers, whatever the category, and money received in full; the payment is found on screen by its id', function () {
+    $group = $this->organisation->group;
+    $line  = fn (string $id, string $payee, BankTransactionDirectionEnum $direction, string $type = 'TRANSFER') => BankTransaction::create([
+        'group_id'                => $group->id,
+        'organisation_id'         => $this->organisation->id,
+        'bank_connection_id'      => bankMatchingConnection($this->organisation)->id,
+        'provider_transaction_id' => 'masked-'.$id,
+        'provider_type'           => $type,
+        'direction'               => $direction,
+        'amount'                  => $direction === BankTransactionDirectionEnum::OUT ? -4321 : 4321,
+        'currency_id'             => $group->currency_id,
+        'status'                  => BankTransactionStatusEnum::BOOKED,
+        'counterparty_name'       => $payee,
+        'counterparty_account'    => "account of $payee",
+        'reference'               => "pay for $payee",
+        'description'             => "pay for $payee",
+        'data'                    => ['raw' => $payee],
+        'booked_at'               => now()->subDay(),
+    ]);
+    $wage      = $line('1', 'Potoroo Wage Earner', BankTransactionDirectionEnum::OUT);
+    $sameWage  = $line('2', 'POTOROO wage earner', BankTransactionDirectionEnum::OUT);
+    $waiting   = $line('3', 'Bettong Wage Earner', BankTransactionDirectionEnum::OUT);
+    $noKey     = $line('4', 'Kowari Wage Earner', BankTransactionDirectionEnum::OUT, 'BALANCE_ADJUSTMENT');
+    $customer  = $line('5', 'Echidna Paying Customer', BankTransactionDirectionEnum::IN);
+    $this->artisan('bank-transactions:classify-outgoing')->assertExitCode(0);
+    \App\Models\Accounting\BankPayee::create(['group_id' => $group->id, 'key' => $wage->refresh()->payee_key, 'name' => 'Potoroo Wage Earner', 'category' => 'staff', 'source' => 'person']);
+    $this->artisan('bank-transactions:classify-outgoing')->assertExitCode(0);
+
+    $login = 'bank_masked_'.uniqid();
+    config()->set('mcp.sql_read_only_user', $login);
+    \Illuminate\Support\Facades\DB::statement("CREATE ROLE $login NOLOGIN");
+    \Illuminate\Support\Facades\DB::statement("GRANT SELECT ON ALL TABLES IN SCHEMA public TO $login");
+
+    try {
+        \App\Actions\SysAdmin\McpSql\SyncMcpSqlRoles::run();
+
+        $as = fn (string $sql) => \Illuminate\Support\Facades\DB::transaction(function () use ($login, $sql) {
+            \Illuminate\Support\Facades\DB::statement("SET LOCAL ROLE $login");
+            $rows = \Illuminate\Support\Facades\DB::select($sql);
+            \Illuminate\Support\Facades\DB::statement('RESET ROLE');
+
+            return collect($rows);
+        });
+
+        $rows = $as('select * from bank_transactions_masked where id in ('.implode(',', [$wage->id, $sameWage->id, $waiting->id, $noKey->id, $customer->id]).')')->keyBy('id');
+
+        expect($rows)->toHaveCount(5)
+            ->and($rows[$wage->id]->counterparty)->toMatch('/^Employee \d{9}$/')
+            ->and($rows[$sameWage->id]->counterparty)->toBe($rows[$wage->id]->counterparty)
+            ->and($rows[$waiting->id]->counterparty)->toMatch('/^Payee \d{9}$/')
+            ->and($rows[$noKey->id]->counterparty)->toBe('Payee')
+            ->and((float) $rows[$wage->id]->amount)->toBe(-4321.0)
+            ->and($rows[$wage->id]->out_category)->toBe('staff')
+            ->and(strtolower(json_encode($rows->except($customer->id))))->not->toContain('wage earner')
+            ->and(strtolower(json_encode($rows->except($customer->id))))->not->toContain('masked-')
+            ->and($rows[$customer->id]->counterparty)->toBe('Echidna Paying Customer')
+            ->and($rows[$customer->id]->counterparty_account)->toBe('account of Echidna Paying Customer')
+            ->and($rows[$customer->id]->reference)->toBe('pay for Echidna Paying Customer')
+            ->and($rows[$customer->id]->provider_transaction_id)->toBe('masked-5');
+
+        foreach (['bank_transactions', 'bank_payees', 'bank_payee_aliases'] as $table) {
+            expect(fn () => $as("select id from $table limit 1"))->toThrow(\Illuminate\Database\QueryException::class, 'permission denied');
+        }
+        expect($as('select id from shops limit 1'))->toHaveCount(1);
+    } finally {
+        \Illuminate\Support\Facades\DB::statement("DROP OWNED BY $login");
+        \Illuminate\Support\Facades\DB::statement("DROP ROLE $login");
+    }
+
+    Config::set('inertia.pages.paths', [resource_path('js/Pages/Grp')]);
+    $admin = createAdminGuest($group)->getUser();
+    allowItemisedBankOutgoing($admin, $this->organisation);
+    actingAs($admin);
+    $found = get(route('grp.org.accounting.bank_outgoing.staff', [$this->organisation->slug, 'filter' => ['global' => "#$wage->id"]]))->assertOk()->viewData('page')['props']['data']['data'];
+    expect(collect($found)->pluck('id')->all())->toBe([$wage->id]);
+});
+
+test('a bot signed in to the screens has no financials, sysadmin or way to change access, and keeps them everywhere else', function () {
+    $group = $this->organisation->group;
+    setPermissionsTeamId($group->id);
+    $newUser = fn () => \App\Actions\SysAdmin\Guest\StoreGuest::make()->action($group, array_merge(\App\Models\SysAdmin\Guest::factory()->definition(), ['positions' => [['slug' => 'group-admin', 'scopes' => []]]]))->getUser();
+    $bot     = $newUser();
+    $person  = $newUser();
+    foreach ([$bot, $person] as $user) {
+        $user->givePermissionTo('financials');
+    }
+    $bot->forceFill(['is_bot' => true])->saveQuietly();
+    Config::set('inertia.pages.paths', [resource_path('js/Pages/Grp')]);
+
+    $accounting = "accounting.{$this->organisation->id}.view";
+    $fresh      = fn () => \App\Models\SysAdmin\User::findOrFail($bot->id);
+    expect($fresh()->authTo($accounting))->toBeTrue()
+        ->and($fresh()->authTo('sysadmin.edit'))->toBeTrue();
+
+    $screenBot = $fresh();
+    actingAs($screenBot);
+    get(route('grp.financials.dashboard'))->assertForbidden();
+    get(route('grp.org.accounting.dashboard', [$this->organisation->slug]))->assertForbidden();
+    get(route('grp.sysadmin.dashboard'))->assertForbidden();
+    \Pest\Laravel\patch(route('grp.models.user.itemised_bank_outgoing.update', [$person->id]), ['organisation_id' => $this->organisation->id, 'can_see' => true])->assertForbidden();
+    \Pest\Laravel\patch(route('grp.models.user.group_permissions.update', [$person->id]), ['permissions' => []])->assertForbidden();
+    post(route('grp.models.user.borrow_permissions', [$person->id]))->assertForbidden();
+    get(route('grp.dashboard.show'))->assertOk();
+
+    expect($screenBot->authTo($accounting))->toBeFalse()
+        ->and($screenBot->authTo('financials'))->toBeFalse()
+        ->and($screenBot->authTo('sysadmin.edit'))->toBeFalse()
+        ->and($screenBot->authTo(["human-resources.{$this->organisation->id}.edit", "org-supervisor.{$this->organisation->id}.human-resources"]))->toBeFalse()
+        ->and($screenBot->authTo("human-resources.{$this->organisation->id}.view"))->toBeTrue()
+        ->and($screenBot->authTo("org-admin.{$this->organisation->id}"))->toBeTrue()
+        ->and($screenBot->isGroupAdminThemselves())->toBeFalse()
+        ->and(\App\Actions\SysAdmin\User\BorrowUserPermissions::canBorrowSomebody($screenBot))->toBeFalse()
+        ->and($fresh()->authTo($accounting))->toBeTrue()
+        ->and($fresh()->authTo('financials'))->toBeTrue()
+        ->and($fresh()->authTo('sysadmin.edit'))->toBeTrue()
+        ->and($person->refresh()->itemisedBankOutgoingOrganisationIds())->toBe([]);
+
+    actingAs($person);
+    get(route('grp.financials.dashboard'))->assertOk();
+    get(route('grp.sysadmin.dashboard'))->assertOk();
+    expect(\Illuminate\Support\Facades\Gate::forUser($fresh())->allows('viewHorizon'))->toBeFalse()
+        ->and(\Illuminate\Support\Facades\Gate::forUser($person)->allows('viewHorizon'))->toBeTrue();
+
+    $this->withSession([\App\Actions\SysAdmin\User\BorrowUserPermissions::SESSION_KEY => $bot->id]);
+    get(route('grp.financials.dashboard'))->assertForbidden();
+    get(route('grp.org.accounting.dashboard', [$this->organisation->slug]))->assertForbidden();
+    get(route('grp.sysadmin.dashboard'))->assertForbidden();
+    expect($person->permissionsLender()?->id)->toBe($bot->id)
+        ->and($fresh()->authTo('sysadmin.edit'))->toBeTrue();
 });
 
 function fioMovement(int $id, float $amount, ?string $counterAccount, ?string $message, string $currency = 'CZK'): array

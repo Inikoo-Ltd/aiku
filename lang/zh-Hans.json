@@ -13897,6 +13897,7 @@
     "Overdue, was due :date": "逾期，原定 :date 到期",
     "Overpaid": "多付",
     "Overpaid orders": "多付订单",
+    "Overpayment on order :reference": "订单 :reference 的多付款项",
     "Overproduction": "超量生产",
     "Overridden": "已被覆盖",
     "Override the locked shipper?": "覆盖锁定的承运商？",

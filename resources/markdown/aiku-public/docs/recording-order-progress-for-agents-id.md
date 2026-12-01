@@ -1,8 +1,8 @@
 ---
 title: Mencatat kemajuan pesanan sebagai agen
 summary: Untuk agen — tanggal yang Anda catat pada setiap pesanan ke pemasok (deposit paid, production started, production done, proposed ready date, handed over) dan nomor pesanan Anda sendiri, kapan dan di mana mencatatnya, apa yang dicatat oleh perusahaan pembeli sebagai gantinya, dan mengapa tanggal yang hilang tampak sebagai keterlambatan.
-date: 2026-11-11
-source_date: 2026-11-11
+date: 2026-12-01
+source_date: 2026-12-01
 tags: procurement, agents, supply-chain
 category: procurement
 series: PO journey
@@ -103,6 +103,14 @@ Unit-unit itu masuk ke pesanan pemasok tersebut dengan status yang sama, atau ke
 Anda hanya dapat memindahkan baris selama baris itu masih bisa dibatalkan: sebelum produksi dimulai dan sebelum masuk ke pengiriman stok. Jika di pesanan asal tidak tersisa apa pun, pesanan itu dibatalkan, kecuali sudah dibayar deposit: maka pesanan tetap terbuka agar deposit dapat ditarik kembali.
 
 Jika pesanan dibatalkan karena kesalahan, atau perusahaan pembeli ternyata tetap menginginkannya, buka pesanan itu lalu klik **Undo cancel**. Pesanan kembali ke status sebelumnya, lengkap dengan baris, jumlah, dan biayanya. Berikan alasan dan konfirmasikan bahwa perusahaan pembeli dan pemasok tahu pesanan itu berjalan kembali. Jika produk yang sama ada di pesanan yang dibuat setelah pembatalan, dialog menampilkannya lebih dulu agar tidak dipesan dua kali. Pesanan yang dibatalkan karena barisnya dipindahkan ke pemasok lain, atau karena menjadi kosong, tidak dapat dikembalikan.
+
+## Saat Anda mencatat pembayaran atau file yang salah
+
+Pembayaran yang dicatat pada pesanan yang salah dihapus, lalu dicatat lagi pada pesanan yang benar. Jika Anda membayar pemasok dari buku besar Anda, klik ikon tempat sampah di samping pembayaran pada <b>Supplier payments</b> di pesanan, atau pada barisnya di buku besar, lalu isi alasannya. Tanggal pembayaran pesanan dihitung ulang, tetapi pesanan tetap <b>Agreed</b>. Ikon itu tidak muncul selama ada permintaan uang untuk pembayaran tersebut.
+
+Jika proforma salah, klik <b>x</b> di sampingnya pada <b>Supplier proforma</b>, isi alasannya, lalu unggah yang benar. Di <b>Attachments</b> Anda juga dapat menghapus rekening koran jika tidak ada lagi pembayaran pada pesanan yang memakainya. File ini dapat dihapus selama pesanan masih terbuka; file lainnya dihapus oleh perusahaan pembeli.
+
+Alasannya disimpan di riwayat pesanan beserta nama Anda, dan pembeli pesanan itu diberi tahu.
 
 ## Kebiasaan baik
 

@@ -4,6 +4,7 @@ namespace App\Actions\Dispatching\DeliveryNote;
 
 use App\Actions\OrgAction;
 use Lorisleiva\Actions\ActionRequest;
+use App\Models\Catalogue\Product;
 use App\Models\Dispatching\DeliveryNote;
 use App\Actions\Traits\WithExportData;
 use App\Models\Dispatching\DeliveryNoteItem;
@@ -17,18 +18,25 @@ use Symfony\Component\HttpFoundation\Response;
 class PdfPackingList extends OrgAction
 {
     use WithExportData;
+
+    private ?string $translateTo = null;
+
     /**
      * @throws \Mpdf\MpdfException
      */
     public function handle(DeliveryNote $deliveryNote): Response
     {
-        app()->setLocale($deliveryNote->shop->language->code);
+        $shopLocale = $deliveryNote->shop->language->code;
+        $locale     = $deliveryNote->customer?->documentsLocale() ?? $shopLocale;
+        app()->setLocale($locale);
+        $this->translateTo = $locale === $shopLocale ? null : $locale;
 
         $deliveryNote->loadMissing([
             'orders',
             'deliveryAddress',
             'deliveryNoteItems.orgStock',
             'deliveryNoteItems.transaction.historicAsset',
+            ...($this->translateTo ? ['deliveryNoteItems.transaction.model'] : []),
         ]);
 
         $filename = 'packing-list-'.$deliveryNote->slug.'-'.Carbon::now()->format('Y-m-d');
@@ -80,7 +88,7 @@ class PdfPackingList extends OrgAction
                 return [
                     'sko_code'     => '',
                     'product_code' => $parts->first()['product_code'],
-                    'description'  => $items->first()->transaction?->historicAsset?->name ?? '',
+                    'description'  => $this->productName($items->first()->transaction) ?? '',
                     'note'         => $parts->first()['note'],
                     'quantity'     => $parts->min('quantity'),
                     'components'   => $parts->map(fn (array $part) => [
@@ -116,7 +124,7 @@ class PdfPackingList extends OrgAction
             'sko_name'     => $item->orgStock?->name ?? '',
             'sko_quantity' => round($skoQuantity, 3),
             'product_code' => $transaction?->historicAsset?->code ?? '',
-            'description'  => $transaction?->historicAsset?->name ?? $item->orgStock?->name ?? '',
+            'description'  => $this->productName($transaction) ?? $item->orgStock?->name ?? '',
             'note'         => self::freeLineNote($transaction),
             'quantity'     => (float)$quantity,
         ];
@@ -132,6 +140,15 @@ class PdfPackingList extends OrgAction
             (bool)$transaction?->is_gift => __('Free gift'),
             default => null,
         };
+    }
+
+    private function productName(?Transaction $transaction): ?string
+    {
+        $name = $transaction?->historicAsset?->name;
+
+        return $this->translateTo && $transaction?->model instanceof Product
+            ? $transaction->model->nameIn($this->translateTo, $name)
+            : $name;
     }
 
     private function isWholeNumber(float $quantity): bool

@@ -19,9 +19,11 @@ use App\InertiaTable\InertiaTable;
 use App\Models\Accounting\BankTransaction;
 use App\Models\SysAdmin\Group;
 use App\Models\SysAdmin\Organisation;
+use App\Models\SysAdmin\User;
 use App\Services\QueryBuilder;
 use Closure;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Collection;
 use Inertia\Inertia;
 use Inertia\Response;
 use Lorisleiva\Actions\ActionRequest;
@@ -34,7 +36,9 @@ use Spatie\QueryBuilder\AllowedSort;
  */
 class IndexBankOutgoing extends OrgAction
 {
-    use WithBankLines;
+    use WithBankLines {
+        authorize as authorizeAccounting;
+    }
 
     public const array SECTIONS = ['suppliers', 'own_companies', 'staff', 'tax', 'services', 'customer_refunds', 'bank_fees', 'other', 'needs_person'];
 
@@ -72,6 +76,9 @@ class IndexBankOutgoing extends OrgAction
                 $query->whereWith('bank_transactions.reference', $value)
                     ->orWhereAnyWordStartWith('bank_transactions.counterparty_name', $value)
                     ->orWhereWith('bank_connections.name', $value);
+                if (preg_match('/^#(\d{1,18})$/', trim($value), $matches)) {
+                    $query->orWhere('bank_transactions.id', (int) $matches[1]);
+                }
                 $amount = $this->searchedAmount($value);
                 if ($amount !== null) {
                     $query->orWhere('bank_transactions.amount', '-'.$amount);
@@ -135,6 +142,27 @@ class IndexBankOutgoing extends OrgAction
             ->withQueryString();
     }
 
+    /**
+     * The organisations of the group whose payments out the person was personally allowed to read one by one.
+     *
+     * @return Collection<int, Organisation>
+     */
+    public static function itemisedOrganisations(Group $group, User $user): Collection
+    {
+        return self::accountingOrganisations($group, $user)->filter(fn (Organisation $organisation) => $user->canSeeItemisedBankOutgoing($organisation))->values();
+    }
+
+    public function authorize(ActionRequest $request): bool
+    {
+        if (!$this->authorizeAccounting($request)) {
+            return false;
+        }
+
+        return $this->asAction || ($this->organisationIds === null
+            ? $request->user()->canSeeItemisedBankOutgoing($this->organisation)
+            : $this->organisationIds !== []);
+    }
+
     public function asController(Organisation $organisation, ActionRequest $request): LengthAwarePaginator
     {
         $this->initialisation($organisation, $request);
@@ -145,7 +173,7 @@ class IndexBankOutgoing extends OrgAction
     public function inGroup(ActionRequest $request): LengthAwarePaginator
     {
         $slug = $request->query('org');
-        $this->forGroup(group(), $request->user(), is_string($slug) ? $slug : null);
+        $this->forGroup(group(), $request->user(), is_string($slug) ? $slug : null, self::itemisedOrganisations(group(), $request->user()));
         $this->initialisationFromGroup(group(), $request);
 
         return $this->inSection(group(), $request);
@@ -191,7 +219,7 @@ class IndexBankOutgoing extends OrgAction
                 'canEdit'        => !$isGroup && $request->user()->authTo("accounting.{$this->organisation->id}.edit"),
                 'organisationId' => $isGroup ? null : $this->organisation->id,
                 'organisation'   => $this->organisationSlug,
-                'organisations'  => $isGroup ? self::organisationOptions($this->group, $request->user()) : [],
+                'organisations'  => $isGroup ? self::itemisedOrganisations($this->group, $request->user())->map(fn (Organisation $organisation) => ['value' => $organisation->slug, 'label' => $organisation->code])->all() : [],
                 'section'        => $this->section,
                 'sectionTotals'  => $sectionTotals,
                 'summary'        => $sectionTotals[$this->section],

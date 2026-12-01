@@ -12,7 +12,7 @@ import { library } from "@fortawesome/fontawesome-svg-core"
 import { faPhone, faPhoneSlash, faVideo, faTimes } from "@fal"
 import { useStaffCalls, type StaffCall } from "@/Stores/staff-calls"
 import { alertOnce, alertWayIsOn, chosenAlertSound, playChosenSound, soundBlocked } from "@/Composables/useNotificationSound"
-import { isFocusOn } from "@/Composables/useFocusMode"
+import { isFocusOn, isQuietAt } from "@/Composables/useFocusMode"
 
 library.add(faPhone, faPhoneSlash, faVideo, faTimes)
 
@@ -28,7 +28,9 @@ let originalTitle: string | null = null
 
 const isRingTimeLeft = (call: StaffCall) => call.conversation_type !== "dm" || now.value - (call.local_started_at ?? now.value) < store.ringSeconds * 1000
 
-const incoming = computed(() => Object.values(store.calls).filter((call) => store.isRingingMe(call) && isRingTimeLeft(call) && store.active?.call.ulid !== call.ulid))
+const isSilenced = (call: StaffCall) => isQuietAt(now.value) || !!call.silenced_user_ids?.includes(store.myId as number)
+
+const incoming = computed(() => Object.values(store.calls).filter((call) => store.isRingingMe(call) && !isSilenced(call) && isRingTimeLeft(call) && store.active?.call.ulid !== call.ulid))
 const ringing = computed(() => incoming.value.filter((call) => call.conversation_type === "dm" && !store.active))
 
 const stopRingAlerts = () => {
@@ -62,6 +64,7 @@ watch(() => ringing.value.map((call) => call.ulid).join(","), (ulids) => {
 })
 
 onMounted(() => {
+    isFocusOn()
     store.init()
     clock = setInterval(() => (now.value = Date.now()), 1000)
 })

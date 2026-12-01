@@ -81,12 +81,14 @@ class AttachManufactureTaskToArtefact extends OrgAction
     }
 
     /**
-     * A step renamed keeps its target history and its job steps, which go by the step's label.
+     * A step renamed keeps its target history and its job steps, which go by the step's label. So do job lines that run only some steps.
      */
     private function followLabel(ArtefactManufactureTask $recipeStep, ?string $previousLabel): void
     {
         JobOrderItemTask::where('artefact_manufacture_task_id', $recipeStep->id)->update(['label' => $recipeStep->label]);
         ArtefactStepTarget::ofStep($recipeStep->artefact_id, $recipeStep->manufacture_task_id, $previousLabel)->update(['label' => $recipeStep->label]);
+
+        RenameStepOfRepackLines::run($recipeStep->artefact, [ArtefactManufactureTask::key($recipeStep->manufacture_task_id, $previousLabel) => $recipeStep->stepKey()]);
     }
 
     /**

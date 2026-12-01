@@ -41,6 +41,7 @@ use App\Models\Production\JobOrderItemTask;
 use App\Models\Goods\ProductDevelopment;
 use App\Actions\Goods\ProductDevelopment\ProductDevelopmentAccess;
 use App\Models\SysAdmin\User;
+use App\Models\Production\ArtefactManufactureTask;
 use App\Models\Production\Artefact;
 use App\Models\Production\ArtefactLabel;
 use App\Models\Production\Production;
@@ -207,6 +208,7 @@ class IndexPartnerShippingList extends OrgAction
                 'partner_shopping_list_items.state',
                 'partner_shopping_list_items.needed_by',
                 'partner_shopping_list_items.notes',
+                'partner_shopping_list_items.repack',
                 'partner_shopping_list_items.poked_at',
                 DB::raw('(select coalesce(poker.contact_name, poker.username) from users as poker where poker.id = partner_shopping_list_items.poked_by_user_id) as poked_by'),
                 'partner_shopping_list_items.created_at',
@@ -250,6 +252,12 @@ class IndexPartnerShippingList extends OrgAction
 
     private function withJobOrderProgress(object $item): object
     {
+        $repack             = $item->repack ?? null;
+        $item->repack_label = $repack && !$item->job_order_id ? $this->repackLabel((int) $item->artefact_id, $repack) : null;
+        if ($repack) {
+            $item->batch_size = null;
+        }
+
         $item->job_units = BatchedUnitsForDemand::run(
             (float) ($item->quantity_to_produce ?? $item->quantity),
             $item->packed_in,
@@ -276,6 +284,28 @@ class IndexPartnerShippingList extends OrgAction
             && !($item->parent_id && isset($this->production) && $this->production->hasSimpleBoard());
 
         return $item;
+    }
+
+    /**
+     * A line that runs only some steps or takes pieces from stock is raised for exactly what it asks (INI-620).
+     * shortcut: two queries a line, fetch them together when a board has many repack lines waiting.
+     *
+     * @param  array{steps?: array<int, string>, repack_from?: int, repack_quantity?: float|int}  $repack
+     */
+    private function repackLabel(int $artefactId, array $repack): string
+    {
+        $steps = ArtefactManufactureTask::where('artefact_id', $artefactId)
+            ->with('manufactureTask')
+            ->orderBy('position')
+            ->orderBy('id')
+            ->get()
+            ->filter(fn (ArtefactManufactureTask $step) => in_array($step->stepKey(), $repack['steps'] ?? [], true));
+        $source = OrgStock::find($repack['repack_from'] ?? null);
+
+        return collect([
+            $steps->isNotEmpty() ? __('Only these steps: :steps', ['steps' => $steps->map(fn (ArtefactManufactureTask $step) => $step->name())->implode(', ')]) : null,
+            $source ? __('Takes :count of :code from stock for each piece made', ['count' => $repack['repack_quantity'] ?? 1, 'code' => $source->code]) : null,
+        ])->filter()->implode('. ');
     }
 
     /**

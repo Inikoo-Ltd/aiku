@@ -7,6 +7,7 @@
 import type { Image } from '@/types/Image'
 import { usePage } from '@inertiajs/vue3'
 import { defineStore } from 'pinia'
+import { rememberQuietUntil } from '@/Composables/useStaffPresence'
 // import { useLayoutStore } from './layout'
 
 // const layout = useLayoutStore()
@@ -113,7 +114,8 @@ export const useLiveUsers = defineStore('useLiveUsers', {
                     console.error('error', error)
                 })
 
-                .listenForWhisper('otherIsNavigating', (e: LiveUser) => {
+                .listenForWhisper('otherIsNavigating', ({ focus_changed, ...e }: LiveUser & { focus_changed?: boolean }) => {
+                    if (focus_changed) rememberQuietUntil(e.id, e.focus_until ?? null)
                     // On the first load and on navigating page
                     // console.log('qwer', e)
                     this.liveUsers[e?.id] = e

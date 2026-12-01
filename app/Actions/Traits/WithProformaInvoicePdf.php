@@ -2,6 +2,7 @@
 
 namespace App\Actions\Traits;
 
+use App\Models\Catalogue\Product;
 use App\Models\Ordering\Order;
 use Carbon\Carbon;
 use Exception;
@@ -15,7 +16,7 @@ trait WithProformaInvoicePdf
     public function handle(Order $order, array $options): Response
     {
 
-        $locale = $order->shop->language->code;
+        $locale = $order->customer?->documentsLocale() ?? $order->shop->language->code;
         app()->setLocale($locale);
 
         try {
@@ -27,7 +28,13 @@ trait WithProformaInvoicePdf
 
             $transactionModel = $order->transactions->whereIn('model_type', ['Product', 'Service']);
 
-            $transactions = $transactionModel->map(function ($transaction) {
+            $isTranslated = $locale !== $order->shop->language->code;
+
+            $transactions = $transactionModel->map(function ($transaction) use ($locale, $isTranslated) {
+                $transaction->line_name = $isTranslated && $transaction->model instanceof Product
+                    ? $transaction->model->nameIn($locale, $transaction->historicAsset?->name)
+                    : $transaction->historicAsset?->name;
+
                 if (!empty($transaction->data['date'])) {
                     $transaction->handling_date = Carbon::parse($transaction->data['date'])->format('d M Y');
                 }

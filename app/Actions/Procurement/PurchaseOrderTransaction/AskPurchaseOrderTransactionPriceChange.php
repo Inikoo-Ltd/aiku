@@ -9,7 +9,7 @@
 namespace App\Actions\Procurement\PurchaseOrderTransaction;
 
 use App\Actions\OrgAction;
-use App\Actions\Procurement\PurchaseOrder\NotifyBuyerOfAgentStageChange;
+use App\Actions\Procurement\PurchaseOrder\NotifyBuyerOfAgentPriceRequests;
 use App\Actions\Traits\WithActionUpdate;
 use App\Enums\Procurement\PurchaseOrder\PurchaseOrderStateEnum;
 use App\Enums\Procurement\PurchaseOrderTransaction\PurchaseOrderTransactionPriceQueryStateEnum;
@@ -157,11 +157,7 @@ class AskPurchaseOrderTransactionPriceChange extends OrgAction
             return back();
         }
 
-        NotifyBuyerOfAgentStageChange::run($purchaseOrder, $request->user(), fn () => __('the supplier asks a new price for :code: :new, was :old', [
-            'code' => $purchaseOrderTransaction->supplierProduct?->code ?? $purchaseOrderTransaction->orgStock?->code,
-            'new'  => trimDecimalZeros($purchaseOrderTransaction->price_query_unit_cost).' '.$purchaseOrder->currency?->code,
-            'old'  => trimDecimalZeros($purchaseOrderTransaction->price_query_previous_unit_cost).' '.$purchaseOrder->currency?->code,
-        ]));
+        NotifyBuyerOfAgentPriceRequests::schedule($purchaseOrderTransaction, $request->user());
 
         return back();
     }

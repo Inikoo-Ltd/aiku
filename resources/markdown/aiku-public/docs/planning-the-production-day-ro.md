@@ -2,7 +2,7 @@
 title: Planificarea zilei de producție
 summary: Pentru managerul de producție și supervizorul de hală - cum pui sarcinile în planul unei zile fără să numești pe nimeni, cum dai fiecare pas unui operator și ce se întâmplă cu munca nefinalizată în ziua ei.
 date: 2026-10-15
-source_date: 2026-11-27
+source_date: 2026-11-30
 tags: production, planning, floor
 category: production
 series: Ordering from partners
@@ -43,9 +43,29 @@ O sarcină care are deja pe cineva numit poate fi pusă și ea într-un plan: ap
 
 Fiecare pas are propria listă de nume. Alege unul și pasul apare pe ecranul de fabrică al acelei persoane, și al nimănui altcuiva. Un pas cu chenar chihlimbariu nu are încă pe nimeni; bara de sus îi numără, *3 steps without an operator* (3 pași fără operator), ca să nu rămână nimic uitat.
 
+Sub un pas care nu este încă terminat, **Fastest** (cei mai rapizi) arată cel mult trei artizani care fac acel pas cel mai repede, cu ritmul lor obișnuit pe oră, aproximativ câte ore le-ar lua restul și din câte sesiuni provine cifra. Apasă pe un nume pentru a-i da pasul. Este doar un ghid: nu se atribuie nimic până nu apeși, iar aceleași nume apar și pe pagina comenzii de lucru. Ritmul provine din ultimele 180 de zile, din același pas al aceleiași familii de produse, și doar pentru artizanii cu cel puțin 3 sesiuni. Nu se numără sesiunile făcute când ținta pasului era foarte diferită de cea de azi (de peste o dată și jumătate mai mare sau mai mică), pentru că pasul putea fi numărat altfel atunci, iar produsele din familie se compară doar dacă au aceeași țintă. Dacă pasul are țintă, nu se numără nici sesiunile înregistrate fără țintă. Nu se numără sesiunile mai scurte de 15 minute, munca de dezvoltare, loturile combinate și lucrările rămase deschise după tură pe care nu le-a corectat nimeni. *Not clocked in today* înseamnă că artizanul nu s-a pontat încă astăzi; Aiku nu verifică aici concediile. Când nimeni nu are destule sesiuni, nu se afișează nimic. Doar managerul de producție și supervizorii văd aceste cifre.
+
+**Fastest for the whole job** (cei mai rapizi pentru toată lucrarea) arată o listă asemănătoare oriunde o lucrare întreagă se dă unui singur artizan: în fereastra care întreabă cine o face din **To produce** și **To restock**, la schimbarea artizanului unei lucrări pe tablă, în **Create job order** și la **For** pe pagina comenzii de lucru. Adună orele tuturor pașilor pe care i-ar face artizanul, deci nu numără pașii rezervați anumitor artizani sau deja dați cuiva, și arată doar artizanii cu destule sesiuni la fiecare dintre acești pași. Când nu este nimeni, nu se afișează nimic: dă pașii unul câte unul.
+
 Ca să schimbi cine face un pas în cursul zilei, alege alt nume. Ca să iei un pas de la cineva, apasă cruciulița din listă. Dacă persoana începuse deja, munca făcută rămâne înregistrată pe numele ei: lista hotărăște doar cine vede pasul de acum încolo.
 
 Data din partea de sus trece la altă zi. Planul de mâine poate fi dat de azi.
+
+## Planul propus de Aiku
+
+În **Day plan** (Planul zilei), **Plan the day** (Planifică ziua) deschide o pagină în care Aiku propune cine face fiecare pas. Este doar o ciornă: pentru artizani nu se schimbă nimic până când managerul de producție apasă **Approve** (Aprobă). Supervizorii pot vedea planul, dar nu îl pot schimba.
+
+Apasă **Propose a plan** (Propune un plan). Aiku umple ziua fiecărui artizan cu orele din tura lui, cel mult până la **Hours to fill per artisan** (Ore pentru fiecare artizan). Nu include sărbătorile, concediile aprobate și persoanele marcate ca absente. Mai întâi vine ce este întârziat sau necesar până în acea zi, apoi ce este deja planificat, apoi restul, după data necesară, prioritate și vechime. Un pas intră în plan doar dacă pașii pe care îi așteaptă sunt terminați sau sunt înaintea lui. Nu intră lucrările puse în așteptare, probele și lucrările planificate pentru o zi ulterioară. Un lot combinat sau un amestec comun se numără o singură dată.
+
+Timpul vine din viteza artizanului. Dacă nu are una, se folosește ținta pasului sau, dacă lipsește, viteza obișnuită a echipei, iar pasul este marcat *Learning* (Învață). Pașii fără cronometru rămân la artizanul lor sau deschiși celor care îi pot face și nu adaugă ore. O lucrare lungă arată partea care încape în zi.
+
+În lateral apare ce a rămas pe dinafară și de ce: lipsesc materiale, timpul estimat, un artizan sau timp liber, pasul este în dezvoltare sau așteaptă un pas anterior. Pentru a-l adăuga oricum, alege un nume în **Give to…** (Dă-l lui…). *Materials not checked* înseamnă că rețeta nu are materiale. Aiku avertizează despre o întârziere doar dacă lucrarea are o dată necesară.
+
+Trage un pas de mâner la alt artizan sau în alt loc, schimbă orele cu creionul sau scoate-l cu crucea. Un pas mutat este blocat, iar **Propose again** (Propune din nou) îl lasă unde l-ai pus. Apasă lacătul pentru a-l debloca.
+
+Când aprobi, Aiku verifică din nou fiecare pas și arată de ce vreunul nu a putut fi aplicat. Ce face cineva acum rămâne la acea persoană. Aprobarea planului pentru o zi ulterioară dă pașii imediat. După aceea, fiecare schimbare ajunge imediat pe tablete și rămâne în istoric. Un pas scos nu mai este la nimeni, cu excepția cazului în care toată lucrarea are un artizan: rămâne la el. **Look for new work** (Caută lucru nou) adaugă pașii creați între timp: cei fără cronometru intră în plan, iar ceilalți așteaptă în lateral să îi dai cuiva.
+
+**Tablets only show work from approved plans** (Tabletele arată doar lucrul din planurile aprobate) este oprit până când îl pornește managerul de producție. Când este pornit, artizanii văd și pot începe doar pașii din planurile aprobate, pașii deja începuți și probele. **Comenzile noi ale clienților de umplut nu apar până când nu apeși Look for new work.** Managerii de producție și supervizorii văd în continuare totul.
 
 ## Urmărirea zilei
 
@@ -88,6 +108,8 @@ Uneori un produs se face din stoc deja existent, fără toată rețeta lui: bile
 
 - **Steps in this job**: debifează pașii pe care sarcina îi sare, aici **Mixing** și **Making**. Ultimul pas al rețetei rămâne mereu, pentru că el pune produsul în stoc. Pașii lăsați deoparte nu ajung niciodată pe ecranele din hală și nu sunt necesari pentru a termina sarcina.
 - **Take the pieces from**: alege GBBBUL-04. Când sarcina este recepționată, pentru fiecare bilă de baie GBBB-04 făcută iese din stoc o bilă de baie GBBBUL-04 (un pachet GBBBUL-04 de 8 face două cutii de 4), împreună cu materialele pașilor pe care îi parcurge sarcina, cum ar fi cutia de la **Packing**. Materialele pașilor săriți rămân în stoc.
+
+Din stoc poate veni și doar o parte a unui set cadou. Dacă stelele XBB-03 sunt deja în stoc, dar fulgii se fac în sarcină, debifează doar **Mixing**, **Making** și **Shrinking** pentru stea, alege SKO-ul stelei la **Take the pieces from** și pune 2 la **Pieces of it for each piece made**, pentru că fiecare set are 2 stele. Pașii fulgului și **Packing** se fac ca de obicei. Steaua are nevoie de propriul SKO și artefact, iar rețeta de un pas cu etichetă pentru fiecare parte. Se alege la crearea sarcinii; nu se poate adăuga mai târziu.
 
 O sarcină de reambalare se face exact pentru SKO-urile cerute, niciodată rotunjite în sus la un lot de amestec. Țintele și plata pentru pașii ei funcționează ca la orice altă sarcină. Rețeta și celelalte sarcini ale produsului nu se schimbă.
 

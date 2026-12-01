@@ -5,6 +5,9 @@
   -->
 
 <script lang="ts">
+import StaffPresenceDot from "@/Components/Messaging/StaffPresenceDot.vue"
+import StaffStatusEmoji from "@/Components/Messaging/StaffStatusEmoji.vue"
+import StaffOutsideHoursNotice from "@/Components/Messaging/StaffOutsideHoursNotice.vue"
 import type { SearchMemory } from "@/Components/Messaging/ConversationSearch.vue"
 
 const channelSearch: SearchMemory & { channelId: number | null } = { channelId: null, words: "", results: null, hasMore: false, index: -1 }
@@ -61,6 +64,7 @@ export interface SlackChannelHeader {
     is_archived: boolean
     is_private?: boolean
     is_direct?: boolean
+    other_user_id?: number | null
     live_channel?: string | null
     brought_by?: string | null
     is_listed?: boolean | null
@@ -439,7 +443,7 @@ const updateListing = (isListed: boolean) => {
                     </button>
                     <div v-else class="min-w-0 flex-1">
                         <div class="flex items-center gap-x-2">
-                            <h2 class="truncate text-[18px] font-black leading-6 text-[var(--vx-head-text,#1d1c1d)]"><FontAwesomeIcon v-if="channel.is_private" icon="fal fa-lock" class="mr-1 text-base" fixed-width :aria-label="channel.is_direct ? ctrans('Direct message') : ctrans('Private channel')" /><span v-else class="font-bold">#</span>{{ channel.name }}</h2>
+                            <h2 class="truncate text-[18px] font-black leading-6 text-[var(--vx-head-text,#1d1c1d)]"><FontAwesomeIcon v-if="channel.is_private" icon="fal fa-lock" class="mr-1 text-base" fixed-width :aria-label="channel.is_direct ? ctrans('Direct message') : ctrans('Private channel')" /><span v-else class="font-bold">#</span>{{ channel.name }}<StaffPresenceDot class="ml-2 inline-block align-middle" :user-id="channel.other_user_id" /> <StaffStatusEmoji class="text-base" :user-id="channel.other_user_id" /></h2>
                             <span v-if="channel.is_archived" class="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded bg-gray-100 px-1.5 py-0.5 text-xs text-[var(--vx-head-muted,#616061)]">
                                 <FontAwesomeIcon icon="fal fa-archive" fixed-width aria-hidden="true" />{{ ctrans("Archived") }}
                             </span>
@@ -591,6 +595,7 @@ const updateListing = (isListed: boolean) => {
                 <label for="slack-channel-listed" class="cursor-pointer">{{ channel.is_listed ? ctrans("Shown in V·Desks: everyone can see this channel's name and ask to join. Its messages stay for members only.") : ctrans("Show this channel's name in V·Desks, so others can ask to join. Its messages stay for members only.") }}</label>
             </div>
             <p v-if="channel.is_private && !channel.is_direct && activeTab === 'messages'" class="shrink-0 border-t border-[#dddddd] px-5 py-3 text-xs text-[#616061]">{{ ctrans("Private channel, read only. Writing from Verba comes later: reply in Slack for now.") }}</p>
+            <StaffOutsideHoursNotice v-if="write && channel.other_user_id && activeTab === 'messages'" :user-id="channel.other_user_id" :name="channel.name ?? ''" />
             <SlackMessageComposer v-if="write" v-show="activeTab === 'messages'" :channel-id="channel.id" :write="write" :live-channel="liveChannel" :placeholder="channel.is_direct ? ctrans('Message :name', { name: channel.name ?? '' }) : ctrans('Message #:channel', { channel: channel.name ?? '' })" @sent="onSent" />
         </div>
 

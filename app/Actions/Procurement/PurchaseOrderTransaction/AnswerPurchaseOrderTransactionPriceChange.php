@@ -19,6 +19,7 @@ use App\Models\Procurement\PurchaseOrder;
 use App\Models\Procurement\PurchaseOrderTransaction;
 use App\Models\SysAdmin\User;
 use App\Notifications\PurchaseOrderPriceChangeAnsweredNotification;
+use App\Notifications\PurchaseOrderPriceChangesAnsweredNotification;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
@@ -259,6 +260,16 @@ class AnswerPurchaseOrderTransactionPriceChange extends OrgAction
 
     public static function notifyAgentUser(PurchaseOrder $purchaseOrder, PurchaseOrderTransaction $purchaseOrderTransaction, ?User $agentUser, User $user): void
     {
+        self::notifyAgentUserOfAnswers($purchaseOrder, collect([$purchaseOrderTransaction]), $agentUser, $user);
+    }
+
+    /**
+     * One notice for all the lines of an order answered together, not one per line (HELP-5030).
+     *
+     * @param Collection<int, PurchaseOrderTransaction> $purchaseOrderTransactions
+     */
+    public static function notifyAgentUserOfAnswers(PurchaseOrder $purchaseOrder, Collection $purchaseOrderTransactions, ?User $agentUser, User $user): void
+    {
         $agentOrganisation = $purchaseOrder->agent?->organisation;
 
         if (!$agentUser || !$agentUser->status || !$agentOrganisation || $agentUser->id === $user->id
@@ -266,7 +277,9 @@ class AnswerPurchaseOrderTransactionPriceChange extends OrgAction
             return;
         }
 
-        $notification = new PurchaseOrderPriceChangeAnsweredNotification($purchaseOrder, $purchaseOrderTransaction, $agentOrganisation->slug);
+        $notification = $purchaseOrderTransactions->count() === 1
+            ? new PurchaseOrderPriceChangeAnsweredNotification($purchaseOrder, $purchaseOrderTransactions->first(), $agentOrganisation->slug)
+            : new PurchaseOrderPriceChangesAnsweredNotification($purchaseOrder, $purchaseOrderTransactions, $agentOrganisation->slug);
         NotifyUserOnChosenChannels::run(
             $agentUser,
             UserNotificationEnum::PURCHASE_ORDER_PRICE_ANSWERED,

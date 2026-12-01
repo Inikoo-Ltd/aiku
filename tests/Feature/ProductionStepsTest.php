@@ -889,7 +889,7 @@ test('a step dropped from the recipe while a session was open on it leaves the j
     $this->artefact->manufactureTasks()->sync([$this->manufactureTask->id => ['position' => 1, 'units_per_artefact' => 1]]);
 });
 
-test('a change of a step units per artefact reaches open job steps with nothing recorded, started or not, and leaves worked ones alone', function () {
+test('a change of a step units per artefact reaches open job steps, worked or done too, and keeps what was recorded (HELP-5020)', function () {
     $this->artefact->manufactureTasks()->sync([$this->manufactureTask->id => ['position' => 1, 'units_per_artefact' => 1]]);
 
     $jobOrder      = StoreJobOrder::make()->action($this->production, []);
@@ -907,7 +907,24 @@ test('a change of a step units per artefact reaches open job steps with nothing 
 
     expect((float) $untouchedItem->tasks()->first()->quantity_required)->toBe(3.0)
         ->and((float) $startedItem->tasks()->first()->quantity_required)->toBe(3.0)
-        ->and((float) $workedItem->tasks()->first()->quantity_required)->toBe(6.0);
+        ->and((float) $workedItem->tasks()->first()->quantity_required)->toBe(3.0)
+        ->and((float) $workedItem->tasks()->first()->quantity_made)->toBe(2.0);
+
+    $setUnits = fn (float $units) => SetArtefactsRecipe::make()->action($this->production, [
+        'artefacts' => [$this->artefact->id],
+        'steps'     => [['manufacture_task_id' => $this->manufactureTask->id, 'position' => 1, 'units_per_artefact' => $units]],
+    ]);
+    $setUnits(1 / 3);
+    expect($workedItem->tasks()->first()->state)->toBe(\App\Enums\Production\JobOrderItemTask\JobOrderItemTaskStateEnum::DONE);
+    $setUnits(4);
+    expect((float) $workedItem->tasks()->first()->quantity_required)->toBe(24.0)
+        ->and((float) $workedItem->tasks()->first()->quantity_made)->toBe(2.0)
+        ->and($workedItem->tasks()->first()->state)->toBe(\App\Enums\Production\JobOrderItemTask\JobOrderItemTaskStateEnum::IN_PROGRESS);
+
+    $workedItem->update(['data' => array_merge($workedItem->data ?? [], ['carried_to' => $jobOrder->id])]);
+    $setUnits(0.5);
+    expect((float) $workedItem->tasks()->first()->quantity_required)->toBe(24.0)
+        ->and((float) $untouchedItem->tasks()->first()->quantity_required)->toBe(3.0);
 
     $recipeStepId = $this->artefact->recipeStepOf($this->manufactureTask->id)->id;
     expect(\App\Actions\Production\JobOrderItemTask\GenerateJobOrderItemTasks::make()->jobsKeepingTheirCount($this->artefact, [$recipeStepId => 1])->all())
@@ -921,7 +938,7 @@ test('a change of a step units per artefact reaches open job steps with nothing 
     ]);
 
     expect((float) $untouchedItem->tasks()->first()->quantity_required)->toBe(1.5)
-        ->and((float) $workedItem->tasks()->first()->quantity_required)->toBe(6.0);
+        ->and((float) $workedItem->tasks()->first()->quantity_required)->toBe(24.0);
 
     $this->artefact->manufactureTasks()->sync([$this->manufactureTask->id => ['position' => 1, 'units_per_artefact' => 1]]);
 });
@@ -943,9 +960,10 @@ test('a recipe change that reaches open job orders names them, and those with wo
 
     $affected = $generate->openJobsAffectedBy($this->artefact, [$stepKey => 12]);
     expect($affected['open']->all())->toContain($label)
-        ->and($affected['keeping']->all())->toContain($label)
+        ->and($affected['worked']->all())->toContain($label)
+        ->and($affected['keeping']->all())->not->toContain($label)
         ->and(\App\Actions\Production\JobOrderItemTask\GenerateJobOrderItemTasks::openJobsConfirmationMessage([$affected, null]))
-        ->toContain($label)->toContain('keep their old count')
+        ->toContain($label)->toContain('ask for the new amount')
         ->and(\App\Actions\Production\JobOrderItemTask\GenerateJobOrderItemTasks::openJobsConfirmationMessage([null]))->toBeNull();
 });
 
@@ -1368,7 +1386,8 @@ test('a mix entered on Making by mistake is moved to the mix step and Making goe
         ->and($targets[0]['items'][0])->toMatchArray(['id' => $mix->id, 'unit' => 'kg', 'quantity_left' => 100.8]);
 
     \App\Actions\Production\Artefact\AttachManufactureTaskToArtefact::make()->action($artefact, ['manufacture_task_id' => $makingTask->id, 'position' => 1, 'units_per_artefact' => 0.3333]);
-    expect((float) $making->refresh()->quantity_required)->toBe(180.0);
+    expect((float) $making->refresh()->quantity_required)->toBe(60.0);
+    $making->update(['quantity_required' => 180]);
 
     $correct = fn (array $data) => \App\Actions\Production\ManufactureTaskSession\CorrectManufactureTaskSessionQuantity::make()->action($session->refresh(), $data, 'Supervisor');
     expect(fn () => $correct(['quantity_made' => 100.8, 'job_order_item_task_id' => $mix->id]))->toThrow(ValidationException::class, 'Say why the entry moves');
@@ -2336,4 +2355,216 @@ test('HELP-4937 a job raised after its mix was recorded counts the kg already re
     expect((float) $mix->refresh()->quantity_required)->toBe(99.9)
         ->and((float) $mix->quantity_made)->toBe(99.9)
         ->and($mix->state)->toBe(JobOrderItemTaskStateEnum::DONE);
+
+    foreach ([[0.05, 37.0, 99.9, JobOrderItemTaskStateEnum::DONE], [0.27, 199.8, 100.0, JobOrderItemTaskStateEnum::IN_PROGRESS], [0.135, 99.9, 100.0, JobOrderItemTaskStateEnum::DONE]] as [$units, $required, $made, $state]) {
+        \App\Actions\Production\Artefact\AttachManufactureTaskToArtefact::make()->action($artefact, ['manufacture_task_id' => $mixTask->id, 'position' => 1, 'units_per_artefact' => $units, 'mix_batch_kg' => 50]);
+
+        expect((float) $mix->refresh()->quantity_required)->toBe($required)
+            ->and((float) $mix->quantity_made)->toBe($made)
+            ->and($mix->state)->toBe($state)
+            ->and((float) $mix->sessions()->first()->quantity_made)->toBe(100.0);
+    }
+});
+
+test('HELP-5020 a recipe changed and changed back leaves a mix shared by two jobs as it was', function () {
+    $user = $this->guest->getUser();
+    ManufactureTaskSession::where('user_id', $user->id)->where('state', ManufactureTaskSessionStateEnum::OPEN)
+        ->update(['state' => ManufactureTaskSessionStateEnum::CLOSED, 'ended_at' => now()]);
+
+    $suffix   = rand(10000, 99999);
+    $mixTask  = StoreManufactureTask::make()->action($this->production, ['code' => 'MXB'.$suffix, 'name' => 'Mixing '.$suffix, 'is_piece_rate' => false, 'is_recorded_in_kg' => true]);
+    $artefact = StoreArtefact::make()->action($this->production, ['state' => \App\Enums\Production\Artefact\ArtefactStateEnum::ACTIVE->value, 'code' => 'BB'.$suffix, 'name' => 'Bath bomb '.$suffix]);
+    $artefact->manufactureTasks()->sync([$mixTask->id => ['position' => 1, 'units_per_artefact' => 0.5, 'mix_batch_kg' => 50]]);
+
+    $mixes = collect([1, 2])->map(function () use ($artefact) {
+        $jobOrder = StoreJobOrder::make()->action($this->production, []);
+        $item     = StoreJobOrderItem::make()->action($jobOrder, ['artefact_id' => $artefact->id, 'quantity' => 100]);
+        ConfirmJobOrder::make()->action($jobOrder);
+
+        return $item->tasks()->first();
+    });
+    CloseManufactureTaskSession::make()->action(StartManufactureTaskSession::make()->action($user, $mixes[0]), ['quantity_made' => 100]);
+
+    foreach ([0.25, 0.5] as $units) {
+        \App\Actions\Production\Artefact\AttachManufactureTaskToArtefact::make()->action($artefact, ['manufacture_task_id' => $mixTask->id, 'position' => 1, 'units_per_artefact' => $units, 'mix_batch_kg' => 50]);
+
+        foreach ($mixes as $mix) {
+            expect((float) $mix->refresh()->quantity_required)->toBe(100 * $units)
+                ->and((float) $mix->quantity_made)->toBe(50.0)
+                ->and($mix->state)->toBe(JobOrderItemTaskStateEnum::DONE);
+        }
+    }
+});
+
+test('HELP-5020 extra a manager authorised follows the recipe, so correcting it afterwards leaves the line at what was ordered', function () {
+    $user = $this->guest->getUser();
+    ManufactureTaskSession::where('user_id', $user->id)->where('state', ManufactureTaskSessionStateEnum::OPEN)
+        ->update(['state' => ManufactureTaskSessionStateEnum::CLOSED, 'ended_at' => now()]);
+
+    $suffix   = rand(10000, 99999);
+    $making   = StoreManufactureTask::make()->action($this->production, ['code' => 'MKX'.$suffix, 'name' => 'Making '.$suffix, 'is_piece_rate' => true]);
+    $artefact = StoreArtefact::make()->action($this->production, ['state' => \App\Enums\Production\Artefact\ArtefactStateEnum::ACTIVE->value, 'code' => 'EX'.$suffix, 'name' => 'Extra '.$suffix]);
+    $artefact->manufactureTasks()->sync([$making->id => ['position' => 1, 'units_per_artefact' => 1]]);
+
+    $jobOrder = StoreJobOrder::make()->action($this->production, []);
+    $item     = StoreJobOrderItem::make()->action($jobOrder, ['artefact_id' => $artefact->id, 'quantity' => 120]);
+    ConfirmJobOrder::make()->action($jobOrder);
+    $session = CloseManufactureTaskSession::make()->action(StartManufactureTaskSession::make()->action($user, $item->tasks()->first()), ['quantity_made' => 120]);
+    $jobOrder->refresh()->update(['data' => array_merge($jobOrder->data ?? [], ['overproductions' => [['session_id' => $session->id, 'quantity' => 20]]])]);
+
+    \App\Actions\Production\Artefact\AttachManufactureTaskToArtefact::make()->action($artefact, ['manufacture_task_id' => $making->id, 'position' => 1, 'units_per_artefact' => 0.1]);
+    expect($jobOrder->refresh()->data['overproductions'][0])->toMatchArray(['quantity' => 2, 'authorised_quantity' => 20]);
+
+    \App\Actions\Production\ManufactureTaskSession\CorrectManufactureTaskSessionQuantity::make()->action($session->refresh(), ['quantity_made' => 100], 'Supervisor');
+    expect((int) $item->refresh()->quantity)->toBe(100)
+        ->and($jobOrder->refresh()->data['overproductions'])->toBe([]);
+});
+
+test('HELP-5028 a step suggests the fastest artisans of the same step in the family, and shows their speeds to whoever runs the floor', function () {
+    $suffix     = rand(1000, 9999);
+    $department = \App\Actions\Production\ArtefactDepartment\StoreArtefactDepartment::make()->action($this->production, ['code' => 'SUGD'.$suffix, 'name' => 'Suggestions']);
+    $family     = \App\Actions\Production\ArtefactFamily\StoreArtefactFamily::make()->action($department, ['code' => 'SUGF'.$suffix, 'name' => 'Suggestions family']);
+    $task       = stepTestManufactureTask($this->production, 'SUGT'.$suffix, 'Suggested step');
+
+    [$artefact, $sibling, $inPacks] = collect(['A' => 1, 'B' => 1, 'C' => 4])->map(function (int $units, string $letter) use ($suffix, $family, $task) {
+        $artefact = StoreArtefact::make()->action($this->production, [
+            'code'  => 'SUG'.$letter.$suffix,
+            'name'  => 'Suggested '.$letter,
+            'state' => \App\Enums\Production\Artefact\ArtefactStateEnum::ACTIVE->value,
+        ]);
+        $artefact->update(['artefact_family_id' => $family->id]);
+        $artefact->manufactureTasks()->sync([$task->id => ['position' => 1, 'units_per_artefact' => $units]]);
+
+        return $artefact->refresh();
+    })->values()->all();
+
+    $today    = \App\Actions\Production\JobOrder\UI\IndexJobOrderPlan::today($this->production);
+    $stepOf   = function (Artefact $artefact, int $quantity, ?string $plannedFor = null) {
+        $jobOrder = StoreJobOrder::make()->action($this->production, array_filter(['planned_for' => $plannedFor]));
+
+        return StoreJobOrderItem::make()->action($jobOrder, ['artefact_id' => $artefact->id, 'quantity' => $quantity])->tasks()->first();
+    };
+    $siblingStep = $stepOf($sibling, 100);
+    $packStep    = $stepOf($inPacks, 100);
+    $step        = $stepOf($artefact, 40, $today);
+
+    [$fast, $steady, $fewSessions] = collect(range(1, 3))->map(fn () => dayPlanOperator($this->organisation))->all();
+
+    $record = fn (\App\Models\Production\JobOrderItemTask $on, Employee $employee, float $quantity, int $minutes = 60, array $extra = []) => ManufactureTaskSession::create([
+        'group_id'               => $on->group_id,
+        'organisation_id'        => $on->organisation_id,
+        'production_id'          => $on->production_id,
+        'job_order_item_task_id' => $on->id,
+        'manufacture_task_id'    => $on->manufacture_task_id,
+        'user_id'                => $this->guest->getUser()->id,
+        'employee_id'            => $employee->id,
+        'state'                  => ManufactureTaskSessionStateEnum::CLOSED,
+        'activity_type'          => \App\Enums\Production\ManufactureTaskSession\ManufactureTaskSessionActivityTypeEnum::PRODUCTION,
+        'started_at'             => now()->subDays(2),
+        'ended_at'               => now()->subDays(2)->addMinutes($minutes),
+        'quantity_made'          => $quantity,
+        ...$extra,
+    ]);
+
+    foreach ([10, 20, 60] as $quantity) {
+        $record($siblingStep, $fast, $quantity);
+        $record($siblingStep, $steady, 15, 90, ['break_minutes' => 30]);
+    }
+    $record($siblingStep, $fewSessions, 500);
+    $record($siblingStep, $fewSessions, 500);
+
+    $record($siblingStep, $fewSessions, 500, 10);
+    $record($siblingStep, $fewSessions, 500, 60, ['is_combined' => true]);
+    $record($siblingStep, $fewSessions, 500, 60, ['activity_type' => \App\Enums\Production\ManufactureTaskSession\ManufactureTaskSessionActivityTypeEnum::DEVELOPMENT]);
+    $record($siblingStep, $fewSessions, 500, 60, ['left_open_after_shift_at' => now()->subDay()]);
+    $record($siblingStep, $fewSessions, 500, 60, ['state' => ManufactureTaskSessionStateEnum::VOIDED]);
+    $record($packStep, $fewSessions, 500);
+
+    $artefact->manufactureTasks()->updateExistingPivot($task->id, ['standard_rate' => 20]);
+    $sibling->manufactureTasks()->updateExistingPivot($task->id, ['standard_rate' => 20]);
+    ManufactureTaskSession::where('job_order_item_task_id', $siblingStep->id)->update(['standard_rate' => 20]);
+    foreach (range(1, 3) as $ignored) {
+        $record($siblingStep, $fewSessions, 200, 60, ['standard_rate' => 2]);
+        $record($siblingStep, $fewSessions, 200);
+    }
+
+    $expected = [
+        ['id' => $fast->id, 'name' => $fast->contact_name, 'rate' => 20.0, 'hours' => 2.0, 'sessions' => 3, 'clocked_in' => false],
+        ['id' => $steady->id, 'name' => $steady->contact_name, 'rate' => 15.0, 'hours' => 2.7, 'sessions' => 3, 'clocked_in' => false],
+    ];
+    $suggest = fn () => \App\Actions\Production\Artisan\GetStepArtisanSuggestions::run(
+        $this->production->refresh(),
+        \App\Models\Production\JobOrderItemTask::whereKey($step->id)->get()
+    )[$step->id] ?? [];
+
+    expect($suggest())->toEqual($expected);
+
+    $planRow = collect(get(route('grp.org.productions.show.operations.day_plan', [$this->organisation->slug, $this->production->slug, 'date' => $today]))->viewData('page')['props']['data']['data'])
+        ->firstWhere('job_order_id', $step->job_order_id);
+    expect($planRow['steps'][0]['suggestions'])->toEqual($expected);
+
+    $jobOrderPage = fn () => get(route('grp.org.productions.show.operations.job-orders.show', [$this->organisation->slug, $this->production->slug, $step->jobOrder->slug]))
+        ->viewData('page')['props']['items'][0]['tasks'][0]['owners'][0];
+    expect($jobOrderPage()['suggestions'])->toEqual($expected);
+
+    $secondTask = stepTestManufactureTask($this->production, 'SUGS'.$suffix, 'Second suggested step');
+    $twoSteps   = StoreArtefact::make()->action($this->production, [
+        'code'  => 'SUGD'.$suffix,
+        'name'  => 'Suggested D',
+        'state' => \App\Enums\Production\Artefact\ArtefactStateEnum::ACTIVE->value,
+    ]);
+    $twoSteps->update(['artefact_family_id' => $family->id]);
+    $twoSteps->manufactureTasks()->sync([
+        $task->id       => ['position' => 1, 'units_per_artefact' => 1, 'standard_rate' => 20],
+        $secondTask->id => ['position' => 2, 'units_per_artefact' => 1],
+    ]);
+    $twoStepsJob = $stepOf($twoSteps->refresh(), 60)->jobOrder;
+    $secondStep  = $twoStepsJob->jobOrderItems()->first()->tasks()->where('manufacture_task_id', $secondTask->id)->first();
+    foreach (range(1, 3) as $ignored) {
+        $record($secondStep, $steady, 20);
+        $record($secondStep, $fewSessions, 40);
+    }
+
+    $wholeJob = fn (array $parameters) => collect(get(route('grp.org.productions.show.to_produce.job_artisan_suggestions', [
+        $this->organisation->slug, $this->production->slug, ...$parameters,
+    ]))->assertOk()->json())->map(fn (array $row) => [$row['id'], (float) $row['hours'], $row['sessions'], $row['steps']])->all();
+    $line = ['artefact_id' => $twoSteps->id, 'quantity' => 60];
+
+    expect($wholeJob(['job_order_id' => $step->job_order_id]))->toBe([[$fast->id, 2.0, 3, 1], [$steady->id, 2.7, 3, 1]])
+        ->and($wholeJob(['lines' => [$line]]))->toBe([[$steady->id, 7.0, 3, 2]])
+        ->and($wholeJob(['lines' => [[...$line, 'steps' => [$secondStep->artefact_manufacture_task_id]]]]))
+        ->toBe([[$fewSessions->id, 1.5, 3, 1], [$steady->id, 3.0, 3, 1]])
+        ->and($wholeJob(['job_order_id' => $twoStepsJob->id]))->toBe([[$steady->id, 7.0, 3, 2]]);
+
+    $orgStock = labelTestOrgStock($this->organisation, $this->group);
+    Artefact::where('org_stock_id', $orgStock->id)->update(['org_stock_id' => null]);
+    $twoSteps->update(['org_stock_id' => $orgStock->id]);
+    $boardLine = \App\Models\Procurement\PartnerShoppingListItem::create([
+        'group_id'        => $this->group->id,
+        'organisation_id' => $this->organisation->id,
+        'stock_id'        => $orgStock->stock_id,
+        'org_stock_id'    => $orgStock->id,
+        'quantity'        => 60 / max(1, (int) $orgStock->packed_in),
+    ]);
+    expect($wholeJob(['ids' => [$boardLine->id]]))->toBe([[$steady->id, 7.0, 3, 2]]);
+    $boardLine->update(['job_order_id' => $twoStepsJob->id]);
+    expect($wholeJob(['ids' => [$boardLine->id]]))->toBe([]);
+
+    $secondStep->update(['employee_id' => $fewSessions->id]);
+    expect($wholeJob(['job_order_id' => $twoStepsJob->id]))->toBe([[$fast->id, 3.0, 3, 1], [$steady->id, 4.0, 3, 1]]);
+
+    $step->jobOrder->update(['employee_id' => $steady->id]);
+    $preparer = \App\Models\SysAdmin\User::factory()->create(['group_id' => $this->group->id]);
+    $preparer->employees()->attach($steady->id, ['group_id' => $this->group->id, 'organisation_id' => $this->organisation->id]);
+    $preparer->givePermissionTo("productions_operations.{$this->production->id}.view", "productions_operations.{$this->production->id}.prepare");
+    actingAs($preparer);
+    expect($jobOrderPage())->toMatchArray(['can_assign' => true, 'suggestions' => []]);
+    get(route('grp.org.productions.show.to_produce.job_artisan_suggestions', [$this->organisation->slug, $this->production->slug, 'job_order_id' => $step->job_order_id]))->assertForbidden();
+    actingAs($this->guest->getUser());
+
+    $task->artisans()->attach($steady->id, ['position' => 1]);
+    expect(array_column($suggest(), 'id'))->toBe([$steady->id]);
+
+    $artefact->update(['is_in_development' => true]);
+    expect($suggest())->toBe([]);
 });

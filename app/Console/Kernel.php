@@ -1786,6 +1786,15 @@ class Kernel extends ConsoleKernel
             );
 
             $this->logSchedule(
+                $schedule->command('chat:start-claude-routines')->everyMinute()->timezone('UTC')->onOneServer()->withoutOverlapping(5)->sentryMonitor(
+                    monitorSlug: 'StartClaudeRoutines',
+                ),
+                name: 'StartClaudeRoutines',
+                type: 'command',
+                scheduledAt: now()->format('H:i')
+            );
+
+            $this->logSchedule(
                 $schedule->command('chat:keep-whatsapp-window-open')->everyTenMinutes()->timezone('UTC')->onOneServer()->withoutOverlapping(9)->sentryMonitor(
                     monitorSlug: 'KeepWhatsappWindowOpen',
                 ),
@@ -1966,6 +1975,7 @@ class Kernel extends ConsoleKernel
             );
 
             $schedule->command('verba:send-due')->everyMinute()->onOneServer()->withoutOverlapping(5);
+            $schedule->command('slack:refresh-presence')->everyMinute()->onOneServer()->withoutOverlapping(5)->runInBackground();
             $schedule->command('verba:sync-teams')->everyFiveMinutes()->onOneServer()->withoutOverlapping(10);
             $schedule->command('verba:close-team-votes')->everyFiveMinutes()->onOneServer()->withoutOverlapping(10);
 

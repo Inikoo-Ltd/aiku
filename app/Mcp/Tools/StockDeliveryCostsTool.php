@@ -95,10 +95,10 @@ class StockDeliveryCostsTool extends Tool
         }
 
         if ($stockDelivery->is_costed) {
-            return Response::error("{$stockDelivery->reference} is already costed. An accounting manager changes a costed delivery with Update costing in Aiku. Nothing was changed.");
+            return Response::error("{$stockDelivery->reference} is already costed. An accounting manager changes a costed delivery with Update costing in Aiku, or procurement while one of its costs is an estimate. Nothing was changed.");
         }
         if (Arr::has($stockDelivery->data ?? [], 'costing_reopened') && !$stockDelivery->canUpdateCosting($request->user())) {
-            return Response::error("The costing of {$stockDelivery->reference} is being updated by an accounting manager or the person they asked, who finishes it in Aiku. Nothing was changed.");
+            return Response::error("The costing of {$stockDelivery->reference} is being updated: only an accounting manager or the person making the update can change it, and they finish it in Aiku. Nothing was changed.");
         }
 
         $plans = $this->plans($request, $stockDelivery, $organisation, $extraKinds);

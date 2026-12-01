@@ -1038,3 +1038,47 @@ test('INI-523 a direct supplier marking its order complete from its portal tells
     Notification::assertSentToTimes($buyer, \App\Notifications\SupplierDepositRequestedNotification::class, 1);
     Notification::assertSentTo($buyer, \App\Notifications\SupplierDepositRequestedNotification::class, fn ($notification) => $notification->type === 'supplier_shipped_order');
 });
+
+test('the arrows on a supplier submission follow the list it was opened from', function () {
+    [$supplier, $supplierProduct] = portalSupplier($this);
+    $submission = fn (string $state, ?string $submittedAt) => SupplierSubmission::create([
+        'group_id'     => $supplier->group_id,
+        'supplier_id'  => $supplier->id,
+        'type'         => 'referral',
+        'state'        => $state,
+        'data'         => ['company_name' => 'Shop'],
+        'submitted_at' => $submittedAt,
+    ]);
+    $oldest   = $submission('received', '2026-11-01 10:00:00');
+    $accepted = $submission('accepted', '2026-11-02 10:00:00');
+    $submission('draft', '2026-11-03 09:00:00');
+    $tied     = $submission('received', '2026-11-03 10:00:00');
+    $newest   = $submission('received', '2026-11-03 10:00:00');
+
+    actingAs($this->adminGuest->getUser());
+    $arrows = function (SupplierSubmission $from, array $query, ?SupplierSubmission $previous, ?SupplierSubmission $next) use ($supplier) {
+        $this->get(route('grp.supply-chain.supplier_submissions.show', [$from->id, 'bucket_search' => $supplier->code, ...$query]))->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->where('navigation.previous', fn ($link) => data_get($link, 'route.parameters.supplierSubmission') === $previous?->id)
+                ->where('navigation.next', fn ($link) => data_get($link, 'route.parameters.supplierSubmission') === $next?->id));
+    };
+
+    $arrows($newest, [], null, $tied);
+    $arrows($tied, [], $newest, $accepted);
+    $arrows($oldest, [], $accepted, null);
+    $arrows($tied, ['elements' => ['state' => 'received']], $newest, $oldest);
+    $arrows($accepted, ['elements' => ['state' => 'received']], $tied, $oldest);
+    $arrows($tied, ['bucket_sort' => 'submitted_at'], $accepted, $newest);
+    $arrows($tied, ['bucket_sort' => 'supplier_code'], $accepted, $newest);
+
+    $accepted->update(['supplier_product_id' => $supplierProduct->id]);
+    $arrows($accepted, ['bucket_sort' => 'supplier_product_code'], null, $oldest);
+    $arrows($oldest, ['bucket_sort' => 'supplier_product_code'], $accepted, $tied);
+    $arrows($accepted, ['bucket_sort' => '-supplier_product_code'], $oldest, null);
+    $this->get(route('grp.supply-chain.supplier_submissions.index', ['sort' => 'supplier_product_code', 'filter' => ['global' => $supplier->code]]))->assertOk()
+        ->assertInertia(fn ($page) => $page->where('data.data', fn ($rows) => collect($rows)->pluck('id')->all() === [$accepted->id, $oldest->id, $tied->id, $newest->id]));
+    $this->get(route('grp.supply-chain.supplier_submissions.index', ['sort' => ['type']]))->assertOk();
+
+    $this->get(route('grp.supply-chain.supplier_submissions.index', ['filter' => ['global' => $supplier->code]]))->assertOk()
+        ->assertInertia(fn ($page) => $page->where('data.data', fn ($rows) => collect($rows)->pluck('id')->all() === [$newest->id, $tied->id, $accepted->id, $oldest->id]));
+});

@@ -28,6 +28,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Arr;
 
 /**
  * @property int $id
@@ -169,6 +170,17 @@ class InvoiceTransaction extends Model
     public function asset(): BelongsTo
     {
         return $this->belongsTo(Asset::class);
+    }
+
+    /**
+     * The name saved when the invoice was issued, when the document is being written in the invoice's language;
+     * otherwise (the staff's English download) the name on the order.
+     */
+    public function issuedName(Invoice $invoice): ?string
+    {
+        $issuedName = app()->getLocale() === $invoice->documentLocale() ? Arr::get($this->data ?? [], 'name') : null;
+
+        return $issuedName ?? $this->historicAsset?->name;
     }
 
     public function historicAsset(): BelongsTo

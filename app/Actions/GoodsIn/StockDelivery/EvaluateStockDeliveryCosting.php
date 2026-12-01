@@ -55,7 +55,7 @@ class EvaluateStockDeliveryCosting
 
         $stockDelivery->update([
             'is_costed' => $isCosted,
-            ...($isCosted && !$stockDelivery->is_costed ? ['data' => array_merge($stockDelivery->data ?? [], ['costed' => ['at' => now()->toIso8601String(), 'user_id' => auth()->id()]])] : []),
+            ...($isCosted && !$stockDelivery->is_costed && !Arr::has($stockDelivery->data ?? [], 'costed') ? ['data' => array_merge($stockDelivery->data ?? [], ['costed' => ['at' => now()->toIso8601String(), 'user_id' => $isReopened ? null : auth()->id()]])] : []),
         ]);
 
         $repricedSince = [];

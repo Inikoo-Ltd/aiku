@@ -16,7 +16,7 @@ use Laravel\Mcp\Request;
 use Laravel\Mcp\Response;
 use Laravel\Mcp\Server\Attributes\Description;
 
-#[Description('Adds an image to an info website\'s own files so its pages can show it: pass the image the user gave you in the chat as image (JPG, PNG or WebP, up to 20 MB), or, from a client that can run curl (Claude Code), a local file uploaded to the link from ticket-upload-link-tool as upload_id, or an https address of an image hosted elsewhere as image_url. It is stored as an optimised WebP (at most 2400 px on its longest side) and returns src, a /_assets/... address, with its width and height. No page shows it until you use src in an edit with info-website-preview-tool (an <img src="..." alt="..." width height>, or url(...) in a hero background); the preview_url then shows the image, and the user confirms as for any change. Only for group administrators and group webmasters.')]
+#[Description('Adds an image to an info website\'s own files so its pages can show it: pass the image the user gave you in the chat as image (JPG, PNG or WebP, up to 20 MB), or, from a client that can run curl (Claude Code), a local file uploaded to the link from ticket-upload-link-tool as upload_id, or an https address of an image hosted elsewhere as image_url. An image you generated has no download_url (a /mnt/data path cannot be read): show it to the user, ask them to save it and add it to the chat as an upload, then pass that one; never send it as base64. It is stored as an optimised WebP (at most 2400 px on its longest side), or with for_sharing=true as a JPEG (at most 1200 px) for link previews, and returns src, a /_assets/... address, with its width and height. No page shows it until you use src in an edit with info-website-preview-tool (an <img src="..." alt="..." width height>, or url(...) in a hero background); the preview_url then shows the image, and the user confirms as for any change. For the picture apps such as Slack or WhatsApp show when a page is shared (share image, social media image, og:image), pass for_sharing=true (1200 x 630 px suits most apps) and use src as share_image with operation set_share_image; never write og:image or twitter:image tags by hand. Only for group administrators and group webmasters.')]
 class InfoWebsiteImageTool extends AikuInfoWebsiteTool
 {
     protected ?array $meta = ['openai/fileParams' => ['image']];
@@ -30,6 +30,7 @@ class InfoWebsiteImageTool extends AikuInfoWebsiteTool
             'image.file_name'    => ['sometimes', 'nullable', 'string'],
             'image_url'          => ['sometimes', 'nullable', 'string'],
             'upload_id'          => ['sometimes', 'nullable', 'string'],
+            'for_sharing'        => ['sometimes', 'boolean'],
         ]);
 
         $denied = $this->denied($request);
@@ -53,10 +54,11 @@ class InfoWebsiteImageTool extends AikuInfoWebsiteTool
         }
 
         try {
-            $action = StoreStaticWebsiteImage::make();
-            $image  = $upload
-                ? $action->handle($staticWebsite, $upload->getContent(), $upload->getClientOriginalName())
-                : $action->handle($staticWebsite, $action->download($url), data_get($request->all(), 'image.file_name') ?: (string) parse_url($url, PHP_URL_PATH));
+            $action     = StoreStaticWebsiteImage::make();
+            $forSharing = $request->boolean('for_sharing');
+            $image      = $upload
+                ? $action->handle($staticWebsite, $upload->getContent(), $upload->getClientOriginalName(), $forSharing)
+                : $action->handle($staticWebsite, $action->download($url), data_get($request->all(), 'image.file_name') ?: (string) parse_url($url, PHP_URL_PATH), $forSharing);
         } catch (ValidationException $exception) {
             return Response::error(implode(' ', $exception->validator->errors()->all()).' Nothing was stored.');
         }
@@ -68,7 +70,10 @@ class InfoWebsiteImageTool extends AikuInfoWebsiteTool
         return Response::json([
             ...$image,
             'website'  => $staticWebsite->domain,
-            'next'     => 'Use src in the page HTML through info-website-preview-tool, then show the user the preview_url so they see the image before confirming.',
+            'url'      => 'https://www.'.$staticWebsite->domain.$image['src'],
+            'next'     => $forSharing
+                ? 'Call info-website-preview-tool with operation set_share_image, this src as share_image and a share_image_alt, then show the user the image and the pages it is for before they confirm.'
+                : 'Use src in the page HTML through info-website-preview-tool, then show the user the preview_url so they see the image before confirming.',
         ]);
     }
 
@@ -84,6 +89,7 @@ class InfoWebsiteImageTool extends AikuInfoWebsiteTool
             ])->description('The image file the user uploaded in the chat'),
             'upload_id' => $schema->string()->description('Instead of image: upload_id of a local file sent with curl to the link from ticket-upload-link-tool'),
             'image_url' => $schema->string()->description('Instead of image: https address of an image hosted elsewhere, to copy into the website'),
+            'for_sharing' => $schema->boolean()->description('true when the image is the share image (og:image) of link previews: stored as a JPEG of at most 1200 px'),
         ];
     }
 }

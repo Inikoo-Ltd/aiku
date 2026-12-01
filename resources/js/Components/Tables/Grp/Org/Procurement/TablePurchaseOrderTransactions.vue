@@ -21,6 +21,7 @@ import { useFormatTime } from '@/Composables/useFormatTime'
 import PurchaseOrderItemStockInfo from '@/Components/Procurement/PurchaseOrderItemStockInfo.vue'
 import PurchaseOrderSuggestButton from '@/Components/Procurement/PurchaseOrderSuggestButton.vue'
 import PurchaseOrderLinePriceChange from '@/Components/Procurement/PurchaseOrderLinePriceChange.vue'
+import PurchaseOrderPriceRequestsDialog from '@/Components/Procurement/PurchaseOrderPriceRequestsDialog.vue'
 import PurchaseOrderLineQuantityChange from '@/Components/Procurement/PurchaseOrderLineQuantityChange.vue'
 import PurchaseOrderLineAgentUnitExpense from '@/Components/Procurement/PurchaseOrderLineAgentUnitExpense.vue'
 import PurchaseOrderLineAddToContainerDialog from '@/Components/Procurement/PurchaseOrderLineAddToContainerDialog.vue'
@@ -31,7 +32,7 @@ import PingIcon from '@/Components/Utils/PingIcon.vue'
 import { getOrderingLevels, unitsPerOrderingLevel, suggestionAtOrderingLevel, type OrderingLevel } from '@/Composables/useOrderingLevel'
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
 import { library } from '@fortawesome/fontawesome-svg-core'
-import { faBox, faPallet, faStopCircle, faTrashAlt, faPeopleArrows, faBalanceScale, faExclamationTriangle, faBoxOpen, faBoxCheck, faTruckContainer, faTimes, faCheck, faExchange, faUndo, faWarehouse, faCodeBranch } from '@fal'
+import { faBox, faPallet, faStopCircle, faTrashAlt, faPeopleArrows, faBalanceScale, faExclamationTriangle, faBoxOpen, faBoxCheck, faTruckContainer, faTimes, faCheck, faExchange, faUndo, faWarehouse, faCodeBranch, faTags } from '@fal'
 import LoadingIcon from '@/Components/Utils/LoadingIcon.vue'
 import { faExclamationCircle, faSpinner, faMinusCircle } from '@fas'
 import ConfirmPopup from 'primevue/confirmpopup'
@@ -39,6 +40,7 @@ import Popover from 'primevue/popover'
 import Checkbox from 'primevue/checkbox'
 import Textarea from 'primevue/textarea'
 import { useConfirm } from 'primevue/useconfirm'
+import { routeType } from '@/types/route'
 import Toggle from '@/Components/Pure/Toggle.vue'
 import ProductImageViewerDialog from '@/Components/Product/ProductImageViewerDialog.vue'
 
@@ -51,6 +53,7 @@ const props = defineProps<{
     tab?: string
     state?: string
     isPartner?: boolean
+    priceRequests?: { count: number, indexRoute: routeType, answerRoute: routeType } | null
 }>()
 
 const currentLevel = defineModel<OrderingLevel>('level', { default: 'cartons' })
@@ -482,6 +485,10 @@ function onMoved() {
     selectedRows.value = {}
     router.reload({ only: [props.tab ?? 'items', 'box_stats', 'pageHead'] })
 }
+const isPriceRequestsDialogVisible = ref(false)
+const priceRequestsDialog = ref(props.priceRequests ?? null)
+watch(() => props.priceRequests, (priceRequests) => priceRequests && (priceRequestsDialog.value = priceRequests))
+
 const isContainerDialogVisible = ref(false)
 const selectedRows = ref<Record<string, boolean>>({})
 
@@ -834,7 +841,19 @@ function orgStockRoute(item: { org_stock_id?: number }) {
                         </button>
                     </template>
                 </div>
-                <div v-if="rowsSelectedForPacking.length || rowsSelectedForContainer.length || hasMovableRows" class="mb-1.5 flex items-center gap-2">
+                <div v-if="priceRequests || rowsSelectedForPacking.length || rowsSelectedForContainer.length || hasMovableRows" class="mb-1.5 flex flex-wrap items-center gap-2">
+                    <Button
+                        v-if="priceRequests"
+                        :label="ctransChoice('Answer :count new price|Answer :count new prices', priceRequests.count)"
+                        :tooltip="ctrans('See all the new prices the supplier asks on this order and answer several at once')"
+                        type="tertiary"
+                        size="xs"
+                        @click="isPriceRequestsDialogVisible = true"
+                    >
+                        <template #icon>
+                            <FontAwesomeIcon :icon="faTags" class="text-amber-600" fixed-width aria-hidden="true" />
+                        </template>
+                    </Button>
                     <Button
                         v-if="hasMovableRows"
                         :label="ctransChoice('Move :count item|Move :count items', rowsSelectedForMove.length)"
@@ -1464,6 +1483,13 @@ function orgStockRoute(item: { org_stock_id?: number }) {
             </div>
         </template>
     </ConfirmPopup>
+
+    <PurchaseOrderPriceRequestsDialog
+        v-if="priceRequestsDialog"
+        v-model:visible="isPriceRequestsDialogVisible"
+        :indexRoute="priceRequestsDialog.indexRoute"
+        :answerRoute="priceRequestsDialog.answerRoute"
+    />
 
     <PurchaseOrderLineAddToContainerDialog
         v-if="containerDialogItems.length"

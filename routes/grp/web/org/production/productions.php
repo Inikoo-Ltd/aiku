@@ -11,6 +11,7 @@ use App\Actions\Production\PartnerShippingList\StoreJobOrdersFromToProduceItems;
 use App\Actions\Production\PartnerShippingList\UnassignToProduceItems;
 use App\Actions\Production\PartnerShippingList\DismissToProduceItems;
 use App\Actions\Production\PartnerShippingList\StoreJobOrdersForMixes;
+use App\Actions\Production\Artisan\GetJobArtisanSuggestions;
 use App\Actions\Production\Artisan\SetArtisanWorkAreas;
 use App\Actions\Production\WorkArea\DeleteWorkArea;
 use App\Actions\Production\WorkArea\StoreWorkArea;
@@ -55,6 +56,7 @@ use App\Actions\Production\JobOrder\UI\IndexJobOrderPlan;
 use App\Actions\Production\MaterialRequest\UI\IndexDayMaterialsCheck;
 use App\Actions\Production\ManufactureTaskSession\ExportManufacturePayroll;
 use App\Actions\Production\ManufactureTaskSession\UI\IndexArtisans;
+use App\Actions\Production\ManufactureDayPlan\UI\ShowManufactureDayPlan;
 use App\Actions\Production\ManufactureArtisanDay\SetManufactureHoursTolerance;
 use App\Actions\Production\ManufactureArtisanDay\SetManufacturePaidTimeRule;
 use App\Actions\Production\ManufactureOvertime\RecordManufactureToilTaken;
@@ -103,6 +105,7 @@ Route::prefix('{production}')
                     ->group(function () {
                         Route::get('', ShowOperationsDashboard::class)->name('dashboard');
                         Route::get('day-plan', IndexJobOrderPlan::class)->name('day_plan');
+                        Route::get('day-plan/proposal', ShowManufactureDayPlan::class)->name('day_plan_proposal');
                         Route::get('materials-check', IndexDayMaterialsCheck::class)->name('materials_check');
                         Route::get('job-orders', IndexJobOrders::class)->name('job-orders.index');
                         Route::get('job-orders/{jobOrder}', ShowJobOrder::class)->name('job-orders.show');
@@ -150,6 +153,7 @@ Route::prefix('{production}')
                         Route::get('for', [IndexPartnerShippingList::class, 'byFor'])->name('by_for');
                         Route::get('mixes', [IndexPartnerShippingList::class, 'mixes'])->name('mixes');
                         Route::post('mixes/job-orders', StoreJobOrdersForMixes::class)->name('mixes.job_orders.store');
+                        Route::get('job-artisan-suggestions', GetJobArtisanSuggestions::class)->name('job_artisan_suggestions');
                         Route::post('job-orders', StoreJobOrdersFromToProduceItems::class)->name('job_orders.store');
                         Route::post('manual-job-order', StoreManualJobOrder::class)->name('manual_job_order.store');
                         Route::post('job-orders/finish', FinishJobOrderFromBoard::class)->name('job_orders.finish');

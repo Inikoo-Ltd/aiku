@@ -9,11 +9,13 @@
 namespace App\Models\Chat;
 
 use App\Enums\CRM\Livechat\ChatAiRunKindEnum;
+use App\Enums\CRM\Livechat\ClaudeRoutineJobEnum;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Query\Builder as QueryBuilder;
+use Illuminate\Support\Facades\DB;
 
 /**
  * One pass of the AI customer service sweep over the inboxes, so what it did can be read run by run.
@@ -29,6 +31,8 @@ use Illuminate\Database\Query\Builder as QueryBuilder;
  * @property \Illuminate\Support\Carbon|null $finished_at
  * @property \Illuminate\Support\Carbon|null $last_activity_at
  * @property array $counts
+ * @property list<array<string, int|string>>|null $tokens
+ * @property bool $found_nothing
  * @property \Illuminate\Support\Carbon|null $created_at
  * @property \Illuminate\Support\Carbon|null $updated_at
  * @property-read \Illuminate\Database\Eloquent\Collection<int, ChatAiOutcome> $outcomes
@@ -38,6 +42,8 @@ class ChatAiRun extends Model
     use HasFactory;
 
     public const int IDLE_MINUTES = 30;
+
+    public const int MONDAY_MAX_CHATS = 40;
 
     protected $guarded = [];
 
@@ -52,10 +58,22 @@ class ChatAiRun extends Model
             'kind'        => ChatAiRunKindEnum::class,
             'teams'       => 'array',
             'counts'      => 'array',
+            'tokens'        => 'array',
+            'found_nothing' => 'boolean',
             'started_at'  => 'datetime',
             'finished_at'      => 'datetime',
             'last_activity_at' => 'datetime',
         ];
+    }
+
+    /**
+     * The most chats this run may hold, or null without a limit. It keeps them until it finishes, so
+     * that is the most it works, unless it was quiet for so long that another run took some over.
+     */
+    public function maxChats(): ?int
+    {
+        return in_array($this->kind, [ChatAiRunKindEnum::HOURLY, ChatAiRunKindEnum::EARLY_SWEEP], true)
+            && ClaudeRoutineJobEnum::isMondayBacklog($this->started_at) ? self::MONDAY_MAX_CHATS : null;
     }
 
     /**
@@ -67,6 +85,21 @@ class ChatAiRun extends Model
         if (!$this->finished_at) {
             $this->update(['last_activity_at' => now()]);
         }
+    }
+
+    /**
+     * Counts work that must leave no outcome, as an outcome settles the customer's message and the
+     * team would get no draft for it. Locked, as a run's workers report at the same time.
+     */
+    public function addToCounts(string $what, string $channel): void
+    {
+        DB::transaction(function () use ($what, $channel) {
+            $run    = self::lockForUpdate()->findOrFail($this->id);
+            $counts = $run->counts;
+
+            $counts[$what][$channel] = ($counts[$what][$channel] ?? 0) + 1;
+            $run->update(['counts' => $counts]);
+        });
     }
 
     /**

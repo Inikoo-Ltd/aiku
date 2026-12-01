@@ -263,6 +263,20 @@ class StaffCall extends Model
     }
 
     /**
+     * The people the call must not ring for: those on do not disturb now.
+     *
+     * @return array<int, int>
+     */
+    private function silencedUserIds(): array
+    {
+        if ($this->ended_at || $this->answered_at) {
+            return [];
+        }
+
+        return User::whereIn('id', $this->watcherIds())->with('timezone')->get()->filter(fn (User $user) => $user->isFocusing())->pluck('id')->values()->all();
+    }
+
+    /**
      * What browsers are told about a call. Never the room name: that comes only with a token.
      *
      * @return array<string, mixed>
@@ -279,6 +293,7 @@ class StaffCall extends Model
         return [
             'ulid'               => $this->ulid,
             'conversation_ulid'  => $this->conversation?->ulid,
+            'silenced_user_ids'  => $this->silencedUserIds(),
             'conversation_type'  => $this->conversation?->type ?? 'meeting',
             'kind'               => $this->kind ?? self::KIND_VOICE,
             'conversation_name'  => $this->conversation ? $this->conversation->name : $this->meeting?->title,

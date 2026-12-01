@@ -68,6 +68,10 @@ class StoreRefund extends OrgAction
         data_set($modelData, 'identity_document_number_alt', $invoice->identity_document_number_alt);
         data_set($modelData, 'fiscal_name', $invoice->fiscal_name);
 
+        if ($language = Arr::get($invoice->data ?? [], 'language')) {
+            data_set($modelData, 'data.language', $language);
+        }
+
         data_set($modelData, 'uuid', Str::uuid());
         data_set($modelData, 'invoice_category_id', $invoice->invoice_category_id);
         data_set($modelData, 'platform_id', $invoice->platform_id);

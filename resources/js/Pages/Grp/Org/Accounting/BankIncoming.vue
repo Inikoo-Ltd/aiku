@@ -79,6 +79,7 @@ interface SuggestedOrder {
 
 interface OrderCandidate {
 	id: number
+	type: "order" | "invoice"
 	reference: string
 	customer: string | null
 	shop: string | null
@@ -204,7 +205,7 @@ const header = computed(() =>
 	action.value === "pay"
 		? ctrans("Record this bank payment on an order")
 		: action.value === "already_paid"
-			? ctrans("Which order already has this payment?")
+			? ctrans("Which order or invoice already has this payment?")
 			: action.value === "credit"
 			? ctrans("Add this bank payment to a customer credit")
 			: action.value === "point"
@@ -284,6 +285,15 @@ const open = (line: BankLine, kind: "pay" | "already_paid" | "credit" | "dismiss
 	}
 }
 
+const pickedAlreadyPaid = () => {
+	if (typeof orderPick.value === "string") {
+		return { note: ALREADY_PAID_NOTE, already_paid: true }
+	}
+	return orderPick.value.type === "invoice"
+		? { note: `Already recorded on ${orderPick.value.reference} by hand`, already_paid: true, invoice_id: orderPick.value.id }
+		: { note: ALREADY_PAID_NOTE, already_paid: true, order_id: orderPick.value.id }
+}
+
 const submit = () => {
 	if (!selected.value || !canSubmit.value) {
 		return
@@ -300,7 +310,7 @@ const submit = () => {
 					},
 				]
 			: action.value === "already_paid"
-				? [route("grp.models.org.bank_transaction.dismiss", [organisationId, selected.value.id]), { note: ALREADY_PAID_NOTE, already_paid: true, order_id: typeof orderPick.value === "string" ? null : orderPick.value.id }]
+				? [route("grp.models.org.bank_transaction.dismiss", [organisationId, selected.value.id]), pickedAlreadyPaid()]
 				: action.value === "credit"
 				? [lineRoute("customer_credit", selected.value.id), { customer_id: pickedCustomer.value?.id }]
 				: action.value === "point"
@@ -503,7 +513,7 @@ const submit = () => {
 						type="tertiary"
 						size="xs"
 						:label="ctrans('Already paid')"
-						v-tooltip="ctrans('Someone already recorded this payment on the order by hand')"
+						v-tooltip="ctrans('Someone already recorded this payment on the order or invoice by hand')"
 						@click="item.order_reference ? markAlreadyPaid(item) : open(item, 'already_paid')"
 					>
 						<template #icon>
@@ -548,14 +558,14 @@ const submit = () => {
 
 			<template v-if="action === 'pay' || action === 'already_paid'">
 				<label class="block">
-					<span class="mb-1 block font-medium">{{ ctrans("Order") }} <span class="text-red-500">*</span></span>
+					<span class="mb-1 block font-medium">{{ action === "already_paid" ? ctrans("Order or fulfilment invoice") : ctrans("Order") }} <span class="text-red-500">*</span></span>
 					<AutoComplete
 						v-model="orderPick"
 						:suggestions="suggestions"
 						optionLabel="reference"
 						:delay="300"
 						fluid
-						:placeholder="ctrans('Order number or customer name')"
+						:placeholder="action === 'already_paid' ? ctrans('Order or invoice number, or customer name') : ctrans('Order number or customer name')"
 						@complete="searchOrders"
 					>
 						<template #option="{ option }">
@@ -568,16 +578,16 @@ const submit = () => {
 					</AutoComplete>
 				</label>
 				<div v-if="(action === 'already_paid' || !selected.order_reference) && selected.counterparty_name" class="space-y-1">
-					<span class="block text-xs font-medium text-gray-600">{{ action === "already_paid" ? ctrans("Paid orders of customers named like :payer", { payer: selected.counterparty_name }) : ctrans("Unpaid orders of customers named like :payer", { payer: selected.counterparty_name }) }}</span>
+					<span class="block text-xs font-medium text-gray-600">{{ action === "already_paid" ? ctrans("Paid orders and invoices of customers named like :payer", { payer: selected.counterparty_name }) : ctrans("Unpaid orders of customers named like :payer", { payer: selected.counterparty_name }) }}</span>
 					<div v-if="payerOrders === null" class="skeleton h-8 rounded" />
-					<p v-else-if="payerOrders.length === 0" class="text-xs text-gray-500">{{ ctrans("None found: search by order number or customer name above") }}</p>
+					<p v-else-if="payerOrders.length === 0" class="text-xs text-gray-500">{{ action === "already_paid" ? ctrans("None found: search by order or invoice number, or customer name above") : ctrans("None found: search by order number or customer name above") }}</p>
 					<button
 						v-for="order in payerOrders ?? []"
 						v-else
-						:key="order.id"
+						:key="`${order.type}-${order.id}`"
 						type="button"
 						class="flex w-full min-w-0 items-baseline gap-2 rounded border px-2 py-1 text-left hover:bg-gray-50"
-						:class="typeof orderPick !== 'string' && orderPick?.id === order.id ? 'border-[var(--app-accent)] bg-[var(--app-accent-soft)]' : 'border-gray-200'"
+						:class="typeof orderPick !== 'string' && orderPick?.id === order.id && orderPick?.type === order.type ? 'border-[var(--app-accent)] bg-[var(--app-accent-soft)]' : 'border-gray-200'"
 						@click="orderPick = order"
 					>
 						<span class="whitespace-nowrap font-medium">{{ order.reference }}</span>

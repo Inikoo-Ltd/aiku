@@ -39,6 +39,7 @@ import TableStockDeliveryItems from "@/Components/Tables/Grp/Org/Procurement/Tab
 import TableStockDeliveryDiscrepancies from "@/Components/Tables/Grp/Org/Procurement/TableStockDeliveryDiscrepancies.vue"
 import StockDeliveryCustoms from "@/Components/Procurement/StockDeliveryCustoms.vue"
 import StockDeliveryImportFile from "@/Components/Procurement/StockDeliveryImportFile.vue"
+import RemoveStockDeliveryAttachmentDialog from "@/Components/Procurement/RemoveStockDeliveryAttachmentDialog.vue"
 import StockDeliveryTariffCodes from "@/Components/Procurement/StockDeliveryTariffCodes.vue"
 import StockDeliveryGoodsInChecklist from "@/Components/Procurement/StockDeliveryGoodsInChecklist.vue"
 import StockDeliveryPackingChecks from "@/Components/Procurement/StockDeliveryPackingChecks.vue"
@@ -310,6 +311,7 @@ const component = computed(() => {
 })
 
 const giveFeedbackOpen = ref(false)
+const fileToRemove = ref<{ name: string; removeRoute: routeType } | null>(null)
 
 const addItemsOpen = ref(false)
 
@@ -1668,6 +1670,7 @@ const confirmDeleteStockDelivery = (action: any) => {
 		:updateRoute="currentTab === 'attachments' ? attachmentRoutes.updateRoute : undefined"
 		:scopeOptions="currentTab === 'attachments' ? attachmentScopes : undefined"
 		:readonly="currentTab === 'attachments' ? !attachmentRoutes.canChange : undefined"
+		:removeWithReason="currentTab === 'attachments' ? true : undefined"
 		:options="currentTab === 'feedback' ? give_feedback : undefined"
 		:feedbackOptions="['items', 'pending_items', 'done_items'].includes(currentTab) ? give_feedback : undefined"
 		:storeRoute="currentTab === 'notes' && note_form?.can_write !== false ? note_store_route : undefined"
@@ -1678,6 +1681,7 @@ const confirmDeleteStockDelivery = (action: any) => {
 		:removablePurchaseOrderIds="currentTab === 'purchase_orders' ? removablePurchaseOrderIds : undefined"
 		@removePurchaseOrder="(purchaseOrderId: number) => (purchaseOrderToRemoveId = purchaseOrderId)"
 		@giveFeedback="giveFeedbackOpen = true"
+		@removeFile="(file: { name: string; removeRoute: routeType }) => (fileToRemove = file)"
 	>
 		<template #button-empty-state-attachments>
 			<Button
@@ -1837,6 +1841,8 @@ const confirmDeleteStockDelivery = (action: any) => {
 	</Dialog>
 
 	<StockDeliveryFeedbackDialog v-if="give_feedback" v-model:visible="giveFeedbackOpen" :options="give_feedback" @saved="handleTabUpdate('feedback')" />
+
+	<RemoveStockDeliveryAttachmentDialog v-model:file="fileToRemove" />
 
 	<ConfirmDialog group="stock-delivery" :style="{ width: '28rem', maxWidth: 'calc(100vw - 2rem)' }">
 		<template #container="{ message, acceptCallback, rejectCallback }">

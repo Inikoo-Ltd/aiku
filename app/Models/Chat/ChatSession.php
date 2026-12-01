@@ -24,6 +24,7 @@ use App\Models\Catalogue\Shop;
 use App\Models\CRM\WebUser;
 use App\Models\Helpers\Language;
 use App\Models\Traits\HasHistory;
+use App\Models\Traits\WaitsForAiku;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -79,6 +80,7 @@ class ChatSession extends Model implements Auditable
     use HasFactory;
     use SoftDeletes;
     use HasHistory;
+    use WaitsForAiku;
 
     public function generateTags(): array
     {

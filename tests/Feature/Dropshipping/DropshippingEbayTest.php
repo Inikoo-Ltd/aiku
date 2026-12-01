@@ -42,6 +42,7 @@ use App\Actions\Dropshipping\Portfolio\StorePortfolio;
 use App\Actions\Dropshipping\WooCommerce\Product\UpdateInventoryInEbayPortfolio;
 use App\Actions\Maintenance\Dropshipping\SyncEbayChannelPoliciesFromEbay;
 use App\Actions\Retina\Dropshipping\Portfolio\UpdateAndUploadRetinaPortfolioToCurrentChannel;
+use App\Actions\Retina\Dropshipping\CustomerSalesChannel\FetchRetinaCustomerSalesChannelOrders;
 use App\Actions\Retina\Dropshipping\CustomerSalesChannel\UpdateRetinaEbayCustomerSalesChannel;
 use App\Actions\Retina\Ebay\PublishRetinaEbayPortfolio;
 use App\Actions\Retina\Ebay\StoreRetinaNewProductToCurrentEbay;
@@ -453,6 +454,42 @@ test('an eBay order whose listing is not in the portfolio is skipped', function 
 
     expect(Order::where('platform_order_id', $ebayOrder['orderId'])->exists())->toBeFalse()
         ->and($ebayUser->customer->clients()->count())->toBe(0);
+});
+
+test('fetch orders names the open eBay orders with no linked product, and keeps nothing of them', function () {
+    $ebayUser = ebayChannel($this);
+    listedEbayPortfolio($this, $ebayUser);
+    $channel = $ebayUser->customerSalesChannel;
+
+    $unlinked  = ebayOrder(['orderId' => '15-00001-00001', 'lineItems' => [['legacyItemId' => '777777777777', 'sku' => 'not-ours']]]);
+    $cancelled = ebayOrder(['orderId' => '15-00001-00002', 'cancelStatus' => ['cancelState' => 'CANCELED'], 'lineItems' => [['legacyItemId' => '777777777777', 'sku' => 'not-ours']]]);
+    $fetch     = function (array $ebayOrders) use ($channel) {
+        fakeEbay($this, ['/sell/fulfillment/v1/order' => ['orders' => $ebayOrders, 'total' => count($ebayOrders)]]);
+        Cache::forget('retina_fetch_orders_'.$channel->id);
+
+        return FetchRetinaCustomerSalesChannelOrders::make()->handle($channel);
+    };
+
+    $notification = $fetch([$unlinked, $cancelled]);
+
+    expect($notification['status'])->toBe('warning')
+        ->and($notification['title'])->toBe('No new orders')
+        ->and($notification['description'])->toBe('eBay order 15-00001-00001 was not imported: the listing that sold is not linked to a product in My Products.')
+        ->and($channel->orders()->count())->toBe(0)
+        ->and($ebayUser->debugWebhooks()->count())->toBe(0);
+
+    $linked       = ebayOrder();
+    $notification = $fetch([$unlinked, $linked]);
+
+    expect($notification['status'])->toBe('warning')
+        ->and($notification['description'])->toBe('1 new order was imported. eBay order 15-00001-00001 was not imported: the listing that sold is not linked to a product in My Products.')
+        ->and($channel->orders()->pluck('platform_order_id')->all())->toBe([$linked['orderId']])
+        ->and($ebayUser->debugWebhooks()->count())->toBe(1);
+
+    $notification = $fetch([$linked, $cancelled]);
+
+    expect($notification['status'])->toBe('success')
+        ->and($notification['description'])->toStartWith('Everything on ');
 });
 
 test('an eBay order on a listing the merchant relisted is imported by its sku', function () {
@@ -944,6 +981,23 @@ test('uploading a product creates the inventory item, the offer and publishes it
 
     sentEbayRequest('POST', '/sell/inventory/v1/offer/offer-new/publish');
 });
+
+test('uploading sends the metre marketing dimensions as a package in centimetres, with half a centimetre for a missing side', function (array $dimensions, array $package) {
+    $ebayUser  = ebayChannel($this);
+    $portfolio = StorePortfolio::make()->action($ebayUser->customerSalesChannel, $this->product, []);
+    $this->product->updateQuietly(['marketing_dimensions' => $dimensions]);
+
+    fakeEbay($this, ebayCatalogueRoutes() + ['/sell/inventory/v1/offer' => ebayOfferRoutes()]);
+
+    $portfolio = StoreEbayProduct::run($ebayUser, $portfolio->refresh())->refresh();
+
+    $inventoryItem = sentEbayRequest('PUT', '/sell/inventory/v1/inventory_item/'.$portfolio->sku)->data();
+    expect($inventoryItem['packageWeightAndSize']['dimensions'])->toEqual($package + ['unit' => 'CENTIMETER']);
+})->with([
+    'shown in millimetres' => [['l' => 0.2, 'w' => 0.29, 'h' => 0.023, 'type' => 'rectangular', 'units' => 'mm'], ['length' => 20, 'width' => 29, 'height' => 2.3]],
+    'zero and absent side' => [['l' => 0.3, 'h' => 0, 'type' => 'sheet', 'units' => 'cm'], ['length' => 30, 'width' => 0.5, 'height' => 0.5]],
+    'no dimensions'        => [[], ['length' => 0.5, 'width' => 0.5, 'height' => 0.5]],
+]);
 
 test('uploading as draft stores the offer id without publishing', function () {
     $ebayUser = ebayChannel($this);

@@ -283,6 +283,10 @@ class UpdateShop extends OrgAction
             data_set($modelData, 'settings.channel_languages', (bool) Arr::pull($modelData, 'channel_languages'));
         }
 
+        if (Arr::has($modelData, 'document_languages')) {
+            data_set($modelData, 'settings.document_languages', (bool) Arr::pull($modelData, 'document_languages'));
+        }
+
         if (Arr::has($modelData, 'chat_enabled')) {
             data_set($modelData, 'settings.chat.enabled', (bool) Arr::pull($modelData, 'chat_enabled'));
         }
@@ -1366,6 +1370,7 @@ class UpdateShop extends OrgAction
             'extra_languages'                                         => ['sometimes', 'array', 'nullable'],
             'enabled_languages'                                       => ['sometimes', 'array', 'nullable'],
             'channel_languages'                                       => ['sometimes', 'boolean'],
+            'document_languages'                                      => ['sometimes', 'boolean'],
             'enabled_languages.*'                                     => ['integer', Rule::exists('languages', 'id')->where('status', true)],
             'preview_languages'                                       => ['sometimes', 'array', 'nullable'],
             'preview_languages.*'                                     => ['integer', Rule::exists('languages', 'id')->where('status', true)],

@@ -116,6 +116,7 @@ class ShowStockDelivery extends OrgAction
     private bool $canEditPayments = false;
     private bool $canUpdateCosting = false;
     private bool $canUndoCosting = false;
+    private bool $canReplaceCostEstimates = false;
     private bool $canBookIn = false;
     private bool $canUnreceive = false;
     private bool $viewedByAgent = false;
@@ -150,6 +151,7 @@ class ShowStockDelivery extends OrgAction
         $this->canEditPayments  = !$isAgent && ($this->canEdit || $request->user()->authTo("accounting.{$this->organisation->id}.edit"));
         $this->canUpdateCosting = !$isAgent && $this->stockDelivery->canUpdateCosting($request->user());
         $this->canUndoCosting   = !$isAgent && $this->stockDelivery->canUndoCosting($request->user());
+        $this->canReplaceCostEstimates = !$isAgent && $this->stockDelivery->canReplaceCostEstimates($request->user());
         $this->canBookIn        = $this->authToBookIn($request, 'incoming.%d.edit');
         $this->canUnreceive     = $this->authToBookIn($request, 'supervisor-incoming.%d');
 
@@ -431,19 +433,21 @@ class ShowStockDelivery extends OrgAction
 
     private function getUpdateCostingActions(StockDelivery $stockDelivery): array
     {
-        if ($stockDelivery->isCostingReopenable() && ($this->canUpdateCosting || $this->canUndoCosting)) {
+        if ($stockDelivery->isCostingReopenable() && ($this->canUpdateCosting || $this->canUndoCosting || $this->canReplaceCostEstimates)) {
             return [
                 [
                     'label'   => __('Update costing'),
-                    'tooltip' => $this->canUpdateCosting
-                        ? __('Correct the costs of this delivery, it changes the value of the stock put away')
-                        : __('You finished this costing less than 2 working days ago: you can reopen it to correct a mistake'),
+                    'tooltip' => match (true) {
+                        $this->canUpdateCosting        => __('Correct the costs of this delivery, it changes the value of the stock put away'),
+                        $this->canReplaceCostEstimates => __('This costing has an estimate: reopen it to enter the real invoice'),
+                        default                        => __('You finished this costing less than 2 working days ago: you can reopen it to correct a mistake'),
+                    },
                     'type'    => 'button',
                     'style'   => 'secondary',
                     'icon'    => 'fal fa-edit',
                     'key'     => 'reopen_stock_delivery_costing',
                     'assignable_users' => $this->canUpdateCosting
-                        ? ReopenStockDeliveryCosting::assignableUsers($stockDelivery)
+                        ? ReopenStockDeliveryCosting::assignableUsers($stockDelivery->organisation)
                             ->map(fn (User $user) => ['id' => $user->id, 'name' => $user->contact_name ?: $user->username])
                             ->values()->all()
                         : [],
@@ -1485,7 +1489,15 @@ class ShowStockDelivery extends OrgAction
             'invoice_overdue'        => (bool) ($row?->is_waiting_for_invoice && $row->invoice_expected_at?->isBefore(today())),
             'waiting_label'          => $row?->waitingLabel(),
             'attachments'           => collect($row?->attachments)->concat($files)->unique('id')
-                ->map(fn (Media $media) => ['name' => $media->name ?: $media->file_name, 'ulid' => $media->ulid])->values()->all(),
+                ->map(fn (Media $media) => [
+                    'name'        => $media->name ?: $media->file_name,
+                    'ulid'        => $media->ulid,
+                    'removeRoute' => match (true) {
+                        (bool) $row?->attachments->contains('id', $media->id) => ['name' => 'grp.models.stock-delivery-cost.attachment.remove', 'parameters' => ['stockDeliveryCost' => $row->id, 'attachment' => $media->id], 'method' => 'delete'],
+                        $isInvoice && !Arr::get(json_decode((string) $media->pivot->data, true) ?? [], 'invoice_reading.applied_at') => ['name' => 'grp.models.stock-delivery.attachment.detach', 'parameters' => ['stockDelivery' => $media->pivot->model_id, 'attachment' => $media->id], 'method' => 'delete'],
+                        default => null,
+                    },
+                ])->values()->all(),
             'uploadRoute'           => $uploadRoute,
             'id'          => $row?->id,
             'type'        => $type->value,

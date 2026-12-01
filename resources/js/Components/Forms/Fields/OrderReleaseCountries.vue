@@ -21,9 +21,9 @@ const props = defineProps<{
 	}
 }>()
 
-type OrderRelease = { except_countries: boolean; countries: string[]; new_customers_only: boolean }
+type OrderRelease = { except_countries: boolean; countries: string[]; new_customers_only: boolean; exclude_dropshipping: boolean }
 
-const value = computed<OrderRelease>(() => props.form[props.fieldName] ?? { except_countries: false, countries: [], new_customers_only: true })
+const value = computed<OrderRelease>(() => props.form[props.fieldName] ?? { except_countries: false, countries: [], new_customers_only: true, exclude_dropshipping: false })
 
 const mode = computed({
 	get: () => (value.value.except_countries ? "except" : "only"),
@@ -59,6 +59,13 @@ const newCustomersOnly = computed({
 	},
 })
 
+const excludeDropshipping = computed({
+	get: () => !!value.value.exclude_dropshipping,
+	set: (excludeDropshipping: boolean) => {
+		props.form[props.fieldName] = { ...value.value, exclude_dropshipping: excludeDropshipping }
+	},
+})
+
 const countryNames = computed(() => {
 	const names = props.fieldData.options.filter((country) => value.value.countries?.includes(country.code)).map((country) => country.name)
 	if (names.length <= 10) {
@@ -71,6 +78,10 @@ const outcome = computed(() => {
 	if (!value.value.countries?.length) {
 		return ctrans("No order waits, every order goes to the warehouse.")
 	}
+	return excludeDropshipping.value ? `${countriesOutcome.value} ${ctrans("Dropshipping orders do not wait.")}` : countriesOutcome.value
+})
+
+const countriesOutcome = computed(() => {
 	const countries = { countries: countryNames.value }
 	if (newCustomersOnly.value) {
 		return value.value.except_countries
@@ -86,7 +97,7 @@ const isChanged = computed(() => {
 	const saved = props.fieldData.value
 	const savedCountries = [...(saved?.countries ?? [])].sort().join(",")
 	const newCountries = [...(value.value.countries ?? [])].sort().join(",")
-	return !!saved?.except_countries !== !!value.value.except_countries || (saved?.new_customers_only !== false) !== newCustomersOnly.value || savedCountries !== newCountries
+	return !!saved?.except_countries !== !!value.value.except_countries || (saved?.new_customers_only !== false) !== newCustomersOnly.value || !!saved?.exclude_dropshipping !== excludeDropshipping.value || savedCountries !== newCountries
 })
 
 /** The dialog covers the "After saving" box, so it says the outcome itself */
@@ -118,6 +129,11 @@ watchEffect(() => {
 		<label class="flex items-center gap-2 text-sm text-gray-700">
 			<ToggleSwitch v-model="newCustomersOnly" />
 			<span>{{ ctrans("Apply only for new customers") }}</span>
+		</label>
+
+		<label class="flex items-center gap-2 text-sm text-gray-700">
+			<ToggleSwitch v-model="excludeDropshipping" />
+			<span>{{ ctrans("Exclude dropshipping orders") }}</span>
 		</label>
 
 		<div class="rounded-md border border-gray-200 bg-gray-50 px-3 py-2 text-sm text-gray-700">

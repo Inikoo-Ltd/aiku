@@ -495,13 +495,70 @@ test('Verba reports count messages, reply time, calls and meetings in the period
         ->and($report['previous']['messages'])->toBe(1)
         ->and($report['series']['buckets'])->toHaveCount(7)
         ->and(last($report['series']['messages']))->toBe(4)
-        ->and(last($report['series']['calls']))->toBe(2);
+        ->and(last($report['series']['calls']))->toBe(2)
+        ->and($report['organisation_calls'])->toBe([]);
+
+    $workChat = fn (string $type) => StaffConversation::create(['group_id' => $this->dm->group_id, 'type' => 'group', 'context_type' => $type, 'context_id' => random_int(100000000, 999999999)]);
+    foreach (['StaffTask' => 2, 'DeliveryNote' => 1] as $type => $count) {
+        $chat = $workChat($type);
+        foreach (range(1, $count) as $ignored) {
+            \Illuminate\Support\Facades\DB::table('staff_messages')->insert(['staff_conversation_id' => $chat->id, 'user_id' => $this->outsider->id, 'body' => 'x', 'created_at' => $at('10:02:00'), 'updated_at' => $at('10:02:00')]);
+        }
+    }
+    $split = \App\Actions\Chat\Staff\UI\ShowStaffChatReports::make()->handle($this->user->group, 7, 'day', $at('18:00:00'));
+    expect($split['current'])->toMatchArray(['messages' => 4, 'people' => 2, 'reply_median_seconds' => 180, 'task_messages' => 2, 'record_messages' => 1])
+        ->and(last($split['series']['task_messages']))->toBe(2)
+        ->and(last($split['series']['record_people']))->toBe(1);
 
     Config::set('inertia.pages.paths', [resource_path('js/Pages/Grp')]);
     actingAs($this->user)->get(route('grp.chat.staff.reports', ['days' => 30]))
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page->component('Chat/StaffChatReports')->where('report.days', 30)->where('report.by', 'day')->has('people.data'));
     actingAs($this->callee)->get(route('grp.chat.staff.reports'))->assertForbidden();
+});
+
+test('calls by organisation show a group only with three callers from each side, and never leave one small group to be worked out', function () {
+    $otherOrganisation = \App\Actions\SysAdmin\Organisation\StoreOrganisation::make()->action($this->user->group, [
+        ...\App\Models\SysAdmin\Organisation::factory()->definition(),
+        'code' => 'call'.random_int(1000, 9999),
+        'type' => \App\Enums\SysAdmin\Organisation\OrganisationTypeEnum::SHOP,
+    ]);
+    $staff = fn ($organisation, int $count) => collect(range(1, $count))->map(function () use ($organisation) {
+        $user     = User::factory()->create(['group_id' => $this->user->group_id, 'language_id' => $this->user->language_id, 'status' => true]);
+        $employee = \App\Actions\HumanResources\Employee\StoreEmployee::make()->action($organisation, [...\App\Models\HumanResources\Employee::factory()->definition(), 'state' => \App\Enums\HumanResources\Employee\EmployeeStateEnum::WORKING, 'positions' => []]);
+        $employee->users()->attach($user->id, ['group_id' => $user->group_id, 'status' => true]);
+
+        return $user;
+    });
+    $at   = \Illuminate\Support\Carbon::parse('2033-05-10 11:00:00', 'UTC');
+    $call = function ($people) use ($at) {
+        $call = StaffCall::create(['group_id' => $this->dm->group_id, 'staff_conversation_id' => $this->dm->id, 'started_by_user_id' => $people[0]->id, 'started_at' => $at, 'answered_at' => $at, 'ended_at' => $at->copy()->addMinutes(5), 'outcome' => StaffCall::OUTCOME_ANSWERED]);
+        foreach ($people as $person) {
+            $call->users()->attach($person->id, ['joined_at' => $at, 'left_at' => $at->copy()->addMinutes(5), 'last_seen_at' => $at]);
+        }
+    };
+    $rows = fn () => \App\Actions\Chat\Staff\UI\ShowStaffChatReports::make()->handle($this->user->group, 7, 'day', $at->copy()->addHour())['organisation_calls'];
+
+    $here  = $staff($this->organisation, 3);
+    $there = $staff($otherOrganisation, 3);
+    $both  = collect([$this->organisation->name, $otherOrganisation->name])->sort()->values()->all();
+
+    $call($here);
+    $call($here);
+    expect($rows())->toBe([['organisations' => [$this->organisation->name], 'calls' => 2, 'minutes' => 10]]);
+
+    $call([$there[0], $there[1]]);
+    expect($rows())->toBe([]);
+
+    $call([$here[0], $there[0]]);
+    expect($rows())->toBe([
+        ['organisations' => [$this->organisation->name], 'calls' => 2, 'minutes' => 10],
+        ['organisations' => null, 'calls' => 2, 'minutes' => 10],
+    ]);
+
+    $call([...$here, ...$there]);
+    $call([$there[2], $this->outsider]);
+    expect(collect($rows())->firstWhere('organisations', $both))->toBe(['organisations' => $both, 'calls' => 2, 'minutes' => 10]);
 });
 
 function meetingGuest(\App\Models\Chat\StaffMeeting $meeting, string $name = 'Ana from the supplier'): array

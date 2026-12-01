@@ -449,6 +449,7 @@ class IndexAgentLedger extends OrgAction
                     'money_request_lock'     => in_array($entry->id, $askedForIds, true)
                         ? __('A money request asks the client for this line: it can not be removed, nor its type, order or container changed, until that request is cancelled or rejected.')
                         : null,
+                    'remove_needs_reason'    => DeleteAgentPayment::needsReason($entry),
                     'delete_route'           => DeleteAgentPayment::canDelete($entry, $user, in_array($entry->id, $askedForIds, true))
                         ? ['name' => 'grp.models.agent_payment.delete', 'parameters' => ['agentPayment' => $entry->id]]
                         : null,
