@@ -2276,6 +2276,21 @@ test('dropship documents follow the customer language only when the shop switche
     expect($customer->fresh()->documentsLocale())->toBe($shopLocale);
 
     $this->shop = UpdateShop::make()->action($this->shop, ['enabled_languages' => [$language->id]]);
+    expect($customer->fresh()->documentsLocale())->toBe($shopLocale);
+
+    $website = $this->shop->fresh()->website;
+    $website->update(['status' => true]);
+    \App\Actions\Web\Website\UI\DetectWebsiteFromDomain::partialMock()->shouldReceive('parseDomain')->andReturn($website->domain);
+    $profileUrl = 'http://'.$website->domain.'/app/models/profile';
+    $this->actingAs($webUser->fresh(), 'retina')->patchJson($profileUrl, ['language_id' => $language->id])
+        ->assertOk()->assertJsonPath('document_language_offer.code', $locale);
+    expect($customer->fresh()->documentsLocale())->toBe($shopLocale);
+
+    $this->actingAs($webUser->fresh(), 'retina')->patchJson($profileUrl, ['document_language' => 'xx'])->assertUnprocessable();
+    $this->actingAs($webUser->fresh(), 'retina')->patchJson($profileUrl, ['document_language' => $locale])->assertOk();
+    $this->actingAs($webUser->fresh(), 'retina')->patchJson($profileUrl, ['language_id' => $language->id])
+        ->assertOk()->assertJsonPath('document_language_offer', null);
+
     [$invoice, $line] = $issueInvoice();
 
     expect($customer->fresh()->documentsLocale())->toBe($locale)

@@ -2,6 +2,11 @@
 import { ref } from "vue"
 import axios from "axios"
 import Select from "primevue/select"
+import Dialog from "primevue/dialog"
+import Checkbox from "primevue/checkbox"
+import Button from "@/Components/Elements/Buttons/Button.vue"
+import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
+import { faCheck } from "@fal"
 import { ctrans } from "@/Composables/useTrans"
 
 interface WebsiteLanguage {
@@ -31,6 +36,11 @@ const selectedCode = ref(props.currentCode)
 const isSaving = ref(false)
 const errorMessage = ref<string | null>(null)
 
+const documentLanguageOffer = ref<{ code: string; name: string } | null>(null)
+const alsoDocuments = ref(false)
+const documentsError = ref<string | null>(null)
+let continueToLanguage: (() => void) | null = null
+
 const goToLanguageInUrl = (code: string) => {
     const url = new URL(window.location.href)
     if (code === props.shopLanguageCode) {
@@ -54,8 +64,10 @@ const onChange = async (code: string) => {
     }
 
     isSaving.value = true
+    let offer = null
     try {
-        await axios.patch(props.saveToProfileUrl, { language_id: language.id })
+        const response = await axios.patch(props.saveToProfileUrl, { language_id: language.id })
+        offer = response.data?.document_language_offer ?? null
     } catch {
         if (!props.keepInUrl) {
             isSaving.value = false
@@ -65,11 +77,40 @@ const onChange = async (code: string) => {
         }
     }
 
-    if (props.keepInUrl) {
-        goToLanguageInUrl(code)
-    } else {
-        window.location.reload()
+    const goOn = () => (props.keepInUrl ? goToLanguageInUrl(code) : window.location.reload())
+
+    if (offer) {
+        alsoDocuments.value = false
+        documentsError.value = null
+        continueToLanguage = goOn
+        documentLanguageOffer.value = offer
+        return
     }
+
+    goOn()
+}
+
+const isSavingDocuments = ref(false)
+
+const closeDocumentsDialog = async () => {
+    if (isSavingDocuments.value) {
+        return
+    }
+    if (alsoDocuments.value && documentLanguageOffer.value && props.saveToProfileUrl) {
+        isSavingDocuments.value = true
+        try {
+            await axios.patch(props.saveToProfileUrl, { document_language: documentLanguageOffer.value.code })
+        } catch {
+            alsoDocuments.value = false
+            documentsError.value = ctrans("Your invoices language could not be changed. Try again, or change it later in your profile.")
+            return
+        } finally {
+            isSavingDocuments.value = false
+        }
+    }
+
+    documentLanguageOffer.value = null
+    continueToLanguage?.()
 }
 </script>
 
@@ -101,6 +142,34 @@ const onChange = async (code: string) => {
             </template>
         </Select>
         <div v-if="errorMessage" class="text-red-500 text-xs mt-1">{{ errorMessage }}</div>
+
+        <Dialog
+            :visible="!!documentLanguageOffer"
+            modal
+            :closable="false"
+            :header="ctrans('Invoices and documents')"
+            :style="{ width: '26rem', maxWidth: 'calc(100vw - 2rem)' }"
+            :draggable="false"
+        >
+            <div class="space-y-3 text-sm text-gray-700">
+                <p>{{ ctrans("Your invoices and documents stay in their current language unless you choose otherwise.") }}</p>
+                <label class="flex cursor-pointer items-center gap-2">
+                    <Checkbox v-model="alsoDocuments" binary inputId="also-documents-language" />
+                    <span>{{ ctrans("Also issue my invoices and documents in :language", { language: documentLanguageOffer?.name ?? "" }) }}</span>
+                </label>
+                <p class="text-xs text-gray-500">{{ ctrans("You can change this any time in your profile.") }}</p>
+                <div v-if="documentsError" class="text-red-500 text-xs">{{ documentsError }}</div>
+            </div>
+            <template #footer>
+                <div class="flex w-full gap-2">
+                    <Button type="primary" full :label="ctrans('Continue')" :loading="isSavingDocuments" @click="closeDocumentsDialog">
+                        <template #icon>
+                            <FontAwesomeIcon :icon="faCheck" fixed-width aria-hidden="true" />
+                        </template>
+                    </Button>
+                </div>
+            </template>
+        </Dialog>
     </div>
 </template>
 

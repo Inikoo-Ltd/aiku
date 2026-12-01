@@ -13,6 +13,7 @@ use App\Actions\Retina\UI\Dashboard\ShowRetinaDashboard;
 use App\Actions\RetinaAction;
 use App\Http\Resources\Helpers\AddressFormFieldsResource;
 use App\Models\CRM\WebUser;
+use App\Models\Helpers\Language;
 use Illuminate\Support\Arr;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -121,6 +122,40 @@ class ShowRetinaProfile extends RetinaAction
         }
 
 
+
+        $shop      = $customer->shop;
+        $languages = Language::whereIn('id', $shop->languageIdsFor($customer))->orderBy('name')->get(['id', 'code', 'name', 'native_name']);
+
+        if ($languages->count() > 1) {
+            $languageFields = [
+                'language_id' => [
+                    'type'        => 'select',
+                    'label'       => __('Website and emails language'),
+                    'information' => __('The language of the website, your account and the emails we send you.'),
+                    'required'    => true,
+                    'value'       => $webUser->language_id,
+                    'revisit_after_save' => true,
+                    'options'     => $languages->map(fn (Language $language) => ['label' => $language->native_name ?: $language->name, 'value' => $language->id])->values()->all(),
+                ],
+            ];
+
+            if ($shop->issuesDocumentsInCustomerLanguage()) {
+                $languageFields['document_language'] = [
+                    'type'        => 'select',
+                    'label'       => __('Invoices and documents language'),
+                    'information' => __('The language of your invoices, pro formas, top-up receipts and packing lists.'),
+                    'required'    => true,
+                    'value'       => $customer->documentsLocale(),
+                    'options'     => $languages->map(fn (Language $language) => ['label' => $language->native_name ?: $language->name, 'value' => $language->code])->values()->all(),
+                ];
+            }
+
+            $sections['languages'] = [
+                'label'  => __('Languages'),
+                'icon'   => 'fal fa-language',
+                'fields' => $languageFields,
+            ];
+        }
 
         $currentSection = "properties";
         if ($request->has("section") && Arr::has($sections, $request->input("section"))) {
