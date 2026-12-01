@@ -1145,7 +1145,17 @@ const confirmDeleteStockDelivery = (action: any) => {
 		</template>
 
 		<template #button-delete-stock-delivery="{ action }">
+			<span v-if="action.disabled_reason" v-tooltip="action.disabled_reason" class="inline-flex cursor-not-allowed items-center gap-2">
+				<Button
+					:style="action.style"
+					:label="action.label"
+					:icon="action.icon"
+					disabled
+					class="pointer-events-none"
+				/>
+			</span>
 			<Button
+				v-else
 				:style="action.style"
 				:label="action.label"
 				:icon="action.icon"
@@ -1682,21 +1692,12 @@ const confirmDeleteStockDelivery = (action: any) => {
 		@removePurchaseOrder="(purchaseOrderId: number) => (purchaseOrderToRemoveId = purchaseOrderId)"
 		@giveFeedback="giveFeedbackOpen = true"
 		@removeFile="(file: { name: string; removeRoute: routeType }) => (fileToRemove = file)"
-	>
-		<template #button-empty-state-attachments>
-			<Button
-				v-if="currentTab === 'attachments' && attachmentRoutes.canChange"
-				type="tertiary"
-				class="mt-4"
-				:label="ctrans('Upload files')"
-				@click="() => (isModalUploadOpen = true)"
-			>
-				<template #icon>
-					<FontAwesomeIcon icon="fal fa-upload" class="text-green-600" fixed-width aria-hidden="true" />
-				</template>
-			</Button>
-		</template>
-	</component>
+	/>
+
+	<div v-if="currentTab === 'attachments' && attachmentRoutes.canChange" class="flex justify-center px-4 py-6">
+		<Button type="secondary" :label="ctrans('Upload files')" @click="() => (isModalUploadOpen = true)" icon="fal fa-upload">
+		</Button>
+	</div>
 
 	<UploadAttachment
 		v-model="isModalUploadOpen"

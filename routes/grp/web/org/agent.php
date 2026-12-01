@@ -107,6 +107,7 @@ use App\Actions\Procurement\OrgAgent\UI\ShowAgentSales;
 use App\Actions\Procurement\OrgAgent\UI\ShowOrgAgent;
 use App\Actions\Procurement\OrgAgent\UI\ShowAgentOrderPipeline;
 use App\Actions\Procurement\OrgSupplier\UI\IndexOrgAgentSuppliers;
+use App\Actions\SupplyChain\AgentInvoice\DeleteAgentInvoice;
 use App\Actions\SupplyChain\AgentInvoice\PdfAgentInvoice;
 use App\Actions\SupplyChain\AgentInvoice\StoreAgentInvoice;
 use App\Actions\SupplyChain\AgentInvoice\UI\IndexAgentInvoices;
@@ -280,4 +281,5 @@ Route::prefix('agents/{orgAgent}')->as('org_agents.show')->group(function () {
 Route::post('containers/{stockDelivery}/invoice', StoreAgentInvoice::class)->name('agent_invoices.store');
 Route::prefix('agent-invoices/{agentInvoice}')->as('agent_invoices.')->group(function () {
     Route::get('pdf', PdfAgentInvoice::class)->name('pdf');
+    Route::delete('', DeleteAgentInvoice::class)->name('delete');
 });

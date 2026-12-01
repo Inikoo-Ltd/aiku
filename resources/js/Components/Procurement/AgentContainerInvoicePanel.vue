@@ -4,6 +4,7 @@ import { Link, router, usePage } from "@inertiajs/vue3"
 import { useConfirm } from "primevue/useconfirm"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import PaymentDialog, { PaymentPayload } from "@/Components/Procurement/PaymentDialog.vue"
+import ModalAcceptResponsibility from "@/Components/Procurement/ModalAcceptResponsibility.vue"
 import AgentContainerChargeDialog, { ChargeForm } from "@/Components/Procurement/AgentContainerChargeDialog.vue"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { library } from "@fortawesome/fontawesome-svg-core"
@@ -65,6 +66,7 @@ const props = defineProps<{
 		is_open: boolean
 		store_route: routeType
 		ledger_route: routeType | null
+		delete_invoice: { route: routeType; disabled_reason: string | null } | null
 		charge_form: ChargeForm | null
 	}
 	currencyCode: string
@@ -146,6 +148,8 @@ const confirmRemakeInvoice = () =>
 		accept: makeInvoice,
 	})
 
+const isDeleteInvoiceOpen = ref(false)
+
 const deposits = computed(() => props.data.invoice?.advance_payments.filter(payment => payment.type === "deposit") ?? [])
 
 </script>
@@ -164,8 +168,26 @@ const deposits = computed(() => props.data.invoice?.advance_payments.filter(paym
 					{{ ctrans("Download PDF") }}
 				</a>
 				<Button v-if="data.is_open" type="tertiary" size="xs" icon="fal fa-sync-alt" :label="ctrans('Recalculate from the container')" :loading="invoiceLoading" @click="confirmRemakeInvoice" />
+				<template v-if="data.delete_invoice">
+					<span v-if="data.delete_invoice.disabled_reason" v-tooltip="data.delete_invoice.disabled_reason" class="inline-flex cursor-not-allowed">
+						<Button type="delete" size="xs" icon="fal fa-trash-alt" :label="ctrans('Delete invoice')" disabled class="pointer-events-none" />
+					</span>
+					<Button v-else type="delete" size="xs" icon="fal fa-trash-alt" :label="ctrans('Delete invoice')" @click="isDeleteInvoiceOpen = true" />
+				</template>
 			</div>
 		</div>
+
+		<ModalAcceptResponsibility
+			v-if="data.invoice && data.delete_invoice"
+			v-model:visible="isDeleteInvoiceOpen"
+			:header="ctrans('Delete invoice')"
+			:route="data.delete_invoice.route"
+			:submitLabel="ctrans('Yes, delete invoice')"
+			:warnings="[
+				ctrans('This deletes the invoice :reference and the agent fee worked out from it. Its number is not used again.', { reference: data.invoice.reference }),
+				ctrans('Other charges of this container stay in your ledger.'),
+			]"
+		/>
 
 		<div v-if="errorMessage" class="border-b border-red-200 bg-red-50 px-4 py-2 text-sm text-red-700">{{ errorMessage }}</div>
 
