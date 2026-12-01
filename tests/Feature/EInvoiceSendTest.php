@@ -591,6 +591,33 @@ test('the PDF says it was also sent as an e-invoice only when it is sent, or in 
     expect($scope->goesAsEInvoice($this->invoice->fresh()))->toBeTrue();
 });
 
+test('the PDF does not say it was also sent as an e-invoice while its latest attempt failed, and does again once it is sent again', function (string $problem) {
+    $scope = new IsInvoiceInEInvoiceScope();
+    $this->invoice->update(['address_id' => $this->customer->address_id, 'tax_number' => 'SK2021344160', 'tax_number_valid' => true]);
+    $settings = $this->organisation->settings ?? [];
+    $this->organisation->update(['settings' => array_merge($settings, ['e_invoicing' => ['countries' => [$this->invoice->fresh()->address->country_code]]])]);
+
+    softipFake(['/api/v1/document/send' => Http::response(['transactionId' => '9501', 'status' => 'NEW', 'checksum' => 'abc'])]);
+    $failed = SendEInvoice::make()->handle($this->invoice->fresh());
+    expect($scope->goesAsEInvoice($this->invoice->fresh()))->toBeTrue();
+
+    $failed->update(['status' => $problem, 'final_at' => now()]);
+    expect($scope->goesAsEInvoice($this->invoice->fresh()))->toBeFalse();
+    if ($problem === 'FAILED') {
+        expect(\App\Actions\Accounting\EInvoice\EnsureInvoiceNotSentAsEInvoice::isSent($this->invoice->fresh()))->toBeTrue();
+    }
+
+    softipFake(['/api/v1/document/send' => Http::response(['transactionId' => '9502', 'status' => 'NEW', 'checksum' => 'def'])]);
+    $again = SendEInvoice::make()->handle($this->invoice->fresh());
+    expect($again->id)->not->toBe($failed->id)
+        ->and($scope->goesAsEInvoice($this->invoice->fresh()))->toBeTrue();
+
+    $again->update(['status' => InvoiceEInvoiceTransmission::DELIVERED, 'final_at' => now()]);
+    expect($scope->goesAsEInvoice($this->invoice->fresh()))->toBeTrue();
+
+    $this->organisation->update(['settings' => array_merge($settings, ['e_invoicing' => ['countries' => []]])]);
+})->with(InvoiceEInvoiceTransmission::PROBLEM_STATUSES);
+
 test('nothing is e-invoiced before the organisation\'s start date, and from that day it is', function () {
     $scope = new IsInvoiceInEInvoiceScope();
     $this->invoice->update(['address_id' => $this->customer->address_id, 'tax_number' => 'SK2021344160', 'tax_number_valid' => true, 'date' => '2026-11-30 12:00:00']);

@@ -77,10 +77,15 @@ class IsInvoiceInEInvoiceScope
     }
 
     /**
-     * Already sent, or in scope and addressable on Peppol, so it will be sent right after it is finalised.
+     * Already sent, or in scope and addressable on Peppol, so it will be sent right after it is finalised. Not while its
+     * latest attempt failed or was refused: the customer does not have the e-invoice. Nothing is sent after a delivery.
      */
     public function goesAsEInvoice(Invoice $invoice): bool
     {
+        if ($invoice->eInvoiceTransmissions()->latest('id')->first()?->isProblem()) {
+            return false;
+        }
+
         return EnsureInvoiceNotSentAsEInvoice::isSent($invoice)
             || ($this->handle($invoice) && BuildUblInvoice::buyerParticipantId($invoice) !== null);
     }
