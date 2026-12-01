@@ -1460,20 +1460,30 @@ it('adds up what the Claude runs used per day, job and account, and never takes 
     $read('raul@ · Team', 15, 10);
     $spent('raul@ · Team', 7, 8, ['kind' => 'chat']);
     $read('raul@ · Team', 22, 5);
+    $read('raul@ · Team', 21, 4);
+    $read('raul@ · Team', 2, 3);
     $read('raul@ · Team', 40, 1, $resets->copy()->addWeek());
     $spent('raul@ · Team', 90, 5, ['started_at' => now()->subHours(5)->subMinutes(12), 'finished_at' => now()->subHours(5)->subMinutes(5), 'kind' => 'manual']);
     $read('dev@', 10, 20);
     $spent('dev@', 5, 19);
     $read('dev@', 14, 10);
+
+    $read('reset@', 60, 20);
+    $read('reset@', 3, 19);
+    $spent('reset@', 900, 10);
+    $read('reset@', 4, 5);
+    $read('reset@', 66, 1);
     $spent('louis@', 5, 1, ['finished_at' => null, 'last_activity_at' => now()->subHour()]);
 
-    expect(App\Actions\Chat\ClaudeRoutine\EstimateClaudeSubscriptionPoint::run($group))->toEqual(['raul@ · Team' => 2.0]);
+    expect(App\Actions\Chat\ClaudeRoutine\EstimateClaudeSubscriptionPoint::run($group))->toEqual(['raul@ · Team' => 2.0, 'reset@' => 900 / 65]);
 
     $this->actingAs($admin)->get(route('grp.ai.claude.accounts.show', ['account' => 'raul@ · Team']))
         ->assertInertia(fn (Inertia\Testing\AssertableInertia $page) => $page
             ->component('Ai/ClaudeRuns', false)
             ->where('overview.group_by', 'job')
-            ->has('overview.readings', 5)
+            ->where('navigation.previous.route.parameters.account', 'dev@')
+            ->where('navigation.next.route.parameters.account', 'reset@')
+            ->where('overview.readings', fn ($readings) => collect($readings)->pluck('percent')->map(fn ($percent) => $percent === null ? null : (int) $percent)->all() === [10, 13, 15, 22, 21, null, 2, null, 40])
             ->has('overview.usage.percent_used')
             ->where('overview.stats.rows', fn ($rows) => collect($rows)->sum('subscription_percent') == 60.5 && collect($rows)->sum('seconds') === 1800 && collect($rows)->pluck('account')->unique()->all() === ['raul@ · Team'])
             ->missing('runs'));
@@ -1489,12 +1499,13 @@ it('adds up what the Claude runs used per day, job and account, and never takes 
 
     $this->actingAs($admin)->get(route('grp.ai.claude.jobs.show', ['job' => 'normal', 'tab' => 'runs']))
         ->assertInertia(fn (Inertia\Testing\AssertableInertia $page) => $page
-            ->has('runs.data', 4)
+            ->has('runs.data', 5)
             ->where('runs.data.0.account', 'louis@')
             ->where('runs.data.0.state', 'stopped')
             ->where('runs.data.0.share_percent', null));
-    $this->actingAs($admin)->get(route('grp.ai.claude.jobs.show', ['job' => 'normal']))->assertInertia(fn (Inertia\Testing\AssertableInertia $page) => $page->where('overview.usage', null)->where('overview.group_by', 'account'));
-    $this->actingAs($admin)->get(route('grp.ai.claude.jobs.show', ['job' => 'normal', 'tab' => 'runs', 'runs_sort' => '-seconds']))->assertInertia(fn (Inertia\Testing\AssertableInertia $page) => $page->where('runs.data.0.seconds', 600)->where('runs.data.3.seconds', null));
+    $this->actingAs($admin)->get(route('grp.ai.claude.jobs.show', ['job' => 'normal']))->assertInertia(fn (Inertia\Testing\AssertableInertia $page) => $page->where('overview.usage', null)->where('overview.group_by', 'account')->where('navigation.previous', null)->where('navigation.next.label', 'Fast chat')->where('navigation.next.route.parameters.job', 'chat_fast'));
+    $this->actingAs($admin)->get(route('grp.ai.claude.accounts.show', ['account' => 'louis@']))->assertInertia(fn (Inertia\Testing\AssertableInertia $page) => $page->where('navigation.previous', null)->where('navigation.next', null));
+    $this->actingAs($admin)->get(route('grp.ai.claude.jobs.show', ['job' => 'normal', 'tab' => 'runs', 'runs_sort' => '-seconds']))->assertInertia(fn (Inertia\Testing\AssertableInertia $page) => $page->where('runs.data.0.seconds', 600)->where('runs.data.4.seconds', null));
     $this->actingAs($admin)->get(route('grp.ai.claude.jobs.show', ['job' => 'nothing']))->assertNotFound();
     $this->actingAs($admin)->get(route('grp.ai.claude.accounts.show', ['account' => 'nobody@']))->assertNotFound();
     $this->actingAs(App\Actions\SysAdmin\Guest\StoreGuest::make()->action($group, array_merge(App\Models\SysAdmin\Guest::factory()->definition(), ['positions' => []]))->getUser())

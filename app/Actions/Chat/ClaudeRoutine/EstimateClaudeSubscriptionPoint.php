@@ -77,11 +77,22 @@ class EstimateClaudeSubscriptionPoint
             ->get(['account', 'percent_used', 'resets_at', 'sampled_at'])
             ->groupBy('account')
             ->map(fn (Collection $samples, string $account) => $samples
-                ->groupBy(fn (object $sample) => Carbon::parse($sample->resets_at)->startOfHour()->timestamp)
+                ->values()
+                ->chunkWhile(fn (object $sample, int $index, Collection $chunk) => !self::isReset($chunk->last(), $sample))
                 ->map(fn (Collection $week) => $this->bestOfWeek($week->values(), $runs[$account]))
                 ->max())
             ->filter()
             ->all();
+    }
+
+    /**
+     * Claude also resets a week early at times (dev@, 22 Nov 2026: 100% to 0% with the same
+     * resets_at), so a drop counts too, unless it is small enough to be an older reading.
+     */
+    public static function isReset(object $before, object $after): bool
+    {
+        return !Carbon::parse($before->resets_at)->startOfHour()->eq(Carbon::parse($after->resets_at)->startOfHour())
+            || $before->percent_used - $after->percent_used > self::MARGIN;
     }
 
     /**
