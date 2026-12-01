@@ -330,8 +330,12 @@ async function saveQuantity(item: QuantityItem, quantity: number): Promise<boole
 		const savedQuantity = Number(response.data?.quantity ?? quantity)
 		const previousQuantity = Number(withSavedQuantity(item).quantity)
 		linesTotal.value += (savedQuantity - previousQuantity) * Number(item.price_per_sko ?? 0)
+		const shownQuantity = typedSkos.value[item.id] ?? quantity
 		savedQuantities.value[item.id] = savedQuantity
 		delete typedSkos.value[item.id]
+		if (savedQuantity !== Number(shownQuantity)) {
+			quantityInputResets.value[item.id] = (quantityInputResets.value[item.id] ?? 0) + 1
+		}
 
 		return true
 	} catch (error: any) {
