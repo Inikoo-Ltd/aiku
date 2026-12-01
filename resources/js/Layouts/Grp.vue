@@ -434,6 +434,7 @@ const safeTheme = computed(() => {
 
     <Dialog
         v-model:visible="isModalNeedToRefresh"
+        data-refresh-prompt
         modal
         :closable="false"
         :closeOnEscape="false"
