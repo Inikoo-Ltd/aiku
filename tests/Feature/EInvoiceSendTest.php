@@ -1316,3 +1316,69 @@ test('a Spanish customer\'s NIF is checked, taken from its NIF-IVA when it gave 
         $this->organisation->update(['settings' => $originalSettings]);
     }
 });
+
+test('e-invoice problems go only to the people chosen in the organisation settings, and to every accounts editor when none of them can get it', function () {
+    $chosen = \App\Actions\SysAdmin\Guest\StoreGuest::make()->action(
+        $this->organisation->group,
+        array_merge(Guest::factory()->definition(), ['positions' => []])
+    )->getUser();
+    $update = fn (?array $userIds) => \App\Actions\SysAdmin\Organisation\UpdateOrganisation::make()->action($this->organisation->fresh(), ['e_invoice_alert_user_ids' => $userIds]);
+    $alert  = function (string $reason) {
+        Notification::fake();
+        SendEInvoice::make()->alert($this->transmission->fresh(), $reason);
+    };
+
+    expect(fn () => $update([$chosen->id]))->toThrow(Illuminate\Validation\ValidationException::class);
+
+    setPermissionsTeamId($this->organisation->group_id);
+    $chosen->givePermissionTo("accounting.{$this->organisation->id}.edit");
+    $update([$this->accountsUser->id, $chosen->id]);
+    $update([$chosen->id]);
+    expect(Illuminate\Support\Arr::get($this->organisation->fresh()->settings, 'e_invoicing.alert_user_ids'))->toBe([$chosen->id]);
+
+    softipFake(['/api/v1/document/send' => Http::response(['errors' => [['message' => 'refused']]], 400)]);
+    $this->transmission = SendEInvoice::make()->handle($this->invoice->fresh());
+    Notification::assertSentToTimes($chosen, EInvoiceProblemNotification::class, 1);
+    Notification::assertNotSentTo($this->accountsUser, EInvoiceProblemNotification::class);
+
+    $chosen->update(['status' => false]);
+    $alert('STUCK');
+    Notification::assertSentToTimes($this->accountsUser, EInvoiceProblemNotification::class, 1);
+    Notification::assertNotSentTo($chosen, EInvoiceProblemNotification::class);
+
+    $chosen->update(['status' => true]);
+    $chosen->revokePermissionTo("accounting.{$this->organisation->id}.edit");
+    $alert('UNSENT');
+    Notification::assertSentToTimes($this->accountsUser, EInvoiceProblemNotification::class, 1);
+    Notification::assertNotSentTo($chosen, EInvoiceProblemNotification::class);
+
+    setPermissionsTeamId($this->organisation->group_id);
+    $chosen->givePermissionTo("accounting.{$this->organisation->id}.edit");
+    $alert('RESTORED');
+    Notification::assertSentToTimes($chosen, EInvoiceProblemNotification::class, 1);
+    Notification::assertNotSentTo($this->accountsUser, EInvoiceProblemNotification::class);
+
+    $update([]);
+    expect(Illuminate\Support\Arr::get($this->organisation->fresh()->settings, 'e_invoicing.alert_user_ids'))->toBeEmpty();
+    $alert('CLEARED');
+    Notification::assertSentToTimes($this->accountsUser, EInvoiceProblemNotification::class, 1);
+    Notification::assertSentToTimes($chosen, EInvoiceProblemNotification::class, 1);
+});
+
+test('the organisation settings page offers only accounts editors for the e-invoice problem alerts', function () {
+    $admin = createAdminGuest($this->organisation->group)->getUser();
+    \App\Actions\SysAdmin\Organisation\UpdateOrganisation::make()->action($this->organisation->fresh(), ['e_invoice_alert_user_ids' => [$this->accountsUser->id]]);
+
+    $this->withoutVite()->actingAs($admin)
+        ->get(route('grp.org.settings.edit', [$this->organisation->slug]))
+        ->assertInertia(fn (\Inertia\Testing\AssertableInertia $page) => $page
+            ->component('EditModel', false)
+            ->where('formData.blueprint', function ($blueprint) {
+                $field = collect($blueprint)->pluck('fields')->map(fn ($fields) => $fields['e_invoice_alert_user_ids'] ?? null)->filter()->first();
+
+                return collect($field['value'])->all() === [$this->accountsUser->id]
+                    && collect($field['options'])->pluck('id')->contains($this->accountsUser->id);
+            }));
+
+    \App\Actions\SysAdmin\Organisation\UpdateOrganisation::make()->action($this->organisation->fresh(), ['e_invoice_alert_user_ids' => []]);
+});
