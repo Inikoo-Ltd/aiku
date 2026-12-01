@@ -26648,5 +26648,13 @@
     "Completed on :date": "Finalizat la :date",
     "Cancelled on :date": "Anulat la :date",
     "Sub-project of": "Subproiect al",
-    "Shipped by": "Expediat de"
+    "Shipped by": "Expediat de",
+    "Meeting chat": "Chatul întâlnirii",
+    "Meeting chat, :count new": "Chatul întâlnirii, noi: :count",
+    "Message everyone": "Mesaj pentru toți",
+    "People in the call": "Persoane în apel",
+    "Talking": "Vorbește",
+    "Joining…": "Se conectează…",
+    "Everyone in the call can read this, guests included. Messages are not saved: people who join later don't see earlier ones, and they are gone when you leave.": "Toți cei din apel pot citi mesajele, inclusiv vizitatorii. Mesajele nu se salvează: cine intră mai târziu nu le vede pe cele anterioare, iar când ieșiți, mesajele dispar.",
+    "You are sending messages too fast. Wait a moment and try again.": "Trimiteți mesaje prea repede. Așteptați puțin și încercați din nou."
 }

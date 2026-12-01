@@ -78,12 +78,12 @@ export const readMark = (payload: Uint8Array): MarkMessage | null => {
     return null
 }
 
-/** A per-person budget of points per second, so one sender cannot flood everyone's canvas. */
-export const markRateLimiter = () => {
+/** A per-person budget (points per second for marks), so one sender cannot flood everyone else. */
+export const markRateLimiter = (perSecond = POINTS_PER_SECOND, burst = perSecond) => {
     const buckets = new Map<string, { tokens: number; at: number }>()
     return (identity: string, points: number, now = performance.now()): boolean => {
-        const bucket = buckets.get(identity) ?? { tokens: POINTS_PER_SECOND, at: now }
-        bucket.tokens = Math.min(POINTS_PER_SECOND, bucket.tokens + ((now - bucket.at) / 1000) * POINTS_PER_SECOND)
+        const bucket = buckets.get(identity) ?? { tokens: burst, at: now }
+        bucket.tokens = Math.min(burst, bucket.tokens + ((now - bucket.at) / 1000) * perSecond)
         bucket.at = now
         buckets.set(identity, bucket)
         if (bucket.tokens < points) return false

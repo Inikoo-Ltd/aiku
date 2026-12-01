@@ -9,13 +9,15 @@ import { computed, onBeforeUnmount, onMounted, reactive, ref, shallowRef, watch 
 import { ctrans } from "@/Composables/useTrans"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { library } from "@fortawesome/fontawesome-svg-core"
-import { faMicrophone, faMicrophoneSlash, faVideo, faVideoSlash, faDesktop, faCog, faPhoneSlash, faExpand, faCompress, faExclamationTriangle, faVolumeUp, faSignal, faTachometerAltSlow, faLink, faLock, faLockOpen, faCheck, faTimes, faUserMinus, faPencil, faEraser, faBan, faWindowMaximize, faChevronDown, faChevronUp, faSync } from "@fal"
+import { faMicrophone, faMicrophoneSlash, faVideo, faVideoSlash, faDesktop, faCog, faPhoneSlash, faExpand, faCompress, faExclamationTriangle, faVolumeUp, faSignal, faTachometerAltSlow, faLink, faLock, faLockOpen, faCheck, faTimes, faUserMinus, faPencil, faEraser, faBan, faWindowMaximize, faChevronDown, faChevronUp, faUsers, faCommentAlt, faSync } from "@fal"
 import Popover from "primevue/popover"
 import Select from "primevue/select"
 import LoadingIcon from "@/Components/Utils/LoadingIcon.vue"
 import StaffCallTrack from "@/Components/Messaging/Call/StaffCallTrack.vue"
 import StaffCallMarksCanvas from "@/Components/Messaging/Call/StaffCallMarksCanvas.vue"
 import { MarkBoard, MARKS_TOPIC, PAGE_MARKS_CHANNEL, encodeMark, markRateLimiter, pointsIn, readMark, type MarkMessage, type PageMarkEvent, type SharedSurface } from "@/Components/Messaging/Call/staffCallMarks"
+import StaffCallChat from "@/Components/Messaging/Call/StaffCallChat.vue"
+import { CHAT_RECEIVE_LIMIT, CHAT_SEND_LIMIT, CHAT_TOPIC, MAX_CHAT_MESSAGES, cleanChatText, encodeChat, readChat, type CallChatMessage } from "@/Components/Messaging/Call/staffCallChat"
 import SegmentedToggle from "@/Components/Utils/SegmentedToggle.vue"
 import Image from "@/Common/Components/Image.vue"
 import { callPartner, useIsCallPhone } from "@/Composables/useCallPhone"
@@ -24,7 +26,7 @@ import { rememberDataMode, rememberedDataMode, staffCallQuality, staffCallQualit
 import { BEAT_MS, HELP_SIGHT_TOPIC, HelpSight, encodeBeat, helpCall, readBeat, type HelpCall } from "@/Components/Messaging/Help/helpSight"
 import type { LocalTrack, LocalVideoTrack, Participant, Room, Track } from "livekit-client"
 
-library.add(faMicrophone, faMicrophoneSlash, faVideo, faVideoSlash, faDesktop, faCog, faPhoneSlash, faExpand, faCompress, faExclamationTriangle, faVolumeUp, faSignal, faTachometerAltSlow, faLink, faLock, faLockOpen, faCheck, faTimes, faUserMinus, faPencil, faEraser, faBan, faWindowMaximize, faChevronDown, faChevronUp, faSync)
+library.add(faMicrophone, faMicrophoneSlash, faVideo, faVideoSlash, faDesktop, faCog, faPhoneSlash, faExpand, faCompress, faExclamationTriangle, faVolumeUp, faSignal, faTachometerAltSlow, faLink, faLock, faLockOpen, faCheck, faTimes, faUserMinus, faPencil, faEraser, faBan, faWindowMaximize, faChevronDown, faChevronUp, faUsers, faCommentAlt, faSync)
 
 const props = defineProps<{
     join: StaffCallJoin
@@ -388,6 +390,77 @@ const tiles = computed(() => {
     }))
 })
 
+const speakerNames = computed(() => tiles.value.filter((tile) => tile.isSpeaking).map((tile) => tile.name).join(", "))
+const isSharerSpeaking = computed(() => tiles.value.some((tile) => tile.isSpeaking && tile.key === sharedScreen.value?.identity))
+
+const sidePanel = ref<"people" | "chat" | null>(null)
+const toggleSidePanel = (panel: "people" | "chat") => {
+    sidePanel.value = sidePanel.value === panel ? null : panel
+    phoneSheet.value = null
+}
+
+const hasChat = computed(() => !isDirect.value)
+const chatMessages = ref<CallChatMessage[]>([])
+const chatDraft = ref("")
+const chatError = ref<string | null>(null)
+const chatSending = ref(false)
+const chatUnread = ref(0)
+const allowSentChat = markRateLimiter(CHAT_SEND_LIMIT.perSecond, CHAT_SEND_LIMIT.burst)
+const allowReceivedChat = markRateLimiter(CHAT_RECEIVE_LIMIT.perSecond, CHAT_RECEIVE_LIMIT.burst)
+const isChatInView = computed(() => hasChat.value && sidePanel.value === "chat" && !(isPhone.value && (isMinimised.value || phoneSheet.value)))
+let lastChatId = 0
+
+watch(isChatInView, (isInView) => {
+    if (isInView) chatUnread.value = 0
+})
+watch(chatDraft, () => (chatError.value = null))
+watch(hasChat, (has) => {
+    if (!has && sidePanel.value === "chat") sidePanel.value = null
+})
+
+const addChatMessage = (participant: Participant, text: string) => {
+    chatMessages.value = [...chatMessages.value, {
+        id: ++lastChatId,
+        name: participant.name || ctrans("Guest"),
+        isMine: participant.isLocal,
+        isGuest: participant.identity.startsWith("guest-"),
+        text,
+        at: new Date(),
+    }].slice(-MAX_CHAT_MESSAGES)
+}
+
+const receiveChat = (payload: Uint8Array, participant?: Participant, topic?: string) => {
+    if (topic !== CHAT_TOPIC || !participant || !allowReceivedChat(participant.identity, 1)) return
+    const text = readChat(payload)
+    if (!text) return
+    addChatMessage(participant, text)
+    if (!isChatInView.value) chatUnread.value++
+}
+
+const sendChat = async () => {
+    const text = cleanChatText(chatDraft.value)
+    const me = room.value?.localParticipant
+    if (!text || !me || chatSending.value || connection.value !== "connected") return
+    if (!allowSentChat(me.identity, 1)) {
+        chatError.value = ctrans("You are sending messages too fast. Wait a moment and try again.")
+        return
+    }
+    chatSending.value = true
+    chatError.value = null
+    try {
+        await me.publishData(encodeChat(text), { reliable: true, topic: CHAT_TOPIC })
+        addChatMessage(me, text)
+        if (cleanChatText(chatDraft.value) === text) chatDraft.value = ""
+    } catch {
+        chatError.value = ctrans("The message was not sent. Try again.")
+    } finally {
+        chatSending.value = false
+    }
+}
+
+const guestOf = (identity: string) => (isGuest.value ? null : call.value.guests_in.find((guest) => `guest-${guest.ulid}` === identity) ?? null)
+const guestsConnecting = computed(() => (isGuest.value ? [] : call.value.guests_in.filter((guest) => !tiles.value.some((tile) => tile.key === `guest-${guest.ulid}`))))
+
 const phoneTileClass = (isLocal: boolean) => {
     if (sharedScreen.value) return "aspect-video"
     if (tiles.value.length === 1) return "absolute inset-0"
@@ -397,7 +470,7 @@ const phoneTileClass = (isLocal: boolean) => {
 const showsPartner = computed(() => isPhone.value && !sharedScreen.value && (connection.value === "connecting" || tiles.value.length < 2) && !tiles.value[0]?.camera)
 const tileGridClass = computed(() => {
     if (isPhone.value && !sharedScreen.value) return tiles.value.length < 3 ? "relative min-h-0 flex-1" : "grid min-h-0 flex-1 auto-rows-fr grid-cols-2 gap-2 overflow-y-auto landscape:grid-cols-3"
-    return ["grid gap-2", sharedScreen.value ? "shrink-0 grid-flow-col auto-cols-[7rem] overflow-x-auto" : tiles.value.length > 2 ? "grid-cols-2 md:grid-cols-3" : "grid-cols-2"]
+    return ["grid gap-2", sharedScreen.value ? "shrink-0 grid-flow-col auto-cols-[7rem] overflow-x-auto" : ["min-h-0 auto-rows-max content-start overflow-y-auto", tiles.value.length > 2 ? "grid-cols-2 md:grid-cols-3" : "grid-cols-2", isExpanded.value && tiles.value.length > 6 && "xl:grid-cols-4"]]
 })
 
 const CONNECTION_BARS: Record<string, { bars: number; colour: string; label: string }> = {
@@ -576,6 +649,7 @@ const connect = async () => {
         .on(RoomEvent.DataReceived, (payload, participant, _kind, topic) => {
             receiveMark(payload, participant, topic)
             receiveBeat(payload, participant, topic)
+            receiveChat(payload, participant, topic)
         })
         .on(RoomEvent.ParticipantDisconnected, () => {
             bump()
@@ -734,6 +808,14 @@ const controlClass = "flex h-10 w-10 shrink-0 max-md:h-12 max-md:w-12 items-cent
                 <LoadingIcon />
                 {{ ctrans("Reconnecting…") }}
             </span>
+            <button v-if="hasChat" type="button" v-tooltip="isPhone ? null : ctrans('Meeting chat')" :aria-label="chatUnread ? ctrans('Meeting chat, :count new', { count: String(chatUnread) }) : ctrans('Meeting chat')" :aria-expanded="sidePanel === 'chat'" class="flex h-7 min-w-7 shrink-0 items-center justify-center gap-1 rounded px-1.5 text-xs text-gray-300 hover:bg-white/10" :class="[sidePanel === 'chat' && 'bg-white/20', isPhone && 'min-w-[44px]']" @click="toggleSidePanel('chat')">
+                <FontAwesomeIcon icon="fal fa-comment-alt" fixed-width aria-hidden="true" />
+                <span v-if="chatUnread" class="min-w-4 rounded-full bg-red-600 px-1 text-center text-[10px] font-semibold leading-4 text-white">{{ chatUnread > 99 ? "99+" : chatUnread }}</span>
+            </button>
+            <button type="button" v-tooltip="isPhone ? null : ctrans('People in the call')" :aria-label="ctrans('People in the call')" :aria-expanded="sidePanel === 'people'" class="flex h-7 min-w-7 shrink-0 items-center justify-center gap-1 rounded px-1.5 text-xs text-gray-300 hover:bg-white/10" :class="[sidePanel === 'people' && 'bg-white/20', isPhone && 'min-w-[44px]']" @click="toggleSidePanel('people')">
+                <FontAwesomeIcon icon="fal fa-users" fixed-width aria-hidden="true" />
+                {{ tiles.length }}
+            </button>
             <button v-if="!isPhone" type="button" v-tooltip="isPhone ? null : (isExpanded ? ctrans('Smaller') : ctrans('Bigger'))" :aria-label="isExpanded ? ctrans('Smaller') : ctrans('Bigger')" class="flex h-7 w-7 items-center justify-center rounded text-gray-300 hover:bg-white/10" @click="isExpanded = !isExpanded">
                 <FontAwesomeIcon :icon="isExpanded ? 'fal fa-compress' : 'fal fa-expand'" fixed-width aria-hidden="true" />
             </button>
@@ -748,7 +830,7 @@ const controlClass = "flex h-10 w-10 shrink-0 max-md:h-12 max-md:w-12 items-cent
             <button v-if="!isGuest && call.can_record" type="button" class="font-semibold underline" :disabled="recordingBusy" @click="setRecording(false)">{{ ctrans("Stop") }}</button>
         </div>
 
-        <div v-if="!isGuest" class="flex flex-col gap-1 border-b border-white/10 px-3 py-1.5 text-xs">
+        <div v-if="!isGuest" class="flex max-h-40 shrink-0 flex-col gap-1 overflow-y-auto border-b border-white/10 px-3 py-1.5 text-xs">
             <div class="flex items-center gap-2">
                 <button type="button" class="flex items-center gap-1.5 rounded px-1.5 py-1 text-gray-200 hover:bg-white/10" :disabled="linkState === 'copying'" @click="copyMeetingLink">
                     <FontAwesomeIcon :icon="linkState === 'copied' ? 'fal fa-check' : 'fal fa-link'" :class="linkState === 'copied' && 'text-green-400'" fixed-width aria-hidden="true" />
@@ -789,7 +871,7 @@ const controlClass = "flex h-10 w-10 shrink-0 max-md:h-12 max-md:w-12 items-cent
                     {{ call.meeting_locked ? ctrans("Locked") : ctrans("Lock") }}
                 </button>
             </div>
-            <div v-for="guest in call.guests_waiting" :key="guest.ulid" class="flex items-center gap-2 rounded bg-white/10 px-2 py-1.5" role="alert">
+            <div v-for="guest in call.guests_waiting" :key="guest.ulid" class="flex shrink-0 items-center gap-2 rounded bg-white/10 px-2 py-1.5" role="alert">
                 <span class="min-w-0 flex-1 truncate">{{ ctrans(":name wants to join", { name: guest.name }) }}</span>
                 <button type="button" class="flex items-center gap-1 rounded px-1.5 py-0.5 hover:bg-white/10" @click="store.decideGuest(call, guest.ulid, 'deny')">
                     <FontAwesomeIcon icon="fal fa-times" class="text-red-400" fixed-width aria-hidden="true" />
@@ -798,13 +880,6 @@ const controlClass = "flex h-10 w-10 shrink-0 max-md:h-12 max-md:w-12 items-cent
                 <button type="button" class="flex items-center gap-1 rounded px-1.5 py-0.5 hover:bg-white/10" @click="store.decideGuest(call, guest.ulid, 'admit')">
                     <FontAwesomeIcon icon="fal fa-check" class="text-green-400" fixed-width aria-hidden="true" />
                     {{ ctrans("Admit") }}
-                </button>
-            </div>
-            <div v-for="guest in call.guests_in" :key="guest.ulid" class="flex items-center gap-2 px-2 text-gray-300">
-                <span class="min-w-0 flex-1 truncate">{{ ctrans(":name (guest)", { name: guest.name }) }}</span>
-                <button type="button" class="flex items-center gap-1 rounded px-1.5 py-0.5 hover:bg-white/10" @click="store.decideGuest(call, guest.ulid, 'remove')">
-                    <FontAwesomeIcon icon="fal fa-user-minus" class="text-red-400" fixed-width aria-hidden="true" />
-                    {{ ctrans("Remove") }}
                 </button>
             </div>
         </div>
@@ -852,7 +927,40 @@ const controlClass = "flex h-10 w-10 shrink-0 max-md:h-12 max-md:w-12 items-cent
             </template>
         </div>
 
-        <div v-show="!(isPhone && phoneSheet)" class="relative flex min-h-0 flex-1 flex-col gap-2 p-2" :class="isPhone || isExpanded ? '' : 'max-h-[60vh]'">
+        <div v-show="!(isPhone && phoneSheet)" class="relative flex min-h-0 flex-1 flex-col gap-2 p-2" :class="[isPhone || isExpanded ? '' : 'max-h-[60vh]', sidePanel && !isPhone && (isExpanded ? 'pr-[19rem]' : 'min-h-80')]">
+            <aside v-if="sidePanel" class="absolute inset-y-0 right-0 z-20 flex flex-col gap-1 border-l border-white/10 bg-gray-800 p-2 text-sm" :class="isExpanded && !isPhone ? 'w-72' : 'w-full'" :aria-label="sidePanel === 'chat' ? ctrans('Meeting chat') : ctrans('People in the call')">
+                <div class="flex shrink-0 items-center gap-2 px-1">
+                    <span class="flex-1 text-xs font-semibold text-gray-300">
+                        <template v-if="sidePanel === 'chat'">{{ ctrans("Meeting chat") }}</template>
+                        <template v-else>{{ ctrans("People in the call") }} ({{ tiles.length }})</template>
+                    </span>
+                    <button type="button" class="flex h-7 w-7 items-center justify-center rounded text-gray-300 hover:bg-white/10" :class="isPhone && 'w-11'" :aria-label="ctrans('Close')" @click="sidePanel = null">
+                        <FontAwesomeIcon icon="fal fa-times" fixed-width aria-hidden="true" />
+                    </button>
+                </div>
+                <StaffCallChat v-if="sidePanel === 'chat'" v-model:draft="chatDraft" :messages="chatMessages" :error="chatError" :disabled="chatSending || connection !== 'connected'" @send="sendChat" />
+                <div v-else class="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto">
+                    <div v-for="tile in tiles" :key="tile.key" class="flex min-h-9 shrink-0 items-center gap-2 px-1">
+                        <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-gray-600 text-xs font-semibold" :class="tile.isSpeaking && 'ring-2 ring-green-400'">{{ tile.initial }}</span>
+                        <span class="min-w-0 flex-1 truncate">{{ tile.name }}</span>
+                        <span v-if="tile.isGuest" class="shrink-0 rounded bg-white/20 px-1 text-[10px] uppercase">{{ ctrans("Guest") }}</span>
+                        <FontAwesomeIcon v-if="tile.isMuted" icon="fal fa-microphone-slash" class="text-gray-400" fixed-width :aria-label="ctrans('Muted')" />
+                        <FontAwesomeIcon v-else-if="tile.isSpeaking" icon="fal fa-volume-up" class="text-green-400" fixed-width :aria-label="ctrans('Talking')" />
+                        <button v-if="guestOf(tile.key)" type="button" class="flex shrink-0 items-center gap-1 rounded px-1.5 py-0.5 text-xs hover:bg-white/10" @click="store.decideGuest(call, guestOf(tile.key)!.ulid, 'remove')">
+                            <FontAwesomeIcon icon="fal fa-user-minus" class="text-red-400" fixed-width aria-hidden="true" />
+                            {{ ctrans("Remove") }}
+                        </button>
+                    </div>
+                    <div v-for="guest in guestsConnecting" :key="guest.ulid" class="flex min-h-9 shrink-0 items-center gap-2 px-1 text-gray-300">
+                        <span class="min-w-0 flex-1 truncate">{{ ctrans(":name (guest)", { name: guest.name }) }}</span>
+                        <span class="shrink-0 text-xs text-gray-400">{{ ctrans("Joining…") }}</span>
+                        <button type="button" class="flex shrink-0 items-center gap-1 rounded px-1.5 py-0.5 text-xs hover:bg-white/10" @click="store.decideGuest(call, guest.ulid, 'remove')">
+                            <FontAwesomeIcon icon="fal fa-user-minus" class="text-red-400" fixed-width aria-hidden="true" />
+                            {{ ctrans("Remove") }}
+                        </button>
+                    </div>
+                </div>
+            </aside>
             <div v-if="showsPartner" class="pointer-events-none absolute inset-0 z-[5] flex flex-col items-center justify-center gap-3 bg-gray-900 px-6 text-center landscape:gap-1">
                 <span class="flex h-28 w-28 items-center justify-center overflow-hidden rounded-full bg-gray-700 text-4xl font-semibold landscape:h-16 landscape:w-16 landscape:text-2xl">
                     <Image v-if="partner?.avatar" :src="partner.avatar" :alt="callTitle" image-cover />
@@ -884,6 +992,11 @@ const controlClass = "flex h-10 w-10 shrink-0 max-md:h-12 max-md:w-12 items-cent
                         @stroke-point="strokePoint"
                         @stroke-end="strokeEnd" />
                     <span class="pointer-events-none absolute left-2 top-2 rounded bg-black/60 px-1.5 py-0.5 text-xs">{{ sharedScreen.isMine ? ctrans("Your screen") : ctrans(":name's screen", { name: sharedScreen.name }) }}</span>
+                    <span v-if="isSharerSpeaking" class="pointer-events-none absolute inset-0 rounded ring-4 ring-inset ring-green-400" aria-hidden="true" />
+                    <span v-if="speakerNames" class="pointer-events-none absolute bottom-2 left-2 flex max-w-[90%] items-center gap-1 rounded bg-black/60 px-1.5 py-0.5 text-xs">
+                        <FontAwesomeIcon icon="fal fa-volume-up" class="shrink-0 text-green-400" fixed-width :aria-label="ctrans('Talking')" />
+                        <span class="truncate">{{ speakerNames }}</span>
+                    </span>
                     <div class="absolute right-2 top-2 flex gap-1" @click.stop>
                         <button
                             type="button"
@@ -924,12 +1037,13 @@ const controlClass = "flex h-10 w-10 shrink-0 max-md:h-12 max-md:w-12 items-cent
                     <div
                         v-for="tile in tiles"
                         :key="tile.key"
-                        class="overflow-hidden rounded bg-gray-800 ring-2 transition duration-150"
-                        :class="[isPhone ? phoneTileClass(tile.isLocal) : 'aspect-video', isPhone && !sharedScreen && tiles.length < 3 ? '' : 'relative', tile.isSpeaking ? 'ring-[var(--app-accent)]' : 'ring-transparent']">
+                        class="overflow-hidden rounded bg-gray-800"
+                        :class="[isPhone ? phoneTileClass(tile.isLocal) : 'aspect-video', isPhone && !sharedScreen && tiles.length < 3 ? '' : 'relative']">
                         <div class="absolute inset-0 flex items-center justify-center">
                             <span class="flex items-center justify-center rounded-full bg-gray-600 font-semibold" :class="isPhone && !tile.isLocal && tiles.length === 2 && !sharedScreen ? 'h-28 w-28 overflow-hidden text-4xl' : 'h-10 w-10 text-lg'"><Image v-if="isPhone && !tile.isLocal && tiles.length === 2 && partner?.avatar" :src="partner.avatar" :alt="tile.name" image-cover /><template v-else>{{ tile.initial }}</template></span>
                         </div>
                         <StaffCallTrack v-if="tile.camera" :track="tile.camera" :mirror="tile.isLocal && facing === 'user'" class="absolute inset-0" />
+                        <span class="pointer-events-none absolute inset-0 rounded ring-4 ring-inset transition duration-150" :class="tile.isSpeaking ? 'ring-green-400' : 'ring-transparent'" aria-hidden="true" />
                         <span v-if="tile.signal" v-tooltip="isPhone ? null : tile.signal.label" class="absolute top-1 flex h-3 items-end gap-px rounded bg-black/50 px-1 py-0.5" :class="isPhone && !tile.isLocal ? 'left-1' : 'right-1'" :aria-label="tile.signal.label">
                             <span v-for="bar in 3" :key="bar" class="w-0.5 rounded-sm" :class="[bar <= tile.signal.bars ? tile.signal.colour : 'bg-white/30', bar === 1 ? 'h-1' : bar === 2 ? 'h-1.5' : 'h-2']" />
                         </span>
@@ -953,7 +1067,7 @@ const controlClass = "flex h-10 w-10 shrink-0 max-md:h-12 max-md:w-12 items-cent
             </button>
         </div>
 
-        <div class="flex items-center justify-center gap-2 border-t border-white/10 px-3 py-2" :class="isPhone && 'shrink-0 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-3'">
+        <div class="flex shrink-0 items-center justify-center gap-2 border-t border-white/10 px-3 py-2" :class="isPhone && 'pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-3'">
             <button type="button" :class="controlClass" :disabled="connection !== 'connected'" :aria-pressed="local.microphone" :aria-label="ctrans('Microphone')" v-tooltip="isPhone ? null : (local.microphone ? ctrans('Mute') : ctrans('Unmute'))" @click="toggleMicrophone">
                 <FontAwesomeIcon :icon="local.microphone ? 'fal fa-microphone' : 'fal fa-microphone-slash'" fixed-width aria-hidden="true" />
             </button>

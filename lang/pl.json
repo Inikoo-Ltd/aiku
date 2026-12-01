@@ -26706,5 +26706,13 @@
     "Completed on :date": "Zakończono :date",
     "Cancelled on :date": "Anulowano :date",
     "Sub-project of": "Podprojekt projektu",
-    "Shipped by": "Wysyła"
+    "Shipped by": "Wysyła",
+    "Meeting chat": "Czat spotkania",
+    "Meeting chat, :count new": "Czat spotkania, nowe: :count",
+    "Message everyone": "Wiadomość do wszystkich",
+    "People in the call": "Osoby w rozmowie",
+    "Talking": "Mówi",
+    "Joining…": "Dołączanie…",
+    "Everyone in the call can read this, guests included. Messages are not saved: people who join later don't see earlier ones, and they are gone when you leave.": "Wiadomości mogą przeczytać wszyscy uczestnicy rozmowy, także goście. Wiadomości nie są zapisywane: osoby, które dołączą później, nie widzą wcześniejszych, a po Twoim wyjściu wiadomości znikają.",
+    "You are sending messages too fast. Wait a moment and try again.": "Wysyłasz wiadomości zbyt szybko. Poczekaj chwilę i spróbuj ponownie."
 }

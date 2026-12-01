@@ -27706,5 +27706,13 @@
     "Customer orders + own-production orders from our companies": "Objednávky zákazníkov + objednávky vlastnej výroby od našich spoločností",
     "Customer orders + all orders from our companies": "Objednávky zákazníkov + všetky objednávky od našich spoločností",
     "Follows the sales setting on the dashboard": "Riadi sa nastavením predaja na prehľade",
-    "Follows the sales setting on the dashboard. Orders are listed with their full amount, the dashboard only counts their own-production products.": "Riadi sa nastavením predaja na prehľade. Objednávky sú uvedené v plnej sume, prehľad započítava len ich produkty vlastnej výroby."
+    "Follows the sales setting on the dashboard. Orders are listed with their full amount, the dashboard only counts their own-production products.": "Riadi sa nastavením predaja na prehľade. Objednávky sú uvedené v plnej sume, prehľad započítava len ich produkty vlastnej výroby.",
+    "Meeting chat": "Chat stretnutia",
+    "Meeting chat, :count new": "Chat stretnutia, nové: :count",
+    "Message everyone": "Správa pre všetkých",
+    "People in the call": "Ľudia v hovore",
+    "Talking": "Hovorí",
+    "Joining…": "Pripája sa…",
+    "Everyone in the call can read this, guests included. Messages are not saved: people who join later don't see earlier ones, and they are gone when you leave.": "Správy si môžu prečítať všetci v hovore vrátane hostí. Správy sa neukladajú: kto sa pripojí neskôr, staršie správy nevidí, a keď odídete, správy zmiznú.",
+    "You are sending messages too fast. Wait a moment and try again.": "Správy posielate príliš rýchlo. Chvíľu počkajte a skúste to znova."
 }

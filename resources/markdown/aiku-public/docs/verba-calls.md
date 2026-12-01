@@ -1,7 +1,7 @@
 ---
 title: Calls in Verba
 summary: Voice, video and screen calls with colleagues - the quick call button, answering, the call controls, meeting links for groups and guests, the Calls tab with missed calls, and recording for a transcript and summary.
-date: 2026-11-27
+date: 2026-12-01
 tags: chat, messaging, verba, calls
 category: help-desk
 help_routes: grp.chat.staff.calls
@@ -39,6 +39,13 @@ The call opens in a small window at the bottom right. **Bigger** / **Smaller** c
 - Settings (**Microphone, camera and speaker**): pick your devices, and under data use choose **Auto**, **Low data** or **Audio only**.
 - **Hang up** (or **Leave** in a meeting).
 
+At the top of the call:
+
+- **People in the call** shows how many people are in the call. Click it for the full list, guests included, with who is muted and who is talking.
+- **Meeting chat** opens a chat for everyone in the call, guests included. It is in every call except a direct one, where you already have your chat. A red number shows new messages. **Enter** sends and **Shift+Enter** starts a new line. This chat is separate from your Verbs: nothing is saved, people who join later do not see earlier messages, and they are gone when you leave. They are not part of the recording transcript.
+
+A green outline marks whoever is talking. When someone shares their screen, the name of the person talking shows at the bottom left of it. If there are more people than fit, scroll the pictures.
+
 The bars on each picture show the connection: excellent, good, weak or lost.
 
 <h2 id="meetings">Meeting links: groups and guests</h2>
@@ -48,7 +55,7 @@ A call with more than one colleague, or with someone outside the company, uses a
 - **Before the call:** **Verba → V·Home → New meeting link**. The link is copied for you; paste it wherever you invite people. It works until it has not been used for 30 days, or until the person who made it ends it with **End this meeting link for good** on the link's page.
 - **During a call:** **Copy meeting link** gives a link for this call only. In a direct call, wait until it is answered.
 
-Colleagues who open the link and are logged in go straight in (**Join** or **Join with camera**). A guest types **Your name** and presses **Ask to join**. Someone in the meeting sees that they want to join and presses **Admit** or **Deny**. **Lock** stops anyone new from knocking; **Remove** takes a guest out.
+Colleagues who open the link and are logged in go straight in (**Join** or **Join with camera**). A guest types **Your name** and presses **Ask to join**. Someone in the meeting sees that they want to join and presses **Admit** or **Deny**. **Lock** stops anyone new from knocking; to take a guest out, open **People in the call** and press **Remove** next to their name.
 
 <h2 id="calls-tab">The Calls tab</h2>
 
@@ -69,6 +76,8 @@ Afterwards the **Aiku assistant** sends you a Verb: **Summary of your call**, wi
 <li><b>Quick call:</b> phone button at the top right → name → green phone.</li>
 <li><b>Call from a chat:</b> <b>Verba → Verbs (DMs)</b> → open the chat → <b>Call</b> / <b>Video call</b> / <b>Call and share your screen</b>.</li>
 <li><b>Meeting link:</b> <b>Verba → V·Home → New meeting link</b>; in a call, <b>Copy meeting link</b>.</li>
+<li><b>Who is in the call, remove a guest:</b> in the call window → <b>People in the call</b>.</li>
+<li><b>Meeting chat:</b> in the call window → <b>Meeting chat</b>.</li>
 <li><b>Missed calls:</b> <b>Verba → Calls</b> → <b>Missed</b> → <b>Call back</b>.</li>
 <li><b>Record:</b> in the call window → <b>Record</b> → <b>Start recording</b>.</li>
 </ul>

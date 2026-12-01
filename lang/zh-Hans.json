@@ -26438,5 +26438,13 @@
     "Completed on :date": "完成于 :date",
     "Cancelled on :date": "取消于 :date",
     "Sub-project of": "所属项目",
-    "Shipped by": "发货方"
+    "Shipped by": "发货方",
+    "Meeting chat": "会议聊天",
+    "Meeting chat, :count new": "会议聊天，:count 条新消息",
+    "Message everyone": "给所有人发消息",
+    "People in the call": "通话中的人员",
+    "Talking": "正在说话",
+    "Joining…": "正在加入…",
+    "Everyone in the call can read this, guests included. Messages are not saved: people who join later don't see earlier ones, and they are gone when you leave.": "通话中的所有人（包括访客）都能看到这些消息。消息不会保存：后加入的人看不到之前的消息，您离开后消息也会消失。",
+    "You are sending messages too fast. Wait a moment and try again.": "您发送消息太快了。请稍等片刻再试。"
 }

@@ -27614,5 +27614,13 @@
     "Customer orders + own-production orders from our companies": "Pedidos de clientes + pedidos de producción propia de nuestras empresas",
     "Customer orders + all orders from our companies": "Pedidos de clientes + todos los pedidos de nuestras empresas",
     "Follows the sales setting on the dashboard": "Sigue el ajuste de ventas del panel",
-    "Follows the sales setting on the dashboard. Orders are listed with their full amount, the dashboard only counts their own-production products.": "Sigue el ajuste de ventas del panel. Los pedidos se muestran con su importe completo; el panel solo cuenta sus productos de producción propia."
+    "Follows the sales setting on the dashboard. Orders are listed with their full amount, the dashboard only counts their own-production products.": "Sigue el ajuste de ventas del panel. Los pedidos se muestran con su importe completo; el panel solo cuenta sus productos de producción propia.",
+    "Meeting chat": "Chat de la reunión",
+    "Meeting chat, :count new": "Chat de la reunión, nuevos: :count",
+    "Message everyone": "Mensaje para todos",
+    "People in the call": "Personas en la llamada",
+    "Talking": "Hablando",
+    "Joining…": "Entrando…",
+    "Everyone in the call can read this, guests included. Messages are not saved: people who join later don't see earlier ones, and they are gone when you leave.": "Todos los que están en la llamada pueden leer esto, incluidos los invitados. Los mensajes no se guardan: quien entra más tarde no ve los anteriores, y desaparecen cuando usted sale.",
+    "You are sending messages too fast. Wait a moment and try again.": "Está enviando mensajes demasiado rápido. Espere un momento e inténtelo de nuevo."
 }

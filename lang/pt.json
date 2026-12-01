@@ -26054,5 +26054,13 @@
     "Order :reference is on hold and will not be sent out": "A encomenda :reference está em espera e não será enviada",
     "Reminder: order :reference is still on hold, payment needed": "Lembrete: a encomenda :reference continua em espera, pagamento necessário",
     "Final reminder: order :reference will be cancelled if not paid": "Último lembrete: a encomenda :reference será cancelada se não for paga",
-    "Order :reference is on hold, payment needed": "A encomenda :reference está em espera, pagamento necessário"
+    "Order :reference is on hold, payment needed": "A encomenda :reference está em espera, pagamento necessário",
+    "Meeting chat": "Chat da reunião",
+    "Meeting chat, :count new": "Chat da reunião, novas: :count",
+    "Message everyone": "Mensagem para todos",
+    "People in the call": "Pessoas na chamada",
+    "Talking": "A falar",
+    "Joining…": "A entrar…",
+    "Everyone in the call can read this, guests included. Messages are not saved: people who join later don't see earlier ones, and they are gone when you leave.": "Todos os que estão na chamada podem ler isto, incluindo os convidados. As mensagens não são guardadas: quem entra mais tarde não vê as anteriores, e desaparecem quando sair.",
+    "You are sending messages too fast. Wait a moment and try again.": "Está a enviar mensagens demasiado depressa. Aguarde um momento e tente novamente."
 }
