@@ -61,3 +61,4 @@ Before planning or editing, find the row whose globs match the file's path and r
 | app/Actions/Web/WebBlock/** | .ai/rules/web-block.md |
 | app/Actions/Web/Webpage/** | .ai/rules/webpage.md |
 | app/Actions/Chat/Whatsapp/** | .ai/rules/whatsapp.md |
+| app/Actions/Dropshipping/Zentrada/** | .ai/rules/zentrada.md |
