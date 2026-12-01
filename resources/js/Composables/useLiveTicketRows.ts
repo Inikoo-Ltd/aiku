@@ -1,6 +1,7 @@
 import { onBeforeUnmount, onMounted } from "vue"
 import { router, usePage } from "@inertiajs/vue3"
 import axios from "axios"
+import { useLayoutStore } from "@/Stores/layout"
 
 type TicketRow = { id: number } & Record<string, unknown>
 
@@ -14,7 +15,7 @@ const rowsAt = (props: Record<string, unknown>, path: string): TicketRow[] => {
 
 export const useLiveTicketRows = (rowPaths: string[]) => {
     const page = usePage()
-    const groupId = (page.props.layout as any)?.group?.id
+    const groupId = (useLayoutStore() as any).group?.id
     const channelName = `grp.${groupId}.general`
     const pendingRefreshes = new Map<number, ReturnType<typeof setTimeout>>()
 

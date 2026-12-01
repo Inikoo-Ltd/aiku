@@ -2,6 +2,7 @@
 
 namespace App\Actions\Accounting\InvoiceCategory;
 
+use App\Enums\UI\Dashboard\PartnerSalesTypeEnum;
 use App\Actions\Helpers\Dashboard\CalculateTimeSeriesStats;
 use App\Enums\Accounting\InvoiceCategory\InvoiceCategoryStateEnum;
 use App\Enums\Accounting\InvoiceCategory\InvoiceCategoryTypeEnum;
@@ -20,7 +21,7 @@ class GetInvoiceCategoryTimeSeriesStats
     /**
      * @param array<int, array<string, float>> $backlog GetOrderBacklog values by invoice category id, so a category with only a backlog still gets its row
      */
-    public function handle(Group|Organisation $parent, $from_date = null, $to_date = null, bool $includePartners = false, array $backlog = []): array
+    public function handle(Group|Organisation $parent, $from_date = null, $to_date = null, PartnerSalesTypeEnum $partnerSales = PartnerSalesTypeEnum::EXTERNAL, array $backlog = []): array
     {
         $query = InvoiceCategory::query()
             ->select(['invoice_categories.id', 'invoice_categories.slug', 'invoice_categories.name', 'invoice_categories.state', 'invoice_categories.colour', 'invoice_categories.organisation_id', 'invoice_categories.group_id', 'invoice_categories.currency_id', 'invoice_categories.type', 'invoice_categories.settings'])
@@ -79,7 +80,7 @@ class GetInvoiceCategoryTimeSeriesStats
                     'invoices'                    => 'invoices',
                     'refunds'                     => 'refunds',
                     'customers_invoiced'          => 'customers_invoiced',
-                ], $includePartners),
+                ], $partnerSales),
                 'invoice_category_time_series_records',
                 'invoice_category_time_series_id',
                 $from_date,

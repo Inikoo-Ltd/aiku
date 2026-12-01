@@ -5,10 +5,11 @@
  */
 
 import { onMounted, onBeforeUnmount, ref } from "vue"
-import { usePage, router } from "@inertiajs/vue3"
+import { router } from "@inertiajs/vue3"
+import { useLayoutStore } from "@/Stores/layout"
 
 export const useLiveAiUsage = (only: string[]) => {
-    const groupId = (usePage().props.layout as any)?.group?.id
+    const groupId = (useLayoutStore() as any).group?.id
     const channelName = `grp.${groupId}.general`
     const lastUpdate = ref<Date | null>(null)
 

@@ -8,6 +8,7 @@
 
 namespace App\Actions\Ordering\Order\UI;
 
+use App\Enums\UI\Dashboard\PartnerSalesTypeEnum;
 use App\Actions\Accounting\InvoiceCategory\UI\ShowInvoiceCategory;
 use App\Actions\Accounting\InvoiceCategory\WithInvoiceCategorySubNavigation;
 use App\Actions\Ordering\Order\GetOrderBacklog;
@@ -38,7 +39,7 @@ class IndexOrdersBacklogInInvoiceCategory extends OrgAction
     use WithDashboardPartnersTypeSettings;
 
     private InvoiceCategory $invoiceCategory;
-    private bool $includePartners = false;
+    private PartnerSalesTypeEnum $partnerSales = PartnerSalesTypeEnum::EXTERNAL;
     private int $numberBacklogOrders = 0;
 
     public function authorize(ActionRequest $request): bool
@@ -50,7 +51,7 @@ class IndexOrdersBacklogInInvoiceCategory extends OrgAction
         ]);
     }
 
-    public function handle(InvoiceCategory $invoiceCategory, bool $includePartners = false, ?string $prefix = null): LengthAwarePaginator
+    public function handle(InvoiceCategory $invoiceCategory, PartnerSalesTypeEnum $partnerSales = PartnerSalesTypeEnum::EXTERNAL, ?string $prefix = null): LengthAwarePaginator
     {
         $globalSearch = AllowedFilter::callback('global', function ($query, $value) {
             $query->where(function ($query) use ($value) {
@@ -63,7 +64,7 @@ class IndexOrdersBacklogInInvoiceCategory extends OrgAction
             InertiaTable::updateQueryBuilderParameters($prefix);
         }
 
-        $backlogOrderIds           = GetOrderBacklog::make()->orderIdsInInvoiceCategory($invoiceCategory, $includePartners);
+        $backlogOrderIds           = GetOrderBacklog::make()->orderIdsInInvoiceCategory($invoiceCategory, $partnerSales);
         $this->numberBacklogOrders = count($backlogOrderIds);
 
         $query = QueryBuilder::for(Order::class);
@@ -168,8 +169,14 @@ class IndexOrdersBacklogInInvoiceCategory extends OrgAction
                         'title' => __('Orders submitted but not invoiced yet'),
                     ],
                     'afterTitle'    => [
-                        'label'   => $this->includePartners ? __('With partners') : __('Without partners'),
-                        'tooltip' => __('Follows the partners setting on the dashboard'),
+                        'label'   => match ($this->partnerSales) {
+                            PartnerSalesTypeEnum::EXTERNAL => __('Customer orders'),
+                            PartnerSalesTypeEnum::PRODUCTION => __('Customer orders + own-production orders from our companies'),
+                            PartnerSalesTypeEnum::ALL => __('Customer orders + all orders from our companies'),
+                        },
+                        'tooltip' => $this->partnerSales === PartnerSalesTypeEnum::PRODUCTION
+                            ? __('Follows the sales setting on the dashboard. Orders are listed with their full amount, the dashboard only counts their own-production products.')
+                            : __('Follows the sales setting on the dashboard'),
                     ],
                     'subNavigation' => $this->getInvoiceCategoryNavigation($this->invoiceCategory),
                 ],
@@ -186,10 +193,10 @@ class IndexOrdersBacklogInInvoiceCategory extends OrgAction
     public function asController(Organisation $organisation, InvoiceCategory $invoiceCategory, ActionRequest $request): LengthAwarePaginator
     {
         $this->invoiceCategory = $invoiceCategory;
-        $this->includePartners = $this->dashboardIncludesPartners($request->user()->settings ?? []);
+        $this->partnerSales = $this->dashboardPartnerSales($request->user()->settings ?? []);
         $this->initialisation($invoiceCategory->organisation, $request)->withTab([OrdersTabsEnum::ORDERS->value]);
 
-        return $this->handle($invoiceCategory, $this->includePartners, OrdersTabsEnum::ORDERS->value);
+        return $this->handle($invoiceCategory, $this->partnerSales, OrdersTabsEnum::ORDERS->value);
     }
 
     public function getBreadcrumbs(string $routeName, array $routeParameters): array

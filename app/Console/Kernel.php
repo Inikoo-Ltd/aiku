@@ -82,6 +82,7 @@ use App\Actions\Dropshipping\Shopify\Product\UpdateShopifyInventory;
 use App\Actions\Fulfilment\ConsolidateRecurringBills;
 use App\Actions\Fulfilment\FulfilmentCustomer\Hydrators\FulfilmentCustomersHydrateStatus;
 use App\Actions\Fulfilment\UpdateCurrentRecurringBillsTemporalAggregates;
+use App\Actions\Helpers\AI\WarmAiDashboardHighlights;
 use App\Actions\Helpers\Intervals\ResetDailyIntervals;
 use App\Actions\Helpers\Intervals\ResetMonthlyIntervals;
 use App\Actions\Helpers\Intervals\ResetQuarterlyIntervals;
@@ -429,6 +430,13 @@ class Kernel extends ConsoleKernel
             $this->logSchedule(
                 $schedule->job(WarmNightOwlTelemetry::makeJob())->everyMinute()->withoutOverlapping()->onOneServer(),
                 name: 'WarmNightOwlTelemetry',
+                type: 'job',
+                scheduledAt: now()->format('H:i')
+            );
+
+            $this->logSchedule(
+                $schedule->job(WarmAiDashboardHighlights::makeJob())->everyFiveMinutes()->withoutOverlapping()->onOneServer(),
+                name: 'WarmAiDashboardHighlights',
                 type: 'job',
                 scheduledAt: now()->format('H:i')
             );

@@ -27,12 +27,13 @@ const share = (cost: number) => total.value > 0 ? (cost / total.value) * 100 : 0
             <div class="text-sm font-semibold text-gray-800">{{ ctrans("Spend by model") }}</div>
             <div class="text-xs text-gray-500">{{ ctrans("This month") }} · {{ usd(total) }}</div>
         </div>
-        <div class="mt-4 flex h-3 gap-px overflow-hidden rounded-full bg-gray-100">
+        <div v-if="!models.length" class="mt-4 text-xs text-gray-500">{{ ctrans("No AI calls yet this month") }}</div>
+        <div v-if="models.length" class="mt-4 flex h-3 gap-px overflow-hidden rounded-full bg-gray-100">
             <div v-for="(model, index) in models" :key="model.model" class="h-full"
                 :style="{ width: share(model.cost) + '%', backgroundColor: colour(index) }"
                 :title="`${model.label}: ${usd(model.cost)}`" />
         </div>
-        <table class="mt-4 w-full text-xs">
+        <table v-if="models.length" class="mt-4 w-full text-xs">
             <thead class="text-gray-500">
                 <tr class="border-b border-gray-200">
                     <th class="pb-2 text-left font-medium">{{ ctrans("Model") }}</th>

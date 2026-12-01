@@ -10,9 +10,8 @@ import { capitalize } from "@/Composables/capitalize"
 import { ctrans } from "@/Composables/useTrans"
 import { usd } from "@/Composables/formatUsd"
 import PageHeading from "@/Components/Headings/PageHeading.vue"
-import Table from "@/Components/Table/Table.vue"
 import AiDailySpend from "@/Components/Ai/AiDailySpend.vue"
-import AiModelSpend from "@/Components/Ai/AiModelSpend.vue"
+import AiHighlights, { AuraHighlights, MerlinHighlights } from "@/Components/Ai/AiHighlights.vue"
 import AiLiveBadge from "@/Components/Ai/AiLiveBadge.vue"
 import ClaudeAccountUsage, { ClaudeUsage } from "@/Components/Ai/ClaudeAccountUsage.vue"
 import { useLiveAiUsage } from "@/Composables/useLiveAiUsage"
@@ -45,16 +44,13 @@ const props = defineProps<{
         low_credit_alert: number
         is_low: boolean
     } | null
-    features: {}
     totals: { today: number, week: number, month: number, year: number, calls_month: number, tokens_month: number }
     daily: { day: string, cost: number, calls: number }[]
-    models: { model: string, label: string, cost: number, calls: number, tokens: number }[]
-    csSuggestions?: { rate: number | null, decided: number, target: number }
+    aura: AuraHighlights | null
+    merlin: MerlinHighlights | null
 }>()
 
-const moneyColumns = ["today", "week", "month", "year"] as const
-
-const { lastUpdate, isLive } = useLiveAiUsage(["features", "totals", "queryBuilderProps", "daily", "models", "balance"])
+const { lastUpdate, isLive } = useLiveAiUsage(["totals", "daily", "balance", "aura", "merlin"])
 </script>
 
 <template>
@@ -76,16 +72,16 @@ const { lastUpdate, isLive } = useLiveAiUsage(["features", "totals", "queryBuild
         </div>
 
         <div class="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
-            <div class="relative overflow-hidden rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
+            <Link :href="route('grp.ai.spending')" class="relative overflow-hidden rounded-xl border border-gray-200 bg-white p-4 shadow-sm hover:bg-gray-50">
                 <div class="absolute inset-y-0 left-0 w-1" :style="{ backgroundColor: primaryColor }" />
                 <div class="text-xs text-gray-500">{{ ctrans("Spent today") }}</div>
                 <div class="mt-1 text-xl font-semibold tabular-nums text-gray-900">{{ usd(totals.today) }}</div>
-            </div>
-            <div class="relative overflow-hidden rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
+            </Link>
+            <Link :href="route('grp.ai.spending')" class="relative overflow-hidden rounded-xl border border-gray-200 bg-white p-4 shadow-sm hover:bg-gray-50">
                 <div class="absolute inset-y-0 left-0 w-1" :style="{ backgroundColor: primaryColor }" />
                 <div class="text-xs text-gray-500">{{ ctrans("Spent this month") }}</div>
                 <div class="mt-1 text-xl font-semibold tabular-nums text-gray-900">{{ usd(totals.month) }}</div>
-            </div>
+            </Link>
             <template v-if="balance">
                 <div class="rounded-xl border bg-white p-4 shadow-sm" :class="balance.is_low ? 'border-red-300' : 'border-gray-200'">
                     <div class="text-xs text-gray-500">{{ ctrans("OpenRouter left to spend") }}</div>
@@ -106,40 +102,19 @@ const { lastUpdate, isLive } = useLiveAiUsage(["features", "totals", "queryBuild
                     </div>
                 </div>
             </template>
+            <div v-else-if="!aura" class="skeleton col-span-2 h-20 rounded-xl sm:col-span-3" />
             <div v-else class="col-span-2 rounded-xl border border-gray-200 bg-white p-4 text-xs text-gray-500 shadow-sm sm:col-span-3">
                 {{ ctrans("OpenRouter balance not available: the key is not set or OpenRouter did not answer.") }}
             </div>
-            <Link v-if="csSuggestions" :href="route('grp.chat.ai.acceptance')" class="rounded-xl border border-gray-200 bg-white p-4 shadow-sm hover:bg-gray-50" v-tooltip="ctrans('Open suggestions taken, per shop and per person')">
-                <div class="text-xs text-gray-500">{{ ctrans("CS suggestions taken, 28 days") }}</div>
-                <div class="mt-1 text-xl font-semibold tabular-nums" :class="csSuggestions.rate !== null && csSuggestions.rate >= csSuggestions.target ? 'text-green-700' : 'text-gray-900'">
-                    {{ csSuggestions.rate === null ? "—" : csSuggestions.rate + "%" }}
-                    <span class="text-xs font-normal text-gray-500">{{ ctrans("of :count, target :target%", { count: csSuggestions.decided.toLocaleString(), target: csSuggestions.target }) }}</span>
-                </div>
-            </Link>
         </div>
         <p class="-mt-3 text-xs text-gray-500">{{ ctrans("Spend includes what OpenAI charges on our own OpenAI key (BYOK); the OpenRouter boxes only show OpenRouter credit.") }}</p>
 
-        <ClaudeAccountUsage :usage="claudeUsage" class="max-w-xl" />
+        <AiHighlights v-if="aura" :aura="aura" :merlin="merlin" />
+        <div v-else class="skeleton h-28 rounded-xl" />
 
-        <div class="grid gap-6 xl:grid-cols-2">
+        <div class="grid items-start gap-6 xl:grid-cols-2">
             <AiDailySpend v-if="daily.length" :daily="daily" />
-            <AiModelSpend v-if="models.length" :models="models" />
+            <ClaudeAccountUsage :usage="claudeUsage" />
         </div>
-
-        <Table :resource="features">
-            <template #cell(label)="{ item }">
-                <Link :href="route('grp.ai.features.show', { feature: item.feature })" class="primaryLink">{{ item.label }}</Link>
-            </template>
-            <template v-for="column in moneyColumns" :key="column" #[`cell(${column})`]="{ item }">
-                {{ usd(item[column]) }}
-            </template>
-            <template v-for="column in moneyColumns" :key="column" #[`footerRows-cell(${column})`]="{ item }">
-                {{ usd(item[column]) }}
-            </template>
-            <template #cell(calls_month)="{ item }">{{ item.calls_month.toLocaleString() }}</template>
-            <template #cell(tokens_month)="{ item }">{{ item.tokens_month.toLocaleString() }}</template>
-            <template #footerRows-cell(calls_month)="{ item }">{{ item.calls_month.toLocaleString() }}</template>
-            <template #footerRows-cell(tokens_month)="{ item }">{{ item.tokens_month.toLocaleString() }}</template>
-        </Table>
     </div>
 </template>

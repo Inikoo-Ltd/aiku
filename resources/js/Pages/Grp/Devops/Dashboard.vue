@@ -6,7 +6,8 @@
   -->
 
 <script setup lang="ts">
-import { Head, Link, router, usePage } from "@inertiajs/vue3"
+import { Head, Link, router } from "@inertiajs/vue3"
+import { useLayoutStore } from "@/Stores/layout"
 import { capitalize } from "@/Composables/capitalize"
 import { ctrans } from "@/Composables/useTrans"
 import PageHeading from "@/Components/Headings/PageHeading.vue"
@@ -57,7 +58,7 @@ const props = defineProps<{
 
 const { readings: liveReadings } = useLiveServerMetrics(props.liveReadings)
 
-const groupId = (usePage().props.layout as any)?.group?.id
+const groupId = (useLayoutStore() as any).group?.id
 let ciReloadTimer: ReturnType<typeof setTimeout> | undefined
 const reloadCiRuns = () => {
     clearTimeout(ciReloadTimer)

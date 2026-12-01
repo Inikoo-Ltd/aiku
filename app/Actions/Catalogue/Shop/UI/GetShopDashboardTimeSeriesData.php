@@ -7,6 +7,7 @@
 
 namespace App\Actions\Catalogue\Shop\UI;
 
+use App\Enums\UI\Dashboard\PartnerSalesTypeEnum;
 use App\Actions\Catalogue\ProductCategory\GetDepartmentTimeSeriesStats;
 use App\Actions\Catalogue\ProductCategory\GetSubDepartmentTimeSeriesStats;
 use App\Actions\Dropshipping\Platform\GetPlatformTimeSeriesStats;
@@ -24,39 +25,39 @@ class GetShopDashboardTimeSeriesData
      *
      * @param  array<int, string>  $keys  shops, brands, departments, sub_departments, platforms
      */
-    public function handle(Shop $shop, array $keys, $fromDate = null, $toDate = null, ?bool $useCache = null, bool $includePartners = false): array
+    public function handle(Shop $shop, array $keys, $fromDate = null, $toDate = null, ?bool $useCache = null, PartnerSalesTypeEnum $partnerSales = PartnerSalesTypeEnum::EXTERNAL): array
     {
         $useCache = $useCache ?? true;
-        $cacheKey = $this->getCacheKey($shop, $fromDate, $toDate, $includePartners);
+        $cacheKey = $this->getCacheKey($shop, $fromDate, $toDate, $partnerSales);
 
         return collect($keys)
             ->mapWithKeys(fn (string $key) => [
                 $key => $useCache
-                    ? Cache::tags(["dashboard-shop-{$shop->id}"])->remember("$cacheKey:$key", now()->addSeconds(300), fn () => $this->fetchData($key, $shop, $fromDate, $toDate, $includePartners))
-                    : $this->fetchData($key, $shop, $fromDate, $toDate, $includePartners),
+                    ? Cache::tags(["dashboard-shop-{$shop->id}"])->remember("$cacheKey:$key", now()->addSeconds(300), fn () => $this->fetchData($key, $shop, $fromDate, $toDate, $partnerSales))
+                    : $this->fetchData($key, $shop, $fromDate, $toDate, $partnerSales),
             ])
             ->all();
     }
 
-    protected function getCacheKey(Shop $shop, $fromDate, $toDate, bool $includePartners): string
+    protected function getCacheKey(Shop $shop, $fromDate, $toDate, PartnerSalesTypeEnum $partnerSales): string
     {
         return sprintf(
             'dashboard:shop_data:%s:%s:%s%s',
             $shop->id,
             $fromDate ?? 'null',
             $toDate ?? 'null',
-            $includePartners ? ':partners' : ''
+            ':'.$partnerSales->value
         );
     }
 
-    protected function fetchData(string $key, Shop $shop, $fromDate, $toDate, bool $includePartners): array
+    protected function fetchData(string $key, Shop $shop, $fromDate, $toDate, PartnerSalesTypeEnum $partnerSales): array
     {
         return match ($key) {
-            'shops'           => GetFormatedShopTimeSeriesStats::run($shop, $fromDate, $toDate, $includePartners),
-            'brands'          => GetBrandTimeSeriesStats::run($shop, $fromDate, $toDate, $includePartners),
+            'shops'           => GetFormatedShopTimeSeriesStats::run($shop, $fromDate, $toDate, $partnerSales),
+            'brands'          => GetBrandTimeSeriesStats::run($shop, $fromDate, $toDate, $partnerSales),
             'departments'     => GetDepartmentTimeSeriesStats::run($shop, $fromDate, $toDate),
             'sub_departments' => GetSubDepartmentTimeSeriesStats::run($shop, $fromDate, $toDate),
-            'platforms'       => $shop->type->value === 'dropshipping' ? GetPlatformTimeSeriesStats::run($shop, $fromDate, $toDate, $includePartners) : [],
+            'platforms'       => $shop->type->value === 'dropshipping' ? GetPlatformTimeSeriesStats::run($shop, $fromDate, $toDate, $partnerSales) : [],
         };
     }
 
