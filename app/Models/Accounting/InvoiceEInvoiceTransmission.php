@@ -11,6 +11,7 @@ namespace App\Models\Accounting;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Str;
 
 /**
  * One attempt to send an invoice or refund as a Peppol e-invoice. The status is the provider's
@@ -77,7 +78,33 @@ class InvoiceEInvoiceTransmission extends Model
 
     public function errorMessage(): ?string
     {
-        return $this->error['message'] ?? null;
+        if ($this->isCustomerNotOnPeppol()) {
+            return __('The customer is not registered on Peppol yet (Peppol ID :id)', ['id' => $this->error['payload']['receiverId'] ?? '?']);
+        }
+
+        return $this->deliveryFailure() ?? $this->error['message'] ?? null;
+    }
+
+    public function isCustomerNotOnPeppol(): bool
+    {
+        return str_contains((string)$this->deliveryFailure(), 'is not registered in SML');
+    }
+
+    /**
+     * Why the provider's last delivery attempt failed, in its own words.
+     */
+    private function deliveryFailure(): ?string
+    {
+        if ($this->status !== 'FAILED') {
+            return null;
+        }
+
+        $lastFailure = collect($this->error['payload']['events'] ?? [])
+            ->where('outgoingTransactionEventType', 'DOC_SEND_FAILED')
+            ->sortBy('id')
+            ->last();
+
+        return Str::before((string)($lastFailure['additionalInfo'] ?? ''), ' | Caused by') ?: null;
     }
 
     /**
