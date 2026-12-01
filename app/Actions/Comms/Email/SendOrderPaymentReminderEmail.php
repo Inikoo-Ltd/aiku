@@ -7,6 +7,7 @@
 
 namespace App\Actions\Comms\Email;
 
+use App\Helpers\EmailTexts;
 use App\Actions\Comms\Traits\WithOrderingCustomerNotification;
 use App\Actions\Comms\Traits\WithSendBulkEmails;
 use App\Actions\OrgAction;
@@ -73,7 +74,7 @@ class SendOrderPaymentReminderEmail extends OrgAction
         }
         $order->dispatchedEmails()->attach($dispatchedEmail, ['outbox_id' => $outbox->id]);
 
-        $subject = $outbox->emailOngoingRun?->email?->subject;
+        $subject = EmailTexts::inCurrentLocale($outbox->shop, $outbox->emailOngoingRun?->email?->subject);
         if ($subject) {
             $subject = str_replace('[Order Number]', $order->reference, $subject);
         }

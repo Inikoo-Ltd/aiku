@@ -93,6 +93,7 @@ class PublishOutbox extends OrgAction
         OrganisationHydrateOutboxes::dispatch($outbox->organisation);
         if ($outbox->shop_id) {
             ShopHydrateOutboxes::dispatch($outbox->shop);
+            TranslateEmailTexts::dispatchIfTranslated($outbox->shop, $outbox);
         }
 
         return $outbox;

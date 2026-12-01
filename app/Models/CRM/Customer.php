@@ -495,6 +495,20 @@ class Customer extends Model implements HasMedia, Auditable
     }
 
     /**
+     * Emails follow the website language the customer uses, when the shop sends emails in it (INI-581).
+     */
+    public function emailsLocale(): string
+    {
+        if (!$this->shop->sendsEmailsInCustomerLanguage()) {
+            return $this->shop->language->code;
+        }
+
+        $code = $this->languageCode();
+
+        return $this->shop->offersLanguageTo($this, $code) ? $code : $this->shop->language->code;
+    }
+
+    /**
      * The language the customer chose for invoices and documents, never the website switch: a customer trying a
      * language on the website must not get invoices in it.
      */

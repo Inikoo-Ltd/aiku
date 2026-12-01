@@ -12,6 +12,7 @@ use App\Actions\Comms\DispatchedEmail\StoreDispatchedEmail;
 use App\Enums\Catalogue\Shop\ShopTypeEnum;
 use App\Enums\Comms\Outbox\OutboxCodeEnum;
 use App\Models\Accounting\Invoice;
+use App\Helpers\EmailTexts;
 use App\Models\Comms\Outbox;
 use App\Models\CRM\Customer;
 use App\Models\Ordering\Order;
@@ -126,6 +127,10 @@ trait WithOrderingCustomerNotification
         return '';
     }
 
+    /**
+     * When the email is translated into the customer's language (INI-581), this also switches the app locale to it,
+     * so the texts the sender builds next are in that language; every caller restores its previous locale.
+     */
     public function getEmailBody(Customer $customer, OutboxCodeEnum $outboxCode): array
     {
         if (!$customer->email) {
@@ -145,8 +150,12 @@ trait WithOrderingCustomerNotification
         ]);
         $dispatchedEmail->refresh();
 
+        $locale = EmailTexts::localeFor($customer, $outbox);
+        if ($locale !== $customer->shop->language->code) {
+            app()->setLocale($locale);
+        }
 
-        return [$outbox->emailOngoingRun->email->liveSnapshot->compiled_layout, $dispatchedEmail];
+        return [EmailTexts::inLocale($customer->shop, $locale, $outbox->emailOngoingRun->email->liveSnapshot->compiled_layout), $dispatchedEmail];
     }
 
 

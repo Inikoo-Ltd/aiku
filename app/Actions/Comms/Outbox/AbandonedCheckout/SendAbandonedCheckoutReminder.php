@@ -8,6 +8,7 @@
 
 namespace App\Actions\Comms\Outbox\AbandonedCheckout;
 
+use App\Helpers\EmailTexts;
 use App\Actions\Comms\Outbox\AbandonedCart\WithAbandonedCartRecoveryContent;
 use App\Actions\Comms\Traits\WithOrderingCustomerNotification;
 use App\Actions\Comms\Traits\WithSendBulkEmails;
@@ -61,7 +62,7 @@ class SendAbandonedCheckoutReminder extends OrgAction
         $this->sendEmailWithMergeTags(
             $dispatchedEmail,
             $outbox->emailOngoingRun->sender(),
-            $outbox->emailOngoingRun?->email?->subject ?? '',
+            EmailTexts::inCurrentLocale($outbox->shop, $outbox->emailOngoingRun?->email?->subject) ?? '',
             $emailHtmlBody,
             '',
             additionalData: [

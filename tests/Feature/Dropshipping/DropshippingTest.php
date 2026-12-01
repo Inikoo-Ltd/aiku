@@ -2370,6 +2370,74 @@ test('dropship documents follow the customer language only when the shop switche
     $product->forgetTranslation('name_i8n', $locale)->saveQuietly();
 });
 
+test('dropship emails follow the customer website language only when the shop switched them on and the email is translated', function () {
+    if (!$this->shop->website) {
+        createWebsite($this->shop);
+    }
+    $shopLocale = $this->shop->language->code;
+    $language   = \App\Models\Helpers\Language::where('code', $shopLocale === 'de' ? 'fr' : 'de')->firstOrFail();
+    $locale     = $language->code;
+    $customer   = StoreCustomer::make()->action($this->shop, array_merge(Customer::factory()->definition(), ['email' => 'emails.'.uniqid().'@example.com']));
+    $webUser    = \App\Actions\CRM\WebUser\StoreWebUser::make()->action($customer, [
+        'username' => 'emails-'.uniqid(),
+        'email'    => uniqid().'@emails.test',
+        'password' => 'test',
+    ], sendRegistrationEmail: false);
+    $webUser->updateQuietly(['language_id' => $language->id, 'is_root' => true]);
+
+    $outbox = $this->shop->outboxes()->where('code', \App\Enums\Comms\Outbox\OutboxCodeEnum::REGISTRATION)->firstOrFail();
+    $outbox->update(['state' => \App\Enums\Comms\Outbox\OutboxStateEnum::ACTIVE]);
+    $email = $outbox->emailOngoingRun->email;
+    $email->update(['subject' => 'Welcome [Customer Name]']);
+    $email->liveSnapshot->update(['compiled_layout' => '<p class="x">Hello [Customer Name], thanks for joining</p>']);
+
+    $sent = [];
+    \App\Actions\Comms\Ses\SendSesEmail::mock()->shouldReceive('handle')->andReturnUsing(function (...$args) use (&$sent) {
+        $sent[] = [$args['subject'] ?? $args[0], $args['emailHtmlBody'] ?? $args[1]];
+
+        return $args['dispatchedEmail'] ?? $args[2];
+    });
+    $send = function () use (&$sent, $customer) {
+        \App\Actions\Comms\Email\SendCustomerWelcomeEmail::run($customer->fresh());
+
+        return array_pop($sent);
+    };
+
+    $this->shop = UpdateShop::make()->action($this->shop, ['enabled_languages' => [$language->id], 'email_languages' => false]);
+    $today = $send();
+    expect($customer->fresh()->emailsLocale())->toBe($shopLocale)
+        ->and($today[1])->toContain('Hello '.$customer->name);
+
+    \App\Actions\Helpers\Translations\Translate::mock()->shouldReceive('many')
+        ->andReturnUsing(fn (array $texts) => array_map(fn (string $text) => str_replace(['Welcome', 'Hello', 'thanks for joining'], ['Willkommen', 'Hallo', 'danke'], $text), $texts));
+
+    $this->shop = UpdateShop::make()->action($this->shop, ['email_languages' => true]);
+    expect($customer->fresh()->emailsLocale())->toBe($locale)
+        ->and(\App\Models\Comms\EmailTextTranslation::where('shop_id', $this->shop->id)->where('locale', $locale)->pluck('text', 'source_text')->all())
+        ->toMatchArray([
+            'Welcome [Customer Name]'                                    => 'Willkommen [Customer Name]',
+            '<p class="x">Hello [Customer Name], thanks for joining</p>' => '<p class="x">Hallo [Customer Name], danke</p>',
+        ])
+        ->and($send())->toBe(['Willkommen [Customer Name]', str_replace(['Hello', 'thanks for joining'], ['Hallo', 'danke'], $today[1])]);
+
+    $email->update(['subject' => 'Welcome aboard [Customer Name]']);
+    expect($send())->toBe(['Welcome aboard [Customer Name]', $today[1]]);
+
+    $webUser->updateQuietly(['language_id' => $this->shop->language_id]);
+    $email->update(['subject' => 'Welcome [Customer Name]']);
+    expect($send())->toBe($today);
+
+    $webUser->updateQuietly(['language_id' => $language->id]);
+    $this->shop = UpdateShop::make()->action($this->shop, ['email_languages' => false]);
+    expect($send())->toBe($today)
+        ->and(\App\Helpers\EmailTexts::maskMergeTags('<!--[if mso]>x<![endif]--> [A] {{b}}'))->toBe(['<!--{{aiku-merge-0}}>x<!{{aiku-merge-1}}--> {{aiku-merge-2}} {{b}}', ['[if mso]', '[endif]', '[A]']])
+        ->and(\App\Helpers\EmailTexts::unmaskMergeTags('Hallo {{aiku-merge-0}}', ['[A]']))->toBe('Hallo [A]')
+        ->and(\App\Helpers\EmailTexts::unmaskMergeTags('Hallo', ['[A]']))->toBeNull()
+        ->and(\App\Helpers\EmailTexts::unmaskMergeTags('{{ aiku-merge-0 }} {{aiku-merge-0}}', ['[A]']))->toBeNull();
+
+    UpdateShop::make()->action($this->shop, ['enabled_languages' => []]);
+});
+
 test('top-up receipts and packing lists are opened in the customer language, whoever opens them', function () {
     $shopLocale = $this->shop->language->code;
     $customer   = \Mockery::mock($this->customer)->makePartial();

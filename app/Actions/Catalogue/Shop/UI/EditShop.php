@@ -817,6 +817,12 @@ class EditShop extends OrgAction
                                 'information' => __('New invoices, their credit notes, pro formas, top-up receipts and packing lists are in the language the customer chose, when it is one of the languages above. Invoices already issued do not change. The invoice footer stays as written in the shop settings. Ask Accounting before switching it on.'),
                                 'value'       => $shop->issuesDocumentsInCustomerLanguage(),
                             ],
+                            'email_languages' => [
+                                'type'        => 'toggle',
+                                'label'       => __('Emails in the customer\'s language'),
+                                'information' => __('Order, delivery, payment and account emails go to each customer in the website language they use, when it is one of the languages above and the email has been translated. Until then they are in the shop\'s language.'),
+                                'value'       => $shop->sendsEmailsInCustomerLanguage(),
+                            ],
                             'display_currencies' => [
                                 'type'        => 'multiselect-tags',
                                 'label'       => __('Currencies customers can see prices in'),
