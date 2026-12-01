@@ -39,7 +39,7 @@ class StoreBackdatedPurchaseOrder
         {reference : Reference of the new purchase order}
         {--submitted-at= : Date the order was really submitted, YYYY-MM-DD}
         {--line=* : Product, units and unit cost in the supplier currency, as CODE:UNITS:UNIT_COST}
-        {--order-costs : Use the unit costs of --line on this order only, also when aiku has another cost now}
+        {--order-costs : Use the unit costs of --line on this order only, also when aiku has another cost now, 0 for free goods}
         {--reason= : Why the order is backdated, kept in its history}
         {--buyer= : Username of the buyer, none when empty}
         {--fix : Create the purchase order, otherwise dry run}';

@@ -44,7 +44,7 @@ trait WithPurchaseOrderLineOptions
 
     /**
      * @param  list<string>  $lineOptions
-     * @param  bool  $acceptsOtherCosts  Accept a unit cost that is not the supplier product's cost
+     * @param  bool  $acceptsOtherCosts  Accept a unit cost that is not the supplier product's cost, 0 for free goods
      * @return Collection<int, array{org_supplier_product: OrgSupplierProduct, units: float, unit_cost: float}>
      */
     private function resolveLines(OrgSupplier $orgSupplier, array $lineOptions, bool $acceptsOtherCosts = false): Collection
@@ -54,8 +54,11 @@ trait WithPurchaseOrderLineOptions
         }
 
         $lines = collect($lineOptions)->map(function (string $lineOption) use ($orgSupplier, $acceptsOtherCosts) {
-            if (!preg_match('/^(.+):(\d+(?:\.\d{1,3})?):(\d+(?:\.\d{1,4})?)$/', $lineOption, $matches) || (float) $matches[2] <= 0 || (float) $matches[3] <= 0) {
+            if (!preg_match('/^(.+):(\d+(?:\.\d{1,3})?):(\d+(?:\.\d{1,4})?)$/', $lineOption, $matches) || (float) $matches[2] <= 0) {
                 $this->fail("$lineOption is not CODE:UNITS:UNIT_COST");
+            }
+            if (!$acceptsOtherCosts && (float) $matches[3] <= 0) {
+                $this->fail("$lineOption needs a unit cost above 0");
             }
 
             $units              = (float) $matches[2];
