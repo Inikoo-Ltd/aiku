@@ -138,6 +138,14 @@ class Production extends Model implements Auditable
         return (bool) ($this->settings['releases_by_day_plan'] ?? false);
     }
 
+    /**
+     * Goods received from a job order enter stock at what their recipe costs (INI-633). Off where recipes can not be trusted.
+     */
+    public function booksReceiptsAtRecipeCost(): bool
+    {
+        return (bool) ($this->settings['receipts_at_recipe_cost'] ?? false);
+    }
+
     public function hasSimpleBoard(): bool
     {
         return (bool) ($this->settings['simple_board'] ?? false);

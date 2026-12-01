@@ -10,7 +10,6 @@ namespace App\Actions\Inventory\OrgStockMovement;
 
 use App\Actions\Inventory\OrgStock\Stock\Concerns\CalculatesOrgStockHistories;
 use App\Enums\Inventory\OrgStockMovement\OrgStockMovementClassEnum;
-use App\Enums\Inventory\OrgStockMovement\OrgStockMovementTypeEnum;
 use App\Models\Inventory\OrgStock;
 use App\Models\Inventory\OrgStockMovement;
 use App\Models\SysAdmin\Organisation;
@@ -125,7 +124,7 @@ class CalculateOrgStockMovementRunningValues implements ShouldBeUniqueUntilProce
                 $this->applyMovementToValuation($state, $movement, $orgStock);
             }
 
-            if ($movement->type == OrgStockMovementTypeEnum::PURCHASE && $movement->cost_per_sku > 0) {
+            if ($this->bringsCost($movement) && $movement->cost_per_sku > 0) {
                 $lppPerSku = (float) $movement->cost_per_sku;
             }
             if ($lppPerSku === null) {

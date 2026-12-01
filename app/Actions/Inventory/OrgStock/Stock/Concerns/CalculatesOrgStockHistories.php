@@ -46,8 +46,24 @@ trait CalculatesOrgStockHistories
         return $this->firstPurchaseCostPerSku($window(
             OrgStockMovement::on('aiku_no_sticky')->select(['cost_per_sku', 'org_amount', 'quantity'])
                 ->where('org_stock_id', $orgStock->id)
-                ->where('type', OrgStockMovementTypeEnum::PURCHASE->value)
+                ->where($this->pricesStock(...))
         )->limit(20)->get());
+    }
+
+    /**
+     * The movements that bring a cost into the stock: purchases, and goods received from production at their
+     * recipe cost (INI-633). A production receipt without a cost takes the one the stock already had.
+     */
+    protected function pricesStock($query): void
+    {
+        $query->where('type', OrgStockMovementTypeEnum::PURCHASE->value)
+            ->orWhere(fn ($query) => $query->where('type', OrgStockMovementTypeEnum::PRODUCTION->value)->where('quantity', '>', 0)->where('cost_per_sku', '>', 0));
+    }
+
+    protected function bringsCost(object $movement): bool
+    {
+        return $movement->type == OrgStockMovementTypeEnum::PURCHASE
+            || ($movement->type == OrgStockMovementTypeEnum::PRODUCTION && $movement->quantity > 0 && $movement->cost_per_sku > 0);
     }
 
     /**
@@ -215,7 +231,7 @@ trait CalculatesOrgStockHistories
 
             return;
         }
-        if ($movement->type == OrgStockMovementTypeEnum::PURCHASE && $quantity > 0) {
+        if ($this->bringsCost($movement) && $quantity > 0) {
             $cost = $movement->cost_per_sku;
             if (!$cost && $movement->org_amount > 0) {
                 $cost = $movement->org_amount / $quantity;

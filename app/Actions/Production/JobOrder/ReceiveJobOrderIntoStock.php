@@ -119,6 +119,8 @@ class ReceiveJobOrderIntoStock extends OrgAction
                 ]);
             }
 
+            $booksRecipeCost = $jobOrder->production->booksReceiptsAtRecipeCost();
+
             $isPartnerBay = $jobOrder->organisation->orgPartners()->withBay($location->id)->exists();
             $destination  = $isPartnerBay ? $location->id : 'stock';
 
@@ -138,10 +140,11 @@ class ReceiveJobOrderIntoStock extends OrgAction
                 $batchCode = $this->batchCode($jobOrder, $item, $orgStock, $location);
 
                 StoreOrgStockMovement::make()->action($orgStock, $location, [
-                    'quantity' => $producedSkos,
-                    'type'     => OrgStockMovementTypeEnum::PRODUCTION,
-                    'user_id'  => $userId,
-                    'batches'  => [['batch_code_id' => $batchCode->id, 'quantity' => $producedSkos]],
+                    'quantity'                => $producedSkos,
+                    'type'                    => OrgStockMovementTypeEnum::PRODUCTION,
+                    'user_id'                 => $userId,
+                    'production_cost_per_sku' => $booksRecipeCost ? GetJobOrderItemRecipeCost::run($item) : null,
+                    'batches'                 => [['batch_code_id' => $batchCode->id, 'quantity' => $producedSkos]],
                 ]);
 
                 $this->deductRawMaterials($item, $producedUnits, $userId);
