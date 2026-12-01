@@ -73,6 +73,14 @@ Przy zatwierdzaniu Aiku ponownie sprawdza każdy krok i pokazuje, dlaczego któr
 
 **Tablets only show work from approved plans** (Tablety pokazują tylko pracę z zatwierdzonych planów) jest wyłączone, dopóki nie włączy go kierownik produkcji. Po włączeniu rzemieślnicy widzą i mogą zacząć tylko kroki z zatwierdzonych planów, a także kroki już rozpoczęte i zlecenia próbne. **Nowe zamówienia klientów do napełnienia nie pojawią się, dopóki nie naciśniesz Look for new work.** Kierownicy produkcji i kierownicy hali nadal widzą wszystko.
 
+## Czy dzień poszedł zgodnie z planem?
+
+Przy zatwierdzaniu planu Aiku zapisuje kopię, która już się nie zmienia. Od dnia planu **Planned vs actual** (Plan i wykonanie) na stronie **Plan the day** porównuje ją z pracą zapisaną tego dnia; dzisiejszy dzień ma oznaczenie *So far today* (do tej pory). Widzą to kierownicy produkcji i kierownicy hali. Pokazuje godziny i ilości, nigdy płace. Plany zatwierdzone przed dodaniem tej funkcji nie mają kopii do porównania.
+
+Otwórz rzemieślnika, aby zobaczyć każdą pracę: wykonana, wykonana z innymi, wykonana przed tym dniem, częściowo wykonana, nierozpoczęta albo nieprzydzielona. Krok wykonany tego dnia częściowo lub nierozpoczęty ma oznaczenie *now finished* (już zakończone), jeśli później został ukończony albo zamknięty z mniejszą ilością. Jeśli po zatwierdzeniu ją przeniesiono, zdjęto lub usunięto, jest to podane. Widać też jego pozostałą pracę: dodaną później, spoza planu, wykonaną przed zatwierdzeniem albo bez zlecenia, na przykład sprzątanie. Wiersze rzemieślnika dają jego sumę, z dokładnością do zaokrągleń. Praca nad kilkoma zleceniami naraz jest między nie dzielona, więc jej czas nigdy nie liczy się dwa razy. Praca otwarta dla kilku rzemieślników jest razem na końcu, a ten, kto ją wykonał, ma ją też na swojej liście.
+
+**Planned for what was made** (Plan na wykonaną ilość) to czas zaplanowany na ilość faktycznie wykonaną: połowa pracy w połowie czasu jest zgodna z planem. U góry zaplanowane czasy są pogrupowane według źródła (własne tempo, cel, zespół lub wpisane ręcznie), aby było widać, które są realne. Praca bez licznika czasu nie ma godzin. Praca pozostawiona włączona po zmianie ma ilość, ale nie ma godzin, dopóki ktoś nie sprawdzi jej czasu w **Performance**. Późniejsze poprawki też są tu widoczne. Aiku uczy się tempa z tych samych sesji, więc niczego nie trzeba przesyłać.
+
 ## Śledzenie dnia
 
 Ta sama strona pokazuje, jak idzie dzień, i odświeża się sama:
