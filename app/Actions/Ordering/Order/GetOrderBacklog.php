@@ -208,6 +208,9 @@ class GetOrderBacklog
     }
 
     /**
+     * The organisation and group amounts of a line can be older than its discount, so each line takes its share
+     * of the order amounts. An order with a net amount of 0 adds nothing to them.
+     *
      * @param array<int> $organisationIds
      */
     private function brandsQuery(array $organisationIds, PartnerSalesTypeEnum $partnerSales): Builder
@@ -218,10 +221,10 @@ class GetOrderBacklog
             ->when($partnerSales === PartnerSalesTypeEnum::PRODUCTION, fn ($q) => $q->whereRaw('(orders.as_organisation_id is null or '.(new OwnProductionSales())->lineSql('orders.organisation_id', self::PRODUCT_BRAND_SQL).')'))
             ->groupBy(DB::raw('1'));
 
-        foreach (self::AMOUNT_FIELDS as $amountField) {
-            $query->addSelect(DB::raw("sum(transactions.$amountField) as $amountField"));
-        }
-
-        return $query;
+        return $query->addSelect([
+            DB::raw('sum(transactions.net_amount) as net_amount'),
+            DB::raw('coalesce(sum(transactions.net_amount * orders.org_net_amount / nullif(orders.net_amount, 0)), 0) as org_net_amount'),
+            DB::raw('coalesce(sum(transactions.net_amount * orders.grp_net_amount / nullif(orders.net_amount, 0)), 0) as grp_net_amount'),
+        ]);
     }
 }

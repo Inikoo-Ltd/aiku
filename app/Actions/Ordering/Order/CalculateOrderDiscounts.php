@@ -217,6 +217,8 @@ class CalculateOrderDiscounts implements ShouldBeUnique
                 ->whereRaw("(net_amount is distinct from gross_amount or current_discount_factor is distinct from 1 or offers_data::text is distinct from '[]')")
                 ->update([
                     'net_amount'              => DB::raw('gross_amount'),
+                    'org_net_amount'          => DB::raw('gross_amount * org_exchange'),
+                    'grp_net_amount'          => DB::raw('gross_amount * grp_exchange'),
                     'offers_data'             => [],
                     'current_discount_factor' => 1,
                 ]);
@@ -1216,7 +1218,8 @@ class CalculateOrderDiscounts implements ShouldBeUnique
             }
 
             DB::update(
-                'UPDATE transactions SET gross_amount = v.gross_amount, net_amount = v.net_amount, current_discount_factor = v.current_discount_factor, offers_data = v.offers_data '
+                'UPDATE transactions SET gross_amount = v.gross_amount, net_amount = v.net_amount, current_discount_factor = v.current_discount_factor, offers_data = v.offers_data, '
+                .'org_net_amount = v.net_amount * transactions.org_exchange, grp_net_amount = v.net_amount * transactions.grp_exchange '
                 .'FROM (VALUES '.implode(', ', $valueRows).') AS v (id, gross_amount, net_amount, current_discount_factor, offers_data) '
                 .'WHERE transactions.id = v.id '
                 .'AND (transactions.gross_amount, transactions.net_amount, transactions.current_discount_factor, transactions.offers_data::text) '
