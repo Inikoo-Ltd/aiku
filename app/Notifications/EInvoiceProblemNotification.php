@@ -44,6 +44,10 @@ class EInvoiceProblemNotification extends Notification
     {
         $reference = $this->transmission->invoice->reference;
 
+        if ($this->transmission->isCustomerNotOnPeppol()) {
+            return __('E-invoice :reference was not delivered: the customer is not on Peppol yet', ['reference' => $reference]);
+        }
+
         return match ($this->transmission->status) {
             InvoiceEInvoiceTransmission::NOT_BUILT => __('E-invoice :reference was not sent: it needs fixing', ['reference' => $reference]),
             'REJECTED'                             => __('The customer refused e-invoice :reference', ['reference' => $reference]),
@@ -70,9 +74,18 @@ class EInvoiceProblemNotification extends Notification
 
     public function toMail($notifiable): MailMessage
     {
-        return $this->newMailMessage()
+        $message = $this->newMailMessage()
             ->subject($this->title())
-            ->line($this->plainLine($this->body()))
-            ->action(__('Open the invoice'), $this->url());
+            ->line($this->plainLine($this->body()));
+
+        if ($this->transmission->isCustomerNotOnPeppol()) {
+            $customer = $this->transmission->invoice->customer_name ?: __('The customer');
+            $message
+                ->line($this->plainLine(__('Customer: :customer', ['customer' => $customer])))
+                ->line(__('Peppol is the network e-invoices travel on. This customer cannot receive e-invoices until they register with a Peppol provider.'))
+                ->line(__('What to do: check that their DIČ or Peppol ID is correct. If it is, ask them to register. Once they have, open the invoice and press Send again. Aiku does not send it again by itself.'));
+        }
+
+        return $message->action(__('Open the invoice'), $this->url());
     }
 }

@@ -199,6 +199,44 @@ test('a timeout keeps the row queued and polling resends it with the same key; d
     Notification::assertSentToTimes($this->accountsUser, EInvoiceProblemNotification::class, 1);
 });
 
+test('a failed delivery says why, and one to a customer not on Peppol tells staff what to do', function () {
+    $failure = fn (int $id, string $reason) => ['id' => $id, 'outgoingTransactionEventType' => 'DOC_SEND_FAILED', 'additionalInfo' => $reason];
+    $notOnPeppol = "Transmission failed: Identifier '0245:2120208079' is not registered in SML. The host 'x.peppol.org' does not exist";
+
+    softipFake([
+        '/api/v1/document/send'        => Http::response(['transactionId' => '8100', 'status' => 'NEW', 'checksum' => 'c']),
+        '/api/v1/out-transaction/8100' => Http::response([
+            'id'         => 8100,
+            'status'     => 'FAILED',
+            'receiverId' => '0245:2120208079',
+            'events'     => [
+                $failure(1, 'Transmission failed: timeout'),
+                $failure(2, "$notOnPeppol | Caused by: $notOnPeppol"),
+                ['id' => 3, 'outgoingTransactionEventType' => 'RETRY_EXHAUSTED'],
+            ],
+        ]),
+    ]);
+    $transmission = SendEInvoice::make()->handle($this->invoice);
+    PollEInvoiceTransmissions::make()->handle();
+
+    $transmission->refresh();
+    expect($transmission->errorMessage())->toBe('The customer is not registered on Peppol yet (Peppol ID 0245:2120208079)');
+    Notification::assertSentTo($this->accountsUser, EInvoiceProblemNotification::class, function (EInvoiceProblemNotification $notification) {
+        $mail = $notification->toMail($this->accountsUser);
+
+        return str_contains($mail->subject, 'the customer is not on Peppol yet')
+            && str_contains(implode(' ', $mail->introLines), 'press Send again')
+            && !str_contains(implode(' ', $mail->introLines), 'Provider status');
+    });
+
+    $transmission->error = ['message' => 'Provider status FAILED', 'payload' => ['events' => [$failure(1, $notOnPeppol), $failure(2, 'Transmission failed: timeout')]]];
+    expect($transmission->isCustomerNotOnPeppol())->toBeFalse()
+        ->and($transmission->errorMessage())->toBe('Transmission failed: timeout');
+
+    $transmission->error = ['message' => 'Provider status FAILED', 'payload' => ['events' => []]];
+    expect($transmission->errorMessage())->toBe('Provider status FAILED');
+});
+
 test('without the API key nothing is sent or alerted; the queued invoice goes out once the key is set', function () {
     config(['services.softip.api_key' => null]);
     softipFake([]);
