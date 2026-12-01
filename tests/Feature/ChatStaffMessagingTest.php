@@ -84,6 +84,108 @@ describe('staff messaging', function () {
             ->and($first->participants()->count())->toBe(2);
     });
 
+    test('a direct message is pushed to every device of the other person, with no text in the job', function () {
+        Event::fake([\App\Events\StaffMessageSent::class]);
+        fakeActionJobs(\App\Actions\Chat\Staff\TranslateStaffMessage::class, \App\Actions\Chat\Staff\PushStaffMessage::class);
+        Config::set('services.webpush.public_key', 'public');
+        Config::set('services.webpush.private_key', 'private');
+        $this->otherUser->pushSubscriptions()->delete();
+        $this->otherUser->update(['settings' => Arr::except($this->otherUser->settings ?? [], ['focus_until', 'quiet_hours', 'alert_events'])]);
+
+        foreach (['desktop', 'phone'] as $device) {
+            $this->otherUser->pushSubscriptions()->create(['endpoint' => 'https://push.example.com/'.Str::uuid().'/'.$device, 'public_key' => 'p', 'auth_token' => 'a']);
+        }
+        $conversation = \App\Actions\Chat\Staff\StoreStaffConversation::run($this->user, ['user_ids' => [$this->otherUser->id]]);
+        $message      = \App\Actions\Chat\Staff\SendStaffMessage::run($conversation, $this->user, ['body' => 'Ping my phone']);
+
+        \Illuminate\Support\Facades\Bus::assertDispatched(
+            \Lorisleiva\Actions\Decorators\JobDecorator::class,
+            fn ($job) => $job->decorates(\App\Actions\Chat\Staff\PushStaffMessage::class) && $job->getParameters() === [$message->id]
+        );
+
+        $pushed  = [];
+        $webPush = Mockery::mock(\Minishlink\WebPush\WebPush::class);
+        $webPush->shouldReceive('queueNotification')->andReturnUsing(function ($subscription, $payload) use (&$pushed) {
+            $pushed[$subscription->getEndpoint()] = json_decode($payload, true);
+        });
+        $webPush->shouldReceive('flush')->andReturnUsing(fn () => (function () {
+            yield from [];
+        })());
+        app()->bind(\Minishlink\WebPush\WebPush::class, fn () => $webPush);
+
+        $push = function (?int $messageId = null) use (&$pushed, $message) {
+            $pushed = [];
+            \App\Actions\Chat\Staff\PushStaffMessage::make()->handle($messageId ?? $message->id);
+
+            return $pushed;
+        };
+
+        expect(array_keys($push()))->toEqualCanonicalizing($this->otherUser->pushSubscriptions()->pluck('endpoint')->all())
+            ->and(array_values($pushed)[0])->toBe([
+                'title'         => $this->user->chatName(),
+                'body'          => 'Ping my phone',
+                'url'           => route('grp.chat.staff.show', $conversation->ulid),
+                'tag'           => 'staff-'.$conversation->ulid,
+                'skip_in_front' => true,
+            ]);
+
+        $conversation->participants()->updateExistingPivot($this->otherUser->id, ['muted_at' => now()]);
+        expect($push())->toBe([]);
+        $conversation->participants()->updateExistingPivot($this->otherUser->id, ['muted_at' => null]);
+
+        $conversation->participants()->updateExistingPivot($this->otherUser->id, ['left_at' => now()]);
+        expect($push())->toBe([]);
+        $conversation->participants()->updateExistingPivot($this->otherUser->id, ['left_at' => null]);
+
+        $settings = $this->otherUser->fresh()->settings ?? [];
+        $this->otherUser->fresh()->updateQuietly(['settings' => [...$settings, 'focus_until' => now()->addHour()->toIso8601String()]]);
+        expect($push())->toBe([]);
+        $this->otherUser->fresh()->updateQuietly(['settings' => [...$settings, 'alert_events' => ['colleague' => ['desktop' => false]]]]);
+        expect($push())->toBe([]);
+        $this->otherUser->fresh()->updateQuietly(['settings' => $settings]);
+
+        $conversation->participants()->updateExistingPivot($this->otherUser->id, ['last_read_at' => now()->addSecond()]);
+        expect($push())->toBe([]);
+        $conversation->participants()->updateExistingPivot($this->otherUser->id, ['last_read_at' => null]);
+        expect($push())->toHaveCount(2);
+
+        $group = \App\Actions\Chat\Staff\StoreStaffConversation::run($this->user, ['user_ids' => [$this->otherUser->id, createAdminGuest($this->user->group)->getUser()->id], 'name' => 'Push group']);
+        $quiet = $group->messages()->create(['user_id' => $this->user->id, 'body' => 'for everybody']);
+        $named = $group->messages()->create(['user_id' => $this->user->id, 'body' => 'for you', 'mentions' => [$this->otherUser->id]]);
+        expect($push($quiet->id))->toBe([])
+            ->and($push($named->id))->toHaveCount(2);
+
+        $message->forceDelete();
+        $group->messages()->forceDelete();
+        $group->delete();
+        $this->otherUser->pushSubscriptions()->delete();
+    });
+
+    test('a browser is registered only for the person who turned it on, until they turn it off or log out', function () {
+        actingAs($this->user);
+        $endpoint     = 'https://push.example.com/'.Str::uuid();
+        $subscription = ['endpoint' => $endpoint, 'keys' => ['p256dh' => 'p', 'auth' => 'a']];
+        $isRegistered = fn () => $this->postJson(route('grp.profile.push-subscriptions.check'), ['endpoint' => $endpoint])->assertOk()->json('registered');
+
+        expect($isRegistered())->toBeFalse();
+        $this->postJson(route('grp.profile.push-subscriptions.store'), $subscription)->assertOk();
+        expect($isRegistered())->toBeTrue();
+
+        actingAs($this->otherUser);
+        expect($isRegistered())->toBeFalse();
+
+        actingAs($this->user);
+        $this->deleteJson(route('grp.profile.push-subscriptions.delete'), ['endpoint' => $endpoint])->assertOk();
+        expect($isRegistered())->toBeFalse();
+
+        $this->postJson(route('grp.profile.push-subscriptions.store'), $subscription)->assertOk();
+        $other = $this->user->pushSubscriptions()->create(['endpoint' => $endpoint.'/phone', 'public_key' => 'p', 'auth_token' => 'a']);
+        $this->post(route('grp.logout'), ['push_endpoint' => $endpoint])->assertRedirect();
+        expect($this->user->pushSubscriptions()->where('endpoint', $endpoint)->exists())->toBeFalse()
+            ->and($other->fresh())->not->toBeNull();
+        $other->delete();
+    });
+
     test('message is sent, counted unread for the other participant, then read', function () {
         Event::fake([\App\Events\StaffMessageSent::class]);
         fakeActionJobs(\App\Actions\Chat\Staff\TranslateStaffMessage::class);

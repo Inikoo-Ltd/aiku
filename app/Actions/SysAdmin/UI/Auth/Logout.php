@@ -24,6 +24,7 @@ class Logout
         $user = Auth::user();
         if ($user) {
             UpdateAgent::make()->setOffline($user->id);
+            $user->pushSubscriptions()->where('endpoint', (string) $request->string('push_endpoint'))->delete();
         }
         Auth::guard('web')->logout();
         $request->session()->invalidate();

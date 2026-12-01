@@ -11,7 +11,8 @@ import { ctrans } from "@/Composables/useTrans"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { faEye, faEyeSlash, faCircleInfo, faChevronDown, faArrowUpRightFromSquare, faCircleCheck, faXmark, faPlus, faHashtag, faUser } from "@fortawesome/free-solid-svg-icons"
 import { faSlack } from "@fortawesome/free-brands-svg-icons"
-import { playNotificationSoundFile, buildStorageUrl, desktopAlerts } from "@/Composables/useNotificationSound"
+import { useWebPushDevice } from "@/Composables/useWebPushDevice"
+import { playNotificationSoundFile, buildStorageUrl } from "@/Composables/useNotificationSound"
 import { useChatLanguages } from "@/Composables/useLanguages"
 import MultiSelect from "primevue/multiselect"
 import { chatMyLanguages, chatOwnLanguage, saveChatTranslation } from "@/Composables/useChatTranslation"
@@ -105,44 +106,12 @@ const saveSettings = async () => {
     }
 }
 
-const notificationPermission = ref(Notification.permission)
+const { permission: notificationPermission, failed: notificationFailed, busy: notificationBusy, enable: enableNotifications } = useWebPushDevice()
 
 const enableBrowserNotification = async () => {
-    if (!("Notification" in window)) {
-        notify({
-            title: "Not Supported",
-            text: "Browser does not support notifications",
-            type: "error"
-        })
-        return
-    }
-
-    try {
-        const permission = await Notification.requestPermission()
-        notificationPermission.value = permission
-        desktopAlerts.value = permission
-
-        if (permission === "granted") {
-            new Notification("Notification Enabled", {
-                body: "You will now receive chat notifications."
-            })
-
-            playNotificationSoundFile(soundUrl)
-
-            notify({
-                title: "Success",
-                text: "Browser notification enabled",
-                type: "success"
-            })
-        } else {
-            notify({
-                title: "Permission Denied",
-                text: "Please allow notifications in browser settings",
-                type: "error"
-            })
-        }
-    } catch (e) {
-        console.error(e)
+    await enableNotifications()
+    if (notificationPermission.value === "granted") {
+        playNotificationSoundFile(soundUrl)
     }
 }
 
@@ -338,13 +307,15 @@ onMounted(async () => {
             <div class="flex flex-col gap-2 pt-3 border-t">
                 <div class="flex items-center justify-between">
                     <span class="text-gray-700">{{ ctrans("Browser Notifications") }}</span>
-                    <Button label="Enable" type="primary" @click="enableBrowserNotification"
-                        v-if="notificationPermission !== 'granted'" />
+                    <Button :label="ctrans('Enable')" type="primary" :loading="notificationBusy" @click="enableBrowserNotification"
+                        v-if="notificationPermission === 'default'" />
+                    <span v-else-if="notificationPermission !== 'granted'" class="text-xs text-red-600">{{ notificationPermission === "denied" ? ctrans("Notifications are blocked in this browser. Allow them in the browser settings") : ctrans("This browser does not support notifications") }}</span>
                     <span v-else class="text-green-600 text-xs font-medium">{{ ctrans("Enabled") }}</span>
                 </div>
                 <div class="text-xs text-gray-400">
                     {{ ctrans("Allow browser notification and sound when new chat message arrives.") }}
                 </div>
+                <div v-if="notificationFailed" class="text-xs text-red-600">{{ ctrans("Could not change notifications on this device") }}</div>
             </div>
 
         </div>

@@ -61,6 +61,7 @@ class GetLoggedUser
             'agent_shops'  => $agentShops,
             'chat_alert_shops' => $isAgent ? $this->chatAlertShopIdsFor($user, $agentShops) : [],
             'customer_service_shops' => $this->customerServiceShopIdsFor($user),
+            'webpush_public_key' => config('services.webpush.public_key'),
             'timezone'       => $user->timezone_name,
             'timezone_place' => IndexTimeZones::make()->clockNameFor($user->timezone_name),
             'settings' => [
