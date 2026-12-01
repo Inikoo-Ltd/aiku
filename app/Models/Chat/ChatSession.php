@@ -60,6 +60,7 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property int|null $website_visitor_id
  * @property int|null $ai_claim_run_id
  * @property \Illuminate\Support\Carbon|null $ai_claimed_at
+ * @property \Illuminate\Support\Carbon|null $ai_fast_chat_seen_at
  * @property-read Language|null $activeUserLanguage
  * @property-read Language|null $agentLanguage
  * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\Chat\ChatAssignment> $assignments
@@ -113,6 +114,7 @@ class ChatSession extends Model implements Auditable
         'highlighted_at' => 'datetime',
         'deleted_at' => 'datetime',
         'ai_claimed_at' => 'datetime',
+        'ai_fast_chat_seen_at' => 'datetime',
     ];
 
     public const int AI_CLAIM_HOURS = 2;

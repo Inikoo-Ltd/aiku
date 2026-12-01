@@ -58,6 +58,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $delete_comment
  * @property int|null $ai_claim_run_id
  * @property \Illuminate\Support\Carbon|null $ai_claimed_at
+ * @property \Illuminate\Support\Carbon|null $ai_fast_chat_seen_at
  * @property-read \Illuminate\Support\Carbon|null $whatsapp_window_closes_at
  * @property-read bool $can_send_non_template_message
  * @property-read int $whatsapp_window_seconds_left
@@ -88,6 +89,7 @@ class MetaChatSession extends Model
         'updated_at' => 'datetime',
         'deleted_at' => 'datetime',
         'ai_claimed_at' => 'datetime',
+        'ai_fast_chat_seen_at' => 'datetime',
     ];
 
     /**

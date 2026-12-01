@@ -32,6 +32,16 @@ trait WaitsForAiku
             ->where(fn ($unanswered) => $unanswered->whereNull('last_agent_message_at')->orWhereColumn('last_visitor_message_at', '>', 'last_agent_message_at'));
     }
 
+    /**
+     * Fast chat leaves no mark on a chat it does not draft, so normal CS still works it. When its run
+     * finishes, ai_fast_chat_seen_at says up to when it looked, and only a later customer message
+     * brings the chat back to fast chat.
+     */
+    public function scopeNotSeenByFastChat($query)
+    {
+        return $query->where(fn ($new) => $new->whereNull('ai_fast_chat_seen_at')->orWhereColumn('last_visitor_message_at', '>', 'ai_fast_chat_seen_at'));
+    }
+
     public function scopeWithPremonitionFixed($query)
     {
         return $query->whereHas('aiDrafts', self::premonitionFixedDraft(...));
