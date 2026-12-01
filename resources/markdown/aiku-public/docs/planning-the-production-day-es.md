@@ -73,6 +73,14 @@ Al aprobar, Aiku vuelve a comprobar cada paso y muestra por qué alguno no se pu
 
 **Tablets only show work from approved plans** (Las tabletas solo muestran trabajo de planes aprobados) está desactivado hasta que lo active el responsable de producción. Al activarlo, los artesanos solo ven y pueden empezar los pasos de planes aprobados, además de los pasos ya empezados y las pruebas. **Los pedidos nuevos de clientes por llenar no aparecen hasta que pulses Look for new work.** Los responsables de producción y los supervisores de planta siguen viendo todo.
 
+## ¿Salió el día según el plan?
+
+Al aprobar un plan, Aiku guarda una copia que no cambia. Desde el día del plan, **Planned vs actual** (Planificado y real), en **Plan the day**, la compara con el trabajo registrado ese día; el día de hoy indica *So far today* (hasta ahora). Lo ven los responsables de producción y los supervisores de planta. Muestra horas y cantidades, nunca la paga. Los planes aprobados antes de añadir esta función no tienen copia para comparar.
+
+Abre un artesano para ver cada trabajo: hecho, hecho con otros, hecho antes de ese día, hecho en parte, sin empezar o no asignado. Un paso hecho en parte o sin empezar ese día indica *now finished* (ya terminado) si luego se terminó o se cerró con menos cantidad. Si se movió, se quitó o se borró después de aprobar el plan, se indica. También aparece el resto de su trabajo: añadido después, fuera del plan, hecho antes de aprobarlo o sin orden de trabajo, como la limpieza. Las líneas de cada artesano suman su total, salvo por el redondeo. El trabajo hecho para varias órdenes a la vez se reparte entre ellas, así que su tiempo no se cuenta dos veces. El trabajo abierto a varios artesanos está agrupado al final, y quien lo hizo también lo ve en su lista.
+
+**Planned for what was made** (Planificado para lo hecho) es el tiempo planificado para la cantidad hecha de verdad: la mitad del trabajo en la mitad del tiempo cuenta como según el plan. Arriba, los tiempos planificados se agrupan según su origen (velocidad propia, objetivo, equipo o escrito a mano), para ver cuáles son realistas. El trabajo sin temporizador no tiene horas. Un trabajo que quedó abierto tras el turno tiene cantidad, pero no horas hasta que alguien revise sus tiempos en **Performance**. Las correcciones posteriores también aparecen aquí. Aiku ya aprende las velocidades de estas mismas sesiones, así que no hay que enviarle nada.
+
 ## Seguir el día
 
 La misma página muestra cómo va el día y se actualiza sola:

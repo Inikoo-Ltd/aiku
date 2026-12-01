@@ -4,7 +4,7 @@ summary: For the production manager and the floor supervisor - putting jobs on a
 date: 2026-11-30
 tags: production, planning, floor
 category: production
-help_routes: grp.org.productions.show.operations.day_plan, grp.org.productions.show.operations.day_plan_proposal, grp.org.productions.show.operations.materials_check
+help_routes: grp.org.productions.show.operations.day_plan, grp.org.productions.show.operations.day_plan_proposal, grp.org.productions.show.operations.day_plan_results, grp.org.productions.show.operations.materials_check
 series: Ordering from partners
 order: 14
 ---
@@ -72,6 +72,14 @@ If your account can see artisan earnings (production managers with accounting ac
 When you approve, Aiku checks every step again and shows why any could not be applied. Work somebody is doing now stays with them. Approving a later day's plan gives out its steps straight away. After that, every move reaches the tablets at once and is kept in the history. A step taken off goes back to nobody, unless the whole job has an artisan: they still have it. **Look for new work** adds steps raised since: those with no timer join the plan, and the others wait at the side for you to give out.
 
 **Tablets only show work from approved plans** is off until the production manager turns it on. When it is on, artisans only see and can only start steps from approved plans, plus started steps and trial runs. **New customer orders to fill do not appear until you press Look for new work.** Production managers and floor supervisors still see everything.
+
+## Did the day go to plan?
+
+When you approve a plan, Aiku keeps a copy that never changes. From the plan's day on, **Planned vs actual** on **Plan the day** compares it with the work recorded that day; today shows *So far today*. Production managers and floor supervisors can see it. It shows hours and quantities, never pay. Plans approved before this was added have no copy to compare.
+
+Open an artisan to see each piece of work: done, done with others, done before the day, partly done, not started or not given out. A step that was partly done or not started that day says *now finished* if it has been finished or closed short since. If it was moved, taken off or deleted after approval, it says so. Their other work is listed too: added later, not on the plan, done before the plan was approved, or not on a job, such as cleaning. An artisan's lines add up to their total, give or take rounding. Work on several jobs at once is split between them, so its time is never counted twice. Work open to several artisans is grouped at the bottom, and whoever did it also has it in their list.
+
+**Planned for what was made** is the planned time for the quantity actually made, so half the work in half the time counts as on plan. At the top, the planned times are grouped by where they came from (own speed, target, team or typed by hand), so you can see which are realistic. Work with no timer has no hours. A job left running after the shift has its quantity but no hours until somebody checks its times on **Performance**. Later corrections show here too. Aiku already learns speeds from these same sessions, so there is nothing to send back.
 
 ## Following the day
 

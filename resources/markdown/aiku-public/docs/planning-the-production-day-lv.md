@@ -73,6 +73,14 @@ Apstiprinot Aiku vēlreiz pārbauda katru soli un parāda, kāpēc kādu nevarē
 
 **Tablets only show work from approved plans** (Planšetēs redzams tikai darbs no apstiprinātiem plāniem) ir izslēgts, kamēr to neieslēdz ražošanas vadītājs. Kad tas ir ieslēgts, amatnieki redz un var sākt tikai soļus no apstiprinātiem plāniem, kā arī jau sāktus soļus un izmēģinājumus. **Jauni klientu pasūtījumi, kas jāpilda, neparādās, kamēr nenospiežat Look for new work.** Ražošanas vadītāji un maiņas vadītāji joprojām redz visu.
 
+## Vai diena noritēja pēc plāna?
+
+Apstiprinot plānu, Aiku saglabā kopiju, kas vairs nemainās. No plāna dienas **Planned vs actual** (Plānotais un faktiskais) lapā **Plan the day** to salīdzina ar tajā dienā reģistrēto darbu; šodienai ir norāde *So far today* (līdz šim). To redz ražošanas vadītāji un maiņas vadītāji. Redzamas stundas un daudzumi, bet nekad alga. Plāniem, kas apstiprināti pirms šīs funkcijas pievienošanas, nav kopijas, ar ko salīdzināt.
+
+Atveriet amatnieku, lai redzētu katru darbu: pabeigts, pabeigts kopā ar citiem, pabeigts pirms šīs dienas, daļēji pabeigts, nav sākts vai nav izdalīts. Solim, kas tajā dienā bija daļēji pabeigts vai nesākts, ir norāde *now finished* (tagad pabeigts), ja tas pēc tam pabeigts vai aizvērts ar mazāku daudzumu. Ja pēc apstiprināšanas tas pārvietots, noņemts vai dzēsts, tas ir norādīts. Redzams arī pārējais viņa darbs: pievienots vēlāk, nav plānā, paveikts pirms apstiprināšanas vai nav pie darba uzdevuma, piemēram, uzkopšana. Amatnieka rindas kopā dod viņa kopsummu, neskaitot noapaļošanu. Darbs pie vairākiem uzdevumiem reizē tiek sadalīts starp tiem, tāpēc tā laiks nekad netiek skaitīts divreiz. Vairākiem amatniekiem pieejamais darbs ir kopā beigās, un tas ir arī tā cilvēka sarakstā, kurš to paveica.
+
+**Planned for what was made** (Plānots paveiktajam) ir laiks, kas plānots patiešām saražotajam daudzumam: puse darba pusē laika atbilst plānam. Augšā plānotie laiki ir sagrupēti pēc avota (paša ātrums, mērķis, komanda vai ievadīts ar roku), lai redzētu, kuri ir reāli. Darbam bez taimera nav stundu. Darbam, kas pēc maiņas palicis ieslēgts, ir daudzums, bet nav stundu, kamēr kāds nepārbauda tā laikus sadaļā **Performance**. Šeit redzami arī vēlāki labojumi. Aiku ātrumus mācās no šīm pašām sesijām, tāpēc nekas nav jāsūta.
+
 ## Dienas gaitas uzraudzība
 
 Tā pati lapa rāda, kā diena virzās, un atjaunojas pati:
