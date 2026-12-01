@@ -33,6 +33,27 @@ class StoreProductToTiktok extends RetinaAction
     use WithPortfolioErrorResponse;
     public const float FALLBACK_DIMENSION_IN_CM = 10;
     public const int FALLBACK_WEIGHT_IN_GRAMS = 100;
+    /**
+     * TikTok names attribute values in the shop's language: a French shop answers "Non", not "No" (PRE-158).
+     */
+    private const array NO_ANSWERS = ['no', 'non', 'nein', 'nee', 'nie', 'ne', 'nē', 'nej', 'não', 'nao', 'nem', 'nu', 'ei', 'не', 'όχι'];
+    /**
+     * "Is there a warning or safety information on the product packaging?", answered from the product's own label data, never a blanket no (PRE-158).
+     */
+    private const array PACKAGING_WARNING_ATTRIBUTE_IDS = ['102277'];
+    private const array YES_ANSWERS = ['yes', 'oui', 'ja', 'jā', 'jah', 'sí', 'si', 'sì', 'sim', 'tak', 'ano', 'áno', 'igen', 'da', 'да', 'kyllä', 'taip', 'ναι'];
+    private const int MAX_FALLBACK_CATEGORIES = 20;
+    private const string NO_SAFE_CATEGORY = 'none';
+    /**
+     * Shorter warnings are placeholders such as "N/A", "NVT" or "sdf", not a label text.
+     */
+    private const int MIN_WARNING_LENGTH = 5;
+
+    /** @var array<string, array> */
+    private array $rulesByCategory = [];
+    /** @var array<string, array> */
+    private array $attributesByCategory = [];
+    private const array HAZARD_PICTOGRAMS = ['pictogram_toxic', 'pictogram_corrosive', 'pictogram_explosive', 'pictogram_flammable', 'pictogram_gas', 'pictogram_environment', 'pictogram_health', 'pictogram_oxidising', 'pictogram_danger'];
     public const string CERTIFICATIONS_REQUIRED_MESSAGE = 'TikTok needs certification documents for this type of product, and we cannot send them from here. Create the product in TikTok Seller Center with its documents, then match it in My Products.';
 
     /**
@@ -60,11 +81,19 @@ class StoreProductToTiktok extends RetinaAction
             ]);
 
             $leafCategoryId = Arr::get($recommendCategory, 'data.leaf_category_id', '600009');
-            $leafCategoryId = $this->resolveSafeCategoryId($tiktokUser, $leafCategoryId, Arr::get($recommendCategory, 'data.categories', []));
+            $leafCategoryId = $this->resolveSafeCategoryId($tiktokUser, $product, $leafCategoryId, Arr::get($recommendCategory, 'data.categories', []));
 
-            $categoryRules = $tiktokUser->getCategoryRules($leafCategoryId);
+            $categoryRules = $this->categoryRules($tiktokUser, $leafCategoryId);
 
-            if (self::requiresCertifications($categoryRules)) {
+            foreach ([$categoryRules, $this->categoryAttributes($tiktokUser, $leafCategoryId)] as $categoryResponse) {
+                if (Arr::get($categoryResponse, 'error')) {
+                    throw new \Exception(Arr::get($categoryResponse, 'data'));
+                }
+            }
+
+            $productAttributes = $this->productAttributes($tiktokUser, $product, $leafCategoryId);
+
+            if (self::requiresCertifications($categoryRules, $productAttributes)) {
                 throw new \Exception(self::CERTIFICATIONS_REQUIRED_MESSAGE);
             }
 
@@ -112,40 +141,6 @@ class StoreProductToTiktok extends RetinaAction
                     'type' => 'EAN'
                 ]
             ];
-
-            $categoryAttributes = $tiktokUser->getCategoryAttributes($leafCategoryId);
-            $attributes = Arr::get($categoryAttributes, 'data.attributes', []);
-
-            $productAttributes = collect($attributes)
-                ->filter(fn ($attribute) => in_array(true, [Arr::get($attribute, 'is_requried'), Arr::get($attribute, 'is_required')]))
-                ->map(function ($attribute) {
-                    $attributeValues = Arr::get($attribute, 'values', []);
-                    $firstValue = collect($attributeValues)->firstWhere('name', 'No') ?? Arr::first($attributeValues);
-
-                    if ($firstValue) {
-                        return [
-                            'id'     => (string) Arr::get($attribute, 'id'),
-                            'values' => [
-                                [
-                                    'id'   => (string) Arr::get($firstValue, 'id'),
-                                    'name' => Arr::get($firstValue, 'name')
-                                ]
-                            ]
-                        ];
-                    }
-
-                    if (Arr::get($attribute, 'is_customizable')) {
-                        return [
-                            'id'     => (string) Arr::get($attribute, 'id'),
-                            'values' => [['name' => 'N/A']]
-                        ];
-                    }
-
-                    return null;
-                })
-                ->filter()
-                ->values()
-                ->toArray();
 
             $description = $portfolio->customer_description;
 
@@ -253,7 +248,7 @@ class StoreProductToTiktok extends RetinaAction
      * The recommended category is kept unless the seller is not qualified for it (TikTok answers "Precondition Required")
      * or it needs certifications we cannot supply; only then is the seller's fallback category used.
      */
-    private function resolveSafeCategoryId(TiktokUser $tiktokUser, string $categoryId, array $recommendedCategories = []): string
+    private function resolveSafeCategoryId(TiktokUser $tiktokUser, Product $product, string $categoryId, array $recommendedCategories = []): string
     {
         $sellerCategories   = null;
         $permissionStatuses = Arr::get(collect($recommendedCategories)->firstWhere('id', $categoryId), 'permission_statuses');
@@ -266,16 +261,20 @@ class StoreProductToTiktok extends RetinaAction
         $sellerIsQualified = !is_array($permissionStatuses) || in_array('AVAILABLE', $permissionStatuses);
 
         if ($sellerIsQualified) {
-            if (!self::requiresCertifications($tiktokUser->getCategoryRules($categoryId))) {
+            if (!$this->categoryNeedsCertifications($tiktokUser, $product, $categoryId)) {
                 return $categoryId;
             }
         }
 
-        $cacheKey = "tiktok_safe_category_{$tiktokUser->id}";
+        if (self::hasPackagingWarning($product)) {
+            return $categoryId;
+        }
+
+        $cacheKey = "tiktok_safe_category_v2_$tiktokUser->id";
 
         $cachedSafeId = cache()->get($cacheKey);
         if ($cachedSafeId) {
-            return $cachedSafeId;
+            return $cachedSafeId === self::NO_SAFE_CATEGORY ? $categoryId : $cachedSafeId;
         }
 
         $sellerCategories ??= Arr::get($tiktokUser->getCategories(), 'data.categories', []);
@@ -285,26 +284,118 @@ class StoreProductToTiktok extends RetinaAction
                 Arr::get($cat, 'is_leaf') === true &&
                 in_array('AVAILABLE', Arr::get($cat, 'permission_statuses', []))
             )
+            ->take(self::MAX_FALLBACK_CATEGORIES)
             ->values();
 
         foreach ($leafAvailable as $cat) {
             $catId = Arr::get($cat, 'id');
-            if (!self::requiresCertifications($tiktokUser->getCategoryRules($catId))) {
+            if (!$this->categoryNeedsCertifications($tiktokUser, $product, $catId)) {
                 cache()->put($cacheKey, $catId, now()->addHours(24));
                 return $catId;
             }
+        }
+
+        $everyCategoryAnswered = $leafAvailable->every(fn ($cat) => !Arr::get($this->categoryRules($tiktokUser, Arr::get($cat, 'id')), 'error')
+            && !Arr::get($this->categoryAttributes($tiktokUser, Arr::get($cat, 'id')), 'error'));
+
+        if ($everyCategoryAnswered) {
+            cache()->put($cacheKey, self::NO_SAFE_CATEGORY, now()->addHours(24));
         }
 
         return $categoryId;
     }
 
     /**
-     * Our upload carries no documents, so TikTok refuses every create in such a category (PRE-140).
+     * A category TikTok did not answer for is never taken as safe.
      */
-    private static function requiresCertifications(mixed $categoryRules): bool
+    private function categoryNeedsCertifications(TiktokUser $tiktokUser, Product $product, string $categoryId): bool
     {
+        $rules = $this->categoryRules($tiktokUser, $categoryId);
+
+        if (Arr::get($rules, 'error') || Arr::get($this->categoryAttributes($tiktokUser, $categoryId), 'error')) {
+            return true;
+        }
+
+        return self::requiresCertifications($rules, $this->productAttributes($tiktokUser, $product, $categoryId));
+    }
+
+    private function categoryRules(TiktokUser $tiktokUser, string $categoryId): array
+    {
+        return $this->rulesByCategory[$categoryId] ??= (array) $tiktokUser->getCategoryRules($categoryId);
+    }
+
+    private function categoryAttributes(TiktokUser $tiktokUser, string $categoryId): array
+    {
+        return $this->attributesByCategory[$categoryId] ??= (array) $tiktokUser->getCategoryAttributes($categoryId);
+    }
+
+    /**
+     * Required attributes only. A yes/no question is answered no, except the packaging warning one, which follows the product.
+     */
+    private function productAttributes(TiktokUser $tiktokUser, Product $product, string $categoryId): array
+    {
+        $attributes = Arr::get($this->categoryAttributes($tiktokUser, $categoryId), 'data.attributes', []);
+
+        return collect($attributes)
+            ->filter(fn ($attribute) => in_array(true, [Arr::get($attribute, 'is_requried'), Arr::get($attribute, 'is_required')]))
+            ->map(function ($attribute) use ($product) {
+                $attributeValues = collect(Arr::get($attribute, 'values', []));
+                $answers         = fn (array $words) => fn ($value) => in_array(Str::lower(Str::trim((string) Arr::get($value, 'name'))), $words, true);
+                $answer          = in_array((string) Arr::get($attribute, 'id'), self::PACKAGING_WARNING_ATTRIBUTE_IDS, true) && self::hasPackagingWarning($product)
+                    ? $attributeValues->first($answers(self::YES_ANSWERS))
+                    : $attributeValues->first($answers(self::NO_ANSWERS));
+
+                $firstValue = $answer ?? $attributeValues->first();
+
+                if ($firstValue) {
+                    return [
+                        'id'     => (string) Arr::get($attribute, 'id'),
+                        'values' => [
+                            [
+                                'id'   => (string) Arr::get($firstValue, 'id'),
+                                'name' => Arr::get($firstValue, 'name')
+                            ]
+                        ]
+                    ];
+                }
+
+                if (Arr::get($attribute, 'is_customizable')) {
+                    return [
+                        'id'     => (string) Arr::get($attribute, 'id'),
+                        'values' => [['name' => 'N/A']]
+                    ];
+                }
+
+                return null;
+            })
+            ->filter()
+            ->values()
+            ->toArray();
+    }
+
+    private static function hasPackagingWarning(Product $product): bool
+    {
+        return Str::length(Str::trim((string) $product->gpsr_warnings)) >= self::MIN_WARNING_LENGTH || collect(self::HAZARD_PICTOGRAMS)->contains(fn ($pictogram) => (bool) $product->{$pictogram});
+    }
+
+    /**
+     * Our upload carries no documents, so TikTok refuses every create in such a category (PRE-140).
+     * A certification with is_required false is still required when one of the attribute values we send
+     * matches its requirement_conditions (PRE-158: "Oui" to a packaging warning asks for a packaging photo).
+     */
+    private static function requiresCertifications(mixed $categoryRules, array $productAttributes = []): bool
+    {
+        $sentValues = collect($productAttributes)
+            ->flatMap(fn ($attribute) => collect(Arr::get($attribute, 'values', []))
+                ->map(fn ($value) => Arr::get($attribute, 'id').':'.Arr::get($value, 'id')))
+            ->all();
+
         return collect(Arr::get($categoryRules, 'data.product_certifications', []))
-            ->contains(fn ($cert) => Arr::get($cert, 'is_required') === true);
+            ->contains(fn ($cert) => Arr::get($cert, 'is_required') === true
+                || collect(Arr::get($cert, 'requirement_conditions', []))->contains(
+                    fn ($condition) => Arr::get($condition, 'condition_type') === 'VALUE_ID_MATCH'
+                        && in_array(Arr::get($condition, 'attribute_id').':'.Arr::get($condition, 'attribute_value_id'), $sentValues, true)
+                ));
     }
 
     /**

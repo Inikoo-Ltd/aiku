@@ -8,6 +8,7 @@
 
 namespace App\Helpers;
 
+use App\Actions\Dropshipping\Tiktok\Product\StoreProductToTiktok;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Str;
 use Lorisleiva\Actions\Concerns\AsObject;
@@ -87,6 +88,7 @@ class PlatformResponseFormatter
         'category is restricted'             => 'TikTok restricts this product category. Apply for it in the Qualification Center of TikTok Shop Seller Center, then upload again.',
         'no matching categories'             => 'TikTok could not work out a category from the product name. Give this product a fuller, more descriptive name in AW, then upload again.',
         'product attribute is missing'       => 'TikTok wants an extra attribute for this category, named at the end of the message. Add it to the product in TikTok Shop Seller Center, then upload again.',
+        'must include every certification'   => StoreProductToTiktok::CERTIFICATIONS_REQUIRED_MESSAGE,
         'certification is missing'           => 'TikTok requires a certificate for this product category. Upload it in TikTok Shop Seller Center, then upload the product again.',
         'description is a required field'    => 'This product has no description. Add one in AW, then upload again.',
         'product description is required'    => 'This product has no description. Add one in AW, then upload again.',
