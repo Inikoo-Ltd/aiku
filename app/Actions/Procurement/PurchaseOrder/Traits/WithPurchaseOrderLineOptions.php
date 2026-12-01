@@ -44,15 +44,16 @@ trait WithPurchaseOrderLineOptions
 
     /**
      * @param  list<string>  $lineOptions
+     * @param  bool  $acceptsOtherCosts  Accept a unit cost that is not the supplier product's cost
      * @return Collection<int, array{org_supplier_product: OrgSupplierProduct, units: float, unit_cost: float}>
      */
-    private function resolveLines(OrgSupplier $orgSupplier, array $lineOptions): Collection
+    private function resolveLines(OrgSupplier $orgSupplier, array $lineOptions, bool $acceptsOtherCosts = false): Collection
     {
         if ($lineOptions === []) {
             $this->fail('Add at least one --line=CODE:UNITS:UNIT_COST');
         }
 
-        $lines = collect($lineOptions)->map(function (string $lineOption) use ($orgSupplier) {
+        $lines = collect($lineOptions)->map(function (string $lineOption) use ($orgSupplier, $acceptsOtherCosts) {
             if (!preg_match('/^(.+):(\d+(?:\.\d{1,3})?):(\d+(?:\.\d{1,4})?)$/', $lineOption, $matches) || (float) $matches[2] <= 0 || (float) $matches[3] <= 0) {
                 $this->fail("$lineOption is not CODE:UNITS:UNIT_COST");
             }
@@ -65,7 +66,9 @@ trait WithPurchaseOrderLineOptions
             if ($supplierProduct->currency_id !== $orgSupplier->supplier->currency_id) {
                 $this->fail("$supplierProduct->code is priced in another currency than its supplier");
             }
-            $this->ensureCost($supplierProduct->code, (float) $supplierProduct->cost, $unitCost);
+            if (!$acceptsOtherCosts) {
+                $this->ensureCost($supplierProduct->code, (float) $supplierProduct->cost, $unitCost);
+            }
 
             return [
                 'org_supplier_product' => $orgSupplierProduct,
@@ -101,12 +104,13 @@ trait WithPurchaseOrderLineOptions
     private function showLines(Command $command, OrgSupplier $orgSupplier, Collection $lines): void
     {
         $command->table(
-            ['Code', 'Units', 'Unit cost', 'Cost'],
+            ['Code', 'Units', 'Unit cost', 'Cost', 'Unit cost in aiku now'],
             $lines->map(fn (array $line) => [
                 $line['org_supplier_product']->supplierProduct->code,
                 $line['units'],
                 $line['unit_cost'],
                 round($line['units'] * $line['unit_cost'], 2),
+                (float) $line['org_supplier_product']->supplierProduct->cost,
             ])->all()
         );
         $command->line('Total: '.$lines->sum(fn (array $line) => round($line['units'] * $line['unit_cost'], 2))." {$orgSupplier->supplier->currency->code}");
