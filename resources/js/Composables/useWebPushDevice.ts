@@ -77,3 +77,47 @@ export function useWebPushDevice() {
 
     return { permission, endpoint, checked, busy, failed, enable }
 }
+
+const OWNER_KEY = "aiku-push-owner"
+
+const background = { headers: { "X-Background-Request": "1" } }
+
+const rememberOwner = (userId: number | null) => {
+    try {
+        if (userId) localStorage.setItem(OWNER_KEY, String(userId))
+        else localStorage.removeItem(OWNER_KEY)
+    } catch {
+        return
+    }
+}
+
+const rememberedOwner = () => {
+    try {
+        return localStorage.getItem(OWNER_KEY)
+    } catch {
+        return null
+    }
+}
+
+/** A phone or computer shared by several people only gets the notifications of whoever is logged in on it */
+export async function claimThisDevice(userId: number): Promise<void> {
+    if (!isPushSupported || Notification.permission !== "granted" || rememberedOwner() === String(userId)) {
+        return
+    }
+    const registration = await navigator.serviceWorker.getRegistration("/")
+    const subscription = await registration?.pushManager.getSubscription()
+    if (!subscription) {
+        return
+    }
+    await axios.post(route("grp.profile.push-subscriptions.store"), subscription.toJSON(), background)
+    rememberOwner(userId)
+}
+
+export async function releaseThisDevice(): Promise<void> {
+    rememberOwner(null)
+    const endpoint = await currentPushEndpoint()
+    if (!endpoint) {
+        return
+    }
+    await axios.delete(route("grp.profile.push-subscriptions.delete"), { data: { endpoint }, timeout: 3000, ...background })
+}

@@ -47,6 +47,16 @@ Kliknutím na **n scheduled** pod políčkom uvidíte svoje čakajúce správy. 
 
 Ukážte na správu, otvorte ponuku **⋮** (**More actions**) a vyberte **Remind me in an hour**, **Remind me tomorrow at 9:00** alebo **Remind me at a time…**. V stanovenom čase zvonček ukáže, kto ju napísal a kde, s odkazom späť na správu. Dostanete ju len vy; do Slacku sa nič neposiela. Správa, ktorá sa medzitým zmazala, nezazvoní.
 
+<h2 id="phone">Verba v telefóne</h2>
+
+Verba funguje v prehliadači telefónu. Pridajte si ju raz na plochu a otvorí sa na celú obrazovku ako aplikácia.
+
+1. **iPhone (iOS 16.4 alebo novší):** otvorte **app.aiku.io/vx** v Safari, prihláste sa, ťuknite na **Zdieľať** a potom na **Pridať na plochu**. Verbu otvorte z novej ikony.
+2. **Android:** otvorte **app.aiku.io/vx** v Chrome, prihláste sa, ťuknite na **⋮** a potom na **Pridať na plochu** alebo **Inštalovať aplikáciu**. Verbu otvorte z novej ikony.
+3. Na karte **Home** ťuknite na **Turn on** pri texte **Get messages and calls on this phone** a povoľte upozornenia.
+
+Odvtedy prichádzajú správy, zmienky a hovory aj na zamknutý telefón. Ťuknutím otvoríte daný chat alebo hovor. V režime sústredenia, v tichých hodinách ani zo stlmeného chatu nepríde nič a po odhlásení na tento telefón prestanú chodiť. Čo dostávate, si vyberiete v **Personal settings → Notifications**.
+
 <h2 id="notifications">Kam idú upozornenia</h2>
 
 V **Personal settings** **Notifications** vypisuje udalosti, o ktorých vás môžeme informovať. Upozornenie vnútri aiku dostanete vždy; pod **Notify me when** si pri každej udalosti vyberte, kam ešte chcete: **Email**, **Slack**, **Verba** alebo **Browser**.

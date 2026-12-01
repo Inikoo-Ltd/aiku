@@ -4,10 +4,10 @@ import axios from "axios"
 import { ctrans } from "@/Composables/useTrans"
 import { subscribeThisDevice } from "@/Composables/useWebPushDevice"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
-import { faCircle, faCheckDouble, faCommentLines, faAt, faQuestionCircle, faBell } from "@fal"
+import { faCircle, faCheckDouble, faCommentLines, faAt, faQuestionCircle, faBell, faComments, faPhone } from "@fal"
 import { faCheckCircle as fasCheckCircle } from "@fas"
 import { library } from "@fortawesome/fontawesome-svg-core"
-library.add(faCircle, faCheckDouble, faCommentLines, faAt, faQuestionCircle, faBell, fasCheckCircle)
+library.add(faCircle, faCheckDouble, faCommentLines, faAt, faQuestionCircle, faBell, faComments, faPhone, fasCheckCircle)
 
 type Push = {
     public_key: string | null
@@ -21,7 +21,7 @@ const props = defineProps<{
     fieldName: string
     options?: any
     fieldData: {
-        events: { value: string, label: string, icon?: string }[]
+        events: { value: string, label: string, icon?: string, channels?: string[] }[]
         channels: { value: string, label: string, available?: boolean, unavailable_reason?: string, push?: Push }[]
     }
 }>()
@@ -126,7 +126,7 @@ const toggle = (event: string, channel: string) => {
 
             <div class="flex flex-wrap items-center gap-x-4 pb-2 sm:pb-0">
                 <button
-                    v-for="channel in fieldData.channels"
+                    v-for="channel in fieldData.channels.filter((channel) => !event.channels || event.channels.includes(channel.value))"
                     :key="channel.value"
                     type="button"
                     role="checkbox"
@@ -134,7 +134,7 @@ const toggle = (event: string, channel: string) => {
                     :aria-disabled="!channelAvailable(channel)"
                     v-tooltip="channelReason(channel)"
                     @click.prevent="channelAvailable(channel) && toggle(event.value, channel.value)"
-                    class="group flex items-center gap-x-1.5 rounded-md py-2 px-3 font-medium cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 "
+                    class="group flex items-center gap-x-1.5 rounded-md py-2 px-3 font-medium cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--app-accent)] "
                     :class="!channelAvailable(channel) ? 'cursor-not-allowed opacity-40' : ''"
                 >
                     <FontAwesomeIcon v-if="channelAvailable(channel) && isChosen(event.value, channel.value)" icon="fas fa-check-circle" class="text-green-500" fixed-width aria-hidden="true" />
@@ -151,12 +151,12 @@ const toggle = (event: string, channel: string) => {
             </template>
             <template v-else-if="deviceEndpoint">
                 <span>{{ ctrans("Browser notifications are on for this device") }}</span>
-                <button type="button" :disabled="isBusy" @click.prevent="disableOnThisDevice" class="font-medium text-indigo-600 hover:underline disabled:opacity-50">
+                <button type="button" :disabled="isBusy" @click.prevent="disableOnThisDevice" class="font-medium text-[var(--app-accent-strong)] hover:underline disabled:opacity-50">
                     {{ ctrans("Turn off") }}
                 </button>
             </template>
             <template v-else>
-                <button type="button" :disabled="isBusy" @click.prevent="enableOnThisDevice" class="rounded-md bg-indigo-600 px-3 py-1.5 font-medium text-white hover:bg-indigo-500 disabled:opacity-50">
+                <button type="button" :disabled="isBusy" @click.prevent="enableOnThisDevice" class="rounded-md bg-[var(--app-accent)] px-3 py-1.5 font-medium text-[var(--app-accent-text)] hover:bg-[var(--app-accent-strong)] disabled:opacity-50">
                     {{ ctrans("Enable browser notifications on this device") }}
                 </button>
                 <span v-if="push.devices_count" class="text-gray-500">{{ ctrans(":count other devices enabled", { count: String(push.devices_count) }) }}</span>

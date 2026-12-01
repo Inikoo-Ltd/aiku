@@ -590,6 +590,7 @@ watch(
 
 const gifPickerContainer = ref<HTMLElement | null>(null)
 const gifButton = ref<HTMLElement | null>(null)
+const phoneGifButton = ref<HTMLElement | null>(null)
 const emojiPickerContainer = ref<HTMLElement | null>(null)
 const emojiButton = ref<HTMLElement | null>(null)
 
@@ -611,7 +612,7 @@ const handleClickOutside = (event: MouseEvent) => {
     if (showEmojiPicker.value && !isInside(emojiPickerContainer.value, target) && !isInside(emojiButton.value, target)) {
         showEmojiPicker.value = false
     }
-    if (showGifPicker.value && !isInside(gifPickerContainer.value, target) && !isInside(gifButton.value, target)) {
+    if (showGifPicker.value && !isInside(gifPickerContainer.value, target) && !isInside(gifButton.value, target) && !isInside(phoneGifButton.value, target)) {
         showGifPicker.value = false
     }
 }
@@ -1445,6 +1446,7 @@ const onReactionPick = (emoji: string) => {
                     @submit="sendCurrent"
                     @paste="onPaste">
                     <template v-if="isVerbaPhone" #actions>
+                        <button ref="phoneGifButton" type="button" class="verba-gif flex h-7 w-7 items-center justify-center rounded text-xs font-semibold text-[color:var(--vx-head-muted,#6b7280)]" :aria-label="ctrans('Send a GIF')" :aria-expanded="showGifPicker" @click.stop="showGifPicker = !showGifPicker">GIF</button>
                         <SendLaterButton
                             class="verba-send-later"
                             icon-only

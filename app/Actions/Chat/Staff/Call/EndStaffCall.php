@@ -65,6 +65,7 @@ class EndStaffCall
             $this->writeEntry($call);
         }
         StaffCallUpdated::dispatch($call);
+        NotifyVerbaCall::queue($call);
         RemoveFromLiveKitRoom::dispatch($call);
         StopStaffCallRecording::run($call);
 

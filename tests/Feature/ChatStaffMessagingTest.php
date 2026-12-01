@@ -14,6 +14,7 @@ use App\Actions\Chat\ChatSession\AssignChatToAgent;
 use App\Actions\Chat\ChatSession\CloseChatSession;
 use App\Actions\Chat\ChatSession\SendChatMessage;
 use App\Actions\Chat\ChatSession\StoreChatSession;
+use App\Actions\Chat\Staff\NotifyVerbaMessage;
 use App\Actions\Chat\Staff\Slack\SyncSlackPublicChannels;
 use App\Models\Chat\SlackChannel;
 use App\Models\Chat\SlackMessage;
@@ -3543,4 +3544,39 @@ describe('@Aiku in Verba, INI-460', function () {
         actingAs($this->user)->patchJson(route('grp.models.user.update', $this->nobody->id), ['can_use_verba_ai' => true])->assertSuccessful();
         expect($this->nobody->fresh()->can_use_verba_ai)->toBeTrue();
     });
+});
+
+test('a verba message is pushed only to people still in the chat who have not read it, muted it or gone quiet', function () {
+    Config::set('services.webpush', ['public_key' => 'public', 'private_key' => 'private', 'subject' => 'mailto:a@example.com']);
+    Illuminate\Support\Facades\Queue::fake();
+    $make      = fn () => User::factory()->create(['group_id' => $this->user->group_id, 'language_id' => $this->user->language_id, 'status' => true]);
+    $reader    = $make();
+    $colleague = $make();
+    foreach ([$this->user, $reader, $colleague] as $person) {
+        $person->pushSubscriptions()->create(['endpoint' => 'https://push.example.com/'.uniqid(), 'public_key' => 'p', 'auth_token' => 'a']);
+    }
+    $group = App\Actions\Chat\Staff\StoreStaffConversation::run($this->user, ['user_ids' => [$reader->id, $colleague->id], 'name' => 'Push '.uniqid()]);
+
+    $message = App\Actions\Chat\Staff\SendStaffMessage::run($group, $this->user, ['body' => 'Private words']);
+    NotifyVerbaMessage::assertPushed(1, fn ($action, array $arguments) => $arguments === [$message->id]);
+
+    $told = fn () => NotifyVerbaMessage::make()->recipients($message->fresh())->pluck('id')->sort()->values()->all();
+    expect($told())->toBe([$reader->id, $colleague->id])
+        ->and(NotifyVerbaMessage::make()->payload($message->fresh())['url'])->toBe(route('grp.chat.staff.groups.show', ['staffConversation' => $group->ulid, 'message' => $message->id]));
+
+    $group->participants()->updateExistingPivot($reader->id, ['last_read_at' => now()->addSecond()]);
+    expect($told())->toBe([$colleague->id]);
+    $group->participants()->updateExistingPivot($reader->id, ['last_read_at' => null, 'muted_at' => now()]);
+    expect($told())->toBe([$colleague->id]);
+    $group->participants()->updateExistingPivot($reader->id, ['muted_at' => null]);
+    $reader->update(['settings' => ['focus_until' => now()->addHour()->toIso8601String()]]);
+    expect($told())->toBe([$colleague->id]);
+    $group->removeParticipants([$colleague->id]);
+    expect($told())->toBe([]);
+
+    $reader->update(['settings' => []]);
+    $group->update(['context_type' => 'StaffTask', 'context_id' => 0]);
+    expect($told())->toBe([]);
+    $message->update(['mentions' => [$reader->id]]);
+    expect($told())->toBe([$reader->id]);
 });

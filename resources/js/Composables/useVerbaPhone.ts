@@ -17,7 +17,27 @@ export const useIsVerbaPhone = () => {
     return computed(() => isPhone.value && isVerbaOpen.value)
 }
 
+const VERBA_ICON = "/verba-icon-180.png"
+let aikuTouchIcon: string | null = null
+
+const applyHomeScreenIcon = (isVerba: boolean) => {
+    const manifest = document.querySelector<HTMLLinkElement>('link[rel="manifest"]')
+    const icon = document.querySelector<HTMLLinkElement>('link[rel="apple-touch-icon"]')
+    if (!manifest || !icon) return
+    aikuTouchIcon ??= icon.getAttribute("href")
+    manifest.setAttribute("href", isVerba ? "/verba.webmanifest" : "/grp.webmanifest")
+    icon.setAttribute("href", isVerba ? VERBA_ICON : aikuTouchIcon ?? "")
+    let title = document.querySelector<HTMLMetaElement>('meta[name="apple-mobile-web-app-title"]')
+    if (!title) {
+        title = document.createElement("meta")
+        title.name = "apple-mobile-web-app-title"
+        document.head.appendChild(title)
+    }
+    title.content = isVerba ? "Verba" : "Aiku"
+}
+
 const applyPhoneMode = (isVerba: boolean) => {
+    applyHomeScreenIcon(isVerba)
     document.documentElement.classList.toggle(PHONE_CLASS, isVerba)
     const viewport = document.querySelector<HTMLMetaElement>('meta[name="viewport"]')
     if (viewport) {

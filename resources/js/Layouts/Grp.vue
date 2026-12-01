@@ -16,6 +16,7 @@ import { useLayoutStore } from "@/Stores/layout"
 import { useLocaleStore } from "@/Stores/locale"
 import "@/Composables/Icon/NavigationImportIcon"
 import { useVerbaActivity } from "@/Composables/useVerbaActivity"
+import { claimThisDevice } from "@/Composables/useWebPushDevice"
 import { useVerbaFull } from "@/Composables/useVerbaFull"
 import TopBar from "@/Layouts/Grp/TopBar.vue"
 import LeftSideBar from "@/Layouts/Grp/LeftSideBar.vue"
@@ -92,6 +93,10 @@ const isEmbedded = window.self !== window.top
 useVerbaPhone(isVerbaRoute)
 useVerbaFull(isVerbaRoute)
 if (!isEmbedded) useVerbaActivity(isVerbaRoute)
+onMounted(() => {
+    const userId = (usePage().props as any).auth?.user?.id
+    if (!isEmbedded && userId) claimThisDevice(userId).catch(() => undefined)
+})
 const sidebarOpen = ref(false)
 useAppAccentVariables(() => layout.app?.theme)
 

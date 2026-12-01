@@ -70,6 +70,7 @@ class SendStaffMessage
         $conversation->participants()->updateExistingPivot($sender->id, ['last_read_at' => $message->created_at->format(StaffConversation::PRECISE_DATE_FORMAT)]);
 
         StaffMessageSent::dispatch($message);
+        NotifyVerbaMessage::queue($message);
         if (QuickEditStaffMessageStory::isCandidate($message)) {
             QuickEditStaffMessageStory::dispatch($message);
         }

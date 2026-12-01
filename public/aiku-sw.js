@@ -41,10 +41,12 @@ self.addEventListener('push', (event) => {
     event.waitUntil(
         self.registration.showNotification(data.title || 'Aiku', {
             body: data.body || '',
-            icon: '/favicon-180.png',
+            icon: data.icon || '/favicon-180.png',
             badge: '/favicon-32.png',
             tag: data.tag,
             renotify: Boolean(data.tag),
+            requireInteraction: data.kind === 'call',
+            vibrate: data.kind === 'call' ? [600, 300, 600, 300, 600] : [200],
             data: { url: data.url || '/' },
         })
     )

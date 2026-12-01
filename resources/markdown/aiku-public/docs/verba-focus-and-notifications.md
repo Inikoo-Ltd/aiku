@@ -46,6 +46,16 @@ Click **n scheduled** under the box to see your messages waiting. Each one can b
 
 Point at a message, open the **⋮** (**More actions**) menu and choose **Remind me in an hour**, **Remind me tomorrow at 9:00** or **Remind me at a time…**. At that time the bell shows who wrote it and where, with a link back to the message. Only you get it; nothing is posted in Slack. A message deleted in the meantime does not ring.
 
+<h2 id="phone">Put Verba on your phone</h2>
+
+Verba works in the phone browser. Add it to your home screen once and it opens full screen, like an app.
+
+1. **iPhone (iOS 16.4 or newer):** open **app.aiku.io/vx** in Safari, log in, tap **Share**, then **Add to Home Screen**. Open Verba from the new icon.
+2. **Android:** open **app.aiku.io/vx** in Chrome, log in, tap **⋮**, then **Add to Home screen** or **Install app**. Open Verba from the new icon.
+3. On the **Home** tab tap **Turn on** next to **Get messages and calls on this phone**, and allow notifications.
+
+From then on new messages, mentions and calls arrive even when the phone is locked. Tap one to open that chat or call. Nothing arrives in focus mode, in your quiet hours or from a chat you muted, and logging out stops them on that phone. Choose what you get in **Personal settings → Notifications**.
+
 <h2 id="notifications">Where notifications go</h2>
 
 In **Personal settings**, **Notifications** lists the events you can be told about. You always get the notification inside aiku; under **Notify me when** pick where else you want it for each event: **Email**, **Slack**, **Verba** or **Browser**.

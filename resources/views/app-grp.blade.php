@@ -51,7 +51,8 @@
     @endif
 
     @empty($socialMeta)
-        <link rel="manifest" href="{{ url('grp.webmanifest') }}">
+        <link rel="manifest" href="{{ url(request()->is('vx', 'vx/*') ? 'verba.webmanifest' : 'grp.webmanifest') }}">
+        <meta name="mobile-web-app-capable" content="yes">
     @endempty
 
     @if (config('app.env') === 'staging')

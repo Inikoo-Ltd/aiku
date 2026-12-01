@@ -19,6 +19,7 @@ import Image from "@/Common/Components/Image.vue"
 import { onClickOutside, useMediaQuery } from "@vueuse/core"
 import InputText from "primevue/inputtext"
 import Button from "@/Components/Elements/Buttons/Button.vue"
+import VerbaPushPrompt from "@/Components/Messaging/VerbaPushPrompt.vue"
 import SegmentedToggle from "@/Components/Utils/SegmentedToggle.vue"
 import { ctrans } from "@/Composables/useTrans"
 import { useStaffCalls, type StaffCallKind } from "@/Stores/staff-calls"
@@ -286,6 +287,8 @@ const createMeetingLink = async () => {
                 <div class="text-xs font-medium uppercase tracking-wider text-gray-500">{{ today }}</div>
                 <h1 class="mt-1 text-2xl font-semibold text-gray-900 max-md:mt-0 max-md:text-lg max-md:leading-6">{{ greeting }}</h1>
             </header>
+
+            <VerbaPushPrompt v-if="isPhone" />
 
             <section class="verba-home-actions relative mt-5 flex flex-wrap items-center gap-2">
                 <Button type="tertiary" :label="isPhone ? ctrans('Verb') : ctrans('New Verb')" :aria-label="ctrans('New Verb')" class="bg-white" @click="emit('newVerb')">

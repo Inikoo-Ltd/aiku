@@ -52,6 +52,15 @@ enum UserNotificationEnum: string
     case SLACK_MENTION = 'slack_mention';
     case E_INVOICE_PROBLEM = 'e_invoice_problem';
     case IMPLAUSIBLE_STOCK_COUNT = 'implausible_stock_count';
+    case VERBA_MESSAGE = 'verba_message';
+    case VERBA_MENTION = 'verba_mention';
+    case VERBA_CALL = 'verba_call';
+
+    public const array BROWSER_ONLY_EVENTS = [
+        self::VERBA_MESSAGE,
+        self::VERBA_MENTION,
+        self::VERBA_CALL,
+    ];
 
     public const array PRODUCT_DEVELOPMENT_EVENTS = [
         self::PRODUCT_DEVELOPMENT_TASK,
@@ -86,6 +95,14 @@ enum UserNotificationEnum: string
     ];
 
     public const array CHANNELS = ['email', 'slack', 'browser'];
+
+    /**
+     * @return array<int, string>
+     */
+    public function channels(): array
+    {
+        return in_array($this, self::BROWSER_ONLY_EVENTS, true) ? ['browser'] : self::CHANNELS;
+    }
 
     public function label(): string
     {
@@ -129,6 +146,9 @@ enum UserNotificationEnum: string
             self::SLACK_MENTION                 => __('Someone @mentions me in a Slack channel (off until you pick a channel; the notification inside Aiku comes with it)'),
             self::E_INVOICE_PROBLEM             => __('An invoice of my organisation could not be sent as an e-invoice, or the customer\'s system refused it'),
             self::IMPLAUSIBLE_STOCK_COUNT       => __('A stock count changes the stock of an SKO by an implausible amount in an organisation whose stock I can see (off until you pick a channel; the notification inside Aiku comes with it)'),
+            self::VERBA_MESSAGE                 => __('A colleague writes to me in Verba: a direct message, a private V·Desk or a chat I watch'),
+            self::VERBA_MENTION                 => __('Someone @mentions me in a Verba chat'),
+            self::VERBA_CALL                    => __('A colleague calls me in Verba'),
         };
     }
 
@@ -152,7 +172,11 @@ enum UserNotificationEnum: string
     {
         $chosen = Arr::get($user->settings, 'notifications.'.$this->value);
         if (is_array($chosen)) {
-            return array_values(array_intersect($chosen, self::CHANNELS));
+            return array_values(array_intersect($chosen, $this->channels()));
+        }
+
+        if (in_array($this, self::BROWSER_ONLY_EVENTS, true)) {
+            return ['browser'];
         }
 
         if ($this === self::TICKET_COMMENT || $this === self::SLACK_MENTION || $this === self::IMPLAUSIBLE_STOCK_COUNT) {
@@ -225,6 +249,9 @@ enum UserNotificationEnum: string
             self::SLACK_MENTION                 => 'fal fa-at',
             self::E_INVOICE_PROBLEM             => 'fal fa-file-invoice',
             self::IMPLAUSIBLE_STOCK_COUNT       => 'fal fa-exclamation-triangle',
+            self::VERBA_MESSAGE         => 'fal fa-comments',
+            self::VERBA_MENTION         => 'fal fa-at',
+            self::VERBA_CALL            => 'fal fa-phone',
         };
     }
 
@@ -237,10 +264,10 @@ enum UserNotificationEnum: string
     }
 
     /**
-     * @return array<int, array{value: string, label: string, icon: string}>
+     * @return array<int, array{value: string, label: string, icon: string, channels: array<int, string>}>
      */
     public static function options(): array
     {
-        return collect(self::cases())->map(fn (self $event) => ['value' => $event->value, 'label' => $event->label(), 'icon' => $event->icon()])->all();
+        return collect(self::cases())->map(fn (self $event) => ['value' => $event->value, 'label' => $event->label(), 'icon' => $event->icon(), 'channels' => $event->channels()])->all();
     }
 }
