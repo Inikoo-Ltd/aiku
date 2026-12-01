@@ -14,8 +14,9 @@ shops: awd, dssk, dse
 
 ## Open My Products
 
-1. Open <b>Channels</b> in the menu. Each channel shows under it with its logo.
-2. Click the channel, then <b>My Products</b>. The number next to it is how many products are in the list.
+1. Log in and go to your account. The menu with <b>Channels</b> is only there, not on the product pages of the shop: on a computer it is on the left, on a phone it is the row of icons at the bottom of the screen.
+2. Open <b>Channels</b>. Each channel shows under it with its logo.
+3. Click the channel, then <b>My Products</b>. The number next to it is how many products are in the list.
 
 The page has three tabs: <b>My Products</b>, <b>My Bundles</b> (see [Creating bundles](/docs/bundles)) and <b>Logs</b> (the clock icon on the right).
 
