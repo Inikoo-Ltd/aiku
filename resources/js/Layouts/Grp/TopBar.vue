@@ -100,8 +100,7 @@ const imageSkeleton: { [key: string]: boolean } = reactive({})
 const layoutStore = inject("layout", layoutStructure)
 const isVerbaRoute = computed(() => (layoutStore.currentRoute ?? "").startsWith("grp.chat.staff."))
 const { isSidebarCollapsed: isDeskSidebarCollapsed, isJumpOpen: isDeskJumpOpen } = useDeskSidebar()
-const isVerbaCallsRoute = computed(() => layoutStore.currentRoute === "grp.chat.staff.calls.index")
-const isVerbaChatRoute = computed(() => isVerbaRoute.value && !isVerbaCallsRoute.value && layoutStore.currentRoute !== "grp.chat.staff.reports")
+const isVerbaChatRoute = computed(() => isVerbaRoute.value && layoutStore.currentRoute !== "grp.chat.staff.reports")
 
 const subsectionScroller = ref<HTMLElement | null>(null)
 const COUNTRY_OUTLINES = ["CN", "ID", "IN", "MA", "NP", "TR"]
@@ -204,7 +203,7 @@ const label = {
                         </Transition>
                     </div>
 
-                    <div v-if="isVerbaRoute" class="relative z-[1] -mb-px hidden md:flex shrink-0 self-stretch items-center transition-[width] duration-200 ease-in-out" :class="[isVerbaCallsRoute ? 'text-[var(--vx-sidebar,#3f0e40)]' : 'bg-[var(--vx-sidebar,#3f0e40)] text-white', isDeskSidebarCollapsed ? 'w-14 justify-center' : 'w-64 justify-start pl-4']">
+                    <div v-if="isVerbaRoute" class="relative z-[1] -mb-px hidden md:flex shrink-0 self-stretch items-center transition-[width] duration-200 ease-in-out bg-[var(--vx-sidebar,#3f0e40)] text-white" :class="isDeskSidebarCollapsed ? 'w-14 justify-center' : 'w-64 justify-start pl-4'">
                         <button
                             v-if="isDeskSidebarCollapsed && isVerbaChatRoute"
                             type="button"
@@ -214,7 +213,7 @@ const label = {
                             @click="isDeskJumpOpen = true">
                             <FontAwesomeIcon icon="fal fa-edit" class="translate-x-[1px] -translate-y-[1px] text-sm" fixed-width aria-hidden="true" />
                         </button>
-                        <Link v-else-if="!isDeskSidebarCollapsed || isVerbaCallsRoute" :href="route('grp.chat.staff.feed')" class="flex items-center gap-x-2.5 hover:opacity-90" aria-label="Verba">
+                        <Link v-else-if="!isDeskSidebarCollapsed" :href="route('grp.chat.staff.feed')" class="flex items-center gap-x-2.5 hover:opacity-90" aria-label="Verba">
                             <DeskIcon class="text-[28px]" />
                             <span v-if="!isDeskSidebarCollapsed" class="font-[Lobster] text-[28px] leading-none tracking-[0.01em]">Verba</span>
                         </Link>

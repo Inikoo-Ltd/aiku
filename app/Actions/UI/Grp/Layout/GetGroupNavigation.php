@@ -419,6 +419,16 @@ class GetGroupNavigation
                             'name' => 'grp.chat.staff.index',
                         ],
                     ],
+                    [
+                        'label'   => __('Activity'),
+                        'tooltip' => __('Your mentions and the threads you are in'),
+                        'icon'    => ['fal', 'fa-bell'],
+                        'root'    => 'grp.chat.staff.activity',
+                        'badge'   => 'verba_activity_unread',
+                        'route'   => [
+                            'name' => 'grp.chat.staff.activity',
+                        ],
+                    ],
                     ...(StaffCall::isEnabled() ? [[
                         'label'   => __('Calls'),
                         'tooltip' => __('Your calls, missed ones included'),

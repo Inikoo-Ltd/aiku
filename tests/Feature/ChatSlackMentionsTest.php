@@ -192,3 +192,51 @@ test('the Slack direct message escapes what was typed in Slack, so it cannot bec
         ->and($texts->first())->not->toContain('<https://evil')
         ->and($texts->first())->toEndWith('|Open in aiku>');
 });
+
+test('Verba activity lists the mentions of a person and the answers in their threads, only where they may see them', function () {
+    $mention = ($this->event)($this->general, ($this->ts)(1), "Hi <@UBOB{$this->s}>, look");
+    ($this->event)($this->general, ($this->ts)(2), "Not for Bob <@UCAT{$this->s}>");
+    ($this->event)($this->ignored, ($this->ts)(3), "Hidden <@UBOB{$this->s}>");
+    ($this->event)($this->private, ($this->ts)(4), "Private <@UBOB{$this->s}>");
+    ($this->event)($this->general, ($this->ts)(5), "Own words <@UBOB{$this->s}>", ['user' => "UBOB{$this->s}"]);
+
+    $root   = ($this->event)($this->general, ($this->ts)(6), 'Question of Bob', ['user' => "UBOB{$this->s}"]);
+    ($this->event)($this->general, ($this->ts)(7), 'First answer', ['thread_ts' => $root->ts]);
+    ($this->event)($this->general, ($this->ts)(8), 'Second answer', ['thread_ts' => $root->ts]);
+    $other  = ($this->event)($this->general, ($this->ts)(9), 'Question of Ann');
+    ($this->event)($this->general, ($this->ts)(10), 'Not a thread of Bob', ['thread_ts' => $other->ts]);
+
+    $keys = fn (User $user, string $kind = 'all') => array_column(\Pest\Laravel\actingAs($user)->getJson(route('grp.chat.staff.activity.items', ['kind' => $kind]))->assertOk()->json('items'), 'key');
+
+    expect($keys($this->bob, 'mentions'))->toBe(["mention-slack-{$mention->id}"])
+        ->and($keys($this->bob, 'threads'))->toBe(["thread-slack-{$this->general->id}-{$root->ts}"])
+        ->and($keys($this->bob))->toHaveCount(2)
+        ->and($keys($this->cat, 'threads'))->toBe([]);
+
+    $stranger = User::factory()->create(['group_id' => $this->group->id]);
+    expect($keys($stranger))->toBe([]);
+});
+
+test('Verba activity covers Verba chats up to when the person left, and counts what is new since they last looked', function () {
+    $chat  = \App\Actions\Chat\Staff\StoreStaffConversation::run($this->ann, ['user_ids' => [$this->bob->id, $this->cat->id], 'name' => "Room {$this->s}"]);
+    $write = fn (User $user, array $data, $at = null) => tap($chat->messages()->create(['user_id' => $user->id, ...$data]), fn ($message) => $at && $message->update(['created_at' => $at]));
+
+    $mine    = $write($this->bob, ['body' => 'Bob asks'], now()->subHours(3));
+    $mention = $write($this->ann, ['body' => 'Hey Bob', 'mentions' => [$this->bob->id]], now()->subHours(2));
+    $reply   = $write($this->ann, ['body' => 'Answer', 'parent_id' => $mine->id], now()->subHour());
+
+    $items  = fn () => \Pest\Laravel\actingAs($this->bob->fresh())->getJson(route('grp.chat.staff.activity.items'))->assertOk()->json('items');
+    $unread = fn () => \Pest\Laravel\actingAs($this->bob->fresh())->getJson(route('grp.chat.staff.activity.unread'))->assertOk()->json('unread');
+
+    expect(array_column($items(), 'key'))->toBe(["thread-verba-{$reply->id}", "mention-verba-{$mention->id}"])
+        ->and($unread())->toBe(0);
+
+    \Pest\Laravel\actingAs($this->bob)->postJson(route('grp.chat.staff.activity.seen'))->assertNoContent();
+    expect($this->bob->fresh()->settings['notifications']['slack_mention'])->toBe(['browser']);
+    $write($this->ann, ['body' => 'Again Bob', 'mentions' => [$this->bob->id]], now()->addSecond());
+    expect($unread())->toBe(1)
+        ->and(array_column($items(), 'is_unread'))->toBe([true, false, false]);
+
+    $chat->participants()->updateExistingPivot($this->bob->id, ['left_at' => now()->subMinutes(90)->format(\App\Models\Chat\StaffConversation::PRECISE_DATE_FORMAT)]);
+    expect(array_column($items(), 'key'))->toBe(["mention-verba-{$mention->id}"]);
+});

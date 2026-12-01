@@ -57,6 +57,10 @@ Route::name('staff.')->middleware('throttle:240,1')->group(function () {
     Route::post('/calls/{staffCall}/link', \App\Actions\Chat\Staff\Meeting\ShareStaffCallLink::class)->name('calls.link');
     Route::post('/calls/{staffCall}/lock', \App\Actions\Chat\Staff\Meeting\LockStaffMeeting::class)->name('calls.lock');
     Route::post('/calls/{staffCall}/guests/{guest}', \App\Actions\Chat\Staff\Meeting\DecideStaffMeetingGuest::class)->name('calls.guests.decide');
+    Route::get('/activity', \App\Actions\Chat\Staff\UI\ShowStaffMessaging::class)->name('activity');
+    Route::get('/activity/items', \App\Actions\Chat\Staff\Activity\GetVerbaActivity::class)->name('activity.items');
+    Route::get('/activity/unread', [\App\Actions\Chat\Staff\Activity\GetVerbaActivity::class, 'inUnread'])->name('activity.unread');
+    Route::post('/activity/seen', \App\Actions\Chat\Staff\Activity\MarkVerbaActivitySeen::class)->name('activity.seen');
     Route::get('/calls', \App\Actions\Chat\Staff\UI\IndexStaffCalls::class)->name('calls.index');
     Route::get('/access', \App\Actions\Chat\Staff\Access\IndexStaffMessageAccessRequests::class)->name('access.index');
     Route::post('/access', \App\Actions\Chat\Staff\Access\StoreStaffMessageAccessRequest::class)->name('access.store');

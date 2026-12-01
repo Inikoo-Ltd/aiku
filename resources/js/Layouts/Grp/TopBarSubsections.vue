@@ -10,8 +10,9 @@ import { faPallet, faUsers, faMapSigns, faTruckCouch, faSignOut, faSitemap, faUs
 import { faBalanceScale, faCoins, faHandHoldingBox, faCreditCard, faTachometerAlt, faFileInvoiceDollar, faPiggyBank, faEnvelopeOpenText } from "@fal";
 import { library, type IconDefinition } from "@fortawesome/fontawesome-svg-core";
 import { SubSection } from "@/types/Navigation";
-import { ref } from "vue"
+import { nextTick, onMounted, onUnmounted, ref, watch } from "vue"
 import { useVerbaJoin } from "@/Composables/useVerbaJoin"
+import { isVerbaActivityOpen } from "@/Composables/useVerbaActivity"
 import LoadingIcon from "@/Components/Utils/LoadingIcon.vue"
 import PingIcon from "@/Components/Utils/PingIcon.vue"
 import AuraIcon from "@/Components/Chat/Agent/AuraIcon.vue"
@@ -37,6 +38,8 @@ const matchLength = (subSection: SubSection) => Math.max(0, ...[subSection.root,
     .map((root) => root.length));
 
 const isSubSectionActive = (subSection: SubSection) => {
+    if (isVerbaActivityOpen.value) return subSection.root === "grp.chat.staff.activity"
+
     const length = matchLength(subSection)
 
     return length > 0 && length === Math.max(...props.subSections.map(matchLength))
@@ -56,10 +59,30 @@ const startsGroup = (idx: number) => idx > 0 && !!props.subSections[idx]?.label 
 
 const startsRightGroup = (idx: number) => !!props.subSections[idx]?.alignRight && !props.subSections[idx - 1]?.alignRight
 
-const BOTTOM_NAV_ROOTS = ["grp.chat.staff.feed", "grp.chat.staff.slack.", "grp.chat.staff.index", "grp.chat.staff.calls.index"]
+const BOTTOM_NAV_ROOTS = ["grp.chat.staff.feed", "grp.chat.staff.slack.", "grp.chat.staff.index", "grp.chat.staff.activity", "grp.chat.staff.calls.index"]
 const isInBottomNav = (subSection: SubSection) => BOTTOM_NAV_ROOTS.includes(subSection.root ?? "")
 
 const isPartActive = (root: string) => (layoutStore.currentRoute ?? "").includes(root)
+
+const showActiveTab = async () => {
+    await nextTick()
+    const strip = document.getElementById("TopBarSubsections")
+    const active = strip?.querySelector(".bottomNavigationActive")?.parentElement
+    if (!strip || !active || strip.scrollWidth <= strip.clientWidth) return
+    const left = active.getBoundingClientRect().left - strip.getBoundingClientRect().left
+    const edge = Math.max(0, Math.min(32, (strip.clientWidth - active.offsetWidth) / 2))
+    if (left < edge) strip.scrollLeft += left - edge
+    else if (left + active.offsetWidth > strip.clientWidth - edge) strip.scrollLeft += left + active.offsetWidth - strip.clientWidth + edge
+}
+let stripObserver: ResizeObserver | null = null
+onMounted(() => {
+    const strip = document.getElementById("TopBarSubsections")
+    if (!strip) return
+    stripObserver = new ResizeObserver(() => showActiveTab())
+    stripObserver.observe(strip)
+})
+onUnmounted(() => stripObserver?.disconnect())
+watch([() => layoutStore.currentRoute, isVerbaActivityOpen, () => props.subSections], showActiveTab)
 
 const getTooltip = (subSection: SubSection) => {
     if (!subSection.tooltip || subSection.tooltip === subSection.label) {
