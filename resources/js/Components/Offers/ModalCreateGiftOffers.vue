@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { offerEndAt } from "@/Composables/useOffers"
+import { offerEndAt, offerQuickIntervalEnd } from "@/Composables/useOffers"
 
 import Button from '@/Components/Elements/Buttons/Button.vue'
 import Modal from '@/Components/Utils/Modal.vue'
@@ -72,8 +72,7 @@ const applyQuickInterval = (days: number) => {
     dateType.value = 'interval'
 
     const start = startDate.value ? new Date(startDate.value) : new Date(today)
-    const end = new Date(start)
-    end.setDate(end.getDate() + days)
+    const end = offerQuickIntervalEnd(start, days)
 
     startDate.value = start
     endDate.value = end
