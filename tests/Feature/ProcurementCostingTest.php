@@ -3812,6 +3812,43 @@ test('staff enter the real invoice of a delivery in place of its estimate, keepi
         ->assertSessionHasErrors('invoice');
 });
 
+test('the charges of a supplier invoice entered by hand come off the local costs only when they are in the costing (HELP-5061)', function () {
+    $isIncluded = function (StockDelivery $stockDelivery, bool $expected): void {
+        $this->get(route('grp.org.procurement.stock_deliveries.show', [$this->organisation->slug, $stockDelivery->slug]))
+            ->assertInertia(fn (AssertableInertia $page) => $page->where('box_stats.third_block.costs_include_agent_charges', $expected));
+    };
+    $enter = fn (StockDelivery $stockDelivery, array $charges) => $this->post(route('grp.models.stock-delivery.invoice.store', $stockDelivery->id), [
+        'reference'    => '1109/26-'.$stockDelivery->id,
+        'date'         => '2026-11-09',
+        'goods_amount' => 100,
+        'charges'      => $charges,
+    ])->assertSessionHasNoErrors();
+    $charges = [['description' => 'Labels', 'type' => 'other', 'amount' => 209.5], ['description' => 'Silica Gel', 'type' => 'other', 'amount' => 67.36]];
+
+    $stockDelivery = createStockDeliveryWithItems($this, 'HELP-5061-'.Str::random(6), [10]);
+    $isIncluded($stockDelivery, false);
+
+    $enter($stockDelivery, $charges);
+    $isIncluded($stockDelivery, true);
+
+    $enter($stockDelivery, []);
+    $isIncluded($stockDelivery, false);
+
+    $enter($stockDelivery, $charges);
+    $isIncluded($stockDelivery, true);
+
+    expect($stockDelivery->costs()->where('type', StockDeliveryCostTypeEnum::EXTRA)->count())->toBe(2)
+        ->and((float) $stockDelivery->refresh()->cost_extra)->toBe(276.86)
+        ->and((float) $stockDelivery->supplierInvoice()->first()->total_amount)->toBe(376.86);
+
+    $stockDelivery->costs()->where('type', StockDeliveryCostTypeEnum::EXTRA)->where('amount', 67.36)->first()->delete();
+    $isIncluded($stockDelivery, false);
+
+    $withFreight = createStockDeliveryWithItems($this, 'HELP-5061-F-'.Str::random(6), [10]);
+    $enter($withFreight, [['description' => 'Carriage', 'type' => 'freight', 'amount' => 37], ['description' => 'EPR', 'type' => 'packing_charge', 'amount' => 3.27]]);
+    $isIncluded($withFreight, true);
+});
+
 test('a count that is a clean multiple of what was expected is a possible unit mismatch, and the tolerance hides small differences (HELP-3863)', function () {
     expect(StockDeliveryItemDiscrepancyEnum::classify(80, 160, 100))->toBe(StockDeliveryItemDiscrepancyEnum::POSSIBLE_UNIT_MISMATCH)
         ->and(StockDeliveryItemDiscrepancyEnum::classify(120, 24, 100))->toBe(StockDeliveryItemDiscrepancyEnum::POSSIBLE_UNIT_MISMATCH)
