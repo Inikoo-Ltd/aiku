@@ -614,8 +614,8 @@ class SendOrderToWarehouse extends OrgAction
 
         ReusePicksFromCancelledDeliveryNote::make()->action($order, $deliveryNote);
 
-        /** An Orderchamp order is billed to Orderchamp and delivered to the retailer named on the order */
-        if ($order->customer && !$order->isFromOrderchamp()) {
+        /** Orderchamp and Zentrada orders are billed to the marketplace and delivered to the buyer named on the order */
+        if ($order->customer && !$order->isFromOrderchamp() && !$order->isFromZentrada()) {
             $modelData['email']        = $order->customer->email;
             $modelData['phone']        = $order->customer->phone;
             $modelData['contact_name'] = $order->customer->contact_name;
@@ -686,7 +686,7 @@ class SendOrderToWarehouse extends OrgAction
                 $phone = $order->customerClient->phone;
             }
         } else {
-            $phone = $order->isFromOrderchamp() && $order->phone ? $order->phone : $order->customer->phone;
+            $phone = ($order->isFromOrderchamp() || $order->isFromZentrada()) && $order->phone ? $order->phone : $order->customer->phone;
         }
 
         return $phone;

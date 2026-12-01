@@ -716,6 +716,14 @@ class Order extends Model implements HasMedia, Auditable
         return Arr::has($this->data, 'ankorstore.id');
     }
 
+    /**
+     * Imported from a Zentrada transaction: billed to a Zentrada account, delivered to the buyer named on the order.
+     */
+    public function isFromZentrada(): bool
+    {
+        return Arr::has($this->data, 'zentrada.transaction');
+    }
+
     public function taxCategory(): BelongsTo
     {
         return $this->belongsTo(TaxCategory::class);

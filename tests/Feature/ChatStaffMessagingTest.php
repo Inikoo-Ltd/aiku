@@ -112,7 +112,9 @@ describe('staff messaging', function () {
         $webPush->shouldReceive('queueNotification')->andReturnUsing(function ($subscription, $payload) use (&$pushed) {
             $pushed[$subscription->getEndpoint()] = json_decode($payload, true);
         });
-        $webPush->shouldReceive('flush')->andReturnUsing(fn () => (function () { yield from []; })());
+        $webPush->shouldReceive('flush')->andReturnUsing(fn () => (function () {
+            yield from [];
+        })());
         app()->bind(\Minishlink\WebPush\WebPush::class, fn () => $webPush);
 
         $push = function (?int $messageId = null) use (&$pushed, $message) {
@@ -2390,7 +2392,7 @@ test('Verba lives at /vx, /chat/staff redirects there permanently keeping the pa
     $verba      = collect($navigation['verba']['topMenu']['subSections'])->map(fn (array $subSection) => $subSection['label'] ?? $subSection['tooltip'])->all();
     $chat       = collect($navigation['chat']['topMenu']['subSections'])->pluck('label')->all();
 
-    expect($verba)->toBe(['V·Home', 'V·Desks', 'Verbs (DMs)', ...(App\Models\Chat\StaffCall::isEnabled() ? [__('Calls')] : []), __('Analytics'), ...($this->user->authTo('verba-admin') || App\Models\Chat\StaffMessageAccessRequest::isOwnGroupAdmin($this->user) ? [__('Settings')] : [])])
+    expect($verba)->toBe(['V·Home', 'V·Desks', 'Verbs (DMs)', __('Activity'), ...(App\Models\Chat\StaffCall::isEnabled() ? [__('Calls')] : []), __('Analytics'), ...($this->user->authTo('verba-admin') || App\Models\Chat\StaffMessageAccessRequest::isOwnGroupAdmin($this->user) ? [__('Settings')] : [])])
         ->and($chat)->not->toContain(__('Verba'));
 });
 
@@ -2407,7 +2409,7 @@ test('staff without group access get the Verba menu without Analytics and Settin
 
     $verba = collect($navigation['verba']['topMenu']['subSections'])->map(fn (array $subSection) => $subSection['label'] ?? $subSection['tooltip'])->all();
 
-    expect($verba)->toBe(['V·Home', 'V·Desks', 'Verbs (DMs)', ...(App\Models\Chat\StaffCall::isEnabled() ? [__('Calls')] : [])]);
+    expect($verba)->toBe(['V·Home', 'V·Desks', 'Verbs (DMs)', __('Activity'), ...(App\Models\Chat\StaffCall::isEnabled() ? [__('Calls')] : [])]);
 });
 
 test('a named group is a Verbration: it is never merged into the DM with the same person, lives on its own tab, and its plain link moves there', function () {

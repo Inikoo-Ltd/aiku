@@ -24,6 +24,7 @@ use App\Enums\Ordering\Order\OrderStateEnum;
 use App\Enums\Ordering\SalesChannel\SalesChannelTypeEnum;
 use App\Models\CRM\Customer;
 use App\Models\Helpers\Country;
+use App\Models\Helpers\Currency;
 use App\Models\Ordering\Order;
 use App\Models\Ordering\SalesChannel;
 use App\Models\Tasks\StaffTask;
@@ -209,6 +210,7 @@ test('zentrada feed links the public product documents', function () {
 function zentradaOrderSetup(Shop $shop): Customer
 {
     createWarehouse();
+    $shop->updateQuietly(['currency_id' => Currency::where('code', 'EUR')->value('id')]);
 
     SalesChannel::where('group_id', $shop->group_id)->where('code', 'zentrada')->first()
         ?? StoreSalesChannel::make()->action($shop->group, [
@@ -217,7 +219,8 @@ function zentradaOrderSetup(Shop $shop): Customer
             'type' => SalesChannelTypeEnum::MARKETPLACE,
         ]);
 
-    $customer = zentradaAccount($shop, 'DE813805341');
+    $customer = Customer::where('shop_id', $shop->id)->where('reference', data_get($shop->fresh()->settings, 'zentrada.customer_reference'))->first()
+        ?? zentradaAccount($shop, 'DE813805341');
     UpdateShop::make()->action($shop, [
         'zentrada_import_orders'      => true,
         'zentrada_customer_reference' => $customer->reference,
@@ -296,7 +299,7 @@ test('a Zentrada transaction becomes an order at Zentrada prices with its freigh
     $this->product->forceFill(['code' => $code, 'units' => 6, 'price' => 5.35, 'available_quantity' => 50, 'is_for_sale' => true])->saveQuietly();
 
     $transaction = 'EU-BE '.random_int(100000, 999999);
-    $parsed      = array_merge(ParseZentradaTransactionCsv::make()->handle(zentradaTransactionCsv('1', [[$code, 2, 12, '0,90', '10,80']])), ['transaction' => $transaction]);
+    $parsed      = array_merge(ParseZentradaTransactionCsv::make()->handle(zentradaTransactionCsv('1', [[$code, 2, 2, '5,35', '10,70']])), ['transaction' => $transaction]);
 
     $order = ImportZentradaOrder::make()->handle($this->shop->fresh(), $parsed, ['delivery_date' => '30.11.2026', 'buyer' => 'Federica Demi'], [['name' => 'transaction_1.csv', 'contents' => 'csv']]);
     $line  = $order->transactions()->where('model_type', 'Product')->sole();
@@ -306,13 +309,14 @@ test('a Zentrada transaction becomes an order at Zentrada prices with its freigh
         ->and($order->state)->toBe(OrderStateEnum::IN_WAREHOUSE)
         ->and($order->contact_name)->toBe('Federica Demi')
         ->and($order->company_name)->toBe('Demi Shop')
+        ->and($order->deliveryNotes()->sole()->contact_name)->toBe('Federica Demi')
         ->and($order->deliveryAddress->country_code)->toBe('BE')
         ->and($order->deliveryAddress->address_line_1)->toBe('Meir 12')
         ->and($order->shipping_notes)->toContain('30.11.2026')
         ->and((float) $line->quantity_ordered)->toBe(2.0)
-        ->and((float) $line->agreed_unit_price)->toBe(5.4)
-        ->and((float) $line->gross_amount)->toBe(10.8)
-        ->and((float) $line->net_amount)->toBe(10.8)
+        ->and((float) $line->agreed_unit_price)->toBe(5.35)
+        ->and((float) $line->gross_amount)->toBe(10.7)
+        ->and((float) $line->net_amount)->toBe(10.7)
         ->and((float) $order->shipping_amount)->toBe(9.95)
         ->and($order->attachments()->count())->toBe(1)
         ->and(ImportZentradaOrder::make()->handle($this->shop->fresh(), $parsed)->id)->toBe($order->id)
@@ -326,13 +330,13 @@ test('a Zentrada transaction that does not match the feed is left unsubmitted wi
     $tasksBefore = StaffTask::where('group_id', $this->shop->group_id)->count();
 
     $postalCode = (string) random_int(1000, 9999);
-    $parsed     = ParseZentradaTransactionCsv::make()->handle(zentradaTransactionCsv('EU-BE '.random_int(100000, 999999), [[$code, 2, 12, '0,70', '8,40'], ['NOPE-01', 1, 1, '1,00', '1,00']], $postalCode));
+    $parsed     = ParseZentradaTransactionCsv::make()->handle(zentradaTransactionCsv('EU-BE '.random_int(100000, 999999), [[$code, 2, 2, '4,20', '8,40'], ['NOPE-01', 1, 1, '1,00', '1,00']], $postalCode));
 
     $order = ImportZentradaOrder::make()->handle($this->shop->fresh(), $parsed);
 
     expect($order->state)->toBe(OrderStateEnum::CREATING)
         ->and($order->internal_notes)->toContain('NOPE-01 is not a product of the shop')
-        ->and($order->internal_notes)->toContain('0.70 a piece, the feed sends 0.90')
+        ->and($order->internal_notes)->toContain('4.20 a piece, the feed sends 5.35')
         ->and($order->internal_notes)->toContain('2 packs ordered, 1 in stock')
         ->and(StaffTask::where('group_id', $this->shop->group_id)->count())->toBe($tasksBefore + 1);
 
@@ -357,7 +361,7 @@ test('other TradeSafe mail is kept on the order of its transaction, or on the Ze
     $this->product->forceFill(['code' => $code, 'units' => 6, 'price' => 5.35, 'available_quantity' => 50, 'is_for_sale' => true])->saveQuietly();
 
     $transaction = 'EU-BE '.random_int(100000, 999999);
-    $parsed      = array_merge(ParseZentradaTransactionCsv::make()->handle(zentradaTransactionCsv('1', [[$code, 2, 12, '0,90', '10,80']], (string) random_int(1000, 9999))), ['transaction' => $transaction]);
+    $parsed      = array_merge(ParseZentradaTransactionCsv::make()->handle(zentradaTransactionCsv('1', [[$code, 2, 2, '5,35', '10,70']], (string) random_int(1000, 9999))), ['transaction' => $transaction]);
     $order       = ImportZentradaOrder::make()->handle($this->shop->fresh(), $parsed);
 
     $mail = fn (string $subject, string $body) => ['payload' => [
@@ -365,7 +369,7 @@ test('other TradeSafe mail is kept on the order of its transaction, or on the Ze
         'mimeType' => 'text/plain',
         'body'     => ['data' => rtrim(strtr(base64_encode($body), '+/', '-_'), '=')],
     ]];
-    $client      = Mockery::mock(GmailClient::class);
+    $client      = new GmailClient($this->shop, 'gmail', (string) $this->shop->id);
     $ordersCount = Order::where('shop_id', $this->shop->id)->count();
     $tasksBefore = StaffTask::where('group_id', $this->shop->group_id)->count();
 
@@ -394,7 +398,7 @@ test('a Zentrada transaction is billed to the only account holding its VAT numbe
     $import     = fn (string $vatNumber) => ImportZentradaOrder::make()->handle(
         $this->shop->fresh(),
         array_merge(
-            ParseZentradaTransactionCsv::make()->handle(zentradaTransactionCsv('1', [[$code, 1, 6, '0,90', '5,40']], (string) random_int(1000, 9999), $vatNumber)),
+            ParseZentradaTransactionCsv::make()->handle(zentradaTransactionCsv('1', [[$code, 1, 1, '5,35', '5,35']], (string) random_int(1000, 9999), $vatNumber)),
             ['transaction' => 'EU-ES '.random_int(100000, 999999)]
         )
     );
@@ -452,7 +456,7 @@ test('TradeSafe mail is filed under Marketplaces: read once it is saved, unread 
 
     \Illuminate\Support\Facades\Http::fake([
         'oauth2.googleapis.com/token'                          => \Illuminate\Support\Facades\Http::response(['access_token' => 'at']),
-        'gmail.googleapis.com/gmail/v1/users/me/messages/zt1*' => $message('zt1', 'Payout notice 11/2026'),
+        'gmail.googleapis.com/gmail/v1/users/me/messages/zt1*' => $message('zt1', 'Payout notice 10/2026'),
         'gmail.googleapis.com/gmail/v1/users/me/messages/zt2*' => $message('zt2', 'Payout notice 12/2026'),
         'gmail.googleapis.com/gmail/v1/users/me/labels'        => \Illuminate\Support\Facades\Http::response(['labels' => [
             ['id' => 'LM', 'name' => 'Marketplaces'],

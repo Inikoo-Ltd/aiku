@@ -3568,6 +3568,7 @@ describe('supplier deposits', function () {
     });
 
     test('deposits are paid on the purchase order until nothing is left of its total, each with its bank statement (HELP-3872)', function () {
+        \App\Models\Procurement\PurchaseOrder::enableAuditing();
         $purchaseOrder = $this->depositPurchaseOrder;
         $statement     = fn (string $name) => \Illuminate\Http\UploadedFile::fake()->createWithContent($name, '%PDF-1.4 '.$name.' '.Str::random(12));
         $confirmRoute  = route('grp.models.purchase-order.payment.confirm', $purchaseOrder->id);

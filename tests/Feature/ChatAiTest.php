@@ -2268,6 +2268,7 @@ test('a dropshipping website chat gets an instant draft for the first question o
 
     try {
         $this->shop->update(['type' => \App\Enums\Catalogue\Shop\ShopTypeEnum::DROPSHIPPING, 'send_chat_ai_suggestions' => true]);
+        \Illuminate\Support\Facades\Cache::put('cs-typical-reply-chars:website:'.$this->shop->id, \App\Actions\Chat\ChatSession\DraftInstantChatReply::FALLBACK_TYPICAL_CHARS, 3600);
 
         $chat = function (string $text) {
             $session = ChatSession::create([
