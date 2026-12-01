@@ -18,7 +18,8 @@ class GetMcpSqlTiers
 
     /**
      * The tiers a user's MCP SQL runs with, from the job positions on their employee records
-     * and the ones given to the user directly. Null means unrestricted: every table and column.
+     * and the ones given to the user directly. Null means unrestricted: the full read only login,
+     * which still cannot read credentials or what staff write to each other.
      *
      * @return list<string>|null
      */

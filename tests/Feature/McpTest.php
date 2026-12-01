@@ -2913,7 +2913,7 @@ describe('sql tiers', function () {
             ->and(array_values(array_diff(collect($policy['positions'])->flatten()->unique()->all(), $tierNames)))->toBe([]);
     });
 
-    test('a user marked unrestricted reads everything through the full read only login', function () {
+    test('a user marked unrestricted uses the full read only login', function () {
         $this->user->update(['mcp_sql_unrestricted' => true]);
 
         expect(GetMcpSqlTiers::run($this->user))->toBeNull()
@@ -2946,6 +2946,87 @@ describe('sql tiers', function () {
             DB::statement("DROP OWNED BY $login");
             DB::statement("DROP ROLE $login");
         }
+    });
+
+    test('no read only login reads credentials, and each keeps the other columns it could read', function () {
+        $unrestricted = 'mcp_unrestricted_'.uniqid();
+        $other        = 'mcp_other_'.uniqid();
+        $developers   = 'mcp_developers_'.uniqid();
+        $logins       = [$unrestricted, $other, $developers];
+        $credentials  = config('mcp_sql_tiers.credential_columns');
+        config()->set('mcp.sql_read_only_user', $unrestricted);
+        config()->set('mcp_sql_tiers.other_read_only_logins', [$other]);
+        config()->set('mcp_sql_tiers.credentials_only_logins', [$developers]);
+
+        foreach ($logins as $login) {
+            DB::statement("CREATE ROLE $login NOLOGIN");
+        }
+        DB::statement('GRANT SELECT ON ALL TABLES IN SCHEMA public TO '.implode(', ', $logins));
+        DB::statement("REVOKE ALL ON shops FROM $other");
+        DB::statement("REVOKE ALL ON bank_transactions_masked FROM $developers");
+
+        try {
+            SyncMcpSqlRoles::run();
+            SyncMcpSqlRoles::run();
+
+            $can   = fn (string $login, string $table, string $column) => DB::selectOne('SELECT has_column_privilege(?, ?, ?, ?) AS ok', [$login, "public.$table", $column, 'SELECT'])->ok;
+            $tiers = GetMcpSqlConnection::make()->ensureSetRole([...array_keys(config('mcp_sql_tiers.tiers')), ...array_keys(config('mcp_sql_tiers.shown_columns'))]);
+
+            $readable = [];
+            foreach ($credentials as $table => $columns) {
+                foreach ($columns as $column) {
+                    foreach ([...$logins, $tiers] as $login) {
+                        if ($can($login, $table, $column)) {
+                            $readable[] = "$login: $table.$column";
+                        }
+                    }
+                }
+            }
+
+            expect($readable)->toBe([])
+                ->and($can($unrestricted, 'organisations', 'name'))->toBeTrue()
+                ->and($can($unrestricted, 'users', 'username'))->toBeTrue()
+                ->and($can($unrestricted, 'invoices', 'net_amount'))->toBeTrue()
+                ->and($can($unrestricted, 'staff_messages', 'body'))->toBeFalse()
+                ->and($can($other, 'organisations', 'name'))->toBeTrue()
+                ->and($can($other, 'shops', 'name'))->toBeFalse()
+                ->and($can($other, 'staff_messages', 'body'))->toBeTrue()
+                ->and($can($developers, 'organisations', 'name'))->toBeTrue()
+                ->and($can($developers, 'bank_transactions_masked', 'id'))->toBeFalse()
+                ->and($can($tiers, 'employees', 'salary'))->toBeTrue()
+                ->and($can($tiers, 'organisations', 'name'))->toBeTrue()
+                ->and($can($tiers, 'payment_account_shop', 'id'))->toBeTrue();
+        } finally {
+            foreach ($logins as $login) {
+                DB::statement("DROP OWNED BY $login");
+                DB::statement("DROP ROLE $login");
+            }
+        }
+    });
+
+    test('every column that looks like a credential is hidden, and every hidden one exists', function () {
+        $credentials = config('mcp_sql_tiers.credential_columns');
+        $columns     = collect(DB::select("SELECT c.table_name, c.column_name, c.data_type FROM information_schema.columns c
+            JOIN information_schema.tables t ON t.table_schema = c.table_schema AND t.table_name = c.table_name AND t.table_type = 'BASE TABLE'
+            WHERE c.table_schema = 'public'"));
+
+        $looksLikeOne = $columns
+            ->filter(fn ($column) => in_array($column->data_type, ['text', 'character varying', 'character', 'json', 'jsonb', 'bytea'], true)
+                && preg_match('/secret|passw|api_?key|access_?key|private_?key|consumer_key|credential|cookies|(^|_)token$|(token|code|secret)_hash$|^user_code$|^pin$/', $column->column_name))
+            ->reject(fn ($column) => in_array($column->column_name, $credentials[$column->table_name] ?? [], true))
+            ->map(fn ($column) => "$column->table_name.$column->column_name")
+            ->values()
+            ->all();
+
+        $existing = $columns->map(fn ($column) => "$column->table_name.$column->column_name")->all();
+        $missing  = collect($credentials)
+            ->flatMap(fn (array $names, string $table) => array_map(fn (string $name) => "$table.$name", $names))
+            ->diff($existing)
+            ->values()
+            ->all();
+
+        expect($looksLikeOne)->toBe([])
+            ->and($missing)->toBe([]);
     });
 
     test('tiers come from the job positions given to the user', function () {
