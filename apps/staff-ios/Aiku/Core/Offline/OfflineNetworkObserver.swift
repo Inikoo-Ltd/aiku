@@ -40,7 +40,7 @@ final class OfflineNetworkObserver: APIResponseObserving, @unchecked Sendable {
         if response.statusCode == 401 {
             screens.clear()
         } else if request.httpMethod != HTTPMethod.get.rawValue, (200..<300).contains(response.statusCode) {
-            screens.forget(afterWriteTo: route)
+            screens.forget(afterWriteTo: route, answer: data)
         }
         guard let token = request.value(forHTTPHeaderField: "Authorization")?.replacingOccurrences(of: "Bearer ", with: ""),
               !token.isEmpty,
@@ -51,6 +51,8 @@ final class OfflineNetworkObserver: APIResponseObserving, @unchecked Sendable {
             downloads.clear()
             savedLists.clear()
         } else if request.httpMethod == HTTPMethod.get.rawValue {
+            let query = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? []
+            screens.record(answerTo: route, query: query, statusCode: response.statusCode, body: data)
             recordRead(userID: userID, token: token, route: route, response: response, data: data, seenAt: seenAt)
         } else if (200..<300).contains(response.statusCode) {
             recordWrite(userID: userID, route: route, data: data, seenAt: seenAt)

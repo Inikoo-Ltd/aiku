@@ -82,7 +82,7 @@ struct RootView: View {
         }
         .onChange(of: warehouseStore.warehouses) { _, warehouses in
             if !warehouses.isEmpty {
-                ScreenCache.shared.keepWorkBadges(forWarehouses: Set(warehouses.map(\.id)))
+                ScreenCache.shared.keepWarehouses(Set(warehouses.map(\.id)))
             }
         }
         .onChange(of: warehouseStore.selected, initial: true) { _, _ in

@@ -22,7 +22,7 @@ struct InboxService: Sendable {
 @MainActor
 @Observable
 final class ShellInboxStore {
-    static let shared = ShellInboxStore(service: .live(.shared))
+    static let shared = ShellInboxStore(service: .live(.shared), cache: .shared)
 
     private(set) var notifications: [MobileInboxNotification] = []
     private(set) var page = 0
@@ -31,21 +31,25 @@ final class ShellInboxStore {
     private(set) var loadingPage: Int?
     private(set) var loadError: LoadProblem?
     private(set) var loadMoreError: LoadProblem?
+    private(set) var savedAt: Date?
 
     @ObservationIgnored private let service: InboxService
+    @ObservationIgnored private let cache: ScreenCache?
     @ObservationIgnored private let clock: @Sendable () -> Date
     @ObservationIgnored private var writesInFlight = 0
     @ObservationIgnored private var generation = 0
 
-    init(service: InboxService, clock: @escaping @Sendable () -> Date = { .now }) {
+    init(service: InboxService, clock: @escaping @Sendable () -> Date = { .now }, cache: ScreenCache? = nil) {
         self.service = service
         self.clock = clock
+        self.cache = cache
     }
 
     var hasLoaded: Bool { page > 0 }
     var isEmpty: Bool { hasLoaded && notifications.isEmpty }
     var canLoadMore: Bool { hasLoaded && page < lastPage && loadingPage == nil && loadMoreError == nil }
     var isLoadingMore: Bool { (loadingPage ?? 0) > 1 }
+    var lastUpdated: Date? { loadError == nil ? nil : savedAt }
     var unreadCount: Int { max(unread ?? notifications.filter(\.isUnread).count, 0) }
 
     func load() async {
@@ -135,6 +139,7 @@ final class ShellInboxStore {
         loadingPage = nil
         loadError = nil
         loadMoreError = nil
+        savedAt = nil
     }
 
     private func write(
@@ -167,6 +172,7 @@ final class ShellInboxStore {
 
     private func loadPage(_ requested: Int) async {
         let generation = generation
+        if requested == 1, !hasLoaded { showSavedCopy() }
         loadingPage = requested
         if requested == 1 { loadError = nil }
         loadMoreError = nil
@@ -181,6 +187,7 @@ final class ShellInboxStore {
             }
             page = result.currentPage
             lastPage = result.lastPage
+            if result.currentPage <= 1 { savedAt = nil }
             loadingPage = nil
             applyUnread(result.unread)
         } catch where error.isCancellation {
@@ -194,6 +201,15 @@ final class ShellInboxStore {
                 loadMoreError = LoadProblem(error, PickingSessionErrorText.message(error))
             }
         }
+    }
+
+    private func showSavedCopy() {
+        guard let saved = cache?.readAnswer(MobileInboxPage.self, key: ScreenCacheKey.inbox) else { return }
+        notifications = saved.value.notifications
+        page = max(saved.value.currentPage, 1)
+        lastPage = saved.value.lastPage
+        savedAt = saved.savedAt
+        applyUnread(saved.value.unread)
     }
 
     private static func timestamp(_ date: Date) -> String {

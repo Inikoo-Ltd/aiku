@@ -306,9 +306,10 @@ struct ScreenCacheTests {
         #expect(ScreenCacheDrop.after(writeTo: ["clocking", "qr"]) == .clocking)
         #expect(ScreenCacheDrop.after(writeTo: ["delivery-notes", "5", "lines", "9", "pick"]) == .warehouseWork)
         #expect(ScreenCacheDrop.after(writeTo: ["warehouses", "1", "offline", "sync"]) == .warehouseWork)
-        #expect(ScreenCacheDrop.after(writeTo: ["inbox", "read-all"]) == .warehouseWork)
+        #expect(ScreenCacheDrop.after(writeTo: ["inbox", "read-all"]) == .inbox)
         #expect(ScreenCacheDrop.after(writeTo: ["profile", "language"]) == .nothing)
         #expect(ScreenCacheDrop.after(writeTo: ["chat", "messages"]) == .nothing)
+        #expect(ScreenCacheDrop.after(writeTo: ["broadcasting", "auth"]) == .nothing)
 
         let file = cacheFile()
         defer { try? FileManager.default.removeItem(at: file) }
@@ -354,7 +355,7 @@ struct ScreenCacheTests {
         cache.save(badges, key: ScreenCacheKey.workBadges(warehouseID: 1))
         cache.save(badges, key: ScreenCacheKey.workBadges(warehouseID: 4))
 
-        cache.keepWorkBadges(forWarehouses: [4])
+        cache.keepWarehouses([4])
 
         #expect(cache.read(MobileWorkBadges.self, key: ScreenCacheKey.workBadges(warehouseID: 1)) == nil)
         #expect(cache.read(MobileWorkBadges.self, key: ScreenCacheKey.workBadges(warehouseID: 4)) != nil)
