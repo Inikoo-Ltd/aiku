@@ -3352,6 +3352,18 @@ describe('customer service tools', function () {
             ->and($asked['products'][0]['documents'][0]['link'])->toStartWith('https://')->toEndWith('/attachment/'.$document->ulid.'/download')
             ->and($asked['products'][0]['documents'][0]['link'])->not->toContain('https://https://')
             ->and($asked['products'][1]['not_found'])->toBe(['NOPE-404']);
+        $shelf      = Illuminate\Support\Facades\DB::table('org_stocks')->whereIn('id', Illuminate\Support\Facades\DB::table('product_has_org_stocks')->where('product_id', $this->product->id)->pluck('org_stock_id'));
+        $shelfStock = $shelf->clone()->pluck('quantity_available', 'id');
+        $shelf->clone()->update(['quantity_available' => 0]);
+        $this->product->update(['available_quantity' => App\Actions\Catalogue\Product\Hydrators\ProductHydrateAvailableQuantity::ON_DEMAND_QUANTITY, 'is_on_demand' => true]);
+        $onDemand = json_decode((string) app(App\Mcp\Tools\CustomerServiceChatTool::class)->handle(new Laravel\Mcp\Request(['chat_id' => $this->chat->ulid, 'products' => [$this->product->code]]))->content(), true)['products'][0];
+        expect($onDemand)->toMatchArray(['available_quantity' => 0, 'made_to_order' => true])->not->toHaveKey('restock');
+        $productState = $this->product->state;
+        $this->product->update(['state' => App\Enums\Catalogue\Product\ProductStateEnum::DISCONTINUED, 'available_quantity' => null]);
+        $discontinued = json_decode((string) app(App\Mcp\Tools\CustomerServiceChatTool::class)->handle(new Laravel\Mcp\Request(['chat_id' => $this->chat->ulid, 'products' => [$this->product->code]]))->content(), true)['products'][0];
+        expect($discontinued)->not->toHaveKey('made_to_order')->and($discontinued['available_quantity'])->toBe(0);
+        $this->product->update(['state' => $productState, 'available_quantity' => 0, 'is_on_demand' => false]);
+        $shelfStock->each(fn ($quantity, $id) => Illuminate\Support\Facades\DB::table('org_stocks')->where('id', $id)->update(['quantity_available' => $quantity]));
         Illuminate\Support\Facades\DB::table('model_has_attachments')->where('media_id', $document->id)->delete();
         $website->update(['state' => $websiteState]);
 
