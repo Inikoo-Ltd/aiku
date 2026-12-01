@@ -40,7 +40,7 @@ interface Story {
     happened_at: string
 }
 
-type VerbaTab = "desks" | "groups" | "directs"
+type VerbaTab = "desks" | "groups" | "directs" | "calls"
 
 
 interface Person {
@@ -51,6 +51,8 @@ interface Person {
 }
 
 const props = defineProps<{ tab?: VerbaTab; privateOptIn?: boolean }>()
+
+const isDesksTab = computed(() => props.tab === "desks" || props.tab === "groups")
 
 const emit = defineEmits<{ newVerb: []; newVerbration: []; privateOptIn: [] }>()
 
@@ -117,7 +119,12 @@ const celebrations = computed(() => shown.value.filter(story => story.category =
 const featured = computed(() => shown.value.filter(story => story.category !== "celebration" && story.importance >= 4))
 const others = computed(() => shown.value.filter(story => story.category !== "celebration" && story.importance < 4))
 
-const call = (person: Person, kind: StaffCallKind) => calls.start(person.conversation_ulid, kind)
+const calledUlid = ref<string | null>(null)
+const callError = computed(() => (calledUlid.value && calls.error?.conversationUlid === calledUlid.value ? calls.error.text : null))
+const call = (person: Person, kind: StaffCallKind) => {
+    calledUlid.value = person.conversation_ulid
+    return calls.start(person.conversation_ulid, kind)
+}
 
 const pickKind = ref<StaffCallKind | null>(null)
 const query = ref("")
@@ -128,6 +135,8 @@ const picker = ref<HTMLElement | null>(null)
 const pickerLeft = ref(0)
 
 const isPhone = useMediaQuery("(max-width: 767px)")
+
+const pickPeople = computed(() => (isPhone.value && query.value.trim().length < 2 ? calls.quickPeople : coworkers.value))
 
 const meetingLabel = computed(() => {
     if (meetingLink.value.state === "copied") {
@@ -150,7 +159,7 @@ const openPicker = (kind: StaffCallKind, event: MouseEvent) => {
     nextTick(() => picker.value?.querySelector("input")?.focus())
 }
 
-onClickOutside(picker, () => (pickKind.value = null), { ignore: [".verba-call-button"] })
+onClickOutside(picker, () => !isPhone.value && (pickKind.value = null), { ignore: [".verba-call-button"] })
 
 const onSearch = () => {
     if (searchTimeout) clearTimeout(searchTimeout)
@@ -187,7 +196,10 @@ const withPerson = async (userId: number, action: (ulid: string) => void) => {
 const callCoworker = (userId: number, kind?: StaffCallKind) => {
     const callKind = kind ?? pickKind.value ?? "voice"
     pickKind.value = null
-    return withPerson(userId, (ulid) => calls.start(ulid, callKind))
+    return withPerson(userId, (ulid) => {
+        calledUlid.value = ulid
+        return calls.start(ulid, callKind)
+    })
 }
 
 const messageCoworker = (userId: number) => withPerson(userId, (ulid) => router.visit(route("grp.chat.staff.show", ulid)))
@@ -297,11 +309,12 @@ const createMeetingLink = async () => {
                     <a :href="meetingLink.url" class="ml-1 font-medium text-gray-700 underline">{{ ctrans("Open the meeting") }}</a>
                 </p>
                 <p v-if="meetingLink.error" class="basis-full text-xs text-red-600">{{ meetingLink.error }}</p>
-                <div v-if="pickKind" ref="picker" class="absolute top-full z-20 mt-2 w-80 rounded-lg border border-gray-200 bg-white p-3 shadow-lg max-md:!left-0 max-md:w-full" :style="{ left: pickerLeft + 'px' }">
+                <p v-if="callError || peopleError" class="col-span-full basis-full text-xs text-red-600 md:hidden" role="alert">{{ callError ?? peopleError }}</p>
+                <div v-if="pickKind" ref="picker" class="absolute top-full z-20 mt-2 w-80 rounded-lg border border-gray-200 bg-white p-3 shadow-lg max-md:static max-md:col-span-full max-md:mt-0 max-md:w-full max-md:shadow-none" :style="{ left: pickerLeft + 'px' }">
                     <InputText v-model="query" autofocus class="w-full" :placeholder="ctrans('Type a name')" @input="onSearch" />
                     <ul class="mt-2 divide-y divide-gray-100">
-                        <li v-for="person in coworkers" :key="person.id">
-                            <button type="button" class="flex w-full items-center gap-x-3 rounded px-2 py-2 text-left text-sm hover:bg-gray-50" @click="callCoworker(person.id)">
+                        <li v-for="person in pickPeople" :key="person.id">
+                            <button type="button" class="flex w-full items-center gap-x-3 rounded px-2 py-2 text-left text-sm hover:bg-gray-50 max-md:min-h-[44px]" @click="callCoworker(person.id)">
                                 <span class="relative shrink-0"><span class="block h-7 w-7 overflow-hidden rounded-full bg-gray-100"><Image v-if="person.avatar" :src="person.avatar" :alt="person.name" image-cover /></span><StaffPresenceDot class="absolute bottom-0 right-0" :user-id="person.id" /></span>
                                 <span class="flex-1 truncate">{{ person.name }} <StaffStatusEmoji :user-id="person.id" /></span>
                                 <FontAwesomeIcon :icon="pickKind === 'video' ? 'fal fa-video' : 'fal fa-phone'" class="text-gray-400" fixed-width aria-hidden="true" />
@@ -321,7 +334,7 @@ const createMeetingLink = async () => {
                         </Button>
                     </div>
 
-                    <div v-if="tab !== 'directs'" class="rounded-xl border border-gray-200 bg-white p-5">
+                    <div v-if="isDesksTab" class="rounded-xl border border-gray-200 bg-white p-5">
                         <h2 class="text-base font-semibold text-gray-900">{{ ctrans("Bring a Slack private channel") }}</h2>
                         <ol class="mt-2 list-decimal space-y-1 pl-5 text-sm text-gray-600">
                             <li>{{ ctrans("Open the private channel in Slack.") }}</li>
@@ -331,10 +344,10 @@ const createMeetingLink = async () => {
                     </div>
 
                     <div class="flex flex-col items-center rounded-xl border border-dashed border-gray-300 bg-white px-6 py-12 text-center text-gray-500">
-                        <FontAwesomeIcon :icon="tab !== 'directs' ? 'fal fa-hashtag' : 'fal fa-edit'" class="mb-3 text-3xl text-gray-400" fixed-width aria-hidden="true" />
-                        <p class="text-sm">{{ tab !== "directs" ? ctrans("Pick a V·Desk on the left, search every channel at the top, or start a private one.") : ctrans("Pick a chat on the left, or start a new Verb.") }}</p>
-                        <Button type="tertiary" class="mt-4 bg-white" :label="tab !== 'directs' ? ctrans('New private V·Desk') : ctrans('New Verb')" @click="tab !== 'directs' ? emit('newVerbration') : emit('newVerb')">
-                            <template #icon><FontAwesomeIcon :icon="tab !== 'directs' ? 'fal fa-lock' : 'fal fa-edit'" class="text-[var(--app-accent)]" fixed-width aria-hidden="true" /></template>
+                        <FontAwesomeIcon :icon="isDesksTab ? 'fal fa-hashtag' : tab === 'calls' ? 'fal fa-phone' : 'fal fa-edit'" class="mb-3 text-3xl text-gray-400" fixed-width aria-hidden="true" />
+                        <p class="text-sm">{{ isDesksTab ? ctrans("Pick a V·Desk on the left, search every channel at the top, or start a private one.") : tab === "calls" ? ctrans("Pick a call on the left to open its chat, or call someone at the top.") : ctrans("Pick a chat on the left, or start a new Verb.") }}</p>
+                        <Button type="tertiary" class="mt-4 bg-white" :label="isDesksTab ? ctrans('New private V·Desk') : ctrans('New Verb')" @click="isDesksTab ? emit('newVerbration') : emit('newVerb')">
+                            <template #icon><FontAwesomeIcon :icon="isDesksTab ? 'fal fa-lock' : 'fal fa-edit'" class="text-[var(--app-accent)]" fixed-width aria-hidden="true" /></template>
                         </Button>
                     </div>
                 </section>

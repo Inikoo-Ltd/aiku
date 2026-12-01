@@ -159,23 +159,22 @@ final class PickingSessionsStore {
             loadingPage = nil
             guard !error.isCancellation else { return }
             if requested == 1 {
+                if error as? APIError == .offline, showSavedRows(warehouseID: warehouseID) { return }
                 loadError = LoadProblem(error, PickingSessionErrorText.message(error, offline: "Picking sessions need internet. Check Wi-Fi and try again."))
-                if let apiError = error as? APIError, apiError == .offline {
-                    showSavedRows(warehouseID: warehouseID)
-                }
             } else {
                 loadMoreError = LoadProblem(error, PickingSessionErrorText.message(error))
             }
         }
     }
 
-    private func showSavedRows(warehouseID: Int) {
-        guard let saved = savedRows(warehouseID) else { return }
+    private func showSavedRows(warehouseID: Int) -> Bool {
+        guard let saved = savedRows(warehouseID) else { return false }
         rows = PickingSessionOfflineList.rows(saved.rows, query: currentQuery(page: 1))
         page = 1
         lastPage = 1
         total = rows.count
         savedCopyAt = saved.savedAt
+        return true
     }
 
     func sessionID(reference: String) async throws -> Int? {

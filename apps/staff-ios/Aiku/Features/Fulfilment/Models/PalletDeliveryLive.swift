@@ -55,7 +55,7 @@ enum PalletDeliveriesOffline {
         search: String,
         dates: ListDateRange,
         sort: PalletDeliverySort?,
-        in timeZone: TimeZone = .current
+        in timeZone: TimeZone = OrganisationTimeZone.current
     ) -> [MobilePalletDeliveryRow] {
         let kept = rows.filter { row in
             isIn(row, state)
@@ -174,7 +174,7 @@ enum PalletDeliveryText {
         return formatter.date(from: iso).map(GoodsInDates.dayMonth)
     }
 
-    static func rowMoment(_ row: MobilePalletDeliveryRow, in timeZone: TimeZone = .current) -> (date: String?, caption: String?) {
+    static func rowMoment(_ row: MobilePalletDeliveryRow, in timeZone: TimeZone = OrganisationTimeZone.current) -> (date: String?, caption: String?) {
         let moment: (value: String?, caption: String)
         switch row.state {
         case "confirmed": moment = (row.estimatedDeliveryDate, RecordDateCaption.expected)

@@ -9,7 +9,8 @@ import { computed, ref } from "vue"
 import axios from "axios"
 import Popover from "primevue/popover"
 import InputText from "primevue/inputtext"
-import { usePage } from "@inertiajs/vue3"
+import { router, usePage } from "@inertiajs/vue3"
+import { useIsCallPhone } from "@/Composables/useCallPhone"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { faPhone, faComment, faUser } from "@fal"
@@ -26,6 +27,8 @@ library.add(faPhone, faComment, faUser, faStar)
 const calls = useStaffCalls()
 const messaging = useStaffMessaging()
 const popover = ref()
+const isPhone = useIsCallPhone()
+const open = (event: Event) => (isPhone.value ? router.visit(route("grp.chat.staff.calls.index")) : popover.value.toggle(event))
 const busyId = ref<number | null>(null)
 const errorMessage = ref("")
 const query = ref("")
@@ -78,8 +81,8 @@ const act = async (person: StaffQuickPerson, startCall: boolean) => {
             type="button"
             class="h-7 flex items-center rounded-md px-2 text-xs text-gray-500 ring-1 ring-gray-300 hover:bg-gray-200 focus:outline-none focus:ring-2 focus:ring-[var(--app-accent)]"
             :title="ctrans('Quick call')"
-            aria-haspopup="true"
-            @click="(event) => popover.toggle(event)">
+            :aria-haspopup="!isPhone"
+            @click="open">
             <FontAwesomeIcon icon="fal fa-phone" fixed-width aria-hidden="true" />
             <span class="sr-only">{{ ctrans("Quick call") }}</span>
         </button>

@@ -3,16 +3,17 @@ import { computed, onMounted, onUnmounted, ref, watchEffect } from "vue"
 import { Link, router, usePage } from "@inertiajs/vue3"
 import { useMediaQuery } from "@vueuse/core"
 import { library } from "@fortawesome/fontawesome-svg-core"
-import { faComments, faHashtag, faHome, faPhone, faSearch } from "@fal"
+import { faBell, faComments, faHashtag, faHome, faPhone, faSearch } from "@fal"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { ctrans } from "@/Composables/useTrans"
 import { isVerbaPhoneSearchOpen } from "@/Composables/useVerbaPhone"
+import { isVerbaActivityOpen, verbaActivityUnread } from "@/Composables/useVerbaActivity"
 import { useVerbaJoin } from "@/Composables/useVerbaJoin"
 import { useLayoutStore } from "@/Stores/layout"
 import { useStaffCalls } from "@/Stores/staff-calls"
 import { useStaffMessaging } from "@/Stores/staff-messaging"
 
-library.add(faComments, faHashtag, faHome, faPhone, faSearch)
+library.add(faBell, faComments, faHashtag, faHome, faPhone, faSearch)
 
 const OPEN_CHAT_ROUTES = ["grp.chat.staff.show", "grp.chat.staff.groups.show", "grp.chat.staff.slack.show", "grp.chat.staff.groups.slack.show", "grp.chat.staff.direct.slack.show"]
 
@@ -32,9 +33,10 @@ const tabs = computed(() => [
     { key: "home", label: ctrans("Home"), icon: "fal fa-home", route: "grp.chat.staff.feed", roots: ["grp.chat.staff.feed"], unread: 0 },
     { key: "desks", label: "V·Desks", icon: "fal fa-hashtag", route: "grp.chat.staff.slack.index", roots: ["grp.chat.staff.slack.", "grp.chat.staff.groups."], unread: 0 },
     { key: "directs", label: "Verbs", icon: "fal fa-comments", route: "grp.chat.staff.index", roots: ["grp.chat.staff.index", "grp.chat.staff.show"], unread: messaging.totalUnread },
+    { key: "activity", label: ctrans("Activity"), icon: "fal fa-bell", route: "grp.chat.staff.activity", roots: ["grp.chat.staff.activity"], unread: verbaActivityUnread() },
     ...(calls.enabled ? [{ key: "calls", label: ctrans("Calls"), icon: "fal fa-phone", route: "grp.chat.staff.calls.index", roots: ["grp.chat.staff.calls."], unread: 0 }] : []),
 ])
-const isActive = (roots: string[]) => !isSearching.value && roots.some((root) => currentRoute.value.startsWith(root))
+const isActive = (roots: string[]) => !isSearching.value && (isVerbaActivityOpen.value ? roots.includes("grp.chat.staff.activity") : roots.some((root) => currentRoute.value.startsWith(root)))
 
 const openSearch = () => {
     if (currentRoute.value === "grp.chat.staff.slack.index") {

@@ -1,4 +1,5 @@
 import Foundation
+import os
 import Testing
 @testable import Aiku
 
@@ -180,6 +181,17 @@ struct ClockingTests {
         #expect(store.employeeName == nil)
         #expect(store.pin == nil)
         #expect(store.isClockedIn == false)
+    }
+
+    @Test("The organisation's timezone from clocking is handed to the lists, and sign out forgets it")
+    func publishesTheOrganisationTimeZone() async {
+        let published = OSAllocatedUnfairLock<[TimeZone?]>(initialState: [])
+        let store = ClockingStore(service: service(), clock: { nowAt1415 }, publishTimeZone: { zone in published.withLock { $0.append(zone) } })
+
+        await store.load()
+        store.reset()
+
+        #expect(published.withLock { $0 } == [TimeZone(identifier: "Europe/London"), nil])
     }
 
     @Test("Clocked out shows the last clock out, none today, or that the status is unavailable")

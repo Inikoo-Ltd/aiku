@@ -13,6 +13,7 @@ use App\Actions\OrgAction;
 use App\Actions\Traits\WithActionUpdate;
 use App\Models\Dropshipping\EbayUser;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
 use Lorisleiva\Actions\Concerns\AsAction;
 use Lorisleiva\Actions\Concerns\WithAttributes;
@@ -55,6 +56,12 @@ class UpdateShippingPolicyEbayUser extends OrgAction
             : $ebayUser->createFulfilmentPolicy(Arr::get($modelData, 'settings.shipping', []));
 
         if ($error = $ebayUser::ebayResponseError($fulfillmentPolicy)) {
+            Log::warning('eBay refused postage policy', [
+                'ebay_user_id' => $ebayUser->id,
+                'service_code' => Arr::get($modelData, 'settings.shipping.service_code'),
+                'error'        => $error,
+            ]);
+
             throw ValidationException::withMessages([
                 'shipping_service' => __('eBay did not accept the postage policy: :error', ['error' => $error]),
             ]);

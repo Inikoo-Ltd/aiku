@@ -9,7 +9,7 @@ struct GoodsInListRow: Equatable, Sendable {
     var details: [String] = []
 
     @MainActor
-    static func delivery(_ row: MobileStockDeliveryRow, in timeZone: TimeZone = .current) -> GoodsInListRow {
+    static func delivery(_ row: MobileStockDeliveryRow, in timeZone: TimeZone = OrganisationTimeZone.current) -> GoodsInListRow {
         let progress: String
         switch row.state {
         case GoodsInDeliveryStateKey.received, GoodsInDeliveryStateKey.checked:
@@ -43,7 +43,7 @@ struct GoodsInListRow: Equatable, Sendable {
     }
 
     @MainActor
-    static func goodsReturn(_ row: MobileReturnRow, in timeZone: TimeZone = .current) -> GoodsInListRow {
+    static func goodsReturn(_ row: MobileReturnRow, in timeZone: TimeZone = OrganisationTimeZone.current) -> GoodsInListRow {
         let progress = row.numberHandled > 0
             ? L10n.format("%lld of %lld handled", row.numberHandled, row.numberItems)
             : L10n.format("%lld items", row.numberItems)
@@ -80,7 +80,7 @@ enum GoodsInListOffline {
 
     static let returnStatesToProcess: Set<String> = [GoodsInReturnStateKey.received, GoodsInReturnStateKey.returning]
 
-    static func deliveries(_ rows: [MobileStockDeliveryRow], filter: GoodsInDeliveryFilter, now: Date = Date(), in timeZone: TimeZone = .current) -> [MobileStockDeliveryRow] {
+    static func deliveries(_ rows: [MobileStockDeliveryRow], filter: GoodsInDeliveryFilter, now: Date = Date(), in timeZone: TimeZone = OrganisationTimeZone.current) -> [MobileStockDeliveryRow] {
         let shown = rows.filter { row in
             isIn(filter.state, row: row)
                 && (filter.source == nil || row.source == filter.source?.rawValue)
@@ -91,7 +91,7 @@ enum GoodsInListOffline {
         return sortedDeliveries(shown, by: filter.sort ?? .newest, timeZone: timeZone)
     }
 
-    static func returns(_ rows: [MobileReturnRow], state: GoodsInReturnStateFilter, search: String, filter: ListFilter<GoodsInReturnSort>, in timeZone: TimeZone = .current) -> [MobileReturnRow] {
+    static func returns(_ rows: [MobileReturnRow], state: GoodsInReturnStateFilter, search: String, filter: ListFilter<GoodsInReturnSort>, in timeZone: TimeZone = OrganisationTimeZone.current) -> [MobileReturnRow] {
         let shown = rows.filter { row in
             isIn(state, row: row)
                 && SavedListFilter.matches(search, row.reference)

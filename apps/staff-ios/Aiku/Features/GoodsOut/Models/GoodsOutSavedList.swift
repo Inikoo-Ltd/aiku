@@ -6,7 +6,7 @@ enum GoodsOutSavedList {
         query: GoodsOutListQuery,
         userID: Int?,
         today: Date,
-        timeZone: TimeZone = GoodsOutDateFormat.timeZone
+        timeZone: TimeZone = OrganisationTimeZone.current(orElse: GoodsOutDateFormat.timeZone)
     ) -> [GoodsOutDeliveryNoteRowDTO] {
         let bucket = query.apiBucket
         let filter = query.filter

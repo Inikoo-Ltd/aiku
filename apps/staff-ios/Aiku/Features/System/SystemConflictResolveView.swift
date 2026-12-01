@@ -36,6 +36,13 @@ struct SystemConflictResolveView: View {
         }
     }
 
+    private func rollbackButton(id: Int) -> some View {
+        AikuButton("Roll back", icon: .undo, kind: .danger, isLoading: store.workingOn == id) {
+            isConfirmingRollback = true
+        }
+        .accessibilityIdentifier("system.rollback")
+    }
+
     private func content(_ entry: OfflineOperationEntry, id: Int) -> some View {
         let footer = ConflictDetails.footer(entry)
         return AppScreen(
@@ -105,12 +112,12 @@ struct SystemConflictResolveView: View {
                         }
                         .accessibilityIdentifier("system.resolve.\(resolution.rawValue)")
                     }
+                    if entry.canRollback {
+                        rollbackButton(id: id)
+                    }
                 }
             case .rollback:
-                AikuButton("Roll back", icon: .undo, kind: .danger, isLoading: store.workingOn == id) {
-                    isConfirmingRollback = true
-                }
-                .accessibilityIdentifier("system.rollback")
+                rollbackButton(id: id)
             case nil:
                 EmptyView()
             }

@@ -141,7 +141,7 @@ struct GoodsOutService: Sendable {
 }
 
 enum GoodsOutMapper {
-    static func listRequest(for query: GoodsOutListQuery, page: Int, perPage: Int = 50, today: Date, timeZone: TimeZone = GoodsOutDateFormat.timeZone) -> GoodsOutListRequest {
+    static func listRequest(for query: GoodsOutListQuery, page: Int, perPage: Int = 50, today: Date, timeZone: TimeZone = OrganisationTimeZone.current(orElse: GoodsOutDateFormat.timeZone)) -> GoodsOutListRequest {
         var request = GoodsOutListRequest(page: page, perPage: perPage)
         request.bucket = query.apiBucket
         if query.filter.channels.count == 1, let channel = query.filter.channels.first {
@@ -200,7 +200,7 @@ enum GoodsOutMapper {
         return ISO8601DateFormatter().date(from: text) ?? withFraction.date(from: text)
     }
 
-    static func age(of date: Date, now: Date, timeZone: TimeZone = GoodsOutDateFormat.timeZone) -> GoodsOutNoteAge {
+    static func age(of date: Date, now: Date, timeZone: TimeZone = OrganisationTimeZone.current(orElse: GoodsOutDateFormat.timeZone)) -> GoodsOutNoteAge {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = timeZone
         let days = calendar.dateComponents([.day], from: calendar.startOfDay(for: date), to: calendar.startOfDay(for: now)).day ?? 0

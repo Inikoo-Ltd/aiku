@@ -156,8 +156,6 @@ struct ShellWarehouseRow: View {
     var showsIcon = true
     let action: () -> Void
 
-    private var shownLines: [String] { lines.filter { !$0.isEmpty } }
-
     var body: some View {
         Button(action: action) {
             HStack(spacing: 12) {
@@ -171,11 +169,12 @@ struct ShellWarehouseRow: View {
                     Text(L10n.text(label))
                         .font(.aiku(12))
                         .foregroundStyle(AikuColor.text3)
+                    let shownLines = lines.filter { !$0.isEmpty }
                     if shownLines.isEmpty {
                         SkeletonBlock(width: 180, height: 14)
                             .padding(.vertical, 3)
                     } else {
-                        ForEach(shownLines, id: \.self) { line in
+                        ForEach(Array(shownLines.enumerated()), id: \.offset) { _, line in
                             Text(line)
                                 .font(.aiku(15, .semibold))
                                 .foregroundStyle(AikuColor.text)

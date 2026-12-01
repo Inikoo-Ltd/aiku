@@ -242,7 +242,7 @@ const ownOnRight = useOwnOnRight()
 const onRight = (message: StaffMessage) => isDesk.value && bubbles.value && ownOnRight.value && isMine(message)
 const isVerbaPhone = useIsVerbaPhone()
 const isInfoOpen = ref(false)
-const opensInfo = computed(() => isVerbaPhone.value && props.conversation.type !== "dm" && !props.embedded)
+const opensInfo = computed(() => isVerbaPhone.value && !props.embedded && (props.conversation.type !== "dm" || props.fullScreen))
 const floatsHeader = computed(() => isWallpapered.value && !!props.fullScreen && !props.embedded)
 const theirBubbleClass = computed(() => (isWallpapered.value ? "bg-white text-gray-900 shadow-sm" : "bg-gray-100 text-gray-900"))
 
@@ -904,17 +904,17 @@ const onReactionPick = (emoji: string) => {
                 </button>
             </template>
             <StaffHelpGrantButton
-                v-if="conversation.can_get_help && !embedded && otherParticipants.length === 1"
+                v-if="conversation.can_get_help && !embedded && !opensInfo && otherParticipants.length === 1"
                 :conversation-ulid="conversation.ulid"
                 :helper-name="otherParticipants[0].name"
                 :button-class="fullScreen ? (isDesk ? 'text-[var(--vx-head-muted,#4b5563)] hover:bg-black/5' : 'text-gray-600 hover:bg-gray-100') : 'text-[var(--chat-muted)] hover:text-[var(--chat-text)]'" />
             <ChatStatsButton
-                v-if="!embedded"
+                v-if="!embedded && !opensInfo"
                 :url="route('grp.chat.staff.conversations.stats', { staffConversation: conversation.ulid })"
                 :for-name="displayName"
                 :button-class="fullScreen ? (isDesk ? 'text-[var(--vx-head-muted,#4b5563)] hover:bg-black/5' : 'text-gray-600 hover:bg-gray-100') : 'text-[var(--chat-muted)] hover:text-[var(--chat-text)]'" />
             <ChatWallpaperButton
-                v-if="!embedded"
+                v-if="!embedded && !opensInfo"
                 :conversation-ulid="conversation.ulid"
                 :for-name="displayName"
                 :wallpaper="conversation.wallpaper"
@@ -1537,7 +1537,13 @@ const onReactionPick = (emoji: string) => {
 
         <MessageRecordDialogs ref="recordDialogs" source="verba" />
 
-        <ChatInfoDrawer v-if="opensInfo" v-model:visible="isInfoOpen" :name="displayName" :member-count="participants.length" :participants="participants" />
+        <ChatInfoDrawer v-if="opensInfo" v-model:visible="isInfoOpen" :name="displayName" :member-count="conversation.type === 'dm' ? undefined : participants.length" :participants="conversation.type === 'dm' ? undefined : participants">
+            <div class="flex gap-2 [&_button]:!h-11 [&_button]:!w-11">
+                <StaffHelpGrantButton v-if="conversation.can_get_help && otherParticipants.length === 1" :conversation-ulid="conversation.ulid" :helper-name="otherParticipants[0].name" button-class="text-gray-600 hover:bg-gray-100" />
+                <ChatStatsButton :url="route('grp.chat.staff.conversations.stats', { staffConversation: conversation.ulid })" :for-name="displayName" />
+                <ChatWallpaperButton :conversation-ulid="conversation.ulid" :for-name="displayName" :wallpaper="conversation.wallpaper" :is-set="!!conversation.wallpaper_is_set" @saved="onWallpaperSaved" />
+            </div>
+        </ChatInfoDrawer>
 
         <Drawer v-if="taskInfo && !embedded" v-model:visible="isTaskMembersOpen" position="right" :header="ctrans('In this chat')" class="!w-80 !max-w-[85vw]" :pt="{ content: { class: '!p-0' } }">
             <p class="border-b border-gray-200 px-3 pb-2 text-xs text-gray-500">{{ ctrans(":online of :total online", { online: taskOnlineCount, total: taskMembers.length }) }}</p>

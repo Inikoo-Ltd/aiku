@@ -64,9 +64,9 @@ watch(visible, (isVisible) => {
 
 <template>
     <div v-if="isVerbaRoute && !mustJoin" class="flex items-center">
-        <button type="button" class="flex h-7 items-center gap-x-1 whitespace-nowrap text-xs text-gray-500 hover:text-gray-700" :aria-label="ctrans('What is this?')" @click="visible = true">
+        <button type="button" class="flex h-7 items-center gap-x-1 whitespace-nowrap text-xs text-gray-500 hover:text-gray-700" v-tooltip.bottom="ctrans('What is this?')" :aria-label="ctrans('What is this?')" @click="visible = true">
             <FontAwesomeIcon icon="fal fa-question-circle" fixed-width aria-hidden="true" />
-            <span class="hidden lg:inline" aria-hidden="true">{{ ctrans("What is this?") }}</span>
+            <span class="hidden min-[1600px]:inline" aria-hidden="true">{{ ctrans("What is this?") }}</span>
         </button>
 
 

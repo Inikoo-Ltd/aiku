@@ -138,7 +138,7 @@ enum SavedListFilter {
         return fields.contains { $0?.localizedCaseInsensitiveContains(wanted) == true }
     }
 
-    static func day(_ value: String?, in timeZone: TimeZone = .current) -> Date? {
+    static func day(_ value: String?, in timeZone: TimeZone = OrganisationTimeZone.current) -> Date? {
         guard let text = value?.trimmingCharacters(in: .whitespacesAndNewlines), !text.isEmpty else { return nil }
         if let instant = ListDates.instant(text) {
             return Calendar.gregorian(in: timeZone).startOfDay(for: instant)
@@ -146,7 +146,7 @@ enum SavedListFilter {
         return ListDates.day(String(text.prefix(10)), in: timeZone)
     }
 
-    static func within(_ value: String?, range: ListDateRange, in timeZone: TimeZone = .current) -> Bool {
+    static func within(_ value: String?, range: ListDateRange, in timeZone: TimeZone = OrganisationTimeZone.current) -> Bool {
         guard range.isSet else { return true }
         guard let day = day(value, in: timeZone) else { return false }
         let calendar = Calendar.gregorian(in: timeZone)

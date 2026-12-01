@@ -19,6 +19,8 @@ import { faChevronLeft } from "@far"
 import { faStar as faStarSolid } from "@fas"
 import { faSlack } from "@fortawesome/free-brands-svg-icons"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
+import VerbaActivityList from "@/Components/Messaging/VerbaActivityList.vue"
+import { isVerbaActivityOpen } from "@/Composables/useVerbaActivity"
 import MessagingConversation from "@/Components/Messaging/MessagingConversation.vue"
 import StaffTeamRoom from "@/Components/Messaging/Team/StaffTeamRoom.vue"
 import StaffDeskRoom from "@/Components/Messaging/StaffDeskRoom.vue"
@@ -335,19 +337,16 @@ const startChatWith = async (coworker: Pick<StaffCoworker, "id">) => {
 const closeConversation = () => {
     store.fullViewUlid = null
     selectedUlid.value = null
+    if (isActivity.value) {
+        goToActivity()
+        return
+    }
     router.replace({
         url: route(isChannelsTab.value ? "grp.chat.staff.groups.index" : "grp.chat.staff.index"),
         preserveState: true,
         preserveScroll: true,
         props: (current) => ({ ...current, selected_ulid: null }),
     })
-}
-
-const goHome = () => {
-    store.fullViewUlid = null
-    selectedUlid.value = null
-    openSlackChannelId.value = null
-    router.visit(homeRoute.value, { preserveState: true, preserveScroll: true })
 }
 
 const selectedConversation = computed(() => selectedUlid.value ? store.conversationByUlid(selectedUlid.value) : null)
@@ -450,6 +449,9 @@ watch([() => (showSlackChannel.value ? props.slack_channel?.id : null), selected
     const opensPrivate = (!!channel && channel.is_private && !channel.is_direct) || (!!selectedUlid.value && isVerbration(store.conversationByUlid(selectedUlid.value)))
     if ((opensPublic && deskKind.value === "private") || (opensPrivate && deskKind.value === "public")) deskKind.value = "all"
 }, { immediate: true })
+const isActivity = computed(() => isVerbaActivityOpen.value && !mustJoin.value)
+const chatKey = (key: string) => (isActivity.value ? key + usePage().url : key)
+const goToActivity = () => router.visit(route("grp.chat.staff.activity"))
 const isFeed = computed(() => currentRouteName.value === "grp.chat.staff.feed")
 const { slackJoin, mustJoin } = useVerbaJoin()
 const CHATS_OPEN_WITHOUT_JOINING = ["DeliveryNote", "Order", "PickingSession"]
@@ -458,7 +460,6 @@ const isChatListChecked = ref(false)
 const isSelectedChatLoading = computed(() => !isFeed.value && !!selectedUlid.value && !selectedConversation.value && !isChatListChecked.value)
 const homeTab = computed(() => (isChannelsTab.value ? "desks" : "directs"))
 const isNothingSelected = computed(() => !selectedUlid.value && !showSlackChannel.value)
-const homeRoute = computed(() => route(isGroupsRoute.value ? "grp.chat.staff.groups.index" : isChannelsTab.value ? "grp.chat.staff.slack.index" : "grp.chat.staff.index"))
 const tabConversations = computed(() => isChannelsTab.value
     ? (isGroups.value ? messagingConversations.value.filter((conversation) => isVerbration(conversation) && !conversation.team) : [])
     : messagingConversations.value.filter((conversation) => !isVerbration(conversation)))
@@ -585,8 +586,9 @@ onUnmounted(() => {
         <div
             class="relative shrink-0 bg-[var(--desk-sidebar)] md:overflow-hidden md:transition-[width] md:duration-200 md:ease-in-out"
             :class="[mustJoin || selectedUlid || showSlackChannel || isFeed || isPhoneSearchOpen ? 'hidden md:block' : 'w-full md:block', isSidebarCollapsed ? 'md:w-14' : 'md:w-64']">
+            <VerbaActivityList v-if="isActivity" :is-collapsed="isSidebarCollapsed && !isMobile" />
             <nav
-                v-if="!mustJoin"
+                v-if="!mustJoin && !isActivity"
                 class="flex h-full w-full md:w-64 flex-col bg-[var(--desk-sidebar)] text-[var(--desk-text)] md:transition-opacity md:duration-200"
                 :class="isSidebarCollapsed && 'md:pointer-events-none md:opacity-0'"
                 :inert="(isSidebarCollapsed && !isMobile) || undefined"
@@ -617,8 +619,6 @@ onUnmounted(() => {
                     </label>
 
                     <SegmentedToggle v-if="isChannelsTab" v-model="deskKind" :options="deskKindOptions" soft class="desk-kind-toggle mx-2" :aria-label="ctrans('Show channels')" />
-
-                    <DeskSidebarRow v-if="!sidebarFilter" class="max-md:hidden" :label="ctrans('Home')" icon="fal fa-newspaper" :is-active="isNothingSelected" no-star @select="goHome" />
                 </div>
 
                 <div class="min-h-0 flex-1 overflow-y-auto py-2 max-md:pt-1">
@@ -868,7 +868,7 @@ onUnmounted(() => {
             </nav>
     
             <nav
-                v-if="!mustJoin"
+                v-if="!mustJoin && !isActivity"
                 class="absolute inset-y-0 left-0 hidden w-14 flex-col items-center bg-[var(--desk-sidebar)] text-[var(--desk-text)] transition-opacity duration-200 md:flex"
                 :class="!isSidebarCollapsed && 'pointer-events-none opacity-0'"
                 :inert="!isSidebarCollapsed || undefined"
@@ -877,7 +877,6 @@ onUnmounted(() => {
                     <button type="button" class="flex h-9 w-9 shrink-0 items-center justify-center rounded-md hover:bg-[var(--desk-hover)]" :aria-label="ctrans('Find a conversation…')" v-tooltip.right="ctrans('Find a conversation…')" @click="openFilter">
                         <FontAwesomeIcon icon="fal fa-filter" fixed-width aria-hidden="true" />
                     </button>
-                    <DeskSidebarRow compact icon-only :label="ctrans('Home')" icon="fal fa-newspaper" :is-active="isNothingSelected" no-star @select="goHome" />
                 </div>
                 <div class="flex min-h-0 w-full flex-1 flex-col gap-y-2 overflow-y-auto py-2 [scrollbar-gutter:stable_both-edges]">
                     <template v-if="compactStarredChannels.length || compactStarredConversations.length">
@@ -981,8 +980,13 @@ onUnmounted(() => {
                 <VerbaJoinCard v-else :join="slackJoin" />
             </template>
             <VerbaHome v-else-if="isFeed" @new-verb="isJumpOpen = true" @new-verbration="isNewVerbrationOpen = true" />
+            <div v-else-if="isActivity && isNothingSelected && !isPhoneSearchOpen" class="flex w-full flex-col items-center justify-center gap-2 bg-white px-6 text-center text-sm text-gray-500">
+                <FontAwesomeIcon icon="fal fa-bell" class="text-3xl text-gray-300" fixed-width aria-hidden="true" />
+                {{ ctrans("Pick something on the left to open it here") }}
+            </div>
             <MessagingConversation
                 v-else-if="selectedConversation"
+                :key="chatKey('chat')"
                 :conversation="selectedConversation"
                 full-screen
                 desk
@@ -1017,7 +1021,7 @@ onUnmounted(() => {
             <SlackMessageSearch v-else-if="hasSlack && !selectedUlid" :channels="knownSlackChannels ?? []" :phone-open="isPhoneSearchOpen" @close="isVerbaPhoneSearchOpen = false">
                 <SlackChannelStream
                     v-if="showSlackChannel && slack_channel"
-                    :key="'slack-' + slack_channel.id"
+                    :key="chatKey('slack-' + slack_channel.id)"
                     :channel="slack_channel"
                     :messages="slack_messages ?? undefined"
                     :channel-links="slackChannelLinks"
@@ -1026,7 +1030,7 @@ onUnmounted(() => {
                     :reply-ts="slack_reply_ts"
                     :live-channel="slack_channel.live_channel ?? knownSlackLiveChannel"
                     @read="onSlackChannelRead(slack_channel.id, $event)"
-                    @back="router.visit(route('grp.chat.staff.slack.index'))" />
+                    @back="isActivity ? goToActivity() : router.visit(route('grp.chat.staff.slack.index'))" />
                 <VerbaHome v-else :key="homeTab" :tab="homeTab" :private-opt-in="!!slack_private_opt_in" @new-verb="isJumpOpen = true" @new-verbration="isNewVerbrationOpen = true" @private-opt-in="isPrivateConsentOpen = true" />
             </SlackMessageSearch>
             <VerbaHome v-else :key="homeTab" :tab="homeTab" :private-opt-in="!!slack_private_opt_in" @new-verb="isJumpOpen = true" @new-verbration="isNewVerbrationOpen = true" @private-opt-in="isPrivateConsentOpen = true" />
@@ -1059,65 +1063,4 @@ onUnmounted(() => {
     </div>
 </template>
 
-<style scoped>
-.desk-palette {
-    --desk-sidebar: var(--vx-sidebar, #3f0e40);
-    --desk-hover: var(--vx-sidebar-hover, #350d36);
-    --desk-active: var(--vx-sidebar-active, rgba(255, 255, 255, 0.92));
-    --desk-active-text: var(--vx-sidebar-active-text, #39063a);
-    --desk-border: var(--vx-sidebar-border, #522653);
-    --desk-badge: var(--vx-sidebar-badge, #cd2553);
-    --desk-text: var(--vx-sidebar-text, rgba(255, 255, 255, 0.7));
-    --desk-strong: var(--vx-sidebar-strong, #ffffff);
-    --desk-chip: var(--vx-sidebar-chip, rgba(255, 255, 255, 0.1));
-    --desk-chip-strong: var(--vx-sidebar-chip-strong, rgba(255, 255, 255, 0.2));
-}
-
-.desk-palette .desk-kind-toggle {
-    display: flex;
-    background-color: var(--desk-chip);
-}
-
-.desk-palette .desk-kind-toggle :deep(.p-togglebutton) {
-    flex: 1 1 0;
-    color: var(--desk-text);
-}
-
-.desk-palette .desk-kind-toggle :deep(.p-togglebutton-content) {
-    justify-content: center;
-    padding: 0.125rem 0.5rem;
-}
-
-.desk-palette .desk-kind-toggle :deep(.p-togglebutton:not(.p-togglebutton-checked):hover) {
-    background-color: var(--desk-chip-strong);
-    color: var(--desk-strong);
-}
-
-.desk-palette .desk-kind-toggle :deep(.p-togglebutton-checked .p-togglebutton-content) {
-    background-color: var(--desk-active);
-    color: var(--desk-active-text);
-    box-shadow: none;
-}
-
-.desk-palette nav :deep(*) {
-    scrollbar-width: thin;
-    scrollbar-color: var(--vx-sidebar-chip-strong, rgba(255, 255, 255, 0.25)) var(--desk-sidebar);
-}
-
-.desk-palette nav :deep(*::-webkit-scrollbar) {
-    width: 8px;
-}
-
-.desk-palette nav :deep(*::-webkit-scrollbar-track) {
-    background: var(--desk-sidebar);
-}
-
-.desk-palette nav :deep(*::-webkit-scrollbar-thumb) {
-    background: var(--vx-sidebar-chip-strong, rgba(255, 255, 255, 0.25));
-    border-radius: 4px;
-}
-
-.desk-palette nav :deep(*::-webkit-scrollbar-thumb:hover) {
-    background: var(--vx-sidebar-text, rgba(255, 255, 255, 0.4));
-}
-</style>
+<style scoped src="@/Components/Messaging/deskPalette.css"></style>

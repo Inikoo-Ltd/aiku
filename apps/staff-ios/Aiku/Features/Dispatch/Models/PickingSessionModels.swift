@@ -186,12 +186,12 @@ extension MobilePickingSessionRow {
         ]
     }
 
-    func recordDate(in timeZone: TimeZone = .current) -> String? {
+    func recordDate(in timeZone: TimeZone = OrganisationTimeZone.current) -> String? {
         ListDates.recordDate(startAt, in: timeZone) ?? ListDates.recordDate(createdAt, in: timeZone)
     }
 
     @MainActor
-    func recordDateCaption(in timeZone: TimeZone = .current) -> String? {
+    func recordDateCaption(in timeZone: TimeZone = OrganisationTimeZone.current) -> String? {
         guard recordDate(in: timeZone) != nil else { return nil }
         let caption = ListDates.recordDate(startAt, in: timeZone) == nil ? RecordDateCaption.created : RecordDateCaption.started
         return RecordDateCaption.unlessRepeating(caption, status: stateTitle)
