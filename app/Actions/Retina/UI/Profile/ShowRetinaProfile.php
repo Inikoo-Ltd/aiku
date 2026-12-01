@@ -130,8 +130,8 @@ class ShowRetinaProfile extends RetinaAction
             $languageFields = [
                 'language_id' => [
                     'type'        => 'select',
-                    'label'       => __('Website and emails language'),
-                    'information' => __('The language of the website, your account and the emails we send you.'),
+                    'label'       => $webUser->is_root ? __('Website and emails language') : __('Website language'),
+                    'information' => $webUser->is_root ? __('The language of the website, your account and the emails we send you.') : __('The language of the website and your account.'),
                     'required'    => true,
                     'value'       => $webUser->language_id,
                     'revisit_after_save' => true,
@@ -139,7 +139,7 @@ class ShowRetinaProfile extends RetinaAction
                 ],
             ];
 
-            if ($shop->issuesDocumentsInCustomerLanguage()) {
+            if ($webUser->is_root && $shop->issuesDocumentsInCustomerLanguage()) {
                 $languageFields['document_language'] = [
                     'type'        => 'select',
                     'label'       => __('Invoices and documents language'),

@@ -9762,5 +9762,17 @@
     "Claim :reference (order :order): approved, the replacement is being prepared in our warehouse.": "Рекламация :reference (поръчка :order): одобрена, заместващият артикул се подготвя в нашия склад.",
     "Claim :reference (order :order): approved, the items will be added free to your next order.": "Рекламация :reference (поръчка :order): одобрена, артикулите ще бъдат добавени безплатно към следващата Ви поръчка.",
     "Claim :reference (order :order): approved.": "Рекламация :reference (поръчка :order): одобрена.",
-    "Please send the items back with the claim slip from the approved email.": "Моля, върнете артикулите с рекламационния лист от имейла за одобрение."
+    "Please send the items back with the claim slip from the approved email.": "Моля, върнете артикулите с рекламационния лист от имейла за одобрение.",
+    "Invoices and documents": "Фактури и документи",
+    "Your invoices and documents stay in their current language unless you choose otherwise.": "Вашите фактури и документи остават на текущия си език, освен ако не изберете друго.",
+    "Also issue my invoices and documents in :language": "Издавайте и моите фактури и документи на :language",
+    "You can change this any time in your profile.": "Можете да промените това по всяко време в профила си.",
+    "Your invoices language could not be changed. Try again, or change it later in your profile.": "Езикът на фактурите ви не можа да бъде променен. Опитайте отново или го променете по-късно в профила си.",
+    "Website and emails language": "Език на сайта и имейлите",
+    "Website language": "Език на сайта",
+    "Invoices and documents language": "Език на фактурите и документите",
+    "The language of the website, your account and the emails we send you.": "Езикът на сайта, на профила ви и на имейлите, които ви изпращаме.",
+    "The language of the website and your account.": "Езикът на сайта и на профила ви.",
+    "The language of your invoices, pro formas, top-up receipts and packing lists.": "Езикът на вашите фактури, проформа фактури, разписки за зареждане и стокови разписки.",
+    "Continue": "Продължи"
 }

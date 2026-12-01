@@ -135,12 +135,35 @@ trait WithIrisInertia
             return [];
         }
 
+        $offersDocuments = $shop->issuesDocumentsInCustomerLanguage();
+
         return Language::whereIn('id', $languageIds)->orderBy('name')->get()
             ->map(fn (Language $language) => [
-                'id'          => $language->id,
-                'code'        => $language->code,
-                'name'        => $language->name,
-                'native_name' => $language->native_name,
+                'id'              => $language->id,
+                'code'            => $language->code,
+                'name'            => $language->name,
+                'native_name'     => $language->native_name,
+                'documents_offer' => $offersDocuments ? $this->documentsOffer($language) : null,
             ])->all();
+    }
+
+    /**
+     * What the language switch asks a signed-in customer about their invoices (INI-581), in the language they just chose.
+     *
+     * @return array{title: string, body: string, checkbox: string, hint: string, continue: string, back: string, error: string}
+     */
+    private function documentsOffer(Language $language): array
+    {
+        $code = $language->code;
+
+        return [
+            'title'    => __('Invoices and documents', [], $code),
+            'body'     => __('Your invoices and documents stay in their current language unless you choose otherwise.', [], $code),
+            'checkbox' => __('Also issue my invoices and documents in :language', ['language' => $language->native_name ?: $language->name], $code),
+            'hint'     => __('You can change this any time in your profile.', [], $code),
+            'continue' => __('Save changes', [], $code),
+            'back'     => __('Back', [], $code),
+            'error'    => __('Your invoices language could not be changed. Try again, or change it later in your profile.', [], $code),
+        ];
     }
 }

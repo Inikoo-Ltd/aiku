@@ -27622,5 +27622,16 @@
     "Talking": "Hablando",
     "Joining…": "Entrando…",
     "Everyone in the call can read this, guests included. Messages are not saved: people who join later don't see earlier ones, and they are gone when you leave.": "Todos los que están en la llamada pueden leer esto, incluidos los invitados. Los mensajes no se guardan: quien entra más tarde no ve los anteriores, y desaparecen cuando usted sale.",
-    "You are sending messages too fast. Wait a moment and try again.": "Está enviando mensajes demasiado rápido. Espere un momento e inténtelo de nuevo."
+    "You are sending messages too fast. Wait a moment and try again.": "Está enviando mensajes demasiado rápido. Espere un momento e inténtelo de nuevo.",
+    "Invoices and documents": "Facturas y documentos",
+    "Your invoices and documents stay in their current language unless you choose otherwise.": "Sus facturas y documentos se mantienen en su idioma actual, salvo que elija otro.",
+    "Also issue my invoices and documents in :language": "Emitir también mis facturas y documentos en :language",
+    "You can change this any time in your profile.": "Puede cambiarlo en cualquier momento en su perfil.",
+    "Your invoices language could not be changed. Try again, or change it later in your profile.": "No se ha podido cambiar el idioma de sus facturas. Inténtelo de nuevo o cámbielo más tarde en su perfil.",
+    "Website and emails language": "Idioma del sitio web y de los correos",
+    "Website language": "Idioma del sitio web",
+    "Invoices and documents language": "Idioma de las facturas y documentos",
+    "The language of the website, your account and the emails we send you.": "El idioma del sitio web, de su cuenta y de los correos que le enviamos.",
+    "The language of the website and your account.": "El idioma del sitio web y de su cuenta.",
+    "The language of your invoices, pro formas, top-up receipts and packing lists.": "El idioma de sus facturas, facturas proforma, recibos de recarga y albaranes."
 }

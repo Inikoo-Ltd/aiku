@@ -72,6 +72,7 @@ use App\Models\Ordering\SalesChannel;
 use Closure;
 use App\Actions\Web\Webpage\BreakWebpageCache;
 use App\Actions\Web\Website\BreakWebsiteCache;
+use App\Actions\Helpers\ClearCacheByWildcard;
 use App\Actions\Comms\Outbox\TranslateEmailTexts;
 use App\Actions\Web\Website\BreakWebsiteIrisCache;
 use App\Enums\Web\Crawl\CrawlTriggerEnum;
@@ -284,6 +285,7 @@ class UpdateShop extends OrgAction
             data_set($modelData, 'settings.channel_languages', (bool) Arr::pull($modelData, 'channel_languages'));
         }
 
+        $documentLanguagesTouched = Arr::has($modelData, 'document_languages') && (bool) Arr::get($modelData, 'document_languages') !== $shop->issuesDocumentsInCustomerLanguage();
         if (Arr::has($modelData, 'document_languages')) {
             data_set($modelData, 'settings.document_languages', (bool) Arr::pull($modelData, 'document_languages'));
         }
@@ -989,6 +991,10 @@ class UpdateShop extends OrgAction
 
         if ($shop->website && $shop->websiteLanguageCodes() != $originalWebsiteLanguageCodes) {
             BreakWebsiteCache::run($shop->website, null);
+        }
+
+        if ($shop->website && $documentLanguagesTouched) {
+            ClearCacheByWildcard::run("irisData:website:{$shop->website->id}:*");
         }
 
         if ($emailLanguagesTouched || $shop->websiteLanguageCodes() != $originalWebsiteLanguageCodes) {

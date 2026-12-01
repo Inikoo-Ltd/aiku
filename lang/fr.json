@@ -27282,5 +27282,16 @@
     "Order :reference is on hold and will not be sent out": "La commande :reference est en attente et ne sera pas expédiée",
     "Reminder: order :reference is still on hold, payment needed": "Rappel : la commande :reference est toujours en attente, paiement requis",
     "Final reminder: order :reference will be cancelled if not paid": "Dernier rappel : la commande :reference sera annulée si elle n'est pas payée",
-    "Order :reference is on hold, payment needed": "La commande :reference est en attente, paiement requis"
+    "Order :reference is on hold, payment needed": "La commande :reference est en attente, paiement requis",
+    "Invoices and documents": "Factures et documents",
+    "Your invoices and documents stay in their current language unless you choose otherwise.": "Vos factures et documents restent dans leur langue actuelle, sauf si vous en choisissez une autre.",
+    "Also issue my invoices and documents in :language": "Émettre aussi mes factures et documents en :language",
+    "You can change this any time in your profile.": "Vous pouvez modifier ce choix à tout moment dans votre profil.",
+    "Your invoices language could not be changed. Try again, or change it later in your profile.": "La langue de vos factures n'a pas pu être modifiée. Réessayez ou modifiez-la plus tard dans votre profil.",
+    "Website and emails language": "Langue du site et des e-mails",
+    "Website language": "Langue du site",
+    "Invoices and documents language": "Langue des factures et documents",
+    "The language of the website, your account and the emails we send you.": "La langue du site, de votre compte et des e-mails que nous vous envoyons.",
+    "The language of the website and your account.": "La langue du site et de votre compte.",
+    "The language of your invoices, pro formas, top-up receipts and packing lists.": "La langue de vos factures, factures pro forma, reçus de recharge et bons de livraison."
 }

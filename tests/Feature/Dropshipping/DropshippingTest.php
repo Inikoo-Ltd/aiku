@@ -2278,6 +2278,13 @@ test('dropship documents follow the customer language only when the shop switche
     $this->shop = UpdateShop::make()->action($this->shop, ['enabled_languages' => [$language->id]]);
     expect($customer->fresh()->documentsLocale())->toBe($shopLocale);
 
+    $languages = collect((new \App\Http\Middleware\HandleIrisInertiaRequests())->getIrisData($this->shop->fresh()->website, $shopLocale)['website_i18n']['enabled_languages']);
+    expect($languages->firstWhere('code', $locale)['documents_offer'])->toMatchArray([
+        'title'    => __('Invoices and documents', [], $locale),
+        'checkbox' => __('Also issue my invoices and documents in :language', ['language' => $language->native_name ?: $language->name], $locale),
+    ])
+        ->and($languages->firstWhere('code', $locale)['documents_offer']['title'])->not->toBe('Invoices and documents');
+
     $website = $this->shop->fresh()->website;
     $website->update(['status' => true]);
     \App\Actions\Web\Website\UI\DetectWebsiteFromDomain::partialMock()->shouldReceive('parseDomain')->andReturn($website->domain);
@@ -2287,6 +2294,15 @@ test('dropship documents follow the customer language only when the shop switche
     expect($customer->fresh()->documentsLocale())->toBe($shopLocale);
 
     $this->actingAs($webUser->fresh(), 'retina')->patchJson($profileUrl, ['document_language' => 'xx'])->assertUnprocessable();
+    $teamMember = \App\Actions\CRM\WebUser\StoreWebUser::make()->action($customer, [
+        'username' => 'team-'.uniqid(),
+        'email'    => uniqid().'@team.test',
+        'password' => 'test',
+    ]);
+    $teamMember->updateQuietly(['is_root' => false]);
+    $this->actingAs($teamMember->fresh(), 'retina')->patchJson($profileUrl, ['document_language' => $locale])->assertUnprocessable();
+    $this->actingAs($teamMember->fresh(), 'retina')->patchJson($profileUrl, ['language_id' => $language->id])
+        ->assertOk()->assertJsonPath('document_language_offer', null);
     $this->actingAs($webUser->fresh(), 'retina')->patchJson($profileUrl, ['document_language' => $locale])->assertOk();
     $this->actingAs($webUser->fresh(), 'retina')->patchJson($profileUrl, ['language_id' => $language->id])
         ->assertOk()->assertJsonPath('document_language_offer', null);

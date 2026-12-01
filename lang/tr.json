@@ -16698,5 +16698,17 @@
     "Your eBay selling limit for this month is reached: upload fewer or cheaper products, ask eBay to raise your limits, or wait for next month.": "Bu ayki eBay satış limitinize ulaştınız: daha az veya daha ucuz ürün yükleyin, eBay'den limitlerinizi artırmasını isteyin ya da gelecek ayı bekleyin.",
     "Your order has been waiting longer than it should. Our team has been told and will look into it.": "Siparişiniz olması gerekenden uzun süredir bekliyor. Ekibimize bilgi verildi, konuyla ilgilenecekler.",
     "Your order is on hold in our warehouse while we sort something out. Our team has been told and will look into it.": "Bir konuyu çözerken siparişiniz depomuzda bekletiliyor. Ekibimize bilgi verildi, konuyla ilgilenecekler.",
-    "Your question: :question": "Sorunuz: :question"
+    "Your question: :question": "Sorunuz: :question",
+    "Invoices and documents": "Faturalar ve belgeler",
+    "Your invoices and documents stay in their current language unless you choose otherwise.": "Başka bir seçim yapmadığınız sürece faturalarınız ve belgeleriniz mevcut dillerinde kalır.",
+    "Also issue my invoices and documents in :language": "Faturalarımı ve belgelerimi de şu dilde düzenle: :language",
+    "You can change this any time in your profile.": "Bunu istediğiniz zaman profilinizden değiştirebilirsiniz.",
+    "Your invoices language could not be changed. Try again, or change it later in your profile.": "Faturalarınızın dili değiştirilemedi. Tekrar deneyin veya daha sonra profilinizden değiştirin.",
+    "Website and emails language": "Web sitesi ve e-posta dili",
+    "Website language": "Web sitesi dili",
+    "Invoices and documents language": "Fatura ve belge dili",
+    "The language of the website, your account and the emails we send you.": "Web sitesinin, hesabınızın ve size gönderdiğimiz e-postaların dili.",
+    "The language of the website and your account.": "Web sitesinin ve hesabınızın dili.",
+    "The language of your invoices, pro formas, top-up receipts and packing lists.": "Faturalarınızın, proforma faturalarınızın, bakiye yükleme makbuzlarınızın ve sevk irsaliyelerinizin dili.",
+    "Continue": "Devam"
 }

@@ -26062,5 +26062,16 @@
     "Talking": "A falar",
     "Joining…": "A entrar…",
     "Everyone in the call can read this, guests included. Messages are not saved: people who join later don't see earlier ones, and they are gone when you leave.": "Todos os que estão na chamada podem ler isto, incluindo os convidados. As mensagens não são guardadas: quem entra mais tarde não vê as anteriores, e desaparecem quando sair.",
-    "You are sending messages too fast. Wait a moment and try again.": "Está a enviar mensagens demasiado depressa. Aguarde um momento e tente novamente."
+    "You are sending messages too fast. Wait a moment and try again.": "Está a enviar mensagens demasiado depressa. Aguarde um momento e tente novamente.",
+    "Invoices and documents": "Faturas e documentos",
+    "Your invoices and documents stay in their current language unless you choose otherwise.": "As suas faturas e documentos mantêm o idioma atual, a menos que escolha outro.",
+    "Also issue my invoices and documents in :language": "Emitir também as minhas faturas e documentos em :language",
+    "You can change this any time in your profile.": "Pode alterar isto a qualquer momento no seu perfil.",
+    "Your invoices language could not be changed. Try again, or change it later in your profile.": "Não foi possível alterar o idioma das suas faturas. Tente novamente ou altere-o mais tarde no seu perfil.",
+    "Website and emails language": "Idioma do site e dos e-mails",
+    "Website language": "Idioma do site",
+    "Invoices and documents language": "Idioma das faturas e documentos",
+    "The language of the website, your account and the emails we send you.": "O idioma do site, da sua conta e dos e-mails que lhe enviamos.",
+    "The language of the website and your account.": "O idioma do site e da sua conta.",
+    "The language of your invoices, pro formas, top-up receipts and packing lists.": "O idioma das suas faturas, faturas pró-forma, recibos de carregamento e guias de remessa."
 }

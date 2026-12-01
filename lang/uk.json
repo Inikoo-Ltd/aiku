@@ -7435,5 +7435,17 @@
     "Claim :reference (order :order): approved, the replacement is being prepared in our warehouse.": "Рекламація :reference (замовлення :order): схвалена, заміна готується на нашому складі.",
     "Claim :reference (order :order): approved, the items will be added free to your next order.": "Рекламація :reference (замовлення :order): схвалена, товари буде безкоштовно додано до Вашого наступного замовлення.",
     "Claim :reference (order :order): approved.": "Рекламація :reference (замовлення :order): схвалена.",
-    "Please send the items back with the claim slip from the approved email.": "Будь ласка, надішліть товари назад із рекламаційним листом із листа-підтвердження."
+    "Please send the items back with the claim slip from the approved email.": "Будь ласка, надішліть товари назад із рекламаційним листом із листа-підтвердження.",
+    "Invoices and documents": "Рахунки та документи",
+    "Your invoices and documents stay in their current language unless you choose otherwise.": "Ваші рахунки та документи залишаються поточною мовою, якщо ви не оберете іншу.",
+    "Also issue my invoices and documents in :language": "Також оформлювати мої рахунки та документи мовою: :language",
+    "You can change this any time in your profile.": "Ви можете змінити це будь-коли у своєму профілі.",
+    "Your invoices language could not be changed. Try again, or change it later in your profile.": "Не вдалося змінити мову рахунків. Спробуйте ще раз або змініть її пізніше у своєму профілі.",
+    "Website and emails language": "Мова сайту та листів",
+    "Website language": "Мова сайту",
+    "Invoices and documents language": "Мова рахунків і документів",
+    "The language of the website, your account and the emails we send you.": "Мова сайту, вашого облікового запису та листів, які ми вам надсилаємо.",
+    "The language of the website and your account.": "Мова сайту та вашого облікового запису.",
+    "The language of your invoices, pro formas, top-up receipts and packing lists.": "Мова ваших рахунків, рахунків-проформ, квитанцій про поповнення та пакувальних листів.",
+    "Continue": "Продовжити"
 }

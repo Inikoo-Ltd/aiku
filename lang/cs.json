@@ -27345,5 +27345,16 @@
     "Order :reference is on hold and will not be sent out": "Objednávka :reference je pozastavena a nebude odeslána",
     "Reminder: order :reference is still on hold, payment needed": "Připomínka: objednávka :reference je stále pozastavena, je nutná platba",
     "Final reminder: order :reference will be cancelled if not paid": "Poslední připomínka: objednávka :reference bude zrušena, pokud nebude zaplacena",
-    "Order :reference is on hold, payment needed": "Objednávka :reference je pozastavena, je nutná platba"
+    "Order :reference is on hold, payment needed": "Objednávka :reference je pozastavena, je nutná platba",
+    "Invoices and documents": "Faktury a doklady",
+    "Your invoices and documents stay in their current language unless you choose otherwise.": "Vaše faktury a doklady zůstanou v současném jazyce, pokud nezvolíte jinak.",
+    "Also issue my invoices and documents in :language": "Vystavovat mé faktury a doklady také v jazyce: :language",
+    "You can change this any time in your profile.": "Můžete to kdykoli změnit ve svém profilu.",
+    "Your invoices language could not be changed. Try again, or change it later in your profile.": "Jazyk faktur se nepodařilo změnit. Zkuste to znovu nebo jej změňte později ve svém profilu.",
+    "Website and emails language": "Jazyk webu a e-mailů",
+    "Website language": "Jazyk webu",
+    "Invoices and documents language": "Jazyk faktur a dokladů",
+    "The language of the website, your account and the emails we send you.": "Jazyk webu, vašeho účtu a e-mailů, které vám posíláme.",
+    "The language of the website and your account.": "Jazyk webu a vašeho účtu.",
+    "The language of your invoices, pro formas, top-up receipts and packing lists.": "Jazyk vašich faktur, zálohových faktur, potvrzení o dobití a dodacích listů."
 }

@@ -27151,5 +27151,16 @@
     "Reminder: order :reference is still on hold, payment needed": "Erinnerung: Bestellung :reference ist weiterhin angehalten, Zahlung erforderlich",
     "Final reminder: order :reference will be cancelled if not paid": "Letzte Erinnerung: Bestellung :reference wird ohne Zahlung storniert",
     "Order :reference is on hold, payment needed": "Bestellung :reference ist angehalten, Zahlung erforderlich",
-    "Login / Register to Start": "Anmelden / Registrieren, um zu starten"
+    "Login / Register to Start": "Anmelden / Registrieren, um zu starten",
+    "Invoices and documents": "Rechnungen und Dokumente",
+    "Your invoices and documents stay in their current language unless you choose otherwise.": "Ihre Rechnungen und Dokumente bleiben in ihrer bisherigen Sprache, sofern Sie nichts anderes wählen.",
+    "Also issue my invoices and documents in :language": "Meine Rechnungen und Dokumente auch auf :language ausstellen",
+    "You can change this any time in your profile.": "Sie können dies jederzeit in Ihrem Profil ändern.",
+    "Your invoices language could not be changed. Try again, or change it later in your profile.": "Die Sprache Ihrer Rechnungen konnte nicht geändert werden. Versuchen Sie es erneut oder ändern Sie sie später in Ihrem Profil.",
+    "Website and emails language": "Sprache der Website und der E-Mails",
+    "Website language": "Sprache der Website",
+    "Invoices and documents language": "Sprache der Rechnungen und Dokumente",
+    "The language of the website, your account and the emails we send you.": "Die Sprache der Website, Ihres Kontos und der E-Mails, die wir Ihnen senden.",
+    "The language of the website and your account.": "Die Sprache der Website und Ihres Kontos.",
+    "The language of your invoices, pro formas, top-up receipts and packing lists.": "Die Sprache Ihrer Rechnungen, Proforma-Rechnungen, Aufladebelege und Lieferscheine."
 }

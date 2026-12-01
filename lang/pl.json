@@ -26714,5 +26714,16 @@
     "Talking": "Mówi",
     "Joining…": "Dołączanie…",
     "Everyone in the call can read this, guests included. Messages are not saved: people who join later don't see earlier ones, and they are gone when you leave.": "Wiadomości mogą przeczytać wszyscy uczestnicy rozmowy, także goście. Wiadomości nie są zapisywane: osoby, które dołączą później, nie widzą wcześniejszych, a po Twoim wyjściu wiadomości znikają.",
-    "You are sending messages too fast. Wait a moment and try again.": "Wysyłasz wiadomości zbyt szybko. Poczekaj chwilę i spróbuj ponownie."
+    "You are sending messages too fast. Wait a moment and try again.": "Wysyłasz wiadomości zbyt szybko. Poczekaj chwilę i spróbuj ponownie.",
+    "Invoices and documents": "Faktury i dokumenty",
+    "Your invoices and documents stay in their current language unless you choose otherwise.": "Twoje faktury i dokumenty pozostają w obecnym języku, chyba że wybierzesz inaczej.",
+    "Also issue my invoices and documents in :language": "Wystawiaj też moje faktury i dokumenty w języku: :language",
+    "You can change this any time in your profile.": "Możesz to zmienić w dowolnym momencie w swoim profilu.",
+    "Your invoices language could not be changed. Try again, or change it later in your profile.": "Nie udało się zmienić języka faktur. Spróbuj ponownie lub zmień go później w swoim profilu.",
+    "Website and emails language": "Język strony i e-maili",
+    "Website language": "Język strony",
+    "Invoices and documents language": "Język faktur i dokumentów",
+    "The language of the website, your account and the emails we send you.": "Język strony, Twojego konta i e-maili, które do Ciebie wysyłamy.",
+    "The language of the website and your account.": "Język strony i Twojego konta.",
+    "The language of your invoices, pro formas, top-up receipts and packing lists.": "Język Twoich faktur, faktur proforma, potwierdzeń doładowań i list przewozowych."
 }

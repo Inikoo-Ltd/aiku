@@ -27714,5 +27714,16 @@
     "Talking": "Hovorí",
     "Joining…": "Pripája sa…",
     "Everyone in the call can read this, guests included. Messages are not saved: people who join later don't see earlier ones, and they are gone when you leave.": "Správy si môžu prečítať všetci v hovore vrátane hostí. Správy sa neukladajú: kto sa pripojí neskôr, staršie správy nevidí, a keď odídete, správy zmiznú.",
-    "You are sending messages too fast. Wait a moment and try again.": "Správy posielate príliš rýchlo. Chvíľu počkajte a skúste to znova."
+    "You are sending messages too fast. Wait a moment and try again.": "Správy posielate príliš rýchlo. Chvíľu počkajte a skúste to znova.",
+    "Invoices and documents": "Faktúry a doklady",
+    "Your invoices and documents stay in their current language unless you choose otherwise.": "Vaše faktúry a doklady zostanú v súčasnom jazyku, pokiaľ nezvolíte inak.",
+    "Also issue my invoices and documents in :language": "Vystavovať moje faktúry a doklady aj v jazyku: :language",
+    "You can change this any time in your profile.": "Môžete to kedykoľvek zmeniť vo svojom profile.",
+    "Your invoices language could not be changed. Try again, or change it later in your profile.": "Jazyk faktúr sa nepodarilo zmeniť. Skúste to znova alebo ho zmeňte neskôr vo svojom profile.",
+    "Website and emails language": "Jazyk webu a e-mailov",
+    "Website language": "Jazyk webu",
+    "Invoices and documents language": "Jazyk faktúr a dokladov",
+    "The language of the website, your account and the emails we send you.": "Jazyk webu, vášho účtu a e-mailov, ktoré vám posielame.",
+    "The language of the website and your account.": "Jazyk webu a vášho účtu.",
+    "The language of your invoices, pro formas, top-up receipts and packing lists.": "Jazyk vašich faktúr, zálohových faktúr, potvrdení o dobití a dodacích listov."
 }

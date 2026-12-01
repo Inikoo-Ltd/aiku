@@ -65,6 +65,7 @@ class UpdateRetinaProfile extends RetinaAction
         $language = $this->has('language_id') ? Language::find($this->get('language_id')) : null;
 
         $offersDocuments = $language
+            && $webUser->is_root
             && $customer->shop->issuesDocumentsInCustomerLanguage()
             && $customer->shop->offersLanguageTo($customer, $language->code)
             && $customer->documentsLocale() !== $language->code;
@@ -121,7 +122,7 @@ class UpdateRetinaProfile extends RetinaAction
 
             'document_language' => [
                 'sometimes',
-                $this->webUser->shop->issuesDocumentsInCustomerLanguage() ? 'required' : 'prohibited',
+                $this->webUser->is_root && $this->webUser->shop->issuesDocumentsInCustomerLanguage() ? 'required' : 'prohibited',
                 'string',
                 Rule::in($this->webUser->customer?->is_staff ? $this->webUser->shop->websiteLanguageCodes() : $this->webUser->shop->enabledLanguageCodes()),
             ],

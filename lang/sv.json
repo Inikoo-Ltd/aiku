@@ -10232,5 +10232,17 @@
     "Order :reference is on hold and will not be sent out": "Order :reference är pausad och kommer inte att skickas",
     "Reminder: order :reference is still on hold, payment needed": "Påminnelse: order :reference är fortfarande pausad, betalning krävs",
     "Final reminder: order :reference will be cancelled if not paid": "Sista påminnelse: order :reference avbryts om den inte betalas",
-    "Order :reference is on hold, payment needed": "Order :reference är pausad, betalning krävs"
+    "Order :reference is on hold, payment needed": "Order :reference är pausad, betalning krävs",
+    "Invoices and documents": "Fakturor och dokument",
+    "Your invoices and documents stay in their current language unless you choose otherwise.": "Dina fakturor och dokument behåller sitt nuvarande språk om du inte väljer något annat.",
+    "Also issue my invoices and documents in :language": "Utfärda även mina fakturor och dokument på :language",
+    "You can change this any time in your profile.": "Du kan ändra detta när som helst i din profil.",
+    "Your invoices language could not be changed. Try again, or change it later in your profile.": "Språket för dina fakturor kunde inte ändras. Försök igen eller ändra det senare i din profil.",
+    "Website and emails language": "Språk för webbplats och e-post",
+    "Website language": "Webbplatsens språk",
+    "Invoices and documents language": "Språk för fakturor och dokument",
+    "The language of the website, your account and the emails we send you.": "Språket för webbplatsen, ditt konto och e-postmeddelandena vi skickar dig.",
+    "The language of the website and your account.": "Språket för webbplatsen och ditt konto.",
+    "The language of your invoices, pro formas, top-up receipts and packing lists.": "Språket för dina fakturor, proformafakturor, påfyllningskvitton och följesedlar.",
+    "Continue": "Fortsätt"
 }
