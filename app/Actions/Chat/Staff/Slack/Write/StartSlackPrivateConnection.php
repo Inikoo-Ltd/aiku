@@ -8,6 +8,7 @@
 
 namespace App\Actions\Chat\Staff\Slack\Write;
 
+use App\Actions\Chat\Staff\Slack\SlackWorkspace;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Lorisleiva\Actions\ActionRequest;
@@ -36,6 +37,7 @@ class StartSlackPrivateConnection
             'consent_version' => ['required', 'string', Rule::in([SlackWriteAccess::PRIVATE_CONSENT_VERSION])],
             'terms_version'   => ['required', 'string', Rule::in([SlackWriteAccess::PRIVATE_TERMS_VERSION])],
             'back_to_verba'   => ['sometimes', 'boolean'],
+            'team_id'         => ['sometimes', 'string'],
         ];
     }
 
@@ -53,7 +55,11 @@ class StartSlackPrivateConnection
 
     public function asController(ActionRequest $request): Response
     {
-        if ($reason = StartSlackConnection::unavailableReason($request->user())) {
+        $workspace = SlackWorkspace::forTeam($request->validated('team_id'));
+        if (!$workspace) {
+            return StartSlackConnection::backToSettings(StartSlackConnection::ERROR_KEY, __('Connecting a Slack account is not set up on this server'));
+        }
+        if ($reason = StartSlackConnection::unavailableReason($request->user(), $workspace)) {
             return StartSlackConnection::backToSettings(StartSlackConnection::ERROR_KEY, $reason);
         }
 
@@ -65,6 +71,7 @@ class StartSlackPrivateConnection
             $request->user(),
             [...SlackWriteAccess::USER_SCOPES, ...SlackWriteAccess::PRIVATE_SCOPES],
             ['consent_version' => SlackWriteAccess::PRIVATE_CONSENT_VERSION, 'terms_version' => SlackWriteAccess::PRIVATE_TERMS_VERSION],
+            workspace: $workspace,
             backToVerba: $request->boolean('back_to_verba')
         ));
     }

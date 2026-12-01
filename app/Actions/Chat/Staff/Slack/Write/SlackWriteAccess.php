@@ -82,9 +82,9 @@ class SlackWriteAccess
     /**
      * Verba opens only after a staff member has agreed and connected all their Slack in one go. The only way past without it
      * is to say they are not in the company's Slack, which counts only while no Slack person is linked to them. Someone whose only
-     * account is in another workspace (AWA) connects that one, without the main-only private consent. Null when they may go in.
+     * account is in another workspace (AWA) connects that one, with that workspace's own private consent (INI-629). Null when they may go in.
      *
-     * @return array{linked: bool, private: bool, returning: bool, company: string, consent_version: string, terms_version: string, start_route: array{name: string, parameters?: array{team_id: string, back_to_verba: int}}}|null
+     * @return array{linked: bool, returning: bool, company: string, workspace: string|null, consent_version: string, terms_version: string, start_route: array{name: string, parameters: array<string, string>}}|null
      */
     public static function joinPending(User $user): ?array
     {
@@ -100,24 +100,30 @@ class SlackWriteAccess
         }
         $linked     = $person !== null;
         $connection = $linked ? SlackConnection::forWorkspace($workspace)->where('user_id', $user->id)->first() : null;
-        if (match (true) {
-            !$linked             => Arr::get($user->settings, 'verba_no_slack'),
-            $workspace->isMain() => $connection?->hasPrivateConsent(),
-            default              => $connection?->isLive(),
-        }) {
+        if ($linked ? $connection?->hasPrivateConsent() : Arr::get($user->settings, 'verba_no_slack')) {
             return null;
         }
 
         return [
             'linked'          => $linked,
-            'private'         => $workspace->isMain(),
             'returning'       => Arr::get($user->settings, 'verba_welcome_seen') || SlackConnection::where('user_id', $user->id)->exists() || StaffMessage::where('user_id', $user->id)->exists(),
             'company'         => $workspace->displayName() ?? (string) $user->group?->name,
+            ...self::privateStart($workspace),
+        ];
+    }
+
+    /**
+     * What a screen needs to ask for the private opt-in of one workspace. The workspace is named only when it is not the main one.
+     *
+     * @return array{workspace: string|null, consent_version: string, terms_version: string, start_route: array{name: string, parameters: array<string, string>}}
+     */
+    public static function privateStart(SlackWorkspace $workspace): array
+    {
+        return [
+            'workspace'       => $workspace->name,
             'consent_version' => self::PRIVATE_CONSENT_VERSION,
             'terms_version'   => self::PRIVATE_TERMS_VERSION,
-            'start_route'     => $workspace->isMain()
-                ? ['name' => 'grp.chat.staff.slack.connect.private.start']
-                : ['name' => 'grp.chat.staff.slack.connect.start', 'parameters' => ['team_id' => $workspace->teamId, 'back_to_verba' => 1]],
+            'start_route'     => ['name' => 'grp.chat.staff.slack.connect.private.start', 'parameters' => $workspace->isMain() ? [] : ['team_id' => $workspace->teamId]],
         ];
     }
 
@@ -145,22 +151,33 @@ class SlackWriteAccess
 
     /**
      * Why this person cannot write in a Slack DM or group DM from Verba (INI-593), or null when they can: only with their own
-     * token and the private opt-in, never through the stand-in bot.
+     * token and the private opt-in of the conversation's own workspace (INI-629), never through the stand-in bot. No workspace
+     * (one no longer set up) is always a refusal, never read as the main one.
      */
-    public static function directReasonUnavailable(User $user): ?string
+    public static function directReasonUnavailable(User $user, ?SlackWorkspace $workspace): ?string
     {
+        if (!$workspace) {
+            return __('This Slack workspace is not set up on this server');
+        }
         if (!self::allows($user)) {
             return __('Writing to Slack from here is not available to you');
         }
         if (!app()->environment(self::WRITE_ENVIRONMENTS)) {
             return __('Writing to Slack is switched off on this machine');
         }
-        $connection = SlackConnection::main()->where('user_id', $user->id)->first();
+        $person = $workspace->personOf($user);
+        if (!$workspace->isMain() && !$person) {
+            return __('You have no account in this Slack workspace, so you cannot reply here');
+        }
+        $connection = SlackConnection::forWorkspace($workspace)->where('user_id', $user->id)->first();
         if ($connection && ($connection->needsReconnection() || ($connection->private_consented_at !== null && !$connection->isLive()))) {
             return __('Reconnect your Slack account to reply here');
         }
         if (!$connection?->hasPrivateConsent()) {
             return __('Turn on private conversations in your Slack settings to reply here');
+        }
+        if (!$workspace->isMain() && $connection->slack_user_id !== $person->slack_id) {
+            return __('Reconnect your Slack account to reply here');
         }
 
         return null;

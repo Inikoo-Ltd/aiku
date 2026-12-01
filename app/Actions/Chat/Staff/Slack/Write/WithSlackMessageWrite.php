@@ -43,7 +43,7 @@ trait WithSlackMessageWrite
      */
     public static function mayWriteDirect(User $user, SlackChannel $slackChannel): bool
     {
-        return $slackChannel->direct_type !== null && $slackChannel->slack_team_id === null && !$slackChannel->is_archived && SlackWriteAccess::allows($user) && $slackChannel->isDirectVisibleTo($user);
+        return $slackChannel->direct_type !== null && SlackWorkspace::forChannel($slackChannel) !== null && !$slackChannel->is_archived && SlackWriteAccess::allows($user) && $slackChannel->isDirectVisibleTo($user);
     }
 
     protected function mayWriteHere(User $user, SlackChannel $slackChannel): bool
@@ -78,9 +78,10 @@ trait WithSlackMessageWrite
     protected function clientFor(User $user, bool $standInAllowed = false, ?SlackChannel $channel = null): SlackWriteClient
     {
         if ($channel?->direct_type) {
-            $client = SlackWriteAccess::directReasonUnavailable($user) === null ? SlackWriteClient::for($user) : null;
+            $workspace = SlackWorkspace::forChannel($channel);
+            $client    = SlackWriteAccess::directReasonUnavailable($user, $workspace) === null ? SlackWriteClient::for($user, $workspace) : null;
             if (!$client) {
-                $this->refuse(SlackWriteAccess::directReasonUnavailable($user) ?? __('Reconnect your Slack account to reply here'));
+                $this->refuse(SlackWriteAccess::directReasonUnavailable($user, $workspace) ?? __('Reconnect your Slack account to reply here'));
             }
 
             return $client;

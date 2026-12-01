@@ -64,7 +64,7 @@ class DisconnectSlackAccount
         if (!$workspace || ($teamId !== null && !is_string($teamId))) {
             return StartSlackConnection::backToSettings(StartSlackConnection::ERROR_KEY, __('That Slack workspace is not set up on this server, so nothing was disconnected'));
         }
-        $connection = $workspace->isMain() ? SlackConnection::main()->where('user_id', $request->user()->id)->first() : null;
+        $connection = SlackConnection::forWorkspace($workspace)->where('user_id', $request->user()->id)->first();
         if ($connection) {
             PurgeSlackDirectWords::run($connection->slack_user_id);
         }

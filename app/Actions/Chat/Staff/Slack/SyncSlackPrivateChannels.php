@@ -103,8 +103,9 @@ class SyncSlackPrivateChannels
         }
 
         foreach ($this->optedInConnections($onlyUserId) as $connection) {
-            $client = self::clientFor($connection);
-            if (!$client) {
+            $client    = self::clientFor($connection);
+            $workspace = $connection->workspace();
+            if (!$client || !$workspace) {
                 continue;
             }
             try {
@@ -117,23 +118,25 @@ class SyncSlackPrivateChannels
             }
             $this->readingAs = $connection;
             foreach ($listedByPerson as $slackChannel) {
-                if (!self::stillOptedIn($connection->user_id)) {
+                if (!self::stillOptedIn($connection->user_id, $workspace)) {
                     break;
                 }
                 $slackId = (string) Arr::get($slackChannel, 'id');
-                if (isset($read[$slackId]) || SlackChannel::where('slack_id', $slackId)->where(fn ($query) => $query->where('is_ignored', true)->orWhere('is_member', true)->orWhereNotNull('slack_team_id'))->exists()) {
+                $existing = SlackChannel::where('slack_id', $slackId)->first();
+                if (isset($read[$slackId]) || $existing?->is_ignored || $existing?->is_member || !$workspace->owns($existing)) {
                     continue;
                 }
                 $read[$slackId] = true;
                 $channel        = SlackChannel::firstOrCreate(['slack_id' => $slackId], [
                     'group_id'           => $group->id,
+                    'slack_team_id'      => $workspace->teamId,
                     'is_member'          => false,
                     'brought_by_user_id' => $connection->user_id,
                     ...$this->channelAttributes($slackChannel),
                 ]);
                 $announce = $channel->wasRecentlyCreated;
                 if (!$announce) {
-                    $announce = !$channel->brought_by_user_id || !self::stillOptedIn($channel->brought_by_user_id);
+                    $announce = !$channel->brought_by_user_id || !self::stillOptedIn($channel->brought_by_user_id, $workspace);
                     $channel->update([...$this->channelAttributes($slackChannel), ...($announce ? ['brought_by_user_id' => $connection->user_id] : [])]);
                 }
                 if ($this->bring($client, $channel, $history, $totals) && $announce) {
@@ -152,17 +155,18 @@ class SyncSlackPrivateChannels
      */
     public static function isBroughtLive(SlackChannel $channel): bool
     {
-        return $channel->is_member || self::usableConnectionAmong($channel->members()->select('slack_user_id')) !== null;
+        return $channel->is_member || self::usableConnectionAmong($channel->members()->select('slack_user_id'), SlackWorkspace::forChannel($channel)) !== null;
     }
 
     /**
-     * The first opted-in connection of these Slack people whose token may be used now, read fresh on every call.
+     * The first connection of these Slack people opted in in this workspace whose token may be used now, read fresh on every call.
      *
      * @param  \Illuminate\Database\Eloquent\Relations\Relation<\App\Models\Chat\SlackChannelMember, SlackChannel, mixed>|array<int, string>  $slackUserIds
      */
-    public static function usableConnectionAmong(\Illuminate\Database\Eloquent\Relations\Relation|array $slackUserIds): ?SlackConnection
+    public static function usableConnectionAmong(\Illuminate\Database\Eloquent\Relations\Relation|array $slackUserIds, ?SlackWorkspace $workspace): ?SlackConnection
     {
-        return self::optedInConnectionsQuery()
+        return !$workspace ? null : self::optedInConnectionsQuery()
+            ->forWorkspace($workspace)
             ->whereIn('slack_user_id', $slackUserIds)
             ->orderBy('id')
             ->get()
@@ -172,9 +176,9 @@ class SyncSlackPrivateChannels
     /**
      * Re-read before each use of a person's token, so a person who withdrew while the run was going is never used again.
      */
-    public static function stillOptedIn(int $userId): bool
+    public static function stillOptedIn(int $userId, ?SlackWorkspace $workspace): bool
     {
-        $connection = self::optedInConnectionsQuery()->where('user_id', $userId)->first();
+        $connection = $workspace ? self::optedInConnectionsQuery()->forWorkspace($workspace)->where('user_id', $userId)->first() : null;
 
         return $connection !== null && self::isUsable($connection);
     }
@@ -186,7 +190,7 @@ class SyncSlackPrivateChannels
 
     private static function optedInConnectionsQuery(): Builder
     {
-        return SlackConnection::main()->live()->whereNotNull('private_consented_at')->whereHas('user', fn (Builder $query) => $query->where('status', true));
+        return SlackConnection::inKnownWorkspace()->live()->whereNotNull('private_consented_at')->whereHas('user', fn (Builder $query) => $query->where('status', true));
     }
 
     /**

@@ -115,7 +115,7 @@ class EraseSlackDirectWords
         DB::table('slack_erasure_requests')->where('id', $requestId)->update(['status' => 'erasing', 'updated_at' => now()]);
 
         $slackIds = self::requestSlackIds($request->slack_user_id, $request->user_id);
-        SlackConnection::main()->whereIn('slack_user_id', $slackIds)->whereNotNull('private_consented_at')->get()
+        SlackConnection::whereIn('slack_user_id', $slackIds)->whereNotNull('private_consented_at')->get()
             ->each(fn (SlackConnection $connection) => $connection->endPrivateConsent('withdrawn'));
 
         $totals = ['messages' => 0, 'files' => 0];
@@ -204,7 +204,7 @@ class EraseSlackDirectWords
      */
     private static function slackIdsOf(User $user): array
     {
-        return SlackConnection::main()->where('user_id', $user->id)->pluck('slack_user_id')
+        return SlackConnection::where('user_id', $user->id)->pluck('slack_user_id')
             ->concat(SlackUser::where('user_id', $user->id)->where('is_bot', false)
                 ->where(fn ($query) => $query->whereNotNull('link_confirmed_at')->orWhereRaw('lower(email) = ?', [strtolower((string) $user->email)]))
                 ->orderBy('id')->pluck('slack_id'))
@@ -213,7 +213,7 @@ class EraseSlackDirectWords
 
     private static function userOf(string $slackUserId): ?User
     {
-        $user = User::find(SlackUser::where('slack_id', $slackUserId)->value('user_id') ?? SlackConnection::main()->where('slack_user_id', $slackUserId)->value('user_id'));
+        $user = User::find(SlackUser::where('slack_id', $slackUserId)->value('user_id') ?? SlackConnection::where('slack_user_id', $slackUserId)->value('user_id'));
 
         return $user && in_array($slackUserId, self::slackIdsOf($user), true) ? $user : null;
     }

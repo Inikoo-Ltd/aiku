@@ -413,6 +413,7 @@ test('a private channel is read by its members only, on every path, and never by
 });
 
 test('a private channel enters through the bot and through an opted-in member token, once, read with the token of someone in it, INI-564', function () {
+    Config::set('services.slack.team_id', 'T1');
     Config::set('services.slack.notifications.bot_user_oauth_token', 'xoxb-test');
     Queue::fake();
     $group = $this->organisation->group;
