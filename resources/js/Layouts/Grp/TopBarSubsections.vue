@@ -42,7 +42,7 @@ const isSubSectionActive = (subSection: SubSection) => {
 
     const length = matchLength(subSection)
 
-    return length > 0 && length === Math.max(...props.subSections.map(matchLength))
+    return length > 0 && length === Math.max(...props.subSections.filter(Boolean).map(matchLength))
 };
 
 const isLoading = ref<string | boolean>(false)
