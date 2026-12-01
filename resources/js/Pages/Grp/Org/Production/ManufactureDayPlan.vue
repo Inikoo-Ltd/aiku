@@ -23,9 +23,9 @@ import { PageHeadingTypes } from "@/types/PageHeading"
 import type { DayPlanArtisan, DayPlanEarnings, DayPlanExclusion, DayPlanStep } from "@/types/dayPlan"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
-import { faBan, faCalendarCheck, faCheck, faExclamationTriangle, faMagic, faTimes, faUserPlus, faUserSlash } from "@fal"
+import { faBalanceScale, faBan, faCalendarCheck, faCheck, faExclamationTriangle, faMagic, faTimes, faUserPlus, faUserSlash } from "@fal"
 
-library.add(faBan, faCalendarCheck, faCheck, faExclamationTriangle, faMagic, faTimes, faUserPlus, faUserSlash)
+library.add(faBalanceScale, faBan, faCalendarCheck, faCheck, faExclamationTriangle, faMagic, faTimes, faUserPlus, faUserSlash)
 
 type StepChange = { employee_id?: number | null, position?: number, is_locked?: boolean, minutes?: number | null }
 

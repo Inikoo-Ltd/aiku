@@ -262,6 +262,16 @@ class ShowManufactureDayPlan extends OrgAction
                 'pageHead'    => [
                     'title' => __('Plan the day'),
                     'icon'  => ['icon' => ['fal', 'fa-calendar-check'], 'title' => __('Plan the day')],
+                    'actions' => $plan?->approved_steps !== null && $this->date <= IndexJobOrderPlan::today($this->production) ? [[
+                        'type'  => 'button',
+                        'style' => 'tertiary',
+                        'icon'  => 'fal fa-balance-scale',
+                        'label' => __('Planned vs actual'),
+                        'route' => [
+                            'name'       => 'grp.org.productions.show.operations.day_plan_results',
+                            'parameters' => $routeParameters + ['date' => $this->date],
+                        ],
+                    ]] : [],
                 ],
                 'date'          => $this->date,
                 'today'         => IndexJobOrderPlan::today($this->production),

@@ -2437,6 +2437,12 @@ test('HELP-5028 a day plan is proposed as a draft, approved by the production ma
         ->and($noTime->refresh()->employee_id)->toBeNull()
         ->and($rowOf($plan, $noTime)->data)->toHaveKey('not_applied');
 
+    $approvedPiece = fn (\App\Models\Production\JobOrderItemTask $task) => collect($plan->refresh()->approved_steps)->first(fn (array $piece) => in_array($task->id, $piece['task_ids']));
+    $approvedMade  = $approvedPiece($made);
+    expect($approvedMade)->toMatchArray(['employee_id' => $artisan->id, 'minutes' => 60, 'quantity' => 60, 'source' => 'target', 'not_applied' => null, 'reference' => $made->jobOrder->reference])
+        ->and($approvedPiece($noTime)['not_applied'])->not->toBeNull()
+        ->and($approvedPiece($untimed)['employee_id'])->toBeNull();
+
     $update($made, ['employee_id' => null]);
     expect($made->refresh()->employee_id)->toBeNull();
     $update($made, ['employee_id' => $partTimer->id]);
@@ -2451,6 +2457,8 @@ test('HELP-5028 a day plan is proposed as a draft, approved by the production ma
         ->and($rowOf($plan, $made)->employee_id)->toBe($partTimer->id);
     $update($raised, ['employee_id' => $artisan->id]);
     expect($raised->refresh()->employee_id)->toBe($artisan->id);
+    expect($approvedPiece($made))->toBe($approvedMade)
+        ->and($approvedPiece($raised))->toBeNull();
 
     $worker = \App\Models\SysAdmin\User::factory()->create(['group_id' => $this->group->id]);
     $worker->employees()->attach($partTimer->id, ['group_id' => $this->group->id, 'organisation_id' => $this->organisation->id]);
@@ -2481,4 +2489,147 @@ test('HELP-5028 a day plan is proposed as a draft, approved by the production ma
 
     \App\Actions\Production\ManufactureDayPlan\SetDayPlanSettings::make()->action($this->production, ['releases_by_day_plan' => false]);
     expect($floorTasks())->toContain($unplanned->id);
+});
+
+test('HELP-5028 planned vs actual compares the approved plan with the day, without counting shared time twice', function () {
+    $suffix   = rand(1000, 9999);
+    $timezone = \App\Models\Production\ManufacturePayrollAdjustment::timezone($this->production);
+    $day      = now($timezone)->subDays(2)->startOfDay();
+    $at       = fn (string $time, int $daysBefore = 0) => \Illuminate\Support\Carbon::parse($day->copy()->subDays($daysBefore)->toDateString().' '.$time, $timezone)->utc();
+    $task     = stepTestManufactureTask($this->production, 'PVA'.$suffix, 'Compared step');
+    [$a, $b]  = [dayPlanOperator($this->organisation), dayPlanOperator($this->organisation)];
+    $a->update(['contact_name' => 'Aaa compared']);
+    $b->update(['contact_name' => 'Bbb compared']);
+
+    $artefact = StoreArtefact::make()->action($this->production, ['code' => 'PVA'.$suffix, 'name' => 'Compared', 'state' => \App\Enums\Production\Artefact\ArtefactStateEnum::ACTIVE->value]);
+    $artefact->manufactureTasks()->sync([$task->id => ['position' => 1, 'units_per_artefact' => 1]]);
+    $tasks = collect(range(1, 10))->mapWithKeys(fn (int $number) => [$number => StoreJobOrderItem::make()
+        ->action(StoreJobOrder::make()->action($this->production, []), ['artefact_id' => $artefact->id, 'quantity' => 100])
+        ->tasks()->first()]);
+
+    $piece = fn (array $numbers, ?Employee $employee, ?int $minutes, float $quantity, string $source = 'target') => [
+        'task_ids' => array_map(fn (int $number) => $tasks[$number]->id, $numbers), 'employee_id' => $employee?->id, 'employee' => $employee?->contact_name,
+        'minutes'  => $minutes, 'source' => $source, 'quantity' => $quantity, 'not_applied' => null, 'step' => 'Compared step', 'artefact_code' => $artefact->code,
+        'reference' => $tasks[$numbers[0]]->jobOrder->reference, 'unit' => null, 'pack_size' => null, 'unit_name' => null, 'piece_name' => null,
+    ];
+    $plan = \App\Models\Production\ManufactureDayPlan::create([
+        'group_id' => $this->group->id, 'organisation_id' => $this->organisation->id, 'production_id' => $this->production->id,
+        'date'     => $day->toDateString(), 'state' => 'approved', 'approved_at' => $at('12:00', 1),
+        'approved_steps' => [
+            $piece([1], $a, 60, 60), $piece([2, 3], $b, 120, 100), $piece([4], $a, 100, 50), $piece([5], $a, 30, 30),
+            $piece([6], $a, 20, 20), $piece([9], $a, 60, 10), $piece([10], null, null, 5, 'untimed'),
+        ],
+    ]);
+    foreach ([1 => $a, 2 => $b, 4 => $b, 5 => $a, 9 => $a, 10 => null] as $number => $employee) {
+        $plan->steps()->create(['job_order_item_task_id' => $tasks[$number]->id, 'employee_id' => $employee?->id]);
+    }
+
+    $session = fn (?int $number, Employee $employee, \Illuminate\Support\Carbon $startedAt, float $hours, float $quantity, array $extra = []) => ManufactureTaskSession::create([
+        'group_id' => $this->group->id, 'organisation_id' => $this->organisation->id, 'production_id' => $this->production->id,
+        'job_order_item_task_id' => $number ? $tasks[$number]->id : null, 'manufacture_task_id' => $number ? $task->id : null,
+        'user_id' => $this->guest->getUser()->id, 'employee_id' => $employee->id, 'state' => ManufactureTaskSessionStateEnum::CLOSED,
+        'activity_type' => \App\Enums\Production\ManufactureTaskSession\ManufactureTaskSessionActivityTypeEnum::PRODUCTION,
+        'started_at' => $startedAt, 'ended_at' => $startedAt->copy()->addMinutes((int) ($hours * 60)), 'hours' => $hours, 'quantity_made' => $quantity, ...$extra,
+    ]);
+    $share = fn (ManufactureTaskSession $session, int $number, float $share, float $quantity) => $session->shares()->create(['job_order_item_task_id' => $tasks[$number]->id, 'share' => $share, 'quantity_made' => $quantity]);
+
+    $session(1, $a, $at('08:00'), 1.5, 60);
+    $combined = $session(2, $b, $at('08:00'), 2, 100, ['is_combined' => true]);
+    $share($combined, 2, 0.6, 60);
+    $share($combined, 3, 0.4, 40);
+    $session(4, $b, $at('10:00'), 1, 25);
+    $session(5, $a, $at('14:00', 1), 0.5, 30);
+    $session(7, $a, $at('09:30'), 0.5, 5);
+    $mix = $session(8, $b, $at('11:00'), 1, 4, ['is_combined' => true]);
+    $share($mix, 7, 0.75, 3);
+    $session(null, $a, $at('10:00'), 0.25, 0, ['activity_type' => 'preparation']);
+    $session(9, $a, $at('10:30'), 5, 10, ['left_open_after_shift_at' => $at('15:30')]);
+    $session(10, $b, $at('12:00'), 0, 5);
+
+    $results = \App\Actions\Production\ManufactureDayPlan\GetDayPlanResults::run($plan->refresh());
+    $row     = fn (Employee $employee) => collect($results['artisans'])->firstWhere('id', $employee->id);
+    $lineOf  = fn (Employee $employee, int $number) => collect($row($employee)['lines'])->first(fn (array $line) => $line['kind'] === 'piece' && $line['reference'] === $tasks[$number]->jobOrder->reference);
+
+    expect($results['totals'])->toMatchArray([
+        'pieces' => 7, 'done' => 5, 'part' => 1, 'not_started' => 1, 'by_others' => 0, 'changed' => 2, 'planned_minutes' => 390,
+        'actual_minutes' => 375, 'on_plan_minutes' => 270, 'unplanned_minutes' => 90, 'other_minutes' => 15, 'unchecked' => 1, 'running' => 0,
+    ])
+        ->and($row($a)['actual_minutes'])->toBe(135)
+        ->and(collect($row($a)['lines'])->sum('actual_minutes'))->toBe(135)
+        ->and($row($b)['actual_minutes'])->toBe(240)
+        ->and(collect($row($b)['lines'])->sum('actual_minutes'))->toBe(240)
+        ->and($lineOf($a, 1))->toMatchArray(['status' => 'done', 'actual_minutes' => 90, 'expected_minutes' => 60, 'change' => null])
+        ->and($lineOf($b, 2))->toMatchArray(['status' => 'done', 'actual_minutes' => 120, 'expected_minutes' => 120, 'made' => 100.0])
+        ->and($lineOf($a, 4))->toMatchArray(['status' => 'part', 'actual_minutes' => 0, 'expected_minutes' => null, 'others' => ['Bbb compared'], 'change' => 'Moved to Bbb compared'])
+        ->and($lineOf($a, 5)['status'])->toBe('early')
+        ->and($lineOf($a, 6))->toMatchArray(['status' => 'not_started', 'change' => 'Its step was deleted'])
+        ->and($lineOf($a, 9))->toMatchArray(['status' => 'done', 'actual_minutes' => 0, 'expected_minutes' => null, 'is_unchecked' => true])
+        ->and(collect($results['artisans'])->firstWhere('id', null))->toMatchArray(['pieces' => 1, 'done' => 1])
+        ->and(collect($row($b)['lines'])->where('kind', 'unplanned')->pluck('actual_minutes')->sort()->values()->all())->toBe([15, 45])
+        ->and($results['sources'])->toBe([['source' => 'Target', 'pieces' => 3, 'expected_minutes' => 230, 'actual_minutes' => 270]]);
+
+    $page = fn (string $date) => get(route('grp.org.productions.show.operations.day_plan_results', [$this->organisation->slug, $this->production->slug, 'date' => $date]))->assertOk()->viewData('page')['props'];
+    expect($page($day->toDateString())['totals']['pieces'])->toBe(7)
+        ->and($page($day->copy()->subDays(5)->toDateString())['totals'])->toBeNull();
+
+    $worker = \App\Models\SysAdmin\User::factory()->create(['group_id' => $this->group->id]);
+    $worker->givePermissionTo("productions_operations.{$this->production->id}.view");
+    actingAs($worker);
+    get(route('grp.org.productions.show.operations.day_plan_results', [$this->organisation->slug, $this->production->slug]))->assertForbidden();
+});
+
+test('HELP-5028 a combined batch goes from proposal to planned vs actual, and a job deleted from a draft does not stop its approval', function () {
+    $suffix = rand(1000, 9999);
+    $today  = \App\Actions\Production\JobOrder\UI\IndexJobOrderPlan::today($this->production);
+    \App\Models\Production\ManufactureDayPlan::where('production_id', $this->production->id)->delete();
+    \App\Models\HumanResources\Holiday::where('organisation_id', $this->organisation->id)->delete();
+    \App\Models\Production\JobOrder::where('production_id', $this->production->id)->whereIn('state', JobOrderStateEnum::open())->update(['planned_for' => \Illuminate\Support\Carbon::parse($today)->addYear()->toDateString()]);
+
+    $employee = dayPlanOperator($this->organisation);
+    $schedule = \App\Models\HumanResources\WorkSchedule::create(['schedulable_type' => 'Employee', 'schedulable_id' => $employee->id, 'name' => 'Working hours', 'type' => 'default', 'is_active' => true, 'timezone_id' => $this->organisation->timezone_id]);
+    foreach (range(1, 7) as $weekday) {
+        $schedule->days()->create(['day_of_week' => $weekday, 'is_working_day' => true, 'start_time' => '08:00', 'end_time' => '16:00', 'unpaid_break_minutes' => 0]);
+    }
+    $worker = \App\Models\SysAdmin\User::factory()->create(['group_id' => $this->group->id]);
+    $worker->employees()->attach($employee->id, ['group_id' => $this->group->id, 'organisation_id' => $this->organisation->id]);
+
+    $task = stepTestManufactureTask($this->production, 'E2E'.$suffix, 'Whole way step');
+    $task->artisans()->attach($employee->id, ['position' => 1]);
+    $artefact = StoreArtefact::make()->action($this->production, ['code' => 'E2E'.$suffix, 'name' => 'Whole way', 'state' => \App\Enums\Production\Artefact\ArtefactStateEnum::ACTIVE->value]);
+    $artefact->manufactureTasks()->sync([$task->id => ['position' => 1, 'units_per_artefact' => 1, 'standard_rate' => 20]]);
+    [$first, $second, $deleted, $short] = collect([12, 8, 10, 10])->map(fn (int $quantity) => StoreJobOrderItem::make()
+        ->action(StoreJobOrder::make()->action($this->production, []), ['artefact_id' => $artefact->id, 'quantity' => $quantity])
+        ->tasks()->first())->all();
+    \App\Actions\Production\JobOrderItemTask\CombineJobOrderItemTasks::make()->action($this->production, [$first->id, $second->id]);
+
+    $plan = \App\Actions\Production\ManufactureDayPlan\ProposeManufactureDayPlan::make()->action($this->production->refresh(), \Illuminate\Support\Carbon::parse($today)->addDay()->toDateString());
+    expect($plan->steps()->whereNull('unplaced_reason')->whereIn('job_order_item_task_id', [$first->id, $second->id, $deleted->id, $short->id])->count())->toBe(4);
+
+    $deleted->jobOrder->delete();
+    $plan    = \App\Actions\Production\ManufactureDayPlan\ApproveManufactureDayPlan::make()->action($plan)->refresh();
+    $pieceOf = fn (\App\Models\Production\JobOrderItemTask $task) => collect($plan->approved_steps)->first(fn (array $piece) => in_array($task->id, $piece['task_ids']));
+    expect($plan->isApproved())->toBeTrue()
+        ->and($pieceOf($deleted))->toMatchArray(['not_applied' => 'Already finished', 'reference' => null])
+        ->and($pieceOf($first))->toMatchArray(['minutes' => 60, 'quantity' => 20])
+        ->and($pieceOf($first)['task_ids'])->toEqualCanonicalizing([$first->id, $second->id]);
+
+    $plan->update(['date' => $today, 'approved_at' => now()->subHours(2)]);
+    $work = function (\App\Models\Production\JobOrderItemTask $task, int $quantity) use ($worker) {
+        $session = StartManufactureTaskSession::make()->action($worker, $task->refresh());
+        $session->update(['started_at' => now()->subHour()]);
+
+        return CloseManufactureTaskSession::make()->action($session->refresh(), ['quantity_made' => $quantity]);
+    };
+    expect($work($first, 20)->shares()->count())->toBe(2);
+    $work($short, 4);
+    $short->refresh()->update(['state' => JobOrderItemTaskStateEnum::DONE]);
+
+    $results = \App\Actions\Production\ManufactureDayPlan\GetDayPlanResults::run($plan->refresh());
+    $row     = collect($results['artisans'])->firstWhere('id', $employee->id);
+    $lineOf  = fn (?string $reference) => collect($row['lines'])->firstWhere('reference', $reference);
+    expect($row['actual_minutes'])->toBe(120)
+        ->and(collect($row['lines'])->sum('actual_minutes'))->toBe(120)
+        ->and($lineOf($pieceOf($first)['reference']))->toMatchArray(['status' => 'done', 'made' => 20.0, 'actual_minutes' => 60, 'expected_minutes' => 60])
+        ->and($lineOf($short->jobOrder->reference))->toMatchArray(['status' => 'part', 'made' => 4.0, 'is_finished' => true])
+        ->and($lineOf(null))->toMatchArray(['status' => 'not_applied', 'not_applied' => 'Already finished']);
 });
