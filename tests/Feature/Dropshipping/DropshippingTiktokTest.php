@@ -60,6 +60,7 @@ use App\Models\Ordering\Order;
 use App\Models\SysAdmin\Organisation;
 use Illuminate\Http\Client\Request;
 use Illuminate\Http\RedirectResponse;
+use App\Helpers\PlatformResponseFormatter;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Http;
@@ -640,7 +641,7 @@ test('uploading a portfolio creates the tiktok product from the category rules a
 
 test('a recommended category the seller is not qualified for falls back to a category they can list in', function () {
     $tiktokUser = tiktokChannel($this->customer);
-    cache()->forget("tiktok_safe_category_$tiktokUser->id");
+    cache()->forget("tiktok_safe_category_v2_$tiktokUser->id");
 
     fakeTiktok(['/product/202309/products/search' => tiktokOk(['products' => [], 'total_count' => 0])]);
     $portfolio = StorePortfolio::make()->action($tiktokUser->customerSalesChannel, $this->product, []);
@@ -667,7 +668,7 @@ test('a recommended category the seller is not qualified for falls back to a cat
 
 test('when the recommendation carries no permissions the seller category list decides the category is restricted', function () {
     $tiktokUser = tiktokChannel($this->customer);
-    cache()->forget("tiktok_safe_category_$tiktokUser->id");
+    cache()->forget("tiktok_safe_category_v2_$tiktokUser->id");
 
     fakeTiktok(['/product/202309/products/search' => tiktokOk(['products' => [], 'total_count' => 0])]);
     $portfolio = StorePortfolio::make()->action($tiktokUser->customerSalesChannel, $this->product, []);
@@ -722,7 +723,7 @@ test('a rejected upload keeps the portfolio unlisted with the tiktok message as 
 
 test('a category that requires certifications with no safe fallback is never sent to tiktok and tells the customer what to do, PRE-140', function () {
     $tiktokUser = tiktokChannel($this->customer);
-    cache()->forget("tiktok_safe_category_$tiktokUser->id");
+    cache()->forget("tiktok_safe_category_v2_$tiktokUser->id");
 
     fakeTiktok(['/product/202309/products/search' => tiktokOk(['products' => [], 'total_count' => 0])]);
     $portfolio = StorePortfolio::make()->action($tiktokUser->customerSalesChannel, $this->product, []);
@@ -740,6 +741,115 @@ test('a category that requires certifications with no safe fallback is never sen
 
     expect($portfolio->platform_product_id)->toBeNull()
         ->and(Arr::get($portfolio->errors_response, 'message'))->toBe(StoreProductToTiktok::CERTIFICATIONS_REQUIRED_MESSAGE)
+        ->and(tiktokLastLog($portfolio)->status)->toBe(PlatformPortfolioLogsStatusEnum::FAIL);
+});
+
+test('the packaging warning question is answered from the product label data in the shop language, and the fallback category is checked with the same answers, PRE-158', function () {
+    $tiktokUser = tiktokChannel($this->customer);
+    cache()->forget("tiktok_safe_category_v2_$tiktokUser->id");
+
+    fakeTiktok(['/product/202309/products/search' => tiktokOk(['products' => [], 'total_count' => 0])]);
+    $portfolio = StorePortfolio::make()->action($tiktokUser->customerSalesChannel, $this->product, []);
+    $portfolio->update(['sku' => 'CERT-3', 'customer_price' => 5]);
+
+    $packagingPhoto = ['id' => '7365861733472978694', 'is_required' => false, 'name' => 'Image of packaging', 'requirement_conditions' => [['attribute_id' => '102277', 'attribute_value_id' => '1000058', 'condition_type' => 'VALUE_ID_MATCH']]];
+    $warningQuestion = ['id' => '102277', 'is_requried' => true, 'is_customizable' => false, 'name' => 'Y a-t-il un avertissement sur l\'emballage du produit?', 'values' => [['id' => '1000058', 'name' => 'Oui'], ['id' => '1000059', 'name' => 'Non']]];
+    $productId = '17295929697122072'.random_int(10, 99);
+
+    fakeTiktok([
+        '/categories/recommend' => tiktokOk(['leaf_category_id' => '600009', 'categories' => [['id' => '600009', 'is_leaf' => true, 'permission_statuses' => ['AVAILABLE']]]]),
+        '/rules' => tiktokOk(['product_certifications' => [$packagingPhoto]]),
+        '/attributes' => tiktokOk(['attributes' => [$warningQuestion]]),
+        '/product/202309/products/'.$productId => tiktokOk(['id' => $productId, 'status' => 'ACTIVATE', 'external_product_id' => (string) $portfolio->id, 'skus' => [['id' => 'SKU-FR', 'seller_sku' => 'CERT-3']]]),
+        '/product/202309/products' => tiktokOk(['product_id' => $productId, 'skus' => [['id' => 'SKU-FR', 'seller_sku' => 'CERT-3']]]),
+    ]);
+
+    $portfolio = StoreProductToTiktok::run($portfolio);
+
+    expect($portfolio->platform_product_id)->toBe($productId);
+    Http::assertSent(fn (Request $request) => str_ends_with(parse_url($request->url(), PHP_URL_PATH), '/product/202309/products')
+        && $request->method() === 'POST'
+        && $request->data()['product_attributes'] === [['id' => '102277', 'values' => [['id' => '1000059', 'name' => 'Non']]]]);
+
+    $this->product->update(['gpsr_warnings' => 'Never leave a burning candle unattended']);
+    $portfolio->update(['platform_product_id' => null, 'platform_product_variant_id' => null]);
+    $warningProductId = '17295929697122073'.random_int(10, 99);
+    fakeTiktok([
+        '/categories/recommend' => tiktokOk(['leaf_category_id' => '600009', 'categories' => [['id' => '600009', 'is_leaf' => true, 'permission_statuses' => ['AVAILABLE']]]]),
+        '/rules' => tiktokOk(['product_certifications' => []]),
+        '/attributes' => tiktokOk(['attributes' => [$warningQuestion]]),
+        '/product/202309/products/'.$warningProductId => tiktokOk(['id' => $warningProductId, 'status' => 'ACTIVATE', 'external_product_id' => (string) $portfolio->id, 'skus' => [['id' => 'SKU-FR2', 'seller_sku' => 'CERT-3']]]),
+        '/product/202309/products' => tiktokOk(['product_id' => $warningProductId, 'skus' => [['id' => 'SKU-FR2', 'seller_sku' => 'CERT-3']]]),
+    ]);
+
+    $portfolio = StoreProductToTiktok::run($portfolio->refresh());
+
+    expect($portfolio->platform_product_id)->toBe($warningProductId);
+    Http::assertSent(fn (Request $request) => str_ends_with(parse_url($request->url(), PHP_URL_PATH), '/product/202309/products')
+        && $request->method() === 'POST'
+        && $request->data()['product_attributes'] === [['id' => '102277', 'values' => [['id' => '1000058', 'name' => 'Oui']]]]);
+
+    $portfolio->update(['platform_product_id' => null, 'platform_product_variant_id' => null]);
+    fakeTiktok([
+        '/categories/recommend' => tiktokOk(['leaf_category_id' => '600009', 'categories' => [['id' => '600009', 'is_leaf' => true, 'permission_statuses' => ['AVAILABLE']]]]),
+        '/categories/600009/rules' => tiktokOk(['product_certifications' => [$packagingPhoto]]),
+        '/categories/700002/rules' => tiktokOk(['product_certifications' => []]),
+        '/attributes' => tiktokOk(['attributes' => [$warningQuestion]]),
+        '/product/202309/categories' => tiktokOk(['categories' => [['id' => '600009', 'is_leaf' => true, 'permission_statuses' => ['AVAILABLE']], ['id' => '700002', 'is_leaf' => true, 'permission_statuses' => ['AVAILABLE']]]]),
+        '/product/202309/products' => fn () => throw new RuntimeException('a product with a packaging warning must not be moved to another category to dodge its certification'),
+    ]);
+
+    $portfolio = StoreProductToTiktok::run($portfolio->refresh());
+
+    expect($portfolio->platform_product_id)->toBeNull()
+        ->and(Arr::get($portfolio->errors_response, 'message'))->toBe(StoreProductToTiktok::CERTIFICATIONS_REQUIRED_MESSAGE);
+});
+
+test('a fallback category tiktok did not answer for is never taken as safe, PRE-158', function () {
+    $tiktokUser = tiktokChannel($this->customer);
+    cache()->forget("tiktok_safe_category_v2_$tiktokUser->id");
+
+    fakeTiktok(['/product/202309/products/search' => tiktokOk(['products' => [], 'total_count' => 0])]);
+    $portfolio = StorePortfolio::make()->action($tiktokUser->customerSalesChannel, $this->product, []);
+    $portfolio->update(['sku' => 'CERT-4', 'customer_price' => 5]);
+
+    fakeTiktok([
+        '/categories/recommend' => tiktokOk(['leaf_category_id' => '700001', 'categories' => [['id' => '700001', 'is_leaf' => true, 'permission_statuses' => ['AVAILABLE']]]]),
+        '/categories/700001/rules' => tiktokOk(['product_certifications' => [['id' => 'CERT-CE', 'is_required' => true]]]),
+        '/categories/700002/rules' => tiktokError(429, 'Too many requests'),
+        '/attributes' => tiktokOk(['attributes' => []]),
+        '/product/202309/categories' => tiktokOk(['categories' => [['id' => '700001', 'is_leaf' => true, 'permission_statuses' => ['AVAILABLE']], ['id' => '700002', 'is_leaf' => true, 'permission_statuses' => ['AVAILABLE']]]]),
+        '/product/202309/products' => fn () => throw new RuntimeException('the create must not be called'),
+    ]);
+
+    $portfolio = StoreProductToTiktok::run($portfolio);
+
+    expect($portfolio->platform_product_id)->toBeNull()
+        ->and(Arr::get($portfolio->errors_response, 'message'))->toBe(StoreProductToTiktok::CERTIFICATIONS_REQUIRED_MESSAGE)
+        ->and(cache()->get("tiktok_safe_category_v2_$tiktokUser->id"))->toBeNull();
+});
+
+test('tiktok refusing the create for missing certifications shows the customer what to do, PRE-158', function () {
+    $tiktokUser = tiktokChannel($this->customer);
+    cache()->forget("tiktok_safe_category_v2_$tiktokUser->id");
+
+    fakeTiktok(['/product/202309/products/search' => tiktokOk(['products' => [], 'total_count' => 0])]);
+    $portfolio = StorePortfolio::make()->action($tiktokUser->customerSalesChannel, $this->product, []);
+    $portfolio->update(['sku' => 'CERT-2', 'customer_price' => 5]);
+
+    $refusal = 'Invalid Parameter. Parameter `certifications` is invalid because certifications must include every certification required by the selected category. Use Get Category Rules to identify and provide the missing certifications, then retry.';
+
+    fakeTiktok([
+        '/categories/recommend' => tiktokOk(['leaf_category_id' => '600009', 'categories' => [['id' => '600009', 'is_leaf' => true, 'permission_statuses' => ['AVAILABLE']]]]),
+        '/rules' => tiktokOk(['product_certifications' => []]),
+        '/attributes' => tiktokOk(['attributes' => []]),
+        '/product/202309/products' => tiktokError(12052700, $refusal),
+    ]);
+
+    $portfolio = StoreProductToTiktok::run($portfolio);
+
+    expect($portfolio->platform_product_id)->toBeNull()
+        ->and(PlatformResponseFormatter::make()->format(Arr::get($portfolio->errors_response, 'message'))['hint'])->toBe(StoreProductToTiktok::CERTIFICATIONS_REQUIRED_MESSAGE)
         ->and(tiktokLastLog($portfolio)->status)->toBe(PlatformPortfolioLogsStatusEnum::FAIL);
 });
 

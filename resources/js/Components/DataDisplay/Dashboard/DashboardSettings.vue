@@ -16,8 +16,8 @@ import { library } from "@fortawesome/fontawesome-svg-core"
 import { ctrans } from "@/Composables/useTrans"
 import { Intervals, Settings } from "@/types/Components/Dashboard"
 import DashboardCustomDateRange from "./DashboardCustomDateRange.vue"
-import DashboardSettingToggle from "./DashboardSettingToggle.vue"
 import DashboardSettingChoice from "./DashboardSettingChoice.vue"
+import PartnerSalesInfo from "./PartnerSalesInfo.vue"
 library.add(faCog, faChevronLeft, faChevronRight, faSyncAlt)
 
 const props = defineProps<{
@@ -336,15 +336,16 @@ const updateTopCustomersLimit = (value: number) => {
                         </div>
                     </Transition>
 
-                    <!-- Toggle: partners_type (external, all) -->
-                    <DashboardSettingToggle
-                        v-if="settings.partners_type"
-                        :label="ctrans('Include partners')"
-                        :tooltip="settings.partners_type.options[1]?.tooltip"
-                        :isOn="settings.partners_type.value === settings.partners_type.options[1]?.value"
-                        :isLoading="isLoadingToggle === 'left_partners_type'"
-                        @change="(isOn) => updatePartnersType(settings.partners_type.options[isOn ? 1 : 0].value)"
-                    />
+                    <!-- Choice: partners_type (external, production, all) -->
+                    <div v-if="settings.partners_type" class="flex items-center gap-1">
+                        <DashboardSettingChoice
+                            :value="settings.partners_type.value"
+                            :options="settings.partners_type.options"
+                            :isLoading="isLoadingToggle === 'left_partners_type'"
+                            @change="updatePartnersType"
+                        />
+                        <PartnerSalesInfo />
+                    </div>
                 </div>
 
                 <div class="ml-auto flex flex-wrap items-center justify-end gap-3">

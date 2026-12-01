@@ -5,7 +5,7 @@
  */
 
 import { onBeforeUnmount, onMounted } from "vue"
-import { usePage } from "@inertiajs/vue3"
+import { useLayoutStore } from "@/Stores/layout"
 
 export interface StaffTaskChangedEvent {
     id: number
@@ -13,7 +13,7 @@ export interface StaffTaskChangedEvent {
 }
 
 export const useLiveStaffTasks = (onChange: (event: StaffTaskChangedEvent) => void, isRelevant: (event: StaffTaskChangedEvent) => boolean = () => true) => {
-    const groupId = (usePage().props.layout as any)?.group?.id
+    const groupId = (useLayoutStore() as any).group?.id
     const channelName = `grp.${groupId}.general`
     const eventName = ".staff-task-changed"
 

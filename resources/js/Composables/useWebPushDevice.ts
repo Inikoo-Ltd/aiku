@@ -6,118 +6,195 @@
 */
 
 import axios from "axios"
+import { usePage } from "@inertiajs/vue3"
 import { ref } from "vue"
 
 const SERVICE_WORKER = "/aiku-sw.js"
+const OWNER_KEY = "aiku-push-owner"
+const SILENCED_KEY = "aiku-device-alerts-off"
+
+const isIpadOs = typeof navigator !== "undefined" && /Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1
 
 export const isPushSupported = typeof window !== "undefined" && "serviceWorker" in navigator && "PushManager" in window && "Notification" in window
-export const isIosDevice = typeof navigator !== "undefined" && /iPad|iPhone|iPod/.test(navigator.userAgent)
+export const isIosDevice = isIpadOs || (typeof navigator !== "undefined" && /iPad|iPhone|iPod/.test(navigator.userAgent))
+export const isPhoneOrTablet = isIosDevice || (typeof navigator !== "undefined" && /Android/.test(navigator.userAgent))
 export const isStandaloneApp = typeof window !== "undefined" && (window.matchMedia("(display-mode: standalone)").matches || (navigator as Navigator & { standalone?: boolean }).standalone === true)
+
+const currentPermission = (): NotificationPermission | "unsupported" => typeof Notification === "undefined" ? "unsupported" : Notification.permission
+
+const readItem = (key: string): string | null => {
+    try {
+        return localStorage.getItem(key)
+    } catch {
+        return null
+    }
+}
+
+const writeItem = (key: string, value: string | null) => {
+    try {
+        value === null ? localStorage.removeItem(key) : localStorage.setItem(key, value)
+    } catch {
+        return
+    }
+}
+
+export const notificationPermission = ref(currentPermission())
+
+const permission = notificationPermission
+const endpoint = ref<string | null>(null)
+const checked = ref(false)
+const busy = ref(false)
+const failed = ref(false)
+const silenced = ref(readItem(SILENCED_KEY) === "1")
+
+let checkedUserId: number | null = null
+
+const signedInUser = () => (usePage().props.auth as { user?: { id: number, webpush_public_key?: string | null } } | undefined)?.user
+
+const setSilenced = (isSilenced: boolean) => {
+    silenced.value = isSilenced
+    writeItem(SILENCED_KEY, isSilenced ? "1" : null)
+}
+
+const remember = (subscribedEndpoint: string | null) => {
+    endpoint.value = subscribedEndpoint
+    writeItem(OWNER_KEY, subscribedEndpoint ? String(signedInUser()?.id ?? "") : null)
+}
 
 const urlBase64ToUint8Array = (base64: string): Uint8Array => {
     const padded = (base64 + "=".repeat((4 - base64.length % 4) % 4)).replace(/-/g, "+").replace(/_/g, "/")
     return Uint8Array.from(atob(padded), (char) => char.charCodeAt(0))
 }
 
-/** The push endpoint this browser is subscribed with, or null */
-export async function currentPushEndpoint(): Promise<string | null> {
+const registerServiceWorker = async (): Promise<ServiceWorkerRegistration> => {
+    await navigator.serviceWorker.register(SERVICE_WORKER, { scope: "/" })
+    return navigator.serviceWorker.ready
+}
+
+const currentSubscription = async (): Promise<PushSubscription | null> => {
     if (!isPushSupported) {
         return null
     }
     const registration = await navigator.serviceWorker.getRegistration("/")
-    return (await registration?.pushManager.getSubscription())?.endpoint ?? null
+    return await registration?.pushManager.getSubscription() ?? null
 }
 
 /**
- * Asks for permission, registers Aiku's service worker and saves this browser as one of the user's push
- * devices, so notifications reach it even when Aiku is closed. Returns the endpoint, or null if refused.
+ * This browser counts as on only while the server has its endpoint for whoever is signed in. One that the same person
+ * turned on and logged out of is saved again; one that somebody else turned on is left alone.
  */
-export async function subscribeThisDevice(publicKey: string, storeRouteName = "grp.profile.push-subscriptions.store"): Promise<string | null> {
-    const permission = await Notification.requestPermission()
-    if (permission !== "granted") {
-        return null
+const refreshDevice = async () => {
+    const userId = signedInUser()?.id
+    if (!userId) {
+        return
     }
-    const registration = await navigator.serviceWorker.register(SERVICE_WORKER, { scope: "/" })
-    await navigator.serviceWorker.ready
-    const subscription = (await registration.pushManager.getSubscription()) ?? await registration.pushManager.subscribe({
-        userVisibleOnly: true,
-        applicationServerKey: urlBase64ToUint8Array(publicKey),
-    })
-    await axios.post(route(storeRouteName), subscription.toJSON())
-
-    return subscription.endpoint
+    const subscription = await currentSubscription()
+    if (!subscription) {
+        endpoint.value = null
+        return
+    }
+    const isMine = readItem(OWNER_KEY) === String(userId)
+    try {
+        const { data } = await axios.post(route("grp.profile.push-subscriptions.check"), { endpoint: subscription.endpoint })
+        if (!data.registered && isMine) {
+            await axios.post(route("grp.profile.push-subscriptions.store"), subscription.toJSON())
+        }
+        endpoint.value = data.registered || isMine ? subscription.endpoint : null
+    } catch {
+        endpoint.value = isMine ? subscription.endpoint : null
+    }
 }
 
-/** State for a "turn on notifications on this device" control */
+export const checkDeviceOnce = () => {
+    const userId = signedInUser()?.id ?? null
+    if (userId === checkedUserId) {
+        return
+    }
+    checkedUserId = userId
+    refreshDevice().catch(() => null).finally(() => checked.value = true)
+}
+
+if (typeof window !== "undefined") {
+    window.addEventListener("focus", () => permission.value = currentPermission())
+    window.addEventListener("storage", (event) => {
+        if (event.key === SILENCED_KEY) {
+            silenced.value = event.newValue === "1"
+        }
+        if (event.key === OWNER_KEY) {
+            refreshDevice().catch(() => null)
+        }
+    })
+}
+
+/** The endpoint pushes reach this browser on for the signed in user, or null */
+export const pushEndpoint = () => endpoint.value
+
+/** Logging out takes this browser off the account: the endpoint for the server to forget, or null */
+export const releasePushDevice = (): string | null => {
+    const released = endpoint.value
+    endpoint.value = null
+    checked.value = false
+    checkedUserId = null
+
+    return released
+}
+
+/** Turned off on this device: no pop-ups from an open tab either */
+export const isDeviceSilenced = () => silenced.value
+
+export async function showDeviceNotification(title: string, options: NotificationOptions) {
+    const registration = await registerServiceWorker()
+    await registration.showNotification(title, options)
+}
+
+/** State for a "notifications on this device" control, shared by every control on the page */
 export function useWebPushDevice() {
-    const permission = ref<NotificationPermission | "unsupported">(isPushSupported ? Notification.permission : "unsupported")
-    const endpoint = ref<string | null>(null)
-    const checked = ref(false)
-    const busy = ref(false)
-    const failed = ref(false)
+    checkDeviceOnce()
 
-    currentPushEndpoint().then((current) => {
-        endpoint.value = current
-        checked.value = true
-    }).catch(() => checked.value = true)
-
-    const enable = async (publicKey: string) => {
+    const enable = async (publicKey?: string | null) => {
         busy.value = true
         failed.value = false
         try {
-            endpoint.value = await subscribeThisDevice(publicKey)
-            failed.value = !endpoint.value
+            permission.value = await Notification.requestPermission()
+            if (permission.value !== "granted") {
+                return
+            }
+            setSilenced(false)
+            const key = publicKey ?? signedInUser()?.webpush_public_key
+            if (!key || !isPushSupported) {
+                return
+            }
+            const registration = await registerServiceWorker()
+            const subscription = await registration.pushManager.getSubscription() ?? await registration.pushManager.subscribe({
+                userVisibleOnly: true,
+                applicationServerKey: urlBase64ToUint8Array(key),
+            })
+            await axios.post(route("grp.profile.push-subscriptions.store"), subscription.toJSON())
+            remember(subscription.endpoint)
         } catch {
             failed.value = true
         } finally {
-            permission.value = isPushSupported ? Notification.permission : "unsupported"
             busy.value = false
         }
     }
 
-    return { permission, endpoint, checked, busy, failed, enable }
-}
-
-const OWNER_KEY = "aiku-push-owner"
-
-const background = { headers: { "X-Background-Request": "1" } }
-
-const rememberOwner = (userId: number | null) => {
-    try {
-        if (userId) localStorage.setItem(OWNER_KEY, String(userId))
-        else localStorage.removeItem(OWNER_KEY)
-    } catch {
-        return
+    const disable = async () => {
+        busy.value = true
+        failed.value = false
+        try {
+            const subscription = await currentSubscription()
+            if (subscription) {
+                await axios.delete(route("grp.profile.push-subscriptions.delete"), { data: { endpoint: subscription.endpoint } })
+                await subscription.unsubscribe()
+            }
+            remember(null)
+            setSilenced(true)
+        } catch {
+            failed.value = true
+        } finally {
+            busy.value = false
+        }
     }
-}
 
-const rememberedOwner = () => {
-    try {
-        return localStorage.getItem(OWNER_KEY)
-    } catch {
-        return null
-    }
-}
-
-/** A phone or computer shared by several people only gets the notifications of whoever is logged in on it */
-export async function claimThisDevice(userId: number): Promise<void> {
-    if (!isPushSupported || Notification.permission !== "granted" || rememberedOwner() === String(userId)) {
-        return
-    }
-    const registration = await navigator.serviceWorker.getRegistration("/")
-    const subscription = await registration?.pushManager.getSubscription()
-    if (!subscription) {
-        return
-    }
-    await axios.post(route("grp.profile.push-subscriptions.store"), subscription.toJSON(), background)
-    rememberOwner(userId)
-}
-
-export async function releaseThisDevice(): Promise<void> {
-    rememberOwner(null)
-    const endpoint = await currentPushEndpoint()
-    if (!endpoint) {
-        return
-    }
-    await axios.delete(route("grp.profile.push-subscriptions.delete"), { data: { endpoint }, timeout: 3000, ...background })
+    return { permission, endpoint, checked, busy, failed, silenced, enable, disable }
 }

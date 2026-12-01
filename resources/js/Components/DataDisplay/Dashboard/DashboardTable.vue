@@ -227,6 +227,17 @@ const retryCurrentTab = () => {
 	emits('onChangeTab', localCurrentTab.value)
 }
 
+const partnersNote = computed(() => {
+	switch (props.settings.partners_type?.value) {
+		case "production":
+			return ctrans("Own-production sales to our companies are included, so totals can count goods twice. Customer sales shows the real group total")
+		case "all":
+			return ctrans("All product sales to our companies are included, so totals can count goods twice. Customer sales shows the real group total")
+		default:
+			return ctrans("Sales to our own companies are not included")
+	}
+})
+
 const showsPartnersNote = computed(() => !!props.settings.partners_type && props.tableData.tabs?.[localCurrentTab.value]?.shows_sales !== false)
 
 
@@ -331,7 +342,7 @@ const showsPartnersNote = computed(() => !!props.settings.partners_type && props
 
 			<div class="mt-1 text-right text-[10px] text-gray-500">
 				<template v-if="showsPartnersNote">
-					{{ settings.partners_type.value === settings.partners_type.options[1]?.value ? ctrans('Sales to our own companies are included, services recharged to them are not') : ctrans('Sales to our own companies are not included') }}
+					{{ partnersNote }}
 					(<button type="button" class="underline hover:text-gray-700" @click="openDashboardSettings">{{ ctrans('change') }}</button>) ·
 				</template>
 				{{ ctrans('Periods run from midnight UTC') }}<template v-if="utcDayStartInUserTime">

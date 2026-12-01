@@ -21,10 +21,9 @@ class SendUserPushNotification
     public string $jobQueue = 'default';
 
     /**
-     * @param array{title: string, body: string, url: string, tag?: string, icon?: string, kind?: string} $payload
-     * @param array{TTL?: int, urgency?: string} $options
+     * @param array{title: string, body: string, url: string, tag?: string, skip_in_front?: bool, unread?: int} $payload
      */
-    public function handle(User $user, array $payload, array $options = []): int
+    public function handle(User $user, array $payload): int
     {
         $subscriptions = $user->pushSubscriptions()->get()->keyBy('endpoint');
         if ($subscriptions->isEmpty() || !config('services.webpush.public_key') || !config('services.webpush.private_key')) {
@@ -44,8 +43,7 @@ class SendUserPushNotification
                 'keys'            => ['p256dh' => $subscription->public_key, 'auth' => $subscription->auth_token],
                 'contentEncoding' => 'aes128gcm',
             ]),
-            $encodedPayload,
-            $options
+            $encodedPayload
         ));
 
         $delivered = 0;

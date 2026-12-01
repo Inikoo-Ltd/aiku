@@ -32,6 +32,7 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property int|null $proposed_by_user_id
  * @property \Illuminate\Support\Carbon|null $approved_at
  * @property int|null $approved_by_user_id
+ * @property array<int, array<string, mixed>>|null $approved_steps as it was when approved: never written again, and it outlives the job steps
  * @property \Illuminate\Support\Carbon|null $created_at
  * @property \Illuminate\Support\Carbon|null $updated_at
  * @property-read Production $production
@@ -65,6 +66,7 @@ class ManufactureDayPlan extends Model implements Auditable
             'date'             => 'date',
             'state'            => ManufactureDayPlanStateEnum::class,
             'off_employee_ids' => 'array',
+            'approved_steps'   => 'array',
             'proposed_at'      => 'datetime',
             'approved_at'      => 'datetime',
         ];

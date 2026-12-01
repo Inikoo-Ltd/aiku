@@ -388,6 +388,8 @@ it('records each ai call under its feature, rolls it into the ai time series and
     Config::set('services.openrouter.api_key', 'or-key');
     Config::set('inertia.pages.paths', [resource_path('js/Pages/Grp')]);
     Cache::forget('ai:openrouter_balance');
+    Cache::forget(App\Actions\Helpers\AI\GetAiDashboardHighlights::cacheKey(createGroup()));
+    Cache::forget(App\Actions\Helpers\AI\GetAiDashboardHighlights::cacheKey(createGroup()).':merlin');
     DB::table('ai_usages')->delete();
     Event::fake([App\Events\BroadcastAiUsageChanged::class]);
 
@@ -420,21 +422,47 @@ it('records each ai call under its feature, rolls it into the ai time series and
     $this->actingAs(createAdminGuest(createGroup())->getUser())
         ->get(route('grp.ai.dashboard'))
         ->assertInertia(fn (Inertia\Testing\AssertableInertia $page) => $page
+            ->where('aura', null)
+            ->where('totals.calls_month', 2));
+
+    $this->get(route('grp.ai.dashboard'))
+        ->assertInertia(fn (Inertia\Testing\AssertableInertia $page) => $page
             ->component('Ai/Dashboard')
             ->where('balance.left', 9.5)
             ->where('balance.is_low', false)
-            ->where('features.data.0.feature', 'DetectLanguageWithAI')
-            ->where('features.data.0.label', 'Language detection')
-            ->where('features.data.0.calls_month', 2)
             ->where('totals.calls_month', 2)
             ->where('totals.tokens_month', 102)
             ->has('daily', 1)
-            ->where('models.0.label', 'GPT-4o-mini')
-            ->where('models.0.calls', 2)
             ->has('claudeUsage')
-            ->where('csSuggestions.target', App\Actions\Chat\Reports\GetChatAiAcceptance::HIGH));
+            ->where('aura.target', App\Actions\Chat\Reports\GetChatAiAcceptance::HIGH)
+            ->has('merlin.revenue')
+            ->missing('features')
+            ->missing('models'));
 
-    $this->get(route('grp.ai.dashboard', ['sort' => 'tokens_month']))->assertOk();
+    $webUser = App\Actions\SysAdmin\Guest\StoreGuest::make()->action(createGroup(), array_merge(App\Models\SysAdmin\Guest::factory()->definition(), ['positions' => []]))->getUser();
+    $request = Lorisleiva\Actions\ActionRequest::create(route('grp.ai.dashboard'));
+    $request->headers->set('X-Inertia', 'true');
+    $request->setUserResolver(fn () => $webUser);
+    $dashboard = App\Actions\Helpers\AI\UI\ShowAiDashboard::make();
+    (fn () => $this->group = createGroup())->call($dashboard);
+    $props = $dashboard->htmlResponse($request)->toResponse($request)->getData(true)['props'];
+    expect($props['merlin'])->toBeNull()
+        ->and($props['aura'])->not->toBeNull();
+    Cache::forget(App\Actions\Helpers\AI\GetAiDashboardHighlights::cacheKey(createGroup()));
+    Cache::forget(App\Actions\Helpers\AI\GetAiDashboardHighlights::cacheKey(createGroup()).':merlin');
+
+    $this->get(route('grp.ai.spending'))
+        ->assertInertia(fn (Inertia\Testing\AssertableInertia $page) => $page
+            ->component('Ai/Spending')
+            ->where('totals.calls_month', 2)
+            ->where('totals.tokens_month', 102)
+            ->where('features.data.0.feature', 'DetectLanguageWithAI')
+            ->where('features.data.0.label', 'Language detection')
+            ->where('features.data.0.calls_month', 2)
+            ->where('models.0.label', 'GPT-4o-mini')
+            ->where('models.0.calls', 2));
+
+    $this->get(route('grp.ai.spending', ['sort' => 'tokens_month']))->assertOk();
 
     $this->get(route('grp.ai.features.show', ['feature' => 'DetectLanguageWithAI']))
         ->assertInertia(fn (Inertia\Testing\AssertableInertia $page) => $page

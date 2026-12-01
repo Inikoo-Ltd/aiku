@@ -9,6 +9,7 @@ namespace App\Traits;
 
 use App\Enums\Accounting\InvoiceCategory\InvoiceCategoryTypeEnum;
 use App\Enums\Helpers\TimeSeries\TimeSeriesFrequencyEnum;
+use App\Helpers\OwnProductionSales;
 use App\Helpers\TimeSeriesPeriodCalculator;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
@@ -78,6 +79,22 @@ trait BuildsInvoiceTimeSeriesQuery
             DB::raw('SUM(CASE WHEN invoices.as_organisation_id IS NOT NULL THEN grp_net_amount ELSE 0 END) as sales_grp_currency_internal'),
             DB::raw('COUNT(DISTINCT CASE WHEN type = \'invoice\' AND invoices.as_organisation_id IS NOT NULL THEN id END) as invoices_internal'),
             DB::raw('COUNT(DISTINCT CASE WHEN type = \'refund\' AND invoices.as_organisation_id IS NOT NULL THEN id END) as refunds_internal'),
+        ];
+    }
+
+    /**
+     * The part of the sales to our own organisations that is the seller's own production.
+     */
+    protected function productionInvoiceSelects(): array
+    {
+        $production = new OwnProductionSales();
+
+        return [
+            DB::raw("SUM({$production->invoiceAmountSql('net_amount')}) as sales_production"),
+            DB::raw("SUM({$production->invoiceAmountSql('org_net_amount')}) as sales_org_currency_production"),
+            DB::raw("SUM({$production->invoiceAmountSql('grp_net_amount')}) as sales_grp_currency_production"),
+            DB::raw("COUNT(DISTINCT CASE WHEN type = 'invoice' AND {$production->invoiceSql()} THEN id END) as invoices_production"),
+            DB::raw("COUNT(DISTINCT CASE WHEN type = 'refund' AND {$production->invoiceSql()} THEN id END) as refunds_production"),
         ];
     }
 

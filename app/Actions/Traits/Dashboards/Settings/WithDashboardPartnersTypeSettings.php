@@ -2,6 +2,7 @@
 
 namespace App\Actions\Traits\Dashboards\Settings;
 
+use App\Enums\UI\Dashboard\PartnerSalesTypeEnum;
 use Illuminate\Support\Arr;
 
 trait WithDashboardPartnersTypeSettings
@@ -15,24 +16,13 @@ trait WithDashboardPartnersTypeSettings
             'display' => true,
             'align'   => $align,
             'type'    => 'toggle',
-            'value'   => Arr::get($settings, $id, 'external'),
-            'options' => [
-                [
-                    'value'   => 'external',
-                    'label'   => __('Without partners'),
-                    'tooltip' => __('Leave out sales to our own companies')
-                ],
-                [
-                    'value'   => 'all',
-                    'label'   => __('With partners'),
-                    'tooltip' => __('Include sales to our own companies')
-                ]
-            ]
+            'value'   => $this->dashboardPartnerSales($settings)->value,
+            'options' => PartnerSalesTypeEnum::options(),
         ];
     }
 
-    public function dashboardIncludesPartners(array $settings): bool
+    public function dashboardPartnerSales(array $settings): PartnerSalesTypeEnum
     {
-        return Arr::get($settings, 'partners_type') === 'all';
+        return PartnerSalesTypeEnum::tryFrom((string) Arr::get($settings, 'partners_type')) ?? PartnerSalesTypeEnum::EXTERNAL;
     }
 }

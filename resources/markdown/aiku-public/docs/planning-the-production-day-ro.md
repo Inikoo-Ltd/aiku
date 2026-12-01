@@ -73,6 +73,14 @@ Când aprobi, Aiku verifică din nou fiecare pas și arată de ce vreunul nu a p
 
 **Tablets only show work from approved plans** (Tabletele arată doar lucrul din planurile aprobate) este oprit până când îl pornește managerul de producție. Când este pornit, artizanii văd și pot începe doar pașii din planurile aprobate, pașii deja începuți și probele. **Comenzile noi ale clienților de umplut nu apar până când nu apeși Look for new work.** Managerii de producție și supervizorii văd în continuare totul.
 
+## Ziua a mers conform planului?
+
+Când aprobi un plan, Aiku păstrează o copie care nu se mai schimbă. Din ziua planului, **Planned vs actual** (Planificat și realizat), în **Plan the day**, o compară cu lucrul înregistrat în acea zi; ziua de azi apare cu *So far today* (până acum). O văd managerii de producție și supervizorii. Arată ore și cantități, niciodată salarii. Planurile aprobate înainte de adăugarea acestei funcții nu au o copie de comparat.
+
+Deschide un artizan ca să vezi fiecare lucrare: terminată, terminată cu alții, terminată înainte de acea zi, făcută parțial, neîncepută sau neatribuită. Un pas făcut parțial sau neînceput în acea zi arată *now finished* (acum terminat) dacă între timp a fost terminat sau închis cu o cantitate mai mică. Dacă a fost mutată, scoasă sau ștearsă după aprobare, se arată. Apare și restul lucrului său: adăugat mai târziu, în afara planului, făcut înainte de aprobare sau fără comandă, de exemplu curățenia. Rândurile unui artizan dau totalul lui, cu diferențe doar din rotunjire. Lucrul la mai multe comenzi deodată se împarte între ele, așa că timpul nu se numără niciodată de două ori. Lucrul deschis mai multor artizani este grupat la final, iar cine l-a făcut îl are și în lista lui.
+
+**Planned for what was made** (Planificat pentru ce s-a făcut) este timpul planificat pentru cantitatea făcută cu adevărat: jumătate din lucru în jumătate din timp este conform planului. Sus, timpii planificați sunt grupați după sursă (viteza proprie, ținta, echipa sau scriși de mână), ca să vezi care sunt realiști. Lucrul fără cronometru nu are ore. O lucrare lăsată pornită după tură are cantitate, dar nu are ore până când cineva îi verifică timpii în **Performance**. Și corecțiile făcute mai târziu apar aici. Aiku învață vitezele din aceleași sesiuni, așa că nu trebuie trimis nimic.
+
 ## Urmărirea zilei
 
 Aceeași pagină arată cum merge ziua și se reîmprospătează singură:

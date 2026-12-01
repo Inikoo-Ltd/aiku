@@ -8,11 +8,13 @@
 
 namespace App\Actions\Catalogue\SalesAnalysis;
 
+use App\Enums\UI\Dashboard\PartnerSalesTypeEnum;
 use App\Enums\Accounting\Invoice\InvoiceTypeEnum;
 use App\Enums\Catalogue\ProductCategory\ProductCategoryTypeEnum;
 use App\Models\Catalogue\Shop;
 use App\Models\Masters\MasterShop;
 use Carbon\Carbon;
+use App\Helpers\OwnProductionSales;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
@@ -39,14 +41,14 @@ class GetShopSalesAnalysis
     private string $unit = 'week';
     private string $seriesColumn;
     private string $invoiceColumn;
-    private bool $includePartners = false;
+    private PartnerSalesTypeEnum $partnerSales = PartnerSalesTypeEnum::EXTERNAL;
 
     /**
      * @param array{from?: string|null, to?: string|null, compareFrom?: string|null, compareTo?: string|null, organisations?: array|string|null, shops?: array|string|null} $modelData
      */
     public function handle(Shop|MasterShop $parent, array $modelData): array
     {
-        $modelData['partners'] = (bool)(Arr::get($modelData, 'partners') ?? $this->dashboardIncludesPartners(auth()->user()?->settings ?? []));
+        $modelData['partners'] = (PartnerSalesTypeEnum::fromRequest(Arr::get($modelData, 'partners')) ?? $this->dashboardPartnerSales(auth()->user()?->settings ?? []))->value;
 
         return Cache::remember(
             'sales-analysis:'.class_basename($parent).':'.$parent->id.':'.md5(json_encode([Arr::only($modelData, ['from', 'to', 'compareFrom', 'compareTo', 'organisations', 'shops', 'partners']), now()->toDateString()])),
@@ -71,7 +73,7 @@ class GetShopSalesAnalysis
     {
         $this->parent          = $parent;
         $isShop                = $parent instanceof Shop;
-        $this->includePartners = (bool)Arr::get($modelData, 'partners');
+        $this->partnerSales = PartnerSalesTypeEnum::from($modelData['partners']);
 
         $this->seriesColumn  = $isShop ? 'sales_external' : 'sales_grp_currency_external';
         $this->invoiceColumn = $isShop ? 'net_amount' : 'grp_net_amount';
@@ -136,7 +138,7 @@ class GetShopSalesAnalysis
                 'selected_organisations' => $selectedOrganisations->pluck('slug')->all(),
                 'selected_shops'         => $selectedShops->pluck('slug')->all(),
             ],
-            'include_partners'     => $this->includePartners,
+            'partners_type'        => $this->partnerSales->value,
             'period'               => ['from' => $from->toDateString(), 'to' => $to->toDateString()],
             'compare_period'       => ['from' => $compareFrom->toDateString(), 'to' => $compareTo->toDateString()],
             'frequency'            => ['day' => 'daily', 'week' => 'weekly', 'month' => 'monthly'][$this->unit],
@@ -191,9 +193,46 @@ class GetShopSalesAnalysis
 
     private function amount(string $externalColumn): string
     {
+        return $this->amountOfType($externalColumn, $this->partnerSales);
+    }
+
+    private function amountOfType(string $externalColumn, PartnerSalesTypeEnum $partnerSales): string
+    {
         $external = "coalesce(records.$externalColumn, 0)";
 
-        return $this->includePartners ? $external.' + coalesce(records.'.str_replace('_external', '_internal', $externalColumn).', 0)' : $external;
+        return match ($partnerSales) {
+            PartnerSalesTypeEnum::EXTERNAL => $external,
+            PartnerSalesTypeEnum::PRODUCTION => $external.' + coalesce(records.'.str_replace('_external', '_production', $externalColumn).', 0)',
+            PartnerSalesTypeEnum::ALL => $external.' + coalesce(records.'.str_replace('_external', '_internal', $externalColumn).', 0)',
+        };
+    }
+
+    /**
+     * Department records do not keep production sales apart: they are all sales less the partner lines
+     * that are not production. Records from before partner sales were kept apart hold them as external,
+     * so only the sum of both is reliable.
+     */
+    private function departmentAmount(): string
+    {
+        return $this->amountOfType($this->seriesColumn, $this->partnerSales === PartnerSalesTypeEnum::PRODUCTION ? PartnerSalesTypeEnum::ALL : $this->partnerSales);
+    }
+
+    private function departmentPartnerSalesOutsideProduction(Collection $departments, Carbon $from, Carbon $to): Collection
+    {
+        if ($this->partnerSales !== PartnerSalesTypeEnum::PRODUCTION) {
+            return collect();
+        }
+
+        return DB::table('invoice_transactions')
+            ->whereIn('department_id', $departments->pluck('id'))
+            ->whereIn('shop_id', $this->shopIds)
+            ->where('is_partner', true)
+            ->whereRaw((new OwnProductionSales())->lineSql('organisation_id', 'brand_id').' is not true')
+            ->whereNull('deleted_at')
+            ->whereBetween('date', [$from->copy()->startOfDay(), $to->copy()->endOfDay()])
+            ->groupBy('department_id')
+            ->selectRaw("department_id as product_category_id, -sum($this->invoiceColumn)::float as sales")
+            ->get();
     }
 
     private function organisationIds(): array
@@ -254,7 +293,8 @@ class GetShopSalesAnalysis
 
         $customers = DB::table('invoices')
             ->whereIn('shop_id', $this->shopIds)
-            ->when(!$this->includePartners, fn ($query) => $query->whereNull('as_organisation_id'))
+            ->when($this->partnerSales === PartnerSalesTypeEnum::EXTERNAL, fn ($query) => $query->whereNull('as_organisation_id'))
+            ->when($this->partnerSales === PartnerSalesTypeEnum::PRODUCTION, fn ($query) => $query->whereRaw('(invoices.as_organisation_id is null or '.(new OwnProductionSales())->invoiceSql().')'))
             ->whereNull('deleted_at')
             ->where('type', InvoiceTypeEnum::INVOICE->value)
             ->whereBetween('date', [$from->copy()->startOfDay(), $to->copy()->endOfDay()])
@@ -341,8 +381,9 @@ class GetShopSalesAnalysis
                 ->where('records.frequency', 'D')
                 ->whereBetween('records.from', [$from->toDateString(), $to->toDateString()])
                 ->groupBy('series.product_category_id')
-                ->selectRaw("series.product_category_id, sum({$this->amount($this->seriesColumn)})::float as sales")
+                ->selectRaw("series.product_category_id, sum({$this->departmentAmount()})::float as sales")
                 ->get()
+                ->concat($this->departmentPartnerSalesOutsideProduction($departments, $from, $to))
                 ->groupBy(fn ($row) => $keyOfDepartment[$row->product_category_id] ?? 0)
                 ->map->sum('sales');
 

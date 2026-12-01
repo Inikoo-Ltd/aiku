@@ -53,8 +53,8 @@ class HasClaudeRoutineWork
         if ($job === ClaudeRoutineJobEnum::CHAT_FAST) {
             $recent = now()->subMinutes(self::CHAT_FAST_MAX_WAIT_MINUTES);
 
-            return $this->toDraft($chats->where('channel', ChatChannelEnum::WEBSITE->value)->where('last_visitor_message_at', '>=', $recent)->waitingForAiku($shopIds))->exists()
-                || $this->toDraft($whatsapp->where('last_visitor_message_at', '>=', $recent)->waitingForAiku($shopIds))->exists();
+            return $this->toDraft($chats->where('channel', ChatChannelEnum::WEBSITE->value)->where('last_visitor_message_at', '>=', $recent)->notSeenByFastChat()->waitingForAiku($shopIds))->exists()
+                || $this->toDraft($whatsapp->where('last_visitor_message_at', '>=', $recent)->notSeenByFastChat()->waitingForAiku($shopIds))->exists();
         }
 
         return $this->toDraft($chats->clone()->waitingForAiku($shopIds))->exists()

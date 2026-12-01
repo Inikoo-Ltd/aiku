@@ -16,7 +16,6 @@ import { useLayoutStore } from "@/Stores/layout"
 import { useLocaleStore } from "@/Stores/locale"
 import "@/Composables/Icon/NavigationImportIcon"
 import { useVerbaActivity } from "@/Composables/useVerbaActivity"
-import { claimThisDevice } from "@/Composables/useWebPushDevice"
 import { useVerbaFull } from "@/Composables/useVerbaFull"
 import TopBar from "@/Layouts/Grp/TopBar.vue"
 import LeftSideBar from "@/Layouts/Grp/LeftSideBar.vue"
@@ -42,6 +41,7 @@ import { useColorTheme } from "@/Composables/useStockList"
 import { computed } from "vue"
 import { useAppAccentVariables } from "@/Composables/useAppAccent"
 import VerbaBottomNav from "@/Layouts/Grp/VerbaBottomNav.vue"
+import { useVerbaApp } from "@/Composables/useVerbaApp"
 import { useVerbaPhone } from "@/Composables/useVerbaPhone"
 import AlertToast from "@/Components/Utils/AlertToast.vue"
 import GuruFarewellDialog from "@/Components/Utils/GuruFarewellDialog.vue"
@@ -92,11 +92,8 @@ watch(verbaFoldsBars, foldBarsForVerba)
 const isEmbedded = window.self !== window.top
 useVerbaPhone(isVerbaRoute)
 useVerbaFull(isVerbaRoute)
+if (!isEmbedded) useVerbaApp(isVerbaRoute, () => useStaffMessaging().fetched ? useStaffMessaging().totalUnread : null)
 if (!isEmbedded) useVerbaActivity(isVerbaRoute)
-onMounted(() => {
-    const userId = (usePage().props as any).auth?.user?.id
-    if (!isEmbedded && userId) claimThisDevice(userId).catch(() => undefined)
-})
 const sidebarOpen = ref(false)
 useAppAccentVariables(() => layout.app?.theme)
 

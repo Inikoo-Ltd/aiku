@@ -44,10 +44,7 @@ class StartStaffCall
             return JoinStaffCall::run(StaffCall::where('staff_conversation_id', $conversation->id)->whereNull('ended_at')->firstOrFail(), $user);
         }
 
-        $joined = JoinStaffCall::run($call, $user);
-        NotifyVerbaCall::queue($call);
-
-        return $joined;
+        return JoinStaffCall::run($call, $user);
     }
 
     public function authorize(ActionRequest $request): bool

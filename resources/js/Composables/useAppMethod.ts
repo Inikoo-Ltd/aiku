@@ -12,13 +12,13 @@ import { announcedUser, useLiveUsers } from '@/Stores/active-users'
 import { useChatAgentPresence } from '@/Composables/useChatAgentPresence'
 import { clearCachedChats } from '@/Composables/useStaffChatCache'
 import { clearAllDrafts } from '@/Components/Messaging/deskDrafts'
+import { releasePushDevice } from '@/Composables/useWebPushDevice'
 import { ctrans } from '@/Composables/useTrans'
-import { releaseThisDevice } from '@/Composables/useWebPushDevice'
 
 export const useLogoutAuth = (dataUser, options) => {
     clearCachedChats()
     clearAllDrafts()
-    releaseThisDevice().catch(() => undefined).finally(() => router.post(route('grp.logout'), {}, options))
+    router.post(route('grp.logout'), { push_endpoint: releasePushDevice() }, options)
 
     const dataActiveUser = {
         ...announcedUser(dataUser),

@@ -481,6 +481,14 @@ class GetGroupNavigation
                         'route'   => ['name' => 'grp.ai.dashboard', 'parameters' => []],
                     ],
                     [
+                        'label'   => __('Spending'),
+                        'tooltip' => __('AI spend by model and by feature'),
+                        'icon'    => ['fal', 'fa-coins'],
+                        'root'    => 'grp.ai.spending',
+                        'roots'   => ['grp.ai.features.'],
+                        'route'   => ['name' => 'grp.ai.spending', 'parameters' => []],
+                    ],
+                    [
                         'label'   => __('Claude accounts'),
                         'tooltip' => __('The Claude subscriptions, the jobs they run and what each run used'),
                         'icon'    => ['fab', 'fa-anthropic'],

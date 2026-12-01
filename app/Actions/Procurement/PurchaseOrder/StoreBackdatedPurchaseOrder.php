@@ -24,6 +24,10 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Lorisleiva\Actions\Concerns\AsAction;
 
+/**
+ * Creates a submitted purchase order with the date it was really submitted. Supplier prices may have changed since
+ * then: with --order-costs each line takes the unit cost given for it, and the supplier product keeps its own.
+ */
 class StoreBackdatedPurchaseOrder
 {
     use AsAction;
@@ -34,7 +38,8 @@ class StoreBackdatedPurchaseOrder
         {supplier : Code of the supplier}
         {reference : Reference of the new purchase order}
         {--submitted-at= : Date the order was really submitted, YYYY-MM-DD}
-        {--line=* : Product, units and expected unit cost in the supplier currency, as CODE:UNITS:UNIT_COST}
+        {--line=* : Product, units and unit cost in the supplier currency, as CODE:UNITS:UNIT_COST}
+        {--order-costs : Use the unit costs of --line on this order only, also when aiku has another cost now}
         {--reason= : Why the order is backdated, kept in its history}
         {--buyer= : Username of the buyer, none when empty}
         {--fix : Create the purchase order, otherwise dry run}';
@@ -63,7 +68,11 @@ class StoreBackdatedPurchaseOrder
                 $transaction = $storeTransaction->addOrgSupplierProduct(
                     $purchaseOrder,
                     $line['org_supplier_product'],
-                    ['quantity_ordered' => $line['units']]
+                    [
+                        'quantity_ordered' => $line['units'],
+                        'unit_cost'        => $line['unit_cost'],
+                        'net_amount'       => round($line['units'] * $line['unit_cost'], 2),
+                    ]
                 );
                 $this->ensureTransactionCost($transaction, $purchaseOrder, $line);
             });
@@ -152,7 +161,7 @@ class StoreBackdatedPurchaseOrder
             $buyer       = $this->resolveBuyer($command->option('buyer'));
             $orgSupplier = $this->resolveOrgSupplier($command->argument('organisation'), $command->argument('supplier'));
             $this->ensureReferenceIsFree($orgSupplier, $reference);
-            $lines = $this->resolveLines($orgSupplier, $command->option('line'));
+            $lines = $this->resolveLines($orgSupplier, $command->option('line'), (bool) $command->option('order-costs'));
 
             $this->showPreview($command, $orgSupplier, $reference, $submittedAt, $lines);
 

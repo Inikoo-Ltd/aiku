@@ -15,7 +15,6 @@ use App\Actions\Chat\Staff\Call\IssueStaffCallToken;
 use App\Actions\Chat\Staff\Call\JoinStaffCall;
 use App\Actions\Chat\Staff\Call\RemoveFromLiveKitRoom;
 use App\Actions\Chat\Staff\Call\ReceiveLiveKitWebhook;
-use App\Actions\Chat\Staff\Call\NotifyVerbaCall;
 use App\Actions\Chat\Staff\Call\StartStaffCall;
 use App\Actions\Chat\Staff\StoreStaffConversation;
 use App\Events\StaffCallUpdated;
@@ -28,7 +27,6 @@ use Firebase\JWT\Key;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Http;
-use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia;
 
@@ -1103,29 +1101,4 @@ test('the calls page lists a person\'s calls, shows a call they never picked up 
         ->and($rowFor($this->callee, ['calls_filter' => ['missed' => 1]]))->not->toBeNull()
         ->and($rowFor($this->user, ['calls_filter' => ['missed' => 1]]))->toBeNull()
         ->and($rowFor($this->outsider))->toBeNull();
-});
-
-test('a call rings the other person\'s devices for as long as it rings, then says it was missed', function () {
-    Config::set('services.webpush', ['public_key' => 'public', 'private_key' => 'private', 'subject' => 'mailto:a@example.com']);
-    Queue::fake();
-    $this->callee->pushSubscriptions()->create(['endpoint' => 'https://push.example.com/'.uniqid(), 'public_key' => 'p', 'auth_token' => 'a']);
-    $this->user->pushSubscriptions()->create(['endpoint' => 'https://push.example.com/'.uniqid(), 'public_key' => 'p', 'auth_token' => 'a']);
-
-    $call = StartStaffCall::run($this->dm, $this->user, StaffCall::KIND_VIDEO)['call'];
-    NotifyVerbaCall::assertPushed(1);
-    $ringing = NotifyVerbaCall::make()->payload($call->fresh());
-
-    expect(NotifyVerbaCall::make()->recipients($call->fresh())->pluck('id')->all())->toBe([$this->callee->id])
-        ->and($ringing['kind'])->toBe('call')
-        ->and($ringing['url'])->toBe(route('grp.chat.staff.show', $this->dm->ulid))
-        ->and(json_encode($ringing))->not->toContain($call->room);
-
-    $this->callee->update(['settings' => ['focus_until' => now()->addHour()->toIso8601String()]]);
-    expect(NotifyVerbaCall::make()->recipients($call->fresh()))->toBeEmpty();
-    $this->callee->update(['settings' => ['notifications' => ['verba_call' => []]]]);
-    expect(NotifyVerbaCall::make()->recipients($call->fresh()))->toBeEmpty();
-
-    EndStaffCall::run($call);
-    NotifyVerbaCall::assertPushed(2);
-    expect(NotifyVerbaCall::make()->payload($call->fresh()))->toMatchArray(['kind' => 'missed_call', 'tag' => 'staff-call-'.$call->ulid]);
 });
