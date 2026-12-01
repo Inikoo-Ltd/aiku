@@ -12,6 +12,7 @@ use App\Actions\Dropshipping\CustomerClient\StoreCustomerClient;
 use App\Actions\Dropshipping\CustomerClient\UpdateCustomerClient;
 use App\Actions\Fulfilment\PalletReturn\StorePalletReturn;
 use App\Actions\Fulfilment\PalletReturn\SubmitPalletReturn;
+use App\Actions\Fulfilment\PalletReturn\UpdatePalletReturn;
 use App\Actions\Fulfilment\StoredItem\AllocateStoredItemToReturn;
 use App\Actions\OrgAction;
 use App\Actions\Retina\Dropshipping\Client\Traits\WithGeneratedShopifyAddress;
@@ -23,6 +24,7 @@ use App\Models\Fulfilment\PalletReturn;
 use App\Models\Fulfilment\StoredItem;
 use App\Models\Helpers\Address;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Lorisleiva\Actions\Concerns\AsAction;
 use Lorisleiva\Actions\Concerns\WithAttributes;
@@ -77,10 +79,15 @@ class StoreFulfilmentOrderFromShopify extends OrgAction
                 'shopify_user_id'           => $shopifyUser->id
             ]);
 
+            $unclearLines = [];
             foreach ($shopifyProducts as $shopifyProduct) {
-                /** @var Portfolio $portfolio */
-                $portfolio = $shopifyUser->customerSalesChannel->portfolios()
-                    ->where('platform_product_id', $shopifyProduct['product_id'])->first();
+                $portfolios = $shopifyUser->customerSalesChannel->portfolios()
+                    ->where('platform_product_id', $shopifyProduct['product_id'])->get();
+                $portfolio  = $this->portfolioOfVariant($portfolios, Arr::get($shopifyProduct, 'product_variant_id'));
+
+                if (!$portfolio && $portfolios->isNotEmpty()) {
+                    $unclearLines[] = trim(Arr::get($shopifyProduct, 'sku').' x '.$shopifyProduct['quantity']);
+                }
 
                 if ($portfolio) {
                     /** @var StoredItem $storedItem */
@@ -94,6 +101,14 @@ class StoreFulfilmentOrderFromShopify extends OrgAction
                 }
             }
 
+            if ($unclearLines) {
+                UpdatePalletReturn::make()->action($palletReturn->refresh(), [
+                    'internal_notes' => 'Shopify order not submitted, the size ordered is not linked to one SKU: '.implode('; ', $unclearLines),
+                ]);
+
+                return;
+            }
+
             try {
                 SubmitPalletReturn::run($palletReturn, []);
             } catch (PalletReturnStockShortException) {
@@ -101,6 +116,20 @@ class StoreFulfilmentOrderFromShopify extends OrgAction
 
             $palletReturn->refresh();
         }
+    }
+
+    /**
+     * @param Collection<int, Portfolio> $portfolios
+     */
+    private function portfolioOfVariant(Collection $portfolios, ?string $variantId): ?Portfolio
+    {
+        $matches = $variantId ? $portfolios->where('platform_product_variant_id', $variantId) : $portfolios;
+
+        if ($matches->isEmpty() && $portfolios->count() === 1) {
+            $matches = $portfolios->whereNull('platform_product_variant_id');
+        }
+
+        return $matches->count() === 1 ? $matches->first() : null;
     }
 
     /**

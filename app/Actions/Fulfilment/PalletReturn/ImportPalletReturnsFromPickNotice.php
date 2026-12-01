@@ -163,7 +163,7 @@ class ImportPalletReturnsFromPickNotice
 
         $blocks = [];
         foreach ($lines as $line) {
-            if (preg_match('/^Pick Notice\s*-\s*#\s*(\S+)$/i', $line, $match)) {
+            if (preg_match('/^Pick Notice\s*-\s*#?\s*(\S+)$/i', $line, $match)) {
                 $blocks[] = ['order' => $match[1], 'lines' => []];
             } elseif ($blocks !== []) {
                 $blocks[array_key_last($blocks)]['lines'][] = $line;
@@ -171,7 +171,7 @@ class ImportPalletReturnsFromPickNotice
         }
 
         if ($blocks === []) {
-            return null;
+            return preg_grep('/^No orders currently require picking\.?$/i', $lines) && ! preg_grep('/^\d+ orders? to pick$/i', $lines) ? [] : null;
         }
 
         $orders = [];
