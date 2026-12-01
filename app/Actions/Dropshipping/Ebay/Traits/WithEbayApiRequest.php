@@ -672,21 +672,21 @@ trait WithEbayApiRequest
                     'carrier_code' => 'DHL',
                     'carrier_name' => 'DHL',
                 ],
-                'DE_DHLPaketTracked'       => [
-                    'service_code' => 'DE_DHLPaketTracked',
-                    'service_name' => 'DHL Paket mit Sendungsverfolgung',
-                    'carrier_code' => 'DHL',
-                    'carrier_name' => 'DHL',
-                ],
-                'DE_DHLPaketInsured'       => [
-                    'service_code' => 'DE_DHLPaketInsured',
-                    'service_name' => 'DHL Paket versichert',
-                    'carrier_code' => 'DHL',
-                    'carrier_name' => 'DHL',
-                ],
                 'DE_DHLPackchen'           => [
                     'service_code' => 'DE_DHLPackchen',
                     'service_name' => 'DHL Päckchen',
+                    'carrier_code' => 'DHL',
+                    'carrier_name' => 'DHL',
+                ],
+                'DE_deutschePostWarenpost' => [
+                    'service_code' => 'DE_deutschePostWarenpost',
+                    'service_name' => 'DHL Kleinpaket',
+                    'carrier_code' => 'DHL',
+                    'carrier_name' => 'DHL',
+                ],
+                'DE_DHLExpress'            => [
+                    'service_code' => 'DE_DHLExpress',
+                    'service_name' => 'DHL Express',
                     'carrier_code' => 'DHL',
                     'carrier_name' => 'DHL',
                 ],
@@ -702,21 +702,9 @@ trait WithEbayApiRequest
                     'carrier_code' => 'HERMES',
                     'carrier_name' => 'Hermes',
                 ],
-                'DE_HermesPaketVersichert' => [
-                    'service_code' => 'DE_HermesPaketVersichert',
-                    'service_name' => 'Hermes Paket versichert',
-                    'carrier_code' => 'HERMES',
-                    'carrier_name' => 'Hermes',
-                ],
-                'DE_HermesSperrgut'        => [
-                    'service_code' => 'DE_HermesSperrgut',
-                    'service_name' => 'Hermes Sperrgut',
-                    'carrier_code' => 'HERMES',
-                    'carrier_name' => 'Hermes',
-                ],
-                'DE_DPD'                   => [
-                    'service_code' => 'DE_DPD',
-                    'service_name' => 'DPD',
+                'DE_DPDClassic'            => [
+                    'service_code' => 'DE_DPDClassic',
+                    'service_name' => 'DPD Classic',
                     'carrier_code' => 'DPD',
                     'carrier_name' => 'DPD',
                 ],
@@ -726,35 +714,29 @@ trait WithEbayApiRequest
                     'carrier_code' => 'DPD',
                     'carrier_name' => 'DPD',
                 ],
-                'DE_GLS'                   => [
-                    'service_code' => 'DE_GLS',
-                    'service_name' => 'GLS',
+                'DE_GLSPaket'              => [
+                    'service_code' => 'DE_GLSPaket',
+                    'service_name' => 'GLS Paket',
                     'carrier_code' => 'GLS',
                     'carrier_name' => 'GLS',
                 ],
-                'DE_GLSExpress'            => [
-                    'service_code' => 'DE_GLSExpress',
+                'DE_glsExpress'            => [
+                    'service_code' => 'DE_glsExpress',
                     'service_name' => 'GLS Express',
                     'carrier_code' => 'GLS',
                     'carrier_name' => 'GLS',
                 ],
-                'DE_UPS'                   => [
-                    'service_code' => 'DE_UPS',
-                    'service_name' => 'UPS',
+                'DE_UPSStandard'           => [
+                    'service_code' => 'DE_UPSStandard',
+                    'service_name' => 'UPS Standard',
                     'carrier_code' => 'UPS',
                     'carrier_name' => 'UPS',
                 ],
-                'DE_FedEx'                 => [
-                    'service_code' => 'DE_FedEx',
-                    'service_name' => 'FedEx',
-                    'carrier_code' => 'FEDEX',
-                    'carrier_name' => 'FedEx',
-                ],
-                'DE_DeutschePost'          => [
-                    'service_code' => 'DE_DeutschePost',
-                    'service_name' => 'Deutsche Post',
-                    'carrier_code' => 'DEUTSCHEPOST',
-                    'carrier_name' => 'Deutsche Post',
+                'DE_UPSExpress'            => [
+                    'service_code' => 'DE_UPSExpress',
+                    'service_name' => 'UPS Express',
+                    'carrier_code' => 'UPS',
+                    'carrier_name' => 'UPS',
                 ],
                 'DE_DeutschePostBrief'     => [
                     'service_code' => 'DE_DeutschePostBrief',
@@ -762,9 +744,9 @@ trait WithEbayApiRequest
                     'carrier_code' => 'DEUTSCHEPOST',
                     'carrier_name' => 'Deutsche Post',
                 ],
-                'DE_Abholung'              => [
-                    'service_code' => 'DE_Abholung',
-                    'service_name' => 'Abholung (Collection)',
+                'DE_Pickup'                => [
+                    'service_code' => 'DE_Pickup',
+                    'service_name' => 'Selbstabholung (Collection)',
                     'carrier_code' => 'OTHER',
                     'carrier_name' => 'Sonstige (Other)',
                 ],

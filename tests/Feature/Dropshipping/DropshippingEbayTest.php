@@ -704,6 +704,7 @@ test('the eBay carrier code comes from the carrier the parcel travels with, not 
     'Royal Mail through ITD' => ['ITD (api)', 'Royal Mail', 'RoyalMail'],
     'APC overnight'          => ['APC (API)', 'APC overnight', 'APC'],
     'GLS'                    => ['GLS General Logistics Systems Slovakia s.r.o.', 'GLS', 'GLS'],
+    'FedEx'                  => ['FedEx (API)', 'FedEx', 'FEDEX'],
     'carrier eBay has no code for' => ['Paketa', 'Packeta', 'Packeta'],
 ]);
 
@@ -2354,6 +2355,17 @@ test('updating the postage policy pushes the chosen service and marks free posta
     $ebayUser->refresh();
     expect(Arr::get($ebayUser->settings, 'shipping.service_code'))->toBe('UK_RoyalMailNextDay')
         ->and(Arr::get($ebayUser->data, 'fulfillment_policy.fulfillmentPolicyId'))->toBe('fp-1');
+});
+
+test('eBay Germany offers GLS with the service code eBay accepts', function () {
+    $ebayUser              = ebayChannel($this);
+    $ebayUser->marketplace = 'EBAY_DE';
+
+    $services = $ebayUser->getServicesWithCarrierInfo();
+
+    expect($services)->toHaveKeys(['DE_GLSPaket', 'DE_glsExpress', 'DE_DPDClassic', 'DE_Sonstige'])
+        ->and($services)->not->toHaveKeys(['DE_GLS', 'DE_GLSExpress', 'DE_DPD', 'DE_Abholung'])
+        ->and($services['DE_GLSPaket']['carrier_code'])->toBe('GLS');
 });
 
 test('saving postage and return settings from the channel page updates both eBay policies and rechecks the channel', function () {
