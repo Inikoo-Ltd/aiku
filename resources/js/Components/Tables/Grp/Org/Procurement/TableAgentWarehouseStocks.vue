@@ -101,7 +101,9 @@ function onPacked() {
 	selectedRows.value = {}
 }
 
-const isLinkableToPurchaseOrder = (stock: any) => !!props.canPack && stock.purchase_order_warning?.kind === "guessed"
+const isGuessedPurchaseOrder = (stock: any) => stock.purchase_order_warning?.kind === "guessed"
+const isWithoutPurchaseOrder = (stock: any) => stock.is_unlinked_import && !stock.purchase_order_reference
+const isLinkableToPurchaseOrder = (stock: any) => !!props.canPack && (isGuessedPurchaseOrder(stock) || isWithoutPurchaseOrder(stock))
 const linkDialogStock = ref<any | null>(null)
 const isLinkDialogVisible = ref(false)
 
@@ -214,7 +216,7 @@ function unpack(stock: any) {
 			</template>
 			<template #cell(purchase_order_reference)="{ item: stock }">
 				<div class="space-y-1">
-					<div v-if="stock.purchase_order_warning?.kind === 'guessed'" class="max-w-xs space-y-1">
+					<div v-if="isGuessedPurchaseOrder(stock)" class="max-w-xs space-y-1">
 						<p class="text-xs italic text-gray-500">
 							{{ ctrans("No purchase order linked: this line was imported from the stock spreadsheet, which names \":order\", not found in aiku.", { order: stock.purchase_order_warning.sheet_order }) }}
 						</p>
@@ -227,28 +229,29 @@ function unpack(stock: any) {
 							<p class="text-amber-700">{{ ctrans("The newest order with this product, picked automatically. Check it is the right one before relying on it.") }}</p>
 						</div>
 					</div>
-					<span v-else class="inline-flex items-center gap-1 whitespace-nowrap">
+					<span v-else-if="stock.purchase_order_reference" class="inline-flex items-center gap-1 whitespace-nowrap">
 						<Link v-if="stock.purchase_order_slug" :href="purchaseOrderRoute(stock.purchase_order_slug)" class="secondaryLink whitespace-nowrap">{{ stock.purchase_order_reference }}</Link>
 						<span v-if="stock.purchase_order_warning" v-tooltip="stock.purchase_order_warning.tooltip" class="inline-flex cursor-help items-center gap-1 rounded border border-amber-300 bg-amber-50 px-1.5 text-xs text-amber-700">
 							<FontAwesomeIcon :icon="faExclamationTriangle" class="text-amber-500" fixed-width aria-hidden="true" />
 							{{ stock.purchase_order_warning.label }}
 						</span>
 					</span>
-					<div v-if="isLinkableToPurchaseOrder(stock)" class="relative w-full !mt-2">
+					<div v-if="isLinkableToPurchaseOrder(stock)" class="relative w-full" :class="{ '!mt-2': isGuessedPurchaseOrder(stock) }">
 						<Button
-							:label="ctrans('Link to correct PO')"
+							:label="isGuessedPurchaseOrder(stock) ? ctrans('Link to correct PO') : ctrans('Link to PO')"
 							:tooltip="ctrans('Click to choose the purchase order these units belong to')"
 							type="dashed"
 							full
 							key="2"
 							size="xs"
+							class="whitespace-nowrap"
 							@click="openLinkDialog(stock)"
 						>
 							<template #icon>
 								<FontAwesomeIcon :icon="faLink" class="text-[var(--app-accent)]" fixed-width aria-hidden="true" />
 							</template>
 						</Button>
-						<PingIcon class="!absolute right-0 top-0 text-[7px] text-amber-500" aria-hidden="true" />
+						<PingIcon v-if="isGuessedPurchaseOrder(stock)" class="!absolute right-0 top-0 text-[7px] text-amber-500" aria-hidden="true" />
 					</div>
 				</div>
 			</template>
