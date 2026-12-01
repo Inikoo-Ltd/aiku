@@ -44,15 +44,15 @@ class GetDispatchBacklogHistory
     }
 
     /**
-     * @return array{forecast: array<string, list<array{date: string, backlog: int, low: int, high: int, created: int}>>, interval: string, timezone: string, channels: array<int, array{value: string, label: string}>, daily: array<int, array{date: string, channels: array<string, array{backlog: int, created: int, dispatched: int, cancelled: int}>}>}
+     * @return array{forecast: array<string, list<array{date: string, backlog: int, low: int, high: int, created: int, dispatched: int}>>, interval: string, timezone: string, channels: array<int, array{value: string, label: string}>, daily: array<int, array{date: string, channels: array<string, array{backlog: int, created: int, dispatched: int, cancelled: int}>}>}
      */
-    public function handle(Warehouse $warehouse, string $interval): array
+    public function handle(Warehouse $warehouse, string $interval, ?string $timezone = null): array
     {
         if (!array_key_exists($interval, self::intervalOptions())) {
             $interval = self::DEFAULT_INTERVAL;
         }
 
-        $timezone    = $warehouse->organisation->timezone?->name ?? 'UTC';
+        $timezone    ??= $warehouse->organisation->timezone?->name ?? 'UTC';
         $zone        = DB::getPdo()->quote($timezone);
         [$from, $to] = $interval === '18m'
             ? [now($timezone)->subMonths(18)->startOfDay()->utc(), now($timezone)->endOfDay()->utc()]
@@ -121,17 +121,17 @@ class GetDispatchBacklogHistory
 
         return [
             'forecast' => count($daily) > 1 && end($daily)['date'] === $today
-                ? ForecastDispatchBacklog::run($warehouse, array_map(fn (array $day) => $day['backlog'], $daily[count($daily) - 2]['channels']))
+                ? ForecastDispatchBacklog::run($warehouse, array_map(fn (array $day) => $day['backlog'], $daily[count($daily) - 2]['channels']), $timezone)
                 : [],
             'interval' => $interval,
             'timezone' => $timezone,
             'options'  => self::intervalOptions(),
-            'channels' => $channels->map(fn (string $channelKey) => ['value' => $channelKey, 'label' => $this->channelLabel($channelKey)])->all(),
+            'channels' => $channels->map(fn (string $channelKey) => ['value' => $channelKey, 'label' => self::channelLabel($channelKey)])->all(),
             'daily'    => $daily,
         ];
     }
 
-    private function channelLabel(string $channel): string
+    public static function channelLabel(string $channel): string
     {
         return match ($channel) {
             ShopTypeEnum::B2B->value          => __('Wholesale, partners & marketplaces'),

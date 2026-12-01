@@ -138,6 +138,16 @@ class GetGroupNavigation
 
         if ($user->hasPermissionTo('group-overview')) {
             $groupNavigation['overview'] = $this->getOverviewNavs();
+
+            $groupNavigation['dispatching'] = [
+                'label'   => __('Dispatching'),
+                'icon'    => ['fal', 'fa-conveyor-belt-alt'],
+                'root'    => 'grp.dispatching.',
+                'route'   => [
+                    'name' => 'grp.dispatching.show'
+                ],
+                'topMenu' => [],
+            ];
         }
 
 

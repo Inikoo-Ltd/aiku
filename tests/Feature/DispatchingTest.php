@@ -10297,12 +10297,13 @@ test('backlog per day counts a new delivery note until it is dispatched', functi
 });
 
 test('backlog forecast follows last year scaled by the last four weeks, with a band from its past misses', function () {
-    $forecast = \App\Actions\UI\Dispatch\ForecastDispatchBacklog::make();
-    $days     = 497;
-    $created  = array_map(fn (int $day) => $day % 7 < 5 ? 100 : 0, range(0, $days - 1));
-    $closed   = $created;
+    $forecast   = \App\Actions\UI\Dispatch\ForecastDispatchBacklog::make();
+    $days       = 497;
+    $created    = array_map(fn (int $day) => $day % 7 < 5 ? 100 : 0, range(0, $days - 1));
+    $dispatched = $created;
+    $cancelled  = array_fill(0, $days, 0);
 
-    expect($forecast->projection($created, $closed, 500))->toHaveCount(28)
+    expect($forecast->projection($created, $dispatched, $cancelled, 500))->toHaveCount(28)
         ->each->toMatchArray(['backlog' => 500, 'low' => 500, 'high' => 500]);
 
     $doubled = $created;
@@ -10311,14 +10312,117 @@ test('backlog forecast follows last year scaled by the last four weeks, with a b
         $doubled[$day] *= 2;
     }
     $workingDaysAhead = count(array_filter($lastYearAhead, fn (int $day) => $created[$day] > 0));
-    $grown            = $forecast->projection($doubled, $closed, 500);
+    $grown            = $forecast->projection($doubled, $dispatched, $cancelled, 500);
     expect($grown[27]['backlog'])->toBe(500 + 100 * $workingDaysAhead)
         ->and($grown[27]['low'])->toBeLessThanOrEqual($grown[27]['backlog'])
         ->and($grown[27]['high'])->toBeGreaterThanOrEqual($grown[27]['backlog'])
-        ->and(array_column($grown, 'created'))->toBe(array_map(fn (int $day) => $doubled[$day], $lastYearAhead));
+        ->and(array_column($grown, 'created'))->toBe(array_map(fn (int $day) => $doubled[$day], $lastYearAhead))
+        ->and(array_column($grown, 'dispatched'))->toBe(array_map(fn (int $day) => $dispatched[$day], $lastYearAhead));
 
-    expect($forecast->projection(array_slice($created, 0, 300), array_slice($closed, 0, 300), 500))->toBe([])
-        ->and($forecast->projection($created, array_map(fn (int $count) => $count * 3, $closed), 50)[27]['backlog'])->toBe(0);
+    $emptied = $forecast->projection($created, array_map(fn (int $count) => $count * 3, $dispatched), $cancelled, 50);
+    expect($forecast->projection(array_slice($created, 0, 300), array_slice($dispatched, 0, 300), array_slice($cancelled, 0, 300), 500))->toBe([])
+        ->and($emptied[27]['backlog'])->toBe(0)
+        ->and(array_sum(array_column($emptied, 'dispatched')))->toBe(50 + array_sum(array_column($emptied, 'created')));
+});
+
+test('backlog forecast never dispatches more than the record day, works new Saturdays and keeps to the holidays', function () {
+    $forecast   = \App\Actions\UI\Dispatch\ForecastDispatchBacklog::make();
+    $days       = 497;
+    $created    = array_map(fn (int $day) => $day % 7 < 5 ? 100 : 0, range(0, $days - 1));
+    $cancelled  = array_fill(0, $days, 0);
+    $dispatched = array_map(fn (int $day) => $day % 7 < 5 ? ($day >= $days - 28 ? 100 : 50) : 0, range(0, $days - 1));
+
+    $catchUpDay                           = 2;
+    $dispatched[$days - 364 + $catchUpDay] = 90;
+    $capped                               = array_column($forecast->projection($created, $dispatched, $cancelled, 5000), 'dispatched');
+    expect(max($capped))->toBe(100)
+        ->and($capped[$catchUpDay])->toBe(100);
+
+    $roomy                          = $dispatched;
+    $roomy[$days - 100]             = 150;
+    $carried                        = array_column($forecast->projection($created, $roomy, $cancelled, 5000), 'dispatched');
+    expect($carried[$catchUpDay])->toBe(150)
+        ->and($carried[$catchUpDay + 1] + $carried[$catchUpDay + 2] + $carried[$catchUpDay + 3] + $carried[$catchUpDay + 4])->toBeGreaterThan(200);
+
+    $saturdays = array_values(array_filter(range($days - 14, $days - 1), fn (int $day) => $day % 7 === 5));
+    foreach ($saturdays as $saturday) {
+        $dispatched[$saturday] = 40;
+    }
+    $saturdayAhead = $saturdays[1] + 7 - $days;
+    $withSaturdays = array_column($forecast->projection($created, $dispatched, $cancelled, 5000), 'dispatched');
+    expect($withSaturdays[$saturdayAhead])->toBe(40)
+        ->and($withSaturdays[$saturdayAhead + 1])->toBe(0);
+
+    $oneSaturdayMissed                = $dispatched;
+    $oneSaturdayMissed[$saturdays[1]] = 0;
+    $workedLastYear                   = array_map(fn (int $count, int $day) => $day % 7 === 5 && $day < 250 ? 40 : $count, $dispatched, array_keys($dispatched));
+    $stoppedThisYear                  = $workedLastYear;
+    foreach ($saturdays as $saturday) {
+        $stoppedThisYear[$saturday] = 0;
+    }
+    $stopped = array_column($forecast->projection($created, $stoppedThisYear, $cancelled, 5000), 'dispatched');
+    expect(array_column($forecast->projection($created, $oneSaturdayMissed, $cancelled, 5000), 'dispatched')[$saturdayAhead])->toBe(0)
+        ->and(array_column($forecast->projection($created, $workedLastYear, $cancelled, 5000), 'dispatched')[$saturdayAhead])->toBeGreaterThan(0)
+        ->and($stopped[$saturdayAhead])->toBe(0)
+        ->and(array_sum($stopped))->toBeGreaterThan(0);
+
+    $christmasAndNewYear = $created;
+    $fridays             = array_values(array_filter(range($days - 14, $days - 1), fn (int $day) => $day % 7 === 4));
+    foreach ($fridays as $friday) {
+        $christmasAndNewYear[$friday] = 0;
+    }
+    expect(array_column($forecast->projection($created, $christmasAndNewYear, $cancelled, 5000), 'dispatched')[$fridays[1] + 7 - $days])->toBeGreaterThan(0);
+
+    $dispatched[$days - 364 + 14] = $dispatched[$days - 364 + 15] = 0;
+    $closedLikeLastYear          = array_column($forecast->projection($created, $dispatched, $cancelled, 5000), 'dispatched');
+    $oneDayHoliday               = array_column($forecast->projection($created, $dispatched, $cancelled, 5000, [[$days + 21, $days + 21]]), 'dispatched');
+    $ownClosure                  = array_column($forecast->projection($created, $dispatched, $cancelled, 5000, [[$days + 21, $days + 24]]), 'dispatched');
+    expect($closedLikeLastYear[14])->toBe(0)
+        ->and($oneDayHoliday[14])->toBe(0)
+        ->and($oneDayHoliday[21])->toBe(0)
+        ->and($ownClosure[14])->toBe(100)
+        ->and(array_sum(array_slice($ownClosure, 21, 4)))->toBe(0);
+});
+
+test('group dispatching counts each warehouse and needs the group overview permission', function () {
+    $channel = \App\Models\Catalogue\Shop::whereKey($this->order->shop_id)->selectRaw(\App\Actions\UI\Dispatch\GetDispatchBacklogHistory::channelSql().' as channel')->value('channel');
+    $stages  = fn () => collect(\App\Actions\UI\Dispatch\GetGroupDispatchBacklog::make()->stages($this->group))->firstWhere('channel', $channel)['stages'];
+    $slug   = $this->warehouse->slug;
+    StoreDeliveryNote::make()->action($this->order, [
+        'reference'        => 'GRP'.Str::random(6),
+        'state'            => DeliveryNoteStateEnum::UNASSIGNED,
+        'date'             => date('Y-m-d'),
+        'delivery_address' => new Address(Address::factory()->definition()),
+        'warehouse_id'     => $this->warehouse->id,
+    ]);
+    $before = $stages();
+
+    StoreDeliveryNote::make()->action($this->order, [
+        'reference'        => 'GRP'.Str::random(6),
+        'state'            => DeliveryNoteStateEnum::UNASSIGNED,
+        'date'             => date('Y-m-d'),
+        'delivery_address' => new Address(Address::factory()->definition()),
+        'warehouse_id'     => $this->warehouse->id,
+    ]);
+
+    $after   = $stages();
+    $history = \App\Actions\UI\Dispatch\GetGroupDispatchBacklog::run($this->group, '1m')[$channel];
+    expect($after['data'][$slug]['todo']['value'])->toBe($before['data'][$slug]['todo']['value'] + 1)
+        ->and($after['data'][$slug]['created_today']['value'])->toBe($before['data'][$slug]['created_today']['value'] + 1)
+        ->and($after['row_totals'][$slug]['value'])->toBe($before['row_totals'][$slug]['value'] + 1)
+        ->and($after['grand_total']['value'])->toBe(array_sum(array_column($after['row_totals'], 'value')))
+        ->and(end($history['daily'])['channels'][$slug]['backlog'])->toBe($after['row_totals'][$slug]['value'])
+        ->and(array_column($history['channels'], 'value'))->toBe(array_column($after['dimension']['items'], 'key'));
+
+    get(route('grp.dispatching.show'))->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page->component('Dispatching/GroupDispatchHub')->has('tables.0.stages.data')->etc());
+
+    $user = $this->adminGuest->getUser();
+    setPermissionsTeamId($user->group_id);
+    $originalRoles = $user->getRoleNames()->all();
+    actingAsUserWithRoles($user, [RolesEnum::getRoleName('dispatch-clerk', $this->warehouse)]);
+    get(route('grp.dispatching.show'))->assertForbidden();
+    actingAsUserWithRoles($user, $originalRoles);
 });
 
 test('return all puts every item still to do back into its default location (HELP-4957)', function () {
