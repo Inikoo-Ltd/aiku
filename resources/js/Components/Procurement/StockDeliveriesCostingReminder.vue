@@ -53,6 +53,14 @@ const notMyTask = () => {
 
 const acknowledge = () => {
 	if (!reminder.value) return
+	const minLength = reminder.value.reason_min_length
+	const missingReasons = Object.fromEntries(lateDeliveries.value
+		.filter(delivery => (reasons.value[delivery.id] ?? "").trim().length < minLength)
+		.map(delivery => [`reasons.${delivery.id}`, ctrans("Say why :reference is still not costed, in at least :min characters", { reference: delivery.reference, min: String(minLength) })]))
+	if (Object.keys(missingReasons).length) {
+		errors.value = missingReasons
+		return
+	}
 	router.post(route(reminder.value.acknowledge_route.name, reminder.value.acknowledge_route.parameters), {
 		reasons: reasons.value,
 		remind_on: Object.fromEntries(Object.entries(remindOn.value).filter(([, date]) => date).map(([id, date]) => [id, isoDate(date as Date)])),
@@ -61,7 +69,7 @@ const acknowledge = () => {
 		preserveState: true,
 		onStart: () => { sending.value = true; errors.value = {} },
 		onFinish: () => { sending.value = false },
-		onSuccess: () => { reasons.value = {}; remindOn.value = {} },
+		onSuccess: () => { if (!reminder.value) { reasons.value = {}; remindOn.value = {} } },
 		onError: (formErrors: Record<string, string>) => { errors.value = formErrors },
 	})
 }
