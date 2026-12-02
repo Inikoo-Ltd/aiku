@@ -122,7 +122,7 @@ const readConsentCookie = (): string | null => {
    (INI-627), and still counts a returning visitor once in each monthly report. */
 const SHOWN_STORAGE_KEY = "iris_cookie_banner_shown"
 
-export const recordConsentStat = (body: { event: "shown" } | ({ event: "choice" } & ConsentChoice)) => {
+export const recordConsentStat = (body: { event: "shown" } | ({ event: "choice" | "change" } & ConsentChoice)) => {
     const token = decodeURIComponent(document.cookie.match(/XSRF-TOKEN=([^;]+)/)?.[1] ?? "")
 
     fetch("/analytics/cookie-consent", {
@@ -169,10 +169,13 @@ export const useCookieConsent = () => {
         }
     }
 
-    /* A choice made on the banner; the first one is counted, later changes from Cookie settings are not. */
+    /* A choice made on the banner: the first one counts as "choice", a later different one from
+       Cookie settings as "change" (INI-627). Saving the same choice again is not counted. */
     const save = (choice: ConsentChoice) => {
         if (!consent.value) {
             recordConsentStat({ event: "choice", ...choice })
+        } else if (serializeConsent(choice) !== serializeConsent(consent.value)) {
+            recordConsentStat({ event: "change", ...choice })
         }
         store(choice)
     }

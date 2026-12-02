@@ -74,7 +74,7 @@ const fakeBrowser = (cookies: Record<string, string> = {}, { webdriver = false }
     return { sent, storage }
 }
 
-test("the banner is counted as shown once per browser a month, and only the first choice is counted", () => {
+test("the banner is counted as shown once per browser a month, the first choice as choice and a later different one as change", () => {
     const { sent } = fakeBrowser()
     const { load, acceptAll, save } = useCookieConsent()
 
@@ -83,8 +83,12 @@ test("the banner is counted as shown once per browser a month, and only the firs
     assert.deepEqual(sent, [{ url: "/analytics/cookie-consent", event: "shown" }])
 
     acceptAll()
+    acceptAll()
     save({ analytics: true, marketing: false, preferences: false })
-    assert.deepEqual(sent.slice(1), [{ url: "/analytics/cookie-consent", event: "choice", analytics: true, marketing: true, preferences: true }])
+    assert.deepEqual(sent.slice(1), [
+        { url: "/analytics/cookie-consent", event: "choice", analytics: true, marketing: true, preferences: true },
+        { url: "/analytics/cookie-consent", event: "change", analytics: true, marketing: false, preferences: false },
+    ])
 })
 
 test("a visitor who still has not chosen is counted again in a new month (INI-627)", () => {

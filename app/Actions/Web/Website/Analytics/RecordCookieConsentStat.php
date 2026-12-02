@@ -20,7 +20,8 @@ use Lorisleiva\Actions\Concerns\AsAction;
  * rates marketing reports every month (INI-572). Only counters are kept, nothing about the visitor,
  * so it needs no consent itself. "shown" is sent once per browser a month while the visitor has no
  * choice saved, so the rates are per visitor like CookieScript's (INI-627); "choice" only for their
- * first choice, not for later changes from Cookie settings. Bots never choose, so counting them
+ * first choice; "change" for a later different choice from Cookie settings, counted apart in
+ * changed_* so the first-choice rates do not move (INI-627). Bots never choose, so counting them
  * would only inflate the ignore rate: requests without a user agent or from a known bot are dropped.
  */
 class RecordCookieConsentStat
@@ -35,21 +36,27 @@ class RecordCookieConsentStat
             return;
         }
 
-        $counts = array_fill_keys(['shown', 'accepted_all', 'rejected_all', 'partial', ...self::CATEGORIES], 0);
+        $counts = array_fill_keys(['shown', 'accepted_all', 'rejected_all', 'partial', ...self::CATEGORIES, 'changed_accepted_all', 'changed_rejected_all', 'changed_partial'], 0);
 
         if ($modelData['event'] === 'shown') {
             $counts['shown'] = 1;
         } else {
             $granted = array_values(array_filter(self::CATEGORIES, fn (string $category) => (bool) Arr::get($modelData, $category)));
 
-            $counts[match (count($granted)) {
+            $outcome = match (count($granted)) {
                 0                       => 'rejected_all',
                 count(self::CATEGORIES) => 'accepted_all',
                 default                 => 'partial',
-            }] = 1;
+            };
 
-            foreach ($granted as $category) {
-                $counts[$category] = 1;
+            if ($modelData['event'] === 'change') {
+                $counts['changed_'.$outcome] = 1;
+            } else {
+                $counts[$outcome] = 1;
+
+                foreach ($granted as $category) {
+                    $counts[$category] = 1;
+                }
             }
         }
 
@@ -68,7 +75,7 @@ class RecordCookieConsentStat
     public function rules(): array
     {
         return [
-            'event'       => ['required', 'in:shown,choice'],
+            'event'       => ['required', 'in:shown,choice,change'],
             'analytics'   => ['sometimes', 'boolean'],
             'marketing'   => ['sometimes', 'boolean'],
             'preferences' => ['sometimes', 'boolean'],
