@@ -14,6 +14,7 @@ import ContextMenu from "primevue/contextmenu"
 import { ctrans } from "@/Composables/useTrans"
 import DeskIcon from "@/Components/Messaging/DeskIcon.vue"
 import { useStaffMessaging, type StaffConversation } from "@/Stores/staff-messaging"
+import { useVerbaJoin } from "@/Composables/useVerbaJoin"
 
 library.add(faCommentAlt, faComments, faLifeRing, faShoppingBasket, faShoppingCart, faTasks, faThumbtack, faTimes, faTruck)
 
@@ -47,11 +48,15 @@ const CONTEXT_ICONS: Record<string, string> = {
 const iconOf = (conversation: StaffConversation) =>
     CONTEXT_ICONS[conversation.context_type ?? ""] ?? (conversation.type === "dm" ? null : "fal fa-comments")
 
+const { slackJoin } = useVerbaJoin()
+const outsideVerba = computed(() => !!slackJoin.value)
+const isShownHere = (conversation: StaffConversation) => !outsideVerba.value || !!conversation.context_type
 const tabs = computed(() => store.openWindows
     .map((tab) => ({ ...tab, conversation: store.conversationByUlid(tab.ulid) }))
-    .filter((tab): tab is typeof tab & { conversation: StaffConversation } => !!tab.conversation)
+    .filter((tab): tab is typeof tab & { conversation: StaffConversation } => !!tab.conversation && isShownHere(tab.conversation))
     .map((tab) => ({ ulid: tab.ulid, isUp: isInVerba.value ? tab.ulid === store.fullViewUlid : !tab.minimised, isPinned: !!tab.pinned, icon: iconOf(tab.conversation), title: titleOf(tab.conversation), unread: store.unreadOf(tab.conversation) })))
-const unreadCount = computed(() => store.conversations.filter((conversation) => !conversation.context_type).reduce((sum, conversation) => sum + store.unreadOf(conversation), 0))
+const V_OPS_CONTEXTS = ["Order", "DeliveryNote", "PickingSession", "ChatSession"]
+const unreadCount = computed(() => store.conversations.filter((conversation) => (outsideVerba.value ? V_OPS_CONTEXTS.includes(conversation.context_type ?? "") : !conversation.context_type)).reduce((sum, conversation) => sum + store.unreadOf(conversation), 0))
 const hasUnread = computed(() => unreadCount.value > 0)
 const pinnedCount = computed(() => tabs.value.filter((tab) => tab.isPinned).length)
 const otherCount = computed(() => tabs.value.length - pinnedCount.value)

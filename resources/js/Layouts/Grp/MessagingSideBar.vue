@@ -30,6 +30,7 @@ import { useLiveUsers } from "@/Stores/active-users"
 import { useStaffMessaging, isAlerting, isWorkThread, isHiddenChat, canArchiveConversation, type StaffCoworker } from "@/Stores/staff-messaging"
 import CustomersWaiting from "@/Layouts/Grp/CustomersWaiting.vue"
 import ChangeBubble from "@/Components/Utils/ChangeBubble.vue"
+import { useVerbaJoin } from "@/Composables/useVerbaJoin"
 import FooterLogout from "@/Components/Footer/FooterLogout.vue"
 import WhatsappCallAlert from "@/Layouts/Grp/WhatsappCallAlert.vue"
 import { useTruncate } from "@/Composables/useTruncate"
@@ -42,6 +43,8 @@ const openFullMessaging = () => router.visit(route("grp.chat.staff.index"))
 
 const layout = inject("layout", layoutStructure)
 const isInVerba = computed(() => (layout.currentRoute ?? "").startsWith("grp.chat.staff."))
+const { slackJoin } = useVerbaJoin()
+const outsideVerba = computed(() => !!slackJoin.value)
 const isFoldedForVerba = computed(() => isInVerba.value && (usePage().props as any).auth?.user?.settings?.verba_more_room !== false)
 const store = useStaffMessaging()
 
@@ -406,7 +409,7 @@ const tabs = computed(() => [
     { key: "all" as SideBarTab, icon: "fal fa-gopuram", color: "text-[var(--chat-green)]", label: ctrans('Everyone online'), count: allOnlineCount.value },
     { key: "org" as SideBarTab, icon: "fal fa-home-alt", color: "text-[var(--chat-cyan)]", label: ctrans('Online in my organisation'), count: orgOnlineCount.value },
     { key: "team" as SideBarTab, icon: "fal fa-heart", color: "text-[var(--chat-accent)]", label: ctrans('My team'), count: teamOnlineCount.value },
-    { key: "messages" as SideBarTab, icon: "fal fa-comments", color: "text-[var(--chat-label)]", label: ctrans('Messages'), count: unreadIn(directChats.value), badge: 0, quietBadge: 0 },
+    { key: "messages" as SideBarTab, icon: "fal fa-comments", color: "text-[var(--chat-label)]", label: ctrans('Messages'), count: outsideVerba.value ? unreadIn(askChats.value) : unreadIn(directChats.value), badge: 0, quietBadge: 0 },
 ])
 
 const unreadBadgeClass = (conversation: any) =>
@@ -450,9 +453,9 @@ const shownDirects = computed(() => {
     return directChats.value.filter((conversation) => store.unreadOf(conversation) > 0 || (Date.parse(conversation.last_message_at ?? "") || 0) > since).slice(0, GROUP_ROWS)
 })
 const hiddenDirects = computed(() => directChats.value.filter((conversation) => !shownDirects.value.includes(conversation)))
-const shownAsk = computed(() => askChats.value.slice(0, ASK_ROWS))
-const railChats = computed(() => [...directChats.value, ...askChats.value].sort((a, b) => (Date.parse(b.last_message_at ?? "") || 0) - (Date.parse(a.last_message_at ?? "") || 0)).slice(0, RAIL_NEWEST_CHATS))
-const railChatsHidden = computed(() => Math.max(0, directChats.value.length + askChats.value.length - RAIL_NEWEST_CHATS))
+const shownAsk = computed(() => (outsideVerba.value ? askChats.value : askChats.value.slice(0, ASK_ROWS)))
+const railChats = computed(() => [...(outsideVerba.value ? [] : directChats.value), ...askChats.value].sort((a, b) => (Date.parse(b.last_message_at ?? "") || 0) - (Date.parse(a.last_message_at ?? "") || 0)).slice(0, RAIL_NEWEST_CHATS))
+const railChatsHidden = computed(() => Math.max(0, (outsideVerba.value ? 0 : directChats.value.length) + askChats.value.length - RAIL_NEWEST_CHATS))
 
 const sortedDesks = computed(() => [...store.slackDesks].sort((a, b) => Number(b.is_starred) - Number(a.is_starred) || Number(b.unread > 0) - Number(a.unread > 0) || (a.name ?? "").localeCompare(b.name ?? "")))
 const shownDesks = computed(() => sortedDesks.value.slice(0, GROUP_ROWS))
@@ -664,11 +667,11 @@ onUnmounted(() => {
 
         <!-- Messaging button -->
         <div v-if="!layout.messagingSidebar.show" class="pt-2 flex justify-center items-center">
-            <button v-if="!isInVerba" class="h-9 w-9 flex items-center justify-center text-[var(--chat-muted)] hover:text-[var(--chat-text)]" data-rail="open_messaging" v-tooltip="ctrans('Open Verba')" :aria-label="ctrans('Open Verba')" @click="openFullMessaging">
+            <button v-if="!isInVerba && !outsideVerba" class="h-9 w-9 flex items-center justify-center text-[var(--chat-muted)] hover:text-[var(--chat-text)]" data-rail="open_messaging" v-tooltip="ctrans('Open Verba')" :aria-label="ctrans('Open Verba')" @click="openFullMessaging">
                 <span class="font-[Lobster] text-lg leading-none" aria-hidden="true">V</span>
             </button>
         </div>
-        <div v-else-if="activeTab === 'messages' && !isInVerba" class="pt-2 pb-1 px-3 flex items-center justify-between">
+        <div v-else-if="activeTab === 'messages' && !isInVerba && !outsideVerba" class="pt-2 pb-1 px-3 flex items-center justify-between">
             <button class="flex items-center gap-x-3 text-[var(--chat-muted)] hover:text-[var(--chat-text)]" @click="openFullMessaging">
                 <span class="w-4 text-center font-[Lobster] text-base leading-none" aria-hidden="true">V</span>
                 <span class="text-xs text-[var(--chat-text)]">{{ ctrans('Open Verba') }}</span>
@@ -686,7 +689,7 @@ onUnmounted(() => {
                 <button
                     v-for="group in [
                         { key: 'ask', icon: 'fal fa-life-ring', label: ctrans('V·Ops'), count: unreadIn(askChats), badge: hasMentionIn(askChats) ? 'bg-[var(--chat-accent)] text-white' : 'bg-[var(--chat-line)] text-[var(--chat-text)]', show: askChats.length > 0 },
-                        { key: 'channels', icon: 'fal fa-hashtag', label: ctrans('V·Desks'), count: deskMentions, dot: deskUnread > 0, badge: 'bg-[var(--chat-red)] text-white', show: store.slackDesks.length > 0 },
+                        { key: 'channels', icon: 'fal fa-hashtag', label: ctrans('V·Desks'), count: deskMentions, dot: deskUnread > 0, badge: 'bg-[var(--chat-red)] text-white', show: store.slackDesks.length > 0 && !outsideVerba },
                     ].filter((group) => group.show)"
                     :key="'rail-group-' + group.key"
                     type="button"
@@ -737,7 +740,7 @@ onUnmounted(() => {
                 +{{ railChatsHidden }}
             </button>
             <button
-                v-if="!isInVerba"
+                v-if="!isInVerba && !outsideVerba"
                 class="h-7 w-7 rounded-full shrink-0 flex items-center justify-center text-[var(--chat-muted)] hover:bg-[var(--chat-line)] hover:text-[var(--chat-text)]"
                 data-rail="chat_new_message"
                 v-tooltip="ctrans('New message')"
@@ -844,7 +847,7 @@ onUnmounted(() => {
                         <FontAwesomeIcon icon="fal fa-times" fixed-width aria-hidden="true" />
                     </span>
                 </button>
-                    <a v-if="askChats.length > ASK_ROWS" :href="route('grp.chat.staff.index')" class="block px-3 py-1 text-xxs text-[var(--chat-muted)] hover:text-[var(--chat-text)] hover:underline" @click.prevent="router.visit(route('grp.chat.staff.index'))">{{ ctrans(':count more in Verba', { count: askChats.length - ASK_ROWS }) }}<span v-if="hiddenAskCircles.length" class="ml-1.5 inline-flex align-middle" aria-hidden="true"><span v-for="(opacity, index) in hiddenAskCircles" :key="index" class="h-2.5 w-2.5 rounded-full bg-[var(--chat-red)] ring-1 ring-[var(--chat-bg)]" :class="index > 0 && '-ml-1'" :style="{ opacity }" /></span></a>
+                    <a v-if="askChats.length > ASK_ROWS && !outsideVerba" :href="route('grp.chat.staff.index')" class="block px-3 py-1 text-xxs text-[var(--chat-muted)] hover:text-[var(--chat-text)] hover:underline" @click.prevent="router.visit(route('grp.chat.staff.index'))">{{ ctrans(':count more in Verba', { count: askChats.length - ASK_ROWS }) }}<span v-if="hiddenAskCircles.length" class="ml-1.5 inline-flex align-middle" aria-hidden="true"><span v-for="(opacity, index) in hiddenAskCircles" :key="index" class="h-2.5 w-2.5 rounded-full bg-[var(--chat-red)] ring-1 ring-[var(--chat-bg)]" :class="index > 0 && '-ml-1'" :style="{ opacity }" /></span></a>
                     <button v-if="taskChats.length" type="button" class="flex h-6 w-full items-center gap-x-2 px-3 text-left hover:bg-[var(--chat-line)]" :aria-expanded="showTasks" @click="showTasks = !showTasks">
                         <FontAwesomeIcon icon="fal fa-tasks" class="!w-5 shrink-0 text-xxs text-[var(--chat-muted)]" fixed-width aria-hidden="true" />
                         <span class="flex-1 text-xs text-[var(--chat-text)]">{{ ctrans('Tasks') }}</span>
@@ -875,6 +878,7 @@ onUnmounted(() => {
                     </template>
                 </template>
 
+                <template v-if="!outsideVerba">
                 <div data-group="dms" class="flex scroll-mt-2 items-center gap-x-2 px-3 pb-1 pt-3 text-xxs font-semibold uppercase tracking-wide text-[var(--chat-label)]">
                     <span class="whitespace-nowrap normal-case">{{ ctrans('Verbs (DMs)') }}</span>
                     <span class="ml-auto flex items-center gap-x-2 font-normal normal-case tracking-normal">
@@ -912,8 +916,9 @@ onUnmounted(() => {
                 </div>
                 <div v-else-if="!directChats.length" class="px-3 py-1 text-xxs text-[var(--chat-muted)]">{{ ctrans('No messages yet') }}</div>
                 <a v-if="hiddenDirects.length" :href="route('grp.chat.staff.index')" class="block px-3 py-1 text-xxs text-[var(--chat-muted)] hover:text-[var(--chat-text)] hover:underline" @click.prevent="router.visit(route('grp.chat.staff.index'))">{{ hiddenDirectsUnread ? ctrans(':count more in Verba', { count: hiddenDirectsUnread }) : ctrans('Verbs history') }}<span v-if="hiddenDirectCircles.length" class="ml-1.5 inline-flex align-middle" aria-hidden="true"><span v-for="(opacity, index) in hiddenDirectCircles" :key="index" class="h-2.5 w-2.5 rounded-full bg-[var(--chat-red)] ring-1 ring-[var(--chat-bg)]" :class="index > 0 && '-ml-1'" :style="{ opacity }" /></span></a>
+                </template>
 
-                <template v-if="store.slackDesks.length">
+                <template v-if="store.slackDesks.length && !outsideVerba">
                 <div data-group="channels" class="flex scroll-mt-2 items-center gap-x-2 px-3 pb-1 pt-3 text-xxs font-semibold uppercase tracking-wide text-[var(--chat-label)]">
                     <span class="whitespace-nowrap normal-case">{{ ctrans('V·Desks (Channels)') }}</span>
                     <span class="ml-auto flex items-center gap-x-2 font-normal normal-case tracking-normal">
