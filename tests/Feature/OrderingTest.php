@@ -2374,6 +2374,59 @@ test('command updates is_shipping_tbc to true for TBC zone', function () {
     expect($order->fresh()->is_shipping_tbc)->toBeTrue();
 });
 
+test('the zone covering every other country can not be given countries or disabled while it is the only one', function () {
+    $schema   = StoreShippingZoneSchema::make()->action($this->shop, ['name' => 'Schema catch-all guard']);
+    $catchAll = StoreShippingZone::make()->action($schema, [
+        'code' => 'ROW-G', 'name' => 'Rest of the world', 'status' => true, 'price' => ['type' => 'TBC'], 'territories' => [], 'position' => 1,
+    ]);
+    $montenegro = ['territories' => [['country_code' => 'ME', 'included_postal_codes' => null, 'excluded_postal_codes' => null]]];
+
+    expect(fn () => UpdateShippingZone::make()->action($catchAll, $montenegro))->toThrow(ValidationException::class)
+        ->and(fn () => UpdateShippingZone::make()->action($catchAll->fresh(), ['status' => false]))->toThrow(ValidationException::class)
+        ->and($catchAll->fresh()->territories)->toBeEmpty();
+
+    StoreShippingZone::make()->action($schema, [
+        'code' => 'ROW-G2', 'name' => 'Rest of the world 2', 'status' => true, 'price' => ['type' => 'TBC'], 'territories' => [], 'position' => 2,
+    ]);
+
+    expect(UpdateShippingZone::make()->action($catchAll->fresh(), $montenegro)->territories)->toHaveCount(1);
+});
+
+test('customer order summary shows shipping as to be confirmed until the amount is entered', function () {
+    $order  = StoreOrder::make()->action($this->customer, Order::factory()->definition());
+    $schema = StoreShippingZoneSchema::make()->action($this->shop, ['name' => 'Schema TBC summary']);
+    $zone   = StoreShippingZone::make()->action($schema, [
+        'code'        => 'TBC-SUM',
+        'name'        => 'Rest of the world',
+        'status'      => true,
+        'price'       => ['type' => 'TBC'],
+        'territories' => [],
+        'position'    => 1,
+    ]);
+    $order->update([
+        'shipping_zone_id'    => $zone->id,
+        'shipping_engine'     => \App\Enums\Ordering\Order\OrderShippingEngineEnum::AUTO,
+        'shipping_tbc_amount' => null,
+    ]);
+
+    $summary       = new class () {
+        use \App\Actions\Traits\WithOrderSummaryPackaging;
+
+        public function shippingRow(Order $order): array
+        {
+            return collect($this->buildChargesSummaryGroup($order))->last();
+        }
+    };
+
+    expect($summary->shippingRow($order->fresh())['is_tbc'])->toBeTrue();
+
+    $order->update(['shipping_tbc_amount' => 25]);
+    expect($summary->shippingRow($order->fresh())['is_tbc'])->toBeFalse();
+
+    $order->update(['shipping_tbc_amount' => null, 'shipping_engine' => \App\Enums\Ordering\Order\OrderShippingEngineEnum::MANUAL]);
+    expect($summary->shippingRow($order->fresh())['is_tbc'])->toBeFalse();
+});
+
 test('command updates is_shipping_tbc to false for non-TBC zone', function () {
     $order = StoreOrder::make()->action($this->customer, Order::factory()->definition());
 

@@ -8,6 +8,7 @@
 
 namespace App\Actions\Retina\Ecom\Basket\UI;
 
+use App\Actions\Ordering\Order\UpdateOrderIsShippingTBC;
 use App\Actions\Catalogue\PreferredShipping\WithPreferredShipperResolver;
 use App\Actions\Ordering\Order\GetOrderShippingOptions;
 use App\Actions\Helpers\Country\UI\GetAddressData;
@@ -454,6 +455,7 @@ trait IsOrder
                     ? null  //  TODO: check CalculateOrderShipping::make()->getUndiscountedShippingAmount($order)
                     : null,
                 'price_total' => $order->shipping_amount,
+                'is_tbc'      => UpdateOrderIsShippingTBC::make()->isAwaitingShippingAmount($order),
                 'slot_name'   => 'shipping',
                 'data'        => [
                     'discounted_shipping_offer_id'          => $order->discounted_shipping_offer_id,
