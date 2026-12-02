@@ -356,6 +356,13 @@ test('a message sent from aiku is marked so, and Slack\'s echo event keeps the m
     expect(($this->messages)($this->general)->pluck('sent_from_aiku', 'text')->all())->toBe(['From Slack' => false, 'From aiku' => true]);
 });
 
+test('a reply arriving from Slack marks its parent as a thread, so Verba shows it under the message, INI-638', function () {
+    StoreSlackMessage::make()->store($this->general, ['type' => 'message', 'user' => "UBOB{$this->s}", 'text' => 'Help please', 'ts' => '1700000500.000100']);
+    StoreSlackMessage::make()->store($this->general, ['type' => 'message', 'bot_id' => 'B0AIKU', 'text' => 'Here is how', 'ts' => '1700000600.000100', 'thread_ts' => '1700000500.000100']);
+
+    expect(SlackMessage::where('slack_channel_id', $this->general->id)->where('ts', '1700000500.000100')->value('thread_ts'))->toBe('1700000500.000100');
+});
+
 test('the composer gets the people and channels it may mention, here and channel first, then members of this channel, without leavers, bots or hidden channels, INI-461', function () {
     SlackUser::create(['slack_id' => "ULEFT{$this->s}", 'real_name' => 'Left Person', 'is_deleted' => true]);
     $this->general->members()->create(['slack_user_id' => "UREAD{$this->s}"]);
