@@ -56,6 +56,11 @@ class UploadSlackLargeFile
         return true;
     }
 
+    protected function writesPrivate(): bool
+    {
+        return true;
+    }
+
     public static function maxBytes(): ?int
     {
         return CopySlackMessageFile::hasLargeDisk() ? CopySlackMessageFile::MAX_LARGE_BYTES : null;
@@ -193,7 +198,7 @@ class UploadSlackLargeFile
             }
 
             $this->relay($state['path'], $url, $mime, $state['size']);
-            $this->keep($slackChannel, $fileId, $state, $mime);
+            $this->keep($slackChannel->refresh(), $fileId, $state, $mime);
             Cache::put(UploadSlackFile::cacheKey($user, $slackChannel, $fileId), $state['name'], UploadSlackFile::PENDING_SECONDS);
             $this->remember($upload, ['state' => 'done', 'file_id' => $fileId]);
         } catch (Throwable $exception) {
@@ -249,7 +254,7 @@ class UploadSlackLargeFile
      */
     private function keep(SlackChannel $slackChannel, string $fileId, array $state, string $mime): void
     {
-        if ($slackChannel->direct_type) {
+        if (!$slackChannel->is_public || $slackChannel->is_private) {
             Storage::disk(CopySlackMessageFile::LARGE_DISK)->delete($state['path']);
 
             return;
@@ -318,7 +323,7 @@ class UploadSlackLargeFile
     private function ensureWritable(User $user, SlackChannel $slackChannel): void
     {
         $this->ensureMayWrite($user, $slackChannel);
-        if (!$slackChannel->direct_type && !SlackChannel::kept()->whereKey($slackChannel->id)->exists()) {
+        if (!$slackChannel->is_private && !SlackChannel::kept()->whereKey($slackChannel->id)->exists()) {
             $this->refuse(__('Files cannot be sent to this channel.'));
         }
     }

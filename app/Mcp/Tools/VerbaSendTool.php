@@ -184,7 +184,7 @@ class VerbaSendTool extends Tool
 
         $mayWrite = $channel->direct_type ? SendSlackMessage::mayWriteDirect($user, $channel) : SendSlackMessage::mayWrite($user, $channel);
         if (!$mayWrite) {
-            return Response::error('This user cannot write in '.self::verbaId($channel).' from Verba'.($channel->is_private && !$channel->direct_type ? ': private Slack V·Desks are read only' : ($channel->direct_type ? ': Slack DMs need their own Slack connected with the private opt-in, on their Verba profile' : '')).'. Nothing was sent.');
+            return Response::error('This user cannot write in '.self::verbaId($channel).' from Verba'.($channel->is_private && !$channel->direct_type ? ': private Slack V·Desks are read only for assistants, reply in Verba' : ($channel->direct_type ? ': Slack DMs need their own Slack connected with the private opt-in, on their Verba profile' : '')).'. Nothing was sent.');
         }
 
         if (!$request->boolean('confirm')) {

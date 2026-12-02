@@ -45,7 +45,7 @@ import { useLayoutStore } from "@/Stores/layout"
 import { deskShortcutList, isMac, useDeskShortcuts } from "@/Composables/useDeskShortcuts"
 import SlackChannelStream, { type SlackChannelHeader, type SlackStreamMessage } from "@/Components/Messaging/Slack/SlackChannelStream.vue"
 import SlackMessageSearch from "@/Components/Messaging/Slack/SlackMessageSearch.vue"
-import { isInSlackStream, reloadSlack, useSlackLive, useSlackLiveMany, type SlackLiveEvent } from "@/Components/Messaging/Slack/slackLive"
+import { FETCHED_SLACK_LIVE, fetchSlackLive, isInSlackStream, reloadSlack, useSlackLive, useSlackLiveMany, type SlackLiveEvent } from "@/Components/Messaging/Slack/slackLive"
 
 library.add(faSlack, faArchive, faCaretDown, faCheckDouble, faColumns, faComments, faEdit, faFilter, faHashtag, faKeyboard, faLock, faSearch, faTimes, faUser, faUsers, faTasks, faChevronLeft, faStarSolid)
 
@@ -212,7 +212,14 @@ const onSlackLive = (event: SlackLiveEvent) => {
             state.counted.push(event.ts)
             state.count++
         }
-        if (showSlackChannel.value && props.slack_channel?.id === event.channel_id) reloadSlack(["slack_messages"])
+        if (state && event.kind === "deleted" && state.counted.includes(event.ts)) {
+            state.counted = state.counted.filter((ts) => ts !== event.ts)
+            state.count = Math.max(0, state.count - 1)
+        }
+        if (showSlackChannel.value && props.slack_channel?.id === event.channel_id) {
+            if (event.is_direct === false) fetchSlackLive(event)
+            else reloadSlack(["slack_messages"])
+        }
         return
     }
     if (!state || !isInSlackStream(message) || message.is_system) return
@@ -282,7 +289,7 @@ const showArchived = computed(() => !isCollapsed("archived") || (showSlackChanne
 
 const store = useStaffMessaging()
 const myId = computed(() => usePage().props?.auth?.user?.id)
-useSlackLive(() => (knownDirectChannels.value.length && myId.value ? "grp.slack-direct." + myId.value : null), onSlackLive)
+useSlackLive(() => ((knownDirectChannels.value.length || knownPrivateChannels.value.length) && myId.value ? "grp.slack-direct." + myId.value : null), onSlackLive)
 
 const selectedUlid = ref<string | null>(props.selected_ulid)
 const isMobile = ref(window.innerWidth < 768)
@@ -1073,7 +1080,7 @@ onUnmounted(() => {
                 :thread-ts="slack_thread_ts"
                 :around-ts="slack_around_ts"
                 :reply-ts="slack_reply_ts"
-                :live-channel="null"
+                :live-channel="slack_channel.is_direct ? null : FETCHED_SLACK_LIVE"
                 @read="onSlackChannelRead(slack_channel.id, $event)"
                 @back="router.visit(route(slack_channel.is_direct ? 'grp.chat.staff.index' : 'grp.chat.staff.groups.index'))" />
             <SlackMessageSearch v-else-if="hasSlack && !selectedUlid" :channels="knownSlackChannels ?? []" :phone-open="isPhoneSearchOpen" @close="isVerbaPhoneSearchOpen = false">

@@ -53,6 +53,11 @@ class UploadSlackFile
         return true;
     }
 
+    protected function writesPrivate(): bool
+    {
+        return true;
+    }
+
     public function rules(): array
     {
         return [
@@ -103,7 +108,7 @@ class UploadSlackFile
     public function handle(User $user, SlackChannel $slackChannel, UploadedFile $file): array
     {
         $this->ensureMayWrite($user, $slackChannel);
-        if (!$slackChannel->direct_type && !SlackChannel::kept()->whereKey($slackChannel->id)->exists()) {
+        if (!$slackChannel->is_private && !SlackChannel::kept()->whereKey($slackChannel->id)->exists()) {
             $this->refuse(__('Files cannot be sent to this channel.'));
         }
 
@@ -130,7 +135,7 @@ class UploadSlackFile
         }
 
         $this->sendBytes($url, $file, $mime);
-        $this->keepCopy($slackChannel, $id, $name, $mime, $size, $file);
+        $this->keepCopy($slackChannel->refresh(), $id, $name, $mime, $size, $file);
         Cache::put(self::cacheKey($user, $slackChannel, $id), $name, self::PENDING_SECONDS);
 
         return ['file_id' => $id, 'name' => $name, 'size' => $size, 'mime_type' => $mime];
@@ -155,12 +160,12 @@ class UploadSlackFile
     }
 
     /**
-     * A DM file is not kept here: its private copy is made with the author's own token once Slack's event lists it, so the
+     * A DM or private channel file is not kept here: its private copy is made once Slack's event lists it, so the
      * copy always belongs to a message and erasing the person's words finds it.
      */
     private function keepCopy(SlackChannel $slackChannel, string $slackId, string $name, string $mime, int $size, UploadedFile $file): void
     {
-        if ($slackChannel->direct_type) {
+        if (!$slackChannel->is_public || $slackChannel->is_private) {
             return;
         }
         $slackFile = SlackFile::updateOrCreate(['slack_id' => $slackId, 'is_private' => false], [
