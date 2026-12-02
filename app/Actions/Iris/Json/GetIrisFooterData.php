@@ -59,10 +59,19 @@ class GetIrisFooterData
             $data = $compute();
         }
 
+        if (Arr::get($data, 'footer.data.fieldValue')) {
+            Arr::set($data, 'footer.data.fieldValue.copyright', e(self::copyright($website)));
+        }
+
         $data['version']   = AppDeployment::latest()->first()?->semantic_version;
         $data['shop_name'] = $website->shop?->name;
 
         return response()->json($data);
+    }
+
+    public static function copyright(Website $website): string
+    {
+        return '© '.now()->year.' '.($website->shop->company_name ?: $website->organisation->name);
     }
 
     /**
