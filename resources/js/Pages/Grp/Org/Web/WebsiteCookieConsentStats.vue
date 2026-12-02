@@ -18,9 +18,11 @@ import { useLocaleStore } from "@/Stores/locale"
 import { PageHeadingTypes } from "@/types/PageHeading"
 
 /* Accept / reject / ignore rates of our own cookie banner (INI-572), for marketing's monthly report.
-   Percentages only, out of the times the banner was shown. */
+   Percentages only, out of the visitors who saw the banner. With implied consent (INI-627) the
+   accept rate is accept all + partial + ignore; each part is still shown on its own. */
 
-type Rates = { accepted_all: number | null, rejected_all: number | null, partial: number | null, ignored: number | null }
+type Rates = { consented: number | null, accepted_all: number | null, rejected_all: number | null, partial: number | null, ignored: number | null }
+type Changes = { accepted_all: number, partial: number, rejected_all: number }
 
 const props = defineProps<{
     title: string
@@ -33,6 +35,7 @@ const props = defineProps<{
         counts: Record<keyof Rates, number>
         rates: Rates
         categories: { analytics: number | null, marketing: number | null, preferences: number | null }
+        changes: Changes
         first_date: string | null
     }
     route: { name: string, parameters: Record<string, any> }
@@ -74,10 +77,17 @@ const percent = (value: number | null) => (value === null ? "–" : `${locale.nu
 const shortDate = (iso: string) => useFormatTime(iso, { formatTime: "PP" })
 
 const rates = computed(() => [
-    { key: "accepted_all" as const, label: ctrans("Accept rate"), hint: ctrans("Accepted all cookies"), class: "text-green-600" },
+    { key: "consented" as const, label: ctrans("Accept rate"), hint: ctrans("Accept all, partial or no choice"), class: "text-green-600" },
+    { key: "accepted_all" as const, label: ctrans("Accept all rate"), hint: ctrans("Accepted all cookies"), class: "text-green-600" },
     { key: "partial" as const, label: ctrans("Partial accept rate"), hint: ctrans("Accepted some categories"), class: "text-amber-600" },
+    { key: "ignored" as const, label: ctrans("Ignore rate"), hint: ctrans("Made no choice, counted as consent"), class: "text-gray-600" },
     { key: "rejected_all" as const, label: ctrans("Reject rate"), hint: ctrans("Rejected all optional cookies"), class: "text-red-600" },
-    { key: "ignored" as const, label: ctrans("Ignore rate"), hint: ctrans("Saw the banner and made no choice"), class: "text-gray-600" },
+])
+
+const changes = computed(() => [
+    { key: "accepted_all" as const, label: ctrans("To accept all") },
+    { key: "partial" as const, label: ctrans("To some categories") },
+    { key: "rejected_all" as const, label: ctrans("To reject all") },
 ])
 
 const categories = computed(() => [
@@ -109,7 +119,7 @@ const categories = computed(() => [
             {{ ctrans("Own cookie banner is off for this website, so nothing new is recorded.") }}
         </p>
 
-        <div class="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <div class="grid grid-cols-2 gap-3 lg:grid-cols-5">
             <div v-for="rate in rates" :key="rate.key" class="rounded-lg border border-gray-200 bg-white p-4">
                 <div class="text-3xl font-semibold tabular-nums" :class="rate.class">{{ percent(stats.rates[rate.key]) }}</div>
                 <div class="mt-1 text-sm font-medium text-gray-700">{{ rate.label }}</div>
@@ -131,8 +141,16 @@ const categories = computed(() => [
             </div>
         </div>
 
+        <div class="max-w-xl rounded-lg border border-gray-200 bg-white">
+            <div class="border-b border-gray-200 px-4 py-2 text-sm font-medium text-gray-700">{{ ctrans("Consent changes from Cookie settings") }}</div>
+            <div v-for="change in changes" :key="change.key" class="flex justify-between px-4 py-2 text-sm">
+                <span class="text-gray-600">{{ change.label }}</span>
+                <span class="font-medium tabular-nums text-gray-900">{{ locale.number(stats.changes[change.key]) }}</span>
+            </div>
+        </div>
+
         <p class="text-xs text-gray-500">
-            {{ ctrans("Rates are out of the visitors who saw the banner with no saved choice, each browser counted once a month; known bots are left out. Rates use the first choice only; later changes from Cookie settings are counted apart.") }}
+            {{ ctrans("Rates are out of the visitors who saw the banner with no saved choice, each browser counted once a month; known bots are left out. No choice counts as consent to every category. Rates use the first choice only; later changes from Cookie settings are counted apart.") }}
             <template v-if="stats.first_date">{{ ctrans("Recorded since :date.", { date: shortDate(stats.first_date) }) }}</template>
         </p>
     </div>

@@ -39,7 +39,7 @@ class ShowWebsiteCookieConsentStats extends OrgAction
         $totals = DB::table('website_cookie_consent_stats')
             ->where('website_id', $website->id)
             ->whereBetween('date', [$from->toDateString(), $to->toDateString()])
-            ->selectRaw('coalesce(sum(shown), 0) as shown, coalesce(sum(accepted_all), 0) as accepted_all, coalesce(sum(rejected_all), 0) as rejected_all, coalesce(sum(partial), 0) as partial, coalesce(sum(analytics), 0) as analytics, coalesce(sum(marketing), 0) as marketing, coalesce(sum(preferences), 0) as preferences')
+            ->selectRaw('coalesce(sum(shown), 0) as shown, coalesce(sum(accepted_all), 0) as accepted_all, coalesce(sum(rejected_all), 0) as rejected_all, coalesce(sum(partial), 0) as partial, coalesce(sum(analytics), 0) as analytics, coalesce(sum(marketing), 0) as marketing, coalesce(sum(preferences), 0) as preferences, coalesce(sum(changed_accepted_all), 0) as changed_accepted_all, coalesce(sum(changed_rejected_all), 0) as changed_rejected_all, coalesce(sum(changed_partial), 0) as changed_partial')
             ->first();
 
         $counts  = array_map('intval', (array) $totals);
@@ -49,22 +49,30 @@ class ShowWebsiteCookieConsentStats extends OrgAction
         // the month, or localStorage is blocked), so the base is never below the choices made.
         $shown   = max($counts['shown'], $choices);
         $ignored = $shown - $choices;
-        $rate    = fn (int $count) => $shown ? round($count * 100 / $shown, 2) : null;
+        // Implied consent (INI-627): a visitor who ignores the banner has consented to every category.
+        $consented = $counts['accepted_all'] + $counts['partial'] + $ignored;
+        $rate      = fn (int $count) => $shown ? round($count * 100 / $shown, 2) : null;
 
         return [
             'shown'   => $shown,
             'choices' => $choices,
-            'counts'  => Arr::only($counts, ['accepted_all', 'rejected_all', 'partial']) + ['ignored' => $ignored],
+            'counts'  => Arr::only($counts, ['accepted_all', 'rejected_all', 'partial']) + ['ignored' => $ignored, 'consented' => $consented],
             'rates'   => [
+                'consented'    => $rate($consented),
                 'accepted_all' => $rate($counts['accepted_all']),
                 'rejected_all' => $rate($counts['rejected_all']),
                 'partial'      => $rate($counts['partial']),
                 'ignored'      => $rate($ignored),
             ],
             'categories' => [
-                'analytics'   => $rate($counts['analytics']),
-                'marketing'   => $rate($counts['marketing']),
-                'preferences' => $rate($counts['preferences']),
+                'analytics'   => $rate($counts['analytics'] + $ignored),
+                'marketing'   => $rate($counts['marketing'] + $ignored),
+                'preferences' => $rate($counts['preferences'] + $ignored),
+            ],
+            'changes' => [
+                'accepted_all' => $counts['changed_accepted_all'],
+                'partial'      => $counts['changed_partial'],
+                'rejected_all' => $counts['changed_rejected_all'],
             ],
             'first_date' => DB::table('website_cookie_consent_stats')->where('website_id', $website->id)->min('date'),
         ];
