@@ -994,6 +994,71 @@ test('starting a chat in Verba opens the Slack DM or group DM with those people,
     $start([$this->reader])->assertSuccessful()->assertJsonMissingPath('slack_direct');
 });
 
+test('a direct chat sends to Slack only when both people opted in, whatever the browser asks; it opens a missing Slack DM once, a connection to renew keeps it on Slack with the reason, a closed DM goes back to aiku, and an unreachable Slack leaves nothing in aiku, INI-635', function () {
+    Event::fake([SlackChannelMessageChanged::class, BroadcastPersonalNotification::class, \App\Events\SlackDirectMessageChanged::class]);
+    Config::set('services.slack.team_id', 'T1');
+    $opened = 0;
+    $fails  = false;
+    Http::fake(['slack.com/api/conversations.open' => function () use (&$opened, &$fails) {
+        $opened++;
+
+        return Http::response($fails ? ['ok' => false, 'error' => 'ratelimited'] : ['ok' => true, 'channel' => ['id' => "DNEW{$this->s}"]]);
+    }]);
+    $chat = StaffConversation::create(['group_id' => $this->group->id, 'type' => 'dm', 'dm_key' => StaffConversation::dmKey([$this->writer->id, $this->reader->id])]);
+    $chat->addParticipants([$this->writer->id, $this->reader->id]);
+    $read = fn (array $query = []) => actingAs($this->writer)->getJson(route('grp.chat.staff.conversations.slack-messages.index', ['staffConversation' => $chat->ulid, ...$query]));
+    $open = fn (?User $as = null) => actingAs($as ?? $this->writer)->postJson(route('grp.chat.staff.conversations.slack-direct.store', $chat->ulid));
+
+    $read()->assertOk()->assertJsonPath('sends_to', 'aiku');
+    $mine = optInPrivately($this);
+    $read(['sends_to' => 'slack'])->assertOk()->assertJsonPath('sends_to', 'aiku');
+    $open()->assertForbidden();
+
+    $theirs = SlackConnection::create(['user_id' => $this->reader->id, 'slack_user_id' => "UREAD{$this->s}", 'team_id' => 'T1', 'token' => 'xoxp-reader-'.$this->s, 'scopes' => implode(',', SlackWriteAccess::USER_SCOPES), 'connected_at' => now()]);
+    $read()->assertOk()->assertJsonPath('sends_to', 'aiku');
+    $theirs->grantPrivateConsent(SlackWriteAccess::PRIVATE_CONSENT_VERSION, SlackWriteAccess::PRIVATE_TERMS_VERSION);
+    $read(['sends_to' => 'aiku'])->assertOk()->assertJsonPath('sends_to', 'slack')->assertJsonPath('channel', null);
+
+    $fails = true;
+    $open()->assertUnprocessable()->assertJsonValidationErrors('slack');
+    $fails = false;
+    $open($this->bob)->assertForbidden();
+    expect($opened)->toBe(1);
+    $open()->assertOk()->assertJsonPath('sends_to', 'slack');
+    $open()->assertOk();
+    $dm = SlackChannel::where('slack_id', "DNEW{$this->s}")->sole();
+    expect($opened)->toBe(2);
+    $read()->assertOk()->assertJsonPath('channel.id', $dm->id)->assertJsonPath('channel.write.reason', null);
+
+    $key = Str::uuid()->toString();
+    ($this->send)($dm, 'Sent once', key: $key)->assertOk();
+    ($this->send)($dm, 'Sent once', key: $key)->assertOk();
+    expect(($this->posts)())->toHaveCount(1)
+        ->and(($this->messages)($dm))->toHaveCount(1)
+        ->and($chat->messages()->count())->toBe(0);
+
+    ($this->slack)(fn () => throw new ConnectionException('timeout'));
+    $uncertain = Str::uuid()->toString();
+    ($this->send)($dm, 'Maybe sent', key: $uncertain)->assertUnprocessable();
+    $attempts = ($this->posts)()->count();
+    ($this->slack)();
+    ($this->send)($dm, 'Maybe sent', key: $uncertain)->assertUnprocessable();
+    expect(($this->posts)()->count())->toBe($attempts)
+        ->and($chat->messages()->count())->toBe(0)
+        ->and(($this->messages)($dm))->toHaveCount(1);
+
+    $mine->forceFill(['needs_reconnect' => true])->save();
+    $read()->assertOk()->assertJsonPath('sends_to', 'slack')->assertJsonPath('channel.write.reason', __('Reconnect your Slack account to reply here'));
+    $mine->forceFill(['needs_reconnect' => false])->save();
+
+    $dm->update(['is_archived' => true]);
+    $read()->assertOk()->assertJsonPath('sends_to', 'aiku')->assertJsonPath('channel.id', $dm->id);
+    $dm->update(['is_archived' => false]);
+
+    $theirs->endPrivateConsent('withdrawn');
+    $read()->assertOk()->assertJsonPath('sends_to', 'aiku');
+});
+
 describe('Verba through MCP, INI-596', function () {
     beforeEach(function () {
         $this->verbaDm = StaffConversation::create(['group_id' => $this->group->id, 'type' => 'dm', 'dm_key' => "verba-{$this->s}", 'last_message_at' => now()]);

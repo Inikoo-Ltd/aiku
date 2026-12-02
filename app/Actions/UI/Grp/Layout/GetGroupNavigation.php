@@ -107,6 +107,59 @@ class GetGroupNavigation
             $groupNavigation['organisations'] = $this->getOrganisationsNavs();
         }
 
+        $chatLabel = Ticket::canBeManagedBy($user) && $user->hasGroupAccess() ? __('CRM Chat') : __('Chat');
+
+        $groupNavigation['chat'] = [
+            'label'        => $chatLabel,
+            'tooltip'      => $chatLabel,
+            'icon'         => ['fal', 'fa-comment-alt'],
+            'root'         => 'grp.chat.',
+            'excludeRoots' => ['grp.chat.staff.'],
+            'route'        => [
+                'name' => 'grp.chat.reports',
+            ],
+            'topMenu' => [
+                'subSections' => [
+                    [
+                        'label'   => __('Customer Inbox'),
+                        'tooltip' => __('Customer Inbox'),
+                        'icon'    => ['fal', 'fa-inbox'],
+                        'root'    => 'grp.chat.inbox',
+                        'route'   => [
+                            'name' => 'grp.chat.inbox',
+                        ],
+                    ],
+                    ...($user->hasGroupAccess() ? [[
+                        'label'   => __('AI assist'),
+                        'tooltip' => __('AI assist'),
+                        'icon'    => ['fal', 'fa-robot'],
+                        'root'    => 'grp.chat.ai.',
+                        'route'   => [
+                            'name' => 'grp.chat.ai.dashboard',
+                        ],
+                    ]] : []),
+                    [
+                        'label'   => __('Reports'),
+                        'tooltip' => __('Reports'),
+                        'icon'    => ['fal', 'fa-chart-line'],
+                        'root'    => 'grp.chat.reports',
+                        'route'   => [
+                            'name' => 'grp.chat.reports',
+                        ],
+                    ],
+                    // [
+                    //     'label'   => __('Agents'),
+                    //     'tooltip' => __('Agents'),
+                    //     'icon'    => ['fal', 'fa-headset'],
+                    //     'root'    => 'grp.chat.agents.',
+                    //     'route'   => [
+                    //         'name' => 'grp.chat.agents.show',
+                    //     ],
+                    // ],
+                ],
+            ],
+        ];
+
         if (ShowDropshippingCommandCentre::visibleShops($user->group, $user)->isNotEmpty()) {
             $groupNavigation['dropshipping'] = [
                 'label' => __('Dropshipping'),
@@ -332,57 +385,6 @@ class GetGroupNavigation
             'topMenu' => [
                 'subSections' => [
                     ['label' => __('Projects'), 'icon' => ['fal', 'fa-project-diagram'], 'root' => 'grp.projects.', 'route' => ['name' => 'grp.projects.index']],
-                ],
-            ],
-        ];
-
-        $groupNavigation['chat'] = [
-            'label'        => __('Chat'),
-            'tooltip'      => __('Chat'),
-            'icon'         => ['fal', 'fa-comment-alt'],
-            'root'         => 'grp.chat.',
-            'excludeRoots' => ['grp.chat.staff.'],
-            'route'        => [
-                'name' => 'grp.chat.reports',
-            ],
-            'topMenu' => [
-                'subSections' => [
-                    [
-                        'label'   => __('Customer Inbox'),
-                        'tooltip' => __('Customer Inbox'),
-                        'icon'    => ['fal', 'fa-inbox'],
-                        'root'    => 'grp.chat.inbox',
-                        'route'   => [
-                            'name' => 'grp.chat.inbox',
-                        ],
-                    ],
-                    ...($user->hasGroupAccess() ? [[
-                        'label'   => __('AI assist'),
-                        'tooltip' => __('AI assist'),
-                        'icon'    => ['fal', 'fa-robot'],
-                        'root'    => 'grp.chat.ai.',
-                        'route'   => [
-                            'name' => 'grp.chat.ai.dashboard',
-                        ],
-                    ]] : []),
-                    [
-                        'label'   => __('Reports'),
-                        'tooltip' => __('Reports'),
-                        'icon'    => ['fal', 'fa-chart-line'],
-                        'root'    => 'grp.chat.reports',
-                        'route'   => [
-                            'name' => 'grp.chat.reports',
-                        ],
-                    ],
-                    // [
-                    //     'label'   => __('Agents'),
-                    //     'tooltip' => __('Agents'),
-                    //     'icon'    => ['fal', 'fa-headset'],
-                    //     'root'    => 'grp.chat.agents.',
-                    //     'route'   => [
-                    //         'name' => 'grp.chat.agents.show',
-                    //     ],
-                    // ],
                 ],
             ],
         ];

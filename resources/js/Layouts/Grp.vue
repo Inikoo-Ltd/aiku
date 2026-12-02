@@ -91,6 +91,9 @@ onMounted(() => foldBarsForVerba(verbaFoldsBars.value))
 watch(verbaFoldsBars, foldBarsForVerba)
 const isEmbedded = window.self !== window.top
 useVerbaPhone(isVerbaRoute)
+watch(() => usePage().url, (url) => {
+    if (!/^\/vx(?:[/?#]|$)/.test(url)) useStaffMessaging().outsideVerbaUrl = url
+}, { immediate: true })
 useVerbaFull(isVerbaRoute)
 if (!isEmbedded) useVerbaApp(isVerbaRoute, () => useStaffMessaging().fetched ? useStaffMessaging().totalUnread : null)
 if (!isEmbedded) useVerbaActivity(isVerbaRoute)

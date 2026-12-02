@@ -60,6 +60,7 @@ interface SlackChannelListItem {
     in_list?: boolean
     last_message_at: string | null
     unread_count?: number
+    unread_mentions?: number
     last_read_ts?: string | null
 }
 
@@ -196,12 +197,13 @@ const activeSlackChannels = computed(() => (knownSlackChannels.value ?? []).filt
 const archivedSlackChannels = computed(() => (knownSlackChannels.value ?? []).filter((channel) => channel.is_archived).sort(byName))
 const isInSidebarList = (channel: SlackChannelListItem) => channel.in_list !== false || isStarred("slack-" + channel.id) || isSelectedChannel(channel.id) || unreadOf(channel.id) > 0
 const listedArchivedChannels = computed(() => archivedSlackChannels.value.filter(isInSidebarList))
-const slackUnread = ref<Record<number, { count: number; lastReadTs: string | null; counted: string[] }>>({})
+const slackUnread = ref<Record<number, { count: number; mentions: number; lastReadTs: string | null; counted: string[] }>>({})
 const slackReadError = ref<string | null>(null)
 watch([knownSlackChannels, knownPrivateChannels, knownDirectChannels], ([channels, privates, directs]) => {
-    slackUnread.value = Object.fromEntries([...(channels ?? []), ...privates, ...directs].map((channel) => [channel.id, { count: channel.unread_count ?? 0, lastReadTs: channel.last_read_ts ?? null, counted: [] }]))
+    slackUnread.value = Object.fromEntries([...(channels ?? []), ...privates, ...directs].map((channel) => [channel.id, { count: channel.unread_count ?? 0, mentions: channel.unread_mentions ?? 0, lastReadTs: channel.last_read_ts ?? null, counted: [] }]))
 }, { immediate: true })
 const unreadOf = (channelId: number) => slackUnread.value[channelId]?.count ?? 0
+const mentionsOf = (channelId: number) => slackUnread.value[channelId]?.mentions ?? 0
 const hasSlackUnread = computed(() => (knownSlackChannels.value ?? []).some((channel) => unreadOf(channel.id) > 0))
 
 const onSlackLive = (event: SlackLiveEvent) => {
@@ -243,6 +245,8 @@ const onSlackChannelRead = (channelId: number, ts: string | null) => {
     state.count = ts ? state.counted.filter((counted) => counted > ts).length : 0
     state.counted = ts ? state.counted.filter((counted) => counted > ts) : []
     state.lastReadTs = ts
+    if (!state.count) state.mentions = 0
+    store.setSlackDeskUnread(channelId, state.count)
 }
 
 const markSlackChannelRead = async (channelId: number) => {
@@ -308,6 +312,18 @@ const isTaskThread = (conversation: { context_type?: string | null }) => convers
 const isRecordChat = (conversation: { context_type?: string | null }) => !!conversation.context_type && !isTaskThread(conversation)
 const messagingConversations = computed(() => store.conversations.filter((c) => !isTaskThread(c) && !isRecordChat(c)))
 const legacyConversations = computed(() => store.conversations.filter(isRecordChat))
+type DirectRow = { type?: string; last_message_at?: string | null; unread_count?: number; participants: { id: number }[] }
+const otherUserIdOf = (conversation: DirectRow) => (conversation.type === "dm" ? conversation.participants.find((participant) => participant.id !== myId.value)?.id ?? null : null)
+const slackDirectByUserId = computed(() => new Map(knownDirectChannels.value.filter((channel) => channel.other_user_id).map((channel) => [channel.other_user_id as number, channel])))
+const slackDirectOf = (conversation: DirectRow) => {
+    const userId = otherUserIdOf(conversation)
+    return userId ? slackDirectByUserId.value.get(userId) ?? null : null
+}
+const unreadOfConversation = (conversation: DirectRow) => (conversation.unread_count ?? 0) + (slackDirectOf(conversation) ? unreadOf(slackDirectOf(conversation)!.id) : 0)
+const lastActivityOf = (conversation: DirectRow) => Math.max(Date.parse(conversation.last_message_at ?? "") || 0, Date.parse(slackDirectOf(conversation)?.last_message_at ?? "") || 0)
+const peopleWithAikuChat = computed(() => new Set(messagingConversations.value.map(otherUserIdOf).filter((id): id is number => !!id)))
+const separateDirectChannels = computed(() => knownDirectChannels.value.filter((channel) => !channel.other_user_id || !peopleWithAikuChat.value.has(channel.other_user_id)))
+const openDirect = (channel: SlackChannelListItem) => channel.other_user_id && store.openCombined(channel.other_user_id)
 const isVerbration = (conversation: { type?: string; context_type?: string | null; name?: string | null } | null | undefined) => !!conversation && conversation.type === "group" && !conversation.context_type && !!conversation.name
 const conversationRoute = (ulid: string) => (isVerbration(store.conversationByUlid(ulid)) ? "grp.chat.staff.groups.show" : "grp.chat.staff.show")
 const taskThreadCount = computed(() => store.conversations.filter(isTaskThread).length)
@@ -445,7 +461,7 @@ const jumpTargets = computed<DeskJumpTarget[]>(() => [
         label: conversationTitle(conversation),
         avatar: conversationAvatar(conversation),
         isGroup: conversation.type === "group",
-        unread: conversation.unread_count ?? 0,
+        unread: unreadOfConversation(conversation),
         ulid: conversation.ulid,
     })),
 ])
@@ -516,7 +532,7 @@ const homeTab = computed(() => (isChannelsTab.value ? "desks" : "directs"))
 const isNothingSelected = computed(() => !selectedUlid.value && !showSlackChannel.value)
 const tabConversations = computed(() => isChannelsTab.value
     ? (isGroups.value ? messagingConversations.value.filter((conversation) => isVerbration(conversation) && !conversation.team) : [])
-    : messagingConversations.value.filter((conversation) => !isVerbration(conversation)))
+    : messagingConversations.value.filter((conversation) => !isVerbration(conversation)).sort((a, b) => lastActivityOf(b) - lastActivityOf(a)))
 const teamConversations = computed(() => (isChannelsTab.value
     ? messagingConversations.value.filter((conversation) => conversation.team && !conversation.team.is_archived && !conversation.my_left_at && (!filterText.value || matchesFilter(conversationTitle(conversation))))
     : []))
@@ -558,8 +574,8 @@ const compactChannels = computed(() => isDesks.value
     : [])
 const compactStarredChannels = computed(() => [...(isDesks.value ? starredChannels.value : []), ...starredPrivateChannels.value])
 const isDirectsTab = computed(() => !isChannelsTab.value)
-const shownDirectChannels = computed(() => (isDirectsTab.value ? knownDirectChannels.value.filter((channel) => !filterText.value || matchesFilter(channel.name)) : []))
-const compactDirectChannels = computed(() => (isDirectsTab.value ? knownDirectChannels.value : []))
+const shownDirectChannels = computed(() => (isDirectsTab.value ? separateDirectChannels.value.filter((channel) => !filterText.value || matchesFilter(channel.name)) : []))
+const compactDirectChannels = computed(() => (isDirectsTab.value ? separateDirectChannels.value : []))
 const compactPrivateChannels = computed(() => (isGroups.value ? privateChannels.value.filter((channel) => !isStarred("slack-" + channel.id)) : []))
 const compactStarredConversations = computed(() => starredConversations.value)
 const compactConversations = computed(() => tabConversations.value.filter((conversation) => !isStarred("dm-" + conversation.ulid)))
@@ -583,12 +599,16 @@ const moveInSidebar = (step: 1 | -1) => {
 }
 
 const markCurrentRead = () => {
-    if (selectedUlid.value) store.markRead(selectedUlid.value)
-    else if (showSlackChannel.value && props.slack_channel && unreadOf(props.slack_channel.id)) markSlackChannelRead(props.slack_channel.id)
+    if (selectedUlid.value) {
+        store.markRead(selectedUlid.value)
+        const direct = selectedConversation.value ? slackDirectOf(selectedConversation.value) : null
+        if (direct && unreadOf(direct.id)) markSlackChannelRead(direct.id)
+    } else if (showSlackChannel.value && props.slack_channel && unreadOf(props.slack_channel.id)) markSlackChannelRead(props.slack_channel.id)
 }
 
 const markEverythingRead = () => {
     messagingConversations.value.filter((conversation) => conversation.unread_count > 0).forEach((conversation) => store.markRead(conversation.ulid))
+    knownDirectChannels.value.filter((channel) => unreadOf(channel.id) > 0).forEach((channel) => markSlackChannelRead(channel.id))
     if (hasSlackUnread.value) markAllSlackChannelsRead()
 }
 
@@ -739,6 +759,7 @@ onUnmounted(() => {
                             :href="route('grp.chat.staff.slack.show', channel.id)"
                             :icon="channel.is_archived ? 'fal fa-archive' : 'fal fa-hashtag'"
                             :unread="unreadOf(channel.id)"
+                            :mentions="mentionsOf(channel.id)"
                             :has-draft="draftChannelIds.has(channel.id)"
                             :is-active="isSelectedChannel(channel.id)"
                             :is-muted="channel.is_archived"
@@ -752,6 +773,7 @@ onUnmounted(() => {
                             :href="route('grp.chat.staff.groups.slack.show', channel.id)"
                             icon="fal fa-lock"
                             :unread="unreadOf(channel.id)"
+                            :mentions="mentionsOf(channel.id)"
                             :is-active="isSelectedChannel(channel.id)"
                             is-starred
                             @toggle-star="toggleStar('slack-' + channel.id)" />
@@ -763,7 +785,7 @@ onUnmounted(() => {
                             :avatar="conversationAvatar(conversation)"
                             :group-size="conversation.type === 'group' ? conversation.participants.length - 1 : undefined"
                             :user-id="conversation.type === 'dm' ? conversation.participants.find((participant) => participant.id !== myId)?.id : null"
-                            :unread="conversation.unread_count"
+                            :unread="unreadOfConversation(conversation)"
                             :is-active="selectedUlid === conversation.ulid"
                             is-starred
                             @select="selectConversation(conversation.ulid)"
@@ -782,10 +804,12 @@ onUnmounted(() => {
                             :key="'direct-' + channel.id"
                             :label="channel.name ?? ''"
                             :workspace="channel.workspace"
-                            :href="route('grp.chat.staff.direct.slack.show', channel.id)"
+                            :href="channel.other_user_id ? undefined : route('grp.chat.staff.direct.slack.show', channel.id)"
+                            @select="openDirect(channel)"
                             :user-id="channel.other_user_id"
                             icon="fab fa-slack"
                             :unread="unreadOf(channel.id)"
+                            :mentions="mentionsOf(channel.id)"
                             :is-active="isSelectedChannel(channel.id)"
                             :is-starred="false" />
                         <DeskSidebarRow
@@ -796,6 +820,7 @@ onUnmounted(() => {
                             :href="route('grp.chat.staff.groups.slack.show', channel.id)"
                             icon="fal fa-lock"
                             :unread="unreadOf(channel.id)"
+                            :mentions="mentionsOf(channel.id)"
                             :is-active="isSelectedChannel(channel.id)"
                             :is-muted="channel.is_archived"
                             :is-starred="false"
@@ -808,7 +833,7 @@ onUnmounted(() => {
                             :avatar="conversationAvatar(conversation)"
                             :group-size="conversation.type === 'group' ? conversation.participants.length - 1 : undefined"
                             :user-id="conversation.type === 'dm' ? conversation.participants.find((participant) => participant.id !== myId)?.id : null"
-                            :unread="conversation.unread_count"
+                            :unread="unreadOfConversation(conversation)"
                             :is-active="selectedUlid === conversation.ulid"
                             :is-starred="false"
                             @select="selectConversation(conversation.ulid)"
@@ -865,6 +890,7 @@ onUnmounted(() => {
                             :href="route('grp.chat.staff.slack.show', channel.id)"
                             icon="fal fa-hashtag"
                             :unread="unreadOf(channel.id)"
+                            :mentions="mentionsOf(channel.id)"
                             :has-draft="draftChannelIds.has(channel.id)"
                             :is-active="isSelectedChannel(channel.id)"
                             :is-starred="false"
@@ -885,6 +911,7 @@ onUnmounted(() => {
                                 :href="route('grp.chat.staff.slack.show', channel.id)"
                                 icon="fal fa-archive"
                                 :unread="unreadOf(channel.id)"
+                                :mentions="mentionsOf(channel.id)"
                                 :is-active="isSelectedChannel(channel.id)"
                                 is-muted
                                 :is-starred="false"
@@ -905,7 +932,7 @@ onUnmounted(() => {
                             :swatch="listSwatch(conversation)"
                             :avatar="conversationAvatar(conversation)"
                             :group-size="conversation.participants.length - 1"
-                            :unread="conversation.unread_count"
+                            :unread="unreadOfConversation(conversation)"
                             :is-active="selectedUlid === conversation.ulid"
                             is-muted
                             :is-starred="false"
@@ -954,6 +981,7 @@ onUnmounted(() => {
                             :href="channelShowRoute(channel.id)"
                             :icon="isPrivateChannel(channel.id) ? 'fal fa-lock' : 'fal fa-hashtag'"
                             :unread="unreadOf(channel.id)"
+                            :mentions="mentionsOf(channel.id)"
                             :has-draft="draftChannelIds.has(channel.id)"
                             :is-active="isSelectedChannel(channel.id)"
                             :is-muted="channel.is_archived" />
@@ -966,7 +994,7 @@ onUnmounted(() => {
                             :avatar="conversationAvatar(conversation)"
                             :group-size="conversation.type === 'group' ? conversation.participants.length - 1 : undefined"
                             :user-id="conversation.type === 'dm' ? conversation.participants.find((participant) => participant.id !== myId)?.id : null"
-                            :unread="conversation.unread_count"
+                            :unread="unreadOfConversation(conversation)"
                             :is-active="selectedUlid === conversation.ulid"
                             @select="selectConversation(conversation.ulid)" />
                         <div class="mx-3 h-px shrink-0 bg-[var(--desk-border)]" />
@@ -988,6 +1016,7 @@ onUnmounted(() => {
                         :href="route('grp.chat.staff.slack.show', channel.id)"
                         icon="fal fa-hashtag"
                         :unread="unreadOf(channel.id)"
+                        :mentions="mentionsOf(channel.id)"
                         :is-active="isSelectedChannel(channel.id)"
                         :is-muted="channel.is_archived" />
                     <DeskSidebarRow
@@ -995,9 +1024,11 @@ onUnmounted(() => {
                         :key="'compact-direct-' + channel.id"
                         compact
                         :label="channel.name ?? ''"
-                        :href="route('grp.chat.staff.direct.slack.show', channel.id)"
+                        :href="channel.other_user_id ? undefined : route('grp.chat.staff.direct.slack.show', channel.id)"
+                            @select="openDirect(channel)"
                         icon="fab fa-slack"
                         :unread="unreadOf(channel.id)"
+                        :mentions="mentionsOf(channel.id)"
                         :is-active="isSelectedChannel(channel.id)" />
                     <DeskSidebarRow
                         v-for="channel in compactPrivateChannels"
@@ -1007,6 +1038,7 @@ onUnmounted(() => {
                         :href="route('grp.chat.staff.groups.slack.show', channel.id)"
                         icon="fal fa-lock"
                         :unread="unreadOf(channel.id)"
+                        :mentions="mentionsOf(channel.id)"
                         :is-active="isSelectedChannel(channel.id)" />
                     <DeskSidebarRow
                         v-for="conversation in compactConversations"
@@ -1017,7 +1049,7 @@ onUnmounted(() => {
                         :avatar="conversationAvatar(conversation)"
                         :group-size="conversation.type === 'group' ? conversation.participants.length - 1 : undefined"
                         :user-id="conversation.type === 'dm' ? conversation.participants.find((participant) => participant.id !== myId)?.id : null"
-                        :unread="conversation.unread_count"
+                        :unread="unreadOfConversation(conversation)"
                         :is-active="selectedUlid === conversation.ulid"
                         @select="selectConversation(conversation.ulid)" />
                 </div>
@@ -1056,6 +1088,7 @@ onUnmounted(() => {
                 full-screen
                 desk
                 @back="closeConversation"
+                @slack-read="onSlackChannelRead"
                 @close="closeConversation"
                 @open-room="openTeamRoom">
                 <template #header-actions>

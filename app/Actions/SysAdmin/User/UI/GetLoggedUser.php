@@ -8,6 +8,7 @@
 
 namespace App\Actions\SysAdmin\User\UI;
 
+use App\Actions\UI\Profile\UpdateProfile;
 use App\Actions\Chat\Staff\PushStaffMessage;
 use App\Actions\Chat\Staff\StaffChatWallpaper;
 use App\Actions\Chat\Staff\Slack\Write\SlackWriteAccess;
@@ -75,7 +76,7 @@ class GetLoggedUser
                 'alert_events' => Arr::get($user->settings, 'alert_events'),
                 'chat_push' => PushStaffMessage::choicesOf($user),
                 'alert_preview_seconds' => Arr::get($user->settings, 'alert_preview_seconds'),
-                'rail_hidden_badges' => Arr::get($user->settings, 'rail_hidden_badges') ?? [],
+                'rail_hidden_badges' => array_values(array_intersect(Arr::get($user->settings, 'rail_hidden_badges') ?? [], UpdateProfile::RAIL_BADGES)),
                 'sales_quarters' => (int) Arr::get($user->settings, 'sales_quarters', 5),
                 'chat_auto_translate' => (bool) Arr::get($user->settings, 'chat_auto_translate', true),
                 'verba_welcome_seen' => (bool) Arr::get($user->settings, 'verba_welcome_seen', false),

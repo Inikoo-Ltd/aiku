@@ -13,6 +13,7 @@ import { isStatusDialogOpen } from '@/Composables/useStaffStatus'
 import { notify } from '@kyvg/vue3-notification'
 import LoadingIcon from '@/Components/Utils/LoadingIcon.vue'
 import Button from '@/Components/Elements/Buttons/Button.vue'
+import FooterBorrowPermissions from '@/Components/Footer/FooterBorrowPermissions.vue'
 import { Popover, PopoverButton, PopoverPanel } from '@headlessui/vue'
 import { router } from '@inertiajs/vue3'
 import { layoutStructure } from '@/Composables/useLayoutStructure'
@@ -211,6 +212,7 @@ onMounted(async () => {
                     <Button v-tooltip="isSmallScreen ? ctrans('Set a status') : undefined" type="tertiary" icon="fal fa-smile" :label="isSmallScreen ? undefined : ctrans('Set a status')" @click="openStatus" />
                     <Button v-tooltip="isSmallScreen ? ctrans('Personal settings') : undefined" type="tertiary" icon="fal fa-sliders-h" :label="isSmallScreen ? undefined : ctrans('Personal settings')" @click="openSettings" />
                     <Button v-tooltip="isSmallScreen ? ctrans('Clocking') : undefined" type="tertiary" icon="fal fa-user-clock" :label="isSmallScreen ? undefined : ctrans('Clocking')" @click="openClocking" />
+                    <FooterBorrowPermissions in-profile :icon-only="isSmallScreen" />
 
                     <Popover class="relative">
                         <PopoverButton as="div">

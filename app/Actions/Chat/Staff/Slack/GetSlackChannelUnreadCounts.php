@@ -28,7 +28,7 @@ class GetSlackChannelUnreadCounts
      * $slackChannelIds must come from SlackChannel::visibleTo or privateVisibleTo: a read position outlives a channel turned private.
      *
      * @param  list<int>  $slackChannelIds
-     * @return array<int, array{count: int, last_read_ts: string}>
+     * @return array<int, array{count: int, mentions: int, last_read_ts: string}>
      */
     public function handle(User $user, array $slackChannelIds): array
     {
@@ -40,12 +40,13 @@ class GetSlackChannelUnreadCounts
         $notMine      = $mySlackIds === [] ? '' : 'AND (m.slack_user_id IS NULL OR m.slack_user_id NOT IN ('.implode(',', array_fill(0, count($mySlackIds), '?')).'))';
         $system       = implode(',', array_fill(0, count(GetSlackChannelMessages::SYSTEM_SUBTYPES), '?'));
         $placeholders = implode(',', array_fill(0, count($slackChannelIds), '?'));
+        $mentionTags  = ['%<!channel>%', '%<!here>%', ...array_map(fn (string $slackId) => '%<@'.$slackId.'>%', $mySlackIds)];
 
         $rows = DB::select(
-            "SELECT r.slack_channel_id, r.last_read_ts, unread.count FROM slack_channel_reads r
+            "SELECT r.slack_channel_id, r.last_read_ts, unread.count, unread.mentions FROM slack_channel_reads r
             CROSS JOIN LATERAL (
-                SELECT count(*) AS count FROM (
-                    SELECT 1 FROM slack_messages m
+                SELECT count(*) AS count, count(*) FILTER (WHERE mentions_me) AS mentions FROM (
+                    SELECT m.text LIKE ANY (?::text[]) AS mentions_me FROM slack_messages m
                     WHERE m.slack_channel_id = r.slack_channel_id AND m.ts > r.last_read_ts AND m.deleted_at IS NULL
                     AND (m.thread_ts IS NULL OR m.thread_ts = m.ts OR m.subtype = 'thread_broadcast')
                     AND (m.subtype IS NULL OR m.subtype NOT IN ($system))
@@ -55,9 +56,9 @@ class GetSlackChannelUnreadCounts
                 ) capped
             ) unread
             WHERE r.user_id = ? AND r.slack_channel_id IN ($placeholders)",
-            [...GetSlackChannelMessages::SYSTEM_SUBTYPES, $user->id, ...$mySlackIds, $user->id, ...$slackChannelIds]
+            ['{'.implode(',', array_map(fn (string $tag) => '"'.$tag.'"', $mentionTags)).'}', ...GetSlackChannelMessages::SYSTEM_SUBTYPES, $user->id, ...$mySlackIds, $user->id, ...$slackChannelIds]
         );
 
-        return collect($rows)->mapWithKeys(fn ($row) => [(int) $row->slack_channel_id => ['count' => (int) $row->count, 'last_read_ts' => $row->last_read_ts]])->all();
+        return collect($rows)->mapWithKeys(fn ($row) => [(int) $row->slack_channel_id => ['count' => (int) $row->count, 'mentions' => (int) $row->mentions, 'last_read_ts' => $row->last_read_ts]])->all();
     }
 }

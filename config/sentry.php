@@ -21,6 +21,8 @@ return [
     // Example with dynamic git hash: trim(exec('git --git-dir ' . base_path('.git') . ' log --pretty="%h" -n1 HEAD'))
     'release' => env('RELEASE'),
 
+    'before_send' => [App\Helpers\SentryScrubber::class, 'beforeSend'],
+
     'before_breadcrumb' => [App\Helpers\SentryScrubber::class, 'beforeBreadcrumb'],
 
     'before_send_transaction' => [App\Helpers\SentryScrubber::class, 'beforeSendTransaction'],

@@ -27,6 +27,7 @@ const props = defineProps<{
     groupSize?: number
     userId?: number | null
     unread?: number
+    mentions?: number
     isActive?: boolean
     isMuted?: boolean
     isStarred?: boolean
@@ -41,6 +42,7 @@ const props = defineProps<{
 
 const emit = defineEmits<{ select: []; toggleStar: [] }>()
 
+const hasDot = () => (props.mentions ?? props.unread ?? 0) > 0
 const unreadText = () => ((props.unread ?? 0) > 99 ? "99+" : String(props.unread))
 const initials = () => props.label.replace(/[^a-z0-9]/gi, "").slice(0, 2).toUpperCase()
 </script>
@@ -67,9 +69,9 @@ const initials = () => props.label.replace(/[^a-z0-9]/gi, "").slice(0, 2).toUppe
         <span v-else class="flex h-full w-full items-center justify-center rounded-md bg-[var(--desk-chip)] text-xs font-bold text-[var(--desk-strong)]" :class="isMuted && 'opacity-70'">{{ initials() }}</span>
         <StaffPresenceDot class="absolute -bottom-0.5 -right-0.5" ring="ring-[var(--desk-sidebar)]" :user-id="userId" />
         <span
-            v-if="unread && !isActive"
-            class="absolute -top-1.5 right-0 z-[1] min-w-[18px] rounded-full border-2 border-[var(--desk-sidebar)] bg-[var(--desk-badge)] px-1 text-center text-[10px] font-bold leading-[14px] text-white"
-            :aria-label="ctrans(':count unread', { count: unreadText() })">{{ unreadText() }}</span>
+            v-if="hasDot() && !isActive"
+            class="absolute -top-0.5 right-0.5 z-[1] h-2.5 w-2.5 rounded-full border-2 border-[var(--desk-sidebar)] bg-[var(--desk-badge)]"
+            :aria-label="ctrans(':count unread', { count: unreadText() })" />
     </component>
     <div v-else class="verba-row group/row relative mx-2">
         <component
@@ -97,9 +99,9 @@ const initials = () => props.label.replace(/[^a-z0-9]/gi, "").slice(0, 2).toUppe
             <span v-if="swatch" class="h-2.5 w-2.5 shrink-0 rounded-full ring-1 ring-white/40" :style="{ backgroundColor: swatch }" v-tooltip="ctrans('Wallpaper colour of this chat')" />
             <FontAwesomeIcon v-if="hasDraft" icon="fal fa-pencil" class="shrink-0 text-[11px] opacity-70 group-hover/row:hidden" fixed-width v-tooltip="ctrans('Draft')" :aria-label="ctrans('Draft')" />
             <span
-                v-if="unread && !isActive"
-                class="shrink-0 rounded-full bg-[var(--desk-badge)] px-2 text-xs font-bold leading-[18px] text-white group-hover/row:hidden"
-                :aria-label="ctrans(':count unread', { count: unreadText() })">{{ unreadText() }}</span>
+                v-if="hasDot() && !isActive"
+                class="h-2 w-2 shrink-0 rounded-full bg-[var(--desk-badge)] group-hover/row:hidden"
+                :aria-label="ctrans(':count unread', { count: unreadText() })" />
         </component>
         <button
             v-if="!noStar"

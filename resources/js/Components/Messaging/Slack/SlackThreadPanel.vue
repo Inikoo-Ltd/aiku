@@ -26,6 +26,7 @@ const props = defineProps<{
     channelLinks: Record<string, number>
     liveChannel?: string | null
     write?: SlackWriteState | null
+    channel?: { id: number; is_archived: boolean; write: SlackWriteState | null } | null
 }>()
 
 const emit = defineEmits<{ (e: "close"): void; (e: "sent", sent: SlackSentMessage): void }>()
@@ -152,7 +153,7 @@ const copyLink = async () => {
 </script>
 
 <template>
-    <aside class="absolute inset-0 z-20 flex flex-col bg-white text-[#1d1c1d] md:static md:z-auto md:w-[26rem] md:shrink-0 md:border-l md:border-[#e2e2e2]" :aria-label="ctrans('Thread')">
+    <aside data-chat-drop class="absolute inset-0 z-20 flex flex-col bg-white text-[#1d1c1d] md:static md:z-auto md:w-[26rem] md:shrink-0 md:border-l md:border-[#e2e2e2]" :aria-label="ctrans('Thread')">
         <div class="flex h-[49px] shrink-0 items-center gap-x-1 border-b border-[#e2e2e2] pl-4 pr-2">
             <div class="flex min-w-0 flex-1 items-baseline gap-x-2">
                 <h2 class="text-lg font-black leading-none">{{ ctrans("Thread") }}</h2>
@@ -178,7 +179,7 @@ const copyLink = async () => {
             </div>
 
             <template v-if="parent">
-                <SlackMessageRow :message="parent" :channel-links="channelLinks" in-thread />
+                <SlackMessageRow :channel="channel" :message="parent" :channel-links="channelLinks" in-thread />
                 <div v-if="parent.reply_count" class="flex items-center gap-x-3 px-1 pb-1 pt-3">
                     <span class="whitespace-nowrap text-[13px] text-[#616061]">{{ parent.reply_count === 1 ? ctrans("1 reply") : ctrans(":count replies", { count: String(parent.reply_count) }) }}</span>
                     <span class="h-px flex-1 bg-[#e2e2e2]" />
@@ -189,7 +190,7 @@ const copyLink = async () => {
                     :data-thread-ts="reply.ts"
                     class="rounded-md transition-colors duration-700"
                     :class="highlightedTs === reply.ts ? 'bg-[#fdf6e0]' : ''">
-                    <SlackMessageRow :message="reply" :channel-links="channelLinks" in-thread />
+                    <SlackMessageRow :channel="channel" :message="reply" :channel-links="channelLinks" in-thread />
                 </div>
                 <div v-if="nextCursor" class="flex justify-center pt-3">
                     <LoadingIcon v-if="loading" />

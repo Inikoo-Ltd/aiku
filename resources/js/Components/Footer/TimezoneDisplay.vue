@@ -52,12 +52,12 @@ watch(() => layout?.group?.timezones, tick)
 </script>
 
 <template>
-    <div v-if="ownClock || groupClocks.length" class="flex gap-x-4 text-xs h-full items-center">
-        <p v-if="ownClock" class="tabular-nums text-slate-200"
+    <div v-if="ownClock || groupClocks.length" class="contents">
+        <p v-if="ownClock" class="hidden h-5 items-center whitespace-nowrap tabular-nums text-slate-200 sm:flex"
             v-tooltip="ctrans('Your timezone') + ': ' + ownClock.zone">
             {{ ownClock.place }}: {{ ownClock.time }}
         </p>
-        <p v-for="clock in groupClocks" :key="clock.zone" class="hidden lg:block tabular-nums" v-tooltip="clock.zone">
+        <p v-for="clock in groupClocks" :key="clock.zone" class="hidden h-5 items-center whitespace-nowrap tabular-nums lg:flex" v-tooltip="clock.zone">
             {{ clock.place }}: {{ clock.time }}
         </p>
     </div>
