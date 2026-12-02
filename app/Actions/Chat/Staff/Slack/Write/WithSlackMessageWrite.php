@@ -123,7 +123,7 @@ trait WithSlackMessageWrite
     }
 
     /**
-     * A channel that is not public is written to only with the person's own token and their private opt-in, never by the bot.
+     * A channel that is not public is written to only with the person's own token and their private opt-in, never by the bot; the one exception is VerbaSendTool's assistant accounts posting as Aiku (INI-638), which never comes through here.
      */
     private function privateClientFor(User $user): SlackWriteClient
     {

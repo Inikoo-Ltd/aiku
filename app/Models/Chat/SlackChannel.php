@@ -226,6 +226,21 @@ class SlackChannel extends Model implements Auditable
         return $query->whereIn('id', SlackChannelMember::whereIn('slack_user_id', self::linkedSlackIds($user))->select('slack_channel_id'));
     }
 
+    /**
+     * INI-638 (Raul, 2 Dec 2026): assistant sessions, signed in as the aiku or wayan bot accounts, read and post as Aiku in the
+     * private channels of the main workspace the Aiku Slack app is a member of. Only VerbaTool and VerbaSendTool ask it.
+     */
+    public function scopePrivateWithAikuBot(Builder $query, User $user): Builder
+    {
+        $query->keptPrivate()->where('group_id', $user->group_id)->whereNull('slack_team_id')->where('is_archived', false);
+        $botSlackId = $user->is_bot && $user->status && StaffMessageAccessRequest::isToolAccount($user) ? \App\Actions\Chat\Staff\Slack\SlackWorkspace::main()->botSlackId() : null;
+        if (!$botSlackId) {
+            return $query->whereRaw('false');
+        }
+
+        return $query->whereIn('id', SlackChannelMember::where('slack_user_id', $botSlackId)->select('slack_channel_id'));
+    }
+
     public function isPrivateVisibleTo(User $user): bool
     {
         return self::privateVisibleTo($user)->whereKey($this->getKey())->exists();

@@ -1391,6 +1391,73 @@ describe('Verba through MCP, INI-596', function () {
             ->and($this->general->organisations()->pluck('organisations.id')->all())->toBe([$this->organisation->id])
             ->and(App\Models\Helpers\Audit::where('auditable_type', 'SlackChannel')->where('auditable_id', $this->general->id)->pluck('user_id')->unique()->all())->toBe([$admin->id]);
     });
+
+    test('assistant accounts read and post as Aiku in a private V·Desk the Aiku Slack app is in, INI-638', function () {
+        Config::set('services.slack.notifications.bot_user_oauth_token', 'xoxb-main');
+        Cache::forget('slack-bot-user-id:main');
+        $posted = [];
+        Http::fake(['slack.com/api/auth.test' => Http::response(['ok' => true, 'user_id' => "UAIKUBOT{$this->s}"])]);
+        $this->slackAnswer = function (Request $request) use (&$posted) {
+            $posted[] = $request->data() + ['token' => $request->header('Authorization')[0] ?? null];
+
+            return Http::response(['ok' => true, 'ts' => '1700000000.000100']);
+        };
+        $wayan       = ($this->bot)('wayan');
+        $withBot     = SlackChannel::create(['group_id' => $this->group->id, 'slack_id' => "GMGMT{$this->s}", 'name' => "mgmt-{$this->s}", 'is_public' => false, 'is_private' => true, 'is_member' => true]);
+        $withBot->members()->create(['slack_user_id' => "UAIKUBOT{$this->s}"]);
+        $archived    = SlackChannel::create(['group_id' => $this->group->id, 'slack_id' => "GARCH{$this->s}", 'name' => "old-{$this->s}", 'is_public' => false, 'is_private' => true, 'is_member' => true, 'is_archived' => true]);
+        $archived->members()->create(['slack_user_id' => "UAIKUBOT{$this->s}"]);
+        $otherTeam   = SlackChannel::create(['group_id' => $this->group->id, 'slack_id' => "GOTHER{$this->s}", 'name' => "away-{$this->s}", 'is_public' => false, 'is_private' => true, 'is_member' => true, 'slack_team_id' => 'TOTHER']);
+        $otherTeam->members()->create(['slack_user_id' => "UAIKUBOT{$this->s}"]);
+        $this->bobDm->members()->create(['slack_user_id' => "UAIKUBOT{$this->s}"]);
+
+        ($this->tool)(VerbaTool::class, [], $wayan)->assertOk()->assertSee('"slack-'.$withBot->id.'"')
+            ->assertDontSee(['"slack-'.$this->keptPrivate->id.'"', '"slack-'.$archived->id.'"', '"slack-'.$otherTeam->id.'"', '"slack-'.$this->bobDm->id.'"']);
+        ($this->tool)(VerbaTool::class, ['conversation' => 'slack-'.$withBot->id], $wayan)->assertOk()->assertSee('private_v_desk');
+        foreach ([$this->keptPrivate, $archived, $otherTeam, $this->bobDm] as $closed) {
+            ($this->tool)(VerbaTool::class, ['conversation' => 'slack-'.$closed->id], $wayan)->assertHasErrors(['No Verba conversation or V·Desk']);
+            ($this->tool)(VerbaSendTool::class, ['conversation' => 'slack-'.$closed->id, 'text' => 'Hi'], $wayan)->assertHasErrors(['No Verba conversation or V·Desk']);
+        }
+        ($this->tool)(VerbaTool::class, ['conversation' => 'slack-'.$withBot->id])->assertHasErrors(['No Verba conversation or V·Desk']);
+
+        $send = ['conversation' => 'slack-'.$withBot->id, 'text' => 'Hi Quentin', 'thread_ts' => '1700000000.000001'];
+        ($this->tool)(VerbaSendTool::class, $send, $wayan)->assertOk()->assertSee(['Nothing was sent', 'Slack, as Aiku']);
+        expect($posted)->toBe([]);
+
+        actingAs($wayan);
+        $token = json_decode((string) app(VerbaSendTool::class)->handle(new Laravel\Mcp\Request($send))->content(), true)['confirm_token'];
+        ($this->tool)(VerbaSendTool::class, [...$send, 'confirm' => true, 'confirm_token' => $token, 'request_text' => 'yes'], $wayan)->assertOk()->assertSee(['"as":"Aiku"', '1700000000.000100']);
+        expect($posted)->toHaveCount(1)
+            ->and($posted[0])->toMatchArray(['channel' => "GMGMT{$this->s}", 'text' => 'Hi Quentin', 'thread_ts' => '1700000000.000001', 'token' => 'Bearer xoxb-main']);
+
+        $completed = [];
+        Http::fake([
+            'slack.com/api/files.getUploadURLExternal'  => Http::response(['ok' => true, 'upload_url' => 'https://files.slack.com/upload/v1/x', 'file_id' => 'FDRAW']),
+            'files.slack.com/upload/v1/x'               => Http::response('OK'),
+            'slack.com/api/files.completeUploadExternal' => function (Request $request) use (&$completed) {
+                $completed[] = $request->data();
+
+                return Http::response(['ok' => true, 'files' => [['id' => 'FDRAW']]]);
+            },
+        ]);
+        $uploadId = (string) Str::ulid();
+        $disk     = Storage::disk(config('media-library.disk_name'));
+        $disk->put(App\Actions\Helpers\Ticket\StoreTicketUpload::path($wayan->id, $uploadId).'/how-to.png', base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=='));
+        $picture = [...$send, 'upload_id' => $uploadId, 'text' => 'See the drawing'];
+        ($this->tool)(VerbaSendTool::class, $picture, $wayan)->assertOk()->assertSee(['how-to.png', 'Slack, as Aiku']);
+        ($this->tool)(VerbaSendTool::class, [...$picture, 'conversation' => 'slack-'.$this->keptPrivate->id])->assertHasErrors(['upload_id works only']);
+        ($this->tool)(VerbaSendTool::class, [...$picture, 'upload_id' => 'missing'], $wayan)->assertHasErrors(['No file uploaded']);
+
+        actingAs($wayan);
+        $token = json_decode((string) app(VerbaSendTool::class)->handle(new Laravel\Mcp\Request($picture))->content(), true)['confirm_token'];
+        ($this->tool)(VerbaSendTool::class, [...$send, 'text' => 'See the drawing', 'confirm' => true, 'confirm_token' => $token, 'request_text' => 'yes'], $wayan)->assertHasErrors(['for another message']);
+        $token = json_decode((string) app(VerbaSendTool::class)->handle(new Laravel\Mcp\Request($picture))->content(), true)['confirm_token'];
+        ($this->tool)(VerbaSendTool::class, [...$picture, 'confirm' => true, 'confirm_token' => $token, 'request_text' => 'yes'], $wayan)->assertOk()->assertSee('"as":"Aiku"');
+        expect($completed)->toHaveCount(1)
+            ->and($completed[0])->toMatchArray(['channel_id' => "GMGMT{$this->s}", 'initial_comment' => 'See the drawing', 'thread_ts' => '1700000000.000001'])
+            ->and($posted)->toHaveCount(1)
+            ->and($disk->allFiles(App\Actions\Helpers\Ticket\StoreTicketUpload::path($wayan->id, $uploadId)))->toBe([]);
+    });
 });
 
 describe('scheduled messages and reminders, INI-471', function () {

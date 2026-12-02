@@ -11,6 +11,10 @@ namespace App\Mcp\Tools;
 use App\Actions\Chat\Staff\SendStaffBotMessage;
 use App\Actions\Chat\Staff\SendStaffMessage;
 use App\Actions\Chat\Staff\Slack\Write\SendSlackMessage;
+use App\Actions\Chat\Staff\Slack\Write\SlackWriteClient;
+use App\Actions\Chat\Staff\Slack\Write\SlackWriteException;
+use App\Actions\Chat\Staff\Slack\Write\UploadSlackFile;
+use App\Actions\Helpers\Ticket\StoreTicketUpload;
 use App\Actions\Chat\Staff\StoreStaffConversation;
 use App\Actions\Chat\Staff\UI\ShowStaffSlackChannels;
 use App\Actions\Tasks\GetAikuAssistant;
@@ -19,6 +23,8 @@ use App\Models\Chat\StaffConversation;
 use App\Models\Chat\StaffMessageAccessRequest;
 use App\Models\SysAdmin\User;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
@@ -34,7 +40,7 @@ use Laravel\Mcp\Server\Tool;
  * person's chat with Aiku through SendStaffBotMessage, the same chat every automatic notice uses, so nobody gets a second Aiku chat. Not written to the AI changes log, and LogMcpRequest keeps neither text nor
  * request_text, because what staff write to each other stays out of every log (INI-427).
  */
-#[Description('Sends a message in the user\'s name to one of their Verba conversations or V·Desks (conversation, an id from verba-tool), or a Verba direct message to one colleague (to, their aiku username): give one or the other. With to, the message comes from the aiku bot account and starts with the user\'s name (an assistant signed in as a bot account sends as that account), the user does not see that conversation, and answers do not come back to them. Without confirm=true nothing is sent: a preview comes back with where it goes, whether it goes to Slack, the exact text and a confirm_token; show it to the user and send only after they say yes in their own words, calling again with the same arguments, confirm=true, that confirm_token and their request text. A token sends once, only the message it was previewed for. reply_to answers a Verba message (its id) and thread_ts replies in a Slack thread. Plain text only: @mentions of Slack people, @here and @channel are not turned into notifications. Only where the user may write in Verba: a conversation they are still in, or a V·Desk or Slack DM they may write in (Slack rules apply: private Slack V·Desks are read only, DMs need their Slack connected with the private opt-in).')]
+#[Description('Sends a message in the user\'s name to one of their Verba conversations or V·Desks (conversation, an id from verba-tool), or a Verba direct message to one colleague (to, their aiku username): give one or the other. With to, the message comes from the aiku bot account and starts with the user\'s name (an assistant signed in as a bot account sends as that account), the user does not see that conversation, and answers do not come back to them. Without confirm=true nothing is sent: a preview comes back with where it goes, whether it goes to Slack, the exact text and a confirm_token; show it to the user and send only after they say yes in their own words, calling again with the same arguments, confirm=true, that confirm_token and their request text. A token sends once, only the message it was previewed for. reply_to answers a Verba message (its id) and thread_ts replies in a Slack thread. upload_id (assistant accounts in a private V·Desk the Aiku Slack app is in) posts a picture or file uploaded to the link from ticket-upload-link-tool, with the text as its caption. Plain text only: @mentions of Slack people, @here and @channel are not turned into notifications. Only where the user may write in Verba: a conversation they are still in, or a V·Desk or Slack DM they may write in (Slack rules apply: private Slack V·Desks are read only, except for the aiku and wayan assistant accounts, which post as Aiku in those the Aiku Slack app is in; DMs need their Slack connected with the private opt-in).')]
 class VerbaSendTool extends Tool
 {
     use WithVerbaConversation;
@@ -57,6 +63,7 @@ class VerbaSendTool extends Tool
             'text'         => ['required', 'string', 'max:'.SendSlackMessage::MAX_LENGTH],
             'reply_to'     => ['sometimes', 'nullable', 'integer'],
             'thread_ts'    => ['sometimes', 'nullable', 'string', 'regex:/^\d{1,12}\.\d{1,8}$/'],
+            'upload_id'    => ['sometimes', 'nullable', 'string', 'max:100'],
             'confirm'       => ['sometimes', 'boolean'],
             'confirm_token' => ['required_if:confirm,true', 'nullable', 'string', 'max:64'],
             'request_text'  => ['required_if:confirm,true', 'nullable', 'string', 'max:4000'],
@@ -77,6 +84,9 @@ class VerbaSendTool extends Tool
         $conversation = $this->verbaConversation($user, (string) $request->string('conversation'));
         if (!$conversation) {
             return Response::error(self::NOT_FOUND);
+        }
+        if ($request->filled('upload_id') && !($conversation instanceof SlackChannel && SlackChannel::privateWithAikuBot($user)->whereKey($conversation->getKey())->exists())) {
+            return Response::error('upload_id works only for the assistant accounts in a private V·Desk the Aiku Slack app is in. Nothing was sent.');
         }
 
         $text = trim(str_replace("\u{E000}", '', (string) $request->get('text')));
@@ -224,6 +234,10 @@ class VerbaSendTool extends Tool
 
     private function toSlack(SlackChannel $channel, User $user, string $text, Request $request): Response
     {
+        if (SlackChannel::privateWithAikuBot($user)->whereKey($channel->getKey())->exists()) {
+            return $this->asAikuInSlack($channel, $user, $text, $request);
+        }
+
         $to       = $channel->direct_type ? ShowStaffSlackChannels::directName($channel, $user) : '#'.$channel->name;
         $threadTs = $request->get('thread_ts');
 
@@ -249,6 +263,71 @@ class VerbaSendTool extends Tool
             'ts'           => $sent['message']['ts'] ?? $sent['ts'] ?? null,
             'stand_in'     => !empty($sent['stand_in']) ? 'sent through the Verba app with the user\'s name, as their Slack is not connected' : null,
         ], fn ($value) => $value !== null));
+    }
+
+    /**
+     * INI-638: the assistant accounts post into a private V·Desk the Aiku Slack app is in, as Aiku through the main workspace's bot.
+     */
+    private function asAikuInSlack(SlackChannel $channel, User $user, string $text, Request $request): Response
+    {
+        $threadTs = $request->get('thread_ts');
+        $uploadId = (string) $request->get('upload_id');
+        $file     = $uploadId === '' ? null : StoreTicketUpload::find($user->id, $uploadId);
+        if ($uploadId !== '' && !$file) {
+            return Response::error("No file uploaded for $uploadId. Upload it to the link from ticket-upload-link-tool first, as the same user. Nothing was sent.");
+        }
+        $mime = $file ? (string) (new \finfo(FILEINFO_MIME_TYPE))->file($file->getRealPath()) : null;
+        if ($file && (!UploadSlackFile::isAllowedType($mime) || $file->getSize() < 1 || $file->getSize() > UploadSlackFile::maxBytes())) {
+            return Response::error('Slack cannot take this file from aiku (type or size, up to '.UploadSlackFile::limitLabel().'). Nothing was sent.');
+        }
+        if (!$request->boolean('confirm')) {
+            return $this->preview($request, $user, self::verbaId($channel), ['to' => '#'.$channel->name, 'conversation' => self::verbaId($channel), 'via' => 'Slack, as Aiku', 'thread_ts' => $threadTs, 'file' => $file?->getClientOriginalName(), 'text' => $text]);
+        }
+
+        $client = SlackWriteClient::aikuBot();
+        if (!$client) {
+            return Response::error('Aiku cannot post to Slack from here. Nothing was sent.');
+        }
+
+        try {
+            $sent = $file ? $this->aikuFile($client, $channel, $file, $mime, $text, $threadTs) : $client->call('chat.postMessage', array_filter(['channel' => $channel->slack_id, 'text' => SendSlackMessage::toSlackText($text), 'thread_ts' => $threadTs]));
+            if ($file) {
+                StoreTicketUpload::forget($user->id, $uploadId);
+            }
+        } catch (SlackWriteException $exception) {
+            return Response::error($exception->slackError === 'unreachable'
+                ? 'Slack did not answer, so it may or may not have been sent: read the V·Desk before sending again.'
+                : 'Slack refused it ('.$exception->slackError.'). Nothing was sent.');
+        }
+
+        return Response::json(array_filter(['sent' => true, 'to' => '#'.$channel->name, 'conversation' => self::verbaId($channel), 'as' => 'Aiku', 'ts' => $sent['ts'] ?? null]));
+    }
+
+    /**
+     * Slack's external upload as the bot: an upload address, the bytes, then completeUploadExternal shares it in the channel with the text as its caption.
+     *
+     * @return array<string, mixed>
+     *
+     * @throws SlackWriteException
+     */
+    private function aikuFile(SlackWriteClient $client, SlackChannel $channel, UploadedFile $file, string $mime, string $text, ?string $threadTs): array
+    {
+        $name   = Str::limit(trim(basename($file->getClientOriginalName())) ?: 'file', 200, '');
+        $upload = $client->call('files.getUploadURLExternal', ['filename' => $name, 'length' => (int) $file->getSize()]);
+        $url    = (string) ($upload['upload_url'] ?? '');
+        if (($upload['file_id'] ?? '') === '' || parse_url($url, PHP_URL_SCHEME) !== 'https' || !str_ends_with((string) parse_url($url, PHP_URL_HOST), '.slack.com')) {
+            throw new SlackWriteException('bad_upload_url', 'files.getUploadURLExternal');
+        }
+        if (Http::timeout(120)->withBody((string) file_get_contents($file->getRealPath()), $mime)->post($url)->failed()) {
+            throw new SlackWriteException('upload_failed', 'files.getUploadURLExternal');
+        }
+
+        return $client->call('files.completeUploadExternal', array_filter([
+            'files'           => [['id' => $upload['file_id'], 'title' => $name]],
+            'channel_id'      => $channel->slack_id,
+            'initial_comment' => SendSlackMessage::toSlackText($text),
+            'thread_ts'       => $threadTs,
+        ]));
     }
 
     /**
@@ -289,7 +368,7 @@ class VerbaSendTool extends Tool
     {
         $targetId = is_string($target) ? $target : ($target instanceof User ? 'user-'.$target->id : self::verbaId($target));
 
-        return hash('sha256', implode("\0", [$user->id, $targetId, $request->get('reply_to'), $request->get('thread_ts'), $text]));
+        return hash('sha256', implode("\0", [$user->id, $targetId, $request->get('reply_to'), $request->get('thread_ts'), $request->get('upload_id'), $text]));
     }
 
     /**
@@ -304,6 +383,7 @@ class VerbaSendTool extends Tool
             'text'         => $schema->string()->description('The message, plain text, exactly as the user approved it')->required(),
             'reply_to'     => $schema->integer()->description('Verba only: id of the message to answer'),
             'thread_ts'    => $schema->string()->description('Slack only: ts of the thread to reply in'),
+            'upload_id'    => $schema->string()->description('A picture or file to post with the text, uploaded first to the link from ticket-upload-link-tool (as the same user); the text becomes its caption. Only for the aiku and wayan assistant accounts in a private V·Desk the Aiku Slack app is in'),
             'confirm'      => $schema->boolean()->description('true only after the user has seen the preview and said yes'),
             'confirm_token' => $schema->string()->description('The confirm_token the preview of this exact message returned; required with confirm=true'),
             'request_text' => $schema->string()->description('The user\'s request, verbatim; required with confirm=true. Never logged'),
