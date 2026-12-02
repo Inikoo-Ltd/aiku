@@ -8,6 +8,7 @@
 
 namespace App\Actions\Comms\Email;
 
+use App\Actions\Accounting\Invoice\WithInvoicesExport;
 use App\Helpers\EmailTexts;
 use App\Actions\Comms\Traits\WithOrderingCustomerNotification;
 use App\Actions\Comms\Traits\WithSendBulkEmails;
@@ -29,14 +30,24 @@ class SendInvoiceToFulfilmentCustomerEmail extends OrgAction
     use WithSendBulkEmails;
     use WithOrderingCustomerNotification;
     use WithInvoiceEditAuthorisation;
+    use WithInvoicesExport;
 
     private Email $email;
 
+    public static function dispatchWhenFinished(Invoice $invoice): void
+    {
+        if ($invoice->shop->type == ShopTypeEnum::FULFILMENT && !$invoice->in_process) {
+            static::dispatch($invoice)->afterCommit();
+        }
+    }
+
     public function handle(Invoice $invoice): ?DispatchedEmail
     {
-        if ($invoice->shop->type != ShopTypeEnum::FULFILMENT) {
+        if ($invoice->shop->type != ShopTypeEnum::FULFILMENT || !$invoice->customer->email) {
             return null;
         }
+
+        $pdf = $this->getInvoicePdfContent($invoice);
 
         list($emailHtmlBody, $dispatchedEmail) = $this->getEmailBody($invoice->customer, OutboxCodeEnum::SEND_INVOICE_TO_CUSTOMER);
         if (!$emailHtmlBody) {
@@ -60,7 +71,8 @@ class SendInvoiceToFulfilmentCustomerEmail extends OrgAction
             $emailHtmlBody,
             invoiceUrl: $this->getInvoiceLink($invoice),
             senderName: $outbox->emailOngoingRun->senderName(),
-            additionalData: $additionalData
+            additionalData: $additionalData,
+            attachments: [['content' => $pdf, 'filename' => $invoice->slug.'.pdf']]
         );
     }
 

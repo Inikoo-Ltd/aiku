@@ -9,6 +9,7 @@
 namespace App\Actions\Accounting\Invoice;
 
 use App\Actions\Accounting\EInvoice\SendEInvoice;
+use App\Actions\Comms\Email\SendInvoiceToFulfilmentCustomerEmail;
 use App\Actions\Accounting\InvoiceTransaction\StoreInvoiceTransaction;
 use App\Actions\OrgAction;
 use App\Models\Accounting\Invoice;
@@ -34,6 +35,7 @@ class InvoiceRecurringBillTransactions extends OrgAction
         }
 
         SendEInvoice::dispatchIfEnabled($invoice);
+        SendInvoiceToFulfilmentCustomerEmail::dispatchWhenFinished($invoice);
 
         return $invoice;
     }

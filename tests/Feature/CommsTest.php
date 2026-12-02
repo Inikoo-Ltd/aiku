@@ -5863,3 +5863,25 @@ test('emails send AVIF and WebP image links as the uploaded JPEG, both imgproxy 
 
     expect($sentHtml)->toBe("<p>Zodiac fizzers</p> <img src=\"$jpegUrl\" alt=\"Sun > MoonZodiac\"><a href=\"https://shop.test/long/path\">Shop</a>");
 });
+
+test('a merge tag link inside an Outlook only block is filled in too, so the button works in Outlook desktop, HELP-5086', function () {
+    $sentHtml = null;
+    SendSesEmail::shouldRun()->andReturnUsing(function (string $subject, string $emailHtmlBody, DispatchedEmail $dispatchedEmail) use (&$sentHtml) {
+        $sentHtml = $emailHtmlBody;
+
+        return $dispatchedEmail;
+    });
+    $sender = new class () {
+        use WithSendBulkEmails;
+    };
+
+    $sender->sendEmailWithMergeTags(
+        new DispatchedEmail(),
+        'shop@example.com',
+        'Your new invoice',
+        '<a href="[Invoice_Url]"><!--[if mso]><style>a[href]{}</style><v:roundrect href="[Invoice_Url]"><![endif]--><span>View invoice</span></a>',
+        invoiceUrl: 'https://www.aw-fulfilment.test/app/fulfilment/billing/invoices/awfi1'
+    );
+
+    expect($sentHtml)->toBe('<a href="https://www.aw-fulfilment.test/app/fulfilment/billing/invoices/awfi1"><!--[if mso]><style>a[href]{}</style><v:roundrect href="https://www.aw-fulfilment.test/app/fulfilment/billing/invoices/awfi1"><![endif]--><span>View invoice</span></a>');
+});

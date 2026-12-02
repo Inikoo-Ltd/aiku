@@ -4732,6 +4732,38 @@ test('complete standalone invoice', function (Invoice $invoice) {
     return $invoice;
 })->depends('delete standalone invoice transaction');
 
+test('the new invoice email waits for the invoice to be finished and carries it as a PDF, HELP-5086', function () {
+    \Illuminate\Support\Facades\Queue::fake();
+    $invoice = StoreStandaloneFulfilmentInvoice::make()->action(FulfilmentCustomer::first(), []);
+    StoreStandaloneFulfilmentInvoiceTransaction::make()->action($invoice, Service::first()->historicAsset, ['quantity' => 2]);
+
+    \App\Actions\Comms\Email\SendInvoiceToFulfilmentCustomerEmail::assertNotPushed();
+
+    $invoice = CompleteStandaloneFulfilmentInvoice::make()->action($invoice->refresh());
+
+    CompleteStandaloneFulfilmentInvoice::make()->action($invoice->refresh());
+
+    \App\Actions\Comms\Email\SendInvoiceToFulfilmentCustomerEmail::assertPushed(1);
+
+    $outbox          = $invoice->shop->outboxes()->where('code', OutboxCodeEnum::SEND_INVOICE_TO_CUSTOMER)->firstOrFail();
+    $dispatchedEmail = (new \App\Models\Comms\DispatchedEmail())->setRelation('outbox', $outbox);
+    $attachments     = null;
+
+    \App\Actions\Comms\Email\SendInvoiceToFulfilmentCustomerEmail::partialMock()
+        ->shouldReceive('getEmailBody')->andReturn(['<p>Hi</p>', $dispatchedEmail])
+        ->shouldReceive('sendEmailWithMergeTags')->andReturnUsing(function (...$arguments) use (&$attachments, $dispatchedEmail) {
+            $attachments = $arguments[12];
+
+            return $dispatchedEmail;
+        });
+
+    \App\Actions\Comms\Email\SendInvoiceToFulfilmentCustomerEmail::make()->handle($invoice);
+
+    expect($attachments)->toHaveCount(1)
+        ->and($attachments[0]['filename'])->toBe($invoice->slug.'.pdf')
+        ->and(substr($attachments[0]['content'], 0, 5))->toBe('%PDF-');
+});
+
 // partial refund
 test('create partial refund', function () {
     $invoice = Invoice::where('pay_status', InvoicePayStatusEnum::PAID)->first();

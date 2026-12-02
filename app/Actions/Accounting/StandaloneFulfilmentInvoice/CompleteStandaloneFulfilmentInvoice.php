@@ -10,6 +10,7 @@
 namespace App\Actions\Accounting\StandaloneFulfilmentInvoice;
 
 use App\Actions\Accounting\EInvoice\SendEInvoice;
+use App\Actions\Comms\Email\SendInvoiceToFulfilmentCustomerEmail;
 use App\Actions\Traits\Authorisations\WithFulfilmentShopEditAuthorisation;
 use App\Actions\Accounting\InvoiceCategory\Hydrators\InvoiceCategoryHydrateInvoices;
 use App\Actions\Catalogue\Shop\Hydrators\ShopHydrateInvoices;
@@ -36,6 +37,10 @@ class CompleteStandaloneFulfilmentInvoice extends OrgAction
      */
     public function handle(Invoice $invoice): Invoice
     {
+        if (!$invoice->in_process) {
+            return $invoice;
+        }
+
         $invoice = DB::transaction(function () use ($invoice) {
             foreach ($invoice->invoiceTransactions as $transaction) {
                 $this->update($transaction, [
@@ -63,6 +68,7 @@ class CompleteStandaloneFulfilmentInvoice extends OrgAction
         }
 
         SendEInvoice::dispatchIfEnabled($invoice);
+        SendInvoiceToFulfilmentCustomerEmail::dispatchWhenFinished($invoice);
 
         return $invoice;
     }
