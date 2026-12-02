@@ -46,10 +46,16 @@ class PalletImport implements ToCollection, WithHeadingRow, SkipsOnFailure, With
 
         $validatedData = $row->only($fields)->all();
 
+        if (!$validatedData) {
+            $this->setRecordAsFailed($uploadRecord, [__('No :columns column found, check the first row of the file has the column names', ['columns' => implode(', ', $fields)])]);
+
+            return;
+        }
+
         $modelData = [
-            'type' => $validatedData['pallet_type'],
-            'customer_reference' => $validatedData['pallet_customer_reference'],
-            'notes' => $validatedData['pallet_notes']
+            'type' => Arr::get($validatedData, 'pallet_type'),
+            'customer_reference' => Arr::get($validatedData, 'pallet_customer_reference'),
+            'notes' => Arr::get($validatedData, 'pallet_notes')
         ];
 
         if (!Arr::get($modelData, 'type')) {

@@ -1077,6 +1077,31 @@ test('update pallet delivery notes', function (PalletDelivery $palletDelivery) {
     return $palletDelivery;
 })->depends('create pallet delivery');
 
+test('a pallet upload without column names fails its rows instead of making blank pallets', function (PalletDelivery $palletDelivery) {
+    $upload = Upload::create([
+        'group_id'          => $palletDelivery->group_id,
+        'organisation_id'   => $palletDelivery->organisation_id,
+        'model'             => 'Pallet',
+        'parent_type'       => $palletDelivery->getMorphClass(),
+        'parent_id'         => $palletDelivery->id,
+        'original_filename' => 'roster.xlsx',
+        'filename'          => 'roster.xlsx',
+        'filesize'          => 0,
+        'number_rows'       => 0,
+        'number_success'    => 0,
+        'number_fails'      => 0,
+    ]);
+    $import       = new \App\Imports\Fulfilment\PalletImport($palletDelivery, $upload);
+    $row          = collect(['pp01' => 'PP02', 'pallet' => 'PALLET']);
+    $uploadRecord = $import->createUploadRecord($row, 2);
+    $palletsBefore = $palletDelivery->pallets()->count();
+
+    $import->storeModel($row, $uploadRecord);
+
+    expect($uploadRecord->refresh()->status)->toBe(\App\Enums\Helpers\Import\UploadRecordStatusEnum::FAILED->value)
+        ->and($palletDelivery->pallets()->count())->toBe($palletsBefore);
+})->depends('create pallet delivery');
+
 test('add pallet and delete it', function (PalletDelivery $palletDelivery) {
     $palletDelivery->refresh();
     $pallet = StorePalletCreatedInPalletDelivery::make()->action(
