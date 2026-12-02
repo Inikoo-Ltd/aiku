@@ -358,3 +358,22 @@ it('translates several texts in one request, reusing cached ones and skipping em
         ->and(FakeTranslationDriver::$seenTexts)->toBe(['m2' => 'Czy wysyłacie próbki?'])
         ->and(App\Actions\Helpers\Translations\Translate::make()->many(['m1' => 'Dzień dobry'], $polish, $polish, 'fake'))->toBe([]);
 });
+
+it('asks again when a small batch comes back as invalid json, and reports why in the error', function () {
+    Illuminate\Support\Facades\Http::fake(['*' => Illuminate\Support\Facades\Http::sequence()
+        ->push(['choices' => [['finish_reason' => 'length', 'message' => ['content' => '{"0":"bonj']]]])
+        ->push(['choices' => [['finish_reason' => 'stop', 'message' => ['content' => '{"0":"bonjour"}']]]])]);
+
+    expect((new App\Actions\Helpers\Translations\ChatGPT5Driver(['max_tokens' => 16384]))->translate(['a' => 'hello'], 'en', 'fr'))->toBe(['a' => 'bonjour']);
+
+    Illuminate\Support\Facades\Http::swap(new Illuminate\Http\Client\Factory());
+    Illuminate\Support\Facades\Http::fake(['*' => Illuminate\Support\Facades\Http::response(['choices' => [['finish_reason' => 'length', 'message' => ['content' => '']]]])]);
+    $driver = new class (['max_tokens' => 16384]) extends App\Actions\Helpers\Translations\ChatGPT5Driver {
+        public function send(): array
+        {
+            return $this->sendTranslationRequest(['a' => 'hello'], 'en', 'fr');
+        }
+    };
+
+    expect(fn () => $driver->send())->toThrow(Exception::class, 'finish_reason length, 0 bytes');
+});

@@ -3068,6 +3068,9 @@ test('a store that revoked our refresh token is shown as disconnected, any other
     expect(fn () => \App\Actions\Dropshipping\Shopify\RefreshShopifyOfflineTokens::run($shopifyUser))->toThrow(\Osiset\ShopifyApp\Exceptions\ApiException::class)
         ->and($channel->refresh()->platform_status)->toBeTrue();
 
+    $renewalFailsWith($answer(404));
+    expect(\App\Actions\Dropshipping\Shopify\RefreshShopifyOfflineTokens::run($shopifyUser))->toBeFalse();
+
     $renewalFailsWith($answer(401));
     expect(\App\Actions\Dropshipping\Shopify\RefreshShopifyOfflineTokens::run($shopifyUser))->toBeFalse()
         ->and($channel->refresh()->can_connect_to_platform)->toBeFalse()

@@ -2420,3 +2420,19 @@ test('the bullets Outlook draws by hand show without its if and endif markers, i
     expect(app(\App\Services\HTMLSanitizer::class)->cleanEmail($outlook))->toBe('<p><span>·</span><b>Tige noire</b></p>')
         ->and(\App\Services\HTMLSanitizer::dropOutlookConditionals('<p>&lt;![if !supportLists]&gt;<span>·</span>&lt;![endif]&gt;<b>Tige noire</b></p>'))->toBe('<p><span>·</span><b>Tige noire</b></p>');
 });
+
+test('a failing procurement mailbox is reported without failing the whole fetch command', function () {
+    $settings = $this->organisation->settings ?? [];
+    data_set($settings, 'procurement.gmail', [
+        'refresh_token' => \Illuminate\Support\Facades\Crypt::encryptString('rt'),
+        'history_id'    => '1',
+    ]);
+    $this->organisation->update(['settings' => $settings]);
+
+    \Illuminate\Support\Facades\Http::fake([
+        'oauth2.googleapis.com/token' => \Illuminate\Support\Facades\Http::response(['access_token' => 'at']),
+        'gmail.googleapis.com/*'      => fn () => throw new \Illuminate\Http\Client\ConnectionException('cURL error 35: Recv failure: Connection reset by peer'),
+    ]);
+
+    $this->artisan('procurement-mailbox:fetch', ['organisation' => $this->organisation->slug])->assertExitCode(0);
+});
