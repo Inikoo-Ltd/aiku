@@ -7,7 +7,7 @@ import { ctrans } from "@/Composables/useTrans"
 
 const props = defineProps<{
     modelValue?: string | null
-    channel: "chat" | "email" | "whatsapp"
+    channel: "chat" | "email" | "whatsapp" | "verba"
 }>()
 
 const emit = defineEmits<{
@@ -77,9 +77,9 @@ const undo = () => {
     <div class="flex min-w-0 items-center gap-1">
         <button v-if="original === null" type="button" @mousedown.prevent @click="polish" :disabled="isPolishing || !(modelValue ?? '').trim()"
             class="inline-flex shrink-0 items-center gap-1 rounded-md border border-pink-300 bg-white px-1.5 py-0.5 text-[11px] font-medium text-pink-800 transition-colors hover:bg-pink-50 disabled:cursor-not-allowed disabled:opacity-50"
-            v-tooltip="ctrans('Correct the grammar, spelling and flow of what you wrote, keeping your words, language and meaning')">
+            v-tooltip="channel === 'verba' ? ctrans('Sends only this draft to AI, which keeps no copy, never the rest of the chat. It corrects the grammar, spelling and flow, and you read it before sending.') : ctrans('Correct the grammar, spelling and flow of what you wrote, keeping your words, language and meaning')">
             <FontAwesomeIcon :icon="isPolishing ? faSpinner : faWandMagicSparkles" :spin="isPolishing" class="text-pink-500" fixed-width aria-hidden="true" />
-            {{ isPolishing ? ctrans("Polishing…") : ctrans("Polish") }}
+            {{ isPolishing ? ctrans("Polishing…") : channel === "verba" ? ctrans("Polish with AI") : ctrans("Polish") }}
         </button>
         <template v-else>
             <span class="flex items-center gap-1.5 px-1 text-xs text-pink-600">

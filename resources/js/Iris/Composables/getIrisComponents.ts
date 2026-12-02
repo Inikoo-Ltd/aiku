@@ -106,6 +106,7 @@ const Video1Iris = async(() => import("@/Iris/Components/IrisBlocks/Video1Iris.v
 const VideoCarousel1Iris = async(() => import("@/Iris/Components/IrisBlocks/VideoCarousel1Iris.vue"))
 const UserSubscribeIris = async(() => import("@/Iris/Components/IrisBlocks/UserSubscribeIris.vue"))
 const Appointment1Iris = async(() => import("@/Iris/Components/IrisBlocks/Appointment1Iris.vue"))
+const ProductionCalculator1Iris = async(() => import("@/Iris/Components/IrisBlocks/ProductionCalculator1Iris.vue"))
 const LoginIris = async(() => import("@/Iris/Components/IrisBlocks/LoginIris.vue"))
 const RegisterIris = async(() => import("@/Iris/Components/IrisBlocks/RegisterIris.vue"))
 const RegisterDashboardIris = async(() => import("@/Iris/Components/IrisBlocks/RegisterDashboardIris.vue"))
@@ -233,6 +234,7 @@ const components = (shop_type?: string): Record<string, Component> => {
 		video_1: Video1Iris,
 		"user-subscribe": UserSubscribeIris,
 		"appointment-1": Appointment1Iris,
+		"production-calculator-1": ProductionCalculator1Iris,
 		login: LoginIris,
 		register: RegisterIris,
 		"register-dashboard": RegisterDashboardIris,

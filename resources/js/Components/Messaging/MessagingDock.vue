@@ -9,7 +9,7 @@ import StaffPresenceDot from "@/Components/Messaging/StaffPresenceDot.vue"
 import StaffStatusEmoji from "@/Components/Messaging/StaffStatusEmoji.vue"
 import { reachOf, rememberStaffPresence } from "@/Composables/useStaffPresence"
 import DeskIcon from "@/Components/Messaging/DeskIcon.vue"
-import { computed, inject, onMounted, onUnmounted, ref, watch } from "vue"
+import { computed, inject, nextTick, onMounted, onUnmounted, ref, watch } from "vue"
 import { layoutStructure } from "@/Composables/useLayoutStructure"
 import { router, usePage } from "@inertiajs/vue3"
 import axios from "axios"
@@ -19,9 +19,11 @@ import { faComments, faSearch, faUser, faChevronLeft, faTimes, faEye, faEyeSlash
 import { faEye as faEyeSolid } from "@fas"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import Image from "@/Common/Components/Image.vue"
-import { useStaffMessaging, bubblesStorageKey, isAlerting, isWorkThread, isHiddenChat, type StaffConversation, type StaffCoworker } from "@/Stores/staff-messaging"
+import { useStaffMessaging, windowsStorageKey, isAlerting, isWorkThread, isHiddenChat, type StaffConversation, type StaffCoworker } from "@/Stores/staff-messaging"
 import { useTruncate } from "@/Composables/useTruncate"
 import StaffConversationPreview from "@/Components/Messaging/StaffConversationPreview.vue"
+import { chatsThatFit, placeChats } from "@/Components/Messaging/chatTabs"
+import { useSlackLive, type SlackLiveEvent } from "@/Components/Messaging/Slack/slackLive"
 import MessagingConversation from "@/Components/Messaging/MessagingConversation.vue"
 import TicketUserAvatar from "@/Components/Tickets/TicketUserAvatar.vue"
 
@@ -45,7 +47,12 @@ const isMobile = ref(window.innerWidth < 768)
 
 const isOnChatInbox = computed(() => /\/chat\/(supervision|inbox)/.test(usePage().url))
 const isCompact = ref(window.innerWidth < 1024)
+const CHAT_GAP_PX = 12
+const PAGE_KEPT_FREE_PX = 420
+const viewportWidth = ref(window.innerWidth)
+const isInVerba = computed(() => /^\/vx(?:[/?#]|$)/.test(usePage().url))
 const onResize = () => {
+    viewportWidth.value = window.innerWidth
     isMobile.value = window.innerWidth < 768
     isCompact.value = window.innerWidth < 1024
 }
@@ -154,7 +161,7 @@ const others = (conversation: any) => (conversation?.participants ?? []).filter(
 const otherName = (conversation: any) => conversation?.name || others(conversation).map((p: any) => p.name).join(", ")
 const otherAvatar = (conversation: any) => others(conversation)[0]?.avatar ?? null
 
-const unreadOf = (ulid: string) => store.conversationByUlid(ulid)?.unread_count ?? 0
+const unreadOf = (ulid: string) => store.unreadOf(store.conversationByUlid(ulid))
 const isQuietUnread = (ulid: string) => unreadOf(ulid) > 0 && !isAlerting(store.conversationByUlid(ulid))
 
 
@@ -218,24 +225,12 @@ const clusterDrag = ref<{ startX: number; startY: number; origX: number; origY: 
 
 const isSidebarMinimised = computed(() => (isMobile.value ? !layout.messagingSidebar.show : Boolean(layout.messagingSidebar.micro)))
 
-const isDockShown = computed(() => orderedBubbles.value.length > 0
+const isDockShown = computed(() => isCompact.value
+    && orderedBubbles.value.length > 0
     && !isVerbaPhone.value
     && isSidebarMinimised.value
     && !(isCompact.value && (mobilePanelOpen.value || visibleConversationWindows.value.length > 0)))
 const hasDockButton = computed(() => isMobile.value && !mobilePanelOpen.value && !visibleConversationWindows.value.length)
-
-const dockWidth = ref(0)
-const DOCK_GAP_PX = 12
-
-watch(clusterElement, (element, _previous, onCleanup) => {
-    if (!element) {
-        dockWidth.value = 0
-        return
-    }
-    const observer = new ResizeObserver(() => (dockWidth.value = element.offsetWidth))
-    observer.observe(element)
-    onCleanup(() => observer.disconnect())
-}, { flush: "post" })
 
 const desktopAnchorRem = computed(() => (layout.messagingSidebar.show ? 15 : (layout.messagingSidebar.micro ? 2.5 : 4)))
 
@@ -247,10 +242,33 @@ const hideIfMakingRoom = (element: Element) => {
     store.instantlyMinimised = store.instantlyMinimised.filter((minimisedUlid) => minimisedUlid !== ulid)
 }
 
-const windowsRowStyle = computed(() => {
-    const besideDock = isDockShown.value && !clusterPosition.value && dockWidth.value > 0 ? dockWidth.value + DOCK_GAP_PX : 0
+const windowsArea = ref<HTMLElement | null>(null)
+const areaRight = ref(window.innerWidth)
+const chatWidth = computed(() => 28 * rootFontSize)
+const rootFontSize = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16
+const anchorPx = computed(() => desktopAnchorRem.value * rootFontSize)
+watch([() => store.tabCentres, viewportWidth, windowsArea], () => {
+    areaRight.value = windowsArea.value?.getBoundingClientRect().right ?? window.innerWidth
+}, { flush: "post", immediate: true })
+const chatRights = computed(() => placeChats(
+    visibleConversationWindows.value.map(({ ulid }) => ({ ulid, fromRight: areaRight.value - (store.tabCentres[ulid] ?? areaRight.value) })),
+    chatWidth.value,
+    CHAT_GAP_PX,
+    anchorPx.value,
+    Math.max(anchorPx.value, areaRight.value - chatWidth.value - CHAT_GAP_PX),
+))
+watch([isCompact, areaRight, anchorPx], () => {
+    store.usesTabs = !isCompact.value
+    store.maxVisible = isCompact.value ? 1 : chatsThatFit(areaRight.value - anchorPx.value, chatWidth.value, CHAT_GAP_PX, PAGE_KEPT_FREE_PX)
+    store.putDownExtraWindows()
+}, { immediate: true })
 
-    return { right: `calc(${desktopAnchorRem.value}rem + ${besideDock}px)` }
+const hasSlackDirects = computed(() => Object.keys(store.slackDirects).length > 0)
+let slackDirectsTimer: ReturnType<typeof setTimeout> | null = null
+useSlackLive(() => (hasSlackDirects.value && myId.value ? "grp.slack-direct." + myId.value : null), (event: SlackLiveEvent) => {
+    if (!event.is_direct) return
+    if (slackDirectsTimer) clearTimeout(slackDirectsTimer)
+    slackDirectsTimer = setTimeout(() => store.loadSlackDirects(), 1000)
 })
 
 const clusterStyle = computed(() => {
@@ -304,20 +322,40 @@ const onClusterPointerUp = () => {
     }
 }
 
-const bubbleUlidsKey = computed(() => store.openWindows.map((w) => `${w.ulid}:${w.minimised ? 1 : 0}`).join(","))
+const bubbleUlidsKey = computed(() => store.openWindows.map((w) => `${w.ulid}:${w.minimised ? 1 : 0}:${w.pinned ? 1 : 0}`).join(","))
 let areBubblesRestored = false
+let quietTabsTimer: ReturnType<typeof setInterval> | null = null
+let following = 0
 
 watch(bubbleUlidsKey, () => {
-    if (areBubblesRestored) store.persistBubbles()
+    if (areBubblesRestored && !following) store.persistBubbles()
 })
 
-const onStorageChange = (event: StorageEvent) => {
-    if (event.key === bubblesStorageKey()) store.restoreBubbles()
+/** Takes a list saved somewhere else without saving it again: only the place the person is using saves. */
+const followList = async () => {
+    if (!areBubblesRestored) return
+    following++
+    store.restoreBubbles()
+    await nextTick()
+    following--
 }
+
+const onStorageChange = (event: StorageEvent) => {
+    if (event.key !== windowsStorageKey(store.usesTabs)) return
+    store.followStoredTabs()
+    followList()
+}
+
+const onWindowFocus = async () => {
+    if (await store.syncTabs()) followList()
+}
+
+watch(() => store.usesTabs, followList, { flush: "sync" })
 
 onMounted(async () => {
     document.addEventListener("pointerdown", onDocumentPointerDown, true)
     window.addEventListener("storage", onStorageChange)
+    window.addEventListener("focus", onWindowFocus)
     window.addEventListener("resize", onResize)
     window.visualViewport?.addEventListener("resize", syncSheetToViewport)
     window.visualViewport?.addEventListener("scroll", syncSheetToViewport)
@@ -325,14 +363,21 @@ onMounted(async () => {
         await store.loadConversations()
     } finally {
         store.restoreBubbles({ reopenWindows: !isCompact.value })
+        store.putDownExtraWindows()
         areBubblesRestored = true
+        store.closeQuietTabs()
+        quietTabsTimer = setInterval(() => store.closeQuietTabs(), 5 * 60 * 1000)
+        store.loadSlackDirects()
     }
 })
 
 onUnmounted(() => {
     if (overflowLeaveTimer) clearTimeout(overflowLeaveTimer)
+    if (quietTabsTimer) clearInterval(quietTabsTimer)
+    if (slackDirectsTimer) clearTimeout(slackDirectsTimer)
     document.removeEventListener("pointerdown", onDocumentPointerDown, true)
     window.removeEventListener("storage", onStorageChange)
+    window.removeEventListener("focus", onWindowFocus)
     window.removeEventListener("resize", onResize)
     window.visualViewport?.removeEventListener("resize", syncSheetToViewport)
     window.visualViewport?.removeEventListener("scroll", syncSheetToViewport)
@@ -431,27 +476,30 @@ onUnmounted(() => {
             </Transition>
         </template>
 
-        <!-- Desktop: mini windows stacked right-to-left -->
+        <!-- Desktop: each mini window above its tab -->
         <template v-else>
-            <TransitionGroup
-                tag="div"
-                class="fixed bottom-6 z-[30] mr-[var(--chat-pane,0px)] flex flex-row-reverse items-end gap-x-3 text-gray-900 transition-[right] duration-200"
-                :style="windowsRowStyle"
-                enter-active-class="transition duration-200 ease-out"
-                enter-from-class="translate-y-4 opacity-0"
-                leave-active-class="transition duration-150 ease-in"
-                leave-to-class="translate-y-4 opacity-0"
-                move-class="transition-transform duration-200 ease-out"
-                @before-leave="hideIfMakingRoom"
-            >
-                <div v-for="w in visibleConversationWindows" :key="w.ulid" :data-window-ulid="w.ulid" class="w-[22rem] lg:w-[28rem] h-[26rem] lg:h-[38rem] max-h-[calc(100dvh-6rem)] origin-bottom-right">
-                    <MessagingConversation
-                        :conversation="w.conversation"
-                        @close="store.dismissWindow(w.ulid)"
-                        @minimise="store.minimiseConversation(w.ulid, true)"
-                    />
-                </div>
-            </TransitionGroup>
+            <div ref="windowsArea" class="fixed bottom-6 right-0 z-[30] mr-[var(--chat-pane,0px)] w-0 text-gray-900">
+                <TransitionGroup
+                    enter-active-class="!transition !duration-200 ease-out motion-reduce:!transition-none"
+                    enter-from-class="translate-y-6 scale-x-50 scale-y-0 opacity-0"
+                    leave-active-class="!transition !duration-150 ease-in motion-reduce:!transition-none"
+                    leave-to-class="translate-y-6 scale-x-50 scale-y-0 opacity-0"
+                    @before-leave="hideIfMakingRoom"
+                >
+                    <div
+                        v-for="w in isInVerba ? [] : visibleConversationWindows"
+                        :key="w.ulid"
+                        :data-window-ulid="w.ulid"
+                        class="absolute bottom-0 h-[38rem] max-h-[calc(100dvh-6rem)] w-[28rem] origin-bottom transition-[right] duration-200 motion-reduce:transition-none"
+                        :style="{ right: `${chatRights[w.ulid]}px` }">
+                        <MessagingConversation
+                            :conversation="w.conversation"
+                            @close="store.dismissWindow(w.ulid)"
+                            @minimise="store.minimiseConversation(w.ulid, true)"
+                        />
+                    </div>
+                </TransitionGroup>
+            </div>
         </template>
 
         <!-- Minimised chat-head bubbles: up to three, the rest folded into one; the whole row drags -->

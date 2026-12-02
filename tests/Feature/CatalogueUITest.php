@@ -2699,6 +2699,43 @@ test('a shop selling under several invoice categories targets their sum, partner
     $shop->update(['state' => ShopStateEnum::CLOSED]);
 });
 
+test('an invoice category the shop sold under in the last three months can get a target before it sells this month', function () {
+    $shop     = StoreShop::make()->action($this->organisation, Shop::factory()->definition());
+    $customer = createCustomer($shop);
+    $today    = Carbon::parse('2039-12-01', 'UTC');
+
+    $category = fn (string $name) => StoreInvoiceCategory::make()->action($this->organisation, [
+        'name'        => $name,
+        'type'        => InvoiceCategoryTypeEnum::VIP->value,
+        'currency_id' => $this->organisation->currency_id,
+    ]);
+    $retail = $category('Retail '.uniqid());
+    $recent = $category('Recent '.uniqid());
+    $old    = $category('Old '.uniqid());
+
+    $invoice = function (string $date, int $invoiceCategoryId) use ($customer) {
+        $invoice = StoreInvoice::make()->action($customer, [...Invoice::factory()->definition(), 'date' => $date, 'in_process' => false]);
+        DB::table('invoices')->where('id', $invoice->id)->update(['invoice_category_id' => $invoiceCategoryId, 'org_net_amount' => 100, 'in_process' => false]);
+    };
+    $invoice('2038-12-05', $retail->id);
+    $invoice('2039-10-15', $recent->id);
+    $invoice('2039-07-15', $old->id);
+
+    $block      = GetShopMonthSalesTarget::run($shop, $this->user, $today);
+    $byCategory = collect($block['children'])->keyBy('invoice_category_id');
+
+    expect($byCategory->has($old->id))->toBeFalse()
+        ->and($byCategory[$recent->id])->toMatchArray(['can_edit' => true, 'sales_so_far' => 0.0])
+        ->and($byCategory[$recent->id]['target']['amount'])->toBeNull();
+
+    UpdateShopSalesTarget::make()->action($shop, ['target_org_currency' => 300, 'month' => '2039-12', 'invoice_category_id' => $recent->id]);
+    Cache::tags(["dashboard-shop-$shop->id"])->flush();
+
+    expect(collect(GetShopMonthSalesTarget::run($shop, null, $today)['children'])->firstWhere('invoice_category_id', $recent->id)['target']['amount'])->toBe(300.0);
+
+    $shop->update(['state' => ShopStateEnum::CLOSED]);
+});
+
 test('each morning a tip on reaching the target is written for the shop and shown on its target block', function () {
     $shop  = StoreShop::make()->action($this->organisation, Shop::factory()->definition());
     $today = Carbon::parse('2039-05-06', 'UTC');

@@ -46,7 +46,9 @@ class StoreStockDeliveryClaim
 
         self::savePhotos($claim, Arr::get($modelData, 'photos', []));
 
-        return $claim;
+        RequestPartnerClaimReplacement::run($claim);
+
+        return $claim->refresh();
     }
 
     /**

@@ -9,6 +9,7 @@
 namespace App\Models\GoodsIn;
 
 use App\Enums\GoodsIn\StockDeliveryClaimStateEnum;
+use App\Models\Dispatching\DeliveryNote;
 use App\Models\Helpers\Currency;
 use App\Models\Inventory\OrgStock;
 use App\Models\SysAdmin\User;
@@ -40,6 +41,8 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property int|null $created_by_id
  * @property \Illuminate\Support\Carbon|null $sent_at
  * @property \Illuminate\Support\Carbon|null $closed_at
+ * @property int|null $replacement_delivery_note_id
+ * @property-read DeliveryNote|null $replacementDeliveryNote
  * @property-read StockDelivery $stockDelivery
  * @property-read StockDeliveryItem $stockDeliveryItem
  * @property-read Currency $currency
@@ -97,6 +100,11 @@ class StockDeliveryClaim extends Model implements Auditable
     public function currency(): BelongsTo
     {
         return $this->belongsTo(Currency::class);
+    }
+
+    public function replacementDeliveryNote(): BelongsTo
+    {
+        return $this->belongsTo(DeliveryNote::class, 'replacement_delivery_note_id');
     }
 
     public function createdBy(): BelongsTo

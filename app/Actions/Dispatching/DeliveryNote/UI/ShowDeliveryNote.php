@@ -1518,7 +1518,8 @@ class ShowDeliveryNote extends OrgAction
             'staff_chat'    => [
                 'context_type' => 'DeliveryNote',
                 'context_id'   => $deliveryNote->id,
-                'audiences'    => [['key' => 'crm', 'label' => __('Ask CRM')]],
+                'audiences'    => \App\Actions\Chat\Staff\GetStaffAudience::offeredTo(request()->user(), [['key' => 'crm', 'label' => __('Ask CRM')]], $deliveryNote),
+                'chats'        => \App\Actions\Chat\Staff\GetStaffAudience::existingChats($deliveryNote),
             ],
             'pageHead'      => [
                 'title'           => $deliveryNote->reference,

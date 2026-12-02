@@ -80,15 +80,16 @@ class SlackWriteAccess
     }
 
     /**
-     * Verba opens only after a staff member has agreed and connected all their Slack in one go. The only way past without it
-     * is to say they are not in the company's Slack, which counts only while no Slack person is linked to them. Someone whose only
+     * Verba opens only after a staff member has agreed and connected all their Slack in one go. Someone with no Slack person
+     * linked to them is in automatically (Raul, 2 Dec 2026, INI-635): there is nothing of theirs to bring in. Someone whose only
      * account is in another workspace (AWA) connects that one, with that workspace's own private consent (INI-629). Null when they may go in.
+     * "Join later" lets them into Verba for a day but never opens 1:1 messages: the DM check passes $ignoreJoinLater.
      *
      * @return array{linked: bool, returning: bool, company: string, workspace: string|null, consent_version: string, terms_version: string, start_route: array{name: string, parameters: array<string, string>}}|null
      */
-    public static function joinPending(User $user): ?array
+    public static function joinPending(User $user, bool $ignoreJoinLater = false): ?array
     {
-        if (!$user->status || !self::privateOptInOpen() || Arr::get($user->settings, 'verba_join_later_until', '') > now()->toDateString()
+        if (!$user->status || !self::privateOptInOpen() || (!$ignoreJoinLater && Arr::get($user->settings, 'verba_join_later_until', '') > now()->toDateString())
             || !app()->environment(self::WRITE_ENVIRONMENTS) || $user->worksOnlyForAgents()) {
             return null;
         }
@@ -100,7 +101,7 @@ class SlackWriteAccess
         }
         $linked     = $person !== null;
         $connection = $linked ? SlackConnection::forWorkspace($workspace)->where('user_id', $user->id)->first() : null;
-        if ($linked ? $connection?->hasPrivateConsent() : Arr::get($user->settings, 'verba_no_slack')) {
+        if (!$linked || $connection?->hasPrivateConsent()) {
             return null;
         }
 

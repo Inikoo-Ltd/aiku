@@ -18,6 +18,7 @@ Before planning or editing, find the row whose globs match the file's path and r
 | app/Actions/Chat/** | .ai/rules/chat.md |
 | app/Actions/Chat/ClaudeRoutine/** | .ai/rules/claude-routine.md |
 | app/Actions/Web/Website/Cloudflare/** | .ai/rules/cloudflare.md |
+| config/mcp_sql_tiers.php | .ai/rules/config.md |
 | app/Actions/CRM/Customer/** | .ai/rules/crm.md |
 | app/Actions/Helpers/Dashboard/** | .ai/rules/dashboard.md |
 | app/Actions/SupplyChain/DepositRequest/** | .ai/rules/deposit-request.md |
@@ -53,11 +54,12 @@ Before planning or editing, find the row whose globs match the file's path and r
 | app/Actions/Iris/Reviews/** | .ai/rules/reviews.md |
 | app/Actions/CRM/ShoppingAssistant/** | .ai/rules/shopping-assistant.md |
 | resources/js/Components/Showcases/** | .ai/rules/showcases.md |
+| app/Actions/Chat/Staff/** | .ai/rules/staff.md |
 | app/Actions/SupplyChain/SupplierChangeRequest/** | .ai/rules/supplier-change-request.md |
 | app/Actions/SupplyChain/SupplierShareLink/** | .ai/rules/supplier-share-link.md |
 | app/Actions/SupplyChain/** | .ai/rules/supply-chain.md |
 | tests/** | .ai/rules/tests.md |
-| app/Mcp/Tools/CustomerService* | .ai/rules/tools.md |
+| app/Mcp/Tools/CustomerService*, app/Mcp/Tools/Verba* | .ai/rules/tools.md |
 | app/Enums/UI/** | .ai/rules/u-i.md |
 | app/Enums/SysAdmin/User/UserNotificationEnum.php | .ai/rules/user.md |
 | app/Actions/Web/WebBlock/** | .ai/rules/web-block.md |

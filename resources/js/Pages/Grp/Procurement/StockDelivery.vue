@@ -652,7 +652,10 @@ const openAttachmentsTab = () => {
 	handleTabUpdate("attachments")
 }
 
-const confirmDispatchStockDelivery = (action: any) => {
+const confirmDispatchStockDelivery = (action: any) =>
+	router.reload({ only: ["missing_evidence", "tabs"], onSuccess: () => askToConfirmDispatch(action) })
+
+const askToConfirmDispatch = (action: any) => {
 	if (props.missing_evidence?.length) {
 		dispatchReason.value = ""
 		dispatchReasonError.value = null

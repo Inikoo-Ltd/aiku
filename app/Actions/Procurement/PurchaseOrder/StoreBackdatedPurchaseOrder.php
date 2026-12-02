@@ -26,7 +26,8 @@ use Lorisleiva\Actions\Concerns\AsAction;
 
 /**
  * Creates a submitted purchase order with the date it was really submitted. Supplier prices may have changed since
- * then: with --order-costs each line takes the unit cost given for it, and the supplier product keeps its own.
+ * then: with --order-costs each line takes the unit cost given for it, and the supplier product keeps its own. A product
+ * the supplier no longer offers is accepted, as it was still ordered at the time.
  */
 class StoreBackdatedPurchaseOrder
 {
@@ -63,7 +64,8 @@ class StoreBackdatedPurchaseOrder
             ], strict: false);
 
             $storeTransaction          = StorePurchaseOrderTransaction::make();
-            $storeTransaction->batched = true;
+            $storeTransaction->batched            = true;
+            $storeTransaction->checksAvailability = false;
             $lines->each(function (array $line) use ($storeTransaction, $purchaseOrder) {
                 $transaction = $storeTransaction->addOrgSupplierProduct(
                     $purchaseOrder,
@@ -161,7 +163,7 @@ class StoreBackdatedPurchaseOrder
             $buyer       = $this->resolveBuyer($command->option('buyer'));
             $orgSupplier = $this->resolveOrgSupplier($command->argument('organisation'), $command->argument('supplier'));
             $this->ensureReferenceIsFree($orgSupplier, $reference);
-            $lines = $this->resolveLines($orgSupplier, $command->option('line'), (bool) $command->option('order-costs'));
+            $lines = $this->resolveLines($orgSupplier, $command->option('line'), (bool) $command->option('order-costs'), checksAvailability: false);
 
             $this->showPreview($command, $orgSupplier, $reference, $submittedAt, $lines);
 

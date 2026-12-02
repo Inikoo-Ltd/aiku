@@ -21,17 +21,19 @@ library.add(faChartLine)
 type Day = { backlog: number; created: number; dispatched: number; cancelled: number }
 
 const props = defineProps<{
+    channelStorageKey?: string
+    channelLabel?: string
     history: {
         interval: string
         timezone?: string
         options: Record<string, string>
         channels: { value: string; label: string }[]
         daily: { date: string; channels: Record<string, Day> }[]
-        forecast?: Record<string, { date: string; backlog: number; low: number; high: number; created: number }[]>
+        forecast?: Record<string, { date: string; backlog: number; low: number; high: number; created: number; dispatched: number }[]>
     }
 }>()
 
-const selectedChannel = useLocalStorage<string>("dispatch-backlog-channel", "all")
+const selectedChannel = useLocalStorage<string>(props.channelStorageKey ?? "dispatch-backlog-channel", "all")
 
 const channelOptions = computed(() => [{ value: "all", label: ctrans("All") }, ...props.history.channels])
 const channel = computed(() => (channelOptions.value.some((option) => option.value === selectedChannel.value) ? selectedChannel.value : "all"))
@@ -65,6 +67,7 @@ const chartData = computed(() => {
     const past = days.value.slice(0, -2).map(() => null)
     const yesterday = days.value.at(-2)?.backlog ?? 0
     const createdYesterday = days.value.at(-2)?.created ?? 0
+    const dispatchedYesterday = days.value.at(-2)?.dispatched ?? 0
     const datasets: Record<string, unknown>[] = [
         { label: ctrans("Backlog"), data: [...days.value.map((day) => day.backlog), ...ahead], borderColor: "#f59e0b", backgroundColor: "#f59e0b", tension: 0, borderWidth: 2.5, pointRadius, segment },
         { label: ctrans("New"), data: [...days.value.map((day) => day.created), ...ahead], borderColor: "#c0399f", backgroundColor: "#c0399f", tension: 0, borderWidth: 1.5, pointRadius, segment },
@@ -74,6 +77,7 @@ const chartData = computed(() => {
         datasets.push(
             { label: ctrans("Forecast"), data: [...past, yesterday, ...forecast.value.map((day) => day.backlog)], borderColor: "#f59e0b", backgroundColor: "#f59e0b", borderDash: [6, 4], tension: 0, borderWidth: 2, pointRadius: 0 },
             { label: ctrans("New forecast"), data: [...past, createdYesterday, ...forecast.value.map((day) => day.created)], borderColor: "#c0399f", backgroundColor: "#c0399f", borderDash: [6, 4], tension: 0, borderWidth: 1.5, pointRadius: 0 },
+            { label: ctrans("Dispatched forecast"), data: [...past, dispatchedYesterday, ...forecast.value.map((day) => day.dispatched)], borderColor: "#1f845a", backgroundColor: "#1f845a", borderDash: [6, 4], tension: 0, borderWidth: 1.5, pointRadius: 0 },
             { label: ctrans("Likely low"), data: [...past, yesterday, ...forecast.value.map((day) => day.low)], borderColor: "transparent", backgroundColor: "transparent", pointRadius: 0, fill: false, band: true },
             { label: ctrans("Likely high"), data: [...past, yesterday, ...forecast.value.map((day) => day.high)], borderColor: "transparent", backgroundColor: "rgba(245, 158, 11, 0.15)", pointRadius: 0, fill: "-1", band: true },
         )
@@ -106,7 +110,8 @@ const chartOptions = computed(() => ({
     <div>
     <div class="flex flex-wrap items-center gap-3 px-4 pt-4">
         <TicketsCreatedInterval :options="history.options" :selected="history.interval" storageKey="dispatch-backlog-interval" param="backlog" label="" :only="['backlog_history']" compact />
-        <SegmentedToggle v-if="history.channels.length > 1" v-model="selectedChannel" :options="channelOptions" :ariaLabel="ctrans('Channel')" />
+        <slot name="filters" />
+        <SegmentedToggle v-if="history.channels.length > 1" v-model="selectedChannel" :options="channelOptions" :ariaLabel="channelLabel ?? ctrans('Channel')" />
     </div>
     <div class="px-4 py-4">
         <DashboardWidgetBox storageKey="dispatch_backlog_history_collapsed">
@@ -128,7 +133,7 @@ const chartOptions = computed(() => ({
                 <Chart type="line" :data="chartData" :options="chartOptions" class="h-full" />
             </div>
             <p v-if="history.timezone" class="px-1 pt-2 text-xs text-gray-400">
-                {{ ctrans("Days in :timezone time. Today counts so far; the forecast is each day's end.", { timezone: history.timezone }) }}
+                {{ ctrans("Days in :timezone time. Today counts so far; the forecast is each day's end and never dispatches more than the best day so far. Days closed come from HR holidays and last year.", { timezone: history.timezone }) }}
             </p>
         </DashboardWidgetBox>
     </div>

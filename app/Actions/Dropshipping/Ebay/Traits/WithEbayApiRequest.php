@@ -32,6 +32,9 @@ trait WithEbayApiRequest
 
     public const int OFFER_LOOKUP_CHUNK = 25;
 
+    /** Trading API answers for an expired, revoked or invalid token: the only ones worth a token refresh */
+    public const array TRADING_TOKEN_ERROR_CODES = ['931', '932', '21917053'];
+
     public const int ASPECT_VALUE_MAX_LENGTH = 65;
 
     /**
@@ -1522,6 +1525,106 @@ trait WithEbayApiRequest
     }
 
     /**
+     * The price the seller set on a live listing, read from the listing itself (Trading GetItem): StartPrice, or
+     * the price before a markdown sale while one runs. On a multi-variation listing it is the price of the variation
+     * with this SKU. The Inventory API offer never learns of a price the seller changes in Seller Hub.
+     *
+     * @return array{value: string, currency: string}|null null when no variation has this SKU or its sale hides the price
+     *
+     * @throws \Exception when eBay does not give the listing
+     */
+    public function getListingPrice(string $listingId, ?string $sku = null): ?array
+    {
+        $request = '<?xml version="1.0" encoding="utf-8"?><GetItemRequest xmlns="urn:ebay:apis:eBLBaseComponents"><ItemID>'.e($listingId).'</ItemID>'
+            .'<OutputSelector>Item.StartPrice</OutputSelector><OutputSelector>Item.SellingStatus.PromotionalSaleDetails</OutputSelector><OutputSelector>Item.Variations</OutputSelector><OutputSelector>Errors</OutputSelector></GetItemRequest>';
+
+        $siteId = match (Arr::get($this->getEbayConfig(), 'marketplace_id')) {
+            'EBAY_ES' => '186',
+            'EBAY_DE' => '77',
+            default => '3'
+        };
+
+        $read = fn (?string $token) => @simplexml_load_string(Http::withHeaders([
+            'X-EBAY-API-IAF-TOKEN'           => $token,
+            'X-EBAY-API-CALL-NAME'           => 'GetItem',
+            'X-EBAY-API-SITEID'              => $siteId,
+            'X-EBAY-API-COMPATIBILITY-LEVEL' => '1193',
+        ])->withBody($request, 'text/xml')->post($this->getEbayBaseUrl().'/ws/api.dll')->body()) ?: null;
+
+        $response = $read($this->getEbayAccessToken());
+
+        if (in_array((string) $response?->Errors?->ErrorCode, self::TRADING_TOKEN_ERROR_CODES, true)) {
+            $response = $read(Arr::get($this->refreshEbayToken(), 'access_token'));
+        }
+
+        $item = $response?->Item;
+
+        if (!$item) {
+            throw new Exception('eBay did not give listing '.$listingId.': '.((string) $response?->Errors?->LongMessage ?: 'no answer'));
+        }
+
+        $price = $item->SellingStatus->PromotionalSaleDetails->OriginalPrice ?? $item->StartPrice;
+
+        if (isset($item->Variations)) {
+            $price = null;
+
+            foreach ($item->Variations->Variation as $variation) {
+                if (strcasecmp((string) $variation->SKU, (string) $sku) === 0 && !isset($variation->SellingStatus->PromotionalSaleDetails)) {
+                    $price = $variation->StartPrice;
+                }
+            }
+        }
+
+        return filled((string) $price) ? ['value' => (string) $price, 'currency' => (string) $price['currencyID']] : null;
+    }
+
+    /**
+     * Every Inventory API write to a live listing can put the offer's stored price back on it, so a write that
+     * is not meant to change the price must carry the listing's own price when the seller changed it in Seller Hub.
+     *
+     * When eBay does not give the listing the write goes ahead without it, as it did before: holding back a stock
+     * push to zero would leave the product on sale, and an ended listing must still reach markBrokenIfListingEnded.
+     *
+     * @return array{value: string, currency: string}|null null when the offer already holds the listing's price
+     */
+    public function sellerPriceToKeep(array $offer): ?array
+    {
+        $listingId = Arr::get($offer, 'listing.listingId');
+
+        if (Arr::get($offer, 'status') !== 'PUBLISHED' || Arr::get($offer, 'format') !== 'FIXED_PRICE' || blank($listingId)) {
+            return null;
+        }
+
+        try {
+            $listingPrice = $this->getListingPrice($listingId, Arr::get($offer, 'sku'));
+        } catch (Exception $e) {
+            Log::warning('eBay listing price not read, write sent without it: '.$e->getMessage());
+
+            return null;
+        }
+
+        return !$listingPrice || (float) $listingPrice['value'] === (float) Arr::get($offer, 'pricingSummary.price.value') ? null : $listingPrice;
+    }
+
+    /**
+     * Writes the seller's Seller Hub price into the offer before a write that would otherwise put the offer's old price back.
+     *
+     * @return array<string, mixed>|null eBay's refusal, null when nothing was needed or eBay took it
+     */
+    public function keepSellerPriceOnOffer(array $offer): ?array
+    {
+        if (!$sellerPrice = $this->sellerPriceToKeep($offer)) {
+            return null;
+        }
+
+        $response = $this->updateProductPriceAndQuantity([
+            'requests' => [['sku' => Arr::get($offer, 'sku'), 'offers' => [['offerId' => Arr::get($offer, 'offerId'), 'price' => $sellerPrice]]]],
+        ]);
+
+        return in_array((int) Arr::get($response, 'responses.0.statusCode'), [200, 204]) ? null : (array) $response;
+    }
+
+    /**
      * Get offers by inventory item SKU
      */
     public function getOffers($fields)
@@ -1700,6 +1803,10 @@ trait WithEbayApiRequest
                 }
 
                 data_set($data, 'listingPolicies.fulfillmentPolicyId', $this->fulfillment_policy_id);
+            }
+
+            if (!Arr::has($offerData, 'price') && $sellerPrice = $this->sellerPriceToKeep($currentOffer)) {
+                data_set($data, 'pricingSummary.price', $sellerPrice);
             }
 
             $useChannelPolicies = (bool) Arr::get($offerData, 'use_channel_policies');

@@ -9,6 +9,7 @@
 
 namespace App\Actions\Procurement\PurchaseOrder\Traits;
 
+use App\Actions\Procurement\PurchaseOrderTransaction\StorePurchaseOrderTransaction;
 use App\Models\Procurement\OrgSupplier;
 use App\Models\Procurement\OrgSupplierProduct;
 use App\Models\Procurement\PurchaseOrder;
@@ -45,15 +46,19 @@ trait WithPurchaseOrderLineOptions
     /**
      * @param  list<string>  $lineOptions
      * @param  bool  $acceptsOtherCosts  Accept a unit cost that is not the supplier product's cost, 0 for free goods
+     * @param  bool  $checksAvailability  Refuse products the supplier does not offer now
      * @return Collection<int, array{org_supplier_product: OrgSupplierProduct, units: float, unit_cost: float}>
      */
-    private function resolveLines(OrgSupplier $orgSupplier, array $lineOptions, bool $acceptsOtherCosts = false): Collection
+    private function resolveLines(OrgSupplier $orgSupplier, array $lineOptions, bool $acceptsOtherCosts = false, bool $checksAvailability = true): Collection
     {
+        $storeTransaction                     = StorePurchaseOrderTransaction::make();
+        $storeTransaction->checksAvailability = $checksAvailability;
+
         if ($lineOptions === []) {
             $this->fail('Add at least one --line=CODE:UNITS:UNIT_COST');
         }
 
-        $lines = collect($lineOptions)->map(function (string $lineOption) use ($orgSupplier, $acceptsOtherCosts) {
+        $lines = collect($lineOptions)->map(function (string $lineOption) use ($orgSupplier, $acceptsOtherCosts, $storeTransaction) {
             if (!preg_match('/^(.+):(\d+(?:\.\d{1,3})?):(\d+(?:\.\d{1,4})?)$/', $lineOption, $matches) || (float) $matches[2] <= 0) {
                 $this->fail("$lineOption is not CODE:UNITS:UNIT_COST");
             }
@@ -65,6 +70,7 @@ trait WithPurchaseOrderLineOptions
             $unitCost           = (float) $matches[3];
             $orgSupplierProduct = $this->resolveOrgSupplierProduct($orgSupplier, $matches[1]);
             $supplierProduct    = $orgSupplierProduct->supplierProduct;
+            $storeTransaction->ensureCanBeOrdered($orgSupplier->organisation, $orgSupplierProduct);
 
             if ($supplierProduct->currency_id !== $orgSupplier->supplier->currency_id) {
                 $this->fail("$supplierProduct->code is priced in another currency than its supplier");

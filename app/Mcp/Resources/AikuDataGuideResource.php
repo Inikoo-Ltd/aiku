@@ -94,7 +94,7 @@ organisation, group (parent only — group records table does not exist yet).
 - **Marketing attribution**: a customer's credit is split across the channels that touched
   them (`model_has_traffic_sources.share`, summing to 1 per customer), so always multiply by
   `share`; revenue is credited to the ORDER date within the shop's attribution window
-  (`shops.settings->marketing->attribution_window_days`, default 90); recording started
+  (set per shop, 90 days unless changed, and not readable through SQL); recording started
   7 Aug 2026, so earlier periods are zero, not "no marketing". Email sending has no invoiced
   cost, it is estimated. Prefer marketing-performance-tool, marketing-trend-tool and
   email-marketing-performance-tool over SQL: they encode all of this.

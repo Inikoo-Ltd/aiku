@@ -146,6 +146,7 @@ const claimStateOptions = [
     { value: 'open', label: ctrans('Open') },
     { value: 'sent', label: ctrans('Sent to supplier') },
     { value: 'credit_received', label: ctrans('Credit received') },
+    { value: 'replaced', label: ctrans('Replaced with stock') },
     { value: 'rejected', label: ctrans('Rejected') },
 ]
 
@@ -279,6 +280,7 @@ function orgStockRoute(item: any) {
                     <button v-if="item.claim" type="button" class="text-left text-xs text-gray-600 underline decoration-dotted hover:text-gray-900 disabled:no-underline disabled:hover:text-gray-600" :disabled="data.read_only" @click="openClaim(item)">
                         {{ formatQuantity(item.claim.quantity) }}u. · {{ money(item.claim, item.claim.amount) }} · {{ item.claim.state_label }}
                         <template v-if="item.claim.credit_note_reference"> · {{ item.claim.credit_note_reference }} {{ money(item.claim, item.claim.credit_note_amount) }}</template>
+                        <template v-if="item.claim.replacement_reference"> · {{ ctrans('replacement :reference', { reference: item.claim.replacement_reference }) }}</template>
                     </button>
                     <Button
                         v-if="!data.read_only && !item.resolved_at && item.discrepancy !== 'within_tolerance'"

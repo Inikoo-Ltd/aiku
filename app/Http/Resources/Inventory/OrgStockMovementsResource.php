@@ -48,7 +48,7 @@ class OrgStockMovementsResource extends JsonResource
 
         $runningQuantityOrgStock = $orgStockMovement->running_quantity_org_stock;
 
-        if ($orgStockMovement->type == OrgStockMovementTypeEnum::LOCATION_TRANSFER && $orgStockMovement->quantity < 0) {
+        if ($runningQuantityOrgStock !== null && $orgStockMovement->type == OrgStockMovementTypeEnum::LOCATION_TRANSFER && $orgStockMovement->quantity < 0) {
             $runningQuantityOrgStock = $orgStockMovement->running_quantity_org_stock + -($orgStockMovement->quantity);
         }
 
@@ -79,10 +79,10 @@ class OrgStockMovementsResource extends JsonResource
             'currency_code'                             => $orgStockMovement->currency_code,
             'user'                                      => $orgStockMovement->user,
             'running_quantity'                          => trimDecimalZeros($orgStockMovement->running_quantity),
-            'running_quantity_fractional'               => riseDivisor(divideWithRemainder(findSmallestFactors($orgStockMovement->running_quantity ?? 0)), $packedIn),
+            'running_quantity_fractional'               => $orgStockMovement->running_quantity === null ? null : riseDivisor(divideWithRemainder(findSmallestFactors($orgStockMovement->running_quantity)), $packedIn),
             'running_quantity_org_stock'                => trimDecimalZeros($runningQuantityOrgStock),
             'running_value'                             => $orgStockMovement->running_value ?? null,
-            'running_quantity_org_stock_fractional'     => riseDivisor(divideWithRemainder(findSmallestFactors($runningQuantityOrgStock ?? 0)), $packedIn),
+            'running_quantity_org_stock_fractional'     => $runningQuantityOrgStock === null ? null : riseDivisor(divideWithRemainder(findSmallestFactors($runningQuantityOrgStock)), $packedIn),
             'delivery_note_id'                          => $orgStockMovement->delivery_note_id,
             'delivery_note_reference'                   => $orgStockMovement->delivery_note_reference,
             'is_migration_point'                        => $orgStockMovement->is_migration_point,

@@ -16,6 +16,7 @@ use App\Actions\Production\ManufactureDayPlan\UI\ShowManufactureDayPlan;
 use App\Actions\Production\Production\UI\ShowOperationsDashboard;
 use App\Enums\HumanResources\Employee\EmployeeStateEnum;
 use App\Enums\Production\JobOrder\JobOrderStateEnum;
+use App\Models\Production\JobOrder;
 use App\Enums\Production\JobOrderItemTask\JobOrderItemTaskStateEnum;
 use App\Enums\Production\ManufactureTaskSession\ManufactureTaskSessionStateEnum;
 use App\Http\Resources\Production\JobOrderPlanItemsResource;
@@ -125,9 +126,16 @@ class IndexJobOrderPlan extends OrgAction
     /**
      * What was planned for the day and, from today on, whatever an earlier day left unfinished:
      * it stays in front of the manager until it is confirmed onto a day or taken off the plan.
+     * A job on hold is on no day: it keeps its date and comes back when the hold is cleared (HELP-5028).
      * Needs job_orders and job_order_items joined.
      */
     public static function onThePlan(Builder|BaseBuilder $query, string $date, Production $production): void
+    {
+        $query->whereRaw(JobOrder::NOT_ON_HOLD_SQL)
+            ->where(fn (Builder|BaseBuilder $query) => self::plannedFor($query, $date, $production));
+    }
+
+    private static function plannedFor(Builder|BaseBuilder $query, string $date, Production $production): void
     {
         $today = self::today($production);
 
@@ -245,6 +253,13 @@ class IndexJobOrderPlan extends OrgAction
                 'today'     => self::today($this->production),
                 'can_edit'  => $this->canEdit,
                 'summary'   => $this->getSummary($this->production),
+                'on_hold'   => [
+                    'count' => JobOrder::where('production_id', $this->production->id)->whereIn('state', JobOrderStateEnum::open())->whereRaw('not ('.JobOrder::NOT_ON_HOLD_SQL.')')->count(),
+                    'route' => [
+                        'name'       => 'grp.org.productions.show.operations.job-orders.index',
+                        'parameters' => ['organisation' => $this->organisation->slug, 'production' => $this->production->slug, 'elements[hold]' => 'on_hold'],
+                    ],
+                ],
                 'operators' => $this->canEdit ? $this->getOperators($this->production) : [],
                 'data'      => JobOrderPlanItemsResource::collection($items),
             ]

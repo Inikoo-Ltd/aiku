@@ -12,7 +12,7 @@ import { Link, router, usePage } from "@inertiajs/vue3"
 import axios from "axios"
 import { formatDistanceToNow } from "date-fns"
 import { library } from "@fortawesome/fontawesome-svg-core"
-import { faBirthdayCake, faBox, faBullhorn, faChartLine, faEdit, faNewspaper, faPhone, faUsers, faVideo, faWarehouse, faUserFriends, faCircle, faArrowRight, faGift, faHashtag, faLink, faCheck, faLock, faSearch, faCommentDots, faPalette } from "@fal"
+import { faBirthdayCake, faBox, faBullhorn, faChartLine, faEdit, faNewspaper, faPhone, faUsers, faVideo, faWarehouse, faUserFriends, faCircle, faArrowRight, faGift, faHashtag, faLink, faCheck, faLock, faSearch, faCommentDots, faPalette, faDownload, faBell, faSpinnerThird } from "@fal"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { faSlack } from "@fortawesome/free-brands-svg-icons"
 import Image from "@/Common/Components/Image.vue"
@@ -23,8 +23,9 @@ import SegmentedToggle from "@/Components/Utils/SegmentedToggle.vue"
 import { ctrans } from "@/Composables/useTrans"
 import { useStaffCalls, type StaffCallKind } from "@/Stores/staff-calls"
 import { readCachedHome, writeCachedHome } from "@/Composables/useStaffChatCache"
+import { useVerbaDeviceOffers } from "@/Composables/useVerbaApp"
 
-library.add(faBirthdayCake, faBox, faBullhorn, faChartLine, faEdit, faNewspaper, faPhone, faUsers, faVideo, faWarehouse, faUserFriends, faCircle, faArrowRight, faGift, faHashtag, faLink, faCheck, faLock, faSearch, faCommentDots, faPalette)
+library.add(faBirthdayCake, faBox, faBullhorn, faChartLine, faEdit, faNewspaper, faPhone, faUsers, faVideo, faWarehouse, faUserFriends, faCircle, faArrowRight, faGift, faHashtag, faLink, faCheck, faLock, faSearch, faCommentDots, faPalette, faDownload, faBell, faSpinnerThird)
 
 interface Story {
     id: number
@@ -51,6 +52,8 @@ interface Person {
 }
 
 const props = defineProps<{ tab?: VerbaTab; privateOptIn?: boolean }>()
+
+const { offersPush, installPrompt, install, busy, failed, enable } = useVerbaDeviceOffers()
 
 const isDesksTab = computed(() => props.tab === "desks" || props.tab === "groups")
 
@@ -504,10 +507,17 @@ const createMeetingLink = async () => {
                 </aside>
             </div>
         </div>
-        <div v-if="!tab" class="sticky bottom-0 flex bg-gray-50/90 px-4 py-3 backdrop-blur-sm max-md:static max-md:px-3 max-md:py-0 sm:px-6">
+        <div v-if="!tab" class="sticky bottom-0 flex flex-wrap gap-x-4 bg-gray-50/90 px-4 py-3 backdrop-blur-sm max-md:static max-md:px-3 max-md:py-0 sm:px-6">
             <Link :href="route('grp.profile.edit', { section: 'verba' })" class="flex items-center gap-2 px-1 text-sm text-gray-500 max-md:min-h-[44px] hover:text-gray-800">
                 <FontAwesomeIcon icon="fal fa-palette" fixed-width aria-hidden="true" />{{ ctrans("Default look and feel") }}
             </Link>
+            <button v-if="installPrompt" type="button" class="flex items-center gap-2 px-1 text-sm text-gray-500 max-md:min-h-[44px] hover:text-gray-800" @click="install">
+                <FontAwesomeIcon icon="fal fa-download" fixed-width aria-hidden="true" />{{ ctrans("Install Verba") }}
+            </button>
+            <button v-if="offersPush" type="button" class="flex items-center gap-2 px-1 text-sm text-gray-500 max-md:min-h-[44px] hover:text-gray-800 disabled:opacity-60" :disabled="busy" @click="enable()">
+                <FontAwesomeIcon :icon="busy ? 'fal fa-spinner-third' : 'fal fa-bell'" :spin="busy" fixed-width aria-hidden="true" />{{ ctrans("Turn on notifications") }}
+            </button>
+            <span v-if="failed" class="flex items-center px-1 text-xs text-red-600">{{ ctrans("Could not change notifications on this device") }}</span>
         </div>
     </div>
 </template>

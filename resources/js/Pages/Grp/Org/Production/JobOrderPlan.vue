@@ -72,6 +72,7 @@ const props = defineProps<{
     today: string
     can_edit: boolean
     summary: { jobs: number, carried_over: number, steps: number, steps_done: number, steps_unassigned: number }
+    on_hold: { count: number, route: { name: string, parameters: Record<string, string> } }
     operators: { id: number, name: string, department_ids: number[] }[]
 }>()
 
@@ -142,6 +143,9 @@ function setPosition(item: PlanItem, position: number | null) {
             <FontAwesomeIcon icon="fal fa-exclamation-triangle" fixed-width aria-hidden="true" />
             {{ ctransChoice(":count job not finished on its day|:count jobs not finished on their day", summary.carried_over) }}
         </span>
+        <Link v-if="on_hold.count" :href="route(on_hold.route.name, on_hold.route.parameters)" class="text-gray-500 underline-offset-2 hover:underline">
+            {{ ctransChoice(":count job on hold, not planned|:count jobs on hold, not planned", on_hold.count) }}
+        </Link>
     </div>
 
     <Table :resource="data" class="mt-4">

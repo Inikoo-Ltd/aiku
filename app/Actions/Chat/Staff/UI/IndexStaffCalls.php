@@ -9,16 +9,13 @@
 namespace App\Actions\Chat\Staff\UI;
 
 use App\Actions\OrgAction;
-use App\Actions\UI\WithInertia;
 use App\InertiaTable\InertiaTable;
 use App\Models\Chat\StaffCall;
 use App\Models\SysAdmin\User;
 use App\Services\QueryBuilder;
-use Closure;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Resources\Json\JsonResource;
-use Inertia\Inertia;
-use Inertia\Response;
 use Lorisleiva\Actions\ActionRequest;
 use Lorisleiva\Actions\Concerns\AsAction;
 use Spatie\QueryBuilder\AllowedFilter;
@@ -26,7 +23,6 @@ use Spatie\QueryBuilder\AllowedFilter;
 class IndexStaffCalls extends OrgAction
 {
     use AsAction;
-    use WithInertia;
 
     public function authorize(ActionRequest $request): bool
     {
@@ -113,54 +109,8 @@ class IndexStaffCalls extends OrgAction
         ];
     }
 
-    public function tableStructure(string $prefix = 'calls'): Closure
+    public function jsonResponse(LengthAwarePaginator $calls): AnonymousResourceCollection
     {
-        return function (InertiaTable $table) use ($prefix) {
-            $table->name($prefix)->pageName($prefix.'Page')
-                ->withGlobalSearch()
-                ->column(key: 'status', label: '', canBeHidden: false)
-                ->column(key: 'who', label: __('Who'), canBeHidden: false, searchable: true)
-                ->column(key: 'kind', label: __('Type'))
-                ->column(key: 'started_at', label: __('When'), canBeHidden: false, sortable: true)
-                ->column(key: 'duration_seconds', label: __('Duration'), align: 'right')
-                ->column(key: 'actions', label: '', canBeHidden: false)
-                ->defaultSort('-started_at');
-        };
-    }
-
-    public function htmlResponse(LengthAwarePaginator $calls, ActionRequest $request): Response
-    {
-        $title = __('Calls');
-
-        return Inertia::render(
-            'Chat/StaffCalls',
-            [
-                'breadcrumbs' => $this->getBreadcrumbs(),
-                'title'       => $title,
-                'pageHead'    => [
-                    'title' => $title,
-                    'icon'  => ['icon' => ['fal', 'fa-phone'], 'title' => $title],
-                ],
-                'missedOnly'  => (bool) $request->input('calls_filter.missed'),
-                'calls'       => JsonResource::collection($calls),
-            ]
-        )->table($this->tableStructure());
-    }
-
-    public function getBreadcrumbs(): array
-    {
-        return array_merge(
-            ShowStaffMessaging::make()->getBreadcrumbs(null),
-            [
-                [
-                    'type'   => 'simple',
-                    'simple' => [
-                        'icon'  => 'fal fa-phone',
-                        'route' => ['name' => 'grp.chat.staff.calls.index'],
-                        'label' => __('Calls'),
-                    ],
-                ],
-            ]
-        );
+        return JsonResource::collection($calls);
     }
 }

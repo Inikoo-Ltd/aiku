@@ -18,6 +18,7 @@ use App\Actions\Chat\Staff\Slack\GetSlackChannelUnreadCounts;
 use App\Actions\Chat\Staff\Slack\MarkSlackChannelRead;
 use App\Actions\Chat\Staff\Slack\ResolveSlackEmoji;
 use App\Actions\OrgAction;
+use App\Actions\Chat\Staff\Slack\Write\SendSlackMessage;
 use App\Actions\Chat\Staff\Slack\Write\SlackWriteAccess;
 use App\Actions\Chat\Staff\Slack\Write\SlackWriteClient;
 use App\Models\Chat\SlackChannel;
@@ -25,6 +26,7 @@ use App\Models\Chat\SlackChannelBookmark;
 use App\Models\Chat\SlackMessage;
 use App\Models\Chat\SlackUser;
 use App\Models\Chat\VerbaQuestion;
+use App\Models\Chat\StaffCall;
 use App\Actions\Tasks\GetAikuAssistant;
 use App\Http\Resources\Chat\StaffConversationResource;
 use App\Models\SysAdmin\Group;
@@ -161,6 +163,7 @@ class ShowStaffSlackChannels extends OrgAction
                 'in_list'         => !$public || (bool) $channel->in_list,
                 'last_message_at' => $channel->last_message_at ? Carbon::parse($channel->last_message_at)->toIso8601String() : null,
                 'unread_count'    => $reads[$channel->id]['count'] ?? 0,
+                'unread_mentions' => $reads[$channel->id]['mentions'] ?? 0,
                 'last_read_ts'    => $reads[$channel->id]['last_read_ts'] ?? null,
             ])
             ->values()
@@ -325,6 +328,7 @@ class ShowStaffSlackChannels extends OrgAction
                     ],
                 ],
                 'selected_ulid'  => null,
+                'calls_enabled'  => StaffCall::isEnabled(),
                 ...$list,
                 'slack_channel'      => fn () => $slackChannel ? [
                     'id'           => $slackChannel->id,
@@ -344,7 +348,7 @@ class ShowStaffSlackChannels extends OrgAction
                     'pinned_count' => $slackChannel->messages()->whereNotNull('pinned_at')->count(),
                     'bookmarks'    => $this->bookmarks($slackChannel),
                     'last_read_ts' => DB::table('slack_channel_reads')->where('user_id', $request->user()->id)->where('slack_channel_id', $slackChannel->id)->value('last_read_ts'),
-                    'write'        => $slackChannel->direct_type ? $this->directWriteState($request->user(), $slackChannel) : ($slackChannel->is_private ? null : $this->writeState($request->user(), $slackChannel)),
+                    'write'        => $slackChannel->direct_type ? $this->directWriteState($request->user(), $slackChannel) : ($slackChannel->is_private ? $this->privateWriteState($request->user(), $slackChannel) : $this->writeState($request->user(), $slackChannel)),
                     'wallpaper'        => StaffChatWallpaper::forSlackChannel($request->user(), $slackChannel->id),
                     'wallpaper_is_set' => (bool) Arr::get($request->user()->settings, "chat_wallpaper_channels.$slackChannel->id"),
                 ] : null,
@@ -394,6 +398,34 @@ class ShowStaffSlackChannels extends OrgAction
         ];
     }
 
+    /**
+     * A private channel's box (INI-636): as a DM's, plus here, channel and the public channels the person may mention.
+     * Null (read only) where writing is not open: an archived channel, another workspace's, or someone who may not write.
+     *
+     * @return array<string, mixed>|null
+     */
+    public function privateWriteState(User $user, SlackChannel $slackChannel): ?array
+    {
+        if (!SendSlackMessage::mayWritePrivate($user, $slackChannel)) {
+            return null;
+        }
+        $state = $this->directWriteState($user, $slackChannel);
+
+        return $state['reason'] ? $state : [
+            ...$state,
+            'people'   => [['id' => '!here', 'label' => 'here'], ['id' => '!channel', 'label' => 'channel'], ...$state['people']],
+            'channels' => $this->mentionableChannels($user),
+        ];
+    }
+
+    /**
+     * @return list<array{id: string, label: string}>
+     */
+    private function mentionableChannels(User $user): array
+    {
+        return SlackChannel::visibleTo($user)->orderBy('name')->get(['slack_id', 'name', 'slack_team_id'])->map(fn (SlackChannel $channel) => ['id' => $channel->slack_id, 'label' => (string) $channel->name])->all();
+    }
+
     public static function isClosedDirect(SlackChannel $slackChannel): bool
     {
         return $slackChannel->is_archived || ($slackChannel->direct_type === 'im'
@@ -433,7 +465,7 @@ class ShowStaffSlackChannels extends OrgAction
         return [
             ...$state,
             'people'       => [['id' => '!here', 'label' => 'here'], ['id' => '!channel', 'label' => 'channel'], ...$people],
-            'channels'     => SlackChannel::visibleTo($user)->orderBy('name')->get(['slack_id', 'name', 'slack_team_id'])->map(fn (SlackChannel $channel) => ['id' => $channel->slack_id, 'label' => (string) $channel->name])->all(),
+            'channels'     => $this->mentionableChannels($user),
             'member_count' => $members->count(),
             'max_file_bytes' => \App\Actions\Chat\Staff\Slack\Write\UploadSlackFile::maxBytes(),
             'max_large_file_bytes' => \App\Actions\Chat\Staff\Slack\Write\UploadSlackLargeFile::maxBytes(),

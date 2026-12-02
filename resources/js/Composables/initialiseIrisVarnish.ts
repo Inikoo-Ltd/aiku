@@ -178,6 +178,7 @@ export const initialiseIrisVarnish = async (layoutStore) => {
 
     layout.iris.is_logged_in = true
     layout.iris.customer = varnish.customer ?? null
+    layout.iris.documents_language = varnish.documents_language ?? null
 
     if (!isAppRoute && "display_currency" in varnish) {
       set(layout, ["retina", "display_currency"], varnish.display_currency ?? null)

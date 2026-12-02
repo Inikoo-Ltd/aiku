@@ -1,4 +1,7 @@
 {
+    "Switched off zones are not used at checkout. Open baskets keep their shipping until they are recalculated.": "Isključene zone ne koriste se pri naplati. Otvorene košarice zadržavaju dostavu dok se ponovno ne izračunaju.",
+    "This zone covers every country that is not in another zone, so it cannot be switched off while it is the only one. Add another zone with no countries first.": "Ova zona pokriva sve zemlje koje nisu u drugoj zoni, pa se ne može isključiti dok je jedina. Najprije dodajte drugu zonu bez zemalja.",
+    "This zone covers every country that is not in another zone. Leave its countries empty and create a new zone for these countries instead.": "Ova zona pokriva sve zemlje koje nisu u drugoj zoni. Ostavite njezine zemlje praznima i umjesto toga izradite novu zonu za te zemlje.",
     "That is a long one! The limit is :max characters and yours has :length. Please split it into smaller messages.": "To je duga poruka! Ograničenje je :max znakova, a Vaša ih ima :length. Podijelite je na kraće poruke.",
     "Aiku maintenance": "Održavanje Aikua",
     "We will be updating the servers on :when (your time). Aiku may be unavailable for about :minutes minutes.": "Ažurirat ćemo poslužitelje :when (vaše vrijeme). Aiku možda neće biti dostupan oko :minutes minuta.",
@@ -9368,5 +9371,17 @@
     "Claim :reference (order :order): approved, the replacement is being prepared in our warehouse.": "Reklamacija :reference (narudžba :order): odobrena, zamjena se priprema u našem skladištu.",
     "Claim :reference (order :order): approved, the items will be added free to your next order.": "Reklamacija :reference (narudžba :order): odobrena, artikli će biti besplatno dodani Vašoj sljedećoj narudžbi.",
     "Claim :reference (order :order): approved.": "Reklamacija :reference (narudžba :order): odobrena.",
-    "Please send the items back with the claim slip from the approved email.": "Molimo Vas da artikle pošaljete natrag s reklamacijskim listom iz e-poruke o odobrenju."
+    "Please send the items back with the claim slip from the approved email.": "Molimo Vas da artikle pošaljete natrag s reklamacijskim listom iz e-poruke o odobrenju.",
+    "Invoices and documents": "Računi i dokumenti",
+    "Your invoices and documents stay in their current language unless you choose otherwise.": "Vaši računi i dokumenti ostaju na trenutačnom jeziku, osim ako ne odaberete drukčije.",
+    "Also issue my invoices and documents in :language": "Izdavaj moje račune i dokumente i na jeziku: :language",
+    "You can change this any time in your profile.": "To možete promijeniti bilo kada u svom profilu.",
+    "Your invoices language could not be changed. Try again, or change it later in your profile.": "Jezik vaših računa nije moguće promijeniti. Pokušajte ponovno ili ga promijenite kasnije u svom profilu.",
+    "Website and emails language": "Jezik web-stranice i e-pošte",
+    "Website language": "Jezik web-stranice",
+    "Invoices and documents language": "Jezik računa i dokumenata",
+    "The language of the website, your account and the emails we send you.": "Jezik web-stranice, vašeg računa i e-pošte koju vam šaljemo.",
+    "The language of the website and your account.": "Jezik web-stranice i vašeg računa.",
+    "The language of your invoices, pro formas, top-up receipts and packing lists.": "Jezik vaših računa, predračuna, potvrda o nadoplati i otpremnica.",
+    "Continue": "Nastavi"
 }

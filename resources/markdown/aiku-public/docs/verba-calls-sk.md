@@ -1,8 +1,8 @@
 ---
 title: Hovory vo Verbe
 summary: Hlasové, video hovory a zdieľanie obrazovky s kolegami - tlačidlo rýchleho hovoru, prijatie hovoru, ovládanie počas hovoru, odkazy na stretnutia pre skupiny a hostí, záložka Calls so zmeškanými hovormi a nahrávanie na prepis a zhrnutie.
-date: 2026-11-27
-source_date: 2026-11-27
+date: 2026-12-01
+source_date: 2026-12-01
 tags: chat, messaging, verba, calls
 category: help-desk
 series: Verba
@@ -31,13 +31,20 @@ V telefóne prichádzajúci hovor zaberie celú obrazovku. Telefón, v ktorom st
 
 <h2 id="controls">Počas hovoru</h2>
 
-Hovor sa otvorí v malom okne vpravo dolu. **Bigger** / **Smaller** mení jeho veľkosť. V telefóne zaberie celú obrazovku: šípka vľavo hore ho zmení na zelený pruh, aby ste počas hovoru mohli používať aiku, a pri videohovore **Switch camera** prepína prednú a zadnú kameru. Tlačidlá sú:
+Hovor sa otvorí v malom okne vpravo dolu. **Full screen in a new tab** ho presunie do vlastnej karty, ktorá obsahuje iba hovor; hovor ukončíte zatvorením tej karty alebo tlačidlom **Hang up** v nej. V telefóne zaberie celú obrazovku: šípka vľavo hore ho zmení na zelený pruh, aby ste počas hovoru mohli používať aiku, a pri videohovore **Switch camera** prepína prednú a zadnú kameru. Tlačidlá sú:
 
 - Mikrofón: **Mute** / **Unmute**.
 - Kamera: **Turn camera on** / **Turn camera off**.
 - **Share screen** / **Stop sharing**. Kliknutím na zdieľanú obrazovku ju uvidíte na celú veľkosť.
 - Nastavenia (**Microphone, camera and speaker**): vyberte svoje zariadenia a pri spotrebe dát zvoľte **Auto**, **Low data** alebo **Audio only**.
 - **Hang up** (alebo **Leave** na stretnutí).
+
+V hornej časti hovoru:
+
+- **Ľudia v hovore** ukazuje, koľko ľudí je v hovore. Kliknutím otvoríte celý zoznam vrátane hostí, kde vidíte, kto má vypnutý mikrofón a kto hovorí.
+- **Chat stretnutia** otvorí chat pre všetkých v hovore vrátane hostí. Je v každom hovore okrem priameho, kde už svoj chat máte. Červené číslo ukazuje nové správy. **Enter** správu odošle a **Shift+Enter** začne nový riadok. Tento chat je oddelený od vašich Verbs: nič sa neukladá, kto sa pripojí neskôr, staršie správy nevidí, a keď odídete, správy zmiznú. Nie sú súčasťou prepisu nahrávky.
+
+Zelený okraj označuje toho, kto práve hovorí. Keď niekto zdieľa obrazovku, meno hovoriaceho sa zobrazí vľavo dole na zdieľanej obrazovke. Ak sa všetci nezmestia, obrazy posúvajte.
 
 Prúžky na každom obraze ukazujú spojenie: výborné, dobré, slabé alebo stratené.
 
@@ -48,7 +55,7 @@ Hovor s viac než jedným kolegom alebo s niekým mimo firmy používa odkaz na 
 - **Pred hovorom:** **Verba → V·Home → New meeting link**. Odkaz sa skopíruje za vás; vložte ho, kam pozývate ľudí. Funguje, kým sa nepoužil 30 dní, alebo kým ho ten, kto ho vytvoril, neukončí cez **End this meeting link for good** na stránke odkazu.
 - **Počas hovoru:** **Copy meeting link** dá odkaz len pre tento hovor. V priamom hovore počkajte, kým ho druhá strana prijme.
 
-Kolegovia, ktorí odkaz otvoria a sú prihlásení, vstúpia rovno (**Join** alebo **Join with camera**). Hosť napíše **Your name** a stlačí **Ask to join**. Niekto zo stretnutia uvidí, že chce vstúpiť, a stlačí **Admit** alebo **Deny**. **Lock** zabráni novým ľuďom klopať; **Remove** hosťa vyhodí.
+Kolegovia, ktorí odkaz otvoria a sú prihlásení, vstúpia rovno (**Join** alebo **Join with camera**). Hosť napíše **Your name** a stlačí **Ask to join**. Niekto zo stretnutia uvidí, že chce vstúpiť, a stlačí **Admit** alebo **Deny**. **Lock** zabráni novým ľuďom klopať; ak chcete hosťa odstrániť, otvorte **Ľudia v hovore** a pri jeho mene stlačte **Odstrániť**.
 
 <h2 id="calls-tab">Záložka Calls</h2>
 
@@ -69,6 +76,8 @@ Potom vám **Aiku assistant** pošle Verb: **Summary of your call**, s odkazom n
 <li><b>Quick call:</b> tlačidlo telefónu vpravo hore → meno → zelený telefón.</li>
 <li><b>Hovor z chatu:</b> <b>Verba → Verbs (DMs)</b> → otvorte chat → <b>Call</b> / <b>Video call</b> / <b>Call and share your screen</b>.</li>
 <li><b>Odkaz na stretnutie:</b> <b>Verba → V·Home → New meeting link</b>; v hovore <b>Copy meeting link</b>.</li>
+<li><b>Kto je v hovore, odstránenie hosťa:</b> v okne hovoru → <b>Ľudia v hovore</b>.</li>
+<li><b>Chat stretnutia:</b> v okne hovoru → <b>Chat stretnutia</b>.</li>
 <li><b>Zmeškané hovory:</b> <b>Verba → Calls</b> → <b>Missed</b> → <b>Call back</b>.</li>
 <li><b>Nahrávať:</b> v okne hovoru → <b>Record</b> → <b>Start recording</b>.</li>
 </ul>

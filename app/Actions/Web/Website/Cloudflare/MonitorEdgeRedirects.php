@@ -8,6 +8,7 @@
 
 namespace App\Actions\Web\Website\Cloudflare;
 
+use App\Actions\DevOps\SendDeveloperAlert;
 use App\Enums\Web\Website\WebsiteStateEnum;
 use App\Models\Web\Website;
 use Illuminate\Console\Command;
@@ -25,7 +26,7 @@ use Throwable;
  * (Cloudflare's copy) and as the cache warmer, which the edge rule skips (what our servers say
  * now). A different Location means the edge copy is stale, and following the browser's chain must
  * end on a 200 within a few hops: anything else (a loop, a 404) is what visitors get. Problems go
- * to Discord with the fix: php artisan cloudflare:purge-host <slug>.
+ * to the developers with the fix: php artisan cloudflare:purge-host <slug>.
  */
 class MonitorEdgeRedirects
 {
@@ -186,22 +187,13 @@ class MonitorEdgeRedirects
      */
     protected function alert(array $problems, ?Command $command): void
     {
-        $webhookUrl = config('services.discord.webhook_url');
-        if (!$webhookUrl) {
-            $command?->error('Discord webhook URL is not configured');
-
-            return;
-        }
-
-        try {
-            Http::post($webhookUrl, [
-                'content' => "↪️ **Storefront redirects wrong at the Cloudflare edge** ↪️   <@&1164019425154969600>\n\n"
-                    .implode("\n", array_map(fn (string $problem) => "- $problem", array_slice($problems, 0, 15)))
-                    ."\n\nClear a site's edge copy now: `php artisan cloudflare:purge-host <slug>`",
-            ]);
-        } catch (Throwable $e) {
-            $command?->error('Failed to send Discord notification: '.$e->getMessage());
-        }
+        SendDeveloperAlert::run(
+            '↪️ **Storefront redirects wrong at the Cloudflare edge** ↪️',
+            implode("\n", array_map(fn (string $problem) => "- $problem", array_slice($problems, 0, 15)))
+                ."\n\nClear a site's edge copy now: `php artisan cloudflare:purge-host <slug>`",
+            true,
+            $command
+        );
     }
 
     public function asCommand(Command $command): int

@@ -1,4 +1,8 @@
 {
+    "Switched off zones are not used at checkout. Open baskets keep their shipping until they are recalculated.": "オフにしたゾーンはチェックアウトで使用されません。開いているカートは再計算されるまで現在の送料のままです。",
+    "This zone covers every country that is not in another zone, so it cannot be switched off while it is the only one. Add another zone with no countries first.": "このゾーンは他のゾーンに含まれないすべての国を対象とするため、唯一のゾーンである間はオフにできません。先に国を指定しない別のゾーンを追加してください。",
+    "This zone covers every country that is not in another zone. Leave its countries empty and create a new zone for these countries instead.": "このゾーンは、他のゾーンに含まれないすべての国を対象とします。国は空のままにし、代わりにこれらの国用の新しいゾーンを作成してください。",
+    "To be confirmed": "未確定",
     "That is a long one! The limit is :max characters and yours has :length. Please split it into smaller messages.": "長いメッセージですね！上限は:max文字で、現在:length文字です。短いメッセージに分けて送信してください。",
     "Aiku maintenance": "Aikuのメンテナンス",
     "We will be updating the servers on :when (your time). Aiku may be unavailable for about :minutes minutes.": ":when（現地時間）にサーバーを更新します。Aikuは約:minutes分間ご利用いただけない場合があります。",
@@ -1804,5 +1808,20 @@
     "Claim :reference (order :order): approved, the replacement is being prepared in our warehouse.": "クレーム :reference(注文 :order): 承認済み。代替品を倉庫で準備しています。",
     "Claim :reference (order :order): approved, the items will be added free to your next order.": "クレーム :reference(注文 :order): 承認済み。商品は次回のご注文に無料で追加されます。",
     "Claim :reference (order :order): approved.": "クレーム :reference(注文 :order): 承認済み。",
-    "Please send the items back with the claim slip from the approved email.": "承認メールに記載のクレーム票を添えて、商品をご返送ください。"
+    "Please send the items back with the claim slip from the approved email.": "承認メールに記載のクレーム票を添えて、商品をご返送ください。",
+    "Invoices and documents": "請求書と書類",
+    "Your invoices and documents stay in their current language unless you choose otherwise.": "別の言語を選ばない限り、請求書と書類は現在の言語のままです。",
+    "Also issue my invoices and documents in :language": "請求書と書類も:languageで発行する",
+    "You can change this any time in your profile.": "この設定はプロフィールからいつでも変更できます。",
+    "Your invoices language could not be changed. Try again, or change it later in your profile.": "請求書の言語を変更できませんでした。もう一度お試しいただくか、後でプロフィールから変更してください。",
+    "Website and emails language": "ウェブサイトとメールの言語",
+    "Website language": "ウェブサイトの言語",
+    "Invoices and documents language": "請求書と書類の言語",
+    "The language of the website, your account and the emails we send you.": "ウェブサイト、アカウント、およびお送りするメールの言語です。",
+    "The language of the website and your account.": "ウェブサイトとアカウントの言語です。",
+    "The language of your invoices, pro formas, top-up receipts and packing lists.": "請求書、見積請求書、チャージ領収書、納品書の言語です。",
+    "Languages": "言語",
+    "Continue": "続ける",
+    "Back": "戻る",
+    "Save changes": "変更を保存"
 }

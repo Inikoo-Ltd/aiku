@@ -112,7 +112,9 @@ describe('staff messaging', function () {
         $webPush->shouldReceive('queueNotification')->andReturnUsing(function ($subscription, $payload) use (&$pushed) {
             $pushed[$subscription->getEndpoint()] = json_decode($payload, true);
         });
-        $webPush->shouldReceive('flush')->andReturnUsing(fn () => (function () { yield from []; })());
+        $webPush->shouldReceive('flush')->andReturnUsing(fn () => (function () {
+            yield from [];
+        })());
         app()->bind(\Minishlink\WebPush\WebPush::class, fn () => $webPush);
 
         $push = function (?int $messageId = null) use (&$pushed, $message) {
@@ -544,6 +546,15 @@ describe('staff messaging page', function () {
         actingAs($this->user)->get(route('grp.chat.staff.show', $conversation))
             ->assertInertia(fn (AssertableInertia $page) => $page->component('Chat/StaffMessaging'));
     });
+
+    test('a chat opened by its address carries itself, so the page shows it even before the browser\'s chat list has it, HELP-5074', function () {
+        $conversation = \App\Actions\Chat\Staff\StoreStaffConversation::run($this->otherUser, ['user_ids' => [$this->user->id]]);
+
+        actingAs($this->user)->get(route('grp.chat.staff.show', $conversation))
+            ->assertInertia(fn (AssertableInertia $page) => $page->component('Chat/StaffMessaging')
+                ->where('selected_ulid', $conversation->ulid)
+                ->where('selected_conversation.ulid', $conversation->ulid));
+    });
 });
 
 describe('staff messaging context shortcuts', function () {
@@ -569,7 +580,25 @@ describe('staff messaging context shortcuts', function () {
 
         $resource = (new \App\Http\Resources\Chat\StaffConversationResource($first->load('participants')))->resolve();
         expect($resource['context_label'])->toBe($order->reference)
+            ->and($resource['name'])->toBe($order->reference)
+            ->and(\App\Actions\Chat\Staff\GetStaffAudience::existingChats($order))->toBe([['audience' => 'crm', 'ulid' => $first->ulid]])
             ->and($resource['context_url'])->toContain($order->slug);
+    });
+
+    test('V·Ops offers nobody a question to themselves: customer services only ask the warehouse, the warehouse only asks CRM, INI-635', function () {
+        $product   = Product::where('shop_id', $this->shop->id)->first() ?? createProduct($this->shop)[1];
+        $order     = createOrder($this->customer, $product);
+        $both      = [['key' => 'warehouse', 'label' => 'Ask warehouse'], ['key' => 'crm', 'label' => 'Ask CRM']];
+        $crmUser   = User::factory()->create(['group_id' => $this->user->group_id]);
+        $packer    = User::factory()->create(['group_id' => $this->user->group_id]);
+        $bystander = User::factory()->create(['group_id' => $this->user->group_id]);
+        setPermissionsTeamId($this->user->group_id);
+        $crmUser->assignRole(\App\Enums\SysAdmin\Authorisation\RolesEnum::getRoleName(\App\Enums\SysAdmin\Authorisation\RolesEnum::CUSTOMER_SERVICE_CLERK->value, $this->shop));
+        $this->organisation->update(['settings' => array_merge($this->organisation->settings ?? [], ['staff_chat' => ['warehouse_user_ids' => [$packer->id]]])]);
+
+        expect(array_column(\App\Actions\Chat\Staff\GetStaffAudience::offeredTo($crmUser, $both, $order), 'key'))->toBe(['warehouse'])
+            ->and(array_column(\App\Actions\Chat\Staff\GetStaffAudience::offeredTo($packer, $both, $order), 'key'))->toBe(['crm'])
+            ->and(array_column(\App\Actions\Chat\Staff\GetStaffAudience::offeredTo($bystander, $both, $order), 'key'))->toBe(['warehouse', 'crm']);
     });
 });
 
@@ -823,6 +852,12 @@ describe('staff messaging archive', function () {
         actingAs($this->user)
             ->get(route('grp.chat.staff.show', $conversation))
             ->assertRedirect(route('grp.tasks.show', $task->reference));
+
+        expect(route('grp.chat.staff.ops.index', [], false))->toBe('/vx/ops');
+        actingAs($this->user)
+            ->get(route('grp.chat.staff.ops.show', $conversation))
+            ->assertOk()
+            ->assertInertia(fn (AssertableInertia $page) => $page->where('selected_ulid', $conversation->ulid));
 
         actingAs($this->user)
             ->postJson(route('grp.chat.staff.conversations.archive', $conversation))
@@ -2390,8 +2425,53 @@ test('Verba lives at /vx, /chat/staff redirects there permanently keeping the pa
     $verba      = collect($navigation['verba']['topMenu']['subSections'])->map(fn (array $subSection) => $subSection['label'] ?? $subSection['tooltip'])->all();
     $chat       = collect($navigation['chat']['topMenu']['subSections'])->pluck('label')->all();
 
-    expect($verba)->toBe(['V·Home', 'V·Desks', 'Verbs (DMs)', ...(App\Models\Chat\StaffCall::isEnabled() ? [__('Calls')] : []), __('Analytics'), ...($this->user->authTo('verba-admin') || App\Models\Chat\StaffMessageAccessRequest::isOwnGroupAdmin($this->user) ? [__('Settings')] : [])])
+    expect($verba)->toBe(['V·Ops', 'Verbs (DMs)', 'V·Desks', __('Analytics'), ...($this->user->authTo('verba-admin') || App\Models\Chat\StaffMessageAccessRequest::isOwnGroupAdmin($this->user) ? [__('Settings')] : [])])
         ->and($chat)->not->toContain(__('Verba'));
+
+    setPermissionsTeamId($this->user->group_id);
+    $manager  = User::factory()->create(['group_id' => $this->user->group_id, 'language_id' => $this->user->language_id, 'status' => true]);
+    $engineer = User::factory()->create(['group_id' => $this->user->group_id, 'language_id' => $this->user->language_id, 'status' => true]);
+    $manager->assignRole(\App\Enums\SysAdmin\Authorisation\RolesEnum::SUPPLY_CHAIN->value);
+    $engineer->assignRole([\App\Enums\SysAdmin\Authorisation\RolesEnum::SUPPLY_CHAIN->value, \App\Enums\SysAdmin\Authorisation\RolesEnum::HELP_DESK_CLERK->value]);
+    expect(App\Actions\UI\Grp\Layout\GetGroupNavigation::make()->handle($manager)['chat']['label'])->toBe('Chat')
+        ->and(App\Actions\UI\Grp\Layout\GetGroupNavigation::make()->handle($engineer)['chat']['label'])->toBe('CRM Chat');
+});
+
+test('chat tabs are kept per person in order with their pins, only their own chats, any number, and nothing else in the settings changes, INI-635', function () {
+    $make  = fn () => User::factory()->create(['group_id' => $this->user->group_id, 'language_id' => $this->user->language_id, 'status' => true]);
+    $me    = $make();
+    $other = $make();
+    $me->update(['settings' => ['chat_theme' => 'classic']]);
+    $chats = collect(range(1, 7))->map(function () use ($me, $make) {
+        $conversation = App\Models\Chat\StaffConversation::create(['group_id' => $me->group_id, 'type' => 'group']);
+        $conversation->addParticipants([$me->id, $make()->id]);
+
+        return $conversation->ulid;
+    });
+    $foreign = App\Models\Chat\StaffConversation::create(['group_id' => $me->group_id, 'type' => 'group']);
+    $foreign->addParticipants([$other->id]);
+    $tab   = fn (string $ulid, bool $pinned = false) => ['ulid' => $ulid, 'pinned' => $pinned];
+    $save  = fn (array $tabs) => actingAs($me->refresh())->postJson(route('grp.chat.staff.tabs.update'), ['tabs' => $tabs]);
+    $shown = fn (User $user) => actingAs($user->refresh())->getJson(route('grp.chat.staff.tabs.show'))->assertOk()->json('tabs');
+    $two   = [$tab($chats[2], true), $tab($chats[0])];
+    $all   = $chats->map(fn (string $ulid) => $tab($ulid))->all();
+
+    expect($shown($me))->toBe([]);
+    $save([$tab($chats[2], true), $tab($foreign->ulid, true), $tab($chats[0])])->assertOk()->assertExactJson(['tabs' => $two]);
+    expect($shown($me))->toEqual($two)
+        ->and($shown($other))->toBe([])
+        ->and($me->refresh()->settings['chat_theme'])->toBe('classic');
+    actingAs($me)->getJson(route('grp.chat.staff.conversations.index'))->assertOk()->assertJsonPath('tabs.0.pinned', true)->assertJsonPath('tabs.1.ulid', $chats[0]);
+
+    $save($all)->assertOk();
+    $save(array_map(fn () => $tab((string) Str::ulid()), range(0, App\Actions\Chat\Staff\StaffChatTabs::MAX)))->assertUnprocessable();
+    $save([$tab($chats[0]), $tab($chats[0])])->assertUnprocessable();
+    $save([$tab('not-a-chat')])->assertUnprocessable();
+    $save([['ulid' => $chats[0]]])->assertUnprocessable();
+    expect($shown($me))->toEqual($all);
+
+    $save([])->assertOk();
+    expect($shown($me))->toBe([]);
 });
 
 test('staff without group access get the Verba menu without Analytics and Settings, HELP-5012', function () {
@@ -2407,7 +2487,7 @@ test('staff without group access get the Verba menu without Analytics and Settin
 
     $verba = collect($navigation['verba']['topMenu']['subSections'])->map(fn (array $subSection) => $subSection['label'] ?? $subSection['tooltip'])->all();
 
-    expect($verba)->toBe(['V·Home', 'V·Desks', 'Verbs (DMs)', ...(App\Models\Chat\StaffCall::isEnabled() ? [__('Calls')] : [])]);
+    expect($verba)->toBe(['V·Ops', 'Verbs (DMs)', 'V·Desks']);
 });
 
 test('a named group is a Verbration: it is never merged into the DM with the same person, lives on its own tab, and its plain link moves there', function () {
@@ -3344,7 +3424,9 @@ describe('@Aiku in Verba, INI-460', function () {
             ->and(($this->ask)($this->nobody))->toBeNull()
             ->and(($this->ask)($this->connected, 'see raul@aiku.io or @aiku-assistant or @aikudo'))->toBeNull()
             ->and(($this->ask)($this->connected, 'no mention here'))->toBeNull()
-            ->and(($this->ask)($this->connected, 'no mention needed', ($this->directOf)($this->connected)))->not->toBeNull()
+            ->and(($this->ask)($this->connected, 'no mention needed', ($this->directOf)($this->connected))->route)->toBe('aiku_routine')
+            ->and(($this->ask)($this->apiPerson, 'a reply to Aiku', ($this->directOf)($this->apiPerson))->route)->toBe('api')
+            ->and(($this->ask)($this->nobody, 'a reply to Aiku', ($this->directOf)($this->nobody))->route)->toBe('aiku_routine')
             ->and($own->message->mentions)->toBe([]);
 
         ($this->runApi)($own);
@@ -3353,6 +3435,38 @@ describe('@Aiku in Verba, INI-460', function () {
 
         \App\Models\SysAdmin\McpRequest::where('user_id', $this->connected->id)->update(['created_at' => now()->subDays(31)]);
         expect(($this->ask)($this->connected)->route)->toBe('api');
+    });
+
+    test('a reply in the chat with Aiku that nothing else answers waits for the Aiku chat routine, which alone reads it and answers there as Aiku or skips it', function () {
+        $aiku  = User::where('group_id', $this->user->group_id)->where('username', 'aiku')->first()
+            ?? User::factory()->create(['group_id' => $this->user->group_id, 'language_id' => $this->user->language_id, 'username' => 'aiku', 'is_bot' => true, 'status' => true]);
+        $group = $this->user->group;
+        \App\Models\Chat\VerbaQuestion::waitingForAikuRoutine($group->id)->update(['status' => 'skipped']);
+        $direct = ($this->directOf)($this->nobody);
+        \App\Actions\Chat\Staff\SendStaffBotMessage::run($this->nobody, 'You now get the e-invoice alerts', '');
+
+        $hasWork = fn () => \App\Actions\Chat\ClaudeRoutine\HasClaudeRoutineWork::run($group, \App\Enums\CRM\Livechat\ClaudeRoutineJobEnum::AIKU_CHAT);
+        expect($hasWork())->toBeFalse();
+
+        $question = ($this->ask)($this->nobody, 'why me?', $direct);
+        $thanks   = ($this->ask)($this->nobody, 'thanks', $direct);
+        expect($question->route)->toBe('aiku_routine')->and($hasWork())->toBeTrue();
+
+        ($this->inbox)($this->nobody)->assertOk()->assertDontSee('why me?');
+        ($this->inbox)($this->connected, ['question' => $question->ulid])->assertHasErrors(['No waiting question']);
+        ($this->inbox)($aiku)->assertOk()->assertSee(['why me?', $question->ulid, $this->nobody->username]);
+        ($this->inbox)($aiku, ['question' => $question->ulid])->assertOk()->assertSee('You now get the e-invoice alerts');
+
+        ($this->inbox)($aiku, ['question' => $thanks->ulid, 'skip' => true])->assertOk()->assertSee('skipped');
+        ($this->inbox)($aiku, ['question' => $question->ulid, 'answer' => 'Because you can fix them. I raised HELP-1 for Raul.'])->assertOk();
+
+        $answer = $question->fresh()->answer;
+        expect($thanks->fresh()->status)->toBe('skipped')
+            ->and($question->fresh()->status)->toBe('answered')
+            ->and($answer->staff_conversation_id)->toBe($direct->id)
+            ->and($answer->user_id)->toBe($this->bot->id)
+            ->and($hasWork())->toBeFalse();
+        Http::assertNothingSent();
     });
 
     test('only what a person sends themselves raises a question, never a task line, an MCP send or an answer', function () {

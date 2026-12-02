@@ -14,6 +14,7 @@ use App\Actions\Chat\ChatSession\GetChatShopFacts;
 use App\Actions\Chat\ChatSession\WaitForCustomerReply;
 use App\Actions\Chat\GetCustomerChatHistory;
 use App\Actions\CRM\ShoppingAssistant\GetOrderDispatchOutlook;
+use App\Actions\Catalogue\Product\Hydrators\ProductHydrateAvailableQuantity;
 use App\Actions\CRM\ShoppingAssistant\GetProductRestockEstimate;
 use App\Actions\CRM\ShoppingAssistant\GetShoppingAssistantTools;
 use App\Enums\Accounting\Payment\PaymentStateEnum;
@@ -118,7 +119,7 @@ class CustomerServiceChatTool extends AikuCustomerServiceTool
             'Follow house_rules and the shop\'s tone. house_rules.verified_facts were checked by a reviewer in an earlier run: cite them instead of checking them again, and pass their fact_id in facts_used when saving a draft. State only what this result, the user or Aiku\'s own data confirms; never invent an order number, amount, date or stock level.',
             'how_staff_answered holds how this shop\'s staff replied to the customer messages nearest in meaning to this one: when they keep giving the same answer, that is the shop\'s house answer, so give it in their words, length and tone. Follow the decisions they usually make (credit, replacement, refund, what they never promise), never their facts about another customer\'s order. Never offer or promise a refund or credit because staff gave one in another chat: refunds are decided on the claim, only when the customer asks for one with evidence, so when they ask, say we will look into it and ask for what the claim needs, and leave the decision to staff. Never blame our own team (dispatch, warehouse) when the facts put the delay or fault on the courier or elsewhere. One exception: when asked whether we can send a quantity, answer with the stock and the pack size and say stock is not reserved until they order, never only "check the product page".',
             'An order opened with order carries state_for_customer, where the order is in the words Merlin the shopping assistant uses: say it in those words so both tell the customer the same. It also carries dispatched_at, tracking (carrier, number and link per parcel) and payment (status, has_refused_payment): say whether it has been dispatched and give the tracking from them, say it is unpaid from payment.status, and never ask staff for what they hold.',
-            'Pass products with the codes the customer asks about (stock, can you send N, back in stock, documents): each comes back with its pack size (units), available stock, when it is out of stock the restock window Merlin gives (or that there is no reliable date) and its public documents (SDS, IFRA, allergens and the like) with a download link. Give the stock and the pack size; give the restock window as expected, never promised; for documents give the links in the reply, so staff need not attach the files (links come only when the chat is linked to a customer and the website is live). A product with no documents listed has none online: say we will check and get back to them, never promise a document.',
+            'Pass products with the codes the customer asks about (stock, can you send N, back in stock, documents): each comes back with its pack size (units), available stock (made_to_order products show what is on the shelf; when it is 0 they are made for the order, so look up the job order before giving a date), when it is out of stock the restock window Merlin gives (or that there is no reliable date) and its public documents (SDS, IFRA, allergens and the like) with a download link. Give the stock and the pack size; give the restock window as expected, never promised; for documents give the links in the reply, so staff need not attach the files (links come only when the chat is linked to a customer and the website is live). A product with no documents listed has none online: say we will check and get back to them, never promise a document.',
             'When the order facts do not answer, look it up with sql-query-tool (read-only) before asking staff: for a made-to-order item or a restock, job_orders (state, planned_for) with job_order_items (artefact_id, quantity) for what the factory is making and when, and stock_deliveries (state, date) with stock_delivery_items (org_stock_id, state) or purchase_orders (state, delivery_state, date) for what is on its way; for a customer collecting, orders.handing_type and delivery_notes.collection_address_id. Say a date only when a row gives it, call it planned not promised, and when no row answers, ask the customer or say we will confirm.',
             'Before save_draft, read the draft once as a hostile reviewer: every order reference, amount, date, product code, tracking number and promise in it must appear in a tool result or in house_rules; replace any that does not with a question to the customer or "we will confirm", and cut anything longer than the customer asked for.',
             'Always write the full reply, with no [[gaps]]: where the user decides, write what this shop\'s staff usually decide (how_staff_answered, house_rules); where a detail is missing, ask the customer for it in the reply. The user changes the draft when the guess is wrong.',
@@ -433,7 +434,9 @@ class CustomerServiceChatTool extends AikuCustomerServiceTool
         $domain  = $withLinks && $website?->domain && $website->state === WebsiteStateEnum::LIVE ? preg_replace('#^https?://#', '', rtrim($website->domain, '/')) : null;
         $rank    = array_flip([ProductStateEnum::ACTIVE->value, ProductStateEnum::DISCONTINUING->value, ProductStateEnum::IN_PROCESS->value, ProductStateEnum::DISCONTINUED->value]);
 
-        $products = Product::where('shop_id', $shop->id)->whereIn(DB::raw('upper(code)'), $codes)->get()
+        $products = Product::where('shop_id', $shop->id)->whereIn(DB::raw('upper(code)'), $codes)
+            ->select('products.*')->selectSub(ProductHydrateAvailableQuantity::shelfQuantityQuery(), 'shelf_quantity')
+            ->get()
             ->groupBy(fn (Product $product) => mb_strtoupper($product->code))
             ->map(fn ($twins) => $twins->sortBy(fn (Product $product) => [$rank[$product->state?->value] ?? 9, -$product->id])->first())
             ->values();
@@ -448,8 +451,10 @@ class CustomerServiceChatTool extends AikuCustomerServiceTool
             ->groupBy('model_id');
 
         $found = $products->map(function (Product $product) use ($documents, $domain) {
-            $inStock  = (int) $product->available_quantity > 0;
-            $estimate = $inStock ? null : GetProductRestockEstimate::run($product);
+            $onDemand  = $product->is_on_demand && $product->state !== ProductStateEnum::DISCONTINUED;
+            $available = $onDemand ? (int) $product->shelf_quantity : (int) $product->available_quantity;
+            $inStock   = $available > 0 || $onDemand;
+            $estimate  = $inStock ? null : GetProductRestockEstimate::run($product);
             $expected = $estimate && $estimate['status'] === 'expected' ? $estimate['date'] : null;
 
             return array_filter([
@@ -457,7 +462,8 @@ class CustomerServiceChatTool extends AikuCustomerServiceTool
                 'name'               => $product->name,
                 'state'              => $product->state?->value,
                 'units_per_pack'     => (float) $product->units,
-                'available_quantity' => (int) $product->available_quantity,
+                'available_quantity' => $available,
+                'made_to_order'      => $onDemand ? true : null,
                 'restock'            => $inStock ? null : ($expected
                     ? ['expected_from' => ($expected->day <= 15 ? $expected->startOfMonth() : $expected->setDay(16))->toDateString(), 'expected_to' => ($expected->day <= 15 ? $expected->setDay(15) : $expected->endOfMonth())->toDateString()]
                     : ['no_reliable_date' => true]),

@@ -12,8 +12,10 @@ use App\Enums\Production\ProductionMaterialRequestItem\ProductionMaterialRequest
 use App\Enums\Production\ProductionMaterialRequestItem\ProductionMaterialRequestUnitEnum;
 use App\Models\Inventory\OrgStock;
 use App\Models\SysAdmin\User;
+use App\Models\Traits\HasHistory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use OwenIt\Auditing\Contracts\Auditable;
 
 /**
  * Quantities in units of the raw material, except skos_to_bring and delivered_skos, which
@@ -42,18 +44,38 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property numeric $delivered_skos
  * @property int|null $delivered_by_user_id
  * @property \Illuminate\Support\Carbon|null $delivered_at
+ * @property string|null $previous_bring
+ * @property \Illuminate\Support\Carbon|null $edited_at
+ * @property int|null $edited_by_user_id
+ * @property \Illuminate\Support\Carbon|null $cancelled_at
+ * @property int|null $cancelled_by_user_id
  * @property \Illuminate\Support\Carbon|null $created_at
  * @property \Illuminate\Support\Carbon|null $updated_at
  * @property-read User|null $deliveredBy
+ * @property-read User|null $editedBy
+ * @property-read User|null $cancelledBy
  * @property-read OrgStock $orgStock
  * @property-read RawMaterial|null $rawMaterial
  * @property-read ProductionDropPoint|null $dropPoint
  * @property-read ProductionMaterialRequest $request
  * @mixin \Eloquent
  */
-class ProductionMaterialRequestItem extends Model
+class ProductionMaterialRequestItem extends Model implements Auditable
 {
+    use HasHistory;
+
     protected $guarded = [];
+
+    protected array $auditInclude = [
+        'requested_quantity',
+        'requested_unit',
+        'skos_to_bring',
+        'production_drop_point_id',
+        'is_urgent',
+        'needed_by',
+        'note',
+        'state',
+    ];
 
     protected function casts(): array
     {
@@ -64,6 +86,8 @@ class ProductionMaterialRequestItem extends Model
             'is_urgent'      => 'boolean',
             'delivered_at'   => 'datetime',
             'short_at'       => 'datetime',
+            'edited_at'      => 'datetime',
+            'cancelled_at'   => 'datetime',
         ];
     }
 
@@ -85,6 +109,16 @@ class ProductionMaterialRequestItem extends Model
     public function dropPoint(): BelongsTo
     {
         return $this->belongsTo(ProductionDropPoint::class, 'production_drop_point_id')->withTrashed();
+    }
+
+    public function editedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'edited_by_user_id');
+    }
+
+    public function cancelledBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'cancelled_by_user_id');
     }
 
     public function deliveredBy(): BelongsTo

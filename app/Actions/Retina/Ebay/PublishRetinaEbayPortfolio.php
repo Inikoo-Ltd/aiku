@@ -47,6 +47,8 @@ class PublishRetinaEbayPortfolio extends RetinaAction
             'type' => PlatformPortfolioLogsTypeEnum::UPLOAD
         ]);
 
+        $ebayUser->keepSellerPriceOnOffer((array) $ebayUser->getOffer($portfolio->platform_product_id));
+
         $publishedOffer = $ebayUser->publishListing($portfolio->platform_product_id);
 
         $errorMessage = $ebayUser::errorMessage($publishedOffer) ?? Arr::get($publishedOffer, 'error');

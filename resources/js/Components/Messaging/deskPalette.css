@@ -11,6 +11,18 @@
     --desk-chip-strong: var(--vx-sidebar-chip-strong, rgba(255, 255, 255, 0.2));
 }
 
+.desk-palette .verba-pane {
+    --desk-sidebar: #ffffff;
+    --desk-hover: #f3f4f6;
+    --desk-active: var(--app-accent-soft);
+    --desk-active-text: var(--app-accent-deep);
+    --desk-border: #e5e7eb;
+    --desk-text: #4b5563;
+    --desk-strong: #111827;
+    --desk-chip: #f3f4f6;
+    --desk-chip-strong: #e5e7eb;
+}
+
 .desk-palette .desk-kind-toggle {
     display: flex;
     background-color: var(--desk-chip);

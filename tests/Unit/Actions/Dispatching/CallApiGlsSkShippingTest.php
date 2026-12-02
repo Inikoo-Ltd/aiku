@@ -158,3 +158,14 @@ it('prints the label again without FlexDelivery when GLS refuses it', function (
     'refused'       => ['maria@example.de', ['Labels' => null], [true, false], false],
     'without email' => [null, ['Labels' => 'pdf'], [false], false],
 ]);
+
+it('keeps address line 2 apart from the house number in the street', function (array $toAddress, string $street) {
+    $params = prepareGlsSkParcelParams(['to_address' => array_merge(['locality' => 'Berlin', 'postal_code' => '10115', 'country_code' => 'DE'], $toAddress)]);
+
+    expect($params->DeliveryAddress->Street)->toBe($street)
+        ->and($params->PickupAddress->Street)->toBe('Depot 2');
+})->with([
+    'floor on line 2' => [['address_line_1' => 'Spechstr. 5', 'address_line_2' => '1 OG'], 'Spechstr. 5, 1 OG'],
+    'no line 2'       => [['address_line_1' => 'Spechstr. 5', 'address_line_2' => null], 'Spechstr. 5'],
+    'blank line 2'    => [['address_line_1' => 'Spechstr. 5 ', 'address_line_2' => ' '], 'Spechstr. 5'],
+]);

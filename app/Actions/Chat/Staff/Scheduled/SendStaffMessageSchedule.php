@@ -58,8 +58,14 @@ class SendStaffMessageSchedule
         return true;
     }
 
+    /**
+     * Only public channels can be scheduled to, so one that turned private since is refused (INI-636).
+     */
     private function sendToSlack(StaffMessageSchedule $schedule): void
     {
+        if (!$schedule->slackChannel?->is_public) {
+            throw ValidationException::withMessages(['slack' => __('Messages cannot be sent to this channel.')]);
+        }
         $sent = SendSlackMessage::make()->handle(
             $schedule->user,
             $schedule->slackChannel,

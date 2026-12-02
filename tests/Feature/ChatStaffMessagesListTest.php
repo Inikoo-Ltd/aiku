@@ -70,16 +70,16 @@ function slackListFor(User $user, string $url, ?array &$queries = null): array
     return [$props['slack_channels'] ?? 'missing', $props['slack_live_channel'] ?? null];
 }
 
-test('one list: the conversations page opens with the same queries as before for people with and without Slack; the Slack list comes after it as one deferred group, INI-447', function () {
+test('one list: the conversations page opens with the same queries as before for people with and without Slack; the Slack list comes after it as one deferred group, INI-447; INI-496 help grants add 3 layout queries and the INI-601 join check reads the linked Slack person', function () {
     foreach ([$this->viewer, $this->plain] as $person) {
-        foreach ([route('grp.chat.staff.index') => 11, route('grp.chat.staff.show', $this->conversation->ulid) => 14] as $url => $ceiling) {
+        foreach ([route('grp.chat.staff.index') => 14, route('grp.chat.staff.show', $this->conversation->ulid) => 17] as $url => $ceiling) {
             actingAs($person)->get($url)->assertOk();
             $page    = null;
             $queries = queriesWhile(function () use ($person, $url, &$page) {
                 $page = actingAs($person)->get($url)->assertOk();
             });
             expect(count($queries))->toBeLessThanOrEqual($ceiling)
-                ->and(collect($queries)->filter(fn (string $query) => str_contains(strtolower($query), 'slack')))->toBeEmpty();
+                ->and(collect($queries)->filter(fn (string $query) => str_contains(strtolower($query), 'slack') && !str_starts_with($query, 'select * from "slack_users" where "user_id" = ?')))->toBeEmpty();
             $page->assertInertia(fn (AssertableInertia $inertia) => $inertia->component('Chat/StaffMessaging')
                 ->missing('slack_channels')->missing('slack_live_channel')->where('slack_channel', null));
             expect($page->viewData('page')['deferredProps']['slack'] ?? [])->toEqualCanonicalizing(['slack_private_opt_in', 'slack_channels', 'slack_private_channels', 'slack_listed_channels', 'slack_direct_channels', 'slack_live_channel', 'slack_live_team_channels', 'aiku_user_id']);

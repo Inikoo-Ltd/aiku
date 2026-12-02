@@ -199,21 +199,15 @@ onBeforeUnmount(() => {
 		<slot name="button" />
 
 		<Teleport v-if="isMounted" to="body">
-			<div v-if="openItem" class="fixed inset-0 z-[100] flex items-center justify-center bg-black/80 p-4 max-md:pt-[calc(env(safe-area-inset-top)+4.5rem)]"
+			<div v-if="openItem" class="fixed inset-0 z-[100] flex items-center justify-center bg-black/80 p-4 max-md:pt-[calc(env(safe-area-inset-top)+1rem)]"
 				role="dialog" aria-modal="true" @click.self="closePopup">
-				<button type="button" :aria-label="ctrans('Close')"
-					class="absolute right-4 top-[calc(env(safe-area-inset-top)+1rem)] z-10 flex h-11 w-11 items-center justify-center rounded-full bg-white text-xl text-gray-900 shadow-lg hover:bg-gray-200"
-					@click="closePopup">
-					<FontAwesomeIcon :icon="faTimes" fixed-width />
-				</button>
-
 				<button v-if="videos.length > 1" type="button" :aria-label="ctrans('Previous video')"
 					class="absolute left-2 top-1/2 z-10 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-white/15 text-white hover:bg-white/25 md:left-8"
 					@click="stepPopup(-1)">
 					<FontAwesomeIcon :icon="faChevronLeft" fixed-width />
 				</button>
 
-				<div class="flex max-h-full w-full max-w-[min(420px,calc((100vh-6rem)*9/16))] max-md:max-w-[min(420px,calc((100dvh-env(safe-area-inset-top)-9.5rem)*9/16))] flex-col items-center gap-3">
+				<div class="flex max-h-full w-full max-w-[min(420px,calc((100vh-6rem)*9/16))] max-md:max-w-[min(420px,calc((100dvh-env(safe-area-inset-top)-6rem)*9/16))] flex-col items-center gap-3">
 					<div class="relative aspect-[9/16] w-full overflow-hidden rounded-lg bg-black">
 						<iframe v-if="openItem.source.tiktok_id && !openItem.source.video_url" :key="openItem.source.tiktok_id"
 							:src="tiktokPlayerUrl(openItem, true)" class="absolute inset-0 h-full w-full"
@@ -231,6 +225,11 @@ onBeforeUnmount(() => {
 								</button>
 							</div>
 						</template>
+						<button type="button" :aria-label="ctrans('Close')"
+							class="absolute right-3 top-3 z-10 flex h-10 w-10 items-center justify-center rounded-full bg-white text-lg text-gray-900 shadow-lg hover:bg-gray-200"
+							@click="closePopup">
+							<FontAwesomeIcon :icon="faTimes" fixed-width />
+						</button>
 					</div>
 
 					<a v-if="openItem.link?.href" :href="openItem.link.href" :target="openItem.link.target || undefined" class="w-full">

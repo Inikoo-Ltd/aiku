@@ -153,6 +153,14 @@ class PalletReturnItemsWithStoredItemsResource extends JsonResource
                 })
                 ->pipe(fn (Collection $palletStoredItems) => self::sortPalletStoredItems($palletStoredItems, $this->pallet_return_state)),
             'total_quantity' => (int) $this->total_quantity,
+            'setQuantityRoute' => request()->routeIs('retina.*') ? [
+                'name'       => 'retina.models.pallet-return.stored_item.quantity',
+                'parameters' => [
+                    'palletReturn' => $this->pallet_return_id,
+                    'storedItem'   => $this->id,
+                ],
+                'method'     => 'post'
+            ] : null,
         ];
     }
 

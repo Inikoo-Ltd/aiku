@@ -5,31 +5,41 @@
   -->
 
 <script setup lang="ts">
-import FooterLanguage from '@/Components/Footer/FooterLanguage.vue'
 import FooterCurrency from '@/Components/Footer/FooterCurrency.vue'
 import FooterBorrowPermissions from '@/Components/Footer/FooterBorrowPermissions.vue'
-import FooterLogout from '@/Components/Footer/FooterLogout.vue'
 import ChangeBubble from '@/Components/Utils/ChangeBubble.vue'
 import { faHeart, faComputerClassic } from '@fas'
-import { faCommentAlt, faFileAlt, faKey } from '@fal'
+import { faFileAlt, faKey } from '@fal'
 import { faDiscord } from '@fortawesome/free-brands-svg-icons'
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { ctrans } from "@/Composables/useTrans"
-import { computed, inject } from 'vue'
+import { computed, inject, ref } from 'vue'
 import { layoutStructure } from '@/Composables/useLayoutStructure'
 import TimezoneDisplay from './TimezoneDisplay.vue'
 import FooterServers from './FooterServers.vue'
+import ChatTabs from '@/Components/Messaging/ChatTabs.vue'
 import { useFormatTime } from '@/Composables/useFormatTime.js'
-import { useChatRoute } from '@/Composables/useChatRoute'
 import { Link } from '@inertiajs/vue3'
 
 
 const layout = inject('layout', layoutStructure)
 
-library.add(faHeart, faComputerClassic, faDiscord, faCommentAlt, faFileAlt, faKey)
+library.add(faHeart, faComputerClassic, faDiscord, faFileAlt, faKey)
 
-const chatRoute = useChatRoute()
+const info = ref<HTMLElement | null>(null)
+const chatTabs = ref<InstanceType<typeof ChatTabs> | null>(null)
+const isCovered = ref(false)
+const checkCovered = () => {
+    isCovered.value = !!chatTabs.value?.canCollapse && !!info.value && info.value.scrollHeight > info.value.clientHeight
+}
+const showWholeBar = (event: MouseEvent) => {
+    checkCovered()
+    if (!isCovered.value) return
+    event.preventDefault()
+    chatTabs.value?.collapse()
+    isCovered.value = false
+}
 
 const deploymentTooltip = computed(() => {
     const hash = layout?.app?.last_deployment_hash
@@ -46,42 +56,42 @@ const deploymentTooltip = computed(() => {
 </script>
 
 <template>
-    <footer id="grp_footer" class="z-20 fixed w-screen md:max-w-[calc(100%_-_var(--chat-pane,0px))] bottom-0 left-0 text-white bg-black transition-all duration-300 ease-in-out" :class="layout?.messagingSidebar?.show ? 'md:pr-56' : (layout?.messagingSidebar?.micro ? 'md:pr-4' : 'md:pr-12')">
+    <footer id="grp_footer" class="z-20 fixed w-screen md:max-w-[calc(100%_-_var(--chat-pane,0px))] bottom-0 left-0 text-white bg-black transition-all duration-300 ease-in-out" :class="layout?.messagingSidebar?.show ? 'md:pr-56' : (layout?.messagingSidebar?.micro ? 'md:pr-6' : 'md:pr-12')">
         <!-- Helper: Product background (close popup purpose) -->
         <div class="flex justify-between">
-            <!-- Left: Logo Section -->
-            <div class="pl-4 flex gap-x-4 text-slate-400 text-xs">
-                <div class="flex items-center gap-x-1.5">
-                    <Link
-                        :href="route('grp.deploys')"
-                        v-tooltip="deploymentTooltip"
-                        class="py-1 font-normal leading-none tabular-nums hover:text-white">
-                        {{ layout?.app?.last_deployment_version ?? ctrans('unreleased') }}
-                    </Link>
-                    <Link :href="route('grp.docs')" v-tooltip="ctrans('Docs')" aria-label="Docs" class="py-1 leading-none hover:text-white">
-                        <FontAwesomeIcon icon="fal fa-file-alt" fixed-width aria-hidden="true" />
-                    </Link>
-                    <a href="https://aiku.io/" target="_blank" rel="noopener" aria-label="aiku.io" class="hidden xl:inline">
-                        <img class="h-3 select-none inline pl-1 pr-1" src="/art/invader.svg" alt="aiku" />
-                    </a>
-                    <span class="hidden xl:inline whitespace-nowrap"
-                        v-tooltip="ctrans('With help from the teams in the UK, Spain and Slovakia')">
-                        {{ ctrans('Made with') }}
-                        <FontAwesomeIcon icon='fas fa-heart' class="text-pink-500 mx-1" fixed-width aria-hidden='true' />
-                        {{ ctrans('and') }}
-                        <FontAwesomeIcon icon='fas fa-computer-classic' class="mx-1" fixed-width aria-hidden='true' /> {{ 'in KL|Bali' }}
-                    </span>
-                </div>
-                
-                <div class="hidden sm:block">
-                    <TimezoneDisplay />
-                </div>
+            <!-- Left: what does not fit beside the chat tabs wraps out of sight, last item first; the logo always stays -->
+            <div ref="info" class="flex h-5 min-w-10 flex-1 flex-wrap content-start gap-x-4 overflow-hidden pl-4 text-xs text-slate-400 [&>*]:h-5">
+                <a href="https://aiku.io/" target="_blank" rel="noopener" :aria-label="isCovered ? ctrans('Show the whole bar') : 'aiku.io'"
+                    v-tooltip="isCovered ? ctrans('Show the whole bar') : 'aiku.io'"
+                    class="flex shrink-0 items-center" @mouseenter="checkCovered" @focus="checkCovered" @click="showWholeBar">
+                    <img class="h-3 select-none" src="/art/invader.svg" alt="aiku" />
+                </a>
+                <Link
+                    :href="route('grp.deploys')"
+                    v-tooltip="deploymentTooltip"
+                    class="flex items-center font-normal leading-none tabular-nums hover:text-white">
+                    {{ layout?.app?.last_deployment_version ?? ctrans('unreleased') }}
+                </Link>
+                <Link :href="route('grp.docs')" v-tooltip="ctrans('Docs')" aria-label="Docs" class="flex items-center leading-none hover:text-white">
+                    <FontAwesomeIcon icon="fal fa-file-alt" fixed-width aria-hidden="true" />
+                </Link>
+                <span class="hidden items-center whitespace-nowrap xl:flex"
+                    v-tooltip="ctrans('With help from the teams in the UK, Spain and Slovakia')">
+                    {{ ctrans('Made with') }}
+                    <FontAwesomeIcon icon='fas fa-heart' class="text-pink-500 mx-1" fixed-width aria-hidden='true' />
+                    {{ ctrans('and') }}
+                    <FontAwesomeIcon icon='fas fa-computer-classic' class="mx-1" fixed-width aria-hidden='true' /> {{ 'in KL|Bali' }}
+                </span>
+
+                <TimezoneDisplay />
 
                 <FooterServers v-if="layout?.can_view_devops" class="hidden md:flex" />
             </div>
 
+            <ChatTabs ref="chatTabs" />
+
             <!-- Right: Tab Section -->
-            <div class="flex items-center text-sm mr-4">
+            <div class="flex shrink-0 items-center text-sm mr-4 md:mr-0">
                 <div id="help-articles" class="h-full">
 
                 </div>
@@ -96,15 +106,7 @@ const deploymentTooltip = computed(() => {
                         <span class="hidden md:inline whitespace-nowrap">{{ ctrans('Set up passkey') }}</span>
                     </Link>
                 </ChangeBubble>
-                <Link v-if="layout?.user?.is_engineer" :href="route(chatRoute.name, chatRoute.parameters)" v-tooltip="ctrans('Chat with customers')" :aria-label="ctrans('CRM Chat')" class="inline-flex h-full items-center gap-x-1 px-3 text-gray-200 hover:bg-gray-800">
-                    <FontAwesomeIcon icon="fal fa-comment-alt" class="text-xs" fixed-width aria-hidden="true" />
-                    <span class="hidden text-xs font-extralight leading-none md:inline">{{ ctrans('CRM Chat') }}</span>
-                </Link>
                 <FooterBorrowPermissions />
-                <FooterLanguage />
-                <ChangeBubble name="logout-moved-to-footer" released="2026-11-24" :text="ctrans('Log out has moved here, from the bottom of the left menu')">
-                    <FooterLogout />
-                </ChangeBubble>
             </div>
         </div>
     </footer>

@@ -44,6 +44,7 @@ class StaffMessageResource extends JsonResource
             'user_id'           => $this->user_id,
             'user_name'         => $this->user->chatName(),
             'parent_id'         => $this->parent_id,
+            'is_important'      => (bool) $this->is_important,
             'body'              => $this->staff_call_id ? \App\Models\Chat\StaffCall::entryText($this->body) : $this->body,
             'mentions'          => $this->mentions ?? [],
             'mentioned_me'      => in_array($request?->user()?->id ?? auth()->id(), $this->mentions ?? []),

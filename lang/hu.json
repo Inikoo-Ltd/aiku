@@ -1,4 +1,7 @@
 {
+    "Switched off zones are not used at checkout. Open baskets keep their shipping until they are recalculated.": "A kikapcsolt zónákat a pénztárnál nem használjuk. A nyitott kosarak megtartják a szállítási díjukat, amíg újra nem számoljuk őket.",
+    "This zone covers every country that is not in another zone, so it cannot be switched off while it is the only one. Add another zone with no countries first.": "Ez a zóna minden olyan országot lefed, amely nincs másik zónában, ezért nem kapcsolható ki, amíg ez az egyetlen. Először adjon hozzá egy másik, országok nélküli zónát.",
+    "This zone covers every country that is not in another zone. Leave its countries empty and create a new zone for these countries instead.": "Ez a zóna minden olyan országot lefed, amely nincs másik zónában. Hagyja üresen az országait, és inkább hozzon létre új zónát ezeknek az országoknak.",
     "That is a long one! The limit is :max characters and yours has :length. Please split it into smaller messages.": "Ez jó hosszú! A korlát :max karakter, az Öné pedig :length. Kérjük, ossza rövidebb üzenetekre.",
     "Aiku maintenance": "Aiku karbantartás",
     "We will be updating the servers on :when (your time). Aiku may be unavailable for about :minutes minutes.": "A szervereket :when (helyi idő szerint) frissítjük. Az Aiku körülbelül :minutes percig nem lesz elérhető.",
@@ -9429,5 +9432,17 @@
     "Order :reference is on hold and will not be sent out": "A(z) :reference számú rendelés függőben van, és nem kerül feladásra",
     "Reminder: order :reference is still on hold, payment needed": "Emlékeztető: a(z) :reference számú rendelés továbbra is függőben van, fizetés szükséges",
     "Final reminder: order :reference will be cancelled if not paid": "Utolsó emlékeztető: a(z) :reference számú rendelést töröljük, ha nem kerül kifizetésre",
-    "Order :reference is on hold, payment needed": "A(z) :reference számú rendelés függőben van, fizetés szükséges"
+    "Order :reference is on hold, payment needed": "A(z) :reference számú rendelés függőben van, fizetés szükséges",
+    "Invoices and documents": "Számlák és dokumentumok",
+    "Your invoices and documents stay in their current language unless you choose otherwise.": "Számlái és dokumentumai a jelenlegi nyelven maradnak, hacsak nem választ másikat.",
+    "Also issue my invoices and documents in :language": "Számláimat és dokumentumaimat is ezen a nyelven állítsák ki: :language",
+    "You can change this any time in your profile.": "Ezt bármikor módosíthatja a profiljában.",
+    "Your invoices language could not be changed. Try again, or change it later in your profile.": "A számlák nyelvét nem sikerült módosítani. Próbálja újra, vagy módosítsa később a profiljában.",
+    "Website and emails language": "A weboldal és az e-mailek nyelve",
+    "Website language": "A weboldal nyelve",
+    "Invoices and documents language": "A számlák és dokumentumok nyelve",
+    "The language of the website, your account and the emails we send you.": "A weboldal, a fiókja és az általunk küldött e-mailek nyelve.",
+    "The language of the website and your account.": "A weboldal és a fiókja nyelve.",
+    "The language of your invoices, pro formas, top-up receipts and packing lists.": "A számlák, díjbekérők, feltöltési bizonylatok és szállítólevelek nyelve.",
+    "Continue": "Tovább"
 }

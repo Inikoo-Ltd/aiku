@@ -11,7 +11,6 @@ namespace App\Actions\DevOps;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Http;
 use Laravel\Nightwatch\Facades\Nightwatch;
 use Lorisleiva\Actions\Concerns\AsAction;
 
@@ -29,7 +28,7 @@ class MonitorNightowlIngest
     public const int STALE_AFTER_MINUTES = 30;
 
     public string $commandSignature = 'monitor:nightowl_ingest';
-    public string $commandDescription = 'Alert Discord when NightOwl telemetry stops arriving';
+    public string $commandDescription = 'Alert developers when NightOwl telemetry stops arriving';
 
     public function handle(?Command $command = null): ?int
     {
@@ -92,20 +91,6 @@ class MonitorNightowlIngest
             return;
         }
 
-        $webhookUrl = config('services.discord.webhook_url');
-
-        if (!$webhookUrl) {
-            $command?->error('Discord webhook URL is not configured. Please set it in config/services.php or .env');
-
-            return;
-        }
-
-        try {
-            Http::post($webhookUrl, [
-                'content' => "🦉 **NightOwl Ingest Alert** 🦉   <@&1164019425154969600>\n\n".$issue,
-            ]);
-        } catch (\Exception $e) {
-            $command?->error('Failed to send Discord notification: '.$e->getMessage());
-        }
+        SendDeveloperAlert::run('🦉 **NightOwl Ingest Alert** 🦉', $issue, true, $command);
     }
 }

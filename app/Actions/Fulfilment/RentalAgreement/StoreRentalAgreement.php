@@ -44,6 +44,10 @@ class StoreRentalAgreement extends OrgAction
      */
     public function handle(FulfilmentCustomer $fulfilmentCustomer, array $modelData): RentalAgreement
     {
+        if ($existingRentalAgreement = $fulfilmentCustomer->rentalAgreement()->first()) {
+            return $existingRentalAgreement;
+        }
+
         data_set($modelData, 'organisation_id', $fulfilmentCustomer->organisation_id);
         data_set($modelData, 'group_id', $fulfilmentCustomer->group_id);
         data_set($modelData, 'fulfilment_id', $fulfilmentCustomer->fulfilment_id);

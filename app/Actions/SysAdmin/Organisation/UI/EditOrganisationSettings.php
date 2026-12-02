@@ -8,6 +8,7 @@
 
 namespace App\Actions\SysAdmin\Organisation\UI;
 
+use App\Actions\Accounting\EInvoice\SendEInvoice;
 use App\Actions\Helpers\Country\UI\GetCountriesOptions;
 use App\Models\Helpers\Country;
 use App\Actions\Helpers\GoogleDrive\Traits\WithTokenPath;
@@ -144,6 +145,8 @@ class EditOrganisationSettings extends OrgAction
         $preferredShippingRows = $organisation->preferredShippings()->with(['shipper', 'country'])->get();
         $usedShipperIds        = $preferredShippingRows->pluck('shipper_id')->filter()->all();
 
+        $accountsEditors = SendEInvoice::accountsEditors($organisation);
+
         $routeParameters = request()->route()->originalParameters();
 
         return Inertia::render(
@@ -239,6 +242,16 @@ class EditOrganisationSettings extends OrgAction
                                     'label' => __('Peppol e-invoices start on'),
                                     'information' => __('Invoices and refunds dated before this day are not sent, and fetching supplier e-invoices starts on this day. Set it before the countries. Empty: from now.'),
                                     'value' => Arr::get($organisation->settings, 'e_invoicing.starts_on'),
+                                ],
+                                'e_invoice_alert_user_ids' => [
+                                    'type' => 'multiselect-tags',
+                                    'label' => __('E-invoice problem alerts go to'),
+                                    'information' => __('Told when an e-invoice could not be sent or delivered, or the customer refused it. Only people who can edit the accounts can be chosen. Leave empty to tell all of them.'),
+                                    'placeholder' => __('Choose people'),
+                                    'options' => $accountsEditors->map(fn (User $user) => ['id' => $user->id, 'name' => $user->contact_name ?: $user->username])->sortBy('name')->values(),
+                                    'labelProp' => 'name',
+                                    'valueProp' => 'id',
+                                    'value' => $accountsEditors->pluck('id')->intersect(Arr::get($organisation->settings, 'e_invoicing.alert_user_ids') ?: [])->values(),
                                 ],
                             ],
                         ],

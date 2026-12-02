@@ -1057,6 +1057,14 @@ class Shop extends Model implements HasMedia, Auditable
     }
 
     /**
+     * Off until a manager switches it on: until then every email is in the shop's language (INI-581).
+     */
+    public function sendsEmailsInCustomerLanguage(): bool
+    {
+        return $this->type === ShopTypeEnum::DROPSHIPPING && Arr::get($this->settings, 'email_languages');
+    }
+
+    /**
      * INI-485. The other companies whose warehouse stock this dropshipping shop may count, in the order the shop lists
      * them, each with the SKOs kept back there. A company counts only while its cross dispatch direction for this shop's
      * company is on at both sides. Nothing is read when the shop lists none.

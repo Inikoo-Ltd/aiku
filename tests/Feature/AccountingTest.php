@@ -4468,6 +4468,83 @@ test('production backlog counts only the production products of a partner order'
     $setOwnProduction("settings #- '{sales,own_production}'");
 });
 
+test('brands backlog takes the organisation and group amounts of discounted lines from their order', function () {
+    $brandIds = collect(['tea', 'other'])->mapWithKeys(fn (string $name) => [$name => DB::table('brands')->insertGetId([
+        'group_id'  => $this->group->id,
+        'slug'      => $name.'-'.Str::lower(Str::random(8)),
+        'reference' => $name.'-'.Str::lower(Str::random(8)),
+        'name'      => "Brand $name",
+    ])]);
+    $productIds = ['tea' => 900000011, 'other' => 900000012];
+    foreach ($productIds as $name => $productId) {
+        DB::table('model_has_brands')->insert(['model_type' => 'Product', 'model_id' => $productId, 'brand_id' => $brandIds[$name]]);
+    }
+
+    DB::table('organisations')->where('id', $this->organisation->id)->update([
+        'settings' => DB::raw("settings || '{\"sales\": {\"own_production\": {\"brand_ids\": [{$brandIds['tea']}]}}}'::jsonb")
+    ]);
+
+    $customer   = createCustomer($this->shop);
+    $orderSpecs = [
+        ['net' => 50, 'partner' => false, 'lines' => ['tea' => 40]],
+        ['net' => 100, 'partner' => true, 'lines' => ['tea' => 30, 'other' => 60]],
+        ['net' => 0, 'partner' => false, 'lines' => ['tea' => 5]],
+    ];
+
+    foreach ($orderSpecs as $spec) {
+        $order = StoreOrder::make()->action($customer, []);
+        DB::table('orders')->where('id', $order->id)->update([
+            'state'              => OrderStateEnum::PACKED->value,
+            'net_amount'         => $spec['net'],
+            'org_net_amount'     => $spec['net'] * 2,
+            'grp_net_amount'     => $spec['net'] / 2,
+            'as_organisation_id' => $spec['partner'] ? $this->organisation->id : null,
+        ]);
+
+        foreach ($spec['lines'] as $name => $netAmount) {
+            $grossAmount = $netAmount * 3;
+            DB::table('transactions')->insert([
+                'group_id'         => $this->group->id,
+                'organisation_id'  => $this->organisation->id,
+                'shop_id'          => $this->shop->id,
+                'customer_id'      => $order->customer_id,
+                'order_id'         => $order->id,
+                'tax_category_id'  => $order->tax_category_id,
+                'date'             => now(),
+                'model_type'       => 'Product',
+                'model_id'         => $productIds[$name],
+                'state'            => 'packed',
+                'status'           => 'processing',
+                'quantity_ordered' => 1,
+                'gross_amount'     => $grossAmount,
+                'net_amount'       => $netAmount,
+                'org_net_amount'   => $grossAmount * 2,
+                'grp_net_amount'   => $grossAmount / 2,
+                'data'             => '{}',
+            ]);
+        }
+    }
+
+    $backlog = function (PartnerSalesTypeEnum $partnerSales, string $name) use ($brandIds): ?array {
+        $row = GetOrderBacklog::run($this->organisation, $partnerSales)['brands'][$brandIds[$name]] ?? null;
+
+        return $row ? [
+            round($row['backlog_all'], 2),
+            round($row['backlog_org_currency_external_all'], 2),
+            round($row['backlog_grp_currency_external_all'], 2),
+        ] : null;
+    };
+
+    expect($backlog(PartnerSalesTypeEnum::EXTERNAL, 'tea'))->toBe([45.0, 80.0, 20.0])
+        ->and($backlog(PartnerSalesTypeEnum::EXTERNAL, 'other'))->toBeNull()
+        ->and($backlog(PartnerSalesTypeEnum::PRODUCTION, 'tea'))->toBe([75.0, 140.0, 35.0])
+        ->and($backlog(PartnerSalesTypeEnum::PRODUCTION, 'other'))->toBeNull()
+        ->and($backlog(PartnerSalesTypeEnum::ALL, 'tea'))->toBe([75.0, 140.0, 35.0])
+        ->and($backlog(PartnerSalesTypeEnum::ALL, 'other'))->toBe([60.0, 120.0, 30.0]);
+
+    DB::table('organisations')->where('id', $this->organisation->id)->update(['settings' => DB::raw("settings #- '{sales,own_production}'")]);
+});
+
 test('UI invoice pages are only open to staff who can see the invoice', function () {
     $customer = createCustomer($this->shop);
     $invoice  = StoreInvoice::make()->action($customer, Invoice::factory()->definition());

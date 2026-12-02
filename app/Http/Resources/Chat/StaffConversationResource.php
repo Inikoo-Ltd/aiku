@@ -147,7 +147,7 @@ class StaffConversationResource extends JsonResource
         return [
             'ulid'            => $this->ulid,
             'type'            => $this->type,
-            'name'            => $this->name,
+            'name'            => in_array($this->context_type, ['Order', 'DeliveryNote', 'PickingSession'], true) ? ($this->context?->reference ?? $this->name) : $this->name,
             'purpose'         => $this->purpose,
             'is_open'         => (bool) $this->is_open,
             'context_type'    => $this->context_type,

@@ -56,6 +56,7 @@ class IndexShippingZones extends OrgAction
                 'shipping_zones.price',
                 'shipping_zones.territories',
                 'shipping_zones.position',
+                'shipping_zones.status',
                 'shipping_zones.created_at',
                 'currencies.code as currency_code'
             ]);

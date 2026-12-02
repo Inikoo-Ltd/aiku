@@ -18,9 +18,9 @@ import { useLocaleStore } from "@/Stores/locale"
 import { ctrans, ctransChoice } from "@/Composables/useTrans"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { library } from "@fortawesome/fontawesome-svg-core"
-import { faCheck, faTimes, faExclamationTriangle, faBolt, faBan } from "@fal"
+import { faCheck, faTimes, faExclamationTriangle, faBolt, faBan, faHistory } from "@fal"
 
-library.add(faCheck, faTimes, faExclamationTriangle, faBolt, faBan)
+library.add(faCheck, faTimes, faExclamationTriangle, faBolt, faBan, faHistory)
 
 type MaterialItem = {
     id: number
@@ -43,9 +43,12 @@ type MaterialItem = {
     warehouse_skos: number
     warehouse_short: boolean
     job_orders: string[]
-    state: "pending" | "delivered" | "short"
+    state: "pending" | "delivered" | "short" | "cancelled"
     state_label: string
     short_reason: string | null
+    previous_bring: string | null
+    edited_at: string | null
+    edited_by: string | null
     brought_by: string | null
     done_at: string | null
     minutes_to_done: number | null
@@ -135,12 +138,16 @@ const leadTime = (minutes: number | null) => {
         </template>
 
         <template #cell(bring)="{ item }">
-            <div class="font-semibold tabular-nums">{{ item.bring }}</div>
+            <div class="font-semibold tabular-nums" :class="{ 'text-gray-400 line-through': item.state === 'cancelled' }">{{ item.bring }}</div>
+            <div v-if="item.edited_at && scope === 'open'" class="text-xs text-amber-700">
+                <FontAwesomeIcon icon="fal fa-history" fixed-width aria-hidden="true" />
+                {{ ctrans("Changed by :name, :time", { name: item.edited_by ?? "-", time: useFormatTime(item.edited_at, { formatTime: "hm" }) }) }}<template v-if="item.previous_bring"> · <span class="line-through">{{ item.previous_bring }}</span></template>
+            </div>
             <div v-if="item.needed_by && scope === 'open'" class="text-xs" :class="item.needed_by <= todayIso ? 'text-red-600' : 'text-amber-700'">
                 {{ ctrans("Needed by :date", { date: useFormatTime(item.needed_by) }) }}
             </div>
             <div v-if="item.note" class="text-xs text-gray-600">{{ item.note }}</div>
-            <div v-if="item.warehouse_short" class="text-xs text-red-600">
+            <div v-if="item.warehouse_short && scope === 'open'" class="text-xs text-red-600">
                 <FontAwesomeIcon icon="fal fa-exclamation-triangle" fixed-width aria-hidden="true" />
                 {{ ctrans("Only :skos in the warehouse", { skos: locale.number(item.warehouse_skos) }) }}
             </div>
@@ -160,6 +167,10 @@ const leadTime = (minutes: number | null) => {
             <div v-if="item.state === 'delivered'" class="text-green-700">
                 <FontAwesomeIcon icon="fal fa-check" fixed-width aria-hidden="true" />
                 {{ ctransChoice(":count SKO|:count SKOs", item.delivered_skos, { count: locale.number(item.delivered_skos) }) }}
+            </div>
+            <div v-else-if="item.state === 'cancelled'" class="text-gray-500">
+                <FontAwesomeIcon icon="fal fa-times" fixed-width aria-hidden="true" />
+                {{ ctrans("Cancelled by production") }}
             </div>
             <div v-else class="text-red-700">
                 <FontAwesomeIcon icon="fal fa-ban" fixed-width aria-hidden="true" />

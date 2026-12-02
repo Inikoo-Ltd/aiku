@@ -1,4 +1,7 @@
 {
+    "Switched off zones are not used at checkout. Open baskets keep their shipping until they are recalculated.": "Le zone disattivate non vengono usate al checkout. I carrelli aperti mantengono la spedizione finché non vengono ricalcolati.",
+    "This zone covers every country that is not in another zone, so it cannot be switched off while it is the only one. Add another zone with no countries first.": "Questa zona copre tutti i paesi che non sono in un'altra zona, quindi non può essere disattivata finché è l'unica. Aggiungi prima un'altra zona senza paesi.",
+    "This zone covers every country that is not in another zone. Leave its countries empty and create a new zone for these countries instead.": "Questa zona copre tutti i paesi che non sono in un'altra zona. Lascia vuoti i suoi paesi e crea invece una nuova zona per questi paesi.",
     "That is a long one! The limit is :max characters and yours has :length. Please split it into smaller messages.": "È un messaggio lungo! Il limite è di :max caratteri e il Suo ne ha :length. Lo divida in messaggi più brevi.",
     "Aiku maintenance": "Manutenzione di Aiku",
     "We will be updating the servers on :when (your time). Aiku may be unavailable for about :minutes minutes.": "Aggiorneremo i server il :when (ora locale). Aiku potrebbe non essere disponibile per circa :minutes minuti.",
@@ -13357,5 +13360,17 @@
     "Order :reference is on hold and will not be sent out": "L'ordine :reference è in sospeso e non verrà spedito",
     "Reminder: order :reference is still on hold, payment needed": "Promemoria: l'ordine :reference è ancora in sospeso, pagamento richiesto",
     "Final reminder: order :reference will be cancelled if not paid": "Ultimo promemoria: l'ordine :reference verrà annullato se non pagato",
-    "Order :reference is on hold, payment needed": "L'ordine :reference è in sospeso, pagamento richiesto"
+    "Order :reference is on hold, payment needed": "L'ordine :reference è in sospeso, pagamento richiesto",
+    "Invoices and documents": "Fatture e documenti",
+    "Your invoices and documents stay in their current language unless you choose otherwise.": "Le tue fatture e i tuoi documenti restano nella lingua attuale, a meno che tu non scelga diversamente.",
+    "Also issue my invoices and documents in :language": "Emetti anche le mie fatture e i miei documenti in :language",
+    "You can change this any time in your profile.": "Puoi cambiarlo in qualsiasi momento nel tuo profilo.",
+    "Your invoices language could not be changed. Try again, or change it later in your profile.": "Non è stato possibile cambiare la lingua delle tue fatture. Riprova o cambiala più tardi nel tuo profilo.",
+    "Website and emails language": "Lingua del sito e delle e-mail",
+    "Website language": "Lingua del sito",
+    "Invoices and documents language": "Lingua di fatture e documenti",
+    "The language of the website, your account and the emails we send you.": "La lingua del sito, del tuo account e delle e-mail che ti inviamo.",
+    "The language of the website and your account.": "La lingua del sito e del tuo account.",
+    "The language of your invoices, pro formas, top-up receipts and packing lists.": "La lingua delle tue fatture, fatture proforma, ricevute di ricarica e documenti di trasporto.",
+    "Continue": "Continua"
 }

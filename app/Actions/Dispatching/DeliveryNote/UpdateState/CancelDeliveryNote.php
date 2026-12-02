@@ -18,6 +18,7 @@ use App\Actions\Dispatching\Picking\DeletePicking;
 use App\Actions\Dispatching\Picking\StoreNotPickPicking;
 use App\Actions\GoodsIn\ReturnDeliveryNote\ProcessReturnDeliveryNote;
 use App\Actions\GoodsIn\StockDelivery\DeleteStockDelivery;
+use App\Actions\GoodsIn\StockDeliveryClaim\RequestPartnerClaimReplacement;
 use App\Actions\Ordering\Order\UpdateState\RollbackOrderAfterDeliveryNoteCancellation;
 use App\Actions\OrgAction;
 use App\Actions\Traits\WithActionUpdate;
@@ -215,6 +216,7 @@ class CancelDeliveryNote extends OrgAction
         if ($partnerStockDelivery) {
             DeleteStockDelivery::make()->action($partnerStockDelivery);
         }
+        RequestPartnerClaimReplacement::reopenOnCancel($deliveryNote);
 
         DeliveryNoteHydrateTrolleys::dispatch($deliveryNote->id);
 

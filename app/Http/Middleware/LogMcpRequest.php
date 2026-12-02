@@ -24,7 +24,7 @@ class LogMcpRequest
      */
     public const array VERBA_LOGGED_ARGUMENTS = [
         'conversation', 'before', 'thread_ts', 'from', 'to', 'limit', 'reply_to', 'confirm', 'pattern', 'colour', 'mode', 'style',
-        'wallpaper_conversation', 'star', 'unstar', 'welcome_seen', 'shows_to', 'hidden',
+        'wallpaper_conversation', 'star', 'unstar', 'welcome_seen', 'shows_to', 'hidden', 'aiku_to',
     ];
 
     public function handle(Request $request, Closure $next): Response

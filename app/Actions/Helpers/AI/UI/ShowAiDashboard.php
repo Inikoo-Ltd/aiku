@@ -57,6 +57,7 @@ class ShowAiDashboard extends OrgAction
                     ],
                 ],
                 'balance'     => $highlights['balance'] ?? null,
+                'paidBy'      => $highlights['paid_by'] ?? null,
                 'aura'        => $highlights['aura'] ?? null,
                 'merlin'      => $this->canViewGroupShoppingAssistant($request->user()) ? ($highlights['merlin'] ?? null) : null,
                 'totals'      => fn () => ShowAiSpending::make()->getTotals(),

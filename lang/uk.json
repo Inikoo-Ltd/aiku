@@ -1,4 +1,7 @@
 {
+    "Switched off zones are not used at checkout. Open baskets keep their shipping until they are recalculated.": "Вимкнені зони не використовуються під час оформлення замовлення. Відкриті кошики зберігають доставку, доки їх не буде перераховано.",
+    "This zone covers every country that is not in another zone, so it cannot be switched off while it is the only one. Add another zone with no countries first.": "Ця зона охоплює всі країни, які не входять до іншої зони, тому її не можна вимкнути, поки вона єдина. Спочатку додайте іншу зону без країн.",
+    "This zone covers every country that is not in another zone. Leave its countries empty and create a new zone for these countries instead.": "Ця зона охоплює всі країни, яких немає в інших зонах. Залиште її список країн порожнім і натомість створіть нову зону для цих країн.",
     "That is a long one! The limit is :max characters and yours has :length. Please split it into smaller messages.": "Це довге повідомлення! Обмеження становить :max символів, а у Вашому їх :length. Розділіть його на коротші повідомлення.",
     "Aiku maintenance": "Обслуговування Aiku",
     "We will be updating the servers on :when (your time). Aiku may be unavailable for about :minutes minutes.": "Ми оновлюватимемо сервери :when (ваш час). Aiku може бути недоступним приблизно :minutes хвилин.",
@@ -7435,5 +7438,17 @@
     "Claim :reference (order :order): approved, the replacement is being prepared in our warehouse.": "Рекламація :reference (замовлення :order): схвалена, заміна готується на нашому складі.",
     "Claim :reference (order :order): approved, the items will be added free to your next order.": "Рекламація :reference (замовлення :order): схвалена, товари буде безкоштовно додано до Вашого наступного замовлення.",
     "Claim :reference (order :order): approved.": "Рекламація :reference (замовлення :order): схвалена.",
-    "Please send the items back with the claim slip from the approved email.": "Будь ласка, надішліть товари назад із рекламаційним листом із листа-підтвердження."
+    "Please send the items back with the claim slip from the approved email.": "Будь ласка, надішліть товари назад із рекламаційним листом із листа-підтвердження.",
+    "Invoices and documents": "Рахунки та документи",
+    "Your invoices and documents stay in their current language unless you choose otherwise.": "Ваші рахунки та документи залишаються поточною мовою, якщо ви не оберете іншу.",
+    "Also issue my invoices and documents in :language": "Також оформлювати мої рахунки та документи мовою: :language",
+    "You can change this any time in your profile.": "Ви можете змінити це будь-коли у своєму профілі.",
+    "Your invoices language could not be changed. Try again, or change it later in your profile.": "Не вдалося змінити мову рахунків. Спробуйте ще раз або змініть її пізніше у своєму профілі.",
+    "Website and emails language": "Мова сайту та листів",
+    "Website language": "Мова сайту",
+    "Invoices and documents language": "Мова рахунків і документів",
+    "The language of the website, your account and the emails we send you.": "Мова сайту, вашого облікового запису та листів, які ми вам надсилаємо.",
+    "The language of the website and your account.": "Мова сайту та вашого облікового запису.",
+    "The language of your invoices, pro formas, top-up receipts and packing lists.": "Мова ваших рахунків, рахунків-проформ, квитанцій про поповнення та пакувальних листів.",
+    "Continue": "Продовжити"
 }

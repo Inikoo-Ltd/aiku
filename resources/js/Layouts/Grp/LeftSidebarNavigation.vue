@@ -44,6 +44,7 @@ onMounted(() => {
 })
 
 const bottomNavigationKeys = computed(() => layout.user?.is_engineer ? ['ai', 'projects', 'devops', 'tickets', 'chat', 'verba'] : ['projects', 'tasks', 'tickets', 'chat', 'verba'])
+const groupBottomNavigationKeys = computed(() => bottomNavigationKeys.value.filter((key) => key !== 'chat' || !layout.user?.is_engineer))
 
 const navigationScroll = ref<HTMLElement | null>(null)
 const scrolledFromTop = ref(0)
@@ -230,7 +231,7 @@ const iconList: { [key: string]: string } = {
         <!-- LeftSidebar: Grp -->
         <template v-else>
             <template v-for="(grpNav, itemKey) in layout.navigation.grp" :key="itemKey">
-                <div v-if="bottomNavigationKeys.includes(String(itemKey))" class="hidden">
+                <div v-if="groupBottomNavigationKeys.includes(String(itemKey))" class="hidden">
                     <NavigationSimple :nav="grpNav" :navKey="itemKey" />
                 </div>
                 <NavigationSimple v-else :nav="grpNav" :navKey="itemKey" />

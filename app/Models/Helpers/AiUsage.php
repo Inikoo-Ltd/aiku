@@ -19,6 +19,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property int $prompt_tokens
  * @property int $completion_tokens
  * @property string|null $cost
+ * @property string|null $byok_cost
  * @method static \Illuminate\Database\Eloquent\Builder<static>|AiUsage newModelQuery()
  * @method static \Illuminate\Database\Eloquent\Builder<static>|AiUsage newQuery()
  * @method static \Illuminate\Database\Eloquent\Builder<static>|AiUsage query()

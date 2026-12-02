@@ -1,4 +1,7 @@
 {
+    "Switched off zones are not used at checkout. Open baskets keep their shipping until they are recalculated.": "बन्द गरिएका जोनहरू चेकआउटमा प्रयोग हुँदैनन्। खुला बास्केटहरूले पुनः गणना नभएसम्म आफ्नो ढुवानी राख्छन्।",
+    "This zone covers every country that is not in another zone, so it cannot be switched off while it is the only one. Add another zone with no countries first.": "यो जोनले अर्को जोनमा नभएका सबै देशहरू समेट्छ, त्यसैले यो एक मात्र हुँदासम्म बन्द गर्न सकिँदैन। पहिले देश नभएको अर्को जोन थप्नुहोस्।",
+    "This zone covers every country that is not in another zone. Leave its countries empty and create a new zone for these countries instead.": "यो जोनले अर्को कुनै जोनमा नभएका सबै देशहरू समेट्छ। यसका देशहरू खाली छोड्नुहोस् र यी देशहरूका लागि नयाँ जोन बनाउनुहोस्।",
     "That is a long one! The limit is :max characters and yours has :length. Please split it into smaller messages.": "सन्देश निकै लामो छ! सीमा :max अक्षर हो र तपाईंको सन्देशमा :length छन्। कृपया यसलाई छोटा सन्देशहरूमा बाँड्नुहोस्।",
     "Aiku maintenance": "Aiku मर्मत",
     "We will be updating the servers on :when (your time). Aiku may be unavailable for about :minutes minutes.": "हामी :when (तपाईंको समय) मा सर्भरहरू अद्यावधिक गर्नेछौं। Aiku लगभग :minutes मिनेटसम्म उपलब्ध नहुन सक्छ।",
@@ -13962,6 +13965,7 @@
     "Products without description": "विवरण नभएका उत्पादनहरू",
     "Products without family": "फ्यामिली नभएका उत्पादनहरू",
     "Products you add to this channel are priced from their RRP with this rule. Changing it does not reprice products already in the channel: use Edit Price in My Products for those.": "तपाईंले यो च्यानलमा थप्ने उत्पादनहरूको मूल्य यो नियमद्वारा तिनको RRP बाट तय गरिन्छ। यसलाई परिवर्तन गर्दा च्यानलमा पहिले नै भएका उत्पादनहरूको मूल्य बदलिँदैन: तिनका लागि My Products मा Edit Price प्रयोग गर्नुहोस्।",
+    "Products you add to this channel are priced from their RRP with this rule. We never change your eBay prices on our own: Save and reprice updates every product to today's RRP.": "तपाईंले यो च्यानलमा थप्ने उत्पादनहरूको मूल्य यो नियमद्वारा तिनको RRP बाट तय गरिन्छ। हामी तपाईंको eBay मूल्य आफैँ कहिल्यै बदल्दैनौं: सुरक्षित गरेर पुनः मूल्य निर्धारण गर्नुहोस् ले हरेक उत्पादनलाई आजको RRP मा अद्यावधिक गर्छ।",
     "Products' country of origin": "उत्पादनहरूको उत्पत्ति देश",
     "Products, orders and containers move to :target and :code is archived.": "उत्पादन, अर्डर र कन्टेनरहरू :target मा सर्छन् र :code संग्रह गरिन्छ।",
     "Products\/Sales": "उत्पादन\/बिक्री",
@@ -23593,5 +23597,16 @@
     "Claim :reference (order :order): approved, the replacement is being prepared in our warehouse.": "दाबी :reference (अर्डर :order): स्वीकृत, प्रतिस्थापन सामान हाम्रो गोदाममा तयार पारिँदै छ.",
     "Claim :reference (order :order): approved, the items will be added free to your next order.": "दाबी :reference (अर्डर :order): स्वीकृत, सामान तपाईंको अर्को अर्डरमा निःशुल्क थपिनेछ.",
     "Claim :reference (order :order): approved.": "दाबी :reference (अर्डर :order): स्वीकृत.",
-    "Please send the items back with the claim slip from the approved email.": "कृपया स्वीकृति इमेलमा आएको दाबी स्लिपसहित सामान फिर्ता पठाउनुहोस्."
+    "Please send the items back with the claim slip from the approved email.": "कृपया स्वीकृति इमेलमा आएको दाबी स्लिपसहित सामान फिर्ता पठाउनुहोस्.",
+    "Invoices and documents": "बिल र कागजातहरू",
+    "Your invoices and documents stay in their current language unless you choose otherwise.": "तपाईंले अन्यथा नछानेसम्म तपाईंका बिल र कागजातहरू हालकै भाषामा रहन्छन्।",
+    "Also issue my invoices and documents in :language": "मेरा बिल र कागजातहरू :language मा पनि जारी गर्नुहोस्",
+    "You can change this any time in your profile.": "तपाईं यसलाई जुनसुकै बेला आफ्नो प्रोफाइलमा परिवर्तन गर्न सक्नुहुन्छ।",
+    "Your invoices language could not be changed. Try again, or change it later in your profile.": "तपाईंका बिलहरूको भाषा परिवर्तन गर्न सकिएन। फेरि प्रयास गर्नुहोस्, वा पछि आफ्नो प्रोफाइलमा परिवर्तन गर्नुहोस्।",
+    "Website and emails language": "वेबसाइट र इमेलको भाषा",
+    "Website language": "वेबसाइटको भाषा",
+    "Invoices and documents language": "बिल र कागजातहरूको भाषा",
+    "The language of the website, your account and the emails we send you.": "वेबसाइट, तपाईंको खाता र हामीले पठाउने इमेलहरूको भाषा।",
+    "The language of the website and your account.": "वेबसाइट र तपाईंको खाताको भाषा।",
+    "The language of your invoices, pro formas, top-up receipts and packing lists.": "तपाईंका बिल, प्रोफर्मा बिल, टप-अप रसिद र प्याकिङ सूचीहरूको भाषा।"
 }

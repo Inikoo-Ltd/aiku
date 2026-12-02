@@ -1094,14 +1094,16 @@ test('the calls page lists a person\'s calls, shows a call they never picked up 
     CloseStaleStaffCalls::make()->handle($this->dm);
 
     Config::set('inertia.pages.paths', [resource_path('js/Pages/Grp')]);
-    $rowFor = fn (User $user, array $query = []) => collect(actingAs($user)->get(route('grp.chat.staff.calls.index', $query))->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page->component('Chat/StaffCalls'))
-        ->inertiaProps('calls.data'))->firstWhere('ulid', $call->ulid);
+    actingAs($this->callee)->get(route('grp.chat.staff.calls.index'))->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page->component('Chat/StaffMessaging')->where('calls_enabled', true));
+
+    $rowFor = fn (User $user, array $query = []) => collect(actingAs($user)->getJson(route('grp.chat.staff.calls.items', $query))->assertOk()
+        ->json('data'))->firstWhere('ulid', $call->ulid);
 
     expect($rowFor($this->callee))->toMatchArray(['status' => 'missed', 'direction' => 'incoming', 'who' => $this->user->chatName(), 'can_call_back' => true])
         ->and($rowFor($this->user))->toMatchArray(['status' => 'no_answer', 'direction' => 'outgoing', 'who' => $this->callee->chatName()])
-        ->and($rowFor($this->callee, ['calls_filter' => ['missed' => 1]]))->not->toBeNull()
-        ->and($rowFor($this->user, ['calls_filter' => ['missed' => 1]]))->toBeNull()
+        ->and($rowFor($this->callee, ['filter' => ['missed' => 1]]))->not->toBeNull()
+        ->and($rowFor($this->user, ['filter' => ['missed' => 1]]))->toBeNull()
         ->and($rowFor($this->outsider))->toBeNull();
 });
 
@@ -1141,4 +1143,22 @@ test('answering or declining a call takes its ring off the other devices, once',
     $declined = StartStaffCall::run($this->dm, $this->user)['call'];
     EndStaffCall::run($declined, StaffCall::OUTCOME_DECLINED, $this->callee);
     PushStaffCall::assertPushed(1, fn ($action, array $arguments) => $arguments === [$declined->id, PushStaffCall::OVER]);
+});
+
+test('a call opens in a tab of its own only for the people who may be in it, naming the other person', function () {
+    Config::set('inertia.pages.paths', [resource_path('js/Pages/Grp')]);
+    $call = StartStaffCall::run($this->dm, $this->user)['call'];
+
+    actingAs($this->user)->get(route('grp.chat.staff.calls.window', [$call->ulid, 'camera' => 1]))->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page->component('Chat/StaffCallWindow')
+            ->where('title', $this->callee->chatName())
+            ->where('call_ulid', $call->ulid)
+            ->where('is_live', true)
+            ->where('camera', true)
+            ->where('join_route', route('grp.chat.staff.calls.join', $call->ulid)));
+    actingAs($this->outsider)->get(route('grp.chat.staff.calls.window', $call->ulid))->assertForbidden();
+
+    EndStaffCall::run($call);
+    actingAs($this->user)->get(route('grp.chat.staff.calls.window', $call->ulid))->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page->where('is_live', false));
 });

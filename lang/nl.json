@@ -1,4 +1,7 @@
 {
+    "Switched off zones are not used at checkout. Open baskets keep their shipping until they are recalculated.": "Uitgeschakelde zones worden bij het afrekenen niet gebruikt. Open winkelmandjes houden hun verzendkosten tot ze opnieuw worden berekend.",
+    "This zone covers every country that is not in another zone, so it cannot be switched off while it is the only one. Add another zone with no countries first.": "Deze zone dekt alle landen die niet in een andere zone zitten en kan daarom niet worden uitgeschakeld zolang het de enige is. Voeg eerst een andere zone zonder landen toe.",
+    "This zone covers every country that is not in another zone. Leave its countries empty and create a new zone for these countries instead.": "Deze zone dekt alle landen die niet in een andere zone staan. Laat de landen leeg en maak in plaats daarvan een nieuwe zone voor deze landen.",
     "That is a long one! The limit is :max characters and yours has :length. Please split it into smaller messages.": "Dat is een lang bericht! De limiet is :max tekens en dat van jou heeft er :length. Splits het op in kortere berichten.",
     "Aiku maintenance": "Aiku-onderhoud",
     "We will be updating the servers on :when (your time). Aiku may be unavailable for about :minutes minutes.": "We werken de servers bij op :when (uw tijd). Aiku is dan mogelijk ongeveer :minutes minuten niet beschikbaar.",
@@ -10219,5 +10222,16 @@
     "Order :reference is on hold and will not be sent out": "Bestelling :reference staat in de wacht en wordt niet verzonden",
     "Reminder: order :reference is still on hold, payment needed": "Herinnering: bestelling :reference staat nog in de wacht, betaling nodig",
     "Final reminder: order :reference will be cancelled if not paid": "Laatste herinnering: bestelling :reference wordt geannuleerd als deze niet wordt betaald",
-    "Order :reference is on hold, payment needed": "Bestelling :reference staat in de wacht, betaling nodig"
+    "Order :reference is on hold, payment needed": "Bestelling :reference staat in de wacht, betaling nodig",
+    "Invoices and documents": "Facturen en documenten",
+    "Your invoices and documents stay in their current language unless you choose otherwise.": "Uw facturen en documenten blijven in hun huidige taal, tenzij u iets anders kiest.",
+    "Also issue my invoices and documents in :language": "Mijn facturen en documenten ook in het :language uitgeven",
+    "You can change this any time in your profile.": "U kunt dit altijd wijzigen in uw profiel.",
+    "Your invoices language could not be changed. Try again, or change it later in your profile.": "De taal van uw facturen kon niet worden gewijzigd. Probeer het opnieuw of wijzig het later in uw profiel.",
+    "Website and emails language": "Taal van de website en e-mails",
+    "Website language": "Taal van de website",
+    "Invoices and documents language": "Taal van facturen en documenten",
+    "The language of the website, your account and the emails we send you.": "De taal van de website, uw account en de e-mails die we u sturen.",
+    "The language of the website and your account.": "De taal van de website en uw account.",
+    "The language of your invoices, pro formas, top-up receipts and packing lists.": "De taal van uw facturen, pro-formafacturen, opwaardeerbewijzen en pakbonnen."
 }

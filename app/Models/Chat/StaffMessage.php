@@ -42,6 +42,7 @@ class StaffMessage extends Model implements HasMedia
         return [
             'mentions' => 'array',
             'voice'    => 'array',
+            'is_important' => 'boolean',
         ];
     }
 

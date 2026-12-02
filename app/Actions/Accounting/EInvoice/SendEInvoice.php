@@ -12,9 +12,11 @@ use App\Actions\SysAdmin\User\NotifyUserOnChosenChannels;
 use App\Enums\SysAdmin\User\UserNotificationEnum;
 use App\Models\Accounting\Invoice;
 use App\Models\Accounting\InvoiceEInvoiceTransmission;
+use App\Models\SysAdmin\Organisation;
 use App\Models\SysAdmin\User;
 use App\Notifications\EInvoiceProblemNotification;
 use Illuminate\Console\Command;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Arr;
@@ -234,7 +236,8 @@ class SendEInvoice
     }
 
     /**
-     * Once per transmission and reason (its problem status, or STUCK), to the active users who edit the organisation's accounts.
+     * Once per transmission and reason (its problem status, or STUCK), to the people chosen in the
+     * organisation settings who still edit its accounts, else to every active user who does.
      */
     public function alert(InvoiceEInvoiceTransmission $transmission, ?string $reason = null): int
     {
@@ -247,8 +250,10 @@ class SendEInvoice
         }
         $transmission->refresh();
 
-        setPermissionsTeamId($transmission->invoice->group_id);
-        $users = User::permission(["accounting.$transmission->organisation_id.edit"])->where('status', true)->get();
+        $organisation = $transmission->invoice->organisation;
+        $editors      = self::accountsEditors($organisation);
+        $chosen       = $editors->whereIn('id', Arr::get($organisation->settings, 'e_invoicing.alert_user_ids') ?: []);
+        $users        = $chosen->isEmpty() ? $editors : $chosen;
         if ($users->isEmpty()) {
             report(new RuntimeException("E-invoice problem $reason on invoice $transmission->invoice_id and no active user edits the accounts of organisation $transmission->organisation_id"));
         }
@@ -265,6 +270,16 @@ class SendEInvoice
         }
 
         return $users->count();
+    }
+
+    /**
+     * @return Collection<int, User>
+     */
+    public static function accountsEditors(Organisation $organisation): Collection
+    {
+        setPermissionsTeamId($organisation->group_id);
+
+        return User::permission(["accounting.$organisation->id.edit"])->where('status', true)->get();
     }
 
     public function authorize(ActionRequest $request): bool

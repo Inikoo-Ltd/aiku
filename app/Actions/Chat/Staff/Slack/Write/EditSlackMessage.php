@@ -34,6 +34,11 @@ class EditSlackMessage
         return true;
     }
 
+    protected function writesPrivate(): bool
+    {
+        return true;
+    }
+
     public function rules(): array
     {
         return [
@@ -79,7 +84,10 @@ class EditSlackMessage
             ]
         );
         if ($slackChannel->direct_type) {
-            StoreSlackDirectMessage::make()->store($slackChannel, [...$edited, 'ts' => $message->ts, 'thread_ts' => $message->thread_ts, 'user' => $message->slack_user_id]);
+            $this->storeWithoutLeaking($slackChannel, fn () => StoreSlackDirectMessage::make()->store($slackChannel, [...$edited, 'ts' => $message->ts, 'thread_ts' => $message->thread_ts, 'user' => $message->slack_user_id]));
+            SlackDirectMessageChanged::announce($slackChannel, $message, 'changed');
+        } elseif ($slackChannel->is_private) {
+            $this->storeWithoutLeaking($slackChannel, fn () => StoreSlackMessage::make()->store($slackChannel, [...$edited, 'ts' => $message->ts, 'thread_ts' => $message->thread_ts, 'user' => $message->slack_user_id]));
             SlackDirectMessageChanged::announce($slackChannel, $message, 'changed');
         } else {
             StoreSlackMessage::make()->handle([

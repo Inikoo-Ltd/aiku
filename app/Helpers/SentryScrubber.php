@@ -13,13 +13,36 @@ use Sentry\Event;
 
 /**
  * Fio's API takes the account token in the URL path (fioapi.fio.cz/v1/rest/periods/{token}/...), and Sentry records
- * the URL of every outgoing request in breadcrumbs and tracing spans.
+ * the URL of every outgoing request in breadcrumbs and tracing spans. Staff messages are kept out of error reports too.
  */
 class SentryScrubber
 {
     public static function redact(string $text): string
     {
         return preg_replace('#(fioapi\.fio\.cz/v1/rest/[\w-]+/)[^/\s]+#', '$1***', $text);
+    }
+
+    /**
+     * What people write in Verba, or have polished, never leaves in an error report: the request body and the values of
+     * the functions that were running are taken out.
+     */
+    public static function beforeSend(Event $event): Event
+    {
+        $request = $event->getRequest();
+        if (!preg_match('#/(vx|json/writing-quality)(/|\?|$)#', (string) ($request['url'] ?? ''))) {
+            return $event;
+        }
+        unset($request['data']);
+        $event->setRequest($request);
+
+        $stacktraces = [$event->getStacktrace(), ...array_map(fn ($exception) => $exception->getStacktrace(), $event->getExceptions())];
+        foreach (array_filter($stacktraces) as $stacktrace) {
+            foreach ($stacktrace->getFrames() as $frame) {
+                $frame->setVars([]);
+            }
+        }
+
+        return $event;
     }
 
     public static function beforeBreadcrumb(Breadcrumb $breadcrumb): Breadcrumb

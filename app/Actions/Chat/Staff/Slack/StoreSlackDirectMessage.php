@@ -185,7 +185,7 @@ class StoreSlackDirectMessage
      *
      * @param  array<string, mixed>  $message
      */
-    private static function carriesFileSentFromAiku(array $message): bool
+    public static function carriesFileSentFromAiku(array $message): bool
     {
         $sender = SendSlackFiles::sentMarkerValue((string) Arr::get($message, 'user'), (string) Arr::get($message, 'channel'));
 

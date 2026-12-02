@@ -168,13 +168,37 @@ class TranslateWebsiteTexts implements ShouldBeUniqueUntilProcessing
     }
 
     /**
-     * Each text goes to the AI masked (see WebsiteTexts::mask), a long one in pieces cut after a closing tag, so a
-     * page-long custom HTML block fits the model's answer. A text is kept only when every piece came back with its
-     * markup intact and the whole nests as the shop's text did.
-     *
      * @param array<string, string> $texts
      */
     private function translate(Website $website, array $texts, Language $from, Language $to): int
+    {
+        $rows = [];
+        foreach ($this->translateTexts($texts, $from, $to) as $hash => $text) {
+            $rows[] = [
+                'website_id'  => $website->id,
+                'locale'      => $to->code,
+                'source_hash' => $hash,
+                'source_text' => $texts[$hash],
+                'text'        => $text,
+                'origin'      => WebsiteTextTranslation::MACHINE,
+                'created_at'  => now(),
+                'updated_at'  => now(),
+            ];
+        }
+
+        return $rows ? WebsiteTextTranslation::insertOrIgnore($rows) : 0;
+    }
+
+    /**
+     * Each text goes to the AI masked (see WebsiteTexts::mask), a long one in pieces cut after a closing tag, so a
+     * page-long custom HTML block fits the model's answer. A text comes back only when every piece kept its markup
+     * intact and the whole nests as the shop's text did; the others are left out, so they stay in the shop's language.
+     *
+     * @param array<string, string> $texts key => text
+     *
+     * @return array<string, string> key => translated text
+     */
+    public function translateTexts(array $texts, Language $from, Language $to): array
     {
         $masked = [];
         $kept   = [];
@@ -200,7 +224,7 @@ class TranslateWebsiteTexts implements ShouldBeUniqueUntilProcessing
             $translatedPieces += Translate::make()->many($batch, $from, $to, 'sonnet');
         }
 
-        $rows = [];
+        $translations = [];
         foreach ($pieces as $hash => $textPieces) {
             $translated = '';
             foreach ($textPieces as $index => $piece) {
@@ -218,19 +242,10 @@ class TranslateWebsiteTexts implements ShouldBeUniqueUntilProcessing
                 continue;
             }
 
-            $rows[] = [
-                'website_id'  => $website->id,
-                'locale'      => $to->code,
-                'source_hash' => $hash,
-                'source_text' => $texts[$hash],
-                'text'        => WebsiteTexts::unmask($translated, $kept[$hash]),
-                'origin'      => WebsiteTextTranslation::MACHINE,
-                'created_at'  => now(),
-                'updated_at'  => now(),
-            ];
+            $translations[$hash] = WebsiteTexts::unmask($translated, $kept[$hash]);
         }
 
-        return $rows ? WebsiteTextTranslation::insertOrIgnore($rows) : 0;
+        return $translations;
     }
 
     /**

@@ -45,6 +45,7 @@ use App\Models\Goods\Stock;
 use App\Models\GoodsIn\ReturnDeliveryNote;
 use App\Models\Helpers\Address;
 use App\Models\Helpers\Language;
+use Illuminate\Support\Arr;
 use App\Models\Helpers\Media;
 use App\Models\Helpers\Tag;
 use App\Models\Helpers\TaxNumber;
@@ -493,9 +494,33 @@ class Customer extends Model implements HasMedia, Auditable
         return Language::whereKey($languageId)->value('code') ?? $this->shop->language->code;
     }
 
+    /**
+     * Emails follow the website language the customer uses, when the shop sends emails in it (INI-581).
+     */
+    public function emailsLocale(): string
+    {
+        if (!$this->shop->sendsEmailsInCustomerLanguage()) {
+            return $this->shop->language->code;
+        }
+
+        $code = $this->languageCode();
+
+        return $this->shop->offersLanguageTo($this, $code) ? $code : $this->shop->language->code;
+    }
+
+    /**
+     * The language the customer chose for invoices and documents, never the website switch: a customer trying a
+     * language on the website must not get invoices in it.
+     */
     public function documentsLocale(): string
     {
-        return $this->shop->issuesDocumentsInCustomerLanguage() ? $this->languageCode() : $this->shop->language->code;
+        $code = Arr::get($this->settings, 'document_language');
+
+        if (!$this->shop->issuesDocumentsInCustomerLanguage() || !$this->shop->offersLanguageTo($this, $code)) {
+            return $this->shop->language->code;
+        }
+
+        return $code;
     }
 
 

@@ -329,6 +329,20 @@ trait HasOrdersPipeline
             $read[$row->shop_id][(int) $row->category_key][$series][(int) substr($row->day, 8, 2)] = (float) $row->sales;
         }
 
+        $recentCategories = DB::table('invoices')
+            ->whereIn('shop_id', $missing)
+            ->where('in_process', false)
+            ->whereNull('deleted_at')
+            ->whereNotNull('invoice_category_id')
+            ->where('date', '>=', $monthStart->copy()->subMonths(3)->toDateString())
+            ->where('date', '<', $monthStart->toDateString())
+            ->distinct()
+            ->get(['shop_id', 'invoice_category_id']);
+
+        foreach ($recentCategories as $recentCategory) {
+            $read[$recentCategory->shop_id][(int) $recentCategory->invoice_category_id] ??= ['daily' => [], 'last_year_daily' => []];
+        }
+
         foreach ($read as $shopId => $shopSales) {
             Cache::tags(["dashboard-shop-$shopId"])->put($this->categorySalesCacheKey($shopId, $monthStart, $until), $shopSales, now()->addSeconds(300));
         }

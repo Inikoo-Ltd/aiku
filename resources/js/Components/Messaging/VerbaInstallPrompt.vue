@@ -7,15 +7,13 @@
 
 <script setup lang="ts">
 import { computed, ref } from "vue"
-import { usePage } from "@inertiajs/vue3"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { faBell, faDownload, faTimes } from "@fal"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import DeskIcon from "@/Components/Messaging/DeskIcon.vue"
 import { ctrans } from "@/Composables/useTrans"
-import { useVerbaInstall } from "@/Composables/useVerbaApp"
-import { isIosDevice, isPushSupported, isStandaloneApp, useWebPushDevice } from "@/Composables/useWebPushDevice"
+import { useVerbaDeviceOffers } from "@/Composables/useVerbaApp"
 
 library.add(faBell, faDownload, faTimes)
 
@@ -30,12 +28,7 @@ const readDismissed = () => {
 }
 
 const dismissed = ref(readDismissed())
-const { permission, endpoint, checked, busy, failed, enable } = useWebPushDevice()
-const { installPrompt, install } = useVerbaInstall()
-
-const needsHomeScreen = isIosDevice && !isStandaloneApp
-const canPush = computed(() => isPushSupported && !!(usePage().props.auth as { user?: { webpush_public_key?: string | null } } | undefined)?.user?.webpush_public_key)
-const offersPush = computed(() => canPush.value && checked.value && !endpoint.value && permission.value !== "denied" && !needsHomeScreen)
+const { needsHomeScreen, offersPush, installPrompt, install, busy, failed, enable } = useVerbaDeviceOffers()
 const visible = computed(() => !dismissed.value && (needsHomeScreen || offersPush.value || !!installPrompt.value))
 
 const dismiss = () => {

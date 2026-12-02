@@ -2374,6 +2374,81 @@ test('command updates is_shipping_tbc to true for TBC zone', function () {
     expect($order->fresh()->is_shipping_tbc)->toBeTrue();
 });
 
+test('the zone covering every other country can not be given countries or disabled while it is the only one', function () {
+    $schema   = StoreShippingZoneSchema::make()->action($this->shop, ['name' => 'Schema catch-all guard']);
+    $catchAll = StoreShippingZone::make()->action($schema, [
+        'code' => 'ROW-G', 'name' => 'Rest of the world', 'status' => true, 'price' => ['type' => 'TBC'], 'territories' => [], 'position' => 1,
+    ]);
+    $montenegro = ['territories' => [['country_code' => 'ME', 'included_postal_codes' => null, 'excluded_postal_codes' => null]]];
+
+    expect(fn () => UpdateShippingZone::make()->action($catchAll, $montenegro))->toThrow(ValidationException::class)
+        ->and(fn () => UpdateShippingZone::make()->action($catchAll->fresh(), ['status' => false]))->toThrow(ValidationException::class, 'cannot be switched off while it is the only one')
+        ->and($catchAll->fresh()->territories)->toBeEmpty();
+
+    StoreShippingZone::make()->action($schema, [
+        'code' => 'ROW-G2', 'name' => 'Rest of the world 2', 'status' => true, 'price' => ['type' => 'TBC'], 'territories' => [], 'position' => 2,
+    ]);
+
+    expect(UpdateShippingZone::make()->action($catchAll->fresh(), $montenegro)->territories)->toHaveCount(1);
+});
+
+test('staff can switch a shipping zone off from its edit page', function () {
+    $schema = StoreShippingZoneSchema::make()->action($this->shop, ['name' => 'Schema switch off']);
+    $zone   = StoreShippingZone::make()->action($schema, [
+        'code' => 'ITS-OFF', 'name' => 'Italy - islands', 'status' => true, 'price' => ['type' => 'TBC'],
+        'territories' => [['country_code' => 'IT', 'included_postal_codes' => '09011', 'excluded_postal_codes' => null]], 'position' => 1,
+    ]);
+
+    get(route('grp.org.shops.show.billables.shipping.current.show.shipping-zone.edit', [$this->organisation->slug, $this->shop, $schema, $zone]))
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('formData.blueprint.0.fields.status.type', 'toggle')
+            ->where('formData.blueprint.0.fields.status.value', true));
+
+    patch(route('grp.models.shipping_zone.update', $zone->id), ['status' => false])->assertRedirect();
+
+    expect($zone->fresh()->status)->toBeFalse();
+
+    get(route('grp.org.shops.show.billables.shipping.current.show', [$this->organisation->slug, $this->shop, $schema]))
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('zones.data.0.code', 'ITS-OFF')
+            ->where('zones.data.0.status', false));
+});
+
+test('customer order summary shows shipping as to be confirmed until the amount is entered', function () {
+    $order  = StoreOrder::make()->action($this->customer, Order::factory()->definition());
+    $schema = StoreShippingZoneSchema::make()->action($this->shop, ['name' => 'Schema TBC summary']);
+    $zone   = StoreShippingZone::make()->action($schema, [
+        'code'        => 'TBC-SUM',
+        'name'        => 'Rest of the world',
+        'status'      => true,
+        'price'       => ['type' => 'TBC'],
+        'territories' => [],
+        'position'    => 1,
+    ]);
+    $order->update([
+        'shipping_zone_id'    => $zone->id,
+        'shipping_engine'     => \App\Enums\Ordering\Order\OrderShippingEngineEnum::AUTO,
+        'shipping_tbc_amount' => null,
+    ]);
+
+    $summary       = new class () {
+        use \App\Actions\Traits\WithOrderSummaryPackaging;
+
+        public function shippingRow(Order $order): array
+        {
+            return collect($this->buildChargesSummaryGroup($order))->last();
+        }
+    };
+
+    expect($summary->shippingRow($order->fresh())['is_tbc'])->toBeTrue();
+
+    $order->update(['shipping_tbc_amount' => 25]);
+    expect($summary->shippingRow($order->fresh())['is_tbc'])->toBeFalse();
+
+    $order->update(['shipping_tbc_amount' => null, 'shipping_engine' => \App\Enums\Ordering\Order\OrderShippingEngineEnum::MANUAL]);
+    expect($summary->shippingRow($order->fresh())['is_tbc'])->toBeFalse();
+});
+
 test('command updates is_shipping_tbc to false for non-TBC zone', function () {
     $order = StoreOrder::make()->action($this->customer, Order::factory()->definition());
 
@@ -4208,15 +4283,21 @@ test('a part paid order that fails to submit is alerted, an unpaid one is not', 
         }
     };
 
+    $developerAlerts = fn () => Illuminate\Support\Facades\Queue::pushed(
+        Lorisleiva\Actions\Decorators\JobDecorator::class,
+        fn ($job) => $job->decorates(App\Actions\DevOps\SendDeveloperAlert::class)
+    );
+
     $action->alert($order, new Exception('submit refused'));
 
-    Illuminate\Support\Facades\Queue::assertNotPushed(Illuminate\Queue\CallQueuedClosure::class);
+    expect($developerAlerts())->toHaveCount(0);
 
     $order->update(['payment_amount' => 5.00]);
 
     $action->alert($order, new Exception('submit refused'));
 
-    Illuminate\Support\Facades\Queue::assertPushed(Illuminate\Queue\CallQueuedClosure::class, 1);
+    expect($developerAlerts())->toHaveCount(1)
+        ->and($developerAlerts()->first()->getParameters()[1])->toContain('submit refused');
 });
 
 test('fulfilment gate holds order from warehouse until released', function () {
@@ -6377,7 +6458,7 @@ test('range advisor segments need five buyers, an area twenty, and the gap analy
         ->and(\App\Actions\CRM\RangeAdvisor\GetSegmentBestSellers::run($this->shop, 'gift_shop', 'NO')['segment'])->toMatchArray(['level' => 'type_group', 'region' => 'nordics', 'customers' => 6])
         ->and(\App\Actions\CRM\RangeAdvisor\RebuildRangeAdvisorSales::regionOf('US'))->toBe('na')
         ->and(\App\Actions\CRM\RangeAdvisor\GetSegmentBestSellers::run($this->shop, 'gift_shop', $country, ['area' => '28'])['segment']['level'])->toBe('type_country')
-        ->and(DB::table('segment_product_sales')->where('shop_id', $this->shop->id)->whereIn('level', ['type_area', 'area'])->count())->toBe(0)
+        ->and(DB::table('segment_product_sales')->where('shop_id', $this->shop->id)->where('country_code', $country)->whereIn('level', ['type_area', 'area'])->count())->toBe(0)
         ->and(\App\Actions\CRM\RangeAdvisor\GetSegmentBestSellers::run($this->shop, 'gift_shop', $country, ['area' => '99'])['segment']['level'])->toBe('type_country')
         ->and($bestSellers['items']->pluck('id')->all())->not->toContain($rare->id)
         ->and($bestSellers['items']->pluck('id')->all())->not->toContain($own->id)
@@ -7074,7 +7155,8 @@ describe('pre-orders (HELP-3432)', function () {
             ->where('pre_order.lock.is_locked_for_me', true)
             ->where('pre_order.can_manage', true)
             ->where('pageHead.actions', fn ($actions) => !$hasPlainCancel(collect($actions)->toArray()))
-            ->where('pageHead.wrapped_actions', fn ($actions) => collect($actions)->contains('key', 'staff-chat')));
+            ->where('pageHead.wrapped_actions', fn ($actions) => !collect($actions)->contains('key', 'staff-chat'))
+            ->where('staff_chat.audiences.0.key', 'warehouse'));
 
         \App\Actions\Ordering\PreOrder\UnlockPreOrder::run($preOrder, $this->user);
 

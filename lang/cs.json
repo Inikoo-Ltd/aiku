@@ -1,4 +1,7 @@
 {
+    "Switched off zones are not used at checkout. Open baskets keep their shipping until they are recalculated.": "Vypnuté zóny se při objednávce nepoužívají. Otevřené košíky si ponechají dopravu, dokud nebudou přepočítány.",
+    "This zone covers every country that is not in another zone, so it cannot be switched off while it is the only one. Add another zone with no countries first.": "Tato zóna pokrývá všechny země, které nejsou v jiné zóně, proto ji nelze vypnout, dokud je jediná. Nejprve přidejte další zónu bez zemí.",
+    "This zone covers every country that is not in another zone. Leave its countries empty and create a new zone for these countries instead.": "Tato zóna pokrývá všechny země, které nejsou v jiné zóně. Ponechte její země prázdné a pro tyto země místo toho vytvořte novou zónu.",
     "That is a long one! The limit is :max characters and yours has :length. Please split it into smaller messages.": "To je dlouhá zpráva! Limit je :max znaků a vaše jich má :length. Rozdělte ji prosím na kratší zprávy.",
     "Aiku maintenance": "Údržba Aiku",
     "We will be updating the servers on :when (your time). Aiku may be unavailable for about :minutes minutes.": ":when (váš čas) budeme aktualizovat servery. Aiku může být asi :minutes minut nedostupné.",
@@ -15953,6 +15956,7 @@
     "Products without description": "Produkty bez popisu",
     "Products without family": "Produkty bez řady",
     "Products you add to this channel are priced from their RRP with this rule. Changing it does not reprice products already in the channel: use Edit Price in My Products for those.": "Produkty, které přidáte do tohoto kanálu, se podle tohoto pravidla oceňují na základě své doporučené maloobchodní ceny. Změnou pravidla se nezmění cena produktů, které jsou již v kanálu: pro tyto produkty použijte možnost Upravit cenu v sekci Moje produkty.",
+    "Products you add to this channel are priced from their RRP with this rule. We never change your eBay prices on our own: Save and reprice updates every product to today's RRP.": "Produkty, které přidáte do tohoto kanálu, se podle tohoto pravidla oceňují na základě své doporučené maloobchodní ceny. Vaše ceny na eBay sami nikdy neměníme: Uložit a přecenit aktualizuje každý produkt na dnešní doporučenou maloobchodní cenu.",
     "Products' country of origin": "Země původu produktů",
     "Products, orders and containers move to :target and :code is archived.": "Produkty, objednávky a kontejnery se přesunou do :target a :code se archivuje.",
     "Products\/Sales": "Produkty\/Prodej",
@@ -27345,5 +27349,16 @@
     "Order :reference is on hold and will not be sent out": "Objednávka :reference je pozastavena a nebude odeslána",
     "Reminder: order :reference is still on hold, payment needed": "Připomínka: objednávka :reference je stále pozastavena, je nutná platba",
     "Final reminder: order :reference will be cancelled if not paid": "Poslední připomínka: objednávka :reference bude zrušena, pokud nebude zaplacena",
-    "Order :reference is on hold, payment needed": "Objednávka :reference je pozastavena, je nutná platba"
+    "Order :reference is on hold, payment needed": "Objednávka :reference je pozastavena, je nutná platba",
+    "Invoices and documents": "Faktury a doklady",
+    "Your invoices and documents stay in their current language unless you choose otherwise.": "Vaše faktury a doklady zůstanou v současném jazyce, pokud nezvolíte jinak.",
+    "Also issue my invoices and documents in :language": "Vystavovat mé faktury a doklady také v jazyce: :language",
+    "You can change this any time in your profile.": "Můžete to kdykoli změnit ve svém profilu.",
+    "Your invoices language could not be changed. Try again, or change it later in your profile.": "Jazyk faktur se nepodařilo změnit. Zkuste to znovu nebo jej změňte později ve svém profilu.",
+    "Website and emails language": "Jazyk webu a e-mailů",
+    "Website language": "Jazyk webu",
+    "Invoices and documents language": "Jazyk faktur a dokladů",
+    "The language of the website, your account and the emails we send you.": "Jazyk webu, vašeho účtu a e-mailů, které vám posíláme.",
+    "The language of the website and your account.": "Jazyk webu a vašeho účtu.",
+    "The language of your invoices, pro formas, top-up receipts and packing lists.": "Jazyk vašich faktur, zálohových faktur, potvrzení o dobití a dodacích listů."
 }

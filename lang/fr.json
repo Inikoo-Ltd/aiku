@@ -1,4 +1,7 @@
 {
+    "Switched off zones are not used at checkout. Open baskets keep their shipping until they are recalculated.": "Les zones désactivées ne sont pas utilisées lors de la commande. Les paniers ouverts conservent leurs frais de livraison jusqu'à leur recalcul.",
+    "This zone covers every country that is not in another zone, so it cannot be switched off while it is the only one. Add another zone with no countries first.": "Cette zone couvre tous les pays qui ne sont pas dans une autre zone, elle ne peut donc pas être désactivée tant qu'elle est la seule. Ajoutez d'abord une autre zone sans pays.",
+    "This zone covers every country that is not in another zone. Leave its countries empty and create a new zone for these countries instead.": "Cette zone couvre tous les pays qui ne sont dans aucune autre zone. Laissez ses pays vides et créez plutôt une nouvelle zone pour ces pays.",
     "That is a long one! The limit is :max characters and yours has :length. Please split it into smaller messages.": "C'est un long message ! La limite est de :max caractères et le vôtre en compte :length. Veuillez le diviser en messages plus courts.",
     "Aiku maintenance": "Maintenance d'Aiku",
     "We will be updating the servers on :when (your time). Aiku may be unavailable for about :minutes minutes.": "Nous mettrons à jour les serveurs le :when (votre heure). Aiku pourrait être indisponible pendant environ :minutes minutes.",
@@ -9062,6 +9065,7 @@
     "Pricing Policy": "Politique tarifaire",
     "Private tracking notes": "Notes de suivi privées",
     "Products you add to this channel are priced from their RRP with this rule. Changing it does not reprice products already in the channel: use Edit Price in My Products for those.": "Les produits que vous ajoutez à ce canal sont tarifés à partir de leur PVC selon cette règle. La modifier ne change pas les prix des produits déjà présents dans le canal : utilisez Modifier le prix dans Mes produits pour ceux-ci.",
+    "Products you add to this channel are priced from their RRP with this rule. We never change your eBay prices on our own: Save and reprice updates every product to today's RRP.": "Les produits que vous ajoutez à ce canal sont tarifés à partir de leur PVC selon cette règle. Nous ne modifions jamais vos prix eBay de notre propre initiative : Enregistrer et recalculer les prix met chaque produit au PVC du jour.",
     "Reprice every product?": "Recalculer le prix de tous les produits ?",
     "Return description": "Description du retour",
     "Returns within": "Retours sous",
@@ -27282,5 +27286,16 @@
     "Order :reference is on hold and will not be sent out": "La commande :reference est en attente et ne sera pas expédiée",
     "Reminder: order :reference is still on hold, payment needed": "Rappel : la commande :reference est toujours en attente, paiement requis",
     "Final reminder: order :reference will be cancelled if not paid": "Dernier rappel : la commande :reference sera annulée si elle n'est pas payée",
-    "Order :reference is on hold, payment needed": "La commande :reference est en attente, paiement requis"
+    "Order :reference is on hold, payment needed": "La commande :reference est en attente, paiement requis",
+    "Invoices and documents": "Factures et documents",
+    "Your invoices and documents stay in their current language unless you choose otherwise.": "Vos factures et documents restent dans leur langue actuelle, sauf si vous en choisissez une autre.",
+    "Also issue my invoices and documents in :language": "Émettre aussi mes factures et documents en :language",
+    "You can change this any time in your profile.": "Vous pouvez modifier ce choix à tout moment dans votre profil.",
+    "Your invoices language could not be changed. Try again, or change it later in your profile.": "La langue de vos factures n'a pas pu être modifiée. Réessayez ou modifiez-la plus tard dans votre profil.",
+    "Website and emails language": "Langue du site et des e-mails",
+    "Website language": "Langue du site",
+    "Invoices and documents language": "Langue des factures et documents",
+    "The language of the website, your account and the emails we send you.": "La langue du site, de votre compte et des e-mails que nous vous envoyons.",
+    "The language of the website and your account.": "La langue du site et de votre compte.",
+    "The language of your invoices, pro formas, top-up receipts and packing lists.": "La langue de vos factures, factures pro forma, reçus de recharge et bons de livraison."
 }

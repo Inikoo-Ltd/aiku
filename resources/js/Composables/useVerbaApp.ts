@@ -5,8 +5,9 @@
  * Copyright 2026
 */
 
-import { ref, watch, type Ref } from "vue"
-import { isStandaloneApp } from "@/Composables/useWebPushDevice"
+import { computed, ref, watch, type Ref } from "vue"
+import { usePage } from "@inertiajs/vue3"
+import { isIosDevice, isPushSupported, isStandaloneApp, useWebPushDevice } from "@/Composables/useWebPushDevice"
 
 type InstallPromptEvent = Event & { prompt: () => Promise<void>, userChoice: Promise<{ outcome: "accepted" | "dismissed" }> }
 
@@ -75,4 +76,16 @@ export function useVerbaInstall() {
     }
 
     return { installPrompt, installed, install }
+}
+
+/** What this device can still be offered: installing Verba, and its notifications once the person has not refused them. */
+export function useVerbaDeviceOffers() {
+    const { permission, endpoint, checked, busy, failed, enable } = useWebPushDevice()
+    const { installPrompt, install } = useVerbaInstall()
+
+    const needsHomeScreen = isIosDevice && !isStandaloneApp
+    const canPush = computed(() => isPushSupported && !!(usePage().props.auth as { user?: { webpush_public_key?: string | null } } | undefined)?.user?.webpush_public_key)
+    const offersPush = computed(() => canPush.value && checked.value && !endpoint.value && permission.value !== "denied" && !needsHomeScreen)
+
+    return { needsHomeScreen, offersPush, installPrompt, install, busy, failed, enable }
 }

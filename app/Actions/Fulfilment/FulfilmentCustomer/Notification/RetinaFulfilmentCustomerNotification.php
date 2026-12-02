@@ -22,7 +22,10 @@ class RetinaFulfilmentCustomerNotification extends Notification implements Shoul
 
     protected PalletDelivery|PalletReturn $parent;
 
-    public function __construct(PalletDelivery|PalletReturn $parent)
+    /**
+     * @param array{title: string, subtitle: string}|null $message replaces the text of the state, e.g. when staff changed the order
+     */
+    public function __construct(PalletDelivery|PalletReturn $parent, protected ?array $message = null)
     {
         $this->parent = $parent;
     }
@@ -35,7 +38,7 @@ class RetinaFulfilmentCustomerNotification extends Notification implements Shoul
     public function toDatabase($notifiable): array
     {
         $state = $this->parent->state;
-        $notificationData = $state->notifications($this->parent->reference)[$state->value];
+        $notificationData = $this->message ?? $state->notifications($this->parent->reference)[$state->value];
 
         $route = null;
 

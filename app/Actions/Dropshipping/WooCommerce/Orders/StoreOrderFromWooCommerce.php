@@ -164,20 +164,47 @@ class StoreOrderFromWooCommerce extends OrgAction
         ));
     }
 
+    /**
+     * Matched by the line's Woo ids first. A store that translates products (WPML) gives each
+     * language its own Woo id with the same SKU, so a line no id matches falls back to the SKU
+     * of an active portfolio linked on the same channel (PRE-161), preferring the one whose
+     * product code is that SKU, as the Shopify SKU match does.
+     */
+    public static function matchLineItemPortfolio(int $customerSalesChannelId, array $item, ?string $itemType = 'Product', bool $withSkuFallback = true): ?object
+    {
+        $platformProductIds = self::lineItemPlatformProductIds($item);
+
+        $portfolio = DB::table('portfolios')
+            ->select('item_id', 'platform_product_id')
+            ->when($itemType, fn ($query) => $query->where('item_type', $itemType))
+            ->where('customer_sales_channel_id', $customerSalesChannelId)
+            ->whereIn('platform_product_id', $platformProductIds)
+            ->get()
+            ->sortBy(fn ($portfolio) => array_search($portfolio->platform_product_id, $platformProductIds))
+            ->first();
+
+        $sku = mb_strtolower(trim((string) Arr::get($item, 'sku')));
+        if ($portfolio || $sku === '' || !$withSkuFallback) {
+            return $portfolio;
+        }
+
+        return DB::table('portfolios')
+            ->select('item_id', 'platform_product_id')
+            ->when($itemType, fn ($query) => $query->where('item_type', $itemType))
+            ->where('customer_sales_channel_id', $customerSalesChannelId)
+            ->where('status', true)
+            ->whereNotNull('platform_product_id')
+            ->whereRaw('lower(sku) = ?', [$sku])
+            ->orderByRaw('(lower(item_code) = ?) desc nulls last', [$sku])
+            ->orderBy('id')
+            ->first();
+    }
+
     public function digestWooProducts(WooCommerceUser $wooCommerceUser, array $wooOrderData): array
     {
         $orderedProducts = [];
         foreach (Arr::get($wooOrderData, 'line_items', []) as $item) {
-            $platformProductIds = self::lineItemPlatformProductIds($item);
-
-            $portfolioData = DB::table('portfolios')
-                ->select('item_id', 'platform_product_id')
-                ->where('item_type', 'Product')
-                ->where('customer_sales_channel_id', $wooCommerceUser->customer_sales_channel_id)
-                ->whereIn('platform_product_id', $platformProductIds)
-                ->get()
-                ->sortBy(fn ($portfolio) => array_search($portfolio->platform_product_id, $platformProductIds))
-                ->first();
+            $portfolioData = self::matchLineItemPortfolio($wooCommerceUser->customer_sales_channel_id, $item);
 
             if ($portfolioData && $portfolioData->item_id) {
                 $product       = Product::find($portfolioData->item_id);

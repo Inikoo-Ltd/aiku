@@ -85,12 +85,17 @@ use App\Actions\Comms\Mailbox\ProcessInboundEmail;
 use App\Models\Chat\ChatMessage;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Http;
+use App\Actions\Dropshipping\Portfolio\StorePortfolio;
+use App\Actions\Dropshipping\Shopify\Fulfilment\Callback\SplitShopifyFulfillmentRequest;
+use App\Actions\Dropshipping\Shopify\Order\StoreFulfilmentOrderFromShopify;
+use App\Actions\Dropshipping\ShopifyUser\StoreShopifyUser;
 use App\Actions\Fulfilment\PalletReturn\ImportPalletReturnsFromPickNotice;
 use App\Actions\Fulfilment\PalletReturn\UpdatePalletReturn;
 use App\Actions\Fulfilment\PalletReturnItem\PickPalletReturnItemInPalletReturnWithStoredItem;
 use App\Actions\Fulfilment\RecurringBill\ConsolidateRecurringBill;
 use App\Actions\Fulfilment\RecurringBill\HydrateRecurringBill;
 use App\Actions\Fulfilment\RecurringBill\StoreRecurringBill;
+use App\Actions\Fulfilment\RecurringBillTransaction\CalculateRecurringBillTransactionDiscountPercentage;
 use App\Actions\Fulfilment\RentalAgreement\StoreRentalAgreement;
 use App\Actions\Fulfilment\RentalAgreement\UpdateRentalAgreement;
 use App\Actions\Fulfilment\Space\StoreSpace;
@@ -102,6 +107,8 @@ use App\Enums\Catalogue\Leaflet\LeafletTypeEnum;
 use App\Enums\Catalogue\Leaflet\LeafletStateEnum;
 use App\Actions\Helpers\Media\StoreMediaFromFile;
 use App\Actions\Fulfilment\PalletReturnLeaflet\PrintPalletReturnLeafletInBrowser;
+use App\Actions\Fulfilment\PalletReturn\UI\GetRetinaPalletReturnActions;
+use App\Actions\Fulfilment\StoredItem\AllocateStoredItemToReturn;
 use App\Actions\Fulfilment\StoredItem\AttachStoredItemToReturn;
 use App\Actions\Fulfilment\StoredItem\DeleteStoredItem;
 use App\Actions\Fulfilment\StoredItem\StoreStoredItem;
@@ -143,6 +150,9 @@ use App\Enums\Fulfilment\Pallet\PalletStatusEnum;
 use App\Enums\Fulfilment\Pallet\PalletTypeEnum;
 use App\Enums\Fulfilment\PalletDelivery\PalletDeliveryStateEnum;
 use App\Enums\Fulfilment\PalletReturn\PalletReturnItemStateEnum;
+use App\Actions\Retina\Fulfilment\StoredItem\AttachRetinaStoredItemToReturn;
+use App\Actions\Retina\Fulfilment\PalletReturn\StoreRetinaStoredItemsToReturn;
+use App\Actions\Retina\Fulfilment\StoredItem\SetRetinaStoredItemQuantityInReturn;
 use App\Enums\Fulfilment\PalletReturn\PalletReturnStateEnum;
 use App\Enums\Fulfilment\PalletReturn\PalletReturnTypeEnum;
 use App\Enums\Fulfilment\RecurringBill\RecurringBillStatusEnum;
@@ -178,6 +188,7 @@ use App\Models\Fulfilment\PalletReturnItem;
 use App\Models\Fulfilment\PalletStoredItem;
 use App\Models\Fulfilment\RecurringBill;
 use App\Models\Fulfilment\RentalAgreement;
+use App\Models\Fulfilment\RentalAgreementClause;
 use App\Models\Fulfilment\RentalAgreementStats;
 use App\Models\Fulfilment\Space;
 use App\Models\Fulfilment\StoredItem;
@@ -842,6 +853,28 @@ test('update rental agreement cause', function (RentalAgreement $rentalAgreement
 
     return $rentalAgreement;
 })->depends('create rental agreement for 4th customer');
+
+test('customer keeps one rental agreement and the newest clause wins', function (RentalAgreement $rentalAgreement) {
+    $fulfilmentCustomer = $rentalAgreement->fulfilmentCustomer;
+    $assetId            = $fulfilmentCustomer->fulfilment->rentals->first()->asset_id;
+
+    $again = StoreRentalAgreement::make()->action($fulfilmentCustomer, [
+        'state'         => RentalAgreementStateEnum::ACTIVE,
+        'billing_cycle' => RentalAgreementBillingCycleEnum::MONTHLY,
+        'pallets_limit' => null,
+    ]);
+
+    $olderClause = $rentalAgreement->clauses()->where('asset_id', $assetId)->first()->replicate();
+    $olderClause->percentage_off = 5;
+    $olderClause->id             = RentalAgreementClause::withTrashed()->min('id') - 1;
+    $olderClause->save();
+
+    expect($again->id)->toBe($rentalAgreement->id)
+        ->and(RentalAgreement::where('fulfilment_customer_id', $fulfilmentCustomer->id)->count())->toBe(1)
+        ->and((float) $fulfilmentCustomer->rentalAgreementClauses()->where('asset_id', $assetId)->first()->percentage_off)->toEqualWithDelta(30, .001);
+
+    $olderClause->forceDelete();
+})->depends('update rental agreement cause');
 
 test('create second rental agreement for 5th customer', function (FulfilmentCustomer $fulfilmentCustomer) {
     $rentalAgreement = StoreRentalAgreement::make()->action(
@@ -2908,6 +2941,30 @@ test('attach stored item second pallet return with 0 quantity', function (Pallet
     return $palletReturn;
 })->depends('create second pallet return');
 
+test('shop clerks set stored item quantities in a return, HELP-5081', function (PalletReturn $palletReturn) {
+    $fulfilment       = $palletReturn->fulfilment;
+    $palletStoredItem = $palletReturn->fulfilmentCustomer->storedItems()->first()->palletStoredItems()->first();
+    $user             = $this->adminGuest->getUser();
+
+    $originalRoles       = $user->roles->pluck('name')->toArray();
+    $originalPermissions = $user->getDirectPermissions()->pluck('name')->all();
+
+    try {
+        actingAsUserWithOnlyPermissions($user, ["fulfilment-shop.$fulfilment->id.view"]);
+        $this->post(route('grp.models.pallet-return.stored_item.store', [$palletReturn, $palletStoredItem]), ['quantity_ordered' => 0])->assertForbidden();
+
+        foreach (["fulfilment-shop.$fulfilment->id.edit", "fulfilment.$palletReturn->warehouse_id.edit"] as $permission) {
+            actingAsUserWithOnlyPermissions($user, [$permission]);
+            $this->post(route('grp.models.pallet-return.stored_item.store', [$palletReturn, $palletStoredItem]), ['quantity_ordered' => 0])->assertOk();
+        }
+    } finally {
+        setPermissionsTeamId($user->group_id);
+        $user->syncPermissions($originalPermissions);
+        actingAsUserWithRoles($user, $originalRoles);
+        \App\Actions\SysAdmin\User\SetUserAuthorisedModels::run($user);
+    }
+})->depends('create second pallet return');
+
 test('attach stored item second pallet return again', function (PalletReturn $palletReturn) {
     SendPalletReturnNotification::shouldRun()
         ->andReturn();
@@ -2994,6 +3051,7 @@ test('a pick notice email becomes one stored item collection return per order', 
     ]])]);
 
     $pallet = StorePallet::make()->action($fulfilmentCustomer, array_merge(['warehouse_id' => $this->warehouse->id], Pallet::factory()->definition()));
+    $pallet->update(['state' => PalletStateEnum::STORING, 'status' => PalletStatusEnum::STORING]);
     $stock  = [];
     foreach (['TG46SE-PN', 'KT400-3PRO-PN', 'KT560-PRO-PN'] as $reference) {
         $stock[StoreStoredItem::make()->action($fulfilmentCustomer, ['reference' => $reference])->id] = ['quantity' => 5];
@@ -3052,6 +3110,101 @@ test('a pick notice email becomes one stored item collection return per order', 
         ->and($returns[2]->internal_notes)->toContain('XX999');
 
     expect(ImportPalletReturnsFromPickNotice::run($fulfilmentCustomer, $html, 'gmail-pick-1'))->toBe([]);
+
+    $returns[1]->delete();
+    expect(ImportPalletReturnsFromPickNotice::run($fulfilmentCustomer, $html, 'gmail-pick-2'))->toBe([]);
+
+    $row      = fn (string $code, int $quantity) => "<tr><td>$code</td><td>Mower</td><td>$quantity</td></tr>";
+    $twice    = '<div>1 order to pick</div><h2>Pick Notice - ORD632</h2><p>Customer Name:<br>A Twice</p><p>Delivery Address:<br>1 Road<br>AB1 2CD</p><h3>Items</h3><table><tr><th>Product Code</th><th>Description</th><th>Qty</th></tr>'.$row('TG46SE-PN', 1).$row('TG46SE-2', 2).'</table>';
+    $listed   = str_replace('1 order to pick', '2 orders to pick', $twice);
+    $block    = substr($twice, strpos($twice, '<h2>'));
+    expect(ImportPalletReturnsFromPickNotice::parse($listed.$block))->toHaveCount(1)
+        ->and(ImportPalletReturnsFromPickNotice::parse($listed.str_replace('TG46SE-PN', 'OTHER', $block)))->toBeNull();
+
+    $imported = ImportPalletReturnsFromPickNotice::run($fulfilmentCustomer, $twice, 'gmail-pick-3');
+    expect($imported)->toHaveCount(1)
+        ->and((float) PalletReturnItem::where('pallet_return_id', $imported[0]->id)->sum('quantity_ordered'))->toBe(3.0);
+})->depends('set pallet delivery as booked in');
+
+test('a pick notice is read whatever the form of its order numbers, and one without orders is not mail for a person', function () {
+    $html = str_replace(['#90960', '#90976'], ['433318', 'ORD1003261'], file_get_contents(base_path('tests/fixtures/pick-notice.html')));
+
+    expect(array_column(ImportPalletReturnsFromPickNotice::parse($html), 'order'))->toBe(['433318', 'ORD1003261', '90998'])
+        ->and(ImportPalletReturnsFromPickNotice::parse('<h1>Sheffield Pick Notice</h1><p>No orders currently require picking</p>'))->toBe([])
+        ->and(ImportPalletReturnsFromPickNotice::parse('<p>No orders currently require picking</p><p>2 orders to pick</p>'))->toBeNull();
+});
+
+test('a fulfilment Shopify order takes the size ordered, and waits for a person when the size is not linked to one SKU', function (PalletDelivery $palletDelivery) {
+    SendPalletReturnNotification::shouldRun()->andReturn();
+
+    $fulfilmentCustomer = $palletDelivery->fulfilmentCustomer;
+    $shopifyUser        = StoreShopifyUser::make()->handle($fulfilmentCustomer->customer, ['name' => 'ini-632-gloves'])->refresh();
+    $pallet             = StorePallet::make()->action($fulfilmentCustomer, array_merge(['warehouse_id' => $this->warehouse->id], Pallet::factory()->definition()));
+    $pallet->update(['state' => PalletStateEnum::STORING, 'status' => PalletStatusEnum::STORING]);
+
+    $stock = [];
+    foreach (['M' => 1, 'XL' => 2] as $size => $variant) {
+        $storedItem             = StoreStoredItem::make()->action($fulfilmentCustomer, ['reference' => "INI632-$size"]);
+        $stock[$storedItem->id] = ['quantity' => 20];
+        StorePortfolio::make()->action($shopifyUser->customerSalesChannel, $storedItem, [])->update([
+            'platform_product_id'         => 'gid://shopify/Product/632',
+            'platform_product_variant_id' => "gid://shopify/ProductVariant/632$variant",
+        ]);
+    }
+    SyncStoredItemToPallet::make()->action($pallet, ['stored_item_ids' => $stock]);
+
+    $import = function (string $orderId, string $variantId, string $productId = 'gid://shopify/Product/632', array $extra = []) use ($shopifyUser): ?PalletReturn {
+        StoreFulfilmentOrderFromShopify::run($shopifyUser, [
+            'id'               => $orderId,
+            'created_at'       => now()->toIso8601String(),
+            'customer'         => ['id' => 'gid://shopify/Customer/632', 'firstName' => 'Ada', 'lastName' => 'Glove', 'email' => 'ada@example.test'],
+            'shipping_address' => ['address1' => '1 Road', 'city' => 'London', 'zip' => 'N1 1AA', 'countryCode' => 'GB'],
+            'line_items'       => array_map(fn (int $quantity) => ['sku' => 'GLOVE', 'quantity' => $quantity, 'product_id' => $productId, 'product_variant_id' => $variantId], [3, 2]),
+            ...$extra,
+        ]);
+
+        return PalletReturn::where('platform_order_id', $orderId)->first();
+    };
+
+    StorePortfolio::make()->action($shopifyUser->customerSalesChannel, StoreStoredItem::make()->action($fulfilmentCustomer, ['reference' => 'INI632-UNLINKED']), [])->update(['platform_product_id' => 'gid://shopify/Product/632']);
+
+    $extraLarge = $import('gid://shopify/FulfillmentOrder/6321', 'gid://shopify/ProductVariant/6322');
+    $unknown    = $import('gid://shopify/FulfillmentOrder/6322', 'gid://shopify/ProductVariant/6329');
+
+    expect($extraLarge->storedItems()->pluck('reference')->all())->toBe(['INI632-XL'])
+        ->and($extraLarge->state)->toBe(PalletReturnStateEnum::SUBMITTED)
+        ->and($unknown->storedItems()->count())->toBe(0)
+        ->and($unknown->state)->toBe(PalletReturnStateEnum::IN_PROCESS)
+        ->and($unknown->internal_notes)->toContain('GLOVE x 3')
+        ->and((float) PalletReturnItem::where('pallet_return_id', $extraLarge->id)->sum('quantity_ordered'))->toBe(5.0);
+
+    $unlinked = $import('gid://shopify/FulfillmentOrder/6323', 'gid://shopify/ProductVariant/1', 'gid://shopify/Product/633');
+    expect($unlinked->state)->toBe(PalletReturnStateEnum::IN_PROCESS)
+        ->and($unlinked->internal_notes)->toContain('GLOVE x 2')
+        ->and($import('gid://shopify/FulfillmentOrder/6324', 'gid://shopify/ProductVariant/1', 'gid://shopify/Product/633', ['declined_reason' => 'no']))->toBeNull()
+        ->and($import('gid://shopify/FulfillmentOrder/6325', 'gid://shopify/ProductVariant/6322', extra: ['declined_reason' => 'no']))->toBeNull();
+
+    expect($import('gid://shopify/FulfillmentOrder/6327', '')->storedItems()->count())->toBe(0);
+
+    $unknown->delete();
+    expect($import('gid://shopify/FulfillmentOrder/6322', 'gid://shopify/ProductVariant/6329'))->toBeNull();
+
+    $medium = $shopifyUser->customerSalesChannel->portfolios()->where('platform_product_variant_id', 'gid://shopify/ProductVariant/6321')->firstOrFail();
+    $medium->update(['sku' => 'INI632-S']);
+    $split  = fn () => SplitShopifyFulfillmentRequest::run($shopifyUser->refresh(), [
+        'id'          => 'gid://shopify/FulfillmentOrder/6326',
+        'destination' => ['countryCode' => 'GB'],
+        'lineItems'   => ['edges' => [['node' => [
+            'id'                => 'gid://shopify/FulfillmentOrderLineItem/1',
+            'sku'               => 'INI632-S',
+            'remainingQuantity' => 1,
+            'lineItem'          => ['product' => ['id' => 'gid://shopify/Product/632'], 'variant' => ['id' => 'gid://shopify/ProductVariant/6329']],
+        ]]]],
+    ]);
+
+    expect($shopifyUser->customer->is_fulfilment)->toBeTrue()
+        ->and($split())->not->toHaveKey('error')
+        ->and($medium->refresh()->platform_product_variant_id)->toBe('gid://shopify/ProductVariant/6321');
 })->depends('set pallet delivery as booked in');
 
 test('stored item reserved by an open return cannot be over-allocated to another return', function (PalletReturn $palletReturn) {
@@ -3136,6 +3289,61 @@ test('stored item reserved by an open return cannot be over-allocated to another
 
     return $palletReturn;
 })->depends('create second pallet return');
+
+test('portal customer sets one quantity per SKO, only stored pallets are picked, and only staff change a submitted order', function (PalletReturn $palletReturn) {
+    SendPalletReturnNotification::shouldRun()->andReturn();
+
+    $storedItem = PalletReturnItem::where('pallet_return_id', $palletReturn->id)
+        ->whereNotNull('pallet_stored_item_id')
+        ->firstOrFail()
+        ->storedItem;
+
+    $otherPalletReturn = StorePalletReturn::make()->actionWithStoredItems($palletReturn->fulfilmentCustomer, ['warehouse_id' => $this->warehouse->id]);
+    $free              = AllocateStoredItemToReturn::freeQuantity($otherPalletReturn, $storedItem);
+
+    $storedPallet = $storedItem->palletStoredItems()->where('quantity', '>', 0)->whereHas('pallet', fn ($query) => $query->where('state', PalletStateEnum::STORING))->firstOrFail()->pallet;
+    $freeInPallet = $storedItem->palletStoredItems()->where('pallet_id', $storedPallet->id)->sole()->getMaxQuantityForReturn($otherPalletReturn);
+    Pallet::whereKey($storedPallet->id)->update(['state' => PalletStateEnum::IN_PROCESS]);
+    expect(AllocateStoredItemToReturn::freeQuantity($otherPalletReturn, $storedItem))->toBe($free - $freeInPallet);
+    Pallet::whereKey($storedPallet->id)->update(['state' => PalletStateEnum::STORING]);
+
+    expect($free)->toBeGreaterThan(0);
+
+    SetRetinaStoredItemQuantityInReturn::make()->action($otherPalletReturn, $storedItem, ['quantity_ordered' => (int) $free]);
+
+    $items = PalletReturnItem::where('pallet_return_id', $otherPalletReturn->id)->where('stored_item_id', $storedItem->id)->get();
+    expect((float) $items->sum('quantity_ordered'))->toBe((float) (int) $free)
+        ->and($items->every(fn (PalletReturnItem $item) => $item->pallet->state === PalletStateEnum::STORING))->toBeTrue()
+        ->and(fn () => SetRetinaStoredItemQuantityInReturn::make()->action($otherPalletReturn, $storedItem, ['quantity_ordered' => (int) $free + 1]))->toThrow(ValidationException::class);
+
+    SetRetinaStoredItemQuantityInReturn::make()->action($otherPalletReturn, $storedItem, ['quantity_ordered' => 0]);
+    expect(PalletReturnItem::where('pallet_return_id', $otherPalletReturn->id)->sum('quantity_ordered'))->toEqual(0);
+
+    $otherPalletReturn->update(['state' => PalletReturnStateEnum::SUBMITTED]);
+    $otherPalletReturn->refresh();
+    $storedPalletStoredItem = $storedItem->palletStoredItems()->where('pallet_id', $storedPallet->id)->sole();
+    expect(fn () => AttachRetinaStoredItemToReturn::make()->action($otherPalletReturn, $storedPalletStoredItem, ['quantity_ordered' => 1]))->toThrow(ValidationException::class)
+        ->and(fn () => StoreRetinaStoredItemsToReturn::make()->action($otherPalletReturn, ['stored_items' => [$storedItem->id => ['quantity' => 1]]]))->toThrow(ValidationException::class);
+
+    SetRetinaStoredItemQuantityInReturn::make()->action($otherPalletReturn, $storedItem, ['quantity_ordered' => 1]);
+    expect((float) PalletReturnItem::where('pallet_return_id', $otherPalletReturn->id)->sum('quantity_ordered'))->toBe(1.0)
+        ->and(IndexStoredItemsInReturn::canAddLinesAfterSubmit($otherPalletReturn))->toBeTrue();
+
+    $this->post(route('grp.models.pallet-return.stored_item.store', [$otherPalletReturn->id, $storedPalletStoredItem->id]), ['quantity_ordered' => 2])->assertSessionHasNoErrors();
+    $audit = $otherPalletReturn->audits()->where('event', 'stored_item_quantity_changed')->latest('id')->firstOrFail();
+    expect((float) PalletReturnItem::where('pallet_return_id', $otherPalletReturn->id)->where('pallet_stored_item_id', $storedPalletStoredItem->id)->value('quantity_ordered'))->toBe(2.0)
+        ->and($audit->new_values['quantity'])->toEqual(2)
+        ->and($otherPalletReturn->fulfilmentCustomer->notifications()->get()->contains(fn ($notification) => $notification->data['title'] === 'Order '.$otherPalletReturn->reference.' changed'))->toBeTrue();
+
+    $otherPalletReturn->update(['state' => PalletReturnStateEnum::PICKING]);
+    expect(fn () => SetRetinaStoredItemQuantityInReturn::make()->action($otherPalletReturn->refresh(), $storedItem, ['quantity_ordered' => 1]))->toThrow(ValidationException::class)
+        ->and(collect(GetRetinaPalletReturnActions::run($otherPalletReturn))->pluck('route.name')->all())->not->toContain('retina.models.pallet-return.cancel');
+
+    $otherPalletReturn->items()->delete();
+    $otherPalletReturn->delete();
+
+    return $palletReturn;
+})->depends('stored item reserved by an open return cannot be over-allocated to another return');
 
 test('customer pallets export lists the SKO reference, follows the tab and can give one row per SKO', function (PalletReturn $palletReturn) {
     $fulfilmentCustomer = $palletReturn->fulfilmentCustomer;
@@ -3844,11 +4052,11 @@ test('update third rental agreement cause', function ($fulfilmentCustomer) {
                 'rentals' => [
                     [
                         'asset_id'       => $recurringBillTransaction->asset_id,
-                        'percentage_off' => 30,
+                        'percentage_off' => 50,
                     ],
                     [
                         'asset_id'       => $fulfilmentCustomer->fulfilment->rentals->last()->asset_id,
-                        'percentage_off' => 50,
+                        'percentage_off' => 30,
                     ],
                 ]
             ]
@@ -3861,8 +4069,8 @@ test('update third rental agreement cause', function ($fulfilmentCustomer) {
 
     expect($rentalAgreement->stats->number_rental_agreement_clauses)->toBe(2)
         ->and($rentalAgreement->stats->number_rental_agreement_clauses_type_rental)->toBe(2)
-        ->and($rentalAgreement->clauses->first()->percentage_off)->toEqualWithDelta(30, .001)
-        ->and($rentalAgreement->clauses->last()->percentage_off)->toEqualWithDelta(50, .001)
+        ->and($rentalAgreement->clauses->first()->percentage_off)->toEqualWithDelta(50, .001)
+        ->and($rentalAgreement->clauses->last()->percentage_off)->toEqualWithDelta(30, .001)
         ->and($rentalAgreement->stats->number_rental_agreement_snapshots)->toBe(2)
         ->and($recurringBillTransaction->clause)->not->toBeNull();
 
@@ -3998,6 +4206,21 @@ test('pay invoice (exceed)', function ($invoice) {
 
     return $fulfilmentCustomer;
 })->depends('consolidate 3rd recurring bill');
+
+test('recurring bill keeps the agreed discount to the hundredth of a percent', function ($fulfilmentCustomer) {
+    $transaction = $fulfilmentCustomer->currentRecurringBill->transactions()->whereNotNull('rental_agreement_clause_id')->first();
+    $clause      = RentalAgreementClause::find($transaction->rental_agreement_clause_id);
+    $agreed      = $clause->percentage_off;
+
+    $clause->update(['percentage_off' => 45.45]);
+    $transaction = CalculateRecurringBillTransactionDiscountPercentage::make()->action($transaction);
+    $transaction->refresh();
+
+    expect((float) $transaction->discount_percentage)->toEqualWithDelta(0.4545, .000001);
+
+    $clause->update(['percentage_off' => $agreed]);
+    CalculateRecurringBillTransactionDiscountPercentage::make()->action($transaction);
+})->depends('pay invoice (exceed)');
 
 test('create seventh pallet delivery (pallet with stored items import test)', function ($fulfilmentCustomer) {
     SendPalletDeliveryNotification::shouldRun()

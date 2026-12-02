@@ -9,6 +9,7 @@
 namespace App\Actions\SysAdmin\Organisation;
 
 use Illuminate\Support\Carbon;
+use App\Actions\Accounting\EInvoice\SendEInvoice;
 use App\Actions\Helpers\Address\UpdateAddress;
 use App\Actions\Helpers\Media\SaveModelImage;
 use App\Actions\OrgAction;
@@ -116,6 +117,10 @@ class UpdateOrganisation extends OrgAction
 
         if (Arr::has($modelData, 'e_invoice_countries')) {
             data_set($modelData, 'settings.e_invoicing.countries', array_values(array_unique(Arr::pull($modelData, 'e_invoice_countries') ?? [])));
+        }
+
+        if (Arr::has($modelData, 'e_invoice_alert_user_ids')) {
+            data_set($modelData, 'settings.e_invoicing.alert_user_ids', array_values(array_unique(array_map('intval', Arr::pull($modelData, 'e_invoice_alert_user_ids') ?? []))));
         }
 
         if (Arr::has($modelData, 'order_release')) {
@@ -385,6 +390,15 @@ class UpdateOrganisation extends OrgAction
         };
     }
 
+    private function canAllEditAccountsRule(): Closure
+    {
+        return function (string $attribute, mixed $value, Closure $fail) {
+            if (is_array($value) && collect($value)->diff(SendEInvoice::accountsEditors($this->organisation)->pluck('id'))->isNotEmpty()) {
+                $fail(__('Only active people who can edit the accounts of this organisation can be chosen.'));
+            }
+        };
+    }
+
     public function rules(): array
     {
         $rules = [
@@ -399,6 +413,8 @@ class UpdateOrganisation extends OrgAction
             'e_invoice_countries'                   => ['sometimes', 'nullable', 'array'],
             'e_invoice_starts_on'                   => ['sometimes', 'nullable', 'date'],
             'e_invoice_countries.*'                 => ['string', Rule::exists('countries', 'code')],
+            'e_invoice_alert_user_ids'              => ['sometimes', 'nullable', 'array', $this->canAllEditAccountsRule()],
+            'e_invoice_alert_user_ids.*'            => ['integer'],
             'order_release'                         => ['sometimes', 'array'],
             'order_release.except_countries'        => ['required_with:order_release', 'boolean'],
             'order_release.countries'               => ['present_with:order_release', 'nullable', 'array'],

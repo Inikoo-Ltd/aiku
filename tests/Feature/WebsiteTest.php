@@ -175,6 +175,7 @@ use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
+use App\Enums\Catalogue\ProductCategory\ProductCategoryStateEnum;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Http;
@@ -4979,6 +4980,26 @@ test('the website sitemap is an index of sitemaps, and lists each product with i
     $productWebpage->update(['state' => $originalState]);
 })->depends('launch website', 'create catalogue webpages');
 
+test('a family edited after its page was published shows the edit as its sitemap lastmod', function (Website $website, array $catalogue) {
+    $family        = $catalogue['family'];
+    $familyWebpage = $catalogue['familyWebpage'];
+
+    $originalState = $familyWebpage->state;
+    $familyWebpage->update(['state' => WebpageStateEnum::LIVE]);
+    $family->update(['state' => ProductCategoryStateEnum::ACTIVE]);
+
+    $editedAt = now()->addDays(3)->startOfSecond();
+    DB::table('product_categories')->where('id', $family->id)->update(['updated_at' => $editedAt]);
+
+    SaveWebsiteSitemap::run($website);
+
+    expect(Storage::disk('local')->get("sitemaps/families_$website->id.xml"))
+        ->toContain('<loc>'.e($familyWebpage->fresh()->canonical_url).'</loc>')
+        ->toContain('<lastmod>'.$editedAt->toAtomString().'</lastmod>');
+
+    $familyWebpage->update(['state' => $originalState]);
+})->depends('launch website', 'create catalogue webpages');
+
 test('last 24 hours website hydrators stay unique until their delayed run has finished', function () {
     $dispatchDelay    = 900;
     $analyticsTimeout = config('horizon.defaults.analytics.timeout');
@@ -5311,3 +5332,18 @@ test('UI website languages tab shows each website language of a dropshipping sho
         DB::table('shops')->where('id', $this->shop->id)->update(['type' => $original->type, 'settings' => $original->settings]);
     }
 })->depends('launch website');
+
+test('workshop web blocks stay a list when a block is dropped, so the editor can read them', function (Website $website) {
+    $reader = new class () {
+        use \App\Actions\Web\Webpage\WithGetWebpageWebBlocks;
+    };
+
+    $webBlocks = $reader->getWebBlocks($website->storefront, [
+        ['type' => 'families-4', 'web_block' => ['layout' => ['data' => ['fieldValue' => []]]]],
+        ['type' => 'text', 'web_block' => ['layout' => ['data' => ['fieldValue' => ['value' => 'kept']]]]],
+    ]);
+
+    expect(array_is_list($webBlocks))->toBeTrue()
+        ->and($webBlocks)->toHaveCount(1)
+        ->and($webBlocks[0]['type'])->toBe('text');
+})->depends('create b2b website');

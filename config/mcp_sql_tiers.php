@@ -24,28 +24,66 @@ return [
         'mit_saved_cards', 'fcm_tokens', 'user_push_subscriptions', 'user_failed_log_ins', 'web_user_failed_logins',
         'allegro_users', 'amazon_users', 'ebay_users', 'magento_users', 'shopify_users', 'tiktok_users', 'wix_users', 'woo_commerce_users',
         'shopify_user_has_fulfilments', 'tiktok_user_has_*', 'wc_user_has_products',
-        'shipper_accounts', 'carrier_rate_cards', 'staff_messages', 'staff_message_*', 'staff_call_recording*', 'slack_*', 'email_archive_messages', 'staff_meeting_guests', 'verba_approvals', 'claude_routines',
+        'shipper_accounts', 'carrier_rate_cards', 'staff_messages', 'staff_message_*', 'staff_call_recording*', 'slack_*', 'email_archive_messages', 'staff_meeting_guests', 'staff_team_referendum_votes', 'verba_approvals', 'claude_routines',
         'bank_connections', 'bank_transactions', 'bank_transactions_masked', 'bank_balances', 'bank_payees', 'bank_payee_aliases',
         'telescope_*', 'migrations', 'pg_stat_statements*',
     ],
 
     /*
-     * Tables readable only with some columns left out (column-level GRANT SELECT).
+     * Columns that hold, or whose JSON can hold, passwords, keys or tokens. No read only login reads them: not the
+     * tiers, not unrestricted users, not `other_read_only_logins` or `credentials_only_logins`. PostgreSQL cannot hide one key inside a JSON
+     * column, so the whole column is hidden. Add every new one here: a test looks for names that look like one.
+     */
+    'credential_columns' => [
+        'users'                    => ['password', 'legacy_password', 'password_history', 'remember_token', 'google2fa_secret'],
+        'web_users'                => ['password', 'remember_token', 'data'],
+        'employees'                => ['pin'],
+        'password_resets'          => ['token'],
+        'web_user_password_resets' => ['token'],
+        'personal_access_tokens'   => ['token'],
+        'oauth_clients'            => ['secret'],
+        'oauth_device_codes'       => ['user_code'],
+        'passkeys'                 => ['credential_id', 'credential'],
+        'fcm_tokens'               => ['fcm_token'],
+        'user_push_subscriptions'  => ['endpoint', 'auth_token'],
+        'staff_meeting_guests'     => ['secret_hash'],
+        'staff_meetings'           => ['code'],
+        'supplier_share_links'     => ['token_hash', 'code_hash'],
+        'clocking_machines'        => ['kiosk_token'],
+        'qr_scan_logs'             => ['qr_token'],
+        'clocking_machine_qr_codes' => ['hash'],
+        'groups'                   => ['settings'],
+        'organisations'            => ['settings'],
+        'shops'                    => ['settings'],
+        'websites'                 => ['cloudflare_token', 'settings'],
+        'shippers'                 => ['settings', 'data'],
+        'shipper_accounts'         => ['credentials', 'settings', 'data'],
+        'payment_accounts'         => ['data'],
+        'payment_account_shop'     => ['data'],
+        'bank_connections'         => ['credentials'],
+        'mit_saved_cards'          => ['token', 'data'],
+        'fulfilment_customers'     => ['webhook_access_key'],
+        'competitors'              => ['feed_url', 'price_feed_url', 'username', 'password', 'cookies'],
+        'allegro_users'            => ['access_token', 'refresh_token'],
+        'amazon_users'             => ['settings', 'data'],
+        'ebay_users'               => ['settings'],
+        'magento_users'            => ['password', 'settings', 'data'],
+        'shopify_users'            => ['password', 'remember_token', 'shopify_offline_refresh_token'],
+        'tiktok_users'             => ['access_token', 'refresh_token'],
+        'wix_users'                => ['access_token'],
+        'woo_commerce_users'       => ['consumer_key', 'consumer_secret', 'settings'],
+        'fetch_records'            => ['model_data'],
+        'slack_connections'        => ['token'],
+        'claude_routines'          => ['api_key'],
+    ],
+
+    /*
+     * Tables readable only with some columns left out (column-level GRANT SELECT), besides credential_columns.
      */
     'hidden_columns' => [
-        'users'             => ['password', 'legacy_password', 'remember_token', 'reset_password', 'google2fa_secret'],
-        'web_users'         => ['password', 'remember_token', 'reset_password'],
-        'websites'          => ['cloudflare_token', 'settings'],
-        'competitors'       => ['password'],
-        'clocking_machines' => ['kiosk_token'],
-        'employees'         => ['salary', 'pin', 'religion', 'identity_document_type', 'identity_document_number', 'identity_document_issued_by', 'insurance_number', 'bank_account_name', 'bank_account_number'],
-        'qr_scan_logs'      => ['qr_token'],
-        'groups'            => ['settings'],
-        'organisations'     => ['settings'],
-        'shops'             => ['settings'],
-        'shippers'          => ['settings', 'data'],
-        'payment_accounts'  => ['data'],
-        'staff_meetings'    => ['code'],
+        'users'             => ['reset_password'],
+        'web_users'         => ['reset_password'],
+        'employees'         => ['salary', 'religion', 'identity_document_type', 'identity_document_number', 'identity_document_issued_by', 'insurance_number', 'bank_account_name', 'bank_account_number'],
         'manufacture_pay_bands'     => ['hourly_rate'],
         'manufacture_task_sessions' => ['hourly_rate', 'bonus', 'operative_reward_amount', 'pay', 'task_work_cost'],
         'manufacture_tasks'         => ['operative_reward_amount'],
@@ -74,13 +112,20 @@ return [
     'unrestricted_hidden_tables' => ['bank_transactions', 'bank_payees', 'bank_payee_aliases'],
 
     /*
-     * Other read only logins of the database that lose the tables above, besides the one of unrestricted users.
+     * Other read only logins of the database that lose the tables above and credential_columns, besides the one of
+     * unrestricted users.
      */
     'other_read_only_logins' => ['claude_ro'],
 
     /*
-     * Columns the full read only login of unrestricted users (mcp_sql_unrestricted) cannot read either:
-     * what staff wrote to each other, and the keys that start the Claude routines (INI-621). Ids, times, authors, members, channel names (private ones too) and counts stay readable for fixing things
+     * Read only logins that lose credential_columns and nothing else changes for them: the lists above also give a
+     * login the masked bank view.
+     */
+    'credentials_only_logins' => ['ro_devels'],
+
+    /*
+     * Columns the full read only login of unrestricted users (mcp_sql_unrestricted) cannot read either, besides
+     * credential_columns: what staff wrote to each other. Ids, times, authors, members, channel names (private ones too) and counts stay readable for fixing things
      * (Raul, 26 Nov 2026, INI-427; names and members confirmed 27 Nov, INI-435).
      */
     'unrestricted_hidden_columns' => [
@@ -92,11 +137,9 @@ return [
         'slack_messages'             => ['text', 'data', 'search_vector'],
         'slack_message_versions'     => ['text', 'data'],
         'slack_files'                => ['name', 'data'],
-        'slack_connections'          => ['token'],
         'staff_call_recordings'      => ['transcript', 'summary'],
         'staff_call_recording_tracks' => ['speaker'],
         'verba_approvals'            => ['arguments'],
-        'claude_routines'            => ['api_key'],
     ],
 
     /*
@@ -178,7 +221,7 @@ return [
 
         'production' => [
             'productions', 'job_orders', 'job_order_*', 'manufacture_*', 'raw_materials', 'raw_material_stats', 'recipe_step_raw_materials',
-            'artisan_assignments', 'production_material_request*', 'production_drop_points',
+            'artisan_assignments', 'artisan_exclusions', 'production_material_request*', 'production_drop_points',
         ],
 
         'marketing' => [
@@ -209,7 +252,7 @@ return [
             'audits', 'failed_jobs', 'job_exceptions', 'job_statistics', 'queue_statistics', 'queries', 'query_has_models', 'scheduled_task_logs',
             'deployments', 'app_deployments', 'ci_runs', 'ci_metric_snapshots', 'committers', 'servers', 'server_metric*', 'disaster_recovery_rehearsals', 'debug_webhooks', 'payment_gateway_logs',
             'fetch*', 'chunks', 'uploads', 'upload_records', 'mcp_*', 'ai_usages', 'notifications', 'retina_api_requests', 'aiku_*',
-            'staff_conversations', 'staff_conversation_participants', 'staff_calls', 'staff_call_participants', 'staff_meetings', 'staff_help_grants', 'verba_questions', 'e_invoice_api_calls', 'mobile_offline_*',
+            'staff_conversations', 'staff_conversation_participants', 'staff_team_referendums', 'staff_team_referendum_options', 'staff_calls', 'staff_call_participants', 'staff_meetings', 'staff_help_grants', 'verba_questions', 'e_invoice_api_calls', 'mobile_offline_*',
             'model_has_attachments', 'external_subscriber_*', 'web_vital_samples', 'rail_usage', 'aura_button_usage', 'verba_join_usage', 'restricted_country_region_logs', 'subscription_events',
         ],
     ],

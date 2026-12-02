@@ -682,7 +682,7 @@ const saveBarcode = (value: string | null) => {
                                     <FractionDisplay :fractionData="movement.running_quantity_org_stock_fractional" />
                                 </template>
                                 <template v-else>
-                                    {{ movement.running_quantity_org_stock }}
+                                    {{ movement.running_quantity_org_stock || '-' }}
                                 </template>
                             </div>
                         </div>

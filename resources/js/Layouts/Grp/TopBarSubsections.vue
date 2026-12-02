@@ -16,6 +16,7 @@ import { isVerbaActivityOpen } from "@/Composables/useVerbaActivity"
 import LoadingIcon from "@/Components/Utils/LoadingIcon.vue"
 import PingIcon from "@/Components/Utils/PingIcon.vue"
 import AuraIcon from "@/Components/Chat/Agent/AuraIcon.vue"
+import VOpsIcon from "@/Components/Messaging/VOpsIcon.vue"
 import { faAnthropic } from "@/Components/Ai/anthropicIcon"
 
 const faSquareCompass = {
@@ -42,7 +43,7 @@ const isSubSectionActive = (subSection: SubSection) => {
 
     const length = matchLength(subSection)
 
-    return length > 0 && length === Math.max(...props.subSections.map(matchLength))
+    return length > 0 && length === Math.max(...props.subSections.filter(Boolean).map(matchLength))
 };
 
 const isLoading = ref<string | boolean>(false)
@@ -142,6 +143,7 @@ const getTooltip = (subSection: SubSection) => {
                 <FontAwesomeIcon :icon="subSection.icon_layers[1]" transform="shrink-8 right-5 down-5" />
             </FontAwesomeLayers>
             <AuraIcon v-else-if="subSection.root === 'grp.ai.aura.'" class="h-5 w-5 opacity-70 group-hover:opacity-100 lg:h-4 lg:w-4" />
+            <VOpsIcon v-else-if="subSection.root === 'grp.chat.staff.ops.'" class="h-5 w-5 opacity-70 group-hover:opacity-100 lg:h-4 lg:w-4" />
             <FontAwesomeIcon v-else-if="subSection.icon" :icon="subSection.icon" fixed-width class="h-5 lg:h-3.5 w-auto group-hover:opacity-100 opacity-70" aria-hidden="true" />
             <FontAwesomeIcon v-else icon="fas fa-dot-circle" fixed-width class="h-5 lg:h-3.5" aria-hidden="true" />
             <span v-if="subSection.label" class="hidden lg:inline whitespace-nowrap">{{ subSection.label }}<span v-if="subSection.note" class="ml-1 text-xs text-gray-400">{{ subSection.note }}<FontAwesomeIcon v-if="subSection.noteIcon" :icon="subSection.noteIcon" class="ml-1" aria-hidden="true" /></span></span>

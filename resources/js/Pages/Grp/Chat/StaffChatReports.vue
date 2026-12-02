@@ -270,11 +270,11 @@ const chartOptions = {
 
 const messagesChart = computed(() => ({
 	labels: labels.value,
-	datasets: [line(ctrans("Verba"), props.report.series.messages, VERBA), line(ctrans("Task chats"), props.report.series.task_messages, TASKS), line(ctrans("Ask CRM / warehouse"), props.report.series.record_messages, ASK), line(ctrans("Slack"), props.report.series.slack_messages, SLACK)],
+	datasets: [line(ctrans("Verba"), props.report.series.messages, VERBA), line(ctrans("Task chats"), props.report.series.task_messages, TASKS), line(ctrans("V·Ops"), props.report.series.record_messages, ASK), line(ctrans("Slack"), props.report.series.slack_messages, SLACK)],
 }))
 const peopleChart = computed(() => ({
 	labels: labels.value,
-	datasets: [line(ctrans("Verba"), props.report.series.people, VERBA), line(ctrans("Task chats"), props.report.series.task_people, TASKS), line(ctrans("Ask CRM / warehouse"), props.report.series.record_people, ASK), line(ctrans("Slack"), props.report.series.slack_people, SLACK)],
+	datasets: [line(ctrans("Verba"), props.report.series.people, VERBA), line(ctrans("Task chats"), props.report.series.task_people, TASKS), line(ctrans("V·Ops"), props.report.series.record_people, ASK), line(ctrans("Slack"), props.report.series.slack_people, SLACK)],
 }))
 const callsChart = computed(() => ({
 	labels: labels.value,
@@ -308,7 +308,7 @@ const chatFacts = computed(() => [
 	{ label: ctrans("Verbs in 1:1 chats"), value: locale.number(current.value.direct_messages) },
 	{ label: ctrans("Verbs in private V·Desks"), value: locale.number(current.value.group_messages) },
 	{ label: ctrans("Messages in task chats"), value: locale.number(current.value.task_messages) },
-	{ label: ctrans("Messages in Ask CRM / warehouse chats"), value: locale.number(current.value.record_messages) },
+	{ label: ctrans("Messages in V·Ops chats"), value: locale.number(current.value.record_messages) },
 	{ label: ctrans("Slack messages sent from aiku"), value: locale.number(current.value.slack_from_aiku) },
 ])
 </script>

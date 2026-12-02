@@ -216,8 +216,9 @@ class ImportZentradaOrder
     }
 
     /**
-     * Zentrada sells our packs by the piece (HELP-4923): D_MENGE_VE is packs, E_MENGE_STUECK the pieces
-     * in them, and the piece price has to be the one the feed publishes for that many packs. Each line is
+     * The feed lists each of our packs as one Zentrada piece at the pack price (HELP-4960): D_MENGE_VE and
+     * E_MENGE_STUECK are both our packs, and the piece price has to be the one the feed publishes for that
+     * many packs. Each line is
      * charged at the pack price Zentrada charged, as an agreed price, so the shop's offers never apply to it.
      *
      * @param list<array{code: string, packs: float, pieces: ?float, piece_price: ?float, amount: float, ean: string}> $csvLines
@@ -232,14 +233,13 @@ class ImportZentradaOrder
         foreach ($csvLines as $csvLine) {
             $code    = $csvLine['code'];
             $product = Product::where('shop_id', $shop->id)->whereRaw('lower(code) = ?', [mb_strtolower($code)])->first();
-            $units   = $product ? (float) $product->units : 0;
 
             $problem = match (true) {
                 !$product                                                                               => __(':code is not a product of the shop', ['code' => $code]),
                 !$product->currentHistoricProduct                                                       => __(':code has no price history', ['code' => $code]),
                 $csvLine['packs'] <= 0 || $csvLine['packs'] != floor($csvLine['packs'])                 => __(':code: :packs is not a whole number of packs', ['code' => $code, 'packs' => $csvLine['packs']]),
                 isset($lines[$product->id])                                                             => __(':code is twice on the order', ['code' => $code]),
-                $csvLine['pieces'] !== null && abs($csvLine['pieces'] - $csvLine['packs'] * $units) > 0.001 => __(':code: :packs packs of :units are not the :pieces pieces Zentrada sold', ['code' => $code, 'packs' => $csvLine['packs'], 'units' => $units, 'pieces' => $csvLine['pieces']]),
+                $csvLine['pieces'] !== null && abs($csvLine['pieces'] - $csvLine['packs']) > 0.001 => __(':code: :packs packs are not the :pieces pieces Zentrada sold', ['code' => $code, 'packs' => $csvLine['packs'], 'pieces' => $csvLine['pieces']]),
                 default                                                                                 => null,
             };
 
@@ -286,15 +286,12 @@ class ImportZentradaOrder
 
     public function feedPiecePrice(Shop $shop, Product $product, int $packs): float
     {
-        $feed       = ZentradaWebApi::make();
-        $units      = max(1, (int) $product->units);
         $packCents  = (int) round((float) $product->price * 100);
-        $pieceCents = $feed->piecePriceInCents($packCents, $units);
+        $pieceCents = $packCents;
 
-        foreach ($feed->getVolumeTiers($shop) as $tier) {
+        foreach (ZentradaWebApi::make()->getVolumeTiers($shop) as $tier) {
             if ($packs >= $tier['quantity']) {
-                $denominator = 10000 * $units;
-                $pieceCents  = intdiv($packCents * (10000 - (int) round($tier['discount'] * 100)) + $denominator - 1, $denominator);
+                $pieceCents = intdiv($packCents * (10000 - (int) round($tier['discount'] * 100)) + 9999, 10000);
             }
         }
 

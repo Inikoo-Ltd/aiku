@@ -98,7 +98,10 @@ const defaultDeposit = computed(() => props.payments.default_deposit ?? null)
 const formatPercentage = (percentage: number) => `${Number(percentage.toFixed(2))}%`
 const isMarkedPaidWithoutDeposits = computed(() => !!props.payments.paid_at && !props.payments.deposits.length)
 const isNextPaymentBalance = computed(() => props.payments.deposits.length > 0)
-const payButtonLabel = computed(() => (isNextPaymentBalance.value ? ctrans("Pay balance") : ctrans("Pay deposit")))
+const payButtonLabel = computed(() => {
+	if (isMarkedPaidWithoutDeposits.value) return ctrans("Record payment")
+	return isNextPaymentBalance.value ? ctrans("Pay balance") : ctrans("Pay deposit")
+})
 const paymentLabel = (index: number) => (index === 0 ? ctrans("Deposit") : ctrans("Balance payment"))
 
 const firstError = (errors: Record<string, string>) => Object.values(errors)[0] ?? ctrans("Something went wrong")

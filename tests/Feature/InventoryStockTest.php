@@ -1955,3 +1955,29 @@ test('an implausible stock count is refused until the user confirms it, and the 
         ->and((float) $other->refresh()->quantity)->toBe(3.0)
         ->and($bulkMovement->data['count_warning']['confirmed_by_user_id'])->toBe($this->user->id);
 });
+
+test('stock history shows no running quantity for a movement that has none, and a real zero as zero', function () {
+    $movement = OrgStockMovement::latest('id')->firstOrFail();
+    $movement->type = OrgStockMovementTypeEnum::LOCATION_TRANSFER;
+    $movement->quantity = -3;
+    $movement->running_quantity = null;
+    $movement->running_quantity_org_stock = null;
+
+    $row = \App\Http\Resources\Inventory\OrgStockMovementsResource::make($movement)->resolve();
+
+    expect($row['running_quantity'])->toBe('')
+        ->and($row['running_quantity_fractional'])->toBeNull()
+        ->and($row['running_quantity_org_stock'])->toBe('')
+        ->and($row['running_quantity_org_stock_fractional'])->toBeNull();
+
+    $movement->type = OrgStockMovementTypeEnum::PURCHASE;
+    $movement->running_quantity = '0.000000';
+    $movement->running_quantity_org_stock = '0.000000';
+
+    $row = \App\Http\Resources\Inventory\OrgStockMovementsResource::make($movement)->resolve();
+
+    expect($row['running_quantity'])->toBe('0')
+        ->and($row['running_quantity_fractional'])->not->toBeEmpty()
+        ->and($row['running_quantity_org_stock'])->toBe('0')
+        ->and($row['running_quantity_org_stock_fractional'])->not->toBeEmpty();
+});

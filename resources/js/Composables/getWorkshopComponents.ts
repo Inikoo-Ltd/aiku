@@ -122,6 +122,7 @@ const workshopLoaders: Record<string, AsyncComponentLoader> = {
     'video-carousel-1': () => import('@/Components/CMS/Webpage/VideoCarousel1/VideoCarousel1Workshop.vue'),
     'user-subscribe': () => import('@/Components/CMS/Webpage/UserSubscribe/UserSubscribeWorkshop.vue'),
     'appointment-1': () => import('@/Components/CMS/Webpage/Appointment1/Appointment1Workshop.vue'),
+    'production-calculator-1': () => import('@/Components/CMS/Webpage/ProductionCalculator1/ProductionCalculator1Workshop.vue'),
     'login': () => import('@/Components/CMS/Webpage/Login/LoginWorkshop.vue'),
     'register': () => import('@/Components/CMS/Webpage/Register/RegisterWorkshop.vue'),
     'register-dashboard': () => import('@/Components/CMS/Webpage/RegisterDashboard/RegisterDashboardWorkshop.vue'),

@@ -70,12 +70,17 @@ class CorrectManufactureTaskSessionQuantity extends OrgAction
         $item     = $task->jobOrderItem;
         $jobOrder = $task->jobOrder;
 
-        if (!in_array($jobOrder->state, JobOrderStateEnum::open()) || $item->quantity_received > 0) {
+        $stepId = $modelData['job_order_item_task_id'] ?? null;
+        $isMove = $stepId && $stepId != $task->id;
+        if (!in_array($jobOrder->state, JobOrderStateEnum::open())) {
             $this->refuse(__('This job is already being received, its entries can no longer change'));
         }
+        $isBeingReceived = $item->quantity_received > 0;
+        if ($isBeingReceived && ($isMove || $quantity < $previous)) {
+            $this->refuse(__('This job is already being received, its entries can only go up'));
+        }
 
-        $stepId = $modelData['job_order_item_task_id'] ?? null;
-        if ($stepId && $stepId != $task->id) {
+        if ($isMove) {
             return $this->moveToStep($session, $task, $stepId, $quantity, trim($modelData['reason'] ?? ''));
         }
 
@@ -89,7 +94,7 @@ class CorrectManufactureTaskSessionQuantity extends OrgAction
                 $this->refuse(__('Say why the entry goes up'));
             }
             $left = max(0, round((float) $task->quantity_required - (float) $task->quantity_made, 3));
-            if (!$task->isRecordedInKg() && $quantity - $previous > $left) {
+            if ((!$task->isRecordedInKg() || $isBeingReceived) && $quantity - $previous > $left) {
                 $this->refuse(__('Only :left left on :step', ['left' => $left, 'step' => $task->stepName()]));
             }
         }

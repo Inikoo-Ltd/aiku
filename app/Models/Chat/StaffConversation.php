@@ -166,6 +166,16 @@ class StaffConversation extends Model implements HasMedia
         return $this->type === 'dm' && $this->participants->contains('username', GetAikuAssistant::USERNAME);
     }
 
+    /**
+     * One DM system (Raul, 2 Dec 2026, INI-635): someone who has not joined Verba writes no 1:1 message in aiku, on any route
+     * (web, mobile, scheduled, assistants). The chat with Aiku stays open. Task actions and automatic messages call
+     * SendStaffMessage::handle() directly and are not affected.
+     */
+    public function isDirectClosedTo(User $user): bool
+    {
+        return $this->type === 'dm' && !$this->isBotDirect() && \App\Actions\Chat\Staff\Slack\Write\SlackWriteAccess::joinPending($user, ignoreJoinLater: true) !== null;
+    }
+
     public function canBeWrittenToBy(User $user): bool
     {
         return $this->isActiveParticipant($user)

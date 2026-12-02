@@ -93,7 +93,7 @@ class IndexPartnerShoppingListItems extends OrgAction
             where stock_deliveries.delivery_note_id = (select delivery_notes.id from delivery_notes
                 join delivery_note_order on delivery_note_order.delivery_note_id = delivery_notes.id
                 join transactions on transactions.order_id = delivery_note_order.order_id
-                where transactions.id = $items.transaction_id and delivery_notes.deleted_at is null
+                where transactions.id = $items.transaction_id and delivery_notes.deleted_at is null and delivery_notes.type = 'order'
                 order by delivery_notes.id desc limit 1)
             and stock_deliveries.deleted_at is null
             order by stock_deliveries.id desc limit 1), false)";
@@ -119,7 +119,7 @@ class IndexPartnerShoppingListItems extends OrgAction
 
     private const string LATEST_DELIVERY_NOTE_ID_SQL = '(select delivery_notes.id from delivery_notes
         join delivery_note_order on delivery_note_order.delivery_note_id = delivery_notes.id
-        where delivery_note_order.order_id = orders.id and delivery_notes.deleted_at is null
+        where delivery_note_order.order_id = orders.id and delivery_notes.deleted_at is null and delivery_notes.type = \'order\'
         order by delivery_notes.id desc limit 1)';
 
     /**
@@ -432,11 +432,11 @@ class IndexPartnerShoppingListItems extends OrgAction
                         and location_org_stocks.org_stock_id = partner_org_stocks.id) as quantity_staged"),
                 DB::raw("(select delivery_notes.reference from delivery_notes
                     join delivery_note_order on delivery_note_order.delivery_note_id = delivery_notes.id
-                    where delivery_note_order.order_id = orders.id and delivery_notes.deleted_at is null
+                    where delivery_note_order.order_id = orders.id and delivery_notes.deleted_at is null and delivery_notes.type = 'order'
                     order by delivery_notes.id desc limit 1) as delivery_note_reference"),
                 DB::raw("(select delivery_notes.state from delivery_notes
                     join delivery_note_order on delivery_note_order.delivery_note_id = delivery_notes.id
-                    where delivery_note_order.order_id = orders.id and delivery_notes.deleted_at is null
+                    where delivery_note_order.order_id = orders.id and delivery_notes.deleted_at is null and delivery_notes.type = 'order'
                     order by delivery_notes.id desc limit 1) as delivery_note_state"),
                 DB::raw('(select stock_deliveries.reference from stock_deliveries
                     where stock_deliveries.delivery_note_id = '.self::LATEST_DELIVERY_NOTE_ID_SQL.' and stock_deliveries.deleted_at is null

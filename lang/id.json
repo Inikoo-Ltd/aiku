@@ -1,4 +1,7 @@
 {
+    "Switched off zones are not used at checkout. Open baskets keep their shipping until they are recalculated.": "Zona yang dimatikan tidak digunakan saat checkout. Keranjang yang terbuka tetap memakai ongkos kirimnya sampai dihitung ulang.",
+    "This zone covers every country that is not in another zone, so it cannot be switched off while it is the only one. Add another zone with no countries first.": "Zona ini mencakup semua negara yang tidak ada di zona lain, jadi tidak dapat dimatikan selama ini satu-satunya. Tambahkan dulu zona lain tanpa negara.",
+    "This zone covers every country that is not in another zone. Leave its countries empty and create a new zone for these countries instead.": "Zona ini mencakup semua negara yang tidak ada di zona lain. Biarkan daftar negaranya kosong dan buat zona baru untuk negara-negara ini.",
     "That is a long one! The limit is :max characters and yours has :length. Please split it into smaller messages.": "Pesannya panjang sekali! Batasnya :max karakter dan pesan Anda :length. Silakan bagi menjadi beberapa pesan yang lebih pendek.",
     "Aiku maintenance": "Pemeliharaan Aiku",
     "We will be updating the servers on :when (your time). Aiku may be unavailable for about :minutes minutes.": "Kami akan memperbarui server pada :when (waktu Anda). Aiku mungkin tidak dapat digunakan selama sekitar :minutes menit.",
@@ -14096,6 +14099,7 @@
     "Products without description": "Produk tanpa deskripsi",
     "Products without family": "Produk tanpa famili",
     "Products you add to this channel are priced from their RRP with this rule. Changing it does not reprice products already in the channel: use Edit Price in My Products for those.": "Produk yang Anda tambahkan ke kanal ini diberi harga dari RRP-nya dengan aturan ini. Mengubahnya tidak mengubah harga produk yang sudah ada di kanal: gunakan Edit Harga di Produk Saya untuk produk tersebut.",
+    "Products you add to this channel are priced from their RRP with this rule. We never change your eBay prices on our own: Save and reprice updates every product to today's RRP.": "Produk yang Anda tambahkan ke kanal ini diberi harga dari RRP-nya dengan aturan ini. Kami tidak pernah mengubah harga eBay Anda sendiri: Simpan dan ubah harga memperbarui setiap produk ke RRP hari ini.",
     "Products' country of origin": "Negara asal produk",
     "Products, orders and containers move to :target and :code is archived.": "Produk, pesanan, dan kontainer dipindahkan ke :target dan :code diarsipkan.",
     "Products\/Sales": "Produk\/Penjualan",
@@ -23851,5 +23855,16 @@
     "Claim :reference (order :order): approved, the replacement is being prepared in our warehouse.": "Klaim :reference (pesanan :order): disetujui, barang pengganti sedang disiapkan di gudang kami.",
     "Claim :reference (order :order): approved, the items will be added free to your next order.": "Klaim :reference (pesanan :order): disetujui, barang akan ditambahkan gratis ke pesanan Anda berikutnya.",
     "Claim :reference (order :order): approved.": "Klaim :reference (pesanan :order): disetujui.",
-    "Please send the items back with the claim slip from the approved email.": "Mohon kirim kembali barang tersebut beserta lembar klaim dari email persetujuan."
+    "Please send the items back with the claim slip from the approved email.": "Mohon kirim kembali barang tersebut beserta lembar klaim dari email persetujuan.",
+    "Invoices and documents": "Faktur dan dokumen",
+    "Your invoices and documents stay in their current language unless you choose otherwise.": "Faktur dan dokumen Anda tetap dalam bahasa saat ini kecuali Anda memilih lain.",
+    "Also issue my invoices and documents in :language": "Terbitkan juga faktur dan dokumen saya dalam :language",
+    "You can change this any time in your profile.": "Anda dapat mengubahnya kapan saja di profil Anda.",
+    "Your invoices language could not be changed. Try again, or change it later in your profile.": "Bahasa faktur Anda tidak dapat diubah. Coba lagi, atau ubah nanti di profil Anda.",
+    "Website and emails language": "Bahasa situs web dan email",
+    "Website language": "Bahasa situs web",
+    "Invoices and documents language": "Bahasa faktur dan dokumen",
+    "The language of the website, your account and the emails we send you.": "Bahasa situs web, akun Anda, dan email yang kami kirimkan kepada Anda.",
+    "The language of the website and your account.": "Bahasa situs web dan akun Anda.",
+    "The language of your invoices, pro formas, top-up receipts and packing lists.": "Bahasa faktur, faktur proforma, tanda terima isi ulang, dan daftar kemasan Anda."
 }

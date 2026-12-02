@@ -169,6 +169,8 @@ function fakeEbay($ctx, array $routes): void
 {
     Http::swap(new Factory(app('events')));
 
+    $routes += ['/ws/api.dll' => ebayListingPriceRoute('9.99')];
+
     Http::fake(function (Request $request) use ($ctx, $routes) {
         $url = $request->url();
 
@@ -182,6 +184,17 @@ function fakeEbay($ctx, array $routes): void
 
         return Http::response(['errors' => [['message' => 'unfaked']]], 599);
     });
+}
+
+function ebayListingPriceRoute(?string $price, string $item = ''): Closure
+{
+    return fn () => Http::response(
+        $price === null
+            ? '<?xml version="1.0" encoding="UTF-8"?><GetItemResponse xmlns="urn:ebay:apis:eBLBaseComponents"><Ack>Failure</Ack></GetItemResponse>'
+            : '<?xml version="1.0" encoding="UTF-8"?><GetItemResponse xmlns="urn:ebay:apis:eBLBaseComponents"><Ack>Success</Ack><Item><StartPrice currencyID="GBP">'.$price.'</StartPrice>'.$item.'</Item></GetItemResponse>',
+        200,
+        ['Content-Type' => 'text/xml']
+    );
 }
 
 function ebayChannel($ctx, array $overrides = []): EbayUser
@@ -1797,6 +1810,7 @@ test('publishing a draft eBay refuses explains the seller registration problem',
 
     fakeEbay($this, [
         '/publish' => fn () => Http::response(['errors' => [['errorId' => 25016, 'category' => 'REQUEST', 'message' => 'To list this item, you need to create a seller account.']]], 400),
+        '/sell/inventory/v1/offer' => ebayOfferRoutes(offerById: ['status' => 'UNPUBLISHED']),
     ]);
 
     $portfolio = PublishRetinaEbayPortfolio::run($portfolio->refresh())->refresh();
@@ -1823,6 +1837,7 @@ test('publishing a draft eBay refuses on policy names the policy and logs eBay a
 
     fakeEbay($this, [
         '/publish' => fn () => Http::response(['errors' => $errors], 400),
+        '/sell/inventory/v1/offer' => ebayOfferRoutes(offerById: ['status' => 'UNPUBLISHED']),
     ]);
 
     $portfolio = PublishRetinaEbayPortfolio::run($portfolio->refresh())->refresh();
@@ -3333,4 +3348,204 @@ test('our postage policy named after an earlier channel of the same eBay account
     ]);
 
     expect(SetEbayHandlingDays::make()->handle($ebayUser, 4, 3))->toBe('updated');
+});
+
+test('stock push on a channel that does not follow RRP sends back the price the seller set in Seller Hub, so eBay cannot put our old price back', function () {
+    $ebayUser = ebayChannel($this);
+    $ebayUser->customerSalesChannel->update(['settings' => ['do_not_update_prices' => true]]);
+    $portfolio = listedEbayPortfolio($this, $ebayUser);
+    $this->product->update(['available_quantity' => 40]);
+
+    fakeEbay($this, [
+        '/bulk_update_price_quantity' => ['responses' => [['statusCode' => 200, 'offerId' => 'offer-1', 'sku' => 'sku-on-ebay']]],
+        '/sell/inventory/v1/offer'    => ebayOfferRoutes(offerById: ['pricingSummary' => ['price' => ['value' => '2.15', 'currency' => 'GBP']]]),
+        '/ws/api.dll'                 => ebayListingPriceRoute('3.99'),
+    ]);
+
+    UpdateEbayPortfolio::run($portfolio->id);
+
+    expect(sentEbayRequest('POST', '/ws/api.dll')->header('X-EBAY-API-CALL-NAME'))->toBe(['GetItem'])
+        ->and(sentEbayRequest('POST', '/sell/inventory/v1/bulk_update_price_quantity')->data()['requests'][0]['offers'][0])->toBe([
+            'offerId'           => 'offer-1',
+            'availableQuantity' => 40,
+            'price'             => ['value' => '3.99', 'currency' => 'GBP'],
+        ]);
+});
+
+test('stock push sends no price when the listing already sells at the offer price, or when the channel follows RRP', function () {
+    $ebayUser  = ebayChannel($this);
+    $portfolio = listedEbayPortfolio($this, $ebayUser);
+    $this->product->update(['available_quantity' => 40]);
+
+    $routes = [
+        '/bulk_update_price_quantity' => ['responses' => [['statusCode' => 200, 'offerId' => 'offer-1', 'sku' => 'sku-on-ebay']]],
+        '/sell/inventory/v1/offer'    => ebayOfferRoutes(),
+    ];
+
+    fakeEbay($this, $routes);
+    UpdateEbayPortfolio::run($portfolio->id);
+    Http::assertNotSent(fn (Request $request) => str_contains($request->url(), '/ws/api.dll'));
+
+    $ebayUser->customerSalesChannel->update(['settings' => ['do_not_update_prices' => true]]);
+    $this->product->update(['available_quantity' => 41]);
+    fakeEbay($this, $routes);
+    UpdateEbayPortfolio::run($portfolio->id);
+
+    expect(sentEbayRequest('POST', '/sell/inventory/v1/bulk_update_price_quantity')->data()['requests'][0]['offers'][0])
+        ->toBe(['offerId' => 'offer-1', 'availableQuantity' => 41]);
+});
+
+test('stock push on a seller priced listing still sends the quantity when eBay does not give the listing price', function () {
+    $ebayUser = ebayChannel($this);
+    $ebayUser->customerSalesChannel->update(['settings' => ['do_not_update_prices' => true]]);
+    $portfolio = listedEbayPortfolio($this, $ebayUser);
+    $this->product->update(['available_quantity' => 0]);
+
+    fakeEbay($this, [
+        '/bulk_update_price_quantity' => ['responses' => [['statusCode' => 200, 'offerId' => 'offer-1', 'sku' => 'sku-on-ebay']]],
+        '/sell/inventory/v1/offer'    => ebayOfferRoutes(),
+        '/ws/api.dll'                 => ebayListingPriceRoute(null),
+    ]);
+
+    UpdateEbayPortfolio::run($portfolio->id);
+
+    expect(sentEbayRequest('POST', '/sell/inventory/v1/bulk_update_price_quantity')->data()['requests'][0]['offers'][0])->toBe(['offerId' => 'offer-1', 'availableQuantity' => 0])
+        ->and(lastPortfolioLog($portfolio)->status)->toBe(PlatformPortfolioLogsStatusEnum::OK);
+});
+
+test('stock push sends the quantity alone when eBay refuses the kept price for a listing with no stock', function () {
+    $ebayUser = ebayChannel($this);
+    $ebayUser->customerSalesChannel->update(['settings' => ['do_not_update_prices' => true]]);
+    $portfolio = listedEbayPortfolio($this, $ebayUser);
+    $this->product->update(['available_quantity' => 0]);
+
+    fakeEbay($this, [
+        '/bulk_update_price_quantity' => fn (Request $request) => Arr::has($request->data(), 'requests.0.offers.0.price')
+            ? Http::response(['responses' => [['statusCode' => 400, 'errors' => [['errorId' => 25004, 'message' => 'invalid quantity']]]]], 207)
+            : Http::response(['responses' => [['statusCode' => 200, 'offerId' => 'offer-1', 'sku' => 'sku-on-ebay']]]),
+        '/sell/inventory/v1/offer'    => ebayOfferRoutes(),
+        '/ws/api.dll'                 => ebayListingPriceRoute('3.99'),
+    ]);
+
+    UpdateEbayPortfolio::run($portfolio->id);
+
+    expect($portfolio->refresh()->last_stock_value)->toBe(0)
+        ->and(lastPortfolioLog($portfolio)->status)->toBe(PlatformPortfolioLogsStatusEnum::OK);
+});
+
+test('the price before a markdown sale is kept, never the sale price, and an auction is left alone', function () {
+    $ebayUser = ebayChannel($this);
+
+    fakeEbay($this, [
+        '/sell/inventory/v1/offer' => ebayOfferRoutes(),
+        '/ws/api.dll'              => ebayListingPriceRoute('2.99', '<SellingStatus><PromotionalSaleDetails><OriginalPrice currencyID="GBP">3.99</OriginalPrice></PromotionalSaleDetails></SellingStatus>'),
+    ]);
+    $ebayUser->updateOffer('offer-1', ['merchant_location_key' => 'aw-warehouse-gb']);
+    expect(sentEbayRequest('PUT', '/sell/inventory/v1/offer/offer-1')->data()['pricingSummary']['price'])->toBe(['value' => '3.99', 'currency' => 'GBP']);
+
+    fakeEbay($this, ['/sell/inventory/v1/offer' => ebayOfferRoutes(offerById: ['format' => 'AUCTION'])]);
+    $ebayUser->updateOffer('offer-1', ['merchant_location_key' => 'aw-warehouse-gb']);
+    Http::assertNotSent(fn (Request $request) => str_contains($request->url(), '/ws/api.dll'));
+});
+
+test('re-uploading a live listing that does not follow our price keeps the price the seller set in Seller Hub', function () {
+    $ebayUser = ebayChannel($this);
+    $ebayUser->customerSalesChannel->update(['settings' => ['do_not_update_prices' => true]]);
+    $portfolio = StorePortfolio::make()->action($ebayUser->customerSalesChannel, $this->product, []);
+
+    $existing = ['offerId' => 'offer-live', 'sku' => $portfolio->sku, 'status' => 'PUBLISHED', 'categoryId' => '77777', 'format' => 'FIXED_PRICE', 'pricingSummary' => ['price' => ['value' => '2.15', 'currency' => 'GBP']], 'listing' => ['listingId' => '555000111']];
+
+    fakeEbay($this, ebayCatalogueRoutes() + [
+        '/sell/inventory/v1/offer' => ebayOfferRoutes(offersForSku: [$existing], offerById: $existing),
+        '/ws/api.dll'              => ebayListingPriceRoute('3.99'),
+    ]);
+
+    StoreEbayProduct::run($ebayUser, $portfolio->refresh());
+
+    expect(sentEbayRequest('PUT', '/sell/inventory/v1/offer/offer-live')->data()['pricingSummary']['price']['value'])->toBe('3.99');
+});
+
+test('a title saved on an out of stock listing is still saved when eBay refuses the kept price', function () {
+    $ebayUser = ebayChannel($this);
+    $ebayUser->customerSalesChannel->update(['settings' => ['do_not_update_prices' => true]]);
+    $portfolio = listedEbayPortfolio($this, $ebayUser);
+    $portfolio->update(['customer_product_name' => 'My own title for this candle']);
+
+    fakeEbay($this, [
+        '/bulk_update_price_quantity' => fn () => Http::response(['responses' => [['statusCode' => 400, 'errors' => [['errorId' => 25004, 'message' => 'invalid quantity']]]]], 207),
+        '/sell/inventory/v1/offer'    => ebayOfferRoutes(),
+        '/inventory_item/'            => ebayInventoryItemRoute(),
+        '/ws/api.dll'                 => ebayListingPriceRoute('12.50'),
+    ]);
+
+    expect(UpdateEbayOffer::run($portfolio->refresh(), withTitle: true))->toBeNull()
+        ->and(sentEbayRequest('PUT', '/sell/inventory/v1/inventory_item/sku-on-ebay')->data()['product']['title'])->toBe('My own title for this candle');
+});
+
+test('publishing a seller priced draft on a live offer keeps the Seller Hub price', function () {
+    $ebayUser = ebayChannel($this);
+    $ebayUser->customerSalesChannel->update(['settings' => ['do_not_update_prices' => true]]);
+    $portfolio = listedEbayPortfolio($this, $ebayUser);
+
+    fakeEbay($this, [
+        '/publish'                    => ['listingId' => '555000111'],
+        '/bulk_update_price_quantity' => ['responses' => [['statusCode' => 200, 'offerId' => 'offer-1', 'sku' => 'sku-on-ebay']]],
+        '/sell/inventory/v1/offer'    => ebayOfferRoutes(),
+        '/inventory_item/'            => ebayInventoryItemRoute(),
+        '/ws/api.dll'                 => ebayListingPriceRoute('3.99'),
+    ]);
+
+    PublishRetinaEbayPortfolio::run($portfolio->refresh());
+
+    expect(sentEbayRequest('POST', '/sell/inventory/v1/bulk_update_price_quantity')->data()['requests'][0]['offers'][0]['price'])->toBe(['value' => '3.99', 'currency' => 'GBP']);
+});
+
+test('a title saved on a channel that does not follow RRP carries the Seller Hub price with it', function () {
+    $ebayUser = ebayChannel($this);
+    $ebayUser->customerSalesChannel->update(['settings' => ['do_not_update_prices' => true]]);
+    $portfolio = listedEbayPortfolio($this, $ebayUser);
+    $portfolio->update(['customer_product_name' => 'My own title for this candle', 'customer_price' => 2.15]);
+
+    fakeEbay($this, [
+        '/bulk_update_price_quantity' => ['responses' => [['statusCode' => 200, 'offerId' => 'offer-1', 'sku' => 'sku-on-ebay']]],
+        '/sell/inventory/v1/offer'    => ebayOfferRoutes(),
+        '/inventory_item/'            => ebayInventoryItemRoute(),
+        '/ws/api.dll'                 => ebayListingPriceRoute('12.50'),
+    ]);
+
+    expect(UpdateEbayOffer::run($portfolio->refresh(), withTitle: true))->toBeNull()
+        ->and(sentEbayRequest('POST', '/sell/inventory/v1/bulk_update_price_quantity')->data()['requests'][0]['offers'][0]['price'])->toBe(['value' => '12.50', 'currency' => 'GBP'])
+        ->and(sentEbayRequest('PUT', '/sell/inventory/v1/inventory_item/sku-on-ebay')->data()['product']['title'])->toBe('My own title for this candle');
+});
+
+test('an offer rewrite that sends no price keeps the price the seller set in Seller Hub', function () {
+    $ebayUser = ebayChannel($this);
+
+    fakeEbay($this, [
+        '/sell/inventory/v1/offer' => ebayOfferRoutes(),
+        '/ws/api.dll'              => ebayListingPriceRoute('3.99'),
+    ]);
+
+    $ebayUser->updateOffer('offer-1', ['merchant_location_key' => 'aw-warehouse-gb']);
+
+    expect(sentEbayRequest('PUT', '/sell/inventory/v1/offer/offer-1')->data()['pricingSummary']['price'])->toBe(['value' => '3.99', 'currency' => 'GBP']);
+});
+
+test('a multi-variation listing keeps the price of the variation with the offer sku, and is left alone when no variation has it', function () {
+    $ebayUser = ebayChannel($this);
+    $variations = fn (string $sku) => '<Variations><Variation><SKU>other-sku</SKU><StartPrice currencyID="GBP">5.00</StartPrice></Variation><Variation><SKU>'.$sku.'</SKU><StartPrice currencyID="GBP">7.25</StartPrice></Variation></Variations>';
+
+    fakeEbay($this, [
+        '/sell/inventory/v1/offer' => ebayOfferRoutes(),
+        '/ws/api.dll'              => ebayListingPriceRoute('5.00', $variations('SKU-ON-EBAY')),
+    ]);
+    $ebayUser->updateOffer('offer-1', ['merchant_location_key' => 'aw-warehouse-gb']);
+    expect(sentEbayRequest('PUT', '/sell/inventory/v1/offer/offer-1')->data()['pricingSummary']['price'])->toBe(['value' => '7.25', 'currency' => 'GBP']);
+
+    fakeEbay($this, [
+        '/sell/inventory/v1/offer' => ebayOfferRoutes(),
+        '/ws/api.dll'              => ebayListingPriceRoute('5.00', $variations('another-sku')),
+    ]);
+    $ebayUser->updateOffer('offer-1', ['merchant_location_key' => 'aw-warehouse-gb']);
+    expect(sentEbayRequest('PUT', '/sell/inventory/v1/offer/offer-1')->data()['pricingSummary']['price'])->toBe(['value' => '9.99', 'currency' => 'GBP']);
 });

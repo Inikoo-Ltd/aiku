@@ -8,6 +8,7 @@
 
 namespace App\Actions\Web\Website;
 
+use App\Actions\Iris\ProductionCalculator\CalculateIrisProductionEstimate;
 use App\Actions\Catalogue\Shop\UpdateShop;
 use App\Actions\CRM\ShoppingAssistant\GetShoppingAssistantBudget;
 use App\Actions\OrgAction;
@@ -213,6 +214,14 @@ class UpdateWebsite extends OrgAction
             data_set($modelData, 'settings.shopping_assistant.monthly_budget', is_numeric($budget) ? (float) $budget : null);
         }
 
+        foreach (array_keys(CalculateIrisProductionEstimate::PRODUCT_TYPE_DEFAULTS) as $productType) {
+            foreach (CalculateIrisProductionEstimate::SETTING_KEYS as $key) {
+                if (Arr::has($modelData, "production_calculator_{$productType}_{$key}")) {
+                    data_set($modelData, "settings.production_calculator.$productType.$key", (float) Arr::pull($modelData, "production_calculator_{$productType}_{$key}"));
+                }
+            }
+        }
+
         // Handle LLMs.txt file upload
         if (Arr::has($modelData, 'llms_txt') && $modelData['llms_txt'] instanceof \Illuminate\Http\UploadedFile) {
             $file = Arr::pull($modelData, 'llms_txt');
@@ -337,6 +346,7 @@ class UpdateWebsite extends OrgAction
             'shopping_assistant_name'                    => ['sometimes', 'nullable', 'string', 'max:30'],
             'shopping_assistant_monthly_budget'          => ['sometimes', 'nullable', 'numeric', 'min:0', 'max:100000'],
             'search_keep_exploring'                      => ['sometimes', 'boolean'],
+            ...$this->productionCalculatorRules(),
             'hreflang_group'                             => ['sometimes', 'nullable', 'string', 'max:64'],
             'hreflang_code'                              => ['sometimes', 'nullable', 'string', 'regex:/^[a-z]{2,3}(-[A-Z]{2})?$/'],
             'hreflang_x_default'                         => ['sometimes', 'boolean'],
@@ -410,5 +420,17 @@ class UpdateWebsite extends OrgAction
     public function jsonResponse(Website $website): WebsiteResource
     {
         return new WebsiteResource($website);
+    }
+
+    private function productionCalculatorRules(): array
+    {
+        $rules = [];
+        foreach (array_keys(CalculateIrisProductionEstimate::PRODUCT_TYPE_DEFAULTS) as $productType) {
+            foreach (CalculateIrisProductionEstimate::SETTING_KEYS as $key) {
+                $rules["production_calculator_{$productType}_{$key}"] = ['sometimes', 'required', $key === 'batch_minimum' ? 'integer' : 'numeric', $key === 'batch_minimum' ? 'min:1' : 'min:0', 'max:1000000'];
+            }
+        }
+
+        return $rules;
     }
 }

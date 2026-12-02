@@ -755,7 +755,9 @@ use App\Actions\Production\ManufactureTaskSession\StartManufactureTaskSession;
 use App\Actions\Production\JobOrderItemTask\AssignJobOrderItemTask;
 use App\Actions\Production\MaterialRequest\AssignMaterialsChecker;
 use App\Actions\Production\MaterialRequest\SubmitMaterialsCheck;
+use App\Actions\Production\MaterialRequest\CancelProductionMaterialRequestItem;
 use App\Actions\Production\MaterialRequest\StoreManualProductionMaterialRequest;
+use App\Actions\Production\MaterialRequest\UpdateProductionMaterialRequestItem;
 use App\Actions\Production\DropPoint\StoreProductionDropPoint;
 use App\Actions\Production\DropPoint\UpdateProductionDropPoint;
 use App\Actions\Production\DropPoint\DeleteProductionDropPoint;
@@ -2002,6 +2004,8 @@ Route::post('/production/{production:id}/combined-task', CombineJobOrderItemTask
 Route::post('/production/{production:id}/materials-check', SubmitMaterialsCheck::class)->name('production.materials_check.submit')->withoutScopedBindings();
 Route::patch('/production/{production:id}/materials-check/checker', AssignMaterialsChecker::class)->name('production.materials_check.checker')->withoutScopedBindings();
 Route::post('/production/{production:id}/material-requests', StoreManualProductionMaterialRequest::class)->name('production.material_requests.store')->withoutScopedBindings();
+Route::patch('/production/{production:id}/material-request-items/{productionMaterialRequestItem:id}', UpdateProductionMaterialRequestItem::class)->name('production.material_request_items.update')->withoutScopedBindings();
+Route::post('/production/{production:id}/material-request-items/{productionMaterialRequestItem:id}/cancel', CancelProductionMaterialRequestItem::class)->name('production.material_request_items.cancel')->withoutScopedBindings();
 Route::post('/production/{production:id}/drop-points', StoreProductionDropPoint::class)->name('production.drop_points.store')->withoutScopedBindings();
 Route::patch('/production/{production:id}/drop-points/{productionDropPoint:id}', UpdateProductionDropPoint::class)->name('production.drop_points.update')->withoutScopedBindings();
 Route::patch('/production/{production:id}/drop-points-order', ReorderProductionDropPoints::class)->name('production.drop_points.reorder')->withoutScopedBindings();

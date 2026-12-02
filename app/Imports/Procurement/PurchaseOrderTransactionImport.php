@@ -74,10 +74,12 @@ class PurchaseOrderTransactionImport implements ToCollection, WithHeadingRow, Sk
      */
     private function storePartnerLine(string $code, float $skos, $uploadRecord): void
     {
-        $orgStock = $code === '' ? null : OrgStock::where('organisation_id', $this->purchaseOrder->organisation_id)
+        $findIn = fn (int $organisationId) => $code === '' ? null : OrgStock::where('organisation_id', $organisationId)
             ->whereRaw('lower(code) = lower(?)', [$code])
             ->orderByRaw("state = '".OrgStockStateEnum::ACTIVE->value."' desc")
             ->first();
+
+        $orgStock = $findIn($this->purchaseOrder->organisation_id) ?? $findIn($this->purchaseOrder->parent->partner_id);
 
         if (!$orgStock) {
             $this->setRecordAsFailed($uploadRecord, [__('SKO :code not found', ['code' => $code])]);

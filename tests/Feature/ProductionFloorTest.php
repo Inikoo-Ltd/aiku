@@ -2274,6 +2274,34 @@ test('HELP-4897 a job order on hold leaves the floor and cannot be started, a st
         ->toThrow(ValidationException::class, 'Job order '.$heldJobOrder->reference.' is on hold');
 });
 
+test('HELP-5028 a job order on hold is on no day of the Day plan or Materials check until the hold is cleared', function () {
+    $user     = $this->guest->getUser();
+    $today    = \App\Actions\Production\JobOrder\UI\IndexJobOrderPlan::today($this->production);
+    $jobOrder = StoreJobOrder::make()->action($this->production, []);
+    StoreJobOrderItem::make()->action($jobOrder, ['artefact_id' => $this->artefact->id, 'quantity' => 5]);
+    ConfirmJobOrder::make()->action($jobOrder);
+    $jobOrder->update(['planned_for' => $today]);
+
+    $hold     = fn (bool $onHold) => \App\Actions\Production\JobOrder\HoldJobOrder::make()->action($jobOrder, ['on_hold' => $onHold, 'kind' => 'missing_label', 'reason' => 'No labels'], $user);
+    $dayPlan  = fn () => get(route('grp.org.productions.show.operations.day_plan', [$this->organisation->slug, $this->production->slug, 'date' => $today]))->viewData('page')['props'];
+    $onTheDay = fn () => collect($dayPlan()['data']['data'])->contains('job_order_id', $jobOrder->id);
+    $checked  = fn () => collect(\App\Actions\Production\MaterialRequest\GetDayMaterialsChecklist::make()->jobsWithoutMaterials($this->production, $today))->contains(fn (string $line) => str_starts_with($line, $jobOrder->reference.' '));
+
+    expect($onTheDay())->toBeTrue()
+        ->and($checked())->toBeTrue();
+
+    $hold(true);
+    $heldCount = $dayPlan()['on_hold']['count'];
+    expect($onTheDay())->toBeFalse()
+        ->and($checked())->toBeFalse()
+        ->and($heldCount)->toBeGreaterThanOrEqual(1)
+        ->and($jobOrder->refresh()->planned_for->toDateString())->toBe($today);
+
+    $hold(false);
+    expect($onTheDay())->toBeTrue()
+        ->and($dayPlan()['on_hold']['count'])->toBe($heldCount - 1);
+});
+
 test('HELP-5028 a day plan is proposed as a draft, approved by the production manager, and can decide what the tablets show', function () {
     $suffix = rand(1000, 9999);
     $today  = \App\Actions\Production\JobOrder\UI\IndexJobOrderPlan::today($this->production);

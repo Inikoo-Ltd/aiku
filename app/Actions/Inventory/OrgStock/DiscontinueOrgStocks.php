@@ -63,7 +63,7 @@ class DiscontinueOrgStocks extends OrgAction
     private ?User $user = null;
 
     /**
-     * @return array{changed: int, unchanged: int, scheduled: int, reactivation?: array<string, array<int, array<string, mixed>>>}
+     * @return array{changed: int, unchanged: int, scheduled: int, activated_ids: array<int, int>, reactivation?: array<string, array<int, array<string, mixed>>>}
      */
     public function handle(Collection $orgStocks, array $modelData): array
     {
@@ -130,6 +130,8 @@ class DiscontinueOrgStocks extends OrgAction
             $stats['reactivation'] = $this->reactivateProducts(OrgStock::whereIn('id', $activatedIds)->get(), $reactivateProductIds);
         }
 
+        $stats['activated_ids'] = $activatedIds;
+
         Cache::forget(ShowGoodsDashboard::cacheKey($this->organisation->group_id));
 
         return $stats;
@@ -145,7 +147,7 @@ class DiscontinueOrgStocks extends OrgAction
      * @param  array<int, int>  $productIds
      * @return array{reactivated: array<int, array<string, mixed>>, refused: array<int, array<string, mixed>>, failed: array<int, array<string, mixed>>, families_reopened: array<int, array<string, mixed>>}
      */
-    private function reactivateProducts(Collection $orgStocks, array $productIds): array
+    public function reactivateProducts(Collection $orgStocks, array $productIds): array
     {
         $allowed    = collect(GetProductsToReactivateWithOrgStocks::run($orgStocks)['reactivate'])->keyBy('id');
         $allowedIds = $allowed->keys()->intersect($productIds);

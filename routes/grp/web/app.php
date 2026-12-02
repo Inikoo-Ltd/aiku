@@ -6,6 +6,7 @@
  * Copyright (c) 2023, Raul A Perusquia Flores
  */
 
+use App\Actions\UI\Dispatch\ShowGroupDispatchHub;
 use App\Actions\DevOps\UI\IndexAppDeployments;
 use App\Actions\Docs\UI\ShowAikuPublicAnalytics;
 use App\Actions\Docs\UI\ShowDocsDashboard;
@@ -124,6 +125,7 @@ Route::middleware(
     Route::prefix("overview")
         ->name("overview.")
         ->group(__DIR__."/overview.php");
+    Route::get('/dispatching', ShowGroupDispatchHub::class)->name('dispatching.show');
     Route::prefix("organisations")
         ->name("organisations.")
         ->group(__DIR__."/organisations.php");

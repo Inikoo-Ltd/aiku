@@ -8,6 +8,7 @@
 
 namespace App\Actions\Comms\Email;
 
+use App\Helpers\EmailTexts;
 use App\Actions\Comms\Traits\WithOrderingCustomerNotification;
 use App\Actions\Comms\Traits\WithSendBulkEmails;
 use App\Actions\OrgAction;
@@ -43,7 +44,7 @@ class SendInvoiceToFulfilmentCustomerEmail extends OrgAction
         }
         $outbox = $dispatchedEmail->outbox;
 
-        $subject = $outbox->emailOngoingRun?->email?->subject;
+        $subject = EmailTexts::inCurrentLocale($outbox->shop, $outbox->emailOngoingRun?->email?->subject);
 
         if ($subject) {
             $subject = str_replace('[Invoice Number]', $invoice->reference, $subject);

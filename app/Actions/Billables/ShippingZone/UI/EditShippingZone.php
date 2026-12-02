@@ -89,6 +89,12 @@ class EditShippingZone extends OrgAction
                                     'label' => __('Name'),
                                     'value' => $shippingZone->name
                                 ],
+                                'status' => [
+                                    'type'        => 'toggle',
+                                    'label'       => __('Active'),
+                                    'value'       => $shippingZone->status,
+                                    'information' => __('Switched off zones are not used at checkout. Open baskets keep their shipping until they are recalculated.'),
+                                ],
                                 'territories' => [
                                     'type'  => 'territory_zone',
                                     'label' => __('Territory'),

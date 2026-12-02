@@ -1,4 +1,9 @@
 {
+    "Switched off zones are not used at checkout. Open baskets keep their shipping until they are recalculated.": "Izklopljene cone se pri zaključku nakupa ne uporabljajo. Odprte košarice obdržijo dostavo, dokler se ne preračunajo.",
+    "This zone covers every country that is not in another zone, so it cannot be switched off while it is the only one. Add another zone with no countries first.": "Ta cona pokriva vse države, ki niso v drugi coni, zato je ni mogoče izklopiti, dokler je edina. Najprej dodajte drugo cono brez držav.",
+    "Switched off": "Izklopljeno",
+    "This zone covers every country that is not in another zone. Leave its countries empty and create a new zone for these countries instead.": "To območje zajema vse države, ki niso v drugem območju. Pustite njegove države prazne in namesto tega ustvarite novo območje za te države.",
+    "To be confirmed": "Bo potrjeno",
     "That is a long one! The limit is :max characters and yours has :length. Please split it into smaller messages.": "To je dolgo sporočilo! Omejitev je :max znakov, vaše pa jih ima :length. Razdelite ga na krajša sporočila.",
     "Aiku maintenance": "Vzdrževanje Aikuja",
     "We will be updating the servers on :when (your time). Aiku may be unavailable for about :minutes minutes.": "Strežnike bomo posodabljali :when (vaš čas). Aiku morda ne bo dosegljiv približno :minutes minut.",
@@ -118,5 +123,20 @@
     "Your eBay selling limit for this month is reached: upload fewer or cheaper products, ask eBay to raise your limits, or wait for next month.": "Dosegli ste prodajno omejitev na eBayu za ta mesec: naložite manj ali cenejših izdelkov, prosite eBay za višje omejitve ali počakajte na naslednji mesec.",
     "Your order has been waiting longer than it should. Our team has been told and will look into it.": "Vaše naročilo čaka dlje, kot bi smelo. Naša ekipa je obveščena in bo to preverila.",
     "Your order is on hold in our warehouse while we sort something out. Our team has been told and will look into it.": "Vaše naročilo je zadržano v našem skladišču, dokler ne uredimo neke zadeve. Naša ekipa je obveščena in bo to preverila.",
-    "Your question: :question": "Vaše vprašanje: :question"
+    "Your question: :question": "Vaše vprašanje: :question",
+    "Invoices and documents": "Računi in dokumenti",
+    "Your invoices and documents stay in their current language unless you choose otherwise.": "Vaši računi in dokumenti ostanejo v trenutnem jeziku, razen če izberete drugače.",
+    "Also issue my invoices and documents in :language": "Moje račune in dokumente izdajajte tudi v jeziku: :language",
+    "You can change this any time in your profile.": "To lahko kadar koli spremenite v svojem profilu.",
+    "Your invoices language could not be changed. Try again, or change it later in your profile.": "Jezika računov ni bilo mogoče spremeniti. Poskusite znova ali ga spremenite pozneje v svojem profilu.",
+    "Website and emails language": "Jezik spletnega mesta in e-pošte",
+    "Website language": "Jezik spletnega mesta",
+    "Invoices and documents language": "Jezik računov in dokumentov",
+    "The language of the website, your account and the emails we send you.": "Jezik spletnega mesta, vašega računa in e-pošte, ki vam jo pošiljamo.",
+    "The language of the website and your account.": "Jezik spletnega mesta in vašega računa.",
+    "The language of your invoices, pro formas, top-up receipts and packing lists.": "Jezik vaših računov, predračunov, potrdil o polnitvi in dobavnic.",
+    "Languages": "Jeziki",
+    "Continue": "Nadaljuj",
+    "Back": "Nazaj",
+    "Save changes": "Shrani spremembe"
 }

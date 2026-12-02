@@ -9,6 +9,7 @@
 
 namespace App\Actions\Comms\Email;
 
+use App\Helpers\EmailTexts;
 use App\Actions\Comms\Traits\WithOrderingCustomerNotification;
 use App\Actions\Comms\Traits\WithSendBulkEmails;
 use App\Actions\OrgAction;
@@ -132,7 +133,7 @@ class SendDispatchedReplacementOrderEmailToCustomer extends OrgAction
         $result = $this->sendEmailWithMergeTags(
             $dispatchedEmail,
             $outbox->emailOngoingRun->sender(),
-            $outbox->emailOngoingRun?->email?->subject,
+            EmailTexts::inCurrentLocale($outbox->shop, $outbox->emailOngoingRun?->email?->subject),
             $emailHtmlBody,
             '',
             additionalData: [

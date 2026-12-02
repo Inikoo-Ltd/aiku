@@ -15,6 +15,7 @@ use App\Enums\CRM\Livechat\ClaudeRoutineJobEnum;
 use App\Models\Catalogue\Shop;
 use App\Models\Chat\ChatSession;
 use App\Models\Chat\MetaChatSession;
+use App\Models\Chat\VerbaQuestion;
 use App\Models\SysAdmin\Group;
 use Illuminate\Database\Eloquent\Builder;
 use Lorisleiva\Actions\Concerns\AsAction;
@@ -36,6 +37,10 @@ class HasClaudeRoutineWork
     {
         if ($job === ClaudeRoutineJobEnum::COMPETITOR_MATCHES) {
             return GetCompetitorMatchesToCheck::hasAny($group);
+        }
+
+        if ($job === ClaudeRoutineJobEnum::AIKU_CHAT) {
+            return VerbaQuestion::waitingForAikuRoutine($group->id)->exists();
         }
 
         $shops = Shop::where('group_id', $group->id)->get();
