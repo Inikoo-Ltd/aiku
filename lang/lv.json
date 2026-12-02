@@ -1,4 +1,6 @@
 {
+    "This zone covers every country that is not in another zone. Leave its countries empty and create a new zone for these countries instead.": "Šī zona aptver visas valstis, kas nav citā zonā. Atstājiet tās valstis tukšas un tā vietā izveidojiet jaunu zonu šīm valstīm.",
+    "To be confirmed": "Jāapstiprina",
     "That is a long one! The limit is :max characters and yours has :length. Please split it into smaller messages.": "Tas ir garš ziņojums! Ierobežojums ir :max rakstzīmes, bet Jūsu ziņojumā ir :length. Lūdzu, sadaliet to īsākos ziņojumos.",
     "Aiku maintenance": "Aiku apkope",
     "We will be updating the servers on :when (your time). Aiku may be unavailable for about :minutes minutes.": "Mēs atjaunināsim serverus :when (jūsu laiks). Aiku var nebūt pieejams aptuveni :minutes minūtes.",

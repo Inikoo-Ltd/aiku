@@ -1,4 +1,5 @@
 {
+    "This zone covers every country that is not in another zone. Leave its countries empty and create a new zone for these countries instead.": "此区域涵盖所有不在其他区域中的国家。请将其国家留空，并为这些国家另建一个新区域。",
     "That is a long one! The limit is :max characters and yours has :length. Please split it into smaller messages.": "这条消息有点长！上限为 :max 个字符，您的消息有 :length 个。请拆分成较短的消息发送。",
     "Aiku maintenance": "Aiku 维护",
     "We will be updating the servers on :when (your time). Aiku may be unavailable for about :minutes minutes.": "我们将在 :when（您的当地时间）更新服务器。Aiku 可能会有大约 :minutes 分钟无法使用。",

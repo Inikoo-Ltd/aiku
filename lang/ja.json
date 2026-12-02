@@ -1,4 +1,6 @@
 {
+    "This zone covers every country that is not in another zone. Leave its countries empty and create a new zone for these countries instead.": "このゾーンは、他のゾーンに含まれないすべての国を対象とします。国は空のままにし、代わりにこれらの国用の新しいゾーンを作成してください。",
+    "To be confirmed": "未確定",
     "That is a long one! The limit is :max characters and yours has :length. Please split it into smaller messages.": "長いメッセージですね！上限は:max文字で、現在:length文字です。短いメッセージに分けて送信してください。",
     "Aiku maintenance": "Aikuのメンテナンス",
     "We will be updating the servers on :when (your time). Aiku may be unavailable for about :minutes minutes.": ":when（現地時間）にサーバーを更新します。Aikuは約:minutes分間ご利用いただけない場合があります。",

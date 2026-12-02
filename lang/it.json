@@ -1,4 +1,5 @@
 {
+    "This zone covers every country that is not in another zone. Leave its countries empty and create a new zone for these countries instead.": "Questa zona copre tutti i paesi che non sono in un'altra zona. Lascia vuoti i suoi paesi e crea invece una nuova zona per questi paesi.",
     "That is a long one! The limit is :max characters and yours has :length. Please split it into smaller messages.": "È un messaggio lungo! Il limite è di :max caratteri e il Suo ne ha :length. Lo divida in messaggi più brevi.",
     "Aiku maintenance": "Manutenzione di Aiku",
     "We will be updating the servers on :when (your time). Aiku may be unavailable for about :minutes minutes.": "Aggiorneremo i server il :when (ora locale). Aiku potrebbe non essere disponibile per circa :minutes minuti.",

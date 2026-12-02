@@ -1,4 +1,5 @@
 {
+    "This zone covers every country that is not in another zone. Leave its countries empty and create a new zone for these countries instead.": "यो जोनले अर्को कुनै जोनमा नभएका सबै देशहरू समेट्छ। यसका देशहरू खाली छोड्नुहोस् र यी देशहरूका लागि नयाँ जोन बनाउनुहोस्।",
     "That is a long one! The limit is :max characters and yours has :length. Please split it into smaller messages.": "सन्देश निकै लामो छ! सीमा :max अक्षर हो र तपाईंको सन्देशमा :length छन्। कृपया यसलाई छोटा सन्देशहरूमा बाँड्नुहोस्।",
     "Aiku maintenance": "Aiku मर्मत",
     "We will be updating the servers on :when (your time). Aiku may be unavailable for about :minutes minutes.": "हामी :when (तपाईंको समय) मा सर्भरहरू अद्यावधिक गर्नेछौं। Aiku लगभग :minutes मिनेटसम्म उपलब्ध नहुन सक्छ।",

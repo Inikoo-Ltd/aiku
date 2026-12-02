@@ -1,4 +1,5 @@
 {
+    "This zone covers every country that is not in another zone. Leave its countries empty and create a new zone for these countries instead.": "Тази зона обхваща всички държави, които не са в друга зона. Оставете държавите ѝ празни и вместо това създайте нова зона за тези държави.",
     "That is a long one! The limit is :max characters and yours has :length. Please split it into smaller messages.": "Това е доста дълго! Ограничението е :max знака, а Вашето съобщение има :length. Моля, разделете го на по-кратки съобщения.",
     "Aiku maintenance": "Поддръжка на Aiku",
     "We will be updating the servers on :when (your time). Aiku may be unavailable for about :minutes minutes.": "Ще обновяваме сървърите на :when (вашето време). Aiku може да е недостъпен за около :minutes минути.",

@@ -1,4 +1,5 @@
 {
+    "This zone covers every country that is not in another zone. Leave its countries empty and create a new zone for these countries instead.": "Zona ini mencakup semua negara yang tidak ada di zona lain. Biarkan daftar negaranya kosong dan buat zona baru untuk negara-negara ini.",
     "That is a long one! The limit is :max characters and yours has :length. Please split it into smaller messages.": "Pesannya panjang sekali! Batasnya :max karakter dan pesan Anda :length. Silakan bagi menjadi beberapa pesan yang lebih pendek.",
     "Aiku maintenance": "Pemeliharaan Aiku",
     "We will be updating the servers on :when (your time). Aiku may be unavailable for about :minutes minutes.": "Kami akan memperbarui server pada :when (waktu Anda). Aiku mungkin tidak dapat digunakan selama sekitar :minutes menit.",

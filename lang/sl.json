@@ -1,4 +1,6 @@
 {
+    "This zone covers every country that is not in another zone. Leave its countries empty and create a new zone for these countries instead.": "To območje zajema vse države, ki niso v drugem območju. Pustite njegove države prazne in namesto tega ustvarite novo območje za te države.",
+    "To be confirmed": "Bo potrjeno",
     "That is a long one! The limit is :max characters and yours has :length. Please split it into smaller messages.": "To je dolgo sporočilo! Omejitev je :max znakov, vaše pa jih ima :length. Razdelite ga na krajša sporočila.",
     "Aiku maintenance": "Vzdrževanje Aikuja",
     "We will be updating the servers on :when (your time). Aiku may be unavailable for about :minutes minutes.": "Strežnike bomo posodabljali :when (vaš čas). Aiku morda ne bo dosegljiv približno :minutes minut.",

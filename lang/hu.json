@@ -1,4 +1,5 @@
 {
+    "This zone covers every country that is not in another zone. Leave its countries empty and create a new zone for these countries instead.": "Ez a zóna minden olyan országot lefed, amely nincs másik zónában. Hagyja üresen az országait, és inkább hozzon létre új zónát ezeknek az országoknak.",
     "That is a long one! The limit is :max characters and yours has :length. Please split it into smaller messages.": "Ez jó hosszú! A korlát :max karakter, az Öné pedig :length. Kérjük, ossza rövidebb üzenetekre.",
     "Aiku maintenance": "Aiku karbantartás",
     "We will be updating the servers on :when (your time). Aiku may be unavailable for about :minutes minutes.": "A szervereket :when (helyi idő szerint) frissítjük. Az Aiku körülbelül :minutes percig nem lesz elérhető.",
