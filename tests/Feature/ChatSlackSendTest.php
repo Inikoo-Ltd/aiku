@@ -1221,14 +1221,18 @@ describe('Verba through MCP, INI-596', function () {
         expect(App\Models\SysAdmin\McpRequest::where('user_id', $this->writer->id)->latest('id')->first()->arguments)->toBe(['conversation' => $this->verbaDm->ulid]);
     });
 
-    test('only the aiku account writes as Aiku, after confirm, into the one chat with Aiku that its notices also use, never a chat of its own', function () {
+    test('only the aiku and wayan accounts write as Aiku, after confirm, into the one chat with Aiku that its notices also use, never a chat of its own', function () {
         $aiku      = User::where('group_id', $this->group->id)->where('username', 'aiku')->first()
             ?? User::factory()->create(['group_id' => $this->group->id, 'language_id' => $this->user->language_id, 'username' => 'aiku', 'is_bot' => true]);
         $assistant = App\Actions\Tasks\GetAikuAssistant::run($this->group->id);
         $notice    = App\Actions\Chat\Staff\SendStaffBotMessage::run($this->reader, 'An earlier notice', '');
         $send      = ['aiku_to' => $this->reader->username, 'text' => 'Hello <b>from</b> Aiku'];
 
-        ($this->tool)(VerbaSendTool::class, $send)->assertHasErrors(['Only the aiku account']);
+        $wayan     = User::where('group_id', $this->group->id)->where('username', 'wayan')->first()
+            ?? User::factory()->create(['group_id' => $this->group->id, 'language_id' => $this->user->language_id, 'username' => 'wayan', 'is_bot' => true]);
+
+        ($this->tool)(VerbaSendTool::class, $send)->assertHasErrors(['Only the aiku and wayan accounts']);
+        ($this->tool)(VerbaSendTool::class, $send, $wayan)->assertOk()->assertSee(['Nothing was sent', 'Verba, as Aiku']);
         ($this->tool)(VerbaSendTool::class, [...$send, 'aiku_to' => $assistant->username], $aiku)->assertHasErrors(['No active colleague']);
         ($this->tool)(VerbaSendTool::class, [...$send, 'aiku_to' => 'nobody-'.$this->s], $aiku)->assertHasErrors(['No active colleague']);
         ($this->tool)(VerbaSendTool::class, $send, $aiku)->assertOk()->assertSee(['Nothing was sent', 'Verba, as Aiku', '"text":"Hello from Aiku"']);

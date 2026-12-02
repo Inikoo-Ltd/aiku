@@ -30,7 +30,7 @@ use Laravel\Mcp\Server\Tool;
 
 /**
  * Sends through the same actions as the Verba box (SendStaffMessage, SendSlackMessage with its Slack write access, opt-in
- * and DM rules), never a path of its own. aiku_to is the one exception, for the aiku account only: it writes as Aiku into the
+ * and DM rules), never a path of its own. aiku_to is the one exception, for the aiku and wayan bot accounts only: it writes as Aiku into the
  * person's chat with Aiku through SendStaffBotMessage, the same chat every automatic notice uses, so nobody gets a second Aiku chat. Not written to the AI changes log, and LogMcpRequest keeps neither text nor
  * request_text, because what staff write to each other stays out of every log (INI-427).
  */
@@ -47,7 +47,6 @@ class VerbaSendTool extends Tool
 
     private const int SENDS_PER_MINUTE = 20;
 
-    private const string SENDS_AS_AIKU = 'aiku';
 
     public function handle(Request $request): Response
     {
@@ -190,8 +189,8 @@ class VerbaSendTool extends Tool
 
     private function asAiku(Request $request, User $user): Response
     {
-        if ($user->username !== self::SENDS_AS_AIKU) {
-            return Response::error('Only the aiku account may write as Aiku. Nothing was sent.');
+        if (!$user->is_bot || !in_array($user->username, StaffMessageAccessRequest::TOOL_ACCOUNTS, true)) {
+            return Response::error('Only the aiku and wayan accounts may write as Aiku. Nothing was sent.');
         }
 
         $recipient = User::where('group_id', $user->group_id)->where('username', (string) $request->string('aiku_to'))->where('status', true)->where('is_bot', false)->first();
@@ -301,7 +300,7 @@ class VerbaSendTool extends Tool
         return [
             'conversation' => $schema->string()->description('Id from verba-tool: a Verba conversation id or slack-<number>. Not together with to'),
             'to'           => $schema->string()->description('aiku username of one colleague, to send them a Verba direct message from the aiku bot account. Not together with conversation'),
-            'aiku_to'      => $schema->string()->description('aiku account only: the aiku username of the colleague to write to as Aiku in their chat with Aiku, instead of conversation or to'),
+            'aiku_to'      => $schema->string()->description('aiku and wayan accounts only: the aiku username of the colleague to write to as Aiku in their chat with Aiku, instead of conversation or to'),
             'text'         => $schema->string()->description('The message, plain text, exactly as the user approved it')->required(),
             'reply_to'     => $schema->integer()->description('Verba only: id of the message to answer'),
             'thread_ts'    => $schema->string()->description('Slack only: ts of the thread to reply in'),
