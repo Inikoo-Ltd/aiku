@@ -9,7 +9,6 @@ namespace App\Actions\DevOps;
 
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Http;
 use Laravel\Nightwatch\Facades\Nightwatch;
 use Lorisleiva\Actions\Concerns\AsAction;
 
@@ -25,7 +24,7 @@ class MonitorStockLocationIntegrity
     use AsAction;
 
     public string $commandSignature = 'monitor:stock_location_integrity {--days=2 : Locations and picks touched in this many days}';
-    public string $commandDescription = 'Alert Discord about locations whose quantity does not match their stock movements';
+    public string $commandDescription = 'Alert developers about locations whose quantity does not match their stock movements';
 
     private const int MAX_LISTED = 25;
 
@@ -44,7 +43,7 @@ class MonitorStockLocationIntegrity
         }
 
         if ($issues) {
-            $this->notifyDiscord($issues, $command);
+            $this->notifyDevelopers($issues, $command);
         } else {
             $command?->info('Every location matches its stock movements');
         }
@@ -158,22 +157,8 @@ class MonitorStockLocationIntegrity
         return $this->handle((int)$command->option('days'), $command) === [] ? 0 : 1;
     }
 
-    protected function notifyDiscord(array $issues, ?Command $command = null): void
+    protected function notifyDevelopers(array $issues, ?Command $command = null): void
     {
-        $webhookUrl = config('services.discord.webhook_url');
-
-        if (!$webhookUrl) {
-            $command?->error('Discord webhook URL is not configured. Please set it in config/services.php or .env');
-
-            return;
-        }
-
-        try {
-            Http::post($webhookUrl, [
-                'content' => mb_substr("📦 **Stock leaking from locations** 📦\n\n".implode("\n", $issues), 0, 1990),
-            ]);
-        } catch (\Exception $e) {
-            $command?->error('Failed to send Discord notification: '.$e->getMessage());
-        }
+        SendDeveloperAlert::run('📦 **Stock leaking from locations** 📦', implode("\n", $issues), false, $command);
     }
 }

@@ -8,16 +8,15 @@
 
 namespace App\Actions\Web\Website\Cloudflare;
 
+use App\Actions\DevOps\SendDeveloperAlert;
 use Illuminate\Console\Command;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Http;
 use Laravel\Nightwatch\Facades\Nightwatch;
 use Lorisleiva\Actions\Concerns\AsAction;
-use Throwable;
 
 /**
- * Warns on Discord when Cloudflare keeps refusing edge purges (Free plan: 5 a minute per account),
+ * Warns the developers when Cloudflare keeps refusing edge purges (Free plan: 5 a minute per account),
  * so storefront edits stop showing to logged-out visitors on time.
  */
 class MonitorCloudflarePurges
@@ -30,7 +29,7 @@ class MonitorCloudflarePurges
 
     public string $commandSignature = 'monitor:cloudflare_purges';
 
-    public string $commandDescription = 'Alert Discord when Cloudflare rate limits storefront edge purges';
+    public string $commandDescription = 'Alert developers when Cloudflare rate limits storefront edge purges';
 
     /**
      * @return array{refusals: int, waiting: Collection<int, object>, ban_sources: Collection<int, object>}
@@ -91,13 +90,6 @@ class MonitorCloudflarePurges
      */
     protected function alert(int $refusals, Collection $waiting, Collection $banSources, ?Command $command): void
     {
-        $webhookUrl = config('services.discord.webhook_url');
-        if (!$webhookUrl) {
-            $command?->error('Discord webhook URL is not configured');
-
-            return;
-        }
-
         $lines = ["Cloudflare refused **$refusals** storefront edge purges in the last hour (Free plan: 5 a minute per account)."];
 
         if ($waiting->isNotEmpty()) {
@@ -108,12 +100,6 @@ class MonitorCloudflarePurges
             $lines[] = "Changes asking for purges this hour:\n".$banSources->map(fn (object $row) => "- $row->source: $row->bans")->implode("\n");
         }
 
-        try {
-            Http::post($webhookUrl, [
-                'content' => "☁️ **Cloudflare purges rate limited** ☁️   <@&1164019425154969600>\n\n".implode("\n\n", $lines),
-            ]);
-        } catch (Throwable $e) {
-            $command?->error('Failed to send Discord notification: '.$e->getMessage());
-        }
+        SendDeveloperAlert::run('☁️ **Cloudflare purges rate limited** ☁️', implode("\n\n", $lines), true, $command);
     }
 }

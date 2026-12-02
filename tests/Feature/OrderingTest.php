@@ -4208,15 +4208,21 @@ test('a part paid order that fails to submit is alerted, an unpaid one is not', 
         }
     };
 
+    $developerAlerts = fn () => Illuminate\Support\Facades\Queue::pushed(
+        Lorisleiva\Actions\Decorators\JobDecorator::class,
+        fn ($job) => $job->decorates(App\Actions\DevOps\SendDeveloperAlert::class)
+    );
+
     $action->alert($order, new Exception('submit refused'));
 
-    Illuminate\Support\Facades\Queue::assertNotPushed(Illuminate\Queue\CallQueuedClosure::class);
+    expect($developerAlerts())->toHaveCount(0);
 
     $order->update(['payment_amount' => 5.00]);
 
     $action->alert($order, new Exception('submit refused'));
 
-    Illuminate\Support\Facades\Queue::assertPushed(Illuminate\Queue\CallQueuedClosure::class, 1);
+    expect($developerAlerts())->toHaveCount(1)
+        ->and($developerAlerts()->first()->getParameters()[1])->toContain('submit refused');
 });
 
 test('fulfilment gate holds order from warehouse until released', function () {

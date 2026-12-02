@@ -9,14 +9,13 @@
 namespace App\Actions\DevOps;
 
 use Illuminate\Console\Command;
-use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Redis;
 use Lorisleiva\Actions\Concerns\AsAction;
 
 /**
  * Guards against the 28 Aug 2026 incident: jobs dispatched to a queue no Horizon
  * supervisor consumes piled up to 6.9M entries / 18GB and took Redis down.
- * Alerts Discord when a queue has no supervisor or its backlog passes the threshold.
+ * Alerts the developers when a queue has no supervisor or its backlog passes the threshold.
  * INI-140 (26 Oct 2026): default was barely consumed for 70 min without crossing the
  * threshold, so the oldest waiting job of the busy queues is checked too.
  * INI-185: pushedAt is when a job was dispatched, so a delayed job's delay is not counted as waiting.
@@ -46,7 +45,7 @@ class MonitorQueueBacklogs
     ];
 
     public string $commandSignature = 'monitor:queue_backlogs';
-    public string $commandDescription = 'Alert Discord on unsupervised queues or queue backlogs over the threshold';
+    public string $commandDescription = 'Alert developers on unsupervised queues or queue backlogs over the threshold';
 
     /**
      * @return array<int, string> list of problems found
@@ -93,7 +92,7 @@ class MonitorQueueBacklogs
             $command?->error($issue);
         }
         if ($issues) {
-            $this->notifyDiscord($issues, $command);
+            $this->notifyDevelopers($issues, $command);
         } else {
             $command?->info('All queues healthy');
         }
@@ -106,24 +105,8 @@ class MonitorQueueBacklogs
         return $this->handle($command) === [] ? 0 : 1;
     }
 
-    protected function notifyDiscord(array $issues, ?Command $command = null): void
+    protected function notifyDevelopers(array $issues, ?Command $command = null): void
     {
-        $webhookUrl = config('services.discord.webhook_url');
-
-        if (!$webhookUrl) {
-            $command?->error('Discord webhook URL is not configured. Please set it in config/services.php or .env');
-
-            return;
-        }
-
-        $message = "🧨 **Queue Backlog Alert** 🧨   <@&1164019425154969600>\n\n".implode("\n", $issues);
-
-        try {
-            Http::post($webhookUrl, [
-                'content' => $message,
-            ]);
-        } catch (\Exception $e) {
-            $command?->error('Failed to send Discord notification: '.$e->getMessage());
-        }
+        SendDeveloperAlert::run('🧨 **Queue Backlog Alert** 🧨', implode("\n", $issues), true, $command);
     }
 }

@@ -1,7 +1,14 @@
 <?php
 
 use App\Enums\Web\Webpage\WebpageStateEnum;
+use App\Actions\Chat\Staff\StoreStaffConversation;
 use App\Actions\DevOps\AnnounceMaintenance;
+use App\Actions\DevOps\SendDeveloperAlert;
+use App\Actions\SysAdmin\Group\UpdateGroupSettings;
+use App\Actions\Tasks\GetAikuAssistant;
+use App\Models\SysAdmin\User;
+use Illuminate\Support\Facades\Bus;
+use Illuminate\Support\Str;
 use App\Events\AppVersionWebsocketEvent;
 use App\Events\MaintenanceNoticeWebsocketEvent;
 use App\Enums\Web\Website\WebsiteStateEnum;
@@ -1557,4 +1564,132 @@ it('adds up what the Claude runs used per day, job and account, and never takes 
     App\Models\Chat\ChatAiAccountUsageSample::query()->delete();
 
     App\Models\Chat\ChatAiRun::query()->delete();
+});
+
+describe('developer alerts in Verba, INI-623', function () {
+    beforeEach(function () {
+        Event::fake([App\Events\StaffMessageSent::class]);
+        Bus::fake([
+            fn ($job) => $job instanceof Lorisleiva\Actions\Decorators\JobDecorator && $job->decorates(App\Actions\Chat\Staff\TranslateStaffMessage::class),
+            fn ($job) => $job instanceof Lorisleiva\Actions\Decorators\JobDecorator && $job->decorates(App\Actions\Chat\Staff\PushStaffMessage::class),
+        ]);
+        $this->group       = createGroup();
+        $this->engineer    = createAdminGuest($this->group)->getUser();
+        $this->colleague   = User::factory()->create(['group_id' => $this->group->id, 'status' => true]);
+        $this->alertsGroup = StoreStaffConversation::run($this->engineer, ['user_ids' => [$this->colleague->id], 'name' => 'Developer alerts']);
+        $this->chooseAlertsGroup = fn (?int $conversationId) => UpdateGroupSettings::make()->action($this->group, ['staff_chat_developer_alerts_conversation_id' => $conversationId]);
+        ($this->chooseAlertsGroup)($this->alertsGroup->id);
+        $this->latestAlert = fn () => $this->alertsGroup->messages()->with('user')->latest('id')->first();
+    });
+
+    afterEach(function () {
+        ($this->chooseAlertsGroup)(null);
+    });
+
+    test('Sysadmin settings offer the named Verba groups for developer alerts and save the choice', function () {
+        $directMessage = StoreStaffConversation::run($this->engineer, ['user_ids' => [$this->colleague->id]]);
+        $taskThread    = StoreStaffConversation::run($this->engineer, ['user_ids' => [$this->colleague->id], 'name' => 'A task thread']);
+        $taskThread->update(['context_type' => 'StaffTask', 'context_id' => 0]);
+
+        $offered = SendDeveloperAlert::conversationsFor($this->group)->pluck('id');
+        expect($offered)->toContain($this->alertsGroup->id)
+            ->not->toContain($directMessage->id)
+            ->not->toContain($taskThread->id)
+            ->and(Arr::get($this->group->fresh()->settings, 'staff_chat.developer_alerts_conversation_id'))->toBe($this->alertsGroup->id);
+
+        $page  = $this->actingAs($this->engineer)->get(route('grp.sysadmin.settings.edit'))->assertOk()->viewData('page');
+        $field = collect($page['props']['formData']['blueprint'])->firstWhere('label', 'Verba')['fields']['staff_chat_developer_alerts_conversation_id'];
+        expect($field['type'])->toBe('select')
+            ->and($field['value'])->toBe($this->alertsGroup->id)
+            ->and(collect($field['options'])->pluck('value'))->toContain($this->alertsGroup->id)->not->toContain($directMessage->id);
+
+        expect(fn () => ($this->chooseAlertsGroup)($directMessage->id))->toThrow(Illuminate\Validation\ValidationException::class)
+            ->and(fn () => ($this->chooseAlertsGroup)($taskThread->id))->toThrow(Illuminate\Validation\ValidationException::class);
+
+        ($this->chooseAlertsGroup)(null);
+        expect(Arr::get($this->group->fresh()->settings, 'staff_chat.developer_alerts_conversation_id'))->toBeNull();
+
+        $taskThread->delete();
+        $directMessage->delete();
+    });
+
+    test('an alert goes to the Discord channel pinging the engineers and to Developer alerts in Verba as Aiku', function () {
+        Http::fake();
+
+        $sent = SendDeveloperAlert::run('🧨 **Queue Backlog Alert** 🧨', "Backlog: `queues:default` holds 9 jobs\nClear it: php artisan purge <slug>", true);
+
+        expect($sent)->toBe(['discord' => true, 'verba' => true]);
+        Http::assertSent(fn ($request) => $request->url() === 'https://discord.com/api/webhooks/1/A'
+            && $request['content'] === "🧨 **Queue Backlog Alert** 🧨   <@&1164019425154969600>\n\nBacklog: `queues:default` holds 9 jobs\nClear it: php artisan purge <slug>");
+
+        $alert = ($this->latestAlert)();
+        expect($alert->user->username)->toBe(GetAikuAssistant::USERNAME)
+            ->and($alert->body)->toBe("🧨 Queue Backlog Alert 🧨\n\nBacklog: `queues:default` holds 9 jobs\nClear it: php artisan purge < slug>");
+    });
+
+    test('Discord and Verba each fail on their own', function () {
+        $discordIsDown = true;
+        Http::fake(['discord.com/*' => function () use (&$discordIsDown) {
+            return $discordIsDown ? Http::response('down', 500) : Http::response('OK');
+        }]);
+        expect(SendDeveloperAlert::run('Discord is down', 'still in Verba'))->toBe(['discord' => false, 'verba' => true])
+            ->and(($this->latestAlert)()->body)->toBe("Discord is down\n\nstill in Verba");
+
+        $discordIsDown = false;
+        Config::set('services.discord.webhook_url');
+        expect(SendDeveloperAlert::run('No Discord', 'only Verba'))->toBe(['discord' => false, 'verba' => true]);
+
+        Config::set('services.discord.webhook_url', 'https://discord.com/api/webhooks/1/A');
+        $messages = $this->alertsGroup->messages()->count();
+        ($this->chooseAlertsGroup)(null);
+        expect(SendDeveloperAlert::run('No Verba', 'only Discord'))->toBe(['discord' => true, 'verba' => false]);
+
+        $goneGroup = StoreStaffConversation::run($this->engineer, ['user_ids' => [$this->colleague->id], 'name' => 'Deleted later']);
+        ($this->chooseAlertsGroup)($goneGroup->id);
+        $goneGroup->delete();
+        expect(SendDeveloperAlert::run('Deleted group', 'only Discord'))->toBe(['discord' => true, 'verba' => false])
+            ->and($this->alertsGroup->messages()->count())->toBe($messages);
+    });
+
+    test('Aiku alerts in a named group push to its members, while Aiku notices in a direct message still do not', function () {
+        Http::fake();
+        Config::set('services.webpush.public_key', 'public');
+        Config::set('services.webpush.private_key', 'private');
+        $this->colleague->updateQuietly(['settings' => [...Arr::except($this->colleague->settings ?? [], ['focus_until', 'quiet_hours', 'alert_events', 'chat_push'])]]);
+        $this->engineer->pushSubscriptions()->delete();
+        $this->colleague->pushSubscriptions()->create(['endpoint' => 'https://push.example.com/'.Str::uuid(), 'public_key' => 'p', 'auth_token' => 'a']);
+
+        $pushed  = [];
+        $webPush = Mockery::mock(Minishlink\WebPush\WebPush::class);
+        $webPush->shouldReceive('queueNotification')->andReturnUsing(function ($subscription, $payload) use (&$pushed) {
+            $pushed[] = json_decode($payload, true);
+        });
+        $webPush->shouldReceive('flush')->andReturnUsing(fn () => (function () {
+            yield from [];
+        })());
+        app()->bind(Minishlink\WebPush\WebPush::class, fn () => $webPush);
+
+        SendDeveloperAlert::run('🦉 **NightOwl Ingest Alert** 🦉', 'No telemetry for 20 minutes');
+        App\Actions\Chat\Staff\PushStaffMessage::make()->handle(($this->latestAlert)()->id);
+
+        expect($pushed)->toHaveCount(1)
+            ->and($pushed[0]['title'])->toBe('New group message from '.($this->latestAlert)()->user->chatName())
+            ->and(json_encode($pushed))->not->toContain('NightOwl');
+
+        $pushed = [];
+        $notice = App\Actions\Chat\Staff\SendStaffBotMessage::run($this->colleague, 'A notice', 'for you only');
+        App\Actions\Chat\Staff\PushStaffMessage::make()->handle($notice->id);
+
+        expect($pushed)->toBe([]);
+    });
+
+    test('a website down alert from the uptime monitor also lands in Developer alerts', function () {
+        WebsiteHealthLog::create(['url' => 'https://down.example.test', 'is_up' => false, 'error_message' => 'Earlier failed check']);
+        Http::fake(['https://down.example.test' => Http::response('Error', 503), 'discord.com/*' => Http::response('OK')]);
+
+        $this->artisan('monitor:webpage-uptime', ['url' => 'https://down.example.test'])->assertSuccessful();
+
+        expect(($this->latestAlert)()->body)->toBe("🚨 Website Down Alert 🚨\n\nURL: https://down.example.test\nStatus Code: 503\nError: Received status code: 503");
+        Http::assertSent(fn ($request) => str_contains($request->url(), 'discord.com') && str_contains($request['content'], '<@&1164019425154969600>'));
+    });
 });

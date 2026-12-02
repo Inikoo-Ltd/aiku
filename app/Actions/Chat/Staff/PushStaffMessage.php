@@ -59,7 +59,7 @@ class PushStaffMessage
     public function handle(int $messageId): void
     {
         $message = StaffMessage::with(['user', 'conversation'])->find($messageId);
-        if (!$message || $message->staff_call_id || ($message->user->username === GetAikuAssistant::USERNAME && !$message->verba_question_id)) {
+        if (!$message || $message->staff_call_id || ($message->user->username === GetAikuAssistant::USERNAME && !$message->verba_question_id && !$message->conversation->isVerbration())) {
             return;
         }
 
