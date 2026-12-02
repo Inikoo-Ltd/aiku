@@ -1,4 +1,10 @@
 {
+    "This ticket is closed. Open a new ticket if you need more help.": "此工单已关闭。如需更多帮助，请新建工单。",
+    "This ticket was cancelled. Raise a new ticket if you need something else.": "此工单已取消。如有其他需要，请新建工单。",
+    "This ticket is done. If it is not fixed, reopen it with the reason, or raise a new ticket.": "此工单已完成。如果问题未解决，请填写原因后重新打开，或新建工单。",
+    "Not fixed? Reopen": "未解决？重新打开",
+    "Raise a new ticket": "新建工单",
+    "Open a new ticket": "打开新工单",
     "Switched off zones are not used at checkout. Open baskets keep their shipping until they are recalculated.": "已关闭的区域不会在结账时使用。未结的购物篮会保留其运费，直到重新计算。",
     "This zone covers every country that is not in another zone, so it cannot be switched off while it is the only one. Add another zone with no countries first.": "此区域涵盖不在其他区域中的所有国家/地区，因此在它是唯一区域时无法关闭。请先添加另一个不含国家/地区的区域。",
     "This zone covers every country that is not in another zone. Leave its countries empty and create a new zone for these countries instead.": "此区域涵盖所有不在其他区域中的国家。请将其国家留空，并为这些国家另建一个新区域。",

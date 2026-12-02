@@ -1,4 +1,10 @@
 {
+    "This ticket is closed. Open a new ticket if you need more help.": "Dit ticket is gesloten. Open een nieuw ticket als u meer hulp nodig hebt.",
+    "This ticket was cancelled. Raise a new ticket if you need something else.": "Dit ticket is geannuleerd. Maak een nieuw ticket aan als u iets anders nodig hebt.",
+    "This ticket is done. If it is not fixed, reopen it with the reason, or raise a new ticket.": "Dit ticket is afgerond. Als het niet is opgelost, heropen het dan met de reden, of maak een nieuw ticket aan.",
+    "Not fixed? Reopen": "Niet opgelost? Heropenen",
+    "Raise a new ticket": "Nieuw ticket aanmaken",
+    "Open a new ticket": "Nieuw ticket openen",
     "Switched off zones are not used at checkout. Open baskets keep their shipping until they are recalculated.": "Uitgeschakelde zones worden bij het afrekenen niet gebruikt. Open winkelmandjes houden hun verzendkosten tot ze opnieuw worden berekend.",
     "This zone covers every country that is not in another zone, so it cannot be switched off while it is the only one. Add another zone with no countries first.": "Deze zone dekt alle landen die niet in een andere zone zitten en kan daarom niet worden uitgeschakeld zolang het de enige is. Voeg eerst een andere zone zonder landen toe.",
     "This zone covers every country that is not in another zone. Leave its countries empty and create a new zone for these countries instead.": "Deze zone dekt alle landen die niet in een andere zone staan. Laat de landen leeg en maak in plaats daarvan een nieuwe zone voor deze landen.",

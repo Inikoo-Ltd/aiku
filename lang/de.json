@@ -1,4 +1,10 @@
 {
+    "This ticket is closed. Open a new ticket if you need more help.": "Dieses Ticket ist geschlossen. Öffnen Sie ein neues Ticket, wenn Sie weitere Hilfe benötigen.",
+    "This ticket was cancelled. Raise a new ticket if you need something else.": "Dieses Ticket wurde storniert. Erstellen Sie ein neues Ticket, wenn Sie etwas anderes benötigen.",
+    "This ticket is done. If it is not fixed, reopen it with the reason, or raise a new ticket.": "Dieses Ticket ist erledigt. Wenn es nicht behoben ist, öffnen Sie es mit dem Grund erneut oder erstellen Sie ein neues Ticket.",
+    "Not fixed? Reopen": "Nicht behoben? Erneut öffnen",
+    "Raise a new ticket": "Neues Ticket erstellen",
+    "Open a new ticket": "Neues Ticket öffnen",
     "Switched off zones are not used at checkout. Open baskets keep their shipping until they are recalculated.": "Ausgeschaltete Zonen werden an der Kasse nicht verwendet. Offene Warenkörbe behalten ihre Versandkosten, bis sie neu berechnet werden.",
     "This zone covers every country that is not in another zone, so it cannot be switched off while it is the only one. Add another zone with no countries first.": "Diese Zone umfasst alle Länder, die in keiner anderen Zone sind, und kann daher nicht ausgeschaltet werden, solange sie die einzige ist. Fügen Sie zuerst eine weitere Zone ohne Länder hinzu.",
     "This zone covers every country that is not in another zone. Leave its countries empty and create a new zone for these countries instead.": "Diese Zone umfasst alle Länder, die in keiner anderen Zone sind. Lassen Sie ihre Länder leer und legen Sie stattdessen für diese Länder eine neue Zone an.",

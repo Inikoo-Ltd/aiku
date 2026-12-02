@@ -50,6 +50,7 @@ const props = withDefaults(defineProps<{
     labelReporterOnMobile?: boolean
     tintedHeader?: boolean
     canCommentInternally?: boolean
+    closedToReplies?: string | null
     translateRoutes?: { ticket: string; comment: string }
 }>(), { commentsNewestFirst: true, showDescription: true, showComments: true, canCommentInternally: false, labelReporterOnMobile: false })
 
@@ -279,7 +280,12 @@ const submit = () => {
 
         <slot name="before-comments" />
 
-        <form v-show="showComments" class="space-y-3 rounded-lg border p-4 transition duration-200" :class="[form.type === 'post_mortem' ? 'border-red-300 bg-red-50' : form.is_internal ? 'border-amber-300 bg-amber-50' : 'border-gray-300 bg-white', form.processing && 'pointer-events-none opacity-75']" :aria-busy="form.processing" @submit.prevent="submit">
+        <div v-if="closedToReplies" v-show="showComments" class="flex flex-wrap items-center gap-3 rounded-lg border border-gray-300 bg-gray-50 p-4 text-sm text-gray-600">
+            <span class="mr-auto">{{ closedToReplies }}</span>
+            <slot name="closed-actions" />
+        </div>
+
+        <form v-else v-show="showComments" class="space-y-3 rounded-lg border p-4 transition duration-200" :class="[form.type === 'post_mortem' ? 'border-red-300 bg-red-50' : form.is_internal ? 'border-amber-300 bg-amber-50' : 'border-gray-300 bg-white', form.processing && 'pointer-events-none opacity-75']" :aria-busy="form.processing" @submit.prevent="submit">
             <TicketComposer ref="composer" v-model:body="form.body" v-model:images="form.images" :rows="4" :mentionable="form.is_internal ? mentionable?.filter((person) => !person.is_customer) : mentionable" :placeholder="ctrans('Write a comment, paste a screenshot or drop images')" />
             <p v-if="form.errors.body || form.errors.images" class="text-xs text-red-600">{{ form.errors.body || form.errors.images }}</p>
             <div class="flex flex-wrap items-center justify-end gap-3">

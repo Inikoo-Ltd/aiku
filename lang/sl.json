@@ -1,4 +1,10 @@
 {
+    "This ticket is closed. Open a new ticket if you need more help.": "Ta zahtevek je zaprt. Če potrebujete dodatno pomoč, odprite nov zahtevek.",
+    "This ticket was cancelled. Raise a new ticket if you need something else.": "Ta zahtevek je bil preklican. Če potrebujete kaj drugega, ustvarite nov zahtevek.",
+    "This ticket is done. If it is not fixed, reopen it with the reason, or raise a new ticket.": "Ta zahtevek je opravljen. Če ni odpravljeno, ga znova odprite z razlogom ali ustvarite nov zahtevek.",
+    "Not fixed? Reopen": "Ni odpravljeno? Znova odpri",
+    "Raise a new ticket": "Ustvari nov zahtevek",
+    "Open a new ticket": "Odpri nov zahtevek",
     "Switched off zones are not used at checkout. Open baskets keep their shipping until they are recalculated.": "Izklopljene cone se pri zaključku nakupa ne uporabljajo. Odprte košarice obdržijo dostavo, dokler se ne preračunajo.",
     "This zone covers every country that is not in another zone, so it cannot be switched off while it is the only one. Add another zone with no countries first.": "Ta cona pokriva vse države, ki niso v drugi coni, zato je ni mogoče izklopiti, dokler je edina. Najprej dodajte drugo cono brez držav.",
     "Switched off": "Izklopljeno",

@@ -695,3 +695,16 @@ test('changing a ticket, commenting on it or changing its collaborators tells th
         ->and($event->broadcastAs())->toBe('ticket-updated')
         ->and($event->broadcastWith())->toBe(['id' => $ticket->id]);
 });
+
+test('a reporter reply in the slack thread of a closed ticket is answered in the thread and not stored', function () {
+    Config::set('services.slack.notifications.bot_user_oauth_token', 'xoxb-test');
+    Http::fake(['slack.com/*' => Http::response(['ok' => true])]);
+    $reporter = User::factory()->create(['group_id' => $this->group->id, 'slack_user_id' => 'U-CLOSED']);
+    $ticket   = StoreTicket::make()->action($this->group, ['subject' => 'Closed thread', 'data' => ['slack' => ['channel_id' => 'C1', 'ts' => '77.1']]]);
+    $ticket->update(['reporter_type' => 'User', 'reporter_id' => $reporter->id]);
+    UpdateTicket::make()->action($ticket, ['status' => TicketStatusEnum::RESOLVED->value]);
+
+    expect(\App\Actions\Helpers\Ticket\StoreTicketCommentFromSlackThread::run(['channel' => 'C1', 'user' => 'U-CLOSED', 'ts' => '77.2', 'thread_ts' => '77.1', 'text' => 'still broken']))->toBeNull()
+        ->and($ticket->comments()->where('body', 'still broken')->exists())->toBeFalse();
+    Http::assertSent(fn ($request) => str_contains($request->url(), 'chat.postMessage') && ($request['thread_ts'] ?? null) === '77.1' && str_contains($request['text'], $ticket->reference));
+});

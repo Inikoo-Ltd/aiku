@@ -1,4 +1,10 @@
 {
+    "This ticket is closed. Open a new ticket if you need more help.": "यो टिकट बन्द छ। थप सहयोग चाहिएमा नयाँ टिकट खोल्नुहोस्।",
+    "This ticket was cancelled. Raise a new ticket if you need something else.": "यो टिकट रद्द गरिएको छ। अरू केही चाहिएमा नयाँ टिकट बनाउनुहोस्।",
+    "This ticket is done. If it is not fixed, reopen it with the reason, or raise a new ticket.": "यो टिकट पूरा भयो। ठीक भएको छैन भने कारण लेखेर फेरि खोल्नुहोस्, वा नयाँ टिकट बनाउनुहोस्।",
+    "Not fixed? Reopen": "ठीक भएन? फेरि खोल्नुहोस्",
+    "Raise a new ticket": "नयाँ टिकट बनाउनुहोस्",
+    "Open a new ticket": "नयाँ टिकट खोल्नुहोस्",
     "Switched off zones are not used at checkout. Open baskets keep their shipping until they are recalculated.": "बन्द गरिएका जोनहरू चेकआउटमा प्रयोग हुँदैनन्। खुला बास्केटहरूले पुनः गणना नभएसम्म आफ्नो ढुवानी राख्छन्।",
     "This zone covers every country that is not in another zone, so it cannot be switched off while it is the only one. Add another zone with no countries first.": "यो जोनले अर्को जोनमा नभएका सबै देशहरू समेट्छ, त्यसैले यो एक मात्र हुँदासम्म बन्द गर्न सकिँदैन। पहिले देश नभएको अर्को जोन थप्नुहोस्।",
     "This zone covers every country that is not in another zone. Leave its countries empty and create a new zone for these countries instead.": "यो जोनले अर्को कुनै जोनमा नभएका सबै देशहरू समेट्छ। यसका देशहरू खाली छोड्नुहोस् र यी देशहरूका लागि नयाँ जोन बनाउनुहोस्।",

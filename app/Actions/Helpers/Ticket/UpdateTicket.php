@@ -65,7 +65,7 @@ class UpdateTicket extends OrgAction
         }
 
         if ($statusComment !== '' && $asker instanceof User) {
-            StoreTicketComment::make()->action($ticket, $asker, ['body' => $statusComment, 'images' => $images], isStatusNote: Arr::get($modelData, 'status') !== TicketStatusEnum::ANSWERED->value);
+            StoreTicketComment::make()->action($ticket, $asker, ['body' => $statusComment, 'images' => $images], isStatusNote: Arr::get($modelData, 'status') !== TicketStatusEnum::ANSWERED->value, withStatusChange: Arr::has($modelData, 'status'));
         }
 
         /* A failed check on a ticket already marked Done sends it back to the assignee: the work

@@ -1,4 +1,10 @@
 {
+    "This ticket is closed. Open a new ticket if you need more help.": "Bu talep kapatıldı. Daha fazla yardıma ihtiyacınız varsa yeni bir talep açın.",
+    "This ticket was cancelled. Raise a new ticket if you need something else.": "Bu talep iptal edildi. Başka bir şeye ihtiyacınız varsa yeni bir talep oluşturun.",
+    "This ticket is done. If it is not fixed, reopen it with the reason, or raise a new ticket.": "Bu talep tamamlandı. Sorun düzelmediyse nedenini yazarak yeniden açın veya yeni bir talep oluşturun.",
+    "Not fixed? Reopen": "Düzelmedi mi? Yeniden aç",
+    "Raise a new ticket": "Yeni talep oluştur",
+    "Open a new ticket": "Yeni talep aç",
     "Switched off zones are not used at checkout. Open baskets keep their shipping until they are recalculated.": "Kapatılan bölgeler ödeme sırasında kullanılmaz. Açık sepetler yeniden hesaplanana kadar kargo ücretini korur.",
     "This zone covers every country that is not in another zone, so it cannot be switched off while it is the only one. Add another zone with no countries first.": "Bu bölge başka bir bölgede olmayan tüm ülkeleri kapsar, bu yüzden tek bölge olduğu sürece kapatılamaz. Önce ülkesi olmayan başka bir bölge ekleyin.",
     "This zone covers every country that is not in another zone. Leave its countries empty and create a new zone for these countries instead.": "Bu bölge, başka bir bölgede olmayan tüm ülkeleri kapsar. Ülkelerini boş bırakın ve bunun yerine bu ülkeler için yeni bir bölge oluşturun.",

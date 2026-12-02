@@ -138,6 +138,9 @@ class TicketWriteTool extends Tool
         if ($isStaffReporter && !$ticket->isReportedBy($user)) {
             return Response::error('You can only comment on tickets you raised.');
         }
+        if ($isStaffReporter && $ticket->isClosedToRepliesFrom($user)) {
+            return Response::error($ticket->closedToRepliesMessage($user));
+        }
         if (!Ticket::canBeManagedBy($user) && !$ticket->isReportedBy($user) && $request->hasAny(['subject', 'description'])) {
             return Response::error('Only the help desk or the reporter can change the subject or description. You can comment on it.');
         }

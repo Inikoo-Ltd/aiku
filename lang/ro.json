@@ -1,4 +1,10 @@
 {
+    "This ticket is closed. Open a new ticket if you need more help.": "Acest tichet este închis. Deschideți un tichet nou dacă aveți nevoie de mai mult ajutor.",
+    "This ticket was cancelled. Raise a new ticket if you need something else.": "Acest tichet a fost anulat. Creați un tichet nou dacă aveți nevoie de altceva.",
+    "This ticket is done. If it is not fixed, reopen it with the reason, or raise a new ticket.": "Acest tichet este finalizat. Dacă nu este rezolvat, redeschideți-l cu motivul sau creați un tichet nou.",
+    "Not fixed? Reopen": "Nu este rezolvat? Redeschide",
+    "Raise a new ticket": "Creează un tichet nou",
+    "Open a new ticket": "Deschide un tichet nou",
     "Switched off zones are not used at checkout. Open baskets keep their shipping until they are recalculated.": "Zonele dezactivate nu sunt folosite la finalizarea comenzii. Coșurile deschise își păstrează livrarea până când sunt recalculate.",
     "This zone covers every country that is not in another zone, so it cannot be switched off while it is the only one. Add another zone with no countries first.": "Această zonă acoperă toate țările care nu sunt în altă zonă, așa că nu poate fi dezactivată cât timp este singura. Adăugați mai întâi o altă zonă fără țări.",
     "This zone covers every country that is not in another zone. Leave its countries empty and create a new zone for these countries instead.": "Această zonă acoperă toate țările care nu sunt în altă zonă. Lăsați lista ei de țări goală și creați în schimb o zonă nouă pentru aceste țări.",

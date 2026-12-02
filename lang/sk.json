@@ -1,4 +1,10 @@
 {
+    "This ticket is closed. Open a new ticket if you need more help.": "Tento tiket je uzavretý. Ak potrebujete ďalšiu pomoc, otvorte nový tiket.",
+    "This ticket was cancelled. Raise a new ticket if you need something else.": "Tento tiket bol zrušený. Ak potrebujete niečo iné, založte nový tiket.",
+    "This ticket is done. If it is not fixed, reopen it with the reason, or raise a new ticket.": "Tento tiket je hotový. Ak to nie je opravené, znova ho otvorte s uvedením dôvodu, alebo založte nový tiket.",
+    "Not fixed? Reopen": "Nie je opravené? Znova otvoriť",
+    "Raise a new ticket": "Založiť nový tiket",
+    "Open a new ticket": "Otvoriť nový tiket",
     "Switched off zones are not used at checkout. Open baskets keep their shipping until they are recalculated.": "Vypnuté zóny sa pri objednávke nepoužívajú. Otvorené košíky si ponechajú dopravu, kým sa neprepočítajú.",
     "This zone covers every country that is not in another zone, so it cannot be switched off while it is the only one. Add another zone with no countries first.": "Táto zóna pokrýva všetky krajiny, ktoré nie sú v inej zóne, preto ju nemožno vypnúť, kým je jediná. Najprv pridajte ďalšiu zónu bez krajín.",
     "This zone covers every country that is not in another zone. Leave its countries empty and create a new zone for these countries instead.": "Táto zóna pokrýva všetky krajiny, ktoré nie sú v inej zóne. Nechajte jej krajiny prázdne a namiesto toho vytvorte pre tieto krajiny novú zónu.",

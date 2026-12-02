@@ -1,4 +1,10 @@
 {
+    "This ticket is closed. Open a new ticket if you need more help.": "Цей тікет закрито. Відкрийте новий тікет, якщо вам потрібна додаткова допомога.",
+    "This ticket was cancelled. Raise a new ticket if you need something else.": "Цей тікет скасовано. Створіть новий тікет, якщо вам потрібно щось інше.",
+    "This ticket is done. If it is not fixed, reopen it with the reason, or raise a new ticket.": "Цей тікет виконано. Якщо проблему не виправлено, відкрийте його знову із зазначенням причини або створіть новий тікет.",
+    "Not fixed? Reopen": "Не виправлено? Відкрити знову",
+    "Raise a new ticket": "Створити новий тікет",
+    "Open a new ticket": "Відкрити новий тікет",
     "Switched off zones are not used at checkout. Open baskets keep their shipping until they are recalculated.": "Вимкнені зони не використовуються під час оформлення замовлення. Відкриті кошики зберігають доставку, доки їх не буде перераховано.",
     "This zone covers every country that is not in another zone, so it cannot be switched off while it is the only one. Add another zone with no countries first.": "Ця зона охоплює всі країни, які не входять до іншої зони, тому її не можна вимкнути, поки вона єдина. Спочатку додайте іншу зону без країн.",
     "This zone covers every country that is not in another zone. Leave its countries empty and create a new zone for these countries instead.": "Ця зона охоплює всі країни, яких немає в інших зонах. Залиште її список країн порожнім і натомість створіть нову зону для цих країн.",

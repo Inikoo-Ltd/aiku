@@ -158,12 +158,12 @@ test('a ticket waiting longer than the grace period is cancelled, a fresh one is
         ->and($stale->fresh()->closed_at)->toBeNull();
 
     UpdateTicket::make()->action($stale, ['status' => TicketStatusEnum::RESOLVED->value]);
-    StoreTicketComment::make()->action($stale, $this->webUser, ['body' => 'thanks!']);
+    expect(fn () => StoreTicketComment::make()->action($stale->fresh(), $this->webUser, ['body' => 'thanks!']))->toThrow(\Illuminate\Validation\ValidationException::class);
     expect($stale->fresh()->status)->toBe(TicketStatusEnum::RESOLVED);
 
     UpdateTicket::make()->action($stale, ['status' => TicketStatusEnum::CANCELLED->value]);
     expect($stale->fresh()->isCancelledForNoReply())->toBeFalse();
-    StoreTicketComment::make()->action($stale->fresh(), $this->webUser, ['body' => 'thank you for checking']);
+    expect(fn () => StoreTicketComment::make()->action($stale->fresh(), $this->webUser, ['body' => 'thank you for checking']))->toThrow(\Illuminate\Validation\ValidationException::class);
     expect($stale->fresh()->status)->toBe(TicketStatusEnum::CANCELLED);
 
     UpdateTicket::make()->action($stale, ['status' => TicketStatusEnum::WAITING->value]);
@@ -248,12 +248,24 @@ test('reporter reopens their own done ticket into reporter replied, nobody else 
     patch(route('grp.models.ticket.update', $ticket->id), ['status' => 'answered', 'status_comment' => 'Let me in'])->assertForbidden();
 
     actingAs($reporter);
-    post(route('grp.models.ticket.comment.store', $ticket->id), ['body' => 'A reply does not reopen'])->assertRedirect();
-    expect($ticket->refresh()->status)->toBe(TicketStatusEnum::RESOLVED);
+    get(route('grp.tickets.show', $ticket->reference))->assertInertia(fn (AssertableInertia $page) => $page->where('closed_to_replies', $ticket->closedToRepliesMessage($reporter))->where('can_reopen_as_reporter', true));
+    post(route('grp.models.ticket.comment.store', $ticket->id), ['body' => 'A reply nobody would see'])->assertSessionHasErrors('body');
+    expect($ticket->refresh()->status)->toBe(TicketStatusEnum::RESOLVED)
+        ->and($ticket->comments()->where('body', 'A reply nobody would see')->exists())->toBeFalse();
+
+    $mcpReply = AikuServer::actingAs($reporter)->tool(TicketWriteTool::class, ['reference' => $ticket->reference, 'comment' => 'Through the tool']);
+    $mcpReply->assertHasErrors();
+    expect($ticket->comments()->where('body', 'Through the tool')->exists())->toBeFalse();
 
     UpdateTicket::make()->action($ticket, ['status' => TicketStatusEnum::CANCELLED->value]);
-    post(route('grp.models.ticket.comment.store', $ticket->id), ['body' => 'No problem, thank you for checking'])->assertRedirect();
-    expect($ticket->refresh()->status)->toBe(TicketStatusEnum::CANCELLED);
+    post(route('grp.models.ticket.comment.store', $ticket->id), ['body' => 'Please reopen'])->assertSessionHasErrors('body');
+    expect($ticket->refresh()->status)->toBe(TicketStatusEnum::CANCELLED)
+        ->and($ticket->comments()->where('body', 'Please reopen')->exists())->toBeFalse();
+    get(route('grp.tickets.show', $ticket->reference))->assertInertia(fn (AssertableInertia $page) => $page->where('closed_to_replies', $ticket->closedToRepliesMessage($reporter))->where('can_reopen_as_reporter', false));
+
+    expect(fn () => StoreTicketComment::make()->action($ticket, $this->webUser, ['body' => 'Customer on a closed ticket']))->toThrow(\Illuminate\Validation\ValidationException::class);
+    StoreTicketComment::make()->action($ticket, $this->user, ['body' => 'Engineers still write on closed tickets']);
+    expect($ticket->comments()->where('body', 'Engineers still write on closed tickets')->exists())->toBeTrue();
     UpdateTicket::make()->action($ticket, ['status' => TicketStatusEnum::RESOLVED->value]);
 
     patch(route('grp.models.ticket.update', $ticket->id), ['status' => 'answered'])->assertForbidden();
