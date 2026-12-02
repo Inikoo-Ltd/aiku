@@ -13,6 +13,8 @@ use App\Actions\RetinaAction;
 use App\Http\Resources\Fulfilment\RetinaPalletReturnResource;
 use App\Models\Fulfilment\PalletReturn;
 use Illuminate\Http\Resources\Json\JsonResource;
+use App\Enums\Fulfilment\PalletReturn\PalletReturnStateEnum;
+use Illuminate\Validation\Validator;
 use Lorisleiva\Actions\ActionRequest;
 
 class CancelRetinaPalletReturn extends RetinaAction
@@ -33,6 +35,13 @@ class CancelRetinaPalletReturn extends RetinaAction
         }
 
         return false;
+    }
+
+    public function afterValidator(Validator $validator, ActionRequest $request): void
+    {
+        if (!$this->asAction && !\in_array($request->route()->parameter('palletReturn')->state, [PalletReturnStateEnum::SUBMITTED, PalletReturnStateEnum::CONFIRMED], true)) {
+            $validator->errors()->add('message', __('This order is already being picked and can no longer be cancelled. Please contact us.'));
+        }
     }
 
     public function jsonResponse(PalletReturn $palletReturn): JsonResource

@@ -107,6 +107,7 @@ use App\Enums\Catalogue\Leaflet\LeafletTypeEnum;
 use App\Enums\Catalogue\Leaflet\LeafletStateEnum;
 use App\Actions\Helpers\Media\StoreMediaFromFile;
 use App\Actions\Fulfilment\PalletReturnLeaflet\PrintPalletReturnLeafletInBrowser;
+use App\Actions\Fulfilment\PalletReturn\UI\GetRetinaPalletReturnActions;
 use App\Actions\Fulfilment\StoredItem\AllocateStoredItemToReturn;
 use App\Actions\Fulfilment\StoredItem\AttachStoredItemToReturn;
 use App\Actions\Fulfilment\StoredItem\DeleteStoredItem;
@@ -3321,12 +3322,22 @@ test('portal customer sets one quantity per SKO, only stored pallets are picked,
     $otherPalletReturn->update(['state' => PalletReturnStateEnum::SUBMITTED]);
     $otherPalletReturn->refresh();
     $storedPalletStoredItem = $storedItem->palletStoredItems()->where('pallet_id', $storedPallet->id)->sole();
-    expect(fn () => SetRetinaStoredItemQuantityInReturn::make()->action($otherPalletReturn, $storedItem, ['quantity_ordered' => 1]))->toThrow(ValidationException::class)
-        ->and(fn () => AttachRetinaStoredItemToReturn::make()->action($otherPalletReturn, $storedPalletStoredItem, ['quantity_ordered' => 1]))->toThrow(ValidationException::class)
+    expect(fn () => AttachRetinaStoredItemToReturn::make()->action($otherPalletReturn, $storedPalletStoredItem, ['quantity_ordered' => 1]))->toThrow(ValidationException::class)
         ->and(fn () => StoreRetinaStoredItemsToReturn::make()->action($otherPalletReturn, ['stored_items' => [$storedItem->id => ['quantity' => 1]]]))->toThrow(ValidationException::class);
 
-    AttachStoredItemToReturn::make()->action($otherPalletReturn, $storedPalletStoredItem, ['quantity_ordered' => 1]);
-    expect((float) PalletReturnItem::where('pallet_return_id', $otherPalletReturn->id)->sum('quantity_ordered'))->toBe(1.0);
+    SetRetinaStoredItemQuantityInReturn::make()->action($otherPalletReturn, $storedItem, ['quantity_ordered' => 1]);
+    expect((float) PalletReturnItem::where('pallet_return_id', $otherPalletReturn->id)->sum('quantity_ordered'))->toBe(1.0)
+        ->and(IndexStoredItemsInReturn::canAddLinesAfterSubmit($otherPalletReturn))->toBeTrue();
+
+    $this->post(route('grp.models.pallet-return.stored_item.store', [$otherPalletReturn->id, $storedPalletStoredItem->id]), ['quantity_ordered' => 2])->assertSessionHasNoErrors();
+    $audit = $otherPalletReturn->audits()->where('event', 'stored_item_quantity_changed')->latest('id')->firstOrFail();
+    expect((float) PalletReturnItem::where('pallet_return_id', $otherPalletReturn->id)->where('pallet_stored_item_id', $storedPalletStoredItem->id)->value('quantity_ordered'))->toBe(2.0)
+        ->and($audit->new_values['quantity'])->toEqual(2)
+        ->and($otherPalletReturn->fulfilmentCustomer->notifications()->get()->contains(fn ($notification) => $notification->data['title'] === 'Order '.$otherPalletReturn->reference.' changed'))->toBeTrue();
+
+    $otherPalletReturn->update(['state' => PalletReturnStateEnum::PICKING]);
+    expect(fn () => SetRetinaStoredItemQuantityInReturn::make()->action($otherPalletReturn->refresh(), $storedItem, ['quantity_ordered' => 1]))->toThrow(ValidationException::class)
+        ->and(collect(GetRetinaPalletReturnActions::run($otherPalletReturn))->pluck('route.name')->all())->not->toContain('retina.models.pallet-return.cancel');
 
     $otherPalletReturn->items()->delete();
     $otherPalletReturn->delete();

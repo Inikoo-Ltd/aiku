@@ -506,7 +506,7 @@ function getRequiredPalletStoredItems(item: any) {
 }
 
 function isCustomerAllocating(item: any) {
-    return Boolean(item.setQuantityRoute) && props.palletReturn.state === 'in_process'
+    return Boolean(item.setQuantityRoute) && ['in_process', 'submitted', 'confirmed'].includes(props.palletReturn.state)
 }
 
 function freeQuantity(item: any) {

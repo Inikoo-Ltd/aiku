@@ -52,7 +52,7 @@ class IndexStoredItemsInReturn extends OrgAction
             })
             ->where('stored_items.fulfilment_customer_id', $parent->fulfilment_customer_id);
 
-        if ($parent->state === PalletReturnStateEnum::IN_PROCESS) {
+        if ($parent->state === PalletReturnStateEnum::IN_PROCESS || self::canAddLinesAfterSubmit($parent)) {
             $queryBuilder->where('stored_items.total_quantity', '>', 0);
             $queryBuilder->where('stored_items.state', '!=', StoredItemStateEnum::DISCONTINUED->value);
         } else {
@@ -67,7 +67,7 @@ class IndexStoredItemsInReturn extends OrgAction
                     $parent->id
                 ),
             ])
-            ->defaultSort('stored_items.id')
+            ->defaultSort(...(self::canAddLinesAfterSubmit($parent) ? ['-total_quantity_ordered', 'stored_items.id'] : ['stored_items.id']))
             ->select([
                 'stored_items.id',
                 'stored_items.reference',
@@ -166,7 +166,20 @@ class IndexStoredItemsInReturn extends OrgAction
                 $table->column(key: 'picked', label: __('Picked'), canBeHidden: false);
             }
 
-            $table->defaultSort('reference');
+            if (self::canAddLinesAfterSubmit($palletReturn)) {
+                $table->defaultSort('-total_quantity_ordered');
+            } else {
+                $table->defaultSort('reference');
+            }
         };
+    }
+
+    /**
+     * HELP-5053: until picking starts, staff and the customer can still add an SKO, so the
+     * customer's whole stock is listed, with the SKOs already ordered first.
+     */
+    public static function canAddLinesAfterSubmit(PalletReturn $palletReturn): bool
+    {
+        return \in_array($palletReturn->state, [PalletReturnStateEnum::SUBMITTED, PalletReturnStateEnum::CONFIRMED], true);
     }
 }

@@ -50,8 +50,8 @@ class SetRetinaStoredItemQuantityInReturn extends RetinaAction
 
     public function afterValidator(Validator $validator): void
     {
-        if ($this->palletReturn->state !== PalletReturnStateEnum::IN_PROCESS) {
-            $validator->errors()->add('quantity_ordered', __('This order was already submitted and can no longer be changed here.'));
+        if (!\in_array($this->palletReturn->state, [PalletReturnStateEnum::IN_PROCESS, PalletReturnStateEnum::SUBMITTED, PalletReturnStateEnum::CONFIRMED], true)) {
+            $validator->errors()->add('quantity_ordered', __('This order is already being picked and can no longer be changed. Please contact us.'));
         }
 
         if ($this->storedItem->fulfilment_customer_id !== $this->palletReturn->fulfilment_customer_id) {

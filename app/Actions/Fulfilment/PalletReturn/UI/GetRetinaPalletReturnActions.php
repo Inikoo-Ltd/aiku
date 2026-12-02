@@ -21,8 +21,8 @@ class GetRetinaPalletReturnActions
     {
         $actions = match ($palletReturn->state) {
             PalletReturnStateEnum::IN_PROCESS => $this->getPalletReturnInProcessActions($palletReturn),
-            PalletReturnStateEnum::DISPATCHED, PalletReturnStateEnum::CANCEL => [],
-            default => $this->getPalletReturnDefaultActions($palletReturn)
+            PalletReturnStateEnum::SUBMITTED, PalletReturnStateEnum::CONFIRMED => $this->getPalletReturnDefaultActions($palletReturn),
+            default => []
         };
 
         return $this->addEarlyDelete($palletReturn, $actions);
