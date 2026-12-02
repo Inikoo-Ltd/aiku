@@ -16,6 +16,7 @@ const MAX_PAYLOAD_BYTES = 8192
 
 export interface CallChatMessage {
     id: number
+    identity: string
     name: string
     isMine: boolean
     isGuest: boolean
@@ -57,3 +58,21 @@ export const chatParts = (text: string): { text: string; href: string | null }[]
         const rest = part.slice(link.length)
         return [{ text: link, href: isUrl(link) ? link : null }, ...(rest ? [{ text: rest, href: null }] : [])]
     })
+
+const SENDER_COLOURS = ["#f87171", "#fb923c", "#facc15", "#4ade80", "#2dd4bf", "#38bdf8", "#a78bfa", "#f472b6"]
+
+/** Each sender keeps one colour for the whole call, so a glance tells who wrote what. */
+export const senderColour = (identity: string): string => {
+    let hash = 0
+    for (const character of identity) hash = (hash * 31 + character.charCodeAt(0)) | 0
+    return SENDER_COLOURS[Math.abs(hash) % SENDER_COLOURS.length]
+}
+
+const GROUP_WINDOW_MS = 5 * 60 * 1000
+
+/** A message continues the one before it when the same person sent both within a few minutes. */
+export const continuesPrevious = (messages: CallChatMessage[], index: number): boolean => {
+    const previous = messages[index - 1]
+    const message = messages[index]
+    return !!previous && !!message && previous.identity === message.identity && message.at.getTime() - previous.at.getTime() < GROUP_WINDOW_MS
+}

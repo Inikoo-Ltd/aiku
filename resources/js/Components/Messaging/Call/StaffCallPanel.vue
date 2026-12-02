@@ -432,6 +432,7 @@ watch(hasChat, (has) => {
 const addChatMessage = (participant: Participant, text: string) => {
     chatMessages.value = [...chatMessages.value, {
         id: ++lastChatId,
+        identity: participant.identity,
         name: participant.name || ctrans("Guest"),
         isMine: participant.isLocal,
         isGuest: participant.identity.startsWith("guest-"),
@@ -838,7 +839,13 @@ onBeforeUnmount(() => {
 
 const phoneOptionClass = "flex min-h-[44px] w-full items-center gap-2 border-b border-white/10 text-left"
 const markButtonClass = "flex h-7 w-7 items-center justify-center rounded bg-black/60 text-white transition duration-200 hover:bg-black/80 disabled:opacity-40"
-const controlClass = "flex h-10 w-10 shrink-0 max-md:h-12 max-md:w-12 items-center justify-center rounded-full bg-white/10 text-white transition duration-200 hover:bg-white/20 active:!bg-white/30 disabled:opacity-40"
+const controlClass = computed(() => [
+    "flex flex-none aspect-square appearance-none items-center justify-center rounded-full bg-white/10 p-0 text-white transition duration-200 hover:bg-white/20 active:!bg-white/30 disabled:opacity-40",
+    isPhone.value ? "h-12 w-12 min-w-12 max-[359px]:h-11 max-[359px]:w-11 max-[359px]:min-w-11" : "h-10 w-10 min-w-10",
+])
+const canStartRecording = computed(() => !isGuest.value && !!call.value.can_record && !recordingBy.value)
+const phoneControlCount = computed(() => 3 + Number(canFlipCamera.value) + Number(canShareScreen) + Number(canStartRecording.value))
+const isLeaveLabelShown = computed(() => !isPhone.value || phoneControlCount.value < 5)
 </script>
 
 <template>
@@ -910,7 +917,7 @@ const controlClass = "flex h-10 w-10 shrink-0 max-md:h-12 max-md:w-12 items-cent
                 </button>
                 <span v-if="linkState === 'failed'" class="text-red-300">{{ ctrans("Could not copy the link.") }}</span>
                 <button
-                    v-if="call.can_record && !recordingBy"
+                    v-if="call.can_record && !recordingBy && !isPhone"
                     type="button"
                     class="flex items-center gap-1.5 rounded px-1.5 py-1 text-gray-200 hover:bg-white/10"
                     v-tooltip="isPhone ? null : ctrans('Record the call for a transcript and a summary')"
@@ -1123,7 +1130,7 @@ const controlClass = "flex h-10 w-10 shrink-0 max-md:h-12 max-md:w-12 items-cent
                     </div>
                 </div>
                 <div v-else-if="isPaged" class="relative flex min-h-0 flex-col gap-2" :class="!isCornerPanel && 'flex-1'">
-                    <div ref="gridBox" class="relative flex min-h-0 items-center justify-center" :class="!isCornerPanel && 'flex-1'" @pointerdown="swipeStart" @pointerup="swipeEnd" @pointercancel="swipeStartX = null">
+                    <div ref="gridBox" class="relative flex min-h-0 touch-pan-y select-none items-center justify-center" :class="!isCornerPanel && 'flex-1'" @pointerdown="swipeStart" @pointerup="swipeEnd" @pointercancel="swipeStartX = null">
                         <div class="grid content-center justify-center gap-2" :style="{ gridTemplateColumns: `repeat(${page.columns}, ${page.tileWidth}px)` }">
                             <StaffCallTile v-for="tile in pageTiles" :key="tile.key" :tile="tile" :mirror="tile.isLocal && facing === 'user'" :tooltips="!isPhone" class="relative aspect-video" />
                         </div>
@@ -1167,7 +1174,7 @@ const controlClass = "flex h-10 w-10 shrink-0 max-md:h-12 max-md:w-12 items-cent
             </button>
         </div>
 
-        <div class="flex shrink-0 items-center justify-center gap-2 border-t border-white/10 px-3 py-2" :class="isPhone && 'pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-3'">
+        <div class="flex shrink-0 items-center justify-center gap-2 border-t border-white/10 px-3 py-2" :class="isPhone && 'pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-3 max-[359px]:gap-1.5 max-[359px]:px-2'">
             <button type="button" :class="controlClass" :disabled="connection !== 'connected'" :aria-pressed="local.microphone" :aria-label="ctrans('Microphone')" v-tooltip="isPhone ? null : (local.microphone ? ctrans('Mute') : ctrans('Unmute'))" @click="toggleMicrophone">
                 <FontAwesomeIcon :icon="local.microphone ? 'fal fa-microphone' : 'fal fa-microphone-slash'" fixed-width aria-hidden="true" />
             </button>
@@ -1180,12 +1187,20 @@ const controlClass = "flex h-10 w-10 shrink-0 max-md:h-12 max-md:w-12 items-cent
             <button v-if="canShareScreen" type="button" :class="[controlClass, local.screen && '!bg-[var(--app-accent)] !text-[var(--app-accent-text)]']" :disabled="connection !== 'connected'" :aria-pressed="local.screen" :aria-label="ctrans('Share screen')" v-tooltip="isPhone ? null : (local.screen ? ctrans('Stop sharing') : ctrans('Share screen'))" @click="toggleScreen">
                 <FontAwesomeIcon icon="fal fa-desktop" fixed-width aria-hidden="true" />
             </button>
+            <button v-if="isPhone && canStartRecording" type="button" :class="controlClass" :aria-label="ctrans('Record')" @click="openRecord($event)">
+                <span class="h-3.5 w-3.5 rounded-full bg-red-500" aria-hidden="true" />
+            </button>
             <button type="button" :class="controlClass" :disabled="connection !== 'connected'" v-tooltip="isPhone ? null : ctrans('Microphone, camera and speaker')" :aria-label="ctrans('Call settings')" @click="openSettings($event)">
                 <FontAwesomeIcon icon="fal fa-cog" fixed-width aria-hidden="true" />
             </button>
-            <button type="button" class="flex h-10 items-center gap-1.5 whitespace-nowrap max-md:h-12 rounded-full bg-red-600 px-4 text-sm font-medium text-white transition duration-200 hover:bg-red-700" @click="hangUp()">
+            <button
+                type="button"
+                :aria-label="isLeaveLabelShown ? undefined : (isDirect ? ctrans('Hang up') : ctrans('Leave'))"
+                class="flex flex-none appearance-none items-center justify-center gap-1.5 whitespace-nowrap rounded-full bg-red-600 text-sm font-medium text-white transition duration-200 hover:bg-red-700"
+                :class="isPhone ? 'h-12 min-w-14 px-4 max-[359px]:h-11' : 'h-10 px-4'"
+                @click="hangUp()">
                 <FontAwesomeIcon icon="fal fa-phone-slash" fixed-width aria-hidden="true" />
-                <span class="max-[379px]:sr-only">{{ isDirect ? ctrans("Hang up") : ctrans("Leave") }}</span>
+                <span v-if="isLeaveLabelShown" class="max-[379px]:sr-only">{{ isDirect ? ctrans("Hang up") : ctrans("Leave") }}</span>
             </button>
         </div>
 
