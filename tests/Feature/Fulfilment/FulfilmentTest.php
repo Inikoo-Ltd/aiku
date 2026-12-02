@@ -95,6 +95,7 @@ use App\Actions\Fulfilment\PalletReturnItem\PickPalletReturnItemInPalletReturnWi
 use App\Actions\Fulfilment\RecurringBill\ConsolidateRecurringBill;
 use App\Actions\Fulfilment\RecurringBill\HydrateRecurringBill;
 use App\Actions\Fulfilment\RecurringBill\StoreRecurringBill;
+use App\Actions\Fulfilment\RecurringBillTransaction\CalculateRecurringBillTransactionDiscountPercentage;
 use App\Actions\Fulfilment\RentalAgreement\StoreRentalAgreement;
 use App\Actions\Fulfilment\RentalAgreement\UpdateRentalAgreement;
 use App\Actions\Fulfilment\Space\StoreSpace;
@@ -182,6 +183,7 @@ use App\Models\Fulfilment\PalletReturnItem;
 use App\Models\Fulfilment\PalletStoredItem;
 use App\Models\Fulfilment\RecurringBill;
 use App\Models\Fulfilment\RentalAgreement;
+use App\Models\Fulfilment\RentalAgreementClause;
 use App\Models\Fulfilment\RentalAgreementStats;
 use App\Models\Fulfilment\Space;
 use App\Models\Fulfilment\StoredItem;
@@ -846,6 +848,28 @@ test('update rental agreement cause', function (RentalAgreement $rentalAgreement
 
     return $rentalAgreement;
 })->depends('create rental agreement for 4th customer');
+
+test('customer keeps one rental agreement and the newest clause wins', function (RentalAgreement $rentalAgreement) {
+    $fulfilmentCustomer = $rentalAgreement->fulfilmentCustomer;
+    $assetId            = $fulfilmentCustomer->fulfilment->rentals->first()->asset_id;
+
+    $again = StoreRentalAgreement::make()->action($fulfilmentCustomer, [
+        'state'         => RentalAgreementStateEnum::ACTIVE,
+        'billing_cycle' => RentalAgreementBillingCycleEnum::MONTHLY,
+        'pallets_limit' => null,
+    ]);
+
+    $olderClause = $rentalAgreement->clauses()->where('asset_id', $assetId)->first()->replicate();
+    $olderClause->percentage_off = 5;
+    $olderClause->id             = RentalAgreementClause::withTrashed()->min('id') - 1;
+    $olderClause->save();
+
+    expect($again->id)->toBe($rentalAgreement->id)
+        ->and(RentalAgreement::where('fulfilment_customer_id', $fulfilmentCustomer->id)->count())->toBe(1)
+        ->and((float) $fulfilmentCustomer->rentalAgreementClauses()->where('asset_id', $assetId)->first()->percentage_off)->toEqualWithDelta(30, .001);
+
+    $olderClause->forceDelete();
+})->depends('update rental agreement cause');
 
 test('create second rental agreement for 5th customer', function (FulfilmentCustomer $fulfilmentCustomer) {
     $rentalAgreement = StoreRentalAgreement::make()->action(
@@ -3942,11 +3966,11 @@ test('update third rental agreement cause', function ($fulfilmentCustomer) {
                 'rentals' => [
                     [
                         'asset_id'       => $recurringBillTransaction->asset_id,
-                        'percentage_off' => 30,
+                        'percentage_off' => 50,
                     ],
                     [
                         'asset_id'       => $fulfilmentCustomer->fulfilment->rentals->last()->asset_id,
-                        'percentage_off' => 50,
+                        'percentage_off' => 30,
                     ],
                 ]
             ]
@@ -3959,8 +3983,8 @@ test('update third rental agreement cause', function ($fulfilmentCustomer) {
 
     expect($rentalAgreement->stats->number_rental_agreement_clauses)->toBe(2)
         ->and($rentalAgreement->stats->number_rental_agreement_clauses_type_rental)->toBe(2)
-        ->and($rentalAgreement->clauses->first()->percentage_off)->toEqualWithDelta(30, .001)
-        ->and($rentalAgreement->clauses->last()->percentage_off)->toEqualWithDelta(50, .001)
+        ->and($rentalAgreement->clauses->first()->percentage_off)->toEqualWithDelta(50, .001)
+        ->and($rentalAgreement->clauses->last()->percentage_off)->toEqualWithDelta(30, .001)
         ->and($rentalAgreement->stats->number_rental_agreement_snapshots)->toBe(2)
         ->and($recurringBillTransaction->clause)->not->toBeNull();
 
@@ -4096,6 +4120,21 @@ test('pay invoice (exceed)', function ($invoice) {
 
     return $fulfilmentCustomer;
 })->depends('consolidate 3rd recurring bill');
+
+test('recurring bill keeps the agreed discount to the hundredth of a percent', function ($fulfilmentCustomer) {
+    $transaction = $fulfilmentCustomer->currentRecurringBill->transactions()->whereNotNull('rental_agreement_clause_id')->first();
+    $clause      = RentalAgreementClause::find($transaction->rental_agreement_clause_id);
+    $agreed      = $clause->percentage_off;
+
+    $clause->update(['percentage_off' => 45.45]);
+    $transaction = CalculateRecurringBillTransactionDiscountPercentage::make()->action($transaction);
+    $transaction->refresh();
+
+    expect((float) $transaction->discount_percentage)->toEqualWithDelta(0.4545, .000001);
+
+    $clause->update(['percentage_off' => $agreed]);
+    CalculateRecurringBillTransactionDiscountPercentage::make()->action($transaction);
+})->depends('pay invoice (exceed)');
 
 test('create seventh pallet delivery (pallet with stored items import test)', function ($fulfilmentCustomer) {
     SendPalletDeliveryNotification::shouldRun()

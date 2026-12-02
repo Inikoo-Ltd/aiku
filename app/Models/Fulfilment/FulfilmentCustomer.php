@@ -244,7 +244,7 @@ class FulfilmentCustomer extends Model implements HasMedia
 
     public function rentalAgreementClauses(): HasMany
     {
-        return $this->hasMany(RentalAgreementClause::class);
+        return $this->hasMany(RentalAgreementClause::class)->orderByDesc('id');
     }
 
     public function currentRecurringBill(): BelongsTo
