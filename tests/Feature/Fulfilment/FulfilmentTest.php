@@ -207,6 +207,7 @@ use App\Models\SysAdmin\Role;
 use App\Models\SysAdmin\User;
 use App\Models\Web\Website;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
@@ -3239,6 +3240,24 @@ test('a portal upload of orders is checked line by line and only orders without 
         ->and((float) $palletReturn->items()->sum('quantity_ordered'))->toBe(3.0)
         ->and($fulfilmentCustomer->palletReturns()->count())->toBe($before + 1)
         ->and(UploadRetinaFulfilmentOrders::make()->action($fulfilmentCustomer, $file(), true)['orders'][0]['problems'])->toContain('Already in your orders');
+})->depends('set pallet delivery as booked in');
+
+test('staff switch orders by email on and off for a fulfilment customer from its edit page', function (PalletDelivery $palletDelivery) {
+    $fulfilmentCustomer = $palletDelivery->fulfilmentCustomer;
+    $fulfilmentCustomer->update(['data' => array_merge($fulfilmentCustomer->data ?? [], ['pick_notice' => ['senders' => ['old@notices.test'], 'aliases' => ['A-2' => 'A']]])]);
+
+    UpdateFulfilmentCustomer::make()->action($fulfilmentCustomer, ['order_email_senders' => 'Orders@Brand.test, second@brand.test', 'pick_notice_senders' => 'notices@brand.test']);
+    $fulfilmentCustomer->refresh();
+
+    expect(Arr::get($fulfilmentCustomer->data, 'order_email.senders'))->toBe(['orders@brand.test', 'second@brand.test'])
+        ->and(Arr::get($fulfilmentCustomer->data, 'pick_notice.senders'))->toBe(['notices@brand.test'])
+        ->and(Arr::get($fulfilmentCustomer->data, 'pick_notice.aliases'))->toBe(['A-2' => 'A'])
+        ->and(ImportPalletReturnFromOrderEmail::fulfilmentCustomerForSender($fulfilmentCustomer->fulfilment->shop, 'second@brand.test')->id)->toBe($fulfilmentCustomer->id)
+        ->and(fn () => UpdateFulfilmentCustomer::make()->action($fulfilmentCustomer, ['order_email_senders' => 'not an email']))->toThrow(ValidationException::class);
+
+    UpdateFulfilmentCustomer::make()->action($fulfilmentCustomer->refresh(), ['order_email_senders' => '']);
+    expect(ImportPalletReturnFromOrderEmail::fulfilmentCustomerForSender($fulfilmentCustomer->fulfilment->shop, 'second@brand.test'))->toBeNull()
+        ->and(Arr::get($fulfilmentCustomer->refresh()->data, 'pick_notice.senders'))->toBe(['notices@brand.test']);
 })->depends('set pallet delivery as booked in');
 
 test('a pick notice is read whatever the form of its order numbers, and one without orders is not mail for a person', function () {
