@@ -8,6 +8,7 @@
 
 namespace App\Actions\Web\Website\Analytics;
 
+use App\Actions\Web\WebsiteVisitor\IsBot;
 use App\Models\Web\Website;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
@@ -17,8 +18,10 @@ use Lorisleiva\Actions\Concerns\AsAction;
 /**
  * Counts what our own cookie banner does, per website and day, for the accept / reject / ignore
  * rates marketing reports every month (INI-572). Only counters are kept, nothing about the visitor,
- * so it needs no consent itself. "shown" is sent once per browser session while the visitor has no
- * choice saved; "choice" only for their first choice, not for later changes from Cookie settings.
+ * so it needs no consent itself. "shown" is sent once per browser a month while the visitor has no
+ * choice saved, so the rates are per visitor like CookieScript's (INI-627); "choice" only for their
+ * first choice, not for later changes from Cookie settings. Bots never choose, so counting them
+ * would only inflate the ignore rate: requests without a user agent or from a known bot are dropped.
  */
 class RecordCookieConsentStat
 {
@@ -74,6 +77,12 @@ class RecordCookieConsentStat
 
     public function asController(ActionRequest $request): void
     {
+        $userAgent = (string) $request->userAgent();
+        // IsBot does not flag headless browsers, which scrapers drive with a real browser's user agent.
+        if ($userAgent === '' || str_contains($userAgent, 'HeadlessChrome') || IsBot::run($userAgent)) {
+            return;
+        }
+
         $this->handle($request->website, $request->validated());
     }
 }

@@ -115,10 +115,12 @@ const readConsentCookie = (): string | null => {
     return value === null ? null : decodeURIComponent(value)
 }
 
-/* Counts for the accept / reject / ignore rates in grp (INI-572): "shown" once per browser session
+/* Counts for the accept / reject / ignore rates in grp (INI-572): "shown" once per browser a month
    while the visitor has no choice, "choice" for their first choice only. Counters only, nothing that
-   identifies the visitor, so this is sent before any consent; failures are ignored. */
-const SHOWN_SESSION_KEY = "iris_cookie_banner_shown"
+   identifies the visitor, so this is sent before any consent; failures are ignored. The month kept
+   in localStorage makes the rates per visitor, as CookieScript counts them, instead of per tab
+   (INI-627), and still counts a returning visitor once in each monthly report. */
+const SHOWN_STORAGE_KEY = "iris_cookie_banner_shown"
 
 export const recordConsentStat = (body: { event: "shown" } | ({ event: "choice" } & ConsentChoice)) => {
     const token = decodeURIComponent(document.cookie.match(/XSRF-TOKEN=([^;]+)/)?.[1] ?? "")
@@ -131,12 +133,18 @@ export const recordConsentStat = (body: { event: "shown" } | ({ event: "choice" 
     }).catch(() => {})
 }
 
-const recordShownOncePerSession = () => {
+const recordShownOncePerMonth = () => {
+    // Automated browsers never choose, so they would only add to the ignore rate.
+    if (navigator.webdriver) {
+        return
+    }
+
+    const month = new Date().toISOString().slice(0, 7)
     try {
-        if (sessionStorage.getItem(SHOWN_SESSION_KEY)) {
+        if (localStorage.getItem(SHOWN_STORAGE_KEY) === month) {
             return
         }
-        sessionStorage.setItem(SHOWN_SESSION_KEY, "1")
+        localStorage.setItem(SHOWN_STORAGE_KEY, month)
     } catch {
         return
     }
@@ -156,7 +164,7 @@ export const useCookieConsent = () => {
             if (legacy) {
                 store(legacy)
             } else {
-                recordShownOncePerSession()
+                recordShownOncePerMonth()
             }
         }
     }

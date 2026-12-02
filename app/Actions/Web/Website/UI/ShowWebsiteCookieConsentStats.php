@@ -45,8 +45,8 @@ class ShowWebsiteCookieConsentStats extends OrgAction
         $counts  = array_map('intval', (array) $totals);
         $choices = $counts['accepted_all'] + $counts['rejected_all'] + $counts['partial'];
 
-        // A choice can land on a day, or in a session, whose "shown" was not counted (e.g. just after
-        // midnight, or sessionStorage blocked), so the base is never below the choices made.
+        // A choice can land on a day whose "shown" was not counted (e.g. the banner was seen earlier in
+        // the month, or localStorage is blocked), so the base is never below the choices made.
         $shown   = max($counts['shown'], $choices);
         $ignored = $shown - $choices;
         $rate    = fn (int $count) => $shown ? round($count * 100 / $shown, 2) : null;

@@ -132,7 +132,7 @@ const categories = computed(() => [
         </div>
 
         <p class="text-xs text-gray-500">
-            {{ ctrans("Rates are out of the times the banner was shown, once per browser session, to visitors with no saved choice. Only the first choice is counted; later changes from Cookie settings are not.") }}
+            {{ ctrans("Rates are out of the visitors who saw the banner with no saved choice, each browser counted once a month; known bots are left out. Only the first choice is counted; later changes from Cookie settings are not.") }}
             <template v-if="stats.first_date">{{ ctrans("Recorded since :date.", { date: shortDate(stats.first_date) }) }}</template>
         </p>
     </div>
