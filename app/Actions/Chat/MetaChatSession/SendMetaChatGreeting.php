@@ -8,6 +8,7 @@
 
 namespace App\Actions\Chat\MetaChatSession;
 
+use App\Actions\Chat\ChatSession\SetChatSessionMetadata;
 use App\Actions\Chat\Whatsapp\Concerns\WithWhatsappCredentials;
 use App\Enums\CRM\Livechat\ChatMessageTypeEnum;
 use App\Enums\CRM\Livechat\ChatSenderTypeEnum;
@@ -54,9 +55,7 @@ class SendMetaChatGreeting
             return false;
         }
 
-        $metaChatSession->update([
-            'metadata' => array_merge($metaChatSession->metadata ?? [], [$onceKey => now()->toISOString()]),
-        ]);
+        SetChatSessionMetadata::run($metaChatSession, [$onceKey => now()->toISOString()]);
 
         $response = Http::withToken($accessToken)->post($this->whatsappEndpoint($phoneNumberId.'/messages'), [
             'messaging_product' => 'whatsapp',

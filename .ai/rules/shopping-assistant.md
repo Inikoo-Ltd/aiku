@@ -112,3 +112,6 @@ INI-622 (1 Dec 2026, MER-13): the customer answered "Open Channels in the menu" 
 
 ## Tracking falls back to the carrier's page; the premium retry stays
 INI-640 (3 Dec 2026): only about 30% of shipments have per-parcel tracking_urls (API carriers), so trackingOf falls back to shippers.tracking_url as the dispatch email does; before, Merlin promised "the link below" with no link (conv 2831). The Fable retry when not sure was reviewed: after INI-574 it rescues about 1 in 4 (44 of 163, 27 Nov-3 Dec) for about $1.30 per rescue against a ~39 h email hand-over, so it was kept as it is.
+
+## A reworded not-sure question gets no premium retry and a different offer line
+INI-640 (3 Dec 2026): when Merlin's last answer was already a not_sure offer, the next not-sure answer is not retried on the premium model (all 10 such retries in a week failed again) and, where a person is offered, says "I still cannot answer that for sure, but our team can. Would you like to ask them?" instead of the same sentence word for word (lastOfferWasNotSure, offerSentence $repeated). The line exists in the 17 storefront languages.
