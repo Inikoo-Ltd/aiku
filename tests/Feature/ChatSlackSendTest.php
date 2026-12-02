@@ -1075,6 +1075,33 @@ describe('Verba through MCP, INI-596', function () {
         expect(App\Models\SysAdmin\McpRequest::where('user_id', $this->writer->id)->latest('id')->first()->arguments)->toBe(['conversation' => $this->verbaDm->ulid]);
     });
 
+    test('only the aiku account writes as Aiku, after confirm, into the one chat with Aiku that its notices also use, never a chat of its own', function () {
+        $aiku      = User::where('group_id', $this->group->id)->where('username', 'aiku')->first()
+            ?? User::factory()->create(['group_id' => $this->group->id, 'language_id' => $this->user->language_id, 'username' => 'aiku', 'is_bot' => true]);
+        $assistant = App\Actions\Tasks\GetAikuAssistant::run($this->group->id);
+        $notice    = App\Actions\Chat\Staff\SendStaffBotMessage::run($this->reader, 'An earlier notice', '');
+        $send      = ['aiku_to' => $this->reader->username, 'text' => 'Hello <b>from</b> Aiku'];
+
+        ($this->tool)(VerbaSendTool::class, $send)->assertHasErrors(['Only the aiku account']);
+        ($this->tool)(VerbaSendTool::class, [...$send, 'aiku_to' => $assistant->username], $aiku)->assertHasErrors(['No active colleague']);
+        ($this->tool)(VerbaSendTool::class, [...$send, 'aiku_to' => 'nobody-'.$this->s], $aiku)->assertHasErrors(['No active colleague']);
+        ($this->tool)(VerbaSendTool::class, $send, $aiku)->assertOk()->assertSee(['Nothing was sent', 'Verba, as Aiku', '"text":"Hello from Aiku"']);
+        expect($notice->conversation->messages()->count())->toBe(1);
+
+        actingAs($aiku);
+        $token = json_decode((string) app(VerbaSendTool::class)->handle(new Laravel\Mcp\Request($send))->content(), true)['confirm_token'];
+        ($this->tool)(VerbaSendTool::class, [...$send, 'aiku_to' => $this->bob->username, 'confirm' => true, 'confirm_token' => $token, 'request_text' => 'yes'], $aiku)->assertHasErrors(['for another message']);
+        $token = json_decode((string) app(VerbaSendTool::class)->handle(new Laravel\Mcp\Request($send))->content(), true)['confirm_token'];
+        ($this->tool)(VerbaSendTool::class, [...$send, 'confirm' => true, 'confirm_token' => $token, 'request_text' => 'tell reader hello as aiku'], $aiku)->assertOk();
+        ($this->tool)(VerbaSendTool::class, [...$send, 'confirm' => true, 'confirm_token' => $token, 'request_text' => 'tell reader hello as aiku'], $aiku)->assertHasErrors(['used']);
+
+        $sent = $notice->conversation->messages()->latest('id')->first();
+        expect($notice->conversation->messages()->count())->toBe(2)
+            ->and($sent->only(['user_id', 'body']))->toBe(['user_id' => $assistant->id, 'body' => 'Hello from Aiku'])
+            ->and($notice->conversation->isBotDirect())->toBeTrue()
+            ->and(StaffConversation::whereHas('participants', fn ($query) => $query->whereKey($aiku->id))->whereHas('participants', fn ($query) => $query->whereKey($this->reader->id))->exists())->toBeFalse();
+    });
+
     test('searches public V·Desks only, reads a period, gives reactions, files and unread, all bounded, INI-457', function () {
         $word  = 'zebra'.strtolower($this->s);
         $start = now()->subDays(3)->startOfMinute();

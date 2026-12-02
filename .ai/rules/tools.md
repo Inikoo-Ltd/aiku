@@ -1,6 +1,7 @@
 ---
 paths:
   - 'app/Mcp/Tools/CustomerService*'
+  - 'app/Mcp/Tools/Verba*'
 ---
 
 # Tools
@@ -13,3 +14,6 @@ INI-400 (19 Nov 2026): CustomerServiceChatTool::order() returns dispatch_outlook
 
 ## CS drafts copy the shop's own staff answers and never leave [[gaps]]
 Raul, 20 Nov 2026 (INI-402). CustomerServiceChatTool returns how_staff_answered: FindChatReplyExamples, the shop's own past staff replies (chat_reply_examples, refreshed nightly by chat:hydrate-reply-examples) nearest in meaning to the customer's latest message, same shop only and from the last 18 months, because shops of one organisation write in different languages and keep different habits. The draft gives the house answer in staff's words and length; the one exception written into how_to_answer is stock questions (stock and pack size, "not reserved until you order", never only "check the product page"). Drafts always write the full reply: where staff decide, the shop's usual decision, marked usual_decision in questions so the draft box says "our usual decision, check"; where a detail is missing, a question to the customer. A gap made "sent as is" impossible and cut B2B adoption from 72% to 57%. The composer still refuses a stray [[ ]] as a safety net. Collected chat pairs must be answered within HydrateChatReplyExamples::ANSWERED_WITHIN_DAYS, or win-back and voucher mails become "answers".
+
+## Writing as Aiku: aiku account only, one chat with Aiku per person
+Raul, 2 Dec 2026. Staff get messages from the system as Aiku, never as Raul or a programmer account. verba-send-tool's aiku_to (aiku account only, SENDS_AS_AIKU) writes through SendStaffBotMessage into the person's DM with aiku-assistant, the same chat every automatic notice uses, so nobody gets a second Aiku chat; bot accounts (aiku, wayan) never open DMs in their own name. Same preview, confirm_token and rate limit as any send. A reply there is an @Aiku question (StoreVerbaQuestion, isBotDirect) answered by the person's own assistant or the API; it is never relayed to whoever asked Aiku to write (INI-427).
