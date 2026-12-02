@@ -89,6 +89,7 @@ use App\Actions\Dropshipping\Portfolio\StorePortfolio;
 use App\Actions\Dropshipping\Shopify\Fulfilment\Callback\SplitShopifyFulfillmentRequest;
 use App\Actions\Dropshipping\Shopify\Order\StoreFulfilmentOrderFromShopify;
 use App\Actions\Dropshipping\ShopifyUser\StoreShopifyUser;
+use App\Actions\Fulfilment\PalletReturn\ImportPalletReturnFromOrderEmail;
 use App\Actions\Fulfilment\PalletReturn\ImportPalletReturnsFromPickNotice;
 use App\Actions\Fulfilment\PalletReturn\UpdatePalletReturn;
 use App\Actions\Fulfilment\PalletReturnItem\PickPalletReturnItemInPalletReturnWithStoredItem;
@@ -3124,6 +3125,78 @@ test('a pick notice email becomes one stored item collection return per order', 
     $imported = ImportPalletReturnsFromPickNotice::run($fulfilmentCustomer, $twice, 'gmail-pick-3');
     expect($imported)->toHaveCount(1)
         ->and((float) PalletReturnItem::where('pallet_return_id', $imported[0]->id)->sum('quantity_ordered'))->toBe(3.0);
+})->depends('set pallet delivery as booked in');
+
+test('an order email with a PO, a send line and an items table becomes a collection return, and anything unclear stays in the inbox', function (PalletDelivery $palletDelivery) {
+    SendPalletReturnNotification::shouldRun()->andReturn();
+
+    $fulfilmentCustomer = $palletDelivery->fulfilmentCustomer;
+    $fulfilmentCustomer->update(['data' => array_merge($fulfilmentCustomer->data ?? [], ['order_email' => ['senders' => ['orders@pet-brand.test']]])]);
+
+    $pallet = StorePallet::make()->action($fulfilmentCustomer, array_merge(['warehouse_id' => $this->warehouse->id], Pallet::factory()->definition()));
+    $pallet->update(['state' => PalletStateEnum::STORING, 'status' => PalletStatusEnum::STORING]);
+    $stock = [];
+    foreach (['HELP5051-SPRAY', 'HELP5051-BALM', 'HELP5051-EAN'] as $reference) {
+        $stock[StoreStoredItem::make()->action($fulfilmentCustomer, ['reference' => $reference])->id] = ['quantity' => 10];
+    }
+    SyncStoredItemToPallet::make()->action($pallet, ['stored_item_ids' => $stock]);
+
+    $row  = fn (string $code, int $quantity) => "<tr><td><p><span>$code</span></p></td><td>000099-awf-12</td><td>PB-12 Detangle Spray</td><td>HELP5051-EAN</td><td><p><span>$quantity</span></p></td><td>3305900000</td></tr>";
+    $mail = fn (string $sentence, array $rows, int $total) => '<div><p><span>Hi Nick,</span></p><p><span>'.$sentence.'</span></p><p><span>Ada Testperson,</span></p><p><span>1 Test Street,</span></p><p><span>TE1 1ST</span></p>'
+        .'<table><tr><td rowspan="2"><b>`</b></td><td rowspan="2">AWF Code</td><td rowspan="2">Customer Ref Code &amp; Product Name</td><td>EAN / BAR CODES</td><td rowspan="2"><b>PCS ORDERED</b></td><td rowspan="2">Commodity Code</td></tr><tr><td>Product EAN / Barcode</td></tr>'
+        .implode('', $rows)."<tr><td colspan=\"4\"><b>TOTAL PCS</b></td><td>$total</td><td></td></tr></table><p>Thanks very much</p></div>";
+
+    $html  = $mail('Please can you send 3 items to Ada Testperson as per the attached order:', [$row('HELP5051-SPRAY', 2), $row('HELP5051-BALM', 1)], 3);
+    $codes = array_keys(ImportPalletReturnsFromPickNotice::make()->storedItemsByCode($fulfilmentCustomer));
+
+    expect(ImportPalletReturnFromOrderEmail::parse('Brand 447 Shopify, PO 5051, please pick / dispatch', $html, $codes))->toMatchArray([
+        'order'              => '5051',
+        'customer_reference' => '5051 testperson',
+        'items'              => [['code' => 'HELP5051-SPRAY', 'quantity' => 2.0], ['code' => 'HELP5051-BALM', 'quantity' => 1.0]],
+    ])
+        ->and(ImportPalletReturnFromOrderEmail::parse('Shopify PO 5052 - please pick', $mail('Please send 1 x shampoo', [$row('HELP5051-BALM', 1)], 1).'<p>to Bo Example – PO attached</p>', $codes))->toBeNull()
+        ->and(ImportPalletReturnFromOrderEmail::parse('Shopify PO 5052 - please pick', $mail('Please send 1 x shampoo to Bo Example – PO attached', [$row('HELP5051-BALM', 1)], 1), $codes)['customer_reference'])->toBe('5052 example')
+        ->and(ImportPalletReturnFromOrderEmail::parse('RE: Brand Shopify, PO 5051, please pick', $html, $codes))->toBeNull()
+        ->and(ImportPalletReturnFromOrderEmail::parse('Brand retailer order, please pick', $html, $codes))->toBeNull()
+        ->and(ImportPalletReturnFromOrderEmail::parse('Brand Shopify, PO 5051', $mail('Please can you send 3 items to Ada Testperson as per the attached order:', [$row('HELP5051-SPRAY', 2), $row('UNKNOWN-1', 1)], 3), $codes))->toBeNull()
+        ->and(ImportPalletReturnFromOrderEmail::parse('Brand Shopify, PO 5051', $mail('Please can you send 4 items to Ada Testperson as per the attached order:', [$row('HELP5051-SPRAY', 2), $row('HELP5051-BALM', 1)], 3), $codes))->toBeNull()
+        ->and(ImportPalletReturnFromOrderEmail::fulfilmentCustomerForSender($fulfilmentCustomer->fulfilment->shop, 'Orders@Pet-Brand.test')->id)->toBe($fulfilmentCustomer->id);
+
+    $shop     = $fulfilmentCustomer->fulfilment->shop;
+    $settings = $shop->settings ?? [];
+    $settings['gmail'] = ['email' => 'info@fulfilment.test', 'refresh_token' => Crypt::encryptString('rt'), 'history_id' => '1'];
+    $shop->update(['settings' => $settings]);
+
+    Http::fake([
+        'oauth2.googleapis.com/token'                          => Http::response(['access_token' => 'at']),
+        'gmail.googleapis.com/gmail/v1/users/me/messages/oe1*' => Http::response([
+            'id'       => 'oe1',
+            'threadId' => 'toe1',
+            'labelIds' => ['INBOX'],
+            'payload'  => [
+                'mimeType' => 'text/html',
+                'headers'  => [
+                    ['name' => 'From', 'value' => 'Andy <orders@pet-brand.test>'],
+                    ['name' => 'Subject', 'value' => 'Brand 447 Shopify, PO 5051, please pick / dispatch'],
+                ],
+                'body'     => ['data' => rtrim(strtr(base64_encode($html), '+/', '-_'), '=')],
+            ],
+        ]),
+        'gmail.googleapis.com/gmail/v1/users/me/labels'        => Http::response(['labels' => [['id' => 'LOE', 'name' => 'aiku/email-orders']]]),
+        'gmail.googleapis.com/*'                               => Http::response([]),
+    ]);
+
+    expect(ProcessInboundEmail::run($shop, 'oe1'))->toBeNull()
+        ->and(ChatMessage::where('metadata->gmail_message_id', 'oe1')->exists())->toBeFalse();
+    Http::assertSent(fn ($request) => str_contains($request->url(), 'messages/oe1/modify') && in_array('LOE', $request['addLabelIds'] ?? [], true));
+
+    $palletReturn = $fulfilmentCustomer->palletReturns()->where('data->order_email->gmail_message_id', 'oe1')->sole();
+    expect($palletReturn->customer_reference)->toBe('5051 testperson')
+        ->and($palletReturn->state)->toBe(PalletReturnStateEnum::CONFIRMED)
+        ->and($palletReturn->is_collection)->toBeTrue()
+        ->and($palletReturn->customer_notes)->toContain('1 Test Street')
+        ->and((float) $palletReturn->items()->sum('quantity_ordered'))->toBe(3.0)
+        ->and(ImportPalletReturnFromOrderEmail::run($fulfilmentCustomer, 'Brand 447 Shopify, PO 5051, please pick / dispatch', $html, 'oe2'))->toBe([]);
 })->depends('set pallet delivery as booked in');
 
 test('a pick notice is read whatever the form of its order numbers, and one without orders is not mail for a person', function () {

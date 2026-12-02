@@ -63,6 +63,18 @@ class ImportPalletReturnsFromPickNotice
             return null;
         }
 
+        return $this->importOrders($fulfilmentCustomer, $orders, $gmailMessageId, 'pick_notice');
+    }
+
+    /**
+     * Shared with the other order emails a customer's system sends (ImportPalletReturnFromOrderEmail):
+     * an order already entered, by hand or by an earlier email, is never created again.
+     *
+     * @param array<int, array{order: string, customer_reference: string, items: array<int, array{code: string, quantity: float}>, customer_notes?: string}> $orders
+     * @return array<int, PalletReturn>
+     */
+    public function importOrders(FulfilmentCustomer $fulfilmentCustomer, array $orders, ?string $gmailMessageId, string $source): array
+    {
         $storedItems = $this->storedItemsByCode($fulfilmentCustomer);
         $created     = [];
 
@@ -76,7 +88,7 @@ class ImportPalletReturnsFromPickNotice
                 continue;
             }
 
-            $created[] = DB::transaction(fn () => $this->storeReturn($fulfilmentCustomer, $order, $storedItems, $gmailMessageId));
+            $created[] = DB::transaction(fn () => $this->storeReturn($fulfilmentCustomer, $order, $storedItems, $gmailMessageId, $source));
         }
 
         return $created;
@@ -86,14 +98,17 @@ class ImportPalletReturnsFromPickNotice
      * @param array{order: string, customer_reference: string, items: array<int, array{code: string, quantity: float}>} $order
      * @param array<string, StoredItem> $storedItems
      */
-    private function storeReturn(FulfilmentCustomer $fulfilmentCustomer, array $order, array $storedItems, ?string $gmailMessageId): PalletReturn
+    private function storeReturn(FulfilmentCustomer $fulfilmentCustomer, array $order, array $storedItems, ?string $gmailMessageId, string $source): PalletReturn
     {
         $palletReturn = StorePalletReturn::make()->actionWithStoredItems($fulfilmentCustomer, [
             'is_collection' => true,
-            'data'          => ['pick_notice' => ['order' => $order['order'], 'gmail_message_id' => $gmailMessageId]],
+            'data'          => [$source => ['order' => $order['order'], 'gmail_message_id' => $gmailMessageId]],
         ]);
 
-        $palletReturn = UpdatePalletReturn::make()->action($palletReturn, ['customer_reference' => $order['customer_reference']]);
+        $palletReturn = UpdatePalletReturn::make()->action($palletReturn, array_filter([
+            'customer_reference' => $order['customer_reference'],
+            'customer_notes'     => $order['customer_notes'] ?? null,
+        ]));
 
         $problems   = [];
         $quantities = [];
@@ -123,14 +138,14 @@ class ImportPalletReturnsFromPickNotice
         }
 
         return UpdatePalletReturn::make()->action($palletReturn->refresh(), [
-            'internal_notes' => 'Pick notice: '.implode('; ', $problems),
+            'internal_notes' => ($source === 'pick_notice' ? 'Pick notice: ' : 'Order email: ').implode('; ', $problems),
         ]);
     }
 
     /**
      * @return array<string, StoredItem>
      */
-    private function storedItemsByCode(FulfilmentCustomer $fulfilmentCustomer): array
+    public function storedItemsByCode(FulfilmentCustomer $fulfilmentCustomer): array
     {
         $storedItems = [];
         foreach ($fulfilmentCustomer->storedItems()->get() as $storedItem) {
@@ -224,7 +239,7 @@ class ImportPalletReturnsFromPickNotice
     /**
      * @return array<int, string>
      */
-    private static function lines(string $html): array
+    public static function lines(string $html): array
     {
         $html = preg_replace('/<(style|script|head)\b.*?<\/\1>/is', '', $html);
         $html = preg_replace('/<(br|\/(td|th|tr|p|div|h[1-6]|li|table|span))\b[^>]*>/i', "\n", $html);
