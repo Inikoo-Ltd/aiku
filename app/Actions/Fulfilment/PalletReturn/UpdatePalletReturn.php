@@ -9,6 +9,7 @@
 namespace App\Actions\Fulfilment\PalletReturn;
 
 use App\Actions\Helpers\Address\UpdateAddress;
+use App\Actions\Inventory\PalletMovement\StorePalletsDispatched;
 use App\Actions\OrgAction;
 use App\Actions\Traits\WithActionUpdate;
 use App\Actions\Traits\WithModelAddressActions;
@@ -111,7 +112,7 @@ class UpdatePalletReturn extends OrgAction
             'public_notes'   => ['sometimes', 'nullable', 'string', 'max:4000'],
             'internal_notes' => ['sometimes', 'nullable', 'string', 'max:4000'],
             'collection_notes' => ['sometimes', 'nullable', 'string', 'max:4000'],
-            'parcels' => ['sometimes', 'array'],
+            'parcels' => ['sometimes', 'array', StorePalletsDispatched::parcelRule($this->organisation)],
             'picker_user_id' => ['sometimes', 'nullable', Rule::exists('users', 'id')],
             'packer_user_id' => ['sometimes', 'nullable', Rule::exists('users', 'id')],
             'customer_courier' => ['sometimes', 'nullable', Rule::enum(PalletReturnCourierEnum::class)],

@@ -194,7 +194,7 @@ class GetPalletDeliveryActions
                 'icon'    => 'fal fa-check',
                 'tooltip' => __('Mark as received'),
                 'label'   => __('Receive'),
-                'key'     => 'action',
+                'key'     => 'receive-pallet-delivery',
                 'route'   => [
                     'method'     => 'post',
                     'name'       => 'grp.models.pallet-delivery.received',

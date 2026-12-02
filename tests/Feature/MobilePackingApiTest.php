@@ -196,7 +196,7 @@ test('mobile delivery note page sends the packing, shipping and document fields'
 
     $response = getGoodsOut('grp.api.mobile.delivery_notes.show', $packed->id)->assertOk()
         ->assertJsonPath('data.settings.allow_scan_to_pack', true)
-        ->assertJsonPath('data.parcels', [['weight_kg' => 1, 'dimensions_cm' => [30, 20, 10], 'boxes' => null]])
+        ->assertJsonPath('data.parcels', [['weight_kg' => 1, 'dimensions_cm' => [30, 20, 10], 'boxes' => null, 'pallet_org_stock_id' => null]])
         ->assertJsonPath('data.parcels_editable', true)
         ->assertJsonPath('data.consumables', [])
         ->assertJsonPath('data.packaging', null)
@@ -326,8 +326,8 @@ test('mobile parcels are validated, keep their boxes and are locked once a shipm
     $parcels($valid)->assertOk()
         ->assertJsonPath('result', ['status' => 'done', 'message' => 'Parcels saved.'])
         ->assertJsonPath('data.parcels', [
-            ['weight_kg' => 1.5, 'dimensions_cm' => [30, 20, 10], 'boxes' => null],
-            ['weight_kg' => 20, 'dimensions_cm' => [120, 100, 80], 'boxes' => 4],
+            ['weight_kg' => 1.5, 'dimensions_cm' => [30, 20, 10], 'boxes' => null, 'pallet_org_stock_id' => null],
+            ['weight_kg' => 20, 'dimensions_cm' => [120, 100, 80], 'boxes' => 4, 'pallet_org_stock_id' => null],
         ])
         ->assertJsonPath('data.parcels_editable', true);
     expect($deliveryNote->refresh()->parcels[1])->toEqual(['weight' => 20, 'dimensions' => [120, 100, 80], 'boxes' => 4])

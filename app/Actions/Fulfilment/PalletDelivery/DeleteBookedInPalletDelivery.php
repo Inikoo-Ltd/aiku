@@ -16,6 +16,7 @@ use App\Actions\Fulfilment\FulfilmentTransaction\DeleteFulfilmentTransaction;
 use App\Actions\Fulfilment\Pallet\DeletePallet;
 use App\Actions\Fulfilment\Pallet\DeleteStoredPallet;
 use App\Actions\Fulfilment\RecurringBillTransaction\DeleteRecurringBillTransaction;
+use App\Actions\Inventory\PalletMovement\ReversePalletMovements;
 use App\Actions\OrgAction;
 use App\Actions\Traits\Authorisations\WithFulfilmentShopSupervisorAuthorisation;
 use App\Actions\Traits\WithActionUpdate;
@@ -49,6 +50,7 @@ class DeleteBookedInPalletDelivery extends OrgAction
         $recurringBill = $palletDelivery->recurringBill;
 
         DB::transaction(function () use ($palletDelivery, $fulfilmentCustomer, $recurringBill, $modelData) {
+            ReversePalletMovements::run($palletDelivery, request()->user()?->id);
 
             $palletDelivery = $this->update($palletDelivery, $modelData);
 

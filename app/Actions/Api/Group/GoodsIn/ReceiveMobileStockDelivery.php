@@ -32,7 +32,7 @@ class ReceiveMobileStockDelivery
             $this->refuseState(__('This delivery is managed by the partner until they dispatch it'));
         }
 
-        ReceiveStockDelivery::make()->action($stockDelivery);
+        ReceiveStockDelivery::make()->action($stockDelivery, $request->only('pallets'));
 
         return $this->respondWithStockDelivery($warehouse, $stockDelivery, $user, 'done', __('Marked as received.'));
     }

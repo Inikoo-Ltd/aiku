@@ -8,6 +8,7 @@
 
 namespace App\Actions\SysAdmin\Organisation\UI;
 
+use App\Actions\Inventory\PalletMovement\GetPalletTypes;
 use App\Actions\OrgAction;
 use App\Http\Resources\Helpers\AddressFormFieldsResource;
 use App\Models\SysAdmin\Organisation;
@@ -50,6 +51,11 @@ class EditOrganisation extends OrgAction
             ->orderBy('name')
             ->get(['id', 'name'])
             ->mapWithKeys(fn ($shop) => [$shop->id => ['id' => $shop->id, 'label' => $shop->name]]);
+
+        $palletIds              = Arr::get($organisation->settings, 'pallet_ledger.org_stock_ids', []);
+        $palletRechargeAssetIds = Arr::get($organisation->settings, 'pallet_ledger.recharge_asset_ids', []);
+        $palletOptions          = GetPalletTypes::candidateOptions($organisation);
+        $palletRechargeOptions  = GetPalletTypes::rechargeOptions($organisation);
 
         $sellingShopOptions = $organisation->shops()
             ->where('type', '!=', ShopTypeEnum::EXTERNAL->value)
@@ -180,6 +186,42 @@ class EditOrganisation extends OrgAction
                                 "label"       => __("Delivery tolerance (:currency)", ["currency" => $organisation->currency->code]),
                                 "information" => __("A difference worth no more than this is shown but not flagged. When both tolerances are set, a difference has to be within both. 0 flags every difference."),
                                 "value"       => (float) Arr::get($organisation->settings, "procurement.delivery_tolerance_amount", 0),
+                            ],
+                        ],
+                    ],
+                    [
+                        "label"  => __("Pallets"),
+                        "icon"   => "fal fa-pallet",
+                        "fields" => [
+                            "pallet_ledger_org_stock_ids" => [
+                                "type"        => "multiselect-tags",
+                                "label"       => __("Pallet types"),
+                                "information" => __("The SKOs that are our empty pallets. The pallet ledger follows them: used at goods in, freed, dispatched, broken and collected."),
+                                "options"     => $palletOptions,
+                                "labelProp"   => "name",
+                                "valueProp"   => "id",
+                                "value"       => $palletIds,
+                            ],
+                            "pallet_ledger_recharge_asset_ids" => [
+                                "type"        => "multiselect-tags",
+                                "label"       => __("Pallet recharges"),
+                                "information" => __("Services that charge a pallet to a fulfilment customer. The pallet ledger counts what they invoiced."),
+                                "options"     => $palletRechargeOptions,
+                                "labelProp"   => "name",
+                                "valueProp"   => "id",
+                                "value"       => $palletRechargeAssetIds,
+                            ],
+                            "pallet_ledger_goods_in_required_stock_deliveries" => [
+                                "type"        => "toggle",
+                                "label"       => __("Ask for pallets used when receiving a stock delivery"),
+                                "information" => __("Goods in must say how many pallets of each type they used before marking a container or supplier delivery as received. 0 is allowed."),
+                                "value"       => (bool) Arr::get($organisation->settings, "pallet_ledger.goods_in_required_stock_deliveries", false),
+                            ],
+                            "pallet_ledger_goods_in_required_fulfilment_deliveries" => [
+                                "type"        => "toggle",
+                                "label"       => __("Ask for pallets used when receiving a fulfilment delivery"),
+                                "information" => __("The same, for deliveries of fulfilment customers."),
+                                "value"       => (bool) Arr::get($organisation->settings, "pallet_ledger.goods_in_required_fulfilment_deliveries", false),
                             ],
                         ],
                     ],

@@ -8,6 +8,7 @@
 
 namespace App\Actions\GoodsIn\StockDelivery\UI;
 
+use App\Actions\Inventory\PalletMovement\GetPalletTypes;
 use App\Actions\GoodsIn\StockDeliveryPackingCheck\UI\GetStockDeliveryPackingChecks;
 use App\Models\SupplyChain\AgentPayment;
 use App\Enums\Procurement\ProcurementNote\ProcurementNoteIncidentTypeEnum;
@@ -257,6 +258,8 @@ class ShowStockDelivery extends OrgAction
             [
                 'title'            => '('.Str::limit($title, 12).') '.$modelLabel,
                 'is_container'     => $isContainer,
+                'pallet_types'     => GetPalletTypes::options($stockDelivery->organisation),
+                'pallets_required' => GetPalletTypes::goodsInRequired($stockDelivery->organisation, 'stock_deliveries'),
                 'breadcrumbs'      => $this->goodsIn
                     ? $this->getGoodsInBreadcrumbs($stockDelivery, $request->route()->originalParameters())
                     : $this->getBreadcrumbs($stockDelivery, $request->route()->originalParameters()),

@@ -7,6 +7,9 @@
  */
 
 use App\Actions\CRM\CustomerClaim\ApproveCustomerClaim;
+use App\Actions\Inventory\PalletMovement\UpdatePalletLedgerSettings;
+use App\Actions\Inventory\PalletMovement\StorePalletCount;
+use App\Actions\Inventory\PalletMovement\StoreManualPalletMovement;
 use App\Actions\CRM\CustomerClaim\RejectCustomerClaim;
 use App\Actions\SupplyChain\SupplierAgreement\PublishSupplierAgreementVersion;
 use App\Actions\SupplyChain\SupplierAgreement\StoreSupplierAgreementVersion;
@@ -1278,6 +1281,9 @@ Route::patch('{customerSalesChannel:id}/check', CheckCustomerSalesChannel::class
 Route::name('org.')->prefix('org/{organisation:id}')->group(function () {
     Route::post('google-drive.authorize', [AuthorizeClientGoogleDrive::class, 'authorize'])->name('google_drive.authorize');
     Route::patch('settings', UpdateOrganisation::class)->name('settings.update');
+    Route::post('pallet-movement', StoreManualPalletMovement::class)->name('pallet_movement.store');
+    Route::post('pallet-count', StorePalletCount::class)->name('pallet_count.store');
+    Route::patch('pallet-ledger-settings', UpdatePalletLedgerSettings::class)->name('pallet_ledger_settings.update');
 
     Route::post('employee', StoreEmployee::class)->name('employee.store');
     Route::post('calendar-event', StoreCalendarEvent::class)->name('calendar_event.store');

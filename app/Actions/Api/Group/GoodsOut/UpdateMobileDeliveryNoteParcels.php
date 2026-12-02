@@ -44,6 +44,7 @@ class UpdateMobileDeliveryNoteParcels
             'parcels.*.dimensions_cm'   => ['required', 'array', 'size:3'],
             'parcels.*.dimensions_cm.*' => ['required', 'numeric', 'gt:0', 'max:1000'],
             'parcels.*.boxes'           => ['sometimes', 'nullable', 'integer', 'min:1'],
+            'parcels.*.pallet_org_stock_id' => ['sometimes', 'nullable', 'integer'],
         ])->validate();
 
         $parcels = collect($data['parcels'])
@@ -51,6 +52,7 @@ class UpdateMobileDeliveryNoteParcels
                 'weight'     => (float) $parcel['weight_kg'],
                 'dimensions' => array_map(fn ($dimension) => (float) $dimension, array_values($parcel['dimensions_cm'])),
                 'boxes'      => isset($parcel['boxes']) ? (int) $parcel['boxes'] : null,
+                'pallet_org_stock_id' => isset($parcel['pallet_org_stock_id']) ? (int) $parcel['pallet_org_stock_id'] : null,
             ], fn ($value) => $value !== null))
             ->values()
             ->all();

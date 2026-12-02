@@ -7,6 +7,7 @@
  */
 
 use App\Actions\Dispatching\ProductionMaterials\DeliverProductionMaterialRequestItem;
+use App\Actions\Inventory\PalletMovement\UI\ShowPalletLedger;
 use App\Actions\Dispatching\ProductionMaterials\IndexProductionMaterialRequestItems;
 use App\Actions\Dispatching\ProductionMaterials\SetProductionMaterialRequestItemShort;
 use App\Actions\Dispatching\DeliveryNote\UI\IndexDeliveryNotesInOrgStock;
@@ -69,6 +70,7 @@ use Illuminate\Support\Facades\Route;
 
 Route::get('/', ShowInventoryDashboard::class)->name('dashboard');
 Route::get('tasks', IndexWarehouseStaffTasks::class)->name('staff_tasks.index');
+Route::get('pallet-ledger', ShowPalletLedger::class)->name('pallet_ledger');
 Route::get('phone-sync-issues', IndexWarehousePhoneSyncIssues::class)->name('phone_sync_issues.index');
 
 Route::prefix('production-materials')->as('production_materials.')->group(function () {

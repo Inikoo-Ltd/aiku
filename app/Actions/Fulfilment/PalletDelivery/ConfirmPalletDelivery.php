@@ -9,6 +9,7 @@
 namespace App\Actions\Fulfilment\PalletDelivery;
 
 use App\Actions\Fulfilment\Fulfilment\Hydrators\FulfilmentHydratePalletDeliveries;
+use App\Actions\Inventory\PalletMovement\ReversePalletMovements;
 use App\Actions\Fulfilment\FulfilmentCustomer\Hydrators\FulfilmentCustomerHydratePalletDeliveries;
 use App\Actions\Fulfilment\Pallet\UpdatePallet;
 use App\Actions\Fulfilment\PalletDelivery\Notifications\SendPalletDeliveryNotification;
@@ -47,6 +48,7 @@ class ConfirmPalletDelivery extends OrgAction
         $isRevertFromReceived = $palletDelivery->state == PalletDeliveryStateEnum::RECEIVED;
 
         if ($isRevertFromReceived) {
+            ReversePalletMovements::run($palletDelivery, request()->user()?->id);
             $this->removeReceivedBilling($palletDelivery);
             $modelData['received_at']       = null;
             $modelData['recurring_bill_id'] = null;

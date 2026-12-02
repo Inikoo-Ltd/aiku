@@ -167,7 +167,7 @@ test('mobile pallet delivery detail sends no money, orders pallets to book in fi
 
     expect(collect($clerkView['pallets'])->pluck('id')->all())->toBe([$withItems->id, $box->id, $fragile->id])
         ->and(collect(mobileFulInboundKeys($clerkView))->filter(fn (string $key) => Str::contains($key, ['price', 'amount', 'invoice', 'bill', 'currency', 'discount']))->all())->toBe([])
-        ->and(array_keys($clerkView))->toBe(['id', 'reference', 'customer_reference', 'state', 'state_label', 'customer', 'estimated_delivery_date', 'handing_type', 'customer_notes', 'public_notes', 'internal_notes', 'timeline', 'counts', 'pallets', 'services', 'physical_goods', 'finish_booking_blocked', 'available_actions'])
+        ->and(array_keys($clerkView))->toBe(['id', 'reference', 'pallet_types', 'pallets_required', 'customer_reference', 'state', 'state_label', 'customer', 'estimated_delivery_date', 'handing_type', 'customer_notes', 'public_notes', 'internal_notes', 'timeline', 'counts', 'pallets', 'services', 'physical_goods', 'finish_booking_blocked', 'available_actions'])
         ->and($clerkView['state'])->toBe('booking_in')
         ->and($clerkView['public_notes'])->toBe('Back door')
         ->and($clerkView['internal_notes'])->toBe('Check seals')
