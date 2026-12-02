@@ -292,7 +292,15 @@ class IndexPurchaseOrderOrgSupplierProducts extends OrgAction
                     ->where('purchase_order_transactions.purchase_order_id', $purchaseOrder->id)
                     ->whereNull('purchase_order_transactions.deleted_at');
             })
-            ->where('org_stocks.organisation_id', $purchaseOrder->organisation_id)
+            ->where(function ($query) use ($purchaseOrder) {
+                $query->where('org_stocks.organisation_id', $purchaseOrder->organisation_id)
+                    ->orWhere(function ($query) use ($purchaseOrder) {
+                        $query->whereColumn('org_stocks.id', 'seller_org_stocks.id')
+                            ->whereNotExists(fn ($query) => $query->from('org_stocks as buyer_org_stocks')
+                                ->whereColumn('buyer_org_stocks.stock_id', 'org_stocks.stock_id')
+                                ->where('buyer_org_stocks.organisation_id', $purchaseOrder->organisation_id));
+                    });
+            })
             ->where(function ($query) use ($pricePerSko) {
                 $query->whereNotNull('purchase_order_transactions.id')
                     ->orWhere(fn ($query) => $query->whereIn('org_stocks.state', [OrgStockStateEnum::ACTIVE->value])->whereRaw("$pricePerSko is not null"));
@@ -302,7 +310,6 @@ class IndexPurchaseOrderOrgSupplierProducts extends OrgAction
                 'org_stocks.id',
                 'org_stocks.code',
                 'org_stocks.name',
-                'org_stocks.id as org_stock_id',
                 'org_stocks.packed_in as units_per_pack',
                 'purchase_order_transactions.quantity_ordered',
                 'purchase_order_transactions.net_amount',
@@ -312,6 +319,7 @@ class IndexPurchaseOrderOrgSupplierProducts extends OrgAction
             ])
             ->selectRaw("coalesce(purchase_order_transactions.unit_cost, $buyingPricePerSko / nullif(seller_org_stocks.packed_in, 0)) as unit_cost")
             ->selectRaw('null as units_per_carton')
+            ->selectRaw('case when org_stocks.organisation_id = ? then org_stocks.id end as org_stock_id', [$purchaseOrder->organisation_id])
             ->selectRaw('true as is_partner_org_stock')
             ->selectRaw('? as supplier_name', [$orgPartner->partner->name])
             ->selectRaw('? as net_currency', [$purchaseOrder->currency->code])

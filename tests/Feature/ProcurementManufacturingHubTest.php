@@ -25,6 +25,8 @@ use App\Actions\Inventory\OrgStock\Hydrators\OrgStockHydrateOutOfStockForecast;
 use App\Actions\Inventory\Warehouse\StoreWarehouse;
 use App\Actions\Procurement\OrgAgent\StoreOrgAgent;
 use App\Actions\Procurement\OrgPartner\StoreOrgPartner;
+use App\Actions\Procurement\PurchaseOrder\UI\IndexPurchaseOrderOrgSupplierProducts;
+use App\Http\Resources\Procurement\PurchaseOrderOrgSupplierProductsResource;
 use App\Actions\Procurement\OrgPartner\PreparePartnerShoppingListOrder;
 use App\Models\CRM\Customer;
 use App\Actions\Procurement\OrgSupplier\StoreOrgSupplier;
@@ -951,6 +953,38 @@ describe('partner shopping list', function () {
             ->and($result['skipped'])->toHaveCount(1)
             ->and($result['skipped'][0]['reason'])->toStartWith($orphanOrgStock->code.' has no product')
             ->and($item->refresh()->state)->toBe(ShoppingListItemStateEnum::OPEN);
+    });
+
+    test('a partner purchase order offers the partner SKOs we never stocked and adding one creates our SKO', function () {
+        $seller = $this->orgPartner->partner;
+        $seller->update([
+            'is_manufacturing_hub' => false,
+            'settings'             => array_replace_recursive($seller->settings ?? [], ['procurement' => ['shop_id' => $this->sellerShop->id]]),
+        ]);
+        $sellerOrgStock = $this->sellerProduct->orgStocks()->first();
+        $buyer          = $this->agent->organisation;
+        OrgStock::where('organisation_id', $buyer->id)->where('stock_id', $sellerOrgStock->stock_id)->forceDelete();
+        $orgPartner = OrgPartner::where('organisation_id', $buyer->id)->where('partner_id', $seller->id)->first()
+            ?? StoreOrgPartner::make()->action($buyer, $seller);
+
+        $purchaseOrder = StorePurchaseOrder::make()->action($orgPartner, []);
+        $rows          = IndexPurchaseOrderOrgSupplierProducts::make()->partnerOrgStocks($orgPartner, $purchaseOrder)->getCollection();
+        $row           = PurchaseOrderOrgSupplierProductsResource::make($rows->firstWhere('id', $sellerOrgStock->id))->resolve();
+
+        expect($row['has_org_stock'])->toBeFalse()
+            ->and($row['saveRoute']['name'])->toBe('grp.models.purchase-order.transaction.store_org_stock');
+
+        $csv = tempnam(sys_get_temp_dir(), 'partner-skos').'.csv';
+        file_put_contents($csv, "code,quantity\n".$sellerOrgStock->code.",2\n");
+        $upload = ImportPurchaseOrderTransactions::make()->action($purchaseOrder, new \Illuminate\Http\UploadedFile($csv, 'skos.csv', 'text/csv', null, true));
+        $line   = $purchaseOrder->purchaseOrderTransactions()->latest('id')->first();
+
+        expect($upload->number_success)->toBe(1)
+            ->and((float) $line->quantity_ordered)->toBe(2.0 * $sellerOrgStock->packedIn())
+            ->and($line->orgStock->packed_in)->toBe($sellerOrgStock->packed_in)
+            ->and($line->orgStock->organisation_id)->toBe($buyer->id)
+            ->and($line->orgStock->stock_id)->toBe($sellerOrgStock->stock_id)
+            ->and(IndexPurchaseOrderOrgSupplierProducts::make()->partnerOrgStocks($orgPartner, $purchaseOrder)->getCollection()->firstWhere('org_stock_id', $line->org_stock_id))->not->toBeNull();
     });
 
     test('a purchase order to a partner that is not the hub becomes an order there and a stock delivery here', function () {
