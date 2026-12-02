@@ -3830,6 +3830,43 @@ test('picking upsert pick all split and delete', function () {
     expect(Picking::find($picking->id))->toBeNull();
 });
 
+test('a pick cancelled after its location was taken off the SKO puts the stock back on that location, INI-637', function () {
+    [$deliveryNote, $item, $los] = handlingItemWithLocation($this);
+    $item->update(['locked_at' => null, 'quantity_required' => (float)$item->quantity_picked + (float)$item->quantity_waiting_warehouse + (float)$item->quantity_waiting_crm + 3]);
+
+    $picking = StorePicking::make()->action($item->refresh(), $this->user, [
+        'picker_user_id'        => $this->user->id,
+        'location_org_stock_id' => $los->id,
+        'quantity'              => 3,
+    ]);
+    $locationId = $los->location_id;
+    $orgStockId = $los->org_stock_id;
+
+    \App\Actions\Inventory\LocationOrgStock\DeleteLocationOrgStock::run($los->refresh());
+
+    \App\Actions\Inventory\OrgStockMovement\StoreOrgStockMovement::run($los->orgStock, $los->location, [
+        'quantity' => -1,
+        'type'     => \App\Enums\Inventory\OrgStockMovement\OrgStockMovementTypeEnum::PICKED,
+        'date'     => $picking->refresh()->orgStockMovement->date,
+    ]);
+    \App\Actions\Inventory\OrgStockMovement\StoreOrgStockMovement::run($los->orgStock, $los->location, [
+        'quantity' => -1,
+        'type'     => \App\Enums\Inventory\OrgStockMovement\OrgStockMovementTypeEnum::PICKED,
+    ]);
+    expect(\App\Models\Inventory\LocationOrgStock::where('location_id', $locationId)->where('org_stock_id', $orgStockId)->exists())->toBeFalse();
+
+    \App\Actions\Dispatching\Picking\DeletePicking::make()->action($picking->refresh(), $this->user);
+
+    $relinked = \App\Models\Inventory\LocationOrgStock::where('location_id', $locationId)->where('org_stock_id', $orgStockId)->first();
+    $cancel   = \App\Models\Inventory\OrgStockMovement::where('location_id', $locationId)->where('org_stock_id', $orgStockId)
+        ->where('type', \App\Enums\Inventory\OrgStockMovement\OrgStockMovementTypeEnum::CANCEL_PICKED)->latest('id')->first();
+
+    expect($relinked)->not->toBeNull()
+        ->and((float)$relinked->quantity)->toBe(3.0)
+        ->and((float)$cancel->running_quantity)->toBe(3.0)
+        ->and(\App\Actions\Inventory\LocationOrgStock\SyncLocationOrgStockQuantityFromMovements::run($relinked))->toBe(3.0);
+});
+
 test('a pick right after a not pick is applied, pick all leaves the not picked quantity, and a skipped waiting not pick keeps its waiting quantity, INI-290', function () {
     [$deliveryNote, $item] = handlingDeliveryNoteWithPicking($this, 4);
     $location              = StoreLocation::make()->action($this->warehouse, Location::factory()->definition());
