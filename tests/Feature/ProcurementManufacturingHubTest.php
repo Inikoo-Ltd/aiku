@@ -3798,6 +3798,25 @@ describe('partner shopping list', function () {
         }
     });
 
+    test('the basket refuses a SKO the buyer has discontinued or is discontinuing', function () {
+        PartnerShoppingListItem::where('org_partner_id', $this->orgPartner->id)->where('state', ShoppingListItemStateEnum::DRAFT)->delete();
+        $originalState = $this->buyerOrgStock->state;
+
+        try {
+            foreach ([OrgStockStateEnum::DISCONTINUED, OrgStockStateEnum::DISCONTINUING] as $state) {
+                $this->buyerOrgStock->update(['state' => $state]);
+                expect(fn () => StorePartnerShoppingListItem::make()->action($this->orgPartner, $this->buyerOrgStock->refresh(), ['quantity' => 1]))
+                    ->toThrow(ValidationException::class, 'cannot be ordered');
+            }
+
+            $this->buyerOrgStock->update(['state' => OrgStockStateEnum::ACTIVE]);
+            expect(StorePartnerShoppingListItem::make()->action($this->orgPartner, $this->buyerOrgStock->refresh(), ['quantity' => 1])->state)->toBe(ShoppingListItemStateEnum::DRAFT);
+        } finally {
+            PartnerShoppingListItem::where('org_partner_id', $this->orgPartner->id)->where('state', ShoppingListItemStateEnum::DRAFT)->delete();
+            $this->buyerOrgStock->update(['state' => $originalState]);
+        }
+    });
+
     test('submitting the list of a partner of another organisation is not found', function () {
         $anotherOrganisation = $this->agent->organisation;
         $foreignOrgPartner   = OrgPartner::where('organisation_id', $anotherOrganisation->id)->where('partner_id', $this->orgPartner->partner_id)->first()
