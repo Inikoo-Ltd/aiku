@@ -8,6 +8,7 @@
 
 namespace App\Mcp\Tools;
 
+use App\Actions\Chat\Staff\SendStaffBotMessage;
 use App\Actions\Chat\Staff\SendStaffMessage;
 use App\Actions\Chat\Staff\Slack\Write\SendSlackMessage;
 use App\Actions\Chat\Staff\StoreStaffConversation;
@@ -29,7 +30,8 @@ use Laravel\Mcp\Server\Tool;
 
 /**
  * Sends through the same actions as the Verba box (SendStaffMessage, SendSlackMessage with its Slack write access, opt-in
- * and DM rules), never a path of its own. Not written to the AI changes log, and LogMcpRequest keeps neither text nor
+ * and DM rules), never a path of its own. aiku_to is the one exception, for the aiku account only: it writes as Aiku into the
+ * person's chat with Aiku through SendStaffBotMessage, the same chat every automatic notice uses, so nobody gets a second Aiku chat. Not written to the AI changes log, and LogMcpRequest keeps neither text nor
  * request_text, because what staff write to each other stays out of every log (INI-427).
  */
 #[Description('Sends a message in the user\'s name to one of their Verba conversations or V·Desks (conversation, an id from verba-tool), or a Verba direct message to one colleague (to, their aiku username): give one or the other. With to, the message comes from the aiku bot account and starts with the user\'s name (an assistant signed in as a bot account sends as that account), the user does not see that conversation, and answers do not come back to them. Without confirm=true nothing is sent: a preview comes back with where it goes, whether it goes to Slack, the exact text and a confirm_token; show it to the user and send only after they say yes in their own words, calling again with the same arguments, confirm=true, that confirm_token and their request text. A token sends once, only the message it was previewed for. reply_to answers a Verba message (its id) and thread_ts replies in a Slack thread. Plain text only: @mentions of Slack people, @here and @channel are not turned into notifications. Only where the user may write in Verba: a conversation they are still in, or a V·Desk or Slack DM they may write in (Slack rules apply: private Slack V·Desks are read only, DMs need their Slack connected with the private opt-in).')]
@@ -45,11 +47,14 @@ class VerbaSendTool extends Tool
 
     private const int SENDS_PER_MINUTE = 20;
 
+    private const string SENDS_AS_AIKU = 'aiku';
+
     public function handle(Request $request): Response
     {
         $request->validate([
             'conversation' => ['sometimes', 'nullable', 'string', 'max:40'],
             'to'           => ['sometimes', 'nullable', 'string', 'max:255'],
+            'aiku_to'      => ['sometimes', 'nullable', 'string', 'max:255'],
             'text'         => ['required', 'string', 'max:'.SendSlackMessage::MAX_LENGTH],
             'reply_to'     => ['sometimes', 'nullable', 'integer'],
             'thread_ts'    => ['sometimes', 'nullable', 'string', 'regex:/^\d{1,12}\.\d{1,8}$/'],
@@ -60,6 +65,9 @@ class VerbaSendTool extends Tool
 
         /** @var User $user */
         $user         = $request->user();
+        if ($request->filled('aiku_to')) {
+            return $this->asAiku($request, $user);
+        }
         if ($request->filled('to') === $request->filled('conversation')) {
             return Response::error('Give either conversation or to, one of the two. Nothing was sent.');
         }
@@ -81,7 +89,7 @@ class VerbaSendTool extends Tool
         }
 
         if ($request->boolean('confirm')) {
-            $refusal = $this->consumeConfirmToken($request, $user, $conversation, $text);
+            $refusal = $this->consumeConfirmToken($request, $user, self::verbaId($conversation), $text);
             if ($refusal) {
                 return $refusal;
             }
@@ -169,12 +177,47 @@ class VerbaSendTool extends Tool
 
         $to = $conversation->name ?: $conversation->participants()->where('users.id', '!=', $user->id)->get()->map(fn (User $participant) => $participant->chatName())->implode(', ');
         if (!$request->boolean('confirm')) {
-            return $this->preview($request, $user, $conversation, ['to' => $to, 'conversation' => $conversation->ulid, 'via' => 'Verba', 'reply_to' => $replyTo, 'text' => $text]);
+            return $this->preview($request, $user, $conversation->ulid, ['to' => $to, 'conversation' => $conversation->ulid, 'via' => 'Verba', 'reply_to' => $replyTo, 'text' => $text]);
         }
 
         $message = SendStaffMessage::make()->handle($conversation, $user, ['body' => $text, 'parent_id' => $replyTo]);
 
         return Response::json(['sent' => true, 'to' => $to, 'conversation' => $conversation->ulid, 'message_id' => $message->id]);
+    }
+
+    private function asAiku(Request $request, User $user): Response
+    {
+        if ($user->username !== self::SENDS_AS_AIKU) {
+            return Response::error('Only the aiku account may write as Aiku. Nothing was sent.');
+        }
+
+        $recipient = User::where('group_id', $user->group_id)->where('username', (string) $request->string('aiku_to'))->where('status', true)->where('is_bot', false)->first();
+        if (!$recipient || $recipient->username === GetAikuAssistant::USERNAME) {
+            return Response::error('No active colleague has that username. Nothing was sent.');
+        }
+
+        $text = trim(strip_tags(str_replace("\u{E000}", '', (string) $request->get('text'))));
+        if ($text === '') {
+            return Response::error('Write a message first. Nothing was sent.');
+        }
+        if (mb_strlen($text) > 5000) {
+            return Response::error('The message is too long, keep it under 5,000 characters. Nothing was sent.');
+        }
+
+        $target = 'aiku-to:'.$recipient->id;
+        $to     = $recipient->chatName().', in their chat with Aiku';
+        if (!$request->boolean('confirm')) {
+            return $this->preview($request, $user, $target, ['to' => $to, 'via' => 'Verba, as Aiku', 'text' => $text]);
+        }
+
+        $refusal = $this->consumeConfirmToken($request, $user, $target, $text);
+        if ($refusal) {
+            return $refusal;
+        }
+
+        $message = SendStaffBotMessage::run($recipient, $text, '');
+
+        return Response::json(['sent' => true, 'to' => $to, 'conversation' => $message->conversation->ulid, 'message_id' => $message->id]);
     }
 
     private function toSlack(SlackChannel $channel, User $user, string $text, Request $request): Response
@@ -188,7 +231,7 @@ class VerbaSendTool extends Tool
         }
 
         if (!$request->boolean('confirm')) {
-            return $this->preview($request, $user, $channel, ['to' => $to, 'conversation' => self::verbaId($channel), 'via' => 'Slack, as the user', 'thread_ts' => $threadTs, 'text' => $text]);
+            return $this->preview($request, $user, self::verbaId($channel), ['to' => $to, 'conversation' => self::verbaId($channel), 'via' => 'Slack, as the user', 'thread_ts' => $threadTs, 'text' => $text]);
         }
 
         try {
@@ -212,7 +255,7 @@ class VerbaSendTool extends Tool
      *
      * @param  array<string, mixed>  $preview
      */
-    private function preview(Request $request, User $user, StaffConversation|SlackChannel|User $target, array $preview): Response
+    private function preview(Request $request, User $user, StaffConversation|SlackChannel|User|string $target, array $preview): Response
     {
         $token = Str::random(40);
         Cache::put(self::TOKEN_PREFIX.$token, $this->fingerprint($request, $user, $target, $preview['text']), now()->addMinutes(self::TOKEN_MINUTES));
@@ -224,7 +267,7 @@ class VerbaSendTool extends Tool
         ]);
     }
 
-    private function consumeConfirmToken(Request $request, User $user, StaffConversation|SlackChannel|User $target, string $text): ?Response
+    private function consumeConfirmToken(Request $request, User $user, StaffConversation|SlackChannel|User|string $target, string $text): ?Response
     {
         $rateKey = 'mcp-verba-send:'.$user->id;
         if (RateLimiter::tooManyAttempts($rateKey, self::SENDS_PER_MINUTE)) {
@@ -240,9 +283,9 @@ class VerbaSendTool extends Tool
         return null;
     }
 
-    private function fingerprint(Request $request, User $user, StaffConversation|SlackChannel|User $target, string $text): string
+    private function fingerprint(Request $request, User $user, StaffConversation|SlackChannel|User|string $target, string $text): string
     {
-        $targetId = $target instanceof User ? 'user-'.$target->id : self::verbaId($target);
+        $targetId = is_string($target) ? $target : ($target instanceof User ? 'user-'.$target->id : self::verbaId($target));
 
         return hash('sha256', implode("\0", [$user->id, $targetId, $request->get('reply_to'), $request->get('thread_ts'), $text]));
     }
@@ -255,6 +298,7 @@ class VerbaSendTool extends Tool
         return [
             'conversation' => $schema->string()->description('Id from verba-tool: a Verba conversation id or slack-<number>. Not together with to'),
             'to'           => $schema->string()->description('aiku username of one colleague, to send them a Verba direct message from the aiku bot account. Not together with conversation'),
+            'aiku_to'      => $schema->string()->description('aiku account only: the aiku username of the colleague to write to as Aiku in their chat with Aiku, instead of conversation or to'),
             'text'         => $schema->string()->description('The message, plain text, exactly as the user approved it')->required(),
             'reply_to'     => $schema->integer()->description('Verba only: id of the message to answer'),
             'thread_ts'    => $schema->string()->description('Slack only: ts of the thread to reply in'),
