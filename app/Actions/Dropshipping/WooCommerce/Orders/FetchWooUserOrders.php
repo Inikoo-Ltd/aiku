@@ -39,6 +39,13 @@ class FetchWooUserOrders extends OrgAction implements ShouldBeUnique
      */
     private const string COMPLETED_ORDERS_PAID_AFTER = '2026-10-30T14:00:00';
 
+    /**
+     * Lines matched only by SKU (PRE-161, translated listings) bring in orders that used to be
+     * skipped whole; only those paid after this went live, the merchant handled older ones.
+     * Fulfilment imports still match by id only.
+     */
+    private const string SKU_MATCHED_ORDERS_PAID_AFTER = '2026-12-02T08:00:00';
+
     public function getJobUniqueId(WooCommerceUser $wooCommerceUser): string
     {
         return $wooCommerceUser->id;
@@ -105,14 +112,10 @@ class FetchWooUserOrders extends OrgAction implements ShouldBeUnique
                 continue;
             }
 
-            $lineItems = collect(Arr::get($wooOrder, 'line_items', []))
-                ->flatMap(fn ($item) => StoreOrderFromWooCommerce::lineItemPlatformProductIds($item))
-                ->all();
+            $withSkuFallback = $wooCommerceUser->customer->is_dropshipping && Arr::get($wooOrder, 'date_paid_gmt') >= self::SKU_MATCHED_ORDERS_PAID_AFTER;
 
-            $hasOutProducts = DB::table('portfolios')
-                ->where('customer_sales_channel_id', $wooCommerceUser->customer_sales_channel_id)
-                ->whereIn('platform_product_id', $lineItems)
-                ->exists();
+            $hasOutProducts = collect(Arr::get($wooOrder, 'line_items', []))
+                ->contains(fn ($item) => is_array($item) && StoreOrderFromWooCommerce::matchLineItemPortfolio($wooCommerceUser->customer_sales_channel_id, $item, null, $withSkuFallback));
 
             if ($hasOutProducts) {
                 $wooCommerceUser->debugWebhooks()->create([

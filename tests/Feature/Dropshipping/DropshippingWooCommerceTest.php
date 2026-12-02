@@ -672,6 +672,28 @@ test('a variation line resolves through the variation id first and through its p
         ->and($byParent->transactions()->first()->historic_asset_id)->toBe($parent->item->currentHistoricProduct->id);
 });
 
+test('a line bought from a translated copy of a linked product (own woo id, same sku) is imported by its sku, only in orders paid after it went live', function () {
+    $wooCommerceUser = wooConnect(wooCustomer($this->shop));
+    $channel         = $wooCommerceUser->customerSalesChannel;
+    $portfolio       = wooPortfolio($channel, $this->product, '78810', 'bo-16');
+
+    wooFake([
+        'GET orders' => Http::response([
+            wooOrder(760, [array_merge(wooLineItem(1, 78813, 2), ['sku' => 'BO-16'])], ['date_paid_gmt' => '2026-12-03T09:00:00']),
+            wooOrder(761, [array_merge(wooLineItem(2, 78814), ['sku' => 'not-ours'])], ['date_paid_gmt' => '2026-12-03T09:00:00']),
+            wooOrder(762, [array_merge(wooLineItem(3, 78814), ['sku' => 'bo-16'])]),
+        ]),
+    ]);
+
+    FetchWooUserOrders::run($wooCommerceUser);
+
+    $orders = $channel->orders()->get();
+    expect($orders)->toHaveCount(1)
+        ->and($orders[0]->platform_order_id)->toBe('wc_order_key760')
+        ->and($orders[0]->transactions()->first()->historic_asset_id)->toBe($portfolio->item->currentHistoricProduct->id)
+        ->and((int) $orders[0]->transactions()->first()->quantity_ordered)->toBe(2);
+});
+
 test('an error reply from the orders endpoint imports nothing and does not blow up', function () {
     $wooCommerceUser = wooConnect(wooCustomer($this->shop));
     wooPortfolio($wooCommerceUser->customerSalesChannel, $this->product, '93');
