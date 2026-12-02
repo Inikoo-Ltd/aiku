@@ -162,7 +162,8 @@ class IndexArtisans extends OrgAction
         $canCorrect = fn (ManufactureTaskSession $session) => $this->canChangeAt($session->ended_at)
             && $session->state == ManufactureTaskSessionStateEnum::CLOSED
             && !$session->is_combined
-            && in_array($session->jobOrderItemTask->jobOrder->state, JobOrderStateEnum::open())
+            && in_array($session->jobOrderItemTask->jobOrder->state, JobOrderStateEnum::open());
+        $canMove    = fn (ManufactureTaskSession $session) => $canCorrect($session)
             && $session->jobOrderItemTask->jobOrderItem->quantity_received <= 0;
 
         $userId         = $request->user()->id;
@@ -230,7 +231,7 @@ class IndexArtisans extends OrgAction
                 'name'       => 'grp.models.manufacture-task-session.correct',
                 'parameters' => ['manufactureTaskSession' => $session->id],
             ] : null,
-            'move_targets_route'  => $canCorrect($session) ? [
+            'move_targets_route'  => $canMove($session) ? [
                 'name'       => 'grp.json.manufacture_task_session.move_targets',
                 'parameters' => ['manufactureTaskSession' => $session->id],
             ] : null,

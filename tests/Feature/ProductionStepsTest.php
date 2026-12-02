@@ -180,6 +180,72 @@ test('carrying over a job does not ask for, or pay, the earlier steps twice', fu
         ->toThrow(ValidationException::class);
 });
 
+test('an entry on a job already being received can still go up, never down (HELP-5071)', function () {
+    $this->artefact->manufactureTasks()->sync([$this->manufactureTask->id => ['position' => 1, 'units_per_artefact' => 1]]);
+    $user = $this->guest->getUser();
+
+    $jobOrder = StoreJobOrder::make()->action($this->production, []);
+    $item     = StoreJobOrderItem::make()->action($jobOrder, ['artefact_id' => $this->artefact->id, 'quantity' => 14]);
+    ConfirmJobOrder::make()->action($jobOrder);
+    $step = $item->tasks()->first();
+
+    $packed = CloseManufactureTaskSession::make()->action(StartManufactureTaskSession::make()->action($user, $step), ['quantity_made' => 13]);
+    $item->update(['quantity_received' => 1]);
+
+    $correct = fn (array $data) => \App\Actions\Production\ManufactureTaskSession\CorrectManufactureTaskSessionQuantity::make()->action($packed->refresh(), $data, 'Martina');
+    expect(fn () => $correct(['quantity_made' => 12]))->toThrow(ValidationException::class, 'can only go up')
+        ->and(fn () => $correct(['quantity_made' => 15, 'reason' => 'x']))->toThrow(ValidationException::class, 'Only 1 left');
+
+    $correct(['quantity_made' => 14, 'reason' => 'The last pack was entered on its own and voided']);
+
+    expect((float) $step->refresh()->quantity_made)->toBe(14.0)
+        ->and($step->state)->toBe(JobOrderItemTaskStateEnum::DONE);
+});
+
+test('a carried job closed short on packing can be raised again to pack what Making already made (HELP-5071)', function () {
+    $pack = StoreManufactureTask::make()->action($this->production, [
+        'code'                            => 'PACK-R'.rand(1000, 9999),
+        'name'                            => 'Pack',
+        'task_materials_cost'             => 0,
+        'task_energy_cost'                => 0,
+        'task_other_cost'                 => 0,
+        'task_work_cost'                  => 0.1,
+        'task_lower_target'               => 10,
+        'task_upper_target'               => 10,
+        'operative_reward_terms'          => ManufactureTaskOperativeRewardTermsEnum::ABOVE_LOWER_LIMIT->value,
+        'operative_reward_allowance_type' => ManufactureTaskOperativeRewardAllowanceTypeEnum::OFFSET_SALARY->value,
+        'operative_reward_amount'         => 0,
+    ]);
+    $this->artefact->manufactureTasks()->detach();
+    $this->artefact->manufactureTasks()->sync([
+        $this->manufactureTask->id => ['position' => 1, 'units_per_artefact' => 1],
+        $pack->id                  => ['position' => 2, 'units_per_artefact' => 1],
+    ]);
+    $user = $this->guest->getUser();
+
+    $jobOrder = StoreJobOrder::make()->action($this->production, []);
+    $item     = StoreJobOrderItem::make()->action($jobOrder, ['artefact_id' => $this->artefact->id, 'quantity' => 100]);
+    ConfirmJobOrder::make()->action($jobOrder);
+    [$make, $packTask] = $item->tasks()->orderBy('position')->get();
+
+    CloseManufactureTaskSession::make()->action(StartManufactureTaskSession::make()->action($user, $make), ['quantity_made' => 100]);
+    CloseManufactureTaskSession::make()->action(StartManufactureTaskSession::make()->action($user, $packTask), ['quantity_made' => 40, 'outcome' => 'carry_over']);
+
+    $carried     = JobOrder::where('production_id', $this->production->id)->orderByDesc('id')->first();
+    $carriedItem = $carried->jobOrderItems()->first();
+    [$carriedMake, $carriedPack] = $carriedItem->tasks()->orderBy('position')->get();
+    CloseManufactureTaskSession::make()->action(StartManufactureTaskSession::make()->action($user, $carriedPack), ['quantity_made' => 20, 'outcome' => 'complete']);
+    expect($carriedItem->refresh()->quantity)->toBe(20);
+
+    \App\Actions\Production\JobOrderItem\UpdateJobOrderItem::make()->action($carriedItem->refresh(), ['quantity' => 60]);
+
+    expect($carriedItem->refresh()->quantity)->toBe(60)
+        ->and((float) $carriedMake->refresh()->quantity_required)->toBe(0.0)
+        ->and($carriedMake->state)->toBe(JobOrderItemTaskStateEnum::DONE)
+        ->and((float) $carriedPack->refresh()->quantity_required)->toBe(60.0)
+        ->and((float) $carriedPack->quantity_made)->toBe(20.0);
+});
+
 test('a carried job gets the kg already mixed for the whole job as a done mix step, despite float drift (HELP-4235)', function () {
     $user = auth()->user();
     ManufactureTaskSession::where('user_id', $user->id)->where('state', ManufactureTaskSessionStateEnum::OPEN)
