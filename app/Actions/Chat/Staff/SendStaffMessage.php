@@ -18,6 +18,7 @@ use App\Models\Chat\StaffConversation;
 use App\Models\Chat\StaffMessage;
 use App\Models\SysAdmin\User;
 use Illuminate\Http\UploadedFile;
+use App\Actions\Chat\Staff\Slack\Write\SlackWriteAccess;
 use Lorisleiva\Actions\ActionRequest;
 use Lorisleiva\Actions\Concerns\AsAction;
 
@@ -39,6 +40,7 @@ class SendStaffMessage
             'language_id' => $modelData['language_id'] ?? $sender->language_id,
             'mentions'    => isset($modelData['verba_question_id']) ? [] : $this->resolveMentions($conversation, $body),
             'verba_question_id' => $modelData['verba_question_id'] ?? null,
+            'is_important'      => (bool) ($modelData['is_important'] ?? false),
         ]);
 
         if (($modelData['image'] ?? null) instanceof UploadedFile) {
@@ -112,9 +114,18 @@ class SendStaffMessage
         return array_values($mentions);
     }
 
+    /**
+     * One DM system (Raul, 2 Dec 2026, INI-635): someone who has not joined Verba writes no 1:1 message in aiku. The chat with
+     * Aiku stays open. Checked here, never in handle(), which task actions and automatic messages use too.
+     */
     public function authorize(ActionRequest $request): bool
     {
-        return $request->route('staffConversation')->canBeWrittenToBy($request->user());
+        $conversation = $request->route('staffConversation');
+        if ($conversation->type === 'dm' && !$conversation->isBotDirect() && SlackWriteAccess::joinPending($request->user()) !== null) {
+            return false;
+        }
+
+        return $conversation->canBeWrittenToBy($request->user());
     }
 
     public function rules(): array
@@ -131,6 +142,9 @@ class SendStaffMessage
     public function asController(StaffConversation $staffConversation, ActionRequest $request): StaffMessageResource
     {
         $message = $this->handle($staffConversation, $request->user(), $request->validated() + ['image' => $request->file('image'), 'voice' => $request->file('voice')]);
+        if ($staffConversation->context_type && $staffConversation->isActiveParticipant($request->user())) {
+            $staffConversation->participants()->updateExistingPivot($request->user()->id, ['is_watching' => true]);
+        }
         StoreVerbaQuestion::run($message, $request->user());
         $message->load(StaffMessageResource::RELATIONS);
 

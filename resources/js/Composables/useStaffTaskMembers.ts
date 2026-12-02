@@ -22,7 +22,7 @@ export const useStaffTaskMembers = (participants: () => StaffParticipant[], role
     const roleOf = (personId: number) => {
         const { requesterId, assigneeId, collaboratorIds } = roles()
         if (assigneeId === personId) return ctrans("Assignee")
-        if (collaboratorIds.includes(personId)) return ctrans("Working on it too")
+        if (collaboratorIds.includes(personId)) return ctrans("Helper")
         if (requesterId === personId) return ctrans("Requester")
         return null
     }

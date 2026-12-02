@@ -80,8 +80,8 @@ class SlackWriteAccess
     }
 
     /**
-     * Verba opens only after a staff member has agreed and connected all their Slack in one go. The only way past without it
-     * is to say they are not in the company's Slack, which counts only while no Slack person is linked to them. Someone whose only
+     * Verba opens only after a staff member has agreed and connected all their Slack in one go. Someone with no Slack person
+     * linked to them is in automatically (Raul, 2 Dec 2026, INI-635): there is nothing of theirs to bring in. Someone whose only
      * account is in another workspace (AWA) connects that one, without the main-only private consent. Null when they may go in.
      *
      * @return array{linked: bool, private: bool, returning: bool, company: string, consent_version: string, terms_version: string, start_route: array{name: string, parameters?: array{team_id: string, back_to_verba: int}}}|null
@@ -101,7 +101,7 @@ class SlackWriteAccess
         $linked     = $person !== null;
         $connection = $linked ? SlackConnection::forWorkspace($workspace)->where('user_id', $user->id)->first() : null;
         if (match (true) {
-            !$linked             => Arr::get($user->settings, 'verba_no_slack'),
+            !$linked             => true,
             $workspace->isMain() => $connection?->hasPrivateConsent(),
             default              => $connection?->isLive(),
         }) {

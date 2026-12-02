@@ -19,6 +19,7 @@ import DeskMessageEditor, { type DeskPerson } from "@/Components/Messaging/DeskM
 import { mentionsEveryone } from "@/Components/Messaging/deskMarkup"
 import { formatBytes } from "@/Composables/useUploadLimits"
 import { useSlackLive, type SlackLiveEvent } from "@/Components/Messaging/Slack/slackLive"
+import PolishMessageButton from "@/Components/Chat/PolishMessageButton.vue"
 import { loadDraft, saveDraft } from "@/Components/Messaging/deskDrafts"
 import type { SlackStreamMessage } from "@/Components/Messaging/Slack/SlackMessageRow.vue"
 import SendLaterButton from "@/Components/Messaging/SendLaterButton.vue"
@@ -55,9 +56,10 @@ const props = defineProps<{
     channelName?: string | null
     placeholder?: string
     liveChannel?: string | null
+    embedded?: boolean
 }>()
 
-const emit = defineEmits<{ (e: "sent", sent: SlackSentMessage): void }>()
+const emit = defineEmits<{ (e: "sent", sent: SlackSentMessage): void; (e: "typing"): void }>()
 
 const text = ref(loadDraft(props.channelId, props.threadTs))
 const rootEl = ref<HTMLElement | null>(null)
@@ -229,6 +231,7 @@ const onPaste = (event: ClipboardEvent) => {
 const onDrop = (event: DragEvent) => {
     if (!event.dataTransfer?.types.includes("Files")) return
     event.preventDefault()
+    event.stopPropagation()
     addFiles(Array.from(event.dataTransfer.files))
 }
 
@@ -245,15 +248,17 @@ const clearPending = () => {
     if (pendingTimer) clearTimeout(pendingTimer)
 }
 
-useSlackLive(() => props.liveChannel, (event: SlackLiveEvent) => {
-    const arrived = (event.message?.files ?? []).map((file) => file.id)
-    if (pendingFiles.value && pendingFiles.value.ids.some((id) => arrived.includes(id))) clearPending()
-})
+const filesArrived = (arrived: (string | number)[]) => {
+    if (pendingFiles.value?.ids.some((id) => arrived.includes(id))) clearPending()
+}
+useSlackLive(() => props.liveChannel, (event: SlackLiveEvent) => filesArrived((event.message?.files ?? []).map((file) => file.id)))
+
+const chatElement = () => rootEl.value?.closest<HTMLElement>("[data-chat-drop]") ?? rootEl.value?.parentElement ?? null
 
 let dropTarget: HTMLElement | null = null
 onMounted(() => {
     loadScheduled()
-    dropTarget = rootEl.value?.parentElement ?? null
+    dropTarget = chatElement()
     dropTarget?.addEventListener("dragover", onDragOver)
     dropTarget?.addEventListener("drop", onDrop)
 })
@@ -339,6 +344,7 @@ watch(text, (value) => {
     error.value = null
     if (value) scheduledNotice.value = null
     saveDraft(props.channelId, props.threadTs, value)
+    if (value.trim()) emit("typing")
 })
 
 const send = async (notifyEveryone = false) => {
@@ -420,14 +426,45 @@ const schedule = async (local: string, notifyEveryone = false) => {
     }
 }
 
+const quickKeys = new Map<string, string>()
+const sendText = async (body: string) => {
+    if (sending.value) return
+    sending.value = true
+    error.value = null
+    const slackChannel = props.channelId
+    const claim = `${slackChannel}:${body}`
+    const key = quickKeys.get(claim) ?? crypto.randomUUID()
+    quickKeys.set(claim, key)
+    try {
+        const { data } = await axios.post(route("grp.chat.staff.slack.messages.store", { slackChannel }), { text: body, idempotency_key: key })
+        quickKeys.delete(claim)
+        emit("sent", data)
+    } catch (e: any) {
+        error.value = e?.response?.status === 429
+            ? ctrans("You are sending too fast. Try again in a moment.")
+            : e?.response?.data?.message ?? ctrans("The message was not sent. Try again.")
+    } finally {
+        sending.value = false
+    }
+}
+
+const insertText = (addition: string) => {
+    text.value = [text.value.trimEnd(), addition].filter(Boolean).join(" ")
+    editorRef.value?.focus()
+}
+
+defineExpose({ addFiles, sendText, insertText, filesArrived, focus: () => editorRef.value?.focus() })
+
 const editLast = () => {
-    const pencils = rootEl.value?.parentElement?.querySelectorAll<HTMLElement>("[data-desk-own-edit]")
-    pencils?.[pencils.length - 1]?.click()
+    const chat = chatElement()
+    const pencils = Array.from(chat?.querySelectorAll<HTMLElement>("[data-desk-own-edit]") ?? [])
+        .filter((pencil) => (pencil.closest("[data-chat-drop]") ?? chat) === chat)
+    pencils[pencils.length - 1]?.click()
 }
 </script>
 
 <template>
-    <div v-if="write.allowed" ref="rootEl" class="verba-composer shrink-0 border-t border-[color:var(--vx-head-line,#e5e7eb)] bg-[var(--vx-head-bg,#ffffff)] px-4 pb-4 pt-2">
+    <div v-if="write.allowed" ref="rootEl" :class="embedded ? 'min-w-0 flex-1' : 'verba-composer shrink-0 border-t border-[color:var(--vx-head-line,#e5e7eb)] bg-[var(--vx-head-bg,#ffffff)] px-4 pb-4 pt-2'">
         <p v-if="write.reason && !write.stand_in" class="text-xs text-gray-500">
             {{ write.reason }}
             <a v-if="write.connect_url" :href="write.connect_url" class="font-medium text-gray-700 underline hover:text-gray-900">{{ write.direct ? ctrans("Open Slack settings") : ctrans("Connect Slack") }}</a>
@@ -464,7 +501,9 @@ const editLast = () => {
                 @submit="send()"
                 @edit-last="editLast">
                 <template v-if="isVerbaPhone" #actions>
+                    <slot name="actions" />
                     <SendLaterButton
+                        v-if="!write.direct"
                         class="verba-send-later"
                         icon-only
                         ref="sendLater"
@@ -500,10 +539,10 @@ const editLast = () => {
             <p v-if="hasFailed" class="mt-1 text-xs text-gray-500">{{ ctrans("Retry or remove the files that failed, then send.") }}</p>
             <p v-if="pendingFiles" class="mt-1.5 text-xs text-gray-500">{{ ctrans("Sending :files to Slack…", { files: pendingFiles.names.join(", ") }) }}</p>
             <div class="verba-later flex items-center gap-x-3 pt-1.5">
+                <PolishMessageButton v-if="embedded && !sending" v-model="text" channel="verba" />
                 <label v-if="threadTs && !attached.length" class="inline-flex cursor-pointer items-center gap-x-2 text-[13px] text-[#1d1c1d]">
                     <Checkbox v-model="alsoToChannel" binary size="small" :disabled="sending" input-id="desk-also-to-channel" />
                     {{ write.direct ? ctrans("Also send to the conversation") : channelName ? ctrans("Also send to #:channel", { channel: channelName }) : ctrans("Also send to channel") }}
-                        v-if="!write.direct"
                 </label>
                 <SendLaterButton
                     v-if="!isVerbaPhone && !write.direct"

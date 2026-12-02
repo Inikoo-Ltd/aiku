@@ -1853,7 +1853,9 @@ const getShipmentFromPlatform = (deliveryNote: {}) => {
                     icon="upload" />
             </div>
             <Button v-if="email_customer" :label="ctrans('Email customer')" icon="fal fa-envelope" type="tertiary" @click="openEmailCustomer" />
-            <StaffTaskPanel v-if="staff_task" :model-type="staff_task.model_type" :model-id="staff_task.model_id"/>
+            <StaffTaskPanel v-if="staff_task" :model-type="staff_task.model_type" :model-id="staff_task.model_id" :joined="!!(staff_chat?.audiences?.length || staff_chat?.chats?.length)">
+                <StaffChatContextButtons v-if="staff_chat" :context="staff_chat" vops joined />
+            </StaffTaskPanel>
         </template>
 
         <template #button-replacement="{ action }">
@@ -1892,12 +1894,6 @@ const getShipmentFromPlatform = (deliveryNote: {}) => {
                 :routeTarget="action.route"
                 @error="(e) => notify({ title: ctrans('Failed to create return'), text: e?.delivery_note || ctrans('Please try again later or contact administrator'), type: 'error' })"
             />
-        </template>
-
-        <template #wrapped-staff-chat>
-            <div class="contents">
-                <StaffChatContextButtons v-if="staff_chat" :context="staff_chat" full />
-            </div>
         </template>
 
         <template #wrapped-add-note="{ action }">

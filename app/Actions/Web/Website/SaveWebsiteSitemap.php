@@ -142,7 +142,7 @@ class SaveWebsiteSitemap implements ShouldBeUnique
             }, 'webpages.id', 'id');
 
         DB::connection('aiku_no_sticky')->table('product_categories')
-            ->select(['webpages.id', 'webpages.url', 'webpages.sub_type', 'snapshots.published_at', 'webpages.canonical_url', 'webpages.model_type', 'webpages.model_id', 'product_categories.master_product_category_id as master_id'])
+            ->select(['webpages.id', 'webpages.url', 'webpages.sub_type', DB::raw('GREATEST(snapshots.published_at, product_categories.updated_at) as published_at'), 'webpages.canonical_url', 'webpages.model_type', 'webpages.model_id', 'product_categories.master_product_category_id as master_id'])
             ->leftJoin('webpages', 'product_categories.webpage_id', '=', 'webpages.id')
             ->leftJoin('snapshots', 'webpages.live_snapshot_id', '=', 'snapshots.id')
             ->whereNull('product_categories.deleted_at')

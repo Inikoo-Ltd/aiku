@@ -388,9 +388,8 @@ provide("onSaveWorkshop", () => {})
             </div>
 
             <div id="footer_copyright"
-                class="text-[13px] leading-5 md:text-[12px] text-center md:w-fit mx-auto md:mx-0 hover-text-input">
-                <Editor :key="editorKey" v-model="modelValue.copyright" :editable="editable"
-                    @update:model-value="(e) => { modelValue.copyright = e; emitUpdate() }" />
+                class="text-[13px] leading-5 md:text-[12px] text-center md:w-fit mx-auto md:mx-0">
+                © {{ new Date().getFullYear() }} {{ ctrans("Shop company name, set automatically") }}
             </div>
         </div>
 

@@ -529,20 +529,13 @@ test('private conversations need a second yes: the opt-in asks Slack for the pri
         ->and(DB::table('slack_private_consents')->where('user_id', $user->id)->orderBy('id')->pluck('event')->all())->toBe(['granted', 'lapsed']);
 });
 
-test('Verba asks every staff member to connect all their Slack in one go before it opens; only someone with no Slack person linked may say they are not in Slack', function () {
+test('Verba asks every staff member with Slack to connect all of it in one go before it opens; someone with no Slack person linked is in automatically, INI-635', function () {
     \Illuminate\Support\Facades\Cache::forget('slack_workspace_name:main');
     Config::set('services.slack.notifications.bot_user_oauth_token', 'xoxb-test');
     Http::fake(['slack.com/api/team.info' => Http::response(['ok' => true, 'team' => ['name' => 'Our Workspace']])]);
     $user     = ($this->makeUser)();
     $unlinked = ($this->makeUser)(linked: false);
-    expect(SlackWriteAccess::joinPending($unlinked)['linked'])->toBeFalse()
-        ->and(SlackWriteAccess::joinPending($unlinked)['company'])->toBe('Our Workspace');
-    $reference = actingAs($unlinked)->post(route('grp.chat.staff.slack.connect.ask-link'))->assertOk()->json('reference');
-    expect($reference)->toStartWith('HELP-')
-        ->and(actingAs($unlinked)->post(route('grp.chat.staff.slack.connect.ask-link'))->json('reference'))->toBe($reference)
-        ->and(\App\Models\Helpers\Ticket::where('reference', $reference)->first()->reporter_id)->toBe($unlinked->id);
-    actingAs($unlinked)->patch(route('grp.models.profile.update'), ['verba_no_slack' => true])->assertSessionHasNoErrors();
-    expect(SlackWriteAccess::joinPending($unlinked->refresh()))->toBeNull();
+    expect(SlackWriteAccess::joinPending($unlinked))->toBeNull();
 
     $user->forceFill(['settings' => ['verba_no_slack' => true]])->save();
     expect(SlackWriteAccess::joinPending($user))->toBe([
@@ -572,8 +565,7 @@ test('Verba asks every staff member to connect all their Slack in one go before 
     actingAs($user)->post(route('grp.chat.staff.slack.connect.event'), ['event' => 'shown'])->assertNoContent();
     actingAs($user)->post(route('grp.chat.staff.slack.connect.event'), ['event' => 'shown'])->assertNoContent();
     actingAs($user)->postJson(route('grp.chat.staff.slack.connect.event'), ['event' => 'anything'])->assertUnprocessable();
-    expect(DB::table('verba_join_usage')->where('user_id', $user->id)->pluck('count', 'event')->all())->toEqual(['shown' => 2, 'agreed' => 1, 'connected' => 1])
-        ->and(DB::table('verba_join_usage')->where('user_id', $unlinked->id)->pluck('count', 'event')->all())->toEqual(['asked_link' => 2, 'not_in_slack' => 1]);
+    expect(DB::table('verba_join_usage')->where('user_id', $user->id)->pluck('count', 'event')->all())->toEqual(['shown' => 2, 'agreed' => 1, 'connected' => 1]);
 
     actingAs($user)->post(route('grp.chat.staff.slack.connect.event'), ['event' => 'policy_opened'])->assertNoContent();
     $fromSettings = ($this->makeUser)();
@@ -602,11 +594,10 @@ test('Verba asks every staff member to connect all their Slack in one go before 
     expect($namesAt('main_private'))->toContain($user->id)->not->toContain($fromSettings->id)
         ->and($namesAt('other_workspace'))->toContain($fromSettings->id)->not->toContain($user->id)
         ->and($namesAt('connected'))->toContain($user->id, $fromSettings->id)->not->toContain($revoked->id, $unlinked->id)
-        ->and($namesAt('asked_link'))->toContain($unlinked->id)
         ->and($namesAt('not_in_slack'))->not->toContain($fromSettings->id)
         ->and($namesAt('not_yet'))->toContain($revoked->id)
-        ->and($namesAt('not_connected'))->toContain($revoked->id, $unlinked->id)->not->toContain($user->id)
-        ->and($namesAt(null))->toContain($user->id, $fromSettings->id, $revoked->id, $unlinked->id);
+        ->and($namesAt('not_connected'))->toContain($revoked->id)->not->toContain($user->id, $unlinked->id)
+        ->and($namesAt(null))->toContain($user->id, $fromSettings->id, $revoked->id)->not->toContain($unlinked->id);
 });
 
 test('someone whose only Slack account is in another workspace is recognised on the Verba join page and connects that workspace; someone in both still connects the main one, HELP-5011', function () {
@@ -1110,4 +1101,20 @@ describe('writing in private Slack channels, INI-636', function () {
         ($this->post)($this->member)->assertUnprocessable();
         expect($this->channel->refresh()->is_archived)->toBeTrue();
     });
+});
+
+test('someone who has not joined Verba cannot write a 1:1 message in aiku; someone with no Slack is in automatically and can, INI-635', function () {
+    \Illuminate\Support\Facades\Cache::forget('slack_workspace_name:main');
+    Config::set('services.slack.notifications.bot_user_oauth_token', 'xoxb-test');
+    Http::fake(['slack.com/api/team.info' => Http::response(['ok' => true, 'team' => ['name' => 'Our Workspace']])]);
+    $notJoined = ($this->makeUser)();
+    $noSlack   = ($this->makeUser)(linked: false);
+    $other     = ($this->makeUser)(linked: false);
+    $blocked   = \App\Actions\Chat\Staff\StoreStaffConversation::make()->handle($notJoined, ['user_ids' => [$other->id]]);
+    $open      = \App\Actions\Chat\Staff\StoreStaffConversation::make()->handle($noSlack, ['user_ids' => [$other->id]]);
+
+    expect(SlackWriteAccess::joinPending($notJoined))->not->toBeNull()
+        ->and($blocked->type)->toBe('dm');
+    actingAs($notJoined)->postJson(route('grp.chat.staff.conversations.messages.store', $blocked->ulid), ['body' => 'hello'])->assertForbidden();
+    actingAs($noSlack)->postJson(route('grp.chat.staff.conversations.messages.store', $open->ulid), ['body' => 'hello'])->assertSuccessful();
 });

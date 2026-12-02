@@ -3,7 +3,7 @@ import { useLocaleStore } from "@/Stores/locale"
 import { router, usePage } from "@inertiajs/vue3"
 import axios from "axios"
 import { loadLanguageAsync } from "laravel-vue-i18n"
-import { watchEffect } from "vue"
+import { watch, watchEffect } from "vue"
 import { useEchoGrpPersonal } from '@/Stores/echo-grp-personal.js'
 import { useEchoGrpGeneral } from '@/Stores/echo-grp-general.js'
 import { announcedUser, useLiveUsers } from '@/Stores/active-users'
@@ -146,9 +146,9 @@ export const initialiseApp = () => {
         })
     }
 
-    if (usePage().props.localeData) {
-        loadLanguageAsync(usePage().props.localeData.language.code)
-    }
+    watch(() => usePage().props.localeData?.language?.code, (code) => {
+        if (code) loadLanguageAsync(code)
+    }, { immediate: true })
 
     const applyBadges = (badges: Record<string, any>) => {
         layout.notifications = badges.notifications

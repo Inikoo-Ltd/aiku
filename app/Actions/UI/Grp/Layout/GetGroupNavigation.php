@@ -106,6 +106,59 @@ class GetGroupNavigation
             $groupNavigation['organisations'] = $this->getOrganisationsNavs();
         }
 
+        $chatLabel = Ticket::canBeManagedBy($user) && $user->hasGroupAccess() ? __('CRM Chat') : __('Chat');
+
+        $groupNavigation['chat'] = [
+            'label'        => $chatLabel,
+            'tooltip'      => $chatLabel,
+            'icon'         => ['fal', 'fa-comment-alt'],
+            'root'         => 'grp.chat.',
+            'excludeRoots' => ['grp.chat.staff.'],
+            'route'        => [
+                'name' => 'grp.chat.reports',
+            ],
+            'topMenu' => [
+                'subSections' => [
+                    [
+                        'label'   => __('Customer Inbox'),
+                        'tooltip' => __('Customer Inbox'),
+                        'icon'    => ['fal', 'fa-inbox'],
+                        'root'    => 'grp.chat.inbox',
+                        'route'   => [
+                            'name' => 'grp.chat.inbox',
+                        ],
+                    ],
+                    ...($user->hasGroupAccess() ? [[
+                        'label'   => __('AI assist'),
+                        'tooltip' => __('AI assist'),
+                        'icon'    => ['fal', 'fa-robot'],
+                        'root'    => 'grp.chat.ai.',
+                        'route'   => [
+                            'name' => 'grp.chat.ai.dashboard',
+                        ],
+                    ]] : []),
+                    [
+                        'label'   => __('Reports'),
+                        'tooltip' => __('Reports'),
+                        'icon'    => ['fal', 'fa-chart-line'],
+                        'root'    => 'grp.chat.reports',
+                        'route'   => [
+                            'name' => 'grp.chat.reports',
+                        ],
+                    ],
+                    // [
+                    //     'label'   => __('Agents'),
+                    //     'tooltip' => __('Agents'),
+                    //     'icon'    => ['fal', 'fa-headset'],
+                    //     'root'    => 'grp.chat.agents.',
+                    //     'route'   => [
+                    //         'name' => 'grp.chat.agents.show',
+                    //     ],
+                    // ],
+                ],
+            ],
+        ];
+
         if (ShowDropshippingCommandCentre::visibleShops($user->group, $user)->isNotEmpty()) {
             $groupNavigation['dropshipping'] = [
                 'label' => __('Dropshipping'),
@@ -335,57 +388,6 @@ class GetGroupNavigation
             ],
         ];
 
-        $groupNavigation['chat'] = [
-            'label'        => __('Chat'),
-            'tooltip'      => __('Chat'),
-            'icon'         => ['fal', 'fa-comment-alt'],
-            'root'         => 'grp.chat.',
-            'excludeRoots' => ['grp.chat.staff.'],
-            'route'        => [
-                'name' => 'grp.chat.reports',
-            ],
-            'topMenu' => [
-                'subSections' => [
-                    [
-                        'label'   => __('Customer Inbox'),
-                        'tooltip' => __('Customer Inbox'),
-                        'icon'    => ['fal', 'fa-inbox'],
-                        'root'    => 'grp.chat.inbox',
-                        'route'   => [
-                            'name' => 'grp.chat.inbox',
-                        ],
-                    ],
-                    ...($user->hasGroupAccess() ? [[
-                        'label'   => __('AI assist'),
-                        'tooltip' => __('AI assist'),
-                        'icon'    => ['fal', 'fa-robot'],
-                        'root'    => 'grp.chat.ai.',
-                        'route'   => [
-                            'name' => 'grp.chat.ai.dashboard',
-                        ],
-                    ]] : []),
-                    [
-                        'label'   => __('Reports'),
-                        'tooltip' => __('Reports'),
-                        'icon'    => ['fal', 'fa-chart-line'],
-                        'root'    => 'grp.chat.reports',
-                        'route'   => [
-                            'name' => 'grp.chat.reports',
-                        ],
-                    ],
-                    // [
-                    //     'label'   => __('Agents'),
-                    //     'tooltip' => __('Agents'),
-                    //     'icon'    => ['fal', 'fa-headset'],
-                    //     'root'    => 'grp.chat.agents.',
-                    //     'route'   => [
-                    //         'name' => 'grp.chat.agents.show',
-                    //     ],
-                    // ],
-                ],
-            ],
-        ];
-
         $isVerbaAdmin         = $user->authTo(\App\Enums\SysAdmin\Authorisation\GroupPermissionsEnum::VERBA_ADMIN->value);
         $isMessageAccessAdmin = StaffMessageAccessRequest::isOwnGroupAdmin($user);
 
@@ -400,13 +402,12 @@ class GetGroupNavigation
             'topMenu' => [
                 'subSections' => [
                     [
-                        'label'   => 'V·Desks',
-                        'tooltip' => __('V·Desks: channels, public and private'),
-                        'icon'    => ['fal', 'fa-hashtag'],
-                        'root'    => 'grp.chat.staff.slack.',
-                        'roots'   => ['grp.chat.staff.groups.'],
+                        'label'   => 'V·Ops',
+                        'tooltip' => __('V·Ops: your chats about orders, deliveries, picking, customers and tasks'),
+                        'icon'    => ['fal', 'fa-shopping-cart'],
+                        'root'    => 'grp.chat.staff.ops.',
                         'route'   => [
-                            'name' => 'grp.chat.staff.slack.index',
+                            'name' => 'grp.chat.staff.ops.index',
                         ],
                     ],
                     [
@@ -417,6 +418,16 @@ class GetGroupNavigation
                         'roots'   => ['grp.chat.staff.show'],
                         'route'   => [
                             'name' => 'grp.chat.staff.index',
+                        ],
+                    ],
+                    [
+                        'label'   => 'V·Desks',
+                        'tooltip' => __('V·Desks: channels, public and private'),
+                        'icon'    => ['fal', 'fa-hashtag'],
+                        'root'    => 'grp.chat.staff.slack.',
+                        'roots'   => ['grp.chat.staff.groups.'],
+                        'route'   => [
+                            'name' => 'grp.chat.staff.slack.index',
                         ],
                     ],
                     ...($user->hasGroupAccess() ? [[

@@ -22,6 +22,7 @@ export interface StaffMessage {
     user_id: number
     user_name: string
     parent_id: number | null
+    is_important?: boolean
     body: string
     mentions?: number[]
     mentioned_me?: boolean
@@ -115,6 +116,15 @@ export interface StaffConversation {
     team?: { region: string | null; crest: { colour?: string; icon?: string | null; initials?: string | null }; logo: object | null; is_archived: boolean } | null
 }
 
+export interface SlackDesk {
+    id: number
+    name: string | null
+    is_private: boolean
+    is_starred: boolean
+    unread: number
+    mentions: number
+}
+
 export interface StaffConversationTask {
     reference: string
     is_open: boolean
@@ -145,7 +155,15 @@ export interface StaffCoworker {
 interface WindowState {
     ulid: string
     minimised: boolean
+    pinned?: boolean
 }
+
+interface SavedTab {
+    ulid: string
+    pinned: boolean
+}
+
+const tabsKey = (tabs: SavedTab[]) => tabs.map((tab) => `${tab.ulid}:${tab.pinned}`).join()
 
 interface ArchivedNote {
     id: string
@@ -154,6 +172,10 @@ interface ArchivedNote {
 }
 
 const MAX_BUBBLES = 12
+const tabUsedAt = new Map<string, number>()
+let areTabsUnsaved = false
+let tabsSave: Promise<void> = Promise.resolve()
+const isVerbaPage = () => /^\/vx(?:[/?#]|$)/.test(usePage().url)
 
 const CACHE_WRITE_DELAY_MS = 400
 const cacheWriteTimers = new Map<string, ReturnType<typeof setTimeout>>()
@@ -163,17 +185,17 @@ let firstConversationsLoad: Promise<void> | null = null
 
 const currentUserId = (): number | undefined => usePage().props?.auth?.user?.id
 
-export const bubblesStorageKey = () => `staff-chat-bubbles:${usePage().props?.auth?.user?.id ?? "guest"}`
+export const windowsStorageKey = (usesTabs: boolean) => `${usesTabs ? "staff-chat-tabs" : "staff-chat-bubbles"}:${usePage().props?.auth?.user?.id ?? "guest"}`
 
-const readStoredWindows = (): WindowState[] => {
+const readStoredWindows = (usesTabs: boolean): WindowState[] => {
     try {
-        const stored = JSON.parse(localStorage.getItem(bubblesStorageKey()) ?? "[]")
+        const stored = JSON.parse(localStorage.getItem(windowsStorageKey(usesTabs)) ?? "[]")
         if (!Array.isArray(stored)) return []
 
         return stored
             .map((entry) => (typeof entry === "string" ? { ulid: entry, minimised: true } : entry))
             .filter((entry): entry is WindowState => typeof entry?.ulid === "string")
-            .map((entry) => ({ ulid: entry.ulid, minimised: entry.minimised !== false }))
+            .map((entry) => ({ ulid: entry.ulid, minimised: entry.minimised !== false, pinned: !!entry.pinned }))
     } catch {
         return []
     }
@@ -207,8 +229,12 @@ const isPushedToMe = (message: StaffMessage, conversation: StaffConversation | u
 
 export const isAlerting = (conversation: StaffConversation) => !conversation.is_muted && (conversation.has_mention || isOrdinaryDirect(conversation))
 
+const QUIET_TAB_MS = 4 * 60 * 60 * 1000
+
 export const useStaffMessaging = defineStore("staff-messaging", {
     state: () => ({
+        aikuImportantArrived: 0,
+        newMessageRequested: 0,
         typingByUlid: {} as Record<string, Record<number, { name: string; until: number }>>,
         conversations: [] as StaffConversation[],
         visitingConversations: [] as StaffConversation[],
@@ -223,12 +249,33 @@ export const useStaffMessaging = defineStore("staff-messaging", {
         maxVisible: 1,
         instantlyMinimised: [] as string[],
         showHiddenChats: readShowHiddenChats(),
+        draftByUlid: {} as Record<string, { text: string; image: File | null; parent: StaffMessage | null }>,
+        outsideVerbaUrl: null as string | null,
+        usesTabs: false,
+        savedTabs: [] as SavedTab[],
+        tabCentres: {} as Record<string, number>,
+        slackDirects: {} as Record<string, { channel_id: number; count: number }>,
+        slackDesks: [] as SlackDesk[],
+        slackDesksFetched: false,
+        slackDeskLive: { channel: null as string | null, teams: [] as string[] },
+        slackDeskCounted: {} as Record<number, string[]>,
     }),
 
     getters: {
         totalUnread: (state) => state.conversations.reduce((sum, c) => sum + (c.is_muted ? 0 : c.unread_count || 0), 0),
         alertingUnread: (state) => state.conversations.reduce((sum, c) => sum + (isAlerting(c) ? c.unread_count || 0 : 0), 0),
         openWindowsVisible: (state) => state.openWindows.filter((w) => !w.minimised),
+        slackDirectOf: (state) => (conversation: StaffConversation | null | undefined) => {
+            if (conversation?.type !== "dm" || conversation.context_type) return null
+            const other = conversation.participants.find((participant) => participant.id !== currentUserId())
+            return other ? state.slackDirects[other.id] ?? null : null
+        },
+        unreadOf(): (conversation: StaffConversation | null | undefined) => number {
+            return (conversation) => (conversation?.unread_count ?? 0) + (this.slackDirectOf(conversation)?.count ?? 0)
+        },
+        slackUnread(): number {
+            return this.conversations.reduce((sum, conversation) => sum + (conversation.is_muted ? 0 : this.slackDirectOf(conversation)?.count ?? 0), 0)
+        },
         openWindowsMinimised: (state) => state.openWindows.filter((w) => w.minimised),
         conversationByUlid: (state) => (ulid: string) => state.conversations.find((c) => c.ulid === ulid) ?? state.visitingConversations.find((c) => c.ulid === ulid),
     },
@@ -243,6 +290,7 @@ export const useStaffMessaging = defineStore("staff-messaging", {
                 for (const participant of conversation.participants) participant.avatar = avatars[participant.id] ?? null
             }
             this.conversations = data.data
+            if (!this.fetched) this.savedTabs = data.tabs ?? []
             this.fetched = true
             this.conversations.filter((conversation) => conversation.unread_count > 0).forEach((conversation) => this.queueDelivered(conversation.ulid))
 
@@ -284,12 +332,14 @@ export const useStaffMessaging = defineStore("staff-messaging", {
             }
         },
 
-        async openWithUser(userId: number, { openWindow = true, forCall = false }: { openWindow?: boolean; forCall?: boolean } = {}): Promise<StaffConversation | null> {
-            const { data } = await axios.post(route("grp.chat.staff.conversations.store"), { user_ids: [userId], prefer_slack: !forCall })
-            if (data.slack_direct) {
-                router.visit(data.slack_direct.url)
-                return null
-            }
+        async openCombined(userId: number) {
+            const { data } = await axios.post(route("grp.chat.staff.conversations.store"), { user_ids: [userId] })
+            this.keepConversation(data.data)
+            router.visit(route("grp.chat.staff.show", data.data.ulid))
+        },
+
+        async openWithUser(userId: number, { openWindow = true }: { openWindow?: boolean } = {}): Promise<StaffConversation> {
+            const { data } = await axios.post(route("grp.chat.staff.conversations.store"), { user_ids: [userId] })
             const conversation: StaffConversation = data.data
             const existingIndex = this.conversations.findIndex((c) => c.ulid === conversation.ulid)
             if (existingIndex === -1) {
@@ -325,6 +375,7 @@ export const useStaffMessaging = defineStore("staff-messaging", {
             if (message) {
                 await this.send(conversation.ulid, message)
             }
+            return conversation
         },
 
         async openTaskThread(task: { reference: string; conversation_ulid: string | null }) {
@@ -342,12 +393,72 @@ export const useStaffMessaging = defineStore("staff-messaging", {
             const overflow = visible.length - this.maxVisible + 1
             if (overflow <= 0) return
 
-            const makingRoom = visible.slice(0, overflow)
+            const makingRoom = [...visible].sort((a, b) => (tabUsedAt.get(a.ulid) ?? 0) - (tabUsedAt.get(b.ulid) ?? 0)).slice(0, overflow)
             this.instantlyMinimised = makingRoom.map((w) => w.ulid)
             makingRoom.forEach((w) => (w.minimised = true))
         },
 
+        async loadSlackDirects() {
+            try {
+                const { data } = await axios.get(route("grp.chat.staff.slack.direct-unread"), { headers: { "X-Background-Request": "1" } })
+                this.slackDirects = data.people ?? {}
+            } catch { }
+        },
+
+        async loadSlackDesks() {
+            try {
+                const { data } = await axios.get(route("grp.chat.staff.slack.desk-unread"), { headers: { "X-Background-Request": "1" } })
+                this.slackDesks = data.desks ?? []
+                this.slackDeskLive = { channel: data.live_channel ?? null, teams: data.live_team_channels ?? [] }
+                this.slackDeskCounted = {}
+            } catch { } finally {
+                this.slackDesksFetched = true
+            }
+        },
+
+        countSlackDesk(channelId: number, ts: string, kind: string) {
+            const desk = this.slackDesks.find((candidate) => candidate.id === channelId)
+            if (!desk) return
+            const counted = this.slackDeskCounted[channelId] ?? []
+            if (kind === "new" && !counted.includes(ts)) {
+                this.slackDeskCounted[channelId] = [...counted, ts]
+                desk.unread++
+            } else if (kind === "deleted" && counted.includes(ts)) {
+                this.slackDeskCounted[channelId] = counted.filter((countedTs) => countedTs !== ts)
+                desk.unread = Math.max(0, desk.unread - 1)
+            }
+        },
+
+        setSlackDeskUnread(channelId: number, unread: number) {
+            const desk = this.slackDesks.find((candidate) => candidate.id === channelId)
+            if (desk) desk.unread = unread
+            if (desk && !unread) desk.mentions = 0
+            if (!unread) this.slackDeskCounted[channelId] = []
+        },
+
+        reorderTabs(ulids: string[]) {
+            this.openWindows = [...this.openWindows].sort((a, b) => Number(!!b.pinned) - Number(!!a.pinned) || ulids.indexOf(a.ulid) - ulids.indexOf(b.ulid))
+        },
+
+        togglePinnedTab(ulid: string) {
+            const tab = this.openWindows.find((w) => w.ulid === ulid)
+            if (!tab) return
+            tab.pinned = !tab.pinned
+            this.reorderTabs(this.openWindows.map((w) => w.ulid))
+        },
+
+        putDownExtraWindows() {
+            const up = this.openWindows.filter((w) => !w.minimised).sort((a, b) => (tabUsedAt.get(b.ulid) ?? 0) - (tabUsedAt.get(a.ulid) ?? 0))
+            up.slice(this.maxVisible).forEach((w) => (w.minimised = true))
+        },
+
         openConversation(ulid: string) {
+            if (this.usesTabs && isVerbaPage()) {
+                const conversation = this.conversationByUlid(ulid)
+                if (this.fullViewUlid !== ulid) router.visit(conversation?.context_type === "StaffTask" && conversation.context_url ? conversation.context_url : route("grp.chat.staff.show", ulid))
+                return
+            }
+            tabUsedAt.set(ulid, Date.now())
             this.makeRoomForWindow(ulid)
 
             const existing = this.openWindows.find((w) => w.ulid === ulid)
@@ -373,6 +484,10 @@ export const useStaffMessaging = defineStore("staff-messaging", {
         },
 
         dismissWindow(ulid: string) {
+            if (this.usesTabs && this.openWindows.some((w) => w.ulid === ulid && w.pinned)) {
+                this.minimiseConversation(ulid, true)
+                return
+            }
             this.openWindows = this.openWindows.filter((w) => w.ulid !== ulid)
             this.forgetCachedChat(ulid)
         },
@@ -419,14 +534,67 @@ export const useStaffMessaging = defineStore("staff-messaging", {
             delete this.messagesByUlid[ulid]
         },
 
+        closeQuietTabs() {
+            if (!this.usesTabs) return
+            const since = Date.now() - QUIET_TAB_MS
+            const myId = usePage().props?.auth?.user?.id
+            const isQuiet = (w: WindowState) => {
+                const conversation = this.conversationByUlid(w.ulid)
+                return !!conversation && !w.pinned && w.minimised && this.unreadOf(conversation) === 0 && conversation.last_message_user_id !== myId && (Date.parse(conversation.last_message_at ?? "") || 0) < since
+            }
+            const quiet = this.openWindows.filter(isQuiet)
+            if (!quiet.length) return
+            this.openWindows = this.openWindows.filter((w) => !isQuiet(w))
+            quiet.forEach((w) => this.forgetCachedChat(w.ulid))
+        },
+
         persistBubbles() {
             try {
-                localStorage.setItem(bubblesStorageKey(), JSON.stringify(this.openWindows.map((w) => ({ ulid: w.ulid, minimised: w.minimised }))))
+                localStorage.setItem(windowsStorageKey(this.usesTabs), JSON.stringify(this.openWindows.map((w) => ({ ulid: w.ulid, minimised: w.minimised, pinned: !!w.pinned }))))
             } catch { }
+            const tabs = this.openWindows.map((w) => ({ ulid: w.ulid, pinned: !!w.pinned }))
+            if (!this.usesTabs || tabsKey(tabs) === tabsKey(this.savedTabs)) return
+            this.savedTabs = tabs
+            this.saveTabs()
+        },
+
+        /** One save at a time, so an older list never lands after a newer one. A failed save is tried again by syncTabs. */
+        saveTabs() {
+            areTabsUnsaved = true
+            tabsSave = tabsSave.then(async () => {
+                const tabs = this.savedTabs
+                await axios.post(route("grp.chat.staff.tabs.update"), { tabs })
+                if (tabs === this.savedTabs) areTabsUnsaved = false
+            }).catch(() => { })
+        },
+
+        /** Tabs opened or closed in another browser. True when the list here has changed. */
+        async syncTabs(): Promise<boolean> {
+            if (!this.usesTabs || !this.fetched) return false
+            if (areTabsUnsaved) {
+                this.saveTabs()
+                return false
+            }
+            const before = this.savedTabs
+            try {
+                const { data } = await axios.get(route("grp.chat.staff.tabs.show"), { headers: { "X-Background-Request": "1" } })
+                if (areTabsUnsaved || this.savedTabs !== before || tabsKey(data.tabs) === tabsKey(before)) return false
+                this.savedTabs = data.tabs
+                return true
+            } catch {
+                return false
+            }
+        },
+
+        /** Another tab of this browser changed the list and has already saved it. */
+        followStoredTabs() {
+            if (this.usesTabs) this.savedTabs = readStoredWindows(true).map((entry) => ({ ulid: entry.ulid, pinned: !!entry.pinned }))
         },
 
         restoreBubbles({ reopenWindows = false }: { reopenWindows?: boolean } = {}) {
-            const stored = readStoredWindows().filter((entry) => !!this.conversationByUlid(entry.ulid))
+            const inBrowser = readStoredWindows(this.usesTabs)
+            const listed = this.usesTabs ? this.savedTabs.map(({ ulid, pinned }) => ({ ulid, pinned, minimised: inBrowser.find((entry) => entry.ulid === ulid)?.minimised ?? true })) : inBrowser
+            const stored = listed.filter((entry) => !!this.conversationByUlid(entry.ulid))
             const openHere = this.openWindows.filter((w) => !w.minimised)
             const openUlids = new Set(openHere.map((w) => w.ulid))
 
@@ -440,12 +608,19 @@ export const useStaffMessaging = defineStore("staff-messaging", {
                 .slice(-MAX_BUBBLES)
                 .map((entry) => ({ ulid: entry.ulid, minimised: true }))
 
-            this.openWindows = [...openHere, ...reopened.map((entry) => ({ ulid: entry.ulid, minimised: false })), ...bubbles]
+            const restored = [...openHere, ...reopened.map((entry) => ({ ulid: entry.ulid, minimised: false })), ...bubbles]
+            if (this.usesTabs) {
+                const up = new Set([...openUlids, ...reopenedUlids])
+                const order = [...stored.map((entry) => entry.ulid), ...openHere.map((w) => w.ulid)].filter((ulid, index, all) => all.indexOf(ulid) === index)
+                this.openWindows = order.map((ulid) => ({ ulid, minimised: !up.has(ulid), pinned: !!this.savedTabs.find((tab) => tab.ulid === ulid)?.pinned }))
+            } else {
+                this.openWindows = restored
+            }
             reopened.forEach((entry) => this.loadMessages(entry.ulid))
         },
 
         showAsBubble(ulid: string) {
-            if (this.openWindows.some((w) => w.ulid === ulid) || this.fullViewUlid === ulid) return
+            if (this.usesTabs || this.openWindows.some((w) => w.ulid === ulid) || this.fullViewUlid === ulid) return
 
             const bubbles = this.openWindows.filter((w) => w.minimised)
             if (bubbles.length >= MAX_BUBBLES) {
@@ -460,7 +635,10 @@ export const useStaffMessaging = defineStore("staff-messaging", {
             const w = this.openWindows.find((w) => w.ulid === ulid)
             if (!w) return
 
-            if (!minimised) this.makeRoomForWindow(ulid)
+            if (!minimised) {
+                tabUsedAt.set(ulid, Date.now())
+                this.makeRoomForWindow(ulid)
+            }
             w.minimised = minimised
             if (!minimised) this.markRead(ulid)
         },
@@ -759,8 +937,10 @@ export const useStaffMessaging = defineStore("staff-messaging", {
 
         handleIncoming(message: StaffMessage) {
             const ulid = message.conversation_ulid
-            const isOpen = this.openWindows.some((w) => w.ulid === ulid && !w.minimised) || this.fullViewUlid === ulid
+            const showsWindows = !(this.usesTabs && isVerbaPage())
+            const isOpen = (showsWindows && this.openWindows.some((w) => w.ulid === ulid && !w.minimised)) || this.fullViewUlid === ulid
             const myId = usePage().props?.auth?.user?.id
+            if (message.is_important && message.user_id !== myId) this.aikuImportantArrived++
 
             const alertMessage = () => alertOnce({
                 event: "colleague",
@@ -805,7 +985,12 @@ export const useStaffMessaging = defineStore("staff-messaging", {
                 this.cacheChatSoon(ulid)
             }
 
+            const wasWaitingForReply = conversation.last_message_user_id === myId
             this.bumpConversation(ulid, message)
+
+            if (message.user_id !== myId && wasWaitingForReply && this.usesTabs && !this.openWindows.some((w) => w.ulid === ulid)) {
+                this.openWindows.push({ ulid, minimised: true })
+            }
 
             if (message.user_id !== myId && isOpen && document.hasFocus()) {
                 this.markRead(ulid)
