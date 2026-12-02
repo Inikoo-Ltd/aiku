@@ -61,6 +61,7 @@ use Illuminate\Support\Facades\Cache;
 use App\Actions\Retina\Dropshipping\Product\SaveDataFeeds;
 use App\Enums\Catalogue\Shop\ShopStateEnum;
 use Illuminate\Support\Str;
+use Illuminate\Support\Arr;
 use App\Actions\Comms\Outbox\ReviewReminder\ProcessReviewReminderRecipients;
 use App\Actions\Iris\Reviews\ShowIrisOrderReview;
 use App\Actions\Iris\Reviews\ShowIrisOrderReviewPreview;
@@ -2366,4 +2367,120 @@ test('the logged in customer shows by its customer contact name and a profile ph
 
     expect($webUser->fresh()->image_id)->not->toBeNull()
         ->and(\App\Http\Resources\UI\LoggedWebUserResource::make($webUser->fresh())->getArray()['avatar_thumbnail'])->not->toBeNull();
+});
+
+test('own-brand calculator gives everyone the level and only signed-in customers the prices (HELP-5066)', function () {
+    $calculator = \App\Actions\Iris\ProductionCalculator\CalculateIrisProductionEstimate::make();
+    $estimate   = fn (int $pieces, bool $isNew = false, int $designs = 1, bool $withPrices = true) => $calculator->handle($this->website, [
+        'product_type' => 'bath_bombs', 'designs' => $designs, 'pieces' => $pieces, 'is_new' => $isNew,
+    ], $withPrices);
+
+    expect($estimate(349))->toMatchArray(['level' => 'white_label', 'next_level' => 'library', 'pieces_to_next_level' => 1])
+        ->and($estimate(350))->toMatchArray(['level' => 'library', 'next_level' => 'bespoke', 'pieces_to_next_level' => 560, 'bespoke_pieces_minimum' => 910])
+        ->and($estimate(909)['level'])->toBe('library')
+        ->and($estimate(910))->toMatchArray(['level' => 'bespoke', 'next_level' => null, 'pieces_to_next_level' => null])
+        ->and($estimate(500, true))->toMatchArray(['needs_bespoke_for_new' => true, 'has_development_fee' => false, 'development_fee_total' => 0.0])
+        ->and($estimate(910, true, 2))->toMatchArray([
+            'needs_bespoke_for_new' => false, 'has_development_fee' => true, 'development_fee_total' => 300.0,
+            'total_low' => 1820.0, 'total_high' => 2184.0, 'estimate_low' => 2120.0, 'estimate_high' => 2484.0,
+        ]);
+
+    $guest = $estimate(910, true, 2, false);
+    expect($guest['shows_prices'])->toBeFalse()
+        ->and(array_intersect(array_keys($guest), ['price_per_piece_low', 'per_design_low', 'total_low', 'development_fee', 'development_fee_total', 'estimate_low']))->toBe([]);
+
+    DetectWebsiteFromDomain::mock()->shouldReceive('parseDomain')->andReturn($this->website->domain);
+    $this->withoutMiddleware(ThrottleRequestsPerRoute::class);
+    $this->getJson('http://'.$this->website->domain.'/json/production-estimate?product_type=bath_bombs&designs=1&pieces=400&is_new=0')
+        ->assertOk()
+        ->assertJsonPath('level', 'library')
+        ->assertJsonPath('shows_prices', false)
+        ->assertJsonMissingPath('estimate_low');
+    $this->getJson('http://'.$this->website->domain.'/json/production-estimate?product_type=soap&designs=1&pieces=400')
+        ->assertUnprocessable();
+});
+
+test('an own-brand enquiry opens a conversation in the customer service inbox, with the estimate as a staff note (HELP-5066)', function () {
+    DetectWebsiteFromDomain::mock()->shouldReceive('parseDomain')->andReturn($this->website->domain);
+    $this->withoutMiddleware(ThrottleRequestsPerRoute::class);
+    $email   = 'fizz-'.Str::lower(Str::random(8)).'@example.com';
+    $enquiry = [
+        'product_type' => 'bath_bombs', 'designs' => 2, 'pieces' => 910, 'is_new' => 1,
+        'contact_name' => 'Enquiry Visitor', 'business' => 'Fizz '.Str::random(6), 'email' => $email, 'country' => 'Ireland',
+        'sells_through' => ['online_shop', 'markets_fairs'], 'fragrance' => 'new', 'labels' => 'print_artwork', 'packaging' => 'aw_source',
+        'launch_date' => '2027-03-01', 'notes' => 'Spring launch', 'estimate_low' => 1, 'website_url' => '',
+    ];
+    $url = 'http://'.$this->website->domain.'/models/production-enquiry';
+
+    $this->postJson($url, [...$enquiry, 'website_url' => 'http://spam.test'])
+        ->assertUnprocessable()->assertJsonValidationErrors('website_url');
+    $this->postJson($url, [...$enquiry, 'labels' => 'glitter'])
+        ->assertUnprocessable()->assertJsonValidationErrors('labels');
+
+    $this->post($url, [...$enquiry, 'attachments' => [\Illuminate\Http\UploadedFile::fake()->create('artwork.pdf', 50, 'application/pdf')]], ['Accept' => 'application/json'])
+        ->assertOk()
+        ->assertJsonPath('estimate.level', 'bespoke')
+        ->assertJsonPath('estimate.shows_prices', false)
+        ->assertJsonMissingPath('estimate.estimate_low');
+
+    $session = \App\Models\Chat\ChatSession::where('shop_id', $this->shop->id)->whereRaw("metadata->>'email' = ?", [$email])->latest('id')->firstOrFail();
+    $message = $session->messages()->latest('id')->firstOrFail();
+    $note    = \App\Models\Chat\ChatEvent::where('chat_session_id', $session->id)->where('event_type', \App\Enums\CRM\Livechat\ChatEventTypeEnum::INTERNAL_NOTE)->latest('id')->firstOrFail();
+
+    expect($session->web_user_id)->toBeNull()
+        ->and($message->message_text)->toContain($enquiry['business'])->toContain('Fully bespoke')->toContain('Spring launch')
+        ->and($message->message_text)->not->toContain('2,484')->not->toContain('2,120')
+        ->and($message->media_id)->not->toBeNull()
+        ->and(data_get($note->payload, 'text'))->toContain(\Illuminate\Support\Number::currency(2120, $this->shop->currency->code))->toContain(\Illuminate\Support\Number::currency(2484, $this->shop->currency->code))->toContain(\Illuminate\Support\Number::currency(300, $this->shop->currency->code))
+        ->and(json_encode($session->metadata))->not->toContain('estimate')->not->toContain('2120')
+        ->and(data_get($session->metadata, 'production_enquiry.business'))->toBe($enquiry['business'])
+        ->and($session->labels()->pluck('name')->all())->toBe(['Own-brand'])
+        ->and(data_get($session->metadata, 'email_subject'))->toBe('Own-brand enquiry: '.$enquiry['business']);
+
+    $customer = createCustomer($this->shop);
+    $webUser  = createWebUser($customer);
+    expect($webUser->website_id)->toBe($this->website->id);
+
+    $this->actingAs($webUser, 'retina')
+        ->getJson('http://'.$this->website->domain.'/json/production-estimate?product_type=bath_bombs&designs=1&pieces=400&is_new=0')
+        ->assertOk()
+        ->assertJsonPath('shows_prices', true)
+        ->assertJsonPath('estimate_low', 400);
+
+    $this->actingAs($webUser, 'retina')
+        ->postJson($url, [...$enquiry, 'pieces' => 350, 'is_new' => 0, 'fragrance' => 'library'])
+        ->assertOk()
+        ->assertJsonPath('estimate.level', 'library')
+        ->assertJsonPath('estimate.shows_prices', true)
+        ->assertJsonPath('estimate.estimate_low', 700);
+    $this->actingAs($webUser, 'retina')
+        ->postJson($url, [...$enquiry, 'pieces' => 910, 'designs' => 1, 'is_new' => 0, 'fragrance' => 'new'])
+        ->assertOk()
+        ->assertJsonPath('estimate.is_new', true)
+        ->assertJsonPath('estimate.development_fee_total', 150);
+    expect(\App\Models\Chat\ChatSession::where('shop_id', $this->shop->id)->where('web_user_id', $webUser->id)->latest('id')->first()?->messages()->latest('id')->first()?->message_text)
+        ->toContain($enquiry['business']);
+});
+
+test('staff set the own-brand calculator prices in the website settings (HELP-5066)', function () {
+    \App\Actions\Web\Website\UpdateWebsite::make()->action($this->website, [
+        'production_calculator_bath_bombs_price_low'  => 2,
+        'production_calculator_bath_bombs_price_high' => 2,
+        'production_calculator_bath_bombs_batch_minimum' => 100,
+    ]);
+
+    $settings = \App\Actions\Iris\ProductionCalculator\CalculateIrisProductionEstimate::settings($this->website->refresh(), 'bath_bombs');
+    expect($settings)->toMatchArray(['price_low' => 2.0, 'price_high' => 2.0, 'batch_minimum' => 100, 'bespoke_minimum' => 1000.0, 'development_fee' => 150.0])
+        ->and(\App\Actions\Iris\ProductionCalculator\CalculateIrisProductionEstimate::make()->handle($this->website, ['product_type' => 'bath_bombs', 'designs' => 1, 'pieces' => 500, 'is_new' => false], false))
+        ->toMatchArray(['level' => 'bespoke', 'bespoke_pieces_minimum' => 500]);
+
+    $request = Request::create('http://'.$this->website->domain);
+    $request->merge(['website' => $this->website->fresh()]);
+    $request->setLaravelSession(app('session.store'));
+    $props = (new \App\Http\Middleware\HandleIrisInertiaRequests())->share($request);
+    $resolved = array_map(fn ($prop) => $prop instanceof \Closure ? $prop() : $prop, $props);
+    expect(json_encode($resolved))->not->toContain('production_calculator')
+        ->and(json_encode(\App\Http\Resources\Web\WebsiteIrisResource::make($this->website->fresh())->resolve()))->not->toContain('production_calculator');
+
+    $this->website->update(['settings' => Arr::except($this->website->settings, ['production_calculator'])]);
 });

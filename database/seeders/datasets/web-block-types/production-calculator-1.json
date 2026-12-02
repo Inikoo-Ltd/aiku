@@ -1,0 +1,64 @@
+{
+	"slug": "production-calculator-1",
+	"code": "production-calculator-1",
+	"name": "Own-brand production calculator",
+	"scope": "webpage",
+	"category": "block",
+	"icon": [
+		"fal",
+		"calculator"
+	],
+	"website_type": [
+		"b2b"
+	],
+	"is_in_test": false,
+	"shop_availability": [
+		"aroma"
+	],
+	"data": {
+		"fieldValue": {
+			"container": {
+				"properties": {
+					"background": {
+						"type": "color",
+						"color": "#ffffff",
+						"image": {
+							"original": null
+						}
+					},
+					"text": {
+						"desktop": {
+							"color": "rgba(17, 24, 39, 1)",
+							"fontSize": null,
+							"fontFamily": "Inter, sans-serif"
+						}
+					},
+					"padding": {
+						"unit": "px",
+						"top": {
+							"value": 20
+						},
+						"bottom": {
+							"value": 20
+						},
+						"left": {
+							"value": 0
+						},
+						"right": {
+							"value": 0
+						}
+					}
+				}
+			},
+			"value": {
+				"headline": "<h2>Your own brand, made by us</h2>",
+				"description": "<p>Tell us how many designs and pieces you need and see which level your order reaches. Then send us your enquiry.</p>"
+			},
+			"settings": {
+				"product_types": [
+					"bath_bombs"
+				]
+			}
+		}
+	}
+}

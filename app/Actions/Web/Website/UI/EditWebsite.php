@@ -10,6 +10,7 @@ namespace App\Actions\Web\Website\UI;
 
 use App\Actions\CRM\ShoppingAssistant\GetShoppingAssistantBudget;
 use App\Actions\CRM\ShoppingAssistant\GetShoppingAssistantSettings;
+use App\Actions\Iris\ProductionCalculator\CalculateIrisProductionEstimate;
 use App\Actions\OrgAction;
 use App\Actions\Traits\Authorisations\WithWebAuthorisation;
 use App\Enums\Catalogue\Shop\ShopTypeEnum;
@@ -293,6 +294,9 @@ class EditWebsite extends OrgAction
                     ],
                 ]
             ];
+            if ($website->type === WebsiteTypeEnum::B2B) {
+                $blueprints[] = $this->productionCalculatorBlueprint($website);
+            }
             $blueprints[] = [
                 'label'  => __('Sound Player'),
                 'icon'   => 'fal fa-music',
@@ -713,5 +717,37 @@ class EditWebsite extends OrgAction
                 ]
             ]
         };
+    }
+
+    private function productionCalculatorBlueprint(Website $website): array
+    {
+        $currency = $website->shop->currency->code;
+        $money    = ['mode' => 'currency', 'currency' => $currency, 'min' => 0, 'minFractionDigits' => 2, 'maxFractionDigits' => 2];
+        $fields   = [];
+
+        foreach (CalculateIrisProductionEstimate::productTypeLabels() as $productType => $productLabel) {
+            $settings = CalculateIrisProductionEstimate::settings($website, $productType);
+            foreach ([
+                'price_low'       => [__('Price per piece, low'), $money],
+                'price_high'      => [__('Price per piece, high'), $money],
+                'batch_minimum'   => [__('Batch minimum (pieces per design)'), ['min' => 1]],
+                'bespoke_minimum' => [__('Fully bespoke minimum per design'), $money],
+                'development_fee' => [__('Development fee per design'), $money],
+            ] as $key => [$label, $bind]) {
+                $fields["production_calculator_{$productType}_{$key}"] = [
+                    'type'     => 'input_number',
+                    'label'    => $productLabel.': '.$label,
+                    'bind'     => $bind,
+                    'value'    => $settings[$key],
+                    'required' => true,
+                ];
+            }
+        }
+
+        return [
+            'label'  => __('Own-brand production calculator'),
+            'icon'   => 'fal fa-industry-alt',
+            'fields' => $fields,
+        ];
     }
 }

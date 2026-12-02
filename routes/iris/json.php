@@ -39,6 +39,7 @@ use App\Actions\Dropshipping\CustomerSalesChannel\Json\GetCustomerProductCategor
 use App\Actions\Dropshipping\CustomerSalesChannel\Json\GetCustomerProductSalesChannelIds;
 use App\Actions\Helpers\Brand\Json\GetIrisBrands;
 use App\Actions\Iris\Appointment\GetIrisAppointmentTypes;
+use App\Actions\Iris\ProductionCalculator\CalculateIrisProductionEstimate;
 use App\Actions\Helpers\Brand\Json\GetIrisShopBrands;
 use App\Actions\Helpers\Tag\Json\GetIrisShopTags;
 use App\Actions\Helpers\Tag\Json\GetIrisTags;
@@ -137,6 +138,7 @@ Route::middleware(["iris-relax-auth:retina"])->group(function () {
     Route::get('registration-data', GetIrisRegistrationData::class)->name('registration_data');
 
     Route::get('appointments', GetIrisAppointmentTypes::class)->name('appointments.index');
+    Route::get('production-estimate', CalculateIrisProductionEstimate::class)->name('production_estimate')->middleware('throttle:60,1');
 
     Route::get('first-hit', GetIrisFirstHitData::class)->name('first_hit');
     Route::get('ecom-customer-data', GetRetinaEcomCustomerData::class)->name('ecom_customer_data');
