@@ -166,7 +166,7 @@ const isWeakValue = (value: number | null | undefined) => {
                 <!-- SINGLE METRIC -->
                 <div v-if="metric.type !== 'group'"
                     :class="[
-                        'basis-0 grow md:flex-none md:w-[100px] min-w-[20px] sm:min-w-[40px] flex flex-col rounded-lg md:rounded-xl border',
+                        'basis-0 grow md:flex-none md:w-auto md:min-w-[100px] min-w-[20px] sm:min-w-[40px] flex flex-col rounded-lg md:rounded-xl border',
                         metric.highlight ? 'border-green-200 bg-green-50/40' : 'border-gray-200'
                     ]"
                     :style="{ order: metric.highlight || metric.outside_total ? 1 : 0 }">
