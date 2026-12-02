@@ -38,6 +38,10 @@ class UpdateStockDeliveryClaim extends OrgAction
 
         $claim->update($modelData);
 
+        if (isset($modelData['state'])) {
+            RequestPartnerClaimReplacement::withdrawOnManualClose($claim, request()->user());
+        }
+
         StoreStockDeliveryClaim::savePhotos($claim, $photos);
 
         return $claim;

@@ -9,12 +9,15 @@
 namespace App\Actions\GoodsIn\StockDeliveryClaim;
 
 use App\Actions\Dispatching\DeliveryNote\StoreReplacementDeliveryNote;
+use App\Actions\Dispatching\DeliveryNote\UpdateState\CancelDeliveryNote;
+use App\Enums\Dispatching\DeliveryNote\DeliveryNoteStateEnum;
 use App\Enums\Dispatching\DeliveryNote\DeliveryNoteTypeEnum;
 use App\Enums\Dispatching\DeliveryNoteItem\DeliveryNoteItemReplacementReasonEnum;
 use App\Enums\GoodsIn\StockDeliveryClaimStateEnum;
 use App\Models\Dispatching\DeliveryNote;
 use App\Models\Dispatching\DeliveryNoteItem;
 use App\Models\GoodsIn\StockDeliveryClaim;
+use App\Models\SysAdmin\User;
 use Illuminate\Validation\ValidationException;
 use Lorisleiva\Actions\Concerns\AsAction;
 
@@ -115,6 +118,21 @@ class RequestPartnerClaimReplacement
                 ]);
             }
         }
+    }
+
+    /**
+     * A claim closed by hand settles it without the partner: a replacement nobody has started picking is cancelled,
+     * one already in handling stays for the partner's warehouse to deal with.
+     */
+    public static function withdrawOnManualClose(StockDeliveryClaim $claim, ?User $user): void
+    {
+        $replacement = $claim->replacementDeliveryNote;
+        if (!$claim->state->isClosed() || !$replacement || !in_array($replacement->state, [DeliveryNoteStateEnum::UNASSIGNED, DeliveryNoteStateEnum::QUEUED])) {
+            return;
+        }
+
+        CancelDeliveryNote::make()->action($replacement, $user, false);
+        $claim->update(['replacement_delivery_note_id' => null]);
     }
 
     public static function reopenOnCancel(DeliveryNote $deliveryNote): void
