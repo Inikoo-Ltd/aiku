@@ -546,6 +546,15 @@ describe('staff messaging page', function () {
         actingAs($this->user)->get(route('grp.chat.staff.show', $conversation))
             ->assertInertia(fn (AssertableInertia $page) => $page->component('Chat/StaffMessaging'));
     });
+
+    test('a chat opened by its address carries itself, so the page shows it even before the browser\'s chat list has it, HELP-5074', function () {
+        $conversation = \App\Actions\Chat\Staff\StoreStaffConversation::run($this->otherUser, ['user_ids' => [$this->user->id]]);
+
+        actingAs($this->user)->get(route('grp.chat.staff.show', $conversation))
+            ->assertInertia(fn (AssertableInertia $page) => $page->component('Chat/StaffMessaging')
+                ->where('selected_ulid', $conversation->ulid)
+                ->where('selected_conversation.ulid', $conversation->ulid));
+    });
 });
 
 describe('staff messaging context shortcuts', function () {

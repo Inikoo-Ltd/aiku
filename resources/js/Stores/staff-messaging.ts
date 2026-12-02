@@ -289,7 +289,8 @@ export const useStaffMessaging = defineStore("staff-messaging", {
             for (const conversation of data.data as StaffConversation[]) {
                 for (const participant of conversation.participants) participant.avatar = avatars[participant.id] ?? null
             }
-            this.conversations = data.data
+            const openButUnlisted = this.conversations.filter((conversation) => conversation.ulid === this.fullViewUlid && !data.data.some((listed: StaffConversation) => listed.ulid === conversation.ulid))
+            this.conversations = [...openButUnlisted, ...data.data]
             if (!this.fetched) this.savedTabs = data.tabs ?? []
             this.fetched = true
             this.conversations.filter((conversation) => conversation.unread_count > 0).forEach((conversation) => this.queueDelivered(conversation.ulid))

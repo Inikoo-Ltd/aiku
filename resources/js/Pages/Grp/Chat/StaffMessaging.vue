@@ -77,6 +77,7 @@ interface SlackListedChannel {
 const props = defineProps<{
     title: string
     selected_ulid: string | null
+    selected_conversation?: StaffConversation | null
     calls_enabled?: boolean
     slack_channels?: SlackChannelListItem[]
     slack_private_channels?: SlackChannelListItem[]
@@ -434,7 +435,10 @@ const closeConversation = () => {
     })
 }
 
-const selectedConversation = computed(() => selectedUlid.value ? store.conversationByUlid(selectedUlid.value) : null)
+const selectedConversation = computed(() => {
+    if (!selectedUlid.value) return null
+    return store.conversationByUlid(selectedUlid.value) ?? (props.selected_conversation?.ulid === selectedUlid.value ? props.selected_conversation : null)
+})
 const roomKind = computed(() => (selectedConversation.value?.team ? "team" : isVerbration(selectedConversation.value) ? "desk" : null))
 const rooms = { team: useVerbaRoom("team"), desk: useVerbaRoom("desk") }
 const isRoomHidden = computed(() => !!roomKind.value && rooms[roomKind.value].isRoomCollapsed.value)
