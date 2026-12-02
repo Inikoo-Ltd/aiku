@@ -426,7 +426,7 @@ class IndexPurchaseOrderOrgSupplierProducts extends OrgAction
             ->whereIn('pot.supplier_product_id', $supplierProductIds)
             ->groupBy('pot.supplier_product_id', 'po.id', 'o.id', 'buyer.id')
             ->orderBy('o.code')
-            ->selectRaw('pot.supplier_product_id, o.code as organisation_code, o.name as organisation_name, po.reference, buyer.contact_name as buyer_name, sum(pot.quantity_ordered) as units')
+            ->selectRaw('pot.supplier_product_id, o.id as organisation_id, o.slug as organisation_slug, o.code as organisation_code, o.name as organisation_name, po.slug, po.reference, buyer.contact_name as buyer_name, sum(pot.quantity_ordered) as units')
             ->get()
             ->groupBy('supplier_product_id');
 
@@ -437,9 +437,19 @@ class IndexPurchaseOrderOrgSupplierProducts extends OrgAction
                 'reference'         => $draft->reference,
                 'buyer_name'        => $draft->buyer_name,
                 'units'             => (float) $draft->units,
+                'url'               => self::otherOrganisationDraftUrl($draft),
             ])->values();
 
             return $row;
         });
+    }
+
+    public static function otherOrganisationDraftUrl(object $draft): ?string
+    {
+        if (!request()->user()?->authTo("procurement.{$draft->organisation_id}.view")) {
+            return null;
+        }
+
+        return route('grp.org.procurement.purchase_orders.show', [$draft->organisation_slug, $draft->slug]);
     }
 }

@@ -49,7 +49,7 @@ type BucketItem = {
     org_stock_id?: number | null
     org_stock_code?: string | null
     stock_in_locations: string | null
-    other_organisations_drafts: { organisation_code: string, organisation_name: string, reference?: string, buyer_name?: string | null, units: number }[]
+    other_organisations_drafts: { organisation_code: string, organisation_name: string, reference?: string, buyer_name?: string | null, units: number, url?: string | null }[]
     stock_deliveries?: { coming?: { slug: string, reference: string, state_label: string, quantity: number }[], recent_received?: { slug: string, reference: string, received_at: string, quantity: number }[] } | null
     other_open_purchase_orders?: { slug: string | null, reference: string, stage?: string | null, state: string, quantity_ordered: number }[]
     saveRoute?: LineRoute
@@ -277,7 +277,7 @@ const onTheWayRows = (item: BucketItem): OnTheWayRow[] => [
         tone: "text-gray-500",
         reference: draft.organisation_code,
         tooltip: [draft.organisation_name, draft.reference, draft.buyer_name].filter(Boolean).join(" · "),
-        href: null,
+        href: draft.url ?? null,
         units: draft.units,
     })),
     ...(item.stock_deliveries?.coming ?? []).map((delivery) => ({
