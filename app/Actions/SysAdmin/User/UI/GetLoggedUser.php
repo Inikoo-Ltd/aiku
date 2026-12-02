@@ -59,6 +59,7 @@ class GetLoggedUser
             'can_borrow_permissions'    => !$helping && BorrowUserPermissions::canBorrowSomebody($user),
             'help'                      => $this->help($user, $helping),
             'verba_slack_join'          => SlackWriteAccess::joinPending($user),
+            'verba_dm_join'             => SlackWriteAccess::joinPending($user, ignoreJoinLater: true),
             'agent_id'     => $user->chatAgent?->id,
             'agent_shops'  => $agentShops,
             'chat_alert_shops' => $isAgent ? $this->chatAlertShopIdsFor($user, $agentShops) : [],

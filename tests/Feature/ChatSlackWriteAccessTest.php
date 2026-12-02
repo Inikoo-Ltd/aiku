@@ -1122,6 +1122,8 @@ test('someone who has not joined Verba cannot write a 1:1 message in aiku; someo
 
     $notJoined->update(['settings' => [...($notJoined->settings ?? []), 'verba_join_later_until' => now()->addDay()->toDateString()]]);
     expect(SlackWriteAccess::joinPending($notJoined->refresh()))->toBeNull()
-        ->and($blocked->isDirectClosedTo($notJoined))->toBeTrue();
+        ->and($blocked->isDirectClosedTo($notJoined))->toBeTrue()
+        ->and(\App\Actions\SysAdmin\User\UI\GetLoggedUser::run($notJoined->refresh())['verba_dm_join'])->not->toBeNull()
+        ->and(\App\Actions\SysAdmin\User\UI\GetLoggedUser::run($noSlack)['verba_dm_join'])->toBeNull();
     actingAs($noSlack)->postJson(route('grp.chat.staff.conversations.messages.store', $open->ulid), ['body' => 'hello'])->assertSuccessful();
 });

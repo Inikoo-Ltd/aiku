@@ -8,6 +8,10 @@
 import StaffPresenceDot from "@/Components/Messaging/StaffPresenceDot.vue"
 import StaffStatusEmoji from "@/Components/Messaging/StaffStatusEmoji.vue"
 import StaffOutsideHoursNotice from "@/Components/Messaging/StaffOutsideHoursNotice.vue"
+import VerbaJoinCard from "@/Components/Messaging/VerbaJoinCard.vue"
+import type { VerbaSlackJoin } from "@/Composables/useVerbaJoin"
+import Dialog from "primevue/dialog"
+import { useLayoutStore } from "@/Stores/layout"
 import { presenceLabel, reachOf, statusOf } from "@/Composables/useStaffPresence"
 import { computed, defineAsyncComponent, markRaw, nextTick, onMounted, onUnmounted, reactive, ref, watch } from "vue"
 import { usePage, router, Link } from "@inertiajs/vue3"
@@ -150,6 +154,13 @@ const isGroupChat = computed(() => props.conversation.type === "group")
 const isLoadFailed = computed(() => !!store.failedMessages[props.conversation.ulid] && !store.loadingMessages[props.conversation.ulid] && store.messagesByUlid[props.conversation.ulid] === undefined)
 const isKnownEmpty = computed(() => !props.conversation.last_message_at)
 const retryLoading = () => store.loadMessages(props.conversation.ulid).catch(() => undefined)
+const joinLayout = useLayoutStore()
+const dmJoin = computed(() => {
+    if (props.conversation.type !== "dm") return null
+    if ((usePage().props.aiku_dock as { ulid: string } | null)?.ulid === props.conversation.ulid) return null
+    return (joinLayout.user as { verba_dm_join?: VerbaSlackJoin | null } | undefined)?.verba_dm_join ?? null
+})
+const isDmJoinOpen = ref(false)
 const isShowingCachedMessages = computed(() => !!store.showingCachedMessages[props.conversation.ulid])
 const isLoadingFirstMessages = computed(() => !isLoadFailed.value && !isKnownEmpty.value && !messages.value.length && (store.loadingMessages[props.conversation.ulid] || store.messagesByUlid[props.conversation.ulid] === undefined))
 const hasNoMessages = computed(() => !messages.value.length && !slack.messages.value.length && (!showsSlack.value || slack.isLoaded.value) && !isLoadingFirstMessages.value && !isLoadFailed.value)
@@ -1568,6 +1579,14 @@ const onReactionPick = (emoji: string) => {
             {{ ctrans("You were taken off this on :date. You can read the chat up to then; you will see everything again if you are added back.", { date: useFormatTime(leftAt, { formatTime: 'hm' }) }) }}
         </div>
 
+        <div v-else-if="dmJoin" v-show="activeTab === 'messages'" class="flex shrink-0 items-center gap-x-3 border-t border-gray-200 bg-gray-50 px-3 py-3 text-xs text-gray-600" role="status" :style="fullScreen ? { paddingBottom: 'calc(0.75rem + env(safe-area-inset-bottom))' } : {}">
+            <FontAwesomeIcon icon="fal fa-lock" class="text-gray-400" fixed-width aria-hidden="true" />
+            <span class="flex-1">{{ ctrans("To send direct messages, connect your Slack to Verba. It takes a minute.") }}</span>
+            <Button type="secondary" size="xs" :label="ctrans('Connect')" @click="isDmJoinOpen = true" />
+            <Dialog v-model:visible="isDmJoinOpen" modal :header="ctrans('Join Verba')" :style="{ width: '32rem' }" :breakpoints="{ '640px': '95vw' }">
+                <VerbaJoinCard :join="dmJoin" />
+            </Dialog>
+        </div>
         <!-- Composer -->
         <div v-else v-show="activeTab === 'messages'" class="verba-composer border-t px-2 shrink-0" :class="[isCompactQuick ? 'pt-1' : 'pt-2', isDesk ? 'border-[color:var(--vx-head-line,#e5e7eb)] bg-[var(--vx-head-bg,#f9fafb)]' : 'border-gray-200']" :style="fullScreen ? { paddingBottom: 'env(safe-area-inset-bottom)' } : {}">
             <div v-if="isShowingCachedMessages" class="relative h-0">
