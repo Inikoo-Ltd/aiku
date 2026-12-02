@@ -7,6 +7,7 @@
 
   The choice comes from the iris_cookie_consent cookie written by the banner (useCookieConsent.ts):
   granted categories joined by dots, "none" for a rejection, absent until the visitor chooses.
+  No cookie yet means implied consent: everything granted until the visitor rejects (INI-627).
 --}}
 @if(Arr::get(request()->input('website')?->settings, 'own_cookie_banner'))
     <script>
@@ -21,7 +22,7 @@
             window.gtag = window.gtag || function () { window.gtmDataLayer.push(arguments); };
 
             var consentCookie = document.cookie.match(/(?:^|; )iris_cookie_consent=([^;]*)/);
-            var granted = consentCookie ? decodeURIComponent(consentCookie[1]).split(".") : [];
+            var granted = consentCookie ? decodeURIComponent(consentCookie[1]).split(".") : ["analytics", "marketing", "preferences"];
             var consentState = function (category) { return granted.indexOf(category) > -1 ? "granted" : "denied"; };
             window.gtag("consent", "default", {
                 analytics_storage: consentState("analytics"),

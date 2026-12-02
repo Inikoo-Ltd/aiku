@@ -11,8 +11,8 @@ library.add(faCog, faTimes, faCheck, faChevronDown)
 
 /* Looks and behaves like the CookieScript banner it replaces (INI-513): a compact dark card
    bottom-left, and "Show details" opens a wide light dialog with a Cookie declaration / About
-   cookies tab pair, a switch and a cookie list per category. Opt-in only: nothing is ticked for
-   the visitor. */
+   cookies tab pair, a switch and a cookie list per category. Implied consent (INI-627): until the
+   visitor chooses every category is on and ticked, so unticking is how they opt out. */
 
 type CookieRow = { name: string, provider: string, expiration: string, description: string }
 type Category = { key: ConsentCategory | "strict", title: string, text: string, cookies: CookieRow[] }
@@ -24,7 +24,8 @@ const isDismissed = ref(false)
 const hasTicked = ref(false)
 const activeTab = ref<"declaration" | "about">("declaration")
 const openCookieLists = reactive<Record<string, boolean>>({})
-const draft = reactive<ConsentChoice>({ analytics: false, marketing: false, preferences: false })
+const allGranted: ConsentChoice = { analytics: true, marketing: true, preferences: true }
+const draft = reactive<ConsentChoice>({ ...allGranted })
 
 onMounted(() => {
     load()
@@ -33,7 +34,7 @@ onMounted(() => {
 
 watch(isSettingsOpen, (open) => {
     if (open) {
-        Object.assign(draft, consent.value ?? { analytics: false, marketing: false, preferences: false })
+        Object.assign(draft, consent.value ?? allGranted)
         hasTicked.value = false
         isDismissed.value = false
     }
