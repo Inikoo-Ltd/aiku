@@ -30,6 +30,9 @@ class UpdateEbayPortfolio implements ShouldBeUnique
 
     public string $jobQueue = 'ebay';
 
+    /** eBay refuses a price change while the listing has no stock: the quantity then goes alone */
+    private const int INVALID_QUANTITY_ERROR_ID = 25004;
+
     public string $commandSignature = 'inventory-ebay:update {portfolioID}';
 
     public function asCommand(Command $command): void
@@ -111,22 +114,32 @@ class UpdateEbayPortfolio implements ShouldBeUnique
                 return;
             }
 
-            $response = $ebayUser->updateProductPriceAndQuantity([
+            $offerUpdate = [
+                'offerId'           => $portfolio->platform_product_id,
+                'availableQuantity' => $availableQuantity
+            ];
+
+            if (!StoreEbayProduct::sendsOurPrice($portfolio) && $sellerPrice = $ebayUser->sellerPriceToKeep($offer)) {
+                $offerUpdate['price'] = $sellerPrice;
+            }
+
+            $push = fn (array $offerUpdate) => $ebayUser->updateProductPriceAndQuantity([
                 'requests' => [
                     [
                         'sku'    => Arr::get($offer, 'sku'),
                         'shipToLocationAvailability' => [
                             'quantity' => $availableQuantity
                         ],
-                        'offers' => [
-                            [
-                                'offerId'           => $portfolio->platform_product_id,
-                                'availableQuantity' => $availableQuantity
-                            ]
-                        ]
+                        'offers' => [$offerUpdate]
                     ]
                 ]
             ]);
+
+            $response = $push($offerUpdate);
+
+            if (Arr::has($offerUpdate, 'price') && (int) Arr::get(self::bulkUpdateErrors($response), '0.errorId') === self::INVALID_QUANTITY_ERROR_ID) {
+                $response = $push(Arr::except($offerUpdate, 'price'));
+            }
 
             $statusCode = (int) Arr::get($response, 'responses.0.statusCode');
 

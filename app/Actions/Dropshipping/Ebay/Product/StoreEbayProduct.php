@@ -261,6 +261,8 @@ class StoreEbayProduct extends RetinaAction
                 'sku' => Arr::get($inventoryItem, 'sku')
             ]);
 
+            $sellerPrice = self::sendsOurPrice($portfolio) ? null : $ebayUser->sellerPriceToKeep((array) Arr::get($offerExist, 'offers.0'));
+
             if ($handleError($ebayUser->storeProduct($inventoryItem))) {
                 return $portfolio;
             }
@@ -283,6 +285,8 @@ class StoreEbayProduct extends RetinaAction
 
                 if (self::sendsOurPrice($portfolio) || blank(Arr::get($offer, 'pricingSummary.price.value'))) {
                     $offerData['price'] = $customerPrice;
+                } elseif ($sellerPrice) {
+                    $offerData['price'] = $sellerPrice['value'];
                 }
 
                 $isLive = Arr::get($offer, 'status') === 'PUBLISHED' && filled(Arr::get($offer, 'categoryId'));
