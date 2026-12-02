@@ -18,7 +18,6 @@ use App\Models\Chat\StaffConversation;
 use App\Models\Chat\StaffMessage;
 use App\Models\SysAdmin\User;
 use Illuminate\Http\UploadedFile;
-use App\Actions\Chat\Staff\Slack\Write\SlackWriteAccess;
 use Lorisleiva\Actions\ActionRequest;
 use Lorisleiva\Actions\Concerns\AsAction;
 
@@ -114,14 +113,10 @@ class SendStaffMessage
         return array_values($mentions);
     }
 
-    /**
-     * One DM system (Raul, 2 Dec 2026, INI-635): someone who has not joined Verba writes no 1:1 message in aiku. The chat with
-     * Aiku stays open. Checked here, never in handle(), which task actions and automatic messages use too.
-     */
     public function authorize(ActionRequest $request): bool
     {
         $conversation = $request->route('staffConversation');
-        if ($conversation->type === 'dm' && !$conversation->isBotDirect() && SlackWriteAccess::joinPending($request->user()) !== null) {
+        if ($conversation->isDirectClosedTo($request->user())) {
             return false;
         }
 

@@ -141,7 +141,8 @@ class GetStaffAudience
     {
         $prefix = 'ctx:'.class_basename($context).':'.$context->id.':';
 
-        return \App\Models\Chat\StaffConversation::where('dm_key', 'like', $prefix.'%')->orderBy('id')->get(['ulid', 'dm_key'])
+        return \App\Models\Chat\StaffConversation::where('context_type', class_basename($context))->where('context_id', $context->id)->whereNotNull('dm_key')->orderBy('id')->get(['ulid', 'dm_key'])
+            ->filter(fn ($conversation) => str_starts_with($conversation->dm_key, $prefix))
             ->map(fn ($conversation) => ['audience' => substr($conversation->dm_key, strlen($prefix)), 'ulid' => $conversation->ulid])
             ->values()->all();
     }

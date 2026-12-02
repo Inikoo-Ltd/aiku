@@ -27,7 +27,7 @@ class SendMobileStaffMessage
     {
         /** @var User $user */
         $user = $request->user();
-        abort_unless($staffConversation->canBeWrittenToBy($user), 403);
+        abort_unless($staffConversation->canBeWrittenToBy($user) && !$staffConversation->isDirectClosedTo($user), 403);
 
         $data = Validator::make($request->all(), [
             'body' => ['required', 'string', 'max:5000'],
