@@ -2131,6 +2131,24 @@ test('PRE-101 a replaced product document link in a store description leads to t
     expect(\App\Actions\Iris\Media\DownloadIrisAttachment::currentDocumentReplacing($oldIfra->fresh()))->toBeNull();
 });
 
+test('PRE-163 a document link of a trade unit that now takes its documents from another one leads to that one\'s document', function () {
+    $sharer = \App\Actions\Goods\TradeUnit\StoreTradeUnit::make()->action($this->group, array_merge(TradeUnit::factory()->definition(), ['code' => 'PRE163S-'.uniqid()]));
+    $source = \App\Actions\Goods\TradeUnit\StoreTradeUnit::make()->action($this->group, array_merge(TradeUnit::factory()->definition(), ['code' => 'PRE163T-'.uniqid()]));
+    $pdf    = fn (string $name) => \Illuminate\Http\UploadedFile::fake()->createWithContent($name, "%PDF-1.4\n% ".uniqid()."\n%%EOF");
+
+    \App\Actions\Helpers\Media\AttachAttachmentToModel::make()->action($sharer, ['attachments' => [$pdf('old-ifra.pdf')], 'scope' => 'ifra']);
+    \App\Actions\Helpers\Media\AttachAttachmentToModel::make()->action($source, ['attachments' => [$pdf('new-ifra.pdf')], 'scope' => 'ifra']);
+    $oldIfra = $sharer->attachments()->wherePivot('scope', 'ifra')->first();
+    $newIfra = $source->attachments()->wherePivot('scope', 'ifra')->first();
+
+    \App\Actions\Goods\TradeUnit\ShareTradeUnitDocuments::make()->action($source, ['trade_units' => [$sharer->id]]);
+
+    $response = \App\Actions\Iris\Media\DownloadIrisAttachment::make()->asController($oldIfra->fresh());
+    expect(\App\Actions\Iris\Media\DownloadIrisAttachment::isPublic($oldIfra))->toBeFalse()
+        ->and($response)->toBeInstanceOf(\Illuminate\Http\RedirectResponse::class)
+        ->and($response->getTargetUrl())->toEndWith('/attachment/'.$newIfra->ulid.'/download');
+});
+
 test('HELP-3997 a trade unit name is translated into every open shop language and a new English name retranslates only the machine ones', function () {
     $spanish = \App\Models\Helpers\Language::where('code', 'es')->firstOrFail();
     $shopBefore = $this->shop->only(['state', 'language_id']);
