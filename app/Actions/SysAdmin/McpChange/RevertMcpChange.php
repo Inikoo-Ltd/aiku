@@ -77,6 +77,11 @@ use App\Models\SysAdmin\Organisation;
 use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Arr;
+use App\Enums\Comms\Mailshot\MailshotStateEnum;
+use App\Actions\Comms\Mailshot\UpdateMailshot;
+use App\Actions\Comms\Mailshot\UpdateWorkshopMailShot;
+use App\Mcp\Tools\AikuMailshotContentTool;
+use App\Models\Comms\Mailshot;
 use App\Models\Dropshipping\ModelHasWebBlocks;
 use App\Actions\Web\ModelHasWebBlocks\UpdateModelHasWebBlocks;
 use Illuminate\Support\Facades\DB;
@@ -149,6 +154,7 @@ class RevertMcpChange
                 McpChangeTypeEnum::INFO_WEBSITE_CONTENT => RevertStaticWebsiteChange::run($mcpChange),
                 McpChangeTypeEnum::STAFF_CHAT_LISTS => $this->revertStaffChatLists($mcpChange->before),
                 McpChangeTypeEnum::WEBPAGE_CONTENT => $this->revertWebpageContent($target, $mcpChange->before),
+                McpChangeTypeEnum::MAILSHOT_CONTENT => $this->revertMailshotContent($target, $mcpChange->before),
             };
 
             $mcpChange->update([
@@ -337,6 +343,24 @@ class RevertMcpChange
         foreach ($before['layouts'] as $blockId => $layout) {
             UpdateModelHasWebBlocks::make()->action(ModelHasWebBlocks::findOrFail($blockId), ['layout' => $layout]);
         }
+    }
+
+    /**
+     * Only while the email is still a draft: once it is scheduled, sending or sent the subject is what went out.
+     */
+    private function revertMailshotContent(array $target, array $before): void
+    {
+        $mailshot = Mailshot::findOrFail($target['mailshot_id']);
+        if (!in_array($mailshot->state, AikuMailshotContentTool::EDITABLE_STATES, true)) {
+            throw ValidationException::withMessages(['message' => __('This email is no longer a draft, so the AI change cannot be undone.')]);
+        }
+
+        if ($mailshot->state === MailshotStateEnum::READY && ($mailshot->subject !== $before['subject'] || $mailshot->preview_text !== $before['preview_text'])) {
+            throw ValidationException::withMessages(['message' => __('This email is ready to send, so undoing would change the subject it goes out with. Change it on the mailshot page.')]);
+        }
+
+        UpdateMailshot::make()->action($mailshot, Arr::only($before, ['subject', 'preview_text']));
+        UpdateWorkshopMailShot::run($mailshot, ['layout' => $before['layout']]);
     }
 
     private function revertRelatedProducts(array $target, array $before): void
