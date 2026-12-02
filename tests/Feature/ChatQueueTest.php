@@ -1775,6 +1775,11 @@ describe('chat spike alert', function () {
             'discord.com/api/v10/channels/777/messages' => \Illuminate\Support\Facades\Http::response(['id' => '1']),
         ]);
         $this->spikeFor = fn (array $spikes) => collect($spikes)->firstWhere('shop_id', $this->shop->id);
+
+        \Illuminate\Support\Facades\DB::table('chat_messages')->whereIn('chat_session_id', ChatSession::where('shop_id', $this->shop->id)->select('id'))
+            ->where('created_at', '>', now()->subHour())->update(['created_at' => now()->subHours(2)]);
+        \Illuminate\Support\Facades\DB::table('meta_chat_messages')->whereIn('meta_chat_session_id', \Illuminate\Support\Facades\DB::table('meta_chat_sessions')->where('shop_id', $this->shop->id)->select('id'))
+            ->where('created_at', '>', now()->subHour())->update(['created_at' => now()->subHours(2)]);
     });
 
     test('many customers writing in at once DMs the engineer once per cooldown', function () {

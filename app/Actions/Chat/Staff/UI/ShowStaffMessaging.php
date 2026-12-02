@@ -89,7 +89,7 @@ class ShowStaffMessaging extends OrgAction
                     ],
                 ],
                 'selected_ulid'  => $conversation?->ulid,
-                'selected_conversation' => fn () => $conversation ? (new \App\Http\Resources\Chat\StaffConversationResource($conversation->load('participants')))->resolve($request) : null,
+                'selected_conversation' => fn () => $conversation ? tap(new \App\Http\Resources\Chat\StaffConversationResource($conversation->load('participants')), fn ($resource) => $resource->withoutSlackLink = true)->resolve($request) : null,
                 'calls_enabled'  => StaffCall::isEnabled(),
                 'slack_channel'         => null,
                 ...ShowStaffSlackChannels::make()->listProps($group, $request->user(), deferred: true),

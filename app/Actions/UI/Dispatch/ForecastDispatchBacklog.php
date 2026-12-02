@@ -116,6 +116,9 @@ class ForecastDispatchBacklog
      */
     public function jointProjection(array $series, array $backlogYesterday, array $holidays = []): array
     {
+        if ($series === []) {
+            return [];
+        }
         $today = count(reset($series)['created']);
         $ahead = $this->changesFrom($series, $today, $holidays);
         if ($ahead === null) {

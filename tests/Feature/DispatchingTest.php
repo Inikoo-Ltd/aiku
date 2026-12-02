@@ -10463,6 +10463,8 @@ test('backlog forecast shares the warehouse record day between channels and sums
     $grown    = array_map(fn (int $count, int $day) => $day >= $days - 28 ? $count * 3 : $count, $weekdays(30), range(0, $days - 1));
     $dropship = ['created' => $grown, 'dispatched' => $grown, 'cancelled' => $none];
 
+    expect($forecast->jointProjection([], []))->toBe([]);
+
     $joint = $forecast->jointProjection(['b2b' => $b2b, 'dropshipping' => $dropship], ['b2b' => 100, 'dropshipping' => 100]);
     expect(max(array_column($joint['dropshipping'], 'dispatched')))->toBe(90)
         ->and($joint['dropshipping'][27]['backlog'])->toBe(100);

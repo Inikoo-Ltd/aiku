@@ -1289,8 +1289,8 @@ test('stock movements keep track of the batches on each location', function ($wa
 
     $slotA  = $newSlot();
     $slotB  = $newSlot();
-    $late   = $batch('LATE', '2027-06-01');
-    $early  = $batch('EARLY', '2027-01-01');
+    $late   = $batch('LATE', now()->addMonths(18)->toDateString());
+    $early  = $batch('EARLY', now()->addYear()->toDateString());
     $loose  = $batch('LOOSE', null);
 
     $move($slotA, 10, OrgStockMovementTypeEnum::PURCHASE, [['batch_code_id' => $late->id, 'quantity' => 10]]);
@@ -1338,7 +1338,8 @@ test('a location counted batch by batch and the best-before of what is on the sh
         StoreLocation::make()->action($warehouseArea, Location::factory()->definition()),
         ['type' => LocationStockTypeEnum::PICKING]
     );
-    $early = StoreBatchCode::make()->action($warehouse, ['code' => 'COUNT-'.uniqid(), 'expiry_date' => '2027-01-01', 'org_stock_id' => $orgStock->id]);
+    $later = now()->addYear()->toDateString();
+    $early = StoreBatchCode::make()->action($warehouse, ['code' => 'COUNT-'.uniqid(), 'expiry_date' => $later, 'org_stock_id' => $orgStock->id]);
     StoreOrgStockMovement::make()->action($orgStock, $slot->location, ['type' => OrgStockMovementTypeEnum::PURCHASE, 'quantity' => 5, 'batches' => [['batch_code_id' => $early->id, 'quantity' => 5]]]);
     StoreOrgStockMovement::make()->action($orgStock, $slot->location, ['type' => OrgStockMovementTypeEnum::FOUND, 'quantity' => 5]);
 
@@ -1368,7 +1369,7 @@ test('a location counted batch by batch and the best-before of what is on the sh
         ->assertOk()->viewData('page')['props'];
     $moveStockLocation = collect($skoPage['showcase']['stocks_management']['locations'])->firstWhere('id', $slot->id);
     expect(collect($moveStockLocation['batches'])->map(fn ($batch) => [$batch['code'], $batch['expiry_date'], $batch['quantity']])->all())
-        ->toEqual([[$newCode, $soon, 4.0], [$early->code, '2027-01-01', 3.0]]);
+        ->toEqual([[$newCode, $soon, 4.0], [$early->code, $later, 3.0]]);
 
     $export = new \App\Exports\Inventory\OrgStocksExport($this->organisation);
     $row    = $export->query()->where('org_stocks.id', $orgStock->id)->first();

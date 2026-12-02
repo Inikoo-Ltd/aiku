@@ -3655,13 +3655,16 @@ describe('@Aiku in Verba, INI-460', function () {
             expect(\App\Mcp\Servers\VerbaRoutineServer::isAllowed($tool))->toBe($isMarked || $tool === \App\Mcp\Tools\VerbaQuestionsTool::class);
 
             $arguments = array_keys((array) (app($tool)->toArray()['inputSchema']['properties'] ?? []));
-            if (!$isMarked && array_intersect($arguments, $opaque)) {
+            if (!$isMarked && array_diff(array_intersect($arguments, $opaque), \App\Mcp\Servers\VerbaRoutineServer::REFUSED_ARGUMENTS[$tool] ?? [])) {
                 expect(\App\Mcp\Servers\VerbaRoutineServer::LEFT_OUT)->toContain($tool);
             }
         }
         foreach (\App\Mcp\Servers\VerbaRoutineServer::LEFT_OUT as $tool) {
             expect(\App\Mcp\Servers\VerbaRoutineServer::toolNamed(app($tool)->name()))->toBeNull();
         }
+
+        \App\Mcp\Servers\VerbaRoutineServer::actingAs($this->connected)->tool(\App\Mcp\Tools\VerbaSendTool::class, ['to' => $this->connected->username, 'text' => 'Here it is', 'upload_id' => 'any'])
+            ->assertHasErrors(['A file cannot be sent from here']);
 
         $question = ($this->ask)($this->connected);
         \App\Mcp\Servers\VerbaRoutineServer::actingAs($this->connected)->tool(\App\Mcp\Tools\VerbaQuestionsTool::class, ['question' => $question->ulid, 'answer' => 'From the routine'])->assertOk();

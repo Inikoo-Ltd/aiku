@@ -2277,8 +2277,10 @@ test('HELP-4897 a job order on hold leaves the floor and cannot be started, a st
 test('HELP-5028 a job order on hold is on no day of the Day plan or Materials check until the hold is cleared', function () {
     $user     = $this->guest->getUser();
     $today    = \App\Actions\Production\JobOrder\UI\IndexJobOrderPlan::today($this->production);
+    $artefact = StoreArtefact::make()->action($this->production, ['code' => 'HOLD'.rand(10000, 99999), 'name' => 'Held without materials', 'state' => \App\Enums\Production\Artefact\ArtefactStateEnum::ACTIVE->value]);
+    $artefact->manufactureTasks()->sync([$this->artefact->manufactureTasks()->orderBy('id')->firstOrFail()->id => ['position' => 1, 'units_per_artefact' => 1]]);
     $jobOrder = StoreJobOrder::make()->action($this->production, []);
-    StoreJobOrderItem::make()->action($jobOrder, ['artefact_id' => $this->artefact->id, 'quantity' => 5]);
+    StoreJobOrderItem::make()->action($jobOrder, ['artefact_id' => $artefact->id, 'quantity' => 5]);
     ConfirmJobOrder::make()->action($jobOrder);
     $jobOrder->update(['planned_for' => $today]);
 

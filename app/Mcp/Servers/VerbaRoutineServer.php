@@ -19,6 +19,7 @@ use App\Mcp\Tools\WebpageContentWriteTool;
 use App\Mcp\Tools\MailshotContentWriteTool;
 use App\Mcp\Tools\TicketUploadLinkTool;
 use App\Mcp\Tools\VerbaQuestionsTool;
+use App\Mcp\Tools\VerbaSendTool;
 use Laravel\Mcp\Server\Attributes\Instructions;
 use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Attributes\Version;
@@ -50,6 +51,14 @@ class VerbaRoutineServer extends AikuServer
         CustomerServiceChatWriteTool::class,
         CustomerServiceClaimTool::class,
         CustomerServiceOrderTool::class,
+    ];
+
+    /**
+     * Arguments of tools the routine keeps that name a file only by an upload id: a call carrying one is refused, as the
+     * tools in LEFT_OUT are, because the person could not see what they say yes to.
+     */
+    public const array REFUSED_ARGUMENTS = [
+        VerbaSendTool::class => ['upload_id'],
     ];
 
     protected function boot(): void

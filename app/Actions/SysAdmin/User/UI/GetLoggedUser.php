@@ -41,6 +41,8 @@ class GetLoggedUser
         $isAgent    = $agentShops !== [];
         $isEngineer = Ticket::canBeManagedBy($user) && $user->hasGroupAccess();
         $helping    = request()->attributes->get(StaffHelpGrant::REQUEST_ATTRIBUTE) !== null;
+        $agentsOnly = $user->worksOnlyForAgents();
+        $dmJoin     = SlackWriteAccess::joinPending($user, ignoreJoinLater: true, worksOnlyForAgents: $agentsOnly);
 
         return [
             'id'           => $user->id,
@@ -52,15 +54,15 @@ class GetLoggedUser
             'chat_language_code' => Language::find($user->chatAgent?->language_id ?? $user->language_id)?->code,
             'email'        => $user->email,
             'is_agent'     => $isAgent,
-            'works_only_for_agents' => $user->worksOnlyForAgents(),
+            'works_only_for_agents' => $agentsOnly,
             'is_engineer'     => $isEngineer,
             'devops_problems' => $isEngineer ? array_values(array_filter([...Cache::get(MonitorDatabaseReplicas::PROBLEMS_CACHE_KEY, []), DisasterRecoveryRehearsal::issue()])) : [],
             'borrowed_permissions_from' => $helping ? null : $user->permissionsLender()?->only(['id', 'username', 'contact_name']),
             'can_borrow_permissions'    => !$helping && BorrowUserPermissions::canBorrowSomebody($user),
             'help'                      => $this->help($user, $helping),
-            'verba_slack_join'          => SlackWriteAccess::joinPending($user),
-            'verba_dm_join'             => SlackWriteAccess::joinPending($user, ignoreJoinLater: true),
-            'verba_ops_join'            => $this->opsJoin($user),
+            'verba_slack_join'          => SlackWriteAccess::joinsLater($user) ? null : $dmJoin,
+            'verba_dm_join'             => $dmJoin,
+            'verba_ops_join'            => $this->opsJoin($user, $dmJoin),
             'agent_id'     => $user->chatAgent?->id,
             'agent_shops'  => $agentShops,
             'chat_alert_shops' => $isAgent ? $this->chatAlertShopIdsFor($user, $agentShops) : [],
@@ -110,9 +112,9 @@ class GetLoggedUser
     /**
      * @return array<string, mixed>|null
      */
-    private function opsJoin(User $user): ?array
+    private function opsJoin(User $user, ?array $dmJoin): ?array
     {
-        $pending = SlackWriteAccess::opsJoinPending($user);
+        $pending = SlackWriteAccess::opsJoinPendingFrom($user, $dmJoin);
         if ($pending === null) {
             return null;
         }

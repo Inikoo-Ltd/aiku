@@ -163,11 +163,12 @@ class SlackChannel extends Model implements Auditable
     public function scopeDirectVisibleTo(Builder $query, User $user): Builder
     {
         $query->keptDirect()->where('group_id', $user->group_id);
-        if (!self::privateReader($user)) {
+        $slackIds = self::mayReadPrivate($user) ? self::linkedSlackIds($user) : [];
+        if ($slackIds === []) {
             return $query->whereRaw('false');
         }
 
-        return $query->whereIn('id', SlackChannelMember::whereIn('slack_user_id', self::linkedSlackIds($user))->select('slack_channel_id'));
+        return $query->whereIn('id', SlackChannelMember::whereIn('slack_user_id', $slackIds)->select('slack_channel_id'));
     }
 
     public function isDirectVisibleTo(User $user): bool
@@ -177,7 +178,12 @@ class SlackChannel extends Model implements Auditable
 
     public static function privateReader(User $user): ?SlackUser
     {
-        return $user->status && !$user->worksOnlyForAgents() && \App\Actions\Chat\Staff\Slack\Write\SlackWriteAccess::privateOptInOpen() ? self::linkedSlackPerson($user) : null;
+        return self::mayReadPrivate($user) ? self::linkedSlackPerson($user) : null;
+    }
+
+    private static function mayReadPrivate(User $user): bool
+    {
+        return $user->status && !$user->worksOnlyForAgents() && \App\Actions\Chat\Staff\Slack\Write\SlackWriteAccess::privateOptInOpen();
     }
 
     /**
