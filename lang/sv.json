@@ -1,4 +1,6 @@
 {
+    "Switched off zones are not used at checkout. Open baskets keep their shipping until they are recalculated.": "Avstängda zoner används inte i kassan. Öppna varukorgar behåller sin frakt tills de räknas om.",
+    "This zone covers every country that is not in another zone, so it cannot be switched off while it is the only one. Add another zone with no countries first.": "Den här zonen täcker alla länder som inte finns i en annan zon, så den kan inte stängas av medan den är den enda. Lägg först till en annan zon utan länder.",
     "This zone covers every country that is not in another zone. Leave its countries empty and create a new zone for these countries instead.": "Den här zonen täcker alla länder som inte finns i någon annan zon. Lämna dess länder tomma och skapa i stället en ny zon för de här länderna.",
     "That is a long one! The limit is :max characters and yours has :length. Please split it into smaller messages.": "Det var långt! Gränsen är :max tecken och ditt har :length. Dela upp det i kortare meddelanden.",
     "Aiku maintenance": "Underhåll av Aiku",

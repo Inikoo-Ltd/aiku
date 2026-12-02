@@ -1,4 +1,6 @@
 {
+    "Switched off zones are not used at checkout. Open baskets keep their shipping until they are recalculated.": "A kikapcsolt zónákat a pénztárnál nem használjuk. A nyitott kosarak megtartják a szállítási díjukat, amíg újra nem számoljuk őket.",
+    "This zone covers every country that is not in another zone, so it cannot be switched off while it is the only one. Add another zone with no countries first.": "Ez a zóna minden olyan országot lefed, amely nincs másik zónában, ezért nem kapcsolható ki, amíg ez az egyetlen. Először adjon hozzá egy másik, országok nélküli zónát.",
     "This zone covers every country that is not in another zone. Leave its countries empty and create a new zone for these countries instead.": "Ez a zóna minden olyan országot lefed, amely nincs másik zónában. Hagyja üresen az országait, és inkább hozzon létre új zónát ezeknek az országoknak.",
     "That is a long one! The limit is :max characters and yours has :length. Please split it into smaller messages.": "Ez jó hosszú! A korlát :max karakter, az Öné pedig :length. Kérjük, ossza rövidebb üzenetekre.",
     "Aiku maintenance": "Aiku karbantartás",

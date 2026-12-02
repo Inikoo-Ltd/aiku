@@ -1,4 +1,7 @@
 {
+    "Switched off zones are not used at checkout. Open baskets keep their shipping until they are recalculated.": "Izslēgtās zonas netiek izmantotas noformējot pasūtījumu. Atvērtie grozi saglabā savu piegādi, līdz tie tiek pārrēķināti.",
+    "This zone covers every country that is not in another zone, so it cannot be switched off while it is the only one. Add another zone with no countries first.": "Šī zona aptver visas valstis, kas nav citā zonā, tāpēc to nevar izslēgt, kamēr tā ir vienīgā. Vispirms pievienojiet citu zonu bez valstīm.",
+    "Switched off": "Izslēgts",
     "This zone covers every country that is not in another zone. Leave its countries empty and create a new zone for these countries instead.": "Šī zona aptver visas valstis, kas nav citā zonā. Atstājiet tās valstis tukšas un tā vietā izveidojiet jaunu zonu šīm valstīm.",
     "To be confirmed": "Jāapstiprina",
     "That is a long one! The limit is :max characters and yours has :length. Please split it into smaller messages.": "Tas ir garš ziņojums! Ierobežojums ir :max rakstzīmes, bet Jūsu ziņojumā ir :length. Lūdzu, sadaliet to īsākos ziņojumos.",

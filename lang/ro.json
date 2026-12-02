@@ -1,4 +1,6 @@
 {
+    "Switched off zones are not used at checkout. Open baskets keep their shipping until they are recalculated.": "Zonele dezactivate nu sunt folosite la finalizarea comenzii. Coșurile deschise își păstrează livrarea până când sunt recalculate.",
+    "This zone covers every country that is not in another zone, so it cannot be switched off while it is the only one. Add another zone with no countries first.": "Această zonă acoperă toate țările care nu sunt în altă zonă, așa că nu poate fi dezactivată cât timp este singura. Adăugați mai întâi o altă zonă fără țări.",
     "This zone covers every country that is not in another zone. Leave its countries empty and create a new zone for these countries instead.": "Această zonă acoperă toate țările care nu sunt în altă zonă. Lăsați lista ei de țări goală și creați în schimb o zonă nouă pentru aceste țări.",
     "That is a long one! The limit is :max characters and yours has :length. Please split it into smaller messages.": "Este un mesaj lung! Limita este de :max caractere, iar al dvs. are :length. Vă rugăm să îl împărțiți în mesaje mai scurte.",
     "Aiku maintenance": "Mentenanță Aiku",

@@ -1,4 +1,6 @@
 {
+    "Switched off zones are not used at checkout. Open baskets keep their shipping until they are recalculated.": "Вимкнені зони не використовуються під час оформлення замовлення. Відкриті кошики зберігають доставку, доки їх не буде перераховано.",
+    "This zone covers every country that is not in another zone, so it cannot be switched off while it is the only one. Add another zone with no countries first.": "Ця зона охоплює всі країни, які не входять до іншої зони, тому її не можна вимкнути, поки вона єдина. Спочатку додайте іншу зону без країн.",
     "This zone covers every country that is not in another zone. Leave its countries empty and create a new zone for these countries instead.": "Ця зона охоплює всі країни, яких немає в інших зонах. Залиште її список країн порожнім і натомість створіть нову зону для цих країн.",
     "That is a long one! The limit is :max characters and yours has :length. Please split it into smaller messages.": "Це довге повідомлення! Обмеження становить :max символів, а у Вашому їх :length. Розділіть його на коротші повідомлення.",
     "Aiku maintenance": "Обслуговування Aiku",

@@ -1,4 +1,6 @@
 {
+    "Switched off zones are not used at checkout. Open baskets keep their shipping until they are recalculated.": "बंद किए गए ज़ोन चेकआउट पर उपयोग नहीं होते। खुली बास्केट अपनी शिपिंग तब तक रखती हैं जब तक उनकी दोबारा गणना नहीं होती।",
+    "This zone covers every country that is not in another zone, so it cannot be switched off while it is the only one. Add another zone with no countries first.": "यह ज़ोन उन सभी देशों को कवर करता है जो किसी अन्य ज़ोन में नहीं हैं, इसलिए जब तक यह अकेला है इसे बंद नहीं किया जा सकता। पहले बिना देशों वाला एक और ज़ोन जोड़ें।",
     "This zone covers every country that is not in another zone. Leave its countries empty and create a new zone for these countries instead.": "यह ज़ोन उन सभी देशों को कवर करता है जो किसी दूसरे ज़ोन में नहीं हैं। इसके देश खाली छोड़ दें और इन देशों के लिए एक नया ज़ोन बनाएँ।",
     "That is a long one! The limit is :max characters and yours has :length. Please split it into smaller messages.": "यह काफी लंबा संदेश है! सीमा :max अक्षर है और आपके संदेश में :length हैं। कृपया इसे छोटे संदेशों में बाँटें।",
     "Aiku maintenance": "Aiku रखरखाव",

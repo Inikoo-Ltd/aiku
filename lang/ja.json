@@ -1,4 +1,6 @@
 {
+    "Switched off zones are not used at checkout. Open baskets keep their shipping until they are recalculated.": "オフにしたゾーンはチェックアウトで使用されません。開いているカートは再計算されるまで現在の送料のままです。",
+    "This zone covers every country that is not in another zone, so it cannot be switched off while it is the only one. Add another zone with no countries first.": "このゾーンは他のゾーンに含まれないすべての国を対象とするため、唯一のゾーンである間はオフにできません。先に国を指定しない別のゾーンを追加してください。",
     "This zone covers every country that is not in another zone. Leave its countries empty and create a new zone for these countries instead.": "このゾーンは、他のゾーンに含まれないすべての国を対象とします。国は空のままにし、代わりにこれらの国用の新しいゾーンを作成してください。",
     "To be confirmed": "未確定",
     "That is a long one! The limit is :max characters and yours has :length. Please split it into smaller messages.": "長いメッセージですね！上限は:max文字で、現在:length文字です。短いメッセージに分けて送信してください。",

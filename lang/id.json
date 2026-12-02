@@ -1,4 +1,6 @@
 {
+    "Switched off zones are not used at checkout. Open baskets keep their shipping until they are recalculated.": "Zona yang dimatikan tidak digunakan saat checkout. Keranjang yang terbuka tetap memakai ongkos kirimnya sampai dihitung ulang.",
+    "This zone covers every country that is not in another zone, so it cannot be switched off while it is the only one. Add another zone with no countries first.": "Zona ini mencakup semua negara yang tidak ada di zona lain, jadi tidak dapat dimatikan selama ini satu-satunya. Tambahkan dulu zona lain tanpa negara.",
     "This zone covers every country that is not in another zone. Leave its countries empty and create a new zone for these countries instead.": "Zona ini mencakup semua negara yang tidak ada di zona lain. Biarkan daftar negaranya kosong dan buat zona baru untuk negara-negara ini.",
     "That is a long one! The limit is :max characters and yours has :length. Please split it into smaller messages.": "Pesannya panjang sekali! Batasnya :max karakter dan pesan Anda :length. Silakan bagi menjadi beberapa pesan yang lebih pendek.",
     "Aiku maintenance": "Pemeliharaan Aiku",

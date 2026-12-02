@@ -1,4 +1,6 @@
 {
+    "Switched off zones are not used at checkout. Open baskets keep their shipping until they are recalculated.": "Vypnuté zóny se při objednávce nepoužívají. Otevřené košíky si ponechají dopravu, dokud nebudou přepočítány.",
+    "This zone covers every country that is not in another zone, so it cannot be switched off while it is the only one. Add another zone with no countries first.": "Tato zóna pokrývá všechny země, které nejsou v jiné zóně, proto ji nelze vypnout, dokud je jediná. Nejprve přidejte další zónu bez zemí.",
     "This zone covers every country that is not in another zone. Leave its countries empty and create a new zone for these countries instead.": "Tato zóna pokrývá všechny země, které nejsou v jiné zóně. Ponechte její země prázdné a pro tyto země místo toho vytvořte novou zónu.",
     "That is a long one! The limit is :max characters and yours has :length. Please split it into smaller messages.": "To je dlouhá zpráva! Limit je :max znaků a vaše jich má :length. Rozdělte ji prosím na kratší zprávy.",
     "Aiku maintenance": "Údržba Aiku",

@@ -1,4 +1,7 @@
 {
+    "Switched off zones are not used at checkout. Open baskets keep their shipping until they are recalculated.": "Izklopljene cone se pri zaključku nakupa ne uporabljajo. Odprte košarice obdržijo dostavo, dokler se ne preračunajo.",
+    "This zone covers every country that is not in another zone, so it cannot be switched off while it is the only one. Add another zone with no countries first.": "Ta cona pokriva vse države, ki niso v drugi coni, zato je ni mogoče izklopiti, dokler je edina. Najprej dodajte drugo cono brez držav.",
+    "Switched off": "Izklopljeno",
     "This zone covers every country that is not in another zone. Leave its countries empty and create a new zone for these countries instead.": "To območje zajema vse države, ki niso v drugem območju. Pustite njegove države prazne in namesto tega ustvarite novo območje za te države.",
     "To be confirmed": "Bo potrjeno",
     "That is a long one! The limit is :max characters and yours has :length. Please split it into smaller messages.": "To je dolgo sporočilo! Omejitev je :max znakov, vaše pa jih ima :length. Razdelite ga na krajša sporočila.",

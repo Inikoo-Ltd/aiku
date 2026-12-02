@@ -1,4 +1,6 @@
 {
+    "Switched off zones are not used at checkout. Open baskets keep their shipping until they are recalculated.": "Les zones désactivées ne sont pas utilisées lors de la commande. Les paniers ouverts conservent leurs frais de livraison jusqu'à leur recalcul.",
+    "This zone covers every country that is not in another zone, so it cannot be switched off while it is the only one. Add another zone with no countries first.": "Cette zone couvre tous les pays qui ne sont pas dans une autre zone, elle ne peut donc pas être désactivée tant qu'elle est la seule. Ajoutez d'abord une autre zone sans pays.",
     "This zone covers every country that is not in another zone. Leave its countries empty and create a new zone for these countries instead.": "Cette zone couvre tous les pays qui ne sont dans aucune autre zone. Laissez ses pays vides et créez plutôt une nouvelle zone pour ces pays.",
     "That is a long one! The limit is :max characters and yours has :length. Please split it into smaller messages.": "C'est un long message ! La limite est de :max caractères et le vôtre en compte :length. Veuillez le diviser en messages plus courts.",
     "Aiku maintenance": "Maintenance d'Aiku",

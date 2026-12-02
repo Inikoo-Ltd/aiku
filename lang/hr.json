@@ -1,4 +1,6 @@
 {
+    "Switched off zones are not used at checkout. Open baskets keep their shipping until they are recalculated.": "Isključene zone ne koriste se pri naplati. Otvorene košarice zadržavaju dostavu dok se ponovno ne izračunaju.",
+    "This zone covers every country that is not in another zone, so it cannot be switched off while it is the only one. Add another zone with no countries first.": "Ova zona pokriva sve zemlje koje nisu u drugoj zoni, pa se ne može isključiti dok je jedina. Najprije dodajte drugu zonu bez zemalja.",
     "This zone covers every country that is not in another zone. Leave its countries empty and create a new zone for these countries instead.": "Ova zona pokriva sve zemlje koje nisu u drugoj zoni. Ostavite njezine zemlje praznima i umjesto toga izradite novu zonu za te zemlje.",
     "That is a long one! The limit is :max characters and yours has :length. Please split it into smaller messages.": "To je duga poruka! Ograničenje je :max znakova, a Vaša ih ima :length. Podijelite je na kraće poruke.",
     "Aiku maintenance": "Održavanje Aikua",

@@ -2382,7 +2382,7 @@ test('the zone covering every other country can not be given countries or disabl
     $montenegro = ['territories' => [['country_code' => 'ME', 'included_postal_codes' => null, 'excluded_postal_codes' => null]]];
 
     expect(fn () => UpdateShippingZone::make()->action($catchAll, $montenegro))->toThrow(ValidationException::class)
-        ->and(fn () => UpdateShippingZone::make()->action($catchAll->fresh(), ['status' => false]))->toThrow(ValidationException::class)
+        ->and(fn () => UpdateShippingZone::make()->action($catchAll->fresh(), ['status' => false]))->toThrow(ValidationException::class, 'cannot be switched off while it is the only one')
         ->and($catchAll->fresh()->territories)->toBeEmpty();
 
     StoreShippingZone::make()->action($schema, [
@@ -2390,6 +2390,28 @@ test('the zone covering every other country can not be given countries or disabl
     ]);
 
     expect(UpdateShippingZone::make()->action($catchAll->fresh(), $montenegro)->territories)->toHaveCount(1);
+});
+
+test('staff can switch a shipping zone off from its edit page', function () {
+    $schema = StoreShippingZoneSchema::make()->action($this->shop, ['name' => 'Schema switch off']);
+    $zone   = StoreShippingZone::make()->action($schema, [
+        'code' => 'ITS-OFF', 'name' => 'Italy - islands', 'status' => true, 'price' => ['type' => 'TBC'],
+        'territories' => [['country_code' => 'IT', 'included_postal_codes' => '09011', 'excluded_postal_codes' => null]], 'position' => 1,
+    ]);
+
+    get(route('grp.org.shops.show.billables.shipping.current.show.shipping-zone.edit', [$this->organisation->slug, $this->shop, $schema, $zone]))
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('formData.blueprint.0.fields.status.type', 'toggle')
+            ->where('formData.blueprint.0.fields.status.value', true));
+
+    patch(route('grp.models.shipping_zone.update', $zone->id), ['status' => false])->assertRedirect();
+
+    expect($zone->fresh()->status)->toBeFalse();
+
+    get(route('grp.org.shops.show.billables.shipping.current.show', [$this->organisation->slug, $this->shop, $schema]))
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('zones.data.0.code', 'ITS-OFF')
+            ->where('zones.data.0.status', false));
 });
 
 test('customer order summary shows shipping as to be confirmed until the amount is entered', function () {

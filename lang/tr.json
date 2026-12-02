@@ -1,4 +1,6 @@
 {
+    "Switched off zones are not used at checkout. Open baskets keep their shipping until they are recalculated.": "Kapatılan bölgeler ödeme sırasında kullanılmaz. Açık sepetler yeniden hesaplanana kadar kargo ücretini korur.",
+    "This zone covers every country that is not in another zone, so it cannot be switched off while it is the only one. Add another zone with no countries first.": "Bu bölge başka bir bölgede olmayan tüm ülkeleri kapsar, bu yüzden tek bölge olduğu sürece kapatılamaz. Önce ülkesi olmayan başka bir bölge ekleyin.",
     "This zone covers every country that is not in another zone. Leave its countries empty and create a new zone for these countries instead.": "Bu bölge, başka bir bölgede olmayan tüm ülkeleri kapsar. Ülkelerini boş bırakın ve bunun yerine bu ülkeler için yeni bir bölge oluşturun.",
     "That is a long one! The limit is :max characters and yours has :length. Please split it into smaller messages.": "Bu uzun bir mesaj! Sınır :max karakter, sizinki ise :length. Lütfen daha kısa mesajlara bölün.",
     "Aiku maintenance": "Aiku bakımı",

@@ -110,10 +110,11 @@ class UpdateShippingZone extends OrgAction
             ->contains(fn (ShippingZone $zone) => empty($zone->territories));
 
         if (!$otherCatchAll) {
-            $validator->errors()->add(
-                $addsTerritories ? 'territories' : 'status',
-                __('This zone covers every country that is not in another zone. Leave its countries empty and create a new zone for these countries instead.')
-            );
+            if ($addsTerritories) {
+                $validator->errors()->add('territories', __('This zone covers every country that is not in another zone. Leave its countries empty and create a new zone for these countries instead.'));
+            } else {
+                $validator->errors()->add('status', __('This zone covers every country that is not in another zone, so it cannot be switched off while it is the only one. Add another zone with no countries first.'));
+            }
         }
     }
 

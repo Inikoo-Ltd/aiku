@@ -1,4 +1,6 @@
 {
+    "Switched off zones are not used at checkout. Open baskets keep their shipping until they are recalculated.": "已关闭的区域不会在结账时使用。未结的购物篮会保留其运费，直到重新计算。",
+    "This zone covers every country that is not in another zone, so it cannot be switched off while it is the only one. Add another zone with no countries first.": "此区域涵盖不在其他区域中的所有国家/地区，因此在它是唯一区域时无法关闭。请先添加另一个不含国家/地区的区域。",
     "This zone covers every country that is not in another zone. Leave its countries empty and create a new zone for these countries instead.": "此区域涵盖所有不在其他区域中的国家。请将其国家留空，并为这些国家另建一个新区域。",
     "That is a long one! The limit is :max characters and yours has :length. Please split it into smaller messages.": "这条消息有点长！上限为 :max 个字符，您的消息有 :length 个。请拆分成较短的消息发送。",
     "Aiku maintenance": "Aiku 维护",
