@@ -3346,7 +3346,9 @@ describe('@Aiku in Verba, INI-460', function () {
             ->and(($this->ask)($this->nobody))->toBeNull()
             ->and(($this->ask)($this->connected, 'see raul@aiku.io or @aiku-assistant or @aikudo'))->toBeNull()
             ->and(($this->ask)($this->connected, 'no mention here'))->toBeNull()
-            ->and(($this->ask)($this->connected, 'no mention needed', ($this->directOf)($this->connected)))->not->toBeNull()
+            ->and(($this->ask)($this->connected, 'no mention needed', ($this->directOf)($this->connected))->route)->toBe('aiku_routine')
+            ->and(($this->ask)($this->apiPerson, 'a reply to Aiku', ($this->directOf)($this->apiPerson))->route)->toBe('api')
+            ->and(($this->ask)($this->nobody, 'a reply to Aiku', ($this->directOf)($this->nobody))->route)->toBe('aiku_routine')
             ->and($own->message->mentions)->toBe([]);
 
         ($this->runApi)($own);
@@ -3355,6 +3357,38 @@ describe('@Aiku in Verba, INI-460', function () {
 
         \App\Models\SysAdmin\McpRequest::where('user_id', $this->connected->id)->update(['created_at' => now()->subDays(31)]);
         expect(($this->ask)($this->connected)->route)->toBe('api');
+    });
+
+    test('a reply in the chat with Aiku that nothing else answers waits for the Aiku chat routine, which alone reads it and answers there as Aiku or skips it', function () {
+        $aiku  = User::where('group_id', $this->user->group_id)->where('username', 'aiku')->first()
+            ?? User::factory()->create(['group_id' => $this->user->group_id, 'language_id' => $this->user->language_id, 'username' => 'aiku', 'is_bot' => true, 'status' => true]);
+        $group = $this->user->group;
+        \App\Models\Chat\VerbaQuestion::waitingForAikuRoutine($group->id)->update(['status' => 'skipped']);
+        $direct = ($this->directOf)($this->nobody);
+        \App\Actions\Chat\Staff\SendStaffBotMessage::run($this->nobody, 'You now get the e-invoice alerts', '');
+
+        $hasWork = fn () => \App\Actions\Chat\ClaudeRoutine\HasClaudeRoutineWork::run($group, \App\Enums\CRM\Livechat\ClaudeRoutineJobEnum::AIKU_CHAT);
+        expect($hasWork())->toBeFalse();
+
+        $question = ($this->ask)($this->nobody, 'why me?', $direct);
+        $thanks   = ($this->ask)($this->nobody, 'thanks', $direct);
+        expect($question->route)->toBe('aiku_routine')->and($hasWork())->toBeTrue();
+
+        ($this->inbox)($this->nobody)->assertOk()->assertDontSee('why me?');
+        ($this->inbox)($this->connected, ['question' => $question->ulid])->assertHasErrors(['No waiting question']);
+        ($this->inbox)($aiku)->assertOk()->assertSee(['why me?', $question->ulid, $this->nobody->username]);
+        ($this->inbox)($aiku, ['question' => $question->ulid])->assertOk()->assertSee('You now get the e-invoice alerts');
+
+        ($this->inbox)($aiku, ['question' => $thanks->ulid, 'skip' => true])->assertOk()->assertSee('skipped');
+        ($this->inbox)($aiku, ['question' => $question->ulid, 'answer' => 'Because you can fix them. I raised HELP-1 for Raul.'])->assertOk();
+
+        $answer = $question->fresh()->answer;
+        expect($thanks->fresh()->status)->toBe('skipped')
+            ->and($question->fresh()->status)->toBe('answered')
+            ->and($answer->staff_conversation_id)->toBe($direct->id)
+            ->and($answer->user_id)->toBe($this->bot->id)
+            ->and($hasWork())->toBeFalse();
+        Http::assertNothingSent();
     });
 
     test('only what a person sends themselves raises a question, never a task line, an MCP send or an answer', function () {

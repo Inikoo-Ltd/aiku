@@ -19,6 +19,7 @@ enum ClaudeRoutineJobEnum: string
     case CHAT_FAST = 'chat_fast';
     case WHATSAPP_AFTER_HOURS = 'whatsapp_after_hours';
     case COMPETITOR_MATCHES = 'competitor_matches';
+    case AIKU_CHAT = 'aiku_chat';
 
     /**
      * @return array<string, string>
@@ -30,6 +31,7 @@ enum ClaudeRoutineJobEnum: string
             self::CHAT_FAST->value            => __('Fast chat'),
             self::WHATSAPP_AFTER_HOURS->value => __('WhatsApp after hours'),
             self::COMPETITOR_MATCHES->value   => __('Competitor check'),
+            self::AIKU_CHAT->value            => __('Aiku chat replies'),
         ];
     }
 
@@ -44,6 +46,8 @@ enum ClaudeRoutineJobEnum: string
      * The competitor check has thousands of matches waiting and nobody waits for it: at most 2 starts a
      * day, when normal CS does not start. 61, as a gap is due 30 seconds early: 60 would fit a third in
      * its 2 hours.
+     *
+     * Replies in the chat with Aiku are few and nobody is waiting on the minute: any hour, every 10 minutes at most.
      */
     public function gapMinutes(CarbonInterface $at): ?int
     {
@@ -60,6 +64,7 @@ enum ClaudeRoutineJobEnum: string
             self::CHAT_FAST            => !$weekend && $hour >= 7 && $hour <= 15 ? 5 : null,
             self::WHATSAPP_AFTER_HOURS => $weekend || $hour <= 8 || $hour >= 15 ? 15 : null,
             self::COMPETITOR_MATCHES   => $hour === 3 || $hour === 4 ? 61 : null,
+            self::AIKU_CHAT            => 10,
         };
     }
 
