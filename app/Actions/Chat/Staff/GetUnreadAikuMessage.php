@@ -8,6 +8,8 @@
 
 namespace App\Actions\Chat\Staff;
 
+use App\Actions\Tasks\GetAikuAssistant;
+use App\Models\Chat\StaffConversation;
 use App\Models\Chat\StaffMessage;
 use App\Models\SysAdmin\User;
 use Illuminate\Database\Eloquent\Builder;
@@ -43,6 +45,23 @@ class GetUnreadAikuMessage
             'read_route' => ['name' => 'grp.chat.staff.conversations.read', 'parameters' => [$message->conversation->ulid]],
             'verba_url'  => route('grp.chat.staff.show', ['staffConversation' => $message->conversation->ulid]),
         ];
+    }
+
+    /**
+     * The Aiku dock (aa): how many Aiku messages this person has not read and their own chat with Aiku, or null while
+     * Aiku never wrote to them. Two small queries, only on pages that render.
+     *
+     * @return array{count: int, ulid: string}|null
+     */
+    public static function dock(User $user): ?array
+    {
+        $ulid = StaffConversation::query()
+            ->where('type', 'dm')
+            ->whereHas('participants', fn (Builder $participant) => $participant->whereKey($user->id)->whereNull('staff_conversation_participants.left_at'))
+            ->whereHas('participants', fn (Builder $participant) => $participant->where('users.username', GetAikuAssistant::USERNAME)->where('users.group_id', $user->group_id))
+            ->value('ulid');
+
+        return $ulid ? ['count' => self::unread($user)->count(), 'ulid' => $ulid] : null;
     }
 
     /**

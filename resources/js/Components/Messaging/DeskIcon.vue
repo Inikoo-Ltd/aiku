@@ -1,10 +1,13 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue"
 import { useStaffCalls } from "@/Stores/staff-calls"
+import { useStaffMessaging } from "@/Stores/staff-messaging"
 
 const props = defineProps<{ mono?: boolean }>()
 
 const calls = useStaffCalls()
+const messaging = useStaffMessaging()
+const hasSomethingToRead = computed(() => messaging.totalUnread > 0 || messaging.slackDesks.some((desk) => desk.mentions > 0))
 const palette = ["#7c5cff", "#ff5a7a", "#14c2a3", "#ffb020"]
 const ballRadius = [0, 0, 24, 22, 22]
 
@@ -41,8 +44,14 @@ const balls = computed(() => {
     return [{ cx: 38, cy: 41, r: 30 }, { cx: 66, cy: 60, r: 27 }]
 })
 
-const fill = (index: number) => props.mono ? "currentColor" : palette[index]
-const opacity = (index: number) => props.mono ? (index % 2 ? 0.55 : 1) : (index === 1 && !peopleOnCall.value ? 0.85 : 1)
+const isAlertBall = (index: number) => index === 1 && !peopleOnCall.value
+const fill = (index: number) => {
+    if (isAlertBall(index)) {
+        return hasSomethingToRead.value ? palette[1] : (props.mono ? "currentColor" : "#9a9ab8")
+    }
+    return props.mono ? "currentColor" : palette[index]
+}
+const opacity = (index: number) => props.mono ? (isAlertBall(index) && hasSomethingToRead.value ? 1 : (index % 2 ? 0.55 : 1)) : (index === 1 && !peopleOnCall.value ? 0.85 : 1)
 </script>
 
 <template>

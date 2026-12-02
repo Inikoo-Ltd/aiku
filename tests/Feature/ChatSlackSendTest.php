@@ -1268,6 +1268,21 @@ describe('Verba through MCP, INI-596', function () {
             ->and(App\Actions\Chat\Staff\EmailUnreadAikuMessage::run($sent->id, $this->reader->id))->toBeFalse();
     });
 
+    test('the Aiku dock counts only the person\'s own unread Aiku messages and clears once they read their chat with Aiku', function () {
+        expect(App\Actions\Chat\Staff\GetUnreadAikuMessage::dock($this->reader))->toBeNull();
+        $sent = App\Actions\Chat\Staff\SendStaffBotMessage::run($this->reader, 'Please check the stock count', '', '', true);
+        App\Actions\Chat\Staff\SendStaffBotMessage::run($this->reader, 'An ordinary notice', '');
+        $dockOf = fn (User $user) => actingAs($user)->get(route('grp.chat.staff.index'))->assertOk()->inertiaProps('aiku_dock');
+
+        expect($dockOf($this->reader))->toBe(['count' => 1, 'ulid' => $sent->conversation->ulid])
+            ->and($dockOf($this->writer))->toBeNull()
+            ->and($sent->load('user')->is_important)->toBeTrue()
+            ->and((new App\Http\Resources\Chat\StaffMessageResource($sent->load(App\Http\Resources\Chat\StaffMessageResource::RELATIONS)))->resolve()['is_important'])->toBeTrue();
+
+        actingAs($this->reader)->postJson(route('grp.chat.staff.conversations.read', $sent->conversation->ulid))->assertOk();
+        expect($dockOf($this->reader))->toBe(['count' => 0, 'ulid' => $sent->conversation->ulid]);
+    });
+
     test('searches public V·Desks only, reads a period, gives reactions, files and unread, all bounded, INI-457', function () {
         $word  = 'zebra'.strtolower($this->s);
         $start = now()->subDays(3)->startOfMinute();

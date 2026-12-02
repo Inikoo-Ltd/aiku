@@ -166,6 +166,7 @@ class HandleInertiaGrpRequests extends Middleware
                 'organisationSelector' => fn () => AgentOrganisationSelection::fromRequest($request)?->selector(),
                 'costing_reminder' => fn () => $user && !str_starts_with($routeName, 'grp.clocking_employees.') ? GetStockDeliveriesCostingReminder::run($user) : null,
                 'aiku_message' => fn () => $user && !str_starts_with($routeName, 'grp.chat.staff.') ? GetUnreadAikuMessage::run($user) : null,
+                'aiku_dock'    => fn () => $user ? GetUnreadAikuMessage::dock($user) : null,
                 'ziggy' => [
                     'location' => $request->url(),
                 ],

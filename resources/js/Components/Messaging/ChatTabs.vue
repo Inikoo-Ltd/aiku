@@ -8,7 +8,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue"
 import { usePage } from "@inertiajs/vue3"
 import { library } from "@fortawesome/fontawesome-svg-core"
-import { faCommentAlt, faComments, faLifeRing, faShoppingBasket, faShoppingCart, faTasks, faThumbtack, faTimes, faTruck } from "@fal"
+import { faCommentAlt, faComments, faLifeRing, faShoppingBasket, faShoppingCart, faTasks, faThumbtack, faTimes, faTruck, faPlusCircle } from "@fal"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import ContextMenu from "primevue/contextmenu"
 import { ctrans } from "@/Composables/useTrans"
@@ -16,7 +16,7 @@ import DeskIcon from "@/Components/Messaging/DeskIcon.vue"
 import { useStaffMessaging, type StaffConversation } from "@/Stores/staff-messaging"
 import { useVerbaJoin } from "@/Composables/useVerbaJoin"
 
-library.add(faCommentAlt, faComments, faLifeRing, faShoppingBasket, faShoppingCart, faTasks, faThumbtack, faTimes, faTruck)
+library.add(faCommentAlt, faComments, faLifeRing, faShoppingBasket, faShoppingCart, faTasks, faThumbtack, faTimes, faTruck, faPlusCircle)
 
 const HIDDEN_KEY = "staff-chat-tabs-hidden"
 
@@ -56,7 +56,7 @@ const tabs = computed(() => store.openWindows
     .filter((tab): tab is typeof tab & { conversation: StaffConversation } => !!tab.conversation && isShownHere(tab.conversation))
     .map((tab) => ({ ulid: tab.ulid, isUp: isInVerba.value ? tab.ulid === store.fullViewUlid : !tab.minimised, isPinned: !!tab.pinned, icon: iconOf(tab.conversation), title: titleOf(tab.conversation), unread: store.unreadOf(tab.conversation) })))
 const V_OPS_CONTEXTS = ["Order", "DeliveryNote", "PickingSession", "ChatSession"]
-const unreadCount = computed(() => store.conversations.filter((conversation) => (outsideVerba.value ? V_OPS_CONTEXTS.includes(conversation.context_type ?? "") : !conversation.context_type)).reduce((sum, conversation) => sum + store.unreadOf(conversation), 0))
+const unreadCount = computed(() => store.conversations.filter((conversation) => (outsideVerba.value ? V_OPS_CONTEXTS.includes(conversation.context_type ?? "") : !conversation.context_type && conversation.ulid !== (usePage().props.aiku_dock as { ulid: string } | null)?.ulid)).reduce((sum, conversation) => sum + store.unreadOf(conversation), 0))
 const hasUnread = computed(() => unreadCount.value > 0)
 const pinnedCount = computed(() => tabs.value.filter((tab) => tab.isPinned).length)
 const otherCount = computed(() => tabs.value.length - pinnedCount.value)
@@ -309,6 +309,15 @@ onBeforeUnmount(() => {
             </span>
         </div>
         </Transition>
+        <button
+            v-if="!outsideVerba"
+            type="button"
+            class="flex h-full shrink-0 items-center bg-[var(--vx-sidebar,#3f0e40)] px-2 text-[var(--vx-sidebar-strong,#ffffff)] opacity-80 hover:opacity-100"
+            v-tooltip="ctrans('Message a coworker')"
+            :aria-label="ctrans('Message a coworker')"
+            @click="store.newMessageRequested++">
+            <FontAwesomeIcon icon="fal fa-plus-circle" fixed-width aria-hidden="true" />
+        </button>
 
         <ContextMenu ref="menu" :model="menuItems" />
 

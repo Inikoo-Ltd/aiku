@@ -16,7 +16,7 @@ import axios from "axios"
 import { ctrans } from "@/Composables/useTrans"
 import { compactCount } from "@/Composables/useCompactCount"
 import { library } from "@fortawesome/fontawesome-svg-core"
-import { faChevronLeft, faChevronDoubleLeft, faChevronDoubleRight, faSearch, faUser, faComments, faStar as faStarRegular, faPlus, faTimes, faComment, faGopuram, faHomeAlt, faHeart, faExpandAlt, faPencil, faLifeRing, faShoppingCart, faCube, faCircle, faSpinner, faCheckCircle, faBan, faTasks, faEye, faEyeSlash, faLightbulbOn, faHashtag, faLock, faTruck } from "@fal"
+import { faChevronLeft, faChevronDoubleLeft, faChevronDoubleRight, faSearch, faUser, faComments, faStar as faStarRegular, faPlus, faTimes, faComment, faGopuram, faHomeAlt, faHeart, faExpandAlt, faPencil, faLifeRing, faShoppingCart, faCube, faCircle, faSpinner, faCheckCircle, faBan, faTasks, faEye, faEyeSlash, faLightbulbOn, faHashtag, faLock, faTruck, faPlusCircle } from "@fal"
 import { faStar as faStarSolid, faEye as faEyeSolid, faMoon as faMoonSolid } from "@fas"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { router, usePage } from "@inertiajs/vue3"
@@ -30,6 +30,7 @@ import { useLiveUsers } from "@/Stores/active-users"
 import { useStaffMessaging, isAlerting, isWorkThread, isHiddenChat, canArchiveConversation, type StaffCoworker } from "@/Stores/staff-messaging"
 import CustomersWaiting from "@/Layouts/Grp/CustomersWaiting.vue"
 import ChangeBubble from "@/Components/Utils/ChangeBubble.vue"
+import AikuDock from "@/Components/Messaging/AikuDock.vue"
 import { useVerbaJoin } from "@/Composables/useVerbaJoin"
 import FooterLogout from "@/Components/Footer/FooterLogout.vue"
 import WhatsappCallAlert from "@/Layouts/Grp/WhatsappCallAlert.vue"
@@ -37,7 +38,7 @@ import { useTruncate } from "@/Composables/useTruncate"
 import { useSlackLive, useSlackLiveMany, isInSlackStream, type SlackLiveEvent } from "@/Components/Messaging/Slack/slackLive"
 import type { SlackDesk } from "@/Stores/staff-messaging"
 
-library.add(faHashtag, faLock, faTruck, faChevronLeft, faChevronDoubleLeft, faChevronDoubleRight, faSearch, faUser, faComments, faStarRegular, faStarSolid, faPlus, faTimes, faComment, faGopuram, faHomeAlt, faHeart, faExpandAlt, faPencil, faLifeRing, faShoppingCart, faCube, faCircle, faSpinner, faCheckCircle, faBan, faTasks, faEye, faEyeSlash, faEyeSolid, faLightbulbOn, faMoonSolid)
+library.add(faHashtag, faLock, faTruck, faPlusCircle, faChevronLeft, faChevronDoubleLeft, faChevronDoubleRight, faSearch, faUser, faComments, faStarRegular, faStarSolid, faPlus, faTimes, faComment, faGopuram, faHomeAlt, faHeart, faExpandAlt, faPencil, faLifeRing, faShoppingCart, faCube, faCircle, faSpinner, faCheckCircle, faBan, faTasks, faEye, faEyeSlash, faEyeSolid, faLightbulbOn, faMoonSolid)
 
 const openFullMessaging = () => router.visit(route("grp.chat.staff.index"))
 
@@ -265,6 +266,7 @@ const recordRailView = (view: string) => {
     axios.post(route("grp.models.profile.rail-click"), { view }).catch(() => {})
 }
 watch(railView, recordRailView)
+watch(() => store.newMessageRequested, () => openNewMessageFromCollapsed())
 onMounted(() => {
     document.addEventListener("click", recordRailClick, true)
     document.addEventListener("rail-click", recordRailClickEvent)
@@ -440,10 +442,18 @@ const ASK_ICONS: Record<string, string> = { Order: "fal fa-shopping-cart", Deliv
 const GROUP_ROWS = 6
 const ASK_ROWS = 4
 const isAskChat = (conversation: any) => ASK_CONTEXTS.includes(conversation.context_type)
-const directChats = computed(() => newestConversationsAll.value.filter((conversation) => !conversation.context_type))
+const aikuUlid = computed(() => (usePage().props.aiku_dock as { ulid: string } | null)?.ulid)
+const directChats = computed(() => newestConversationsAll.value.filter((conversation) => !conversation.context_type && conversation.ulid !== aikuUlid.value))
 const askChats = computed(() => newestConversationsAll.value.filter(isAskChat))
 const taskChats = computed(() => newestConversationsAll.value.filter((conversation) => conversation.context_type && !isAskChat(conversation)))
+const needingAttention = (conversations: any[]) => conversations.filter((conversation) => store.unreadOf(conversation) > 0).length
 const unreadIn = (conversations: any[]) => conversations.reduce((sum, conversation) => sum + store.unreadOf(conversation), 0)
+
+const railGroups = computed(() => [
+                        { key: 'ask', icon: 'fal fa-life-ring', label: ctrans('V·Ops'), count: needingAttention([...askChats.value, ...taskChats.value]), badge: 'bg-[var(--chat-red)] text-white', show: askChats.value.length + taskChats.value.length > 0 },
+                        { key: 'dms', icon: 'fal fa-comment', label: ctrans('Verbs'), count: needingAttention(directChats.value), badge: 'bg-[var(--chat-red)] text-white', show: !outsideVerba.value },
+                        { key: 'channels', icon: 'fal fa-hashtag', label: ctrans('V·Desks'), count: store.slackDesks.filter((desk) => desk.mentions > 0).length, dot: deskUnread.value > 0, badge: 'bg-[var(--chat-red)] text-white', show: store.slackDesks.length > 0 && !outsideVerba.value },
+].filter((group) => group.show))
 const hasMentionIn = (conversations: any[]) => conversations.some((conversation) => conversation.has_mention && store.unreadOf(conversation) > 0)
 const showTasks = ref(false)
 const READ_DM_SHOWN_MS = 4 * 60 * 60 * 1000
@@ -588,10 +598,17 @@ onUnmounted(() => {
             </template>
 
             <div v-for="tab in tabs" :key="'micro-people-' + tab.key" class="flex flex-col items-center gap-y-1" :title="tab.label">
-                <DeskIcon v-if="tab.key === 'messages'" class="h-2.5 w-2.5" />
-                <FontAwesomeIcon v-else :icon="tab.icon" class="h-2.5 w-2.5 opacity-80" :class="tab.color" aria-hidden="true" />
-                <span v-if="tab.key === 'messages'" :class="tab.count > 0 ? 'text-white bg-[var(--chat-red)] rounded-full px-0.5 py-0.5 -mx-1' : 'text-[var(--chat-label)]'">{{ compactCount(tab.count) }}</span>
-                <span v-else :class="tab.color">{{ compactCount(tab.count) }}</span>
+                <template v-if="tab.key === 'messages'">
+                    <AikuDock micro />
+                    <span v-for="group in railGroups" :key="'micro-group-' + group.key" class="relative" :title="group.label">
+                        <FontAwesomeIcon :icon="group.icon" class="h-2.5 w-2.5 text-[var(--chat-muted)]" aria-hidden="true" />
+                        <span v-if="group.count" class="absolute -right-1 -top-1 h-1.5 w-1.5 rounded-full bg-[var(--chat-red)]" aria-hidden="true" />
+                    </span>
+                </template>
+                <template v-else>
+                    <FontAwesomeIcon :icon="tab.icon" class="h-2.5 w-2.5 opacity-80" :class="tab.color" aria-hidden="true" />
+                    <span :class="tab.color">{{ compactCount(tab.count) }}</span>
+                </template>
             </div>
 
 
@@ -627,8 +644,6 @@ onUnmounted(() => {
                 <span class="relative">
                     <DeskIcon v-if="tab.key === 'messages'" class="text-xs" />
                     <FontAwesomeIcon v-else :icon="tab.icon" :class="tab.color" class="text-xs" fixed-width aria-hidden="true" />
-                    <span v-if="tab.count" class="absolute -top-1.5 -right-1.5 bg-[var(--chat-red)] text-white rounded-full h-3 min-w-[0.75rem] px-0.5 flex items-center justify-center text-[8px] leading-none tabular-nums">{{ compactBadge(tab.count) }}</span>
-                    <span v-else-if="tab.quietBadge" class="absolute -top-1.5 -right-1.5 bg-[var(--chat-line)] text-[var(--chat-text)] rounded-full h-3 min-w-[0.75rem] px-0.5 flex items-center justify-center text-[8px] leading-none tabular-nums">{{ tab.quietBadge > 99 ? 99 : tab.quietBadge }}</span>
                 </span>
                 <span v-if="tab.key !== 'messages'" class="text-xxs tabular-nums text-[var(--chat-text)]">{{ tab.count }}</span>
             </div>
@@ -686,21 +701,18 @@ onUnmounted(() => {
         <!-- COLLAPSED: avatar rail -->
         <div v-if="!layout.messagingSidebar.show" class="flex-1 shrink-0 flex flex-col items-center gap-y-3 pt-4 pb-2">
             <div class="flex flex-col items-center gap-y-2.5">
+                <AikuDock />
                 <button
-                    v-for="group in [
-                        { key: 'ask', icon: 'fal fa-life-ring', label: ctrans('V·Ops'), count: unreadIn(askChats), badge: hasMentionIn(askChats) ? 'bg-[var(--chat-accent)] text-white' : 'bg-[var(--chat-line)] text-[var(--chat-text)]', show: askChats.length > 0 },
-                        { key: 'channels', icon: 'fal fa-hashtag', label: ctrans('V·Desks'), count: deskMentions, dot: deskUnread > 0, badge: 'bg-[var(--chat-red)] text-white', show: store.slackDesks.length > 0 && !outsideVerba },
-                    ].filter((group) => group.show)"
+                    v-for="group in railGroups"
                     :key="'rail-group-' + group.key"
                     type="button"
                     :data-rail="'group_' + group.key"
                     v-tooltip="{ content: group.label, placement: 'left' }"
-                    :aria-label="group.count ? ctrans(':group, :count unread', { group: group.label, count: group.count }) : group.label"
+                    :aria-label="group.count ? ctrans(':group, :count need attention', { group: group.label, count: group.count }) : group.label"
                     class="relative flex h-7 w-7 items-center justify-center rounded-md text-[var(--chat-muted)] hover:bg-[var(--chat-line)] hover:text-[var(--chat-text)]"
                     @click="openGroup(group.key as 'channels' | 'dms' | 'ask')">
                     <FontAwesomeIcon :icon="group.icon" fixed-width aria-hidden="true" />
-                    <span v-if="group.count" class="absolute -right-1.5 -top-1.5 flex h-4 min-w-[1rem] items-center justify-center rounded-full px-1 text-[9px] font-semibold leading-none ring-2 ring-[var(--chat-bg)]" :class="group.badge">{{ compactBadge(group.count) }}</span>
-                    <span v-else-if="group.dot" class="absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full bg-[var(--chat-text)] ring-2 ring-[var(--chat-bg)]" aria-hidden="true" />
+                    <span v-if="group.count" class="absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full bg-[var(--chat-red)] ring-2 ring-[var(--chat-bg)]" aria-hidden="true" />
                 </button>
                 <span v-if="!isInVerba" class="h-px w-6 bg-[var(--chat-line)]" aria-hidden="true" />
             </div>
@@ -809,6 +821,8 @@ onUnmounted(() => {
             <!-- MESSAGES view: V·Ops | DMs | Channels -->
             <template v-else-if="activeTab === 'messages'">
                 <div ref="groupsEl">
+                <AikuDock row />
+
                 <template v-if="store.conversations.some(isWorkThread)">
                 <div data-group="ask" class="flex scroll-mt-2 items-center gap-x-2 px-3 pb-1 pt-3 text-xxs font-semibold uppercase tracking-wide text-[var(--chat-label)]">
                     <ChangeBubble name="ask-renamed-vops" released="2026-12-02" align="left" below :text="ctrans('V·Ops is the new name for Ask CRM / warehouse: your chats about orders, deliveries, picking and customers, and your tasks')">
@@ -882,6 +896,10 @@ onUnmounted(() => {
                 <div data-group="dms" class="flex scroll-mt-2 items-center gap-x-2 px-3 pb-1 pt-3 text-xxs font-semibold uppercase tracking-wide text-[var(--chat-label)]">
                     <span class="whitespace-nowrap normal-case">{{ ctrans('Verbs (DMs)') }}</span>
                     <span class="ml-auto flex items-center gap-x-2 font-normal normal-case tracking-normal">
+                        <a v-if="store.fetched && !shownDirects.length && directChats.length" :href="route('grp.chat.staff.index')" class="text-[var(--chat-muted)] hover:text-[var(--chat-text)] hover:underline" @click.prevent="router.visit(route('grp.chat.staff.index'))">{{ ctrans('History') }}</a>
+                        <button type="button" class="text-xs text-[var(--chat-muted)] hover:text-[var(--chat-text)]" v-tooltip="ctrans('Message a coworker')" :aria-label="ctrans('Message a coworker')" @click="openPlusSearch">
+                            <FontAwesomeIcon icon="fal fa-plus-circle" fixed-width aria-hidden="true" />
+                        </button>
                     </span>
                 </div>
                 <button
@@ -915,7 +933,7 @@ onUnmounted(() => {
                     </div>
                 </div>
                 <div v-else-if="!directChats.length" class="px-3 py-1 text-xxs text-[var(--chat-muted)]">{{ ctrans('No messages yet') }}</div>
-                <a v-if="hiddenDirects.length" :href="route('grp.chat.staff.index')" class="block px-3 py-1 text-xxs text-[var(--chat-muted)] hover:text-[var(--chat-text)] hover:underline" @click.prevent="router.visit(route('grp.chat.staff.index'))">{{ hiddenDirectsUnread ? ctrans(':count more in Verba', { count: hiddenDirectsUnread }) : ctrans('Verbs history') }}<span v-if="hiddenDirectCircles.length" class="ml-1.5 inline-flex align-middle" aria-hidden="true"><span v-for="(opacity, index) in hiddenDirectCircles" :key="index" class="h-2.5 w-2.5 rounded-full bg-[var(--chat-red)] ring-1 ring-[var(--chat-bg)]" :class="index > 0 && '-ml-1'" :style="{ opacity }" /></span></a>
+                <a v-if="hiddenDirects.length && shownDirects.length" :href="route('grp.chat.staff.index')" class="block px-3 py-1 text-xxs text-[var(--chat-muted)] hover:text-[var(--chat-text)] hover:underline" @click.prevent="router.visit(route('grp.chat.staff.index'))">{{ hiddenDirectsUnread ? ctrans(':count more in Verba', { count: hiddenDirectsUnread }) : ctrans('Verbs history') }}<span v-if="hiddenDirectCircles.length" class="ml-1.5 inline-flex align-middle" aria-hidden="true"><span v-for="(opacity, index) in hiddenDirectCircles" :key="index" class="h-2.5 w-2.5 rounded-full bg-[var(--chat-red)] ring-1 ring-[var(--chat-bg)]" :class="index > 0 && '-ml-1'" :style="{ opacity }" /></span></a>
                 </template>
 
                 <template v-if="store.slackDesks.length && !outsideVerba">

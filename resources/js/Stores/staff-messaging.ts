@@ -22,6 +22,7 @@ export interface StaffMessage {
     user_id: number
     user_name: string
     parent_id: number | null
+    is_important?: boolean
     body: string
     mentions?: number[]
     mentioned_me?: boolean
@@ -232,6 +233,8 @@ const QUIET_TAB_MS = 4 * 60 * 60 * 1000
 
 export const useStaffMessaging = defineStore("staff-messaging", {
     state: () => ({
+        aikuImportantArrived: 0,
+        newMessageRequested: 0,
         typingByUlid: {} as Record<string, Record<number, { name: string; until: number }>>,
         conversations: [] as StaffConversation[],
         visitingConversations: [] as StaffConversation[],
@@ -930,6 +933,7 @@ export const useStaffMessaging = defineStore("staff-messaging", {
             const showsWindows = !(this.usesTabs && isVerbaPage())
             const isOpen = (showsWindows && this.openWindows.some((w) => w.ulid === ulid && !w.minimised)) || this.fullViewUlid === ulid
             const myId = usePage().props?.auth?.user?.id
+            if (message.is_important && message.user_id !== myId) this.aikuImportantArrived++
 
             const alertMessage = () => alertOnce({
                 event: "colleague",
