@@ -9,6 +9,7 @@
 
 namespace App\Actions\Comms\Email;
 
+use App\Helpers\EmailTexts;
 use App\Actions\Ordering\PreOrder\GetPreOrderText;
 use App\Actions\Ordering\PreOrder\GetProductPreOrder;
 use App\Actions\Comms\Traits\WithOrderingCustomerNotification;
@@ -63,7 +64,7 @@ class SendNewOrderEmailToCustomer extends OrgAction
         $paymentInfo = $order->to_be_paid_by == OrderToBePaidByEnum::BANK ?
             $this->generateOrderPaymentByBankTransferHtml($order) : $this->generateOrderPaymentsHtml($order);
 
-        $subject = $outbox->emailOngoingRun?->email?->subject;
+        $subject = EmailTexts::inCurrentLocale($outbox->shop, $outbox->emailOngoingRun?->email?->subject);
 
         if ($subject) {
             $subject = str_replace('[Order Number]', $order->reference, $subject);

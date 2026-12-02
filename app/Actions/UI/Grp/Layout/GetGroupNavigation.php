@@ -138,6 +138,16 @@ class GetGroupNavigation
 
         if ($user->hasPermissionTo('group-overview')) {
             $groupNavigation['overview'] = $this->getOverviewNavs();
+
+            $groupNavigation['dispatching'] = [
+                'label'   => __('Dispatching'),
+                'icon'    => ['fal', 'fa-conveyor-belt-alt'],
+                'root'    => 'grp.dispatching.',
+                'route'   => [
+                    'name' => 'grp.dispatching.show'
+                ],
+                'topMenu' => [],
+            ];
         }
 
 
@@ -479,6 +489,14 @@ class GetGroupNavigation
                         'icon'    => ['fal', 'fa-tachometer-alt'],
                         'root'    => 'grp.ai.dashboard',
                         'route'   => ['name' => 'grp.ai.dashboard', 'parameters' => []],
+                    ],
+                    [
+                        'label'   => __('Spending'),
+                        'tooltip' => __('AI spend by model and by feature'),
+                        'icon'    => ['fal', 'fa-coins'],
+                        'root'    => 'grp.ai.spending',
+                        'roots'   => ['grp.ai.features.'],
+                        'route'   => ['name' => 'grp.ai.spending', 'parameters' => []],
                     ],
                     [
                         'label'   => __('Claude accounts'),

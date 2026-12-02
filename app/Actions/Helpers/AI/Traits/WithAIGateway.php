@@ -126,11 +126,21 @@ trait WithAIGateway
     {
         $cost = Arr::get($usage, 'cost');
 
-        if ($cost !== null && Arr::get($usage, 'is_byok')) {
-            $cost += (float) Arr::get($usage, 'cost_details.upstream_inference_cost', 0);
+        return $cost === null ? null : $cost + (float) $this->aiByokCost($usage);
+    }
+
+    /**
+     * The part of the cost our own provider key pays. Null when the reply does not say which key was used.
+     */
+    public function aiByokCost(array $usage): ?float
+    {
+        $isByok = Arr::get($usage, 'is_byok');
+
+        if ($isByok === null || Arr::get($usage, 'cost') === null) {
+            return null;
         }
 
-        return $cost;
+        return $isByok ? (float) Arr::get($usage, 'cost_details.upstream_inference_cost', 0) : 0.0;
     }
 
     protected function recordAiUsage(ResponseInterface $response, string $feature, string $provider): void
@@ -159,6 +169,7 @@ trait WithAIGateway
                 'prompt_tokens'     => (int) Arr::get($usage, 'prompt_tokens', Arr::get($usage, 'input_tokens', 0)),
                 'completion_tokens' => (int) Arr::get($usage, 'completion_tokens', Arr::get($usage, 'output_tokens', 0)),
                 'cost'              => $cost,
+                'byok_cost'         => $this->aiByokCost($usage),
             ]);
 
             ProcessAiTimeSeriesRecords::dispatch(now()->toDateString(), now()->toDateString());

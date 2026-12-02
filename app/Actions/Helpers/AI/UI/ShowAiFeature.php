@@ -127,7 +127,7 @@ class ShowAiFeature extends OrgAction
     public function getBreadcrumbs(string $feature, string $label): array
     {
         return array_merge(
-            ShowAiDashboard::make()->getBreadcrumbs(),
+            ShowAiSpending::make()->getBreadcrumbs(),
             [
                 [
                     'type'   => 'simple',

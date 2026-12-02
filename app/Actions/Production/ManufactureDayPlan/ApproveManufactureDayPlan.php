@@ -62,10 +62,53 @@ class ApproveManufactureDayPlan extends OrgAction
                 'state'               => ManufactureDayPlanStateEnum::APPROVED,
                 'approved_at'         => now(),
                 'approved_by_user_id' => $user?->id,
+                'approved_steps'      => $this->approvedSteps($plan),
             ]);
 
             return $plan;
         });
+    }
+
+    /**
+     * The plan as it is approved, with the names to show it by: later moves change its rows, and sending a job back to
+     * the backlog deletes them. The quantity is the day's part of what is left.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    private function approvedSteps(ManufactureDayPlan $plan): array
+    {
+        return $plan->steps()
+            ->whereNull('lead_id')
+            ->whereNull('unplaced_reason')
+            ->with(['employee', 'members.jobOrderItemTask', 'jobOrderItemTask.jobOrder', 'jobOrderItemTask.jobOrderItem.artefact.artefactFamily', 'jobOrderItemTask.manufactureTask', 'jobOrderItemTask.recipeStep'])
+            ->orderBy('position')
+            ->orderBy('id')
+            ->get()
+            ->map(function (ManufactureDayPlanStep $row) {
+                $task  = $row->jobOrderItemTask;
+                $tasks = $row->members->map(fn (ManufactureDayPlanStep $member) => $member->jobOrderItemTask)->prepend($task);
+                $left  = $tasks->sum(fn (JobOrderItemTask $task) => max(0, (float) $task->quantity_required - (float) $task->quantity_made));
+                $part  = $row->minutes ? min(1, (int) $row->planned_minutes / $row->minutes) : 1;
+
+                return [
+                    'task_ids'      => $tasks->pluck('id')->all(),
+                    'employee_id'   => $row->employee_id,
+                    'employee'      => $row->employee?->contact_name,
+                    'minutes'       => $row->planned_minutes,
+                    'source'        => $row->minutes_source?->value,
+                    'quantity'      => round($left * $part, 3),
+                    'not_applied'   => $row->data['not_applied'] ?? null,
+                    'step'          => $task->stepName(),
+                    'artefact_code' => $task->jobOrderItem?->artefact?->code,
+                    'reference'     => $task->jobOrder?->reference,
+                    'unit'          => $task->unit(),
+                    'pack_size'     => $task->packSize(),
+                    'unit_name'     => $task->unitName(),
+                    'piece_name'    => $task->pieceName(),
+                ];
+            })
+            ->values()
+            ->all();
     }
 
     /**

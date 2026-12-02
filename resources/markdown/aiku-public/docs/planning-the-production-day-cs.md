@@ -73,6 +73,14 @@ Při schválení Aiku znovu zkontroluje každý krok a ukáže, proč se někter
 
 **Tablets only show work from approved plans** (Tablety ukazují jen práci ze schválených plánů) je vypnuté, dokud ho nezapne manažer výroby. Po zapnutí řemeslníci vidí a mohou začít jen kroky ze schválených plánů, už započaté kroky a zkušební výroby. **Nové objednávky zákazníků k plnění se nezobrazí, dokud nestisknete Look for new work.** Manažeři výroby a vedoucí výroby dál vidí všechno.
 
+## Šel den podle plánu?
+
+Při schválení plánu si Aiku uloží kopii, která se už nemění. Ode dne plánu ji **Planned vs actual** (Plán a skutečnost) na stránce **Plan the day** porovná s prací zaznamenanou v ten den; dnešek má označení *So far today* (zatím). Vidí to manažeři výroby a vedoucí výroby. Zobrazuje hodiny a množství, nikdy mzdu. Plány schválené před přidáním této funkce nemají kopii k porovnání.
+
+Otevřete řemeslníka a uvidíte každou práci: hotovo, hotovo s dalšími, hotovo před daným dnem, částečně hotovo, nezahájeno nebo nepřiděleno. Krok, který byl ten den částečně hotový nebo nezahájený, má označení *now finished* (už dokončeno), pokud byl od té doby dokončen nebo uzavřen s menším množstvím. Pokud byla po schválení přesunuta, odebrána nebo smazána, je to uvedeno. Je tu i jeho ostatní práce: přidaná později, mimo plán, udělaná před schválením nebo mimo zakázku, například úklid. Řádky řemeslníka dávají jeho součet, až na zaokrouhlení. Práce na více zakázkách najednou se mezi ně rozdělí, takže se její čas nikdy nepočítá dvakrát. Práce otevřená více řemeslníkům je společně na konci a má ji ve svém seznamu i ten, kdo ji udělal.
+
+**Planned for what was made** (Plán pro vyrobené množství) je plánovaný čas pro skutečně vyrobené množství: polovina práce za polovinu času je podle plánu. Nahoře jsou plánované časy rozdělené podle původu (vlastní rychlost, cíl, tým nebo zadané ručně), abyste viděli, které jsou reálné. Práce bez časovače nemá hodiny. Práce, která zůstala spuštěná po směně, má množství, ale nemá hodiny, dokud někdo nezkontroluje její časy v **Performance**. Zobrazí se tu i pozdější opravy. Aiku se rychlosti učí ze stejných záznamů, takže není třeba nic posílat.
+
 ## Sledování dne
 
 Stejná stránka ukazuje, jak den probíhá, a obnovuje se sama:

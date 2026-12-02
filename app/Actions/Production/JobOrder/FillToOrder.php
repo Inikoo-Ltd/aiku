@@ -235,7 +235,7 @@ class FillToOrder
         $transaction = $line?->transaction;
         if ($transaction && !PartnerShoppingListItem::where('transaction_id', $transaction->id)->where('state', ShoppingListItemStateEnum::OPEN)->exists()) {
             $lineIds     = PartnerShoppingListItem::where('transaction_id', $transaction->id)->pluck('id')->all();
-            $filledItems = JobOrderItem::whereIn('data->fill->to_produce_id', $lineIds)->where('quantity_received', '>', 0)->with('jobOrder')->get();
+            $filledItems = JobOrderItem::whereIn('data->fill->to_produce_id', $lineIds)->where('quantity_received', '>', 0)->with('jobOrder')->orderBy('id')->get();
             $filled      = (int) $filledItems->sum('quantity_received');
             $product     = $transaction->model?->code;
             $filledNote  = collect([

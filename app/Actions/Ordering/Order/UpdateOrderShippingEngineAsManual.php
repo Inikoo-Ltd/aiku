@@ -75,6 +75,7 @@ class UpdateOrderShippingEngineAsManual extends OrgAction
         $modelData = [];
         data_set($modelData, 'tax_category_id', $order->tax_category_id);
         data_set($modelData, 'model_type', 'ShippingZone');
+        data_set($modelData, 'quantity_ordered', 1);
 
 
         $net   = $shippingAmount;

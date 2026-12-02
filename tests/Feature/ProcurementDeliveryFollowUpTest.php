@@ -567,3 +567,19 @@ test('a claim still open keeps the line listed after the stock is corrected, unt
     expect(discrepancyRows($this, $buyer)->pluck('id'))->not->toContain($item->id)
         ->and(discrepancyRows($this, $buyer, '?elements[status]=closed')->firstWhere('id', $item->id)['status'])->toBe('closed');
 });
+
+test('a claim the supplier settles by sending the stock closes as replaced without a credit note', function () {
+    $buyer = followUpBuyer($this, 'fup-replaced');
+    [$orgSupplier, $supplierProduct] = followUpSupplier($this, $this->group);
+    $stockDelivery = followUpDelivery($this, $orgSupplier, [[$supplierProduct, 0, 30]]);
+    followUpOrder($this, $orgSupplier, $supplierProduct, 0, $buyer, $stockDelivery);
+    $item = followUpCheck($stockDelivery, [21])->items()->sole();
+
+    $item  = ResolveStockDeliveryItemDiscrepancy::make()->action($item, $buyer, ['outcome' => 'supplier_claim']);
+    $claim = UpdateStockDeliveryClaim::make()->action($item->claim, ['state' => 'replaced']);
+
+    expect($claim->state)->toBe(StockDeliveryClaimStateEnum::REPLACED)
+        ->and($claim->closed_at)->not->toBeNull()
+        ->and(discrepancyRows($this, $buyer)->pluck('id'))->not->toContain($item->id)
+        ->and(discrepancyRows($this, $buyer, '?elements[status]=closed')->firstWhere('id', $item->id)['status'])->toBe('closed');
+});

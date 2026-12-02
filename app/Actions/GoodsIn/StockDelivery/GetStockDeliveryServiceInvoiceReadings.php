@@ -55,6 +55,11 @@ class GetStockDeliveryServiceInvoiceReadings
                     'parameters' => ['stockDelivery' => $stockDelivery->id, 'media' => $media->id],
                     'method'     => 'post',
                 ],
+                'removeRoute' => RemoveStockDeliveryAttachment::lockedReason($stockDelivery, $media) ? null : [
+                    'name'       => 'grp.models.stock-delivery.attachment.detach',
+                    'parameters' => ['stockDelivery' => $stockDelivery->id, 'attachment' => $media->id],
+                    'method'     => 'delete',
+                ],
                 'reading'    => $this->review($stockDelivery, ReadStockDeliveryInvoice::reading($stockDelivery, $media)),
             ])
             ->values()
@@ -81,7 +86,7 @@ class GetStockDeliveryServiceInvoiceReadings
         $money      = fn (float $amount) => number_format($amount, 2).' '.($currency?->code ?? '');
 
         $problems = array_keys(array_filter([
-            __('This does not look like an invoice for services.') => !$reading['is_invoice'],
+            __('This does not look like an invoice for services. A supplier invoice goes in Attachments as Invoice, where its other charges are read: remove it from the list of service invoices with × and attach it there.') => !$reading['is_invoice'],
             __('The two readers do not agree on: :fields.', ['fields' => implode(', ', array_map(fn (string $field) => self::fieldLabels()[$field], $checks['disagreements']))]) => (bool) $checks['disagreements'],
             __('These amounts are not printed in the document: :amounts.', ['amounts' => implode(', ', array_map(fn ($amount) => number_format((float) $amount, 2), $checks['amounts_missing']))]) => (bool) $checks['amounts_missing'],
             __('The document also mentions :references: enter it by hand to split it between the deliveries.', ['references' => implode(', ', $checks['other_deliveries'])]) => (bool) $checks['other_deliveries'],

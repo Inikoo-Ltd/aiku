@@ -817,6 +817,12 @@ class EditShop extends OrgAction
                                 'information' => __('New invoices, their credit notes, pro formas, top-up receipts and packing lists are in the language the customer chose, when it is one of the languages above. Invoices already issued do not change. The invoice footer stays as written in the shop settings. Ask Accounting before switching it on.'),
                                 'value'       => $shop->issuesDocumentsInCustomerLanguage(),
                             ],
+                            'email_languages' => [
+                                'type'        => 'toggle',
+                                'label'       => __('Emails in the customer\'s language'),
+                                'information' => __('Order, delivery, payment and account emails go to each customer in the website language they use, when it is one of the languages above and the email has been translated. Until then they are in the shop\'s language.'),
+                                'value'       => $shop->sendsEmailsInCustomerLanguage(),
+                            ],
                             'display_currencies' => [
                                 'type'        => 'multiselect-tags',
                                 'label'       => __('Currencies customers can see prices in'),
@@ -1898,6 +1904,37 @@ class EditShop extends OrgAction
         }
 
         $fields['zentrada_tier_1_quantity']['information'] = __('Volume prices are sent only when both the packing units and the discount are set. Up to 3, ordered by packing units.');
+
+        $fields['zentrada_import_orders'] = [
+            'type'        => 'toggle',
+            'label'       => __('Import orders from TradeSafe emails'),
+            'value'       => (bool) Arr::get($shop->settings, 'zentrada.import_orders', false),
+            'information' => __('Turns each "Delivery order transaction" email from TradeSafe that reaches this shop\'s mailbox into an order, sent to the warehouse when every line matches the feed and is in stock.'),
+        ];
+        $fields['zentrada_customer_reference'] = [
+            'type'        => 'input',
+            'label'       => __('Customer billed for Zentrada orders'),
+            'placeholder' => '27227',
+            'value'       => (string) Arr::get($shop->settings, 'zentrada.customer_reference', ''),
+            'information' => __('Each order is billed to the customer with the VAT number Zentrada invoices it under. When several customers share that VAT number, this one is billed.'),
+        ];
+        $fields['zentrada_non_eu_customer_reference'] = [
+            'type'        => 'input',
+            'label'       => __('Customer billed for deliveries outside the EU'),
+            'placeholder' => '61482',
+            'value'       => (string) Arr::get($shop->settings, 'zentrada.non_eu_customer_reference', ''),
+            'information' => __('Used instead of the customer above for deliveries outside the EU when several customers share Zentrada\'s VAT number. Empty bills them to the customer above.'),
+        ];
+        $fields['zentrada_orders_user_id'] = [
+            'type'        => 'select',
+            'label'       => __('Person checking Zentrada orders'),
+            'information' => __('Gets a task when an order cannot be imported or is held back. Empty sends it to customer services.'),
+            'options'     => User::where('group_id', $shop->group_id)->where('status', true)->orderBy('contact_name')->get(['id', 'contact_name', 'username'])->map(fn ($user) => ['id' => $user->id, 'name' => $user->chatName()]),
+            'labelProp'   => 'name',
+            'valueProp'   => 'id',
+            'searchable'  => true,
+            'value'       => Arr::get($shop->settings, 'zentrada.orders_user_id'),
+        ];
 
         return [
             'label'  => __('Zentrada feed'),

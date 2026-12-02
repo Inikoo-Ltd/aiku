@@ -451,6 +451,10 @@
         display: none;
     }
 
+    html.verba-phone .desk-box.is-compact .verba-gif {
+        display: none;
+    }
+
     html.verba-phone .desk-box .verba-send-later {
         order: 1;
     }

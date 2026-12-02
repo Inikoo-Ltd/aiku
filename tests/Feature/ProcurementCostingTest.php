@@ -2743,6 +2743,7 @@ test('a forwarder invoice is read by two models and enters the service invoices 
     $this->get(route('grp.org.procurement.stock_deliveries.show', [$this->organisation->slug, $stockDelivery->slug]))
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->where('service_invoices.readings.0.reading.can_apply', true)
+            ->where('service_invoices.readings.0.removeRoute.name', 'grp.models.stock-delivery.attachment.detach')
             ->where('service_invoices.readings.0.reading.invoice_number', $number)
             ->has('service_invoices.readings.0.reading.lines', 3));
 
@@ -2771,6 +2772,8 @@ test('a forwarder invoice is read by two models and enters the service invoices 
 
     $apply(['local_transport', 'freight', 'customs_clearance'])->assertSessionHasErrors('invoice');
     $this->post(route('grp.models.stock-delivery.service-invoice.read', [$stockDelivery->id, $media->id]))->assertStatus(422);
+    $this->get(route('grp.org.procurement.stock_deliveries.show', [$this->organisation->slug, $stockDelivery->slug]))
+        ->assertInertia(fn (AssertableInertia $page) => $page->where('service_invoices.readings.0.removeRoute', null));
 
     [, $again] = readServiceInvoiceDocument(
         $this,
@@ -2899,6 +2902,10 @@ test('a service invoice reading that fails a check is refused and never reaches 
         $this->post(route('grp.models.stock-delivery.service-invoice.apply', [$stockDelivery->id, $media->id]), ['types' => ['freight'], 'read_at' => $review['read_at']])
             ->assertSessionHasErrors('invoice');
     }
+
+    $this->delete(route('grp.models.stock-delivery.attachment.detach', [$stockDelivery->id, $media->id]), ['reason' => 'The supplier invoice, not a service one'])
+        ->assertSessionHasNoErrors();
+    expect(\App\Actions\GoodsIn\StockDelivery\ReadStockDeliveryInvoice::pivot($stockDelivery, $media)->exists())->toBeFalse();
 
     $number           = 'REF-'.Str::upper(Str::random(8));
     [$media, $review] = readServiceInvoiceDocument($this, $stockDelivery, $document($number, $shipment), $reading($number));
@@ -3803,6 +3810,43 @@ test('staff enter the real invoice of a delivery in place of its estimate, keepi
 
     $this->post(route('grp.models.stock-delivery.invoice.store', $agentContainer->id), ['reference' => 'X', 'date' => '2026-03-02', 'goods_amount' => 1, 'charges' => []])
         ->assertSessionHasErrors('invoice');
+});
+
+test('the charges of a supplier invoice entered by hand come off the local costs only when they are in the costing (HELP-5061)', function () {
+    $isIncluded = function (StockDelivery $stockDelivery, bool $expected): void {
+        $this->get(route('grp.org.procurement.stock_deliveries.show', [$this->organisation->slug, $stockDelivery->slug]))
+            ->assertInertia(fn (AssertableInertia $page) => $page->where('box_stats.third_block.costs_include_agent_charges', $expected));
+    };
+    $enter = fn (StockDelivery $stockDelivery, array $charges) => $this->post(route('grp.models.stock-delivery.invoice.store', $stockDelivery->id), [
+        'reference'    => '1109/26-'.$stockDelivery->id,
+        'date'         => '2026-11-09',
+        'goods_amount' => 100,
+        'charges'      => $charges,
+    ])->assertSessionHasNoErrors();
+    $charges = [['description' => 'Labels', 'type' => 'other', 'amount' => 209.5], ['description' => 'Silica Gel', 'type' => 'other', 'amount' => 67.36]];
+
+    $stockDelivery = createStockDeliveryWithItems($this, 'HELP-5061-'.Str::random(6), [10]);
+    $isIncluded($stockDelivery, false);
+
+    $enter($stockDelivery, $charges);
+    $isIncluded($stockDelivery, true);
+
+    $enter($stockDelivery, []);
+    $isIncluded($stockDelivery, false);
+
+    $enter($stockDelivery, $charges);
+    $isIncluded($stockDelivery, true);
+
+    expect($stockDelivery->costs()->where('type', StockDeliveryCostTypeEnum::EXTRA)->count())->toBe(2)
+        ->and((float) $stockDelivery->refresh()->cost_extra)->toBe(276.86)
+        ->and((float) $stockDelivery->supplierInvoice()->first()->total_amount)->toBe(376.86);
+
+    $stockDelivery->costs()->where('type', StockDeliveryCostTypeEnum::EXTRA)->where('amount', 67.36)->first()->delete();
+    $isIncluded($stockDelivery, false);
+
+    $withFreight = createStockDeliveryWithItems($this, 'HELP-5061-F-'.Str::random(6), [10]);
+    $enter($withFreight, [['description' => 'Carriage', 'type' => 'freight', 'amount' => 37], ['description' => 'EPR', 'type' => 'packing_charge', 'amount' => 3.27]]);
+    $isIncluded($withFreight, true);
 });
 
 test('a count that is a clean multiple of what was expected is a possible unit mismatch, and the tolerance hides small differences (HELP-3863)', function () {

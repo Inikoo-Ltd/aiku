@@ -4465,18 +4465,38 @@ test('two basket lines on one percentage offer are discounted once on their tota
     $split = $line->replicate();
     $split->save();
     foreach ([$line, $split] as $transaction) {
-        $transaction->updateQuietly(['gross_amount' => 17.45, 'net_amount' => 17.45]);
+        $transaction->updateQuietly([
+            'gross_amount'   => 17.45,
+            'net_amount'     => 17.45,
+            'org_exchange'   => 2,
+            'grp_exchange'   => 0.5,
+            'org_net_amount' => 34.90,
+            'grp_net_amount' => 8.73,
+        ]);
     }
+
+    $expectCurrencyAmountsFollowNet = function ($lines) {
+        foreach ($lines as $transaction) {
+            expect((float)$transaction->org_net_amount)->toBe(round((float)$transaction->net_amount * 2, 2))
+                ->and((float)$transaction->grp_net_amount)->toBe(round((float)$transaction->net_amount * 0.5, 2));
+        }
+    };
 
     OrderHydrateCategoriesData::run($order->refresh());
     CalculateOrderDiscounts::run($order->refresh());
 
     $lines = $order->transactions()->whereIn('id', [$line->id, $split->id])->get();
+    $expectCurrencyAmountsFollowNet($lines);
     expect($lines->pluck('current_discount_factor')->map(fn ($factor) => (float)$factor)->unique()->all())->toBe([0.95])
         ->and(round($lines->sum('net_amount'), 2))->toBe(33.15)
         ->and(round(DB::table('transaction_has_offer_allowances')->whereIn('transaction_id', [$line->id, $split->id])->sum('discounted_amount'), 2))->toBe(1.75);
 
     SuspendOffer::run($offer);
+    CalculateOrderDiscounts::run($order->refresh());
+
+    $lines = $order->transactions()->whereIn('id', [$line->id, $split->id])->get();
+    $expectCurrencyAmountsFollowNet($lines);
+    expect(round($lines->sum('net_amount'), 2))->toBe(34.9);
 });
 
 test('a drifted line goes back to the net it was sold at, group rounding included (HELP-4953)', function () {
@@ -4486,6 +4506,10 @@ test('a drifted line goes back to the net it was sold at, group rounding include
     $line->updateQuietly([
         'gross_amount'                => 17.45,
         'net_amount'                  => 15.71,
+        'org_exchange'                => 2,
+        'grp_exchange'                => 0.5,
+        'org_net_amount'              => 31.42,
+        'grp_net_amount'              => 7.86,
         'current_discount_factor'     => 0.9,
         'has_discount_when_submitted' => true,
         'submitted_offers_data'       => ['v' => 1, 'o' => ['oc' => $allowance->offer_campaign_id, 'o' => $allowance->offer_id, 'oa' => $allowance->id, 't' => 'percentage', 'p' => '5%']],
@@ -4498,5 +4522,7 @@ test('a drifted line goes back to the net it was sold at, group rounding include
     CalculateOrderDiscounts::make()->regenerateSubmittedTransactionDiscounts($order->refresh());
 
     // alone it would be 17.45 less 0.87 = 16.58; it was sold at 16.57 as its share of a group
-    expect((float)$line->refresh()->net_amount)->toBe(16.57);
+    expect((float)$line->refresh()->net_amount)->toBe(16.57)
+        ->and((float)$line->org_net_amount)->toBe(33.14)
+        ->and((float)$line->grp_net_amount)->toBe(8.29);
 });

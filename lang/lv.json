@@ -2268,5 +2268,18 @@
     "Claim :reference (order :order): approved, the replacement is being prepared in our warehouse.": "Reklamācija :reference (pasūtījums :order): apstiprināta, aizstājējs tiek sagatavots mūsu noliktavā.",
     "Claim :reference (order :order): approved, the items will be added free to your next order.": "Reklamācija :reference (pasūtījums :order): apstiprināta, preces tiks bez maksas pievienotas Jūsu nākamajam pasūtījumam.",
     "Claim :reference (order :order): approved.": "Reklamācija :reference (pasūtījums :order): apstiprināta.",
-    "Please send the items back with the claim slip from the approved email.": "Lūdzu, nosūtiet preces atpakaļ kopā ar reklamācijas lapu no apstiprinājuma e-pasta."
+    "Please send the items back with the claim slip from the approved email.": "Lūdzu, nosūtiet preces atpakaļ kopā ar reklamācijas lapu no apstiprinājuma e-pasta.",
+    "Invoices and documents": "Rēķini un dokumenti",
+    "Your invoices and documents stay in their current language unless you choose otherwise.": "Jūsu rēķini un dokumenti paliek pašreizējā valodā, ja vien neizvēlaties citu.",
+    "Also issue my invoices and documents in :language": "Izrakstīt manus rēķinus un dokumentus arī valodā: :language",
+    "You can change this any time in your profile.": "To var mainīt jebkurā laikā savā profilā.",
+    "Your invoices language could not be changed. Try again, or change it later in your profile.": "Rēķinu valodu neizdevās mainīt. Mēģiniet vēlreiz vai mainiet to vēlāk savā profilā.",
+    "Website and emails language": "Vietnes un e-pastu valoda",
+    "Website language": "Vietnes valoda",
+    "Invoices and documents language": "Rēķinu un dokumentu valoda",
+    "The language of the website, your account and the emails we send you.": "Vietnes, jūsu konta un mūsu sūtīto e-pastu valoda.",
+    "The language of the website and your account.": "Vietnes un jūsu konta valoda.",
+    "The language of your invoices, pro formas, top-up receipts and packing lists.": "Jūsu rēķinu, avansa rēķinu, papildināšanas kvīšu un pavadzīmju valoda.",
+    "Languages": "Valodas",
+    "Save changes": "Saglabāt izmaiņas"
 }

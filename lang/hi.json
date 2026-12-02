@@ -22854,5 +22854,16 @@
     "Claim :reference (order :order): approved, the replacement is being prepared in our warehouse.": "क्लेम :reference (ऑर्डर :order): स्वीकृत, बदले का सामान हमारे वेयरहाउस में तैयार किया जा रहा है.",
     "Claim :reference (order :order): approved, the items will be added free to your next order.": "क्लेम :reference (ऑर्डर :order): स्वीकृत, सामान आपके अगले ऑर्डर में मुफ़्त जोड़ दिया जाएगा.",
     "Claim :reference (order :order): approved.": "क्लेम :reference (ऑर्डर :order): स्वीकृत.",
-    "Please send the items back with the claim slip from the approved email.": "कृपया स्वीकृति ईमेल में मिली क्लेम स्लिप के साथ सामान वापस भेजें."
+    "Please send the items back with the claim slip from the approved email.": "कृपया स्वीकृति ईमेल में मिली क्लेम स्लिप के साथ सामान वापस भेजें.",
+    "Invoices and documents": "चालान और दस्तावेज़",
+    "Your invoices and documents stay in their current language unless you choose otherwise.": "आपके चालान और दस्तावेज़ उनकी मौजूदा भाषा में ही रहेंगे, जब तक आप कुछ और न चुनें।",
+    "Also issue my invoices and documents in :language": "मेरे चालान और दस्तावेज़ :language में भी जारी करें",
+    "You can change this any time in your profile.": "आप इसे कभी भी अपनी प्रोफ़ाइल में बदल सकते हैं।",
+    "Your invoices language could not be changed. Try again, or change it later in your profile.": "आपके चालानों की भाषा नहीं बदली जा सकी। फिर से प्रयास करें, या बाद में अपनी प्रोफ़ाइल में बदलें।",
+    "Website and emails language": "वेबसाइट और ईमेल की भाषा",
+    "Website language": "वेबसाइट की भाषा",
+    "Invoices and documents language": "चालान और दस्तावेज़ों की भाषा",
+    "The language of the website, your account and the emails we send you.": "वेबसाइट, आपके खाते और हमारे द्वारा भेजे जाने वाले ईमेल की भाषा।",
+    "The language of the website and your account.": "वेबसाइट और आपके खाते की भाषा।",
+    "The language of your invoices, pro formas, top-up receipts and packing lists.": "आपके चालान, प्रोफ़ॉर्मा चालान, टॉप-अप रसीदों और पैकिंग सूचियों की भाषा।"
 }

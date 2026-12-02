@@ -90,6 +90,8 @@ export interface StaffConversation {
     ulid: string
     type: "dm" | "group"
     name: string | null
+    purpose?: string | null
+    is_open?: boolean
     participants: StaffParticipant[]
     last_message_at: string | null
     last_message: string | null
@@ -193,7 +195,17 @@ const readShowHiddenChats = () => {
     }
 }
 
-export const isAlerting = (conversation: StaffConversation) => !conversation.is_muted && (conversation.has_mention || (conversation.type === "dm" && !isWorkThread(conversation)))
+const isOrdinaryDirect = (conversation: StaffConversation | undefined) => conversation?.type === "dm" && !isWorkThread(conversation)
+
+const isPushedToMe = (message: StaffMessage, conversation: StaffConversation | undefined) => {
+    const { user } = usePage().props.auth as { user?: { id: number, settings?: { chat_push?: { direct: boolean, group: boolean, mention: boolean } } } }
+    const wants = user?.settings?.chat_push
+    if (!wants || !conversation || message.call || message.assistant) return false
+    if (wants.mention && message.mentions?.includes(user.id)) return true
+    return !isWorkThread(conversation) && (conversation.type === "dm" ? wants.direct : wants.group)
+}
+
+export const isAlerting = (conversation: StaffConversation) => !conversation.is_muted && (conversation.has_mention || isOrdinaryDirect(conversation))
 
 export const useStaffMessaging = defineStore("staff-messaging", {
     state: () => ({
@@ -260,6 +272,15 @@ export const useStaffMessaging = defineStore("staff-messaging", {
                 const messages = this.messagesByUlid[ulid]
                 if (messages?.length) writeCachedChat(userId, ulid, messages)
             }, CACHE_WRITE_DELAY_MS))
+        },
+
+        keepConversation(conversation: StaffConversation) {
+            const existingIndex = this.conversations.findIndex((c) => c.ulid === conversation.ulid)
+            if (existingIndex === -1) {
+                this.conversations.unshift(conversation)
+            } else {
+                this.conversations[existingIndex] = conversation
+            }
         },
 
         async openWithUser(userId: number, { openWindow = true, forCall = false }: { openWindow?: boolean; forCall?: boolean } = {}): Promise<StaffConversation | null> {
@@ -744,6 +765,8 @@ export const useStaffMessaging = defineStore("staff-messaging", {
                 tag: `staff-${ulid}`,
                 sound: chosenAlertSound("colleague"),
                 spoken: ctrans("You have a message from :name", { name: message.user_name }),
+                url: route("grp.chat.staff.show", ulid),
+                isPushed: isPushedToMe(message, this.conversationByUlid(ulid)),
                 onOpen: () => this.openConversation(ulid),
             })
 

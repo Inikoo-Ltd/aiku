@@ -250,7 +250,7 @@ class CallApiGlsSkShipping extends OrgAction
                 'ContactName'    => Arr::get($parentResource, 'to_contact_name'),
                 'ContactPhone'   => Arr::get($parentResource, 'to_phone'),
                 'Name'           => $contactName,
-                'Street'         => Arr::get($parentResource, 'to_address.address_line_1').' '.Arr::get($parentResource, 'to_address.address_line_2'),
+                'Street'         => $this->street(Arr::get($parentResource, 'to_address')),
                 'City'           => Arr::get($parentResource, 'to_address.locality'),
                 'ZipCode'        => Arr::get($parentResource, 'to_address.postal_code'),
                 'CountryIsoCode' => Arr::get($parentResource, 'to_address.country_code')
@@ -260,7 +260,7 @@ class CallApiGlsSkShipping extends OrgAction
                 'ContactPhone'   => Arr::get($parentResource, 'from_phone'),
                 'ContactEmail'   => Arr::get($parentResource, 'from_email'),
                 'Name'           => Arr::get($parentResource, 'from_company_name'),
-                'Street'         => Arr::get($parentResource, 'from_address.address_line_1').' '.Arr::get($parentResource, 'from_address.address_line_2'),
+                'Street'         => $this->street(Arr::get($parentResource, 'from_address')),
                 'City'           => Arr::get($parentResource, 'from_address.locality'),
                 'ZipCode'        => Arr::get($parentResource, 'from_address.postal_code'),
                 'CountryIsoCode' => Arr::get($parentResource, 'from_address.country_code')
@@ -283,6 +283,14 @@ class CallApiGlsSkShipping extends OrgAction
         }
 
         return $prepareParams;
+    }
+
+    /**
+     * PRE-160. A comma keeps line 2 (floor, flat) apart from the house number: "Spechstr. 5 1 OG" read as number 51.
+     */
+    private function street(?array $address): string
+    {
+        return implode(', ', array_filter(array_map(fn ($line) => trim((string) $line), [Arr::get($address, 'address_line_1'), Arr::get($address, 'address_line_2')])));
     }
 
     /**

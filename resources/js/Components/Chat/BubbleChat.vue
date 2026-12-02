@@ -803,7 +803,7 @@ const translationDirection = computed(() => {
 
 watch(latestTranslation, () => {
     // The agent sees what they wrote beside what the customer got (INI-147).
-    showTranslation.value = isOwnAgentMessage.value || !isLongText.value
+    showTranslation.value = isOwnAgentMessage.value || !!localMessage.value || (!isLongText.value && (!props.mail || !!props.translateAll))
 }, { immediate: true })
 
 const translateMessage = async () => {

@@ -2887,7 +2887,7 @@ test('payments out are read one by one only by those personally allowed, in that
     $accountant = $newUser();
     $accountant->assignRole($role(\App\Enums\SysAdmin\Authorisation\RolesEnum::ACCOUNTING_SUPERVISOR, $this->organisation));
     $groupAdmin = createAdminGuest($group)->getUser();
-    allowItemisedBankOutgoing($groupAdmin);
+    \App\Actions\SysAdmin\User\UpdateUserItemisedBankOutgoing::make()->handle($groupAdmin, ['organisation_id' => $this->organisation->id, 'can_see' => false]);
 
     foreach ([$orgAdmin, $accountant, $groupAdmin] as $user) {
         actingAs($user->refresh());

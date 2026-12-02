@@ -61,6 +61,7 @@ use App\Models\Helpers\Audit;
 use App\Models\SysAdmin\Organisation;
 use App\Models\SupplyChain\Supplier;
 use App\Models\SupplyChain\SupplierProduct;
+use Illuminate\Support\Facades\DB;
 use Mockery;
 use RuntimeException;
 
@@ -853,6 +854,45 @@ describe('reactivating products with their sko', function () {
         app()->forgetInstance(UpdateProduct::class);
         $second->orgStocks()->detach($this->orgStock->id);
         $second->forceDelete();
+    });
+
+    test('the group route reports the products that failed or were refused', function () {
+        $stranger = $this->product->replicate();
+        $stranger->slug = $this->product->slug.'-group-stranger';
+        $stranger->code = $this->product->code.'-G';
+        $stranger->save();
+
+        $mock = Mockery::mock(UpdateProduct::class);
+        $mock->shouldReceive('action')->andReturnUsing(fn () => DB::statement('select 1 from a_table_that_does_not_exist'));
+        app()->instance(UpdateProduct::class, $mock);
+
+        $this->orgStock->update(['state' => OrgStockStateEnum::SUSPENDED]);
+
+        $this->post(route('grp.goods.org_stocks.discontinue'), [
+            'org_stock_ids'       => [$this->orgStock->id],
+            'state'               => OrgStockStateEnum::ACTIVE->value,
+            'scope'               => 'organisation',
+            'reactivate_products' => [$this->product->id, $stranger->id],
+        ])->assertRedirect()->assertSessionHasNoErrors()->assertSessionHas('reactivation', fn (array $reactivation) => array_column($reactivation['failed'], 'id') === [$this->product->id]
+            && array_column($reactivation['refused'], 'id') === [$stranger->id]);
+
+        expect($this->orgStock->refresh()->state)->toBe(OrgStockStateEnum::ACTIVE);
+
+        app()->forgetInstance(UpdateProduct::class);
+        $stranger->forceDelete();
+    });
+
+    test('the group route brings a product back with a sko that is already active', function () {
+        $this->orgStock->update(['state' => OrgStockStateEnum::ACTIVE]);
+
+        $this->post(route('grp.goods.org_stocks.discontinue'), [
+            'org_stock_ids'       => [$this->orgStock->id],
+            'state'               => OrgStockStateEnum::ACTIVE->value,
+            'scope'               => 'organisation',
+            'reactivate_products' => [$this->product->id],
+        ])->assertRedirect()->assertSessionHas('reactivation', fn (array $reactivation) => array_column($reactivation['reactivated'], 'id') === [$this->product->id]);
+
+        expect($this->product->refresh()->state)->toBe(ProductStateEnum::ACTIVE);
     });
 
     test('the closed page of a family is reopened only through reactivation', function () {

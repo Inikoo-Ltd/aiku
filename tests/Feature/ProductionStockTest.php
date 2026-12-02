@@ -2182,3 +2182,98 @@ test('a set takes one of its parts from stock and runs the steps of the other', 
         ->and($taken($sleeve))->toBe(-4.0)
         ->and($taken($starWrap))->toBe(0.0);
 });
+
+test('INI-633 goods received from a job order enter stock at their recipe cost, only where the production books them so', function () {
+    $user         = $this->guest->getUser();
+    $settings     = $this->production->settings;
+    $wacStartDate = $this->organisation->wac_calculations_start_date;
+    $this->organisation->update(['wac_calculations_start_date' => now()->subYear()->toDateString()]);
+    $this->beforeApplicationDestroyed(function () use ($settings, $wacStartDate) {
+        $this->production->update(['settings' => $settings]);
+        $this->organisation->update(['wac_calculations_start_date' => $wacStartDate]);
+    });
+    $switch = fn (bool $on) => $this->production->update(['settings' => ['receipts_at_recipe_cost' => $on] + ($settings ?? [])]);
+
+    $suffix    = strtoupper(substr(uniqid(), -6));
+    $warehouse = \App\Actions\Inventory\Warehouse\StoreWarehouse::make()->action($this->organisation, ['code' => 'W'.$suffix, 'name' => 'INI-633 warehouse']);
+    $area      = \App\Actions\Inventory\WarehouseArea\StoreWarehouseArea::make()->action($warehouse, ['code' => 'A'.$suffix, 'name' => 'INI-633 area']);
+    $shelf     = \App\Actions\Inventory\Location\StoreLocation::make()->action($area, ['code' => 'S'.$suffix, 'name' => 'INI-633 shelf'] + \App\Models\Inventory\Location::factory()->definition());
+
+    $rawMaterial = fn (string $code, float $unitCost) => StoreRawMaterial::make()->action($this->production, [
+        'type'        => RawMaterialTypeEnum::CONSUMABLE->value,
+        'code'        => $code.$suffix,
+        'description' => $code,
+        'unit'        => RawMaterialUnitEnum::UNIT->value,
+        'unit_cost'   => $unitCost,
+    ]);
+    $tea    = $rawMaterial('TEA', 12);
+    $labour = $rawMaterial('LAB', 0.4);
+
+    $product = function (string $code, array $orgStockData) use ($suffix, $tea, $labour) {
+        $stock    = \App\Actions\Goods\Stock\StoreStock::make()->action($this->group, array_merge(\App\Models\Goods\Stock::factory()->definition(), ['state' => \App\Enums\Goods\Stock\StockStateEnum::ACTIVE]));
+        $orgStock = \App\Actions\Inventory\OrgStock\StoreOrgStock::make()->action($this->organisation, $stock);
+        $orgStock->update($orgStockData);
+        $artefact = StoreArtefact::make()->action($this->production, ['state' => \App\Enums\Production\Artefact\ArtefactStateEnum::ACTIVE->value, 'code' => $code.$suffix, 'name' => $code, 'org_stock_id' => $orgStock->id]);
+        $artefact->manufactureTasks()->sync([$this->manufactureTask->id => ['position' => 1, 'units_per_artefact' => 1]]);
+        $recipeStep = ArtefactManufactureTask::where('artefact_id', $artefact->id)->first();
+        AttachRawMaterialToRecipeStep::make()->action($recipeStep, ['raw_material_id' => $tea->id, 'quantity_per_unit' => 0.05]);
+        AttachRawMaterialToRecipeStep::make()->action($recipeStep, ['raw_material_id' => $labour->id, 'quantity_per_unit' => 1]);
+
+        return $artefact;
+    };
+    $receive = function (Artefact $artefact, float $units, array $itemData = []) use ($user, $shelf) {
+        ManufactureTaskSession::where('user_id', $user->id)->where('state', ManufactureTaskSessionStateEnum::OPEN)->delete();
+        $jobOrder = StoreJobOrder::make()->action($this->production->refresh(), []);
+        $item     = StoreJobOrderItem::make()->action($jobOrder, ['artefact_id' => $artefact->id, 'quantity' => $units]);
+        ConfirmJobOrder::make()->action($jobOrder);
+        CloseManufactureTaskSession::make()->action(StartManufactureTaskSession::make()->action($user, $item->tasks()->first()), ['quantity_made' => $units, 'outcome' => 'complete']);
+        $item->refresh()->update(['data' => array_merge($item->data ?? [], $itemData)]);
+        \App\Actions\Production\JobOrder\ReceiveJobOrderIntoStock::make()->action($jobOrder->refresh(), ['location_id' => $shelf->id]);
+
+        return \App\Models\Inventory\OrgStockMovement::where('org_stock_id', $artefact->org_stock_id)->where('type', 'production')->latest('id')->first();
+    };
+    $lpp = fn (Artefact $artefact) => (float) $artefact->orgStock->refresh()->lpp_per_sku;
+
+    $pouch = $product('POUCH', ['packed_in' => 1, 'sku_value' => 0.8, 'lpp_per_sku' => 0.8, 'current_supplier_sku_cost' => 0.8]);
+    \App\Actions\Inventory\LocationOrgStock\StoreLocationOrgStock::make()->action($pouch->orgStock, $shelf, []);
+    \App\Actions\Inventory\OrgStockMovement\StoreOrgStockMovement::make()->action($pouch->orgStock, $shelf, [
+        'quantity'   => 10,
+        'org_amount' => 8,
+        'type'       => \App\Enums\Inventory\OrgStockMovement\OrgStockMovementTypeEnum::PURCHASE,
+    ]);
+    $switch(false);
+    $movement = $receive($pouch, 10);
+    expect($movement->cost_per_sku)->toBeNull()->and((float) $movement->org_amount)->toBe(8.0);
+
+    $switch(true);
+    $movement = $receive($pouch, 10);
+    expect((float) $movement->cost_per_sku)->toBe(1.0)
+        ->and((float) $movement->org_amount)->toBe(10.0)
+        ->and((float) $movement->running_fifo_value)->toBe(26.0)
+        ->and($lpp($pouch))->toBe(1.0)
+        ->and(round((float) $pouch->orgStock->sku_value, 3))->toBe(0.867);
+
+    UpdateRawMaterial::make()->action($labour, ['unit_cost' => 0.5]);
+    expect((float) $receive($pouch, 10)->org_amount)->toBe(11.0)
+        ->and($lpp($pouch))->toBe(1.1)
+        ->and($receive($pouch, 1, ['steps' => [ArtefactManufactureTask::where('artefact_id', $pouch->id)->first()->stepKey()]])->cost_per_sku)->toBeNull();
+
+    $neverCosted = $product('NEW', ['packed_in' => 2]);
+    $switch(false);
+    expect((float) $receive($neverCosted, 20)->org_amount)->toBe(0.0);
+    $switch(true);
+    expect((float) $receive($neverCosted, 10)->org_amount)->toBe(11.0)
+        ->and($lpp($neverCosted))->toBe(2.2)
+        ->and((float) $neverCosted->orgStock->sku_value)->toBe(2.2)
+        ->and((float) \App\Models\Inventory\OrgStockMovement::where('org_stock_id', $neverCosted->org_stock_id)->where('type', 'production')->oldest('id')->value('org_amount'))->toBe(0.0);
+
+    \App\Actions\Inventory\LocationOrgStock\AuditLocationOrgStock::run(\App\Models\Inventory\LocationOrgStock::where('org_stock_id', $pouch->org_stock_id)->firstOrFail(), ['quantity' => 5, 'reason' => \App\Enums\Inventory\OrgStockMovement\OrgStockMovementReasonEnum::cases()[0]]);
+    expect(\App\Models\Inventory\OrgStockMovement::where('org_stock_id', $pouch->org_stock_id)->where('type', 'audit')->latest('id')->first()?->cost_per_sku)->toBeNull();
+
+    $wrongRecipe = $product('WILD', ['packed_in' => 24, 'sku_value' => 3, 'lpp_per_sku' => 3, 'current_supplier_sku_cost' => 3]);
+    $movement    = $receive($wrongRecipe, 48);
+    expect($movement->cost_per_sku)->toBeNull()->and((float) $movement->org_amount)->toBe(6.0);
+
+    UpdateRawMaterial::make()->action($labour, ['unit_cost' => 0]);
+    expect($receive($pouch, 10)->cost_per_sku)->toBeNull();
+});

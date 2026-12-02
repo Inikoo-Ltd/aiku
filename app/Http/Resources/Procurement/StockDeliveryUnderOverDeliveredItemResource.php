@@ -70,6 +70,7 @@ class StockDeliveryUnderOverDeliveredItemResource extends JsonResource
                 'credit_note_amount'    => $claim->credit_note_amount === null ? null : (float) $claim->credit_note_amount,
                 'credit_note_date'      => $claim->credit_note_date?->toDateString(),
                 'notes'                 => $claim->notes,
+                'replacement_reference' => $claim->replacementDeliveryNote?->reference,
                 'updateRoute'           => [
                     'name'       => 'grp.models.stock-delivery-claim.update',
                     'parameters' => ['stockDeliveryClaim' => $claim->id],

@@ -13,6 +13,7 @@ use App\Actions\Helpers\Redirects\RedirectUnsubscribe;
 use App\Actions\Helpers\Redirects\ShowUnsubscribeError;
 use App\Actions\SysAdmin\UI\Auth\Login;
 use App\Actions\SysAdmin\UI\Auth\Logout;
+use App\Actions\SysAdmin\UI\Auth\ReleasePushDevice;
 use App\Actions\SysAdmin\UI\Auth\ShowLogin;
 use App\Actions\SysAdmin\UI\Auth\ShowResetPassword;
 use App\Actions\SysAdmin\User\PasswordResetLink;
@@ -112,6 +113,7 @@ Route::middleware('guest')->group(function () {
     Route::get('resetpassword', ShowResetPassword::class)->name('reset.password');
     Route::get('login', ShowLogin::class)->name('login.show');
     Route::post('login', Login::class)->name('login.store');
+    Route::post('login/release-push-device', ReleasePushDevice::class)->middleware('throttle:20,1')->name('login.release_push_device');
 
     Route::get('passkeys/login/options', [PasskeyLoginController::class, 'index'])->middleware('throttle:6,1')->name('passkey.login-options');
     Route::post('passkeys/login', [PasskeyLoginController::class, 'store'])->middleware('throttle:6,1')->name('passkey.login');

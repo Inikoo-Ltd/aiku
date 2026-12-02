@@ -8,6 +8,7 @@
 
 namespace App\Actions\SysAdmin\User\UI;
 
+use App\Actions\Chat\Staff\PushStaffMessage;
 use App\Actions\Chat\Staff\StaffChatWallpaper;
 use App\Actions\Chat\Staff\Slack\Write\SlackWriteAccess;
 use App\Actions\Chat\ChatSession\GetChatLanguagesRead;
@@ -61,6 +62,7 @@ class GetLoggedUser
             'agent_shops'  => $agentShops,
             'chat_alert_shops' => $isAgent ? $this->chatAlertShopIdsFor($user, $agentShops) : [],
             'customer_service_shops' => $this->customerServiceShopIdsFor($user),
+            'webpush_public_key' => config('services.webpush.public_key'),
             'timezone'       => $user->timezone_name,
             'timezone_place' => IndexTimeZones::make()->clockNameFor($user->timezone_name),
             'settings' => [
@@ -71,6 +73,7 @@ class GetLoggedUser
                 'staff_status' => Arr::get($user->settings, 'staff_status'),
                 'alert_sounds' => Arr::get($user->settings, 'alert_sounds'),
                 'alert_events' => Arr::get($user->settings, 'alert_events'),
+                'chat_push' => PushStaffMessage::choicesOf($user),
                 'alert_preview_seconds' => Arr::get($user->settings, 'alert_preview_seconds'),
                 'rail_hidden_badges' => Arr::get($user->settings, 'rail_hidden_badges') ?? [],
                 'sales_quarters' => (int) Arr::get($user->settings, 'sales_quarters', 5),

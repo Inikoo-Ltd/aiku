@@ -132,6 +132,8 @@ class FillShopProductTranslations
 
     private bool $lastFailureWasRejection = false;
 
+    private array $lastAnswer = [];
+
     private ?Shop $sourceShop = null;
 
     private bool $cleaningShopText = false;
@@ -294,6 +296,9 @@ class FillShopProductTranslations
 
         $translated = $fields ? $this->askWithRetry($fields, $product, $language, $model) : [];
         $failure    = $translated === null ? $this->lastFailure : null;
+        if ($translated === null && $this->lastFailureWasRejection) {
+            $translated = $this->passingFields($fields, $this->lastAnswer);
+        }
         $texts      = $copies + ($translated ?? []);
         $fields    += array_map(fn (string $copy) => ['copy' => $copy], $copies);
 
@@ -710,6 +715,7 @@ class FillShopProductTranslations
             try {
                 $this->lastFailureWasRejection = false;
                 $texts                         = $this->ask($product, $fields, $language, $model, $systemPrompt);
+                $this->lastAnswer              = $texts;
                 $this->lastFailure             = $this->invalidReason($fields, $texts);
                 $this->lastFailureWasRejection = true;
                 if ($this->lastFailure === null) {
@@ -811,6 +817,18 @@ EOT;
             ->where('type', ProductCategoryTypeEnum::FAMILY)
             ->whereRaw('lower(code) = ?', [strtolower($product->family->code)])
             ->first();
+    }
+
+    /**
+     * The fields of a rejected answer that pass the checks on their own, so a good name is not lost to a bad description.
+     *
+     * @return array<string, string>
+     */
+    private function passingFields(array $fields, array $texts): array
+    {
+        $passing = array_filter(array_keys($fields), fn (string $field) => $this->invalidReason([$field => $fields[$field]], $texts) === null);
+
+        return Arr::only($texts, $passing);
     }
 
     public function invalidReason(array $fields, array $texts): ?string

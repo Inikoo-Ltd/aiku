@@ -159,6 +159,7 @@ const screenType = inject('screenType', ref<'mobile' | 'tablet' | 'desktop'>('de
 								:currentCode="layout.iris.locale"
 								:shopLanguageCode="layout.iris.website_i18n.shop_language?.code"
 								:saveToProfileUrl="layout.user && layout.iris?.is_logged_in ? route('retina.models.profile.update') : null"
+								:documentsLanguage="layout.iris?.documents_language"
 							/>
 
 							<DisplayCurrencySwitch

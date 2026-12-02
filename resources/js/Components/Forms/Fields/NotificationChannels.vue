@@ -1,8 +1,7 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from "vue"
-import axios from "axios"
+import { computed } from "vue"
 import { ctrans } from "@/Composables/useTrans"
-import { subscribeThisDevice } from "@/Composables/useWebPushDevice"
+import { isIosDevice, isPushSupported, isStandaloneApp, useWebPushDevice } from "@/Composables/useWebPushDevice"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { faCircle, faCheckDouble, faCommentLines, faAt, faQuestionCircle, faBell } from "@fal"
 import { faCheckCircle as fasCheckCircle } from "@fas"
@@ -28,20 +27,14 @@ const props = defineProps<{
 
 const push = computed(() => props.fieldData.channels.find(channel => channel.push)?.push)
 
-const isIos = /iPad|iPhone|iPod/.test(navigator.userAgent)
-const isStandalone = window.matchMedia("(display-mode: standalone)").matches || (navigator as any).standalone === true
-const isSupported = "serviceWorker" in navigator && "PushManager" in window && "Notification" in window
-
-const permission = ref<NotificationPermission | "unsupported">(isSupported ? Notification.permission : "unsupported")
-const deviceEndpoint = ref<string | null>(null)
-const isBusy = ref(false)
-const pushError = ref<string | null>(null)
+const { permission, endpoint: deviceEndpoint, busy: isBusy, failed, enable, disable } = useWebPushDevice()
+const pushError = computed((): string | null => failed.value ? ctrans("Could not change notifications on this device") : null)
 
 const browserBlockedReason = computed((): string | null => {
-    if (isIos && !isStandalone) {
+    if (isIosDevice && !isStandaloneApp) {
         return ctrans("On iPhone or iPad, add Aiku to your home screen (Share → Add to Home Screen) and open it from there")
     }
-    if (!isSupported) {
+    if (!isPushSupported) {
         return ctrans("This browser does not support notifications")
     }
     if (permission.value === "denied") {
@@ -57,48 +50,6 @@ const channelReason = (channel: { value: string, available?: boolean, unavailabl
         return channel.unavailable_reason
     }
     return channel.value === "browser" ? browserBlockedReason.value ?? undefined : undefined
-}
-
-onMounted(async () => {
-    if (!isSupported || !push.value?.public_key) {
-        return
-    }
-    const registration = await navigator.serviceWorker.getRegistration("/")
-    deviceEndpoint.value = (await registration?.pushManager.getSubscription())?.endpoint ?? null
-})
-
-const enableOnThisDevice = async () => {
-    if (!push.value?.public_key) {
-        return
-    }
-    pushError.value = null
-    isBusy.value = true
-    try {
-        const endpoint = await subscribeThisDevice(push.value.public_key, push.value.store_route.name)
-        permission.value = Notification.permission
-        if (endpoint) {
-            deviceEndpoint.value = endpoint
-        }
-    } catch (error) {
-        pushError.value = ctrans("Could not enable notifications on this device")
-    } finally {
-        isBusy.value = false
-    }
-}
-
-const disableOnThisDevice = async () => {
-    if (!push.value || !deviceEndpoint.value) {
-        return
-    }
-    isBusy.value = true
-    try {
-        const registration = await navigator.serviceWorker.getRegistration("/")
-        await (await registration?.pushManager.getSubscription())?.unsubscribe()
-        await axios.delete(route(push.value.delete_route.name), { data: { endpoint: deviceEndpoint.value } })
-        deviceEndpoint.value = null
-    } finally {
-        isBusy.value = false
-    }
 }
 
 const isChosen = (event: string, channel: string): boolean => (props.form[props.fieldName]?.[event] ?? []).includes(channel)
@@ -134,7 +85,7 @@ const toggle = (event: string, channel: string) => {
                     :aria-disabled="!channelAvailable(channel)"
                     v-tooltip="channelReason(channel)"
                     @click.prevent="channelAvailable(channel) && toggle(event.value, channel.value)"
-                    class="group flex items-center gap-x-1.5 rounded-md py-2 px-3 font-medium cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 "
+                    class="group flex items-center gap-x-1.5 rounded-md py-2 px-3 font-medium cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--app-accent)]"
                     :class="!channelAvailable(channel) ? 'cursor-not-allowed opacity-40' : ''"
                 >
                     <FontAwesomeIcon v-if="channelAvailable(channel) && isChosen(event.value, channel.value)" icon="fas fa-check-circle" class="text-green-500" fixed-width aria-hidden="true" />
@@ -151,12 +102,12 @@ const toggle = (event: string, channel: string) => {
             </template>
             <template v-else-if="deviceEndpoint">
                 <span>{{ ctrans("Browser notifications are on for this device") }}</span>
-                <button type="button" :disabled="isBusy" @click.prevent="disableOnThisDevice" class="font-medium text-indigo-600 hover:underline disabled:opacity-50">
+                <button type="button" :disabled="isBusy" @click.prevent="disable()" class="font-medium text-[var(--app-accent)] hover:underline disabled:opacity-50">
                     {{ ctrans("Turn off") }}
                 </button>
             </template>
             <template v-else>
-                <button type="button" :disabled="isBusy" @click.prevent="enableOnThisDevice" class="rounded-md bg-indigo-600 px-3 py-1.5 font-medium text-white hover:bg-indigo-500 disabled:opacity-50">
+                <button type="button" :disabled="isBusy" @click.prevent="enable(push.public_key)" class="rounded-md bg-[var(--app-accent)] px-3 py-1.5 font-medium text-[var(--app-accent-text)] hover:bg-[var(--app-accent-strong)] disabled:opacity-50">
                     {{ ctrans("Enable browser notifications on this device") }}
                 </button>
                 <span v-if="push.devices_count" class="text-gray-500">{{ ctrans(":count other devices enabled", { count: String(push.devices_count) }) }}</span>

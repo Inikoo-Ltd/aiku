@@ -9,6 +9,7 @@
 use App\Actions\UI\Notification\IndexNotification;
 use App\Actions\UI\Notification\IndexNotificationTypes;
 use App\Actions\UI\Profile\DeleteProfileApiToken;
+use App\Actions\UI\Profile\CheckProfilePushSubscription;
 use App\Actions\UI\Profile\DeleteProfilePushSubscription;
 use App\Actions\UI\Profile\StoreProfilePushSubscription;
 use App\Actions\UI\Profile\EditProfile;
@@ -48,4 +49,5 @@ Route::get('/api-tokens', ShowProfileIndexApiTokens::class)->name('api-tokens.in
 Route::post('/api-tokens', StoreProfileApiToken::class)->name('api-tokens.store');
 Route::delete('/api-tokens/{tokenId}', DeleteProfileApiToken::class)->name('api-tokens.delete');
 Route::post('/push-subscriptions', StoreProfilePushSubscription::class)->name('push-subscriptions.store');
+Route::post('/push-subscriptions/check', CheckProfilePushSubscription::class)->name('push-subscriptions.check');
 Route::delete('/push-subscriptions', DeleteProfilePushSubscription::class)->name('push-subscriptions.delete');

@@ -286,7 +286,7 @@ class CalculateOrgStockCurrentStockHistories implements ShouldBeUnique
         OrgStockMovement::on('aiku_no_sticky')->toBase()
             ->select(['org_stock_id', 'date', 'cost_per_sku', 'org_amount', 'quantity'])
             ->whereIn('org_stock_id', $orgStockIds)
-            ->where('type', OrgStockMovementTypeEnum::PURCHASE->value)
+            ->where($this->pricesStock(...))
             ->orderBy('org_stock_id')->orderBy('date')->orderBy('id')
             ->get()
             ->each(function (object $purchase) use (&$purchases) {

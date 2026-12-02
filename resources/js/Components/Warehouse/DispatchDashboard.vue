@@ -58,6 +58,7 @@ interface Metric {
     icon?: string[]
     caption?: string
     highlight?: boolean
+    outside_total?: boolean
     sublabel?: string
     items?: MetricItem[]
 }
@@ -168,7 +169,7 @@ const isWeakValue = (value: number | null | undefined) => {
                         'basis-0 grow md:flex-none md:w-[100px] min-w-[20px] sm:min-w-[40px] flex flex-col rounded-lg md:rounded-xl border',
                         metric.highlight ? 'border-green-200 bg-green-50/40' : 'border-gray-200'
                     ]"
-                    :style="{ order: metric.highlight ? 1 : 0 }">
+                    :style="{ order: metric.highlight || metric.outside_total ? 1 : 0 }">
 
                     <div
                         :class="['h-14 md:h-20 flex flex-col items-center justify-center md:gap-1 border-b border-gray-200 px-1 md:px-4', metric.highlight ? 'text-green-700' : '']">
@@ -246,7 +247,7 @@ const isWeakValue = (value: number | null | undefined) => {
                                         :href="getSafeRoute(data.data[row.key]?.[item.key]?.queued_prefix?.route_target) ?? undefined"
                                         v-tooltip="'Queued: ' + data.data[row.key]?.[item.key]?.queued_prefix?.value"
                                         class="opacity-80 hover:underline cursor-pointer tabular-nums"
-                                    >{{ data.data[row.key]?.[item.key]?.queued_prefix?.value }}<template v-if="row.key !== 'dropshipping'">+</template></component><span v-if="row.key === 'dropshipping'" class="opacity-60">+</span>
+                                    >{{ data.data[row.key]?.[item.key]?.queued_prefix?.value }}</component><span class="opacity-60">+</span>
                                 </template>
                                 <span v-if="data.data[row.key]?.[item.key]?.ready?.value" class="inline-flex items-center gap-1">
                                 <component

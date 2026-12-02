@@ -46,7 +46,7 @@ class SyncMcpSqlRoles
                 ->each(fn ($role) => $this->dropRole($role->rolname));
 
             $counts = $this->createTierRoles();
-            $this->hideColumnsFromUnrestrictedLogin();
+            $this->hideColumnsFromReadOnlyLogins();
             $this->hideTablesFromReadOnlyLogins();
 
             $connection = GetMcpSqlConnection::make();
@@ -71,10 +71,8 @@ class SyncMcpSqlRoles
     protected function createTierRoles(): array
     {
         $relations = collect(DB::select("SELECT table_name FROM information_schema.tables WHERE table_schema = 'public'"))->pluck('table_name');
-        $hidden    = config('mcp_sql_tiers.hidden_columns');
-        $columns   = collect(DB::select("SELECT table_name, column_name FROM information_schema.columns WHERE table_schema = 'public' AND table_name = ANY(?)", ['{'.implode(',', array_keys($hidden)).'}']))
-            ->groupBy('table_name')
-            ->map(fn (Collection $rows) => $rows->pluck('column_name')->all());
+        $hidden    = $this->withCredentialColumns(config('mcp_sql_tiers.hidden_columns'));
+        $columns   = $this->columnsOf(array_keys($hidden));
 
         $counts = [];
         foreach (config('mcp_sql_tiers.tiers') as $tier => $patterns) {
@@ -108,24 +106,59 @@ class SyncMcpSqlRoles
         return $counts;
     }
 
-    protected function hideColumnsFromUnrestrictedLogin(): void
+    /**
+     * A login is only given back columns of a table it could already read.
+     */
+    protected function hideColumnsFromReadOnlyLogins(): void
     {
-        $login = config('mcp.sql_read_only_user');
-        if (blank($login) || $login === config('database.connections.'.config('database.default').'.username')
-            || !DB::selectOne('SELECT 1 AS found FROM pg_roles WHERE rolname = ?', [$login])) {
-            return;
-        }
+        foreach ($this->readOnlyLogins(config('mcp_sql_tiers.credentials_only_logins')) as $login) {
+            $hidden = $this->withCredentialColumns($login === config('mcp.sql_read_only_user') ? config('mcp_sql_tiers.unrestricted_hidden_columns') : []);
+            $role   = $this->quoteIdentifier($login);
 
-        $hidden  = config('mcp_sql_tiers.unrestricted_hidden_columns');
-        $columns = collect(DB::select("SELECT table_name, column_name FROM information_schema.columns WHERE table_schema = 'public' AND table_name = ANY(?)", ['{'.implode(',', array_keys($hidden)).'}']))
+            foreach ($this->columnsOf(array_keys($hidden)) as $table => $tableColumns) {
+                if (!DB::selectOne('SELECT has_any_column_privilege(?, ?, ?) AS ok', [$login, 'public.'.$this->quoteIdentifier($table), 'SELECT'])->ok) {
+                    continue;
+                }
+
+                DB::statement('REVOKE SELECT ON '.$this->quoteIdentifier($table).' FROM '.$role);
+                $this->grantColumns($table, array_diff($tableColumns, $hidden[$table]), $role);
+            }
+        }
+    }
+
+    /**
+     * @param  array<string, list<string>>  $hidden
+     * @return array<string, list<string>>
+     */
+    protected function withCredentialColumns(array $hidden): array
+    {
+        return array_merge_recursive($hidden, config('mcp_sql_tiers.credential_columns'));
+    }
+
+    /**
+     * @param  list<string>  $tables
+     * @return Collection<string, list<string>>
+     */
+    protected function columnsOf(array $tables): Collection
+    {
+        return collect(DB::select("SELECT table_name, column_name FROM information_schema.columns WHERE table_schema = 'public' AND table_name = ANY(?)", ['{'.implode(',', $tables).'}']))
             ->groupBy('table_name')
             ->map(fn (Collection $rows) => $rows->pluck('column_name')->all());
+    }
 
-        $role = $this->quoteIdentifier($login);
-        foreach ($columns as $table => $tableColumns) {
-            DB::statement('REVOKE SELECT ON '.$this->quoteIdentifier($table).' FROM '.$role);
-            $this->grantColumns($table, array_diff($tableColumns, $hidden[$table]), $role);
-        }
+    /**
+     * @param  list<string>  $extraLogins
+     * @return Collection<int, string>
+     */
+    protected function readOnlyLogins(array $extraLogins = []): Collection
+    {
+        $owner = config('database.connections.'.config('database.default').'.username');
+
+        return collect([config('mcp.sql_read_only_user'), ...config('mcp_sql_tiers.other_read_only_logins'), ...$extraLogins])
+            ->filter(fn (?string $login) => filled($login) && $login !== $owner)
+            ->unique()
+            ->filter(fn (string $login) => DB::selectOne('SELECT 1 AS found FROM pg_roles WHERE rolname = ?', [$login]))
+            ->values();
     }
 
     /**
@@ -134,14 +167,9 @@ class SyncMcpSqlRoles
      */
     protected function hideTablesFromReadOnlyLogins(): void
     {
-        $owner  = config('database.connections.'.config('database.default').'.username');
-        $logins = collect([config('mcp.sql_read_only_user'), ...config('mcp_sql_tiers.other_read_only_logins')])
-            ->filter(fn (?string $login) => filled($login) && $login !== $owner)
-            ->unique()
-            ->filter(fn (string $login) => DB::selectOne('SELECT 1 AS found FROM pg_roles WHERE rolname = ?', [$login]));
         $tables = collect(config('mcp_sql_tiers.unrestricted_hidden_tables'))->map(fn (string $table) => $this->quoteIdentifier($table))->implode(', ');
 
-        foreach ($logins as $login) {
+        foreach ($this->readOnlyLogins() as $login) {
             $role = $this->quoteIdentifier($login);
             DB::statement("REVOKE ALL ON $tables FROM $role");
             DB::statement("GRANT SELECT ON bank_transactions_masked TO $role");

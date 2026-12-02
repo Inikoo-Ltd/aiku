@@ -36,7 +36,7 @@ class JoinStaffCall
 
         $browserSession = request()->hasSession() ? StaffHelpGrant::sessionHash(request()->session()->getId()) : null;
 
-        DB::transaction(function () use ($call, $user, $browserSession) {
+        $isFirstAnswer = DB::transaction(function () use ($call, $user, $browserSession): bool {
             $locked = StaffCall::whereKey($call->id)->lockForUpdate()->first();
             abort_if(!$locked || $locked->ended_at, 403);
 
@@ -48,13 +48,18 @@ class JoinStaffCall
             );
 
             if ($user->id !== $locked->started_by_user_id && $locked->answered_at === null) {
-                $locked->update(['answered_at' => $now]);
+                return $locked->update(['answered_at' => $now]);
             }
+
+            return false;
         });
 
         StaffCallRecording::noteJoined($call, $user);
         $call->refresh()->unsetRelation('users');
         StaffCallUpdated::dispatch($call);
+        if ($isFirstAnswer) {
+            PushStaffCall::queue($call, PushStaffCall::OVER);
+        }
 
         return ['call' => $call, 'token' => $token, 'url' => config('services.livekit.url')];
     }

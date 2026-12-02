@@ -11,6 +11,7 @@ namespace App\Actions\Comms\Traits;
 use App\Actions\Comms\DispatchedEmail\StoreDispatchedEmail;
 use App\Enums\Comms\Outbox\OutboxCodeEnum;
 use App\Enums\Comms\Outbox\OutboxStateEnum;
+use App\Helpers\EmailTexts;
 use App\Models\Comms\DispatchedEmail;
 use App\Models\Comms\Outbox;
 use App\Models\CRM\Customer;
@@ -60,18 +61,27 @@ trait WithSendCustomerOutboxEmail
         ]);
         $dispatchedEmail->refresh();
 
+        $previousLocale = app()->getLocale();
+        $locale         = EmailTexts::localeFor($customer, $outbox);
+        if ($locale !== $customer->shop->language->code) {
+            app()->setLocale($locale);
+        }
 
-        return $this->sendEmailWithMergeTags(
-            $dispatchedEmail,
-            $outbox->emailOngoingRun->sender(),
-            $outbox->emailOngoingRun?->email?->subject,
-            $emailHtmlBody,
-            $unsubscribeUrl,
-            $passwordToken,
-            $invoiceUrl,
-            $additionalData,
-            senderName: $outbox->emailOngoingRun->senderName(),
-            attachments: $attachments
-        );
+        try {
+            return $this->sendEmailWithMergeTags(
+                $dispatchedEmail,
+                $outbox->emailOngoingRun->sender(),
+                EmailTexts::inLocale($customer->shop, $locale, $outbox->emailOngoingRun?->email?->subject),
+                EmailTexts::inLocale($customer->shop, $locale, $emailHtmlBody),
+                $unsubscribeUrl,
+                $passwordToken,
+                $invoiceUrl,
+                $additionalData,
+                senderName: $outbox->emailOngoingRun->senderName(),
+                attachments: $attachments
+            );
+        } finally {
+            app()->setLocale($previousLocale);
+        }
     }
 }

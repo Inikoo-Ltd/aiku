@@ -23851,5 +23851,16 @@
     "Claim :reference (order :order): approved, the replacement is being prepared in our warehouse.": "Klaim :reference (pesanan :order): disetujui, barang pengganti sedang disiapkan di gudang kami.",
     "Claim :reference (order :order): approved, the items will be added free to your next order.": "Klaim :reference (pesanan :order): disetujui, barang akan ditambahkan gratis ke pesanan Anda berikutnya.",
     "Claim :reference (order :order): approved.": "Klaim :reference (pesanan :order): disetujui.",
-    "Please send the items back with the claim slip from the approved email.": "Mohon kirim kembali barang tersebut beserta lembar klaim dari email persetujuan."
+    "Please send the items back with the claim slip from the approved email.": "Mohon kirim kembali barang tersebut beserta lembar klaim dari email persetujuan.",
+    "Invoices and documents": "Faktur dan dokumen",
+    "Your invoices and documents stay in their current language unless you choose otherwise.": "Faktur dan dokumen Anda tetap dalam bahasa saat ini kecuali Anda memilih lain.",
+    "Also issue my invoices and documents in :language": "Terbitkan juga faktur dan dokumen saya dalam :language",
+    "You can change this any time in your profile.": "Anda dapat mengubahnya kapan saja di profil Anda.",
+    "Your invoices language could not be changed. Try again, or change it later in your profile.": "Bahasa faktur Anda tidak dapat diubah. Coba lagi, atau ubah nanti di profil Anda.",
+    "Website and emails language": "Bahasa situs web dan email",
+    "Website language": "Bahasa situs web",
+    "Invoices and documents language": "Bahasa faktur dan dokumen",
+    "The language of the website, your account and the emails we send you.": "Bahasa situs web, akun Anda, dan email yang kami kirimkan kepada Anda.",
+    "The language of the website and your account.": "Bahasa situs web dan akun Anda.",
+    "The language of your invoices, pro formas, top-up receipts and packing lists.": "Bahasa faktur, faktur proforma, tanda terima isi ulang, dan daftar kemasan Anda."
 }

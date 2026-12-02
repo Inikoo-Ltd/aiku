@@ -8,6 +8,7 @@
 
 namespace App\Actions\Production\ManufactureDayPlan\UI;
 
+use App\Enums\Production\ManufactureDayPlan\ManufactureDayPlanUnplacedReasonEnum;
 use App\Actions\OrgAction;
 use App\Actions\Production\JobOrder\UI\IndexJobOrderPlan;
 use App\Actions\Production\ManufactureDayPlan\GetDayPlanArtisans;
@@ -187,11 +188,11 @@ class ShowManufactureDayPlan extends OrgAction
             'position'            => $row->position,
             'is_locked'           => $row->is_locked,
             'unplaced_reason'     => $row->unplaced_reason?->value,
-            'unplaced_label'      => $row->unplaced_reason ? $row->unplaced_reason::labels()[$row->unplaced_reason->value] : null,
+            'unplaced_label'      => $row->unplaced_reason ? ManufactureDayPlanUnplacedReasonEnum::labels()[$row->unplaced_reason->value] : null,
             'minutes'             => $row->minutes,
             'planned_minutes'     => $row->planned_minutes,
             'source'              => $row->minutes_source?->value,
-            'source_label'        => $row->minutes_source ? $row->minutes_source::labels()[$row->minutes_source->value] : null,
+            'source_label'        => $row->minutes_source ? ManufactureDayPlanMinutesSourceEnum::labels()[$row->minutes_source->value] : null,
             'step'                => $task->stepName(),
             'artefact_id'         => $task->jobOrderItem->artefact_id,
             'artefact_code'       => $task->jobOrderItem->artefact?->code,
@@ -262,6 +263,16 @@ class ShowManufactureDayPlan extends OrgAction
                 'pageHead'    => [
                     'title' => __('Plan the day'),
                     'icon'  => ['icon' => ['fal', 'fa-calendar-check'], 'title' => __('Plan the day')],
+                    'actions' => $plan?->approved_steps !== null && $this->date <= IndexJobOrderPlan::today($this->production) ? [[
+                        'type'  => 'button',
+                        'style' => 'tertiary',
+                        'icon'  => 'fal fa-balance-scale',
+                        'label' => __('Planned vs actual'),
+                        'route' => [
+                            'name'       => 'grp.org.productions.show.operations.day_plan_results',
+                            'parameters' => $routeParameters + ['date' => $this->date],
+                        ],
+                    ]] : [],
                 ],
                 'date'          => $this->date,
                 'today'         => IndexJobOrderPlan::today($this->production),

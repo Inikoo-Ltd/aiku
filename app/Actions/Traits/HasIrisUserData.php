@@ -106,6 +106,7 @@ trait HasIrisUserData
             'merlin_mode'            => $assistant !== null && !IsChatStaffed::run($this->website->shop),
             'display_currency'       => $displayCurrency = $this->shop->type === ShopTypeEnum::DROPSHIPPING ? $this->shop->displayCurrencyFor($webUser) : null,
             'shop_currency_code'     => $displayCurrency ? $this->shop->currency->code : null,
+            'documents_language'     => $webUser->is_root && $this->shop->issuesDocumentsInCustomerLanguage() ? $this->customer->documentsLocale() : null,
         ];
     }
 

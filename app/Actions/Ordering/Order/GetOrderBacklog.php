@@ -8,6 +8,8 @@
 
 namespace App\Actions\Ordering\Order;
 
+use App\Enums\UI\Dashboard\PartnerSalesTypeEnum;
+use App\Helpers\OwnProductionSales;
 use App\Actions\Accounting\Invoice\CategoriseInvoice;
 use App\Enums\DateIntervals\DateIntervalEnum;
 use App\Enums\Ordering\Order\OrderStateEnum;
@@ -38,6 +40,8 @@ class GetOrderBacklog
         OrderStateEnum::PACKED,
     ];
 
+    private const string PRODUCT_BRAND_SQL = "(select min(model_has_brands.brand_id) from model_has_brands where model_has_brands.model_type = 'Product' and model_has_brands.model_id = transactions.model_id)";
+
     private const array AMOUNT_FIELDS = [
         'backlog'                       => 'net_amount',
         'backlog_org_currency_external' => 'org_net_amount',
@@ -47,7 +51,7 @@ class GetOrderBacklog
     /**
      * @return array{organisations: array<int, array<string, float>>, shops: array<int, array<string, float>>, invoiceCategories: array<int, array<string, float>>, platforms: array<int, array<string, float>>, salesChannels: array<int, array<string, float>>, brands: array<int, array<string, float>>}
      */
-    public function handle(Group|Organisation $parent, bool $includePartners = false): array
+    public function handle(Group|Organisation $parent, PartnerSalesTypeEnum $partnerSales = PartnerSalesTypeEnum::EXTERNAL): array
     {
         $totals = [
             'organisations'     => [],
@@ -64,7 +68,7 @@ class GetOrderBacklog
             $categoriser       = CategoriseInvoice::make();
             $invoiceCategories = $categoriser->getActiveInvoiceCategories($organisation);
 
-            $this->backlogOrders($organisation, $includePartners)
+            $this->backlogOrders($organisation, $partnerSales)
                 ->each(function (Order $order) use ($categoriser, $invoiceCategories, &$totals) {
                     $amounts = array_map(fn ($amountField) => (float) $order->getRawOriginal($amountField), self::AMOUNT_FIELDS);
 
@@ -76,7 +80,7 @@ class GetOrderBacklog
                 });
         }
 
-        $this->brandsQuery($organisations->pluck('id')->all(), $includePartners)->get()->each(function ($row) use (&$totals) {
+        $this->brandsQuery($organisations->pluck('id')->all(), $partnerSales)->get()->each(function ($row) use (&$totals) {
             $this->add($totals['brands'], $row->brand_id, array_map(fn ($amountField) => (float) $row->{$amountField}, self::AMOUNT_FIELDS));
         });
 
@@ -86,12 +90,12 @@ class GetOrderBacklog
     /**
      * @return array<int>
      */
-    public function orderIdsInInvoiceCategory(InvoiceCategory $invoiceCategory, bool $includePartners = false): array
+    public function orderIdsInInvoiceCategory(InvoiceCategory $invoiceCategory, PartnerSalesTypeEnum $partnerSales = PartnerSalesTypeEnum::EXTERNAL): array
     {
         $categoriser       = CategoriseInvoice::make();
         $invoiceCategories = $categoriser->getActiveInvoiceCategories($invoiceCategory->organisation);
 
-        return $this->backlogOrders($invoiceCategory->organisation, $includePartners)
+        return $this->backlogOrders($invoiceCategory->organisation, $partnerSales)
             ->filter(fn (Order $order) => $categoriser->getInvoiceCategory($order, $invoiceCategories)?->id === $invoiceCategory->id)
             ->pluck('id')
             ->all();
@@ -100,15 +104,52 @@ class GetOrderBacklog
     /**
      * @return EloquentCollection<int, Order>
      */
-    private function backlogOrders(Organisation $organisation, bool $includePartners): EloquentCollection
+    private function backlogOrders(Organisation $organisation, PartnerSalesTypeEnum $partnerSales): EloquentCollection
     {
-        return Order::query()
+        $orders = Order::query()
             ->select(array_merge(['id', 'organisation_id', 'shop_id', 'platform_id', 'billing_country_id', 'as_organisation_id', 'is_vip', 'sales_channel_id'], array_values(self::AMOUNT_FIELDS)))
             ->with(['shop' => fn ($q) => $q->select(['id', 'type'])])
             ->where('organisation_id', $organisation->id)
             ->whereIn('state', self::STATES)
-            ->when(!$includePartners, fn ($q) => $q->whereNull('as_organisation_id'))
+            ->when($partnerSales === PartnerSalesTypeEnum::EXTERNAL, fn ($q) => $q->whereNull('as_organisation_id'))
             ->get();
+
+        return $partnerSales === PartnerSalesTypeEnum::PRODUCTION ? $this->onlyProductionOfPartnerOrders($organisation, $orders) : $orders;
+    }
+
+    /**
+     * Partner orders count in full when the seller counts whole sales, otherwise for their production lines only.
+     * A discount changes the net amount of a line but not its organisation and group amounts, so those two
+     * take the production share of the order amounts.
+     *
+     * @param EloquentCollection<int, Order> $orders
+     * @return EloquentCollection<int, Order>
+     */
+    private function onlyProductionOfPartnerOrders(Organisation $organisation, EloquentCollection $orders): EloquentCollection
+    {
+        $production = new OwnProductionSales();
+        if ($production->countsWholeSales($organisation->id)) {
+            return $orders;
+        }
+
+        $query = $this->backlogLines([$organisation->id])
+            ->whereNotNull('orders.as_organisation_id')
+            ->whereRaw($production->lineSql('orders.organisation_id', self::PRODUCT_BRAND_SQL))
+            ->groupBy('transactions.order_id')
+            ->selectRaw('transactions.order_id, sum(transactions.net_amount) as net_amount');
+        $productionNetAmounts = $query->pluck('net_amount', 'order_id');
+
+        return $orders
+            ->filter(fn (Order $order) => !$order->as_organisation_id || $productionNetAmounts->has($order->id))
+            ->each(function (Order $order) use ($productionNetAmounts) {
+                if ($order->as_organisation_id) {
+                    $orderNetAmount = (float) $order->getRawOriginal('net_amount');
+                    $share          = $orderNetAmount ? (float) $productionNetAmounts[$order->id] / $orderNetAmount : 0;
+                    $amounts        = array_map(fn ($amountField) => (float) $order->getRawOriginal($amountField) * $share, self::AMOUNT_FIELDS);
+                    $order->setRawAttributes([...$order->getAttributes(), ...array_combine(self::AMOUNT_FIELDS, $amounts)], true);
+                }
+            })
+            ->values();
     }
 
     /**
@@ -154,26 +195,36 @@ class GetOrderBacklog
     /**
      * @param array<int> $organisationIds
      */
-    private function brandsQuery(array $organisationIds, bool $includePartners): Builder
+    private function backlogLines(array $organisationIds): Builder
     {
-        $productBrand = "(select min(model_has_brands.brand_id) from model_has_brands where model_has_brands.model_type = 'Product' and model_has_brands.model_id = transactions.model_id)";
-
-        $query = DB::table('transactions')
+        return DB::table('transactions')
             ->join('orders', 'orders.id', '=', 'transactions.order_id')
-            ->select(DB::raw("$productBrand as brand_id"))
             ->where('transactions.model_type', 'Product')
             ->where('transactions.state', '!=', TransactionStateEnum::CANCELLED->value)
             ->whereNull('transactions.deleted_at')
             ->whereNull('orders.deleted_at')
             ->whereIn('orders.organisation_id', $organisationIds)
-            ->whereIn('orders.state', array_map(fn (OrderStateEnum $state) => $state->value, self::STATES))
-            ->when(!$includePartners, fn ($q) => $q->whereNull('orders.as_organisation_id'))
+            ->whereIn('orders.state', array_map(fn (OrderStateEnum $state) => $state->value, self::STATES));
+    }
+
+    /**
+     * The organisation and group amounts of a line can be older than its discount, so each line takes its share
+     * of the order amounts. An order with a net amount of 0 adds nothing to them.
+     *
+     * @param array<int> $organisationIds
+     */
+    private function brandsQuery(array $organisationIds, PartnerSalesTypeEnum $partnerSales): Builder
+    {
+        $query = $this->backlogLines($organisationIds)
+            ->select(DB::raw(self::PRODUCT_BRAND_SQL.' as brand_id'))
+            ->when($partnerSales === PartnerSalesTypeEnum::EXTERNAL, fn ($q) => $q->whereNull('orders.as_organisation_id'))
+            ->when($partnerSales === PartnerSalesTypeEnum::PRODUCTION, fn ($q) => $q->whereRaw('(orders.as_organisation_id is null or '.(new OwnProductionSales())->lineSql('orders.organisation_id', self::PRODUCT_BRAND_SQL).')'))
             ->groupBy(DB::raw('1'));
 
-        foreach (self::AMOUNT_FIELDS as $amountField) {
-            $query->addSelect(DB::raw("sum(transactions.$amountField) as $amountField"));
-        }
-
-        return $query;
+        return $query->addSelect([
+            DB::raw('sum(transactions.net_amount) as net_amount'),
+            DB::raw('coalesce(sum(transactions.net_amount * orders.org_net_amount / nullif(orders.net_amount, 0)), 0) as org_net_amount'),
+            DB::raw('coalesce(sum(transactions.net_amount * orders.grp_net_amount / nullif(orders.net_amount, 0)), 0) as grp_net_amount'),
+        ]);
     }
 }

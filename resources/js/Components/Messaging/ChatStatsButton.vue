@@ -41,6 +41,7 @@ const props = defineProps<{
     url: string
     forName?: string | null
     buttonClass?: string
+    hideButton?: boolean
 }>()
 
 const HEAT = ["#f1ede9", "#f6d2b8", "#eeaa7c", "#e08048", "#c2571f"].map((colour, heat) => `var(--vx-heat-${heat}, ${colour})`)
@@ -77,6 +78,8 @@ const open = () => {
     isOpen.value = true
     load()
 }
+defineExpose({ open })
+
 watch(range, load)
 watch(() => props.url, () => (stats.value = null))
 
@@ -169,6 +172,7 @@ const burstLine = computed(() => {
 <template>
     <span class="contents">
         <button
+            v-if="!hideButton"
             type="button"
             v-tooltip="ctrans('Chat stats')"
             :aria-label="ctrans('Chat stats')"

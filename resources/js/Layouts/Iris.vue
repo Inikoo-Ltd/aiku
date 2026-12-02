@@ -334,6 +334,7 @@ watch(() => layout.iris?.is_logged_in, syncLoggedInClass)
                     :currentCode="layout.iris.locale"
                     :shopLanguageCode="layout.iris.website_i18n.shop_language?.code"
                     :saveToProfileUrl="layout.iris?.is_logged_in ? '/app/models/profile' : null"
+                    :documentsLanguage="layout.iris?.documents_language"
                     keepInUrl
                 />
             </div>

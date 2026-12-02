@@ -2,6 +2,7 @@
 
 namespace App\Actions\Dropshipping\Platform;
 
+use App\Enums\UI\Dashboard\PartnerSalesTypeEnum;
 use App\Actions\Helpers\Dashboard\CalculateTimeSeriesStats;
 use App\Enums\DateIntervals\DateIntervalEnum;
 use App\Enums\Helpers\TimeSeries\TimeSeriesFrequencyEnum;
@@ -19,7 +20,7 @@ class GetPlatformTimeSeriesStats
 {
     use AsObject;
 
-    public function handle(Group|Organisation|Shop $parent, $from_date = null, $to_date = null, bool $includePartners = false): array
+    public function handle(Group|Organisation|Shop $parent, $from_date = null, $to_date = null, PartnerSalesTypeEnum $partnerSales = PartnerSalesTypeEnum::EXTERNAL): array
     {
         $groupId = match (true) {
             $parent instanceof Group        => $parent->id,
@@ -68,7 +69,7 @@ class GetPlatformTimeSeriesStats
                     'customers'                   => 'customers',
                     'portfolios'                  => 'portfolios',
                     'customer_clients'            => 'customer_clients',
-                ], $includePartners),
+                ], $partnerSales),
                 'platform_time_series_records',
                 'platform_time_series_id',
                 $from_date,

@@ -18,6 +18,7 @@ use App\Models\SupplyChain\SupplierPayment;
 use App\Models\Procurement\PurchaseOrder;
 use App\Models\Procurement\PurchaseOrderTransaction;
 use App\Actions\SupplyChain\AgentInvoice\ApplyAgentInvoiceCosting;
+use App\Actions\SupplyChain\AgentInvoice\UpdateAgentInvoiceCharges;
 use App\Actions\SupplyChain\AgentInvoice\ApproveAgentInvoiceCharges;
 use App\Actions\Procurement\SupplierAgreedTerm\CheckAgainstAgreedTerms;
 use App\Actions\Procurement\SupplierAgreedTerm\UI\GetAgreement;
@@ -617,6 +618,7 @@ class ShowStockDelivery extends OrgAction
                 'name'       => 'grp.models.stock-delivery.delete',
                 'parameters' => [
                     'stockDelivery' => $stockDelivery->id,
+                    ...($this->viewedByAgent ? ['from_agent' => 1] : []),
                 ],
             ],
         ];
@@ -740,9 +742,11 @@ class ShowStockDelivery extends OrgAction
 
         if (DeleteStockDelivery::isAgentDelivery($stockDelivery)) {
             $actions = array_values(array_filter($actions, fn (array $action) => $action['key'] !== 'delete_stock_delivery'));
-            if (!DeleteStockDelivery::agentDeliveryRefusal($stockDelivery)) {
+            $deleteRefusal = DeleteStockDelivery::agentDeliveryRefusal($stockDelivery);
+            if (!$deleteRefusal || $stockDelivery->state === StockDeliveryStateEnum::IN_PROCESS) {
                 $actions[] = [
                     ...$deleteButton,
+                    'disabled_reason' => $deleteRefusal,
                     'responsibility' => [
                         'phrase'            => DeleteStockDelivery::needsResponsibility($stockDelivery) ? DeleteStockDelivery::RESPONSIBILITY_PHRASE : null,
                         'min_reason_length' => DeleteStockDelivery::MIN_REASON_LENGTH,
@@ -920,7 +924,7 @@ class ShowStockDelivery extends OrgAction
                 'tax'          => $this->viewedByAgent ? null : $stockDelivery->cost_tax,
                 'total'        => $this->viewedByAgent ? null : $stockDelivery->cost_total,
                 'org_items'    => $stockDelivery->items()->sum('org_net_amount'),
-                'costs_include_agent_charges' => $stockDelivery->source_id || Arr::get($stockDelivery->data ?? [], ApplyAgentInvoiceCosting::APPLIED_AT),
+                'costs_include_agent_charges' => $stockDelivery->source_id || Arr::get($stockDelivery->data ?? [], ApplyAgentInvoiceCosting::APPLIED_AT) || $this->supplierChargesAreInTheCosts($stockDelivery),
                 'remove_unbacked_costs_route' => $this->canEdit && !$this->viewedByAgent && RemoveStockDeliveryUnbackedCosts::hasUnbackedCosts($stockDelivery) ? [
                     'name'       => 'grp.models.stock-delivery.unbacked-costs.remove',
                     'parameters' => [$stockDelivery->id],
@@ -1024,6 +1028,39 @@ class ShowStockDelivery extends OrgAction
             ] : null,
             'supplier'     => !$isAgentInvoice && !$stockDelivery->agent_id && $stockDelivery->parent_type === 'OrgSupplier' ? $this->getSupplierPayments($stockDelivery, $invoice) : null,
         ];
+    }
+
+    /**
+     * A supplier invoice entered by hand feeds its charges into the costing once (StoreActualStockDeliveryInvoice):
+     * freight as the delivery's invoice freight, the others as extras of the same amount. Only when every one of
+     * them is there can the page take them off the local costs.
+     */
+    private function supplierChargesAreInTheCosts(StockDelivery $stockDelivery): bool
+    {
+        $charges = collect($stockDelivery->supplierInvoice()->first()?->charges)->where('amount', '>', 0);
+
+        if ($stockDelivery->agent_id || $charges->isEmpty()) {
+            return false;
+        }
+
+        [$freight, $others] = $charges->partition(fn (array $charge) => ($charge['type'] ?? null) === UpdateAgentInvoiceCharges::CHARGE_FREIGHT);
+
+        $freightFed = (float) Arr::get($stockDelivery->data ?? [], ApplyAgentInvoiceCosting::FREIGHT.'.amount', 0);
+
+        if ($freight->isNotEmpty() && abs($freightFed - $freight->sum('amount')) > 0.005) {
+            return false;
+        }
+
+        $extras = $stockDelivery->costs()
+            ->where('type', StockDeliveryCostTypeEnum::EXTRA)
+            ->whereNull('stock_delivery_service_invoice_id')
+            ->pluck('amount')
+            ->map(fn ($amount) => round((float) $amount, 2))
+            ->countBy(fn (float $amount) => (string) $amount);
+
+        return $others
+            ->countBy(fn (array $charge) => (string) round((float) $charge['amount'], 2))
+            ->every(fn (int $count, string|int $amount) => $extras->get($amount, 0) >= $count);
     }
 
     /**

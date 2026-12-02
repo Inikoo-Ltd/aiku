@@ -8,6 +8,9 @@
 
 /** @noinspection PhpUnhandledExceptionInspection */
 
+use App\Actions\Helpers\Brand\ProcessBrandTimeSeriesRecords;
+use App\Actions\SysAdmin\Organisation\GetOrganisationTimeSeriesStats;
+use App\Enums\UI\Dashboard\PartnerSalesTypeEnum;
 use App\Actions\Accounting\Payment\CancelPayment;
 use App\Actions\Ordering\Order\PayOrder;
 use App\Actions\Accounting\Payment\RefundPaymentManual;
@@ -4125,11 +4128,11 @@ test('invoice category time series keep partner invoices and refunds apart and t
         ->and((float)$record->sales_org_currency_external)->toBe(100.0)
         ->and((float)$record->sales_org_currency_internal)->toBe(450.0);
 
-    $statsFor = fn (bool $includePartners) => collect(GetInvoiceCategoryTimeSeriesStats::run($this->organisation, $date, $date, $includePartners))
+    $statsFor = fn (PartnerSalesTypeEnum $partnerSales) => collect(GetInvoiceCategoryTimeSeriesStats::run($this->organisation, $date, $date, $partnerSales))
         ->firstWhere('id', $invoiceCategory->id);
 
-    $withoutPartners = $statsFor(false);
-    $withPartners    = $statsFor(true);
+    $withoutPartners = $statsFor(PartnerSalesTypeEnum::EXTERNAL);
+    $withPartners    = $statsFor(PartnerSalesTypeEnum::ALL);
 
     expect((int)$withoutPartners['invoices_ctm'])->toBe(1)
         ->and((float)$withoutPartners['sales_org_currency_external_ctm'])->toBe(100.0)
@@ -4139,19 +4142,19 @@ test('invoice category time series keep partner invoices and refunds apart and t
 
     ProcessShopTimeSeriesRecords::run($this->shop->id, TimeSeriesFrequencyEnum::DAILY, $date->toDateString(), $date->toDateString());
 
-    $shopWithoutPartners = GetFormatedShopTimeSeriesStats::run($this->shop->fresh(), null, null, false);
-    $shopWithPartners    = GetFormatedShopTimeSeriesStats::run($this->shop->fresh(), null, null, true);
+    $shopWithoutPartners = GetFormatedShopTimeSeriesStats::run($this->shop->fresh(), null, null, PartnerSalesTypeEnum::EXTERNAL);
+    $shopWithPartners    = GetFormatedShopTimeSeriesStats::run($this->shop->fresh(), null, null, PartnerSalesTypeEnum::ALL);
 
     expect($shopWithPartners['invoices']['tdy']['raw_value'] - $shopWithoutPartners['invoices']['tdy']['raw_value'])->toEqual(2)
         ->and($shopWithPartners['refunds']['tdy']['raw_value'] - $shopWithoutPartners['refunds']['tdy']['raw_value'])->toEqual(1)
         ->and($shopWithPartners['sales_org_currency_external']['tdy']['raw_value'] - $shopWithoutPartners['sales_org_currency_external']['tdy']['raw_value'])->toEqual(450);
 
-    $groupCategory = fn (bool $includePartners) => collect(GetGroupDashboardTimeSeriesData::run($this->group, null, null, false, $includePartners)['invoiceCategories'])
+    $groupCategory = fn (PartnerSalesTypeEnum $partnerSales) => collect(GetGroupDashboardTimeSeriesData::run($this->group, null, null, false, $partnerSales)['invoiceCategories'])
         ->firstWhere('id', $invoiceCategory->id);
 
-    expect((int)$groupCategory(false)['invoices_tdy'])->toBe(1)
-        ->and((int)$groupCategory(true)['invoices_tdy'])->toBe(3)
-        ->and((int)$groupCategory(true)['refunds_tdy'])->toBe(1);
+    expect((int)$groupCategory(PartnerSalesTypeEnum::EXTERNAL)['invoices_tdy'])->toBe(1)
+        ->and((int)$groupCategory(PartnerSalesTypeEnum::ALL)['invoices_tdy'])->toBe(3)
+        ->and((int)$groupCategory(PartnerSalesTypeEnum::ALL)['refunds_tdy'])->toBe(1);
 });
 
 test('dashboards show the backlog of orders not invoiced yet', function () {
@@ -4185,11 +4188,11 @@ test('dashboards show the backlog of orders not invoiced yet', function () {
         ]);
     }
 
-    $backlogFor = fn (bool $includePartners) => GetOrderBacklog::run($this->organisation, $includePartners);
+    $backlogFor = fn (PartnerSalesTypeEnum $partnerSales) => GetOrderBacklog::run($this->organisation, $partnerSales);
 
-    expect((float)$backlogFor(false)['invoiceCategories'][$invoiceCategory->id]['backlog_org_currency_external_all'])->toBe(640.0)
-        ->and((float)$backlogFor(false)['shops'][$this->shop->id]['backlog_tdy'])->toBe(640.0)
-        ->and((float)$backlogFor(true)['invoiceCategories'][$invoiceCategory->id]['backlog_org_currency_external_mtd'])->toBe(665.0);
+    expect((float)$backlogFor(PartnerSalesTypeEnum::EXTERNAL)['invoiceCategories'][$invoiceCategory->id]['backlog_org_currency_external_all'])->toBe(640.0)
+        ->and((float)$backlogFor(PartnerSalesTypeEnum::EXTERNAL)['shops'][$this->shop->id]['backlog_tdy'])->toBe(640.0)
+        ->and((float)$backlogFor(PartnerSalesTypeEnum::ALL)['invoiceCategories'][$invoiceCategory->id]['backlog_org_currency_external_mtd'])->toBe(665.0);
 
     $timeSeriesData = GetOrganisationDashboardTimeSeriesData::run($this->organisation, null, null, false);
     $table          = OrganisationDashboardSalesTableTabsEnum::SHOPS->table($this->organisation, $timeSeriesData);
@@ -4287,19 +4290,259 @@ test('invoice categories total leaves out services to partners so recharges do n
         ->and($groupTotals['sales_grp_currency_external']['tdy']['raw_value'])->toEqual(100);
 });
 
-test('sales analysis follows the saved include partners setting unless the page asks otherwise', function () {
+test('sales analysis follows the saved partner sales setting unless the page asks otherwise', function () {
     $user = $this->adminGuest->getUser();
-    $user->update(['settings' => array_merge($user->settings ?? [], ['partners_type' => 'all'])]);
-    actingAs($user->fresh());
 
-    expect(GetShopSalesAnalysis::run($this->shop, [])['include_partners'])->toBeTrue()
-        ->and(GetShopSalesAnalysis::run($this->shop, ['partners' => '0'])['include_partners'])->toBeFalse();
+    foreach (PartnerSalesTypeEnum::cases() as $saved) {
+        $user->update(['settings' => array_merge($user->settings ?? [], ['partners_type' => $saved->value])]);
+        actingAs($user->fresh());
+
+        expect(GetShopSalesAnalysis::run($this->shop, [])['partners_type'])->toBe($saved->value);
+    }
+
+    expect(GetShopSalesAnalysis::run($this->shop, ['partners' => 'production'])['partners_type'])->toBe('production')
+        ->and(GetShopSalesAnalysis::run($this->shop, ['partners' => '1'])['partners_type'])->toBe('all')
+        ->and(GetShopSalesAnalysis::run($this->shop, ['partners' => '0'])['partners_type'])->toBe('external');
 
     $user->update(['settings' => array_merge($user->settings ?? [], ['partners_type' => 'external'])]);
-    actingAs($user->fresh());
+});
 
-    expect(GetShopSalesAnalysis::run($this->shop, [])['include_partners'])->toBeFalse()
-        ->and(GetShopSalesAnalysis::run($this->shop, ['partners' => '1'])['include_partners'])->toBeTrue();
+test('production sales count the whole partner sale or only its production brands, never rescue lines', function () {
+    $setOwnProduction = fn (?array $ownProduction) => DB::table('organisations')->where('id', $this->organisation->id)->update([
+        'settings' => DB::raw($ownProduction === null
+            ? "settings #- '{sales,own_production}'"
+            : "settings || jsonb_build_object('sales', jsonb_build_object('own_production', '".json_encode($ownProduction)."'::jsonb))"),
+    ]);
+    $teaBrandId = DB::table('brands')->insertGetId([
+        'group_id'   => $this->group->id,
+        'slug'       => 'tea-'.Str::lower(Str::random(8)),
+        'reference'  => 'tea-'.Str::lower(Str::random(8)),
+        'name'       => 'Tea brand',
+    ]);
+
+    $date     = now()->startOfDay()->addHour();
+    $customer = createCustomer($this->shop);
+
+    $storeInvoice = function (InvoiceTypeEnum $type, ?int $buyerId, float $tea, float $rescue) use ($customer, $date, $teaBrandId) {
+        $invoice = StoreInvoice::make()->action($customer, Invoice::factory()->definition());
+        $amount  = $tea + $rescue;
+        DB::table('invoices')->where('id', $invoice->id)->update([
+            'type'               => $type->value,
+            'in_process'         => false,
+            'date'               => $date,
+            'net_amount'         => $amount,
+            'org_net_amount'     => $amount,
+            'grp_net_amount'     => $amount,
+            'as_organisation_id' => $buyerId,
+        ]);
+        foreach ([[$teaBrandId, $tea], [null, $rescue]] as [$brandId, $lineAmount]) {
+            if (!$lineAmount) {
+                continue;
+            }
+
+            DB::table('invoice_transactions')->insert([
+                'group_id'        => $this->group->id,
+                'organisation_id' => $this->organisation->id,
+                'shop_id'         => $this->shop->id,
+                'customer_id'     => $customer->id,
+                'invoice_id'      => $invoice->id,
+                'tax_category_id' => $invoice->tax_category_id,
+                'date'            => $date,
+                'brand_id'        => $brandId,
+                'is_partner'      => $buyerId !== null,
+                'is_refund'       => $type === InvoiceTypeEnum::REFUND,
+                'in_process'      => false,
+                'gross_amount'    => $lineAmount,
+                'net_amount'      => $lineAmount,
+                'org_net_amount'  => $lineAmount,
+                'grp_net_amount'  => $lineAmount,
+                'data'            => '{}',
+            ]);
+        }
+    };
+
+    $record = function () use ($date) {
+        ProcessOrganisationTimeSeriesRecords::run($this->organisation->id, TimeSeriesFrequencyEnum::DAILY, $date->toDateString(), $date->toDateString());
+
+        return DB::table('organisation_time_series_records as records')
+            ->join('organisation_time_series as series', 'series.id', '=', 'records.organisation_time_series_id')
+            ->where('series.organisation_id', $this->organisation->id)
+            ->where('series.frequency', TimeSeriesFrequencyEnum::DAILY->value)
+            ->where('records.from', '>=', $date->copy()->startOfDay())
+            ->first();
+    };
+
+    $setOwnProduction(['brand_ids' => [$teaBrandId]]);
+    $storeInvoice(InvoiceTypeEnum::INVOICE, null, 500, 100);
+    $storeInvoice(InvoiceTypeEnum::INVOICE, $this->organisation->id, 70, 1000);
+    $storeInvoice(InvoiceTypeEnum::INVOICE, $this->organisation->id, 0, 900);
+    $storeInvoice(InvoiceTypeEnum::REFUND, $this->organisation->id, -20, -300);
+
+    $byBrand = $record();
+
+    expect((float)$byBrand->sales_org_currency_production)->toBe(50.0)
+        ->and((float)$byBrand->sales_grp_currency_production)->toBe(50.0)
+        ->and((int)$byBrand->refunds_production)->toBe(1);
+
+    ProcessBrandTimeSeriesRecords::run($teaBrandId, $this->shop->id, TimeSeriesFrequencyEnum::DAILY, $date->toDateString(), $date->toDateString());
+    $brandRecord = DB::table('brand_time_series_records as records')
+        ->join('brand_time_series as series', 'series.id', '=', 'records.brand_time_series_id')
+        ->where('series.brand_id', $teaBrandId)
+        ->where('series.frequency', TimeSeriesFrequencyEnum::DAILY->value)
+        ->select('records.*')
+        ->first();
+
+    expect((float)$brandRecord->sales_org_currency_external)->toBe(500.0)
+        ->and((float)$brandRecord->sales_org_currency_production)->toBe(50.0)
+        ->and((int)$brandRecord->invoices_production)->toBe(1);
+
+    $stats = fn (PartnerSalesTypeEnum $partnerSales) => (float)collect(GetOrganisationTimeSeriesStats::run($this->group, $date, $date, $partnerSales))
+        ->firstWhere('id', $this->organisation->id)['sales_org_currency_external_ctm'];
+
+    expect($stats(PartnerSalesTypeEnum::PRODUCTION) - $stats(PartnerSalesTypeEnum::EXTERNAL))->toBe(50.0)
+        ->and($stats(PartnerSalesTypeEnum::ALL) - $stats(PartnerSalesTypeEnum::EXTERNAL))->toBe((float)$byBrand->sales_org_currency_internal);
+
+    $setOwnProduction(['all' => true]);
+    $whole = $record();
+
+    expect((float)$whole->sales_org_currency_production)->toBe((float)$whole->sales_org_currency_internal)
+        ->and((int)$whole->invoices_production)->toBe((int)$whole->invoices_internal);
+
+    $setOwnProduction(null);
+    $none = $record();
+
+    expect((float)$none->sales_org_currency_production)->toBe(0.0)
+        ->and((int)$none->invoices_production)->toBe(0);
+});
+
+test('production backlog counts only the production products of a partner order', function () {
+    $teaBrandId = DB::table('brands')->insertGetId([
+        'group_id'   => $this->group->id,
+        'slug'       => 'tea-'.Str::lower(Str::random(8)),
+        'reference'  => 'tea-'.Str::lower(Str::random(8)),
+        'name'       => 'Tea brand',
+    ]);
+    $setOwnProduction = fn (string $sql) => DB::table('organisations')->where('id', $this->organisation->id)->update(['settings' => DB::raw($sql)]);
+    $setOwnProduction("settings || '{\"sales\": {\"own_production\": {\"brand_ids\": [$teaBrandId]}}}'::jsonb");
+
+    $backlog = fn (PartnerSalesTypeEnum $partnerSales) => (float)(GetOrderBacklog::run($this->organisation, $partnerSales)['shops'][$this->shop->id]['backlog_org_currency_external_all'] ?? 0);
+    $before  = collect(PartnerSalesTypeEnum::cases())->mapWithKeys(fn (PartnerSalesTypeEnum $type) => [$type->value => $backlog($type)]);
+
+    $order = StoreOrder::make()->action(createCustomer($this->shop), []);
+    DB::table('orders')->where('id', $order->id)->update([
+        'state'              => OrderStateEnum::PACKED->value,
+        'net_amount'         => 110,
+        'org_net_amount'     => 110,
+        'grp_net_amount'     => 110,
+        'as_organisation_id' => $this->organisation->id,
+    ]);
+
+    $teaProductId = 900000001;
+    DB::table('model_has_brands')->insert(['model_type' => 'Product', 'model_id' => $teaProductId, 'brand_id' => $teaBrandId]);
+    foreach ([[$teaProductId, 30], [900000002, 80]] as [$productId, $amount]) {
+        DB::table('transactions')->insert([
+            'group_id'         => $this->group->id,
+            'organisation_id'  => $this->organisation->id,
+            'shop_id'          => $this->shop->id,
+            'customer_id'      => $order->customer_id,
+            'order_id'         => $order->id,
+            'tax_category_id'  => $order->tax_category_id,
+            'date'             => now(),
+            'model_type'       => 'Product',
+            'model_id'         => $productId,
+            'state'            => 'packed',
+            'status'           => 'processing',
+            'quantity_ordered' => 1,
+            'gross_amount'     => $amount,
+            'net_amount'       => $amount,
+            'org_net_amount'   => $amount * 3,
+            'grp_net_amount'   => $amount * 3,
+            'data'             => '{}',
+        ]);
+    }
+
+    expect($backlog(PartnerSalesTypeEnum::EXTERNAL) - $before['external'])->toBe(0.0)
+        ->and($backlog(PartnerSalesTypeEnum::PRODUCTION) - $before['production'])->toBe(30.0)
+        ->and($backlog(PartnerSalesTypeEnum::ALL) - $before['all'])->toBe(110.0);
+
+    $setOwnProduction("settings #- '{sales,own_production}'");
+});
+
+test('brands backlog takes the organisation and group amounts of discounted lines from their order', function () {
+    $brandIds = collect(['tea', 'other'])->mapWithKeys(fn (string $name) => [$name => DB::table('brands')->insertGetId([
+        'group_id'  => $this->group->id,
+        'slug'      => $name.'-'.Str::lower(Str::random(8)),
+        'reference' => $name.'-'.Str::lower(Str::random(8)),
+        'name'      => "Brand $name",
+    ])]);
+    $productIds = ['tea' => 900000011, 'other' => 900000012];
+    foreach ($productIds as $name => $productId) {
+        DB::table('model_has_brands')->insert(['model_type' => 'Product', 'model_id' => $productId, 'brand_id' => $brandIds[$name]]);
+    }
+
+    DB::table('organisations')->where('id', $this->organisation->id)->update([
+        'settings' => DB::raw("settings || '{\"sales\": {\"own_production\": {\"brand_ids\": [{$brandIds['tea']}]}}}'::jsonb")
+    ]);
+
+    $customer   = createCustomer($this->shop);
+    $orderSpecs = [
+        ['net' => 50, 'partner' => false, 'lines' => ['tea' => 40]],
+        ['net' => 100, 'partner' => true, 'lines' => ['tea' => 30, 'other' => 60]],
+        ['net' => 0, 'partner' => false, 'lines' => ['tea' => 5]],
+    ];
+
+    foreach ($orderSpecs as $spec) {
+        $order = StoreOrder::make()->action($customer, []);
+        DB::table('orders')->where('id', $order->id)->update([
+            'state'              => OrderStateEnum::PACKED->value,
+            'net_amount'         => $spec['net'],
+            'org_net_amount'     => $spec['net'] * 2,
+            'grp_net_amount'     => $spec['net'] / 2,
+            'as_organisation_id' => $spec['partner'] ? $this->organisation->id : null,
+        ]);
+
+        foreach ($spec['lines'] as $name => $netAmount) {
+            $grossAmount = $netAmount * 3;
+            DB::table('transactions')->insert([
+                'group_id'         => $this->group->id,
+                'organisation_id'  => $this->organisation->id,
+                'shop_id'          => $this->shop->id,
+                'customer_id'      => $order->customer_id,
+                'order_id'         => $order->id,
+                'tax_category_id'  => $order->tax_category_id,
+                'date'             => now(),
+                'model_type'       => 'Product',
+                'model_id'         => $productIds[$name],
+                'state'            => 'packed',
+                'status'           => 'processing',
+                'quantity_ordered' => 1,
+                'gross_amount'     => $grossAmount,
+                'net_amount'       => $netAmount,
+                'org_net_amount'   => $grossAmount * 2,
+                'grp_net_amount'   => $grossAmount / 2,
+                'data'             => '{}',
+            ]);
+        }
+    }
+
+    $backlog = function (PartnerSalesTypeEnum $partnerSales, string $name) use ($brandIds): ?array {
+        $row = GetOrderBacklog::run($this->organisation, $partnerSales)['brands'][$brandIds[$name]] ?? null;
+
+        return $row ? [
+            round($row['backlog_all'], 2),
+            round($row['backlog_org_currency_external_all'], 2),
+            round($row['backlog_grp_currency_external_all'], 2),
+        ] : null;
+    };
+
+    expect($backlog(PartnerSalesTypeEnum::EXTERNAL, 'tea'))->toBe([45.0, 80.0, 20.0])
+        ->and($backlog(PartnerSalesTypeEnum::EXTERNAL, 'other'))->toBeNull()
+        ->and($backlog(PartnerSalesTypeEnum::PRODUCTION, 'tea'))->toBe([75.0, 140.0, 35.0])
+        ->and($backlog(PartnerSalesTypeEnum::PRODUCTION, 'other'))->toBeNull()
+        ->and($backlog(PartnerSalesTypeEnum::ALL, 'tea'))->toBe([75.0, 140.0, 35.0])
+        ->and($backlog(PartnerSalesTypeEnum::ALL, 'other'))->toBe([60.0, 120.0, 30.0]);
+
+    DB::table('organisations')->where('id', $this->organisation->id)->update(['settings' => DB::raw("settings #- '{sales,own_production}'")]);
 });
 
 test('UI invoice pages are only open to staff who can see the invoice', function () {

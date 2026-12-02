@@ -23593,5 +23593,16 @@
     "Claim :reference (order :order): approved, the replacement is being prepared in our warehouse.": "दाबी :reference (अर्डर :order): स्वीकृत, प्रतिस्थापन सामान हाम्रो गोदाममा तयार पारिँदै छ.",
     "Claim :reference (order :order): approved, the items will be added free to your next order.": "दाबी :reference (अर्डर :order): स्वीकृत, सामान तपाईंको अर्को अर्डरमा निःशुल्क थपिनेछ.",
     "Claim :reference (order :order): approved.": "दाबी :reference (अर्डर :order): स्वीकृत.",
-    "Please send the items back with the claim slip from the approved email.": "कृपया स्वीकृति इमेलमा आएको दाबी स्लिपसहित सामान फिर्ता पठाउनुहोस्."
+    "Please send the items back with the claim slip from the approved email.": "कृपया स्वीकृति इमेलमा आएको दाबी स्लिपसहित सामान फिर्ता पठाउनुहोस्.",
+    "Invoices and documents": "बिल र कागजातहरू",
+    "Your invoices and documents stay in their current language unless you choose otherwise.": "तपाईंले अन्यथा नछानेसम्म तपाईंका बिल र कागजातहरू हालकै भाषामा रहन्छन्।",
+    "Also issue my invoices and documents in :language": "मेरा बिल र कागजातहरू :language मा पनि जारी गर्नुहोस्",
+    "You can change this any time in your profile.": "तपाईं यसलाई जुनसुकै बेला आफ्नो प्रोफाइलमा परिवर्तन गर्न सक्नुहुन्छ।",
+    "Your invoices language could not be changed. Try again, or change it later in your profile.": "तपाईंका बिलहरूको भाषा परिवर्तन गर्न सकिएन। फेरि प्रयास गर्नुहोस्, वा पछि आफ्नो प्रोफाइलमा परिवर्तन गर्नुहोस्।",
+    "Website and emails language": "वेबसाइट र इमेलको भाषा",
+    "Website language": "वेबसाइटको भाषा",
+    "Invoices and documents language": "बिल र कागजातहरूको भाषा",
+    "The language of the website, your account and the emails we send you.": "वेबसाइट, तपाईंको खाता र हामीले पठाउने इमेलहरूको भाषा।",
+    "The language of the website and your account.": "वेबसाइट र तपाईंको खाताको भाषा।",
+    "The language of your invoices, pro formas, top-up receipts and packing lists.": "तपाईंका बिल, प्रोफर्मा बिल, टप-अप रसिद र प्याकिङ सूचीहरूको भाषा।"
 }

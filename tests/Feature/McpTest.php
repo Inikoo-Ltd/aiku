@@ -2913,7 +2913,7 @@ describe('sql tiers', function () {
             ->and(array_values(array_diff(collect($policy['positions'])->flatten()->unique()->all(), $tierNames)))->toBe([]);
     });
 
-    test('a user marked unrestricted reads everything through the full read only login', function () {
+    test('a user marked unrestricted uses the full read only login', function () {
         $this->user->update(['mcp_sql_unrestricted' => true]);
 
         expect(GetMcpSqlTiers::run($this->user))->toBeNull()
@@ -2946,6 +2946,87 @@ describe('sql tiers', function () {
             DB::statement("DROP OWNED BY $login");
             DB::statement("DROP ROLE $login");
         }
+    });
+
+    test('no read only login reads credentials, and each keeps the other columns it could read', function () {
+        $unrestricted = 'mcp_unrestricted_'.uniqid();
+        $other        = 'mcp_other_'.uniqid();
+        $developers   = 'mcp_developers_'.uniqid();
+        $logins       = [$unrestricted, $other, $developers];
+        $credentials  = config('mcp_sql_tiers.credential_columns');
+        config()->set('mcp.sql_read_only_user', $unrestricted);
+        config()->set('mcp_sql_tiers.other_read_only_logins', [$other]);
+        config()->set('mcp_sql_tiers.credentials_only_logins', [$developers]);
+
+        foreach ($logins as $login) {
+            DB::statement("CREATE ROLE $login NOLOGIN");
+        }
+        DB::statement('GRANT SELECT ON ALL TABLES IN SCHEMA public TO '.implode(', ', $logins));
+        DB::statement("REVOKE ALL ON shops FROM $other");
+        DB::statement("REVOKE ALL ON bank_transactions_masked FROM $developers");
+
+        try {
+            SyncMcpSqlRoles::run();
+            SyncMcpSqlRoles::run();
+
+            $can   = fn (string $login, string $table, string $column) => DB::selectOne('SELECT has_column_privilege(?, ?, ?, ?) AS ok', [$login, "public.$table", $column, 'SELECT'])->ok;
+            $tiers = GetMcpSqlConnection::make()->ensureSetRole([...array_keys(config('mcp_sql_tiers.tiers')), ...array_keys(config('mcp_sql_tiers.shown_columns'))]);
+
+            $readable = [];
+            foreach ($credentials as $table => $columns) {
+                foreach ($columns as $column) {
+                    foreach ([...$logins, $tiers] as $login) {
+                        if ($can($login, $table, $column)) {
+                            $readable[] = "$login: $table.$column";
+                        }
+                    }
+                }
+            }
+
+            expect($readable)->toBe([])
+                ->and($can($unrestricted, 'organisations', 'name'))->toBeTrue()
+                ->and($can($unrestricted, 'users', 'username'))->toBeTrue()
+                ->and($can($unrestricted, 'invoices', 'net_amount'))->toBeTrue()
+                ->and($can($unrestricted, 'staff_messages', 'body'))->toBeFalse()
+                ->and($can($other, 'organisations', 'name'))->toBeTrue()
+                ->and($can($other, 'shops', 'name'))->toBeFalse()
+                ->and($can($other, 'staff_messages', 'body'))->toBeTrue()
+                ->and($can($developers, 'organisations', 'name'))->toBeTrue()
+                ->and($can($developers, 'bank_transactions_masked', 'id'))->toBeFalse()
+                ->and($can($tiers, 'employees', 'salary'))->toBeTrue()
+                ->and($can($tiers, 'organisations', 'name'))->toBeTrue()
+                ->and($can($tiers, 'payment_account_shop', 'id'))->toBeTrue();
+        } finally {
+            foreach ($logins as $login) {
+                DB::statement("DROP OWNED BY $login");
+                DB::statement("DROP ROLE $login");
+            }
+        }
+    });
+
+    test('every column that looks like a credential is hidden, and every hidden one exists', function () {
+        $credentials = config('mcp_sql_tiers.credential_columns');
+        $columns     = collect(DB::select("SELECT c.table_name, c.column_name, c.data_type FROM information_schema.columns c
+            JOIN information_schema.tables t ON t.table_schema = c.table_schema AND t.table_name = c.table_name AND t.table_type = 'BASE TABLE'
+            WHERE c.table_schema = 'public'"));
+
+        $looksLikeOne = $columns
+            ->filter(fn ($column) => in_array($column->data_type, ['text', 'character varying', 'character', 'json', 'jsonb', 'bytea'], true)
+                && preg_match('/secret|passw|api_?key|access_?key|private_?key|consumer_key|credential|cookies|(^|_)token$|(token|code|secret)_hash$|^user_code$|^pin$/', $column->column_name))
+            ->reject(fn ($column) => in_array($column->column_name, $credentials[$column->table_name] ?? [], true))
+            ->map(fn ($column) => "$column->table_name.$column->column_name")
+            ->values()
+            ->all();
+
+        $existing = $columns->map(fn ($column) => "$column->table_name.$column->column_name")->all();
+        $missing  = collect($credentials)
+            ->flatMap(fn (array $names, string $table) => array_map(fn (string $name) => "$table.$name", $names))
+            ->diff($existing)
+            ->values()
+            ->all();
+
+        expect($looksLikeOne)->toBe([])
+            ->and($missing)->toBe([]);
     });
 
     test('tiers come from the job positions given to the user', function () {
@@ -3271,6 +3352,18 @@ describe('customer service tools', function () {
             ->and($asked['products'][0]['documents'][0]['link'])->toStartWith('https://')->toEndWith('/attachment/'.$document->ulid.'/download')
             ->and($asked['products'][0]['documents'][0]['link'])->not->toContain('https://https://')
             ->and($asked['products'][1]['not_found'])->toBe(['NOPE-404']);
+        $shelf      = Illuminate\Support\Facades\DB::table('org_stocks')->whereIn('id', Illuminate\Support\Facades\DB::table('product_has_org_stocks')->where('product_id', $this->product->id)->pluck('org_stock_id'));
+        $shelfStock = $shelf->clone()->pluck('quantity_available', 'id');
+        $shelf->clone()->update(['quantity_available' => 0]);
+        $this->product->update(['available_quantity' => App\Actions\Catalogue\Product\Hydrators\ProductHydrateAvailableQuantity::ON_DEMAND_QUANTITY, 'is_on_demand' => true]);
+        $onDemand = json_decode((string) app(App\Mcp\Tools\CustomerServiceChatTool::class)->handle(new Laravel\Mcp\Request(['chat_id' => $this->chat->ulid, 'products' => [$this->product->code]]))->content(), true)['products'][0];
+        expect($onDemand)->toMatchArray(['available_quantity' => 0, 'made_to_order' => true])->not->toHaveKey('restock');
+        $productState = $this->product->state;
+        $this->product->update(['state' => App\Enums\Catalogue\Product\ProductStateEnum::DISCONTINUED, 'available_quantity' => null]);
+        $discontinued = json_decode((string) app(App\Mcp\Tools\CustomerServiceChatTool::class)->handle(new Laravel\Mcp\Request(['chat_id' => $this->chat->ulid, 'products' => [$this->product->code]]))->content(), true)['products'][0];
+        expect($discontinued)->not->toHaveKey('made_to_order')->and($discontinued['available_quantity'])->toBe(0);
+        $this->product->update(['state' => $productState, 'available_quantity' => 0, 'is_on_demand' => false]);
+        $shelfStock->each(fn ($quantity, $id) => Illuminate\Support\Facades\DB::table('org_stocks')->where('id', $id)->update(['quantity_available' => $quantity]));
         Illuminate\Support\Facades\DB::table('model_has_attachments')->where('media_id', $document->id)->delete();
         $website->update(['state' => $websiteState]);
 
@@ -3973,6 +4066,46 @@ describe('customer service tools', function () {
         expect($empty->found_nothing)->toBeTrue()
             ->and($empty->finished_at)->not->toBeNull()
             ->and($empty->tokens)->toEqual([$tokens]);
+
+        Illuminate\Support\Facades\DB::beginTransaction();
+        $fast    = App\Enums\CRM\Livechat\ClaudeRoutineJobEnum::CHAT_FAST;
+        $started = function (string $kind) use ($write) {
+            $write(['action' => 'start_run', 'run_kind' => $kind, 'account' => 'louis@'])->assertOk();
+
+            return App\Models\Chat\ChatAiRun::latest('id')->firstOrFail()->id;
+        };
+        $claim = fn (int $runId, string $ulid) => json_decode((string) app(App\Mcp\Tools\CustomerServiceChatWriteTool::class)->handle(new Laravel\Mcp\Request(['action' => 'claim_chats', 'run_id' => $runId, 'chat_ids' => [$ulid]]))->content(), true)['work_these'];
+        foreach ([$whatsapp, $this->chat] as $leftChat) {
+            $leftChat->update(['last_visitor_message_at' => now()->subMinute(), 'is_spam' => false, ...($leftChat instanceof App\Models\Chat\ChatSession ? ['is_rubbish' => false] : [])]);
+            $onlyChat($leftChat->ulid);
+            expect($hasWork($fast))->toBeTrue();
+
+            $normalRun = $started('hourly');
+            expect($claim($normalRun, $leftChat->ulid))->toBe([$leftChat->ulid]);
+            $write(['action' => 'finish_run', 'run_id' => $normalRun])->assertOk();
+            expect($leftChat->refresh()->ai_fast_chat_seen_at)->toBeNull()
+                ->and($hasWork($fast))->toBeTrue();
+
+            $fastRun = $started('chat');
+            expect($claim($fastRun, $leftChat->ulid))->toBe([$leftChat->ulid]);
+            $write(['action' => 'finish_run', 'run_id' => $fastRun])->assertOk();
+            expect($leftChat->refresh()->ai_fast_chat_seen_at)->not->toBeNull()
+                ->and($leftChat->ai_claim_run_id)->toBeNull()
+                ->and($hasWork($fast))->toBeFalse()
+                ->and($hasWork(App\Enums\CRM\Livechat\ClaudeRoutineJobEnum::NORMAL))->toBeTrue()
+                ->and($claim($started('chat'), $leftChat->ulid))->toBe([])
+                ->and($claim($normalRun = $started('hourly'), $leftChat->ulid))->toBe([$leftChat->ulid]);
+            $write(['action' => 'finish_run', 'run_id' => $normalRun])->assertOk();
+
+            $leftChat->update(['last_visitor_message_at' => now()->addSeconds(2)]);
+            expect($hasWork($fast))->toBeTrue()
+                ->and($claim($started('chat'), $leftChat->ulid))->toBe([$leftChat->ulid]);
+            App\Models\Chat\ChatSession::query()->update(['is_rubbish' => false]);
+            App\Models\Chat\MetaChatSession::query()->update(['is_spam' => false]);
+        }
+        Illuminate\Support\Facades\DB::rollBack();
+        $whatsapp->refresh();
+        $this->chat->refresh();
         $write(['action' => 'start_run', 'run_kind' => 'competitor_matches'])->assertHasErrors();
         $whatsapp->delete();
     });

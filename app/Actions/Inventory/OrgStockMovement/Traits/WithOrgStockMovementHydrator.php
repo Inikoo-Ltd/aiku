@@ -15,8 +15,9 @@ trait WithOrgStockMovementHydrator
     {
         $orgStock = $orgStockMovement->orgStock;
 
-        if ($orgStockMovement->type == OrgStockMovementTypeEnum::PURCHASE) {
-            OrgStockHydrateSkuValue::dispatch($orgStock);
+        if ($orgStockMovement->type == OrgStockMovementTypeEnum::PURCHASE
+            || ($orgStockMovement->type == OrgStockMovementTypeEnum::PRODUCTION && $orgStockMovement->quantity > 0 && $orgStockMovement->cost_per_sku > 0)) {
+            OrgStockHydrateSkuValue::dispatch($orgStock)->afterCommit();
         }
 
         OrgStockHydrateMovements::dispatch($orgStock)->delay(now()->addMinutes());

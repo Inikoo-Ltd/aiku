@@ -13,6 +13,7 @@ use App\Actions\RetinaAction;
 use App\Actions\Traits\UI\WithProfile;
 use App\Actions\Traits\WithActionUpdate;
 use App\Models\CRM\WebUser;
+use App\Models\Helpers\Language;
 use App\Rules\AlphaDashDot;
 use App\Enums\Catalogue\Shop\ShopTypeEnum;
 use App\Http\Middleware\SetWebUserLocale;
@@ -41,7 +42,37 @@ class UpdateRetinaProfile extends RetinaAction
             session()->forget(SetWebUserLocale::ADDRESS_LOCALE_SESSION_KEY);
         }
 
+        if (Arr::exists($modelData, 'document_language')) {
+            $customer         = $webUser->customer;
+            $documentLanguage = Arr::pull($modelData, 'document_language');
+            $settings         = $customer->settings ?? [];
+            data_set($settings, 'document_language', $documentLanguage === $customer->shop->language->code ? null : $documentLanguage);
+            $customer->update(['settings' => $settings]);
+        }
+
         return UpdateWebUser::run($webUser, $modelData);
+    }
+
+    /**
+     * After the website language changes, the switch offers the same language for invoices and documents when the
+     * shop issues them in the customer's language and the customer's documents are in another one.
+     *
+     * @return array{document_language_offer: array{code: string, name: string}|null}
+     */
+    public function jsonResponse(WebUser $webUser): array
+    {
+        $customer = $webUser->customer;
+        $language = $this->has('language_id') ? Language::find($this->get('language_id')) : null;
+
+        $offersDocuments = $language
+            && $webUser->is_root
+            && $customer->shop->issuesDocumentsInCustomerLanguage()
+            && $customer->shop->offersLanguageTo($customer, $language->code)
+            && $customer->documentsLocale() !== $language->code;
+
+        return [
+            'document_language_offer' => $offersDocuments ? ['code' => $language->code, 'name' => $language->native_name ?: $language->name] : null,
+        ];
     }
 
 
@@ -88,6 +119,13 @@ class UpdateRetinaProfile extends RetinaAction
 
 
             'language_id' => ['sometimes', 'required', 'integer', $this->webUser->shop->restrictsLanguages() ? Rule::in($this->webUser->shop->languageIdsFor($this->webUser->customer)) : 'exists:languages,id'],
+
+            'document_language' => [
+                'sometimes',
+                $this->webUser->is_root && $this->webUser->shop->issuesDocumentsInCustomerLanguage() ? 'required' : 'prohibited',
+                'string',
+                Rule::in($this->webUser->customer?->is_staff ? $this->webUser->shop->websiteLanguageCodes() : $this->webUser->shop->enabledLanguageCodes()),
+            ],
 
             'display_currency' => ['sometimes', $this->webUser->shop->type === ShopTypeEnum::DROPSHIPPING ? 'nullable' : 'prohibited', 'string', Rule::in($this->webUser->shop->displayCurrencyCodes())],
 

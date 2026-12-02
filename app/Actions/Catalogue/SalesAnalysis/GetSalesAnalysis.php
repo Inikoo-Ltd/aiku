@@ -8,12 +8,14 @@
 
 namespace App\Actions\Catalogue\SalesAnalysis;
 
+use App\Enums\UI\Dashboard\PartnerSalesTypeEnum;
 use App\Enums\Catalogue\Product\ProductStatusEnum;
 use App\Enums\Helpers\TimeSeries\TimeSeriesFrequencyEnum;
 use App\Enums\Inventory\OrgStock\OrgStockStateEnum;
 use App\Enums\Web\Webpage\WebpageStateEnum;
 use Carbon\Carbon;
 use Illuminate\Database\Query\Builder;
+use App\Helpers\OwnProductionSales;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
@@ -42,7 +44,7 @@ class GetSalesAnalysis
     private Collection $products;
     private array $shopIds = [];
     private array $organisationSlugs = [];
-    private bool $includePartners = false;
+    private PartnerSalesTypeEnum $partnerSales = PartnerSalesTypeEnum::EXTERNAL;
     private array $periodSales = [];
     private string $unit = 'week';
 
@@ -51,14 +53,14 @@ class GetSalesAnalysis
      */
     public function handle(SalesAnalysisScope $scope, array $modelData): array
     {
-        $modelData['partners'] = (bool)(Arr::get($modelData, 'partners') ?? $this->dashboardIncludesPartners(auth()->user()?->settings ?? []));
+        $modelData['partners'] = (PartnerSalesTypeEnum::fromRequest(Arr::get($modelData, 'partners')) ?? $this->dashboardPartnerSales(auth()->user()?->settings ?? []))->value;
 
         if (!$scope->cacheKey) {
             return $this->analyse($scope, $modelData);
         }
 
         return Cache::remember(
-            'sales-analysis:v9:'.$scope->cacheKey.':'.md5(json_encode([Arr::only($modelData, ['from', 'to', 'compareFrom', 'compareTo', 'organisations', 'shops', 'partners']), now()->toDateString()])),
+            'sales-analysis:v10:'.$scope->cacheKey.':'.md5(json_encode([Arr::only($modelData, ['from', 'to', 'compareFrom', 'compareTo', 'organisations', 'shops', 'partners']), now()->toDateString()])),
             now()->endOfDay(),
             fn () => $this->analyse($scope, $modelData)
         );
@@ -67,7 +69,7 @@ class GetSalesAnalysis
     private function analyse(SalesAnalysisScope $scope, array $modelData): array
     {
         $this->scope           = $scope;
-        $this->includePartners = (bool)Arr::get($modelData, 'partners');
+        $this->partnerSales = PartnerSalesTypeEnum::from($modelData['partners']);
 
         if (!Arr::get($modelData, 'from') && !Arr::get($modelData, 'to')) {
             $modelData = $this->lastFullWeeks($modelData);
@@ -140,7 +142,7 @@ class GetSalesAnalysis
                 'selected_organisations' => $selectedOrganisations->pluck('slug')->all(),
                 'selected_shops'         => $selectedShops->pluck('slug')->all(),
             ],
-            'include_partners' => $this->includePartners,
+            'partners_type'   => $this->partnerSales->value,
             'period'          => ['from' => $from->toDateString(), 'to' => $to->toDateString()],
             'compare_period'  => ['from' => $compareFrom->toDateString(), 'to' => $compareTo->toDateString()],
             'frequency'       => $frequency->value,
@@ -324,7 +326,7 @@ class GetSalesAnalysis
 
     private function splitsByBuyer(): bool
     {
-        return $this->scope->splitsByBuyer && $this->includePartners;
+        return $this->scope->splitsByBuyer && $this->partnerSales !== PartnerSalesTypeEnum::EXTERNAL;
     }
 
     /**
@@ -459,7 +461,8 @@ class GetSalesAnalysis
             ->whereRaw('invoice_transactions.asset_id = any(?::int[])', [$this->intArray($this->products->pluck('asset_id')->unique()->all())])
             ->whereNull('invoice_transactions.deleted_at')
             ->where('invoice_transactions.in_process', false)
-            ->when(!$this->includePartners, fn ($query) => $query->where('invoice_transactions.is_partner', false))
+            ->when($this->partnerSales === PartnerSalesTypeEnum::EXTERNAL, fn ($query) => $query->where('invoice_transactions.is_partner', false))
+            ->when($this->partnerSales === PartnerSalesTypeEnum::PRODUCTION, fn ($query) => $query->whereRaw('(invoice_transactions.is_partner = false or '.(new OwnProductionSales())->lineSql('invoice_transactions.organisation_id', 'invoice_transactions.brand_id').')'))
             ->whereBetween('invoice_transactions.date', [$from->copy()->startOfDay(), $to->copy()->endOfDay()]);
     }
 

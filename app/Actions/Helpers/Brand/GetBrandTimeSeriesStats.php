@@ -2,6 +2,7 @@
 
 namespace App\Actions\Helpers\Brand;
 
+use App\Enums\UI\Dashboard\PartnerSalesTypeEnum;
 use App\Actions\Helpers\Dashboard\CalculateTimeSeriesStats;
 use App\Enums\Helpers\TimeSeries\TimeSeriesFrequencyEnum;
 use App\Models\Catalogue\Shop;
@@ -14,7 +15,7 @@ class GetBrandTimeSeriesStats
 {
     use AsObject;
 
-    public function handle(Group|Organisation|Shop $parent, $from_date = null, $to_date = null, bool $includePartners = false): array
+    public function handle(Group|Organisation|Shop $parent, $from_date = null, $to_date = null, PartnerSalesTypeEnum $partnerSales = PartnerSalesTypeEnum::EXTERNAL): array
     {
         $groupId = match (true) {
             $parent instanceof Group        => $parent->id,
@@ -64,7 +65,7 @@ class GetBrandTimeSeriesStats
                     'sales_org_currency_external' => 'sales_org_currency_external',
                     'invoices'                    => 'invoices',
                     'customers_invoiced'          => 'customers_invoiced',
-                ], $includePartners),
+                ], $partnerSales),
                 'brand_time_series_records',
                 'brand_time_series_id',
                 $from_date,

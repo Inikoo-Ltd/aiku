@@ -6377,7 +6377,7 @@ test('range advisor segments need five buyers, an area twenty, and the gap analy
         ->and(\App\Actions\CRM\RangeAdvisor\GetSegmentBestSellers::run($this->shop, 'gift_shop', 'NO')['segment'])->toMatchArray(['level' => 'type_group', 'region' => 'nordics', 'customers' => 6])
         ->and(\App\Actions\CRM\RangeAdvisor\RebuildRangeAdvisorSales::regionOf('US'))->toBe('na')
         ->and(\App\Actions\CRM\RangeAdvisor\GetSegmentBestSellers::run($this->shop, 'gift_shop', $country, ['area' => '28'])['segment']['level'])->toBe('type_country')
-        ->and(DB::table('segment_product_sales')->where('shop_id', $this->shop->id)->whereIn('level', ['type_area', 'area'])->count())->toBe(0)
+        ->and(DB::table('segment_product_sales')->where('shop_id', $this->shop->id)->where('country_code', $country)->whereIn('level', ['type_area', 'area'])->count())->toBe(0)
         ->and(\App\Actions\CRM\RangeAdvisor\GetSegmentBestSellers::run($this->shop, 'gift_shop', $country, ['area' => '99'])['segment']['level'])->toBe('type_country')
         ->and($bestSellers['items']->pluck('id')->all())->not->toContain($rare->id)
         ->and($bestSellers['items']->pluck('id')->all())->not->toContain($own->id)

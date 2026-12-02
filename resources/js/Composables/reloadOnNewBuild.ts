@@ -4,7 +4,7 @@ export function reloadOnNewBuild(router: Router): void {
 	router.on("location", (event) => {
 		if (!event.detail.versionChange
 			|| document.activeElement?.closest("input, textarea, select, [contenteditable], [role=combobox], iframe")
-			|| document.querySelector("[role=dialog]")) {
+			|| document.querySelector("[role=dialog]:not([data-refresh-prompt])")) {
 			return
 		}
 		try {

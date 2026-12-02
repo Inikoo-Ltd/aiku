@@ -67,7 +67,7 @@ class ImportPalletReturnsFromPickNotice
         $created     = [];
 
         // ponytail: compared in PHP, the reference column's collation refuses LIKE; fine for a few thousand returns
-        $enteredOrders = $fulfilmentCustomer->palletReturns()->whereNotNull('customer_reference')->pluck('customer_reference')
+        $enteredOrders = $fulfilmentCustomer->palletReturns()->withTrashed()->whereNotNull('customer_reference')->pluck('customer_reference')
             ->map(fn (string $reference) => strtok($reference, ' '))
             ->flip();
 
@@ -95,7 +95,8 @@ class ImportPalletReturnsFromPickNotice
 
         $palletReturn = UpdatePalletReturn::make()->action($palletReturn, ['customer_reference' => $order['customer_reference']]);
 
-        $problems = [];
+        $problems   = [];
+        $quantities = [];
         foreach ($order['items'] as $item) {
             $storedItem = $storedItems[self::normaliseCode($item['code'])] ?? null;
 
@@ -104,8 +105,12 @@ class ImportPalletReturnsFromPickNotice
                 continue;
             }
 
-            if (AllocateStoredItemToReturn::run($palletReturn, $storedItem, $item['quantity'])->isEmpty()) {
-                $problems[] = "no stock of {$storedItem->reference} for {$item['quantity']}";
+            $quantities[$storedItem->id] = ($quantities[$storedItem->id] ?? 0) + $item['quantity'];
+        }
+
+        foreach (collect($storedItems)->keyBy('id')->only(array_keys($quantities)) as $storedItem) {
+            if (AllocateStoredItemToReturn::run($palletReturn, $storedItem, $quantities[$storedItem->id])->isEmpty()) {
+                $problems[] = "no stock of {$storedItem->reference} for {$quantities[$storedItem->id]}";
             }
         }
 
@@ -163,7 +168,7 @@ class ImportPalletReturnsFromPickNotice
 
         $blocks = [];
         foreach ($lines as $line) {
-            if (preg_match('/^Pick Notice\s*-\s*#\s*(\S+)$/i', $line, $match)) {
+            if (preg_match('/^Pick Notice\s*-\s*#?\s*(\S+)$/i', $line, $match)) {
                 $blocks[] = ['order' => $match[1], 'lines' => []];
             } elseif ($blocks !== []) {
                 $blocks[array_key_last($blocks)]['lines'][] = $line;
@@ -171,7 +176,7 @@ class ImportPalletReturnsFromPickNotice
         }
 
         if ($blocks === []) {
-            return null;
+            return preg_grep('/^No orders currently require picking\.?$/i', $lines) && ! preg_grep('/^\d+ orders? to pick$/i', $lines) ? [] : null;
         }
 
         $orders = [];
@@ -204,7 +209,16 @@ class ImportPalletReturnsFromPickNotice
             return null;
         }
 
-        return $orders;
+        $byNumber = [];
+        foreach ($orders as $order) {
+            if (($byNumber[$order['order']] ?? $order) !== $order) {
+                return null;
+            }
+
+            $byNumber[$order['order']] = $order;
+        }
+
+        return array_values($byNumber);
     }
 
     /**

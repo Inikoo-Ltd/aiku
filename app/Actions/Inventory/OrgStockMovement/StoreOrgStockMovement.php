@@ -52,13 +52,17 @@ class StoreOrgStockMovement extends OrgAction
 
         data_set($modelData, 'date', now(), overwrite: false);
 
+        if ($productionCostPerSku = Arr::pull($modelData, 'production_cost_per_sku')) {
+            data_set($modelData, 'cost_per_sku', $productionCostPerSku);
+        }
+
 
         $valuationState = null;
         if (!Arr::has($modelData, 'org_amount') && Arr::has($modelData, 'quantity')) {
             $valuationState = $this->getValuationState($orgStock, now());
             $valuation      = $this->valuationFromState($valuationState, $orgStock, now());
 
-            $orgAmount = $modelData['quantity'] * $this->getOfficialPerSku($orgStock, now(), $valuation);
+            $orgAmount = $modelData['quantity'] * ($productionCostPerSku ?? $this->getOfficialPerSku($orgStock, now(), $valuation));
             data_set($modelData, 'org_amount', round($orgAmount, 3));
         }
 
@@ -185,6 +189,7 @@ class StoreOrgStockMovement extends OrgAction
             'user_id'          => ['sometimes', 'nullable', 'numeric'],
             'reason'           => ['sometimes', 'nullable', Rule::enum(OrgStockMovementReasonEnum::class)],
             'note'             => ['sometimes', 'nullable', 'string'],
+            'production_cost_per_sku' => ['sometimes', 'nullable', 'numeric', 'gt:0'],
             'batches'                 => ['sometimes', 'array'],
             'batches.*.batch_code_id' => ['required', 'integer', Rule::exists('batch_codes', 'id')->where('org_stock_id', $this->orgStock?->id)],
             'batches.*.quantity'      => ['required', 'numeric', 'gt:0'],

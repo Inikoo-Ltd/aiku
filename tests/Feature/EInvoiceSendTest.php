@@ -199,6 +199,44 @@ test('a timeout keeps the row queued and polling resends it with the same key; d
     Notification::assertSentToTimes($this->accountsUser, EInvoiceProblemNotification::class, 1);
 });
 
+test('a failed delivery says why, and one to a customer not on Peppol tells staff what to do', function () {
+    $failure = fn (int $id, string $reason) => ['id' => $id, 'outgoingTransactionEventType' => 'DOC_SEND_FAILED', 'additionalInfo' => $reason];
+    $notOnPeppol = "Transmission failed: Identifier '0245:2120208079' is not registered in SML. The host 'x.peppol.org' does not exist";
+
+    softipFake([
+        '/api/v1/document/send'        => Http::response(['transactionId' => '8100', 'status' => 'NEW', 'checksum' => 'c']),
+        '/api/v1/out-transaction/8100' => Http::response([
+            'id'         => 8100,
+            'status'     => 'FAILED',
+            'receiverId' => '0245:2120208079',
+            'events'     => [
+                $failure(1, 'Transmission failed: timeout'),
+                $failure(2, "$notOnPeppol | Caused by: $notOnPeppol"),
+                ['id' => 3, 'outgoingTransactionEventType' => 'RETRY_EXHAUSTED'],
+            ],
+        ]),
+    ]);
+    $transmission = SendEInvoice::make()->handle($this->invoice);
+    PollEInvoiceTransmissions::make()->handle();
+
+    $transmission->refresh();
+    expect($transmission->errorMessage())->toBe('The customer is not registered on Peppol yet (Peppol ID 0245:2120208079)');
+    Notification::assertSentTo($this->accountsUser, EInvoiceProblemNotification::class, function (EInvoiceProblemNotification $notification) {
+        $mail = $notification->toMail($this->accountsUser);
+
+        return str_contains($mail->subject, 'the customer is not on Peppol yet')
+            && str_contains(implode(' ', $mail->introLines), 'press Send again')
+            && !str_contains(implode(' ', $mail->introLines), 'Provider status');
+    });
+
+    $transmission->error = ['message' => 'Provider status FAILED', 'payload' => ['events' => [$failure(1, $notOnPeppol), $failure(2, 'Transmission failed: timeout')]]];
+    expect($transmission->isCustomerNotOnPeppol())->toBeFalse()
+        ->and($transmission->errorMessage())->toBe('Transmission failed: timeout');
+
+    $transmission->error = ['message' => 'Provider status FAILED', 'payload' => ['events' => []]];
+    expect($transmission->errorMessage())->toBe('Provider status FAILED');
+});
+
 test('without the API key nothing is sent or alerted; the queued invoice goes out once the key is set', function () {
     config(['services.softip.api_key' => null]);
     softipFake([]);
@@ -552,6 +590,33 @@ test('the PDF says it was also sent as an e-invoice only when it is sent, or in 
     SendEInvoice::make()->handle($this->invoice->fresh());
     expect($scope->goesAsEInvoice($this->invoice->fresh()))->toBeTrue();
 });
+
+test('the PDF does not say it was also sent as an e-invoice while its latest attempt failed, and does again once it is sent again', function (string $problem) {
+    $scope = new IsInvoiceInEInvoiceScope();
+    $this->invoice->update(['address_id' => $this->customer->address_id, 'tax_number' => 'SK2021344160', 'tax_number_valid' => true]);
+    $settings = $this->organisation->settings ?? [];
+    $this->organisation->update(['settings' => array_merge($settings, ['e_invoicing' => ['countries' => [$this->invoice->fresh()->address->country_code]]])]);
+
+    softipFake(['/api/v1/document/send' => Http::response(['transactionId' => '9501', 'status' => 'NEW', 'checksum' => 'abc'])]);
+    $failed = SendEInvoice::make()->handle($this->invoice->fresh());
+    expect($scope->goesAsEInvoice($this->invoice->fresh()))->toBeTrue();
+
+    $failed->update(['status' => $problem, 'final_at' => now()]);
+    expect($scope->goesAsEInvoice($this->invoice->fresh()))->toBeFalse();
+    if ($problem === 'FAILED') {
+        expect(\App\Actions\Accounting\EInvoice\EnsureInvoiceNotSentAsEInvoice::isSent($this->invoice->fresh()))->toBeTrue();
+    }
+
+    softipFake(['/api/v1/document/send' => Http::response(['transactionId' => '9502', 'status' => 'NEW', 'checksum' => 'def'])]);
+    $again = SendEInvoice::make()->handle($this->invoice->fresh());
+    expect($again->id)->not->toBe($failed->id)
+        ->and($scope->goesAsEInvoice($this->invoice->fresh()))->toBeTrue();
+
+    $again->update(['status' => InvoiceEInvoiceTransmission::DELIVERED, 'final_at' => now()]);
+    expect($scope->goesAsEInvoice($this->invoice->fresh()))->toBeTrue();
+
+    $this->organisation->update(['settings' => array_merge($settings, ['e_invoicing' => ['countries' => []]])]);
+})->with(InvoiceEInvoiceTransmission::PROBLEM_STATUSES);
 
 test('nothing is e-invoiced before the organisation\'s start date, and from that day it is', function () {
     $scope = new IsInvoiceInEInvoiceScope();
@@ -1277,4 +1342,70 @@ test('a Spanish customer\'s NIF is checked, taken from its NIF-IVA when it gave 
         $this->customer->update(['identity_document_number' => null, 'company_name' => null]);
         $this->organisation->update(['settings' => $originalSettings]);
     }
+});
+
+test('e-invoice problems go only to the people chosen in the organisation settings, and to every accounts editor when none of them can get it', function () {
+    $chosen = \App\Actions\SysAdmin\Guest\StoreGuest::make()->action(
+        $this->organisation->group,
+        array_merge(Guest::factory()->definition(), ['positions' => []])
+    )->getUser();
+    $update = fn (?array $userIds) => \App\Actions\SysAdmin\Organisation\UpdateOrganisation::make()->action($this->organisation->fresh(), ['e_invoice_alert_user_ids' => $userIds]);
+    $alert  = function (string $reason) {
+        Notification::fake();
+        SendEInvoice::make()->alert($this->transmission->fresh(), $reason);
+    };
+
+    expect(fn () => $update([$chosen->id]))->toThrow(Illuminate\Validation\ValidationException::class);
+
+    setPermissionsTeamId($this->organisation->group_id);
+    $chosen->givePermissionTo("accounting.{$this->organisation->id}.edit");
+    $update([$this->accountsUser->id, $chosen->id]);
+    $update([$chosen->id]);
+    expect(Illuminate\Support\Arr::get($this->organisation->fresh()->settings, 'e_invoicing.alert_user_ids'))->toBe([$chosen->id]);
+
+    softipFake(['/api/v1/document/send' => Http::response(['errors' => [['message' => 'refused']]], 400)]);
+    $this->transmission = SendEInvoice::make()->handle($this->invoice->fresh());
+    Notification::assertSentToTimes($chosen, EInvoiceProblemNotification::class, 1);
+    Notification::assertNotSentTo($this->accountsUser, EInvoiceProblemNotification::class);
+
+    $chosen->update(['status' => false]);
+    $alert('STUCK');
+    Notification::assertSentToTimes($this->accountsUser, EInvoiceProblemNotification::class, 1);
+    Notification::assertNotSentTo($chosen, EInvoiceProblemNotification::class);
+
+    $chosen->update(['status' => true]);
+    $chosen->revokePermissionTo("accounting.{$this->organisation->id}.edit");
+    $alert('UNSENT');
+    Notification::assertSentToTimes($this->accountsUser, EInvoiceProblemNotification::class, 1);
+    Notification::assertNotSentTo($chosen, EInvoiceProblemNotification::class);
+
+    setPermissionsTeamId($this->organisation->group_id);
+    $chosen->givePermissionTo("accounting.{$this->organisation->id}.edit");
+    $alert('RESTORED');
+    Notification::assertSentToTimes($chosen, EInvoiceProblemNotification::class, 1);
+    Notification::assertNotSentTo($this->accountsUser, EInvoiceProblemNotification::class);
+
+    $update([]);
+    expect(Illuminate\Support\Arr::get($this->organisation->fresh()->settings, 'e_invoicing.alert_user_ids'))->toBeEmpty();
+    $alert('CLEARED');
+    Notification::assertSentToTimes($this->accountsUser, EInvoiceProblemNotification::class, 1);
+    Notification::assertSentToTimes($chosen, EInvoiceProblemNotification::class, 1);
+});
+
+test('the organisation settings page offers only accounts editors for the e-invoice problem alerts', function () {
+    $admin = createAdminGuest($this->organisation->group)->getUser();
+    \App\Actions\SysAdmin\Organisation\UpdateOrganisation::make()->action($this->organisation->fresh(), ['e_invoice_alert_user_ids' => [$this->accountsUser->id]]);
+
+    $this->withoutVite()->actingAs($admin)
+        ->get(route('grp.org.settings.edit', [$this->organisation->slug]))
+        ->assertInertia(fn (\Inertia\Testing\AssertableInertia $page) => $page
+            ->component('EditModel', false)
+            ->where('formData.blueprint', function ($blueprint) {
+                $field = collect($blueprint)->pluck('fields')->map(fn ($fields) => $fields['e_invoice_alert_user_ids'] ?? null)->filter()->first();
+
+                return collect($field['value'])->all() === [$this->accountsUser->id]
+                    && collect($field['options'])->pluck('id')->contains($this->accountsUser->id);
+            }));
+
+    \App\Actions\SysAdmin\Organisation\UpdateOrganisation::make()->action($this->organisation->fresh(), ['e_invoice_alert_user_ids' => []]);
 });

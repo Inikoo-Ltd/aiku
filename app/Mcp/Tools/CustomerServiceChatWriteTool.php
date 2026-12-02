@@ -694,6 +694,7 @@ class CustomerServiceChatWriteTool extends AikuCustomerServiceTool
             $claimed += $sessionClass::whereIn('ulid', $chatIds)
                 ->whereHas('shop', fn ($shop) => $shop->where('group_id', $run->group_id)->where('send_chat_ai_suggestions', true))
                 ->notClaimedByAnotherAiRun($run->id)
+                ->when($run->kind === ChatAiRunKindEnum::CHAT, fn ($chats) => $chats->notSeenByFastChat())
                 ->update(['ai_claim_run_id' => $run->id, 'ai_claimed_at' => now()]);
 
             $mine = [...$mine, ...$sessionClass::whereIn('ulid', $chatIds)->where('ai_claim_run_id', $run->id)->pluck('ulid')->all()];
@@ -753,7 +754,11 @@ class CustomerServiceChatWriteTool extends AikuCustomerServiceTool
         $run->update(['finished_at' => now(), 'counts' => $counts, 'tokens' => $tokens ?? $run->tokens]);
 
         foreach ([ChatSession::class, MetaChatSession::class] as $sessionClass) {
-            $sessionClass::where('ai_claim_run_id', $run->id)->update(['ai_claim_run_id' => null, 'ai_claimed_at' => null]);
+            $sessionClass::where('ai_claim_run_id', $run->id)->update([
+                'ai_claim_run_id' => null,
+                'ai_claimed_at'   => null,
+                ...($run->kind === ChatAiRunKindEnum::CHAT ? ['ai_fast_chat_seen_at' => DB::raw('ai_claimed_at')] : []),
+            ]);
         }
 
         return Response::json([

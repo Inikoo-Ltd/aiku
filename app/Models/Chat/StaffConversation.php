@@ -54,6 +54,7 @@ class StaffConversation extends Model implements HasMedia
         'team_organisation_ids'   => 'array',
         'crest'                   => 'array',
         'team_archived_at'        => 'datetime',
+        'is_open'                 => 'boolean',
     ];
 
     protected static function booted(): void
@@ -201,6 +202,26 @@ class StaffConversation extends Model implements HasMedia
     public function isTeam(): bool
     {
         return $this->team_job_position_codes !== null;
+    }
+
+    /**
+     * An open channel lives only in aiku: anyone in the group may find and join it, but reading still needs joining,
+     * so every read path keeps its membership check.
+     */
+    public function scopeOpenChannelsJoinableBy(Builder $query, User $user): Builder
+    {
+        return $query->where('group_id', $user->group_id)
+            ->where('is_open', true)
+            ->where('type', 'group')
+            ->whereNull('context_type')
+            ->whereNull('team_job_position_codes')
+            ->whereNotNull('name')
+            ->whereDoesntHave('participants', fn (Builder $participants) => $participants->where('users.id', $user->id)->whereNull('staff_conversation_participants.left_at'));
+    }
+
+    public static function mayJoinOpenChannels(User $user): bool
+    {
+        return $user->status && !$user->worksOnlyForAgents();
     }
 
     public function scopeTeams(Builder $query): Builder

@@ -42,10 +42,12 @@ import { STAFF_MESSAGE_COUNT_SHOWN_FROM, STAFF_MESSAGE_MAX_CHARACTERS, staffMess
 import { useLocaleStore } from "@/Stores/locale"
 import { faLifeRing, faRedo, faTasks, faCommentDots, faFolder, faBell, faBellSlash } from "@fal"
 import StaffTeamCrest from "@/Components/Messaging/Team/StaffTeamCrest.vue"
-import { faPhone, faPhoneSlash, faVideo, faDesktop } from "@fal"
+import { faPhone, faPhoneSlash, faVideo, faDesktop, faEllipsisH } from "@fal"
 import StaffHelpGrantButton from "@/Components/Messaging/Help/StaffHelpGrantButton.vue"
 import ChatWallpaperButton from "@/Components/Messaging/ChatWallpaperButton.vue"
 import ChatStatsButton from "@/Components/Messaging/ChatStatsButton.vue"
+import { useElementSize } from "@vueuse/core"
+import ChatHeaderMenu, { type ChatHeaderMenuItem } from "@/Components/Messaging/ChatHeaderMenu.vue"
 import ChatSearchButton from "@/Components/Messaging/ChatSearchButton.vue"
 import ConversationSearch from "@/Components/Messaging/ConversationSearch.vue"
 import ChatInfoDrawer from "@/Components/Messaging/ChatInfoDrawer.vue"
@@ -81,7 +83,7 @@ const emit = defineEmits<{
 
 const store = useStaffMessaging()
 const calls = useStaffCalls()
-library.add(faLifeRing, faRedo, faPhone, faPhoneSlash, faVideo, faDesktop, faTasks, faCommentDots, faFolder, faBell, faBellSlash)
+library.add(faEllipsisH, faLifeRing, faRedo, faPhone, faPhoneSlash, faVideo, faDesktop, faTasks, faCommentDots, faFolder, faBell, faBellSlash)
 
 const isDesk = computed(() => !!props.desk)
 
@@ -242,7 +244,29 @@ const ownOnRight = useOwnOnRight()
 const onRight = (message: StaffMessage) => isDesk.value && bubbles.value && ownOnRight.value && isMine(message)
 const isVerbaPhone = useIsVerbaPhone()
 const isInfoOpen = ref(false)
-const opensInfo = computed(() => isVerbaPhone.value && props.conversation.type !== "dm" && !props.embedded)
+const headerElement = ref<HTMLElement | null>(null)
+const { width: headerWidth } = useElementSize(headerElement)
+const HEADER_FITS_ALL_BUTTONS = 640
+const isHeaderNarrow = computed(() => !isVerbaPhone.value && !props.embedded && (headerWidth.value ? headerWidth.value < HEADER_FITS_ALL_BUTTONS : !props.fullScreen))
+const headerButtonClass = computed(() => !props.fullScreen
+    ? "text-[var(--chat-muted)] hover:text-[var(--chat-text)]"
+    : isDesk.value ? "text-[var(--vx-head-muted,#4b5563)] hover:bg-black/5" : "text-gray-600 hover:bg-gray-100")
+
+const statsButton = ref<InstanceType<typeof ChatStatsButton> | null>(null)
+const wallpaperButton = ref<InstanceType<typeof ChatWallpaperButton> | null>(null)
+
+const callMenu = computed<ChatHeaderMenuItem[]>(() => [
+    { key: "voice", label: ctrans("Call"), icon: "fal fa-phone", run: () => calls.start(props.conversation.ulid, "voice") },
+    { key: "video", label: ctrans("Video call"), icon: "fal fa-video", run: () => calls.start(props.conversation.ulid, "video") },
+    ...(showScreenCallButton ? [{ key: "screen", label: ctrans("Call and share your screen"), icon: "fal fa-desktop", run: () => startScreenCall() }] : []),
+])
+
+const moreMenu = computed<ChatHeaderMenuItem[]>(() => [
+    { key: "stats", label: ctrans("Chat stats"), icon: "fal fa-chart-bar", run: () => statsButton.value?.open() },
+    ...(wallpaperButton.value?.isAvailable ? [{ key: "wallpaper", label: ctrans("Wallpaper"), icon: "fal fa-palette", isNew: wallpaperButton.value.hasNewSeason, run: (event: Event, button: HTMLElement) => wallpaperButton.value?.open(event, button) }] : []),
+])
+
+const opensInfo = computed(() => isVerbaPhone.value && !props.embedded && (props.conversation.type !== "dm" || props.fullScreen))
 const floatsHeader = computed(() => isWallpapered.value && !!props.fullScreen && !props.embedded)
 const theirBubbleClass = computed(() => (isWallpapered.value ? "bg-white text-gray-900 shadow-sm" : "bg-gray-100 text-gray-900"))
 
@@ -552,12 +576,18 @@ const showMessage = async (item: Pick<SharedItem, "message_id">): Promise<boolea
     setTimeout(() => (highlightedMessageId.value === item.message_id ? (highlightedMessageId.value = null) : null), 2500)
     return true
 }
-const linkedMessageId = Number(new URLSearchParams(window.location.search).get("message"))
-const stopWaitingForLinked = watch(() => messages.value.length, async (count) => {
-    if (!count || !linkedMessageId || !window.location.pathname.endsWith(props.conversation.ulid)) return
+const linkedMessageId = computed(() => (usePage().url, Number(new URLSearchParams(window.location.search).get("message"))))
+let shownLinkedMessage = ""
+watch([() => messages.value.length, linkedMessageId, () => props.conversation.ulid], async ([count, messageId, ulid]) => {
+    const linked = `${ulid}:${messageId}`
+    if (!messageId || !window.location.pathname.endsWith(ulid)) {
+        shownLinkedMessage = ""
+        return
+    }
+    if (!count || shownLinkedMessage === linked) return
+    shownLinkedMessage = linked
     await nextTick()
-    stopWaitingForLinked()
-    showMessage({ message_id: linkedMessageId } as SharedItem)
+    showMessage({ message_id: messageId } as SharedItem)
 }, { immediate: true })
 const loadOlder = async () => {
     if (isLoadingOlder || !hasOlder || !messages.value.length) return
@@ -590,6 +620,7 @@ watch(
 
 const gifPickerContainer = ref<HTMLElement | null>(null)
 const gifButton = ref<HTMLElement | null>(null)
+const phoneGifButton = ref<HTMLElement | null>(null)
 const emojiPickerContainer = ref<HTMLElement | null>(null)
 const emojiButton = ref<HTMLElement | null>(null)
 
@@ -611,7 +642,7 @@ const handleClickOutside = (event: MouseEvent) => {
     if (showEmojiPicker.value && !isInside(emojiPickerContainer.value, target) && !isInside(emojiButton.value, target)) {
         showEmojiPicker.value = false
     }
-    if (showGifPicker.value && !isInside(gifPickerContainer.value, target) && !isInside(gifButton.value, target)) {
+    if (showGifPicker.value && !isInside(gifPickerContainer.value, target) && !isInside(gifButton.value, target) && !isInside(phoneGifButton.value, target)) {
         showGifPicker.value = false
     }
 }
@@ -816,7 +847,7 @@ const onReactionPick = (emoji: string) => {
     <div class="flex flex-col bg-white text-gray-900 text-left h-full w-full font-desk" :class="fullScreen ? '' : 'rounded-t-lg border border-gray-200 shadow-lg'" :style="floatsHeader ? wallpaperStyle(conversation.wallpaper) : undefined">
         <div :class="floatsHeader ? 'm-2 mb-0 shrink-0 overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm' : 'contents'">
         <!-- Header -->
-        <div class="verba-head flex items-center gap-x-2 px-3 py-2 border-b" :class="fullScreen ? (isDesk ? 'shrink-0 border-[var(--vx-head-line,#e5e7eb)] bg-[var(--vx-head-bg,#f9fafb)]' : 'shrink-0 border-gray-200 bg-gray-50') : 'rounded-t-lg border-[var(--chat-line)] bg-[var(--chat-bg)]'">
+        <div ref="headerElement" class="verba-head flex items-center px-3 py-2 border-b" :class="[isHeaderNarrow ? 'gap-x-0.5' : 'gap-x-2', fullScreen ? (isDesk ? 'shrink-0 border-[var(--vx-head-line,#e5e7eb)] bg-[var(--vx-head-bg,#f9fafb)]' : 'shrink-0 border-gray-200 bg-gray-50') : 'rounded-t-lg border-[var(--chat-line)] bg-[var(--chat-bg)]']">
             <button v-if="fullScreen && !embedded" :aria-label="ctrans('Back')" class="p-2 -ml-2" :class="isDesk ? 'text-[var(--vx-head-muted,#4b5563)]' : 'text-gray-600'" @click="emit('back')">
                 <FontAwesomeIcon icon="fal fa-chevron-left" fixed-width aria-hidden="true" />
             </button>
@@ -828,7 +859,7 @@ const onReactionPick = (emoji: string) => {
                 </div>
                 <StaffPresenceDot class="absolute bottom-0 right-0 z-[1]" :ring="fullScreen ? 'ring-white' : 'ring-[var(--chat-bg)]'" :user-id="otherUserId" />
             </div>
-            <div class="flex-1 min-w-0">
+            <div class="flex-1 min-w-0" :class="isHeaderNarrow && 'ml-1.5'">
                 <button v-if="isDesk && conversation.team && !isVerbaPhone" type="button" class="block max-w-full truncate text-left text-sm font-medium text-[var(--vx-head-text,#111827)] hover:underline" v-tooltip="ctrans('Open the team room')" @click="emit('openRoom', false)">{{ displayName }}</button>
                 <button v-else-if="opensInfo" type="button" class="verba-head-name flex w-full min-w-0 items-center gap-x-1.5 text-left text-sm font-medium" :class="isDesk ? 'text-[var(--vx-head-text,#111827)]' : ''" aria-haspopup="dialog" :aria-expanded="isInfoOpen" :aria-label="ctrans('About :name', { name: displayName })" @click="isInfoOpen = true">
                     <span class="truncate">{{ displayName }}</span>
@@ -870,7 +901,14 @@ const onReactionPick = (emoji: string) => {
                 @click="store.toggleWatch(conversation.ulid)">
                 <FontAwesomeIcon :icon="listedConversation?.is_watching ? 'fal fa-eye' : 'fal fa-eye-slash'" fixed-width aria-hidden="true" />
             </button>
-            <template v-if="conversation.can_call && !embedded">
+            <ChatHeaderMenu
+                v-if="conversation.can_call && !embedded && isHeaderNarrow"
+                :label="ctrans('Call')"
+                icon="fal fa-phone"
+                :items="callMenu"
+                :disabled="!canStartCall"
+                :button-class="headerButtonClass" />
+            <template v-else-if="conversation.can_call && !embedded">
                 <button
                     type="button"
                     v-tooltip="ctrans('Call')"
@@ -904,17 +942,27 @@ const onReactionPick = (emoji: string) => {
                 </button>
             </template>
             <StaffHelpGrantButton
-                v-if="conversation.can_get_help && !embedded && otherParticipants.length === 1"
+                v-if="conversation.can_get_help && !embedded && !opensInfo && otherParticipants.length === 1"
                 :conversation-ulid="conversation.ulid"
                 :helper-name="otherParticipants[0].name"
                 :button-class="fullScreen ? (isDesk ? 'text-[var(--vx-head-muted,#4b5563)] hover:bg-black/5' : 'text-gray-600 hover:bg-gray-100') : 'text-[var(--chat-muted)] hover:text-[var(--chat-text)]'" />
+            <ChatHeaderMenu
+                v-if="!embedded && !opensInfo && isHeaderNarrow"
+                :label="ctrans('Stats and wallpaper')"
+                icon="fal fa-ellipsis-h"
+                :items="moreMenu"
+                :button-class="headerButtonClass" />
             <ChatStatsButton
-                v-if="!embedded"
+                v-if="!embedded && !opensInfo"
+                ref="statsButton"
+                :hide-button="isHeaderNarrow"
                 :url="route('grp.chat.staff.conversations.stats', { staffConversation: conversation.ulid })"
                 :for-name="displayName"
                 :button-class="fullScreen ? (isDesk ? 'text-[var(--vx-head-muted,#4b5563)] hover:bg-black/5' : 'text-gray-600 hover:bg-gray-100') : 'text-[var(--chat-muted)] hover:text-[var(--chat-text)]'" />
             <ChatWallpaperButton
-                v-if="!embedded"
+                v-if="!embedded && !opensInfo"
+                ref="wallpaperButton"
+                :hide-button="isHeaderNarrow"
                 :conversation-ulid="conversation.ulid"
                 :for-name="displayName"
                 :wallpaper="conversation.wallpaper"
@@ -949,7 +997,7 @@ const onReactionPick = (emoji: string) => {
             <button v-if="!fullScreen" v-tooltip="ctrans('Minimize')" class="p-2 text-[var(--chat-muted)] hover:text-[var(--chat-text)]" @click="emit('minimise')">
                 <FontAwesomeIcon icon="fal fa-chevron-down" fixed-width aria-hidden="true" />
             </button>
-            <button v-if="!embedded && !(isDesk && (isVerbaPhone || conversation.type !== 'dm'))" v-tooltip="conversation.type === 'dm' ? ctrans('Done talking to :name', { name: displayName }) : ctrans('Leave this conversation for now')" class="p-2" :class="fullScreen ? (isDesk ? 'text-[var(--vx-head-muted,#6b7280)] hover:text-[var(--vx-head-text,#1f2937)]' : 'text-gray-500 hover:text-gray-800') : 'text-[var(--chat-muted)] hover:text-[var(--chat-text)]'" @click="emit('close')">
+            <button v-if="!embedded && !isDesk && conversation.type !== 'dm'" v-tooltip="ctrans('Leave this conversation for now')" class="p-2" :class="fullScreen ? 'text-gray-500 hover:text-gray-800' : 'text-[var(--chat-muted)] hover:text-[var(--chat-text)]'" @click="emit('close')">
                 <FontAwesomeIcon icon="fal fa-times" fixed-width aria-hidden="true" />
             </button>
         </div>
@@ -1445,6 +1493,7 @@ const onReactionPick = (emoji: string) => {
                     @submit="sendCurrent"
                     @paste="onPaste">
                     <template v-if="isVerbaPhone" #actions>
+                        <button ref="phoneGifButton" type="button" class="verba-gif flex h-7 w-7 items-center justify-center rounded text-xs font-semibold text-[color:var(--vx-head-muted,#6b7280)]" :aria-label="ctrans('Send a GIF')" :aria-expanded="showGifPicker" @click.stop="showGifPicker = !showGifPicker">GIF</button>
                         <SendLaterButton
                             class="verba-send-later"
                             icon-only
@@ -1537,7 +1586,13 @@ const onReactionPick = (emoji: string) => {
 
         <MessageRecordDialogs ref="recordDialogs" source="verba" />
 
-        <ChatInfoDrawer v-if="opensInfo" v-model:visible="isInfoOpen" :name="displayName" :member-count="participants.length" :participants="participants" />
+        <ChatInfoDrawer v-if="opensInfo" v-model:visible="isInfoOpen" :name="displayName" :member-count="conversation.type === 'dm' ? undefined : participants.length" :participants="conversation.type === 'dm' ? undefined : participants">
+            <div class="flex gap-2 [&_button]:!h-11 [&_button]:!w-11">
+                <StaffHelpGrantButton v-if="conversation.can_get_help && otherParticipants.length === 1" :conversation-ulid="conversation.ulid" :helper-name="otherParticipants[0].name" button-class="text-gray-600 hover:bg-gray-100" />
+                <ChatStatsButton :url="route('grp.chat.staff.conversations.stats', { staffConversation: conversation.ulid })" :for-name="displayName" />
+                <ChatWallpaperButton :conversation-ulid="conversation.ulid" :for-name="displayName" :wallpaper="conversation.wallpaper" :is-set="!!conversation.wallpaper_is_set" @saved="onWallpaperSaved" />
+            </div>
+        </ChatInfoDrawer>
 
         <Drawer v-if="taskInfo && !embedded" v-model:visible="isTaskMembersOpen" position="right" :header="ctrans('In this chat')" class="!w-80 !max-w-[85vw]" :pt="{ content: { class: '!p-0' } }">
             <p class="border-b border-gray-200 px-3 pb-2 text-xs text-gray-500">{{ ctrans(":online of :total online", { online: taskOnlineCount, total: taskMembers.length }) }}</p>

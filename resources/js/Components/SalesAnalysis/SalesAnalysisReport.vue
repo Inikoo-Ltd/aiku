@@ -2,7 +2,8 @@
 import { computed, ref } from "vue"
 import { useMediaQuery } from "@vueuse/core"
 import axios from "axios"
-import DashboardSettingToggle from "@/Components/DataDisplay/Dashboard/DashboardSettingToggle.vue"
+import DashboardSettingChoice from "@/Components/DataDisplay/Dashboard/DashboardSettingChoice.vue"
+import PartnerSalesInfo from "@/Components/DataDisplay/Dashboard/PartnerSalesInfo.vue"
 import Chart from "primevue/chart"
 import DatePicker from "primevue/datepicker"
 import Select from "primevue/select"
@@ -79,7 +80,7 @@ interface Totals {
 
 const props = defineProps<{
 	data: {
-		include_partners?: boolean
+		partners_type?: string
 		filters: {
 			organisations: Array<{ slug: string; code: string; name: string }>
 			shops: Array<{ slug: string; code: string; name: string; state: string; organisation_slug: string }>
@@ -149,14 +150,20 @@ const compareRange = ref({ ...props.data.compare_period })
 const selectedOrganisations = ref<string[]>([...props.data.filters.selected_organisations])
 const selectedShops = ref<string[]>([...props.data.filters.selected_shops])
 const isShopMenuOpen = ref(false)
-const includePartners = ref(!!props.data.include_partners)
+const partnersType = ref(props.data.partners_type ?? "external")
 const isLoading = ref(false)
 const isPartnersLoading = ref(false)
 
-const updateIncludePartners = (isOn: boolean) => {
-	includePartners.value = isOn
+const partnersOptions = [
+	{ value: "external", label: ctrans("Customer sales"), tooltip: ctrans("Customer sales (outside our group)") },
+	{ value: "production", label: ctrans("+ Production"), tooltip: ctrans("Customer sales + own-production sales to our companies") },
+	{ value: "all", label: ctrans("+ Intercompany"), tooltip: ctrans("Customer sales + all product sales to our companies") },
+]
+
+const updatePartnersType = (value: string) => {
+	partnersType.value = value
 	isPartnersLoading.value = true
-	axios.patch(route("grp.models.profile.update"), { settings: { partners_type: isOn ? "all" : "external" } })
+	axios.patch(route("grp.models.profile.update"), { settings: { partners_type: value } })
 	reload()
 }
 
@@ -168,7 +175,7 @@ const reload = () => {
 		compareTo: compareRange.value.to,
 		organisations: selectedOrganisations.value.join(",") || undefined,
 		shops: selectedShops.value.join(",") || undefined,
-		partners: includePartners.value ? 1 : 0,
+		partners: partnersType.value,
 	}
 	const finish = () => {
 		isLoading.value = false
@@ -564,14 +571,15 @@ const hasManyShops = computed(() => props.data.filters.shops.length > 1)
 				</div>
 			</div>
 
-			<DashboardSettingToggle
-				class="text-xs"
-				data-partners-toggle
-				:label="ctrans('Include partners')"
-				:tooltip="ctrans('Include sales to our own companies')"
-				:isOn="includePartners"
-				:isLoading="isPartnersLoading"
-				@change="updateIncludePartners" />
+			<div class="flex items-center gap-1">
+				<DashboardSettingChoice
+					class="text-xs"
+					:value="partnersType"
+					:options="partnersOptions"
+					:isLoading="isPartnersLoading"
+					@change="updatePartnersType" />
+				<PartnerSalesInfo />
+			</div>
 
 			<div class="flex w-full flex-wrap items-center gap-1.5 border-t border-gray-200 pt-2 text-xs">
 				<div class="flex items-center gap-1.5">

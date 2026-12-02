@@ -19,6 +19,7 @@ use App\Models\SupplyChain\Agent;
 use App\Models\SupplyChain\AgentInvoice;
 use App\Models\SysAdmin\Organisation;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Lorisleiva\Actions\ActionRequest;
@@ -58,12 +59,12 @@ class StoreAgentInvoice extends OrgAction
         }
 
         $agentInvoice = DB::transaction(function () use ($agent, $stockDelivery, $lines) {
-            Agent::whereKey($agent->id)->lockForUpdate()->first();
+            $lockedAgent = Agent::whereKey($agent->id)->lockForUpdate()->firstOrFail();
 
             $agentInvoice = $stockDelivery->agentInvoice()->first();
 
             $number = $agentInvoice?->number
-                ?? ((int) AgentInvoice::where('agent_id', $agent->id)->max('number') + 1);
+                ?? (max((int) AgentInvoice::where('agent_id', $agent->id)->max('number'), (int) Arr::get($lockedAgent->data, DeleteAgentInvoice::LAST_NUMBER)) + 1);
 
             $agentInvoice = AgentInvoice::updateOrCreate(
                 ['stock_delivery_id' => $stockDelivery->id],

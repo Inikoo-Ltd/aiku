@@ -10,9 +10,8 @@ import { capitalize } from "@/Composables/capitalize"
 import { ctrans } from "@/Composables/useTrans"
 import { usd } from "@/Composables/formatUsd"
 import PageHeading from "@/Components/Headings/PageHeading.vue"
-import Table from "@/Components/Table/Table.vue"
 import AiDailySpend from "@/Components/Ai/AiDailySpend.vue"
-import AiModelSpend from "@/Components/Ai/AiModelSpend.vue"
+import AiHighlights, { AuraHighlights, MerlinHighlights } from "@/Components/Ai/AiHighlights.vue"
 import AiLiveBadge from "@/Components/Ai/AiLiveBadge.vue"
 import ClaudeAccountUsage, { ClaudeUsage } from "@/Components/Ai/ClaudeAccountUsage.vue"
 import { useLiveAiUsage } from "@/Composables/useLiveAiUsage"
@@ -28,7 +27,7 @@ library.add(faRobot, faExclamationTriangle)
 const layout = inject("layout", layoutStructure)
 const primaryColor = computed(() => layout.app.theme[4])
 
-const leftPct = (left: number, total: number) => total > 0 ? Math.min(100, Math.max(0, (left / total) * 100)) : 0
+const sharePct = (part: number, total: number) => total > 0 ? Math.min(100, Math.max(0, (part / total) * 100)) : 0
 
 const props = defineProps<{
     claudeUsage: Record<string, ClaudeUsage>
@@ -45,16 +44,31 @@ const props = defineProps<{
         low_credit_alert: number
         is_low: boolean
     } | null
-    features: {}
+    paidBy: { anthropic_keys: number, other_keys: number, openrouter: number, unknown: number } | null
     totals: { today: number, week: number, month: number, year: number, calls_month: number, tokens_month: number }
     daily: { day: string, cost: number, calls: number }[]
-    models: { model: string, label: string, cost: number, calls: number, tokens: number }[]
-    csSuggestions?: { rate: number | null, decided: number, target: number }
+    aura: AuraHighlights | null
+    merlin: MerlinHighlights | null
 }>()
 
-const moneyColumns = ["today", "week", "month", "year"] as const
+const keyLimitUsed = computed(() => (props.balance?.key_limit ?? 0) - (props.balance?.key_limit_remaining ?? 0))
+const keyLimitUsedPct = computed(() => sharePct(keyLimitUsed.value, props.balance?.key_limit ?? 0))
 
-const { lastUpdate, isLive } = useLiveAiUsage(["features", "totals", "queryBuilderProps", "daily", "models", "balance"])
+const paidByFigures = computed(() => {
+    const paidBy = props.paidBy
+
+    if (!paidBy) {
+        return []
+    }
+
+    return [
+        { label: ctrans("Real spending this month"), value: paidBy.openrouter + paidBy.other_keys, note: ctrans("OpenRouter credit :openrouter + our OpenAI and other keys :keys", { openrouter: usd(paidBy.openrouter), keys: usd(paidBy.other_keys) }) },
+        { label: ctrans("On our Anthropic keys (BYOK)"), value: paidBy.anthropic_keys, note: ctrans("Claude calls charged to our Anthropic accounts, not to OpenRouter") },
+        ...(paidBy.unknown > 0 ? [{ label: ctrans("Not recorded who paid"), value: paidBy.unknown, note: ctrans("Calls without this information, such as those from before it was saved") }] : []),
+    ]
+})
+
+const { lastUpdate, isLive } = useLiveAiUsage(["totals", "daily", "balance", "paidBy", "aura", "merlin"])
 </script>
 
 <template>
@@ -76,16 +90,16 @@ const { lastUpdate, isLive } = useLiveAiUsage(["features", "totals", "queryBuild
         </div>
 
         <div class="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
-            <div class="relative overflow-hidden rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
+            <Link :href="route('grp.ai.spending')" class="relative overflow-hidden rounded-xl border border-gray-200 bg-white p-4 shadow-sm hover:bg-gray-50">
                 <div class="absolute inset-y-0 left-0 w-1" :style="{ backgroundColor: primaryColor }" />
                 <div class="text-xs text-gray-500">{{ ctrans("Spent today") }}</div>
                 <div class="mt-1 text-xl font-semibold tabular-nums text-gray-900">{{ usd(totals.today) }}</div>
-            </div>
-            <div class="relative overflow-hidden rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
+            </Link>
+            <Link :href="route('grp.ai.spending')" class="relative overflow-hidden rounded-xl border border-gray-200 bg-white p-4 shadow-sm hover:bg-gray-50">
                 <div class="absolute inset-y-0 left-0 w-1" :style="{ backgroundColor: primaryColor }" />
                 <div class="text-xs text-gray-500">{{ ctrans("Spent this month") }}</div>
                 <div class="mt-1 text-xl font-semibold tabular-nums text-gray-900">{{ usd(totals.month) }}</div>
-            </div>
+            </Link>
             <template v-if="balance">
                 <div class="rounded-xl border bg-white p-4 shadow-sm" :class="balance.is_low ? 'border-red-300' : 'border-gray-200'">
                     <div class="text-xs text-gray-500">{{ ctrans("OpenRouter left to spend") }}</div>
@@ -93,53 +107,39 @@ const { lastUpdate, isLive } = useLiveAiUsage(["features", "totals", "queryBuild
                 </div>
                 <div class="rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
                     <div class="text-xs text-gray-500">{{ ctrans("OpenRouter credit") }}</div>
-                    <div class="mt-1 text-xl font-semibold tabular-nums text-gray-900">{{ usd(balance.credits_left) }} <span class="text-xs font-normal text-gray-500">/ {{ usd(balance.credits_total) }}</span></div>
+                    <div class="mt-1 text-xl font-semibold tabular-nums text-gray-900">{{ usd(balance.credits_left) }} <span class="text-xs font-normal text-gray-500">{{ ctrans("left of :total", { total: usd(balance.credits_total) }) }}</span></div>
                     <div class="mt-2 h-1.5 overflow-hidden rounded-full bg-gray-100">
-                        <div class="h-full rounded-full" :style="{ width: leftPct(balance.credits_left, balance.credits_total) + '%', backgroundColor: primaryColor }" />
+                        <div class="h-full rounded-full" :style="{ width: sharePct(balance.credits_left, balance.credits_total) + '%', backgroundColor: primaryColor }" />
                     </div>
                 </div>
                 <div v-if="balance.key_limit !== null" class="rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
                     <div class="text-xs text-gray-500">{{ ctrans("Key limit") }} <span v-if="balance.key_limit_reset">({{ balance.key_limit_reset }})</span></div>
-                    <div class="mt-1 text-xl font-semibold tabular-nums text-gray-900">{{ usd(balance.key_limit_remaining ?? 0) }} <span class="text-xs font-normal text-gray-500">/ {{ usd(balance.key_limit) }}</span></div>
+                    <div class="mt-1 text-xl font-semibold tabular-nums text-gray-900">{{ usd(keyLimitUsed) }} <span class="text-xs font-normal text-gray-500">/ {{ usd(balance.key_limit) }} · {{ ctrans(":percent% used", { percent: keyLimitUsedPct.toFixed(1) }) }}</span></div>
                     <div class="mt-2 h-1.5 overflow-hidden rounded-full bg-gray-100">
-                        <div class="h-full rounded-full" :style="{ width: leftPct(balance.key_limit_remaining ?? 0, balance.key_limit) + '%', backgroundColor: primaryColor }" />
+                        <div class="h-full rounded-full" :style="{ width: keyLimitUsedPct + '%', backgroundColor: primaryColor }" />
                     </div>
                 </div>
             </template>
+            <div v-else-if="!aura" class="skeleton col-span-2 h-20 rounded-xl sm:col-span-3" />
             <div v-else class="col-span-2 rounded-xl border border-gray-200 bg-white p-4 text-xs text-gray-500 shadow-sm sm:col-span-3">
                 {{ ctrans("OpenRouter balance not available: the key is not set or OpenRouter did not answer.") }}
             </div>
-            <Link v-if="csSuggestions" :href="route('grp.chat.ai.acceptance')" class="rounded-xl border border-gray-200 bg-white p-4 shadow-sm hover:bg-gray-50" v-tooltip="ctrans('Open suggestions taken, per shop and per person')">
-                <div class="text-xs text-gray-500">{{ ctrans("CS suggestions taken, 28 days") }}</div>
-                <div class="mt-1 text-xl font-semibold tabular-nums" :class="csSuggestions.rate !== null && csSuggestions.rate >= csSuggestions.target ? 'text-green-700' : 'text-gray-900'">
-                    {{ csSuggestions.rate === null ? "—" : csSuggestions.rate + "%" }}
-                    <span class="text-xs font-normal text-gray-500">{{ ctrans("of :count, target :target%", { count: csSuggestions.decided.toLocaleString(), target: csSuggestions.target }) }}</span>
-                </div>
-            </Link>
         </div>
-        <p class="-mt-3 text-xs text-gray-500">{{ ctrans("Spend includes what OpenAI charges on our own OpenAI key (BYOK); the OpenRouter boxes only show OpenRouter credit.") }}</p>
+        <div v-if="paidByFigures.length" class="grid gap-4 sm:grid-cols-3">
+            <div v-for="figure in paidByFigures" :key="figure.label" class="rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
+                <div class="text-xs text-gray-500">{{ figure.label }}</div>
+                <div class="mt-1 text-xl font-semibold tabular-nums text-gray-900">{{ usd(figure.value) }}</div>
+                <div class="mt-1 text-xs text-gray-500">{{ figure.note }}</div>
+            </div>
+        </div>
+        <p class="-mt-3 text-xs text-gray-500">{{ ctrans("Spend includes what Anthropic and OpenAI charge on our own keys (BYOK).") }}</p>
 
-        <ClaudeAccountUsage :usage="claudeUsage" class="max-w-xl" />
+        <AiHighlights v-if="aura" :aura="aura" :merlin="merlin" />
+        <div v-else class="skeleton h-28 rounded-xl" />
 
-        <div class="grid gap-6 xl:grid-cols-2">
+        <div class="grid items-start gap-6 xl:grid-cols-2">
             <AiDailySpend v-if="daily.length" :daily="daily" />
-            <AiModelSpend v-if="models.length" :models="models" />
+            <ClaudeAccountUsage :usage="claudeUsage" />
         </div>
-
-        <Table :resource="features">
-            <template #cell(label)="{ item }">
-                <Link :href="route('grp.ai.features.show', { feature: item.feature })" class="primaryLink">{{ item.label }}</Link>
-            </template>
-            <template v-for="column in moneyColumns" :key="column" #[`cell(${column})`]="{ item }">
-                {{ usd(item[column]) }}
-            </template>
-            <template v-for="column in moneyColumns" :key="column" #[`footerRows-cell(${column})`]="{ item }">
-                {{ usd(item[column]) }}
-            </template>
-            <template #cell(calls_month)="{ item }">{{ item.calls_month.toLocaleString() }}</template>
-            <template #cell(tokens_month)="{ item }">{{ item.tokens_month.toLocaleString() }}</template>
-            <template #footerRows-cell(calls_month)="{ item }">{{ item.calls_month.toLocaleString() }}</template>
-            <template #footerRows-cell(tokens_month)="{ item }">{{ item.tokens_month.toLocaleString() }}</template>
-        </Table>
     </div>
 </template>

@@ -2,6 +2,7 @@
 
 namespace App\Actions\Helpers\Dashboard;
 
+use App\Enums\UI\Dashboard\PartnerSalesTypeEnum;
 use App\Enums\DateIntervals\DateIntervalEnum;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -27,16 +28,20 @@ class CalculateTimeSeriesStats
      * @param  array<string, string>  $metricsMapping
      * @return array<string, string>
      */
-    public static function withPartners(array $metricsMapping, bool $includePartners): array
+    public static function withPartners(array $metricsMapping, PartnerSalesTypeEnum $partnerSales): array
     {
-        if (!$includePartners) {
+        if ($partnerSales === PartnerSalesTypeEnum::EXTERNAL) {
             return $metricsMapping;
         }
 
-        return array_map(
-            fn (string $column) => isset(self::PARTNER_COLUMNS[$column]) ? "($column + ".self::PARTNER_COLUMNS[$column].')' : $column,
-            $metricsMapping
-        );
+        return array_map(function (string $column) use ($partnerSales) {
+            $partnerColumn = self::PARTNER_COLUMNS[$column] ?? null;
+            if (!$partnerColumn) {
+                return $column;
+            }
+
+            return "($column + ".($partnerSales === PartnerSalesTypeEnum::PRODUCTION ? str_replace('_internal', '_production', $partnerColumn) : $partnerColumn).')';
+        }, $metricsMapping);
     }
 
     public function handle(

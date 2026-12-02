@@ -28,6 +28,7 @@ use App\Models\Procurement\PartnerShoppingListItem;
 use App\Models\Procurement\PurchaseOrder;
 use App\Models\Procurement\PurchaseOrderTransaction;
 use App\Models\SupplyChain\HistoricSupplierProduct;
+use App\Models\SysAdmin\Organisation;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
@@ -49,6 +50,12 @@ class StorePurchaseOrderTransaction extends OrgAction
      * Set when adding many lines at once: the caller totals and hydrates the order once at the end.
      */
     public bool $batched = false;
+
+    /**
+     * Cleared when recording an order already placed in the past: a product the supplier stopped offering since then
+     * was still ordered at the time.
+     */
+    public bool $checksAvailability = true;
 
     public function handle(PurchaseOrder $purchaseOrder, ?HistoricSupplierProduct $historicSupplierProduct, OrgStock $orgStock, array $modelData): PurchaseOrderTransaction
     {
@@ -206,7 +213,7 @@ class StorePurchaseOrderTransaction extends OrgAction
     {
         return DB::transaction(function () use ($purchaseOrder, $orgSupplierProduct, $modelData, $allowedStates) {
             $this->ensureCanBeAdded($purchaseOrder, $orgSupplierProduct, $allowedStates);
-            $orgStock = $this->resolveOrgStock($purchaseOrder, $orgSupplierProduct);
+            $orgStock = $this->ensureCanBeOrdered($purchaseOrder->organisation, $orgSupplierProduct);
 
             return $this->handle(
                 $purchaseOrder,
@@ -229,10 +236,6 @@ class StorePurchaseOrderTransaction extends OrgAction
             $fail(__('Products can only be added while the purchase order is in process'));
         }
 
-        if ($orgSupplierProduct->organisation_id !== $purchaseOrder->organisation_id) {
-            $fail(__('This product is not supplied to this organisation'));
-        }
-
         $belongsToParent = match ($purchaseOrder->parent_type) {
             'OrgSupplier' => $orgSupplierProduct->org_supplier_id === $purchaseOrder->parent_id,
             default       => true,
@@ -241,11 +244,29 @@ class StorePurchaseOrderTransaction extends OrgAction
             $fail(__('This product is not supplied by :parent', ['parent' => $purchaseOrder->parent_name]));
         }
 
+        if ($purchaseOrder->purchaseOrderTransactions()->where('org_supplier_product_id', $orgSupplierProduct->id)->exists()) {
+            $fail(__(':code is already on this purchase order, change its quantity instead', ['code' => $orgSupplierProduct->supplierProduct->code]));
+        }
+    }
+
+    /**
+     * The checks that do not depend on the purchase order, so a dry run can show the same refusal as the real run.
+     *
+     * @throws ValidationException
+     */
+    public function ensureCanBeOrdered(Organisation $organisation, OrgSupplierProduct $orgSupplierProduct): OrgStock
+    {
+        $fail = fn (string $message) => throw ValidationException::withMessages(['org_supplier_product' => $message]);
+
+        if ($orgSupplierProduct->organisation_id !== $organisation->id) {
+            $fail(__('This product is not supplied to this organisation'));
+        }
+
         if ($orgSupplierProduct->state !== OrgSupplierProductStateEnum::ACTIVE->value) {
             $fail(__(':code is not active for this supplier', ['code' => $orgSupplierProduct->supplierProduct->code]));
         }
 
-        if (!$orgSupplierProduct->is_available || !$orgSupplierProduct->supplierProduct->is_available) {
+        if ($this->checksAvailability && (!$orgSupplierProduct->is_available || !$orgSupplierProduct->supplierProduct->is_available)) {
             $fail(__(':code is not available from this supplier', ['code' => $orgSupplierProduct->supplierProduct->code]));
         }
 
@@ -253,17 +274,15 @@ class StorePurchaseOrderTransaction extends OrgAction
             $fail(__(':code has no price history, save the supplier product again', ['code' => $orgSupplierProduct->supplierProduct->code]));
         }
 
-        if ($purchaseOrder->purchaseOrderTransactions()->where('org_supplier_product_id', $orgSupplierProduct->id)->exists()) {
-            $fail(__(':code is already on this purchase order, change its quantity instead', ['code' => $orgSupplierProduct->supplierProduct->code]));
-        }
+        return $this->resolveOrgStock($organisation, $orgSupplierProduct);
     }
 
     /**
      * @throws ValidationException
      */
-    private function resolveOrgStock(PurchaseOrder $purchaseOrder, OrgSupplierProduct $orgSupplierProduct): OrgStock
+    private function resolveOrgStock(Organisation $organisation, OrgSupplierProduct $orgSupplierProduct): OrgStock
     {
-        $orgStock = ResolveOrgStockForSupplierProduct::run($purchaseOrder->organisation, $orgSupplierProduct->supplierProduct);
+        $orgStock = ResolveOrgStockForSupplierProduct::run($organisation, $orgSupplierProduct->supplierProduct);
 
         if (!$orgStock) {
             throw ValidationException::withMessages(['org_supplier_product' => __(':code has no SKO yet. Open New supplier product for its supplier, enter :code as the supplier code and save: that creates its SKO.', ['code' => $orgSupplierProduct->supplierProduct->code])]);

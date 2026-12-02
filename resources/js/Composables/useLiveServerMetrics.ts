@@ -1,5 +1,5 @@
 import { onMounted, onBeforeUnmount, reactive } from "vue"
-import { usePage } from "@inertiajs/vue3"
+import { useLayoutStore } from "@/Stores/layout"
 
 export interface LiveServerReading {
     t: number
@@ -13,7 +13,7 @@ export interface LiveServerReading {
 const KEEP_READINGS = 120
 
 export const useLiveServerMetrics = (initial: Record<string, LiveServerReading[]>) => {
-    const groupId = (usePage().props.layout as any)?.group?.id
+    const groupId = (useLayoutStore() as any).group?.id
     const channelName = `grp.${groupId}.devops.servers`
     const readings = reactive<Record<string, LiveServerReading[]>>({ ...initial })
 

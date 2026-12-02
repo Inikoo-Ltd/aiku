@@ -35,6 +35,7 @@ class FulfillOrderToEbay extends OrgAction
         'royal mail'    => 'RoyalMail',
         'apc overnight' => 'APC',
         'gls'           => 'GLS',
+        'fedex'         => 'FEDEX',
     ];
 
     private const int MAX_ATTEMPTS = 4;
