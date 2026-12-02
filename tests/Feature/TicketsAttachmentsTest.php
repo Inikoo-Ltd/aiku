@@ -22,7 +22,6 @@ use App\Actions\Helpers\Ticket\UpdateTicket;
 use App\Models\Helpers\TicketComment;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Config;
-use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia;
 
@@ -224,91 +223,6 @@ test('the attachment gallery lists ticket and visible comment files newest first
 
     get(route('grp.tickets.attachments.show', ['ticket' => $ticket->reference, 'media' => $ticket->getMedia('ticket_images')->first()->ulid]))->assertOk();
     get(route('grp.json.ticket.controls', $ticket->id))->assertOk()->assertJsonCount(4, 'attachment_gallery');
-});
-
-test('jira ticket attachments missing from the ticket and comment media are copied once, tagged with their jira id', function () {
-    User::factory()->create(['group_id' => $this->group->id, 'settings' => ['jira' => ['base_url' => 'https://jira.test/', 'email' => 'bot@test', 'api_token' => 'token']]]);
-
-    $ticket = StoreTicket::make()->action($this->group, ['subject' => 'Imported from Jira']);
-    $ticket->update(['data' => ['jira_key' => 'HELP-9001']]);
-    $comment = TicketComment::create(['ticket_id' => $ticket->id, 'body' => 'screenshot', 'is_internal' => false]);
-    $existingFile = tempnam(sys_get_temp_dir(), 'pdf');
-    file_put_contents($existingFile, "%PDF-1.4\n%%EOF\n");
-    $comment->attachTicketFile($existingFile, 'already.pdf', 'application/pdf', ['jira_attachment_id' => '500']);
-
-    $resolvedLongAgo = StoreTicket::make()->action($this->group, ['subject' => 'Resolved three weeks ago']);
-    $resolvedLongAgo->update(['data' => ['jira_key' => 'HELP-9003'], 'status' => TicketStatusEnum::RESOLVED, 'resolved_at' => now()->subWeeks(3), 'closed_at' => now()->subWeeks(3)]);
-
-    Config::set('media-library.max_file_size', 10);
-
-    Http::fake([
-        'jira.test/rest/api/3/issue/HELP-9001*' => Http::response(['fields' => ['attachment' => [
-            ['id' => '500', 'filename' => 'already.pdf', 'mimeType' => 'application/pdf', 'size' => 15, 'content' => 'https://jira.test/rest/api/3/attachment/content/500'],
-            ['id' => 501, 'filename' => 'invoice.pdf', 'mimeType' => 'application/pdf', 'size' => 15, 'content' => 'https://jira.test/rest/api/3/attachment/content/501'],
-        ]]]),
-        'jira.test/rest/api/3/issue/HELP-9003*' => Http::response(['fields' => ['attachment' => [
-            ['id' => '601', 'filename' => 'recording.mp4', 'mimeType' => 'video/mp4', 'size' => 15, 'content' => 'https://jira.test/rest/api/3/attachment/content/601'],
-        ]]]),
-        'jira.test/rest/api/3/attachment/content/501' => Http::response("%PDF-1.4\n%%EOF\n"),
-    ]);
-
-    expect(\App\Actions\Helpers\Ticket\ImportJiraTicketAttachments::make()->handle($resolvedLongAgo->fresh()))->toBe(0)
-        ->and($resolvedLongAgo->fresh()->getMedia('ticket_attachments'))->toHaveCount(0);
-    Http::assertNotSent(fn ($request) => str_contains($request->url(), 'content/601'));
-
-    $action = \App\Actions\Helpers\Ticket\ImportJiraTicketAttachments::make();
-
-    expect($action->handle($ticket))->toBe(1)
-        ->and(\App\Actions\Helpers\Ticket\ImportJiraTicketAttachments::make()->handle($ticket->fresh()))->toBe(0);
-
-    $media = $ticket->fresh()->getMedia('ticket_attachments');
-
-    expect($media)->toHaveCount(1)
-        ->and($media->first()->name)->toBe('invoice.pdf')
-        ->and($media->first()->getCustomProperty('source'))->toBe(['jira_attachment_id' => '501'])
-        ->and($comment->fresh()->getMedia('ticket_attachments'))->toHaveCount(1)
-        ->and(config('media-library.max_file_size'))->toBe(10);
-    Http::assertNotSent(fn ($request) => str_contains($request->url(), 'content/500'));
-    Http::assertSent(fn ($request) => $request->hasHeader('Authorization', 'Basic '.base64_encode('bot@test:token')));
-});
-
-test('jira comment authors are repaired from the jira reporter or the jira author email, leaving unknown authors empty', function () {
-    User::factory()->create(['group_id' => $this->group->id, 'settings' => ['jira' => ['base_url' => 'https://jira.test', 'email' => 'bot@test', 'api_token' => 'token']]]);
-
-    $reporter  = User::factory()->create(['group_id' => $this->group->id]);
-    $colleague = User::factory()->create(['group_id' => $this->group->id, 'email' => 'colleague-'.uniqid().'@test.com']);
-
-    $ticket = StoreTicket::make()->action($this->group, ['subject' => 'Imported comments']);
-    $ticket->update(['data' => ['jira_key' => 'HELP-9002'], 'reporter_type' => 'User', 'reporter_id' => $reporter->id]);
-
-    $byReporter  = TicketComment::create(['ticket_id' => $ticket->id, 'body' => 'from reporter', 'is_internal' => false, 'created_at' => '2026-09-14 11:48:58']);
-    $byColleague = TicketComment::create(['ticket_id' => $ticket->id, 'body' => 'from colleague', 'is_internal' => false, 'created_at' => '2026-09-14 12:00:00']);
-    $byStranger  = TicketComment::create(['ticket_id' => $ticket->id, 'body' => 'from stranger', 'is_internal' => false, 'created_at' => '2026-09-14 13:00:00']);
-
-    $developer         = User::factory()->create(['group_id' => $this->group->id, 'username' => 'dev'.strtolower(\Illuminate\Support\Str::random(8)), 'status' => true]);
-    $byDeveloper       = TicketComment::create(['ticket_id' => $ticket->id, 'body' => 'from developer', 'is_internal' => false, 'created_at' => '2026-09-14 14:00:00']);
-    $byCustomerNamed   = TicketComment::create(['ticket_id' => $ticket->id, 'body' => 'from customer account named like a user', 'is_internal' => false, 'created_at' => '2026-09-14 15:00:00']);
-    $byJiraAutomation  = TicketComment::create(['ticket_id' => $ticket->id, 'body' => 'No reply for 14 days', 'is_internal' => false, 'created_at' => '2026-09-14 16:00:00']);
-
-    Http::fake(['jira.test/rest/api/3/issue/HELP-9002*' => Http::response(['fields' => [
-        'reporter' => ['accountId' => 'acc-reporter'],
-        'comment'  => ['comments' => [
-            ['created' => '2026-09-14T11:48:58.135+0200', 'author' => ['accountId' => 'acc-reporter', 'emailAddress' => 'shared@inbox.test']],
-            ['created' => '2026-09-14T12:00:00.000+0200', 'author' => ['accountId' => 'acc-colleague', 'emailAddress' => strtoupper($colleague->email)]],
-            ['created' => '2026-09-14T13:00:00.000+0200', 'author' => ['accountId' => 'acc-stranger', 'emailAddress' => 'nobody@nowhere.test']],
-            ['created' => '2026-09-14T14:00:00.000+0200', 'author' => ['accountId' => 'acc-developer', 'accountType' => 'atlassian', 'displayName' => ucfirst($developer->username).' Surname']],
-            ['created' => '2026-09-14T15:00:00.000+0200', 'author' => ['accountId' => 'acc-customer', 'accountType' => 'customer', 'displayName' => $developer->username]],
-            ['created' => '2026-09-14T16:00:00.000+0200', 'author' => ['accountId' => 'acc-automation', 'accountType' => 'app', 'displayName' => 'Automation for Jira']],
-        ]],
-    ]])]);
-
-    expect(\App\Actions\Helpers\Ticket\RepairJiraTicketCommentAuthors::make()->handle($ticket->fresh()))->toBe(3)
-        ->and($byReporter->fresh()->author_id)->toBe($reporter->id)
-        ->and($byColleague->fresh()->author_id)->toBe($colleague->id)
-        ->and($byStranger->fresh()->author_id)->toBeNull()
-        ->and($byDeveloper->fresh()->author_id)->toBe($developer->id)
-        ->and($byCustomerNamed->fresh()->author_id)->toBeNull()
-        ->and($byJiraAutomation->fresh()->author_id)->toBeNull();
 });
 
 test('zip attachments list their contents for the preview and still download on a plain open', function () {

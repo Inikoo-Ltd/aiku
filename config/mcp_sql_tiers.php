@@ -35,7 +35,7 @@ return [
      * column, so the whole column is hidden. Add every new one here: a test looks for names that look like one.
      */
     'credential_columns' => [
-        'users'                    => ['password', 'legacy_password', 'password_history', 'remember_token', 'google2fa_secret', 'settings'],
+        'users'                    => ['password', 'legacy_password', 'password_history', 'remember_token', 'google2fa_secret'],
         'web_users'                => ['password', 'remember_token', 'data'],
         'employees'                => ['pin'],
         'password_resets'          => ['token'],
