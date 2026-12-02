@@ -681,7 +681,7 @@ onUnmounted(() => {
 
         <!-- Messaging button -->
         <div v-if="layout.messagingSidebar.show && activeTab === 'messages' && !isInVerba && !outsideVerba" class="pt-2 pb-1 px-3 flex items-center justify-between">
-            <button class="flex items-center gap-x-3 text-[var(--chat-muted)] hover:text-[var(--chat-text)]" @click="openFullMessaging">
+            <button data-rail="open_verba_row" class="flex items-center gap-x-3 text-[var(--chat-muted)] hover:text-[var(--chat-text)]" @click="openFullMessaging">
                 <span class="w-4 text-center font-[Lobster] text-base leading-none" aria-hidden="true">V</span>
                 <span class="text-xs text-[var(--chat-text)]">{{ ctrans('Open Verba') }}</span>
             </button>
@@ -794,6 +794,7 @@ onUnmounted(() => {
                 <button
                     v-for="conversation in shownOps"
                     :key="'ops-' + conversation.ulid"
+                    :data-rail="isAskChat(conversation) ? 'row_vops_ask' : 'row_vops_task'"
                     class="group flex h-6 w-full items-center gap-x-2 px-3 text-left hover:bg-[var(--chat-line)]"
                     @click="store.openConversation(conversation.ulid)">
                     <FontAwesomeIcon v-if="conversation.type === 'group'" :icon="isAskChat(conversation) ? ASK_ICONS[conversation.context_type] : 'fal fa-tasks'" class="!w-5 shrink-0 text-xxs text-[var(--chat-muted)]" fixed-width aria-hidden="true" />
@@ -812,21 +813,22 @@ onUnmounted(() => {
                         <FontAwesomeIcon icon="fal fa-times" fixed-width aria-hidden="true" />
                     </span>
                 </button>
-                    <a v-if="opsChats.length > ASK_ROWS && !outsideVerba" :href="route('grp.chat.staff.ops.index')" class="block px-3 py-1 text-xxs text-[var(--chat-muted)] hover:text-[var(--chat-text)] hover:underline" @click.prevent="router.visit(route('grp.chat.staff.ops.index'))">{{ ctrans(':count more in Verba', { count: opsChats.length - ASK_ROWS }) }}<span v-if="hiddenAskCircles.length" class="ml-1.5 inline-flex align-middle" aria-hidden="true"><span v-for="(opacity, index) in hiddenAskCircles" :key="index" class="h-2.5 w-2.5 rounded-full bg-[var(--chat-red)] ring-1 ring-[var(--chat-bg)]" :class="index > 0 && '-ml-1'" :style="{ opacity }" /></span></a>
+                    <a v-if="opsChats.length > ASK_ROWS && !outsideVerba" data-rail="more_vops" :href="route('grp.chat.staff.ops.index')" class="block px-3 py-1 text-xxs text-[var(--chat-muted)] hover:text-[var(--chat-text)] hover:underline" @click.prevent="router.visit(route('grp.chat.staff.ops.index'))">{{ ctrans(':count more in Verba', { count: opsChats.length - ASK_ROWS }) }}<span v-if="hiddenAskCircles.length" class="ml-1.5 inline-flex align-middle" aria-hidden="true"><span v-for="(opacity, index) in hiddenAskCircles" :key="index" class="h-2.5 w-2.5 rounded-full bg-[var(--chat-red)] ring-1 ring-[var(--chat-bg)]" :class="index > 0 && '-ml-1'" :style="{ opacity }" /></span></a>
                 </template>
 
                 <template v-if="!outsideVerba">
                 <div data-group="dms" class="flex scroll-mt-2 items-center gap-x-2 px-3 pb-1 pt-3 text-xxs font-semibold uppercase tracking-wide text-[var(--chat-label)]">
                     <span class="whitespace-nowrap normal-case">{{ ctrans('Verbs (DMs)') }}</span>
                     <span class="ml-auto flex items-center gap-x-2 font-normal normal-case tracking-normal">
-                        <a v-if="store.fetched && !shownDirects.length && directChats.length" :href="route('grp.chat.staff.index')" class="text-[var(--chat-muted)] hover:text-[var(--chat-text)] hover:underline" @click.prevent="router.visit(route('grp.chat.staff.index'))">{{ ctrans('History') }}</a>
-                        <button type="button" class="text-xs text-[var(--chat-muted)] hover:text-[var(--chat-text)]" v-tooltip="ctrans('Message a coworker')" :aria-label="ctrans('Message a coworker')" @click="openPlusSearch">
+                        <a v-if="store.fetched && !shownDirects.length && directChats.length" data-rail="verbs_history" :href="route('grp.chat.staff.index')" class="text-[var(--chat-muted)] hover:text-[var(--chat-text)] hover:underline" @click.prevent="router.visit(route('grp.chat.staff.index'))">{{ ctrans('History') }}</a>
+                        <button type="button" data-rail="verbs_new" class="text-xs text-[var(--chat-muted)] hover:text-[var(--chat-text)]" v-tooltip="ctrans('Message a coworker')" :aria-label="ctrans('Message a coworker')" @click="openPlusSearch">
                             <FontAwesomeIcon icon="fal fa-plus-circle" fixed-width aria-hidden="true" />
                         </button>
                     </span>
                 </div>
                 <button
                     v-for="conversation in shownDirects"
+                    data-rail="row_verb"
                     :key="'dm-' + conversation.ulid"
                     class="group flex h-6 w-full items-center gap-x-2 px-3 text-left hover:bg-[var(--chat-line)]"
                     @click="store.openConversation(conversation.ulid)">
@@ -856,7 +858,7 @@ onUnmounted(() => {
                     </div>
                 </div>
                 <div v-else-if="!directChats.length" class="px-3 py-1 text-xxs text-[var(--chat-muted)]">{{ ctrans('No messages yet') }}</div>
-                <a v-if="hiddenDirects.length && shownDirects.length" :href="route('grp.chat.staff.index')" class="block px-3 py-1 text-xxs text-[var(--chat-muted)] hover:text-[var(--chat-text)] hover:underline" @click.prevent="router.visit(route('grp.chat.staff.index'))">{{ hiddenDirectsUnread ? ctrans(':count more in Verba', { count: hiddenDirectsUnread }) : ctrans('Verbs history') }}<span v-if="hiddenDirectCircles.length" class="ml-1.5 inline-flex align-middle" aria-hidden="true"><span v-for="(opacity, index) in hiddenDirectCircles" :key="index" class="h-2.5 w-2.5 rounded-full bg-[var(--chat-red)] ring-1 ring-[var(--chat-bg)]" :class="index > 0 && '-ml-1'" :style="{ opacity }" /></span></a>
+                <a v-if="hiddenDirects.length && shownDirects.length" data-rail="more_verbs" :href="route('grp.chat.staff.index')" class="block px-3 py-1 text-xxs text-[var(--chat-muted)] hover:text-[var(--chat-text)] hover:underline" @click.prevent="router.visit(route('grp.chat.staff.index'))">{{ hiddenDirectsUnread ? ctrans(':count more in Verba', { count: hiddenDirectsUnread }) : ctrans('Verbs history') }}<span v-if="hiddenDirectCircles.length" class="ml-1.5 inline-flex align-middle" aria-hidden="true"><span v-for="(opacity, index) in hiddenDirectCircles" :key="index" class="h-2.5 w-2.5 rounded-full bg-[var(--chat-red)] ring-1 ring-[var(--chat-bg)]" :class="index > 0 && '-ml-1'" :style="{ opacity }" /></span></a>
                 </template>
 
                 <template v-if="store.slackDesks.length && !outsideVerba">
@@ -867,6 +869,7 @@ onUnmounted(() => {
                 </div>
                     <a
                         v-for="desk in shownDesks"
+                        data-rail="row_desk"
                         :key="'desk-' + desk.id"
                         :href="deskHref(desk)"
                         class="flex h-6 w-full items-center gap-x-2 px-3 hover:bg-[var(--chat-line)]"
@@ -878,7 +881,7 @@ onUnmounted(() => {
                         <span class="flex-1" />
                         <span v-if="desk.mentions > 0" class="h-2 w-2 shrink-0 rounded-full bg-[var(--chat-red)]" aria-hidden="true" />
                     </a>
-                    <a v-if="moreDesks > 0" :href="route('grp.chat.staff.slack.index')" class="block px-3 py-1 text-xxs text-[var(--chat-muted)] hover:text-[var(--chat-text)] hover:underline" @click.prevent="router.visit(route('grp.chat.staff.slack.index'))">{{ ctrans(':count more in Verba', { count: moreDesks }) }}<span v-if="hiddenDeskCircles.length" class="ml-1.5 inline-flex align-middle" aria-hidden="true"><span v-for="(opacity, index) in hiddenDeskCircles" :key="index" class="h-2.5 w-2.5 rounded-full bg-[var(--chat-red)] ring-1 ring-[var(--chat-bg)]" :class="index > 0 && '-ml-1'" :style="{ opacity }" /></span></a>
+                    <a v-if="moreDesks > 0" data-rail="more_desks" :href="route('grp.chat.staff.slack.index')" class="block px-3 py-1 text-xxs text-[var(--chat-muted)] hover:text-[var(--chat-text)] hover:underline" @click.prevent="router.visit(route('grp.chat.staff.slack.index'))">{{ ctrans(':count more in Verba', { count: moreDesks }) }}<span v-if="hiddenDeskCircles.length" class="ml-1.5 inline-flex align-middle" aria-hidden="true"><span v-for="(opacity, index) in hiddenDeskCircles" :key="index" class="h-2.5 w-2.5 rounded-full bg-[var(--chat-red)] ring-1 ring-[var(--chat-bg)]" :class="index > 0 && '-ml-1'" :style="{ opacity }" /></span></a>
                 </template>
                 </div>
             </template>

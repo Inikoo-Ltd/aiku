@@ -39,7 +39,7 @@ const open = () => {
     <template v-if="dock && !slackJoin">
         <div v-if="props.row">
             <div data-group="aiku" class="flex items-center gap-x-2 px-3 pb-1 pt-3 text-xxs font-semibold uppercase tracking-wide text-[var(--chat-label)]"><span class="whitespace-nowrap normal-case">{{ ctrans("Aiku") }}</span></div>
-            <button type="button" data-rail="aiku_dock" :aria-label="label" class="flex h-6 w-full items-center gap-x-2 px-3 text-left hover:bg-[var(--chat-line)]" @click="open">
+            <button type="button" data-rail="aiku_row" :aria-label="label" class="flex h-6 w-full items-center gap-x-2 px-3 text-left hover:bg-[var(--chat-line)]" @click="open">
                 <span class="flex w-5 shrink-0 justify-center">
                     <LoadingIcon v-if="isOpening" class="text-xxs text-[var(--chat-muted)]" />
                     <img v-else src="/art/invader.svg" alt="" class="h-3 select-none" />

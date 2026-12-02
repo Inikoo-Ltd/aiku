@@ -243,7 +243,7 @@ onBeforeUnmount(() => {
             leave-active-class="!transition-[clip-path] duration-150 ease-in motion-reduce:!transition-none"
             leave-from-class="[clip-path:inset(-1rem_0_0_-1rem)]"
             leave-to-class="[clip-path:inset(-1rem_0_0_100%)]">
-        <button
+        <button data-rail="footer_v"
             v-if="isHidden"
             key="shrunk"
             type="button"
@@ -256,7 +256,7 @@ onBeforeUnmount(() => {
         </button>
 
         <div v-else key="tabs" class="flex h-full min-w-0 items-center bg-black">
-            <button
+            <button data-rail="footer_tabs_hide"
                 type="button"
                 class="flex h-full shrink-0 items-center px-2 text-white"
                 :aria-label="ctrans('Hide your chat tabs')"
@@ -273,7 +273,7 @@ onBeforeUnmount(() => {
                     :class="[tab.isUp ? 'text-white' : 'text-slate-400 hover:text-white', drag?.isMoving && drag.ulid === tab.ulid && 'bg-slate-800 opacity-50']"
                     @contextmenu.prevent="openMenu($event, tab)"
                     @pointerdown="startDrag($event, tab)">
-                    <button
+                    <button data-rail="footer_tab"
                         type="button"
                         class="flex h-full min-w-0 items-center pl-2"
                         :aria-pressed="tab.isUp"
@@ -283,7 +283,7 @@ onBeforeUnmount(() => {
                         <span data-name class="truncate">{{ tab.title.replace(/^TASK-/, "") }}</span>
                         <span v-if="tab.unread" class="flex w-5 shrink-0 justify-center"><span class="h-1.5 w-1.5 rounded-full bg-red-500"><span class="sr-only">{{ ctrans("Unread") }}</span></span></span>
                     </button>
-                    <button
+                    <button data-rail="footer_tab_pin"
                         v-if="!tab.unread && tab.isPinned"
                         type="button"
                         data-close
@@ -293,7 +293,7 @@ onBeforeUnmount(() => {
                         @click="store.togglePinnedTab(tab.ulid)">
                         <FontAwesomeIcon icon="fal fa-thumbtack" fixed-width aria-hidden="true" />
                     </button>
-                    <button
+                    <button data-rail="footer_tab_close"
                         v-else-if="!tab.unread"
                         type="button"
                         data-close
@@ -309,7 +309,7 @@ onBeforeUnmount(() => {
             </span>
         </div>
         </Transition>
-        <button
+        <button data-rail="footer_new"
             v-if="!outsideVerba"
             type="button"
             class="flex h-full shrink-0 items-center bg-[var(--vx-sidebar,#3f0e40)] px-2 text-[var(--vx-sidebar-strong,#ffffff)] opacity-80 hover:opacity-100"
