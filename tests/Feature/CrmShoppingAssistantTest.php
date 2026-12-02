@@ -3946,7 +3946,7 @@ test('Merlin says where the customer\'s own order is, with the order number, dat
     $latestWithoutNumber = $tools->execute($conversation, 'order_status', []);
 
     $shipment = new \App\Models\Dispatching\Shipment(['tracking' => 'ZZ1', 'trackings' => ['ZZ1', 'ZZ2'], 'tracking_urls' => ['https://track.example/ZZ1']]);
-    $shipment->setRelation('shipper', new \App\Models\Dispatching\Shipper(['name' => 'Royal Parcel', 'trade_as' => 'RP']));
+    $shipment->setRelation('shipper', new \App\Models\Dispatching\Shipper(['name' => 'Royal Parcel', 'trade_as' => 'RP', 'tracking_url' => 'https://rp.example/track']));
 
     expect($picking['error'])->toBeNull()
         ->and($picking['content']['state'])->toBe('being picked in our warehouse')
@@ -3962,7 +3962,7 @@ test('Merlin says where the customer\'s own order is, with the order number, dat
         ->and($sent['content']['has_tracking'])->toBeFalse()
         ->and($latestWithoutNumber['fact'])->toBe($sent['fact'])
         ->and($sent['fact'])->toContain(\Carbon\Carbon::parse('2026-11-12')->locale($locale)->isoFormat('LL'))
-        ->and($tools->trackingOf(collect([$shipment]))->all())->toBe(['RP ZZ1 https://track.example/ZZ1', 'RP ZZ2']);
+        ->and($tools->trackingOf(collect([$shipment]))->all())->toBe(['RP ZZ1 https://track.example/ZZ1', 'RP ZZ2 https://rp.example/track']);
 
     Http::fake(['*chat/completions' => Http::sequence()
         ->push(shoppingAssistantModelReply(['tool_calls' => [shoppingAssistantToolCall('order_status', [])]], 'tool_calls'))

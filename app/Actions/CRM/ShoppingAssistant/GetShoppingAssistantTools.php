@@ -1899,7 +1899,7 @@ class GetShoppingAssistantTools
     }
 
     /**
-     * One text per parcel: the carrier, the tracking number and its tracking link when there is one.
+     * One text per parcel: the carrier, the tracking number and its tracking link, else the carrier's tracking page (as the dispatch email does).
      *
      * @param  \Illuminate\Support\Collection<int, \App\Models\Dispatching\Shipment>  $shipments
      *
@@ -1911,7 +1911,7 @@ class GetShoppingAssistantTools
             $carrier = trim((string) ($shipment->shipper?->trade_as ?: $shipment->shipper?->name));
             $numbers = array_filter((array) $shipment->trackings) ?: array_filter([$shipment->tracking]);
 
-            return collect($numbers)->map(fn ($number, $key) => trim($carrier.' '.$number.' '.Arr::get((array) $shipment->tracking_urls, $key)))->values();
+            return collect($numbers)->map(fn ($number, $key) => trim($carrier.' '.$number.' '.(Arr::get((array) $shipment->tracking_urls, $key) ?: $shipment->shipper?->tracking_url)))->values();
         })->filter()->unique()->values();
     }
 
