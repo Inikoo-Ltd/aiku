@@ -142,6 +142,9 @@ class SendStaffMessage
     public function asController(StaffConversation $staffConversation, ActionRequest $request): StaffMessageResource
     {
         $message = $this->handle($staffConversation, $request->user(), $request->validated() + ['image' => $request->file('image'), 'voice' => $request->file('voice')]);
+        if ($staffConversation->context_type && $staffConversation->isActiveParticipant($request->user())) {
+            $staffConversation->participants()->updateExistingPivot($request->user()->id, ['is_watching' => true]);
+        }
         StoreVerbaQuestion::run($message, $request->user());
         $message->load(StaffMessageResource::RELATIONS);
 

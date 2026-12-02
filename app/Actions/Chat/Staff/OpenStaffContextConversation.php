@@ -35,7 +35,7 @@ class OpenStaffContextConversation
                 $conversation = StaffConversation::create([
                     'group_id'           => $user->group_id,
                     'type'               => 'group',
-                    'name'               => GetStaffAudience::label($audience).' · '.$context->reference,
+                    'name'               => $context->reference,
                     'dm_key'             => $key,
                     'context_type'       => class_basename($context),
                     'context_id'         => $context->id,
@@ -43,6 +43,7 @@ class OpenStaffContextConversation
                 ]);
             }
             $conversation->participants()->syncWithoutDetaching($userIds);
+            $conversation->watchFor([$user->id]);
 
             return $conversation;
         });

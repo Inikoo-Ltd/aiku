@@ -61,7 +61,7 @@ const open = () => {
             class="relative flex h-7 w-7 shrink-0 items-center justify-center rounded-md hover:bg-[var(--chat-line)]"
             @click="open">
             <LoadingIcon v-if="isOpening" class="text-xs text-[var(--chat-muted)]" />
-            <img v-else src="/art/invader.svg" alt="" :class="count ? '' : 'opacity-50 grayscale'" class="h-4 select-none" />
+            <img v-else src="/art/invader.svg" alt="" :class="count ? '' : 'opacity-80'" class="h-4 select-none" />
             <span v-if="count" class="absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full bg-[var(--chat-red)] ring-2 ring-[var(--chat-bg)]" aria-hidden="true" />
         </button>
     </template>

@@ -7074,7 +7074,8 @@ describe('pre-orders (HELP-3432)', function () {
             ->where('pre_order.lock.is_locked_for_me', true)
             ->where('pre_order.can_manage', true)
             ->where('pageHead.actions', fn ($actions) => !$hasPlainCancel(collect($actions)->toArray()))
-            ->where('pageHead.wrapped_actions', fn ($actions) => collect($actions)->contains('key', 'staff-chat')));
+            ->where('pageHead.wrapped_actions', fn ($actions) => !collect($actions)->contains('key', 'staff-chat'))
+            ->where('staff_chat.audiences.0.key', 'warehouse'));
 
         \App\Actions\Ordering\PreOrder\UnlockPreOrder::run($preOrder, $this->user);
 

@@ -383,11 +383,6 @@ class ShowOrder extends OrgAction
             'key'   => 'add-note'
         ];
 
-        $wrapped_actions[] = [
-            'type' => 'button',
-            'key'  => 'staff-chat'
-        ];
-
         $returnableDeliveryNote = $lockedInAurora ? null : $order->deliveryNotes()
             ->where('state', DeliveryNoteStateEnum::DISPATCHED)
             ->get()
@@ -540,7 +535,8 @@ class ShowOrder extends OrgAction
                 'staff_chat'  => [
                     'context_type' => 'Order',
                     'context_id'   => $order->id,
-                    'audiences'    => [['key' => 'warehouse', 'label' => __('Ask warehouse')], ['key' => 'crm', 'label' => __('Ask CRM')]],
+                    'audiences'    => \App\Actions\Chat\Staff\GetStaffAudience::offeredTo(request()->user(), [['key' => 'warehouse', 'label' => __('Ask warehouse')], ['key' => 'crm', 'label' => __('Ask CRM')]], $order),
+                    'chats'        => \App\Actions\Chat\Staff\GetStaffAudience::existingChats($order),
                 ],
                 'pageHead'    => [
                     'title'           => $order->reference,

@@ -3,11 +3,11 @@ import { computed, ref, watch } from "vue"
 import { useStaffCalls } from "@/Stores/staff-calls"
 import { useStaffMessaging } from "@/Stores/staff-messaging"
 
-const props = defineProps<{ mono?: boolean }>()
+const props = withDefaults(defineProps<{ mono?: boolean, unread?: boolean, waiting?: boolean, empty?: boolean }>(), { unread: undefined })
 
 const calls = useStaffCalls()
 const messaging = useStaffMessaging()
-const hasSomethingToRead = computed(() => messaging.totalUnread > 0 || messaging.slackDesks.some((desk) => desk.mentions > 0))
+const hasSomethingToRead = computed(() => props.unread ?? (messaging.totalUnread > 0 || messaging.slackDesks.some((desk) => desk.mentions > 0)))
 const palette = ["#7c5cff", "#ff5a7a", "#14c2a3", "#ffb020"]
 const ballRadius = [0, 0, 24, 22, 22]
 
@@ -45,6 +45,7 @@ const balls = computed(() => {
 })
 
 const isAlertBall = (index: number) => index === 1 && !peopleOnCall.value
+const isHollow = (index: number) => props.empty || (isAlertBall(index) && props.waiting && !hasSomethingToRead.value)
 const fill = (index: number) => {
     if (isAlertBall(index)) {
         return hasSomethingToRead.value ? palette[1] : (props.mono ? "currentColor" : "#9a9ab8")
@@ -61,7 +62,7 @@ const opacity = (index: number) => props.mono ? (isAlertBall(index) && hasSometh
             <circle cx="50" cy="50" r="13" :fill="fill(1)" class="desk-pulse" />
         </g>
         <g v-else :class="{ 'desk-spin': peopleOnCall }">
-            <circle v-for="(ball, index) in balls" :key="index" v-bind="ball" :fill="fill(index)" :fill-opacity="opacity(index)" class="desk-circle" :style="{ opacity: parting ? 0.6 : 1 }" />
+            <circle v-for="(ball, index) in balls" :key="index" v-bind="isHollow(index) ? { ...ball, r: ball.r - 3.5 } : ball" :fill="isHollow(index) ? 'none' : fill(index)" :stroke="isHollow(index) ? (props.empty ? 'currentColor' : fill(index)) : undefined" :stroke-width="isHollow(index) ? 6.5 : undefined" shape-rendering="geometricPrecision" :fill-opacity="isHollow(index) ? undefined : opacity(index)" class="desk-circle" :style="{ opacity: parting ? 0.6 : 1 }" />
         </g>
     </svg>
 </template>

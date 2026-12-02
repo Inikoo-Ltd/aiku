@@ -571,7 +571,25 @@ describe('staff messaging context shortcuts', function () {
 
         $resource = (new \App\Http\Resources\Chat\StaffConversationResource($first->load('participants')))->resolve();
         expect($resource['context_label'])->toBe($order->reference)
+            ->and($resource['name'])->toBe($order->reference)
+            ->and(\App\Actions\Chat\Staff\GetStaffAudience::existingChats($order))->toBe([['audience' => 'crm', 'ulid' => $first->ulid]])
             ->and($resource['context_url'])->toContain($order->slug);
+    });
+
+    test('V·Ops offers nobody a question to themselves: customer services only ask the warehouse, the warehouse only asks CRM, INI-635', function () {
+        $product   = Product::where('shop_id', $this->shop->id)->first() ?? createProduct($this->shop)[1];
+        $order     = createOrder($this->customer, $product);
+        $both      = [['key' => 'warehouse', 'label' => 'Ask warehouse'], ['key' => 'crm', 'label' => 'Ask CRM']];
+        $crmUser   = User::factory()->create(['group_id' => $this->user->group_id]);
+        $packer    = User::factory()->create(['group_id' => $this->user->group_id]);
+        $bystander = User::factory()->create(['group_id' => $this->user->group_id]);
+        setPermissionsTeamId($this->user->group_id);
+        $crmUser->assignRole(\App\Enums\SysAdmin\Authorisation\RolesEnum::getRoleName(\App\Enums\SysAdmin\Authorisation\RolesEnum::CUSTOMER_SERVICE_CLERK->value, $this->shop));
+        $this->organisation->update(['settings' => array_merge($this->organisation->settings ?? [], ['staff_chat' => ['warehouse_user_ids' => [$packer->id]]])]);
+
+        expect(array_column(\App\Actions\Chat\Staff\GetStaffAudience::offeredTo($crmUser, $both, $order), 'key'))->toBe(['warehouse'])
+            ->and(array_column(\App\Actions\Chat\Staff\GetStaffAudience::offeredTo($packer, $both, $order), 'key'))->toBe(['crm'])
+            ->and(array_column(\App\Actions\Chat\Staff\GetStaffAudience::offeredTo($bystander, $both, $order), 'key'))->toBe(['warehouse', 'crm']);
     });
 });
 

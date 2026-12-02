@@ -374,6 +374,7 @@ export const useStaffMessaging = defineStore("staff-messaging", {
             if (message) {
                 await this.send(conversation.ulid, message)
             }
+            return conversation
         },
 
         async openTaskThread(task: { reference: string; conversation_ulid: string | null }) {
@@ -535,9 +536,10 @@ export const useStaffMessaging = defineStore("staff-messaging", {
         closeQuietTabs() {
             if (!this.usesTabs) return
             const since = Date.now() - QUIET_TAB_MS
+            const myId = usePage().props?.auth?.user?.id
             const isQuiet = (w: WindowState) => {
                 const conversation = this.conversationByUlid(w.ulid)
-                return !!conversation && !w.pinned && w.minimised && this.unreadOf(conversation) === 0 && (Date.parse(conversation.last_message_at ?? "") || 0) < since
+                return !!conversation && !w.pinned && w.minimised && this.unreadOf(conversation) === 0 && conversation.last_message_user_id !== myId && (Date.parse(conversation.last_message_at ?? "") || 0) < since
             }
             const quiet = this.openWindows.filter(isQuiet)
             if (!quiet.length) return
@@ -978,7 +980,12 @@ export const useStaffMessaging = defineStore("staff-messaging", {
                 this.cacheChatSoon(ulid)
             }
 
+            const wasWaitingForReply = conversation.last_message_user_id === myId
             this.bumpConversation(ulid, message)
+
+            if (message.user_id !== myId && wasWaitingForReply && this.usesTabs && !this.openWindows.some((w) => w.ulid === ulid)) {
+                this.openWindows.push({ ulid, minimised: true })
+            }
 
             if (message.user_id !== myId && isOpen && document.hasFocus()) {
                 this.markRead(ulid)
