@@ -11,7 +11,6 @@ namespace App\Actions\Fulfilment\StoredItem;
 
 use App\Actions\Fulfilment\PalletReturn\SetStoredItemReturnAutoServices;
 use App\Actions\OrgAction;
-use App\Actions\Traits\Authorisations\Inventory\WithFulfilmentWarehouseEditAuthorisation;
 use App\Enums\Fulfilment\Pallet\PalletStatusEnum;
 use App\Enums\Fulfilment\StoredItem\StoredItemStateEnum;
 use App\Models\Fulfilment\PalletReturn;
@@ -24,8 +23,6 @@ use Lorisleiva\Actions\ActionRequest;
 
 class AttachStoredItemToReturn extends OrgAction
 {
-    use WithFulfilmentWarehouseEditAuthorisation;
-
     private PalletReturn $palletReturn;
 
     private PalletStoredItem $palletStoredItem;
@@ -80,6 +77,24 @@ class AttachStoredItemToReturn extends OrgAction
         }
         WorkNotifier::modified($palletReturn, 'lines');
         $palletReturn = SetStoredItemReturnAutoServices::run($palletReturn);
+    }
+
+    public function authorize(ActionRequest $request): bool
+    {
+        if ($this->asAction) {
+            return true;
+        }
+
+        $fulfilmentId = $this->palletReturn->fulfilment_id;
+        $warehouseId  = $this->palletReturn->warehouse_id;
+
+        return $request->user()->authTo([
+            "fulfilment-shop.$fulfilmentId.edit",
+            "supervisor-fulfilment-shop.$fulfilmentId",
+            "fulfilment.$warehouseId.edit",
+            "supervisor-incoming.$warehouseId",
+            "supervisor-fulfilment.$warehouseId",
+        ]);
     }
 
     public function rules(): array

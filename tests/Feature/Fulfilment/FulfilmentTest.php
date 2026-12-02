@@ -2936,6 +2936,30 @@ test('attach stored item second pallet return with 0 quantity', function (Pallet
     return $palletReturn;
 })->depends('create second pallet return');
 
+test('shop clerks set stored item quantities in a return, HELP-5081', function (PalletReturn $palletReturn) {
+    $fulfilment       = $palletReturn->fulfilment;
+    $palletStoredItem = $palletReturn->fulfilmentCustomer->storedItems()->first()->palletStoredItems()->first();
+    $user             = $this->adminGuest->getUser();
+
+    $originalRoles       = $user->roles->pluck('name')->toArray();
+    $originalPermissions = $user->getDirectPermissions()->pluck('name')->all();
+
+    try {
+        actingAsUserWithOnlyPermissions($user, ["fulfilment-shop.$fulfilment->id.view"]);
+        $this->post(route('grp.models.pallet-return.stored_item.store', [$palletReturn, $palletStoredItem]), ['quantity_ordered' => 0])->assertForbidden();
+
+        foreach (["fulfilment-shop.$fulfilment->id.edit", "fulfilment.$palletReturn->warehouse_id.edit"] as $permission) {
+            actingAsUserWithOnlyPermissions($user, [$permission]);
+            $this->post(route('grp.models.pallet-return.stored_item.store', [$palletReturn, $palletStoredItem]), ['quantity_ordered' => 0])->assertOk();
+        }
+    } finally {
+        setPermissionsTeamId($user->group_id);
+        $user->syncPermissions($originalPermissions);
+        actingAsUserWithRoles($user, $originalRoles);
+        \App\Actions\SysAdmin\User\SetUserAuthorisedModels::run($user);
+    }
+})->depends('create second pallet return');
+
 test('attach stored item second pallet return again', function (PalletReturn $palletReturn) {
     SendPalletReturnNotification::shouldRun()
         ->andReturn();
