@@ -404,7 +404,7 @@ const editableChipClass = "cursor-pointer hover:bg-gray-200 active:!bg-gray-300"
         </div>
 
         <div v-if="task.collaborators.length || canManagePeople">
-            <p :class="sectionLabelClass">{{ ctrans("Working on it too") }}</p>
+            <p :class="sectionLabelClass">{{ ctrans("Helpers") }}</p>
             <StaffTaskPeoplePicker
                 :modelValue="collaboratorIds"
                 :options="collaboratorPeople"

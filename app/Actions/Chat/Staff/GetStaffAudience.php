@@ -94,6 +94,59 @@ class GetStaffAudience
     }
 
     /**
+     * Whether this person answers the audience's questions about this record (INI-635): on its lists, active or not, or
+     * holding its roles. They are not offered to ask themselves.
+     */
+    public static function answersFor(User $user, string $audience, DeliveryNote|Order|PickingSession $context): bool
+    {
+        $self   = new self();
+        $scopes = $self->shopScopes($context);
+        if ($audience === 'warehouse' && ($organisation = Organisation::find($context->organisation_id))) {
+            $scopes[] = $organisation;
+        }
+        foreach ($scopes as $scope) {
+            $listed = [...Arr::get($scope->settings ?? [], "staff_chat.{$audience}_user_ids", []), ...Arr::get($scope->settings ?? [], "staff_chat.{$audience}_backup_user_ids", [])];
+            if (in_array($user->id, array_map('intval', $listed), true)) {
+                return true;
+            }
+        }
+
+        $roles = $audience === 'crm'
+            ? [RolesEnum::CUSTOMER_SERVICE_CLERK, RolesEnum::CUSTOMER_SERVICE_CALLER, RolesEnum::CUSTOMER_SERVICE_SUPERVISOR]
+            : [RolesEnum::DISPATCH_CLERK, RolesEnum::DISPATCH_SUPERVISOR, RolesEnum::STOCK_CONTROLLER];
+        $roleScopes = $audience === 'crm'
+            ? $self->shopScopes($context)
+            : array_filter([$context instanceof Order ? Warehouse::where('organisation_id', $context->organisation_id)->first() : Warehouse::find($context->warehouse_id)]);
+        $roleNames = collect($roleScopes)->flatMap(fn ($scope) => array_map(fn (RolesEnum $role) => RolesEnum::getRoleName($role->value, $scope), $roles))->all();
+
+        return $roleNames !== [] && $user->roles()->whereIn('name', $roleNames)->exists();
+    }
+
+    /**
+     * @param  list<array{key: string, label: string}>  $audiences
+     * @return list<array{key: string, label: string}>
+     */
+    public static function offeredTo(User $user, array $audiences, DeliveryNote|Order|PickingSession $context): array
+    {
+        return array_values(array_filter($audiences, fn (array $audience) => !self::answersFor($user, $audience['key'], $context)));
+    }
+
+    /**
+     * The V·Ops chats already started about this record, finished ones too (INI-635), so the button can say there was one.
+     * Audience keys and ulids only, never words.
+     *
+     * @return list<array{audience: string, ulid: string}>
+     */
+    public static function existingChats(DeliveryNote|Order|PickingSession $context): array
+    {
+        $prefix = 'ctx:'.class_basename($context).':'.$context->id.':';
+
+        return \App\Models\Chat\StaffConversation::where('dm_key', 'like', $prefix.'%')->orderBy('id')->get(['ulid', 'dm_key'])
+            ->map(fn ($conversation) => ['audience' => substr($conversation->dm_key, strlen($prefix)), 'ulid' => $conversation->ulid])
+            ->values()->all();
+    }
+
+    /**
      * @return array<int, Shop>
      */
     private function shopScopes(DeliveryNote|Order|PickingSession $context): array

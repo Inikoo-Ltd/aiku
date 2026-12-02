@@ -92,7 +92,7 @@ const call = async (kind: StaffCallKind) => {
     if (!card.value || isWorking.value) return
     isWorking.value = true
     try {
-        const conversation = await store.openWithUser(card.value.id, { openWindow: false, forCall: true })
+        const conversation = await store.openWithUser(card.value.id, { openWindow: false })
         closeStaffProfile()
         if (conversation) calls.start(conversation.ulid, kind)
     } finally {

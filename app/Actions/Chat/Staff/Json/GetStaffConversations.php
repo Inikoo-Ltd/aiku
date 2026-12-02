@@ -8,6 +8,7 @@
 
 namespace App\Actions\Chat\Staff\Json;
 
+use App\Actions\Chat\Staff\StaffChatTabs;
 use App\Http\Resources\Chat\StaffConversationResource;
 use App\Models\Chat\StaffConversation;
 use App\Models\Chat\StaffCall;
@@ -92,6 +93,6 @@ class GetStaffConversations
         $resources->collection->each(fn (StaffConversationResource $resource) => $resource->avatarsApart = true);
         $people = new Collection($conversations->pluck('participants')->flatten(1)->unique('id')->values()->all());
 
-        return $resources->additional(['avatars' => (object) GetStaffCoworkers::make()->avatarsByUser($people)]);
+        return $resources->additional(['avatars' => (object) GetStaffCoworkers::make()->avatarsByUser($people), 'tabs' => StaffChatTabs::of($request->user())]);
     }
 }

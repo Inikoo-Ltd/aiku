@@ -658,6 +658,9 @@ test('people can hide right panel badges from the narrow bar', function () {
 
     \Pest\Laravel\patch(route('grp.models.profile.update'), ['rail_hidden_badges' => ['not_a_badge']])->assertSessionHasErrors('rail_hidden_badges.0');
 
+    $this->user->update(['settings' => [...$this->user->settings, 'rail_hidden_badges' => ['messaging', 'chat_bubbles', 'tasks']]]);
+    expect(\App\Actions\SysAdmin\User\UI\GetLoggedUser::run($this->user->fresh())['settings']['rail_hidden_badges'])->toBe(['tasks']);
+
     \Pest\Laravel\patch(route('grp.models.profile.update'), ['rail_hidden_badges' => []])->assertSessionHasNoErrors();
     expect($this->user->fresh()->settings['rail_hidden_badges'] ?? [])->toBe([]);
 
@@ -665,11 +668,12 @@ test('people can hide right panel badges from the narrow bar', function () {
 
     $parts = collect(\App\Actions\UI\Profile\EditProfileSettings::make()->railPartsField($this->user->fresh())['rail_parts']['value']);
     expect($parts->firstWhere('key', 'tasks_review')['value'])->toBeFalse()
-        ->and($parts->firstWhere('key', 'chat_bubbles')['value'])->toBeTrue();
+        ->and($parts->firstWhere('key', 'notifications')['value'])->toBeTrue()
+        ->and($parts->pluck('key'))->not->toContain('messaging')->not->toContain('chat_bubbles');
 
-    $submitted = $parts->map(fn (array $part) => ['key' => $part['key'], 'value' => !in_array($part['key'], ['chat_bubbles', 'online'], true)])->all();
+    $submitted = $parts->map(fn (array $part) => ['key' => $part['key'], 'value' => !in_array($part['key'], ['notifications', 'online'], true)])->all();
     \Pest\Laravel\patch(route('grp.models.profile.update'), ['rail_parts' => $submitted])->assertSessionHasNoErrors();
-    expect($this->user->fresh()->settings['rail_hidden_badges'])->toBe(['online', 'chat_bubbles']);
+    expect($this->user->fresh()->settings['rail_hidden_badges'])->toBe(['online', 'notifications']);
 
     \Pest\Laravel\patch(route('grp.models.profile.update'), ['rail_parts' => [['key' => 'not_a_part', 'value' => false]]])->assertSessionHasErrors('rail_parts.0.key');
 });

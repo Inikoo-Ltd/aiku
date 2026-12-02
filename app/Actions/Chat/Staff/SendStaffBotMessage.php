@@ -21,7 +21,7 @@ class SendStaffBotMessage
 {
     use AsAction;
 
-    public function handle(User $recipient, string $title, string $body, string $url = ''): ?StaffMessage
+    public function handle(User $recipient, string $title, string $body, string $url = '', bool $isImportant = false): ?StaffMessage
     {
         if ($recipient->is_bot || !$recipient->status || $recipient->username === GetAikuAssistant::USERNAME) {
             return null;
@@ -29,10 +29,16 @@ class SendStaffBotMessage
 
         $bot = GetAikuAssistant::run($recipient->group_id);
 
-        return SendStaffMessage::run(
+        $message = SendStaffMessage::run(
             StoreStaffConversation::run($bot, ['user_ids' => [$recipient->id]]),
             $bot,
-            ['body' => preg_replace('/<(?=\S)/', '< ', implode("\n", array_filter([$title, $body, $url])))]
+            ['body' => preg_replace('/<(?=\S)/', '< ', implode("\n", array_filter([$title, $body, $url]))), 'is_important' => $isImportant]
         );
+
+        if ($isImportant) {
+            EmailUnreadAikuMessage::dispatch($message->id, $recipient->id)->delay(now()->addHours(EmailUnreadAikuMessage::AFTER_HOURS));
+        }
+
+        return $message;
     }
 }

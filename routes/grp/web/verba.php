@@ -12,6 +12,8 @@ Route::name('staff.')->middleware('throttle:240,1')->group(function () {
     Route::get('/feed', \App\Actions\Chat\Staff\UI\ShowStaffMessaging::class)->name('feed');
     Route::get('/reports', \App\Actions\Chat\Staff\UI\ShowStaffChatReports::class)->name('reports');
     Route::get('/c/{staffConversation}', [\App\Actions\Chat\Staff\UI\ShowStaffMessaging::class, 'inConversation'])->name('show');
+    Route::get('/ops', \App\Actions\Chat\Staff\UI\ShowStaffMessaging::class)->name('ops.index');
+    Route::get('/ops/c/{staffConversation}', [\App\Actions\Chat\Staff\UI\ShowStaffMessaging::class, 'inConversation'])->name('ops.show');
     Route::get('/groups', \App\Actions\Chat\Staff\UI\ShowStaffMessaging::class)->name('groups.index');
     Route::get('/groups/c/{staffConversation}', [\App\Actions\Chat\Staff\UI\ShowStaffMessaging::class, 'inConversation'])->name('groups.show');
     Route::get('/groups/slack/{slackChannel}', [\App\Actions\Chat\Staff\UI\ShowStaffSlackChannels::class, 'inPrivateSlackChannel'])->name('groups.slack.show');
@@ -24,10 +26,16 @@ Route::name('staff.')->middleware('throttle:240,1')->group(function () {
     Route::get('/cache-key', \App\Actions\Chat\Staff\Json\GetStaffChatCacheKey::class)->name('cache_key');
     Route::post('/conversations', \App\Actions\Chat\Staff\StoreStaffConversation::class)->name('conversations.store');
     Route::get('/conversations/{staffConversation}/messages', \App\Actions\Chat\Staff\Json\GetStaffMessages::class)->name('conversations.messages.index');
+    Route::get('/conversations/{staffConversation}/slack-messages', \App\Actions\Chat\Staff\Json\GetStaffConversationSlackMessages::class)->name('conversations.slack-messages.index');
+    Route::post('/conversations/{staffConversation}/slack-direct', \App\Actions\Chat\Staff\OpenStaffConversationSlackDirect::class)->middleware('throttle:20,1,staff-slack-direct')->name('conversations.slack-direct.store');
     Route::get('/conversations/{staffConversation}/search', \App\Actions\Chat\Staff\Json\SearchStaffConversationMessages::class)->middleware('throttle:120,1,verba-conversation-search')->name('conversations.search');
     Route::get('/conversations/{staffConversation}/files-links', \App\Actions\Chat\Staff\Json\GetStaffConversationFilesAndLinks::class)->name('conversations.files-links');
     Route::get('/conversations/{staffConversation}/stats', \App\Actions\Chat\Staff\Json\GetChatStats::class)->middleware('throttle:30,1,verba-stats')->name('conversations.stats');
     Route::post('/conversations/{staffConversation}/messages', \App\Actions\Chat\Staff\SendStaffMessage::class)->name('conversations.messages.store');
+    Route::get('/tabs', [\App\Actions\Chat\Staff\StaffChatTabs::class, 'show'])->name('tabs.show');
+    Route::post('/tabs', \App\Actions\Chat\Staff\StaffChatTabs::class)->name('tabs.update');
+    Route::get('/slack-direct-unread', \App\Actions\Chat\Staff\Json\GetSlackDirectUnread::class)->name('slack.direct-unread');
+    Route::get('/slack-desk-unread', \App\Actions\Chat\Staff\Json\GetSlackDeskUnread::class)->name('slack.desk-unread');
     Route::get('/open-channels', \App\Actions\Chat\Staff\Json\GetStaffOpenChannels::class)->name('open_channels.index');
     Route::post('/conversations/{staffConversation}/join', \App\Actions\Chat\Staff\JoinStaffOpenChannel::class)->name('conversations.join');
     Route::post('/conversations/{staffConversation}/archive', \App\Actions\Chat\Staff\ArchiveStaffConversation::class)->name('conversations.archive');
@@ -94,12 +102,12 @@ Route::name('staff.')->middleware('throttle:240,1')->group(function () {
     Route::get('/slack', \App\Actions\Chat\Staff\UI\ShowStaffSlackChannels::class)->name('slack.index');
     Route::get('/slack/{slackChannel}', [\App\Actions\Chat\Staff\UI\ShowStaffSlackChannels::class, 'inSlackChannel'])->name('slack.show');
     Route::get('/slack/{slackChannel}/thread', \App\Actions\Chat\Staff\Json\GetSlackThread::class)->name('slack.thread');
+    Route::get('/slack/{slackChannel}/live-message', \App\Actions\Chat\Staff\Json\GetSlackLiveMessage::class)->name('slack.live-message');
     Route::get('/slack/{slackChannel}/versions', \App\Actions\Chat\Staff\Json\GetSlackMessageVersions::class)->name('slack.versions');
     Route::get('/slack/{slackChannel}/pins', \App\Actions\Chat\Staff\Json\GetSlackChannelPins::class)->name('slack.pins');
     Route::get('/slack/{slackChannel}/files-links', \App\Actions\Chat\Staff\Json\GetSlackChannelFilesAndLinks::class)->name('slack.files-links');
     Route::get('/slack/{slackChannel}/stats', [\App\Actions\Chat\Staff\Json\GetChatStats::class, 'inSlackChannel'])->middleware('throttle:30,1,verba-stats')->name('slack.stats');
     Route::post('/slack/{slackChannel}/read', \App\Actions\Chat\Staff\Slack\MarkSlackChannelRead::class)->name('slack.read');
-    Route::get('/slack/{slackChannel}/live-message', \App\Actions\Chat\Staff\Json\GetSlackLiveMessage::class)->name('slack.live-message');
     Route::post('/slack-read-all', [\App\Actions\Chat\Staff\Slack\MarkSlackChannelRead::class, 'inAllChannels'])->name('slack.read-all');
     Route::middleware('throttle:10,1,slack-connect')->group(function () {
         Route::get('/slack-connect', \App\Actions\Chat\Staff\Slack\Write\StartSlackConnection::class)->name('slack.connect.start');

@@ -2208,7 +2208,10 @@ test('dropshipping command centre reads orders and sales from the shop daily tim
 });
 
 test('dropshipping command centre page and menu item only for users who can see a dropshipping shop', function () {
-    expect(\App\Actions\UI\Grp\Layout\GetGroupNavigation::run($this->user))->toHaveKey('dropshipping');
+    $navigation = \App\Actions\UI\Grp\Layout\GetGroupNavigation::run($this->user);
+    $keys       = array_keys($navigation);
+    expect($navigation)->toHaveKey('dropshipping')
+        ->and(array_search('chat', $keys, true))->toBe(array_search('dropshipping', $keys, true) - 1);
 
     $this->get(route('grp.dropshipping.dashboard'))
         ->assertOk()

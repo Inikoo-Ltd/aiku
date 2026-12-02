@@ -252,7 +252,7 @@ const labelClass = "block text-sm font-semibold text-gray-700 mb-1"
                         <div class="space-y-4">
                             <div>
                                 <div class="mb-1 flex items-center justify-between">
-                                    <label for="staff-task-assignee" class="text-sm font-semibold text-gray-700">{{ ctrans('Ask a person') }}</label>
+                                    <label for="staff-task-assignee" class="text-sm font-semibold text-gray-700">{{ ctrans('Assign to') }}</label>
                                     <Button v-if="me" type="button" link size="small" class="!p-0 !text-xs" :label="ctrans('For me')" @click="pickMe" />
                                 </div>
                                 <Select
@@ -298,7 +298,7 @@ const labelClass = "block text-sm font-semibold text-gray-700 mb-1"
                     </div>
 
                     <div>
-                        <span :class="labelClass">{{ ctrans('Working on it too') }}</span>
+                        <span :class="labelClass">{{ ctrans('Helpers') }}</span>
                         <StaffTaskPeoplePicker
                             v-model="form.collaborator_ids"
                             :options="people"

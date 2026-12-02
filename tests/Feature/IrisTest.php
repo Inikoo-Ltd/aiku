@@ -136,6 +136,20 @@ test('iris footer json includes app version', function () {
         ->assertJsonPath('version', 'v2.369.0');
 });
 
+test('iris footer copyright shows the current year and the shop company name, whatever was typed', function () {
+    DetectWebsiteFromDomain::mock()->shouldReceive('parseDomain')->andReturn($this->website->domain);
+
+    $this->website->shop->update(['company_name' => 'Ancient Wisdom Marketing Limited']);
+    $this->website->update(['published_layout' => array_merge($this->website->published_layout ?? [], [
+        'footer' => ['status' => 'active', 'code' => 'footer1', 'data' => ['fieldValue' => ['copyright' => '<p>Copyright © 2017 Company</p>']]],
+    ])]);
+    Cache::flush();
+
+    $this->getJson('http://'.$this->website->domain.'/json/footer')
+        ->assertOk()
+        ->assertJsonPath('footer.data.fieldValue.copyright', '© '.now()->year.' Ancient Wisdom Marketing Limited');
+});
+
 test('iris shares the out of stock notification outbox only when a page renders, never on json calls', function () {
     DetectWebsiteFromDomain::mock()->shouldReceive('parseDomain')->andReturn($this->website->domain);
 
