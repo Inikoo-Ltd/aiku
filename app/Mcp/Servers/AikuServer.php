@@ -67,6 +67,8 @@ use App\Mcp\Tools\MasterPreOrderTool;
 use App\Mcp\Tools\ProductFamilyTool;
 use App\Mcp\Tools\WebsiteRedirectsPreviewTool;
 use App\Mcp\Tools\WebsiteRedirectsTool;
+use App\Mcp\Tools\WebpageContentTool;
+use App\Mcp\Tools\WebpageContentWriteTool;
 use App\Mcp\Tools\InfoWebsiteCreateTool;
 use App\Mcp\Tools\InfoWebsitesTool;
 use App\Mcp\Tools\InfoWebsitePreviewTool;
@@ -174,6 +176,8 @@ class AikuServer extends Server
         FamilyRelatedProductsTool::class,
         WebsiteRedirectsPreviewTool::class,
         WebsiteRedirectsTool::class,
+        WebpageContentTool::class,
+        WebpageContentWriteTool::class,
         InfoWebsitesTool::class,
         InfoWebsiteCreateTool::class,
         InfoWebsitePreviewTool::class,

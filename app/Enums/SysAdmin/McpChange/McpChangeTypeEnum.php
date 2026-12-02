@@ -39,6 +39,7 @@ enum McpChangeTypeEnum: string
     case CUSTOMS_INVOICE = 'customs_invoice';
     case MASTER_PRE_ORDER = 'master_pre_order';
     case PRODUCT_FAMILY = 'product_family';
+    case WEBPAGE_CONTENT = 'webpage_content';
 
     public static function labels(): array
     {
@@ -68,6 +69,7 @@ enum McpChangeTypeEnum: string
             'customs_invoice'       => __('Customs invoices for a truck to a partner'),
             'master_pre_order'      => __('Master products on pre-order'),
             'product_family'        => __('Product moved to another family or made golden'),
+            'webpage_content'       => __('Webpage texts (draft)'),
         ];
     }
 
@@ -89,6 +91,7 @@ enum McpChangeTypeEnum: string
             McpChangeTypeEnum::STOCK_LOCATIONS => 'can_use_mcp_locations',
             McpChangeTypeEnum::INFO_WEBSITE_CONTENT => 'can_use_mcp_info_websites',
             McpChangeTypeEnum::STAFF_CHAT_LISTS => 'can_use_mcp_settings',
+            McpChangeTypeEnum::WEBPAGE_CONTENT => 'can_use_mcp_webpages',
         };
     }
 

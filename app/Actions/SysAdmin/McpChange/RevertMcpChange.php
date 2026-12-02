@@ -8,6 +8,7 @@
 
 namespace App\Actions\SysAdmin\McpChange;
 
+use App\Models\Web\Webpage;
 use App\Actions\Inventory\LocationOrgStock\DeleteLocationOrgStock;
 use App\Actions\Production\Artisan\AttachArtisan;
 use App\Actions\Production\WorkArea\DeleteWorkArea;
@@ -76,6 +77,8 @@ use App\Models\SysAdmin\Organisation;
 use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Arr;
+use App\Models\Dropshipping\ModelHasWebBlocks;
+use App\Actions\Web\ModelHasWebBlocks\UpdateModelHasWebBlocks;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Lorisleiva\Actions\ActionRequest;
@@ -145,6 +148,7 @@ class RevertMcpChange
                 McpChangeTypeEnum::PRODUCT_PACKAGING => $this->revertProductPackaging($mcpChange->before),
                 McpChangeTypeEnum::INFO_WEBSITE_CONTENT => RevertStaticWebsiteChange::run($mcpChange),
                 McpChangeTypeEnum::STAFF_CHAT_LISTS => $this->revertStaffChatLists($mcpChange->before),
+                McpChangeTypeEnum::WEBPAGE_CONTENT => $this->revertWebpageContent($target, $mcpChange->before),
             };
 
             $mcpChange->update([
@@ -318,6 +322,20 @@ class RevertMcpChange
                     ->map(fn (array $price) => ['value' => (float) $price['value'], 'independent' => $price['independent']])
                     ->all(),
             ]);
+        }
+    }
+
+    /**
+     * Puts the block texts back in the workshop draft only: whoever publishes the page decides when customers see it.
+     */
+    private function revertWebpageContent(array $target, array $before): void
+    {
+        if (Webpage::find($target['webpage_id'])?->publish_scheduled_at) {
+            throw ValidationException::withMessages(['message' => __('This page is scheduled to be published, so putting the texts back would go live unreviewed. Cancel the schedule first.')]);
+        }
+
+        foreach ($before['layouts'] as $blockId => $layout) {
+            UpdateModelHasWebBlocks::make()->action(ModelHasWebBlocks::findOrFail($blockId), ['layout' => $layout]);
         }
     }
 

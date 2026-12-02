@@ -15,6 +15,7 @@ use App\Mcp\Tools\CustomerServiceClaimTool;
 use App\Mcp\Tools\CustomerServiceOrderTool;
 use App\Mcp\Tools\InfoWebsiteImageTool;
 use App\Mcp\Tools\InfoWebsiteWriteTool;
+use App\Mcp\Tools\WebpageContentWriteTool;
 use App\Mcp\Tools\TicketUploadLinkTool;
 use App\Mcp\Tools\VerbaQuestionsTool;
 use Laravel\Mcp\Server\Attributes\Instructions;
@@ -40,6 +41,7 @@ class VerbaRoutineServer extends AikuServer
     public const array LEFT_OUT = [
         TicketUploadLinkTool::class,
         InfoWebsiteWriteTool::class,
+        WebpageContentWriteTool::class,
         InfoWebsiteImageTool::class,
         AiChangesTool::class,
         CompetitorMatchReviewTool::class,

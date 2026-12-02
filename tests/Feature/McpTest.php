@@ -2192,6 +2192,171 @@ describe('website redirects tools', function () {
     });
 });
 
+describe('webpage content tools', function () {
+    beforeEach(function () {
+        $this->website = createWebsite($this->shop);
+        $this->page    = App\Actions\Web\Webpage\StoreWebpage::make()->action($this->website->storefront, App\Models\Web\Webpage::factory()->definition());
+
+        $textType   = $this->group->webBlockTypes()->where('code', 'text')->first();
+        $this->block = App\Actions\Web\ModelHasWebBlocks\StoreModelHasWebBlock::make()->action($this->page, [
+            'web_block_type_id' => $textType->id,
+            'layout'            => ['data' => ['fieldValue' => [
+                'value'     => '<p>Free delivery over £100</p>',
+                'container' => ['properties' => ['background' => ['color' => '#fff']]],
+            ]]],
+        ]);
+        App\Actions\Web\Webpage\PublishWebpage::make()->action($this->page->refresh(), []);
+        $this->page->refresh();
+
+        $this->edit = fn (string $value) => [
+            'website' => $this->website->slug,
+            'page'    => $this->page->url,
+            'edits'   => [['block_id' => $this->block->id, 'path' => 'data.fieldValue.value', 'value' => $value]],
+        ];
+
+        $this->user->update(['can_use_mcp_webpages' => true]);
+    });
+
+    test('a user not enrolled is refused and told not to retry', function () {
+        $this->user->update(['can_use_mcp_webpages' => false]);
+
+        AikuServer::actingAs($this->user)->tool(App\Mcp\Tools\WebpageContentTool::class, ['website' => $this->website->slug, 'page' => $this->page->url])
+            ->assertHasErrors(['Editing webpages is not enabled for this user']);
+    });
+
+    test('a user who cannot edit the website of that shop is refused', function () {
+        $staff = StoreGuest::make()->action($this->group, array_merge(Guest::factory()->definition(), ['positions' => []]))->getUser();
+        $staff->update(['can_use_mcp' => true, 'can_use_mcp_webpages' => true]);
+
+        AikuServer::actingAs($staff)->tool(App\Mcp\Tools\WebpageContentWriteTool::class, [...($this->edit)('<p>Hacked</p>'), 'request_text' => 'change it'])
+            ->assertHasErrors(['You cannot edit any website']);
+
+        expect($this->block->refresh()->webBlock->layout->data->fieldValue->value)->toBe('<p>Free delivery over £100</p>');
+    });
+
+    test('lists the texts without styling, and the preview saves nothing', function () {
+        AikuServer::actingAs($this->user)->tool(App\Mcp\Tools\WebpageContentTool::class, ['website' => $this->website->slug, 'page' => $this->page->url])
+            ->assertOk()
+            ->assertSee('data.fieldValue.value')
+            ->assertDontSee('#fff');
+
+        AikuServer::actingAs($this->user)->tool(App\Mcp\Tools\WebpageContentTool::class, ($this->edit)('<p>Free delivery over £150</p>'))
+            ->assertOk()
+            ->assertSee('"status":"change"')
+            ->assertSee('"saved":false');
+
+        expect($this->block->refresh()->webBlock->layout->data->fieldValue->value)->toBe('<p>Free delivery over £100</p>')
+            ->and($this->page->refresh()->is_dirty)->toBeFalse();
+    });
+
+    test('scripts, event handlers and unknown paths change nothing', function (string $path, string $value, string $error) {
+        AikuServer::actingAs($this->user)->tool(App\Mcp\Tools\WebpageContentWriteTool::class, [
+            'website'      => $this->website->slug,
+            'page'         => $this->page->url,
+            'edits'        => [['block_id' => $this->block->id, 'path' => $path, 'value' => $value]],
+            'request_text' => 'change it',
+        ])->assertHasErrors([$error]);
+
+        expect($this->block->refresh()->webBlock->layout->data->fieldValue->value)->toBe('<p>Free delivery over £100</p>');
+    })->with([
+        ['data.fieldValue.value', '<p>Hi<script>alert(1)</script></p>', 'scripts'],
+        ['data.fieldValue.value', '<img src=x onerror="alert(1)">', 'scripts'],
+        ['data.fieldValue.value', '<a href="javascript:alert(1)">x</a>', 'scripts'],
+        ['data.fieldValue.value', '<svg/onload=alert(1)>', 'scripts'],
+        ['data.fieldValue.value', '<a href="jav&#x61;script:alert(1)">x</a>', 'scripts'],
+        ['data.fieldValue.value', '<a href="&#106avascript:alert(1)">x</a>', 'scripts'],
+        ['data.fieldValue.value', '<p style="position: fixed; inset: 0">Pay here</p>', 'scripts'],
+        ['data.fieldValue.value', '<p><img src="https://evil.example/pixel.gif"></p>', 'scripts'],
+        ['data.fieldValue.container.properties.background.color', 'red', 'is not a text of this block'],
+    ]);
+
+    test('links, image sources and blocks the system fills are not offered as texts', function () {
+        $this->block->webBlock->update(['layout' => ['data' => ['fieldValue' => [
+            'text'   => '<p>Our story</p>',
+            'button' => ['text' => 'Shop now', 'link' => ['href' => 'https://example.com/a']],
+            'image'  => ['alt' => 'Incense', 'source' => ['original' => 'https://media.aiku.io/a.jpg']],
+        ]]]]);
+
+        AikuServer::actingAs($this->user)->tool(App\Mcp\Tools\WebpageContentTool::class, ['website' => $this->website->slug, 'page' => $this->page->url])
+            ->assertOk()
+            ->assertSee(['data.fieldValue.text', 'data.fieldValue.button.text', 'data.fieldValue.image.alt'])
+            ->assertDontSee(['button.link.href', 'image.source.original']);
+
+        $this->block->webBlock->update(['web_block_type_id' => $this->group->webBlockTypes()->where('code', 'family-1')->first()->id]);
+
+        AikuServer::actingAs($this->user)->tool(App\Mcp\Tools\WebpageContentWriteTool::class, [
+            'website'      => $this->website->slug,
+            'page'         => $this->page->url,
+            'edits'        => [['block_id' => $this->block->id, 'path' => 'data.fieldValue.text', 'value' => '<p>Changed</p>']],
+            'request_text' => 'change it',
+        ])->assertHasErrors(['filled by the system']);
+    });
+
+    test('family pages are refused', function (array $change, string $error) {
+        $this->page->update($change);
+
+        AikuServer::actingAs($this->user)->tool(App\Mcp\Tools\WebpageContentWriteTool::class, [...($this->edit)('<p>Free delivery over £150</p>'), 'request_text' => 'change it'])
+            ->assertHasErrors([$error]);
+
+        expect($this->block->refresh()->webBlock->layout->data->fieldValue->value)->toBe('<p>Free delivery over £100</p>');
+    })->with([
+        [['sub_type' => App\Enums\Web\Webpage\WebpageSubTypeEnum::FAMILY], 'Family and department pages'],
+    ]);
+
+    test('only someone who can edit that shop\'s website can undo the change', function () {
+        AikuServer::actingAs($this->user)->tool(App\Mcp\Tools\WebpageContentWriteTool::class, [...($this->edit)('<p>Free delivery over £150</p>'), 'request_text' => 'yes'])->assertOk();
+        $mcpChange = App\Models\SysAdmin\McpChange::latest('id')->first();
+
+        $staff = StoreGuest::make()->action($this->group, array_merge(Guest::factory()->definition(), ['positions' => []]))->getUser();
+        $staff->update(['can_use_mcp' => true, 'can_use_mcp_webpages' => true]);
+
+        expect($mcpChange->canBeRevertedBy($staff))->toBeFalse()
+            ->and($mcpChange->canBeRevertedBy($this->user))->toBeTrue();
+    });
+
+    test('a page scheduled to be published is refused', function () {
+        $this->page->update(['publish_scheduled_at' => now()->addDay()]);
+
+        AikuServer::actingAs($this->user)->tool(App\Mcp\Tools\WebpageContentWriteTool::class, [...($this->edit)('<p>Free delivery over £150</p>'), 'request_text' => 'change it'])
+            ->assertHasErrors(['scheduled to be published']);
+    });
+
+    test('saves a draft only, the live page keeps its text, and the log reverts the draft', function () {
+        AikuServer::actingAs($this->user)->tool(App\Mcp\Tools\WebpageContentWriteTool::class, [...($this->edit)('<p>Free delivery over £150</p>'), 'request_text' => 'yes, change it'])
+            ->assertOk()
+            ->assertSee('"changed":1')
+            ->assertSee('"published":false');
+
+        $this->page->refresh();
+        expect(App\Models\Tasks\StaffTask::where('data->kind', App\Actions\Web\Webpage\AskWebEditorsToReviewWebpage::TASK_KIND)->where('data->shop_id', $this->shop->id)->exists())->toBeTrue();
+        expect($this->block->refresh()->webBlock->layout->data->fieldValue->value)->toBe('<p>Free delivery over £150</p>')
+            ->and($this->page->is_dirty)->toBeTrue()
+            ->and(json_encode($this->page->published_layout, JSON_UNESCAPED_UNICODE))->toContain('over £100')
+            ->and($this->page->unpublishedSnapshot->publisher_id)->toBe($this->user->id);
+
+        AikuServer::actingAs($this->user)->tool(App\Mcp\Tools\WebpageContentWriteTool::class, [...($this->edit)('<p>Free delivery over £120</p>'), 'request_text' => 'make it 120'])
+            ->assertOk();
+
+        $mcpChange = App\Models\SysAdmin\McpChange::latest('id')->first();
+        expect($mcpChange->type)->toBe(App\Enums\SysAdmin\McpChange\McpChangeTypeEnum::WEBPAGE_CONTENT)
+            ->and($mcpChange->data['after_text'])->toContain('Free delivery over £120');
+
+        App\Actions\SysAdmin\McpChange\RevertMcpChange::run($mcpChange, $this->user);
+
+        expect($this->block->refresh()->webBlock->layout->data->fieldValue->value)->toBe('<p>Free delivery over £150</p>');
+    });
+
+    test('a page with unpublished changes by someone else is refused', function () {
+        $this->page->update(['is_dirty' => true]);
+        $this->page->unpublishedSnapshot->update(['publisher_id' => null]);
+
+        AikuServer::actingAs($this->user)->tool(App\Mcp\Tools\WebpageContentWriteTool::class, [...($this->edit)('<p>Free delivery over £150</p>'), 'request_text' => 'change it'])
+            ->assertHasErrors(['changes waiting to be published']);
+
+        expect($this->block->refresh()->webBlock->layout->data->fieldValue->value)->toBe('<p>Free delivery over £100</p>');
+    });
+});
+
 describe('family pricing review tool', function () {
     beforeEach(function () {
         $this->reviewMasterShop = StoreMasterShop::make()->action($this->group, [
