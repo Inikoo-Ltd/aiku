@@ -12,8 +12,10 @@ namespace App\Actions\Retina\Fulfilment\StoredItem;
 use App\Actions\Fulfilment\StoredItem\AttachStoredItemToReturn;
 use App\Actions\RetinaAction;
 use App\Actions\Traits\WithRetinaCustomerOwnedRouteModels;
+use App\Enums\Fulfilment\PalletReturn\PalletReturnStateEnum;
 use App\Models\Fulfilment\PalletReturn;
 use App\Models\Fulfilment\PalletStoredItem;
+use Illuminate\Validation\Validator;
 use Lorisleiva\Actions\ActionRequest;
 
 class AttachRetinaStoredItemToReturn extends RetinaAction
@@ -41,6 +43,13 @@ class AttachRetinaStoredItemToReturn extends RetinaAction
         return [
             'quantity_ordered.max' => __('Only :max available on this pallet, the rest is already reserved by other open returns.'),
         ];
+    }
+
+    public function afterValidator(Validator $validator): void
+    {
+        if ($this->palletReturn->state !== PalletReturnStateEnum::IN_PROCESS) {
+            $validator->errors()->add('quantity_ordered', __('This order was already submitted and can no longer be changed here.'));
+        }
     }
 
     public function asController(PalletReturn $palletReturn, PalletStoredItem $palletStoredItem, ActionRequest $request)

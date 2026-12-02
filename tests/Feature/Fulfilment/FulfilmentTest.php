@@ -149,6 +149,8 @@ use App\Enums\Fulfilment\Pallet\PalletStatusEnum;
 use App\Enums\Fulfilment\Pallet\PalletTypeEnum;
 use App\Enums\Fulfilment\PalletDelivery\PalletDeliveryStateEnum;
 use App\Enums\Fulfilment\PalletReturn\PalletReturnItemStateEnum;
+use App\Actions\Retina\Fulfilment\StoredItem\AttachRetinaStoredItemToReturn;
+use App\Actions\Retina\Fulfilment\PalletReturn\StoreRetinaStoredItemsToReturn;
 use App\Actions\Retina\Fulfilment\StoredItem\SetRetinaStoredItemQuantityInReturn;
 use App\Enums\Fulfilment\PalletReturn\PalletReturnStateEnum;
 use App\Enums\Fulfilment\PalletReturn\PalletReturnTypeEnum;
@@ -3287,7 +3289,7 @@ test('stored item reserved by an open return cannot be over-allocated to another
     return $palletReturn;
 })->depends('create second pallet return');
 
-test('portal customer sets one quantity per SKO and only stored pallets are picked', function (PalletReturn $palletReturn) {
+test('portal customer sets one quantity per SKO, only stored pallets are picked, and only staff change a submitted order', function (PalletReturn $palletReturn) {
     SendPalletReturnNotification::shouldRun()->andReturn();
 
     $storedItem = PalletReturnItem::where('pallet_return_id', $palletReturn->id)
@@ -3317,7 +3319,14 @@ test('portal customer sets one quantity per SKO and only stored pallets are pick
     expect(PalletReturnItem::where('pallet_return_id', $otherPalletReturn->id)->sum('quantity_ordered'))->toEqual(0);
 
     $otherPalletReturn->update(['state' => PalletReturnStateEnum::SUBMITTED]);
-    expect(fn () => SetRetinaStoredItemQuantityInReturn::make()->action($otherPalletReturn->refresh(), $storedItem, ['quantity_ordered' => 1]))->toThrow(ValidationException::class);
+    $otherPalletReturn->refresh();
+    $storedPalletStoredItem = $storedItem->palletStoredItems()->where('pallet_id', $storedPallet->id)->sole();
+    expect(fn () => SetRetinaStoredItemQuantityInReturn::make()->action($otherPalletReturn, $storedItem, ['quantity_ordered' => 1]))->toThrow(ValidationException::class)
+        ->and(fn () => AttachRetinaStoredItemToReturn::make()->action($otherPalletReturn, $storedPalletStoredItem, ['quantity_ordered' => 1]))->toThrow(ValidationException::class)
+        ->and(fn () => StoreRetinaStoredItemsToReturn::make()->action($otherPalletReturn, ['stored_items' => [$storedItem->id => ['quantity' => 1]]]))->toThrow(ValidationException::class);
+
+    AttachStoredItemToReturn::make()->action($otherPalletReturn, $storedPalletStoredItem, ['quantity_ordered' => 1]);
+    expect((float) PalletReturnItem::where('pallet_return_id', $otherPalletReturn->id)->sum('quantity_ordered'))->toBe(1.0);
 
     $otherPalletReturn->items()->delete();
     $otherPalletReturn->delete();

@@ -110,6 +110,7 @@ onMounted(() => {
 })
 
 const isWarehouseDispatchingPalletReturnPage = computed(() => route().current('grp.org.warehouses.show.dispatching.pallet-return-with-stored-items.show'))
+const isStaffEditingAfterSubmit = computed(() => !route().current('retina.*') && ['submitted', 'confirmed'].includes(props.palletReturn.state))
 
 const generateLinkReference = (reference: any) => {
     if (!reference.slug) {
@@ -513,7 +514,7 @@ function freeQuantity(item: any) {
 }
 
 function getRequestedPalletStoredItems(item: any) {
-    if (['in_process', 'submitted'].includes(props.palletReturn.state)) {
+    if (['in_process', 'submitted'].includes(props.palletReturn.state) || isStaffEditingAfterSubmit.value) {
         return item.pallet_stored_items || []
     }
 
@@ -659,7 +660,7 @@ function getRequestedPalletStoredItems(item: any) {
                                     noHoverColor
                                 />
 
-                                <template v-if="palletReturn.state === 'in_process' && !isCustomerAllocating(value)">
+                                <template v-if="(palletReturn.state === 'in_process' || isStaffEditingAfterSubmit) && !isCustomerAllocating(value)">
                                     <div
                                         v-if="Number(pallet_stored_item.reserved_quantity || 0) > 0"
                                         role="button"
@@ -686,7 +687,7 @@ function getRequestedPalletStoredItems(item: any) {
                                 </div>
 
                                 <NumberWithButtonSave
-                                    v-else-if="palletReturn.state === 'in_process'"
+                                    v-else-if="palletReturn.state === 'in_process' || isStaffEditingAfterSubmit"
                                     key="in_process"
                                     noUndoButton
                                     isUseAxios
