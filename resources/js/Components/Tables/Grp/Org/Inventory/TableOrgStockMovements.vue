@@ -236,7 +236,7 @@ function noteColor(movement) {
             />
             <FractionDisplay v-if="orgStockMovement.running_quantity_fractional" :fractionData="orgStockMovement.running_quantity_fractional" class="ml-1"/>
             <span v-else>
-              {{ orgStockMovement.running_quantity ?? 0 }}
+              {{ orgStockMovement.running_quantity || '-' }}
             </span>
           </span>
         </Link>
@@ -289,7 +289,7 @@ function noteColor(movement) {
         />
         <FractionDisplay v-if="orgStockMovement.running_quantity_fractional" :fractionData="orgStockMovement.running_quantity_fractional" class="ml-1"/>
         <span v-else>
-          {{ orgStockMovement.running_quantity ?? 0 }}
+          {{ orgStockMovement.running_quantity || '-' }}
         </span>
       </span>
     </template>
@@ -303,7 +303,7 @@ function noteColor(movement) {
         ]">
         <FractionDisplay v-if="orgStockMovement.running_quantity_org_stock_fractional" :fractionData="orgStockMovement.running_quantity_org_stock_fractional"/>
         <span v-else>
-          {{ orgStockMovement.running_quantity_org_stock ?? 0 }}
+          {{ orgStockMovement.running_quantity_org_stock || '-' }}
         </span>
       </span>
     </template>
@@ -352,7 +352,7 @@ function noteColor(movement) {
                 />
                 <FractionDisplay v-if="selectedMovement.running_quantity_fractional" :fractionData="selectedMovement.running_quantity_fractional" class="ml-1"/>
                 <span v-else>
-                  {{ selectedMovement.running_quantity ?? 0 }}
+                  {{ selectedMovement.running_quantity || '-' }}
                 </span>
               </span>
             </span>

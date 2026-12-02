@@ -317,7 +317,7 @@ class GetOrgStockShowcase
                     'quantity_fractional'                   => $this->getFractionalQuantity(abs($orgStockMovement->quantity ?? 0), $orgStock->packed_in),
                     'is_negative'                           => ($orgStockMovement->quantity ?? 0) < 0,
                     'running_quantity_org_stock'            => trimDecimalZeros($orgStockMovement->running_quantity_org_stock),
-                    'running_quantity_org_stock_fractional' => $this->getFractionalQuantity(abs($orgStockMovement->running_quantity_org_stock ?? 0), $orgStock->packed_in),
+                    'running_quantity_org_stock_fractional' => $orgStockMovement->running_quantity_org_stock === null ? null : $this->getFractionalQuantity(abs($orgStockMovement->running_quantity_org_stock), $orgStock->packed_in),
                     'is_running_negative'                   => ($orgStockMovement->running_quantity_org_stock ?? 0) < 0,
                     'location_code'                         => $orgStockMovement->location?->code,
                     'user_name'                             => $orgStockMovement->user?->contact_name,
