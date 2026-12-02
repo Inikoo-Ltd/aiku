@@ -325,9 +325,12 @@ class MatchBankTransactions
             return [BankTransactionMatchStateEnum::REVIEW, $order, array_merge($matchData, ['reason' => 'a bank fee was absorbed on this order, the customer may be paying it'])];
         }
         if ($owed <= 0.01) {
-            return $hasSuccessfulPayment
-                ? [BankTransactionMatchStateEnum::ALREADY_PAID, $order, array_merge($matchData, ['reason' => 'order already settled'])]
-                : [BankTransactionMatchStateEnum::REVIEW, $order, array_merge($matchData, ['reason' => 'order owes nothing but has no payment'])];
+            return match (true) {
+                !$hasSuccessfulPayment => [BankTransactionMatchStateEnum::REVIEW, $order, array_merge($matchData, ['reason' => 'order owes nothing but has no payment'])],
+                abs($received - (float)$order->total_amount) <= max(0.01, $this->feeTolerance($received, $bankTransaction)),
+                $this->explainedByHandBankPayments($orders, $bankTransaction) => [BankTransactionMatchStateEnum::ALREADY_PAID, $order, array_merge($matchData, ['reason' => 'order already settled'])],
+                default => [BankTransactionMatchStateEnum::REVIEW, $order, array_merge($matchData, ['reason' => 'order already settled by payments of another amount, the reference may name the wrong order'])],
+            };
         }
         if ($hasSuccessfulPayment) {
             return [BankTransactionMatchStateEnum::REVIEW, $order, array_merge($matchData, ['reason' => 'order already has a payment'])];

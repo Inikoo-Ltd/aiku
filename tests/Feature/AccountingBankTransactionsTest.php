@@ -581,8 +581,17 @@ test('bank lines for orders staff already paid by hand leave the review queue, a
         ['code' => 'hand'.random_int(1000, 9999), 'name' => 'Hand paid test']
     );
 
-    $payByHand = function (\App\Models\Ordering\Order $order, float $amount) use ($bankAccount) {
-        $payment = \App\Actions\Accounting\Payment\StorePayment::make()->action($order->customer, $bankAccount, [
+    $codAccount = \App\Actions\Accounting\PaymentAccount\StorePaymentAccount::make()->action(
+        \App\Actions\Accounting\OrgPaymentServiceProvider\StoreOrgPaymentServiceProvider::make()->action(
+            paymentServiceProvider: PaymentServiceProvider::where('code', 'cond')->firstOrFail(),
+            organisation: $this->organisation,
+            modelData: ['code' => 'cod'.random_int(1000, 9999)]
+        ),
+        ['code' => 'cod'.random_int(1000, 9999), 'name' => 'COD test', 'type' => PaymentAccountTypeEnum::CASH_ON_DELIVERY->value]
+    );
+
+    $payByHand = function (\App\Models\Ordering\Order $order, float $amount, $account = null) use ($bankAccount) {
+        $payment = \App\Actions\Accounting\Payment\StorePayment::make()->action($order->customer, $account ?? $bankAccount, [
             'amount' => $amount,
             'status' => \App\Enums\Accounting\Payment\PaymentStatusEnum::SUCCESS,
             'state'  => \App\Enums\Accounting\Payment\PaymentStateEnum::COMPLETED,
@@ -612,8 +621,13 @@ test('bank lines for orders staff already paid by hand leave the review queue, a
     $unpaid    = bankMatchingOrder(createCustomer($this->shop), 80);
     $rounded   = bankMatchingOrder(createCustomer($this->shop), 100.78);
     $partly    = bankMatchingOrder(createCustomer($this->shop), 100);
+    $settled   = bankMatchingOrder(createCustomer($this->shop), 487.01);
+    $onDelivery = bankMatchingOrder(createCustomer($this->shop), 64.20);
 
     $payByHand($currency, 300);
+    $payByHand($settled, 487.01);
+    $payByHand($onDelivery, 30, $codAccount);
+    $payByHand($onDelivery, 34.20, $codAccount);
     $payByHand($cancelled, 55);
     $cancelled->updateQuietly(['state' => OrderStateEnum::CANCELLED]);
     $payByHand($first, 40);
@@ -627,6 +641,8 @@ test('bank lines for orders staff already paid by hand leave the review queue, a
         'unpaid'    => $line('h5', $unpaid->reference, 80),
         'rounded'   => $line('h6', $rounded->reference, 101),
         'short'     => $line('h7', $partly->reference, 50),
+        'mistyped'  => $line('h8', $settled->reference, 1570.43),
+        'delivery'  => $line('h9', $onDelivery->reference, 64.20),
     ];
     MatchBankTransactions::run($bankConnection);
 
@@ -636,7 +652,10 @@ test('bank lines for orders staff already paid by hand leave the review queue, a
         ->and($lines['several']->refresh()->match_state)->toBe(BankTransactionMatchStateEnum::ALREADY_PAID)
         ->and($lines['unpaid']->refresh()->match_state)->toBe(BankTransactionMatchStateEnum::MATCHED)
         ->and($lines['rounded']->refresh()->match_state)->toBe(BankTransactionMatchStateEnum::MATCHED)
-        ->and($lines['rounded']->match_data['difference'])->toBe(0.22);
+        ->and($lines['rounded']->match_data['difference'])->toBe(0.22)
+        ->and($lines['mistyped']->refresh()->match_state)->toBe(BankTransactionMatchStateEnum::REVIEW)
+        ->and($lines['mistyped']->match_data['reason'])->toContain('another amount')
+        ->and($lines['delivery']->refresh()->match_state)->toBe(BankTransactionMatchStateEnum::ALREADY_PAID);
 
     $lines['unpaid']->update(['match_state' => BankTransactionMatchStateEnum::REVIEW]);
     $payByHand($later, 100.78);
