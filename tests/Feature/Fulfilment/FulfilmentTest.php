@@ -153,6 +153,7 @@ use App\Enums\Fulfilment\PalletDelivery\PalletDeliveryStateEnum;
 use App\Enums\Fulfilment\PalletReturn\PalletReturnItemStateEnum;
 use App\Actions\Retina\Fulfilment\StoredItem\AttachRetinaStoredItemToReturn;
 use App\Actions\Retina\Fulfilment\PalletReturn\StoreRetinaStoredItemsToReturn;
+use App\Actions\Retina\Fulfilment\PalletReturn\UploadRetinaFulfilmentOrders;
 use App\Actions\Retina\Fulfilment\StoredItem\SetRetinaStoredItemQuantityInReturn;
 use App\Enums\Fulfilment\PalletReturn\PalletReturnStateEnum;
 use App\Enums\Fulfilment\PalletReturn\PalletReturnTypeEnum;
@@ -3197,6 +3198,47 @@ test('an order email with a PO, a send line and an items table becomes a collect
         ->and($palletReturn->customer_notes)->toContain('1 Test Street')
         ->and((float) $palletReturn->items()->sum('quantity_ordered'))->toBe(3.0)
         ->and(ImportPalletReturnFromOrderEmail::run($fulfilmentCustomer, 'Brand 447 Shopify, PO 5051, please pick / dispatch', $html, 'oe2'))->toBe([]);
+})->depends('set pallet delivery as booked in');
+
+test('a portal upload of orders is checked line by line and only orders without problems are created', function (PalletDelivery $palletDelivery) {
+    SendPalletReturnNotification::shouldRun()->andReturn();
+
+    $fulfilmentCustomer = $palletDelivery->fulfilmentCustomer;
+    $pallet             = StorePallet::make()->action($fulfilmentCustomer, array_merge(['warehouse_id' => $this->warehouse->id], Pallet::factory()->definition()));
+    $pallet->update(['state' => PalletStateEnum::STORING, 'status' => PalletStatusEnum::STORING]);
+    $stock = [];
+    foreach (['HELP5052-CAP', 'HELP5052-HAT'] as $reference) {
+        $stock[StoreStoredItem::make()->action($fulfilmentCustomer, ['reference' => $reference])->id] = ['quantity' => 5];
+    }
+    SyncStoredItemToPallet::make()->action($pallet, ['stored_item_ids' => $stock]);
+
+    $csv  = "order,sku,quantity,name,address,postcode,notes\n"
+        ."U5052,help5052-cap,2,Jo Example,1 Example Street,EX1 1AA,Gift wrap\n"
+        ."U5052,HELP5052-HAT,1,,,,\n"
+        ."U5053,NOT-OURS,1,Al Other,2 Other Road,OT2 2BB,\n"
+        ."U5054,HELP5052-HAT,9,Max Many,3 Many Lane,MA3 3CC,\n";
+    $file = fn () => UploadedFile::fake()->createWithContent('orders.csv', $csv);
+
+    $before  = $fulfilmentCustomer->palletReturns()->count();
+    $preview = UploadRetinaFulfilmentOrders::make()->action($fulfilmentCustomer, $file(), false);
+
+    expect(collect($preview['orders'])->pluck('order')->all())->toBe(['U5052', 'U5053', 'U5054'])
+        ->and($preview['orders'][0]['problems'])->toBe([])
+        ->and($preview['orders'][0]['items'])->toHaveCount(2)
+        ->and($preview['orders'][1]['problems'][0])->toContain('NOT-OURS')
+        ->and($preview['orders'][2]['problems'][0])->toContain('Not enough HELP5052-HAT')
+        ->and($preview['created'])->toBe([])
+        ->and($fulfilmentCustomer->palletReturns()->count())->toBe($before);
+
+    $result       = UploadRetinaFulfilmentOrders::make()->action($fulfilmentCustomer, $file(), true);
+    $palletReturn = $fulfilmentCustomer->palletReturns()->where('customer_reference', 'U5052 example')->sole();
+
+    expect($result['created'])->toBe([$palletReturn->reference])
+        ->and($palletReturn->state)->toBe(PalletReturnStateEnum::CONFIRMED)
+        ->and($palletReturn->customer_notes)->toContain('EX1 1AA')
+        ->and((float) $palletReturn->items()->sum('quantity_ordered'))->toBe(3.0)
+        ->and($fulfilmentCustomer->palletReturns()->count())->toBe($before + 1)
+        ->and(UploadRetinaFulfilmentOrders::make()->action($fulfilmentCustomer, $file(), true)['orders'][0]['problems'])->toContain('Already in your orders');
 })->depends('set pallet delivery as booked in');
 
 test('a pick notice is read whatever the form of its order numbers, and one without orders is not mail for a person', function () {
