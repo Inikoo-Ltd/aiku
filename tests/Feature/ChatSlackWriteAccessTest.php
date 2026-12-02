@@ -33,6 +33,7 @@ use App\Actions\Chat\Staff\Slack\Write\SlackWriteClient;
 use App\Actions\Chat\Staff\Slack\Write\SlackWriteException;
 use App\Actions\Chat\Staff\Slack\Write\StartSlackConnection;
 use App\Actions\Chat\Staff\Slack\Write\StartSlackPrivateConnection;
+use App\Actions\SysAdmin\User\UI\GetLoggedUser;
 use App\Actions\SysAdmin\User\UpdateUser;
 use App\Models\Chat\SlackChannel;
 use App\Models\Chat\SlackConnection;
@@ -52,6 +53,10 @@ use function Pest\Laravel\actingAs;
 
 beforeAll(function () {
     loadDB();
+});
+
+afterEach(function () {
+    SlackWriteAccess::$opsDeadlineOverride = null;
 });
 
 beforeEach(function () {
@@ -1126,4 +1131,93 @@ test('someone who has not joined Verba cannot write a 1:1 message in aiku; someo
         ->and(\App\Actions\SysAdmin\User\UI\GetLoggedUser::run($notJoined->refresh())['verba_dm_join'])->not->toBeNull()
         ->and(\App\Actions\SysAdmin\User\UI\GetLoggedUser::run($noSlack)['verba_dm_join'])->toBeNull();
     actingAs($noSlack)->postJson(route('grp.chat.staff.conversations.messages.store', $open->ulid), ['body' => 'hello'])->assertSuccessful();
+});
+
+test('after the V·Ops deadline someone who has not opted in cannot write in task and work chats or start an Ask chat; opted in, no Slack, automatic messages, forwarded customer chats and reopening stay open, INI-635', function () {
+    \Illuminate\Support\Facades\Cache::forget('slack_workspace_name:main');
+    Config::set('services.slack.notifications.bot_user_oauth_token', 'xoxb-test');
+    Http::fake(['slack.com/api/team.info' => Http::response(['ok' => true, 'team' => ['name' => 'Our Workspace']])]);
+    $notJoined = ($this->makeUser)();
+    $noSlack   = ($this->makeUser)(linked: false);
+    $optedIn   = ($this->makeUser)();
+    $task      = \App\Actions\Tasks\StoreStaffTask::run($notJoined, ['subject' => 'Count the shelf', 'department' => 'warehouse']);
+    $chat      = $task->conversation;
+    $chat->addParticipants([$noSlack->id, $optedIn->id]);
+    $send = fn (User $user) => actingAs($user)->postJson(route('grp.chat.staff.conversations.messages.store', $chat->ulid), ['body' => 'hello']);
+
+    $send($notJoined)->assertSuccessful();
+
+    SlackWriteAccess::$opsDeadlineOverride = '2020-01-01 00:00:00';
+    $send($notJoined)->assertForbidden();
+    expect(fn () => ScheduleStaffMessage::ensureSendable($notJoined, null, $chat, 'later', false))->toThrow(ValidationException::class)
+        ->and(GetLoggedUser::run($notJoined)['verba_ops_join'])->toMatchArray(['closed' => true, 'ask_today' => false])
+        ->and(GetLoggedUser::run($noSlack)['verba_ops_join'])->toBeNull();
+    $send($noSlack)->assertSuccessful();
+
+    $before = $chat->messages()->count();
+    \App\Actions\Chat\Staff\SendStaffMessage::run($chat, $notJoined, ['body' => 'automatic update']);
+    expect($chat->messages()->count())->toBe($before + 1);
+
+    ($this->connect)($optedIn, ['private_consented_at' => now(), 'needs_reconnect' => true]);
+    $send($optedIn)->assertSuccessful();
+
+    $forwarded = \App\Models\Chat\StaffConversation::create(['group_id' => $this->group->id, 'type' => 'group', 'name' => 'Forwarded', 'context_type' => 'ChatSession', 'context_id' => 1, 'created_by_user_id' => $notJoined->id]);
+    expect($forwarded->isWriteClosedTo($notJoined))->toBeFalse();
+
+    $shop     = $this->organisation->shops()->first();
+    $customer = createCustomer($shop);
+    [, $product] = createProduct($shop);
+    $order = createOrder($customer, $product);
+    SlackWriteAccess::$opsDeadlineOverride = null;
+    $existing = \App\Actions\Chat\Staff\OpenStaffContextConversation::run($noSlack, $order, 'crm');
+    SlackWriteAccess::$opsDeadlineOverride = '2020-01-01 00:00:00';
+    expect(\App\Actions\Chat\Staff\OpenStaffContextConversation::run($notJoined, $order, 'crm')->id)->toBe($existing->id)
+        ->and(fn () => \App\Actions\Chat\Staff\OpenStaffContextConversation::run($notJoined, $order, 'warehouse'))->toThrow(\Symfony\Component\HttpKernel\Exception\HttpException::class)
+        ->and(\App\Actions\Chat\Staff\OpenStaffContextConversation::run($noSlack, $order, 'warehouse')->context_type)->toBe('Order');
+});
+
+test('Not now for V·Ops lasts until the end of the day in the person\'s own timezone, and connecting from a chat returns to that chat, never to a path from the request, INI-635', function () {
+    \Illuminate\Support\Facades\Cache::forget('slack_workspace_name:main');
+    Config::set('services.slack.notifications.bot_user_oauth_token', 'xoxb-test');
+    Http::fake(['slack.com/api/team.info' => Http::response(['ok' => true, 'team' => ['name' => 'Our Workspace']])]);
+    $user = ($this->makeUser)();
+    $user->update(['timezone_id' => \App\Models\Helpers\Timezone::where('name', 'Pacific/Kiritimati')->value('id')]);
+    $this->travelTo(now()->setTime(12, 0));
+    actingAs($user)->patch(route('grp.models.profile.update'), ['verba_ops_not_now' => true])->assertSessionHasNoErrors();
+    $until = $user->refresh()->settings['verba_ops_not_now_until'];
+    expect($until)->toBe(now('Pacific/Kiritimati')->addDay()->toDateString())
+        ->and(GetLoggedUser::run($user)['verba_ops_join']['ask_today'])->toBeFalse()
+        ->and($user->settings)->not->toHaveKey('verba_join_later_until');
+    $user->update(['settings' => [...$user->settings, 'verba_ops_not_now_until' => now('Pacific/Kiritimati')->toDateString()]]);
+    expect(GetLoggedUser::run($user->refresh())['verba_ops_join'])->toMatchArray(['closed' => false, 'ask_today' => true]);
+
+    $task = \App\Actions\Tasks\StoreStaffTask::run($user, ['subject' => 'Count the shelf', 'department' => 'warehouse']);
+    $plain = \App\Models\Chat\StaffConversation::create(['group_id' => $this->group->id, 'type' => 'group', 'name' => 'Plain', 'created_by_user_id' => $user->id]);
+    $plain->participants()->attach($user->id);
+    $stranger = \App\Models\Chat\StaffConversation::create(['group_id' => $this->group->id, 'type' => 'group', 'name' => 'Private', 'created_by_user_id' => ($this->makeUser)()->id]);
+
+    foreach ([[$task->conversation->ulid, route('grp.chat.staff.ops.show', $task->conversation->ulid)], [$plain->ulid, route('grp.chat.staff.show', $plain->ulid)], [$stranger->ulid, null], ['https://evil.example/x', null]] as [$ulid, $expected]) {
+        ($this->fakeSlack)($user);
+        $response = actingAs($user)->get(route('grp.chat.staff.slack.connect.start', ['chat' => $ulid]));
+        parse_str((string) parse_url($response->headers->get('Location'), PHP_URL_QUERY), $query);
+        expect(session(StartSlackConnection::STATE_KEY)['chat'])->toBe($expected === null ? null : $ulid);
+        $callback = actingAs($user)->get(route('grp.chat.staff.slack.connect.callback', ['code' => 'code-c', 'state' => $query['state']]));
+        $expected ? $callback->assertRedirect($expected) : $callback->assertRedirect(route('grp.profile.edit', ['section' => 'slack']));
+        SlackConnection::where('user_id', $user->id)->delete();
+    }
+});
+
+test('raising a task from a message does not post the Raised line into a direct chat the requester cannot write in, INI-635', function () {
+    \Illuminate\Support\Facades\Cache::forget('slack_workspace_name:main');
+    Config::set('services.slack.notifications.bot_user_oauth_token', 'xoxb-test');
+    Http::fake(['slack.com/api/team.info' => Http::response(['ok' => true, 'team' => ['name' => 'Our Workspace']])]);
+    $notJoined = ($this->makeUser)();
+    $other     = ($this->makeUser)(linked: false);
+    $dm        = \App\Actions\Chat\Staff\StoreStaffConversation::make()->handle($notJoined, ['user_ids' => [$other->id]]);
+    $message   = \App\Actions\Chat\Staff\SendStaffMessage::run($dm, $other, ['body' => 'Please count the shelf']);
+
+    $task = \App\Actions\Tasks\StoreStaffTask::run($notJoined, ['subject' => 'Count the shelf', 'department' => 'warehouse', 'source_message_id' => $message->id]);
+
+    expect($task->reference)->toStartWith('TASK-')
+        ->and($dm->messages()->count())->toBe(1);
 });

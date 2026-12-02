@@ -165,7 +165,7 @@ class VerbaSendTool extends Tool
         if ($conversation->type === 'dm' && $conversation->participants()->where('username', GetAikuAssistant::USERNAME)->exists()) {
             return Response::error('The Aiku assistant\'s messages cannot be answered. Nothing was sent.');
         }
-        if ($conversation->isDirectClosedTo($user)) {
+        if ($conversation->isWriteClosedTo($user)) {
             return Response::error('This person has not joined Verba yet, so they cannot send direct messages in aiku. Nothing was sent.');
         }
         if (mb_strlen($text) > 5000) {

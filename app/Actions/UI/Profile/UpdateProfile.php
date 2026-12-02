@@ -283,6 +283,10 @@ class UpdateProfile extends OrgAction
             $modelData['settings']['verba_join_later_until'] = now()->addDay()->toDateString();
         }
 
+        if (Arr::pull($modelData, 'verba_ops_not_now')) {
+            $modelData['settings']['verba_ops_not_now_until'] = now($user->timezone_name)->addDay()->toDateString();
+        }
+
         if (Arr::exists($modelData, 'verba_no_slack')) {
             $modelData['settings']['verba_no_slack'] = (bool) Arr::pull($modelData, 'verba_no_slack');
             if ($modelData['settings']['verba_no_slack']) {
@@ -407,6 +411,7 @@ class UpdateProfile extends OrgAction
             'verba_team_welcome_seen' => ['sometimes', 'boolean'],
             'verba_no_slack'     => ['sometimes', 'boolean'],
             'verba_join_later'   => ['sometimes', 'boolean'],
+            'verba_ops_not_now'  => ['sometimes', 'boolean'],
             'alert_sounds'      => ['sometimes', 'array'],
             'alert_events'      => ['sometimes', 'array'],
             'alert_events.*'    => ['array'],

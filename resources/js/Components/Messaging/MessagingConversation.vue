@@ -9,7 +9,7 @@ import StaffPresenceDot from "@/Components/Messaging/StaffPresenceDot.vue"
 import StaffStatusEmoji from "@/Components/Messaging/StaffStatusEmoji.vue"
 import StaffOutsideHoursNotice from "@/Components/Messaging/StaffOutsideHoursNotice.vue"
 import VerbaJoinCard from "@/Components/Messaging/VerbaJoinCard.vue"
-import type { VerbaSlackJoin } from "@/Composables/useVerbaJoin"
+import { OPS_CONTEXTS, opsNotNow, useVerbaOpsJoin, type VerbaSlackJoin } from "@/Composables/useVerbaJoin"
 import Dialog from "primevue/dialog"
 import { useLayoutStore } from "@/Stores/layout"
 import { presenceLabel, reachOf, statusOf } from "@/Composables/useStaffPresence"
@@ -161,6 +161,22 @@ const dmJoin = computed(() => {
     return (joinLayout.user as { verba_dm_join?: VerbaSlackJoin | null } | undefined)?.verba_dm_join ?? null
 })
 const isDmJoinOpen = ref(false)
+const { opsJoin, opsClosed, opsAskToday } = useVerbaOpsJoin()
+const isWorkChat = computed(() => OPS_CONTEXTS.includes(props.conversation.context_type ?? ""))
+const opsClosedHere = computed(() => isWorkChat.value && opsClosed.value && !!opsJoin.value)
+const opsAskHere = computed(() => isWorkChat.value && opsAskToday.value)
+const isOpsJoinOpen = ref(false)
+const hasAskedOps = ref(false)
+const askOpsJoin = () => {
+    if (!opsAskHere.value || hasAskedOps.value) return false
+    hasAskedOps.value = true
+    isOpsJoinOpen.value = true
+    return true
+}
+const notNowOps = () => {
+    opsNotNow()
+    isOpsJoinOpen.value = false
+}
 const isShowingCachedMessages = computed(() => !!store.showingCachedMessages[props.conversation.ulid])
 const isLoadingFirstMessages = computed(() => !isLoadFailed.value && !isKnownEmpty.value && !messages.value.length && (store.loadingMessages[props.conversation.ulid] || store.messagesByUlid[props.conversation.ulid] === undefined))
 const hasNoMessages = computed(() => !messages.value.length && !slack.messages.value.length && (!showsSlack.value || slack.isLoaded.value) && !isLoadingFirstMessages.value && !isLoadFailed.value)
@@ -716,6 +732,16 @@ const handleClickOutside = (event: MouseEvent) => {
 }
 
 onMounted(() => {
+    try {
+        const key = `verba-draft:${props.conversation.ulid}`
+        const kept = sessionStorage.getItem(key)
+        if (kept !== null) {
+            if (!newMessage.value.trim()) newMessage.value = kept
+            sessionStorage.removeItem(key)
+        }
+    } catch {
+        // ponytail: storage blocked, nothing to restore
+    }
     if (isDesk.value) loadScheduled()
     scrollBottom()
     nowInterval = setInterval(() => (now.value = Date.now()), 60 * 1000)
@@ -868,6 +894,7 @@ const remind = async (message: StaffMessage, local: string) => {
 }
 
 const sendCurrent = async () => {
+    if (askOpsJoin()) return
     const body = newMessage.value.trim()
     if ((!body && !pendingImage.value) || isMessageTooLong.value) return
     newMessage.value = ""
@@ -1587,8 +1614,16 @@ const onReactionPick = (emoji: string) => {
                 <VerbaJoinCard :join="dmJoin" />
             </Dialog>
         </div>
+        <div v-else-if="opsClosedHere" v-show="activeTab === 'messages'" class="flex shrink-0 items-center gap-x-3 border-t border-gray-200 bg-gray-50 px-3 py-3 text-xs text-gray-600" role="status" :style="fullScreen ? { paddingBottom: 'calc(0.75rem + env(safe-area-inset-bottom))' } : {}">
+            <FontAwesomeIcon icon="fal fa-lock" class="text-gray-400" fixed-width aria-hidden="true" />
+            <span class="flex-1">{{ ctrans("To write in V·Ops chats, connect your Slack to Verba. You can still read this chat.") }}</span>
+            <Button type="secondary" size="xs" :label="ctrans('Connect')" @click="isOpsJoinOpen = true" />
+            <Dialog v-model:visible="isOpsJoinOpen" modal :header="ctrans('Join Verba')" :style="{ width: '32rem' }" :breakpoints="{ '640px': '95vw' }">
+                <VerbaJoinCard :join="opsJoin!" :return-chat="conversation.ulid" no-later />
+            </Dialog>
+        </div>
         <!-- Composer -->
-        <div v-else v-show="activeTab === 'messages'" class="verba-composer border-t px-2 shrink-0" :class="[isCompactQuick ? 'pt-1' : 'pt-2', isDesk ? 'border-[color:var(--vx-head-line,#e5e7eb)] bg-[var(--vx-head-bg,#f9fafb)]' : 'border-gray-200']" :style="fullScreen ? { paddingBottom: 'env(safe-area-inset-bottom)' } : {}">
+        <div v-else v-show="activeTab === 'messages'" class="verba-composer border-t px-2 shrink-0" @focusin="askOpsJoin" :class="[isCompactQuick ? 'pt-1' : 'pt-2', isDesk ? 'border-[color:var(--vx-head-line,#e5e7eb)] bg-[var(--vx-head-bg,#f9fafb)]' : 'border-gray-200']" :style="fullScreen ? { paddingBottom: 'env(safe-area-inset-bottom)' } : {}">
             <div v-if="isShowingCachedMessages" class="relative h-0">
                 <span class="absolute bottom-3 right-1 flex items-center gap-1 rounded-full border border-gray-200 bg-white/90 px-2 py-0.5 text-xxs text-gray-500 shadow-sm" role="status">
                     <LoadingIcon /> {{ ctrans("Fetching new messages…") }}
@@ -1798,6 +1833,12 @@ const onReactionPick = (emoji: string) => {
                 <FontAwesomeIcon v-if="isMessageTooLong" icon="fal fa-exclamation-circle" class="mt-0.5 shrink-0" fixed-width aria-hidden="true" />
                 <span>{{ messageLengthText }}</span>
             </p>
+            <Dialog v-if="opsAskHere || isOpsJoinOpen" v-model:visible="isOpsJoinOpen" modal :header="ctrans('Join Verba')" :style="{ width: '32rem' }" :breakpoints="{ '640px': '95vw' }">
+                <VerbaJoinCard v-if="opsJoin" :join="opsJoin" :return-chat="conversation.ulid" no-later />
+                <div class="flex justify-end px-4 pb-4">
+                    <Button type="tertiary" :label="ctrans('Not now')" @click="notNowOps" />
+                </div>
+            </Dialog>
         </div>
 
         <MessageRecordDialogs ref="recordDialogs" source="verba" />

@@ -16,10 +16,26 @@ import VerbaArt from "@/Components/Messaging/VerbaArt.vue"
 import SlackConsentDetails from "@/Components/Forms/Fields/SlackConsentDetails.vue"
 import { ctrans } from "@/Composables/useTrans"
 import { joinLater, recordVerbaJoin, type VerbaSlackJoin } from "@/Composables/useVerbaJoin"
+import { useStaffMessaging } from "@/Stores/staff-messaging"
 
 const props = defineProps<{
     join: VerbaSlackJoin
+    returnChat?: string
+    noLater?: boolean
 }>()
+
+const store = useStaffMessaging()
+
+const keepDraft = () => {
+    if (!props.returnChat) return
+    const text = store.draftByUlid[props.returnChat]?.text
+    if (!text) return
+    try {
+        sessionStorage.setItem(`verba-draft:${props.returnChat}`, text)
+    } catch {
+        // ponytail: storage blocked, the draft is lost but nothing else is
+    }
+}
 
 const showDetails = ref(false)
 const isBusy = ref(false)
@@ -55,14 +71,16 @@ const agreeAndConnect = () => {
         error.value = "Preview only: Slack cannot connect from a local machine."
         return
     }
+    keepDraft()
     if (!props.join.private) {
         isBusy.value = true
-        window.location.href = route(props.join.start_route.name, props.join.start_route.parameters)
+        window.location.href = route(props.join.start_route.name, { ...props.join.start_route.parameters, ...(props.returnChat ? { chat: props.returnChat } : {}) })
         return
     }
     router.post(route(props.join.start_route.name), {
         understood: true,
         back_to_verba: true,
+        ...(props.returnChat ? { chat: props.returnChat } : {}),
         consent_version: props.join.consent_version,
         terms_version: props.join.terms_version,
     }, {
@@ -107,7 +125,7 @@ const startWithoutSlack = () => {
                 <p v-else>{{ ctrans("Read and write in your :company Slack channels from Verba. Your Slack direct messages stay in Slack.", { company: join.company }) }}</p>
                 <p v-if="error" class="text-xs text-red-600" role="alert">{{ error }}</p>
                 <div class="flex gap-2">
-                    <Button type="tertiary" class="shrink-0" :label="ctrans('Not now')" @click="later" />
+                    <Button v-if="!noLater" type="tertiary" class="shrink-0" :label="ctrans('Not now')" @click="later" />
                     <Button type="primary" full :label="ctrans('Connect')" :loading="isBusy" :disabled="isBusy" @click="agreeAndConnect">
                         <template #icon>
                             <FontAwesomeIcon :icon="faCheck" fixed-width aria-hidden="true" />

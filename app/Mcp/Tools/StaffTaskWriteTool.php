@@ -123,6 +123,10 @@ class StaffTaskWriteTool extends Tool
             return Response::error('No task '.$request->string('reference').' that you asked for or are assigned to.');
         }
 
+        if ($request->get('note') && $request->get('status') === $task->status->value) {
+            return Response::error('A note goes with a change of status: '.$task->reference.' is already '.$task->status->value.'.');
+        }
+
         UpdateStaffTask::make()->handle($task, $user, array_filter(['status' => $request->get('status'), 'note' => $request->get('note')]));
 
         return Response::json(['updated' => $task->reference, 'status' => $task->status->value]);
@@ -145,7 +149,7 @@ class StaffTaskWriteTool extends Tool
             'sko'          => $schema->string()->description('SKO (organisation stock) code to link the task to, e.g. SRBL-45'),
             'reference'    => $schema->string()->description('TASK-n to move instead of creating one; give status with it'),
             'status'       => $schema->string()->description('With reference: '.implode(', ', array_column(StaffTaskStatusEnum::cases(), 'value'))),
-            'note'         => $schema->string()->description('With reference: posted in the task thread; required when cancelling'),
+            'note'         => $schema->string()->description('With reference and a status change: posted in the task thread; required when cancelling'),
         ];
     }
 }

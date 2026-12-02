@@ -96,8 +96,8 @@ class ScheduleStaffMessage
         if (!$user->status || !$conversation?->canBeWrittenToBy($user)) {
             throw ValidationException::withMessages(['text' => __('You cannot write in this conversation.')]);
         }
-        if ($conversation->isDirectClosedTo($user)) {
-            throw ValidationException::withMessages(['text' => __('Join Verba to send direct messages.')]);
+        if ($conversation->isWriteClosedTo($user)) {
+            throw ValidationException::withMessages(['text' => $conversation->isDirectClosedTo($user) ? __('Join Verba to send direct messages.') : __('Connect your Slack to Verba to write in V·Ops chats.')]);
         }
         if (mb_strlen($text) > self::MAX_STAFF_LENGTH) {
             throw ValidationException::withMessages(['text' => __('The message is too long, keep it under :max characters.', ['max' => number_format(self::MAX_STAFF_LENGTH)])]);

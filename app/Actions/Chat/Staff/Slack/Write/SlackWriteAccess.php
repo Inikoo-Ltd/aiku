@@ -14,6 +14,7 @@ use App\Models\Chat\StaffMessage;
 use App\Actions\Chat\Staff\Slack\SlackWorkspace;
 use App\Models\SysAdmin\User;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Carbon;
 
 class SlackWriteAccess
 {
@@ -68,6 +69,36 @@ class SlackWriteAccess
     public const bool PRIVATE_OPT_IN_LAUNCHED = true;
 
     public const array WRITE_ENVIRONMENTS = ['production', 'testing'];
+
+    /**
+     * The moment after which people who have not opted in can no longer write in V·Ops and task chats or start Ask chats (INI-635).
+     * Set by Raul by hand, e.g. '2026-12-17 00:00:00 Asia/Kuala_Lumpur'; null means the grace period is still running.
+     */
+    public const ?string OPS_DEADLINE = null;
+
+    public static ?string $opsDeadlineOverride = null;
+
+    public static function opsDeadlinePassed(): bool
+    {
+        $deadline = self::$opsDeadlineOverride ?? self::OPS_DEADLINE;
+
+        return $deadline !== null && now()->gte(Carbon::parse($deadline));
+    }
+
+    /**
+     * Like joinPending, but "join later" does not count and a person who opted in once stays in for work chats even when their connection has since died.
+     *
+     * @return array{linked: bool, private: bool, returning: bool, company: string, consent_version: string, terms_version: string, start_route: array{name: string, parameters?: array{team_id: string, back_to_verba: int}}}|null
+     */
+    public static function opsJoinPending(User $user): ?array
+    {
+        $connection = SlackConnection::main()->where('user_id', $user->id)->first();
+        if ($connection?->private_consented_at !== null && $connection->revoked_at === null) {
+            return null;
+        }
+
+        return self::joinPending($user, ignoreJoinLater: true);
+    }
 
     public static function privateOptInOpen(): bool
     {

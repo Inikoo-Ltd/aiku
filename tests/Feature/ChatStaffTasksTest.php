@@ -1476,3 +1476,14 @@ describe('tickets and tasks from messages, INI-464', function () {
             ->and((bool) $raise($this->asker)->fresh()->reporter_muted)->toBeTrue();
     });
 });
+
+test('a note on a task goes only with a change of status, so it cannot be used to write in the task chat, INI-635', function () {
+    $task = \App\Actions\Tasks\StoreStaffTask::run($this->user, ['subject' => 'Count the shelf', 'department' => 'warehouse']);
+    actingAs($this->user);
+
+    patchJson(route('grp.tasks.update', $task->reference), ['note' => 'just chatting'])->assertUnprocessable()->assertJsonValidationErrors('note');
+    patchJson(route('grp.tasks.update', $task->reference), ['status' => 'todo', 'note' => 'just chatting'])->assertUnprocessable()->assertJsonValidationErrors('note');
+    patchJson(route('grp.tasks.update', $task->reference), ['status' => 'in_progress', 'note' => 'started now'])->assertSuccessful();
+
+    expect($task->conversation->messages()->latest('id')->first()->body)->toContain('started now');
+});

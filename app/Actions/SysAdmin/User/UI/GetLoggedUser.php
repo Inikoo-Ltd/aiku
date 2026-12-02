@@ -60,6 +60,7 @@ class GetLoggedUser
             'help'                      => $this->help($user, $helping),
             'verba_slack_join'          => SlackWriteAccess::joinPending($user),
             'verba_dm_join'             => SlackWriteAccess::joinPending($user, ignoreJoinLater: true),
+            'verba_ops_join'            => $this->opsJoin($user),
             'agent_id'     => $user->chatAgent?->id,
             'agent_shops'  => $agentShops,
             'chat_alert_shops' => $isAgent ? $this->chatAlertShopIdsFor($user, $agentShops) : [],
@@ -104,5 +105,19 @@ class GetLoggedUser
             'offered' => $helping ? null : $open()->where('helper_user_id', $user->id)->where(fn ($query) => $query->whereNull('started_at')->orWhere('mode', StaffHelpGrant::MODE_TRUST))->latest('id')->first()?->toBanner(),
             'granted' => $open()->where('granter_user_id', $user->id)->first()?->toBanner(),
         ];
+    }
+
+    /**
+     * @return array<string, mixed>|null
+     */
+    private function opsJoin(User $user): ?array
+    {
+        $pending = SlackWriteAccess::opsJoinPending($user);
+        if ($pending === null) {
+            return null;
+        }
+        $closed = SlackWriteAccess::opsDeadlinePassed();
+
+        return [...$pending, 'closed' => $closed, 'ask_today' => !$closed && Arr::get($user->settings, 'verba_ops_not_now_until', '') <= now($user->timezone_name)->toDateString()];
     }
 }
