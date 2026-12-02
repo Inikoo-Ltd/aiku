@@ -22,6 +22,7 @@ library.add(faPencil, faStar, faStarSolid)
 const props = defineProps<{
     label: string
     href?: string
+    visit?: { only?: string[]; reset?: string[] }
     icon?: string
     avatar?: ImageProxy | null
     groupSize?: number
@@ -49,7 +50,7 @@ const initials = () => props.label.replace(/[^a-z0-9]/gi, "").slice(0, 2).toUppe
     <component
         v-if="compact"
         :is="href ? Link : 'button'"
-        v-bind="href ? { href, preserveState: true, preserveScroll: true } : { type: 'button' }"
+        v-bind="href ? { href, preserveState: true, preserveScroll: true, ...visit } : { type: 'button' }"
         class="relative mx-auto flex h-9 w-9 shrink-0 items-center justify-center rounded-md"
         :class="isActive ? 'ring-2 ring-[var(--desk-strong)]' : 'hover:ring-2 hover:ring-[var(--desk-chip-strong)]'"
         :aria-label="label"
@@ -74,7 +75,7 @@ const initials = () => props.label.replace(/[^a-z0-9]/gi, "").slice(0, 2).toUppe
     <div v-else class="verba-row group/row relative mx-2">
         <component
             :is="href ? Link : 'button'"
-            v-bind="href ? { href, preserveState: true, preserveScroll: true } : { type: 'button' }"
+            v-bind="href ? { href, preserveState: true, preserveScroll: true, ...visit } : { type: 'button' }"
             class="flex h-7 w-full items-center gap-x-2 rounded-md pl-4 pr-8 text-left"
             :class="isActive ? 'bg-[var(--desk-active)] text-[var(--desk-active-text)]' : unread ? 'font-bold text-[var(--desk-strong)] hover:bg-[var(--desk-hover)]' : [isMuted && 'opacity-70', 'hover:bg-[var(--desk-hover)]']"
             @click="!href && emit('select')">

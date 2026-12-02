@@ -8,7 +8,6 @@
 
 namespace App\Actions\UI\Grp\Layout;
 
-use App\Models\Chat\StaffCall;
 use App\Models\Chat\StaffMessageAccessRequest;
 use App\Actions\Chat\UI\IndexChatAiAcceptance;
 use App\Actions\Accounting\BankTransaction\UI\IndexBankIncoming;
@@ -401,15 +400,6 @@ class GetGroupNavigation
             'topMenu' => [
                 'subSections' => [
                     [
-                        'label'   => 'V·Home',
-                        'tooltip' => __('Verba home: highlights from your chats and channels'),
-                        'icon'    => ['fal', 'fa-home'],
-                        'root'    => 'grp.chat.staff.feed',
-                        'route'   => [
-                            'name' => 'grp.chat.staff.feed',
-                        ],
-                    ],
-                    [
                         'label'   => 'V·Desks',
                         'tooltip' => __('V·Desks: channels, public and private'),
                         'icon'    => ['fal', 'fa-hashtag'],
@@ -429,25 +419,6 @@ class GetGroupNavigation
                             'name' => 'grp.chat.staff.index',
                         ],
                     ],
-                    [
-                        'label'   => __('Activity'),
-                        'tooltip' => __('Your mentions and the threads you are in'),
-                        'icon'    => ['fal', 'fa-bell'],
-                        'root'    => 'grp.chat.staff.activity',
-                        'badge'   => 'verba_activity_unread',
-                        'route'   => [
-                            'name' => 'grp.chat.staff.activity',
-                        ],
-                    ],
-                    ...(StaffCall::isEnabled() ? [[
-                        'label'   => __('Calls'),
-                        'tooltip' => __('Your calls, missed ones included'),
-                        'icon'    => ['fal', 'fa-phone'],
-                        'root'    => 'grp.chat.staff.calls.index',
-                        'route'   => [
-                            'name' => 'grp.chat.staff.calls.index',
-                        ],
-                    ]] : []),
                     ...($user->hasGroupAccess() ? [[
                         'label'      => null,
                         'alignRight' => true,

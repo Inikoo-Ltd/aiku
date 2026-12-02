@@ -26,6 +26,7 @@ use App\Models\Chat\SlackChannelBookmark;
 use App\Models\Chat\SlackMessage;
 use App\Models\Chat\SlackUser;
 use App\Models\Chat\VerbaQuestion;
+use App\Models\Chat\StaffCall;
 use App\Actions\Tasks\GetAikuAssistant;
 use App\Http\Resources\Chat\StaffConversationResource;
 use App\Models\SysAdmin\Group;
@@ -320,6 +321,7 @@ class ShowStaffSlackChannels extends OrgAction
                     ],
                 ],
                 'selected_ulid'  => null,
+                'calls_enabled'  => StaffCall::isEnabled(),
                 ...$list,
                 'slack_channel'      => fn () => $slackChannel ? [
                     'id'           => $slackChannel->id,

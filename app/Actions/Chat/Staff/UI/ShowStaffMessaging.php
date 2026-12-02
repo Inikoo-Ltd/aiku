@@ -11,6 +11,7 @@ namespace App\Actions\Chat\Staff\UI;
 use App\Actions\OrgAction;
 use App\Actions\UI\Dashboards\ShowGroupDashboard;
 use App\Actions\UI\WithInertia;
+use App\Models\Chat\StaffCall;
 use App\Models\Chat\StaffConversation;
 use App\Models\SysAdmin\Group;
 use App\Models\Tasks\StaffTask;
@@ -37,6 +38,13 @@ class ShowStaffMessaging extends OrgAction
         $this->initialisationFromGroup(app('group'), $request);
 
         return $this->handle($this->group);
+    }
+
+    public function inCalls(ActionRequest $request): Group
+    {
+        abort_unless(StaffCall::isEnabled(), 404);
+
+        return $this->asController($request);
     }
 
     public function inConversation(StaffConversation $staffConversation, ActionRequest $request): Group
@@ -75,6 +83,7 @@ class ShowStaffMessaging extends OrgAction
                     ],
                 ],
                 'selected_ulid'  => $conversation?->ulid,
+                'calls_enabled'  => StaffCall::isEnabled(),
                 'slack_channel'         => null,
                 ...ShowStaffSlackChannels::make()->listProps($group, $request->user(), deferred: true),
             ]

@@ -118,7 +118,8 @@ const isGroupChat = computed(() => props.conversation.type === "group")
 const isLoadFailed = computed(() => !!store.failedMessages[props.conversation.ulid] && !store.loadingMessages[props.conversation.ulid] && store.messagesByUlid[props.conversation.ulid] === undefined)
 const isKnownEmpty = computed(() => !props.conversation.last_message_at)
 const retryLoading = () => store.loadMessages(props.conversation.ulid).catch(() => undefined)
-const isLoadingFirstMessages = computed(() => !isLoadFailed.value && !isKnownEmpty.value && !messages.value.length && (store.loadingMessages[props.conversation.ulid] || store.messagesByUlid[props.conversation.ulid] === undefined))
+const isShowingCachedMessages = computed(() => !!store.showingCachedMessages[props.conversation.ulid])
+const isLoadingFirstMessages = computed(() => !isLoadFailed.value && !isKnownEmpty.value && store.messagesByUlid[props.conversation.ulid] === undefined)
 const hasNoMessages = computed(() => !messages.value.length && !isLoadingFirstMessages.value && !isLoadFailed.value)
 const RUN_GAP_MS = 5 * 60 * 1000
 
@@ -1410,6 +1411,11 @@ const onReactionPick = (emoji: string) => {
 
         <!-- Composer -->
         <div v-else v-show="activeTab === 'messages'" class="verba-composer border-t px-2 pt-2 shrink-0" :class="isDesk ? 'border-[color:var(--vx-head-line,#e5e7eb)] bg-[var(--vx-head-bg,#f9fafb)]' : 'border-gray-200'" :style="fullScreen ? { paddingBottom: 'env(safe-area-inset-bottom)' } : {}">
+            <div v-if="isShowingCachedMessages" class="relative h-0">
+                <span class="absolute bottom-3 right-1 flex items-center gap-1 rounded-full border border-gray-200 bg-white/90 px-2 py-0.5 text-xxs text-gray-500 shadow-sm" role="status">
+                    <LoadingIcon /> {{ ctrans("Fetching new messages…") }}
+                </span>
+            </div>
             <StaffOutsideHoursNotice v-if="otherUserId" :user-id="otherUserId" :name="displayName" />
             <div v-if="parentMessage" class="flex items-center justify-between px-2 py-1 mb-1 rounded text-xs" :class="isDesk ? 'bg-[var(--vx-heat-0,#f3f4f6)] text-[color:var(--vx-head-text,#4b5563)]' : 'bg-gray-100 text-gray-600'">
                 <span class="truncate">{{ ctrans('Replying to') }}: {{ parentMessage.body }}</span>

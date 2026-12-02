@@ -1094,14 +1094,16 @@ test('the calls page lists a person\'s calls, shows a call they never picked up 
     CloseStaleStaffCalls::make()->handle($this->dm);
 
     Config::set('inertia.pages.paths', [resource_path('js/Pages/Grp')]);
-    $rowFor = fn (User $user, array $query = []) => collect(actingAs($user)->get(route('grp.chat.staff.calls.index', $query))->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page->component('Chat/StaffCalls'))
-        ->inertiaProps('calls.data'))->firstWhere('ulid', $call->ulid);
+    actingAs($this->callee)->get(route('grp.chat.staff.calls.index'))->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page->component('Chat/StaffMessaging')->where('calls_enabled', true));
+
+    $rowFor = fn (User $user, array $query = []) => collect(actingAs($user)->getJson(route('grp.chat.staff.calls.items', $query))->assertOk()
+        ->json('data'))->firstWhere('ulid', $call->ulid);
 
     expect($rowFor($this->callee))->toMatchArray(['status' => 'missed', 'direction' => 'incoming', 'who' => $this->user->chatName(), 'can_call_back' => true])
         ->and($rowFor($this->user))->toMatchArray(['status' => 'no_answer', 'direction' => 'outgoing', 'who' => $this->callee->chatName()])
-        ->and($rowFor($this->callee, ['calls_filter' => ['missed' => 1]]))->not->toBeNull()
-        ->and($rowFor($this->user, ['calls_filter' => ['missed' => 1]]))->toBeNull()
+        ->and($rowFor($this->callee, ['filter' => ['missed' => 1]]))->not->toBeNull()
+        ->and($rowFor($this->user, ['filter' => ['missed' => 1]]))->toBeNull()
         ->and($rowFor($this->outsider))->toBeNull();
 });
 

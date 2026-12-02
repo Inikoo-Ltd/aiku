@@ -133,6 +133,100 @@ export const writeCachedHome = async (userId: number, home: unknown) => {
     } catch { }
 }
 
+const listKey = (userId: number, name: string) => `${CACHE_PREFIX}${userId}:list:${name}`
+
+const forgetList = (userId: number, name: string) => {
+    try {
+        localStorage.removeItem(listKey(userId, name))
+    } catch { }
+}
+
+export const readCachedList = async <T>(userId: number, name: string): Promise<T | null> => {
+    const cached = readJson<EncryptedChat>(listKey(userId, name))
+    if (!cached?.iv || !cached.data) return null
+    if (!isFresh(cached.saved_at)) {
+        forgetList(userId, name)
+        return null
+    }
+
+    const key = await cacheEncryptionKey()
+    if (!key) return null
+
+    try {
+        const plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv: fromBase64(cached.iv) }, key, fromBase64(cached.data))
+        return JSON.parse(new TextDecoder().decode(plain))
+    } catch {
+        forgetList(userId, name)
+        return null
+    }
+}
+
+export const writeCachedList = async (userId: number, name: string, list: unknown) => {
+    const key = await cacheEncryptionKey()
+    if (!key) return
+
+    const iv = crypto.getRandomValues(new Uint8Array(12))
+    const encrypted = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, new TextEncoder().encode(JSON.stringify(list)))
+
+    try {
+        localStorage.setItem(listKey(userId, name), JSON.stringify({ saved_at: Date.now(), iv: toBase64(iv), data: toBase64(encrypted) }))
+    } catch { }
+}
+
+const MAX_SLACK_CHANNELS = 20
+type SlackIndexEntry = { id: number; saved_at: number }
+
+const slackKey = (userId: number, channelId: number) => `${CACHE_PREFIX}${userId}:slack:${channelId}`
+const slackIndexKey = (userId: number) => `${CACHE_PREFIX}${userId}:slack-index`
+
+const readSlackIndex = (userId: number): SlackIndexEntry[] => {
+    const index = readJson<SlackIndexEntry[]>(slackIndexKey(userId))
+    return Array.isArray(index) ? index : []
+}
+
+const forgetSlackChannels = (userId: number) => {
+    try {
+        readSlackIndex(userId).forEach((entry) => localStorage.removeItem(slackKey(userId, entry.id)))
+        localStorage.removeItem(slackIndexKey(userId))
+    } catch { }
+}
+
+export const readCachedSlackChannel = async <T>(userId: number, channelId: number): Promise<T | null> => {
+    const cached = readJson<EncryptedChat>(slackKey(userId, channelId))
+    if (!cached?.iv || !cached.data || !isFresh(cached.saved_at)) return null
+
+    const key = await cacheEncryptionKey()
+    if (!key) return null
+
+    try {
+        const plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv: fromBase64(cached.iv) }, key, fromBase64(cached.data))
+        return JSON.parse(new TextDecoder().decode(plain))
+    } catch {
+        try {
+            localStorage.removeItem(slackKey(userId, channelId))
+        } catch { }
+        return null
+    }
+}
+
+export const writeCachedSlackChannel = async (userId: number, channelId: number, view: unknown) => {
+    const key = await cacheEncryptionKey()
+    if (!key) return
+
+    const iv = crypto.getRandomValues(new Uint8Array(12))
+    const encrypted = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, new TextEncoder().encode(JSON.stringify(view)))
+    const savedAt = Date.now()
+    const index = [{ id: channelId, saved_at: savedAt }, ...readSlackIndex(userId).filter((entry) => entry.id !== channelId && isFresh(entry.saved_at))]
+
+    try {
+        index.slice(MAX_SLACK_CHANNELS).forEach((entry) => localStorage.removeItem(slackKey(userId, entry.id)))
+        localStorage.setItem(slackKey(userId, channelId), JSON.stringify({ saved_at: savedAt, iv: toBase64(iv), data: toBase64(encrypted) }))
+        localStorage.setItem(slackIndexKey(userId), JSON.stringify(index.slice(0, MAX_SLACK_CHANNELS)))
+    } catch {
+        forgetSlackChannels(userId)
+    }
+}
+
 export const removeCachedChat = (userId: number, ulid: string) => {
     try {
         localStorage.removeItem(chatKey(userId, ulid))
@@ -142,6 +236,8 @@ export const removeCachedChat = (userId: number, ulid: string) => {
 
 export const pruneCachedChats = (userId: number) => {
     const index = readIndex(userId)
+    if (index.some((entry) => isFresh(entry.saved_at))) cacheEncryptionKey()
+
     const stale = index.filter((entry) => !isFresh(entry.saved_at))
     if (!stale.length) return
 

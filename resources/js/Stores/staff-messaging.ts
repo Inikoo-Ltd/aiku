@@ -218,6 +218,7 @@ export const useStaffMessaging = defineStore("staff-messaging", {
         openWindows: [] as WindowState[],
         fullViewUlid: null as string | null,
         loadingMessages: {} as Record<string, boolean>,
+        showingCachedMessages: {} as Record<string, boolean>,
         fetched: false,
         maxVisible: 1,
         instantlyMinimised: [] as string[],
@@ -270,7 +271,7 @@ export const useStaffMessaging = defineStore("staff-messaging", {
             cacheWriteTimers.set(ulid, setTimeout(() => {
                 cacheWriteTimers.delete(ulid)
                 const messages = this.messagesByUlid[ulid]
-                if (messages?.length) writeCachedChat(userId, ulid, messages)
+                if (messages) writeCachedChat(userId, ulid, messages)
             }, CACHE_WRITE_DELAY_MS))
         },
 
@@ -468,6 +469,7 @@ export const useStaffMessaging = defineStore("staff-messaging", {
             if (this.loadingMessages[ulid]) return
             this.loadingMessages[ulid] = true
             this.failedMessages[ulid] = false
+            if (!beforeId && this.messagesByUlid[ulid]) this.showingCachedMessages[ulid] = true
 
             const request = axios.get(route("grp.chat.staff.conversations.messages.index", ulid), {
                 params: beforeId ? { before_id: beforeId } : {},
@@ -476,7 +478,9 @@ export const useStaffMessaging = defineStore("staff-messaging", {
             const userId = currentUserId()
             if (!beforeId && !this.messagesByUlid[ulid] && userId) {
                 readCachedChat(userId, ulid).then((cached) => {
-                    if (cached && this.loadingMessages[ulid] && !this.messagesByUlid[ulid]) this.messagesByUlid[ulid] = cached
+                    if (!cached || !this.loadingMessages[ulid] || this.messagesByUlid[ulid]) return
+                    this.messagesByUlid[ulid] = cached
+                    this.showingCachedMessages[ulid] = true
                 })
             }
 
@@ -491,6 +495,7 @@ export const useStaffMessaging = defineStore("staff-messaging", {
                 throw error
             } finally {
                 this.loadingMessages[ulid] = false
+                this.showingCachedMessages[ulid] = false
             }
         },
 
