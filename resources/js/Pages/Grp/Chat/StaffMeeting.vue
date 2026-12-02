@@ -229,6 +229,6 @@ onBeforeUnmount(stopPolling)
     </GrpAuth>
 
     <div v-else class="min-h-screen bg-gray-950">
-        <StaffCallPanel v-if="store.active" :key="store.active.call.ulid" :join="store.active" start-expanded />
+        <StaffCallPanel v-if="store.active" :key="store.active.call.ulid" :join="store.active" start-expanded standalone />
     </div>
 </template>

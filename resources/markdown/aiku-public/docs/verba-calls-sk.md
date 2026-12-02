@@ -31,7 +31,7 @@ V telefóne prichádzajúci hovor zaberie celú obrazovku. Telefón, v ktorom st
 
 <h2 id="controls">Počas hovoru</h2>
 
-Hovor sa otvorí v malom okne vpravo dolu. **Bigger** / **Smaller** mení jeho veľkosť. V telefóne zaberie celú obrazovku: šípka vľavo hore ho zmení na zelený pruh, aby ste počas hovoru mohli používať aiku, a pri videohovore **Switch camera** prepína prednú a zadnú kameru. Tlačidlá sú:
+Hovor sa otvorí v malom okne vpravo dolu. **Full screen in a new tab** ho presunie do vlastnej karty, ktorá obsahuje iba hovor; hovor ukončíte zatvorením tej karty alebo tlačidlom **Hang up** v nej. V telefóne zaberie celú obrazovku: šípka vľavo hore ho zmení na zelený pruh, aby ste počas hovoru mohli používať aiku, a pri videohovore **Switch camera** prepína prednú a zadnú kameru. Tlačidlá sú:
 
 - Mikrofón: **Mute** / **Unmute**.
 - Kamera: **Turn camera on** / **Turn camera off**.

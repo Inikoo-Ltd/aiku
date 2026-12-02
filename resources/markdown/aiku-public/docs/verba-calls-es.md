@@ -31,7 +31,7 @@ En un teléfono la llamada entrante ocupa toda la pantalla. Un teléfono donde [
 
 <h2 id="controls">Durante una llamada</h2>
 
-La llamada se abre en una ventana pequeña abajo a la derecha. **Bigger** / **Smaller** cambia su tamaño. En un teléfono ocupa toda la pantalla: la flecha de arriba a la izquierda la convierte en una barra verde para usar aiku durante la llamada y, en una videollamada, **Switch camera** cambia entre la cámara delantera y la trasera. Los botones son:
+La llamada se abre en una ventana pequeña abajo a la derecha. **Full screen in a new tab** la pasa a una pestaña propia que solo tiene la llamada; cierra esa pestaña o pulsa **Hang up** allí para terminarla. En un teléfono ocupa toda la pantalla: la flecha de arriba a la izquierda la convierte en una barra verde para usar aiku durante la llamada y, en una videollamada, **Switch camera** cambia entre la cámara delantera y la trasera. Los botones son:
 
 - Micrófono: **Mute** / **Unmute**.
 - Cámara: **Turn camera on** / **Turn camera off**.

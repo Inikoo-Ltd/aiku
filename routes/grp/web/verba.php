@@ -82,6 +82,7 @@ Route::name('staff.')->middleware('throttle:240,1')->group(function () {
     Route::delete('/help/{staffHelpGrant}', \App\Actions\Chat\Staff\Help\EndStaffHelp::class)->name('help.destroy');
     Route::get('/help/{staffHelpGrant}', \App\Actions\Chat\Staff\Help\UI\ShowStaffHelpGrant::class)->name('help.show');
     Route::get('/calls/live', \App\Actions\Chat\Staff\Call\GetLiveStaffCalls::class)->name('calls.live');
+    Route::get('/calls/{staffCall}/window', \App\Actions\Chat\Staff\UI\ShowStaffCallWindow::class)->name('calls.window');
     Route::post('/calls/{staffCall}/join', \App\Actions\Chat\Staff\Call\JoinStaffCall::class)->name('calls.join');
     Route::post('/calls/{staffCall}/decline', \App\Actions\Chat\Staff\Call\DeclineStaffCall::class)->name('calls.decline');
     Route::post('/calls/{staffCall}/leave', \App\Actions\Chat\Staff\Call\LeaveStaffCall::class)->name('calls.leave');

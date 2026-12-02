@@ -31,6 +31,8 @@ library.add(faMicrophone, faMicrophoneSlash, faVideo, faVideoSlash, faDesktop, f
 const props = defineProps<{
     join: StaffCallJoin
     startExpanded?: boolean
+    standalone?: boolean
+    title?: string
 }>()
 
 const store = useStaffCalls()
@@ -55,6 +57,11 @@ const connectError = ref<string | null>(null)
 const mediaError = ref<string | null>(null)
 const audioBlocked = ref(false)
 const isExpanded = ref(!!props.startExpanded)
+
+const openInOwnTab = () => {
+    const url = route("grp.chat.staff.calls.window", { staffCall: call.value.ulid, ...(local.value.camera ? { camera: 1 } : {}) })
+    if (!window.open(url, "aiku-call-" + call.value.ulid)) isExpanded.value = !isExpanded.value
+}
 const audioSink = ref<HTMLElement | null>(null)
 const screenBox = ref<HTMLElement | null>(null)
 const devicesPopover = ref()
@@ -73,6 +80,7 @@ const isMinimised = ref(false)
 const phoneSheet = ref<"settings" | "record" | null>(null)
 const partner = computed(() => callPartner(call.value))
 const callTitle = computed(() => call.value.conversation_name
+    || props.title
     || partner.value?.name
     || (isGuest.value || call.value.conversation_type === "meeting" ? ctrans("Meeting") : call.value.started_by_user_id === store.myId ? ctrans("Call") : ctrans("Call with :name", { name: call.value.started_by_name })))
 const openSettings = (event: Event) => {
@@ -777,7 +785,7 @@ const controlClass = "flex h-10 w-10 shrink-0 max-md:h-12 max-md:w-12 items-cent
 <template>
     <div
         class="fixed flex flex-col overflow-hidden bg-gray-900 text-white"
-        :class="isPhone ? (isMinimised ? 'call-minimised inset-x-0 top-0 z-[85]' : 'call-phone inset-0 z-[85] h-[100dvh]') : ['z-[70] rounded-lg shadow-2xl ring-1 ring-black/20', isExpanded ? 'inset-2 md:inset-6' : 'bottom-3 right-3 w-[calc(100vw-1.5rem)] max-w-sm']"
+        :class="isPhone ? (isMinimised ? 'call-minimised inset-x-0 top-0 z-[85]' : 'call-phone inset-0 z-[85] h-[100dvh]') : standalone ? 'inset-0 z-[70]' : ['z-[70] rounded-lg shadow-2xl ring-1 ring-black/20', isExpanded ? 'inset-2 md:inset-6' : 'bottom-3 right-3 w-[calc(100vw-1.5rem)] max-w-sm']"
         :role="isPhone ? 'region' : 'dialog'"
         :aria-label="ctrans('Call')">
         <div v-if="isPhone && isMinimised" class="call-bar flex min-h-[44px] items-center bg-green-700 pt-[env(safe-area-inset-top)] text-sm">
@@ -816,8 +824,8 @@ const controlClass = "flex h-10 w-10 shrink-0 max-md:h-12 max-md:w-12 items-cent
                 <FontAwesomeIcon icon="fal fa-users" fixed-width aria-hidden="true" />
                 {{ tiles.length }}
             </button>
-            <button v-if="!isPhone" type="button" v-tooltip="isPhone ? null : (isExpanded ? ctrans('Smaller') : ctrans('Bigger'))" :aria-label="isExpanded ? ctrans('Smaller') : ctrans('Bigger')" class="flex h-7 w-7 items-center justify-center rounded text-gray-300 hover:bg-white/10" @click="isExpanded = !isExpanded">
-                <FontAwesomeIcon :icon="isExpanded ? 'fal fa-compress' : 'fal fa-expand'" fixed-width aria-hidden="true" />
+            <button v-if="!isPhone && !standalone && !isGuest" type="button" v-tooltip="ctrans('Full screen in a new tab')" :aria-label="ctrans('Full screen in a new tab')" class="flex h-7 w-7 items-center justify-center rounded text-gray-300 hover:bg-white/10" @click="openInOwnTab">
+                <FontAwesomeIcon icon="fal fa-expand" fixed-width aria-hidden="true" />
             </button>
         </div>
 

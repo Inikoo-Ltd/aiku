@@ -31,7 +31,7 @@ On a phone the incoming call fills the screen. A phone where you [turned notific
 
 <h2 id="controls">During a call</h2>
 
-The call opens in a small window at the bottom right. **Bigger** / **Smaller** changes its size. On a phone it fills the screen: the arrow at the top left turns it into a green bar so you can use aiku during the call, and in a video call **Switch camera** changes between the front and the back camera. The buttons are:
+The call opens in a small window at the bottom right. **Full screen in a new tab** moves it to a tab of its own that holds only the call; close that tab or press **Hang up** there to end it. On a phone it fills the screen: the arrow at the top left turns it into a green bar so you can use aiku during the call, and in a video call **Switch camera** changes between the front and the back camera. The buttons are:
 
 - Microphone: **Mute** / **Unmute**.
 - Camera: **Turn camera on** / **Turn camera off**.
