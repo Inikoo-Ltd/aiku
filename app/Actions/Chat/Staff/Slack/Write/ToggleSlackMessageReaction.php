@@ -31,6 +31,11 @@ class ToggleSlackMessageReaction
         return true;
     }
 
+    protected function writesPrivate(): bool
+    {
+        return true;
+    }
+
     public function rules(): array
     {
         return [
@@ -66,6 +71,8 @@ class ToggleSlackMessageReaction
         ];
         if ($slackChannel->direct_type) {
             StoreSlackMessageReaction::make()->inDirect($event);
+        } elseif ($slackChannel->is_private) {
+            rescue(fn () => StoreSlackMessageReaction::make()->handle($event), report: false);
         } else {
             StoreSlackMessageReaction::make()->handle($event);
         }

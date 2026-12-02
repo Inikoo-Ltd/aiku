@@ -233,6 +233,8 @@ class VerbaManageTool extends Tool
                 }
                 if (!$isSlack) {
                     $this->needActive($conversation, $user);
+                } elseif ($conversation->is_private && !$conversation->direct_type) {
+                    $this->refuse('Private V·Desks from Slack can only be read here; react in Verba.');
                 }
 
                 return [

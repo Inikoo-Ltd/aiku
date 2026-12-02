@@ -19,7 +19,8 @@ use Laravel\Nightwatch\Facades\Nightwatch;
 use Lorisleiva\Actions\Concerns\AsAction;
 
 /**
- * Reactions are kept only on messages aiku already holds from a channel still public; Slack is never asked for a message.
+ * Reactions are kept only on messages aiku already holds from a channel still public, or a private one still brought live
+ * (INI-636); Slack is never asked for a message.
  */
 class StoreSlackMessageReaction
 {
@@ -63,9 +64,9 @@ class StoreSlackMessageReaction
 
         $message = SlackMessage::query()
             ->where('ts', (string) Arr::get($event, 'item.ts'))
-            ->whereHas('channel', fn ($channel) => ($direct ? $channel->keptDirect() : $channel->kept())->where('slack_id', Arr::get($event, 'item.channel')))
+            ->whereHas('channel', fn ($channel) => ($direct ? $channel->keptDirect() : $channel->where(fn ($kept) => $kept->where(fn ($public) => $public->kept())->orWhere(fn ($private) => $private->keptPrivate())))->where('slack_id', Arr::get($event, 'item.channel')))
             ->first();
-        if (!$message) {
+        if (!$message || (!$direct && $message->channel->is_private && !SyncSlackPrivateChannels::isBroughtLive($message->channel))) {
             return;
         }
 
@@ -75,19 +76,19 @@ class StoreSlackMessageReaction
             if ($message->data !== null) {
                 $message->update(['data' => ['reactions' => $this->withoutReaction((array) Arr::get($message->data, 'reactions', []), $name, $slackUserId)] + (array) $message->data]);
             }
-            $this->announce($message, $direct);
+            $this->announce($message);
 
             return;
         }
 
         $eventTs = Arr::get($event, 'event_ts');
         SlackMessageReaction::firstOrCreate($key, ['reacted_at' => $eventTs ? Carbon::createFromTimestamp((float) $eventTs) : now()]);
-        $this->announce($message, $direct);
+        $this->announce($message);
     }
 
-    private function announce(SlackMessage $message, bool $direct): void
+    private function announce(SlackMessage $message): void
     {
-        if ($direct) {
+        if (!$message->channel->is_public) {
             SlackDirectMessageChanged::announce($message->channel, $message, 'changed');
 
             return;

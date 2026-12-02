@@ -503,9 +503,10 @@ const editLast = () => {
                 <label v-if="threadTs && !attached.length" class="inline-flex cursor-pointer items-center gap-x-2 text-[13px] text-[#1d1c1d]">
                     <Checkbox v-model="alsoToChannel" binary size="small" :disabled="sending" input-id="desk-also-to-channel" />
                     {{ write.direct ? ctrans("Also send to the conversation") : channelName ? ctrans("Also send to #:channel", { channel: channelName }) : ctrans("Also send to channel") }}
+                        v-if="!write.direct"
                 </label>
                 <SendLaterButton
-                    v-if="!isVerbaPhone"
+                    v-if="!isVerbaPhone && !write.direct"
                     ref="sendLater"
                     :disabled="!text.trim() || attached.length > 0 || sending"
                     :disabled-reason="attached.length ? ctrans('Files cannot be scheduled yet, only text.') : null"

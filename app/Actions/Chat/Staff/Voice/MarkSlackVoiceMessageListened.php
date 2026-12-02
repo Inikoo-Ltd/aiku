@@ -34,7 +34,7 @@ class MarkSlackVoiceMessageListened
         $added = SlackVoiceListen::insertOrIgnore(['slack_message_id' => $message->id, 'user_id' => $listener->id, 'listened_at' => now()]) > 0;
         if ($added) {
             $channel = $message->channel;
-            if ($channel->direct_type !== null) {
+            if (!$channel->is_public) {
                 SlackDirectMessageChanged::announce($channel, $message, 'changed');
             } else {
                 rescue(fn () => SlackChannelMessageChanged::dispatch($channel, $message, 'changed'), report: false);

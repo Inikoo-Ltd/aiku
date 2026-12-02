@@ -8,6 +8,24 @@
 
 /** @noinspection PhpUnhandledExceptionInspection */
 
+use App\Actions\Chat\Staff\Scheduled\ScheduleStaffMessage;
+use App\Actions\Chat\Staff\Scheduled\SendStaffMessageSchedule;
+use App\Models\Chat\StaffMessageSchedule;
+use App\Actions\Chat\Staff\Slack\AnnounceSlackPrivateMessage;
+use App\Actions\Chat\Staff\Slack\CopySlackMessageFile;
+use App\Actions\Chat\Staff\Slack\StoreSlackMessageReaction;
+use App\Actions\Chat\Staff\Slack\StoreSlackPrivateMessage;
+use App\Actions\Chat\Staff\Slack\Write\SendSlackMessage;
+use App\Events\SlackChannelMessageChanged;
+use App\Events\SlackDirectMessageChanged;
+use App\Models\Chat\SlackFile;
+use App\Models\Chat\SlackMessage;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Queue;
+use Illuminate\Validation\ValidationException;
+use App\Events\BroadcastPersonalNotification;
 use App\Actions\Chat\Staff\Slack\LinkSlackUsers;
 use App\Actions\Chat\Staff\Slack\StoreSlackUser;
 use App\Actions\Chat\Staff\Slack\Write\SlackWriteAccess;
@@ -28,6 +46,7 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia;
 use Lorisleiva\Actions\ActionRequest;
+use Lorisleiva\Actions\Decorators\JobDecorator;
 
 use function Pest\Laravel\actingAs;
 
@@ -909,4 +928,186 @@ test('connecting a second Slack workspace is its own connection: it needs an acc
     expect($awa->fresh()->isLive())->toBeFalse()
         ->and($main->fresh()->isLive())->toBeTrue()
         ->and($main->fresh()->private_consented_at)->not->toBeNull();
+});
+
+describe('writing in private Slack channels, INI-636', function () {
+    beforeEach(function () {
+        Config::set('services.slack.notifications.bot_user_oauth_token', 'xoxb-stand-in');
+        Event::fake([SlackChannelMessageChanged::class, SlackDirectMessageChanged::class, BroadcastPersonalNotification::class]);
+        Notification::fake();
+        Queue::fake();
+        $this->optIn = function (User $user): SlackConnection {
+            $connection = ($this->connect)($user, ['scopes' => implode(',', [...SlackWriteAccess::USER_SCOPES, ...SlackWriteAccess::PRIVATE_SCOPES])]);
+            $connection->grantPrivateConsent(SlackWriteAccess::PRIVATE_CONSENT_VERSION, SlackWriteAccess::PRIVATE_TERMS_VERSION);
+
+            return $connection;
+        };
+        $this->member     = ($this->makeUser)(null);
+        $this->colleague  = ($this->makeUser)(null);
+        $this->outsider   = ($this->makeUser)('help-desk-clerk');
+        $this->connection = ($this->optIn)($this->member);
+        $this->channel    = SlackChannel::create(['group_id' => $this->group->id, 'slack_id' => 'GW'.Str::upper(Str::random(8)), 'name' => 'leads-'.Str::lower(Str::random(6)), 'is_public' => false, 'is_private' => true, 'is_member' => true]);
+        $this->channel->members()->createMany([['slack_user_id' => ($this->slackIdOf)($this->member)], ['slack_user_id' => ($this->slackIdOf)($this->colleague)]]);
+        $this->ts  = sprintf('%d.000100', now()->timestamp);
+        $this->url = fn (string $name) => route("grp.chat.staff.slack.$name", ['slackChannel' => $this->channel->id]);
+        $this->post = fn (User $user, array $body = []) => actingAs($user)->postJson(($this->url)('messages.store'), ['text' => 'Plan', 'idempotency_key' => Str::random(20), ...$body]);
+        $this->fakePost = fn () => Http::fake(['slack.com/api/chat.postMessage' => fn (Request $request) => Http::response(['ok' => true, 'ts' => $this->ts, 'message' => ['user' => ($this->slackIdOf)($this->member), 'bot_id' => 'B0AIKU', 'text' => $request['text'], 'ts' => $this->ts]])]);
+        $this->kinds = fn () => collect(Queue::pushedJobs())->flatten(1)->map(fn (array $pushed) => $pushed['job'])->filter(fn ($job) => $job instanceof JobDecorator && $job->decorates(AnnounceSlackPrivateMessage::class))->map(fn (JobDecorator $job) => $job->getParameters()[1])->values()->all();
+    });
+
+    test('an opted-in member sends, replies, edits, reacts and deletes with their own token; only members are told, by ids only', function () {
+        ($this->fakePost)();
+        actingAs($this->member)->get(route('grp.chat.staff.groups.slack.show', $this->channel))->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('slack_channel.live_channel', null)
+            ->where('slack_channel.write.allowed', true)
+            ->where('slack_channel.write.reason', null)
+            ->where('slack_channel.write.stand_in', false)
+            ->where('slack_channel.write.direct', true)
+            ->where('slack_channel.write.people', fn ($people) => collect($people)->pluck('id')->sort()->values()->all() === collect(['!here', '!channel', ($this->slackIdOf)($this->member), ($this->slackIdOf)($this->colleague)])->sort()->values()->all()));
+
+        $key = Str::random(20);
+        ($this->post)($this->member, ['text' => "Plan \u{E000}@".($this->slackIdOf)($this->outsider)."\u{E000}", 'idempotency_key' => $key])->assertOk();
+        ($this->post)($this->member, ['idempotency_key' => $key])->assertOk();
+        $message = SlackMessage::where('slack_channel_id', $this->channel->id)->sole();
+        Http::assertSentCount(1);
+        expect($message->only(['user_id', 'sent_from_aiku']))->toBe(['user_id' => $this->member->id, 'sent_from_aiku' => true])
+            ->and(($this->kinds)())->toBe(['new']);
+
+        AnnounceSlackPrivateMessage::make()->handle($message->id, 'new');
+        $event = Event::dispatched(SlackDirectMessageChanged::class)->first()[0];
+        expect($event->broadcastWhen())->toBeTrue()
+            ->and($event->broadcastWith()['message'])->toBeNull()
+            ->and(json_encode($event->broadcastWith()))->not->toContain('Plan')
+            ->and(collect($event->broadcastOn())->map->name->sort()->values()->all())->toBe(collect([$this->member, $this->colleague])->map(fn (User $user) => 'private-grp.slack-direct.'.$user->id)->sort()->values()->all());
+
+        $echo = ['type' => 'message', 'channel' => $this->channel->slack_id, 'channel_type' => 'group', 'user' => ($this->slackIdOf)($this->member), 'bot_id' => 'B0AIKU', 'text' => $message->text, 'ts' => $message->ts];
+        StoreSlackPrivateMessage::run($echo);
+        expect(SlackMessage::where('slack_channel_id', $this->channel->id)->count())->toBe(1)
+            ->and(($this->kinds)())->toBe(['new', 'changed']);
+
+        $rootTs   = $message->ts;
+        $this->ts = sprintf('%d.000200', now()->timestamp);
+        ($this->post)($this->member, ['text' => 'Reply', 'thread_ts' => $rootTs])->assertOk();
+        expect(last(($this->kinds)()))->toBe('changed');
+        StoreSlackPrivateMessage::run(['type' => 'message', 'subtype' => 'message_changed', 'channel' => $this->channel->slack_id, 'channel_type' => 'group',
+            'message' => ['user' => ($this->slackIdOf)($this->colleague), 'text' => 'Old one', 'ts' => sprintf('%d.000001', now()->subDay()->timestamp)]]);
+        expect(last(($this->kinds)()))->toBe('changed');
+        $live = fn (User $user) => actingAs($user)->getJson(route('grp.chat.staff.slack.live-message', ['slackChannel' => $this->channel->id, 'ts' => $rootTs]));
+        $live($this->colleague)->assertOk()->assertJsonPath('channel_id', $this->channel->id)->assertJsonPath('message.ts', $rootTs)->assertJsonMissingPath('message.text')
+            ->assertHeader('Cache-Control', 'no-store, private');
+        $live($this->outsider)->assertForbidden();
+        expect(SlackMessage::where('slack_channel_id', $this->channel->id)->where('ts', $this->ts)->value('thread_ts'))->toBe($rootTs);
+        StoreSlackPrivateMessage::run([...$echo, 'user' => ($this->slackIdOf)($this->colleague), 'text' => 'Yes', 'ts' => sprintf('%d.000300', now()->timestamp), 'thread_ts' => $rootTs]);
+        expect(last(($this->kinds)()))->toBe('changed');
+
+        Http::fake([
+            'slack.com/api/chat.update' => Http::response(['ok' => true, 'ts' => $rootTs, 'text' => 'New plan', 'message' => ['text' => 'New plan', 'edited' => ['user' => ($this->slackIdOf)($this->member), 'ts' => sprintf('%d.000900', now()->timestamp)]]]),
+            'slack.com/api/reactions.add' => Http::response(['ok' => true]),
+            'slack.com/api/chat.delete' => Http::response(['ok' => true]),
+        ]);
+        actingAs($this->member)->getJson(($this->url)('messages.own-text').'?ts='.$rootTs)->assertOk();
+        actingAs($this->member)->patchJson(($this->url)('messages.update'), ['ts' => $rootTs, 'text' => 'New plan', 'format' => 'readable'])->assertOk()->assertJsonPath('message.is_edited', true);
+        expect($message->refresh()->text)->toBe('New plan')->and($message->versions()->count())->toBe(1);
+
+        actingAs($this->member)->postJson(($this->url)('reactions.toggle'), ['ts' => $rootTs, 'name' => 'eyes', 'add' => true])->assertOk()->assertJsonPath('message.my_reactions', ['eyes']);
+        $this->channel->update(['is_member' => false]);
+        $this->connection->update(['revoked_at' => now()]);
+        $reaction = ['type' => 'reaction_added', 'user' => ($this->slackIdOf)($this->colleague), 'reaction' => 'tada', 'item' => ['type' => 'message', 'channel' => $this->channel->slack_id, 'ts' => $rootTs]];
+        StoreSlackMessageReaction::run($reaction);
+        expect($message->reactions()->pluck('name')->all())->toBe(['eyes']);
+        $this->channel->update(['is_member' => true]);
+        $this->connection->update(['revoked_at' => null]);
+        StoreSlackMessageReaction::run($reaction);
+        expect($message->reactions()->pluck('name')->sort()->values()->all())->toBe(['eyes', 'tada']);
+
+        actingAs($this->member)->deleteJson(($this->url)('messages.delete'), ['ts' => $rootTs])->assertOk();
+        expect($message->refresh()->trashed())->toBeTrue()->and(last(($this->kinds)()))->toBe('deleted');
+
+        expect(Http::recorded()->map(fn (array $pair) => $pair[0]->header('Authorization')[0])->unique()->values()->all())->toBe(['Bearer '.$this->token]);
+        Event::assertNotDispatched(SlackChannelMessageChanged::class);
+        Event::assertNotDispatched(BroadcastPersonalNotification::class);
+        Notification::assertNothingSent();
+    });
+
+    test('non-members whatever their role, people without the opt-in, archived channels and other workspaces are refused, never through the bot', function () {
+        ($this->optIn)($this->outsider);
+        $admin = ($this->makeUser)('group-admin');
+        ($this->optIn)($admin);
+        foreach ([$this->outsider, $admin] as $refused) {
+            ($this->post)($refused)->assertForbidden();
+            actingAs($refused)->postJson(($this->url)('reactions.toggle'), ['ts' => $this->ts, 'name' => 'eyes', 'add' => true])->assertForbidden();
+            actingAs($refused)->postJson(($this->url)('files.upload'))->assertForbidden();
+            expect(fn () => SendSlackMessage::make()->handle($refused, $this->channel, 'x', null, Str::random(20)))->toThrow(ValidationException::class);
+        }
+
+        $optIn = 'Turn on private conversations in your Slack settings to reply here';
+        ($this->post)($this->colleague)->assertUnprocessable()->assertJsonPath('errors.slack.0', $optIn);
+        ($this->connect)($this->colleague);
+        ($this->post)($this->colleague)->assertUnprocessable()->assertJsonPath('errors.slack.0', $optIn);
+        $this->connection->update(['needs_reconnect' => true]);
+        ($this->post)($this->member)->assertUnprocessable()->assertJsonPath('errors.slack.0', 'Reconnect your Slack account to reply here');
+        $this->connection->update(['needs_reconnect' => false]);
+
+        $this->channel->update(['is_archived' => true]);
+        ($this->post)($this->member)->assertForbidden();
+        $this->channel->update(['is_archived' => false, 'slack_team_id' => 'TOTHER']);
+        ($this->post)($this->member)->assertForbidden();
+        $this->channel->update(['slack_team_id' => null]);
+        $this->channel->members()->where('slack_user_id', ($this->slackIdOf)($this->member))->delete();
+        ($this->post)($this->member)->assertForbidden();
+
+        Http::assertNothingSent();
+        expect(SlackMessage::where('slack_channel_id', $this->channel->id)->exists())->toBeFalse();
+    });
+
+    test('a file keeps no public copy, and pins, bookmarks and scheduled messages stay closed', function () {
+        $fileId = 'FP'.Str::upper(Str::random(8));
+        Http::fake([
+            'slack.com/api/files.getUploadURLExternal'   => Http::response(['ok' => true, 'upload_url' => 'https://files.slack.com/upload/v1/x', 'file_id' => $fileId]),
+            'files.slack.com/*'                          => Http::response('OK'),
+            'slack.com/api/files.completeUploadExternal' => Http::response(['ok' => true, 'files' => []]),
+        ]);
+        actingAs($this->member)->postJson(($this->url)('files.upload'), ['file' => UploadedFile::fake()->createWithContent('plan.txt', 'the plan')])->assertOk()->assertJsonPath('file_id', $fileId);
+        actingAs($this->member)->postJson(($this->url)('files.send'), ['file_ids' => [$fileId], 'idempotency_key' => Str::random(20)])->assertOk();
+        expect(SlackFile::where('slack_id', $fileId)->exists())->toBeFalse();
+
+        StoreSlackPrivateMessage::run(['type' => 'message', 'channel' => $this->channel->slack_id, 'channel_type' => 'group', 'user' => ($this->slackIdOf)($this->member), 'text' => '', 'ts' => $this->ts, 'files' => [['id' => $fileId, 'name' => 'plan.txt']]]);
+        CopySlackMessageFile::assertPushed();
+        expect(($this->kinds)())->toBe(['new']);
+
+        expect(SlackMessage::where('slack_channel_id', $this->channel->id)->where('ts', $this->ts)->value('sent_from_aiku'))->toBeTrue();
+
+        $sent = Http::recorded()->count();
+        $schedule = StaffMessageSchedule::create(['group_id' => $this->group->id, 'user_id' => $this->member->id, 'slack_channel_id' => $this->channel->id, 'text' => 'Later', 'send_at' => now()->subMinute(), 'state' => StaffMessageSchedule::PENDING]);
+        expect(SendStaffMessageSchedule::run($schedule))->toBeFalse()
+            ->and($schedule->refresh()->state)->toBe(StaffMessageSchedule::FAILED);
+        actingAs($this->member)->postJson(($this->url)('pin.toggle'), ['ts' => $this->ts, 'pinned' => true])->assertForbidden();
+        actingAs($this->member)->postJson(($this->url)('bookmarks.store'), ['title' => 'x', 'link' => 'https://example.com'])->assertForbidden();
+        expect(fn () => ScheduleStaffMessage::ensureSendable($this->member, $this->channel, null, 'Later', false))->toThrow(ValidationException::class)
+            ->and(Http::recorded()->count())->toBe($sent);
+        Event::assertNotDispatched(SlackChannelMessageChanged::class);
+    });
+
+    test('no words of a private channel are queued, and an archive Slack reports closes the box', function () {
+        Config::set('services.slack.signing_secret', 'shh');
+        Queue::fake();
+        $webhook = function (array $event) {
+            $body      = json_encode(['type' => 'event_callback', 'event' => $event, 'authorizations' => [['team_id' => 'TOURTEAM', 'user_id' => 'UAIKUBOT', 'is_bot' => true]]]);
+            $timestamp = (string) time();
+
+            return $this->call('POST', route('webhooks.slack_events'), [], [], [], ['HTTP_X_SLACK_REQUEST_TIMESTAMP' => $timestamp, 'HTTP_X_SLACK_SIGNATURE' => 'v0='.hash_hmac('sha256', "v0:$timestamp:$body", 'shh'), 'CONTENT_TYPE' => 'application/json'], $body);
+        };
+        $webhook(['type' => 'message', 'channel' => $this->channel->slack_id, 'channel_type' => 'group', 'user' => ($this->slackIdOf)($this->colleague), 'text' => 'hush-hush', 'ts' => $this->ts])->assertOk();
+        $webhook(['type' => 'reaction_added', 'user' => ($this->slackIdOf)($this->colleague), 'reaction' => 'tada', 'item' => ['type' => 'message', 'channel' => $this->channel->slack_id, 'ts' => $this->ts]])->assertOk();
+        $message = SlackMessage::where('slack_channel_id', $this->channel->id)->sole();
+        expect($message->text)->toBe('hush-hush')
+            ->and($message->reactions()->pluck('name')->all())->toBe(['tada']);
+        $queued = collect(Queue::pushedJobs())->flatten(1)->map(fn (array $pushed) => serialize(clone $pushed['job']))->implode('|');
+        expect($queued)->toContain('AnnounceSlackPrivateMessage')->not->toContain('hush-hush');
+        StoreSlackMessageReaction::assertNotPushed();
+
+        Http::fake(['slack.com/api/chat.postMessage' => Http::response(['ok' => false, 'error' => 'is_archived'])]);
+        ($this->post)($this->member)->assertUnprocessable();
+        expect($this->channel->refresh()->is_archived)->toBeTrue();
+    });
 });

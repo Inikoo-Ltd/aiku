@@ -29,6 +29,11 @@ class DeleteSlackMessage
         return true;
     }
 
+    protected function writesPrivate(): bool
+    {
+        return true;
+    }
+
     public function rules(): array
     {
         return [
@@ -48,7 +53,7 @@ class DeleteSlackMessage
 
         $this->callSlack($client, 'chat.delete', ['channel' => $slackChannel->slack_id, 'ts' => $message->ts], ['message_not_found']);
 
-        if ($slackChannel->direct_type) {
+        if ($slackChannel->is_private) {
             $message->delete();
             SlackDirectMessageChanged::announce($slackChannel, $message, 'deleted');
         } else {

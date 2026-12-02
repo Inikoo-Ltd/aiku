@@ -8,6 +8,7 @@
 
 namespace App\Actions\Chat\Staff\Slack;
 
+use App\Events\SlackDirectMessageChanged;
 use App\Models\Chat\SlackChannel;
 use App\Models\Chat\SlackMessage;
 use Illuminate\Support\Arr;
@@ -17,8 +18,8 @@ use Lorisleiva\Actions\Concerns\AsAction;
  * The private path (INI-431/564): a message event of a Slack private channel brought by the aiku bot or by a member's opted-in
  * connection, while one of them is still in it (SyncSlackPrivateChannels::isBroughtLive). StoreSlackMessage::handle
  * keeps refusing every group, im and mpim event, so the public path is never a way in. DMs and group DMs never come here.
- * Only its files are copied (by ids, served to members only, INI-441); nothing else leaves the row: no broadcast on the
- * group's Slack channel, no mention notifications and no Home stories, until the members-only paths exist.
+ * Its files are copied (by ids, served to members only, INI-441) and its members are told by ids only (INI-636); nothing
+ * else leaves the row: no broadcast on the group's Slack channel, no mention notifications and no Home stories.
  */
 class StoreSlackPrivateMessage
 {
@@ -44,6 +45,11 @@ class StoreSlackPrivateMessage
         };
         if ($message) {
             CopySlackMessageFile::dispatchFor($message);
+            if (!$message->sent_from_aiku && StoreSlackDirectMessage::carriesFileSentFromAiku($event)) {
+                $message->forceFill(['sent_from_aiku' => true])->saveQuietly();
+            }
+            $kind = SlackDirectMessageChanged::kindOf($message);
+            SlackDirectMessageChanged::announce($channel, $message, $kind === 'new' && Arr::get($event, 'subtype') === 'message_changed' ? 'changed' : $kind);
         }
 
         return $message;
