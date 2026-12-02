@@ -107,6 +107,7 @@ use App\Enums\Catalogue\Leaflet\LeafletTypeEnum;
 use App\Enums\Catalogue\Leaflet\LeafletStateEnum;
 use App\Actions\Helpers\Media\StoreMediaFromFile;
 use App\Actions\Fulfilment\PalletReturnLeaflet\PrintPalletReturnLeafletInBrowser;
+use App\Actions\Fulfilment\StoredItem\AllocateStoredItemToReturn;
 use App\Actions\Fulfilment\StoredItem\AttachStoredItemToReturn;
 use App\Actions\Fulfilment\StoredItem\DeleteStoredItem;
 use App\Actions\Fulfilment\StoredItem\StoreStoredItem;
@@ -148,6 +149,7 @@ use App\Enums\Fulfilment\Pallet\PalletStatusEnum;
 use App\Enums\Fulfilment\Pallet\PalletTypeEnum;
 use App\Enums\Fulfilment\PalletDelivery\PalletDeliveryStateEnum;
 use App\Enums\Fulfilment\PalletReturn\PalletReturnItemStateEnum;
+use App\Actions\Retina\Fulfilment\StoredItem\SetRetinaStoredItemQuantityInReturn;
 use App\Enums\Fulfilment\PalletReturn\PalletReturnStateEnum;
 use App\Enums\Fulfilment\PalletReturn\PalletReturnTypeEnum;
 use App\Enums\Fulfilment\RecurringBill\RecurringBillStatusEnum;
@@ -3046,6 +3048,7 @@ test('a pick notice email becomes one stored item collection return per order', 
     ]])]);
 
     $pallet = StorePallet::make()->action($fulfilmentCustomer, array_merge(['warehouse_id' => $this->warehouse->id], Pallet::factory()->definition()));
+    $pallet->update(['state' => PalletStateEnum::STORING, 'status' => PalletStatusEnum::STORING]);
     $stock  = [];
     foreach (['TG46SE-PN', 'KT400-3PRO-PN', 'KT560-PRO-PN'] as $reference) {
         $stock[StoreStoredItem::make()->action($fulfilmentCustomer, ['reference' => $reference])->id] = ['quantity' => 5];
@@ -3134,6 +3137,7 @@ test('a fulfilment Shopify order takes the size ordered, and waits for a person 
     $fulfilmentCustomer = $palletDelivery->fulfilmentCustomer;
     $shopifyUser        = StoreShopifyUser::make()->handle($fulfilmentCustomer->customer, ['name' => 'ini-632-gloves'])->refresh();
     $pallet             = StorePallet::make()->action($fulfilmentCustomer, array_merge(['warehouse_id' => $this->warehouse->id], Pallet::factory()->definition()));
+    $pallet->update(['state' => PalletStateEnum::STORING, 'status' => PalletStatusEnum::STORING]);
 
     $stock = [];
     foreach (['M' => 1, 'XL' => 2] as $size => $variant) {
@@ -3282,6 +3286,44 @@ test('stored item reserved by an open return cannot be over-allocated to another
 
     return $palletReturn;
 })->depends('create second pallet return');
+
+test('portal customer sets one quantity per SKO and only stored pallets are picked', function (PalletReturn $palletReturn) {
+    SendPalletReturnNotification::shouldRun()->andReturn();
+
+    $storedItem = PalletReturnItem::where('pallet_return_id', $palletReturn->id)
+        ->whereNotNull('pallet_stored_item_id')
+        ->firstOrFail()
+        ->storedItem;
+
+    $otherPalletReturn = StorePalletReturn::make()->actionWithStoredItems($palletReturn->fulfilmentCustomer, ['warehouse_id' => $this->warehouse->id]);
+    $free              = AllocateStoredItemToReturn::freeQuantity($otherPalletReturn, $storedItem);
+
+    $storedPallet = $storedItem->palletStoredItems()->where('quantity', '>', 0)->whereHas('pallet', fn ($query) => $query->where('state', PalletStateEnum::STORING))->firstOrFail()->pallet;
+    $freeInPallet = $storedItem->palletStoredItems()->where('pallet_id', $storedPallet->id)->sole()->getMaxQuantityForReturn($otherPalletReturn);
+    Pallet::whereKey($storedPallet->id)->update(['state' => PalletStateEnum::IN_PROCESS]);
+    expect(AllocateStoredItemToReturn::freeQuantity($otherPalletReturn, $storedItem))->toBe($free - $freeInPallet);
+    Pallet::whereKey($storedPallet->id)->update(['state' => PalletStateEnum::STORING]);
+
+    expect($free)->toBeGreaterThan(0);
+
+    SetRetinaStoredItemQuantityInReturn::make()->action($otherPalletReturn, $storedItem, ['quantity_ordered' => (int) $free]);
+
+    $items = PalletReturnItem::where('pallet_return_id', $otherPalletReturn->id)->where('stored_item_id', $storedItem->id)->get();
+    expect((float) $items->sum('quantity_ordered'))->toBe((float) (int) $free)
+        ->and($items->every(fn (PalletReturnItem $item) => $item->pallet->state === PalletStateEnum::STORING))->toBeTrue()
+        ->and(fn () => SetRetinaStoredItemQuantityInReturn::make()->action($otherPalletReturn, $storedItem, ['quantity_ordered' => (int) $free + 1]))->toThrow(ValidationException::class);
+
+    SetRetinaStoredItemQuantityInReturn::make()->action($otherPalletReturn, $storedItem, ['quantity_ordered' => 0]);
+    expect(PalletReturnItem::where('pallet_return_id', $otherPalletReturn->id)->sum('quantity_ordered'))->toEqual(0);
+
+    $otherPalletReturn->update(['state' => PalletReturnStateEnum::SUBMITTED]);
+    expect(fn () => SetRetinaStoredItemQuantityInReturn::make()->action($otherPalletReturn->refresh(), $storedItem, ['quantity_ordered' => 1]))->toThrow(ValidationException::class);
+
+    $otherPalletReturn->items()->delete();
+    $otherPalletReturn->delete();
+
+    return $palletReturn;
+})->depends('stored item reserved by an open return cannot be over-allocated to another return');
 
 test('customer pallets export lists the SKO reference, follows the tab and can give one row per SKO', function (PalletReturn $palletReturn) {
     $fulfilmentCustomer = $palletReturn->fulfilmentCustomer;
