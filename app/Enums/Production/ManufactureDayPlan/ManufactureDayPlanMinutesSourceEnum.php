@@ -17,6 +17,7 @@ enum ManufactureDayPlanMinutesSourceEnum: string
     case ARTISAN = 'artisan';
     case TARGET  = 'target';
     case TEAM    = 'team';
+    case SO_FAR  = 'so_far';
     case MANUAL  = 'manual';
     case UNTIMED = 'untimed';
 
@@ -26,6 +27,7 @@ enum ManufactureDayPlanMinutesSourceEnum: string
             'artisan' => __('Own speed'),
             'target'  => __('Target'),
             'team'    => __('Team average'),
+            'so_far'  => __('Pace so far on this product step'),
             'manual'  => __('Entered by hand'),
             'untimed' => __('No timer'),
         ];

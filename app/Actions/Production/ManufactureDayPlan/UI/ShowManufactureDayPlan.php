@@ -14,6 +14,7 @@ use App\Actions\Production\JobOrder\UI\IndexJobOrderPlan;
 use App\Actions\Production\ManufactureDayPlan\GetDayPlanArtisans;
 use App\Actions\Production\ManufactureDayPlan\GetDayPlanEarnings;
 use App\Actions\Production\ManufactureDayPlan\GetDayPlanWork;
+use App\Actions\Production\ManufactureDayPlan\ShareManufactureDayPlanStep;
 use App\Actions\Production\ManufactureDayPlan\WithDayPlanAuthorisation;
 use App\Actions\Production\Production\UI\ShowArtisansDashboard;
 use App\Enums\Production\JobOrderItemTask\JobOrderItemTaskStateEnum;
@@ -81,10 +82,11 @@ class ShowManufactureDayPlan extends OrgAction
         $leadOf   = $leads->filter(fn (ManufactureDayPlanStep $row) => isset($unitOf['t'.$row->job_order_item_task_id]))->keyBy(fn (ManufactureDayPlanStep $row) => $unitOf['t'.$row->job_order_item_task_id]);
         $stock    = GetDayPlanWork::stock($work);
         $artisans = GetDayPlanArtisans::run($production, $date, $plan->off_employee_ids ?? [], $leads->pluck('employee_id')->filter()->unique()->values()->all());
+        $free     = $plan ? ShareManufactureDayPlanStep::freeMinutes($plan, $artisans) : [];
 
         $steps = $leads
             ->sortBy(fn (ManufactureDayPlanStep $row) => [$row->unplaced_reason ? 1 : 0, $row->position, $row->id])
-            ->map(function (ManufactureDayPlanStep $row) use ($date, $members, $work, $unitOf, $leadOf, &$stock) {
+            ->map(function (ManufactureDayPlanStep $row) use ($plan, $date, $members, $work, $unitOf, $leadOf, $artisans, $free, &$stock) {
                 $unit  = $work->get($unitOf['t'.$row->job_order_item_task_id] ?? '');
                 $short = [];
                 if ($unit) {
@@ -94,7 +96,10 @@ class ShowManufactureDayPlan extends OrgAction
                     }
                 }
 
-                return $this->serializeStep($row, $members->get($row->id, collect()), $unit, $short, $unit ? $this->waitsFor($row, $unit, $work, $leadOf) : [], $date);
+                return [
+                    ...$this->serializeStep($row, $members->get($row->id, collect()), $unit, $short, $unit ? $this->waitsFor($row, $unit, $work, $leadOf) : [], $date),
+                    'share_with' => ShareManufactureDayPlanStep::suggestions($plan, $row, $unit, $artisans, $free),
+                ];
             })
             ->values()
             ->all();
