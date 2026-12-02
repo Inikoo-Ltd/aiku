@@ -113,7 +113,7 @@ class ScreenCacheInterceptor(private val cache: () -> ScreenCache) : Interceptor
 
     private companion object {
         val MOBILE_PREFIX = listOf("app", "api", "mobile")
-        val ACCOUNT_ROUTES = setOf("login", "logout", "password", "profile", "push-token", "chat", "app-version")
+        val ACCOUNT_ROUTES = setOf("login", "logout", "password", "profile", "push-token", "chat", "app-version", "broadcasting")
         const val WAREHOUSES = "warehouses"
         const val INBOX = "inbox"
         const val CLOCKING = "clocking"

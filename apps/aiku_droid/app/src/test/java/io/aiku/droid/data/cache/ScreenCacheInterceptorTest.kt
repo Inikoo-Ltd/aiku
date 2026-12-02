@@ -233,6 +233,15 @@ class ScreenCacheInterceptorTest {
     }
 
     @Test
+    fun `signing a live updates channel leaves the saved warehouse screens alone`() {
+        cache.save(4, CachedScreens.myWork, CachedBodies.myWork(123L to "AR24811"))
+
+        call("POST", "/broadcasting/auth", answer = HTTP_OK to """{"auth":"key:signature"}""")
+
+        assertTrue(saved(4, CachedScreens.myWork))
+    }
+
+    @Test
     fun `the warehouse list drops the rows of warehouses no longer listed`() {
         cache.save(4, CachedScreens.myWork, CachedBodies.myWork(123L to "AR24811"))
         cache.save(5, CachedScreens.myWork, CachedBodies.myWork(9L to "AR24812"))
