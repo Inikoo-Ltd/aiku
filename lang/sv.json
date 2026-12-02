@@ -1,4 +1,11 @@
 {
+    "Master Products with Units not matching Trade Unit": "Masterprodukter vars enheter inte stämmer med handelsenheten",
+    "Products with Units not matching Trade Unit": "Produkter vars enheter inte stämmer med handelsenheten",
+    "Products with units not matching their trade unit": "Produkter vars enheter inte stämmer med deras handelsenhet",
+    "Units not matching trade unit": "Enheterna stämmer inte med handelsenheten",
+    "Units in trade unit": "Enheter i handelsenheten",
+    "Shop products wrong": "Felaktiga butiksprodukter",
+    "Trade unit name": "Handelsenhetens namn",
     "This ticket is closed. Open a new ticket if you need more help.": "Det här ärendet är stängt. Öppna ett nytt ärende om du behöver mer hjälp.",
     "This ticket was cancelled. Raise a new ticket if you need something else.": "Det här ärendet har avbrutits. Skapa ett nytt ärende om du behöver något annat.",
     "This ticket is done. If it is not fixed, reopen it with the reason, or raise a new ticket.": "Det här ärendet är klart. Om det inte är åtgärdat, öppna det igen med anledningen eller skapa ett nytt ärende.",

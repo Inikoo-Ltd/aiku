@@ -10,6 +10,7 @@
 namespace App\Http\Resources\Masters;
 
 use App\Actions\Masters\MasterAsset\UI\IndexMasterProductsAwaitingBarcode;
+use App\Actions\Masters\MasterAsset\UI\IndexMasterProductsWithUnitsNotMatchingTradeUnit;
 use App\Http\Resources\HasSelfCall;
 use App\Models\Helpers\Currency;
 use App\Models\Masters\MasterShop;
@@ -201,6 +202,19 @@ class MasterShopResource extends JsonResource
             'backgroundColor' => "#fa582761",
             "color"           => "#df1c1cff",
             'value'           => $masterShop->stats->products_mismatch_family,
+        ];
+
+        $additionalStats[] = [
+            'label'           => __('Master Products with Units not matching Trade Unit'),
+            'is_negative'     => true,
+            'route'           => [
+                'name'       => 'grp.masters.master_shops.show.master_products_units_not_matching_trade_unit',
+                'parameters' => ['masterShop' => $masterShop->slug],
+            ],
+            'icon'            => 'fal fa-cube',
+            'backgroundColor' => '#fa582761',
+            'color'           => '#df1c1cff',
+            'value'           => IndexMasterProductsWithUnitsNotMatchingTradeUnit::make()->count($this->resource),
         ];
 
         $currencies = Currency::whereIn('code', array_keys($masterShop->price_exchanges ?? []))

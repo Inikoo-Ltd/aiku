@@ -1,4 +1,11 @@
 {
+    "Master Products with Units not matching Trade Unit": "Master Products with Units not matching Trade Unit",
+    "Products with Units not matching Trade Unit": "Products with Units not matching Trade Unit",
+    "Products with units not matching their trade unit": "Products with units not matching their trade unit",
+    "Units not matching trade unit": "Units not matching trade unit",
+    "Units in trade unit": "Units in trade unit",
+    "Shop products wrong": "Shop products wrong",
+    "Trade unit name": "Trade unit name",
     "This ticket is closed. Open a new ticket if you need more help.": "This ticket is closed. Open a new ticket if you need more help.",
     "This ticket was cancelled. Raise a new ticket if you need something else.": "This ticket was cancelled. Raise a new ticket if you need something else.",
     "This ticket is done. If it is not fixed, reopen it with the reason, or raise a new ticket.": "This ticket is done. If it is not fixed, reopen it with the reason, or raise a new ticket.",

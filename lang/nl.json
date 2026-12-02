@@ -1,4 +1,11 @@
 {
+    "Master Products with Units not matching Trade Unit": "Masterproducten waarvan de eenheden niet overeenkomen met de handelseenheid",
+    "Products with Units not matching Trade Unit": "Producten waarvan de eenheden niet overeenkomen met de handelseenheid",
+    "Products with units not matching their trade unit": "Producten waarvan de eenheden niet overeenkomen met hun handelseenheid",
+    "Units not matching trade unit": "Eenheden komen niet overeen met de handelseenheid",
+    "Units in trade unit": "Eenheden in de handelseenheid",
+    "Shop products wrong": "Foute winkelproducten",
+    "Trade unit name": "Naam van de handelseenheid",
     "This ticket is closed. Open a new ticket if you need more help.": "Dit ticket is gesloten. Open een nieuw ticket als u meer hulp nodig hebt.",
     "This ticket was cancelled. Raise a new ticket if you need something else.": "Dit ticket is geannuleerd. Maak een nieuw ticket aan als u iets anders nodig hebt.",
     "This ticket is done. If it is not fixed, reopen it with the reason, or raise a new ticket.": "Dit ticket is afgerond. Als het niet is opgelost, heropen het dan met de reden, of maak een nieuw ticket aan.",

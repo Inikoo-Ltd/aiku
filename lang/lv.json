@@ -1,4 +1,11 @@
 {
+    "Master Products with Units not matching Trade Unit": "Galvenie produkti, kuru vienības neatbilst tirdzniecības vienībai",
+    "Products with Units not matching Trade Unit": "Produkti, kuru vienības neatbilst tirdzniecības vienībai",
+    "Products with units not matching their trade unit": "Produkti, kuru vienības neatbilst to tirdzniecības vienībai",
+    "Units not matching trade unit": "Vienības neatbilst tirdzniecības vienībai",
+    "Units in trade unit": "Vienības tirdzniecības vienībā",
+    "Shop products wrong": "Kļūdaini veikalu produkti",
+    "Trade unit name": "Tirdzniecības vienības nosaukums",
     "This ticket is closed. Open a new ticket if you need more help.": "Šis pieteikums ir slēgts. Ja nepieciešama papildu palīdzība, atveriet jaunu pieteikumu.",
     "This ticket was cancelled. Raise a new ticket if you need something else.": "Šis pieteikums ir atcelts. Ja nepieciešams kas cits, izveidojiet jaunu pieteikumu.",
     "This ticket is done. If it is not fixed, reopen it with the reason, or raise a new ticket.": "Šis pieteikums ir izpildīts. Ja problēma nav novērsta, atkārtoti atveriet to, norādot iemeslu, vai izveidojiet jaunu pieteikumu.",

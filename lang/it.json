@@ -1,4 +1,11 @@
 {
+    "Master Products with Units not matching Trade Unit": "Prodotti master con unità non corrispondenti all'unità commerciale",
+    "Products with Units not matching Trade Unit": "Prodotti con unità non corrispondenti all'unità commerciale",
+    "Products with units not matching their trade unit": "Prodotti le cui unità non corrispondono alla loro unità commerciale",
+    "Units not matching trade unit": "Le unità non corrispondono all'unità commerciale",
+    "Units in trade unit": "Unità nell'unità commerciale",
+    "Shop products wrong": "Prodotti del negozio errati",
+    "Trade unit name": "Nome dell'unità commerciale",
     "This ticket is closed. Open a new ticket if you need more help.": "Questo ticket è chiuso. Apri un nuovo ticket se hai bisogno di altro aiuto.",
     "This ticket was cancelled. Raise a new ticket if you need something else.": "Questo ticket è stato annullato. Crea un nuovo ticket se ti serve altro.",
     "This ticket is done. If it is not fixed, reopen it with the reason, or raise a new ticket.": "Questo ticket è completato. Se non è risolto, riaprilo indicando il motivo oppure crea un nuovo ticket.",

@@ -1,4 +1,11 @@
 {
+    "Master Products with Units not matching Trade Unit": "Главни продукти с единици, несъответстващи на търговската единица",
+    "Products with Units not matching Trade Unit": "Продукти с единици, несъответстващи на търговската единица",
+    "Products with units not matching their trade unit": "Продукти, чиито единици не съответстват на търговската им единица",
+    "Units not matching trade unit": "Единиците не съответстват на търговската единица",
+    "Units in trade unit": "Единици в търговската единица",
+    "Shop products wrong": "Грешни продукти в магазините",
+    "Trade unit name": "Име на търговската единица",
     "This ticket is closed. Open a new ticket if you need more help.": "Този тикет е затворен. Отворете нов тикет, ако имате нужда от още помощ.",
     "This ticket was cancelled. Raise a new ticket if you need something else.": "Този тикет е отменен. Създайте нов тикет, ако имате нужда от нещо друго.",
     "This ticket is done. If it is not fixed, reopen it with the reason, or raise a new ticket.": "Този тикет е готов. Ако не е оправено, отворете го отново с причината или създайте нов тикет.",

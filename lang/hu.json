@@ -1,4 +1,11 @@
 {
+    "Master Products with Units not matching Trade Unit": "Master termékek, amelyek egységei nem egyeznek a kereskedelmi egységgel",
+    "Products with Units not matching Trade Unit": "Termékek, amelyek egységei nem egyeznek a kereskedelmi egységgel",
+    "Products with units not matching their trade unit": "Termékek, amelyek egységei nem egyeznek a kereskedelmi egységükkel",
+    "Units not matching trade unit": "Az egységek nem egyeznek a kereskedelmi egységgel",
+    "Units in trade unit": "Egységek a kereskedelmi egységben",
+    "Shop products wrong": "Hibás üzleti termékek",
+    "Trade unit name": "Kereskedelmi egység neve",
     "This ticket is closed. Open a new ticket if you need more help.": "Ez a jegy le van zárva. Ha további segítségre van szüksége, nyisson új jegyet.",
     "This ticket was cancelled. Raise a new ticket if you need something else.": "Ezt a jegyet törölték. Ha másra van szüksége, hozzon létre új jegyet.",
     "This ticket is done. If it is not fixed, reopen it with the reason, or raise a new ticket.": "Ez a jegy kész. Ha nincs megjavítva, nyissa meg újra az ok megadásával, vagy hozzon létre új jegyet.",

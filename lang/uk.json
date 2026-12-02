@@ -1,4 +1,11 @@
 {
+    "Master Products with Units not matching Trade Unit": "Майстер-продукти, одиниці яких не відповідають торговій одиниці",
+    "Products with Units not matching Trade Unit": "Продукти, одиниці яких не відповідають торговій одиниці",
+    "Products with units not matching their trade unit": "Продукти, одиниці яких не відповідають їхній торговій одиниці",
+    "Units not matching trade unit": "Одиниці не відповідають торговій одиниці",
+    "Units in trade unit": "Одиниці в торговій одиниці",
+    "Shop products wrong": "Помилкові продукти магазинів",
+    "Trade unit name": "Назва торгової одиниці",
     "This ticket is closed. Open a new ticket if you need more help.": "Цей тікет закрито. Відкрийте новий тікет, якщо вам потрібна додаткова допомога.",
     "This ticket was cancelled. Raise a new ticket if you need something else.": "Цей тікет скасовано. Створіть новий тікет, якщо вам потрібно щось інше.",
     "This ticket is done. If it is not fixed, reopen it with the reason, or raise a new ticket.": "Цей тікет виконано. Якщо проблему не виправлено, відкрийте його знову із зазначенням причини або створіть новий тікет.",

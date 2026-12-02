@@ -1,4 +1,11 @@
 {
+    "Master Products with Units not matching Trade Unit": "मास्टर उत्पाद जिनकी इकाइयां ट्रेड यूनिट से मेल नहीं खातीं",
+    "Products with Units not matching Trade Unit": "उत्पाद जिनकी इकाइयां ट्रेड यूनिट से मेल नहीं खातीं",
+    "Products with units not matching their trade unit": "उत्पाद जिनकी इकाइयां उनकी ट्रेड यूनिट से मेल नहीं खातीं",
+    "Units not matching trade unit": "इकाइयां ट्रेड यूनिट से मेल नहीं खातीं",
+    "Units in trade unit": "ट्रेड यूनिट में इकाइयां",
+    "Shop products wrong": "गलत दुकान उत्पाद",
+    "Trade unit name": "ट्रेड यूनिट का नाम",
     "This ticket is closed. Open a new ticket if you need more help.": "यह टिकट बंद है। अधिक मदद चाहिए तो नया टिकट खोलें।",
     "This ticket was cancelled. Raise a new ticket if you need something else.": "यह टिकट रद्द कर दिया गया है। कुछ और चाहिए तो नया टिकट बनाएँ।",
     "This ticket is done. If it is not fixed, reopen it with the reason, or raise a new ticket.": "यह टिकट पूरा हो गया है। अगर ठीक नहीं हुआ है, तो कारण लिखकर इसे फिर से खोलें, या नया टिकट बनाएँ।",

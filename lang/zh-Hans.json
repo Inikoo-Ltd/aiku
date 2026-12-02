@@ -1,4 +1,11 @@
 {
+    "Master Products with Units not matching Trade Unit": "单位与贸易单位不符的主产品",
+    "Products with Units not matching Trade Unit": "单位与贸易单位不符的产品",
+    "Products with units not matching their trade unit": "单位与其贸易单位不符的产品",
+    "Units not matching trade unit": "单位与贸易单位不符",
+    "Units in trade unit": "贸易单位中的单位数",
+    "Shop products wrong": "有误的店铺产品",
+    "Trade unit name": "贸易单位名称",
     "This ticket is closed. Open a new ticket if you need more help.": "此工单已关闭。如需更多帮助，请新建工单。",
     "This ticket was cancelled. Raise a new ticket if you need something else.": "此工单已取消。如有其他需要，请新建工单。",
     "This ticket is done. If it is not fixed, reopen it with the reason, or raise a new ticket.": "此工单已完成。如果问题未解决，请填写原因后重新打开，或新建工单。",

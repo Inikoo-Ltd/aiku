@@ -1,4 +1,11 @@
 {
+    "Master Products with Units not matching Trade Unit": "取引単位と数量が一致しないマスター商品",
+    "Products with Units not matching Trade Unit": "取引単位と数量が一致しない商品",
+    "Products with units not matching their trade unit": "数量が取引単位と一致しない商品",
+    "Units not matching trade unit": "数量が取引単位と一致しません",
+    "Units in trade unit": "取引単位内の数量",
+    "Shop products wrong": "誤りのあるショップ商品",
+    "Trade unit name": "取引単位名",
     "This ticket is closed. Open a new ticket if you need more help.": "このチケットはクローズされています。さらにサポートが必要な場合は、新しいチケットを作成してください。",
     "This ticket was cancelled. Raise a new ticket if you need something else.": "このチケットはキャンセルされました。他に必要なことがあれば、新しいチケットを作成してください。",
     "This ticket is done. If it is not fixed, reopen it with the reason, or raise a new ticket.": "このチケットは完了しています。解決していない場合は、理由を書いて再オープンするか、新しいチケットを作成してください。",
