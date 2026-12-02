@@ -1006,6 +1006,13 @@ describe('Verba through MCP, INI-596', function () {
         $this->bobDm = SlackChannel::create(['group_id' => $this->group->id, 'slack_id' => "DBOBREAD{$this->s}", 'direct_type' => 'im', 'is_private' => true, 'is_public' => false, 'is_member' => false]);
         $this->bobDm->members()->createMany([['slack_user_id' => "UBOB{$this->s}"], ['slack_user_id' => "UREAD{$this->s}"]]);
         $this->tool = fn (string $tool, array $arguments = [], ?User $as = null) => AikuServer::actingAs($as ?? $this->writer)->tool($tool, $arguments);
+        $this->bot = function (string $username): User {
+            $bot = User::where('group_id', $this->group->id)->where('username', $username)->first()
+                ?? User::create(['group_id' => $this->group->id, 'username' => $username, 'contact_name' => ucfirst($username), 'status' => true, 'language_id' => $this->writer->language_id]);
+            User::whereKey($bot->id)->update(['is_bot' => true, 'status' => true]);
+
+            return $bot->refresh();
+        };
         $this->confirmToken = function (array $arguments): string {
             actingAs($this->writer);
 
@@ -1024,6 +1031,80 @@ describe('Verba through MCP, INI-596', function () {
         ($this->tool)(VerbaTool::class, ['conversation' => 'slack-'.$this->keptPrivate->id])->assertOk()->assertSee('private_v_desk');
         ($this->tool)(VerbaTool::class, ['conversation' => 'slack-'.$this->keptPrivate->id], $this->reader)->assertHasErrors(['No Verba conversation or V·Desk']);
         ($this->tool)(VerbaTool::class, ['conversation' => $this->others->ulid], $this->bob)->assertOk()->assertSee("secret-{$this->s}");
+    });
+
+    test('sends a direct message to a colleague by username from the aiku bot with the name of who asked, started only on confirm, reused after, with a token for that person only', function () {
+        $aiku   = ($this->bot)('aiku');
+        $direct = fn () => StaffConversation::where('dm_key', StaffConversation::dmKey([$aiku->id, $this->bob->id]));
+        $name   = $this->writer->contact_name ?: $this->writer->username;
+        $send   = ['to' => '@'.mb_strtoupper($this->bob->username), 'text' => 'Please <b>test</b> INI-623'];
+        $yes    = fn (array $arguments, string $token) => ($this->tool)(VerbaSendTool::class, [...$arguments, 'confirm' => true, 'confirm_token' => $token, 'request_text' => 'tell bob to test']);
+
+        ($this->tool)(VerbaSendTool::class, $send)->assertOk()->assertSee(['Nothing was sent', '"from":"aiku"', ' via aiku\nPlease test INI-623', $this->bob->username]);
+        expect($direct()->exists())->toBeFalse();
+
+        $yes($send, 'made-up')->assertHasErrors(['confirm_token is unknown']);
+        $yes([...$send, 'to' => $this->reader->username], ($this->confirmToken)($send))->assertHasErrors(['for another message']);
+        $yes([...$send, 'text' => 'Something else'], ($this->confirmToken)($send))->assertHasErrors(['for another message']);
+        expect($direct()->exists())->toBeFalse();
+
+        $token = ($this->confirmToken)($send);
+        $yes($send, $token)->assertOk()->assertSee($this->bob->chatName());
+        $yes($send, $token)->assertHasErrors(['used']);
+        $conversation = $direct()->sole();
+        expect($conversation->type)->toBe('dm')
+            ->and($conversation->participants->pluck('id')->sort()->values()->all())->toBe(collect([$aiku->id, $this->bob->id])->sort()->values()->all())
+            ->and($conversation->messages()->sole()->only(['user_id', 'body']))->toBe(['user_id' => $aiku->id, 'body' => $name." via aiku\nPlease test INI-623"])
+            ->and($conversation->hasParticipant($this->writer))->toBeFalse()
+            ->and(StaffConversation::where('dm_key', StaffConversation::dmKey([$this->writer->id, $this->bob->id]))->exists())->toBeFalse();
+
+        $second = [...$send, 'text' => 'Second'];
+        $yes($second, ($this->confirmToken)($second))->assertOk();
+        expect($direct()->sole()->messages()->count())->toBe(2)
+            ->and(($this->posts)())->toHaveCount(0);
+    });
+
+    test('an assistant signed in as wayan sends as wayan, any other bot sends from aiku', function () {
+        $aiku  = ($this->bot)('aiku');
+        $wayan = ($this->bot)('wayan');
+        $other = ($this->bot)("otherbot{$this->s}");
+        $send  = ['to' => $this->bob->username, 'text' => 'Deployed'];
+        $by    = function (User $as) use ($send): void {
+            actingAs($as);
+            $token = json_decode((string) app(VerbaSendTool::class)->handle(new Laravel\Mcp\Request($send))->content(), true)['confirm_token'];
+            ($this->tool)(VerbaSendTool::class, [...$send, 'confirm' => true, 'confirm_token' => $token, 'request_text' => 'tell bob'], $as)->assertOk();
+        };
+        $last = fn (User $bot) => StaffConversation::where('dm_key', StaffConversation::dmKey([$bot->id, $this->bob->id]))->sole()->messages()->latest('id')->first();
+
+        $by($wayan);
+        expect($last($wayan)->only(['user_id', 'body']))->toBe(['user_id' => $wayan->id, 'body' => 'Deployed']);
+
+        $by($other);
+        expect($last($aiku)->user_id)->toBe($aiku->id)
+            ->and($last($aiku)->body)->toEndWith(" via aiku\nDeployed");
+
+        User::whereKey($aiku->id)->update(['status' => false]);
+        ($this->tool)(VerbaSendTool::class, $send)->assertHasErrors(['missing or switched off']);
+        User::whereKey($aiku->id)->update(['status' => true, 'is_bot' => false]);
+        ($this->tool)(VerbaSendTool::class, $send)->assertHasErrors(['missing or switched off']);
+        User::whereKey($aiku->id)->update(['is_bot' => true]);
+    });
+
+    test('a direct message by username is refused for people who cannot get one and for mixed targets', function () {
+        $refused = fn (array $arguments, string $error) => ($this->tool)(VerbaSendTool::class, ['text' => 'hi', ...$arguments])->assertHasErrors([$error]);
+
+        $refused(['to' => "nobody-{$this->s}"], 'No active colleague');
+        $refused(['to' => $this->writer->username], 'No active colleague');
+        User::whereKey($this->bob->id)->update(['status' => false]);
+        $refused(['to' => $this->bob->username], 'No active colleague');
+        User::whereKey($this->bob->id)->update(['status' => true, 'is_bot' => true]);
+        $refused(['to' => $this->bob->username], 'No active colleague');
+        User::whereKey($this->bob->id)->update(['is_bot' => false]);
+
+        $refused([], 'either conversation or to');
+        $refused(['to' => $this->bob->username, 'conversation' => $this->verbaDm->ulid], 'either conversation or to');
+        $refused(['to' => $this->bob->username, 'reply_to' => 1], 'go with conversation');
+        $refused(['to' => $this->bob->username, 'text' => '<b></b>'], 'Write a message first');
     });
 
     test('someone who left reads up to the moment they left and cannot write', function () {
