@@ -24,7 +24,7 @@ trait WithGetWebpageWebBlocks
             $parsedWebBlocks = $this->fillWebBlock($webpage, $parsedWebBlocks, $key, $webBlock, false);
         }
 
-        return $this->refreshWebBlockTypeNames($webpage, $parsedWebBlocks);
+        return array_values($this->refreshWebBlockTypeNames($webpage, $parsedWebBlocks));
     }
 
     /**

@@ -5332,3 +5332,18 @@ test('UI website languages tab shows each website language of a dropshipping sho
         DB::table('shops')->where('id', $this->shop->id)->update(['type' => $original->type, 'settings' => $original->settings]);
     }
 })->depends('launch website');
+
+test('workshop web blocks stay a list when a block is dropped, so the editor can read them', function (Website $website) {
+    $reader = new class () {
+        use \App\Actions\Web\Webpage\WithGetWebpageWebBlocks;
+    };
+
+    $webBlocks = $reader->getWebBlocks($website->storefront, [
+        ['type' => 'families-4', 'web_block' => ['layout' => ['data' => ['fieldValue' => []]]]],
+        ['type' => 'text', 'web_block' => ['layout' => ['data' => ['fieldValue' => ['value' => 'kept']]]]],
+    ]);
+
+    expect(array_is_list($webBlocks))->toBeTrue()
+        ->and($webBlocks)->toHaveCount(1)
+        ->and($webBlocks[0]['type'])->toBe('text');
+})->depends('create b2b website');
