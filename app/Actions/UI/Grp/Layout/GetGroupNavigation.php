@@ -412,13 +412,12 @@ class GetGroupNavigation
                         ],
                     ],
                     [
-                        'label'   => 'V·Desks',
-                        'tooltip' => __('V·Desks: channels, public and private'),
-                        'icon'    => ['fal', 'fa-hashtag'],
-                        'root'    => 'grp.chat.staff.slack.',
-                        'roots'   => ['grp.chat.staff.groups.'],
+                        'label'   => 'V·Ops',
+                        'tooltip' => __('V·Ops: your chats about orders, deliveries, picking, customers and tasks'),
+                        'icon'    => ['fal', 'fa-shopping-cart'],
+                        'root'    => 'grp.chat.staff.ops.',
                         'route'   => [
-                            'name' => 'grp.chat.staff.slack.index',
+                            'name' => 'grp.chat.staff.ops.index',
                         ],
                     ],
                     [
@@ -429,6 +428,16 @@ class GetGroupNavigation
                         'roots'   => ['grp.chat.staff.show'],
                         'route'   => [
                             'name' => 'grp.chat.staff.index',
+                        ],
+                    ],
+                    [
+                        'label'   => 'V·Desks',
+                        'tooltip' => __('V·Desks: channels, public and private'),
+                        'icon'    => ['fal', 'fa-hashtag'],
+                        'root'    => 'grp.chat.staff.slack.',
+                        'roots'   => ['grp.chat.staff.groups.'],
+                        'route'   => [
+                            'name' => 'grp.chat.staff.slack.index',
                         ],
                     ],
                     [

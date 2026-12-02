@@ -54,12 +54,18 @@ class ShowStaffMessaging extends OrgAction
         $title        = __('Verba');
         $conversation = $this->conversation;
 
-        if ($conversation?->context instanceof StaffTask) {
+        if ($conversation?->context instanceof StaffTask && !$request->routeIs('grp.chat.staff.ops.show')) {
             return redirect()->route('grp.tasks.show', $conversation->context->reference);
         }
 
-        if ($conversation && $conversation->isVerbration() !== $request->routeIs('grp.chat.staff.groups.show')) {
-            return redirect()->route($conversation->isVerbration() ? 'grp.chat.staff.groups.show' : 'grp.chat.staff.show', $conversation->ulid);
+        $routeName = match (true) {
+            $conversation?->context_type !== null => 'grp.chat.staff.ops.show',
+            (bool) $conversation?->isVerbration() => 'grp.chat.staff.groups.show',
+            default                              => 'grp.chat.staff.show',
+        };
+
+        if ($conversation && !$request->routeIs($routeName)) {
+            return redirect()->route($routeName, $conversation->ulid);
         }
 
         return Inertia::render(

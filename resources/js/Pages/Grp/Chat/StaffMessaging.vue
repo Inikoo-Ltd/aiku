@@ -286,9 +286,6 @@ const onSlackConnectionState = ({ previous, current }: { previous: string; curre
 }
 
 const isSelectedChannel = (channelId: number) => showSlackChannel.value && props.slack_channel?.id === channelId
-const showLegacy = computed(() => isCollapsed("legacy-open") || legacyConversations.value.some((conversation) => conversation.ulid === selectedUlid.value))
-const legacyUnread = computed(() => legacyConversations.value.reduce((sum, conversation) => sum + (conversation.unread_count || 0), 0))
-const shownLegacyConversations = computed(() => legacyConversations.value.filter((conversation) => (filterText.value ? matchesFilter(conversationTitle(conversation)) : showLegacy.value)))
 const showArchived = computed(() => !isCollapsed("archived") || (showSlackChannel.value && !!props.slack_channel?.is_archived))
 
 const store = useStaffMessaging()
@@ -311,7 +308,9 @@ const isTaskThread = (conversation: { context_type?: string | null }) => convers
 
 const isRecordChat = (conversation: { context_type?: string | null }) => !!conversation.context_type && !isTaskThread(conversation)
 const messagingConversations = computed(() => store.conversations.filter((c) => !isTaskThread(c) && !isRecordChat(c)))
-const legacyConversations = computed(() => store.conversations.filter(isRecordChat))
+const OPS_ICONS: Record<string, string> = { Order: "fal fa-shopping-cart", DeliveryNote: "fal fa-truck", PickingSession: "fal fa-cube", ChatSession: "fal fa-comment-alt", StaffTask: "fal fa-tasks" }
+const opsConversations = computed(() => store.conversations.filter((conversation) => !!conversation.context_type).sort((a, b) => Number((b.unread_count ?? 0) > 0) - Number((a.unread_count ?? 0) > 0) || (Date.parse(b.last_message_at ?? "") || 0) - (Date.parse(a.last_message_at ?? "") || 0)))
+const shownOpsConversations = computed(() => (isOpsTab.value ? opsConversations.value.filter((conversation) => !filterText.value || matchesFilter(conversationTitle(conversation))) : []))
 type DirectRow = { type?: string; last_message_at?: string | null; unread_count?: number; participants: { id: number }[] }
 const otherUserIdOf = (conversation: DirectRow) => (conversation.type === "dm" ? conversation.participants.find((participant) => participant.id !== myId.value)?.id ?? null : null)
 const slackDirectByUserId = computed(() => new Map(knownDirectChannels.value.filter((channel) => channel.other_user_id).map((channel) => [channel.other_user_id as number, channel])))
@@ -325,8 +324,11 @@ const peopleWithAikuChat = computed(() => new Set(messagingConversations.value.m
 const separateDirectChannels = computed(() => knownDirectChannels.value.filter((channel) => !channel.other_user_id || !peopleWithAikuChat.value.has(channel.other_user_id)))
 const openDirect = (channel: SlackChannelListItem) => channel.other_user_id && store.openCombined(channel.other_user_id)
 const isVerbration = (conversation: { type?: string; context_type?: string | null; name?: string | null } | null | undefined) => !!conversation && conversation.type === "group" && !conversation.context_type && !!conversation.name
-const conversationRoute = (ulid: string) => (isVerbration(store.conversationByUlid(ulid)) ? "grp.chat.staff.groups.show" : "grp.chat.staff.show")
-const taskThreadCount = computed(() => store.conversations.filter(isTaskThread).length)
+const conversationRoute = (ulid: string) => {
+    const conversation = store.conversationByUlid(ulid)
+    if (conversation?.context_type) return "grp.chat.staff.ops.show"
+    return isVerbration(conversation) ? "grp.chat.staff.groups.show" : "grp.chat.staff.show"
+}
 const showSlackChannel = computed(() => !!props.slack_channel && openSlackChannelId.value === props.slack_channel.id && !selectedUlid.value)
 
 const openSlackChannel = (channelId: number) => {
@@ -351,7 +353,7 @@ watch(() => props.selected_ulid, (ulid) => {
 
 const openTaskThreadPage = (ulid: string) => {
     const conversation = store.conversationByUlid(ulid)
-    if (!conversation || !isTaskThread(conversation) || !conversation.context_url) return false
+    if (!conversation || !isTaskThread(conversation) || !conversation.context_url || isOpsTab.value) return false
     router.visit(conversation.context_url)
     return true
 }
@@ -405,7 +407,7 @@ const closeConversation = () => {
         return
     }
     router.replace({
-        url: route(isChannelsTab.value ? "grp.chat.staff.groups.index" : "grp.chat.staff.index"),
+        url: route(isOpsTab.value ? "grp.chat.staff.ops.index" : isChannelsTab.value ? "grp.chat.staff.groups.index" : "grp.chat.staff.index"),
         preserveState: true,
         preserveScroll: true,
         props: (current) => ({ ...current, selected_ulid: null }),
@@ -480,6 +482,7 @@ const layoutStore = useLayoutStore()
 const currentRouteName = computed(() => (usePage().url, route().current() ?? layoutStore.currentRoute ?? ""))
 const isGroupsRoute = computed(() => currentRouteName.value.startsWith("grp.chat.staff.groups."))
 const isChannelsTab = computed(() => currentRouteName.value.startsWith("grp.chat.staff.slack.") || isGroupsRoute.value)
+const isOpsTab = computed(() => currentRouteName.value.startsWith("grp.chat.staff.ops."))
 type DeskKind = "all" | "public" | "private"
 const deskKindKey = "verba-desk-kind"
 const readDeskKind = (): DeskKind => {
@@ -530,7 +533,7 @@ const isChatListChecked = ref(false)
 const isSelectedChatLoading = computed(() => !isFeed.value && !!selectedUlid.value && !selectedConversation.value && !isChatListChecked.value)
 const homeTab = computed(() => (isChannelsTab.value ? "desks" : "directs"))
 const isNothingSelected = computed(() => !selectedUlid.value && !showSlackChannel.value)
-const tabConversations = computed(() => isChannelsTab.value
+const tabConversations = computed(() => isOpsTab.value ? [] : isChannelsTab.value
     ? (isGroups.value ? messagingConversations.value.filter((conversation) => isVerbration(conversation) && !conversation.team) : [])
     : messagingConversations.value.filter((conversation) => !isVerbration(conversation)).sort((a, b) => lastActivityOf(b) - lastActivityOf(a)))
 const teamConversations = computed(() => (isChannelsTab.value
@@ -539,7 +542,7 @@ const teamConversations = computed(() => (isChannelsTab.value
 const isNewVerbrationOpen = ref(false)
 const directoryMode = ref<"browse" | "create" | null>(null)
 const isPrivateConsentOpen = ref(false)
-const filterLabel = computed(() => (isChannelsTab.value ? ctrans("Filter V·Desks") : ctrans("Filter Verbs")))
+const filterLabel = computed(() => (isOpsTab.value ? ctrans("Filter V·Ops") : isChannelsTab.value ? ctrans("Filter V·Desks") : ctrans("Filter Verbs")))
 
 
 const starredKeys = ref<string[]>(props.desk_starred ?? [])
@@ -567,13 +570,13 @@ const shownActiveChannels = computed(() => activeSlackChannels.value.filter(isIn
 const shownArchivedChannels = computed(() => listedArchivedChannels.value.filter((channel) => !isStarred("slack-" + channel.id) && (filterText.value ? matchesFilter(channel.name) : showArchived.value)))
 const shownConversations = computed(() => tabConversations.value.filter((conversation) => !isStarred("dm-" + conversation.ulid) && (filterText.value ? matchesFilter(conversationTitle(conversation)) : !isPrivateFolded.value || selectedUlid.value === conversation.ulid || conversation.unread_count > 0)))
 const shownPrivateChannels = computed(() => (isGroups.value ? privateChannels.value.filter((channel) => !isStarred("slack-" + channel.id) && (filterText.value ? matchesFilter(channel.name) : !isPrivateFolded.value || isSelectedChannel(channel.id) || unreadOf(channel.id) > 0)) : []))
-const hasNoFilterMatch = computed(() => !!filterText.value && !hasStarred.value && !(isDesks.value && (shownActiveChannels.value.length || shownArchivedChannels.value.length)) && !shownConversations.value.length && !shownPrivateChannels.value.length && !shownDirectChannels.value.length)
+const hasNoFilterMatch = computed(() => !!filterText.value && !hasStarred.value && !(isDesks.value && (shownActiveChannels.value.length || shownArchivedChannels.value.length)) && !shownConversations.value.length && !shownPrivateChannels.value.length && !shownDirectChannels.value.length && !shownOpsConversations.value.length)
 
 const compactChannels = computed(() => isDesks.value
     ? [...activeSlackChannels.value.filter(isInSidebarList), ...archivedSlackChannels.value.filter((channel) => isSelectedChannel(channel.id))].filter((channel) => !isStarred("slack-" + channel.id))
     : [])
 const compactStarredChannels = computed(() => [...(isDesks.value ? starredChannels.value : []), ...starredPrivateChannels.value])
-const isDirectsTab = computed(() => !isChannelsTab.value)
+const isDirectsTab = computed(() => !isChannelsTab.value && !isOpsTab.value)
 const shownDirectChannels = computed(() => (isDirectsTab.value ? separateDirectChannels.value.filter((channel) => !filterText.value || matchesFilter(channel.name)) : []))
 const compactDirectChannels = computed(() => (isDirectsTab.value ? separateDirectChannels.value : []))
 const compactPrivateChannels = computed(() => (isGroups.value ? privateChannels.value.filter((channel) => !isStarred("slack-" + channel.id)) : []))
@@ -709,7 +712,7 @@ onUnmounted(() => {
                         </button>
                     </div>
 
-                    <p v-if="hasNoFilterMatch" class="px-4 py-2 text-[13px]">{{ isChannelsTab ? ctrans("No V·Desks match “:filter”", { filter: sidebarFilter.trim() }) : ctrans("No people match “:filter”", { filter: sidebarFilter.trim() }) }}</p>
+                    <p v-if="hasNoFilterMatch" class="px-4 py-2 text-[13px]">{{ isOpsTab ? ctrans("No work chats match “:filter”", { filter: sidebarFilter.trim() }) : isChannelsTab ? ctrans("No V·Desks match “:filter”", { filter: sidebarFilter.trim() }) : ctrans("No people match “:filter”", { filter: sidebarFilter.trim() }) }}</p>
     
                     <div v-if="slackReadError" class="px-4 py-1 text-[13px] text-red-300">{{ slackReadError }}</div>
     
@@ -919,34 +922,18 @@ onUnmounted(() => {
                         </template>
                     </section>
     
-                    <section v-if="isDirectsTab && (filterText ? shownLegacyConversations.length : legacyConversations.length)" class="mt-3">
-                        <button v-if="!filterText" type="button" class="mx-2 flex h-7 w-[calc(100%-1rem)] items-center gap-x-1 rounded px-2 text-left hover:bg-[var(--desk-hover)]" :aria-expanded="showLegacy" @click="toggleSection('legacy-open')">
-                            <FontAwesomeIcon icon="fal fa-caret-down" class="text-xs transition-transform" :class="!showLegacy && '-rotate-90'" fixed-width aria-hidden="true" />
-                            <span class="flex-1 truncate">{{ ctrans("Legacy chats (:count)", { count: String(legacyConversations.length) }) }}</span>
-                            <span v-if="!showLegacy && legacyUnread" class="text-xs opacity-70">{{ legacyUnread }}</span>
-                        </button>
+                    <section v-if="isOpsTab" class="mt-1">
                         <DeskSidebarRow
-                            v-for="conversation in shownLegacyConversations"
-                            :key="conversation.ulid"
+                            v-for="conversation in shownOpsConversations"
+                            :key="'ops-' + conversation.ulid"
                             :label="conversationTitle(conversation)"
-                            :swatch="listSwatch(conversation)"
-                            :avatar="conversationAvatar(conversation)"
-                            :group-size="conversation.participants.length - 1"
-                            :unread="unreadOfConversation(conversation)"
+                            :icon="OPS_ICONS[conversation.context_type] ?? 'fal fa-comments'"
+                            :unread="conversation.unread_count"
                             :is-active="selectedUlid === conversation.ulid"
-                            is-muted
-                            :is-starred="false"
-                            @select="selectConversation(conversation.ulid)"
-                            @toggle-star="toggleStar('dm-' + conversation.ulid)" />
+                            no-star
+                            @select="selectConversation(conversation.ulid)" />
+                        <p v-if="store.fetched && !opsConversations.length" class="px-4 py-2 text-[13px]">{{ ctrans("No work chats yet. Chats about orders, deliveries, picking, customers and tasks show here.") }}</p>
                     </section>
-
-                    <Link
-                        v-if="isDirectsTab && taskThreadCount && !filterText"
-                        :href="route('grp.tasks.index')"
-                        class="mx-2 mt-3 flex h-7 items-center gap-x-2 rounded-md px-4 text-[13px] hover:bg-[var(--desk-hover)]">
-                        <FontAwesomeIcon icon="fal fa-tasks" fixed-width aria-hidden="true" />
-                        <span class="truncate">{{ ctrans(':count task chats live with their tasks', { count: String(taskThreadCount) }) }}</span>
-                    </Link>
                 </div>
     
                 <button
@@ -1041,6 +1028,15 @@ onUnmounted(() => {
                         :mentions="mentionsOf(channel.id)"
                         :is-active="isSelectedChannel(channel.id)" />
                     <DeskSidebarRow
+                        v-for="conversation in shownOpsConversations"
+                        :key="'compact-ops-' + conversation.ulid"
+                        compact
+                        :label="conversationTitle(conversation)"
+                        :icon="OPS_ICONS[conversation.context_type] ?? 'fal fa-comments'"
+                        :unread="conversation.unread_count"
+                        :is-active="selectedUlid === conversation.ulid"
+                        @select="selectConversation(conversation.ulid)" />
+                    <DeskSidebarRow
                         v-for="conversation in compactConversations"
                         :key="'compact-' + conversation.ulid"
                         compact
@@ -1077,8 +1073,8 @@ onUnmounted(() => {
                 <VerbaJoinCard v-else :join="slackJoin" />
             </template>
             <VerbaHome v-else-if="isFeed" @new-verb="isJumpOpen = true" @new-verbration="isNewVerbrationOpen = true" />
-            <div v-else-if="isActivity && isNothingSelected && !isPhoneSearchOpen" class="flex w-full flex-col items-center justify-center gap-2 bg-white px-6 text-center text-sm text-gray-500">
-                <FontAwesomeIcon icon="fal fa-bell" class="text-3xl text-gray-300" fixed-width aria-hidden="true" />
+            <div v-else-if="(isActivity || isOpsTab) && isNothingSelected && !isPhoneSearchOpen" class="flex w-full flex-col items-center justify-center gap-2 bg-white px-6 text-center text-sm text-gray-500">
+                <FontAwesomeIcon :icon="isOpsTab ? 'fal fa-shopping-cart' : 'fal fa-bell'" class="text-3xl text-gray-300" fixed-width aria-hidden="true" />
                 {{ ctrans("Pick something on the left to open it here") }}
             </div>
             <MessagingConversation

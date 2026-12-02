@@ -411,7 +411,7 @@ const tabs = computed(() => [
     { key: "all" as SideBarTab, icon: "fal fa-gopuram", color: "text-[var(--chat-green)]", label: ctrans('Everyone online'), count: allOnlineCount.value },
     { key: "org" as SideBarTab, icon: "fal fa-home-alt", color: "text-[var(--chat-cyan)]", label: ctrans('Online in my organisation'), count: orgOnlineCount.value },
     { key: "team" as SideBarTab, icon: "fal fa-heart", color: "text-[var(--chat-accent)]", label: ctrans('My team'), count: teamOnlineCount.value },
-    { key: "messages" as SideBarTab, icon: "fal fa-comments", color: "text-[var(--chat-label)]", label: ctrans('Messages'), count: outsideVerba.value ? unreadIn(askChats.value) : unreadIn(directChats.value), badge: 0, quietBadge: 0 },
+    { key: "messages" as SideBarTab, icon: "fal fa-comments", color: "text-[var(--chat-label)]", label: ctrans('Messages'), count: outsideVerba.value ? unreadIn(opsChats.value) : unreadIn(directChats.value), badge: 0, quietBadge: 0 },
 ])
 
 const unreadBadgeClass = (conversation: any) =>
@@ -446,16 +446,16 @@ const aikuUlid = computed(() => (usePage().props.aiku_dock as { ulid: string } |
 const directChats = computed(() => newestConversationsAll.value.filter((conversation) => !conversation.context_type && conversation.ulid !== aikuUlid.value))
 const askChats = computed(() => newestConversationsAll.value.filter(isAskChat))
 const taskChats = computed(() => newestConversationsAll.value.filter((conversation) => conversation.context_type && !isAskChat(conversation)))
+const opsChats = computed(() => [...askChats.value, ...taskChats.value].sort((a, b) => Number(store.unreadOf(b) > 0) - Number(store.unreadOf(a) > 0) || Date.parse(b.last_message_at ?? "") - Date.parse(a.last_message_at ?? "") || 0))
 const needingAttention = (conversations: any[]) => conversations.filter((conversation) => store.unreadOf(conversation) > 0).length
 const unreadIn = (conversations: any[]) => conversations.reduce((sum, conversation) => sum + store.unreadOf(conversation), 0)
 
 const railGroups = computed(() => [
-                        { key: 'ask', icon: 'fal fa-life-ring', label: ctrans('V·Ops'), count: needingAttention([...askChats.value, ...taskChats.value]), badge: 'bg-[var(--chat-red)] text-white', show: askChats.value.length + taskChats.value.length > 0 },
+                        { key: 'ask', icon: 'fal fa-life-ring', label: ctrans('V·Ops'), count: needingAttention(opsChats.value), badge: 'bg-[var(--chat-red)] text-white', show: opsChats.value.length > 0 },
                         { key: 'dms', icon: 'fal fa-comment', label: ctrans('Verbs'), count: needingAttention(directChats.value), badge: 'bg-[var(--chat-red)] text-white', show: !outsideVerba.value },
                         { key: 'channels', icon: 'fal fa-hashtag', label: ctrans('V·Desks'), count: store.slackDesks.filter((desk) => desk.mentions > 0).length, dot: deskUnread.value > 0, badge: 'bg-[var(--chat-red)] text-white', show: store.slackDesks.length > 0 && !outsideVerba.value },
 ].filter((group) => group.show))
 const hasMentionIn = (conversations: any[]) => conversations.some((conversation) => conversation.has_mention && store.unreadOf(conversation) > 0)
-const showTasks = ref(false)
 const READ_DM_SHOWN_MS = 4 * 60 * 60 * 1000
 const shownDirects = computed(() => {
     nowTick.value
@@ -463,7 +463,7 @@ const shownDirects = computed(() => {
     return directChats.value.filter((conversation) => store.unreadOf(conversation) > 0 || (Date.parse(conversation.last_message_at ?? "") || 0) > since).slice(0, GROUP_ROWS)
 })
 const hiddenDirects = computed(() => directChats.value.filter((conversation) => !shownDirects.value.includes(conversation)))
-const shownAsk = computed(() => (outsideVerba.value ? askChats.value : askChats.value.slice(0, ASK_ROWS)))
+const shownOps = computed(() => (outsideVerba.value ? opsChats.value : opsChats.value.slice(0, ASK_ROWS)))
 const railChats = computed(() => [...(outsideVerba.value ? [] : directChats.value), ...askChats.value].sort((a, b) => (Date.parse(b.last_message_at ?? "") || 0) - (Date.parse(a.last_message_at ?? "") || 0)).slice(0, RAIL_NEWEST_CHATS))
 const railChatsHidden = computed(() => Math.max(0, (outsideVerba.value ? 0 : directChats.value.length) + askChats.value.length - RAIL_NEWEST_CHATS))
 
@@ -473,7 +473,7 @@ const unreadCircles = (counts: number[]) => counts.filter((count) => count > 0).
 const hiddenDeskCircles = computed(() => unreadCircles(sortedDesks.value.slice(GROUP_ROWS).map((desk) => desk.mentions)))
 const hiddenDirectsUnread = computed(() => hiddenDirects.value.filter((conversation) => store.unreadOf(conversation) > 0).length)
 const hiddenDirectCircles = computed(() => unreadCircles(hiddenDirects.value.map((conversation) => store.unreadOf(conversation))))
-const hiddenAskCircles = computed(() => unreadCircles(askChats.value.slice(ASK_ROWS).map((conversation) => store.unreadOf(conversation))))
+const hiddenAskCircles = computed(() => unreadCircles(opsChats.value.slice(ASK_ROWS).map((conversation) => store.unreadOf(conversation))))
 const moreDesks = computed(() => sortedDesks.value.length - shownDesks.value.length)
 const deskUnread = computed(() => store.slackDesks.reduce((sum, desk) => sum + desk.unread, 0))
 const deskMentions = computed(() => store.slackDesks.reduce((sum, desk) => sum + desk.mentions, 0))
@@ -841,11 +841,11 @@ onUnmounted(() => {
                     </span>
                 </div>
                 <button
-                    v-for="conversation in shownAsk"
-                    :key="'ask-' + conversation.ulid"
+                    v-for="conversation in shownOps"
+                    :key="'ops-' + conversation.ulid"
                     class="group flex h-6 w-full items-center gap-x-2 px-3 text-left hover:bg-[var(--chat-line)]"
                     @click="store.openConversation(conversation.ulid)">
-                    <FontAwesomeIcon v-if="conversation.type === 'group'" icon="fal fa-comments" class="!w-5 shrink-0 text-xxs text-[var(--chat-muted)]" fixed-width aria-hidden="true" />
+                    <FontAwesomeIcon v-if="conversation.type === 'group'" :icon="isAskChat(conversation) ? 'fal fa-comments' : 'fal fa-tasks'" class="!w-5 shrink-0 text-xxs text-[var(--chat-muted)]" fixed-width aria-hidden="true" />
                     <span v-else class="relative flex w-5 shrink-0 justify-center">
                         <TicketUserAvatar :name="conversationTitle(conversation)" :avatar="conversationAvatar(conversation)" size="xs" class="!h-3 !w-3 !text-[5px]" />
                         <StaffPresenceDot class="absolute -bottom-0.5 right-0" size="h-1 w-1" ring="ring-[var(--chat-bg)]" :user-id="conversationOtherId(conversation)" />
@@ -861,35 +861,7 @@ onUnmounted(() => {
                         <FontAwesomeIcon icon="fal fa-times" fixed-width aria-hidden="true" />
                     </span>
                 </button>
-                    <a v-if="askChats.length > ASK_ROWS && !outsideVerba" :href="route('grp.chat.staff.index')" class="block px-3 py-1 text-xxs text-[var(--chat-muted)] hover:text-[var(--chat-text)] hover:underline" @click.prevent="router.visit(route('grp.chat.staff.index'))">{{ ctrans(':count more in Verba', { count: askChats.length - ASK_ROWS }) }}<span v-if="hiddenAskCircles.length" class="ml-1.5 inline-flex align-middle" aria-hidden="true"><span v-for="(opacity, index) in hiddenAskCircles" :key="index" class="h-2.5 w-2.5 rounded-full bg-[var(--chat-red)] ring-1 ring-[var(--chat-bg)]" :class="index > 0 && '-ml-1'" :style="{ opacity }" /></span></a>
-                    <button v-if="taskChats.length" type="button" class="flex h-6 w-full items-center gap-x-2 px-3 text-left hover:bg-[var(--chat-line)]" :aria-expanded="showTasks" @click="showTasks = !showTasks">
-                        <FontAwesomeIcon icon="fal fa-tasks" class="!w-5 shrink-0 text-xxs text-[var(--chat-muted)]" fixed-width aria-hidden="true" />
-                        <span class="flex-1 text-xs text-[var(--chat-text)]">{{ ctrans('Tasks') }}</span>
-                        <span v-if="unreadIn(taskChats) > 0" class="h-2 w-2 shrink-0 rounded-full bg-[var(--chat-red)]" aria-hidden="true" />
-                    </button>
-                    <template v-if="showTasks">
-                <button
-                    v-for="conversation in taskChats"
-                    :key="'task-' + conversation.ulid"
-                    class="group flex h-6 w-full items-center gap-x-2 px-3 text-left hover:bg-[var(--chat-line)]"
-                    @click="store.openConversation(conversation.ulid)">
-                    <FontAwesomeIcon v-if="conversation.type === 'group'" icon="fal fa-comments" class="!w-5 shrink-0 text-xxs text-[var(--chat-muted)]" fixed-width aria-hidden="true" />
-                    <span v-else class="relative flex w-5 shrink-0 justify-center">
-                        <TicketUserAvatar :name="conversationTitle(conversation)" :avatar="conversationAvatar(conversation)" size="xs" class="!h-3 !w-3 !text-[5px]" />
-                        <StaffPresenceDot class="absolute -bottom-0.5 right-0" size="h-1 w-1" ring="ring-[var(--chat-bg)]" :user-id="conversationOtherId(conversation)" />
-                    </span>
-                    <span class="min-w-0 flex-1 truncate text-xs" :class="store.unreadOf(conversation) > 0 ? 'font-semibold text-white' : 'text-[var(--chat-text)]'">{{ conversationTitle(conversation) }}</span>
-                    <span v-if="store.unreadOf(conversation) > 0" class="h-2 w-2 shrink-0 rounded-full bg-[var(--chat-red)]" aria-hidden="true" />
-                    <span
-                        v-if="canArchiveConversation(conversation)"
-                        role="button" tabindex="0"
-                        class="shrink-0 opacity-0 group-hover:opacity-100 text-[var(--chat-muted)] hover:text-[var(--chat-text)]"
-                        v-tooltip="ctrans('Archive chat')"
-                        @click.stop="store.closeConversation(conversation.ulid)">
-                        <FontAwesomeIcon icon="fal fa-times" fixed-width aria-hidden="true" />
-                    </span>
-                </button>
-                    </template>
+                    <a v-if="opsChats.length > ASK_ROWS && !outsideVerba" :href="route('grp.chat.staff.ops.index')" class="block px-3 py-1 text-xxs text-[var(--chat-muted)] hover:text-[var(--chat-text)] hover:underline" @click.prevent="router.visit(route('grp.chat.staff.ops.index'))">{{ ctrans(':count more in Verba', { count: opsChats.length - ASK_ROWS }) }}<span v-if="hiddenAskCircles.length" class="ml-1.5 inline-flex align-middle" aria-hidden="true"><span v-for="(opacity, index) in hiddenAskCircles" :key="index" class="h-2.5 w-2.5 rounded-full bg-[var(--chat-red)] ring-1 ring-[var(--chat-bg)]" :class="index > 0 && '-ml-1'" :style="{ opacity }" /></span></a>
                 </template>
 
                 <template v-if="!outsideVerba">
