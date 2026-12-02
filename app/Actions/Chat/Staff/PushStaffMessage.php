@@ -59,7 +59,7 @@ class PushStaffMessage
     public function handle(int $messageId): void
     {
         $message = StaffMessage::with(['user', 'conversation'])->find($messageId);
-        if (!$message || $message->staff_call_id || ($message->user->username === GetAikuAssistant::USERNAME && !$message->verba_question_id)) {
+        if (!$message || $message->staff_call_id || ($message->user->username === GetAikuAssistant::USERNAME && !$message->verba_question_id && !$message->is_important)) {
             return;
         }
 
@@ -83,6 +83,9 @@ class PushStaffMessage
 
     private function kindFor(StaffMessage $message, User $user): ?string
     {
+        if ($message->is_important) {
+            return self::DIRECT;
+        }
         $choices     = self::choicesOf($user);
         $isMentioned = in_array($user->id, $message->mentions ?? [], true);
         if ($isMentioned && $choices[self::MENTION]) {

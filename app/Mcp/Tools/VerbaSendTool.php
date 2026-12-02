@@ -215,7 +215,7 @@ class VerbaSendTool extends Tool
             return $refusal;
         }
 
-        $message = SendStaffBotMessage::run($recipient, $text, '');
+        $message = SendStaffBotMessage::run($recipient, $text, '', '', true);
 
         return Response::json(['sent' => true, 'to' => $to, 'conversation' => $message->conversation->ulid, 'message_id' => $message->id]);
     }

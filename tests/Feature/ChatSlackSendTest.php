@@ -1246,6 +1246,26 @@ describe('Verba through MCP, INI-596', function () {
             ->and($sent->only(['user_id', 'body']))->toBe(['user_id' => $assistant->id, 'body' => 'Hello from Aiku'])
             ->and($notice->conversation->isBotDirect())->toBeTrue()
             ->and(StaffConversation::whereHas('participants', fn ($query) => $query->whereKey($aiku->id))->whereHas('participants', fn ($query) => $query->whereKey($this->reader->id))->exists())->toBeFalse();
+
+        expect($sent->is_important)->toBeTrue()->and($notice->fresh()->is_important)->toBeFalse()
+            ->and(App\Actions\Chat\Staff\GetUnreadAikuMessage::run($this->reader))->toMatchArray(['id' => $sent->id, 'body' => 'Hello from Aiku'])
+            ->and(App\Actions\Chat\Staff\GetUnreadAikuMessage::run($this->writer))->toBeNull();
+
+        Config::set('services.slack.team_id', 'T1');
+        optInPrivately($this);
+        $toOptedIn = App\Actions\Chat\Staff\SendStaffBotMessage::run($this->writer, 'For an opted-in person', '', '', true);
+        expect(App\Actions\Chat\Staff\GetStaffDirectRoute::hasOptedIn($this->writer))->toBeTrue()
+            ->and(App\Actions\Chat\Staff\GetUnreadAikuMessage::unread($this->writer)->whereKey($toOptedIn->id)->exists())->toBeTrue()
+            ->and(App\Actions\Chat\Staff\GetUnreadAikuMessage::run($this->writer))->toBeNull();
+
+        Illuminate\Support\Facades\Notification::fake();
+        $this->travelTo(now()->addHours(3));
+        expect(App\Actions\Chat\Staff\EmailUnreadAikuMessage::run($sent->id, $this->reader->id))->toBeTrue();
+        Illuminate\Support\Facades\Notification::assertSentTo($this->reader, App\Notifications\AikuMessageNotification::class);
+
+        actingAs($this->reader)->postJson(route('grp.chat.staff.conversations.read', $sent->conversation->ulid))->assertOk();
+        expect(App\Actions\Chat\Staff\GetUnreadAikuMessage::run($this->reader))->toBeNull()
+            ->and(App\Actions\Chat\Staff\EmailUnreadAikuMessage::run($sent->id, $this->reader->id))->toBeFalse();
     });
 
     test('searches public V·Desks only, reads a period, gives reactions, files and unread, all bounded, INI-457', function () {

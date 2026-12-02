@@ -39,6 +39,7 @@ class SendStaffMessage
             'language_id' => $modelData['language_id'] ?? $sender->language_id,
             'mentions'    => isset($modelData['verba_question_id']) ? [] : $this->resolveMentions($conversation, $body),
             'verba_question_id' => $modelData['verba_question_id'] ?? null,
+            'is_important'      => (bool) ($modelData['is_important'] ?? false),
         ]);
 
         if (($modelData['image'] ?? null) instanceof UploadedFile) {

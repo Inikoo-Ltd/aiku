@@ -9,6 +9,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Actions\Chat\Staff\GetUnreadAikuMessage;
 use App\Actions\DevOps\AnnounceMaintenance;
 use App\Actions\GoodsIn\StockDelivery\GetStockDeliveriesCostingReminder;
 use App\Actions\SysAdmin\User\UI\GetLoggedUser;
@@ -164,6 +165,7 @@ class HandleInertiaGrpRequests extends Middleware
                 'staff_calls'    => \App\Models\Chat\StaffCall::isEnabled(),
                 'organisationSelector' => fn () => AgentOrganisationSelection::fromRequest($request)?->selector(),
                 'costing_reminder' => fn () => $user && !str_starts_with($routeName, 'grp.clocking_employees.') ? GetStockDeliveriesCostingReminder::run($user) : null,
+                'aiku_message' => fn () => $user && !str_starts_with($routeName, 'grp.chat.staff.') ? GetUnreadAikuMessage::run($user) : null,
                 'ziggy' => [
                     'location' => $request->url(),
                 ],
