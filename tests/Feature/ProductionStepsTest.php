@@ -1906,6 +1906,90 @@ test('the factory says when it needs a material by, the warehouse sees the soone
     $this->production->update(['factory_location_id' => null]);
 });
 
+test('the factory asks in pieces, and who asked or the production manager can correct or cancel a line the warehouse has not brought', function () {
+    $warehouse = \App\Actions\Inventory\Warehouse\StoreWarehouse::make()->action($this->organisation, ['code' => 'WH-PCS', 'name' => 'Pieces warehouse']);
+    $area      = \App\Actions\Inventory\WarehouseArea\StoreWarehouseArea::make()->action($warehouse, ['code' => 'A-PCS', 'name' => 'Pieces area']);
+    $factory   = \App\Actions\Inventory\Location\StoreLocation::make()->action($area, ['code' => 'PCS-FACTORY', 'name' => 'PCS-FACTORY'] + \App\Models\Inventory\Location::factory()->definition());
+    \App\Actions\Production\Production\SetProductionFactoryLocation::make()->handle($this->production, $factory);
+    $dropPoint = \App\Models\Production\ProductionDropPoint::create([
+        'group_id'        => $this->group->id,
+        'organisation_id' => $this->organisation->id,
+        'production_id'   => $this->production->id,
+        'name'            => 'PCS bench',
+    ]);
+
+    $vials = labelTestOrgStock($this->organisation, $this->group);
+    $vials->update(['packed_in' => 1]);
+    $caps = labelTestOrgStock($this->organisation, $this->group);
+    $caps->update(['packed_in' => 50]);
+
+    $asker = \App\Models\SysAdmin\User::factory()->create(['group_id' => $this->group->id]);
+    $asker->givePermissionTo("productions_operations.{$this->production->id}.view");
+    $colleague = \App\Models\SysAdmin\User::factory()->create(['group_id' => $this->group->id]);
+    $colleague->givePermissionTo("productions_operations.{$this->production->id}.view");
+
+    actingAs($asker);
+    \Pest\Laravel\post(route('grp.models.production.material_requests.store', ['production' => $this->production->id]), [
+        'lines' => [
+            ['org_stock_id' => $vials->id, 'requested_quantity' => 150, 'requested_unit' => 'box', 'production_drop_point_id' => $dropPoint->id, 'needed_by' => now()->toDateString(), 'note' => 'add trays'],
+            ['org_stock_id' => $caps->id, 'requested_quantity' => 150, 'requested_unit' => 'piece', 'production_drop_point_id' => $dropPoint->id],
+            ['org_stock_id' => $caps->id, 'requested_quantity' => 2, 'requested_unit' => 'sko', 'production_drop_point_id' => $dropPoint->id],
+        ],
+    ])->assertRedirect()->assertSessionHasNoErrors();
+
+    $request  = \App\Models\Production\ProductionMaterialRequest::where('production_id', $this->production->id)->latest('id')->firstOrFail();
+    $vialLine = $request->items()->where('org_stock_id', $vials->id)->firstOrFail();
+    $capLines = $request->items()->where('org_stock_id', $caps->id)->orderBy('id')->get();
+    expect((float) $capLines[0]->skos_to_bring)->toBe(3.0)
+        ->and(\App\Actions\Dispatching\ProductionMaterials\IndexProductionMaterialRequestItems::bringLabel($capLines[0], 50))->toBe('150 Pieces = 3 SKOs · 3 Boxes');
+
+    $url = fn ($item, string $suffix = '') => route('grp.models.production.material_request_items.'.($suffix ?: 'update'), ['production' => $this->production->id, 'productionMaterialRequestItem' => $item->id]);
+
+    actingAs($colleague);
+    patch($url($vialLine), ['requested_quantity' => 1, 'requested_unit' => 'sko'])->assertForbidden();
+    \Pest\Laravel\post($url($vialLine, 'cancel'))->assertForbidden();
+
+    actingAs($asker);
+    $this->travel(1)->days();
+    patch($url($vialLine), [
+        'requested_quantity'       => 150,
+        'requested_unit'           => 'piece',
+        'production_drop_point_id' => $dropPoint->id,
+        'needed_by'                => $vialLine->needed_by,
+        'note'                     => 'add trays',
+    ])->assertRedirect()->assertSessionHasNoErrors();
+    patch($url($vialLine), ['needed_by' => now()->subDays(2)->toDateString()])->assertSessionHasErrors('needed_by');
+    expect($vialLine->refresh()->requested_unit)->toBe(\App\Enums\Production\ProductionMaterialRequestItem\ProductionMaterialRequestUnitEnum::PIECE)
+        ->and((float) $vialLine->skos_to_bring)->toBe(150.0)
+        ->and($vialLine->previous_bring)->toBe('150 Boxes = 150 SKOs')
+        ->and($vialLine->edited_by_user_id)->toBe($asker->id)
+        ->and($vialLine->audits()->count())->toBeGreaterThan(0);
+    $editedAt = $vialLine->edited_at;
+    patch($url($vialLine), ['requested_quantity' => 150, 'requested_unit' => 'piece', 'note' => 'add trays'])->assertSessionHasNoErrors();
+    expect($vialLine->refresh()->edited_at->equalTo($editedAt))->toBeTrue();
+
+    \App\Actions\Dispatching\ProductionMaterials\DeliverProductionMaterialRequestItem::make()->action($capLines[1], null, 1, $this->guest->getUser());
+    \Pest\Laravel\post($url($capLines[1], 'cancel'))->assertSessionHasErrors('item');
+    patch($url($capLines[1]), ['requested_quantity' => 50, 'requested_unit' => 'piece'])->assertSessionHasErrors('requested_quantity');
+    \Pest\Laravel\post($url($capLines[0], 'cancel'))->assertRedirect()->assertSessionHasNoErrors();
+    expect($capLines[0]->refresh()->state)->toBe(\App\Enums\Production\ProductionMaterialRequestItem\ProductionMaterialRequestItemStateEnum::CANCELLED)
+        ->and($capLines[0]->cancelled_by_user_id)->toBe($asker->id);
+    patch($url($capLines[0]), ['requested_quantity' => 1, 'requested_unit' => 'sko'])->assertSessionHasErrors('item');
+
+    actingAs($this->guest->getUser());
+    $open = get(route('grp.org.warehouses.show.inventory.production_materials.index', [$this->organisation->slug, $warehouse->slug]))->viewData('page')['props']['data']['data'];
+    expect(collect($open)->pluck('id')->all())->not->toContain($capLines[0]->id)
+        ->and(collect($open)->firstWhere('id', $vialLine->id))->toMatchArray(['bring' => '150 Pieces', 'previous_bring' => '150 Boxes = 150 SKOs']);
+    $done = get(route('grp.org.warehouses.show.inventory.production_materials.done', [$this->organisation->slug, $warehouse->slug]))->viewData('page')['props']['data']['data'];
+    expect(collect($done)->firstWhere('id', $capLines[0]->id))->toMatchArray(['state' => 'cancelled']);
+
+    \App\Actions\Production\MaterialRequest\CancelProductionMaterialRequestItem::make()->action($vialLine, $asker);
+    \App\Actions\Dispatching\ProductionMaterials\SetProductionMaterialRequestItemShort::make()->action($capLines[1], 'none left', $this->guest->getUser());
+    expect($request->refresh()->state)->toBe(\App\Enums\Production\ProductionMaterialRequest\ProductionMaterialRequestStateEnum::DELIVERED);
+
+    $this->production->update(['factory_location_id' => null]);
+});
+
 test('a line whose done mix made more kg than required can be given whole to another artisan', function () {
     [$artisanA, $artisanB, , $line, $tasks, $splitUrl] = stepOwnerFixture($this);
     [$mix, $making, $packing] = $tasks->all();

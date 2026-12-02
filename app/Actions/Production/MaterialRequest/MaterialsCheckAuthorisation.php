@@ -12,6 +12,7 @@ use App\Actions\SysAdmin\User\GetUserCurrentEmployee;
 use App\Enums\Production\ProductionMaterialRequest\ProductionMaterialRequestStateEnum;
 use App\Models\Production\Production;
 use App\Models\Production\ProductionMaterialRequest;
+use App\Models\Production\ProductionMaterialRequestItem;
 use App\Models\SysAdmin\User;
 
 final class MaterialsCheckAuthorisation
@@ -39,6 +40,14 @@ final class MaterialsCheckAuthorisation
             "productions_operations.$production->id.edit",
             "productions_operations.$production->id.orchestrate",
         ]);
+    }
+
+    /**
+     * Who asked for a line, and the production manager, correct or cancel it while the warehouse has not brought it.
+     */
+    public static function canChangeRequestItem(User $user, ProductionMaterialRequestItem $item): bool
+    {
+        return $item->request->submitted_by_user_id === $user->id || self::canManageMaterialsCheck($user, $item->request->production);
     }
 
     public static function checkingRequest(Production $production, string $date): ?ProductionMaterialRequest

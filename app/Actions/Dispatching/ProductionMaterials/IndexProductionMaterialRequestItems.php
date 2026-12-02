@@ -97,6 +97,8 @@ class IndexProductionMaterialRequestItems extends OrgAction
             ->leftJoin('production_drop_points', 'production_drop_points.id', 'production_material_request_items.production_drop_point_id')
             ->leftJoin('users as asker', 'asker.id', 'production_material_requests.submitted_by_user_id')
             ->leftJoin('users as bringer', 'bringer.id', 'production_material_request_items.delivered_by_user_id')
+            ->leftJoin('users as editor', 'editor.id', 'production_material_request_items.edited_by_user_id')
+            ->leftJoin('users as canceller', 'canceller.id', 'production_material_request_items.cancelled_by_user_id')
             ->select([
                 'production_material_request_items.*',
                 'production_material_requests.plan_date',
@@ -106,8 +108,9 @@ class IndexProductionMaterialRequestItems extends OrgAction
                 'factory.code as factory_location_code',
                 'production_drop_points.name as drop_point_name',
                 DB::raw('coalesce(asker.contact_name, asker.username) as asked_by'),
-                DB::raw('coalesce(bringer.contact_name, bringer.username) as brought_by'),
-                DB::raw('coalesce(production_material_request_items.delivered_at, production_material_request_items.short_at) as done_at'),
+                DB::raw('coalesce(bringer.contact_name, bringer.username, canceller.contact_name, canceller.username) as brought_by'),
+                DB::raw('coalesce(editor.contact_name, editor.username) as edited_by'),
+                DB::raw('coalesce(production_material_request_items.delivered_at, production_material_request_items.short_at, production_material_request_items.cancelled_at) as done_at'),
                 'org_stocks.code as org_stock_code',
                 'org_stocks.name as org_stock_name',
                 'org_stocks.packed_in as org_stock_packed_in',
@@ -154,6 +157,9 @@ class IndexProductionMaterialRequestItems extends OrgAction
             'state'              => $item->state->value,
             'state_label'        => ProductionMaterialRequestItemStateEnum::labels()[$item->state->value],
             'short_reason'       => $item->short_reason,
+            'previous_bring'     => $item->previous_bring,
+            'edited_at'          => $item->edited_at,
+            'edited_by'          => $item->edited_by,
             'brought_by'         => $item->brought_by,
             'done_at'            => $item->done_at,
             'minutes_to_done'    => $item->done_at && $item->submitted_at ? (int) round(abs(strtotime($item->done_at) - strtotime($item->submitted_at)) / 60) : null,
@@ -163,7 +169,7 @@ class IndexProductionMaterialRequestItems extends OrgAction
 
     /**
      * What the factory asked for, in its words, with what it comes to where the pack is known:
-     * "3 Boxes = 3 SKOs (900 units)", "2 SKOs (600 units)", "All there is".
+     * "3 Boxes = 3 SKOs (900 units)", "2 SKOs (600 units)", "150 Pieces = 0.03 Boxes", "All there is".
      */
     public static function bringLabel(ProductionMaterialRequestItem $item, float $packedIn = 0): string
     {
@@ -183,6 +189,18 @@ class IndexProductionMaterialRequestItems extends OrgAction
             $units = $quantity * (float) $item->box_units;
 
             return $label.' = '.self::quantityLabel($units / $packedIn, 'sko').($packedIn == 1 ? '' : ' ('.__(':units units', ['units' => self::number($units)]).')');
+        }
+
+        if ($item->requested_unit === ProductionMaterialRequestUnitEnum::PIECE) {
+            $comesTo = [];
+            if ($packedIn != 1) {
+                $comesTo[] = self::quantityLabel($quantity / $packedIn, 'sko');
+            }
+            if ((float) $item->box_units > 1) {
+                $comesTo[] = self::quantityLabel($quantity / (float) $item->box_units, 'box');
+            }
+
+            return $comesTo ? $label.' = '.implode(' · ', $comesTo) : $label;
         }
 
         if ($unit === 'sko' && $packedIn != 1) {
@@ -220,7 +238,7 @@ class IndexProductionMaterialRequestItems extends OrgAction
             ->join('production_material_requests', 'production_material_requests.id', 'production_material_request_items.production_material_request_id')
             ->join('productions', 'productions.id', 'production_material_requests.production_id')
             ->where('production_material_requests.warehouse_id', $warehouse->id)
-            ->whereIn('production_material_request_items.state', [ProductionMaterialRequestItemStateEnum::DELIVERED, ProductionMaterialRequestItemStateEnum::SHORT]);
+            ->whereIn('production_material_request_items.state', [ProductionMaterialRequestItemStateEnum::DELIVERED, ProductionMaterialRequestItemStateEnum::SHORT, ProductionMaterialRequestItemStateEnum::CANCELLED]);
     }
 
     /**

@@ -13,6 +13,7 @@ use App\Enums\Production\ProductionMaterialRequest\ProductionMaterialRequestSour
 use App\Enums\Production\ProductionMaterialRequest\ProductionMaterialRequestStateEnum;
 use App\Enums\Production\ProductionMaterialRequestItem\ProductionMaterialRequestItemStateEnum;
 use App\Enums\Production\ProductionMaterialRequestItem\ProductionMaterialRequestUnitEnum;
+use App\Models\Inventory\OrgStock;
 use App\Models\Production\Production;
 use App\Models\Production\ProductionMaterialRequest;
 use App\Models\SysAdmin\User;
@@ -51,16 +52,10 @@ class StoreManualProductionMaterialRequest extends OrgAction
             ]);
 
             $request->items()->createMany(array_map(function (array $line) {
-                $unit     = ProductionMaterialRequestUnitEnum::from($line['requested_unit']);
-                $quantity = $unit === ProductionMaterialRequestUnitEnum::ALL ? null : (float) $line['requested_quantity'];
-
                 return [
                     'org_stock_id'             => $line['org_stock_id'],
                     'production_drop_point_id' => $line['production_drop_point_id'],
-                    'requested_quantity'       => $quantity,
-                    'requested_unit'           => $unit,
-                    'skos_to_bring'            => $unit === ProductionMaterialRequestUnitEnum::SKO ? $quantity : null,
-                    'box_units'                => $unit === ProductionMaterialRequestUnitEnum::BOX ? self::boxUnits((int) $line['org_stock_id']) : null,
+                    ...self::quantityAttributes((int) $line['org_stock_id'], ProductionMaterialRequestUnitEnum::from($line['requested_unit']), $line['requested_quantity'] ?? null),
                     'is_urgent'                => (bool) ($line['is_urgent'] ?? false),
                     'needed_by'                => $line['needed_by'] ?? null,
                     'note'                     => $line['note'] ?? null,
@@ -70,6 +65,30 @@ class StoreManualProductionMaterialRequest extends OrgAction
 
             return $request;
         });
+    }
+
+    /**
+     * What a line asks for in the unit the factory chose, and what the warehouse can count from
+     * it: SKOs and pieces convert to SKOs, a box or a piece keeps the units in one box so the
+     * warehouse sees what it comes to.
+     *
+     * @return array{requested_quantity: float|null, requested_unit: ProductionMaterialRequestUnitEnum, skos_to_bring: float|null, box_units: float|null}
+     */
+    public static function quantityAttributes(int $orgStockId, ProductionMaterialRequestUnitEnum $unit, float|int|string|null $quantity): array
+    {
+        $quantity = $unit === ProductionMaterialRequestUnitEnum::ALL ? null : (float) $quantity;
+        $packedIn = $unit === ProductionMaterialRequestUnitEnum::PIECE ? (float) OrgStock::where('id', $orgStockId)->value('packed_in') : 0.0;
+
+        return [
+            'requested_quantity' => $quantity,
+            'requested_unit'     => $unit,
+            'skos_to_bring'      => match ($unit) {
+                ProductionMaterialRequestUnitEnum::SKO   => $quantity,
+                ProductionMaterialRequestUnitEnum::PIECE => $packedIn > 0 ? round($quantity / $packedIn, 3) : null,
+                default                                  => null,
+            },
+            'box_units'          => in_array($unit, [ProductionMaterialRequestUnitEnum::BOX, ProductionMaterialRequestUnitEnum::PIECE]) ? self::boxUnits($orgStockId) : null,
+        ];
     }
 
     /**

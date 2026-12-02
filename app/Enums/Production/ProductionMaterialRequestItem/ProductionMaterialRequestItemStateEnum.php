@@ -17,6 +17,7 @@ enum ProductionMaterialRequestItemStateEnum: string
     case PENDING   = 'pending';
     case DELIVERED = 'delivered';
     case SHORT     = 'short';
+    case CANCELLED = 'cancelled';
 
     public static function labels($forElements = false): array
     {
@@ -24,6 +25,7 @@ enum ProductionMaterialRequestItemStateEnum: string
             'pending'   => __('To bring'),
             'delivered' => __('Delivered'),
             'short'     => __("Can't bring"),
+            'cancelled' => __('Cancelled'),
         ];
     }
 }

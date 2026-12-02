@@ -24,6 +24,7 @@ use App\Models\Production\ProductionMaterialRequest;
 use App\Models\Production\ProductionMaterialRequestItem;
 use App\Models\Production\RawMaterial;
 use App\Models\SysAdmin\Organisation;
+use App\Models\SysAdmin\User;
 use App\Services\QueryBuilder;
 use Closure;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
@@ -88,18 +89,21 @@ class IndexDayMaterialsCheck extends OrgAction
      *
      * @return array<int, array<string, mixed>>
      */
-    private function recentRequests(Production $production): array
+    private function recentRequests(Production $production, User $user): array
     {
+        $canManage = MaterialsCheckAuthorisation::canManageMaterialsCheck($user, $production);
+
         return ProductionMaterialRequest::where('production_id', $production->id)
-            ->whereIn('state', [ProductionMaterialRequestStateEnum::SUBMITTED, ProductionMaterialRequestStateEnum::DELIVERED])
+            ->whereIn('state', [ProductionMaterialRequestStateEnum::SUBMITTED, ProductionMaterialRequestStateEnum::DELIVERED, ProductionMaterialRequestStateEnum::CANCELLED])
             ->where(fn ($query) => $query
                 ->where('submitted_at', '>=', now()->subDays(7))
                 ->orWhere('state', ProductionMaterialRequestStateEnum::SUBMITTED))
-            ->with(['items.orgStock', 'items.dropPoint', 'items.deliveredBy', 'submittedBy'])
+            ->with(['items.orgStock', 'items.dropPoint', 'items.deliveredBy', 'items.editedBy', 'items.cancelledBy', 'submittedBy'])
             ->orderByDesc('submitted_at')
             ->limit(40)
             ->get()
             ->map(fn (ProductionMaterialRequest $request) => [
+                'can_change'   => $canManage || $request->submitted_by_user_id === $user->id,
                 'id'           => $request->id,
                 'source'       => $request->source->value,
                 'plan_date'    => $request->plan_date,
@@ -107,11 +111,17 @@ class IndexDayMaterialsCheck extends OrgAction
                 'state_label'  => $request->state->labels()[$request->state->value],
                 'submitted_at' => $request->submitted_at,
                 'submitted_by' => $request->submittedBy?->contact_name ?? $request->submittedBy?->username,
-                'items'        => $request->items->map(fn (ProductionMaterialRequestItem $item) => [
+                'items'        => $request->items->sortBy('id')->values()->map(fn (ProductionMaterialRequestItem $item) => [
                     'id'             => $item->id,
                     'code'           => $item->orgStock->code,
                     'name'           => $item->orgStock->name,
                     'bring'          => IndexProductionMaterialRequestItems::bringLabel($item, (float) $item->orgStock->packed_in),
+                    'requested_quantity'       => $item->requested_quantity === null ? null : (float) $item->requested_quantity,
+                    'requested_unit'           => $item->requested_unit?->value,
+                    'production_drop_point_id' => $item->production_drop_point_id,
+                    'previous_bring' => $item->previous_bring,
+                    'edited_by'      => $item->editedBy?->contact_name ?? $item->editedBy?->username,
+                    'edited_at'      => $item->edited_at,
                     'drop_point'     => $item->dropPoint?->name,
                     'is_urgent'      => $item->is_urgent,
                     'needed_by'      => $item->needed_by,
@@ -120,8 +130,8 @@ class IndexDayMaterialsCheck extends OrgAction
                     'state'          => $item->state->value,
                     'state_label'    => ProductionMaterialRequestItemStateEnum::labels()[$item->state->value],
                     'short_reason'   => $item->short_reason,
-                    'done_by'        => $item->deliveredBy?->contact_name ?? $item->deliveredBy?->username,
-                    'done_at'        => $item->delivered_at ?? $item->short_at,
+                    'done_by'        => $item->deliveredBy?->contact_name ?? $item->deliveredBy?->username ?? $item->cancelledBy?->contact_name ?? $item->cancelledBy?->username,
+                    'done_at'        => $item->delivered_at ?? $item->short_at ?? $item->cancelled_at,
                 ])->all(),
             ])
             ->all();
@@ -155,7 +165,7 @@ class IndexDayMaterialsCheck extends OrgAction
                 'checker'                => $checking?->checker?->contact_name,
                 'operators'              => $canManage ? IndexJobOrderPlan::make()->getOperators($production) : [],
                 'jobs_without_materials' => GetDayMaterialsChecklist::make()->jobsWithoutMaterials($production, $this->date),
-                'requests'               => $this->recentRequests($production),
+                'requests'               => $this->recentRequests($production, $request->user()),
                 'can_request'            => (bool) $production->factory_location_id && MaterialsCheckAuthorisation::canRequestMaterials($request->user(), $production),
                 'can_manage_drop_points' => $canManage,
                 'drop_points'            => $production->dropPoints()->get(['id', 'name', 'position'])->map(fn ($dropPoint) => [
