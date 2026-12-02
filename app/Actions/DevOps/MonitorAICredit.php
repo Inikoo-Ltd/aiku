@@ -11,19 +11,18 @@ namespace App\Actions\DevOps;
 use App\Actions\Helpers\AI\GetOpenRouterBalance;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\Http;
 use Laravel\Nightwatch\Facades\Nightwatch;
 use Lorisleiva\Actions\Concerns\AsAction;
 
 /**
- * Warns on Discord before OpenRouter runs out, since then every AI feature stops at once.
+ * Warns the developers before OpenRouter runs out, since then every AI feature stops at once.
  */
 class MonitorAICredit
 {
     use AsAction;
 
     public string $commandSignature = 'monitor:ai_credit';
-    public string $commandDescription = 'Alert Discord when the OpenRouter credit left is low';
+    public string $commandDescription = 'Alert developers when the OpenRouter credit left is low';
 
     public function handle(?Command $command = null): ?float
     {
@@ -76,20 +75,6 @@ class MonitorAICredit
             return;
         }
 
-        $webhookUrl = config('services.discord.webhook_url');
-
-        if (!$webhookUrl) {
-            $command?->error('Discord webhook URL is not configured');
-
-            return;
-        }
-
-        try {
-            Http::post($webhookUrl, [
-                'content' => "🤖 **AI Credit Low** 🤖   <@&1164019425154969600>\n\n".$issue,
-            ]);
-        } catch (\Exception $e) {
-            $command?->error('Failed to send Discord notification: '.$e->getMessage());
-        }
+        SendDeveloperAlert::run('🤖 **AI Credit Low** 🤖', $issue, true, $command);
     }
 }

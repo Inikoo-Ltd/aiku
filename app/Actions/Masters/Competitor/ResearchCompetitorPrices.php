@@ -8,6 +8,7 @@
 
 namespace App\Actions\Masters\Competitor;
 
+use App\Actions\DevOps\SendDeveloperAlert;
 use App\Actions\Helpers\AI\AskToAi;
 use App\Actions\Masters\MasterAsset\GenerateMasterAssetPriceTips;
 use App\Enums\Masters\Competitor\CompetitorStatusEnum;
@@ -24,7 +25,6 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Process;
 use Laravel\Nightwatch\Facades\Nightwatch;
 use Lorisleiva\Actions\Concerns\AsAction;
-use Throwable;
 
 /**
  * Searches a competitor's website for our master products (HELP-3605): a headless browser logs in
@@ -142,17 +142,7 @@ class ResearchCompetitorPrices
 
     private function alert(Competitor $competitor): void
     {
-        if (!$webhookUrl = config('services.discord.webhook_url')) {
-            return;
-        }
-
-        try {
-            Http::post($webhookUrl, [
-                'content' => "🔭 **Competitor prices stopped** for {$competitor->name} ({$competitor->masterShop->code}): ".$competitor->last_error,
-            ]);
-        } catch (Throwable) {
-            return;
-        }
+        SendDeveloperAlert::run("🔭 **Competitor prices stopped** for {$competitor->name} ({$competitor->masterShop->code}): ".$competitor->last_error);
     }
 
     /**

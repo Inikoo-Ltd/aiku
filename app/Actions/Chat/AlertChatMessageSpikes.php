@@ -8,6 +8,7 @@
 
 namespace App\Actions\Chat;
 
+use App\Actions\DevOps\SendDeveloperAlert;
 use App\Actions\Helpers\SendDiscordDirectMessage;
 use App\Enums\CRM\Livechat\ChatSenderTypeEnum;
 use App\Models\Catalogue\Shop;
@@ -164,16 +165,9 @@ class AlertChatMessageSpikes
      */
     protected function alert(string $to, array $spike, Carbon $now, ?Command $command): bool
     {
-        $recipient = User::where('username', $to)->first();
-        if (!$recipient) {
-            $command?->error("No aiku user $to to alert");
-
-            return false;
-        }
-
         $shop  = Shop::find($spike['shop_id']);
+        $title = '🚨 **Many customers are writing in at once**';
         $lines = [
-            '🚨 **Many customers are writing in at once**',
             sprintf(
                 '**%s**: %d chats in the last %d minutes, usually %s at this time on a %s',
                 $shop?->name ?? 'Shop '.$spike['shop_id'],
@@ -186,15 +180,34 @@ class AlertChatMessageSpikes
             ...$this->newestMessages($spike['shop_id'], $now)->map(fn (string $text) => '• '.$text),
         ];
 
+        $sentToVerba   = SendDeveloperAlert::make()->toVerba($title, implode("\n", $lines), $command);
+        $sentToDiscord = $this->toDiscord($to, $title."\n".implode("\n", $lines), $command);
+
+        if (!$sentToVerba && !$sentToDiscord) {
+            return false;
+        }
+
+        Cache::put($this->cooldownKey($spike['shop_id']), true, now()->addHours(self::COOLDOWN_HOURS));
+
+        return true;
+    }
+
+    protected function toDiscord(string $to, string $text, ?Command $command): bool
+    {
+        $recipient = User::where('username', $to)->first();
+        if (!$recipient) {
+            $command?->error("No aiku user $to to alert");
+
+            return false;
+        }
+
         try {
-            SendDiscordDirectMessage::run($recipient, implode("\n", $lines));
+            SendDiscordDirectMessage::run($recipient, $text);
         } catch (RuntimeException $e) {
             $command?->error($e->getMessage());
 
             return false;
         }
-
-        Cache::put($this->cooldownKey($spike['shop_id']), true, now()->addHours(self::COOLDOWN_HOURS));
 
         return true;
     }

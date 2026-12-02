@@ -8,6 +8,7 @@
 
 namespace App\Actions\DevOps\WebsiteHealthLog;
 
+use App\Actions\DevOps\SendDeveloperAlert;
 use App\Models\DevOps\AppDeployment;
 use App\Models\DevOps\WebsiteHealthLog;
 use Illuminate\Console\Command;
@@ -60,7 +61,7 @@ class MonitorWebpageUptime
             ]);
 
             if ($isConfirmedDown) {
-                $this->notifyDiscord($url, $statusCode, $errorMessage);
+                $this->notifyDevelopers($url, $statusCode, $errorMessage);
             }
         }
 
@@ -79,7 +80,7 @@ class MonitorWebpageUptime
 
     public function getCommandDescription(): string
     {
-        return 'Monitor webpage uptime and notify Discord on failure';
+        return 'Monitor webpage uptime and notify developers on failure';
     }
 
 
@@ -91,28 +92,11 @@ class MonitorWebpageUptime
     }
 
 
-    protected function notifyDiscord(string $url, ?int $statusCode = null, ?string $errorMessage = null, ?Command $command = null): void
+    protected function notifyDevelopers(string $url, ?int $statusCode = null, ?string $errorMessage = null, ?Command $command = null): void
     {
-        $webhookUrl = config('services.discord.webhook_url');
+        $status = $statusCode ?? 'N/A';
+        $error  = $errorMessage ?? 'Unknown error';
 
-        if (!$webhookUrl) {
-            $command?->error('Discord webhook URL is not configured. Please set it in config/services.php or .env');
-
-            return;
-        }
-
-        $message = "🚨 **Website Down Alert** 🚨   <@&1164019425154969600>\n\n";
-        $status  = $statusCode ?? 'N/A';
-        $error   = $errorMessage ?? 'Unknown error';
-        $message .= "**URL:** $url\n**Status Code:** $status\n**Error:** $error\n\n";
-
-
-        try {
-            Http::post($webhookUrl, [
-                'content' => $message,
-            ]);
-        } catch (\Exception $e) {
-            $command?->error('Failed to send Discord notification: ' . $e->getMessage());
-        }
+        SendDeveloperAlert::run('🚨 **Website Down Alert** 🚨', "**URL:** $url\n**Status Code:** $status\n**Error:** $error", true, $command);
     }
 }
