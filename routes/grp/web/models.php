@@ -48,6 +48,7 @@ use App\Actions\Goods\ProductDevelopment\Design\StartProductDevelopmentArtworkIn
 use App\Actions\Goods\ProductDevelopment\Recipe\ApproveProductDevelopmentComponent;
 use App\Actions\Goods\ProductDevelopment\Recipe\ConfirmProductDevelopmentComponentPurchase;
 use App\Actions\Goods\ProductDevelopment\Recipe\CreateProductDevelopmentSampleJob;
+use App\Actions\Goods\ProductDevelopment\Recipe\CancelProductDevelopmentSample;
 use App\Actions\Goods\ProductDevelopment\Recipe\DeleteProductDevelopmentComponent;
 use App\Actions\Goods\ProductDevelopment\Recipe\StoreProductDevelopmentComponent;
 use App\Actions\Goods\ProductDevelopment\Recipe\UpdateProductDevelopmentComponent;
@@ -2470,6 +2471,7 @@ Route::name('product_development.')->prefix('product-development')->group(functi
     Route::patch('sample/{productDevelopmentSample:id}', UpdateProductDevelopmentSample::class)->name('sample.update')->withoutScopedBindings();
     Route::patch('sample/{productDevelopmentSample:id}/submit', SubmitProductDevelopmentSample::class)->name('sample.submit')->withoutScopedBindings();
     Route::patch('sample/{productDevelopmentSample:id}/review', ReviewProductDevelopmentSample::class)->name('sample.review')->withoutScopedBindings();
+    Route::delete('sample/{productDevelopmentSample:id}', CancelProductDevelopmentSample::class)->name('sample.cancel')->withoutScopedBindings();
     Route::post('sample/{productDevelopmentSample:id}/units', SetProductDevelopmentSampleUnits::class)->name('sample.units')->withoutScopedBindings();
     Route::post('sample/{productDevelopmentSample:id}/photos', UploadProductDevelopmentSamplePhotos::class)->name('sample.photos')->withoutScopedBindings();
     Route::delete('photo/{productDevelopmentFile:id}', RemoveProductDevelopmentPhoto::class)->name('photo.remove')->withoutScopedBindings();

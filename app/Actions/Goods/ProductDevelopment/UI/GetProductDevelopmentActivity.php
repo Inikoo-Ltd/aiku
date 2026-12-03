@@ -129,6 +129,7 @@ class GetProductDevelopmentActivity
                 RecordProductDevelopmentActivity::SAMPLE_JOB_CREATED => [!empty($new['assignee'])
                     ? __('Asked :person for trial runs of :skus', ['person' => $new['assignee'], 'skus' => implode(', ', $new['skus'] ?? [])])
                     : __('Asked the production manager for trial runs of :skus', ['skus' => implode(', ', $new['skus'] ?? [])]), $this->noteChange(__('Instructions'), $new['instructions'] ?? null)],
+                RecordProductDevelopmentActivity::SAMPLE_CANCELLED => [__('Cancelled trial run :number of :sku', ['number' => $new['trial_run'] ?? '', 'sku' => $new['sku'] ?? '']), []],
                 RecordProductDevelopmentActivity::COMPONENT_ADDED => [__('Added :component to :sku (:quantity)', ['component' => $new['component'] ?? '', 'sku' => $new['sku'] ?? '', 'quantity' => $new['quantity'] ?? '']), []],
                 RecordProductDevelopmentActivity::COMPONENT_CHANGED => [__('Changed :component on :sku', ['component' => $new['component'] ?? '', 'sku' => $new['sku'] ?? '']), array_values(array_filter([
                     isset($old['component']) && ($old['component'] !== ($new['component'] ?? null)) ? ['label' => __('Component'), 'old' => $old['component'], 'new' => $new['component'] ?? null] : null,

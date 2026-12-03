@@ -48,6 +48,8 @@ class GetProductDevelopmentFormulation
 
     private bool $canOpenJobOrders = false;
 
+    private bool $isOwner = false;
+
     /**
      * @return array<string, mixed>
      */
@@ -56,6 +58,7 @@ class GetProductDevelopmentFormulation
         $access    = $this->productDevelopmentAccess();
         $canManage = $access->canManageSamples($viewer, $productDevelopment);
         $canReview = $access->canReviewSamples($viewer, $productDevelopment);
+        $this->isOwner = $productDevelopment->owner_id === $viewer->id;
         $items     = $productDevelopment->items()
             ->with(['tradeUnit', 'artefact.production.organisation', 'artefact.branchedFrom', 'samples.madeBy', 'samples.reviewedBy', 'samples.photos.media', 'samples.jobOrder.employee', 'samples.jobOrder.jobOrderItems.tasks', 'formulations.artisan', 'formulations.artefact.production.organisation', 'samples.artefact', 'samples.formulation', 'components.tradeUnit', 'components.approvedBy'])
             ->orderBy('position')->orderBy('id')
@@ -216,10 +219,12 @@ class GetProductDevelopmentFormulation
             'photos'         => $sample->photos->map(fn (ProductDevelopmentFile $photo) => UploadProductDevelopmentFiles::photoRow($photo, $canManage && $sample->status === ProductDevelopmentSampleStatusEnum::IN_PROGRESS))->all(),
             'can_edit'       => $canManage && $sample->status === ProductDevelopmentSampleStatusEnum::IN_PROGRESS,
             'can_review'     => $canReview && $sample->status === ProductDevelopmentSampleStatusEnum::READY_FOR_REVIEW,
+            'can_cancel'     => $this->isOwner && $sample->status->isOpen() && $sample->job_order_id !== null,
             'routes'         => [
                 'update'   => ['name' => 'grp.models.product_development.sample.update', 'parameters' => ['productDevelopmentSample' => $sample->id]],
                 'submit'   => ['name' => 'grp.models.product_development.sample.submit', 'parameters' => ['productDevelopmentSample' => $sample->id]],
                 'review'   => ['name' => 'grp.models.product_development.sample.review', 'parameters' => ['productDevelopmentSample' => $sample->id]],
+                'cancel'   => ['name' => 'grp.models.product_development.sample.cancel', 'parameters' => ['productDevelopmentSample' => $sample->id]],
                 'photos'   => ['name' => 'grp.models.product_development.sample.photos', 'parameters' => ['productDevelopmentSample' => $sample->id]],
                 'comments' => ['name' => 'grp.product_developments.json.sample_comments', 'parameters' => ['productDevelopment' => $productDevelopment->slug, 'sample' => $sample->id]],
             ],

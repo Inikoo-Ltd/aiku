@@ -3478,6 +3478,33 @@ test('a new SKU copies the information of an existing product, and the copied co
     ]))->toThrow(ValidationException::class, 'Only a new SKU can copy the information of another product');
 });
 
+test('the owner cancels a trial run asked from the factory: its job order is cancelled, it leaves the board, and the run is gone, HELP-5101', function () {
+    [$productDevelopment, $production] = inHouseDevelopment($this, 1);
+    $item     = $productDevelopment->items()->firstOrFail();
+    $firstJob = \App\Actions\Goods\ProductDevelopment\Recipe\CreateProductDevelopmentSampleJob::make()->action($productDevelopment->fresh(), $this->user, ['item_ids' => [$item->id], 'quantity' => 2])[0];
+    $jobOrder = \App\Actions\Goods\ProductDevelopment\Recipe\CreateProductDevelopmentSampleJob::make()->action($productDevelopment->fresh(), $this->user, ['item_ids' => [$item->id], 'quantity' => 2])[0];
+    $sample   = $item->samples()->where('job_order_id', $jobOrder->id)->firstOrFail();
+    $jobOrder->update(['data' => array_merge($jobOrder->data, ['cancellation' => ['mode' => 'cancel']])]);
+
+    get(route('grp.product_developments.show', [$productDevelopment->slug, 'tab' => 'formulation']))
+        ->assertInertia(fn (AssertableInertia $page) => $page->where('formulation.skus.0.samples.0.can_cancel', true));
+
+    $member = newGuestUser($this);
+    $productDevelopment->members()->create(['user_id' => $member->id, 'role' => 'production']);
+    actingAs($member);
+    delete(route('grp.models.product_development.sample.cancel', ['productDevelopmentSample' => $sample->id]))->assertForbidden();
+
+    actingAs($this->user);
+    delete(route('grp.models.product_development.sample.cancel', ['productDevelopmentSample' => $sample->id]))->assertSessionHasNoErrors()->assertRedirect();
+
+    $jobOrder->refresh();
+    expect(\App\Models\Goods\ProductDevelopmentSample::find($sample->id))->toBeNull()
+        ->and($jobOrder->state)->toBe(\App\Enums\Production\JobOrder\JobOrderStateEnum::NOT_RECEIVED)
+        ->and($firstJob->fresh()->state)->toBe(\App\Enums\Production\JobOrder\JobOrderStateEnum::NOT_RECEIVED)
+        ->and(collect(get(route('grp.org.productions.show.to_produce.index', [$production->organisation->slug, $production->slug]))->viewData('page')['props']['trialRuns']['runs'])->pluck('id'))->not->toContain($jobOrder->id)->not->toContain($firstJob->id)
+        ->and(collect(GetProductDevelopmentActivity::run($productDevelopment->fresh()))->pluck('sentence'))->toContain(__('Cancelled trial run :number of :sku', ['number' => '01', 'sku' => $item->tradeUnit->code]));
+});
+
 test('an artisan finds the trial runs they finished in Trial runs: pink and open to amend until approved, green and locked once approved, gone once the product is complete, HELP-5100', function () {
     [$productDevelopment, $production] = inHouseDevelopment($this, 1);
     $item                              = $productDevelopment->items()->firstOrFail();

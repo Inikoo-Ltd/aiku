@@ -99,6 +99,8 @@ class RecordProductDevelopmentActivity
 
     public const string SAMPLE_APPROVED = 'sample_approved';
 
+    public const string SAMPLE_CANCELLED = 'sample_cancelled';
+
     public const string SAMPLE_CHANGES_REQUIRED = 'sample_changes_required';
 
     public const string PACKAGING_SAMPLE_APPROVED = 'packaging_sample_approved';
