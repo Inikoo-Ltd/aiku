@@ -394,8 +394,8 @@ function currentPriceDifference(item: any) {
     }
 }
 
-function supplierProductRoute(item: { slug?: string }) {
-    if (!item.slug) {
+function supplierProductRoute(item: { slug?: string, can_view_supplier_product?: boolean }) {
+    if (!item.slug || !item.can_view_supplier_product) {
         return ''
     }
 

@@ -162,6 +162,7 @@ class StockDeliveryItemResource extends JsonResource
         return [
             'id'                    => $item->id,
             'slug'                  => $supplierProduct?->slug,
+            'can_view_supplier_product' => (bool) $request->user()?->authTo(['supply-chain.view', 'compliance.view']),
             'code'                  => $supplierProduct?->code ?? $item->org_stock_code,
             'name'                  => $supplierProduct?->name ?? $item->org_stock_name,
             'units_per_pack'        => $item->orgStock?->packed_in ?: ($supplierProduct?->units_per_pack ?? $unitsPerSko),
