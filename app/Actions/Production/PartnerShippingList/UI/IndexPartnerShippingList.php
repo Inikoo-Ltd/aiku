@@ -39,6 +39,7 @@ use App\Models\Production\JobOrder;
 use App\Models\Production\JobOrderItem;
 use App\Models\Production\JobOrderItemTask;
 use App\Models\Goods\ProductDevelopment;
+use App\Models\Goods\ProductDevelopmentSample;
 use App\Actions\Goods\ProductDevelopment\ProductDevelopmentAccess;
 use App\Models\SysAdmin\User;
 use App\Models\Production\ArtefactManufactureTask;
@@ -450,8 +451,14 @@ class IndexPartnerShippingList extends OrgAction
             ->get()
             ->keyBy('code');
         $proposed = Employee::whereIn('id', $jobOrders->pluck('data.proposed_employee_id')->filter()->unique()->values()->all())->pluck('contact_name', 'id');
+        $stages   = ProductDevelopmentSample::whereIn('job_order_id', $jobOrders->pluck('id'))
+            ->whereNotNull('product_development_formulation_id')
+            ->with('formulation')
+            ->get()
+            ->groupBy('job_order_id')
+            ->map(fn ($samples) => $samples->map(fn (ProductDevelopmentSample $sample) => __('Step :number', ['number' => $sample->formulation->position]).' – '.$sample->formulation->name)->unique()->values()->all());
 
-        $runs = $jobOrders->map(function (JobOrder $jobOrder) use ($user, $access, $developments, $proposed) {
+        $runs = $jobOrders->map(function (JobOrder $jobOrder) use ($user, $access, $developments, $proposed, $stages) {
             $tasks       = $jobOrder->jobOrderItems->flatMap(fn (JobOrderItem $item) => $item->setRelation('jobOrder', $jobOrder)->tasks->each(fn (JobOrderItemTask $task) => $task->setRelation('jobOrderItem', $item)));
             $artisans    = $tasks->map(fn (JobOrderItemTask $task) => $task->assignee()?->contact_name)->filter()->unique()->values()->all();
             $nobody      = $tasks->every(fn (JobOrderItemTask $task) => !$task->assignee() && !$task->isRestricted());
@@ -474,6 +481,7 @@ class IndexPartnerShippingList extends OrgAction
                     'name'     => $item->artefact?->name,
                     'quantity' => (float) $item->quantity,
                 ])->values()->all(),
+                'stages'             => $stages->get($jobOrder->id, []),
                 'steps_done'         => $tasks->where('state', JobOrderItemTaskStateEnum::DONE)->count(),
                 'steps'              => $tasks->count(),
                 'development'        => [

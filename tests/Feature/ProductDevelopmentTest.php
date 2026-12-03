@@ -3248,6 +3248,7 @@ test('the To produce board lists the trial runs a development asks for, counts t
         ->and($runs[$waiting->id]['artisans'])->toBe([])
         ->and($runs[$waiting->id]['development'])->toBe(['code' => $productDevelopment->code, 'name' => $productDevelopment->name, 'slug' => $productDevelopment->slug])
         ->and($runs[$waiting->id]['artefacts'][0]['quantity'])->toEqual(3)
+        ->and($runs[$waiting->id]['stages'])->toBe(['Step 1 – '.\App\Actions\Goods\ProductDevelopment\Recipe\ProductDevelopmentRecipes::formulations($first)->first()->name])
         ->and($runs[$released->id]['awaiting_release'])->toBeFalse()
         ->and($runs[$released->id]['artisans'])->toBe([$artisan->contact_name])
         ->and($runs[$released->id]['can_pick_artisan'])->toBeFalse();

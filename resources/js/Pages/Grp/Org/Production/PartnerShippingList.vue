@@ -639,6 +639,7 @@ type TrialRun = {
     can_pick_artisan: boolean
     proposed_artisan: { id: number, name: string | null } | null
     artefacts: { code: string | null, name: string | null, quantity: number }[]
+    stages: string[]
     steps_done: number
     steps: number
     development: { code: string, name: string | null, slug: string | null }
@@ -1074,6 +1075,7 @@ function jobOrderHref(item: { job_order_slug: string }) {
                             <span class="whitespace-nowrap font-medium">{{ artefact.code }}</span>
                             <span class="ml-1 text-gray-500">{{ artefact.name }}</span>
                         </div>
+                        <div v-for="stage in run.stages" :key="stage" class="text-xs font-medium text-pink-700">{{ stage }}</div>
                     </td>
                     <td class="px-3 py-2 text-right tabular-nums">
                         <div v-for="(artefact, index) in run.artefacts" :key="index">{{ useLocaleStore().number(artefact.quantity) }}</div>
