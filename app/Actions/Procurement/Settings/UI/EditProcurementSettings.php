@@ -42,9 +42,10 @@ class EditProcurementSettings extends OrgAction
 
     public function htmlResponse(Organisation $organisation, ActionRequest $request): Response
     {
-        $title   = __('Procurement settings');
-        $mailbox  = Arr::get($organisation->settings, 'procurement.gmail', []);
-        $whatsapp = Arr::get($organisation->settings, 'procurement.whatsapp', []);
+        $agentCode = $organisation->agent?->code;
+        $title     = $agentCode ? __(':agent agent settings', ['agent' => $agentCode]) : __('Procurement settings');
+        $mailbox   = Arr::get($organisation->settings, 'procurement.gmail', []);
+        $whatsapp  = Arr::get($organisation->settings, 'procurement.whatsapp', []);
 
         return Inertia::render(
             'EditModel',
@@ -52,7 +53,8 @@ class EditProcurementSettings extends OrgAction
                 'breadcrumbs' => $this->getBreadcrumbs($request->route()->originalParameters()),
                 'title'       => $title,
                 'pageHead'    => [
-                    'title' => $title,
+                    'title' => $agentCode ?? $title,
+                    'model' => $agentCode ? __('Agent settings') : null,
                     'icon'  => ['fal', 'fa-cog'],
                 ],
                 'formData'    => [
