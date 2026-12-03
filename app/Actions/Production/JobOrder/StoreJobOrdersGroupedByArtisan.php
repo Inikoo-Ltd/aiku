@@ -70,7 +70,7 @@ class StoreJobOrdersGroupedByArtisan
         return isset($line['fill']) ? (int) ceil((float) $line['quantity']) : BatchedUnitsForDemand::run(
             (float) $line['quantity'],
             $line['artefact']->orgStock?->packed_in,
-            isset($line['steps']) || isset($line['repack_from']) ? null : $line['artefact']->recommended_batch_size
+            isset($line['steps']) || isset($line['repack_from']) || isset($line['repack_sources']) ? null : $line['artefact']->recommended_batch_size
         );
     }
 
@@ -94,6 +94,7 @@ class StoreJobOrdersGroupedByArtisan
             'steps'       => $line['steps'] ?? null,
             'repack_from' => $line['repack_from'] ?? null,
             'repack_quantity' => $line['repack_quantity'] ?? null,
-        ], fn ($value, $key) => !in_array($key, ['fill', 'order', 'period_after_opening', 'steps', 'repack_from', 'repack_quantity']) || $value !== null, ARRAY_FILTER_USE_BOTH);
+            'repack_sources' => $line['repack_sources'] ?? null,
+        ], fn ($value, $key) => !in_array($key, ['fill', 'order', 'period_after_opening', 'steps', 'repack_from', 'repack_quantity', 'repack_sources']) || $value !== null, ARRAY_FILTER_USE_BOTH);
     }
 }

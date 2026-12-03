@@ -131,6 +131,7 @@ class GetJobArtisanSuggestions extends OrgAction
             'lines.*.steps'       => ['sometimes', 'nullable', 'array'],
             'lines.*.steps.*'     => ['integer'],
             'lines.*.repack_from' => ['sometimes', 'nullable', 'integer'],
+            'lines.*.repack_sources' => ['sometimes', 'nullable', 'array'],
         ];
     }
 
@@ -199,6 +200,7 @@ class GetJobArtisanSuggestions extends OrgAction
                     'quantity'    => $line['quantity'],
                     'steps'       => $stepIds ? $artefact->recipeSteps()->whereIn('id', $stepIds)->get()->map(fn (ArtefactManufactureTask $step) => $step->stepKey())->all() : null,
                     'repack_from' => Arr::get($line, 'repack_from'),
+                    'repack_sources' => Arr::get($line, 'repack_sources'),
                 ];
             })
             ->values()

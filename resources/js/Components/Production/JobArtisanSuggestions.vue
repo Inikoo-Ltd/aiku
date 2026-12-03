@@ -12,7 +12,7 @@ import StepArtisanSuggestions, { type ArtisanSuggestion } from "@/Components/Pro
 export type SuggestionJob = {
     job_order_id?: number | null
     ids?: number[]
-    lines?: { artefact_id: number, quantity: number, steps?: number[] | null, repack_from?: number | null }[]
+    lines?: { artefact_id: number, quantity: number, steps?: number[] | null, repack_from?: number | null, repack_sources?: { org_stock_id: number, quantity: number }[] | null }[]
 }
 
 const props = defineProps<{

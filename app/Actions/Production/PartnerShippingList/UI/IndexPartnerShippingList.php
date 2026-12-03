@@ -290,7 +290,7 @@ class IndexPartnerShippingList extends OrgAction
      * A line that runs only some steps or takes pieces from stock is raised for exactly what it asks (INI-620).
      * shortcut: two queries a line, fetch them together when a board has many repack lines waiting.
      *
-     * @param  array{steps?: array<int, string>, repack_from?: int, repack_quantity?: float|int}  $repack
+     * @param  array{steps?: array<int, string>, repack_from?: int, repack_quantity?: float|int, repack_sources?: array<int, array{org_stock_id: int, quantity: float}>}  $repack
      */
     private function repackLabel(int $artefactId, array $repack): string
     {
@@ -300,11 +300,11 @@ class IndexPartnerShippingList extends OrgAction
             ->orderBy('id')
             ->get()
             ->filter(fn (ArtefactManufactureTask $step) => in_array($step->stepKey(), $repack['steps'] ?? [], true));
-        $source = OrgStock::find($repack['repack_from'] ?? null);
+        $sources = JobOrderItem::repackSources($repack);
 
         return collect([
             $steps->isNotEmpty() ? __('Only these steps: :steps', ['steps' => $steps->map(fn (ArtefactManufactureTask $step) => $step->name())->implode(', ')]) : null,
-            $source ? __('Takes :count of :code from stock for each piece made', ['count' => $repack['repack_quantity'] ?? 1, 'code' => $source->code]) : null,
+            ...OrgStock::whereIn('id', array_keys($sources))->get()->map(fn (OrgStock $source) => __('Takes :count of :code from stock for each piece made', ['count' => $sources[$source->id], 'code' => $source->code])),
         ])->filter()->implode('. ');
     }
 

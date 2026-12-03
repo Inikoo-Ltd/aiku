@@ -34,7 +34,7 @@ class GetOpenJobOrderItemsOffBatch
             ->whereDoesntHave('tasks', fn ($query) => $query->where('quantity_made', '>', 0))
             ->with(['jobOrder', 'artefact.orgStock'])
             ->get()
-            ->filter(fn (JobOrderItem $item) => !Arr::hasAny($item->data ?? [], ['steps', 'repack_from']) && $item->artefact->recommended_batch_size && $item->quantity % $item->artefact->recommended_batch_size)
+            ->filter(fn (JobOrderItem $item) => !Arr::hasAny($item->data ?? [], ['steps', 'repack_from', 'repack_sources']) && $item->artefact->recommended_batch_size && $item->quantity % $item->artefact->recommended_batch_size)
             ->map(fn (JobOrderItem $item) => [
                 'id'                  => $item->id,
                 'job_order_slug'      => $item->jobOrder->slug,

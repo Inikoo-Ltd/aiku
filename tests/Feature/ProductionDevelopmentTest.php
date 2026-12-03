@@ -544,6 +544,19 @@ test('UI branch from the artefact page and merge back from the development room'
             ->etc());
 });
 
+test('HELP-5079 a production-only part launches without a product on sale, only when asked', function () {
+    $experiment = ($this->experiment)('PART');
+    $experiment->update(['org_stock_id' => labelTestOrgStock($this->organisation, $this->group)->id, 'is_in_development' => true]);
+
+    expect(fn () => LaunchArtefact::make()->action($experiment->refresh()))
+        ->toThrow(ValidationException::class, 'A product on sale with that SKO');
+
+    $launched = LaunchArtefact::make()->action($experiment->refresh(), $this->guest->getUser(), true);
+
+    expect($launched->state)->toBe(ArtefactStateEnum::ACTIVE)
+        ->and($launched->data['production_only'])->toBeTrue();
+});
+
 test('an experiment whose SKO sells only through a product exclusive to a customer can launch', function () {
     $experiment = ($this->experiment)('EXCL');
 

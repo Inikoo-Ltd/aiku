@@ -26,6 +26,7 @@ import Button from "@/Components/Elements/Buttons/Button.vue"
 import SegmentedToggle from "@/Components/Utils/SegmentedToggle.vue"
 import InputText from "primevue/inputtext"
 import Select from "primevue/select"
+import { useLocaleStore } from "@/Stores/locale"
 import { faPauseCircle, faPlayCircle, faCheck, faTimes, faUndo, faBan, faPrint, faArrowUp } from "@fal"
 
 library.add(faSortShapesDown, faPlus, faTrashAlt, faUsers, faLink, faPauseCircle, faPlayCircle, faCheck, faTimes, faUndo, faBan, faPrint, faArrowUp)
@@ -104,6 +105,7 @@ interface Item {
     id: number
     artefact_id: number
     carry_over: CarryOver | null
+    stock_parts: { code: string | null, quantity: number }[]
     artefact_code: string
     artefact_name: string
     quantity: number
@@ -662,6 +664,11 @@ function receiveIntoStock() {
                         {{ ctrans('Back to backlog') }}
                     </button>
                 </div>
+            </div>
+
+            <div v-if="item.stock_parts.length" class="mt-1 text-sm text-gray-500">
+                {{ ctrans('From stock, for each piece made:') }}
+                <span v-for="(part, index) in item.stock_parts" :key="index" class="whitespace-nowrap"><span v-if="index" class="mx-1">·</span><span class="font-medium text-gray-700">{{ part.code ?? '—' }}</span> × {{ useLocaleStore().number(part.quantity) }}</span>
             </div>
 
             <div v-if="item.carry_over" class="mt-1 text-sm text-gray-500">

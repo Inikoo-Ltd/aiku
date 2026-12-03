@@ -28,7 +28,7 @@ class GetJobOrderItemRecipeCost
 
     public function handle(JobOrderItem $item): ?float
     {
-        if (Arr::get($item->data, 'repack_from') || Arr::get($item->data, 'steps')) {
+        if (JobOrderItem::repackSources($item->data) || Arr::get($item->data, 'steps')) {
             return null;
         }
 

@@ -19,6 +19,7 @@ use App\Models\Procurement\PartnerShoppingListItem;
 use App\Models\Production\Artefact;
 use App\Models\Production\ArtefactManufactureTask;
 use App\Models\Production\JobOrder;
+use App\Models\Production\JobOrderItem;
 use App\Models\Production\Production;
 use App\Models\SysAdmin\Organisation;
 use Illuminate\Http\RedirectResponse;
@@ -142,17 +143,18 @@ class StoreManualJobOrder extends OrgAction
 
     /**
      * A line can run only some of its recipe steps, e.g. Packing only to repack stock already made, and take
-     * the pieces from another SKO, one piece for each piece made (HELP-4991) or repack_quantity of them when that SKO
-     * is one part of a set, e.g. 2 stars (HELP-5021). The last step must stay, it is what finishes the line and puts it in stock.
+     * the pieces from other SKOs, each with how many go into one piece made: 2 stars per set (HELP-5021), or every
+     * part of a set, 2 trees and 2 stars, packed from stock (HELP-5079). A single repack_from / repack_quantity is
+     * still accepted. The last step must stay, it is what finishes the line and puts it in stock.
      *
-     * @param  array{steps?: array<int, int>|null, repack_from?: int|null, repack_quantity?: float|int|null}  $line
-     * @return array{steps?: array<int, string>, repack_from?: int, repack_quantity?: float}
+     * @param  array{steps?: array<int, int>|null, repack_from?: int|null, repack_quantity?: float|int|null, repack_sources?: array<int, array{org_stock_id: int, quantity: float|int}>|null}  $line
+     * @return array{steps?: array<int, string>, repack_sources?: array<int, array{org_stock_id: int, quantity: float}>}
      */
     private function repack(Artefact $artefact, array $line, string $field): array
     {
-        $chosen = collect(Arr::get($line, 'steps') ?? [])->map(fn ($id) => (int) $id);
-        $source = Arr::get($line, 'repack_from');
-        if ($chosen->isEmpty() && !$source) {
+        $chosen  = collect(Arr::get($line, 'steps') ?? [])->map(fn ($id) => (int) $id);
+        $sources = JobOrderItem::repackSources($line);
+        if ($chosen->isEmpty() && !$sources) {
             return [];
         }
 
@@ -167,14 +169,17 @@ class StoreManualJobOrder extends OrgAction
             throw ValidationException::withMessages([$field.'.steps' => __('The last step of :code must be in the job, it is what puts it in stock', ['code' => $artefact->code])]);
         }
 
-        if ($source == $artefact->org_stock_id) {
-            throw ValidationException::withMessages([$field.'.repack_from' => __(':code can not be repacked from itself', ['code' => $artefact->code])]);
+        if (count($sources) < count(Arr::get($line, 'repack_sources') ?? [])) {
+            throw ValidationException::withMessages([$field.'.repack_sources' => __('Each SKO can be chosen only once for :code', ['code' => $artefact->code])]);
+        }
+
+        if (array_key_exists((int) $artefact->org_stock_id, $sources)) {
+            throw ValidationException::withMessages([$field.(Arr::has($line, 'repack_sources') ? '.repack_sources' : '.repack_from') => __(':code can not be repacked from itself', ['code' => $artefact->code])]);
         }
 
         return array_filter([
-            'steps'       => $steps->count() < $recipe->count() ? $steps->map(fn (ArtefactManufactureTask $step) => $step->stepKey())->values()->all() : null,
-            'repack_from' => $source ? (int) $source : null,
-            'repack_quantity' => $source && Arr::get($line, 'repack_quantity') ? (float) $line['repack_quantity'] : null,
+            'steps'          => $steps->count() < $recipe->count() ? $steps->map(fn (ArtefactManufactureTask $step) => $step->stepKey())->values()->all() : null,
+            'repack_sources' => collect($sources)->map(fn (float $quantity, int $orgStockId) => ['org_stock_id' => $orgStockId, 'quantity' => $quantity])->values()->all() ?: null,
         ]);
     }
 
@@ -195,6 +200,9 @@ class StoreManualJobOrder extends OrgAction
             'lines.*.steps.*'     => ['integer', 'distinct'],
             'lines.*.repack_from' => ['sometimes', 'nullable', 'integer', Rule::exists('org_stocks', 'id')->where('organisation_id', $this->organisation->id)],
             'lines.*.repack_quantity' => ['sometimes', 'nullable', 'numeric', 'min:0.001', 'max:1000'],
+            'lines.*.repack_sources'  => ['sometimes', 'nullable', 'array', 'max:20'],
+            'lines.*.repack_sources.*.org_stock_id' => ['required', 'integer', Rule::exists('org_stocks', 'id')->where('organisation_id', $this->organisation->id)],
+            'lines.*.repack_sources.*.quantity'     => ['required', 'numeric', 'min:0.001', 'max:1000'],
         ];
     }
 

@@ -17,7 +17,8 @@ use Lorisleiva\Actions\Concerns\AsObject;
 /**
  * What an experiment still needs before it can be launched. Launching means it can be sold: its stock has a
  * product on sale, online, to partners or to customers, and the floor has a recipe to make it from. A trial
- * run is shown but not required.
+ * run is shown but not required. A production-only part (a piece taken from stock into gift sets, never sold)
+ * launches without a product on sale (HELP-5079).
  */
 class GetArtefactLaunchReadiness
 {
@@ -26,7 +27,7 @@ class GetArtefactLaunchReadiness
     /**
      * @return array{ready: bool, checks: array<int, array{key: string, label: string, done: bool, required: bool}>, products: array<int, array{code: string, shop: string|null}>}
      */
-    public function handle(Artefact $artefact): array
+    public function handle(Artefact $artefact, bool $isProductionOnly = false): array
     {
         $productsOnSale = $artefact->org_stock_id
             ? Product::whereHas('orgStocks', fn ($query) => $query->where('org_stocks.id', $artefact->org_stock_id))
@@ -60,7 +61,7 @@ class GetArtefactLaunchReadiness
                 'key'      => 'product',
                 'label'    => __('A product on sale with that SKO'),
                 'done'     => $productsOnSale->isNotEmpty(),
-                'required' => true,
+                'required' => !$isProductionOnly,
             ],
         ];
 
