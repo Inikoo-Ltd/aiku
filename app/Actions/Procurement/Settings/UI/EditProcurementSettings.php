@@ -10,12 +10,16 @@ namespace App\Actions\Procurement\Settings\UI;
 use App\Actions\GoodsIn\StockDelivery\ReopenStockDeliveryCosting;
 use App\Actions\OrgAction;
 use App\Actions\Procurement\OrgAgent\UpdateOrgAgentChoPenaltyPercentage;
+use App\Actions\Procurement\OrgAgent\UpdateOrgAgentFeePercentage;
 use App\Actions\Procurement\UI\ShowProcurementDashboard;
+use App\Actions\SupplyChain\AgentInvoice\SyncAgentInvoiceChargesFromLedger;
+use App\Actions\SupplyChain\Supplier\UpdateSupplierAgentFeePercentage;
 use App\Enums\GoodsIn\StockDelivery\StockDeliveryTypeEnum;
 use App\Enums\SysAdmin\Organisation\OrganisationTypeEnum;
 use App\Models\Procurement\OrgAgent;
 use App\Models\SysAdmin\Organisation;
 use App\Models\SysAdmin\Permission;
+use App\Models\SupplyChain\Supplier;
 use App\Models\SysAdmin\User;
 use Illuminate\Support\Arr;
 use Inertia\Inertia;
@@ -194,7 +198,7 @@ class EditProcurementSettings extends OrgAction
                                 ],
                             ],
                         ],
-                        ...$this->clientChoPenaltySections($organisation, $request->user()),
+                        ...$this->agentFeeSections($organisation, $request->user()),
                     ],
                     'args'      => [
                         'updateRoute' => [
@@ -208,15 +212,16 @@ class EditProcurementSettings extends OrgAction
     }
 
     /**
-     * The CHO penalty each client of this agent takes off the agent fee, shown only to group admins, who alone set it
-     * here.
+     * What this agent charges: each client's default agent fee, overridden by a supplier's own fee on that supplier's
+     * goods, less the client's CHO penalty on the goods of an order that missed clean hand over. The agent's procurement
+     * editors set the fees; only group admins set the CHO penalty.
      *
      * @return list<array<string, mixed>>
      */
-    private function clientChoPenaltySections(Organisation $organisation, User $user): array
+    private function agentFeeSections(Organisation $organisation, User $user): array
     {
         $agent = $organisation->agent;
-        if (!$agent || !$user->isGroupAdminThemselves()) {
+        if (!$agent) {
             return [];
         }
 
@@ -224,30 +229,74 @@ class EditProcurementSettings extends OrgAction
             ->where('organisation_id', '!=', $organisation->id)
             ->with('organisation:id,name')
             ->get()
-            ->sortBy(fn (OrgAgent $orgAgent) => $orgAgent->organisation->name);
+            ->sortBy(fn (OrgAgent $orgAgent) => $orgAgent->organisation->name, SORT_NATURAL | SORT_FLAG_CASE);
 
         if ($orgAgents->isEmpty()) {
             return [];
         }
 
+        $canEditFees       = $user->authTo("procurement.$organisation->id.edit");
+        $canEditChoPenalty = $user->isGroupAdminThemselves();
+        $percentageBind    = ['step' => '0.5', 'maxFractionDigits' => 2, 'min' => 0, 'max' => 100, 'suffix' => '%'];
+        $defaultFee        = SyncAgentInvoiceChargesFromLedger::DEFAULT_AGENT_FEE_PERCENTAGE;
+
+        $fields = [];
+        foreach ($orgAgents as $orgAgent) {
+            $client = $orgAgent->organisation->name;
+
+            $fields[UpdateOrgAgentFeePercentage::fieldName($orgAgent)] = [
+                'type'        => 'input_number',
+                'bind'        => [...$percentageBind, 'placeholder' => "$defaultFee%"],
+                'label'       => __('Default agent fee · :client', ['client' => $client]),
+                'information' => __('Charged on the goods of each container for this client. A supplier with its own fee is charged that instead. Empty is :percentage%. Applies to agent invoices issued after the change.', ['percentage' => $defaultFee]),
+                'readonly'    => !$canEditFees,
+                'value'       => $orgAgent->agent_fee_percentage !== null ? (float) $orgAgent->agent_fee_percentage : null,
+                'updateRoute' => [
+                    'name'       => 'grp.models.org_agent.agent_fee.update',
+                    'parameters' => $orgAgent->id,
+                ],
+            ];
+
+            $fields[UpdateOrgAgentChoPenaltyPercentage::fieldName($orgAgent)] = [
+                'type'        => 'input_number',
+                'bind'        => $percentageBind,
+                'label'       => __('CHO penalty · :client', ['client' => $client]),
+                'information' => __('Points taken off the agent fee on the goods of an order that missed clean hand over (CHO), never below 0%. Empty or 0 is no penalty. Applies to agent invoices issued after the change. Only group admins can change it.'),
+                'readonly'    => !$canEditChoPenalty,
+                'value'       => $orgAgent->cho_penalty_percentage !== null ? (float) $orgAgent->cho_penalty_percentage : null,
+                'updateRoute' => [
+                    'name'       => 'grp.models.org_agent.cho_penalty.update',
+                    'parameters' => $orgAgent->id,
+                ],
+            ];
+        }
+
+        $suppliersWithOwnFee = Supplier::where('agent_id', $agent->id)
+            ->whereNotNull('agent_fee_percentage')
+            ->orderBy('code')
+            ->get(['id', 'code', 'name', 'agent_fee_percentage']);
+
+        foreach ($suppliersWithOwnFee as $supplier) {
+            $fields[UpdateSupplierAgentFeePercentage::fieldName($supplier)] = [
+                'type'        => 'input_number',
+                'bind'        => $percentageBind,
+                'label'       => __('Supplier fee · :supplier', ['supplier' => trim("$supplier->code $supplier->name")]),
+                'information' => __("Charged on this supplier's goods for every client, instead of the client's default agent fee. Empty goes back to the default agent fee. Give another supplier its own fee from the Agent ledger."),
+                'readonly'    => !$canEditFees,
+                'value'       => (float) $supplier->agent_fee_percentage,
+                'updateRoute' => [
+                    'name'       => 'grp.models.supplier.agent_fee.update',
+                    'parameters' => $supplier->id,
+                ],
+            ];
+        }
+
         return [
             [
-                'label'  => __('Client CHO penalty'),
-                'title'  => __('Client CHO penalty'),
+                'label'  => __('Agent fee'),
+                'title'  => __('Agent fee'),
                 'icon'   => 'fal fa-percent',
-                'fields' => $orgAgents->mapWithKeys(fn (OrgAgent $orgAgent) => [
-                    UpdateOrgAgentChoPenaltyPercentage::fieldName($orgAgent) => [
-                        'type'        => 'input_number',
-                        'bind'        => ['step' => '0.5', 'maxFractionDigits' => 2, 'min' => 0, 'max' => 100, 'suffix' => '%'],
-                        'label'       => $orgAgent->organisation->name,
-                        'information' => __('Points taken off the agent fee on the goods of an order that missed clean hand over (CHO), never below 0%. Empty or 0 is no penalty. Applies to agent invoices issued after the change. Only group admins can change it.'),
-                        'value'       => $orgAgent->cho_penalty_percentage !== null ? (float) $orgAgent->cho_penalty_percentage : null,
-                        'updateRoute' => [
-                            'name'       => 'grp.models.org_agent.cho_penalty.update',
-                            'parameters' => $orgAgent->id,
-                        ],
-                    ],
-                ])->all(),
+                'fields' => $fields,
             ],
         ];
     }
