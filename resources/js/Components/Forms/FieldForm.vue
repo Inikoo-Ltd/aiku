@@ -43,6 +43,7 @@ const props = defineProps<{
         compact?: boolean       // Tight table-like row, for read-only-until-edited fields
         noSaveButton?: boolean  // Button: save
         readonly?: boolean      // Shows the value with every control disabled and no save
+        savableWhenUnchanged?: boolean  // Save stays enabled for a value that asks for confirmation, so it can be re-run as it is
         updateRoute?: routeType
         isWithRefreshFieldForm?: boolean
         revisit_after_save?: boolean
@@ -217,6 +218,8 @@ const isModalConfirmation = ref(false)
  * pricing a product at zero gives it away and is worth stopping for, changing 12.50 to 11.00
  * is not, and a dialog on every price save would be dismissed without being read.
  */
+const canSave = computed(() => form.isDirty || (!!props.fieldData.savableWhenUnchanged && needsSaveConfirmation.value))
+
 const needsSaveConfirmation = computed(() => {
     const confirmation = props.fieldData.saveConfirmation
     if (!confirmation) {
@@ -308,8 +311,8 @@ const needsSaveConfirmation = computed(() => {
 
                 </span>
                 <span v-else class="ml-2 flex flex-shrink-0 items-center">
-                    <button v-if="!fieldData.verification" class="h-9 align-bottom text-center" :disabled="form.processing || !form.isDirty" type="submit">
-                        <template v-if="form.isDirty">
+                    <button v-if="!fieldData.verification" class="h-9 align-bottom text-center" :disabled="form.processing || !canSave" type="submit">
+                        <template v-if="canSave">
                             <FontAwesomeIcon v-if="form.processing" icon='fad fa-spinner-third' class='text-2xl animate-spin' fixed-width aria-hidden='true' />
                             <FontAwesomeIcon v-else icon="fad fa-save" class="h-8" :style="{ '--fa-secondary-color': 'rgb(0, 255, 4)' }" fixed-width aria-hidden="true" />
                         </template>

@@ -44,7 +44,7 @@ trait WithCustomerSalesChannelSettingsBlueprint
                     'pricing_type' => [
                         'type' => 'pricing_policy',
                         'label' => __('Pricing Policy'),
-                        'information' => __('Products you add to this channel are priced from their RRP with this rule. We never change your eBay prices on our own: Save and reprice updates every product to today\'s RRP.'),
+                        'information' => __('Products you add to this channel are priced from their RRP with this rule. Changing it does not reprice products already in the channel: use Edit Price in My Products for those.'),
                         'value' => Arr::get($customerSalesChannel->settings, 'pricing.type') ?: 'percent',
                         'currency_code' => $customerSalesChannel->shop->currency->code,
                         'currency_symbol' => $customerSalesChannel->shop->currency->symbol ?? $customerSalesChannel->shop->currency->code,
@@ -103,7 +103,8 @@ trait WithCustomerSalesChannelSettingsBlueprint
                 'pricing_type' => [
                     'type' => 'pricing_policy',
                     'label' => __('Pricing Policy'),
-                    'information' => __('The default for every product in this channel, so you never have to price them one by one. A single product can still be given its own price in Edit Product. Choose "Do not follow RRP" to manage prices yourself on eBay: we will never upload or overwrite them.'),
+                    'information' => __('The default for every product in this channel, so you never have to price them one by one. A single product can still be given its own price in Edit Product. Choose "Do not follow RRP" to manage prices yourself on eBay: we will never upload or overwrite them.').' '.__('Products you add to this channel are priced from their RRP with this rule. We never change your eBay prices on our own: Save and reprice updates every product to today\'s RRP.'),
+                    'savableWhenUnchanged' => true,
                     'value' => $pricingPolicy,
                     'currency_code' => $customerSalesChannel->shop->currency->code,
                     'currency_symbol' => $customerSalesChannel->shop->currency->symbol ?? $customerSalesChannel->shop->currency->code,

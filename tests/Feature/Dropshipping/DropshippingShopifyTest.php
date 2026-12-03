@@ -3316,6 +3316,7 @@ test('with channel languages off a channel gets the shop texts, shows no languag
         ->and($portfolio->customer_product_name)->toBe($this->product->name)
         ->and($portfolio->customer_description)->toBe('<p>Plain description</p>')
         ->and($fields->has('language_id'))->toBeFalse()
+        ->and($fields->get('pricing_type')['information'])->not->toContain('eBay')
         ->and(fn () => RetranslateRetinaPortfolios::make()->handle($channel, [$portfolio->id]))->toThrow(ValidationException::class);
 
     retinaLanguageWebUser($this, $channel->customer);
