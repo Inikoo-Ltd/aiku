@@ -10,6 +10,7 @@ const EmojiPicker = defineAsyncComponent(() => import("@/Components/Messaging/Em
 import GuestProfileForm from "@/Components/Chat/Customer/GuestProfileForm.vue"
 import ChatClaimPanel from "@/Components/Chat/Customer/ChatClaimPanel.vue"
 import BubbleChat from "@/Components/Chat/BubbleChat.vue"
+import { useStickToBottom } from "@/Composables/useStickToBottom"
 import { notify } from "@kyvg/vue3-notification"
 
 const props = defineProps({
@@ -349,14 +350,8 @@ const onScroll = (e: any) => {
     }
 }
 
-const scrollToBottom = () => {
-    setTimeout(() => {
-        const el = messagesContainer.value
-        if (el) {
-            el.scrollTop = el.scrollHeight
-        }
-    }, 50)
-}
+const stick = useStickToBottom(messagesContainer, { threshold: 150 })
+const scrollToBottom = stick.pin
 
 const isUserMessage = (message: any) => {
     return message.sender_type === "guest" || message.sender_type === "user"
@@ -365,21 +360,7 @@ const isUserMessage = (message: any) => {
 watch(
     () => props.messages,
     () => {
-        if (props.isLoadingMore) return
-        if (props.isInitialLoad) {
-            scrollToBottom()
-            return
-        }
-
-        const el = messagesContainer.value
-        if (el) {
-            const threshold = 150
-            const distanceFromBottom = el.scrollHeight - el.scrollTop - el.clientHeight
-
-            if (distanceFromBottom < threshold) {
-                scrollToBottom()
-            }
-        }
+        if (!props.isLoadingMore && props.isInitialLoad) scrollToBottom()
     },
     { deep: true }
 )

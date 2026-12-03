@@ -80,6 +80,7 @@ import { quickReplyKind, textOfSlackNodes } from "@/Components/Messaging/quickRe
 import SlackThreadPanel from "@/Components/Messaging/Slack/SlackThreadPanel.vue"
 import { directChatHorizon, slackMessagesBetween, useDirectSlackMessages } from "@/Composables/useDirectSlackMessages"
 import { keepPopoverInPanel } from "@/Composables/keepPopoverInPanel"
+import { useStickToBottom } from "@/Composables/useStickToBottom"
 
 library.add(faTimes, faChevronDown, faPaperPlane, faChevronLeft, faQuoteLeft, faPaperclip, faSmile, faExpandAlt, faCheck, faCheckDouble, faExclamationCircle, faComments, faCheckCircle, faCircle, faSpinner, faBan, faEye, faEyeSlash, faChevronRight, faLink, faExternalLink, faInfoCircle, faPencil, faShare)
 
@@ -595,12 +596,8 @@ const quickReplies = computed(
         ]
 )
 
-const scrollBottom = () =>
-    nextTick(() => {
-        if (messagesContainer.value) {
-            messagesContainer.value.scrollTop = messagesContainer.value.scrollHeight
-        }
-    })
+const stick = useStickToBottom(messagesContainer)
+const scrollBottom = () => nextTick(stick.pin)
 
 const parentById = (id: number | null) => (id ? loadedMessages.value.find((m) => m.id === id) : null)
 
@@ -704,12 +701,10 @@ const messageText = (message: StaffMessage) => {
 const hasTranslation = (message: StaffMessage) =>
     !!(myLanguageId.value && message.translations?.[myLanguageId.value] && message.translations[myLanguageId.value] !== message.body)
 
-let isNearBottom = true
 const onScroll = () => {
     const el = messagesContainer.value
     if (!el) return
-    isNearBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 80
-    if (isNearBottom && document.visibilityState === "visible") slack.markRead()
+    if (stick.isNearBottom() && document.visibilityState === "visible") slack.markRead()
     if (el.scrollTop < 40 && el.scrollHeight > el.clientHeight + 10) {
         loadOlder()
     }
@@ -760,7 +755,7 @@ const findMessages = async (words: string) => {
 const MAX_PAGES_TO_FIND = 40
 const showMessage = async (item: Pick<SharedItem, "message_id">): Promise<boolean> => {
     activeTab.value = "messages"
-    isNearBottom = false
+    stick.unpin()
     await nextTick()
     const find = () => messagesContainer.value?.querySelector<HTMLElement>(`[data-message-id="${item.message_id}"]`)
     for (let page = 0; !find() && canLoadOlder.value && page < MAX_PAGES_TO_FIND; page++) {
@@ -818,32 +813,15 @@ const loadOlder = async () => {
     }
 }
 const markSlackReadOnReturn = () => {
-    if (document.visibilityState === "visible" && isNearBottom) slack.markRead()
+    if (document.visibilityState === "visible" && stick.isPinned()) slack.markRead()
 }
 onMounted(() => document.addEventListener("visibilitychange", markSlackReadOnReturn))
 onUnmounted(() => document.removeEventListener("visibilitychange", markSlackReadOnReturn))
 watch(() => slack.newestTs.value, async (ts) => {
     if (!ts) return
     await nextTick()
-    if (!isNearBottom) return
-    scrollBottom()
-    if (document.visibilityState === "visible") slack.markRead()
+    if (stick.isPinned() && document.visibilityState === "visible") slack.markRead()
 })
-
-watch(
-    () => messages.value.length,
-    () => {
-        if (isNearBottom) scrollBottom()
-    }
-)
-
-watch(
-    () => store.notesByUlid[props.conversation.ulid],
-    () => {
-        if (isNearBottom) scrollBottom()
-    },
-    { deep: true }
-)
 
 const gifPickerContainer = ref<HTMLElement | null>(null)
 const gifButton = ref<HTMLElement | null>(null)
@@ -907,14 +885,6 @@ watch(newMessage, (text) => {
 
 const typingText = computed(() => store.typingText(props.conversation.ulid))
 
-watch(
-    () => !!typingText.value,
-    (isTyping) => {
-        if (isTyping && isNearBottom) scrollBottom()
-    },
-    { flush: "post" }
-)
-
 const directRoute = computed<"slack" | "aiku" | null>(() => (!showsSlack.value || parentMessage.value ? "aiku" : slack.sendsTo.value))
 const draft = store.draftByUlid[props.conversation.ulid]
 if (draft) {
@@ -964,7 +934,7 @@ const openSlackBox = async () => {
     return slackBox.value
 }
 const onSlackSending = (text: string) => {
-    isNearBottom = true
+    stick.pin()
     slack.showSending(text)
 }
 const resendSlack = async (message: SlackStreamMessage) => {
@@ -972,7 +942,7 @@ const resendSlack = async (message: SlackStreamMessage) => {
     await (await openSlackBox())?.sendText(message.text ?? "")
 }
 const onSlackSent = (sent: SlackSentMessage) => {
-    isNearBottom = true
+    stick.pin()
     slack.settleSending(sent.message)
     slack.load()
 }

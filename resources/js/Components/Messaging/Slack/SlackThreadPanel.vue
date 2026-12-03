@@ -12,6 +12,7 @@ import { library } from "@fortawesome/fontawesome-svg-core"
 import { faCheck, faChevronDown, faLink, faTimes } from "@fal"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { ctrans } from "@/Composables/useTrans"
+import { useStickToBottom } from "@/Composables/useStickToBottom"
 import LoadingIcon from "@/Components/Utils/LoadingIcon.vue"
 import SlackMessageRow, { type SlackStreamMessage } from "@/Components/Messaging/Slack/SlackMessageRow.vue"
 import { myReactions, slackReloads, useSlackLive, type SlackLiveEvent } from "@/Components/Messaging/Slack/slackLive"
@@ -38,6 +39,7 @@ const loading = ref(false)
 const error = ref<string | null>(null)
 const copied = ref(false)
 const bodyEl = ref<HTMLElement | null>(null)
+const stick = useStickToBottom(bodyEl, { threshold: 120, startPinned: false })
 const highlightedTs = ref<string | null>(null)
 const MAX_PAGES_TO_FOCUS = 40
 
@@ -120,13 +122,8 @@ const applyLive = async (event: SlackLiveEvent, scroll = false) => {
         return
     }
     if (nextCursor.value || loading.value) return
-    const container = bodyEl.value
-    const atBottom = scroll || !container || container.scrollHeight - container.scrollTop - container.clientHeight < 120
+    if (scroll || stick.isNearBottom()) stick.pin()
     replies.value = [...replies.value, row].sort((a, b) => (a.ts < b.ts ? -1 : 1))
-    if (atBottom) {
-        await nextTick()
-        if (bodyEl.value) bodyEl.value.scrollTop = bodyEl.value.scrollHeight
-    }
 }
 
 useSlackLive(() => props.liveChannel, (event: SlackLiveEvent) => applyLive(event))
@@ -136,8 +133,7 @@ const onSent = async (sent: SlackSentMessage) => {
         await load(nextCursor.value)
     }
     await applyLive({ channel_id: props.channelId, kind: "new", ts: sent.ts, at: sent.at, message: sent.message, parent: sent.parent, reactors: {} }, true)
-    await nextTick()
-    if (bodyEl.value) bodyEl.value.scrollTop = bodyEl.value.scrollHeight
+    stick.pin()
     emit("sent", sent)
 }
 

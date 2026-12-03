@@ -45,6 +45,7 @@ import SlackChannelMenu from "@/Components/Messaging/Slack/SlackChannelMenu.vue"
 import { hasWallpaper, useBubbles, wallpaperStyle, type ChatWallpaper } from "@/Components/Messaging/chatWallpaper"
 import ScrollFadeArrow from "@/Components/Utils/ScrollFadeArrow.vue"
 import { useScrollArrows } from "@/Composables/useScrollArrows"
+import { useStickToBottom } from "@/Composables/useStickToBottom"
 
 export type { SlackStreamMessage }
 
@@ -340,14 +341,10 @@ const jumpToFound = async (message: FoundMessage) => {
     return true
 }
 
-const isNearBottom = () => {
-    const container = streamEl.value
-    return !container || container.scrollHeight - container.scrollTop - container.clientHeight < 120
-}
-
+const stick = useStickToBottom(streamEl, { threshold: 120, startPinned: !props.aroundTs })
+const isNearBottom = stick.isNearBottom
 const scrollToBottom = () => {
-    const container = streamEl.value
-    if (container) container.scrollTop = container.scrollHeight
+    stick.pin()
     newBelow.value = 0
 }
 
@@ -370,16 +367,8 @@ const markReadSoon = () => {
     readTimer = setTimeout(markRead, 800)
 }
 
-let pinnedToBottom = true
-const streamResize = new ResizeObserver(() => pinnedToBottom && scrollToBottom())
-watch(streamEl, (element, previous) => {
-    if (previous) streamResize.unobserve(previous)
-    if (element) streamResize.observe(element)
-})
-
 const onStreamScroll = () => {
-    pinnedToBottom = isNearBottom()
-    if (!pinnedToBottom) return
+    if (!isNearBottom()) return
     newBelow.value = 0
     markReadSoon()
 }
@@ -396,7 +385,6 @@ watch(() => props.cached, (isCached, wasCached) => {
 })
 onUnmounted(() => {
     document.removeEventListener("visibilitychange", markReadSoon)
-    streamResize.disconnect()
     if (readTimer) clearTimeout(readTimer)
 })
 
