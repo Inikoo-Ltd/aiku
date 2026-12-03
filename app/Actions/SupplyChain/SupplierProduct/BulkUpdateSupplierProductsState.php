@@ -81,16 +81,11 @@ class BulkUpdateSupplierProductsState extends OrgAction
 
     public function authorize(ActionRequest $request): bool
     {
-        $isDiscontinuing = in_array(SupplierProductStateEnum::tryFrom((string) $request->input('state')), [SupplierProductStateEnum::DISCONTINUING, SupplierProductStateEnum::DISCONTINUED], true);
-
-        if ($request->user()->authTo($isDiscontinuing ? GroupPermissionsEnum::SUPPLY_CHAIN->value : GroupPermissionsEnum::SUPPLY_CHAIN_EDIT->value)) {
-            return true;
+        if (in_array(SupplierProductStateEnum::tryFrom((string) $request->input('state')), [SupplierProductStateEnum::DISCONTINUING, SupplierProductStateEnum::DISCONTINUED], true)) {
+            return $request->user()->authTo(GroupPermissionsEnum::SUPPLY_CHAIN->value);
         }
 
-        return UpdateSupplierProduct::agentStaffCanChangeState(
-            $request->user(),
-            array_map('intval', array_filter((array) $this->get('supplier_products', []), 'is_numeric'))
-        );
+        return $request->user()->authTo(GroupPermissionsEnum::SUPPLY_CHAIN_EDIT->value);
     }
 
     public function asController(ActionRequest $request): int

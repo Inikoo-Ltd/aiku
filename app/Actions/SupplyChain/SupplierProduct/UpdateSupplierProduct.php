@@ -25,12 +25,10 @@ use App\Enums\SysAdmin\Authorisation\GroupPermissionsEnum;
 use App\Http\Resources\SupplyChain\SupplierProductResource;
 use App\Models\Inventory\OrgStock;
 use App\Models\SupplyChain\SupplierProduct;
-use App\Models\SysAdmin\User;
 use App\Rules\AlphaDashDotSpaceSlashParenthesisPlus;
 use App\Rules\IUnique;
 use App\Enums\SupplyChain\SupplierProduct\SupplierUnitEnum;
 use Illuminate\Support\Arr;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Lorisleiva\Actions\ActionRequest;
 
@@ -65,7 +63,6 @@ class UpdateSupplierProduct extends OrgAction
     public const string FOLLOWS_DISCONTINUING_SKOS_KEY = 'discontinuing_from_skos_at';
     public const string KEPT_ACTIVE_BY_HAND_KEY = 'kept_active_by_hand_at';
     public const string DISCONTINUED_REASON_KEY = 'discontinued_reason';
-    private const array STATE_CHANGE_KEYS = ['state', 'discontinued_reason'];
 
     public const array DISCONTINUED_STATES = [
         SupplierProductStateEnum::DISCONTINUING,
@@ -355,49 +352,11 @@ class UpdateSupplierProduct extends OrgAction
             return true;
         }
 
-        $isDiscontinuing = in_array($this->parseState($request->input('state')), [SupplierProductStateEnum::DISCONTINUING, SupplierProductStateEnum::DISCONTINUED], true);
-
-        if ($request->user()->authTo($isDiscontinuing ? GroupPermissionsEnum::SUPPLY_CHAIN->value : GroupPermissionsEnum::SUPPLY_CHAIN_EDIT->value)) {
-            return true;
+        if (in_array($this->parseState($request->input('state')), [SupplierProductStateEnum::DISCONTINUING, SupplierProductStateEnum::DISCONTINUED], true)) {
+            return $request->user()->authTo(GroupPermissionsEnum::SUPPLY_CHAIN->value);
         }
 
-        return $request->has('state')
-            && array_diff(array_keys($request->all()), self::STATE_CHANGE_KEYS) === []
-            && self::agentStaffCanChangeState($request->user(), [$this->supplierProduct->id]);
-    }
-
-    /**
-     * True when every supplier product belongs to a supplier of an agent whose procurement the user may edit.
-     *
-     * @param  array<int, int>  $supplierProductIds
-     */
-    public static function agentStaffCanChangeState(?User $user, array $supplierProductIds): bool
-    {
-        if (!$user || $supplierProductIds === []) {
-            return false;
-        }
-
-        $agentOrganisationIds = DB::table('supplier_products')
-            ->leftJoin('suppliers', 'suppliers.id', '=', 'supplier_products.supplier_id')
-            ->leftJoin('agents', 'agents.id', '=', 'suppliers.agent_id')
-            ->whereIn('supplier_products.id', $supplierProductIds)
-            ->distinct()
-            ->pluck('agents.organisation_id');
-
-        return $agentOrganisationIds->isNotEmpty()
-            && $agentOrganisationIds->every(fn ($organisationId) => $organisationId && $user->authTo("procurement.$organisationId.edit"));
-    }
-
-    /**
-     * @return array<int, array{value: string, label: string}>|null
-     */
-    public static function stateOptionsFor(?User $user, bool $isAgentStaff = false): ?array
-    {
-        if (!$user || (!$isAgentStaff && !$user->authTo(GroupPermissionsEnum::SUPPLY_CHAIN_EDIT->value))) {
-            return null;
-        }
-
-        return collect(SupplierProductStateEnum::labels())->map(fn ($label, $value) => ['value' => $value, 'label' => $label])->values()->all();
+        return $request->user()->authTo(GroupPermissionsEnum::SUPPLY_CHAIN_EDIT->value);
     }
 
     public function asController(SupplierProduct $supplierProduct, ActionRequest $request): SupplierProduct
