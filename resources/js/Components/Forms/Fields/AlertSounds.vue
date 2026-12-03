@@ -42,6 +42,7 @@ const emojis: Record<AlertSound, string> = {
     sparkle: '✨',
     knock: '🚪',
     genie: '🧞',
+    tap: '👆',
     silent: '🔇',
 }
 

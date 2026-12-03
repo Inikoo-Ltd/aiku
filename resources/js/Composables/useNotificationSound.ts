@@ -194,11 +194,11 @@ export const resetUnread = () => {
 	emailsWaiting.value = nobodyWaiting()
 }
 
-export const ALERT_SOUNDS = ["chime", "bells", "dingdong", "pop", "marimba", "submarine", "voice", "bird", "boing", "fart", "triumph", "gong", "sparkle", "knock", "genie", "silent"] as const
+export const ALERT_SOUNDS = ["chime", "bells", "dingdong", "pop", "marimba", "submarine", "voice", "bird", "boing", "fart", "triumph", "gong", "sparkle", "knock", "genie", "tap", "silent"] as const
 export type AlertSound = typeof ALERT_SOUNDS[number]
 export type AlertSoundKind = "chat" | "whatsapp" | "email" | "colleague" | "waiting" | "ticket" | "ticket_new" | "ticket_answered" | "ticket_qa"
 
-const DEFAULT_ALERT_SOUNDS: Record<Exclude<AlertSoundKind, "waiting">, AlertSound> = { chat: "chime", whatsapp: "pop", email: "dingdong", colleague: "marimba", ticket: "genie", ticket_new: "voice", ticket_answered: "knock", ticket_qa: "sparkle" }
+const DEFAULT_ALERT_SOUNDS: Record<Exclude<AlertSoundKind, "waiting">, AlertSound> = { chat: "chime", whatsapp: "pop", email: "dingdong", colleague: "tap", ticket: "genie", ticket_new: "voice", ticket_answered: "knock", ticket_qa: "sparkle" }
 
 export const alertSoundLabels = (): Record<AlertSound, string> => ({
 	chime: ctrans("Chime"),
@@ -216,6 +216,7 @@ export const alertSoundLabels = (): Record<AlertSound, string> => ({
 	sparkle: ctrans("Sparkle"),
 	knock: ctrans("Knock knock"),
 	genie: ctrans("A genie voice: your wish is granted"),
+	tap: ctrans("Soft tap"),
 	silent: ctrans("Silent"),
 })
 
@@ -252,6 +253,7 @@ type Alert = {
 	onOpen?: () => void
 	sticky?: boolean
 	isPushed?: boolean
+	quietForMs?: number
 	play?: () => Promise<boolean>
 }
 
@@ -339,6 +341,7 @@ export const playChosenSound = async (sound: AlertSound, spoken = ""): Promise<b
 	switch (sound) {
 		case "silent": return Promise.resolve(true)
 		case "chime": return playFile(1)
+		case "tap": return playTones([[1318, 45], [1760, 70]], 0.07, "sine")
 		case "bells": return (await playFile(0.6, "alert-bells.mp3")) || playTones([[1318, 220], [1760, 220], [1318, 380]], 0.2, "sine", 3)
 		case "dingdong": return (await playFile(0.6, "alert-dingdong.mp3")) || playTones([[880, 180], [660, 320]], 0.16, "sine", 2)
 		case "pop": return (await playFile(0.6, "alert-pop.mp3")) || playTones([[1175, 70], [1568, 120]], 0.2, "triangle")
@@ -373,7 +376,7 @@ const playAlertSound = async (alert: Alert): Promise<boolean> => {
 	return played
 }
 
-const showDesktopAlert = (alert: Alert) => {
+const showDesktopAlert = (alert: Alert, renotify = true) => {
 	if (desktopAlerts.value !== "granted" || isDeviceSilenced() || aikuInFront()) return
 	if (alert.isPushed && pushEndpoint()) return
 	const showThroughServiceWorker = () => showDeviceNotification(alert.title, {
@@ -381,7 +384,7 @@ const showDesktopAlert = (alert: Alert) => {
 		tag: alert.tag,
 		icon: "/favicon-180.png",
 		badge: "/favicon-32.png",
-		renotify: true,
+		renotify,
 		requireInteraction: !!alert.sticky,
 		data: { url: new URL(alert.url ?? window.location.href, window.location.origin).href },
 	} as NotificationOptions).catch(() => { })
@@ -390,7 +393,7 @@ const showDesktopAlert = (alert: Alert) => {
 		return
 	}
 	try {
-		const notification = new Notification(alert.title, { body: alert.body, tag: alert.tag, renotify: true, requireInteraction: !!alert.sticky } as NotificationOptions)
+		const notification = new Notification(alert.title, { body: alert.body, tag: alert.tag, renotify, requireInteraction: !!alert.sticky } as NotificationOptions)
 		notification.onclick = () => {
 			window.focus()
 			notification.close()
@@ -416,14 +419,17 @@ export const alertOnce = (alert: Alert) =>
 		for (const key of Object.keys(handled)) {
 			if (now - handled[key] > 15 * 60_000) delete handled[key]
 		}
+		const quietKey = `quiet:${alert.tag}`
+		const isQuiet = !!alert.quietForMs && now - (handled[quietKey] ?? 0) < alert.quietForMs
 		if (!handled[`popup:${alert.key}`]) {
 			if (!alert.event || alertWayIsOn(alert.event, "desktop")) {
-				showDesktopAlert(alert)
+				showDesktopAlert(alert, !isQuiet)
 			}
 			handled[`popup:${alert.key}`] = now
 		}
-		if (!handled[`sound:${alert.key}`] && (alert.event && !alertWayIsOn(alert.event, "sound") || await playAlertSound(alert))) {
+		if (!handled[`sound:${alert.key}`] && (isQuiet || alert.event && !alertWayIsOn(alert.event, "sound") || await playAlertSound(alert))) {
 			handled[`sound:${alert.key}`] = now
+			if (alert.quietForMs) handled[quietKey] = now
 		}
 		writeStorage(ALERTS_KEY, handled)
 	})

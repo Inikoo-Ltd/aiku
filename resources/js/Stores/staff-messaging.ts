@@ -958,6 +958,7 @@ export const useStaffMessaging = defineStore("staff-messaging", {
                 spoken: ctrans("You have a message from :name", { name: message.user_name }),
                 url: route("grp.chat.staff.show", ulid),
                 isPushed: isPushedToMe(message, this.conversationByUlid(ulid)),
+                quietForMs: 5 * 60_000,
                 onOpen: () => this.openConversation(ulid),
             })
 

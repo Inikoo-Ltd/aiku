@@ -431,7 +431,7 @@ class UpdateProfile extends OrgAction
             'order_alerts.types.*.muted'  => ['sometimes', 'boolean'],
             'order_alerts.popup.show'     => ['sometimes', 'boolean'],
             'order_alerts_popup'          => ['sometimes', 'boolean'],
-            'alert_sounds.*'    => [Rule::in(['chime', 'bells', 'dingdong', 'pop', 'marimba', 'submarine', 'voice', 'bird', 'boing', 'fart', 'triumph', 'gong', 'sparkle', 'knock', 'genie', 'silent'])],
+            'alert_sounds.*'    => [Rule::in(['chime', 'bells', 'dingdong', 'pop', 'marimba', 'submarine', 'voice', 'bird', 'boing', 'fart', 'triumph', 'gong', 'sparkle', 'knock', 'genie', 'tap', 'silent'])],
             'notifications'     => ['sometimes', 'array'],
             'notifications.*'   => ['array'],
             'notifications.*.*' => [Rule::in(UserNotificationEnum::CHANNELS)],
