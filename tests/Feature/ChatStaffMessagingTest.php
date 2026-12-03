@@ -364,6 +364,24 @@ describe('staff messaging', function () {
         actingAs($this->user)->postJson(route('grp.chat.staff.conversations.messages.store', $conversation), [
             'file' => \Illuminate\Http\UploadedFile::fake()->create('tool.exe', 10, 'application/x-msdownload'),
         ])->assertJsonValidationErrors('file');
+
+        $together = actingAs($this->user)->post(route('grp.chat.staff.conversations.messages.store', $conversation), [
+            'body'        => 'Quote and photo',
+            'attachments' => [
+                \Illuminate\Http\UploadedFile::fake()->createWithContent('Second quote.pdf', "%PDF-1.4\n%%EOF\n"),
+                \Illuminate\Http\UploadedFile::fake()->image('Sample.png', 40, 40),
+            ],
+        ])->assertSuccessful();
+        $togetherId = $together->json('data.id');
+        expect(collect($together->json('data.attachments'))->map(fn ($attachment) => [$attachment['name'], $attachment['is_image']])->all())->toBe([['Second quote.pdf', false], ['Sample.png', true]])
+            ->and($together->json('data.attachments.1.thumbnail_url'))->toBe(route('grp.chat.staff.messages.attachments.show', [$togetherId, 1]));
+        actingAs($outsider)->get(route('grp.chat.staff.messages.attachments.show', [$togetherId, 0]))->assertNotFound();
+        actingAs($this->otherUser)->get(route('grp.chat.staff.messages.attachments.show', [$togetherId, 1]))->assertOk()->assertHeader('Content-Type', 'image/png');
+        actingAs($this->otherUser)->get(route('grp.chat.staff.messages.attachments.show', [$togetherId, 5]))->assertNotFound();
+
+        actingAs($this->user)->postJson(route('grp.chat.staff.conversations.messages.store', $conversation), [
+            'attachments' => array_map(fn (int $number) => \Illuminate\Http\UploadedFile::fake()->image('photo-'.$number.'.png', 10, 10), range(1, 6)),
+        ])->assertJsonValidationErrors('attachments');
         actingAs($this->user)->postJson(route('grp.chat.staff.conversations.messages.store', $conversation), [
             'file' => \Illuminate\Http\UploadedFile::fake()->create('huge.xlsx', 26000, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'),
         ])->assertJsonValidationErrors('file');

@@ -333,6 +333,7 @@ class GetVerbaActivity
                 $body !== ''       => Str::limit(Str::squish($body), self::EXCERPT_CHARACTERS),
                 $message->isVoice() => __('Voice message'),
                 $message->isFile()  => (string) ($message->file['name'] ?? __('File')),
+                !empty($message->attachments) => collect($message->attachments)->pluck('name')->join(', '),
                 default            => __('Image'),
             },
             'url'    => route($conversation->isVerbration() ? 'grp.chat.staff.groups.show' : 'grp.chat.staff.show', ['staffConversation' => $conversation->ulid, 'message' => $message->id]),

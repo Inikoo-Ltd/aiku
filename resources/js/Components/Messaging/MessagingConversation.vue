@@ -534,8 +534,9 @@ const ATTACHABLE_EXTENSIONS = ["pdf", "doc", "docx", "xls", "xlsx", "csv", "ppt"
 const ATTACH_ACCEPT = ["image/*", ...ATTACHABLE_EXTENSIONS.map((extension) => "." + extension)].join(",")
 const FILE_MAX_BYTES = 25 * 1024 * 1024
 const isAttachable = (file: File) => file.type.startsWith("image/") || ATTACHABLE_EXTENSIONS.includes((file.name.split(".").pop() ?? "").toLowerCase())
-const pendingImage = ref<File | null>(null)
-const pendingImagePreview = ref<string | null>(null)
+const MAX_ATTACHMENTS = 5
+const pendingFiles = ref<{ file: File; preview: string | null }[]>([])
+const pendingImage = computed(() => pendingFiles.value[0]?.file ?? null)
 const attachError = ref<string | null>(null)
 const imageInput = ref<HTMLInputElement | null>(null)
 const parentMessage = ref<StaffMessage | null>(null)
@@ -574,49 +575,88 @@ const parentById = (id: number | null) => (id ? loadedMessages.value.find((m) =>
 
 const pickImage = () => imageInput.value?.click()
 
-const setPendingImage = (file: File | null) => {
-    if (pendingImagePreview.value) URL.revokeObjectURL(pendingImagePreview.value)
-    attachError.value = null
-    if (file && !isAttachable(file)) {
-        attachError.value = ctrans("This kind of file cannot be sent. Send a picture, PDF, Word, Excel, CSV, PowerPoint, text or ZIP file.")
-        file = null
-    } else if (file && !file.type.startsWith("image/") && file.size > FILE_MAX_BYTES) {
-        attachError.value = ctrans("Files can be up to 25 MB.")
-        file = null
+const addPendingFiles = (files: File[]) => {
+    const problems: string[] = []
+    let leftOut = 0
+    for (const file of files) {
+        if (!isAttachable(file)) {
+            problems.push(ctrans(":name cannot be sent. Send pictures, PDF, Word, Excel, CSV, PowerPoint, text or ZIP files.", { name: file.name }))
+        } else if (file.size > FILE_MAX_BYTES) {
+            problems.push(ctrans(":name is over 25 MB.", { name: file.name }))
+        } else if (pendingFiles.value.length >= MAX_ATTACHMENTS) {
+            leftOut++
+        } else {
+            pendingFiles.value.push({ file: markRaw(file), preview: file.type.startsWith("image/") ? URL.createObjectURL(file) : null })
+        }
     }
-    pendingImage.value = file
-    pendingImagePreview.value = file?.type.startsWith("image/") ? URL.createObjectURL(file) : null
+    if (leftOut) problems.push(leftOut === 1
+        ? ctrans("A message can carry up to :max attachments, so 1 file was left out.", { max: String(MAX_ATTACHMENTS) })
+        : ctrans("A message can carry up to :max attachments, so :count files were left out.", { max: String(MAX_ATTACHMENTS), count: String(leftOut) }))
+    attachError.value = problems.length ? problems.join(" ") : null
+}
+
+const removePendingFile = (index: number) => {
+    const [removed] = pendingFiles.value.splice(index, 1)
+    if (removed?.preview) URL.revokeObjectURL(removed.preview)
+    attachError.value = null
+}
+
+const clearPendingImage = () => {
+    pendingFiles.value.forEach((pending) => pending.preview && URL.revokeObjectURL(pending.preview))
+    pendingFiles.value = []
+}
+
+const setPendingImage = (files: File[] | File | null) => {
+    clearPendingImage()
+    attachError.value = null
+    if (files) addPendingFiles(Array.isArray(files) ? files : [files])
 }
 
 const onImageSelect = (event: Event) => {
-    const file = (event.target as HTMLInputElement)?.files?.[0]
-    if (file) setPendingImage(file)
+    addPendingFiles(Array.from((event.target as HTMLInputElement)?.files ?? []))
     if (imageInput.value) imageInput.value.value = ""
 }
 
-const clearPendingImage = () => setPendingImage(null)
-
 const onPaste = (event: ClipboardEvent) => {
-    const file = Array.from(event.clipboardData?.files ?? []).find(isAttachable)
-    if (file) {
+    const files = Array.from(event.clipboardData?.files ?? [])
+    if (files.length) {
         event.preventDefault()
-        setPendingImage(file)
+        addPendingFiles(files)
     }
 }
 
 const draggingFiles = (event: DragEvent) => !!event.dataTransfer?.types.includes("Files") && !!imageInput.value && !slackBox.value
+
+const isDroppingFiles = ref(false)
+let dragDepth = 0
+const hasFiles = (event: DragEvent) => !!event.dataTransfer?.types.includes("Files")
+
+const onChatDragEnter = (event: DragEvent) => {
+    if (!hasFiles(event)) return
+    dragDepth++
+    isDroppingFiles.value = true
+}
+
+const onChatDragLeave = (event: DragEvent) => {
+    if (!hasFiles(event)) return
+    dragDepth = Math.max(0, dragDepth - 1)
+    if (dragDepth === 0) isDroppingFiles.value = false
+}
 
 const onChatDragOver = (event: DragEvent) => {
     if (draggingFiles(event)) event.preventDefault()
 }
 
 const onChatDrop = (event: DragEvent) => {
+    dragDepth = 0
+    isDroppingFiles.value = false
     if (!draggingFiles(event)) return
     event.preventDefault()
-    const file = Array.from(event.dataTransfer?.files ?? []).find((f) => f.type.startsWith("image/"))
-    if (!file) return
-    setPendingImage(file)
-    if (usePage().props?.auth?.user?.settings?.verba_send_on_drop) {
+    const files = Array.from(event.dataTransfer?.files ?? [])
+    if (!files.length) return
+    addPendingFiles(files)
+    if (!pendingImage.value) return
+    if (event.shiftKey || usePage().props?.auth?.user?.settings?.verba_send_on_drop) {
         sendCurrent()
     } else {
         focusBox()
@@ -844,17 +884,17 @@ const draft = store.draftByUlid[props.conversation.ulid]
 if (draft) {
     newMessage.value = draft.text
     parentMessage.value = draft.parent
-    if (draft.image) setPendingImage(draft.image)
+    if (draft.files?.length) setPendingImage(draft.files)
 }
-watch([newMessage, pendingImage, parentMessage], ([text, image, parent]) => {
-    if (text.trim() || image || parent) store.draftByUlid[props.conversation.ulid] = { text, image: image ? markRaw(image) : null, parent }
+watch([newMessage, () => pendingFiles.value.length, parentMessage], ([text, count, parent]) => {
+    if (text.trim() || count || parent) store.draftByUlid[props.conversation.ulid] = { text, files: pendingFiles.value.map((pending) => pending.file), parent }
     else delete store.draftByUlid[props.conversation.ulid]
 }, { flush: "sync" })
 watch(() => props.conversation.ulid, (ulid) => {
     const next = store.draftByUlid[ulid]
-    const { text = "", image = null, parent = null } = next ?? {}
+    const { text = "", files = [], parent = null } = next ?? {}
     newMessage.value = text
-    setPendingImage(image)
+    setPendingImage(files)
     parentMessage.value = parent
 })
 const shrink = () => {
@@ -862,11 +902,11 @@ const shrink = () => {
     router.visit(store.outsideVerbaUrl ?? route("grp.dashboard.show"), { onSuccess: () => store.openConversation(ulid) })
 }
 const slackBox = ref<InstanceType<typeof SlackMessageComposer> | null>(null)
-const carriedImage = ref<File | null>(null)
+const carriedImage = ref<File[]>([])
 watch([directRoute, () => slack.channel.value?.id], ([to, channelId]) => {
     if (to !== "slack") return
-    if (pendingImage.value) {
-        carriedImage.value = pendingImage.value
+    if (pendingFiles.value.length) {
+        carriedImage.value = pendingFiles.value.map((pending) => pending.file)
         clearPendingImage()
     }
     if (channelId && newMessage.value.trim()) {
@@ -874,11 +914,11 @@ watch([directRoute, () => slack.channel.value?.id], ([to, channelId]) => {
         newMessage.value = ""
     }
 })
-watch(() => props.conversation.ulid, () => (carriedImage.value = null))
+watch(() => props.conversation.ulid, () => (carriedImage.value = []))
 watch(slackBox, (box) => {
-    if (!box || !carriedImage.value) return
-    box.addFiles([carriedImage.value])
-    carriedImage.value = null
+    if (!box || !carriedImage.value.length) return
+    box.addFiles(carriedImage.value)
+    carriedImage.value = []
 })
 watch(() => slack.messages.value, (rows) => slackBox.value?.filesArrived(rows.flatMap((row) => row.files.map((file) => file.id))))
 const openSlackBox = async () => {
@@ -967,20 +1007,21 @@ const sendCurrent = async () => {
     const body = newMessage.value.trim()
     if ((!body && !pendingImage.value) || isMessageTooLong.value) return
     newMessage.value = ""
-    const image = pendingImage.value
+    const files = pendingFiles.value.map((pending) => pending.file)
     const parentId = parentMessage.value?.id ?? null
     clearPendingImage()
     parentMessage.value = null
     focusBox()
     nextTick(autoResize)
     try {
-        await store.send(props.conversation.ulid, body, parentId, image)
+        await store.send(props.conversation.ulid, body, parentId, files)
     } catch (exception: any) {
-        if (!image) throw exception
+        if (!files.length) throw exception
         const errors = exception?.response?.data?.errors ?? {}
         if (body && !newMessage.value) newMessage.value = body
-        setPendingImage(image)
-        attachError.value = errors.file?.[0] ?? errors.image?.[0] ?? ctrans("The file was not sent. Try again.")
+        setPendingImage(files)
+        const firstError = Object.entries(errors).find(([key]) => key.startsWith("attachments"))?.[1] as string[] | undefined
+        attachError.value = firstError?.[0] ?? ctrans("The files were not sent. Try again.")
     }
 }
 
@@ -1101,7 +1142,15 @@ const onReactionPick = (emoji: string) => {
 </script>
 
 <template>
-    <div data-chat-drop @dragover="onChatDragOver" @drop="onChatDrop" class="relative flex flex-col bg-white text-gray-900 text-left h-full w-full font-desk" :class="fullScreen ? '' : 'rounded-t-lg border border-gray-200 shadow-lg'" :style="floatsHeader ? wallpaperStyle(conversation.wallpaper) : undefined">
+    <div data-chat-drop @dragenter="onChatDragEnter" @dragleave="onChatDragLeave" @dragover="onChatDragOver" @drop="onChatDrop" class="relative flex flex-col bg-white text-gray-900 text-left h-full w-full font-desk" :class="fullScreen ? '' : 'rounded-t-lg border border-gray-200 shadow-lg'" :style="floatsHeader ? wallpaperStyle(conversation.wallpaper) : undefined">
+        <div v-if="isDroppingFiles" class="pointer-events-none absolute inset-0 z-40 flex items-center justify-center bg-white/85 p-4 backdrop-blur-[2px]" :class="fullScreen ? '' : 'rounded-t-lg'" role="status" aria-live="polite">
+            <div class="flex h-full w-full flex-col items-center justify-center gap-y-2 rounded-xl border-2 border-dashed border-[var(--app-accent)] text-center">
+                <FontAwesomeIcon icon="fal fa-paperclip" class="text-4xl text-[var(--app-accent)]" fixed-width aria-hidden="true" />
+                <p class="text-lg font-semibold text-gray-900">{{ ctrans("Drop to attach") }}</p>
+                <p v-if="!slackBox" class="text-sm text-gray-600">{{ ctrans("Hold :key to send it straight away to :name", { key: "Shift", name: displayName }) }}</p>
+                <p v-else class="text-sm text-gray-600">{{ ctrans("It goes to :name through Slack", { name: displayName }) }}</p>
+            </div>
+        </div>
         <div :class="floatsHeader ? 'm-2 mb-0 shrink-0 overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm' : 'contents'">
         <!-- Header -->
         <div ref="headerElement" class="verba-head flex items-center px-3 py-2 border-b" :class="[isHeaderNarrow ? 'gap-x-0.5' : 'gap-x-2', fullScreen ? (isDesk ? 'shrink-0 border-[var(--vx-head-line,#e5e7eb)] bg-[var(--vx-head-bg,#f9fafb)]' : 'shrink-0 border-gray-200 bg-gray-50') : 'rounded-t-lg border-[var(--chat-line)] bg-[var(--chat-bg)]']">
@@ -1501,7 +1550,7 @@ const onReactionPick = (emoji: string) => {
                             <span v-tooltip="message.user_name" class="cursor-default">{{ shortSenderName(message.user_name) }}</span>
                         </div>
                         <Image v-if="message.image" :src="message.image" alt="" image-cover class="max-w-[220px] rounded mb-1" />
-                        <SlackMessageFiles v-if="message.file" :files="[message.file]" class="mb-1 !mt-0" />
+                        <SlackMessageFiles v-if="message.file || message.attachments?.length" :files="message.file ? [message.file] : message.attachments!" class="mb-1 !mt-0" />
                         <template v-if="message.voice">
                             <div class="flex flex-wrap items-center gap-x-2" :class="isDesk && 'py-0.5'">
                                 <VoiceMessage
@@ -1756,7 +1805,7 @@ const onReactionPick = (emoji: string) => {
                     </button>
                 </div>
                 <div class="flex items-center gap-x-1 shrink-0">
-                    <input ref="imageInput" type="file" :accept="ATTACH_ACCEPT" class="hidden" @change="onImageSelect" />
+                    <input ref="imageInput" type="file" multiple :accept="ATTACH_ACCEPT" class="hidden" @change="onImageSelect" />
                     <button
                         v-if="!isDesk || directRoute !== 'aiku'"
                         ref="gifButton"
@@ -1788,18 +1837,21 @@ const onReactionPick = (emoji: string) => {
                 </div>
             </div>
 
-            <div v-if="pendingImage" class="relative inline-block mb-1.5">
-                <img v-if="pendingImagePreview" :src="pendingImagePreview" class="h-16 w-16 object-cover rounded border border-gray-200" />
-                <span v-else class="flex max-w-xs items-center gap-x-2 rounded border border-gray-200 bg-white py-1.5 pl-2 pr-4 text-xs text-gray-700">
-                    <FontAwesomeIcon :icon="attachmentIconFor({ name: pendingImage.name, url: '' }).icon" :class="attachmentIconFor({ name: pendingImage.name, url: '' }).class" class="text-base" fixed-width aria-hidden="true" />
-                    <span class="min-w-0">
-                        <span class="block truncate font-medium text-gray-800">{{ pendingImage.name }}</span>
-                        <span class="block text-xxs text-gray-500">{{ formatBytes(pendingImage.size) }}</span>
+            <div v-if="pendingFiles.length" class="mb-1.5 flex flex-wrap items-end gap-2 pt-1.5">
+                <div v-for="(pending, index) in pendingFiles" :key="pending.file.name + index" class="relative">
+                    <img v-if="pending.preview" :src="pending.preview" :alt="pending.file.name" class="h-16 w-16 object-cover rounded border border-gray-200" />
+                    <span v-else class="flex h-16 max-w-[13rem] items-center gap-x-2 rounded border border-gray-200 bg-white pl-2 pr-4 text-xs text-gray-700">
+                        <FontAwesomeIcon :icon="attachmentIconFor({ name: pending.file.name, url: '' }).icon" :class="attachmentIconFor({ name: pending.file.name, url: '' }).class" class="text-base" fixed-width aria-hidden="true" />
+                        <span class="min-w-0">
+                            <span class="block truncate font-medium text-gray-800">{{ pending.file.name }}</span>
+                            <span class="block text-xxs text-gray-500">{{ formatBytes(pending.file.size) }}</span>
+                        </span>
                     </span>
-                </span>
-                <button class="absolute -top-1.5 -right-1.5 h-5 w-5 rounded-full bg-gray-800 text-white flex items-center justify-center" :aria-label="ctrans('Remove attachment')" @click="clearPendingImage">
-                    <FontAwesomeIcon icon="fal fa-times" size="xs" fixed-width aria-hidden="true" />
-                </button>
+                    <button class="absolute -top-1.5 -right-1.5 h-5 w-5 rounded-full bg-gray-800 text-white flex items-center justify-center" :aria-label="ctrans('Remove :name', { name: pending.file.name })" @click="removePendingFile(index)">
+                        <FontAwesomeIcon icon="fal fa-times" size="xs" fixed-width aria-hidden="true" />
+                    </button>
+                </div>
+                <span class="pb-0.5 text-xxs text-gray-500">{{ pendingFiles.length }}/{{ MAX_ATTACHMENTS }}</span>
             </div>
             <p v-if="attachError" class="pb-1 text-xs text-red-600" role="alert">{{ attachError }}</p>
 

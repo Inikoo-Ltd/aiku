@@ -53,6 +53,7 @@ class StaffMessageResource extends JsonResource
             'reactions'         => $reactions,
             'image'             => $this->hasImage() ? $this->imageSources(0, 0, 'attachment') : null,
             'file'              => self::fileOf($this->resource),
+            'attachments'       => self::attachmentsOf($this->resource),
             'voice'             => $this->isVoice() ? [
                 'url'         => route('grp.chat.staff.messages.voice.show', $this->id),
                 'duration'    => $this->voice['duration'] ?? null,
@@ -120,6 +121,30 @@ class StaffMessageResource extends JsonResource
     /**
      * @return array<string, mixed>|null
      */
+    /**
+     * @return array<int, array<string, mixed>>
+     */
+    public static function attachmentsOf(StaffMessage $message): array
+    {
+        return collect($message->attachments ?? [])->values()->map(function (array $attachment, int $index) use ($message) {
+            $url = route('grp.chat.staff.messages.attachments.show', ['staffMessage' => $message->id, 'index' => $index]);
+
+            return [
+                'id'            => $message->id.'-'.$index,
+                'name'          => $attachment['name'] ?? __('File'),
+                'type'          => strtoupper(pathinfo($attachment['name'] ?? '', PATHINFO_EXTENSION)) ?: null,
+                'size'          => $attachment['size'] ?? null,
+                'state'         => 'ready',
+                'note'          => null,
+                'is_image'      => (bool) ($attachment['is_image'] ?? false),
+                'opens_in_tab'  => ($attachment['mime'] ?? null) === 'application/pdf',
+                'url'           => $url,
+                'thumbnail_url' => ($attachment['is_image'] ?? false) ? $url : null,
+                'external_url'  => null,
+            ];
+        })->all();
+    }
+
     public static function fileOf(StaffMessage $message): ?array
     {
         if (!$message->isFile()) {

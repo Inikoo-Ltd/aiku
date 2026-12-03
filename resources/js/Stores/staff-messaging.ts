@@ -6,6 +6,7 @@
 
 import type { SlackMessageFile } from "@/Components/Messaging/Slack/SlackMessageFiles.vue"
 import { defineStore } from "pinia"
+import { markRaw } from "vue"
 import axios from "axios"
 import { router, usePage } from "@inertiajs/vue3"
 import { ctrans } from "@/Composables/useTrans"
@@ -32,6 +33,7 @@ export interface StaffMessage {
     reactions: StaffMessageReactions
     image: any
     file?: SlackMessageFile | null
+    attachments?: SlackMessageFile[]
     gif_url?: string | null
     voice?: { url: string; duration: number | null; status: "transcribing" | "transcribed" | "not_transcribed" | null; listened_by: number[] } | null
     call?: { ulid: string; kind?: "voice" | "video" | "screen"; outcome: "answered" | "declined" | "missed" | "cancelled" | null; started_by_user_id: number; duration_seconds: number | null; joined: string[] } | null
@@ -40,6 +42,7 @@ export interface StaffMessage {
     approval?: { ulid: string; status: "pending" | "approved" | "declined" | "expired"; tool: string; details: string | null } | null
     created_at: string
     client_status?: "sending" | "failed"
+    client_files?: File[]
     client_key?: string
 }
 
@@ -252,7 +255,7 @@ export const useStaffMessaging = defineStore("staff-messaging", {
         maxVisible: 1,
         instantlyMinimised: [] as string[],
         showHiddenChats: readShowHiddenChats(),
-        draftByUlid: {} as Record<string, { text: string; image: File | null; parent: StaffMessage | null }>,
+        draftByUlid: {} as Record<string, { text: string; files: File[]; parent: StaffMessage | null }>,
         outsideVerbaUrl: null as string | null,
         usesTabs: false,
         savedTabs: [] as SavedTab[],
@@ -691,22 +694,8 @@ export const useStaffMessaging = defineStore("staff-messaging", {
             return this.messagesByUlid[ulid]
         },
 
-        async send(ulid: string, body: string, parentId?: number | null, image?: File | null) {
-            if (!image) {
-                return this.sendOptimistically(ulid, body, parentId ?? null)
-            }
-
-            const form = new FormData()
-            if (body) form.append("body", body)
-            if (parentId) form.append("parent_id", String(parentId))
-            form.append(image.type.startsWith("image/") ? "image" : "file", image)
-
-            const { data } = await axios.post(route("grp.chat.staff.conversations.messages.store", ulid), form, { headers: { "Content-Type": "multipart/form-data" } })
-            const message: StaffMessage = data.data
-            const list = this.messageListOf(ulid)
-            if (!list.some((m) => m.id === message.id)) list.push(message)
-            this.bumpConversation(ulid, message)
-            return message
+        async send(ulid: string, body: string, parentId?: number | null, files: File[] = []) {
+            return this.sendOptimistically(ulid, body, parentId ?? null, undefined, files)
         },
 
         async sendVoice(ulid: string, voice: File, durationSeconds: number, parentId: number | null) {
@@ -731,7 +720,7 @@ export const useStaffMessaging = defineStore("staff-messaging", {
             } catch { }
         },
 
-        async sendOptimistically(ulid: string, body: string, parentId: number | null, retryKey?: string) {
+        async sendOptimistically(ulid: string, body: string, parentId: number | null, retryKey?: string, files: File[] = []) {
             const me = usePage().props?.auth?.user
             const list = this.messageListOf(ulid)
             const clientKey = retryKey ?? `pending-${Date.now()}-${Math.random().toString(36).slice(2)}`
@@ -749,10 +738,16 @@ export const useStaffMessaging = defineStore("staff-messaging", {
                 translations: {},
                 reactions: {},
                 image: null,
+                attachments: files.map((file, index) => {
+                    const url = URL.createObjectURL(file)
+                    const isImage = file.type.startsWith("image/")
+                    return { id: `${clientKey}-${index}`, name: file.name, type: (file.name.split(".").pop() ?? "").toUpperCase() || null, size: file.size, state: "ready" as const, note: null, is_image: isImage, opens_in_tab: file.type === "application/pdf", url, thumbnail_url: isImage ? url : null, external_url: null }
+                }),
                 gif_url: isGif ? body : null,
                 created_at: new Date().toISOString(),
                 client_status: "sending",
                 client_key: clientKey,
+                client_files: files.length ? markRaw(files) : undefined,
             }
 
             const existingIndex = list.findIndex((m) => m.client_key === clientKey)
@@ -764,12 +759,23 @@ export const useStaffMessaging = defineStore("staff-messaging", {
             this.bumpConversation(ulid, pending)
 
             try {
-                const { data } = await axios.post(route("grp.chat.staff.conversations.messages.store", ulid), { body, parent_id: parentId ?? undefined })
-                const message: StaffMessage = data.data
+                let message: StaffMessage
+                if (files.length) {
+                    const form = new FormData()
+                    if (body) form.append("body", body)
+                    if (parentId) form.append("parent_id", String(parentId))
+                    files.forEach((file) => form.append("attachments[]", file))
+                    const { data } = await axios.post(route("grp.chat.staff.conversations.messages.store", ulid), form, { headers: { "Content-Type": "multipart/form-data" } })
+                    message = data.data
+                } else {
+                    const { data } = await axios.post(route("grp.chat.staff.conversations.messages.store", ulid), { body, parent_id: parentId ?? undefined })
+                    message = data.data
+                }
                 const current = this.messageListOf(ulid)
                 const pendingIndex = current.findIndex((m) => m.client_key === clientKey)
                 const alreadyListed = current.some((m) => m.id === message.id)
 
+                pending.attachments?.forEach((attachment) => attachment.url?.startsWith("blob:") && URL.revokeObjectURL(attachment.url))
                 if (pendingIndex !== -1) {
                     if (alreadyListed) {
                         current.splice(pendingIndex, 1)
@@ -783,9 +789,14 @@ export const useStaffMessaging = defineStore("staff-messaging", {
                 this.cacheChatSoon(ulid)
 
                 return message
-            } catch {
+            } catch (error: any) {
                 const current = this.messageListOf(ulid)
                 const failedIndex = current.findIndex((m) => m.client_key === clientKey)
+                if (files.length && error?.response?.status === 422) {
+                    if (failedIndex !== -1) current.splice(failedIndex, 1)
+                    pending.attachments?.forEach((attachment) => attachment.url?.startsWith("blob:") && URL.revokeObjectURL(attachment.url))
+                    throw error
+                }
                 if (failedIndex !== -1) current[failedIndex] = { ...current[failedIndex], client_status: "failed" }
 
                 return null
@@ -795,7 +806,7 @@ export const useStaffMessaging = defineStore("staff-messaging", {
         retrySend(message: StaffMessage) {
             if (message.client_status !== "failed" || !message.client_key) return
 
-            return this.sendOptimistically(message.conversation_ulid, message.body, message.parent_id, message.client_key)
+            return this.sendOptimistically(message.conversation_ulid, message.body, message.parent_id, message.client_key, message.client_files ?? [])
         },
 
         discardFailed(message: StaffMessage) {

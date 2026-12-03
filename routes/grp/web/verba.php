@@ -175,6 +175,12 @@ Route::get('messages/{staffMessage}/file', \App\Actions\Chat\Staff\UI\ShowStaffM
     ->middleware('throttle:900,1,staff-message-files')
     ->name('staff.messages.file.show');
 
+Route::get('messages/{staffMessage}/attachments/{index}', [\App\Actions\Chat\Staff\UI\ShowStaffMessageFile::class, 'inAttachment'])
+    ->whereNumber('staffMessage')
+    ->whereNumber('index')
+    ->middleware('throttle:900,1,staff-message-files')
+    ->name('staff.messages.attachments.show');
+
 Route::get('slack/messages/{slackMessage}/files/{slackFile}', \App\Actions\Chat\Staff\UI\ShowSlackMessageFile::class)
     ->whereNumber('slackMessage')
     ->where('slackFile', \App\Actions\Chat\Staff\Slack\GetSlackMessageFiles::ID_PATTERN)
