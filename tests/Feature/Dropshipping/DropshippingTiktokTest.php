@@ -1404,7 +1404,7 @@ test('a fulfilment order tiktok shows as sent is dispatched once without moving 
         ->and(StoredItemMovement::where('pallet_return_id', $palletReturn->id)->count())->toBe(0);
 });
 
-test('a sent order is charged per parcel, item and free gift at the customer agreed prices, only when it arrived from the charge date, HELP-4974', function () {
+test('a sent order is charged per parcel, item and free gift at the customer agreed prices, only when it arrived from the charge date, and one cancelled after its label pays the pick fee, HELP-4974', function () {
     [$tiktokUser, $palletReturn] = tiktokFulfilmentOrder($this, ordered: 2, onPallet: 10);
     $fulfilmentCustomer          = $palletReturn->fulfilmentCustomer;
     $shop                        = $fulfilmentCustomer->fulfilment->shop;
@@ -1469,6 +1469,27 @@ test('a sent order is charged per parcel, item and free gift at the customer agr
 
     expect($misconfiguredReturn->refresh()->state)->toBe(PalletReturnStateEnum::CONFIRMED)
         ->and($misconfiguredReturn->transactions()->where('is_auto_assign', false)->count())->toBe(0);
+
+    $settings[SyncTiktokFulfilmentOrderStatus::CHARGES]['gift'] = $services['gift']->code;
+    foreach (['packed' => ['rts_time' => now()->timestamp], 'not packed' => []] as $case => $labelArranged) {
+        [$cancelledUser, $cancelledReturn] = tiktokFulfilmentOrder($this, ordered: 2, onPallet: 5);
+        $cancelledUser->customerSalesChannel->update(['settings' => $settings]);
+        \App\Actions\Fulfilment\RecurringBill\StoreRecurringBill::make()->action(\App\Actions\Fulfilment\RentalAgreement\StoreRentalAgreement::make()->action($cancelledReturn->fulfilmentCustomer, [
+            'state'         => \App\Enums\Fulfilment\RentalAgreement\RentalAgreementStateEnum::ACTIVE,
+            'billing_cycle' => \App\Enums\Fulfilment\RentalAgreement\RentalAgreementBillingCycleEnum::MONTHLY,
+            'username'      => 'tt'.$cancelledReturn->id,
+            'email'         => 'tt'.$cancelledReturn->id.'@testmail.com',
+        ]), ['start_date' => now()->startOfMonth()]);
+        $cancelledOrder = tiktokOrder($cancelledReturn->platform_order_id, [['product_id' => 'TT-FUL', 'units' => 2], ['product_id' => 'TT-GIFT']], ['status' => 'CANCELLED'] + $labelArranged);
+        $cancelledOrder['line_items'] = array_map(fn (array $line) => ['display_status' => 'CANCELLED'] + $line, $cancelledOrder['line_items']);
+        $cancelledOrder['line_items'][2]['is_gift'] = true;
+        SyncTiktokFulfilmentOrderStatus::run($cancelledUser->refresh(), $cancelledOrder);
+
+        $charges = $cancelledReturn->refresh()->transactions()->where('is_auto_assign', false)->get();
+        expect($cancelledReturn->state)->toBe(PalletReturnStateEnum::CANCEL)
+            ->and($charges->pluck('quantity', 'asset_id')->map(fn ($quantity) => (float) $quantity)->all())
+            ->toBe($case === 'packed' ? [$services['pick']->asset_id => 2.0] : []);
+    }
 });
 
 test('tiktok cancelling a fulfilment order cancels it, and with the channel switch off nothing moves, HELP-4974', function () {

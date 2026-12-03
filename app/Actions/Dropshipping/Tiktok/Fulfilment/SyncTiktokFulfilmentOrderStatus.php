@@ -85,7 +85,7 @@ class SyncTiktokFulfilmentOrderStatus
                 }
 
                 if ($status === 'CANCELLED') {
-                    CancelPalletReturn::make()->action($palletReturn->fulfilmentCustomer, $palletReturn);
+                    DB::transaction(fn () => $this->cancel($palletReturn, $order));
                 } elseif ($palletReturn->is_shipping_by_external) {
                     DB::transaction(fn () => $this->dispatchSent($palletReturn, $order));
                 }
@@ -118,12 +118,25 @@ class SyncTiktokFulfilmentOrderStatus
     }
 
     /**
+     * An order cancelled after its TikTok label was arranged (rts_time set) had already been picked and packed
+     * outside aiku, so the customer pays the pick fee for its items (James, TASK-7531), never the parcel or gifts.
+     */
+    private function cancel(PalletReturn $palletReturn, array $order): void
+    {
+        if ($palletReturn->is_shipping_by_external && (int) Arr::get($order, 'rts_time') > 0) {
+            $this->charge($palletReturn, $order, cancelled: true);
+        }
+
+        CancelPalletReturn::make()->action($palletReturn->fulfilmentCustomer, $palletReturn);
+    }
+
+    /**
      * settings.platform_order_charges holds the date orders are charged from and the codes of the fulfilment services
      * for the parcel, each item picked and each free gift; the price and the customer's discount come from the service
      * and the rental agreement. Each TikTok line is one unit, and free gifts have no line in aiku. A charge that cannot be
-     * billed stops the dispatch, so the order stays open and the next sweep tries again.
+     * billed stops the dispatch or cancel, so the order stays open and the next sweep tries again.
      */
-    private function charge(PalletReturn $palletReturn, array $order): void
+    private function charge(PalletReturn $palletReturn, array $order, bool $cancelled = false): void
     {
         $charges = Arr::get($palletReturn->customerSalesChannel?->settings ?? [], self::CHARGES, []);
         $from    = Arr::get($charges, 'from');
@@ -132,16 +145,16 @@ class SyncTiktokFulfilmentOrderStatus
             return;
         }
 
-        $lines = collect(Arr::get($order, 'line_items', []))->reject(fn (array $line) => Arr::get($line, 'display_status') === 'CANCELLED');
+        $lines = collect(Arr::get($order, 'line_items', []))->reject(fn (array $line) => !$cancelled && Arr::get($line, 'display_status') === 'CANCELLED');
         $gifts = $lines->filter(fn (array $line) => (bool) Arr::get($line, 'is_gift'))->count();
 
         if ($lines->isEmpty()) {
-            throw new RuntimeException("TikTok fulfilment order $palletReturn->reference not dispatched: TikTok sent no lines to charge");
+            throw new RuntimeException("TikTok fulfilment order $palletReturn->reference not closed: TikTok sent no lines to charge");
         }
 
         $currentRecurringBill = $palletReturn->fulfilmentCustomer->currentRecurringBill;
         if (!$currentRecurringBill) {
-            throw new RuntimeException("TikTok fulfilment order $palletReturn->reference not dispatched: its customer has no current bill to charge");
+            throw new RuntimeException("TikTok fulfilment order $palletReturn->reference not closed: its customer has no current bill to charge");
         }
 
         if ($palletReturn->recurringBill?->status !== RecurringBillStatusEnum::CURRENT) {
@@ -149,10 +162,12 @@ class SyncTiktokFulfilmentOrderStatus
             $palletReturn->refresh();
         }
 
-        foreach (['consignment' => 1, 'pick' => $lines->count() - $gifts, 'gift' => $gifts] as $charge => $quantity) {
+        $quantities = $cancelled ? ['pick' => $lines->count() - $gifts] : ['consignment' => 1, 'pick' => $lines->count() - $gifts, 'gift' => $gifts];
+
+        foreach ($quantities as $charge => $quantity) {
             $code = Arr::get($charges, $charge);
             if (!$code) {
-                throw new RuntimeException("TikTok fulfilment order $palletReturn->reference not dispatched: no service set for the $charge charge");
+                throw new RuntimeException("TikTok fulfilment order $palletReturn->reference not closed: no service set for the $charge charge");
             }
 
             if ($quantity <= 0) {
@@ -161,7 +176,7 @@ class SyncTiktokFulfilmentOrderStatus
 
             $service = $palletReturn->fulfilment->shop->services()->where('code', $code)->first();
             if (!$service) {
-                throw new RuntimeException("TikTok fulfilment order $palletReturn->reference not dispatched: no service $code for the $charge charge in shop {$palletReturn->fulfilment->shop->slug}");
+                throw new RuntimeException("TikTok fulfilment order $palletReturn->reference not closed: no service $code for the $charge charge in shop {$palletReturn->fulfilment->shop->slug}");
             }
 
             StoreFulfilmentTransaction::make()->action($palletReturn, [
