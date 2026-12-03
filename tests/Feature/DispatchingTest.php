@@ -10421,39 +10421,6 @@ test('backlog forecast never dispatches more than the record day, works new Satu
         ->and(array_sum(array_slice($ownClosure, 21, 4)))->toBe(0);
 });
 
-test('group dispatching counts each warehouse and needs the group overview permission', function () {
-    $channel = \App\Models\Catalogue\Shop::whereKey($this->order->shop_id)->selectRaw(\App\Actions\UI\Dispatch\GetDispatchBacklogHistory::channelSql().' as channel')->value('channel');
-    $stages  = fn () => collect(\App\Actions\UI\Dispatch\GetGroupDispatchBacklog::make()->stages($this->group))->firstWhere('channel', $channel)['stages'];
-    $slug   = $this->warehouse->slug;
-    StoreDeliveryNote::make()->action($this->order, [
-        'reference'        => 'GRP'.Str::random(6),
-        'state'            => DeliveryNoteStateEnum::UNASSIGNED,
-        'date'             => date('Y-m-d'),
-        'delivery_address' => new Address(Address::factory()->definition()),
-        'warehouse_id'     => $this->warehouse->id,
-    ]);
-    $before = $stages();
-
-    StoreDeliveryNote::make()->action($this->order, [
-        'reference'        => 'GRP'.Str::random(6),
-        'state'            => DeliveryNoteStateEnum::UNASSIGNED,
-        'date'             => date('Y-m-d'),
-        'delivery_address' => new Address(Address::factory()->definition()),
-        'warehouse_id'     => $this->warehouse->id,
-    ]);
-
-    $after   = $stages();
-    $history = \App\Actions\UI\Dispatch\GetGroupDispatchBacklog::run($this->group, '1m')[$channel];
-    expect($after['data'][$slug]['todo']['value'])->toBe($before['data'][$slug]['todo']['value'] + 1)
-        ->and($after['data'][$slug]['created_today']['value'])->toBe($before['data'][$slug]['created_today']['value'] + 1)
-        ->and($after['row_totals'][$slug]['value'])->toBe($before['row_totals'][$slug]['value'] + 1)
-        ->and($after['grand_total']['value'])->toBe(array_sum(array_column($after['row_totals'], 'value')))
-        ->and(end($history['daily'])['channels'][$slug]['backlog'])->toBe($after['row_totals'][$slug]['value'])
-        ->and(array_column($history['channels'], 'value'))->toBe(array_column($after['dimension']['items'], 'key'));
-
-    get(route('grp.dispatching.show'))->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page->component('Dispatching/GroupDispatchHub')->has('tables.0.stages.data')->etc());
-
 test('backlog forecast shares the warehouse record day between channels and sums them into all', function () {
     $forecast = \App\Actions\UI\Dispatch\ForecastDispatchBacklog::make();
     $days     = 497;
@@ -10487,6 +10454,39 @@ test('backlog forecast shares the warehouse record day between channels and sums
     expect($withNew['fulfilment'][0]['created'])->toBe($days % 7 < 5 ? 10 : 0)
         ->and($withNew['all'][27]['backlog'])->toBe($withNew['b2b'][27]['backlog'] + $withNew['fulfilment'][27]['backlog']);
 });
+
+test('group dispatching counts each warehouse and needs the group overview permission', function () {
+    $channel = \App\Models\Catalogue\Shop::whereKey($this->order->shop_id)->selectRaw(\App\Actions\UI\Dispatch\GetDispatchBacklogHistory::channelSql().' as channel')->value('channel');
+    $stages  = fn () => collect(\App\Actions\UI\Dispatch\GetGroupDispatchBacklog::make()->stages($this->group))->firstWhere('channel', $channel)['stages'];
+    $slug   = $this->warehouse->slug;
+    StoreDeliveryNote::make()->action($this->order, [
+        'reference'        => 'GRP'.Str::random(6),
+        'state'            => DeliveryNoteStateEnum::UNASSIGNED,
+        'date'             => date('Y-m-d'),
+        'delivery_address' => new Address(Address::factory()->definition()),
+        'warehouse_id'     => $this->warehouse->id,
+    ]);
+    $before = $stages();
+
+    StoreDeliveryNote::make()->action($this->order, [
+        'reference'        => 'GRP'.Str::random(6),
+        'state'            => DeliveryNoteStateEnum::UNASSIGNED,
+        'date'             => date('Y-m-d'),
+        'delivery_address' => new Address(Address::factory()->definition()),
+        'warehouse_id'     => $this->warehouse->id,
+    ]);
+
+    $after   = $stages();
+    $history = \App\Actions\UI\Dispatch\GetGroupDispatchBacklog::run($this->group, '1m')[$channel];
+    expect($after['data'][$slug]['todo']['value'])->toBe($before['data'][$slug]['todo']['value'] + 1)
+        ->and($after['data'][$slug]['created_today']['value'])->toBe($before['data'][$slug]['created_today']['value'] + 1)
+        ->and($after['row_totals'][$slug]['value'])->toBe($before['row_totals'][$slug]['value'] + 1)
+        ->and($after['grand_total']['value'])->toBe(array_sum(array_column($after['row_totals'], 'value')))
+        ->and(end($history['daily'])['channels'][$slug]['backlog'])->toBe($after['row_totals'][$slug]['value'])
+        ->and(array_column($history['channels'], 'value'))->toBe(array_column($after['dimension']['items'], 'key'));
+
+    get(route('grp.dispatching.show'))->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page->component('Dispatching/GroupDispatchHub')->has('tables.0.stages.data')->etc());
 
     $user = $this->adminGuest->getUser();
     setPermissionsTeamId($user->group_id);

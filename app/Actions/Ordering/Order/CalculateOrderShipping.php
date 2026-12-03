@@ -129,7 +129,21 @@ class CalculateOrderShipping
             }
 
 
-            if (!$shippingZoneSchema) {
+            $shippingZone = null;
+            if ($shippingZoneSchema) {
+                list($shippingAmount, $shippingZone) = $this->getShippingAmountAndShippingZone($order, $shippingZoneSchema);
+            }
+
+            if (!$shippingZone && $discount) {
+                $this->removeOffer($order);
+                $discount           = false;
+                $shippingZoneSchema = $order->shop->currentShippingZoneSchema;
+                if ($shippingZoneSchema) {
+                    list($shippingAmount, $shippingZone) = $this->getShippingAmountAndShippingZone($order, $shippingZoneSchema);
+                }
+            }
+
+            if (!$shippingZone) {
                 if ($order->shipping_engine == OrderShippingEngineEnum::AUTO) {
                     UpdateOrder::run(
                         $order,
@@ -148,8 +162,6 @@ class CalculateOrderShipping
                 return $order;
             }
 
-
-            list($shippingAmount, $shippingZone) = $this->getShippingAmountAndShippingZone($order, $shippingZoneSchema);
             if ($this->toBeConfirmed) {
                 $shippingAmount = $order->shipping_tbc_amount;
                 if ($discount) {

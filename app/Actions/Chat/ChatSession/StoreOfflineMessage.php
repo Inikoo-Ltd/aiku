@@ -172,7 +172,7 @@ class StoreOfflineMessage
 
         $session->update([
             'metadata' => array_merge($old, [
-                'name'  => $data['name']  ?? $old['name']  ?? null,
+                'name'  => $old['name']   ?? $data['name']  ?? null,
                 'email' => $data['email'] ?? $old['email'] ?? null,
                 // The form has just told them we are offline and will get back to them.
                 SendOutOfHoursReply::SENT_KEY => now()->toISOString(),
@@ -247,12 +247,28 @@ class StoreOfflineMessage
 
         $session = $this->handle($shop, $request->validated());
 
-        return response()->json([
-            'status' => 'success',
+        $response = [
+            'status'  => 'success',
             'message' => __('Message received. We will contact you via email.'),
-            'session_ulid' => $session->ulid,
-            'data' => $session,
-        ]);
+        ];
+
+        if ($this->isCallersOwnSession($session, $request->validated('session_ulid'))) {
+            $response['session_ulid'] = $session->ulid;
+            $response['data']         = ['ulid' => $session->ulid];
+        }
+
+        return response()->json($response);
+    }
+
+    /**
+     * The chat id is the only key a website guest holds to read a conversation, so it goes back
+     * only to whoever opened the conversation or already had its id. A post joined to an open
+     * conversation by email alone is written by anyone who types that address, and must not be
+     * handed someone else's conversation.
+     */
+    private function isCallersOwnSession(ChatSession $session, ?string $requestedUlid): bool
+    {
+        return $session->wasRecentlyCreated || ($requestedUlid !== null && $session->ulid === $requestedUlid);
     }
 
     public function rules(ActionRequest $request): array
