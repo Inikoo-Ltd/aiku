@@ -32,7 +32,7 @@ use Laravel\Mcp\Response;
 use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Tool;
 
-#[Description('Change a ticket or create a help ticket. With a reference: add a comment (posted as you, optionally with files: uploads from ticket-upload-link-tool, or small attachments as base64; internal=true keeps it visible to the help desk only, for technical notes: ids repaired, commands run, root cause), correct a comment you already posted by passing its comment_id with the rewritten comment instead of posting a follow-up, rewrite subject or description, change status (open, in_progress, waiting with optional waiting_hours, resolved, cancelled), priority, assignee (username), kind, module or tags, or ask QA to check it (ask_qa with QA usernames, comma separated, or anyone, comment as the note). Without a reference: creates a new HELP ticket (or an INI engineer ticket with type=engineer, or a PRE premonition ticket with type=premonition for something found broken in aiku while serving customers, or a MER ticket with type=merlin and conversation = the ULID of a Merlin (AI shopping assistant) conversation, for a problem of that customer from that conversation that only engineers can fix: it is tied to the customer, shop and conversation) with subject, and optional description, kind, module, priority. Every change is recorded as the authenticated user, or as the user named in acting_as when a help desk supervisor passes it. Anyone can raise a HELP ticket and comment on tickets they raised; every other change is for engineers, lead engineers and QA.')]
+#[Description('Change a ticket or create a help ticket. With a reference: add a comment (posted as you, optionally with files: uploads from ticket-upload-link-tool, or small attachments as base64; internal=true keeps it visible to the help desk only, for technical notes: ids repaired, commands run, root cause), correct a comment you already posted by passing its comment_id with the rewritten comment instead of posting a follow-up, rewrite subject or description, change status (open, in_progress, waiting with optional waiting_hours, resolved, cancelled), priority, assignee (username; any engineer can take a ticket over by passing their own), kind, module or tags, or ask QA to check it (ask_qa with QA usernames, comma separated, or anyone, comment as the note). Without a reference: creates a new HELP ticket (or an INI engineer ticket with type=engineer, or a PRE premonition ticket with type=premonition for something found broken in aiku while serving customers, or a MER ticket with type=merlin and conversation = the ULID of a Merlin (AI shopping assistant) conversation, for a problem of that customer from that conversation that only engineers can fix: it is tied to the customer, shop and conversation) with subject, and optional description, kind, module, priority. Every change is recorded as the authenticated user, or as the user named in acting_as when a help desk supervisor passes it. Anyone can raise a HELP ticket and comment on tickets they raised; every other change is for engineers, lead engineers and QA.')]
 class TicketWriteTool extends Tool
 {
     public function shouldRegister(Request $request): bool
@@ -144,8 +144,9 @@ class TicketWriteTool extends Tool
         if (!Ticket::canBeManagedBy($user) && !$ticket->isReportedBy($user) && $request->hasAny(['subject', 'description'])) {
             return Response::error('Only the help desk or the reporter can change the subject or description. You can comment on it.');
         }
-        if ($request->hasAny(['status', 'priority', 'kind', 'module', 'assignee']) && !$ticket->canBeUpdatedBy($user)) {
-            return Response::error('Only the engineer assigned to the ticket or a lead engineer can change its status, priority, kind, module or assignee. You can comment on it.');
+        $isTakingOver = $request->filled('assignee') && $request->get('assignee') === $user->username && $ticket->canBeTakenOverBy($user);
+        if (($request->hasAny(['status', 'priority', 'kind', 'module']) || ($request->has('assignee') && !$isTakingOver)) && !$ticket->canBeUpdatedBy($user)) {
+            return Response::error('Only the engineer assigned to the ticket or a lead engineer can change its status, priority, kind, module or assignee. Any engineer can take a ticket over by passing their own username as assignee. You can comment on it.');
         }
         if ($request->has('tags') && !$ticket->canContributeBy($user)) {
             return Response::error('Only the people working on the ticket can change its tags. You can comment on it.');
@@ -162,8 +163,8 @@ class TicketWriteTool extends Tool
         if ($request->filled('ask_qa') && !$ticket->canRequestQaBy($user)) {
             return Response::error('Only the assignee, collaborators and help desk supervisors can ask QA to check a ticket.');
         }
-        if (!Ticket::canBeAssignedBy($user) && $request->has('assignee') && !($ticket->assignee_id === $user->id && $request->filled('assignee'))) {
-            return Response::error('Only a help desk supervisor hands out unassigned tickets. You can pass a ticket assigned to you on to a colleague.');
+        if (!Ticket::canBeAssignedBy($user) && $request->has('assignee') && !$isTakingOver && !($ticket->assignee_id === $user->id && $request->filled('assignee'))) {
+            return Response::error('Only a help desk supervisor hands out tickets to others. You can take a ticket yourself, or pass a ticket assigned to you on to a colleague.');
         }
 
         $changes = array_filter([

@@ -50,6 +50,7 @@ const props = defineProps<{
     }
     can_manage: boolean
     can_assign: boolean
+    can_take_over?: boolean
     can_flag_confidential: boolean
     can_qa: boolean
     can_claim_qa?: boolean
@@ -437,6 +438,15 @@ const saveDeployComment = () => {
                         {{ ctrans("Unassign") }}
                     </button>
                 </Popover>
+                <button
+                    v-if="!can_assign && can_take_over && me"
+                    type="button"
+                    class="mt-1 flex w-full items-center gap-2 rounded-lg border border-gray-200 bg-white px-2 py-1.5 text-sm font-medium text-gray-700 hover:border-[var(--app-accent-muted)] hover:text-[var(--app-accent-strong)] active:!bg-gray-50 disabled:opacity-60 transition duration-200"
+                    :disabled="isPending('assignee_id')"
+                    @click="update('assignee_id', me.value)">
+                    <TicketUserAvatar :name="me.label" :avatar="me.avatar" />
+                    {{ ctrans("Take over") }}
+                </button>
             </div>
             <div v-if="ticket.collaborators?.length || canEditCollaborators">
                 <p class="mb-1 text-xs font-medium uppercase tracking-wide text-gray-400">{{ ctrans("Collaborators") }}</p>

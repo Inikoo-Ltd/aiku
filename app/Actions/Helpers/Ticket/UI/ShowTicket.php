@@ -285,6 +285,7 @@ class ShowTicket extends OrgAction
             ],
             'can_manage'             => Ticket::canBeManagedBy($user),
             'can_assign'             => $ticket->canChangeAssigneeBy($user),
+            'can_take_over'          => $ticket->canBeTakenOverBy($user),
             'can_flag_confidential'  => Ticket::canBeAssignedBy($user),
             'can_qa'                 => Ticket::canGiveQaVerdict($user) && $ticket->isReadyForQa(),
             'can_claim_qa'           => $ticket->canBeClaimedForQaBy($user),

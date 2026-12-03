@@ -137,8 +137,7 @@ test('only the help desk manages tickets, everyone else reports, comments and cl
     patch(route('grp.models.ticket.update', $other->id), ['priority' => 'urgent'])->assertRedirect();
     patch(route('grp.models.ticket.update', $other->id), ['assignee_id' => null])->assertForbidden();
     patch(route('grp.models.ticket.update', $other->id), ['assignee_id' => $boss->id])->assertRedirect();
-    patch(route('grp.models.ticket.update', $other->id), ['assignee_id' => $helper->id])->assertForbidden();
-    UpdateTicket::make()->action($other->refresh(), ['assignee_id' => $helper->id]);
+    patch(route('grp.models.ticket.update', $other->id), ['assignee_id' => $helper->id])->assertRedirect()->assertSessionHasNoErrors();
     post(route('grp.models.ticket.comment.store', $other->id), ['body' => 'from the page'])->assertRedirect();
     expect($other->fresh()->priority)->toBe(ChatPriorityEnum::URGENT)
         ->and($other->fresh()->assignee_id)->toBe($helper->id)
@@ -401,12 +400,15 @@ test('help desk staff and QA can raise engineering tickets with an INI reference
         ->and(Ticket::where('subject', 'Empty type')->value('reference'))->toStartWith('HELP-');
 });
 
-test('engineers claim unassigned tickets, then only the assignee or a lead engineer hands them over', function () {
+test('engineers claim tickets and take them over from anyone, but only the assignee or a lead engineer hands them to someone else', function () {
     setPermissionsTeamId($this->group->id);
     $engineer  = User::factory()->create(['group_id' => $this->group->id]);
     $colleague = User::factory()->create(['group_id' => $this->group->id]);
+    $third     = User::factory()->create(['group_id' => $this->group->id]);
+    $outsider  = User::factory()->create(['group_id' => $this->group->id]);
     $engineer->assignRole('help-desk-clerk');
     $colleague->assignRole('help-desk-clerk');
+    $third->assignRole('help-desk-clerk');
 
     $ticket = StoreTicket::make()->action($this->group, ['subject' => 'Up for grabs']);
     $update = route('grp.models.ticket.update', $ticket->id);
@@ -415,13 +417,32 @@ test('engineers claim unassigned tickets, then only the assignee or a lead engin
     patch($update, ['assignee_id' => $engineer->id])->assertRedirect()->assertSessionHasNoErrors();
     expect($ticket->fresh()->assignee_id)->toBe($engineer->id);
 
-    actingAs($colleague);
-    patch($update, ['assignee_id' => $colleague->id])->assertForbidden();
+    actingAs($outsider);
+    patch($update, ['assignee_id' => $outsider->id])->assertForbidden();
+    expect($ticket->fresh()->canBeTakenOverBy($outsider))->toBeFalse();
 
-    actingAs($engineer);
+    actingAs($colleague);
+    get(route('grp.tickets.show', $ticket->reference))->assertInertia(fn (AssertableInertia $page) => $page->where('can_assign', false)->where('can_take_over', true));
+    patch($update, ['assignee_id' => $third->id])->assertForbidden();
+    patch($update, ['assignee_id' => null])->assertForbidden();
     patch($update, ['assignee_id' => $colleague->id])->assertRedirect()->assertSessionHasNoErrors();
     expect($ticket->fresh()->assignee_id)->toBe($colleague->id);
+    get(route('grp.tickets.show', $ticket->reference))->assertInertia(fn (AssertableInertia $page) => $page->where('can_assign', true)->where('can_take_over', false));
 
+    actingAs($engineer);
+    patch($update, ['assignee_id' => $third->id])->assertForbidden();
+    patch($update, ['assignee_id' => null])->assertForbidden();
+
+    actingAs($colleague);
+    patch($update, ['assignee_id' => $engineer->id])->assertRedirect()->assertSessionHasNoErrors();
+    expect($ticket->fresh()->assignee_id)->toBe($engineer->id);
+
+    AikuServer::actingAs($third)->tool(TicketWriteTool::class, ['reference' => $ticket->reference, 'assignee' => $colleague->username])->assertHasErrors();
+    AikuServer::actingAs($outsider)->tool(TicketWriteTool::class, ['reference' => $ticket->reference, 'assignee' => $outsider->username])->assertHasErrors();
+    AikuServer::actingAs($third)->tool(TicketWriteTool::class, ['reference' => $ticket->reference, 'assignee' => $third->username])->assertOk();
+    expect($ticket->fresh()->assignee_id)->toBe($third->id);
+
+    actingAs($engineer);
     patch($update, ['assignee_id' => null])->assertForbidden();
 
     actingAs($this->user);
