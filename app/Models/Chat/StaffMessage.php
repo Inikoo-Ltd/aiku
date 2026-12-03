@@ -47,6 +47,7 @@ class StaffMessage extends Model implements HasMedia
             'file'     => 'array',
             'attachments' => 'array',
             'is_important' => 'boolean',
+            'is_forwarded' => 'boolean',
         ];
     }
 

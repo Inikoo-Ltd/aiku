@@ -19,7 +19,7 @@ import { usePage, router, Link } from "@inertiajs/vue3"
 import { ctrans } from "@/Composables/useTrans"
 import { formatDistanceToNow, isToday, isYesterday } from "date-fns"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
-import { faTimes, faChevronDown, faPaperPlane, faChevronLeft, faQuoteLeft, faPaperclip, faSmile, faExpandAlt, faCheck, faCheckDouble, faExclamationCircle, faComments, faCheckCircle, faCircle, faSpinner, faBan, faEye, faEyeSlash, faChevronRight, faLink, faExternalLink, faInfoCircle, faPencil } from "@fal"
+import { faTimes, faChevronDown, faPaperPlane, faChevronLeft, faQuoteLeft, faPaperclip, faSmile, faExpandAlt, faCheck, faCheckDouble, faExclamationCircle, faComments, faCheckCircle, faCircle, faSpinner, faBan, faEye, faEyeSlash, faChevronRight, faLink, faExternalLink, faInfoCircle, faPencil, faShare } from "@fal"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import Image from "@/Common/Components/Image.vue"
 import MessageAssistantStatus from "@/Components/Messaging/MessageAssistantStatus.vue"
@@ -73,6 +73,7 @@ import { attachmentIconFor } from "@/Components/Tickets/TicketAttachmentPreview.
 import { formatBytes } from "@/Composables/useUploadLimits"
 import { useTypeToFocus } from "@/Composables/useTypeToFocus"
 import { nameFor, nameWithOriginal, nicknameOf, saveNickname } from "@/Composables/useStaffNicknames"
+import ForwardMessageDialog from "@/Components/Messaging/ForwardMessageDialog.vue"
 import PolishMessageButton from "@/Components/Chat/PolishMessageButton.vue"
 import { loadDraft, saveDraft } from "@/Components/Messaging/deskDrafts"
 import { quickReplyKind, textOfSlackNodes } from "@/Components/Messaging/quickReplySuggestions"
@@ -80,7 +81,7 @@ import SlackThreadPanel from "@/Components/Messaging/Slack/SlackThreadPanel.vue"
 import { directChatHorizon, slackMessagesBetween, useDirectSlackMessages } from "@/Composables/useDirectSlackMessages"
 import { keepPopoverInPanel } from "@/Composables/keepPopoverInPanel"
 
-library.add(faTimes, faChevronDown, faPaperPlane, faChevronLeft, faQuoteLeft, faPaperclip, faSmile, faExpandAlt, faCheck, faCheckDouble, faExclamationCircle, faComments, faCheckCircle, faCircle, faSpinner, faBan, faEye, faEyeSlash, faChevronRight, faLink, faExternalLink, faInfoCircle, faPencil)
+library.add(faTimes, faChevronDown, faPaperPlane, faChevronLeft, faQuoteLeft, faPaperclip, faSmile, faExpandAlt, faCheck, faCheckDouble, faExclamationCircle, faComments, faCheckCircle, faCircle, faSpinner, faBan, faEye, faEyeSlash, faChevronRight, faLink, faExternalLink, faInfoCircle, faPencil, faShare)
 
 const GifPicker = defineAsyncComponent(() => import("./GifPicker.vue"))
 const EmojiPicker = defineAsyncComponent(() => import("./EmojiPicker.vue"))
@@ -1177,7 +1178,10 @@ const hasMyReaction = (message: StaffMessage, emoji: string) =>
 
 const myReactionsOf = (message: StaffMessage) => reactionEntries(message).filter(([, userIds]) => (userIds as number[]).includes(myId.value)).map(([emoji]) => emoji)
 const canCreateTaskFrom = (message: StaffMessage) => canCopy(message) && !message.gif_url && !!messageText(message) && props.conversation.context_type !== "StaffTask"
+const forwarding = ref<StaffMessage | null>(null)
+const canForward = (message: StaffMessage) => canCopy(message) && message.id > 0 && !message.voice && !message.question && !message.assistant && !message.approval && (!!messageText(message) || !!message.image || !!message.file || !!message.attachments?.length)
 const deskMenuOf = (message: StaffMessage): DeskToolbarMenuItem[] => [
+    ...(canForward(message) ? [{ label: ctrans("Forward…"), icon: "fal fa-share", command: () => (forwarding.value = message) }] : []),
     ...(canCreateTaskFrom(message) ? [{ label: ctrans("Create a task from this message"), icon: "fal fa-tasks", command: () => taskFromMessage(message) }] : []),
     ...(canCopy(message) ? [
         { label: ctrans("Raise a ticket"), icon: "fal fa-life-ring", command: () => recordDialogs.value?.open("ticket", message.id) },
@@ -1592,6 +1596,9 @@ const onReactionPick = (emoji: string) => {
                         </button>
                     </template>
                 </div>
+                <p v-if="message.is_forwarded" class="verba-forwarded mb-0.5 flex items-center gap-x-1 italic opacity-70" :class="isDesk ? 'text-[12px]' : 'text-xxs'">
+                    <FontAwesomeIcon icon="fal fa-share" class="text-[0.9em]" fixed-width aria-hidden="true" />{{ ctrans("Forwarded") }}
+                </p>
                 <button
                     v-if="replyQuoteOf(message)"
                     type="button"
@@ -2096,6 +2103,7 @@ const onReactionPick = (emoji: string) => {
             <p class="border-b border-gray-200 px-3 pb-2 text-xs text-gray-500">{{ ctrans(":online of :total online", { online: taskOnlineCount, total: taskMembers.length }) }}</p>
             <StaffTaskChatMembers :members="taskMembers" :my-id="myId ?? null" />
         </Drawer>
+    <ForwardMessageDialog :message="forwarding" @close="forwarding = null" />
     <Dialog v-model:visible="isNicknameOpen" modal :header="ctrans('Set nickname')" :style="{ width: '24rem' }" :breakpoints="{ '640px': '92vw' }">
             <form class="space-y-2 text-sm" @submit.prevent="storeNickname()">
                 <label class="block text-xs text-gray-600" for="dm-nickname">{{ ctrans("What you call :name. Only you see it.", { name: nicknamePerson?.name ?? "" }) }}</label>

@@ -54,6 +54,7 @@ Route::name('staff.')->middleware('throttle:240,1')->group(function () {
     Route::post('/approvals/{verbaApproval}', \App\Actions\Chat\Staff\Assistant\DecideVerbaApproval::class)->middleware('throttle:30,1,verba-approval')->name('approvals.decide');
     Route::post('/questions/{verbaQuestion}/share', \App\Actions\Chat\Staff\Assistant\ShareVerbaAnswer::class)->middleware('throttle:30,1,verba-answer-share')->name('questions.share');
     Route::post('/messages/{staffMessage}/reactions', \App\Actions\Chat\Staff\ToggleStaffMessageReaction::class)->name('messages.reactions.toggle');
+    Route::post('/messages/{staffMessage}/forward', \App\Actions\Chat\Staff\ForwardStaffMessage::class)->middleware('throttle:30,1,staff-forward')->name('messages.forward');
     Route::post('/messages/{staffMessage}/voice/listened', \App\Actions\Chat\Staff\Voice\MarkStaffVoiceMessageListened::class)->name('messages.voice.listened');
     Route::post('/voice/transcribe', \App\Actions\Chat\Staff\Voice\TranscribeVoiceNote::class)->middleware('throttle:20,1,staff-voice-transcribe')->name('voice.transcribe');
     Route::post('/context', \App\Actions\Chat\Staff\OpenStaffContextConversation::class)->name('context.open');

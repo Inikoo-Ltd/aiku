@@ -16,8 +16,10 @@ use App\Events\StaffMessageSent;
 use App\Http\Resources\Chat\StaffMessageResource;
 use App\Models\Chat\StaffConversation;
 use App\Models\Chat\StaffMessage;
+use App\Models\Helpers\Media;
 use App\Models\SysAdmin\User;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Lorisleiva\Actions\ActionRequest;
@@ -28,21 +30,27 @@ class SendStaffMessage
     use AsAction;
 
     /**
-     * @param array{body?: string, parent_id?: int, image?: UploadedFile, file?: UploadedFile, attachments?: array<int, UploadedFile>, voice?: UploadedFile, voice_duration?: float, verba_question_id?: int, language_id?: int|null} $modelData
+     * @param array{body?: string, parent_id?: int, image?: UploadedFile, file?: UploadedFile, attachments?: array<int, UploadedFile>, voice?: UploadedFile, voice_duration?: float, verba_question_id?: int, language_id?: int|null, forward_of?: StaffMessage} $modelData
      */
     public function handle(StaffConversation $conversation, User $sender, array $modelData): StaffMessage
     {
-        $body = trim(strip_tags($modelData['body'] ?? ''));
+        $body      = trim(strip_tags($modelData['body'] ?? ''));
+        $forwardOf = ($modelData['forward_of'] ?? null) instanceof StaffMessage ? $modelData['forward_of'] : null;
 
         $message = $conversation->messages()->create([
             'user_id'     => $sender->id,
             'parent_id'   => $modelData['parent_id'] ?? null,
             'body'        => $body,
             'language_id' => $modelData['language_id'] ?? $sender->language_id,
-            'mentions'    => isset($modelData['verba_question_id']) ? [] : $this->resolveMentions($conversation, $body),
+            'mentions'    => isset($modelData['verba_question_id']) || $forwardOf ? [] : $this->resolveMentions($conversation, $body),
             'verba_question_id' => $modelData['verba_question_id'] ?? null,
             'is_important'      => (bool) ($modelData['is_important'] ?? false),
+            'is_forwarded'      => $forwardOf !== null,
         ]);
+
+        if ($forwardOf) {
+            $this->copyFilesOf($forwardOf, $message);
+        }
 
         if (($modelData['image'] ?? null) instanceof UploadedFile) {
             $media = StoreMediaFromFile::run($message, [
@@ -115,6 +123,32 @@ class SendStaffMessage
         }
 
         return $message;
+    }
+
+    private function copyFilesOf(StaffMessage $source, StaffMessage $message): void
+    {
+        if (($source->hasImage() || $source->isFile()) && $media = Media::find($source->media_id)) {
+            $copy = $this->copyMedia($media, $message);
+            $message->updateQuietly(['media_id' => $copy->id, 'file' => $source->file]);
+        }
+
+        $attachments = [];
+        foreach ($source->attachments ?? [] as $attachment) {
+            $media = Media::find($attachment['media_id'] ?? null);
+            if ($media && $media->model_type === $source->getMorphClass() && (int) $media->model_id === $source->id) {
+                $attachments[] = ['media_id' => $this->copyMedia($media, $message)->id] + $attachment;
+            }
+        }
+        if ($attachments) {
+            $message->updateQuietly(['attachments' => $attachments]);
+        }
+    }
+
+    private function copyMedia(Media $media, StaffMessage $message): Media
+    {
+        $properties = array_filter(Arr::only($media->getAttributes(), ['checksum', 'type', 'media_scope', 'is_animated', 'width', 'height']), fn ($value) => $value !== null);
+
+        return $media->copy($message, $media->collection_name, $media->disk, $media->file_name, fn ($adder) => $adder->withProperties($properties + ['group_id' => $message->conversation->group_id, 'ulid' => (string) Str::ulid()]));
     }
 
     /**

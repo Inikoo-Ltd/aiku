@@ -26,6 +26,7 @@ export interface StaffMessage {
     user_name: string
     parent_id: number | null
     is_important?: boolean
+    is_forwarded?: boolean
     body: string
     mentions?: number[]
     mentioned_me?: boolean

@@ -350,6 +350,46 @@ describe('staff messaging', function () {
         actingAs($this->user)->postJson(route('grp.chat.staff.conversations.messages.store', $conversation), ['body' => 'Nope', 'parent_id' => $other->id])->assertJsonValidationErrors('parent_id');
     });
 
+    test('a forwarded message is a copy marked Forwarded, with its own files, that never says where it came from', function () {
+        Event::fake([\App\Events\StaffMessageSent::class]);
+        fakeActionJobs(\App\Actions\Chat\Staff\TranslateStaffMessage::class);
+        \Illuminate\Support\Facades\Storage::fake('public');
+        $third   = User::factory()->create(['group_id' => $this->user->group_id, 'language_id' => $this->user->language_id, 'status' => true]);
+        $writer    = User::factory()->create(['group_id' => $this->user->group_id, 'language_id' => $this->user->language_id, 'status' => true]);
+        $forwarder = User::factory()->create(['group_id' => $this->user->group_id, 'language_id' => $this->user->language_id, 'status' => true]);
+        $source  = \App\Actions\Chat\Staff\StoreStaffConversation::run($forwarder, ['user_ids' => [$writer->id]]);
+        $target  = \App\Actions\Chat\Staff\StoreStaffConversation::run($forwarder, ['user_ids' => [$third->id]]);
+        $outside = \App\Actions\Chat\Staff\StoreStaffConversation::run($writer, ['user_ids' => [$third->id]]);
+
+        $sent = actingAs($writer)->post(route('grp.chat.staff.conversations.messages.store', $source), [
+            'body'        => 'Supplier quote for the Trnava pallets',
+            'attachments' => [\Illuminate\Http\UploadedFile::fake()->createWithContent('Supplier quote.pdf', "%PDF-1.4\n1 0 obj << /Type /Catalog >> endobj\ntrailer << /Root 1 0 R >>\n%%EOF\n")],
+        ])->assertSuccessful();
+        $original = \App\Models\Chat\StaffMessage::find($sent->json('data.id'));
+
+        $forwarded = actingAs($forwarder)->postJson(route('grp.chat.staff.messages.forward', $original->id), ['conversation' => $target->ulid])->assertSuccessful();
+        $copy      = \App\Models\Chat\StaffMessage::find($forwarded->json('data.id'));
+
+        expect($forwarded->json('data.is_forwarded'))->toBeTrue()
+            ->and($copy->staff_conversation_id)->toBe($target->id)
+            ->and($copy->user_id)->toBe($forwarder->id)
+            ->and($copy->body)->toBe('Supplier quote for the Trnava pallets')
+            ->and($copy->parent_id)->toBeNull()
+            ->and($copy->attachments)->toHaveCount(1)
+            ->and($copy->attachments[0]['name'])->toBe('Supplier quote.pdf')
+            ->and($copy->attachments[0]['media_id'])->not->toBe($original->attachments[0]['media_id'])
+            ->and($original->fresh()->is_forwarded)->toBeFalse()
+            ->and(json_encode($forwarded->json('data')))->not->toContain($source->ulid)
+            ->and($forwarded->json('data.reply_to'))->toBeNull();
+
+        actingAs($third)->get(route('grp.chat.staff.messages.attachments.show', ['staffMessage' => $copy->id, 'index' => 0]))->assertOk();
+        actingAs($third)->get(route('grp.chat.staff.messages.attachments.show', ['staffMessage' => $original->id, 'index' => 0]))->assertNotFound();
+
+        actingAs($third)->postJson(route('grp.chat.staff.messages.forward', $original->id), ['conversation' => $target->ulid])->assertForbidden();
+        actingAs($forwarder)->postJson(route('grp.chat.staff.messages.forward', $original->id), ['conversation' => $outside->ulid])->assertForbidden();
+        actingAs($forwarder)->postJson(route('grp.chat.staff.messages.forward', $original->id), ['conversation' => 'not-a-chat'])->assertForbidden();
+    });
+
     test('image only message stores media', function () {
         Event::fake([\App\Events\StaffMessageSent::class]);
         fakeActionJobs(\App\Actions\Chat\Staff\TranslateStaffMessage::class);
