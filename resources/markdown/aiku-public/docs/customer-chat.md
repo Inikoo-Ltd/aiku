@@ -93,7 +93,6 @@ A call left running closes on its own after an hour, with a warning ten minutes 
 
 - <b>A ticket.</b> <b>&#8942;</b> &rarr; <b>Create Ticket</b> carries the customer, the shop and the conversation with it, and can hold the chat open until the work is done. See <a href="/docs/raising-a-ticket-from-a-chat">Raising a ticket from a chat</a>.
 - <b>A task for a colleague.</b> When another department has to do something, ask them with a task rather than a message that scrolls away. See <a href="/docs/asking-a-colleague-for-something">Asking a colleague for something</a>.
-- <b>Share to Slack</b> sends the conversation, or one message, to a colleague who is there.
 
 ## Ending well
 

@@ -84,7 +84,7 @@ afterEach(function () {
     DB::statement('set time zone default');
 });
 
-test('staff reporter is told of the question by email and slack as their profile prefers', function () {
+test('staff reporter is told of the question by email as their profile prefers, and an old Slack choice sends nothing to Slack', function () {
     Notification::fake();
     Config::set('services.slack.notifications.bot_user_oauth_token', 'xoxb-test');
     Http::fake(['slack.com/*' => Http::response(['ok' => true])]);
@@ -99,7 +99,8 @@ test('staff reporter is told of the question by email and slack as their profile
     patch(route('grp.models.ticket.update', $ticket->id), ['status' => 'waiting', 'question' => 'Which order?', 'waiting_hours' => 24])->assertRedirect();
 
     Notification::assertSentTo($reporter, TicketNotification::class);
-    Http::assertSent(fn ($request) => str_contains($request->url(), 'chat.postMessage') && $request['channel'] === 'U123');
+    Http::assertNotSent(fn ($request) => str_contains($request->url(), 'chat.postMessage'));
+    expect(\App\Enums\SysAdmin\User\UserNotificationEnum::TICKET_NEEDS_REPLY->channelsFor($reporter->fresh()))->toBe(['email', 'browser']);
 
     $reporter->update(['settings' => ['notifications' => ['ticket_needs_reply' => []]]]);
     Notification::fake();
@@ -420,7 +421,7 @@ test('a mentioned user is notified on the channels they chose and the plain comm
 
     Notification::assertSentToTimes($reporter, TicketNotification::class, 1);
     Notification::assertSentTo($reporter, TicketNotification::class, fn ($notification, $channels) => str_contains($notification->subject, 'mentioned you') && $channels === ['database']);
-    Http::assertSent(fn ($request) => str_contains($request->url(), 'chat.postMessage') && $request['channel'] === 'U999');
+    Http::assertNotSent(fn ($request) => str_contains($request->url(), 'chat.postMessage'));
 });
 
 test('a reply to a waiting ticket and a new ticket reach the assignee and engineers with the reasons that ring an alert', function () {
@@ -440,19 +441,6 @@ test('a reply to a waiting ticket and a new ticket reach the assignee and engine
     Event::fake([BroadcastTicketBadgeUpdate::class]);
     StoreTicketComment::make()->action($ticket->fresh(), $reporter, ['body' => 'And 124']);
     Event::assertDispatched(BroadcastTicketBadgeUpdate::class, fn (BroadcastTicketBadgeUpdate $event) => $event->userId === $this->user->id && ($event->notification['reason'] ?? null) === 'comment');
-});
-
-test('slack ticket direct message logs a refused delivery without failing and retries when slack is rate limited', function () {
-    Config::set('services.slack.notifications.bot_user_oauth_token', 'xoxb-test');
-    $user = StoreGuest::make()->action($this->group, Guest::factory()->definition())->getUser();
-    $user->update(['slack_user_id' => 'U404']);
-
-    Http::fake(['slack.com/*' => Http::sequence()->push(['ok' => false, 'error' => 'user_not_found'])->push(['ok' => false, 'error' => 'ratelimited'], 429)]);
-    \Illuminate\Support\Facades\Log::spy();
-    \App\Actions\Helpers\Ticket\SendTicketSlackDirectMessage::run($user, 'Hello');
-    \Illuminate\Support\Facades\Log::shouldHaveReceived('warning')->withArgs(fn ($message, $context) => $context['error'] === 'user_not_found' && $context['permanent'] === true)->once();
-
-    expect(fn () => \App\Actions\Helpers\Ticket\SendTicketSlackDirectMessage::run($user, 'Hello'))->toThrow(RuntimeException::class);
 });
 
 test('assigning a ticket pushes fresh badge counts to every engineer and QA user and the previous assignee', function () {

@@ -1,6 +1,6 @@
 ---
 title: Modo concentración y notificaciones de Verba
-summary: Activa el modo concentración para frenar durante un rato las ventanas emergentes, los sonidos y los avisos de Slack y del móvil, mira quién está concentrado y elige cómo te llegan los Verbs, las menciones y las llamadas de Verba, envía un mensaje más tarde y haz que un mensaje te lo recuerde.
+summary: Activa el modo concentración para frenar durante un rato las ventanas emergentes, los sonidos y los avisos del móvil, mira quién está concentrado y elige cómo te llegan los Verbs, las menciones y las llamadas de Verba, envía un mensaje más tarde y haz que un mensaje te lo recuerde.
 date: 2026-11-28
 source_date: 2026-11-28
 tags: chat, messaging, verba, profile
@@ -20,7 +20,7 @@ Haz clic en la luna (**Focus mode**) arriba a la derecha, junto al botón de lla
 Mientras está activado:
 
 - No hay ventanas emergentes ni sonidos en aiku, llamadas incluidas: una llamada entrante sigue mostrando su tarjeta, pero en silencio.
-- Las notificaciones no se envían a Slack, a Verba ni a tu navegador o móvil.
+- Las notificaciones no se envían a tu navegador ni a tu móvil.
 - El correo y la campana de aiku siguen llegando, para que los leas más tarde.
 
 Tus compañeros ven una luna sobre tu foto, con **Focus mode, please do not disturb**, para que sepan que deben esperar o escribirte en lugar de llamar.
@@ -59,9 +59,9 @@ Desde entonces los mensajes, menciones y llamadas llegan aunque el teléfono est
 
 <h2 id="notifications">Adónde van las notificaciones</h2>
 
-En **Personal settings**, **Notifications** lista los eventos de los que te pueden avisar. La notificación dentro de aiku la recibes siempre; en **Notify me when** elige para cada evento dónde más la quieres: **Email**, **Slack**, **Verba** o **Browser**.
+En **Personal settings**, **Notifications** lista los eventos de los que te pueden avisar. La notificación dentro de aiku la recibes siempre; en **Notify me when** elige para cada evento dónde más la quieres: **Email** o **Browser**.
 
-Un evento pertenece a Verba: **Someone @mentions me in a Slack channel**. Está desactivado hasta que eliges un canal para él. Para recibirlo como mensaje de Slack, rellena antes tu **Slack ID** arriba en la misma página (en Slack: tu perfil → Copy member ID).
+Un evento pertenece a Verba: **Someone @mentions me in a Slack channel**. Está desactivado hasta que eliges un canal para él.
 
 <aside class="wayfinder"><strong>Dónde hacer clic en aiku</strong>
 <ul>

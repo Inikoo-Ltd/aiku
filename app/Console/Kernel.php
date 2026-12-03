@@ -1973,15 +1973,6 @@ class Kernel extends ConsoleKernel
                 scheduledAt: now()->format('H:i')
             );
 
-            $this->logSchedule(
-                $schedule->command('chat:alert-unclaimed')->everyFiveMinutes()->timezone('UTC')->onOneServer()->withoutOverlapping()->sentryMonitor(
-                    monitorSlug: 'AlertUnclaimedChatSessions',
-                ),
-                name: 'AlertUnclaimedChatSessions',
-                type: 'command',
-                scheduledAt: now()->format('H:i')
-            );
-
             $schedule->command('verba:send-due')->everyMinute()->onOneServer()->withoutOverlapping(5);
             $schedule->command('slack:refresh-presence')->everyMinute()->onOneServer()->withoutOverlapping(5)->runInBackground();
             $schedule->command('verba:sync-teams')->everyFiveMinutes()->onOneServer()->withoutOverlapping(10);

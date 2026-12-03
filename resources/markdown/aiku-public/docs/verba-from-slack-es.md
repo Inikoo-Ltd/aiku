@@ -40,7 +40,7 @@ Tus mensajes directos, chats de grupo y canales privados de Slack llegan a Verba
 
 <h2 id="notifications">Mover tus notificaciones</h2>
 
-aiku puede enviar sus notificaciones a Slack, a Verba o a las dos. En tu avatar → **Personal settings** → **Notifications**, marca **Verba** en **Notify me when** para los eventos que quieras recibir ahí. Consulta [Modo concentración y notificaciones](/docs/verba-focus-and-notifications-es#notifications).
+aiku ya no envía sus notificaciones a Slack. Siempre te llegan dentro de aiku, y por email o como notificación del navegador según elijas en tu avatar → **Personal settings** → **Notifications**. Consulta [Modo concentración y notificaciones](/docs/verba-focus-and-notifications-es#notifications).
 
 <aside class="wayfinder"><strong>Dónde hacer clic en aiku</strong>
 <ul>

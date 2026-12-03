@@ -34,11 +34,9 @@ import {
     faEnvelopeOpenText,
     faImages,
 } from "@fortawesome/free-solid-svg-icons"
-import { faSlack } from "@fortawesome/free-brands-svg-icons"
 import ModalConfirmationDelete from "@/Components/Utils/ModalConfirmationDelete.vue"
 import TicketModal from "@/Components/Chat/Agent/TicketModal.vue"
 import StaffTaskDialog from "@/Components/Tasks/StaffTaskDialog.vue"
-import SlackShareModal from "@/Components/Chat/Agent/SlackShareModal.vue"
 import ForwardToColleagueModal from "@/Components/Chat/Agent/ForwardToColleagueModal.vue"
 import ForwardByEmailDialog from "@/Components/Chat/Agent/ForwardByEmailDialog.vue"
 import MoveToShopDialog from "@/Components/Chat/Agent/MoveToShopDialog.vue"
@@ -147,7 +145,6 @@ const emit = defineEmits([
     "assign-self-success",
     "released",
     "messages-read",
-    "open-slack-settings",
     "spam-success",
     "restore-success",
     "view-tickets",
@@ -299,16 +296,6 @@ const onMovedToShop = (response: any) => {
     }
     session.assigned_agent = null
     emit("assign-self-success")
-}
-
-const isSlackModalOpen = ref(false)
-const openSlackModal = () => {
-    isMenuOpen.value = false
-    isSlackModalOpen.value = true
-}
-const onOpenSlackSettings = () => {
-    isSlackModalOpen.value = false
-    emit("open-slack-settings")
 }
 
 const isSpamMarking = ref(false)
@@ -2252,10 +2239,6 @@ const handleClickOutside = (e: MouseEvent) => {
                             <FontAwesomeIcon :icon="faStore" class="text-gray-600" fixed-width /> {{ ctrans("Move to another shop") }}
                         </button>
 
-                        <button class="menu-item" @click="openSlackModal">
-                            <FontAwesomeIcon :icon="faSlack" class="text-purple-600" fixed-width /> {{ ctrans("Share to Slack") }}
-                        </button>
-
                         <button v-if="(session as any)?.can_move_to_couriers" class="menu-item" :disabled="isSpamMarking"
                             v-tooltip="ctrans('Adds the sender\'s domain to the courier list, and moves its open conversations to the Couriers folder')"
                             @click="moveToCouriers">
@@ -2350,8 +2333,7 @@ const handleClickOutside = (e: MouseEvent) => {
                             @load-pending-attachments="handleLoadPendingAttachments"
                             @jump-to-message="jumpToMessage"
                             @resend="resendMessage"
-                            @resend-email="resendEmail"
-                            @open-slack-settings="onOpenSlackSettings" />
+                            @resend-email="resendEmail" />
                     </div>
                 </template>
             </template>
@@ -2743,15 +2725,6 @@ const handleClickOutside = (e: MouseEvent) => {
             :session-ulid="session?.ulid"
             :is-email="isEmailChat"
             @moved="onMovedToShop"
-        />
-
-        <SlackShareModal
-            :is-open="isSlackModalOpen"
-            mode="session"
-            :organisation="currentOrganisation"
-            :session-ulid="session?.ulid"
-            @close="isSlackModalOpen = false"
-            @open-settings="onOpenSlackSettings"
         />
 
         <!-- Nothing here takes the pointer, so the drag keeps reaching the pane underneath and

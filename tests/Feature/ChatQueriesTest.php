@@ -31,7 +31,6 @@ use App\Actions\Chat\ChatSession\HandleChatTyping;
 use App\Actions\Chat\ChatSession\MarkChatMessagesAsRead;
 use App\Actions\Chat\ChatSession\ProcessChatMessageSideEffects;
 use App\Actions\Chat\ChatSession\SendChatMessage;
-use App\Actions\Chat\ChatSession\ShareChatSessionToSlack;
 use App\Actions\Chat\ChatSession\StoreChatEvent;
 use App\Actions\Chat\ChatSession\StoreChatSession;
 use App\Actions\Chat\ChatSession\StoreGuestProfile;
@@ -71,7 +70,6 @@ use App\Models\SysAdmin\User;
 use App\Models\Web\Website;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Event;
-use Illuminate\Support\Facades\Notification;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 
@@ -760,31 +758,6 @@ test('chat status for a session moved to trash answers not found instead of fail
         'shop_id' => $this->shop->id,
         'ulid'    => $chatSession->ulid,
     ]))->assertNotFound();
-});
-
-test('ShareChatSessionToSlack notifies configured channels', function () {
-    Notification::fake();
-
-    $chatSession = ChatSession::create([
-        'ulid'             => (string)Str::ulid(),
-        'status'           => ChatSessionStatusEnum::ACTIVE,
-        'guest_identifier' => 'guest_'.Str::random(5),
-        'language_id'      => 68,
-        'priority'         => ChatPriorityEnum::NORMAL,
-        'shop_id'          => $this->shop->id,
-        'ai_model_version' => 'default',
-        'created_at'       => now(),
-        'updated_at'       => now(),
-    ]);
-
-    $result = ShareChatSessionToSlack::make()->handle($chatSession, 'xoxb-fake-token', [
-        ['type' => 'channel', 'id' => 'C0SUPPORT', 'name' => '#support'],
-    ]);
-
-    expect($result['succeeded'])->toBe(['#support'])
-        ->and($result['failed'])->toBe([]);
-
-    Notification::assertSentOnDemand(\App\Helpers\SlackNotification::class);
 });
 
 test('GetChatMessages handle returns messages ordered ascending for a session', function () {

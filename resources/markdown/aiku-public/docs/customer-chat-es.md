@@ -93,7 +93,6 @@ Una llamada que se deja en marcha se cierra sola al cabo de una hora, con un avi
 
 - <b>Un ticket.</b> <b>&#8942;</b> &rarr; <b>Create Ticket</b> (Crear ticket) lleva consigo el cliente, la tienda y la conversación, y puede mantener el chat abierto hasta que el trabajo esté hecho. Consulta <a href="/docs/raising-a-ticket-from-a-chat-es">Abrir un ticket desde un chat</a>.
 - <b>Una tarea para un compañero.</b> Cuando otro departamento tiene que hacer algo, pídeselo con una tarea en vez de un mensaje que se pierde en la pantalla. Consulta <a href="/docs/asking-a-colleague-for-something-es">Pedir algo a un compañero</a>.
-- <b>Share to Slack</b> (Compartir en Slack) envía la conversación, o un solo mensaje, a un compañero que está ahí.
 
 ## Terminar bien
 

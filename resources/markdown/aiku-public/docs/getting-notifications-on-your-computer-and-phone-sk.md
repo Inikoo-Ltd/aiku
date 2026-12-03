@@ -1,6 +1,6 @@
 ---
 title: Notifikácie do počítača a telefónu
-summary: Vyberte si, ako vás aiku upozorní na vaše tickety - e-mailom, v Slacku, alebo ako notifikácia v prehliadači, ktorá sa zobrazí na počítači či telefóne aj vtedy, keď je aiku zatvorené.
+summary: Vyberte si, ako vás aiku upozorní na vaše tickety - e-mailom alebo ako notifikácia v prehliadači, ktorá sa zobrazí na počítači či telefóne aj vtedy, keď je aiku zatvorené.
 date: 2026-09-14
 source_date: 2026-09-14
 tags: profile, notifications, help-desk
@@ -8,7 +8,7 @@ category: profile
 ---
 
 <aside class="tldr">
-aiku vždy zobrazuje vaše notifikácie priamo v aiku. Na stránke <strong>Edit profile → Notifications</strong> si vyberiete, kde všade sa má každá z nich k vám dostať: <strong>Email</strong>, <strong>Slack</strong> alebo <strong>Browser</strong>. Notifikácie v prehliadači sa zobrazia na obrazovke ako správa od ktorejkoľvek inej aplikácie, aj keď nemáte otvorenú žiadnu kartu s aiku, ale musíte si ich raz zapnúť na každom počítači a telefóne, ktorý používate.
+aiku vždy zobrazuje vaše notifikácie priamo v aiku. Na stránke <strong>Edit profile → Notifications</strong> si vyberiete, kde všade sa má každá z nich k vám dostať: <strong>Email</strong> alebo <strong>Browser</strong>. Notifikácie v prehliadači sa zobrazia na obrazovke ako správa od ktorejkoľvek inej aplikácie, aj keď nemáte otvorenú žiadnu kartu s aiku, ale musíte si ich raz zapnúť na každom počítači a telefóne, ktorý používate.
 </aside>
 
 ## O čom môžete byť upozornení
@@ -25,7 +25,6 @@ Pri každom si odškrtnite kanály, ktoré chcete. Nechajte riadok prázdny a t�
 ## Tri kanály
 
 - <b>Email</b> - posiela sa na e-mailovú adresu hore na tej istej stránke. Sivá, kým nejakú nepridáte.
-- <b>Slack</b> - priama správa od bota aiku. Sivá, kým nepridáte svoje Slack member ID (v Slacku otvorte svoj profil → <b>⋮</b> → <b>Copy member ID</b>).
 - <b>Browser</b> - notifikácia z vlastného systému notifikácií vášho počítača alebo telefónu. Kliknutím na ňu sa otvorí ticket.
 
 ## Zapnutie notifikácií v prehliadači

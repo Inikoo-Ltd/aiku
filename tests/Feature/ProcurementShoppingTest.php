@@ -3015,7 +3015,7 @@ test('agent purchase order products tab lists its supplier\'s product for an SKO
     }
 });
 
-test('a buyer short of a supplier minimum asks the other organisations, who see it at once and get email and Slack grouped', function () {
+test('a buyer short of a supplier minimum asks the other organisations, who see it at once and get email grouped', function () {
     $otherOrganisation = Organisation::where('code', 'prc2')->first()
         ?? StoreOrganisation::make()->action($this->group, array_merge(Organisation::factory()->definition(), ['code' => 'prc2', 'type' => OrganisationTypeEnum::SHOP]));
 

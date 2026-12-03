@@ -447,16 +447,10 @@ watch(() => [panelSession.value?.ulid, panelSession.value?.is_guest, !!panelSess
 }, { immediate: true })
 
 const chatSettingVisible = ref(false)
-const settingInitialTab = ref<"general" | "slack">("general")
 
 const newChatVisible = ref(false)
 const newEmailVisible = ref(false)
 const openChatSettings = () => {
-    settingInitialTab.value = "general"
-    chatSettingVisible.value = true
-}
-const onOpenSlackSettings = () => {
-    settingInitialTab.value = "slack"
     chatSettingVisible.value = true
 }
 
@@ -3440,7 +3434,7 @@ onUnmounted(() => {
 
     <Dialog v-model:visible="chatSettingVisible" modal :header="ctrans('Chat Settings')"
         :style="{ width: '90vw', maxWidth: '560px' }" :breakpoints="{ '640px': '95vw' }">
-        <SettingChat :initial-tab="settingInitialTab" :session-ulid="selectedSession?.ulid" @close="chatSettingVisible = false" />
+        <SettingChat @close="chatSettingVisible = false" />
     </Dialog>
 
     <NewWhatsappChatDialog v-model:visible="newChatVisible" :shop-id="selectedShopId"
@@ -4270,7 +4264,6 @@ onUnmounted(() => {
                     @view-user-profile="showProfilePanel" @view-session-info="openSidePanelOn('log')"
                     @transfer-agent-success="onTransferAgentSuccess"
                     @assign-self-success="onAssignSelfSuccess" @released="onReleased" @messages-read="onMessagesRead"
-                    @open-slack-settings="onOpenSlackSettings"
                     @spam-success="onSpamFromThread"
                     @view-tickets="showTicketsPanel"
                     @task-created="reloadContactsSoon"

@@ -85,7 +85,7 @@ enum UserNotificationEnum: string
         self::DELIVERY_FEEDBACK,
     ];
 
-    public const array CHANNELS = ['email', 'slack', 'browser'];
+    public const array CHANNELS = ['email', 'browser'];
 
     public function label(): string
     {
@@ -122,7 +122,7 @@ enum UserNotificationEnum: string
             self::MANUFACTURE_PAYROLL_CHANGED   => __('The production manager changes a week already locked for payroll'),
             self::MANUFACTURE_OVERTIME_REMINDER => __('On Monday, the overtime of last week nobody has approved or rejected yet, before payroll locks'),
             self::PRODUCTION_SHORTFALL          => __('An order needs products made that are not in stock, and they wait on the To Produce board'),
-            self::PURCHASE_ORDER_MINIMUM_POKE   => __('Another organisation asks me to add to my draft to reach a supplier minimum (email and Slack come grouped every 15 minutes)'),
+            self::PURCHASE_ORDER_MINIMUM_POKE   => __('Another organisation asks me to add to my draft to reach a supplier minimum (email comes grouped every 15 minutes)'),
             self::SALES_LEAD                    => __('A customer of my organisation asks the AI assistant for a call about a big order, and when nobody has taken it yet'),
             self::RESTOCK_QUESTION              => __('A customer of my organisation asks the AI assistant when a product will be back in stock and we have no reliable date, and when nobody has answered yet'),
             self::DELIVERY_FEEDBACK             => __('Someone gives feedback on a delivery I bought'),
@@ -133,7 +133,7 @@ enum UserNotificationEnum: string
     }
 
     /**
-     * The channels to send on now: the chosen ones, without the interrupting Slack and push while
+     * The channels to send on now: the chosen ones, without the interrupting push while
      * the user is in focus mode (email and the bell still arrive, they wait to be read).
      *
      * @return array<int, string>
@@ -142,7 +142,7 @@ enum UserNotificationEnum: string
     {
         $channels = $this->channelsFor($user);
 
-        return $user->isFocusing() ? array_values(array_diff($channels, ['slack', 'browser'])) : $channels;
+        return $user->isFocusing() ? array_values(array_diff($channels, ['browser'])) : $channels;
     }
 
     /**
@@ -152,7 +152,7 @@ enum UserNotificationEnum: string
     {
         $chosen = Arr::get($user->settings, 'notifications.'.$this->value);
         if (is_array($chosen)) {
-            return array_values(array_intersect($chosen, self::CHANNELS));
+            return array_values(array_intersect(self::CHANNELS, in_array('slack', $chosen, true) ? [...$chosen, 'browser'] : $chosen));
         }
 
         if ($this === self::TICKET_COMMENT || $this === self::SLACK_MENTION || $this === self::IMPLAUSIBLE_STOCK_COUNT) {
@@ -172,14 +172,14 @@ enum UserNotificationEnum: string
         }
 
         if (in_array($this, self::PRODUCT_DEVELOPMENT_EVENTS, true)) {
-            return ['slack', 'browser'];
+            return ['browser'];
         }
 
         return match (Arr::get($user->settings, 'ticket_notifications', 'both')) {
             'email' => ['email'],
-            'slack' => ['slack'],
+            'slack' => ['browser'],
             'none'  => [],
-            default => ['email', 'slack'],
+            default => ['email', 'browser'],
         };
     }
 
