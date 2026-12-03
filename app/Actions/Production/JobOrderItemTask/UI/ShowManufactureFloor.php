@@ -16,6 +16,7 @@ use App\Actions\Production\JobOrderItemTask\SettleShortJobOrderItemTask;
 use App\Actions\Production\JobOrderItemTask\ShareMixPool;
 use App\Actions\Production\ManufactureTaskSession\CalculateManufactureTaskSessionPay;
 use App\Actions\OrgAction;
+use App\Actions\Production\JobOrder\GetArtisanTrialRuns;
 use App\Actions\Production\MaterialRequest\MaterialsCheckAuthorisation;
 use App\Actions\Production\Production\UI\ShowProduction;
 use App\Actions\SysAdmin\User\GetUserCurrentEmployee;
@@ -377,6 +378,7 @@ class ShowManufactureFloor extends OrgAction
                     'reasons' => collect(StoreArtefactDevelopmentFeedback::reasonLabels())->map(fn (string $label, string $value) => ['value' => $value, 'label' => $label])->values()->all(),
                 ],
                 'tasks'        => $tasks,
+                'trial_runs'   => GetArtisanTrialRuns::run($production, $this->employee),
                 'finished_today' => $finishedToday,
                 'today'        => [
                     'sessions'      => (int)$todayTotals->sessions,
@@ -661,6 +663,7 @@ class ShowManufactureFloor extends OrgAction
             'in_development'      => $members->filter(fn (JobOrderItemTask $member) => $member->jobOrderItem->artefact->is_in_development || $member->recipeStep?->is_in_development)
                 ->map(fn (JobOrderItemTask $member) => $member->jobOrderItem->artefact)->unique('id')->map(fn ($artefact) => ['id' => $artefact->id, 'code' => $artefact->code])->values()->all(),
             'trial_run'           => !$isCombined && $task->jobOrder->isRequestedByDevelopment() ? [
+                'job_order_id'      => $task->job_order_id,
                 'needs_formulation' => in_array($task->job_order_id, $this->trialRunsNeedingFormulation, true),
                 'brief_route'       => ['name' => 'grp.json.production.job_order.trial_run_brief', 'parameters' => ['jobOrder' => $task->job_order_id]],
             ] : null,

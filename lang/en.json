@@ -27260,5 +27260,17 @@
     "Completed on :date": "Completed on :date",
     "Cancelled on :date": "Cancelled on :date",
     "Sub-project of": "Sub-project of",
-    "Shipped by": "Shipped by"
+    "Shipped by": "Shipped by",
+    "Trial runs": "Trial runs",
+    "No finished trial runs. They show here once every step is done, until the product is complete.": "No finished trial runs. They show here once every step is done, until the product is complete.",
+    "Approved: it is locked and stays here until the product is complete": "Approved: it is locked and stays here until the product is complete",
+    "Not approved yet: you can correct its formulation below": "Not approved yet: you can correct its formulation below",
+    "The office sent it back with changes to make: it can no longer change": "The office sent it back with changes to make: it can no longer change",
+    "No finished trial runs": "No finished trial runs",
+    "Trial run finished": "Trial run finished",
+    "Please bring the sample to the office.": "Please bring the sample to the office.",
+    "You can find and correct it in Trial runs until it is approved.": "You can find and correct it in Trial runs until it is approved.",
+    "Record formulation": "Record formulation",
+    "Step :number": "Step :number",
+    "This trial run has been reviewed: its formulation can no longer change": "This trial run has been reviewed: its formulation can no longer change"
 }

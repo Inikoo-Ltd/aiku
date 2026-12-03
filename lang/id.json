@@ -23879,5 +23879,18 @@
     "Invoices and documents language": "Bahasa faktur dan dokumen",
     "The language of the website, your account and the emails we send you.": "Bahasa situs web, akun Anda, dan email yang kami kirimkan kepada Anda.",
     "The language of the website and your account.": "Bahasa situs web dan akun Anda.",
-    "The language of your invoices, pro formas, top-up receipts and packing lists.": "Bahasa faktur, faktur proforma, tanda terima isi ulang, dan daftar kemasan Anda."
+    "The language of your invoices, pro formas, top-up receipts and packing lists.": "Bahasa faktur, faktur proforma, tanda terima isi ulang, dan daftar kemasan Anda.",
+    "Trial runs": "Uji coba",
+    "No finished trial runs. They show here once every step is done, until the product is complete.": "Belum ada uji coba yang selesai. Uji coba muncul di sini setelah semua langkah selesai, sampai produknya rampung.",
+    "Approved: it is locked and stays here until the product is complete": "Disetujui: terkunci dan tetap di sini sampai produknya rampung",
+    "Not approved yet: you can correct its formulation below": "Belum disetujui: Anda bisa memperbaiki formulasinya di bawah",
+    "The office sent it back with changes to make: it can no longer change": "Kantor mengembalikannya dengan perubahan yang harus dibuat: uji coba ini tidak bisa diubah lagi",
+    "No finished trial runs": "Belum ada uji coba yang selesai",
+    "Trial run finished": "Uji coba selesai",
+    "Please bring the sample to the office.": "Silakan bawa sampelnya ke kantor.",
+    "You can find and correct it in Trial runs until it is approved.": "Anda bisa menemukan dan memperbaikinya di Uji coba sampai disetujui.",
+    "Record formulation": "Catat formulasi",
+    "Step :number": "Langkah :number",
+    "Changes required": "Perlu perubahan",
+    "This trial run has been reviewed: its formulation can no longer change": "Uji coba ini sudah ditinjau: formulasinya tidak bisa diubah lagi"
 }

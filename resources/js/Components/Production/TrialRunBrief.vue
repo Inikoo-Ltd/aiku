@@ -60,6 +60,7 @@ const props = defineProps<{
     briefRoute: routeType
     refreshKey?: number
     collapsible?: boolean
+    recordsMissing?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -149,6 +150,12 @@ function saved() {
                             </Button>
                         </div>
                     </template>
+                    <div v-else-if="recordsMissing && brief.form" class="flex flex-wrap items-center justify-between gap-2">
+                        <p class="text-sm text-amber-700">{{ ctrans("Not recorded yet") }}</p>
+                        <Button type="tertiary" size="xs" :label="ctrans('Record formulation')" @click="editing = true">
+                            <template #icon><FontAwesomeIcon icon="fal fa-pencil" class="text-[var(--app-accent)]" fixed-width aria-hidden="true" /></template>
+                        </Button>
+                    </div>
                     <p v-else class="text-sm text-amber-700">{{ ctrans("Not recorded yet: it is the first step when the trial run starts") }}</p>
                 </div>
 
