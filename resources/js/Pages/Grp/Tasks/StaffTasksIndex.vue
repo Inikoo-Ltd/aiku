@@ -88,13 +88,15 @@ const statusChoices = computed(() => props.options.statuses.filter((status) => s
 
 const cancelNoteItem = ref<any | null>(null)
 const cancelNote = ref("")
+const noteStatus = ref("cancelled")
 
 const chooseStatus = (status: string) => {
     const item = activeItem.value
     statusPopover.value?.hide()
     if (!item || status === item.status) return
-    if (status === "cancelled") {
+    if (status === "cancelled" || (status === "done" && item.done_note_label)) {
         cancelNote.value = ""
+        noteStatus.value = status
         cancelNoteItem.value = item
         return
     }
@@ -105,7 +107,7 @@ const confirmCancel = () => {
     const item = cancelNoteItem.value
     if (!item || !cancelNote.value.trim()) return
     cancelNoteItem.value = null
-    update(item, "status", { status: "cancelled", note: cancelNote.value.trim() })
+    update(item, "status", { status: noteStatus.value, note: cancelNote.value.trim() })
 }
 
 const choosePriority = (priority: string) => {
@@ -228,15 +230,16 @@ const readOnlyCellClass = "inline-flex items-center gap-1 p-2"
         :visible="!!cancelNoteItem"
         modal
         dismissableMask
-        :header="ctrans(`Why can't :reference be done?`, { reference: cancelNoteItem?.reference ?? '' })"
+        :header="noteStatus === 'done' ? ctrans('Mark :reference done', { reference: cancelNoteItem?.reference ?? '' }) : ctrans(`Why can't :reference be done?`, { reference: cancelNoteItem?.reference ?? '' })"
         :style="{ width: '28rem' }"
         :breakpoints="{ '640px': '95vw' }"
         @update:visible="(visible) => !visible && (cancelNoteItem = null)">
         <form class="space-y-3" @submit.prevent="confirmCancel">
+            <label v-if="noteStatus === 'done'" class="block text-sm text-gray-600">{{ cancelNoteItem?.done_note_label }} <span class="text-red-500">*</span></label>
             <Textarea v-model="cancelNote" rows="3" maxlength="1000" autofocus autoResize fluid />
             <div class="flex justify-end gap-x-2">
                 <Button type="button" text severity="secondary" :label="ctrans('Back')" @click="cancelNoteItem = null" />
-                <Button type="submit" severity="danger" :label="ctrans('Confirm')" :disabled="!cancelNote.trim()" />
+                <Button type="submit" :severity="noteStatus === 'done' ? 'success' : 'danger'" :label="noteStatus === 'done' ? ctrans('Done') : ctrans('Confirm')" :disabled="!cancelNote.trim()" />
             </div>
         </form>
     </Dialog>

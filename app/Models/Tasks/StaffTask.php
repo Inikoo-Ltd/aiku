@@ -8,6 +8,7 @@
 
 namespace App\Models\Tasks;
 
+use App\Actions\CRM\ShoppingAssistant\StoreShoppingAssistantRestockQuestion;
 use App\Models\Traits\InGroup;
 use App\Models\Traits\InTicketProject;
 use App\Models\Chat\StaffConversation;
@@ -224,6 +225,17 @@ class StaffTask extends Model implements Auditable, HasMedia
     public function isReview(): bool
     {
         return in_array($this->data['kind'] ?? null, self::REVIEW_KINDS, true);
+    }
+
+    /**
+     * What the note written when marking the task done is for, on tasks whose note is sent on
+     * (a restock question's note is the customer's answer, HELP-5092); null where none is asked for.
+     */
+    public function doneNoteLabel(): ?string
+    {
+        return ($this->data['kind'] ?? null) === StoreShoppingAssistantRestockQuestion::TASK_KIND
+            ? __('Answer for the customer: it is translated into their language and sent to them')
+            : null;
     }
 
     /**

@@ -34,6 +34,7 @@ const props = defineProps<{
         status: string
         status_label: string
         status_icon: any
+        done_note_label?: string | null
         priority: string
         priority_icon: any
         department_label: string | null
@@ -119,7 +120,15 @@ const statusActions = computed<StatusAction[]>(() => {
 const cancelNoteOpen = ref(false)
 const cancelNote = ref("")
 
+const doneNoteOpen = ref(false)
+const doneNote = ref("")
+
 const runStatusAction = (status: string) => {
+    if (status === "done" && props.task.done_note_label) {
+        doneNote.value = ""
+        doneNoteOpen.value = true
+        return
+    }
     if (status === "cancelled") {
         cancelNote.value = ""
         cancelNoteOpen.value = true
@@ -132,6 +141,12 @@ const confirmCancel = () => {
     if (!cancelNote.value.trim()) return
     cancelNoteOpen.value = false
     patchTask("status:cancelled", { status: "cancelled", note: cancelNote.value.trim() })
+}
+
+const confirmDone = () => {
+    if (!doneNote.value.trim()) return
+    doneNoteOpen.value = false
+    patchTask("status:done", { status: "done", note: doneNote.value.trim() })
 }
 
 const priorityPopover = ref()
@@ -604,6 +619,23 @@ const editableChipClass = "cursor-pointer hover:bg-gray-200 active:!bg-gray-300"
                 <div class="flex justify-end gap-x-2">
                     <Button type="button" text severity="secondary" :label="ctrans('Back')" @click="departmentRemovalOpen = false" />
                     <Button type="submit" severity="danger" :label="ctrans('Take it off')" :disabled="!departmentRemovalReason.trim() || !task.assignee" />
+                </div>
+            </form>
+        </Dialog>
+
+        <Dialog
+            v-model:visible="doneNoteOpen"
+            modal
+            dismissableMask
+            :header="ctrans('Mark :reference done', { reference: task.reference })"
+            :style="{ width: '28rem' }"
+            :breakpoints="{ '640px': '95vw' }">
+            <form class="space-y-3" @submit.prevent="confirmDone">
+                <label class="block text-sm text-gray-600">{{ task.done_note_label }} <span class="text-red-500">*</span></label>
+                <Textarea v-model="doneNote" rows="4" maxlength="1000" autofocus autoResize fluid />
+                <div class="flex justify-end gap-x-2">
+                    <Button type="button" text severity="secondary" :label="ctrans('Back')" @click="doneNoteOpen = false" />
+                    <Button type="submit" severity="success" :label="ctrans('Done')" :disabled="!doneNote.trim()" />
                 </div>
             </form>
         </Dialog>

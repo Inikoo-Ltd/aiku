@@ -53,6 +53,7 @@ class StaffTaskResource extends JsonResource
             'subtasks'          => $this->data['subtasks'] ?? [],
             'due_at'            => $this->due_at?->toDateString(),
             'eta_proposal'      => $this->data['eta_proposal'] ?? null,
+            'done_note_label'   => $this->doneNoteLabel(),
             'is_overdue'        => $this->due_at && $this->status->isOpen() && $this->due_at->isPast(),
             'model_type'        => $this->model_type,
             'model_id'          => $this->model_id,

@@ -2296,7 +2296,10 @@ test('the answer purchasing writes when marking a restock question done reaches 
     $channel = App\Actions\CRM\ShoppingAssistant\FollowUpShoppingAssistantRestockQuestion::run($emailedTask->fresh(), $buyer, 'Back next week.');
 
     $answer = fn ($conversation) => $conversation->messages()->where('role', 'assistant')->latest('id')->value('body');
-    expect($relayedTask->fresh()->data['answer_channel'])->toBe('customer_services')
+    expect((new App\Http\Resources\Tasks\StaffTaskResource($emailedTask))->resolve()['done_note_label'])->toContain('Answer for the customer')
+        ->and((new App\Http\Resources\Tasks\StaffTasksResource($emailedTask))->resolve()['done_note_label'])->toContain('Answer for the customer')
+        ->and(App\Models\Tasks\StaffTask::make(['data' => ['kind' => 'other']])->doneNoteLabel())->toBeNull()
+        ->and($relayedTask->fresh()->data['answer_channel'])->toBe('customer_services')
         ->and($answer($relayed))->toContain('It is back in the first week of December.')
         ->and(App\Models\Tasks\StaffTask::where('data->kind', 'shopping_assistant_restock_answer_relay')->where('data->restock_task_id', $relayedTask->id)->value('department'))->toBe('customer-services')
         ->and($unansweredTask->fresh()->data)->not->toHaveKey('answer_sent_at')
