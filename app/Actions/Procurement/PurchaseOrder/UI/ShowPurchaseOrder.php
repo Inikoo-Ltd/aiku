@@ -183,7 +183,8 @@ class ShowPurchaseOrder extends OrgAction
         $productListRoute = [];
         $weightAndVolume = $this->getPurchaseOrderWeightAndVolume($purchaseOrder);
         $deliveryStats = $this->getDeliveryStats($purchaseOrder);
-        $hasItems = $purchaseOrder->number_purchase_order_transactions > 0;
+        $numberOfItems = $purchaseOrder->purchaseOrderTransactions()->count();
+        $hasItems = $numberOfItems > 0;
         $defaultDeliveryAddress = ResolvePurchaseOrderDeliveryAddress::run($purchaseOrder->organisation);
         $deliveryAddress        = ResolvePurchaseOrderDeliveryAddress::run(
             $purchaseOrder->organisation,
@@ -369,10 +370,13 @@ class ShowPurchaseOrder extends OrgAction
                     : [],
                 'tabs'        => [
                     'current'    => $this->tab,
-                    'navigation' => PurchaseOrderTabsEnum::navigationExcept(array_filter([
-                        $showProductsTab ? null : PurchaseOrderTabsEnum::PRODUCTS,
-                        $purchaseOrder->parent_type === 'OrgPartner' ? PurchaseOrderTabsEnum::COMPLIANCE : null,
-                    ])),
+                    'navigation' => array_replace_recursive(
+                        PurchaseOrderTabsEnum::navigationExcept(array_filter([
+                            $showProductsTab ? null : PurchaseOrderTabsEnum::PRODUCTS,
+                            $purchaseOrder->parent_type === 'OrgPartner' ? PurchaseOrderTabsEnum::COMPLIANCE : null,
+                        ])),
+                        [PurchaseOrderTabsEnum::ITEMS->value => ['number' => $numberOfItems]]
+                    ),
                 ],
                 'routes'      => [
                     'updatePurchaseOrderRoute' => [
@@ -414,7 +418,7 @@ class ShowPurchaseOrder extends OrgAction
                     'second_block'     => [
                         'state'                    => PurchaseOrderStateEnum::labels()[$purchaseOrder->state->value],
                         'delivery_state'           => PurchaseOrderDeliveryStateEnum::stateIcon()[$purchaseOrder->delivery_state->value],
-                        'total_items'              => $purchaseOrder->number_purchase_order_transactions,
+                        'total_items'              => $numberOfItems,
                         'total_delivery_items'     => $deliveryStats['total_delivery_items'],
                         'total_placed_items'       => $deliveryStats['total_placed_items'],
                         'is_delivery_items_active' => $deliveryStats['is_delivery_items_active'],

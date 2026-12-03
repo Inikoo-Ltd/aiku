@@ -429,7 +429,15 @@ const quantityBreakdown = (item: BucketItem) => {
 
             <Table v-else :resource="items" :name="tableName" class="mt-0" rowAlignTop>
                 <template #cell(code)="{ item }">
-                    <div class="font-medium text-gray-800">{{ item.code }}</div>
+                    <Link
+                        v-if="item.slug"
+                        v-tooltip="ctrans('Supplier product code')"
+                        :href="route('grp.org.procurement.org_supplier_products.show', [route().params.organisation, item.slug])"
+                        class="primaryLink whitespace-nowrap font-medium"
+                    >
+                        {{ item.code }}
+                    </Link>
+                    <div v-else class="whitespace-nowrap font-medium text-gray-800">{{ item.code }}</div>
                     <Link
                         v-if="ownSkoCode(item) && item.org_stock_id"
                         v-tooltip="ctrans('SKU code')"

@@ -464,6 +464,14 @@ const moneyTable = computed(() => {
 })
 
 const currentTab = ref(props.tabs.current)
+const tabsNavigation = computed(() => {
+	const navigation = props.tabs.navigation as Record<string, Record<string, unknown>>
+	if (!navigation.items) {
+		return navigation
+	}
+
+	return { ...navigation, items: { ...navigation.items, number: props.box_stats.second_block.total_items } }
+})
 
 const loadComplianceChecklist = () => router.reload({ only: ["compliance_checklist"], preserveScroll: true })
 const reloadAfterComplianceChange = () => router.reload({ only: currentTab.value === "compliance" ? ["compliance_checklist", "compliance", "compliance_summary"] : ["compliance_checklist"], preserveScroll: true })
@@ -1815,7 +1823,7 @@ const handleTabUpdate = (tabSlug: string) => useTabChange(tabSlug, currentTab)
 		<PackingSpecGaps :gaps="packing_spec_gaps" />
 	</div>
 
-	<Tabs :current="currentTab" :navigation="tabs?.navigation" @update:tab="handleTabUpdate" />
+	<Tabs :current="currentTab" :navigation="tabsNavigation" @update:tab="handleTabUpdate" />
 
 	<div class="pb-12">
 		<template v-if="agent_ordering && isOrderingLevelTab && props[currentTab as keyof typeof props]">
