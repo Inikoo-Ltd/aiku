@@ -91,11 +91,16 @@ class ReceiveSlackTicketReaction
 
         $event     = $request->input('event', []);
         $channelId = self::eventChannelId($event);
+        $isDirectMessage = Arr::get($event, 'type') === 'message' && in_array(Arr::get($event, 'channel_type'), StoreSlackDirectMessage::TYPES, true);
         if ($channelId && !$workspace->owns(SlackChannel::where('slack_id', $channelId)->first())) {
+            if ($isDirectMessage) {
+                return response()->json(['ok' => true]);
+            }
+
             return $workspace->isMain() ? $this->ticketsOnly($event) : response()->json(['ok' => true]);
         }
         if (!$workspace->isMain()) {
-            return $this->fromOtherWorkspace($workspace, $event, $channelId, $request->input('authorizations.0.user_id'));
+            return $this->fromOtherWorkspace($workspace, $event, $channelId, (array) $request->input('authorizations.0', []));
         }
         if (in_array(Arr::get($event, 'type'), ['user_change', 'team_join'], true)) {
             if (!SlackWorkspace::isOtherTeam(Arr::get($event, 'user.team_id'))) {
@@ -122,10 +127,8 @@ class ReceiveSlackTicketReaction
 
             return response()->json(['ok' => true]);
         }
-        if (Arr::get($event, 'type') === 'message' && in_array(Arr::get($event, 'channel_type'), StoreSlackDirectMessage::TYPES, true)) {
-            if ($request->input('authorizations.0.is_bot') === false) {
-                rescue(fn () => StoreSlackDirectMessage::run($event, (array) $request->input('authorizations.0', [])), fn (Throwable $exception) => Log::warning('Slack direct message not stored', ['channel' => Arr::get($event, 'channel'), 'ts' => Arr::get($event, 'ts'), 'error' => $exception::class]), false);
-            }
+        if ($isDirectMessage) {
+            $this->directMessage($event, (array) $request->input('authorizations.0', []), $workspace);
 
             return response()->json(['ok' => true]);
         }
@@ -143,14 +146,7 @@ class ReceiveSlackTicketReaction
             return response()->json(['ok' => true]);
         }
         if (in_array(Arr::get($event, 'type'), ['reaction_added', 'reaction_removed'], true)) {
-            if (SlackChannel::keptDirect()->where('slack_id', Arr::get($event, 'item.channel'))->exists()) {
-                $deliveredBy = $request->input('authorizations.0.user_id');
-                if ($request->input('authorizations.0.is_bot') === false && is_string($deliveredBy) && StoreSlackDirectMessage::hasOptedIn($deliveredBy)) {
-                    rescue(fn () => StoreSlackMessageReaction::make()->inDirect($event), report: false);
-                }
-            } else {
-                $this->storeReaction($event);
-            }
+            $this->reaction($event, (array) $request->input('authorizations.0', []), $workspace);
         }
         if (
             Arr::get($event, 'type') !== 'reaction_added'
@@ -232,9 +228,10 @@ class ReceiveSlackTicketReaction
      *
      * @param  array<string, mixed>  $event
      */
-    private function fromOtherWorkspace(SlackWorkspace $workspace, array $event, ?string $channelId, ?string $botUserId): JsonResponse
+    private function fromOtherWorkspace(SlackWorkspace $workspace, array $event, ?string $channelId, array $authorization): JsonResponse
     {
-        $type = Arr::get($event, 'type');
+        $type      = Arr::get($event, 'type');
+        $botUserId = Arr::get($authorization, 'user_id');
         if ($channelId && ($type === 'channel_created' || ($type === 'message' && Arr::get($event, 'channel_type') === 'channel'))) {
             SlackChannel::firstOrCreate(['slack_id' => $channelId], ['group_id' => Group::firstOrFail()->id, 'slack_team_id' => $workspace->teamId, 'is_member' => true]);
         }
@@ -242,13 +239,44 @@ class ReceiveSlackTicketReaction
         match (true) {
             in_array($type, ['user_change', 'team_join'], true)          => Arr::get($event, 'user.team_id') === $workspace->teamId ? StoreSlackUser::dispatch((array) Arr::get($event, 'user', [])) : null,
             in_array($type, ['pin_added', 'pin_removed'], true)          => dispatch(fn () => StoreSlackPin::make()->fromEvent($event)),
-            in_array($type, ['reaction_added', 'reaction_removed'], true) => $this->storeReaction($event),
+            in_array($type, ['reaction_added', 'reaction_removed'], true) => $this->reaction($event, $authorization, $workspace),
             in_array($type, UpdateSlackChannelFromEvent::EVENTS, true)    => $this->channelEvent($event, $botUserId, $workspace),
+            $type === 'message' && in_array(Arr::get($event, 'channel_type'), StoreSlackDirectMessage::TYPES, true) => $this->directMessage($event, $authorization, $workspace),
             $type === 'message'                                           => $this->otherWorkspaceMessage($event),
             default                                                       => null,
         };
 
         return response()->json(['ok' => true]);
+    }
+
+    /**
+     * Stored inline, never queued, so its text never sits in a queue payload. Only a person's own token delivers it, never a bot.
+     *
+     * @param  array<string, mixed>  $event
+     * @param  array<string, mixed>  $authorization
+     */
+    private function directMessage(array $event, array $authorization, SlackWorkspace $workspace): void
+    {
+        if (Arr::get($authorization, 'is_bot') === false) {
+            rescue(fn () => StoreSlackDirectMessage::run($event, $authorization, $workspace), fn (Throwable $exception) => Log::warning('Slack direct message not stored', ['channel' => Arr::get($event, 'channel'), 'ts' => Arr::get($event, 'ts'), 'error' => $exception::class]), false);
+        }
+    }
+
+    /**
+     * @param  array<string, mixed>  $event
+     * @param  array<string, mixed>  $authorization
+     */
+    private function reaction(array $event, array $authorization, SlackWorkspace $workspace): void
+    {
+        if (!SlackChannel::keptDirect()->where('slack_id', Arr::get($event, 'item.channel'))->exists()) {
+            $this->storeReaction($event);
+
+            return;
+        }
+        $deliveredBy = Arr::get($authorization, 'user_id');
+        if (Arr::get($authorization, 'is_bot') === false && is_string($deliveredBy) && StoreSlackDirectMessage::hasOptedIn($deliveredBy, $workspace)) {
+            rescue(fn () => StoreSlackMessageReaction::make()->inDirect($event), report: false);
+        }
     }
 
     /**

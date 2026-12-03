@@ -30,7 +30,8 @@ use Throwable;
  * One person at a time across every server (a Postgres advisory lock; a job that finds it taken does nothing, as the running one
  * starts the next person when it finishes). A run stops after RUN_SECONDS and queues itself again; a failed or stopped run hands
  * over to the next person after it, and the nightly command starts again from the first person still waiting. Each run first
- * fills the person's gaps, and the walk is finished only once that pass completed. The job carries the user id only.
+ * fills the person's gaps, and the walk is finished only once that pass completed. One walk per person and workspace
+ * (INI-629), with their connection there. The job carries the user id and the workspace's team id only.
  */
 class BringSlackDirectHistory
 {
@@ -54,11 +55,14 @@ class BringSlackDirectHistory
 
     private ?User $bringer = null;
 
+    private ?SlackWorkspace $workspace = null;
+
     /**
      * @return array{conversations: int, done: int, finished: bool, timed_out: bool, failed: list<string>}
      */
-    public function handle(User $user, ?int $runSeconds = null): array
+    public function handle(User $user, ?int $runSeconds = null, ?SlackWorkspace $workspace = null): array
     {
+        $this->workspace = $workspace ?? SlackWorkspace::main();
         $totals = ['conversations' => 0, 'done' => 0, 'finished' => false, 'timed_out' => false, 'failed' => []];
         if (!DB::selectOne('select pg_try_advisory_lock(?) as locked', [self::LOCK_KEY], false)->locked) {
             return $totals;
@@ -72,12 +76,12 @@ class BringSlackDirectHistory
         if ($totals['finished']) {
             self::startNext();
         } elseif ($totals['timed_out']) {
-            self::dispatch($user->id);
+            self::dispatch($user->id, $this->workspace->teamId);
         } else {
             if ($totals['failed']) {
-                Log::warning('Slack direct history stopped', ['user_id' => $user->id, 'errors' => $totals['failed']]);
+                Log::warning('Slack direct history stopped', ['user_id' => $user->id, 'team_id' => $this->workspace->teamId, 'errors' => $totals['failed']]);
             }
-            self::startNext(SlackConnection::main()->where('user_id', $user->id)->value('id'));
+            self::startNext(SlackConnection::forWorkspace($this->workspace)->where('user_id', $user->id)->value('id'));
         }
 
         return $totals;
@@ -89,18 +93,18 @@ class BringSlackDirectHistory
      */
     private function bring(User $user, \Illuminate\Support\Carbon $stopAt, array $totals): array
     {
-        $this->connection = SlackConnection::main()->where('user_id', $user->id)->first();
+        $this->connection = SlackConnection::forWorkspace($this->workspace)->where('user_id', $user->id)->first();
         $this->bringer    = $user;
-        $slackPerson      = SlackChannel::privateReader($user);
+        $slackPerson      = SlackChannel::privateReader($user) ? $this->workspace->personOf($user) : null;
         $client           = $this->connection ? SyncSlackPrivateChannels::clientFor($this->connection) : null;
-        if (!$client || !$slackPerson || $slackPerson->slack_id !== $this->connection->slack_user_id || !SyncSlackPrivateChannels::stillOptedIn($user->id)) {
+        if (!$client || !$slackPerson || $slackPerson->slack_id !== $this->connection->slack_user_id || !SyncSlackPrivateChannels::stillOptedIn($user->id, $this->workspace)) {
             $this->connection = null;
 
             return $totals;
         }
 
         try {
-            $gapsFilled = FillSlackDirectGaps::run($user)['complete'];
+            $gapsFilled = FillSlackDirectGaps::run($user, $this->workspace)['complete'];
             if (!$this->connection->direct_history_started_at) {
                 $this->connection->forceFill(['direct_history_started_at' => now()])->save();
             }
@@ -110,7 +114,7 @@ class BringSlackDirectHistory
             $startedAt               = $this->connection->direct_history_started_at;
 
             foreach ($channels as $channel) {
-                if (!SyncSlackPrivateChannels::stillOptedIn($user->id)) {
+                if (!SyncSlackPrivateChannels::stillOptedIn($user->id, $this->workspace)) {
                     return $totals;
                 }
                 if ($channel->history_synced_at?->gte($startedAt)) {
@@ -179,10 +183,10 @@ class BringSlackDirectHistory
     {
         $channel = SlackChannel::firstOrCreate(
             ['slack_id' => $conversation['id']],
-            ['group_id' => $user->group_id, 'direct_type' => Arr::get($conversation, 'is_im') ? 'im' : 'mpim', 'is_private' => true, 'is_public' => false, 'is_member' => false]
+            ['group_id' => $user->group_id, 'slack_team_id' => $this->workspace->teamId, 'direct_type' => Arr::get($conversation, 'is_im') ? 'im' : 'mpim', 'is_private' => true, 'is_public' => false, 'is_member' => false]
         );
 
-        return SlackChannel::keptDirect()->whereKey($channel->id)->first();
+        return $this->workspace->owns($channel) ? SlackChannel::keptDirect()->whereKey($channel->id)->first() : null;
     }
 
     /**
@@ -202,7 +206,7 @@ class BringSlackDirectHistory
     {
         return $this->connection
             && SlackChannel::keptDirect()->whereKey($channel->id)->exists()
-            && SyncSlackPrivateChannels::stillOptedIn($this->connection->user_id);
+            && SyncSlackPrivateChannels::stillOptedIn($this->connection->user_id, $this->workspace);
     }
 
     /**
@@ -210,7 +214,7 @@ class BringSlackDirectHistory
      */
     public static function waiting(): \Illuminate\Database\Eloquent\Builder
     {
-        return SlackConnection::main()->live()->whereNotNull('private_consented_at')->whereNull('direct_history_finished_at')->orderBy('id');
+        return SlackConnection::inKnownWorkspace()->live()->whereNotNull('private_consented_at')->whereNull('direct_history_finished_at')->orderBy('id');
     }
 
     /**
@@ -219,9 +223,9 @@ class BringSlackDirectHistory
      */
     public static function startNext(?int $afterConnectionId = null): ?int
     {
-        $next = self::waiting()->when($afterConnectionId, fn ($query) => $query->where('id', '>', $afterConnectionId))->get()->first(fn (SlackConnection $connection) => SyncSlackPrivateChannels::stillOptedIn($connection->user_id));
+        $next = self::waiting()->when($afterConnectionId, fn ($query) => $query->where('id', '>', $afterConnectionId))->get()->first(fn (SlackConnection $connection) => SyncSlackPrivateChannels::stillOptedIn($connection->user_id, $connection->workspace()));
         if ($next) {
-            self::dispatch($next->user_id);
+            self::dispatch($next->user_id, $next->workspace()->teamId);
         }
 
         return $next?->user_id;
@@ -243,10 +247,11 @@ class BringSlackDirectHistory
         return ['done' => min($done, $connection->direct_history_total), 'total' => $connection->direct_history_total, 'finished' => $connection->direct_history_finished_at !== null];
     }
 
-    public function asJob(int $userId): void
+    public function asJob(int $userId, ?string $teamId = null): void
     {
-        if ($user = User::find($userId)) {
-            $this->handle($user);
+        $workspace = SlackWorkspace::forTeam($teamId);
+        if ($workspace && $user = User::find($userId)) {
+            $this->handle($user, null, $workspace);
         }
     }
 

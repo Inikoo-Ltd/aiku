@@ -56,6 +56,7 @@ class GetStaffConversationSlackMessages
 
         return SlackChannel::directVisibleTo($viewer)
             ->where('direct_type', 'im')
+            ->whereIn('id', GetStaffDirectRoute::workspaceFor($viewer, $other)->channels()->select('id'))
             ->whereHas('members', fn ($query) => $query->whereIn('slack_user_id', $theirs))
             ->orderBy('is_archived')
             ->orderByDesc('id')

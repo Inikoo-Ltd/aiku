@@ -62,6 +62,10 @@ class StartSlackConnection
             return __('You have no account in this Slack workspace, so it cannot be connected');
         }
         if (!$workspace->personOf($user)) {
+            if ($otherWorkspace = collect(SlackWorkspace::others())->first(fn (SlackWorkspace $other) => $other->personOf($user) !== null)) {
+                return __('Your Slack account is in :workspace. You have no account in the main Slack, so there is nothing to connect there', ['workspace' => $otherWorkspace->name]);
+            }
+
             return __('Your aiku user is not linked to a Slack person with the same email, so it cannot be connected yet');
         }
 

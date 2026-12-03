@@ -41,6 +41,7 @@ use App\Models\Chat\SlackUser;
 use App\Models\SysAdmin\User;
 use App\Models\Web\Website;
 use Illuminate\Http\Client\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
@@ -516,7 +517,7 @@ test('private conversations need a second yes: the opt-in asks Slack for the pri
     \Illuminate\Support\Facades\Queue::fake();
     actingAs($user)->get(route('grp.chat.staff.slack.connect.callback', ['code' => 'code-p', 'state' => $query['state']]))
         ->assertRedirect(route('grp.profile.edit', ['section' => 'slack']));
-    \App\Actions\Chat\Staff\Slack\BringSlackDirectHistory::assertPushed(1, fn ($action, array $arguments) => $arguments === [$user->id]);
+    \App\Actions\Chat\Staff\Slack\BringSlackDirectHistory::assertPushed(1, fn ($action, array $arguments) => $arguments === [$user->id, null]);
 
     $connection = SlackConnection::where('user_id', $user->id)->firstOrFail();
     expect($connection->hasPrivateConsent())->toBeTrue()
@@ -545,12 +546,12 @@ test('Verba asks every staff member with Slack to connect all of it in one go be
     $user->forceFill(['settings' => ['verba_no_slack' => true]])->save();
     expect(SlackWriteAccess::joinPending($user))->toBe([
             'linked'          => true,
-            'private'         => true,
             'returning'       => false,
             'company'         => 'Our Workspace',
+            'workspace'       => null,
             'consent_version' => SlackWriteAccess::PRIVATE_CONSENT_VERSION,
             'terms_version'   => SlackWriteAccess::PRIVATE_TERMS_VERSION,
-            'start_route'     => ['name' => 'grp.chat.staff.slack.connect.private.start'],
+            'start_route'     => ['name' => 'grp.chat.staff.slack.connect.private.start', 'parameters' => []],
         ]);
 
     $response = actingAs($user)->withHeaders(['X-Inertia' => 'true'])->post(route('grp.chat.staff.slack.connect.private.start'), [
@@ -605,7 +606,7 @@ test('Verba asks every staff member with Slack to connect all of it in one go be
         ->and($namesAt(null))->toContain($user->id, $fromSettings->id, $revoked->id)->not->toContain($unlinked->id);
 });
 
-test('someone whose only Slack account is in another workspace is recognised on the Verba join page and connects that workspace; someone in both still connects the main one, HELP-5011', function () {
+test('someone whose only Slack account is in another workspace is recognised on the Verba join page and connects that workspace with its own private yes; someone in both still connects the main one, HELP-5011 INI-629', function () {
     Config::set('services.slack.other_workspaces', [['team_id' => 'TAWA', 'bot_token' => 'xoxb-awa', 'signing_secret' => 'awa-signing', 'client_id' => 'awa-client', 'client_secret' => 'awa-client-secret', 'name' => 'AW Advantage', 'name_suffix' => 'awa']]);
     $addAwaAccount = fn (User $user) => SlackUser::create(['slack_id' => 'UAWA'.Str::upper(Str::random(8)), 'name' => 'awa.'.$user->id, 'email' => $user->email, 'user_id' => $user->id, 'data' => ['team_id' => 'TAWA']]);
     $awaOnly       = ($this->makeUser)(null, false);
@@ -615,33 +616,61 @@ test('someone whose only Slack account is in another workspace is recognised on 
     $join = SlackWriteAccess::joinPending($awaOnly);
     expect($join)->toMatchArray([
         'linked'      => true,
-        'private'     => false,
         'company'     => 'AW Advantage',
-        'start_route' => ['name' => 'grp.chat.staff.slack.connect.start', 'parameters' => ['team_id' => 'TAWA', 'back_to_verba' => 1]],
+        'workspace'   => 'AW Advantage',
+        'start_route' => ['name' => 'grp.chat.staff.slack.connect.private.start', 'parameters' => ['team_id' => 'TAWA']],
     ]);
 
-    $location = actingAs($awaOnly)->get(route($join['start_route']['name'], $join['start_route']['parameters']))->headers->get('Location');
+    \Illuminate\Support\Facades\Queue::fake();
+    $agree    = ['understood' => true, 'back_to_verba' => true, 'consent_version' => SlackWriteAccess::PRIVATE_CONSENT_VERSION, 'terms_version' => SlackWriteAccess::PRIVATE_TERMS_VERSION];
+    $location = actingAs($awaOnly)->withHeaders(['X-Inertia' => 'true'])->post(route($join['start_route']['name']), [...$join['start_route']['parameters'], ...$agree])->headers->get('X-Inertia-Location');
+    test()->flushHeaders();
     parse_str((string) parse_url($location, PHP_URL_QUERY), $query);
     expect($query['team'])->toBe('TAWA')
         ->and($query['client_id'])->toBe('awa-client')
-        ->and($query['user_scope'])->toBe(implode(',', SlackWriteAccess::USER_SCOPES));
-    ($this->fakeSlack)($awaOnly, [], 'TAWA');
+        ->and($query['user_scope'])->toBe(implode(',', [...SlackWriteAccess::USER_SCOPES, ...SlackWriteAccess::PRIVATE_SCOPES]));
+    ($this->fakeSlack)($awaOnly, ['scope' => $query['user_scope']], 'TAWA');
     actingAs($awaOnly)->get(route('grp.chat.staff.slack.connect.callback', ['code' => 'c', 'state' => $query['state']]))
         ->assertRedirect(route('grp.chat.staff.index'));
 
     $connection = SlackConnection::where('user_id', $awaOnly->id)->sole();
     expect($connection->team_id)->toBe('TAWA')
         ->and($connection->slack_user_id)->toBe($awaAccount->slack_id)
-        ->and($connection->private_consented_at)->toBeNull()
+        ->and($connection->hasPrivateConsent())->toBeTrue()
+        ->and(DB::table('slack_private_consents')->where('user_id', $awaOnly->id)->pluck('slack_user_id')->all())->toBe([$awaAccount->slack_id])
         ->and(SlackWriteAccess::joinPending($awaOnly->refresh()))->toBeNull()
         ->and(DB::table('verba_join_usage')->where('user_id', $awaOnly->id)->pluck('count', 'event')->all())->toEqual(['agreed' => 1, 'connected' => 1]);
 
     $connection->update(['needs_reconnect' => true]);
-    expect(SlackWriteAccess::joinPending($awaOnly)['private'])->toBeFalse();
+    expect(SlackWriteAccess::joinPending($awaOnly)['workspace'])->toBe('AW Advantage');
+    actingAs($awaOnly)->post(route('grp.chat.staff.slack.connect.private.start'), ['team_id' => 'TGONE', ...$agree])->assertSessionHas(StartSlackConnection::ERROR_KEY);
 
     $both = ($this->makeUser)();
     $addAwaAccount($both);
-    expect(SlackWriteAccess::joinPending($both))->toMatchArray(['linked' => true, 'private' => true, 'start_route' => ['name' => 'grp.chat.staff.slack.connect.private.start']]);
+    expect(SlackWriteAccess::joinPending($both))->toMatchArray(['linked' => true, 'workspace' => null, 'start_route' => ['name' => 'grp.chat.staff.slack.connect.private.start', 'parameters' => []]]);
+});
+
+test('Profile > Slack never tells someone with an account in another workspace that their email is not linked, and shows the main workspace only to people who have an account or a connection there, INI-629', function () {
+    Cache::put('slack_workspace_name:main', 'Main Slack', 60);
+    Config::set('services.slack.other_workspaces', [['team_id' => 'TAWA', 'bot_token' => 'xoxb-awa', 'signing_secret' => 'awa-signing', 'client_id' => 'awa-client', 'client_secret' => 'awa-client-secret', 'name' => 'AW Advantage', 'name_suffix' => 'awa']]);
+    $addAwaAccount = fn (User $user) => SlackUser::create(['slack_id' => 'UAWA'.Str::upper(Str::random(8)), 'name' => 'awa.'.$user->id, 'email' => $user->email, 'user_id' => $user->id, 'data' => ['team_id' => 'TAWA']]);
+    $slackSection  = fn (User $user): array => collect(actingAs($user)->get(route('grp.profile.edit'))->assertOk()->inertiaProps('formData.blueprint'))
+        ->firstWhere('key', 'slack')['fields']['slack_connection']['connection'];
+
+    $awaOnly = ($this->makeUser)(null, false);
+    $addAwaAccount($awaOnly);
+    expect(StartSlackConnection::unavailableReason($awaOnly))->toContain('AW Advantage')->not->toContain('same email')
+        ->and($slackSection($awaOnly))->toMatchArray(['only_elsewhere' => true, 'name' => null, 'slack_name' => null])
+        ->and($slackSection($awaOnly)['other_workspaces'])->toHaveCount(1);
+
+    $both = ($this->makeUser)();
+    $addAwaAccount($both);
+    expect(StartSlackConnection::unavailableReason($both))->toBeNull()
+        ->and($slackSection($both))->toMatchArray(['only_elsewhere' => false, 'name' => 'Main Slack'])
+        ->and($slackSection($both)['other_workspaces'])->toHaveCount(1);
+
+    $unlinked = ($this->makeUser)(null, false);
+    expect(StartSlackConnection::unavailableReason($unlinked))->toContain('same email');
 });
 
 test('Not now on the Verba join page lets the person in and asks again the next day', function () {

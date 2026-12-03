@@ -63,7 +63,7 @@ class StoreSlackConnection
         }
         $private   = $state['private'] ?? null;
         $workspace = SlackWorkspace::forTeam($state['team_id'] ?? null);
-        if (!$workspace || ($private && !$workspace->isMain())) {
+        if (!$workspace) {
             return __('The connection request was not valid or had expired. Nothing was connected; please try again');
         }
         if ($slackError || !is_string($code) || $code === '') {
@@ -117,20 +117,17 @@ class StoreSlackConnection
             'revoked_at'      => null,
             'needs_reconnect' => false,
         ]);
-        if (!$workspace->isMain()) {
-            return null;
-        }
         if ($private) {
             $connection->grantPrivateConsent($private['consent_version'], $private['terms_version']);
             SyncSlackPrivateChannels::dispatch($user->group, true, null, $user->id);
-            BringSlackDirectHistory::dispatch($user->id);
+            BringSlackDirectHistory::dispatch($user->id, $workspace->teamId);
         } elseif (array_diff(SlackWriteAccess::PRIVATE_SCOPES, $granted) !== []) {
             if ($connection->private_consented_at !== null) {
                 PurgeSlackDirectWords::run($connection->slack_user_id);
             }
             $connection->endPrivateConsent('lapsed');
         } elseif ($connection->hasPrivateConsent()) {
-            FillSlackDirectGaps::dispatch($user->id);
+            FillSlackDirectGaps::dispatch($user->id, $workspace->teamId);
         }
 
         return null;

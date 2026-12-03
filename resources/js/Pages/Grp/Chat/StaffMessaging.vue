@@ -92,7 +92,7 @@ const props = defineProps<{
     slack_reply_ts?: string | null
     desk_starred?: string[]
     aiku_user_id?: number | null
-    slack_private_opt_in?: { consent_version: string; terms_version: string; start_route: { name: string }; unavailable_reason: string | null } | null
+    slack_private_opt_in?: { workspace: string | null; consent_version: string; terms_version: string; start_route: { name: string; parameters?: Record<string, string> }; unavailable_reason: string | null } | null
 }>()
 
 const knownSlackChannels = ref<SlackChannelListItem[] | null>(props.slack_channels ?? null)
@@ -1297,6 +1297,7 @@ onUnmounted(() => {
             :consent-version="slack_private_opt_in.consent_version"
             :terms-version="slack_private_opt_in.terms_version"
             :start-route="slack_private_opt_in.start_route"
+            :workspace="slack_private_opt_in.workspace"
             :unavailable-reason="slack_private_opt_in.unavailable_reason" />
         <NewVerbrationDialog v-model:visible="isNewVerbrationOpen" :slack="hasSlack" @created="(url) => router.visit(url)" @conversation="openNewConversation" />
         <SlackChannelDirectoryDialog :visible="directoryMode !== null" :start-creating="directoryMode === 'create'" @update:visible="(open) => !open && (directoryMode = null)" @created="(url) => router.visit(url)" @joined="router.reload({ only: ['slack_channel'] })" />

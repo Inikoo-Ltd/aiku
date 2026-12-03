@@ -146,7 +146,7 @@ class CopySlackMessageFile
         if (!app()->environment(SlackWriteAccess::WRITE_ENVIRONMENTS)) {
             return null;
         }
-        $connection = SyncSlackPrivateChannels::usableConnectionAmong($isDirect ? array_filter([$message->slack_user_id]) : $channel->members()->select('slack_user_id'));
+        $connection = SyncSlackPrivateChannels::usableConnectionAmong($isDirect ? array_filter([$message->slack_user_id]) : $channel->members()->select('slack_user_id'), SlackWorkspace::forChannel($channel));
 
         return $connection ? self::connectionToken($connection) : null;
     }
