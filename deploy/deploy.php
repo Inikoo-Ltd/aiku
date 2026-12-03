@@ -121,7 +121,7 @@ task('deploy:build', function () {
         }
     }
     if ($frontEndChanged) {
-        run("cd {{release_path}} && NODE_OPTIONS=--max-old-space-size=8192 {{bin/npm}} run build.parallel");
+        run("cd {{release_path}} && NODE_OPTIONS=--max-old-space-size=12288 {{bin/npm}} run build.parallel");
         run(
             'for dir in retina iris grp pupil aiku-public; do '
             .'if [ -d {{previous_release}}/public/$dir/assets ]; then '
