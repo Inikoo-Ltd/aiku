@@ -188,6 +188,6 @@ html.vx-own-bubble-custom .verba-own-bubble .verba-ticks :is(.text-gray-400, .te
 }
 
 html.vx-own-bubble-custom .verba-own-bubble .verba-ticks .text-sky-500 {
-    color: inherit;
+    color: var(--vx-own-bubble-read, #0ea5e9);
     opacity: 1;
 }

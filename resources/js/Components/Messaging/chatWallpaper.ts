@@ -25,10 +25,13 @@ export const applyOwnBubbleColour = (colour: string | null | undefined) => {
     root.classList.toggle("vx-own-bubble-custom", isCustom)
     if (isCustom) {
         root.style.setProperty("--vx-own-bubble-custom", colour!)
-        root.style.setProperty("--vx-own-bubble-text", isDarkColour(colour!) ? "#ffffff" : "#1d1c1d")
+        const isDark = isDarkColour(colour!)
+        root.style.setProperty("--vx-own-bubble-text", isDark ? "#ffffff" : "#1d1c1d")
+        root.style.setProperty("--vx-own-bubble-read", isDark ? "#7dd3fc" : "#0369a1")
     } else {
         root.style.removeProperty("--vx-own-bubble-custom")
         root.style.removeProperty("--vx-own-bubble-text")
+        root.style.removeProperty("--vx-own-bubble-read")
     }
 }
 
