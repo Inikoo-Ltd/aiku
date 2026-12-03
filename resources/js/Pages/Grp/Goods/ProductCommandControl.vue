@@ -66,7 +66,10 @@ interface Row {
     suggestions: number
     suggestion_people: number
     price_requests: number
+    quantity_requests: number
     supplier_price_changes: number
+    supplier_cost_changes: number
+    supplier_moq_changes: number
     feedback: number
     feedback_level: FeedbackLevel | null
     orders: number
@@ -149,6 +152,8 @@ const props = defineProps<{
         suggestions: number
         price_requested: number
         price_requests: number
+        quantity_requested: number
+        moq_requested: number
         feedback_levels: Record<FeedbackLevel, number>
     }
     rows?: { data: Row[]; total: number }
@@ -207,7 +212,9 @@ const conditionFilters = computed(() => [
     { value: "hold", label: ctrans("On hold") },
     { value: "ok", label: ctrans("OK") },
     { value: "suggested", label: ctrans("Suggested to discontinue") },
-    { value: "price_request", label: props.kpis?.price_requested ? ctrans("Price or MOQ change waiting for answer, from agent or supplier (:count)", { count: props.kpis.price_requested }) : ctrans("Price or MOQ change waiting for answer, from agent or supplier") },
+    { value: "price_request", label: props.kpis?.price_requested ? ctrans("Price change waiting for answer, from agent or supplier (:count)", { count: props.kpis.price_requested }) : ctrans("Price change waiting for answer, from agent or supplier") },
+    { value: "quantity_request", label: props.kpis?.quantity_requested ? ctrans("Quantity change asked by the agent, waiting for answer (:count)", { count: props.kpis.quantity_requested }) : ctrans("Quantity change asked by the agent, waiting for answer") },
+    { value: "moq_request", label: props.kpis?.moq_requested ? ctrans("MOQ change proposed by the supplier, waiting for answer (:count)", { count: props.kpis.moq_requested }) : ctrans("MOQ change proposed by the supplier, waiting for answer") },
 ])
 
 const filterState = reactive({ ...props.filters })
@@ -637,6 +644,10 @@ function priceRequestLabel(count: number): string {
     return count === 1 ? ctrans("1 agent price request") : ctrans(":count agent price requests", { count })
 }
 
+function quantityRequestLabel(count: number): string {
+    return count === 1 ? ctrans("1 agent quantity request") : ctrans(":count agent quantity requests", { count })
+}
+
 function supplierPriceChangeLabel(count: number): string {
     return count === 1 ? ctrans("1 supplier price change") : ctrans(":count supplier price changes", { count })
 }
@@ -1012,6 +1023,14 @@ function supplierPriceChangeLabel(count: number): string {
                         <FontAwesomeIcon :icon="['fal', 'industry']" fixed-width aria-hidden="true" />
                         {{ supplierPriceChangeLabel(row.supplier_price_changes) }}
                     </button>
+                    <span
+                        v-if="row.quantity_requests > 0"
+                        v-tooltip="ctrans('The agent asks to change the ordered quantity. Answer it on the purchase order')"
+                        class="flex items-center gap-1 whitespace-nowrap rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-amber-700"
+                    >
+                        <FontAwesomeIcon :icon="['fal', 'boxes']" fixed-width aria-hidden="true" />
+                        {{ quantityRequestLabel(row.quantity_requests) }}
+                    </span>
                     <button
                         v-if="!row.price_requests && !row.supplier_price_changes"
                         v-tooltip="ctrans('Change the selling price and RRP')"
@@ -1173,6 +1192,9 @@ function supplierPriceChangeLabel(count: number): string {
                 </span>
                 <span v-if="drawerRow.supplier_price_changes > 0" class="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-amber-700">
                     {{ supplierPriceChangeLabel(drawerRow.supplier_price_changes) }}
+                </span>
+                <span v-if="drawerRow.quantity_requests > 0" class="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-amber-700">
+                    {{ quantityRequestLabel(drawerRow.quantity_requests) }}
                 </span>
                 <Button type="tertiary" size="xs" class="ml-auto" :label="drawerRow.price_requests > 0 || drawerRow.supplier_price_changes > 0 ? ctrans('Answer and change prices') : ctrans('Change prices')" @click="openPriceRequestsFromDrawer(drawerRow)">
                     <template #icon>
