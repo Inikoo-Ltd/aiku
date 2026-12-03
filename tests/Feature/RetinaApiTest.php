@@ -842,6 +842,7 @@ test('retina api fulfilment order line is capped by the free stock of the sko ac
             $fulfilmentCustomer,
             array_merge(['warehouse_id' => $this->warehouse->id], \App\Models\Fulfilment\Pallet::factory()->definition())
         );
+        $pallet->update(['state' => \App\Enums\Fulfilment\Pallet\PalletStateEnum::STORING, 'status' => \App\Enums\Fulfilment\Pallet\PalletStatusEnum::STORING]);
         \App\Actions\Fulfilment\StoredItem\SyncStoredItemToPallet::make()->action($pallet, ['stored_item_ids' => [$storedItem->id => ['quantity' => $quantity]]]);
 
         return \App\Models\Fulfilment\PalletStoredItem::where('pallet_id', $pallet->id)->where('stored_item_id', $storedItem->id)->firstOrFail();

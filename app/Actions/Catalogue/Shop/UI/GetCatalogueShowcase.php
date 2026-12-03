@@ -2,6 +2,7 @@
 
 namespace App\Actions\Catalogue\Shop\UI;
 
+use App\Actions\Catalogue\Product\UI\IndexProductsWithUnitsNotMatchingTradeUnit;
 use Illuminate\Support\Facades\DB;
 use App\Enums\Catalogue\Product\ProductStateEnum;
 use App\Enums\Catalogue\Shop\ShopEngineEnum;
@@ -50,6 +51,20 @@ class GetCatalogueShowcase
                 $this->buildMissingDescriptionProductsStat($shop, $orgSlug, $shopSlug),
                 $this->buildProductsNotOnlineStat($shop, $orgSlug, $shopSlug),
                 $this->buildDuplicatedBarcodeStat($shop, $orgSlug, $shopSlug),
+            ];
+        }
+
+        if ($shop->type != ShopTypeEnum::DROPSHIPPING) {
+            $stats['additionalStatBox'][] = [
+                'label'           => __('Products with Units not matching Trade Unit'),
+                'is_negative'     => true,
+                'route'           => [
+                    'name'       => 'grp.org.shops.show.catalogue.products.units_not_matching_trade_unit.index',
+                    'parameters' => ['organisation' => $orgSlug, 'shop' => $shopSlug],
+                ],
+                'icon'            => 'fal fa-cube',
+                'backgroundColor' => '#ff000011',
+                'value'           => IndexProductsWithUnitsNotMatchingTradeUnit::make()->count($shop),
             ];
         }
 

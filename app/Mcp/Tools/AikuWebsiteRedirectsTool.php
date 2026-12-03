@@ -187,7 +187,7 @@ abstract class AikuWebsiteRedirectsTool extends Tool
      *
      * @return array<int, string>
      */
-    private function pathCandidates(Website $website, string $value): array
+    protected function pathCandidates(Website $website, string $value): array
     {
         $value  = strtolower(Str::of(trim($value))->before('?')->before('#')->toString());
         $domain = strtolower($website->domain);

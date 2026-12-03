@@ -390,7 +390,7 @@ class AskShoppingAssistant
             }
         }
 
-        if ($offerReason === ShoppingAssistantHandOverReasonEnum::NOT_SURE && $customer && !$unsure && $premium && $model !== $premium && !$this->hasActed($turn)) {
+        if ($offerReason === ShoppingAssistantHandOverReasonEnum::NOT_SURE && $customer && !$unsure && $premium && $model !== $premium && !$this->hasActed($turn) && !$this->lastOfferWasNotSure($conversation, $customerMessage)) {
             return $this->answer($conversation, $customerMessage, ['turn' => $turn, 'model' => $model, 'started_at' => $startedAt]);
         }
 
@@ -425,7 +425,7 @@ class AskShoppingAssistant
             $flags[]     = 'added_to_hand_over';
             $groups      = ['must_haves' => collect(), 'add_ons' => collect()];
         } elseif ($offerReason) {
-            $reply   = $repeated && $known ? $known : $withKnown($this->offerSentence($conversation, $customer, $offerReason));
+            $reply   = $repeated && $known ? $known : $withKnown($this->offerSentence($conversation, $customer, $offerReason, $repeated));
             $isFixed = true;
             $groups  = ['must_haves' => collect(), 'add_ons' => collect()];
         } elseif ($reply === '' && $turn['basket']) {
@@ -1401,12 +1401,27 @@ class AskShoppingAssistant
             ->implode(' '));
     }
 
-    private function offerSentence(ShoppingAssistantConversation $conversation, Customer $customer, ShoppingAssistantHandOverReasonEnum $reason): string
+    /**
+     * INI-640: a customer who rewords a question Merlin was not sure about gets no premium retry
+     * (all 10 such retries from 27 Nov to 3 Dec failed again) and no word-for-word repeat of the offer.
+     */
+    private function lastOfferWasNotSure(ShoppingAssistantConversation $conversation, ShoppingAssistantMessage $customerMessage): bool
+    {
+        return $conversation->messages()
+            ->where('id', '<', $customerMessage->id)
+            ->where('role', ShoppingAssistantMessageRoleEnum::ASSISTANT)
+            ->whereNotNull('answer_kind')
+            ->orderByDesc('id')
+            ->value('hand_over_offer') === ShoppingAssistantHandOverReasonEnum::NOT_SURE;
+    }
+
+    private function offerSentence(ShoppingAssistantConversation $conversation, Customer $customer, ShoppingAssistantHandOverReasonEnum $reason, bool $repeated = false): string
     {
         $locale  = $conversation->language_code;
         $offered = $conversation->website && GetShoppingAssistantHandOverRoute::isOffered($conversation->website, $customer);
 
         return match (true) {
+            $offered && $repeated && $reason === ShoppingAssistantHandOverReasonEnum::NOT_SURE => __('I still cannot answer that for sure, but our team can. Would you like to ask them?', [], $locale),
             $offered && $reason === ShoppingAssistantHandOverReasonEnum::ORDER_QUESTION => __('Our team will need to help you with that. Would you like to ask them?', [], $locale),
             $offered && $reason === ShoppingAssistantHandOverReasonEnum::NOT_SURE       => __('I am not sure about that, and I would rather not guess. Would you like to ask our team?', [], $locale),
             $offered                                                                    => __('Of course. Our team can help you with that.', [], $locale),

@@ -3,6 +3,7 @@
 namespace App\Actions\GoodsIn\StockDelivery;
 
 use App\Actions\Traits\Authorisations\WithProcurementEditAuthorisation;
+use App\Actions\Inventory\PalletMovement\ReversePalletMovements;
 use App\Actions\GoodsIn\StockDelivery\Hydrators\StockDeliveriesHydrateItems;
 use App\Actions\GoodsIn\StockDelivery\Traits\HasStockDeliveryHydrators;
 use App\Actions\GoodsIn\StockDeliveryItem\Traits\WithStockDeliveryItemStatePropagation;
@@ -77,6 +78,7 @@ class CancelStockDelivery extends OrgAction
 
     private function cancel(StockDelivery $stockDelivery): StockDelivery
     {
+        ReversePalletMovements::run($stockDelivery, $this->cancelledBy?->id);
         $stockDelivery->items()
             ->where('state', '!=', StockDeliveryItemStateEnum::CANCELLED)
             ->get()

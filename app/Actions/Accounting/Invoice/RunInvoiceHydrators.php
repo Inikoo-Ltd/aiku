@@ -14,7 +14,6 @@ use App\Actions\Billables\ShippingZone\Hydrators\ShippingZoneHydrateUsageInInvoi
 use App\Actions\Billables\ShippingZoneSchema\Hydrators\ShippingZoneSchemaHydrateUsageInInvoices;
 use App\Actions\Catalogue\Shop\Hydrators\ShopHydrateInvoices;
 use App\Actions\Catalogue\Shop\ProcessShopTimeSeriesRecords;
-use App\Actions\Comms\Email\SendInvoiceToFulfilmentCustomerEmail;
 use App\Actions\CRM\Customer\Hydrators\CustomerHydrateClv;
 use App\Actions\CRM\Customer\Hydrators\CustomerHydrateInvoices;
 use App\Actions\CRM\Customer\Hydrators\CustomerHydrateRevenue;
@@ -26,7 +25,6 @@ use App\Actions\SysAdmin\Group\Hydrators\GroupHydrateInvoices;
 use App\Actions\SysAdmin\Organisation\Hydrators\OrganisationHydrateInvoices;
 use App\Actions\Helpers\Dashboard\InvalidateDashboardCaches;
 use App\Actions\SysAdmin\Organisation\ProcessOrganisationTimeSeriesRecords;
-use App\Enums\Catalogue\Shop\ShopTypeEnum;
 use App\Enums\Helpers\TimeSeries\TimeSeriesFrequencyEnum;
 use App\Models\Accounting\Invoice;
 use Illuminate\Console\Command;
@@ -70,10 +68,6 @@ class RunInvoiceHydrators
         }
 
         $this->redoTimeSeries($invoice, $hydratorsDelay);
-
-        if ($invoice->shop->type == ShopTypeEnum::FULFILMENT) {
-            $queueOrRun(SendInvoiceToFulfilmentCustomerEmail::class, [$invoice]);
-        }
     }
 
     public function redoTimeSeries(Invoice $invoice, int $hydratorsDelay = 0): void

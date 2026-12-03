@@ -108,6 +108,19 @@ final readonly class SlackWorkspace
             && collect($others)->every(fn (\App\Models\SysAdmin\User $other) => $workspace->personOf($other) !== null));
     }
 
+    /**
+     * The Slack user id of this workspace's own bot, from Slack itself (auth.test), so it is always the account the bot token posts as.
+     */
+    public function botSlackId(): ?string
+    {
+        $client = $this->client();
+        if (!$client) {
+            return null;
+        }
+
+        return Cache::remember('slack-bot-user-id:'.($this->teamId ?? 'main'), now()->addDay(), fn () => rescue(fn () => $client->post('auth.test')->json('user_id'), null, false)) ?: null;
+    }
+
     public function client(): ?PendingRequest
     {
         return $this->botToken !== '' ? Http::withToken($this->botToken)->baseUrl('https://slack.com/api') : null;

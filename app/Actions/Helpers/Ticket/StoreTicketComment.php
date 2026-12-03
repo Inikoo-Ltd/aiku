@@ -26,9 +26,14 @@ class StoreTicketComment extends OrgAction
 {
     /**
      * @param bool $isStatusNote the comment was written with a status change, which already notifies the reporter, so it only notifies the people it @mentions
+     * @param bool $withStatusChange the comment is the reason for a status change that follows it, such as the reporter reopening a done ticket
      */
-    public function handle(Ticket $ticket, User|WebUser $author, array $modelData, bool $mirrorToSlack = true, bool $notifyUsers = true, bool $isStatusNote = false): TicketComment
+    public function handle(Ticket $ticket, User|WebUser $author, array $modelData, bool $mirrorToSlack = true, bool $notifyUsers = true, bool $isStatusNote = false, bool $withStatusChange = false): TicketComment
     {
+        if (!$withStatusChange && $ticket->isClosedToRepliesFrom($author)) {
+            throw ValidationException::withMessages(['body' => $ticket->closedToRepliesMessage($author)]);
+        }
+
         if (Arr::get($modelData, 'is_internal') && !($author instanceof User && $ticket->canWriteEngineeringNotesBy($author))) {
             throw ValidationException::withMessages(['is_internal' => __('Only engineers and collaborators can write engineering notes.')]);
         }
@@ -133,12 +138,12 @@ class StoreTicketComment extends OrgAction
         return $user instanceof User && $request->route('ticket')->isVisibleTo($user);
     }
 
-    public function action(Ticket $ticket, User|WebUser $author, array $modelData, bool $mirrorToSlack = true, bool $notifyUsers = true, bool $isStatusNote = false): TicketComment
+    public function action(Ticket $ticket, User|WebUser $author, array $modelData, bool $mirrorToSlack = true, bool $notifyUsers = true, bool $isStatusNote = false, bool $withStatusChange = false): TicketComment
     {
         $this->asAction = true;
         $this->initialisationFromGroup($ticket->group, $modelData);
 
-        return $this->handle($ticket, $author, $this->validatedData, $mirrorToSlack, $notifyUsers, $isStatusNote);
+        return $this->handle($ticket, $author, $this->validatedData, $mirrorToSlack, $notifyUsers, $isStatusNote, $withStatusChange);
     }
 
     public function asController(Ticket $ticket, ActionRequest $request): TicketComment

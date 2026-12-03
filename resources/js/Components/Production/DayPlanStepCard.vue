@@ -32,6 +32,7 @@ const props = defineProps<{
 const emit = defineEmits<{
     change: [modelData: { employee_id?: number | null, is_locked?: boolean, minutes?: number | null }]
     exclude: []
+    share: [employeeId: number]
 }>()
 
 const locale = useLocaleStore()
@@ -151,6 +152,13 @@ function saveHours() {
             <FontAwesomeIcon icon="fal fa-exclamation-triangle" fixed-width aria-hidden="true" /> {{ warning }}
         </div>
         <div v-for="note in notes" :key="note" class="mt-1 text-gray-500">{{ note }}</div>
+        <div v-if="step.share_with?.length" class="mt-1 text-gray-500">
+            <div>{{ ctrans("Too long for one day, it could be shared:") }}</div>
+            <div v-for="share in step.share_with" :key="share.employee_id" class="flex items-center justify-between gap-2">
+                <span class="tabular-nums">{{ ctrans(":name takes :quantity :unit (:hours)", { name: share.name, quantity: packCount(share.quantity, step.unit ? null : step.pack_size), unit: unitWord(step), hours: hoursLabel(share.minutes) }) }}</span>
+                <Button v-if="canChange" type="tertiary" size="xxs" :label="ctrans('Share')" :disabled="processing" :tooltip="ctrans('Splits the job now: they make their part through every step left, it reaches the tablets at once, then the plan is proposed again')" @click="$emit('share', share.employee_id)" />
+            </div>
+        </div>
 
         <Select
             v-if="canChange && !step.employee_id"

@@ -159,13 +159,15 @@ class ShowPartnerBrowse extends OrgAction
     /**
      * What this partner may see of the seller's catalogue: never another customer's private label.
      * Not for sale only keeps a product off the website; the partner still buys it (HELP-4502).
+     * The stock check's `offset 0` keeps Postgres from turning it into a join of every product's stock
+     * per category or collection (HELP-5085: 22 s for the collections on the Browse landing page).
      */
     private function ourProductsQuery()
     {
         return Product::query()
             ->whereIn('products.state', [ProductStateEnum::ACTIVE->value, ProductStateEnum::DISCONTINUING->value])
             ->whereRaw(PartnerSkoPrice::notOtherCustomersExclusiveSql('products', (int) $this->orgPartner->id))
-            ->whereHas('orgStocks');
+            ->whereRaw('exists (select 1 from product_has_org_stocks phos join org_stocks os on os.id = phos.org_stock_id and os.deleted_at is null where phos.product_id = products.id offset 0)');
     }
 
     private function productsQuery(int $shopId, ?string $family, ?string $collection)

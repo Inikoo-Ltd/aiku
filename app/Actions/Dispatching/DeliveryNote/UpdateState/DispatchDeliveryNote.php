@@ -9,6 +9,8 @@
 namespace App\Actions\Dispatching\DeliveryNote\UpdateState;
 
 use App\Actions\Dispatching\CrossDispatch\StoreCrossDispatchCharge;
+use App\Enums\Inventory\PalletMovement\PalletMovementTypeEnum;
+use App\Actions\Inventory\PalletMovement\StorePalletsDispatched;
 use App\Actions\Dispatching\DeliveryNote\WithDeliveryNoteShipmentAuthorisation;
 use App\Actions\Catalogue\Shop\Hydrators\HasDeliveryNoteHydrators;
 use App\Actions\Comms\Email\SendDispatchedReplacementOrderEmailToCustomer;
@@ -91,6 +93,8 @@ class DispatchDeliveryNote extends OrgAction
             }
 
             StoreCrossDispatchCharge::run($deliveryNote, $repair);
+
+            StorePalletsDispatched::run($deliveryNote, PalletMovementTypeEnum::DISPATCHED, request()->user()?->id);
 
             return $deliveryNote;
         });

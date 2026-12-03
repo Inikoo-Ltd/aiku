@@ -656,7 +656,7 @@ const openCall = async (row: CallRow) => {
     chatOpenedFromCalls.value = ulid
 }
 const { slackJoin, mustJoin } = useVerbaJoin()
-const CHATS_OPEN_WITHOUT_JOINING = ["DeliveryNote", "Order", "PickingSession"]
+const CHATS_OPEN_WITHOUT_JOINING = ["DeliveryNote", "Order", "PickingSession", "StaffTask", "Ticket"]
 const isOpenWithoutJoining = computed(() => !isFeed.value && CHATS_OPEN_WITHOUT_JOINING.includes(selectedConversation.value?.context_type ?? ""))
 const isChatListChecked = ref(false)
 const isSelectedChatLoading = computed(() => !isFeed.value && !!selectedUlid.value && !selectedConversation.value && !isChatListChecked.value)

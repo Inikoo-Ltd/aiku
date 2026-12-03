@@ -31,7 +31,7 @@ trait WithInitShopifyClient
 
             return $graphQl ? $api->getGraphClient() : $api->getRestClient();
         } catch (\Exception $e) {
-            if (Cache::add('shopify-client-failure:'.$this->id, true, now()->addDay())) {
+            if ($e->getMessage() !== 'invalid_grant' && Cache::add('shopify-client-failure:'.$this->id, true, now()->addDay())) {
                 Sentry::withScope(function (Scope $scope) use ($e) {
                     $scope->setTag('shopify_shop', (string) $this->name);
                     Sentry::captureMessage($e->getMessage());

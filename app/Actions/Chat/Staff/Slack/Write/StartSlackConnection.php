@@ -9,6 +9,7 @@
 namespace App\Actions\Chat\Staff\Slack\Write;
 
 use App\Actions\Chat\Staff\Slack\SlackWorkspace;
+use App\Models\Chat\StaffConversation;
 use App\Models\SysAdmin\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Str;
@@ -71,6 +72,25 @@ class StartSlackConnection
         return null;
     }
 
+    public static function readableChatUlid(User $user, mixed $ulid): ?string
+    {
+        if (!is_string($ulid) || $ulid === '') {
+            return null;
+        }
+
+        return StaffConversation::where('ulid', $ulid)->first()?->canBeAccessedBy($user) ? $ulid : null;
+    }
+
+    public static function chatRoute(User $user, mixed $ulid): ?string
+    {
+        $conversation = is_string($ulid) ? StaffConversation::where('ulid', $ulid)->first() : null;
+        if (!$conversation?->canBeAccessedBy($user)) {
+            return null;
+        }
+
+        return route(in_array($conversation->context_type, StaffConversation::OPS_CONTEXTS, true) ? 'grp.chat.staff.ops.show' : 'grp.chat.staff.show', $conversation->ulid);
+    }
+
     public static function backToSettings(string $key, string $message): RedirectResponse
     {
         session()->put($key, $message);
@@ -85,7 +105,7 @@ class StartSlackConnection
      * @param  list<string>  $scopes
      * @param  array{consent_version: string, terms_version: string}|null  $private
      */
-    public static function authorizeUrl(User $user, array $scopes, ?array $private = null, ?string $notice = null, ?SlackWorkspace $workspace = null, bool $backToVerba = false): string
+    public static function authorizeUrl(User $user, array $scopes, ?array $private = null, ?string $notice = null, ?SlackWorkspace $workspace = null, bool $backToVerba = false, ?string $chat = null): string
     {
         $workspace ??= SlackWorkspace::main();
         $state = Str::random(48);
@@ -97,6 +117,7 @@ class StartSlackConnection
             'notice'     => $notice,
             'team_id'    => $workspace->teamId,
             'back_to_verba' => $backToVerba,
+            'chat'       => $chat,
         ]);
 
         return 'https://slack.com/oauth/v2/authorize?'.http_build_query([
@@ -124,6 +145,6 @@ class StartSlackConnection
             RecordVerbaJoinEvent::run($request->user()->id, 'agreed');
         }
 
-        return redirect()->away(self::authorizeUrl($request->user(), SlackWriteAccess::USER_SCOPES, workspace: $workspace, backToVerba: $backToVerba));
+        return redirect()->away(self::authorizeUrl($request->user(), SlackWriteAccess::USER_SCOPES, workspace: $workspace, backToVerba: $backToVerba, chat: self::readableChatUlid($request->user(), $request->query('chat'))));
     }
 }

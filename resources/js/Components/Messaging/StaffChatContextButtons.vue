@@ -8,12 +8,15 @@
 import { computed, ref } from "vue"
 import { usePage } from "@inertiajs/vue3"
 import Menu from "primevue/menu"
+import Dialog from "primevue/dialog"
+import VerbaJoinCard from "@/Components/Messaging/VerbaJoinCard.vue"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import LoadingIcon from "@/Components/Utils/LoadingIcon.vue"
 import ChangeBubble from "@/Components/Utils/ChangeBubble.vue"
 import DeskIcon from "@/Components/Messaging/DeskIcon.vue"
 import { ctrans } from "@/Composables/useTrans"
+import { opsNotNow, useVerbaOpsJoin } from "@/Composables/useVerbaJoin"
 import { useStaffMessaging } from "@/Stores/staff-messaging"
 
 const props = defineProps<{
@@ -51,13 +54,34 @@ const onVops = (event: MouseEvent) => {
 
 const loadingKey = ref<string | null>(null)
 
-const open = async (audience: string) => {
+const { opsJoin, opsClosed, opsAskToday } = useVerbaOpsJoin()
+const isJoinOpen = ref(false)
+const pendingAudience = ref<string | null>(null)
+
+const notNow = () => {
+    opsNotNow()
+    isJoinOpen.value = false
+    const audience = pendingAudience.value
+    pendingAudience.value = null
+    if (audience) open(audience, true)
+}
+
+const open = async (audience: string, joinChecked = false) => {
+    const isNew = !chats.value.some((chat) => chat.audience === audience)
+    if (isNew && !joinChecked && opsJoin.value && (opsClosed.value || opsAskToday.value)) {
+        pendingAudience.value = opsAskToday.value ? audience : null
+        isJoinOpen.value = true
+        return
+    }
     loadingKey.value = audience
     try {
         const conversation = await store.openContext(props.context.context_type, props.context.context_id, audience)
         if (conversation && !chats.value.some((chat) => chat.ulid === conversation.ulid)) {
             startedHere.value.push({ audience, ulid: conversation.ulid })
         }
+    } catch (error) {
+        if ((error as { response?: { status?: number } })?.response?.status === 403 && opsJoin.value) isJoinOpen.value = true
+        else throw error
     } finally {
         loadingKey.value = null
     }
@@ -65,6 +89,7 @@ const open = async (audience: string) => {
 </script>
 
 <template>
+  <div class="contents">
     <div v-if="vops" v-show="menuItems.length" class="inline-flex">
         <ChangeBubble name="task-and-vops-buttons" released="2026-12-02" align="right" below :text="ctrans('New: Task gives someone work to do. V·Ops asks customer services or the warehouse about this.')">
         <button
@@ -91,4 +116,11 @@ const open = async (audience: string) => {
             @click="open(audience.key)"
         />
     </div>
+    <Dialog v-model:visible="isJoinOpen" modal :header="ctrans('Join Verba')" :style="{ width: '32rem' }" :breakpoints="{ '640px': '95vw' }">
+        <VerbaJoinCard v-if="opsJoin" :join="opsJoin" no-later />
+        <div v-if="pendingAudience" class="flex justify-end px-4 pb-4">
+            <Button type="tertiary" :label="ctrans('Not now')" @click="notNow" />
+        </div>
+    </Dialog>
+  </div>
 </template>

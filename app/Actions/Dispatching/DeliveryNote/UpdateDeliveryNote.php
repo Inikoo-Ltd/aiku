@@ -9,6 +9,7 @@
 namespace App\Actions\Dispatching\DeliveryNote;
 
 use Closure;
+use App\Actions\Inventory\PalletMovement\StorePalletsDispatched;
 use App\Actions\Audits\DispatchedCustomAudit;
 use App\Actions\Catalogue\Shop\Hydrators\HasDeliveryNoteHydrators;
 use App\Actions\Catalogue\Shop\Hydrators\ShopHydrateDeliveryNotes;
@@ -171,6 +172,7 @@ class UpdateDeliveryNote extends OrgAction
                         }
                     }
                 },
+                StorePalletsDispatched::parcelRule($this->organisation),
             ],
             'customer_notes'          => ['sometimes', 'nullable', 'string', 'max:4000'],
             'public_notes'            => ['sometimes', 'nullable', 'string', 'max:4000'],

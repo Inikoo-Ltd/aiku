@@ -156,6 +156,20 @@ class UpdateOrganisation extends OrgAction
             data_set($modelData, 'settings.sales_leads.threshold_eur', is_numeric($threshold) && (float) $threshold > 0 ? (float) $threshold : null);
         }
 
+        if (Arr::has($modelData, 'pallet_ledger_org_stock_ids')) {
+            data_set($modelData, 'settings.pallet_ledger.org_stock_ids', array_values(array_unique(array_map('intval', Arr::pull($modelData, 'pallet_ledger_org_stock_ids') ?? []))));
+        }
+
+        if (Arr::has($modelData, 'pallet_ledger_recharge_asset_ids')) {
+            data_set($modelData, 'settings.pallet_ledger.recharge_asset_ids', array_values(array_unique(array_map('intval', Arr::pull($modelData, 'pallet_ledger_recharge_asset_ids') ?? []))));
+        }
+
+        foreach (['stock_deliveries', 'fulfilment_deliveries'] as $palletGoodsInKind) {
+            if (Arr::has($modelData, "pallet_ledger_goods_in_required_$palletGoodsInKind")) {
+                data_set($modelData, "settings.pallet_ledger.goods_in_required_$palletGoodsInKind", (bool) Arr::pull($modelData, "pallet_ledger_goods_in_required_$palletGoodsInKind"));
+            }
+        }
+
         if (Arr::has($modelData, 'restock_questions_enabled')) {
             data_set($modelData, 'settings.restock_questions.enabled', (bool) Arr::pull($modelData, 'restock_questions_enabled'));
         }
@@ -494,6 +508,12 @@ class UpdateOrganisation extends OrgAction
             'sales_leads_manager_user_ids.*'         => ['integer', Rule::exists('users', 'id')->where('group_id', $this->organisation->group_id)->where('status', true)],
             'sales_leads_threshold_eur'             => ['sometimes', 'nullable', 'numeric', 'min:0', 'max:1000000'],
             'restock_questions_enabled'             => ['sometimes', 'boolean'],
+            'pallet_ledger_org_stock_ids'           => ['sometimes', 'nullable', 'array', 'max:20'],
+            'pallet_ledger_org_stock_ids.*'         => ['integer', Rule::exists('org_stocks', 'id')->where('organisation_id', $this->organisation->id)],
+            'pallet_ledger_recharge_asset_ids'      => ['sometimes', 'nullable', 'array', 'max:20'],
+            'pallet_ledger_recharge_asset_ids.*'    => ['integer', Rule::exists('assets', 'id')->where('organisation_id', $this->organisation->id)],
+            'pallet_ledger_goods_in_required_stock_deliveries'      => ['sometimes', 'boolean'],
+            'pallet_ledger_goods_in_required_fulfilment_deliveries' => ['sometimes', 'boolean'],
             'restock_questions_user_ids'            => ['sometimes', 'nullable', 'array', 'max:10'],
             'restock_questions_user_ids.*'          => ['integer', Rule::exists('users', 'id')->where('group_id', $this->organisation->group_id)->where('status', true)],
             'staff_chat_warehouse_backup_user_ids'   => ['sometimes', 'array'],

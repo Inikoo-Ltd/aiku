@@ -44,7 +44,7 @@ export interface DayPlanStep extends Countable {
     unplaced_label: string | null
     minutes: number | null
     planned_minutes: number | null
-    source: "artisan" | "target" | "team" | "manual" | "untimed" | null
+    source: "artisan" | "target" | "team" | "so_far" | "manual" | "untimed" | null
     source_label: string | null
     step: string
     artefact_id: number | null
@@ -68,4 +68,5 @@ export interface DayPlanStep extends Countable {
     materials_unchecked: boolean
     waits_for: string[]
     not_applied: string | null
+    share_with: { employee_id: number, name: string, quantity: number, line_quantity: number, minutes: number }[]
 }

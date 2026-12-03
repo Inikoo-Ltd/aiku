@@ -71,9 +71,15 @@ trait WithSendBulkEmails
         $html = preg_replace_callback('/{{(.*?)}}/u', $callback, $html);
         $html = preg_replace_callback('/\[(.*?)]/u', $callback, $html);
 
-        // Restore MSO conditional comments
-        if ($msoComments) {
-            $html = str_replace(array_keys($msoComments), array_values($msoComments), $html);
+        // Restore MSO conditional comments, with the merge tags inside them replaced: Outlook desktop buttons link from there
+        $replaceKnownTagsOnly = fn (array $matches) => ($replaced = $callback($matches)) === $matches[1] ? $matches[0] : $replaced;
+        foreach ($msoComments as $placeholder => $msoComment) {
+            $msoComment = preg_replace_callback(
+                '/^(<!--\[if mso\]>)(.*)(<!\[endif\]-->)$/su',
+                fn (array $parts) => $parts[1].preg_replace_callback('/\[(.*?)]/u', $replaceKnownTagsOnly, preg_replace_callback('/{{(.*?)}}/u', $replaceKnownTagsOnly, $parts[2])).$parts[3],
+                $msoComment
+            );
+            $html = str_replace($placeholder, $msoComment, $html);
         }
 
         // 'u' flag ensures multibyte UTF-8 characters are not corrupted

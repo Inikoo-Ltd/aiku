@@ -116,7 +116,7 @@ class SendStaffMessage
     public function authorize(ActionRequest $request): bool
     {
         $conversation = $request->route('staffConversation');
-        if ($conversation->isDirectClosedTo($request->user())) {
+        if ($conversation->isWriteClosedTo($request->user())) {
             return false;
         }
 

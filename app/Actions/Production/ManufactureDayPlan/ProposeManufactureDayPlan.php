@@ -28,7 +28,9 @@ use Lorisleiva\Actions\ActionRequest;
  * Fills each artisan's day: what is being worked on stays with whoever works on it, then what the manager locked,
  * then the rest in GetDayPlanWork's order, each to the artisan with their own speed who would finish it first. A step
  * starts once the steps it waits for end, whoever does them, and takes its materials before later work does. With no
- * own speed it stays with its artisan, or goes to one of its department. Only writes the draft, never a job order.
+ * own speed it stays with its artisan, or goes to one of its department. Development work is only planned once
+ * started, with whoever has it, or worked it last when they are away, at the pace of its product step so far, before anything else is
+ * planned. Only writes the draft, never a job order.
  * ponytail: one greedy pass, never a swap of two artisans' work; an optimiser if managers keep moving the same steps.
  */
 class ProposeManufactureDayPlan extends OrgAction
@@ -140,6 +142,12 @@ class ProposeManufactureDayPlan extends OrgAction
 
         foreach ($work->filter(fn (array $unit) => $unit['is_being_worked']) as $unit) {
             $this->placeFixed($unit, $unit['working_employee_id'], $rows->get($unit['key']));
+        }
+
+        $startedDevelopment = $work->filter(fn (array $unit) => !isset($this->placed[$unit['key']]) && !$rows->get($unit['key'])?->is_locked && $unit['is_development'] && $unit['is_started'] && ($unit['assignee_id'] ?? $unit['last_worker_id']));
+        foreach ($startedDevelopment as $unit) {
+            $here = collect([$unit['assignee_id'], $unit['last_worker_id']])->filter()->first(fn (int $id) => ($this->artisans[$id]['capacity'] ?? 0) > 0);
+            $this->placeFixed($unit, $here ?? $unit['assignee_id'] ?? $unit['last_worker_id'], $rows->get($unit['key']));
         }
 
         $locked = $work

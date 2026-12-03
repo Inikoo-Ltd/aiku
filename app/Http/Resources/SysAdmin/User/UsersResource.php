@@ -33,6 +33,8 @@ use JsonSerializable;
  * @property bool $can_use_mcp_sql
  * @property bool $can_use_mcp_discontinue
  * @property bool $can_use_mcp_web
+ * @property bool $can_use_mcp_webpages
+ * @property bool $can_use_mcp_mailshots
  * @property bool $can_use_mcp_procurement
  * @property bool $can_use_mcp_production
  * @property bool $can_use_mcp_place_orders
@@ -81,6 +83,8 @@ class UsersResource extends JsonResource
             'can_use_mcp_sql'           => (bool) $this->can_use_mcp_sql,
             'can_use_mcp_discontinue'   => (bool) $this->can_use_mcp_discontinue,
             'can_use_mcp_web'           => (bool) $this->can_use_mcp_web,
+            'can_use_mcp_webpages'      => (bool) $this->can_use_mcp_webpages,
+            'can_use_mcp_mailshots'     => (bool) $this->can_use_mcp_mailshots,
             'can_use_mcp_procurement'   => (bool) $this->can_use_mcp_procurement,
             'can_use_mcp_production'    => (bool) $this->can_use_mcp_production,
             'can_use_mcp_place_orders'  => (bool) $this->can_use_mcp_place_orders,

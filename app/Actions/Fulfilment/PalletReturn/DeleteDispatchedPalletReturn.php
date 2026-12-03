@@ -10,6 +10,7 @@
 namespace App\Actions\Fulfilment\PalletReturn;
 
 use App\Actions\Comms\Email\SendPalletReturnDeletedNotification;
+use App\Actions\Inventory\PalletMovement\ReversePalletMovements;
 use App\Actions\Dropshipping\CustomerSalesChannel\Hydrators\CustomerSalesChannelsHydrateFulfilmentOrders;
 use App\Actions\Fulfilment\FulfilmentCustomer\Hydrators\FulfilmentCustomerHydratePalletReturns;
 use App\Actions\Fulfilment\FulfilmentCustomer\Hydrators\FulfilmentCustomerHydratePallets;
@@ -51,6 +52,7 @@ class DeleteDispatchedPalletReturn extends OrgAction
         $recurringBill = $palletReturn->recurringBill;
 
         DB::transaction(function () use ($palletReturn, $fulfilmentCustomer, $recurringBill, $modelData) {
+            ReversePalletMovements::run($palletReturn, request()->user()?->id);
             if ($palletReturn->type == PalletReturnTypeEnum::PALLET) {
                 $palletIds = $palletReturn->pallets->pluck('id')->toArray();
                 foreach ($palletReturn->pallets as $pallet) {

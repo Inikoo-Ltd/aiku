@@ -16,10 +16,26 @@ import VerbaArt from "@/Components/Messaging/VerbaArt.vue"
 import SlackConsentDetails from "@/Components/Forms/Fields/SlackConsentDetails.vue"
 import { ctrans } from "@/Composables/useTrans"
 import { joinLater, recordVerbaJoin, type VerbaSlackJoin } from "@/Composables/useVerbaJoin"
+import { useStaffMessaging } from "@/Stores/staff-messaging"
 
 const props = defineProps<{
     join: VerbaSlackJoin
+    returnChat?: string
+    noLater?: boolean
 }>()
+
+const store = useStaffMessaging()
+
+const keepDraft = () => {
+    if (!props.returnChat) return
+    const text = store.draftByUlid[props.returnChat]?.text
+    if (!text) return
+    try {
+        sessionStorage.setItem(`verba-draft:${props.returnChat}`, text)
+    } catch {
+        // ponytail: storage blocked, the draft is lost but nothing else is
+    }
+}
 
 const showDetails = ref(false)
 const isBusy = ref(false)
@@ -55,10 +71,12 @@ const agreeAndConnect = () => {
         error.value = "Preview only: Slack cannot connect from a local machine."
         return
     }
+    keepDraft()
     router.post(route(props.join.start_route.name), {
         ...props.join.start_route.parameters,
         understood: true,
         back_to_verba: true,
+        ...(props.returnChat ? { chat: props.returnChat } : {}),
         consent_version: props.join.consent_version,
         terms_version: props.join.terms_version,
     }, {
@@ -102,7 +120,7 @@ const startWithoutSlack = () => {
                 <p>{{ ctrans("All your channels, direct messages and group chats in one place. Only the people in each conversation can see them.") }}</p>
                 <p v-if="error" class="text-xs text-red-600" role="alert">{{ error }}</p>
                 <div class="flex gap-2">
-                    <Button type="tertiary" class="shrink-0" :label="ctrans('Not now')" @click="later" />
+                    <Button v-if="!noLater" type="tertiary" class="shrink-0" :label="ctrans('Not now')" @click="later" />
                     <Button type="primary" full :label="ctrans('Connect')" :loading="isBusy" :disabled="isBusy" @click="agreeAndConnect">
                         <template #icon>
                             <FontAwesomeIcon :icon="faCheck" fixed-width aria-hidden="true" />

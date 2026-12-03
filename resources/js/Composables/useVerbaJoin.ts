@@ -9,6 +9,7 @@ import axios from "axios"
 import { useLayoutStore } from "@/Stores/layout"
 
 const joinPreview = typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("join_preview") : null
+const opsPreview = typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("ops_preview") : null
 
 export const isJoinLaterToday = ref(false)
 
@@ -18,6 +19,17 @@ export const joinLater = () => {
         // ponytail: not saved means the page asks again on the next visit, nothing lost
     })
 }
+
+export const isOpsNotNowToday = ref(false)
+
+export const opsNotNow = () => {
+    isOpsNotNowToday.value = true
+    axios.patch(route("grp.models.profile.update"), { verba_ops_not_now: true }).catch(() => {
+        // ponytail: not saved means the window shows again on the next visit, nothing lost
+    })
+}
+
+export const OPS_CONTEXTS = ["StaffTask", "Order", "DeliveryNote", "PickingSession", "Ticket"]
 
 export type VerbaSlackJoin = {
     linked: boolean
@@ -38,6 +50,19 @@ export const useVerbaJoin = () => {
     const mustJoin = computed(() => (layout.currentRoute ?? "").startsWith("grp.chat.staff.") && !!slackJoin.value)
 
     return { slackJoin, mustJoin }
+}
+
+export type VerbaOpsJoin = VerbaSlackJoin & { closed: boolean, ask_today: boolean }
+
+export const useVerbaOpsJoin = () => {
+    const layout = useLayoutStore()
+    const preview = layout.app?.environment === "local" ? opsPreview : null
+    const opsJoin = computed<VerbaOpsJoin | null>(() => (layout.user as { verba_ops_join?: VerbaOpsJoin | null } | undefined)?.verba_ops_join
+        ?? (preview ? { linked: true, workspace: null, returning: true, company: "AW", consent_version: "preview", terms_version: "preview", start_route: { name: "grp.chat.staff.slack.connect.private.start" }, closed: preview === "closed", ask_today: preview !== "closed" } : null))
+    const opsClosed = computed(() => !!opsJoin.value?.closed)
+    const opsAskToday = computed(() => !!opsJoin.value && !opsJoin.value.closed && opsJoin.value.ask_today && !isOpsNotNowToday.value)
+
+    return { opsJoin, opsClosed, opsAskToday }
 }
 
 export const recordVerbaJoin = (event: string) => axios.post(route("grp.chat.staff.slack.connect.event"), { event }).catch(() => {

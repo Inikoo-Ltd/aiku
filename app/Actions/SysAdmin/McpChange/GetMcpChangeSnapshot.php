@@ -32,6 +32,10 @@ use App\Models\Procurement\PartnerShoppingListItem;
 use App\Actions\Web\StaticWebsite\GetStaticWebsiteContentState;
 use App\Models\Web\StaticWebsite;
 use Illuminate\Support\Arr;
+use App\Mcp\Tools\AikuMailshotContentTool;
+use App\Models\Comms\Mailshot;
+use App\Models\Dropshipping\ModelHasWebBlocks;
+use Illuminate\Support\Str;
 use Illuminate\Support\Facades\DB;
 use Lorisleiva\Actions\Concerns\AsObject;
 
@@ -97,6 +101,9 @@ class GetMcpChangeSnapshot
             McpChangeTypeEnum::ORG_STOCK_FLAGS => $this->orgStockFlags($target),
             McpChangeTypeEnum::PRODUCT_PACKAGING => $this->productPackaging($target),
             McpChangeTypeEnum::STAFF_CHAT_LISTS => $this->staffChatLists($target),
+            McpChangeTypeEnum::MAILSHOT_CONTENT => $this->mailshotContent($target),
+            McpChangeTypeEnum::WEBPAGE_CONTENT => ['layouts' => ModelHasWebBlocks::with('webBlock')->whereIn('id', $target['model_has_web_block_ids'])->orderBy('id')->get()
+                ->mapWithKeys(fn (ModelHasWebBlocks $block) => [$block->id => json_decode(json_encode($block->webBlock->layout), true)])->all()],
             McpChangeTypeEnum::CUSTOMS_INVOICE => ['shipments' => PartnerShipment::where('org_partner_id', $target['org_partner_id'])
                 ->with('customsInvoices')
                 ->orderBy('id')
@@ -109,6 +116,20 @@ class GetMcpChangeSnapshot
                 $target['components'] ?? []
             ),
         };
+    }
+
+    /**
+     * @return array{subject: ?string, preview_text: ?string, layout: array}
+     */
+    private function mailshotContent(array $target): array
+    {
+        $mailshot = Mailshot::findOrFail($target['mailshot_id']);
+
+        return [
+            'subject'      => $mailshot->subject,
+            'preview_text' => $mailshot->preview_text,
+            'layout'       => $mailshot->email?->unpublishedSnapshot?->layout ?? [],
+        ];
     }
 
     public function describe(McpChangeTypeEnum $type, array $target, array $snapshot): string
@@ -276,6 +297,17 @@ class GetMcpChangeSnapshot
 
         if ($type === McpChangeTypeEnum::CHAT_SPAM) {
             return ($snapshot['is_spam'] ? 'in spam' : 'in the inbox').($snapshot['sender_blocked'] ? ', sender blocked' : '');
+        }
+
+        if ($type === McpChangeTypeEnum::MAILSHOT_CONTENT) {
+            return Str::limit(trim('subject: '.$snapshot['subject'].' | preview: '.($snapshot['preview_text'] ?? '-').' | '.collect(AikuMailshotContentTool::moduleTexts($snapshot['layout']))
+                ->map(fn (array $text) => strip_tags($text['text']))->filter()->implode(' | ')), 2000);
+        }
+
+        if ($type === McpChangeTypeEnum::WEBPAGE_CONTENT) {
+            return collect($snapshot['layouts'])
+                ->map(fn ($layout, $blockId) => 'block '.$blockId.': '.Str::limit(trim(strip_tags(collect(Arr::dot(Arr::get($layout, 'data.fieldValue', [])))->filter(fn ($value, $path) => is_string($value) && !str_contains($path, 'container'))->implode(' '))), 300))
+                ->implode(' | ');
         }
 
         if ($type === McpChangeTypeEnum::TRADE_UNIT_PROPERTIES) {

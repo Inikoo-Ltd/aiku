@@ -194,7 +194,9 @@ export interface BoxStats {
     parcels: {
         weight: number
         dimensions: number[]
+        pallet_org_stock_id?: number | null
     }[]
+    pallet_types?: { id: number; code: string; name: string }[]
     customer_shipping?: CustomerShipping
     leaflets?: PalletReturnLeaflets | null
     print_all_route?: routeType | null

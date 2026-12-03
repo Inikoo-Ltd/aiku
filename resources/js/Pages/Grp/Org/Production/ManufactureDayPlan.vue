@@ -194,6 +194,10 @@ function setOff(artisan: DayPlanArtisan, isOff: boolean) {
     router.patch(route("grp.models.manufacture_day_plan.update", { manufactureDayPlan: props.plan.id }), { off_employee_ids: isOff ? [...ids, artisan.id] : ids }, visitOptions())
 }
 
+function shareStep(step: DayPlanStep, employeeId: number) {
+    router.post(route("grp.models.manufacture_day_plan_step.share", { manufactureDayPlanStep: step.id }), { employee_id: employeeId }, visitOptions((message) => stepErrors.value = { [step.id]: message }))
+}
+
 function changeStep(step: DayPlanStep, modelData: StepChange) {
     router.patch(route("grp.models.manufacture_day_plan_step.update", { manufactureDayPlanStep: step.id }), modelData, visitOptions((message) => stepErrors.value = { [step.id]: message }))
 }
@@ -340,7 +344,7 @@ function saveSettings(modelData: { releases_by_day_plan?: boolean, productive_mi
                             @change="(event: object) => onLaneChange(artisan, event)">
                             <template #item="{ element }">
                                 <div>
-                                    <DayPlanStepCard :step="element" :artisans="board.artisans" :canManage="canMove" :processing="processing" :error="stepErrors[element.id]" @change="(modelData) => changeStep(element, modelData)" @exclude="startExcluding(element, artisan)" />
+                                    <DayPlanStepCard :step="element" :artisans="board.artisans" :canManage="canMove" :processing="processing" :error="stepErrors[element.id]" @change="(modelData) => changeStep(element, modelData)" @exclude="startExcluding(element, artisan)" @share="(employeeId) => shareStep(element, employeeId)" />
                                 </div>
                             </template>
                         </draggable>

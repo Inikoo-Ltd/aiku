@@ -35,7 +35,7 @@ class DeleteShopifyUser extends OrgAction
 
         if (Arr::get($shopifyUser->data, 'delivery_profile.id')) {
             [$status, $error] = SyncShopifyDeliveryProfile::make()->removeProfile($shopifyUser);
-            if (!$status) {
+            if (!$status && !$this->tokenIsGone($error)) {
                 \Sentry::captureMessage("Could not remove delivery profile for shopify_user $shopifyUser->id on close: ".json_encode($error));
             }
         }
@@ -50,7 +50,7 @@ class DeleteShopifyUser extends OrgAction
              * one-off sweep to remove with a valid token; this just makes that leftover visible now
              * instead of a customer finding it as a lost order later.
              */
-            if (!$status) {
+            if (!$status && !$this->tokenIsGone($error)) {
                 \Sentry::captureMessage("Could not delete fulfilment service $shopifyUser->shopify_fulfilment_service_id for shopify_user $shopifyUser->id on uninstall: ".json_encode($error));
             }
         }
@@ -86,6 +86,11 @@ class DeleteShopifyUser extends OrgAction
         $shopifyUser->delete();
     }
 
+
+    private function tokenIsGone(mixed $error): bool
+    {
+        return Str::contains(json_encode($error) ?: '', ['HTTP 401', 'Invalid API key', 'Failed to initialize Shopify client']);
+    }
 
     public function asController(ActionRequest $request): void
     {

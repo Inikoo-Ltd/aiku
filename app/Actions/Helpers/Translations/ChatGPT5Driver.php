@@ -79,13 +79,17 @@ class ChatGPT5Driver implements TranslationDriver
      *
      * @return array<string, string>
      */
-    private function translateChunk(array $chunk, string $sourceLang, string $targetLang): array
+    private function translateChunk(array $chunk, string $sourceLang, string $targetLang, bool $retried = false): array
     {
         try {
             return $this->sendTranslationRequest($chunk, $sourceLang, $targetLang);
         } catch (AICreditException $e) {
             throw $e;
         } catch (Throwable $e) {
+            if (count($chunk) <= self::MIN_CHUNK && !$retried) {
+                return $this->translateChunk($chunk, $sourceLang, $targetLang, true);
+            }
+
             if (count($chunk) <= self::MIN_CHUNK) {
                 Sentry::captureMessage('Translation chunk skipped: '.$e->getMessage());
 
@@ -97,7 +101,7 @@ class ChatGPT5Driver implements TranslationDriver
         $translations = [];
 
         foreach ($halves as $half) {
-            $translations += $this->translateChunk($half, $sourceLang, $targetLang);
+            $translations += $this->translateChunk($half, $sourceLang, $targetLang, $retried);
         }
 
         return $translations;
@@ -223,6 +227,8 @@ EOL
         $json = $response->json();
         $this->lastUsage = is_array($json) ? Arr::get($json, 'usage') : null;
         $content = is_array($json) ? Arr::get($json, 'choices.0.message.content', '') : '';
+        $content = is_string($content) ? $content : '';
+        $finishReason = is_array($json) ? Arr::get($json, 'choices.0.finish_reason') : null;
 
         // Multi-line source strings come back with the newline written raw inside the JSON
         // string rather than escaped, which is a parse error. They are never meaningful
@@ -238,7 +244,7 @@ EOL
         }
 
         if (! json_validate($content)) {
-            throw new Exception('Invalid JSON returned by ChatGPT: '.json_last_error_msg());
+            throw new Exception('Invalid JSON returned by ChatGPT: '.json_last_error_msg().' (finish_reason '.($finishReason ?? 'none').', '.strlen($content).' bytes)');
         }
 
         $decoded = json_decode($content, true);

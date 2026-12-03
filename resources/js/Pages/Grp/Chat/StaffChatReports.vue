@@ -70,7 +70,7 @@ const props = defineProps<{
 		to: string
 		current: Totals
 		previous: Totals
-		series: Record<"messages" | "people" | "task_messages" | "task_people" | "record_messages" | "record_people" | "slack_messages" | "slack_people" | "calls" | "answered" | "missed" | "talk_minutes", number[]> & { buckets: string[] }
+		series: Record<"messages" | "people" | "task_messages" | "task_people" | "record_messages" | "record_people" | "slack_messages" | "slack_people" | "calls" | "answered" | "missed" | "talk_minutes" | "slack_dm_verba" | "slack_dm_slack" | "slack_desk_verba" | "slack_desk_slack", number[]> & { buckets: string[] }
 		organisation_calls: { organisations: string[] | null; calls: number; minutes: number }[]
 	}
 	people: object
@@ -276,6 +276,21 @@ const peopleChart = computed(() => ({
 	labels: labels.value,
 	datasets: [line(ctrans("Verba"), props.report.series.people, VERBA), line(ctrans("Task chats"), props.report.series.task_people, TASKS), line(ctrans("V·Ops"), props.report.series.record_people, ASK), line(ctrans("Slack"), props.report.series.slack_people, SLACK)],
 }))
+const sum = (values: number[] | undefined) => (values ?? []).reduce((total, value) => total + value, 0)
+const typedInVerbaShare = computed(() => {
+	const verba = sum(props.report.series.slack_dm_verba) + sum(props.report.series.slack_desk_verba)
+	const all = verba + sum(props.report.series.slack_dm_slack) + sum(props.report.series.slack_desk_slack)
+	return all ? Math.round((verba / all) * 1000) / 10 : null
+})
+const typedWhereChart = computed(() => ({
+	labels: labels.value,
+	datasets: [
+		line(ctrans("DMs typed in Verba"), props.report.series.slack_dm_verba ?? [], VERBA),
+		line(ctrans("DMs typed in Slack"), props.report.series.slack_dm_slack ?? [], SLACK),
+		line(ctrans("V·Desks typed in Verba"), props.report.series.slack_desk_verba ?? [], "#b9a8ff"),
+		line(ctrans("V·Desks typed in Slack"), props.report.series.slack_desk_slack ?? [], "#f3cd8f"),
+	],
+}))
 const callsChart = computed(() => ({
 	labels: labels.value,
 	datasets: [line(ctrans("Answered"), props.report.series.answered, ANSWERED), line(ctrans("Missed or declined"), props.report.series.missed, MISSED), line(ctrans("Minutes talking"), props.report.series.talk_minutes, VERBA)],
@@ -366,6 +381,16 @@ const chatFacts = computed(() => [
 					<div class="mt-3 h-64">
 						<Chart type="line" :data="peopleChart" :options="chartOptions" class="h-full" />
 					</div>
+				</div>
+			</div>
+
+			<div class="rounded-lg border border-gray-200 bg-white p-4">
+				<div class="flex items-baseline justify-between gap-x-3">
+					<h3 class="text-sm font-semibold text-gray-800">{{ ctrans("Slack conversations: typed in Verba or in Slack") }}</h3>
+					<span class="text-sm tabular-nums text-gray-600">{{ typedInVerbaShare === null ? "—" : ctrans(":share% typed in Verba", { share: locale.number(typedInVerbaShare) }) }}</span>
+				</div>
+				<div class="mt-3 h-64">
+					<Chart type="line" :data="typedWhereChart" :options="chartOptions" class="h-full" />
 				</div>
 			</div>
 

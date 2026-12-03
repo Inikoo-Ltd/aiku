@@ -34,6 +34,8 @@ class GetAiAssistantAccess
             'can_use_mcp_goods'            => $user->can_use_mcp && $user->can_use_mcp_goods,
             'can_use_mcp_prices'           => $user->can_use_mcp && $user->can_use_mcp_prices,
             'can_use_mcp_web'              => $user->can_use_mcp && $user->can_use_mcp_web,
+            'can_use_mcp_webpages'         => $user->can_use_mcp && $user->can_use_mcp_webpages,
+            'can_use_mcp_mailshots'        => $user->can_use_mcp && $user->can_use_mcp_mailshots,
             'can_use_mcp_info_websites'    => $user->can_use_mcp && $user->can_use_mcp_info_websites,
             'can_use_mcp_procurement'      => $user->can_use_mcp && $user->can_use_mcp_procurement,
             'can_use_mcp_place_orders'     => $user->can_use_mcp && $user->can_use_mcp_place_orders,
@@ -99,6 +101,14 @@ class GetAiAssistantAccess
             'can_use_mcp_web'              => [
                 __('Which products are shown as "Sells well with" on the Incense Cones family page? Replace them with our three best sellers.'),
                 __('The old Gift Sets page is closed: point its redirects to the Gifts department.'),
+            ],
+            'can_use_mcp_webpages'         => [
+                __('Show me the texts of the About us page on ancientwisdom.biz.'),
+                __('Rewrite the first paragraph of that page to mention free UK delivery over £150, and show me before and after.'),
+            ],
+            'can_use_mcp_mailshots'        => [
+                __('Which newsletters are still drafts in the AW shop?'),
+                __('Rewrite the subject and the first paragraph of that newsletter for our Christmas offer, and show me before and after.'),
             ],
             'can_use_mcp_info_websites'    => [
                 __('On aw.gifts, change the opening hours in the footer to 9:00 to 17:00.'),
@@ -206,6 +216,30 @@ class GetAiAssistantAccess
                     __('Point the redirects of closed pages to another live page of the same website, up to 25 at a time, after showing each old address with where it goes now and where it will go.'),
                     __('Every change is kept in the AI changes list with their name and request, and can be undone there.'),
                     __('Only where this person can edit products, the master catalogue or the website in Aiku.'),
+                ],
+                'note'  => $confirms,
+            ],
+            'can_use_mcp_webpages'         => [
+                'title' => __('Edit webpages'),
+                'items' => [
+                    __('Read the texts, headings, links and button labels in the blocks of a shop webpage.'),
+                    __('Change those texts, after showing each one before and after.'),
+                    __('The change is saved as a draft in the workshop. Customers see it only once someone publishes the page; the web editors of the shop get a task to review and publish it.'),
+                    __('Never on family or department pages, locked or scheduled pages, or pages with unpublished changes by someone else, and never code, scripts, new pictures or embedded frames.'),
+                    __('Every change is kept in the AI changes list with their name and request, and can be undone there.'),
+                    __('Only in the shops where this person can edit the website in Aiku.'),
+                ],
+                'note'  => $confirms,
+            ],
+            'can_use_mcp_mailshots'        => [
+                'title' => __('Write newsletters and marketing emails'),
+                'items' => [
+                    __('List the newsletters and marketing emails of a shop that are not sent or scheduled yet, and read their subject, preview text and texts.'),
+                    __('Change the subject, the preview text and the texts of headings, paragraphs, buttons and picture descriptions, after showing each one before and after.'),
+                    __('The texts are saved as a draft in the email workshop. Nothing is sent: a person opens the workshop, publishes and sends it.'),
+                    __('Never links, pictures, code or the unsubscribe part, and never an email that is sending, sent or scheduled.'),
+                    __('Every change is kept in the AI changes list with their name and request, and can be undone there.'),
+                    __('Only in the shops where this person can edit marketing in Aiku.'),
                 ],
                 'note'  => $confirms,
             ],

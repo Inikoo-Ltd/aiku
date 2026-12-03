@@ -62,7 +62,9 @@ class DeleteFulfilmentService
             ]);
 
             if (!empty($response['errors']) || !isset($response['body'])) {
-                return [false, 'Error in API response: ' . json_encode($response['errors'] ?? [])];
+                $detail = ($response['errors'] ?? null) === true ? 'HTTP '.($response['status'] ?? '?').' '.json_encode($response['body'] ?? null) : json_encode($response['errors'] ?? []);
+
+                return [false, 'Error in API response: '.$detail];
             }
 
             $body = $response['body']->toArray();

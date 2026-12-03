@@ -40,6 +40,7 @@ import {
     TransitionRoot,
 } from "@headlessui/vue"
 import TablePalletReturns from "@/Components/Tables/Grp/Org/Fulfilment/TablePalletReturns.vue"
+import RetinaUploadOrdersDialog from "@/Components/Retina/Storage/RetinaUploadOrdersDialog.vue"
 
 
 const isOpen = ref(false)
@@ -157,6 +158,9 @@ const warehouseChange = (value) => {
         </Dialog>
     </TransitionRoot>
 
+    <div class="flex justify-end px-4 pt-3">
+        <RetinaUploadOrdersDialog />
+    </div>
     <TablePalletReturns :data="data" tab="pallet_returns" />
 </template>
 

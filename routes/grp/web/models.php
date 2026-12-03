@@ -7,6 +7,9 @@
  */
 
 use App\Actions\CRM\CustomerClaim\ApproveCustomerClaim;
+use App\Actions\Inventory\PalletMovement\UpdatePalletLedgerSettings;
+use App\Actions\Inventory\PalletMovement\StorePalletCount;
+use App\Actions\Inventory\PalletMovement\StoreManualPalletMovement;
 use App\Actions\CRM\CustomerClaim\RejectCustomerClaim;
 use App\Actions\SupplyChain\SupplierAgreement\PublishSupplierAgreementVersion;
 use App\Actions\SupplyChain\SupplierAgreement\StoreSupplierAgreementVersion;
@@ -703,6 +706,7 @@ use App\Actions\Production\ManufactureDayPlan\ApproveManufactureDayPlan;
 use App\Actions\Production\ManufactureDayPlan\DeleteArtisanExclusion;
 use App\Actions\Production\ManufactureDayPlan\ProposeManufactureDayPlan;
 use App\Actions\Production\ManufactureDayPlan\SetDayPlanSettings;
+use App\Actions\Production\ManufactureDayPlan\ShareManufactureDayPlanStep;
 use App\Actions\Production\ManufactureDayPlan\StoreArtisanExclusion;
 use App\Actions\Production\ManufactureDayPlan\UpdateManufactureDayPlan;
 use App\Actions\Production\ManufactureDayPlan\UpdateManufactureDayPlanStep;
@@ -1278,6 +1282,9 @@ Route::patch('{customerSalesChannel:id}/check', CheckCustomerSalesChannel::class
 Route::name('org.')->prefix('org/{organisation:id}')->group(function () {
     Route::post('google-drive.authorize', [AuthorizeClientGoogleDrive::class, 'authorize'])->name('google_drive.authorize');
     Route::patch('settings', UpdateOrganisation::class)->name('settings.update');
+    Route::post('pallet-movement', StoreManualPalletMovement::class)->name('pallet_movement.store');
+    Route::post('pallet-count', StorePalletCount::class)->name('pallet_count.store');
+    Route::patch('pallet-ledger-settings', UpdatePalletLedgerSettings::class)->name('pallet_ledger_settings.update');
 
     Route::post('employee', StoreEmployee::class)->name('employee.store');
     Route::post('calendar-event', StoreCalendarEvent::class)->name('calendar_event.store');
@@ -2027,6 +2034,7 @@ Route::patch('/production/{production:id}/day-plan-settings', SetDayPlanSettings
 Route::patch('/manufacture-day-plan/{manufactureDayPlan:id}', UpdateManufactureDayPlan::class)->name('manufacture_day_plan.update')->withoutScopedBindings();
 Route::patch('/manufacture-day-plan/{manufactureDayPlan:id}/approve', ApproveManufactureDayPlan::class)->name('manufacture_day_plan.approve')->withoutScopedBindings();
 Route::patch('/manufacture-day-plan-step/{manufactureDayPlanStep:id}', UpdateManufactureDayPlanStep::class)->name('manufacture_day_plan_step.update')->withoutScopedBindings();
+Route::post('/manufacture-day-plan-step/{manufactureDayPlanStep:id}/share', ShareManufactureDayPlanStep::class)->name('manufacture_day_plan_step.share')->withoutScopedBindings();
 Route::patch('/production/{production:id}/raw-material-batches', SetProductionRawMaterialBatches::class)->name('production.raw_material_batches.update')->withoutScopedBindings();
 Route::patch('/production/{production:id}/development-review-settings', SetDevelopmentReviewSettings::class)->name('production.development_review_settings.update')->withoutScopedBindings();
 Route::post('/artefact/{artefact:id}/development-review', DecideArtefactDevelopmentReview::class)->name('artefact.development_review.decide')->withoutScopedBindings();

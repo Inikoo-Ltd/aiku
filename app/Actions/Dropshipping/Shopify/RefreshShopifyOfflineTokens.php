@@ -22,7 +22,7 @@ class RefreshShopifyOfflineTokens
 
     /**
      * Renews the store's refresh token before it runs out. A store that uninstalled us or revoked the token
-     * answers 400 or 401: that is the merchant's doing, not a fault, so the channel is shown as disconnected
+     * answers 400, 401 or 404: that is the merchant's doing, not a fault, so the channel is shown as disconnected
      * instead of being reported every night until the token expires.
      *
      * @throws Throwable when the renewal failed for any other reason
@@ -54,7 +54,7 @@ class RefreshShopifyOfflineTokens
     {
         $previous = $exception->getPrevious();
 
-        return $previous instanceof ClientException && in_array($previous->getResponse()->getStatusCode(), [400, 401], true);
+        return $previous instanceof ClientException && in_array($previous->getResponse()->getStatusCode(), [400, 401, 404], true);
     }
 
     public function asCommand(Command $command): int

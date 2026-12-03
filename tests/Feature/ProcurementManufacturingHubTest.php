@@ -92,6 +92,7 @@ use App\Enums\GoodsIn\StockDeliveryClaimStateEnum;
 use App\Enums\Dispatching\DeliveryNote\DeliveryNoteTypeEnum;
 use App\Actions\GoodsIn\StockDeliveryClaim\StoreStockDeliveryClaim;
 use App\Actions\GoodsIn\StockDeliveryClaim\RequestPartnerClaimReplacement;
+use App\Actions\GoodsIn\StockDeliveryClaim\UpdateStockDeliveryClaim;
 use App\Enums\GoodsIn\StockDeliveryItem\StockDeliveryItemStateEnum;
 use App\Enums\Procurement\PurchaseOrder\PurchaseOrderDeliveryStateEnum;
 use App\Enums\Procurement\PurchaseOrder\PurchaseOrderStateEnum;
@@ -1778,6 +1779,42 @@ describe('partner shopping list', function () {
         expect($shortClaim->refresh()->state)->toBe(StockDeliveryClaimStateEnum::OPEN)
             ->and($shortClaim->closed_at)->toBeNull()
             ->and($shortClaim->notes)->toContain($shortReplacement->reference);
+    });
+
+    test('a partner claim closed by hand cancels its replacement unless the partner has started it', function () {
+        $seller = $this->orgPartner->partner;
+        if (!$seller->warehouses()->exists()) {
+            StoreWarehouse::make()->action($seller, Warehouse::factory()->definition());
+        }
+
+        $item          = submittedPartnerShoppingListItem($this->orgPartner, $this->buyerOrgStock, ['quantity' => 12]);
+        $order         = CherryPickPartnerShoppingListItems::make()->action($seller, [['id' => $item->id]])['orders'][0];
+        $stockDelivery = SendPartnerOrderToWarehouse::make()->action($order);
+        $deliveryNote  = $order->deliveryNotes()->first();
+        $packedIn      = (float) ($deliveryNote->deliveryNoteItems()->with('orgStock')->first()->orgStock->packed_in ?: 1);
+        $deliveryNote->update(['state' => DeliveryNoteStateEnum::DISPATCHED, 'dispatched_at' => now()]);
+        $order->transactions()->update(['quantity_dispatched' => DB::raw('quantity_ordered')]);
+        $deliveryNote->deliveryNoteItems()->update(['quantity_dispatched' => DB::raw('quantity_required')]);
+
+        $claim       = StoreStockDeliveryClaim::run($stockDelivery->items()->first(), $this->adminGuest->getUser(), ['quantity' => $packedIn, 'amount' => 0]);
+        $replacement = $claim->replacementDeliveryNote;
+
+        UpdateStockDeliveryClaim::make()->action($claim, ['state' => StockDeliveryClaimStateEnum::REPLACED->value]);
+
+        expect($claim->refresh()->state)->toBe(StockDeliveryClaimStateEnum::REPLACED)
+            ->and($claim->closed_at)->not->toBeNull()
+            ->and($claim->replacement_delivery_note_id)->toBeNull()
+            ->and($replacement->refresh()->state)->toBe(DeliveryNoteStateEnum::CANCELLED);
+
+        $claim->delete();
+        $startedClaim       = StoreStockDeliveryClaim::run($stockDelivery->items()->first(), $this->adminGuest->getUser(), ['quantity' => $packedIn, 'amount' => 0]);
+        $startedReplacement = $startedClaim->replacementDeliveryNote;
+        $startedReplacement->update(['state' => DeliveryNoteStateEnum::PACKED]);
+
+        UpdateStockDeliveryClaim::make()->action($startedClaim, ['state' => StockDeliveryClaimStateEnum::REPLACED->value]);
+
+        expect($startedClaim->refresh()->replacement_delivery_note_id)->toBe($startedReplacement->id)
+            ->and($startedReplacement->refresh()->state)->toBe(DeliveryNoteStateEnum::PACKED);
     });
 
     test('an order line made of several stocks is shared on the mirror delivery by the seller SKO value, not by SKOs', function () {
@@ -3758,6 +3795,25 @@ describe('partner shopping list', function () {
         } finally {
             $hub->update(['settings' => $settings]);
             Artefact::whereIn('id', $liveArtefacts)->update(['deleted_at' => null]);
+        }
+    });
+
+    test('the basket refuses a SKO the buyer has discontinued or is discontinuing', function () {
+        PartnerShoppingListItem::where('org_partner_id', $this->orgPartner->id)->where('state', ShoppingListItemStateEnum::DRAFT)->delete();
+        $originalState = $this->buyerOrgStock->state;
+
+        try {
+            foreach ([OrgStockStateEnum::DISCONTINUED, OrgStockStateEnum::DISCONTINUING] as $state) {
+                $this->buyerOrgStock->update(['state' => $state]);
+                expect(fn () => StorePartnerShoppingListItem::make()->action($this->orgPartner, $this->buyerOrgStock->refresh(), ['quantity' => 1]))
+                    ->toThrow(ValidationException::class, 'cannot be ordered');
+            }
+
+            $this->buyerOrgStock->update(['state' => OrgStockStateEnum::ACTIVE]);
+            expect(StorePartnerShoppingListItem::make()->action($this->orgPartner, $this->buyerOrgStock->refresh(), ['quantity' => 1])->state)->toBe(ShoppingListItemStateEnum::DRAFT);
+        } finally {
+            PartnerShoppingListItem::where('org_partner_id', $this->orgPartner->id)->where('state', ShoppingListItemStateEnum::DRAFT)->delete();
+            $this->buyerOrgStock->update(['state' => $originalState]);
         }
     });
 

@@ -8,6 +8,7 @@
 
 namespace App\Actions\Fulfilment\PalletDelivery\UI;
 
+use App\Actions\Inventory\PalletMovement\GetPalletTypes;
 use App\Actions\Fulfilment\Fulfilment\UI\ShowFulfilment;
 use App\Actions\Fulfilment\FulfilmentCustomer\ShowFulfilmentCustomer;
 use App\Actions\Fulfilment\GetNotesData;
@@ -237,6 +238,8 @@ class ShowPalletDelivery extends OrgAction
                 ],
 
                 'can_edit_transactions' => $this->canEdit,
+                'pallet_types'          => GetPalletTypes::options($palletDelivery->organisation),
+                'pallets_required'      => GetPalletTypes::goodsInRequired($palletDelivery->organisation, 'fulfilment_deliveries'),
 
                 'interest' => [
                     'pallets_storage' => $palletDelivery->fulfilmentCustomer->pallets_storage,

@@ -1954,6 +1954,9 @@ test('an implausible stock count is refused until the user confirms it, and the 
     expect((float) $slot->refresh()->quantity)->toBe(400.0)
         ->and((float) $other->refresh()->quantity)->toBe(3.0)
         ->and($bulkMovement->data['count_warning']['confirmed_by_user_id'])->toBe($this->user->id);
+
+    $this->user->update(['settings' => array_merge($this->user->settings, ['notifications' => ['implausible_stock_count' => null]])]);
+    expect(\App\Actions\Inventory\OrgStockMovement\NotifyImplausibleStockCount::run($bulkMovement))->toBe(0);
 });
 
 test('stock history shows no running quantity for a movement that has none, and a real zero as zero', function () {

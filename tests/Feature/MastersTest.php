@@ -6632,3 +6632,52 @@ test('publishing the index order keeps products whose code has a dot', function 
 
     expect($dotted->fresh()->index_under_master_family)->toBe($masterAssets->count() - 1);
 });
+
+test('master shop lists masters and products whose units disagree with their own trade unit, PRE-165', function () {
+    $masterFamily = createMasterFamilyInFreshMasterShop('UNT');
+    $masterShop   = $masterFamily->masterShop;
+    $tradeUnit    = StoreTradeUnit::make()->action(group(), array_merge(TradeUnit::factory()->definition(), ['code' => 'UNT'.uniqid()]));
+    $storeMaster  = fn (string $code) => StoreMasterAsset::make()->action($masterFamily, [
+        'code'        => $code.uniqid(),
+        'name'        => 'Units '.$code,
+        'type'        => MasterAssetTypeEnum::PRODUCT,
+        'unit'        => 'piece',
+        'price'       => 10,
+        'trade_units' => [['id' => $tradeUnit->id, 'quantity' => 20]],
+    ]);
+    $driftedMaster    = $storeMaster('UNT-M-');
+    $consistentMaster = $storeMaster('UNT-OK-');
+    $driftedMaster->updateQuietly(['units' => 10, 'has_independent_units' => false]);
+
+    [, $driftedProduct] = createProduct($this->shop);
+    $driftedProduct->tradeUnits()->sync([$tradeUnit->id => ['quantity' => 20]]);
+    $driftedProduct->updateQuietly(['master_product_id' => $consistentMaster->id, 'units' => 10, 'has_independent_units' => false]);
+
+    $fineMaster = $storeMaster('UNT-FINE-');
+    expect(\App\Actions\Masters\MasterAsset\UI\IndexMasterProductsWithUnitsNotMatchingTradeUnit::make()->count($masterShop))->toBe(2);
+
+    $masters = collect(get(route('grp.masters.master_shops.show.master_products_units_not_matching_trade_unit', $masterShop))->assertOk()
+        ->viewData('page')['props']['data']['data'])->keyBy('code');
+    expect($masters->keys()->sort()->values()->all())->toBe(collect([$driftedMaster->code, $consistentMaster->code])->sort()->values()->all())
+        ->and($masters[$driftedMaster->code]['units'])->toBe('10')
+        ->and($masters[$driftedMaster->code]['trade_unit_quantity'])->toBe('20')
+        ->and($masters[$driftedMaster->code]['trade_units_label'])->toBe($tradeUnit->code)
+        ->and($masters[$driftedMaster->code]['trade_unit_name'])->toBe($tradeUnit->name)
+        ->and($masters[$driftedMaster->code]['wrong_shop_products'])->toBe(0)
+        ->and($masters[$consistentMaster->code]['wrong_shop_products'])->toBe(1)
+        ->and($masters->has($fineMaster->code))->toBeFalse();
+
+    $boxes = collect(get(route('grp.masters.master_shops.show', $masterShop))->assertOk()->viewData('page')['props']['showcase']['statsBox']['additionalStatBox'])
+        ->pluck('value', 'route.name');
+    expect($boxes['grp.masters.master_shops.show.master_products_units_not_matching_trade_unit'])->toBe(2);
+
+    $shopProducts = get(route('grp.org.shops.show.catalogue.products.units_not_matching_trade_unit.index', [$this->organisation, $this->shop]).'?index_filter[global]='.$driftedProduct->code)->assertOk()
+        ->viewData('page')['props']['data']['data'];
+    $shopProduct = collect($shopProducts)->firstWhere('code', $driftedProduct->code);
+    expect($shopProduct['units'])->toBe('10')
+        ->and($shopProduct['trade_unit_quantity'])->toBe('20')
+        ->and($shopProduct['trade_unit_name'])->toBe($tradeUnit->name);
+
+    $shopBoxes = collect(\App\Actions\Catalogue\Shop\UI\GetCatalogueShowcase::run($this->shop)['stats']['additionalStatBox'] ?? [])->pluck('value', 'route.name');
+    expect($shopBoxes['grp.org.shops.show.catalogue.products.units_not_matching_trade_unit.index'])->toBeGreaterThanOrEqual(1);
+});

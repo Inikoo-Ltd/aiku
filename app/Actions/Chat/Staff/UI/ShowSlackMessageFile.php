@@ -35,8 +35,8 @@ use Symfony\Component\HttpFoundation\Response;
  * A copy in the media library is streamed: a plain image is shown, a PDF opens in the browser's own PDF viewer (which
  * cannot take the page's sandbox policy) and anything else is downloaded;
  * a copy on the large files disk is answered with a redirect to a signed link made at that moment.
- * A private copy (INI-441) is only ever the private side's own row, streamed through aiku as a download with no-store, never
- * a signed link and never a thumbnail.
+ * A private copy (INI-441) is only ever the private side's own row, streamed through aiku with no-store, never a signed
+ * link: a real picture inline (its thumbnail is the picture itself, INI-638), anything else as a download.
  */
 class ShowSlackMessageFile
 {
@@ -57,13 +57,15 @@ class ShowSlackMessageFile
     public function handle(SlackFile $slackFile, bool $asThumbnail = false): Response
     {
         if ($slackFile->is_private) {
-            abort_if($asThumbnail || !GetSlackMessageFiles::hasCopy($slackFile), 404);
+            abort_unless(GetSlackMessageFiles::hasCopy($slackFile), 404);
             $disk = Storage::disk($slackFile->disk);
             abort_unless($disk->exists($slackFile->path), 404);
+            $image = $this->privateImageType($disk, $slackFile);
+            abort_if($asThumbnail && !$image, 404);
 
             return $disk->response($slackFile->path, null, self::SAFE_HEADERS + [
-                'Content-Type'        => 'application/octet-stream',
-                'Content-Disposition' => $this->disposition('attachment', $slackFile),
+                'Content-Type'        => $image ?? 'application/octet-stream',
+                'Content-Disposition' => $this->disposition($image ? 'inline' : 'attachment', $slackFile),
                 'Cache-Control'       => 'no-store',
             ]);
         }
@@ -160,6 +162,25 @@ class ShowSlackMessageFile
     /**
      * The name comes from whoever posted the file: slashes, control characters and quotes never reach the header.
      */
+    /**
+     * INI-638: a private copy shows inline only when Slack called it a picture and its own bytes are one of the plain image
+     * types, so a renamed file is still downloaded; it stays off the media library and is never cached.
+     */
+    private function privateImageType(\Illuminate\Contracts\Filesystem\Filesystem $disk, SlackFile $slackFile): ?string
+    {
+        if (!in_array($slackFile->mime_type, CopySlackMessageFile::IMAGE_MIME_TYPES, true)) {
+            return null;
+        }
+        $stream = $disk->readStream($slackFile->path);
+        $head   = is_resource($stream) ? (string) fread($stream, 4096) : '';
+        if (is_resource($stream)) {
+            fclose($stream);
+        }
+        $sniffed = (new \finfo(FILEINFO_MIME_TYPE))->buffer($head);
+
+        return $sniffed === $slackFile->mime_type ? $sniffed : null;
+    }
+
     private function disposition(string $disposition, SlackFile $slackFile): string
     {
         $name = trim((string) preg_replace('/[\/\\\\"\x00-\x1f\x7f]+/u', '_', (string) $slackFile->name), " .\t");

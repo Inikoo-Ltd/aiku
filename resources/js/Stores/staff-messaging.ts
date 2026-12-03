@@ -405,6 +405,7 @@ export const useStaffMessaging = defineStore("staff-messaging", {
                 const { data } = await axios.get(route("grp.chat.staff.slack.direct-unread"), { headers: { "X-Background-Request": "1" } })
                 this.slackDirects = data.people ?? {}
             } catch { }
+            this.tabUnreadVerbs()
         },
 
         async loadSlackDesks() {
@@ -534,6 +535,14 @@ export const useStaffMessaging = defineStore("staff-messaging", {
                 this.conversations.splice(index, 1)
             }
             delete this.messagesByUlid[ulid]
+        },
+
+        tabUnreadVerbs() {
+            if (!this.usesTabs) return
+            const aikuUlid = (usePage().props.aiku_dock as { ulid: string } | null)?.ulid
+            this.conversations
+                .filter((conversation) => !conversation.context_type && conversation.ulid !== aikuUlid && this.unreadOf(conversation) > 0 && !this.openWindows.some((w) => w.ulid === conversation.ulid))
+                .forEach((conversation) => this.openWindows.push({ ulid: conversation.ulid, minimised: true }))
         },
 
         closeQuietTabs() {
@@ -962,6 +971,7 @@ export const useStaffMessaging = defineStore("staff-messaging", {
                 this.fetchConversations().then(() => {
                     const fetched = this.conversationByUlid(ulid)
                     if (fetched && message.user_id !== myId) {
+                        this.tabUnreadVerbs()
                         if (alertWayIsOn("colleague", "popup") && !fetched.is_muted) this.showAsBubble(ulid)
                         if (isAlerting(fetched)) alertMessage()
                     }
@@ -1006,6 +1016,7 @@ export const useStaffMessaging = defineStore("staff-messaging", {
 
                 if (!isOpen && !isQuietCallEntry) {
                     conversation.unread_count = (conversation.unread_count || 0) + 1
+                    this.tabUnreadVerbs()
                     if (alertWayIsOn("colleague", "popup") && !conversation.is_muted) this.showAsBubble(ulid)
                 }
                 if (isMentioned) {

@@ -9,6 +9,7 @@
 namespace App\Actions\Fulfilment\PalletDelivery;
 
 use App\Actions\Fulfilment\Fulfilment\Hydrators\FulfilmentHydratePalletDeliveries;
+use App\Actions\Inventory\PalletMovement\ReversePalletMovements;
 use App\Actions\Fulfilment\FulfilmentCustomer\Hydrators\FulfilmentCustomerHydratePalletDeliveries;
 use App\Actions\Fulfilment\PalletDelivery\Notifications\SendPalletDeliveryNotification;
 use App\Actions\Inventory\Warehouse\Hydrators\WarehouseHydratePalletDeliveries;
@@ -30,6 +31,8 @@ class NotReceivedPalletDelivery extends OrgAction
         if ($palletDelivery->state != PalletDeliveryStateEnum::RECEIVED) {
             abort(419);
         }
+
+        ReversePalletMovements::run($palletDelivery, request()->user()?->id);
 
         $modelData['not_received_at'] = now();
         $modelData['state']           = PalletDeliveryStateEnum::NOT_RECEIVED;

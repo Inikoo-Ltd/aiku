@@ -143,6 +143,8 @@ const openStatusNote = (status: "resolved" | "cancelled" | "answered") => {
     isStatusNoteOpen.value = true
 }
 
+defineExpose({ reopenAsReporter: () => openStatusNote("answered") })
+
 const runStatusAction = (status: string) => {
     if (status === "waiting") openAskReporter()
     else if (status === "resolved" || status === "cancelled" || status === "answered") openStatusNote(status)

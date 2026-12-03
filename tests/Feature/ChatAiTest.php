@@ -351,6 +351,11 @@ test('a draft the assistant stored is shown to staff, and what they do with it i
     $shown = $this->getJson(route('grp.api.chats.sessions.ai_draft.show', [$session->ulid]))->assertOk()->json('data');
     expect($shown['id'])->toBe($draft->id)->and($shown['text'])->toBe($draft->text);
 
+    expect($shown['dispatched_since'])->toBe([]);
+    createDispatchedOrderFor($customer, $this->shop, now()->subDay()->toDateTimeString());
+    \App\Models\Ordering\Order::where('customer_id', $customer->id)->latest('id')->first()->update(['reference' => $reference, 'dispatched_at' => $draft->created_at->copy()->addHour()]);
+    expect($this->getJson(route('grp.api.chats.sessions.ai_draft.show', [$session->ulid]))->json('data.dispatched_since'))->toBe([$reference]);
+
     $lastVisitorMessageAt = $session->refresh()->last_visitor_message_at;
     $session->update(['last_visitor_message_at' => $draft->created_at->copy()->addMinute()]);
     expect($this->getJson(route('grp.api.chats.sessions.ai_draft.show', [$session->ulid]))->assertOk()->json('data'))->toBeNull();

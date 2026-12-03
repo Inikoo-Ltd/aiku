@@ -25,6 +25,7 @@ use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
+use Illuminate\Validation\Validator;
 use Lorisleiva\Actions\ActionRequest;
 use OwenIt\Auditing\Events\AuditCustom;
 
@@ -62,6 +63,13 @@ class UpdateFulfilmentCustomer extends OrgAction
                 );
             }
             CompanyIdLabels::fillNationalNumber($fulfilmentCustomer->customer->refresh());
+        }
+
+        foreach (['pick_notice_senders' => 'pick_notice', 'order_email_senders' => 'order_email'] as $field => $setting) {
+            if (Arr::exists($modelData, $field)) {
+                data_set($modelData, "data.$setting.senders", self::senders($modelData[$field]));
+                data_forget($modelData, $field);
+            }
         }
 
         foreach ($modelData as $key => $value) {
@@ -151,7 +159,30 @@ class UpdateFulfilmentCustomer extends OrgAction
             'identity_document_number' => ['sometimes', 'nullable', 'string', CompanyIdLabels::nationalNumberRule(fn () => Country::find($this->get('address.country_id'))?->code ?? $this->fulfilmentCustomer?->customer?->address?->country_code, $this->fulfilmentCustomer?->customer?->shop, $this->fulfilmentCustomer?->customer?->identity_document_number)],
             'is_credit_customer'       => ['sometimes', 'boolean'],
             'accounting_reference'     => ['sometimes', 'nullable', 'string', 'max:255'],
+            'pick_notice_senders'      => ['sometimes', 'nullable', 'string', 'max:1000'],
+            'order_email_senders'      => ['sometimes', 'nullable', 'string', 'max:1000'],
         ];
+    }
+
+    public function afterValidator(Validator $validator): void
+    {
+        foreach (['pick_notice_senders', 'order_email_senders'] as $field) {
+            foreach (self::senders($this->get($field)) as $sender) {
+                if (! filter_var($sender, FILTER_VALIDATE_EMAIL)) {
+                    $validator->errors()->add($field, __(':sender is not an email address', ['sender' => $sender]));
+                }
+            }
+        }
+    }
+
+    /**
+     * HELP-5051: the addresses whose pick notices or order emails become orders, typed comma separated; none switches it off.
+     *
+     * @return array<int, string>
+     */
+    public static function senders(?string $value): array
+    {
+        return array_values(array_unique(array_filter(array_map(fn (string $sender) => strtolower(trim($sender)), preg_split('/[\s,;]+/', (string) $value)))));
     }
 
 

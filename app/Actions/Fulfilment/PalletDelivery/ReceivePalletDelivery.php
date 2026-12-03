@@ -23,6 +23,8 @@ use App\Actions\Fulfilment\RecurringBillTransaction\StoreRecurringBillTransactio
 use App\Actions\Fulfilment\StoredItem\UpdateStoredItem;
 use App\Actions\Fulfilment\StoredItemAuditDelta\StoreStoredItemAuditDeltaFromDelivery;
 use App\Actions\Inventory\Warehouse\Hydrators\WarehouseHydratePalletDeliveries;
+use App\Actions\Inventory\PalletMovement\GetPalletTypes;
+use App\Actions\Inventory\PalletMovement\StorePalletsUsed;
 use App\Actions\OrgAction;
 use App\Actions\SysAdmin\Group\Hydrators\GroupHydratePalletDeliveries;
 use App\Actions\SysAdmin\Organisation\Hydrators\OrganisationHydratePalletDeliveries;
@@ -36,6 +38,7 @@ use App\Models\Billables\Rental;
 use App\Models\Fulfilment\Pallet;
 use App\Models\Fulfilment\PalletDelivery;
 use Illuminate\Http\Resources\Json\JsonResource;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Lorisleiva\Actions\ActionRequest;
@@ -47,11 +50,26 @@ class ReceivePalletDelivery extends OrgAction
     private PalletDelivery $palletDelivery;
     protected ?int $userId = null;
 
+    public function rules(): array
+    {
+        return StorePalletsUsed::rules($this->organisation, !$this->asAction && GetPalletTypes::goodsInRequired($this->organisation, 'fulfilment_deliveries'));
+    }
+
     public function handle(PalletDelivery $palletDelivery, array $modelData = []): PalletDelivery
     {
         $this->ensureEveryPalletHasRental($palletDelivery);
 
-        $palletDelivery = DB::transaction(fn () => $this->receive($palletDelivery, $modelData));
+        $pallets = Arr::pull($modelData, 'pallets', []);
+
+        $palletDelivery = DB::transaction(function () use ($palletDelivery, $modelData, $pallets) {
+            $state = PalletDelivery::whereKey($palletDelivery->id)->lockForUpdate()->first()->state;
+            if ($state !== PalletDeliveryStateEnum::CONFIRMED) {
+                throw ValidationException::withMessages(['state' => __('This delivery has already been received.')]);
+            }
+            StorePalletsUsed::run($palletDelivery, $pallets, $this->userId);
+
+            return $this->receive($palletDelivery, $modelData);
+        });
 
         GroupHydratePalletDeliveries::dispatch($palletDelivery->group);
         OrganisationHydratePalletDeliveries::dispatch($palletDelivery->organisation);
@@ -217,14 +235,14 @@ class ReceivePalletDelivery extends OrgAction
         return $this->handle($palletDelivery, $this->validatedData);
     }
 
-    public function action(PalletDelivery $palletDelivery, ?int $userId = null): PalletDelivery
+    public function action(PalletDelivery $palletDelivery, ?int $userId = null, array $modelData = []): PalletDelivery
     {
         $this->asAction       = true;
         $this->palletDelivery = $palletDelivery;
         $this->userId         = $userId;
 
-        $this->initialisation($palletDelivery->organisation, []);
+        $this->initialisation($palletDelivery->organisation, $modelData);
 
-        return $this->handle($palletDelivery);
+        return $this->handle($palletDelivery, $this->validatedData);
     }
 }

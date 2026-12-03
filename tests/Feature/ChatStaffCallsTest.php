@@ -512,6 +512,14 @@ test('Verba reports count messages, reply time, calls and meetings in the period
         ->and(last($split['series']['task_messages']))->toBe(2)
         ->and(last($split['series']['record_people']))->toBe(1);
 
+    $dm   = \App\Models\Chat\SlackChannel::create(['group_id' => $this->user->group_id, 'slack_id' => 'DTYPED'.random_int(1000, 9999), 'direct_type' => 'im', 'is_private' => true, 'is_public' => false]);
+    $desk = \App\Models\Chat\SlackChannel::create(['group_id' => $this->user->group_id, 'slack_id' => 'CTYPED'.random_int(1000, 9999), 'name' => 'typed']);
+    foreach ([[$dm, true], [$dm, false], [$dm, false], [$desk, true]] as $index => [$channel, $fromAiku]) {
+        \App\Models\Chat\SlackMessage::create(['slack_channel_id' => $channel->id, 'ts' => '1.'.$index, 'slack_user_id' => 'UTYPED', 'text' => 'x', 'sent_at' => $at('10:05:00'), 'sent_from_aiku' => $fromAiku]);
+    }
+    $typed = \App\Actions\Chat\Staff\UI\ShowStaffChatReports::make()->handle($this->user->group, 7, 'day', $at('18:00:00'))['series'];
+    expect([last($typed['slack_dm_verba']), last($typed['slack_dm_slack']), last($typed['slack_desk_verba']), last($typed['slack_desk_slack'])])->toBe([1, 2, 1, 0]);
+
     Config::set('inertia.pages.paths', [resource_path('js/Pages/Grp')]);
     actingAs($this->user)->get(route('grp.chat.staff.reports', ['days' => 30]))
         ->assertOk()

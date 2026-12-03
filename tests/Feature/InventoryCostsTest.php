@@ -884,3 +884,113 @@ test('SKO showcase shows the margin range of its products per shop', function ()
     $orgStock->update(['lpp_per_sku' => 0, 'sku_value' => 0]);
     expect($margins())->toBeNull();
 });
+
+describe('pallet ledger (HELP-5084)', function () {
+    beforeEach(function () {
+        [$this->pallet, $this->palletLocation] = costFixStockInLocation($this->group, $this->organisation, 'PLT'.random_int(10000, 99999));
+        StoreOrgStockMovement::make()->action($this->pallet, $this->palletLocation, ['type' => OrgStockMovementTypeEnum::PURCHASE->value, 'quantity' => 100]);
+        $this->organisation->update(['settings' => array_merge($this->organisation->settings ?? [], ['pallet_ledger' => ['org_stock_ids' => [$this->pallet->id]]])]);
+        $this->organisation->refresh();
+        $this->floating = fn () => (int) round((float) \App\Models\Inventory\LocationOrgStock::where('org_stock_id', $this->pallet->id)->sum('quantity'));
+        $this->bucket   = fn (string $column) => (int) \App\Models\Inventory\PalletMovement::where('org_stock_id', $this->pallet->id)->sum($column);
+    });
+
+    test('goods in uses pallets off the empty stock, and undoing the delivery puts them back', function () {
+        $parent = $this->palletLocation;
+
+        \App\Actions\Inventory\PalletMovement\StorePalletsUsed::run($parent, [['org_stock_id' => $this->pallet->id, 'quantity' => 12]], $this->user->id);
+
+        expect(($this->floating)())->toBe(88)
+            ->and(($this->bucket)('in_use_delta'))->toBe(12);
+
+        expect(\App\Actions\Inventory\PalletMovement\ReversePalletMovements::run($parent))->toBe(1)
+            ->and(($this->floating)())->toBe(100)
+            ->and(($this->bucket)('in_use_delta'))->toBe(0)
+            ->and(\App\Actions\Inventory\PalletMovement\ReversePalletMovements::run($parent))->toBe(0);
+    });
+
+    test('parcels marked as pallets leave the property when dispatched', function () {
+        $deliveryNote = new \App\Models\Dispatching\DeliveryNote();
+        $deliveryNote->forceFill([
+            'id'              => 0,
+            'organisation_id' => $this->organisation->id,
+            'parcels'         => [
+                ['weight' => 300, 'pallet_org_stock_id' => $this->pallet->id],
+                ['weight' => 250, 'pallet_org_stock_id' => $this->pallet->id],
+                ['weight' => 5],
+            ],
+        ]);
+
+        \App\Actions\Inventory\PalletMovement\StorePalletsDispatched::run($deliveryNote);
+        \App\Actions\Inventory\PalletMovement\StorePalletsDispatched::run($deliveryNote);
+
+        expect(($this->floating)())->toBe(98)
+            ->and(($this->bucket)('off_property'))->toBe(2);
+
+        $rule   = \App\Actions\Inventory\PalletMovement\StorePalletsDispatched::parcelRule($this->organisation);
+        $errors = [];
+        $rule('parcels', [['pallet_org_stock_id' => $this->pallet->id + 1]], function ($message) use (&$errors) {
+            $errors[] = $message;
+        });
+        expect($errors)->toHaveCount(1);
+
+        [$homeless] = costFixStockInLocation($this->group, $this->organisation, 'PLN'.random_int(10000, 99999));
+        \App\Models\Inventory\LocationOrgStock::where('org_stock_id', $homeless->id)->delete();
+        $deliveryNote->forceFill(['id' => -1, 'parcels' => [['weight' => 300, 'pallet_org_stock_id' => $homeless->id]]]);
+
+        \App\Actions\Inventory\PalletMovement\StorePalletsDispatched::run($deliveryNote);
+
+        expect(\App\Models\Inventory\PalletMovement::where('org_stock_id', $homeless->id)->value('off_property'))->toBe(1);
+    });
+
+    test('a count sets the opening balance and keeps the difference; freed, broken and collected move between buckets', function () {
+        $this->post(route('grp.models.org.pallet_count.store', [$this->organisation->id]), [
+            'org_stock_id' => $this->pallet->id, 'floating' => 90, 'in_use' => 30, 'broken' => 0,
+        ])->assertSessionHasNoErrors();
+
+        expect(($this->floating)())->toBe(90)
+            ->and(($this->bucket)('in_use_delta'))->toBe(30)
+            ->and((int) \App\Models\Inventory\PalletMovement::where('org_stock_id', $this->pallet->id)->where('type', 'count')->value('quantity'))->toBe(20);
+
+        $move = fn (array $data) => $this->post(route('grp.models.org.pallet_movement.store', [$this->organisation->id]), array_merge(['org_stock_id' => $this->pallet->id], $data));
+
+        $move(['type' => 'freed', 'quantity' => 5])->assertSessionHasNoErrors();
+        $move(['type' => 'broken', 'quantity' => 3, 'from' => 'in_use'])->assertSessionHasNoErrors();
+        $move(['type' => 'collected', 'quantity' => 3, 'amount' => 4.5])->assertSessionHasNoErrors();
+        $move(['type' => 'freed', 'quantity' => 500])->assertSessionHasErrors('quantity');
+        $move(['type' => 'collected', 'quantity' => 1])->assertSessionHasErrors('quantity');
+
+        expect(($this->floating)())->toBe(95)
+            ->and(($this->bucket)('in_use_delta'))->toBe(22)
+            ->and(($this->bucket)('broken_delta'))->toBe(0)
+            ->and(($this->bucket)('off_property'))->toBe(3);
+
+        $ledger = \App\Actions\Inventory\PalletMovement\UI\ShowPalletLedger::make()->handle($this->organisation);
+        expect($ledger['types'][0])->toMatchArray(['floating' => 95, 'in_use' => 22, 'broken' => 0])
+            ->and(collect($ledger['months'])->firstWhere('month', now()->format('Y-m')))->toMatchArray(['freed' => 5, 'broken' => 3, 'collected' => 3, 'count' => 20]);
+
+        $this->withoutVite()
+            ->get(route('grp.org.warehouses.show.inventory.pallet_ledger', [$this->organisation->slug, $this->palletLocation->warehouse->slug]))
+            ->assertOk()
+            ->assertInertia(fn (\Inertia\Testing\AssertableInertia $page) => $page->component('Org/Inventory/PalletLedger')->where('configured', true)->has('ledger.movements.0'));
+    });
+
+    test('stock managers set up the ledger from its page', function () {
+        $this->patch(route('grp.models.org.pallet_ledger_settings.update', [$this->organisation->id]), [
+            'org_stock_ids'                      => [$this->pallet->id],
+            'recharge_asset_ids'                 => [],
+            'goods_in_required_stock_deliveries' => true,
+        ])->assertSessionHasNoErrors();
+
+        $this->organisation->refresh();
+        expect(\App\Actions\Inventory\PalletMovement\GetPalletTypes::settings($this->organisation))->toMatchArray([
+            'org_stock_ids'                           => [$this->pallet->id],
+            'goods_in_required_stock_deliveries'      => true,
+            'goods_in_required_fulfilment_deliveries' => false,
+        ])
+            ->and(\App\Actions\Inventory\PalletMovement\GetPalletTypes::goodsInRequired($this->organisation, 'stock_deliveries'))->toBeTrue();
+
+        $this->patch(route('grp.models.org.pallet_ledger_settings.update', [$this->organisation->id]), ['org_stock_ids' => [999999999]])
+            ->assertSessionHasErrors('org_stock_ids.0');
+    });
+});

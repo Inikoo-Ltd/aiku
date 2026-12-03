@@ -10,6 +10,7 @@
 namespace App\Actions\Api\Group\Fulfilment;
 
 use App\Enums\Fulfilment\FulfilmentTransaction\FulfilmentTransactionTypeEnum;
+use App\Actions\Inventory\PalletMovement\GetPalletTypes;
 use App\Enums\Fulfilment\Pallet\PalletStateEnum;
 use App\Enums\Fulfilment\Pallet\PalletTypeEnum;
 use App\Enums\Fulfilment\PalletDelivery\PalletDeliveryStateEnum;
@@ -150,6 +151,8 @@ trait WithMobilePalletDeliveries
         return [
             'id'                      => $palletDelivery->id,
             'reference'               => $palletDelivery->reference,
+            'pallet_types'            => GetPalletTypes::options($palletDelivery->organisation),
+            'pallets_required'        => GetPalletTypes::goodsInRequired($palletDelivery->organisation, 'fulfilment_deliveries'),
             'customer_reference'      => $palletDelivery->customer_reference,
             'state'                   => $palletDelivery->state->value,
             'state_label'             => PalletDeliveryStateEnum::labels()[$palletDelivery->state->value],

@@ -159,7 +159,7 @@ class UpdateStaffTask
             'subject'     => ['sometimes', 'string', 'max:255'],
             'description' => ['sometimes', 'nullable', 'string', 'max:5000'],
             'status'      => ['sometimes', Rule::enum(StaffTaskStatusEnum::class)],
-            'note'        => ['required_if:status,cancelled', 'nullable', 'string', 'max:1000'],
+            'note'        => ['required_if:status,cancelled', 'nullable', 'string', 'max:1000', fn ($attribute, $value, $fail) => !request()->filled('status') || request()->input('status') === request()->route('staffTask')?->status->value ? $fail(__('A note goes with a change of status')) : null],
             'assignee_id' => ['sometimes', 'nullable', 'integer', Rule::exists('users', 'id')->where('group_id', $groupId)->where('status', true), fn ($attribute, $value, $fail) => $value && !StaffTask::canBeAssigned(User::find($value)) ? $fail(__('Engineers and QA get tickets, not tasks')) : null],
             'department'  => ['sometimes', 'nullable', 'string', Rule::in(array_column(StaffTask::departments($groupId), 'value'))],
             'priority'    => ['sometimes', Rule::enum(ChatPriorityEnum::class)],

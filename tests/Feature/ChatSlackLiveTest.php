@@ -681,7 +681,7 @@ test('Slack private files: a private channel file (bot in it) and a DM file (aut
         actingAs($this->viewer)->get(($this->fileUrl)($message, $slackFileId, ['variant' => 'thumbnail']))->assertNotFound();
     }
     expect(slackDirectStream($this->privateChannel, $this->viewer)[0]['files'][0])->toMatchArray(['state' => 'ready', 'is_image' => false, 'opens_in_tab' => false, 'thumbnail_url' => null, 'url' => ($this->fileUrl)($this->channelMessage, "FPCH$s")])
-        ->and(collect(slackDirectStream($this->dmChannel, $this->viewer))->firstWhere('ts', ($this->ts)(2))['files'][0])->toMatchArray(['state' => 'ready', 'is_image' => false, 'thumbnail_url' => null]);
+        ->and(collect(slackDirectStream($this->dmChannel, $this->viewer))->firstWhere('ts', ($this->ts)(2))['files'][0])->toMatchArray(['state' => 'ready', 'is_image' => true, 'thumbnail_url' => ($this->fileUrl)($this->dmMessage, "FPDM$s")]);
 
     $person = function (string $key, ?string $role = null) use ($s): User {
         $user = User::factory()->create(['group_id' => $this->group->id, 'language_id' => $this->user->language_id]);
@@ -747,6 +747,29 @@ test('Slack private files: a DM file of an author without the opt-in is never co
         ->and($again->path)->not->toBe($path)
         ->and(\Illuminate\Support\Facades\Storage::disk('local')->get($again->path))->toBe('channel bytes');
     \Illuminate\Support\Facades\Http::assertSent(fn ($request) => str_contains($request->url(), "T1-FPCH$s") && $request->hasHeader('Authorization', "Bearer xoxp-test-UVIEW$s"));
+});
+
+test('Slack private files: a real picture in a private channel shows inline to members, never cached, and its thumbnail is the picture itself; a file only named as a picture is still downloaded, INI-638', function () {
+    slackPrivateFilesSetup($this);
+    $s   = $this->s;
+    $png = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==');
+    \Illuminate\Support\Facades\Storage::disk('local')->put("slack-private-files/pic$s", $png);
+    \App\Models\Chat\SlackFile::create(['group_id' => $this->group->id, 'slack_id' => "FPIC$s", 'is_private' => true, 'name' => 'how-to.png', 'mime_type' => 'image/png', 'size' => strlen($png), 'state' => \App\Enums\CRM\Livechat\SlackFileStateEnum::COPIED, 'disk' => 'local', 'path' => "slack-private-files/pic$s"]);
+    $message = SlackMessage::create(['slack_channel_id' => $this->privateChannel->id, 'ts' => ($this->ts)(7), 'slack_user_id' => "UVIEW$s", 'text' => 'see the drawing', 'sent_at' => now(), 'data' => ['files' => [['id' => "FPIC$s", 'name' => 'how-to.png', 'mimetype' => 'image/png', 'mode' => 'hosted']]]]);
+
+    $response = actingAs($this->viewer)->get(($this->fileUrl)($message, "FPIC$s"))->assertOk();
+    expect($response->streamedContent())->toBe($png)
+        ->and($response->headers->get('Content-Type'))->toBe('image/png')
+        ->and($response->headers->get('Content-Disposition'))->toContain('inline')
+        ->and($response->headers->get('Cache-Control'))->toContain('no-store')
+        ->and($response->headers->get('X-Content-Type-Options'))->toBe('nosniff');
+    actingAs($this->viewer)->get(($this->fileUrl)($message, "FPIC$s", ['variant' => 'thumbnail']))->assertOk();
+    expect(collect(slackDirectStream($this->privateChannel, $this->viewer))->firstWhere('ts', ($this->ts)(7))['files'][0])
+        ->toMatchArray(['is_image' => true, 'thumbnail_url' => ($this->fileUrl)($message, "FPIC$s")]);
+
+    $fake = actingAs($this->viewer)->get(($this->fileUrl)($this->dmMessage, "FPDM$s"))->assertOk();
+    expect($fake->headers->get('Content-Type'))->toBe('application/octet-stream')
+        ->and($fake->headers->get('Content-Disposition'))->toContain('attachment');
 });
 
 test('Slack second workspace: its signed events create and fill its own channels, a forged team or the other app\'s events on a channel it does not own change nothing, a clashing name reads -awa in aiku only, and a private channel there is read through the person\'s account in that workspace, INI-540', function () {

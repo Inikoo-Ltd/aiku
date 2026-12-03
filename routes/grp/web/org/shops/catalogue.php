@@ -29,6 +29,7 @@ use App\Actions\Catalogue\Product\UI\IndexProductsWithNoFamily;
 use App\Actions\Catalogue\Product\UI\IndexMissingDescriptionProducts;
 use App\Actions\Catalogue\Product\UI\IndexProductsNotOnline;
 use App\Actions\Catalogue\Product\UI\IndexProductsWithMismatchedFamily;
+use App\Actions\Catalogue\Product\UI\IndexProductsWithUnitsNotMatchingTradeUnit;
 use App\Actions\Catalogue\Product\UI\IndexProductsWithDuplicatedBarcode;
 use App\Actions\Catalogue\Product\UI\IndexProductsWithNoImage;
 use App\Actions\Catalogue\Product\UI\IndexRRPViolationProducts;
@@ -185,6 +186,8 @@ Route::prefix('products')->as('products.')
                 Route::get('invoices', IndexInvoicesInProduct::class)->name('invoices');
             });
         });
+
+        Route::get('units-not-matching-trade-unit', IndexProductsWithUnitsNotMatchingTradeUnit::class)->name('units_not_matching_trade_unit.index');
 
         Route::prefix('mismatched-families')->as('mismatched_families.')->group(function () {
             Route::get('', IndexProductsWithMismatchedFamily::class)->name('index');

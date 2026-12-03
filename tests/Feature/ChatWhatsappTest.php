@@ -1794,6 +1794,23 @@ test('an agent chat message and a chat greeting are never sent to WhatsApp from 
     Http::assertNotSent(fn ($request) => str_ends_with($request->url(), '/messages'));
 });
 
+test('an automatic WhatsApp message sent from an older copy of the chat keeps what other jobs wrote meanwhile (INI-640)', function () {
+    [, , $shop] = createOwnShop('whatsapp-greeting-stale');
+    [, , $customer] = whatsappOutboxTestSetup($shop, body: 'Hi {{1}}.', tags: ['Customer Name']);
+
+    $session = StoreMetaChatSession::run(['shop_id' => $shop->id, 'customer_id' => $customer->id]);
+    $session->update(['last_visitor_message_at' => now()]);
+    $stale = $session->fresh();
+
+    \App\Actions\Chat\ChatSession\SetChatSessionMetadata::run($session, [\App\Actions\Chat\ChatSession\SendOutOfHoursReply::SENT_KEY => now()->toISOString()]);
+
+    Http::fake(['graph.facebook.com/*' => Http::response(['messages' => [['id' => 'wamid.STALE']]])]);
+
+    expect(\App\Actions\Chat\MetaChatSession\SendMetaChatGreeting::run($stale, 'Are you a customer?', 'asked_if_customer'))->toBeTrue()
+        ->and(data_get($session->fresh()->metadata, \App\Actions\Chat\ChatSession\SendOutOfHoursReply::SENT_KEY))->not->toBeNull()
+        ->and(data_get($session->fresh()->metadata, 'asked_if_customer'))->not->toBeNull();
+});
+
 test('a suspended WhatsApp outbox sends nothing, and one cannot be activated with a marketing template', function () {
     [, , $shop] = createOwnShop('whatsapp-outboxes');
     [$whatsappOutbox, , $customer] = whatsappOutboxTestSetup($shop, 'MARKETING');

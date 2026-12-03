@@ -25,6 +25,9 @@ class StaffConversationResource extends JsonResource
     /** The conversation list sends each person's avatar once beside the list instead of in every conversation they are in. */
     public bool $avatarsApart = false;
 
+    /** The chat sent with the page itself leaves its Slack DM link to the conversation list, which loads after the page. */
+    public bool $withoutSlackLink = false;
+
     protected function contextUrl(): ?string
     {
         return self::urlFor($this->context_type, $this->context);
@@ -169,7 +172,7 @@ class StaffConversationResource extends JsonResource
             'last_message_user_id' => $this->last_message_user_id ?? null,
             'unread_count'    => (int) ($this->unread_count ?? 0),
             'has_mention'     => (bool) ($this->has_mention ?? false),
-            'slack_direct_url' => $this->slackDirectUrl($viewer, $request),
+            'slack_direct_url' => $this->withoutSlackLink ? null : $this->slackDirectUrl($viewer, $request),
             'is_muted'        => (bool) $myPivot?->muted_at,
             'team'            => $this->team(),
         ];

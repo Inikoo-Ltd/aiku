@@ -98,7 +98,8 @@ class StoreSlackMessage
     }
 
     /**
-     * Stores a message as Slack gives it, in an event or in the channel history; the same message twice is one row.
+     * Stores a message as Slack gives it, in an event or in the channel history; the same message twice is one row. A reply
+     * marks its parent as a thread start, as SendSlackMessage does, or Verba never shows the replies under it (INI-638).
      *
      * @param  array<string, mixed>  $message
      */
@@ -121,6 +122,11 @@ class StoreSlackMessage
             if ($stored?->slack_user_id && !$slackUserId && Arr::get($message, 'bot_id')) {
                 $slackUserId = $stored->slack_user_id;
                 $message     = [...$message, 'subtype' => $stored->subtype];
+            }
+
+            $threadTs = Arr::get($message, 'thread_ts');
+            if ($threadTs && $threadTs !== $ts) {
+                SlackMessage::withTrashed()->where('slack_channel_id', $channel->id)->where('ts', $threadTs)->whereNull('thread_ts')->update(['thread_ts' => $threadTs]);
             }
 
             return tap(SlackMessage::withTrashed()->updateOrCreate(
