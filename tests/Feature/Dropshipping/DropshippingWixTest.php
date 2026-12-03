@@ -13,11 +13,13 @@ use App\Actions\Dropshipping\Portfolio\StorePortfolio;
 use App\Actions\Dropshipping\Wix\Order\GetWixOrdersFromApi;
 use App\Actions\Dropshipping\Wix\Order\StoreWixOrder;
 use App\Actions\Dropshipping\Wix\Order\ValidateIncomingWixOrder;
+use App\Actions\Dropshipping\Wix\Product\SearchWixProducts;
 use App\Actions\Dropshipping\Wix\User\AuthenticateWixAccount;
 use App\Actions\Dropshipping\Wix\User\StoreWixUser;
 use App\Actions\Dropshipping\Wix\Webhooks\HandleWixAppInstanceInstalled;
 use App\Enums\Catalogue\Shop\ShopStateEnum;
 use App\Enums\Catalogue\Shop\ShopTypeEnum;
+use App\Enums\Dropshipping\WixCatalogVersionEnum;
 use App\Models\Catalogue\Shop;
 use App\Models\CRM\Customer;
 use App\Models\Dropshipping\WixUser;
@@ -203,4 +205,39 @@ test('a Wix order whose basket was deleted is not imported and charged again by 
     StoreWixOrder::shouldRun()->never();
 
     ValidateIncomingWixOrder::run($wixUser, $wixOrder);
+});
+
+test('a site Wix migrated from catalogue V1 to V3 is asked again and searched with V3 (HELP-5111)', function () {
+    Http::swap(new HttpFactory());
+    Http::fake([
+        '*/oauth2/token'              => Http::response(['access_token' => 'token', 'expires_in' => 3600]),
+        '*/stores/v3/provision/version' => Http::response(['catalogVersion' => 'V3_CATALOG']),
+        '*/stores/v3/products/search' => Http::response(['products' => [['id' => 'wix-product', 'name' => 'Bath bomb']]]),
+        '*'                           => Http::response(['message' => 'catalog V1 API is not available for this site'], 428),
+    ]);
+    $wixUser = wixChannel($this->customer);
+
+    $wixUser->update(['data' => ['catalog_version' => 'V1_CATALOG', 'catalog_version_checked_at' => now()->toIso8601String()]]);
+    SearchWixProducts::run($wixUser->fresh());
+    Http::assertNotSent(fn ($request) => str_contains($request->url(), '/provision/version'));
+
+    $wixUser->update(['data' => ['catalog_version' => 'V1_CATALOG', 'catalog_version_checked_at' => now()->subDays(2)->toIso8601String()]]);
+    $products = SearchWixProducts::run($wixUser->fresh());
+
+    expect(collect($products)->pluck('id')->all())->toBe(['wix-product'])
+        ->and($wixUser->fresh()->data['catalog_version'])->toBe('V3_CATALOG');
+});
+
+test('a failed catalogue version check keeps a remembered V1 (HELP-5111)', function () {
+    Http::swap(new HttpFactory());
+    Http::fake([
+        '*/oauth2/token' => Http::response(['access_token' => 'token', 'expires_in' => 3600]),
+        '*'              => Http::response(['message' => 'upstream timeout'], 504),
+    ]);
+    $wixUser = wixChannel($this->customer);
+    $wixUser->update(['data' => ['catalog_version' => 'V1_CATALOG', 'catalog_version_checked_at' => now()->subDays(2)->toIso8601String()]]);
+
+    expect($wixUser->fresh()->getCatalogVersion())->toBe(WixCatalogVersionEnum::V1)
+        ->and($wixUser->fresh()->data['catalog_version'])->toBe('V1_CATALOG')
+        ->and(now()->diffInMinutes($wixUser->fresh()->data['catalog_version_checked_at']))->toBeLessThan(1);
 });
