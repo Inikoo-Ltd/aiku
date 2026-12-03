@@ -344,7 +344,7 @@ const pagerClass = "flex h-7 items-center gap-x-1 rounded-md px-2 hover:bg-[var(
                                                 <FontAwesomeIcon icon="fal fa-file-alt" fixed-width :aria-label="summaryLabel[row.summary]" />
                                                 <span v-if="row.summary === 'unread'" class="absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full bg-[var(--app-accent)] ring-2 ring-[var(--desk-sidebar)]" aria-hidden="true" />
                                             </span>
-                                            <FontAwesomeIcon :icon="isBad(row) && row.kind === 'voice' ? 'fal fa-phone-slash' : kindIcon[row.kind]" class="shrink-0" :class="!row.summary && 'ml-auto'" :class="isLive(row) && 'animate-pulse text-green-600'" fixed-width :title="isLive(row) ? ctrans('On now') : kindLabel[row.kind]" />
+                                            <FontAwesomeIcon :icon="isBad(row) && row.kind === 'voice' ? 'fal fa-phone-slash' : kindIcon[row.kind]" class="shrink-0" :class="[!row.summary && 'ml-auto', isLive(row) && 'animate-pulse text-green-600']" fixed-width :title="isLive(row) ? ctrans('On now') : kindLabel[row.kind]" />
                                         </span>
                                     </span>
                                 </button>
