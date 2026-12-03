@@ -30,6 +30,7 @@ class GetStaffCoworkers
             'model_type' => ['sometimes', 'nullable', Rule::in(StaffTask::LINKABLE_MODELS)],
             'model_id'   => ['required_with:model_type', 'nullable', 'integer'],
             'presence'   => ['sometimes', 'boolean'],
+            'people'     => ['sometimes', 'boolean'],
         ];
     }
 
@@ -163,17 +164,20 @@ class GetStaffCoworkers
         $myOrgIds = $this->organisationIdsByUser([$me->id])[$me->id] ?? [];
         $teamIds  = DB::table('user_has_team_members')->where('user_id', $me->id)->pluck('member_user_id')->all();
 
-        $presence = collect($this->presenceOf($me->group_id, $rows))->keyBy('id');
+        // The rail asks for the people alone (people=1) and their presence apart: without the presence, which moves every
+        // minute, the answer stays the same between page loads and the browser revalidates it by ETag (route cache.headers).
+        $withPresence = !$request->boolean('people');
+        $presence     = $withPresence ? collect($this->presenceOf($me->group_id, $rows))->keyBy('id') : null;
 
         $data = collect($rows)
             ->map(fn (array $row) => $row + [
                 'is_close' => count(array_intersect($row['organisation_ids'], $myOrgIds)) > 0,
                 'in_team'  => in_array($row['id'], $teamIds),
-            ] + $presence[$row['id']])
+            ] + ($presence ? $presence[$row['id']] : []))
             ->sortBy([['in_team', 'desc'], ['is_close', 'desc'], ['name', 'asc']])
             ->values();
 
-        return ['data' => $data->all(), 'me' => StaffPresence::mine($me)];
+        return $withPresence ? ['data' => $data->all(), 'me' => StaffPresence::mine($me)] : ['data' => $data->all()];
     }
 
     /**

@@ -788,11 +788,13 @@ onMounted(async () => {
         footerObserver.observe(footer)
     }
     window.Echo?.connector?.pusher?.connection?.bind("state_change", onSlackConnectionState)
-    await store.fetchConversations().finally(() => { isChatListChecked.value = true })
+    const openedUlid = selectedUlid.value
+    if (openedUlid) store.loadMessages(openedUlid)
+    await (store.fetched ? store.fetchConversations() : store.loadConversations()).finally(() => { isChatListChecked.value = true })
 
     if (selectedUlid.value) {
         store.fullViewUlid = selectedUlid.value
-        store.loadMessages(selectedUlid.value)
+        if (selectedUlid.value !== openedUlid) store.loadMessages(selectedUlid.value)
         store.markRead(selectedUlid.value)
     }
 })

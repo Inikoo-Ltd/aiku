@@ -271,8 +271,9 @@ watch(() => props.conversation.ulid, () => (freshTaskInfo.value = null))
 
 const refreshTaskInfo = async () => {
     if (!taskInfo.value) return
+    const askedFor = props.conversation.ulid
     const { data } = await axios.get(route("grp.tasks.conversation", taskInfo.value.reference))
-    freshTaskInfo.value = data.data.task ?? null
+    if (props.conversation.ulid === askedFor) freshTaskInfo.value = data.data.task ?? null
     store.mergeConversation(data.data)
 }
 
@@ -296,6 +297,10 @@ const endChat = async () => {
         notify({ title: ctrans("Chat ended"), text: ctrans("It is cleared from your chats and stays here on the task."), type: "success" })
     }
 }
+
+watch(() => [props.conversation.ulid, props.conversation.task?.is_partial] as const, ([, isPartial]) => {
+    if (isPartial && !freshTaskInfo.value) refreshTaskInfo().catch(() => { })
+}, { immediate: true })
 
 useLiveStaffTasks(refreshTaskInfo, (event) => !props.embedded && event.reference === taskInfo.value?.reference)
 

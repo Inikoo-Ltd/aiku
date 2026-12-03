@@ -138,6 +138,7 @@ export interface StaffConversationTask {
     description?: string | null
     model_label?: string | null
     model_url?: string | null
+    is_partial?: boolean
 }
 
 export interface StaffCoworker {

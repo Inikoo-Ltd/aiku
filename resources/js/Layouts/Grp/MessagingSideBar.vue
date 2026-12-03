@@ -181,16 +181,29 @@ const lastActiveAgo = (c: StaffCoworker) => {
 }
 const presence = (c: StaffCoworker) => reachOf(c.id)
 
-const fetchCoworkers = async (q: string) => {
-    const askedAt = Date.now()
-    const { data } = await axios.get(route("grp.chat.staff.coworkers.index"), { params: q ? { q } : {} })
-    coworkers.value = data.data ?? []
-    rememberStaffPresence(coworkers.value)
-    applyMyPresence(data.me, askedAt)
-}
-
 const PRESENCE_EVERY_MS = 60000
 let presenceRefreshedAt = Date.now()
+
+/** The people come apart from their presence so the browser can keep them between page loads (ETag) and only revalidate. */
+const fetchCoworkers = async (q: string) => {
+    if (q) {
+        const askedAt = Date.now()
+        const { data } = await axios.get(route("grp.chat.staff.coworkers.index"), { params: { q } })
+        coworkers.value = data.data ?? []
+        rememberStaffPresence(coworkers.value)
+        applyMyPresence(data.me, askedAt)
+        return
+    }
+    const askedAt = presenceRefreshedAt = Date.now()
+    const [{ data: people }, { data: presence }] = await Promise.all([
+        axios.get(route("grp.chat.staff.coworkers.index"), { params: { people: 1 } }),
+        axios.get(route("grp.chat.staff.coworkers.index"), { params: { presence: 1 } }),
+    ])
+    const presenceById = new Map<number, Partial<StaffCoworker>>((presence.data ?? []).map((row: StaffCoworker) => [row.id, row]))
+    coworkers.value = (people.data ?? []).map((row: StaffCoworker) => ({ ...row, ...presenceById.get(row.id) }))
+    rememberStaffPresence(coworkers.value)
+    applyMyPresence(presence.me, askedAt)
+}
 
 /** Who is online or on the telephone, written into the rows already listed so only what changed re-renders. A hidden tab waits until it is shown. */
 const refreshPresence = async () => {

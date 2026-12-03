@@ -15,6 +15,7 @@ use App\Models\Chat\StaffConversation;
 use App\Models\SysAdmin\User;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Str;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
@@ -27,6 +28,14 @@ class StaffConversationResource extends JsonResource
 
     /** The chat sent with the page itself leaves its Slack DM link to the conversation list, which loads after the page. */
     public bool $withoutSlackLink = false;
+
+    /**
+     * The conversation list sends a task's description cut short and its subtasks without titles: they were most of a
+     * list loaded on every page. An open task chat reads the whole task (task.is_partial) through grp.tasks.conversation.
+     */
+    public bool $listedOnly = false;
+
+    public const int LISTED_DESCRIPTION_LENGTH = 200;
 
     protected function contextUrl(): ?string
     {
@@ -58,7 +67,8 @@ class StaffConversationResource extends JsonResource
             return null;
         }
 
-        $task = $this->context;
+        $task     = $this->context;
+        $subtasks = $task->data['subtasks'] ?? [];
 
         return [
             'reference'        => $task->reference,
@@ -69,8 +79,9 @@ class StaffConversationResource extends JsonResource
             'requester_id'     => $task->requester_id,
             'assignee_id'      => $task->assignee_id,
             'collaborator_ids' => $task->collaborators->pluck('id')->all(),
-            'subtasks'         => $task->data['subtasks'] ?? [],
-            'description'      => $task->description,
+            'subtasks'         => $this->listedOnly ? array_map(fn (array $subtask) => ['title' => '', 'status' => $subtask['status'] ?? 'todo'], $subtasks) : $subtasks,
+            'description'      => $this->listedOnly && $task->description !== null ? Str::limit($task->description, self::LISTED_DESCRIPTION_LENGTH) : $task->description,
+            'is_partial'       => $this->listedOnly,
             'model_label'      => $task->model?->reference ?? $task->model?->code ?? $task->model?->name,
             'model_url'        => self::urlFor($task->model_type, $task->model),
         ];
@@ -118,6 +129,66 @@ class StaffConversationResource extends JsonResource
             ->all();
     }
 
+    /** Every list shows the last message cut to a few dozen characters. */
+    protected function listedLastMessage(?string $text): ?string
+    {
+        return $this->listedOnly && $text !== null ? Str::limit($text, self::LISTED_DESCRIPTION_LENGTH) : $text;
+    }
+
+    /**
+     * The participants of every conversation in the request are read together on first use: one cache read and at most
+     * one query, instead of one of each per participant.
+     */
+    public static function lastSeenAt(\Illuminate\Http\Request $request, int $userId): mixed
+    {
+        $seen = $request->attributes->get('staff-last-seen', []);
+        if (!array_key_exists($userId, $seen)) {
+            $ids  = array_values(array_unique([$userId, ...$request->attributes->get('staff-last-seen-wanted', [])]));
+            $seen += self::lastSeenOf(array_diff($ids, array_keys($seen)));
+            $request->attributes->set('staff-last-seen', $seen);
+        }
+
+        return $seen[$userId];
+    }
+
+    /**
+     * @param int[] $userIds
+     *
+     * @return array<int, mixed> user id => last request date, null when never seen
+     */
+    public static function lastSeenOf(array $userIds): array
+    {
+        if (!$userIds) {
+            return [];
+        }
+        $keys   = array_combine($userIds, array_map(fn (int $id) => 'staff-last-seen:'.$id, $userIds));
+        $cached = Cache::many(array_values($keys));
+        $seen   = [];
+        $misses = [];
+        foreach ($keys as $id => $key) {
+            if ($cached[$key] !== null) {
+                $seen[$id] = $cached[$key];
+            } else {
+                $misses[] = $id;
+            }
+        }
+        if ($misses) {
+            $fresh = UserRequest::whereIn('user_id', $misses)->groupBy('user_id')->selectRaw('user_id, max(date) as last_date')->pluck('last_date', 'user_id');
+            $store = [];
+            foreach ($misses as $id) {
+                $seen[$id] = $fresh[$id] ?? null;
+                if ($seen[$id] !== null) {
+                    $store[$keys[$id]] = $seen[$id];
+                }
+            }
+            if ($store) {
+                Cache::putMany($store, 120);
+            }
+        }
+
+        return $seen;
+    }
+
     /**
      * Asked once per request: the list shows many conversations of the same viewer.
      */
@@ -142,7 +213,7 @@ class StaffConversationResource extends JsonResource
             'name'   => $user->chatName(),
             'handle' => $user->nickname ?: $user->username,
             ...($this->avatarsApart ? [] : ['avatar' => $user->image_id ? User::chatAvatarOf($user->imageSources(0, 48)) : null]),
-            'last_seen_at' => Cache::remember('staff-last-seen:'.$user->id, 120, fn () => UserRequest::where('user_id', $user->id)->max('date')),
+            'last_seen_at' => self::lastSeenAt($request, $user->id),
             'last_read_at' => $user->pivot?->last_read_at ? Carbon::parse($user->pivot->last_read_at)->toIso8601ZuluString('microsecond') : null,
             'last_delivered_at' => $user->pivot?->last_delivered_at ? Carbon::parse($user->pivot->last_delivered_at)->toIso8601ZuluString('microsecond') : null,
         ])->values();
@@ -167,7 +238,7 @@ class StaffConversationResource extends JsonResource
             'can_get_help'    => $myPivot && !$myLeftAt && !$this->resource->isBotDirect() && \App\Models\Chat\StaffCall::canBeHeldIn($this->resource) && $participants->count() === 2,
             'can_ask_aiku'    => $viewer && $myPivot && !$myLeftAt && !$this->resource->isBotDirect() && $this->canAskAiku($viewer, $request),
             'last_message_at' => $this->last_message_at,
-            'last_message'    => \App\Models\Chat\StaffCall::entryText($this->last_message_body ?? null),
+            'last_message'    => $this->listedLastMessage(\App\Models\Chat\StaffCall::entryText($this->last_message_body ?? null)),
             'last_message_is_voice' => (bool) ($this->last_message_is_voice ?? false),
             'last_message_user_id' => $this->last_message_user_id ?? null,
             'unread_count'    => (int) ($this->unread_count ?? 0),
