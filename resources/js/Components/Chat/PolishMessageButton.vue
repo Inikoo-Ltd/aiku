@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, watch } from "vue"
+import { computed, ref, watch } from "vue"
 import axios from "axios"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { faWandMagicSparkles, faRotateLeft, faSpinner } from "@fortawesome/free-solid-svg-icons"
@@ -8,10 +8,12 @@ import { ctrans } from "@/Composables/useTrans"
 const props = defineProps<{
     modelValue?: string | null
     channel: "chat" | "email" | "whatsapp" | "verba"
+    iconOnly?: boolean
 }>()
 
 const emit = defineEmits<{
     (e: "update:modelValue", value: string): void
+    (e: "feedback", value: { text: string; isError: boolean } | null): void
 }>()
 
 const isPolishing = ref(false)
@@ -62,6 +64,15 @@ const polish = async () => {
     }
 }
 
+const feedback = computed(() => {
+    if (error.value) return { text: error.value, isError: true }
+    if (notice.value) return { text: notice.value, isError: false }
+    if (original.value !== null) return { text: ctrans("Polished: read it before sending"), isError: false }
+    return null
+})
+
+watch(feedback, (value) => emit("feedback", value), { deep: true })
+
 const undo = () => {
     if (original.value === null) {
         return
@@ -74,7 +85,17 @@ const undo = () => {
 </script>
 
 <template>
-    <div class="flex min-w-0 items-center gap-1">
+    <span v-if="iconOnly" class="inline-flex">
+        <button v-if="original === null" type="button" :disabled="isPolishing || !(modelValue ?? '').trim()" :aria-label="ctrans('Polish with AI')"
+            class="inline-flex items-center justify-center rounded text-pink-500 hover:bg-pink-50 disabled:cursor-not-allowed disabled:opacity-40"
+            @mousedown.prevent @click="polish">
+            <FontAwesomeIcon :icon="isPolishing ? faSpinner : faWandMagicSparkles" :spin="isPolishing" fixed-width aria-hidden="true" />
+        </button>
+        <button v-else type="button" :aria-label="ctrans('Undo polish')" class="inline-flex items-center justify-center rounded text-pink-500 hover:bg-pink-50" @mousedown.prevent @click="undo">
+            <FontAwesomeIcon :icon="faRotateLeft" fixed-width aria-hidden="true" />
+        </button>
+    </span>
+    <div v-else class="flex min-w-0 items-center gap-1">
         <button v-if="original === null" type="button" @mousedown.prevent @click="polish" :disabled="isPolishing || !(modelValue ?? '').trim()"
             class="inline-flex shrink-0 items-center gap-1 rounded-md border border-pink-300 bg-white px-1.5 py-0.5 text-[11px] font-medium text-pink-800 transition-colors hover:bg-pink-50 disabled:cursor-not-allowed disabled:opacity-50"
             v-tooltip="channel === 'verba' ? ctrans('Sends only this draft to AI, which keeps no copy, never the rest of the chat. It corrects the grammar, spelling and flow, and you read it before sending.') : ctrans('Correct the grammar, spelling and flow of what you wrote, keeping your words, language and meaning')">

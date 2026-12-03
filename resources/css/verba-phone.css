@@ -447,6 +447,7 @@
     }
 
     html.verba-phone .desk-box:not(.has-text) .verba-send-later,
+    html.verba-phone .desk-box:not(.has-text) .verba-polish,
     html.verba-phone .verba-later:not(:has(> :not(.sm\:block))) {
         display: none;
     }
@@ -455,8 +456,14 @@
         display: none;
     }
 
-    html.verba-phone .desk-box .verba-send-later {
+    html.verba-phone .desk-box .verba-send-later,
+    html.verba-phone .desk-box .verba-polish {
         order: 1;
+    }
+
+    html.verba-phone .desk-box .verba-polish button {
+        justify-content: center;
+        font-size: 16px;
     }
 
     html.verba-phone .desk-box .verba-send-later button {
