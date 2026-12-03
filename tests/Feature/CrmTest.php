@@ -3456,6 +3456,42 @@ describe('EU VAT re-validation (HELP-2374)', function () {
         app()->forgetInstance(ValidateEuropeanTaxNumber::class);
     });
 
+    test('dots, dashes and spaces are stripped before the VIES check (PRE-166)', function () use ($storeTaxNumber) {
+        $taxNumber = $storeTaxNumber->call($this, 'ES B.123-456 78');
+
+        $viesClient = new class () extends SoapClient {
+            public array $requests = [];
+
+            public function __construct()
+            {
+            }
+
+            public function checkVat(array $request): object
+            {
+                $this->requests[] = $request;
+
+                return (object)['valid' => true, 'name' => 'Test', 'address' => 'Somewhere'];
+            }
+        };
+
+        $action = new class ($viesClient) extends ValidateEuropeanTaxNumber {
+            public function __construct(private readonly SoapClient $viesClient)
+            {
+                parent::__construct();
+            }
+
+            protected function getClient(): SoapClient
+            {
+                return $this->viesClient;
+            }
+        };
+
+        $action->handle($taxNumber, null, false);
+
+        expect($viesClient->requests)->toBe([['countryCode' => 'ES', 'vatNumber' => 'B12345678']])
+            ->and($taxNumber->refresh()->valid)->toBeTrue();
+    });
+
     test('a delayed re-check does not schedule further re-checks', function () use ($storeTaxNumber) {
         Queue::fake();
 
