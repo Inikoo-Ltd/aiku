@@ -187,6 +187,19 @@ class EraseSlackDirectWords
         });
     }
 
+    /**
+     * Private copies kept at upload whose message never came (file removed from the box, or the send failed): no erasure
+     * could find them, so they go once a day has passed.
+     */
+    public static function forgetUnsentFiles(): int
+    {
+        return SlackFile::where('is_private', true)->whereNull('slack_message_id')->where('created_at', '<', now()->subDay())->get()
+            ->each(function (SlackFile $file) {
+                $file->deleteStoredCopy();
+                $file->delete();
+            })->count();
+    }
+
     public static function isHeld(string $slackUserId): bool
     {
         $userId = self::userOf($slackUserId)?->id;
@@ -275,6 +288,7 @@ class EraseSlackDirectWords
 
         if ($command->option('due')) {
             $command->info('Held requests erased: '.$this->due());
+            $command->info('Unsent private copies deleted: '.self::forgetUnsentFiles());
 
             return 0;
         }

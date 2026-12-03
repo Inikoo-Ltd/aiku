@@ -630,14 +630,18 @@ describe('files sent from aiku, INI-465', function () {
         actingAs($this->writer)->postJson(route('grp.chat.staff.slack.files.send', ['slackChannel' => $other->id]), ['file_ids' => [$fileId], 'idempotency_key' => Str::uuid()->toString()])->assertUnprocessable();
     });
 
-    test('a file sent to a Slack DM from Verba goes with the person token, keeps no copy until Slack\'s file_share event, which stores the message once and queues the private copy with the author\'s token, INI-593', function () {
+    test('a file sent to a Slack DM from Verba goes with the person token and keeps Verba\'s own private copy at once, so the message shows the image as soon as Slack\'s file_share event stores it, with no wait for Slack to hand the file back, INI-593', function () {
         Config::set('services.slack.team_id', 'T1');
+        Storage::fake('local');
         \Illuminate\Support\Facades\Queue::fake();
         $dm = slackDirectForSend($this, 'im', ["UWRITE{$this->s}", "UREAD{$this->s}"]);
         optInPrivately($this);
 
         $fileId = ($this->upload)(UploadedFile::fake()->image('payslip.png', 20, 20), null, $dm)->assertOk()->json('file_id');
-        expect(SlackFile::where('slack_id', $fileId)->exists())->toBeFalse();
+        $copy   = SlackFile::where('slack_id', $fileId)->sole();
+        expect($copy->only(['is_private', 'media_id', 'slack_message_id']))->toBe(['is_private' => true, 'media_id' => null, 'slack_message_id' => null])
+            ->and($copy->state)->toBe(\App\Enums\CRM\Livechat\SlackFileStateEnum::COPIED)
+            ->and(\Illuminate\Support\Facades\Storage::disk($copy->disk)->exists($copy->path))->toBeTrue();
 
         actingAs($this->writer)->postJson(route('grp.chat.staff.slack.files.send', ['slackChannel' => $dm->id]), ['file_ids' => [$fileId], 'idempotency_key' => Str::uuid()->toString()])->assertOk();
         $complete = Http::recorded(fn (Request $request) => str_contains($request->url(), 'files.completeUploadExternal'))->last()[0];
@@ -653,7 +657,21 @@ describe('files sent from aiku, INI-465', function () {
             ->and($rows[0]->sent_from_aiku)->toBeTrue()
             ->and(SlackFile::where('slack_id', $fileId)->where('is_private', false)->exists())->toBeFalse();
         CopySlackMessageFile::assertPushed(2);
-        expect(CopySlackMessageFile::privateReadingToken($rows[0]))->toBe($this->token);
+        expect(CopySlackMessageFile::privateReadingToken($rows[0]))->toBe($this->token)
+            ->and(\App\Actions\Chat\Staff\Slack\GetSlackMessageFiles::make()->handle(collect([$rows[0]]), true)[$rows[0]->id][0])->toMatchArray(['id' => $fileId, 'state' => 'ready', 'is_image' => true]);
+        $unsent = ($this->upload)(UploadedFile::fake()->image('removed.png', 20, 20), null, $dm)->assertOk()->json('file_id');
+        SlackConnection::where('user_id', $this->writer->id)->delete();
+        expect(CopySlackMessageFile::privateReadingToken($rows[0]))->toBeNull();
+        CopySlackMessageFile::make()->handle($rows[0], $fileId);
+        expect($copy->refresh()->slack_message_id)->toBe($rows[0]->id);
+
+        $this->travel(2)->days();
+        $unsentCopy = SlackFile::where('slack_id', $unsent)->sole();
+        expect(\App\Actions\Chat\Staff\Slack\EraseSlackDirectWords::forgetUnsentFiles())->toBe(1)
+            ->and(SlackFile::where('slack_id', $unsent)->exists())->toBeFalse()
+            ->and(\Illuminate\Support\Facades\Storage::disk($unsentCopy->disk)->exists($unsentCopy->path))->toBeFalse()
+            ->and(\Illuminate\Support\Facades\Storage::disk($copy->disk)->exists($copy->refresh()->path))->toBeTrue();
+        $this->travelBack();
 
         ($this->upload)(UploadedFile::fake()->image('not-mine.png', 20, 20), $this->bob, $dm)->assertForbidden();
     });
@@ -725,11 +743,11 @@ describe('files sent from aiku, INI-465', function () {
 
         test('the job checks the real type from R2, relays the bytes to Slack as the person, keeps the R2 object as our copy and leaves the file ready for SendSlackFiles; a disguised page is deleted unsent', function () {
             Storage::fake('staff-chat-r2');
-            $relay = function (string $name, string $bytes) {
+            $relay = function (string $name, string $bytes, ?SlackChannel $channel = null) {
                 $upload = strtolower((string) Str::ulid());
                 Storage::disk('staff-chat-r2')->put("slack-uploads/$upload", $bytes);
                 Cache::put(UploadSlackLargeFile::stateKey($upload), [
-                    'user_id' => $this->writer->id, 'channel_id' => $this->general->id, 'upload_id' => 'UP1', 'path' => "slack-uploads/$upload",
+                    'user_id' => $this->writer->id, 'channel_id' => ($channel ?? $this->general)->id, 'upload_id' => 'UP1', 'path' => "slack-uploads/$upload",
                     'name' => $name, 'size' => strlen($bytes), 'parts' => 1, 'state' => 'relaying', 'file_id' => null, 'error' => null,
                 ]);
                 setPermissionsTeamId(null);
@@ -763,6 +781,16 @@ describe('files sent from aiku, INI-465', function () {
             expect($kept['state'])->toBe('done')->and($copy->media_id)->toBeNull()->and($copy->disk)->toBe('staff-chat-r2')->and($copy->path)->toBe("slack-files/{$kept['file_id']}/notes-long.pdf")
                 ->and(Storage::disk('staff-chat-r2')->exists($copy->path))->toBeTrue()
                 ->and(Storage::disk('staff-chat-r2')->exists("slack-uploads/$video"))->toBeFalse();
+
+            Config::set('services.slack.team_id', 'T1');
+            $dm = slackDirectForSend($this, 'im', ["UWRITE{$this->s}", "UREAD{$this->s}"]);
+            optInPrivately($this);
+            [$secret, $private] = $relay('secret.pdf', "%PDF-1.4\n".str_repeat('c', 4096), $dm);
+            $copy = SlackFile::where('slack_id', $private['file_id'])->sole();
+            expect($private['state'])->toBe('done')->and($copy->is_private)->toBeTrue()->and($copy->state->value)->toBe('copied')->and($copy->media_id)->toBeNull()
+                ->and($copy->disk)->toBe('staff-chat-r2')->and($copy->path)->toMatch('/^slack-private-files\/[0-9a-z]{26}$/')
+                ->and(Storage::disk('staff-chat-r2')->exists($copy->path))->toBeTrue()
+                ->and(Storage::disk('staff-chat-r2')->exists("slack-uploads/$secret"))->toBeFalse();
         });
 
         test('a job killed mid-relay leaves no file stuck on Sending to Slack and deletes the object', function () {

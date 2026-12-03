@@ -29,8 +29,8 @@ use Throwable;
  * multipart upload on the private R2 bucket and signs one short-lived link per part, the browser sends the parts straight
  * to R2, and once it reports them aiku checks the real size, then a queued job checks the real type and relays the bytes
  * from R2 to Slack as the person. The job leaves the file where UploadSlackFile would, so SendSlackFiles completes it the
- * same way. A channel file keeps its R2 object as our copy; a DM file's object is deleted (its private copy comes later
- * with the author's token). Parts never completed are dropped by R2's own expiry of unfinished multipart uploads.
+ * same way. A channel file keeps its R2 object as our copy; a DM or private channel file keeps it too, under an opaque
+ * private name. Parts never completed are dropped by R2's own expiry of unfinished multipart uploads.
  */
 class UploadSlackLargeFile
 {
@@ -255,7 +255,7 @@ class UploadSlackLargeFile
     private function keep(SlackChannel $slackChannel, string $fileId, array $state, string $mime): void
     {
         if (!$slackChannel->is_public || $slackChannel->is_private) {
-            Storage::disk(CopySlackMessageFile::LARGE_DISK)->delete($state['path']);
+            $this->keepPrivately($slackChannel, $fileId, $state, $mime);
 
             return;
         }
@@ -278,6 +278,28 @@ class UploadSlackLargeFile
         if ($state['size'] <= CopySlackMessageFile::mediaLimit()) {
             $this->moveToMedia($slackFile, $state['path']);
         }
+    }
+
+    /**
+     * A DM or private channel file stays in R2 under an opaque name as its private copy, so Verba shows it without waiting for Slack.
+     *
+     * @param  array<string, mixed>  $state
+     */
+    private function keepPrivately(SlackChannel $slackChannel, string $fileId, array $state, string $mime): void
+    {
+        $kept = CopySlackMessageFile::PRIVATE_FOLDER.'/'.strtolower((string) Str::ulid());
+        Storage::disk(CopySlackMessageFile::LARGE_DISK)->move($state['path'], $kept);
+        SlackFile::updateOrCreate(['slack_id' => $fileId, 'is_private' => true], [
+            'group_id'  => $slackChannel->group_id,
+            'name'      => $state['name'],
+            'mime_type' => $mime,
+            'size'      => $state['size'],
+            'mode'      => 'hosted',
+            'state'     => SlackFileStateEnum::COPIED,
+            'disk'      => CopySlackMessageFile::LARGE_DISK,
+            'path'      => $kept,
+            'data'      => ['id' => $fileId, 'name' => $state['name'], 'mimetype' => $mime, 'size' => $state['size'], 'mode' => 'hosted'],
+        ]);
     }
 
     /**

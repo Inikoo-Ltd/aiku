@@ -25,8 +25,8 @@ use Throwable;
 /**
  * First half of sending a file to Slack as the signed-in person, one file per request so the box can show each file's
  * progress and retry only the one that failed: Slack's files.getUploadURLExternal, the bytes posted to the address it
- * returns, and aiku's own copy kept at once under the Slack file id (so CopySlackMessageFile has nothing left to do when
- * the file_share event arrives). The file is not in the channel until SendSlackFiles completes it. Needs the person's own
+ * returns, and aiku's own copy kept at once under the Slack file id, public or private (so Verba shows it at once and
+ * CopySlackMessageFile has nothing left to do when the file_share event arrives). The file is not in the channel until SendSlackFiles completes it. Needs the person's own
  * connection: the Desk bot's stand-in is not offered an upload.
  */
 class UploadSlackFile
@@ -160,15 +160,13 @@ class UploadSlackFile
     }
 
     /**
-     * A DM or private channel file is not kept here: its private copy is made once Slack's event lists it, so the
-     * copy always belongs to a message and erasing the person's words finds it.
+     * Verba shows what it sent from its own copy, never waiting for Slack to hand the file back. A DM or private channel
+     * copy goes to the private disk and is tied to its message when Slack's event lists it (CopySlackMessageFile).
      */
     private function keepCopy(SlackChannel $slackChannel, string $slackId, string $name, string $mime, int $size, UploadedFile $file): void
     {
-        if (!$slackChannel->is_public || $slackChannel->is_private) {
-            return;
-        }
-        $slackFile = SlackFile::updateOrCreate(['slack_id' => $slackId, 'is_private' => false], [
+        $isPrivate = !$slackChannel->is_public || $slackChannel->is_private;
+        $slackFile = SlackFile::updateOrCreate(['slack_id' => $slackId, 'is_private' => $isPrivate], [
             'group_id'  => $slackChannel->group_id,
             'name'      => $name,
             'mime_type' => $mime,
@@ -178,9 +176,11 @@ class UploadSlackFile
             'data'      => ['id' => $slackId, 'name' => $name, 'mimetype' => $mime, 'size' => $size, 'mode' => 'hosted'],
         ]);
         try {
-            CopySlackMessageFile::make()->keepFromPath($slackFile, $file->getRealPath());
+            $isPrivate
+                ? CopySlackMessageFile::make()->keepPrivately($slackFile, $file->getRealPath())
+                : CopySlackMessageFile::make()->keepFromPath($slackFile, $file->getRealPath());
         } catch (Throwable $exception) {
-            $slackFile->update(['state' => SlackFileStateEnum::FAILED, 'reason' => 'own copy: '.Str::limit($exception->getMessage(), 200)]);
+            $slackFile->update(['state' => SlackFileStateEnum::FAILED, 'reason' => 'own copy: '.($isPrivate ? $exception::class : Str::limit($exception->getMessage(), 200))]);
             report($exception);
         }
     }

@@ -1085,7 +1085,8 @@ describe('writing in private Slack channels, INI-636', function () {
         expect(SlackMessage::where('slack_channel_id', $this->channel->id)->exists())->toBeFalse();
     });
 
-    test('a file keeps no public copy, and pins, bookmarks and scheduled messages stay closed', function () {
+    test('a file keeps only its private copy, made at upload, never a public one, and pins, bookmarks and scheduled messages stay closed', function () {
+        \Illuminate\Support\Facades\Storage::fake('local');
         $fileId = 'FP'.Str::upper(Str::random(8));
         Http::fake([
             'slack.com/api/files.getUploadURLExternal'   => Http::response(['ok' => true, 'upload_url' => 'https://files.slack.com/upload/v1/x', 'file_id' => $fileId]),
@@ -1094,7 +1095,8 @@ describe('writing in private Slack channels, INI-636', function () {
         ]);
         actingAs($this->member)->postJson(($this->url)('files.upload'), ['file' => UploadedFile::fake()->createWithContent('plan.txt', 'the plan')])->assertOk()->assertJsonPath('file_id', $fileId);
         actingAs($this->member)->postJson(($this->url)('files.send'), ['file_ids' => [$fileId], 'idempotency_key' => Str::random(20)])->assertOk();
-        expect(SlackFile::where('slack_id', $fileId)->exists())->toBeFalse();
+        expect(SlackFile::where('slack_id', $fileId)->where('is_private', false)->exists())->toBeFalse()
+            ->and(SlackFile::where('slack_id', $fileId)->where('is_private', true)->sole()->state->value)->toBe('copied');
 
         StoreSlackPrivateMessage::run(['type' => 'message', 'channel' => $this->channel->slack_id, 'channel_type' => 'group', 'user' => ($this->slackIdOf)($this->member), 'text' => '', 'ts' => $this->ts, 'files' => [['id' => $fileId, 'name' => 'plan.txt']]]);
         CopySlackMessageFile::assertPushed();
