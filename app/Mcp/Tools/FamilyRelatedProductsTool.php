@@ -30,7 +30,7 @@ use Laravel\Mcp\Server\Tool;
  * edit permission the same change needs in the UI. Shops following the master catalogue
  * are changed on the master family, the only place the UI lets that list be edited.
  */
-#[Description('Shows or replaces the related products ("Sells well with") of a family in a shop. Without product_codes it only shows the current list and where it is edited. With product_codes it replaces the whole list in that order (pass the full list, not only additions; an empty list clears it). When the shop follows the master catalogue the change is made on the master family and reaches every shop following it: show the user that master family and the shops following it, and pass master_family only after they confirmed it; a write without it is refused. Only write after the user confirmed in their own words, passing their request text. Only for users enrolled to change website content through their assistant.')]
+#[Description('Shows or replaces the related products ("Sells well with") of a family in a shop. Without product_codes it only shows the current list and where it is edited. With product_codes it replaces the whole list in that order (pass the full list, not only additions; an empty list clears it). When the shop follows the master catalogue the change is made on the master family and reaches every shop following it: show the user that master family and the shops following it, and pass master_family only after they confirmed it; a write without it is refused. Only write after the user confirmed in their own words, passing their request text. Only for users enrolled to change product families through their assistant.')]
 class FamilyRelatedProductsTool extends Tool
 {
     use WithMcpPermissions;
@@ -48,7 +48,7 @@ class FamilyRelatedProductsTool extends Tool
         ]);
 
         if (!$request->user()?->can_use_mcp_web) {
-            return Response::error('Changing website content is not enabled for this user. Do not retry; an administrator enrols it on the user\'s edit page.');
+            return Response::error('Changing product families is not enabled for this user. Do not retry; an administrator enrols it on the user\'s edit page.');
         }
 
         $shop = Shop::whereRaw('lower(slug) = ?', [strtolower((string) $request->string('shop'))])

@@ -759,6 +759,24 @@ describe('staff messaging team', function () {
             ->and($presence[$other->id])->toBe(\Illuminate\Support\Arr::only($full[$other->id], ['id', 'last_active_at', 'slack_active', 'status', 'quiet_until', 'leave_until', 'on_call', 'on_call_since']));
     });
 
+    test('the rail gets the people apart from their presence, the two together give the full list, and an unchanged list comes back as 304', function () {
+        $other = User::where('group_id', $this->user->group_id)->where('id', '!=', $this->user->id)->first()
+            ?? User::factory()->create(['group_id' => $this->user->group_id]);
+        \Illuminate\Support\Facades\Cache::put('staff-last-active:'.$other->id, 1_700_000_000, 60);
+
+        $full     = actingAs($this->user)->getJson(route('grp.chat.staff.coworkers.index'))->assertOk()->json('data');
+        $response = actingAs($this->user)->getJson(route('grp.chat.staff.coworkers.index', ['people' => 1]))->assertOk();
+        $presence = collect(actingAs($this->user)->getJson(route('grp.chat.staff.coworkers.index', ['presence' => 1]))->assertOk()->json('data'))->keyBy('id');
+        $merged   = collect($response->json('data'))->map(fn (array $row) => array_merge($row, $presence[$row['id']]))->all();
+
+        expect($response->json())->toHaveKey('data')->not->toHaveKey('me')
+            ->and(collect($merged)->map(fn (array $row) => \Illuminate\Support\Arr::sortRecursive($row))->all())->toBe(collect($full)->map(fn (array $row) => \Illuminate\Support\Arr::sortRecursive($row))->all())
+            ->and($response->headers->get('Cache-Control'))->toContain('private')->toContain('no-cache')
+            ->and($response->getEtag())->not->toBeNull();
+
+        actingAs($this->user)->getJson(route('grp.chat.staff.coworkers.index', ['people' => 1]), ['If-None-Match' => 'W/'.$response->getEtag()])->assertStatus(304)->assertContent('');
+    });
+
     test('json-only grp routes exist and skip building the layout', function () {
         $routeNames = (new ReflectionClassConstant(\App\Http\Middleware\HandleInertiaGrpRequests::class, 'JSON_ONLY_ROUTES'))->getValue();
 

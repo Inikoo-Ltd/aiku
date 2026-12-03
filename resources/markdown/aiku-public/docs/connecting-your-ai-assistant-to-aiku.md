@@ -123,13 +123,29 @@ Before changing anything your assistant shows you what will change and waits for
 
 > *"Show the master prices of the Incense Cones family with cost and margin, then raise them all by 5%."*
 
-**Can change website content and redirects.** Change the related products ("Sells well with") on family pages, move a product to another family, and point the redirects of closed pages to live pages.
+**Can change product families.** Change the related products ("Sells well with") on family pages, move a product to another family, and set its golden product flag.
+
+> *"Which products are shown as "Sells well with" on the Incense Cones family page? Replace them with our three best sellers."*
+
+### Websites
+
+**Can edit webpages.** Change the texts of a shop webpage: headings, paragraphs, button labels and picture descriptions. The assistant shows each text before and after and saves only after you say yes. It saves a draft in the workshop, so customers see nothing until someone publishes the page, and the shop's web editors get a task to review it. Family and department pages, locked or scheduled pages and pages with someone else's unpublished changes cannot be edited this way.
+
+> *"Rewrite the first paragraph of the About us page on ancientwisdom.biz to mention free UK delivery over £150, and show me before and after."*
+
+**Can change redirects.** Point the redirects of closed pages to live pages of the same website. A redirect changes the live website at once: there is no draft.
 
 > *"The old Gift Sets page is closed: point its redirects to the Gifts department."*
 
 **Info websites.** Group webmasters can change the information-only websites (pages, header, footer). They can also set the share image, the picture apps such as Slack and WhatsApp show when someone shares a link, for every page or only some: add the picture to the chat and ask for it as the share image. If the assistant made the picture, save it first and add it to the chat yourself. Nothing is saved until you have seen the preview, which lists the new picture's address because a share image does not show on the page itself. Apps can keep showing the old picture for a while.
 
 > *"On aw.gifts, change the opening hours in the footer to 9:00 to 17:00 and show me the preview."*
+
+### Marketing
+
+**Can write newsletters and marketing emails.** Change the subject, preview text and texts of a newsletter or marketing email that is not sent or scheduled yet. The texts are saved as a draft in the email workshop: nothing is sent until a person publishes and sends it.
+
+> *"Which newsletters are still drafts in the AW shop? Make the subject of the Christmas one shorter."*
 
 ### Procurement
 

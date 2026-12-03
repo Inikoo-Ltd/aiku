@@ -10,6 +10,7 @@ namespace App\Actions\Chat\Staff\Json;
 
 use App\Actions\Chat\Staff\StaffChatTabs;
 use App\Http\Resources\Chat\StaffConversationResource;
+use App\Models\Chat\ChatSession;
 use App\Models\Chat\StaffConversation;
 use App\Models\Chat\StaffCall;
 use App\Models\Chat\StaffMessage;
@@ -73,12 +74,20 @@ class GetStaffConversations
                     ->whereRaw('mentions @> ?', [json_encode([$user->id])]),
             ])
             ->with([
-                'participants.image',
+                'participants',
                 'context' => fn (MorphTo $morphTo) => $morphTo->morphWith([
                     DeliveryNote::class   => ['organisation', 'warehouse'],
                     Order::class          => ['organisation', 'shop'],
                     PickingSession::class => ['organisation', 'warehouse'],
-                    StaffTask::class      => ['collaborators', 'model'],
+                    ChatSession::class    => ['shop.organisation'],
+                    StaffTask::class      => [
+                        'collaborators',
+                        'model' => fn (MorphTo $model) => $model->morphWith([
+                            DeliveryNote::class => ['organisation', 'warehouse'],
+                            Order::class        => ['organisation', 'shop'],
+                            ChatSession::class  => ['shop.organisation'],
+                        ]),
+                    ],
                 ]),
             ])
             ->orderByRaw('staff_conversations.last_message_at desc nulls last')
@@ -90,8 +99,12 @@ class GetStaffConversations
     {
         $conversations = $this->handle($request->user());
         $resources     = StaffConversationResource::collection($conversations);
-        $resources->collection->each(fn (StaffConversationResource $resource) => $resource->avatarsApart = true);
+        $resources->collection->each(function (StaffConversationResource $resource) {
+            $resource->avatarsApart = true;
+            $resource->listedOnly   = true;
+        });
         $people = new Collection($conversations->pluck('participants')->flatten(1)->unique('id')->values()->all());
+        $request->attributes->set('staff-last-seen-wanted', $people->modelKeys());
 
         return $resources->additional(['avatars' => (object) GetStaffCoworkers::make()->avatarsByUser($people), 'tabs' => StaffChatTabs::of($request->user())]);
     }

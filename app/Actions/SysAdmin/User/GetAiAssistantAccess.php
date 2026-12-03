@@ -34,6 +34,7 @@ class GetAiAssistantAccess
             'can_use_mcp_goods'            => $user->can_use_mcp && $user->can_use_mcp_goods,
             'can_use_mcp_prices'           => $user->can_use_mcp && $user->can_use_mcp_prices,
             'can_use_mcp_web'              => $user->can_use_mcp && $user->can_use_mcp_web,
+            'can_use_mcp_redirects'        => $user->can_use_mcp && $user->can_use_mcp_redirects,
             'can_use_mcp_webpages'         => $user->can_use_mcp && $user->can_use_mcp_webpages,
             'can_use_mcp_mailshots'        => $user->can_use_mcp && $user->can_use_mcp_mailshots,
             'can_use_mcp_info_websites'    => $user->can_use_mcp && $user->can_use_mcp_info_websites,
@@ -100,6 +101,9 @@ class GetAiAssistantAccess
             ],
             'can_use_mcp_web'              => [
                 __('Which products are shown as "Sells well with" on the Incense Cones family page? Replace them with our three best sellers.'),
+                __('Move ABC-01 to the Incense Cones family.'),
+            ],
+            'can_use_mcp_redirects'        => [
                 __('The old Gift Sets page is closed: point its redirects to the Gifts department.'),
             ],
             'can_use_mcp_webpages'         => [
@@ -210,12 +214,22 @@ class GetAiAssistantAccess
                 'note'  => $confirms,
             ],
             'can_use_mcp_web'              => [
-                'title' => __('Change website content and redirects'),
+                'title' => __('Change product families'),
                 'items' => [
                     __('Show and replace the related products ("Sells well with") of a family. When the shop follows the master catalogue the change is made on the master family and reaches every shop following it.'),
-                    __('Point the redirects of closed pages to another live page of the same website, up to 25 at a time, after showing each old address with where it goes now and where it will go.'),
+                    __('Move a product to another family and set or clear its golden product flag, on the master when the shop follows the master catalogue.'),
                     __('Every change is kept in the AI changes list with their name and request, and can be undone there.'),
-                    __('Only where this person can edit products, the master catalogue or the website in Aiku.'),
+                    __('Only where this person can edit products or the master catalogue in Aiku.'),
+                ],
+                'note'  => $confirms,
+            ],
+            'can_use_mcp_redirects'        => [
+                'title' => __('Change redirects'),
+                'items' => [
+                    __('Point the redirects of closed pages to another live page of the same website, up to 25 at a time, after showing each old address with where it goes now and where it will go.'),
+                    __('A redirect changes the live website at once: there is no draft.'),
+                    __('Every change is kept in the AI changes list with their name and request, and can be undone there.'),
+                    __('Only where this person can edit the website in Aiku.'),
                 ],
                 'note'  => $confirms,
             ],

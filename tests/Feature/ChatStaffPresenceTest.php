@@ -331,3 +331,27 @@ describe('status and presence (INI-476)', function () {
         expect($this->other->refresh()->settings['staff_status']['until'])->toEndWith('+00:00');
     });
 });
+
+test('a batch acknowledges only the conversations with something new, in the same few queries however many it names', function () {
+    $third   = User::factory()->create(['group_id' => $this->user->group_id, 'language_id' => $this->user->language_id, 'status' => true]);
+    $quiet   = StoreStaffConversation::run($this->user, ['user_ids' => [$this->other->id, $third->id]]);
+    $read    = StoreStaffConversation::run($third, ['user_ids' => [$this->other->id]]);
+    $left    = StoreStaffConversation::run($this->user, ['user_ids' => [$this->other->id, $third->id], 'name' => 'Left behind']);
+    SendStaffMessage::run($this->dm, $this->user, ['body' => 'new']);
+    SendStaffMessage::run($read, $third, ['body' => 'already read']);
+    MarkStaffConversationRead::run($read, $this->other);
+    SendStaffMessage::run($quiet, $this->other, ['body' => 'my own']);
+    SendStaffMessage::run($left, $this->user, ['body' => 'after I left']);
+    $left->removeParticipants([$this->other->id]);
+
+    DB::enableQueryLog();
+    $moved   = MarkStaffConversationsDelivered::run($this->other, [$this->dm->ulid, $quiet->ulid, $read->ulid, $left->ulid, 'nonexistent']);
+    $queries = count(DB::getQueryLog());
+    DB::disableQueryLog();
+
+    expect($moved)->toBe([$this->dm->ulid])
+        ->and($queries)->toBeLessThanOrEqual(2)
+        ->and(participantRow($this->dm, $this->other)->last_delivered_at)->not->toBeNull()
+        ->and(participantRow($quiet, $this->other)->last_delivered_at)->toBeNull();
+    Event::assertDispatchedTimes(StaffConversationDelivered::class, 1);
+});

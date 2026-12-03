@@ -2057,7 +2057,7 @@ describe('family related products tool', function () {
             'family'        => $this->family->code,
             'product_codes' => [$this->product->code],
             'request_text'  => 'add it',
-        ])->assertHasErrors(['Changing website content is not enabled for this user']);
+        ])->assertHasErrors(['Changing product families is not enabled for this user']);
 
         expect($this->family->relatedProducts()->pluck('products.id')->all())->toBe($before);
     });
@@ -2107,17 +2107,17 @@ describe('website redirects tools', function () {
             'to_webpage_id' => $this->home->id,
         ]);
 
-        $this->user->update(['can_use_mcp_web' => true]);
+        $this->user->update(['can_use_mcp_redirects' => true, 'can_use_mcp_web' => false]);
     });
 
     test('a user not enrolled is refused and told not to retry', function () {
-        $this->user->update(['can_use_mcp_web' => false]);
+        $this->user->update(['can_use_mcp_redirects' => false, 'can_use_mcp_web' => true]);
 
         AikuServer::actingAs($this->user)->tool(App\Mcp\Tools\WebsiteRedirectsTool::class, [
             'website'      => $this->website->slug,
             'redirects'    => [['from' => $this->closedPage->url, 'to' => $this->target->url]],
             'request_text' => 'point it to the target',
-        ])->assertHasErrors(['Changing website content is not enabled for this user']);
+        ])->assertHasErrors(['Changing redirects is not enabled for this user']);
 
         expect($this->redirect->refresh()->to_webpage_id)->toBe($this->home->id);
     });

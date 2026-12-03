@@ -1487,3 +1487,35 @@ test('a note on a task goes only with a change of status, so it cannot be used t
 
     expect($task->conversation->messages()->latest('id')->first()->body)->toContain('started now');
 });
+
+test('the conversation list sends a task chat cut short and the task endpoint sends it whole', function () {
+    $newColleague = fn () => \App\Actions\SysAdmin\Guest\StoreGuest::make()->action($this->organisation->group, array_merge(\App\Models\SysAdmin\Guest::factory()->definition(), ['positions' => [['slug' => 'group-admin', 'scopes' => []]]]))->getUser();
+    $assignee     = $newColleague();
+    $description  = str_repeat('Long description words. ', 40);
+
+    $task = \App\Actions\Tasks\StoreStaffTask::run($this->user, ['subject' => 'Prepare the stand', 'description' => $description, 'assignee_id' => $assignee->id, 'subtasks' => [['title' => 'Book the van'], ['title' => 'Print the flyers']]]);
+    \App\Actions\Chat\Staff\SendStaffMessage::run($task->conversation, $this->user, ['body' => str_repeat('A long message. ', 40)]);
+    \App\Models\Analytics\UserRequest::create(['group_id' => $this->organisation->group_id, 'user_id' => $this->user->id, 'date' => '2026-12-01 10:00:00', 'route_name' => 'grp.dashboard.show', 'route_params' => json_encode([]), 'os' => 'macOS', 'device' => 'desktop', 'browser' => 'Chrome', 'ip_address' => '127.0.0.1', 'location' => json_encode(['XX'])]);
+    \Illuminate\Support\Facades\Cache::forget('staff-last-seen:'.$this->user->id);
+    \Illuminate\Support\Facades\Cache::forget('staff-last-seen:'.$assignee->id);
+
+    actingAs($assignee);
+    $listed = collect(getJson(route('grp.chat.staff.conversations.index'))->assertOk()->json('data'))->firstWhere('ulid', $task->conversation->ulid);
+    $whole  = getJson(route('grp.tasks.conversation', $task->reference))->assertOk()->json('data');
+
+    $listedSeen = collect($listed['participants'])->firstWhere('id', $this->user->id)['last_seen_at'];
+    expect($listed['task']['is_partial'])->toBeTrue()
+        ->and($listed['task']['description'])->toBe(Str::limit($description, \App\Http\Resources\Chat\StaffConversationResource::LISTED_DESCRIPTION_LENGTH))
+        ->and($listed['task']['subtasks'])->toBe([['title' => '', 'status' => 'todo'], ['title' => '', 'status' => 'todo']])
+        ->and(mb_strlen($listed['last_message']))->toBeLessThanOrEqual(\App\Http\Resources\Chat\StaffConversationResource::LISTED_DESCRIPTION_LENGTH + 3)
+        ->and($listedSeen)->not->toBeNull()
+        ->and(\Illuminate\Support\Carbon::parse($listedSeen)->toDateTimeString())->toBe('2026-12-01 10:00:00')
+        ->and(collect($listed['participants'])->firstWhere('id', $assignee->id)['last_seen_at'])->toBeNull()
+        ->and($whole['task']['is_partial'])->toBeFalse()
+        ->and($whole['task']['description'])->toBe($description)
+        ->and(collect($whole['task']['subtasks'])->pluck('title')->all())->toBe(['Book the van', 'Print the flyers'])
+        ->and(collect($whole['participants'])->firstWhere('id', $this->user->id)['last_seen_at'])->toBe($listedSeen);
+
+    $again = collect(getJson(route('grp.chat.staff.conversations.index'))->assertOk()->json('data'))->firstWhere('ulid', $task->conversation->ulid);
+    expect(collect($again['participants'])->firstWhere('id', $this->user->id)['last_seen_at'])->toBe($listedSeen);
+});

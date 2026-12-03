@@ -1,3 +1,22 @@
+<script lang="ts">
+// ponytail: /vx mounts Home twice in a row (outside the channel search, then inside it once the deferred Slack lists arrive),
+// so a mount within HOME_REUSE_MS of the last download reuses it; a stable place for Home in StaffMessaging would remove the remount.
+const HOME_REUSE_MS = 2000
+let recentHome: { at: number; request: Promise<unknown> } | null = null
+
+function reuseRecentHome<T>(download: () => Promise<T>): Promise<T> {
+    if (!recentHome || Date.now() - recentHome.at > HOME_REUSE_MS) {
+        const request = download()
+        recentHome = { at: Date.now(), request }
+        request.catch(() => {
+            if (recentHome?.request === request) recentHome = null
+        })
+    }
+
+    return recentHome.request as Promise<T>
+}
+</script>
+
 <script setup lang="ts">
 /*
  * Author: Raul Perusquia <raul@inikoo.com>
@@ -249,7 +268,7 @@ const showHome = (home: Home) => {
 
 onMounted(async () => {
     const userId = user.value?.id
-    const download = axios.get<Home>(route("grp.chat.staff.home"))
+    const download = reuseRecentHome(() => axios.get<Home>(route("grp.chat.staff.home")))
     download.catch(() => null)
 
     if (userId) {

@@ -124,13 +124,29 @@ Skôr než niečo zmení, asistent ti ukáže, čo sa zmení, a čaká na tvoje 
 
 > *"Ukáž master ceny skupiny Incense Cones s nákladmi a maržou, potom ich všetky zvýš o 5 %."*
 
-**Can change website content and redirects.** Zmeň súvisiace produkty („Sells well with“) na stránkach skupín, presuň produkt do inej skupiny a presmeruj redirecty zatvorených stránok na živé stránky.
+**Can change product families.** Zmeň súvisiace produkty („Sells well with“) na stránkach skupín, presuň produkt do inej skupiny a nastav alebo zruš jeho príznak golden product.
+
+> *"Ktoré produkty sa ukazujú ako „Sells well with“ na stránke skupiny Incense Cones? Nahraď ich našimi tromi najpredávanejšími."*
+
+### Websites
+
+**Can edit webpages.** Zmeň texty stránky obchodu: nadpisy, odseky, texty tlačidiel a popisy obrázkov. Asistent ukáže každý text pred a po a uloží ho až po tvojom áno. Uloží koncept vo workshope, takže zákazníci nič neuvidia, kým niekto stránku nepublikuje, a weboví editori obchodu dostanú úlohu na kontrolu. Stránky skupín a oddelení, zamknuté alebo naplánované stránky a stránky s nepublikovanými zmenami niekoho iného sa takto upravovať nedajú.
+
+> *"Prepíš prvý odsek stránky About us na ancientwisdom.biz, aby spomínal dopravu zdarma v UK nad 150 £, a ukáž mi pred a po."*
+
+**Can change redirects.** Presmeruj redirecty zatvorených stránok na živé stránky toho istého webu. Redirect zmení živý web okamžite: koncept neexistuje.
 
 > *"Stará stránka Gift Sets je zatvorená: presmeruj jej redirecty na oddelenie Gifts."*
 
 **Info websites.** Webmasteri skupiny môžu meniť čisto informačné weby (stránky, hlavičku, pätu). Môžu tiež nastaviť obrázok na zdieľanie, ktorý aplikácie ako Slack a WhatsApp ukážu, keď niekto zdieľa odkaz, a to pre všetky stránky alebo len pre niektoré: pridaj obrázok do chatu a požiadaj, aby sa použil ako obrázok na zdieľanie. Ak obrázok vytvoril asistent, najprv si ho ulož a pridaj ho do chatu. Nič sa neuloží, kým nevidíš náhľad, v ktorom je adresa nového obrázka, pretože obrázok na zdieľanie sa na samotnej stránke nezobrazuje. Aplikácie môžu ešte nejaký čas ukazovať starý obrázok.
 
 > *"Na aw.gifts zmeň otváracie hodiny v päte na 9:00 až 17:00 a ukáž mi náhľad."*
+
+### Marketing
+
+**Can write newsletters and marketing emails.** Zmeň predmet, text náhľadu a texty newslettera alebo marketingového emailu, ktorý ešte nie je odoslaný ani naplánovaný. Texty sa uložia ako koncept vo workshope emailu: nič sa neodošle, kým ho človek nepublikuje a neodošle.
+
+> *"Ktoré newslettre sú v obchode AW ešte koncepty? Skráť predmet toho vianočného."*
 
 ### Procurement
 

@@ -18,6 +18,8 @@ interface Gif {
     id: string
     preview: string
     url: string
+    width: number
+    height: number
 }
 
 const query = ref("")
@@ -49,7 +51,7 @@ onMounted(() => fetchGifs(false))
 </script>
 
 <template>
-    <div class="w-72 h-80 bg-white border border-gray-200 rounded-lg shadow-lg flex flex-col overflow-hidden">
+    <div class="w-72 h-96 bg-white border border-gray-200 rounded-lg shadow-lg flex flex-col overflow-hidden">
         <div class="p-2 border-b border-gray-200 shrink-0">
             <input
                 v-model="query"
@@ -63,19 +65,19 @@ onMounted(() => fetchGifs(false))
             <div v-if="!loading && !gifs.length" class="text-center text-xs text-gray-400 py-8">
                 {{ ctrans('No GIFs') }}
             </div>
-            <div v-else class="grid grid-cols-2 gap-1.5">
+            <div v-else class="columns-2 gap-1.5">
                 <button
                     v-for="gif in gifs"
                     :key="gif.id"
-                    class="rounded overflow-hidden hover:opacity-80"
+                    class="mb-1.5 block w-full break-inside-avoid overflow-hidden rounded bg-gray-100 hover:opacity-80"
                     @click="emit('pick', gif.url)"
                 >
-                    <img :src="gif.preview" loading="lazy" class="w-full h-20 object-cover" />
+                    <img :src="gif.preview" loading="lazy" class="block h-auto w-full" :style="gif.width && gif.height ? { aspectRatio: `${gif.width} / ${gif.height}` } : {}" />
                 </button>
             </div>
             <button
                 v-if="nextPage"
-                class="w-full mt-2 text-xs text-indigo-600 hover:underline py-1"
+                class="w-full mt-2 text-xs text-[var(--app-accent)] hover:underline py-1"
                 @click="fetchGifs(true)"
             >
                 {{ ctrans('Load more') }}
