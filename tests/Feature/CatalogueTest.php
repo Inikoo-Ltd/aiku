@@ -2904,8 +2904,23 @@ test('faire days to dispatch is changed only by organisation admins, between 1 a
         patch(route('grp.models.org.shop.update', [$faireShop->organisation_id, $faireShop->id]), ['faire_order_from_days' => $invalidDays])->assertSessionHasErrors('faire_order_from_days');
     }
     patch(route('grp.models.org.shop.update', [$faireShop->organisation_id, $faireShop->id]), ['faire_order_from_days' => 14])->assertSessionHasNoErrors();
-    expect(\Illuminate\Support\Arr::get($faireShop->refresh()->settings, 'faire.order_from_days'))->toBe(14)
-        ->and(\App\Actions\Catalogue\Shop\External\Faire\AcceptFaireOrder::make()->getExpectedShipDate($faireShop, null)->toDateString())->toBe(now()->addDays(14)->toDateString());
+    expect(\Illuminate\Support\Arr::get($faireShop->refresh()->settings, 'faire.order_from_days'))->toBe(14);
+
+    $faireShop->update(['settings' => array_replace_recursive($faireShop->settings, ['faire' => ['order_from_days' => 5]])]);
+    $this->travelTo(\Carbon\Carbon::parse('2031-12-19 10:00'));
+    $shipDate = fn () => \App\Actions\Catalogue\Shop\External\Faire\AcceptFaireOrder::make()->getExpectedShipDate($faireShop->refresh(), null)->toDateString();
+    expect($shipDate())->toBe('2031-12-26');
+
+    $closure = \App\Actions\HumanResources\Holiday\StoreHoliday::make()->action($faireShop->organisation, [
+        'type' => \App\Enums\HumanResources\Holiday\HolidayTypeEnum::COMPANY->value,
+        'from' => '2031-12-24',
+        'to'   => '2031-12-26',
+    ]);
+    expect($shipDate())->toBe('2031-12-31')
+        ->and(\App\Actions\Catalogue\Shop\External\Faire\AcceptFaireOrder::make()->getExpectedShipDate($faireShop, '2032-01-05')->toDateString())->toBe('2032-01-05');
+
+    $closure->delete();
+    $this->travelBack();
 });
 
 test('a product page closes when the product stops being for sale and reopens when it is back on sale', function () {

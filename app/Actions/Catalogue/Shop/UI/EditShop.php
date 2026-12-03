@@ -1085,7 +1085,7 @@ class EditShop extends OrgAction
                                 ],
                                 'faire_order_from_days'                                   => [
                                     'type'        => 'input_number',
-                                    'label'       => __('Days to dispatch'),
+                                    'label'       => __('Working days to dispatch'),
                                     'value'       => (int) Arr::get($shop->settings, 'faire.order_from_days', 6),
                                     'bind'        => [
                                         'min'               => 1,
@@ -1094,7 +1094,7 @@ class EditShop extends OrgAction
                                         'suffix'            => ' '.__('days'),
                                         'disabled'          => !$request->user()->authTo('org-admin.'.$shop->organisation_id),
                                     ],
-                                    'information' => __('Days from accepting a Faire order to the dispatch date we promise on Faire. Default 6. Only organisation admins can change it.'),
+                                    'information' => __('Working days from accepting a Faire order to the dispatch date we promise on Faire. Weekends and the days in HR → Holidays are skipped. Default 6. Only organisation admins can change it.'),
                                 ],
                                 'faire_is_shipping_by_external'                           => [
                                     'type'  => 'toggle',
