@@ -27675,5 +27675,21 @@
     "Recipe the floor makes it from": "Receta con la que se hace en el taller",
     "A trial run made and received": "Una prueba hecha y recibida",
     "Linked to the SKO it is stocked as": "Vinculado al SKO con el que se almacena",
-    ":code launched": ":code lanzado"
+    ":code launched": ":code lanzado",
+    "A redirect changes the live website at once: there is no draft.": "Una redirección cambia el sitio web en vivo al instante: no hay borrador.",
+    "Change product families": "Cambiar familias de productos",
+    "Change redirects": "Cambiar redirecciones",
+    "Move a product to another family and set or clear its golden product flag, on the master when the shop follows the master catalogue.": "Mover un producto a otra familia y marcar o quitar su indicador de producto estrella, en el maestro cuando la tienda sigue el catálogo maestro.",
+    "Move ABC-01 to the Incense Cones family.": "Mueve ABC-01 a la familia Conos de incienso.",
+    "Only where this person can edit products or the master catalogue in Aiku.": "Solo donde esta persona puede editar productos o el catálogo maestro en Aiku.",
+    "Only where this person can edit the website in Aiku.": "Solo donde esta persona puede editar el sitio web en Aiku.",
+    "Can change product families": "Puede cambiar familias de productos",
+    "Can change redirects": "Puede cambiar redirecciones",
+    "Let their AI assistant change product families?": "¿Permitir que su asistente de IA cambie familias de productos?",
+    "Let their AI assistant change redirects?": "¿Permitir que su asistente de IA cambie redirecciones?",
+    "Their AI assistant will be able to <strong>change the related products<\/strong> shown on family pages, <strong>move products to another family<\/strong> and set their <strong>golden product<\/strong> flag. When a shop follows the master catalogue the change is made on the <strong>master<\/strong> and reaches <strong>every shop following it<\/strong>. It still needs the same product or master edit permissions this person has in Aiku.": "Su asistente de IA podrá <strong>cambiar los productos relacionados<\/strong> que se muestran en las páginas de familia, <strong>mover productos a otra familia<\/strong> y marcar su indicador de <strong>producto estrella<\/strong>. Cuando una tienda sigue el catálogo maestro, el cambio se hace en el <strong>maestro<\/strong> y llega a <strong>todas las tiendas que lo siguen<\/strong>. Sigue necesitando los mismos permisos de edición de productos o del maestro que esta persona tiene en Aiku.",
+    "Their AI assistant will be able to <strong>point the redirects of closed pages to other live pages<\/strong> of the same website. A redirect changes the <strong>live website at once<\/strong>, there is no draft. It still needs the website edit permission this person has in Aiku, shop by shop. Every change is kept in the AI changes log with their name and the exact request text, and can be undone there.": "Su asistente de IA podrá <strong>apuntar las redirecciones de páginas cerradas a otras páginas activas<\/strong> del mismo sitio web. Una redirección cambia el <strong>sitio web en vivo al instante<\/strong>, no hay borrador. Sigue necesitando el permiso de edición del sitio web que esta persona tiene en Aiku, tienda por tienda. Cada cambio queda en el registro de cambios de la IA con su nombre y el texto exacto de la petición, y se puede deshacer allí.",
+    "This is a write permission on the websites that sell. Only for the people who look after the websites.": "Es un permiso de escritura sobre los sitios web que venden. Solo para quienes se ocupan de los sitios web.",
+    "This is a write permission. Only for the people who look after the catalogue.": "Es un permiso de escritura. Solo para quienes se ocupan del catálogo.",
+    "Yes, they look after our families": "Sí, se ocupan de nuestras familias"
 }

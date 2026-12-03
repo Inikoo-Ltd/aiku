@@ -26474,5 +26474,21 @@
     "Invoices and documents language": "发票和单据语言",
     "The language of the website, your account and the emails we send you.": "网站、您的账户以及我们发送给您的邮件所用的语言。",
     "The language of the website and your account.": "网站和您的账户所用的语言。",
-    "The language of your invoices, pro formas, top-up receipts and packing lists.": "您的发票、形式发票、充值收据和装箱单所用的语言。"
+    "The language of your invoices, pro formas, top-up receipts and packing lists.": "您的发票、形式发票、充值收据和装箱单所用的语言。",
+    "A redirect changes the live website at once: there is no draft.": "重定向会立即更改线上网站：没有草稿。",
+    "Change product families": "更改产品系列",
+    "Change redirects": "更改重定向",
+    "Move a product to another family and set or clear its golden product flag, on the master when the shop follows the master catalogue.": "将产品移到另一个系列，并设置或取消其金牌产品标记；当店铺跟随主目录时，在主目录上更改。",
+    "Move ABC-01 to the Incense Cones family.": "把 ABC-01 移到 Incense Cones 系列。",
+    "Only where this person can edit products or the master catalogue in Aiku.": "仅限此人在 Aiku 中可编辑产品或主目录的范围。",
+    "Only where this person can edit the website in Aiku.": "仅限此人在 Aiku 中可编辑网站的范围。",
+    "Can change product families": "可更改产品系列",
+    "Can change redirects": "可更改重定向",
+    "Let their AI assistant change product families?": "允许其 AI 助手更改产品系列？",
+    "Let their AI assistant change redirects?": "允许其 AI 助手更改重定向？",
+    "Their AI assistant will be able to <strong>change the related products<\/strong> shown on family pages, <strong>move products to another family<\/strong> and set their <strong>golden product<\/strong> flag. When a shop follows the master catalogue the change is made on the <strong>master<\/strong> and reaches <strong>every shop following it<\/strong>. It still needs the same product or master edit permissions this person has in Aiku.": "其 AI 助手将能够<strong>更改系列页面上显示的相关产品<\/strong>、<strong>将产品移到另一个系列<\/strong>并设置其<strong>金牌产品<\/strong>标记。当店铺跟随主目录时，更改会在<strong>主目录<\/strong>上进行，并影响<strong>每个跟随它的店铺<\/strong>。它仍需要此人在 Aiku 中拥有的相同产品或主目录编辑权限。",
+    "Their AI assistant will be able to <strong>point the redirects of closed pages to other live pages<\/strong> of the same website. A redirect changes the <strong>live website at once<\/strong>, there is no draft. It still needs the website edit permission this person has in Aiku, shop by shop. Every change is kept in the AI changes log with their name and the exact request text, and can be undone there.": "其 AI 助手将能够<strong>把已关闭页面的重定向指向同一网站的其他在线页面<\/strong>。重定向会<strong>立即更改线上网站<\/strong>，没有草稿。它仍需要此人在 Aiku 中逐个店铺拥有的网站编辑权限。每项更改都会连同其姓名和请求原文保存在 AI 更改日志中，并可在那里撤销。",
+    "This is a write permission on the websites that sell. Only for the people who look after the websites.": "这是对销售网站的写入权限。仅限负责网站的人员。",
+    "This is a write permission. Only for the people who look after the catalogue.": "这是写入权限。仅限负责目录的人员。",
+    "Yes, they look after our families": "是的，他们负责我们的系列"
 }

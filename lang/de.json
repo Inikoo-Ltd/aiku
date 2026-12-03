@@ -27179,5 +27179,21 @@
     "Invoices and documents language": "Sprache der Rechnungen und Dokumente",
     "The language of the website, your account and the emails we send you.": "Die Sprache der Website, Ihres Kontos und der E-Mails, die wir Ihnen senden.",
     "The language of the website and your account.": "Die Sprache der Website und Ihres Kontos.",
-    "The language of your invoices, pro formas, top-up receipts and packing lists.": "Die Sprache Ihrer Rechnungen, Proforma-Rechnungen, Aufladebelege und Lieferscheine."
+    "The language of your invoices, pro formas, top-up receipts and packing lists.": "Die Sprache Ihrer Rechnungen, Proforma-Rechnungen, Aufladebelege und Lieferscheine.",
+    "A redirect changes the live website at once: there is no draft.": "Eine Weiterleitung ändert die Live-Website sofort: Es gibt keinen Entwurf.",
+    "Change product families": "Produktfamilien ändern",
+    "Change redirects": "Weiterleitungen ändern",
+    "Move a product to another family and set or clear its golden product flag, on the master when the shop follows the master catalogue.": "Ein Produkt in eine andere Familie verschieben und sein Goldprodukt-Kennzeichen setzen oder entfernen, im Master, wenn der Shop dem Masterkatalog folgt.",
+    "Move ABC-01 to the Incense Cones family.": "Verschiebe ABC-01 in die Familie Räucherkegel.",
+    "Only where this person can edit products or the master catalogue in Aiku.": "Nur dort, wo diese Person in Aiku Produkte oder den Masterkatalog bearbeiten darf.",
+    "Only where this person can edit the website in Aiku.": "Nur dort, wo diese Person in Aiku die Website bearbeiten darf.",
+    "Can change product families": "Kann Produktfamilien ändern",
+    "Can change redirects": "Kann Weiterleitungen ändern",
+    "Let their AI assistant change product families?": "Ihrem KI-Assistenten erlauben, Produktfamilien zu ändern?",
+    "Let their AI assistant change redirects?": "Ihrem KI-Assistenten erlauben, Weiterleitungen zu ändern?",
+    "Their AI assistant will be able to <strong>change the related products<\/strong> shown on family pages, <strong>move products to another family<\/strong> and set their <strong>golden product<\/strong> flag. When a shop follows the master catalogue the change is made on the <strong>master<\/strong> and reaches <strong>every shop following it<\/strong>. It still needs the same product or master edit permissions this person has in Aiku.": "Ihr KI-Assistent kann dann <strong>die verwandten Produkte ändern<\/strong>, die auf Familienseiten angezeigt werden, <strong>Produkte in eine andere Familie verschieben<\/strong> und ihr <strong>Goldprodukt<\/strong>-Kennzeichen setzen. Folgt ein Shop dem Masterkatalog, wird die Änderung im <strong>Master<\/strong> vorgenommen und erreicht <strong>jeden Shop, der ihm folgt<\/strong>. Er braucht weiterhin dieselben Bearbeitungsrechte für Produkte oder Master, die diese Person in Aiku hat.",
+    "Their AI assistant will be able to <strong>point the redirects of closed pages to other live pages<\/strong> of the same website. A redirect changes the <strong>live website at once<\/strong>, there is no draft. It still needs the website edit permission this person has in Aiku, shop by shop. Every change is kept in the AI changes log with their name and the exact request text, and can be undone there.": "Ihr KI-Assistent kann dann <strong>die Weiterleitungen geschlossener Seiten auf andere aktive Seiten<\/strong> derselben Website richten. Eine Weiterleitung ändert die <strong>Live-Website sofort<\/strong>, es gibt keinen Entwurf. Er braucht weiterhin das Bearbeitungsrecht für die Website, das diese Person in Aiku hat, Shop für Shop. Jede Änderung bleibt im Protokoll der KI-Änderungen mit Name und genauem Anfragetext erhalten und kann dort rückgängig gemacht werden.",
+    "This is a write permission on the websites that sell. Only for the people who look after the websites.": "Dies ist ein Schreibrecht auf den verkaufenden Websites. Nur für die Personen, die sich um die Websites kümmern.",
+    "This is a write permission. Only for the people who look after the catalogue.": "Dies ist ein Schreibrecht. Nur für die Personen, die sich um den Katalog kümmern.",
+    "Yes, they look after our families": "Ja, sie kümmern sich um unsere Familien"
 }
