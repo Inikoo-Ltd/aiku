@@ -121,7 +121,9 @@ test('create warehouse', function () {
         ->and($this->organisation->group->inventoryStats->number_warehouses_state_in_process)->toBe(0)
         ->and($this->organisation->group->inventoryStats->number_warehouses_state_open)->toBe(1)
         ->and($user->authorisedWarehouses()->where('organisation_id', $this->organisation->id)->count())->toBe(1)
-        ->and($user->number_authorised_warehouses)->toBe(1);
+        ->and($user->number_authorised_warehouses)->toBe(1)
+        ->and(\App\Actions\SysAdmin\User\UI\GetUserOrganisationLayout::make()->getAuthorisedWarehouses($user, $this->organisation)[0]['goods_out_route']['name'])
+        ->toBe('grp.org.warehouses.show.dispatching.backlog');
 
 
     return $warehouse;
@@ -1408,6 +1410,10 @@ test('warehouses, shops, fulfilments and productions can be created during a tok
         expect(Role::where('scope_type', $scopeType)->where('scope_id', $scopeId)->pluck('guard_name')->unique()->all())->toBe(['web'])
             ->and(Permission::where('scope_type', $scopeType)->where('scope_id', $scopeId)->pluck('guard_name')->unique()->all())->toBe(['web']);
     }
+
+    $layoutProduction = collect(\App\Actions\SysAdmin\User\UI\GetUserOrganisationLayout::make()->getAuthorisedProductions($this->guest->getUser()->refresh(), $this->organisation))
+        ->firstWhere('id', $production->id);
+    expect($layoutProduction['route']['parameters'] ?? null)->toBe([$this->organisation->slug, $production->slug]);
 });
 
 test('sko lists show each sko once when the organisation has several warehouses', function (Warehouse $warehouse) {
