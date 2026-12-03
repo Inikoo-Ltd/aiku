@@ -4285,8 +4285,28 @@ describe('customer service tools', function () {
             $write(['action' => 'finish_run', 'run_id' => $normalRun])->assertOk();
 
             $leftChat->update(['last_visitor_message_at' => now()->addSeconds(2)]);
+            expect($hasWork($fast))->toBeFalse()
+                ->and($claim($started('chat'), $leftChat->ulid))->toBe([]);
+
+            $leftChat->update(['ai_fast_chat_seen_at' => now()->subHour(), 'last_agent_message_at' => now()->addSeconds(3), 'last_visitor_message_at' => now()->addSeconds(4)]);
             expect($hasWork($fast))->toBeTrue()
-                ->and($claim($started('chat'), $leftChat->ulid))->toBe([$leftChat->ulid]);
+                ->and($claim($fastRun = $started('chat'), $leftChat->ulid))->toBe([$leftChat->ulid]);
+            $seenBeforeDraft = $leftChat->refresh()->ai_fast_chat_seen_at;
+
+            App\Models\Chat\ChatAiOutcome::create([
+                'group_id'        => $this->shop->group_id,
+                'organisation_id' => $this->shop->organisation_id,
+                'shop_id'         => $this->shop->id,
+                $leftChat instanceof App\Models\Chat\ChatSession ? 'chat_session_id' : 'meta_chat_session_id' => $leftChat->id,
+                'channel'         => $leftChat instanceof App\Models\Chat\ChatSession ? $leftChat->channel->value : 'whatsapp',
+                'outcome'         => App\Enums\CRM\Livechat\ChatAiOutcomeEnum::DRAFT,
+                'run_id'          => $fastRun,
+            ]);
+            $write(['action' => 'finish_run', 'run_id' => $fastRun])->assertOk();
+            $leftChat->update(['last_visitor_message_at' => now()->addSeconds(5)]);
+            expect($leftChat->refresh()->ai_claim_run_id)->toBeNull()
+                ->and($leftChat->ai_fast_chat_seen_at?->toDateTimeString())->toBe($seenBeforeDraft?->toDateTimeString())
+                ->and($hasWork($fast))->toBeTrue();
             App\Models\Chat\ChatSession::query()->update(['is_rubbish' => false]);
             App\Models\Chat\MetaChatSession::query()->update(['is_spam' => false]);
         }

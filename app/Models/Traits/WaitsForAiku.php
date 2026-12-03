@@ -34,12 +34,13 @@ trait WaitsForAiku
 
     /**
      * Fast chat leaves no mark on a chat it does not draft, so normal CS still works it. When its run
-     * finishes, ai_fast_chat_seen_at says up to when it looked, and only a later customer message
-     * brings the chat back to fast chat.
+     * finishes, ai_fast_chat_seen_at says when it looked at a chat it left, and only a staff reply since
+     * brings the chat back to fast chat: a customer writing again into a chat it left (INI-552, 1-3 Dec
+     * 2026: 3 drafts in 22 such looks) started a run every 5 minutes for nothing.
      */
     public function scopeNotSeenByFastChat($query)
     {
-        return $query->where(fn ($new) => $new->whereNull('ai_fast_chat_seen_at')->orWhereColumn('last_visitor_message_at', '>', 'ai_fast_chat_seen_at'));
+        return $query->where(fn ($new) => $new->whereNull('ai_fast_chat_seen_at')->orWhereColumn('last_agent_message_at', '>', 'ai_fast_chat_seen_at'));
     }
 
     public function scopeWithPremonitionFixed($query)

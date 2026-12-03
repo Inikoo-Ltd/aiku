@@ -754,11 +754,15 @@ class CustomerServiceChatWriteTool extends AikuCustomerServiceTool
         $run->update(['finished_at' => now(), 'counts' => $counts, 'tokens' => $tokens ?? $run->tokens]);
 
         foreach ([ChatSession::class, MetaChatSession::class] as $sessionClass) {
-            $sessionClass::where('ai_claim_run_id', $run->id)->update([
-                'ai_claim_run_id' => null,
-                'ai_claimed_at'   => null,
-                ...($run->kind === ChatAiRunKindEnum::CHAT ? ['ai_fast_chat_seen_at' => DB::raw('ai_claimed_at')] : []),
-            ]);
+            $claimed = $sessionClass::where('ai_claim_run_id', $run->id);
+
+            if ($run->kind === ChatAiRunKindEnum::CHAT) {
+                $sessionColumn = $sessionClass === ChatSession::class ? 'chat_session_id' : 'meta_chat_session_id';
+                $drafted       = $run->outcomes()->where('outcome', ChatAiOutcomeEnum::DRAFT->value)->whereNotNull($sessionColumn)->pluck($sessionColumn);
+                $claimed->clone()->whereNotIn('id', $drafted)->update(['ai_fast_chat_seen_at' => DB::raw('ai_claimed_at')]);
+            }
+
+            $claimed->update(['ai_claim_run_id' => null, 'ai_claimed_at' => null]);
         }
 
         return Response::json([
