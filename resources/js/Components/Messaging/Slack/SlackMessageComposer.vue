@@ -59,7 +59,7 @@ const props = defineProps<{
     embedded?: boolean
 }>()
 
-const emit = defineEmits<{ (e: "sent", sent: SlackSentMessage): void; (e: "typing"): void }>()
+const emit = defineEmits<{ (e: "sent", sent: SlackSentMessage): void; (e: "sending", text: string): void; (e: "unsent"): void; (e: "failed"): void; (e: "typing"): void }>()
 
 const text = ref(loadDraft(props.channelId, props.threadTs))
 const rootEl = ref<HTMLElement | null>(null)
@@ -363,12 +363,17 @@ const send = async (notifyEveryone = false) => {
     error.value = null
     idempotencyKey ??= crypto.randomUUID()
     const sentFrom = { channelId: props.channelId, threadTs: props.threadTs ?? null }
+    const hasFiles = readyFileIds.value.length > 0
+    const typed = text.value
+    if (!hasFiles) {
+        emit("sending", typed)
+        text.value = ""
+    }
     try {
-        const hasFiles = readyFileIds.value.length > 0
         const data = hasFiles
             ? await sendFiles(notifyEveryone)
             : (await axios.post(route("grp.chat.staff.slack.messages.store", { slackChannel: props.channelId }), {
-                text: text.value,
+                text: typed,
                 thread_ts: props.threadTs ?? null,
                 also_to_channel: Boolean(props.threadTs) && alsoToChannel.value,
                 idempotency_key: idempotencyKey,
@@ -376,16 +381,21 @@ const send = async (notifyEveryone = false) => {
             })).data
         idempotencyKey = null
         saveDraft(sentFrom.channelId, sentFrom.threadTs, "")
-        if (sentFrom.channelId === props.channelId && sentFrom.threadTs === (props.threadTs ?? null)) text.value = ""
+        if (hasFiles && sentFrom.channelId === props.channelId && sentFrom.threadTs === (props.threadTs ?? null)) text.value = ""
         alsoToChannel.value = false
         if (!hasFiles) emit("sent", data)
         offerConnect.value = Boolean(data.stand_in && props.write.connect_url)
         editorRef.value?.focus()
     } catch (e: any) {
         if (e?.response?.status === 422 && e?.response?.data?.errors?.notify_everyone) {
+            if (!hasFiles) {
+                emit("unsent")
+                if (!text.value.trim()) text.value = typed
+            }
             confirmingEveryone.value = true
             return
         }
+        if (!hasFiles) emit("failed")
         error.value = e?.response?.status === 429
             ? ctrans("You are sending too fast. Try again in a moment.")
             : e?.response?.status === 403
@@ -439,11 +449,13 @@ const sendText = async (body: string) => {
     const claim = `${slackChannel}:${body}`
     const key = quickKeys.get(claim) ?? crypto.randomUUID()
     quickKeys.set(claim, key)
+    emit("sending", body)
     try {
         const { data } = await axios.post(route("grp.chat.staff.slack.messages.store", { slackChannel }), { text: body, idempotency_key: key })
         quickKeys.delete(claim)
         emit("sent", data)
     } catch (e: any) {
+        emit("failed")
         error.value = e?.response?.status === 429
             ? ctrans("You are sending too fast. Try again in a moment.")
             : e?.response?.data?.message ?? ctrans("The message was not sent. Try again.")

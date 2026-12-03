@@ -81,7 +81,7 @@ export const useDirectSlackMessages = (ulid: () => string | null, userId: () => 
             if (mine !== generation) return
             channel.value = newest.channel
             sendsTo.value = newest.sends_to
-            messages.value = rows
+            messages.value = [...rows, ...messages.value.filter((message) => message.client_status)]
             hasOlder.value = more
         } catch {
             if (mine === generation) isFailed.value = true
@@ -144,7 +144,47 @@ export const useDirectSlackMessages = (ulid: () => string | null, userId: () => 
 
     onUnmounted(reset)
 
-    const newestTs = computed(() => messages.value[messages.value.length - 1]?.ts ?? null)
+    const showSending = (text: string) => {
+        const now = new Date()
+        messages.value = [...messages.value, {
+            id: -now.getTime(),
+            ts: String(now.getTime() / 1000),
+            thread_ts: null,
+            is_broadcast: false,
+            is_deleted: false,
+            is_system: false,
+            author: { key: null, user_id: userId() ?? null, name: null, avatar: null, is_bot: false },
+            sent_at: now.toISOString(),
+            is_edited: false,
+            versions_url: null,
+            is_pinned: false,
+            text,
+            nodes: [{ type: "paragraph", children: [{ type: "text", text }] }],
+            reactions: [],
+            my_reactions: [],
+            reply_count: 0,
+            latest_reply_at: null,
+            reply_users: [],
+            files: [],
+            client_status: "sending",
+        }]
+    }
+    const settleSending = (sent: SlackStreamMessage | null = null) => {
+        const index = messages.value.findIndex((message) => message.client_status === "sending")
+        if (index === -1) return
+        const rows = [...messages.value]
+        rows.splice(index, 1, ...(sent && !rows.some((message) => message.ts === sent.ts) ? [sent] : []))
+        messages.value = rows
+    }
+
+    const failSending = () => {
+        messages.value = messages.value.map((message) => (message.client_status === "sending" ? { ...message, client_status: "failed" } : message))
+    }
+    const dropMessage = (id: number) => {
+        messages.value = messages.value.filter((message) => message.id !== id)
+    }
+
+    const newestTs = computed(() => messages.value.filter((message) => !message.client_status).at(-1)?.ts ?? null)
     const markRead = async () => {
         const current = channel.value
         const ts = newestTs.value
@@ -158,7 +198,7 @@ export const useDirectSlackMessages = (ulid: () => string | null, userId: () => 
         }
     }
 
-    return { channel, sendsTo, isOpening, openError, open, messages, hasOlder, isLoaded, isFailed, newestTs, load, loadOlder, markRead }
+    return { channel, sendsTo, isOpening, openError, open, messages, hasOlder, isLoaded, isFailed, newestTs, load, loadOlder, markRead, showSending, settleSending, failSending, dropMessage }
 }
 
 type Timed = { created_at: string; client_status?: string }
