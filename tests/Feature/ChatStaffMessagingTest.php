@@ -281,10 +281,9 @@ describe('staff messaging', function () {
         $conversation = \App\Actions\Chat\Staff\StoreStaffConversation::run($this->user, ['user_ids' => [$this->otherUser->id]]);
         \App\Actions\Chat\Staff\SendStaffMessage::run($conversation, $this->user, ['body' => 'list me']);
 
+        actingAs($this->user);
         \Illuminate\Support\Facades\DB::enableQueryLog();
-        $rows = \App\Http\Resources\Chat\StaffConversationResource::collection(
-            \App\Actions\Chat\Staff\Json\GetStaffConversations::run($this->user)
-        )->resolve();
+        $rows    = $this->getJson(route('grp.chat.staff.conversations.index'))->assertOk()->json('data');
         $queries = collect(\Illuminate\Support\Facades\DB::getQueryLog())->pluck('query');
         \Illuminate\Support\Facades\DB::disableQueryLog();
 
