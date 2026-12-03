@@ -712,6 +712,7 @@ use App\Actions\Production\ManufactureDayPlan\ShareManufactureDayPlanStep;
 use App\Actions\Production\ManufactureDayPlan\StoreArtisanExclusion;
 use App\Actions\Production\ManufactureDayPlan\UpdateManufactureDayPlan;
 use App\Actions\Production\ManufactureDayPlan\UpdateManufactureDayPlanStep;
+use App\Actions\Production\Production\SetProductionPrePickShortfalls;
 use App\Actions\Production\Production\SetProductionRawMaterialBatches;
 use App\Actions\Production\JobOrder\StoreTrialRunJobOrder;
 use App\Actions\Production\Artefact\SetArtefactsBatchSize;
@@ -2039,6 +2040,7 @@ Route::patch('/manufacture-day-plan/{manufactureDayPlan:id}/approve', ApproveMan
 Route::patch('/manufacture-day-plan-step/{manufactureDayPlanStep:id}', UpdateManufactureDayPlanStep::class)->name('manufacture_day_plan_step.update')->withoutScopedBindings();
 Route::post('/manufacture-day-plan-step/{manufactureDayPlanStep:id}/share', ShareManufactureDayPlanStep::class)->name('manufacture_day_plan_step.share')->withoutScopedBindings();
 Route::patch('/production/{production:id}/raw-material-batches', SetProductionRawMaterialBatches::class)->name('production.raw_material_batches.update')->withoutScopedBindings();
+Route::patch('/production/{production:id}/pre-pick-shortfalls', SetProductionPrePickShortfalls::class)->name('production.pre_pick_shortfalls.update')->withoutScopedBindings();
 Route::patch('/production/{production:id}/development-review-settings', SetDevelopmentReviewSettings::class)->name('production.development_review_settings.update')->withoutScopedBindings();
 Route::post('/artefact/{artefact:id}/development-review', DecideArtefactDevelopmentReview::class)->name('artefact.development_review.decide')->withoutScopedBindings();
 Route::post('/artefact/{artefact:id}/development-feedback', StoreArtefactDevelopmentFeedback::class)->name('artefact.development_feedback.store')->withoutScopedBindings();
