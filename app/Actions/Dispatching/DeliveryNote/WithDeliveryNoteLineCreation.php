@@ -9,9 +9,12 @@
 namespace App\Actions\Dispatching\DeliveryNote;
 
 use App\Actions\Dispatching\CrossDispatch\ResolveCrossDispatch;
+use App\Actions\Dispatching\DeliveryNote\Hydrators\DeliveryNoteHydrateWaitingItems;
+use App\Actions\Dispatching\DeliveryNoteItem\CalculateDeliveryNoteItemTotalPicked;
 use App\Actions\Dispatching\DeliveryNoteItem\StoreDeliveryNoteItem;
 use App\Enums\Dispatching\DeliveryNote\DeliveryNoteStateEnum;
 use App\Enums\Dispatching\DeliveryNote\DeliveryNoteTypeEnum;
+use App\Enums\Dispatching\DeliveryNoteItem\DeliveryNoteItemStateEnum;
 use App\Enums\Ordering\Transaction\TransactionStateEnum;
 use App\Enums\Ordering\Transaction\TransactionStatusEnum;
 use App\Models\Catalogue\Product;
@@ -38,8 +41,18 @@ trait WithDeliveryNoteLineCreation
                 return;
             }
 
+            /*
+             * A blocked note is one nobody is on: walking it back to handling took it off the
+             * warehouse's waiting list and left the new line with no picker. HELP-5098: a Faire
+             * buyer's replacement for an out of stock item sat on a note in handling that nobody
+             * knew had work. The line is released to the warehouse instead, as Replace product
+             * does, so it goes first in the waiting list and the note stays blocked until it is
+             * picked.
+             */
+            $isBlocked = $deliveryNote->state == DeliveryNoteStateEnum::HANDLING_BLOCKED;
+
             $transaction->update([
-                'state'           => TransactionStateEnum::IN_WAREHOUSE,
+                'state'           => $isBlocked ? TransactionStateEnum::HANDLING_BLOCKED : TransactionStateEnum::IN_WAREHOUSE,
                 'status'          => TransactionStatusEnum::PROCESSING,
                 'in_warehouse_at' => now()
             ]);
@@ -56,9 +69,19 @@ trait WithDeliveryNoteLineCreation
                     'original_quantity_required' => $quantity,
                 ];
 
-                StoreDeliveryNoteItem::make()->action($deliveryNote, $deliveryNoteItemData);
+                $deliveryNoteItem = StoreDeliveryNoteItem::make()->action($deliveryNote, $deliveryNoteItemData);
+
+                if ($isBlocked) {
+                    $this->releaseNewItemToWarehouse($deliveryNoteItem);
+                }
             }
             WorkNotifier::modified($deliveryNote, 'lines');
+
+            if ($isBlocked) {
+                DeliveryNoteHydrateWaitingItems::run($deliveryNote->id);
+
+                return;
+            }
 
             /*
              * A line the warehouse has never seen cannot be picked from a note that is already
@@ -66,6 +89,21 @@ trait WithDeliveryNoteLineCreation
              */
             $this->walkDeliveryNoteBackToPicking($deliveryNote->refresh(), true, null);
         });
+    }
+
+    protected function releaseNewItemToWarehouse(DeliveryNoteItem $deliveryNoteItem): void
+    {
+        $quantity = (float)$deliveryNoteItem->quantity_required;
+        if ($quantity <= 0) {
+            return;
+        }
+
+        $deliveryNoteItem->update([
+            'state'                         => DeliveryNoteItemStateEnum::HANDLING_BLOCKED,
+            'quantity_waiting_warehouse'    => $quantity,
+            'waiting_warehouse_released_at' => now(),
+        ]);
+        CalculateDeliveryNoteItemTotalPicked::run($deliveryNoteItem);
     }
 
     /**

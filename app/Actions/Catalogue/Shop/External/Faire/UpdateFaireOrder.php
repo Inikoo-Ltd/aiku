@@ -16,6 +16,7 @@ use App\Actions\Accounting\InvoiceTransaction\StoreInvoiceTransactionFromShippin
 use App\Actions\Catalogue\Product\UpdateProduct;
 use App\Actions\CRM\Customer\UpdateCustomer;
 use App\Actions\Dispatching\DeliveryNote\WithDeliveryNoteLineCreation;
+use App\Actions\Dispatching\DeliveryNote\Hydrators\DeliveryNoteHydrateWaitingItems;
 use App\Actions\Dispatching\DeliveryNoteItem\StoreDeliveryNoteItem;
 use App\Actions\Helpers\Country\UI\IsEuropeanUnion;
 use App\Actions\Helpers\CurrencyExchange\GetCurrencyExchange;
@@ -29,6 +30,7 @@ use App\Actions\Ordering\Transaction\StoreTransaction;
 use App\Actions\OrgAction;
 use App\Enums\Catalogue\Shop\ShopEngineEnum;
 use App\Enums\Catalogue\Shop\ShopTypeEnum;
+use App\Enums\Dispatching\DeliveryNote\DeliveryNoteStateEnum;
 use App\Enums\Accounting\Invoice\InvoiceTypeEnum;
 use App\Enums\Ordering\Order\OrderStateEnum;
 use App\Models\Accounting\Invoice;
@@ -705,20 +707,30 @@ class UpdateFaireOrder extends OrgAction
                 if (!$exists) {
                     $quantity = DeliveryNoteItem::requiredQuantity((float) $orgStock->pivot->quantity, (float) $transaction->quantity_ordered + (float) $transaction->quantity_bonus);
 
-                    StoreDeliveryNoteItem::make()->action($deliveryNote, [
+                    $deliveryNoteItem = StoreDeliveryNoteItem::make()->action($deliveryNote, [
                         'org_stock_id'               => $orgStock->id,
                         'transaction_id'             => $transaction->id,
                         'quantity_required'          => $quantity,
                         'original_quantity_required' => $quantity,
                     ]);
                     $createdItem = true;
+
+                    if ($deliveryNote->state == DeliveryNoteStateEnum::HANDLING_BLOCKED) {
+                        $this->releaseNewItemToWarehouse($deliveryNoteItem);
+                    }
                 }
+            }
+
+            if ($createdItem && $deliveryNote->state == DeliveryNoteStateEnum::HANDLING_BLOCKED) {
+                DeliveryNoteHydrateWaitingItems::run($deliveryNote->id);
             }
 
             $this->syncDeliveryNote($deliveryNote->refresh(), $transaction, $orgStocks, null);
 
             if ($createdItem) {
-                $this->walkDeliveryNoteBackToPicking($deliveryNote->refresh(), true, null);
+                if ($deliveryNote->refresh()->state != DeliveryNoteStateEnum::HANDLING_BLOCKED) {
+                    $this->walkDeliveryNoteBackToPicking($deliveryNote, true, null);
+                }
                 WorkNotifier::modified($deliveryNote, 'lines');
             }
 

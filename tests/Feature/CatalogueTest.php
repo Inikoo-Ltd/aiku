@@ -2352,8 +2352,9 @@ test('linking stock to an external product puts its lines still in the warehouse
         ->and($pickedNote->refresh()->state)->toBe(\App\Enums\Dispatching\DeliveryNote\DeliveryNoteStateEnum::HANDLING)
         ->and($pickedOrder->refresh()->state)->toBe(\App\Enums\Ordering\Order\OrderStateEnum::HANDLING)
         ->and($blockedLine->deliveryNoteItems()->count())->toBe(1)
-        ->and($blockedNote->refresh()->state)->toBe(\App\Enums\Dispatching\DeliveryNote\DeliveryNoteStateEnum::HANDLING)
-        ->and($blockedOrder->refresh()->state)->toBe(\App\Enums\Ordering\Order\OrderStateEnum::HANDLING)
+        ->and((float) $blockedLine->deliveryNoteItems()->first()->quantity_waiting_warehouse)->toBe(2.0)
+        ->and($blockedNote->refresh()->state)->toBe(\App\Enums\Dispatching\DeliveryNote\DeliveryNoteStateEnum::HANDLING_BLOCKED)
+        ->and($blockedOrder->refresh()->state)->toBe(\App\Enums\Ordering\Order\OrderStateEnum::HANDLING_BLOCKED)
         ->and($dispatchedLine->deliveryNoteItems()->count())->toBe(0)
         ->and($dispatchedNote->refresh()->state)->toBe(\App\Enums\Dispatching\DeliveryNote\DeliveryNoteStateEnum::DISPATCHED);
 
