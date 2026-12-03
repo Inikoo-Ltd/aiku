@@ -235,9 +235,8 @@ const fetchSearchResults = async (q: string) => {
     searchResults.value = data.data ?? []
 }
 
-// ponytail: "+" search hits the server (needs offline matches too); the auto filter (>10 online) just narrows the already-fetched list client side
 const onSearchInput = () => {
-    if (!plusOpened.value) return
+    if (!showInput.value) return
     if (searchTimeout) clearTimeout(searchTimeout)
     searchTimeout = setTimeout(() => fetchSearchResults(search.value), 300)
 }
@@ -321,14 +320,11 @@ const onlineTooltip = computed(() => {
 const orgOnlineCount = computed(() => (nowTick.value, coworkers.value.filter((c) => inSelectedOrg(c) && presence(c) === 'online' && c.id !== myId.value).length))
 const teamOnlineCount = computed(() => (nowTick.value, teamOnlineCoworkers.value.filter((c) => c.id !== myId.value).length))
 
-const showInput = computed(() => plusOpened.value)
+const isPeopleTab = computed(() => activeTab.value !== "messages")
+const showInput = computed(() => plusOpened.value || isPeopleTab.value)
 const searchPlaceholder = computed(() => ctrans('Find a coworker…'))
 const query = computed(() => search.value.trim().toLowerCase())
-const clientFilterActive = computed(() => !plusOpened.value && query.value.length > 0)
-const filteredTeamCoworkers = computed(() =>
-    clientFilterActive.value ? teamCoworkers.value.filter((c) => c.name.toLowerCase().includes(query.value)) : teamCoworkers.value
-)
-const showSearchResults = computed(() => plusOpened.value && query.value.length > 0)
+const showSearchResults = computed(() => showInput.value && query.value.length > 0)
 const sortedSearchResults = computed(() => {
     const presenceOrder = { 'online': 0, 'idle': 1, 'offline': 2 }
     return [...searchResults.value].sort((a, b) => {
@@ -376,6 +372,7 @@ const selectTab = (tab: SideBarTab) => {
         return
     }
     orgPickerOpen.value = false
+    if (tab !== activeTab.value) closeSearch()
     activeTab.value = tab
 }
 const pickOrg = (orgId: number) => {
@@ -400,7 +397,7 @@ const filteredPeopleList = computed(() => {
         return coworkers.value.filter((c) => inSelectedOrg(c) && presence(c) === 'online' && c.id !== myId.value).sort(byName)
     }
     if (activeTab.value === "team") {
-        return filteredTeamCoworkers.value
+        return teamCoworkers.value
     }
     return []
 })
