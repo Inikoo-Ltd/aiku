@@ -8,6 +8,8 @@
 
 namespace App\Models\SysAdmin;
 
+use App\Models\Web\Webpage;
+use App\Models\Comms\Mailshot;
 use App\Actions\Production\WorkArea\WithWorkAreaAuthorisation;
 use App\Enums\SysAdmin\Authorisation\WarehousePermissionsEnum;
 use App\Enums\SysAdmin\McpChange\McpChangeTypeEnum;
@@ -90,6 +92,24 @@ class McpChange extends Model
 
         if (in_array($this->type, [McpChangeTypeEnum::MASTER_PRICES, McpChangeTypeEnum::MASTER_PRE_ORDER])) {
             return $user->authTo('masters.edit');
+        }
+
+        if ($this->type === McpChangeTypeEnum::WEBPAGE_CONTENT) {
+            $shop = Webpage::find(data_get($this->data, 'target.webpage_id'))?->shop;
+
+            return $shop && $user->authTo(array_filter([
+                'group-webmaster.view',
+                "supervisor-web.$shop->id",
+                "web.$shop->id.edit",
+                $shop->fulfilment ? "supervisor-fulfilment-shop.{$shop->fulfilment->id}" : null,
+                $shop->fulfilment ? "fulfilment-shop.{$shop->fulfilment->id}.edit" : null,
+            ]));
+        }
+
+        if ($this->type === McpChangeTypeEnum::MAILSHOT_CONTENT) {
+            $shopId = Mailshot::find(data_get($this->data, 'target.mailshot_id'))?->shop_id;
+
+            return $shopId && $user->authTo(["marketing.$shopId.edit", "supervisor-marketing.$shopId"]);
         }
 
         if ($this->type === McpChangeTypeEnum::STOCK_DELIVERY_COSTS) {

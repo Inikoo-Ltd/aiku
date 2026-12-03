@@ -19,8 +19,11 @@ const props = withDefaults(defineProps<{
     text: string
     released: string
     days?: number
+    align?: "left" | "right"
+    below?: boolean
 }>(), {
     days: 14,
+    align: "right",
 })
 
 const storageKey = `change-bubble:${props.name}`
@@ -68,12 +71,14 @@ const dismiss = () => {
         <div
             v-if="isShown"
             role="status"
-            class="absolute bottom-full right-0 z-30 mb-2 flex w-max max-w-64 items-start gap-x-2 rounded-lg bg-[var(--app-accent)] py-2 pl-3 pr-2 text-xs leading-snug text-[var(--app-accent-text)] shadow-lg">
+            :class="align === 'left' ? 'left-0 !max-w-44' : 'right-0'"
+            :style="below ? { top: '100%', marginTop: '0.5rem' } : { bottom: '100%', marginBottom: '0.5rem' }"
+            class="absolute z-30 flex w-max max-w-64 items-start text-left font-normal normal-case tracking-normal gap-x-2 rounded-lg bg-[var(--app-accent)] py-2 pl-3 pr-2 text-xs leading-snug text-[var(--app-accent-text)] shadow-lg">
             <span>{{ text }}</span>
             <button type="button" :aria-label="ctrans('Close')" class="-my-0.5 shrink-0 rounded px-1 opacity-80 hover:opacity-100" @click="dismiss">
                 <FontAwesomeIcon icon="fal fa-times" fixed-width aria-hidden="true" />
             </button>
-            <span class="absolute -bottom-1 right-6 h-2 w-2 rotate-45 bg-[var(--app-accent)]" aria-hidden="true" />
+            <span :class="[align === 'left' ? 'left-6' : 'right-6', below ? '-top-1' : '-bottom-1']" class="absolute h-2 w-2 rotate-45 bg-[var(--app-accent)]" aria-hidden="true" />
         </div>
     </div>
 </template>

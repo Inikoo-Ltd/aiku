@@ -12,6 +12,7 @@ use App\Actions\Accounting\BankTransaction\MatchBankTransactions;
 use App\Enums\Accounting\BankTransaction\BankTransactionDirectionEnum;
 use App\Enums\Accounting\BankTransaction\BankTransactionMatchStateEnum;
 use App\Enums\Accounting\BankTransaction\BankTransactionStatusEnum;
+use App\Models\Accounting\BankBalance;
 use App\Models\Accounting\BankConnection;
 use App\Models\Accounting\BankTransaction;
 use App\Models\Helpers\Currency;
@@ -41,6 +42,10 @@ class SyncWiseBankConnection
 
     private const string JAR = 'jar';
 
+    private const string SPLIT_SUFFIX = '#split';
+
+    private const float CARD_FX_MARKUP = 0.0035;
+
     private const string TRANSFER_PREFIX = 'transfer:';
 
     private const int PARSER_VERSION = 4;
@@ -66,11 +71,9 @@ class SyncWiseBankConnection
         $skipped         = 0;
         $skippedExamples = [];
         $cursor          = null;
+        $splitPayments   = [];
 
-        do {
-            $page       = $this->wiseGet($bankConnection->credentials, "/v1/profiles/$bankConnection->external_id/activities", array_filter(['size' => 100, 'since' => $since, 'nextCursor' => $cursor]));
-            $activities = $page['activities'] ?? [];
-
+        $upsert = function (array $activities) use ($bankConnection, &$synced, &$skipped, &$skippedExamples): void {
             $ids      = array_column($activities, 'id');
             $existing = BankTransaction::where('bank_connection_id', $bankConnection->id)
                 ->whereIn('provider_transaction_id', array_merge($ids, array_map(fn ($id) => $id.self::CONVERSION_CREDIT_SUFFIX, $ids)))
@@ -88,9 +91,20 @@ class SyncWiseBankConnection
                     $synced++;
                 }
             }
+        };
+
+        do {
+            $page       = $this->wiseGet($bankConnection->credentials, "/v1/profiles/$bankConnection->external_id/activities", array_filter(['size' => 100, 'since' => $since, 'nextCursor' => $cursor]));
+            $activities = $page['activities'] ?? [];
+
+            [$split, $plain] = collect($activities)->partition(fn (array $activity) => self::isSplitCardPayment($activity));
+            $splitPayments   = array_merge($splitPayments, $split->values()->all());
+            $upsert($plain->values()->all());
 
             $cursor = $page['cursor'] ?? null;
         } while ($cursor && $activities);
+
+        $upsert(array_reverse($splitPayments));
 
         $synced += $this->addTransfersMissingFromFeed($bankConnection, $full ? null : $bankConnection->last_synced_at);
 
@@ -240,7 +254,7 @@ class SyncWiseBankConnection
             return false;
         }
 
-        $legs = $this->legs($activity);
+        $legs = $this->splitCardPaymentLegs($bankConnection, $activity) ?? $this->legs($activity);
         if (is_string($legs)) {
             return $legs;
         }
@@ -274,7 +288,7 @@ class SyncWiseBankConnection
     {
         BankTransaction::where('bank_connection_id', $bankConnection->id)
             ->whereIn('provider_transaction_id', array_merge(
-                array_map(fn ($suffix) => $activity['id'].$suffix, array_diff(['', self::CONVERSION_CREDIT_SUFFIX], array_keys($legs))),
+                array_map(fn ($suffix) => $activity['id'].$suffix, array_diff(['', self::CONVERSION_CREDIT_SUFFIX, self::SPLIT_SUFFIX], array_keys($legs))),
                 ($activity['resource']['type'] ?? null) === 'TRANSFER' ? [self::TRANSFER_PREFIX.$activity['resource']['id']] : []
             ))
             ->delete();
@@ -297,10 +311,10 @@ class SyncWiseBankConnection
                     },
                     'counterparty_name'   => $this->plainText($activity['title'] ?? null),
                     'reference'           => $this->plainText($transfer['reference'] ?? $transfer['details']['reference'] ?? null),
-                    'description'         => $this->plainText($activity['description'] ?? null),
+                    'description'         => $this->plainText(trim(($activity['description'] ?? '').(isset($leg[4]) ? ' · '.$leg[4] : ''))),
                     'booked_at'           => Carbon::parse($activity['createdOn']),
                     'provider_updated_at' => Carbon::parse($activity['updatedOn']),
-                    'data'                => array_filter(['activity' => $activity, 'transfer' => $transfer, 'parser_version' => self::PARSER_VERSION]),
+                    'data'                => array_filter(['activity' => $activity, 'transfer' => $transfer, 'parser_version' => self::PARSER_VERSION, 'estimate' => $leg[4] ?? null]),
             ];
 
             $stored = BankTransaction::where('bank_connection_id', $bankConnection->id)->where('provider_transaction_id', $activity['id'].$suffix)->first();
@@ -414,6 +428,85 @@ class SyncWiseBankConnection
         }
 
         return ['' => [BankTransactionDirectionEnum::OUT, $secondary[1] ?? $primaryValue, $secondary[2] ?? $primaryCurrency]];
+    }
+
+    /**
+     * A card payment Wise took from two balances shows them as "GBP, USD" with no amounts, and its card transaction and
+     * statement endpoints refuse our token. The spent currency's part is what that balance held just before (the last
+     * balance snapshot plus the lines since); the rest is estimated in the other currency at Wise's rate of that minute
+     * plus its card fee, and replaced by the real amount if Wise ever sends it.
+     *
+     * @return array<string, array{0: BankTransactionDirectionEnum, 1: float, 2: string, 3?: string|null, 4?: string}>|string|null null when the activity is no such payment
+     */
+    private function splitCardPaymentLegs(BankConnection $bankConnection, array $activity): array|string|null
+    {
+        if (!self::isSplitCardPayment($activity)) {
+            return null;
+        }
+
+        $secondary = trim(strip_tags($activity['secondaryAmount']));
+
+        $primary    = $this->parseAmount($activity['primaryAmount'] ?? '');
+        $currencies = array_values(array_unique(array_map('trim', explode(',', $secondary))));
+        if (!$primary || $primary[0] || count($currencies) !== 2 || !in_array($primary[2], $currencies, true)) {
+            return 'secondary amount not understood: '.$secondary;
+        }
+
+        [, $value, $spentCurrency] = $primary;
+        $otherCurrency = current(array_diff($currencies, [$spentCurrency]));
+        $paidAt        = Carbon::parse($activity['createdOn']);
+
+        $held = $this->balanceBefore($bankConnection, $spentCurrency, $paidAt);
+        if ($held === null) {
+            return "split card payment: no $spentCurrency balance known before it";
+        }
+        $fromSpentBalance = round(min(max($held, 0), $value), 2);
+        if ($fromSpentBalance >= $value) {
+            return "split card payment: the $spentCurrency balance held all of it";
+        }
+
+        $rate = $this->wiseGet($bankConnection->credentials, '/v1/rates', [
+            'source' => $spentCurrency,
+            'target' => $otherCurrency,
+            'time'   => $paidAt->copy()->utc()->format('Y-m-d\TH:i:s\Z'),
+        ])[0]['rate'] ?? null;
+        if (!$rate) {
+            return "split card payment: no $spentCurrency to $otherCurrency rate";
+        }
+
+        $converted = round($value - $fromSpentBalance, 2);
+        $note      = "$otherCurrency amount estimated, Wise did not give it: $converted $spentCurrency at Wise's rate $rate plus its card fee";
+
+        return array_filter([
+            ''                 => [BankTransactionDirectionEnum::OUT, round($converted * $rate * (1 + self::CARD_FX_MARKUP), 2), $otherCurrency, null, $note],
+            self::SPLIT_SUFFIX => $fromSpentBalance > 0 ? [BankTransactionDirectionEnum::OUT, $fromSpentBalance, $spentCurrency] : null,
+        ]);
+    }
+
+    private static function isSplitCardPayment(array $activity): bool
+    {
+        return (bool)preg_match('/^[A-Z]{3}(\s*,\s*[A-Z]{3})+$/', trim(strip_tags($activity['secondaryAmount'] ?? '')));
+    }
+
+    private function balanceBefore(BankConnection $bankConnection, string $currencyCode, Carbon $at): ?float
+    {
+        $currencyId = $this->currencyIds[$currencyCode] ??= Currency::where('code', $currencyCode)->value('id');
+        $snapshot   = BankBalance::where('bank_connection_id', $bankConnection->id)
+            ->where('currency_id', $currencyId)
+            ->where('taken_at', '<', $at)
+            ->latest('taken_at')
+            ->first();
+        if (!$snapshot) {
+            return null;
+        }
+
+        return (float)$snapshot->amount + (float)BankTransaction::where('bank_connection_id', $bankConnection->id)
+            ->where('currency_id', $currencyId)
+            ->whereNull('account_reference')
+            ->where('status', '!=', BankTransactionStatusEnum::CANCELLED)
+            ->where('booked_at', '>', $snapshot->taken_at)
+            ->where('booked_at', '<', $at)
+            ->sum('amount');
     }
 
     /**

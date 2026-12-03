@@ -3830,6 +3830,43 @@ test('picking upsert pick all split and delete', function () {
     expect(Picking::find($picking->id))->toBeNull();
 });
 
+test('a pick cancelled after its location was taken off the SKO puts the stock back on that location, INI-637', function () {
+    [$deliveryNote, $item, $los] = handlingItemWithLocation($this);
+    $item->update(['locked_at' => null, 'quantity_required' => (float)$item->quantity_picked + (float)$item->quantity_waiting_warehouse + (float)$item->quantity_waiting_crm + 3]);
+
+    $picking = StorePicking::make()->action($item->refresh(), $this->user, [
+        'picker_user_id'        => $this->user->id,
+        'location_org_stock_id' => $los->id,
+        'quantity'              => 3,
+    ]);
+    $locationId = $los->location_id;
+    $orgStockId = $los->org_stock_id;
+
+    \App\Actions\Inventory\LocationOrgStock\DeleteLocationOrgStock::run($los->refresh());
+
+    \App\Actions\Inventory\OrgStockMovement\StoreOrgStockMovement::run($los->orgStock, $los->location, [
+        'quantity' => -1,
+        'type'     => \App\Enums\Inventory\OrgStockMovement\OrgStockMovementTypeEnum::PICKED,
+        'date'     => $picking->refresh()->orgStockMovement->date,
+    ]);
+    \App\Actions\Inventory\OrgStockMovement\StoreOrgStockMovement::run($los->orgStock, $los->location, [
+        'quantity' => -1,
+        'type'     => \App\Enums\Inventory\OrgStockMovement\OrgStockMovementTypeEnum::PICKED,
+    ]);
+    expect(\App\Models\Inventory\LocationOrgStock::where('location_id', $locationId)->where('org_stock_id', $orgStockId)->exists())->toBeFalse();
+
+    \App\Actions\Dispatching\Picking\DeletePicking::make()->action($picking->refresh(), $this->user);
+
+    $relinked = \App\Models\Inventory\LocationOrgStock::where('location_id', $locationId)->where('org_stock_id', $orgStockId)->first();
+    $cancel   = \App\Models\Inventory\OrgStockMovement::where('location_id', $locationId)->where('org_stock_id', $orgStockId)
+        ->where('type', \App\Enums\Inventory\OrgStockMovement\OrgStockMovementTypeEnum::CANCEL_PICKED)->latest('id')->first();
+
+    expect($relinked)->not->toBeNull()
+        ->and((float)$relinked->quantity)->toBe(3.0)
+        ->and((float)$cancel->running_quantity)->toBe(3.0)
+        ->and(\App\Actions\Inventory\LocationOrgStock\SyncLocationOrgStockQuantityFromMovements::run($relinked))->toBe(3.0);
+});
+
 test('a pick right after a not pick is applied, pick all leaves the not picked quantity, and a skipped waiting not pick keeps its waiting quantity, INI-290', function () {
     [$deliveryNote, $item] = handlingDeliveryNoteWithPicking($this, 4);
     $location              = StoreLocation::make()->action($this->warehouse, Location::factory()->definition());
@@ -10416,6 +10453,40 @@ test('group dispatching counts each warehouse and needs the group overview permi
 
     get(route('grp.dispatching.show'))->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page->component('Dispatching/GroupDispatchHub')->has('tables.0.stages.data')->etc());
+
+test('backlog forecast shares the warehouse record day between channels and sums them into all', function () {
+    $forecast = \App\Actions\UI\Dispatch\ForecastDispatchBacklog::make();
+    $days     = 497;
+    $weekdays = fn (int $count) => array_map(fn (int $day) => $day % 7 < 5 ? $count : 0, range(0, $days - 1));
+    $none     = array_fill(0, $days, 0);
+    $b2b      = ['created' => $weekdays(200), 'dispatched' => $weekdays(200), 'cancelled' => $none];
+    $grown    = array_map(fn (int $count, int $day) => $day >= $days - 28 ? $count * 3 : $count, $weekdays(30), range(0, $days - 1));
+    $dropship = ['created' => $grown, 'dispatched' => $grown, 'cancelled' => $none];
+
+    expect($forecast->jointProjection([], []))->toBe([]);
+
+    $joint = $forecast->jointProjection(['b2b' => $b2b, 'dropshipping' => $dropship], ['b2b' => 100, 'dropshipping' => 100]);
+    expect(max(array_column($joint['dropshipping'], 'dispatched')))->toBe(90)
+        ->and($joint['dropshipping'][27]['backlog'])->toBe(100);
+
+    $peak                                     = $dropship;
+    $peak['created'][$days - 364 + 14]        = 200;
+    $peak['dispatched'][$days - 364 + 14]     = 100;
+    $joint                                    = $forecast->jointProjection(['b2b' => $b2b, 'dropshipping' => $peak], ['b2b' => 100, 'dropshipping' => 100]);
+    foreach ($joint['all'] as $day => $all) {
+        foreach (['backlog', 'created', 'dispatched'] as $field) {
+            expect(abs($all[$field] - $joint['b2b'][$day][$field] - $joint['dropshipping'][$day][$field]))->toBeLessThanOrEqual(1);
+        }
+        expect($all['dispatched'])->toBeLessThanOrEqual(300);
+    }
+    expect($joint['all'][14]['dispatched'])->toBe(300)
+        ->and($joint['dropshipping'][14]['dispatched'])->toBeGreaterThan(90);
+
+    $newChannel = array_map(fn (int $count, int $day) => $day >= $days - 28 ? $count : 0, $weekdays(10), range(0, $days - 1));
+    $withNew    = $forecast->jointProjection(['b2b' => $b2b, 'fulfilment' => ['created' => $newChannel, 'dispatched' => $newChannel, 'cancelled' => $none]], ['b2b' => 100, 'fulfilment' => 5]);
+    expect($withNew['fulfilment'][0]['created'])->toBe($days % 7 < 5 ? 10 : 0)
+        ->and($withNew['all'][27]['backlog'])->toBe($withNew['b2b'][27]['backlog'] + $withNew['fulfilment'][27]['backlog']);
+});
 
     $user = $this->adminGuest->getUser();
     setPermissionsTeamId($user->group_id);

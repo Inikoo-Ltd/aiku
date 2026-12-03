@@ -186,7 +186,8 @@ class ShowPickingSession extends OrgAction
             'staff_chat'  => [
                 'context_type' => 'PickingSession',
                 'context_id'   => $pickingSession->id,
-                'audiences'    => [['key' => 'crm', 'label' => __('Ask CRM')]],
+                'audiences'    => \App\Actions\Chat\Staff\GetStaffAudience::offeredTo(request()->user(), [['key' => 'crm', 'label' => __('Ask CRM')]], $pickingSession),
+                'chats'        => \App\Actions\Chat\Staff\GetStaffAudience::existingChats($pickingSession),
             ],
             'pageHead'    => [
                 'title'      => $pickingSession->reference,

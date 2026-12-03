@@ -23,6 +23,7 @@ class ShippingZonesResource extends JsonResource
             'price'                    => $this->price,
             'territories'              => $this->territories,
             'position'                 => $this->position,
+            'status'                   => $this->status,
             'created_at'               => $this->created_at,
             'currency_code'            => $this->currency_code
         ];

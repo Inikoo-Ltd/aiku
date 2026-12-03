@@ -9,6 +9,7 @@
 namespace App\Actions\Dispatching\DeliveryNote;
 
 use App\Actions\Comms\Email\SendUnDispatchedOrderEmailToSubscribers;
+use App\Actions\Inventory\PalletMovement\ReversePalletMovements;
 use App\Actions\Dispatching\CrossDispatch\ReverseCrossDispatchCharge;
 use App\Actions\Dispatching\DeliveryNoteItem\UpdateDeliveryNoteItem;
 use App\Actions\Ordering\Order\UpdateState\RollbackDispatchedOrder;
@@ -36,6 +37,8 @@ class UndispatchDeliveryNote extends OrgAction
         if ($deliveryNote->orders?->first()?->invoices()?->exists() && $deliveryNote->type == DeliveryNoteTypeEnum::ORDER) {
             throw ValidationException::withMessages(['message' => __('You need to delete invoice before undispatching a delivery note.')]);
         }
+
+        ReversePalletMovements::run($deliveryNote, request()->user()?->id);
 
         UpdateDeliveryNote::make()->action($deliveryNote, [
             'state' => DeliveryNoteStateEnum::PACKED,

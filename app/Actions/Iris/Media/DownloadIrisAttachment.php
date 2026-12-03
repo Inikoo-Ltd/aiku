@@ -41,11 +41,21 @@ class DownloadIrisAttachment
     }
 
     /**
-     * Links to a product document live on in dropshippers' store descriptions after staff replace it (PRE-101), so they lead to the document now holding its place, when every place it was taken from points to the same one
+     * Links to a product document live on in dropshippers' store descriptions after staff replace it (PRE-101) or the trade unit starts taking its documents from another one (PRE-163), so they lead to the document now holding its place, when every place it was taken from points to the same one
      */
     public static function currentDocumentReplacing(Media $media): ?Media
     {
+        $sharedFrom = DB::table('model_has_attachments')
+            ->join('trade_units', 'trade_units.id', '=', 'model_has_attachments.model_id')
+            ->where('model_has_attachments.media_id', $media->id)
+            ->where('model_has_attachments.model_type', 'TradeUnit')
+            ->whereIn('model_has_attachments.scope', TradeAttachmentScopeEnum::substanceScopes())
+            ->whereNotNull('trade_units.documents_trade_unit_id')
+            ->get(['trade_units.documents_trade_unit_id as model_id', 'model_has_attachments.scope'])
+            ->map(fn (object $row) => ['model_type' => 'TradeUnit', 'model_id' => $row->model_id, 'scope' => $row->scope]);
+
         $replacements = collect($media->getCustomProperty('detached_from', []))
+            ->merge($sharedFrom)
             ->flatMap(fn (array $detachedFrom) => DB::table('model_has_attachments')
                 ->where('model_type', $detachedFrom['model_type'])
                 ->where('model_id', $detachedFrom['model_id'])

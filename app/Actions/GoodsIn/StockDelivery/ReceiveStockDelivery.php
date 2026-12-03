@@ -3,9 +3,12 @@
 namespace App\Actions\GoodsIn\StockDelivery;
 
 use App\Actions\GoodsIn\StockDeliveryPackingCheck\CreateStockDeliveryPackingChecks;
+use Illuminate\Support\Facades\DB;
 use App\Actions\Traits\Authorisations\WithGoodsInBookInAuthorisation;
 use App\Actions\GoodsIn\StockDelivery\Traits\HasStockDeliveryHydrators;
 use App\Actions\GoodsIn\StockDeliveryItem\Traits\WithStockDeliveryItemStatePropagation;
+use App\Actions\Inventory\PalletMovement\GetPalletTypes;
+use App\Actions\Inventory\PalletMovement\StorePalletsUsed;
 use App\Actions\OrgAction;
 use App\Actions\Traits\WithActionUpdate;
 use App\Enums\GoodsIn\StockDelivery\StockDeliveryStateEnum;
@@ -13,6 +16,7 @@ use App\Enums\GoodsIn\StockDeliveryItem\StockDeliveryItemStateEnum;
 use App\Models\GoodsIn\StockDelivery;
 use App\Models\GoodsIn\StockDeliveryItem;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Arr;
 use Illuminate\Validation\Validator;
 use Lorisleiva\Actions\ActionRequest;
 use Lorisleiva\Actions\Concerns\AsAction;
@@ -49,17 +53,37 @@ class ReceiveStockDelivery extends OrgAction
         }
     }
 
-    public function handle(StockDelivery $stockDelivery): StockDelivery
+    public function rules(): array
     {
-        $stockDelivery->update([
-            'state'       => StockDeliveryStateEnum::RECEIVED,
-            'received_at' => now(),
-        ]);
+        return StorePalletsUsed::rules($this->organisation, !$this->asAction && GetPalletTypes::goodsInRequired($this->organisation, 'stock_deliveries'));
+    }
 
-        $stockDelivery->items()
-            ->where('state', '!=', StockDeliveryItemStateEnum::CANCELLED)
-            ->get()
-            ->each(fn (StockDeliveryItem $stockDeliveryItem) => $this->receiveItem($stockDeliveryItem));
+    public function handle(StockDelivery $stockDelivery, array $modelData = []): StockDelivery
+    {
+        $received = DB::transaction(function () use ($stockDelivery, $modelData) {
+            $state = StockDelivery::whereKey($stockDelivery->id)->lockForUpdate()->first()->state;
+            if (!in_array($state, self::RECEIVABLE_STATES, true)) {
+                return false;
+            }
+
+            StorePalletsUsed::run($stockDelivery, Arr::get($modelData, 'pallets', []), request()->user()?->id);
+
+            $stockDelivery->update([
+                'state'       => StockDeliveryStateEnum::RECEIVED,
+                'received_at' => now(),
+            ]);
+
+            $stockDelivery->items()
+                ->where('state', '!=', StockDeliveryItemStateEnum::CANCELLED)
+                ->get()
+                ->each(fn (StockDeliveryItem $stockDeliveryItem) => $this->receiveItem($stockDeliveryItem));
+
+            return true;
+        });
+
+        if (!$received) {
+            return $stockDelivery->refresh();
+        }
 
         UpdatePurchaseOrdersDeliveryStateFromStockDelivery::run($stockDelivery);
 
@@ -90,16 +114,16 @@ class ReceiveStockDelivery extends OrgAction
         $this->stockDelivery = $stockDelivery;
         $this->initialisation($stockDelivery->organisation, $request);
 
-        return $this->handle($stockDelivery);
+        return $this->handle($stockDelivery, $this->validatedData);
     }
 
-    public function action(StockDelivery $stockDelivery): StockDelivery
+    public function action(StockDelivery $stockDelivery, array $modelData = []): StockDelivery
     {
         $this->asAction      = true;
         $this->stockDelivery = $stockDelivery;
-        $this->initialisation($stockDelivery->organisation, []);
+        $this->initialisation($stockDelivery->organisation, $modelData);
 
-        return $this->handle($stockDelivery);
+        return $this->handle($stockDelivery, $this->validatedData);
     }
 
     public function htmlResponse(StockDelivery $stockDelivery): RedirectResponse

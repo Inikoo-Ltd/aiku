@@ -14,6 +14,7 @@ import { Dialog, Popover } from "primevue"
 import StaffProfileTrigger from "@/Components/Messaging/StaffProfileTrigger.vue"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { faLifeRing, faTasks, faBell, faCheck, faCommentDots, faFile, faLink, faPencil, faReply, faRobot, faSmilePlus, faThumbtack, faTimes, faTrashAlt } from "@fal"
+import { faSlack } from "@fortawesome/free-brands-svg-icons"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { ctrans } from "@/Composables/useTrans"
 import { useFormatTime } from "@/Composables/useFormatTime"
@@ -65,12 +66,15 @@ const props = withDefaults(defineProps<{
     inThread?: boolean
     bubble?: "mine" | "theirs" | null
     onWallpaper?: boolean
-}>(), { continues: false, inThread: false, bubble: null, onWallpaper: false })
+    channel?: { id: number; is_archived: boolean; write: SlackWrite | null } | null
+    inDirectChat?: boolean
+    mini?: boolean
+}>(), { continues: false, inThread: false, bubble: null, onWallpaper: false, channel: null, inDirectChat: false, mini: false })
 
 const emit = defineEmits<{ (e: "openThread", ts: string): void }>()
 
 const ownOnRight = useOwnOnRight()
-const onRight = computed(() => props.bubble === "mine" && ownOnRight.value)
+const onRight = computed(() => props.bubble === "mine" && (props.mini || ownOnRight.value))
 
 const inlineNodes = (nodes: SlackNode[]) => nodes.flatMap((node) => (node.type === "paragraph" ? node.children : [node]))
 const authorName = (message: SlackStreamMessage) => message.author.name ?? ctrans("Unknown person")
@@ -83,8 +87,9 @@ type Reaction = SlackStreamMessage["reactions"][number]
 
 const page = usePage()
 const pageProps = computed(() => page.props as Record<string, any>)
-const write = computed<SlackWrite | null>(() => pageProps.value.slack_channel?.write ?? null)
-const channelId = computed<number | null>(() => (pageProps.value.slack_channel?.is_archived ? null : pageProps.value.slack_channel?.id ?? null))
+const slackChannel = computed(() => props.channel ?? pageProps.value.slack_channel ?? null)
+const write = computed<SlackWrite | null>(() => slackChannel.value?.write ?? null)
+const channelId = computed<number | null>(() => (slackChannel.value?.is_archived ? null : slackChannel.value?.id ?? null))
 const myId = computed<number | null>(() => pageProps.value.auth?.user?.id ?? null)
 
 const heardHere = ref(false)
@@ -107,6 +112,14 @@ const isGone = computed(() => !!override.value?.is_deleted && !override.value.re
 const canAct = computed(() => !!write.value?.allowed && channelId.value !== null && !shown.value.is_deleted && !shown.value.is_system)
 const canReact = canAct
 const canPin = computed(() => canAct.value && !write.value?.direct)
+const profileUserId = computed(() => (props.channel || shown.value.author.is_bot || shown.value.author.user_id === myId.value ? null : shown.value.author.user_id))
+const KLIPY_GIF = /^https:\/\/static\.klipy\.com\/\S+\.(gif|webp)$/i
+const gifUrl = computed<string | null>(() => {
+    const nodes = props.channel ? inlineNodes(shown.value.nodes) : []
+    return nodes.length === 1 && nodes[0].type === "link" && KLIPY_GIF.test(nodes[0].url) ? nodes[0].url : null
+})
+const isMyDirectMessage = computed(() => props.inDirectChat && !shown.value.author.is_bot && shown.value.author.user_id !== null && shown.value.author.user_id === myId.value)
+const isBesideBubble = computed(() => props.inDirectChat && !!props.bubble && !props.mini)
 const isOwn = computed(() => canAct.value && !shown.value.author.is_bot && shown.value.author.user_id !== null && shown.value.author.user_id === myId.value)
 
 const isMine = (name: string) => shown.value.my_reactions?.includes(name)
@@ -178,10 +191,10 @@ const mineUnicode = computed(() => shown.value.reactions.filter((reaction) => re
 const hasToolbar = computed(() => !shown.value.is_deleted && !shown.value.is_system && !editing.value)
 const copied = ref(false)
 const messageLink = () => {
-    const slackChannel = pageProps.value.slack_channel?.id
+    const id = slackChannel.value?.id
     const params = props.inThread && shown.value.thread_ts
-        ? { slackChannel, thread: shown.value.thread_ts, reply: shown.value.ts }
-        : { slackChannel, around: shown.value.ts }
+        ? { slackChannel: id, thread: shown.value.thread_ts, reply: shown.value.ts }
+        : { slackChannel: id, around: shown.value.ts }
     return route("grp.chat.staff.slack.show", params)
 }
 const copyLink = async () => {
@@ -332,14 +345,15 @@ const confirmDelete = async () => {
     <div v-else-if="shown.is_system" class="flex items-baseline gap-x-2 py-0.5 pl-11 text-xs text-[#616061]">
         <span class="min-w-0 break-words"><SlackNodes :nodes="inlineNodes(shown.nodes)" :channel-links="channelLinks" /></span>
         <span class="shrink-0 text-xs text-[#616061]">{{ time(shown.sent_at) }}</span>
+        <FontAwesomeIcon v-if="inDirectChat" :icon="faSlack" v-tooltip="ctrans('In Slack too')" class="shrink-0 self-center text-xs text-[#616061]" fixed-width role="img" :aria-label="ctrans('In Slack too')" />
     </div>
 
     <div v-else class="group relative flex gap-x-2 px-1 text-[#1d1c1d]" :class="[onRight && 'flex-row-reverse', continues ? 'py-0.5' : 'mt-2 pt-1 pb-0.5', shown.is_pinned ? 'bg-[#fef9ed]' : bubble ? '' : 'hover:bg-black/[0.03]']">
-        <div class="w-9 shrink-0">
+        <div v-if="!mini" class="w-9 shrink-0">
             <span v-if="shown.is_deleted && !continues" class="flex h-9 w-9 items-center justify-center rounded-[22%] bg-[#f8f8f8] text-[#616061]">
                 <FontAwesomeIcon icon="fal fa-comment-dots" fixed-width aria-hidden="true" />
             </span>
-            <StaffProfileTrigger v-else-if="!continues" :user-id="shown.author.is_bot ? null : shown.author.user_id">
+            <StaffProfileTrigger v-else-if="!continues" :user-id="profileUserId">
                 <span class="relative inline-flex">
                     <TicketUserAvatar :name="shown.author.name" :avatar="shown.author.avatar" size="lg" square />
                     <StaffPresenceDot v-if="!shown.author.is_bot" class="absolute -bottom-0.5 -right-0.5" :user-id="shown.author.user_id" />
@@ -347,7 +361,7 @@ const confirmDelete = async () => {
             </StaffProfileTrigger>
             <span v-else class="block pt-0.5 text-xs leading-5 text-[#616061] opacity-0 group-hover:opacity-100" :class="onRight ? 'text-left' : 'text-right'">{{ time(shown.sent_at) }}</span>
         </div>
-        <div class="min-w-0 text-[15px] leading-[1.46668]" :class="bubble ? [onRight ? 'max-w-[85%] md:max-w-[min(85%,calc(100%_-_17rem))]' : 'max-w-[85%]', 'rounded-lg px-3 py-1.5 shadow-sm', bubble === 'mine' ? 'bg-[var(--vx-own-bubble,var(--app-accent-soft))]' : onWallpaper ? 'bg-white' : 'bg-gray-100'] : 'flex-1'">
+        <div class="min-w-0 leading-[1.46668]" :class="[mini ? 'text-sm' : 'text-[15px]', bubble ? [(inDirectChat ? bubble === 'theirs' : onRight) ? 'max-w-[85%] md:max-w-[min(85%,calc(100%_-_17rem))]' : 'max-w-[85%]', 'rounded-lg px-3 py-1.5 shadow-sm', bubble === 'mine' ? 'bg-[var(--vx-own-bubble,var(--app-accent-soft))]' : onWallpaper ? 'bg-white' : 'bg-gray-100'] : 'flex-1']">
             <template v-if="shown.is_deleted">
                 <div class="flex flex-wrap items-baseline gap-x-1.5">
                     <span class="italic text-[#616061]">{{ ctrans("This message was deleted.") }}</span>
@@ -363,14 +377,15 @@ const confirmDelete = async () => {
                     <FontAwesomeIcon icon="fal fa-reply" fixed-width aria-hidden="true" />{{ ctrans("Replied to a thread") }}
                 </button>
                 <div v-if="!continues" class="flex flex-wrap items-baseline gap-x-1.5">
-                    <StaffProfileTrigger :user-id="shown.author.is_bot ? null : shown.author.user_id">
-                        <span class="font-black" :class="[shown.author.name ? 'text-[#1d1c1d]' : 'italic text-[#616061]', shown.author.user_id && !shown.author.is_bot && 'hover:underline']">{{ authorName(shown) }}</span>
+                    <StaffProfileTrigger v-if="!mini" :user-id="profileUserId">
+                        <span class="font-black" :class="[shown.author.name ? 'text-[#1d1c1d]' : 'italic text-[#616061]', profileUserId && 'hover:underline']">{{ authorName(shown) }}</span>
                     </StaffProfileTrigger>
-                    <StaffStatusEmoji v-if="!shown.author.is_bot" :user-id="shown.author.user_id" />
+                    <StaffStatusEmoji v-if="!mini && !shown.author.is_bot" :user-id="shown.author.user_id" />
                     <span v-if="shown.author.is_bot" class="inline-flex items-center gap-0.5 rounded bg-gray-200 px-1 text-xxs font-medium uppercase text-gray-600">
                         <FontAwesomeIcon icon="fal fa-robot" fixed-width aria-hidden="true" />{{ ctrans("Bot") }}
                     </span>
                     <span class="text-xs text-[#616061] hover:underline" v-tooltip="useFormatTime(shown.sent_at, { formatTime: 'hm' })">{{ time(shown.sent_at) }}</span>
+                    <FontAwesomeIcon v-if="inDirectChat" :icon="faSlack" v-tooltip="ctrans('In Slack too')" class="shrink-0 self-center text-xs text-[#616061]" fixed-width role="img" :aria-label="ctrans('In Slack too')" />
                 </div>
                 <div v-if="shown.is_pinned" class="flex items-center gap-1 text-xxs font-medium text-amber-700">
                     <FontAwesomeIcon icon="fal fa-thumbtack" fixed-width aria-hidden="true" />{{ ctrans("Pinned") }}
@@ -407,7 +422,8 @@ const confirmDelete = async () => {
                 </p>
 
                 <div v-else class="text-[#1d1c1d]" :class="shown.is_edited && '[&>p:last-of-type]:inline'">
-                    <SlackNodes :nodes="shown.nodes" :channel-links="channelLinks" />
+                    <img v-if="gifUrl" :src="gifUrl" alt="GIF" class="max-h-[240px] max-w-full rounded" loading="lazy" />
+                    <SlackNodes v-else :nodes="shown.nodes" :channel-links="channelLinks" />
                     <SlackMessageVersions v-if="shown.is_edited && shown.versions_url" :url="shown.versions_url" :channel-links="channelLinks" />
                     <span v-else-if="shown.is_edited" class="ml-1 text-xs text-[#616061]" v-tooltip="ctrans('Edited in Slack')">({{ ctrans("edited") }})</span>
                 </div>
@@ -466,12 +482,12 @@ const confirmDelete = async () => {
             </button>
         </div>
 
-        <div v-if="hasToolbar" class="z-10 invisible transition-[visibility] delay-0 group-hover:visible group-hover:delay-100 group-focus-within:visible" :class="onRight ? 'relative w-0 self-start' : 'absolute -top-4 right-4'">
+        <div v-if="hasToolbar" class="z-10 invisible transition-[visibility] delay-0 group-hover:visible group-hover:delay-100 group-focus-within:visible" :class="mini ? ['absolute -top-4', onRight ? 'right-2' : 'left-2'] : isBesideBubble ? 'absolute -top-4 right-4 md:relative md:right-auto md:top-auto md:h-0 md:w-0 md:self-center' : onRight ? 'relative w-0 self-start' : 'absolute -top-4 right-4'">
             <DeskMessageToolbar
-                :class="onRight && 'absolute right-0 top-0'"
-                :can-react="canReact"
+                :class="mini ? '' : isBesideBubble ? ['md:absolute md:top-0 md:-translate-y-1/2', onRight ? 'md:right-0' : 'md:left-0'] : onRight && 'absolute right-0 top-0'"
+                :can-react="canReact && !isMyDirectMessage"
                 :mine="mineUnicode"
-                :reply-label="inThread ? null : ctrans('Reply in thread')"
+                :reply-label="inThread || isMyDirectMessage ? null : ctrans('Reply in thread')"
                 :menu="toolbarMenu"
                 @react="quickReact"
                 @add-reaction="openPicker"

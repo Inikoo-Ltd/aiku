@@ -133,7 +133,7 @@ class ReceiveSlackTicketReaction
             if (Arr::get($event, 'subtype') === 'channel_convert_to_private' || Arr::get($event, 'channel_type') === 'group') {
                 UpdateSlackChannelFromEvent::make()->markPrivate((string) Arr::get($event, 'channel'));
             }
-            dispatch(fn () => StoreTicketCommentFromSlackThread::run($event));
+            $this->storeTicketComment($event);
             if (Arr::get($event, 'channel_type') === 'group') {
                 rescue(fn () => StoreSlackPrivateMessage::run($event), fn (Throwable $exception) => Log::warning('Slack private message not stored', ['channel' => Arr::get($event, 'channel'), 'ts' => Arr::get($event, 'ts'), 'error' => $exception::class]), false);
             } elseif (Arr::get($event, 'subtype') !== 'channel_convert_to_private') {
@@ -149,7 +149,7 @@ class ReceiveSlackTicketReaction
                     rescue(fn () => StoreSlackMessageReaction::make()->inDirect($event), report: false);
                 }
             } else {
-                StoreSlackMessageReaction::dispatch($event);
+                $this->storeReaction($event);
             }
         }
         if (
@@ -164,6 +164,36 @@ class ReceiveSlackTicketReaction
         dispatch(fn () => $this->handle($group, Arr::get($event, 'item.channel'), Arr::get($event, 'item.ts'), Arr::get($event, 'user')));
 
         return response()->json(['ok' => true]);
+    }
+
+    /**
+     * A private channel's words never sit in a queue payload or failed_jobs, so its event is handled inline (INI-636).
+     *
+     * @param  array<string, mixed>  $event
+     */
+    private function storeTicketComment(array $event): void
+    {
+        if (Arr::get($event, 'channel_type') === 'group') {
+            rescue(fn () => StoreTicketCommentFromSlackThread::run($event), fn (Throwable $exception) => Log::warning('Slack ticket comment not stored', ['channel' => Arr::get($event, 'channel'), 'ts' => Arr::get($event, 'ts'), 'error' => $exception::class]), false);
+
+            return;
+        }
+        dispatch(fn () => StoreTicketCommentFromSlackThread::run($event));
+    }
+
+    /**
+     * Removing a reaction rewrites the message, and a database error carries the words it was saving: inline and unreported.
+     *
+     * @param  array<string, mixed>  $event
+     */
+    private function storeReaction(array $event): void
+    {
+        if (SlackChannel::keptPrivate()->where('slack_id', Arr::get($event, 'item.channel'))->exists()) {
+            rescue(fn () => StoreSlackMessageReaction::run($event), report: false);
+
+            return;
+        }
+        StoreSlackMessageReaction::dispatch($event);
     }
 
     /**
@@ -185,7 +215,7 @@ class ReceiveSlackTicketReaction
     private function ticketsOnly(array $event): JsonResponse
     {
         if (Arr::get($event, 'type') === 'message') {
-            dispatch(fn () => StoreTicketCommentFromSlackThread::run($event));
+            $this->storeTicketComment($event);
         }
         if (Arr::get($event, 'type') === 'reaction_added' && Arr::get($event, 'reaction') === config('services.slack.ticket_reaction') && Arr::get($event, 'item.type') === 'message') {
             $group = Group::firstOrFail();
@@ -212,7 +242,7 @@ class ReceiveSlackTicketReaction
         match (true) {
             in_array($type, ['user_change', 'team_join'], true)          => Arr::get($event, 'user.team_id') === $workspace->teamId ? StoreSlackUser::dispatch((array) Arr::get($event, 'user', [])) : null,
             in_array($type, ['pin_added', 'pin_removed'], true)          => dispatch(fn () => StoreSlackPin::make()->fromEvent($event)),
-            in_array($type, ['reaction_added', 'reaction_removed'], true) => StoreSlackMessageReaction::dispatch($event),
+            in_array($type, ['reaction_added', 'reaction_removed'], true) => $this->storeReaction($event),
             in_array($type, UpdateSlackChannelFromEvent::EVENTS, true)    => $this->channelEvent($event, $botUserId, $workspace),
             $type === 'message'                                           => $this->otherWorkspaceMessage($event),
             default                                                       => null,

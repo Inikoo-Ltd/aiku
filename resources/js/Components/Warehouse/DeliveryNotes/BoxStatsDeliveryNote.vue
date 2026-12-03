@@ -354,6 +354,8 @@ const parcelsCopy = ref([...toRaw(props.boxStats?.parcels || [])])
 const onDeleteParcel = (index: number) => {
     parcelsCopy.value.splice(index, 1)
 }
+const palletTypes = computed<{ id: number; code: string; name: string }[]>(() => props.boxStats?.pallet_types ?? [])
+const palletCode = (id: number | null | undefined) => palletTypes.value.find((type) => type.id === id)?.code
 const newParcel = () => (props.boxStats?.shop_type === 'dropshipping'
     ? { weight: null, dimensions: [5, 5, 5] }
     : { weight: null, dimensions: [null, null, null] })
@@ -893,6 +895,9 @@ function returnNoteRoute(returnDeliveryNote) {
                                     <span v-if="parcel.boxes" class="text-gray-500">
                                         · {{ ctrans(':count boxes', { count: parcel.boxes }) }}
                                     </span>
+                                    <span v-if="palletCode(parcel.pallet_org_stock_id)" class="text-gray-500 whitespace-nowrap">
+                                        · {{ ctrans("Pallet") }} {{ palletCode(parcel.pallet_org_stock_id) }}
+                                    </span>
                                 </li>
                             </ul>
                             <div v-else-if="isParcelsMissingForPacking" class="text-xs text-red-500">
@@ -1102,6 +1107,19 @@ function returnNoteRoute(returnDeliveryNote) {
                                         class="w-20 sm:w-full text-xs sm:text-sm"
                                         @change="(e)=>applyParcelPreset(parcel,e.value)"
                                     />
+                                </div>
+                                <div v-if="palletTypes.length" class="col-span-12 flex items-center gap-x-2 pt-1 pl-6">
+                                <span class="text-xs text-gray-500">{{ ctrans("Pallet") }}</span>
+                                <Select
+                                :modelValue="parcel.pallet_org_stock_id ?? null"
+                                :options="palletTypes"
+                                optionLabel="code"
+                                optionValue="id"
+                                showClear
+                                :placeholder="ctrans('Not a pallet')"
+                                class="w-40 text-xs sm:text-sm"
+                                @update:modelValue="(value) => (parcel.pallet_org_stock_id = value ?? null)"
+                                />
                                 </div>
                             </div>
                         </TransitionGroup>

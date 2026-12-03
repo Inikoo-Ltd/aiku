@@ -173,7 +173,7 @@ class CheckoutComOrderPaymentSuccess extends IrisAction
         /** Submit runs AFTER the payment transaction commits: a submit failure must never roll
          * back the payment record — that 422s the webhook, checkout.com retries for hours and
          * the customer retries paying. Failed submit = paid order in basket, so staff are alerted
-         * on Discord: Sentry alone left GB581687 unseen for 35 hours (INI-590).
+         * in the developer alerts: Sentry alone left GB581687 unseen for 35 hours (INI-590).
          * The order row lock serialises racing submitters (client callback vs webhook): the
          * loser re-reads the state as submitted and skips instead of failing on duplicates. */
         if ($order->state == OrderStateEnum::CREATING) {

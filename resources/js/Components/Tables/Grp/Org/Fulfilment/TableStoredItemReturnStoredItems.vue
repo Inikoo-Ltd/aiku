@@ -110,6 +110,7 @@ onMounted(() => {
 })
 
 const isWarehouseDispatchingPalletReturnPage = computed(() => route().current('grp.org.warehouses.show.dispatching.pallet-return-with-stored-items.show'))
+const isStaffEditingAfterSubmit = computed(() => !route().current('retina.*') && ['submitted', 'confirmed'].includes(props.palletReturn.state))
 
 const generateLinkReference = (reference: any) => {
     if (!reference.slug) {
@@ -504,8 +505,16 @@ function getRequiredPalletStoredItems(item: any) {
     })
 }
 
+function isCustomerAllocating(item: any) {
+    return Boolean(item.setQuantityRoute) && ['in_process', 'submitted', 'confirmed'].includes(props.palletReturn.state)
+}
+
+function freeQuantity(item: any) {
+    return (item.pallet_stored_items || []).reduce((total: number, palletStoredItem: any) => total + Number(palletStoredItem.max_quantity || 0), 0)
+}
+
 function getRequestedPalletStoredItems(item: any) {
-    if (['in_process', 'submitted'].includes(props.palletReturn.state)) {
+    if (['in_process', 'submitted'].includes(props.palletReturn.state) || isStaffEditingAfterSubmit.value) {
         return item.pallet_stored_items || []
     }
 
@@ -541,7 +550,37 @@ function getRequestedPalletStoredItems(item: any) {
         <!-- Column: Pallet of Stored items -->
         <template #cell(pallet_stored_items)="{ item: value, proxyItem }">
             <div class="grid gap-y-1">
-                <template v-for="pallet_stored_item in getRequestedPalletStoredItems(value)" :key="pallet_stored_item.id">
+                <div v-if="isCustomerAllocating(value)" class="flex items-center justify-between gap-x-6 p-1">
+                    <span class="text-gray-500">{{ ctrans('Quantity') }}</span>
+                    <NumberWithButtonSave
+                        noUndoButton
+                        isUseAxios
+                        @onSuccess="(newVal: number, oldVal: number) => {
+                            proxyItem.total_quantity_ordered += newVal - oldVal
+                            emits('isStoredItemAdded', newVal > 0 ? true : false)
+                            router.reload({
+                                only: ['pageHead', 'box_stats', 'tabs', 'data'],
+                            })
+                        }"
+                        :modelValue="value.total_quantity_ordered"
+                        saveOnForm
+                        :routeSubmit="{
+                            name: value.setQuantityRoute.name,
+                            parameters: {
+                                ...value.setQuantityRoute.parameters,
+                                palletReturn: palletReturn.id
+                            },
+                            method: value.setQuantityRoute.method
+                        }"
+                        keySubmit="quantity_ordered"
+                        :bindToTarget="{
+                            step: 1,
+                            min: 0,
+                            max: freeQuantity(value)
+                        }"
+                    />
+                </div>
+                <template v-for="pallet_stored_item in (isCustomerAllocating(value) ? getRequiredPalletStoredItems(value) : getRequestedPalletStoredItems(value))" :key="pallet_stored_item.id">
                     <div class="rounded p-1 flex justify-between items-start gap-x-6">
                             <!-- <Tag :label="pallet_stored_item.reference" stringToColor>
                                 <template #label>
@@ -621,7 +660,7 @@ function getRequestedPalletStoredItems(item: any) {
                                     noHoverColor
                                 />
 
-                                <template v-if="palletReturn.state === 'in_process'">
+                                <template v-if="(palletReturn.state === 'in_process' || isStaffEditingAfterSubmit) && !isCustomerAllocating(value)">
                                     <div
                                         v-if="Number(pallet_stored_item.reserved_quantity || 0) > 0"
                                         role="button"
@@ -643,8 +682,12 @@ function getRequestedPalletStoredItems(item: any) {
                                 <!-- <div v-else-if="palletReturn.state === 'picking'" v-tooltip="ctrans(`Quantity of Customer's SKO that should be picked`)" class="text-base">{{ pallet_stored_item.selected_quantity }}</div> -->
 
                                 <!-- Button: input number (in_process) -->
+                                <div v-if="palletReturn.state === 'in_process' && isCustomerAllocating(value)" v-tooltip="ctrans('Will be picked from this pallet')" class="tabular-nums text-gray-500">
+                                    {{ locale.number(pallet_stored_item.selected_quantity) }}
+                                </div>
+
                                 <NumberWithButtonSave
-                                    v-if="palletReturn.state === 'in_process'"
+                                    v-else-if="palletReturn.state === 'in_process' || isStaffEditingAfterSubmit"
                                     key="in_process"
                                     noUndoButton
                                     isUseAxios

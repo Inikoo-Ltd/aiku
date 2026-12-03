@@ -26,6 +26,8 @@ class CheckAllegroPortfolio
 
     public const string ACTIVATING_MESSAGE = 'Allegro is activating this offer.';
 
+    public bool $jobDeleteWhenMissingModels = true;
+
     public string $commandSignature = 'allegro:check-portfolios {customerSalesChannel}';
 
     public function handle(Portfolio $portfolio, ?string $publicationCommandId = null, int $attempt = 1): Portfolio

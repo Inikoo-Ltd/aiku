@@ -33,6 +33,10 @@ trait WithSendCustomerOutboxEmail
         ?string $invoiceUrl = null,
         array $attachments = []
     ): DispatchedEmail|null {
+        if (!$customer->email) {
+            return null;
+        }
+
         /** @var Outbox $outbox */
         $outbox = $customer->shop->outboxes()->where('code', $code->value)->first();
 

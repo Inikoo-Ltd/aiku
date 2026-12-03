@@ -3,6 +3,7 @@ import { inject } from 'vue'
 import { FieldOrderSummary } from '@/types/Pallet'
 import { aikuLocaleStructure } from '@/Composables/useLocaleStructure'
 import IndicativePrice from '@/Components/Utils/IndicativePrice.vue'
+import { ctrans } from '@/Composables/useTrans'
 
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
 import { faQuestionCircle, faInfoCircle } from '@fal'
@@ -49,7 +50,8 @@ const locale = inject('locale', aikuLocaleStructure)
                                 <IndicativePrice v-if="indicative" charged :currency="currency_code" :amount="fieldSummary.price_total_old" />
                                 <template v-else>{{ locale.currencyFormat(currency_code, fieldSummary.price_total_old) }}</template>
                             </span>
-                            <Transition name="spin-to-right">
+                            <dd v-if="fieldSummary.is_tbc" class="italic text-gray-500">{{ ctrans('To be confirmed') }}</dd>
+                            <Transition v-else name="spin-to-right">
                                 <dd :key="fieldSummary.price_total" class="" :class="[fieldSummary.price_total_class, fieldSummary.price_total === 'free' || typeof fieldSummary.price_total_old === 'number' ? 'text-green-600' : '', fieldSummary.price_total === 'free' ? 'animate-pulse' : '']">
                                     <IndicativePrice v-if="indicative" charged :currency="currency_code" :amount="fieldSummary.price_total || 0" />
                                     <template v-else>{{ locale.currencyFormat(currency_code, fieldSummary.price_total || 0) }}</template>

@@ -1,6 +1,7 @@
 ---
 paths:
   - 'app/Mcp/Tools/CustomerService*'
+  - 'app/Mcp/Tools/Verba*'
 ---
 
 # Tools
@@ -13,3 +14,12 @@ INI-400 (19 Nov 2026): CustomerServiceChatTool::order() returns dispatch_outlook
 
 ## CS drafts copy the shop's own staff answers and never leave [[gaps]]
 Raul, 20 Nov 2026 (INI-402). CustomerServiceChatTool returns how_staff_answered: FindChatReplyExamples, the shop's own past staff replies (chat_reply_examples, refreshed nightly by chat:hydrate-reply-examples) nearest in meaning to the customer's latest message, same shop only and from the last 18 months, because shops of one organisation write in different languages and keep different habits. The draft gives the house answer in staff's words and length; the one exception written into how_to_answer is stock questions (stock and pack size, "not reserved until you order", never only "check the product page"). Drafts always write the full reply: where staff decide, the shop's usual decision, marked usual_decision in questions so the draft box says "our usual decision, check"; where a detail is missing, a question to the customer. A gap made "sent as is" impossible and cut B2B adoption from 72% to 57%. The composer still refuses a stray [[ ]] as a safety net. Collected chat pairs must be answered within HydrateChatReplyExamples::ANSWERED_WITHIN_DAYS, or win-back and voucher mails become "answers".
+
+## Writing as Aiku: aiku and wayan accounts only, one chat with Aiku per person
+Raul, 2 Dec 2026. Staff get messages from the system as Aiku, never as Raul or a programmer account. verba-send-tool's aiku_to (bot accounts in StaffMessageAccessRequest::TOOL_ACCOUNTS only: aiku, and wayan since 2 Dec 2026 so sessions signed in as wayan can send too) writes through SendStaffBotMessage into the person's DM with aiku-assistant, the same chat every automatic notice uses, so nobody gets a second Aiku chat; bot accounts (aiku, wayan) never open DMs in their own name. Same preview, confirm_token and rate limit as any send. A reply there is an @Aiku question (StoreVerbaQuestion, isBotDirect) answered by the person's own assistant or the API; it is never relayed to whoever asked Aiku to write (INI-427).
+
+## Assistant accounts post as Aiku in private Slack V·Desks the Aiku app is in
+Raul, 2 Dec 2026 (INI-638): sessions signed in as the aiku or wayan bot accounts (StaffMessageAccessRequest::TOOL_ACCOUNTS) list, read and post in private Slack V·Desks of the main workspace where the Aiku Slack app is a member (SlackChannel::privateWithAikuBot; the bot's Slack id comes from auth.test, never from slack_users.user_id). Posts go as Aiku through SlackWriteClient::aikuBot with the usual preview and confirm token; upload_id (a file from ticket-upload-link-tool, part of the token's fingerprint) posts a picture or file with the text as caption, on this path only. Raul accepted that this covers every private channel the bot is in (6 on 2 Dec, group-management included), for routines and dev@ sessions too. Only VerbaTool and VerbaSendTool use it: privateVisibleTo, mayWritePrivate and clientFor stay members-only, so screens, downloads and verba-manage-tool are unchanged.
+
+## Aura checks first on missing, damaged or wrong items; wholesale drafts at most twice the staff length
+INI-640 (3 Dec 2026 audit): staff check the packing record, warehouse cameras or photos before any remedy, and drafts that promised a resend or credit were rewritten. how_to_answer forbids promising a resend, replacement, credit or refund for missing/damaged/wrong items even when staff gave one in another chat; the draft says we are checking and asks only for what the check still needs. B2B drafts are capped at B2B_DRAFT_LENGTH_TIMES (2) times typical_staff_reply_chars on every channel (email was 3). The draft box flags orders named in a draft that were dispatched after it was written (HandleChatAiDraft::ordersDispatchedSince).

@@ -168,11 +168,13 @@ use App\Actions\Retina\Fulfilment\PalletReturn\ImportRetinaPalletReturnItem;
 use App\Actions\Retina\Fulfilment\PalletReturn\StoreRetinaPalletReturn;
 use App\Actions\Retina\Fulfilment\PalletReturn\StoreRetinaPlatformPalletReturn;
 use App\Actions\Retina\Fulfilment\PalletReturn\StoreRetinaStoredItemsToReturn;
+use App\Actions\Retina\Fulfilment\PalletReturn\UploadRetinaFulfilmentOrders;
 use App\Actions\Retina\Fulfilment\PalletReturn\SubmitRetinaPalletReturn;
 use App\Actions\Retina\Fulfilment\PalletReturn\SwitchRetinaPalletReturnDeliveryAddress;
 use App\Actions\Retina\Fulfilment\PalletReturn\UpdateRetinaPalletReturn;
 use App\Actions\Retina\Fulfilment\PalletReturn\UpdateRetinaPalletReturnDeliveryAddress;
 use App\Actions\Retina\Fulfilment\StoredItem\AttachRetinaStoredItemToReturn;
+use App\Actions\Retina\Fulfilment\StoredItem\SetRetinaStoredItemQuantityInReturn;
 use App\Actions\Retina\Fulfilment\StoredItem\StoreRetinaStoredItem;
 use App\Actions\Retina\Fulfilment\StoredItem\SyncRetinaStoredItemToPallet;
 use App\Actions\Retina\Fulfilment\StoredItem\UpdateRetinaStoredItem;
@@ -253,6 +255,8 @@ Route::delete('remind-back-in-stock/{product:id}', DeleteRetinaBackInStockRemind
 
 Route::post('pallet-return', StoreRetinaPalletReturn::class)->name('pallet-return.store');
 Route::post('pallet-return/stored-items', [StoreRetinaPalletReturn::class, 'withStoredItems'])->name('pallet-return-stored-items.store');
+Route::post('fulfilment-orders/upload', UploadRetinaFulfilmentOrders::class)->name('fulfilment-orders.upload');
+Route::get('fulfilment-orders/template', [UploadRetinaFulfilmentOrders::class, 'template'])->name('fulfilment-orders.template');
 Route::name('pallet-return.')->prefix('pallet-return/{palletReturn:id}')->whereNumber('palletReturn')->group(function () {
     Route::post('attachment/attach', [AttachRetinaAttachmentToModel::class, 'inPalletReturn'])->name('attachment.attach');
     Route::delete('attachment/{attachment:id}/detach', [DetachRetinaAttachmentFromModel::class, 'inPalletReturn'])->name('attachment.detach')->withoutScopedBindings()->whereNumber('attachment');
@@ -269,6 +273,7 @@ Route::name('pallet-return.')->prefix('pallet-return/{palletReturn:id}')->whereN
     Route::post('submit', SubmitRetinaPalletReturn::class)->name('submit');
     Route::post('cancel', CancelRetinaPalletReturn::class)->name('cancel');
     Route::post('pallet-stored-item/{palletStoredItem:id}/attach', AttachRetinaStoredItemToReturn::class)->name('stored_item.attach')->withoutScopedBindings()->whereNumber('palletStoredItem');
+    Route::post('stored-item/{storedItem:id}/quantity', SetRetinaStoredItemQuantityInReturn::class)->name('stored_item.quantity')->withoutScopedBindings()->whereNumber('storedItem');
     Route::post('pallet', AttachRetinaPalletsToReturn::class)->name('pallet.store');
     Route::post('pallet/{pallet:id}/attach', AttachRetinaPalletToReturn::class)->name('pallet.attach')->withoutScopedBindings()->whereNumber('pallet');
     Route::delete('pallet/{pallet:id}/detach', DetachRetinaPalletFromReturn::class)->name('pallet.delete')->withoutScopedBindings()->whereNumber('pallet');

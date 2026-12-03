@@ -8,6 +8,7 @@
 
 namespace App\Actions\Traits;
 
+use App\Actions\Ordering\Order\UpdateOrderIsShippingTBC;
 use App\Models\Ordering\Order;
 
 trait WithOrderSummaryPackaging
@@ -48,6 +49,7 @@ trait WithOrderSummaryPackaging
             'label'       => __('Shipping'),
             'information' => '',
             'price_total' => $order->shipping_amount,
+            'is_tbc'      => UpdateOrderIsShippingTBC::make()->isAwaitingShippingAmount($order),
         ];
 
         return $group;

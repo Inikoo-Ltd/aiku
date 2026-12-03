@@ -40,6 +40,8 @@ class StaffConversation extends Model implements HasMedia
 {
     use HasImage;
 
+    public const array OPS_CONTEXTS = ['StaffTask', 'Order', 'DeliveryNote', 'PickingSession', 'Ticket'];
+
     public const string PRECISE_DATE_FORMAT = 'Y-m-d H:i:s.uP';
 
     public const array TEAM_CREST_ICONS = ['shield', 'headset', 'truck', 'shopping-cart', 'calculator', 'crown', 'box', 'users', 'star', 'globe', 'heart', 'bolt', 'futbol', 'industry', 'store'];
@@ -164,6 +166,28 @@ class StaffConversation extends Model implements HasMedia
     public function isBotDirect(): bool
     {
         return $this->type === 'dm' && $this->participants->contains('username', GetAikuAssistant::USERNAME);
+    }
+
+    /**
+     * One DM system (Raul, 2 Dec 2026, INI-635): someone who has not joined Verba writes no 1:1 message in aiku, on any route
+     * (web, mobile, scheduled, assistants). The chat with Aiku stays open. Task actions and automatic messages call
+     * SendStaffMessage::handle() directly and are not affected.
+     */
+    public function isDirectClosedTo(User $user): bool
+    {
+        return $this->type === 'dm' && !$this->isBotDirect() && \App\Actions\Chat\Staff\Slack\Write\SlackWriteAccess::joinPending($user, ignoreJoinLater: true) !== null;
+    }
+
+    public function isOpsClosedTo(User $user): bool
+    {
+        return in_array($this->context_type, self::OPS_CONTEXTS, true)
+            && \App\Actions\Chat\Staff\Slack\Write\SlackWriteAccess::opsDeadlinePassed()
+            && \App\Actions\Chat\Staff\Slack\Write\SlackWriteAccess::opsJoinPending($user) !== null;
+    }
+
+    public function isWriteClosedTo(User $user): bool
+    {
+        return $this->isDirectClosedTo($user) || $this->isOpsClosedTo($user);
     }
 
     public function canBeWrittenToBy(User $user): bool

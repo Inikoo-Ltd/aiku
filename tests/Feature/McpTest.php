@@ -2192,6 +2192,171 @@ describe('website redirects tools', function () {
     });
 });
 
+describe('webpage content tools', function () {
+    beforeEach(function () {
+        $this->website = createWebsite($this->shop);
+        $this->page    = App\Actions\Web\Webpage\StoreWebpage::make()->action($this->website->storefront, App\Models\Web\Webpage::factory()->definition());
+
+        $textType   = $this->group->webBlockTypes()->where('code', 'text')->first();
+        $this->block = App\Actions\Web\ModelHasWebBlocks\StoreModelHasWebBlock::make()->action($this->page, [
+            'web_block_type_id' => $textType->id,
+            'layout'            => ['data' => ['fieldValue' => [
+                'value'     => '<p>Free delivery over £100</p>',
+                'container' => ['properties' => ['background' => ['color' => '#fff']]],
+            ]]],
+        ]);
+        App\Actions\Web\Webpage\PublishWebpage::make()->action($this->page->refresh(), []);
+        $this->page->refresh();
+
+        $this->edit = fn (string $value) => [
+            'website' => $this->website->slug,
+            'page'    => $this->page->url,
+            'edits'   => [['block_id' => $this->block->id, 'path' => 'data.fieldValue.value', 'value' => $value]],
+        ];
+
+        $this->user->update(['can_use_mcp_webpages' => true]);
+    });
+
+    test('a user not enrolled is refused and told not to retry', function () {
+        $this->user->update(['can_use_mcp_webpages' => false]);
+
+        AikuServer::actingAs($this->user)->tool(App\Mcp\Tools\WebpageContentTool::class, ['website' => $this->website->slug, 'page' => $this->page->url])
+            ->assertHasErrors(['Editing webpages is not enabled for this user']);
+    });
+
+    test('a user who cannot edit the website of that shop is refused', function () {
+        $staff = StoreGuest::make()->action($this->group, array_merge(Guest::factory()->definition(), ['positions' => []]))->getUser();
+        $staff->update(['can_use_mcp' => true, 'can_use_mcp_webpages' => true]);
+
+        AikuServer::actingAs($staff)->tool(App\Mcp\Tools\WebpageContentWriteTool::class, [...($this->edit)('<p>Hacked</p>'), 'request_text' => 'change it'])
+            ->assertHasErrors(['You cannot edit any website']);
+
+        expect($this->block->refresh()->webBlock->layout->data->fieldValue->value)->toBe('<p>Free delivery over £100</p>');
+    });
+
+    test('lists the texts without styling, and the preview saves nothing', function () {
+        AikuServer::actingAs($this->user)->tool(App\Mcp\Tools\WebpageContentTool::class, ['website' => $this->website->slug, 'page' => $this->page->url])
+            ->assertOk()
+            ->assertSee('data.fieldValue.value')
+            ->assertDontSee('#fff');
+
+        AikuServer::actingAs($this->user)->tool(App\Mcp\Tools\WebpageContentTool::class, ($this->edit)('<p>Free delivery over £150</p>'))
+            ->assertOk()
+            ->assertSee('"status":"change"')
+            ->assertSee('"saved":false');
+
+        expect($this->block->refresh()->webBlock->layout->data->fieldValue->value)->toBe('<p>Free delivery over £100</p>')
+            ->and($this->page->refresh()->is_dirty)->toBeFalse();
+    });
+
+    test('scripts, event handlers and unknown paths change nothing', function (string $path, string $value, string $error) {
+        AikuServer::actingAs($this->user)->tool(App\Mcp\Tools\WebpageContentWriteTool::class, [
+            'website'      => $this->website->slug,
+            'page'         => $this->page->url,
+            'edits'        => [['block_id' => $this->block->id, 'path' => $path, 'value' => $value]],
+            'request_text' => 'change it',
+        ])->assertHasErrors([$error]);
+
+        expect($this->block->refresh()->webBlock->layout->data->fieldValue->value)->toBe('<p>Free delivery over £100</p>');
+    })->with([
+        ['data.fieldValue.value', '<p>Hi<script>alert(1)</script></p>', 'scripts'],
+        ['data.fieldValue.value', '<img src=x onerror="alert(1)">', 'scripts'],
+        ['data.fieldValue.value', '<a href="javascript:alert(1)">x</a>', 'scripts'],
+        ['data.fieldValue.value', '<svg/onload=alert(1)>', 'scripts'],
+        ['data.fieldValue.value', '<a href="jav&#x61;script:alert(1)">x</a>', 'scripts'],
+        ['data.fieldValue.value', '<a href="&#106avascript:alert(1)">x</a>', 'scripts'],
+        ['data.fieldValue.value', '<p style="position: fixed; inset: 0">Pay here</p>', 'scripts'],
+        ['data.fieldValue.value', '<p><img src="https://evil.example/pixel.gif"></p>', 'scripts'],
+        ['data.fieldValue.container.properties.background.color', 'red', 'is not a text of this block'],
+    ]);
+
+    test('links, image sources and blocks the system fills are not offered as texts', function () {
+        $this->block->webBlock->update(['layout' => ['data' => ['fieldValue' => [
+            'text'   => '<p>Our story</p>',
+            'button' => ['text' => 'Shop now', 'link' => ['href' => 'https://example.com/a']],
+            'image'  => ['alt' => 'Incense', 'source' => ['original' => 'https://media.aiku.io/a.jpg']],
+        ]]]]);
+
+        AikuServer::actingAs($this->user)->tool(App\Mcp\Tools\WebpageContentTool::class, ['website' => $this->website->slug, 'page' => $this->page->url])
+            ->assertOk()
+            ->assertSee(['data.fieldValue.text', 'data.fieldValue.button.text', 'data.fieldValue.image.alt'])
+            ->assertDontSee(['button.link.href', 'image.source.original']);
+
+        $this->block->webBlock->update(['web_block_type_id' => $this->group->webBlockTypes()->where('code', 'family-1')->first()->id]);
+
+        AikuServer::actingAs($this->user)->tool(App\Mcp\Tools\WebpageContentWriteTool::class, [
+            'website'      => $this->website->slug,
+            'page'         => $this->page->url,
+            'edits'        => [['block_id' => $this->block->id, 'path' => 'data.fieldValue.text', 'value' => '<p>Changed</p>']],
+            'request_text' => 'change it',
+        ])->assertHasErrors(['filled by the system']);
+    });
+
+    test('family pages are refused', function (array $change, string $error) {
+        $this->page->update($change);
+
+        AikuServer::actingAs($this->user)->tool(App\Mcp\Tools\WebpageContentWriteTool::class, [...($this->edit)('<p>Free delivery over £150</p>'), 'request_text' => 'change it'])
+            ->assertHasErrors([$error]);
+
+        expect($this->block->refresh()->webBlock->layout->data->fieldValue->value)->toBe('<p>Free delivery over £100</p>');
+    })->with([
+        [['sub_type' => App\Enums\Web\Webpage\WebpageSubTypeEnum::FAMILY], 'Family and department pages'],
+    ]);
+
+    test('only someone who can edit that shop\'s website can undo the change', function () {
+        AikuServer::actingAs($this->user)->tool(App\Mcp\Tools\WebpageContentWriteTool::class, [...($this->edit)('<p>Free delivery over £150</p>'), 'request_text' => 'yes'])->assertOk();
+        $mcpChange = App\Models\SysAdmin\McpChange::latest('id')->first();
+
+        $staff = StoreGuest::make()->action($this->group, array_merge(Guest::factory()->definition(), ['positions' => []]))->getUser();
+        $staff->update(['can_use_mcp' => true, 'can_use_mcp_webpages' => true]);
+
+        expect($mcpChange->canBeRevertedBy($staff))->toBeFalse()
+            ->and($mcpChange->canBeRevertedBy($this->user))->toBeTrue();
+    });
+
+    test('a page scheduled to be published is refused', function () {
+        $this->page->update(['publish_scheduled_at' => now()->addDay()]);
+
+        AikuServer::actingAs($this->user)->tool(App\Mcp\Tools\WebpageContentWriteTool::class, [...($this->edit)('<p>Free delivery over £150</p>'), 'request_text' => 'change it'])
+            ->assertHasErrors(['scheduled to be published']);
+    });
+
+    test('saves a draft only, the live page keeps its text, and the log reverts the draft', function () {
+        AikuServer::actingAs($this->user)->tool(App\Mcp\Tools\WebpageContentWriteTool::class, [...($this->edit)('<p>Free delivery over £150</p>'), 'request_text' => 'yes, change it'])
+            ->assertOk()
+            ->assertSee('"changed":1')
+            ->assertSee('"published":false');
+
+        $this->page->refresh();
+        expect(App\Models\Tasks\StaffTask::where('data->kind', App\Actions\Web\Webpage\AskWebEditorsToReviewWebpage::TASK_KIND)->where('data->shop_id', $this->shop->id)->exists())->toBeTrue();
+        expect($this->block->refresh()->webBlock->layout->data->fieldValue->value)->toBe('<p>Free delivery over £150</p>')
+            ->and($this->page->is_dirty)->toBeTrue()
+            ->and(json_encode($this->page->published_layout, JSON_UNESCAPED_UNICODE))->toContain('over £100')
+            ->and($this->page->unpublishedSnapshot->publisher_id)->toBe($this->user->id);
+
+        AikuServer::actingAs($this->user)->tool(App\Mcp\Tools\WebpageContentWriteTool::class, [...($this->edit)('<p>Free delivery over £120</p>'), 'request_text' => 'make it 120'])
+            ->assertOk();
+
+        $mcpChange = App\Models\SysAdmin\McpChange::latest('id')->first();
+        expect($mcpChange->type)->toBe(App\Enums\SysAdmin\McpChange\McpChangeTypeEnum::WEBPAGE_CONTENT)
+            ->and($mcpChange->data['after_text'])->toContain('Free delivery over £120');
+
+        App\Actions\SysAdmin\McpChange\RevertMcpChange::run($mcpChange, $this->user);
+
+        expect($this->block->refresh()->webBlock->layout->data->fieldValue->value)->toBe('<p>Free delivery over £150</p>');
+    });
+
+    test('a page with unpublished changes by someone else is refused', function () {
+        $this->page->update(['is_dirty' => true]);
+        $this->page->unpublishedSnapshot->update(['publisher_id' => null]);
+
+        AikuServer::actingAs($this->user)->tool(App\Mcp\Tools\WebpageContentWriteTool::class, [...($this->edit)('<p>Free delivery over £150</p>'), 'request_text' => 'change it'])
+            ->assertHasErrors(['changes waiting to be published']);
+
+        expect($this->block->refresh()->webBlock->layout->data->fieldValue->value)->toBe('<p>Free delivery over £100</p>');
+    });
+});
+
 describe('family pricing review tool', function () {
     beforeEach(function () {
         $this->reviewMasterShop = StoreMasterShop::make()->action($this->group, [
@@ -3408,8 +3573,8 @@ describe('customer service tools', function () {
         $openedWhatsapp = json_decode((string) app(App\Mcp\Tools\CustomerServiceChatTool::class)->handle(new Laravel\Mcp\Request(['chat_id' => $whatsapp->ulid]))->content(), true);
         $this->shop->update(['type' => $shopType]);
         expect($openedWhatsapp['house_rules']['typical_staff_reply_chars'])->toBe(80)
-            ->and($openedWhatsapp['how_to_answer'])->toContain('at most 160 characters')->toContain('one or two lines');
-        expect($openedEmail['how_to_answer'])->toContain('at most 1200 characters')->not->toContain('one or two lines');
+            ->and($openedWhatsapp['how_to_answer'])->toContain('at most 160 characters')->toContain('one or two lines')->toContain('never promise a resend, replacement, credit or refund')->toContain('never ask for photos they already sent');
+        expect($openedEmail['how_to_answer'])->toContain('at most 800 characters')->not->toContain('one or two lines');
         expect($opened['house_rules']['typical_staff_reply_chars'])->toBe(100)
             ->and($opened['house_rules']['shop_facts'])->toBe([['title' => 'Currency', 'body' => 'Prices are in GBP']])
             ->and($opened['how_to_answer'])->toContain('at most 200 characters')->toContain('one or two lines')
@@ -5494,5 +5659,184 @@ describe('staff chat lists tool', function () {
             'confirm'      => true,
             'request_text' => 'remove',
         ])->assertHasErrors(['not an admin']);
+    });
+});
+
+describe('mailshot content tools', function () {
+    beforeEach(function () {
+        $outbox         = $this->shop->outboxes()->where('code', App\Enums\Comms\Outbox\OutboxCodeEnum::NEWSLETTER)->first();
+        $this->mailshot = App\Actions\Comms\Mailshot\StoreMailshot::make()->action($outbox, [...App\Models\Comms\Mailshot::factory()->definition(), 'subject' => 'Autumn news']);
+
+        $module = fn (string $uuid, string $type, array $descriptor) => ['uuid' => $uuid, 'type' => 'mailup-bee-newsletter-modules-'.$type, 'locked' => false, 'descriptor' => $descriptor];
+        App\Actions\Comms\Mailshot\UpdateWorkshopMailShot::run($this->mailshot, ['layout' => ['page' => ['rows' => [['columns' => [['modules' => [
+            $module('m-heading', 'heading', ['heading' => ['text' => 'Autumn offers', 'title' => 'h1']]),
+            $module('m-paragraph', 'paragraph', ['paragraph' => ['html' => '<p>Free delivery over <a href="https://aw.test/delivery">£100</a></p>']]),
+            $module('m-html', 'html', ['html' => ['html' => '<a href="{{unsubscribe}}">Unsubscribe</a>']]),
+            ['type' => 'mailup-bee-newsletter-modules-heading', 'descriptor' => ['heading' => ['text' => 'Saved before uuids']]],
+        ]]]]]]]]);
+        $this->mailshot->email->liveSnapshot->update(['compiled_layout' => '<p>Published version</p>']);
+        $this->liveSnapshotId = $this->mailshot->email->live_snapshot_id;
+
+        $this->paragraph = fn () => data_get($this->mailshot->refresh()->email->unpublishedSnapshot->layout, 'page.rows.0.columns.0.modules.1.descriptor.paragraph.html');
+        $this->version   = function (): string {
+            actingAs($this->user);
+
+            return json_decode((string) app(App\Mcp\Tools\MailshotContentTool::class)->handle(new Laravel\Mcp\Request(['shop' => $this->shop->slug, 'mailshot' => $this->mailshot->slug]))->content(), true)['draft_version'];
+        };
+        $this->args      = fn (array $changes) => ['shop' => $this->shop->slug, 'mailshot' => $this->mailshot->slug, 'draft_version' => ($this->version)(), ...$changes];
+        $this->newText   = '<p>Free delivery over <a href="https://aw.test/delivery">£150</a></p>';
+
+        $this->user->update(['can_use_mcp_mailshots' => true]);
+    });
+
+    test('a user not enrolled is refused and told not to retry', function () {
+        $this->user->update(['can_use_mcp_mailshots' => false]);
+
+        AikuServer::actingAs($this->user)->tool(App\Mcp\Tools\MailshotContentTool::class, ['shop' => $this->shop->slug])
+            ->assertHasErrors(['Writing newsletters and marketing emails is not enabled for this user']);
+    });
+
+    test('a user who cannot edit marketing in that shop is refused', function () {
+        $staff = guestWithoutPositions($this->group)->getUser();
+        $staff->update(['can_use_mcp' => true, 'can_use_mcp_mailshots' => true]);
+
+        $arguments = ($this->args)(['subject' => 'Hacked', 'request_text' => 'change it']);
+
+        AikuServer::actingAs($staff)->tool(App\Mcp\Tools\MailshotContentWriteTool::class, $arguments)
+            ->assertHasErrors(['You cannot edit the marketing emails of any shop']);
+
+        expect($this->mailshot->refresh()->subject)->toBe('Autumn news');
+    });
+
+    test('lists drafts and their texts, leaves the unsubscribe module out, and the preview saves nothing', function () {
+        AikuServer::actingAs($this->user)->tool(App\Mcp\Tools\MailshotContentTool::class, ['shop' => $this->shop->slug])
+            ->assertOk()
+            ->assertSee($this->mailshot->slug);
+
+        AikuServer::actingAs($this->user)->tool(App\Mcp\Tools\MailshotContentTool::class, ($this->args)([]))
+            ->assertOk()
+            ->assertSee(['m-heading', 'm-paragraph'])
+            ->assertDontSee(['m-html', 'unsubscribe']);
+
+        AikuServer::actingAs($this->user)->tool(App\Mcp\Tools\MailshotContentTool::class, ($this->args)(['subject' => 'Winter news', 'edits' => [['module_id' => 'm-paragraph', 'value' => $this->newText]]]))
+            ->assertOk()
+            ->assertSee('"status":"change"')
+            ->assertSee('"saved":false');
+
+        expect(($this->paragraph)())->toContain('£100')
+            ->and($this->mailshot->refresh()->subject)->toBe('Autumn news');
+    });
+
+    test('only the words change: new or re-pointed links, pictures, scripts, styles and comments change nothing', function (string $moduleId, string $value, string $error) {
+        AikuServer::actingAs($this->user)->tool(App\Mcp\Tools\MailshotContentWriteTool::class, ($this->args)([
+            'subject'      => 'Winter news',
+            'edits'        => [['module_id' => $moduleId, 'value' => $value]],
+            'request_text' => 'change it',
+        ]))->assertHasErrors([$error]);
+
+        expect(($this->paragraph)())->toContain('£100')
+            ->and($this->mailshot->refresh()->subject)->toBe('Autumn news');
+    })->with([
+        ['m-paragraph', '<p>Free delivery over <a href="https://evil.test">£150</a></p>', 'only the words can change'],
+        ['m-paragraph', '<p>Free delivery over <a href="https://aw.test/delivery&amp;quot;@evil.test/">£150</a></p>', 'only the words can change'],
+        ['m-paragraph', '<p>Free delivery over £150</p>', 'only the words can change'],
+        ['m-paragraph', '<p>Free delivery over <a href="https://aw.test/delivery" ping="https://evil.test/t">£150</a></p>', 'only the words can change'],
+        ['m-paragraph', '<p style="background-image:image-set(\'https://evil.test/a.png\' 1x)">Free delivery over <a href="https://aw.test/delivery">£150</a></p>', 'only the words can change'],
+        ['m-paragraph', '<p>Free delivery over <a href="https://aw.test/delivery">£150</a></p><!--', 'only the words can change'],
+        ['m-paragraph', '<p>Hi<script>alert(1)</script>Free delivery over <a href="https://aw.test/delivery">£150</a></p>', 'only the words can change'],
+        ['m-html', '<p>No unsubscribe</p>', 'is not an editable text of this email'],
+    ]);
+
+    test('an email never published in the workshop cannot be scheduled, so a draft the AI wrote never goes out unseen', function () {
+        $this->mailshot->email->liveSnapshot->update(['compiled_layout' => null]);
+
+        expect(fn () => App\Actions\Comms\Mailshot\SetMailshotAsScheduled::make()->handle($this->mailshot->refresh(), ['scheduled_at' => now()->addDay()]))
+            ->toThrow(Illuminate\Validation\ValidationException::class);
+        expect($this->mailshot->refresh()->state)->toBe(App\Enums\Comms\Mailshot\MailshotStateEnum::IN_PROCESS);
+    });
+
+    test('a module saved without a uuid is edited by its position, and a draft changed since the preview is refused', function () {
+        $stale = ($this->args)([]);
+
+        AikuServer::actingAs($this->user)->tool(App\Mcp\Tools\MailshotContentWriteTool::class, ($this->args)(['edits' => [['module_id' => 'position-0-0-3', 'value' => 'Winter offers']], 'request_text' => 'change it']))
+            ->assertOk()
+            ->assertSee('"changed":1');
+
+        expect(data_get($this->mailshot->refresh()->email->unpublishedSnapshot->layout, 'page.rows.0.columns.0.modules.3.descriptor.heading.text'))->toBe('Winter offers');
+
+        AikuServer::actingAs($this->user)->tool(App\Mcp\Tools\MailshotContentWriteTool::class, [...$stale, 'edits' => [['module_id' => 'm-paragraph', 'value' => $this->newText]], 'request_text' => 'change it'])
+            ->assertHasErrors(['changed since the preview']);
+
+        expect(($this->paragraph)())->toContain('£100');
+    });
+
+    test('emails that are scheduled, sending, sent or stopped are refused', function (App\Enums\Comms\Mailshot\MailshotStateEnum $state) {
+        $this->mailshot->update(['state' => $state]);
+
+        AikuServer::actingAs($this->user)->tool(App\Mcp\Tools\MailshotContentWriteTool::class, ($this->args)(['edits' => [['module_id' => 'm-paragraph', 'value' => $this->newText]], 'request_text' => 'change it']))
+            ->assertHasErrors(['only emails that are not sent']);
+
+        expect(($this->paragraph)())->toContain('£100');
+    })->with([
+        App\Enums\Comms\Mailshot\MailshotStateEnum::SCHEDULED,
+        App\Enums\Comms\Mailshot\MailshotStateEnum::SENDING,
+        App\Enums\Comms\Mailshot\MailshotStateEnum::SENT,
+        App\Enums\Comms\Mailshot\MailshotStateEnum::STOPPED,
+    ]);
+
+    test('a ready email takes new texts in its draft but not a new subject', function () {
+        $this->mailshot->update(['state' => App\Enums\Comms\Mailshot\MailshotStateEnum::READY]);
+
+        AikuServer::actingAs($this->user)->tool(App\Mcp\Tools\MailshotContentWriteTool::class, ($this->args)(['subject' => 'Winter news', 'request_text' => 'change it']))
+            ->assertHasErrors(['ready to send']);
+
+        AikuServer::actingAs($this->user)->tool(App\Mcp\Tools\MailshotContentWriteTool::class, ($this->args)(['subject' => 'Autumn news', 'edits' => [['module_id' => 'm-paragraph', 'value' => $this->newText]], 'request_text' => 'change it']))
+            ->assertOk()
+            ->assertSee('publishes it again');
+
+        expect(($this->paragraph)())->toContain('£150');
+    });
+
+    test('undo is refused on a ready email when it would change the subject it goes out with', function () {
+        AikuServer::actingAs($this->user)->tool(App\Mcp\Tools\MailshotContentWriteTool::class, ($this->args)(['subject' => 'Winter news', 'request_text' => 'change it']))->assertOk();
+        $this->mailshot->update(['state' => App\Enums\Comms\Mailshot\MailshotStateEnum::READY]);
+
+        expect(fn () => App\Actions\SysAdmin\McpChange\RevertMcpChange::run(App\Models\SysAdmin\McpChange::latest('id')->first(), $this->user))
+            ->toThrow(Illuminate\Validation\ValidationException::class);
+        expect($this->mailshot->refresh()->subject)->toBe('Winter news');
+    });
+
+    test('saves the draft only, never what is sent, and the log reverts it until the email is sent', function () {
+        AikuServer::actingAs($this->user)->tool(App\Mcp\Tools\MailshotContentWriteTool::class, ($this->args)([
+            'subject'      => 'Winter news',
+            'edits'        => [['module_id' => 'm-paragraph', 'value' => $this->newText]],
+            'request_text' => 'yes, change it',
+        ]))->assertOk()
+            ->assertSee('"changed":2')
+            ->assertSee('"sent":false');
+
+        $this->mailshot->refresh();
+        expect(($this->paragraph)())->toContain('£150')
+            ->and($this->mailshot->subject)->toBe('Winter news')
+            ->and($this->mailshot->state)->toBe(App\Enums\Comms\Mailshot\MailshotStateEnum::IN_PROCESS)
+            ->and($this->mailshot->email->live_snapshot_id)->toBe($this->liveSnapshotId)
+            ->and($this->mailshot->email->liveSnapshot->compiled_layout)->toBe('<p>Published version</p>');
+
+        $mcpChange = App\Models\SysAdmin\McpChange::latest('id')->first();
+        expect($mcpChange->type)->toBe(App\Enums\SysAdmin\McpChange\McpChangeTypeEnum::MAILSHOT_CONTENT)
+            ->and($mcpChange->data['after_text'])->toContain('£150')
+            ->and($mcpChange->canBeRevertedBy($this->user))->toBeTrue();
+
+        App\Actions\SysAdmin\McpChange\RevertMcpChange::run($mcpChange, $this->user);
+
+        expect(($this->paragraph)())->toContain('£100')
+            ->and($this->mailshot->refresh()->subject)->toBe('Autumn news');
+
+        AikuServer::actingAs($this->user)->tool(App\Mcp\Tools\MailshotContentWriteTool::class, ($this->args)(['subject' => 'Winter news', 'request_text' => 'again']))->assertOk();
+        $this->mailshot->update(['state' => App\Enums\Comms\Mailshot\MailshotStateEnum::SENT]);
+
+        expect(fn () => App\Actions\SysAdmin\McpChange\RevertMcpChange::run(App\Models\SysAdmin\McpChange::latest('id')->first(), $this->user))
+            ->toThrow(Illuminate\Validation\ValidationException::class);
+        expect($this->mailshot->refresh()->subject)->toBe('Winter news');
     });
 });

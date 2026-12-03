@@ -39,6 +39,12 @@ class StoreTicketCommentFromSlackThread
             return null;
         }
 
+        if ($ticket->isClosedToRepliesFrom($author)) {
+            PostTicketSlackThreadReply::dispatch($ticket, $ticket->closedToRepliesMessage($author).' '.route('grp.tickets.show', $ticket->reference));
+
+            return null;
+        }
+
         return StoreTicketComment::make()->action($ticket, $author, ['body' => $text], mirrorToSlack: false);
     }
 }

@@ -33,7 +33,7 @@ class StoreVerbaQuestion
             return null;
         }
 
-        $route = VerbaQuestion::routeFor($asker);
+        $route = $message->conversation->isBotDirect() ? VerbaQuestion::routeInAikuChat($asker) : VerbaQuestion::routeFor($asker);
         if ($route === null) {
             return null;
         }

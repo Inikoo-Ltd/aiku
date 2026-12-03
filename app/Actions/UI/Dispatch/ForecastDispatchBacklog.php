@@ -21,10 +21,15 @@ use Lorisleiva\Actions\Concerns\AsObject;
  * so the autumn ramp and the Christmas closure come from last year. Cancelled ones are the last four
  * weeks' share of the new ones.
  *
- * No day dispatches more than the best day in the history: a catch-up day last year times the trend
- * gave 777 dropshipping delivery notes for 4 Dec 2026, when the record was 432. What does not fit is
- * dispatched on the next days with room. The cap is the record and not the recent best, because on
- * 5 Dec 2025 dropshipping dispatched 1.8 times its best day of the eight weeks before.
+ * The channels are projected together, each from its own last year and its own trend, and "all" is their
+ * sum. They share the warehouse: no day dispatches more than the warehouse's best day in the history, and
+ * when the channels together would, each gets its share and what does not fit is dispatched on the next
+ * days with room. A catch-up day last year times the trend gave 777 dropshipping delivery notes for 4 Dec
+ * 2026 at ED, when the record was 432. The cap is the record and not the recent best, because on 5 Dec 2025
+ * dropshipping dispatched 1.8 times its best day of the eight weeks before. It is not each channel's own
+ * record: at CPT dropshipping tripled in a year, its own record of 110 a day held it there while its new
+ * delivery notes grew, and it showed 1,300 in four weeks while "all", projected apart, showed 460. A channel
+ * without last year's history counts as the average of its last four weeks, weekday by weekday.
  *
  * A weekday worked in the last two weeks but not last year (Saturdays since 14 Nov 2026) counts as its
  * average of those two weeks, up to its best of the last four, after a working day. One worked in those
@@ -62,7 +67,7 @@ class ForecastDispatchBacklog
     /**
      * @param  array<string, int>  $backlogYesterday  channel => backlog at the end of yesterday
      *
-     * @return array<string, list<array{date: string, backlog: int, low: int, high: int, created: int, dispatched: int}>> "all" and each channel => today first, none without last year's history
+     * @return array<string, list<array{date: string, backlog: int, low: int, high: int, created: int, dispatched: int}>> "all" and each channel => today first, none when no channel has last year's history
      */
     public function handle(Warehouse $warehouse, array $backlogYesterday, ?string $timezone = null): array
     {
@@ -71,22 +76,16 @@ class ForecastDispatchBacklog
         $from     = $today->copy()->subDays(self::HISTORY_DAYS);
         $counts   = $this->dailyCounts($warehouse, $from, $today, $timezone);
         $holidays = $this->holidays($warehouse, $from, $today, $timezone);
-
-        $all = $this->emptyCounts();
-        foreach ($counts as $channelCounts) {
-            foreach ($channelCounts as $kind => $days) {
-                foreach ($days as $day => $total) {
-                    $all[$kind][$day] += $total;
-                }
-            }
+        foreach (array_keys($backlogYesterday) as $channel) {
+            $counts[$channel] ??= $this->emptyCounts();
         }
-        $series = ['all' => $all] + array_intersect_key($counts, array_flip(self::CHANNELS));
 
         $forecast = [];
-        foreach ($series as $channel => ['created' => $created, 'dispatched' => $dispatched, 'cancelled' => $cancelled]) {
-            $backlog = $channel === 'all' ? array_sum($backlogYesterday) : ($backlogYesterday[$channel] ?? 0);
-            foreach ($this->projection($created, $dispatched, $cancelled, $backlog, $holidays) as $ahead => $day) {
-                $forecast[$channel][] = ['date' => $today->copy()->addDays($ahead)->toDateString()] + $day;
+        foreach ($this->jointProjection($counts, $backlogYesterday, $holidays) as $channel => $days) {
+            if ($channel === 'all' || in_array($channel, self::CHANNELS, true)) {
+                foreach ($days as $ahead => $day) {
+                    $forecast[$channel][] = ['date' => $today->copy()->addDays($ahead)->toDateString()] + $day;
+                }
             }
         }
 
@@ -103,58 +102,164 @@ class ForecastDispatchBacklog
      */
     public function projection(array $created, array $dispatched, array $cancelled, int $backlogYesterday, array $holidays = []): array
     {
-        $today = count($created);
-        $ahead = $this->changesFrom($created, $dispatched, $cancelled, $today, $holidays);
+        return $this->jointProjection(['only' => compact('created', 'dispatched', 'cancelled')], ['only' => $backlogYesterday], $holidays)['only'] ?? [];
+    }
+
+    /**
+     * Every channel of the warehouse projected together, sharing its record day, with "all" as their sum.
+     *
+     * @param  array<string, array{created: list<int>, dispatched: list<int>, cancelled: list<int>}>  $series  channel => delivery notes per day up to yesterday, oldest first
+     * @param  array<string, int>  $backlogYesterday  channel => backlog at the end of yesterday
+     * @param  list<array{int, int}>  $holidays
+     *
+     * @return array<string, list<array{backlog: int, low: int, high: int, created: int, dispatched: int}>> each channel and "all", today first, empty without last year's history
+     */
+    public function jointProjection(array $series, array $backlogYesterday, array $holidays = []): array
+    {
+        if ($series === []) {
+            return [];
+        }
+        $today = count(reset($series)['created']);
+        $ahead = $this->changesFrom($series, $today, $holidays);
         if ($ahead === null) {
             return [];
         }
+        $channels = [...array_keys($series), 'all'];
 
-        $misses = array_fill(0, self::DAYS_AHEAD, []);
+        $misses = array_fill_keys($channels, array_fill(0, self::DAYS_AHEAD, []));
         for ($week = 0; $week < self::BAND_WEEKS; $week++) {
             $origin = $today - self::DAYS_AHEAD - 7 * $week;
-            $past   = $this->changesFrom($created, $dispatched, $cancelled, $origin);
+            $past   = $this->changesFrom($series, $origin);
             if ($past === null) {
                 continue;
             }
-            $projected = $actual = 0.0;
-            foreach ($past as $day => [$newDeliveryNotes, $dispatchedDeliveryNotes, $cancelledDeliveryNotes]) {
-                $projected      += $newDeliveryNotes - $dispatchedDeliveryNotes - $cancelledDeliveryNotes;
-                $actual         += $created[$origin + $day] - $dispatched[$origin + $day] - $cancelled[$origin + $day];
-                $misses[$day][] = abs($projected - $actual);
+            $projected = $actual = array_fill_keys($channels, 0.0);
+            foreach ($past as $day => $changes) {
+                foreach ($changes as $channel => [$newDeliveryNotes, $dispatchedDeliveryNotes, $cancelledDeliveryNotes]) {
+                    $change              = $newDeliveryNotes - $dispatchedDeliveryNotes - $cancelledDeliveryNotes;
+                    $happened            = $series[$channel]['created'][$origin + $day] - $series[$channel]['dispatched'][$origin + $day] - $series[$channel]['cancelled'][$origin + $day];
+                    $projected[$channel] += $change;
+                    $actual[$channel]    += $happened;
+                    $projected['all']    += $change;
+                    $actual['all']       += $happened;
+                }
+                foreach ($channels as $channel) {
+                    $misses[$channel][$day][] = abs($projected[$channel] - $actual[$channel]);
+                }
             }
         }
 
-        $backlog = (float) $backlogYesterday;
-        $days    = [];
-        foreach ($ahead as $day => [$newDeliveryNotes, $dispatchedDeliveryNotes, $cancelledDeliveryNotes]) {
-            $toDispatch              = max(0.0, $backlog + $newDeliveryNotes - $cancelledDeliveryNotes);
-            $dispatchedDeliveryNotes = min($dispatchedDeliveryNotes, $toDispatch);
-            $backlog                 = $toDispatch - $dispatchedDeliveryNotes;
-            $spread                  = $this->share($misses[$day]);
-            $days[]                  = [
-                'backlog'    => (int) round($backlog),
-                'low'        => (int) round(max(0.0, $backlog - $spread)),
-                'high'       => (int) round($backlog + $spread),
-                'created'    => (int) round($newDeliveryNotes),
-                'dispatched' => (int) round($dispatchedDeliveryNotes),
-            ];
+        $backlogs = array_map(fn (string $channel) => (float) ($backlogYesterday[$channel] ?? 0), array_combine(array_keys($series), array_keys($series)));
+        $days     = [];
+        foreach ($ahead as $day => $changes) {
+            $total = ['created' => 0.0, 'dispatched' => 0.0];
+            foreach ($changes as $channel => [$newDeliveryNotes, $dispatchedDeliveryNotes, $cancelledDeliveryNotes]) {
+                $toDispatch              = max(0.0, $backlogs[$channel] + $newDeliveryNotes - $cancelledDeliveryNotes);
+                $dispatchedDeliveryNotes = min($dispatchedDeliveryNotes, $toDispatch);
+                $backlogs[$channel]      = $toDispatch - $dispatchedDeliveryNotes;
+                $total['created']       += $newDeliveryNotes;
+                $total['dispatched']    += $dispatchedDeliveryNotes;
+                $days[$channel][]        = $this->day($backlogs[$channel], $misses[$channel][$day], $newDeliveryNotes, $dispatchedDeliveryNotes);
+            }
+            $days['all'][] = $this->day(array_sum($backlogs), $misses['all'][$day], $total['created'], $total['dispatched']);
         }
 
         return $days;
     }
 
     /**
-     * The new, dispatched and cancelled delivery notes of each day from $origin on, or null without four weeks of last year behind it.
+     * @return array{backlog: int, low: int, high: int, created: int, dispatched: int}
+     */
+    private function day(float $backlog, array $misses, float $created, float $dispatched): array
+    {
+        $spread = $this->share($misses);
+
+        return [
+            'backlog'    => (int) round($backlog),
+            'low'        => (int) round(max(0.0, $backlog - $spread)),
+            'high'       => (int) round($backlog + $spread),
+            'created'    => (int) round($created),
+            'dispatched' => (int) round($dispatched),
+        ];
+    }
+
+    /**
+     * The new, dispatched and cancelled delivery notes of each channel on each day from $origin on, or null when no channel has four weeks of last year behind it.
+     * The channels share the warehouse's record day: when together they would dispatch more, each gets its share and carries the rest.
      *
+     * @param  array<string, array{created: list<int>, dispatched: list<int>, cancelled: list<int>}>  $series
      * @param  list<array{int, int}>  $holidays
      *
-     * @return list<array{float, float, float}>|null
+     * @return list<array<string, array{float, float, float}>>|null
      */
-    private function changesFrom(array $created, array $dispatched, array $cancelled, int $origin, array $holidays = []): ?array
+    private function changesFrom(array $series, int $origin, array $holidays = []): ?array
     {
         if ($origin - 364 - self::TREND_DAYS < 0) {
             return null;
         }
+        $outlooks = array_map(fn (array $counts) => $this->outlook($counts, $origin), $series);
+        if (!array_filter($outlooks)) {
+            return null;
+        }
+
+        $record = 0;
+        for ($date = 0; $date < $origin; $date++) {
+            $record = max($record, array_sum(array_map(fn (array $counts) => $counts['dispatched'][$date], $series)));
+        }
+        $hasClosure  = (bool) array_filter($holidays, fn (array $holiday) => $holiday[1] - $holiday[0] + 1 >= self::CLOSURE_DAYS);
+        $postponed   = array_fill_keys(array_keys($series), 0.0);
+        $workedOnEve = array_map(fn (array $counts) => $counts['dispatched'][$origin - 1] > 0, $series);
+
+        $changes = [];
+        for ($day = 0; $day < self::DAYS_AHEAD; $day++) {
+            $date      = $origin + $day;
+            $isHoliday = (bool) array_filter($holidays, fn (array $holiday) => $holiday[0] <= $date && $date <= $holiday[1]);
+            $wanted    = $expected = $new = $cancelled = [];
+            foreach ($series as $channel => $counts) {
+                $outlook = $outlooks[$channel];
+                if ($outlook === null) {
+                    $recentAverage        = fn (string $kind): float => array_sum(array_map(fn (int $week) => $counts[$kind][$origin - self::TREND_DAYS + $day % 7 + 7 * $week], range(0, intdiv(self::TREND_DAYS, 7) - 1))) / intdiv(self::TREND_DAYS, 7);
+                    [$expected[$channel], $limit] = $isHoliday ? [0.0, 0.0] : [$recentAverage('dispatched'), INF];
+                    $new[$channel]        = $recentAverage('created');
+                    $cancelled[$channel]  = $recentAverage('cancelled');
+                } else {
+                    $weekday        = $outlook['weekdays'][$day % 7];
+                    $dispatchedThen = $counts['dispatched'][$date - 364];
+                    [$expected[$channel], $limit] = match (true) {
+                        $isHoliday || $weekday['isDropped']                => [0.0, 0.0],
+                        $weekday['isNew']                                  => $workedOnEve[$channel] ? [$weekday['usual'], $weekday['best']] : [0.0, 0.0],
+                        $dispatchedThen > 0                                => [$dispatchedThen * $outlook['dispatchedTrend'], INF],
+                        $hasClosure && $weekday['isWorked']                => [$weekday['usual'], INF],
+                        default                                            => [0.0, 0.0],
+                    };
+                    $new[$channel]       = $counts['created'][$date - 364] * $outlook['createdTrend'];
+                    $cancelled[$channel] = $new[$channel] * $outlook['cancelledShare'];
+                }
+                $wanted[$channel] = min($expected[$channel] + $postponed[$channel], $limit);
+            }
+
+            $share = array_sum($wanted) > $record ? $record / array_sum($wanted) : 1.0;
+            foreach ($series as $channel => $counts) {
+                $dispatchedNow          = $wanted[$channel] * $share;
+                $postponed[$channel]   += $expected[$channel] - $dispatchedNow;
+                $workedOnEve[$channel]  = $dispatchedNow > 0;
+                $changes[$day][$channel] = [$new[$channel], $dispatchedNow, $cancelled[$channel]];
+            }
+        }
+
+        return $changes;
+    }
+
+    /**
+     * How one channel's last four weeks compare with the same weeks last year, or null without them.
+     *
+     * @param  array{created: list<int>, dispatched: list<int>, cancelled: list<int>}  $counts
+     *
+     * @return array{weekdays: list<array{usual: float, best: int, isWorked: bool, isNew: bool, isDropped: bool}>, createdTrend: float, dispatchedTrend: float, cancelledShare: float}|null
+     */
+    private function outlook(array $counts, int $origin): ?array
+    {
+        ['created' => $created, 'dispatched' => $dispatched, 'cancelled' => $cancelled] = $counts;
 
         $recent           = fn (array $series): array => array_slice($series, $origin - self::TREND_DAYS, self::TREND_DAYS);
         $lastYear         = fn (array $series): array => array_slice($series, $origin - 364 - self::TREND_DAYS, self::TREND_DAYS);
@@ -170,49 +275,25 @@ class ForecastDispatchBacklog
         $trendTotal  = 0;
         $trendBefore = 0;
         for ($weekday = 0; $weekday < 7; $weekday++) {
-            $counts      = $sameWeekday($recent($dispatched), $weekday);
-            $lastTwo     = array_slice($counts, -2);
-            $isWorked    = min($lastTwo) > 0;
-            $countsThen  = $sameWeekday($lastYear($dispatched), $weekday);
-            $isNew       = $isWorked && array_sum($countsThen) < self::CLOSED_WEEKDAY_SHARE * $dispatchedBefore;
-            $isDropped   = array_sum($counts) === 0 && min(array_slice($countsThen, -2)) > 0;
+            $recentCounts = $sameWeekday($recent($dispatched), $weekday);
+            $lastTwo      = array_slice($recentCounts, -2);
+            $isWorked     = min($lastTwo) > 0;
+            $countsThen   = $sameWeekday($lastYear($dispatched), $weekday);
+            $isNew        = $isWorked && array_sum($countsThen) < self::CLOSED_WEEKDAY_SHARE * $dispatchedBefore;
+            $isDropped    = array_sum($recentCounts) === 0 && min(array_slice($countsThen, -2)) > 0;
 
-            $trendTotal  += $isNew ? 0 : array_sum($counts);
+            $trendTotal  += $isNew ? 0 : array_sum($recentCounts);
             $trendBefore += $isDropped ? 0 : array_sum($countsThen);
 
-            $weekdays[$weekday] = ['usual' => array_sum($lastTwo) / 2, 'best' => max($counts), 'isWorked' => $isWorked, 'isNew' => $isNew, 'isDropped' => $isDropped];
+            $weekdays[$weekday] = ['usual' => array_sum($lastTwo) / 2, 'best' => max($recentCounts), 'isWorked' => $isWorked, 'isNew' => $isNew, 'isDropped' => $isDropped];
         }
 
-        $createdTrend    = $createdRecently / $createdLastYear;
-        $dispatchedTrend = $trendBefore > 0 ? $trendTotal / $trendBefore : 0.0;
-        $cancelledShare  = $createdRecently > 0 ? array_sum($recent($cancelled)) / $createdRecently : 0.0;
-        $record          = max(array_slice($dispatched, 0, $origin));
-        $hasClosure      = (bool) array_filter($holidays, fn (array $holiday) => $holiday[1] - $holiday[0] + 1 >= self::CLOSURE_DAYS);
-
-        $changes     = [];
-        $postponed   = 0.0;
-        $workedOnEve = $dispatched[$origin - 1] > 0;
-        for ($day = 0; $day < self::DAYS_AHEAD; $day++) {
-            $date               = $origin + $day;
-            $weekday            = $weekdays[$day % 7];
-            $dispatchedThen     = $dispatched[$date - 364];
-            $isHoliday          = (bool) array_filter($holidays, fn (array $holiday) => $holiday[0] <= $date && $date <= $holiday[1]);
-            [$expected, $limit] = match (true) {
-                $isHoliday || $weekday['isDropped']                                          => [0.0, 0.0],
-                $weekday['isNew']                                            => $workedOnEve ? [$weekday['usual'], $weekday['best']] : [0.0, 0.0],
-                $dispatchedThen > 0                                          => [$dispatchedThen * $dispatchedTrend, $record],
-                $hasClosure && $weekday['isWorked']                          => [$weekday['usual'], $record],
-                default                                                      => [0.0, 0.0],
-            };
-
-            $dispatchedNow = min($expected + $postponed, $limit);
-            $postponed    += $expected - $dispatchedNow;
-            $workedOnEve   = $dispatchedNow > 0;
-            $new           = $created[$date - 364] * $createdTrend;
-            $changes[]     = [$new, $dispatchedNow, $new * $cancelledShare];
-        }
-
-        return $changes;
+        return [
+            'weekdays'        => $weekdays,
+            'createdTrend'    => $createdRecently / $createdLastYear,
+            'dispatchedTrend' => $trendBefore > 0 ? $trendTotal / $trendBefore : 0.0,
+            'cancelledShare'  => $createdRecently > 0 ? array_sum($recent($cancelled)) / $createdRecently : 0.0,
+        ];
     }
 
     /**

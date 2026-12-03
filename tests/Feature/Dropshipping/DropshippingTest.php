@@ -932,6 +932,24 @@ test('saving a channel pricing policy queues a reprice of every product', functi
     expect(\Illuminate\Support\Arr::get($customerSalesChannel->settings, 'pricing.value'))->toBe(20);
 
     UpdateEbayCustomerSalesChannel::make()->action($customerSalesChannel, [
+        'upload_as_draft' => true
+    ]);
+    \App\Actions\Dropshipping\Ebay\Product\ApplyPricingRuleToEbayPortfolios::assertPushed(1);
+});
+
+test('save and reprice with an unchanged pricing policy still reprices every product', function () {
+    Queue::fake();
+
+    $ebayUser = storeConnectedEbayUser($this->customer, 'test-ebay-pricing-resave');
+    $customerSalesChannel = $ebayUser->customerSalesChannel;
+    $customerSalesChannel->update(['settings' => array_merge($customerSalesChannel->settings ?? [], [
+        'pricing'              => ['type' => 'percent', 'value' => 20],
+        'do_not_update_prices' => false,
+    ])]);
+
+    CheckEbayChannel::mock()->shouldReceive('handle')->andReturn($customerSalesChannel);
+
+    UpdateEbayCustomerSalesChannel::make()->action($customerSalesChannel->refresh(), [
         'pricing_type'  => 'percent',
         'pricing_value' => 20
     ]);
@@ -2208,7 +2226,10 @@ test('dropshipping command centre reads orders and sales from the shop daily tim
 });
 
 test('dropshipping command centre page and menu item only for users who can see a dropshipping shop', function () {
-    expect(\App\Actions\UI\Grp\Layout\GetGroupNavigation::run($this->user))->toHaveKey('dropshipping');
+    $navigation = \App\Actions\UI\Grp\Layout\GetGroupNavigation::run($this->user);
+    $keys       = array_keys($navigation);
+    expect($navigation)->toHaveKey('dropshipping')
+        ->and(array_search('chat', $keys, true))->toBe(array_search('dropshipping', $keys, true) - 1);
 
     $this->get(route('grp.dropshipping.dashboard'))
         ->assertOk()

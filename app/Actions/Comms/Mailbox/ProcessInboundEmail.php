@@ -12,6 +12,7 @@ use App\Actions\Chat\ChatSession\ClassifyChatSessionNoise;
 use App\Actions\Chat\ChatSession\StoreChatSession;
 use App\Actions\Dropshipping\Zentrada\ImportZentradaOrderFromEmail;
 use App\Actions\Dropshipping\Zentrada\SaveZentradaNoticeFromEmail;
+use App\Actions\Fulfilment\PalletReturn\ImportPalletReturnFromOrderEmail;
 use App\Actions\Fulfilment\PalletReturn\ImportPalletReturnsFromPickNotice;
 use App\Actions\Chat\ChatSession\SuggestChatSessionCustomer;
 use App\Actions\Chat\ChatSession\SendChatMessage;
@@ -200,6 +201,13 @@ class ProcessInboundEmail
         $pickNoticeCustomer = $rawHtml && ImportPalletReturnsFromPickNotice::isPickNoticeSubject($subject) ? ImportPalletReturnsFromPickNotice::fulfilmentCustomerForSender($shop, $from['address']) : null;
         if ($pickNoticeCustomer && ImportPalletReturnsFromPickNotice::run($pickNoticeCustomer, $rawHtml, $gmailMessageId) !== null) {
             $client->fileAway($gmailMessageId, 'aiku/pick-notices', Arr::get($raw, 'labelIds', []));
+
+            return null;
+        }
+
+        $orderEmailCustomer = $rawHtml ? ImportPalletReturnFromOrderEmail::fulfilmentCustomerForSender($shop, $from['address']) : null;
+        if ($orderEmailCustomer && ImportPalletReturnFromOrderEmail::run($orderEmailCustomer, $subject, $rawHtml, $gmailMessageId) !== null) {
+            $client->fileAway($gmailMessageId, 'aiku/email-orders', Arr::get($raw, 'labelIds', []));
 
             return null;
         }

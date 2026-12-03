@@ -8,6 +8,24 @@
 
 /** @noinspection PhpUnhandledExceptionInspection */
 
+use App\Actions\Chat\Staff\Scheduled\ScheduleStaffMessage;
+use App\Actions\Chat\Staff\Scheduled\SendStaffMessageSchedule;
+use App\Models\Chat\StaffMessageSchedule;
+use App\Actions\Chat\Staff\Slack\AnnounceSlackPrivateMessage;
+use App\Actions\Chat\Staff\Slack\CopySlackMessageFile;
+use App\Actions\Chat\Staff\Slack\StoreSlackMessageReaction;
+use App\Actions\Chat\Staff\Slack\StoreSlackPrivateMessage;
+use App\Actions\Chat\Staff\Slack\Write\SendSlackMessage;
+use App\Events\SlackChannelMessageChanged;
+use App\Events\SlackDirectMessageChanged;
+use App\Models\Chat\SlackFile;
+use App\Models\Chat\SlackMessage;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Queue;
+use Illuminate\Validation\ValidationException;
+use App\Events\BroadcastPersonalNotification;
 use App\Actions\Chat\Staff\Slack\LinkSlackUsers;
 use App\Actions\Chat\Staff\Slack\StoreSlackUser;
 use App\Actions\Chat\Staff\Slack\Write\SlackWriteAccess;
@@ -15,6 +33,7 @@ use App\Actions\Chat\Staff\Slack\Write\SlackWriteClient;
 use App\Actions\Chat\Staff\Slack\Write\SlackWriteException;
 use App\Actions\Chat\Staff\Slack\Write\StartSlackConnection;
 use App\Actions\Chat\Staff\Slack\Write\StartSlackPrivateConnection;
+use App\Actions\SysAdmin\User\UI\GetLoggedUser;
 use App\Actions\SysAdmin\User\UpdateUser;
 use App\Models\Chat\SlackChannel;
 use App\Models\Chat\SlackConnection;
@@ -28,11 +47,16 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia;
 use Lorisleiva\Actions\ActionRequest;
+use Lorisleiva\Actions\Decorators\JobDecorator;
 
 use function Pest\Laravel\actingAs;
 
 beforeAll(function () {
     loadDB();
+});
+
+afterEach(function () {
+    SlackWriteAccess::$opsDeadlineOverride = null;
 });
 
 beforeEach(function () {
@@ -510,20 +534,13 @@ test('private conversations need a second yes: the opt-in asks Slack for the pri
         ->and(DB::table('slack_private_consents')->where('user_id', $user->id)->orderBy('id')->pluck('event')->all())->toBe(['granted', 'lapsed']);
 });
 
-test('Verba asks every staff member to connect all their Slack in one go before it opens; only someone with no Slack person linked may say they are not in Slack', function () {
+test('Verba asks every staff member with Slack to connect all of it in one go before it opens; someone with no Slack person linked is in automatically, INI-635', function () {
     \Illuminate\Support\Facades\Cache::forget('slack_workspace_name:main');
     Config::set('services.slack.notifications.bot_user_oauth_token', 'xoxb-test');
     Http::fake(['slack.com/api/team.info' => Http::response(['ok' => true, 'team' => ['name' => 'Our Workspace']])]);
     $user     = ($this->makeUser)();
     $unlinked = ($this->makeUser)(linked: false);
-    expect(SlackWriteAccess::joinPending($unlinked)['linked'])->toBeFalse()
-        ->and(SlackWriteAccess::joinPending($unlinked)['company'])->toBe('Our Workspace');
-    $reference = actingAs($unlinked)->post(route('grp.chat.staff.slack.connect.ask-link'))->assertOk()->json('reference');
-    expect($reference)->toStartWith('HELP-')
-        ->and(actingAs($unlinked)->post(route('grp.chat.staff.slack.connect.ask-link'))->json('reference'))->toBe($reference)
-        ->and(\App\Models\Helpers\Ticket::where('reference', $reference)->first()->reporter_id)->toBe($unlinked->id);
-    actingAs($unlinked)->patch(route('grp.models.profile.update'), ['verba_no_slack' => true])->assertSessionHasNoErrors();
-    expect(SlackWriteAccess::joinPending($unlinked->refresh()))->toBeNull();
+    expect(SlackWriteAccess::joinPending($unlinked))->toBeNull();
 
     $user->forceFill(['settings' => ['verba_no_slack' => true]])->save();
     expect(SlackWriteAccess::joinPending($user))->toBe([
@@ -553,8 +570,7 @@ test('Verba asks every staff member to connect all their Slack in one go before 
     actingAs($user)->post(route('grp.chat.staff.slack.connect.event'), ['event' => 'shown'])->assertNoContent();
     actingAs($user)->post(route('grp.chat.staff.slack.connect.event'), ['event' => 'shown'])->assertNoContent();
     actingAs($user)->postJson(route('grp.chat.staff.slack.connect.event'), ['event' => 'anything'])->assertUnprocessable();
-    expect(DB::table('verba_join_usage')->where('user_id', $user->id)->pluck('count', 'event')->all())->toEqual(['shown' => 2, 'agreed' => 1, 'connected' => 1])
-        ->and(DB::table('verba_join_usage')->where('user_id', $unlinked->id)->pluck('count', 'event')->all())->toEqual(['asked_link' => 2, 'not_in_slack' => 1]);
+    expect(DB::table('verba_join_usage')->where('user_id', $user->id)->pluck('count', 'event')->all())->toEqual(['shown' => 2, 'agreed' => 1, 'connected' => 1]);
 
     actingAs($user)->post(route('grp.chat.staff.slack.connect.event'), ['event' => 'policy_opened'])->assertNoContent();
     $fromSettings = ($this->makeUser)();
@@ -583,11 +599,10 @@ test('Verba asks every staff member to connect all their Slack in one go before 
     expect($namesAt('main_private'))->toContain($user->id)->not->toContain($fromSettings->id)
         ->and($namesAt('other_workspace'))->toContain($fromSettings->id)->not->toContain($user->id)
         ->and($namesAt('connected'))->toContain($user->id, $fromSettings->id)->not->toContain($revoked->id, $unlinked->id)
-        ->and($namesAt('asked_link'))->toContain($unlinked->id)
         ->and($namesAt('not_in_slack'))->not->toContain($fromSettings->id)
         ->and($namesAt('not_yet'))->toContain($revoked->id)
-        ->and($namesAt('not_connected'))->toContain($revoked->id, $unlinked->id)->not->toContain($user->id)
-        ->and($namesAt(null))->toContain($user->id, $fromSettings->id, $revoked->id, $unlinked->id);
+        ->and($namesAt('not_connected'))->toContain($revoked->id)->not->toContain($user->id, $unlinked->id)
+        ->and($namesAt(null))->toContain($user->id, $fromSettings->id, $revoked->id)->not->toContain($unlinked->id);
 });
 
 test('someone whose only Slack account is in another workspace is recognised on the Verba join page and connects that workspace; someone in both still connects the main one, HELP-5011', function () {
@@ -909,4 +924,300 @@ test('connecting a second Slack workspace is its own connection: it needs an acc
     expect($awa->fresh()->isLive())->toBeFalse()
         ->and($main->fresh()->isLive())->toBeTrue()
         ->and($main->fresh()->private_consented_at)->not->toBeNull();
+});
+
+describe('writing in private Slack channels, INI-636', function () {
+    beforeEach(function () {
+        Config::set('services.slack.notifications.bot_user_oauth_token', 'xoxb-stand-in');
+        Event::fake([SlackChannelMessageChanged::class, SlackDirectMessageChanged::class, BroadcastPersonalNotification::class]);
+        Notification::fake();
+        Queue::fake();
+        $this->optIn = function (User $user): SlackConnection {
+            $connection = ($this->connect)($user, ['scopes' => implode(',', [...SlackWriteAccess::USER_SCOPES, ...SlackWriteAccess::PRIVATE_SCOPES])]);
+            $connection->grantPrivateConsent(SlackWriteAccess::PRIVATE_CONSENT_VERSION, SlackWriteAccess::PRIVATE_TERMS_VERSION);
+
+            return $connection;
+        };
+        $this->member     = ($this->makeUser)(null);
+        $this->colleague  = ($this->makeUser)(null);
+        $this->outsider   = ($this->makeUser)('help-desk-clerk');
+        $this->connection = ($this->optIn)($this->member);
+        $this->channel    = SlackChannel::create(['group_id' => $this->group->id, 'slack_id' => 'GW'.Str::upper(Str::random(8)), 'name' => 'leads-'.Str::lower(Str::random(6)), 'is_public' => false, 'is_private' => true, 'is_member' => true]);
+        $this->channel->members()->createMany([['slack_user_id' => ($this->slackIdOf)($this->member)], ['slack_user_id' => ($this->slackIdOf)($this->colleague)]]);
+        $this->ts  = sprintf('%d.000100', now()->timestamp);
+        $this->url = fn (string $name) => route("grp.chat.staff.slack.$name", ['slackChannel' => $this->channel->id]);
+        $this->post = fn (User $user, array $body = []) => actingAs($user)->postJson(($this->url)('messages.store'), ['text' => 'Plan', 'idempotency_key' => Str::random(20), ...$body]);
+        $this->fakePost = fn () => Http::fake(['slack.com/api/chat.postMessage' => fn (Request $request) => Http::response(['ok' => true, 'ts' => $this->ts, 'message' => ['user' => ($this->slackIdOf)($this->member), 'bot_id' => 'B0AIKU', 'text' => $request['text'], 'ts' => $this->ts]])]);
+        $this->kinds = fn () => collect(Queue::pushedJobs())->flatten(1)->map(fn (array $pushed) => $pushed['job'])->filter(fn ($job) => $job instanceof JobDecorator && $job->decorates(AnnounceSlackPrivateMessage::class))->map(fn (JobDecorator $job) => $job->getParameters()[1])->values()->all();
+    });
+
+    test('an opted-in member sends, replies, edits, reacts and deletes with their own token; only members are told, by ids only', function () {
+        ($this->fakePost)();
+        actingAs($this->member)->get(route('grp.chat.staff.groups.slack.show', $this->channel))->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('slack_channel.live_channel', null)
+            ->where('slack_channel.write.allowed', true)
+            ->where('slack_channel.write.reason', null)
+            ->where('slack_channel.write.stand_in', false)
+            ->where('slack_channel.write.direct', true)
+            ->where('slack_channel.write.people', fn ($people) => collect($people)->pluck('id')->sort()->values()->all() === collect(['!here', '!channel', ($this->slackIdOf)($this->member), ($this->slackIdOf)($this->colleague)])->sort()->values()->all()));
+
+        $key = Str::random(20);
+        ($this->post)($this->member, ['text' => "Plan \u{E000}@".($this->slackIdOf)($this->outsider)."\u{E000}", 'idempotency_key' => $key])->assertOk();
+        ($this->post)($this->member, ['idempotency_key' => $key])->assertOk();
+        $message = SlackMessage::where('slack_channel_id', $this->channel->id)->sole();
+        Http::assertSentCount(1);
+        expect($message->only(['user_id', 'sent_from_aiku']))->toBe(['user_id' => $this->member->id, 'sent_from_aiku' => true])
+            ->and(($this->kinds)())->toBe(['new']);
+
+        AnnounceSlackPrivateMessage::make()->handle($message->id, 'new');
+        $event = Event::dispatched(SlackDirectMessageChanged::class)->first()[0];
+        expect($event->broadcastWhen())->toBeTrue()
+            ->and($event->broadcastWith()['message'])->toBeNull()
+            ->and(json_encode($event->broadcastWith()))->not->toContain('Plan')
+            ->and(collect($event->broadcastOn())->map->name->sort()->values()->all())->toBe(collect([$this->member, $this->colleague])->map(fn (User $user) => 'private-grp.slack-direct.'.$user->id)->sort()->values()->all());
+
+        $echo = ['type' => 'message', 'channel' => $this->channel->slack_id, 'channel_type' => 'group', 'user' => ($this->slackIdOf)($this->member), 'bot_id' => 'B0AIKU', 'text' => $message->text, 'ts' => $message->ts];
+        StoreSlackPrivateMessage::run($echo);
+        expect(SlackMessage::where('slack_channel_id', $this->channel->id)->count())->toBe(1)
+            ->and(($this->kinds)())->toBe(['new', 'changed']);
+
+        $rootTs   = $message->ts;
+        $this->ts = sprintf('%d.000200', now()->timestamp);
+        ($this->post)($this->member, ['text' => 'Reply', 'thread_ts' => $rootTs])->assertOk();
+        expect(last(($this->kinds)()))->toBe('changed');
+        StoreSlackPrivateMessage::run(['type' => 'message', 'subtype' => 'message_changed', 'channel' => $this->channel->slack_id, 'channel_type' => 'group',
+            'message' => ['user' => ($this->slackIdOf)($this->colleague), 'text' => 'Old one', 'ts' => sprintf('%d.000001', now()->subDay()->timestamp)]]);
+        expect(last(($this->kinds)()))->toBe('changed');
+        $live = fn (User $user) => actingAs($user)->getJson(route('grp.chat.staff.slack.live-message', ['slackChannel' => $this->channel->id, 'ts' => $rootTs]));
+        $live($this->colleague)->assertOk()->assertJsonPath('channel_id', $this->channel->id)->assertJsonPath('message.ts', $rootTs)->assertJsonMissingPath('message.text')
+            ->assertHeader('Cache-Control', 'no-store, private');
+        $live($this->outsider)->assertForbidden();
+        expect(SlackMessage::where('slack_channel_id', $this->channel->id)->where('ts', $this->ts)->value('thread_ts'))->toBe($rootTs);
+        StoreSlackPrivateMessage::run([...$echo, 'user' => ($this->slackIdOf)($this->colleague), 'text' => 'Yes', 'ts' => sprintf('%d.000300', now()->timestamp), 'thread_ts' => $rootTs]);
+        expect(last(($this->kinds)()))->toBe('changed');
+
+        Http::fake([
+            'slack.com/api/chat.update' => Http::response(['ok' => true, 'ts' => $rootTs, 'text' => 'New plan', 'message' => ['text' => 'New plan', 'edited' => ['user' => ($this->slackIdOf)($this->member), 'ts' => sprintf('%d.000900', now()->timestamp)]]]),
+            'slack.com/api/reactions.add' => Http::response(['ok' => true]),
+            'slack.com/api/chat.delete' => Http::response(['ok' => true]),
+        ]);
+        actingAs($this->member)->getJson(($this->url)('messages.own-text').'?ts='.$rootTs)->assertOk();
+        actingAs($this->member)->patchJson(($this->url)('messages.update'), ['ts' => $rootTs, 'text' => 'New plan', 'format' => 'readable'])->assertOk()->assertJsonPath('message.is_edited', true);
+        expect($message->refresh()->text)->toBe('New plan')->and($message->versions()->count())->toBe(1);
+
+        actingAs($this->member)->postJson(($this->url)('reactions.toggle'), ['ts' => $rootTs, 'name' => 'eyes', 'add' => true])->assertOk()->assertJsonPath('message.my_reactions', ['eyes']);
+        $this->channel->update(['is_member' => false]);
+        $this->connection->update(['revoked_at' => now()]);
+        $reaction = ['type' => 'reaction_added', 'user' => ($this->slackIdOf)($this->colleague), 'reaction' => 'tada', 'item' => ['type' => 'message', 'channel' => $this->channel->slack_id, 'ts' => $rootTs]];
+        StoreSlackMessageReaction::run($reaction);
+        expect($message->reactions()->pluck('name')->all())->toBe(['eyes']);
+        $this->channel->update(['is_member' => true]);
+        $this->connection->update(['revoked_at' => null]);
+        StoreSlackMessageReaction::run($reaction);
+        expect($message->reactions()->pluck('name')->sort()->values()->all())->toBe(['eyes', 'tada']);
+
+        actingAs($this->member)->deleteJson(($this->url)('messages.delete'), ['ts' => $rootTs])->assertOk();
+        expect($message->refresh()->trashed())->toBeTrue()->and(last(($this->kinds)()))->toBe('deleted');
+
+        expect(Http::recorded()->map(fn (array $pair) => $pair[0]->header('Authorization')[0])->unique()->values()->all())->toBe(['Bearer '.$this->token]);
+        Event::assertNotDispatched(SlackChannelMessageChanged::class);
+        Event::assertNotDispatched(BroadcastPersonalNotification::class);
+        Notification::assertNothingSent();
+    });
+
+    test('non-members whatever their role, people without the opt-in, archived channels and other workspaces are refused, never through the bot', function () {
+        ($this->optIn)($this->outsider);
+        $admin = ($this->makeUser)('group-admin');
+        ($this->optIn)($admin);
+        foreach ([$this->outsider, $admin] as $refused) {
+            ($this->post)($refused)->assertForbidden();
+            actingAs($refused)->postJson(($this->url)('reactions.toggle'), ['ts' => $this->ts, 'name' => 'eyes', 'add' => true])->assertForbidden();
+            actingAs($refused)->postJson(($this->url)('files.upload'))->assertForbidden();
+            expect(fn () => SendSlackMessage::make()->handle($refused, $this->channel, 'x', null, Str::random(20)))->toThrow(ValidationException::class);
+        }
+
+        $optIn = 'Turn on private conversations in your Slack settings to reply here';
+        ($this->post)($this->colleague)->assertUnprocessable()->assertJsonPath('errors.slack.0', $optIn);
+        ($this->connect)($this->colleague);
+        ($this->post)($this->colleague)->assertUnprocessable()->assertJsonPath('errors.slack.0', $optIn);
+        $this->connection->update(['needs_reconnect' => true]);
+        ($this->post)($this->member)->assertUnprocessable()->assertJsonPath('errors.slack.0', 'Reconnect your Slack account to reply here');
+        $this->connection->update(['needs_reconnect' => false]);
+
+        $this->channel->update(['is_archived' => true]);
+        ($this->post)($this->member)->assertForbidden();
+        $this->channel->update(['is_archived' => false, 'slack_team_id' => 'TOTHER']);
+        ($this->post)($this->member)->assertForbidden();
+        $this->channel->update(['slack_team_id' => null]);
+        $this->channel->members()->where('slack_user_id', ($this->slackIdOf)($this->member))->delete();
+        ($this->post)($this->member)->assertForbidden();
+
+        Http::assertNothingSent();
+        expect(SlackMessage::where('slack_channel_id', $this->channel->id)->exists())->toBeFalse();
+    });
+
+    test('a file keeps no public copy, and pins, bookmarks and scheduled messages stay closed', function () {
+        $fileId = 'FP'.Str::upper(Str::random(8));
+        Http::fake([
+            'slack.com/api/files.getUploadURLExternal'   => Http::response(['ok' => true, 'upload_url' => 'https://files.slack.com/upload/v1/x', 'file_id' => $fileId]),
+            'files.slack.com/*'                          => Http::response('OK'),
+            'slack.com/api/files.completeUploadExternal' => Http::response(['ok' => true, 'files' => []]),
+        ]);
+        actingAs($this->member)->postJson(($this->url)('files.upload'), ['file' => UploadedFile::fake()->createWithContent('plan.txt', 'the plan')])->assertOk()->assertJsonPath('file_id', $fileId);
+        actingAs($this->member)->postJson(($this->url)('files.send'), ['file_ids' => [$fileId], 'idempotency_key' => Str::random(20)])->assertOk();
+        expect(SlackFile::where('slack_id', $fileId)->exists())->toBeFalse();
+
+        StoreSlackPrivateMessage::run(['type' => 'message', 'channel' => $this->channel->slack_id, 'channel_type' => 'group', 'user' => ($this->slackIdOf)($this->member), 'text' => '', 'ts' => $this->ts, 'files' => [['id' => $fileId, 'name' => 'plan.txt']]]);
+        CopySlackMessageFile::assertPushed();
+        expect(($this->kinds)())->toBe(['new']);
+
+        expect(SlackMessage::where('slack_channel_id', $this->channel->id)->where('ts', $this->ts)->value('sent_from_aiku'))->toBeTrue();
+
+        $sent = Http::recorded()->count();
+        $schedule = StaffMessageSchedule::create(['group_id' => $this->group->id, 'user_id' => $this->member->id, 'slack_channel_id' => $this->channel->id, 'text' => 'Later', 'send_at' => now()->subMinute(), 'state' => StaffMessageSchedule::PENDING]);
+        expect(SendStaffMessageSchedule::run($schedule))->toBeFalse()
+            ->and($schedule->refresh()->state)->toBe(StaffMessageSchedule::FAILED);
+        actingAs($this->member)->postJson(($this->url)('pin.toggle'), ['ts' => $this->ts, 'pinned' => true])->assertForbidden();
+        actingAs($this->member)->postJson(($this->url)('bookmarks.store'), ['title' => 'x', 'link' => 'https://example.com'])->assertForbidden();
+        expect(fn () => ScheduleStaffMessage::ensureSendable($this->member, $this->channel, null, 'Later', false))->toThrow(ValidationException::class)
+            ->and(Http::recorded()->count())->toBe($sent);
+        Event::assertNotDispatched(SlackChannelMessageChanged::class);
+    });
+
+    test('no words of a private channel are queued, and an archive Slack reports closes the box', function () {
+        Config::set('services.slack.signing_secret', 'shh');
+        Queue::fake();
+        $webhook = function (array $event) {
+            $body      = json_encode(['type' => 'event_callback', 'event' => $event, 'authorizations' => [['team_id' => 'TOURTEAM', 'user_id' => 'UAIKUBOT', 'is_bot' => true]]]);
+            $timestamp = (string) time();
+
+            return $this->call('POST', route('webhooks.slack_events'), [], [], [], ['HTTP_X_SLACK_REQUEST_TIMESTAMP' => $timestamp, 'HTTP_X_SLACK_SIGNATURE' => 'v0='.hash_hmac('sha256', "v0:$timestamp:$body", 'shh'), 'CONTENT_TYPE' => 'application/json'], $body);
+        };
+        $webhook(['type' => 'message', 'channel' => $this->channel->slack_id, 'channel_type' => 'group', 'user' => ($this->slackIdOf)($this->colleague), 'text' => 'hush-hush', 'ts' => $this->ts])->assertOk();
+        $webhook(['type' => 'reaction_added', 'user' => ($this->slackIdOf)($this->colleague), 'reaction' => 'tada', 'item' => ['type' => 'message', 'channel' => $this->channel->slack_id, 'ts' => $this->ts]])->assertOk();
+        $message = SlackMessage::where('slack_channel_id', $this->channel->id)->sole();
+        expect($message->text)->toBe('hush-hush')
+            ->and($message->reactions()->pluck('name')->all())->toBe(['tada']);
+        $queued = collect(Queue::pushedJobs())->flatten(1)->map(fn (array $pushed) => serialize(clone $pushed['job']))->implode('|');
+        expect($queued)->toContain('AnnounceSlackPrivateMessage')->not->toContain('hush-hush');
+        StoreSlackMessageReaction::assertNotPushed();
+
+        Http::fake(['slack.com/api/chat.postMessage' => Http::response(['ok' => false, 'error' => 'is_archived'])]);
+        ($this->post)($this->member)->assertUnprocessable();
+        expect($this->channel->refresh()->is_archived)->toBeTrue();
+    });
+});
+
+test('someone who has not joined Verba cannot write a 1:1 message in aiku; someone with no Slack is in automatically and can, INI-635', function () {
+    \Illuminate\Support\Facades\Cache::forget('slack_workspace_name:main');
+    Config::set('services.slack.notifications.bot_user_oauth_token', 'xoxb-test');
+    Http::fake(['slack.com/api/team.info' => Http::response(['ok' => true, 'team' => ['name' => 'Our Workspace']])]);
+    $notJoined = ($this->makeUser)();
+    $noSlack   = ($this->makeUser)(linked: false);
+    $other     = ($this->makeUser)(linked: false);
+    $blocked   = \App\Actions\Chat\Staff\StoreStaffConversation::make()->handle($notJoined, ['user_ids' => [$other->id]]);
+    $open      = \App\Actions\Chat\Staff\StoreStaffConversation::make()->handle($noSlack, ['user_ids' => [$other->id]]);
+
+    expect(SlackWriteAccess::joinPending($notJoined))->not->toBeNull()
+        ->and($blocked->type)->toBe('dm');
+    actingAs($notJoined)->postJson(route('grp.chat.staff.conversations.messages.store', $blocked->ulid), ['body' => 'hello'])->assertForbidden();
+    expect($blocked->isDirectClosedTo($notJoined))->toBeTrue()
+        ->and($open->isDirectClosedTo($noSlack))->toBeFalse()
+        ->and(fn () => \App\Actions\Chat\Staff\Scheduled\ScheduleStaffMessage::ensureSendable($notJoined, null, $blocked, 'later', false))->toThrow(\Illuminate\Validation\ValidationException::class);
+
+    $notJoined->update(['settings' => [...($notJoined->settings ?? []), 'verba_join_later_until' => now()->addDay()->toDateString()]]);
+    expect(SlackWriteAccess::joinPending($notJoined->refresh()))->toBeNull()
+        ->and($blocked->isDirectClosedTo($notJoined))->toBeTrue()
+        ->and(\App\Actions\SysAdmin\User\UI\GetLoggedUser::run($notJoined->refresh())['verba_dm_join'])->not->toBeNull()
+        ->and(\App\Actions\SysAdmin\User\UI\GetLoggedUser::run($noSlack)['verba_dm_join'])->toBeNull();
+    actingAs($noSlack)->postJson(route('grp.chat.staff.conversations.messages.store', $open->ulid), ['body' => 'hello'])->assertSuccessful();
+});
+
+test('after the V·Ops deadline someone who has not opted in cannot write in task and work chats or start an Ask chat; opted in, no Slack, automatic messages, forwarded customer chats and reopening stay open, INI-635', function () {
+    \Illuminate\Support\Facades\Cache::forget('slack_workspace_name:main');
+    Config::set('services.slack.notifications.bot_user_oauth_token', 'xoxb-test');
+    Http::fake(['slack.com/api/team.info' => Http::response(['ok' => true, 'team' => ['name' => 'Our Workspace']])]);
+    $notJoined = ($this->makeUser)();
+    $noSlack   = ($this->makeUser)(linked: false);
+    $optedIn   = ($this->makeUser)();
+    $task      = \App\Actions\Tasks\StoreStaffTask::run($notJoined, ['subject' => 'Count the shelf', 'department' => 'warehouse']);
+    $chat      = $task->conversation;
+    $chat->addParticipants([$noSlack->id, $optedIn->id]);
+    $send = fn (User $user) => actingAs($user)->postJson(route('grp.chat.staff.conversations.messages.store', $chat->ulid), ['body' => 'hello']);
+
+    $send($notJoined)->assertSuccessful();
+
+    SlackWriteAccess::$opsDeadlineOverride = '2020-01-01 00:00:00';
+    $send($notJoined)->assertForbidden();
+    expect(fn () => ScheduleStaffMessage::ensureSendable($notJoined, null, $chat, 'later', false))->toThrow(ValidationException::class)
+        ->and(GetLoggedUser::run($notJoined)['verba_ops_join'])->toMatchArray(['closed' => true, 'ask_today' => false])
+        ->and(GetLoggedUser::run($noSlack)['verba_ops_join'])->toBeNull();
+    $send($noSlack)->assertSuccessful();
+
+    $before = $chat->messages()->count();
+    \App\Actions\Chat\Staff\SendStaffMessage::run($chat, $notJoined, ['body' => 'automatic update']);
+    expect($chat->messages()->count())->toBe($before + 1);
+
+    ($this->connect)($optedIn, ['private_consented_at' => now(), 'needs_reconnect' => true]);
+    $send($optedIn)->assertSuccessful();
+
+    $forwarded = \App\Models\Chat\StaffConversation::create(['group_id' => $this->group->id, 'type' => 'group', 'name' => 'Forwarded', 'context_type' => 'ChatSession', 'context_id' => 1, 'created_by_user_id' => $notJoined->id]);
+    expect($forwarded->isWriteClosedTo($notJoined))->toBeFalse();
+
+    $shop     = $this->organisation->shops()->first();
+    $customer = createCustomer($shop);
+    [, $product] = createProduct($shop);
+    $order = createOrder($customer, $product);
+    SlackWriteAccess::$opsDeadlineOverride = null;
+    $existing = \App\Actions\Chat\Staff\OpenStaffContextConversation::run($noSlack, $order, 'crm');
+    SlackWriteAccess::$opsDeadlineOverride = '2020-01-01 00:00:00';
+    expect(\App\Actions\Chat\Staff\OpenStaffContextConversation::run($notJoined, $order, 'crm')->id)->toBe($existing->id)
+        ->and(fn () => \App\Actions\Chat\Staff\OpenStaffContextConversation::run($notJoined, $order, 'warehouse'))->toThrow(\Symfony\Component\HttpKernel\Exception\HttpException::class)
+        ->and(\App\Actions\Chat\Staff\OpenStaffContextConversation::run($noSlack, $order, 'warehouse')->context_type)->toBe('Order');
+});
+
+test('Not now for V·Ops lasts until the end of the day in the person\'s own timezone, and connecting from a chat returns to that chat, never to a path from the request, INI-635', function () {
+    \Illuminate\Support\Facades\Cache::forget('slack_workspace_name:main');
+    Config::set('services.slack.notifications.bot_user_oauth_token', 'xoxb-test');
+    Http::fake(['slack.com/api/team.info' => Http::response(['ok' => true, 'team' => ['name' => 'Our Workspace']])]);
+    $user = ($this->makeUser)();
+    $user->update(['timezone_id' => \App\Models\Helpers\Timezone::where('name', 'Pacific/Kiritimati')->value('id')]);
+    $this->travelTo(now()->setTime(12, 0));
+    actingAs($user)->patch(route('grp.models.profile.update'), ['verba_ops_not_now' => true])->assertSessionHasNoErrors();
+    $until = $user->refresh()->settings['verba_ops_not_now_until'];
+    expect($until)->toBe(now('Pacific/Kiritimati')->addDay()->toDateString())
+        ->and(GetLoggedUser::run($user)['verba_ops_join']['ask_today'])->toBeFalse()
+        ->and($user->settings)->not->toHaveKey('verba_join_later_until');
+    $user->update(['settings' => [...$user->settings, 'verba_ops_not_now_until' => now('Pacific/Kiritimati')->toDateString()]]);
+    expect(GetLoggedUser::run($user->refresh())['verba_ops_join'])->toMatchArray(['closed' => false, 'ask_today' => true]);
+
+    $task = \App\Actions\Tasks\StoreStaffTask::run($user, ['subject' => 'Count the shelf', 'department' => 'warehouse']);
+    $plain = \App\Models\Chat\StaffConversation::create(['group_id' => $this->group->id, 'type' => 'group', 'name' => 'Plain', 'created_by_user_id' => $user->id]);
+    $plain->participants()->attach($user->id);
+    $stranger = \App\Models\Chat\StaffConversation::create(['group_id' => $this->group->id, 'type' => 'group', 'name' => 'Private', 'created_by_user_id' => ($this->makeUser)()->id]);
+
+    foreach ([[$task->conversation->ulid, route('grp.chat.staff.ops.show', $task->conversation->ulid)], [$plain->ulid, route('grp.chat.staff.show', $plain->ulid)], [$stranger->ulid, null], ['https://evil.example/x', null]] as [$ulid, $expected]) {
+        ($this->fakeSlack)($user);
+        $response = actingAs($user)->get(route('grp.chat.staff.slack.connect.start', ['chat' => $ulid]));
+        parse_str((string) parse_url($response->headers->get('Location'), PHP_URL_QUERY), $query);
+        expect(session(StartSlackConnection::STATE_KEY)['chat'])->toBe($expected === null ? null : $ulid);
+        $callback = actingAs($user)->get(route('grp.chat.staff.slack.connect.callback', ['code' => 'code-c', 'state' => $query['state']]));
+        $expected ? $callback->assertRedirect($expected) : $callback->assertRedirect(route('grp.profile.edit', ['section' => 'slack']));
+        SlackConnection::where('user_id', $user->id)->delete();
+    }
+});
+
+test('raising a task from a message does not post the Raised line into a direct chat the requester cannot write in, INI-635', function () {
+    \Illuminate\Support\Facades\Cache::forget('slack_workspace_name:main');
+    Config::set('services.slack.notifications.bot_user_oauth_token', 'xoxb-test');
+    Http::fake(['slack.com/api/team.info' => Http::response(['ok' => true, 'team' => ['name' => 'Our Workspace']])]);
+    $notJoined = ($this->makeUser)();
+    $other     = ($this->makeUser)(linked: false);
+    $dm        = \App\Actions\Chat\Staff\StoreStaffConversation::make()->handle($notJoined, ['user_ids' => [$other->id]]);
+    $message   = \App\Actions\Chat\Staff\SendStaffMessage::run($dm, $other, ['body' => 'Please count the shelf']);
+
+    $task = \App\Actions\Tasks\StoreStaffTask::run($notJoined, ['subject' => 'Count the shelf', 'department' => 'warehouse', 'source_message_id' => $message->id]);
+
+    expect($task->reference)->toStartWith('TASK-')
+        ->and($dm->messages()->count())->toBe(1);
 });

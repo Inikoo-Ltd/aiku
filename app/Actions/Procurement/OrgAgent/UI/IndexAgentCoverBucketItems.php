@@ -260,7 +260,7 @@ class IndexAgentCoverBucketItems extends OrgAction
             ->whereIn('pot.supplier_product_id', $rows->pluck('supplier_product_id'))
             ->groupBy('pot.supplier_product_id', 'po.id', 'po.reference', 'o.id', 'o.code', 'o.name', 'buyer.id', 'buyer.contact_name')
             ->orderBy('o.code')
-            ->selectRaw('pot.supplier_product_id, o.code, o.name, po.reference, buyer.contact_name as buyer_name, sum(pot.quantity_ordered) as units')
+            ->selectRaw('pot.supplier_product_id, o.id as organisation_id, o.slug as organisation_slug, o.code, o.name, po.slug, po.reference, buyer.contact_name as buyer_name, sum(pot.quantity_ordered) as units')
             ->get()
             ->groupBy('supplier_product_id');
 
@@ -320,6 +320,7 @@ class IndexAgentCoverBucketItems extends OrgAction
                     'reference'         => $draft->reference,
                     'buyer_name'        => $draft->buyer_name,
                     'units'             => (float) $draft->units,
+                    'url'               => IndexPurchaseOrderOrgSupplierProducts::otherOrganisationDraftUrl($draft),
                 ])->values()->all(),
             ];
         });

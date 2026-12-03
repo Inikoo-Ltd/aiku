@@ -5,7 +5,7 @@
   -->
 
 <script setup lang="ts">
-import { ticketRoute } from "@/Composables/useTicketsRoute"
+import { ticketRoute, ticketsRoute } from "@/Composables/useTicketsRoute"
 import { ref, computed, onMounted, onBeforeUnmount } from "vue"
 import { Head, Link, router } from "@inertiajs/vue3"
 import axios from "axios"
@@ -69,6 +69,7 @@ const props = defineProps<{
     can_request_qa: boolean
     is_reporter: boolean
     can_comment_internally: boolean
+    closed_to_replies: string | null
     can_edit_content?: boolean
     can_change_kind_module: boolean
     can_change_project?: boolean
@@ -145,6 +146,8 @@ const toggleHistoryOrder = () => {
     isHistoryNewestFirst.value = !isHistoryNewestFirst.value
     saveTicketOrderSetting("ticket_history_newest_first", isHistoryNewestFirst.value)
 }
+const ticketControls = ref<{ reopenAsReporter: () => void } | null>(null)
+
 const mobileTab = ref<"comments" | "history">("comments")
 
 const mobileTabs = computed(() => [
@@ -194,9 +197,13 @@ const update = (field: string, value: unknown) => {
     <div class="p-4 grid grid-cols-1 gap-4 lg:grid-cols-3 lg:gap-6">
         <div class="min-w-0 lg:col-span-2 space-y-4 pb-[26px] lg:border-r-2 lg:border-gray-300 lg:pr-6">
             <TicketRating :rating="ticket.rating" :rating-comment="ticket.rating_comment" :can-rate="can_rate" :rate-route="routes.rate" />
-            <TicketThread tinted-header :ticket="ticket" :content-route="can_edit_content ? routes.content : null" label-reporter-on-mobile:show-comments="isDesktop || mobileTab === 'comments'" :comments="comments" :comment-route="routes.comment" :translate-routes="{ ticket: 'grp.models.ticket.translate', comment: 'grp.models.ticket.comment.translate' }" :can-comment-internally="can_comment_internally" :mentionable="options.mentionable" :comments-newest-first="comments_newest_first" @update:comments-newest-first="saveTicketOrderSetting('ticket_comments_newest_first', $event)">
+            <TicketThread tinted-header :ticket="ticket" :content-route="can_edit_content ? routes.content : null" label-reporter-on-mobile:show-comments="isDesktop || mobileTab === 'comments'" :comments="comments" :comment-route="routes.comment" :translate-routes="{ ticket: 'grp.models.ticket.translate', comment: 'grp.models.ticket.comment.translate' }" :can-comment-internally="can_comment_internally" :closed-to-replies="closed_to_replies" :mentionable="options.mentionable" :comments-newest-first="comments_newest_first" @update:comments-newest-first="saveTicketOrderSetting('ticket_comments_newest_first', $event)">
                 <template #card-header-footer>
                     <div id="ticket-card-controls" />
+                </template>
+                <template #closed-actions>
+                    <Button v-if="can_reopen_as_reporter" type="tertiary" :label="ctrans('Not fixed? Reopen')" @click="ticketControls?.reopenAsReporter()"><template #icon><FontAwesomeIcon icon="fal fa-undo" class="text-amber-500" fixed-width /></template></Button>
+                    <Link :href="ticketsRoute('create')"><Button type="tertiary" :label="ctrans('Raise a new ticket')"><template #icon><FontAwesomeIcon icon="fal fa-plus" class="text-green-600" fixed-width /></template></Button></Link>
                 </template>
                 <template v-if="is_reporter" #subject-actions>
                     <button
@@ -237,7 +244,7 @@ const update = (field: string, value: unknown) => {
         <div class="min-w-0 space-y-4 self-start max-lg:hidden lg:sticky lg:top-[60px] lg:max-h-[calc(100vh-60px-26px-2rem)] lg:overflow-y-auto lg:pb-12 [scrollbar-width:thin] [scrollbar-color:theme(colors.gray.300)_transparent]">
         <Teleport defer to="#ticket-card-controls" :disabled="isDesktop">
         <TicketControlPanel :ticket="ticket" :storage-key="isDesktop ? 'ticket_controls_open' : 'ticket_controls_open_mobile'" :default-open="isDesktop" :embedded="!isDesktop">
-            <TicketControls :ticket="ticket" :options="options" :can_manage="can_manage" :can_assign="can_assign" :can_flag_confidential="can_flag_confidential" :can_qa="can_qa" :can_claim_qa="can_claim_qa" :qa_held_by_another="qa_held_by_another" :can_request_qa="can_request_qa" :is_reporter="is_reporter" :can_cancel_as_reporter="can_cancel_as_reporter" :can_reopen_as_reporter="can_reopen_as_reporter" :can_change_kind_module="can_change_kind_module" :can_change_project="can_change_project" :can_update="can_update" :can_contribute="can_contribute" :can_manage_collaborators="can_manage_collaborators" :routes="routes" hide-confidential />
+            <TicketControls ref="ticketControls" :ticket="ticket" :options="options" :can_manage="can_manage" :can_assign="can_assign" :can_flag_confidential="can_flag_confidential" :can_qa="can_qa" :can_claim_qa="can_claim_qa" :qa_held_by_another="qa_held_by_another" :can_request_qa="can_request_qa" :is_reporter="is_reporter" :can_cancel_as_reporter="can_cancel_as_reporter" :can_reopen_as_reporter="can_reopen_as_reporter" :can_change_kind_module="can_change_kind_module" :can_change_project="can_change_project" :can_update="can_update" :can_contribute="can_contribute" :can_manage_collaborators="can_manage_collaborators" :routes="routes" hide-confidential />
             <dl class="space-y-1 text-gray-600">
                 <div v-if="ticket.parent" class="flex justify-between"><dt>{{ ctrans("Escalated from") }}</dt><dd><Link :href="ticketRoute(ticket.parent)" class="text-blue-600 hover:underline">{{ ticket.parent }}</Link></dd></div>
                 <div v-if="ticket.escalations.length" class="flex justify-between"><dt>{{ ctrans("Escalated to") }}</dt><dd class="space-x-1"><Link v-for="ref in ticket.escalations" :key="ref" :href="ticketRoute(ref)" class="text-blue-600 hover:underline">{{ ref }}</Link></dd></div>

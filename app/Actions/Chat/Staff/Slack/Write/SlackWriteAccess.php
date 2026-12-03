@@ -14,6 +14,7 @@ use App\Models\Chat\StaffMessage;
 use App\Actions\Chat\Staff\Slack\SlackWorkspace;
 use App\Models\SysAdmin\User;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Carbon;
 
 class SlackWriteAccess
 {
@@ -69,6 +70,57 @@ class SlackWriteAccess
 
     public const array WRITE_ENVIRONMENTS = ['production', 'testing'];
 
+    /**
+     * The moment after which people who have not opted in can no longer write in V·Ops and task chats or start Ask chats (INI-635).
+     * Set by Raul by hand, e.g. '2026-12-17 00:00:00 Asia/Kuala_Lumpur'; null means the grace period is still running.
+     */
+    public const ?string OPS_DEADLINE = null;
+
+    public static ?string $opsDeadlineOverride = null;
+
+    public static function opsDeadlinePassed(): bool
+    {
+        $deadline = self::$opsDeadlineOverride ?? self::OPS_DEADLINE;
+
+        return $deadline !== null && now()->gte(Carbon::parse($deadline));
+    }
+
+    /**
+     * Like joinPending, but "join later" does not count and a person who opted in once stays in for work chats even when their connection has since died.
+     *
+     * @return array{linked: bool, private: bool, returning: bool, company: string, consent_version: string, terms_version: string, start_route: array{name: string, parameters?: array{team_id: string, back_to_verba: int}}}|null
+     */
+    public static function opsJoinPending(User $user): ?array
+    {
+        if (self::hasOpsConsent($user)) {
+            return null;
+        }
+
+        return self::joinPending($user, ignoreJoinLater: true);
+    }
+
+    /**
+     * @param array<string, mixed>|null $dmJoin what joinPending($user, ignoreJoinLater: true) gave
+     *
+     * @return array<string, mixed>|null
+     */
+    public static function opsJoinPendingFrom(User $user, ?array $dmJoin): ?array
+    {
+        return $dmJoin === null || self::hasOpsConsent($user) ? null : $dmJoin;
+    }
+
+    private static function hasOpsConsent(User $user): bool
+    {
+        $connection = SlackConnection::main()->where('user_id', $user->id)->first();
+
+        return $connection?->private_consented_at !== null && $connection->revoked_at === null;
+    }
+
+    public static function joinsLater(User $user): bool
+    {
+        return Arr::get($user->settings, 'verba_join_later_until', '') > now()->toDateString();
+    }
+
     public static function privateOptInOpen(): bool
     {
         return self::PRIVATE_OPT_IN_LAUNCHED || !app()->environment('production');
@@ -80,16 +132,17 @@ class SlackWriteAccess
     }
 
     /**
-     * Verba opens only after a staff member has agreed and connected all their Slack in one go. The only way past without it
-     * is to say they are not in the company's Slack, which counts only while no Slack person is linked to them. Someone whose only
+     * Verba opens only after a staff member has agreed and connected all their Slack in one go. Someone with no Slack person
+     * linked to them is in automatically (Raul, 2 Dec 2026, INI-635): there is nothing of theirs to bring in. Someone whose only
      * account is in another workspace (AWA) connects that one, without the main-only private consent. Null when they may go in.
+     * "Join later" lets them into Verba for a day but never opens 1:1 messages: the DM check passes $ignoreJoinLater.
      *
      * @return array{linked: bool, private: bool, returning: bool, company: string, consent_version: string, terms_version: string, start_route: array{name: string, parameters?: array{team_id: string, back_to_verba: int}}}|null
      */
-    public static function joinPending(User $user): ?array
+    public static function joinPending(User $user, bool $ignoreJoinLater = false, ?bool $worksOnlyForAgents = null): ?array
     {
-        if (!$user->status || !self::privateOptInOpen() || Arr::get($user->settings, 'verba_join_later_until', '') > now()->toDateString()
-            || !app()->environment(self::WRITE_ENVIRONMENTS) || $user->worksOnlyForAgents()) {
+        if (!$user->status || !self::privateOptInOpen() || (!$ignoreJoinLater && self::joinsLater($user))
+            || !app()->environment(self::WRITE_ENVIRONMENTS) || ($worksOnlyForAgents ?? $user->worksOnlyForAgents())) {
             return null;
         }
         $person    = SlackChannel::linkedSlackPerson($user);
@@ -101,7 +154,7 @@ class SlackWriteAccess
         $linked     = $person !== null;
         $connection = $linked ? SlackConnection::forWorkspace($workspace)->where('user_id', $user->id)->first() : null;
         if (match (true) {
-            !$linked             => Arr::get($user->settings, 'verba_no_slack'),
+            !$linked             => true,
             $workspace->isMain() => $connection?->hasPrivateConsent(),
             default              => $connection?->isLive(),
         }) {

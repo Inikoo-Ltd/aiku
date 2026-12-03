@@ -11,6 +11,7 @@ namespace App\Actions\Production\MaterialRequest;
 use App\Actions\Production\JobOrder\UI\IndexJobOrderPlan;
 use App\Enums\Production\JobOrderItemTask\JobOrderItemTaskStateEnum;
 use App\Enums\Production\ProductionMaterialRequest\ProductionMaterialRequestStateEnum;
+use App\Enums\Production\ProductionMaterialRequestItem\ProductionMaterialRequestItemStateEnum;
 use App\Models\Production\Production;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Collection;
@@ -107,6 +108,7 @@ class GetDayMaterialsChecklist
             ->whereDate('production_material_requests.plan_date', $date)
             ->whereIn('production_material_requests.state', [ProductionMaterialRequestStateEnum::SUBMITTED->value, ProductionMaterialRequestStateEnum::DELIVERED->value])
             ->whereColumn('requested.raw_material_id', 'raw_materials.id')
+            ->where('requested.state', '!=', ProductionMaterialRequestItemStateEnum::CANCELLED->value)
             ->selectRaw('sum(requested.missing_units)')
             ->toRawSql();
     }

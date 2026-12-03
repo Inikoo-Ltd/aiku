@@ -49,7 +49,7 @@ class MonitorWebsitesUptime
 
     public function getCommandDescription(): string
     {
-        return 'Monitor websites homepage uptime and notify Discord on failure';
+        return 'Monitor websites homepage uptime and notify developers on failure';
     }
 
     public function asCommand(Command $command): int

@@ -39,6 +39,7 @@ class SendStaffMessage
             'language_id' => $modelData['language_id'] ?? $sender->language_id,
             'mentions'    => isset($modelData['verba_question_id']) ? [] : $this->resolveMentions($conversation, $body),
             'verba_question_id' => $modelData['verba_question_id'] ?? null,
+            'is_important'      => (bool) ($modelData['is_important'] ?? false),
         ]);
 
         if (($modelData['image'] ?? null) instanceof UploadedFile) {
@@ -114,7 +115,12 @@ class SendStaffMessage
 
     public function authorize(ActionRequest $request): bool
     {
-        return $request->route('staffConversation')->canBeWrittenToBy($request->user());
+        $conversation = $request->route('staffConversation');
+        if ($conversation->isWriteClosedTo($request->user())) {
+            return false;
+        }
+
+        return $conversation->canBeWrittenToBy($request->user());
     }
 
     public function rules(): array
@@ -131,6 +137,9 @@ class SendStaffMessage
     public function asController(StaffConversation $staffConversation, ActionRequest $request): StaffMessageResource
     {
         $message = $this->handle($staffConversation, $request->user(), $request->validated() + ['image' => $request->file('image'), 'voice' => $request->file('voice')]);
+        if ($staffConversation->context_type && $staffConversation->isActiveParticipant($request->user())) {
+            $staffConversation->participants()->updateExistingPivot($request->user()->id, ['is_watching' => true]);
+        }
         StoreVerbaQuestion::run($message, $request->user());
         $message->load(StaffMessageResource::RELATIONS);
 

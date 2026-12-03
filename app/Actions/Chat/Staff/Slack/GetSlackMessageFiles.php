@@ -30,7 +30,8 @@ class GetSlackMessageFiles
 
     /**
      * Files of a private channel or DM use only their private copies (INI-441), never a copy found by the same Slack file id in
-     * a public channel, and the other way round; they get no preview or thumbnail, and one not copied yet shows as not available.
+     * a public channel, and the other way round; a picture among them shows as itself, with no thumbnail of its own (INI-638),
+     * and one not copied yet shows as not available.
      *
      * @param  Collection<int, SlackMessage>  $messages
      * @return array<int, list<array<string, mixed>>>
@@ -70,7 +71,7 @@ class GetSlackMessageFiles
         $state = $state === 'ready' && $id === null ? 'pending' : $state;
         $ready = $state === 'ready';
         $url   = $ready ? route(self::ROUTE, ['slackMessage' => $messageId, 'slackFile' => $id]) : null;
-        $shown = $ready && !$isPrivate && $copy->media_id && in_array($mime, CopySlackMessageFile::IMAGE_MIME_TYPES, true);
+        $shown = $ready && ($isPrivate || $copy->media_id) && in_array($mime, CopySlackMessageFile::IMAGE_MIME_TYPES, true);
 
         return [
             'id'            => $id,
@@ -83,7 +84,7 @@ class GetSlackMessageFiles
             'opens_in_tab'  => $ready && !$isPrivate && $copy->media_id && $mime === ShowSlackMessageFile::PDF,
             'audio_type'    => $this->audioType($name, $mime),
             'url'           => $url,
-            'thumbnail_url' => $shown ? $url.'?variant=thumbnail' : null,
+            'thumbnail_url' => $shown ? ($isPrivate ? $url : $url.'?variant=thumbnail') : null,
             'external_url'  => $state === 'external' ? $this->externalUrl($file, $copy) : null,
         ];
     }

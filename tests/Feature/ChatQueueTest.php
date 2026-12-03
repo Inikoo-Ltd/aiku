@@ -1775,6 +1775,11 @@ describe('chat spike alert', function () {
             'discord.com/api/v10/channels/777/messages' => \Illuminate\Support\Facades\Http::response(['id' => '1']),
         ]);
         $this->spikeFor = fn (array $spikes) => collect($spikes)->firstWhere('shop_id', $this->shop->id);
+
+        \Illuminate\Support\Facades\DB::table('chat_messages')->whereIn('chat_session_id', ChatSession::where('shop_id', $this->shop->id)->select('id'))
+            ->where('created_at', '>', now()->subHour())->update(['created_at' => now()->subHours(2)]);
+        \Illuminate\Support\Facades\DB::table('meta_chat_messages')->whereIn('meta_chat_session_id', \Illuminate\Support\Facades\DB::table('meta_chat_sessions')->where('shop_id', $this->shop->id)->select('id'))
+            ->where('created_at', '>', now()->subHour())->update(['created_at' => now()->subHours(2)]);
     });
 
     test('many customers writing in at once DMs the engineer once per cooldown', function () {
@@ -1798,6 +1803,30 @@ describe('chat spike alert', function () {
 
         expect($again['sent'])->toBeFalse();
         \Illuminate\Support\Facades\Http::assertSentCount(2);
+    });
+
+    test('a spike also lands in Developer alerts in Verba, even for an engineer without Discord', function () {
+        fakeActionJobs(\App\Actions\Chat\Staff\TranslateStaffMessage::class, \App\Actions\Chat\Staff\PushStaffMessage::class);
+        $this->user->update(['settings' => \Illuminate\Support\Arr::except($this->user->settings ?? [], ['discord_user_id'])]);
+        $colleague   = User::factory()->create(['group_id' => $this->user->group_id, 'status' => true]);
+        $alertsGroup = \App\Actions\Chat\Staff\StoreStaffConversation::run($this->user, ['user_ids' => [$colleague->id], 'name' => 'Developer alerts']);
+        $group = $this->user->group;
+        \App\Actions\SysAdmin\Group\UpdateGroupSettings::make()->action($group, ['staff_chat_developer_alerts_conversation_id' => $alertsGroup->id]);
+
+        foreach (range(1, \App\Actions\Chat\AlertChatMessageSpikes::MIN_CHATS) as $i) {
+            noiseTestEmailSession($this->shop, "verbaspike$i@example.com", "Basket empty $i", 'My basket is empty');
+        }
+
+        $spike = ($this->spikeFor)(\App\Actions\Chat\AlertChatMessageSpikes::make()->handle($this->user->username));
+        $alert = $alertsGroup->messages()->with('user')->latest('id')->first();
+
+        expect($spike['sent'])->toBeTrue()
+            ->and($alert->user->username)->toBe(\App\Actions\Tasks\GetAikuAssistant::USERNAME)
+            ->and($alert->body)->toStartWith("🚨 Many customers are writing in at once\n\n".$this->shop->name)
+            ->and($alert->body)->toContain('email: Basket empty');
+        \Illuminate\Support\Facades\Http::assertNothingSent();
+
+        \App\Actions\SysAdmin\Group\UpdateGroupSettings::make()->action($group, ['staff_chat_developer_alerts_conversation_id' => null]);
     });
 
     test('a busy half hour that is usual for the shop at that time does not alert', function () {

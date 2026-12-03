@@ -17,6 +17,7 @@ use App\Models\Billables\ShippingZone;
 use App\Rules\IUnique;
 use Illuminate\Support\Arr;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Validator;
 use Lorisleiva\Actions\ActionRequest;
 
 class UpdateShippingZone extends OrgAction
@@ -88,6 +89,33 @@ class UpdateShippingZone extends OrgAction
         }
 
         return $rules;
+    }
+
+    public function afterValidator(Validator $validator): void
+    {
+        if (!$this->strict || !empty($this->shippingZone->territories) || !$this->shippingZone->status) {
+            return;
+        }
+
+        $addsTerritories = !empty($this->get('territories'));
+        $disables        = $this->has('status') && !$this->get('status');
+        if (!$addsTerritories && !$disables) {
+            return;
+        }
+
+        $otherCatchAll = ShippingZone::where('shipping_zone_schema_id', $this->shippingZone->shipping_zone_schema_id)
+            ->where('id', '!=', $this->shippingZone->id)
+            ->where('status', true)
+            ->get()
+            ->contains(fn (ShippingZone $zone) => empty($zone->territories));
+
+        if (!$otherCatchAll) {
+            if ($addsTerritories) {
+                $validator->errors()->add('territories', __('This zone covers every country that is not in another zone. Leave its countries empty and create a new zone for these countries instead.'));
+            } else {
+                $validator->errors()->add('status', __('This zone covers every country that is not in another zone, so it cannot be switched off while it is the only one. Add another zone with no countries first.'));
+            }
+        }
     }
 
     public function action(ShippingZone $shippingZone, array $modelData, int $hydratorsDelay = 0, bool $strict = true, bool $audit = true): ShippingZone

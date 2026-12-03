@@ -98,6 +98,8 @@ use Spatie\Sluggable\SlugOptions;
  * @property bool $can_use_mcp_sql
  * @property bool $can_use_mcp_discontinue
  * @property bool $can_use_mcp_web
+ * @property bool $can_use_mcp_webpages
+ * @property bool $can_use_mcp_mailshots
  * @property-read bool $can_use_mcp_info_websites
  * @property-read bool $can_create_mcp_info_websites
  * @property bool $can_use_mcp_procurement

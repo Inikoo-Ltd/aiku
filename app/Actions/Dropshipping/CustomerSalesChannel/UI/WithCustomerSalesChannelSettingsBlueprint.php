@@ -44,7 +44,7 @@ trait WithCustomerSalesChannelSettingsBlueprint
                     'pricing_type' => [
                         'type' => 'pricing_policy',
                         'label' => __('Pricing Policy'),
-                        'information' => __('Products you add to this channel are priced from their RRP with this rule. Changing it does not reprice products already in the channel: use Edit Price in My Products for those.'),
+                        'information' => __('Products you add to this channel are priced from their RRP with this rule. We never change your eBay prices on our own: Save and reprice updates every product to today\'s RRP.'),
                         'value' => Arr::get($customerSalesChannel->settings, 'pricing.type') ?: 'percent',
                         'currency_code' => $customerSalesChannel->shop->currency->code,
                         'currency_symbol' => $customerSalesChannel->shop->currency->symbol ?? $customerSalesChannel->shop->currency->code,

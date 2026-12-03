@@ -11,6 +11,7 @@
 use App\Actions\Iris\Appointment\CancelIrisAppointment;
 use App\Actions\Iris\Appointment\RescheduleIrisAppointment;
 use App\Actions\Iris\Appointment\StoreIrisAppointment;
+use App\Actions\Iris\ProductionCalculator\StoreIrisProductionEnquiry;
 use App\Actions\Iris\Reviews\StoreIrisOrderReview;
 use App\Actions\Iris\Basket\StoreEcomBasketTransaction;
 use App\Actions\Iris\Basket\StoreEcomBasketTransactions;
@@ -47,6 +48,7 @@ use Illuminate\Support\Facades\Route;
 
 Route::post('unsubscribe-aurora', UnsubscribeFromAurora::class)->name('unsubscribe_aurora')->middleware('throttle:20,1');
 Route::post('appointment', StoreIrisAppointment::class)->name('appointment.store')->middleware('throttle:iris-appointment-booking');
+Route::post('production-enquiry', StoreIrisProductionEnquiry::class)->name('production_enquiry.store')->middleware('throttle:iris-appointment-booking');
 Route::name('appointment.')->prefix('appointment/{appointment:id}/{token}')->whereNumber('appointment')->middleware('throttle:iris-appointment-booking')->group(function () {
     Route::post('cancel', CancelIrisAppointment::class)->name('cancel');
     Route::post('reschedule', RescheduleIrisAppointment::class)->name('reschedule');

@@ -49,6 +49,7 @@ interface Draft {
     actions?: DraftAction[]
     questions?: { text: string, status: "answered" | "usual_decision" | "gap" }[]
     since_last_reply?: { count: number, first_at: string, last_at: string, after_reply: boolean } | null
+    dispatched_since?: string[]
     other_chats?: { ulid: string, shop: string | null, channel: string | null, url: string }[]
     rating: number | null
     reason: string | null
@@ -331,7 +332,7 @@ const actionIcon = (action: DraftAction) => ({ link: faLink, claim: faBoxFragile
 const questionActions = computed(() => draft.value?.actions?.filter(isQuestion) ?? [])
 const staffActions = computed(() => draft.value?.actions?.filter((action) => !isQuestion(action)) ?? [])
 const hasNotes = computed(() => !!draft.value && !!(questionActions.value.length || staffNote.value || checkedPoints.value.length ||staffActions.value.length || draft.value.premonitions?.length
-    || sinceLine.value || draft.value.other_chats?.length || (showTranslation.value && staffTranslation.value?.text) || (editsInMyLanguage.value && staffTranslation.value?.editable) || draft.value.text?.includes("[[")))
+    || sinceLine.value || draft.value.dispatched_since?.length || draft.value.other_chats?.length || (showTranslation.value && staffTranslation.value?.text) || (editsInMyLanguage.value && staffTranslation.value?.editable) || draft.value.text?.includes("[[")))
 const hasStaffText = computed(() => !!(draft.value?.staff_note || draft.value?.actions?.some((action) => action.type === "task")))
 
 const listen = () => {
@@ -401,6 +402,10 @@ defineExpose({ hasNotes, take, draft, busy, offerToEditor, replaceText, discard:
                             <FontAwesomeIcon :icon="action.type === 'spam' ? faTrashAlt : faCheck" :class="action.type === 'spam' ? 'text-red-500' : 'text-green-600'" fixed-width aria-hidden="true" />
                         </template>
                     </Button>
+                </div>
+                <div v-if="draft.dispatched_since?.length" class="flex items-start gap-1.5 rounded-md border border-amber-300 bg-amber-50 px-2 py-1 text-[11px] text-amber-900" :class="inline ? 'text-xs' : 'mr-12'">
+                    <FontAwesomeIcon :icon="faExclamationTriangle" class="mt-px shrink-0 text-amber-600" fixed-width aria-hidden="true" />
+                    <span>{{ ctrans("Dispatched since Aura wrote this draft: :orders. Check what it says about them.", { orders: draft.dispatched_since.join(", ") }) }}</span>
                 </div>
                 <div v-if="staffNote || staffActions.length || draft.premonitions?.length" :class="inline ? 'flex-col items-start gap-y-2.5 px-3.5 py-3 text-xs' : 'mr-12 flex-wrap items-center gap-y-1 px-2 py-1 text-[11px]'" class="flex gap-x-2 rounded-md border border-pink-200 bg-pink-100 text-pink-950">
                     <div v-if="staffNote || draft.premonitions?.length" class="flex min-w-0 flex-1 items-start gap-1.5 self-stretch">

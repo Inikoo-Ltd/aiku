@@ -16,10 +16,13 @@ use App\Models\Fulfilment\PalletReturn;
 
 class StoreRetinaFulfilmentCustomerNotification extends OrgAction
 {
-    public function handle(PalletDelivery|PalletReturn $parent)
+    /**
+     * @param array{title: string, subtitle: string}|null $message
+     */
+    public function handle(PalletDelivery|PalletReturn $parent, ?array $message = null)
     {
         $parent
             ->fulfilmentCustomer
-            ->notify(new RetinaFulfilmentCustomerNotification($parent));
+            ->notify(new RetinaFulfilmentCustomerNotification($parent, $message));
     }
 }

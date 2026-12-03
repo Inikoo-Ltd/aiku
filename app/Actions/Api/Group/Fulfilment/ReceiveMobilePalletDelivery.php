@@ -29,7 +29,7 @@ class ReceiveMobilePalletDelivery
         $user = $request->user();
         $this->ensureCanEditPalletDeliveryAsShop($user, $warehouse, $palletDelivery);
 
-        $this->underFulfilmentLock('pallet_delivery', $palletDelivery->id, function () use ($palletDelivery, $user) {
+        $this->underFulfilmentLock('pallet_delivery', $palletDelivery->id, function () use ($palletDelivery, $user, $request) {
             $palletDelivery->refresh();
 
             if ($palletDelivery->state !== PalletDeliveryStateEnum::CONFIRMED) {
@@ -40,7 +40,7 @@ class ReceiveMobilePalletDelivery
                 $this->refuseState(__('This customer has no rental agreement; set it up on the web first.'));
             }
 
-            ReceivePalletDelivery::make()->action($palletDelivery, $user->id);
+            ReceivePalletDelivery::make()->action($palletDelivery, $user->id, $request->only('pallets'));
         });
 
         return $this->respondWithPalletDelivery($warehouse, $palletDelivery->refresh(), $user, 'done', __('Delivery marked as received.'));

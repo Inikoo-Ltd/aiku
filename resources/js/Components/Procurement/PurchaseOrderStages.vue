@@ -600,10 +600,10 @@ function save() {
                     v-tooltip="stage.description"
                     @click="stage.key === 'handed_over' && (choStage = stage)"
                 >
-                    <FontAwesomeIcon v-if="stage.unpaid" icon="fal fa-exclamation-circle" class="text-amber-600" fixed-width aria-hidden="true" />
-                    <span v-else class="w-4 text-center tabular-nums">{{ stage.number }}</span>
+                    <span class="w-4 text-center tabular-nums">{{ stage.number }}</span>
                     {{ stage.label }}
-                    <FontAwesomeIcon v-if="!stage.unpaid && isComplete(stage)" icon="fas fa-check-circle" class="text-green-600" fixed-width aria-hidden="true" />
+                    <FontAwesomeIcon v-if="stage.unpaid" icon="fal fa-exclamation-circle" class="text-amber-600" fixed-width aria-hidden="true" />
+                    <FontAwesomeIcon v-else-if="isComplete(stage)"icon="fas fa-check-circle" class="text-green-600" fixed-width aria-hidden="true" />
                     <FontAwesomeIcon v-else-if="isPartial(stage)" icon="fal fa-check-circle" class="text-green-600" fixed-width aria-hidden="true" />
                 </component>
                 <div v-if="stage.caption" class="text-xs text-gray-400 italic">{{ stage.caption }}</div>

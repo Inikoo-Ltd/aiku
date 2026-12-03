@@ -107,6 +107,19 @@ class UpdateEbayOffer implements ShouldBeUnique
             return [$offer, EbayUser::ebayResponseError($offer) ?? 'Offer not found on eBay'];
         }
 
+        $price = [
+            'value'    => (string) $portfolio->customer_price,
+            'currency' => Arr::get($offer, 'pricingSummary.price.currency') ?? $portfolio->shop->currency->code,
+        ];
+
+        if (!$sendsPrice && $withTitle) {
+            $refusal = $ebayUser->keepSellerPriceOnOffer($offer);
+
+            if ($refusal && (int) Arr::get(UpdateEbayPortfolio::bulkUpdateErrors($refusal), '0.errorId') !== self::INVALID_QUANTITY_ERROR_ID) {
+                return [$refusal, EbayUser::ebayResponseError(['errors' => UpdateEbayPortfolio::bulkUpdateErrors($refusal)]) ?? 'Price update refused by eBay'];
+            }
+        }
+
         if ($sendsPrice) {
             $response = $ebayUser->updateProductPriceAndQuantity([
                 'requests' => [
@@ -115,10 +128,7 @@ class UpdateEbayOffer implements ShouldBeUnique
                         'offers' => [
                             [
                                 'offerId' => $portfolio->platform_product_id,
-                                'price'   => [
-                                    'value'    => (string) $portfolio->customer_price,
-                                    'currency' => Arr::get($offer, 'pricingSummary.price.currency') ?? $portfolio->shop->currency->code,
-                                ],
+                                'price'   => $price,
                             ],
                         ],
                     ],

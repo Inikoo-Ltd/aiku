@@ -16,6 +16,7 @@ import Table from "@/Components/Table/Table.vue"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import MaterialRequestForm from "@/Components/Production/MaterialRequestForm.vue"
 import DropPointsDialog from "@/Components/Production/DropPointsDialog.vue"
+import MaterialRequestItemDialog, { type EditableRequestItem } from "@/Components/Production/MaterialRequestItemDialog.vue"
 import { capitalize } from "@/Composables/capitalize"
 import { useFormatTime } from "@/Composables/useFormatTime"
 import { useLocaleStore } from "@/Stores/locale"
@@ -23,9 +24,9 @@ import { ctrans, ctransChoice } from "@/Composables/useTrans"
 import { PageHeadingTypes } from "@/types/PageHeading"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
-import { faClipboardCheck, faCheck, faExclamationTriangle, faPaperPlane, faWarehouse, faCalendarDay, faMapMarkerAlt, faBolt, faPencil } from "@fal"
+import { faClipboardCheck, faCheck, faExclamationTriangle, faPaperPlane, faWarehouse, faCalendarDay, faMapMarkerAlt, faBolt, faPencil, faHistory } from "@fal"
 
-library.add(faClipboardCheck, faCheck, faExclamationTriangle, faPaperPlane, faWarehouse, faCalendarDay, faMapMarkerAlt, faBolt, faPencil)
+library.add(faClipboardCheck, faCheck, faExclamationTriangle, faPaperPlane, faWarehouse, faCalendarDay, faMapMarkerAlt, faBolt, faPencil, faHistory)
 
 type Line = {
     id: number
@@ -44,17 +45,12 @@ type Line = {
     job_orders: string
 }
 
-type RequestItem = {
-    id: number
-    code: string
-    name: string | null
-    bring: string
+type RequestItem = EditableRequestItem & {
     drop_point: string | null
-    is_urgent: boolean
-    needed_by: string | null
-    note: string | null
-    delivered_skos: number
-    state: "pending" | "delivered" | "short"
+    previous_bring: string | null
+    edited_by: string | null
+    edited_at: string | null
+    state: "pending" | "delivered" | "short" | "cancelled"
     state_label: string
     short_reason: string | null
     done_by: string | null
@@ -75,7 +71,7 @@ const props = defineProps<{
     checker: string | null
     operators: { id: number, name: string }[]
     jobs_without_materials: string[]
-    requests: { id: number, source: string, state: string, state_label: string, submitted_at: string, submitted_by: string | null, items: RequestItem[] }[]
+    requests: { id: number, source: string, state: string, state_label: string, submitted_at: string, submitted_by: string | null, can_change: boolean, items: RequestItem[] }[]
     can_request: boolean
     can_manage_drop_points: boolean
     drop_points: { id: number, name: string, position: number }[]
@@ -83,6 +79,7 @@ const props = defineProps<{
 }>()
 
 const showDropPoints = ref(false)
+const changingItem = ref<RequestItem | null>(null)
 
 const locale = useLocaleStore()
 const todayIso = new Date().toLocaleDateString("sv-SE")
@@ -214,12 +211,12 @@ const dayPlanRoute = computed(() => route("grp.org.productions.show.operations.d
             <div class="mt-1 flex flex-col gap-1">
                 <div v-for="item in request.items" :key="item.id" class="flex flex-wrap items-center gap-x-2 gap-y-0.5">
                     <span class="w-24 shrink-0 rounded border px-1.5 py-0.5 text-center text-xs"
-                        :class="item.state === 'delivered' ? 'border-green-200 bg-green-50 text-green-800' : item.state === 'short' ? 'border-red-200 bg-red-50 text-red-700' : 'border-gray-200 text-gray-700'">
+                        :class="item.state === 'delivered' ? 'border-green-200 bg-green-50 text-green-800' : item.state === 'short' ? 'border-red-200 bg-red-50 text-red-700' : item.state === 'cancelled' ? 'border-gray-200 bg-gray-50 text-gray-400' : 'border-gray-200 text-gray-700'">
                         {{ item.state_label }}
                     </span>
                     <FontAwesomeIcon v-if="item.is_urgent && item.state === 'pending'" v-tooltip="ctrans('Urgent')" icon="fal fa-bolt" class="text-amber-600" fixed-width aria-hidden="true" />
                     <span class="whitespace-nowrap font-medium">{{ item.code }}</span>
-                    <span class="tabular-nums text-gray-700">{{ item.bring }}</span>
+                    <span class="tabular-nums" :class="item.state === 'cancelled' ? 'text-gray-400 line-through' : 'text-gray-700'">{{ item.bring }}</span>
                     <span v-if="item.drop_point" class="text-gray-500">→ {{ item.drop_point }}</span>
                     <span v-if="item.needed_by && item.state === 'pending'" class="text-xs" :class="item.needed_by <= todayIso ? 'text-red-600' : 'text-amber-700'">{{ ctrans("Needed by :date", { date: useFormatTime(item.needed_by) }) }}</span>
                     <span v-if="item.note" class="text-gray-500">· {{ item.note }}</span>
@@ -229,10 +226,24 @@ const dayPlanRoute = computed(() => route("grp.org.productions.show.operations.d
                     <span v-else-if="item.state === 'short'" class="text-xs text-red-700">
                         {{ item.short_reason ?? "" }}<template v-if="item.done_by"> · {{ item.done_by }}</template>
                     </span>
+                    <span v-else-if="item.state === 'cancelled'" class="text-xs text-gray-500">
+                        <template v-if="item.done_by">{{ item.done_by }}, </template>{{ useFormatTime(item.done_at, { formatTime: "hm" }) }}
+                    </span>
+                    <span v-if="item.edited_at" class="text-xs text-gray-500" v-tooltip="item.previous_bring ? ctrans('Was :bring', { bring: item.previous_bring }) : undefined">
+                        <FontAwesomeIcon icon="fal fa-history" fixed-width aria-hidden="true" />
+                        {{ ctrans("Changed by :name, :time", { name: item.edited_by ?? "-", time: useFormatTime(item.edited_at, { formatTime: "hm" }) }) }}<template v-if="item.previous_bring"> · {{ ctrans("was :bring", { bring: item.previous_bring }) }}</template>
+                    </span>
+                    <Button v-if="request.can_change && item.state === 'pending'" type="tertiary" size="xs" :label="ctrans('Change')" @click="changingItem = item">
+                        <template #icon>
+                            <FontAwesomeIcon icon="fal fa-pencil" fixed-width aria-hidden="true" />
+                        </template>
+                    </Button>
                 </div>
             </div>
         </div>
     </div>
+
+    <MaterialRequestItemDialog :item="changingItem" :productionId="production_id" :dropPoints="drop_points" :units="units" @close="changingItem = null" />
 
     <div class="mx-4 mt-6 text-sm font-semibold text-gray-700">{{ ctrans("Morning check from the day plan") }}</div>
 

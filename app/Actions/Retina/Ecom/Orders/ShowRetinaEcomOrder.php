@@ -8,6 +8,7 @@
 
 namespace App\Actions\Retina\Ecom\Orders;
 
+use App\Actions\Ordering\Order\UpdateOrderIsShippingTBC;
 use App\Actions\CRM\CustomerClaim\GetCustomerClaimForm;
 use App\Actions\Ordering\PreOrder\GetPreOrderShowcase;
 use App\Actions\Ordering\Order\UI\GetOrderDeliveryAddressManagement;
@@ -396,7 +397,8 @@ class ShowRetinaEcomOrder extends RetinaAction
                     [
                         'label'       => __('Shipping'),
                         'information' => '',
-                        'price_total' => $order->shipping_amount
+                        'price_total' => $order->shipping_amount,
+                        'is_tbc'      => UpdateOrderIsShippingTBC::make()->isAwaitingShippingAmount($order),
                     ],
                     ...((float)$order->amount_off != 0 ? [
                         [

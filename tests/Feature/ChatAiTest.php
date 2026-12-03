@@ -351,6 +351,11 @@ test('a draft the assistant stored is shown to staff, and what they do with it i
     $shown = $this->getJson(route('grp.api.chats.sessions.ai_draft.show', [$session->ulid]))->assertOk()->json('data');
     expect($shown['id'])->toBe($draft->id)->and($shown['text'])->toBe($draft->text);
 
+    expect($shown['dispatched_since'])->toBe([]);
+    createDispatchedOrderFor($customer, $this->shop, now()->subDay()->toDateTimeString());
+    \App\Models\Ordering\Order::where('customer_id', $customer->id)->latest('id')->first()->update(['reference' => $reference, 'dispatched_at' => $draft->created_at->copy()->addHour()]);
+    expect($this->getJson(route('grp.api.chats.sessions.ai_draft.show', [$session->ulid]))->json('data.dispatched_since'))->toBe([$reference]);
+
     $lastVisitorMessageAt = $session->refresh()->last_visitor_message_at;
     $session->update(['last_visitor_message_at' => $draft->created_at->copy()->addMinute()]);
     expect($this->getJson(route('grp.api.chats.sessions.ai_draft.show', [$session->ulid]))->assertOk()->json('data'))->toBeNull();
@@ -1508,6 +1513,60 @@ test('Polish rewrites a staff reply but keeps pictures, merge fields, links and 
         ->postJson(route('grp.json.writing_quality.polish'), ['text' => 'hi', 'channel' => 'fax'])
         ->assertStatus(422)
         ->assertJsonValidationErrors('channel');
+});
+
+test('Polish of a private Verba draft asks for zero retention in both requests, never uses Jev, keeps mentions, and its errors and Sentry reports carry no words, INI-635', function () {
+    config()->set('services.openrouter.api_key', 'or-key');
+    $polish  = \App\Actions\Helpers\WritingQuality\PolishWriting::make();
+    $mention = "\u{E000}@U123ABC\u{E000}";
+    $draft   = "hi $mention and @juani, can you send 12 box of SoapD-05";
+    [$masked, $tokens] = $polish->mask($draft, true);
+    expect($tokens)->toBe([$mention, '@juani'])
+        ->and($masked)->toBe('hi ⟦1⟧ and ⟦2⟧, can you send 12 box of SoapD-05')
+        ->and($polish->mask('write to a@b.com', true)[1])->toBe(['a@b.com']);
+
+    $reply    = fn (array $json) => ['choices' => [['message' => ['content' => json_encode($json)]]]];
+    $polished = $reply(['text' => 'Hi ⟦1⟧ and ⟦2⟧, can you send 12 boxes of SoapD-05?']);
+    $yes      = ['same_meaning' => true, 'same_language' => true, 'same_voice' => true];
+    \Illuminate\Support\Facades\Http::preventStrayRequests();
+    \Illuminate\Support\Facades\Http::fake([
+        'openrouter.ai/api/v1/chat/completions' => \Illuminate\Support\Facades\Http::sequence()
+            ->push($polished)->push($reply($yes))
+            ->push($polished)->push($reply([...$yes, 'same_meaning' => false]))
+            ->push($polished)->push($reply(['same_meaning' => 'true']))
+            ->push($polished)->push([], 503)
+            ->push(['error' => ['message' => "echo $draft"]], 404),
+    ]);
+
+    expect($polish->handle($draft, 'verba'))->toBe(['status' => 'polished', 'text' => "Hi $mention and @juani, can you send 12 boxes of SoapD-05?"]);
+    foreach (range(1, 3) as $refused) {
+        expect($polish->handle($draft, 'verba'))->toBe(['status' => 'kept', 'text' => $draft]);
+    }
+    $error = actingAs($this->user)
+        ->postJson(route('grp.json.writing_quality.polish'), ['text' => $draft, 'channel' => 'verba'])
+        ->assertUnprocessable()->json('errors.text.0');
+    expect($error)->not->toContain('SoapD-05')->not->toContain('echo');
+
+    $sent = \Illuminate\Support\Facades\Http::recorded();
+    expect($sent)->toHaveCount(9)
+        ->and($sent->every(fn (array $pair) => $pair[0]['provider'] === ['only' => ['amazon-bedrock'], 'allow_fallbacks' => false, 'zdr' => true, 'data_collection' => 'deny']))->toBeTrue()
+        ->and($sent->contains(fn (array $pair) => str_contains($pair[0]->url(), 'decisions') || str_contains($pair[0]->body(), 'U123ABC') || str_contains($pair[0]->body(), '@juani')))->toBeFalse();
+
+    $report = function (string $url): \Sentry\Event {
+        $frame = new \Sentry\Frame('handle', 'PolishWriting.php', 1, null, null, ['text' => 'private words']);
+        $event = \Sentry\Event::createEvent();
+        $event->setRequest(['url' => $url, 'data' => ['text' => 'private words']]);
+        $event->setExceptions([new \Sentry\ExceptionDataBag(new RuntimeException('boom'), new \Sentry\Stacktrace([$frame]))]);
+
+        return \App\Helpers\SentryScrubber::beforeSend($event);
+    };
+    foreach (['https://app.aiku.io/json/writing-quality/polish', 'https://app.aiku.io/vx/conversations/01ABC/messages'] as $url) {
+        $event = $report($url);
+        expect($event->getRequest())->toBe(['url' => $url])
+            ->and($event->getExceptions()[0]->getStacktrace()->getFrames()[0]->getVars())->toBe([]);
+    }
+    expect($report('https://app.aiku.io/orders')->getRequest())->toHaveKey('data')
+        ->and(config('sentry.before_send'))->toBe([\App\Helpers\SentryScrubber::class, 'beforeSend']);
 });
 
 test('claim drafts are labelled by what staff did on the order within 7 days, once per chat and order, and copying a draft is recorded once', function () {

@@ -13,6 +13,7 @@ use App\Enums\Comms\Mailshot\MailshotStateEnum;
 use App\Models\Catalogue\Shop;
 use App\Models\Comms\Mailshot;
 use App\Models\Comms\Outbox;
+use Illuminate\Validation\ValidationException;
 use Lorisleiva\Actions\ActionRequest;
 
 class SetMailshotAsScheduled
@@ -29,6 +30,10 @@ class SetMailshotAsScheduled
 
         $mailshot->assertSubjectIsNotDefault();
         $mailshot->assertAbTestVariantIsSendable();
+
+        if (!$mailshot->email?->liveSnapshot?->compiled_layout) {
+            throw ValidationException::withMessages(['email' => __('Publish the email in the workshop before scheduling it.')]);
+        }
 
         $updateData = array_merge([
             'state' => MailshotStateEnum::SCHEDULED

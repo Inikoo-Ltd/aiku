@@ -8,6 +8,8 @@
 
 namespace App\Events;
 
+use App\Actions\Chat\Staff\Slack\AnnounceSlackPrivateMessage;
+use App\Actions\Chat\Staff\Slack\GetSlackChannelMessages;
 use App\Models\Chat\SlackChannel;
 use App\Models\Chat\SlackMessage;
 use App\Models\Chat\SlackUser;
@@ -17,8 +19,8 @@ use Illuminate\Contracts\Broadcasting\ShouldBroadcastNow;
 use Illuminate\Foundation\Events\Dispatchable;
 
 /**
- * A message of a Slack DM or group DM arrived, changed or was deleted (INI-593). Ids only, never words, to each member's own
- * channel (grp.slack-direct.{user}); the screen reads the message again through directVisibleTo.
+ * A message of a Slack DM, group DM (INI-593) or private channel (INI-636) arrived, changed or was deleted. Ids only, never words, to each member's own
+ * channel (grp.slack-direct.{user}); the screen reads the message again through readableBy.
  */
 class SlackDirectMessageChanged implements ShouldBroadcastNow
 {
@@ -33,14 +35,16 @@ class SlackDirectMessageChanged implements ShouldBroadcastNow
         $userIds = SlackUser::whereIn('slack_id', $this->channel->members()->select('slack_user_id'))->whereNotNull('user_id')->pluck('user_id')->unique();
 
         return User::whereIn('id', $userIds)->get()
-            ->filter(fn (User $user) => SlackChannel::privateReader($user) !== null)
+            ->filter(fn (User $user) => $this->channel->direct_type ? SlackChannel::privateReader($user) !== null : $this->channel->isPrivateVisibleTo($user))
             ->map(fn (User $user) => new PrivateChannel('grp.slack-direct.'.$user->id))
             ->values()->all();
     }
 
     public function broadcastWhen(): bool
     {
-        return SlackChannel::keptDirect()->whereKey($this->channel->id)->exists();
+        return SlackChannel::whereKey($this->channel->id)
+            ->where(fn ($query) => $query->where(fn ($direct) => $direct->keptDirect())->orWhere(fn ($private) => $private->keptPrivate()))
+            ->exists();
     }
 
     public function broadcastAs(): string
@@ -49,15 +53,38 @@ class SlackDirectMessageChanged implements ShouldBroadcastNow
     }
 
     /**
-     * @return array{channel_id: int, kind: string, ts: string, user_id: int|null, at: float, message: null, parent: null, reactors: array<string, never>}
+     * @return array{channel_id: int, is_direct: bool, kind: string, ts: string, user_id: int|null, at: float, message: null, parent: null, reactors: array<string, never>}
      */
     public function broadcastWith(): array
     {
-        return ['channel_id' => $this->channel->id, 'kind' => $this->kind, 'ts' => $this->message->ts, 'user_id' => $this->message->user_id, 'at' => microtime(true), 'message' => null, 'parent' => null, 'reactors' => []];
+        return ['channel_id' => $this->channel->id, 'is_direct' => $this->channel->direct_type !== null, 'kind' => $this->kind, 'ts' => $this->message->ts, 'user_id' => $this->message->user_id, 'at' => microtime(true), 'message' => null, 'parent' => null, 'reactors' => []];
     }
 
+    /**
+     * Only a newly stored message the channel itself shows is new, so thread replies and joins never add to unread counts.
+     */
+    public static function kindOf(SlackMessage $message): string
+    {
+        if ($message->trashed()) {
+            return 'deleted';
+        }
+        $isInStream = ($message->thread_ts === null || $message->thread_ts === $message->ts || $message->subtype === 'thread_broadcast')
+            && !in_array($message->subtype, GetSlackChannelMessages::SYSTEM_SUBTYPES, true);
+
+        return $message->wasRecentlyCreated && $isInStream ? 'new' : 'changed';
+    }
+
+    /**
+     * A private channel can have many members and each is checked, so that runs on the queue, which gets ids only: never
+     * queue this event itself, its payload would hold the message.
+     */
     public static function announce(SlackChannel $channel, SlackMessage $message, string $kind): void
     {
+        if ($channel->direct_type === null) {
+            rescue(fn () => AnnounceSlackPrivateMessage::dispatch($message->id, $kind), report: false);
+
+            return;
+        }
         rescue(fn () => self::dispatch($channel, $message, $kind), report: false);
     }
 }

@@ -300,6 +300,7 @@ class ShowTicket extends OrgAction
             'can_manage_collaborators' => $ticket->canManageCollaboratorsBy($user),
             'can_preview_attachments' => $ticket->canPreviewAttachmentsBy($user),
             'can_comment_internally' => $ticket->canWriteEngineeringNotesBy($user),
+            'closed_to_replies'      => $ticket->isClosedToRepliesFrom($user) ? $ticket->closedToRepliesMessage($user) : null,
             'can_edit_content'       => $ticket->canEditContentBy($user),
             'attachment_gallery'     => $ticket->attachmentGalleryFor($user),
             'came_from'              => GetStaffMessageLinks::make()->cameFrom($user, $ticket),

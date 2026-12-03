@@ -133,9 +133,11 @@ struct HomeView: View {
         guard let status else { return 0 }
         let smallTexts = [status.detail, ShellHomeContent.weekTotal(clocking).map { L10n.format("This week %@", $0) }]
             .compactMap { $0 }
+        let lastUpdatedTexts = [clocking.lastUpdated.map { LastUpdatedText.label(for: $0) }].compactMap { $0 }
         let longestWord = max(
             LongestWord.width(of: [status.title], fontSize: 16, weight: .bold),
-            LongestWord.width(of: smallTexts, fontSize: 13, weight: .regular)
+            LongestWord.width(of: smallTexts, fontSize: 13, weight: .regular),
+            LongestWord.width(of: lastUpdatedTexts, fontSize: 12, weight: .regular)
         )
         return 44 + 14 + longestWord
     }

@@ -9,8 +9,14 @@ import { computed, ref, watch } from "vue"
 import axios from "axios"
 import { debounce } from "lodash-es"
 import { ctrans } from "@/Composables/useTrans"
+import Button from "@/Components/Elements/Buttons/Button.vue"
 
 library.add(faUserShield, faSpinnerThird)
+
+const props = defineProps<{
+    inProfile?: boolean
+    iconOnly?: boolean
+}>()
 
 interface Lender {
     id: number
@@ -20,6 +26,8 @@ interface Lender {
 
 const loggedUser = computed(() => usePage().props?.auth?.user)
 const borrowedFrom = computed<Lender | null>(() => loggedUser.value?.borrowed_permissions_from ?? null)
+
+const isShown = computed(() => !!loggedUser.value?.can_borrow_permissions && (props.inProfile || !!borrowedFrom.value))
 
 const search = ref("")
 const lenders = ref<Lender[]>([])
@@ -60,24 +68,27 @@ const stopBorrowing = () => {
 </script>
 
 <template>
-    <Popover v-if="loggedUser?.can_borrow_permissions" v-slot="{ open }" class="relative h-full">
-        <PopoverButton as="template">
+    <Popover v-if="isShown" v-slot="{ open }" class="relative" :class="!inProfile && 'h-full'">
+        <PopoverButton v-if="inProfile" as="div" @click="!open && fetchLenders()">
+            <Button v-tooltip="ctrans('Use the system with another user\'s permissions')" type="tertiary" icon="fal fa-user-shield" :label="iconOnly ? undefined : ctrans('Impersonate')" :aria-label="ctrans('Impersonate')" />
+        </PopoverButton>
+        <PopoverButton v-else as="template">
             <button
                 type="button"
                 @click="!open && fetchLenders()"
-                :class="[borrowedFrom ? 'bg-amber-500 text-black' : open ? 'bg-gray-800 text-white' : 'hover:bg-gray-800 text-gray-200']"
-                class="inline-flex items-center gap-x-1 px-3 h-full outline-none focus:outline-none focus:ring-0"
-                v-tooltip="ctrans('Use the system with another user\'s permissions')">
+                class="inline-flex h-full items-center gap-x-1 bg-amber-500 px-3 text-black outline-none focus:outline-none focus:ring-0"
+                v-tooltip="ctrans('Impersonate') + ': ' + ctrans('Use the system with another user\'s permissions')"
+                :aria-label="ctrans('Impersonate') + ': ' + (borrowedFrom?.contact_name || borrowedFrom?.username)">
                 <FontAwesomeIcon v-if="switchingTo" icon="fad fa-spinner-third" class="animate-spin text-xs" fixed-width aria-hidden="true" />
                 <FontAwesomeIcon v-else icon="fal fa-user-shield" class="text-xs" fixed-width aria-hidden="true" />
-                <span class="text-xs leading-none" :class="borrowedFrom ? 'font-semibold' : 'font-extralight'">
-                    {{ borrowedFrom ? (borrowedFrom.contact_name || borrowedFrom.username) : ctrans("Impersonate") }}
+                <span class="text-xs font-semibold leading-none">
+                    {{ borrowedFrom?.contact_name || borrowedFrom?.username }}
                 </span>
             </button>
         </PopoverButton>
 
         <transition name="headlessui">
-            <PopoverPanel class="absolute bottom-full right-0 z-10 w-80 rounded-t border border-gray-300 border-b-0 bg-gray-800 text-xs text-white shadow-lg">
+            <PopoverPanel class="absolute right-0 w-80 border border-gray-300 bg-gray-800 text-xs text-white shadow-lg" :class="inProfile ? 'top-full z-20 mt-2 max-w-[75vw] rounded' : 'bottom-full z-10 rounded-t border-b-0'">
                 <button v-if="borrowedFrom" type="button" @click="stopBorrowing" :disabled="!!switchingTo"
                     class="w-full bg-amber-500 px-2 py-1.5 font-semibold text-black hover:bg-amber-400 disabled:cursor-wait">
                     <FontAwesomeIcon v-if="switchingTo === 'self'" icon="fad fa-spinner-third" class="animate-spin mr-1" fixed-width aria-hidden="true" />

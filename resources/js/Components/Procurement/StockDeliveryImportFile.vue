@@ -176,7 +176,7 @@ const save = (step: Step, status: Status | null, date: string | null) => {
 		{ step: step.key, status, date: status ? (date ?? (status === "done" ? toIso(new Date()) : null)) : null },
 		{
 			preserveScroll: true,
-			only: ["import_file"],
+			only: ["import_file", "missing_evidence", "tabs"],
 			onError: (bag) => (errors.value = { ...errors.value, [step.key]: Object.values(bag).join(" ") }),
 			onFinish: () => (saving.value = null),
 		}
@@ -197,7 +197,7 @@ const upload = (step: Step, event: Event) => {
 		{
 			forceFormData: true,
 			preserveScroll: true,
-			only: ["import_file"],
+			only: ["import_file", "missing_evidence", "tabs"],
 			onError: (bag) => (errors.value = { ...errors.value, [step.key]: Object.values(bag).join(" ") }),
 			onFinish: () => {
 				saving.value = null

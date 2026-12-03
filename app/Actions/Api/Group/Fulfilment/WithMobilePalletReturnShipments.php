@@ -99,6 +99,7 @@ trait WithMobilePalletReturnShipments
             ->map(fn (array $parcel) => [
                 'weight'     => Arr::get($parcel, 'weight') !== null ? (float) Arr::get($parcel, 'weight') : null,
                 'dimensions' => array_map(fn ($dimension) => (float) $dimension, array_values((array) Arr::get($parcel, 'dimensions', []))),
+                'pallet_org_stock_id' => Arr::get($parcel, 'pallet_org_stock_id') !== null ? (int) Arr::get($parcel, 'pallet_org_stock_id') : null,
             ])
             ->values()
             ->all();

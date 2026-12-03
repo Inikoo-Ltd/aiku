@@ -2971,7 +2971,7 @@ test('a mixed question answered without citing a source is replaced by the offer
         ->and($withFact['message']->refresh()->answer_kind->value)->toBe('offer_person')
         ->and($withFact['message']->hand_over_offer->value)->toBe('not_sure')
         ->and($withFact['message']->flags)->toBe(['shop_answer_without_source'])
-        ->and($withProduct['reply'])->toBe($sentence)
+        ->and($withProduct['reply'])->toBe(__('I still cannot answer that for sure, but our team can. Would you like to ask them?', [], $locale))
         ->and($withProduct['groups']['must_haves'])->toBeEmpty()
         ->and($withProduct['message']->refresh()->answer_kind->value)->toBe('offer_person')
         ->and($withProduct['message']->hand_over_offer->value)->toBe('not_sure')
@@ -3588,10 +3588,17 @@ test('an answer the main model is not sure of is tried once more on the premium 
     $customer = shoppingAssistantCustomer($this->shop);
     $unsure   = shoppingAssistantPresent(['reply' => 'I do not know.', 'answer_kind' => 'offer_person', 'offer_reason' => 'not_sure']);
 
-    Http::fake(['*chat/completions' => Http::sequence()->push($unsure)->push(shoppingAssistantPresent(['reply' => 'Yes, they suit a market stall.', 'answer_kind' => 'question']))->push($unsure)->push('down', 500)]);
+    Http::fake(['*chat/completions' => Http::sequence()->push($unsure)->push(shoppingAssistantPresent(['reply' => 'Yes, they suit a market stall.', 'answer_kind' => 'question']))->push($unsure)->push('down', 500)->push($unsure)]);
     $retried = AskShoppingAssistant::run(StartShoppingAssistantConversation::run($customer, ShoppingAssistantEntryPointEnum::COMMAND), 'ok')['message'];
 
-    $kept = AskShoppingAssistant::run(StartShoppingAssistantConversation::run($customer, ShoppingAssistantEntryPointEnum::COMMAND), 'ok')['message'];
+    $kept = AskShoppingAssistant::run($keptConversation = StartShoppingAssistantConversation::run($customer, ShoppingAssistantEntryPointEnum::COMMAND), 'ok')['message'];
+
+    $reworded = AskShoppingAssistant::run($keptConversation, 'ok, but in other words')['message'];
+
+    expect($reworded->model)->toBe($main)
+        ->and($reworded->flags ?? [])->not->toContain('premium_retry')
+        ->and($reworded->model_calls)->toBe(1)
+        ->and($reworded->hand_over_offer)->toBe(\App\Enums\CRM\ShoppingAssistant\ShoppingAssistantHandOverReasonEnum::NOT_SURE);
 
     expect($retried->model)->toBe('premium-model')
         ->and($retried->body)->toBe('Yes, they suit a market stall.')
@@ -3946,7 +3953,7 @@ test('Merlin says where the customer\'s own order is, with the order number, dat
     $latestWithoutNumber = $tools->execute($conversation, 'order_status', []);
 
     $shipment = new \App\Models\Dispatching\Shipment(['tracking' => 'ZZ1', 'trackings' => ['ZZ1', 'ZZ2'], 'tracking_urls' => ['https://track.example/ZZ1']]);
-    $shipment->setRelation('shipper', new \App\Models\Dispatching\Shipper(['name' => 'Royal Parcel', 'trade_as' => 'RP']));
+    $shipment->setRelation('shipper', new \App\Models\Dispatching\Shipper(['name' => 'Royal Parcel', 'trade_as' => 'RP', 'tracking_url' => 'https://rp.example/track']));
 
     expect($picking['error'])->toBeNull()
         ->and($picking['content']['state'])->toBe('being picked in our warehouse')
@@ -3962,7 +3969,7 @@ test('Merlin says where the customer\'s own order is, with the order number, dat
         ->and($sent['content']['has_tracking'])->toBeFalse()
         ->and($latestWithoutNumber['fact'])->toBe($sent['fact'])
         ->and($sent['fact'])->toContain(\Carbon\Carbon::parse('2026-11-12')->locale($locale)->isoFormat('LL'))
-        ->and($tools->trackingOf(collect([$shipment]))->all())->toBe(['RP ZZ1 https://track.example/ZZ1', 'RP ZZ2']);
+        ->and($tools->trackingOf(collect([$shipment]))->all())->toBe(['RP ZZ1 https://track.example/ZZ1', 'RP ZZ2 https://rp.example/track']);
 
     Http::fake(['*chat/completions' => Http::sequence()
         ->push(shoppingAssistantModelReply(['tool_calls' => [shoppingAssistantToolCall('order_status', [])]], 'tool_calls'))

@@ -53,7 +53,7 @@ class UpdateProfile extends OrgAction
         'ticket'           => ['popup', 'desktop', 'sound'],
     ];
 
-    public const array RAIL_BADGES = ['online', 'messaging', 'chat_bubbles', 'notifications', 'tickets_queue', 'tickets_mine', 'tasks', 'tasks_created', 'tasks_review', 'developments', 'dispatching_waiting', 'dispatching_production', 'crm_waiting', 'crm_return', 'faire_skipped', 'master_updated', 'products_need_review'];
+    public const array RAIL_BADGES = ['online', 'notifications', 'tickets_queue', 'tickets_mine', 'tasks', 'tasks_created', 'tasks_review', 'developments', 'dispatching_waiting', 'dispatching_production', 'crm_waiting', 'crm_return', 'faire_skipped', 'master_updated', 'products_need_review'];
 
     public function handle(User $user, array $modelData): User
     {
@@ -283,6 +283,10 @@ class UpdateProfile extends OrgAction
             $modelData['settings']['verba_join_later_until'] = now()->addDay()->toDateString();
         }
 
+        if (Arr::pull($modelData, 'verba_ops_not_now')) {
+            $modelData['settings']['verba_ops_not_now_until'] = now($user->timezone_name)->addDay()->toDateString();
+        }
+
         if (Arr::exists($modelData, 'verba_no_slack')) {
             $modelData['settings']['verba_no_slack'] = (bool) Arr::pull($modelData, 'verba_no_slack');
             if ($modelData['settings']['verba_no_slack']) {
@@ -407,6 +411,7 @@ class UpdateProfile extends OrgAction
             'verba_team_welcome_seen' => ['sometimes', 'boolean'],
             'verba_no_slack'     => ['sometimes', 'boolean'],
             'verba_join_later'   => ['sometimes', 'boolean'],
+            'verba_ops_not_now'  => ['sometimes', 'boolean'],
             'alert_sounds'      => ['sometimes', 'array'],
             'alert_events'      => ['sometimes', 'array'],
             'alert_events.*'    => ['array'],

@@ -479,6 +479,87 @@ test('Slack DM history: A\'s walk keeps A\'s words and stores B\'s as gaps with 
         ->and(SlackMessage::where('slack_channel_id', SlackChannel::where('slack_id', $gm)->value('id'))->sole()->text)->toBe("secret words 4 of $b");
 });
 
+test('a direct chat reads the Slack DM of the same two people beside it: own words only, gaps without text, archived DMs kept, pages without holes; being in the aiku chat opens nobody else\'s Slack DM, INI-635', function () {
+    slackDirectSetup($this);
+    ($this->connectPrivately)($this->viewer, "UVIEW{$this->s}");
+    $direct = function (User $one, User $two): \App\Models\Chat\StaffConversation {
+        $conversation = \App\Models\Chat\StaffConversation::create(['group_id' => $this->group->id, 'type' => 'dm', 'dm_key' => \App\Models\Chat\StaffConversation::dmKey([$one->id, $two->id])]);
+        $conversation->addParticipants([$one->id, $two->id]);
+
+        return $conversation;
+    };
+    $chat = $direct($this->viewer, $this->bee);
+    $read = fn (User $user, \App\Models\Chat\StaffConversation $conversation, array $query = []) => actingAs($user)->getJson(route('grp.chat.staff.conversations.slack-messages.index', ['staffConversation' => $conversation->ulid, ...$query]));
+
+    $read($this->viewer, $chat)->assertOk()->assertExactJson(['sends_to' => 'aiku', 'channel' => null, 'messages' => [], 'has_more' => false]);
+
+    $channel = SlackChannel::create(['group_id' => $this->group->id, 'slack_id' => "DONE{$this->s}", 'direct_type' => 'im', 'is_private' => true, 'is_public' => false, 'is_member' => false]);
+    \App\Actions\Chat\Staff\Slack\StoreSlackDirectMessage::make()->addMembers($channel, ["UVIEW{$this->s}", "UBEE{$this->s}"]);
+    $perPage = \App\Actions\Chat\Staff\Slack\GetSlackChannelMessages::PER_PAGE;
+    foreach (range(1, $perPage + 2) as $i) {
+        $isGap = $i === $perPage + 2;
+        $channel->messages()->create([
+            'ts'            => ($this->ts)($i),
+            'sent_at'       => \Illuminate\Support\Carbon::createFromTimestamp((int) ($this->ts)($i)),
+            'slack_user_id' => $isGap ? "UBEE{$this->s}" : "UVIEW{$this->s}",
+            'user_id'       => $isGap ? $this->bee->id : $this->viewer->id,
+            'text'          => $isGap ? null : "kept words $i",
+            'data'          => $isGap ? null : ['type' => 'message', 'text' => "kept words $i"],
+        ]);
+    }
+
+    $newest = $read($this->viewer, $chat)->assertOk()->assertJsonPath('channel.id', $channel->id)->assertJsonPath('has_more', true)->assertJsonCount($perPage, 'messages');
+    expect($newest->headers->get('Cache-Control'))->toContain('no-store')
+        ->and($newest->json('messages.0.ts'))->toBe(($this->ts)(3))
+        ->and($newest->json('messages.'.($perPage - 1).'.is_gap'))->toBeTrue()
+        ->and($newest->json('messages.'.($perPage - 1).'.nodes'))->toBe([]);
+    $older = $read($this->viewer, $chat, ['before_ts' => $newest->json('messages.0.ts')])->assertOk()->assertJsonPath('has_more', false);
+    expect(array_column($older->json('messages'), 'ts'))->toBe([($this->ts)(1), ($this->ts)(2)]);
+
+    $read($this->bee, $chat)->assertOk()->assertJsonPath('channel.id', $channel->id);
+
+    $channel->update(['is_archived' => true]);
+    $read($this->viewer, $chat)->assertOk()->assertJsonPath('channel.id', $channel->id)->assertJsonPath('channel.is_archived', true);
+
+    $read($this->stranger, $chat)->assertForbidden();
+    $read($this->stranger, $direct($this->stranger, $this->bee))->assertOk()->assertJsonPath('channel', null)->assertJsonPath('messages', []);
+    $read($this->viewer, $chat, ['before_ts' => 'x'])->assertUnprocessable();
+
+    $group = \App\Models\Chat\StaffConversation::create(['group_id' => $this->group->id, 'type' => 'group']);
+    $group->addParticipants([$this->viewer->id, $this->bee->id]);
+    $read($this->viewer, $group)->assertForbidden();
+
+    $channel->members()->where('slack_user_id', "UVIEW{$this->s}")->delete();
+    $read($this->viewer, $chat)->assertOk()->assertJsonPath('channel', null)->assertJsonPath('messages', []);
+});
+
+test('the chat tabs and the right bar get unread counts of the viewer\'s own open Slack DMs by person, never words, and nothing for anyone else, INI-635', function () {
+    slackDirectSetup($this);
+    $channel = SlackChannel::create(['group_id' => $this->group->id, 'slack_id' => "DUNREAD{$this->s}", 'direct_type' => 'im', 'is_private' => true, 'is_public' => false, 'is_member' => false]);
+    \App\Actions\Chat\Staff\Slack\StoreSlackDirectMessage::make()->addMembers($channel, ["UVIEW{$this->s}", "UBEE{$this->s}"]);
+    foreach ([1, 2, 3] as $i) {
+        $channel->messages()->create([
+            'ts'            => ($this->ts)($i),
+            'sent_at'       => \Illuminate\Support\Carbon::createFromTimestamp((int) ($this->ts)($i)),
+            'slack_user_id' => "UBEE{$this->s}",
+            'user_id'       => $this->bee->id,
+            'text'          => "kept words $i",
+            'data'          => ['type' => 'message', 'text' => "kept words $i"],
+        ]);
+    }
+    \Illuminate\Support\Facades\DB::table('slack_channel_reads')->insert(['user_id' => $this->viewer->id, 'slack_channel_id' => $channel->id, 'last_read_ts' => ($this->ts)(1), 'created_at' => now(), 'updated_at' => now()]);
+    $unread = fn (User $user) => actingAs($user)->getJson(route('grp.chat.staff.slack.direct-unread'))->assertOk();
+
+    $mine = $unread($this->viewer)->assertExactJson(['people' => [(string) $this->bee->id => ['channel_id' => $channel->id, 'count' => 2]]]);
+    expect($mine->headers->get('Cache-Control'))->toContain('no-store')
+        ->and($mine->getContent())->not->toContain('kept words');
+    $unread($this->bee)->assertExactJson(['people' => [(string) $this->viewer->id => ['channel_id' => $channel->id, 'count' => 0]]]);
+    expect($unread($this->stranger)->getContent())->toBe('{"people":{}}');
+
+    $channel->update(['is_archived' => true]);
+    expect($unread($this->viewer)->getContent())->toBe('{"people":{}}');
+});
+
 test('Slack DM history: a revoked token ends the walk, asks to reconnect and hands over to the next person; after reconnecting it resumes without re-reading what was done, INI-433', function () {
     slackDirectSetup($this);
     $a        = "UVIEW{$this->s}";
@@ -600,7 +681,7 @@ test('Slack private files: a private channel file (bot in it) and a DM file (aut
         actingAs($this->viewer)->get(($this->fileUrl)($message, $slackFileId, ['variant' => 'thumbnail']))->assertNotFound();
     }
     expect(slackDirectStream($this->privateChannel, $this->viewer)[0]['files'][0])->toMatchArray(['state' => 'ready', 'is_image' => false, 'opens_in_tab' => false, 'thumbnail_url' => null, 'url' => ($this->fileUrl)($this->channelMessage, "FPCH$s")])
-        ->and(collect(slackDirectStream($this->dmChannel, $this->viewer))->firstWhere('ts', ($this->ts)(2))['files'][0])->toMatchArray(['state' => 'ready', 'is_image' => false, 'thumbnail_url' => null]);
+        ->and(collect(slackDirectStream($this->dmChannel, $this->viewer))->firstWhere('ts', ($this->ts)(2))['files'][0])->toMatchArray(['state' => 'ready', 'is_image' => true, 'thumbnail_url' => ($this->fileUrl)($this->dmMessage, "FPDM$s")]);
 
     $person = function (string $key, ?string $role = null) use ($s): User {
         $user = User::factory()->create(['group_id' => $this->group->id, 'language_id' => $this->user->language_id]);
@@ -666,6 +747,29 @@ test('Slack private files: a DM file of an author without the opt-in is never co
         ->and($again->path)->not->toBe($path)
         ->and(\Illuminate\Support\Facades\Storage::disk('local')->get($again->path))->toBe('channel bytes');
     \Illuminate\Support\Facades\Http::assertSent(fn ($request) => str_contains($request->url(), "T1-FPCH$s") && $request->hasHeader('Authorization', "Bearer xoxp-test-UVIEW$s"));
+});
+
+test('Slack private files: a real picture in a private channel shows inline to members, never cached, and its thumbnail is the picture itself; a file only named as a picture is still downloaded, INI-638', function () {
+    slackPrivateFilesSetup($this);
+    $s   = $this->s;
+    $png = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==');
+    \Illuminate\Support\Facades\Storage::disk('local')->put("slack-private-files/pic$s", $png);
+    \App\Models\Chat\SlackFile::create(['group_id' => $this->group->id, 'slack_id' => "FPIC$s", 'is_private' => true, 'name' => 'how-to.png', 'mime_type' => 'image/png', 'size' => strlen($png), 'state' => \App\Enums\CRM\Livechat\SlackFileStateEnum::COPIED, 'disk' => 'local', 'path' => "slack-private-files/pic$s"]);
+    $message = SlackMessage::create(['slack_channel_id' => $this->privateChannel->id, 'ts' => ($this->ts)(7), 'slack_user_id' => "UVIEW$s", 'text' => 'see the drawing', 'sent_at' => now(), 'data' => ['files' => [['id' => "FPIC$s", 'name' => 'how-to.png', 'mimetype' => 'image/png', 'mode' => 'hosted']]]]);
+
+    $response = actingAs($this->viewer)->get(($this->fileUrl)($message, "FPIC$s"))->assertOk();
+    expect($response->streamedContent())->toBe($png)
+        ->and($response->headers->get('Content-Type'))->toBe('image/png')
+        ->and($response->headers->get('Content-Disposition'))->toContain('inline')
+        ->and($response->headers->get('Cache-Control'))->toContain('no-store')
+        ->and($response->headers->get('X-Content-Type-Options'))->toBe('nosniff');
+    actingAs($this->viewer)->get(($this->fileUrl)($message, "FPIC$s", ['variant' => 'thumbnail']))->assertOk();
+    expect(collect(slackDirectStream($this->privateChannel, $this->viewer))->firstWhere('ts', ($this->ts)(7))['files'][0])
+        ->toMatchArray(['is_image' => true, 'thumbnail_url' => ($this->fileUrl)($message, "FPIC$s")]);
+
+    $fake = actingAs($this->viewer)->get(($this->fileUrl)($this->dmMessage, "FPDM$s"))->assertOk();
+    expect($fake->headers->get('Content-Type'))->toBe('application/octet-stream')
+        ->and($fake->headers->get('Content-Disposition'))->toContain('attachment');
 });
 
 test('Slack second workspace: its signed events create and fill its own channels, a forged team or the other app\'s events on a channel it does not own change nothing, a clashing name reads -awa in aiku only, and a private channel there is read through the person\'s account in that workspace, INI-540', function () {
@@ -806,4 +910,35 @@ test('Live updates of another workspace channel go on its own broadcast channel,
 
     SlackUser::create(['slack_id' => "UVIEWAWA{$this->s}", 'user_id' => $this->viewer->id, 'email' => $this->viewer->email, 'real_name' => 'Viewer Person', 'data' => ['team_id' => 'TAWA']]);
     expect($teamLive())->toBe(["grp.slack.{$this->group->id}.team.TAWA"]);
+});
+
+test('right bar V·Desks, as Slack lists them: the desks the viewer is in or starred, with unread and mention counts and no words; desks they are not in, archived ones and private desks of others stay out, INI-635', function () {
+    slackDirectSetup($this);
+    ($this->connectPrivately)($this->viewer, "UVIEW{$this->s}");
+    ($this->post)(1);
+    \Illuminate\Support\Facades\DB::table('slack_channel_reads')->insert(['user_id' => $this->viewer->id, 'slack_channel_id' => $this->channel->id, 'last_read_ts' => ($this->ts)(0), 'created_at' => now(), 'updated_at' => now()]);
+    ($this->post)(2, ['text' => "hi <@UVIEW{$this->s}>"]);
+    $this->channel->members()->create(['slack_user_id' => "UVIEW{$this->s}"]);
+    $notJoined = SlackChannel::create(['group_id' => $this->group->id, 'slack_id' => "CNOTJ{$this->s}", 'name' => "notjoined-{$this->s}", 'is_member' => true]);
+    $archived = SlackChannel::create(['group_id' => $this->group->id, 'slack_id' => "CARCH{$this->s}", 'name' => "old-{$this->s}", 'is_member' => true, 'is_archived' => true]);
+    $mine     = SlackChannel::create(['group_id' => $this->group->id, 'slack_id' => "GMINE{$this->s}", 'name' => "mine-{$this->s}", 'is_public' => false, 'is_private' => true, 'is_member' => true]);
+    $mine->members()->create(['slack_user_id' => "UVIEW{$this->s}"]);
+    $theirs = SlackChannel::create(['group_id' => $this->group->id, 'slack_id' => "GTHEIRS{$this->s}", 'name' => "theirs-{$this->s}", 'is_public' => false, 'is_private' => true, 'is_member' => true]);
+    $theirs->members()->create(['slack_user_id' => "UBEE{$this->s}"]);
+    $this->viewer->update(['settings' => [...($this->viewer->settings ?? []), 'desk_starred' => ['slack-'.$mine->id]]]);
+
+    $response = actingAs($this->viewer)->getJson(route('grp.chat.staff.slack.desk-unread'))->assertOk();
+    $desks    = collect($response->json('desks'))->keyBy('id');
+
+    expect($response->headers->get('Cache-Control'))->toContain('no-store')
+        ->and($response->getContent())->not->toContain('Message 1')->not->toContain('hi <@')
+        ->and($desks->get($this->channel->id))->toBe(['id' => $this->channel->id, 'name' => "live-{$this->s}", 'is_private' => false, 'is_starred' => false, 'unread' => 2, 'mentions' => 1])
+        ->and($desks->get($mine->id))->toBe(['id' => $mine->id, 'name' => "mine-{$this->s}", 'is_private' => true, 'is_starred' => true, 'unread' => 0, 'mentions' => 0])
+        ->and($desks->has($notJoined->id))->toBeFalse()
+        ->and($desks->has($archived->id))->toBeFalse()
+        ->and($desks->has($theirs->id))->toBeFalse()
+        ->and($desks->has($this->hidden->id))->toBeFalse()
+        ->and($response->json('live_channel'))->toBe('grp.slack.'.$this->group->id);
+
+    expect(actingAs($this->stranger)->getJson(route('grp.chat.staff.slack.desk-unread'))->assertOk()->json('desks'))->toBe([]);
 });

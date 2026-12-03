@@ -13,7 +13,6 @@ use Illuminate\Console\Command;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Http;
 use Laravel\Nightwatch\Facades\Nightwatch;
 use Lorisleiva\Actions\Concerns\AsAction;
 
@@ -63,7 +62,7 @@ class MonitorDatabaseReplicas
     ];
 
     public string $commandSignature = 'monitor:database_replicas';
-    public string $commandDescription = 'Alert Discord when a database replica is disconnected, cut off or missing';
+    public string $commandDescription = 'Alert developers when a database replica is disconnected, cut off or missing';
 
     /**
      * @return array<int, string> list of problems found
@@ -344,21 +343,11 @@ class MonitorDatabaseReplicas
         }
         Cache::put($this->throttleKey(), $fingerprint, now()->addHours(6));
 
-        $webhookUrl = config('services.discord.webhook_url');
-
-        if (!$webhookUrl) {
-            $command?->error('Discord webhook URL is not configured. Please set it in config/services.php or .env');
-
-            return;
-        }
-
-        try {
-            Http::post($webhookUrl, [
-                'content' => "🛟 **Database Replica Alert** 🛟   <@&1164019425154969600>\n\n- ".implode("\n- ", $issues)
-                    ."\n\nUntil it is back, a mistake on production may not be recoverable. See the Devops dashboard.",
-            ]);
-        } catch (\Exception $e) {
-            $command?->error('Failed to send Discord notification: '.$e->getMessage());
-        }
+        SendDeveloperAlert::run(
+            '🛟 **Database Replica Alert** 🛟',
+            '- '.implode("\n- ", $issues)."\n\nUntil it is back, a mistake on production may not be recoverable. See the Devops dashboard.",
+            true,
+            $command
+        );
     }
 }

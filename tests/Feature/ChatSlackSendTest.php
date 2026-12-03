@@ -356,6 +356,13 @@ test('a message sent from aiku is marked so, and Slack\'s echo event keeps the m
     expect(($this->messages)($this->general)->pluck('sent_from_aiku', 'text')->all())->toBe(['From Slack' => false, 'From aiku' => true]);
 });
 
+test('a reply arriving from Slack marks its parent as a thread, so Verba shows it under the message, INI-638', function () {
+    StoreSlackMessage::make()->store($this->general, ['type' => 'message', 'user' => "UBOB{$this->s}", 'text' => 'Help please', 'ts' => '1700000500.000100']);
+    StoreSlackMessage::make()->store($this->general, ['type' => 'message', 'bot_id' => 'B0AIKU', 'text' => 'Here is how', 'ts' => '1700000600.000100', 'thread_ts' => '1700000500.000100']);
+
+    expect(SlackMessage::where('slack_channel_id', $this->general->id)->where('ts', '1700000500.000100')->value('thread_ts'))->toBe('1700000500.000100');
+});
+
 test('the composer gets the people and channels it may mention, here and channel first, then members of this channel, without leavers, bots or hidden channels, INI-461', function () {
     SlackUser::create(['slack_id' => "ULEFT{$this->s}", 'real_name' => 'Left Person', 'is_deleted' => true]);
     $this->general->members()->create(['slack_user_id' => "UREAD{$this->s}"]);
@@ -994,6 +1001,71 @@ test('starting a chat in Verba opens the Slack DM or group DM with those people,
     $start([$this->reader])->assertSuccessful()->assertJsonMissingPath('slack_direct');
 });
 
+test('a direct chat sends to Slack only when both people opted in, whatever the browser asks; it opens a missing Slack DM once, a connection to renew keeps it on Slack with the reason, a closed DM goes back to aiku, and an unreachable Slack leaves nothing in aiku, INI-635', function () {
+    Event::fake([SlackChannelMessageChanged::class, BroadcastPersonalNotification::class, \App\Events\SlackDirectMessageChanged::class]);
+    Config::set('services.slack.team_id', 'T1');
+    $opened = 0;
+    $fails  = false;
+    Http::fake(['slack.com/api/conversations.open' => function () use (&$opened, &$fails) {
+        $opened++;
+
+        return Http::response($fails ? ['ok' => false, 'error' => 'ratelimited'] : ['ok' => true, 'channel' => ['id' => "DNEW{$this->s}"]]);
+    }]);
+    $chat = StaffConversation::create(['group_id' => $this->group->id, 'type' => 'dm', 'dm_key' => StaffConversation::dmKey([$this->writer->id, $this->reader->id])]);
+    $chat->addParticipants([$this->writer->id, $this->reader->id]);
+    $read = fn (array $query = []) => actingAs($this->writer)->getJson(route('grp.chat.staff.conversations.slack-messages.index', ['staffConversation' => $chat->ulid, ...$query]));
+    $open = fn (?User $as = null) => actingAs($as ?? $this->writer)->postJson(route('grp.chat.staff.conversations.slack-direct.store', $chat->ulid));
+
+    $read()->assertOk()->assertJsonPath('sends_to', 'aiku');
+    $mine = optInPrivately($this);
+    $read(['sends_to' => 'slack'])->assertOk()->assertJsonPath('sends_to', 'aiku');
+    $open()->assertForbidden();
+
+    $theirs = SlackConnection::create(['user_id' => $this->reader->id, 'slack_user_id' => "UREAD{$this->s}", 'team_id' => 'T1', 'token' => 'xoxp-reader-'.$this->s, 'scopes' => implode(',', SlackWriteAccess::USER_SCOPES), 'connected_at' => now()]);
+    $read()->assertOk()->assertJsonPath('sends_to', 'aiku');
+    $theirs->grantPrivateConsent(SlackWriteAccess::PRIVATE_CONSENT_VERSION, SlackWriteAccess::PRIVATE_TERMS_VERSION);
+    $read(['sends_to' => 'aiku'])->assertOk()->assertJsonPath('sends_to', 'slack')->assertJsonPath('channel', null);
+
+    $fails = true;
+    $open()->assertUnprocessable()->assertJsonValidationErrors('slack');
+    $fails = false;
+    $open($this->bob)->assertForbidden();
+    expect($opened)->toBe(1);
+    $open()->assertOk()->assertJsonPath('sends_to', 'slack');
+    $open()->assertOk();
+    $dm = SlackChannel::where('slack_id', "DNEW{$this->s}")->sole();
+    expect($opened)->toBe(2);
+    $read()->assertOk()->assertJsonPath('channel.id', $dm->id)->assertJsonPath('channel.write.reason', null);
+
+    $key = Str::uuid()->toString();
+    ($this->send)($dm, 'Sent once', key: $key)->assertOk();
+    ($this->send)($dm, 'Sent once', key: $key)->assertOk();
+    expect(($this->posts)())->toHaveCount(1)
+        ->and(($this->messages)($dm))->toHaveCount(1)
+        ->and($chat->messages()->count())->toBe(0);
+
+    ($this->slack)(fn () => throw new ConnectionException('timeout'));
+    $uncertain = Str::uuid()->toString();
+    ($this->send)($dm, 'Maybe sent', key: $uncertain)->assertUnprocessable();
+    $attempts = ($this->posts)()->count();
+    ($this->slack)();
+    ($this->send)($dm, 'Maybe sent', key: $uncertain)->assertUnprocessable();
+    expect(($this->posts)()->count())->toBe($attempts)
+        ->and($chat->messages()->count())->toBe(0)
+        ->and(($this->messages)($dm))->toHaveCount(1);
+
+    $mine->forceFill(['needs_reconnect' => true])->save();
+    $read()->assertOk()->assertJsonPath('sends_to', 'slack')->assertJsonPath('channel.write.reason', __('Reconnect your Slack account to reply here'));
+    $mine->forceFill(['needs_reconnect' => false])->save();
+
+    $dm->update(['is_archived' => true]);
+    $read()->assertOk()->assertJsonPath('sends_to', 'aiku')->assertJsonPath('channel.id', $dm->id);
+    $dm->update(['is_archived' => false]);
+
+    $theirs->endPrivateConsent('withdrawn');
+    $read()->assertOk()->assertJsonPath('sends_to', 'aiku');
+});
+
 describe('Verba through MCP, INI-596', function () {
     beforeEach(function () {
         $this->verbaDm = StaffConversation::create(['group_id' => $this->group->id, 'type' => 'dm', 'dm_key' => "verba-{$this->s}", 'last_message_at' => now()]);
@@ -1006,6 +1078,13 @@ describe('Verba through MCP, INI-596', function () {
         $this->bobDm = SlackChannel::create(['group_id' => $this->group->id, 'slack_id' => "DBOBREAD{$this->s}", 'direct_type' => 'im', 'is_private' => true, 'is_public' => false, 'is_member' => false]);
         $this->bobDm->members()->createMany([['slack_user_id' => "UBOB{$this->s}"], ['slack_user_id' => "UREAD{$this->s}"]]);
         $this->tool = fn (string $tool, array $arguments = [], ?User $as = null) => AikuServer::actingAs($as ?? $this->writer)->tool($tool, $arguments);
+        $this->bot = function (string $username): User {
+            $bot = User::where('group_id', $this->group->id)->where('username', $username)->first()
+                ?? User::create(['group_id' => $this->group->id, 'username' => $username, 'contact_name' => ucfirst($username), 'status' => true, 'language_id' => $this->writer->language_id]);
+            User::whereKey($bot->id)->update(['is_bot' => true, 'status' => true]);
+
+            return $bot->refresh();
+        };
         $this->confirmToken = function (array $arguments): string {
             actingAs($this->writer);
 
@@ -1024,6 +1103,80 @@ describe('Verba through MCP, INI-596', function () {
         ($this->tool)(VerbaTool::class, ['conversation' => 'slack-'.$this->keptPrivate->id])->assertOk()->assertSee('private_v_desk');
         ($this->tool)(VerbaTool::class, ['conversation' => 'slack-'.$this->keptPrivate->id], $this->reader)->assertHasErrors(['No Verba conversation or V·Desk']);
         ($this->tool)(VerbaTool::class, ['conversation' => $this->others->ulid], $this->bob)->assertOk()->assertSee("secret-{$this->s}");
+    });
+
+    test('sends a direct message to a colleague by username from the aiku bot with the name of who asked, started only on confirm, reused after, with a token for that person only', function () {
+        $aiku   = ($this->bot)('aiku');
+        $direct = fn () => StaffConversation::where('dm_key', StaffConversation::dmKey([$aiku->id, $this->bob->id]));
+        $name   = $this->writer->contact_name ?: $this->writer->username;
+        $send   = ['to' => '@'.mb_strtoupper($this->bob->username), 'text' => 'Please <b>test</b> INI-623'];
+        $yes    = fn (array $arguments, string $token) => ($this->tool)(VerbaSendTool::class, [...$arguments, 'confirm' => true, 'confirm_token' => $token, 'request_text' => 'tell bob to test']);
+
+        ($this->tool)(VerbaSendTool::class, $send)->assertOk()->assertSee(['Nothing was sent', '"from":"aiku"', ' via aiku\nPlease test INI-623', $this->bob->username]);
+        expect($direct()->exists())->toBeFalse();
+
+        $yes($send, 'made-up')->assertHasErrors(['confirm_token is unknown']);
+        $yes([...$send, 'to' => $this->reader->username], ($this->confirmToken)($send))->assertHasErrors(['for another message']);
+        $yes([...$send, 'text' => 'Something else'], ($this->confirmToken)($send))->assertHasErrors(['for another message']);
+        expect($direct()->exists())->toBeFalse();
+
+        $token = ($this->confirmToken)($send);
+        $yes($send, $token)->assertOk()->assertSee($this->bob->chatName());
+        $yes($send, $token)->assertHasErrors(['used']);
+        $conversation = $direct()->sole();
+        expect($conversation->type)->toBe('dm')
+            ->and($conversation->participants->pluck('id')->sort()->values()->all())->toBe(collect([$aiku->id, $this->bob->id])->sort()->values()->all())
+            ->and($conversation->messages()->sole()->only(['user_id', 'body']))->toBe(['user_id' => $aiku->id, 'body' => $name." via aiku\nPlease test INI-623"])
+            ->and($conversation->hasParticipant($this->writer))->toBeFalse()
+            ->and(StaffConversation::where('dm_key', StaffConversation::dmKey([$this->writer->id, $this->bob->id]))->exists())->toBeFalse();
+
+        $second = [...$send, 'text' => 'Second'];
+        $yes($second, ($this->confirmToken)($second))->assertOk();
+        expect($direct()->sole()->messages()->count())->toBe(2)
+            ->and(($this->posts)())->toHaveCount(0);
+    });
+
+    test('an assistant signed in as wayan sends as wayan, any other bot sends from aiku', function () {
+        $aiku  = ($this->bot)('aiku');
+        $wayan = ($this->bot)('wayan');
+        $other = ($this->bot)("otherbot{$this->s}");
+        $send  = ['to' => $this->bob->username, 'text' => 'Deployed'];
+        $by    = function (User $as) use ($send): void {
+            actingAs($as);
+            $token = json_decode((string) app(VerbaSendTool::class)->handle(new Laravel\Mcp\Request($send))->content(), true)['confirm_token'];
+            ($this->tool)(VerbaSendTool::class, [...$send, 'confirm' => true, 'confirm_token' => $token, 'request_text' => 'tell bob'], $as)->assertOk();
+        };
+        $last = fn (User $bot) => StaffConversation::where('dm_key', StaffConversation::dmKey([$bot->id, $this->bob->id]))->sole()->messages()->latest('id')->first();
+
+        $by($wayan);
+        expect($last($wayan)->only(['user_id', 'body']))->toBe(['user_id' => $wayan->id, 'body' => 'Deployed']);
+
+        $by($other);
+        expect($last($aiku)->user_id)->toBe($aiku->id)
+            ->and($last($aiku)->body)->toEndWith(" via aiku\nDeployed");
+
+        User::whereKey($aiku->id)->update(['status' => false]);
+        ($this->tool)(VerbaSendTool::class, $send)->assertHasErrors(['missing or switched off']);
+        User::whereKey($aiku->id)->update(['status' => true, 'is_bot' => false]);
+        ($this->tool)(VerbaSendTool::class, $send)->assertHasErrors(['missing or switched off']);
+        User::whereKey($aiku->id)->update(['is_bot' => true]);
+    });
+
+    test('a direct message by username is refused for people who cannot get one and for mixed targets', function () {
+        $refused = fn (array $arguments, string $error) => ($this->tool)(VerbaSendTool::class, ['text' => 'hi', ...$arguments])->assertHasErrors([$error]);
+
+        $refused(['to' => "nobody-{$this->s}"], 'No active colleague');
+        $refused(['to' => $this->writer->username], 'No active colleague');
+        User::whereKey($this->bob->id)->update(['status' => false]);
+        $refused(['to' => $this->bob->username], 'No active colleague');
+        User::whereKey($this->bob->id)->update(['status' => true, 'is_bot' => true]);
+        $refused(['to' => $this->bob->username], 'No active colleague');
+        User::whereKey($this->bob->id)->update(['is_bot' => false]);
+
+        $refused([], 'either conversation or to');
+        $refused(['to' => $this->bob->username, 'conversation' => $this->verbaDm->ulid], 'either conversation or to');
+        $refused(['to' => $this->bob->username, 'reply_to' => 1], 'go with conversation');
+        $refused(['to' => $this->bob->username, 'text' => '<b></b>'], 'Write a message first');
     });
 
     test('someone who left reads up to the moment they left and cannot write', function () {
@@ -1073,6 +1226,72 @@ describe('Verba through MCP, INI-596', function () {
         $request->setUserResolver(fn () => $this->writer);
         (new App\Http\Middleware\LogMcpRequest())->terminate($request, response('{}'));
         expect(App\Models\SysAdmin\McpRequest::where('user_id', $this->writer->id)->latest('id')->first()->arguments)->toBe(['conversation' => $this->verbaDm->ulid]);
+    });
+
+    test('only the aiku and wayan accounts write as Aiku, after confirm, into the one chat with Aiku that its notices also use, never a chat of its own', function () {
+        $aiku      = User::where('group_id', $this->group->id)->where('username', 'aiku')->first()
+            ?? User::factory()->create(['group_id' => $this->group->id, 'language_id' => $this->user->language_id, 'username' => 'aiku', 'is_bot' => true]);
+        $assistant = App\Actions\Tasks\GetAikuAssistant::run($this->group->id);
+        $notice    = App\Actions\Chat\Staff\SendStaffBotMessage::run($this->reader, 'An earlier notice', '');
+        $send      = ['aiku_to' => $this->reader->username, 'text' => 'Hello <b>from</b> Aiku'];
+
+        $wayan     = User::where('group_id', $this->group->id)->where('username', 'wayan')->first()
+            ?? User::factory()->create(['group_id' => $this->group->id, 'language_id' => $this->user->language_id, 'username' => 'wayan', 'is_bot' => true]);
+
+        ($this->tool)(VerbaSendTool::class, $send)->assertHasErrors(['Only the aiku and wayan accounts']);
+        ($this->tool)(VerbaSendTool::class, $send, $wayan)->assertOk()->assertSee(['Nothing was sent', 'Verba, as Aiku']);
+        ($this->tool)(VerbaSendTool::class, [...$send, 'aiku_to' => $assistant->username], $aiku)->assertHasErrors(['No active colleague']);
+        ($this->tool)(VerbaSendTool::class, [...$send, 'aiku_to' => 'nobody-'.$this->s], $aiku)->assertHasErrors(['No active colleague']);
+        ($this->tool)(VerbaSendTool::class, $send, $aiku)->assertOk()->assertSee(['Nothing was sent', 'Verba, as Aiku', '"text":"Hello from Aiku"']);
+        expect($notice->conversation->messages()->count())->toBe(1);
+
+        actingAs($aiku);
+        $token = json_decode((string) app(VerbaSendTool::class)->handle(new Laravel\Mcp\Request($send))->content(), true)['confirm_token'];
+        ($this->tool)(VerbaSendTool::class, [...$send, 'aiku_to' => $this->bob->username, 'confirm' => true, 'confirm_token' => $token, 'request_text' => 'yes'], $aiku)->assertHasErrors(['for another message']);
+        $token = json_decode((string) app(VerbaSendTool::class)->handle(new Laravel\Mcp\Request($send))->content(), true)['confirm_token'];
+        ($this->tool)(VerbaSendTool::class, [...$send, 'confirm' => true, 'confirm_token' => $token, 'request_text' => 'tell reader hello as aiku'], $aiku)->assertOk();
+        ($this->tool)(VerbaSendTool::class, [...$send, 'confirm' => true, 'confirm_token' => $token, 'request_text' => 'tell reader hello as aiku'], $aiku)->assertHasErrors(['used']);
+
+        $sent = $notice->conversation->messages()->latest('id')->first();
+        expect($notice->conversation->messages()->count())->toBe(2)
+            ->and($sent->only(['user_id', 'body']))->toBe(['user_id' => $assistant->id, 'body' => 'Hello from Aiku'])
+            ->and($notice->conversation->isBotDirect())->toBeTrue()
+            ->and(StaffConversation::whereHas('participants', fn ($query) => $query->whereKey($aiku->id))->whereHas('participants', fn ($query) => $query->whereKey($this->reader->id))->exists())->toBeFalse();
+
+        expect($sent->is_important)->toBeTrue()->and($notice->fresh()->is_important)->toBeFalse()
+            ->and(App\Actions\Chat\Staff\GetUnreadAikuMessage::run($this->reader))->toMatchArray(['id' => $sent->id, 'body' => 'Hello from Aiku'])
+            ->and(App\Actions\Chat\Staff\GetUnreadAikuMessage::run($this->writer))->toBeNull();
+
+        Config::set('services.slack.team_id', 'T1');
+        optInPrivately($this);
+        $toOptedIn = App\Actions\Chat\Staff\SendStaffBotMessage::run($this->writer, 'For an opted-in person', '', '', true);
+        expect(App\Actions\Chat\Staff\GetStaffDirectRoute::hasOptedIn($this->writer))->toBeTrue()
+            ->and(App\Actions\Chat\Staff\GetUnreadAikuMessage::unread($this->writer)->whereKey($toOptedIn->id)->exists())->toBeTrue()
+            ->and(App\Actions\Chat\Staff\GetUnreadAikuMessage::run($this->writer))->toBeNull();
+
+        Illuminate\Support\Facades\Notification::fake();
+        $this->travelTo(now()->addHours(3));
+        expect(App\Actions\Chat\Staff\EmailUnreadAikuMessage::run($sent->id, $this->reader->id))->toBeTrue();
+        Illuminate\Support\Facades\Notification::assertSentTo($this->reader, App\Notifications\AikuMessageNotification::class);
+
+        actingAs($this->reader)->postJson(route('grp.chat.staff.conversations.read', $sent->conversation->ulid))->assertOk();
+        expect(App\Actions\Chat\Staff\GetUnreadAikuMessage::run($this->reader))->toBeNull()
+            ->and(App\Actions\Chat\Staff\EmailUnreadAikuMessage::run($sent->id, $this->reader->id))->toBeFalse();
+    });
+
+    test('the Aiku dock counts only the person\'s own unread Aiku messages and clears once they read their chat with Aiku', function () {
+        expect(App\Actions\Chat\Staff\GetUnreadAikuMessage::dock($this->reader))->toBeNull();
+        $sent = App\Actions\Chat\Staff\SendStaffBotMessage::run($this->reader, 'Please check the stock count', '', '', true);
+        App\Actions\Chat\Staff\SendStaffBotMessage::run($this->reader, 'An ordinary notice', '');
+        $dockOf = fn (User $user) => actingAs($user)->get(route('grp.chat.staff.index'))->assertOk()->inertiaProps('aiku_dock');
+
+        expect($dockOf($this->reader))->toBe(['count' => 1, 'ulid' => $sent->conversation->ulid])
+            ->and($dockOf($this->writer))->toBeNull()
+            ->and($sent->load('user')->is_important)->toBeTrue()
+            ->and((new App\Http\Resources\Chat\StaffMessageResource($sent->load(App\Http\Resources\Chat\StaffMessageResource::RELATIONS)))->resolve()['is_important'])->toBeTrue();
+
+        actingAs($this->reader)->postJson(route('grp.chat.staff.conversations.read', $sent->conversation->ulid))->assertOk();
+        expect($dockOf($this->reader))->toBe(['count' => 0, 'ulid' => $sent->conversation->ulid]);
     });
 
     test('searches public V·Desks only, reads a period, gives reactions, files and unread, all bounded, INI-457', function () {
@@ -1178,6 +1397,73 @@ describe('Verba through MCP, INI-596', function () {
         expect($this->general->refresh()->is_hidden_in_lists)->toBeTrue()
             ->and($this->general->organisations()->pluck('organisations.id')->all())->toBe([$this->organisation->id])
             ->and(App\Models\Helpers\Audit::where('auditable_type', 'SlackChannel')->where('auditable_id', $this->general->id)->pluck('user_id')->unique()->all())->toBe([$admin->id]);
+    });
+
+    test('assistant accounts read and post as Aiku in a private V·Desk the Aiku Slack app is in, INI-638', function () {
+        Config::set('services.slack.notifications.bot_user_oauth_token', 'xoxb-main');
+        Cache::forget('slack-bot-user-id:main');
+        $posted = [];
+        Http::fake(['slack.com/api/auth.test' => Http::response(['ok' => true, 'user_id' => "UAIKUBOT{$this->s}"])]);
+        $this->slackAnswer = function (Request $request) use (&$posted) {
+            $posted[] = $request->data() + ['token' => $request->header('Authorization')[0] ?? null];
+
+            return Http::response(['ok' => true, 'ts' => '1700000000.000100']);
+        };
+        $wayan       = ($this->bot)('wayan');
+        $withBot     = SlackChannel::create(['group_id' => $this->group->id, 'slack_id' => "GMGMT{$this->s}", 'name' => "mgmt-{$this->s}", 'is_public' => false, 'is_private' => true, 'is_member' => true]);
+        $withBot->members()->create(['slack_user_id' => "UAIKUBOT{$this->s}"]);
+        $archived    = SlackChannel::create(['group_id' => $this->group->id, 'slack_id' => "GARCH{$this->s}", 'name' => "old-{$this->s}", 'is_public' => false, 'is_private' => true, 'is_member' => true, 'is_archived' => true]);
+        $archived->members()->create(['slack_user_id' => "UAIKUBOT{$this->s}"]);
+        $otherTeam   = SlackChannel::create(['group_id' => $this->group->id, 'slack_id' => "GOTHER{$this->s}", 'name' => "away-{$this->s}", 'is_public' => false, 'is_private' => true, 'is_member' => true, 'slack_team_id' => 'TOTHER']);
+        $otherTeam->members()->create(['slack_user_id' => "UAIKUBOT{$this->s}"]);
+        $this->bobDm->members()->create(['slack_user_id' => "UAIKUBOT{$this->s}"]);
+
+        ($this->tool)(VerbaTool::class, [], $wayan)->assertOk()->assertSee('"slack-'.$withBot->id.'"')
+            ->assertDontSee(['"slack-'.$this->keptPrivate->id.'"', '"slack-'.$archived->id.'"', '"slack-'.$otherTeam->id.'"', '"slack-'.$this->bobDm->id.'"']);
+        ($this->tool)(VerbaTool::class, ['conversation' => 'slack-'.$withBot->id], $wayan)->assertOk()->assertSee('private_v_desk');
+        foreach ([$this->keptPrivate, $archived, $otherTeam, $this->bobDm] as $closed) {
+            ($this->tool)(VerbaTool::class, ['conversation' => 'slack-'.$closed->id], $wayan)->assertHasErrors(['No Verba conversation or V·Desk']);
+            ($this->tool)(VerbaSendTool::class, ['conversation' => 'slack-'.$closed->id, 'text' => 'Hi'], $wayan)->assertHasErrors(['No Verba conversation or V·Desk']);
+        }
+        ($this->tool)(VerbaTool::class, ['conversation' => 'slack-'.$withBot->id])->assertHasErrors(['No Verba conversation or V·Desk']);
+
+        $send = ['conversation' => 'slack-'.$withBot->id, 'text' => 'Hi Quentin', 'thread_ts' => '1700000000.000001'];
+        ($this->tool)(VerbaSendTool::class, $send, $wayan)->assertOk()->assertSee(['Nothing was sent', 'Slack, as Aiku']);
+        expect($posted)->toBe([]);
+
+        actingAs($wayan);
+        $token = json_decode((string) app(VerbaSendTool::class)->handle(new Laravel\Mcp\Request($send))->content(), true)['confirm_token'];
+        ($this->tool)(VerbaSendTool::class, [...$send, 'confirm' => true, 'confirm_token' => $token, 'request_text' => 'yes'], $wayan)->assertOk()->assertSee(['"as":"Aiku"', '1700000000.000100']);
+        expect($posted)->toHaveCount(1)
+            ->and($posted[0])->toMatchArray(['channel' => "GMGMT{$this->s}", 'text' => 'Hi Quentin', 'thread_ts' => '1700000000.000001', 'token' => 'Bearer xoxb-main']);
+
+        $completed = [];
+        Http::fake([
+            'slack.com/api/files.getUploadURLExternal'  => Http::response(['ok' => true, 'upload_url' => 'https://files.slack.com/upload/v1/x', 'file_id' => 'FDRAW']),
+            'files.slack.com/upload/v1/x'               => Http::response('OK'),
+            'slack.com/api/files.completeUploadExternal' => function (Request $request) use (&$completed) {
+                $completed[] = $request->data();
+
+                return Http::response(['ok' => true, 'files' => [['id' => 'FDRAW']]]);
+            },
+        ]);
+        $uploadId = (string) Str::ulid();
+        $disk     = Storage::disk(config('media-library.disk_name'));
+        $disk->put(App\Actions\Helpers\Ticket\StoreTicketUpload::path($wayan->id, $uploadId).'/how-to.png', base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=='));
+        $picture = [...$send, 'upload_id' => $uploadId, 'text' => 'See the drawing'];
+        ($this->tool)(VerbaSendTool::class, $picture, $wayan)->assertOk()->assertSee(['how-to.png', 'Slack, as Aiku']);
+        ($this->tool)(VerbaSendTool::class, [...$picture, 'conversation' => 'slack-'.$this->keptPrivate->id])->assertHasErrors(['upload_id works only']);
+        ($this->tool)(VerbaSendTool::class, [...$picture, 'upload_id' => 'missing'], $wayan)->assertHasErrors(['No file uploaded']);
+
+        actingAs($wayan);
+        $token = json_decode((string) app(VerbaSendTool::class)->handle(new Laravel\Mcp\Request($picture))->content(), true)['confirm_token'];
+        ($this->tool)(VerbaSendTool::class, [...$send, 'text' => 'See the drawing', 'confirm' => true, 'confirm_token' => $token, 'request_text' => 'yes'], $wayan)->assertHasErrors(['for another message']);
+        $token = json_decode((string) app(VerbaSendTool::class)->handle(new Laravel\Mcp\Request($picture))->content(), true)['confirm_token'];
+        ($this->tool)(VerbaSendTool::class, [...$picture, 'confirm' => true, 'confirm_token' => $token, 'request_text' => 'yes'], $wayan)->assertOk()->assertSee('"as":"Aiku"');
+        expect($completed)->toHaveCount(1)
+            ->and($completed[0])->toMatchArray(['channel_id' => "GMGMT{$this->s}", 'initial_comment' => 'See the drawing', 'thread_ts' => '1700000000.000001'])
+            ->and($posted)->toHaveCount(1)
+            ->and($disk->allFiles(App\Actions\Helpers\Ticket\StoreTicketUpload::path($wayan->id, $uploadId)))->toBe([]);
     });
 });
 

@@ -47,6 +47,7 @@ class GetDayPlanWork
      *     working_employee_id: int|null, is_being_worked: bool, is_started: bool, assignee_id: int|null, allowed_ids: array<int, int>,
      *     excluded_ids: array<int, int>, profiles: array<int, array{rate: float, low: float|null, high: float|null, sessions: int}>,
      *     is_development: bool, is_untimed: bool, speeds: array<int, float>, usual: array{minutes: float, source: ManufactureDayPlanMinutesSourceEnum}|null,
+     *     so_far: float|null, last_worker_id: int|null,
      *     materials: array<int, array{code: string, units: float}>, has_unlisted_materials: bool
      * }>
      */
@@ -73,9 +74,10 @@ class GetDayPlanWork
         $excluded   = ArtisanExclusion::employeeIdsByArtefact($tasks->map(fn (JobOrderItemTask $task) => $task->jobOrderItem->artefact_id));
         $demand     = $this->demand($tasks->pluck('job_order_id')->unique()->values()->all());
         $materials  = $this->materials($tasks->pluck('id')->all());
+        $soFar      = $this->soFar($tasks->filter(fn (JobOrderItemTask $task) => $task->state == JobOrderItemTaskStateEnum::IN_PROGRESS && $task->isPaidAsDevelopment())->pluck('artefact_manufacture_task_id')->filter()->unique()->values()->all());
 
         return $groups
-            ->map(function (Collection $group, string $key) use ($date, $unitOfTask, $expectedDone, $speeds, $teamRates, $excluded, $demand, $materials) {
+            ->map(function (Collection $group, string $key) use ($date, $unitOfTask, $expectedDone, $speeds, $teamRates, $excluded, $demand, $materials, $soFar) {
                 $lead     = $group->firstWhere('id', $group->first()->combined_task_id) ?? $group->first();
                 $sessions = $group->flatMap(fn (JobOrderItemTask $task) => $task->sessions);
                 $waits    = $group->flatMap(fn (JobOrderItemTask $task) => $this->awaited($task))->reject(fn (JobOrderItemTask $awaited) => in_array($awaited->id, $expectedDone));
@@ -101,6 +103,8 @@ class GetDayPlanWork
                     'is_untimed'             => (bool) $lead->manufactureTask->is_quantity_only,
                     'speeds'                 => $this->ownMinutes($group, $speeds),
                     'usual'                  => $this->usualMinutes($group, $teamRates),
+                    'so_far'                 => $this->soFarMinutes($group, $soFar),
+                    'last_worker_id'         => $soFar->whereIn('job_order_item_task_id', $group->pluck('id'))->sortByDesc('ended_at')->first()?->employee_id,
                     'materials'              => $this->materialsOf($group, $materials),
                     'has_unlisted_materials' => $group->contains(fn (JobOrderItemTask $task) => $task->recipeStep?->artefact->recipeSteps->every(fn ($step) => $step->rawMaterials->isEmpty()) ?? true),
                 ];
@@ -109,7 +113,9 @@ class GetDayPlanWork
     }
 
     /**
-     * Own speed, else the target, else the team's usual speed; null when nothing says how long the work takes.
+     * Own speed, else the target, else the team's usual speed. Development work has none of them (no target, and speeds
+     * count production sessions only), so started development work takes its product step's pace so far. Null when
+     * nothing says how long.
      *
      * @param  array<string, mixed>  $unit
      *
@@ -117,14 +123,19 @@ class GetDayPlanWork
      */
     public static function estimate(array $unit, ?int $employeeId): ?array
     {
-        if ($unit['is_untimed'] || $unit['is_development']) {
+        if ($unit['is_untimed']) {
             return null;
         }
-        if ($employeeId && isset($unit['speeds'][$employeeId])) {
-            return ['minutes' => max(1, (int) ceil($unit['speeds'][$employeeId])), 'source' => ManufactureDayPlanMinutesSourceEnum::ARTISAN];
+        if (!$unit['is_development']) {
+            if ($employeeId && isset($unit['speeds'][$employeeId])) {
+                return ['minutes' => max(1, (int) ceil($unit['speeds'][$employeeId])), 'source' => ManufactureDayPlanMinutesSourceEnum::ARTISAN];
+            }
+            if ($unit['usual']) {
+                return ['minutes' => max(1, (int) ceil($unit['usual']['minutes'])), 'source' => $unit['usual']['source']];
+            }
         }
 
-        return $unit['usual'] ? ['minutes' => max(1, (int) ceil($unit['usual']['minutes'])), 'source' => $unit['usual']['source']] : null;
+        return $unit['is_development'] && ($unit['so_far'] ?? null) !== null ? ['minutes' => max(1, (int) ceil($unit['so_far'])), 'source' => ManufactureDayPlanMinutesSourceEnum::SO_FAR] : null;
     }
 
     /**
@@ -382,6 +393,58 @@ class GetDayPlanWork
         }
 
         return ['minutes' => $minutes, 'source' => $source];
+    }
+
+    /**
+     * What closed sessions of the last 180 days made on the product steps of started work, and in how many paid hours,
+     * per job step. Combined sessions are left out (their quantity is the batch's, not the step's), and so are sessions
+     * left open past the shift and not yet sorted out.
+     *
+     * @param  array<int, int>  $recipeStepIds  artefact_manufacture_task ids
+     *
+     * @return Collection<int, object{artefact_manufacture_task_id: int, job_order_item_task_id: int, made: float, hours: float, employee_id: int|null, ended_at: string}>
+     */
+    private function soFar(array $recipeStepIds): Collection
+    {
+        if (!$recipeStepIds) {
+            return collect();
+        }
+
+        return DB::table('manufacture_task_sessions')
+            ->join('job_order_item_tasks', 'job_order_item_tasks.id', 'manufacture_task_sessions.job_order_item_task_id')
+            ->whereIn('job_order_item_tasks.artefact_manufacture_task_id', $recipeStepIds)
+            ->where('manufacture_task_sessions.state', ManufactureTaskSessionStateEnum::CLOSED)
+            ->where('manufacture_task_sessions.is_combined', false)
+            ->where('manufacture_task_sessions.ended_at', '>=', now()->subDays(GetStepArtisanSuggestions::LOOK_BACK_DAYS))
+            ->where(fn ($query) => $query->whereNull('manufacture_task_sessions.left_open_after_shift_at')->orWhereNotNull('manufacture_task_sessions.shift_end_resolved_at'))
+            ->groupBy('job_order_item_tasks.artefact_manufacture_task_id', 'manufacture_task_sessions.job_order_item_task_id')
+            ->selectRaw('job_order_item_tasks.artefact_manufacture_task_id, manufacture_task_sessions.job_order_item_task_id')
+            ->selectRaw('coalesce(sum(manufacture_task_sessions.quantity_made) filter (where manufacture_task_sessions.hours > 0), 0) as made, coalesce(sum(manufacture_task_sessions.hours) filter (where manufacture_task_sessions.hours > 0), 0) as hours, max(manufacture_task_sessions.ended_at) as ended_at')
+            ->selectRaw('(array_agg(manufacture_task_sessions.employee_id order by manufacture_task_sessions.ended_at desc))[1] as employee_id')
+            ->get();
+    }
+
+    /**
+     * Minutes to finish every step of the group at the pace its product step has had so far, on this job or others;
+     * null unless each has one.
+     *
+     * @param  Collection<int, JobOrderItemTask>  $group
+     * @param  Collection<int, object>  $soFar
+     */
+    private function soFarMinutes(Collection $group, Collection $soFar): ?float
+    {
+        $minutes = 0;
+        foreach ($group as $task) {
+            $sessions = $soFar->where('artefact_manufacture_task_id', $task->artefact_manufacture_task_id);
+            $made     = (float) $sessions->sum('made');
+            $hours    = (float) $sessions->sum('hours');
+            if (!$task->artefact_manufacture_task_id || $made <= 0 || $hours <= 0) {
+                return null;
+            }
+            $minutes += $this->left($task) / ($made / $hours) * 60;
+        }
+
+        return $minutes;
     }
 
     /**

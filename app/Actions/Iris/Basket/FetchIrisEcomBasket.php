@@ -8,6 +8,7 @@
 
 namespace App\Actions\Iris\Basket;
 
+use App\Actions\Ordering\Order\UpdateOrderIsShippingTBC;
 use App\Helpers\WebsiteLanguage;
 use App\Actions\Catalogue\Product\Json\WithVariantColumns;
 use App\Actions\Catalogue\Variant\GetVariantProductSizeLabel;
@@ -132,7 +133,8 @@ class FetchIrisEcomBasket extends IrisAction
                 'is_discounted' => false,
                 'discount_data' => null,
                 'information'   => '',
-                'price_total'   => $order->shipping_amount
+                'price_total'   => $order->shipping_amount,
+                'is_tbc'        => UpdateOrderIsShippingTBC::make()->isAwaitingShippingAmount($order),
             ]
         ];
 

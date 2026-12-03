@@ -56,6 +56,7 @@ class ShowRetinaTicket extends RetinaAction
                     $ticket->commentsVisibleTo($this->webUser)->with('author')->orderByDesc('id')->get()
                 )->toArray(request()),
                 'can_rate'    => RateTicket::canRate($ticket, $this->webUser),
+                'closed_to_replies' => $ticket->isClosedToRepliesFrom($this->webUser) ? $ticket->closedToRepliesMessage($this->webUser) : null,
                 'routes'      => [
                     'comment' => ['name' => 'retina.models.ticket.comment.store', 'parameters' => ['ticket' => $ticket->id]],
                     'rate'    => ['name' => 'retina.models.ticket.rate', 'parameters' => ['ticket' => $ticket->id]],

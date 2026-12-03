@@ -36,6 +36,7 @@ class StartSlackPrivateConnection
             'consent_version' => ['required', 'string', Rule::in([SlackWriteAccess::PRIVATE_CONSENT_VERSION])],
             'terms_version'   => ['required', 'string', Rule::in([SlackWriteAccess::PRIVATE_TERMS_VERSION])],
             'back_to_verba'   => ['sometimes', 'boolean'],
+            'chat'            => ['sometimes', 'nullable', 'string', 'max:40'],
         ];
     }
 
@@ -65,7 +66,8 @@ class StartSlackPrivateConnection
             $request->user(),
             [...SlackWriteAccess::USER_SCOPES, ...SlackWriteAccess::PRIVATE_SCOPES],
             ['consent_version' => SlackWriteAccess::PRIVATE_CONSENT_VERSION, 'terms_version' => SlackWriteAccess::PRIVATE_TERMS_VERSION],
-            backToVerba: $request->boolean('back_to_verba')
+            backToVerba: $request->boolean('back_to_verba'),
+            chat: StartSlackConnection::readableChatUlid($request->user(), $request->input('chat'))
         ));
     }
 }

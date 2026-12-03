@@ -35,6 +35,7 @@ import jsPDF from 'jspdf'
 import html2canvas from 'html2canvas'
 
 import InputNumber from "primevue/inputnumber"
+import Select from "primevue/select"
 import Fieldset from "primevue/fieldset"
 import { retinaUseDaysLeftFromToday, useFormatTime } from "@/Composables/useFormatTime"
 import LoadingIcon from "@/Components/Utils/LoadingIcon.vue"
@@ -429,6 +430,8 @@ const disableBeforeToday = (date: Date) => {
 const isLoadingSubmitParcels = ref(false)
 const isModalParcels = ref(false)
 const parcelsCopy = ref([...toRaw(props.boxStats?.parcels || [])])
+const palletTypes = computed<{ id: number; code: string; name: string }[]>(() => props.boxStats?.pallet_types ?? [])
+const palletCode = (id: number | null | undefined) => palletTypes.value.find((type) => type.id === id)?.code
 const onDeleteParcel = (index: number) => {
 	parcelsCopy.value.splice(index, 1)
 }
@@ -842,6 +845,9 @@ const base64HtmlToPdf = async (base64: string, index) => {
 							<span class="text-gray-500 truncate">
 								({{ parcel.dimensions?.[0] }}x{{ parcel.dimensions?.[1] }}x{{ parcel.dimensions?.[2] }} cm)
 							</span>
+							<span v-if="palletCode(parcel.pallet_org_stock_id)" class="text-gray-500 whitespace-nowrap">
+								· {{ ctrans("Pallet") }} {{ palletCode(parcel.pallet_org_stock_id) }}
+							</span>
 						</li>
 					</ul>
 				</div>
@@ -1252,6 +1258,19 @@ const base64HtmlToPdf = async (base64: string, index) => {
 										</div>
 									</template>
 								</Popover> -->
+							</div>
+							<div v-if="palletTypes.length" class="col-span-12 flex items-center gap-x-2 pt-1 pl-6">
+							<span class="text-xs text-gray-500">{{ ctrans("Pallet") }}</span>
+							<Select
+							:modelValue="parcel.pallet_org_stock_id ?? null"
+							:options="palletTypes"
+							optionLabel="code"
+							optionValue="id"
+							showClear
+							:placeholder="ctrans('Not a pallet')"
+							class="w-40 text-xs sm:text-sm"
+							@update:modelValue="(value) => (parcel.pallet_org_stock_id = value ?? null)"
+							/>
 							</div>
 						</div>
 					</TransitionGroup>

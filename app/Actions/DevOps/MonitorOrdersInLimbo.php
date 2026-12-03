@@ -11,7 +11,6 @@ use App\Enums\Ordering\Order\OrderStateEnum;
 use App\Enums\UI\Ordering\OrdersBacklogTabsEnum;
 use App\Models\Ordering\Order;
 use Illuminate\Console\Command;
-use Illuminate\Support\Facades\Http;
 use Lorisleiva\Actions\Concerns\AsAction;
 
 /**
@@ -27,7 +26,7 @@ class MonitorOrdersInLimbo
     use AsAction;
 
     public string $commandSignature = 'monitor:orders_in_limbo';
-    public string $commandDescription = 'Alert Discord about orders that no backlog queue shows';
+    public string $commandDescription = 'Alert developers about orders that no backlog queue shows';
 
     /**
      * @return array<int, string> list of problems found
@@ -44,7 +43,7 @@ class MonitorOrdersInLimbo
         }
 
         if ($issues) {
-            $this->notifyDiscord($issues, $command);
+            $this->notifyDevelopers($issues, $command);
         } else {
             $command?->info('Every live order is in a queue someone can see');
         }
@@ -94,22 +93,8 @@ class MonitorOrdersInLimbo
         return $this->handle($command) === [] ? 0 : 1;
     }
 
-    protected function notifyDiscord(array $issues, ?Command $command = null): void
+    protected function notifyDevelopers(array $issues, ?Command $command = null): void
     {
-        $webhookUrl = config('services.discord.webhook_url');
-
-        if (!$webhookUrl) {
-            $command?->error('Discord webhook URL is not configured. Please set it in config/services.php or .env');
-
-            return;
-        }
-
-        try {
-            Http::post($webhookUrl, [
-                'content' => "👻 **Orders nobody can see** 👻\n\n".implode("\n", $issues),
-            ]);
-        } catch (\Exception $e) {
-            $command?->error('Failed to send Discord notification: '.$e->getMessage());
-        }
+        SendDeveloperAlert::run('👻 **Orders nobody can see** 👻', implode("\n", $issues), false, $command);
     }
 }

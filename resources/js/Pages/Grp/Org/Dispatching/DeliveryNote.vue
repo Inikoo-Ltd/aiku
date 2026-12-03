@@ -981,8 +981,10 @@ const stopSocketListener = () => {
 		</template>
 
 		<template #other>
-			<StaffTaskPanel v-if="staff_task" :model-type="staff_task.model_type" :model-id="staff_task.model_id" class="mr-2" />
-			<StaffChatContextButtons v-if="staff_chat" :context="staff_chat" />
+			<StaffTaskPanel v-if="staff_task" :model-type="staff_task.model_type" :model-id="staff_task.model_id" :joined="!!(staff_chat?.audiences?.length || staff_chat?.chats?.length)" class="mr-2">
+				<StaffChatContextButtons v-if="staff_chat" :context="staff_chat" vops joined />
+			</StaffTaskPanel>
+			<StaffChatContextButtons v-else-if="staff_chat" :context="staff_chat" vops />
 		</template>
 
 		<template #button-to-queue="{ action }">

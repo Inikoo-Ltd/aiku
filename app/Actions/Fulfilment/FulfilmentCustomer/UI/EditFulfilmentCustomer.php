@@ -15,6 +15,7 @@ use App\Http\Resources\Helpers\TaxNumberResource;
 use App\Models\Fulfilment\Fulfilment;
 use App\Models\Fulfilment\FulfilmentCustomer;
 use App\Models\SysAdmin\Organisation;
+use Illuminate\Support\Arr;
 use Inertia\Inertia;
 use Inertia\Response;
 use Lorisleiva\Actions\ActionRequest;
@@ -142,6 +143,26 @@ class EditFulfilmentCustomer extends OrgAction
                                     'label'    => __('Sage Customer Number'),
                                     'value'    => $fulfilmentCustomer->customer->accounting_reference,
                                     'required' => false,
+                                ],
+                            ]
+                        ],
+                        [
+                            'title'  => __('Orders by email'),
+                            'label'  => __('Orders by email'),
+                            'fields' => [
+                                'order_email_senders' => [
+                                    'type'        => 'input',
+                                    'label'       => __('Order emails from'),
+                                    'information' => __('Emails from these addresses with a PO in the subject and a table of products become orders by themselves. Separate addresses with commas; leave empty to switch it off.'),
+                                    'value'       => implode(', ', Arr::get($fulfilmentCustomer->data, 'order_email.senders') ?? []),
+                                    'required'    => false,
+                                ],
+                                'pick_notice_senders' => [
+                                    'type'        => 'input',
+                                    'label'       => __('Pick notices from'),
+                                    'information' => __('Pick notices from these addresses become one order per order listed. Separate addresses with commas; leave empty to switch it off.'),
+                                    'value'       => implode(', ', Arr::get($fulfilmentCustomer->data, 'pick_notice.senders') ?? []),
+                                    'required'    => false,
                                 ],
                             ]
                         ]

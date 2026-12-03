@@ -344,8 +344,23 @@ class ShowStaffChatReports extends OrgAction
                 ->keyBy(fn ($row) => (string) $row->bucket)
             : collect();
 
+        $typedWhere = collect(DB::select(
+            "select date_trunc(:by, m.sent_at)::date as bucket,
+                count(*) filter (where ch.direct_type is not null and m.sent_from_aiku) as dm_verba,
+                count(*) filter (where ch.direct_type is not null and not m.sent_from_aiku) as dm_slack,
+                count(*) filter (where ch.direct_type is null and m.sent_from_aiku) as desk_verba,
+                count(*) filter (where ch.direct_type is null and not m.sent_from_aiku) as desk_slack
+            from slack_messages m join slack_channels ch on ch.id = m.slack_channel_id
+            where ch.group_id = :group and m.deleted_at is null and m.sent_at >= :from and m.sent_at < :to group by 1",
+            $bindings
+        ))->keyBy(fn ($row) => (string) $row->bucket);
+
         return [
             'buckets'        => $buckets,
+            'slack_dm_verba'   => array_map(fn ($bucket) => (int) ($typedWhere[$bucket]->dm_verba ?? 0), $buckets),
+            'slack_dm_slack'   => array_map(fn ($bucket) => (int) ($typedWhere[$bucket]->dm_slack ?? 0), $buckets),
+            'slack_desk_verba' => array_map(fn ($bucket) => (int) ($typedWhere[$bucket]->desk_verba ?? 0), $buckets),
+            'slack_desk_slack' => array_map(fn ($bucket) => (int) ($typedWhere[$bucket]->desk_slack ?? 0), $buckets),
             'messages'       => array_map(fn ($bucket) => (int) ($messages[$bucket]->messages ?? 0), $buckets),
             'people'         => array_map(fn ($bucket) => (int) ($messages[$bucket]->people ?? 0), $buckets),
             'task_messages' => array_map(fn ($bucket) => (int) ($work[$bucket]->task_messages ?? 0), $buckets),

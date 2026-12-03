@@ -34,7 +34,7 @@ class NotifyImplausibleStockCount
 
         $subscribers = User::where('group_id', $orgStockMovement->group_id)
             ->where('status', true)
-            ->whereJsonLength('settings->notifications->'.$event->value, '>', 0)
+            ->whereRaw("jsonb_typeof(settings->'notifications'->?) = 'array' and settings->'notifications'->? <> '[]'::jsonb", [$event->value, $event->value])
             ->get()
             ->filter(fn (User $user) => $user->authTo([
                 "inventory.$orgStockMovement->organisation_id.view",

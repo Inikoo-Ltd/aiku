@@ -10,6 +10,7 @@
 namespace App\Actions\Api\Group\GoodsIn;
 
 use App\Actions\GoodsIn\StockDelivery\AddItemNotOnPurchaseOrderToStockDelivery;
+use App\Actions\Inventory\PalletMovement\GetPalletTypes;
 use App\Actions\GoodsIn\StockDelivery\CancelStockDelivery;
 use App\Actions\GoodsIn\StockDelivery\ReceiveStockDelivery;
 use App\Actions\GoodsIn\StockDelivery\UI\GetStockDeliveryGoodsInChecklist;
@@ -193,6 +194,8 @@ trait WithMobileStockDeliveries
             'id'                       => $stockDelivery->id,
             'reference'                => $stockDelivery->reference,
             'agent_reference'          => $stockDelivery->agent_reference,
+            'pallet_types'             => GetPalletTypes::options($stockDelivery->organisation),
+            'pallets_required'         => GetPalletTypes::goodsInRequired($stockDelivery->organisation, 'stock_deliveries'),
             'state'                    => $stockDelivery->state->value,
             'state_label'              => StockDeliveryStateEnum::labels()[$stockDelivery->state->value],
             'supplier'                 => $this->stockDeliverySupplier($stockDelivery->parent_type, $stockDelivery->parent_code, $stockDelivery->parent_name),

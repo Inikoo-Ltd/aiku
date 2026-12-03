@@ -46,6 +46,11 @@ class SendSlackFiles
         return true;
     }
 
+    protected function writesPrivate(): bool
+    {
+        return true;
+    }
+
     public function rules(): array
     {
         return [
@@ -65,7 +70,7 @@ class SendSlackFiles
     public function handle(User $user, SlackChannel $slackChannel, array $fileIds, ?string $text, ?string $threadTs, string $idempotencyKey, bool $notifyEveryone = false): array
     {
         $this->ensureMayWrite($user, $slackChannel);
-        if (!$slackChannel->direct_type && !SlackChannel::kept()->whereKey($slackChannel->id)->exists()) {
+        if (!$slackChannel->is_private && !SlackChannel::kept()->whereKey($slackChannel->id)->exists()) {
             $this->refuse(__('Files cannot be sent to this channel.'));
         }
 
@@ -75,7 +80,7 @@ class SendSlackFiles
             if (!$name) {
                 $this->refuse(__('A file was not uploaded or took too long to send. Attach it again.'));
             }
-            $titles[] = ['id' => $id, 'title' => (string) (SlackFile::where('slack_id', $id)->where('is_private', $slackChannel->direct_type !== null)->value('name') ?: $name)];
+            $titles[] = ['id' => $id, 'title' => (string) (SlackFile::where('slack_id', $id)->where('is_private', $slackChannel->is_private)->value('name') ?: $name)];
         }
 
         $sender  = SendSlackMessage::make();

@@ -11,6 +11,7 @@ namespace App\Actions\Accounting\Invoice\UI;
 
 use App\Actions\CRM\CustomerClaim\RecordStaffClaim;
 use App\Actions\Accounting\EInvoice\SendEInvoice;
+use App\Actions\Comms\Email\SendInvoiceToFulfilmentCustomerEmail;
 use App\Actions\Accounting\Invoice\RunInvoiceHydrators;
 use App\Actions\Helpers\CurrencyExchange\GetCurrencyExchange;
 use App\Actions\Ordering\Order\UpdateOrderPaymentsStatus;
@@ -64,6 +65,7 @@ class FinaliseRefund extends OrgAction
             UpdateOrderPaymentsStatus::run($order);
         }
         SendEInvoice::dispatchIfEnabled($refund);
+        SendInvoiceToFulfilmentCustomerEmail::dispatchWhenFinished($refund);
 
         return $refund;
     }

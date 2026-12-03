@@ -8,7 +8,9 @@
 
 namespace App\Actions\Procurement\PurchaseOrderTransaction;
 
+use App\Actions\Inventory\OrgStock\StoreOrgStock;
 use App\Actions\Procurement\OrgPartner\GetPartnerSellingProduct;
+use App\Actions\Procurement\OrgPartner\PartnerSkoPrice;
 use App\Actions\Procurement\OrgSupplierProducts\ResolveOrgStockForSupplierProduct;
 use App\Actions\OrgAction;
 use App\Actions\Procurement\PurchaseOrder\CalculatePurchaseOrderTotalAmounts;
@@ -150,6 +152,16 @@ class StorePurchaseOrderTransaction extends OrgAction
             }
             if ($purchaseOrder->state !== PurchaseOrderStateEnum::IN_PROCESS) {
                 $fail(__('Products can only be added while the purchase order is in process'));
+            }
+            if ($orgStock->organisation_id === $purchaseOrder->parent->partner_id) {
+                if (PartnerSkoPrice::isOffLimitsToPartner($purchaseOrder->parent, $orgStock->stock_id)) {
+                    $fail(__(':code is another customer\'s product, :partner does not sell it to us', ['partner' => $purchaseOrder->parent->partner->name, 'code' => $orgStock->code]));
+                }
+                $orgStock = OrgStock::where('organisation_id', $purchaseOrder->organisation_id)
+                    ->where('stock_id', $orgStock->stock_id)
+                    ->liveFirst()
+                    ->first()
+                    ?? StoreOrgStock::make()->action($purchaseOrder->organisation, $orgStock->stock);
             }
             if ($orgStock->organisation_id !== $purchaseOrder->organisation_id) {
                 $fail(__('This SKO belongs to another organisation'));

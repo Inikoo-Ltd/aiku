@@ -8,6 +8,7 @@
 
 namespace App\Actions\Fulfilment\StoredItem;
 
+use App\Enums\Fulfilment\Pallet\PalletStateEnum;
 use App\Models\Fulfilment\PalletReturn;
 use App\Models\Fulfilment\PalletStoredItem;
 use App\Models\Fulfilment\StoredItem;
@@ -62,7 +63,9 @@ class AllocateStoredItemToReturn
             ->all();
 
         return $storedItem->palletStoredItems()
-            ->where(fn ($query) => $query->where('quantity', '>', 0)->orWhereIn('id', $palletStoredItemIdsInReturn))
+            ->where(fn ($query) => $query
+                ->where(fn ($query) => $query->where('quantity', '>', 0)->whereHas('pallet', fn ($query) => $query->where('state', PalletStateEnum::STORING)))
+                ->orWhereIn('id', $palletStoredItemIdsInReturn))
             ->orderBy('id')
             ->get()
             ->sortBy(fn (PalletStoredItem $palletStoredItem) => [

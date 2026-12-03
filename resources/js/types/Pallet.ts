@@ -134,6 +134,7 @@ export interface FieldOrderSummary {
     styleField: Record<string, string>
     price_total_old?: number
     price_total: number | string  // 100 | 'free'
+    is_tbc?: boolean
     price_total_class?: string
     information_icon?: string
     information?: string
@@ -193,7 +194,9 @@ export interface BoxStats {
     parcels: {
         weight: number
         dimensions: number[]
+        pallet_org_stock_id?: number | null
     }[]
+    pallet_types?: { id: number; code: string; name: string }[]
     customer_shipping?: CustomerShipping
     leaflets?: PalletReturnLeaflets | null
     print_all_route?: routeType | null

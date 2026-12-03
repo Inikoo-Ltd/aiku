@@ -53,6 +53,16 @@ class SlackWriteClient
         return SlackUser::whereIn('slack_id', $linkedIds)->where('data->team_id', $workspace->teamId)->first() ?? SlackChannel::linkedSlackPerson($user);
     }
 
+    /**
+     * The main workspace's own bot posting as Aiku, only for VerbaSendTool's assistant accounts in the private channels it is in (INI-638).
+     */
+    public static function aikuBot(): ?self
+    {
+        $token = SlackWorkspace::main()->botToken;
+
+        return $token !== '' && app()->environment(SlackWriteAccess::WRITE_ENVIRONMENTS) ? new self(null, $token) : null;
+    }
+
     public function isStandIn(): bool
     {
         return $this->standInFor !== null;
@@ -80,7 +90,7 @@ class SlackWriteClient
 
     public function slackUserId(): string
     {
-        return $this->standInFor?->slack_id ?? $this->connection->slack_user_id;
+        return $this->standInFor?->slack_id ?? $this->connection?->slack_user_id ?? (string) SlackWorkspace::main()->botSlackId();
     }
 
     /**

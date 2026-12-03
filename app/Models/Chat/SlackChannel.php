@@ -163,11 +163,12 @@ class SlackChannel extends Model implements Auditable
     public function scopeDirectVisibleTo(Builder $query, User $user): Builder
     {
         $query->keptDirect()->where('group_id', $user->group_id);
-        if (!self::privateReader($user)) {
+        $slackIds = self::mayReadPrivate($user) ? self::linkedSlackIds($user) : [];
+        if ($slackIds === []) {
             return $query->whereRaw('false');
         }
 
-        return $query->whereIn('id', SlackChannelMember::whereIn('slack_user_id', self::linkedSlackIds($user))->select('slack_channel_id'));
+        return $query->whereIn('id', SlackChannelMember::whereIn('slack_user_id', $slackIds)->select('slack_channel_id'));
     }
 
     public function isDirectVisibleTo(User $user): bool
@@ -177,7 +178,12 @@ class SlackChannel extends Model implements Auditable
 
     public static function privateReader(User $user): ?SlackUser
     {
-        return $user->status && !$user->worksOnlyForAgents() && \App\Actions\Chat\Staff\Slack\Write\SlackWriteAccess::privateOptInOpen() ? self::linkedSlackPerson($user) : null;
+        return self::mayReadPrivate($user) ? self::linkedSlackPerson($user) : null;
+    }
+
+    private static function mayReadPrivate(User $user): bool
+    {
+        return $user->status && !$user->worksOnlyForAgents() && \App\Actions\Chat\Staff\Slack\Write\SlackWriteAccess::privateOptInOpen();
     }
 
     /**
@@ -224,6 +230,21 @@ class SlackChannel extends Model implements Auditable
         }
 
         return $query->whereIn('id', SlackChannelMember::whereIn('slack_user_id', self::linkedSlackIds($user))->select('slack_channel_id'));
+    }
+
+    /**
+     * INI-638 (Raul, 2 Dec 2026): assistant sessions, signed in as the aiku or wayan bot accounts, read and post as Aiku in the
+     * private channels of the main workspace the Aiku Slack app is a member of. Only VerbaTool and VerbaSendTool ask it.
+     */
+    public function scopePrivateWithAikuBot(Builder $query, User $user): Builder
+    {
+        $query->keptPrivate()->where('group_id', $user->group_id)->whereNull('slack_team_id')->where('is_archived', false);
+        $botSlackId = $user->is_bot && $user->status && StaffMessageAccessRequest::isToolAccount($user) ? \App\Actions\Chat\Staff\Slack\SlackWorkspace::main()->botSlackId() : null;
+        if (!$botSlackId) {
+            return $query->whereRaw('false');
+        }
+
+        return $query->whereIn('id', SlackChannelMember::where('slack_user_id', $botSlackId)->select('slack_channel_id'));
     }
 
     public function isPrivateVisibleTo(User $user): bool

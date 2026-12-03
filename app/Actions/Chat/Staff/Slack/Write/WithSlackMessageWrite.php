@@ -13,8 +13,11 @@ use App\Actions\Chat\Staff\Slack\SlackWorkspace;
 use App\Models\Chat\SlackChannel;
 use App\Models\Chat\SlackMessage;
 use App\Models\SysAdmin\User;
+use Closure;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
 use Lorisleiva\Actions\ActionRequest;
+use Throwable;
 
 /**
  * What reacting to, editing and deleting a Slack message from aiku share: who may, which message, and Slack's
@@ -46,8 +49,30 @@ trait WithSlackMessageWrite
         return $slackChannel->direct_type !== null && $slackChannel->slack_team_id === null && !$slackChannel->is_archived && SlackWriteAccess::allows($user) && $slackChannel->isDirectVisibleTo($user);
     }
 
+    /**
+     * Private channels (INI-636): asked separately from mayWrite, so pins, bookmarks, channel changes, scheduled sends and
+     * MCP sends, which ask mayWrite, stay on public channels.
+     */
+    protected function writesPrivate(): bool
+    {
+        return false;
+    }
+
+    /**
+     * Current members only, as privateVisibleTo, no role bypass, main workspace. As for DMs, the private opt-in and a live
+     * token are asked by clientFor.
+     */
+    public static function mayWritePrivate(User $user, SlackChannel $slackChannel): bool
+    {
+        return $slackChannel->slack_team_id === null && !$slackChannel->is_archived && SlackWriteAccess::allows($user) && $slackChannel->isPrivateVisibleTo($user);
+    }
+
     protected function mayWriteHere(User $user, SlackChannel $slackChannel): bool
     {
+        if ($slackChannel->is_private && !$slackChannel->direct_type) {
+            return $this->writesPrivate() && self::mayWritePrivate($user, $slackChannel);
+        }
+
         return $slackChannel->direct_type ? $this->writesDirect() && self::mayWriteDirect($user, $slackChannel) : self::mayWrite($user, $slackChannel);
     }
 
@@ -77,6 +102,9 @@ trait WithSlackMessageWrite
      */
     protected function clientFor(User $user, bool $standInAllowed = false, ?SlackChannel $channel = null): SlackWriteClient
     {
+        if ($channel && (!$channel->is_public || $channel->is_private) && !$channel->direct_type) {
+            return $this->privateClientFor($user);
+        }
         if ($channel?->direct_type) {
             $client = SlackWriteAccess::directReasonUnavailable($user) === null ? SlackWriteClient::for($user) : null;
             if (!$client) {
@@ -92,6 +120,33 @@ trait WithSlackMessageWrite
         }
 
         return $client;
+    }
+
+    /**
+     * A channel that is not public is written to only with the person's own token and their private opt-in, never by the bot; the one exception is VerbaSendTool's assistant accounts posting as Aiku (INI-638), which never comes through here.
+     */
+    private function privateClientFor(User $user): SlackWriteClient
+    {
+        $reason = SlackWriteAccess::directReasonUnavailable($user);
+        $client = $reason === null ? SlackWriteClient::for($user) : null;
+        if (!$client) {
+            $this->refuse($reason ?? __('Reconnect your Slack account to reply here'));
+        }
+
+        return $client;
+    }
+
+    /**
+     * Slack already has the change, and a database error carries the words it was saving: for a DM or private channel only
+     * its class is logged, and Slack's own event or the nightly sync stores the message.
+     */
+    protected function storeWithoutLeaking(SlackChannel $channel, Closure $store): ?SlackMessage
+    {
+        return $channel->is_public ? $store() : rescue($store, function (Throwable $exception) use ($channel) {
+            Log::warning('Slack message written from aiku not stored', ['channel' => $channel->slack_id, 'error' => $exception::class]);
+
+            return null;
+        }, false);
     }
 
     /**

@@ -10,6 +10,7 @@
 namespace App\Actions\Api\Group\Fulfilment;
 
 use App\Actions\Api\Group\GoodsOut\WithMobilePrinters;
+use App\Actions\Inventory\PalletMovement\GetPalletTypes;
 use App\Enums\Fulfilment\PalletReturn\PalletReturnAttachmentScopeEnum;
 use App\Enums\Fulfilment\PalletReturn\PalletReturnStateEnum;
 use App\Models\Fulfilment\PalletReturn;
@@ -229,6 +230,7 @@ trait WithMobilePalletReturns
             'inserts'                 => $inserts,
             'shipments'               => $this->shipmentRows($warehouse, $palletReturn, $user),
             'parcels'                 => $this->parcelRows($palletReturn),
+            'pallet_types'            => GetPalletTypes::options($palletReturn->organisation),
             'shipment_required'       => $this->shipmentRequired($palletReturn),
             'dispatch_blocked'        => $dispatchBlocked,
             'can_scan'                => $this->canScanToPick($warehouse, $palletReturn, $user, $inPickingSession),

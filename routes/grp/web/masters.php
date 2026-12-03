@@ -24,6 +24,7 @@ use App\Actions\Masters\MasterAsset\UI\IndexMasterProductsAwaitingBarcode;
 use App\Actions\Masters\MasterAsset\UI\IndexMasterProductsSales;
 use App\Actions\Masters\MasterAsset\UI\IndexMasterProductsInMasterCollection;
 use App\Actions\Masters\MasterAsset\UI\IndexMasterProductsWithMismatch;
+use App\Actions\Masters\MasterAsset\UI\IndexMasterProductsWithUnitsNotMatchingTradeUnit;
 use App\Actions\Masters\MasterAsset\UI\ShowMasterProduct;
 use App\Actions\Masters\MasterAsset\UI\EditMasterProductInformation;
 use App\Actions\Masters\MasterProductCategory\UI\ShowCreateMasterVariant;
@@ -351,6 +352,7 @@ Route::name("master_shops")->prefix('master-shops')
             Route::get('/master-products-missing-images', [IndexMasterProductsWithNoImage::class, 'inMasterShop'])->name('.master_products_no_image');
             Route::get('/master-products-awaiting-barcode', [IndexMasterProductsAwaitingBarcode::class, 'inMasterShop'])->name('.master_products_awaiting_barcode');
             Route::get('/master-products-missing-child-description', [IndexMasterProductsWithMissingChildDescription::class, 'inMasterShop'])->name('.master_products_missing_child_description');
+            Route::get('/master-products-units-not-matching-trade-unit', [IndexMasterProductsWithUnitsNotMatchingTradeUnit::class, 'inMasterShop'])->name('.master_products_units_not_matching_trade_unit');
 
             Route::prefix('master-collections')->as('.master_collections.')->group(function () {
                 Route::get('', IndexMasterCollections::class)->name('index');

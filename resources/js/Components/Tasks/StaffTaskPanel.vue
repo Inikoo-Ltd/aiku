@@ -18,6 +18,7 @@ const StaffTaskDialog = defineAsyncComponent(() => import("@/Components/Tasks/St
 const props = defineProps<{
     modelType: "Product" | "Customer" | "Order" | "DeliveryNote" | "ProductDevelopment"
     modelId: number
+    joined?: boolean
 }>()
 
 const store = useStaffMessaging()
@@ -35,15 +36,16 @@ onMounted(load)
 </script>
 
 <template>
-    <div class="flex items-center gap-x-2 flex-wrap text-xs">
+    <div class="flex items-center flex-wrap text-xs" :class="joined ? 'gap-x-2 [&>*:nth-child(2)]:-ml-2' : 'gap-x-2'">
         <button 
-            v-tooltip="ctrans('Ask a colleague or a department to do something about this')" 
-            class="leading-4 inline-flex items-center gap-x-2 font-medium focus:outline-none disabled:cursor-not-allowed xmin-w-max bg-transparent border border-gray-300 text-gray-700 hover:bg-gray-200/70 disabled:bg-gray-200/70 rounded-md px-3 md:px-4 py-[6px] md:py-[9px] text-sm" 
+            class="leading-4 inline-flex items-center gap-x-2 font-medium focus:outline-none disabled:cursor-not-allowed xmin-w-max bg-transparent border border-gray-300 text-gray-700 hover:bg-gray-200/70 disabled:bg-gray-200/70 px-3 md:px-4 py-[6px] md:py-[9px] text-sm"
+            :class="joined ? 'rounded-l-md' : 'rounded-md'" 
             @click="dialogOpen = true"
         >
             <FontAwesomeIcon icon="fal fa-tasks" fixed-width aria-hidden="true" />
             {{ ctrans('Task') }}
         </button>
+        <slot />
         <button
             v-for="task in tasks"
             :key="task.id"

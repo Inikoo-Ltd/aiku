@@ -512,6 +512,14 @@ test('Verba reports count messages, reply time, calls and meetings in the period
         ->and(last($split['series']['task_messages']))->toBe(2)
         ->and(last($split['series']['record_people']))->toBe(1);
 
+    $dm   = \App\Models\Chat\SlackChannel::create(['group_id' => $this->user->group_id, 'slack_id' => 'DTYPED'.random_int(1000, 9999), 'direct_type' => 'im', 'is_private' => true, 'is_public' => false]);
+    $desk = \App\Models\Chat\SlackChannel::create(['group_id' => $this->user->group_id, 'slack_id' => 'CTYPED'.random_int(1000, 9999), 'name' => 'typed']);
+    foreach ([[$dm, true], [$dm, false], [$dm, false], [$desk, true]] as $index => [$channel, $fromAiku]) {
+        \App\Models\Chat\SlackMessage::create(['slack_channel_id' => $channel->id, 'ts' => '1.'.$index, 'slack_user_id' => 'UTYPED', 'text' => 'x', 'sent_at' => $at('10:05:00'), 'sent_from_aiku' => $fromAiku]);
+    }
+    $typed = \App\Actions\Chat\Staff\UI\ShowStaffChatReports::make()->handle($this->user->group, 7, 'day', $at('18:00:00'))['series'];
+    expect([last($typed['slack_dm_verba']), last($typed['slack_dm_slack']), last($typed['slack_desk_verba']), last($typed['slack_desk_slack'])])->toBe([1, 2, 1, 0]);
+
     Config::set('inertia.pages.paths', [resource_path('js/Pages/Grp')]);
     actingAs($this->user)->get(route('grp.chat.staff.reports', ['days' => 30]))
         ->assertOk()
@@ -1094,14 +1102,16 @@ test('the calls page lists a person\'s calls, shows a call they never picked up 
     CloseStaleStaffCalls::make()->handle($this->dm);
 
     Config::set('inertia.pages.paths', [resource_path('js/Pages/Grp')]);
-    $rowFor = fn (User $user, array $query = []) => collect(actingAs($user)->get(route('grp.chat.staff.calls.index', $query))->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page->component('Chat/StaffCalls'))
-        ->inertiaProps('calls.data'))->firstWhere('ulid', $call->ulid);
+    actingAs($this->callee)->get(route('grp.chat.staff.calls.index'))->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page->component('Chat/StaffMessaging')->where('calls_enabled', true));
+
+    $rowFor = fn (User $user, array $query = []) => collect(actingAs($user)->getJson(route('grp.chat.staff.calls.items', $query))->assertOk()
+        ->json('data'))->firstWhere('ulid', $call->ulid);
 
     expect($rowFor($this->callee))->toMatchArray(['status' => 'missed', 'direction' => 'incoming', 'who' => $this->user->chatName(), 'can_call_back' => true])
         ->and($rowFor($this->user))->toMatchArray(['status' => 'no_answer', 'direction' => 'outgoing', 'who' => $this->callee->chatName()])
-        ->and($rowFor($this->callee, ['calls_filter' => ['missed' => 1]]))->not->toBeNull()
-        ->and($rowFor($this->user, ['calls_filter' => ['missed' => 1]]))->toBeNull()
+        ->and($rowFor($this->callee, ['filter' => ['missed' => 1]]))->not->toBeNull()
+        ->and($rowFor($this->user, ['filter' => ['missed' => 1]]))->toBeNull()
         ->and($rowFor($this->outsider))->toBeNull();
 });
 

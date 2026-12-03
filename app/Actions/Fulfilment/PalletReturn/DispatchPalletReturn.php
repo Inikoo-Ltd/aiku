@@ -9,6 +9,8 @@
 namespace App\Actions\Fulfilment\PalletReturn;
 
 use App\Actions\Dropshipping\Shopify\Fulfilment\FulfillOrderToShopify;
+use App\Enums\Inventory\PalletMovement\PalletMovementTypeEnum;
+use App\Actions\Inventory\PalletMovement\StorePalletsDispatched;
 use App\Actions\Dropshipping\Tiktok\Order\FulfillOrderToTiktok;
 use App\Actions\Fulfilment\Fulfilment\Hydrators\FulfilmentHydratePalletReturns;
 use App\Actions\Dropshipping\CustomerSalesChannel\Hydrators\CustomerSalesChannelsHydrateFulfilmentOrders;
@@ -90,6 +92,12 @@ class DispatchPalletReturn extends OrgAction
             ->update([
                 'quantity_dispatched' => DB::raw('quantity_picked'),
             ]);
+
+        StorePalletsDispatched::run(
+            $palletReturn,
+            $palletReturn->type == PalletReturnTypeEnum::PALLET ? PalletMovementTypeEnum::RETURNED : PalletMovementTypeEnum::DISPATCHED,
+            request()->user()?->id
+        );
 
         $this->update($palletReturn, $modelData);
 

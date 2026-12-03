@@ -5,6 +5,7 @@ namespace App\Actions\GoodsIn\StockDelivery;
 use App\Actions\Traits\Authorisations\WithGoodsInBookInAuthorisation;
 use App\Actions\GoodsIn\StockDelivery\Traits\HasStockDeliveryHydrators;
 use App\Actions\GoodsIn\StockDeliveryItem\Traits\WithStockDeliveryItemStatePropagation;
+use App\Actions\Inventory\PalletMovement\ReversePalletMovements;
 use App\Actions\OrgAction;
 use App\Actions\Traits\WithActionUpdate;
 use App\Enums\GoodsIn\StockDelivery\StockDeliveryStateEnum;
@@ -43,6 +44,8 @@ class UnreceiveStockDelivery extends OrgAction
 
     public function handle(StockDelivery $stockDelivery): StockDelivery
     {
+        ReversePalletMovements::run($stockDelivery, request()->user()?->id);
+
         $stockDelivery->items()
             ->where('state', StockDeliveryItemStateEnum::RECEIVED)
             ->get()

@@ -27,6 +27,11 @@ class GetOwnSlackMessageText
         return true;
     }
 
+    protected function writesPrivate(): bool
+    {
+        return true;
+    }
+
     public function rules(): array
     {
         return [

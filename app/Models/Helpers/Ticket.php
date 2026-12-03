@@ -463,6 +463,32 @@ class Ticket extends Model implements Auditable, HasMedia
         return $this->isReportedBy($user) && $this->status === TicketStatusEnum::RESOLVED;
     }
 
+    /**
+     * A reply on a done or cancelled ticket reaches nobody, so only the people who work tickets
+     * write there. The reporter reopens a done ticket with a reason or raises a new one; a
+     * cancelled ticket is final. A ticket the sweep cancelled for want of a reply still takes one.
+     */
+    public function isClosedToRepliesFrom(User|WebUser $author): bool
+    {
+        if ($this->status->isOpen() || $this->isCancelledForNoReply()) {
+            return false;
+        }
+
+        return $author instanceof WebUser
+            || !(self::canBeManagedBy($author) || self::canCheckQa($author) || $this->canContributeBy($author));
+    }
+
+    public function closedToRepliesMessage(User|WebUser $author): string
+    {
+        if ($author instanceof WebUser) {
+            return __('This ticket is closed. Open a new ticket if you need more help.');
+        }
+
+        return $this->status === TicketStatusEnum::CANCELLED
+            ? __('This ticket was cancelled. Raise a new ticket if you need something else.')
+            : __('This ticket is done. If it is not fixed, reopen it with the reason, or raise a new ticket.');
+    }
+
     public function scopeVisibleTo(Builder $query, User $user): Builder
     {
         if (self::canBeAssignedBy($user)) {

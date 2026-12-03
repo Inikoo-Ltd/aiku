@@ -26,7 +26,7 @@ use Lorisleiva\Actions\Concerns\AsAction;
 use Throwable;
 
 /**
- * Posts a message to a public Slack channel as the signed-in person, with their own token, optionally as a reply in a
+ * Posts a message to a Slack channel as the signed-in person, with their own token, optionally as a reply in a
  * thread (also shown in the channel when asked, as Slack's "Also send to channel"), and stores Slack's answer at once. The event Slack sends back for the same ts finds the row already held, so
  * it neither adds a second one nor announces it as new again. What the person typed is sent as plain text; only a
  * mention chosen in the box (MENTION, between two U+E000 private-use characters, which no trimming removes) becomes Slack's own mention code.
@@ -49,6 +49,11 @@ class SendSlackMessage
     public const int EVERYONE_CONFIRM_ABOVE = 6;
 
     protected function writesDirect(): bool
+    {
+        return true;
+    }
+
+    protected function writesPrivate(): bool
     {
         return true;
     }
@@ -78,11 +83,11 @@ class SendSlackMessage
     public function handle(User $user, SlackChannel $slackChannel, string $text, ?string $threadTs, string $idempotencyKey, bool $alsoToChannel = false, bool $notifyEveryone = false): array
     {
         $isDirect = $slackChannel->direct_type !== null;
-        if ($isDirect ? !self::mayWriteDirect($user, $slackChannel) : (!$slackChannel->isVisibleTo($user) || !SlackChannel::kept()->whereKey($slackChannel->id)->exists() || $slackChannel->is_archived)) {
-            $this->refuse(__('Messages cannot be sent to this channel.'));
-        }
         if (!SlackWriteAccess::allows($user)) {
             $this->refuse(__('You cannot send messages to Slack from aiku.'));
+        }
+        if (!$this->mayWriteHere($user, $slackChannel)) {
+            $this->refuse(__('Messages cannot be sent to this channel.'));
         }
 
         $text = $this->withMentions(self::toSlackText(trim($text)), $user, $slackChannel, $notifyEveryone);
@@ -116,6 +121,9 @@ class SendSlackMessage
             } else {
                 Cache::forget($claimKey);
             }
+            if ($exception->slackError === 'is_archived' && !$slackChannel->is_public && !$isDirect) {
+                $slackChannel->forceFill(['is_archived' => true])->save();
+            }
             $this->refuse($isDirect ? self::directErrorSentence($exception->slackError, $slackChannel) : self::errorSentence($exception->slackError));
         } catch (Throwable $exception) {
             Cache::forget($claimKey);
@@ -130,14 +138,14 @@ class SendSlackMessage
         if ($rootTs) {
             SlackMessage::where('slack_channel_id', $slackChannel->id)->where('ts', $rootTs)->whereNull('thread_ts')->update(['thread_ts' => $rootTs]);
         }
-        $message = $this->storeOnce($slackChannel, [
+        $message = $this->storeWithoutLeaking($slackChannel, fn () => $this->storeOnce($slackChannel, [
             'ts' => $ts, 'thread_ts' => $rootTs, 'user' => $client->slackUserId(), 'text' => $text, ...($isBroadcast ? ['subtype' => 'thread_broadcast'] : []), ...$posted,
             ...($client->isStandIn() ? ['user' => $client->slackUserId(), 'subtype' => $isBroadcast ? 'thread_broadcast' : null] : []),
-        ]);
-        if ($message && $isDirect) {
-            SlackDirectMessageChanged::announce($slackChannel, $message, 'new');
+        ]));
+        if ($message && !$slackChannel->is_public) {
+            SlackDirectMessageChanged::announce($slackChannel, $message, $isDirect ? 'new' : SlackDirectMessageChanged::kindOf($message));
         }
-        if ($message?->wasRecentlyCreated && !$isDirect) {
+        if ($message?->wasRecentlyCreated && $slackChannel->is_public) {
             rescue(fn () => SlackChannelMessageChanged::dispatch($slackChannel, $message, 'new'));
             rescue(fn () => NotifySlackMentions::run($message));
         }

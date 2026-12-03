@@ -141,7 +141,7 @@ class RecurringBill extends Model implements Auditable
 
     public function rentalAgreement(): BelongsTo
     {
-        return $this->belongsTo(RentalAgreement::class);
+        return $this->belongsTo(RentalAgreement::class)->withTrashed();
     }
 
     public function transactions(): HasMany

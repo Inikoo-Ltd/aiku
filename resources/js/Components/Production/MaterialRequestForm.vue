@@ -97,6 +97,12 @@ function comesTo(line: Line): string | null {
     if (line.requested_unit === "sko" && packedIn !== 1) {
         return `= ${ctrans(":units units", { units: locale.number(quantity * packedIn) })}`
     }
+    if (line.requested_unit === "piece") {
+        const parts = []
+        if (packedIn !== 1) parts.push(ctrans(":skos SKOs", { skos: locale.number(Math.round(quantity / packedIn * 1000) / 1000) }))
+        if ((line.orgStock?.box_units ?? 0) > 1) parts.push(ctrans(":boxes boxes", { boxes: locale.number(Math.round(quantity / (line.orgStock?.box_units ?? 1) * 1000) / 1000) }))
+        return parts.length ? `= ${parts.join(" · ")}` : null
+    }
     return null
 }
 

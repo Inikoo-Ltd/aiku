@@ -212,7 +212,10 @@ test('a captured payment whose submit fails alerts staff on Discord and leaves t
     expect($order->state)->toBe(OrderStateEnum::CREATING)
         ->and((float)$order->payment_amount)->toBe(25.0);
 
-    Illuminate\Support\Facades\Queue::assertPushed(Illuminate\Queue\CallQueuedClosure::class, 1);
+    expect(Illuminate\Support\Facades\Queue::pushed(
+        Lorisleiva\Actions\Decorators\JobDecorator::class,
+        fn ($job) => $job->decorates(App\Actions\DevOps\SendDeveloperAlert::class) && $job->getParameters()[0] === '💸 **Paid order not submitted** 💸'
+    ))->toHaveCount(1);
 });
 
 test('duplicated webhook event is flagged and does not double pay', function (array $context) {

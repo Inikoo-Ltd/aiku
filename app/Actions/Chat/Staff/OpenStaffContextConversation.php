@@ -8,6 +8,7 @@
 
 namespace App\Actions\Chat\Staff;
 
+use App\Actions\Chat\Staff\Slack\Write\SlackWriteAccess;
 use App\Http\Resources\Chat\StaffConversationResource;
 use App\Models\Chat\StaffConversation;
 use App\Models\Dispatching\DeliveryNote;
@@ -32,10 +33,11 @@ class OpenStaffContextConversation
             $userIds      = GetStaffAudience::run($audience, $context)->pluck('id')->push($user->id)->unique()->values()->all();
 
             if (!$conversation) {
+                abort_if(SlackWriteAccess::opsDeadlinePassed() && SlackWriteAccess::opsJoinPending($user) !== null, 403, __('Connect your Slack to Verba to start a V·Ops chat'));
                 $conversation = StaffConversation::create([
                     'group_id'           => $user->group_id,
                     'type'               => 'group',
-                    'name'               => GetStaffAudience::label($audience).' · '.$context->reference,
+                    'name'               => $context->reference,
                     'dm_key'             => $key,
                     'context_type'       => class_basename($context),
                     'context_id'         => $context->id,
@@ -43,6 +45,7 @@ class OpenStaffContextConversation
                 ]);
             }
             $conversation->participants()->syncWithoutDetaching($userIds);
+            $conversation->watchFor([$user->id]);
 
             return $conversation;
         });

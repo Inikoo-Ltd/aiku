@@ -9,6 +9,7 @@
 namespace App\Actions\Inventory\UI;
 
 use App\Models\SysAdmin\User;
+use App\Actions\Inventory\PalletMovement\GetPalletTypes;
 use App\Actions\Dispatching\ProductionMaterials\IndexProductionMaterialRequestItems;
 use App\Actions\Inventory\OrgStock\UI\IndexStockValueFindings;
 use App\Actions\OrgAction;
@@ -170,6 +171,15 @@ class ShowInventoryDashboard extends OrgAction
                     ],
                 ],
                 'additionalStatBox' => [
+                    [
+                        'label' => __('Pallet ledger'),
+                        'route' => [
+                            'name'       => 'grp.org.warehouses.show.inventory.pallet_ledger',
+                            'parameters' => $routeParameters
+                        ],
+                        'icon'  => 'fal fa-pallet',
+                        'value' => (int) round((float) GetPalletTypes::run($this->organisation)->sum('quantity_in_locations')),
+                    ],
                     [
                         'label' => __('Suspicious stock values'),
                         'route' => [

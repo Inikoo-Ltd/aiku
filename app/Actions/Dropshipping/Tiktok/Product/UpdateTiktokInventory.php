@@ -27,6 +27,8 @@ class UpdateTiktokInventory implements ShouldBeUnique
 
     public string $jobQueue = 'tiktok';
 
+    public bool $jobDeleteWhenMissingModels = true;
+
     public function getJobUniqueId(Portfolio $portfolio, CustomerSalesChannel $customerSalesChannel): string
     {
         return $portfolio->id;

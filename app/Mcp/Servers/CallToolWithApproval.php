@@ -41,6 +41,9 @@ class CallToolWithApproval extends CallTool
         $tool = $context->tools()->first(fn (Tool $tool): bool => $tool->name() === ($request->params['name'] ?? null));
 
         $arguments = (array) ($request->params['arguments'] ?? []);
+        if ($tool && (new Request($arguments))->anyFilled(VerbaRoutineServer::REFUSED_ARGUMENTS[$tool::class] ?? [])) {
+            return $this->toJsonRpcResponse($request, Response::error('A file cannot be sent from here: the person could not see it before saying yes. Nothing was sent. Do not retry with the file.'), $this->serializable($tool));
+        }
         $previews  = $tool && in_array($tool::class, self::PREVIEWING, true);
         $isPreview = $previews && !(new Request($arguments))->boolean('confirm');
 

@@ -95,6 +95,12 @@ class DeliverProductionMaterialRequestItem extends OrgAction
             return;
         }
 
+        if (!$request->items()->where('state', '!=', ProductionMaterialRequestItemStateEnum::CANCELLED)->exists()) {
+            $request->update(['state' => ProductionMaterialRequestStateEnum::CANCELLED]);
+
+            return;
+        }
+
         $request->update([
             'state'        => ProductionMaterialRequestStateEnum::DELIVERED,
             'delivered_at' => now(),

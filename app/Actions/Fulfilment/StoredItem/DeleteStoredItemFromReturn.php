@@ -46,7 +46,14 @@ class DeleteStoredItemFromReturn extends OrgAction
             return true;
         }
 
-        return $request->user()->authTo("fulfilment.{$this->fulfilment->id}.edit");
+        $warehouseId = $this->palletReturnItem->palletReturn->warehouse_id;
+
+        return $request->user()->authTo([
+            "fulfilment-shop.{$this->fulfilment->id}.edit",
+            "supervisor-fulfilment-shop.{$this->fulfilment->id}",
+            "fulfilment.$warehouseId.edit",
+            "supervisor-fulfilment.$warehouseId",
+        ]);
     }
 
     public function asController(FulfilmentCustomer $fulfilmentCustomer, PalletReturn $palletReturn, PalletReturnItem $palletReturnItem, ActionRequest $request): bool

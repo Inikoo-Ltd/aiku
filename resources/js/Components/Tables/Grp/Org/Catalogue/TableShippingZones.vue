@@ -40,6 +40,7 @@ interface ShippingZone {
 		excluded_postal_codes?: string
 	}>
 	position: number
+	status: boolean
 	created_at: string
 }
 
@@ -253,6 +254,7 @@ onUnmounted(() => {
 				<template #item="{ element: zone, index }">
 					<tr :class="[
 						'transition-colors hover:bg-gray-50',
+						zone.status ? '' : 'bg-gray-50 text-gray-400',
 						isDragging && draggedPosition === index
 							? 'bg-gray-100'
 							: ''
@@ -286,8 +288,13 @@ onUnmounted(() => {
 						</td>
 
 						<!-- Name -->
-						<td class="px-4 py-3 align-top text-sm text-gray-700">
+						<td class="px-4 py-3 align-top text-sm" :class="zone.status ? 'text-gray-700' : 'text-gray-400'">
 							{{ zone.name }}
+							<span v-if="!zone.status"
+								class="ml-2 whitespace-nowrap rounded bg-gray-200 px-1.5 py-0.5 text-xs font-medium text-gray-600"
+								v-tooltip="ctrans('Switched off zones are not used at checkout. Open baskets keep their shipping until they are recalculated.')">
+								{{ ctrans('Switched off') }}
+							</span>
 						</td>
 
 						<!-- Territories -->

@@ -94,7 +94,7 @@ class StoreStaffTask
                 StaffMessageLink::connect($linkedMessage, $task, StaffMessageLink::RAISED, $requester);
             }
 
-            if ($sourceMessage) {
+            if ($sourceMessage && !$sourceMessage->conversation->isWriteClosedTo($requester)) {
                 SendStaffMessage::run($sourceMessage->conversation, $requester, ['body' => __('Raised :reference: :subject', ['reference' => $task->reference, 'subject' => $task->subject]), 'parent_id' => $sourceMessage->id]);
             }
 

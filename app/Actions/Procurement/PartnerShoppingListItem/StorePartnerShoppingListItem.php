@@ -14,6 +14,7 @@ use App\Actions\Procurement\OrgPartner\GetPartnerOrderCapacity;
 use App\Actions\Procurement\OrgPartner\PartnerSkoPrice;
 use App\Actions\Procurement\OrgPartner\Hydrators\OrgPartnerHydrateShoppingListItems;
 use App\Actions\Traits\Authorisations\WithProcurementEditAuthorisation;
+use App\Enums\Inventory\OrgStock\OrgStockStateEnum;
 use App\Enums\Procurement\ShoppingListItem\ShoppingListItemPriorityEnum;
 use App\Enums\Procurement\ShoppingListItem\ShoppingListItemStateEnum;
 use App\Models\Inventory\OrgStock;
@@ -65,6 +66,12 @@ class StorePartnerShoppingListItem extends OrgAction
                 ->liveFirst()
                 ->first()
                 ?? StoreOrgStock::make()->action($orgPartner->organisation, $orgStock->stock);
+        }
+
+        if ($asDraft && in_array($buyerOrgStock->state, [OrgStockStateEnum::DISCONTINUING, OrgStockStateEnum::DISCONTINUED], true)) {
+            throw ValidationException::withMessages([
+                'org_stock' => __('SKO :code is :state and cannot be ordered', ['code' => $buyerOrgStock->code, 'state' => $buyerOrgStock->state->labels()[$buyerOrgStock->state->value]]),
+            ]);
         }
 
         EnsurePartnerOrderPackedInMatches::make()->guard($orgPartner, [$buyerOrgStock->stock_id]);

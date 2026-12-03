@@ -208,7 +208,7 @@ class ProcessIntrastatImportTimeSeriesRecords implements ShouldBeUniqueUntilProc
                     'to'                        => $data['period_to'],
                     'quantity'                  => $data['quantity'],
                     'value_org_currency'        => $data['value'],
-                    'weight'                    => $data['weight'],
+                    'weight'                    => (int) round($data['weight']),
                     'supplier_deliveries_count' => count($data['stock_deliveries']),
                     'parts_count'               => count($data['parts']),
                     'invoices_count'            => 0,

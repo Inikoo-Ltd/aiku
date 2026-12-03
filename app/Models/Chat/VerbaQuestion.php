@@ -8,8 +8,10 @@
 
 namespace App\Models\Chat;
 
+use App\Actions\Chat\Staff\Assistant\StartVerbaRoutine;
 use App\Models\SysAdmin\McpRequest;
 use App\Models\SysAdmin\User;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Str;
@@ -50,11 +52,19 @@ class VerbaQuestion extends Model
     public const string ROUTE_OWN_ASSISTANT = 'own_assistant';
     public const string ROUTE_API = 'api';
 
+    public const string ROUTE_AIKU_ROUTINE = 'aiku_routine';
+
     public const string STATUS_WAITING = 'waiting';
     public const string STATUS_WORKING = 'working';
     public const string STATUS_ANSWERED = 'answered';
     public const string STATUS_LIMITED = 'limited';
     public const string STATUS_FAILED = 'failed';
+
+    /** A reply in the chat with Aiku the Aiku chat routine left without an answer, such as a thank you */
+    public const string STATUS_SKIPPED = 'skipped';
+
+    /** The account the Aiku chat routine signs in with, the only one that may read and answer its replies */
+    public const string AIKU_ROUTINE_USERNAME = 'aiku';
 
     public const int CONNECTED_DAYS = 30;
 
@@ -124,5 +134,28 @@ class VerbaQuestion extends Model
         }
 
         return $user->can_use_verba_ai ? self::ROUTE_API : null;
+    }
+
+    /**
+     * @return Builder<VerbaQuestion>
+     */
+    public static function waitingForAikuRoutine(int $groupId): Builder
+    {
+        return self::where('group_id', $groupId)->where('route', self::ROUTE_AIKU_ROUTINE)->where('status', self::STATUS_WAITING);
+    }
+
+    /**
+     * In the chat with Aiku, a reply nobody would answer by itself (no own assistant routine, no API) goes to the Aiku chat
+     * routine instead of waiting unread, because Aiku writes there first (notices, messages sent as Aiku).
+     */
+    public static function routeInAikuChat(User $user): ?string
+    {
+        if (!$user->status || $user->is_bot) {
+            return null;
+        }
+
+        $route = self::routeFor($user);
+
+        return $route === self::ROUTE_API || ($route === self::ROUTE_OWN_ASSISTANT && StartVerbaRoutine::isFor($user)) ? $route : self::ROUTE_AIKU_ROUTINE;
     }
 }

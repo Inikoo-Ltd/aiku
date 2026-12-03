@@ -2274,6 +2274,36 @@ test('HELP-4897 a job order on hold leaves the floor and cannot be started, a st
         ->toThrow(ValidationException::class, 'Job order '.$heldJobOrder->reference.' is on hold');
 });
 
+test('HELP-5028 a job order on hold is on no day of the Day plan or Materials check until the hold is cleared', function () {
+    $user     = $this->guest->getUser();
+    $today    = \App\Actions\Production\JobOrder\UI\IndexJobOrderPlan::today($this->production);
+    $artefact = StoreArtefact::make()->action($this->production, ['code' => 'HOLD'.rand(10000, 99999), 'name' => 'Held without materials', 'state' => \App\Enums\Production\Artefact\ArtefactStateEnum::ACTIVE->value]);
+    $artefact->manufactureTasks()->sync([$this->artefact->manufactureTasks()->orderBy('id')->firstOrFail()->id => ['position' => 1, 'units_per_artefact' => 1]]);
+    $jobOrder = StoreJobOrder::make()->action($this->production, []);
+    StoreJobOrderItem::make()->action($jobOrder, ['artefact_id' => $artefact->id, 'quantity' => 5]);
+    ConfirmJobOrder::make()->action($jobOrder);
+    $jobOrder->update(['planned_for' => $today]);
+
+    $hold     = fn (bool $onHold) => \App\Actions\Production\JobOrder\HoldJobOrder::make()->action($jobOrder, ['on_hold' => $onHold, 'kind' => 'missing_label', 'reason' => 'No labels'], $user);
+    $dayPlan  = fn () => get(route('grp.org.productions.show.operations.day_plan', [$this->organisation->slug, $this->production->slug, 'date' => $today]))->viewData('page')['props'];
+    $onTheDay = fn () => collect($dayPlan()['data']['data'])->contains('job_order_id', $jobOrder->id);
+    $checked  = fn () => collect(\App\Actions\Production\MaterialRequest\GetDayMaterialsChecklist::make()->jobsWithoutMaterials($this->production, $today))->contains(fn (string $line) => str_starts_with($line, $jobOrder->reference.' '));
+
+    expect($onTheDay())->toBeTrue()
+        ->and($checked())->toBeTrue();
+
+    $hold(true);
+    $heldCount = $dayPlan()['on_hold']['count'];
+    expect($onTheDay())->toBeFalse()
+        ->and($checked())->toBeFalse()
+        ->and($heldCount)->toBeGreaterThanOrEqual(1)
+        ->and($jobOrder->refresh()->planned_for->toDateString())->toBe($today);
+
+    $hold(false);
+    expect($onTheDay())->toBeTrue()
+        ->and($dayPlan()['on_hold']['count'])->toBe($heldCount - 1);
+});
+
 test('HELP-5028 a day plan is proposed as a draft, approved by the production manager, and can decide what the tablets show', function () {
     $suffix = rand(1000, 9999);
     $today  = \App\Actions\Production\JobOrder\UI\IndexJobOrderPlan::today($this->production);
@@ -2632,4 +2662,91 @@ test('HELP-5028 a combined batch goes from proposal to planned vs actual, and a 
         ->and($lineOf($pieceOf($first)['reference']))->toMatchArray(['status' => 'done', 'made' => 20.0, 'actual_minutes' => 60, 'expected_minutes' => 60])
         ->and($lineOf($short->jobOrder->reference))->toMatchArray(['status' => 'part', 'made' => 4.0, 'is_finished' => true])
         ->and($lineOf(null))->toMatchArray(['status' => 'not_applied', 'not_applied' => 'Already finished']);
+});
+
+test('HELP-5028 a started development step stays with who has it at its product step pace so far, and a step too long for one day can be shared', function () {
+    $suffix = rand(1000, 9999);
+    $today  = \App\Actions\Production\JobOrder\UI\IndexJobOrderPlan::today($this->production);
+    $date   = \Illuminate\Support\Carbon::parse($today)->addDays(3)->toDateString();
+    \App\Models\HumanResources\Holiday::where('organisation_id', $this->organisation->id)->delete();
+    \App\Models\Production\JobOrder::where('production_id', $this->production->id)->whereIn('state', JobOrderStateEnum::open())->update(['planned_for' => \Illuminate\Support\Carbon::parse($today)->addYear()->toDateString()]);
+
+    $session = fn (Employee $employee, ?JobOrderItemTask $task, float $hours, float $quantity, string $activity = 'production') => ManufactureTaskSession::create([
+        'group_id' => $this->group->id, 'organisation_id' => $this->organisation->id, 'production_id' => $this->production->id,
+        'job_order_item_task_id' => $task?->id, 'manufacture_task_id' => $task?->manufacture_task_id, 'user_id' => $this->guest->getUser()->id, 'employee_id' => $employee->id,
+        'state' => ManufactureTaskSessionStateEnum::CLOSED, 'activity_type' => $activity,
+        'started_at' => now()->subDay(), 'ended_at' => now()->subDay()->addMinutes((int) ($hours * 60)), 'hours' => $hours, 'quantity_made' => $quantity,
+    ]);
+    [$aaa, $bbb, $ccc] = collect(['Aaa', 'Bbb', 'Ccc'])->map(function (string $name) use ($session) {
+        $employee = dayPlanOperator($this->organisation);
+        $employee->update(['contact_name' => $name]);
+        $schedule = \App\Models\HumanResources\WorkSchedule::create([
+            'schedulable_type' => 'Employee', 'schedulable_id' => $employee->id, 'name' => 'Working hours', 'type' => 'default', 'is_active' => true, 'timezone_id' => $this->organisation->timezone_id,
+        ]);
+        foreach (range(1, 7) as $day) {
+            $schedule->days()->create(['day_of_week' => $day, 'is_working_day' => true, 'start_time' => '08:00', 'end_time' => '16:00', 'unpaid_break_minutes' => 0]);
+        }
+        $session($employee, null, 0.5, 0, 'preparation');
+
+        return $employee;
+    })->all();
+    $making  = stepTestManufactureTask($this->production, 'SHM'.$suffix, 'Making');
+    $packing = stepTestManufactureTask($this->production, 'SHP'.$suffix, 'Packing');
+    foreach ([$making, $packing] as $task) {
+        $task->artisans()->attach([$aaa->id => ['position' => 1], $bbb->id => ['position' => 2], $ccc->id => ['position' => 3]]);
+    }
+
+    $artefactOf = function (string $code, array $rates, bool $inDevelopment = false) use ($making, $packing) {
+        $artefact = StoreArtefact::make()->action($this->production, ['code' => $code, 'name' => $code, 'state' => \App\Enums\Production\Artefact\ArtefactStateEnum::ACTIVE->value]);
+        $artefact->manufactureTasks()->sync(collect([$making, $packing])->take(count($rates))->values()->mapWithKeys(fn ($task, $index) => [$task->id => ['position' => $index + 1, 'units_per_artefact' => 1, 'standard_rate' => $rates[$index]]])->all());
+        $artefact->update(['is_in_development' => $inDevelopment]);
+
+        return $artefact;
+    };
+    $lineOf = fn (Artefact $artefact, int $quantity) => StoreJobOrderItem::make()->action(StoreJobOrder::make()->action($this->production, []), ['artefact_id' => $artefact->id, 'quantity' => $quantity]);
+
+    $developing = $artefactOf('SHD'.$suffix, [null], true);
+    $workedOn   = $lineOf($developing, 300)->tasks()->first();
+    $workedOn->update(['state' => JobOrderItemTaskStateEnum::IN_PROGRESS, 'quantity_made' => 60]);
+    $session($bbb, $workedOn, 2, 60, 'development');
+    $justStarted = $lineOf($developing, 30)->tasks()->first();
+    $justStarted->update(['state' => JobOrderItemTaskStateEnum::IN_PROGRESS, 'employee_id' => $aaa->id]);
+    $notStarted = $lineOf($developing, 30)->tasks()->first();
+    $bigLine    = $lineOf($artefactOf('SHB'.$suffix, [60]), 600);
+    $big        = $bigLine->tasks()->first();
+
+    $propose = fn () => \App\Actions\Production\ManufactureDayPlan\ProposeManufactureDayPlan::make()->action($this->production->refresh(), $date, $this->guest->getUser());
+    $plan    = $propose();
+    $rowOf   = fn (JobOrderItemTask $task) => $plan->steps()->where('job_order_item_task_id', $task->id)->first();
+    $boardOf = fn () => collect(\App\Actions\Production\ManufactureDayPlan\UI\ShowManufactureDayPlan::make()->getBoard($this->production, $date, $plan)['steps']);
+
+    expect($rowOf($workedOn)->only(['employee_id', 'minutes', 'planned_minutes', 'unplaced_reason']))->toBe(['employee_id' => $bbb->id, 'minutes' => 480, 'planned_minutes' => 450, 'unplaced_reason' => null])
+        ->and($rowOf($workedOn)->minutes_source->value)->toBe('so_far')
+        ->and($rowOf($justStarted)->only(['employee_id', 'minutes', 'planned_minutes']))->toBe(['employee_id' => $aaa->id, 'minutes' => 60, 'planned_minutes' => 60])
+        ->and($rowOf($notStarted)->unplaced_reason->value)->toBe('development')
+        ->and($rowOf($big)->only(['employee_id', 'minutes', 'planned_minutes']))->toBe(['employee_id' => $ccc->id, 'minutes' => 600, 'planned_minutes' => 450])
+        ->and($boardOf()->firstWhere('id', $rowOf($big)->id)['share_with'])->toBe([['employee_id' => $aaa->id, 'name' => 'Aaa', 'quantity' => 150.0, 'line_quantity' => 150, 'minutes' => 150]])
+        ->and($boardOf()->firstWhere('id', $rowOf($workedOn)->id)['share_with'])->toBe([])
+        ->and(fn () => \App\Actions\Production\ManufactureDayPlan\ShareManufactureDayPlanStep::make()->action($rowOf($big), $bbb->id))->toThrow(ValidationException::class);
+
+    $plan  = \App\Actions\Production\ManufactureDayPlan\ShareManufactureDayPlanStep::make()->action($rowOf($big), $aaa->id, $this->guest->getUser());
+    $part  = JobOrderItem::where('split_from_id', $bigLine->id)->sole();
+    $their = $part->tasks()->sole();
+    expect($bigLine->refresh()->quantity)->toBe(450)
+        ->and($part->only(['quantity', 'employee_id']))->toBe(['quantity' => 150, 'employee_id' => $aaa->id])
+        ->and($rowOf($big)->only(['employee_id', 'minutes', 'planned_minutes', 'is_locked']))->toBe(['employee_id' => $ccc->id, 'minutes' => 450, 'planned_minutes' => 450, 'is_locked' => true])
+        ->and($rowOf($their)->only(['employee_id', 'minutes', 'is_locked', 'unplaced_reason']))->toBe(['employee_id' => $aaa->id, 'minutes' => 150, 'is_locked' => true, 'unplaced_reason' => null])
+        ->and(fn () => \App\Actions\Production\ManufactureDayPlan\ShareManufactureDayPlanStep::make()->action($rowOf($big), $bbb->id))->toThrow(ValidationException::class);
+
+    JobOrderItemTask::whereIn('id', [$workedOn->id, $justStarted->id, $notStarted->id, $big->id, $their->id])->update(['state' => JobOrderItemTaskStateEnum::DONE]);
+    $made = $lineOf($artefactOf('SHT'.$suffix, [60, 60]), 600);
+    [$madeStep, $packStep] = $made->tasks()->orderBy('position')->get()->all();
+    $madeStep->update(['state' => JobOrderItemTaskStateEnum::DONE, 'quantity_made' => 600]);
+    $plan = $propose();
+    expect($rowOf($packStep)->only(['employee_id', 'minutes', 'planned_minutes']))->toBe(['employee_id' => $aaa->id, 'minutes' => 600, 'planned_minutes' => 450])
+        ->and($boardOf()->firstWhere('id', $rowOf($packStep)->id)['share_with'])->toBe([]);
+
+    $madeStep->update(['state' => JobOrderItemTaskStateEnum::TODO, 'quantity_made' => 0]);
+    $plan = $propose();
+    expect(collect($boardOf()->firstWhere('id', $rowOf($madeStep)->id)['share_with'])->pluck('employee_id')->all())->toBe([$bbb->id, $ccc->id]);
 });

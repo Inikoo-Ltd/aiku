@@ -11,6 +11,7 @@ namespace App\Actions\Inventory\OrgStockMovement;
 use App\Actions\Helpers\CurrencyExchange\GetCurrencyExchange;
 use App\Actions\Inventory\LocationOrgStock\AddToLocationOrgStockQuantity;
 use App\Actions\Inventory\LocationOrgStock\CalculateValueLocationOrgStock;
+use App\Actions\Inventory\LocationOrgStock\StoreLocationOrgStock;
 use App\Actions\Inventory\LocationOrgStock\SyncLocationOrgStockQuantityFromMovements;
 use App\Actions\Inventory\OrgStock\Stock\Concerns\CalculatesOrgStockHistories;
 use App\Actions\Inventory\OrgStockMovement\Traits\WithOrgStockMovementHydrator;
@@ -27,7 +28,9 @@ use App\Models\Inventory\Location;
 use App\Models\Inventory\LocationOrgStock;
 use App\Models\Inventory\OrgStockMovement;
 use App\Models\Inventory\OrgStock;
+use App\Models\SysAdmin\User;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
@@ -114,8 +117,11 @@ class StoreOrgStockMovement extends OrgAction
         $runningQuantity    = null;
         $runningQuantityOrg = null;
 
-        [$orgStockMovement, $locationOrgStock] = DB::transaction(function () use ($orgStock, $location, $modelData, $batches, &$runningQuantity, &$runningQuantityOrg) {
+        [$orgStockMovement, $locationOrgStock] = DB::transaction(function () use ($orgStock, $location, $modelData, $batches, $class, &$runningQuantity, &$runningQuantityOrg) {
             $locationOrgStock = LocationOrgStock::where('location_id', $location->id)->where('org_stock_id', $orgStock->id)->lockForUpdate()->first();
+            if (!$locationOrgStock && $this->strict && $class === OrgStockMovementClassEnum::MOVEMENT && $modelData['quantity'] > 0) {
+                $locationOrgStock = $this->relinkLocation($orgStock, $location, $modelData);
+            }
             $locationOrgStock?->setRelation('orgStock', $orgStock)->setRelation('location', $location);
             if ($locationOrgStock?->organisation_id === $orgStock->organisation_id) {
                 $locationOrgStock->setRelation('organisation', $orgStock->organisation);
@@ -172,6 +178,38 @@ class StoreOrgStockMovement extends OrgAction
         );
 
         return $orgStockMovement;
+    }
+
+    /**
+     * A movement to a location the SKO was taken off (a pick cancelled after the location was
+     * disassociated) would otherwise be saved without moving any stock (INI-637). The link is
+     * restored dated just before the movement, since a location's level is its last helper plus
+     * the movements dated after it. Only stock coming back relinks: anything taken out after the
+     * disassociation was already in the stock its write-off removed.
+     */
+    private function relinkLocation(OrgStock $orgStock, Location $location, array $modelData): ?LocationOrgStock
+    {
+        OrgStock::whereKey($orgStock->id)->lockForUpdate()->first();
+
+        $locationOrgStock = LocationOrgStock::where('location_id', $location->id)->where('org_stock_id', $orgStock->id)->lockForUpdate()->first();
+        if (!$locationOrgStock) {
+            $date = Carbon::parse($modelData['date']);
+            // a movement dated before the disassociation (a split of an old pick) is already written off by it
+            if (OrgStockMovement::where('org_stock_id', $orgStock->id)->where('location_id', $location->id)
+                ->where('class', OrgStockMovementClassEnum::HELPER)->where('date', '>=', $date->format('Y-m-d H:i:s.u'))->exists()) {
+                return null;
+            }
+
+            StoreLocationOrgStock::make()->action(
+                $orgStock,
+                $location,
+                ['date' => $date->copy()->subMicrosecond()->format('Y-m-d H:i:s.u')],
+                user: User::find(Arr::get($modelData, 'user_id'))
+            );
+            $locationOrgStock = LocationOrgStock::where('location_id', $location->id)->where('org_stock_id', $orgStock->id)->lockForUpdate()->firstOrFail();
+        }
+
+        return $locationOrgStock;
     }
 
     public function rules(): array

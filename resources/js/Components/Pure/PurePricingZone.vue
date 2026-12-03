@@ -56,12 +56,12 @@ const rangeInputProps = computed(() => isWeightPricing.value
 
 // Deep copy for local editing
 const localSteps = shallowRef(
-  JSON.parse(JSON.stringify(props.modelValue.steps))
+  JSON.parse(JSON.stringify(props.modelValue.steps ?? []))
 )
 
 // Sync if modelValue.steps changes from outside
 watch(() => props.modelValue.steps, (newVal) => {
-  localSteps.value = JSON.parse(JSON.stringify(newVal))
+  localSteps.value = JSON.parse(JSON.stringify(newVal ?? []))
 }, { deep: true })
 
 function updateStep(index: number, field: 'from' | 'to' | 'price', value: number | string) {
@@ -125,22 +125,22 @@ function removeStep(index: number) {
           type="button"
           role="radio"
           :aria-checked="modelValue.type === option.value"
-          class="group flex flex-1 items-center gap-1.5 whitespace-nowrap rounded-lg border px-2.5 py-2 text-left transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
+          class="group flex flex-1 items-center gap-1.5 whitespace-nowrap rounded-lg border px-2.5 py-2 text-left transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--app-accent)]"
           :class="modelValue.type === option.value
-            ? 'border-indigo-300 bg-indigo-50/60'
+            ? 'border-[var(--app-accent-muted)] bg-[var(--app-accent-soft)]'
             : 'border-gray-200 bg-white hover:border-gray-300 hover:bg-gray-50'"
           @click="emit('update:modelValue', { ...props.modelValue, type: option.value })"
         >
           <FontAwesomeIcon
             :icon="option.icon"
             class="h-3.5 w-3.5 shrink-0"
-            :class="modelValue.type === option.value ? 'text-indigo-500' : 'text-gray-400 group-hover:text-gray-500'"
+            :class="modelValue.type === option.value ? 'text-[var(--app-accent)]' : 'text-gray-400 group-hover:text-gray-500'"
             fixed-width aria-hidden="true"
           />
 
           <span
             class="flex-1 text-xs leading-4"
-            :class="modelValue.type === option.value ? 'font-medium text-indigo-800' : 'text-gray-700'"
+            :class="modelValue.type === option.value ? 'font-medium text-[var(--app-accent-deep)]' : 'text-gray-700'"
           >
             {{ option.label }}
           </span>
@@ -148,7 +148,7 @@ function removeStep(index: number) {
           <FontAwesomeIcon
             v-show="modelValue.type === option.value"
             icon="fas fa-check-circle"
-            class="h-3 w-3 shrink-0 text-indigo-500"
+            class="h-3 w-3 shrink-0 text-[var(--app-accent)]"
             fixed-width aria-hidden="true"
           />
         </button>
@@ -227,7 +227,7 @@ function removeStep(index: number) {
 
           <div
             class="shrink-0 cursor-pointer select-none rounded border px-1.5 py-1 text-xs font-medium transition-colors"
-            :class="item.price === 'TBC' ? 'border-indigo-500 bg-indigo-50 text-indigo-700' : 'border-gray-300 text-gray-500 hover:text-gray-700'"
+            :class="item.price === 'TBC' ? 'border-[var(--app-accent)] bg-[var(--app-accent-soft)] text-[var(--app-accent-strong)]' : 'border-gray-300 text-gray-500 hover:text-gray-700'"
             :title="ctrans('To be confirmed: the price is decided later, it is not free')"
             @click="updateStep(index, 'price', item.price === 'TBC' ? 0 : 'TBC')"
           >

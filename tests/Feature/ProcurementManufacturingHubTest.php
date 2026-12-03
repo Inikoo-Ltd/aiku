@@ -25,6 +25,8 @@ use App\Actions\Inventory\OrgStock\Hydrators\OrgStockHydrateOutOfStockForecast;
 use App\Actions\Inventory\Warehouse\StoreWarehouse;
 use App\Actions\Procurement\OrgAgent\StoreOrgAgent;
 use App\Actions\Procurement\OrgPartner\StoreOrgPartner;
+use App\Actions\Procurement\PurchaseOrder\UI\IndexPurchaseOrderOrgSupplierProducts;
+use App\Http\Resources\Procurement\PurchaseOrderOrgSupplierProductsResource;
 use App\Actions\Procurement\OrgPartner\PreparePartnerShoppingListOrder;
 use App\Models\CRM\Customer;
 use App\Actions\Procurement\OrgSupplier\StoreOrgSupplier;
@@ -90,6 +92,7 @@ use App\Enums\GoodsIn\StockDeliveryClaimStateEnum;
 use App\Enums\Dispatching\DeliveryNote\DeliveryNoteTypeEnum;
 use App\Actions\GoodsIn\StockDeliveryClaim\StoreStockDeliveryClaim;
 use App\Actions\GoodsIn\StockDeliveryClaim\RequestPartnerClaimReplacement;
+use App\Actions\GoodsIn\StockDeliveryClaim\UpdateStockDeliveryClaim;
 use App\Enums\GoodsIn\StockDeliveryItem\StockDeliveryItemStateEnum;
 use App\Enums\Procurement\PurchaseOrder\PurchaseOrderDeliveryStateEnum;
 use App\Enums\Procurement\PurchaseOrder\PurchaseOrderStateEnum;
@@ -953,6 +956,38 @@ describe('partner shopping list', function () {
             ->and($item->refresh()->state)->toBe(ShoppingListItemStateEnum::OPEN);
     });
 
+    test('a partner purchase order offers the partner SKOs we never stocked and adding one creates our SKO', function () {
+        $seller = $this->orgPartner->partner;
+        $seller->update([
+            'is_manufacturing_hub' => false,
+            'settings'             => array_replace_recursive($seller->settings ?? [], ['procurement' => ['shop_id' => $this->sellerShop->id]]),
+        ]);
+        $sellerOrgStock = $this->sellerProduct->orgStocks()->first();
+        $buyer          = $this->agent->organisation;
+        OrgStock::where('organisation_id', $buyer->id)->where('stock_id', $sellerOrgStock->stock_id)->forceDelete();
+        $orgPartner = OrgPartner::where('organisation_id', $buyer->id)->where('partner_id', $seller->id)->first()
+            ?? StoreOrgPartner::make()->action($buyer, $seller);
+
+        $purchaseOrder = StorePurchaseOrder::make()->action($orgPartner, []);
+        $rows          = IndexPurchaseOrderOrgSupplierProducts::make()->partnerOrgStocks($orgPartner, $purchaseOrder)->getCollection();
+        $row           = PurchaseOrderOrgSupplierProductsResource::make($rows->firstWhere('id', $sellerOrgStock->id))->resolve();
+
+        expect($row['has_org_stock'])->toBeFalse()
+            ->and($row['saveRoute']['name'])->toBe('grp.models.purchase-order.transaction.store_org_stock');
+
+        $csv = tempnam(sys_get_temp_dir(), 'partner-skos').'.csv';
+        file_put_contents($csv, "code,quantity\n".$sellerOrgStock->code.",2\n");
+        $upload = ImportPurchaseOrderTransactions::make()->action($purchaseOrder, new \Illuminate\Http\UploadedFile($csv, 'skos.csv', 'text/csv', null, true));
+        $line   = $purchaseOrder->purchaseOrderTransactions()->latest('id')->first();
+
+        expect($upload->number_success)->toBe(1)
+            ->and((float) $line->quantity_ordered)->toBe(2.0 * $sellerOrgStock->packedIn())
+            ->and($line->orgStock->packed_in)->toBe($sellerOrgStock->packed_in)
+            ->and($line->orgStock->organisation_id)->toBe($buyer->id)
+            ->and($line->orgStock->stock_id)->toBe($sellerOrgStock->stock_id)
+            ->and(IndexPurchaseOrderOrgSupplierProducts::make()->partnerOrgStocks($orgPartner, $purchaseOrder)->getCollection()->firstWhere('org_stock_id', $line->org_stock_id))->not->toBeNull();
+    });
+
     test('a purchase order to a partner that is not the hub becomes an order there and a stock delivery here', function () {
         $seller = $this->orgPartner->partner;
         $seller->update([
@@ -1744,6 +1779,42 @@ describe('partner shopping list', function () {
         expect($shortClaim->refresh()->state)->toBe(StockDeliveryClaimStateEnum::OPEN)
             ->and($shortClaim->closed_at)->toBeNull()
             ->and($shortClaim->notes)->toContain($shortReplacement->reference);
+    });
+
+    test('a partner claim closed by hand cancels its replacement unless the partner has started it', function () {
+        $seller = $this->orgPartner->partner;
+        if (!$seller->warehouses()->exists()) {
+            StoreWarehouse::make()->action($seller, Warehouse::factory()->definition());
+        }
+
+        $item          = submittedPartnerShoppingListItem($this->orgPartner, $this->buyerOrgStock, ['quantity' => 12]);
+        $order         = CherryPickPartnerShoppingListItems::make()->action($seller, [['id' => $item->id]])['orders'][0];
+        $stockDelivery = SendPartnerOrderToWarehouse::make()->action($order);
+        $deliveryNote  = $order->deliveryNotes()->first();
+        $packedIn      = (float) ($deliveryNote->deliveryNoteItems()->with('orgStock')->first()->orgStock->packed_in ?: 1);
+        $deliveryNote->update(['state' => DeliveryNoteStateEnum::DISPATCHED, 'dispatched_at' => now()]);
+        $order->transactions()->update(['quantity_dispatched' => DB::raw('quantity_ordered')]);
+        $deliveryNote->deliveryNoteItems()->update(['quantity_dispatched' => DB::raw('quantity_required')]);
+
+        $claim       = StoreStockDeliveryClaim::run($stockDelivery->items()->first(), $this->adminGuest->getUser(), ['quantity' => $packedIn, 'amount' => 0]);
+        $replacement = $claim->replacementDeliveryNote;
+
+        UpdateStockDeliveryClaim::make()->action($claim, ['state' => StockDeliveryClaimStateEnum::REPLACED->value]);
+
+        expect($claim->refresh()->state)->toBe(StockDeliveryClaimStateEnum::REPLACED)
+            ->and($claim->closed_at)->not->toBeNull()
+            ->and($claim->replacement_delivery_note_id)->toBeNull()
+            ->and($replacement->refresh()->state)->toBe(DeliveryNoteStateEnum::CANCELLED);
+
+        $claim->delete();
+        $startedClaim       = StoreStockDeliveryClaim::run($stockDelivery->items()->first(), $this->adminGuest->getUser(), ['quantity' => $packedIn, 'amount' => 0]);
+        $startedReplacement = $startedClaim->replacementDeliveryNote;
+        $startedReplacement->update(['state' => DeliveryNoteStateEnum::PACKED]);
+
+        UpdateStockDeliveryClaim::make()->action($startedClaim, ['state' => StockDeliveryClaimStateEnum::REPLACED->value]);
+
+        expect($startedClaim->refresh()->replacement_delivery_note_id)->toBe($startedReplacement->id)
+            ->and($startedReplacement->refresh()->state)->toBe(DeliveryNoteStateEnum::PACKED);
     });
 
     test('an order line made of several stocks is shared on the mirror delivery by the seller SKO value, not by SKOs', function () {
@@ -3724,6 +3795,25 @@ describe('partner shopping list', function () {
         } finally {
             $hub->update(['settings' => $settings]);
             Artefact::whereIn('id', $liveArtefacts)->update(['deleted_at' => null]);
+        }
+    });
+
+    test('the basket refuses a SKO the buyer has discontinued or is discontinuing', function () {
+        PartnerShoppingListItem::where('org_partner_id', $this->orgPartner->id)->where('state', ShoppingListItemStateEnum::DRAFT)->delete();
+        $originalState = $this->buyerOrgStock->state;
+
+        try {
+            foreach ([OrgStockStateEnum::DISCONTINUED, OrgStockStateEnum::DISCONTINUING] as $state) {
+                $this->buyerOrgStock->update(['state' => $state]);
+                expect(fn () => StorePartnerShoppingListItem::make()->action($this->orgPartner, $this->buyerOrgStock->refresh(), ['quantity' => 1]))
+                    ->toThrow(ValidationException::class, 'cannot be ordered');
+            }
+
+            $this->buyerOrgStock->update(['state' => OrgStockStateEnum::ACTIVE]);
+            expect(StorePartnerShoppingListItem::make()->action($this->orgPartner, $this->buyerOrgStock->refresh(), ['quantity' => 1])->state)->toBe(ShoppingListItemStateEnum::DRAFT);
+        } finally {
+            PartnerShoppingListItem::where('org_partner_id', $this->orgPartner->id)->where('state', ShoppingListItemStateEnum::DRAFT)->delete();
+            $this->buyerOrgStock->update(['state' => $originalState]);
         }
     });
 

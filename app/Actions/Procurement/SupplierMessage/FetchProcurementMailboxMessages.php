@@ -17,6 +17,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Laravel\Nightwatch\Facades\Nightwatch;
 use Lorisleiva\Actions\Concerns\AsAction;
+use Throwable;
 
 class FetchProcurementMailboxMessages
 {
@@ -92,7 +93,11 @@ class FetchProcurementMailboxMessages
 
         $total = 0;
         foreach ($organisations as $organisation) {
-            $total += $this->handle($organisation);
+            try {
+                $total += $this->handle($organisation);
+            } catch (Throwable $e) {
+                report($e);
+            }
         }
 
         $command->info("Dispatched $total procurement email(s) across {$organisations->count()} organisation(s)");

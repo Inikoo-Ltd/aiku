@@ -6,10 +6,12 @@
 
 import { onUnmounted, ref, watch } from "vue"
 import { router } from "@inertiajs/vue3"
+import axios from "axios"
 import type { SlackStreamMessage } from "@/Components/Messaging/Slack/SlackMessageRow.vue"
 
 export interface SlackLiveEvent {
     channel_id: number
+    is_direct?: boolean
     kind: "new" | "changed" | "deleted" | "reaction" | "pin"
     ts: string
     user_id?: number | null
@@ -66,9 +68,30 @@ export const useSlackLiveMany = (channelNames: () => string[], handler: (event: 
     onUnmounted(() => [...joined].forEach(leave))
 }
 
+/**
+ * Stands in for a websocket channel where live updates carry ids only (private channels, INI-636): the page fetches the
+ * message, which checks access again, and hands it to the open stream, thread and box.
+ */
+export const FETCHED_SLACK_LIVE = "fetched-slack-live"
+const fetchedHandlers = new Set<(event: SlackLiveEvent) => void>()
+
+export const fetchSlackLive = async (event: SlackLiveEvent) => {
+    try {
+        const { data } = await axios.get(route("grp.chat.staff.slack.live-message", { slackChannel: event.channel_id }), { params: { ts: event.ts } })
+        fetchedHandlers.forEach((handler) => handler({ ...data, kind: event.kind }))
+    } catch {
+        return
+    }
+}
+
 export const useSlackLive = (channelName: () => string | null | undefined, handler: (event: SlackLiveEvent) => void) => {
     let current: string | null = null
     const stop = () => {
+        if (current === FETCHED_SLACK_LIVE) {
+            fetchedHandlers.delete(handler)
+            current = null
+            return
+        }
         if (!current || !window.Echo) return
         window.Echo.private(current).stopListening(SLACK_LIVE_EVENT, handler)
         const left = (listeners.get(current) ?? 1) - 1
@@ -83,6 +106,11 @@ export const useSlackLive = (channelName: () => string | null | undefined, handl
     watch(channelName, (name) => {
         if (name === current) return
         stop()
+        if (name === FETCHED_SLACK_LIVE) {
+            fetchedHandlers.add(handler)
+            current = name
+            return
+        }
         if (!name || !window.Echo) return
         window.Echo.private(name).listen(SLACK_LIVE_EVENT, handler)
         listeners.set(name, (listeners.get(name) ?? 0) + 1)

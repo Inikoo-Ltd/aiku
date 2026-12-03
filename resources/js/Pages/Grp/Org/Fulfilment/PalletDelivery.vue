@@ -18,6 +18,7 @@ import Timeline from '@/Components/Utils/Timeline.vue'
 import Popover from '@/Components/Popover.vue'
 import Button from '@/Components/Elements/Buttons/Button.vue'
 import PureInput from '@/Components/Pure/PureInput.vue'
+import ReceiveWithPalletsDialog from '@/Components/Pallet/ReceiveWithPalletsDialog.vue'
 import BoxNote from "@/Components/Pallet/BoxNote.vue"
 import { get } from 'lodash-es'
 import { faExclamationTriangle } from '@fad'
@@ -38,6 +39,7 @@ import { faUser, faTruckCouch, faPallet, faPlus, faFilePdf, faIdCardAlt, faPaper
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
 
 import { Action } from '@/types/Action'
+import ActionButton from '@/Components/Forms/Fields/Action.vue'
 import TableFulfilmentTransactions from "@/Components/Tables/Grp/Org/Fulfilment/TableFulfilmentTransactions.vue";
 import ModalBulkAddTransactions from '@/Components/Fulfilment/ModalBulkAddTransactions.vue'
 import ModalConfirmationDelete from '@/Components/Utils/ModalConfirmationDelete.vue'
@@ -75,6 +77,8 @@ const props = defineProps<{
         detachRoute: routeType
     }
     can_edit_transactions?: boolean,
+    pallet_types?: { id: number; code: string; name: string }[]
+    pallets_required?: boolean
     data?: {
         data: PalletDelivery
     }
@@ -130,6 +134,7 @@ const locale = inject('locale', aikuLocaleStructure)
 const currentTab = ref(props.tabs.current)
 const handleTabUpdate = (tabSlug: string) => useTabChange(tabSlug, currentTab)
 const isLoadingButton = ref<string | boolean>(false)
+const isReceiveDialogOpen = ref(false)
 
 const formAddPallet = useForm({ notes: '', customer_reference: '', type : 'pallet' })
 const formMultiplePallet = useForm({ number_pallets: 1, type : 'pallet' })
@@ -260,6 +265,27 @@ const isModalUploadFileOpen = ref(false)
             </Menu>
         </template>
         
+        <template #button-receive-pallet-delivery="{ action }">
+            <ReceiveWithPalletsDialog
+                :visible="isReceiveDialogOpen"
+                :header="action.label"
+                :submitLabel="action.label"
+                :action="action.route"
+                :palletTypes="pallet_types ?? []"
+                :required="!!pallets_required"
+                @close="isReceiveDialogOpen = false"
+            />
+            <Button
+                v-if="pallet_types?.length"
+                :style="action.style"
+                :label="action.label"
+                :icon="action.icon"
+                :tooltip="action.tooltip"
+                @click="isReceiveDialogOpen = true"
+            />
+            <ActionButton v-else :action="action" />
+        </template>
+
         <template #button-delete-delivery="{ action }">
             <div>
                 <ModalConfirmationDelete

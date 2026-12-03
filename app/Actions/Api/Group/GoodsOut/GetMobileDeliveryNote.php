@@ -10,6 +10,7 @@
 namespace App\Actions\Api\Group\GoodsOut;
 
 use App\Actions\Api\Group\Locations\WithMobileLocationsAccess;
+use App\Actions\Inventory\PalletMovement\GetPalletTypes;
 use App\Actions\Dispatching\DeliveryNote\UI\ShowDeliveryNote;
 use App\Actions\Dispatching\DeliveryNoteItem\FetchDeliveryNoteItemImage;
 use App\Actions\Dispatching\DeliveryNoteItem\FetchDeliveryNoteItemRow;
@@ -111,6 +112,7 @@ class GetMobileDeliveryNote
             'picked_bays'             => $deliveryNote->pickedBays()->orderBy('code')->get()->map(fn ($pickedBay) => ['id' => $pickedBay->id, 'name' => $pickedBay->code])->all(),
             'parcels'                 => $this->parcels($deliveryNote),
             'parcels_editable'        => $this->parcelsEditable($deliveryNote, $isEditable),
+            'pallet_types'            => GetPalletTypes::options($deliveryNote->organisation),
             'consumables'             => $this->consumables($deliveryNote),
             'packaging'               => $this->packaging($deliveryNote),
             'inserts'                 => $this->inserts($deliveryNote, $user),
@@ -254,6 +256,7 @@ class GetMobileDeliveryNote
                 'weight_kg'     => isset($parcel['weight']) ? (float) $parcel['weight'] : null,
                 'dimensions_cm' => is_array($parcel['dimensions'] ?? null) ? array_map(fn ($dimension) => (float) $dimension, array_values($parcel['dimensions'])) : null,
                 'boxes'         => isset($parcel['boxes']) ? (int) $parcel['boxes'] : null,
+                'pallet_org_stock_id' => isset($parcel['pallet_org_stock_id']) ? (int) $parcel['pallet_org_stock_id'] : null,
             ])
             ->values()
             ->all();

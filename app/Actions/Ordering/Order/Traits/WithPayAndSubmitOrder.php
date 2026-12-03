@@ -9,6 +9,7 @@
 
 namespace App\Actions\Ordering\Order\Traits;
 
+use App\Actions\DevOps\SendDeveloperAlert;
 use App\Actions\Comms\Email\SendChannelOrderOnHoldEmail;
 use App\Actions\Ordering\Order\UpdateState\SubmitOrder;
 use App\Actions\Ordering\Order\WithOrderForbiddenCountryCheck;
@@ -16,7 +17,6 @@ use App\Actions\Retina\Dropshipping\Orders\PayOrderAsync;
 use App\Enums\Ordering\Order\OrderPayStatusEnum;
 use App\Models\Ordering\Order;
 use Exception;
-use Illuminate\Support\Facades\Http;
 use Sentry;
 use Throwable;
 
@@ -130,13 +130,6 @@ trait WithPayAndSubmitOrder
 
         /** Queued, not posted here: the order is already paid and Sentry has been told, so a webhook
          * that is down or slow must never become the customer's error as well. */
-        $webhookUrl = config('services.discord.webhook_url');
-        if ($webhookUrl) {
-            dispatch(function () use ($webhookUrl, $message) {
-                Http::timeout(10)->post($webhookUrl, [
-                    'content' => "💸 **Paid order not submitted** 💸\n".$message
-                ]);
-            })->afterCommit();
-        }
+        SendDeveloperAlert::dispatch('💸 **Paid order not submitted** 💸', $message)->afterCommit();
     }
 }

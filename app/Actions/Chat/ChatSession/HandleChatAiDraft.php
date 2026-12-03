@@ -24,6 +24,7 @@ use App\Models\Chat\ChatAiDraft;
 use App\Models\Chat\ChatMessage;
 use App\Models\Chat\MetaChatMessage;
 use App\Models\Helpers\Language;
+use App\Models\Ordering\Order;
 use App\Models\Chat\ChatSession;
 use App\Models\Chat\MetaChatSession;
 use App\Models\SysAdmin\User;
@@ -105,6 +106,7 @@ class HandleChatAiDraft
             ]),
             'staff_note'  => data_get($draft->facts, 'staff_note'),
             'checked'     => data_get($draft->facts, 'checked', []),
+            'dispatched_since' => self::ordersDispatchedSince($draft),
             'premonitions' => Ticket::whereIn('reference', data_get($draft->facts, 'premonitions', []))
                 ->where('type', TicketTypeEnum::PREMONITION)
                 ->with('assignee.image')
@@ -124,6 +126,30 @@ class HandleChatAiDraft
             'my_language'      => Language::find(self::staffLanguageId($agent, request()->user()) ?? 0)?->name,
             'customer_language' => Language::find(self::replyLanguageId($chatSession, $draft) ?? 0)?->name,
         ] : null]);
+    }
+
+    /**
+     * INI-640: drafts are written up to hours before staff open them, and an order the draft says is
+     * still in the warehouse may have gone out meanwhile. These are the shop's orders named in the
+     * draft or its checks that were dispatched after the draft was written.
+     *
+     * @return array<int, string>
+     */
+    public static function ordersDispatchedSince(ChatAiDraft $draft): array
+    {
+        $written = $draft->text.' '.implode(' ', (array) data_get($draft->facts, 'checked', []));
+        preg_match_all('/\b[A-Z]{1,5}-?\d{4,}\b/u', $written, $matches);
+
+        if (!$matches[0] || !$draft->created_at) {
+            return [];
+        }
+
+        return Order::where('shop_id', $draft->shop_id)
+            ->whereIn('reference', array_unique($matches[0]))
+            ->where('dispatched_at', '>', $draft->created_at)
+            ->orderBy('reference')
+            ->pluck('reference')
+            ->all();
     }
 
     /**

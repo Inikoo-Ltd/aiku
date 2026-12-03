@@ -53,6 +53,7 @@ import UploadAttachment from "@/Components/Upload/UploadAttachment.vue"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import Action from "@/Components/Forms/Fields/Action.vue"
 import BoxStatPallet from "@/Components/Pallet/BoxStatPallet.vue"
+import ReceiveWithPalletsDialog from "@/Components/Pallet/ReceiveWithPalletsDialog.vue"
 
 import { useLocaleStore } from "@/Stores/locale"
 import { useTabChange } from "@/Composables/tab-change"
@@ -121,6 +122,8 @@ library.add(
 const props = defineProps<{
 	title: string
 	is_container?: boolean
+	pallet_types?: { id: number; code: string; name: string }[]
+	pallets_required?: boolean
 	pageHead: PageHeadingTypes
 	stock_delivery: {
 		state: string
@@ -652,7 +655,10 @@ const openAttachmentsTab = () => {
 	handleTabUpdate("attachments")
 }
 
-const confirmDispatchStockDelivery = (action: any) => {
+const confirmDispatchStockDelivery = (action: any) =>
+	router.reload({ only: ["missing_evidence", "tabs"], onSuccess: () => askToConfirmDispatch(action) })
+
+const askToConfirmDispatch = (action: any) => {
 	if (props.missing_evidence?.length) {
 		dispatchReason.value = ""
 		dispatchReasonError.value = null
@@ -731,7 +737,13 @@ const receiveStockDelivery = (action: any) =>
 		},
 	})
 
+const receivePalletsAction = ref<any>(null)
+
 const confirmReceiveStockDelivery = (action: any) => {
+	if (props.pallet_types?.length) {
+		receivePalletsAction.value = action.route
+		return
+	}
 	confirm.require({
 		group: "stock-delivery",
 		message: props.is_container ? ctrans("Are you sure you want to mark this container as received? This can not be reverted.") : ctrans("Are you sure you want to mark this stock delivery as received? This can not be reverted."),
@@ -1844,6 +1856,16 @@ const confirmDeleteStockDelivery = (action: any) => {
 	<StockDeliveryFeedbackDialog v-if="give_feedback" v-model:visible="giveFeedbackOpen" :options="give_feedback" @saved="handleTabUpdate('feedback')" />
 
 	<RemoveStockDeliveryAttachmentDialog v-model:file="fileToRemove" />
+
+	<ReceiveWithPalletsDialog
+		:visible="!!receivePalletsAction"
+		:header="is_container ? ctrans('Receive Container') : ctrans('Receive Stock Delivery')"
+		:submitLabel="ctrans('Mark as Received')"
+		:action="{ ...receivePalletsAction, method: 'patch' }"
+		:palletTypes="pallet_types ?? []"
+		:required="!!pallets_required"
+		@close="receivePalletsAction = null"
+	/>
 
 	<ConfirmDialog group="stock-delivery" :style="{ width: '28rem', maxWidth: 'calc(100vw - 2rem)' }">
 		<template #container="{ message, acceptCallback, rejectCallback }">

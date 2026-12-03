@@ -378,7 +378,7 @@ test('a private channel is read by its members only, on every path, and never by
     $rows = null;
     actingAs($member)->get(route('grp.chat.staff.groups.slack.show', $channel->id))->assertOk()
         ->assertInertia(function (AssertableInertia $page) use (&$rows) {
-            $page->where('slack_channel.is_private', true)->where('slack_channel.write', null);
+            $page->where('slack_channel.is_private', true)->where('slack_channel.write.allowed', true)->where('slack_channel.write.stand_in', false)->where('slack_channel.write.reason', 'Turn on private conversations in your Slack settings to reply here');
             $page->loadDeferredProps(function (AssertableInertia $reload) use (&$rows) {
                 $rows = $reload->toArray()['props']['slack_messages']['data'];
             });
@@ -401,8 +401,8 @@ test('a private channel is read by its members only, on every path, and never by
     $unread = collect($lists($member, withUnread: true))->firstWhere('id', $channel->id);
     expect($unread['unread_count'])->toBe(1);
     actingAs($member)->get(route('grp.chat.staff.slack.files.show', ['slackMessage' => $message->id, 'slackFile' => "FSEE{$this->s}"]))->assertNotFound();
-    actingAs($member)->postJson(route('grp.chat.staff.slack.messages.store', $channel->id), ['text' => 'hi'])->assertForbidden();
-    actingAs($member)->postJson(route('grp.chat.staff.slack.reactions.toggle', $channel->id), ['ts' => $message->ts, 'name' => 'tada'])->assertForbidden();
+    actingAs($member)->postJson(route('grp.chat.staff.slack.messages.store', $channel->id), ['text' => 'hi', 'idempotency_key' => Str::random(20)])->assertUnprocessable()->assertJsonPath('errors.slack.0', 'Turn on private conversations in your Slack settings to reply here');
+    actingAs($member)->postJson(route('grp.chat.staff.slack.reactions.toggle', $channel->id), ['ts' => $message->ts, 'name' => 'tada', 'add' => true])->assertUnprocessable()->assertJsonPath('errors.slack.0', 'Turn on private conversations in your Slack settings to reply here');
 
     $channel->members()->delete();
     expect($channel->isReadableBy($member))->toBeFalse();

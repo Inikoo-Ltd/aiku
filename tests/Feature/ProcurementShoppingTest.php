@@ -2819,10 +2819,12 @@ test('UI agent browse shows what the other organisations hold on their drafts fo
         'updated_at'          => now(),
     ]);
 
+    $theirDraftUrl = route('grp.org.procurement.purchase_orders.show', [$otherOrganisation->slug, $theirDraft->slug]);
+
     $item = $ourItem();
 
     expect($item['other_organisations_drafts'])->toBe([
-        ['organisation_code' => $otherOrganisation->code, 'organisation_name' => $otherOrganisation->name, 'reference' => $theirDraft->reference, 'buyer_name' => DB::table('users')->where('id', $theirDraft->buyer_id)->value('contact_name'), 'units' => 300],
+        ['organisation_code' => $otherOrganisation->code, 'organisation_name' => $otherOrganisation->name, 'reference' => $theirDraft->reference, 'buyer_name' => DB::table('users')->where('id', $theirDraft->buyer_id)->value('contact_name'), 'units' => 300, 'url' => $theirDraftUrl],
     ])->and($item['ordered_quantity'])->toBe(0);
 
     $ourDraft = StorePurchaseOrder::make()->action($orgSupplierProduct->orgSupplier, [], strict: false);
@@ -2858,7 +2860,16 @@ test('UI agent browse shows what the other organisations hold on their drafts fo
         'reference'         => $theirDraft->reference,
         'buyer_name'        => DB::table('users')->where('id', $theirDraft->buyer_id)->value('contact_name'),
         'units'             => 300,
+        'url'               => $theirDraftUrl,
     ]]);
+
+    $this->get($theirDraftUrl)->assertOk();
+
+    actingAsUserWithOnlyPermissions(App\Models\SysAdmin\User::factory()->create(['group_id' => $this->organisation->group_id, 'status' => true]), ["procurement.{$this->organisation->id}.view"]);
+
+    expect($ourItem()['other_organisations_drafts'][0]['url'])->toBeNull();
+
+    actingAs($this->adminGuest->getUser());
 
     $bucket      = collect($this->get($productsUrl)->viewData('page')['props']['products']['data'])->firstWhere('code', $supplierProduct->code)['bucket'];
     $otherBucket = collect(array_keys(App\Actions\Procurement\OrgAgent\GetAgentStockCoverBuckets::BUCKETS))->first(fn ($cover) => $cover !== $bucket);

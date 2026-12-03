@@ -8,6 +8,7 @@
 
 namespace App\Actions\SysAdmin\User\UI;
 
+use App\Actions\UI\Profile\UpdateProfile;
 use App\Actions\Chat\Staff\PushStaffMessage;
 use App\Actions\Chat\Staff\StaffChatWallpaper;
 use App\Actions\Chat\Staff\Slack\Write\SlackWriteAccess;
@@ -40,6 +41,8 @@ class GetLoggedUser
         $isAgent    = $agentShops !== [];
         $isEngineer = Ticket::canBeManagedBy($user) && $user->hasGroupAccess();
         $helping    = request()->attributes->get(StaffHelpGrant::REQUEST_ATTRIBUTE) !== null;
+        $agentsOnly = $user->worksOnlyForAgents();
+        $dmJoin     = SlackWriteAccess::joinPending($user, ignoreJoinLater: true, worksOnlyForAgents: $agentsOnly);
 
         return [
             'id'           => $user->id,
@@ -51,13 +54,15 @@ class GetLoggedUser
             'chat_language_code' => Language::find($user->chatAgent?->language_id ?? $user->language_id)?->code,
             'email'        => $user->email,
             'is_agent'     => $isAgent,
-            'works_only_for_agents' => $user->worksOnlyForAgents(),
+            'works_only_for_agents' => $agentsOnly,
             'is_engineer'     => $isEngineer,
             'devops_problems' => $isEngineer ? array_values(array_filter([...Cache::get(MonitorDatabaseReplicas::PROBLEMS_CACHE_KEY, []), DisasterRecoveryRehearsal::issue()])) : [],
             'borrowed_permissions_from' => $helping ? null : $user->permissionsLender()?->only(['id', 'username', 'contact_name']),
             'can_borrow_permissions'    => !$helping && BorrowUserPermissions::canBorrowSomebody($user),
             'help'                      => $this->help($user, $helping),
-            'verba_slack_join'          => SlackWriteAccess::joinPending($user),
+            'verba_slack_join'          => SlackWriteAccess::joinsLater($user) ? null : $dmJoin,
+            'verba_dm_join'             => $dmJoin,
+            'verba_ops_join'            => $this->opsJoin($user, $dmJoin),
             'agent_id'     => $user->chatAgent?->id,
             'agent_shops'  => $agentShops,
             'chat_alert_shops' => $isAgent ? $this->chatAlertShopIdsFor($user, $agentShops) : [],
@@ -75,7 +80,7 @@ class GetLoggedUser
                 'alert_events' => Arr::get($user->settings, 'alert_events'),
                 'chat_push' => PushStaffMessage::choicesOf($user),
                 'alert_preview_seconds' => Arr::get($user->settings, 'alert_preview_seconds'),
-                'rail_hidden_badges' => Arr::get($user->settings, 'rail_hidden_badges') ?? [],
+                'rail_hidden_badges' => array_values(array_intersect(Arr::get($user->settings, 'rail_hidden_badges') ?? [], UpdateProfile::RAIL_BADGES)),
                 'sales_quarters' => (int) Arr::get($user->settings, 'sales_quarters', 5),
                 'chat_auto_translate' => (bool) Arr::get($user->settings, 'chat_auto_translate', true),
                 'verba_welcome_seen' => (bool) Arr::get($user->settings, 'verba_welcome_seen', false),
@@ -102,5 +107,19 @@ class GetLoggedUser
             'offered' => $helping ? null : $open()->where('helper_user_id', $user->id)->where(fn ($query) => $query->whereNull('started_at')->orWhere('mode', StaffHelpGrant::MODE_TRUST))->latest('id')->first()?->toBanner(),
             'granted' => $open()->where('granter_user_id', $user->id)->first()?->toBanner(),
         ];
+    }
+
+    /**
+     * @return array<string, mixed>|null
+     */
+    private function opsJoin(User $user, ?array $dmJoin): ?array
+    {
+        $pending = SlackWriteAccess::opsJoinPendingFrom($user, $dmJoin);
+        if ($pending === null) {
+            return null;
+        }
+        $closed = SlackWriteAccess::opsDeadlinePassed();
+
+        return [...$pending, 'closed' => $closed, 'ask_today' => !$closed && Arr::get($user->settings, 'verba_ops_not_now_until', '') <= now($user->timezone_name)->toDateString()];
     }
 }

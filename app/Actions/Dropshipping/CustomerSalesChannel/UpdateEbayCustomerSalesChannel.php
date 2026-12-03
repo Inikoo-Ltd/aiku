@@ -47,6 +47,8 @@ class UpdateEbayCustomerSalesChannel extends OrgAction
             data_set($modelData, 'settings.do_not_update_prices', !Arr::pull($modelData, 'prices_follow_rrp'));
         }
 
+        $repriceConfirmed = in_array(Arr::get($modelData, 'pricing_type'), ['percent', 'fixed'], true);
+
         if (Arr::has($modelData, 'pricing_type')) {
             $isNotFollow = Arr::get($modelData, 'pricing_type') === 'not_follow';
             data_set($modelData, 'settings.do_not_update_prices', $isNotFollow);
@@ -150,7 +152,7 @@ class UpdateEbayCustomerSalesChannel extends OrgAction
 
         if (
             !Arr::get($customerSalesChannel->settings, 'do_not_update_prices')
-            && ($resetAllPrices || $doNotUpdatePricesBefore || $pricingSettingsBefore !== json_encode(Arr::get($customerSalesChannel->settings, 'pricing')))
+            && ($repriceConfirmed || $resetAllPrices || $doNotUpdatePricesBefore || $pricingSettingsBefore !== json_encode(Arr::get($customerSalesChannel->settings, 'pricing')))
         ) {
             ApplyPricingRuleToEbayPortfolios::dispatch($customerSalesChannel, $resetAllPrices);
         }
