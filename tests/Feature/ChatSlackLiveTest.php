@@ -848,7 +848,7 @@ function slackAwaDirectSetup(object $test): void
     };
 }
 
-test('Slack DMs of another workspace: a yes there keeps the words, a yes in main never counts there nor the other way round, only its own app and token deliver them, only members read them, and switching off there deletes only those words, INI-629', function () {
+test('Slack DMs of another workspace: a yes there keeps the words, a yes counts only for the account that gave it (a main account\'s yes keeps its own words in a DM hosted there), only its own app and token deliver them, only members read them, and switching off there deletes only those words, INI-629', function () {
     slackAwaDirectSetup($this);
     $a    = "UVIEWAWA{$this->s}";
     $b    = "UBEEAWA{$this->s}";
@@ -875,7 +875,7 @@ test('Slack DMs of another workspace: a yes there keeps the words, a yes in main
     expect($channel->only(['slack_team_id', 'direct_type', 'is_private', 'is_public', 'is_member']))->toBe(['slack_team_id' => 'TAWA', 'direct_type' => 'im', 'is_private' => true, 'is_public' => false, 'is_member' => false])
         ->and($text($dm, 1)->text)->toBe("secret words 1 of $a")
         ->and($text($dm, 2)->only(['text', 'data']))->toBe(['text' => null, 'data' => null])
-        ->and($text($dm, 3)->only(['text', 'data']))->toBe(['text' => null, 'data' => null])
+        ->and($text($dm, 3)->text)->toBe("secret words 3 of UBEE{$this->s}")
         ->and(SlackChannel::where('slack_id', "DDM{$this->s}")->sole()->slack_team_id)->toBeNull();
 
     $awaOnly = User::factory()->create(['group_id' => $this->group->id, 'language_id' => $this->user->language_id]);
@@ -921,6 +921,46 @@ test('Slack DMs of another workspace: a yes there keeps the words, a yes in main
         ->and($text("DDM{$this->s}", 4)->text)->toBe("secret words 4 of UVIEW{$this->s}")
         ->and($awaConnection->fresh()->hasPrivateConsent())->toBeFalse()
         ->and($main->fresh()->hasPrivateConsent())->toBeTrue();
+});
+
+test('Slack DMs hosted by main with an AW Advantage account in them: that account\'s yes in AW Advantage keeps its words live, fills its old gaps with its own token there (Slack refusing one never holds up the walk), reads its files with that token, and switching off there blanks them again; without that yes they stay gaps', function () {
+    slackAwaDirectSetup($this);
+    $a     = "UVIEW{$this->s}";
+    $b     = "UBEEAWA{$this->s}";
+    $row   = fn (int $i) => SlackMessage::whereHas('channel', fn ($query) => $query->where('slack_id', "DDM{$this->s}"))->where('ts', ($this->ts)($i))->sole();
+    ($this->connectIn)($this->viewer, $a, 'TDM');
+
+    ($this->webhook)(($this->dm)($b, 1), $a)->assertOk();
+    expect($row(1)->only(['text', 'data']))->toBe(['text' => null, 'data' => null]);
+
+    $refused = true;
+    \Illuminate\Support\Facades\Http::fake(function ($request) use (&$refused, $a, $b) {
+        return match (true) {
+            str_contains($request->url(), 'auth.revoke')          => \Illuminate\Support\Facades\Http::response(['ok' => true]),
+            $refused                                              => \Illuminate\Support\Facades\Http::response(['ok' => false, 'error' => 'channel_not_found']),
+            str_contains($request->url(), 'conversations.members') => \Illuminate\Support\Facades\Http::response(['ok' => true, 'members' => [$a, $b]]),
+            default                                               => \Illuminate\Support\Facades\Http::response(['ok' => true, 'messages' => [($this->dm)($b, 1), ($this->dm)($a, 9, ['text' => 'A text seen through B'])]]),
+        };
+    });
+    ($this->connectIn)($this->bee, $b, 'TAWA');
+    expect(\App\Actions\Chat\Staff\Slack\FillSlackDirectGaps::run($this->bee, \App\Actions\Chat\Staff\Slack\SlackWorkspace::forTeam('TAWA')))->toBe(['channels' => 0, 'filled' => 0, 'complete' => true])
+        ->and($row(1)->text)->toBeNull();
+    $refused = false;
+    $totals  = \App\Actions\Chat\Staff\Slack\FillSlackDirectGaps::run($this->bee, \App\Actions\Chat\Staff\Slack\SlackWorkspace::forTeam('TAWA'));
+    expect($totals)->toBe(['channels' => 1, 'filled' => 1, 'complete' => true])
+        ->and($row(1)->text)->toBe("secret words 1 of $b")
+        ->and(SlackMessage::whereHas('channel', fn ($query) => $query->where('slack_id', "DDM{$this->s}"))->where('ts', ($this->ts)(9))->exists())->toBeFalse();
+    \Illuminate\Support\Facades\Http::assertSent(fn ($request) => str_contains($request->url(), 'conversations.history') && $request->header('Authorization')[0] === "Bearer xoxp-test-$b");
+
+    ($this->webhook)(($this->dm)($b, 2), $a)->assertOk();
+    expect($row(2)->text)->toBe("secret words 2 of $b")
+        ->and(\App\Actions\Chat\Staff\Slack\CopySlackMessageFile::privateReadingToken($row(2)))->toBe("xoxp-test-$b");
+
+    actingAs($this->bee)->delete(route('grp.chat.staff.slack.connect.delete', ['team_id' => 'TAWA']))->assertRedirect();
+    expect($row(1)->only(['text', 'data']))->toBe(['text' => null, 'data' => null])
+        ->and($row(2)->only(['text', 'data']))->toBe(['text' => null, 'data' => null]);
+    ($this->webhook)(($this->dm)($b, 3), $a)->assertOk();
+    expect($row(3)->only(['text', 'data']))->toBe(['text' => null, 'data' => null]);
 });
 
 test('Slack DM history per workspace: someone opted in in both walks each with its own token, over its own DMs only, and both walks finish, INI-629', function () {
