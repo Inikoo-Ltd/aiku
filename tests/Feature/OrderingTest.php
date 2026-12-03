@@ -7191,6 +7191,26 @@ describe('pre-orders (HELP-3432)', function () {
             ->and(\App\Models\Ordering\PreOrder::where('customer_id', $customer->id)->exists())->toBeFalse();
     });
 
+    test('a basket already holding a part payment is charged only what it still owes', function () {
+        $madeToOrder = ($this->preOrderProduct)(['is_made_to_order' => true]);
+        $customer    = ($this->fundedCustomer)(0);
+        $basket      = StoreOrder::make()->action($customer, Order::factory()->definition());
+        StoreTransaction::make()->action($basket, $madeToOrder->currentHistoricProduct, array_merge(Transaction::factory()->definition(), ['quantity_ordered' => 1]));
+        $basket->refresh();
+        $basket->updateQuietly(['payment_amount' => 10]);
+
+        expect(\App\Actions\Ordering\PreOrder\GetOrderAmountToPayNow::run($basket->fresh()))->toBe(round((float) $basket->total_amount - 10, 2));
+
+        $this->shop->update(['settings' => Arr::except($this->shop->settings ?? [], 'pre_orders')]);
+        $basket->updateQuietly(['payment_amount' => (float) $basket->total_amount + 5]);
+        $paymentsBefore = \App\Models\Accounting\Payment::where('customer_id', $customer->id)->count();
+        $result         = \App\Actions\Retina\Dropshipping\Orders\PayRetinaOrderWithBalance::make()->handle($basket->fresh());
+
+        expect($result['reason'])->toBe('Order already paid')
+            ->and($basket->fresh()->state)->not->toBe(OrderStateEnum::CREATING)
+            ->and(\App\Models\Accounting\Payment::where('customer_id', $customer->id)->count())->toBe($paymentsBefore);
+    });
+
     test('a cancelled pre-order stays cancelled, and a release needs the balance paid and happens once', function () {
         $madeToOrder = ($this->preOrderProduct)(['is_made_to_order' => true]);
 

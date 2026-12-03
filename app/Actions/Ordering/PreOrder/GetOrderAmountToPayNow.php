@@ -16,7 +16,8 @@ use Lorisleiva\Actions\Concerns\AsObject;
  * What a checkout charges, for every way of paying. A basket with trade made-to-order items is
  * charged the deposit on them, not their full price (HELP-3432); any other basket its total,
  * exactly as before pre-orders existed. A submitted order, such as a pre-order whose balance is
- * requested, is charged what it still owes.
+ * requested, is charged what it still owes. Payments already on the order, such as balance staff
+ * put on a basket, are taken off in every case (PRE-168).
  */
 class GetOrderAmountToPayNow
 {
@@ -24,11 +25,12 @@ class GetOrderAmountToPayNow
 
     public function handle(Order $order): float
     {
-        if ($order->state != OrderStateEnum::CREATING) {
-            return round(max(0, (float) $order->total_amount - (float) $order->payment_amount), 2);
-        }
+        return round(max(0, $this->amountDueBeforePayments($order) - (float) $order->payment_amount), 2);
+    }
 
-        if (!$order->shop->hasPreOrders()) {
+    private function amountDueBeforePayments(Order $order): float
+    {
+        if ($order->state != OrderStateEnum::CREATING || !$order->shop->hasPreOrders()) {
             return (float) $order->total_amount;
         }
 

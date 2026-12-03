@@ -159,6 +159,20 @@ const locale = inject("locale", aikuLocaleStructure)
             <BasketPreOrders :pre_orders :orderId="(order as any)?.id" :currencyCode="currency_code" isInCheckout />
         </div>
 
+        <div v-else-if="to_pay_data.total <= 0 && Number(total_amount) > 0" class="ml-10 mr-4 py-5 flex items-center flex-col gap-y-2 border border-gray-300 rounded">
+            <div class="w-64">
+                <ButtonWithLink
+                    iconRight="fas fa-arrow-right"
+                    :label="ctrans('Place order')"
+                    :routeTarget="routes?.pay_with_balance"
+                    full
+                />
+            </div>
+            <div class="text-xs text-gray-500 italic text-center w-80">
+                {{ ctrans("This order is already paid. This is your final confirmation.") }}
+            </div>
+        </div>
+
         <!-- If 'Total' is 0 or less -->
         <div v-else-if="to_pay_data.total <= 0">
             <EmptyState
