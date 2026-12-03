@@ -3224,6 +3224,16 @@ describe('calculate order discounts', function () {
         expect($pivot)->not->toBeNull()
             ->and($pivot->offer_allowance_id)->not->toBeNull();
 
+        $discountZone->update(['territories' => [['country_code' => 'ME', 'included_postal_codes' => null, 'excluded_postal_codes' => null]]]);
+        $order = $order->fresh();
+        CalculateOrderShipping::run($order);
+        $shippingTransaction->refresh();
+        $order->refresh();
+        expect((float)$shippingTransaction->net_amount)->toBe(10.0)
+            ->and($order->shipping_zone_id)->toBe($zone->id)
+            ->and($order->discounted_shipping_offer_id)->toBeNull();
+        $discountZone->update(['territories' => []]);
+
         SuspendOffer::run($shippingOffer);
         ShopHydrateOffersData::run($this->shop->id);
 
