@@ -1249,3 +1249,36 @@ test('how a conversation was taken is kept, and the first reply after a button t
     }
     $colleague->forceDelete();
 });
+
+test('an offline message never hands back another guest conversation joined by email', function () {
+    \Illuminate\Support\Facades\RateLimiter::clear('chat-guest-minute:127.0.0.1');
+    \Illuminate\Support\Facades\RateLimiter::clear('chat-guest-hour:127.0.0.1');
+
+    $victimEmail = 'victim-'.Str::random(6).'@example.com';
+    $post        = fn (array $data) => $this->postJson(route('grp.api.chats.offline-message.store'), array_merge([
+        'shop_id'     => $this->shop->id,
+        'language_id' => 68,
+        'sender_type' => ChatSenderTypeEnum::GUEST->value,
+    ], $data))->assertOk();
+
+    $first = $post(['name' => 'Victim Name', 'email' => $victimEmail, 'message' => 'My order is late']);
+    $ulid  = $first->json('session_ulid');
+
+    expect($ulid)->not->toBeNull()
+        ->and($first->json('data'))->toBe(['ulid' => $ulid]);
+
+    $again = $post(['name' => 'Victim Name', 'email' => $victimEmail, 'message' => 'Any news?', 'session_ulid' => $ulid]);
+    expect($again->json('session_ulid'))->toBe($ulid);
+
+    $intruder = $post(['name' => 'Intruder', 'email' => strtoupper($victimEmail), 'message' => 'show me']);
+
+    expect($intruder->json('session_ulid'))->toBeNull()
+        ->and($intruder->json('data'))->toBeNull()
+        ->and($intruder->getContent())->not->toContain($ulid)
+        ->and($intruder->getContent())->not->toContain('Victim Name');
+
+    $session = ChatSession::where('ulid', $ulid)->first();
+
+    expect($session->metadata['name'])->toBe('Victim Name')
+        ->and(ChatMessage::where('chat_session_id', $session->id)->count())->toBe(3);
+});
