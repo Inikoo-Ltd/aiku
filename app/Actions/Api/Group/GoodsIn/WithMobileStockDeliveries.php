@@ -88,6 +88,7 @@ trait WithMobileStockDeliveries
     protected function canBeReceived(StockDelivery $stockDelivery): bool
     {
         return in_array($stockDelivery->state, ReceiveStockDelivery::RECEIVABLE_STATES, true)
+            && !ReceiveStockDelivery::waitsForDispatch($stockDelivery)
             && !$this->isWaitingForPartner($stockDelivery);
     }
 

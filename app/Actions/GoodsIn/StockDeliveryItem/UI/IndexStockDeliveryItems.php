@@ -230,6 +230,8 @@ class IndexStockDeliveryItems extends OrgAction
             'organisation.currency',
             'organisation.warehouses',
             'orgStock:id,slug,packed_in',
+            'orgStock.tradeUnits.image',
+            'supplierProduct.image',
             'stockDelivery.currency',
             'sowings' => fn ($sowings) => $sowings->where('type', SowingTypeEnum::SOW)->orderBy('id')->with('location'),
             'batches.batchCode',
@@ -328,6 +330,10 @@ class IndexStockDeliveryItems extends OrgAction
             $byProduct = !$bookingIn && !($withCosting && $stockDelivery->state === StockDeliveryStateEnum::PLACED);
 
             foreach ($this->elementGroupsFor($stockDelivery, $prefix, $byProduct) as $key => $elementGroup) {
+                if ($key === 'state' && collect($elementGroup['elements'])->filter(fn (array $element) => $element[1] > 0)->count() < 2) {
+                    continue;
+                }
+
                 $table->elementGroup(
                     key: $key,
                     label: $elementGroup['label'],
@@ -364,21 +370,19 @@ class IndexStockDeliveryItems extends OrgAction
                 return;
             }
 
-            $table->column(key: 'state_icon', label: ['fal', 'fa-yin-yang'], canBeHidden: false, type: 'icon');
-
             if (!$bookingIn && in_array($stockDelivery->state, $goodsInStates, true)) {
                 $table
                     ->column(key: 'code', label: __('S. Code'), canBeHidden: false, sortable: true, searchable: true)
                     ->column(key: 'description', label: __('Unit description'), canBeHidden: false)
                     ->column(key: 'quantity', label: __('Qty'), canBeHidden: false)
-                    ->column(key: 'purchase_orders', label: __('Purchase orders'), canBeHidden: false)
                     ->column(key: 'checked_quantity', label: __('Checked'), canBeHidden: false)
                     ->column(key: 'placed_quantity', label: __('Placed'), canBeHidden: false)
                     ->column(key: 'unit_price', label: __('Unit price'), canBeHidden: false, align: 'right')
-                    ->column(key: 'amount', label: __('Amount'), canBeHidden: false)
+                    ->column(key: 'amount', label: __('Amount'), canBeHidden: false, align: 'right')
                     ->defaultSort('code');
             } elseif (in_array($stockDelivery->state, $goodsInStates, true)) {
                 $table
+                    ->column(key: 'state_icon', label: ['fal', 'fa-yin-yang'], canBeHidden: false, type: 'icon')
                     ->column(key: 'part', label: __('Part'), canBeHidden: false, sortable: true)
                     ->column(key: 'description', label: __('Unit description'), canBeHidden: false)
                     ->column(key: 'delivered_quantity', label: __('Delivered Quantity'), canBeHidden: false)
@@ -390,17 +394,10 @@ class IndexStockDeliveryItems extends OrgAction
                 $table
                     ->column(key: 'code', label: __('S. Code'), canBeHidden: false, sortable: true, searchable: true)
                     ->column(key: 'description', label: __('Unit description'), canBeHidden: false)
-                    ->column(key: 'quantity', label: __('Qty'), canBeHidden: false);
-
-                if (!$bookingIn) {
-                    $table->column(key: 'purchase_orders', label: __('Purchase orders'), canBeHidden: false);
-                }
-
-                $table
-                    ->column(key: 'weight', label: __('Weight'), canBeHidden: false)
-                    ->column(key: 'volume', label: __('CBM / in container'), canBeHidden: false)
+                    ->column(key: 'quantity', label: __('Qty'), canBeHidden: false)
+                    ->column(key: 'volume', label: __('CBM / weight'), canBeHidden: false)
                     ->column(key: 'unit_price', label: __('Unit price'), canBeHidden: false, align: 'right')
-                    ->column(key: 'amount', label: __('Amount'), canBeHidden: false);
+                    ->column(key: 'amount', label: __('Amount'), canBeHidden: false, align: 'right');
 
                 if (in_array($stockDelivery->state, $itemActionStates, true)) {
                     $table->column(key: 'actions', label: __('Actions'), canBeHidden: false, align: 'right');

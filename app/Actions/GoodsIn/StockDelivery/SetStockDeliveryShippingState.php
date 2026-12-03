@@ -10,9 +10,15 @@
 namespace App\Actions\GoodsIn\StockDelivery;
 
 use App\Actions\GoodsIn\StockDelivery\Traits\HasStockDeliveryHydrators;
+use App\Actions\GoodsIn\StockDeliveryItem\StepBackStockDeliveryItemShippingState;
+use App\Actions\GoodsIn\StockDeliveryItem\UpdateStateToConfirmedStockDeliveryItem;
+use App\Actions\GoodsIn\StockDeliveryItem\UpdateStateToReadyToShipStockDeliveryItem;
 use App\Actions\OrgAction;
+use App\Enums\GoodsIn\StockDeliveryItem\StockDeliveryItemStateEnum;
 use App\Enums\GoodsIn\StockDelivery\StockDeliveryStateEnum;
 use App\Models\GoodsIn\StockDelivery;
+use App\Models\GoodsIn\StockDeliveryItem;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
@@ -90,16 +96,44 @@ class SetStockDeliveryShippingState extends OrgAction
             ? [$targetState->value.'_at' => now()]
             : [$stockDelivery->state->value.'_at' => null];
 
-        $stockDelivery->update([
-            'state' => $targetState,
-            ...$timestamps,
-        ]);
+        DB::transaction(function () use ($stockDelivery, $targetState, $isForward, $timestamps) {
+            StockDelivery::whereKey($stockDelivery->id)->lockForUpdate()->first();
+
+            $this->moveItemsTo($stockDelivery, $targetState, $isForward);
+
+            $stockDelivery->refresh()->update([
+                'state' => $targetState,
+                ...$timestamps,
+            ]);
+        });
 
         UpdatePurchaseOrdersDeliveryStateFromStockDelivery::run($stockDelivery);
 
         $this->runStockDeliveryHydrators($stockDelivery);
 
         return $stockDelivery;
+    }
+
+    /**
+     * The items follow the container: going forward the ones behind catch up, going back the ones ahead step back.
+     */
+    private function moveItemsTo(StockDelivery $stockDelivery, StockDeliveryStateEnum $targetState, bool $isForward): void
+    {
+        $steps  = [StockDeliveryItemStateEnum::IN_PROCESS, StockDeliveryItemStateEnum::CONFIRMED, StockDeliveryItemStateEnum::READY_TO_SHIP];
+        $target = array_search(StockDeliveryItemStateEnum::from($targetState->value), $steps, true);
+
+        $stockDelivery->items()->whereIn('stock_delivery_items.state', $steps)->get()->each(function (StockDeliveryItem $item) use ($steps, $target, $isForward) {
+            $position = array_search($item->state, $steps, true);
+
+            while ($isForward ? $position < $target : $position > $target) {
+                $item = match (true) {
+                    !$isForward     => StepBackStockDeliveryItemShippingState::make()->action($item),
+                    $position === 0 => UpdateStateToConfirmedStockDeliveryItem::make()->action($item),
+                    default         => UpdateStateToReadyToShipStockDeliveryItem::make()->action($item),
+                };
+                $position += $isForward ? 1 : -1;
+            }
+        });
     }
 
     public function asController(StockDelivery $stockDelivery, ActionRequest $request): StockDelivery

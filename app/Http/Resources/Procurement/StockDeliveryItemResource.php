@@ -190,12 +190,17 @@ class StockDeliveryItemResource extends JsonResource
             StockDeliveryItemStateEnum::NOT_RECEIVED,
         ], true) || ($isEditable && $item->state === StockDeliveryItemStateEnum::PLACED);
 
+        $tradeUnit  = $item->orgStock?->tradeUnits->first(fn ($tradeUnit) => $tradeUnit->image_id !== null);
+        $imageOwner = $tradeUnit ?? ($supplierProduct?->image_id ? $supplierProduct : null);
+
         return [
             'id'                    => $item->id,
             'slug'                  => $supplierProduct?->slug,
             'supplierProductRoute'  => $this->supplierProductRoute($supplierProduct, $request),
             'code'                  => $supplierProduct?->code ?? $item->org_stock_code,
             'name'                  => $supplierProduct?->name ?? $item->org_stock_name,
+            'image_thumbnail'       => $imageOwner?->imageSources(160, 160),
+            'image_full'            => $imageOwner?->image?->fullResolutionUrls(),
             'units_per_pack'        => $item->orgStock?->packed_in ?: ($supplierProduct?->units_per_pack ?? $unitsPerSko),
             'units_per_carton'      => $supplierProduct?->units_per_carton ?? $unitsPerSko,
             'supplier_unit'         => $supplierProduct?->supplier_unit?->value,

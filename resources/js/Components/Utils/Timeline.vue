@@ -169,12 +169,15 @@ const useFormatTime = (dateIso: string | Date, OptionsTime?: OptionsTime) => {
                                 :icon="step.timestamp_icon" class="mr-1 text-xs text-gray-400" fixed-width aria-hidden="true" />
                             <span v-if="step.format_time">{{ useFormatTimeComposables(step.timestamp, { formatTime: step.format_time }) }}</span>
                             <span v-else>{{ useFormatTime(step.timestamp) }}</span>
+                            <slot name="afterTimestamp" :step="step" />
                         </template>
                         <span v-else-if="step.sub_label" class="italic text-gray-400 whitespace-nowrap">
                             <FontAwesomeIcon :icon="faInfoCircle" class="text-xxs" fixed-width aria-hidden="true" />
                             {{ step.sub_label }}
                         </span>
-                        <span v-else>{{ useFormatTime(step.timestamp) }}</span>
+                        <slot v-else name="noTimestamp" :step="step">
+                            <span>{{ useFormatTime(step.timestamp) }}</span>
+                        </slot>
                     </div>
                     <div v-if="step.description" v-tooltip="step.description" class="truncate px-1 text-center text-xxs text-gray-400 md:text-xs">
                         {{ step.description }}

@@ -33,6 +33,10 @@ class ReceiveMobileStockDelivery
             $this->refuseState(__('This delivery is managed by the partner until they dispatch it'));
         }
 
+        if (ReceiveStockDelivery::waitsForDispatch($stockDelivery)) {
+            $this->refuseState(__('This container has not been marked as dispatched yet. Ask the agent to dispatch it first'));
+        }
+
         if (!$request->has('pallets') && GetPalletTypes::goodsInRequired($stockDelivery->organisation, 'stock_deliveries')) {
             $this->refuseState(__('Pallets used must be entered when receiving this delivery: receive it on the computer.'));
         }

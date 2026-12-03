@@ -46,6 +46,7 @@ type PurchaseOrderGroup = {
 const props = defineProps<{
 	data: { route: routeType; from_agent_warehouse?: boolean; items: AddableItem[] } | null | undefined
 	purchaseOrders?: { id: number; in_this_container: boolean }[]
+	warning?: string
 }>()
 
 const visible = defineModel<boolean>("visible", { default: false })
@@ -322,6 +323,7 @@ const submit = () => {
 		:style="{ width: '60rem', maxWidth: 'calc(100vw - 2rem)' }"
 		:draggable="false"
 	>
+		<p v-if="warning" class="mb-3 rounded border border-red-200 bg-red-50 p-2 text-sm font-medium text-red-700">{{ warning }}</p>
 		<div class="mb-3 flex gap-2 rounded-lg border border-[--app-accent-muted] bg-[--app-accent-soft] p-3 text-sm text-gray-700">
 			<FontAwesomeIcon :icon="faInfoCircle" class="mt-0.5 text-[--app-accent]" fixed-width aria-hidden="true" />
 			<div class="space-y-1">

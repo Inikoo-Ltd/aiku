@@ -39,9 +39,13 @@ library.add(faInventory, faBox, faSpellCheck, faBoxCheck, faTrashAlt, faExclamat
 
 import DiscontinueSuggestion from "@/Components/Procurement/DiscontinueSuggestion.vue"
 import LoadingIcon from '@/Components/Utils/LoadingIcon.vue'
+import Icon from '@/Components/Icon.vue'
+import { takeAgentJobWarning } from '@/Composables/useAgentJobWarning'
+import ZoomableImage from '@/Components/Utils/ZoomableImage.vue'
 const props = defineProps<{
     data: { data?: any[], container_lines?: { id: number, code: string | null, packed_inside_stock_delivery_item_id: number | null }[], addable_unit_quantities?: Record<number, number>, over_purchase_order_confirmed?: boolean, can_confirm_over_purchase_order?: boolean },
     tab?: string,
+    agentJobWarning?: string | null,
     costing?: {
         is_costed: boolean
         can_edit: boolean
@@ -85,6 +89,7 @@ function confirmChangeState(event: MouseEvent, item: any, stateRoute: any, messa
 
     confirm.require({
         group: 'stock-delivery-items',
+        warning: takeAgentJobWarning(props.agentJobWarning),
         target: event.currentTarget as HTMLElement,
         message,
         acceptProps: { label: acceptLabel, severity: isDestructive ? 'danger' : 'success' },
@@ -210,6 +215,7 @@ function confirmSetShippingState(event: MouseEvent, items: any[], state: Shippin
 
     confirm.require({
         group: 'stock-delivery-items',
+        warning: takeAgentJobWarning(props.agentJobWarning),
         target: event.currentTarget as HTMLElement,
         message: prompts.message,
         acceptProps: { label: prompts.accept, severity: 'success' },
@@ -255,6 +261,7 @@ function confirmRemoveFromContainer(event: MouseEvent, items: any[]) {
 
     confirm.require({
         group: 'stock-delivery-items',
+        warning: takeAgentJobWarning(props.agentJobWarning),
         target: event.currentTarget as HTMLElement,
         message: items.length === 1
             ? ctrans('Take the :units units of :code out of this container? They go back to awaiting delivery on their purchase order.', { units: formatQuantity(Number(items[0].unit_quantity)), code: items[0].code })
@@ -269,6 +276,7 @@ const itemToChangeQuantity = ref<any | null>(null)
 const newUnitQuantity = ref<number | null>(null)
 const isChangingQuantity = ref(false)
 const changeQuantityError = ref<string | null>(null)
+const changeQuantityWarning = ref<string | undefined>(undefined)
 const confirmOverPurchaseOrder = ref(false)
 
 function addableUnitQuantity(item: any) {
@@ -283,6 +291,7 @@ function openChangeQuantity(item: any) {
     itemToChangeQuantity.value = item
     newUnitQuantity.value = Number(item.unit_quantity)
     changeQuantityError.value = null
+    changeQuantityWarning.value = takeAgentJobWarning(props.agentJobWarning)
     confirmOverPurchaseOrder.value = false
 }
 
@@ -355,10 +364,10 @@ function amount(item: any) {
     const net = locale.currencyFormat(item.net_currency ?? 'EUR', item.net_amount ?? 0)
 
     if (item.org_net_amount === null || item.org_currency === item.net_currency) {
-        return `${net}`
+        return { net, org: null }
     }
 
-    return `${net} (${locale.currencyFormat(item.org_currency ?? 'EUR', item.org_net_amount)})`
+    return { net, org: locale.currencyFormat(item.org_currency ?? 'EUR', item.org_net_amount) }
 }
 
 function unitPrice(item: any) {
@@ -371,10 +380,10 @@ function unitPrice(item: any) {
     const net = locale.currencyFormatUnitCost(item.net_currency ?? 'EUR', Number(item.net_amount ?? 0) / units)
 
     if (item.org_net_amount === null || item.org_currency === item.net_currency) {
-        return net
+        return { net, org: null }
     }
 
-    return `${net} (${locale.currencyFormatUnitCost(item.org_currency ?? 'EUR', Number(item.org_net_amount) / units)})`
+    return { net, org: locale.currencyFormatUnitCost(item.org_currency ?? 'EUR', Number(item.org_net_amount) / units) }
 }
 
 function currentPriceDifference(item: any) {
@@ -682,6 +691,10 @@ function packedItemCodes(item: any) {
         .map(line => line.code ?? '-')
 }
 
+function canBePackedInside(item: any) {
+    return item.packedInsideRoute && !packedItemCodes(item).length && (item.packed_inside_stock_delivery_item_id || outerLineOptions(item).length)
+}
+
 function outerLineOptions(item: any) {
     return containerLines.value
         .filter(line => line.id !== item.id && !line.packed_inside_stock_delivery_item_id)
@@ -689,6 +702,7 @@ function outerLineOptions(item: any) {
 }
 
 const savingPackedInsideId = ref<number | null>(null)
+const packedInsideOpenId = ref<number | null>(null)
 
 async function savePackedInside(item: any, outerItemId: number | null) {
     if (!item.packedInsideRoute) {
@@ -723,15 +737,23 @@ async function savePackedInside(item: any, outerItemId: number | null) {
         ref="_table"
         :resource="data"
         :name="tab"
-        :elementsAsChips="tab === 'pending_items'"
+        elementsAsChips
+        rowAlignTop
         class="mt-5"
         :isCheckBox="hasSelectableRows"
         checkboxKey="id"
         :disabledCheckbox="(item: any) => !isSelectable(item)"
         @onSelectRow="onSelectRow"
     >
-        <template #before-table>
-            <div v-if="hasSelectedRowsWithActions" class="flex flex-wrap items-center justify-end gap-3 px-6 py-3">
+        <template v-if="$slots.tableActions" #button-empty-state>
+            <div class="mt-4 flex justify-center">
+                <slot name="tableActions" />
+            </div>
+        </template>
+
+        <template #tableExtraAction>
+            <slot name="tableActions" />
+            <div v-if="hasSelectedRowsWithActions" class="flex flex-wrap items-center justify-end gap-2">
                 <Button
                     v-if="rowsSelectedForConfirm.length"
                     :label="ctransChoice('Confirm :count item|Confirm :count items', rowsSelectedForConfirm.length)"
@@ -789,7 +811,7 @@ async function savePackedInside(item: any, outerItemId: number | null) {
                     </template>
                 </Button>
             </div>
-            <div v-if="costing?.can_edit" class="flex flex-wrap items-center gap-3 px-6 py-3">
+            <div v-if="costing?.can_edit && Object.keys(costDraft).length" class="flex items-center">
                 <Button
                     :label="ctrans('Save all')"
                     :tooltip="ctrans('Save the costs of every changed item')"
@@ -884,7 +906,8 @@ async function savePackedInside(item: any, outerItemId: number | null) {
         </template>
 
         <template #cell(code)="{ item }">
-            <div class="flex items-center gap-1.5">
+            <div class="flex flex-col gap-1">
+            <div class="flex items-center gap-1.5 whitespace-nowrap">
                 <Link
                     v-if="supplierProductRoute(item)"
                     v-tooltip="ctrans('Supplier product code')"
@@ -904,16 +927,22 @@ async function savePackedInside(item: any, outerItemId: number | null) {
                     <FontAwesomeIcon icon="fal fa-box" aria-hidden="true" fixed-width />
                 </Link>
 
+            </div>
+            <div class="flex items-center gap-1.5 whitespace-nowrap">
+                <Icon v-if="item.state_icon" :data="item.state_icon" />
                 <span v-if="item.is_new_org_stock"
                     v-tooltip="ctrans('Never been in stock')"
-                    class="inline-flex items-center rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800">
+                    class="inline-flex items-center rounded-full bg-amber-100 px-1.5 text-xs font-medium text-amber-800">
                     {{ ctrans('New') }}
                 </span>
+            </div>
             </div>
         </template>
 
         <template #cell(description)="{ item }">
-            <div class="space-y-0.5">
+            <div class="flex items-start gap-2">
+            <ZoomableImage :src="item.image_thumbnail ?? null" :full="item.image_full" :alt="item.code" class="h-10 w-10 shrink-0" />
+            <div class="min-w-48 space-y-0.5">
                 <div>{{ item.name }}</div>
                 <div v-if="packedInsideCode(item)" class="flex w-fit items-center gap-1 rounded bg-amber-50 px-1.5 py-0.5 text-xs font-medium text-amber-800 ring-1 ring-amber-200">
                     <FontAwesomeIcon icon="fal fa-box-open" fixed-width aria-hidden="true" />
@@ -940,80 +969,64 @@ async function savePackedInside(item: any, outerItemId: number | null) {
                     </div>
                 </div>
                 <div v-else-if="item.org_stock_id" class="mt-1 text-xs italic text-red-500">{{ ctrans('No location yet') }}</div>
-                <DiscontinueSuggestion v-if="item.org_stock_id" :orgStockId="item.org_stock_id" :code="item.org_stock_code ?? item.code" source="goods_in" :label="ctrans('Report a bad product')" />
+                <DiscontinueSuggestion v-if="item.org_stock_id && ['received', 'checked', 'placed'].includes(item.state)" :orgStockId="item.org_stock_id" :code="item.org_stock_code ?? item.code" source="goods_in" :label="ctrans('Report a bad product')" />
+            </div>
             </div>
         </template>
 
         <template #cell(quantity)="{ item }">
-            <div class="flex items-center gap-1">
-                <span class="text-gray-500">{{ quantityBreakdown(item) }}</span>
-                <Button
-                    v-if="item.changeQuantityRoute"
-                    :tooltip="ctrans('Change how many units of this item go in the container')"
-                    :aria-label="ctrans('Change the quantity of :code', { code: item.code })"
-                    type="tertiary"
-                    size="xs"
-                    icon="fal fa-pencil"
-                    @click="openChangeQuantity(item)"
-                />
-            </div>
-        </template>
-
-        <template #cell(purchase_orders)="{ item }">
-            <div class="flex flex-col gap-0.5">
-                <span v-for="(purchaseOrder, index) in item.purchase_orders ?? []" :key="index" class="whitespace-nowrap text-sm">
-                    <Link v-if="purchaseOrderRoute(purchaseOrder)" :href="purchaseOrderRoute(purchaseOrder)" class="secondaryLink">
-                        {{ purchaseOrder.purchase_order_reference }}
-                    </Link>
-                    <template v-else>{{ purchaseOrder.purchase_order_reference ?? ctrans('No purchase order') }}</template>
-                    <span v-if="item.purchase_orders.length > 1" class="tabular-nums text-gray-500">({{ locale.number(Number(purchaseOrder.unit_quantity)) }})</span>
-                    <Button
-                        v-if="item.purchase_orders.length > 1 && purchaseOrder.is_removable && item.removeRoute"
-                        :tooltip="ctrans('Take only the :reference line out of the container, its units go back to awaiting delivery', { reference: purchaseOrder.purchase_order_reference ?? ctrans('No purchase order') })"
-                        type="tertiary"
-                        size="xs"
-                        class="ml-1"
-                        :loading="removingIds.length === 1 && removingIds.includes(purchaseOrder.id)"
-                        :disabled="removingIds.length > 0"
-                        @click="confirmRemoveFromContainer($event, [purchaseOrderLine(item, purchaseOrder)])"
+            <div class="group flex flex-col gap-0.5">
+                <div class="flex items-center gap-1.5 whitespace-nowrap">
+                    <span v-tooltip="quantityBreakdown(item)" class="font-medium tabular-nums text-gray-700">{{ formatQuantity(Number(item.unit_quantity)) }} u.</span>
+                    <button
+                        v-if="item.changeQuantityRoute"
+                        :aria-label="ctrans('Change the quantity of :code', { code: item.code })"
+                        type="button"
+                        class="text-gray-400 opacity-0 hover:text-gray-700 focus-visible:opacity-100 group-hover:opacity-100"
+                        @click="openChangeQuantity(item)"
                     >
-                        <template #icon>
-                            <FontAwesomeIcon icon="fal fa-trash-alt" class="text-red-500" fixed-width aria-hidden="true" />
-                        </template>
-                    </Button>
-                </span>
+                        <FontAwesomeIcon icon="fal fa-pencil" aria-hidden="true" />
+                    </button>
+                </div>
+                <span class="whitespace-nowrap text-xs tabular-nums text-gray-500">{{ quantityBreakdown(item).split(' | ').slice(1).join(' · ') }}</span>
+                <div v-if="item.purchase_orders?.length" class="mt-1.5 flex flex-col gap-0.5">
+                    <span v-for="(purchaseOrder, index) in item.purchase_orders ?? []" :key="index" class="whitespace-nowrap text-xs">
+                        <Link v-if="purchaseOrderRoute(purchaseOrder)" :href="purchaseOrderRoute(purchaseOrder)" class="secondaryLink !px-0">
+                            {{ purchaseOrder.purchase_order_reference }}
+                        </Link>
+                        <template v-else>{{ purchaseOrder.purchase_order_reference ?? ctrans('No purchase order') }}</template>
+                        <span v-if="item.purchase_orders.length > 1" class="tabular-nums text-gray-500">({{ locale.number(Number(purchaseOrder.unit_quantity)) }})</span>
+                        <Button
+                            v-if="item.purchase_orders.length > 1 && purchaseOrder.is_removable && item.removeRoute"
+                            :tooltip="ctrans('Take only the :reference line out of the container, its units go back to awaiting delivery', { reference: purchaseOrder.purchase_order_reference ?? ctrans('No purchase order') })"
+                            type="tertiary"
+                            size="xs"
+                            class="ml-1"
+                            :loading="removingIds.length === 1 && removingIds.includes(purchaseOrder.id)"
+                            :disabled="removingIds.length > 0"
+                            @click="confirmRemoveFromContainer($event, [purchaseOrderLine(item, purchaseOrder)])"
+                        >
+                            <template #icon>
+                                <FontAwesomeIcon icon="fal fa-trash-alt" class="text-red-500" fixed-width aria-hidden="true" />
+                            </template>
+                        </Button>
+                    </span>
+                </div>
             </div>
-        </template>
-
-        <template #cell(weight)="{ item }">
-            <span v-if="item.weight !== null">{{ locale.number(item.weight) }}Kg</span>
-            <FontAwesomeIcon
-                v-else
-                v-tooltip="ctrans('Unknown weight')"
-                icon="fas fa-exclamation-circle"
-                class="text-orange-500"
-                fixed-width aria-hidden="true"
-            />
         </template>
 
         <template #cell(volume)="{ item }">
-            <div class="grid w-max grid-cols-[auto_auto] items-center gap-x-2 gap-y-1">
-                <span class="text-xs text-gray-500">{{ ctrans('Item') }}</span>
-                <span class="whitespace-nowrap tabular-nums">
-                    <template v-if="item.volume !== null">{{ locale.number(item.volume) }} m³</template>
+            <div class="flex flex-col items-end gap-1">
+                <div class="flex items-center justify-end gap-1">
                     <FontAwesomeIcon
-                        v-else
+                        v-if="item.volume === null"
                         v-tooltip="ctrans('Unknown CBM')"
                         icon="fas fa-exclamation-circle"
                         class="text-orange-500"
                         fixed-width aria-hidden="true"
                     />
-                </span>
-
-                <template v-if="packedInsideCode(item) || item.cbmInContainerRoute || item.is_cbm_in_container_set">
-                    <span class="text-xs text-gray-500">{{ ctrans('In container') }}</span>
-                    <span v-if="packedInsideCode(item)" class="whitespace-nowrap text-xs tabular-nums text-amber-700">0 m³</span>
-                    <div v-else-if="item.cbmInContainerRoute" class="flex items-center gap-1">
+                    <span v-if="packedInsideCode(item)" v-tooltip="ctrans('Packed inside :code, takes no space of its own', { code: packedInsideCode(item) })" class="whitespace-nowrap tabular-nums text-amber-700">0 m³</span>
+                    <template v-else-if="item.cbmInContainerRoute">
                         <InputNumber
                             :modelValue="cbmInContainerDraft[item.id]"
                             :aria-label="ctrans('CBM in container')"
@@ -1022,7 +1035,7 @@ async function savePackedInside(item: any, outerItemId: number | null) {
                             suffix=" m³"
                             size="small"
                             :placeholder="item.volume !== null ? `${locale.number(item.volume)} m³` : undefined"
-                            inputClass="w-24 text-right"
+                            inputClass="!h-6 w-[4.5rem] !px-1.5 !py-0 text-right !text-[13px]"
                             @input="(event: { value: number | string | null }) => queueCbmInContainerSave(item, typeof event.value === 'number' ? event.value : null)"
                             @blur="flushCbmInContainerSave(item)"
                             @keydown.enter="flushCbmInContainerSave(item)"
@@ -1030,46 +1043,58 @@ async function savePackedInside(item: any, outerItemId: number | null) {
                         <LoadingIcon v-if="savingCbmInContainerId === item.id" />
                         <Button
                             v-else-if="cbmInContainerSaved[item.id]?.isSet"
-                            :tooltip="ctrans('Use the CBM of the item again')"
+                            :tooltip="item.volume !== null ? ctrans('Use the CBM of the item again (:cbm m³)', { cbm: locale.number(item.volume) }) : ctrans('Use the CBM of the item again')"
                             type="tertiary"
                             size="xs"
-                            :loading="savingCbmInContainerId === item.id"
-                            :disabled="savingCbmInContainerId === item.id"
-                            @click="saveCbmInContainer(item, null)"
                             icon="fal fa-undo-alt"
-                        >
-                            <!-- <template #icon>
-                                <FontAwesomeIcon icon="fal fa-undo-alt" class="text-gray-500" fixed-width aria-hidden="true" />
-                            </template> -->
-                        </Button>
-                    </div>
-                    <span v-else class="whitespace-nowrap tabular-nums">{{ locale.number(item.cbm_in_container) }} m³</span>
-                </template>
+                            @click="saveCbmInContainer(item, null)"
+                        />
+                    </template>
+                    <span v-else-if="item.is_cbm_in_container_set || item.volume !== null" class="whitespace-nowrap tabular-nums">{{ locale.number(item.is_cbm_in_container_set ? item.cbm_in_container : item.volume) }} m³</span>
 
-                <template v-if="item.packedInsideRoute && !packedItemCodes(item).length && (item.packed_inside_stock_delivery_item_id || outerLineOptions(item).length)">
-                    <span class="text-xs text-gray-500">{{ ctrans('Packed inside') }}</span>
-                    <Select
-                        :modelValue="item.packed_inside_stock_delivery_item_id"
-                        :options="outerLineOptions(item)"
-                        optionLabel="label"
-                        optionValue="value"
-                        :placeholder="ctrans('None')"
+                    <button
+                        v-if="canBePackedInside(item) && !item.packed_inside_stock_delivery_item_id && packedInsideOpenId !== item.id"
+                        v-tooltip="ctrans('Packed inside another product')"
                         :aria-label="ctrans('Packed inside another product')"
-                        filter
-                        showClear
-                        size="small"
-                        :loading="savingPackedInsideId === item.id"
-                        :disabled="savingPackedInsideId === item.id"
-                        class="w-40"
-                        @update:modelValue="(value: number | null) => savePackedInside(item, value ?? null)"
-                    />
-                </template>
+                        type="button"
+                        class="order-first text-gray-400 hover:text-gray-700"
+                        @click="packedInsideOpenId = item.id"
+                    >
+                        <FontAwesomeIcon icon="fal fa-box-open" aria-hidden="true" />
+                    </button>
+                </div>
+
+                <Select
+                    v-if="canBePackedInside(item) && (item.packed_inside_stock_delivery_item_id || packedInsideOpenId === item.id)"
+                    :modelValue="item.packed_inside_stock_delivery_item_id"
+                    :options="outerLineOptions(item)"
+                    optionLabel="label"
+                    optionValue="value"
+                    :placeholder="ctrans('Packed inside')"
+                    :aria-label="ctrans('Packed inside another product')"
+                    filter
+                    showClear
+                    size="small"
+                    :loading="savingPackedInsideId === item.id"
+                    :disabled="savingPackedInsideId === item.id"
+                    class="w-36"
+                    @update:modelValue="(value: number | null) => savePackedInside(item, value ?? null)"
+                />
+
+                <span class="whitespace-nowrap text-xs tabular-nums text-gray-500">
+                    <template v-if="item.weight !== null">{{ locale.number(item.weight) }} kg</template>
+                    <template v-else>
+                        <FontAwesomeIcon icon="fas fa-exclamation-circle" class="text-orange-500" fixed-width aria-hidden="true" />
+                        {{ ctrans('Unknown weight') }}
+                    </template>
+                </span>
             </div>
         </template>
 
         <template #cell(unit_price)="{ item }">
             <div v-if="unitPrice(item) !== null" class="flex flex-col items-end">
-                <span class="whitespace-nowrap tabular-nums">{{ unitPrice(item) }}</span>
+                <span class="whitespace-nowrap tabular-nums">{{ unitPrice(item)?.net }}</span>
+                <span v-if="unitPrice(item)?.org" class="whitespace-nowrap text-xs tabular-nums text-gray-400">{{ unitPrice(item)?.org }}</span>
                 <template v-for="priceDifference in [currentPriceDifference(item)]" :key="item.id">
                     <span
                         v-if="priceDifference && priceDifference.difference !== 0"
@@ -1082,11 +1107,14 @@ async function savePackedInside(item: any, outerItemId: number | null) {
         </template>
 
         <template #cell(amount)="{ item }">
-            {{ amount(item) }}
+            <div class="flex flex-col items-end">
+                <span class="whitespace-nowrap tabular-nums">{{ amount(item).net }}</span>
+                <span v-if="amount(item).org" class="whitespace-nowrap text-xs tabular-nums text-gray-400">{{ amount(item).org }}</span>
+            </div>
         </template>
 
         <template #cell(actions)="{ item }">
-            <div class="flex justify-end items-center gap-2">
+            <div class="flex justify-end items-center gap-4">
                 <Button
                     v-if="item.updateCostRoute && costDraft[item.id]"
                     :label="ctrans('Save')"
@@ -1104,8 +1132,8 @@ async function savePackedInside(item: any, outerItemId: number | null) {
 
                 <Button
                     v-else-if="item.confirmRoute"
-                    :label="ctrans('Confirm')"
-                    :tooltip="ctrans('Step 1 before shipping: confirm this item goes in the container')"
+                    :aria-label="ctrans('Confirm')"
+                    :tooltip="ctrans('Confirm: step 1 before shipping, this item goes in the container')"
                     icon="fal fa-spell-check"
                     type="positive"
                     size="xs"
@@ -1116,8 +1144,8 @@ async function savePackedInside(item: any, outerItemId: number | null) {
 
                 <Button
                     v-else-if="item.readyToShipRoute"
-                    :label="ctrans('Ready to ship')"
-                    :tooltip="ctrans('Step 2 before shipping: this item is packed and ready to dispatch')"
+                    :aria-label="ctrans('Ready to ship')"
+                    :tooltip="ctrans('Ready to ship: step 2 before shipping, this item is packed and ready to dispatch')"
                     icon="fal fa-box-check"
                     type="secondary"
                     size="xs"
@@ -1483,6 +1511,7 @@ async function savePackedInside(item: any, outerItemId: number | null) {
     <ConfirmPopup group="stock-delivery-items" :style="{ width: '24rem', maxWidth: 'calc(100vw - 2rem)' }">
         <template #container="{ message, acceptCallback, rejectCallback }">
             <div class="p-4">
+                <p v-if="message.warning" class="mb-2 rounded border border-red-200 bg-red-50 p-2 text-sm font-medium text-red-700">{{ message.warning }}</p>
                 <p class="text-sm text-gray-700">{{ message.message }}</p>
                 <div class="mt-4 flex justify-end gap-2">
                     <Button type="tertiary" size="xs" :label="message.rejectProps?.label" @click="rejectCallback">
@@ -1521,6 +1550,7 @@ async function savePackedInside(item: any, outerItemId: number | null) {
         @update:visible="(visible: boolean) => { if (!visible) itemToChangeQuantity = null }"
     >
         <div v-if="itemToChangeQuantity" class="space-y-3">
+            <p v-if="changeQuantityWarning" class="rounded border border-red-200 bg-red-50 p-2 text-sm font-medium text-red-700">{{ changeQuantityWarning }}</p>
             <p class="text-sm text-gray-600">
                 {{ ctrans(':units units are in the container now. Units you take off go back to awaiting delivery on the purchase order.', { units: formatQuantity(Number(itemToChangeQuantity.unit_quantity)) }) }}
             </p>

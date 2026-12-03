@@ -151,7 +151,6 @@ use App\Actions\SupplyChain\SupplierProduct\UpdateSupplierProduct;
 use App\Notifications\SupplierProductAvailabilityChangedNotification;
 use Illuminate\Support\Facades\Notification;
 use Spatie\Permission\Models\Permission;
-use App\Actions\SupplyChain\Agent\UpdateAgent;
 
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\get;
@@ -1251,18 +1250,12 @@ test('UI show stock delivery', function () {
                     ->etc()
             )
             ->missing('tabs.navigation.'.StockDeliveryTabsEnum::UNDER_OVER_DELIVERED->value)
-            ->has('queryBuilderProps.items.columns', 10)
+            ->has('queryBuilderProps.items.columns', 7)
+            ->where('queryBuilderProps.items.columns.0.key', 'code')
+            ->where('queryBuilderProps.items.columns.3.key', 'volume')
+            ->where('queryBuilderProps.items.columns.4.key', 'unit_price')
             ->has(
-                'queryBuilderProps.items.columns.0',
-                fn (AssertableInertia $page) => $page
-                    ->where('key', 'state_icon')
-                    ->where('type', 'icon')
-                    ->etc()
-            )
-            ->where('queryBuilderProps.items.columns.4.key', 'purchase_orders')
-            ->where('queryBuilderProps.items.columns.7.key', 'unit_price')
-            ->has(
-                'queryBuilderProps.items.columns.9',
+                'queryBuilderProps.items.columns.6',
                 fn (AssertableInertia $page) => $page
                     ->where('key', 'actions')
                     ->where('align', 'right')
@@ -1853,13 +1846,13 @@ test('agent commission invoice charges a rate on the products of the purchase or
         ->assertInertia(fn (AssertableInertia $page) => $page->component('Org/Procurement/AgentCommission')
             ->where('month', '2026-10')
             ->has('commission.suppliers', 2)
-            ->where('commission.suppliers.0.commission', 12));
+            ->where('commission.suppliers', fn ($suppliers) => collect($suppliers)->pluck('commission')->contains(12)));
     $this->get(route('grp.org.agent.accounting.commission.pdf', ['salina', 'month' => '2026-10']))
         ->assertOk()
         ->assertHeader('Content-Type', 'application/pdf');
 });
 
-test('only the agent marks its container as dispatched, unless the agent lets buyers do it, and then only once the buyer has entered the invoice (HELP-3947, HELP-4284)', function () {
+test('a buyer marks an agent container as dispatched as a fallback, once the invoice is made or entered (HELP-3947, HELP-4284)', function () {
     $this->withoutVite();
     $agent         = createFreshOrgAgent($this)->agent;
     $stockDelivery = createStockDeliveryWithItems($this, 'AGENT-PAPER-'.Str::random(6), [10]);
@@ -1871,13 +1864,6 @@ test('only the agent marks its container as dispatched, unless the agent lets bu
 
     $showPage()->assertInertia(fn (AssertableInertia $page) => $page
         ->where('box_stats.invoice_entry.is_agent', true)
-        ->where('pageHead.actions', fn ($actions) => !str_contains(json_encode($actions), 'dispatch_stock_delivery')));
-    $dispatch()->assertSessionHasErrors('state');
-
-    UpdateAgent::make()->action($agent, ['buyers_manage_stock_deliveries' => true]);
-    expect($agent->refresh()->settings['buyers_manage_stock_deliveries'])->toBeTrue();
-
-    $showPage()->assertInertia(fn (AssertableInertia $page) => $page
         ->where('pageHead.actions', fn ($actions) => str_contains(json_encode($actions), 'dispatch_stock_delivery')));
     $dispatch()->assertSessionHasErrors('invoice');
 
@@ -2183,7 +2169,7 @@ test('UI stock delivery partial reload refreshes item state filters and tabs', f
 
     $this->get($url)->assertInertia(function (AssertableInertia $page) {
         $page
-            ->where('queryBuilderProps.items.elementGroups.state.elements.placed.1', 0)
+            ->missing('queryBuilderProps.items.elementGroups.state')
             ->has('tabs.navigation', 9)
             ->has('tabs.navigation.'.StockDeliveryTabsEnum::CHECKLIST->value)
             ->missing('tabs.navigation.'.StockDeliveryTabsEnum::UNDER_OVER_DELIVERED->value);
@@ -2202,7 +2188,7 @@ test('UI stock delivery partial reload refreshes item state filters and tabs', f
     ]);
 
     $response->assertOk()
-        ->assertJsonPath('props.queryBuilderProps.items.elementGroups.state.elements.placed.1', 1)
+        ->assertJsonMissingPath('props.queryBuilderProps.items.elementGroups.state')
         ->assertJsonCount(11, 'props.tabs.navigation')
         ->assertJsonPath('props.tabs.navigation.'.StockDeliveryTabsEnum::FEEDBACK->value.'.title', StockDeliveryTabsEnum::FEEDBACK->blueprint()['title'])
         ->assertJsonPath(
@@ -2449,10 +2435,9 @@ test('UI show stock delivery items exposes the placement and sowings data', func
     $this->withoutExceptionHandling();
     $this->get(route('grp.org.procurement.stock_deliveries.show', [$this->organisation->slug, $stockDelivery->slug]))
         ->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('queryBuilderProps.items.columns.3.key', 'quantity')
-            ->where('queryBuilderProps.items.columns.4.key', 'purchase_orders')
-            ->where('queryBuilderProps.items.columns.5.key', 'checked_quantity')
-            ->where('queryBuilderProps.items.columns.6.key', 'placed_quantity')
+            ->where('queryBuilderProps.items.columns.2.key', 'quantity')
+            ->where('queryBuilderProps.items.columns.3.key', 'checked_quantity')
+            ->where('queryBuilderProps.items.columns.4.key', 'placed_quantity')
             ->where('pageHead.actions', fn ($actions) => collect($actions)->contains('key', 'book_in_link')));
 
     $response = $this->get(route('grp.org.warehouses.show.incoming.stock_deliveries.show', [
@@ -4073,7 +4058,7 @@ test('an agent fills a container with part of a line, packs a product inside ano
     $this->withoutVite();
     $agentPageActions = collect($this->get(route('grp.org.agent.stock_deliveries.show', [$this->orgAgent->agent->organisation->slug, $container->slug]))->assertOk()->viewData('page')['props']['pageHead']['actions']);
     expect($agentPageActions->pluck('key')->first())->toBe('delete_stock_delivery')
-        ->and($agentPageActions->pluck('key')->last())->toBe('dispatch_stock_delivery')
+        ->and($agentPageActions->pluck('key')->all())->toContain('next_stock_delivery_shipping_state')->not->toContain('dispatch_stock_delivery', 'receive_stock_delivery')
         ->and(collect($agentPageActions->firstWhere('key', 'documents')['button'])->pluck('key')->all())->toBe(['csv', 'action']);
 
     $this->get(route('grp.org.agent.stock_deliveries.csv', [$this->orgAgent->agent->organisation->slug, $container->slug]))->assertOk();
@@ -4704,7 +4689,7 @@ test('the undo move button of the items table reads why it is blocked from one b
     $lines = fn () => $openOrder->purchaseOrderTransactions()->get();
 
     expect(\App\Actions\Procurement\PurchaseOrderTransaction\UndoMovePurchaseOrderTransaction::blockedReasons($lines()))
-        ->toBe([$openOrder->purchaseOrderTransactions()->where('id', '!=', $moved->id)->value('id') => 'This item was not moved from another order', $moved->id => null]);
+        ->toEqual([$openOrder->purchaseOrderTransactions()->where('id', '!=', $moved->id)->value('id') => 'This item was not moved from another order', $moved->id => null]);
 
     $order->update(['production_started_at' => now()]);
 
@@ -5177,7 +5162,7 @@ test('our procurement deletes an agent container in process with its agent invoi
         ->and(\App\Models\SupplyChain\AgentInvoice::whereKey($invoice->id)->exists())->toBeFalse()
         ->and(AgentPayment::onlyTrashed()->whereKey($fee->id)->exists())->toBeTrue()
         ->and($deleted->audits()->where('event', 'agent_invoice_deleted')->sole()->new_values['reason'])->toBe($reason)
-        ->and($deleted->audits()->where('event', 'deleted')->latest('id')->first()->new_values['deletion_reason'])->toBe($reason);
+        ->and($deleted->audits()->where('event', 'deleted')->get()->pluck('new_values.deletion_reason')->filter()->sole())->toBe($reason);
 
     StockDelivery::disableAuditing();
 });

@@ -20,6 +20,10 @@ enum OrgStockDiscontinueSuggestionReasonEnum: string
     case IMPORT_ISSUES = 'import_issues';
     case ARRIVED_BROKEN = 'arrived_broken';
     case ARRIVED_SPOILED = 'arrived_spoiled';
+    case POOR_QUALITY = 'poor_quality';
+    case NOT_AS_ORDERED = 'not_as_ordered';
+    case BADLY_PACKED = 'badly_packed';
+    case WRONG_LABELS = 'wrong_labels';
 
     public static function labels(): array
     {
@@ -30,6 +34,10 @@ enum OrgStockDiscontinueSuggestionReasonEnum: string
             'import_issues'    => __('Import issues'),
             'arrived_broken'   => __('Arrived broken'),
             'arrived_spoiled'  => __('Arrived rotten or out of date'),
+            'poor_quality'     => __('Poor quality'),
+            'not_as_ordered'   => __('Not what we ordered'),
+            'badly_packed'     => __('Badly packed'),
+            'wrong_labels'     => __('Wrong or missing labels'),
         ];
     }
 }

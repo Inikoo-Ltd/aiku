@@ -28,6 +28,7 @@ use App\Actions\GoodsIn\StockDelivery\AddPurchaseOrderItemsToStockDelivery;
 use App\Actions\GoodsIn\StockDelivery\AddPurchaseOrdersToStockDelivery;
 use App\Actions\GoodsIn\StockDelivery\SetStockDeliveryShippingState;
 use App\Actions\GoodsIn\StockDelivery\DispatchStockDelivery;
+use App\Actions\GoodsIn\StockDelivery\ReceiveStockDelivery;
 use App\Actions\GoodsIn\StockDelivery\CancelStockDelivery;
 use App\Actions\GoodsIn\StockDelivery\DeleteStockDelivery;
 use App\Actions\GoodsIn\StockDelivery\RemovePurchaseOrderFromStockDelivery;
@@ -286,6 +287,9 @@ class ShowStockDelivery extends OrgAction
                 ],
                 'costing'          => $this->goodsIn ? null : $this->getCosting($stockDelivery),
                 'missing_evidence' => $missingEvidence,
+                'agent_job_warning' => DeleteStockDelivery::isAgentDelivery($stockDelivery) && $stockDelivery->agent_id && !$this->viewedByAgent && !DispatchStockDelivery::actsAsAgent($stockDelivery, $request->user())
+                    ? __('This is the job of the agent. Do it yourself only when the agent can not, and at your own risk.')
+                    : null,
                 'add_purchase_orders' => $this->canAddPurchaseOrders ? $this->getAddPurchaseOrders($stockDelivery) : null,
                 'add_purchase_order_items' => $this->canAddPurchaseOrders ? Inertia::optional(fn () => $this->getAddPurchaseOrderItems($stockDelivery)) : null,
                 'remove_purchase_orders' => $this->canRemovePurchaseOrders ? $this->getRemovePurchaseOrders($stockDelivery) : null,
@@ -427,7 +431,7 @@ class ShowStockDelivery extends OrgAction
                 'tooltip'     => __('Purchase Order') . ': ' . $labels[$state],
                 'key'         => $key,
                 'icon'        => 'fal fa-clipboard-list',
-                'format_time' => 'MMMM d yyyy, HH:mm',
+                'format_time' => 'd MMM yy, HH:mm',
                 'timestamp'   => $timestamp,
             ];
         }
@@ -525,6 +529,22 @@ class ShowStockDelivery extends OrgAction
                 'shops'  => null,
             ],
         ]);
+    }
+
+    /**
+     * The delete button of a delivery, as the Settings page shows it to someone who may edit the delivery.
+     *
+     * @return array<string, mixed>|null
+     */
+    public function getDeleteAction(StockDelivery $stockDelivery, bool $viewedByAgent): ?array
+    {
+        $this->viewedByAgent = $viewedByAgent;
+
+        if ($viewedByAgent && $stockDelivery->state !== StockDeliveryStateEnum::IN_PROCESS) {
+            return null;
+        }
+
+        return collect($this->getActions($stockDelivery))->firstWhere('key', 'delete_stock_delivery');
     }
 
     public function getActions(StockDelivery $stockDelivery): array
@@ -769,8 +789,12 @@ class ShowStockDelivery extends OrgAction
             }
         }
 
-        if ($stockDelivery->agent_id && !$this->viewedByAgent && !DispatchStockDelivery::buyersManageAgentDeliveries($stockDelivery)) {
-            $actions = array_values(array_filter($actions, fn (array $action) => $action['key'] !== 'dispatch_stock_delivery'));
+        if (ReceiveStockDelivery::waitsForDispatch($stockDelivery)) {
+            $waitsForReadyToShip = DispatchStockDelivery::waitsForReadyToShip($stockDelivery);
+            $actions             = array_values(array_filter(
+                $actions,
+                fn (array $action) => $action['key'] !== 'receive_stock_delivery' && !($waitsForReadyToShip && $action['key'] === 'dispatch_stock_delivery')
+            ));
         }
 
         if ($stockDelivery->isManagedByPartner()) {
@@ -818,7 +842,7 @@ class ShowStockDelivery extends OrgAction
         $nextState = SetStockDeliveryShippingState::nextState($stockDelivery);
         if ($nextState) {
             $actions[] = [
-                'label'        => StockDeliveryStateEnum::labels()[$nextState->value],
+                'label'        => $nextState === StockDeliveryStateEnum::CONFIRMED ? __('Confirm') : __('Mark as ready to ship'),
                 'tooltip'      => __('Set as :state, the items keep their states', ['state' => StockDeliveryStateEnum::labels()[$nextState->value]]),
                 'type'         => 'button',
                 'style'        => 'tertiary',
@@ -1170,7 +1194,7 @@ class ShowStockDelivery extends OrgAction
                 'label'             => $label,
                 'tooltip'           => $labels[$case->value],
                 'key'               => $case->value,
-                'format_time'       => $estimatedTimestamp ? 'MMMM d yyyy' : 'MMMM d yyyy, HH:mm',
+                'format_time'       => $estimatedTimestamp ? 'd MMM yy' : 'd MMM yy, HH:mm',
                 'timestamp'         => $timestamp ?: $estimatedTimestamp,
                 'timestamp_icon'    => $estimatedTimestamp ? 'fas fa-thumbtack' : null,
                 'timestamp_tooltip' => $estimatedTimestamp ? __('Estimated') : null,
@@ -1751,8 +1775,12 @@ class ShowStockDelivery extends OrgAction
             }
         }
 
-        if (!$this->canAddPurchaseOrders && !$stockDelivery->purchaseOrders()->exists()) {
+        $purchaseOrdersCount = $stockDelivery->purchaseOrders()->count();
+
+        if (!$this->canAddPurchaseOrders && !$purchaseOrdersCount) {
             unset($navigation[StockDeliveryTabsEnum::PURCHASE_ORDERS->value]);
+        } elseif (isset($navigation[StockDeliveryTabsEnum::PURCHASE_ORDERS->value])) {
+            $navigation[StockDeliveryTabsEnum::PURCHASE_ORDERS->value]['number'] = $purchaseOrdersCount;
         }
 
         if (isset($navigation[StockDeliveryTabsEnum::CHECKLIST->value])) {

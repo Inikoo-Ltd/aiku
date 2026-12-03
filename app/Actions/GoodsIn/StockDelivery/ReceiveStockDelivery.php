@@ -40,8 +40,21 @@ class ReceiveStockDelivery extends OrgAction
         StockDeliveryStateEnum::DISPATCHED,
     ];
 
+    /**
+     * An agent container is received only after it was marked as dispatched.
+     */
+    public static function waitsForDispatch(StockDelivery $stockDelivery): bool
+    {
+        return DeleteStockDelivery::isAgentDelivery($stockDelivery)
+            && $stockDelivery->delivery_note_id === null
+            && in_array($stockDelivery->state, StockDeliveryStateEnum::beforeDispatch(), true);
+    }
+
     public function afterValidator(Validator $validator): void
     {
+        if (!$this->asAction && self::waitsForDispatch($this->stockDelivery)) {
+            $validator->errors()->add('state', __('This container has not been marked as dispatched yet. Ask the agent to dispatch it first'));
+        }
         if (!$this->asAction && $this->stockDelivery->isManagedByPartner() && $this->stockDelivery->state !== StockDeliveryStateEnum::DISPATCHED) {
             $validator->errors()->add('state', __('This delivery is managed by the partner until they dispatch it'));
         }

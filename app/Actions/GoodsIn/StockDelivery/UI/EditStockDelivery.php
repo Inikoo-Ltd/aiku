@@ -78,6 +78,8 @@ class EditStockDelivery extends OrgAction
             'incoterm'                  => 'fal fa-file-signature',
         ];
 
+        $deleteAction = ShowStockDelivery::make()->getDeleteAction($stockDelivery, $this->editedByAgent);
+
         return Inertia::render(
             'EditModel',
             [
@@ -108,6 +110,19 @@ class EditStockDelivery extends OrgAction
                         ])
                         ->filter(fn (array $section) => $section['fields'])
                         ->values()
+                        ->merge($deleteAction ? [[
+                            'label'  => __('Delete'),
+                            'title'  => __('Delete'),
+                            'icon'   => 'fal fa-trash-alt',
+                            'fields' => [
+                                'delete_stock_delivery' => [
+                                    'type'         => 'delete_stock_delivery',
+                                    'label'        => $deleteAction['tooltip'],
+                                    'noSaveButton' => true,
+                                    'action'       => $deleteAction,
+                                ],
+                            ],
+                        ]] : [])
                         ->all(),
                     'args'      => [
                         'updateRoute' => [

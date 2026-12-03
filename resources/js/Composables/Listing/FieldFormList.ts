@@ -77,6 +77,7 @@ import ToggleStateWebpage from '@/Components/Forms/Fields/ToggleStateWebpage.vue
 import ToggleStateSystemPage from '@/Components/Forms/Fields/ToggleStateSystemPage.vue'
 import DeleteWebpage from '@/Components/Forms/Fields/DeleteWebpage.vue'
 import DeleteCustomer from '@/Components/Forms/Fields/DeleteCustomer.vue'
+import DeleteStockDelivery from '@/Components/Forms/Fields/DeleteStockDelivery.vue'
 import InputTranslation from '@/Components/Forms/Fields/InputTranslation.vue'
 import TextEditorTranslation from '@/Components/Forms/Fields/TextEditorTranslation.vue'
 import Pricing_zone from '@/Components/Forms/Fields/Pricing_zone.vue'
@@ -218,6 +219,7 @@ export const componentsList: { [key: string]: Component } = {
     'toggle_state_system_page': ToggleStateSystemPage,
     'delete_webpage': DeleteWebpage,
     'delete_customer': DeleteCustomer,
+    'delete_stock_delivery': DeleteStockDelivery,
     'button': ButtonForm,
     'input_translation': InputTranslation,
     'select_infinite': SelectInfiniteScroll,

@@ -3648,7 +3648,7 @@ test('UI show stock delivery lists its purchase orders in a tab', function () {
     $this->get(route('grp.org.procurement.stock_deliveries.show', [$this->organisation->slug, $stockDelivery->slug]).'?tab='.StockDeliveryTabsEnum::PURCHASE_ORDERS->value)
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->component('Procurement/StockDelivery')
-            ->has('tabs.navigation.'.StockDeliveryTabsEnum::PURCHASE_ORDERS->value)
+            ->where('tabs.navigation.'.StockDeliveryTabsEnum::PURCHASE_ORDERS->value.'.number', 1)
             ->has(StockDeliveryTabsEnum::PURCHASE_ORDERS->value.'.data', 1)
             ->where(StockDeliveryTabsEnum::PURCHASE_ORDERS->value.'.data.0.reference', $this->purchaseOrder->reference));
 });
@@ -4537,6 +4537,7 @@ test('a container on the way shows and is found by its shipper reference and tra
             ->component('EditModel')
             ->where('formData.args.updateRoute.name', 'grp.models.stock-delivery.update')
             ->where('formData.blueprint', fn ($blueprint) => array_keys(collect($blueprint)->firstWhere('title', 'Tracking')['fields']) === ['shipper_reference', 'tracking_number', 'container_number', 'shipping_agent'])
+            ->where('formData.blueprint', fn ($blueprint) => collect($blueprint)->firstWhere('title', 'Delete')['fields']['delete_stock_delivery']['action']['route']['name'] === 'grp.models.stock-delivery.delete')
             ->etc());
 
     $stageUrl = route('grp.org.procurement.org_agents.show.shopping.stage', [$this->organisation->slug, $this->orgAgent->slug, $stages::ON_THE_WAY]);
