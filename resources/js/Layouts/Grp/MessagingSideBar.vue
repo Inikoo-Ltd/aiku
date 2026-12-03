@@ -165,6 +165,7 @@ const searchInput = ref<HTMLInputElement | null>(null)
 const search = ref("")
 const coworkers = ref<StaffCoworker[]>([])
 const searchResults = ref<StaffCoworker[]>([])
+const searchResultsFor = ref("")
 const plusOpened = ref(false)
 const nowTick = ref(0)
 let searchTimeout: ReturnType<typeof setTimeout> | null = null
@@ -232,13 +233,15 @@ const fetchSearchResults = async (q: string) => {
         return
     }
     const { data } = await axios.get(route("grp.chat.staff.coworkers.index"), { params: { q } })
+    if (q !== query.value) return
     searchResults.value = data.data ?? []
+    searchResultsFor.value = q
 }
 
 const onSearchInput = () => {
     if (!showInput.value) return
     if (searchTimeout) clearTimeout(searchTimeout)
-    searchTimeout = setTimeout(() => fetchSearchResults(search.value), 300)
+    searchTimeout = setTimeout(() => fetchSearchResults(query.value), 300)
 }
 
 const openPlusSearch = () => {
@@ -327,7 +330,8 @@ const query = computed(() => search.value.trim().toLowerCase())
 const showSearchResults = computed(() => showInput.value && query.value.length > 0)
 const sortedSearchResults = computed(() => {
     const presenceOrder = { 'online': 0, 'idle': 1, 'offline': 2 }
-    return [...searchResults.value].sort((a, b) => {
+    const answered = searchResultsFor.value === query.value
+    return searchResults.value.filter((c) => answered || c.name.toLowerCase().includes(query.value)).sort((a, b) => {
         const presA = presence(a)
         const presB = presence(b)
         if (presenceOrder[presA as keyof typeof presenceOrder] !== presenceOrder[presB as keyof typeof presenceOrder]) {
