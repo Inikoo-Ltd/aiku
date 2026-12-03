@@ -61,13 +61,15 @@ class IndexStaffCalls extends OrgAction
             ->where('staff_calls.group_id', $user->group_id)
             ->where(fn ($query) => $query
                 ->whereHas('conversation.participants', fn ($people) => $people->where('users.id', $user->id))
-                ->orWhereHas('users', fn ($people) => $people->where('users.id', $user->id)))
+                ->orWhereHas('users', fn ($people) => $people->where('users.id', $user->id))
+                ->orWhereHas('invites', fn ($invites) => $invites->where('user_id', $user->id)))
             ->with([
                 'conversation.participants:id,username,contact_name,nickname,image_id',
                 'startedBy:id,username,contact_name,nickname',
                 'meeting',
                 'users' => fn ($people) => $people->select('users.id', 'users.username', 'users.contact_name', 'users.nickname', 'users.image_id')->orderBy('staff_call_participants.joined_at'),
                 'guests' => fn ($guests) => $guests->whereNotNull('joined_at')->orderBy('joined_at'),
+                'invites' => fn ($invites) => $invites->where('user_id', $user->id),
                 'recordings' => fn ($recordings) => $recordings->select('staff_call_recordings.*')
                     ->selectRaw('exists(select 1 from staff_call_recording_reads as reads where reads.staff_call_recording_id = staff_call_recordings.id and reads.user_id = ? and reads.read_at is null) as is_unread', [$user->id]),
             ])
@@ -94,7 +96,8 @@ class IndexStaffCalls extends OrgAction
         $query = StaffCall::where('staff_calls.group_id', $user->group_id)
             ->whereNotNull('ended_at')
             ->where('started_at', '>', $since ?? now()->subDays(self::MISSED_WITHOUT_SEEN_DAYS))
-            ->whereHas('conversation.participants', fn ($people) => $people->where('users.id', $user->id));
+            ->where(fn ($member) => $member->whereHas('conversation.participants', fn ($people) => $people->where('users.id', $user->id))
+                ->orWhereHas('invites', fn ($invites) => $invites->where('user_id', $user->id)));
 
         return min(99, self::make()->missedBy($query, $user)->count());
     }
@@ -104,9 +107,10 @@ class IndexStaffCalls extends OrgAction
      */
     private function missedBy($query, User $user)
     {
-        return $query->where('started_by_user_id', '!=', $user->id)
-            ->whereIn('outcome', ['missed', 'cancelled'])
-            ->whereDoesntHave('users', fn ($people) => $people->where('users.id', $user->id));
+        return $query->whereDoesntHave('users', fn ($people) => $people->where('users.id', $user->id))
+            ->where(fn ($missed) => $missed
+                ->where(fn ($direct) => $direct->where('started_by_user_id', '!=', $user->id)->whereIn('outcome', ['missed', 'cancelled']))
+                ->orWhereHas('invites', fn ($invites) => $invites->where('user_id', $user->id)->whereNull('declined_at')->whereNotNull('missed_at')));
     }
 
     /**
@@ -118,8 +122,13 @@ class IndexStaffCalls extends OrgAction
         $others     = $call->conversation?->participants->where('id', '!=', $user->id) ?? collect();
         $other      = $call->conversation?->type === 'dm' ? $others->first() : null;
 
+        $myInvite = $call->relationLoaded('invites') ? $call->invites->firstWhere('user_id', $user->id) : null;
+        $joined   = $call->users->contains('id', $user->id);
+
         $status = match (true) {
             $call->ended_at === null                                     => 'live',
+            $myInvite && !$joined && $myInvite->declined_at !== null     => 'declined',
+            $myInvite && !$joined                                        => 'missed',
             $call->outcome === 'answered'                                => 'answered',
             !$isOutgoing && in_array($call->outcome, ['missed', 'cancelled']) => 'missed',
             $isOutgoing && $call->outcome === 'missed'                   => 'no_answer',

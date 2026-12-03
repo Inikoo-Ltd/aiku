@@ -37,12 +37,21 @@ export interface StaffCall {
     silenced_user_ids?: number[]
     outcome: "answered" | "declined" | "missed" | "cancelled" | null
     present_user_ids: number[]
+    invites?: StaffCallInvite[]
     joined_user_ids: number[]
     can_record?: boolean
     recording_by?: string | null
 }
 
 export type StaffCallKind = "voice" | "video" | "screen"
+
+export interface StaffCallInvite {
+    user_id: number
+    name: string | null
+    invited_by_name: string | null
+    rung_at: string
+    state: "ringing" | "missed" | "declined"
+}
 
 export interface StaffQuickPerson {
     id: number
@@ -122,6 +131,7 @@ export const useStaffCalls = defineStore("staff-calls", {
         left: {} as Record<string, boolean>,
         calls: {} as Record<string, StaffCall>,
         dismissed: {} as Record<string, boolean>,
+        dismissedInvites: {} as Record<string, string>,
         joining: null as string | null,
         active: null as StaffCallJoin | null,
         error: null as { conversationUlid: string | null; text: string } | null,
@@ -164,7 +174,18 @@ export const useStaffCalls = defineStore("staff-calls", {
             }
         },
 
+        myInvite(call: StaffCall): StaffCallInvite | null {
+            return call.invites?.find((invite) => invite.user_id === this.myId) ?? null
+        },
+
         isRingingMe(call: StaffCall): boolean {
+            const invite = this.myInvite(call)
+            if (invite) {
+                return !call.ended_at
+                    && invite.state === "ringing"
+                    && !call.present_user_ids.includes(this.myId as number)
+                    && (this.dismissedInvites[call.ulid] ?? "") < invite.rung_at
+            }
             return !call.ended_at
                 && call.started_by_user_id !== this.myId
                 && !call.present_user_ids.includes(this.myId as number)
@@ -317,9 +338,21 @@ export const useStaffCalls = defineStore("staff-calls", {
             }
         },
 
+        async invite(callUlid: string, userIds: number[]): Promise<string | null> {
+            try {
+                const { data } = await axios.post(route("grp.chat.staff.calls.invite", callUlid), { user_ids: userIds })
+                this.handleBroadcast(data.call)
+                return null
+            } catch (error) {
+                return errorText(error)
+            }
+        },
+
         async decline(call: StaffCall) {
             this.dismissed[call.ulid] = true
-            if (call.conversation_type !== "dm") return
+            const invite = this.myInvite(call)
+            if (invite) this.dismissedInvites[call.ulid] = invite.rung_at
+            if (call.conversation_type !== "dm" && !invite) return
             try {
                 const { data } = await axios.post(route("grp.chat.staff.calls.decline", call.ulid))
                 this.handleBroadcast(data.call)

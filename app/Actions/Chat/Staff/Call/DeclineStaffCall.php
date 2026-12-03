@@ -8,6 +8,7 @@
 
 namespace App\Actions\Chat\Staff\Call;
 
+use App\Events\StaffCallUpdated;
 use App\Models\Chat\StaffCall;
 use App\Models\SysAdmin\User;
 use Lorisleiva\Actions\ActionRequest;
@@ -23,6 +24,15 @@ class DeclineStaffCall
      */
     public function handle(StaffCall $call, User $user): StaffCall
     {
+        $invite = $call->invites()->where('user_id', $user->id)->whereNull('declined_at')->first();
+        if ($invite) {
+            $invite->update(['declined_at' => now()]);
+            StaffCallUpdated::dispatch($call->refresh());
+            PushStaffCallInvite::dispatch($call->id, [$user->id], PushStaffCall::OVER);
+
+            return $call->refresh();
+        }
+
         if ($call->isDirect() && $call->answered_at === null && $user->id !== $call->started_by_user_id) {
             EndStaffCall::run($call, StaffCall::OUTCOME_DECLINED, $user);
         }
@@ -34,9 +44,11 @@ class DeclineStaffCall
     {
         abort_unless(StaffCall::isEnabled(), 404);
 
-        $conversation = $request->route('staffCall')->conversation;
+        $call         = $request->route('staffCall');
+        $conversation = $call->conversation;
 
-        return $conversation !== null && StaffCall::userMayCallIn($conversation, $request->user());
+        return ($conversation !== null && StaffCall::userMayCallIn($conversation, $request->user()))
+            || $call->invites()->where('user_id', $request->user()->id)->exists();
     }
 
     /**

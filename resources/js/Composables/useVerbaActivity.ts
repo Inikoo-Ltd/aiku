@@ -41,6 +41,7 @@ export const verbaCallsBadge = () => verbaMissedCalls() + verbaCallSummariesUnre
 
 export const markCallsSeen = async () => {
     setVerbaMissedCalls(0)
+    setVerbaCallSummariesUnread(0)
     try {
         await axios.post(route("grp.chat.staff.calls.seen"), {}, { headers: { "X-Background-Request": "1" } })
     } catch {

@@ -29,7 +29,7 @@ class PushStaffCall
 
     public const string OVER = 'call_over';
 
-    private const int MISSED_TTL_SECONDS = 86400;
+    public const int MISSED_TTL_SECONDS = 86400;
 
     private const int OVER_TTL_SECONDS = 60;
 

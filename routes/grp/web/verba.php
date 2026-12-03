@@ -96,6 +96,7 @@ Route::name('staff.')->middleware('throttle:240,1')->group(function () {
     Route::get('/calls/{staffCall}/window', \App\Actions\Chat\Staff\UI\ShowStaffCallWindow::class)->name('calls.window');
     Route::post('/calls/{staffCall}/join', \App\Actions\Chat\Staff\Call\JoinStaffCall::class)->name('calls.join');
     Route::post('/calls/{staffCall}/decline', \App\Actions\Chat\Staff\Call\DeclineStaffCall::class)->name('calls.decline');
+    Route::post('/calls/{staffCall}/invite', \App\Actions\Chat\Staff\Call\InviteToStaffCall::class)->middleware('throttle:30,1,staff-call-invite')->name('calls.invite');
     Route::post('/calls/{staffCall}/leave', \App\Actions\Chat\Staff\Call\LeaveStaffCall::class)->name('calls.leave');
     Route::post('/calls/{staffCall}/ping', \App\Actions\Chat\Staff\Call\PingStaffCall::class)->name('calls.ping');
     Route::post('/calls/{staffCall}/recording', \App\Actions\Chat\Staff\Call\Recording\StartStaffCallRecording::class)->middleware('throttle:10,1,staff-call-recording')->name('calls.recording.start');

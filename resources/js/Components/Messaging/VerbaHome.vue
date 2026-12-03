@@ -38,6 +38,7 @@ import Image from "@/Common/Components/Image.vue"
 import { onClickOutside, useElementSize, useMediaQuery } from "@vueuse/core"
 import InputText from "primevue/inputtext"
 import Menu from "primevue/menu"
+import NewMeetingDialog from "@/Components/Messaging/Call/NewMeetingDialog.vue"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import SegmentedToggle from "@/Components/Utils/SegmentedToggle.vue"
 import ScrollFadeArrow from "@/Components/Utils/ScrollFadeArrow.vue"
@@ -183,13 +184,8 @@ const { width: actionsWidth } = useElementSize(actionsRow)
 const FULL_LABELS_MIN_WIDTH = 760
 const isCompactActions = computed(() => isPhone.value || (actionsWidth.value > 0 && actionsWidth.value < FULL_LABELS_MIN_WIDTH))
 
-const meetingLabel = computed(() => {
-    if (meetingLink.value.state === "copied") {
-        return isCompactActions.value ? ctrans("Copied") : ctrans("Link copied")
-    }
-
-    return isCompactActions.value ? ctrans("Meeting") : ctrans("New meeting link")
-})
+const meetingLabel = computed(() => (isCompactActions.value ? ctrans("Meeting") : ctrans("New meeting")))
+const isNewMeetingOpen = ref(false)
 
 const openPicker = (kind: StaffCallKind, event: MouseEvent) => {
     const target = event.currentTarget as HTMLElement
@@ -310,18 +306,6 @@ onMounted(async () => {
     }
 })
 
-const meetingLink = ref<{ state: "idle" | "creating" | "copied"; url: string | null; error: string | null }>({ state: "idle", url: null, error: null })
-const createMeetingLink = async () => {
-    meetingLink.value = { state: "creating", url: null, error: null }
-    try {
-        const { data } = await axios.post(route("grp.chat.staff.meetings.store"))
-        meetingLink.value.url = data.url
-        await navigator.clipboard.writeText(data.url).catch(() => { })
-        meetingLink.value.state = "copied"
-    } catch (error: any) {
-        meetingLink.value = { state: "idle", url: null, error: error?.response?.data?.errors?.title?.[0] ?? ctrans("Could not make a meeting link. Try again.") }
-    }
-}
 </script>
 
 <template>
@@ -354,14 +338,10 @@ const createMeetingLink = async () => {
                 <Button type="tertiary" :label="isCompactActions ? ctrans('Video') : ctrans('Video call')" :aria-label="ctrans('Video call')" class="verba-call-button bg-white" @click="openPicker('video', $event)">
                     <template #icon><FontAwesomeIcon icon="fal fa-video" class="text-green-600" fixed-width aria-hidden="true" /></template>
                 </Button>
-                <Button type="tertiary" :label="meetingLabel" :aria-label="meetingLink.state === 'copied' ? ctrans('Link copied') : ctrans('New meeting link')" class="bg-white" :loading="meetingLink.state === 'creating'" @click="createMeetingLink">
-                    <template #icon><FontAwesomeIcon :icon="meetingLink.state === 'copied' ? 'fal fa-check' : 'fal fa-link'" class="text-green-600" fixed-width aria-hidden="true" /></template>
+                <Button type="tertiary" :label="meetingLabel" :aria-label="ctrans('New meeting')" aria-haspopup="dialog" class="bg-white" @click="isNewMeetingOpen = true">
+                    <template #icon><FontAwesomeIcon icon="fal fa-user-friends" class="text-green-600" fixed-width aria-hidden="true" /></template>
                 </Button>
-                <p v-if="meetingLink.url" class="basis-full text-xs text-gray-500">
-                    {{ ctrans("Send this link to anyone. Colleagues go straight in; people outside the company ask to join and someone in the meeting lets them in.") }}
-                    <a :href="meetingLink.url" class="ml-1 font-medium text-gray-700 underline">{{ ctrans("Open the meeting") }}</a>
-                </p>
-                <p v-if="meetingLink.error" class="basis-full text-xs text-red-600">{{ meetingLink.error }}</p>
+                <NewMeetingDialog v-model:visible="isNewMeetingOpen" />
                 <p v-if="callError || peopleError" class="col-span-full basis-full text-xs text-red-600 md:hidden" role="alert">{{ callError ?? peopleError }}</p>
                 <div v-if="pickKind" ref="picker" class="absolute top-full z-20 mt-2 w-80 rounded-lg border border-gray-200 bg-white p-3 shadow-lg max-md:static max-md:col-span-full max-md:mt-0 max-md:w-full max-md:shadow-none" :style="{ left: pickerLeft + 'px' }">
                     <InputText v-model="query" autofocus class="w-full" :placeholder="ctrans('Type a name')" @input="onSearch" />

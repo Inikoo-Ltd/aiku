@@ -126,7 +126,7 @@ onBeforeUnmount(() => {
                 </span>
                 <div class="min-w-0 flex-1">
                     <p class="font-medium">
-                        {{ call.conversation_type === "dm" ? (call.kind === "screen" ? ctrans(":name wants to share their screen", { name: call.started_by_name }) : ctrans(":name is calling you", { name: call.started_by_name })) : ctrans(":name started a call", { name: call.started_by_name }) }}
+                        {{ store.myInvite(call) ? ctrans(":name is calling you into a meeting", { name: store.myInvite(call)?.invited_by_name ?? call.started_by_name }) : call.conversation_type === "dm" ? (call.kind === "screen" ? ctrans(":name wants to share their screen", { name: call.started_by_name }) : ctrans(":name is calling you", { name: call.started_by_name })) : ctrans(":name started a call", { name: call.started_by_name }) }}
                     </p>
                     <p v-if="call.conversation_type !== 'dm' && call.conversation_name" class="truncate text-xs text-gray-500">{{ call.conversation_name }}</p>
                     <p v-if="store.active" class="text-xs text-gray-500">{{ ctrans("Answering leaves your current call.") }}</p>

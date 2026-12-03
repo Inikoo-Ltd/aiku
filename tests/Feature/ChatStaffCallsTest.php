@@ -1312,6 +1312,38 @@ test('the calls page names a meeting by its title, lists who else joined with gu
     expect($rowFor($this->callee, $call))->toMatchArray(['status' => 'answered', 'can_join' => false]);
 });
 
+test('someone in a call rings colleagues into it: a direct call becomes a meeting, a decline stops only that ring, and an unanswered ring is a missed call', function () {
+    Queue::fake();
+    $call = StartStaffCall::run($this->dm, $this->user)['call'];
+    actingAs($this->callee)->postJson(route('grp.chat.staff.calls.join', $call->ulid))->assertOk();
+    $third = User::factory()->create(['group_id' => $this->user->group_id, 'language_id' => $this->user->language_id, 'status' => true]);
+
+    actingAs($this->outsider)->postJson(route('grp.chat.staff.calls.invite', $call->ulid), ['user_ids' => [$third->id]])->assertForbidden();
+
+    $rung = actingAs($this->user)->postJson(route('grp.chat.staff.calls.invite', $call->ulid), ['user_ids' => [$this->outsider->id, $third->id, $this->callee->id]])->assertOk();
+    $call->refresh();
+    expect($call->staff_meeting_id)->not->toBeNull()
+        ->and(collect($rung->json('call.invites'))->pluck('state', 'user_id')->all())->toEqual([$this->outsider->id => 'ringing', $third->id => 'ringing'])
+        ->and($rung->json('call.invites.0.invited_by_name'))->toBe($this->user->chatName())
+        ->and($call->watcherIds())->toContain($this->outsider->id, $third->id)
+        ->and(collect(actingAs($this->outsider)->getJson(route('grp.chat.staff.calls.live'))->assertOk()->json('data'))->pluck('ulid')->all())->toContain($call->ulid);
+    Queue::assertPushed(\Lorisleiva\Actions\Decorators\JobDecorator::class, fn ($job) => $job->getAction() instanceof \App\Actions\Chat\Staff\Call\PushStaffCallInvite);
+
+    actingAs($third)->postJson(route('grp.chat.staff.calls.decline', $call->ulid))->assertOk();
+    expect($call->invites()->where('user_id', $third->id)->value('declined_at'))->not->toBeNull()
+        ->and($call->refresh()->ended_at)->toBeNull();
+
+    $this->travel(\App\Models\Chat\StaffCall::RING_SECONDS + 5)->seconds();
+    \App\Actions\Chat\Staff\Call\ExpireStaffCallInvites::make()->handle($call->id);
+    expect($call->invites()->where('user_id', $this->outsider->id)->value('missed_at'))->not->toBeNull();
+
+    $rowFor = fn (User $user) => collect(actingAs($user)->getJson(route('grp.chat.staff.calls.items'))->assertOk()->json('data'))->firstWhere('ulid', $call->ulid);
+    EndStaffCall::run($call);
+    expect($rowFor($this->outsider))->toMatchArray(['status' => 'missed', 'direction' => 'incoming'])
+        ->and($rowFor($third))->toMatchArray(['status' => 'declined'])
+        ->and(actingAs($this->outsider->fresh())->getJson(route('grp.chat.staff.activity.unread'))->json('missed_calls'))->toBe(1);
+});
+
 test('a call rings the devices of the person called, then says it was missed, with nothing of the room', function () {
     $this->callee->pushSubscriptions()->create(['endpoint' => 'https://push.example.com/'.uniqid(), 'public_key' => 'p', 'auth_token' => 'a']);
     $this->user->pushSubscriptions()->create(['endpoint' => 'https://push.example.com/'.uniqid(), 'public_key' => 'p', 'auth_token' => 'a']);
