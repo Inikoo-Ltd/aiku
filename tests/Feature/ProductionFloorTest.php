@@ -27,6 +27,7 @@ use App\Actions\Production\Artefact\DetachManufactureTaskFromArtefact;
 use App\Actions\Production\Artefact\DetachRawMaterialFromRecipeStep;
 use App\Models\Production\ArtefactManufactureTask;
 use App\Actions\Production\JobOrderItem\StoreJobOrderItem;
+use App\Actions\Production\JobOrderItem\SplitJobOrderItem;
 use App\Actions\Production\ManufactureTaskSession\CloseManufactureTaskSession;
 use App\Actions\Production\ManufactureTaskSession\StartManufactureTaskSession;
 use App\Actions\Production\ManufactureTaskSession\VoidManufactureTaskSession;
@@ -2741,12 +2742,29 @@ test('HELP-5028 a started development step stays with who has it at its product 
     JobOrderItemTask::whereIn('id', [$workedOn->id, $justStarted->id, $notStarted->id, $big->id, $their->id])->update(['state' => JobOrderItemTaskStateEnum::DONE]);
     $made = $lineOf($artefactOf('SHT'.$suffix, [60, 60]), 600);
     [$madeStep, $packStep] = $made->tasks()->orderBy('position')->get()->all();
-    $madeStep->update(['state' => JobOrderItemTaskStateEnum::DONE, 'quantity_made' => 600]);
+    $session($ccc, $madeStep, 10, 600);
+    \App\Actions\Production\JobOrderItemTask\CalculateJobOrderItemTaskQuantities::run($madeStep);
     $plan = $propose();
-    expect($rowOf($packStep)->only(['employee_id', 'minutes', 'planned_minutes']))->toBe(['employee_id' => $aaa->id, 'minutes' => 600, 'planned_minutes' => 450])
-        ->and($boardOf()->firstWhere('id', $rowOf($packStep)->id)['share_with'])->toBe([]);
+    expect($madeStep->refresh()->state)->toBe(JobOrderItemTaskStateEnum::DONE)
+        ->and($rowOf($packStep)->only(['employee_id', 'minutes', 'planned_minutes']))->toBe(['employee_id' => $aaa->id, 'minutes' => 600, 'planned_minutes' => 450])
+        ->and(collect($boardOf()->firstWhere('id', $rowOf($packStep)->id)['share_with'])->pluck('employee_id')->all())->toBe([$bbb->id, $ccc->id]);
 
-    $madeStep->update(['state' => JobOrderItemTaskStateEnum::TODO, 'quantity_made' => 0]);
-    $plan = $propose();
-    expect(collect($boardOf()->firstWhere('id', $rowOf($madeStep)->id)['share_with'])->pluck('employee_id')->all())->toBe([$bbb->id, $ccc->id]);
+    $plan     = \App\Actions\Production\ManufactureDayPlan\ShareManufactureDayPlanStep::make()->action($rowOf($packStep), $bbb->id, $this->guest->getUser());
+    $madePart = JobOrderItem::where('split_from_id', $made->id)->sole();
+    [$partMaking, $partPacking] = $madePart->tasks()->orderBy('position')->get()->all();
+    expect($made->refresh()->quantity)->toBe(450)
+        ->and($madeStep->refresh()->only(['quantity_required', 'quantity_made', 'state']))->toBe(['quantity_required' => '600.000', 'quantity_made' => '600.000', 'state' => JobOrderItemTaskStateEnum::DONE])
+        ->and($partMaking->only(['quantity_required', 'state']))->toBe(['quantity_required' => '0.000', 'state' => JobOrderItemTaskStateEnum::DONE])
+        ->and($partPacking->only(['quantity_required', 'state']))->toBe(['quantity_required' => '150.000', 'state' => JobOrderItemTaskStateEnum::TODO])
+        ->and($madePart->employee_id)->toBe($bbb->id)
+        ->and($rowOf($partPacking)->only(['employee_id', 'minutes', 'unplaced_reason']))->toBe(['employee_id' => $bbb->id, 'minutes' => 150, 'unplaced_reason' => null])
+        ->and($rowOf($packStep)->only(['employee_id', 'minutes', 'planned_minutes']))->toBe(['employee_id' => $aaa->id, 'minutes' => 450, 'planned_minutes' => 450]);
+
+    $packStep->update(['state' => JobOrderItemTaskStateEnum::IN_PROGRESS]);
+    $session($aaa, $packStep, 1, 200);
+    \App\Actions\Production\JobOrderItemTask\CalculateJobOrderItemTaskQuantities::run($packStep);
+    expect(fn () => SplitJobOrderItem::make()->action($made->refresh(), [
+        ['id' => $made->id, 'employee_id' => $aaa->id, 'quantity' => 300],
+        ['id' => $madePart->id, 'employee_id' => $bbb->id, 'quantity' => 300],
+    ]))->toThrow(ValidationException::class);
 });
