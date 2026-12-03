@@ -353,6 +353,10 @@ const { members: taskMembers, onlineCount: taskOnlineCount } = useStaffTaskMembe
 )
 
 const newMessage = ref("")
+const polishFeedback = ref<{ text: string; isError: boolean } | null>(null)
+watch(newMessage, (value) => {
+    if (!value.trim()) polishFeedback.value = null
+})
 const locale = useLocaleStore()
 const messageCharacters = computed(() => staffMessageCharacters(newMessage.value))
 const isMessageTooLong = computed(() => messageCharacters.value > STAFF_MESSAGE_MAX_CHARACTERS)
@@ -1721,6 +1725,7 @@ const onReactionPick = (emoji: string) => {
                     @submit="sendCurrent"
                     @paste="onPaste">
                     <template v-if="isVerbaPhone" #actions>
+                        <PolishMessageButton v-if="showsSlack" v-model="newMessage" class="verba-polish" icon-only channel="verba" @feedback="polishFeedback = $event" />
                         <button ref="phoneGifButton" type="button" class="verba-gif flex h-7 w-7 items-center justify-center rounded text-xs font-semibold text-[color:var(--vx-head-muted,#6b7280)]" :aria-label="ctrans('Send a GIF')" :aria-expanded="showGifPicker" @click.stop="showGifPicker = !showGifPicker">GIF</button>
                         <SendLaterButton
                             class="verba-send-later"
@@ -1798,7 +1803,8 @@ const onReactionPick = (emoji: string) => {
             </div>
 
             <div v-if="(isDesk || isMini) && directRoute === 'aiku'" class="verba-later -mt-1 flex flex-wrap items-center gap-x-3 px-1 pb-2">
-                <PolishMessageButton v-if="showsSlack" v-model="newMessage" channel="verba" />
+                <PolishMessageButton v-if="showsSlack && !isVerbaPhone" v-model="newMessage" channel="verba" />
+                <p v-if="isVerbaPhone && polishFeedback" class="min-w-0 truncate text-xs" :class="polishFeedback.isError ? 'text-red-600' : 'text-pink-600'" :role="polishFeedback.isError ? 'alert' : 'status'">{{ polishFeedback.text }}</p>
                 <SendLaterButton
                     v-if="!isVerbaPhone"
                     ref="sendLater"

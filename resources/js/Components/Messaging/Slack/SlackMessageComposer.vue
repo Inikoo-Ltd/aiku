@@ -67,6 +67,10 @@ const editorRef = ref<InstanceType<typeof DeskMessageEditor> | null>(null)
 const alsoToChannel = ref(false)
 const sending = ref(false)
 const error = ref<string | null>(null)
+const polishFeedback = ref<{ text: string; isError: boolean } | null>(null)
+watch(text, (value) => {
+    if (!value.trim()) polishFeedback.value = null
+})
 const confirmingEveryone = ref(false)
 const offerConnect = ref(false)
 const scheduling = ref(false)
@@ -502,6 +506,7 @@ const editLast = () => {
                 @edit-last="editLast">
                 <template v-if="isVerbaPhone" #actions>
                     <slot name="actions" />
+                    <PolishMessageButton v-if="embedded && !sending" v-model="text" class="verba-polish" icon-only channel="verba" @feedback="polishFeedback = $event" />
                     <SendLaterButton
                         v-if="!write.direct"
                         class="verba-send-later"
@@ -539,7 +544,8 @@ const editLast = () => {
             <p v-if="hasFailed" class="mt-1 text-xs text-gray-500">{{ ctrans("Retry or remove the files that failed, then send.") }}</p>
             <p v-if="pendingFiles" class="mt-1.5 text-xs text-gray-500">{{ ctrans("Sending :files to Slack…", { files: pendingFiles.names.join(", ") }) }}</p>
             <div class="verba-later flex items-center gap-x-3 pt-1.5">
-                <PolishMessageButton v-if="embedded && !sending" v-model="text" channel="verba" />
+                <PolishMessageButton v-if="embedded && !sending && !isVerbaPhone" v-model="text" channel="verba" />
+                <p v-if="isVerbaPhone && polishFeedback && !sending" class="min-w-0 truncate text-xs" :class="polishFeedback.isError ? 'text-red-600' : 'text-pink-600'" :role="polishFeedback.isError ? 'alert' : 'status'">{{ polishFeedback.text }}</p>
                 <label v-if="threadTs && !attached.length" class="inline-flex cursor-pointer items-center gap-x-2 text-[13px] text-[#1d1c1d]">
                     <Checkbox v-model="alsoToChannel" binary size="small" :disabled="sending" input-id="desk-also-to-channel" />
                     {{ write.direct ? ctrans("Also send to the conversation") : channelName ? ctrans("Also send to #:channel", { channel: channelName }) : ctrans("Also send to channel") }}
