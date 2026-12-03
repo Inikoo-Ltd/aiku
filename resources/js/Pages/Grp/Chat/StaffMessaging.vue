@@ -24,6 +24,7 @@ import VerbaActivityList from "@/Components/Messaging/VerbaActivityList.vue"
 import VerbaCallsList, { type CallRow } from "@/Components/Messaging/VerbaCallsList.vue"
 import { chatOpenedFromCalls } from "@/Composables/useCallPhone"
 import { readCachedList, readCachedSlackChannel, writeCachedList, writeCachedSlackChannel } from "@/Composables/useStaffChatCache"
+import { verbaSlackOpener } from "@/Composables/useVerbaApp"
 import { isVerbaActivityOpen, verbaActivityUnread } from "@/Composables/useVerbaActivity"
 import { useStaffCalls } from "@/Stores/staff-calls"
 import MessagingConversation from "@/Components/Messaging/MessagingConversation.vue"
@@ -504,9 +505,15 @@ const slackVisitFor = (channelId: number) => {
         onFinish: () => endPending(),
     }
 }
-const visitSlackChannel = (channelId: number) => {
-    router.visit(channelShowRoute(channelId), { preserveState: true, preserveScroll: true, ...slackVisitFor(channelId) })
+const visitSlackChannel = (channelId: number, href = channelShowRoute(channelId)) => {
+    router.visit(href, { preserveState: true, preserveScroll: true, ...slackVisitFor(channelId) })
 }
+onMounted(() => {
+    verbaSlackOpener.value = visitSlackChannel
+})
+onUnmounted(() => {
+    if (verbaSlackOpener.value === visitSlackChannel) verbaSlackOpener.value = null
+})
 const shownSlack = computed<{ channel: SlackChannelHeader; messages?: { data: SlackStreamMessage[] }; cached: boolean } | null>(() => {
     const cached = cachedSlackView.value
     if (showSlackChannel.value && props.slack_channel) {

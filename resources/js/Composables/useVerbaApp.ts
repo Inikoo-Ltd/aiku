@@ -5,7 +5,7 @@
  * Copyright 2026
 */
 
-import { computed, ref, watch, type Ref } from "vue"
+import { computed, ref, shallowRef, watch, type Ref } from "vue"
 import { usePage } from "@inertiajs/vue3"
 import { isIosDevice, isPushSupported, isStandaloneApp, useWebPushDevice } from "@/Composables/useWebPushDevice"
 
@@ -89,3 +89,6 @@ export function useVerbaDeviceOffers() {
 
     return { needsHomeScreen, offersPush, installPrompt, install, busy, failed, enable }
 }
+
+/** Set by the Verba page while it is open, so a V·Desk opened from elsewhere loads in place, from the cache, instead of reloading the page. */
+export const verbaSlackOpener = shallowRef<((channelId: number, href: string) => void) | null>(null)
