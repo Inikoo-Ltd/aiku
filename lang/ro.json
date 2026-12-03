@@ -26725,5 +26725,12 @@
     "Their AI assistant will be able to <strong>point the redirects of closed pages to other live pages<\/strong> of the same website. A redirect changes the <strong>live website at once<\/strong>, there is no draft. It still needs the website edit permission this person has in Aiku, shop by shop. Every change is kept in the AI changes log with their name and the exact request text, and can be undone there.": "Asistentul lor AI va putea <strong>direcționa redirecționările paginilor închise către alte pagini active<\/strong> ale aceluiași site web. O redirecționare schimbă <strong>site-ul web live imediat<\/strong>, nu există ciornă. Are nevoie în continuare de permisiunea de editare a site-ului pe care această persoană o are în Aiku, magazin cu magazin. Fiecare modificare rămâne în jurnalul de modificări AI cu numele lor și textul exact al cererii și poate fi anulată acolo.",
     "This is a write permission on the websites that sell. Only for the people who look after the websites.": "Aceasta este o permisiune de scriere pe site-urile care vând. Doar pentru cei care se ocupă de site-uri.",
     "This is a write permission. Only for the people who look after the catalogue.": "Aceasta este o permisiune de scriere. Doar pentru cei care se ocupă de catalog.",
-    "Yes, they look after our families": "Da, se ocupă de familiile noastre"
+    "Yes, they look after our families": "Da, se ocupă de familiile noastre",
+    "Product texts in :language": "Textele produselor în :language",
+    "Names and descriptions are added in :language": "Numele și descrierile sunt adăugate în :language",
+    "Language of product texts": "Limba textelor produselor",
+    "Products you add to the new channel get their name and description in this language. You can change it later in the channel settings.": "Produsele pe care le adăugați în noul canal primesc numele și descrierea în această limbă. O puteți schimba mai târziu în setările canalului.",
+    "The language could not be saved, please try again.": "Limba nu a putut fi salvată, vă rugăm să încercați din nou.",
+    "Products you add to this channel from now on get their name and description in this language, where we have a translation. Products already in this channel keep their texts: select them in My Products and use Re-translate to change them.": "Produsele pe care le adăugați de acum în acest canal primesc numele și descrierea în această limbă, acolo unde avem o traducere. Produsele aflate deja în canal își păstrează textele: selectați-le în Produsele mele și folosiți Re-translate pentru a le schimba.",
+    "Change language": "Schimbă limba"
 }

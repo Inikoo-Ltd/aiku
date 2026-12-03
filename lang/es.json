@@ -27691,5 +27691,12 @@
     "Their AI assistant will be able to <strong>point the redirects of closed pages to other live pages<\/strong> of the same website. A redirect changes the <strong>live website at once<\/strong>, there is no draft. It still needs the website edit permission this person has in Aiku, shop by shop. Every change is kept in the AI changes log with their name and the exact request text, and can be undone there.": "Su asistente de IA podrá <strong>apuntar las redirecciones de páginas cerradas a otras páginas activas<\/strong> del mismo sitio web. Una redirección cambia el <strong>sitio web en vivo al instante<\/strong>, no hay borrador. Sigue necesitando el permiso de edición del sitio web que esta persona tiene en Aiku, tienda por tienda. Cada cambio queda en el registro de cambios de la IA con su nombre y el texto exacto de la petición, y se puede deshacer allí.",
     "This is a write permission on the websites that sell. Only for the people who look after the websites.": "Es un permiso de escritura sobre los sitios web que venden. Solo para quienes se ocupan de los sitios web.",
     "This is a write permission. Only for the people who look after the catalogue.": "Es un permiso de escritura. Solo para quienes se ocupan del catálogo.",
-    "Yes, they look after our families": "Sí, se ocupan de nuestras familias"
+    "Yes, they look after our families": "Sí, se ocupan de nuestras familias",
+    "Product texts in :language": "Textos de los productos en :language",
+    "Names and descriptions are added in :language": "Los nombres y las descripciones se añaden en :language",
+    "Language of product texts": "Idioma de los textos de los productos",
+    "Products you add to the new channel get their name and description in this language. You can change it later in the channel settings.": "Los productos que añada al nuevo canal tendrán su nombre y descripción en este idioma. Puede cambiarlo más tarde en los ajustes del canal.",
+    "The language could not be saved, please try again.": "No se pudo guardar el idioma, inténtelo de nuevo.",
+    "Products you add to this channel from now on get their name and description in this language, where we have a translation. Products already in this channel keep their texts: select them in My Products and use Re-translate to change them.": "Los productos que añada a este canal a partir de ahora tendrán su nombre y descripción en este idioma, cuando tengamos una traducción. Los productos que ya están en el canal conservan sus textos: selecciónelos en Mis productos y use Re-translate para cambiarlos.",
+    "Change language": "Cambiar idioma"
 }

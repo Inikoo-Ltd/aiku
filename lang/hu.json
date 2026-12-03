@@ -9458,5 +9458,12 @@
     "The language of the website, your account and the emails we send you.": "A weboldal, a fiókja és az általunk küldött e-mailek nyelve.",
     "The language of the website and your account.": "A weboldal és a fiókja nyelve.",
     "The language of your invoices, pro formas, top-up receipts and packing lists.": "A számlák, díjbekérők, feltöltési bizonylatok és szállítólevelek nyelve.",
-    "Continue": "Tovább"
+    "Continue": "Tovább",
+    "Product texts in :language": "Termékszövegek nyelve: :language",
+    "Names and descriptions are added in :language": "A nevek és leírások nyelve: :language",
+    "Language of product texts": "A termékszövegek nyelve",
+    "Products you add to the new channel get their name and description in this language. You can change it later in the channel settings.": "Az új csatornához hozzáadott termékek neve és leírása ezen a nyelven lesz. Később módosíthatja a csatorna beállításaiban.",
+    "The language could not be saved, please try again.": "A nyelvet nem sikerült menteni, kérjük, próbálja újra.",
+    "Products you add to this channel from now on get their name and description in this language, where we have a translation. Products already in this channel keep their texts: select them in My Products and use Re-translate to change them.": "Az ehhez a csatornához mostantól hozzáadott termékek neve és leírása ezen a nyelven lesz, ahol van fordításunk. A csatornában már szereplő termékek megtartják a szövegeiket: jelölje ki őket a Termékeim oldalon, és módosítsa őket a Re-translate gombbal.",
+    "Change language": "Nyelv módosítása"
 }

@@ -27,6 +27,7 @@ const props = defineProps<{
         type: string
     }
     platform_user_id: number
+    productTextsLanguage?: string
 }>()
 
 
@@ -120,6 +121,9 @@ const selectedList = ref(filterList[0])
             <div class="col-span-2 mx-auto text-center text-2xl font-semibold pb-4">
                 {{ ctrans("Add products to your product") }}
                 <FontAwesomeIcon v-tooltip="ctrans(`Will added to My Products section`)" icon="fal fa-info-circle" class="text-lg text-gray-400 hover:text-gray-600" fixed-width aria-hidden="true" />
+                <div v-if="productTextsLanguage" class="mt-1 text-sm font-normal text-gray-500">
+                    {{ ctrans("Names and descriptions are added in :language", { language: productTextsLanguage }) }}
+                </div>
             </div>
         </div>
 

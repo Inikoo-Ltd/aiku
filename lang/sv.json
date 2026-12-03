@@ -10261,5 +10261,12 @@
     "The language of the website, your account and the emails we send you.": "Språket för webbplatsen, ditt konto och e-postmeddelandena vi skickar dig.",
     "The language of the website and your account.": "Språket för webbplatsen och ditt konto.",
     "The language of your invoices, pro formas, top-up receipts and packing lists.": "Språket för dina fakturor, proformafakturor, påfyllningskvitton och följesedlar.",
-    "Continue": "Fortsätt"
+    "Continue": "Fortsätt",
+    "Product texts in :language": "Produkttexter på :language",
+    "Names and descriptions are added in :language": "Namn och beskrivningar läggs till på :language",
+    "Language of product texts": "Språk för produkttexter",
+    "Products you add to the new channel get their name and description in this language. You can change it later in the channel settings.": "Produkter som du lägger till i den nya kanalen får namn och beskrivning på det här språket. Du kan ändra det senare i kanalens inställningar.",
+    "The language could not be saved, please try again.": "Språket kunde inte sparas, försök igen.",
+    "Products you add to this channel from now on get their name and description in this language, where we have a translation. Products already in this channel keep their texts: select them in My Products and use Re-translate to change them.": "Produkter som du lägger till i den här kanalen från och med nu får namn och beskrivning på det här språket, där vi har en översättning. Produkter som redan finns i kanalen behåller sina texter: markera dem i Mina produkter och använd Re-translate för att ändra dem.",
+    "Change language": "Byt språk"
 }

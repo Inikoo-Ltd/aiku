@@ -13386,5 +13386,12 @@
     "The language of the website, your account and the emails we send you.": "La lingua del sito, del tuo account e delle e-mail che ti inviamo.",
     "The language of the website and your account.": "La lingua del sito e del tuo account.",
     "The language of your invoices, pro formas, top-up receipts and packing lists.": "La lingua delle tue fatture, fatture proforma, ricevute di ricarica e documenti di trasporto.",
-    "Continue": "Continua"
+    "Continue": "Continua",
+    "Product texts in :language": "Testi dei prodotti in :language",
+    "Names and descriptions are added in :language": "Nomi e descrizioni vengono aggiunti in :language",
+    "Language of product texts": "Lingua dei testi dei prodotti",
+    "Products you add to the new channel get their name and description in this language. You can change it later in the channel settings.": "I prodotti che aggiungi al nuovo canale ricevono nome e descrizione in questa lingua. Puoi cambiarla più tardi nelle impostazioni del canale.",
+    "The language could not be saved, please try again.": "Non è stato possibile salvare la lingua, riprova.",
+    "Products you add to this channel from now on get their name and description in this language, where we have a translation. Products already in this channel keep their texts: select them in My Products and use Re-translate to change them.": "I prodotti che aggiungi a questo canale da ora in poi ricevono nome e descrizione in questa lingua, quando abbiamo una traduzione. I prodotti già presenti nel canale mantengono i loro testi: selezionali in I miei prodotti e usa Re-translate per cambiarli.",
+    "Change language": "Cambia lingua"
 }

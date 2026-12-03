@@ -23892,5 +23892,12 @@
     "Record formulation": "Catat formulasi",
     "Step :number": "Langkah :number",
     "Changes required": "Perlu perubahan",
-    "This trial run has been reviewed: its formulation can no longer change": "Uji coba ini sudah ditinjau: formulasinya tidak bisa diubah lagi"
+    "This trial run has been reviewed: its formulation can no longer change": "Uji coba ini sudah ditinjau: formulasinya tidak bisa diubah lagi",
+    "Product texts in :language": "Teks produk dalam :language",
+    "Names and descriptions are added in :language": "Nama dan deskripsi ditambahkan dalam :language",
+    "Language of product texts": "Bahasa teks produk",
+    "Products you add to the new channel get their name and description in this language. You can change it later in the channel settings.": "Produk yang Anda tambahkan ke saluran baru mendapat nama dan deskripsi dalam bahasa ini. Anda dapat mengubahnya nanti di pengaturan saluran.",
+    "The language could not be saved, please try again.": "Bahasa tidak dapat disimpan, silakan coba lagi.",
+    "Products you add to this channel from now on get their name and description in this language, where we have a translation. Products already in this channel keep their texts: select them in My Products and use Re-translate to change them.": "Produk yang Anda tambahkan ke saluran ini mulai sekarang mendapat nama dan deskripsi dalam bahasa ini, jika kami memiliki terjemahannya. Produk yang sudah ada di saluran tetap memakai teksnya: pilih di Produk Saya dan gunakan Re-translate untuk mengubahnya.",
+    "Change language": "Ubah bahasa"
 }

@@ -2324,5 +2324,12 @@
     "Recipe the floor makes it from": "Recepte, pēc kuras darbnīca to izgatavo",
     "A trial run made and received": "Izmēģinājuma partija izgatavota un pieņemta",
     "Linked to the SKO it is stocked as": "Piesaistīts SKO, ar kuru to glabā krājumā",
-    ":code launched": ":code palaists"
+    ":code launched": ":code palaists",
+    "Product texts in :language": "Produktu teksti valodā: :language",
+    "Names and descriptions are added in :language": "Nosaukumi un apraksti tiek pievienoti valodā: :language",
+    "Language of product texts": "Produktu tekstu valoda",
+    "Products you add to the new channel get their name and description in this language. You can change it later in the channel settings.": "Produktiem, ko pievienosiet jaunajam kanālam, nosaukums un apraksts būs šajā valodā. Vēlāk to varat mainīt kanāla iestatījumos.",
+    "The language could not be saved, please try again.": "Valodu neizdevās saglabāt, lūdzu, mēģiniet vēlreiz.",
+    "Products you add to this channel from now on get their name and description in this language, where we have a translation. Products already in this channel keep their texts: select them in My Products and use Re-translate to change them.": "Produktiem, ko no šī brīža pievienosiet šim kanālam, nosaukums un apraksts būs šajā valodā, ja mums ir tulkojums. Produkti, kas jau ir kanālā, saglabā savus tekstus: atlasiet tos sadaļā Mani produkti un mainiet ar Re-translate.",
+    "Change language": "Mainīt valodu"
 }

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Head, router } from "@inertiajs/vue3"
+import { Head, Link, router } from "@inertiajs/vue3"
 import PageHeading from "@/Components/Headings/PageHeadingPublic.vue"
 import { capitalize } from "@/Composables/capitalize"
 import { computed, reactive, ref, watch, onMounted, onBeforeUnmount, inject, provide } from "vue"
@@ -92,6 +92,11 @@ const props = defineProps<{
 	tabs: TSTabs
 	download_route: any
 	is_closed: boolean
+	product_texts_language: {
+		name: string
+		can_change: boolean
+		change_route: routeType
+	}
 	content?: {
 		portfolio_empty?: {
 			title?: string
@@ -1162,6 +1167,19 @@ const layout = inject("layout", layoutStructure)
 				" />
 		</template>
 
+		<template #afterTitle2>
+			<span class="inline-flex items-center gap-x-1.5 rounded-md border border-gray-200 bg-gray-50 px-2 py-0.5 text-sm font-normal text-gray-600">
+				<FontAwesomeIcon :icon="faLanguage" class="text-gray-400" fixed-width aria-hidden="true" />
+				{{ ctrans("Product texts in :language", { language: props.product_texts_language.name }) }}
+				<Link
+					v-if="props.product_texts_language.can_change && !props.is_closed"
+					:href="route(props.product_texts_language.change_route.name, props.product_texts_language.change_route.parameters)"
+					class="text-gray-500 underline hover:text-gray-800">
+					{{ ctrans("Change language") }}
+				</Link>
+			</span>
+		</template>
+
 		<template v-if="!props.is_closed && currentTab !== 'bundles'" #other>
 			<div
 				class="inline-flex items-center rounded-md border overflow-hidden"
@@ -1989,6 +2007,7 @@ const layout = inject("layout", layoutStructure)
 			v-if="platform_data?.type === 'manual'"
 			:step="step"
 			:routes="props.routes"
+			:productTextsLanguage="props.product_texts_language.name"
 			:platform_data
 			@onDone="isOpenModalPortfolios = false"
 			:platform_user_id />
@@ -1997,6 +2016,7 @@ const layout = inject("layout", layoutStructure)
 			v-else
 			:step="step"
 			:routes="props.routes"
+			:productTextsLanguage="props.product_texts_language.name"
 			:platform_data
 			@onDone="
 				() => {

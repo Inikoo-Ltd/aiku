@@ -392,6 +392,13 @@ class IndexRetinaPortfolios extends RetinaAction
 
                 ],
                 'is_closed'          => $this->customerSalesChannel->status == CustomerSalesChannelStatusEnum::CLOSED,
+                'product_texts_language' => [
+                    ...$this->customerSalesChannel->productTextsLanguageForCustomer(),
+                    'change_route' => [
+                        'name'       => 'retina.dropshipping.customer_sales_channels.edit',
+                        'parameters' => ['customerSalesChannel' => $this->customerSalesChannel->slug],
+                    ],
+                ],
 
                 'tabs' => [
                     'current'    => $this->tab,

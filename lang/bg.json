@@ -9791,5 +9791,12 @@
     "The language of the website, your account and the emails we send you.": "Езикът на сайта, на профила ви и на имейлите, които ви изпращаме.",
     "The language of the website and your account.": "Езикът на сайта и на профила ви.",
     "The language of your invoices, pro formas, top-up receipts and packing lists.": "Езикът на вашите фактури, проформа фактури, разписки за зареждане и стокови разписки.",
-    "Continue": "Продължи"
+    "Continue": "Продължи",
+    "Product texts in :language": "Текстове на продуктите на :language",
+    "Names and descriptions are added in :language": "Имената и описанията се добавят на :language",
+    "Language of product texts": "Език на текстовете на продуктите",
+    "Products you add to the new channel get their name and description in this language. You can change it later in the channel settings.": "Продуктите, които добавите към новия канал, получават име и описание на този език. Можете да го промените по-късно в настройките на канала.",
+    "The language could not be saved, please try again.": "Езикът не можа да бъде запазен, моля, опитайте отново.",
+    "Products you add to this channel from now on get their name and description in this language, where we have a translation. Products already in this channel keep their texts: select them in My Products and use Re-translate to change them.": "Продуктите, които добавяте към този канал отсега нататък, получават име и описание на този език, когато имаме превод. Продуктите, които вече са в канала, запазват текстовете си: изберете ги в Моите продукти и използвайте Re-translate, за да ги промените.",
+    "Change language": "Смяна на езика"
 }

@@ -22882,5 +22882,12 @@
     "Invoices and documents language": "चालान और दस्तावेज़ों की भाषा",
     "The language of the website, your account and the emails we send you.": "वेबसाइट, आपके खाते और हमारे द्वारा भेजे जाने वाले ईमेल की भाषा।",
     "The language of the website and your account.": "वेबसाइट और आपके खाते की भाषा।",
-    "The language of your invoices, pro formas, top-up receipts and packing lists.": "आपके चालान, प्रोफ़ॉर्मा चालान, टॉप-अप रसीदों और पैकिंग सूचियों की भाषा।"
+    "The language of your invoices, pro formas, top-up receipts and packing lists.": "आपके चालान, प्रोफ़ॉर्मा चालान, टॉप-अप रसीदों और पैकिंग सूचियों की भाषा।",
+    "Product texts in :language": ":language में उत्पाद पाठ",
+    "Names and descriptions are added in :language": "नाम और विवरण :language में जोड़े जाते हैं",
+    "Language of product texts": "उत्पाद पाठों की भाषा",
+    "Products you add to the new channel get their name and description in this language. You can change it later in the channel settings.": "नए चैनल में जोड़े गए उत्पादों का नाम और विवरण इसी भाषा में होगा। आप इसे बाद में चैनल सेटिंग्स में बदल सकते हैं।",
+    "The language could not be saved, please try again.": "भाषा सहेजी नहीं जा सकी, कृपया फिर से प्रयास करें।",
+    "Products you add to this channel from now on get their name and description in this language, where we have a translation. Products already in this channel keep their texts: select them in My Products and use Re-translate to change them.": "अब से इस चैनल में जोड़े गए उत्पादों का नाम और विवरण इसी भाषा में होगा, जहाँ हमारे पास अनुवाद है। चैनल में पहले से मौजूद उत्पाद अपने पाठ रखते हैं: उन्हें मेरे उत्पाद में चुनें और बदलने के लिए Re-translate का उपयोग करें।",
+    "Change language": "भाषा बदलें"
 }

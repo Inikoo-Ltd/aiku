@@ -23621,5 +23621,12 @@
     "Invoices and documents language": "बिल र कागजातहरूको भाषा",
     "The language of the website, your account and the emails we send you.": "वेबसाइट, तपाईंको खाता र हामीले पठाउने इमेलहरूको भाषा।",
     "The language of the website and your account.": "वेबसाइट र तपाईंको खाताको भाषा।",
-    "The language of your invoices, pro formas, top-up receipts and packing lists.": "तपाईंका बिल, प्रोफर्मा बिल, टप-अप रसिद र प्याकिङ सूचीहरूको भाषा।"
+    "The language of your invoices, pro formas, top-up receipts and packing lists.": "तपाईंका बिल, प्रोफर्मा बिल, टप-अप रसिद र प्याकिङ सूचीहरूको भाषा।",
+    "Product texts in :language": ":language मा उत्पादन पाठ",
+    "Names and descriptions are added in :language": "नाम र विवरण :language मा थपिन्छन्",
+    "Language of product texts": "उत्पादन पाठको भाषा",
+    "Products you add to the new channel get their name and description in this language. You can change it later in the channel settings.": "नयाँ च्यानलमा थप्नुभएका उत्पादनहरूको नाम र विवरण यही भाषामा हुन्छ। तपाईं यसलाई पछि च्यानल सेटिङमा परिवर्तन गर्न सक्नुहुन्छ।",
+    "The language could not be saved, please try again.": "भाषा सुरक्षित गर्न सकिएन, कृपया फेरि प्रयास गर्नुहोस्।",
+    "Products you add to this channel from now on get their name and description in this language, where we have a translation. Products already in this channel keep their texts: select them in My Products and use Re-translate to change them.": "अबदेखि यो च्यानलमा थप्नुभएका उत्पादनहरूको नाम र विवरण यही भाषामा हुन्छ, जहाँ हामीसँग अनुवाद छ। च्यानलमा पहिले नै भएका उत्पादनहरूले आफ्नो पाठ राख्छन्: तिनीहरूलाई मेरा उत्पादनहरूमा छान्नुहोस् र परिवर्तन गर्न Re-translate प्रयोग गर्नुहोस्।",
+    "Change language": "भाषा परिवर्तन गर्नुहोस्"
 }

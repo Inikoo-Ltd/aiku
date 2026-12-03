@@ -26490,5 +26490,12 @@
     "Their AI assistant will be able to <strong>point the redirects of closed pages to other live pages<\/strong> of the same website. A redirect changes the <strong>live website at once<\/strong>, there is no draft. It still needs the website edit permission this person has in Aiku, shop by shop. Every change is kept in the AI changes log with their name and the exact request text, and can be undone there.": "其 AI 助手将能够<strong>把已关闭页面的重定向指向同一网站的其他在线页面<\/strong>。重定向会<strong>立即更改线上网站<\/strong>，没有草稿。它仍需要此人在 Aiku 中逐个店铺拥有的网站编辑权限。每项更改都会连同其姓名和请求原文保存在 AI 更改日志中，并可在那里撤销。",
     "This is a write permission on the websites that sell. Only for the people who look after the websites.": "这是对销售网站的写入权限。仅限负责网站的人员。",
     "This is a write permission. Only for the people who look after the catalogue.": "这是写入权限。仅限负责目录的人员。",
-    "Yes, they look after our families": "是的，他们负责我们的系列"
+    "Yes, they look after our families": "是的，他们负责我们的系列",
+    "Product texts in :language": "商品文字语言：:language",
+    "Names and descriptions are added in :language": "名称和描述以:language添加",
+    "Language of product texts": "商品文字的语言",
+    "Products you add to the new channel get their name and description in this language. You can change it later in the channel settings.": "您添加到新渠道的商品将使用此语言的名称和描述。您可以稍后在渠道设置中更改。",
+    "The language could not be saved, please try again.": "无法保存语言，请重试。",
+    "Products you add to this channel from now on get their name and description in this language, where we have a translation. Products already in this channel keep their texts: select them in My Products and use Re-translate to change them.": "从现在起添加到此渠道的商品将使用此语言的名称和描述（如有翻译）。渠道中已有的商品保留其文字：在我的产品中选择它们，然后使用 Re-translate 更改。",
+    "Change language": "更改语言"
 }

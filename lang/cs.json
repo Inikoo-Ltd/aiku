@@ -27414,5 +27414,12 @@
     "Their AI assistant will be able to <strong>point the redirects of closed pages to other live pages<\/strong> of the same website. A redirect changes the <strong>live website at once<\/strong>, there is no draft. It still needs the website edit permission this person has in Aiku, shop by shop. Every change is kept in the AI changes log with their name and the exact request text, and can be undone there.": "Jejich AI asistent bude moci <strong>nasměrovat přesměrování zavřených stránek na jiné živé stránky<\/strong> téhož webu. Přesměrování změní <strong>živý web okamžitě<\/strong>, neexistuje koncept. Stále potřebuje oprávnění k úpravě webu, které má tato osoba v Aiku, obchod po obchodu. Každá změna se uchová v záznamu změn AI se jménem a přesným textem požadavku a lze ji tam vrátit zpět.",
     "This is a write permission on the websites that sell. Only for the people who look after the websites.": "Jde o oprávnění k zápisu na webech, které prodávají. Jen pro lidi, kteří se starají o weby.",
     "This is a write permission. Only for the people who look after the catalogue.": "Jde o oprávnění k zápisu. Jen pro lidi, kteří se starají o katalog.",
-    "Yes, they look after our families": "Ano, starají se o naše rodiny"
+    "Yes, they look after our families": "Ano, starají se o naše rodiny",
+    "Product texts in :language": "Texty produktů v jazyce :language",
+    "Names and descriptions are added in :language": "Názvy a popisy se přidávají v jazyce :language",
+    "Language of product texts": "Jazyk textů produktů",
+    "Products you add to the new channel get their name and description in this language. You can change it later in the channel settings.": "Produkty, které přidáte do nového kanálu, dostanou název a popis v tomto jazyce. Později jej můžete změnit v nastavení kanálu.",
+    "The language could not be saved, please try again.": "Jazyk se nepodařilo uložit, zkuste to prosím znovu.",
+    "Products you add to this channel from now on get their name and description in this language, where we have a translation. Products already in this channel keep their texts: select them in My Products and use Re-translate to change them.": "Produkty, které od teď přidáte do tohoto kanálu, dostanou název a popis v tomto jazyce, pokud máme překlad. Produkty, které už v kanálu jsou, si ponechají své texty: vyberte je v Moje produkty a změňte je pomocí Re-translate.",
+    "Change language": "Změnit jazyk"
 }

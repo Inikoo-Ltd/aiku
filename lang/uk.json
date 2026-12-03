@@ -7464,5 +7464,12 @@
     "The language of the website, your account and the emails we send you.": "Мова сайту, вашого облікового запису та листів, які ми вам надсилаємо.",
     "The language of the website and your account.": "Мова сайту та вашого облікового запису.",
     "The language of your invoices, pro formas, top-up receipts and packing lists.": "Мова ваших рахунків, рахунків-проформ, квитанцій про поповнення та пакувальних листів.",
-    "Continue": "Продовжити"
+    "Continue": "Продовжити",
+    "Product texts in :language": "Тексти товарів мовою: :language",
+    "Names and descriptions are added in :language": "Назви й описи додаються мовою: :language",
+    "Language of product texts": "Мова текстів товарів",
+    "Products you add to the new channel get their name and description in this language. You can change it later in the channel settings.": "Товари, які ви додаєте до нового каналу, отримують назву й опис цією мовою. Ви можете змінити її пізніше в налаштуваннях каналу.",
+    "The language could not be saved, please try again.": "Не вдалося зберегти мову, спробуйте ще раз.",
+    "Products you add to this channel from now on get their name and description in this language, where we have a translation. Products already in this channel keep their texts: select them in My Products and use Re-translate to change them.": "Товари, які ви відтепер додаєте до цього каналу, отримують назву й опис цією мовою, якщо в нас є переклад. Товари, що вже є в каналі, зберігають свої тексти: виберіть їх у Мої товари й змініть за допомогою Re-translate.",
+    "Change language": "Змінити мову"
 }
