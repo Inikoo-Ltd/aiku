@@ -1068,3 +1068,40 @@ test('right bar V·Desks, as Slack lists them: the desks the viewer is in or sta
 
     expect(actingAs($this->stranger)->getJson(route('grp.chat.staff.slack.desk-unread'))->assertOk()->json('desks'))->toBe([]);
 });
+
+test('DM names for the whole list come in two queries and match naming each DM on its own', function () {
+    SlackUser::create(['slack_id' => "UBOB{$this->s}", 'display_name' => 'Bob', 'real_name' => 'Bob Real']);
+    SlackUser::create(['slack_id' => "UCAT{$this->s}", 'real_name' => 'Cat Real']);
+    $dm = fn (string $suffix, array $members) => tap(SlackChannel::create(['group_id' => $this->group->id, 'slack_id' => "D{$suffix}{$this->s}", 'direct_type' => count($members) > 2 ? 'mpim' : 'im', 'is_private' => true]), function (SlackChannel $channel) use ($members) {
+        foreach ($members as $member) {
+            \App\Models\Chat\SlackChannelMember::create(['slack_channel_id' => $channel->id, 'slack_user_id' => $member]);
+        }
+    });
+    $channels = [
+        $dm('PAIR', ["UVIEW{$this->s}", "UBOB{$this->s}"]),
+        $dm('SELF', ["UVIEW{$this->s}"]),
+        $dm('GROUP', ["UVIEW{$this->s}", "UCAT{$this->s}", "UBOB{$this->s}", "UGONE{$this->s}"]),
+        $dm('EMPTY', []),
+    ];
+    $oneByOne = fn (SlackChannel $channel) => (function () use ($channel) {
+        $mine   = SlackChannel::linkedSlackIds($this->viewer);
+        $people = SlackUser::whereIn('slack_id', $channel->members()->select('slack_user_id'))->get(['slack_id', 'display_name', 'real_name', 'name']);
+        $others = $people->whereNotIn('slack_id', $mine);
+
+        return ($others->isEmpty() ? $people : $others)->map(fn (SlackUser $person) => $person->display_name ?: $person->real_name ?: $person->name ?: $person->slack_id)->sort()->implode(', ');
+    })();
+    $ids = array_map(fn (SlackChannel $channel) => $channel->id, $channels);
+
+    \Illuminate\Support\Facades\DB::enableQueryLog();
+    $names   = \App\Actions\Chat\Staff\UI\ShowStaffSlackChannels::directNames($ids, $this->viewer);
+    $queries = count(\Illuminate\Support\Facades\DB::getQueryLog());
+    \Illuminate\Support\Facades\DB::disableQueryLog();
+
+    expect($names)->toBe(array_combine($ids, array_map($oneByOne, $channels)))
+        ->and($names[$channels[0]->id])->toBe('Bob')
+        ->and($names[$channels[1]->id])->toBe('Viewer Person')
+        ->and($names[$channels[2]->id])->toBe('Bob, Cat Real')
+        ->and($names[$channels[3]->id])->toBe('')
+        ->and($queries)->toBeLessThanOrEqual(4)
+        ->and(\App\Actions\Chat\Staff\UI\ShowStaffSlackChannels::directName($channels[2], $this->viewer))->toBe('Bob, Cat Real');
+});

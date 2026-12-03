@@ -23,6 +23,7 @@ use App\Actions\Chat\Staff\Slack\Write\SlackWriteAccess;
 use App\Actions\Chat\Staff\Slack\Write\SlackWriteClient;
 use App\Models\Chat\SlackChannel;
 use App\Models\Chat\SlackChannelBookmark;
+use App\Models\Chat\SlackChannelMember;
 use App\Models\Chat\SlackMessage;
 use App\Models\Chat\SlackUser;
 use App\Models\Chat\VerbaQuestion;
@@ -110,11 +111,34 @@ class ShowStaffSlackChannels extends OrgAction
      */
     public static function directName(SlackChannel $slackChannel, ?User $viewer): string
     {
-        $mine   = $viewer ? SlackChannel::linkedSlackIds($viewer) : [];
-        $people = SlackUser::whereIn('slack_id', $slackChannel->members()->select('slack_user_id'))->get(['slack_id', 'display_name', 'real_name', 'name']);
-        $others = $people->whereNotIn('slack_id', $mine);
+        return self::directNames([$slackChannel->id], $viewer)[$slackChannel->id];
+    }
 
-        return ($others->isEmpty() ? $people : $others)->map(fn (SlackUser $person) => $person->display_name ?: $person->real_name ?: $person->name ?: $person->slack_id)->sort()->implode(', ');
+    /**
+     * The names of many DMs with two queries in all, for the DM list: per DM they cost a query for the viewer's own
+     * Slack accounts and one for the members, 30 and 20 of each on a Verba page.
+     *
+     * @param int[] $channelIds
+     *
+     * @return array<int, string> channel id => name
+     */
+    public static function directNames(array $channelIds, ?User $viewer): array
+    {
+        $mine      = $viewer ? SlackChannel::linkedSlackIds($viewer) : [];
+        $memberIds = SlackChannelMember::whereIn('slack_channel_id', $channelIds)->get(['slack_channel_id', 'slack_user_id'])
+            ->groupBy('slack_channel_id')
+            ->map(fn ($members) => $members->pluck('slack_user_id')->unique()->all());
+        $peopleById = SlackUser::whereIn('slack_id', $memberIds->flatten()->unique()->values())->get(['slack_id', 'display_name', 'real_name', 'name'])->keyBy('slack_id')->toBase();
+
+        $names = [];
+        foreach ($channelIds as $channelId) {
+            $people = $peopleById->only($memberIds[$channelId] ?? [])->values();
+            $others = $people->whereNotIn('slack_id', $mine);
+
+            $names[$channelId] = ($others->isEmpty() ? $people : $others)->map(fn (SlackUser $person) => $person->display_name ?: $person->real_name ?: $person->name ?: $person->slack_id)->sort()->implode(', ');
+        }
+
+        return $names;
     }
 
     /**
@@ -149,13 +173,14 @@ class ShowStaffSlackChannels extends OrgAction
         }
 
         $otherUserIds = $direct ? array_flip(StaffConversationResource::slackDirectMap($user)) : [];
+        $directNames  = $direct ? self::directNames($channels->modelKeys(), $user) : [];
 
         return $channels
             ->sortBy([['last_message_at', 'desc'], ['name', 'asc']])
             ->map(fn (SlackChannel $channel) => [
                 'id'              => $channel->id,
                 'slack_id'        => $channel->slack_id,
-                'name'            => $direct ? self::directName($channel, $user) : $channel->name,
+                'name'            => $direct ? $directNames[$channel->id] : $channel->name,
                 'topic'           => ($channel->data['topic']['value'] ?? null) ?: ($channel->data['purpose']['value'] ?? null) ?: null,
                 'is_archived'     => $channel->is_archived,
                 'workspace'       => $channel->slack_team_id ? SlackWorkspace::forTeam($channel->slack_team_id)?->name : null,
