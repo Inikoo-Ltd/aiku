@@ -24,14 +24,14 @@ export interface SlackMessageFile {
 <script setup lang="ts">
 import { computed, ref } from "vue"
 import { library } from "@fortawesome/fontawesome-svg-core"
-import { faDownload, faExternalLink, faFile } from "@fal"
+import { faCaretDown, faCaretRight, faCloudDownload, faDownload, faExternalLink, faFile } from "@fal"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { ctrans } from "@/Composables/useTrans"
 import { formatBytes } from "@/Composables/useUploadLimits"
 import TicketAttachmentPreview, { attachmentIconFor, isPdfAttachment, isSpreadsheetAttachment, isVideoAttachment, isWordAttachment } from "@/Components/Tickets/TicketAttachmentPreview.vue"
 import VoiceMessage from "@/Components/Messaging/VoiceMessage.vue"
 
-library.add(faDownload, faExternalLink, faFile)
+library.add(faCaretDown, faCaretRight, faCloudDownload, faDownload, faExternalLink, faFile)
 
 const props = defineProps<{ files: SlackMessageFile[]; voiceListened?: boolean }>()
 
@@ -56,6 +56,24 @@ const previewFiles = computed(() => [
     ...previewableOthers.value.map((file) => ({ name: file.name, url: file.url as string, mime: null, size: file.size ?? undefined })),
 ])
 const openPreview = (file: SlackMessageFile) => (previewIndex.value = images.value.length + previewableOthers.value.indexOf(file))
+const isCollapsed = ref(false)
+const downloadable = computed(() => props.files.filter((file) => file.state === "ready" && !!file.url && !file.audio_type))
+const isDownloadingAll = ref(false)
+const downloadAll = async () => {
+    isDownloadingAll.value = true
+    for (const file of downloadable.value) {
+        const link = document.createElement("a")
+        link.href = downloadUrl(file)
+        link.download = file.name
+        link.rel = "noopener"
+        document.body.appendChild(link)
+        link.click()
+        link.remove()
+        await new Promise((resolve) => setTimeout(resolve, 400))
+    }
+    isDownloadingAll.value = false
+}
+
 const downloadUrl = (file: SlackMessageFile) => {
     if ((file.url as string).startsWith("blob:")) return file.url as string
     const url = new URL(file.url as string, window.location.origin)
@@ -69,7 +87,18 @@ const iconOf = (file: SlackMessageFile) => attachmentIconFor({ name: file.name, 
 </script>
 
 <template>
-    <div class="mt-1 flex flex-wrap gap-1.5">
+    <div class="mt-1">
+    <div v-if="downloadable.length" class="mb-1 flex items-center gap-x-2 text-xs text-gray-600">
+        <button type="button" class="flex items-center gap-x-1 rounded px-1 py-0.5 hover:bg-black/5" :aria-expanded="!isCollapsed" @click="isCollapsed = !isCollapsed">
+            {{ downloadable.length === 1 ? ctrans("1 attachment") : ctrans(":count attachments", { count: String(downloadable.length) }) }}
+            <FontAwesomeIcon :icon="isCollapsed ? 'fal fa-caret-right' : 'fal fa-caret-down'" fixed-width aria-hidden="true" />
+        </button>
+        <span class="h-3 w-px bg-gray-300" aria-hidden="true" />
+        <button type="button" class="flex items-center gap-x-1 rounded px-1 py-0.5 hover:bg-black/5 disabled:opacity-50" :disabled="isDownloadingAll" @click="downloadAll">
+            <FontAwesomeIcon icon="fal fa-cloud-download" fixed-width aria-hidden="true" />{{ downloadable.length === 1 ? ctrans("Download") : ctrans("Download all") }}
+        </button>
+    </div>
+    <div v-show="!isCollapsed" class="flex flex-wrap gap-1.5">
         <button
             v-for="(file, index) in images"
             :key="file.url ?? index"
@@ -139,6 +168,7 @@ const iconOf = (file: SlackMessageFile) => attachmentIconFor({ name: file.name, 
             </span>
         </template>
 
+    </div>
         <TicketAttachmentPreview v-model:index="previewIndex" :files="previewFiles" />
     </div>
 </template>

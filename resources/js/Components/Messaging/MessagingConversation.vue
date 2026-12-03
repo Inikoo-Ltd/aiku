@@ -1550,7 +1550,6 @@ const onReactionPick = (emoji: string) => {
                             <span v-tooltip="message.user_name" class="cursor-default">{{ shortSenderName(message.user_name) }}</span>
                         </div>
                         <Image v-if="message.image" :src="message.image" alt="" image-cover class="max-w-[220px] rounded mb-1" />
-                        <SlackMessageFiles v-if="message.file || message.attachments?.length" :files="message.file ? [message.file] : message.attachments!" class="mb-1 !mt-0" />
                         <template v-if="message.voice">
                             <div class="flex flex-wrap items-center gap-x-2" :class="isDesk && 'py-0.5'">
                                 <VoiceMessage
@@ -1587,6 +1586,7 @@ const onReactionPick = (emoji: string) => {
                         >
                             {{ showOriginal[message.id] ? ctrans('translated') : ctrans('original') }}
                         </button>
+                        <SlackMessageFiles v-if="message.file || message.attachments?.length" :files="message.file ? [message.file] : message.attachments!" :class="messageText(message) || message.voice || message.gif_url ? 'mt-1' : '!mt-0'" />
 
                         <div v-if="!isDesk && activeReactionFor === message.id" class="absolute z-10" :class="[message.user_id === myId ? 'right-0' : 'left-0', messageIndex === 0 ? 'top-full pt-1.5' : 'bottom-full pb-1.5']">
                             <div class="flex gap-x-1 rounded-full border border-gray-200 bg-white px-2 py-1 shadow">
