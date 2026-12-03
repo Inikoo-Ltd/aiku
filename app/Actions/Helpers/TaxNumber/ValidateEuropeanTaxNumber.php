@@ -92,7 +92,7 @@ class ValidateEuropeanTaxNumber
             }
 
             try {
-                $number      = preg_replace('/\s+/', '', $taxNumber->number);
+                $number      = preg_replace('/[^A-Za-z0-9]/', '', (string)$taxNumber->number);
                 $countryCode = strtoupper((string)$taxNumber->country_code);
                 if (strlen($number) >= 2 && strtoupper(substr($number, 0, 2)) === $countryCode) {
                     $number = substr($number, 2);

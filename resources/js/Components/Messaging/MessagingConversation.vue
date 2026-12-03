@@ -65,8 +65,8 @@ import VoiceMessage from "@/Components/Messaging/VoiceMessage.vue"
 import VoiceRecorder from "@/Components/Messaging/VoiceRecorder.vue"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import LoadingIcon from "@/Components/Utils/LoadingIcon.vue"
-import SlackMessageRow from "@/Components/Messaging/Slack/SlackMessageRow.vue"
-import SlackMessageComposer from "@/Components/Messaging/Slack/SlackMessageComposer.vue"
+import SlackMessageRow, { type SlackStreamMessage } from "@/Components/Messaging/Slack/SlackMessageRow.vue"
+import SlackMessageComposer, { type SlackSentMessage } from "@/Components/Messaging/Slack/SlackMessageComposer.vue"
 import SlackMessageFiles from "@/Components/Messaging/Slack/SlackMessageFiles.vue"
 import { attachmentIconFor } from "@/Components/Tickets/TicketAttachmentPreview.vue"
 import { formatBytes } from "@/Composables/useUploadLimits"
@@ -927,8 +927,17 @@ const openSlackBox = async () => {
     slackBox.value?.focus()
     return slackBox.value
 }
-const onSlackSent = () => {
+const onSlackSending = (text: string) => {
     isNearBottom = true
+    slack.showSending(text)
+}
+const resendSlack = async (message: SlackStreamMessage) => {
+    slack.dropMessage(message.id)
+    await (await openSlackBox())?.sendText(message.text ?? "")
+}
+const onSlackSent = (sent: SlackSentMessage) => {
+    isNearBottom = true
+    slack.settleSending(sent.message)
     slack.load()
 }
 const sendShort = async (text: string) => {
@@ -1457,7 +1466,7 @@ const onReactionPick = (emoji: string) => {
                 <span class="h-px flex-1" :class="isWallpapered ? 'bg-black/10' : 'bg-gray-200'" />
             </div>
             <div :class="isMini ? 'mt-1.5' : 'px-4'" :data-slack-ts="slackMessage.ts">
-                <SlackMessageRow in-direct-chat :mini="isMini" :message="slackMessage" :channel="slack.channel.value" :channel-links="{}" :bubble="slackBubble(slackMessage)" :on-wallpaper="isWallpapered" @open-thread="openSlackThreadTs = $event" />
+                <SlackMessageRow in-direct-chat :mini="isMini" :message="slackMessage" :channel="slack.channel.value" :channel-links="{}" :bubble="slackBubble(slackMessage)" :on-wallpaper="isWallpapered" @open-thread="openSlackThreadTs = $event" @resend="resendSlack" />
             </div>
             </template>
             <div v-if="dayStarts.has('message-' + message.id)" class="flex items-center gap-x-2 py-2" :class="isMini ? '' : 'px-4'" role="separator">
@@ -1676,7 +1685,7 @@ const onReactionPick = (emoji: string) => {
                 <span class="h-px flex-1" :class="isWallpapered ? 'bg-black/10' : 'bg-gray-200'" />
             </div>
             <div :class="isMini ? 'mt-1.5' : 'px-4'" :data-slack-ts="slackMessage.ts">
-                <SlackMessageRow in-direct-chat :mini="isMini" :message="slackMessage" :channel="slack.channel.value" :channel-links="{}" :bubble="slackBubble(slackMessage)" :on-wallpaper="isWallpapered" @open-thread="openSlackThreadTs = $event" />
+                <SlackMessageRow in-direct-chat :mini="isMini" :message="slackMessage" :channel="slack.channel.value" :channel-links="{}" :bubble="slackBubble(slackMessage)" :on-wallpaper="isWallpapered" @open-thread="openSlackThreadTs = $event" @resend="resendSlack" />
             </div>
             </template>
 
@@ -1902,6 +1911,9 @@ const onReactionPick = (emoji: string) => {
                     :write="slack.channel.value.write"
                     :placeholder="ctrans('Message :name', { name: displayName })"
                     @typing="store.sendTyping(conversation.ulid)"
+                    @sending="onSlackSending"
+                    @unsent="slack.settleSending()"
+                    @failed="slack.failSending()"
                     @sent="onSlackSent">
                     <template #actions>
                         <button type="button" class="verba-gif flex h-7 w-7 items-center justify-center rounded text-xs font-semibold text-[color:var(--vx-head-muted,#6b7280)]" :aria-label="ctrans('Send a GIF')" @click.stop="showGifPicker = !showGifPicker">GIF</button>

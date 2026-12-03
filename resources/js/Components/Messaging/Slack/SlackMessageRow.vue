@@ -13,7 +13,7 @@ import { router, usePage } from "@inertiajs/vue3"
 import { Dialog, Popover } from "primevue"
 import StaffProfileTrigger from "@/Components/Messaging/StaffProfileTrigger.vue"
 import { library } from "@fortawesome/fontawesome-svg-core"
-import { faLifeRing, faTasks, faBell, faCheck, faCommentDots, faFile, faLink, faPencil, faReply, faRobot, faSmilePlus, faThumbtack, faTimes, faTrashAlt } from "@fal"
+import { faClock, faExclamationCircle, faLifeRing, faTasks, faBell, faCheck, faCommentDots, faFile, faLink, faPencil, faReply, faRobot, faSmilePlus, faThumbtack, faTimes, faTrashAlt } from "@fal"
 import { faSlack } from "@fortawesome/free-brands-svg-icons"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { ctrans } from "@/Composables/useTrans"
@@ -33,7 +33,7 @@ import SlackMessageFiles, { type SlackMessageFile } from "@/Components/Messaging
 import ScheduleTimeDialog from "@/Components/Messaging/ScheduleTimeDialog.vue"
 import { errorOf as scheduleErrorOf, inAnHour, tomorrowAtNine, useUserTimezone, wallClockLabel } from "@/Components/Messaging/scheduledMessages"
 
-library.add(faLifeRing, faTasks, faBell, faCheck, faCommentDots, faFile, faLink, faPencil, faReply, faRobot, faSmilePlus, faThumbtack, faTimes, faTrashAlt)
+library.add(faClock, faExclamationCircle, faLifeRing, faTasks, faBell, faCheck, faCommentDots, faFile, faLink, faPencil, faReply, faRobot, faSmilePlus, faThumbtack, faTimes, faTrashAlt)
 
 export interface SlackStreamMessage {
     id: number
@@ -57,6 +57,7 @@ export interface SlackStreamMessage {
     reply_users: { name: string | null; avatar: Record<string, string> | null }[]
     files: SlackMessageFile[]
     voice_listened_by?: number[]
+    client_status?: "sending" | "failed"
 }
 
 const props = withDefaults(defineProps<{
@@ -71,7 +72,7 @@ const props = withDefaults(defineProps<{
     mini?: boolean
 }>(), { continues: false, inThread: false, bubble: null, onWallpaper: false, channel: null, inDirectChat: false, mini: false })
 
-const emit = defineEmits<{ (e: "openThread", ts: string): void }>()
+const emit = defineEmits<{ (e: "openThread", ts: string): void; (e: "resend", message: SlackStreamMessage): void }>()
 
 const ownOnRight = useOwnOnRight()
 const onRight = computed(() => props.bubble === "mine" && (props.mini || ownOnRight.value))
@@ -385,7 +386,8 @@ const confirmDelete = async () => {
                         <FontAwesomeIcon icon="fal fa-robot" fixed-width aria-hidden="true" />{{ ctrans("Bot") }}
                     </span>
                     <span class="text-xs text-[#616061] hover:underline" v-tooltip="useFormatTime(shown.sent_at, { formatTime: 'hm' })">{{ time(shown.sent_at) }}</span>
-                    <FontAwesomeIcon v-if="inDirectChat" :icon="faSlack" v-tooltip="ctrans('In Slack too')" class="shrink-0 self-center text-xs text-[#616061]" fixed-width role="img" :aria-label="ctrans('In Slack too')" />
+                    <FontAwesomeIcon v-if="shown.client_status === 'sending'" icon="fal fa-clock" v-tooltip="ctrans('Sending')" class="shrink-0 self-center text-xxs text-gray-400" fixed-width role="img" :aria-label="ctrans('Sending')" />
+                    <FontAwesomeIcon v-else-if="inDirectChat && !shown.client_status" :icon="faSlack" v-tooltip="ctrans('In Slack too')" class="shrink-0 self-center text-xs text-[#616061]" fixed-width role="img" :aria-label="ctrans('In Slack too')" />
                 </div>
                 <div v-if="shown.is_pinned" class="flex items-center gap-1 text-xxs font-medium text-amber-700">
                     <FontAwesomeIcon icon="fal fa-thumbtack" fixed-width aria-hidden="true" />{{ ctrans("Pinned") }}
@@ -426,6 +428,10 @@ const confirmDelete = async () => {
                     <SlackNodes v-else :nodes="shown.nodes" :channel-links="channelLinks" />
                     <SlackMessageVersions v-if="shown.is_edited && shown.versions_url" :url="shown.versions_url" :channel-links="channelLinks" />
                     <span v-else-if="shown.is_edited" class="ml-1 text-xs text-[#616061]" v-tooltip="ctrans('Edited in Slack')">({{ ctrans("edited") }})</span>
+                </div>
+                <div v-if="shown.client_status === 'failed'" class="mt-0.5 flex items-center gap-x-1.5 text-xs text-red-600" role="alert">
+                    <FontAwesomeIcon icon="fal fa-exclamation-circle" fixed-width aria-hidden="true" />{{ ctrans("Not sent") }}
+                    <button type="button" class="rounded border border-red-300 px-1.5 leading-4 hover:bg-red-50" @click="emit('resend', shown)">{{ ctrans("Resend") }}</button>
                 </div>
 
                 <SlackMessageFiles v-if="shown.files.length" :files="shown.files" :voice-listened="voiceListened" @voice-play="markVoiceListened" />
