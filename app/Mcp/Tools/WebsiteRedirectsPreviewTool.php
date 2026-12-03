@@ -15,7 +15,7 @@ use Laravel\Mcp\Response;
 use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 
-#[Description('Before changing where redirects of a website point, shows for each old url its existing redirect, where it points now and the live page it would point to instead, with status change, unchanged, skipped (the old page is live again) or error. Only existing redirects (closed pages) can be re-pointed, and only to a live page of the same website. from and to take full urls or paths; an empty to is the home page. Up to 25 per call; split longer lists. Read only; show the result to the user and pass the same rows to website-redirects-tool once they confirmed. Only for users enrolled to change website content through their assistant.')]
+#[Description('Before changing where redirects of a website point, shows for each old url its existing redirect, where it points now and the live page it would point to instead, with status change, unchanged, skipped (the old page is live again) or error. Only existing redirects (closed pages) can be re-pointed, and only to a live page of the same website. from and to take full urls or paths; an empty to is the home page. Up to 25 per call; split longer lists. Read only; show the result to the user and pass the same rows to website-redirects-tool once they confirmed. Only for users enrolled to change redirects through their assistant.')]
 #[IsReadOnly]
 class WebsiteRedirectsPreviewTool extends AikuWebsiteRedirectsTool
 {

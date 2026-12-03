@@ -34,7 +34,7 @@ use Laravel\Mcp\Server\Tool;
  * and UpdateMasterAsset moves every shop product of it whatever the shop's follow settings say.
  * Old web addresses keep working: ShowIrisWebpage resolves the product slug and 301s to the new path.
  */
-#[Description('Shows, moves to another family, or switches the golden product flag of a product. Call it first with shop and code only: it shows the product, its family and master family, and every shop product of the same master with its family, golden flag and web address. Call it with family and/or is_golden_product but no request_text to get the plan (per shop, the family it would move to); show that to the user. A product with a master product is moved on the master and every shop product of it moves too; its golden flag is also set on the master for every shop unless only_this_shop=true. To write, pass request_text with the user\'s confirmation in their own words and, when the product has a master, master_product with the master product code the user confirmed. Old web addresses forward to the new page by themselves. Every change is logged and can be reverted with ai-changes-tool. Only for users enrolled to change website content through their assistant.')]
+#[Description('Shows, moves to another family, or switches the golden product flag of a product. Call it first with shop and code only: it shows the product, its family and master family, and every shop product of the same master with its family, golden flag and web address. Call it with family and/or is_golden_product but no request_text to get the plan (per shop, the family it would move to); show that to the user. A product with a master product is moved on the master and every shop product of it moves too; its golden flag is also set on the master for every shop unless only_this_shop=true. To write, pass request_text with the user\'s confirmation in their own words and, when the product has a master, master_product with the master product code the user confirmed. Old web addresses forward to the new page by themselves. Every change is logged and can be reverted with ai-changes-tool. Only for users enrolled to change product families through their assistant.')]
 class ProductFamilyTool extends Tool
 {
     use WithMcpPermissions;
@@ -53,7 +53,7 @@ class ProductFamilyTool extends Tool
         ]);
 
         if (!$request->user()?->can_use_mcp_web) {
-            return Response::error('Changing website content is not enabled for this user. Do not retry; an administrator enrols it on the user\'s edit page.');
+            return Response::error('Changing product families is not enabled for this user. Do not retry; an administrator enrols it on the user\'s edit page.');
         }
 
         $given = strtolower((string) $request->string('shop'));

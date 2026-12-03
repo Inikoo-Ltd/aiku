@@ -81,7 +81,8 @@ enum McpChangeTypeEnum: string
     public function userSwitch(): string
     {
         return match ($this) {
-            McpChangeTypeEnum::RELATED_PRODUCTS, McpChangeTypeEnum::WEBSITE_REDIRECTS, McpChangeTypeEnum::PRODUCT_FAMILY => 'can_use_mcp_web',
+            McpChangeTypeEnum::RELATED_PRODUCTS, McpChangeTypeEnum::PRODUCT_FAMILY => 'can_use_mcp_web',
+            McpChangeTypeEnum::WEBSITE_REDIRECTS => 'can_use_mcp_redirects',
             McpChangeTypeEnum::ORG_STOCK_STATE, McpChangeTypeEnum::SUPPLIER_PRODUCT_AVAILABILITY, McpChangeTypeEnum::ORG_STOCK_FLAGS => 'can_use_mcp_discontinue',
             McpChangeTypeEnum::PARTNER_SHOPPING_LIST, McpChangeTypeEnum::SUPPLIER_PRODUCT_LINKS, McpChangeTypeEnum::ORG_STOCK_AUTO_ORDERING, McpChangeTypeEnum::CUSTOMS_INVOICE => 'can_use_mcp_procurement',
             McpChangeTypeEnum::PRODUCTION_RECORD, McpChangeTypeEnum::PRODUCTION_RECIPE, McpChangeTypeEnum::PRODUCTION_SETUP => 'can_use_mcp_production',

@@ -20,7 +20,7 @@ use Laravel\Mcp\Response;
 use Laravel\Mcp\Server\Tool;
 
 /**
- * Redirect tools are gated by can_use_mcp_web on the user's account, on top of the website edit
+ * Redirect tools are gated by can_use_mcp_redirects on the user's account, on top of the website edit
  * permission the same change needs in the UI. They only re-point redirects that already exist, to
  * a live page of the same website, through UpdateRedirect so caches and Varnish are purged as in the UI.
  */
@@ -42,11 +42,11 @@ abstract class AikuWebsiteRedirectsTool extends Tool
 
     protected function denied(Request $request): ?Response
     {
-        if ($request->user()?->can_use_mcp_web) {
+        if ($request->user()?->can_use_mcp_redirects) {
             return null;
         }
 
-        return Response::error('Changing website content is not enabled for this user. Do not retry; an administrator enrols it on the user\'s edit page.');
+        return Response::error('Changing redirects is not enabled for this user. Do not retry; an administrator enrols it on the user\'s edit page.');
     }
 
     protected function editableWebsite(Request $request): Website|Response

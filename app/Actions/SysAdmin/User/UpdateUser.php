@@ -68,6 +68,7 @@ class UpdateUser extends OrgAction
             data_set($modelData, 'can_use_mcp_sql', false);
             data_set($modelData, 'can_use_mcp_discontinue', false);
             data_set($modelData, 'can_use_mcp_web', false);
+            data_set($modelData, 'can_use_mcp_redirects', false);
             data_set($modelData, 'can_use_mcp_webpages', false);
             data_set($modelData, 'can_use_mcp_mailshots', false);
             data_set($modelData, 'can_use_mcp_procurement', false);
@@ -132,6 +133,7 @@ class UpdateUser extends OrgAction
             'can_use_mcp_sql' => ['sometimes', 'boolean'],
             'can_use_mcp_discontinue' => ['sometimes', 'boolean'],
             'can_use_mcp_web'         => ['sometimes', 'boolean'],
+            'can_use_mcp_redirects'   => ['sometimes', 'boolean'],
             'can_use_mcp_webpages'    => ['sometimes', 'boolean'],
             'can_use_mcp_mailshots'   => ['sometimes', 'boolean'],
             'can_use_mcp_procurement' => ['sometimes', 'boolean'],

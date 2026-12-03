@@ -124,13 +124,29 @@ Antes de cambiar nada, tu asistente te muestra qué va a cambiar y espera tu sí
 
 > *"Enséñame los precios master de la familia Incense Cones con coste y margen, y luego súbelos todos un 5%."*
 
-**Can change website content and redirects.** Cambia los productos relacionados ("Sells well with") en las páginas de familia, mueve un producto a otra familia y apunta las redirecciones de las páginas cerradas a páginas activas.
+**Can change product families.** Cambia los productos relacionados ("Sells well with") en las páginas de familia, mueve un producto a otra familia y marca o desmarca su producto estrella (golden product).
+
+> *"¿Qué productos salen como "Sells well with" en la página de la familia Incense Cones? Cámbialos por nuestros tres más vendidos."*
+
+### Websites
+
+**Can edit webpages.** Cambia los textos de una página web de la tienda: títulos, párrafos, textos de botones y descripciones de imágenes. El asistente enseña cada texto antes y después y solo guarda cuando dices que sí. Guarda un borrador en el workshop, así que los clientes no ven nada hasta que alguien publica la página, y los editores web de la tienda reciben una tarea para revisarlo. Las páginas de familia y de departamento, las bloqueadas o programadas y las que tienen cambios sin publicar de otra persona no se pueden editar así.
+
+> *"Reescribe el primer párrafo de la página About us de ancientwisdom.biz para mencionar el envío gratis en el Reino Unido a partir de 150 £, y enséñame el antes y el después."*
+
+**Can change redirects.** Apunta las redirecciones de las páginas cerradas a páginas activas de la misma web. Una redirección cambia la web en vivo al momento: no hay borrador.
 
 > *"La antigua página de Gift Sets está cerrada: apunta sus redirecciones al departamento Gifts."*
 
 **Info websites.** Los webmasters del grupo pueden cambiar los sitios web solo informativos (páginas, cabecera, pie). También pueden poner la imagen para compartir, la que muestran aplicaciones como Slack y WhatsApp cuando alguien comparte un enlace, en todas las páginas o solo en algunas: añade la imagen al chat y pide que se use como imagen para compartir. Si la imagen la ha creado el asistente, guárdala primero y añádela tú al chat. No se guarda nada hasta que hayas visto la vista previa, que indica la dirección de la imagen nueva porque la imagen para compartir no aparece en la propia página. Las aplicaciones pueden seguir mostrando la imagen anterior durante un tiempo.
 
 > *"En aw.gifts, cambia el horario del pie de página a de 9:00 a 17:00 y enséñame la vista previa."*
+
+### Marketing
+
+**Can write newsletters and marketing emails.** Cambia el asunto, el texto de vista previa y los textos de una newsletter o un email de marketing que aún no se ha enviado ni programado. Los textos se guardan como borrador en el workshop del email: no se envía nada hasta que una persona lo publica y lo envía.
+
+> *"¿Qué newsletters siguen en borrador en la tienda AW? Acorta el asunto de la de Navidad."*
 
 ### Procurement
 
