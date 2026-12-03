@@ -437,6 +437,14 @@ test('mobile receive marks as received through the web, refuses the wrong state,
     mobileGoodsInPost('receive', $this->warehouse, $stockDelivery)->assertForbidden();
 
     mobileGoodsInClerk($this);
+
+    $settings = $this->organisation->settings;
+    $this->organisation->update(['settings' => array_merge($settings ?? [], ['pallet_ledger' => ['org_stock_ids' => [777], 'goods_in_required_stock_deliveries' => true]])]);
+    mobileGoodsInPost('receive', $this->warehouse, $stockDelivery)
+        ->assertUnprocessable()
+        ->assertJsonPath('errors.state.0', 'Pallets used must be entered when receiving this delivery: receive it on the computer.');
+    $this->organisation->update(['settings' => $settings]);
+
     mobileGoodsInPost('receive', $this->warehouse, $stockDelivery)
         ->assertOk()
         ->assertJsonPath('data.state', 'received')
