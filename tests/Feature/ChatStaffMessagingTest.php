@@ -281,10 +281,9 @@ describe('staff messaging', function () {
         $conversation = \App\Actions\Chat\Staff\StoreStaffConversation::run($this->user, ['user_ids' => [$this->otherUser->id]]);
         \App\Actions\Chat\Staff\SendStaffMessage::run($conversation, $this->user, ['body' => 'list me']);
 
+        actingAs($this->user);
         \Illuminate\Support\Facades\DB::enableQueryLog();
-        $rows = \App\Http\Resources\Chat\StaffConversationResource::collection(
-            \App\Actions\Chat\Staff\Json\GetStaffConversations::run($this->user)
-        )->resolve();
+        $rows    = $this->getJson(route('grp.chat.staff.conversations.index'))->assertOk()->json('data');
         $queries = collect(\Illuminate\Support\Facades\DB::getQueryLog())->pluck('query');
         \Illuminate\Support\Facades\DB::disableQueryLog();
 
@@ -319,6 +318,20 @@ describe('staff messaging', function () {
         expect($message->reactions()->count())->toBe(1);
         \App\Actions\Chat\Staff\ToggleStaffMessageReaction::run($message, $this->otherUser, '👍');
         expect($message->reactions()->count())->toBe(0);
+    });
+
+    test('a reply says who it answers with a short excerpt, and only a message of the same chat can be answered', function () {
+        Event::fake([\App\Events\StaffMessageSent::class]);
+        fakeActionJobs(\App\Actions\Chat\Staff\TranslateStaffMessage::class);
+        $conversation = \App\Actions\Chat\Staff\StoreStaffConversation::run($this->user, ['user_ids' => [$this->otherUser->id]]);
+        $elsewhere    = \App\Actions\Chat\Staff\StoreStaffConversation::run($this->user, ['user_ids' => [User::factory()->create(['group_id' => $this->user->group_id, 'language_id' => $this->user->language_id])->id]]);
+        $original     = \App\Actions\Chat\Staff\SendStaffMessage::run($conversation, $this->otherUser, ['body' => 'Can you check the Trnava pallet?']);
+        $other        = \App\Actions\Chat\Staff\SendStaffMessage::run($elsewhere, $this->user, ['body' => 'Somewhere else']);
+
+        $reply = actingAs($this->user)->postJson(route('grp.chat.staff.conversations.messages.store', $conversation), ['body' => 'On it', 'parent_id' => $original->id])->assertSuccessful();
+        expect($reply->json('data.reply_to'))->toBe(['id' => $original->id, 'user_id' => $this->otherUser->id, 'user_name' => $this->otherUser->chatName(), 'text' => 'Can you check the Trnava pallet?']);
+
+        actingAs($this->user)->postJson(route('grp.chat.staff.conversations.messages.store', $conversation), ['body' => 'Nope', 'parent_id' => $other->id])->assertJsonValidationErrors('parent_id');
     });
 
     test('image only message stores media', function () {

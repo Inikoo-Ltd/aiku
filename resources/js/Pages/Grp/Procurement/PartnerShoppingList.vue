@@ -430,7 +430,7 @@ function confirmSubmit() {
 					onError: (errors) =>
 						notify({
 							title: ctrans("Nothing submitted"),
-							text: errors.submit ?? ctrans("Something went wrong, please try again"),
+							text: errors.submit ?? Object.values(errors)[0] ?? ctrans("Something went wrong, please try again"),
 							type: "error",
 						}),
 				}
@@ -456,6 +456,12 @@ function submitItem(item: { id: number }) {
 			preserveScroll: true,
 			onStart: () => (submittingId.value = item.id),
 			onFinish: () => (submittingId.value = null),
+			onError: (errors) =>
+				notify({
+					title: ctrans("Nothing submitted"),
+					text: errors.submit ?? Object.values(errors)[0] ?? ctrans("Something went wrong, please try again"),
+					type: "error",
+				}),
 		}
 	)
 }

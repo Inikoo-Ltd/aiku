@@ -401,6 +401,7 @@ class UpdateProfile extends OrgAction
             'chat_wallpaper.colour'  => ['sometimes', 'string', Rule::in([StaffChatWallpaper::NONE, ...array_keys(StaffChatWallpaper::COLOURS)])],
             'chat_wallpaper.style'   => ['sometimes', 'string', Rule::in(StaffChatWallpaper::STYLES)],
             'chat_wallpaper.own_side' => ['sometimes', 'string', Rule::in(StaffChatWallpaper::OWN_SIDES)],
+            'chat_wallpaper.bubble_colour' => ['sometimes', 'string', 'regex:'.StaffChatWallpaper::BUBBLE_COLOUR_PATTERN],
             'chat_languages'    => ['sometimes', 'nullable', 'array', 'max:20'],
             'chat_languages.*'  => ['string', 'exists:languages,code'],
             'focus_minutes'     => ['sometimes', 'integer', Rule::in([-1, 0, 30, 60, 240, 480])],
@@ -537,6 +538,7 @@ class UpdateProfile extends OrgAction
             'colour'           => $submitted['colour'] ?? $stored['colour'],
             'style'            => $submitted['style'] ?? $stored['style'],
             'own_side'         => $submitted['own_side'] ?? $stored['own_side'],
+            'bubble_colour'    => strtolower($submitted['bubble_colour'] ?? $stored['bubble_colour']),
             'previous_pattern' => $previousPattern,
             'seen'             => $stored['seen'],
         ];

@@ -12,6 +12,7 @@ namespace App\Actions\Chat\Staff\Activity;
 use App\Models\SysAdmin\User;
 use Illuminate\Http\Response;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Lorisleiva\Actions\ActionRequest;
 use Lorisleiva\Actions\Concerns\AsAction;
 
@@ -24,7 +25,10 @@ class MarkVerbaActivitySeen
 
     public function handle(User $user): void
     {
-        User::whereKey($user->id)->toBase()->update(['settings->'.GetVerbaActivity::SEEN_SETTING => Carbon::now()->format('Y-m-d\TH:i:s.uP')]);
+        DB::update(
+            'UPDATE users SET settings = jsonb_set(jsonb_set(coalesce(settings, \'{}\'::jsonb), ?::text[], to_jsonb(?::text)), ?::text[], \'[]\'::jsonb) WHERE id = ?',
+            ['{'.GetVerbaActivity::SEEN_SETTING.'}', Carbon::now()->format('Y-m-d\TH:i:s.uP'), '{'.GetVerbaActivity::READ_SETTING.'}', $user->id]
+        );
     }
 
     public function asController(ActionRequest $request): Response

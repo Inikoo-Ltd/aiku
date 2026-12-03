@@ -59,7 +59,7 @@ const props = defineProps<{
     embedded?: boolean
 }>()
 
-const emit = defineEmits<{ (e: "sent", sent: SlackSentMessage): void; (e: "typing"): void }>()
+const emit = defineEmits<{ (e: "sent", sent: SlackSentMessage): void; (e: "sending", text: string): void; (e: "unsent"): void; (e: "failed"): void; (e: "typing"): void }>()
 
 const text = ref(loadDraft(props.channelId, props.threadTs))
 const rootEl = ref<HTMLElement | null>(null)
@@ -351,6 +351,14 @@ watch(text, (value) => {
     if (value.trim()) emit("typing")
 })
 
+const polishSend = ref<InstanceType<typeof PolishMessageButton> | null>(null)
+const polishAndSendOnShortcut = (event: KeyboardEvent) => {
+    if (event.key !== "Enter" || !(event.ctrlKey || event.metaKey) || !polishSend.value) return
+    event.preventDefault()
+    event.stopPropagation()
+    polishSend.value.polishAndSend()
+}
+
 const send = async (notifyEveryone = false) => {
     if (sending.value || isUploading.value || hasFailed.value || (!text.value.trim() && !readyFileIds.value.length)) return
     const members = props.write.member_count ?? 0
@@ -363,12 +371,17 @@ const send = async (notifyEveryone = false) => {
     error.value = null
     idempotencyKey ??= crypto.randomUUID()
     const sentFrom = { channelId: props.channelId, threadTs: props.threadTs ?? null }
+    const hasFiles = readyFileIds.value.length > 0
+    const typed = text.value
+    if (!hasFiles) {
+        emit("sending", typed)
+        text.value = ""
+    }
     try {
-        const hasFiles = readyFileIds.value.length > 0
         const data = hasFiles
             ? await sendFiles(notifyEveryone)
             : (await axios.post(route("grp.chat.staff.slack.messages.store", { slackChannel: props.channelId }), {
-                text: text.value,
+                text: typed,
                 thread_ts: props.threadTs ?? null,
                 also_to_channel: Boolean(props.threadTs) && alsoToChannel.value,
                 idempotency_key: idempotencyKey,
@@ -376,16 +389,21 @@ const send = async (notifyEveryone = false) => {
             })).data
         idempotencyKey = null
         saveDraft(sentFrom.channelId, sentFrom.threadTs, "")
-        if (sentFrom.channelId === props.channelId && sentFrom.threadTs === (props.threadTs ?? null)) text.value = ""
+        if (hasFiles && sentFrom.channelId === props.channelId && sentFrom.threadTs === (props.threadTs ?? null)) text.value = ""
         alsoToChannel.value = false
         if (!hasFiles) emit("sent", data)
         offerConnect.value = Boolean(data.stand_in && props.write.connect_url)
         editorRef.value?.focus()
     } catch (e: any) {
         if (e?.response?.status === 422 && e?.response?.data?.errors?.notify_everyone) {
+            if (!hasFiles) {
+                emit("unsent")
+                if (!text.value.trim()) text.value = typed
+            }
             confirmingEveryone.value = true
             return
         }
+        if (!hasFiles) emit("failed")
         error.value = e?.response?.status === 429
             ? ctrans("You are sending too fast. Try again in a moment.")
             : e?.response?.status === 403
@@ -439,11 +457,13 @@ const sendText = async (body: string) => {
     const claim = `${slackChannel}:${body}`
     const key = quickKeys.get(claim) ?? crypto.randomUUID()
     quickKeys.set(claim, key)
+    emit("sending", body)
     try {
         const { data } = await axios.post(route("grp.chat.staff.slack.messages.store", { slackChannel }), { text: body, idempotency_key: key })
         quickKeys.delete(claim)
         emit("sent", data)
     } catch (e: any) {
+        emit("failed")
         error.value = e?.response?.status === 429
             ? ctrans("You are sending too fast. Try again in a moment.")
             : e?.response?.data?.message ?? ctrans("The message was not sent. Try again.")
@@ -468,7 +488,7 @@ const editLast = () => {
 </script>
 
 <template>
-    <div v-if="write.allowed" ref="rootEl" :class="embedded ? 'min-w-0 flex-1' : 'verba-composer shrink-0 border-t border-[color:var(--vx-head-line,#e5e7eb)] bg-[var(--vx-head-bg,#ffffff)] px-4 pb-4 pt-2'">
+    <div v-if="write.allowed" ref="rootEl" @keydown.capture="polishAndSendOnShortcut" :class="embedded ? 'min-w-0 flex-1' : 'verba-composer shrink-0 border-t border-[color:var(--vx-head-line,#e5e7eb)] bg-[var(--vx-head-bg,#ffffff)] px-4 pb-4 pt-2'">
         <p v-if="write.reason && !write.stand_in" class="text-xs text-gray-500">
             {{ write.reason }}
             <a v-if="write.connect_url" :href="write.connect_url" class="font-medium text-gray-700 underline hover:text-gray-900">{{ write.direct ? ctrans("Open Slack settings") : ctrans("Connect Slack") }}</a>
@@ -567,6 +587,7 @@ const editLast = () => {
                     <button type="button" class="font-medium underline hover:text-gray-900" @click="showScheduled = true">{{ ctrans("See scheduled") }}</button>
                 </p>
                 <p v-else class="ml-auto hidden text-xxs text-[color:color-mix(in_srgb,var(--vx-head-muted,#9ca3af)_55%,var(--vx-head-text,#9ca3af))] sm:block">{{ ctrans("Shift + Enter to add a new line") }}</p>
+                <PolishMessageButton v-if="embedded && !sending && !isVerbaPhone" ref="polishSend" v-model="text" channel="verba" send-only class="max-sm:ml-auto" @send="send()" />
             </div>
         </template>
         <Dialog v-model:visible="confirmingEveryone" modal :header="ctrans('Notify everyone?')" :style="{ width: '28rem' }">

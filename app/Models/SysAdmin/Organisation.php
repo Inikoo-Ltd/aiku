@@ -930,17 +930,17 @@ class Organisation extends Model implements HasMedia, Auditable
     }
 
     /**
-     * A manufacturing hub with settings.procurement.rescue_by_purchase_order takes only what it makes
-     * through the partner basket; the rest it holds is bought from it on a purchase order (HELP-4939).
+     * A manufacturing hub with settings.procurement.basket_as_order (ES since INI-641) has no pool:
+     * a basket submit becomes a purchase order, sent as one normal order in its shop.
      */
-    public function isHubWithRescuePurchaseOrders(): bool
+    public function submitsBasketAsOrder(): bool
     {
-        return $this->is_manufacturing_hub && (bool) data_get($this->settings, 'procurement.rescue_by_purchase_order', false);
+        return $this->is_manufacturing_hub && (bool) data_get($this->settings, 'procurement.basket_as_order', false);
     }
 
     public function takesPartnerPurchaseOrders(): bool
     {
-        return !$this->is_manufacturing_hub || $this->isHubWithRescuePurchaseOrders();
+        return !$this->is_manufacturing_hub || $this->submitsBasketAsOrder();
     }
 
     public function hasFulfilmentGate(): bool

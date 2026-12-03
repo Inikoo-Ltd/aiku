@@ -48,6 +48,15 @@ class StaffChatWallpaper
     /** Where the person's own bubbles stand in Verba. */
     public const array OWN_SIDES = ['left', 'right'];
 
+    public const string THEME_BUBBLE = 'theme';
+
+    public const string BUBBLE_COLOUR_PATTERN = '/^(theme|#[0-9a-fA-F]{6})$/';
+
+    public static function isBubbleColour(mixed $value): bool
+    {
+        return is_string($value) && preg_match(self::BUBBLE_COLOUR_PATTERN, $value) === 1;
+    }
+
     public static function isOffered(string $pattern, ?Carbon $today = null): bool
     {
         $definition = self::PATTERNS[$pattern] ?? null;
@@ -95,7 +104,7 @@ class StaffChatWallpaper
     }
 
     /**
-     * @return array{pattern: string, colour: string, style: string, own_side: string, previous_pattern: string|null, seen: string[]}
+     * @return array{pattern: string, colour: string, style: string, own_side: string, bubble_colour: string, previous_pattern: string|null, seen: string[]}
      */
     public static function stored(User $user): array
     {
@@ -106,6 +115,7 @@ class StaffChatWallpaper
             'colour'           => (string) ($stored['colour'] ?? self::NONE),
             'style'            => in_array($stored['style'] ?? null, self::STYLES, true) ? $stored['style'] : 'rows',
             'own_side'         => in_array($stored['own_side'] ?? null, self::OWN_SIDES, true) ? $stored['own_side'] : 'left',
+            'bubble_colour'    => self::isBubbleColour($stored['bubble_colour'] ?? null) ? strtolower($stored['bubble_colour']) : self::THEME_BUBBLE,
             'previous_pattern' => $stored['previous_pattern'] ?? null,
             'seen'             => array_values((array) ($stored['seen'] ?? [])),
         ];
@@ -181,6 +191,7 @@ class StaffChatWallpaper
                 'colour'   => $stored['colour'],
                 'style'    => $stored['style'],
                 'own_side' => $stored['own_side'],
+                'bubble_colour' => $stored['bubble_colour'],
             ],
         ];
     }

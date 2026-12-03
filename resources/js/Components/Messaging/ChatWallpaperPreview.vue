@@ -38,7 +38,7 @@ const channels = ["general", "buying", "warehouse", "trnava"]
             <div class="flex justify-center"><span class="rounded-full border border-gray-200 bg-white px-2.5 py-0.5 text-xxs font-medium text-gray-600">{{ ctrans("Today") }}</span></div>
             <template v-if="isBubbles">
                 <div class="flex justify-start"><div class="max-w-[80%] rounded-lg px-3 py-2 text-gray-900" :class="theirs">{{ ctrans("Morning! Is the Trnava pallet ready?") }}</div></div>
-                <div class="flex" :class="ownSide === 'left' ? 'justify-start' : 'justify-end'"><div class="max-w-[80%] rounded-lg bg-[var(--vx-own-bubble,var(--app-accent-soft))] px-3 py-2 text-gray-900">{{ ctrans("Yes, it goes out at 2pm") }} <FontAwesomeIcon icon="fal fa-check-double" class="ml-1 text-xs opacity-80" aria-hidden="true" /></div></div>
+                <div class="flex" :class="ownSide === 'left' ? 'justify-start' : 'justify-end'"><div class="verba-own-bubble max-w-[80%] rounded-lg bg-[var(--vx-own-bubble-custom,var(--vx-own-bubble,var(--app-accent-soft)))] px-3 py-2">{{ ctrans("Yes, it goes out at 2pm") }} <FontAwesomeIcon icon="fal fa-check-double" class="ml-1 text-xs opacity-80" aria-hidden="true" /></div></div>
             </template>
             <template v-else>
                 <div class="rounded-lg px-2 py-1" :class="isWallpapered ? 'bg-white/80' : ''"><div class="text-xs font-bold text-gray-900">Toni</div><div class="text-gray-800">{{ ctrans("Morning! Is the Trnava pallet ready?") }}</div></div>

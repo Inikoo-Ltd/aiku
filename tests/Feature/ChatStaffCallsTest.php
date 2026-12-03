@@ -890,7 +890,8 @@ test('after the call, each speaker is transcribed on their own and merged by tim
         ->and(Storage::disk('staff-chat-r2')->allFiles($recording->audioDirectory()))->toBe([])
         ->and(\Illuminate\Support\Facades\DB::table('staff_call_recording_reads')->where('staff_call_recording_id', $recording->id)->whereNull('read_at')->pluck('user_id')->sort()->values()->all())
         ->toBe(collect([$this->user->id, $this->callee->id])->sort()->values()->all());
-    Event::assertDispatched(\App\Events\BroadcastCallSummariesUpdate::class, fn ($event) => $event->userId === $this->callee->id && $event->unreadSummaries === 1);
+    Event::assertDispatched(\App\Events\BroadcastCallSummariesUpdate::class, fn ($event) => $event->userId === $this->callee->id && $event->unreadSummaries === 1
+        && $event->broadcastWith()['new_summary'] === ['call_ulid' => $call->ulid, 'title' => $this->user->chatName(), 'failed' => false]);
 });
 
 test('a summary is found on its call: unread on the row, the Calls badge and Activity until opened, then read; nobody outside sees it', function () {
@@ -907,6 +908,17 @@ test('a summary is found on its call: unread on the row, the Calls badge and Act
         ->and(actingAs($this->callee)->getJson(route('grp.chat.staff.activity.unread'))->assertOk()->json())->toMatchArray(['call_summaries' => 1])
         ->and(collect(actingAs($this->callee)->getJson(route('grp.chat.staff.activity.items'))->assertOk()->json('items'))->firstWhere('kind', 'summary'))
         ->toMatchArray(['kind' => 'summary', 'text' => 'We ship Monday.', 'is_unread' => true, 'url' => route('grp.chat.staff.calls.index', ['summary' => $call->ulid])]);
+
+    $summaryItem = fn () => collect(actingAs($this->callee->fresh())->getJson(route('grp.chat.staff.activity.items'))->assertOk()->json('items'))->firstWhere('kind', 'summary');
+    expect($summaryItem()['is_unread'])->toBeTrue()
+        ->and($summaryItem()['read_key'])->toBe('summary-summary-'.$recording->id);
+    $unreadBefore = actingAs($this->callee->fresh())->getJson(route('grp.chat.staff.activity.unread'))->json('unread');
+    actingAs($this->callee)->postJson(route('grp.chat.staff.activity.read'), ['key' => $summaryItem()['read_key']])->assertNoContent();
+    expect($summaryItem()['is_unread'])->toBeFalse()
+        ->and(actingAs($this->callee->fresh())->getJson(route('grp.chat.staff.activity.unread'))->json('unread'))->toBe($unreadBefore - 1);
+    actingAs($this->callee)->postJson(route('grp.chat.staff.activity.read'), ['key' => 'not a key'])->assertUnprocessable();
+    actingAs($this->callee)->postJson(route('grp.chat.staff.activity.seen'))->assertNoContent();
+    expect(actingAs($this->callee->fresh())->getJson(route('grp.chat.staff.activity.unread'))->json('unread'))->toBe(0);
 
     actingAs($this->outsider)->getJson(route('grp.chat.staff.calls.summary', $call->ulid))->assertForbidden();
     $summary = actingAs($this->callee)->getJson(route('grp.chat.staff.calls.summary', $call->ulid))->assertOk();
@@ -959,6 +971,97 @@ test('kept audio is mixed into one file and played only by the people who may se
 
     \App\Actions\Chat\Staff\Call\Recording\ProcessStaffCallRecording::deleteAudio($recording);
     actingAs($this->callee)->get(route('grp.chat.staff.calls.recordings.audio', $recording->ulid))->assertNotFound();
+});
+
+test('a speaker Whisper heard in another language is transcribed again in the call language, kept only when it is surer', function () {
+    Storage::fake('staff-chat-r2');
+    Event::fake([StaffCallUpdated::class, StaffMessageSent::class, \App\Events\BroadcastCallSummariesUpdate::class]);
+    Config::set('services.livekit.recording', true);
+    Config::set('services.openai.api_key', 'test-openai-key');
+    \Illuminate\Support\Facades\Process::fake(function (\Illuminate\Process\PendingProcess $process) {
+        file_put_contents($process->path.'/piece-000.ogg', file_get_contents($process->path.'/source.ogg'));
+
+        return \Illuminate\Support\Facades\Process::result();
+    });
+    \Illuminate\Support\Facades\Http::swap(new \Illuminate\Http\Client\Factory());
+    Http::fake(function (\Illuminate\Http\Client\Request $request) {
+        $body     = $request->body();
+        $inEnglish = str_contains($body, 'name="language"');
+        $segment  = fn (string $text, float $logprob) => ['segments' => [['start' => 1.0, 'end' => 6.0, 'text' => ' '.$text, 'no_speech_prob' => 0.02, 'avg_logprob' => $logprob]]];
+
+        return match (true) {
+            str_contains($body, 'HOST-AUDIO')    => Http::response(['language' => 'english'] + ['segments' => [['start' => 0.0, 'end' => 30.0, 'text' => ' Welcome everyone, let us look at the audio problem.', 'no_speech_prob' => 0.01, 'avg_logprob' => -0.2]]]),
+            str_contains($body, 'ACCENT-AUDIO') => Http::response($inEnglish ? ['language' => 'english'] + $segment('Okay, we will check it.', -0.25) : ['language' => 'indonesian'] + $segment('Oke, kita akan cek.', -0.9)),
+            str_contains($body, 'INDO-AUDIO')   => Http::response($inEnglish ? ['language' => 'english'] + $segment('Then we eat the rice.', -1.3) : ['language' => 'indonesian'] + $segment('Nanti kita makan nasi.', -0.3)),
+            str_contains($request->url(), 'localhost:7880') => Http::response([]),
+            default                              => Http::response([], 500),
+        };
+    });
+    \App\Actions\Helpers\AI\AskToAi::shouldRun()->once()->andReturn('{"summary": "Audio check.", "decisions": [], "action_items": []}');
+
+    $call      = recordingCallWithTwo($this);
+    $recording = \App\Models\Chat\StaffCallRecording::create(['group_id' => $call->group_id, 'staff_call_id' => $call->id, 'status' => 'stopped', 'started_by_user_id' => $this->user->id, 'user_ids' => [$this->user->id, $this->callee->id]]);
+    foreach (['HOST-AUDIO' => 'Ana', 'ACCENT-AUDIO' => 'Eka', 'INDO-AUDIO' => 'Budi'] as $audio => $speaker) {
+        $track = $recording->tracks()->create(['track_sid' => 'TR_'.$speaker, 'identity' => $speaker, 'speaker' => $speaker, 'path' => $recording->audioDirectory().'/'.$speaker.'.ogg', 'status' => 'ended', 'started_at' => $recording->started_at]);
+        Storage::disk('staff-chat-r2')->put($track->path, $audio);
+    }
+
+    \App\Actions\Chat\Staff\Call\Recording\ProcessStaffCallRecording::run($recording);
+
+    expect(collect($recording->refresh()->transcript)->pluck('text', 'speaker')->sortKeys()->all())->toBe([
+        'Ana'  => 'Welcome everyone, let us look at the audio problem.',
+        'Budi' => 'Nanti kita makan nasi.',
+        'Eka'  => 'Okay, we will check it.',
+    ]);
+    Http::assertSent(fn ($request) => str_contains($request->body(), 'ACCENT-AUDIO') && str_contains($request->body(), 'name="language"'));
+    Http::assertNotSent(fn ($request) => str_contains($request->body(), 'HOST-AUDIO') && str_contains($request->body(), 'name="language"'));
+});
+
+test('long silences on a speaker\'s microphone are left out before Whisper, against that microphone\'s own noise floor, and times are put back', function () {
+    Storage::fake('staff-chat-r2');
+    Event::fake([StaffCallUpdated::class, StaffMessageSent::class, \App\Events\BroadcastCallSummariesUpdate::class]);
+    Config::set('services.livekit.recording', true);
+    Config::set('services.openai.api_key', 'test-openai-key');
+    $commands = [];
+    \Illuminate\Support\Facades\Process::fake(function (\Illuminate\Process\PendingProcess $process) use (&$commands) {
+        $command    = implode(' ', (array) $process->command);
+        $commands[] = $command;
+
+        return match (true) {
+            str_contains($command, 'astats')        => \Illuminate\Support\Facades\Process::result('', "[Parsed_astats_1] Overall\n[Parsed_astats_1] Noise floor dB: -70.000000\n"),
+            str_contains($command, 'silencedetect') => \Illuminate\Support\Facades\Process::result('', "silence_start: 0\nsilence_end: 30.5 | silence_duration: 30.5\nsilence_start: 40.2\nsilence_end: 100 | silence_duration: 59.8\nsilence_start: 130\n"),
+            default                                  => tap(\Illuminate\Support\Facades\Process::result(), fn () => file_put_contents($process->path.'/piece-000.ogg', 'SPEECH-ONLY')),
+        };
+    });
+    \Illuminate\Support\Facades\Http::swap(new \Illuminate\Http\Client\Factory());
+    Http::fake(fn (\Illuminate\Http\Client\Request $request) => str_contains($request->url(), 'api.openai.com')
+        ? Http::response(['language' => 'english', 'segments' => [
+            ['start' => 2.0, 'end' => 6.0, 'text' => ' First point.', 'no_speech_prob' => 0.01, 'avg_logprob' => -0.2],
+            ['start' => 12.0, 'end' => 15.0, 'text' => ' Second point.', 'no_speech_prob' => 0.01, 'avg_logprob' => -0.2],
+        ]])
+        : Http::response([]));
+    \App\Actions\Helpers\AI\AskToAi::shouldRun()->once()->andReturn('{"summary": "Two points.", "decisions": [], "action_items": []}');
+
+    $call      = recordingCallWithTwo($this);
+    $recording = \App\Models\Chat\StaffCallRecording::create(['group_id' => $call->group_id, 'staff_call_id' => $call->id, 'status' => 'stopped', 'started_by_user_id' => $this->user->id, 'user_ids' => [$this->user->id]]);
+    $track     = $recording->tracks()->create(['track_sid' => 'TR_ana', 'identity' => (string) $this->user->id, 'speaker' => 'Ana', 'path' => $recording->audioDirectory().'/ana.ogg', 'status' => 'ended', 'started_at' => $recording->started_at]);
+    Storage::disk('staff-chat-r2')->put($track->path, 'ogg');
+
+    \App\Actions\Chat\Staff\Call\Recording\ProcessStaffCallRecording::run($recording);
+
+    $encode = collect($commands)->first(fn (string $command) => str_contains($command, 'libopus'));
+    expect(collect($commands)->first(fn (string $command) => str_contains($command, 'silencedetect')))->toContain('silencedetect=noise=-58.0dB:d=2.0')
+        ->and($encode)->toContain("aselect='between(t,30.00,40.70)+between(t,99.50,130.50)',asetpts=N/SR/TB")
+        ->and($recording->refresh()->transcript)->toEqual([
+            ['at' => 32, 'speaker' => 'Ana', 'text' => 'First point.'],
+            ['at' => 100, 'speaker' => 'Ana', 'text' => 'Second point.'],
+        ]);
+});
+
+test('a time in the shortened audio maps back to the original, and stays as it is when nothing was left out', function () {
+    expect(\App\Actions\Chat\Staff\Call\Recording\ProcessStaffCallRecording::originalTime(42.5, null))->toBe(42.5)
+        ->and(\App\Actions\Chat\Staff\Call\Recording\ProcessStaffCallRecording::originalTime(12.0, [[30.0, 0.0, 10.7], [99.5, 10.7, 31.0]]))->toEqualWithDelta(100.8, 0.001)
+        ->and(\App\Actions\Chat\Staff\Call\Recording\ProcessStaffCallRecording::originalTime(90.0, [[30.0, 0.0, 10.7], [99.5, 10.7, 31.0]]))->toEqualWithDelta(130.5, 0.001);
 });
 
 test('kept audio stays until its date and the sweep deletes it then; the transcript and summary stay', function () {
@@ -1177,6 +1280,10 @@ test('the calls page lists a person\'s calls, shows a call they never picked up 
         ->and($rowFor($this->callee, ['filter' => ['missed' => 1]]))->not->toBeNull()
         ->and($rowFor($this->user, ['filter' => ['missed' => 1]]))->toBeNull()
         ->and($rowFor($this->outsider))->toBeNull();
+
+    expect(actingAs($this->callee)->getJson(route('grp.chat.staff.activity.unread'))->json('missed_calls'))->toBe(1);
+    actingAs($this->callee)->postJson(route('grp.chat.staff.calls.seen'))->assertNoContent();
+    expect(actingAs($this->callee->fresh())->getJson(route('grp.chat.staff.activity.unread'))->json('missed_calls'))->toBe(0);
 });
 
 test('the calls page names a meeting by its title, lists who else joined with guests last, and offers a rejoin only while the call is live', function () {

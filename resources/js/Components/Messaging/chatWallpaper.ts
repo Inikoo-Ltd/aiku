@@ -6,7 +6,30 @@ export type ChatWallpaper = { pattern: string | null; colour: string | null }
 export type ChatWallpaperCatalogue = {
     patterns: { key: string; label: string; is_seasonal: boolean; is_new: boolean; users: number }[]
     colours: { key: string; hex: string }[]
-    stored: { pattern: string; colour: string; style?: string; own_side?: string }
+    stored: { pattern: string; colour: string; style?: string; own_side?: string; bubble_colour?: string }
+}
+
+export const THEME_BUBBLE = "theme"
+
+export const storedBubbleColour = (): string => (usePage().props as any)?.auth?.user?.settings?.chat_wallpapers?.stored?.bubble_colour ?? THEME_BUBBLE
+
+const isDarkColour = (hex: string) => {
+    const [r, g, b] = [1, 3, 5].map((start) => parseInt(hex.slice(start, start + 2), 16) / 255).map((channel) => (channel <= 0.03928 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4))
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b < 0.4
+}
+
+export const applyOwnBubbleColour = (colour: string | null | undefined) => {
+    if (typeof document === "undefined") return
+    const root = document.documentElement
+    const isCustom = !!colour && /^#[0-9a-f]{6}$/i.test(colour)
+    root.classList.toggle("vx-own-bubble-custom", isCustom)
+    if (isCustom) {
+        root.style.setProperty("--vx-own-bubble-custom", colour!)
+        root.style.setProperty("--vx-own-bubble-text", isDarkColour(colour!) ? "#ffffff" : "#1d1c1d")
+    } else {
+        root.style.removeProperty("--vx-own-bubble-custom")
+        root.style.removeProperty("--vx-own-bubble-text")
+    }
 }
 
 const tiles = import.meta.glob("./wallpapers/*.svg", { eager: true, query: "?url", import: "default" }) as Record<string, string>

@@ -19,7 +19,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
  */
 class StaffMessageResource extends JsonResource
 {
-    public const array RELATIONS = ['user', 'translations', 'reactions', 'conversation', 'call.users', 'question.user', 'verbaQuestion.user', 'approval'];
+    public const array RELATIONS = ['user', 'translations', 'reactions', 'conversation', 'call.users', 'question.user', 'verbaQuestion.user', 'approval', 'parent.user'];
 
     public function toArray($request): array
     {
@@ -44,6 +44,17 @@ class StaffMessageResource extends JsonResource
             'user_id'           => $this->user_id,
             'user_name'         => $this->user->chatName(),
             'parent_id'         => $this->parent_id,
+            'reply_to'          => $this->parent_id && $this->relationLoaded('parent') && $this->parent && $this->parent->staff_conversation_id === $this->staff_conversation_id ? [
+                'id'        => $this->parent->id,
+                'user_id'   => $this->parent->user_id,
+                'user_name' => $this->parent->user?->chatName(),
+                'text'      => \Illuminate\Support\Str::limit(\Illuminate\Support\Str::squish((string) $this->parent->body), 140) ?: match (true) {
+                    $this->parent->isVoice()             => __('Voice message'),
+                    $this->parent->isFile() || !empty($this->parent->attachments) => __('Attachment'),
+                    $this->parent->hasImage()            => __('Image'),
+                    default                              => '',
+                },
+            ] : null,
             'is_important'      => (bool) $this->is_important,
             'body'              => $this->staff_call_id ? \App\Models\Chat\StaffCall::entryText($this->body) : $this->body,
             'mentions'          => $this->mentions ?? [],

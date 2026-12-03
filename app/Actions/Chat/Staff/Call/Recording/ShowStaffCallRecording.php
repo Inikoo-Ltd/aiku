@@ -38,6 +38,7 @@ class ShowStaffCallRecording
             'started_at'       => $recording->started_at->toIso8601ZuluString(),
             'duration_seconds' => $recording->stopped_at ? (int) $recording->started_at->diffInSeconds($recording->stopped_at) : null,
             'people'           => $recording->peopleRecorded()->get()->map(fn (User $user) => [
+                'id'     => $user->id,
                 'name'   => $user->chatName(),
                 'avatar' => $user->image_id ? User::chatAvatarOf($user->imageSources(0, 64)) : null,
             ])->values()->all(),

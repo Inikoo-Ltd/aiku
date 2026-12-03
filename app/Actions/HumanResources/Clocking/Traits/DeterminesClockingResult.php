@@ -12,13 +12,13 @@ use Illuminate\Support\Carbon;
 
 trait DeterminesClockingResult
 {
-    private function calculateLateClocking(Employee $employee, Carbon $clockedInAt, ?WorkSchedule $selectedSchedule = null): bool
+    private function calculateLateClocking(Employee $employee, Carbon $clockedInAt, ?WorkSchedule $selectedSchedule = null, ?int $gracePeriodMinutes = null): bool
     {
         if ($employee->employment_type === EmploymentTypeEnum::PART_TIME) {
             return false;
         }
 
-        $gracePeriod = $employee->organisation->late_grace_period_minutes ?? 15;
+        $gracePeriod = $gracePeriodMinutes ?? $employee->organisation->late_grace_period_minutes ?? 15;
         // The shift they clocked into wins; after that it is this employee's own hours, and only
         // then the organisation's. Judging a four day week against the organisation's Friday
         // made somebody late for a day they do not work.
@@ -36,7 +36,7 @@ trait DeterminesClockingResult
             return false;
         }
 
-        $scheduledStart = Carbon::today($timezone)->setTimeFromTimeString($todaySchedule->start_time);
+        $scheduledStart = $clockedInAt->copy()->setTimezone($timezone)->setTimeFromTimeString($todaySchedule->start_time);
         $allowedTime = $scheduledStart->copy()->addMinutes($gracePeriod);
 
         return $clockedInAt->gt($allowedTime);

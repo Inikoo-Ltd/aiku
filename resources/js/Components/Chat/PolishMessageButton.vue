@@ -1,19 +1,21 @@
 <script setup lang="ts">
-import { computed, ref, watch } from "vue"
+import { computed, nextTick, ref, watch } from "vue"
 import axios from "axios"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
-import { faWandMagicSparkles, faRotateLeft, faSpinner } from "@fortawesome/free-solid-svg-icons"
+import { faWandMagicSparkles, faRotateLeft, faSpinner, faPaperPlane } from "@fortawesome/free-solid-svg-icons"
 import { ctrans } from "@/Composables/useTrans"
 
 const props = defineProps<{
     modelValue?: string | null
     channel: "chat" | "email" | "whatsapp" | "verba"
     iconOnly?: boolean
+    sendOnly?: boolean
 }>()
 
 const emit = defineEmits<{
     (e: "update:modelValue", value: string): void
     (e: "feedback", value: { text: string; isError: boolean } | null): void
+    (e: "send"): void
 }>()
 
 const isPolishing = ref(false)
@@ -33,10 +35,10 @@ watch(() => props.modelValue, (value) => {
     }
 })
 
-const polish = async () => {
+const polish = async (): Promise<boolean> => {
     const text = props.modelValue ?? ""
     if (!text.trim() || isPolishing.value) {
-        return
+        return false
     }
 
     isPolishing.value = true
@@ -45,7 +47,7 @@ const polish = async () => {
     try {
         const { data } = await axios.post(route("grp.json.writing_quality.polish"), { text, channel: props.channel })
         if ((props.modelValue ?? "") !== text) {
-            return
+            return false
         }
         if (data.status === "polished") {
             original.value = text
@@ -56,13 +58,29 @@ const polish = async () => {
                 ? ctrans("Nothing to polish: it already reads well.")
                 : ctrans("Could not polish this without changing what it says, so it stays as you wrote it.")
         }
+        return true
     } catch (exception: any) {
         const errors = exception?.response?.data?.errors
         error.value = errors ? Object.values(errors).flat()[0] as string : (exception?.response?.data?.message ?? ctrans("Polish failed. Try again."))
+        return false
     } finally {
         isPolishing.value = false
     }
 }
+
+const polishAndSend = async () => {
+    if (!(props.modelValue ?? "").trim() || isPolishing.value) return
+    if (!(await polish())) return
+    await nextTick()
+    original.value = null
+    polished.value = null
+    notice.value = null
+    emit("send")
+}
+
+defineExpose({ polishAndSend })
+
+const isMac = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform)
 
 const feedback = computed(() => {
     if (error.value) return { text: error.value, isError: true }
@@ -85,7 +103,17 @@ const undo = () => {
 </script>
 
 <template>
-    <span v-if="iconOnly" class="inline-flex">
+    <span v-if="sendOnly" class="inline-flex min-w-0 items-center gap-1.5">
+        <span v-if="error" class="truncate text-xs text-red-600" :title="error">{{ error }}</span>
+        <button type="button" @mousedown.prevent @click="polishAndSend" :disabled="isPolishing || !(modelValue ?? '').trim()"
+            class="inline-flex shrink-0 items-center gap-1 rounded-md border border-pink-300 bg-white px-1.5 py-0.5 text-[11px] font-medium text-pink-800 transition-colors hover:bg-pink-50 disabled:cursor-not-allowed disabled:opacity-50"
+            :aria-keyshortcuts="'Control+Enter'">
+            <FontAwesomeIcon :icon="isPolishing ? faSpinner : faPaperPlane" :spin="isPolishing" class="text-pink-500" fixed-width aria-hidden="true" />
+            {{ isPolishing ? ctrans("Polishing…") : ctrans("Polish & send") }}
+            <kbd class="ml-0.5 rounded border border-pink-200 px-1 font-sans text-[10px] text-pink-500">{{ isMac ? "⌘↵" : "Ctrl+↵" }}</kbd>
+        </button>
+    </span>
+    <span v-else-if="iconOnly" class="inline-flex">
         <button v-if="original === null" type="button" :disabled="isPolishing || !(modelValue ?? '').trim()" :aria-label="ctrans('Polish with AI')"
             class="inline-flex items-center justify-center rounded text-pink-500 hover:bg-pink-50 disabled:cursor-not-allowed disabled:opacity-40"
             @mousedown.prevent @click="polish">
@@ -98,10 +126,11 @@ const undo = () => {
     <div v-else class="flex min-w-0 items-center gap-1">
         <button v-if="original === null" type="button" @mousedown.prevent @click="polish" :disabled="isPolishing || !(modelValue ?? '').trim()"
             class="inline-flex shrink-0 items-center gap-1 rounded-md border border-pink-300 bg-white px-1.5 py-0.5 text-[11px] font-medium text-pink-800 transition-colors hover:bg-pink-50 disabled:cursor-not-allowed disabled:opacity-50"
-            v-tooltip="channel === 'verba' ? ctrans('Sends only this draft to AI, which keeps no copy, never the rest of the chat. It corrects the grammar, spelling and flow, and you read it before sending.') : ctrans('Correct the grammar, spelling and flow of what you wrote, keeping your words, language and meaning')">
+            v-tooltip="channel === 'verba' ? undefined : ctrans('Correct the grammar, spelling and flow of what you wrote, keeping your words, language and meaning')">
             <FontAwesomeIcon :icon="isPolishing ? faSpinner : faWandMagicSparkles" :spin="isPolishing" class="text-pink-500" fixed-width aria-hidden="true" />
             {{ isPolishing ? ctrans("Polishing…") : channel === "verba" ? ctrans("Polish with AI") : ctrans("Polish") }}
         </button>
+
         <template v-else>
             <span class="flex items-center gap-1.5 px-1 text-xs text-pink-600">
                 <FontAwesomeIcon :icon="faWandMagicSparkles" class="text-sm" fixed-width aria-hidden="true" />

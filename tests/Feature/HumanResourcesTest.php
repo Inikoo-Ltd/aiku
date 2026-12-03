@@ -31,6 +31,7 @@ use App\Actions\HumanResources\EmployeeContract\StoreEmployeeContract;
 use App\Actions\HumanResources\EmployeeContract\UpdateEmployeeContract;
 use App\Actions\HumanResources\EmployeeContract\DeleteEmployeeContract;
 use App\Actions\HumanResources\Clocking\RepairMisattributedClockings;
+use App\Actions\HumanResources\Clocking\RecalculateLateClockings;
 use App\Actions\SysAdmin\User\GetUserCurrentEmployee;
 use App\Actions\HumanResources\Clocking\StoreClocking;
 use App\Actions\HumanResources\ClockingMachine\StoreClockingMachine;
@@ -3347,6 +3348,83 @@ test('attendance is judged against the employee week, not the organisation one',
     ]);
 
     expect($lateClocking->check($employee->refresh(), $twoHoursLate))->toBeTrue();
+});
+
+test('with a one minute grace period a clock-in after 08:01 is late, and old clock-ins are recalculated', function () {
+    $organisation = $this->organisation;
+    $formerGracePeriod = $organisation->late_grace_period_minutes;
+
+    $everyDayEightToFive = collect(range(1, 7))
+        ->mapWithKeys(fn (int $day) => [$day => ['s' => '08:00', 'e' => '17:00']])
+        ->all();
+
+    $makeEmployee = function (string $prefix) use ($organisation, $everyDayEightToFive) {
+        $employee = Employee::factory()->create([
+            'organisation_id' => $organisation->id,
+            'group_id'        => $this->group->id,
+            'state'           => \App\Enums\HumanResources\Employee\EmployeeStateEnum::WORKING,
+            'employment_type' => \App\Enums\HumanResources\Employee\EmploymentTypeEnum::FULL_TIME,
+            'email'           => $prefix.'-'.uniqid().'@example.com',
+            'worker_number'   => strtoupper($prefix).uniqid(),
+        ]);
+
+        UpdateEmployee::make()->action($employee, ['working_hours' => ['data' => $everyDayEightToFive]]);
+
+        return $employee->refresh();
+    };
+
+    $lateClocking = new class () {
+        use \App\Actions\HumanResources\Clocking\Traits\DeterminesClockingResult;
+
+        public function check(Employee $employee, \Illuminate\Support\Carbon $at): bool
+        {
+            return $this->calculateLateClocking($employee, $at);
+        }
+    };
+
+    $employee = $makeEmployee('grace');
+    $timezone = $employee->getEffectiveWorkSchedule()->timezone?->name ?? $organisation->timezone?->name ?? config('app.timezone');
+    $withinTheMinute = \Illuminate\Support\Carbon::today($timezone)->setTimeFromTimeString('08:00:40');
+    $justOverTheMinute = \Illuminate\Support\Carbon::today($timezone)->setTimeFromTimeString('08:01:20');
+    $tenMinutesLate = \Illuminate\Support\Carbon::today($timezone)->setTimeFromTimeString('08:10');
+    $onTime = \Illuminate\Support\Carbon::today($timezone)->setTimeFromTimeString('07:55');
+
+    $organisation->update(['late_grace_period_minutes' => 15]);
+    expect($lateClocking->check($employee->refresh(), $tenMinutesLate))->toBeFalse();
+
+    $workplace = StoreWorkplace::make()->action($organisation, [
+        'name' => 'Grace Workplace '.uniqid(),
+        'type' => \App\Enums\HumanResources\Workplace\WorkplaceTypeEnum::HQ,
+    ]);
+
+    $lateUnderOldRule = StoreClocking::make()->handle($organisation, $workplace, $employee, ['clocked_at' => $tenMinutesLate]);
+    $punctualEmployee = $makeEmployee('punctual');
+    $punctual = StoreClocking::make()->handle($organisation, $workplace, $punctualEmployee, ['clocked_at' => $onTime]);
+
+    expect($lateUnderOldRule->refresh()->is_late)->toBeFalse();
+
+    $withinTheMinuteClocking = StoreClocking::make()->handle($organisation, $workplace, $makeEmployee('minute'), ['clocked_at' => $withinTheMinute]);
+
+    $organisation->update(['late_grace_period_minutes' => 1]);
+
+    expect($lateClocking->check($employee->refresh(), $justOverTheMinute))->toBeTrue()
+        ->and($lateClocking->check($employee->refresh(), $withinTheMinute))->toBeFalse()
+        ->and($lateClocking->check($employee->refresh(), $onTime))->toBeFalse();
+
+    $preview = RecalculateLateClockings::make()->handle($organisation, 15);
+
+    expect($preview)->toContain($lateUnderOldRule->id)
+        ->not->toContain($punctual->id)
+        ->not->toContain($withinTheMinuteClocking->id)
+        ->and($lateUnderOldRule->refresh()->is_late)->toBeFalse();
+
+    RecalculateLateClockings::make()->handle($organisation, 15, true);
+
+    expect($lateUnderOldRule->refresh()->is_late)->toBeTrue()
+        ->and($punctual->refresh()->is_late)->toBeFalse()
+        ->and($withinTheMinuteClocking->refresh()->is_late)->toBeFalse();
+
+    $organisation->update(['late_grace_period_minutes' => $formerGracePeriod]);
 });
 
 test('the clocking screen counts attendance against each employee own week', function () {

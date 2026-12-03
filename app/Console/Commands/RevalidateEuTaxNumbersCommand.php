@@ -30,6 +30,7 @@ class RevalidateEuTaxNumbersCommand extends Command
 {
     protected $signature = 'repair:eu-tax-numbers
                            {--country= : Only this country code}
+                           {--with-separators : Only numbers typed with dots, dashes or other separators (PRE-167)}
                            {--limit=500 : How many numbers to re-check in this run}
                            {--sleep=1500 : Milliseconds between VIES calls}
                            {--dry-run : Show what would be re-checked without calling VIES}';
@@ -43,6 +44,7 @@ class RevalidateEuTaxNumbersCommand extends Command
         $query = TaxNumber::where('type', TaxNumberTypeEnum::EU_VAT)
             ->whereIn('status', [TaxNumberStatusEnum::INVALID, TaxNumberStatusEnum::UNKNOWN])
             ->when($this->option('country'), fn ($query, $country) => $query->where('country_code', strtoupper($country)))
+            ->when($this->option('with-separators'), fn ($query) => $query->where('number', '~', '[^A-Za-z0-9]'))
             ->orderByRaw('greatest(checked_at, external_service_failed_at) asc nulls first')
             ->orderBy('id');
 

@@ -13,6 +13,7 @@ import { faChevronLeft, faRedo } from "@fal"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import CallSummaryView, { type CallSummaryRecording } from "@/Components/Messaging/CallSummaryView.vue"
 import { ctrans } from "@/Composables/useTrans"
+import { dismissNewCallSummary } from "@/Composables/useVerbaActivity"
 
 library.add(faChevronLeft, faRedo)
 
@@ -31,6 +32,7 @@ const load = async () => {
         const { data } = await axios.get(route("grp.chat.staff.calls.summary", props.callUlid))
         call.value = data.call
         recordings.value = data.recordings
+        dismissNewCallSummary(props.callUlid)
         emit("read")
     } catch {
         error.value = ctrans("This summary could not be loaded, try again")

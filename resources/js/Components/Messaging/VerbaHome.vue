@@ -31,20 +31,23 @@ import { Link, router, usePage } from "@inertiajs/vue3"
 import axios from "axios"
 import { formatDistanceToNow } from "date-fns"
 import { library } from "@fortawesome/fontawesome-svg-core"
-import { faBirthdayCake, faBox, faBullhorn, faChartLine, faEdit, faNewspaper, faPhone, faUsers, faVideo, faWarehouse, faUserFriends, faCircle, faArrowRight, faGift, faHashtag, faLink, faCheck, faLock, faSearch, faCommentDots, faPalette, faDownload, faBell, faSpinnerThird } from "@fal"
+import { faBirthdayCake, faBox, faBullhorn, faChartLine, faEdit, faNewspaper, faPhone, faUsers, faVideo, faWarehouse, faUserFriends, faCircle, faArrowRight, faGift, faHashtag, faLink, faCheck, faLock, faSearch, faCommentDots, faPalette, faDownload, faBell, faSpinnerThird, faChevronDown } from "@fal"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { faSlack } from "@fortawesome/free-brands-svg-icons"
 import Image from "@/Common/Components/Image.vue"
-import { onClickOutside, useMediaQuery } from "@vueuse/core"
+import { onClickOutside, useElementSize, useMediaQuery } from "@vueuse/core"
 import InputText from "primevue/inputtext"
+import Menu from "primevue/menu"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import SegmentedToggle from "@/Components/Utils/SegmentedToggle.vue"
+import ScrollFadeArrow from "@/Components/Utils/ScrollFadeArrow.vue"
+import { useScrollArrows } from "@/Composables/useScrollArrows"
 import { ctrans } from "@/Composables/useTrans"
 import { useStaffCalls, type StaffCallKind } from "@/Stores/staff-calls"
 import { readCachedHome, writeCachedHome } from "@/Composables/useStaffChatCache"
 import { useVerbaDeviceOffers } from "@/Composables/useVerbaApp"
 
-library.add(faBirthdayCake, faBox, faBullhorn, faChartLine, faEdit, faNewspaper, faPhone, faUsers, faVideo, faWarehouse, faUserFriends, faCircle, faArrowRight, faGift, faHashtag, faLink, faCheck, faLock, faSearch, faCommentDots, faPalette, faDownload, faBell, faSpinnerThird)
+library.add(faBirthdayCake, faBox, faBullhorn, faChartLine, faEdit, faNewspaper, faPhone, faUsers, faVideo, faWarehouse, faUserFriends, faCircle, faArrowRight, faGift, faHashtag, faLink, faCheck, faLock, faSearch, faCommentDots, faPalette, faDownload, faBell, faSpinnerThird, faChevronDown)
 
 interface Story {
     id: number
@@ -70,13 +73,26 @@ interface Person {
     avatar: object | null
 }
 
-const props = defineProps<{ tab?: VerbaTab; privateOptIn?: boolean }>()
+const props = defineProps<{ tab?: VerbaTab; privateOptIn?: boolean; canCreatePublic?: boolean }>()
 
 const { offersPush, installPrompt, install, busy, failed, enable } = useVerbaDeviceOffers()
 
 const isDesksTab = computed(() => props.tab === "desks" || props.tab === "groups")
 
-const emit = defineEmits<{ newVerb: []; newVerbration: []; privateOptIn: [] }>()
+const emit = defineEmits<{ newVerb: []; newVerbration: []; newPublicDesk: []; privateOptIn: [] }>()
+
+const deskMenu = ref<InstanceType<typeof Menu> | null>(null)
+const deskMenuItems = computed(() => [
+    { label: ctrans("Private V·Desk"), icon: "fal fa-lock", command: () => emit("newVerbration") },
+    ...(props.canCreatePublic ? [{ label: ctrans("Public V·Desk"), icon: "fal fa-hashtag", command: () => emit("newPublicDesk") }] : []),
+])
+const openDeskMenu = (event: Event) => {
+    if (deskMenuItems.value.length === 1) {
+        emit("newVerbration")
+        return
+    }
+    deskMenu.value?.toggle(event)
+}
 
 const calls = useStaffCalls()
 const stories = ref<Story[]>([])
@@ -157,15 +173,22 @@ const picker = ref<HTMLElement | null>(null)
 const pickerLeft = ref(0)
 
 const isPhone = useMediaQuery("(max-width: 767px)")
+const filterStrip = ref<HTMLElement | null>(null)
+const { canScrollLeft: filterLeft, canScrollRight: filterRight, scrollBy: scrollFilters } = useScrollArrows(filterStrip)
 
 const pickPeople = computed(() => (isPhone.value && query.value.trim().length < 2 ? calls.quickPeople : coworkers.value))
 
+const actionsRow = ref<HTMLElement | null>(null)
+const { width: actionsWidth } = useElementSize(actionsRow)
+const FULL_LABELS_MIN_WIDTH = 760
+const isCompactActions = computed(() => isPhone.value || (actionsWidth.value > 0 && actionsWidth.value < FULL_LABELS_MIN_WIDTH))
+
 const meetingLabel = computed(() => {
     if (meetingLink.value.state === "copied") {
-        return isPhone.value ? ctrans("Copied") : ctrans("Link copied")
+        return isCompactActions.value ? ctrans("Copied") : ctrans("Link copied")
     }
 
-    return isPhone.value ? ctrans("Meeting") : ctrans("New meeting link")
+    return isCompactActions.value ? ctrans("Meeting") : ctrans("New meeting link")
 })
 
 const openPicker = (kind: StaffCallKind, event: MouseEvent) => {
@@ -309,18 +332,26 @@ const createMeetingLink = async () => {
                 <h1 class="mt-1 text-2xl font-semibold text-gray-900 max-md:mt-0 max-md:text-lg max-md:leading-6">{{ greeting }}</h1>
             </header>
 
-            <section class="verba-home-actions relative mt-5 flex flex-wrap items-center gap-2">
-                <Button type="tertiary" :label="isPhone ? ctrans('Verb') : ctrans('New Verb')" :aria-label="ctrans('New Verb')" class="bg-white" @click="emit('newVerb')">
+            <section ref="actionsRow" class="verba-home-actions relative mt-5 flex flex-wrap items-center gap-2">
+                <Button type="tertiary" :label="isCompactActions ? ctrans('Verb') : ctrans('New Verb')" :aria-label="ctrans('New Verb')" class="bg-white" @click="emit('newVerb')">
                     <template #icon><FontAwesomeIcon icon="fal fa-edit" class="text-[var(--app-accent)]" fixed-width aria-hidden="true" /></template>
                 </Button>
-                <Button type="tertiary" :label="isPhone ? ctrans('V·Desk') : ctrans('New private V·Desk')" :aria-label="ctrans('New private V·Desk')" class="bg-white" @click="emit('newVerbration')">
+                <Button type="tertiary" :label="isCompactActions ? ctrans('V·Desk') : ctrans('New V·Desk')" :aria-label="ctrans('New V·Desk')" aria-haspopup="menu" class="bg-white" @click="openDeskMenu">
                     <template #icon><FontAwesomeIcon icon="fal fa-users" class="text-[var(--app-accent)]" fixed-width aria-hidden="true" /></template>
+                    <template v-if="canCreatePublic" #iconRight><FontAwesomeIcon icon="fal fa-chevron-down" class="text-[10px] text-gray-500" fixed-width aria-hidden="true" /></template>
                 </Button>
+                <Menu ref="deskMenu" :model="deskMenuItems" popup>
+                    <template #item="{ item, props: itemProps }">
+                        <a v-bind="itemProps.action" class="flex items-center gap-x-2 px-3 py-2 text-sm">
+                            <FontAwesomeIcon :icon="item.icon" class="text-[var(--app-accent)]" fixed-width aria-hidden="true" />{{ item.label }}
+                        </a>
+                    </template>
+                </Menu>
                 <span class="mx-1 hidden h-6 w-px bg-gray-200 sm:block" aria-hidden="true" />
                 <Button type="tertiary" :label="ctrans('Call')" class="verba-call-button bg-white" @click="openPicker('voice', $event)">
                     <template #icon><FontAwesomeIcon icon="fal fa-phone" class="text-green-600" fixed-width aria-hidden="true" /></template>
                 </Button>
-                <Button type="tertiary" :label="isPhone ? ctrans('Video') : ctrans('Video call')" :aria-label="ctrans('Video call')" class="verba-call-button bg-white" @click="openPicker('video', $event)">
+                <Button type="tertiary" :label="isCompactActions ? ctrans('Video') : ctrans('Video call')" :aria-label="ctrans('Video call')" class="verba-call-button bg-white" @click="openPicker('video', $event)">
                     <template #icon><FontAwesomeIcon icon="fal fa-video" class="text-green-600" fixed-width aria-hidden="true" /></template>
                 </Button>
                 <Button type="tertiary" :label="meetingLabel" :aria-label="meetingLink.state === 'copied' ? ctrans('Link copied') : ctrans('New meeting link')" class="bg-white" :loading="meetingLink.state === 'creating'" @click="createMeetingLink">
@@ -380,7 +411,13 @@ const createMeetingLink = async () => {
                             <h2 class="text-base font-semibold text-gray-900">{{ ctrans("Highlights") }}</h2>
                             <p class="text-sm text-gray-500">{{ ctrans("News from your chats and channels this week") }}</p>
                         </div>
-                        <SegmentedToggle v-if="filterOptions.length > 2" v-model="filter" :options="filterOptions" soft :aria-label="ctrans('Filter highlights')" />
+                        <div v-if="filterOptions.length > 2" class="relative isolate min-w-0 max-w-full">
+                            <div ref="filterStrip" class="overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                                <SegmentedToggle v-model="filter" :options="filterOptions" soft class="w-max" :aria-label="ctrans('Filter highlights')" />
+                            </div>
+                            <ScrollFadeArrow direction="left" tone="gray" rounded :visible="filterLeft" @click="scrollFilters(-1)" />
+                            <ScrollFadeArrow direction="right" tone="gray" rounded :visible="filterRight" @click="scrollFilters(1)" />
+                        </div>
                     </div>
 
                     <div v-if="isLoading" class="space-y-3">
