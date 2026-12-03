@@ -38,6 +38,7 @@ const props = defineProps<{
     compact?: boolean
     iconOnly?: boolean
     noStar?: boolean
+    showCount?: boolean
     swatch?: string | null
     workspace?: string | null
     team?: { crest: StaffTeamCrestData; logo: object | null; region: string | null } | null
@@ -107,11 +108,11 @@ const onClick = (event: MouseEvent) => {
             class="absolute -top-0.5 right-0.5 z-[1] h-2.5 w-2.5 rounded-full border-2 border-[var(--desk-sidebar)] bg-[var(--desk-badge)]"
             :aria-label="ctrans(':count unread', { count: unreadText() })" />
     </component>
-    <div v-else class="verba-row group/row relative mx-2">
+    <div v-else class="verba-row group/row relative mx-2 my-[4px]">
         <component
             :is="linkAs()"
             v-bind="linkProps()"
-            class="flex h-7 w-full items-center gap-x-2 rounded-md pl-4 pr-8 text-left"
+            class="flex h-[28px] w-full items-center gap-x-2 rounded-md pl-4 pr-8 text-left"
             :class="isActive ? 'bg-[var(--desk-active)] text-[var(--desk-active-text)]' : unread ? 'font-bold text-[var(--desk-strong)] hover:bg-[var(--desk-hover)]' : [isMuted && 'opacity-70', 'hover:bg-[var(--desk-hover)]']"
             @click="onClick"
             @mouseenter="startPrefetch"
@@ -135,7 +136,12 @@ const onClick = (event: MouseEvent) => {
             <span v-if="swatch" class="h-2.5 w-2.5 shrink-0 rounded-full ring-1 ring-white/40" :style="{ backgroundColor: swatch }" v-tooltip="ctrans('Wallpaper colour of this chat')" />
             <FontAwesomeIcon v-if="hasDraft" icon="fal fa-pencil" class="shrink-0 text-[11px] opacity-70 group-hover/row:hidden" fixed-width v-tooltip="ctrans('Draft')" :aria-label="ctrans('Draft')" />
             <span
-                v-if="hasDot() && !isActive"
+                v-if="showCount && (unread ?? 0) > 0"
+                class="ml-auto shrink-0 rounded-full px-1.5 text-[11px] font-bold leading-[18px] tabular-nums"
+                :class="isActive ? 'bg-[var(--desk-active-text)] text-[var(--desk-active)]' : 'bg-[var(--desk-badge)] text-white'"
+                :aria-label="ctrans(':count unread', { count: unreadText() })">{{ unreadText() }}</span>
+            <span
+                v-else-if="hasDot() && !isActive"
                 class="h-2 w-2 shrink-0 rounded-full bg-[var(--desk-badge)] group-hover/row:hidden"
                 :aria-label="ctrans(':count unread', { count: unreadText() })" />
         </component>

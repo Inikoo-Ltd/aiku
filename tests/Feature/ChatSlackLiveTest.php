@@ -170,8 +170,10 @@ test('Slack unread: a first sight starts read, counts skip own, system, thread, 
     actingAs($this->viewer)->get(route('grp.chat.staff.slack.show', ['slackChannel' => $this->channel->id]))->assertOk()
         ->assertInertia(fn (AssertableInertia $inertia) => $inertia->where('slack_channel.last_read_ts', $ts(1))->where('slack_live_channel', 'grp.slack.'.$this->group->id));
 
+    \Illuminate\Support\Facades\Event::fake([\App\Events\BroadcastSlackChannelRead::class]);
     actingAs($this->viewer)->postJson(route('grp.chat.staff.slack.read', ['slackChannel' => $this->channel->id]), ['ts' => $ts(3)])->assertOk();
     expect(($this->unread)($this->viewer)[$this->channel->id]['unread_count'])->toBe(1);
+    \Illuminate\Support\Facades\Event::assertDispatched(\App\Events\BroadcastSlackChannelRead::class, fn ($event) => $event->userId === $this->viewer->id && $event->channelIds === [$this->channel->id] && $event->ts === $ts(3));
     actingAs($this->viewer)->postJson(route('grp.chat.staff.slack.read', ['slackChannel' => $this->channel->id]), ['ts' => $ts(1)])->assertOk();
     expect(($this->unread)($this->viewer)[$this->channel->id])->toMatchArray(['unread_count' => 1, 'last_read_ts' => $ts(3)]);
     actingAs($this->viewer)->postJson(route('grp.chat.staff.slack.read', ['slackChannel' => $this->channel->id]), ['ts' => 'javascript:1'])->assertUnprocessable();

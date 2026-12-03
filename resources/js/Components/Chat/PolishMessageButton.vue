@@ -1,19 +1,21 @@
 <script setup lang="ts">
-import { computed, ref, watch } from "vue"
+import { computed, nextTick, ref, watch } from "vue"
 import axios from "axios"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
-import { faWandMagicSparkles, faRotateLeft, faSpinner } from "@fortawesome/free-solid-svg-icons"
+import { faWandMagicSparkles, faRotateLeft, faSpinner, faPaperPlane } from "@fortawesome/free-solid-svg-icons"
 import { ctrans } from "@/Composables/useTrans"
 
 const props = defineProps<{
     modelValue?: string | null
     channel: "chat" | "email" | "whatsapp" | "verba"
     iconOnly?: boolean
+    canSendDirectly?: boolean
 }>()
 
 const emit = defineEmits<{
     (e: "update:modelValue", value: string): void
     (e: "feedback", value: { text: string; isError: boolean } | null): void
+    (e: "send"): void
 }>()
 
 const isPolishing = ref(false)
@@ -33,10 +35,10 @@ watch(() => props.modelValue, (value) => {
     }
 })
 
-const polish = async () => {
+const polish = async (): Promise<boolean> => {
     const text = props.modelValue ?? ""
     if (!text.trim() || isPolishing.value) {
-        return
+        return false
     }
 
     isPolishing.value = true
@@ -45,7 +47,7 @@ const polish = async () => {
     try {
         const { data } = await axios.post(route("grp.json.writing_quality.polish"), { text, channel: props.channel })
         if ((props.modelValue ?? "") !== text) {
-            return
+            return false
         }
         if (data.status === "polished") {
             original.value = text
@@ -56,12 +58,23 @@ const polish = async () => {
                 ? ctrans("Nothing to polish: it already reads well.")
                 : ctrans("Could not polish this without changing what it says, so it stays as you wrote it.")
         }
+        return true
     } catch (exception: any) {
         const errors = exception?.response?.data?.errors
         error.value = errors ? Object.values(errors).flat()[0] as string : (exception?.response?.data?.message ?? ctrans("Polish failed. Try again."))
+        return false
     } finally {
         isPolishing.value = false
     }
+}
+
+const polishAndSend = async () => {
+    if (!(await polish())) return
+    await nextTick()
+    original.value = null
+    polished.value = null
+    notice.value = null
+    emit("send")
 }
 
 const feedback = computed(() => {
@@ -98,9 +111,14 @@ const undo = () => {
     <div v-else class="flex min-w-0 items-center gap-1">
         <button v-if="original === null" type="button" @mousedown.prevent @click="polish" :disabled="isPolishing || !(modelValue ?? '').trim()"
             class="inline-flex shrink-0 items-center gap-1 rounded-md border border-pink-300 bg-white px-1.5 py-0.5 text-[11px] font-medium text-pink-800 transition-colors hover:bg-pink-50 disabled:cursor-not-allowed disabled:opacity-50"
-            v-tooltip="channel === 'verba' ? ctrans('Sends only this draft to AI, which keeps no copy, never the rest of the chat. It corrects the grammar, spelling and flow, and you read it before sending.') : ctrans('Correct the grammar, spelling and flow of what you wrote, keeping your words, language and meaning')">
+            v-tooltip="channel === 'verba' ? undefined : ctrans('Correct the grammar, spelling and flow of what you wrote, keeping your words, language and meaning')">
             <FontAwesomeIcon :icon="isPolishing ? faSpinner : faWandMagicSparkles" :spin="isPolishing" class="text-pink-500" fixed-width aria-hidden="true" />
             {{ isPolishing ? ctrans("Polishing…") : channel === "verba" ? ctrans("Polish with AI") : ctrans("Polish") }}
+        </button>
+        <button v-if="canSendDirectly && original === null && !isPolishing" type="button" @mousedown.prevent @click="polishAndSend" :disabled="!(modelValue ?? '').trim()"
+            class="inline-flex shrink-0 items-center gap-1 rounded-md border border-pink-300 bg-white px-1.5 py-0.5 text-[11px] font-medium text-pink-800 transition-colors hover:bg-pink-50 disabled:cursor-not-allowed disabled:opacity-50">
+            <FontAwesomeIcon :icon="faPaperPlane" class="text-pink-500" fixed-width aria-hidden="true" />
+            {{ ctrans("Polish & send") }}
         </button>
         <template v-else>
             <span class="flex items-center gap-1.5 px-1 text-xs text-pink-600">

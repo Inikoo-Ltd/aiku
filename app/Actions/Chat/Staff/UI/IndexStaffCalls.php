@@ -15,6 +15,8 @@ use App\Models\Chat\StaffCallRecording;
 use App\Models\Chat\StaffMeetingGuest;
 use App\Models\SysAdmin\User;
 use App\Services\QueryBuilder;
+use Illuminate\Support\Arr;
+use Illuminate\Support\Carbon;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -75,6 +77,26 @@ class IndexStaffCalls extends OrgAction
             ->withPaginator($prefix, tableName: request()->route()?->getName())
             ->withQueryString()
             ->through(fn (StaffCall $call) => $this->row($call, $user));
+    }
+
+    public const string SEEN_SETTING = 'verba_calls_seen_at';
+
+    public const int MISSED_WITHOUT_SEEN_DAYS = 7;
+
+    /**
+     * Calls this person missed since they last opened Calls (the last week if they never did), for the Calls badge.
+     */
+    public static function unseenMissedCount(User $user): int
+    {
+        $seenAt = Arr::get($user->settings, self::SEEN_SETTING);
+        $since  = is_string($seenAt) ? rescue(fn () => Carbon::parse($seenAt), null, false) : null;
+
+        $query = StaffCall::where('staff_calls.group_id', $user->group_id)
+            ->whereNotNull('ended_at')
+            ->where('started_at', '>', $since ?? now()->subDays(self::MISSED_WITHOUT_SEEN_DAYS))
+            ->whereHas('conversation.participants', fn ($people) => $people->where('users.id', $user->id));
+
+        return min(99, self::make()->missedBy($query, $user)->count());
     }
 
     /**

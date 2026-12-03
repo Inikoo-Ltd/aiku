@@ -492,11 +492,11 @@ const renderBody = (message: StaffMessage, text: string) => {
         ["Aiku", "aiku", ...participants.value.map((p) => p.handle)].filter((h): h is string => !!h)
     )
     const own = message.user_id === myId.value && !isDesk.value
-    const cls = isDesk.value ? "rounded bg-[#1d9bd11a] px-0.5 text-[#1264a3]" : own ? "font-medium text-yellow-200" : "font-medium text-[--app-accent-strong]"
+    const cls = isDesk.value ? "rounded bg-[#1d9bd11a] px-0.5 text-[#1264a3]" : own ? "font-semibold underline decoration-current/40 underline-offset-2" : "font-medium text-[--app-accent-strong]"
     const linkCls = isDesk.value
         ? "text-[#1264a3] hover:underline"
         : own
-            ? "text-sky-200 underline decoration-sky-200/60 underline-offset-2 hover:text-sky-100 hover:decoration-sky-100"
+            ? "underline decoration-current/50 underline-offset-2 hover:opacity-80"
             : "text-sky-600 underline decoration-sky-600/50 underline-offset-2 hover:text-sky-700"
     const withMentions = (segment: string) => linkReferences(segment, linkCls).replace(/@([\p{L}\p{N}._-]+)/gu, (full, handle) =>
         handles.has(handle) ? `<span class="${cls}">@${escapeHtml(handle)}</span>` : full
@@ -786,6 +786,11 @@ const loadOlder = async () => {
         isLoadingOlder = false
     }
 }
+const markSlackReadOnReturn = () => {
+    if (document.visibilityState === "visible" && isNearBottom) slack.markRead()
+}
+onMounted(() => document.addEventListener("visibilitychange", markSlackReadOnReturn))
+onUnmounted(() => document.removeEventListener("visibilitychange", markSlackReadOnReturn))
 watch(() => slack.newestTs.value, async (ts) => {
     if (!ts) return
     await nextTick()
@@ -1510,7 +1515,7 @@ const onReactionPick = (emoji: string) => {
             <div
                 v-if="!message.call"
                 class="flex min-w-0 flex-1 flex-col"
-                :class="isDesk ? (bubbles ? ['flex-none items-start rounded-lg px-3 py-1.5 shadow-sm', isMine(message) ? 'max-w-[85%]' : 'max-w-[85%] md:max-w-[min(85%,calc(100%_-_17rem))]', isMine(message) ? 'bg-[var(--vx-own-bubble,var(--app-accent-soft))]' : isWallpapered ? 'bg-white' : 'bg-gray-100'] : 'items-start') : ['group', message.user_id === myId ? 'items-end' : 'items-start']"
+                :class="isDesk ? (bubbles ? ['flex-none items-start rounded-lg px-3 py-1.5 shadow-sm', isMine(message) ? 'max-w-[85%]' : 'max-w-[85%] md:max-w-[min(85%,calc(100%_-_17rem))]', isMine(message) ? 'verba-own-bubble bg-[var(--vx-own-bubble-custom,var(--vx-own-bubble,var(--app-accent-soft)))]' : isWallpapered ? 'bg-white' : 'bg-gray-100'] : 'items-start') : ['group', message.user_id === myId ? 'items-end' : 'items-start']"
             >
                 <div v-if="isDesk && startsRun(messageIndex)" class="verba-message-head flex flex-wrap items-baseline gap-x-2">
                     <StaffProfileTrigger :user-id="profileUserId(message)">
@@ -1546,7 +1551,7 @@ const onReactionPick = (emoji: string) => {
                                 'max-w-[80%] rounded-lg',
                                 fullScreen ? 'text-[15px] leading-[1.46668]' : 'text-sm',
                                 message.gif_url ? 'p-1' : 'px-3 py-2',
-                                message.user_id === myId ? 'bg-[--app-accent] text-[--app-accent-text]' : theirBubbleClass,
+                                message.user_id === myId ? 'verba-own-bubble bg-[var(--vx-own-bubble-custom,var(--vx-own-bubble,var(--app-accent-soft)))]' : theirBubbleClass,
                                 message.client_status === 'failed' && 'opacity-60 ring-1 ring-red-400',
                                 isGroupChat && startsRun(messageIndex) && (message.user_id === myId ? 'rounded-tr-sm' : 'rounded-tl-sm'),
                             ]"
@@ -1590,7 +1595,7 @@ const onReactionPick = (emoji: string) => {
                         <button
                             v-if="!message.gif_url && hasTranslation(message) && (!message.voice || showTranscript[message.id])"
                             class="text-xxs underline opacity-70 mt-1"
-                            :class="isDesk ? 'text-[#616061]' : message.user_id === myId ? 'text-[--app-accent-text] opacity-80' : 'text-gray-500'"
+                            :class="isDesk ? 'text-[#616061]' : message.user_id === myId ? 'opacity-70' : 'text-gray-500'"
                             @click="showOriginal[message.id] = !showOriginal[message.id]"
                         >
                             {{ showOriginal[message.id] ? ctrans('translated') : ctrans('original') }}
@@ -1627,7 +1632,7 @@ const onReactionPick = (emoji: string) => {
                         class="flex items-center border transition"
                         :class="isDesk
                             ? ['h-6 gap-x-1 rounded-xl px-1.5 text-xs', hasMyReaction(message, emoji) ? 'border-[#1d9bd1] bg-[#e8f5fa] text-[#1264a3]' : 'border-transparent bg-[#1d1c1d0f] text-[#1d1c1d] hover:border-[#1d1c1d80] hover:bg-white']
-                            : ['gap-x-0.5 rounded-full px-1.5 py-0.5 text-xxs hover:border-[--app-accent]', hasMyReaction(message, emoji) ? 'bg-[--app-accent-soft] border-[--app-accent]' : 'bg-gray-50 border-gray-200']"
+                            : ['gap-x-0.5 rounded-full px-1.5 py-0.5 text-xxs hover:border-[var(--app-accent-muted)]', hasMyReaction(message, emoji) ? 'bg-[var(--vx-own-bubble-custom,var(--vx-own-bubble,var(--app-accent-soft)))] border-[var(--app-accent-muted)]' : 'bg-gray-50 border-gray-200']"
                         :title="hasMyReaction(message, emoji) ? ctrans('Remove reaction') : ctrans('React with :emoji', { emoji })"
                         @click="toggleReaction(message, emoji)"
                     >
@@ -1689,7 +1694,7 @@ const onReactionPick = (emoji: string) => {
             </div>
             </template>
 
-            <div v-if="typingText" class="mt-2 flex items-center gap-1.5 px-1 text-xs" :class="isWallpapered ? 'text-gray-700' : 'text-gray-500'" aria-live="polite">
+            <div v-if="typingText" class="mb-1 mt-2 flex items-center gap-1.5 text-xs" :class="[isWallpapered ? 'text-gray-700' : 'text-gray-500', isDesk ? 'px-5' : 'px-3']" aria-live="polite">
                 <span class="typing-dots" aria-hidden="true"><span /><span /><span /></span>
                 {{ typingText }}
             </div>
@@ -1970,7 +1975,7 @@ const onReactionPick = (emoji: string) => {
             </div>
 
             <div v-if="(isDesk || isMini) && directRoute === 'aiku'" class="verba-later -mt-1 flex flex-wrap items-center gap-x-3 px-1 pb-2">
-                <PolishMessageButton v-if="showsSlack && !isVerbaPhone" v-model="newMessage" channel="verba" />
+                <PolishMessageButton v-if="showsSlack && !isVerbaPhone" v-model="newMessage" channel="verba" can-send-directly @send="sendCurrent" />
                 <p v-if="isVerbaPhone && polishFeedback" class="min-w-0 truncate text-xs" :class="polishFeedback.isError ? 'text-red-600' : 'text-pink-600'" :role="polishFeedback.isError ? 'alert' : 'status'">{{ polishFeedback.text }}</p>
                 <SendLaterButton
                     v-if="!isVerbaPhone"

@@ -133,6 +133,7 @@ export const useEchoGrpPersonal = defineStore("echo-grp-personal", {
                 layout.crm_waiting_count = eventData.crm_waiting_count
             })
             .listen('.my-presence', (mine: MyPresence) => applyMyPresence(mine))
+            .listen('.slack-channel-read', (eventData: { channel_ids: number[] | null; ts: string | null }) => window.dispatchEvent(new CustomEvent('verba:slack-read', { detail: eventData })))
             .listen('.call-summaries-update', (eventData: { call_summaries_unread: number; activity_unread: number }) => applyCallSummariesUpdate(eventData))
             .listen('.task-badges-update', (eventData: { task_badges: TaskBadges }) => {
                 useLayoutStore().task_badges = eventData.task_badges

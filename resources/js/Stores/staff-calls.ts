@@ -9,6 +9,7 @@ import axios from "axios"
 import { usePage } from "@inertiajs/vue3"
 import { ctrans } from "@/Composables/useTrans"
 import { rememberedDataMode, type StaffCallQualitySample } from "@/Components/Messaging/Call/staffCallQuality"
+import { refreshVerbaCounts } from "@/Composables/useVerbaActivity"
 
 export interface StaffMeetingGuest {
     ulid: string
@@ -152,6 +153,10 @@ export const useStaffCalls = defineStore("staff-calls", {
         },
 
         handleBroadcast(call: StaffCall) {
+            const before = this.calls[call.ulid]
+            if (call.ended_at && !before?.ended_at && ["missed", "cancelled"].includes(call.outcome ?? "") && call.started_by_user_id !== this.myId && !call.present_user_ids.includes(this.myId as number)) {
+                refreshVerbaCounts()
+            }
             call.local_started_at = this.calls[call.ulid]?.local_started_at ?? Date.now() - (call.elapsed_seconds ?? 0) * 1000
             this.calls[call.ulid] = call
             if (this.active?.call.ulid === call.ulid) {
