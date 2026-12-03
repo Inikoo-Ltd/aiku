@@ -129,7 +129,7 @@ return [
      * (Raul, 26 Nov 2026, INI-427; names and members confirmed 27 Nov, INI-435).
      */
     'unrestricted_hidden_columns' => [
-        'staff_messages'             => ['body', 'file'],
+        'staff_messages'             => ['body', 'file', 'attachments'],
         'staff_message_schedules'    => ['text', 'failure_reason'],
         'staff_message_translations' => ['body'],
         'staff_message_stories'      => ['headline', 'blurb'],

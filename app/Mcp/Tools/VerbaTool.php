@@ -207,6 +207,7 @@ class VerbaTool extends Tool
                 'body'      => $message->body,
                 'has_image' => $message->hasImage() ? true : null,
                 'file'      => $message->isFile() ? ($message->file['name'] ?? true) : null,
+                'attachments' => $message->attachments ? collect($message->attachments)->pluck('name')->all() : null,
                 'voice'     => $message->isVoice() ? true : null,
                 'reactions' => $message->reactions->groupBy('emoji')->map(fn (Collection $group) => $group->map(fn ($reaction) => $reactors->get($reaction->user_id)?->chatName())->filter()->values()->all())->all() ?: null,
             ], fn ($value) => $value !== null && $value !== ''))->all(),

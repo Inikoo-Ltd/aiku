@@ -27,6 +27,7 @@ use Spatie\MediaLibrary\InteractsWithMedia;
  * @property int|null $parent_id
  * @property string $body
  * @property array{name: string, size: int, mime: string}|null $file
+ * @property array<int, array{media_id: int, name: string, size: int, mime: string, is_image: bool}>|null $attachments
  */
 class StaffMessage extends Model implements HasMedia
 {
@@ -44,6 +45,7 @@ class StaffMessage extends Model implements HasMedia
             'mentions' => 'array',
             'voice'    => 'array',
             'file'     => 'array',
+            'attachments' => 'array',
             'is_important' => 'boolean',
         ];
     }
@@ -55,6 +57,12 @@ class StaffMessage extends Model implements HasMedia
     public const array FILE_EXTENSIONS = ['pdf', 'doc', 'docx', 'xls', 'xlsx', 'csv', 'ppt', 'pptx', 'odt', 'ods', 'odp', 'rtf', 'txt', 'zip'];
 
     public const int FILE_MAX_KILOBYTES = 25600;
+
+    public const string ATTACHMENTS_COLLECTION = 'staff_chat_attachments';
+
+    public const int MAX_ATTACHMENTS = 5;
+
+    public const array IMAGE_EXTENSIONS = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'avif', 'heic'];
 
     public const string VOICE_TRANSCRIBING = 'transcribing';
 

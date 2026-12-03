@@ -27,7 +27,7 @@ class SendStaffMessage
     use AsAction;
 
     /**
-     * @param array{body?: string, parent_id?: int, image?: UploadedFile, file?: UploadedFile, voice?: UploadedFile, voice_duration?: float, verba_question_id?: int, language_id?: int|null} $modelData
+     * @param array{body?: string, parent_id?: int, image?: UploadedFile, file?: UploadedFile, attachments?: array<int, UploadedFile>, voice?: UploadedFile, voice_duration?: float, verba_question_id?: int, language_id?: int|null} $modelData
      */
     public function handle(StaffConversation $conversation, User $sender, array $modelData): StaffMessage
     {
@@ -65,6 +65,23 @@ class SendStaffMessage
                 'media_id' => $media->id,
                 'file'     => ['name' => Str::limit($file->getClientOriginalName(), 200, ''), 'size' => (int) $file->getSize(), 'mime' => (string) $media->mime_type],
             ]);
+        }
+
+        $uploads = array_values(array_filter($modelData['attachments'] ?? [], fn ($upload) => $upload instanceof UploadedFile));
+        if ($uploads) {
+            $attachments = [];
+            foreach (array_slice($uploads, 0, StaffMessage::MAX_ATTACHMENTS) as $upload) {
+                $extension = strtolower($upload->getClientOriginalExtension());
+                $isImage   = in_array($extension, StaffMessage::IMAGE_EXTENSIONS, true) && str_starts_with((string) $upload->getMimeType(), 'image/');
+                $media     = StoreMediaFromFile::run($message, [
+                    'path'         => $upload->getPathName(),
+                    'originalName' => $upload->getClientOriginalName(),
+                    'extension'    => $extension,
+                    'checksum'     => md5_file($upload->getPathName()),
+                ], StaffMessage::ATTACHMENTS_COLLECTION, $isImage ? 'image' : 'file');
+                $attachments[] = ['media_id' => $media->id, 'name' => Str::limit($upload->getClientOriginalName(), 200, ''), 'size' => (int) $upload->getSize(), 'mime' => (string) $media->mime_type, 'is_image' => $isImage];
+            }
+            $message->updateQuietly(['attachments' => $attachments]);
         }
 
         $voice = ($modelData['voice'] ?? null) instanceof UploadedFile ? $modelData['voice'] : null;
@@ -141,10 +158,12 @@ class SendStaffMessage
     public function rules(): array
     {
         return [
-            'body'           => ['required_without_all:image,voice,file', 'nullable', 'string', 'max:5000'],
-            'image'          => ['required_without_all:body,voice,file', 'nullable', 'prohibits:file', 'image', 'max:10240'],
-            'file'           => ['required_without_all:body,voice,image', 'nullable', 'file', 'extensions:'.implode(',', StaffMessage::FILE_EXTENSIONS), 'mimes:'.implode(',', StaffMessage::FILE_EXTENSIONS), 'max:'.StaffMessage::FILE_MAX_KILOBYTES],
-            'voice'          => ['nullable', 'prohibits:image,body,file', 'file', 'mimetypes:'.implode(',', TranscribeStaffVoiceMessage::MIME_TYPES), 'max:'.TranscribeStaffVoiceMessage::MAX_KILOBYTES],
+            'body'           => ['required_without_all:image,voice,file,attachments', 'nullable', 'string', 'max:5000'],
+            'image'          => ['required_without_all:body,voice,file,attachments', 'nullable', 'prohibits:file,attachments', 'image', 'max:10240'],
+            'attachments'    => ['required_without_all:body,voice,image,file', 'nullable', 'array', 'max:'.StaffMessage::MAX_ATTACHMENTS, 'prohibits:file'],
+            'attachments.*'  => ['file', 'extensions:'.implode(',', [...StaffMessage::IMAGE_EXTENSIONS, ...StaffMessage::FILE_EXTENSIONS]), 'mimes:'.implode(',', [...StaffMessage::IMAGE_EXTENSIONS, ...StaffMessage::FILE_EXTENSIONS]), 'max:'.StaffMessage::FILE_MAX_KILOBYTES],
+            'file'           => ['required_without_all:body,voice,image,attachments', 'nullable', 'file', 'extensions:'.implode(',', StaffMessage::FILE_EXTENSIONS), 'mimes:'.implode(',', StaffMessage::FILE_EXTENSIONS), 'max:'.StaffMessage::FILE_MAX_KILOBYTES],
+            'voice'          => ['nullable', 'prohibits:image,body,file,attachments', 'file', 'mimetypes:'.implode(',', TranscribeStaffVoiceMessage::MIME_TYPES), 'max:'.TranscribeStaffVoiceMessage::MAX_KILOBYTES],
             'voice_duration' => ['required_with:voice', 'nullable', 'numeric', 'min:0', 'max:'.(TranscribeStaffVoiceMessage::MAX_SECONDS + 5)],
             'parent_id'      => ['sometimes', 'nullable', 'integer', 'exists:staff_messages,id'],
         ];
@@ -152,7 +171,7 @@ class SendStaffMessage
 
     public function asController(StaffConversation $staffConversation, ActionRequest $request): StaffMessageResource
     {
-        $message = $this->handle($staffConversation, $request->user(), $request->validated() + ['image' => $request->file('image'), 'file' => $request->file('file'), 'voice' => $request->file('voice')]);
+        $message = $this->handle($staffConversation, $request->user(), $request->validated() + ['image' => $request->file('image'), 'file' => $request->file('file'), 'attachments' => $request->file('attachments', []), 'voice' => $request->file('voice')]);
         if ($staffConversation->context_type && $staffConversation->isActiveParticipant($request->user())) {
             $staffConversation->participants()->updateExistingPivot($request->user()->id, ['is_watching' => true]);
         }
