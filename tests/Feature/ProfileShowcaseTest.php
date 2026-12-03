@@ -185,3 +185,30 @@ test('the rail gets the latest 50 notifications', function () {
     expect($notifications)->toHaveCount(50)
         ->and($notifications->first()->resolve()['title'])->toBe('Rail 52');
 });
+
+test('profile showcase shows the holiday left this year only to staff with a leave balance', function () {
+    getJson(route('grp.profile.showcase.show'))
+        ->assertOk()
+        ->assertJsonPath('data.holiday', null);
+
+    $user         = $this->adminGuest->getUser();
+    $organisation = createOrganisation();
+    $employee     = \App\Models\HumanResources\Employee::factory()->create([
+        'organisation_id' => $organisation->id,
+        'group_id'        => $this->group->id,
+    ]);
+    $user->employees()->attach($employee->id, ['group_id' => $this->group->id, 'organisation_id' => $organisation->id]);
+
+    $contract = \App\Actions\HumanResources\EmployeeContract\StoreEmployeeContract::make()->action($employee, [
+        'start_date'        => now()->startOfYear()->toDateString(),
+        'annual_leave_days' => 20,
+    ]);
+    \App\Actions\HumanResources\Leave\GenerateEmployeeLeaveBalance::make()->handle($contract, now()->startOfYear())
+        ->update(['annual_used' => 19.5]);
+
+    getJson(route('grp.profile.showcase.show'))
+        ->assertOk()
+        ->assertJsonPath('data.holiday.annual_allowance', 20)
+        ->assertJsonPath('data.holiday.annual_used', 19.5)
+        ->assertJsonPath('data.holiday.annual_remaining', 0.5);
+});

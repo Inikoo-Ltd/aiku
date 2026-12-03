@@ -4,7 +4,7 @@ import { useFormatTime } from '@/Composables/useFormatTime'
 import { Image as ImageTS } from '@/types/Image'
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
 import { library } from '@fortawesome/fontawesome-svg-core'
-import { faCalendarAlt, faAt, faUserClock, faCamera, faCommentAlt, faPen, faCheck, faTimes, faSignOutAlt, faSlidersH, faSmile, faDownload } from '@fal'
+import { faCalendarAlt, faAt, faUserClock, faCamera, faCommentAlt, faPen, faCheck, faTimes, faSignOutAlt, faSlidersH, faSmile, faDownload, faUmbrellaBeach } from '@fal'
 import { faCheckCircle, faTimesCircle } from '@fas'
 import { ctrans } from '@/Composables/useTrans'
 import { computed, inject, nextTick, onMounted, ref } from 'vue'
@@ -21,7 +21,7 @@ import { layoutStructure } from '@/Composables/useLayoutStructure'
 import { formatDuration, intervalToDuration } from 'date-fns'
 import { useMediaQuery } from '@vueuse/core'
 
-library.add(faCalendarAlt, faAt, faUserClock, faCamera, faCommentAlt, faPen, faCheck, faTimes, faSignOutAlt, faSlidersH, faSmile, faCheckCircle, faTimesCircle, faDownload)
+library.add(faCalendarAlt, faAt, faUserClock, faCamera, faCommentAlt, faPen, faCheck, faTimes, faSignOutAlt, faSlidersH, faSmile, faCheckCircle, faTimesCircle, faDownload, faUmbrellaBeach)
 
 interface ProfileData {
     username: string
@@ -34,6 +34,12 @@ interface ProfileData {
     contact_name: string | null
     nickname: string | null
     created_at: string | null
+    holiday: {
+        annual_allowance: number
+        annual_used: number
+        annual_remaining: number
+        period_end: string | null
+    } | null
 }
 
 defineProps<{
@@ -292,7 +298,7 @@ onMounted(async () => {
                     </div>
                 </div>
 
-                <dl class="mt-6 grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <dl class="mt-6 grid grid-cols-1 gap-4" :class="profile?.holiday ? 'sm:grid-cols-2 lg:grid-cols-3' : 'sm:grid-cols-2'">
                     <div class="flex items-start gap-x-3 rounded-xl bg-gray-50 px-4 py-3 ring-1 ring-inset ring-gray-100">
                         <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white text-[color:var(--profile-accent)] ring-1 ring-gray-200">
                             <FontAwesomeIcon icon="fal fa-calendar-alt" fixed-width aria-hidden="true" />
@@ -342,6 +348,21 @@ onMounted(async () => {
                             class="flex h-8 w-8 shrink-0 items-center justify-center self-center rounded-full text-gray-400 hover:bg-white hover:text-[color:var(--profile-accent)]">
                             <FontAwesomeIcon icon="fal fa-pen" fixed-width aria-hidden="true" />
                         </button>
+                    </div>
+
+                    <div v-if="profile?.holiday" class="flex items-start gap-x-3 rounded-xl bg-gray-50 px-4 py-3 ring-1 ring-inset ring-gray-100">
+                        <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white text-[color:var(--profile-accent)] ring-1 ring-gray-200">
+                            <FontAwesomeIcon icon="fal fa-umbrella-beach" fixed-width aria-hidden="true" />
+                        </div>
+                        <div class="min-w-0">
+                            <dt class="text-xs font-medium uppercase tracking-wide text-gray-400">{{ ctrans('Holiday available') }}</dt>
+                            <dd class="text-sm font-medium text-gray-900">
+                                {{ ctrans(':remaining of :allowance days', { remaining: String(profile.holiday.annual_remaining), allowance: String(profile.holiday.annual_allowance) }) }}
+                                <span class="ml-1 font-normal text-gray-400">
+                                    ({{ ctrans(':used used', { used: String(profile.holiday.annual_used) }) }}<template v-if="profile.holiday.period_end">, {{ ctrans('until :date', { date: useFormatTime(profile.holiday.period_end) }) }}</template>)
+                                </span>
+                            </dd>
+                        </div>
                     </div>
                 </dl>
             </div>

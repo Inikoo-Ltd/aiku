@@ -355,7 +355,9 @@ class Employee extends Model implements HasMedia, Auditable
             })
             ->where(fn ($q) => $q->whereNull('period_start')->orWhere('period_start', '<=', now()->toDateString()))
             ->where(fn ($q) => $q->whereNull('period_end')->orWhere('period_end', '>=', now()->toDateString()))
-            ->orderByRaw('period_start DESC NULLS LAST');
+            ->orderByRaw('period_start DESC NULLS LAST')
+            ->orderByDesc('employee_contract_id')
+            ->orderByDesc('id');
     }
 
     public function latestAnalytics(): HasOne
