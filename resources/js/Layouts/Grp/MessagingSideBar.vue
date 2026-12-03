@@ -165,6 +165,7 @@ const searchInput = ref<HTMLInputElement | null>(null)
 const search = ref("")
 const coworkers = ref<StaffCoworker[]>([])
 const searchResults = ref<StaffCoworker[]>([])
+const searchResultsFor = ref("")
 const plusOpened = ref(false)
 const nowTick = ref(0)
 let searchTimeout: ReturnType<typeof setTimeout> | null = null
@@ -232,14 +233,15 @@ const fetchSearchResults = async (q: string) => {
         return
     }
     const { data } = await axios.get(route("grp.chat.staff.coworkers.index"), { params: { q } })
+    if (q !== query.value) return
     searchResults.value = data.data ?? []
+    searchResultsFor.value = q
 }
 
-// ponytail: "+" search hits the server (needs offline matches too); the auto filter (>10 online) just narrows the already-fetched list client side
 const onSearchInput = () => {
-    if (!plusOpened.value) return
+    if (!showInput.value) return
     if (searchTimeout) clearTimeout(searchTimeout)
-    searchTimeout = setTimeout(() => fetchSearchResults(search.value), 300)
+    searchTimeout = setTimeout(() => fetchSearchResults(query.value), 300)
 }
 
 const openPlusSearch = () => {
@@ -321,17 +323,15 @@ const onlineTooltip = computed(() => {
 const orgOnlineCount = computed(() => (nowTick.value, coworkers.value.filter((c) => inSelectedOrg(c) && presence(c) === 'online' && c.id !== myId.value).length))
 const teamOnlineCount = computed(() => (nowTick.value, teamOnlineCoworkers.value.filter((c) => c.id !== myId.value).length))
 
-const showInput = computed(() => plusOpened.value)
+const isPeopleTab = computed(() => activeTab.value !== "messages")
+const showInput = computed(() => plusOpened.value || isPeopleTab.value)
 const searchPlaceholder = computed(() => ctrans('Find a coworker…'))
 const query = computed(() => search.value.trim().toLowerCase())
-const clientFilterActive = computed(() => !plusOpened.value && query.value.length > 0)
-const filteredTeamCoworkers = computed(() =>
-    clientFilterActive.value ? teamCoworkers.value.filter((c) => c.name.toLowerCase().includes(query.value)) : teamCoworkers.value
-)
-const showSearchResults = computed(() => plusOpened.value && query.value.length > 0)
+const showSearchResults = computed(() => showInput.value && query.value.length > 0)
 const sortedSearchResults = computed(() => {
     const presenceOrder = { 'online': 0, 'idle': 1, 'offline': 2 }
-    return [...searchResults.value].sort((a, b) => {
+    const answered = searchResultsFor.value === query.value
+    return searchResults.value.filter((c) => answered || c.name.toLowerCase().includes(query.value)).sort((a, b) => {
         const presA = presence(a)
         const presB = presence(b)
         if (presenceOrder[presA as keyof typeof presenceOrder] !== presenceOrder[presB as keyof typeof presenceOrder]) {
@@ -376,6 +376,7 @@ const selectTab = (tab: SideBarTab) => {
         return
     }
     orgPickerOpen.value = false
+    if (tab !== activeTab.value) closeSearch()
     activeTab.value = tab
 }
 const pickOrg = (orgId: number) => {
@@ -400,7 +401,7 @@ const filteredPeopleList = computed(() => {
         return coworkers.value.filter((c) => inSelectedOrg(c) && presence(c) === 'online' && c.id !== myId.value).sort(byName)
     }
     if (activeTab.value === "team") {
-        return filteredTeamCoworkers.value
+        return teamCoworkers.value
     }
     return []
 })

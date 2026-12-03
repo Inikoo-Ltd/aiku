@@ -967,7 +967,14 @@ describe('pallet ledger (HELP-5084)', function () {
 
         $ledger = \App\Actions\Inventory\PalletMovement\UI\ShowPalletLedger::make()->handle($this->organisation);
         expect($ledger['types'][0])->toMatchArray(['floating' => 95, 'in_use' => 22, 'broken' => 0])
-            ->and(collect($ledger['months'])->firstWhere('month', now()->format('Y-m')))->toMatchArray(['freed' => 5, 'broken' => 3, 'collected' => 3, 'count' => 20]);
+            ->and(collect($ledger['months'])->firstWhere('month', now()->format('Y-m')))->toMatchArray(['freed' => 5, 'broken' => 3, 'collected' => 3, 'count' => -10]);
+
+        $this->post(route('grp.models.org.pallet_count.store', [$this->organisation->id]), [
+            'org_stock_id' => $this->pallet->id, 'floating' => 94, 'in_use' => 22, 'broken' => 0,
+        ])->assertSessionHasNoErrors();
+
+        $ledger = \App\Actions\Inventory\PalletMovement\UI\ShowPalletLedger::make()->handle($this->organisation);
+        expect(collect($ledger['months'])->firstWhere('month', now()->format('Y-m'))['count'])->toBe(-11);
 
         $this->withoutVite()
             ->get(route('grp.org.warehouses.show.inventory.pallet_ledger', [$this->organisation->slug, $this->palletLocation->warehouse->slug]))
@@ -992,5 +999,19 @@ describe('pallet ledger (HELP-5084)', function () {
 
         $this->patch(route('grp.models.org.pallet_ledger_settings.update', [$this->organisation->id]), ['org_stock_ids' => [999999999]])
             ->assertSessionHasErrors('org_stock_ids.0');
+
+        [$homeless] = costFixStockInLocation($this->group, $this->organisation, 'PLN'.random_int(10000, 99999));
+        \App\Models\Inventory\LocationOrgStock::where('org_stock_id', $homeless->id)->delete();
+        $this->patch(route('grp.models.org.pallet_ledger_settings.update', [$this->organisation->id]), ['org_stock_ids' => [$this->pallet->id, $homeless->id]])
+            ->assertSessionHasErrors('org_stock_ids');
+    });
+
+    test('when goods in must enter pallets, every pallet type needs an answer, 0 included', function () {
+        $rules = \App\Actions\Inventory\PalletMovement\StorePalletsUsed::rules($this->organisation, true);
+        $check = fn (array $data) => \Illuminate\Support\Facades\Validator::make($data, $rules)->fails();
+
+        expect($check(['pallets' => []]))->toBeTrue()
+            ->and($check(['pallets' => [['org_stock_id' => $this->pallet->id, 'quantity' => null]]]))->toBeTrue()
+            ->and($check(['pallets' => [['org_stock_id' => $this->pallet->id, 'quantity' => 0]]]))->toBeFalse();
     });
 });

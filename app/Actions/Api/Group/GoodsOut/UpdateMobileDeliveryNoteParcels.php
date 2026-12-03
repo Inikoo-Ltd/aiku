@@ -47,12 +47,16 @@ class UpdateMobileDeliveryNoteParcels
             'parcels.*.pallet_org_stock_id' => ['sometimes', 'nullable', 'integer'],
         ])->validate();
 
+        $savedParcels = count((array) $deliveryNote->parcels) === count($data['parcels']) ? array_values((array) $deliveryNote->parcels) : [];
+
         $parcels = collect($data['parcels'])
-            ->map(fn (array $parcel) => array_filter([
+            ->map(fn (array $parcel, int $index) => array_filter([
                 'weight'     => (float) $parcel['weight_kg'],
                 'dimensions' => array_map(fn ($dimension) => (float) $dimension, array_values($parcel['dimensions_cm'])),
                 'boxes'      => isset($parcel['boxes']) ? (int) $parcel['boxes'] : null,
-                'pallet_org_stock_id' => isset($parcel['pallet_org_stock_id']) ? (int) $parcel['pallet_org_stock_id'] : null,
+                'pallet_org_stock_id' => array_key_exists('pallet_org_stock_id', $parcel)
+                    ? (isset($parcel['pallet_org_stock_id']) ? (int) $parcel['pallet_org_stock_id'] : null)
+                    : ($savedParcels[$index]['pallet_org_stock_id'] ?? null),
             ], fn ($value) => $value !== null))
             ->values()
             ->all();

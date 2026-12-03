@@ -46,6 +46,8 @@ class ConsolidateRecurringBill extends OrgAction
                 return $alreadyConsolidatedInvoice;
             }
 
+            $recurringBill = RecalculateRecurringBillDiscounts::run($recurringBill);
+
             $recurringBill = $this->update($recurringBill, [
                 'status'   => RecurringBillStatusEnum::FORMER,
                 'end_date' => now()

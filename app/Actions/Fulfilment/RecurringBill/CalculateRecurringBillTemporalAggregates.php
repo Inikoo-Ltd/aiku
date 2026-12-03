@@ -30,6 +30,8 @@ class CalculateRecurringBillTemporalAggregates extends OrgAction
             return $recurringBill;
         }
 
+        RecalculateRecurringBillDiscounts::run($recurringBill);
+
         /** @var RecurringBillTransaction $transactions */
         $transactions = $recurringBill->transactions()->whereIn('item_type', ['Pallet','Space','StoredItem'])->get();
 

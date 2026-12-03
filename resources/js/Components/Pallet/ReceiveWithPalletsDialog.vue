@@ -21,13 +21,13 @@ const emit = defineEmits<{
 	(e: "close"): void
 }>()
 
-const quantities = ref<Record<number, number>>({})
+const quantities = ref<Record<number, number | null>>({})
 const errors = ref<string[]>([])
 const isLoading = ref(false)
 
 watch(() => props.visible, (visible) => {
 	if (visible) {
-		quantities.value = Object.fromEntries(props.palletTypes.map((type) => [type.id, 0]))
+		quantities.value = Object.fromEntries(props.palletTypes.map((type) => [type.id, null]))
 		errors.value = []
 	}
 })
@@ -35,6 +35,10 @@ watch(() => props.visible, (visible) => {
 const pallets = computed(() => props.palletTypes.map((type) => ({ org_stock_id: type.id, quantity: quantities.value[type.id] ?? 0 })))
 
 const submit = () => {
+	if (props.required && props.palletTypes.some((type) => quantities.value[type.id] === null || quantities.value[type.id] === undefined)) {
+		errors.value = [ctrans("Enter the pallets used for each type, 0 if none.")]
+		return
+	}
 	const method = (props.action.method ?? "post") as "post" | "patch"
 	router[method](route(props.action.name, props.action.parameters), { pallets: pallets.value }, {
 		onStart: () => { isLoading.value = true },
@@ -69,7 +73,7 @@ const submit = () => {
 					:min="0"
 					:useGrouping="false"
 					inputClass="!w-20 !text-center"
-					@input="(event: InputNumberInputEvent) => (quantities[type.id] = typeof event.value === 'number' ? event.value : 0)"
+					@input="(event: InputNumberInputEvent) => (quantities[type.id] = typeof event.value === 'number' ? event.value : null)"
 				/>
 			</div>
 			<div v-if="errors.length" class="text-xs text-red-500">
