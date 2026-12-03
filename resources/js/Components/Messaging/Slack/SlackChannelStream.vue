@@ -370,8 +370,16 @@ const markReadSoon = () => {
     readTimer = setTimeout(markRead, 800)
 }
 
+let pinnedToBottom = true
+const streamResize = new ResizeObserver(() => pinnedToBottom && scrollToBottom())
+watch(streamEl, (element, previous) => {
+    if (previous) streamResize.unobserve(previous)
+    if (element) streamResize.observe(element)
+})
+
 const onStreamScroll = () => {
-    if (!isNearBottom()) return
+    pinnedToBottom = isNearBottom()
+    if (!pinnedToBottom) return
     newBelow.value = 0
     markReadSoon()
 }
@@ -388,6 +396,7 @@ watch(() => props.cached, (isCached, wasCached) => {
 })
 onUnmounted(() => {
     document.removeEventListener("visibilitychange", markReadSoon)
+    streamResize.disconnect()
     if (readTimer) clearTimeout(readTimer)
 })
 
