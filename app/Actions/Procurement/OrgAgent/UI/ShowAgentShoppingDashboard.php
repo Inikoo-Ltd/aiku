@@ -154,7 +154,7 @@ class ShowAgentShoppingDashboard extends OrgAction
             'Procurement/AgentShoppingDashboard',
             [
                 'breadcrumbs' => $this->getBreadcrumbs($this->orgAgent, $request->route()->originalParameters()),
-                'title'       => __('Shopping'),
+                'title'       => $this->getAgentShoppingBrowserTitle($this->orgAgent, __('Shopping')),
                 'pageHead'    => [
                     'icon'          => [
                         'icon'  => ['fal', 'fa-shopping-basket'],

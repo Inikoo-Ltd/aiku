@@ -375,7 +375,7 @@ class ShowAgentOrderStage extends OrgAction
             'Procurement/AgentOrderStage',
             [
                 'breadcrumbs' => $this->getBreadcrumbs($this->orgAgent, $this->stage, $request->route()->originalParameters()),
-                'title'       => $stage['title'],
+                'title'       => $this->getAgentShoppingBrowserTitle($this->orgAgent, $stage['title']),
                 'pageHead'    => [
                     'icon'          => ['icon' => ['fal', $stage['icon']], 'title' => $stage['title']],
                     'model'         => $this->orgAgent->agent->name,

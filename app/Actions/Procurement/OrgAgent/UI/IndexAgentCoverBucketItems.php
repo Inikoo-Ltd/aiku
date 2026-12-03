@@ -507,7 +507,7 @@ class IndexAgentCoverBucketItems extends OrgAction
             'Procurement/AgentCoverBucketItems',
             [
                 'breadcrumbs' => $this->getBreadcrumbs($this->orgAgent, $request->route()->originalParameters()),
-                'title'       => $this->bucketLabel(),
+                'title'       => $this->getAgentShoppingBrowserTitle($this->orgAgent, $this->bucketLabel()),
                 'pageHead'    => [
                     'icon'          => [
                         'icon'  => ['fal', 'fa-shopping-basket'],

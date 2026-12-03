@@ -14,6 +14,11 @@ use App\Models\Procurement\OrgAgent;
 
 trait WithAgentShoppingSubNavigation
 {
+    protected function getAgentShoppingBrowserTitle(OrgAgent $orgAgent, string $pageTitle): string
+    {
+        return '('.$this->organisation->code.' '.$orgAgent->agent->organisation->code.') '.$pageTitle;
+    }
+
     protected function getAgentShoppingNavigation(OrgAgent $parent): array
     {
         return [
