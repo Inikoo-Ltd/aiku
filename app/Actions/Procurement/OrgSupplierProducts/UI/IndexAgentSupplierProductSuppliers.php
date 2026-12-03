@@ -57,6 +57,7 @@ class IndexAgentSupplierProductSuppliers extends OrgAction
                 'suppliers.code as supplier_code',
                 'suppliers.name as supplier_name',
                 'suppliers.slug as supplier_slug',
+                'suppliers.status as supplier_status',
                 'currencies.code as currency_code',
             ])
             ->defaultSort('supplier_code')
@@ -77,7 +78,7 @@ class IndexAgentSupplierProductSuppliers extends OrgAction
      * The other suppliers of the agent that supply the same SKU, for the Provided by box of the showcase,
      * each linked to its own page when the agent has one.
      *
-     * @return array<int, array{id: int, supplier_code: string, supplier_name: string, image: array<string, mixed>|null, code: string, is_available: bool, can_be_preferred: bool, preferred_in: array<int, string>, supplier_route: array<string, mixed>, route: array<string, mixed>|null}>
+     * @return array<int, array{id: int, supplier_code: string, supplier_name: string, image: array<string, mixed>|null, code: string, is_available: bool, is_supplier_archived: bool, can_be_preferred: bool, preferred_in: array<int, string>, supplier_route: array<string, mixed>, route: array<string, mixed>|null}>
      */
     public static function otherSuppliers(SupplierProduct $supplierProduct, AgentOrganisationSelection $selection, Organisation $agentOrganisation): array
     {
@@ -103,6 +104,7 @@ class IndexAgentSupplierProductSuppliers extends OrgAction
                 'suppliers.code as supplier_code',
                 'suppliers.name as supplier_name',
                 'suppliers.slug as supplier_slug',
+                'suppliers.status as supplier_status',
             ]);
 
         $preferredIn = self::preferredInByProduct($supplierProduct, $agent);
@@ -120,6 +122,7 @@ class IndexAgentSupplierProductSuppliers extends OrgAction
             'image'         => $other->supplier?->imageSources(),
             'code'          => $other->code,
             'is_available'  => (bool) $other->is_available,
+            'is_supplier_archived' => !$other->supplier_status,
             'can_be_preferred' => CopySupplierProductsToSupplier::canBecomePreferred($other),
             'preferred_in'  => $preferredIn[$other->id] ?? [],
             'supplier_route' => $selection->route('grp.org.procurement.org_suppliers.show', ['organisation' => $agentOrganisation->slug, 'supplier' => $other->supplier_slug]),

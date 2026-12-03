@@ -31,6 +31,7 @@ class AgentSupplierProductSuppliersResource extends JsonResource
             'id'                 => $this->id,
             'supplier_code'      => $this->supplier_code,
             'supplier_name'      => $this->supplier_name,
+            'is_supplier_archived' => !$this->supplier_status,
             'code'               => $this->code,
             'name'               => $this->name,
             'cost'               => $this->cost,
