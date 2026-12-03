@@ -21,9 +21,8 @@ use App\Actions\Procurement\OrgSupplier\WithOrgSupplierSubNavigation;
 use App\Actions\Procurement\UI\ShowProcurementDashboard;
 use App\Actions\Procurement\WithAgentOrganisation;
 use App\Actions\SupplyChain\SupplierProduct\CopySupplierProductsToSupplier;
+use App\Actions\SupplyChain\SupplierProduct\UpdateSupplierProduct;
 use App\Enums\Procurement\OrgSupplierProduct\OrgSupplierProductStateEnum;
-use App\Enums\SupplyChain\SupplierProduct\SupplierProductStateEnum;
-use App\Enums\SysAdmin\Authorisation\GroupPermissionsEnum;
 use App\Enums\UI\Procurement\OrgSupplierProductsTabsEnum;
 use App\Http\Resources\History\HistoryResource;
 use App\Http\Resources\Procurement\AgentSuppliersDataQualityResource;
@@ -585,9 +584,10 @@ class IndexOrgSupplierProducts extends OrgAction
                         : Inertia::optional(fn () => AgentSuppliersDataQualityResource::collection(IndexAgentSuppliersDataQuality::run($agent, $this->parent, OrgSupplierProductsTabsEnum::SUPPLIERS->value))))
                     : null,
                 'labels_print'  => $this->getLabelsPrint(),
-                'state_options' => $request->user()->authTo(GroupPermissionsEnum::SUPPLY_CHAIN_EDIT->value)
-                    ? collect(SupplierProductStateEnum::labels())->map(fn ($label, $value) => ['value' => $value, 'label' => $label])->values()->all()
-                    : null,
+                'state_options' => UpdateSupplierProduct::stateOptionsFor(
+                    $request->user(),
+                    $this->organisation->type === OrganisationTypeEnum::AGENT && $request->user()->authTo("procurement.{$this->organisation->id}.edit")
+                ),
                 'organisation_state_options' => collect(OrgSupplierProductStateEnum::labels())->map(fn ($label, $value) => ['value' => $value, 'label' => $label])->values()->all(),
                 'link_group_sko_route' => $request->user()->authTo("procurement.{$this->organisation->id}.edit")
                     ? ['name' => 'grp.models.org.org_supplier_product.link_group_sko', 'parameters' => ['organisation' => $this->organisation->id]]
