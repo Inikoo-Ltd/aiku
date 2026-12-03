@@ -5121,6 +5121,106 @@ test('cost of goods sold report splits an Aurora pick across shops by revenue an
         ->assertInertia(fn ($page) => $page->component('Org/Reports/CostOfGoodsSoldReport'));
 });
 
+test('cost of goods sold by product costs each sale line from its picks, estimates what they miss and keeps uncostable lines out of the margin, HELP-5112', function () {
+    require_once __DIR__.'/../Support/InventoryHelpers.php';
+    require_once __DIR__.'/../Support/ProductionHelpers.php';
+
+    $suffix     = strtoupper(Str::random(5));
+    $production = \App\Models\Production\Production::where('organisation_id', $this->organisation->id)->orderBy('id')->first()
+        ?? \App\Actions\Production\Production\StoreProduction::make()->action($this->organisation, ['code' => 'P'.$suffix, 'name' => 'HELP-5112']);
+    $task       = \Tests\Feature\stepTestManufactureTask($production);
+    $material   = \App\Actions\Production\RawMaterial\StoreRawMaterial::make()->action($production, [
+        'type'        => \App\Enums\Production\RawMaterial\RawMaterialTypeEnum::CONSUMABLE->value,
+        'code'        => 'RM'.$suffix,
+        'description' => 'HELP-5112 material',
+        'unit'        => \App\Enums\Production\RawMaterial\RawMaterialUnitEnum::UNIT->value,
+        'unit_cost'   => 3,
+    ]);
+
+    $sko = function (string $code, float $stockValue, ?float $materialPerUnit = null) use ($suffix, $production, $task, $material) {
+        [$orgStock, $location] = \Tests\Feature\costFixStockInLocation($this->group, $this->organisation, $code.$suffix);
+        $orgStock->update(['sku_value' => $stockValue, 'lpp_per_sku' => $stockValue, 'packed_in' => 1]);
+        if ($materialPerUnit !== null) {
+            $artefact = \App\Actions\Production\Artefact\StoreArtefact::make()->action($production, ['state' => \App\Enums\Production\Artefact\ArtefactStateEnum::ACTIVE->value, 'code' => $code.$suffix, 'name' => $code, 'org_stock_id' => $orgStock->id]);
+            $artefact->manufactureTasks()->sync([$task->id => ['position' => 1, 'units_per_artefact' => 1]]);
+            \App\Actions\Production\Artefact\AttachRawMaterialToRecipeStep::make()->action(\App\Models\Production\ArtefactManufactureTask::where('artefact_id', $artefact->id)->first(), ['raw_material_id' => $material->id, 'quantity_per_unit' => $materialPerUnit]);
+        }
+
+        return [$orgStock, $location];
+    };
+    [$bought, $boughtLocation] = $sko('BUY', 60);
+    [$made] = $sko('MADE', 4, 1);
+    [$notSent] = $sko('NOSEND', 5);
+    [$badRecipe] = $sko('BADRCP', 4, 10);
+
+    $product            = StoreProduct::make()->action($this->shop, array_merge(Product::factory()->definition(), [
+        'trade_units' => [['id' => $this->tradeUnit1->id, 'quantity' => 1]],
+        'price'       => 160,
+        'unit'        => 'unit',
+    ]));
+    $customer           = createCustomer($this->shop);
+    $invoice            = StoreInvoice::make()->action($customer, Invoice::factory()->definition());
+    $invoiceTransaction = StoreInvoiceTransaction::make()->action($invoice, $product->historicAsset, [
+        'date'            => now(),
+        'tax_category_id' => $invoice->tax_category_id,
+        'quantity'        => 10,
+        'gross_amount'    => 1600,
+        'net_amount'      => 1600,
+    ]);
+
+    $common        = ['group_id' => $this->group->id, 'organisation_id' => $this->organisation->id, 'shop_id' => $this->shop->id];
+    $transactionId = DB::table('transactions')->insertGetId($common + [
+        'customer_id' => $customer->id, 'tax_category_id' => $invoice->tax_category_id, 'date' => '2001-05-10', 'data' => '{}',
+        'quantity_ordered' => 10, 'quantity_dispatched' => 10, 'grp_net_amount' => 1600, 'model_type' => 'Product', 'model_id' => $product->id,
+    ]);
+    DB::table('invoice_transactions')->where('id', $invoiceTransaction->id)->update(['date' => '2001-05-15', 'transaction_id' => $transactionId]);
+    DB::table('invoice_transaction_has_org_stocks')->where('invoice_transaction_id', $invoiceTransaction->id)->delete();
+    foreach ([[$bought, 1000], [$made, 100], [$notSent, 300], [$badRecipe, 200]] as [$orgStock, $revenue]) {
+        DB::table('invoice_transaction_has_org_stocks')->insert([
+            'invoice_transaction_id' => $invoiceTransaction->id,
+            'org_stock_id'           => $orgStock->id,
+            'org_stock_family_id'    => $orgStock->org_stock_family_id,
+            'net_amount'             => $revenue,
+            'org_net_amount'         => $revenue,
+            'grp_net_amount'         => $revenue,
+        ]);
+    }
+
+    $deliveryNoteId = DB::table('delivery_notes')->insertGetId($common + [
+        'slug' => 'dn-'.Str::lower($suffix), 'reference' => 'DN-'.$suffix, 'type' => 'order', 'state' => 'dispatched', 'warehouse_id' => $boughtLocation->warehouse_id,
+        'customer_id' => $customer->id, 'date' => '2001-05-12', 'data' => '{}', 'created_at' => now(), 'updated_at' => now(),
+    ]);
+    foreach ([$bought, $made, $badRecipe] as $orgStock) {
+        DB::table('delivery_note_items')->insert($common + [
+            'delivery_note_id' => $deliveryNoteId, 'transaction_id' => $transactionId, 'org_stock_id' => $orgStock->id,
+            'quantity_required' => 10, 'quantity_dispatched' => 10, 'state' => 'dispatched', 'data' => '{}',
+        ]);
+    }
+
+    \App\Actions\Inventory\OrgStockMovement\StoreOrgStockMovement::make()->action($bought, $boughtLocation, [
+        'quantity' => -4,
+        'type'     => \App\Enums\Inventory\OrgStockMovement\OrgStockMovementTypeEnum::PICKED,
+    ]);
+    DB::table('org_stock_movements')->where('org_stock_id', $bought->id)->where('type', 'picked')
+        ->update(['date' => '2001-05-11', 'org_amount' => -200, 'parent_type' => null, 'parent_id' => null]);
+
+    $productRows = (new \App\Exports\Reports\CostOfGoodsSoldByProductExport($this->organisation->id, '2001-05-01', '2001-05-31'))->queryProductRows()
+        ->where('product_code', $product->code)->values();
+    $sheet       = fn (string $groupBy) => new \App\Exports\Reports\CostOfGoodsSoldByProductExport($this->organisation->id, '2001-05-01', '2001-05-31', $groupBy, $productRows);
+    $mapped      = fn (string $groupBy) => $sheet($groupBy)->collection()->map(fn ($row) => $sheet($groupBy)->map($row))->values()->all();
+    $metrics     = [1600.0, 1300.0, 0.0, 580.0, 580.0, 720.0, 55.4, 300.0, 1100.0, 530.0, 51.8, 500.0];
+
+    expect($mapped('month'))->toBe([['2001-05', ...$metrics]])
+        ->and($mapped('family'))->toBe([['2001-05', $this->shop->code, $productRows[0]->family_code, ...$metrics]])
+        ->and($mapped('product'))->toBe([[$this->shop->code, $productRows[0]->family_code, $product->code, $product->name, ...$metrics]]);
+
+    $toFix = (new \App\Exports\Reports\CostOfGoodsSoldCostsToFixExport($this->organisation->id, '2001-05-01', '2001-05-31'))->collection()
+        ->whereIn('code', [$bought->code, $made->code, $notSent->code, $badRecipe->code]);
+    expect($toFix->pluck('issue', 'code')->all())->toBe([$badRecipe->code => 'recipe_out_of_range']);
+
+    get(route('grp.org.reports.cogs.margin_export', [$this->organisation->slug, 'start_date' => '2001-05-01', 'end_date' => '2001-05-31']))->assertOk();
+});
+
 test('services to partner invoice category takes partner invoices whose lines are all services, judged by the order lines until the invoice has its own', function () {
     $invoiceCategory = StoreInvoiceCategory::make()->action($this->organisation, [
         'name'        => 'Services to partners',
