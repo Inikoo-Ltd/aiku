@@ -1381,38 +1381,94 @@ function tiktokFulfilmentOrder(object $ctx, int $ordered, int $onPallet, bool $s
     return [$tiktokUser->refresh(), $palletReturn->refresh(), $stock->refresh()];
 }
 
-test('a fulfilment order tiktok shows as sent is picked from its pallet and dispatched once, HELP-4974', function () {
+test('a fulfilment order tiktok shows as sent is dispatched once without moving stock and frees what it held, HELP-4974', function () {
     [$tiktokUser, $palletReturn, $stock] = tiktokFulfilmentOrder($this, ordered: 2, onPallet: 10);
+
+    expect($stock->getQuantityReservedInOtherReturns(null))->toEqual(2.0);
 
     fakeTiktokOrderIntake([tiktokOrder($palletReturn->platform_order_id, [['product_id' => 'TT-FUL']], ['status' => 'IN_TRANSIT', 'shipping_type' => 'TIKTOK'])]);
     HandleOrderIncomingTiktok::run(tiktokWebhookPayload($tiktokUser, $palletReturn->platform_order_id, 'IN_TRANSIT'));
 
     $palletReturn->refresh();
     expect($palletReturn->state)->toBe(PalletReturnStateEnum::DISPATCHED)
-        ->and((float) $palletReturn->items()->first()->quantity_dispatched)->toBe(2.0)
-        ->and((float) $stock->refresh()->quantity)->toBe(8.0)
-        ->and(StoredItemMovement::where('pallet_return_id', $palletReturn->id)->sum('quantity'))->toEqual(-2)
-        ->and($palletReturn->internal_notes)->toContain('Sent on TikTok, dispatched by itself')
+        ->and((float) $stock->refresh()->quantity)->toBe(10.0)
+        ->and($stock->getQuantityReservedInOtherReturns(null))->toEqual(0.0)
+        ->and(StoredItemMovement::where('pallet_return_id', $palletReturn->id)->count())->toBe(0)
+        ->and($palletReturn->internal_notes)->toContain('aiku stock is left as it is')
+        ->and($palletReturn->transactions()->where('is_auto_assign', false)->count())->toBe(0)
         ->and(Http::recorded()->filter(fn ($pair) => str_contains($pair[0]->url(), '/shipping_info/'))->count())->toBe(0);
 
     HandleOrderIncomingTiktok::run(tiktokWebhookPayload($tiktokUser, $palletReturn->platform_order_id, 'DELIVERED'));
 
-    expect((float) $stock->refresh()->quantity)->toBe(8.0)
-        ->and(StoredItemMovement::where('pallet_return_id', $palletReturn->id)->count())->toBe(1);
+    expect($palletReturn->refresh()->state)->toBe(PalletReturnStateEnum::DISPATCHED)
+        ->and(StoredItemMovement::where('pallet_return_id', $palletReturn->id)->count())->toBe(0);
 });
 
-test('a sent order with less stock in aiku than sent takes what is there and says so, HELP-4974', function () {
-    [$tiktokUser, $palletReturn, $stock] = tiktokFulfilmentOrder($this, ordered: 3, onPallet: 3);
-    $stock->update(['quantity' => 1]);
+test('a sent order is charged per parcel, item and free gift at the customer agreed prices, only when it arrived from the charge date, HELP-4974', function () {
+    [$tiktokUser, $palletReturn] = tiktokFulfilmentOrder($this, ordered: 2, onPallet: 10);
+    $fulfilmentCustomer          = $palletReturn->fulfilmentCustomer;
+    $shop                        = $fulfilmentCustomer->fulfilment->shop;
 
-    fakeTiktokOrderIntake([tiktokOrder($palletReturn->platform_order_id, [['product_id' => 'TT-FUL']], ['status' => 'IN_TRANSIT'])]);
-    SyncTiktokFulfilmentOrderStatus::run($tiktokUser, ['id' => $palletReturn->platform_order_id, 'status' => 'IN_TRANSIT']);
+    $services = collect(['consignment' => 1.00, 'pick' => 0.10, 'gift' => 0.05])->map(fn (float $price, string $charge) => \App\Actions\Billables\Service\StoreService::make()->action($shop, [
+        'price' => $price,
+        'unit'  => 'service',
+        'code'  => 'TT-'.strtoupper($charge).'-'.$palletReturn->id,
+        'name'  => 'TikTok '.$charge,
+        'state' => \App\Enums\Billables\Service\ServiceStateEnum::ACTIVE,
+    ]));
+
+    $rentalAgreement = \App\Actions\Fulfilment\RentalAgreement\StoreRentalAgreement::make()->action($fulfilmentCustomer, [
+        'state'         => \App\Enums\Fulfilment\RentalAgreement\RentalAgreementStateEnum::ACTIVE,
+        'billing_cycle' => \App\Enums\Fulfilment\RentalAgreement\RentalAgreementBillingCycleEnum::MONTHLY,
+        'username'      => 'tt'.$palletReturn->id,
+        'email'         => 'tt'.$palletReturn->id.'@testmail.com',
+        'clauses'       => ['services' => [['asset_id' => $services['consignment']->asset_id, 'percentage_off' => 40]]],
+    ]);
+    $formerBill = \App\Actions\Fulfilment\RecurringBill\StoreRecurringBill::make()->action($rentalAgreement, ['start_date' => now()->subMonth()->startOfMonth()]);
+    $formerBill->update(['status' => \App\Enums\Fulfilment\RecurringBill\RecurringBillStatusEnum::FORMER]);
+    $palletReturn->update(['recurring_bill_id' => $formerBill->id]);
+    $currentBill = \App\Actions\Fulfilment\RecurringBill\StoreRecurringBill::make()->action($rentalAgreement->refresh(), ['start_date' => now()->startOfMonth()]);
+
+    $settings = [
+        SyncTiktokFulfilmentOrderStatus::SETTING => true,
+        SyncTiktokFulfilmentOrderStatus::CHARGES => ['from' => now()->subDay()->toDateString()] + $services->map->code->all(),
+    ];
+    $tiktokUser->customerSalesChannel->update(['settings' => $settings]);
+
+    $order                 = tiktokOrder($palletReturn->platform_order_id, [['product_id' => 'TT-FUL', 'units' => 3], ['product_id' => 'TT-GIFT']], ['status' => 'DELIVERED']);
+    $order['line_items'][2]['display_status'] = 'CANCELLED';
+    $order['line_items'][3]['is_gift']        = true;
+    SyncTiktokFulfilmentOrderStatus::run($tiktokUser->refresh(), $order);
 
     $palletReturn->refresh();
+    $charged = fn (string $charge) => $palletReturn->transactions()->where('asset_id', $services[$charge]->asset_id)->first();
     expect($palletReturn->state)->toBe(PalletReturnStateEnum::DISPATCHED)
-        ->and((float) $palletReturn->items()->first()->quantity_picked)->toBe(1.0)
-        ->and($palletReturn->internal_notes)->toContain('aiku had less stock than sent')
-        ->and($palletReturn->internal_notes)->toContain('1 of 3');
+        ->and((float) $charged('consignment')->quantity)->toBe(1.0)
+        ->and((float) $charged('consignment')->net_amount)->toBe(0.6)
+        ->and((float) $charged('pick')->quantity)->toBe(2.0)
+        ->and((float) $charged('pick')->net_amount)->toBe(0.2)
+        ->and((float) $charged('gift')->quantity)->toBe(1.0)
+        ->and($palletReturn->recurring_bill_id)->toBe($currentBill->id)
+        ->and($formerBill->transactions()->where('pallet_return_id', $palletReturn->id)->count())->toBe(0)
+        ->and($currentBill->transactions()->where('pallet_return_id', $palletReturn->id)->where('asset_id', $services['consignment']->asset_id)->value('net_amount'))->toEqual(0.6);
+
+    [$earlierUser, $earlierReturn] = tiktokFulfilmentOrder($this, ordered: 1, onPallet: 5);
+    $earlierReturn->update(['created_at' => now()->subDays(2)]);
+    $earlierUser->customerSalesChannel->update(['settings' => $settings]);
+    SyncTiktokFulfilmentOrderStatus::run($earlierUser->refresh(), tiktokOrder($earlierReturn->platform_order_id, [['product_id' => 'TT-FUL']], ['status' => 'DELIVERED']));
+
+    expect($earlierReturn->refresh()->state)->toBe(PalletReturnStateEnum::DISPATCHED)
+        ->and($earlierReturn->transactions()->where('is_auto_assign', false)->count())->toBe(0);
+
+    [$misconfiguredUser, $misconfiguredReturn] = tiktokFulfilmentOrder($this, ordered: 1, onPallet: 5);
+    $settings[SyncTiktokFulfilmentOrderStatus::CHARGES]['gift'] = 'NO-SUCH-SERVICE';
+    $misconfiguredUser->customerSalesChannel->update(['settings' => $settings]);
+    $giftOrder                            = tiktokOrder($misconfiguredReturn->platform_order_id, [['product_id' => 'TT-FUL'], ['product_id' => 'TT-GIFT']], ['status' => 'DELIVERED']);
+    $giftOrder['line_items'][1]['is_gift'] = true;
+    SyncTiktokFulfilmentOrderStatus::run($misconfiguredUser->refresh(), $giftOrder);
+
+    expect($misconfiguredReturn->refresh()->state)->toBe(PalletReturnStateEnum::CONFIRMED)
+        ->and($misconfiguredReturn->transactions()->where('is_auto_assign', false)->count())->toBe(0);
 });
 
 test('tiktok cancelling a fulfilment order cancels it, and with the channel switch off nothing moves, HELP-4974', function () {
@@ -1440,7 +1496,7 @@ test('the daily sweep asks tiktok for the open orders of switched on channels an
     $this->artisan('tiktok:sync-fulfilment-orders')->assertExitCode(0);
 
     expect($palletReturn->refresh()->state)->toBe(PalletReturnStateEnum::DISPATCHED)
-        ->and((float) $stock->refresh()->quantity)->toBe(8.0);
+        ->and((float) $stock->refresh()->quantity)->toBe(10.0);
     Http::assertSent(fn (Request $request) => str_contains($request->url(), '/order/202309/orders')
         && str_contains(urldecode($request->url()), $palletReturn->platform_order_id));
 });
