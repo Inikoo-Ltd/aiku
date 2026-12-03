@@ -140,6 +140,14 @@ class PurchaseOrderTransactionResource extends JsonResource
                 ],
                 'method'     => 'patch',
             ] : null,
+            'cancelPriceRequestRoute' => $transaction->price_query_state === PurchaseOrderTransactionPriceQueryStateEnum::PENDING && $this->isAgentEditing($transaction, $request) ? [
+                'name'       => 'grp.models.purchase-order.transaction.price_change.cancel',
+                'parameters' => [
+                    'purchaseOrder'            => $transaction->purchase_order_id,
+                    'purchaseOrderTransaction' => $transaction->id,
+                ],
+                'method'     => 'delete',
+            ] : null,
             'price_change_applies_at_once' => $canAgentAsk && AskPurchaseOrderTransactionQuantityChange::isBuyerEditing($transaction->purchaseOrder, $request->user()),
             'price_query_siblings' => $canAnswerPrice ? $this->priceQuerySiblings($transaction) : [],
             'quantity_query'       => $transaction->quantity_query_state ? [
@@ -162,6 +170,14 @@ class PurchaseOrderTransactionResource extends JsonResource
                     'purchaseOrderTransaction' => $transaction->id,
                 ],
                 'method'     => 'post',
+            ] : null,
+            'cancelQuantityRequestRoute' => $transaction->quantity_query_state === PurchaseOrderTransactionQuantityQueryStateEnum::PENDING && $this->isAgentEditing($transaction, $request) ? [
+                'name'       => 'grp.models.purchase-order.transaction.quantity_change.cancel',
+                'parameters' => [
+                    'purchaseOrder'            => $transaction->purchase_order_id,
+                    'purchaseOrderTransaction' => $transaction->id,
+                ],
+                'method'     => 'delete',
             ] : null,
             'answerQuantityRoute'  => $this->canOrganisationAnswerQuantity($transaction, $request) ? [
                 'name'       => 'grp.models.purchase-order.transaction.quantity_change.answer',

@@ -6,7 +6,7 @@
 
 <script setup lang="ts">
 import { computed, ref, watch } from "vue"
-import { useForm } from "@inertiajs/vue3"
+import { router, useForm } from "@inertiajs/vue3"
 import Dialog from "primevue/dialog"
 import ProductDialogHeader from "@/Components/Product/ProductDialogHeader.vue"
 import InputNumber, { type InputNumberInputEvent } from "primevue/inputnumber"
@@ -42,6 +42,7 @@ const props = defineProps<{
 		quantity_ordered: number | string
 		quantity_query: QuantityQuery | null
 		askQuantityRoute: routeType | null
+		cancelQuantityRequestRoute?: routeType | null
 		answerQuantityRoute: routeType | null
 		quantity_changed_by_buyer?: boolean
 		quantity_change_applies_at_once?: boolean
@@ -81,6 +82,7 @@ const stateStyle = computed(() => (query.value ? stateStyles[query.value.state] 
 const isDialogOpen = ref(false)
 const dialogLevel = ref<OrderingLevel>("cartons")
 const answeringWith = ref<"accepted" | "rejected" | null>(null)
+const isCancellingRequest = ref(false)
 
 const form = useForm<{ quantity: number | null; note: string | null }>({
 	quantity: null,
@@ -152,6 +154,21 @@ function ask() {
 		})
 }
 
+function cancelRequest() {
+	const cancelRoute = props.item.cancelQuantityRequestRoute
+	if (!cancelRoute) {
+		return
+	}
+
+	form.clearErrors()
+	router.delete(route(cancelRoute.name, cancelRoute.parameters), {
+		preserveScroll: true,
+		onStart: () => (isCancellingRequest.value = true),
+		onError: (errors) => form.setError(errors as Record<string, string>),
+		onFinish: () => (isCancellingRequest.value = false),
+	})
+}
+
 function answer(answerValue: "accepted" | "rejected") {
 	const answerRoute = props.item.answerQuantityRoute
 	if (!answerRoute) {
@@ -170,7 +187,7 @@ function answer(answerValue: "accepted" | "rejected") {
 
 <template>
 	<div>
-		<div v-if="query || item.askQuantityRoute" class="space-y-1 pt-1 text-left text-xs">
+		<div v-if="query || item.askQuantityRoute || item.cancelQuantityRequestRoute" class="space-y-1 pt-1 text-left text-xs">
 			<div v-if="query && stateStyle" class="relative space-y-0.5 rounded border px-2 py-1" :class="stateStyle.boxClass">
 				<PingIcon
 					v-if="isPending && item.answerQuantityRoute"
@@ -229,22 +246,37 @@ function answer(answerValue: "accepted" | "rejected") {
 			</div>
 			<p v-if="formError && !isDialogOpen" class="text-xs text-red-600">{{ formError }}</p>
 
-			<Button
-				v-if="item.askQuantityRoute"
-				type="tertiary"
-				size="xs"
-				:label="appliesAtOnce ? ctrans('Change quantity') : isPending ? ctrans('Change the asked quantity') : ctrans('Ask for another quantity')"
-				:tooltip="isChangedByBuyer
-					? ctrans('Set the quantity the supplier confirmed, possible until the line is shipped')
-					: appliesAtOnce
-					? ctrans('You also edit purchasing for the buying organisation, so the new quantity applies at once, possible until the line is shipped')
-					: ctrans('Ask the organisation to accept or reject a new quantity for this line, possible until it is shipped')"
-				@click="openDialog"
-			>
-				<template #icon>
-					<FontAwesomeIcon :icon="faBoxes" class="text-amber-600" fixed-width aria-hidden="true" />
-				</template>
-			</Button>
+			<div v-if="item.askQuantityRoute || item.cancelQuantityRequestRoute" class="flex flex-wrap items-center gap-1.5">
+				<Button
+					v-if="item.askQuantityRoute"
+					type="tertiary"
+					size="xs"
+					:label="appliesAtOnce ? ctrans('Change quantity') : isPending ? ctrans('Change the asked quantity') : ctrans('Ask for another quantity')"
+					:tooltip="isChangedByBuyer
+						? ctrans('Set the quantity the supplier confirmed, possible until the line is shipped')
+						: appliesAtOnce
+						? ctrans('You also edit purchasing for the buying organisation, so the new quantity applies at once, possible until the line is shipped')
+						: ctrans('Ask the organisation to accept or reject a new quantity for this line, possible until it is shipped')"
+					@click="openDialog"
+				>
+					<template #icon>
+						<FontAwesomeIcon :icon="faBoxes" class="text-amber-600" fixed-width aria-hidden="true" />
+					</template>
+				</Button>
+				<Button
+					v-if="item.cancelQuantityRequestRoute"
+					type="tertiary"
+					size="xs"
+					:label="ctrans('Cancel request')"
+					:tooltip="ctrans('Take back the new quantity you asked for, the line keeps its current quantity')"
+					:loading="isCancellingRequest"
+					@click="cancelRequest"
+				>
+					<template #icon>
+						<FontAwesomeIcon :icon="faTimes" class="text-red-500" fixed-width aria-hidden="true" />
+					</template>
+				</Button>
+			</div>
 		</div>
 
 		<Dialog

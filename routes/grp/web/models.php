@@ -655,6 +655,8 @@ use App\Actions\Procurement\PurchaseOrderTransaction\GetPurchaseOrderPriceReques
 use App\Actions\Procurement\PurchaseOrderTransaction\AnswerPurchaseOrderTransactionQuantityChange;
 use App\Actions\Procurement\PurchaseOrderTransaction\AskPurchaseOrderTransactionPriceChange;
 use App\Actions\Procurement\PurchaseOrderTransaction\AskPurchaseOrderTransactionQuantityChange;
+use App\Actions\Procurement\PurchaseOrderTransaction\CancelPurchaseOrderTransactionPriceChange;
+use App\Actions\Procurement\PurchaseOrderTransaction\CancelPurchaseOrderTransactionQuantityChange;
 use App\Actions\Procurement\PurchaseOrderTransaction\CancelPurchaseOrderTransaction;
 use App\Actions\Procurement\PurchaseOrderTransaction\GetPurchaseOrderTransactionMoveSuppliers;
 use App\Actions\Procurement\PurchaseOrderTransaction\MovePurchaseOrderTransactionToSupplier;
@@ -2288,8 +2290,10 @@ Route::name('purchase-order.')->prefix('purchase-order/{purchaseOrder:id}')->gro
     Route::patch('transactions/price-requests', AnswerPurchaseOrderPriceRequests::class)->name('transaction.price_requests.answer');
     Route::post('transactions/{purchaseOrderTransaction:id}/price-change', AskPurchaseOrderTransactionPriceChange::class)->name('transaction.price_change.ask')->withoutScopedBindings();
     Route::patch('transactions/{purchaseOrderTransaction:id}/price-change', AnswerPurchaseOrderTransactionPriceChange::class)->name('transaction.price_change.answer')->withoutScopedBindings();
+    Route::delete('transactions/{purchaseOrderTransaction:id}/price-change', CancelPurchaseOrderTransactionPriceChange::class)->name('transaction.price_change.cancel')->withoutScopedBindings();
     Route::post('transactions/{purchaseOrderTransaction:id}/quantity-change', AskPurchaseOrderTransactionQuantityChange::class)->name('transaction.quantity_change.ask')->withoutScopedBindings();
     Route::patch('transactions/{purchaseOrderTransaction:id}/quantity-change', AnswerPurchaseOrderTransactionQuantityChange::class)->name('transaction.quantity_change.answer')->withoutScopedBindings();
+    Route::delete('transactions/{purchaseOrderTransaction:id}/quantity-change', CancelPurchaseOrderTransactionQuantityChange::class)->name('transaction.quantity_change.cancel')->withoutScopedBindings();
     Route::patch('transactions/{purchaseOrderTransaction:id}/agent-unit-expense', SetPurchaseOrderTransactionAgentUnitExpense::class)->name('transaction.agent_unit_expense')->withoutScopedBindings();
     Route::patch('transactions/{purchaseOrderTransaction:id}/pack', PackPurchaseOrderTransaction::class)->name('transaction.pack')->withoutScopedBindings();
     Route::patch('transactions/{purchaseOrderTransaction:id}/unpack', UnpackPurchaseOrderTransaction::class)->name('transaction.unpack')->withoutScopedBindings();

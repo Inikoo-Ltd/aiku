@@ -6,7 +6,7 @@
 
 <script setup lang="ts">
 import { computed, ref } from "vue"
-import { useForm } from "@inertiajs/vue3"
+import { router, useForm } from "@inertiajs/vue3"
 import Dialog from "primevue/dialog"
 import InputNumber, { type InputNumberInputEvent } from "primevue/inputnumber"
 import Textarea from "primevue/textarea"
@@ -56,6 +56,7 @@ const props = defineProps<{
 		supplier_unit_cost_currency?: string | null
 		price_query: PriceQuery | null
 		askPriceRoute: routeType | null
+		cancelPriceRequestRoute?: routeType | null
 		price_change_applies_at_once?: boolean
 		can_update_supplier_cost?: boolean
 		answerPriceRoute: routeType | null
@@ -131,6 +132,7 @@ const isWaitingForAnswer = computed(() => isPending.value && !!props.item.answer
 
 const dialog = ref<"ask" | "adjust" | "accept" | null>(null)
 const answeringWith = ref<"accepted" | "rejected" | "adjusted" | null>(null)
+const isCancellingRequest = ref(false)
 
 const form = useForm<{ price: number | null; note: string | null }>({
 	price: null,
@@ -200,6 +202,21 @@ function ask() {
 		})
 }
 
+function cancelRequest() {
+	const cancelRoute = props.item.cancelPriceRequestRoute
+	if (!cancelRoute) {
+		return
+	}
+
+	form.clearErrors()
+	router.delete(route(cancelRoute.name, cancelRoute.parameters), {
+		preserveScroll: true,
+		onStart: () => (isCancellingRequest.value = true),
+		onError: (errors) => form.setError(errors as Record<string, string>),
+		onFinish: () => (isCancellingRequest.value = false),
+	})
+}
+
 function answer(answerValue: "accepted" | "rejected" | "adjusted") {
 	const answerRoute = props.item.answerPriceRoute
 	if (!answerRoute) {
@@ -224,7 +241,7 @@ function answer(answerValue: "accepted" | "rejected" | "adjusted") {
 
 <template>
 	<div>
-		<div v-if="query || item.askPriceRoute" class="space-y-1 text-xs">
+		<div v-if="query || item.askPriceRoute || item.cancelPriceRequestRoute" class="space-y-1 text-xs">
 			<div v-if="query && stateStyle" class="relative space-y-0.5 rounded border px-2 py-1" :class="stateStyle.boxClass">
 				<PingIcon
 					v-if="isWaitingForAnswer"
@@ -293,20 +310,35 @@ function answer(answerValue: "accepted" | "rejected" | "adjusted") {
 			</div>
 			<p v-if="formError && !dialog" class="text-xs text-red-600">{{ formError }}</p>
 
-			<Button
-				v-if="item.askPriceRoute"
-				type="tertiary"
-				size="xs"
-				:label="appliesAtOnce ? ctrans('Change price') : isPending ? ctrans('Change the asked price') : ctrans('Supplier changed the price')"
-				:tooltip="appliesAtOnce
-					? ctrans('You also edit purchasing for the buying organisation, so the new price applies at once, until the goods are shipped')
-					: ctrans('Ask the organisation to accept, reject or adjust a new price from the supplier, until the goods are shipped')"
-				@click="openDialog('ask')"
-			>
-				<template #icon>
-					<FontAwesomeIcon :icon="faTags" class="text-amber-600" fixed-width aria-hidden="true" />
-				</template>
-			</Button>
+			<div v-if="item.askPriceRoute || item.cancelPriceRequestRoute" class="flex flex-wrap items-center gap-1.5">
+				<Button
+					v-if="item.askPriceRoute"
+					type="tertiary"
+					size="xs"
+					:label="appliesAtOnce ? ctrans('Change price') : isPending ? ctrans('Change the asked price') : ctrans('Supplier changed the price')"
+					:tooltip="appliesAtOnce
+						? ctrans('You also edit purchasing for the buying organisation, so the new price applies at once, until the goods are shipped')
+						: ctrans('Ask the organisation to accept, reject or adjust a new price from the supplier, until the goods are shipped')"
+					@click="openDialog('ask')"
+				>
+					<template #icon>
+						<FontAwesomeIcon :icon="faTags" class="text-amber-600" fixed-width aria-hidden="true" />
+					</template>
+				</Button>
+				<Button
+					v-if="item.cancelPriceRequestRoute"
+					type="tertiary"
+					size="xs"
+					:label="ctrans('Cancel request')"
+					:tooltip="ctrans('Take back the new price you asked for, the line keeps its current price')"
+					:loading="isCancellingRequest"
+					@click="cancelRequest"
+				>
+					<template #icon>
+						<FontAwesomeIcon :icon="faTimes" class="text-red-500" fixed-width aria-hidden="true" />
+					</template>
+				</Button>
+			</div>
 		</div>
 
 		<Dialog
