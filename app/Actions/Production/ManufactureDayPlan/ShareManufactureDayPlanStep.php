@@ -11,7 +11,9 @@ namespace App\Actions\Production\ManufactureDayPlan;
 use App\Actions\OrgAction;
 use App\Actions\Production\JobOrder\UI\IndexJobOrderPlan;
 use App\Actions\Production\JobOrderItem\SplitJobOrderItem;
+use App\Actions\Production\JobOrderItemTask\ShareMixPool;
 use App\Enums\Production\JobOrder\JobOrderStateEnum;
+use App\Enums\Production\JobOrderItemTask\JobOrderItemTaskStateEnum;
 use App\Models\Production\JobOrderItem;
 use App\Models\Production\JobOrderItemTask;
 use App\Models\Production\ManufactureDayPlan;
@@ -84,7 +86,8 @@ class ShareManufactureDayPlanStep extends OrgAction
     /**
      * Who could take part of a step that does not fit in its artisan's day: each takes enough for the rest to fit, or
      * what fits in their free time. Only a draft step worked on its own, not started, on a whole job line that is open,
-     * not split, carried or being received; the artisans with a speed of their own first.
+     * not split, carried or being received, where no step still being made has made more than the kept part needs
+     * (finished steps give their extra pieces to the new part); the artisans with a speed of their own first.
      *
      * @param  array<string, mixed>|null  $unit
      * @param  Collection<int, array<string, mixed>>  $artisans  keyed by employee id
@@ -164,12 +167,19 @@ class ShareManufactureDayPlanStep extends OrgAction
     }
 
     /**
-     * SplitJobOrderItem refuses a part smaller than what a step of it already made; mirrored here because the split is
-     * called without its request validation. So a step after work already counted on the line cannot be shared.
+     * SplitJobOrderItem's check that a part never asks for less than was made on a step, run here because the split is
+     * called without its request validation, with one difference: a finished step may keep more than the line now
+     * needs. The step shared is never started, so a finished step is an earlier one, and the pieces past the kept
+     * part belong to the order: CreditOrderWorkToJobOrderItem counts them for the new part, which starts at the
+     * shared step. Not for a step sharing a mix or its Making (ShareMixPool): crediting it gives the extra back to the
+     * pool, where another job can take it before the new part. The job page's split still refuses it all, to keep what
+     * a finished part's artisan made on that part.
      */
     private static function keepsWhatWasMade(JobOrderItem $line, int $quantity): bool
     {
-        return $line->tasks->every(fn (JobOrderItemTask $task) => $task->isRecordedInKg() || $task->requiredFor($quantity) >= (float) $task->quantity_made);
+        return $line->tasks->every(fn (JobOrderItemTask $task) => $task->isRecordedInKg()
+            || ($task->state == JobOrderItemTaskStateEnum::DONE && !ShareMixPool::poolKey($task))
+            || $task->requiredFor($quantity) >= (float) $task->quantity_made);
     }
 
     private static function isWholeOpenLine(JobOrderItem $line): bool

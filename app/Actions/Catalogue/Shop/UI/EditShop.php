@@ -1297,20 +1297,6 @@ class EditShop extends OrgAction
                             'options'     => $this->chatTimeOptions($shop),
                             'value'       => Arr::get($shop->settings, 'chat.hours.end'),
                         ],
-                        'chat_slack_token'    => [
-                            'type'        => 'input',
-                            'label'       => __('Slack Bot Token'),
-                            'placeholder' => 'xoxb-xxxxxxxxxxxx-xxxxxxxxxxxx-xxxxxxxxxxxxxxxxxxxxxxxx',
-                            'information' => __('Bot User OAuth Token from your Slack App. Used to share conversations to Slack.'),
-                            'value'       => Arr::get($shop->settings, 'chat.slack_token') ?? '',
-                        ],
-                        'chat_slack_channels' => [
-                            'type'        => 'tags',
-                            'label'       => __('Slack Channels'),
-                            'placeholder' => '#general',
-                            'information' => __('Slack channels where chat conversations will be shared. Press Enter to add each channel.'),
-                            'value'       => Arr::get($shop->settings, 'chat.slack_channels') ?? [],
-                        ],
                         'view_contact_options_panel' => [
                             'type'        => 'toggle',
                             'label'       => __('View Contact Options Panel'),

@@ -50,7 +50,7 @@ Un ticket pasa por estos estados:
 - <b>Done</b>: arreglado o entregado.
 - <b>Cancelled</b>: cerrado sin solución.
 
-Se te avisa cuando un ingeniero te pregunta algo, cuando tu ticket está hecho y cuando alguien comenta. Los comentarios aparecen en el indicador del ticket y, según tu configuración, por email, por Slack o como notificación del navegador en tu ordenador o tu móvil. Consulta [Getting notifications on your computer and phone](/docs/getting-notifications-on-your-computer-and-phone).
+Se te avisa cuando un ingeniero te pregunta algo, cuando tu ticket está hecho y cuando alguien comenta. Los comentarios aparecen en el indicador del ticket y, según tu configuración, por email o como notificación del navegador en tu ordenador o tu móvil. Consulta [Getting notifications on your computer and phone](/docs/getting-notifications-on-your-computer-and-phone).
 
 ## Cuando el ingeniero te pregunta algo
 

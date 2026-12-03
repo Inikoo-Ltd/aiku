@@ -176,21 +176,15 @@ test('one recipient that fails does not stop the others from being told, INI-445
         ->and(($this->mentions)($this->cat))->toHaveCount(1);
 });
 
-test('the Slack direct message escapes what was typed in Slack, so it cannot become a link or a mention, INI-445', function () {
-    \Illuminate\Support\Facades\Queue::fake();
+test('someone who chose Slack for mentions gets browser push instead, and nothing is sent to Slack, INI-462', function () {
+    \Illuminate\Support\Facades\Http::fake();
     $dan = ($this->person)('DAN', ['slack']);
-    $dan->update(['slack_user_id' => "UDAN{$this->s}"]);
 
-    ($this->event)($this->general, ($this->ts)(1), "<@UDAN{$this->s}> see &lt;https://evil.example|your payslip&gt; &amp; &lt;!channel&gt;");
+    ($this->event)($this->general, ($this->ts)(1), "<@UDAN{$this->s}> see the rota");
 
-    $texts = collect(\Illuminate\Support\Facades\Queue::pushed(\Lorisleiva\Actions\Decorators\JobDecorator::class))
-        ->filter(fn ($job) => $job->getAction() instanceof \App\Actions\Helpers\Ticket\SendTicketSlackDirectMessage)
-        ->map(fn ($job) => $job->getParameters()[1]);
-    expect(($this->mentions)($dan)->first()->data['body'])->toContain('<https://evil.example|your payslip>')
-        ->and($texts)->toHaveCount(1)
-        ->and($texts->first())->toContain('&lt;https://evil.example|your payslip&gt; &amp; &lt;!channel&gt;')
-        ->and($texts->first())->not->toContain('<https://evil')
-        ->and($texts->first())->toEndWith('|Open in aiku>');
+    expect(($this->mentions)($dan))->toHaveCount(1)
+        ->and(\App\Enums\SysAdmin\User\UserNotificationEnum::SLACK_MENTION->deliverTo($dan->fresh()))->toBe(['browser']);
+    \Illuminate\Support\Facades\Http::assertNotSent(fn ($request) => str_contains($request->url(), 'chat.postMessage'));
 });
 
 test('Verba activity lists the mentions of a person and the answers in their threads, only where they may see them', function () {

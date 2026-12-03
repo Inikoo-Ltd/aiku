@@ -8,7 +8,6 @@
 
 namespace App\Actions\SysAdmin\User;
 
-use App\Actions\Helpers\Ticket\SendTicketSlackDirectMessage;
 use App\Enums\SysAdmin\User\UserNotificationEnum;
 use App\Models\SysAdmin\User;
 use Illuminate\Notifications\Notification;
@@ -31,10 +30,6 @@ class NotifyUserOnChosenChannels
 
         $notification->byEmail = in_array('email', $channels, true) && (bool) $user->notificationEmail();
         $user->notify($notification);
-
-        if (in_array('slack', $channels, true) && $user->slack_user_id) {
-            SendTicketSlackDirectMessage::dispatch($user, '*'.$title."*\n".$body.' <'.$url.'|'.__('Open in aiku').'>');
-        }
 
         if (in_array('browser', $channels, true) && $user->pushSubscriptions()->exists()) {
             SendUserPushNotification::dispatch($user, [

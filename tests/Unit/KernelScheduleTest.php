@@ -113,7 +113,7 @@ test('a default overlap lock expires within ten runs so a killed run cannot bloc
         ->and($findCommand('mailbox:fetch')->expiresAt)->toBe(10)
         ->and($findCommand('server-metrics:aggregate')->expiresAt)->toBe(600)
         ->and($findCommand('currency:warm')->expiresAt)->toBe(30)
-        ->and($findCommand('chat:alert-unclaimed')->expiresAt)->toBe(50)
+        ->and($findCommand('chat:close-stale-phone-calls')->expiresAt)->toBe(50)
         ->and($findCommand('production:release_pre_pick')->expiresAt)->toBe(100)
         ->and($findCommand('production:stop_sessions_after_shift')->expiresAt)->toBe(150)
         ->and($findCommand('chat:learn-knowledge')->expiresAt)->toBe(1440)

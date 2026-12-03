@@ -25,7 +25,6 @@ use App\Actions\Chat\ChatSession\GetChatStatus;
 use App\Actions\Chat\ChatSession\HandleChatRead;
 use App\Actions\Chat\ChatSession\HandleChatTyping;
 use App\Actions\Chat\ChatSession\SendChatMessage;
-use App\Actions\Chat\ChatSession\ShareChatSessionToSlack;
 use App\Actions\Chat\ChatSession\StoreChatSession;
 use App\Actions\Chat\ChatSession\StoreGuestProfile;
 use App\Actions\Chat\ChatSession\TrackChatCustomerPresence;
@@ -103,7 +102,6 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/sessions/{chatSession:ulid}/customer-timeline', GetChatCustomerTimeline::class)->name('sessions.customer_timeline')->withTrashed();
     Route::get('/sessions/{chatSession:ulid}/tickets', GetChatSessionTickets::class)->name('sessions.tickets')->withTrashed();
     Route::get('/sessions/{chatSession:ulid}/files', GetChatSessionFiles::class)->name('sessions.files')->withTrashed();
-    Route::post('/sessions/{chatSession:ulid}/share-to-slack', [ShareChatSessionToSlack::class, 'asController'])->name('sessions.share_to_slack');
     Route::put('/sessions/{chatSession:ulid}/sync-by-email', SyncChatSessionByEmail::class)->name('sessions.sync_by_email');
     Route::put('/meta/sessions/{metaChatSession:ulid}/sync-by-phone', SyncMetaChatSessionByPhone::class)->name('meta.sessions.sync_by_phone');
     Route::get('/sessions/{chatSession:ulid}/customer-candidates', [LinkChatSessionCustomer::class, 'search'])->name('sessions.customer_candidates');

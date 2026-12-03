@@ -40,7 +40,7 @@ Vaše priame správy, skupinové chaty a súkromné kanály zo Slacku sa dostan�
 
 <h2 id="notifications">Presun vašich upozornení</h2>
 
-aiku môže posielať svoje upozornenia do Slacku, do Verby alebo do oboch. Vo vašom avatare → **Personal settings** → **Notifications** zaškrtnite **Verba** pri **Notify me when** pri udalostiach, ktoré tam chcete. Pozrite si [Sústredenie a upozornenia](/docs/verba-focus-and-notifications-sk#notifications).
+aiku už neposiela svoje upozornenia do Slacku. Vždy ich dostanete priamo v aiku a podľa vašej voľby aj e-mailom alebo ako notifikáciu v prehliadači: vo vašom avatare → **Personal settings** → **Notifications**. Pozrite si [Sústredenie a upozornenia](/docs/verba-focus-and-notifications-sk#notifications).
 
 <aside class="wayfinder"><strong>Kde kliknúť v aiku</strong>
 <ul>

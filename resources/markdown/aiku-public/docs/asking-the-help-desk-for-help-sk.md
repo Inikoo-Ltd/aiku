@@ -50,7 +50,7 @@ Ticket prechádza týmito stavmi:
 - <b>Done</b>: opravené alebo dodané.
 - <b>Cancelled</b>: uzavreté bez opravy.
 
-Dostanete upozornenie, keď sa vás inžinier niečo spýta, keď je ticket hotový a keď niekto pridá komentár. Komentáre sa zobrazia v odznaku ticketu a podľa vašich nastavení aj e-mailom, v Slacku alebo ako notifikácia v prehliadači na počítači či telefóne. Pozrite si [Upozornenia na počítači a telefóne](/docs/getting-notifications-on-your-computer-and-phone-sk).
+Dostanete upozornenie, keď sa vás inžinier niečo spýta, keď je ticket hotový a keď niekto pridá komentár. Komentáre sa zobrazia v odznaku ticketu a podľa vašich nastavení aj e-mailom alebo ako notifikácia v prehliadači na počítači či telefóne. Pozrite si [Upozornenia na počítači a telefóne](/docs/getting-notifications-on-your-computer-and-phone-sk).
 
 ## Keď sa vás inžinier niečo spýta
 

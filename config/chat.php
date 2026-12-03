@@ -68,10 +68,6 @@ return [
             'email'    => (int) env('CHAT_UNCLAIMED_EMAIL_SECONDS', 7200),
         ],
 
-        // Left empty until somebody owns a channel that is actually read: an alert sent to a
-        // place nobody watches is the bug this queue exists to fix.
-        'slack_channel' => env('CHAT_UNCLAIMED_SLACK_CHANNEL'),
-
     ],
 
     // A message that arrives while the shop is closed is answered once per wait, with when the

@@ -1,6 +1,6 @@
 ---
 title: Focus mode and Verba notifications
-summary: Turn on focus mode to stop pop-ups, sounds, Slack and phone alerts for a while, see who is focusing, choose how Verba messages, mentions and calls reach you, send a message later and have a message remind you.
+summary: Turn on focus mode to stop pop-ups, sounds and phone alerts for a while, see who is focusing, choose how Verba messages, mentions and calls reach you, send a message later and have a message remind you.
 date: 2026-11-28
 tags: chat, messaging, verba, profile
 category: help-desk
@@ -19,7 +19,7 @@ Click the moon (**Focus mode**) at the top right, next to the quick call button,
 While it is on:
 
 - No pop-ups and no sounds in aiku, calls included: an incoming call still shows its card, silently.
-- Notifications are not sent to Slack, to Verba or to your browser or phone.
+- Notifications are not sent to your browser or phone.
 - Email and the bell in aiku still arrive, so you can read them later.
 
 Your colleagues see a moon on your picture, with **Focus mode, please do not disturb**, so they know to wait or write instead of calling.
@@ -58,9 +58,9 @@ From then on new messages, mentions and calls arrive even when the phone is lock
 
 <h2 id="notifications">Where notifications go</h2>
 
-In **Personal settings**, **Notifications** lists the events you can be told about. You always get the notification inside aiku; under **Notify me when** pick where else you want it for each event: **Email**, **Slack**, **Verba** or **Browser**.
+In **Personal settings**, **Notifications** lists the events you can be told about. You always get the notification inside aiku; under **Notify me when** pick where else you want it for each event: **Email** or **Browser**.
 
-One event belongs to Verba: **Someone @mentions me in a Slack channel**. It is off until you pick a channel for it. To get it as a Slack message, fill in your **Slack ID** at the top of the same page first (in Slack: your profile → Copy member ID).
+One event belongs to Verba: **Someone @mentions me in a Slack channel**. It is off until you pick a channel for it.
 
 <aside class="wayfinder"><strong>Where to click in aiku</strong>
 <ul>

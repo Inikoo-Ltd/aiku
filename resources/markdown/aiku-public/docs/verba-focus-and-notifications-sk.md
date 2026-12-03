@@ -1,6 +1,6 @@
 ---
 title: Režim sústredenia a upozornenia Verby
-summary: Zapnite režim sústredenia, aby na chvíľu prestali vyskakovať okná, zvuky a upozornenia v Slacku a v telefóne, pozrite si, kto sa sústredí, vyberte, ako sa k vám dostanú správy, zmienky a hovory z Verby, odošlite správu neskôr a nechajte si pripomenúť správu.
+summary: Zapnite režim sústredenia, aby na chvíľu prestali vyskakovať okná, zvuky a upozornenia v telefóne, pozrite si, kto sa sústredí, vyberte, ako sa k vám dostanú správy, zmienky a hovory z Verby, odošlite správu neskôr a nechajte si pripomenúť správu.
 date: 2026-11-28
 source_date: 2026-11-28
 tags: chat, messaging, verba, profile
@@ -20,7 +20,7 @@ Kliknite na mesiac (**Focus mode**) vpravo hore, vedľa tlačidla rýchleho hovo
 Kým je zapnutý:
 
 - Žiadne vyskakovacie okná ani zvuky v aiku, vrátane hovorov: prichádzajúci hovor stále ukáže kartu, ale potichu.
-- Upozornenia sa neposielajú do Slacku, do Verby ani do vášho prehliadača či telefónu.
+- Upozornenia sa neposielajú do vášho prehliadača ani telefónu.
 - E-mail a zvonček v aiku stále prichádzajú, takže si ich môžete prečítať neskôr.
 
 Kolegovia uvidia na vašom obrázku mesiac s textom **Focus mode, please do not disturb**, takže vedia, že majú počkať alebo napísať namiesto volania.
@@ -59,9 +59,9 @@ Odvtedy prichádzajú správy, zmienky a hovory aj na zamknutý telefón. Ťuknu
 
 <h2 id="notifications">Kam idú upozornenia</h2>
 
-V **Personal settings** **Notifications** vypisuje udalosti, o ktorých vás môžeme informovať. Upozornenie vnútri aiku dostanete vždy; pod **Notify me when** si pri každej udalosti vyberte, kam ešte chcete: **Email**, **Slack**, **Verba** alebo **Browser**.
+V **Personal settings** **Notifications** vypisuje udalosti, o ktorých vás môžeme informovať. Upozornenie vnútri aiku dostanete vždy; pod **Notify me when** si pri každej udalosti vyberte, kam ešte chcete: **Email** alebo **Browser**.
 
-Jedna udalosť patrí Verbe: **Someone @mentions me in a Slack channel**. Je vypnutá, kým si pre ňu nevyberiete kanál. Ak ju chcete dostávať ako správu v Slacku, najprv vyplňte svoje **Slack ID** navrchu tej istej stránky (v Slacku: váš profil → Copy member ID).
+Jedna udalosť patrí Verbe: **Someone @mentions me in a Slack channel**. Je vypnutá, kým si pre ňu nevyberiete kanál.
 
 <aside class="wayfinder"><strong>Kde kliknúť v aiku</strong>
 <ul>

@@ -1,6 +1,6 @@
 ---
 title: Getting notifications on your computer and phone
-summary: Choose how aiku tells you about your tickets - by email, in Slack, or as a browser notification that pops up on your computer or phone even when aiku is closed.
+summary: Choose how aiku tells you about your tickets - by email or as a browser notification that pops up on your computer or phone even when aiku is closed.
 date: 2026-09-14
 tags: profile, notifications, help-desk
 category: profile
@@ -8,7 +8,7 @@ help_routes: grp.profile.edit
 ---
 
 <aside class="tldr">
-aiku always shows your notifications inside aiku. On <strong>Edit profile → Notifications</strong> you pick where else each one should reach you: <strong>Email</strong>, <strong>Slack</strong> or <strong>Browser</strong>. Browser notifications pop up on your screen like a message from any other app, even when no aiku tab is open, but you have to switch them on once on every computer and phone you use.
+aiku always shows your notifications inside aiku. On <strong>Edit profile → Notifications</strong> you pick where else each one should reach you: <strong>Email</strong> or <strong>Browser</strong>. Browser notifications pop up on your screen like a message from any other app, even when no aiku tab is open, but you have to switch them on once on every computer and phone you use.
 </aside>
 
 ## What you can be notified about
@@ -25,7 +25,6 @@ For each one, tick the channels you want. Leave a row empty and that notificatio
 ## The three channels
 
 - **Email** - sent to the email address at the top of the same page. Greyed out until you add one.
-- **Slack** - a direct message from the aiku bot. Greyed out until you add your Slack member ID (in Slack, open your profile → **⋮** → **Copy member ID**).
 - **Browser** - a notification from your computer's or phone's own notification system. Clicking it opens the ticket.
 
 ## Switching on browser notifications

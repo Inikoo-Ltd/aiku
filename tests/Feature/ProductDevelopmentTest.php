@@ -1596,11 +1596,11 @@ test('send reminders only chases checklist items of the current stage, while des
         ->and(collect($remindable[ProductDevelopmentMemberRoleEnum::DESIGNER->value] ?? [])->pluck('kind')->unique()->all())->toBe([\App\Actions\Goods\ProductDevelopment\ProductDevelopmentWaitingOn::KIND_DESIGN]);
 });
 
-test('development notifications go to Slack and browser push by default, and a saved choice still wins', function () {
+test('development notifications go to browser push by default, and a saved choice still wins', function () {
     $user = newGuestUser($this);
 
     foreach (\App\Enums\SysAdmin\User\UserNotificationEnum::PRODUCT_DEVELOPMENT_EVENTS as $event) {
-        expect($event->channelsFor($user))->toBe(['slack', 'browser']);
+        expect($event->channelsFor($user))->toBe(['browser']);
     }
 
     $user->update(['settings' => [...($user->settings ?? []), 'notifications' => ['product_development_task' => ['email']]]]);
@@ -1612,7 +1612,7 @@ test('development notifications go to Slack and browser push by default, and a s
         ->assertInertia(fn (AssertableInertia $page) => $page->where('push.public_key', 'test-public-key'));
 
     $settings = $this->user->settings ?? [];
-    $this->user->update(['settings' => [...$settings, 'notifications' => ['product_development_task' => ['slack']]]]);
+    $this->user->update(['settings' => [...$settings, 'notifications' => ['product_development_task' => ['email']]]]);
     get(route('grp.product_developments.show', [$productDevelopment->slug]))
         ->assertInertia(fn (AssertableInertia $page) => $page->where('push', null));
     $this->user->update(['settings' => $settings]);

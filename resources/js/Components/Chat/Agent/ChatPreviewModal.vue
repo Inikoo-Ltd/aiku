@@ -175,7 +175,7 @@ const openChat = () => {
                 <template v-for="entry in entries" :key="entry.key">
                     <ChatTimelineEvent v-if="entry.kind === 'event'" :event="entry.event" />
                     <div v-else class="flex" :class="entry.message.sender_type === 'agent' ? 'justify-end' : 'justify-start'">
-                        <BubbleChat :message="entry.message" viewerType="agent" format-markup :contactName="contact?.name" :canEdit="false" readonly disableSlackForward />
+                        <BubbleChat :message="entry.message" viewerType="agent" format-markup :contactName="contact?.name" :canEdit="false" readonly />
                     </div>
                 </template>
             </template>

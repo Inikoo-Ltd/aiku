@@ -1,6 +1,6 @@
 ---
 title: Recibir notificaciones en tu ordenador y tu móvil
-summary: Elige cómo te avisa aiku de tus tickets - por email, en Slack, o como una notificación del navegador que aparece en tu ordenador o tu móvil incluso cuando aiku está cerrado.
+summary: Elige cómo te avisa aiku de tus tickets - por email o como una notificación del navegador que aparece en tu ordenador o tu móvil incluso cuando aiku está cerrado.
 date: 2026-09-14
 source_date: 2026-09-14
 tags: profile, notifications, help-desk
@@ -8,7 +8,7 @@ category: profile
 ---
 
 <aside class="tldr">
-aiku siempre muestra tus notificaciones dentro de aiku. En <strong>Edit profile → Notifications</strong> eliges dónde más debe llegarte cada una: <strong>Email</strong>, <strong>Slack</strong> o <strong>Browser</strong>. Las notificaciones del navegador aparecen en tu pantalla como un aviso de cualquier otra app, incluso sin ninguna pestaña de aiku abierta, pero tienes que activarlas una vez en cada ordenador y móvil que uses.
+aiku siempre muestra tus notificaciones dentro de aiku. En <strong>Edit profile → Notifications</strong> eliges dónde más debe llegarte cada una: <strong>Email</strong> o <strong>Browser</strong>. Las notificaciones del navegador aparecen en tu pantalla como un aviso de cualquier otra app, incluso sin ninguna pestaña de aiku abierta, pero tienes que activarlas una vez en cada ordenador y móvil que uses.
 </aside>
 
 ## De qué puedes recibir aviso
@@ -25,7 +25,6 @@ Para cada uno, marca los canales que quieras. Deja una fila vacía y esa notific
 ## Los tres canales
 
 - **Email** - se envía a la dirección de email de la parte superior de la misma página. Aparece en gris hasta que añades una.
-- **Slack** - un mensaje directo del bot de aiku. Aparece en gris hasta que añades tu ID de miembro de Slack (en Slack, abre tu perfil → **⋮** → **Copy member ID**).
 - **Browser** - una notificación del propio sistema de notificaciones de tu ordenador o tu móvil. Al pulsarla se abre el ticket.
 
 ## Activar las notificaciones del navegador

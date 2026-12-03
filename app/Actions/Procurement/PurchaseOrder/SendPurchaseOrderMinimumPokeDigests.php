@@ -8,7 +8,6 @@
 
 namespace App\Actions\Procurement\PurchaseOrder;
 
-use App\Actions\Helpers\Ticket\SendTicketSlackDirectMessage;
 use App\Enums\SysAdmin\User\UserNotificationEnum;
 use App\Models\Procurement\PurchaseOrder;
 use App\Models\SysAdmin\User;
@@ -62,11 +61,6 @@ class SendPurchaseOrderMinimumPokeDigests
 
             if (in_array('email', $channels, true) && $recipient->notificationEmail()) {
                 $recipient->notify(new PurchaseOrderMinimumPokeDigestNotification($requests));
-            }
-
-            if (in_array('slack', $channels, true) && $recipient->slack_user_id) {
-                SendTicketSlackDirectMessage::dispatch($recipient, '*'.__('Requests to add to your drafts to reach supplier minimums')."*\n"
-                    .collect($requests)->map(fn (array $request) => '• '.$request['line'].' <'.$request['url'].'|'.__('Open in aiku').'>')->implode("\n"));
             }
 
             DB::table('purchase_order_minimum_pokes')->whereIn('id', $recipientPokes->pluck('id'))->update(['digested_at' => now()]);
