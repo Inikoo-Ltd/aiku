@@ -84,6 +84,7 @@ class UpdateDescriptionBlockToWebsiteAndChild
             Log::info("Web Slug: {$webpage->slug}");
             Log::info("Deleted WebBlockCode:", data_get($marginalData, 'codes'));
             $progress++;
+            $hadUnpublishedChanges = $this->hasUnpublishedChanges($webpage->refresh());
             foreach (data_get($marginalData, 'codes') as $code) {
                 $this->deleteWebBlocksByCode($webpage, $code);
             }
@@ -109,20 +110,7 @@ class UpdateDescriptionBlockToWebsiteAndChild
 
             $webpage->refresh();
             UpdateWebpageContent::run($webpage);
-            $webpage->liveSnapshot?->updateQuietly(
-                [
-                    'layout'    => $webpage->unpublishedSnapshot->layout
-                ]
-            );
-            if ($webpage->liveSnapshot) {
-                $webpage->updateQuietly(
-                    [
-                        'published_layout'                => $webpage->liveSnapshot->layout,
-                        'published_checksum'    => $webpage->liveSnapshot->published_checksum,
-                        'is_dirty'           => false,
-                    ]
-                );
-            }
+            $this->publishDescriptionBlocks($webpage, data_get($marginalData, 'codes'), $hadUnpublishedChanges);
 
             $percent = intval(($progress / $total) * 100);
             if ($percent >= $lastPercent + 10) {
@@ -132,6 +120,104 @@ class UpdateDescriptionBlockToWebsiteAndChild
         }
 
         BroadcastUpdateWeblocks::dispatch(100, $website);
+    }
+
+    /**
+     * Puts the new description blocks live. A page with unpublished changes keeps them as a draft:
+     * only its description blocks are swapped in the live layout, so nothing unreviewed goes live.
+     */
+    private function publishDescriptionBlocks(Webpage $webpage, array $descriptionCodes, bool $hadUnpublishedChanges): void
+    {
+        $liveSnapshot = $webpage->liveSnapshot;
+
+        if (!$liveSnapshot) {
+            return;
+        }
+
+        $draftSnapshot = $webpage->unpublishedSnapshot;
+
+        if (!$hadUnpublishedChanges) {
+            $liveSnapshot->updateQuietly([
+                'layout'   => $draftSnapshot->layout,
+                'checksum' => $draftSnapshot->checksum,
+            ]);
+            $webpage->updateQuietly([
+                'published_layout'   => $draftSnapshot->layout,
+                'published_checksum' => $draftSnapshot->checksum,
+                'is_dirty'           => false,
+            ]);
+
+            return;
+        }
+
+        $liveLayout                = $liveSnapshot->layout ?? [];
+        $liveLayout['web_blocks']  = $this->withDescriptionBlocksFrom(
+            Arr::get($liveLayout, 'web_blocks', []),
+            Arr::get($draftSnapshot->layout, 'web_blocks', []),
+            $descriptionCodes
+        );
+
+        $liveSnapshot->updateQuietly(['layout' => $liveLayout]);
+        $webpage->updateQuietly([
+            'published_layout' => $liveLayout,
+            'is_dirty'         => true,
+        ]);
+    }
+
+    /**
+     * Block names are left out: renaming block types made about 4,100 pages dirty with nothing else changed.
+     */
+    private function hasUnpublishedChanges(Webpage $webpage): bool
+    {
+        if (!$webpage->is_dirty) {
+            return false;
+        }
+
+        $withoutNames = fn (?array $layout) => array_map(
+            fn (array $block) => Arr::except($block, 'name'),
+            Arr::get($layout ?? [], 'web_blocks', [])
+        );
+
+        return $withoutNames($webpage->unpublishedSnapshot?->layout) != $withoutNames($webpage->liveSnapshot?->layout);
+    }
+
+    /**
+     * Each new description block takes the live place of the old one of its kind (main or extra description).
+     * One with no old counterpart goes after the block it follows in the draft, or first.
+     */
+    private function withDescriptionBlocksFrom(array $liveBlocks, array $draftBlocks, array $descriptionCodes): array
+    {
+        $isDescription = fn (array $block) => in_array(Arr::get($block, 'type'), $descriptionCodes, true);
+        $kind          = fn (array $block) => str_ends_with((string) Arr::get($block, 'type'), '-extra-description') ? 'extra' : 'main';
+
+        $newBlocks = [];
+        $anchors   = [];
+        $previousId = null;
+        foreach ($draftBlocks as $block) {
+            if ($isDescription($block)) {
+                $newBlocks[$kind($block)] ??= $block;
+                $anchors[$kind($block)]   ??= $previousId;
+            } else {
+                $previousId = Arr::get($block, 'id');
+            }
+        }
+
+        $blocks = [];
+        foreach ($liveBlocks as $block) {
+            if (!$isDescription($block)) {
+                $blocks[] = $block;
+            } elseif (isset($newBlocks[$kind($block)])) {
+                $blocks[] = $newBlocks[$kind($block)];
+                unset($newBlocks[$kind($block)]);
+            }
+        }
+
+        foreach ($newBlocks as $blockKind => $block) {
+            $anchorIndex = $anchors[$blockKind] === null ? false : array_search($anchors[$blockKind], array_column($blocks, 'id'), true);
+            array_splice($blocks, $anchorIndex === false ? ($anchors[$blockKind] === null ? 0 : count($blocks)) : $anchorIndex + 1, 0, [$block]);
+        }
+
+        return $blocks;
     }
 
     /**
