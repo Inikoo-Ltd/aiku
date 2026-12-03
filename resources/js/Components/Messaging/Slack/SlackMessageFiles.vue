@@ -88,13 +88,13 @@ const iconOf = (file: SlackMessageFile) => attachmentIconFor({ name: file.name, 
 
 <template>
     <div class="mt-1">
-    <div v-if="downloadable.length" class="mb-1 flex items-center gap-x-2 text-xs text-gray-600">
-        <button type="button" class="flex items-center gap-x-1 rounded px-1 py-0.5 hover:bg-black/5" :aria-expanded="!isCollapsed" @click="isCollapsed = !isCollapsed">
+    <div v-if="downloadable.length" class="mb-1 flex items-center gap-x-2 text-xs text-current opacity-80">
+        <button type="button" class="flex items-center gap-x-1 rounded px-1 py-0.5 hover:bg-black/10 hover:opacity-100" :aria-expanded="!isCollapsed" @click="isCollapsed = !isCollapsed">
             {{ downloadable.length === 1 ? ctrans("1 attachment") : ctrans(":count attachments", { count: String(downloadable.length) }) }}
             <FontAwesomeIcon :icon="isCollapsed ? 'fal fa-caret-right' : 'fal fa-caret-down'" fixed-width aria-hidden="true" />
         </button>
-        <span class="h-3 w-px bg-gray-300" aria-hidden="true" />
-        <button type="button" class="flex items-center gap-x-1 rounded px-1 py-0.5 hover:bg-black/5 disabled:opacity-50" :disabled="isDownloadingAll" @click="downloadAll">
+        <span class="h-3 w-px bg-current opacity-40" aria-hidden="true" />
+        <button type="button" class="flex items-center gap-x-1 rounded px-1 py-0.5 hover:bg-black/10 disabled:opacity-50" :disabled="isDownloadingAll" @click="downloadAll">
             <FontAwesomeIcon icon="fal fa-cloud-download" fixed-width aria-hidden="true" />{{ downloadable.length === 1 ? ctrans("Download") : ctrans("Download all") }}
         </button>
     </div>

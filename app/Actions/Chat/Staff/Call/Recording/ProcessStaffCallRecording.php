@@ -375,6 +375,6 @@ class ProcessStaffCallRecording
         }
 
         $recording->markUnreadFor($userIds);
-        User::whereIn('id', $userIds)->get()->each(fn (User $user) => BroadcastCallSummariesUpdate::dispatchFor($user));
+        User::whereIn('id', $userIds)->get()->each(fn (User $user) => BroadcastCallSummariesUpdate::dispatchFor($user, $recording));
     }
 }

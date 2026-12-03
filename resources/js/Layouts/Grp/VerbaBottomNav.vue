@@ -7,7 +7,7 @@ import { faBell, faComments, faHashtag, faHome, faPhone, faSearch } from "@fal"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { ctrans } from "@/Composables/useTrans"
 import { isVerbaPhoneSearchOpen } from "@/Composables/useVerbaPhone"
-import { isVerbaActivityOpen, verbaActivityUnread, verbaCallSummariesUnread } from "@/Composables/useVerbaActivity"
+import { isVerbaActivityOpen, verbaActivityUnread, verbaCallsBadge } from "@/Composables/useVerbaActivity"
 import { useVerbaJoin } from "@/Composables/useVerbaJoin"
 import { useLayoutStore } from "@/Stores/layout"
 import { useStaffCalls } from "@/Stores/staff-calls"
@@ -34,7 +34,7 @@ const tabs = computed(() => [
     { key: "desks", label: "V·Desks", icon: "fal fa-hashtag", route: "grp.chat.staff.slack.index", roots: ["grp.chat.staff.slack.", "grp.chat.staff.groups."], unread: 0 },
     { key: "directs", label: "Verbs", icon: "fal fa-comments", route: "grp.chat.staff.index", roots: ["grp.chat.staff.index", "grp.chat.staff.show"], unread: messaging.totalUnread },
     { key: "activity", label: ctrans("Activity"), icon: "fal fa-bell", route: "grp.chat.staff.activity", roots: ["grp.chat.staff.activity"], unread: verbaActivityUnread() },
-    ...(calls.enabled ? [{ key: "calls", label: ctrans("Calls"), icon: "fal fa-phone", route: "grp.chat.staff.calls.index", roots: ["grp.chat.staff.calls."], unread: verbaCallSummariesUnread() }] : []),
+    ...(calls.enabled ? [{ key: "calls", label: ctrans("Calls"), icon: "fal fa-phone", route: "grp.chat.staff.calls.index", roots: ["grp.chat.staff.calls."], unread: verbaCallsBadge() }] : []),
 ])
 const isActive = (roots: string[]) => !isSearching.value && (isVerbaActivityOpen.value ? roots.includes("grp.chat.staff.activity") : roots.some((root) => currentRoute.value.startsWith(root)))
 

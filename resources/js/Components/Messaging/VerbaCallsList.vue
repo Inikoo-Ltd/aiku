@@ -51,6 +51,7 @@ import { faArrowDown, faArrowUp, faChevronLeft, faChevronRight, faDesktop, faFil
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import SegmentedToggle from "@/Components/Utils/SegmentedToggle.vue"
 import VerbaCallSummary from "@/Components/Messaging/VerbaCallSummary.vue"
+import { markCallsSeen } from "@/Composables/useVerbaActivity"
 import LoadingIcon from "@/Components/Utils/LoadingIcon.vue"
 import Image from "@/Common/Components/Image.vue"
 import { ctrans } from "@/Composables/useTrans"
@@ -134,6 +135,7 @@ const rememberScroll = () => {
 watch([missedOnly, search, page, selected], () => Object.assign(kept, { missedOnly: missedOnly.value, search: search.value, page: page.value, selected: selected.value }), { flush: "sync" })
 
 onMounted(async () => {
+    markCallsSeen()
     await nextTick()
     if (scroller.value) scroller.value.scrollTop = kept.scroll
     if (!page.value) await showCached()

@@ -890,7 +890,8 @@ test('after the call, each speaker is transcribed on their own and merged by tim
         ->and(Storage::disk('staff-chat-r2')->allFiles($recording->audioDirectory()))->toBe([])
         ->and(\Illuminate\Support\Facades\DB::table('staff_call_recording_reads')->where('staff_call_recording_id', $recording->id)->whereNull('read_at')->pluck('user_id')->sort()->values()->all())
         ->toBe(collect([$this->user->id, $this->callee->id])->sort()->values()->all());
-    Event::assertDispatched(\App\Events\BroadcastCallSummariesUpdate::class, fn ($event) => $event->userId === $this->callee->id && $event->unreadSummaries === 1);
+    Event::assertDispatched(\App\Events\BroadcastCallSummariesUpdate::class, fn ($event) => $event->userId === $this->callee->id && $event->unreadSummaries === 1
+        && $event->broadcastWith()['new_summary'] === ['call_ulid' => $call->ulid, 'title' => $this->user->chatName(), 'failed' => false]);
 });
 
 test('a summary is found on its call: unread on the row, the Calls badge and Activity until opened, then read; nobody outside sees it', function () {
@@ -907,6 +908,17 @@ test('a summary is found on its call: unread on the row, the Calls badge and Act
         ->and(actingAs($this->callee)->getJson(route('grp.chat.staff.activity.unread'))->assertOk()->json())->toMatchArray(['call_summaries' => 1])
         ->and(collect(actingAs($this->callee)->getJson(route('grp.chat.staff.activity.items'))->assertOk()->json('items'))->firstWhere('kind', 'summary'))
         ->toMatchArray(['kind' => 'summary', 'text' => 'We ship Monday.', 'is_unread' => true, 'url' => route('grp.chat.staff.calls.index', ['summary' => $call->ulid])]);
+
+    $summaryItem = fn () => collect(actingAs($this->callee->fresh())->getJson(route('grp.chat.staff.activity.items'))->assertOk()->json('items'))->firstWhere('kind', 'summary');
+    expect($summaryItem()['is_unread'])->toBeTrue()
+        ->and($summaryItem()['read_key'])->toBe('summary-summary-'.$recording->id);
+    $unreadBefore = actingAs($this->callee->fresh())->getJson(route('grp.chat.staff.activity.unread'))->json('unread');
+    actingAs($this->callee)->postJson(route('grp.chat.staff.activity.read'), ['key' => $summaryItem()['read_key']])->assertNoContent();
+    expect($summaryItem()['is_unread'])->toBeFalse()
+        ->and(actingAs($this->callee->fresh())->getJson(route('grp.chat.staff.activity.unread'))->json('unread'))->toBe($unreadBefore - 1);
+    actingAs($this->callee)->postJson(route('grp.chat.staff.activity.read'), ['key' => 'not a key'])->assertUnprocessable();
+    actingAs($this->callee)->postJson(route('grp.chat.staff.activity.seen'))->assertNoContent();
+    expect(actingAs($this->callee->fresh())->getJson(route('grp.chat.staff.activity.unread'))->json('unread'))->toBe(0);
 
     actingAs($this->outsider)->getJson(route('grp.chat.staff.calls.summary', $call->ulid))->assertForbidden();
     $summary = actingAs($this->callee)->getJson(route('grp.chat.staff.calls.summary', $call->ulid))->assertOk();
@@ -1268,6 +1280,10 @@ test('the calls page lists a person\'s calls, shows a call they never picked up 
         ->and($rowFor($this->callee, ['filter' => ['missed' => 1]]))->not->toBeNull()
         ->and($rowFor($this->user, ['filter' => ['missed' => 1]]))->toBeNull()
         ->and($rowFor($this->outsider))->toBeNull();
+
+    expect(actingAs($this->callee)->getJson(route('grp.chat.staff.activity.unread'))->json('missed_calls'))->toBe(1);
+    actingAs($this->callee)->postJson(route('grp.chat.staff.calls.seen'))->assertNoContent();
+    expect(actingAs($this->callee->fresh())->getJson(route('grp.chat.staff.activity.unread'))->json('missed_calls'))->toBe(0);
 });
 
 test('the calls page names a meeting by its title, lists who else joined with guests last, and offers a rejoin only while the call is live', function () {

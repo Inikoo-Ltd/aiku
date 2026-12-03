@@ -786,6 +786,11 @@ const loadOlder = async () => {
         isLoadingOlder = false
     }
 }
+const markSlackReadOnReturn = () => {
+    if (document.visibilityState === "visible" && isNearBottom) slack.markRead()
+}
+onMounted(() => document.addEventListener("visibilitychange", markSlackReadOnReturn))
+onUnmounted(() => document.removeEventListener("visibilitychange", markSlackReadOnReturn))
 watch(() => slack.newestTs.value, async (ts) => {
     if (!ts) return
     await nextTick()
@@ -1689,7 +1694,7 @@ const onReactionPick = (emoji: string) => {
             </div>
             </template>
 
-            <div v-if="typingText" class="mt-2 flex items-center gap-1.5 px-1 text-xs" :class="isWallpapered ? 'text-gray-700' : 'text-gray-500'" aria-live="polite">
+            <div v-if="typingText" class="mb-1 mt-2 flex items-center gap-1.5 text-xs" :class="[isWallpapered ? 'text-gray-700' : 'text-gray-500', isDesk ? 'px-5' : 'px-3']" aria-live="polite">
                 <span class="typing-dots" aria-hidden="true"><span /><span /><span /></span>
                 {{ typingText }}
             </div>

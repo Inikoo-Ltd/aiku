@@ -220,20 +220,24 @@
         grid-column: 1 / -1;
     }
 
+    html.verba-phone .verba-home-actions > span[aria-hidden="true"] {
+        display: none;
+    }
+
     html.verba-phone .verba-home-actions > button {
         flex-direction: column;
         justify-content: center;
-        gap: 0.25rem;
+        gap: 0.2rem;
         min-width: 0;
-        height: 56px;
+        height: 50px;
         padding: 0.25rem 0;
         border-color: #e5e7eb;
         border-radius: 0.75rem;
     }
 
     html.verba-phone .verba-home-actions > button > svg {
-        width: 20px;
-        height: 18px;
+        width: 16px;
+        height: 15px;
     }
 
     html.verba-phone .verba-home-actions > button > span {

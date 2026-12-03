@@ -12,7 +12,7 @@ import { Head, Link, router, usePage } from "@inertiajs/vue3"
 import axios from "axios"
 import { ctrans } from "@/Composables/useTrans"
 import { library } from "@fortawesome/fontawesome-svg-core"
-import { faArchive, faBell, faCaretDown, faCheckDouble, faColumns, faComments, faEdit, faFilter, faHashtag, faHome, faKeyboard, faLock, faPhone, faSearch, faTimes, faUser, faUsers, faTasks } from "@fal"
+import { faArchive, faBell, faCaretDown, faCheckDouble, faColumns, faComments, faEdit, faFilter, faHashtag, faHome, faKeyboard, faLock, faPhone, faSearch, faTimes, faUser, faUsers, faTasks, faFileAlt, faArrowRight } from "@fal"
 import Dialog from "primevue/dialog"
 import InputText from "primevue/inputtext"
 import { faChevronLeft } from "@far"
@@ -25,7 +25,7 @@ import VerbaCallsList, { type CallRow } from "@/Components/Messaging/VerbaCallsL
 import { chatOpenedFromCalls } from "@/Composables/useCallPhone"
 import { readCachedList, readCachedSlackChannel, writeCachedList, writeCachedSlackChannel } from "@/Composables/useStaffChatCache"
 import { verbaSlackOpener } from "@/Composables/useVerbaApp"
-import { isVerbaActivityOpen, verbaActivityUnread, verbaCallSummariesUnread } from "@/Composables/useVerbaActivity"
+import { dismissNewCallSummary, isVerbaActivityOpen, newCallSummary, verbaActivityUnread, verbaCallsBadge } from "@/Composables/useVerbaActivity"
 import { useStaffCalls } from "@/Stores/staff-calls"
 import MessagingConversation from "@/Components/Messaging/MessagingConversation.vue"
 import StaffTeamRoom from "@/Components/Messaging/Team/StaffTeamRoom.vue"
@@ -51,7 +51,7 @@ import SlackChannelStream, { type SlackChannelHeader, type SlackStreamMessage } 
 import SlackMessageSearch from "@/Components/Messaging/Slack/SlackMessageSearch.vue"
 import { FETCHED_SLACK_LIVE, fetchSlackLive, isInSlackStream, reloadSlack, useSlackLive, useSlackLiveMany, type SlackLiveEvent } from "@/Components/Messaging/Slack/slackLive"
 
-library.add(faSlack, faArchive, faBell, faCaretDown, faCheckDouble, faColumns, faComments, faEdit, faFilter, faHashtag, faHome, faKeyboard, faLock, faPhone, faSearch, faTimes, faUser, faUsers, faTasks, faChevronLeft, faStarSolid)
+library.add(faSlack, faArchive, faBell, faCaretDown, faCheckDouble, faColumns, faComments, faEdit, faFilter, faHashtag, faHome, faKeyboard, faLock, faPhone, faSearch, faTimes, faUser, faUsers, faTasks, faFileAlt, faArrowRight, faChevronLeft, faStarSolid)
 
 interface SlackChannelListItem {
     other_user_id?: number | null
@@ -271,6 +271,13 @@ const onSlackChannelRead = (channelId: number, ts: string | null) => {
     if (!state.count) state.mentions = 0
     store.setSlackDeskUnread(channelId, state.count)
 }
+
+const onSlackReadElsewhere = (event: Event) => {
+    const { channel_ids: channelIds, ts } = (event as CustomEvent<{ channel_ids: number[] | null; ts: string | null }>).detail
+    ;(channelIds ?? Object.keys(slackUnread.value).map(Number)).forEach((channelId) => onSlackChannelRead(channelId, ts))
+}
+onMounted(() => window.addEventListener("verba:slack-read", onSlackReadElsewhere))
+onUnmounted(() => window.removeEventListener("verba:slack-read", onSlackReadElsewhere))
 
 const markSlackChannelRead = async (channelId: number) => {
     slackReadError.value = null
@@ -657,12 +664,13 @@ const goToVerbaPage = (name: string, replace = false) => {
 }
 const goToActivity = () => goToVerbaPage("grp.chat.staff.activity")
 const isFeed = computed(() => currentRouteName.value === "grp.chat.staff.feed")
+const HOME_LANDING_ROUTES = ["grp.chat.staff.index", "grp.chat.staff.slack.index"]
 const isCallsPage = computed(() => currentRouteName.value === "grp.chat.staff.calls.index")
 const callStore = useStaffCalls()
 const verbaPages = computed(() => [
-    { key: "home", label: ctrans("Home"), icon: "fal fa-home", route: "grp.chat.staff.feed", isActive: isFeed.value, unread: 0 },
+    { key: "home", label: ctrans("Home"), icon: "fal fa-home", route: "grp.chat.staff.feed", isActive: isFeed.value || (HOME_LANDING_ROUTES.includes(currentRouteName.value ?? "") && isNothingSelected.value), unread: 0 },
     { key: "activity", label: ctrans("Activity"), icon: "fal fa-bell", route: "grp.chat.staff.activity", isActive: currentRouteName.value === "grp.chat.staff.activity", unread: verbaActivityUnread() },
-    ...(props.calls_enabled || callStore.enabled ? [{ key: "calls", label: ctrans("Calls"), icon: "fal fa-phone", route: "grp.chat.staff.calls.index", isActive: isCallsPage.value, unread: verbaCallSummariesUnread() }] : []),
+    ...(props.calls_enabled || callStore.enabled ? [{ key: "calls", label: ctrans("Calls"), icon: "fal fa-phone", route: "grp.chat.staff.calls.index", isActive: isCallsPage.value, unread: verbaCallsBadge() }] : []),
 ])
 const openCall = async (row: CallRow) => {
     const ulid = row.conversation_ulid
@@ -846,8 +854,22 @@ onUnmounted(() => {
                         </button>
                     </label>
 
-                    <div v-if="!sidebarFilter" class="max-md:hidden">
-                        <DeskSidebarRow v-for="page in verbaPages" :key="page.key" :label="page.label" :icon="page.icon" :unread="page.unread" :is-active="page.isActive" no-star @select="goToVerbaPage(page.route)" />
+                    <div v-if="!sidebarFilter" class="flex flex-col max-md:hidden">
+                        <DeskSidebarRow v-for="page in verbaPages" :key="page.key" :label="page.label" :icon="page.icon" :unread="page.unread" :is-active="page.isActive" no-star show-count @select="goToVerbaPage(page.route)" />
+                        <div v-if="newCallSummary" class="relative mx-2 mt-1.5 rounded-lg border border-[var(--desk-border)] bg-[var(--desk-chip)] p-2.5 pr-8 text-[13px] text-[var(--desk-strong)] shadow-sm" role="status" aria-live="polite">
+                            <span class="absolute -top-1.5 left-6 h-3 w-3 rotate-45 border-l border-t border-[var(--desk-border)] bg-[var(--desk-chip)]" aria-hidden="true" />
+                            <p class="flex items-center gap-x-1.5 font-semibold">
+                                <FontAwesomeIcon icon="fal fa-file-alt" fixed-width aria-hidden="true" />
+                                {{ newCallSummary.failed ? ctrans("No summary for your call") : ctrans("New call summary is ready") }}
+                            </p>
+                            <p class="mt-0.5 truncate text-xs text-[var(--desk-text)]" :title="newCallSummary.title">{{ newCallSummary.title }}</p>
+                            <button type="button" class="mt-2 flex h-7 items-center gap-x-1.5 rounded-md bg-[var(--app-accent)] px-2.5 text-xs font-semibold text-[var(--app-accent-text)] hover:bg-[var(--app-accent-strong)]" @click="router.visit(route('grp.chat.staff.calls.index', { summary: newCallSummary.call_ulid }), { preserveState: true })">
+                                <FontAwesomeIcon icon="fal fa-arrow-right" fixed-width aria-hidden="true" />{{ ctrans("Open summary") }}
+                            </button>
+                            <button type="button" class="absolute right-1.5 top-1.5 flex h-6 w-6 items-center justify-center rounded text-[var(--desk-text)] hover:bg-[var(--desk-hover)]" :aria-label="ctrans('Close')" v-tooltip="ctrans('Close')" @click="dismissNewCallSummary()">
+                                <FontAwesomeIcon icon="fal fa-times" fixed-width aria-hidden="true" />
+                            </button>
+                        </div>
                     </div>
 
                     <SegmentedToggle v-if="isChannelsTab" v-model="deskKind" :options="deskKindOptions" soft class="desk-kind-toggle mx-2" :aria-label="ctrans('Show channels')" />

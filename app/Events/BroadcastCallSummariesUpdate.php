@@ -24,13 +24,31 @@ class BroadcastCallSummariesUpdate implements ShouldBroadcastNow, ShouldRescue, 
     use Dispatchable;
     use InteractsWithSockets;
 
-    public function __construct(public int $userId, public int $unreadSummaries, public int $activityUnread)
+    /**
+     * @param array{call_ulid: string, title: string, failed: bool}|null $newSummary
+     */
+    public function __construct(public int $userId, public int $unreadSummaries, public int $activityUnread, public ?array $newSummary = null)
     {
     }
 
-    public static function dispatchFor(User $user): void
+    public static function dispatchFor(User $user, ?StaffCallRecording $ready = null): void
     {
-        self::dispatch($user->id, StaffCallRecording::unreadCountFor($user), GetVerbaActivity::make()->unreadCount($user));
+        self::dispatch($user->id, StaffCallRecording::unreadCountFor($user), GetVerbaActivity::make()->unreadCount($user), $ready ? self::describe($ready, $user) : null);
+    }
+
+    /**
+     * @return array{call_ulid: string, title: string, failed: bool}
+     */
+    private static function describe(StaffCallRecording $recording, User $user): array
+    {
+        $call  = $recording->call;
+        $other = $call->conversation?->type === 'dm' ? $call->conversation->participants()->where('users.id', '!=', $user->id)->first() : null;
+
+        return [
+            'call_ulid' => $call->ulid,
+            'title'     => $other?->chatName() ?? $call->conversation?->name ?? $call->meeting?->title ?? __('Meeting'),
+            'failed'    => $recording->status === StaffCallRecording::STATUS_FAILED,
+        ];
     }
 
     public function broadcastOn(): array
@@ -44,10 +62,10 @@ class BroadcastCallSummariesUpdate implements ShouldBroadcastNow, ShouldRescue, 
     }
 
     /**
-     * @return array{call_summaries_unread: int, activity_unread: int}
+     * @return array{call_summaries_unread: int, activity_unread: int, new_summary: array{call_ulid: string, title: string, failed: bool}|null}
      */
     public function broadcastWith(): array
     {
-        return ['call_summaries_unread' => $this->unreadSummaries, 'activity_unread' => $this->activityUnread];
+        return ['call_summaries_unread' => $this->unreadSummaries, 'activity_unread' => $this->activityUnread, 'new_summary' => $this->newSummary];
     }
 }

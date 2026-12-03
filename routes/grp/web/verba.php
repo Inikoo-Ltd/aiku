@@ -71,8 +71,10 @@ Route::name('staff.')->middleware('throttle:240,1')->group(function () {
     Route::get('/activity/items', \App\Actions\Chat\Staff\Activity\GetVerbaActivity::class)->name('activity.items');
     Route::get('/activity/unread', [\App\Actions\Chat\Staff\Activity\GetVerbaActivity::class, 'inUnread'])->name('activity.unread');
     Route::post('/activity/seen', \App\Actions\Chat\Staff\Activity\MarkVerbaActivitySeen::class)->name('activity.seen');
+    Route::post('/activity/read', \App\Actions\Chat\Staff\Activity\MarkVerbaActivityRead::class)->middleware('throttle:240,1,verba-activity-read')->name('activity.read');
     Route::get('/calls', [\App\Actions\Chat\Staff\UI\ShowStaffMessaging::class, 'inCalls'])->name('calls.index');
     Route::get('/calls/items', \App\Actions\Chat\Staff\UI\IndexStaffCalls::class)->name('calls.items');
+    Route::post('/calls/seen', \App\Actions\Chat\Staff\UI\MarkStaffCallsSeen::class)->name('calls.seen');
     Route::get('/access', \App\Actions\Chat\Staff\Access\IndexStaffMessageAccessRequests::class)->name('access.index');
     Route::post('/access', \App\Actions\Chat\Staff\Access\StoreStaffMessageAccessRequest::class)->name('access.store');
     Route::get('/access/{staffMessageAccessRequest}', \App\Actions\Chat\Staff\Access\ShowStaffMessageAccessRequest::class)->name('access.show');
