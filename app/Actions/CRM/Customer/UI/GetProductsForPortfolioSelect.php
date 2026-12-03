@@ -14,6 +14,7 @@ use App\Services\QueryBuilder;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\DB;
 use Lorisleiva\Actions\ActionRequest;
 use Spatie\QueryBuilder\AllowedFilter;
 
@@ -23,7 +24,10 @@ class GetProductsForPortfolioSelect extends OrgAction
 
     public function handle(CustomerSalesChannel $customerSalesChannel, $prefix = null): LengthAwarePaginator
     {
-        $globalSearch = AllowedFilter::callback('global', function ($query, $value) {
+        $locale               = $customerSalesChannel->productTextsLocale();
+        $translatedNameColumn = $locale ? "coalesce(nullif(btrim(products.name_i8n->>".DB::getPdo()->quote($locale)."), ''), products.name)" : null;
+
+        $globalSearch = AllowedFilter::callback('global', function ($query, $value) use ($translatedNameColumn) {
             // Get the type filter to determine how to filter products
             $type = Arr::get(request()->input('filter'), 'type');
 
@@ -52,8 +56,9 @@ class GetProductsForPortfolioSelect extends OrgAction
                 case 'all':
                 default:
                     // Search products by their own attributes (name, code, etc.)
-                    $query->where(function ($query) use ($value) {
-                        $query->whereAnyWordStartWith('products.name', $value)
+                    $query->where(function ($query) use ($value, $translatedNameColumn) {
+                        $query->where(fn ($query) => $query->whereAnyWordStartWith('products.name', $value))
+                            ->when($translatedNameColumn, fn ($query) => $query->orWhere(fn ($query) => $query->whereAnyWordStartWith($translatedNameColumn, $value)))
                             ->orWhereStartWith('products.code', $value);
                     });
                     break;
@@ -101,7 +106,7 @@ class GetProductsForPortfolioSelect extends OrgAction
             ->select([
                 'products.id',
                 'products.code',
-                'products.name',
+                $translatedNameColumn ? DB::raw("$translatedNameColumn as name") : 'products.name',
                 'products.price',
                 'products.state',
                 'products.created_at',
