@@ -141,3 +141,16 @@ test('the side of my own chat bubbles is left until I move it, and other wallpap
     $verba = collect(\App\Actions\UI\Profile\EditProfileSettings::make()->generateBlueprint($this->user->fresh())['formData']['blueprint'])->firstWhere('key', 'verba');
     expect($verba['fields']['chat_wallpaper']['value']['own_side'])->toBe('right');
 });
+
+test('Verba look and feel has a send pictures on drop switch, off until the user turns it on', function () {
+    $this->user->update(['settings' => [...($this->user->settings ?? []), 'verba_send_on_drop' => null]]);
+
+    $verba = collect(\App\Actions\UI\Profile\EditProfileSettings::make()->generateBlueprint($this->user->fresh())['formData']['blueprint'])->firstWhere('key', 'verba');
+    expect($verba['fields']['verba_send_on_drop']['value'])->toBeFalse()
+        ->and(GetLoggedUser::run($this->user->fresh())['settings']['verba_send_on_drop'])->toBeFalse();
+
+    actingAs($this->user)->patchJson(route('grp.models.profile.update'), ['verba_send_on_drop' => true])->assertSuccessful();
+    expect(GetLoggedUser::run($this->user->fresh())['settings']['verba_send_on_drop'])->toBeTrue();
+
+    actingAs($this->user)->patchJson(route('grp.models.profile.update'), ['verba_send_on_drop' => 'yes please'])->assertUnprocessable();
+});

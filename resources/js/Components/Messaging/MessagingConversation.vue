@@ -604,6 +604,25 @@ const onPaste = (event: ClipboardEvent) => {
     }
 }
 
+const draggingFiles = (event: DragEvent) => !!event.dataTransfer?.types.includes("Files") && !!imageInput.value && !slackBox.value
+
+const onChatDragOver = (event: DragEvent) => {
+    if (draggingFiles(event)) event.preventDefault()
+}
+
+const onChatDrop = (event: DragEvent) => {
+    if (!draggingFiles(event)) return
+    event.preventDefault()
+    const file = Array.from(event.dataTransfer?.files ?? []).find((f) => f.type.startsWith("image/"))
+    if (!file) return
+    setPendingImage(file)
+    if (usePage().props?.auth?.user?.settings?.verba_send_on_drop) {
+        sendCurrent()
+    } else {
+        focusBox()
+    }
+}
+
 const messageText = (message: StaffMessage) => {
     if (!showOriginal.value[message.id] && myLanguageId.value && message.translations?.[myLanguageId.value]) {
         return message.translations[myLanguageId.value]
@@ -1082,7 +1101,7 @@ const onReactionPick = (emoji: string) => {
 </script>
 
 <template>
-    <div data-chat-drop class="relative flex flex-col bg-white text-gray-900 text-left h-full w-full font-desk" :class="fullScreen ? '' : 'rounded-t-lg border border-gray-200 shadow-lg'" :style="floatsHeader ? wallpaperStyle(conversation.wallpaper) : undefined">
+    <div data-chat-drop @dragover="onChatDragOver" @drop="onChatDrop" class="relative flex flex-col bg-white text-gray-900 text-left h-full w-full font-desk" :class="fullScreen ? '' : 'rounded-t-lg border border-gray-200 shadow-lg'" :style="floatsHeader ? wallpaperStyle(conversation.wallpaper) : undefined">
         <div :class="floatsHeader ? 'm-2 mb-0 shrink-0 overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm' : 'contents'">
         <!-- Header -->
         <div ref="headerElement" class="verba-head flex items-center px-3 py-2 border-b" :class="[isHeaderNarrow ? 'gap-x-0.5' : 'gap-x-2', fullScreen ? (isDesk ? 'shrink-0 border-[var(--vx-head-line,#e5e7eb)] bg-[var(--vx-head-bg,#f9fafb)]' : 'shrink-0 border-gray-200 bg-gray-50') : 'rounded-t-lg border-[var(--chat-line)] bg-[var(--chat-bg)]']">

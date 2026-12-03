@@ -123,6 +123,15 @@ class EditProfileSettings
                                 "noIcon"      => true,
                                 "value"       => (bool) (Arr::get($user->settings, 'verba_more_room') ?? true),
                             ],
+                            "verba_send_on_drop" => [
+                                "type"            => "toggle",
+                                "label"           => __("Send pictures on drop"),
+                                "submitOnConfirm" => true,
+                                "noSaveButton"    => true,
+                                "information"     => __("When off, a picture you drag into a chat waits above the message box so you can add a caption or remove it before you send. When on, it is sent straight away"),
+                                "noIcon"          => true,
+                                "value"           => (bool) Arr::get($user->settings, 'verba_send_on_drop', false),
+                            ],
                         ],
                     ],
                     [

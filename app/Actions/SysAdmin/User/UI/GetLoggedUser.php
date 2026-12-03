@@ -86,6 +86,7 @@ class GetLoggedUser
                 'verba_welcome_seen' => (bool) Arr::get($user->settings, 'verba_welcome_seen', false),
                 'verba_team_welcome_seen' => (bool) Arr::get($user->settings, 'verba_team_welcome_seen', false),
                 'verba_more_room' => (bool) (Arr::get($user->settings, 'verba_more_room') ?? true),
+                'verba_send_on_drop' => (bool) Arr::get($user->settings, 'verba_send_on_drop', false),
                 'chat_wallpapers' => StaffChatWallpaper::catalogue($user),
                 'chat_languages' => GetChatLanguagesRead::run($user),
             ]
