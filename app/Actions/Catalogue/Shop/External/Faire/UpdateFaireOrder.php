@@ -433,6 +433,7 @@ class UpdateFaireOrder extends OrgAction
      * and an issued invoice without refunds, also when staff correct or clear it on Faire later
      * (HELP-4826). With a Faire label among them the shipping is the retailer's, typed by staff,
      * so it only fills an order that has none. The tax stays whatever Faire stated.
+     * When nobody typed it, it is worked out from the VAT Faire states on it (HELP-5093).
      */
     public function syncFaireShipping(Order $order, array $orderFaireData): bool
     {
@@ -442,6 +443,9 @@ class UpdateFaireOrder extends OrgAction
         $isShippedByUs = $shipments->isNotEmpty() && $shipments->every(fn (array $shipment) => Arr::get($shipment, 'shipping_type') === 'SHIP_ON_YOUR_OWN');
         $invoice       = $this->getInvoiceToDiscount($order);
         $isMirrored    = $isShippedByUs && !$invoice?->refunds()->exists();
+        if (!$isMirrored && $faireShipping < 0.01 && $orderShipping < 0.01 && $shipments->contains('shipping_type', 'SHIP_WITH_FAIRE') && !$invoice?->refunds()->exists()) {
+            $faireShipping = $this->getFaireLabelShippingFromVat($order, $orderFaireData) ?? 0;
+        }
         if (abs($faireShipping - $orderShipping) < 0.01 || (!$isMirrored && ($faireShipping < 0.01 || $orderShipping >= 0.01))) {
             return false;
         }
@@ -490,6 +494,38 @@ class UpdateFaireOrder extends OrgAction
             'tax_amount'   => $invoiceTax,
             'total_amount' => $invoice->net_amount + $invoiceTax,
         ]);
+    }
+
+    /**
+     * Faire never says what it charged the retailer for shipping on its own label, only the VAT on
+     * it, and these invoices are for our own records, so the VAT over the order's rate is close
+     * enough (a cent or two off the Faire invoice). Not worked out with recargo, no VAT rate, or when
+     * Faire's VAT on the goods shows it charged another rate than the order's.
+     */
+    public function getFaireLabelShippingFromVat(Order $order, array $orderFaireData): ?float
+    {
+        $vatRate = (float)$order->taxCategory?->rate;
+        $taxes   = collect(Arr::get($orderFaireData, 'payout_costs.taxes', []));
+        if ($vatRate <= 0 || $taxes->contains('tax_type', 'RECARGO')) {
+            return null;
+        }
+
+        $itemsVatMinor = $taxes->where('taxable_item_type', 'ORDER_ITEM')->sum(fn (array $tax) => Arr::get($tax, 'value.amount_minor', 0));
+        $itemsNetMinor = Arr::get($orderFaireData, 'payout_costs.subtotal_after_brand_discounts.amount_minor', 0);
+        if (abs($itemsNetMinor * $vatRate - $itemsVatMinor) > 5) {
+            return null;
+        }
+
+        $shippingVat = $this->getFaireShippingVat($orderFaireData, $order->shop);
+
+        return $shippingVat < 0.01 ? null : round($shippingVat / $vatRate, 2);
+    }
+
+    public function getFaireShippingVat(array $orderFaireData, Shop $shop): float
+    {
+        $shippingTaxes = collect(Arr::get($orderFaireData, 'payout_costs.taxes', []))->where('taxable_item_type', 'SHIPPING')->values()->all();
+
+        return $this->getFaireTaxAmount(['payout_costs' => ['taxes' => $shippingTaxes]], $shop);
     }
 
     public function getFaireShippingAmount(array $orderFaireData, Shop $shop): float

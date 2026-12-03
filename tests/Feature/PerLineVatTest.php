@@ -703,6 +703,72 @@ test('the shipping faire reimburses fills an order with none, and once we shippe
     $invoice->delete();
 });
 
+/** HELP-5093: on a Faire label order nobody typed the shipping of, it is the shipping VAT Faire states over the order rate, never with recargo. */
+test('a faire label order with no shipping takes the shipping its faire vat implies', function () {
+    $order = StoreOrder::make()->action($this->customer, []);
+    StoreTransaction::make()->action($order->refresh(), $this->standardProduct->historicAsset, ['quantity_ordered' => 1]);
+    $order->refresh()->updateQuietly(['tax_category_id' => $this->vat20->id, 'external_id' => 'bo_help5093']);
+
+    $currency  = $order->shop->currency->code;
+    $faireData = fn (array $extraTaxes = [], int $itemsVatMinor = 2000) => [
+        'shipments'    => [['shipping_type' => 'SHIP_WITH_FAIRE', 'maker_cost' => ['amount_minor' => 0]]],
+        'payout_costs' => [
+            'subtotal_after_brand_discounts' => ['amount_minor' => 10000, 'currency' => $currency],
+            'taxes'                          => [
+                ['taxable_item_type' => 'ORDER_ITEM', 'tax_type' => 'VAT', 'value' => ['amount_minor' => $itemsVatMinor, 'currency' => $currency]],
+                ['taxable_item_type' => 'SHIPPING', 'tax_type' => 'VAT', 'value' => ['amount_minor' => 479, 'currency' => $currency]],
+                ...$extraTaxes,
+            ],
+        ],
+    ];
+    $action = UpdateFaireOrder::make();
+
+    expect($action->syncFaireShipping($order->refresh(), $faireData([['taxable_item_type' => 'SHIPPING', 'tax_type' => 'RECARGO', 'value' => ['amount_minor' => 120, 'currency' => $currency]]])))->toBeFalse()
+        ->and($action->syncFaireShipping($order->refresh(), $faireData([], 2100)))->toBeFalse()
+        ->and((float)$order->refresh()->shipping_amount)->toBe(0.0);
+
+    expect($action->syncFaireShipping($order->refresh(), $faireData()))->toBeTrue()
+        ->and((float)$order->refresh()->shipping_amount)->toBe(23.95);
+
+    $changedVat                                       = $faireData();
+    $changedVat['payout_costs']['taxes'][1]['value']['amount_minor'] = 900;
+    expect($action->syncFaireShipping($order->refresh(), $changedVat))->toBeFalse()
+        ->and((float)$order->refresh()->shipping_amount)->toBe(23.95);
+});
+
+/** HELP-5093: Faire keeps the shipping of its own label, so the payout owed leaves it out; on our own courier it is reimbursed and stays in. */
+test('a faire payout owes the order total less commission, and less shipping on a faire label', function () {
+    $order = StoreOrder::make()->action($this->customer, []);
+    StoreTransaction::make()->action($order->refresh(), $this->standardProduct->historicAsset, ['quantity_ordered' => 1]);
+    createWarehouse();
+    SubmitOrder::make()->action($order->refresh());
+    SendOrderToWarehouse::make()->action($order, []);
+    UpdateOrderShippingEngineAsManual::run($order->refresh(), ['shipping_amount' => 22.81]);
+    $order->refresh()->updateQuietly(['commission_amount' => 10]);
+
+    $action   = App\Actions\Accounting\BankTransaction\MatchBankTransactions::make();
+    $owedFull = round((float)$order->total_amount - 10, 2);
+    $ship     = function (string $shipperCode) use ($order) {
+        $shipper = Shipper::where('code', $shipperCode)->where('organisation_id', $order->organisation_id)->first()
+            ?? App\Actions\Dispatching\Shipper\StoreShipper::make()->action($order->organisation, ['code' => $shipperCode, 'name' => $shipperCode, 'trade_as' => $shipperCode], strict: false);
+        $order->deliveryNotes()->first()->shipments()->create([
+            'group_id'        => $order->group_id,
+            'organisation_id' => $order->organisation_id,
+            'shipper_id'      => $shipper->id,
+            'tracking'        => 'HELP5093'.$shipperCode,
+            'data'            => [],
+        ]);
+    };
+
+    expect($action->getMarketplacePayoutOwed($order))->toBe($owedFull);
+
+    $ship('gls-help5093');
+    expect($action->getMarketplacePayoutOwed($order))->toBe($owedFull);
+
+    $ship('dhl_express-faire');
+    expect($action->getMarketplacePayoutOwed($order))->toBe(round($owedFull - 22.81, 2));
+});
+
 /** HELP-4635: an order whose shipping Faire funds is charged the shop's rate per parcel before the tracking goes to Faire. */
 test('faire funded shipping replaces the shipping typed on the order and keeps the tax faire stated', function () {
     $order = StoreOrder::make()->action($this->customer, []);
