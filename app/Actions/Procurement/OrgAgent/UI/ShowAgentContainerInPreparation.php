@@ -182,7 +182,7 @@ class ShowAgentContainerInPreparation extends OrgAction
             'Procurement/AgentContainerInPreparation',
             [
                 'breadcrumbs'   => $this->getBreadcrumbs($this->orgAgent, $this->stockDelivery, $request->route()->originalParameters()),
-                'title'         => $title,
+                'title'         => $this->getAgentShoppingBrowserTitle($this->orgAgent, $title),
                 'pageHead'      => [
                     'icon'          => ['icon' => ['fal', 'fa-box-open'], 'title' => $title],
                     'model'         => $this->orgAgent->agent->name,

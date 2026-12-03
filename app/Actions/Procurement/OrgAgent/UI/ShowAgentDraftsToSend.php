@@ -246,7 +246,7 @@ class ShowAgentDraftsToSend extends OrgAction
             'Procurement/AgentDraftsToSend',
             [
                 'breadcrumbs' => $this->getBreadcrumbs($this->orgAgent, $request->route()->originalParameters()),
-                'title'       => $title,
+                'title'       => $this->getAgentShoppingBrowserTitle($this->orgAgent, $title),
                 'pageHead'    => [
                     'icon'          => ['icon' => ['fal', 'fa-paper-plane'], 'title' => $title],
                     'model'         => $this->orgAgent->agent->name,

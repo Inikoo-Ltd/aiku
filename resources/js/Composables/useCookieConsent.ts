@@ -115,12 +115,14 @@ const readConsentCookie = (): string | null => {
     return value === null ? null : decodeURIComponent(value)
 }
 
-/* Counts for the accept / reject / ignore rates in grp (INI-572): "shown" once per browser session
+/* Counts for the accept / reject / ignore rates in grp (INI-572): "shown" once per browser a month
    while the visitor has no choice, "choice" for their first choice only. Counters only, nothing that
-   identifies the visitor, so this is sent before any consent; failures are ignored. */
-const SHOWN_SESSION_KEY = "iris_cookie_banner_shown"
+   identifies the visitor, so this is sent before any consent; failures are ignored. The month kept
+   in localStorage makes the rates per visitor, as CookieScript counts them, instead of per tab
+   (INI-627), and still counts a returning visitor once in each monthly report. */
+const SHOWN_STORAGE_KEY = "iris_cookie_banner_shown"
 
-export const recordConsentStat = (body: { event: "shown" } | ({ event: "choice" } & ConsentChoice)) => {
+export const recordConsentStat = (body: { event: "shown" } | ({ event: "choice" | "change" } & ConsentChoice)) => {
     const token = decodeURIComponent(document.cookie.match(/XSRF-TOKEN=([^;]+)/)?.[1] ?? "")
 
     fetch("/analytics/cookie-consent", {
@@ -131,12 +133,18 @@ export const recordConsentStat = (body: { event: "shown" } | ({ event: "choice" 
     }).catch(() => {})
 }
 
-const recordShownOncePerSession = () => {
+const recordShownOncePerMonth = () => {
+    // Automated browsers never choose, so they would only add to the ignore rate.
+    if (navigator.webdriver) {
+        return
+    }
+
+    const month = new Date().toISOString().slice(0, 7)
     try {
-        if (sessionStorage.getItem(SHOWN_SESSION_KEY)) {
+        if (localStorage.getItem(SHOWN_STORAGE_KEY) === month) {
             return
         }
-        sessionStorage.setItem(SHOWN_SESSION_KEY, "1")
+        localStorage.setItem(SHOWN_STORAGE_KEY, month)
     } catch {
         return
     }
@@ -146,6 +154,34 @@ const recordShownOncePerSession = () => {
 
 const consent = ref<ConsentChoice | null>(null)
 const isSettingsOpen = ref(false)
+let isLoggedIn = false
+
+const saveToAccount = (choice: ConsentChoice) => {
+    const token = decodeURIComponent(document.cookie.match(/XSRF-TOKEN=([^;]+)/)?.[1] ?? "")
+
+    fetch("/app/models/profile", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json", Accept: "application/json", "X-XSRF-TOKEN": token },
+        body: JSON.stringify({ cookie_consent: serializeConsent(choice) }),
+    }).catch(() => {})
+}
+
+/* Cross-device consent for logged-in customers (INI-627): the account keeps their last choice and
+   it replaces this device's; a device choice with nothing on the account is saved to it.
+   shortcut: a choice made while logged out loses to an older one on the account at the next login;
+   keep a timestamp with the choice if that matters. */
+export const syncAccountConsent = (saved: string | null) => {
+    isLoggedIn = true
+
+    const fromAccount = parseConsent(saved)
+    const onDevice = consent.value ?? parseConsent(readConsentCookie())
+
+    if (fromAccount && (!onDevice || serializeConsent(fromAccount) !== serializeConsent(onDevice))) {
+        useCookieConsent().store(fromAccount)
+    } else if (!fromAccount && onDevice) {
+        saveToAccount(onDevice)
+    }
+}
 
 export const useCookieConsent = () => {
     const load = () => {
@@ -156,17 +192,23 @@ export const useCookieConsent = () => {
             if (legacy) {
                 store(legacy)
             } else {
-                recordShownOncePerSession()
+                recordShownOncePerMonth()
             }
         }
     }
 
-    /* A choice made on the banner; the first one is counted, later changes from Cookie settings are not. */
+    /* A choice made on the banner: the first one counts as "choice", a later different one from
+       Cookie settings as "change" (INI-627). Saving the same choice again is not counted. */
     const save = (choice: ConsentChoice) => {
         if (!consent.value) {
             recordConsentStat({ event: "choice", ...choice })
+        } else if (serializeConsent(choice) !== serializeConsent(consent.value)) {
+            recordConsentStat({ event: "change", ...choice })
         }
         store(choice)
+        if (isLoggedIn) {
+            saveToAccount(choice)
+        }
     }
 
     const store = (choice: ConsentChoice) => {
@@ -184,5 +226,5 @@ export const useCookieConsent = () => {
     const acceptAll = () => save({ analytics: true, marketing: true, preferences: true })
     const rejectAll = () => save({ analytics: false, marketing: false, preferences: false })
 
-    return { consent, isSettingsOpen, load, save, acceptAll, rejectAll }
+    return { consent, isSettingsOpen, load, save, store, acceptAll, rejectAll }
 }
