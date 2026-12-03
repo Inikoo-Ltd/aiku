@@ -28,6 +28,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use OwenIt\Auditing\Contracts\Auditable;
@@ -240,7 +241,7 @@ class StaffTask extends Model implements Auditable, HasMedia
     }
 
     /**
-     * Supervisors, help desk and group admins see every task, everyone else what they raised, own, help on or was sent to their department.
+     * Supervisors, help desk and group admins see every task, everyone else what they raised, own, help on, was sent to their department or belongs to a project they are on.
      */
     public function scopeVisibleTo(Builder $query, User $viewer): Builder
     {
@@ -252,7 +253,21 @@ class StaffTask extends Model implements Auditable, HasMedia
             ->where('staff_tasks.requester_id', $viewer->id)
             ->orWhere('staff_tasks.assignee_id', $viewer->id)
             ->orWhereIn('staff_tasks.id', DB::table('staff_task_collaborators')->where('user_id', $viewer->id)->select('staff_task_id'))
-            ->orWhere(fn (Builder $department) => $department->sentToDepartmentsOf($viewer)));
+            ->orWhere(fn (Builder $department) => $department->sentToDepartmentsOf($viewer))
+            ->orWhereIn('staff_tasks.ticket_project_id', self::projectIdsOf($viewer)));
+    }
+
+    /**
+     * Projects the user owns or is on the team of.
+     */
+    public static function projectIdsOf(User $user): QueryBuilder
+    {
+        return DB::table('ticket_projects')
+            ->whereNull('deleted_at')
+            ->where(fn (QueryBuilder $project) => $project
+                ->where('owner_id', $user->id)
+                ->orWhereIn('id', DB::table('ticket_project_members')->where('user_id', $user->id)->select('ticket_project_id')))
+            ->select('id');
     }
 
     public function isVisibleTo(User $viewer): bool

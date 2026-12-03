@@ -2038,6 +2038,28 @@ describe('staff task tools', function () {
         AikuServer::actingAs($this->user)->tool(StaffTasksTool::class, ['reference' => strtolower($task->reference)])
             ->assertOk()->assertSee('Please recount before Friday');
     });
+
+    test('the team of a project reads the threads of its tasks', function () {
+        AikuServer::actingAs($this->user)->tool(StaffTaskWriteTool::class, [
+            'subject'     => 'Tell us the TikTok charge',
+            'description' => 'What was agreed with the customer?',
+            'department'  => $this->department,
+        ])->assertOk();
+
+        $task     = StaffTask::where('requester_id', $this->user->id)->latest('id')->first();
+        $teammate = App\Models\SysAdmin\User::factory()->create(['group_id' => $this->group->id]);
+
+        AikuServer::actingAs($teammate)->tool(StaffTasksTool::class, ['reference' => $task->reference])
+            ->assertOk()->assertSee('"messages":null')->assertDontSee('What was agreed');
+
+        $project = App\Actions\Helpers\TicketProject\StoreTicketProject::make()->action($this->group, ['name' => 'Charges '.$task->id, 'start_date' => now()->toDateString(), 'member_ids' => [$teammate->id]]);
+        $task->update(['ticket_project_id' => $project->id]);
+
+        AikuServer::actingAs($teammate)->tool(StaffTasksTool::class, ['reference' => $task->reference])
+            ->assertOk()->assertSee('What was agreed with the customer?');
+
+        expect($task->isVisibleTo($teammate))->toBeTrue();
+    });
 });
 
 describe('family related products tool', function () {
