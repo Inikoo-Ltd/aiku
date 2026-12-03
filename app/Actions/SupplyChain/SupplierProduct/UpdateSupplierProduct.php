@@ -355,12 +355,9 @@ class UpdateSupplierProduct extends OrgAction
             return true;
         }
 
-        if (in_array($this->parseState($request->input('state')), [SupplierProductStateEnum::DISCONTINUING, SupplierProductStateEnum::DISCONTINUED], true)
-            && $request->user()->authTo(GroupPermissionsEnum::SUPPLY_CHAIN->value)) {
-            return true;
-        }
+        $isDiscontinuing = in_array($this->parseState($request->input('state')), [SupplierProductStateEnum::DISCONTINUING, SupplierProductStateEnum::DISCONTINUED], true);
 
-        if ($request->user()->authTo(GroupPermissionsEnum::SUPPLY_CHAIN_EDIT->value)) {
+        if ($request->user()->authTo($isDiscontinuing ? GroupPermissionsEnum::SUPPLY_CHAIN->value : GroupPermissionsEnum::SUPPLY_CHAIN_EDIT->value)) {
             return true;
         }
 
