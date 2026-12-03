@@ -1305,7 +1305,9 @@ class ShowStockDelivery extends OrgAction
         return StockDeliveryItemResource::collection(IndexStockDeliveryItems::run($stockDelivery, StockDeliveryTabsEnum::ITEMS->value, groupByProduct: true))
             ->additional([
                 'container_lines'         => SetStockDeliveryItemPackedInside::containerLines($stockDelivery),
-                'addable_unit_quantities' => ChangeStockDeliveryItemQuantity::addableUnitQuantities($stockDelivery),
+                'addable_unit_quantities'         => ChangeStockDeliveryItemQuantity::addableUnitQuantities($stockDelivery),
+                'over_purchase_order_confirmed'   => ChangeStockDeliveryItemQuantity::overPurchaseOrderConfirmed($stockDelivery),
+                'can_confirm_over_purchase_order' => ChangeStockDeliveryItemQuantity::canConfirmOverPurchaseOrder($stockDelivery, request()->user()),
             ]);
     }
 

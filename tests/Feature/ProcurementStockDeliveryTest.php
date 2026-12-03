@@ -35,6 +35,7 @@ use App\Actions\GoodsIn\StockDelivery\RepairStockDeliveryCostings;
 use App\Actions\GoodsIn\StockDelivery\GetStockDeliveriesCostingReminder;
 use App\Actions\GoodsIn\StockDelivery\UI\ShowStockDelivery;
 use App\Actions\GoodsIn\StockDelivery\AddPurchaseOrderItemsToStockDelivery;
+use App\Actions\GoodsIn\StockDeliveryItem\ChangeStockDeliveryItemQuantity;
 use App\Actions\GoodsIn\StockDelivery\PdfStockDelivery;
 use App\Actions\GoodsIn\StockDelivery\StoreStockDeliveryFromPurchaseOrder;
 use App\Actions\GoodsIn\StockDelivery\UpdatePurchaseOrdersDeliveryStateFromStockDelivery;
@@ -5179,4 +5180,66 @@ test('our procurement deletes an agent container in process with its agent invoi
         ->and($deleted->audits()->where('event', 'deleted')->latest('id')->first()->new_values['deletion_reason'])->toBe($reason);
 
     StockDelivery::disableAuditing();
+});
+
+test('a container line goes above its purchase order once someone confirms, once per container, that the agent loaded the units (HELP-5104)', function () {
+    [$orgSupplier, $orgSupplierProduct] = createAgentOrgSupplierWithProduct($this);
+    $order = createConfirmedAgentOrder($this, $orgSupplier, $orgSupplierProduct, 0, 200);
+    $line  = $order->purchaseOrderTransactions()->firstOrFail();
+
+    $container = StoreStockDeliveryFromPurchaseOrder::make()->action($order->refresh(), [
+        'purchase_order_transaction_ids' => [$line->id],
+        'unit_quantities'                => [$line->id => 100],
+    ]);
+    $item      = $container->items()->firstOrFail();
+    $unitPrice = (float) $item->net_amount / 100;
+
+    ChangeStockDeliveryItemQuantity::make()->action($item, 150);
+
+    setPermissionsTeamId($this->group->id);
+    actingAs(agentOrganisationAdmin($this->orgAgent->agent->organisation, 'agt-over-'.Str::lower(Str::random(6))));
+    $this->patchJson(route('grp.models.stock-delivery-item.change-quantity', $item->id), ['unit_quantity' => 250, 'confirm_over_purchase_order' => true])
+        ->assertJsonValidationErrors('unit_quantity');
+    actingAs($this->adminGuest->getUser());
+
+    expect(fn () => ChangeStockDeliveryItemQuantity::make()->action($item->refresh(), 250))->toThrow(ValidationException::class)
+        ->and((float) $item->refresh()->unit_quantity)->toBe(150.0);
+
+    ChangeStockDeliveryItemQuantity::make()->action($item, 250, confirmOverPurchaseOrder: true, confirmedByUserId: $this->adminGuest->getUser()->id);
+    $item->refresh();
+
+    expect((float) $item->unit_quantity)->toBe(250.0)
+        ->and((float) $item->net_amount)->toEqualWithDelta(250 * $unitPrice, 0.01)
+        ->and((float) $line->refresh()->quantity_ordered)->toBe(200.0)
+        ->and(ChangeStockDeliveryItemQuantity::overPurchaseOrderConfirmed($container->refresh()))->toBeTrue()
+        ->and($container->data['over_purchase_order_confirmed_by_id'])->toBe($this->adminGuest->getUser()->id);
+
+    ChangeStockDeliveryItemQuantity::make()->action($item, 300);
+
+    expect((float) $item->refresh()->unit_quantity)->toBe(300.0);
+
+    ChangeStockDeliveryItemQuantity::make()->action($item, 120);
+
+    expect((float) $item->refresh()->unit_quantity)->toBe(120.0)
+        ->and((float) $item->net_amount)->toEqualWithDelta(120 * $unitPrice, 0.01)
+        ->and((float) AddPurchaseOrderItemsToStockDelivery::addableItems($container)->get()->keyBy('id')[$line->id]->quantity_awaiting_delivery)->toBe(80.0);
+});
+
+test('a container step carries its items forward and back with it', function () {
+    $stockDelivery = createStockDeliveryWithItems($this, 'STEP-'.Str::random(6), [10, 5]);
+    $step          = fn (string $direction) => $this->patch(route('grp.models.stock-delivery.shipping-state', $stockDelivery->id), ['direction' => $direction])->assertSessionHasNoErrors();
+    $itemStates    = fn () => $stockDelivery->items()->pluck('state')->map(fn ($state) => $state->value)->unique()->values()->all();
+
+    $step('next');
+    expect($stockDelivery->refresh()->state)->toBe(StockDeliveryStateEnum::CONFIRMED)->and($itemStates())->toBe(['confirmed']);
+
+    $step('next');
+    expect($stockDelivery->refresh()->state)->toBe(StockDeliveryStateEnum::READY_TO_SHIP)->and($itemStates())->toBe(['ready_to_ship']);
+
+    $step('previous');
+    expect($stockDelivery->refresh()->state)->toBe(StockDeliveryStateEnum::CONFIRMED)->and($itemStates())->toBe(['confirmed']);
+
+    $step('previous');
+    expect($stockDelivery->refresh()->state)->toBe(StockDeliveryStateEnum::IN_PROCESS)->and($itemStates())->toBe(['in_process'])
+        ->and($stockDelivery->confirmed_at)->toBeNull();
 });

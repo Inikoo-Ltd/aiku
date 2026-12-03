@@ -27,7 +27,8 @@ import { faInventory, faBox, faSpellCheck, faBoxCheck, faTrashAlt, faClipboardLi
 import { faCommentAltExclamation as fasCommentAltExclamation } from '@fas'
 import { faExclamationCircle, faSpinner } from '@fas'
 import ConfirmPopup from 'primevue/confirmpopup'
-import InputNumber from 'primevue/inputnumber'
+import InputNumber, { type InputNumberInputEvent } from 'primevue/inputnumber'
+import Checkbox from 'primevue/checkbox'
 import Select from 'primevue/select'
 import { Dialog } from 'primevue'
 import { useConfirm } from 'primevue/useconfirm'
@@ -39,7 +40,7 @@ library.add(faInventory, faBox, faSpellCheck, faBoxCheck, faTrashAlt, faExclamat
 import DiscontinueSuggestion from "@/Components/Procurement/DiscontinueSuggestion.vue"
 import LoadingIcon from '@/Components/Utils/LoadingIcon.vue'
 const props = defineProps<{
-    data: { data?: any[], container_lines?: { id: number, code: string | null, packed_inside_stock_delivery_item_id: number | null }[], addable_unit_quantities?: Record<number, number> },
+    data: { data?: any[], container_lines?: { id: number, code: string | null, packed_inside_stock_delivery_item_id: number | null }[], addable_unit_quantities?: Record<number, number>, over_purchase_order_confirmed?: boolean, can_confirm_over_purchase_order?: boolean },
     tab?: string,
     costing?: {
         is_costed: boolean
@@ -268,6 +269,7 @@ const itemToChangeQuantity = ref<any | null>(null)
 const newUnitQuantity = ref<number | null>(null)
 const isChangingQuantity = ref(false)
 const changeQuantityError = ref<string | null>(null)
+const confirmOverPurchaseOrder = ref(false)
 
 function addableUnitQuantity(item: any) {
     return Number(props.data?.addable_unit_quantities?.[item.id] ?? 0)
@@ -281,12 +283,18 @@ function openChangeQuantity(item: any) {
     itemToChangeQuantity.value = item
     newUnitQuantity.value = Number(item.unit_quantity)
     changeQuantityError.value = null
+    confirmOverPurchaseOrder.value = false
 }
+
+const isOverPurchaseOrder = computed(() => itemToChangeQuantity.value !== null && Number(newUnitQuantity.value ?? 0) > maxUnitQuantity(itemToChangeQuantity.value))
+const needsOverPurchaseOrderConfirmation = computed(() => isOverPurchaseOrder.value && !props.data?.over_purchase_order_confirmed)
 
 const isNewQuantityValid = computed(() => {
     const item = itemToChangeQuantity.value
     const quantity = newUnitQuantity.value
-    return item !== null && quantity !== null && quantity > 0 && quantity <= maxUnitQuantity(item) && quantity !== Number(item.unit_quantity)
+    return item !== null && quantity !== null && quantity > 0 && quantity !== Number(item.unit_quantity)
+        && (!isOverPurchaseOrder.value || !!props.data?.can_confirm_over_purchase_order)
+        && (!needsOverPurchaseOrderConfirmation.value || confirmOverPurchaseOrder.value)
 })
 
 function saveNewQuantity() {
@@ -295,18 +303,11 @@ function saveNewQuantity() {
         return
     }
 
-    router.patch(route(item.changeQuantityRoute.name, item.changeQuantityRoute.parameters), { unit_quantity: newUnitQuantity.value }, {
+    router.patch(route(item.changeQuantityRoute.name, item.changeQuantityRoute.parameters), { unit_quantity: newUnitQuantity.value, confirm_over_purchase_order: confirmOverPurchaseOrder.value }, {
         preserveScroll: true,
         onStart: () => (isChangingQuantity.value = true),
         onFinish: () => (isChangingQuantity.value = false),
-        onSuccess: () => {
-            notify({
-                title: ctrans('Success'),
-                text: ctrans(':code now has :units units in the container', { code: item.code, units: formatQuantity(Number(newUnitQuantity.value)) }),
-                type: 'success',
-            })
-            itemToChangeQuantity.value = null
-        },
+        onSuccess: () => (itemToChangeQuantity.value = null),
         onError: (errors: Record<string, string>) => (changeQuantityError.value = Object.values(errors ?? {})[0] ?? ctrans('Something went wrong')),
     })
 }
@@ -1526,14 +1527,14 @@ async function savePackedInside(item: any, outerItemId: number | null) {
             <p class="text-sm text-gray-600">
                 {{ addableUnitQuantity(itemToChangeQuantity) > 0
                     ? ctrans('The purchase order line has :units more units awaiting delivery, so up to :max units can go in.', { units: formatQuantity(addableUnitQuantity(itemToChangeQuantity)), max: formatQuantity(maxUnitQuantity(itemToChangeQuantity)) })
-                    : ctrans('The purchase order line has no more units awaiting delivery, so the quantity can only go down.') }}
+                    : ctrans('The purchase order line has no more units awaiting delivery.') }}
             </p>
             <label class="block text-sm font-medium text-gray-700" for="new-unit-quantity">{{ ctrans('Units in the container') }}</label>
             <InputNumber
                 v-model="newUnitQuantity"
                 inputId="new-unit-quantity"
+                @input="(event: InputNumberInputEvent) => (newUnitQuantity = typeof event.value === 'number' ? event.value : null)"
                 :min="0"
-                :max="maxUnitQuantity(itemToChangeQuantity)"
                 :maxFractionDigits="3"
                 suffix=" u."
                 class="w-full"
@@ -1542,7 +1543,17 @@ async function savePackedInside(item: any, outerItemId: number | null) {
                 @keydown.enter="saveNewQuantity"
             />
             <p v-if="newUnitQuantity" class="text-xs text-gray-500">{{ quantityBreakdown({ ...itemToChangeQuantity, unit_quantity: newUnitQuantity }) }}</p>
-            <p v-if="changeQuantityError" class="text-sm text-red-600">{{ changeQuantityError }}</p>
+            <p v-if="isOverPurchaseOrder && !data?.can_confirm_over_purchase_order" class="text-xs text-red-600">
+                {{ ctrans('At most :units units can go in the container: ask the buyer to change the quantity ordered on the purchase order line, or add the units from your warehouse', { units: formatQuantity(maxUnitQuantity(itemToChangeQuantity)) }) }}
+            </p>
+            <div v-else-if="isOverPurchaseOrder" class="rounded border border-amber-300 bg-amber-50 p-3 text-sm text-amber-800">
+                <p>{{ ctrans(':units units more than the purchase order has awaiting delivery. They are added at the same unit price and the purchase order is not changed.', { units: formatQuantity(Number(newUnitQuantity) - maxUnitQuantity(itemToChangeQuantity)) }) }}</p>
+                <label v-if="needsOverPurchaseOrderConfirmation" class="mt-2 flex items-start gap-2 font-medium">
+                    <Checkbox v-model="confirmOverPurchaseOrder" binary inputId="confirm-over-purchase-order" />
+                    <span>{{ ctrans('I confirm these units are physically in this container (asked once per container)') }} <span class="text-red-500">*</span></span>
+                </label>
+            </div>
+            <p v-if="changeQuantityError" class="text-xs text-red-600">{{ changeQuantityError }}</p>
         </div>
         <template #footer>
             <Button type="tertiary" :label="ctrans('Cancel')" @click="itemToChangeQuantity = null" />
