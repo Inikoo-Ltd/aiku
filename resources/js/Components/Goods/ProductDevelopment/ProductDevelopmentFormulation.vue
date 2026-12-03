@@ -208,6 +208,7 @@ const isExpanded = (formulation: Formulation) => expanded.value[formulation.id] 
 const toggleStage = (formulation: Formulation) => expanded.value[formulation.id] = !isExpanded(formulation)
 
 const samplesOf = (sku: Sku, formulation: Formulation) => sku.samples.filter((sample) => sample.formulation_id === formulation.id || (sku.formulations.length < 2 && sample.formulation_id === null))
+const recordedRun = (sku: Sku, formulation: Formulation) => samplesOf(sku, formulation).find((sample) => sample.recipe?.ingredients?.length) ?? null
 const openSample = (sku: Sku) => sku.samples.find((sample) => ["in_progress", "ready_for_review"].includes(sample.status.value)) ?? null
 const stageOf = (sku: Sku, sample: Sample) => sku.formulations.find((formulation) => formulation.id === sample.formulation_id) ?? null
 const canRaiseIn = (sku: Sku, formulation: Formulation) => formulation.is_current && !openSample(sku) && !!sku.artefact
@@ -657,6 +658,10 @@ const skusWithRecipe = computed(() => (props.data?.skus ?? []).filter((sku) => s
                                                 <RecipeIngredients :ingredients="formulation.approved_recipe.ingredients" />
                                             </div>
                                             <RecipeIngredients v-else-if="formulation.recipe?.ingredients?.length" :ingredients="formulation.recipe.ingredients" />
+                                            <div v-else-if="recordedRun(selected, formulation)">
+                                                <p class="mb-1 text-xs text-gray-600">{{ ctrans("Recorded in trial run :number", { number: recordedRun(selected, formulation)?.number ?? "" }) }}</p>
+                                                <RecipeIngredients :ingredients="recordedRun(selected, formulation)!.recipe!.ingredients" />
+                                            </div>
                                             <div v-else class="flex flex-col items-center gap-1.5 rounded-md border border-dashed border-gray-300 px-3 py-5 text-center">
                                                 <span class="flex h-10 w-10 items-center justify-center rounded-full bg-gray-100 text-gray-500"><FontAwesomeIcon icon="fal fa-flask" fixed-width aria-hidden="true" /></span>
                                                 <span class="text-sm font-medium text-gray-800">{{ ctrans("No ingredients added yet") }}</span>
