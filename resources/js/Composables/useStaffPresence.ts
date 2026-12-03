@@ -69,9 +69,19 @@ export const presenceOf = (id: number | null | undefined): StaffPresence => {
     return quietUntilOf(id) ? "focus" : reachOf(id)
 }
 
+const leaveEnd = (until: string) => (until.length === 10 ? Date.parse(`${until}T23:59:59`) : Date.parse(until))
+
 export const leaveUntilOf = (id: number): string | null => {
     const until = rows[id]?.leave_until
-    return until && Date.parse(`${until}T23:59:59`) >= now.value ? until : null
+    return until && leaveEnd(until) >= now.value ? until : null
+}
+
+const leaveLabel = (until: string) => {
+    const ends = new Date(leaveEnd(until))
+    const isPartOfDay = until.length !== 10 && ends.getUTCSeconds() === 0
+    return isPartOfDay
+        ? ctrans("On leave until :time", { time: ends.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) })
+        : ctrans("On leave until :date", { date: (until.length === 10 ? new Date(`${until}T12:00:00`) : ends).toLocaleDateString([], { weekday: "short", day: "numeric", month: "short" }) })
 }
 
 const timeLabel = (iso: string) =>
@@ -84,7 +94,7 @@ export const statusOf = (id: number | null | undefined): { emoji: string; label:
     if (!id) return null
     const leave = leaveUntilOf(id)
     if (leave) {
-        return { emoji: "🌴", label: ctrans("On leave until :date", { date: new Date(`${leave}T12:00:00`).toLocaleDateString([], { weekday: "short", day: "numeric", month: "short" }) }) }
+        return { emoji: "🌴", label: leaveLabel(leave) }
     }
     const status = rows[id]?.status
     if (!status || (status.until && Date.parse(status.until) <= now.value)) return null

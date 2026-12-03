@@ -100,7 +100,10 @@ const call = async (kind: StaffCallKind) => {
     }
 }
 
-onClickOutside(cardEl, () => isCallMenuOpen.value = false)
+onClickOutside(cardEl, () => {
+    isCallMenuOpen.value = false
+    if (staffProfileCard.pinned) closeStaffProfile()
+})
 useEventListener(window, ["wheel", "touchmove"], (event: Event) => !cardEl.value?.contains(event.target as Node) && closeStaffProfile(), { passive: true })
 useEventListener(window, "keydown", (event: KeyboardEvent) => event.key === "Escape" && closeStaffProfile())
 </script>
