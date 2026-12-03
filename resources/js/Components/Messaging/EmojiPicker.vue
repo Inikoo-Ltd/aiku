@@ -44,7 +44,7 @@ onMounted(loadRecent)
 </script>
 
 <template>
-    <div class="w-72 bg-white border border-gray-200 shadow-lg rounded p-2">
+    <div class="w-72 max-w-full bg-white border border-gray-200 shadow-lg rounded p-2">
         <div class="flex gap-x-1 mb-2 border-b pb-2">
             <button
                 v-for="tab in Object.keys(tabs)"

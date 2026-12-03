@@ -78,6 +78,7 @@ import { loadDraft, saveDraft } from "@/Components/Messaging/deskDrafts"
 import { quickReplyKind, textOfSlackNodes } from "@/Components/Messaging/quickReplySuggestions"
 import SlackThreadPanel from "@/Components/Messaging/Slack/SlackThreadPanel.vue"
 import { directChatHorizon, slackMessagesBetween, useDirectSlackMessages } from "@/Composables/useDirectSlackMessages"
+import { keepPopoverInPanel } from "@/Composables/keepPopoverInPanel"
 
 library.add(faTimes, faChevronDown, faPaperPlane, faChevronLeft, faQuoteLeft, faPaperclip, faSmile, faExpandAlt, faCheck, faCheckDouble, faExclamationCircle, faComments, faCheckCircle, faCircle, faSpinner, faBan, faEye, faEyeSlash, faChevronRight, faLink, faExternalLink, faInfoCircle, faPencil)
 
@@ -1771,7 +1772,7 @@ const onReactionPick = (emoji: string) => {
             <SlackThreadPanel :key="openSlackThreadTs" :channel-id="slack.channel.value.id" :channel="slack.channel.value" :ts="openSlackThreadTs" :channel-links="{}" :write="slack.channel.value.write" @close="openSlackThreadTs = null" @sent="slack.load()" />
         </div>
 
-        <Popover v-if="isDesk" ref="reactionPicker" @hide="reactionPickerFor = null">
+        <Popover v-if="isDesk" ref="reactionPicker" @show="keepPopoverInPanel(reactionPicker)" @hide="reactionPickerFor = null">
             <EmojiPicker @pick="onReactionPick" />
         </Popover>
 

@@ -33,6 +33,7 @@ import SlackMessageVersions from "@/Components/Messaging/Slack/SlackMessageVersi
 import SlackMessageFiles, { type SlackMessageFile } from "@/Components/Messaging/Slack/SlackMessageFiles.vue"
 import ScheduleTimeDialog from "@/Components/Messaging/ScheduleTimeDialog.vue"
 import { errorOf as scheduleErrorOf, inAnHour, tomorrowAtNine, useUserTimezone, wallClockLabel } from "@/Components/Messaging/scheduledMessages"
+import { keepPopoverInPanel } from "@/Composables/keepPopoverInPanel"
 
 library.add(faClock, faExclamationCircle, faLifeRing, faTasks, faBell, faCheck, faCommentDots, faFile, faLink, faPencil, faReply, faRobot, faSmilePlus, faThumbtack, faTimes, faTrashAlt)
 
@@ -508,7 +509,7 @@ const confirmDelete = async () => {
 
         <MessageRecordDialogs ref="recordDialogs" source="slack" />
 
-        <Popover v-if="canReact" ref="picker">
+        <Popover v-if="canReact" ref="picker" @show="keepPopoverInPanel(picker)">
             <EmojiPicker @pick="onPick" />
         </Popover>
 
