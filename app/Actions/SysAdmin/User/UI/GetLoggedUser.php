@@ -89,6 +89,7 @@ class GetLoggedUser
                 'chat_nicknames' => (object) SetStaffNickname::of($user),
                 'verba_more_room' => (bool) (Arr::get($user->settings, 'verba_more_room') ?? true),
                 'verba_send_on_drop' => (bool) Arr::get($user->settings, 'verba_send_on_drop', false),
+                'update_popup' => (bool) Arr::get($user->settings, 'update_popup', false),
                 'verba_polish_button' => Arr::get($user->settings, 'verba_polish_button') ?? 'polish_and_send',
                 'chat_wallpapers' => StaffChatWallpaper::catalogue($user),
                 'chat_languages' => GetChatLanguagesRead::run($user),

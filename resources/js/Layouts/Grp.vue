@@ -209,6 +209,8 @@ const onCheckAppVersion = () => {
         deploymentInfo.value = eventData?.deployment || null
         if (route().current()?.includes("dashboard.show")) {
             onRefreshPage()
+        } else if (!usePage().props?.auth?.user?.settings?.update_popup) {
+            layout.app.newVersionAvailable = true
         } else {
             isModalNeedToRefresh.value = true
         }

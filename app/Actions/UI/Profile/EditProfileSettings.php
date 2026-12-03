@@ -180,6 +180,15 @@ class EditProfileSettings
                         "label"  => __("Alerts"),
                         "icon"   => "fal fa-volume-up",
                         "fields" => [
+                            "update_popup" => [
+                                "type"            => "toggle",
+                                "label"           => __("New version pop-up"),
+                                "submitOnConfirm" => true,
+                                "noSaveButton"    => true,
+                                "information"     => __("When on, a window tells you about each new version of aiku. When off, a bar at the top says a new version is ready and you refresh when it suits you"),
+                                "noIcon"          => true,
+                                "value"           => (bool) Arr::get($user->settings, 'update_popup', false),
+                            ],
                             "alert_preview_seconds" => [
                                 "type"        => "select",
                                 "label"       => __("Pop-up time"),

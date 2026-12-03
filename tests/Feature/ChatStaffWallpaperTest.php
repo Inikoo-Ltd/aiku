@@ -179,3 +179,16 @@ test('Verba look and feel lets the user pick one polish button, Polish & send un
 
     actingAs($this->user)->patchJson(route('grp.models.profile.update'), ['verba_polish_button' => 'both'])->assertUnprocessable();
 });
+
+test('New version pop-up is off until the user turns it on', function () {
+    $this->user->update(['settings' => [...($this->user->settings ?? []), 'update_popup' => null]]);
+
+    $alerts = collect(\App\Actions\UI\Profile\EditProfileSettings::make()->generateBlueprint($this->user->fresh())['formData']['blueprint'])->firstWhere('label', __('Alerts'));
+    expect($alerts['fields']['update_popup']['value'])->toBeFalse()
+        ->and(GetLoggedUser::run($this->user->fresh())['settings']['update_popup'])->toBeFalse();
+
+    actingAs($this->user)->patchJson(route('grp.models.profile.update'), ['update_popup' => true])->assertSuccessful();
+    expect(GetLoggedUser::run($this->user->fresh())['settings']['update_popup'])->toBeTrue();
+
+    actingAs($this->user)->patchJson(route('grp.models.profile.update'), ['update_popup' => 'often'])->assertUnprocessable();
+});
