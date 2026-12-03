@@ -9,8 +9,8 @@
 namespace App\Actions\Chat\Staff;
 
 use App\Http\Resources\Chat\StaffConversationResource;
+use App\Actions\Chat\Staff\Slack\SlackWorkspace;
 use App\Actions\Chat\Staff\Slack\StoreSlackDirectMessage;
-use App\Actions\Chat\Staff\Slack\Write\SlackWriteAccess;
 use App\Actions\Chat\Staff\Slack\Write\SlackWriteClient;
 use App\Actions\Chat\Staff\Slack\Write\SlackWriteException;
 use App\Models\Chat\SlackChannel;
@@ -86,15 +86,17 @@ class StoreStaffConversation
     {
         $otherIds = array_values(array_diff(array_unique(array_map('intval', $modelData['user_ids'])), [$creator->id]));
         if ($otherIds === [] || count($otherIds) > self::MAX_SLACK_DIRECT_PEOPLE || !empty($modelData['context_type']) || !empty($modelData['name'])
-            || SlackWriteAccess::directReasonUnavailable($creator) !== null) {
+            || !SlackChannel::privateReader($creator)) {
             return null;
         }
-        $mine = SlackConnection::main()->where('user_id', $creator->id)->value('slack_user_id');
-        if (!$mine || SlackChannel::privateReader($creator)?->slack_id !== $mine) {
+        $others    = User::where('group_id', $creator->group_id)->whereIn('id', $otherIds)->get();
+        $workspace = SlackWorkspace::sharedWith($creator, $others);
+        $mine      = $workspace ? SlackConnection::forWorkspace($workspace)->where('user_id', $creator->id)->value('slack_user_id') : null;
+        if (!$mine || $workspace->personOf($creator)?->slack_id !== $mine) {
             return null;
         }
-        $theirs = User::where('group_id', $creator->group_id)->whereIn('id', $otherIds)->get()
-            ->map(fn (User $other) => SlackChannel::linkedSlackPerson($other)?->slack_id)
+        $theirs = $others
+            ->map(fn (User $other) => $workspace->personOf($other)?->slack_id)
             ->filter(fn (?string $slackId) => $slackId && $slackId !== $mine)
             ->unique()->values()->all();
         if (count($theirs) !== count($otherIds)) {
@@ -103,6 +105,8 @@ class StoreStaffConversation
 
         if (count($theirs) === 1) {
             $known = SlackChannel::directVisibleTo($creator)->where('direct_type', 'im')->where('is_archived', false)
+                ->whereIn('id', $workspace->channels()->select('id'))
+                ->whereHas('members', fn ($query) => $query->where('slack_user_id', $mine))
                 ->whereHas('members', fn ($query) => $query->where('slack_user_id', $theirs[0]))
                 ->orderByDesc('id')->first();
             if ($known) {
@@ -110,15 +114,15 @@ class StoreStaffConversation
             }
         }
 
-        return self::openInSlack($creator, $mine, $theirs);
+        return self::openInSlack($creator, $workspace, $mine, $theirs);
     }
 
     /**
      * @param  list<string>  $theirs
      */
-    private static function openInSlack(User $creator, string $mine, array $theirs): ?SlackChannel
+    private static function openInSlack(User $creator, SlackWorkspace $workspace, string $mine, array $theirs): ?SlackChannel
     {
-        $client = SlackWriteClient::for($creator);
+        $client = SlackWriteClient::for($creator, $workspace);
         if (!$client || !RateLimiter::attempt('slack-direct-open:'.$creator->id, self::SLACK_OPENS_PER_MINUTE, fn () => true)) {
             return null;
         }
@@ -134,12 +138,12 @@ class StoreStaffConversation
         try {
             $channel = SlackChannel::firstOrCreate(
                 ['slack_id' => $slackId],
-                ['group_id' => $creator->group_id, 'direct_type' => count($theirs) === 1 ? 'im' : 'mpim', 'is_private' => true, 'is_public' => false, 'is_member' => false]
+                ['group_id' => $creator->group_id, 'slack_team_id' => $workspace->teamId, 'direct_type' => count($theirs) === 1 ? 'im' : 'mpim', 'is_private' => true, 'is_public' => false, 'is_member' => false]
             );
         } catch (UniqueConstraintViolationException) {
             $channel = SlackChannel::where('slack_id', $slackId)->firstOrFail();
         }
-        if (!SlackChannel::keptDirect()->whereKey($channel->id)->exists() || $channel->is_archived) {
+        if (!$workspace->owns($channel) || !SlackChannel::keptDirect()->whereKey($channel->id)->exists() || $channel->is_archived) {
             return null;
         }
         StoreSlackDirectMessage::make()->addMembers($channel, [$mine, ...$theirs]);

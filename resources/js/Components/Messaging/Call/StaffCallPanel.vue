@@ -22,6 +22,8 @@ import { MarkBoard, MARKS_TOPIC, PAGE_MARKS_CHANNEL, encodeMark, markRateLimiter
 import StaffCallChat from "@/Components/Messaging/Call/StaffCallChat.vue"
 import { CHAT_RECEIVE_LIMIT, CHAT_SEND_LIMIT, CHAT_TOPIC, MAX_CHAT_MESSAGES, cleanChatText, encodeChat, readChat, type CallChatMessage } from "@/Components/Messaging/Call/staffCallChat"
 import SegmentedToggle from "@/Components/Utils/SegmentedToggle.vue"
+import StaffCallBackgroundPicker from "@/Components/Messaging/Call/StaffCallBackgroundPicker.vue"
+import { CallBackgroundError, applyCallBackground, callBackground, checkCallBackgroundSupport, chooseCallBackground, loadUploadedBackground, type CallBackgroundChoice } from "@/Components/Messaging/Call/staffCallBackground"
 import Image from "@/Common/Components/Image.vue"
 import { callPartner, useIsCallPhone } from "@/Composables/useCallPhone"
 import { useStaffCalls, type StaffCallJoin } from "@/Stores/staff-calls"
@@ -549,6 +551,7 @@ const CONNECTION_BARS: Record<string, { bars: number; colour: string; label: str
 }
 
 const mediaFailureText = (error: unknown, kind: "microphone" | "camera" | "screen"): string | null => {
+    if (error instanceof CallBackgroundError) return ctrans("Your background could not be applied, so the camera stayed off. Choose No background effect in the settings to turn it on without one.")
     const failure = livekit?.MediaDeviceFailure.getFailure(error)
     if ((error as DOMException)?.name === "NotAllowedError" && kind === "screen") return null
     if (failure === "PermissionDenied") {
@@ -585,14 +588,41 @@ const startCamera = async () => {
     const existing = participant.getTrackPublication(livekit!.Track.Source.Camera)
     if (existing?.track) await participant.unpublishTrack(existing.track as LocalTrack)
     const { capture, publish } = cameraOptions()
-    await participant.setCameraEnabled(true, capture, publish)
+    const track = await livekit!.createLocalVideoTrack(capture)
+    await withBackground(track)
+    await participant.publishTrack(track, { ...publish, source: livekit!.Track.Source.Camera })
     facing.value = "user"
+}
+
+const withBackground = async (track: LocalVideoTrack) => {
+    try {
+        await applyCallBackground(track)
+    } catch (error) {
+        track.stop()
+        throw error
+    }
+    return track
+}
+
+const localCameraTrack = () => room.value?.localParticipant.getTrackPublication(livekit!.Track.Source.Camera)?.videoTrack as LocalVideoTrack | undefined
+
+const chooseBackground = async (choice: CallBackgroundChoice) => {
+    chooseCallBackground(choice)
+    const track = localCameraTrack()
+    if (!track || !local.value.camera) return
+    mediaError.value = null
+    try {
+        await applyCallBackground(track)
+    } catch {
+        mediaError.value = ctrans("Your background could not be changed. The others still see what they saw before.")
+    }
+    bump()
 }
 
 const facing = ref<"user" | "environment">("user")
 const canFlipCamera = computed(() => isPhone.value && local.value.camera && devices.videoinput.length > 1)
 const flipCamera = () => runMedia("camera", async () => {
-    const track = room.value!.localParticipant.getTrackPublication(livekit!.Track.Source.Camera)?.videoTrack as LocalVideoTrack | undefined
+    const track = localCameraTrack()
     const next = facing.value === "user" ? "environment" : "user"
     await track?.restartTrack({ ...cameraOptions().capture, deviceId: undefined, facingMode: next })
     facing.value = next
@@ -756,7 +786,7 @@ const connect = async () => {
         return null
     })
     const microphoneTrack = capture("microphone", livekit.createLocalAudioTrack(quality.room.audioCaptureDefaults))
-    const cameraTrack = withCamera ? capture("camera", livekit.createLocalVideoTrack(cameraAtStart.capture)) : Promise.resolve(null)
+    const cameraTrack = withCamera ? capture("camera", livekit.createLocalVideoTrack(cameraAtStart.capture).then(withBackground)) : Promise.resolve(null)
 
     try {
         await lkRoom.connect(props.join.url, props.join.token)
@@ -806,6 +836,8 @@ watch(() => [call.value.ended_at, call.value.present_user_ids.join(","), call.va
 })
 
 onMounted(() => {
+    checkCallBackgroundSupport()
+    loadUploadedBackground()
     window.addEventListener("beforeunload", warnBeforeUnload)
     window.addEventListener("pagehide", leaveOnPageHide)
     pingTimer = setInterval(async () => {
@@ -1002,6 +1034,10 @@ const isLeaveLabelShown = computed(() => !isPhone.value || phoneControlCount.val
                         <FontAwesomeIcon v-if="chosenDevice[group.kind] === option.value" icon="fal fa-check" class="text-green-400" fixed-width aria-hidden="true" />
                     </button>
                     <p v-if="!group.options.length" class="py-2 text-gray-400">{{ group.empty }}</p>
+                </div>
+                <div v-if="callBackground.isSupported" class="flex flex-col gap-1">
+                    <h2 class="text-xs text-gray-400">{{ ctrans("Background") }}</h2>
+                    <StaffCallBackgroundPicker dark @choose="chooseBackground" />
                 </div>
             </template>
         </div>
@@ -1221,6 +1257,10 @@ const isLeaveLabelShown = computed(() => !isPhone.value || phoneControlCount.val
                     <span class="text-xs text-gray-500">{{ ctrans("Camera") }}</span>
                     <Select :model-value="chosenDevice.videoinput" :options="devices.videoinput" option-label="label" option-value="value" size="small" :placeholder="ctrans('No camera found')" @update:model-value="chooseDevice('videoinput', $event)" />
                 </label>
+                <div v-if="callBackground.isSupported" class="flex flex-col gap-1">
+                    <span class="text-xs text-gray-500">{{ ctrans("Background") }}</span>
+                    <StaffCallBackgroundPicker @choose="chooseBackground" />
+                </div>
                 <label v-if="canChooseSpeaker" class="flex flex-col gap-1">
                     <span class="text-xs text-gray-500">{{ ctrans("Speaker") }}</span>
                     <Select :model-value="chosenDevice.audiooutput" :options="devices.audiooutput" option-label="label" option-value="value" size="small" :placeholder="ctrans('Default')" @update:model-value="chooseDevice('audiooutput', $event)" />

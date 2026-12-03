@@ -11,7 +11,8 @@ import { faCheck, faTimes } from '@fal'
 const props = defineProps<{
     consentVersion: string
     termsVersion: string
-    startRoute: { name: string }
+    startRoute: { name: string, parameters?: Record<string, string> }
+    workspace?: string | null
     unavailableReason?: string | null
 }>()
 
@@ -29,6 +30,7 @@ watch(visible, (isOpen) => {
 
 const submit = () => {
     router.post(route(props.startRoute.name), {
+        ...props.startRoute.parameters,
         understood: true,
         consent_version: props.consentVersion,
         terms_version: props.termsVersion,
@@ -42,7 +44,7 @@ const submit = () => {
 </script>
 
 <template>
-    <Dialog v-model:visible="visible" modal :header="ctrans('Connect your Slack')" :style="{ width: '36rem', maxWidth: 'calc(100vw - 2rem)' }" :draggable="false">
+    <Dialog v-model:visible="visible" modal :header="workspace ? ctrans('Connect your :company Slack', { company: workspace }) : ctrans('Connect your Slack')" :style="{ width: '36rem', maxWidth: 'calc(100vw - 2rem)' }" :draggable="false">
         <div class="space-y-3 text-sm text-gray-700">
             <p>{{ ctrans('Your Slack messages come to Verba, and only the people in each conversation can see them.') }}</p>
             <p v-if="unavailableReason" class="text-gray-500">{{ unavailableReason }}</p>

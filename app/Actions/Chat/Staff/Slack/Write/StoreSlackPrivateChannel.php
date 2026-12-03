@@ -8,8 +8,8 @@
 
 namespace App\Actions\Chat\Staff\Slack\Write;
 
+use App\Actions\Chat\Staff\Slack\SlackWorkspace;
 use App\Models\Chat\SlackChannel;
-use App\Models\Chat\SlackConnection;
 use App\Models\SysAdmin\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Arr;
@@ -56,8 +56,8 @@ class StoreSlackPrivateChannel
      */
     public function handle(User $user, string $name, array $userIds): SlackChannel
     {
-        $client = SlackConnection::main()->where('user_id', $user->id)->first()?->hasPrivateConsent() ? SlackWriteClient::for($user) : null;
-        if (!$client) {
+        $optedIn = SlackWorkspace::sharedWith($user, []);
+        if (!$optedIn) {
             $this->refuse(__('Bring your private conversations to Verba first (your profile, Slack section): a Verbation is a Slack private channel created as you'));
         }
         $slackName = Str::of($name)->ascii()->lower()->replaceMatches('/[^a-z0-9_-]+/', '-')->trim('-')->limit(80, '')->toString();
@@ -70,7 +70,12 @@ class StoreSlackPrivateChannel
         if ($invitees->isEmpty()) {
             $this->refuse(__('Choose at least one other person'), 'user_ids');
         }
-        $people     = $invitees->mapWithKeys(fn (User $invitee) => [$invitee->id => SlackChannel::linkedSlackPerson($invitee)?->slack_id]);
+        $workspace = SlackWorkspace::sharedWith($user, $invitees) ?? $optedIn;
+        $client    = SlackWriteClient::for($user, $workspace);
+        if (!$client) {
+            $this->refuse(SlackWriteAccess::reasonUnavailable($user, $workspace) ?? __('Connect your Slack account first'));
+        }
+        $people     = $invitees->mapWithKeys(fn (User $invitee) => [$invitee->id => $workspace->personOf($invitee)?->slack_id]);
         $notOnSlack = $invitees->filter(fn (User $invitee) => !$people[$invitee->id]);
         if ($notOnSlack->isNotEmpty()) {
             $this->refuse(__('Not on Slack, so they cannot be invited: :names', ['names' => $notOnSlack->map(fn (User $invitee) => $invitee->chatName())->implode(', ')]), 'user_ids');
@@ -87,9 +92,10 @@ class StoreSlackPrivateChannel
             });
         }
 
-        $channel = DB::transaction(function () use ($user, $slackChannel, $client) {
+        $channel = DB::transaction(function () use ($user, $slackChannel, $client, $workspace) {
             $channel = SlackChannel::firstOrCreate(['slack_id' => (string) Arr::get($slackChannel, 'id')], [
                 'group_id'           => $user->group_id,
+                'slack_team_id'      => $workspace->teamId,
                 'brought_by_user_id' => $user->id,
                 'name'               => Arr::get($slackChannel, 'name'),
                 'is_archived'       => false,

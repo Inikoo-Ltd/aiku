@@ -15,6 +15,7 @@ import { faVideo, faSignIn, faDoorOpen, faCheck, faTimes } from "@fal"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import LoadingIcon from "@/Components/Utils/LoadingIcon.vue"
 import GrpAuth from "@/Layouts/GrpAuth.vue"
+import StaffCallCameraCheck from "@/Components/Messaging/Call/StaffCallCameraCheck.vue"
 import { ctrans } from "@/Composables/useTrans"
 import { useColorTheme } from "@/Composables/useStockList"
 import { setColorStyleRoot } from "@/Composables/useApp"
@@ -231,4 +232,6 @@ onBeforeUnmount(stopPolling)
     <div v-else class="min-h-screen bg-gray-950">
         <StaffCallPanel v-if="store.active" :key="store.active.call.ulid" :join="store.active" start-expanded standalone />
     </div>
+
+    <StaffCallCameraCheck v-if="is_colleague" />
 </template>

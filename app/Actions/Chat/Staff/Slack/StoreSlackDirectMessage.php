@@ -43,13 +43,14 @@ class StoreSlackDirectMessage
     /**
      * @param  array<string, mixed>  $event
      * @param  array<string, mixed>  $authorization  the envelope's authorizations.0: whose installation delivered the event
+     * @param  SlackWorkspace  $workspace  the one whose app signed the event (INI-629)
      */
-    public function handle(array $event, array $authorization): ?SlackMessage
+    public function handle(array $event, array $authorization, SlackWorkspace $workspace): ?SlackMessage
     {
         $type           = Arr::get($event, 'channel_type');
         $slackChannelId = Arr::get($event, 'channel');
-        $bringer        = $this->bringer($authorization);
-        if (!in_array($type, self::TYPES, true) || !is_string($slackChannelId) || !$bringer) {
+        $bringer        = $this->bringer($authorization, $workspace);
+        if (!in_array($type, self::TYPES, true) || !is_string($slackChannelId) || !$bringer || !$workspace->owns(SlackChannel::where('slack_id', $slackChannelId)->first())) {
             return null;
         }
 
@@ -73,9 +74,9 @@ class StoreSlackDirectMessage
 
         $channel = SlackChannel::firstOrCreate(
             ['slack_id' => $slackChannelId],
-            ['group_id' => $bringer->user->group_id, 'direct_type' => $type, 'is_private' => true, 'is_public' => false, 'is_member' => false]
+            ['group_id' => $bringer->user->group_id, 'slack_team_id' => $workspace->teamId, 'direct_type' => $type, 'is_private' => true, 'is_public' => false, 'is_member' => false]
         );
-        if (!SlackChannel::keptDirect()->whereKey($channel->id)->exists()) {
+        if (!$workspace->owns($channel) || !SlackChannel::keptDirect()->whereKey($channel->id)->exists()) {
             return null;
         }
         $this->addMembers($channel, [$bringer->slack_user_id, $author]);
@@ -105,7 +106,7 @@ class StoreSlackDirectMessage
             return null;
         }
 
-        if (self::hasOptedIn($author)) {
+        if (self::hasOptedIn($author, SlackWorkspace::forChannel($channel))) {
             $message = self::withoutOthersWords($message);
             $gap = SlackMessage::where('slack_channel_id', $channel->id)->where('ts', $ts)->whereNull('data')->first();
             if ($gap) {
@@ -192,25 +193,28 @@ class StoreSlackDirectMessage
             ->contains(fn ($file) => is_array($file) && is_string($id = Arr::get($file, 'id')) && Cache::get(SendSlackFiles::sentMarkerKey($id)) === $sender);
     }
 
-    public static function hasOptedIn(string $slackUserId): bool
+    /**
+     * The author's opt-in in the conversation's own workspace: a yes given in another workspace never counts (INI-629).
+     */
+    public static function hasOptedIn(string $slackUserId, ?SlackWorkspace $workspace): bool
     {
-        return SlackConnection::main()->where('slack_user_id', $slackUserId)->live()->whereNotNull('private_consented_at')->get()
+        return $workspace !== null && SlackConnection::forWorkspace($workspace)->where('slack_user_id', $slackUserId)->live()->whereNotNull('private_consented_at')->get()
             ->contains(fn (SlackConnection $connection) => $connection->hasPrivateConsent());
     }
 
     /**
      * @param  array<string, mixed>  $authorization
      */
-    private function bringer(array $authorization): ?SlackConnection
+    private function bringer(array $authorization, SlackWorkspace $workspace): ?SlackConnection
     {
         $slackUserId = Arr::get($authorization, 'user_id');
         if (Arr::get($authorization, 'is_bot') !== false || !is_string($slackUserId)
-            || (config('services.slack.team_id') && Arr::get($authorization, 'team_id') !== config('services.slack.team_id'))) {
+            || ($workspace->slackTeamId() && Arr::get($authorization, 'team_id') !== $workspace->slackTeamId())) {
             return null;
         }
 
-        return SlackConnection::main()->where('slack_user_id', $slackUserId)->live()->whereNotNull('private_consented_at')->with('user')->get()
-            ->first(fn (SlackConnection $connection) => $connection->hasPrivateConsent() && $connection->user && SlackChannel::privateReader($connection->user)?->slack_id === $slackUserId);
+        return SlackConnection::forWorkspace($workspace)->where('slack_user_id', $slackUserId)->live()->whereNotNull('private_consented_at')->with('user')->get()
+            ->first(fn (SlackConnection $connection) => $connection->hasPrivateConsent() && $connection->user && SlackChannel::privateReader($connection->user) && $workspace->personOf($connection->user)?->slack_id === $slackUserId);
     }
 
     /**
@@ -235,7 +239,8 @@ class StoreSlackDirectMessage
     private function invite(SlackMessage $gap, User $bringer): void
     {
         $user = $gap->user_id ? User::find($gap->user_id) : null;
-        if (!$user || !$user->status || $user->id === $bringer->id || !SlackChannel::privateReader($user)) {
+        if (!$user || !$user->status || $user->id === $bringer->id || !SlackChannel::privateReader($user)
+            || SlackWorkspace::forChannel($gap->channel)?->personOf($user)?->slack_id !== $gap->slack_user_id) {
             return;
         }
         $id = Uuid::uuid5(Uuid::NAMESPACE_URL, self::INVITE_NAMESPACE.$user->id)->toString();

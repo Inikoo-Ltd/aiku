@@ -178,7 +178,7 @@ const notNowOps = () => {
     isOpsJoinOpen.value = false
 }
 const isShowingCachedMessages = computed(() => !!store.showingCachedMessages[props.conversation.ulid])
-const isLoadingFirstMessages = computed(() => !isLoadFailed.value && !isKnownEmpty.value && !messages.value.length && (store.loadingMessages[props.conversation.ulid] || store.messagesByUlid[props.conversation.ulid] === undefined))
+const isLoadingFirstMessages = computed(() => !isLoadFailed.value && !isKnownEmpty.value && !messages.value.length && store.messagesByUlid[props.conversation.ulid] === undefined)
 const hasNoMessages = computed(() => !messages.value.length && !slack.messages.value.length && (!showsSlack.value || slack.isLoaded.value) && !isLoadingFirstMessages.value && !isLoadFailed.value)
 const RUN_GAP_MS = 5 * 60 * 1000
 
@@ -1280,6 +1280,7 @@ const onReactionPick = (emoji: string) => {
             :key="'search-' + conversation.ulid"
             :find="findMessages"
             :jump="jumpToResult"
+            :detached="floatsHeader"
             @close="isSearchOpen = false" />
 
         <FilesAndLinksPanel

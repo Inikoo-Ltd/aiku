@@ -22,6 +22,7 @@ import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { router, usePage } from "@inertiajs/vue3"
 import Image from "@/Common/Components/Image.vue"
 import RailControls from "@/Layouts/Grp/RailControls.vue"
+import { verbaSlackOpener } from "@/Composables/useVerbaApp"
 import DeskIcon from "@/Components/Messaging/DeskIcon.vue"
 import TicketUserAvatar from "@/Components/Tickets/TicketUserAvatar.vue"
 const ManageTeamModal = defineAsyncComponent(() => import("@/Components/Messaging/ManageTeamModal.vue"))
@@ -479,7 +480,8 @@ const hasPrivateDesks = computed(() => store.slackDesks.some((desk) => desk.is_p
 const deskHref = (desk: SlackDesk) => route(desk.is_private ? "grp.chat.staff.groups.slack.show" : "grp.chat.staff.slack.show", desk.id)
 const openDesk = (desk: SlackDesk) => {
     if (isMobile.value) layout.messagingSidebar.show = false
-    router.visit(deskHref(desk))
+    if (verbaSlackOpener.value) verbaSlackOpener.value(desk.id, deskHref(desk))
+    else router.visit(deskHref(desk))
 }
 const compactBadge = (count: number) => (count > 99 ? "99+" : count)
 

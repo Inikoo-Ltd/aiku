@@ -12,6 +12,7 @@ import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { faPhone, faPhoneSlash, faVideo, faTimes } from "@fal"
 import Image from "@/Common/Components/Image.vue"
+import StaffCallCameraCheck from "@/Components/Messaging/Call/StaffCallCameraCheck.vue"
 import { callPartner, useIsCallPhone } from "@/Composables/useCallPhone"
 import { useStaffCalls, type StaffCall } from "@/Stores/staff-calls"
 import { alertOnce, alertWayIsOn, chosenAlertSound, playChosenSound, soundBlocked } from "@/Composables/useNotificationSound"
@@ -168,4 +169,5 @@ onBeforeUnmount(() => {
 
     <StaffCallPanel v-if="store.active" :key="store.active.call.ulid" :join="store.active" />
     <StaffCallPageMarks />
+    <StaffCallCameraCheck />
 </template>

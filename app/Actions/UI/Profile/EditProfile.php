@@ -13,7 +13,6 @@ use App\Actions\Chat\Staff\Slack\Write\StartSlackConnection;
 use App\Actions\SysAdmin\User\UI\GetLoggedUser;
 use App\Actions\UI\WithInertia;
 use App\Enums\SysAdmin\User\UserNotificationEnum;
-use App\Models\Chat\SlackChannel;
 use App\Models\Chat\SlackConnection;
 use App\Models\SysAdmin\User;
 use Inertia\Inertia;
@@ -168,7 +167,8 @@ class EditProfile
     }
 
     /**
-     * The other Slack workspaces the person has an account in (INI-540), each connected on its own, for public channels only.
+     * The other Slack workspaces the person has an account in (INI-540), each connected on its own, with its own
+     * private conversations opt-in (INI-629).
      *
      * @return list<array<string, mixed>>
      */
@@ -192,6 +192,7 @@ class EditProfile
                     'connected_at'       => $connection?->connected_at,
                     'unavailable_reason' => StartSlackConnection::unavailableReason($user, $workspace),
                     'connect_url'        => route('grp.chat.staff.slack.connect.start', ['team_id' => $workspace->teamId]),
+                    'private'            => $this->slackPrivateSettings($connection, $workspace),
                 ];
             })
             ->values()
@@ -203,10 +204,14 @@ class EditProfile
      */
     private function slackConnection(User $user): array
     {
-        $connection  = SlackConnection::main()->where('user_id', $user->id)->first();
-        $slackPerson = SlackChannel::linkedSlackPerson($user);
+        $connection      = SlackConnection::main()->where('user_id', $user->id)->first();
+        $mainWorkspace   = \App\Actions\Chat\Staff\Slack\SlackWorkspace::main();
+        $slackPerson     = $mainWorkspace->personOf($user);
+        $otherWorkspaces = $this->otherSlackWorkspaces($user);
 
         return [
+            'name'               => $otherWorkspaces !== [] && $slackPerson ? ($mainWorkspace->displayName() ?? $user->group?->name) : null,
+            'only_elsewhere'     => $otherWorkspaces !== [] && !$slackPerson && !$connection?->isLive() && !$connection?->needsReconnection(),
             'state'              => match (true) {
                 $connection?->isLive() && $connection->missingScopes() === [] => 'connected',
                 (bool) $connection?->needsReconnection() => 'reconnect',
@@ -218,17 +223,28 @@ class EditProfile
             'error'              => session()->pull(StartSlackConnection::ERROR_KEY),
             'notice'             => session()->pull(StartSlackConnection::NOTICE_KEY),
             'connect_url'        => route('grp.chat.staff.slack.connect.start'),
-            'other_workspaces'   => $this->otherSlackWorkspaces($user),
+            'other_workspaces'   => $otherWorkspaces,
             'disconnect_route'   => ['name' => 'grp.chat.staff.slack.connect.delete'],
-            'private'            => SlackWriteAccess::privateOptInOpen() ? [
-                'on'              => (bool) $connection?->hasPrivateConsent(),
-                'consented_at'    => $connection?->hasPrivateConsent() ? $connection->private_consented_at : null,
-                'history'         => $connection?->hasPrivateConsent() ? \App\Actions\Chat\Staff\Slack\BringSlackDirectHistory::progress($connection) : null,
-                'consent_version' => SlackWriteAccess::PRIVATE_CONSENT_VERSION,
-                'terms_version'   => SlackWriteAccess::PRIVATE_TERMS_VERSION,
-                'start_route'     => ['name' => 'grp.chat.staff.slack.connect.private.start'],
-                'withdraw_route'  => ['name' => 'grp.chat.staff.slack.connect.private.delete'],
-            ] : null,
+            'private'            => $this->slackPrivateSettings($connection, $mainWorkspace),
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>|null
+     */
+    private function slackPrivateSettings(?SlackConnection $connection, \App\Actions\Chat\Staff\Slack\SlackWorkspace $workspace): ?array
+    {
+        if (!SlackWriteAccess::privateOptInOpen()) {
+            return null;
+        }
+        $isOn = (bool) $connection?->hasPrivateConsent();
+
+        return [
+            ...SlackWriteAccess::privateStart($workspace),
+            'on'             => $isOn,
+            'consented_at'   => $isOn ? $connection->private_consented_at : null,
+            'history'        => $isOn ? \App\Actions\Chat\Staff\Slack\BringSlackDirectHistory::progress($connection) : null,
+            'withdraw_route' => ['name' => 'grp.chat.staff.slack.connect.private.delete', 'parameters' => $workspace->isMain() ? [] : ['team_id' => $workspace->teamId]],
         ];
     }
 

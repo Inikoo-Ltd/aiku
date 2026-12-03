@@ -110,9 +110,9 @@ class ShowStaffSlackChannels extends OrgAction
      */
     public static function directName(SlackChannel $slackChannel, ?User $viewer): string
     {
-        $mine   = $viewer ? SlackChannel::linkedSlackPerson($viewer)?->slack_id : null;
+        $mine   = $viewer ? SlackChannel::linkedSlackIds($viewer) : [];
         $people = SlackUser::whereIn('slack_id', $slackChannel->members()->select('slack_user_id'))->get(['slack_id', 'display_name', 'real_name', 'name']);
-        $others = $people->where('slack_id', '!=', $mine);
+        $others = $people->whereNotIn('slack_id', $mine);
 
         return ($others->isEmpty() ? $people : $others)->map(fn (SlackUser $person) => $person->display_name ?: $person->real_name ?: $person->name ?: $person->slack_id)->sort()->implode(', ');
     }
@@ -222,21 +222,27 @@ class ShowStaffSlackChannels extends OrgAction
     }
 
     /**
-     * The private conversations yes (INI-429) offered where it matters, on Verbs (DMs) and Verbrations, until the person has given it.
+     * The private conversations yes (INI-429) offered where it matters, on Verbs (DMs) and Verbrations, until the person has given it
+     * in each workspace they have an account in (INI-629), the main one first.
      *
-     * @return array{consent_version: string, terms_version: string, start_route: array{name: string}, unavailable_reason: string|null}|null
+     * @return array{workspace: string|null, consent_version: string, terms_version: string, start_route: array{name: string, parameters: array<string, string>}, unavailable_reason: string|null}|null
      */
     public function privateOptIn(User $user): ?array
     {
-        if (!SlackWriteAccess::privateOptInOpen() || !SlackWriteAccess::allows($user) || SlackConnection::main()->where('user_id', $user->id)->first()?->hasPrivateConsent()) {
+        if (!SlackWriteAccess::privateOptInOpen() || !SlackWriteAccess::allows($user)) {
+            return null;
+        }
+        $workspaces = collect(\App\Actions\Chat\Staff\Slack\SlackWorkspace::all())->filter(fn ($workspace) => $workspace->personOf($user) !== null);
+        $workspace  = $workspaces->isEmpty()
+            ? \App\Actions\Chat\Staff\Slack\SlackWorkspace::main()
+            : $workspaces->first(fn ($workspace) => !SlackConnection::forWorkspace($workspace)->where('user_id', $user->id)->first()?->hasPrivateConsent());
+        if (!$workspace) {
             return null;
         }
 
         return [
-            'consent_version'    => SlackWriteAccess::PRIVATE_CONSENT_VERSION,
-            'terms_version'      => SlackWriteAccess::PRIVATE_TERMS_VERSION,
-            'start_route'        => ['name' => 'grp.chat.staff.slack.connect.private.start'],
-            'unavailable_reason' => StartSlackConnection::unavailableReason($user),
+            ...SlackWriteAccess::privateStart($workspace),
+            'unavailable_reason' => StartSlackConnection::unavailableReason($user, $workspace),
         ];
     }
 
@@ -366,7 +372,7 @@ class ShowStaffSlackChannels extends OrgAction
     public function directWriteState(User $user, SlackChannel $slackChannel): array
     {
         $allowed = true;
-        $reason  = self::isClosedDirect($slackChannel) ? __('This conversation is closed in Slack, the other person is no longer there.') : SlackWriteAccess::directReasonUnavailable($user);
+        $reason  = self::isClosedDirect($slackChannel) ? __('This conversation is closed in Slack, the other person is no longer there.') : SlackWriteAccess::directReasonUnavailable($user, \App\Actions\Chat\Staff\Slack\SlackWorkspace::forChannel($slackChannel));
         $state   = [
             'allowed'     => $allowed,
             'reason'      => $reason,

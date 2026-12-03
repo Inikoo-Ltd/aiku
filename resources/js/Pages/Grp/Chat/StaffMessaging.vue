@@ -24,6 +24,7 @@ import VerbaActivityList from "@/Components/Messaging/VerbaActivityList.vue"
 import VerbaCallsList, { type CallRow } from "@/Components/Messaging/VerbaCallsList.vue"
 import { chatOpenedFromCalls } from "@/Composables/useCallPhone"
 import { readCachedList, readCachedSlackChannel, writeCachedList, writeCachedSlackChannel } from "@/Composables/useStaffChatCache"
+import { verbaSlackOpener } from "@/Composables/useVerbaApp"
 import { isVerbaActivityOpen, verbaActivityUnread } from "@/Composables/useVerbaActivity"
 import { useStaffCalls } from "@/Stores/staff-calls"
 import MessagingConversation from "@/Components/Messaging/MessagingConversation.vue"
@@ -92,7 +93,7 @@ const props = defineProps<{
     slack_reply_ts?: string | null
     desk_starred?: string[]
     aiku_user_id?: number | null
-    slack_private_opt_in?: { consent_version: string; terms_version: string; start_route: { name: string }; unavailable_reason: string | null } | null
+    slack_private_opt_in?: { workspace: string | null; consent_version: string; terms_version: string; start_route: { name: string; parameters?: Record<string, string> }; unavailable_reason: string | null } | null
 }>()
 
 const knownSlackChannels = ref<SlackChannelListItem[] | null>(props.slack_channels ?? null)
@@ -504,9 +505,15 @@ const slackVisitFor = (channelId: number) => {
         onFinish: () => endPending(),
     }
 }
-const visitSlackChannel = (channelId: number) => {
-    router.visit(channelShowRoute(channelId), { preserveState: true, preserveScroll: true, ...slackVisitFor(channelId) })
+const visitSlackChannel = (channelId: number, href = channelShowRoute(channelId)) => {
+    router.visit(href, { preserveState: true, preserveScroll: true, ...slackVisitFor(channelId) })
 }
+onMounted(() => {
+    verbaSlackOpener.value = visitSlackChannel
+})
+onUnmounted(() => {
+    if (verbaSlackOpener.value === visitSlackChannel) verbaSlackOpener.value = null
+})
 const shownSlack = computed<{ channel: SlackChannelHeader; messages?: { data: SlackStreamMessage[] }; cached: boolean } | null>(() => {
     const cached = cachedSlackView.value
     if (showSlackChannel.value && props.slack_channel) {
@@ -1297,6 +1304,7 @@ onUnmounted(() => {
             :consent-version="slack_private_opt_in.consent_version"
             :terms-version="slack_private_opt_in.terms_version"
             :start-route="slack_private_opt_in.start_route"
+            :workspace="slack_private_opt_in.workspace"
             :unavailable-reason="slack_private_opt_in.unavailable_reason" />
         <NewVerbrationDialog v-model:visible="isNewVerbrationOpen" :slack="hasSlack" @created="(url) => router.visit(url)" @conversation="openNewConversation" />
         <SlackChannelDirectoryDialog :visible="directoryMode !== null" :start-creating="directoryMode === 'create'" @update:visible="(open) => !open && (directoryMode = null)" @created="(url) => router.visit(url)" @joined="router.reload({ only: ['slack_channel'] })" />

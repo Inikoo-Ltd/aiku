@@ -59,8 +59,8 @@ class SlackConnection extends Model
     }
 
     /**
-     * The main workspace's connection (INI-540): private opt-in, DMs and every user-keyed lookup that is not about
-     * writing in another workspace's channel go through it. A person has at most one connection per workspace.
+     * The main workspace's connection (INI-540). A person has at most one connection per workspace, each with its own
+     * private opt-in (INI-629): a yes in one workspace never counts in another.
      */
     public function scopeMain(Builder $query): Builder
     {
@@ -75,6 +75,19 @@ class SlackConnection extends Model
     public function scopeForWorkspace(Builder $query, \App\Actions\Chat\Staff\Slack\SlackWorkspace $workspace): Builder
     {
         return $workspace->isMain() ? $query->main() : $query->where('team_id', $workspace->teamId);
+    }
+
+    /**
+     * Connections to the workspaces set up on this server: one to a workspace no longer set up is never used, nor taken for main.
+     */
+    public function scopeInKnownWorkspace(Builder $query): Builder
+    {
+        return $query->whereIn('team_id', array_filter(array_map(fn ($workspace) => $workspace->slackTeamId(), \App\Actions\Chat\Staff\Slack\SlackWorkspace::all())));
+    }
+
+    public function workspace(): ?\App\Actions\Chat\Staff\Slack\SlackWorkspace
+    {
+        return \App\Actions\Chat\Staff\Slack\SlackWorkspace::forTeam($this->team_id);
     }
 
     public function scopeLive(Builder $query): Builder

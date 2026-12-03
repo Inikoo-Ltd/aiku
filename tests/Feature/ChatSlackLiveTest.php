@@ -577,7 +577,7 @@ test('Slack DM history: a revoked token ends the walk, asks to reconnect and han
         ->and($totals['failed'])->not->toBe([])
         ->and($connection->refresh()->needs_reconnect)->toBeTrue()
         ->and(\App\Actions\Chat\Staff\Slack\BringSlackDirectHistory::progress($connection))->toBe(['done' => 1, 'total' => 2, 'finished' => false]);
-    \Illuminate\Support\Facades\Queue::assertPushed(\Lorisleiva\Actions\Decorators\JobDecorator::class, fn ($job) => $job->getAction() instanceof \App\Actions\Chat\Staff\Slack\BringSlackDirectHistory && $job->getParameters() === [$this->bee->id]);
+    \Illuminate\Support\Facades\Queue::assertPushed(\Lorisleiva\Actions\Decorators\JobDecorator::class, fn ($job) => $job->getAction() instanceof \App\Actions\Chat\Staff\Slack\BringSlackDirectHistory && $job->getParameters() === [$this->bee->id, null]);
 
     $revoked = false;
     $connection->forceFill(['needs_reconnect' => false])->save();
@@ -616,7 +616,7 @@ test('Slack DM history: switching off mid-walk stops it at the next page and kee
     ($this->connectPrivately)($this->viewer, $a);
     $totals = \App\Actions\Chat\Staff\Slack\BringSlackDirectHistory::run($this->viewer, 0);
     expect($totals['timed_out'])->toBeTrue();
-    \Illuminate\Support\Facades\Queue::assertPushed(\Lorisleiva\Actions\Decorators\JobDecorator::class, fn ($job) => $job->getAction() instanceof \App\Actions\Chat\Staff\Slack\BringSlackDirectHistory && $job->getParameters() === [$this->viewer->id]);
+    \Illuminate\Support\Facades\Queue::assertPushed(\Lorisleiva\Actions\Decorators\JobDecorator::class, fn ($job) => $job->getAction() instanceof \App\Actions\Chat\Staff\Slack\BringSlackDirectHistory && $job->getParameters() === [$this->viewer->id, null]);
 });
 
 function slackDirectStream(SlackChannel $channel, User $viewer): array
@@ -822,6 +822,132 @@ test('Slack second workspace: its signed events create and fill its own channels
     $sharedOnly = SlackChannel::create(['group_id' => $this->group->id, 'slack_id' => "GAWASHARED{$this->s}", 'name' => "shared-{$this->s}", 'slack_team_id' => 'TAWA', 'is_public' => false, 'is_private' => true, 'is_member' => true]);
     $sharedOnly->members()->create(['slack_user_id' => $shared->slack_id]);
     expect($sharedOnly->isPrivateVisibleTo($this->viewer))->toBeFalse();
+});
+
+function slackAwaDirectSetup(object $test): void
+{
+    slackDirectSetup($test);
+    \Illuminate\Support\Facades\Config::set('services.slack.other_workspaces', [['team_id' => 'TAWA', 'bot_token' => 'xoxb-awa', 'signing_secret' => 'awa-secret', 'name_suffix' => 'awa', 'name' => 'AW Advantage', 'client_id' => 'awa-client', 'client_secret' => 'awa-client-secret']]);
+    foreach (['VIEW' => $test->viewer, 'BEE' => $test->bee] as $key => $user) {
+        SlackUser::create(['slack_id' => "U{$key}AWA{$test->s}", 'user_id' => $user->id, 'email' => $user->email, 'real_name' => "$key at AW", 'data' => ['team_id' => 'TAWA']]);
+    }
+    $test->connectIn = function (User $user, string $slackId, string $teamId): \App\Models\Chat\SlackConnection {
+        $connection = \App\Models\Chat\SlackConnection::create([
+            'user_id' => $user->id, 'slack_user_id' => $slackId, 'team_id' => $teamId, 'token' => 'xoxp-test-'.$slackId, 'connected_at' => now(),
+            'scopes'  => implode(',', [...\App\Actions\Chat\Staff\Slack\Write\SlackWriteAccess::USER_SCOPES, ...\App\Actions\Chat\Staff\Slack\Write\SlackWriteAccess::PRIVATE_SCOPES]),
+        ]);
+        $connection->grantPrivateConsent('v-test', 't-test');
+
+        return $connection;
+    };
+    $test->signed = function (array $event, string $authorizedBy, string $teamId, string $secret) use ($test) {
+        $body      = json_encode(['type' => 'event_callback', 'event' => $event, 'authorizations' => [['team_id' => $teamId, 'user_id' => $authorizedBy, 'is_bot' => false]]]);
+        $timestamp = (string) time();
+
+        return $test->call('POST', route('webhooks.slack_events'), [], [], [], ['HTTP_X_SLACK_REQUEST_TIMESTAMP' => $timestamp, 'HTTP_X_SLACK_SIGNATURE' => 'v0='.hash_hmac('sha256', "v0:$timestamp:$body", $secret), 'CONTENT_TYPE' => 'application/json'], $body);
+    };
+}
+
+test('Slack DMs of another workspace: a yes there keeps the words, a yes in main never counts there nor the other way round, only its own app and token deliver them, only members read them, and switching off there deletes only those words, INI-629', function () {
+    slackAwaDirectSetup($this);
+    $a    = "UVIEWAWA{$this->s}";
+    $b    = "UBEEAWA{$this->s}";
+    $dm   = "DAWA{$this->s}";
+    $awa  = fn (array $event, string $by = '', string $team = 'TAWA') => ($this->signed)($event, $by ?: $a, $team, 'awa-secret')->assertOk();
+    $text = fn (string $channel, int $i) => SlackMessage::whereHas('channel', fn ($query) => $query->where('slack_id', $channel))->where('ts', ($this->ts)($i))->first();
+    $main = ($this->connectIn)($this->viewer, "UVIEW{$this->s}", 'TDM');
+    ($this->connectIn)($this->bee, "UBEE{$this->s}", 'TDM');
+
+    $awa(($this->dm)($a, 1, ['channel' => $dm]));
+    expect(SlackChannel::where('slack_id', $dm)->exists())->toBeFalse();
+
+    $awaConnection = ($this->connectIn)($this->viewer, $a, 'TAWA');
+    $awa(($this->dm)($a, 1, ['channel' => "DFORGED{$this->s}"]), "UVIEW{$this->s}", 'TDM');
+    $awa(($this->dm)($a, 1, ['channel' => "DFORGED{$this->s}"]), $a, 'TDM');
+    ($this->signed)(($this->dm)($a, 1, ['channel' => "DFORGED{$this->s}"]), $a, 'TAWA', 'shh')->assertOk();
+    expect(SlackChannel::where('slack_id', "DFORGED{$this->s}")->exists())->toBeFalse();
+
+    $awa(($this->dm)($a, 1, ['channel' => $dm]));
+    $awa(($this->dm)($b, 2, ['channel' => $dm]));
+    $awa(($this->dm)("UBEE{$this->s}", 3, ['channel' => $dm]));
+    ($this->webhook)(($this->dm)("UVIEW{$this->s}", 4), "UVIEW{$this->s}")->assertOk();
+    $channel = SlackChannel::where('slack_id', $dm)->sole();
+    expect($channel->only(['slack_team_id', 'direct_type', 'is_private', 'is_public', 'is_member']))->toBe(['slack_team_id' => 'TAWA', 'direct_type' => 'im', 'is_private' => true, 'is_public' => false, 'is_member' => false])
+        ->and($text($dm, 1)->text)->toBe("secret words 1 of $a")
+        ->and($text($dm, 2)->only(['text', 'data']))->toBe(['text' => null, 'data' => null])
+        ->and($text($dm, 3)->only(['text', 'data']))->toBe(['text' => null, 'data' => null])
+        ->and(SlackChannel::where('slack_id', "DDM{$this->s}")->sole()->slack_team_id)->toBeNull();
+
+    $awaOnly = User::factory()->create(['group_id' => $this->group->id, 'language_id' => $this->user->language_id]);
+    SlackUser::create(['slack_id' => "UONLYAWA{$this->s}", 'user_id' => $awaOnly->id, 'email' => $awaOnly->email, 'real_name' => 'Only at AW', 'data' => ['team_id' => 'TAWA']]);
+    $invites = fn () => $awaOnly->notifications()->count();
+    ($this->webhook)(($this->dm)("UONLYAWA{$this->s}", 7), "UVIEW{$this->s}")->assertOk();
+    expect($text("DDM{$this->s}", 7)->text)->toBeNull()->and($invites())->toBe(0);
+    $awa(($this->dm)("UONLYAWA{$this->s}", 8, ['channel' => "DONLY{$this->s}"]));
+    expect($invites())->toBe(1);
+
+    \Illuminate\Support\Facades\Config::set('services.slack.team_id', null);
+    expect($main->fresh()->workspace())->toBeNull()
+        ->and(\App\Models\Chat\SlackConnection::inKnownWorkspace()->whereKey($main->id)->exists())->toBeFalse();
+    \Illuminate\Support\Facades\Config::set('services.slack.team_id', 'TDM');
+
+    \Illuminate\Support\Facades\Queue::fake();
+    ($this->webhook)(($this->dm)("UVIEW{$this->s}", 5, ['channel' => $dm]), "UVIEW{$this->s}")->assertOk();
+    \Illuminate\Support\Facades\Queue::assertNothingPushed();
+    expect($text($dm, 5))->toBeNull();
+
+    $reaction = fn (string $name) => ['type' => 'reaction_added', 'user' => $b, 'reaction' => $name, 'item' => ['type' => 'message', 'channel' => $dm, 'ts' => ($this->ts)(1)], 'event_ts' => ($this->ts)(6)];
+    $awa($reaction('eyes'));
+    $awa($reaction('wave'), $b);
+    expect(\App\Models\Chat\SlackMessageReaction::where('slack_message_id', $text($dm, 1)->id)->pluck('name')->all())->toBe(['eyes']);
+
+    foreach ([$this->stranger, $this->user] as $outsider) {
+        expect($channel->isReadableBy($outsider))->toBeFalse();
+        actingAs($outsider)->get(route('grp.chat.staff.direct.slack.show', $channel))->assertForbidden();
+    }
+    expect($channel->isDirectVisibleTo($this->viewer))->toBeTrue()
+        ->and(SlackChannel::kept()->whereKey($channel->id)->exists())->toBeFalse()
+        ->and(\App\Actions\Chat\Staff\UI\ShowStaffSlackChannels::directName($channel, $this->viewer))->not->toContain('VIEW at AW')
+        ->and(collect((new \App\Events\SlackDirectMessageChanged($channel, $text($dm, 1), 'new'))->broadcastOn())->map->name->sort()->values()->all())
+        ->toBe(collect(['private-grp.slack-direct.'.$this->viewer->id, 'private-grp.slack-direct.'.$this->bee->id])->sort()->values()->all());
+    expect(\App\Actions\Chat\Staff\Slack\CopySlackMessageFile::privateReadingToken($text($dm, 1)))->toBe("xoxp-test-$a")
+        ->and(\App\Actions\Chat\Staff\Slack\CopySlackMessageFile::privateReadingToken($text($dm, 2)))->toBeNull();
+
+    \Illuminate\Support\Facades\Http::fake(['slack.com/api/auth.revoke' => \Illuminate\Support\Facades\Http::response(['ok' => true])]);
+    actingAs($this->viewer)->delete(route('grp.chat.staff.slack.connect.private.delete'), ['team_id' => 'TGONE'])->assertRedirect();
+    expect($awaConnection->fresh()->hasPrivateConsent())->toBeTrue()->and($main->fresh()->hasPrivateConsent())->toBeTrue();
+    actingAs($this->viewer)->delete(route('grp.chat.staff.slack.connect.delete', ['team_id' => 'TAWA']))->assertRedirect();
+    expect($text($dm, 1)->only(['text', 'data']))->toBe(['text' => null, 'data' => null])
+        ->and($text("DDM{$this->s}", 4)->text)->toBe("secret words 4 of UVIEW{$this->s}")
+        ->and($awaConnection->fresh()->hasPrivateConsent())->toBeFalse()
+        ->and($main->fresh()->hasPrivateConsent())->toBeTrue();
+});
+
+test('Slack DM history per workspace: someone opted in in both walks each with its own token, over its own DMs only, and both walks finish, INI-629', function () {
+    slackAwaDirectSetup($this);
+    \App\Models\Chat\SlackConnection::whereNull('direct_history_finished_at')->update(['direct_history_finished_at' => now()]);
+    $a  = "UVIEWAWA{$this->s}";
+    $dm = "DAWA{$this->s}";
+    ($this->connectIn)($this->viewer, "UVIEW{$this->s}", 'TDM');
+    $awaConnection = ($this->connectIn)($this->viewer, $a, 'TAWA');
+    ($this->signed)(($this->dm)($a, 1, ['channel' => $dm]), $a, 'TAWA', 'awa-secret')->assertOk();
+    $awa = \App\Actions\Chat\Staff\Slack\SlackWorkspace::forTeam('TAWA');
+
+    slackDirectHistoryFake($this, ["DDM{$this->s}" => [($this->dm)("UVIEW{$this->s}", 2)]]);
+    expect(\App\Actions\Chat\Staff\Slack\BringSlackDirectHistory::run($this->viewer)['finished'])->toBeTrue()
+        ->and(collect($this->slackCalls)->pluck(1)->filter()->unique()->values()->all())->toBe(["DDM{$this->s}"])
+        ->and(collect($this->slackCalls)->pluck(2)->unique()->values()->all())->toBe(["Bearer xoxp-test-UVIEW{$this->s}"])
+        ->and($awaConnection->refresh()->direct_history_finished_at)->toBeNull();
+    \Illuminate\Support\Facades\Queue::assertPushed(\Lorisleiva\Actions\Decorators\JobDecorator::class, fn ($job) => $job->getAction() instanceof \App\Actions\Chat\Staff\Slack\BringSlackDirectHistory && $job->getParameters() === [$this->viewer->id, 'TAWA']);
+
+    $this->slackCalls = [];
+    \Illuminate\Support\Facades\Http::swap(new \Illuminate\Http\Client\Factory());
+    slackDirectHistoryFake($this, [$dm => [($this->dm)($a, 3, ['channel' => $dm]), ($this->dm)("UBEEAWA{$this->s}", 4, ['channel' => $dm])]]);
+    expect(\App\Actions\Chat\Staff\Slack\BringSlackDirectHistory::run($this->viewer, null, $awa)['finished'])->toBeTrue()
+        ->and(collect($this->slackCalls)->pluck(1)->filter()->unique()->values()->all())->toBe([$dm])
+        ->and(collect($this->slackCalls)->pluck(2)->unique()->values()->all())->toBe(["Bearer xoxp-test-$a"])
+        ->and($awaConnection->refresh()->direct_history_finished_at)->not->toBeNull()
+        ->and(SlackMessage::where('slack_channel_id', SlackChannel::where('slack_id', $dm)->value('id'))->orderBy('ts')->pluck('text')->all())->toBe(["secret words 1 of $a", "secret words 3 of $a", null]);
 });
 
 test('Verba channel list names the Slack workspace of each channel from the second workspace, so the sidebar can dot them, HELP-5001', function () {

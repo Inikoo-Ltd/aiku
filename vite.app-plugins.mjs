@@ -231,3 +231,52 @@ export const withSharedLangFiles = (plugin) => {
 
     return plugin;
 };
+
+export const mediapipeVisionWasm = () => {
+    const sourceDirectory = path.resolve(process.cwd(), "node_modules/@mediapipe/tasks-vision/wasm");
+    const version = JSON.parse(fs.readFileSync(path.resolve(sourceDirectory, "../package.json"), "utf8")).version;
+    const files = ["vision_wasm_internal.js", "vision_wasm_internal.wasm", "vision_wasm_nosimd_internal.js", "vision_wasm_nosimd_internal.wasm"];
+    const buildFolder = `mediapipe-vision-${version}`;
+    const devPath = "/@aiku/mediapipe-vision";
+    const virtualId = "virtual:mediapipe-vision";
+    let isServe = false;
+    let isSsr = false;
+
+    return {
+        name: "mediapipe-vision-wasm",
+        configResolved(config) {
+            isServe = config.command === "serve";
+            isSsr = !!config.build.ssr;
+        },
+        resolveId(id) {
+            return id === virtualId ? "\0" + virtualId : null;
+        },
+        load(id) {
+            if (id !== "\0" + virtualId) {
+                return null;
+            }
+            const folder = isServe ? devPath : `./${buildFolder}`;
+
+            return `const folder = ${JSON.stringify(folder)};\nexport const mediapipeVisionWasmDirectory = new URL(folder, import.meta.url).href;\n`;
+        },
+        configureServer(server) {
+            server.middlewares.use(devPath, (request, response, next) => {
+                const file = (request.url ?? "").split("?")[0].replace(/^\//, "");
+                if (!files.includes(file)) {
+                    return next();
+                }
+                response.setHeader("Content-Type", file.endsWith(".wasm") ? "application/wasm" : "text/javascript");
+                response.setHeader("Access-Control-Allow-Origin", "*");
+                fs.createReadStream(path.join(sourceDirectory, file)).pipe(response);
+            });
+        },
+        generateBundle() {
+            if (isSsr) {
+                return;
+            }
+            for (const file of files) {
+                this.emitFile({ type: "asset", fileName: `assets/${buildFolder}/${file}`, source: fs.readFileSync(path.join(sourceDirectory, file)) });
+            }
+        },
+    };
+};

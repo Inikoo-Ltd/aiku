@@ -8,7 +8,7 @@ import { defineStore } from "pinia"
 import axios from "axios"
 import { usePage } from "@inertiajs/vue3"
 import { ctrans } from "@/Composables/useTrans"
-import type { StaffCallQualitySample } from "@/Components/Messaging/Call/staffCallQuality"
+import { rememberedDataMode, type StaffCallQualitySample } from "@/Components/Messaging/Call/staffCallQuality"
 
 export interface StaffMeetingGuest {
     ulid: string
@@ -83,6 +83,11 @@ export const pickScreen = (): Promise<MediaStream> =>
         return stream
     })
 
+export interface StaffCallCameraCheck {
+    title: string
+    choose: (withCamera: boolean | null) => void
+}
+
 const stopStream = (stream?: MediaStream | null) => stream?.getTracks().forEach((track) => track.stop())
 
 const warmCallCode = () => {
@@ -124,6 +129,8 @@ export const useStaffCalls = defineStore("staff-calls", {
         pingSeconds: 20,
         ringSeconds: 30,
         quickPeople: [] as StaffQuickPerson[],
+        cameraCheck: null as StaffCallCameraCheck | null,
+        cameraCheckViews: 0,
     }),
     getters: {
         myId: () => usePage().props?.auth?.user?.id as number | undefined,
@@ -161,8 +168,27 @@ export const useStaffCalls = defineStore("staff-calls", {
                 && (call.conversation_type !== "dm" || !call.answered_at)
         },
 
-        async joinMeeting(joinUrl: string, withCamera: boolean) {
+        async checkCamera(title: string): Promise<boolean | null> {
+            if (this.cameraCheck) return null
+            if (!this.cameraCheckViews || rememberedDataMode() === "audio") return true
+            return new Promise((resolve) => {
+                this.cameraCheck = {
+                    title,
+                    choose: (withCamera) => {
+                        this.cameraCheck = null
+                        resolve(withCamera)
+                    },
+                }
+            })
+        },
+
+        async joinMeeting(joinUrl: string, withCamera: boolean, checkCamera = true) {
             if (this.active) return
+            if (withCamera && checkCamera) {
+                const choice = await this.checkCamera(ctrans("Join the meeting"))
+                if (choice === null) return
+                withCamera = choice
+            }
             this.meetingError = null
             this.joining = joinUrl
             warmCallCode()
@@ -221,13 +247,19 @@ export const useStaffCalls = defineStore("staff-calls", {
                 stopStream(screen)
                 return
             }
+            let withCamera = kind === "video"
+            if (withCamera) {
+                const choice = await this.checkCamera(ctrans("Start a video call"))
+                if (choice === null || this.active) return
+                withCamera = choice
+            }
             this.error = null
             this.joining = conversationUlid
             warmCallCode()
             try {
                 const { data } = await axios.post(route("grp.chat.staff.conversations.calls.store", conversationUlid), { kind })
                 this.handleBroadcast(data.call)
-                this.active = { ...data, withCamera: kind === "video", screen }
+                this.active = { ...data, withCamera, screen }
             } catch (error) {
                 stopStream(screen)
                 this.error = { conversationUlid, text: errorText(error) }
@@ -238,6 +270,11 @@ export const useStaffCalls = defineStore("staff-calls", {
 
         async accept(call: StaffCall, withCamera: boolean) {
             if (this.active?.call.ulid === call.ulid) return
+            if (withCamera) {
+                const choice = await this.checkCamera(call.conversation_type === "dm" ? ctrans("Answer with video") : ctrans("Join the call"))
+                if (choice === null || this.active?.call.ulid === call.ulid) return
+                withCamera = choice
+            }
             if (this.active) await this.leave()
             this.error = null
             this.joining = call.conversation_ulid

@@ -11,6 +11,7 @@ namespace App\Actions\Chat\Staff;
 use App\Actions\Chat\Staff\Json\GetStaffConversationSlackMessages;
 use App\Actions\Chat\Staff\Slack\Write\SlackWriteAccess;
 use App\Models\Chat\StaffConversation;
+use App\Models\SysAdmin\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Validation\ValidationException;
 use Lorisleiva\Actions\ActionRequest;
@@ -39,7 +40,7 @@ class OpenStaffConversationSlackDirect
             $otherId = $staffConversation->activeParticipants()->where('users.id', '!=', $user->id)->value('users.id');
             if (!StoreStaffConversation::slackDirectInstead($user, ['user_ids' => [$otherId]])) {
                 throw ValidationException::withMessages([
-                    'slack' => SlackWriteAccess::directReasonUnavailable($user) ?? __('Slack could not open this conversation. Try again in a moment.'),
+                    'slack' => SlackWriteAccess::directReasonUnavailable($user, GetStaffDirectRoute::workspaceFor($user, User::find($otherId))) ?? __('Slack could not open this conversation. Try again in a moment.'),
                 ]);
             }
         }

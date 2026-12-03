@@ -8,14 +8,15 @@
 
 namespace App\Actions\Chat\Staff\Slack;
 
+use App\Actions\Chat\Staff\Slack\Write\SlackWriteAccess;
 use App\Models\Chat\SlackChannel;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 
 /**
- * The Slack workspaces Verba reads (INI-540). The main one is services.slack (tickets, alerts, the private opt-in and DMs
- * live only there) and its channels have slack_team_id null; each of services.slack.other_workspaces has its own app,
+ * The Slack workspaces Verba reads (INI-540). The main one is services.slack (tickets and alerts live only there)
+ * and its channels have slack_team_id null; each of services.slack.other_workspaces has its own app,
  * bot and signing secret, and its channels carry its team id.
  */
 final readonly class SlackWorkspace
@@ -93,6 +94,18 @@ final readonly class SlackWorkspace
         $person = $this->isMain() ? SlackChannel::linkedSlackPerson($user) : \App\Models\Chat\SlackUser::whereIn('slack_id', SlackChannel::linkedSlackIds($user))->where('data->team_id', $this->teamId)->first();
 
         return $this->isMain() && self::isOtherTeam($person?->data['team_id'] ?? null) ? null : $person;
+    }
+
+    /**
+     * Where this person may open Slack conversations as themselves with all of these people (INI-629): their private opt-in is
+     * on there and everyone has an account there. The main workspace first, then the others.
+     *
+     * @param  iterable<\App\Models\SysAdmin\User>  $others
+     */
+    public static function sharedWith(\App\Models\SysAdmin\User $user, iterable $others): ?self
+    {
+        return collect(self::all())->first(fn (self $workspace) => SlackWriteAccess::directReasonUnavailable($user, $workspace) === null
+            && collect($others)->every(fn (\App\Models\SysAdmin\User $other) => $workspace->personOf($other) !== null));
     }
 
     /**

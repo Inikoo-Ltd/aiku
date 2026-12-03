@@ -9,6 +9,7 @@
 namespace App\Actions\Chat\Staff\Slack\Write;
 
 use App\Actions\Chat\Staff\Slack\PurgeSlackDirectWords;
+use App\Actions\Chat\Staff\Slack\SlackWorkspace;
 use App\Models\Chat\SlackConnection;
 use Inertia\Inertia;
 use Lorisleiva\Actions\ActionRequest;
@@ -30,8 +31,13 @@ class WithdrawSlackPrivateConsent
 
     public function asController(ActionRequest $request): Response
     {
-        $user       = $request->user();
-        $connection = SlackConnection::main()->where('user_id', $user->id)->first();
+        $user      = $request->user();
+        $teamId    = $request->input('team_id');
+        $workspace = $teamId === null || is_string($teamId) ? SlackWorkspace::forTeam($teamId) : null;
+        if (!$workspace) {
+            return StartSlackConnection::backToSettings(StartSlackConnection::ERROR_KEY, __('That Slack workspace is not set up on this server, so nothing was disconnected'));
+        }
+        $connection = SlackConnection::forWorkspace($workspace)->where('user_id', $user->id)->first();
         if ($connection) {
             PurgeSlackDirectWords::run($connection->slack_user_id);
         }
@@ -40,17 +46,18 @@ class WithdrawSlackPrivateConsent
         }
 
         $mayCallSlack = app()->environment(SlackWriteAccess::WRITE_ENVIRONMENTS);
-        DisconnectSlackAccount::make()->handle($user, $mayCallSlack, \App\Actions\Chat\Staff\Slack\SlackWorkspace::main());
+        DisconnectSlackAccount::make()->handle($user, $mayCallSlack, $workspace);
         PurgeSlackDirectWords::run($connection->slack_user_id);
 
-        if (StartSlackConnection::unavailableReason($user)) {
+        if (StartSlackConnection::unavailableReason($user, $workspace)) {
             return StartSlackConnection::backToSettings(StartSlackConnection::NOTICE_KEY, __('Private conversations are off. Your Slack account is disconnected; connect it again for public channels when you want'));
         }
 
         return Inertia::location(StartSlackConnection::authorizeUrl(
             $user,
             SlackWriteAccess::USER_SCOPES,
-            notice: __('Private conversations are off. Your Slack account is connected again for public channels only')
+            notice: __('Private conversations are off. Your Slack account is connected again for public channels only'),
+            workspace: $workspace
         ));
     }
 }

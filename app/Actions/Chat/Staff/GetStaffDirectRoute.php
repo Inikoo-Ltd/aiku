@@ -8,6 +8,7 @@
 
 namespace App\Actions\Chat\Staff;
 
+use App\Actions\Chat\Staff\Slack\SlackWorkspace;
 use App\Models\Chat\SlackChannel;
 use App\Models\Chat\SlackConnection;
 use App\Models\Chat\StaffConversation;
@@ -34,13 +35,26 @@ class GetStaffDirectRoute
             return self::AIKU;
         }
 
-        return self::hasOptedIn($viewer) && self::hasOptedIn($other) ? self::SLACK : self::AIKU;
+        $workspace = $slackDirect ? SlackWorkspace::forChannel($slackDirect) : self::workspaceFor($viewer, $other);
+
+        return $workspace && self::hasOptedIn($viewer, $workspace) && self::hasOptedIn($other, $workspace) ? self::SLACK : self::AIKU;
     }
 
-    public static function hasOptedIn(User $user): bool
+    /**
+     * The Slack workspace a direct chat between these two goes through (INI-629): one where the viewer may write and both
+     * have an account, the main one first; the main one when there is none.
+     */
+    public static function workspaceFor(User $viewer, ?User $other): SlackWorkspace
     {
+        return ($other ? SlackWorkspace::sharedWith($viewer, [$other]) : null) ?? SlackWorkspace::main();
+    }
+
+    public static function hasOptedIn(User $user, ?SlackWorkspace $workspace = null): bool
+    {
+        $workspace ??= SlackWorkspace::main();
+
         return $user->status
-            && SlackConnection::main()->where('user_id', $user->id)->whereNotNull('private_consented_at')->whereNull('revoked_at')->exists()
-            && SlackChannel::linkedSlackIds($user) !== [];
+            && SlackConnection::forWorkspace($workspace)->where('user_id', $user->id)->whereNotNull('private_consented_at')->whereNull('revoked_at')->exists()
+            && ($workspace->isMain() ? SlackChannel::linkedSlackIds($user) !== [] : $workspace->personOf($user) !== null);
     }
 }

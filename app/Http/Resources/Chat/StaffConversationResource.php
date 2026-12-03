@@ -106,11 +106,13 @@ class StaffConversationResource extends JsonResource
         }
 
         return \App\Models\Chat\SlackChannelMember::query()
+            ->join('slack_channels', 'slack_channels.id', '=', 'slack_channel_members.slack_channel_id')
             ->join('slack_users', 'slack_users.slack_id', '=', 'slack_channel_members.slack_user_id')
             ->whereIn('slack_channel_members.slack_channel_id', $ims)
             ->whereNotIn('slack_channel_members.slack_user_id', \App\Models\Chat\SlackChannel::linkedSlackIds($viewer))
             ->whereNotNull('slack_users.user_id')
             ->where('slack_users.user_id', '!=', $viewer->id)
+            ->orderByRaw('slack_channels.slack_team_id is null')
             ->orderBy('slack_channel_members.slack_channel_id')
             ->pluck('slack_channel_members.slack_channel_id', 'slack_users.user_id')
             ->all();

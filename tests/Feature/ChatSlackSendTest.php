@@ -646,8 +646,8 @@ describe('files sent from aiku, INI-465', function () {
 
         $ts    = sprintf('%d.000321', now()->timestamp);
         $share = ['type' => 'message', 'subtype' => 'file_share', 'channel' => $dm->slack_id, 'channel_type' => 'im', 'user' => "UWRITE{$this->s}", 'bot_id' => 'B0AIKU', 'text' => '', 'ts' => $ts, 'files' => [['id' => $fileId, 'name' => 'payslip.png', 'mimetype' => 'image/png']]];
-        \App\Actions\Chat\Staff\Slack\StoreSlackDirectMessage::make()->handle($share, ['team_id' => 'T1', 'user_id' => "UWRITE{$this->s}", 'is_bot' => false]);
-        \App\Actions\Chat\Staff\Slack\StoreSlackDirectMessage::make()->handle($share, ['team_id' => 'T1', 'user_id' => "UWRITE{$this->s}", 'is_bot' => false]);
+        \App\Actions\Chat\Staff\Slack\StoreSlackDirectMessage::make()->handle($share, ['team_id' => 'T1', 'user_id' => "UWRITE{$this->s}", 'is_bot' => false], \App\Actions\Chat\Staff\Slack\SlackWorkspace::main());
+        \App\Actions\Chat\Staff\Slack\StoreSlackDirectMessage::make()->handle($share, ['team_id' => 'T1', 'user_id' => "UWRITE{$this->s}", 'is_bot' => false], \App\Actions\Chat\Staff\Slack\SlackWorkspace::main());
         $rows = ($this->messages)($dm);
         expect($rows)->toHaveCount(1)
             ->and($rows[0]->sent_from_aiku)->toBeTrue()
@@ -856,15 +856,15 @@ test('an opted-in member replies, edits and deletes in a Slack DM from Verba wit
     $ts       = $rows[0]->ts;
     $fromApp  = ['type' => 'message', 'channel' => $dm->slack_id, 'channel_type' => 'im', 'user' => "UWRITE{$this->s}", 'bot_id' => 'B0AIKU', 'app_id' => 'A0AIKU', 'text' => 'Lunch at one?', 'ts' => $ts];
     $byWriter = ['team_id' => 'T1', 'user_id' => "UWRITE{$this->s}", 'is_bot' => false];
-    \App\Actions\Chat\Staff\Slack\StoreSlackDirectMessage::make()->handle($fromApp, $byWriter);
+    \App\Actions\Chat\Staff\Slack\StoreSlackDirectMessage::make()->handle($fromApp, $byWriter, \App\Actions\Chat\Staff\Slack\SlackWorkspace::main());
     expect(($this->messages)($dm))->toHaveCount(1)
         ->and(($this->messages)($dm)[0]->sent_from_aiku)->toBeTrue()
         ->and($announced())->toBe(['new', 'changed']);
 
-    \App\Actions\Chat\Staff\Slack\StoreSlackDirectMessage::make()->handle(['type' => 'message', 'subtype' => 'message_changed', 'channel' => $dm->slack_id, 'channel_type' => 'im', 'message' => [...$fromApp, 'text' => 'Lunch at half one?', 'edited' => ['ts' => sprintf('%d.000005', now()->timestamp)]]], $byWriter);
+    \App\Actions\Chat\Staff\Slack\StoreSlackDirectMessage::make()->handle(['type' => 'message', 'subtype' => 'message_changed', 'channel' => $dm->slack_id, 'channel_type' => 'im', 'message' => [...$fromApp, 'text' => 'Lunch at half one?', 'edited' => ['ts' => sprintf('%d.000005', now()->timestamp)]]], $byWriter, \App\Actions\Chat\Staff\Slack\SlackWorkspace::main());
     expect(($this->messages)($dm)[0]->text)->toBe('Lunch at half one?');
-    \App\Actions\Chat\Staff\Slack\StoreSlackDirectMessage::make()->handle([...$fromApp, 'ts' => sprintf('%d.000077', now()->timestamp), 'subtype' => 'bot_message', 'text' => 'an app speaking'], $byWriter);
-    \App\Actions\Chat\Staff\Slack\StoreSlackDirectMessage::make()->handle([...$fromApp, 'ts' => sprintf('%d.000078', now()->timestamp), 'user' => "UNOBODY{$this->s}", 'text' => 'an unknown app user'], $byWriter);
+    \App\Actions\Chat\Staff\Slack\StoreSlackDirectMessage::make()->handle([...$fromApp, 'ts' => sprintf('%d.000077', now()->timestamp), 'subtype' => 'bot_message', 'text' => 'an app speaking'], $byWriter, \App\Actions\Chat\Staff\Slack\SlackWorkspace::main());
+    \App\Actions\Chat\Staff\Slack\StoreSlackDirectMessage::make()->handle([...$fromApp, 'ts' => sprintf('%d.000078', now()->timestamp), 'user' => "UNOBODY{$this->s}", 'text' => 'an unknown app user'], $byWriter, \App\Actions\Chat\Staff\Slack\SlackWorkspace::main());
     expect(($this->messages)($dm))->toHaveCount(1);
 
     Http::fake([
@@ -999,6 +999,68 @@ test('starting a chat in Verba opens the Slack DM or group DM with those people,
 
     SlackConnection::where('user_id', $this->writer->id)->sole()->endPrivateConsent('withdrawn');
     $start([$this->reader])->assertSuccessful()->assertJsonMissingPath('slack_direct');
+});
+
+test('a DM of another workspace is answered only with the person\'s own token and yes there, and starting a chat or a Verbation uses a workspace everyone is in, else a Verba chat, INI-629', function () {
+    Config::set('services.slack.team_id', 'T1');
+    Config::set('services.slack.other_workspaces', [['team_id' => 'TAWA', 'bot_token' => 'xoxb-awa', 'signing_secret' => 'awa-secret', 'name_suffix' => 'awa', 'name' => 'AW Advantage']]);
+    $addAwa = fn (User $user, string $key) => SlackUser::create(['slack_id' => "U{$key}AWA{$this->s}", 'user_id' => $user->id, 'email' => $user->email, 'real_name' => "$key at AW", 'data' => ['team_id' => 'TAWA']])->slack_id;
+    $mine    = $addAwa($this->writer, 'WRITE');
+    $awaOnly = User::factory()->create(['group_id' => $this->group->id, 'language_id' => $this->user->language_id]);
+    $theirs  = $addAwa($awaOnly, 'ONLY');
+    $dm      = slackDirectForSend($this, 'im', [$mine, $theirs]);
+    $dm->update(['slack_team_id' => 'TAWA']);
+    $opened = [];
+    Http::fake([
+        'slack.com/api/conversations.open'   => function (Request $request) use (&$opened) {
+            $opened[] = [$request['users'], $request->header('Authorization')[0]];
+
+            return Http::response(['ok' => true, 'channel' => ['id' => 'D'.count($opened).$this->s]]);
+        },
+        'slack.com/api/conversations.create' => Http::response(['ok' => true, 'channel' => ['id' => "GVERB{$this->s}", 'name' => 'aw-plan']]),
+        'slack.com/api/conversations.invite' => Http::response(['ok' => true]),
+    ]);
+    $start = fn (array $with) => actingAs($this->writer)->postJson(route('grp.chat.staff.conversations.store'), ['user_ids' => array_map(fn (User $user) => $user->id, $with), 'prefer_slack' => true])->assertSuccessful();
+
+    optInPrivately($this);
+    ($this->send)($dm, 'Main yes only')->assertUnprocessable();
+    $start([$awaOnly])->assertJsonMissingPath('slack_direct');
+    expect(($this->posts)())->toHaveCount(0)->and($opened)->toBe([]);
+
+    $awa = SlackConnection::create(['user_id' => $this->writer->id, 'slack_user_id' => $mine, 'team_id' => 'TAWA', 'token' => 'xoxp-awa-'.$this->s, 'scopes' => implode(',', [...SlackWriteAccess::USER_SCOPES, ...SlackWriteAccess::PRIVATE_SCOPES]), 'connected_at' => now()]);
+    $awa->grantPrivateConsent('v-test', 't-test');
+    ($this->slack)(function (Request $request) use ($mine) {
+        $ts     = sprintf('%d.%06d', now()->timestamp, ++$this->nextTs);
+        $author = $request->header('Authorization')[0] === 'Bearer xoxp-awa-'.$this->s ? $mine : "UWRITE{$this->s}";
+
+        return Http::response(['ok' => true, 'channel' => $request['channel'], 'ts' => $ts, 'message' => ['type' => 'message', 'user' => $author, 'text' => $request['text'], 'ts' => $ts]]);
+    });
+    ($this->send)($dm, 'Hello from Verba')->assertOk();
+    expect(($this->posts)()->last()[0]->header('Authorization')[0])->toBe('Bearer xoxp-awa-'.$this->s)
+        ->and(($this->messages)($dm)->last()->only(['slack_user_id', 'text']))->toBe(['slack_user_id' => $mine, 'text' => 'Hello from Verba']);
+    ($this->send)($dm, 'Not a member', as: $this->reader)->assertForbidden();
+
+    $start([$awaOnly])->assertJsonPath('slack_direct.id', $dm->id);
+    $start([$this->reader]);
+    $start([$this->reader, $awaOnly])->assertJsonMissingPath('slack_direct');
+    expect($opened)->toBe([["UREAD{$this->s}", 'Bearer '.$this->token]]);
+
+    $verbation = \App\Actions\Chat\Staff\Slack\Write\StoreSlackPrivateChannel::make()->handle($this->writer, 'AW plan', [$awaOnly->id]);
+    expect($verbation->slack_team_id)->toBe('TAWA')
+        ->and($verbation->members()->pluck('slack_user_id')->sort()->values()->all())->toBe(collect([$mine, $theirs])->sort()->values()->all())
+        ->and(Http::recorded(fn (Request $request) => str_contains($request->url(), 'conversations.create'))->last()[0]->header('Authorization')[0])->toBe('Bearer xoxp-awa-'.$this->s);
+
+    $chat = StaffConversation::where('dm_key', StaffConversation::dmKey([$this->writer->id, $awaOnly->id]))->sole();
+    $route = fn () => \App\Actions\Chat\Staff\GetStaffDirectRoute::run($chat, $this->writer, \App\Actions\Chat\Staff\Json\GetStaffConversationSlackMessages::slackDirectOf($chat, $this->writer));
+    expect(\App\Actions\Chat\Staff\Json\GetStaffConversationSlackMessages::slackDirectOf($chat, $this->writer)?->id)->toBe($dm->id)
+        ->and($route())->toBe('aiku');
+    SlackConnection::create(['user_id' => $awaOnly->id, 'slack_user_id' => $theirs, 'team_id' => 'TAWA', 'token' => 'xoxp-awa-only-'.$this->s, 'scopes' => implode(',', [...SlackWriteAccess::USER_SCOPES, ...SlackWriteAccess::PRIVATE_SCOPES]), 'connected_at' => now()])
+        ->grantPrivateConsent('v-test', 't-test');
+    expect($route())->toBe('slack');
+
+    Config::set('services.slack.other_workspaces', []);
+    ($this->send)($dm, 'Workspace gone')->assertForbidden();
+    expect(($this->posts)())->toHaveCount(1);
 });
 
 test('a direct chat sends to Slack only when both people opted in, whatever the browser asks; it opens a missing Slack DM once, a connection to renew keeps it on Slack with the reason, a closed DM goes back to aiku, and an unreachable Slack leaves nothing in aiku, INI-635', function () {

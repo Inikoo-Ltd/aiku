@@ -46,7 +46,7 @@ trait WithSlackMessageWrite
      */
     public static function mayWriteDirect(User $user, SlackChannel $slackChannel): bool
     {
-        return $slackChannel->direct_type !== null && $slackChannel->slack_team_id === null && !$slackChannel->is_archived && SlackWriteAccess::allows($user) && $slackChannel->isDirectVisibleTo($user);
+        return $slackChannel->direct_type !== null && SlackWorkspace::forChannel($slackChannel) !== null && !$slackChannel->is_archived && SlackWriteAccess::allows($user) && $slackChannel->isDirectVisibleTo($user);
     }
 
     /**
@@ -106,9 +106,10 @@ trait WithSlackMessageWrite
             return $this->privateClientFor($user);
         }
         if ($channel?->direct_type) {
-            $client = SlackWriteAccess::directReasonUnavailable($user) === null ? SlackWriteClient::for($user) : null;
+            $workspace = SlackWorkspace::forChannel($channel);
+            $client    = SlackWriteAccess::directReasonUnavailable($user, $workspace) === null ? SlackWriteClient::for($user, $workspace) : null;
             if (!$client) {
-                $this->refuse(SlackWriteAccess::directReasonUnavailable($user) ?? __('Reconnect your Slack account to reply here'));
+                $this->refuse(SlackWriteAccess::directReasonUnavailable($user, $workspace) ?? __('Reconnect your Slack account to reply here'));
             }
 
             return $client;
@@ -127,8 +128,8 @@ trait WithSlackMessageWrite
      */
     private function privateClientFor(User $user): SlackWriteClient
     {
-        $reason = SlackWriteAccess::directReasonUnavailable($user);
-        $client = $reason === null ? SlackWriteClient::for($user) : null;
+        $reason = SlackWriteAccess::directReasonUnavailable($user, SlackWorkspace::main());
+        $client = $reason === null ? SlackWriteClient::for($user, SlackWorkspace::main()) : null;
         if (!$client) {
             $this->refuse($reason ?? __('Reconnect your Slack account to reply here'));
         }
