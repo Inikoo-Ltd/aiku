@@ -162,7 +162,7 @@ nano /etc/aiku-ssh-alert.conf
 /usr/local/bin/aiku-ssh-alert --self-test
 ```
 
-Sends one real direct message:
+Sends one real direct message, and one Pushover notification when Pushover is set up (below):
 
 ```bash
 /usr/local/bin/aiku-ssh-alert --test
@@ -185,6 +185,37 @@ install -m 644 /home/inikoo/ssh-alert /etc/cron.d/ssh-alert
 ```
 
 After any later edit of the config, run `--dry-run`: it lists lines it does not understand.
+
+## 4. Pushover (INI-624)
+
+Server alerts also go to the Pushover app, which runs outside our servers and can ring through Do Not Disturb. Discord keeps getting them too until it is switched off. The SSH alert, the disk alert and the backup alert all read the same lines, on every server:
+
+```bash
+nano /etc/aiku-alerts.env
+```
+
+```
+PUSHOVER_APP_TOKEN=the aiku servers application's API token
+PUSHOVER_USER_KEY=the delivery group key
+PUSHOVER_RETRY=60
+PUSHOVER_EXPIRE=3600
+```
+
+```bash
+chmod 600 /etc/aiku-alerts.env
+```
+
+Without the two keys nothing is sent to Pushover. An unknown key, a full disk or a failed backup is an emergency (priority 2): it repeats every `PUSHOVER_RETRY` seconds until someone acknowledges it, for at most `PUSHOVER_EXPIRE` seconds (Pushover's limits: 30 and 10800). A root login or a first login from a new address is high priority (1), team logins and tests normal (0).
+
+On each phone: the Pushover app's Critical Alerts on iPhone; on Android, Do Not Disturb access and "Override Do not disturb" on its emergency channel.
+
+Test each once; each sends one message to Discord and one to Pushover:
+
+```bash
+/usr/local/bin/aiku-ssh-alert --test
+/usr/local/bin/aiku-disk-alert --test
+/usr/local/bin/aiku-db-backup --test
+```
 
 ## Login notice
 
