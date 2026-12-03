@@ -127,6 +127,8 @@ V okne **Create job order** (Vytvoriť pracovný príkaz) pridajte GBBB-04 a pod
 
 Zo skladu môže byť aj len jedna časť darčekovej sady. Ak sú hviezdy XBB-03 už na sklade, ale vločky sa vyrábajú v úlohe, odškrtnite iba **Mixing**, **Making** a **Shrinking** hviezdy, v **Take the pieces from** vyberte SKO hviezdy a v **Pieces of it for each piece made** nastavte 2, pretože každá sada má 2 hviezdy. Kroky vločky a **Packing** prebiehajú ako zvyčajne. Hviezda potrebuje vlastné SKO a artefakt a recept musí mať pre každú časť krok s vlastným štítkom. Nastavte to pri vytváraní úlohy; neskôr sa to k úlohe pridať nedá.
 
+Zo skladu môžu byť aj všetky časti sady. Ak chcete zabaliť XBB-02 z bômb, ktoré už sú na sklade, ponechajte iba **Packing**, v **Take the pieces from** vyberte XBB-Tree a do políčka vedľa napíšte 2, potom kliknite na **Another part from stock**, vyberte XBB-Star a napíšte 2. Pri príjme úlohy odídu zo skladu za každú vyrobenú sadu 2 XBB-Tree a 2 XBB-Star spolu s materiálom na Packing.
+
 Prebaľovacia úloha sa vystaví presne na SKO, ktoré požadujete, nikdy nie zaokrúhlená na dávku zmesi. Ciele a odmena za jej kroky fungujú ako pri každej inej úlohe. Recept a ostatné úlohy výrobku sa nemenia.
 
 ## Vyžiadanie materiálu od skladu

@@ -127,6 +127,8 @@ Logā **Izveidot darba pasūtījumu** pievieno GBBB-04 un zem rindas nospied **R
 
 No krājuma var ņemt arī tikai vienu dāvanu komplekta daļu. Ja XBB-03 zvaigznes jau ir krājumā, bet sniegpārslas izgatavo darbā, noņem ķeksīti tikai zvaigznes **Mixing**, **Making** un **Shrinking**, laukā **Take the pieces from** izvēlies zvaigznes SKO un laukā **Pieces of it for each piece made** ieraksti 2, jo katrā komplektā ir 2 zvaigznes. Sniegpārslas soļi un **Packing** notiek kā parasti. Zvaigznei vajag savu SKO un artefaktu, un receptē katrai daļai jābūt solim ar savu etiķeti. Norādi to, veidojot darbu; vēlāk darbam to pievienot nevar.
 
+No krājuma var ņemt arī visas komplekta daļas. Lai iepakotu XBB-02 no bumbām, kas jau ir krājumā, atstāj tikai **Packing**, laukā **Take the pieces from** izvēlies XBB-Tree un blakus lodziņā ieraksti 2, tad noklikšķini **Another part from stock**, izvēlies XBB-Star un ieraksti 2. Kad darbu saņem, par katru izgatavoto komplektu no krājuma tiek noņemti 2 XBB-Tree un 2 XBB-Star kopā ar Packing materiāliem.
+
 Pārpakošanas darbs tiek izveidots tieši tik SKO, cik pieprasīji, nekad netiek noapaļots līdz maisījuma partijai. Tā soļu normas un atalgojums darbojas kā jebkuram citam darbam. Receptes un produkta pārējie darbi nemainās.
 
 ## Materiālu pieprasīšana noliktavai

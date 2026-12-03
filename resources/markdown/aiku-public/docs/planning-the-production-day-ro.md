@@ -127,6 +127,8 @@ Uneori un produs se face din stoc deja existent, fără toată rețeta lui: bile
 
 Din stoc poate veni și doar o parte a unui set cadou. Dacă stelele XBB-03 sunt deja în stoc, dar fulgii se fac în sarcină, debifează doar **Mixing**, **Making** și **Shrinking** pentru stea, alege SKO-ul stelei la **Take the pieces from** și pune 2 la **Pieces of it for each piece made**, pentru că fiecare set are 2 stele. Pașii fulgului și **Packing** se fac ca de obicei. Steaua are nevoie de propriul SKO și artefact, iar rețeta de un pas cu etichetă pentru fiecare parte. Se alege la crearea sarcinii; nu se poate adăuga mai târziu.
 
+Din stoc pot veni și toate părțile unui set. Ca să ambalezi XBB-02 din bombe aflate deja în stoc, păstrează doar **Packing**, alege XBB-Tree la **Take the pieces from** și scrie 2 în căsuța de alături, apoi apasă **Another part from stock**, alege XBB-Star și scrie 2. La recepția sarcinii ies din stoc 2 XBB-Tree și 2 XBB-Star pentru fiecare set făcut, împreună cu materialele de Packing.
+
 O sarcină de reambalare se face exact pentru SKO-urile cerute, niciodată rotunjite în sus la un lot de amestec. Țintele și plata pentru pașii ei funcționează ca la orice altă sarcină. Rețeta și celelalte sarcini ale produsului nu se schimbă.
 
 ## Cererea de materiale la depozit

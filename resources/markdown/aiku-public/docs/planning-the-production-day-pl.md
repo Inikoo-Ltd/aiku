@@ -127,6 +127,8 @@ W oknie **Utwórz zlecenie produkcyjne** dodaj GBBB-04 i naciśnij **Repack from
 
 Ze stanu może pochodzić także tylko jedna część zestawu prezentowego. Jeśli gwiazdki XBB-03 są już na stanie, a śnieżynki powstają w zadaniu, odznacz tylko **Mixing**, **Making** i **Shrinking** gwiazdki, w **Take the pieces from** wybierz SKO gwiazdki, a w **Pieces of it for each piece made** wpisz 2, bo każdy zestaw ma 2 gwiazdki. Kroki śnieżynki i **Packing** przebiegają jak zwykle. Gwiazdka potrzebuje własnego SKO i artefaktu, a receptura osobnego kroku z etykietą dla każdej części. Ustaw to przy tworzeniu zadania; później nie można tego dodać.
 
+Ze stanu mogą pochodzić także wszystkie części zestawu. Aby zapakować XBB-02 z kul, które są już na stanie, zostaw tylko **Packing**, w **Take the pieces from** wybierz XBB-Tree i wpisz 2 w polu obok, potem kliknij **Another part from stock**, wybierz XBB-Star i wpisz 2. Przy przyjęciu zadania ze stanu schodzą 2 XBB-Tree i 2 XBB-Star na każdy zrobiony zestaw, razem z materiałami do Packing.
+
 Zadanie przepakowania powstaje dokładnie dla tylu SKO, o ile prosisz, nigdy nie jest zaokrąglane w górę do partii mieszania. Cele i płace za jego kroki działają jak w każdym innym zadaniu. Receptura i pozostałe zadania produktu się nie zmieniają.
 
 ## Prośba do magazynu o materiały

@@ -26,7 +26,7 @@ class LaunchArtefact extends OrgAction
 {
     private Artefact $artefact;
 
-    public function handle(Artefact $artefact, ?User $user): Artefact
+    public function handle(Artefact $artefact, ?User $user, bool $isProductionOnly = false): Artefact
     {
         $artefact->update([
             'state'             => ArtefactStateEnum::ACTIVE,
@@ -37,7 +37,7 @@ class LaunchArtefact extends OrgAction
                     'name'    => $user ? ($user->contact_name ?: $user->username) : null,
                     'at'      => now()->toIso8601String(),
                 ],
-            ]),
+            ], $isProductionOnly ? ['production_only' => true] : []),
         ]);
 
         SetArtefactState::hydrateParents($artefact);
@@ -69,13 +69,20 @@ class LaunchArtefact extends OrgAction
             return;
         }
 
-        $missing = collect(GetArtefactLaunchReadiness::run($this->artefact)['checks'])
+        $missing = collect(GetArtefactLaunchReadiness::run($this->artefact, (bool) $this->get('production_only', false))['checks'])
             ->filter(fn (array $check) => $check['required'] && !$check['done'])
             ->pluck('label');
 
         if ($missing->isNotEmpty()) {
             $validator->errors()->add('launch', __('Not ready to launch, still missing: :missing', ['missing' => $missing->implode('; ')]));
         }
+    }
+
+    public function rules(): array
+    {
+        return [
+            'production_only' => ['sometimes', 'boolean'],
+        ];
     }
 
     public function authorize(ActionRequest $request): bool
@@ -90,13 +97,13 @@ class LaunchArtefact extends OrgAction
         ]);
     }
 
-    public function action(Artefact $artefact, ?User $user = null): Artefact
+    public function action(Artefact $artefact, ?User $user = null, bool $isProductionOnly = false): Artefact
     {
         $this->asAction = true;
         $this->artefact = $artefact;
-        $this->initialisationFromProduction($artefact->production, []);
+        $this->initialisationFromProduction($artefact->production, ['production_only' => $isProductionOnly]);
 
-        return $this->handle($artefact, $user);
+        return $this->handle($artefact, $user, $isProductionOnly);
     }
 
     public function asController(Production $production, Artefact $artefact, ActionRequest $request): Artefact
@@ -104,7 +111,7 @@ class LaunchArtefact extends OrgAction
         $this->artefact = $artefact;
         $this->initialisationFromProduction($production, $request);
 
-        return $this->handle($artefact, $request->user());
+        return $this->handle($artefact, $request->user(), (bool) ($this->validatedData['production_only'] ?? false));
     }
 
     public function htmlResponse(): RedirectResponse

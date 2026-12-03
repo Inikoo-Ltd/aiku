@@ -363,6 +363,22 @@ class JobOrderItem extends Model
             || $recipeStep->id === $this->artefact->recipeSteps()->reorder()->orderByDesc('position')->orderByDesc('id')->value('id');
     }
 
+    /**
+     * The SKOs a repack line takes its pieces from and how many of each go into one piece made: data.repack_sources
+     * (every part of a set from stock, HELP-5079), or the single repack_from / repack_quantity of older lines (HELP-4991, HELP-5021).
+     * Works on job line data and on a To Produce line's repack.
+     *
+     * @return array<int, float> org_stock_id => pieces per piece made
+     */
+    public static function repackSources(?array $data): array
+    {
+        if ($sources = Arr::get($data, 'repack_sources')) {
+            return collect($sources)->mapWithKeys(fn (array $source) => [(int) $source['org_stock_id'] => (float) $source['quantity']])->all();
+        }
+
+        return Arr::get($data, 'repack_from') ? [(int) $data['repack_from'] => (float) (Arr::get($data, 'repack_quantity') ?: 1)] : [];
+    }
+
     public function isFinished(): bool
     {
         return !$this->tasks->contains(fn (JobOrderItemTask $task) => $task->state !== JobOrderItemTaskStateEnum::DONE);

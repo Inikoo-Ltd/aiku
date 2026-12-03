@@ -14,6 +14,7 @@ import InputNumber from "primevue/inputnumber"
 import InputText from "primevue/inputtext"
 import Select from "primevue/select"
 import Textarea from "primevue/textarea"
+import Checkbox from "primevue/checkbox"
 import { ctrans } from "@/Composables/useTrans"
 import { useFormatTime } from "@/Composables/useFormatTime"
 import { routeType } from "@/types/route"
@@ -109,10 +110,12 @@ const trialRunOtherErrors = computed(() =>
 
 const launchFor = ref<ExperimentRow | null>(null)
 const launchError = ref<string | null>(null)
+const launchProductionOnly = ref(false)
 
 const openLaunch = (row: ExperimentRow) => {
     launchFor.value = row
     launchError.value = null
+    launchProductionOnly.value = false
 }
 
 const launchChecks = computed(() => {
@@ -123,9 +126,11 @@ const launchChecks = computed(() => {
         { key: "recipe", label: ctrans("Recipe the floor makes it from"), done: row.recipe_steps > 0, required: true },
         { key: "trial_run", label: ctrans("A trial run made and received"), done: row.trial_runs_received > 0, required: false },
         { key: "stock", label: ctrans("Linked to the SKO it is stocked as"), done: !!row.org_stock_code, required: true },
-        { key: "product", label: ctrans("A product on sale with that SKO"), done: row.is_on_sale, required: true },
+        { key: "product", label: ctrans("A product on sale with that SKO"), done: row.is_on_sale, required: !launchProductionOnly.value },
     ]
 })
+
+const canLaunch = computed(() => launchChecks.value.length > 0 && launchChecks.value.every((check) => check.done || !check.required))
 
 const submitLaunch = () => {
     if (!props.actions || !launchFor.value) return
@@ -134,7 +139,7 @@ const submitLaunch = () => {
 
     router.post(
         route(props.actions.launch_route.name, { ...props.actions.launch_route.parameters, artefact: launchFor.value.id }),
-        {},
+        { production_only: launchProductionOnly.value },
         {
             preserveScroll: true,
             onStart: () => isBusy.value = true,
@@ -347,7 +352,7 @@ const submitMerge = () => {
     </Dialog>
 
     <Dialog :visible="!!launchFor" modal :closable="!isBusy" :header="ctrans('Launch :code', { code: launchFor?.code ?? '' })" :style="{ width: '28rem' }" @update:visible="(visible: boolean) => { if (!visible && !isBusy) launchFor = null }">
-        <div class="text-xs text-gray-500">{{ ctrans('Once launched it can be sold: it joins the artefacts list, the boards and normal job orders.') }}</div>
+        <div class="text-xs text-gray-500">{{ launchProductionOnly ? ctrans('Once launched it joins the artefacts list, the boards and normal job orders, and is never sold.') : ctrans('Once launched it can be sold: it joins the artefacts list, the boards and normal job orders.') }}</div>
 
         <ul class="mt-4 flex flex-col gap-2">
             <li v-for="check in launchChecks" :key="check.key" class="flex items-start gap-2 text-sm">
@@ -357,10 +362,18 @@ const submitMerge = () => {
                 <span :class="check.done ? '' : 'text-gray-500'">
                     {{ check.label }}
                     <span v-if="check.key === 'stock' && launchFor?.org_stock_code" class="whitespace-nowrap text-gray-400">({{ launchFor.org_stock_code }})</span>
-                    <span v-if="!check.required" class="text-xs text-gray-400">({{ ctrans('advisable') }})</span>
+                    <span v-if="!check.required" class="text-xs text-gray-400">({{ check.key === 'product' ? ctrans('not needed') : ctrans('advisable') }})</span>
                 </span>
             </li>
         </ul>
+
+        <div v-if="!launchFor?.is_on_sale" class="mt-4 flex items-start gap-2">
+            <Checkbox v-model="launchProductionOnly" inputId="launchProductionOnly" binary />
+            <label for="launchProductionOnly" class="text-sm">
+                {{ ctrans('Production-only part, never sold') }}
+                <span class="block text-xs text-gray-500">{{ ctrans('A piece taken from stock into sets, so it needs no product on sale.') }}</span>
+            </label>
+        </div>
 
         <div v-if="launchError" class="mt-3 text-xs text-red-600">{{ launchError }}</div>
 
@@ -368,7 +381,7 @@ const submitMerge = () => {
             <Button type="tertiary" :label="ctrans('Cancel')" :disabled="isBusy" @click="launchFor = null">
                 <template #icon><FontAwesomeIcon :icon="['fal', 'times']" fixed-width class="text-red-500" aria-hidden="true" /></template>
             </Button>
-            <Button type="tertiary" :label="ctrans('Launch')" :loading="isBusy" :disabled="!launchFor?.is_ready" @click="submitLaunch">
+            <Button type="tertiary" :label="ctrans('Launch')" :loading="isBusy" :disabled="!canLaunch" @click="submitLaunch">
                 <template #icon><FontAwesomeIcon :icon="['fal', 'rocket-launch']" fixed-width class="text-green-600" aria-hidden="true" /></template>
             </Button>
         </div>

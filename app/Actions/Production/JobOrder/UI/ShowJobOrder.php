@@ -19,6 +19,7 @@ use App\Actions\OrgAction;
 use App\Actions\Production\Production\UI\ShowArtisansDashboard;
 use App\Enums\Production\JobOrder\JobOrderStateEnum;
 use App\Enums\Production\Artefact\ArtefactStateEnum;
+use App\Models\Inventory\OrgStock;
 use App\Models\Production\Artefact;
 use App\Models\Production\JobOrder;
 use App\Actions\Production\JobOrderItem\DeleteJobOrderItem;
@@ -111,8 +112,11 @@ class ShowJobOrder extends OrgAction
             ? GetStepArtisanSuggestions::run($this->production, $allItems->flatMap(fn (JobOrderItem $item) => $item->tasks))
             : [];
 
+        $stockPartIds   = $allItems->flatMap(fn (JobOrderItem $item) => array_keys(JobOrderItem::repackSources($item->data)))->unique()->values();
+        $stockPartCodes = $stockPartIds->isEmpty() ? collect() : OrgStock::withTrashed()->whereIn('id', $stockPartIds)->pluck('code', 'id');
+
         $items = $allItems->whereNull('split_from_id')
-            ->map(function (JobOrderItem $item) use ($jobOrder, $subJobsByLine, $isOpen, $currencySymbol, $mixPoolKeys, $mixPoolLines, $suggestions) {
+            ->map(function (JobOrderItem $item) use ($jobOrder, $subJobsByLine, $isOpen, $currencySymbol, $mixPoolKeys, $mixPoolLines, $suggestions, $stockPartCodes) {
                 $subJobs  = $subJobsByLine->get($item->id);
                 $isSplit  = $subJobs->count() > 1 || $item->employee_id;
                 $received = $subJobs->sum('quantity_received') > 0;
@@ -125,7 +129,10 @@ class ShowJobOrder extends OrgAction
                     'quantity'           => (int)$subJobs->sum('quantity'),
                     'demand_skos'        => data_get($item->data, 'demand_skos'),
                     'carry_over'         => JobOrderItem::carryOver($subJobs),
-                    'suggested_quantity' => !$isSplit && !Arr::hasAny($item->data ?? [], ['steps', 'repack_from']) && $item->artefact->recommended_batch_size && $item->quantity % $item->artefact->recommended_batch_size
+                    'stock_parts'        => collect(JobOrderItem::repackSources($item->data))
+                        ->map(fn (float $quantity, int $orgStockId) => ['code' => $stockPartCodes->get($orgStockId), 'quantity' => $quantity])
+                        ->values()->all(),
+                    'suggested_quantity' => !$isSplit && !Arr::hasAny($item->data ?? [], ['steps', 'repack_from', 'repack_sources']) && $item->artefact->recommended_batch_size && $item->quantity % $item->artefact->recommended_batch_size
                         ? GetOpenJobOrderItemsOffBatch::make()->getSuggestedQuantity($item)
                         : null,
                     'whole_mixes'        => $this->canEdit && $isOpen && !$isSplit && !$received && !data_get($item->data, 'carried_to')

@@ -127,6 +127,8 @@ En **Create job order** (Crear orden de trabajo), añade GBBB-04 y pulsa **Repac
 
 También puede salir del stock una sola parte de un set de regalo. Si las estrellas de XBB-03 ya están en stock pero los copos de nieve se hacen en el trabajo, desmarca solo **Mixing**, **Making** y **Shrinking** de la estrella, elige el SKO de la estrella en **Take the pieces from** y pon 2 en **Pieces of it for each piece made**, porque cada set lleva 2 estrellas. Los pasos del copo y **Packing** se hacen como siempre. La estrella necesita su propio SKO y artefacto, y la receta un paso con etiqueta para cada parte. Se indica al crear el trabajo; no se puede añadir después.
 
+También pueden salir del stock todas las partes de un set. Para empaquetar XBB-02 con bombas que ya están en stock, deja solo **Packing**, elige XBB-Tree en **Take the pieces from** y escribe 2 en la casilla de al lado; luego pulsa **Another part from stock**, elige XBB-Star y escribe 2. Al recibir el trabajo salen del stock 2 XBB-Tree y 2 XBB-Star por cada set hecho, junto con los materiales de Packing.
+
 Un trabajo de reenvasado se crea exactamente para los SKO que pides, nunca redondeado a un lote de mezcla. Los objetivos y la paga de sus pasos funcionan como en cualquier otro trabajo. La receta y los demás trabajos del producto no cambian.
 
 ## Pedir materiales al almacén

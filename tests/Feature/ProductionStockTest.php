@@ -2153,8 +2153,7 @@ test('a set takes one of its parts from stock and runs the steps of the other', 
     $jobOrder  = \App\Actions\Production\PartnerShippingList\StoreJobOrdersFromToProduceItems::make()->action($this->production, [$boardLine->id])['job_orders'][0];
     $item      = $jobOrder->jobOrderItems()->first();
     expect($item->tasks()->pluck('label')->all())->toBe(['Fir Tree', null])
-        ->and($item->data['repack_from'])->toBe($star->id)
-        ->and((float) $item->data['repack_quantity'])->toBe(2.0);
+        ->and(\App\Models\Production\JobOrderItem::repackSources($item->data))->toBe([$star->id => 2.0]);
 
     $setLabels('Big Tree', 'Gold Star');
     expect($item->refresh()->tasks()->pluck('label')->all())->toBe(['Big Tree', null]);
@@ -2181,6 +2180,85 @@ test('a set takes one of its parts from stock and runs the steps of the other', 
         ->and($taken($treeWrap))->toBe(-4.0)
         ->and($taken($sleeve))->toBe(-4.0)
         ->and($taken($starWrap))->toBe(0.0);
+});
+
+test('HELP-5079 a set packed only, with every part taken from stock on one line', function () {
+    $suffix   = 'ALL'.uniqid();
+    $newStock = fn () => tap(\App\Actions\Inventory\OrgStock\StoreOrgStock::make()->action($this->organisation, \App\Actions\Goods\Stock\StoreStock::make()->action(
+        $this->group,
+        array_merge(\App\Models\Goods\Stock::factory()->definition(), ['state' => \App\Enums\Goods\Stock\StockStateEnum::ACTIVE])
+    )), fn ($orgStock) => $orgStock->update(['packed_in' => 1]));
+    [$set, $tree, $star, $sleeve, $legacySource] = [$newStock(), $newStock(), $newStock(), $newStock(), $newStock()];
+
+    $making   = StoreManufactureTask::make()->action($this->production, ['code' => 'MK'.$suffix, 'name' => 'Making '.$suffix, 'is_piece_rate' => true]);
+    $packing  = StoreManufactureTask::make()->action($this->production, ['code' => 'PK'.$suffix, 'name' => 'Packing '.$suffix, 'is_piece_rate' => true]);
+    $artefact = StoreArtefact::make()->action($this->production, ['state' => \App\Enums\Production\Artefact\ArtefactStateEnum::ACTIVE->value, 'code' => 'XB'.$suffix, 'name' => 'Gift set', 'org_stock_id' => $set->id]);
+    $artefact->manufactureTasks()->detach();
+    $step     = fn ($task, int $position, int $units, ?string $label) => \App\Models\Production\ArtefactManufactureTask::create([
+        'artefact_id' => $artefact->id, 'manufacture_task_id' => $task->id, 'position' => $position, 'units_per_artefact' => $units, 'label' => $label,
+    ]);
+    $step($making, 1, 2, 'Tree');
+    $step($making, 2, 2, 'Star');
+    $packStep    = $step($packing, 3, 1, null);
+    $rawMaterial = StoreRawMaterial::make()->action($this->production, [
+        'type' => RawMaterialTypeEnum::CONSUMABLE->value, 'state' => RawMaterialStateEnum::ORPHAN->value,
+        'code' => 'SL'.$suffix, 'description' => 'Sleeve', 'unit' => RawMaterialUnitEnum::UNIT->value, 'unit_cost' => 1,
+    ]);
+    UpdateRawMaterial::make()->action($rawMaterial, ['org_stock_id' => $sleeve->id]);
+    AttachRawMaterialToRecipeStep::make()->action($packStep, ['raw_material_id' => $rawMaterial->id, 'quantity_per_unit' => 1]);
+
+    $raise = fn (array $sources) => \App\Actions\Production\JobOrder\StoreManualJobOrder::make()->action($this->production, [
+        'reason' => 'stock',
+        'lines'  => [['artefact_id' => $artefact->id, 'quantity' => 3, 'steps' => [$packStep->id], 'repack_sources' => $sources]],
+    ]);
+    expect(fn () => $raise([['org_stock_id' => $tree->id, 'quantity' => 2], ['org_stock_id' => $set->id, 'quantity' => 1]]))->toThrow(ValidationException::class)
+        ->and(fn () => $raise([['org_stock_id' => $tree->id, 'quantity' => 2], ['org_stock_id' => $tree->id, 'quantity' => 1]]))->toThrow(ValidationException::class);
+    $jobOrder = $raise([['org_stock_id' => $tree->id, 'quantity' => 2], ['org_stock_id' => $star->id, 'quantity' => 2]]);
+    $item     = $jobOrder->jobOrderItems()->first();
+    $twin     = StoreArtefact::make()->action($this->production, ['state' => \App\Enums\Production\Artefact\ArtefactStateEnum::ACTIVE->value, 'code' => 'XT'.$suffix, 'name' => 'Twin set', 'org_stock_id' => $newStock()->id]);
+    $twinJob  = \App\Actions\Production\JobOrder\StoreManualJobOrder::make()->action($this->production, [
+        'reason' => 'stock',
+        'lines'  => [
+            ['artefact_id' => $artefact->id, 'quantity' => 1, 'steps' => [$packStep->id], 'repack_sources' => [['org_stock_id' => $tree->id, 'quantity' => 2]]],
+            ['artefact_id' => $twin->id, 'quantity' => 1, 'repack_sources' => [['org_stock_id' => $tree->id, 'quantity' => 1]]],
+        ],
+    ]);
+    expect($twinJob->jobOrderItems()->count())->toBe(2);
+    expect($item->tasks()->count())->toBe(1)
+        ->and(\App\Models\Production\JobOrderItem::repackSources($item->data))->toBe([$tree->id => 2.0, $star->id => 2.0]);
+    $pageItem = collect(get(route('grp.org.productions.show.operations.job-orders.show', [$this->organisation->slug, $this->production->slug, $jobOrder->slug]))
+        ->viewData('page')['props']['items'])->firstWhere('id', $item->id);
+    expect($pageItem['stock_parts'])->toBe([['code' => $tree->code, 'quantity' => 2.0], ['code' => $star->code, 'quantity' => 2.0]]);
+
+    $warehouse = \App\Actions\Inventory\Warehouse\StoreWarehouse::make()->action($this->organisation, ['code' => 'WH'.substr($suffix, -6), 'name' => 'Set warehouse']);
+    $area      = \App\Actions\Inventory\WarehouseArea\StoreWarehouseArea::make()->action($warehouse, ['code' => 'A'.substr($suffix, -6), 'name' => 'Set area']);
+    $location  = \App\Actions\Inventory\Location\StoreLocation::make()->action($area, ['code' => 'L'.substr($suffix, -6), 'name' => 'Set loc'] + \App\Models\Inventory\Location::factory()->definition());
+    foreach ([$tree, $star, $sleeve, $legacySource] as $orgStock) {
+        \App\Actions\Inventory\LocationOrgStock\StoreLocationOrgStock::make()->action($orgStock, $location, ['type' => \App\Enums\Inventory\LocationStock\LocationStockTypeEnum::PICKING]);
+        \App\Actions\Inventory\OrgStockMovement\StoreOrgStockMovement::make()->action($orgStock, $location, ['quantity' => 50, 'type' => \App\Enums\Inventory\OrgStockMovement\OrgStockMovementTypeEnum::PRODUCTION]);
+    }
+
+    ConfirmJobOrder::make()->action($jobOrder);
+    CloseManufactureTaskSession::make()->action(StartManufactureTaskSession::make()->action($this->guest->getUser(), $item->tasks()->first()), ['quantity_made' => 3]);
+    \App\Actions\Production\JobOrder\ReceiveJobOrderIntoStock::make()->action($jobOrder->refresh(), ['location_id' => $location->id]);
+
+    $taken = fn ($orgStock) => (float) \App\Models\Inventory\OrgStockMovement::where('org_stock_id', $orgStock->id)->where('quantity', '<', 0)->sum('quantity');
+    expect($jobOrder->refresh()->state)->toBe(JobOrderStateEnum::RECEIVED)
+        ->and($taken($tree))->toBe(-6.0)
+        ->and($taken($star))->toBe(-6.0)
+        ->and($taken($sleeve))->toBe(-3.0);
+
+    $legacyJob = \App\Actions\Production\JobOrder\StoreManualJobOrder::make()->action($this->production, [
+        'reason' => 'stock',
+        'lines'  => [['artefact_id' => $artefact->id, 'quantity' => 2, 'steps' => [$packStep->id], 'repack_from' => $star->id, 'repack_quantity' => 2]],
+    ]);
+    $legacyItem = $legacyJob->jobOrderItems()->first();
+    $legacyItem->update(['data' => \Illuminate\Support\Arr::except($legacyItem->data, 'repack_sources') + ['repack_from' => $legacySource->id]]);
+    ConfirmJobOrder::make()->action($legacyJob);
+    CloseManufactureTaskSession::make()->action(StartManufactureTaskSession::make()->action($this->guest->getUser(), $legacyItem->tasks()->first()), ['quantity_made' => 2]);
+    \App\Actions\Production\JobOrder\ReceiveJobOrderIntoStock::make()->action($legacyJob->refresh(), ['location_id' => $location->id]);
+    expect($taken($legacySource))->toBe(-2.0)
+        ->and($taken($star))->toBe(-6.0);
 });
 
 test('INI-633 goods received from a job order enter stock at their recipe cost, only where the production books them so', function () {
