@@ -15,6 +15,7 @@ import Image from "@/Common/Components/Image.vue"
 import StaffCallCameraCheck from "@/Components/Messaging/Call/StaffCallCameraCheck.vue"
 import { callPartner, useIsCallPhone } from "@/Composables/useCallPhone"
 import { useStaffCalls, type StaffCall } from "@/Stores/staff-calls"
+import { nameFor } from "@/Composables/useStaffNicknames"
 import { alertOnce, alertWayIsOn, chosenAlertSound, playChosenSound, soundBlocked } from "@/Composables/useNotificationSound"
 import { isFocusOn, isQuietAt } from "@/Composables/useFocusMode"
 
@@ -56,7 +57,7 @@ watch(() => ringing.value.map((call) => call.ulid).join(","), (ulids) => {
     stopRingAlerts()
     const call = ringing.value[0]
     if (!ulids || !call) return
-    const callingTitle = (call.kind === "screen" ? ctrans(":name wants to share their screen", { name: call.started_by_name }) : ctrans(":name is calling you", { name: call.started_by_name }))
+    const callingTitle = (call.kind === "screen" ? ctrans(":name wants to share their screen", { name: call.started_by_name }) : ctrans(":name is calling you", { name: nameFor(call.started_by_user_id, call.started_by_name) }))
     alertOnce({
         event: "colleague",
         key: `staff-call:${call.ulid}`,
@@ -94,7 +95,7 @@ onBeforeUnmount(() => {
                 <Image v-if="callPartner(fullScreenRing)?.avatar" :src="callPartner(fullScreenRing)?.avatar" :alt="fullScreenRing.started_by_name" image-cover />
                 <template v-else>{{ fullScreenRing.started_by_name.charAt(0).toUpperCase() }}</template>
             </span>
-            <p class="max-w-full truncate text-2xl font-semibold">{{ fullScreenRing.started_by_name }}</p>
+            <p class="max-w-full truncate text-2xl font-semibold">{{ nameFor(fullScreenRing.started_by_user_id, fullScreenRing.started_by_name) }}</p>
             <p class="text-gray-300">{{ ringingText(fullScreenRing) }}</p>
             <p v-if="soundBlocked" class="text-xs text-gray-400">{{ ctrans("Click anywhere in aiku once to hear the ring.") }}</p>
             <p v-if="store.error?.conversationUlid === fullScreenRing.conversation_ulid" class="text-sm text-red-300">{{ store.error?.text }}</p>
@@ -126,7 +127,7 @@ onBeforeUnmount(() => {
                 </span>
                 <div class="min-w-0 flex-1">
                     <p class="font-medium">
-                        {{ store.myInvite(call) ? ctrans(":name is calling you into a meeting", { name: store.myInvite(call)?.invited_by_name ?? call.started_by_name }) : call.conversation_type === "dm" ? (call.kind === "screen" ? ctrans(":name wants to share their screen", { name: call.started_by_name }) : ctrans(":name is calling you", { name: call.started_by_name })) : ctrans(":name started a call", { name: call.started_by_name }) }}
+                        {{ store.myInvite(call) ? ctrans(":name is calling you into a meeting", { name: nameFor(store.myInvite(call)?.invited_by_id, store.myInvite(call)?.invited_by_name ?? call.started_by_name) }) : call.conversation_type === "dm" ? (call.kind === "screen" ? ctrans(":name wants to share their screen", { name: call.started_by_name }) : ctrans(":name is calling you", { name: nameFor(call.started_by_user_id, call.started_by_name) })) : ctrans(":name started a call", { name: call.started_by_name }) }}
                     </p>
                     <p v-if="call.conversation_type !== 'dm' && call.conversation_name" class="truncate text-xs text-gray-500">{{ call.conversation_name }}</p>
                     <p v-if="store.active" class="text-xs text-gray-500">{{ ctrans("Answering leaves your current call.") }}</p>

@@ -17,6 +17,7 @@ import { faClock, faExclamationCircle, faLifeRing, faTasks, faBell, faCheck, faC
 import { faSlack } from "@fortawesome/free-brands-svg-icons"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { ctrans } from "@/Composables/useTrans"
+import { nameFor } from "@/Composables/useStaffNicknames"
 import { useFormatTime } from "@/Composables/useFormatTime"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import DeskMessageToolbar, { type DeskToolbarMenuItem } from "@/Components/Messaging/DeskMessageToolbar.vue"
@@ -78,7 +79,7 @@ const ownOnRight = useOwnOnRight()
 const onRight = computed(() => props.bubble === "mine" && (props.mini || ownOnRight.value))
 
 const inlineNodes = (nodes: SlackNode[]) => nodes.flatMap((node) => (node.type === "paragraph" ? node.children : [node]))
-const authorName = (message: SlackStreamMessage) => message.author.name ?? ctrans("Unknown person")
+const authorName = (message: SlackStreamMessage) => nameFor(message.author.user_id, message.author.name) || ctrans("Unknown person")
 const time = (iso: string) => useFormatTime(iso, { formatTime: "HH:mm" })
 const reactionTooltip = (reaction: SlackStreamMessage["reactions"][number]) =>
     reaction.people.length ? reaction.people.join(", ") : ctrans(":count people", { count: String(reaction.count) })

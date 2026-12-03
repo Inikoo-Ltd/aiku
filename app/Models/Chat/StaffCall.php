@@ -326,6 +326,7 @@ class StaffCall extends Model
                 'user_id'         => $invite->user_id,
                 'name'            => $invite->user?->chatName(),
                 'invited_by_name' => $invite->invitedBy?->chatName(),
+                'invited_by_id'   => $invite->invited_by_user_id,
                 'rung_at' => $invite->rung_at->toIso8601ZuluString(),
                 'state'   => match (true) {
                     $invite->declined_at !== null => 'declined',

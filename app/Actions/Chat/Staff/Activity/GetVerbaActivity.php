@@ -339,6 +339,7 @@ class GetVerbaActivity
         $author = $isBot ? null : ($message->user ?? $message->slackUser?->user);
 
         return [
+            'user_id' => $author?->id,
             'who'    => $author?->chatName() ?? ($message->slackUser?->display_name ?: $message->slackUser?->real_name ?: $message->slackUser?->name ?: __('Someone')),
             'avatar' => $this->avatar($author),
             'where'  => '#'.$message->channel?->name,
@@ -357,6 +358,7 @@ class GetVerbaActivity
         $isGif        = preg_match('#^https://\S+\.(gif|webp)$#i', $body) === 1;
 
         return [
+            'user_id' => $message->user_id,
             'who'    => $message->user?->chatName() ?? __('Someone'),
             'avatar' => $this->avatar($message->user),
             'where'  => $conversation->type === 'dm'
@@ -383,6 +385,7 @@ class GetVerbaActivity
         $other = $call->conversation?->type === 'dm' ? $call->conversation->participants->firstWhere('id', '!=', $user->id) : null;
 
         return [
+            'user_id' => $other?->id,
             'who'    => $other?->chatName() ?? $call->conversation?->name ?? $call->meeting?->title ?? __('Meeting'),
             'avatar' => $this->avatar($other),
             'where'  => __('Call summary'),

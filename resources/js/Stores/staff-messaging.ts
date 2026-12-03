@@ -10,6 +10,7 @@ import { markRaw } from "vue"
 import axios from "axios"
 import { router, usePage } from "@inertiajs/vue3"
 import { ctrans } from "@/Composables/useTrans"
+import { nicknameOf } from "@/Composables/useStaffNicknames"
 import { notify } from "@kyvg/vue3-notification"
 import { alertOnce, alertWayIsOn, chosenAlertSound, isOpenInFront } from "@/Composables/useNotificationSound"
 import { pruneCachedChats, readCachedChat, removeCachedChat, writeCachedChat } from "@/Composables/useStaffChatCache"
@@ -824,7 +825,7 @@ export const useStaffMessaging = defineStore("staff-messaging", {
 
         typingText(ulid: string): string | null {
             const now = Date.now()
-            const names = Object.values(this.typingByUlid[ulid] ?? {}).filter((typist) => typist.until > now).map((typist) => typist.name.split(/\s+/)[0])
+            const names = Object.entries(this.typingByUlid[ulid] ?? {}).filter(([, typist]) => typist.until > now).map(([userId, typist]) => nicknameOf(Number(userId)) ?? typist.name.split(/\s+/)[0])
             if (!names.length) return null
             if (names.length === 1) return ctrans(":name is typing", { name: names[0] })
             if (names.length === 2) return ctrans(":first and :second are typing", { first: names[0], second: names[1] })

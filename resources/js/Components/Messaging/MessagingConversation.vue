@@ -11,6 +11,7 @@ import StaffOutsideHoursNotice from "@/Components/Messaging/StaffOutsideHoursNot
 import VerbaJoinCard from "@/Components/Messaging/VerbaJoinCard.vue"
 import { OPS_CONTEXTS, opsNotNow, useVerbaOpsJoin, type VerbaSlackJoin } from "@/Composables/useVerbaJoin"
 import Dialog from "primevue/dialog"
+import InputText from "primevue/inputtext"
 import { useLayoutStore } from "@/Stores/layout"
 import { presenceLabel, reachOf, statusOf } from "@/Composables/useStaffPresence"
 import { computed, defineAsyncComponent, markRaw, nextTick, onMounted, onUnmounted, reactive, ref, watch } from "vue"
@@ -18,7 +19,7 @@ import { usePage, router, Link } from "@inertiajs/vue3"
 import { ctrans } from "@/Composables/useTrans"
 import { formatDistanceToNow, isToday, isYesterday } from "date-fns"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
-import { faTimes, faChevronDown, faPaperPlane, faChevronLeft, faQuoteLeft, faPaperclip, faSmile, faExpandAlt, faCheck, faCheckDouble, faExclamationCircle, faComments, faCheckCircle, faCircle, faSpinner, faBan, faEye, faEyeSlash, faChevronRight, faLink, faExternalLink, faInfoCircle } from "@fal"
+import { faTimes, faChevronDown, faPaperPlane, faChevronLeft, faQuoteLeft, faPaperclip, faSmile, faExpandAlt, faCheck, faCheckDouble, faExclamationCircle, faComments, faCheckCircle, faCircle, faSpinner, faBan, faEye, faEyeSlash, faChevronRight, faLink, faExternalLink, faInfoCircle, faPencil } from "@fal"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import Image from "@/Common/Components/Image.vue"
 import MessageAssistantStatus from "@/Components/Messaging/MessageAssistantStatus.vue"
@@ -71,13 +72,14 @@ import SlackMessageFiles from "@/Components/Messaging/Slack/SlackMessageFiles.vu
 import { attachmentIconFor } from "@/Components/Tickets/TicketAttachmentPreview.vue"
 import { formatBytes } from "@/Composables/useUploadLimits"
 import { useTypeToFocus } from "@/Composables/useTypeToFocus"
+import { nameFor, nameWithOriginal, nicknameOf, saveNickname } from "@/Composables/useStaffNicknames"
 import PolishMessageButton from "@/Components/Chat/PolishMessageButton.vue"
 import { loadDraft, saveDraft } from "@/Components/Messaging/deskDrafts"
 import { quickReplyKind, textOfSlackNodes } from "@/Components/Messaging/quickReplySuggestions"
 import SlackThreadPanel from "@/Components/Messaging/Slack/SlackThreadPanel.vue"
 import { directChatHorizon, slackMessagesBetween, useDirectSlackMessages } from "@/Composables/useDirectSlackMessages"
 
-library.add(faTimes, faChevronDown, faPaperPlane, faChevronLeft, faQuoteLeft, faPaperclip, faSmile, faExpandAlt, faCheck, faCheckDouble, faExclamationCircle, faComments, faCheckCircle, faCircle, faSpinner, faBan, faEye, faEyeSlash, faChevronRight, faLink, faExternalLink, faInfoCircle)
+library.add(faTimes, faChevronDown, faPaperPlane, faChevronLeft, faQuoteLeft, faPaperclip, faSmile, faExpandAlt, faCheck, faCheckDouble, faExclamationCircle, faComments, faCheckCircle, faCircle, faSpinner, faBan, faEye, faEyeSlash, faChevronRight, faLink, faExternalLink, faInfoCircle, faPencil)
 
 const GifPicker = defineAsyncComponent(() => import("./GifPicker.vue"))
 const EmojiPicker = defineAsyncComponent(() => import("./EmojiPicker.vue"))
@@ -282,7 +284,9 @@ const otherUserId = computed(() => props.conversation.type === "dm" ? otherParti
 const isOnline = computed(() => otherParticipants.value.some((p) => reachOf(p.id) !== "offline"))
 
 const otherParticipants = computed(() => participants.value.filter((p) => p.id !== myId.value))
-const displayName = computed(() => props.conversation.name || otherParticipants.value.map((p) => p.name).join(", "))
+const displayName = computed(() => props.conversation.name || otherParticipants.value.map((p) => nameFor(p.id, p.name)).join(", "))
+const headerName = computed(() => props.conversation.name || (otherParticipants.value.length === 1 ? nameWithOriginal(otherParticipants.value[0].id, otherParticipants.value[0].name) : displayName.value))
+const authorName = (message: StaffMessage) => nameFor(message.user_id, message.user_name)
 const displayAvatar = computed(() => otherParticipants.value[0]?.avatar ?? null)
 const lastSeenAt = computed(() => props.conversation.type === "dm" && otherParticipants.value[0]?.last_seen_at ? otherParticipants.value[0].last_seen_at : null)
 
@@ -354,6 +358,31 @@ const callMenu = computed<ChatHeaderMenuItem[]>(() => [
     { key: "video", label: ctrans("Video call"), icon: "fal fa-video", run: () => calls.start(props.conversation.ulid, "video") },
     ...(showScreenCallButton ? [{ key: "screen", label: ctrans("Call and share your screen"), icon: "fal fa-desktop", run: () => startScreenCall() }] : []),
 ])
+
+const isNicknameOpen = ref(false)
+const nicknameDraft = ref("")
+const nicknameError = ref<string | null>(null)
+const isSavingNickname = ref(false)
+const nicknamePerson = computed(() => (otherUserId.value ? otherParticipants.value[0] : null))
+const openNickname = () => {
+    if (!nicknamePerson.value) return
+    nicknameDraft.value = nicknameOf(nicknamePerson.value.id) ?? ""
+    nicknameError.value = null
+    isNicknameOpen.value = true
+}
+const storeNickname = async (clear = false) => {
+    if (!nicknamePerson.value) return
+    isSavingNickname.value = true
+    nicknameError.value = null
+    try {
+        await saveNickname(nicknamePerson.value.id, clear ? null : nicknameDraft.value)
+        isNicknameOpen.value = false
+    } catch {
+        nicknameError.value = ctrans("Could not save the nickname. Try again.")
+    } finally {
+        isSavingNickname.value = false
+    }
+}
 
 const moreMenu = computed<ChatHeaderMenuItem[]>(() => [
     { key: "stats", label: ctrans("Chat stats"), icon: "fal fa-chart-bar", run: () => statsButton.value?.open() },
@@ -1196,11 +1225,21 @@ const onReactionPick = (emoji: string) => {
             </div>
             <div class="flex-1 min-w-0" :class="isHeaderNarrow && 'ml-1.5'">
                 <button v-if="isDesk && conversation.team && !isVerbaPhone" type="button" class="block max-w-full truncate text-left text-sm font-medium text-[var(--vx-head-text,#111827)] hover:underline" v-tooltip="ctrans('Open the team room')" @click="emit('openRoom', false)">{{ displayName }}</button>
-                <button v-else-if="opensInfo" type="button" class="verba-head-name flex w-full min-w-0 items-center gap-x-1.5 text-left text-sm font-medium" :class="isDesk ? 'text-[var(--vx-head-text,#111827)]' : ''" aria-haspopup="dialog" :aria-expanded="isInfoOpen" :aria-label="ctrans('About :name', { name: displayName })" @click="isInfoOpen = true">
-                    <span class="truncate">{{ displayName }}</span>
-                    <FontAwesomeIcon icon="fal fa-chevron-down" class="shrink-0 text-xs opacity-70" fixed-width aria-hidden="true" />
-                </button>
-                <div v-else class="text-sm font-medium truncate" :class="fullScreen ? (isDesk ? 'text-[var(--vx-head-text,#111827)]' : '') : 'text-[var(--chat-text)]'">{{ displayName }}</div>
+                <div v-else-if="opensInfo" class="flex min-w-0 items-center gap-x-1" :class="isDesk ? 'text-[var(--vx-head-text,#111827)]' : ''">
+                    <button type="button" class="verba-head-name flex min-w-0 items-center gap-x-1.5 text-left text-sm font-medium" aria-haspopup="dialog" :aria-expanded="isInfoOpen" :aria-label="ctrans('About :name', { name: displayName })" @click="isInfoOpen = true">
+                        <span class="truncate">{{ headerName }}</span>
+                        <FontAwesomeIcon icon="fal fa-chevron-down" class="shrink-0 text-xs opacity-70" fixed-width aria-hidden="true" />
+                    </button>
+                    <button v-if="nicknamePerson" type="button" class="flex h-5 w-5 shrink-0 items-center justify-center rounded opacity-60 hover:opacity-100" :aria-label="ctrans('Set nickname')" v-tooltip="ctrans('Nickname only you see')" @click="openNickname">
+                        <FontAwesomeIcon icon="fal fa-pencil" class="text-[11px]" fixed-width aria-hidden="true" />
+                    </button>
+                </div>
+                <div v-else class="flex min-w-0 items-center gap-x-1 text-sm font-medium" :class="fullScreen ? (isDesk ? 'text-[var(--vx-head-text,#111827)]' : '') : 'text-[var(--chat-text)]'">
+                    <span class="truncate">{{ headerName }}</span>
+                    <button v-if="nicknamePerson" type="button" class="flex h-5 w-5 shrink-0 items-center justify-center rounded opacity-60 hover:opacity-100" :aria-label="ctrans('Set nickname')" v-tooltip="ctrans('Nickname only you see')" @click="openNickname">
+                        <FontAwesomeIcon icon="fal fa-pencil" class="text-[11px]" fixed-width aria-hidden="true" />
+                    </button>
+                </div>
                 <div v-if="!isVerbaPhone || !conversation.team && (conversation.type === 'dm' || conversation.context_url)" class="text-xs h-4" :class="[otherUserId && 'flex min-w-0 items-center gap-x-1', fullScreen ? (isDesk ? 'text-[var(--vx-head-muted,#6b7280)]' : 'text-gray-500') : 'text-[var(--chat-muted)]']">
                     <span v-if="isDesk && conversation.team">{{ ctrans("V·Team") }} · <button type="button" class="hover:underline" v-tooltip="ctrans('Everyone with the team\'s job positions is in. Nobody joins, is invited or leaves by hand.')" @click="emit('openRoom', true)">{{ conversation.participants.length === 1 ? ctrans("1 member") : ctrans(":count members", { count: String(conversation.participants.length) }) }}</button></span>
                     <span v-else-if="conversation.team" v-tooltip="ctrans('Everyone with the team\'s job positions is in. Nobody joins, is invited or leaves by hand.')">{{ ctrans("V·Team · :count members", { count: conversation.participants.length }) }}</span>
@@ -1507,13 +1546,13 @@ const onReactionPick = (emoji: string) => {
             <div v-if="message.call" class="flex items-center gap-1.5 rounded-full px-3 py-1 text-xs text-gray-600" :class="isWallpapered ? 'bg-white shadow-sm' : 'bg-gray-100'">
                 <FontAwesomeIcon :icon="message.call.outcome === 'answered' ? 'fal fa-phone' : 'fal fa-phone-slash'" :class="message.call.outcome === 'missed' && message.call.started_by_user_id !== myId ? 'text-red-500' : 'text-gray-400'" fixed-width aria-hidden="true" />
                 <span v-tooltip="message.call.joined.length > 1 ? message.call.joined.join(', ') : undefined">{{ callEntryText(message.call) }}</span>
-                <span v-if="isGroupChat || message.call.started_by_user_id !== myId" class="text-gray-400">· {{ message.user_name }}</span>
+                <span v-if="isGroupChat || message.call.started_by_user_id !== myId" class="text-gray-400">· {{ authorName(message) }}</span>
                 <span class="text-gray-400">· {{ useFormatTime(message.created_at, { formatTime: 'hm' }) }}</span>
             </div>
             <div v-else-if="isDesk" class="w-9 shrink-0" :class="onRight(message) ? 'ml-2' : 'mr-2'">
                 <StaffProfileTrigger v-if="startsRun(messageIndex)" :user-id="profileUserId(message)">
                     <span class="relative inline-flex">
-                        <TicketUserAvatar :name="message.user_name" :avatar="senderAvatar(message)" size="lg" square />
+                        <TicketUserAvatar :name="authorName(message)" :avatar="senderAvatar(message)" size="lg" square />
                         <StaffPresenceDot class="absolute -bottom-0.5 -right-0.5" :user-id="message.user_id" />
                     </span>
                 </StaffProfileTrigger>
@@ -1522,8 +1561,8 @@ const onReactionPick = (emoji: string) => {
             <div v-else-if="isGroupChat && message.user_id !== myId" class="mr-1.5 w-7 shrink-0">
                 <TicketUserAvatar
                     v-if="startsRun(messageIndex)"
-                    v-tooltip="message.user_name"
-                    :name="message.user_name"
+                    v-tooltip="authorName(message)"
+                    :name="authorName(message)"
                     :avatar="senderAvatar(message)"
                     size="md" />
             </div>
@@ -1534,7 +1573,7 @@ const onReactionPick = (emoji: string) => {
             >
                 <div v-if="isDesk && startsRun(messageIndex)" class="verba-message-head flex flex-wrap items-baseline gap-x-2">
                     <StaffProfileTrigger :user-id="profileUserId(message)">
-                        <span class="font-black text-[#1d1c1d]" :class="profileUserId(message) && 'hover:underline'">{{ message.user_name }}</span>
+                        <span class="font-black text-[#1d1c1d]" :class="profileUserId(message) && 'hover:underline'">{{ authorName(message) }}</span>
                     </StaffProfileTrigger>
                     <StaffStatusEmoji :user-id="message.user_id" />
                     <span class="text-xs text-[#616061] hover:underline" v-tooltip="useFormatTime(message.created_at, { formatTime: 'hm' })">{{ useFormatTime(message.created_at, { formatTime: 'HH:mm' }) }}</span>
@@ -1557,9 +1596,9 @@ const onReactionPick = (emoji: string) => {
                     type="button"
                     class="verba-reply-quote mb-1 block w-full max-w-full rounded-md border-l-[3px] border-[var(--app-accent)] bg-black/[0.04] px-2 py-1 text-left hover:bg-black/[0.07] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--app-accent)]"
                     :class="isDesk ? 'text-[13px]' : 'max-w-[80%] text-xs'"
-                    :aria-label="ctrans('Show the message from :name', { name: replyQuoteOf(message)!.user_name ?? '' })"
+                    :aria-label="ctrans('Show the message from :name', { name: nameFor(replyQuoteOf(message)!.user_id, replyQuoteOf(message)!.user_name) ?? '' })"
                     @click="showMessage({ message_id: replyQuoteOf(message)!.id })">
-                    <span class="verba-reply-author block truncate font-semibold text-[var(--app-accent-strong)]">{{ replyQuoteOf(message)!.user_id === myId ? ctrans("You") : replyQuoteOf(message)!.user_name }}</span>
+                    <span class="verba-reply-author block truncate font-semibold text-[var(--app-accent-strong)]">{{ replyQuoteOf(message)!.user_id === myId ? ctrans("You") : nameFor(replyQuoteOf(message)!.user_id, replyQuoteOf(message)!.user_name) }}</span>
                     <span class="line-clamp-2 break-words opacity-80">{{ replyQuoteOf(message)!.text || ctrans("Message") }}</span>
                 </button>
 
@@ -1582,7 +1621,7 @@ const onReactionPick = (emoji: string) => {
                         @click="!reactsOnHover && !message.client_status && (activeReactionFor = activeReactionFor === message.id ? null : message.id)"
                     >
                         <div v-if="!isDesk && isGroupChat && message.user_id !== myId && startsRun(messageIndex)" class="mb-0.5 text-xs font-medium whitespace-nowrap" :class="senderNameClass(message.user_id)">
-                            <span v-tooltip="message.user_name" class="cursor-default">{{ shortSenderName(message.user_name) }}</span>
+                            <span v-tooltip="authorName(message)" class="cursor-default">{{ shortSenderName(authorName(message)) }}</span>
                         </div>
                         <Image v-if="message.image" :src="message.image" alt="" image-cover class="max-w-[220px] rounded mb-1" />
                         <template v-if="message.voice">
@@ -1745,7 +1784,7 @@ const onReactionPick = (emoji: string) => {
                 <ul v-if="readInfo.read.length" class="mb-3 space-y-1.5">
                     <li v-for="participant in readInfo.read" :key="participant.id" class="flex items-center gap-2">
                         <TicketUserAvatar :name="participant.name" :avatar="participant.avatar" size="sm" />
-                        <span class="min-w-0 flex-1 truncate text-gray-800" :title="participant.name">{{ participant.name }}</span>
+                        <span class="min-w-0 flex-1 truncate text-gray-800" :title="participant.name">{{ nameFor(participant.id, participant.name) }}</span>
                         <span class="shrink-0 text-xxs text-gray-400">{{ useFormatTime(participant.last_read_at!, { formatTime: 'hm' }) }}</span>
                     </li>
                 </ul>
@@ -1759,7 +1798,7 @@ const onReactionPick = (emoji: string) => {
                     <ul class="mb-3 space-y-1.5">
                         <li v-for="participant in readInfo.received" :key="participant.id" class="flex items-center gap-2">
                             <TicketUserAvatar :name="participant.name" :avatar="participant.avatar" size="sm" />
-                            <span class="min-w-0 flex-1 truncate text-gray-700" :title="participant.name">{{ participant.name }}</span>
+                            <span class="min-w-0 flex-1 truncate text-gray-700" :title="participant.name">{{ nameFor(participant.id, participant.name) }}</span>
                         </li>
                     </ul>
                 </template>
@@ -1771,7 +1810,7 @@ const onReactionPick = (emoji: string) => {
                     <ul class="space-y-1.5">
                         <li v-for="participant in readInfo.unread" :key="participant.id" class="flex items-center gap-2 opacity-70">
                             <TicketUserAvatar :name="participant.name" :avatar="participant.avatar" size="sm" />
-                            <span class="min-w-0 flex-1 truncate text-gray-700" :title="participant.name">{{ participant.name }}</span>
+                            <span class="min-w-0 flex-1 truncate text-gray-700" :title="participant.name">{{ nameFor(participant.id, participant.name) }}</span>
                         </li>
                     </ul>
                 </template>
@@ -1812,7 +1851,7 @@ const onReactionPick = (emoji: string) => {
                 </span>
             </div>
             <div v-if="parentMessage" class="flex items-center justify-between px-2 py-1 mb-1 rounded text-xs" :class="isDesk ? 'bg-[var(--vx-heat-0,#f3f4f6)] text-[color:var(--vx-head-text,#4b5563)]' : 'bg-gray-100 text-gray-600'">
-                <span class="truncate"><span class="font-semibold">{{ parentMessage.user_id === myId ? ctrans("Replying to yourself") : ctrans("Replying to :name", { name: parentMessage.user_name }) }}</span>: {{ parentMessage.body || ctrans("Message") }}</span>
+                <span class="truncate"><span class="font-semibold">{{ parentMessage.user_id === myId ? ctrans("Replying to yourself") : ctrans("Replying to :name", { name: nameFor(parentMessage.user_id, parentMessage.user_name) }) }}</span>: {{ parentMessage.body || ctrans("Message") }}</span>
                 <button class="ml-2 shrink-0" @click="clearReply">
                     <FontAwesomeIcon icon="fal fa-times" fixed-width aria-hidden="true" />
                 </button>
@@ -2056,6 +2095,24 @@ const onReactionPick = (emoji: string) => {
             <p class="border-b border-gray-200 px-3 pb-2 text-xs text-gray-500">{{ ctrans(":online of :total online", { online: taskOnlineCount, total: taskMembers.length }) }}</p>
             <StaffTaskChatMembers :members="taskMembers" :my-id="myId ?? null" />
         </Drawer>
+    <Dialog v-model:visible="isNicknameOpen" modal :header="ctrans('Set nickname')" :style="{ width: '24rem' }" :breakpoints="{ '640px': '92vw' }">
+            <form class="space-y-2 text-sm" @submit.prevent="storeNickname()">
+                <label class="block text-xs text-gray-600" for="dm-nickname">{{ ctrans("What you call :name. Only you see it.", { name: nicknamePerson?.name ?? "" }) }}</label>
+                <InputText id="dm-nickname" v-model="nicknameDraft" maxlength="40" class="w-full" :placeholder="nicknamePerson?.name ?? ''" autofocus />
+                <p v-if="nicknameError" class="text-xs text-red-600" role="alert">{{ nicknameError }}</p>
+            </form>
+            <template #footer>
+                <div class="flex w-full gap-2">
+                    <Button type="tertiary" class="shrink-0" :label="ctrans('Cancel')" @click="isNicknameOpen = false">
+                        <template #icon><FontAwesomeIcon icon="fal fa-times" class="text-red-500" fixed-width aria-hidden="true" /></template>
+                    </Button>
+                    <Button v-if="nicknamePerson && nicknameOf(nicknamePerson.id)" type="tertiary" class="shrink-0" :label="ctrans('Use their own name')" :disabled="isSavingNickname" @click="storeNickname(true)" />
+                    <Button type="primary" full :label="ctrans('Save')" :loading="isSavingNickname" @click="storeNickname()">
+                        <template #icon><FontAwesomeIcon icon="fal fa-check" fixed-width aria-hidden="true" /></template>
+                    </Button>
+                </div>
+            </template>
+        </Dialog>
     </div>
 </template>
 

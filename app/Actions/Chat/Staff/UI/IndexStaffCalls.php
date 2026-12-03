@@ -139,6 +139,7 @@ class IndexStaffCalls extends OrgAction
             'ulid'              => $call->ulid,
             'direction'         => $isOutgoing ? 'outgoing' : 'incoming',
             'who'               => $other?->chatName() ?? $call->conversation?->name ?? $call->meeting?->title ?? $others->map->chatName()->join(', ') ?: __('Meeting'),
+            'other_user_id'     => $other?->id,
             'avatar'            => $other?->image_id ? User::chatAvatarOf($other->imageSources(0, 64)) : null,
             'started_by'        => $call->startedBy?->chatName(),
             'kind'              => $call->kind,
@@ -166,19 +167,21 @@ class IndexStaffCalls extends OrgAction
     }
 
     /**
-     * @return array<int, array{name: string, avatar: mixed, is_guest: bool}>
+     * @return array<int, array{id: int|null, name: string, avatar: mixed, is_guest: bool}>
      */
     private function participants(StaffCall $call, User $user, ?User $other): array
     {
         $staff = $call->users
             ->reject(fn (User $person) => $person->id === $user->id || $person->id === $other?->id)
             ->map(fn (User $person) => [
+                'id'       => $person->id,
                 'name'     => $person->chatName(),
                 'avatar'   => $person->image_id ? User::chatAvatarOf($person->imageSources(0, 64)) : null,
                 'is_guest' => false,
             ]);
 
         $guests = $call->guests->map(fn (StaffMeetingGuest $guest) => [
+            'id'       => null,
             'name'     => $guest->name,
             'avatar'   => null,
             'is_guest' => true,

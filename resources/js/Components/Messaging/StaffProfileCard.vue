@@ -2,22 +2,24 @@
 import StaffPresenceDot from "@/Components/Messaging/StaffPresenceDot.vue"
 import { presenceLabel, presenceOf, statusOf } from "@/Composables/useStaffPresence"
 import { isStatusDialogOpen } from "@/Composables/useStaffStatus"
-import { computed, ref, watch } from "vue"
+import { computed, nextTick, ref, watch } from "vue"
 import { router } from "@inertiajs/vue3"
 import { formatDistanceToNow } from "date-fns"
 import { onClickOutside, useEventListener } from "@vueuse/core"
 import { library } from "@fortawesome/fontawesome-svg-core"
-import { faClock, faComment, faPhone, faVideo, faChevronDown } from "@fal"
+import { faClock, faComment, faPhone, faVideo, faChevronDown, faPencil, faCheck, faTimes } from "@fal"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import Image from "@/Common/Components/Image.vue"
 import Button from "@/Components/Elements/Buttons/Button.vue"
+import InputText from "primevue/inputtext"
 import { ctrans } from "@/Composables/useTrans"
+import { nameWithOriginal, nicknameOf, saveNickname } from "@/Composables/useStaffNicknames"
 import { closeStaffProfile, keepStaffProfile, leaveStaffProfile, loadStaffProfileCard, staffProfileCard, type StaffProfileCardData } from "@/Composables/useStaffProfileCard"
 import { useLayoutStore } from "@/Stores/layout"
 import { useStaffMessaging } from "@/Stores/staff-messaging"
 import { useStaffCalls, type StaffCallKind } from "@/Stores/staff-calls"
 
-library.add(faClock, faComment, faPhone, faVideo, faChevronDown)
+library.add(faClock, faComment, faPhone, faVideo, faChevronDown, faPencil, faCheck, faTimes)
 
 const CARD_WIDTH = 304
 const CARD_HEIGHT = 270
@@ -68,6 +70,35 @@ const statusText = computed(() => {
 const status = computed(() => statusOf(card.value?.id))
 
 const localTime = computed(() => new Intl.DateTimeFormat(undefined, { timeStyle: "short", timeZone: card.value?.timezone }).format(new Date()))
+
+const isEditingNickname = ref(false)
+const isSavingNickname = ref(false)
+const nicknameDraft = ref("")
+const nicknameError = ref<string | null>(null)
+const nicknameInput = ref<{ $el: HTMLInputElement } | null>(null)
+watch(() => staffProfileCard.userId, () => (isEditingNickname.value = false))
+const startNickname = async () => {
+    if (!card.value) return
+    nicknameDraft.value = nicknameOf(card.value.id) ?? ""
+    nicknameError.value = null
+    isEditingNickname.value = true
+    staffProfileCard.pinned = true
+    await nextTick()
+    nicknameInput.value?.$el?.focus()
+}
+const storeNickname = async () => {
+    if (!card.value) return
+    isSavingNickname.value = true
+    nicknameError.value = null
+    try {
+        await saveNickname(card.value.id, nicknameDraft.value)
+        isEditingNickname.value = false
+    } catch {
+        nicknameError.value = ctrans("Could not save the nickname. Try again.")
+    } finally {
+        isSavingNickname.value = false
+    }
+}
 
 const openStatusDialog = () => {
     closeStaffProfile()
@@ -126,15 +157,34 @@ useEventListener(window, "keydown", (event: KeyboardEvent) => event.key === "Esc
                     <span v-else class="skeleton block h-full w-full" />
                 </div>
                 <div v-if="card" class="min-w-0 flex-1">
-                    <div class="flex items-center gap-x-1.5 text-[15px] font-bold">
-                        <span class="truncate">{{ card.is_me ? ctrans(":name (you)", { name: card.name }) : card.name }}</span>
+                    <div v-if="!isEditingNickname" class="group/name flex items-center gap-x-1.5 text-[15px] font-bold">
+                        <span class="truncate">{{ card.is_me ? ctrans(":name (you)", { name: card.name }) : nameWithOriginal(card.id, card.name) }}</span>
                         <StaffPresenceDot size="h-2.5 w-2.5" ring="ring-[var(--chat-bg)]" :user-id="card.id" />
+                        <button v-if="!card.is_me" type="button" class="flex h-6 w-6 shrink-0 items-center justify-center rounded text-[var(--chat-text)] opacity-70 hover:bg-white/10 hover:opacity-100 focus:opacity-100" :aria-label="ctrans('Set a nickname')" v-tooltip="ctrans('Nickname only you see')" @click="startNickname">
+                            <FontAwesomeIcon icon="fal fa-pencil" class="text-xs" fixed-width aria-hidden="true" />
+                        </button>
                     </div>
-                    <div v-for="organisation in card.organisations" :key="organisation.slug" class="mt-1 flex min-w-0 items-center gap-x-1.5 text-[13px] text-[var(--chat-muted)]">
+                    <form v-else class="flex flex-col gap-y-1" @submit.prevent="storeNickname">
+                        <label class="text-[11px] font-semibold uppercase tracking-wide text-[var(--chat-text)] opacity-80" :for="'nickname-' + card.id">{{ ctrans("Nickname (only you see it)") }}</label>
+                        <div class="flex items-center gap-x-1">
+                            <InputText :id="'nickname-' + card.id" ref="nicknameInput" v-model="nicknameDraft" maxlength="40" class="!h-8 min-w-0 flex-1 !py-0 !text-sm" :placeholder="card.name" @keydown.esc.stop="isEditingNickname = false" />
+                            <button type="submit" class="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-[var(--chat-accent)] text-white disabled:opacity-50" :disabled="isSavingNickname" :aria-label="ctrans('Save nickname')">
+                                <FontAwesomeIcon icon="fal fa-check" fixed-width aria-hidden="true" />
+                            </button>
+                            <button type="button" class="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-[var(--chat-line)] text-red-500 hover:bg-white/10" :aria-label="ctrans('Cancel')" v-tooltip="ctrans('Cancel')" @click="isEditingNickname = false">
+                                <FontAwesomeIcon icon="fal fa-times" fixed-width aria-hidden="true" />
+                            </button>
+                        </div>
+                        <div class="flex items-center gap-x-2 text-xs">
+                            <button v-if="nicknameOf(card.id)" type="button" class="font-semibold text-[var(--chat-text)] underline opacity-90 hover:opacity-100" @click="nicknameDraft = ''; storeNickname()">{{ ctrans("Use their own name") }}</button>
+                            <span v-if="nicknameError" class="text-red-300" role="alert">{{ nicknameError }}</span>
+                        </div>
+                    </form>
+                    <div v-for="organisation in card.organisations" :key="organisation.slug" class="mt-1 flex min-w-0 items-center gap-x-1.5 text-[13px] text-[var(--chat-text)] opacity-80">
                         <span class="flex h-4 shrink-0 items-center rounded px-1 text-[9px] font-bold uppercase text-white" :style="{ backgroundColor: organisationColour(organisation.slug) }">{{ organisation.code }}</span>
                         <span class="truncate">{{ organisation.name }}</span>
                     </div>
-                    <div v-if="!card.is_me" class="mt-1 text-[12.5px] leading-snug text-[var(--chat-muted)]">{{ statusText }}</div>
+                    <div v-if="!card.is_me" class="mt-1 text-[12.5px] leading-snug text-[var(--chat-text)] opacity-80">{{ statusText }}</div>
                     <div v-if="status" class="mt-1 text-[13px] leading-snug">{{ status.emoji }} {{ status.label }}</div>
                 </div>
                 <div v-else class="flex-1 space-y-2">

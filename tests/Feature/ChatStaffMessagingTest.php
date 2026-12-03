@@ -320,6 +320,22 @@ describe('staff messaging', function () {
         expect($message->reactions()->count())->toBe(0);
     });
 
+    test('a nickname for a colleague is kept for its owner only, and can be cleared', function () {
+        $this->user->update(['settings' => [...($this->user->settings ?? []), 'chat_nicknames' => null]]);
+        $nicknamesOf = fn (User $user) => (array) \App\Actions\SysAdmin\User\UI\GetLoggedUser::run($user->fresh())['settings']['chat_nicknames'];
+
+        actingAs($this->user)->postJson(route('grp.chat.staff.people.nickname', $this->otherUser->id), ['nickname' => '  SD  '])->assertOk()->assertJsonPath('nicknames.'.$this->otherUser->id, 'SD');
+        expect($nicknamesOf($this->user))->toBe([$this->otherUser->id => 'SD'])
+            ->and($nicknamesOf($this->otherUser))->not->toHaveKey($this->user->id)
+            ->and(json_encode(\App\Actions\SysAdmin\User\UI\GetLoggedUser::run($this->otherUser->fresh())))->not->toContain('"SD"');
+
+        actingAs($this->user)->postJson(route('grp.chat.staff.people.nickname', $this->otherUser->id), ['nickname' => str_repeat('x', 41)])->assertJsonValidationErrors('nickname');
+        actingAs($this->user)->postJson(route('grp.chat.staff.people.nickname', $this->user->id), ['nickname' => 'Me'])->assertForbidden();
+
+        actingAs($this->user)->postJson(route('grp.chat.staff.people.nickname', $this->otherUser->id), ['nickname' => null])->assertOk();
+        expect($nicknamesOf($this->user))->toBe([]);
+    });
+
     test('a reply says who it answers with a short excerpt, and only a message of the same chat can be answered', function () {
         Event::fake([\App\Events\StaffMessageSent::class]);
         fakeActionJobs(\App\Actions\Chat\Staff\TranslateStaffMessage::class);

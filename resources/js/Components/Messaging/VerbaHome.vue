@@ -39,6 +39,7 @@ import { onClickOutside, useElementSize, useMediaQuery } from "@vueuse/core"
 import InputText from "primevue/inputtext"
 import Menu from "primevue/menu"
 import NewMeetingDialog from "@/Components/Messaging/Call/NewMeetingDialog.vue"
+import { nameFor } from "@/Composables/useStaffNicknames"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import SegmentedToggle from "@/Components/Utils/SegmentedToggle.vue"
 import ScrollFadeArrow from "@/Components/Utils/ScrollFadeArrow.vue"
@@ -349,7 +350,7 @@ onMounted(async () => {
                         <li v-for="person in pickPeople" :key="person.id">
                             <button type="button" class="flex w-full items-center gap-x-3 rounded px-2 py-2 text-left text-sm hover:bg-gray-50 max-md:min-h-[44px]" @click="callCoworker(person.id)">
                                 <span class="relative shrink-0"><span class="block h-7 w-7 overflow-hidden rounded-full bg-gray-100"><Image v-if="person.avatar" :src="person.avatar" :alt="person.name" image-cover /></span><StaffPresenceDot class="absolute bottom-0 right-0" :user-id="person.id" /></span>
-                                <span class="flex-1 truncate">{{ person.name }} <StaffStatusEmoji :user-id="person.id" /></span>
+                                <span class="flex-1 truncate">{{ nameFor(person.id, person.name) }} <StaffStatusEmoji :user-id="person.id" /></span>
                                 <FontAwesomeIcon :icon="pickKind === 'video' ? 'fal fa-video' : 'fal fa-phone'" class="text-gray-400" fixed-width aria-hidden="true" />
                             </button>
                         </li>
@@ -499,7 +500,7 @@ onMounted(async () => {
                             <div v-for="person in peopleFound" :key="'found-' + person.id" class="-mx-2 flex items-center gap-2 rounded-lg px-2 py-1.5 hover:bg-gray-50">
                                 <button type="button" class="flex min-w-0 flex-1 items-center gap-3 text-left" :title="ctrans('Message :name', { name: person.name })" @click="messageCoworker(person.id)">
                                     <span class="relative shrink-0"><span class="block h-8 w-8 overflow-hidden rounded-full bg-gray-100"><Image v-if="person.avatar" :src="person.avatar" :alt="person.name" image-cover /></span><StaffPresenceDot class="absolute bottom-0 right-0" :user-id="person.id" /></span>
-                                    <span class="truncate text-sm font-medium text-gray-800">{{ person.name }} <StaffStatusEmoji :user-id="person.id" /></span>
+                                    <span class="truncate text-sm font-medium text-gray-800">{{ nameFor(person.id, person.name) }} <StaffStatusEmoji :user-id="person.id" /></span>
                                 </button>
                                 <button type="button" class="grid h-7 w-7 shrink-0 place-items-center rounded-md text-gray-400 hover:bg-white hover:text-[var(--app-accent)] hover:ring-1 hover:ring-gray-200" :title="ctrans('Message :name', { name: person.name })" @click="messageCoworker(person.id)">
                                     <FontAwesomeIcon icon="fal fa-comment-dots" fixed-width aria-hidden="true" />
@@ -524,7 +525,7 @@ onMounted(async () => {
                                         <div v-for="person in group.list" :key="group.key + person.conversation_ulid" class="-mx-2 flex items-center gap-3 rounded-lg px-2 py-1.5 hover:bg-gray-50">
                                             <Link :href="route('grp.chat.staff.show', person.conversation_ulid)" class="flex min-w-0 flex-1 items-center gap-3">
                                                 <span class="relative shrink-0"><span class="block h-8 w-8 overflow-hidden rounded-full bg-gray-100"><Image v-if="person.avatar" :src="person.avatar" :alt="person.name" image-cover /></span><StaffPresenceDot class="absolute bottom-0 right-0" :user-id="person.user_id" /></span>
-                                                <span class="truncate text-sm font-medium text-gray-800">{{ person.name }} <StaffStatusEmoji :user-id="person.user_id" /></span>
+                                                <span class="truncate text-sm font-medium text-gray-800">{{ nameFor(person.user_id, person.name) }} <StaffStatusEmoji :user-id="person.user_id" /></span>
                                             </Link>
                                             <button type="button" class="grid h-7 w-7 shrink-0 place-items-center rounded-md text-gray-400 hover:bg-white hover:text-[var(--app-accent)] hover:ring-1 hover:ring-gray-200" :title="ctrans('Call :name', { name: person.name })" @click="call(person, 'voice')">
                                                 <FontAwesomeIcon icon="fal fa-phone" fixed-width aria-hidden="true" />

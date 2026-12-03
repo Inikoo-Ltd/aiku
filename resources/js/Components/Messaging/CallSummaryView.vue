@@ -38,6 +38,7 @@ import { faCheck, faCheckCircle, faClipboardList, faFileAlt, faGavel, faPlay, fa
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import Image from "@/Common/Components/Image.vue"
 import StaffProfileTrigger from "@/Components/Messaging/StaffProfileTrigger.vue"
+import { nameFor } from "@/Composables/useStaffNicknames"
 import ToggleSwitch from "primevue/toggleswitch"
 import { ctrans } from "@/Composables/useTrans"
 import { useFormatTime } from "@/Composables/useFormatTime"
@@ -110,7 +111,7 @@ const playFrom = (seconds: number) => {
                                 <Image v-if="person.avatar" :src="person.avatar" :alt="person.name" image-cover />
                                 <template v-else>{{ initial(person.name) }}</template>
                             </span>
-                            {{ person.name }}
+                            {{ nameFor(person.id, person.name) }}
                         </span>
                     </StaffProfileTrigger>
                 </div>

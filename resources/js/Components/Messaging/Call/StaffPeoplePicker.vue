@@ -19,6 +19,7 @@ import Image from "@/Common/Components/Image.vue"
 import StaffPresenceDot from "@/Components/Messaging/StaffPresenceDot.vue"
 import { ctrans } from "@/Composables/useTrans"
 import { presenceLabel } from "@/Composables/useStaffPresence"
+import { nameFor } from "@/Composables/useStaffNicknames"
 import { useStaffCalls } from "@/Stores/staff-calls"
 
 library.add(faTimes, faUser)
@@ -82,7 +83,7 @@ const onKeydown = (event: KeyboardEvent) => {
                     <Image v-if="person.avatar" :src="person.avatar" :alt="person.name" image-cover />
                     <template v-else>{{ person.name.charAt(0).toUpperCase() }}</template>
                 </span>
-                {{ person.name }}
+                {{ nameFor(person.id, person.name) }}
                 <button type="button" class="flex h-5 w-5 items-center justify-center rounded text-[var(--app-accent)] hover:bg-white/60" :aria-label="ctrans('Remove :name', { name: person.name })" @click.stop="remove(person.id)">
                     <FontAwesomeIcon icon="fal fa-times" class="text-[11px]" fixed-width aria-hidden="true" />
                 </button>
@@ -107,7 +108,7 @@ const onKeydown = (event: KeyboardEvent) => {
                     <StaffPresenceDot class="absolute -bottom-0.5 -right-0.5" ring="ring-white" :user-id="person.id" />
                 </span>
                 <span class="min-w-0 flex-1">
-                    <span class="block truncate text-sm font-bold text-gray-900">{{ person.name }}</span>
+                    <span class="block truncate text-sm font-bold text-gray-900">{{ nameFor(person.id, person.name) }}</span>
                     <span class="block truncate text-xs text-gray-500">{{ presenceLabel(person.id) }}</span>
                 </span>
                 <button type="button" class="h-[30px] shrink-0 rounded-lg border border-gray-300 bg-white px-3 text-[13px] font-bold text-gray-700 hover:bg-gray-50 disabled:opacity-40" :disabled="picked.length >= max" @click="add(person)">{{ ctrans("Add") }}</button>

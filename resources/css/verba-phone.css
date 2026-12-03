@@ -362,7 +362,7 @@
         min-width: 0;
     }
 
-    html.verba-phone :is(.desk-palette, .verba-touch) .verba-head .flex-1:has(> .text-xs.h-4) > .verba-head-name {
+    html.verba-phone :is(.desk-palette, .verba-touch) .verba-head .flex-1:has(> .text-xs.h-4) .verba-head-name {
         min-height: 24px !important;
     }
 

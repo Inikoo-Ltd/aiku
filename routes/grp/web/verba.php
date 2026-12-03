@@ -60,6 +60,7 @@ Route::name('staff.')->middleware('throttle:240,1')->group(function () {
     Route::post('/team/toggle', \App\Actions\Chat\Staff\ToggleStaffTeamMember::class)->name('team.toggle');
     Route::get('/coworkers', \App\Actions\Chat\Staff\Json\GetStaffCoworkers::class)->middleware('cache.headers:private;no_cache;etag')->name('coworkers.index');
     Route::get('/people/{user:id}', \App\Actions\Chat\Staff\Json\GetStaffProfileCard::class)->name('people.show');
+    Route::post('/people/{user:id}/nickname', \App\Actions\Chat\Staff\SetStaffNickname::class)->middleware('throttle:60,1,staff-nickname')->name('people.nickname');
     Route::get('/gifs', \App\Actions\Chat\Staff\Json\SearchGifs::class)->name('gifs.search');
     Route::post('/conversations/{staffConversation}/calls', \App\Actions\Chat\Staff\Call\StartStaffCall::class)->middleware('throttle:6,1,staff-call-start')->name('conversations.calls.store');
     Route::post('/meetings', \App\Actions\Chat\Staff\Meeting\StoreStaffMeeting::class)->middleware('throttle:10,1,staff-meeting-create')->name('meetings.store');

@@ -24,6 +24,7 @@ import { faArchive, faArrowDown, faChevronDown, faChevronLeft, faCommentDots, fa
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { isToday, isYesterday } from "date-fns"
 import { useTypeToFocus } from "@/Composables/useTypeToFocus"
+import { nameWithOriginal } from "@/Composables/useStaffNicknames"
 import { ctrans } from "@/Composables/useTrans"
 import { useFormatTime } from "@/Composables/useFormatTime"
 import Button from "@/Components/Elements/Buttons/Button.vue"
@@ -244,7 +245,9 @@ const isVerbaPhone = useIsVerbaPhone()
 const canBookmark = computed(() => !!write.value?.allowed && !write.value.direct)
 const isInfoOpen = ref(false)
 const infoButton = ref<HTMLElement | null>(null)
-const channelTitle = computed(() => (props.channel.is_private ? "" : "#") + (props.channel.name ?? ""))
+const channelTitle = computed(() => (props.channel.is_direct && props.channel.other_user_id
+    ? nameWithOriginal(props.channel.other_user_id, props.channel.name)
+    : (props.channel.is_private ? "" : "#") + (props.channel.name ?? "")))
 const channelInitials = computed(() => {
     const words = (props.channel.name ?? "").split(/[^\p{L}\p{N}]+/u).filter(Boolean)
     return (words.length > 1 ? words.slice(0, 3).map((word) => word[0]).join("") : (words[0] ?? "#").slice(0, 2)).toUpperCase()

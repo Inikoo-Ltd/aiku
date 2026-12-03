@@ -8,6 +8,7 @@
 
 namespace App\Actions\SysAdmin\User\UI;
 
+use App\Actions\Chat\Staff\SetStaffNickname;
 use App\Actions\UI\Profile\UpdateProfile;
 use App\Actions\Chat\Staff\PushStaffMessage;
 use App\Actions\Chat\Staff\StaffChatWallpaper;
@@ -85,6 +86,7 @@ class GetLoggedUser
                 'chat_auto_translate' => (bool) Arr::get($user->settings, 'chat_auto_translate', true),
                 'verba_welcome_seen' => (bool) Arr::get($user->settings, 'verba_welcome_seen', false),
                 'verba_team_welcome_seen' => (bool) Arr::get($user->settings, 'verba_team_welcome_seen', false),
+                'chat_nicknames' => (object) SetStaffNickname::of($user),
                 'verba_more_room' => (bool) (Arr::get($user->settings, 'verba_more_room') ?? true),
                 'verba_send_on_drop' => (bool) Arr::get($user->settings, 'verba_send_on_drop', false),
                 'chat_wallpapers' => StaffChatWallpaper::catalogue($user),

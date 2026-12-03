@@ -49,6 +49,7 @@ export interface StaffCallInvite {
     user_id: number
     name: string | null
     invited_by_name: string | null
+    invited_by_id?: number | null
     rung_at: string
     state: "ringing" | "missed" | "declined"
 }

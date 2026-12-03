@@ -7,6 +7,7 @@ export interface ActivityRow {
     replies: number
     at: string
     is_unread: boolean
+    user_id?: number | null
     read_key?: string
     who: string
     avatar: Record<string, string> | null
@@ -33,6 +34,7 @@ import Image from "@/Common/Components/Image.vue"
 import { ctrans } from "@/Composables/useTrans"
 import { useFormatTime } from "@/Composables/useFormatTime"
 import { markVerbaActivityRead, markVerbaActivitySeen } from "@/Composables/useVerbaActivity"
+import { nameFor } from "@/Composables/useStaffNicknames"
 import { readCachedList, writeCachedList } from "@/Composables/useStaffChatCache"
 
 library.add(faAt, faBell, faComments, faCommentDots, faEnvelope, faFilter, faRedo, faTimes, faUser, faChevronDown, faFileAlt, faCheckDouble)
@@ -237,7 +239,7 @@ const emptyText = computed(() => (words.value || onlyUnread.value ? ctrans("Noth
                             </span>
                             <span class="min-w-0 flex-1">
                                 <span class="flex items-baseline gap-x-2">
-                                    <span class="min-w-0 flex-1 truncate leading-5" :class="row.is_unread && 'font-bold'" :title="row.who">{{ row.who }}</span>
+                                    <span class="min-w-0 flex-1 truncate leading-5" :class="row.is_unread && 'font-bold'" :title="row.who">{{ nameFor(row.user_id, row.who) }}</span>
                                     <span class="shrink-0 text-xs tabular-nums opacity-70">{{ useFormatTime(row.at, { formatTime: "HH:mm" }) }}</span>
                                     <span v-if="row.is_unread" class="h-2 w-2 shrink-0 self-center rounded-full bg-[var(--desk-badge)]" :aria-label="ctrans('New')" />
                                 </span>

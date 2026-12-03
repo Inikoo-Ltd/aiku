@@ -32,6 +32,7 @@ import StaffTeamRoom from "@/Components/Messaging/Team/StaffTeamRoom.vue"
 import StaffDeskRoom from "@/Components/Messaging/StaffDeskRoom.vue"
 import StaffProfileCard from "@/Components/Messaging/StaffProfileCard.vue"
 import { isStatusDialogOpen } from "@/Composables/useStaffStatus"
+import { nameFor } from "@/Composables/useStaffNicknames"
 import { useIdle, useOnline } from "@vueuse/core"
 import { isFocusOn, isQuietAt, myStatus } from "@/Composables/useFocusMode"
 import DeskSidebarRow from "@/Components/Messaging/DeskSidebarRow.vue"
@@ -333,7 +334,8 @@ const handleResize = () => {
 }
 
 const conversationTitle = (conversation: any) =>
-    conversation.name || conversation.participants.filter((p: any) => p.id !== myId.value).map((p: any) => p.name).join(", ")
+    conversation.name || conversation.participants.filter((p: any) => p.id !== myId.value).map((p: any) => nameFor(p.id, p.name)).join(", ")
+const channelLabel = (channel: { name?: string | null; other_user_id?: number | null }) => (channel.other_user_id ? nameFor(channel.other_user_id, channel.name) : channel.name ?? "")
 const conversationAvatar = (conversation: any) =>
     conversation.participants.find((p: any) => p.id !== myId.value)?.avatar ?? null
 
@@ -563,7 +565,7 @@ const jumpTargets = computed<DeskJumpTarget[]>(() => [
     ...[...activeSlackChannels.value, ...archivedSlackChannels.value].map((channel) => ({
         key: "slack-" + channel.id,
         kind: "channel" as const,
-        label: channel.name ?? "",
+        label: channelLabel(channel),
         unread: unreadOf(channel.id),
         archived: channel.is_archived,
         channelId: channel.id,
@@ -962,7 +964,7 @@ onUnmounted(() => {
                             v-if="isDesks"
                             v-for="channel in shownStarredChannels"
                             :key="'starred-slack-' + channel.id"
-                            :label="channel.name ?? ''"
+                            :label="channelLabel(channel)"
                             :workspace="channel.workspace"
                             :href="route('grp.chat.staff.slack.show', channel.id)"
                             :visit="slackVisitFor(channel.id)"
@@ -977,7 +979,7 @@ onUnmounted(() => {
                         <DeskSidebarRow
                             v-for="channel in shownStarredPrivateChannels"
                             :key="'starred-private-' + channel.id"
-                            :label="channel.name ?? ''"
+                            :label="channelLabel(channel)"
                             :workspace="channel.workspace"
                             :href="route('grp.chat.staff.groups.slack.show', channel.id)"
                             :visit="slackVisitFor(channel.id)"
@@ -1012,7 +1014,7 @@ onUnmounted(() => {
                         <DeskSidebarRow
                             v-for="channel in shownDirectChannels"
                             :key="'direct-' + channel.id"
-                            :label="channel.name ?? ''"
+                            :label="channelLabel(channel)"
                             :workspace="channel.workspace"
                             :href="channel.other_user_id ? undefined : route('grp.chat.staff.direct.slack.show', channel.id)"
                             :visit="slackVisitFor(channel.id)"
@@ -1026,7 +1028,7 @@ onUnmounted(() => {
                         <DeskSidebarRow
                             v-for="channel in shownPrivateChannels"
                             :key="'private-' + channel.id"
-                            :label="channel.name ?? ''"
+                            :label="channelLabel(channel)"
                             :workspace="channel.workspace"
                             :href="route('grp.chat.staff.groups.slack.show', channel.id)"
                             :visit="slackVisitFor(channel.id)"
@@ -1100,7 +1102,7 @@ onUnmounted(() => {
                         <DeskSidebarRow
                             v-for="channel in shownActiveChannels"
                             :key="'slack-' + channel.id"
-                            :label="channel.name ?? ''"
+                            :label="channelLabel(channel)"
                             :workspace="channel.workspace"
                             :href="route('grp.chat.staff.slack.show', channel.id)"
                             :visit="slackVisitFor(channel.id)"
@@ -1122,7 +1124,7 @@ onUnmounted(() => {
                             <DeskSidebarRow
                                 v-for="channel in shownArchivedChannels"
                                 :key="'slack-' + channel.id"
-                                :label="channel.name ?? ''"
+                                :label="channelLabel(channel)"
                                 :workspace="channel.workspace"
                                 :href="route('grp.chat.staff.slack.show', channel.id)"
                                 :visit="slackVisitFor(channel.id)"
@@ -1158,7 +1160,9 @@ onUnmounted(() => {
                     <span class="flex w-[1.25em] shrink-0 justify-center" aria-hidden="true">
                         <span class="h-2.5 w-2.5 rounded-full" :class="myReach === 'online' ? 'bg-green-500' : myReach === 'idle' ? 'bg-amber-400' : 'bg-gray-400'" />
                     </span>
-                    <span class="flex-1 truncate text-left">{{ myReachLabel }}</span>
+                    <span class="min-w-0 flex-1 truncate text-left">
+                        {{ myReachLabel }}<template v-if="myStatus?.emoji || myStatus?.text"><span class="opacity-60"> · </span>{{ [myStatus?.emoji, myStatus?.text].filter(Boolean).join(" ") }}</template>
+                    </span>
                     <FontAwesomeIcon v-if="isQuietAt(statusNow)" icon="fal fa-moon" class="shrink-0 opacity-70" fixed-width v-tooltip="ctrans('Do not disturb is on')" :aria-label="ctrans('Do not disturb is on')" />
                     <FontAwesomeIcon icon="fal fa-chevron-right" class="shrink-0 text-xs opacity-70" fixed-width aria-hidden="true" />
                 </button>
@@ -1191,7 +1195,7 @@ onUnmounted(() => {
                             v-for="channel in compactStarredChannels"
                             :key="'compact-starred-slack-' + channel.id"
                             compact
-                            :label="channel.name ?? ''"
+                            :label="channelLabel(channel)"
                             :href="channelShowRoute(channel.id)"
                             :visit="slackVisitFor(channel.id)"
                             :icon="isPrivateChannel(channel.id) ? 'fal fa-lock' : 'fal fa-hashtag'"
@@ -1227,7 +1231,7 @@ onUnmounted(() => {
                         v-for="channel in compactChannels"
                         :key="'compact-slack-' + channel.id"
                         compact
-                        :label="channel.name ?? ''"
+                        :label="channelLabel(channel)"
                         :href="route('grp.chat.staff.slack.show', channel.id)"
                         :visit="slackVisitFor(channel.id)"
                         icon="fal fa-hashtag"
@@ -1239,7 +1243,7 @@ onUnmounted(() => {
                         v-for="channel in compactDirectChannels"
                         :key="'compact-direct-' + channel.id"
                         compact
-                        :label="channel.name ?? ''"
+                        :label="channelLabel(channel)"
                         :href="channel.other_user_id ? undefined : route('grp.chat.staff.direct.slack.show', channel.id)"
                         :visit="slackVisitFor(channel.id)"
                         @select="openDirect(channel)"
@@ -1251,7 +1255,7 @@ onUnmounted(() => {
                         v-for="channel in compactPrivateChannels"
                         :key="'compact-private-' + channel.id"
                         compact
-                        :label="channel.name ?? ''"
+                        :label="channelLabel(channel)"
                         :href="route('grp.chat.staff.groups.slack.show', channel.id)"
                         :visit="slackVisitFor(channel.id)"
                         icon="fal fa-lock"

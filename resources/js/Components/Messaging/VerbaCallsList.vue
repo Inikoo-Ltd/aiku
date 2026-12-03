@@ -23,9 +23,11 @@ export type CallRow = {
     can_join: boolean
     participants: CallParticipant[]
     summary: "pending" | "unread" | "read" | null
+    other_user_id?: number | null
 }
 
 export type CallParticipant = {
+    id?: number | null
     name: string
     avatar: ImageProxy | null
     is_guest: boolean
@@ -52,6 +54,7 @@ import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import SegmentedToggle from "@/Components/Utils/SegmentedToggle.vue"
 import VerbaCallSummary from "@/Components/Messaging/VerbaCallSummary.vue"
 import { markCallsSeen } from "@/Composables/useVerbaActivity"
+import { nameFor } from "@/Composables/useStaffNicknames"
 import LoadingIcon from "@/Components/Utils/LoadingIcon.vue"
 import Image from "@/Common/Components/Image.vue"
 import { ctrans } from "@/Composables/useTrans"
@@ -180,7 +183,7 @@ watch(
 const participantsPopover = ref<InstanceType<typeof Popover> | null>(null)
 const hoveredParticipants = ref<CallParticipant[]>([])
 const participantsSummary = (participants: CallParticipant[]) => {
-    const names = participants.map((participant) => participant.name)
+    const names = participants.map((participant) => nameFor(participant.id, participant.name))
     if (names.length === 1) return names[0]
     if (names.length === 2) return ctrans(":first & :second", { first: names[0], second: names[1] })
     if (names.length === 3) return ctrans(":first, :second & :third", { first: names[0], second: names[1], third: names[2] })
@@ -339,7 +342,7 @@ const pagerClass = "flex h-7 items-center gap-x-1 rounded-md px-2 hover:bg-[var(
                                     </span>
                                     <span class="min-w-0 flex-1">
                                         <span class="flex items-baseline gap-x-2">
-                                            <span class="min-w-0 truncate leading-5" :class="[row.status === 'missed' && 'font-bold', !row.participants?.length && 'flex-1']" :title="row.who">{{ row.who }}</span>
+                                            <span class="min-w-0 truncate leading-5" :class="[row.status === 'missed' && 'font-bold', !row.participants?.length && 'flex-1']" :title="row.who">{{ nameFor(row.other_user_id, row.who) }}</span>
                                             <span
                                                 v-if="row.participants?.length"
                                                 class="min-w-0 flex-1 truncate text-xs opacity-70"
@@ -414,7 +417,7 @@ const pagerClass = "flex h-7 items-center gap-x-1 rounded-md px-2 hover:bg-[var(
                         <Image v-if="participant.avatar" :src="participant.avatar" :alt="participant.name" image-cover />
                         <FontAwesomeIcon v-else icon="fal fa-user" fixed-width aria-hidden="true" />
                     </span>
-                    <span class="truncate">{{ participant.name }}</span>
+                    <span class="truncate">{{ nameFor(participant.id, participant.name) }}</span>
                     <span v-if="participant.is_guest" class="shrink-0 text-xs text-gray-500">{{ ctrans("Guest") }}</span>
                 </li>
             </ul>
