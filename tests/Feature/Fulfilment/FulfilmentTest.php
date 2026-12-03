@@ -4381,6 +4381,29 @@ test('recurring bill keeps the agreed discount to the hundredth of a percent', f
     CalculateRecurringBillTransactionDiscountPercentage::make()->action($transaction);
 })->depends('pay invoice (exceed)');
 
+test('a current bill picks up a discount changed in the agreement before it is invoiced', function ($fulfilmentCustomer) {
+    $recurringBill = $fulfilmentCustomer->currentRecurringBill;
+    $transaction   = $recurringBill->transactions()->whereNotNull('rental_agreement_clause_id')->first();
+    $clause        = RentalAgreementClause::find($transaction->rental_agreement_clause_id);
+    $agreed        = $clause->percentage_off;
+
+    $clause->update(['percentage_off' => 50]);
+
+    \App\Actions\Fulfilment\RecurringBill\CalculateRecurringBillTemporalAggregates::make()->action($recurringBill);
+    $transaction->refresh();
+
+    expect((float) $transaction->discount_percentage)->toEqualWithDelta(0.5, .000001)
+        ->and((float) $transaction->net_amount)->toEqualWithDelta((float) $transaction->gross_amount * 0.5, .01)
+        ->and((float) $recurringBill->refresh()->net_amount)->toEqualWithDelta((float) $recurringBill->transactions()->sum('net_amount'), .01);
+
+    $transaction->update(['net_amount' => 1.23]);
+    \App\Actions\Fulfilment\RecurringBill\RecalculateRecurringBillDiscounts::run($recurringBill);
+    expect((float) $transaction->refresh()->net_amount)->toBe(1.23);
+
+    $clause->update(['percentage_off' => $agreed]);
+    \App\Actions\Fulfilment\RecurringBill\RecalculateRecurringBillDiscounts::run($recurringBill);
+})->depends('pay invoice (exceed)');
+
 test('create seventh pallet delivery (pallet with stored items import test)', function ($fulfilmentCustomer) {
     SendPalletDeliveryNotification::shouldRun()
         ->andReturn();
