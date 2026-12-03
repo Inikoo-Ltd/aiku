@@ -43,16 +43,44 @@ class TranscribeAudio
      */
     public function segments(string $audio, string $fileName, int $timeoutSeconds = 300): array
     {
+        return $this->transcription($audio, $fileName, $timeoutSeconds)['segments'];
+    }
+
+    /**
+     * @return array{language: string|null, segments: array<int, array{start?: float, end?: float, text?: string, no_speech_prob?: float, avg_logprob?: float}>}
+     */
+    public function transcription(string $audio, string $fileName, int $timeoutSeconds = 300, ?string $language = null): array
+    {
         $response = Http::timeout($timeoutSeconds)
             ->withToken((string) config('services.openai.api_key'))
             ->attach('file', $audio, $fileName)
-            ->post('https://api.openai.com/v1/audio/transcriptions', ['model' => 'whisper-1', 'response_format' => 'verbose_json']);
+            ->post('https://api.openai.com/v1/audio/transcriptions', array_filter(['model' => 'whisper-1', 'response_format' => 'verbose_json', 'language' => $language]));
 
         if (!$response->successful()) {
             throw new RuntimeException('Transcription failed with HTTP '.$response->status());
         }
 
-        return $response->json('segments') ?? [];
+        $detected = $response->json('language');
+
+        return ['language' => is_string($detected) ? mb_strtolower($detected) : null, 'segments' => $response->json('segments') ?? []];
+    }
+
+    /** Whisper reports the language it heard by name but takes it back as an ISO-639-1 code. */
+    public const array LANGUAGE_CODES = [
+        'english' => 'en', 'indonesian' => 'id', 'malay' => 'ms', 'slovak' => 'sk', 'czech' => 'cs', 'spanish' => 'es', 'german' => 'de',
+        'french' => 'fr', 'italian' => 'it', 'polish' => 'pl', 'hungarian' => 'hu', 'portuguese' => 'pt', 'dutch' => 'nl', 'romanian' => 'ro',
+        'bulgarian' => 'bg', 'croatian' => 'hr', 'slovenian' => 'sl', 'greek' => 'el', 'swedish' => 'sv', 'danish' => 'da', 'finnish' => 'fi',
+        'norwegian' => 'no', 'lithuanian' => 'lt', 'latvian' => 'lv', 'estonian' => 'et', 'ukrainian' => 'uk', 'russian' => 'ru', 'chinese' => 'zh',
+        'japanese' => 'ja', 'korean' => 'ko', 'thai' => 'th', 'vietnamese' => 'vi', 'tagalog' => 'tl', 'hindi' => 'hi', 'arabic' => 'ar', 'turkish' => 'tr',
+    ];
+
+    public static function languageCode(?string $language): ?string
+    {
+        if ($language === null) {
+            return null;
+        }
+
+        return strlen($language) === 2 ? $language : (self::LANGUAGE_CODES[$language] ?? null);
     }
 
     /**

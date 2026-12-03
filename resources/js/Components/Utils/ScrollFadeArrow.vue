@@ -29,7 +29,7 @@ import { ctrans } from "@/Composables/useTrans"
 const props = withDefaults(defineProps<{
     direction: "left" | "right" | "up" | "down"
     visible: boolean
-    tone?: "white" | "gray" | "verba"
+    tone?: "white" | "gray" | "verba" | "desk"
     rounded?: boolean
     wrapperClass?: string
     iconClass?: string
@@ -146,6 +146,15 @@ const TONES = {
         bottom: "border-b-[color:var(--vx-head-bg,#ffffff)]",
         left: "border-l-[color:var(--vx-head-bg,#ffffff)]",
         right: "border-r-[color:var(--vx-head-bg,#ffffff)]",
+    },
+    desk: {
+        solid: "bg-[var(--desk-sidebar,#ffffff)]",
+        line: "border-[color:var(--desk-border,#e5e7eb)] text-[color:var(--desk-text,#6b7280)] hover:text-[color:var(--desk-strong,#1f2937)]",
+        fade: "from-[var(--desk-sidebar,#ffffff)]",
+        top: "border-t-[color:var(--desk-sidebar,#ffffff)]",
+        bottom: "border-b-[color:var(--desk-sidebar,#ffffff)]",
+        left: "border-l-[color:var(--desk-sidebar,#ffffff)]",
+        right: "border-r-[color:var(--desk-sidebar,#ffffff)]",
     },
 }
 
