@@ -55,7 +55,7 @@ class DeleteAgentInvoice extends OrgAction
     /**
      * @return Collection<int, AgentPayment>
      */
-    private static function automaticFees(AgentInvoice $agentInvoice): Collection
+    public static function automaticFees(AgentInvoice $agentInvoice): Collection
     {
         return AgentPayment::where('stock_delivery_id', $agentInvoice->stock_delivery_id)
             ->where('type', AgentPaymentTypeEnum::AGENT_FEE)

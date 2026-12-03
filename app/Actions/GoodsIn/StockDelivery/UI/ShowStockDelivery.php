@@ -745,7 +745,9 @@ class ShowStockDelivery extends OrgAction
 
         if (DeleteStockDelivery::isAgentDelivery($stockDelivery)) {
             $actions = array_values(array_filter($actions, fn (array $action) => $action['key'] !== 'delete_stock_delivery'));
-            $deleteRefusal = DeleteStockDelivery::agentDeliveryRefusal($stockDelivery);
+            $deletesAgentInvoice = (bool) request()->user()?->authTo("procurement.$stockDelivery->organisation_id.edit");
+            $deleteRefusal       = DeleteStockDelivery::agentDeliveryRefusal($stockDelivery, $deletesAgentInvoice);
+            $agentInvoice        = $deletesAgentInvoice ? DeleteStockDelivery::agentInvoiceInProcess($stockDelivery) : null;
             if (!$deleteRefusal || $stockDelivery->state === StockDeliveryStateEnum::IN_PROCESS) {
                 $actions[] = [
                     ...$deleteButton,
@@ -753,12 +755,15 @@ class ShowStockDelivery extends OrgAction
                     'responsibility' => [
                         'phrase'            => DeleteStockDelivery::needsResponsibility($stockDelivery) ? DeleteStockDelivery::RESPONSIBILITY_PHRASE : null,
                         'min_reason_length' => DeleteStockDelivery::MIN_REASON_LENGTH,
-                        'warnings'          => [
+                        'warnings'          => array_values(array_filter([
                             __('This deletes the container :reference with all its items. Its purchase orders go back to waiting for a container.', ['reference' => $stockDelivery->reference]),
+                            $agentInvoice
+                                ? __('The agent invoice :invoice and its agent fee are deleted with it.', ['invoice' => $agentInvoice->reference])
+                                : null,
                             $this->viewedByAgent
                                 ? __('Delete it only if it was made by mistake.')
                                 : __('Containers are made by the agent now. Delete one only if it was made by mistake, and tell the agent.'),
-                        ],
+                        ])),
                     ],
                 ];
             }

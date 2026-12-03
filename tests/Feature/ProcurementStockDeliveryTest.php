@@ -5140,3 +5140,43 @@ test('INI-523 goods in can not receive a parcel against an agent order or anothe
     actingAs($user);
     $this->getJson(route('grp.org.warehouses.show.incoming.supplier_parcel.options', [$this->organisation->slug, $warehouse->slug]))->assertOk()->assertJsonStructure(['suppliers']);
 });
+
+test('our procurement deletes an agent container in process with its agent invoice and fee, while the agent deletes its invoice first (INI-644)', function () {
+    StockDelivery::enableAuditing();
+    $orgAgent      = createFreshOrgAgent($this);
+    $agent         = $orgAgent->agent;
+    $stockDelivery = createStockDeliveryWithItems($this, 'AGENT-DEL-'.Str::random(6), [10]);
+    $stockDelivery->updateQuietly(['agent_id' => $agent->id, 'parent_type' => 'OrgAgent', 'parent_id' => $orgAgent->id]);
+    $agent->organisation->update(['currency_id' => $stockDelivery->currency_id]);
+    $orgAgent->update(['agent_fee_percentage' => 5]);
+    $stockDelivery->items()->firstOrFail()->updateQuietly(['net_amount' => 100]);
+
+    $invoice = StoreAgentInvoice::make()->handle($agent, $stockDelivery->refresh());
+    $fee     = AgentPayment::where('stock_delivery_id', $stockDelivery->id)->where('type', AgentPaymentTypeEnum::AGENT_FEE)->sole();
+    $reason  = 'Made twice by mistake';
+    $delete  = fn () => $this->delete(route('grp.models.stock-delivery.delete', $stockDelivery->id), ['reason' => $reason]);
+
+    setPermissionsTeamId($this->group->id);
+    actingAs(agentOrganisationAdmin($agent->organisation, 'agt-del-'.Str::lower(Str::random(6))));
+    $delete()->assertSessionHasErrors(['state' => __(':reference has the invoice :invoice, the agent has to delete the invoice first', ['reference' => $stockDelivery->reference, 'invoice' => $invoice->reference])]);
+    expect($stockDelivery->refresh()->trashed())->toBeFalse()
+        ->and(\App\Models\SupplyChain\AgentInvoice::whereKey($invoice->id)->exists())->toBeTrue();
+
+    $transfer = StoreAgentPayment::make()->handle($stockDelivery, ['date' => now()->toDateString(), 'amount' => 50, 'reference' => 'TT-DEL']);
+
+    actingAs($this->adminGuest->getUser());
+    $delete()->assertSessionHasErrors('state');
+    expect($stockDelivery->refresh()->trashed())->toBeFalse();
+
+    \App\Actions\SupplyChain\AgentPayment\DeleteAgentPayment::make()->handle($transfer);
+    $delete()->assertSessionHasNoErrors();
+
+    $deleted = StockDelivery::withTrashed()->findOrFail($stockDelivery->id);
+    expect($deleted->trashed())->toBeTrue()
+        ->and(\App\Models\SupplyChain\AgentInvoice::whereKey($invoice->id)->exists())->toBeFalse()
+        ->and(AgentPayment::onlyTrashed()->whereKey($fee->id)->exists())->toBeTrue()
+        ->and($deleted->audits()->where('event', 'agent_invoice_deleted')->sole()->new_values['reason'])->toBe($reason)
+        ->and($deleted->audits()->where('event', 'deleted')->latest('id')->first()->new_values['deletion_reason'])->toBe($reason);
+
+    StockDelivery::disableAuditing();
+});
