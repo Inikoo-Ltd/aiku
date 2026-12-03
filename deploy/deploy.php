@@ -390,29 +390,14 @@ task('deploy:restart-ssr-by-supervisorctl', function () {
         $shouldRestartSSR = true;
     }
 
+    $standbyPort = ssrStandbyPort();
+
     if ($shouldRestartSSR) {
-        // ponytail: wrap in bash -c so the command does not start with "sudo" —
-        // Deployer's run() treats any failing sudo command as "needs password" and
-        // crashes on {{remote_user}}, masking a transient supervisorctl non-zero exit.
-        run("bash -c 'sudo /usr/bin/supervisorctl restart inertia-ssr-production || true'");
-
-        // ponytail: SSR is slow to stop on some hosts (STOPPING lingers after
-        // restart returns), so poll up to 60s instead of a single status check.
-        $status = run(
-            "bash -c 'for i in \$(seq 1 30); do "
-            ."s=\$(sudo /usr/bin/supervisorctl status inertia-ssr-production); "
-            ."case \$s in *RUNNING*) echo \"\$s\"; exit 0;; esac; "
-            ."sleep 2; done; echo \"\$s\"; exit 0'"
-        );
-        if (!str_contains($status, 'RUNNING')) {
-            run("bash -c 'sudo /usr/bin/supervisorctl start inertia-ssr-production || true'");
-            $status = run("bash -c 'sleep 3; sudo /usr/bin/supervisorctl status inertia-ssr-production || true'");
+        if ($standbyPort !== null) {
+            restartSsrProgram(SSR_STANDBY_PROGRAM);
+            ensureSsrAnswers(SSR_STANDBY_PROGRAM, $standbyPort);
         }
-
-        writeln($status);
-        if (!str_contains($status, 'RUNNING')) {
-            throw new \RuntimeException('SSR failed to restart: '.$status);
-        }
+        restartSsrProgram(SSR_PRIMARY_PROGRAM);
     }
 
     /*
@@ -428,28 +413,9 @@ task('deploy:restart-ssr-by-supervisorctl', function () {
         $ssrPort = '13714';
     }
 
-    /*
-     * Always verify the SSR server answers, even when no restart was needed:
-     * supervisor can report RUNNING while the port is dead, and a daemon that
-     * died between deploys would otherwise stay dead through every
-     * no-frontend-change deploy (helio served CSR silently until 2026-07-13).
-     */
-    $health = run(
-        "bash -c 'for i in \$(seq 1 15); do "
-        ."curl -fsS -m 2 http://127.0.0.1:$ssrPort/health >/dev/null 2>&1 && { echo OK; exit 0; }; "
-        ."sleep 2; done; echo DEAD; exit 0'"
-    );
-    if (!str_contains($health, 'OK')) {
-        run("bash -c 'sudo /usr/bin/supervisorctl restart inertia-ssr-production || true'");
-        $health = run(
-            "bash -c 'for i in \$(seq 1 15); do "
-            ."curl -fsS -m 2 http://127.0.0.1:$ssrPort/health >/dev/null 2>&1 && { echo OK; exit 0; }; "
-            ."sleep 2; done; echo DEAD; exit 0'"
-        );
-    }
-    writeln('SSR health on '.currentHost()->getAlias().': '.$health);
-    if (!str_contains($health, 'OK')) {
-        throw new \RuntimeException('Inertia SSR server is not answering on 127.0.0.1:'.$ssrPort.' on host '.currentHost()->getAlias());
+    ensureSsrAnswers(SSR_PRIMARY_PROGRAM, $ssrPort);
+    if ($standbyPort !== null) {
+        ensureSsrAnswers(SSR_STANDBY_PROGRAM, $standbyPort);
     }
 
     /*
@@ -473,6 +439,85 @@ task('deploy:restart-ssr-by-supervisorctl', function () {
         throw new \RuntimeException('Storefront SSR output is broken on '.currentHost()->getAlias().' ('.$ssrCheckHost.'): '.$problem);
     }
 })->select('env=prod|staging');
+
+const SSR_PRIMARY_PROGRAM = 'inertia-ssr-production';
+const SSR_STANDBY_PROGRAM = 'inertia-ssr-production-standby';
+
+/*
+ * The standby SSR server keeps pages server rendered while the primary restarts
+ * (ReportingSsrGateway). It takes part only once both halves exist on the host:
+ * INERTIA_SSR_STANDBY_URL in the release .env and its supervisor program.
+ */
+function ssrStandbyPort(): ?string
+{
+    $standbyUrl = trim(run(
+        "cd {{release_path}} && (grep -E '^INERTIA_SSR_STANDBY_URL=' .env || true)"
+        ." | head -1 | cut -d= -f2- | tr -d '\"'"
+    ));
+    if ($standbyUrl === '') {
+        return null;
+    }
+
+    $status = run("bash -c 'sudo /usr/bin/supervisorctl status ".SSR_STANDBY_PROGRAM." || true'");
+    if (str_contains($status, 'no such process')) {
+        writeln('<comment>INERTIA_SSR_STANDBY_URL is set but '.SSR_STANDBY_PROGRAM.' is not installed on '.currentHost()->getAlias().'; restarting the primary alone.</comment>');
+
+        return null;
+    }
+
+    return (string) (parse_url($standbyUrl, PHP_URL_PORT) ?: '13716');
+}
+
+function restartSsrProgram(string $program): void
+{
+    // ponytail: wrap in bash -c so the command does not start with "sudo" —
+    // Deployer's run() treats any failing sudo command as "needs password" and
+    // crashes on {{remote_user}}, masking a transient supervisorctl non-zero exit.
+    run("bash -c 'sudo /usr/bin/supervisorctl restart $program || true'");
+
+    // ponytail: SSR is slow to stop on some hosts (STOPPING lingers after
+    // restart returns), so poll up to 60s instead of a single status check.
+    $status = run(
+        "bash -c 'for i in \$(seq 1 30); do "
+        ."s=\$(sudo /usr/bin/supervisorctl status $program); "
+        ."case \$s in *RUNNING*) echo \"\$s\"; exit 0;; esac; "
+        ."sleep 2; done; echo \"\$s\"; exit 0'"
+    );
+    if (!str_contains($status, 'RUNNING')) {
+        run("bash -c 'sudo /usr/bin/supervisorctl start $program || true'");
+        $status = run("bash -c 'sleep 3; sudo /usr/bin/supervisorctl status $program || true'");
+    }
+
+    writeln($status);
+    if (!str_contains($status, 'RUNNING')) {
+        throw new \RuntimeException('SSR failed to restart: '.$status);
+    }
+}
+
+/*
+ * Always verify the SSR server answers, even when no restart was needed:
+ * supervisor can report RUNNING while the port is dead, and a daemon that
+ * died between deploys would otherwise stay dead through every
+ * no-frontend-change deploy (helio served CSR silently until 2026-07-13).
+ */
+function ensureSsrAnswers(string $program, string $port): void
+{
+    $waitForHealth = fn () => run(
+        "bash -c 'for i in \$(seq 1 15); do "
+        ."curl -fsS -m 2 http://127.0.0.1:$port/health >/dev/null 2>&1 && { echo OK; exit 0; }; "
+        ."sleep 2; done; echo DEAD; exit 0'"
+    );
+
+    $health = $waitForHealth();
+    if (!str_contains($health, 'OK')) {
+        run("bash -c 'sudo /usr/bin/supervisorctl restart $program || true'");
+        $health = $waitForHealth();
+    }
+    writeln("SSR health ($program) on ".currentHost()->getAlias().': '.$health);
+    if (!str_contains($health, 'OK')) {
+        throw new \RuntimeException("Inertia SSR server ($program) is not answering on 127.0.0.1:$port on host ".currentHost()->getAlias());
+    }
+}
 
 function storefrontSsrProblem(string $html): ?string
 {

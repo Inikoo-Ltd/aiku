@@ -161,7 +161,7 @@ const startServer = () => createServer(
 		return response
 	},
 	{
-		port: import.meta.env.VITE_INERTIA_SSR_PORT ?? 13714,
+		port: Number(process.env.INERTIA_SSR_PORT) || (import.meta.env.VITE_INERTIA_SSR_PORT ?? 13714),
 		cluster: ssrWorkers === 0,
 	}
 )
