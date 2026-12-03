@@ -15,6 +15,9 @@ use App\Actions\GoodsIn\StockDeliveryItem\ChangeStockDeliveryItemQuantity;
 use App\Actions\GoodsIn\StockDeliveryItem\SetStockDeliveryItemCbmInContainer;
 use App\Enums\GoodsIn\Sowing\SowingTypeEnum;
 use App\Enums\GoodsIn\StockDeliveryItem\StockDeliveryItemStateEnum;
+use App\Enums\SysAdmin\Organisation\OrganisationTypeEnum;
+use App\Models\SupplyChain\SupplierProduct;
+use App\Models\SysAdmin\Organisation;
 use App\Models\GoodsIn\Sowing;
 use App\Models\GoodsIn\StockDeliveryItem;
 use App\Models\GoodsIn\StockDeliveryItemBatch;
@@ -81,6 +84,34 @@ class StockDeliveryItemResource extends JsonResource
         $row['removeRoute']             = $rows->pluck('removeRoute')->filter()->first();
 
         return $row;
+    }
+
+    /**
+     * @return array{name: string, parameters: array<int, string>}|null
+     */
+    private function supplierProductRoute(?SupplierProduct $supplierProduct, $request): ?array
+    {
+        if (!$supplierProduct) {
+            return null;
+        }
+
+        $organisation = $request->route('organisation');
+
+        if ($organisation instanceof Organisation && $organisation->type === OrganisationTypeEnum::AGENT) {
+            return [
+                'name'       => 'grp.org.agent.org_supplier_products.show',
+                'parameters' => [$organisation->slug, $supplierProduct->slug],
+            ];
+        }
+
+        if ($request->user()?->authTo(['supply-chain.view', 'compliance.view'])) {
+            return [
+                'name'       => 'grp.supply-chain.supplier_products.show',
+                'parameters' => [$supplierProduct->slug],
+            ];
+        }
+
+        return null;
     }
 
     private function lineRow(StockDeliveryItem $item, $request): array
@@ -162,7 +193,7 @@ class StockDeliveryItemResource extends JsonResource
         return [
             'id'                    => $item->id,
             'slug'                  => $supplierProduct?->slug,
-            'can_view_supplier_product' => (bool) $request->user()?->authTo(['supply-chain.view', 'compliance.view']),
+            'supplierProductRoute'  => $this->supplierProductRoute($supplierProduct, $request),
             'code'                  => $supplierProduct?->code ?? $item->org_stock_code,
             'name'                  => $supplierProduct?->name ?? $item->org_stock_name,
             'units_per_pack'        => $item->orgStock?->packed_in ?: ($supplierProduct?->units_per_pack ?? $unitsPerSko),

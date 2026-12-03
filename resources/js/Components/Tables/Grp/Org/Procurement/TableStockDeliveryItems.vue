@@ -394,12 +394,12 @@ function currentPriceDifference(item: any) {
     }
 }
 
-function supplierProductRoute(item: { slug?: string, can_view_supplier_product?: boolean }) {
-    if (!item.slug || !item.can_view_supplier_product) {
+function supplierProductRoute(item: { supplierProductRoute?: { name: string, parameters: string[] } | null }) {
+    if (!item.supplierProductRoute) {
         return ''
     }
 
-    return route('grp.supply-chain.supplier_products.show', [item.slug])
+    return route(item.supplierProductRoute.name, item.supplierProductRoute.parameters)
 }
 
 function purchaseOrderRoute(purchaseOrder: { purchase_order_slug?: string | null }) {
