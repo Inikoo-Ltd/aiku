@@ -265,7 +265,18 @@ class StaffConversation extends Model implements HasMedia
     {
         return $this->hasParticipant($user)
             || ($this->context_type === 'StaffTask' && $this->group_id === $user->group_id && StaffTask::isSupervisor($user))
-            || $this->isTaskSentToDepartmentOf($user);
+            || $this->isTaskSentToDepartmentOf($user)
+            || $this->isTaskInProjectOf($user);
+    }
+
+    /**
+     * The owner and team of a project read and write in the threads of its tasks, where the answers the project waits on are given.
+     */
+    private function isTaskInProjectOf(User $user): bool
+    {
+        return $this->context_type === 'StaffTask'
+            && $this->group_id === $user->group_id
+            && StaffTask::query()->whereKey($this->context_id)->whereIn('ticket_project_id', StaffTask::projectIdsOf($user))->exists();
     }
 
     /**
