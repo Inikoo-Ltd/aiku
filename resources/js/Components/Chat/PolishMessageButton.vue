@@ -4,6 +4,7 @@ import axios from "axios"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { faWandMagicSparkles, faRotateLeft, faSpinner, faPaperPlane } from "@fortawesome/free-solid-svg-icons"
 import { ctrans } from "@/Composables/useTrans"
+import { usePage } from "@inertiajs/vue3"
 
 const props = defineProps<{
     modelValue?: string | null
@@ -80,6 +81,9 @@ const polishAndSend = async () => {
 
 defineExpose({ polishAndSend })
 
+const prefersPolishOnly = computed(() => (usePage().props as any)?.auth?.user?.settings?.verba_polish_button === "polish")
+const isShown = computed(() => props.channel !== "verba" || props.iconOnly || (props.sendOnly ? !prefersPolishOnly.value : prefersPolishOnly.value))
+
 const isMac = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform)
 
 const feedback = computed(() => {
@@ -103,7 +107,8 @@ const undo = () => {
 </script>
 
 <template>
-    <span v-if="sendOnly" class="inline-flex min-w-0 items-center gap-1.5">
+    <template v-if="!isShown" />
+    <span v-else-if="sendOnly" class="inline-flex min-w-0 items-center gap-1.5">
         <span v-if="error" class="truncate text-xs text-red-600" :title="error">{{ error }}</span>
         <button type="button" @mousedown.prevent @click="polishAndSend" :disabled="isPolishing || !(modelValue ?? '').trim()"
             class="inline-flex shrink-0 items-center gap-1 rounded-md border border-pink-300 bg-white px-1.5 py-0.5 text-[11px] font-medium text-pink-800 transition-colors hover:bg-pink-50 disabled:cursor-not-allowed disabled:opacity-50"

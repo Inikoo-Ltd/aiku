@@ -68,6 +68,9 @@ class UpdateProfile extends OrgAction
         if (Arr::exists($modelData, 'verba_send_on_drop')) {
             $modelData['settings']['verba_send_on_drop'] = (bool) Arr::pull($modelData, 'verba_send_on_drop');
         }
+        if (Arr::exists($modelData, 'verba_polish_button')) {
+            $modelData['settings']['verba_polish_button'] = Arr::pull($modelData, 'verba_polish_button');
+        }
         if (Arr::exists($modelData, 'hide_logo')) {
             $hideLogo                           = Arr::pull($modelData, 'hide_logo');
             $modelData['settings']['hide_logo'] = $hideLogo;
@@ -395,6 +398,7 @@ class UpdateProfile extends OrgAction
             'hide_logo'         => ['sometimes', 'boolean'],
             'verba_more_room'   => ['sometimes', 'boolean'],
             'verba_send_on_drop' => ['sometimes', 'boolean'],
+            'verba_polish_button' => ['sometimes', Rule::in(['polish_and_send', 'polish'])],
             'chat_auto_translate' => ['sometimes', 'boolean'],
             'chat_wallpaper'         => ['sometimes', 'array'],
             'chat_wallpaper.pattern' => ['sometimes', 'string', Rule::in([StaffChatWallpaper::NONE, ...array_filter(array_keys(StaffChatWallpaper::PATTERNS), fn (string $pattern) => StaffChatWallpaper::isOffered($pattern))])],

@@ -132,6 +132,16 @@ class EditProfileSettings
                                 "noIcon"          => true,
                                 "value"           => (bool) Arr::get($user->settings, 'verba_send_on_drop', false),
                             ],
+                            "verba_polish_button" => [
+                                "type"        => "select",
+                                "label"       => __("Polish button"),
+                                "information" => __("Which polish button shows under the message box. Polish & send corrects your message and sends it in one go. Polish with AI corrects it so you can read it before you send"),
+                                "value"       => Arr::get($user->settings, 'verba_polish_button') ?? 'polish_and_send',
+                                "options"     => [
+                                    ['value' => 'polish_and_send', 'label' => __('Polish & send')],
+                                    ['value' => 'polish', 'label' => __('Polish with AI')],
+                                ],
+                            ],
                         ],
                     ],
                     [
