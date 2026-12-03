@@ -281,7 +281,7 @@ test('the unit label needs a barcode to be printable and the SKO label does not'
         ->and($noBarcode['sko']['printable'])->toBeTrue();
 });
 
-test('the SKO label offers only its own fields and its own four sizes', function () {
+test('the SKO label offers only its own fields and its own five sizes', function () {
     $orgStock = ($this->makeOrgStock)([[
         'country_of_origin' => $this->country->code,
         'origin_country_id' => $this->country->id,
@@ -295,7 +295,7 @@ test('the SKO label offers only its own fields and its own four sizes', function
         ->and(collect($options['fields']['unit'])->pluck('key')->all())
         ->toBe(['with_image', 'with_made_in', 'with_manufactured_by', 'with_weight', 'with_custom_text', 'with_account_signature', 'with_eu_responsible_person', 'with_es_importer'])
         ->and(collect($options['sizes']['sko'])->pluck('key')->all())
-        ->toBe(['63x29.6', '63.5x29.6', '70x29.7', '130x60'])
+        ->toBe(['63x29.6', '63.5x29.6', '70x29.7', '99x70', '130x60'])
         ->and($options['sizes']['unit'])->toHaveCount(8);
 });
 

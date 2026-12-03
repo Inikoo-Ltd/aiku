@@ -37,7 +37,9 @@ class PdfOrgStockLabel
      * The label stocks Aurora offered, kept to the millimetre so a roll bought for the old system
      * still prints straight out of this one. 105 x 37 is the exception: it is cut by hand from plain
      * A5 by those who found the 125 x 37 label too wide. 150 x 100 is the thermal roll a carton
-     * label is printed on one at a time, so it has no sheet.
+     * label is printed on one at a time, so it has no sheet. 99 x 70 is an upright A4 cut into nine
+     * with no margins, each label lying on its side, for an SKO label between the small stocks and
+     * 130 x 60.
      */
     public const SIZES = [
         '63x29.6'   => ['width' => 63.0, 'height' => 29.6],
@@ -47,6 +49,7 @@ class PdfOrgStockLabel
         '125x37'    => ['width' => 125.0, 'height' => 37.0],
         '105x37'    => ['width' => 105.0, 'height' => 37.0],
         '130x60'    => ['width' => 130.0, 'height' => 60.0],
+        '99x70'     => ['width' => 99.0, 'height' => 70.0],
         '140x90'    => ['width' => 140.0, 'height' => 90.0],
         '97x69'     => ['width' => 97.0, 'height' => 69.0],
         '105x74.25' => ['width' => 105.0, 'height' => 74.25],
@@ -59,7 +62,7 @@ class PdfOrgStockLabel
      */
     public const LEVEL_SIZES = [
         'unit' => ['63x29.6', '63.5x29.6', '70x29.7', '70x30', '125x37', '105x37', '130x60', '140x90'],
-        'sko'    => ['63x29.6', '63.5x29.6', '70x29.7', '130x60'],
+        'sko'    => ['63x29.6', '63.5x29.6', '70x29.7', '99x70', '130x60'],
         'carton' => ['97x69', '105x74.25', '150x100'],
     ];
 
@@ -166,6 +169,19 @@ class PdfOrgStockLabel
             'column_gap'  => 5.0,
             'row_gap'     => 5.0,
             'orientation' => 'L',
+        ],
+        '99x70'     => [
+            'code'        => 'A4-99x70',
+            'columns'     => 3,
+            'rows'        => 3,
+            'cell_width'  => 99.0,
+            'cell_height' => 70.0,
+            'margin_top'  => 0.0,
+            'margin_left' => 0.0,
+            'column_gap'  => 0.0,
+            'row_gap'     => 0.0,
+            'orientation' => 'P',
+            'rotated'     => true,
         ],
         '140x90'    => [
             'code'        => 'EU30129',
@@ -380,6 +396,7 @@ class PdfOrgStockLabel
             'cellTopPadding' => self::TOP_PADDING + $rowSpacing / 2,
             'cellBottomPadding' => self::CELL_PADDING + $rowSpacing / 2,
             'cutGuides'   => filter_var($options['cut_guides'] ?? false, FILTER_VALIDATE_BOOLEAN),
+            'isRotated'   => $sheet['rotated'] ?? false,
         ], [], [
             'title'         => $filename,
             'format'        => $sheet['paper'] ?? 'A4',
@@ -402,11 +419,15 @@ class PdfOrgStockLabel
     {
         $cells = [];
 
+        $isRotated = $sheet['rotated'] ?? false;
+        $stepX     = ($isRotated ? $sheet['cell_height'] : $sheet['cell_width']) + $sheet['column_gap'];
+        $stepY     = ($isRotated ? $sheet['cell_width'] : $sheet['cell_height']) + $sheet['row_gap'];
+
         for ($row = 0; $row < $sheet['rows']; $row++) {
             for ($column = 0; $column < $sheet['columns']; $column++) {
                 $cells[] = [
-                    'left' => $sheet['margin_left'] + $column * ($sheet['cell_width'] + $sheet['column_gap']),
-                    'top'  => $sheet['margin_top'] + $row * ($sheet['cell_height'] + $sheet['row_gap']),
+                    'left' => $sheet['margin_left'] + $column * $stepX,
+                    'top'  => $sheet['margin_top'] + $row * $stepY,
                 ];
             }
         }
