@@ -344,8 +344,22 @@ const slackDirectOf = (conversation: DirectRow) => {
 const unreadOfConversation = (conversation: DirectRow) => (conversation.unread_count ?? 0) + (slackDirectOf(conversation) ? unreadOf(slackDirectOf(conversation)!.id) : 0)
 const lastActivityOf = (conversation: DirectRow) => Math.max(Date.parse(conversation.last_message_at ?? "") || 0, Date.parse(slackDirectOf(conversation)?.last_message_at ?? "") || 0)
 const peopleWithAikuChat = computed(() => new Set(messagingConversations.value.map(otherUserIdOf).filter((id): id is number => !!id)))
-const separateDirectChannels = computed(() => knownDirectChannels.value.filter((channel) => !channel.other_user_id || !peopleWithAikuChat.value.has(channel.other_user_id)))
-const openDirect = (channel: SlackChannelListItem) => channel.other_user_id && store.openCombined(channel.other_user_id)
+const keptSlackDirectUserIds = ref<number[]>([])
+const separateDirectChannels = computed(() => knownDirectChannels.value.filter((channel) => !channel.other_user_id || !peopleWithAikuChat.value.has(channel.other_user_id) || keptSlackDirectUserIds.value.includes(channel.other_user_id)))
+const directChatWith = (userId: number) => [...messagingConversations.value, ...(selectedConversation.value ? [selectedConversation.value] : [])].find((conversation) => otherUserIdOf(conversation) === userId) ?? null
+const isDirectChatOpenWith = (userId: number | null | undefined) => !!userId && !!selectedConversation.value && otherUserIdOf(selectedConversation.value) === userId
+const directChannelUnread = (channel: SlackChannelListItem) => unreadOf(channel.id) + (channel.other_user_id && keptSlackDirectUserIds.value.includes(channel.other_user_id) ? directChatWith(channel.other_user_id)?.unread_count ?? 0 : 0)
+const openDirect = async (channel: SlackChannelListItem) => {
+    const userId = channel.other_user_id
+    if (!userId) return
+    if (!keptSlackDirectUserIds.value.includes(userId)) keptSlackDirectUserIds.value = [...keptSlackDirectUserIds.value, userId]
+    const existing = directChatWith(userId)
+    if (existing) {
+        selectConversation(existing.ulid)
+        return
+    }
+    await startChatWith({ id: userId })
+}
 const isVerbration = (conversation: { type?: string; context_type?: string | null; name?: string | null } | null | undefined) => !!conversation && conversation.type === "group" && !conversation.context_type && !!conversation.name
 const conversationRoute = (ulid: string) => {
     const conversation = store.conversationByUlid(ulid)
@@ -671,7 +685,7 @@ const homeTab = computed(() => (isChannelsTab.value ? "desks" : "directs"))
 const isNothingSelected = computed(() => !selectedUlid.value && !showSlackChannel.value)
 const tabConversations = computed(() => isOpsTab.value ? [] : isChannelsTab.value
     ? (isGroups.value ? messagingConversations.value.filter((conversation) => isVerbration(conversation) && !conversation.team) : [])
-    : messagingConversations.value.filter((conversation) => !isVerbration(conversation)).sort((a, b) => lastActivityOf(b) - lastActivityOf(a)))
+    : messagingConversations.value.filter((conversation) => !isVerbration(conversation) && !keptSlackDirectUserIds.value.includes(otherUserIdOf(conversation) ?? 0)).sort((a, b) => lastActivityOf(b) - lastActivityOf(a)))
 const teamConversations = computed(() => (isChannelsTab.value
     ? messagingConversations.value.filter((conversation) => conversation.team && !conversation.team.is_archived && !conversation.my_left_at && (!filterText.value || matchesFilter(conversationTitle(conversation))))
     : []))
@@ -957,9 +971,9 @@ onUnmounted(() => {
                             @select="openDirect(channel)"
                             :user-id="channel.other_user_id"
                             icon="fab fa-slack"
-                            :unread="unreadOf(channel.id)"
+                            :unread="directChannelUnread(channel)"
                             :mentions="mentionsOf(channel.id)"
-                            :is-active="isSelectedChannel(channel.id)"
+                            :is-active="isSelectedChannel(channel.id) || isDirectChatOpenWith(channel.other_user_id)"
                             :is-starred="false" />
                         <DeskSidebarRow
                             v-for="channel in shownPrivateChannels"
@@ -1170,9 +1184,9 @@ onUnmounted(() => {
                         :visit="slackVisitFor(channel.id)"
                         @select="openDirect(channel)"
                         icon="fab fa-slack"
-                        :unread="unreadOf(channel.id)"
+                        :unread="directChannelUnread(channel)"
                         :mentions="mentionsOf(channel.id)"
-                        :is-active="isSelectedChannel(channel.id)" />
+                        :is-active="isSelectedChannel(channel.id) || isDirectChatOpenWith(channel.other_user_id)" />
                     <DeskSidebarRow
                         v-for="channel in compactPrivateChannels"
                         :key="'compact-private-' + channel.id"
