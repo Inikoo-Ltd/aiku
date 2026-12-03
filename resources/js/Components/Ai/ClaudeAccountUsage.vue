@@ -51,7 +51,7 @@ const timeFormat = (iso: string) => new Date(iso).toLocaleString(undefined, { we
     <div class="rounded-xl border border-gray-200 bg-white p-4 text-sm shadow-sm">
         <div class="mb-3 flex items-baseline justify-between gap-2">
             <Link :href="route('grp.ai.claude.dashboard')" class="font-semibold text-gray-800 hover:underline">{{ ctrans("Claude accounts: weekly usage") }}</Link>
-            <Link :href="route('grp.chat.ai.dashboard')" class="text-xs text-gray-500 hover:text-gray-700 hover:underline">{{ ctrans("Customer service runs") }}</Link>
+            <Link v-if="!route().current('grp.ai.claude.dashboard')" :href="route('grp.ai.claude.dashboard')" class="text-xs text-gray-500 hover:text-gray-700 hover:underline">{{ ctrans("See more") }}</Link>
         </div>
         <div v-if="!Object.keys(usage).length" class="text-xs text-gray-500">{{ ctrans("No usage reading in the last two weeks") }}</div>
         <div v-for="(row, account) in usage" :key="account" class="py-1.5">
