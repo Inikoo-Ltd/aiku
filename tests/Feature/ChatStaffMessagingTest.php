@@ -336,6 +336,39 @@ describe('staff messaging', function () {
             ->and($response->json('data.body'))->toBe('');
     });
 
+    test('an office file is sent as a message, opened only by members, listed under Files & links, and other kinds are refused', function () {
+        Event::fake([\App\Events\StaffMessageSent::class]);
+        fakeActionJobs(\App\Actions\Chat\Staff\TranslateStaffMessage::class);
+        \Illuminate\Support\Facades\Storage::fake('public');
+        $outsider     = User::factory()->create(['group_id' => $this->user->group_id, 'language_id' => $this->user->language_id, 'status' => true]);
+        $conversation = \App\Actions\Chat\Staff\StoreStaffConversation::run($this->user, ['user_ids' => [$this->otherUser->id]]);
+
+        $sent = actingAs($this->user)->post(route('grp.chat.staff.conversations.messages.store', $conversation), [
+            'file' => \Illuminate\Http\UploadedFile::fake()->createWithContent('Supplier quote.pdf', "%PDF-1.4\n1 0 obj << /Type /Catalog >> endobj\ntrailer << /Root 1 0 R >>\n%%EOF\n"),
+        ])->assertSuccessful();
+        $messageId = $sent->json('data.id');
+
+        expect($sent->json('data.image'))->toBeNull()
+            ->and($sent->json('data.file'))->toMatchArray(['name' => 'Supplier quote.pdf', 'type' => 'PDF', 'state' => 'ready', 'opens_in_tab' => true, 'url' => route('grp.chat.staff.messages.file.show', $messageId)])
+            ->and(\App\Models\Chat\StaffMessage::find($messageId)->hasImage())->toBeFalse();
+
+        actingAs($outsider)->get(route('grp.chat.staff.messages.file.show', $messageId))->assertNotFound();
+        actingAs($this->otherUser)->get(route('grp.chat.staff.messages.file.show', $messageId))->assertOk()->assertHeader('Content-Type', 'application/pdf');
+        expect(actingAs($this->otherUser)->get(route('grp.chat.staff.messages.file.show', [$messageId, 'download' => 1]))->headers->get('Content-Disposition'))->toStartWith('attachment');
+
+        $shared = actingAs($this->otherUser)->getJson(route('grp.chat.staff.conversations.files-links', [$conversation, 'kind' => 'files']))->assertOk()->json('items');
+        expect(collect($shared)->pluck('kind')->all())->toBe(['file'])
+            ->and($shared[0]['file']['name'])->toBe('Supplier quote.pdf')
+            ->and(collect(actingAs($this->otherUser)->getJson(route('grp.chat.staff.conversations.files-links', [$conversation, 'kind' => 'media']))->json('items'))->pluck('message_id')->all())->not->toContain($messageId);
+
+        actingAs($this->user)->postJson(route('grp.chat.staff.conversations.messages.store', $conversation), [
+            'file' => \Illuminate\Http\UploadedFile::fake()->create('tool.exe', 10, 'application/x-msdownload'),
+        ])->assertJsonValidationErrors('file');
+        actingAs($this->user)->postJson(route('grp.chat.staff.conversations.messages.store', $conversation), [
+            'file' => \Illuminate\Http\UploadedFile::fake()->create('huge.xlsx', 26000, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'),
+        ])->assertJsonValidationErrors('file');
+    });
+
     test('a voice message is stored, transcribed into its body without the silence, heard only by members and ticked once when someone else plays it, INI-605', function () {
         Event::fake([\App\Events\StaffMessageSent::class]);
         fakeActionJobs(\App\Actions\Chat\Staff\TranslateStaffMessage::class, \App\Actions\Chat\Staff\Voice\TranscribeStaffVoiceMessage::class);
@@ -429,7 +462,7 @@ describe('staff messaging', function () {
             ->and(count($first['items']) + count($rest['items']))->toBe(GetStaffConversationFilesAndLinks::PER_PAGE + 3)
             ->and($rest['next_cursor'])->toBeNull();
 
-        actingAs($this->user)->getJson($url(['kind' => 'files']))->assertUnprocessable();
+        actingAs($this->user)->getJson($url(['kind' => 'everything']))->assertUnprocessable();
         actingAs(User::factory()->create(['group_id' => $this->user->group_id]))->getJson($url())->assertForbidden();
     });
 

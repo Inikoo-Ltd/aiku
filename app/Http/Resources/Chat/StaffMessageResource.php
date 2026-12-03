@@ -51,7 +51,8 @@ class StaffMessageResource extends JsonResource
             'language_id'       => $this->language_id,
             'translations'      => $translations,
             'reactions'         => $reactions,
-            'image'             => $this->media_id && !$this->isVoice() ? $this->imageSources(0, 0, 'attachment') : null,
+            'image'             => $this->hasImage() ? $this->imageSources(0, 0, 'attachment') : null,
+            'file'              => self::fileOf($this->resource),
             'voice'             => $this->isVoice() ? [
                 'url'         => route('grp.chat.staff.messages.voice.show', $this->id),
                 'duration'    => $this->voice['duration'] ?? null,
@@ -113,6 +114,30 @@ class StaffMessageResource extends JsonResource
             'of'    => $question?->route === VerbaQuestion::ROUTE_OWN_ASSISTANT ? $question->user->chatName() : null,
             'share' => $question && $question->route === VerbaQuestion::ROUTE_OWN_ASSISTANT && $question->is_private_answer && $question->status === VerbaQuestion::STATUS_ANSWERED
                 && $question->answer_message_id === $this->id && !$question->shared_message_id ? $question->ulid : null,
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>|null
+     */
+    public static function fileOf(StaffMessage $message): ?array
+    {
+        if (!$message->isFile()) {
+            return null;
+        }
+
+        return [
+            'id'            => (string) $message->id,
+            'name'          => $message->file['name'] ?? __('File'),
+            'type'          => strtoupper(pathinfo($message->file['name'] ?? '', PATHINFO_EXTENSION)) ?: null,
+            'size'          => $message->file['size'] ?? null,
+            'state'         => 'ready',
+            'note'          => null,
+            'is_image'      => false,
+            'opens_in_tab'  => ($message->file['mime'] ?? null) === 'application/pdf',
+            'url'           => route('grp.chat.staff.messages.file.show', $message->id),
+            'thumbnail_url' => null,
+            'external_url'  => null,
         ];
     }
 }

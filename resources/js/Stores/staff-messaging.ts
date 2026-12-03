@@ -4,6 +4,7 @@
  * Copyright (c) 2026, Raul A Perusquia Flores
  */
 
+import type { SlackMessageFile } from "@/Components/Messaging/Slack/SlackMessageFiles.vue"
 import { defineStore } from "pinia"
 import axios from "axios"
 import { router, usePage } from "@inertiajs/vue3"
@@ -30,6 +31,7 @@ export interface StaffMessage {
     translations: Record<string, string>
     reactions: StaffMessageReactions
     image: any
+    file?: SlackMessageFile | null
     gif_url?: string | null
     voice?: { url: string; duration: number | null; status: "transcribing" | "transcribed" | "not_transcribed" | null; listened_by: number[] } | null
     call?: { ulid: string; kind?: "voice" | "video" | "screen"; outcome: "answered" | "declined" | "missed" | "cancelled" | null; started_by_user_id: number; duration_seconds: number | null; joined: string[] } | null
@@ -697,7 +699,7 @@ export const useStaffMessaging = defineStore("staff-messaging", {
             const form = new FormData()
             if (body) form.append("body", body)
             if (parentId) form.append("parent_id", String(parentId))
-            form.append("image", image)
+            form.append(image.type.startsWith("image/") ? "image" : "file", image)
 
             const { data } = await axios.post(route("grp.chat.staff.conversations.messages.store", ulid), form, { headers: { "Content-Type": "multipart/form-data" } })
             const message: StaffMessage = data.data

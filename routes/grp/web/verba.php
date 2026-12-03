@@ -99,6 +99,8 @@ Route::name('staff.')->middleware('throttle:240,1')->group(function () {
     Route::post('/calls/{staffCall}/recording', \App\Actions\Chat\Staff\Call\Recording\StartStaffCallRecording::class)->middleware('throttle:10,1,staff-call-recording')->name('calls.recording.start');
     Route::delete('/calls/{staffCall}/recording', \App\Actions\Chat\Staff\Call\Recording\StopStaffCallRecording::class)->name('calls.recording.stop');
     Route::get('/call-recordings/{staffCallRecording}', \App\Actions\Chat\Staff\Call\Recording\ShowStaffCallRecording::class)->name('calls.recordings.show');
+    Route::get('/call-recordings/{staffCallRecording}/audio', \App\Actions\Chat\Staff\Call\Recording\ShowStaffCallRecordingAudio::class)->middleware('throttle:120,1,staff-call-audio')->name('calls.recordings.audio');
+    Route::get('/calls/{staffCall}/summary', \App\Actions\Chat\Staff\Call\Recording\ShowStaffCallSummary::class)->name('calls.summary');
     Route::get('/slack', \App\Actions\Chat\Staff\UI\ShowStaffSlackChannels::class)->name('slack.index');
     Route::get('/slack/{slackChannel}', [\App\Actions\Chat\Staff\UI\ShowStaffSlackChannels::class, 'inSlackChannel'])->name('slack.show');
     Route::get('/slack/{slackChannel}/thread', \App\Actions\Chat\Staff\Json\GetSlackThread::class)->name('slack.thread');
@@ -167,6 +169,11 @@ Route::get('messages/{staffMessage}/voice', \App\Actions\Chat\Staff\Voice\ShowSt
     ->whereNumber('staffMessage')
     ->middleware('throttle:900,1,staff-voice-audio')
     ->name('staff.messages.voice.show');
+
+Route::get('messages/{staffMessage}/file', \App\Actions\Chat\Staff\UI\ShowStaffMessageFile::class)
+    ->whereNumber('staffMessage')
+    ->middleware('throttle:900,1,staff-message-files')
+    ->name('staff.messages.file.show');
 
 Route::get('slack/messages/{slackMessage}/files/{slackFile}', \App\Actions\Chat\Staff\UI\ShowSlackMessageFile::class)
     ->whereNumber('slackMessage')

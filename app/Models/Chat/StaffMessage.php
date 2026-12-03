@@ -26,6 +26,7 @@ use Spatie\MediaLibrary\InteractsWithMedia;
  * @property int $user_id
  * @property int|null $parent_id
  * @property string $body
+ * @property array{name: string, size: int, mime: string}|null $file
  */
 class StaffMessage extends Model implements HasMedia
 {
@@ -42,11 +43,18 @@ class StaffMessage extends Model implements HasMedia
         return [
             'mentions' => 'array',
             'voice'    => 'array',
+            'file'     => 'array',
             'is_important' => 'boolean',
         ];
     }
 
     public const string VOICE_COLLECTION = 'staff_chat_voice';
+
+    public const string FILE_COLLECTION = 'staff_chat_files';
+
+    public const array FILE_EXTENSIONS = ['pdf', 'doc', 'docx', 'xls', 'xlsx', 'csv', 'ppt', 'pptx', 'odt', 'ods', 'odp', 'rtf', 'txt', 'zip'];
+
+    public const int FILE_MAX_KILOBYTES = 25600;
 
     public const string VOICE_TRANSCRIBING = 'transcribing';
 
@@ -57,6 +65,16 @@ class StaffMessage extends Model implements HasMedia
     public function isVoice(): bool
     {
         return $this->voice !== null;
+    }
+
+    public function isFile(): bool
+    {
+        return $this->file !== null;
+    }
+
+    public function hasImage(): bool
+    {
+        return $this->media_id !== null && !$this->isVoice() && !$this->isFile();
     }
 
     /**

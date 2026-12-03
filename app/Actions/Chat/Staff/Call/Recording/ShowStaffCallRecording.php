@@ -9,6 +9,7 @@
 namespace App\Actions\Chat\Staff\Call\Recording;
 
 use App\Actions\Chat\Staff\UI\ShowStaffMessaging;
+use App\Events\BroadcastCallSummariesUpdate;
 use App\Models\Chat\StaffCallRecording;
 use App\Models\Chat\StaffCallRecordingTrack;
 use App\Models\SysAdmin\User;
@@ -36,11 +37,15 @@ class ShowStaffCallRecording
             'started_by'       => $recording->startedBy->chatName(),
             'started_at'       => $recording->started_at->toIso8601ZuluString(),
             'duration_seconds' => $recording->stopped_at ? (int) $recording->started_at->diffInSeconds($recording->stopped_at) : null,
-            'people'           => $recording->peopleRecorded()->get()->map(fn (User $user) => $user->chatName())->values()->all(),
+            'people'           => $recording->peopleRecorded()->get()->map(fn (User $user) => [
+                'name'   => $user->chatName(),
+                'avatar' => $user->image_id ? User::chatAvatarOf($user->imageSources(0, 64)) : null,
+            ])->values()->all(),
             'summary'          => $recording->summary,
             'transcript'       => $recording->transcript ?? [],
             'audio'            => $recording->audio_deleted_at ? 'deleted' : ($recording->delete_audio_at ? 'kept' : 'pending'),
             'delete_audio_at'  => $recording->delete_audio_at?->toIso8601ZuluString(),
+            'audio_url'        => $recording->hasPlayableAudio() ? route('grp.chat.staff.calls.recordings.audio', $recording->ulid) : null,
             'missing_speakers' => $recording->tracks()->where('status', StaffCallRecordingTrack::STATUS_FAILED)->pluck('speaker')->unique()->values()->all(),
         ];
     }
@@ -50,8 +55,12 @@ class ShowStaffCallRecording
         return $request->route('staffCallRecording')->isVisibleTo($request->user());
     }
 
-    public function asController(StaffCallRecording $staffCallRecording): StaffCallRecording
+    public function asController(StaffCallRecording $staffCallRecording, ActionRequest $request): StaffCallRecording
     {
+        if (StaffCallRecording::markReadBy($request->user(), [$staffCallRecording->id])) {
+            BroadcastCallSummariesUpdate::dispatchFor($request->user());
+        }
+
         return $staffCallRecording;
     }
 

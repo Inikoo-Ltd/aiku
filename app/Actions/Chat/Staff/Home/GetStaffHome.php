@@ -61,7 +61,7 @@ class GetStaffHome
                 'author'     => $story->author?->chatName(),
                 'avatar'     => $story->author?->imageSources(48, 48),
                 'where'      => $story->staffConversation?->name ?? ('#'.$story->slackChannel?->name),
-                'image'      => $story->staffMessage?->media_id && !$story->staffMessage->isVoice()
+                'image'      => $story->staffMessage?->hasImage()
                     ? $story->staffMessage->imageSources(1200, 0, 'attachment')
                     : collect($slackFiles[$story->slack_message_id] ?? [])->firstWhere('is_image', true)['url'] ?? null,
                 'url'        => $story->staff_conversation_id

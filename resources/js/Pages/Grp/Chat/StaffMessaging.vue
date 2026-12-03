@@ -25,7 +25,7 @@ import VerbaCallsList, { type CallRow } from "@/Components/Messaging/VerbaCallsL
 import { chatOpenedFromCalls } from "@/Composables/useCallPhone"
 import { readCachedList, readCachedSlackChannel, writeCachedList, writeCachedSlackChannel } from "@/Composables/useStaffChatCache"
 import { verbaSlackOpener } from "@/Composables/useVerbaApp"
-import { isVerbaActivityOpen, verbaActivityUnread } from "@/Composables/useVerbaActivity"
+import { isVerbaActivityOpen, verbaActivityUnread, verbaCallSummariesUnread } from "@/Composables/useVerbaActivity"
 import { useStaffCalls } from "@/Stores/staff-calls"
 import MessagingConversation from "@/Components/Messaging/MessagingConversation.vue"
 import StaffTeamRoom from "@/Components/Messaging/Team/StaffTeamRoom.vue"
@@ -662,7 +662,7 @@ const callStore = useStaffCalls()
 const verbaPages = computed(() => [
     { key: "home", label: ctrans("Home"), icon: "fal fa-home", route: "grp.chat.staff.feed", isActive: isFeed.value, unread: 0 },
     { key: "activity", label: ctrans("Activity"), icon: "fal fa-bell", route: "grp.chat.staff.activity", isActive: currentRouteName.value === "grp.chat.staff.activity", unread: verbaActivityUnread() },
-    ...(props.calls_enabled || callStore.enabled ? [{ key: "calls", label: ctrans("Calls"), icon: "fal fa-phone", route: "grp.chat.staff.calls.index", isActive: isCallsPage.value, unread: 0 }] : []),
+    ...(props.calls_enabled || callStore.enabled ? [{ key: "calls", label: ctrans("Calls"), icon: "fal fa-phone", route: "grp.chat.staff.calls.index", isActive: isCallsPage.value, unread: verbaCallSummariesUnread() }] : []),
 ])
 const openCall = async (row: CallRow) => {
     const ulid = row.conversation_ulid

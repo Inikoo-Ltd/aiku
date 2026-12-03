@@ -240,6 +240,11 @@ class StaffCall extends Model
         return $this->belongsTo(StaffMeeting::class, 'staff_meeting_id');
     }
 
+    public function recordings(): HasMany
+    {
+        return $this->hasMany(StaffCallRecording::class);
+    }
+
     public function guests(): HasMany
     {
         return $this->hasMany(StaffMeetingGuest::class);

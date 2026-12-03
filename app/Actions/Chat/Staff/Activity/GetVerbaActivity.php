@@ -15,6 +15,7 @@ use App\Actions\Chat\Staff\Slack\NotifySlackMentions;
 use App\Actions\Chat\Staff\Slack\RefreshSlackMessageSearch;
 use App\Models\Chat\SlackChannel;
 use App\Models\Chat\SlackMessage;
+use App\Models\Chat\StaffCallRecording;
 use App\Models\Chat\StaffMessage;
 use App\Models\SysAdmin\User;
 use Illuminate\Database\Eloquent\Builder;
@@ -106,6 +107,9 @@ class GetVerbaActivity
         if (in_array($kind, ['all', 'dms'], true)) {
             $sources[] = $this->staffDirects($user, $from, $before, $strict, $limit);
         }
+        if (in_array($kind, ['all', 'concerns'], true)) {
+            $sources[] = $this->callSummaries($user, $from, $before, $strict, $limit);
+        }
 
         return collect($sources)->flatten(1)->sortByDesc(fn (array $row) => $row['at']->format('U.u'))->take($limit)->values();
     }
@@ -183,6 +187,16 @@ class GetVerbaActivity
             ->map(fn ($row) => ['kind' => 'dm', 'source' => 'verba', 'id' => (int) $row->id, 'replies' => 0, 'at' => Carbon::parse($row->created_at)]);
     }
 
+    private function callSummaries(User $user, Carbon $from, ?Carbon $before, bool $strict, int $limit): Collection
+    {
+        return DB::table('staff_call_recording_reads')
+            ->where('user_id', $user->id)
+            ->where('updated_at', $strict ? '>' : '>=', $from)
+            ->when($before, fn ($query) => $query->where('updated_at', '<', $before))
+            ->orderByDesc('updated_at')->limit($limit)->get(['staff_call_recording_id', 'updated_at'])
+            ->map(fn ($row) => ['kind' => 'summary', 'source' => 'summary', 'id' => (int) $row->staff_call_recording_id, 'replies' => 0, 'at' => Carbon::parse($row->updated_at)]);
+    }
+
     private function inDirects(Builder $query, bool $isDirect): Builder
     {
         return $query->whereHas('conversation', fn (Builder $conversation) => $isDirect
@@ -235,8 +249,23 @@ class GetVerbaActivity
         $verba  = StaffMessage::whereIn('id', $rows->where('source', 'verba')->pluck('id'))
             ->with(['user', 'conversation.participants:id,username,contact_name,nickname,image_id'])->get()->keyBy('id');
         $nodes  = FormatSlackMessages::make()->handle($slack->values());
+        $summaries = StaffCallRecording::whereIn('id', $rows->where('source', 'summary')->pluck('id'))
+            ->with(['call.conversation.participants:id,username,contact_name,nickname,image_id', 'call.meeting'])->get()->keyBy('id');
 
-        return $rows->map(function (array $row) use ($slack, $verba, $nodes, $user, $seenAt) {
+        return $rows->map(function (array $row) use ($slack, $verba, $summaries, $nodes, $user, $seenAt) {
+            if ($row['source'] === 'summary') {
+                $recording = $summaries->get($row['id']);
+
+                return $recording ? [
+                    'key'       => 'summary-'.$recording->id,
+                    'kind'      => 'summary',
+                    'replies'   => 0,
+                    'at'        => $row['at']->toIso8601String(),
+                    'is_unread' => $seenAt !== null && $row['at']->gt($seenAt),
+                    ...$this->summaryRow($recording, $user),
+                ] : null;
+            }
+
             $message = ($row['source'] === 'slack' ? $slack : $verba)->get($row['id']);
             if (!$message) {
                 return null;
@@ -303,9 +332,29 @@ class GetVerbaActivity
                 $isGif             => __('GIF'),
                 $body !== ''       => Str::limit(Str::squish($body), self::EXCERPT_CHARACTERS),
                 $message->isVoice() => __('Voice message'),
+                $message->isFile()  => (string) ($message->file['name'] ?? __('File')),
                 default            => __('Image'),
             },
             'url'    => route($conversation->isVerbration() ? 'grp.chat.staff.groups.show' : 'grp.chat.staff.show', ['staffConversation' => $conversation->ulid, 'message' => $message->id]),
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function summaryRow(StaffCallRecording $recording, User $user): array
+    {
+        $call  = $recording->call;
+        $other = $call->conversation?->type === 'dm' ? $call->conversation->participants->firstWhere('id', '!=', $user->id) : null;
+
+        return [
+            'who'    => $other?->chatName() ?? $call->conversation?->name ?? $call->meeting?->title ?? __('Meeting'),
+            'avatar' => $this->avatar($other),
+            'where'  => __('Call summary'),
+            'text'   => $recording->status === StaffCallRecording::STATUS_FAILED
+                ? __('No summary for this call')
+                : Str::limit(Str::squish((string) ($recording->summary['summary'] ?? '')), self::EXCERPT_CHARACTERS),
+            'url'    => route('grp.chat.staff.calls.index', ['summary' => $call->ulid]),
         ];
     }
 
@@ -325,10 +374,10 @@ class GetVerbaActivity
     }
 
     /**
-     * @return array{unread: int}
+     * @return array{unread: int, call_summaries: int}
      */
     public function inUnread(ActionRequest $request): array
     {
-        return ['unread' => $this->unreadCount($request->user())];
+        return ['unread' => $this->unreadCount($request->user()), 'call_summaries' => StaffCallRecording::unreadCountFor($request->user())];
     }
 }

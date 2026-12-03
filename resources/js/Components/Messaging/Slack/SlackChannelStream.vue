@@ -23,6 +23,7 @@ import { faSlack } from "@fortawesome/free-brands-svg-icons"
 import { faArchive, faArrowDown, faChevronDown, faChevronLeft, faCommentDots, faFolder, faHashtag, faLink, faLock, faPencil, faPlus, faThumbtack, faTimes, faTrashAlt, faUsers } from "@fal"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { isToday, isYesterday } from "date-fns"
+import { useTypeToFocus } from "@/Composables/useTypeToFocus"
 import { ctrans } from "@/Composables/useTrans"
 import { useFormatTime } from "@/Composables/useFormatTime"
 import Button from "@/Components/Elements/Buttons/Button.vue"
@@ -271,6 +272,8 @@ const togglePins = async (event: Event, anchor?: HTMLElement | null) => {
 }
 
 const activeTab = ref<"messages" | "files">("messages")
+const channelComposer = ref<InstanceType<typeof SlackMessageComposer> | null>(null)
+useTypeToFocus(() => channelComposer.value?.focus(), () => activeTab.value === "messages" && !!write.value)
 const hasOpenedFiles = ref(false)
 watch(activeTab, (tab) => (hasOpenedFiles.value ||= tab === "files"))
 watch(() => props.channel.id, () => (activeTab.value = "messages"))
@@ -634,7 +637,7 @@ const updateListing = (isListed: boolean) => {
             </div>
             <p v-if="channel.is_private && !channel.is_direct && !write && !channel.is_archived && activeTab === 'messages'" class="shrink-0 border-t border-[#dddddd] px-5 py-3 text-xs text-[#616061]">{{ ctrans("You can only read this private channel here. Reply in Slack.") }}</p>
             <StaffOutsideHoursNotice v-if="write && channel.other_user_id && activeTab === 'messages'" :user-id="channel.other_user_id" :name="channel.name ?? ''" />
-            <SlackMessageComposer v-if="write" v-show="activeTab === 'messages'" :channel-id="channel.id" :write="write" :live-channel="liveChannel" :placeholder="channel.is_private ? ctrans('Message :name', { name: channel.name ?? '' }) : ctrans('Message #:channel', { channel: channel.name ?? '' })" @sent="onSent" />
+            <SlackMessageComposer v-if="write" v-show="activeTab === 'messages'" ref="channelComposer" :channel-id="channel.id" :write="write" :live-channel="liveChannel" :placeholder="channel.is_private ? ctrans('Message :name', { name: channel.name ?? '' }) : ctrans('Message #:channel', { channel: channel.name ?? '' })" @sent="onSent" />
         </div>
 
         <SlackThreadPanel v-if="openThreadTs" :channel-id="channel.id" :live-channel="liveChannel" :ts="openThreadTs" :focus-ts="focusReplyTs" :channel-links="channelLinks" :write="write" @close="openThreadTs = null" @sent="onThreadSent" />

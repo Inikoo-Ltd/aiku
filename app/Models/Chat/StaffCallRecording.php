@@ -39,6 +39,7 @@ use Illuminate\Support\Str;
  * @property Carbon|null $delete_audio_at
  * @property Carbon|null $audio_deleted_at
  * @property string|null $error
+ * @property string|null $mixed_audio_path
  * @property-read StaffCall $call
  * @property-read User $startedBy
  */
@@ -165,5 +166,40 @@ class StaffCallRecording extends Model
     public function tracks(): HasMany
     {
         return $this->hasMany(StaffCallRecordingTrack::class);
+    }
+
+    public function hasPlayableAudio(): bool
+    {
+        return $this->mixed_audio_path !== null && $this->audio_deleted_at === null;
+    }
+
+    /**
+     * @param array<int, int> $userIds
+     */
+    public function markUnreadFor(array $userIds): void
+    {
+        $now = now();
+        DB::table('staff_call_recording_reads')->upsert(
+            array_map(fn (int $userId) => ['staff_call_recording_id' => $this->id, 'user_id' => $userId, 'read_at' => null, 'created_at' => $now, 'updated_at' => $now], $userIds),
+            ['staff_call_recording_id', 'user_id'],
+            ['read_at', 'updated_at']
+        );
+    }
+
+    /**
+     * @param array<int, int> $recordingIds
+     */
+    public static function markReadBy(User $user, array $recordingIds): int
+    {
+        return DB::table('staff_call_recording_reads')
+            ->where('user_id', $user->id)
+            ->whereIn('staff_call_recording_id', $recordingIds)
+            ->whereNull('read_at')
+            ->update(['read_at' => now(), 'updated_at' => now()]);
+    }
+
+    public static function unreadCountFor(User $user): int
+    {
+        return DB::table('staff_call_recording_reads')->where('user_id', $user->id)->whereNull('read_at')->count();
     }
 }

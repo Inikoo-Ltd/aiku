@@ -10,6 +10,7 @@
 namespace App\Actions\Chat\Staff\Json;
 
 use App\Models\Chat\StaffConversation;
+use App\Http\Resources\Chat\StaffMessageResource;
 use App\Models\Chat\StaffMessage;
 use App\Models\SysAdmin\User;
 use Illuminate\Database\Eloquent\Builder;
@@ -27,7 +28,7 @@ class GetStaffConversationFilesAndLinks
 
     public const int PER_PAGE = 40;
 
-    public const array KINDS = ['all', 'media', 'links'];
+    public const array KINDS = ['all', 'files', 'media', 'links'];
 
     public const string GIF_PATTERN = '#^https://\S+\.(gif|webp)$#i';
 
@@ -55,16 +56,20 @@ class GetStaffConversationFilesAndLinks
     {
         $search     = trim((string) $search);
         $newest     = $sort !== 'oldest';
-        $wantsMedia = $kind !== 'links';
-        $wantsLinks = $kind !== 'media';
+        $wantsMedia = in_array($kind, ['all', 'media'], true);
+        $wantsFiles = in_array($kind, ['all', 'files'], true);
+        $wantsLinks = in_array($kind, ['all', 'links'], true);
         $leftAt     = $staffConversation->leftAtFor($viewer);
 
         $messages = StaffMessage::where('staff_conversation_id', $staffConversation->id)
             ->whereNull('staff_call_id')
             ->when($leftAt, fn (Builder $query) => $query->where('created_at', '<=', $leftAt))
-            ->where(function (Builder $query) use ($wantsMedia, $wantsLinks) {
+            ->where(function (Builder $query) use ($wantsMedia, $wantsFiles, $wantsLinks) {
                 if ($wantsMedia) {
-                    $query->orWhere(fn (Builder $photo) => $photo->whereNotNull('media_id')->whereNull('voice'))->orWhere('body', '~*', '^https://\S+\.(gif|webp)$');
+                    $query->orWhere(fn (Builder $photo) => $photo->whereNotNull('media_id')->whereNull('voice')->whereNull('file'))->orWhere('body', '~*', '^https://\S+\.(gif|webp)$');
+                }
+                if ($wantsFiles) {
+                    $query->orWhereNotNull('file');
                 }
                 if ($wantsLinks) {
                     $query->orWhere('body', '~*', 'https?://');
@@ -96,7 +101,14 @@ class GetStaffConversationFilesAndLinks
                 'shared_by'  => $message->user?->chatName(),
             ];
 
-            if ($wantsMedia && $message->media_id && !$message->isVoice() && $message->attachment) {
+            if ($wantsFiles && $message->isFile()) {
+                $file = StaffMessageResource::fileOf($message);
+                if ($matches($file['name']) || $matches($body)) {
+                    $items[] = $shared + ['key' => 'file-'.$message->id, 'kind' => 'file', 'file' => $file];
+                }
+            }
+
+            if ($wantsMedia && $message->hasImage() && $message->attachment) {
                 $name = $message->attachment->name ?: __('Image');
                 if ($matches($name) || $matches($body)) {
                     $items[] = $shared + [

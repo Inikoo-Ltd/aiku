@@ -53,7 +53,7 @@ EMPTY_TABLES=(
   slack_connections
   staff_message_schedules staff_message_reminders staff_message_links
   staff_message_access_requests staff_message_access_views
-  staff_call_recordings staff_call_recording_tracks
+  staff_call_recordings staff_call_recording_tracks staff_call_recording_reads
   verba_questions verba_approvals
 )
 EMPTY_PATTERNS=('crawl\_%' 'search\_console\_%' 'bank\_%')

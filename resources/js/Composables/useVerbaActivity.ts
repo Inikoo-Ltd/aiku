@@ -27,6 +27,17 @@ const setUnread = (count: number) => {
 
 export const verbaActivityUnread = () => Number((useLayoutStore() as unknown as Record<string, unknown>).verba_activity_unread ?? 0)
 
+export const setVerbaCallSummariesUnread = (count: number) => {
+    (useLayoutStore() as unknown as Record<string, unknown>).verba_call_summaries_unread = count
+}
+
+export const verbaCallSummariesUnread = () => Number((useLayoutStore() as unknown as Record<string, unknown>).verba_call_summaries_unread ?? 0)
+
+export const applyCallSummariesUpdate = (update: { call_summaries_unread: number; activity_unread: number }) => {
+    setVerbaCallSummariesUnread(update.call_summaries_unread)
+    if (currentRoute() !== ACTIVITY_ROUTE) setUnread(update.activity_unread)
+}
+
 export const markVerbaActivitySeen = async () => {
     await axios.post(route("grp.chat.staff.activity.seen"), {}, { headers: { "X-Background-Request": "1" } })
     lastLoaded = Date.now()
@@ -40,6 +51,7 @@ export function useVerbaActivity(isVerba: Ref<boolean>) {
         try {
             const { data } = await axios.get(route("grp.chat.staff.activity.unread"), { headers: { "X-Background-Request": "1" } })
             setUnread(data.unread)
+            setVerbaCallSummariesUnread(data.call_summaries ?? 0)
         } catch {
             return
         }

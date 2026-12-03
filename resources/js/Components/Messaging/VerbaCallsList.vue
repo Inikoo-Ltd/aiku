@@ -20,6 +20,15 @@ export type CallRow = {
     duration_seconds: number | null
     conversation_ulid: string | null
     can_call_back: boolean
+    can_join: boolean
+    participants: CallParticipant[]
+    summary: "pending" | "unread" | "read" | null
+}
+
+export type CallParticipant = {
+    name: string
+    avatar: ImageProxy | null
+    is_guest: boolean
 }
 
 type CallsPage = {
@@ -35,19 +44,21 @@ const kept: { missedOnly: boolean; search: string; page: CallsPage | null; selec
 import { usePage } from "@inertiajs/vue3"
 import { computed, nextTick, onBeforeUnmount, onMounted, onUnmounted, ref, watch } from "vue"
 import axios from "axios"
-import { InputText } from "primevue"
+import { InputText, Popover } from "primevue"
 import { isToday, isYesterday } from "date-fns"
 import { library } from "@fortawesome/fontawesome-svg-core"
-import { faArrowDown, faArrowUp, faChevronLeft, faChevronRight, faDesktop, faFilter, faPhone, faPhoneSlash, faRedo, faTimes, faUser, faUsers, faVideo } from "@fal"
+import { faArrowDown, faArrowUp, faChevronLeft, faChevronRight, faDesktop, faFileAlt, faFilter, faPhone, faPhoneSlash, faRedo, faTimes, faUser, faUsers, faVideo } from "@fal"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import SegmentedToggle from "@/Components/Utils/SegmentedToggle.vue"
+import VerbaCallSummary from "@/Components/Messaging/VerbaCallSummary.vue"
+import Button from "@/Components/Elements/Buttons/Button.vue"
 import Image from "@/Common/Components/Image.vue"
 import { ctrans } from "@/Composables/useTrans"
 import { useFormatTime } from "@/Composables/useFormatTime"
 import { readCachedList, writeCachedList } from "@/Composables/useStaffChatCache"
 import { useStaffCalls } from "@/Stores/staff-calls"
 
-library.add(faArrowDown, faArrowUp, faChevronLeft, faChevronRight, faDesktop, faFilter, faPhone, faPhoneSlash, faRedo, faTimes, faUser, faUsers, faVideo)
+library.add(faArrowDown, faArrowUp, faChevronLeft, faChevronRight, faDesktop, faFileAlt, faFilter, faPhone, faPhoneSlash, faRedo, faTimes, faUser, faUsers, faVideo)
 
 const emit = defineEmits<{ open: [row: CallRow] }>()
 
@@ -145,7 +156,71 @@ const callBack = (row: CallRow) => {
     callStore.start(row.conversation_ulid, "voice")
 }
 
+const rejoiningRow = ref<string | null>(null)
+const rejoinError = ref<{ ulid: string; text: string } | null>(null)
+const isLive = (row: CallRow) => row.status === "live" && !callStore.calls[row.ulid]?.ended_at
+const rejoin = async (row: CallRow) => {
+    rejoiningRow.value = row.ulid
+    rejoinError.value = null
+    const text = await callStore.rejoin(row.ulid, row.kind === "video")
+    if (text) rejoinError.value = { ulid: row.ulid, text }
+    rejoiningRow.value = null
+}
+
+watch(
+    () => (page.value?.data ?? []).some((row) => row.status === "live" && !!callStore.calls[row.ulid]?.ended_at),
+    (someLiveCallEnded) => {
+        if (someLiveCallEnded && (page.value?.meta?.current_page ?? 1) === 1) load()
+    },
+)
+
+const participantsPopover = ref<InstanceType<typeof Popover> | null>(null)
+const hoveredParticipants = ref<CallParticipant[]>([])
+const participantsSummary = (participants: CallParticipant[]) => {
+    const names = participants.map((participant) => participant.name)
+    if (names.length === 1) return names[0]
+    if (names.length === 2) return ctrans(":first & :second", { first: names[0], second: names[1] })
+    if (names.length === 3) return ctrans(":first, :second & :third", { first: names[0], second: names[1], third: names[2] })
+    return ctrans(":first, :second & :count others", { first: names[0], second: names[1], count: String(names.length - 2) })
+}
+const showParticipants = (event: MouseEvent, row: CallRow) => {
+    hoveredParticipants.value = row.participants
+    participantsPopover.value?.show(event, event.currentTarget as HTMLElement)
+}
+const hideParticipants = () => participantsPopover.value?.hide()
+
+const summaryUlid = ref<string | null>(null)
+const summaryFromUrl = () => new URLSearchParams(window.location.search).get("summary")
+const openSummary = (callUlid: string) => {
+    rememberScroll()
+    selected.value = callUlid
+    summaryUlid.value = callUlid
+}
+const markSummaryRead = () => {
+    const row = page.value?.data.find((candidate) => candidate.ulid === summaryUlid.value)
+    if (row?.summary === "unread") row.summary = "read"
+}
+const closeSummary = async () => {
+    summaryUlid.value = null
+    if (summaryFromUrl()) {
+        const url = new URL(window.location.href)
+        url.searchParams.delete("summary")
+        window.history.replaceState(window.history.state, "", url.toString())
+    }
+    await nextTick()
+    if (scroller.value) scroller.value.scrollTop = kept.scroll
+}
+watch(() => usePage().url, () => {
+    const fromUrl = summaryFromUrl()
+    if (fromUrl) summaryUlid.value = fromUrl
+}, { immediate: true })
+
 const open = (row: CallRow) => {
+    if (row.summary) {
+        openSummary(row.ulid)
+        return
+    }
+    if (!row.conversation_ulid) return
     rememberScroll()
     selected.value = row.ulid
     emit("open", row)
@@ -159,6 +234,7 @@ const statusLabel: Record<CallRow["status"], string> = {
     declined: ctrans("Declined"),
     cancelled: ctrans("Cancelled"),
 }
+const summaryLabel = { pending: ctrans("Summary being written"), unread: ctrans("New call summary"), read: ctrans("Call summary") }
 const isBad = (row: CallRow) => ["missed", "no_answer", "declined"].includes(row.status)
 const kindIcon = { voice: "fal fa-phone", video: "fal fa-video", screen: "fal fa-desktop" }
 const kindLabel = { voice: ctrans("Voice"), video: ctrans("Video"), screen: ctrans("Screen") }
@@ -199,7 +275,9 @@ const pagerClass = "flex h-7 items-center gap-x-1 rounded-md px-2 hover:bg-[var(
 </script>
 
 <template>
-    <section class="verba-calls flex h-full w-full flex-col bg-[var(--desk-sidebar)] text-[var(--desk-text)]" :aria-label="ctrans('Calls')">
+    <div class="flex h-full w-full">
+    <VerbaCallSummary v-if="summaryUlid" :call-ulid="summaryUlid" @back="closeSummary" @read="markSummaryRead" />
+    <section v-show="!summaryUlid" class="verba-calls flex h-full w-full flex-col bg-[var(--desk-sidebar)] text-[var(--desk-text)]" :aria-label="ctrans('Calls')">
         <div class="mx-auto flex h-full w-full max-w-2xl flex-col">
             <div class="shrink-0 space-y-2 border-b border-[var(--desk-border)] px-2 pb-2 pt-3">
                 <h1 class="px-2 text-lg font-semibold text-[var(--desk-strong)]">{{ ctrans("Calls") }}</h1>
@@ -237,7 +315,8 @@ const pagerClass = "flex h-7 items-center gap-x-1 rounded-md px-2 hover:bg-[var(
                                 <button
                                     type="button"
                                     class="flex min-w-0 flex-1 items-center gap-x-2 rounded-md py-1 pl-2 text-left outline-none max-md:!min-h-[44px] focus-visible:ring-1 focus-visible:ring-[var(--desk-strong)]"
-                                    :disabled="!row.conversation_ulid"
+                                    :class="!row.conversation_ulid && !row.summary && 'cursor-default'"
+                                    :aria-disabled="!row.conversation_ulid && !row.summary"
                                     :aria-current="selected === row.ulid ? 'true' : undefined"
                                     @click="open(row)">
                                     <span class="flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded bg-[var(--desk-chip-strong)] text-xs max-md:h-9 max-md:w-9">
@@ -246,18 +325,44 @@ const pagerClass = "flex h-7 items-center gap-x-1 rounded-md px-2 hover:bg-[var(
                                     </span>
                                     <span class="min-w-0 flex-1">
                                         <span class="flex items-baseline gap-x-2">
-                                            <span class="min-w-0 flex-1 truncate leading-5" :class="row.status === 'missed' && 'font-bold'" :title="row.who">{{ row.who }}</span>
+                                            <span class="min-w-0 truncate leading-5" :class="[row.status === 'missed' && 'font-bold', !row.participants?.length && 'flex-1']" :title="row.who">{{ row.who }}</span>
+                                            <span
+                                                v-if="row.participants?.length"
+                                                class="min-w-0 flex-1 truncate text-xs opacity-70"
+                                                @mouseenter="showParticipants($event, row)"
+                                                @mouseleave="hideParticipants">{{ participantsSummary(row.participants) }}</span>
                                             <time :datetime="row.started_at" class="shrink-0 text-xs tabular-nums opacity-70" :title="useFormatTime(row.started_at, { formatTime: 'short-datetime' })">{{ useFormatTime(row.started_at, { formatTime: "HH:mm" }) }}</time>
                                         </span>
                                         <span class="flex items-center gap-x-1 text-xs leading-4" :class="selected === row.ulid ? '' : row.status === 'live' ? 'text-amber-600' : isBad(row) ? 'text-red-600' : 'opacity-70'">
                                             <FontAwesomeIcon :icon="row.direction === 'incoming' ? 'fal fa-arrow-down' : 'fal fa-arrow-up'" transform="rotate-45" class="shrink-0" fixed-width :title="row.direction === 'incoming' ? ctrans('Called you') : ctrans('You called')" />
                                             <span class="truncate">{{ [statusLabel[row.status], duration(row.duration_seconds)].filter(Boolean).join(" · ") }}</span>
-                                            <FontAwesomeIcon :icon="isBad(row) && row.kind === 'voice' ? 'fal fa-phone-slash' : kindIcon[row.kind]" class="ml-auto shrink-0" fixed-width :title="kindLabel[row.kind]" />
+                                            <span
+                                                v-if="row.summary"
+                                                class="relative ml-auto shrink-0"
+                                                :class="row.summary === 'pending' && 'opacity-50'"
+                                                v-tooltip="summaryLabel[row.summary]">
+                                                <FontAwesomeIcon icon="fal fa-file-alt" fixed-width :aria-label="summaryLabel[row.summary]" />
+                                                <span v-if="row.summary === 'unread'" class="absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full bg-[var(--app-accent)] ring-2 ring-[var(--desk-sidebar)]" aria-hidden="true" />
+                                            </span>
+                                            <FontAwesomeIcon :icon="isBad(row) && row.kind === 'voice' ? 'fal fa-phone-slash' : kindIcon[row.kind]" class="shrink-0" :class="!row.summary && 'ml-auto'" :class="isLive(row) && 'animate-pulse text-green-600'" fixed-width :title="isLive(row) ? ctrans('On now') : kindLabel[row.kind]" />
                                         </span>
                                     </span>
                                 </button>
+                                <Button
+                                    v-if="isLive(row) && row.can_join"
+                                    type="tertiary"
+                                    size="xs"
+                                    :label="ctrans('Rejoin')"
+                                    class="mx-1 shrink-0 bg-white"
+                                    :loading="rejoiningRow === row.ulid"
+                                    :disabled="!!callStore.active || !!callStore.joining"
+                                    @click="rejoin(row)">
+                                    <template #icon>
+                                        <FontAwesomeIcon icon="fal fa-phone" class="text-green-600" fixed-width aria-hidden="true" />
+                                    </template>
+                                </Button>
                                 <button
-                                    v-if="row.can_call_back && row.conversation_ulid"
+                                    v-else-if="row.can_call_back && row.conversation_ulid"
                                     type="button"
                                     class="mx-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-green-600 hover:bg-[var(--desk-chip-strong)] disabled:opacity-40 max-md:!h-11 max-md:w-11"
                                     :aria-label="ctrans('Call :name', { name: row.who })"
@@ -269,6 +374,7 @@ const pagerClass = "flex h-7 items-center gap-x-1 rounded-md px-2 hover:bg-[var(
                                 <span v-else class="w-9 shrink-0 max-md:w-[3.25rem]" aria-hidden="true" />
                             </div>
                             <p v-if="calledBackRow === row.ulid && callStore.error?.conversationUlid === row.conversation_ulid" class="px-2 py-1 text-xs text-red-600" role="alert">{{ callStore.error?.text }}</p>
+                            <p v-if="rejoinError?.ulid === row.ulid" class="px-2 py-1 text-xs text-red-600" role="alert">{{ rejoinError.text }}</p>
                         </div>
                     </section>
 
@@ -287,7 +393,21 @@ const pagerClass = "flex h-7 items-center gap-x-1 rounded-md px-2 hover:bg-[var(
                 <button type="button" :class="pagerClass" :disabled="!page?.links?.next" @click="load(page?.links?.next ?? undefined)">{{ ctrans("Older") }}<FontAwesomeIcon icon="fal fa-chevron-right" fixed-width aria-hidden="true" /></button>
             </div>
         </div>
+
+        <Popover ref="participantsPopover">
+            <ul class="max-h-64 min-w-40 space-y-1 overflow-y-auto text-[13px]" :aria-label="ctrans('Who joined')">
+                <li v-for="(participant, index) in hoveredParticipants" :key="index" class="flex items-center gap-x-2">
+                    <span class="flex h-6 w-6 shrink-0 items-center justify-center overflow-hidden rounded bg-gray-100 text-xs text-gray-500">
+                        <Image v-if="participant.avatar" :src="participant.avatar" :alt="participant.name" image-cover />
+                        <FontAwesomeIcon v-else icon="fal fa-user" fixed-width aria-hidden="true" />
+                    </span>
+                    <span class="truncate">{{ participant.name }}</span>
+                    <span v-if="participant.is_guest" class="shrink-0 text-xs text-gray-500">{{ ctrans("Guest") }}</span>
+                </li>
+            </ul>
+        </Popover>
     </section>
+    </div>
 </template>
 
 <style scoped>

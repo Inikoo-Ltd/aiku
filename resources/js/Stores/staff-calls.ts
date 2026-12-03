@@ -291,6 +291,27 @@ export const useStaffCalls = defineStore("staff-calls", {
             }
         },
 
+        async rejoin(callUlid: string, withCamera: boolean): Promise<string | null> {
+            if (this.active || this.joining) return null
+            if (withCamera) {
+                const choice = await this.checkCamera(ctrans("Rejoin"))
+                if (choice === null || this.active) return null
+                withCamera = choice
+            }
+            this.joining = callUlid
+            warmCallCode()
+            try {
+                const { data } = await axios.post(route("grp.chat.staff.calls.join", callUlid))
+                this.handleBroadcast(data.call)
+                this.active = { ...data, withCamera }
+                return null
+            } catch (error) {
+                return errorText(error)
+            } finally {
+                this.joining = null
+            }
+        },
+
         async decline(call: StaffCall) {
             this.dismissed[call.ulid] = true
             if (call.conversation_type !== "dm") return

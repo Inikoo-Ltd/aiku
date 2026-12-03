@@ -11,6 +11,8 @@ namespace App\Actions\Chat\Staff\UI;
 use App\Actions\OrgAction;
 use App\InertiaTable\InertiaTable;
 use App\Models\Chat\StaffCall;
+use App\Models\Chat\StaffCallRecording;
+use App\Models\Chat\StaffMeetingGuest;
 use App\Models\SysAdmin\User;
 use App\Services\QueryBuilder;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
@@ -58,7 +60,15 @@ class IndexStaffCalls extends OrgAction
             ->where(fn ($query) => $query
                 ->whereHas('conversation.participants', fn ($people) => $people->where('users.id', $user->id))
                 ->orWhereHas('users', fn ($people) => $people->where('users.id', $user->id)))
-            ->with(['conversation.participants:id,username,contact_name,nickname,image_id', 'startedBy:id,username,contact_name,nickname', 'meeting'])
+            ->with([
+                'conversation.participants:id,username,contact_name,nickname,image_id',
+                'startedBy:id,username,contact_name,nickname',
+                'meeting',
+                'users' => fn ($people) => $people->select('users.id', 'users.username', 'users.contact_name', 'users.nickname', 'users.image_id')->orderBy('staff_call_participants.joined_at'),
+                'guests' => fn ($guests) => $guests->whereNotNull('joined_at')->orderBy('joined_at'),
+                'recordings' => fn ($recordings) => $recordings->select('staff_call_recordings.*')
+                    ->selectRaw('exists(select 1 from staff_call_recording_reads as reads where reads.staff_call_recording_id = staff_call_recordings.id and reads.user_id = ? and reads.read_at is null) as is_unread', [$user->id]),
+            ])
             ->defaultSort('-started_at')
             ->allowedSorts(['started_at'])
             ->allowedFilters([$whoMatches, $missedOnly])
@@ -97,7 +107,7 @@ class IndexStaffCalls extends OrgAction
         return [
             'ulid'              => $call->ulid,
             'direction'         => $isOutgoing ? 'outgoing' : 'incoming',
-            'who'               => $other?->chatName() ?? $call->conversation?->name ?? $others->map->chatName()->join(', ') ?: __('Meeting'),
+            'who'               => $other?->chatName() ?? $call->conversation?->name ?? $call->meeting?->title ?? $others->map->chatName()->join(', ') ?: __('Meeting'),
             'avatar'            => $other?->image_id ? User::chatAvatarOf($other->imageSources(0, 64)) : null,
             'started_by'        => $call->startedBy?->chatName(),
             'kind'              => $call->kind,
@@ -106,7 +116,44 @@ class IndexStaffCalls extends OrgAction
             'duration_seconds'  => $call->answered_at && $call->ended_at ? (int) $call->answered_at->diffInSeconds($call->ended_at) : null,
             'conversation_ulid' => $call->conversation?->ulid,
             'can_call_back'     => $other !== null && $call->conversation && StaffCall::canBeHeldIn($call->conversation),
+            'can_join'          => $call->mayBeJoinedBy($user),
+            'participants'      => $this->participants($call, $user, $other),
+            'summary'           => $this->summaryState($call, $user),
         ];
+    }
+
+    private function summaryState(StaffCall $call, User $user): ?string
+    {
+        $recordings = $call->recordings->filter(fn (StaffCallRecording $recording) => $recording->isVisibleTo($user));
+
+        return match (true) {
+            $recordings->isEmpty()                                                   => null,
+            $recordings->contains(fn (StaffCallRecording $recording) => (bool) $recording->is_unread) => 'unread',
+            $recordings->contains(fn (StaffCallRecording $recording) => in_array($recording->status, [StaffCallRecording::STATUS_DONE, StaffCallRecording::STATUS_FAILED], true)) => 'read',
+            default                                                                  => 'pending',
+        };
+    }
+
+    /**
+     * @return array<int, array{name: string, avatar: mixed, is_guest: bool}>
+     */
+    private function participants(StaffCall $call, User $user, ?User $other): array
+    {
+        $staff = $call->users
+            ->reject(fn (User $person) => $person->id === $user->id || $person->id === $other?->id)
+            ->map(fn (User $person) => [
+                'name'     => $person->chatName(),
+                'avatar'   => $person->image_id ? User::chatAvatarOf($person->imageSources(0, 64)) : null,
+                'is_guest' => false,
+            ]);
+
+        $guests = $call->guests->map(fn (StaffMeetingGuest $guest) => [
+            'name'     => $guest->name,
+            'avatar'   => null,
+            'is_guest' => true,
+        ]);
+
+        return $staff->concat($guests)->values()->all();
     }
 
     public function jsonResponse(LengthAwarePaginator $calls): AnonymousResourceCollection

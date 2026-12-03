@@ -73,7 +73,7 @@ trait WithMobileStaffChat
             'user'       => ['id' => $message->user_id, 'name' => $message->user?->chatName()],
             'is_mine'    => $message->user_id === $user->id,
             'body'       => \App\Models\Chat\StaffCall::entryText($message->body),
-            'image_url'  => $message->media_id && !$message->isVoice() ? Arr::get($message->imageSources(0, 0, 'attachment'), 'original') : null,
+            'image_url'  => $message->hasImage() ? Arr::get($message->imageSources(0, 0, 'attachment'), 'original') : null,
             'created_at' => $message->created_at?->toIso8601String(),
         ];
     }

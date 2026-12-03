@@ -3,7 +3,7 @@ export type ActivityKind = "all" | "dms" | "mentions" | "threads"
 
 export interface ActivityRow {
     key: string
-    kind: "mention" | "thread" | "dm"
+    kind: "mention" | "thread" | "dm" | "summary"
     replies: number
     at: string
     is_unread: boolean
@@ -24,7 +24,7 @@ import axios from "axios"
 import { InputText } from "primevue"
 import { isToday, isYesterday } from "date-fns"
 import { library } from "@fortawesome/fontawesome-svg-core"
-import { faAt, faBell, faComments, faCommentDots, faEnvelope, faFilter, faRedo, faTimes, faUser, faChevronDown } from "@fal"
+import { faAt, faBell, faComments, faCommentDots, faEnvelope, faFilter, faRedo, faTimes, faUser, faChevronDown, faFileAlt } from "@fal"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import SegmentedToggle from "@/Components/Utils/SegmentedToggle.vue"
 import LoadingIcon from "@/Components/Utils/LoadingIcon.vue"
@@ -34,7 +34,7 @@ import { useFormatTime } from "@/Composables/useFormatTime"
 import { markVerbaActivitySeen } from "@/Composables/useVerbaActivity"
 import { readCachedList, writeCachedList } from "@/Composables/useStaffChatCache"
 
-library.add(faAt, faBell, faComments, faCommentDots, faEnvelope, faFilter, faRedo, faTimes, faUser, faChevronDown)
+library.add(faAt, faBell, faComments, faCommentDots, faEnvelope, faFilter, faRedo, faTimes, faUser, faChevronDown, faFileAlt)
 
 const kind = ref<ActivityKind>(kept.kind)
 const items = ref<ActivityRow[]>(kept.items)
@@ -54,7 +54,7 @@ const tabs = [
     { value: "threads" as const, label: ctrans("Threads") },
 ]
 const kindModel = computed({ get: () => kind.value, set: (next: ActivityKind) => pick(next) })
-const kindIcon = { mention: "fal fa-at", thread: "fal fa-comment-dots", dm: "fal fa-comments" }
+const kindIcon = { mention: "fal fa-at", thread: "fal fa-comment-dots", dm: "fal fa-comments", summary: "fal fa-file-alt" }
 
 const withoutRepeats = (rows: ActivityRow[]) => {
     const seen = new Set<string>()
@@ -170,6 +170,7 @@ const days = computed(() => {
 
 const about = (row: ActivityRow) => {
     if (row.kind === "dm") return ctrans("Direct message")
+    if (row.kind === "summary") return ctrans("Call summary ready")
     if (row.kind === "mention") return ctrans("Mention in :where", { where: row.where })
     return row.replies > 1 ? ctrans(":count replies in :where", { count: String(row.replies), where: row.where }) : ctrans("Thread in :where", { where: row.where })
 }

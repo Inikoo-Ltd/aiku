@@ -846,7 +846,7 @@ test('someone who starts talking or shares their screen\'s sound while recording
         ->and(Http::recorded(fn ($request) => str_ends_with($request->url(), 'StartTrackEgress')))->toHaveCount(1);
 });
 
-test('after the call, each speaker is transcribed on their own and merged by time, the summary is sent to the people in the call, and the audio is deleted', function () {
+test('after the call, each speaker is transcribed on their own and merged by time, the summary waits unread on the call for the people in it, and the audio is deleted', function () {
     Storage::fake('staff-chat-r2');
     \Illuminate\Support\Facades\Process::fake(function (\Illuminate\Process\PendingProcess $process) {
         file_put_contents($process->path.'/piece-000.ogg', 'FIRST-PIECE');
@@ -855,12 +855,8 @@ test('after the call, each speaker is transcribed on their own and merged by tim
         return \Illuminate\Support\Facades\Process::result();
     });
     \App\Actions\Helpers\AI\AskToAi::shouldRun()->once()->andReturn('Sure: {"summary": "We agreed the samples ship Monday.", "decisions": ["Ship Monday"], "action_items": ["Ben: book the courier"]}');
-    $sentTo = [];
-    \App\Actions\Chat\Staff\SendStaffBotMessage::shouldRun()->twice()->andReturnUsing(function (User $user, string $title, string $body, string $url) use (&$sentTo) {
-        $sentTo[] = [$user->id, $body, $url];
-
-        return null;
-    });
+    Event::fake([StaffCallUpdated::class, StaffMessageSent::class, \App\Events\BroadcastCallSummariesUpdate::class]);
+    \App\Actions\Chat\Staff\SendStaffBotMessage::shouldRun()->never();
 
     $call = recordingCallWithTwo($this);
     fakeRecordingCallServer([
@@ -892,9 +888,77 @@ test('after the call, each speaker is transcribed on their own and merged by tim
         ->and($recording->summary)->toEqual(['summary' => 'We agreed the samples ship Monday.', 'decisions' => ['Ship Monday'], 'action_items' => ['Ben: book the courier']])
         ->and($recording->audio_deleted_at)->not->toBeNull()
         ->and(Storage::disk('staff-chat-r2')->allFiles($recording->audioDirectory()))->toBe([])
-        ->and(collect($sentTo)->pluck(0)->sort()->values()->all())->toBe(collect([$this->user->id, $this->callee->id])->sort()->values()->all())
-        ->and($sentTo[0][1])->toBe('We agreed the samples ship Monday.')
-        ->and($sentTo[0][2])->toBe(route('grp.chat.staff.calls.recordings.show', $recording->ulid));
+        ->and(\Illuminate\Support\Facades\DB::table('staff_call_recording_reads')->where('staff_call_recording_id', $recording->id)->whereNull('read_at')->pluck('user_id')->sort()->values()->all())
+        ->toBe(collect([$this->user->id, $this->callee->id])->sort()->values()->all());
+    Event::assertDispatched(\App\Events\BroadcastCallSummariesUpdate::class, fn ($event) => $event->userId === $this->callee->id && $event->unreadSummaries === 1);
+});
+
+test('a summary is found on its call: unread on the row, the Calls badge and Activity until opened, then read; nobody outside sees it', function () {
+    Event::fake([StaffCallUpdated::class, StaffMessageSent::class, \App\Events\BroadcastCallSummariesUpdate::class]);
+    $call = recordingCallWithTwo($this);
+    EndStaffCall::run($call);
+    $recording = \App\Models\Chat\StaffCallRecording::create(['group_id' => $call->group_id, 'staff_call_id' => $call->id, 'status' => 'done', 'started_by_user_id' => $this->user->id, 'user_ids' => [$this->user->id, $this->callee->id], 'transcript' => [['at' => 0, 'speaker' => 'Ana', 'text' => 'Ship Monday']], 'summary' => ['summary' => 'We ship Monday.']]);
+    $userUnreadBefore = \App\Models\Chat\StaffCallRecording::unreadCountFor($this->user);
+    \App\Actions\Chat\Staff\Call\Recording\ProcessStaffCallRecording::make()->tellEveryoneRecorded($recording);
+    $this->callee->update(['settings' => array_merge($this->callee->settings ?? [], [\App\Actions\Chat\Staff\Activity\GetVerbaActivity::SEEN_SETTING => now()->subHour()->format('Y-m-d\TH:i:s.uP')])]);
+
+    $row = fn () => collect(actingAs($this->callee)->getJson(route('grp.chat.staff.calls.items'))->assertOk()->json('data'))->firstWhere('ulid', $call->ulid);
+    expect($row()['summary'])->toBe('unread')
+        ->and(actingAs($this->callee)->getJson(route('grp.chat.staff.activity.unread'))->assertOk()->json())->toMatchArray(['call_summaries' => 1])
+        ->and(collect(actingAs($this->callee)->getJson(route('grp.chat.staff.activity.items'))->assertOk()->json('items'))->firstWhere('kind', 'summary'))
+        ->toMatchArray(['kind' => 'summary', 'text' => 'We ship Monday.', 'is_unread' => true, 'url' => route('grp.chat.staff.calls.index', ['summary' => $call->ulid])]);
+
+    actingAs($this->outsider)->getJson(route('grp.chat.staff.calls.summary', $call->ulid))->assertForbidden();
+    $summary = actingAs($this->callee)->getJson(route('grp.chat.staff.calls.summary', $call->ulid))->assertOk();
+    expect($summary->json('recordings.0.summary.summary'))->toBe('We ship Monday.')
+        ->and($summary->json('recordings.0.people.0'))->toHaveKeys(['name', 'avatar'])
+        ->and(\App\Models\Chat\StaffCallRecording::unreadCountFor($this->callee))->toBe(0)
+        ->and(\App\Models\Chat\StaffCallRecording::unreadCountFor($this->user))->toBe($userUnreadBefore + 1)
+        ->and($row()['summary'])->toBe('read');
+    Event::assertDispatched(\App\Events\BroadcastCallSummariesUpdate::class, fn ($event) => $event->userId === $this->callee->id && $event->unreadSummaries === 0);
+
+    actingAs($this->user)->get(route('grp.chat.staff.calls.recordings.show', $recording->ulid))->assertOk();
+    expect(\App\Models\Chat\StaffCallRecording::unreadCountFor($this->user))->toBe($userUnreadBefore);
+});
+
+test('a failed summary also waits on the call rather than in a chat', function () {
+    Event::fake([StaffCallUpdated::class, StaffMessageSent::class, \App\Events\BroadcastCallSummariesUpdate::class]);
+    \App\Actions\Chat\Staff\SendStaffBotMessage::shouldRun()->never();
+    $call      = recordingCallWithTwo($this);
+    $recording = \App\Models\Chat\StaffCallRecording::create(['group_id' => $call->group_id, 'staff_call_id' => $call->id, 'status' => 'processing', 'started_by_user_id' => $this->user->id, 'user_ids' => [$this->user->id, $this->callee->id]]);
+
+    \App\Actions\Chat\Staff\Call\Recording\ProcessStaffCallRecording::markFailed($recording, 'Nothing was said');
+
+    expect(\App\Models\Chat\StaffCallRecording::unreadCountFor($this->callee))->toBe(1);
+});
+
+test('kept audio is mixed into one file and played only by the people who may see the summary', function () {
+    Storage::fake('staff-chat-r2');
+    Storage::disk('staff-chat-r2')->buildTemporaryUrlsUsing(fn (string $path) => 'https://r2.example/'.$path.'?signed=1');
+    \Illuminate\Support\Facades\Process::fake(function (\Illuminate\Process\PendingProcess $process) {
+        file_put_contents($process->path.'/mixed.ogg', 'MIXED');
+
+        return \Illuminate\Support\Facades\Process::result();
+    });
+    $call      = recordingCallWithTwo($this);
+    $recording = \App\Models\Chat\StaffCallRecording::create(['group_id' => $call->group_id, 'staff_call_id' => $call->id, 'status' => 'done', 'started_by_user_id' => $this->user->id, 'user_ids' => [$this->user->id, $this->callee->id], 'keep_audio_months' => 1, 'delete_audio_at' => now()->addMonth(), 'summary' => ['summary' => 'Hi']]);
+    foreach ([[$this->user, 0], [$this->callee, 5]] as [$speaker, $offset]) {
+        $track = $recording->tracks()->create(['track_sid' => 'TR_'.$speaker->id, 'identity' => (string) $speaker->id, 'speaker' => $speaker->chatName(), 'path' => $recording->audioDirectory().'/'.$speaker->id.'.ogg', 'status' => 'ended', 'started_at' => $recording->started_at->copy()->addSeconds($offset)]);
+        Storage::disk('staff-chat-r2')->put($track->path, 'ogg');
+    }
+
+    \App\Actions\Chat\Staff\Call\Recording\MixStaffCallRecordingAudio::run($recording);
+
+    expect($recording->refresh()->mixed_audio_path)->toBe($recording->audioDirectory().'/mixed.ogg')
+        ->and(Storage::disk('staff-chat-r2')->get($recording->mixed_audio_path))->toBe('MIXED');
+    \Illuminate\Support\Facades\Process::assertRan(fn ($process) => str_contains(implode(' ', (array) $process->command), 'adelay=5000:all=1'));
+
+    actingAs($this->outsider)->get(route('grp.chat.staff.calls.recordings.audio', $recording->ulid))->assertForbidden();
+    actingAs($this->callee)->get(route('grp.chat.staff.calls.recordings.audio', $recording->ulid))->assertRedirect('https://r2.example/'.$recording->mixed_audio_path.'?signed=1');
+    expect(actingAs($this->callee)->getJson(route('grp.chat.staff.calls.summary', $call->ulid))->json('recordings.0.audio_url'))->toBe(route('grp.chat.staff.calls.recordings.audio', $recording->ulid));
+
+    \App\Actions\Chat\Staff\Call\Recording\ProcessStaffCallRecording::deleteAudio($recording);
+    actingAs($this->callee)->get(route('grp.chat.staff.calls.recordings.audio', $recording->ulid))->assertNotFound();
 });
 
 test('kept audio stays until its date and the sweep deletes it then; the transcript and summary stay', function () {
@@ -1113,6 +1177,32 @@ test('the calls page lists a person\'s calls, shows a call they never picked up 
         ->and($rowFor($this->callee, ['filter' => ['missed' => 1]]))->not->toBeNull()
         ->and($rowFor($this->user, ['filter' => ['missed' => 1]]))->toBeNull()
         ->and($rowFor($this->outsider))->toBeNull();
+});
+
+test('the calls page names a meeting by its title, lists who else joined with guests last, and offers a rejoin only while the call is live', function () {
+    $meeting = \App\Actions\Chat\Staff\Meeting\StoreStaffMeeting::run($this->user, 'Supplier catch-up');
+    $call    = \App\Actions\Chat\Staff\Meeting\JoinStaffMeeting::run($meeting, $this->user)['call'];
+    $this->travel(1)->seconds();
+    \App\Actions\Chat\Staff\Meeting\JoinStaffMeeting::run($meeting, $this->callee);
+    $this->travel(1)->seconds();
+    \App\Actions\Chat\Staff\Meeting\JoinStaffMeeting::run($meeting, $this->outsider);
+    [$guest] = meetingGuest($meeting, 'Ana Lopez');
+    $guest->update(['status' => 'admitted', 'staff_call_id' => $call->id, 'joined_at' => now()]);
+    actingAs($this->outsider)->postJson(route('grp.chat.staff.calls.leave', $call->ulid))->assertOk();
+
+    $direct = StartStaffCall::run($this->dm, $this->user)['call'];
+    actingAs($this->callee)->postJson(route('grp.chat.staff.calls.join', $direct->ulid))->assertOk();
+
+    $rowFor = fn (User $user, StaffCall $of) => collect(actingAs($user)->getJson(route('grp.chat.staff.calls.items'))->assertOk()->json('data'))->firstWhere('ulid', $of->ulid);
+    $joined = fn (array $row) => collect($row['participants'])->map(fn (array $person) => [$person['name'], $person['is_guest']])->all();
+
+    expect($rowFor($this->callee, $call))->toMatchArray(['who' => 'Supplier catch-up', 'status' => 'live', 'can_join' => true])
+        ->and($joined($rowFor($this->callee, $call)))->toBe([[$this->user->chatName(), false], [$this->outsider->chatName(), false], ['Ana Lopez', true]])
+        ->and($joined($rowFor($this->outsider, $call)))->toBe([[$this->user->chatName(), false], [$this->callee->chatName(), false], ['Ana Lopez', true]])
+        ->and($rowFor($this->callee, $direct))->toMatchArray(['who' => $this->user->chatName(), 'status' => 'live', 'can_join' => true, 'participants' => []]);
+
+    EndStaffCall::run($call);
+    expect($rowFor($this->callee, $call))->toMatchArray(['status' => 'answered', 'can_join' => false]);
 });
 
 test('a call rings the devices of the person called, then says it was missed, with nothing of the room', function () {

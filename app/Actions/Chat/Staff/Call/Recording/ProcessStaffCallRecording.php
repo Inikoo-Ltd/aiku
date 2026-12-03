@@ -8,9 +8,9 @@
 
 namespace App\Actions\Chat\Staff\Call\Recording;
 
-use App\Actions\Chat\Staff\SendStaffBotMessage;
 use App\Actions\Chat\Staff\Voice\TranscribeAudio;
 use App\Actions\Helpers\AI\AskToAi;
+use App\Events\BroadcastCallSummariesUpdate;
 use App\Models\Chat\StaffCallRecording;
 use App\Models\Chat\StaffCallRecordingTrack;
 use App\Models\SysAdmin\User;
@@ -94,10 +94,12 @@ class ProcessStaffCallRecording
             return;
         }
 
-        $this->tellEveryoneRecorded($recording, __('Summary of your call'), $recording->summary['summary'] ?? '');
+        $this->tellEveryoneRecorded($recording);
 
         if ($recording->keep_audio_months === 0) {
             self::deleteAudio($recording);
+        } else {
+            rescue(fn () => MixStaffCallRecordingAudio::run($recording));
         }
     }
 
@@ -113,7 +115,7 @@ class ProcessStaffCallRecording
             'delete_audio_at' => now()->addDays(max(self::FAILED_AUDIO_DAYS, $recording->keep_audio_months * 31)),
         ]);
 
-        self::make()->tellEveryoneRecorded($recording, __('No summary for your call'), __('The recording of your call could not be transcribed, so there is no summary this time.'));
+        self::make()->tellEveryoneRecorded($recording);
     }
 
     public static function deleteAudio(StaffCallRecording $recording): void
@@ -208,13 +210,16 @@ class ProcessStaffCallRecording
 
     /**
      * Only the staff who were in the call while it was recorded, never someone who left before Record or came after Stop.
+     * They find it on the call in Verba Calls, unread until they open it; nothing is sent to a chat.
      */
-    public function tellEveryoneRecorded(StaffCallRecording $recording, string $title, string $body): void
+    public function tellEveryoneRecorded(StaffCallRecording $recording): void
     {
-        $url = route('grp.chat.staff.calls.recordings.show', $recording->ulid);
+        $userIds = $recording->peopleRecorded()->where('users.status', true)->pluck('users.id')->map(fn ($id) => (int) $id)->all();
+        if ($userIds === []) {
+            return;
+        }
 
-        $recording->peopleRecorded()->where('users.status', true)->get()->each(
-            fn (User $user) => SendStaffBotMessage::run($user, $title, $body, $url)
-        );
+        $recording->markUnreadFor($userIds);
+        User::whereIn('id', $userIds)->get()->each(fn (User $user) => BroadcastCallSummariesUpdate::dispatchFor($user));
     }
 }

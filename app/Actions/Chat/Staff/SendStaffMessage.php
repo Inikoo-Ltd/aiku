@@ -18,6 +18,7 @@ use App\Models\Chat\StaffConversation;
 use App\Models\Chat\StaffMessage;
 use App\Models\SysAdmin\User;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Str;
 use Lorisleiva\Actions\ActionRequest;
 use Lorisleiva\Actions\Concerns\AsAction;
 
@@ -26,7 +27,7 @@ class SendStaffMessage
     use AsAction;
 
     /**
-     * @param array{body?: string, parent_id?: int, image?: UploadedFile, voice?: UploadedFile, voice_duration?: float, verba_question_id?: int, language_id?: int|null} $modelData
+     * @param array{body?: string, parent_id?: int, image?: UploadedFile, file?: UploadedFile, voice?: UploadedFile, voice_duration?: float, verba_question_id?: int, language_id?: int|null} $modelData
      */
     public function handle(StaffConversation $conversation, User $sender, array $modelData): StaffMessage
     {
@@ -50,6 +51,20 @@ class SendStaffMessage
                 'checksum'     => md5_file($modelData['image']->getPathName()),
             ], 'staff_chat_images');
             $message->updateQuietly(['media_id' => $media->id]);
+        }
+
+        $file = ($modelData['file'] ?? null) instanceof UploadedFile ? $modelData['file'] : null;
+        if ($file) {
+            $media = StoreMediaFromFile::run($message, [
+                'path'         => $file->getPathName(),
+                'originalName' => $file->getClientOriginalName(),
+                'extension'    => strtolower($file->getClientOriginalExtension()),
+                'checksum'     => md5_file($file->getPathName()),
+            ], StaffMessage::FILE_COLLECTION, 'file');
+            $message->updateQuietly([
+                'media_id' => $media->id,
+                'file'     => ['name' => Str::limit($file->getClientOriginalName(), 200, ''), 'size' => (int) $file->getSize(), 'mime' => (string) $media->mime_type],
+            ]);
         }
 
         $voice = ($modelData['voice'] ?? null) instanceof UploadedFile ? $modelData['voice'] : null;
@@ -126,9 +141,10 @@ class SendStaffMessage
     public function rules(): array
     {
         return [
-            'body'           => ['required_without_all:image,voice', 'nullable', 'string', 'max:5000'],
-            'image'          => ['required_without_all:body,voice', 'nullable', 'image', 'max:10240'],
-            'voice'          => ['nullable', 'prohibits:image,body', 'file', 'mimetypes:'.implode(',', TranscribeStaffVoiceMessage::MIME_TYPES), 'max:'.TranscribeStaffVoiceMessage::MAX_KILOBYTES],
+            'body'           => ['required_without_all:image,voice,file', 'nullable', 'string', 'max:5000'],
+            'image'          => ['required_without_all:body,voice,file', 'nullable', 'prohibits:file', 'image', 'max:10240'],
+            'file'           => ['required_without_all:body,voice,image', 'nullable', 'file', 'extensions:'.implode(',', StaffMessage::FILE_EXTENSIONS), 'mimes:'.implode(',', StaffMessage::FILE_EXTENSIONS), 'max:'.StaffMessage::FILE_MAX_KILOBYTES],
+            'voice'          => ['nullable', 'prohibits:image,body,file', 'file', 'mimetypes:'.implode(',', TranscribeStaffVoiceMessage::MIME_TYPES), 'max:'.TranscribeStaffVoiceMessage::MAX_KILOBYTES],
             'voice_duration' => ['required_with:voice', 'nullable', 'numeric', 'min:0', 'max:'.(TranscribeStaffVoiceMessage::MAX_SECONDS + 5)],
             'parent_id'      => ['sometimes', 'nullable', 'integer', 'exists:staff_messages,id'],
         ];
@@ -136,7 +152,7 @@ class SendStaffMessage
 
     public function asController(StaffConversation $staffConversation, ActionRequest $request): StaffMessageResource
     {
-        $message = $this->handle($staffConversation, $request->user(), $request->validated() + ['image' => $request->file('image'), 'voice' => $request->file('voice')]);
+        $message = $this->handle($staffConversation, $request->user(), $request->validated() + ['image' => $request->file('image'), 'file' => $request->file('file'), 'voice' => $request->file('voice')]);
         if ($staffConversation->context_type && $staffConversation->isActiveParticipant($request->user())) {
             $staffConversation->participants()->updateExistingPivot($request->user()->id, ['is_watching' => true]);
         }

@@ -16,7 +16,7 @@ import { presenceLabel, reachOf, statusOf } from "@/Composables/useStaffPresence
 import { computed, defineAsyncComponent, markRaw, nextTick, onMounted, onUnmounted, reactive, ref, watch } from "vue"
 import { usePage, router, Link } from "@inertiajs/vue3"
 import { ctrans } from "@/Composables/useTrans"
-import { formatDistanceToNow } from "date-fns"
+import { formatDistanceToNow, isToday, isYesterday } from "date-fns"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { faTimes, faChevronDown, faPaperPlane, faChevronLeft, faQuoteLeft, faPaperclip, faSmile, faExpandAlt, faCheck, faCheckDouble, faExclamationCircle, faComments, faCheckCircle, faCircle, faSpinner, faBan, faEye, faEyeSlash, faChevronRight, faLink, faExternalLink, faInfoCircle } from "@fal"
 import { library } from "@fortawesome/fontawesome-svg-core"
@@ -67,6 +67,10 @@ import Button from "@/Components/Elements/Buttons/Button.vue"
 import LoadingIcon from "@/Components/Utils/LoadingIcon.vue"
 import SlackMessageRow from "@/Components/Messaging/Slack/SlackMessageRow.vue"
 import SlackMessageComposer from "@/Components/Messaging/Slack/SlackMessageComposer.vue"
+import SlackMessageFiles from "@/Components/Messaging/Slack/SlackMessageFiles.vue"
+import { attachmentIconFor } from "@/Components/Tickets/TicketAttachmentPreview.vue"
+import { formatBytes } from "@/Composables/useUploadLimits"
+import { useTypeToFocus } from "@/Composables/useTypeToFocus"
 import PolishMessageButton from "@/Components/Chat/PolishMessageButton.vue"
 import { loadDraft, saveDraft } from "@/Components/Messaging/deskDrafts"
 import { quickReplyKind, textOfSlackNodes } from "@/Components/Messaging/quickReplySuggestions"
@@ -185,7 +189,29 @@ const RUN_GAP_MS = 5 * 60 * 1000
 const isSameRun = (previous: StaffMessage | undefined, message: StaffMessage | undefined) =>
     !!previous && !!message && previous.user_id === message.user_id
     && new Date(message.created_at).getTime() - new Date(previous.created_at).getTime() < RUN_GAP_MS
+    && new Date(message.created_at).toDateString() === new Date(previous.created_at).toDateString()
 
+const dayLabel = (iso: string) => {
+    const date = new Date(iso)
+    if (isToday(date)) return ctrans("Today")
+    if (isYesterday(date)) return ctrans("Yesterday")
+    return useFormatTime(iso, { formatTime: "EEEE, d MMMM yyyy" })
+}
+const dayStarts = computed(() => {
+    const starts = new Map<string, string>()
+    let previousDay = ""
+    const note = (key: string, iso: string) => {
+        const day = new Date(iso).toDateString()
+        if (day !== previousDay) starts.set(key, dayLabel(iso))
+        previousDay = day
+    }
+    for (let index = 0; index <= messages.value.length; index++) {
+        for (const slackMessage of slackGroups.value[index] ?? []) note("slack-" + slackMessage.id, slackMessage.sent_at)
+        const message = messages.value[index]
+        if (message) note("message-" + message.id, message.created_at)
+    }
+    return starts
+})
 const startsRun = (index: number) => !!slackGroups.value[index]?.length || !isSameRun(messages.value[index - 1], messages.value[index])
 const endsRun = (index: number) => !!slackGroups.value[index + 1]?.length || !isSameRun(messages.value[index], messages.value[index + 1])
 
@@ -504,8 +530,13 @@ const renderBody = (message: StaffMessage, text: string) => {
         })
         .join("")
 }
+const ATTACHABLE_EXTENSIONS = ["pdf", "doc", "docx", "xls", "xlsx", "csv", "ppt", "pptx", "odt", "ods", "odp", "rtf", "txt", "zip"]
+const ATTACH_ACCEPT = ["image/*", ...ATTACHABLE_EXTENSIONS.map((extension) => "." + extension)].join(",")
+const FILE_MAX_BYTES = 25 * 1024 * 1024
+const isAttachable = (file: File) => file.type.startsWith("image/") || ATTACHABLE_EXTENSIONS.includes((file.name.split(".").pop() ?? "").toLowerCase())
 const pendingImage = ref<File | null>(null)
 const pendingImagePreview = ref<string | null>(null)
+const attachError = ref<string | null>(null)
 const imageInput = ref<HTMLInputElement | null>(null)
 const parentMessage = ref<StaffMessage | null>(null)
 const showOriginal = ref<Record<number, boolean>>({})
@@ -545,8 +576,16 @@ const pickImage = () => imageInput.value?.click()
 
 const setPendingImage = (file: File | null) => {
     if (pendingImagePreview.value) URL.revokeObjectURL(pendingImagePreview.value)
+    attachError.value = null
+    if (file && !isAttachable(file)) {
+        attachError.value = ctrans("This kind of file cannot be sent. Send a picture, PDF, Word, Excel, CSV, PowerPoint, text or ZIP file.")
+        file = null
+    } else if (file && !file.type.startsWith("image/") && file.size > FILE_MAX_BYTES) {
+        attachError.value = ctrans("Files can be up to 25 MB.")
+        file = null
+    }
     pendingImage.value = file
-    pendingImagePreview.value = file ? URL.createObjectURL(file) : null
+    pendingImagePreview.value = file?.type.startsWith("image/") ? URL.createObjectURL(file) : null
 }
 
 const onImageSelect = (event: Event) => {
@@ -558,7 +597,7 @@ const onImageSelect = (event: Event) => {
 const clearPendingImage = () => setPendingImage(null)
 
 const onPaste = (event: ClipboardEvent) => {
-    const file = Array.from(event.clipboardData?.files ?? []).find((f) => f.type.startsWith("image/"))
+    const file = Array.from(event.clipboardData?.files ?? []).find(isAttachable)
     if (file) {
         event.preventDefault()
         setPendingImage(file)
@@ -721,6 +760,8 @@ const closePickers = () => {
     showGifPicker.value = false
     showEmojiPicker.value = false
 }
+
+useTypeToFocus(() => (directRoute.value === "slack" ? slackBox.value?.focus() : focusBox()), () => isDesk.value && activeTab.value === "messages")
 
 const handleEscapeKey = (event: KeyboardEvent) => {
     if (event.key === "Escape") {
@@ -913,7 +954,15 @@ const sendCurrent = async () => {
     parentMessage.value = null
     focusBox()
     nextTick(autoResize)
-    await store.send(props.conversation.ulid, body, parentId, image)
+    try {
+        await store.send(props.conversation.ulid, body, parentId, image)
+    } catch (exception: any) {
+        if (!image) throw exception
+        const errors = exception?.response?.data?.errors ?? {}
+        if (body && !newMessage.value) newMessage.value = body
+        setPendingImage(image)
+        attachError.value = errors.file?.[0] ?? errors.image?.[0] ?? ctrans("The file was not sent. Try again.")
+    }
 }
 
 const voiceError = ref<string | null>(null)
@@ -1333,8 +1382,20 @@ const onReactionPick = (emoji: string) => {
                 <button type="button" class="font-medium underline hover:text-gray-900" @click="slack.load()">{{ ctrans("Retry") }}</button>
             </div>
             <template v-for="(message, messageIndex) in messages" :key="message.id">
-            <div v-for="slackMessage in slackGroups[messageIndex]" :key="'slack-' + slackMessage.id" :class="isMini ? 'mt-1.5' : 'px-4'" :data-slack-ts="slackMessage.ts">
+            <template v-for="slackMessage in slackGroups[messageIndex]" :key="'slack-' + slackMessage.id">
+            <div v-if="dayStarts.has('slack-' + slackMessage.id)" class="flex items-center gap-x-2 py-2" :class="isMini ? '' : 'px-4'" role="separator">
+                <span class="h-px flex-1" :class="isWallpapered ? 'bg-black/10' : 'bg-gray-200'" />
+                <span class="whitespace-nowrap rounded-full border border-gray-200 bg-white px-2.5 py-0.5 text-xxs font-medium text-gray-600">{{ dayStarts.get('slack-' + slackMessage.id) }}</span>
+                <span class="h-px flex-1" :class="isWallpapered ? 'bg-black/10' : 'bg-gray-200'" />
+            </div>
+            <div :class="isMini ? 'mt-1.5' : 'px-4'" :data-slack-ts="slackMessage.ts">
                 <SlackMessageRow in-direct-chat :mini="isMini" :message="slackMessage" :channel="slack.channel.value" :channel-links="{}" :bubble="slackBubble(slackMessage)" :on-wallpaper="isWallpapered" @open-thread="openSlackThreadTs = $event" />
+            </div>
+            </template>
+            <div v-if="dayStarts.has('message-' + message.id)" class="flex items-center gap-x-2 py-2" :class="isMini ? '' : 'px-4'" role="separator">
+                <span class="h-px flex-1" :class="isWallpapered ? 'bg-black/10' : 'bg-gray-200'" />
+                <span class="whitespace-nowrap rounded-full border border-gray-200 bg-white px-2.5 py-0.5 text-xxs font-medium text-gray-600">{{ dayStarts.get('message-' + message.id) }}</span>
+                <span class="h-px flex-1" :class="isWallpapered ? 'bg-black/10' : 'bg-gray-200'" />
             </div>
             <div
                 :data-message-id="message.id"
@@ -1421,6 +1482,7 @@ const onReactionPick = (emoji: string) => {
                             <span v-tooltip="message.user_name" class="cursor-default">{{ shortSenderName(message.user_name) }}</span>
                         </div>
                         <Image v-if="message.image" :src="message.image" alt="" image-cover class="max-w-[220px] rounded mb-1" />
+                        <SlackMessageFiles v-if="message.file" :files="[message.file]" class="mb-1 !mt-0" />
                         <template v-if="message.voice">
                             <div class="flex flex-wrap items-center gap-x-2" :class="isDesk && 'py-0.5'">
                                 <VoiceMessage
@@ -1539,9 +1601,16 @@ const onReactionPick = (emoji: string) => {
             </div>
             </div>
             </template>
-            <div v-for="slackMessage in slackGroups[messages.length]" :key="'slack-' + slackMessage.id" :class="isMini ? 'mt-1.5' : 'px-4'" :data-slack-ts="slackMessage.ts">
+            <template v-for="slackMessage in slackGroups[messages.length]" :key="'slack-' + slackMessage.id">
+            <div v-if="dayStarts.has('slack-' + slackMessage.id)" class="flex items-center gap-x-2 py-2" :class="isMini ? '' : 'px-4'" role="separator">
+                <span class="h-px flex-1" :class="isWallpapered ? 'bg-black/10' : 'bg-gray-200'" />
+                <span class="whitespace-nowrap rounded-full border border-gray-200 bg-white px-2.5 py-0.5 text-xxs font-medium text-gray-600">{{ dayStarts.get('slack-' + slackMessage.id) }}</span>
+                <span class="h-px flex-1" :class="isWallpapered ? 'bg-black/10' : 'bg-gray-200'" />
+            </div>
+            <div :class="isMini ? 'mt-1.5' : 'px-4'" :data-slack-ts="slackMessage.ts">
                 <SlackMessageRow in-direct-chat :mini="isMini" :message="slackMessage" :channel="slack.channel.value" :channel-links="{}" :bubble="slackBubble(slackMessage)" :on-wallpaper="isWallpapered" @open-thread="openSlackThreadTs = $event" />
             </div>
+            </template>
 
             <div v-if="typingText" class="mt-2 flex items-center gap-1.5 px-1 text-xs" :class="isWallpapered ? 'text-gray-700' : 'text-gray-500'" aria-live="polite">
                 <span class="typing-dots" aria-hidden="true"><span /><span /><span /></span>
@@ -1668,7 +1737,7 @@ const onReactionPick = (emoji: string) => {
                     </button>
                 </div>
                 <div class="flex items-center gap-x-1 shrink-0">
-                    <input ref="imageInput" type="file" accept="image/*" class="hidden" @change="onImageSelect" />
+                    <input ref="imageInput" type="file" :accept="ATTACH_ACCEPT" class="hidden" @change="onImageSelect" />
                     <button
                         v-if="!isDesk || directRoute !== 'aiku'"
                         ref="gifButton"
@@ -1700,12 +1769,20 @@ const onReactionPick = (emoji: string) => {
                 </div>
             </div>
 
-            <div v-if="pendingImagePreview" class="relative inline-block mb-1.5">
-                <img :src="pendingImagePreview" class="h-16 w-16 object-cover rounded border border-gray-200" />
-                <button class="absolute -top-1.5 -right-1.5 h-5 w-5 rounded-full bg-gray-800 text-white flex items-center justify-center" @click="clearPendingImage">
+            <div v-if="pendingImage" class="relative inline-block mb-1.5">
+                <img v-if="pendingImagePreview" :src="pendingImagePreview" class="h-16 w-16 object-cover rounded border border-gray-200" />
+                <span v-else class="flex max-w-xs items-center gap-x-2 rounded border border-gray-200 bg-white py-1.5 pl-2 pr-4 text-xs text-gray-700">
+                    <FontAwesomeIcon :icon="attachmentIconFor({ name: pendingImage.name, url: '' }).icon" :class="attachmentIconFor({ name: pendingImage.name, url: '' }).class" class="text-base" fixed-width aria-hidden="true" />
+                    <span class="min-w-0">
+                        <span class="block truncate font-medium text-gray-800">{{ pendingImage.name }}</span>
+                        <span class="block text-xxs text-gray-500">{{ formatBytes(pendingImage.size) }}</span>
+                    </span>
+                </span>
+                <button class="absolute -top-1.5 -right-1.5 h-5 w-5 rounded-full bg-gray-800 text-white flex items-center justify-center" :aria-label="ctrans('Remove attachment')" @click="clearPendingImage">
                     <FontAwesomeIcon icon="fal fa-times" size="xs" fixed-width aria-hidden="true" />
                 </button>
             </div>
+            <p v-if="attachError" class="pb-1 text-xs text-red-600" role="alert">{{ attachError }}</p>
 
             <p v-if="voiceError" class="pb-1 text-xs text-red-600" role="alert">{{ voiceError }}</p>
             <div class="relative flex items-end gap-x-2 pb-2">
@@ -1724,7 +1801,7 @@ const onReactionPick = (emoji: string) => {
                     :people="mentionPeople"
                     :can-send="!!pendingImage"
                     :sending="isMessageTooLong"
-                    :attach-label="ctrans('Attach a picture')"
+                    :attach-label="ctrans('Attach a picture or file')"
                     voice
                     @voice="sendVoice"
                     @attach="pickImage"
@@ -1739,7 +1816,7 @@ const onReactionPick = (emoji: string) => {
                             icon-only
                             ref="sendLater"
                             :disabled="!newMessage.trim() || !!pendingImage || isMessageTooLong"
-                            :disabled-reason="pendingImage ? ctrans('Pictures cannot be scheduled yet, only text.') : null"
+                            :disabled-reason="pendingImage ? ctrans('Pictures and files cannot be scheduled yet, only text.') : null"
                             :busy="scheduling"
                             :error="scheduleError"
                             @pick="scheduleCurrent" />
@@ -1816,7 +1893,7 @@ const onReactionPick = (emoji: string) => {
                     v-if="!isVerbaPhone"
                     ref="sendLater"
                     :disabled="!newMessage.trim() || !!pendingImage || isMessageTooLong"
-                    :disabled-reason="pendingImage ? ctrans('Pictures cannot be scheduled yet, only text.') : null"
+                    :disabled-reason="pendingImage ? ctrans('Pictures and files cannot be scheduled yet, only text.') : null"
                     :busy="scheduling"
                     :error="scheduleError"
                     @pick="scheduleCurrent" />

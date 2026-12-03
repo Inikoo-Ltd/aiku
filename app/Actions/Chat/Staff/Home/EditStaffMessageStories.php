@@ -65,7 +65,7 @@ class EditStaffMessageStories
             'id'      => 's'.$message->id,
             'where'   => $message->conversation->name,
             'author'  => $message->user->chatName(),
-            'photo'   => $message->media_id && !$message->isVoice(),
+            'photo'   => $message->hasImage(),
             'text'    => mb_substr($message->body, 0, 600),
         ])->concat($slack->map(fn (SlackMessage $message) => [
             'id'      => 'k'.$message->id,
