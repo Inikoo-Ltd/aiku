@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import test from "node:test"
-import { consentModeFromChoice, parseConsent, parseCookieScriptConsent, serializeConsent, useCookieConsent } from "../../resources/js/Composables/useCookieConsent.ts"
+import { consentModeFromChoice, parseConsent, parseCookieScriptConsent, serializeConsent, syncAccountConsent, useCookieConsent } from "../../resources/js/Composables/useCookieConsent.ts"
 
 test("a choice round-trips through the cookie value", () => {
     const choice = { analytics: true, marketing: false, preferences: true }
@@ -117,4 +117,28 @@ test("a choice already saved, or carried over from CookieScript, is not counted"
     useCookieConsent().load()
     assert.deepEqual(migrated, [])
     assert.deepEqual(useCookieConsent().consent.value, none)
+})
+
+test("a logged-in customer's saved choice follows them to a new device, uncounted (INI-627)", () => {
+    const { sent } = fakeBrowser()
+
+    syncAccountConsent("none")
+
+    assert.deepEqual(useCookieConsent().consent.value, none)
+    assert.match(document.cookie, /iris_cookie_consent=none/)
+    assert.deepEqual(sent, [])
+})
+
+test("a device choice is saved to an account that has none, and later choices too (INI-627)", () => {
+    const { sent } = fakeBrowser({ iris_cookie_consent: "analytics" })
+
+    syncAccountConsent(null)
+    useCookieConsent().load()
+    useCookieConsent().rejectAll()
+
+    assert.deepEqual(sent, [
+        { url: "/app/models/profile", cookie_consent: "analytics" },
+        { url: "/analytics/cookie-consent", event: "change", analytics: false, marketing: false, preferences: false },
+        { url: "/app/models/profile", cookie_consent: "none" },
+    ])
 })

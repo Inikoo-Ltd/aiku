@@ -154,6 +154,34 @@ const recordShownOncePerMonth = () => {
 
 const consent = ref<ConsentChoice | null>(null)
 const isSettingsOpen = ref(false)
+let isLoggedIn = false
+
+const saveToAccount = (choice: ConsentChoice) => {
+    const token = decodeURIComponent(document.cookie.match(/XSRF-TOKEN=([^;]+)/)?.[1] ?? "")
+
+    fetch("/app/models/profile", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json", Accept: "application/json", "X-XSRF-TOKEN": token },
+        body: JSON.stringify({ cookie_consent: serializeConsent(choice) }),
+    }).catch(() => {})
+}
+
+/* Cross-device consent for logged-in customers (INI-627): the account keeps their last choice and
+   it replaces this device's; a device choice with nothing on the account is saved to it.
+   shortcut: a choice made while logged out loses to an older one on the account at the next login;
+   keep a timestamp with the choice if that matters. */
+export const syncAccountConsent = (saved: string | null) => {
+    isLoggedIn = true
+
+    const fromAccount = parseConsent(saved)
+    const onDevice = consent.value ?? parseConsent(readConsentCookie())
+
+    if (fromAccount && (!onDevice || serializeConsent(fromAccount) !== serializeConsent(onDevice))) {
+        useCookieConsent().store(fromAccount)
+    } else if (!fromAccount && onDevice) {
+        saveToAccount(onDevice)
+    }
+}
 
 export const useCookieConsent = () => {
     const load = () => {
@@ -178,6 +206,9 @@ export const useCookieConsent = () => {
             recordConsentStat({ event: "change", ...choice })
         }
         store(choice)
+        if (isLoggedIn) {
+            saveToAccount(choice)
+        }
     }
 
     const store = (choice: ConsentChoice) => {
@@ -195,5 +226,5 @@ export const useCookieConsent = () => {
     const acceptAll = () => save({ analytics: true, marketing: true, preferences: true })
     const rejectAll = () => save({ analytics: false, marketing: false, preferences: false })
 
-    return { consent, isSettingsOpen, load, save, acceptAll, rejectAll }
+    return { consent, isSettingsOpen, load, save, store, acceptAll, rejectAll }
 }
