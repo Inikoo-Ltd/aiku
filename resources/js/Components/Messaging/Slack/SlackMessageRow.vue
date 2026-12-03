@@ -362,7 +362,7 @@ const confirmDelete = async () => {
             </StaffProfileTrigger>
             <span v-else class="block pt-0.5 text-xs leading-5 text-[#616061] opacity-0 group-hover:opacity-100" :class="onRight ? 'text-left' : 'text-right'">{{ time(shown.sent_at) }}</span>
         </div>
-        <div class="min-w-0 leading-[1.46668]" :class="[mini ? 'text-sm' : 'text-[15px]', bubble ? [(inDirectChat ? bubble === 'theirs' : onRight) ? 'max-w-[85%] md:max-w-[min(85%,calc(100%_-_17rem))]' : 'max-w-[85%]', 'rounded-lg px-3 py-1.5 shadow-sm', bubble === 'mine' ? 'bg-[var(--vx-own-bubble,var(--app-accent-soft))]' : onWallpaper ? 'bg-white' : 'bg-gray-100'] : 'flex-1']">
+        <div class="min-w-0 leading-[1.46668]" :class="[mini ? 'text-sm' : 'text-[15px]', bubble ? [(inDirectChat ? bubble === 'theirs' : onRight) ? 'max-w-[85%] md:max-w-[min(85%,calc(100%_-_17rem))]' : 'max-w-[85%]', 'rounded-lg px-3 py-1.5 shadow-sm', bubble === 'mine' ? 'verba-own-bubble bg-[var(--vx-own-bubble-custom,var(--vx-own-bubble,var(--app-accent-soft)))]' : onWallpaper ? 'bg-white' : 'bg-gray-100'] : 'flex-1']">
             <template v-if="shown.is_deleted">
                 <div class="flex flex-wrap items-baseline gap-x-1.5">
                     <span class="italic text-[#616061]">{{ ctrans("This message was deleted.") }}</span>

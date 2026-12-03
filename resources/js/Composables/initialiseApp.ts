@@ -11,6 +11,7 @@ import { focusUntil, isFocusOn } from '@/Composables/useFocusMode'
 import { useChatAgentPresence } from '@/Composables/useChatAgentPresence'
 import { resetStuckOverlays } from '@/Composables/resetStuckOverlays'
 import { applyChatTheme } from '@/Composables/useChatThemes'
+import { applyOwnBubbleColour, storedBubbleColour } from '@/Components/Messaging/chatWallpaper'
 import { setComponentDebugInfo } from '@/Composables/useComponentDebugInfo'
 import { buildNavigationTheme } from '@/Composables/useNavigationTheme'
 
@@ -243,6 +244,7 @@ export const initialiseApp = () => {
         if (usePage().props.layout?.chat_theme) {
             applyChatTheme(usePage().props.layout.chat_theme as string)
         }
+        applyOwnBubbleColour(storedBubbleColour())
 
         // Set App Environment
         if (usePage().props?.environment) {

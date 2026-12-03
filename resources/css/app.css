@@ -139,3 +139,16 @@ p span.country {
     background-color: rgb(253 224 71 / 0.35);
     box-shadow: 0 0 0 4px rgb(253 224 71 / 0.35);
 }
+
+.verba-own-bubble {
+    color: var(--vx-own-bubble-text, #1d1c1d);
+}
+
+.verba-own-bubble :is(.text-\[\#1d1c1d\], .text-gray-900, .text-gray-800):not(.bg-white *, .bg-gray-50 *, .bg-gray-100 *) {
+    color: inherit;
+}
+
+.verba-own-bubble :is(.text-\[\#616061\], .text-gray-500, .text-gray-400):not(.bg-white *, .bg-gray-50 *, .bg-gray-100 *) {
+    color: inherit;
+    opacity: 0.75;
+}

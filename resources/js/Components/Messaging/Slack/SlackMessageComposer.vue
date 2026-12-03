@@ -556,7 +556,7 @@ const editLast = () => {
             <p v-if="hasFailed" class="mt-1 text-xs text-gray-500">{{ ctrans("Retry or remove the files that failed, then send.") }}</p>
             <p v-if="pendingFiles" class="mt-1.5 text-xs text-gray-500">{{ ctrans("Sending :files to Slack…", { files: pendingFiles.names.join(", ") }) }}</p>
             <div class="verba-later flex items-center gap-x-3 pt-1.5">
-                <PolishMessageButton v-if="embedded && !sending && !isVerbaPhone" v-model="text" channel="verba" />
+                <PolishMessageButton v-if="embedded && !sending && !isVerbaPhone" v-model="text" channel="verba" can-send-directly @send="send()" />
                 <p v-if="isVerbaPhone && polishFeedback && !sending" class="min-w-0 truncate text-xs" :class="polishFeedback.isError ? 'text-red-600' : 'text-pink-600'" :role="polishFeedback.isError ? 'alert' : 'status'">{{ polishFeedback.text }}</p>
                 <label v-if="threadTs && !attached.length" class="inline-flex cursor-pointer items-center gap-x-2 text-[13px] text-[#1d1c1d]">
                     <Checkbox v-model="alsoToChannel" binary size="small" :disabled="sending" input-id="desk-also-to-channel" />
