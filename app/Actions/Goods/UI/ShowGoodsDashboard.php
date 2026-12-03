@@ -92,7 +92,7 @@ class ShowGoodsDashboard extends OrgAction
 
     public const string DEFAULT_PERIOD = '90d';
 
-    public const array CONDITIONS = ['oos', 'oos_no_po', 'ns', 'low', 'low_no_po', 'over', 'dead', 'off', 'sell', 'hold', 'ret', 'ok', 'suggested', 'price_request', 'quantity_request', 'moq_request', 'supplier_price_change'];
+    public const array CONDITIONS = ['oos', 'oos_no_po', 'ns', 'low', 'low_no_po', 'over', 'dead', 'off', 'sell', 'hold', 'ret', 'ok', 'suggested', 'price_request', 'supplier_price_change'];
 
     public const array SORTS = ['code', 'sales', 'trend', 'cover', 'suggestions', 'complaints', 'feedback'];
 
@@ -301,9 +301,7 @@ class ShowGoodsDashboard extends OrgAction
         foreach ($rows as &$row) {
             $row['price_requests']    = $priceRequests[$row['id']] ?? 0;
             $row['quantity_requests'] = $quantityRequests[$row['id']] ?? 0;
-            $row['supplier_price_changes'] = $supplierPriceChanges[$row['id']]['all'] ?? 0;
-            $row['supplier_cost_changes']  = $supplierPriceChanges[$row['id']]['cost'] ?? 0;
-            $row['supplier_moq_changes']   = $supplierPriceChanges[$row['id']]['moq'] ?? 0;
+            $row['supplier_price_changes'] = $supplierPriceChanges[$row['id']] ?? 0;
             $row['suggestions']       = $suggestions[$row['id']]['times'] ?? 0;
             $row['suggestion_people'] = $suggestions[$row['id']]['people'] ?? 0;
             $row['complaint_rate']    = $row['orders'] > 0 ? round($row['complaint_customers'] / $row['orders'] * 100, 1) : null;
@@ -1159,39 +1157,17 @@ class ShowGoodsDashboard extends OrgAction
      *
      * @return array<int, int> open proposals by group stock id
      */
-    /**
-     * A supplier proposal carries a price and optionally an MOQ: cost counts those whose price differs from the
-     * supplier product's cost, moq those whose MOQ differs from its minimum carton order.
-     *
-     * @return array<int, array{all: int, cost: int, moq: int}>
-     */
     private function pendingSupplierPriceChangesByStock(): array
     {
         return DB::table('supplier_submissions')
             ->join('stock_has_supplier_products', 'stock_has_supplier_products.supplier_product_id', 'supplier_submissions.supplier_product_id')
-            ->join('supplier_products', 'supplier_products.id', 'supplier_submissions.supplier_product_id')
             ->where('supplier_submissions.group_id', $this->group->id)
             ->where('supplier_submissions.type', SupplierSubmissionTypeEnum::PRICE_CHANGE->value)
             ->whereIn('supplier_submissions.state', [SupplierSubmissionStateEnum::RECEIVED->value, SupplierSubmissionStateEnum::UNDER_REVIEW->value])
             ->groupBy('stock_has_supplier_products.stock_id')
-            ->selectRaw(<<<'SQL'
-                stock_has_supplier_products.stock_id,
-                count(distinct supplier_submissions.id) as all_changes,
-                count(distinct supplier_submissions.id) filter (
-                    where supplier_submissions.data->>'proposed_price' !~ '^\s*-?[0-9]+(\.[0-9]+)?\s*$'
-                    or (supplier_submissions.data->>'proposed_price')::numeric is distinct from supplier_products.cost
-                ) as cost_changes,
-                count(distinct supplier_submissions.id) filter (
-                    where supplier_submissions.data->>'moq' ~ '^\s*[0-9]+\s*$'
-                    and (supplier_submissions.data->>'moq')::integer is distinct from supplier_products.minimum_carton_order
-                ) as moq_changes
-                SQL)
-            ->get()
-            ->mapWithKeys(fn ($change) => [$change->stock_id => [
-                'all'  => (int) $change->all_changes,
-                'cost' => (int) $change->cost_changes,
-                'moq'  => (int) $change->moq_changes,
-            ]])
+            ->selectRaw('stock_has_supplier_products.stock_id, count(distinct supplier_submissions.id) as pending')
+            ->pluck('pending', 'stock_id')
+            ->map(fn ($count) => (int) $count)
             ->all();
     }
 
@@ -1328,15 +1304,7 @@ class ShowGoodsDashboard extends OrgAction
         }
 
         if (in_array($condition, ['price_request', 'supplier_price_change'], true)) {
-            return $row['price_requests'] > 0 || $row['supplier_cost_changes'] > 0;
-        }
-
-        if ($condition === 'quantity_request') {
-            return $row['quantity_requests'] > 0;
-        }
-
-        if ($condition === 'moq_request') {
-            return $row['supplier_moq_changes'] > 0;
+            return $this->hasRequestWaiting($row);
         }
 
         foreach ($this->scopedCells($row, $organisation) as $cell) {
@@ -1351,6 +1319,11 @@ class ShowGoodsDashboard extends OrgAction
         }
 
         return false;
+    }
+
+    private function hasRequestWaiting(array $row): bool
+    {
+        return $row['price_requests'] > 0 || $row['quantity_requests'] > 0 || $row['supplier_price_changes'] > 0;
     }
 
     private function sort(array &$rows, string $sort): void
@@ -1386,18 +1359,14 @@ class ShowGoodsDashboard extends OrgAction
             'suggestions'             => 0,
             'price_requested'         => 0,
             'price_requests'          => 0,
-            'quantity_requested'      => 0,
-            'moq_requested'           => 0,
             'feedback_levels'         => array_fill_keys(array_keys(self::FEEDBACK_LEVELS), 0),
         ];
 
         foreach ($rows as $row) {
             $kpis['suggested']   += (int) ($row['suggestions'] > 0);
             $kpis['suggestions'] += $row['suggestions'];
-            $kpis['price_requested'] += (int) ($row['price_requests'] > 0 || $row['supplier_cost_changes'] > 0);
+            $kpis['price_requested'] += (int) $this->hasRequestWaiting($row);
             $kpis['price_requests']  += $row['price_requests'];
-            $kpis['quantity_requested'] += (int) ($row['quantity_requests'] > 0);
-            $kpis['moq_requested']      += (int) ($row['supplier_moq_changes'] > 0);
             if ($row['feedback_level']) {
                 $kpis['feedback_levels'][$row['feedback_level']]++;
             }

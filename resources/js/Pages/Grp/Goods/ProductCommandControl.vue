@@ -68,8 +68,6 @@ interface Row {
     price_requests: number
     quantity_requests: number
     supplier_price_changes: number
-    supplier_cost_changes: number
-    supplier_moq_changes: number
     feedback: number
     feedback_level: FeedbackLevel | null
     orders: number
@@ -152,8 +150,6 @@ const props = defineProps<{
         suggestions: number
         price_requested: number
         price_requests: number
-        quantity_requested: number
-        moq_requested: number
         feedback_levels: Record<FeedbackLevel, number>
     }
     rows?: { data: Row[]; total: number }
@@ -212,9 +208,7 @@ const conditionFilters = computed(() => [
     { value: "hold", label: ctrans("On hold") },
     { value: "ok", label: ctrans("OK") },
     { value: "suggested", label: ctrans("Suggested to discontinue") },
-    { value: "price_request", label: props.kpis?.price_requested ? ctrans("Price change waiting for answer, from agent or supplier (:count)", { count: props.kpis.price_requested }) : ctrans("Price change waiting for answer, from agent or supplier") },
-    { value: "quantity_request", label: props.kpis?.quantity_requested ? ctrans("Quantity change asked by the agent, waiting for answer (:count)", { count: props.kpis.quantity_requested }) : ctrans("Quantity change asked by the agent, waiting for answer") },
-    { value: "moq_request", label: props.kpis?.moq_requested ? ctrans("MOQ change proposed by the supplier, waiting for answer (:count)", { count: props.kpis.moq_requested }) : ctrans("MOQ change proposed by the supplier, waiting for answer") },
+    { value: "price_request", label: props.kpis?.price_requested ? ctrans("Price, quantity or MOQ change waiting for answer, from agent or supplier (:count)", { count: props.kpis.price_requested }) : ctrans("Price, quantity or MOQ change waiting for answer, from agent or supplier") },
 ])
 
 const filterState = reactive({ ...props.filters })
@@ -526,6 +520,12 @@ function onSetDone(): void {
 
 const fieldClass = "[&.p-focus]:!border-[var(--app-accent)] focus:!border-[var(--app-accent)]"
 
+const activeFilterClass = "!border-[var(--app-accent)] ring-1 ring-[var(--app-accent)]"
+
+function filterFieldClass(key: keyof Filters): string[] {
+    return [fieldClass, props.filters[key] ? activeFilterClass : ""]
+}
+
 const filterSelectPt = { label: { class: "!text-sm" } }
 
 const supplierCountryOptions = computed(() =>
@@ -729,7 +729,7 @@ function supplierPriceChangeLabel(count: number): string {
             showClear
             :virtualScrollerOptions="{ itemSize: 36 }"
             class="w-44"
-            :class="fieldClass"
+            :class="filterFieldClass('family')"
             :pt="filterSelectPt"
             :placeholder="ctrans('Any family')"
             :aria-label="ctrans('Family')"
@@ -743,7 +743,7 @@ function supplierPriceChangeLabel(count: number): string {
             optionValue="code"
             showClear
             class="w-52"
-            :class="fieldClass"
+            :class="filterFieldClass('organisation')"
             :pt="filterSelectPt"
             :placeholder="ctrans('All organisations')"
             :aria-label="ctrans('Organisation')"
@@ -757,7 +757,7 @@ function supplierPriceChangeLabel(count: number): string {
             optionValue="value"
             showClear
             class="w-52"
-            :class="fieldClass"
+            :class="filterFieldClass('condition')"
             :pt="filterSelectPt"
             :placeholder="ctrans('Any stock condition')"
             :aria-label="ctrans('Stock condition')"
@@ -771,7 +771,7 @@ function supplierPriceChangeLabel(count: number): string {
             optionValue="value"
             showClear
             class="w-40"
-            :class="fieldClass"
+            :class="filterFieldClass('state')"
             :pt="filterSelectPt"
             :placeholder="ctrans('Any status')"
             :aria-label="ctrans('Status')"
@@ -786,7 +786,7 @@ function supplierPriceChangeLabel(count: number): string {
             filter
             showClear
             class="w-48"
-            :class="fieldClass"
+            :class="filterFieldClass('supplier_country')"
             :pt="filterSelectPt"
             :placeholder="ctrans('Any supplier country')"
             :aria-label="ctrans('Supplier country')"
@@ -801,7 +801,7 @@ function supplierPriceChangeLabel(count: number): string {
             optionValue="value"
             showClear
             class="w-52"
-            :class="fieldClass"
+            :class="filterFieldClass('not_ordered_years')"
             :pt="filterSelectPt"
             :placeholder="ctrans('Any last order')"
             :aria-label="ctrans('Last ordered from supplier')"
@@ -811,6 +811,7 @@ function supplierPriceChangeLabel(count: number): string {
         <label
             v-tooltip="ctrans('Nothing in the warehouse and nothing on the way')"
             class="flex cursor-pointer items-center gap-2 rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm text-gray-700"
+            :class="filters.no_stock ? activeFilterClass : ''"
         >
             <ToggleSwitch v-model="filterState.no_stock" :disabled="loading" :aria-label="ctrans('No stock')" @update:modelValue="load()" />
             {{ ctrans("No stock") }}
@@ -819,7 +820,7 @@ function supplierPriceChangeLabel(count: number): string {
             v-model="filterState.search"
             type="search"
             class="min-w-64 flex-1 !text-sm"
-            :class="fieldClass"
+            :class="filterFieldClass('search')"
             :placeholder="ctrans('Search code, description or family')"
             :aria-label="ctrans('Search code, description or family')"
             :disabled="loading"
