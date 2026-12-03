@@ -203,7 +203,7 @@ const groups = computed(() => {
 
 <template>
     <div class="flex h-full w-full min-w-0 flex-col text-[#1d1c1d]">
-        <form v-show="!isPhone || phoneOpen || isActive" ref="searchForm" class="shrink-0 bg-white" :class="(isActive || isPhone) && 'border-b border-[#e2e2e2] px-4 py-2.5'" @submit.prevent="search()">
+        <form v-show="!isPhone || phoneOpen || isActive" ref="searchForm" class="shrink-0 bg-white" :class="[(isActive || isPhone) && 'border-b border-[#e2e2e2] px-4 py-2.5', isPhone && 'flex flex-wrap items-center gap-x-2']" @submit.prevent="search()">
             <Teleport to="#VerbaTopSearch" defer :disabled="isPhone">
                 <div class="relative min-w-0 flex-1" role="search">
                     <FontAwesomeIcon icon="fal fa-search" class="absolute left-2.5 top-1/2 -translate-y-1/2 text-[13px] text-[#616061]" fixed-width aria-hidden="true" />
@@ -228,7 +228,7 @@ const groups = computed(() => {
                 </button>
             </div>
 
-            <div v-if="isShowingResults" class="mt-2.5 flex flex-wrap items-center gap-2">
+            <div v-if="isShowingResults" class="mt-2.5 flex basis-full flex-wrap items-center gap-2">
                 <Select
                     v-model="channel"
                     :options="channelOptions"
@@ -312,6 +312,11 @@ const groups = computed(() => {
             </div>
         </div>
 
+        <div v-else-if="isPhone && phoneOpen" class="flex min-h-0 flex-1 flex-col items-center gap-y-1.5 bg-white px-6 pt-14 text-center">
+            <FontAwesomeIcon icon="fal fa-search" class="mb-2 text-3xl text-gray-300" fixed-width aria-hidden="true" />
+            <p class="text-sm font-bold text-[#1d1c1d]">{{ ctrans("Search messages in every V·Desk you are in") }}</p>
+            <p class="text-[13px] text-[#616061]">{{ ctrans("Then narrow it down by channel, person or date.") }}</p>
+        </div>
         <div v-else class="flex min-h-0 flex-1">
             <slot />
         </div>

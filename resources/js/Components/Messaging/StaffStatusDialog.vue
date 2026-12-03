@@ -34,7 +34,7 @@ const isQuiet = ref(false)
 const quietFrom = ref<Date>(new Date())
 const quietTo = ref<Date>(new Date())
 const isPickingEmoji = ref(false)
-const isSaving = ref(false)
+const savingAction = ref<"save" | "clear" | null>(null)
 const error = ref<string | null>(null)
 
 const clearOptions = computed(() => [
@@ -114,7 +114,7 @@ const untilIso = (): string | null => {
 }
 
 const save = async (clear = false) => {
-    isSaving.value = true
+    savingAction.value = clear ? "clear" : "save"
     error.value = null
     try {
         const changes: Parameters<typeof saveMyPresence>[0] = {}
@@ -129,7 +129,7 @@ const save = async (clear = false) => {
     } catch (failure: any) {
         error.value = failure?.response?.data?.message ?? ctrans("Your status could not be saved")
     } finally {
-        isSaving.value = false
+        savingAction.value = null
     }
 }
 </script>
@@ -223,10 +223,10 @@ const save = async (clear = false) => {
                 <Button type="tertiary" class="shrink-0" :label="ctrans('Cancel')" @click="isStatusDialogOpen = false">
                     <template #icon><FontAwesomeIcon icon="fal fa-times" class="text-red-500" fixed-width aria-hidden="true" /></template>
                 </Button>
-                <Button v-if="emoji || text" type="tertiary" class="shrink-0" :label="ctrans('Clear')" :disabled="isSaving" @click="save(true)">
+                <Button v-if="emoji || text" type="tertiary" class="shrink-0" :label="ctrans('Clear')" :loading="savingAction === 'clear'" :disabled="!!savingAction" @click="save(true)">
                     <template #icon><FontAwesomeIcon icon="fal fa-trash-alt" class="text-amber-500" fixed-width aria-hidden="true" /></template>
                 </Button>
-                <Button type="primary" full :label="ctrans('Save')" :disabled="isSaving || (clearAfter === 'pick' && !until)" @click="save()">
+                <Button type="primary" full :label="ctrans('Save')" :loading="savingAction === 'save'" :disabled="!!savingAction || (clearAfter === 'pick' && !until)" @click="save()">
                     <template #icon><FontAwesomeIcon icon="fal fa-check" fixed-width aria-hidden="true" /></template>
                 </Button>
             </div>

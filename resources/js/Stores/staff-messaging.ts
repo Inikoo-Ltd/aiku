@@ -271,6 +271,8 @@ export const useStaffMessaging = defineStore("staff-messaging", {
 
     getters: {
         totalUnread: (state) => state.conversations.reduce((sum, c) => sum + (c.is_muted ? 0 : c.unread_count || 0), 0),
+        directsUnread: (state) => state.conversations.reduce((sum, c) => sum + (c.is_muted || isWorkThread(c) ? 0 : c.unread_count || 0), 0),
+        opsUnreadChats: (state) => state.conversations.filter((c) => isWorkThread(c) && !isHiddenChat(c) && !c.is_muted && (c.unread_count || 0) > 0).length,
         alertingUnread: (state) => state.conversations.reduce((sum, c) => sum + (isAlerting(c) ? c.unread_count || 0 : 0), 0),
         openWindowsVisible: (state) => state.openWindows.filter((w) => !w.minimised),
         slackDirectOf: (state) => (conversation: StaffConversation | null | undefined) => {

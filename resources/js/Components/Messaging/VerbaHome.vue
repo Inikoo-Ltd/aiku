@@ -323,7 +323,7 @@ onMounted(async () => {
                 </Button>
                 <Button type="tertiary" :label="isCompactActions ? ctrans('V·Desk') : ctrans('New V·Desk')" :aria-label="ctrans('New V·Desk')" aria-haspopup="menu" class="bg-white" @click="openDeskMenu">
                     <template #icon><FontAwesomeIcon icon="fal fa-users" class="text-[var(--app-accent)]" fixed-width aria-hidden="true" /></template>
-                    <template v-if="canCreatePublic" #iconRight><FontAwesomeIcon icon="fal fa-chevron-down" class="text-[10px] text-gray-500" fixed-width aria-hidden="true" /></template>
+                    <template v-if="canCreatePublic" #iconRight><FontAwesomeIcon icon="fal fa-chevron-down" class="verba-desk-chevron text-[10px] text-gray-500" fixed-width aria-hidden="true" /></template>
                 </Button>
                 <Menu ref="deskMenu" :model="deskMenuItems" popup>
                     <template #item="{ item, props: itemProps }">
@@ -544,14 +544,14 @@ onMounted(async () => {
                 </aside>
             </div>
         </div>
-        <div v-if="!tab" class="sticky bottom-0 flex flex-wrap gap-x-4 bg-gray-50/90 px-4 py-3 backdrop-blur-sm max-md:static max-md:px-3 max-md:py-0 sm:px-6">
-            <Link :href="route('grp.profile.edit', { section: 'verba' })" class="flex items-center gap-2 px-1 text-sm text-gray-500 max-md:min-h-[44px] hover:text-gray-800">
+        <div v-if="!tab" class="sticky bottom-0 flex flex-wrap gap-x-4 bg-gray-50/90 px-4 py-3 backdrop-blur-sm max-md:static max-md:justify-center max-md:gap-x-5 max-md:border-t max-md:border-gray-200 max-md:bg-transparent max-md:px-3 max-md:py-1 sm:px-6">
+            <Link :href="route('grp.profile.edit', { section: 'verba' })" class="flex items-center gap-2 px-1 text-sm text-gray-500 max-md:min-h-[44px] max-md:text-[13px] hover:text-gray-800">
                 <FontAwesomeIcon icon="fal fa-palette" fixed-width aria-hidden="true" />{{ ctrans("Default look and feel") }}
             </Link>
-            <button v-if="installPrompt" type="button" class="flex items-center gap-2 px-1 text-sm text-gray-500 max-md:min-h-[44px] hover:text-gray-800" @click="install">
+            <button v-if="installPrompt" type="button" class="flex items-center gap-2 px-1 text-sm text-gray-500 max-md:min-h-[44px] max-md:text-[13px] hover:text-gray-800" @click="install">
                 <FontAwesomeIcon icon="fal fa-download" fixed-width aria-hidden="true" />{{ ctrans("Install Verba") }}
             </button>
-            <button v-if="offersPush" type="button" class="flex items-center gap-2 px-1 text-sm text-gray-500 max-md:min-h-[44px] hover:text-gray-800 disabled:opacity-60" :disabled="busy" @click="enable()">
+            <button v-if="offersPush" type="button" class="flex items-center gap-2 px-1 text-sm text-gray-500 max-md:min-h-[44px] max-md:text-[13px] hover:text-gray-800 disabled:opacity-60" :disabled="busy" @click="enable()">
                 <FontAwesomeIcon :icon="busy ? 'fal fa-spinner-third' : 'fal fa-bell'" :spin="busy" fixed-width aria-hidden="true" />{{ ctrans("Turn on notifications") }}
             </button>
             <span v-if="failed" class="flex items-center px-1 text-xs text-red-600">{{ ctrans("Could not change notifications on this device") }}</span>

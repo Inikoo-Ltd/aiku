@@ -231,6 +231,7 @@
         min-width: 0;
         height: 50px;
         padding: 0.25rem 0;
+        position: relative;
         border-color: #e5e7eb;
         border-radius: 0.75rem;
     }
@@ -238,6 +239,14 @@
     html.verba-phone .verba-home-actions > button > svg {
         width: 16px;
         height: 15px;
+    }
+
+    html.verba-phone .verba-home-actions .verba-desk-chevron {
+        position: absolute;
+        top: 5px;
+        right: 5px;
+        width: 8px;
+        height: 8px;
     }
 
     html.verba-phone .verba-home-actions > button > span {

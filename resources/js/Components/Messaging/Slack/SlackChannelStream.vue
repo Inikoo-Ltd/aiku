@@ -635,7 +635,8 @@ const updateListing = (isListed: boolean) => {
                 @click="scrollToBottom" />
             <p v-if="channel.brought_by && activeTab === 'messages'" class="shrink-0 border-t border-[#dddddd] px-5 py-2 text-xs text-[#616061]">{{ ctrans("This channel is now in Verba, brought by :name", { name: channel.brought_by }) }}</p>
             <div v-if="channel.is_private && !channel.is_direct && channel.is_listed !== null && channel.is_listed !== undefined && activeTab === 'messages'" class="flex shrink-0 items-center gap-x-3 border-t border-[#dddddd] px-5 py-2 text-xs text-[#616061]">
-                <ToggleSwitch :model-value="!!channel.is_listed" input-id="slack-channel-listed" :disabled="isSavingListing" @update:model-value="updateListing" />
+                <ToggleSwitch :model-value="!!channel.is_listed" input-id="slack-channel-listed" class="shrink-0" :disabled="isSavingListing" @update:model-value="updateListing" />
+                <FontAwesomeIcon v-if="isSavingListing" icon="fad fa-spinner-third" class="shrink-0 animate-spin" fixed-width aria-hidden="true" />
                 <label for="slack-channel-listed" class="cursor-pointer">{{ channel.is_listed ? ctrans("Shown in V·Desks: everyone can see this channel's name and ask to join. Its messages stay for members only.") : ctrans("Show this channel's name in V·Desks, so others can ask to join. Its messages stay for members only.") }}</label>
             </div>
             <p v-if="channel.is_private && !channel.is_direct && !write && !channel.is_archived && activeTab === 'messages'" class="shrink-0 border-t border-[#dddddd] px-5 py-3 text-xs text-[#616061]">{{ ctrans("You can only read this private channel here. Reply in Slack.") }}</p>

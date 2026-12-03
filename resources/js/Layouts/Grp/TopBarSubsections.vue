@@ -60,7 +60,7 @@ const startsGroup = (idx: number) => idx > 0 && !!props.subSections[idx]?.label 
 
 const startsRightGroup = (idx: number) => !!props.subSections[idx]?.alignRight && !props.subSections[idx - 1]?.alignRight
 
-const BOTTOM_NAV_ROOTS = ["grp.chat.staff.feed", "grp.chat.staff.slack.", "grp.chat.staff.index", "grp.chat.staff.activity", "grp.chat.staff.calls.index"]
+const BOTTOM_NAV_ROOTS = ["grp.chat.staff.feed", "grp.chat.staff.ops.", "grp.chat.staff.slack.", "grp.chat.staff.index", "grp.chat.staff.activity", "grp.chat.staff.calls.index"]
 const isInBottomNav = (subSection: SubSection) => BOTTOM_NAV_ROOTS.includes(subSection.root ?? "")
 
 const isPartActive = (root: string) => (layoutStore.currentRoute ?? "").includes(root)
