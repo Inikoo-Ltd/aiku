@@ -1665,6 +1665,7 @@ const onReactionPick = (emoji: string) => {
                 <div class="flex items-center gap-x-1 shrink-0">
                     <input ref="imageInput" type="file" accept="image/*" class="hidden" @change="onImageSelect" />
                     <button
+                        v-if="!isDesk || directRoute !== 'aiku'"
                         ref="gifButton"
                         v-tooltip="ctrans('Send a GIF')"
                         class="rounded-full border flex items-center justify-center"
@@ -1724,10 +1725,11 @@ const onReactionPick = (emoji: string) => {
                     @attach="pickImage"
                     @submit="sendCurrent"
                     @paste="onPaste">
-                    <template v-if="isVerbaPhone" #actions>
-                        <PolishMessageButton v-if="showsSlack" v-model="newMessage" class="verba-polish" icon-only channel="verba" @feedback="polishFeedback = $event" />
-                        <button ref="phoneGifButton" type="button" class="verba-gif flex h-7 w-7 items-center justify-center rounded text-xs font-semibold text-[color:var(--vx-head-muted,#6b7280)]" :aria-label="ctrans('Send a GIF')" :aria-expanded="showGifPicker" @click.stop="showGifPicker = !showGifPicker">GIF</button>
+                    <template #actions>
+                        <PolishMessageButton v-if="isVerbaPhone && showsSlack" v-model="newMessage" class="verba-polish" icon-only channel="verba" @feedback="polishFeedback = $event" />
+                        <button ref="phoneGifButton" type="button" class="verba-gif flex h-7 w-7 items-center justify-center rounded text-xs font-semibold text-[color:var(--vx-head-muted,#6b7280)] hover:bg-[var(--vx-heat-0,#f3f4f6)]" v-tooltip="ctrans('Send a GIF')" :aria-label="ctrans('Send a GIF')" :aria-expanded="showGifPicker" @mousedown.prevent @click.stop="showGifPicker = !showGifPicker; showEmojiPicker = false">GIF</button>
                         <SendLaterButton
+                            v-if="isVerbaPhone"
                             class="verba-send-later"
                             icon-only
                             ref="sendLater"
