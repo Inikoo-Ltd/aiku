@@ -753,9 +753,8 @@ onUnmounted(() => {
                     :key="'search-' + coworker.id"
                     role="button" tabindex="0"
                     class="group w-full flex items-center gap-x-2 px-3 py-1.5 hover:bg-[var(--chat-line)] text-left cursor-pointer"
-                    :class="presence(coworker) !== 'offline' ? '' : 'opacity-40'"
                     @click="openSearchResult(coworker)">
-                    <div class="relative">
+                    <div class="relative" :class="presence(coworker) === 'offline' && 'opacity-70 group-hover:opacity-100 group-focus-within:opacity-100'">
                         <div class="relative h-6 w-6 rounded-full overflow-hidden bg-[var(--chat-line)] shrink-0">
                             <Image v-if="coworker.avatar" :src="coworker.avatar" :alt="coworker.name" image-cover />
                             <FontAwesomeIcon v-else icon="fal fa-user" class="flex items-center justify-center h-full text-[var(--chat-muted)]" fixed-width aria-hidden="true" />
@@ -765,7 +764,7 @@ onUnmounted(() => {
                     </div>
                     <div class="flex-1 flex flex-col min-w-0">
                         <span class="text-xs text-[var(--chat-text)] flex items-center gap-x-1">
-                            <span class="truncate">{{ coworker.name }}</span>
+                            <span class="truncate" :class="presence(coworker) === 'offline' && 'opacity-70 group-hover:opacity-100 group-focus-within:opacity-100'">{{ coworker.name }}</span>
                             <StaffStatusEmoji :user-id="coworker.id" />
                             <span v-if="lastActiveAgo(coworker)" class="ml-auto shrink-0 text-xxs tabular-nums text-[var(--chat-muted)]" v-tooltip="ctrans('Last activity')">{{ lastActiveAgo(coworker) }}</span>
                         </span>
@@ -922,9 +921,8 @@ onUnmounted(() => {
                 :key="'people-' + coworker.id"
                 role="button" tabindex="0"
                 class="group w-full flex items-center gap-x-2 px-3 py-1.5 hover:bg-[var(--chat-line)] text-left cursor-pointer"
-                :class="presence(coworker) !== 'offline' ? '' : 'opacity-40'"
                 @click="openUser(coworker.id)">
-                <div class="relative">
+                <div class="relative" :class="presence(coworker) === 'offline' && 'opacity-70 group-hover:opacity-100 group-focus-within:opacity-100'">
                     <div class="relative h-6 w-6 rounded-full overflow-hidden bg-[var(--chat-line)] shrink-0">
                         <Image v-if="coworker.avatar" :src="coworker.avatar" :alt="coworker.name" image-cover />
                         <FontAwesomeIcon v-else icon="fal fa-user" class="flex items-center justify-center h-full text-[var(--chat-muted)]" fixed-width aria-hidden="true" />
@@ -934,7 +932,7 @@ onUnmounted(() => {
                 </div>
                 <div class="flex-1 flex flex-col min-w-0">
                     <span class="text-xs text-[var(--chat-text)] flex items-center gap-x-1">
-                        <span class="truncate">{{ coworker.name }}</span>
+                        <span class="truncate" :class="presence(coworker) === 'offline' && 'opacity-70 group-hover:opacity-100 group-focus-within:opacity-100'">{{ coworker.name }}</span>
                             <StaffStatusEmoji :user-id="coworker.id" />
                         <FontAwesomeIcon v-if="coworker.on_call" icon="fas fa-phone"
                             class="text-[9px] text-[var(--chat-green)] shrink-0"
