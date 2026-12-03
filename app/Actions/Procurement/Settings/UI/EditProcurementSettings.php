@@ -227,7 +227,7 @@ class EditProcurementSettings extends OrgAction
 
         $orgAgents = OrgAgent::where('agent_id', $agent->id)
             ->where('organisation_id', '!=', $organisation->id)
-            ->with('organisation:id,name')
+            ->with('organisation:id,code,name')
             ->get()
             ->sortBy(fn (OrgAgent $orgAgent) => $orgAgent->organisation->name, SORT_NATURAL | SORT_FLAG_CASE);
 
@@ -242,7 +242,7 @@ class EditProcurementSettings extends OrgAction
 
         $fields = [];
         foreach ($orgAgents as $orgAgent) {
-            $client = $orgAgent->organisation->name;
+            $client = "[{$orgAgent->organisation->code}] {$orgAgent->organisation->name}";
 
             $fields[UpdateOrgAgentFeePercentage::fieldName($orgAgent)] = [
                 'type'        => 'input_number',
