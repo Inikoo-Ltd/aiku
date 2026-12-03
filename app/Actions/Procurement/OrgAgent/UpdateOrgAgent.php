@@ -86,6 +86,10 @@ class UpdateOrgAgent extends OrgAction
 
     public function afterValidator(Validator $validator): void
     {
+        if (!$this->asAction && $this->has('cho_penalty_percentage') && !request()->user()?->isGroupAdminThemselves()) {
+            $validator->errors()->add('cho_penalty_percentage', __('Only group admins can change the CHO penalty.'));
+        }
+
         $payerIds = array_values(array_unique(array_map('intval', array_filter((array) $this->get('money_request_payer_user_ids'), 'is_numeric'))));
         if ($payerIds === []) {
             return;

@@ -9,9 +9,11 @@ namespace App\Actions\Procurement\Settings\UI;
 
 use App\Actions\GoodsIn\StockDelivery\ReopenStockDeliveryCosting;
 use App\Actions\OrgAction;
+use App\Actions\Procurement\OrgAgent\UpdateOrgAgentChoPenaltyPercentage;
 use App\Actions\Procurement\UI\ShowProcurementDashboard;
 use App\Enums\GoodsIn\StockDelivery\StockDeliveryTypeEnum;
 use App\Enums\SysAdmin\Organisation\OrganisationTypeEnum;
+use App\Models\Procurement\OrgAgent;
 use App\Models\SysAdmin\Organisation;
 use App\Models\SysAdmin\Permission;
 use App\Models\SysAdmin\User;
@@ -192,6 +194,7 @@ class EditProcurementSettings extends OrgAction
                                 ],
                             ],
                         ],
+                        ...$this->clientChoPenaltySections($organisation, $request->user()),
                     ],
                     'args'      => [
                         'updateRoute' => [
@@ -202,6 +205,51 @@ class EditProcurementSettings extends OrgAction
                 ],
             ]
         );
+    }
+
+    /**
+     * The CHO penalty each client of this agent takes off the agent fee, shown only to group admins, who alone set it
+     * here.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function clientChoPenaltySections(Organisation $organisation, User $user): array
+    {
+        $agent = $organisation->agent;
+        if (!$agent || !$user->isGroupAdminThemselves()) {
+            return [];
+        }
+
+        $orgAgents = OrgAgent::where('agent_id', $agent->id)
+            ->where('organisation_id', '!=', $organisation->id)
+            ->with('organisation:id,name')
+            ->get()
+            ->sortBy(fn (OrgAgent $orgAgent) => $orgAgent->organisation->name);
+
+        if ($orgAgents->isEmpty()) {
+            return [];
+        }
+
+        return [
+            [
+                'label'  => __('Client CHO penalty'),
+                'title'  => __('Client CHO penalty'),
+                'icon'   => 'fal fa-percent',
+                'fields' => $orgAgents->mapWithKeys(fn (OrgAgent $orgAgent) => [
+                    UpdateOrgAgentChoPenaltyPercentage::fieldName($orgAgent) => [
+                        'type'        => 'input_number',
+                        'bind'        => ['step' => '0.5', 'maxFractionDigits' => 2, 'min' => 0, 'max' => 100, 'suffix' => '%'],
+                        'label'       => $orgAgent->organisation->name,
+                        'information' => __('Points taken off the agent fee on the goods of an order that missed clean hand over (CHO), never below 0%. Empty or 0 is no penalty. Applies to agent invoices issued after the change. Only group admins can change it.'),
+                        'value'       => $orgAgent->cho_penalty_percentage !== null ? (float) $orgAgent->cho_penalty_percentage : null,
+                        'updateRoute' => [
+                            'name'       => 'grp.models.org_agent.cho_penalty.update',
+                            'parameters' => $orgAgent->id,
+                        ],
+                    ],
+                ])->all(),
+            ],
+        ];
     }
 
     /**

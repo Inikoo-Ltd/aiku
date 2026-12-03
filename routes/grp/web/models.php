@@ -811,6 +811,7 @@ use App\Actions\SupplyChain\DepositRequest\StoreAgentMoneyRequest;
 use App\Actions\SupplyChain\DepositRequest\StoreAgentMoneyRequestExpense;
 use App\Actions\SupplyChain\DepositRequest\SkipAgentMoneyRequestLine;
 use App\Actions\Procurement\OrgAgent\UpdateOrgAgentFeePercentage;
+use App\Actions\Procurement\OrgAgent\UpdateOrgAgentChoPenaltyPercentage;
 use App\Actions\SupplyChain\DepositRequest\CancelAgentMoneyRequest;
 use App\Actions\SupplyChain\DepositRequest\RemindAgentMoneyRequest;
 use App\Actions\SupplyChain\DepositRequest\ApproveAgentMoneyRequest;
@@ -2120,6 +2121,7 @@ Route::post('agent/{agent:id}/money-request', StoreAgentMoneyRequest::class)->na
 Route::post('agent/{agent:id}/money-request-expense', StoreAgentMoneyRequestExpense::class)->name('agent.money_request_expense.store');
 Route::patch('agent/{agent:id}/money-request-skip', SkipAgentMoneyRequestLine::class)->name('agent.money_request_line.skip');
 Route::patch('org-agent/{orgAgent:id}/agent-fee', UpdateOrgAgentFeePercentage::class)->name('org_agent.agent_fee.update');
+Route::patch('org-agent/{orgAgent:id}/cho-penalty', UpdateOrgAgentChoPenaltyPercentage::class)->name('org_agent.cho_penalty.update');
 Route::patch('deposit-request/{depositRequest:id}/cancel', CancelAgentMoneyRequest::class)->name('deposit_request.cancel');
 Route::patch('deposit-request/{depositRequest:id}/approve', ApproveAgentMoneyRequest::class)->name('deposit_request.approve');
 Route::patch('deposit-request/{depositRequest:id}/reject', RejectAgentMoneyRequest::class)->name('deposit_request.reject');
