@@ -37,7 +37,7 @@ const error = ref<string | null>(null)
 const join = async () => {
     stage.value = "joining"
     error.value = null
-    await store.joinMeeting(props.join_route, props.camera)
+    await store.joinMeeting(props.join_route, props.camera, false)
     if (store.active) {
         stage.value = "in_call"
         return
