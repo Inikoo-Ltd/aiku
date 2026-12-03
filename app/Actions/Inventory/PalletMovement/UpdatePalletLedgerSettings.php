@@ -11,10 +11,13 @@ namespace App\Actions\Inventory\PalletMovement;
 use App\Actions\OrgAction;
 use App\Enums\Catalogue\Asset\AssetTypeEnum;
 use App\Enums\SysAdmin\Authorisation\WarehousePermissionsEnum;
+use App\Models\Inventory\LocationOrgStock;
+use App\Models\Inventory\OrgStock;
 use App\Models\SysAdmin\Organisation;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Arr;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Validator;
 use Lorisleiva\Actions\ActionRequest;
 
 /**
@@ -61,6 +64,16 @@ class UpdatePalletLedgerSettings extends OrgAction
             'goods_in_required_stock_deliveries'      => ['sometimes', 'boolean'],
             'goods_in_required_fulfilment_deliveries' => ['sometimes', 'boolean'],
         ];
+    }
+
+    public function afterValidator(Validator $validator): void
+    {
+        $ids = array_map('intval', (array) $this->get('org_stock_ids', []));
+        $withLocation = LocationOrgStock::whereIn('org_stock_id', $ids)->pluck('org_stock_id')->all();
+
+        foreach (OrgStock::whereIn('id', array_diff($ids, $withLocation))->pluck('code') as $code) {
+            $validator->errors()->add('org_stock_ids', __('The pallet :code has no location: add it to a location first.', ['code' => $code]));
+        }
     }
 
     public function asController(Organisation $organisation, ActionRequest $request): Organisation

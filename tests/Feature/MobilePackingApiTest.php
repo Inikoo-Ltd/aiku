@@ -333,6 +333,19 @@ test('mobile parcels are validated, keep their boxes and are locked once a shipm
     expect($deliveryNote->refresh()->parcels[1])->toEqual(['weight' => 20, 'dimensions' => [120, 100, 80], 'boxes' => 4])
         ->and($deliveryNote->parcels[0])->not->toHaveKey('boxes');
 
+    $settings = $this->organisation->settings;
+    $this->organisation->update(['settings' => array_merge($settings ?? [], ['pallet_ledger' => ['org_stock_ids' => [777]]])]);
+    $deliveryNote->update(['parcels' => [$deliveryNote->parcels[0], array_merge($deliveryNote->parcels[1], ['pallet_org_stock_id' => 777])]]);
+    $parcels($valid)->assertOk();
+    expect($deliveryNote->refresh()->parcels[1]['pallet_org_stock_id'])->toBe(777)
+        ->and($deliveryNote->parcels[0])->not->toHaveKey('pallet_org_stock_id');
+    $parcels(['parcels' => [$valid['parcels'][0], array_merge($valid['parcels'][1], ['pallet_org_stock_id' => null])]])->assertOk();
+    expect($deliveryNote->refresh()->parcels[1])->not->toHaveKey('pallet_org_stock_id');
+    $deliveryNote->update(['parcels' => [$deliveryNote->parcels[0], array_merge($deliveryNote->parcels[1], ['pallet_org_stock_id' => 777])]]);
+    $parcels(['parcels' => [$valid['parcels'][1]]])->assertOk();
+    expect($deliveryNote->refresh()->parcels[0])->not->toHaveKey('pallet_org_stock_id');
+    $this->organisation->update(['settings' => $settings]);
+
     $parcels(['parcels' => [['weight_kg' => 1, 'dimensions_cm' => [30, 20]]]])->assertUnprocessable()->assertJsonValidationErrors(['parcels.0.dimensions_cm']);
     $parcels(['parcels' => [['weight_kg' => 1, 'dimensions_cm' => [30, 0, 10]]]])->assertUnprocessable()->assertJsonValidationErrors(['parcels.0.dimensions_cm.1']);
     $parcels(['parcels' => [['weight_kg' => 0, 'dimensions_cm' => [30, 20, 10]]]])->assertUnprocessable()->assertJsonValidationErrors(['parcels.0.weight_kg']);
