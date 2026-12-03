@@ -10,6 +10,7 @@ import { set } from "lodash-es"
 import Cookies from "js-cookie"
 import { usePage } from "@inertiajs/vue3"
 import { resolveIsLoggedIn } from "@/Composables/irisAuthFlag"
+import { syncAccountConsent } from "@/Composables/useCookieConsent"
 
 let firstHitRequest: Promise<unknown> | null = null
 
@@ -178,6 +179,9 @@ export const initialiseIrisVarnish = async (layoutStore) => {
 
     layout.iris.is_logged_in = true
     layout.iris.customer = varnish.customer ?? null
+    if (layout.iris.own_cookie_banner ?? usePage().props?.iris?.own_cookie_banner) {
+      syncAccountConsent(varnish.cookie_consent ?? null)
+    }
     layout.iris.documents_language = varnish.documents_language ?? null
 
     if (!isAppRoute && "display_currency" in varnish) {

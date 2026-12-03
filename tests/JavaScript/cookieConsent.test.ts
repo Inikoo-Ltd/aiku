@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import test from "node:test"
-import { consentModeFromChoice, parseConsent, parseCookieScriptConsent, serializeConsent, useCookieConsent } from "../../resources/js/Composables/useCookieConsent.ts"
+import { consentModeFromChoice, parseConsent, parseCookieScriptConsent, serializeConsent, syncAccountConsent, useCookieConsent } from "../../resources/js/Composables/useCookieConsent.ts"
 
 test("a choice round-trips through the cookie value", () => {
     const choice = { analytics: true, marketing: false, preferences: true }
@@ -55,26 +55,27 @@ test("a CookieScript cookie written percent-encoded is still read", () => {
     assert.deepEqual(parseCookieScriptConsent(encoded), { analytics: false, marketing: true, preferences: false })
 })
 
-/* A minimal browser: a cookie jar, sessionStorage, and fetch calls kept for checking (INI-572). */
-const fakeBrowser = (cookies: Record<string, string> = {}) => {
+/* A minimal browser: a cookie jar, localStorage, navigator, and fetch calls kept for checking (INI-572). */
+const fakeBrowser = (cookies: Record<string, string> = {}, { webdriver = false } = {}) => {
     const jar = { ...cookies }
-    const session = new Map<string, string>()
+    const storage = new Map<string, string>()
     const sent: any[] = []
     const g = globalThis as any
     g.document = {
         get cookie() { return Object.entries(jar).map(([name, value]) => `${name}=${value}`).join("; ") },
         set cookie(entry: string) { const [pair] = entry.split(";"); const at = pair.indexOf("="); jar[pair.slice(0, at)] = pair.slice(at + 1) },
     }
-    g.sessionStorage = { getItem: (key: string) => session.get(key) ?? null, setItem: (key: string, value: string) => session.set(key, value) }
+    g.localStorage = { getItem: (key: string) => storage.get(key) ?? null, setItem: (key: string, value: string) => storage.set(key, value) }
+    Object.defineProperty(g, "navigator", { value: { webdriver }, configurable: true, writable: true })
     g.location = { protocol: "https:" }
     g.window = g
     g.fetch = (url: string, options: any) => { sent.push({ url, ...JSON.parse(options.body) }); return Promise.resolve() }
     useCookieConsent().consent.value = null
-    return sent
+    return { sent, storage }
 }
 
-test("the banner is counted as shown once per session, and only the first choice is counted", () => {
-    const sent = fakeBrowser()
+test("the banner is counted as shown once per browser a month, the first choice as choice and a later different one as change", () => {
+    const { sent } = fakeBrowser()
     const { load, acceptAll, save } = useCookieConsent()
 
     load()
@@ -82,17 +83,62 @@ test("the banner is counted as shown once per session, and only the first choice
     assert.deepEqual(sent, [{ url: "/analytics/cookie-consent", event: "shown" }])
 
     acceptAll()
+    acceptAll()
     save({ analytics: true, marketing: false, preferences: false })
-    assert.deepEqual(sent.slice(1), [{ url: "/analytics/cookie-consent", event: "choice", analytics: true, marketing: true, preferences: true }])
+    assert.deepEqual(sent.slice(1), [
+        { url: "/analytics/cookie-consent", event: "choice", analytics: true, marketing: true, preferences: true },
+        { url: "/analytics/cookie-consent", event: "change", analytics: true, marketing: false, preferences: false },
+    ])
+})
+
+test("a visitor who still has not chosen is counted again in a new month (INI-627)", () => {
+    const { sent, storage } = fakeBrowser()
+
+    storage.set("iris_cookie_banner_shown", "2000-01")
+    useCookieConsent().load()
+    useCookieConsent().load()
+
+    assert.deepEqual(sent, [{ url: "/analytics/cookie-consent", event: "shown" }])
+    assert.notEqual(storage.get("iris_cookie_banner_shown"), "2000-01")
+})
+
+test("a browser driven by automation is not counted as shown (INI-627)", () => {
+    const { sent } = fakeBrowser({}, { webdriver: true })
+    useCookieConsent().load()
+    assert.deepEqual(sent, [])
 })
 
 test("a choice already saved, or carried over from CookieScript, is not counted", () => {
-    const saved = fakeBrowser({ iris_cookie_consent: "none" })
+    const { sent: saved } = fakeBrowser({ iris_cookie_consent: "none" })
     useCookieConsent().load()
     assert.deepEqual(saved, [])
 
-    const migrated = fakeBrowser({ CookieScriptConsent: cookieScript({ action: "reject", categories: "[]" }) })
+    const { sent: migrated } = fakeBrowser({ CookieScriptConsent: cookieScript({ action: "reject", categories: "[]" }) })
     useCookieConsent().load()
     assert.deepEqual(migrated, [])
     assert.deepEqual(useCookieConsent().consent.value, none)
+})
+
+test("a logged-in customer's saved choice follows them to a new device, uncounted (INI-627)", () => {
+    const { sent } = fakeBrowser()
+
+    syncAccountConsent("none")
+
+    assert.deepEqual(useCookieConsent().consent.value, none)
+    assert.match(document.cookie, /iris_cookie_consent=none/)
+    assert.deepEqual(sent, [])
+})
+
+test("a device choice is saved to an account that has none, and later choices too (INI-627)", () => {
+    const { sent } = fakeBrowser({ iris_cookie_consent: "analytics" })
+
+    syncAccountConsent(null)
+    useCookieConsent().load()
+    useCookieConsent().rejectAll()
+
+    assert.deepEqual(sent, [
+        { url: "/app/models/profile", cookie_consent: "analytics" },
+        { url: "/analytics/cookie-consent", event: "change", analytics: false, marketing: false, preferences: false },
+        { url: "/app/models/profile", cookie_consent: "none" },
+    ])
 })

@@ -33,6 +33,7 @@ test('own cookie banner and its Consent Mode defaults only show on websites that
 
     $homepage()
         ->assertSee('window.gtag("consent", "default"', false)
+        ->assertSee(': ["analytics", "marketing", "preferences"];', false) // implied consent until the visitor chooses (INI-627)
         ->assertSee('"own_cookie_banner":true', false);
 
     expect(fn () => UpdateWebsite::make()->action($this->website, ['own_cookie_banner' => 'maybe']))

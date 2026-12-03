@@ -38,6 +38,10 @@ class UpdateRetinaProfile extends RetinaAction
             data_set($modelData, 'settings.display_currency', $displayCurrency === $webUser->shop->currency->code ? null : $displayCurrency);
         }
 
+        if (Arr::exists($modelData, 'cookie_consent')) {
+            data_set($modelData, 'settings.cookie_consent', Arr::pull($modelData, 'cookie_consent'));
+        }
+
         if (Arr::exists($modelData, 'language_id')) {
             session()->forget(SetWebUserLocale::ADDRESS_LOCALE_SESSION_KEY);
         }
@@ -126,6 +130,9 @@ class UpdateRetinaProfile extends RetinaAction
                 'string',
                 Rule::in($this->webUser->customer?->is_staff ? $this->webUser->shop->websiteLanguageCodes() : $this->webUser->shop->enabledLanguageCodes()),
             ],
+
+            // Same format as the iris_cookie_consent cookie, kept on the account so the choice follows the customer to other devices (INI-627).
+            'cookie_consent' => ['sometimes', 'required', 'string', 'regex:/^(none|(analytics|marketing|preferences)(\.(analytics|marketing|preferences)){0,2})$/'],
 
             'display_currency' => ['sometimes', $this->webUser->shop->type === ShopTypeEnum::DROPSHIPPING ? 'nullable' : 'prohibited', 'string', Rule::in($this->webUser->shop->displayCurrencyCodes())],
 
