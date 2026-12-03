@@ -8,7 +8,7 @@
 import { Head, router } from "@inertiajs/vue3"
 import { computed, ref } from "vue"
 import { library } from "@fortawesome/fontawesome-svg-core"
-import { faBoxes, faDownload, faTasks, faFileCsv, faGlobeEurope, faArchive, faBoxOpen } from "@fal"
+import { faBoxes, faDownload, faTasks, faFileCsv, faGlobeEurope, faArchive, faBoxOpen, faCalendarAlt } from "@fal"
 import DatePicker from "primevue/datepicker"
 import PageHeading from "@/Components/Headings/PageHeading.vue"
 import Tabs from "@/Components/Navigation/Tabs.vue"
@@ -21,11 +21,12 @@ import EuPackagingReturn from "@/Components/Reports/EuPackagingReturn.vue"
 import EprExposure from "@/Components/Reports/EprExposure.vue"
 import EprSnapshots from "@/Components/Reports/EprSnapshots.vue"
 import EprInboundPacking from "@/Components/Reports/EprInboundPacking.vue"
+import EprMonthlyCompliance from "@/Components/Reports/EprMonthlyCompliance.vue"
 import { capitalize } from "@/Composables/capitalize"
 import { ctrans } from "@/Composables/useTrans"
 import { PageHeadingTypes } from "@/types/PageHeading"
 
-library.add(faBoxes, faDownload, faTasks, faFileCsv, faGlobeEurope, faArchive, faBoxOpen)
+library.add(faBoxes, faDownload, faTasks, faFileCsv, faGlobeEurope, faArchive, faBoxOpen, faCalendarAlt)
 
 const props = defineProps<{
 	title: string
@@ -38,6 +39,7 @@ const props = defineProps<{
 	shipment?: any
 	eu_return?: any
 	inbound?: any
+	compliance?: any
 	euReturnRoute: { name: string; parameters: Record<string, string> }
 	exposure?: any
 	snapshots?: any
@@ -57,12 +59,12 @@ const fromIsoDate = (iso: string): Date => {
 }
 const toLocalIsoDate = (date: Date): string => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`
 
-const tabsWithData = ["completeness", "exposure", "uk_return", "eu_return", "shipment", "inbound", "snapshots"]
+const tabsWithData = ["completeness", "exposure", "uk_return", "eu_return", "shipment", "inbound", "snapshots", "compliance"]
 
 const visit = (period: { from: string; to: string } | null, ownBrandImports = props.ownBrandImports, scheme = props.scheme) => {
 	router.get(
 		route(route().current() as string, props.downloadRoute.parameters),
-		{ ...(period ?? {}), tab: currentTab.value, scheme, ...(ownBrandImports ? { own_brand_imports: 1 } : {}) },
+		{ ...(period ?? {}), tab: currentTab.value, scheme, ...(currentTab.value === "compliance" && props.compliance ? { flow: props.compliance.flow, country_by: props.compliance.country_by } : {}), ...(ownBrandImports ? { own_brand_imports: 1 } : {}) },
 		{
 			preserveState: true,
 			preserveScroll: true,
@@ -73,8 +75,8 @@ const visit = (period: { from: string; to: string } | null, ownBrandImports = pr
 
 const handleTabUpdate = (tabSlug: string) => {
 	if (tabSlug === currentTab.value) return
-	const quarterly = (tab: string) => tab === "eu_return"
-	const keepPeriod = quarterly(tabSlug) === quarterly(currentTab.value)
+	const periodKind = (tab: string) => (tab === "eu_return" ? "quarter" : tab === "compliance" ? "month" : "half")
+	const keepPeriod = periodKind(tabSlug) === periodKind(currentTab.value)
 	currentTab.value = tabSlug
 	visit(keepPeriod ? props.period : null)
 }
@@ -94,7 +96,18 @@ const quarters = computed(() => {
 	return options
 })
 
-const periodOptions = computed(() => (currentTab.value === "eu_return" ? quarters.value : halfYears.value))
+const months = computed(() => {
+	const today = new Date()
+	const options = []
+	for (let i = 6; i >= 1; i--) {
+		const first = new Date(today.getFullYear(), today.getMonth() - i, 1)
+		const last = new Date(first.getFullYear(), first.getMonth() + 1, 0)
+		options.push({ label: first.toLocaleDateString(undefined, { month: "short", year: "numeric" }), value: `${toLocalIsoDate(first)}|${toLocalIsoDate(last)}` })
+	}
+	return options
+})
+
+const periodOptions = computed(() => (currentTab.value === "eu_return" ? quarters.value : currentTab.value === "compliance" ? months.value : halfYears.value))
 
 const halfYears = computed(() => {
 	const today = new Date()
@@ -184,6 +197,8 @@ const downloadUrl = computed(() => route(props.downloadRoute.name, { ...props.do
 	<EprShipmentPackaging v-else-if="currentTab === 'shipment'" :data="shipment" :organisationId="organisationId" :materials="materials" />
 
 	<EprInboundPacking v-else-if="currentTab === 'inbound'" :data="inbound" />
+
+	<EprMonthlyCompliance v-else-if="currentTab === 'compliance'" :data="compliance" />
 
 	<div v-else class="px-4 py-5 max-w-2xl text-sm text-gray-700 space-y-3">
 		<p>{{ ctrans("The four spreadsheets the UK packaging workbook reads, for the period above: one row per SKO with its quantity.") }}</p>

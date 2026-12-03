@@ -11,6 +11,7 @@ namespace App\Actions\Reports\UI;
 use App\Actions\OrgAction;
 use App\Actions\Reports\GetEprExposure;
 use App\Actions\Reports\GetEprInboundPacking;
+use App\Actions\Reports\GetEprMonthlyCompliance;
 use App\Actions\Reports\GetEprPackagingCompleteness;
 use App\Actions\Reports\GetEprSnapshots;
 use App\Actions\Reports\GetEprShipmentPackaging;
@@ -79,6 +80,12 @@ class IndexPackagingReport extends OrgAction
             return [Carbon::parse($request->input('from'))->startOfDay(), Carbon::parse($request->input('to'))->startOfDay()];
         }
 
+        if ($request->input('tab') === PackagingReportTabsEnum::COMPLIANCE->value) {
+            $from = now()->startOfMonth()->subMonthNoOverflow();
+
+            return [$from, $from->copy()->endOfMonth()->startOfDay()];
+        }
+
         if ($request->input('tab') === PackagingReportTabsEnum::EU_RETURN->value) {
             $from = now()->firstOfQuarter()->subQuarterNoOverflow();
 
@@ -114,6 +121,9 @@ class IndexPackagingReport extends OrgAction
                 PackagingReportTabsEnum::EU_RETURN->value => $this->tab == PackagingReportTabsEnum::EU_RETURN->value
                     ? fn () => GetEuPackagingReturn::run($organisation, $from, $to, $scheme)
                     : Inertia::optional(fn () => GetEuPackagingReturn::run($organisation, $from, $to, $scheme)),
+                PackagingReportTabsEnum::COMPLIANCE->value => $this->tab == PackagingReportTabsEnum::COMPLIANCE->value
+                    ? fn () => GetEprMonthlyCompliance::run($organisation, $from, $to, (string)$request->input('flow', 'sold'), (string)$request->input('country_by', 'origin'))
+                    : Inertia::optional(fn () => GetEprMonthlyCompliance::run($organisation, $from, $to, (string)$request->input('flow', 'sold'), (string)$request->input('country_by', 'origin'))),
                 PackagingReportTabsEnum::EXPOSURE->value => $this->tab == PackagingReportTabsEnum::EXPOSURE->value
                     ? fn () => GetEprExposure::run($organisation, $from, $to)
                     : Inertia::optional(fn () => GetEprExposure::run($organisation, $from, $to)),
