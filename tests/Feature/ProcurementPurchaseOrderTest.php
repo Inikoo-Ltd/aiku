@@ -5353,3 +5353,41 @@ test('the agent takes a wrong payment and a wrong proforma off an order with a r
 
     PurchaseOrder::disableAuditing();
 });
+
+test('an agent withdrawing its price or quantity request leaves what was asked, by whom and who withdrew it in the line history (INI-644)', function () {
+    PurchaseOrderTransaction::enableAuditing();
+    $orgAgent    = createFreshOrgAgent($this);
+    $order       = UpdatePurchaseOrderStateToSubmitted::make()->action(createAgentPurchaseOrders($this, $orgAgent, 1)[0]->refresh())->refresh();
+    $agentUser   = agentOrganisationAdmin($orgAgent->agent->organisation, 'agent-wd-'.Str::lower(Str::random(6)));
+    $line        = $order->purchaseOrderTransactions()->firstOrFail();
+    $oldUnitCost = (float) $line->unit_cost;
+    $oldQuantity = (float) $line->quantity_ordered;
+    $routeKeys   = [$order->id, $line->id];
+
+    actingAs($agentUser);
+    $this->post(route('grp.models.purchase-order.transaction.price_change.ask', $routeKeys), ['unit_cost' => $oldUnitCost + 5, 'note' => 'Raw material went up'])->assertSessionHasNoErrors();
+    $this->delete(route('grp.models.purchase-order.transaction.price_change.cancel', $routeKeys))->assertSessionHasNoErrors();
+    $this->post(route('grp.models.purchase-order.transaction.quantity_change.ask', $routeKeys), ['quantity_ordered' => $oldQuantity + 10, 'note' => 'Full cartons only'])->assertSessionHasNoErrors();
+    $this->delete(route('grp.models.purchase-order.transaction.quantity_change.cancel', $routeKeys))->assertSessionHasNoErrors();
+
+    $line->refresh();
+    $priceAudit    = $line->audits()->where('event', 'price_request_withdrawn')->sole();
+    $quantityAudit = $line->audits()->where('event', 'quantity_request_withdrawn')->sole();
+
+    expect($line->price_query_state)->toBeNull()
+        ->and($line->quantity_query_state)->toBeNull()
+        ->and($priceAudit->user_id)->toBe($agentUser->id)
+        ->and((float) $priceAudit->old_values['asked_unit_cost'])->toEqual($oldUnitCost + 5)
+        ->and((float) $priceAudit->old_values['previous_unit_cost'])->toEqual($oldUnitCost)
+        ->and($priceAudit->old_values['note'])->toBe('Raw material went up')
+        ->and($priceAudit->old_values['asked_by'])->toBe($agentUser->contact_name)
+        ->and($priceAudit->old_values['asked_at'])->not->toBeNull()
+        ->and($priceAudit->new_values['withdrawn_by'])->toBe($agentUser->contact_name)
+        ->and($priceAudit->new_values['withdrawn_at'])->not->toBeNull()
+        ->and((float) $quantityAudit->old_values['asked_quantity'])->toEqual($oldQuantity + 10)
+        ->and((float) $quantityAudit->old_values['previous_quantity'])->toEqual($oldQuantity)
+        ->and($quantityAudit->old_values['note'])->toBe('Full cartons only')
+        ->and($quantityAudit->new_values['withdrawn_by'])->toBe($agentUser->contact_name);
+
+    PurchaseOrderTransaction::disableAuditing();
+});

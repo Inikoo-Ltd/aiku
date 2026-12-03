@@ -20,7 +20,8 @@ use Lorisleiva\Actions\ActionRequest;
 
 /**
  * The agent takes back a new price it asked for and the organisation has not answered yet: the line is left as if
- * nothing was asked, so the buyer has nothing waiting and the price digest skips it.
+ * nothing was asked, so the buyer has nothing waiting and the price digest skips it. What was asked, by whom and who
+ * withdrew it stays in the line's history.
  */
 class CancelPurchaseOrderTransactionPriceChange extends OrgAction
 {
@@ -35,6 +36,18 @@ class CancelPurchaseOrderTransactionPriceChange extends OrgAction
             if ($purchaseOrderTransaction->price_query_state !== PurchaseOrderTransactionPriceQueryStateEnum::PENDING) {
                 throw ValidationException::withMessages(['price_query' => __('There is no new price waiting for an answer on this line')]);
             }
+
+            CancelPurchaseOrderTransactionQuantityChange::auditWithdrawal(
+                $purchaseOrderTransaction,
+                'price_request_withdrawn',
+                [
+                    'asked_unit_cost'    => $purchaseOrderTransaction->price_query_unit_cost,
+                    'previous_unit_cost' => $purchaseOrderTransaction->price_query_previous_unit_cost,
+                    'note'               => $purchaseOrderTransaction->price_query_note,
+                ],
+                $purchaseOrderTransaction->price_queried_by_id,
+                $purchaseOrderTransaction->price_queried_at,
+            );
 
             $purchaseOrderTransaction->update([
                 'price_query_state'              => null,
