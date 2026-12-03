@@ -31,6 +31,7 @@ const props = defineProps<{
     find: (words: string) => Promise<{ items: SearchResult[]; hasMore: boolean }>
     jump: (target: any) => Promise<boolean>
     memory?: SearchMemory
+    detached?: boolean
 }>()
 const emit = defineEmits<{ (e: "close"): void }>()
 
@@ -122,7 +123,7 @@ const buttonClass = "flex h-8 w-8 shrink-0 items-center justify-center rounded-m
 </script>
 
 <template>
-    <div ref="root" class="verba-search relative z-20 shrink-0 border-b border-[var(--vx-head-line,#e5e7eb)] bg-[var(--vx-head-bg,#ffffff)]" role="search" :aria-label="ctrans('Search in this chat')" @keydown.esc.prevent.stop="emit('close')">
+    <div ref="root" class="verba-search relative z-20 shrink-0 border-[var(--vx-head-line,#e5e7eb)] bg-[var(--vx-head-bg,#ffffff)]" :class="detached ? 'm-2 mb-0 rounded-xl border shadow-sm' : 'border-b'" role="search" :aria-label="ctrans('Search in this chat')" @keydown.esc.prevent.stop="emit('close')">
         <div class="flex items-center gap-x-1 px-3 py-1.5">
             <span class="relative min-w-0 flex-1">
                 <FontAwesomeIcon icon="fal fa-search" class="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-xs text-gray-400" fixed-width aria-hidden="true" />
@@ -142,7 +143,7 @@ const buttonClass = "flex h-8 w-8 shrink-0 items-center justify-center rounded-m
         </div>
         <p v-if="error" class="px-4 pb-2 text-xs text-red-600" role="alert">{{ error }}</p>
 
-        <div v-if="isListOpen && canSearch && results && !error" class="absolute inset-x-0 top-full max-h-[min(24rem,50dvh)] overflow-y-auto border-b border-gray-200 bg-white shadow-lg">
+        <div v-if="isListOpen && canSearch && results && !error" class="absolute inset-x-0 top-full max-h-[min(24rem,50dvh)] overflow-y-auto border-gray-200 bg-white shadow-lg" :class="detached ? 'mt-1 rounded-xl border' : 'border-b'">
             <p v-if="!total && !isLoading" class="px-4 py-3 text-sm text-gray-500">{{ ctrans("No messages match “:words”", { words }) }}</p>
             <ul v-else class="divide-y divide-gray-100">
                 <li v-for="(result, position) in results" :key="result.key">

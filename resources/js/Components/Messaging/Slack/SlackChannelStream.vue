@@ -563,7 +563,7 @@ const updateListing = (isListed: boolean) => {
                 </div>
             </div>
 
-            <ConversationSearch v-if="isSearchOpen" :key="'search-' + channel.id" :find="findMessages" :jump="jumpToFound" :memory="channelSearch" @close="closeSearch" />
+            <ConversationSearch v-if="isSearchOpen" :key="'search-' + channel.id" :find="findMessages" :jump="jumpToFound" :memory="channelSearch" :detached="isWallpapered" @close="closeSearch" />
 
             <div v-show="activeTab === 'messages'" ref="streamEl" class="min-h-0 flex-1 overflow-y-auto px-3 pb-3 [scrollbar-color:var(--vx-heat-2,#907390)_transparent] [scrollbar-width:thin]" @scroll.passive="onStreamScroll">
                 <component :is="messagesShell" data="slack_messages">

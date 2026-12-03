@@ -1280,6 +1280,7 @@ const onReactionPick = (emoji: string) => {
             :key="'search-' + conversation.ulid"
             :find="findMessages"
             :jump="jumpToResult"
+            :detached="floatsHeader"
             @close="isSearchOpen = false" />
 
         <FilesAndLinksPanel
