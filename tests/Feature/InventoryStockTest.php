@@ -1984,3 +1984,28 @@ test('stock history shows no running quantity for a movement that has none, and 
         ->and($row['running_quantity_org_stock'])->toBe('0')
         ->and($row['running_quantity_org_stock_fractional'])->not->toBeEmpty();
 });
+
+test('the sko page totals stock found and lost in audits with their reasons and notes, HELP-5090', function () {
+    $stock     = StoreStock::make()->action($this->group, array_merge(Stock::factory()->definition(), ['state' => StockStateEnum::ACTIVE]));
+    $orgStock  = StoreOrgStock::make()->action($this->organisation, $stock);
+    $location  = StoreLocation::make()->action(createWarehouse(), Location::factory()->definition());
+    $store     = fn (array $data) => \App\Actions\Inventory\OrgStockMovement\StoreOrgStockMovement::make()->action($orgStock->refresh(), $location, $data);
+
+    $store(['type' => OrgStockMovementTypeEnum::AUDIT->value, 'quantity' => 3, 'audited_quantity' => 3, 'reason' => OrgStockMovementReasonEnum::COUNT_GAIN, 'org_amount' => 0]);
+    $store(['type' => OrgStockMovementTypeEnum::AUDIT->value, 'quantity' => -2, 'audited_quantity' => 1, 'reason' => OrgStockMovementReasonEnum::DAMAGED, 'note' => 'Broken lid', 'org_amount' => 0]);
+    $store(['type' => OrgStockMovementTypeEnum::AUDIT->value, 'quantity' => 500, 'audited_quantity' => 500, 'org_amount' => 0])->update(['source_id' => '1:900']);
+    $store(['type' => OrgStockMovementTypeEnum::WRITE_OFF->value, 'quantity' => -4, 'org_amount' => 0])->update(['source_id' => '1:901']);
+    $store(['type' => OrgStockMovementTypeEnum::PURCHASE->value, 'quantity' => 40, 'org_amount' => 0]);
+    $store(['type' => OrgStockMovementTypeEnum::AUDIT->value, 'quantity' => 900, 'audited_quantity' => 902, 'reason' => OrgStockMovementReasonEnum::UOM, 'org_amount' => 0]);
+    $store(['type' => OrgStockMovementTypeEnum::AUDIT->value, 'quantity' => -50, 'audited_quantity' => 0, 'reason' => OrgStockMovementReasonEnum::DATA_FIX, 'org_amount' => 0]);
+
+    $lostAndFound = \App\Actions\Inventory\OrgStock\UI\GetOrgStockShowcase::make()->getLostAndFound($orgStock->refresh());
+    $byQuantity   = collect($lostAndFound['movements'])->keyBy('quantity');
+
+    expect($lostAndFound['found'])->toBe('3')
+        ->and($lostAndFound['lost'])->toBe('6')
+        ->and($lostAndFound['movements'])->toHaveCount(3)
+        ->and($byQuantity['-2']['reason_label'])->toBe(OrgStockMovementReasonEnum::DAMAGED->label())
+        ->and($byQuantity['-2']['note'])->toBe('Broken lid')
+        ->and($byQuantity['-4']['reason_label'])->toBe('No reason recorded (Aurora)');
+});

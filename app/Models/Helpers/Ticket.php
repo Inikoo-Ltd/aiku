@@ -351,6 +351,15 @@ class Ticket extends Model implements Auditable, HasMedia
             || !self::canBeManagedBy($this->assignee()->first());
     }
 
+    /**
+     * Any engineer takes a ticket over from whoever holds it, lead engineer or not; handing it to
+     * a third person stays with the assignee and lead engineers.
+     */
+    public function canBeTakenOverBy(?User $user): bool
+    {
+        return self::canBeManagedBy($user) && $this->assignee_id !== $user->id;
+    }
+
     public static function canBeAssignedBy(?User $user): bool
     {
         return $user !== null && $user->authTo('help-desk.assign');

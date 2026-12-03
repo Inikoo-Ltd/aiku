@@ -729,9 +729,10 @@ const hasStarred = computed(() =>
 )
 
 const isPrivateFolded = computed(() => isGroups.value && isCollapsed("private"))
+const isDirectsFolded = computed(() => isDirectsTab.value && isCollapsed("directs"))
 const shownActiveChannels = computed(() => activeSlackChannels.value.filter(isInSidebarList).filter((channel) => !isStarred("slack-" + channel.id) && (filterText.value ? matchesFilter(channel.name) : !isCollapsed("general") || isSelectedChannel(channel.id) || unreadOf(channel.id) > 0)))
 const shownArchivedChannels = computed(() => listedArchivedChannels.value.filter((channel) => !isStarred("slack-" + channel.id) && (filterText.value ? matchesFilter(channel.name) : showArchived.value)))
-const shownConversations = computed(() => tabConversations.value.filter((conversation) => !isStarred("dm-" + conversation.ulid) && (filterText.value ? matchesFilter(conversationTitle(conversation)) : !isPrivateFolded.value || selectedUlid.value === conversation.ulid || conversation.unread_count > 0)))
+const shownConversations = computed(() => tabConversations.value.filter((conversation) => !isStarred("dm-" + conversation.ulid) && (filterText.value ? matchesFilter(conversationTitle(conversation)) : !(isPrivateFolded.value || isDirectsFolded.value) || selectedUlid.value === conversation.ulid || conversation.unread_count > 0)))
 const shownPrivateChannels = computed(() => (isGroups.value ? privateChannels.value.filter((channel) => !isStarred("slack-" + channel.id) && (filterText.value ? matchesFilter(channel.name) : !isPrivateFolded.value || isSelectedChannel(channel.id) || unreadOf(channel.id) > 0)) : []))
 const hasNoFilterMatch = computed(() => !!filterText.value && !hasStarred.value && !(isDesks.value && (shownActiveChannels.value.length || shownArchivedChannels.value.length)) && !shownConversations.value.length && !shownPrivateChannels.value.length && !shownDirectChannels.value.length && !shownOpsConversations.value.length)
 
@@ -740,7 +741,7 @@ const compactChannels = computed(() => isDesks.value
     : [])
 const compactStarredChannels = computed(() => [...(isDesks.value ? starredChannels.value : []), ...starredPrivateChannels.value])
 const isDirectsTab = computed(() => !isChannelsTab.value && !isOpsTab.value)
-const shownDirectChannels = computed(() => (isDirectsTab.value ? separateDirectChannels.value.filter((channel) => !filterText.value || matchesFilter(channel.name)) : []))
+const shownDirectChannels = computed(() => (isDirectsTab.value ? separateDirectChannels.value.filter((channel) => (filterText.value ? matchesFilter(channel.name) : !isDirectsFolded.value || isSelectedChannel(channel.id) || isDirectChatOpenWith(channel.other_user_id) || directChannelUnread(channel) > 0)) : []))
 const compactDirectChannels = computed(() => (isDirectsTab.value ? separateDirectChannels.value : []))
 const compactPrivateChannels = computed(() => (isGroups.value ? privateChannels.value.filter((channel) => !isStarred("slack-" + channel.id)) : []))
 const compactStarredConversations = computed(() => starredConversations.value)
@@ -1009,6 +1010,12 @@ onUnmounted(() => {
                             <button type="button" class="flex flex-1 items-center gap-x-1 rounded px-2 py-0.5 text-left hover:bg-[var(--desk-hover)]" :aria-expanded="!isCollapsed('private')" @click="toggleSection('private')">
                                 <FontAwesomeIcon icon="fal fa-caret-down" class="text-xs transition-transform" :class="isCollapsed('private') && '-rotate-90'" fixed-width aria-hidden="true" />
                                 <span>{{ ctrans("Private") }}</span>
+                            </button>
+                        </div>
+                        <div v-else-if="isDirectsTab" class="flex h-7 items-center pr-2">
+                            <button type="button" class="flex flex-1 items-center gap-x-1 rounded px-2 py-0.5 text-left hover:bg-[var(--desk-hover)]" :aria-expanded="!isCollapsed('directs')" @click="toggleSection('directs')">
+                                <FontAwesomeIcon icon="fal fa-caret-down" class="text-xs transition-transform" :class="isCollapsed('directs') && '-rotate-90'" fixed-width aria-hidden="true" />
+                                <span>{{ ctrans("Direct messages") }}</span>
                             </button>
                         </div>
                         <DeskSidebarRow

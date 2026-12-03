@@ -89,6 +89,19 @@ export interface StocksManagementTS {
         out_at: string | null
         daily_usage: number | null
     } | null
+    lost_and_found?: {
+        found: string
+        lost: string
+        movements: {
+            id: number
+            date: string
+            quantity: string
+            location_code: string | null
+            user_name: string | null
+            reason_label: string | null
+            note: string | null
+        }[]
+    }
     locations: StockLocation[]
     qty_in_location: number
     qty_in_location_fractional?: [number, [number, number]]

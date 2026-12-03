@@ -10,6 +10,7 @@
 namespace App\Actions\Api\Group\Fulfilment;
 
 use App\Actions\Fulfilment\PalletDelivery\ReceivePalletDelivery;
+use App\Actions\Inventory\PalletMovement\GetPalletTypes;
 use App\Enums\Fulfilment\PalletDelivery\PalletDeliveryStateEnum;
 use App\Models\Fulfilment\PalletDelivery;
 use App\Models\Inventory\Warehouse;
@@ -38,6 +39,10 @@ class ReceiveMobilePalletDelivery
 
             if (!$palletDelivery->fulfilmentCustomer->rentalAgreement) {
                 $this->refuseState(__('This customer has no rental agreement; set it up on the web first.'));
+            }
+
+            if (!$request->has('pallets') && GetPalletTypes::goodsInRequired($palletDelivery->organisation, 'fulfilment_deliveries')) {
+                $this->refuseState(__('Pallets used must be entered when receiving this delivery: receive it on the computer.'));
             }
 
             ReceivePalletDelivery::make()->action($palletDelivery, $user->id, $request->only('pallets'));

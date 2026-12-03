@@ -15,6 +15,8 @@ use App\Actions\Production\Artefact\UI\GetArtefactShowcase;
 use App\Actions\Inventory\OrgStock\Stock\Concerns\CalculatesOrgStockHistories;
 use App\Http\Resources\Inventory\LocationOrgStocksResource;
 use App\Enums\Inventory\OrgStockMovement\OrgStockMovementClassEnum;
+use App\Enums\Inventory\OrgStockMovement\OrgStockMovementReasonEnum;
+use App\Enums\Inventory\OrgStockMovement\OrgStockMovementTypeEnum;
 use App\Enums\Inventory\OrgStock\OrgStockValuationMethodEnum;
 use App\Models\Goods\TradeUnit;
 use App\Models\Inventory\OrgStock;
@@ -148,6 +150,7 @@ class GetOrgStockShowcase
                     'stock_cost'      => $this->getStockCost($orgStock),
                     'margins'         => $this->getOrgStocksMargins([$orgStock->id], $orgStock->organisation, $warehouse->id)[$orgStock->id] ?? null,
                     'summary'         => $this->getSummary($orgStock),
+                    'lost_and_found'  => $this->getLostAndFound($orgStock),
                     'waiting_delivery_notes_route' => [
                         'name'       => preg_replace('/\.(stock_history|procurement|products|delivery_notes|batch_codes|labels)$/', '', request()->route()->getName()).'.delivery_notes',
                         'parameters' => [...request()->route()->originalParameters(), 'elements' => ['state' => 'waiting']],
@@ -297,6 +300,45 @@ class GetOrgStockShowcase
     private function getFractionalQuantity(int|float|null $quantity, int|float|null $packedIn): array
     {
         return riseDivisor(divideWithRemainder(findSmallestFactors($quantity ?? 0)), $packedIn ?? 1);
+    }
+
+    /**
+     * Stock found and lost in audits. Aurora audit rows hold the counted quantity, not the change,
+     * so Aurora's gains and losses come from its Found and Write-off movements instead. Packing-change
+     * conversions, data repairs and revaluations are not stock found or lost, so they are left out.
+     *
+     * @return array{found: string, lost: string, movements: list<array<string, mixed>>}
+     */
+    public function getLostAndFound(OrgStock $orgStock): array
+    {
+        $movements = $orgStock->orgStockMovements()
+            ->whereNot('class', OrgStockMovementClassEnum::GARBAGE)
+            ->where('quantity', '!=', 0)
+            ->where(fn ($query) => $query
+                ->whereIn('type', [OrgStockMovementTypeEnum::FOUND, OrgStockMovementTypeEnum::WRITE_OFF])
+                ->orWhere(fn ($query) => $query->where('type', OrgStockMovementTypeEnum::AUDIT)->whereNull('source_id')))
+            ->where(fn ($query) => $query->whereNull('reason')->orWhereNotIn('reason', [
+                OrgStockMovementReasonEnum::UOM,
+                OrgStockMovementReasonEnum::DATA_FIX,
+                OrgStockMovementReasonEnum::REVALUATION,
+            ]))
+            ->with(['location', 'user'])
+            ->orderByDesc('date')
+            ->get();
+
+        return [
+            'found'     => trimDecimalZeros($movements->where('quantity', '>', 0)->sum('quantity')),
+            'lost'      => trimDecimalZeros(abs($movements->where('quantity', '<', 0)->sum('quantity'))),
+            'movements' => $movements->map(fn (OrgStockMovement $movement) => [
+                'id'            => $movement->id,
+                'date'          => $movement->date,
+                'quantity'      => trimDecimalZeros($movement->quantity),
+                'location_code' => $movement->location?->code,
+                'user_name'     => $movement->user?->contact_name,
+                'reason_label'  => $movement->reason?->label() ?? ($movement->source_id ? __('No reason recorded (Aurora)') : null),
+                'note'          => $movement->note,
+            ])->values()->all(),
+        ];
     }
 
     private function getLatestMovements(OrgStock $orgStock): array

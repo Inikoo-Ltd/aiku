@@ -166,3 +166,16 @@ test('Verba look and feel has a send pictures on drop switch, off until the user
 
     actingAs($this->user)->patchJson(route('grp.models.profile.update'), ['verba_send_on_drop' => 'yes please'])->assertUnprocessable();
 });
+
+test('Verba look and feel lets the user pick one polish button, Polish & send until they choose', function () {
+    $this->user->update(['settings' => [...($this->user->settings ?? []), 'verba_polish_button' => null]]);
+
+    $verba = collect(\App\Actions\UI\Profile\EditProfileSettings::make()->generateBlueprint($this->user->fresh())['formData']['blueprint'])->firstWhere('key', 'verba');
+    expect($verba['fields']['verba_polish_button']['value'])->toBe('polish_and_send')
+        ->and(GetLoggedUser::run($this->user->fresh())['settings']['verba_polish_button'])->toBe('polish_and_send');
+
+    actingAs($this->user)->patchJson(route('grp.models.profile.update'), ['verba_polish_button' => 'polish'])->assertSuccessful();
+    expect(GetLoggedUser::run($this->user->fresh())['settings']['verba_polish_button'])->toBe('polish');
+
+    actingAs($this->user)->patchJson(route('grp.models.profile.update'), ['verba_polish_button' => 'both'])->assertUnprocessable();
+});
