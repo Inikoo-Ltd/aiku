@@ -2264,6 +2264,29 @@ test('the assistant gives a half-month window for a reliable restock date, and p
     Illuminate\Support\Facades\Notification::assertSentTo($buyer, App\Notifications\ShoppingAssistantRestockQuestionNotification::class);
 });
 
+test('a discontinued product the customer names by code is answered as discontinued and never passed to purchasing, even when it is no longer for sale', function () {
+    Illuminate\Support\Facades\Notification::fake();
+    $buyer = User::factory()->create(['group_id' => $this->organisation->group_id, 'status' => true]);
+    $this->organisation->update(['settings' => [...($this->organisation->settings ?? []), 'restock_questions' => ['enabled' => true, 'user_ids' => [$buyer->id]]]]);
+    $ended = shoppingAssistantProductOn($this, [shoppingAssistantOrgStock($this)->id]);
+    $ended->update(['state' => ProductStateEnum::DISCONTINUING, 'is_for_sale' => false, 'status' => 'not-for-sale']);
+
+    $conversation = StartShoppingAssistantConversation::run(shoppingAssistantCustomer($this->shop), ShoppingAssistantEntryPointEnum::COMMAND);
+    $tools        = GetShoppingAssistantTools::make();
+    $information  = $tools->execute($conversation, 'restock_information', ['query' => 'is '.$ended->code.' discontinued?']);
+    $asked        = $tools->execute($conversation, 'ask_purchasing_team', ['query' => $ended->code, 'question' => 'Is it discontinued?', 'customer_agreed' => true]);
+    $ended->update(['state' => ProductStateEnum::ACTIVE]);
+    $hidden       = $tools->execute($conversation, 'restock_information', ['query' => $ended->code]);
+
+    expect($hidden['content']['out_of_stock_products'])->toBe([])
+        ->and($hidden['content']['discontinued_products'])->toBe([])
+        ->and($information['content']['out_of_stock_products'])->toBe([])
+        ->and($information['content']['discontinued_products'])->toBe([['name' => $ended->name, 'code' => $ended->code, 'last_stock_left' => false]])
+        ->and($information['content']['note'])->toContain('will not be restocked')
+        ->and($asked['error'])->toContain('discontinued')
+        ->and(App\Models\Tasks\StaffTask::where('data->kind', App\Actions\CRM\ShoppingAssistant\StoreShoppingAssistantRestockQuestion::TASK_KIND)->where('data->customer_id', $conversation->customer_id)->exists())->toBeFalse();
+});
+
 test('the answer purchasing writes when marking a restock question done reaches the customer by email where the shop can send it, else through a customer services task, and nothing is sent without an answer', function () {
     createWebsite($this->shop);
     Illuminate\Support\Facades\Notification::fake();

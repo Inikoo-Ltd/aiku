@@ -504,7 +504,7 @@ class GetShoppingAssistantTools
             ),
             $this->tool(
                 'restock_information',
-                'When an out of stock product is expected back. Use it whenever the customer asks when a product will be back in stock, restocked or delivered again, or when new stock or new designs of a product arrive. A sentence with the expected period, from our orders, is added under your reply by the system when we have a reliable date; you get no dates. Returns no products.',
+                'When an out of stock product is expected back, and whether a product is discontinued. Use it whenever the customer asks when a product will be back in stock, restocked or delivered again, whether it is still available or discontinued, or when new stock or new designs of a product arrive. A sentence with the expected period, from our orders, is added under your reply by the system when we have a reliable date; you get no dates. Returns no products.',
                 [
                     'query' => ['type' => 'string', 'description' => 'The product the customer asked about, by name or code, in their words.'],
                 ],
@@ -2397,12 +2397,45 @@ class GetShoppingAssistantTools
             return collect();
         }
 
-        return $this->productsByCode($customer, $query)
-            ->concat(SearchCatalogueByMeaning::run($customer->shop, $query, $customer, 6, false))
-            ->filter(fn (Product $product) => $product->available_quantity <= 0)
+        $named   = $this->namedProducts($customer, $query);
+        $matches = $named->isNotEmpty()
+            ? $named->filter(fn (Product $product) => $product->state === ProductStateEnum::ACTIVE && ($product->is_for_sale || $product->exclusiveCustomers()->where('customer_id', $customer->id)->exists()))
+            : $this->productsByCode($customer, $query)->concat(SearchCatalogueByMeaning::run($customer->shop, $query, $customer, 6, false));
+
+        return $matches
+            ->filter(fn (Product $product) => $product->available_quantity <= 0 && !$this->isDiscontinued($product))
             ->unique('id')
             ->take(self::MAX_OUT_OF_STOCK)
             ->values();
+    }
+
+    /**
+     * Products of the shop whose code the customer typed, sold or not: a discontinued code is not for
+     * sale, so the lookup by code missed it and a search by meaning put unrelated out of stock products
+     * in its place, which became restock questions to purchasing (HELP-5109).
+     *
+     * @return Collection<int, Product>
+     */
+    private function namedProducts(Customer $customer, string $query): Collection
+    {
+        $candidates = $this->codeCandidates($query)->filter(fn (string $candidate) => preg_match('/\d/', $candidate) && preg_match('/[a-z]/', $candidate))->values();
+
+        if ($candidates->isEmpty()) {
+            return collect();
+        }
+
+        return Product::where('shop_id', $customer->shop_id)
+            ->visibleToCustomer($customer->id)
+            ->whereIn('state', [ProductStateEnum::ACTIVE, ProductStateEnum::DISCONTINUING, ProductStateEnum::DISCONTINUED])
+            ->whereIn(DB::raw("lower(regexp_replace(code, '[^A-Za-z0-9]', '', 'g'))"), $candidates->all())
+            ->limit(self::MAX_OUT_OF_STOCK)
+            ->get()
+            ->toBase();
+    }
+
+    private function isDiscontinued(Product $product): bool
+    {
+        return in_array($product->state, [ProductStateEnum::DISCONTINUING, ProductStateEnum::DISCONTINUED], true);
     }
 
     /**
@@ -2415,6 +2448,9 @@ class GetShoppingAssistantTools
         $query    = is_string($arguments['query'] ?? null) ? trim($arguments['query']) : '';
         $products = (new EloquentCollection($this->outOfStockMatches($customer, $query)->all()))->loadMissing('family');
         $followUp = StoreShoppingAssistantRestockQuestion::isOn($customer->organisation) && StoreShoppingAssistantRestockQuestion::recipientsOf($customer->organisation)->isNotEmpty();
+        $ended    = $this->namedProducts($customer, $query)->filter(fn (Product $product) => $this->isDiscontinued($product))
+            ->map(fn (Product $product) => ['name' => $product->name, 'code' => $product->code, 'last_stock_left' => $product->is_for_sale && $product->available_quantity > 0])
+            ->values()->all();
         $date     = fn ($moment) => $moment->locale($locale)->isoFormat('LL') ?: $moment->locale('en')->isoFormat('LL');
         $facts    = [];
         $items    = [];
@@ -2432,9 +2468,11 @@ class GetShoppingAssistantTools
         $result = [
             'content'  => [
                 'out_of_stock_products'    => $items,
+                'discontinued_products'    => $ended,
                 'purchasing_follow_up'     => $followUp,
                 'can_email_when_back'      => $items !== [] && $this->sendsBackInStockEmails($customer),
-                'note'                     => match (true) {
+                'note'                     => ($ended === [] ? '' : 'Products in discontinued_products are discontinued and will not be restocked: say so plainly (one with last_stock_left still has a little stock left, which will not be replaced once it sells out), suggest similar products in stock, and never offer our purchasing team or a back in stock email for them. ').match (true) {
+                    $items === [] && $ended !== []                                  => 'No other product needs a restock answer.',
                     $items === []                                                   => 'No out of stock product matches. If they named a product, it may be in stock: check with search_products.',
                     $followUp                                                       => 'Sentences with the expected periods are added under your reply: never repeat their dates. For a product with no_reliable_date, say we do not have a reliable date and ask whether they would like our purchasing team to get back to them by email; call ask_purchasing_team only after they say yes. Never guess a date.',
                     default                                                         => 'Sentences with the expected periods are added under your reply: never repeat their dates. For a product with no_reliable_date, say we do not have a reliable date and suggest similar products in stock. Never guess a date.',
@@ -2675,6 +2713,11 @@ class GetShoppingAssistantTools
 
         $query   = is_string($arguments['query'] ?? null) ? trim($arguments['query']) : '';
         $product = $this->outOfStockMatches($customer, $query)->first();
+        $named = $this->namedProducts($customer, $query);
+        if (!$product && $named->isNotEmpty() && $named->every(fn (Product $match) => $this->isDiscontinued($match))) {
+            return $this->error('That product is discontinued and will not be restocked, so there is nothing to ask our purchasing team: say so and suggest similar products in stock.');
+        }
+
         $result  = StoreShoppingAssistantRestockQuestion::run($conversation, $product, $question);
 
         return ['content' => ['passed_on' => $result['status'] !== 'off', 'note' => $result['status'] === 'off'
