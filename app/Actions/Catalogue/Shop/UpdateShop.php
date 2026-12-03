@@ -659,24 +659,6 @@ class UpdateShop extends OrgAction
         data_forget($modelData, 'whatsapp_waba_id');
         data_forget($modelData, 'whatsapp_phone_number');
 
-        if (Arr::exists($modelData, 'chat_slack_token') || Arr::exists($modelData, 'chat_slack_channels')) {
-            $settings = $shop->settings ?? [];
-
-            if (Arr::exists($modelData, 'chat_slack_token')) {
-                $token = Arr::pull($modelData, 'chat_slack_token');
-                if (!empty($token)) {
-                    data_set($settings, 'chat.slack_token', $token);
-                }
-            }
-
-            if (Arr::exists($modelData, 'chat_slack_channels')) {
-                $channels = array_values(array_filter((array)Arr::pull($modelData, 'chat_slack_channels')));
-                data_set($settings, 'chat.slack_channels', $channels);
-            }
-
-            $shop->settings = $settings;
-            $shop->saveQuietly();
-        }
 
         if (Arr::exists($modelData, 'gmail_showroom_senders')) {
             $senders = array_values(array_filter(array_map(
@@ -1354,9 +1336,6 @@ class UpdateShop extends OrgAction
             'zoom_client_id'                                          => ['sometimes', 'nullable', 'string', 'max:255'],
             'zoom_client_secret'                                      => ['sometimes', 'nullable', 'string', 'max:255'],
             'zoom_host_email'                                         => ['sometimes', 'nullable', 'email', 'max:255'],
-            'chat_slack_token'                                        => ['sometimes', 'nullable', 'string'],
-            'chat_slack_channels'                                     => ['sometimes', 'nullable', 'array'],
-            'chat_slack_channels.*'                                   => ['string'],
             'gmail_showroom_senders'                                  => [
                 'sometimes',
                 'nullable',

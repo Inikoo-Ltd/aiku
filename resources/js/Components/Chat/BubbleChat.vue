@@ -11,7 +11,6 @@ import { cleanEmailText } from "@/Composables/cleanEmailText"
 import { showEmailBody as shouldShowEmailBody } from "@/Composables/showEmailBody"
 import Image from "primevue/image"
 import { ctrans } from "@/Composables/useTrans"
-import SlackShareModal from "@/Components/Chat/Agent/SlackShareModal.vue"
 import EmailBody from "@/Components/Chat/EmailBody.vue"
 import ChatTimelineEvent from "@/Components/Chat/ChatTimelineEvent.vue"
 import AudioPlayer from "@/Components/Chat/AudioPlayer.vue"
@@ -142,7 +141,6 @@ const props = defineProps<{
     canReply?: boolean
     formatMarkup?: boolean
     translateUrlBase?: string
-    disableSlackForward?: boolean
     disableImageVerification?: boolean
     flagChannel?: "chat" | "whatsapp"
     mail?: boolean
@@ -160,7 +158,6 @@ const emit = defineEmits<{
     (e: "redact-message", payload: { id: number; fragment: string }): void
     (e: "redact-attachment", payload: { id: number }): void
     (e: "load-pending-attachments", payload: { id: number }): void
-    (e: "open-slack-settings"): void
     (e: "reply", message: Message): void
     (e: "jump-to-message", id: number): void
     (e: "resend", message: Message): void
@@ -851,14 +848,6 @@ const canVerifyImage = computed(() =>
     activeMessage.value.is_validated == null
 )
 
-// feature forward to Slack
-// Opting out rather than in: an absent Boolean prop is false, so an opt-in flag would
-// silently strip forwarding from the website chat that already relies on it.
-const canForwardToSlack = computed(() =>
-    props.viewerType === "agent" && !!props.message.id && !props.disableSlackForward
-)
-const isForwardModalOpen = ref(false)
-
 // feature hover toolbar (quick reactions) — persisted per message reactor
 const showHoverToolbar = computed(() => !props.readonly && !props.mail && !!props.message.id)
 const quickReactions = ["✅", "👀", "👏"] as const
@@ -1115,12 +1104,6 @@ watch(selectedLanguage, async (val) => {
                         </button>
                     </div>
                 </div>
-
-                <button v-if="canForwardToSlack" type="button" v-tooltip.top="ctrans('Forward message…')"
-                    class="w-[33px] h-[33px] flex items-center justify-center text-gray-500 rounded-full hover:bg-gray-100 hover:!text-[--app-accent] hover:scale-110 transition-all"
-                    @click="isForwardModalOpen = true">
-                    <FontAwesomeIcon :icon="faShare" class="text-sm" fixed-width />
-                </button>
             </div>
 
             <div class="flex flex-col gap-0.5 text-sm leading-relaxed shadow-sm"
@@ -1533,16 +1516,6 @@ watch(selectedLanguage, async (val) => {
             </button>
         </div>
         <p v-if="reactionError" role="alert" class="mt-0.5 px-1 text-[10px] text-red-600" :class="isFromViewer ? 'text-right' : ''">{{ reactionError }}</p>
-
-        <SlackShareModal
-            v-if="canForwardToSlack"
-            :is-open="isForwardModalOpen"
-            mode="message"
-            :organisation="currentOrganisation"
-            :message-id="message.id"
-            @close="isForwardModalOpen = false"
-            @open-settings="emit('open-slack-settings')"
-        />
     </div>
 </template>
 

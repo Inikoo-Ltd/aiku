@@ -381,10 +381,6 @@ class NotifyTicketUsers
             'reason' => $reason,
         ]);
 
-        if (in_array('slack', $channels, true) && $recipient->slack_user_id) {
-            SendTicketSlackDirectMessage::dispatch($recipient, '*'.$subject."*\n".implode("\n", $lines).' <'.route('grp.tickets.show', $ticket->reference).'|'.$actionLabel.'>');
-        }
-
         if (in_array('browser', $channels, true) && $recipient->pushSubscriptions()->exists()) {
             SendUserPushNotification::dispatch($recipient, [
                 'title' => $subject,

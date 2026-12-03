@@ -1367,7 +1367,6 @@ onUnmounted(() => {
                             :canEdit="false"
                             reactionUrlBase="/app/api/chats/meta/messages"
                             translateUrlBase="/app/api/chats/meta/messages"
-                            disable-slack-forward
                             disable-image-verification
                             flagChannel="whatsapp"
                             :viewerReactorId="layout?.user?.id"

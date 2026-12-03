@@ -2684,7 +2684,7 @@ test('edit profile includes the settings sections', function (Guest $guest) {
         ->not->toContain(__('Profile'), __('Preferences'));
 
     $channels = collect($blueprint)->firstWhere('label', __('Notifications'))['fields']['notifications']['channels'];
-    expect(collect($channels)->pluck('value')->all())->toBe(['email', 'slack', 'browser']);
+    expect(collect($channels)->pluck('value')->all())->toBe(['email', 'browser']);
 })->depends('create guest');
 
 test('a guest with job positions and no phone is stored without a deprecation', function () {

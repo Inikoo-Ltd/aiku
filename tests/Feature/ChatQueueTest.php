@@ -796,37 +796,13 @@ test('the unclaimed count follows the shops picked on the rail, and every shop w
         ->and(GetAgentChatNotifications::make()->handle($agent, [$otherShop->id])['unclaimed'])->toBe(1);
 });
 
-test('the unclaimed alert reports the backlog once and stays quiet until it changes', function () {
+test('the unclaimed queue holds chats waiting past their time, and not one answered from Gmail', function () {
     \Illuminate\Support\Facades\Http::fake();
 
-    config([
-        'chat.unclaimed.after_seconds.email' => 7200,
-        'chat.unclaimed.slack_channel'       => null,
-    ]);
-
-    \Illuminate\Support\Facades\Cache::forget('chat:unclaimed:last-alerted');
-
-    $stale = noiseTestEmailSession($this->shop, 'unanswered@example.com', 'Nobody answered', 'Where is my order');
-    $stale->update(['last_visitor_message_at' => now()->subHours(3)]);
-
-    $first = \App\Actions\Chat\AlertUnclaimedChatSessions::make()->handle();
-
-    expect($first['total'])->toBeGreaterThanOrEqual(1)
-        ->and($first['by_shop'])->toHaveKey($this->shop->name)
-        ->and($first['oldest_minutes'])->toBeGreaterThanOrEqual(180);
-
-    $signature = \Illuminate\Support\Facades\Cache::get('chat:unclaimed:last-alerted');
-
-    \App\Actions\Chat\AlertUnclaimedChatSessions::make()->handle();
-
-    expect(\Illuminate\Support\Facades\Cache::get('chat:unclaimed:last-alerted'))->toBe($signature);
+    config(['chat.unclaimed.after_seconds.email' => 7200]);
 
     $another = noiseTestEmailSession($this->shop, 'also@example.com', 'Also nobody', 'Where is my order');
     $another->update(['last_visitor_message_at' => now()->subHours(3)]);
-
-    \App\Actions\Chat\AlertUnclaimedChatSessions::make()->handle();
-
-    expect(\Illuminate\Support\Facades\Cache::get('chat:unclaimed:last-alerted'))->not->toBe($signature);
 
     $answeredInGmail = noiseTestEmailSession($this->shop, 'gmail.answered@example.com', 'Answered from Gmail', 'Where is my order');
     $answeredInGmail->update(['last_visitor_message_at' => now()->subHours(3), 'last_agent_message_at' => now()->subHour()]);

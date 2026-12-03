@@ -9,7 +9,6 @@
 namespace App\Actions\Chat\Staff\Slack;
 
 use App\Actions\Chat\Staff\Json\SearchSlackMessages;
-use App\Actions\Helpers\Ticket\SendTicketSlackDirectMessage;
 use App\Actions\SysAdmin\User\SendUserPushNotification;
 use App\Enums\SysAdmin\User\UserNotificationEnum;
 use App\Models\Chat\SlackMessage;
@@ -62,8 +61,7 @@ class NotifySlackMentions
     }
 
     /**
-     * NotifyUserOnChosenChannels, except that the Slack direct message escapes the text: the excerpt is what someone
-     * typed in Slack, decoded, and must not become a link or a mention in the bot's message.
+     * NotifyUserOnChosenChannels with a fixed notification id, so a message notifies each person once.
      */
     private function notify(User $user, SlackMessage $message, string $title, string $body, string $url): void
     {
@@ -77,10 +75,6 @@ class NotifySlackMentions
         $notification->id       = $id;
         $notification->byEmail  = in_array('email', $channels, true) && (bool) $user->notificationEmail();
         $user->notify($notification);
-
-        if (in_array('slack', $channels, true) && $user->slack_user_id) {
-            SendTicketSlackDirectMessage::dispatch($user, '*'.self::escapeForSlack($title)."*\n".self::escapeForSlack($body).' <'.$url.'|'.self::escapeForSlack(__('Open in aiku')).'>');
-        }
 
         if (in_array('browser', $channels, true) && $user->pushSubscriptions()->exists()) {
             SendUserPushNotification::dispatch($user, ['title' => $title, 'body' => $body, 'url' => $url, 'tag' => UserNotificationEnum::SLACK_MENTION->value.'-'.$message->id]);

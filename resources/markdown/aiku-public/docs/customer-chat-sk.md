@@ -93,7 +93,6 @@ Hovor ponechaný bežať sa sám ukončí po hodine, s upozornením desať minú
 
 - <b>Ticket.</b> <b>&#8942;</b> &rarr; <b>Create Ticket</b> (založiť ticket) si so sebou nesie zákazníka, obchod a konverzáciu a môže chat držať otvorený, kým nie je práca hotová. Pozrite si <a href="/docs/raising-a-ticket-from-a-chat-sk">Založenie ticketu z chatu</a>.
 - <b>Úloha pre kolegu.</b> Keď má niečo urobiť iné oddelenie, požiadajte ho úlohou namiesto správy, ktorá sa stratí v prehľade. Pozrite si <a href="/docs/asking-a-colleague-for-something-sk">Ako niečo požiadať kolegu alebo oddelenie</a>.
-- <b>Share to Slack</b> (zdieľať do Slacku) pošle konverzáciu, alebo len jednu správu, kolegovi, ktorý je tam.
 
 ## Dobré zakončenie
 

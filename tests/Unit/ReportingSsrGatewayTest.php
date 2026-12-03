@@ -148,3 +148,61 @@ test('a storefront page carries one title: the SSR one, or the fallback when SSR
     app()->forgetInstance(\Inertia\Ssr\SsrState::class);
     expect(substr_count(view('app-iris', ['page' => $page])->render(), '<title'))->toBe(1);
 });
+
+function failedSsrConnection(string $url, int $curlErrno = CURLE_COULDNT_CONNECT): \Illuminate\Http\Client\ConnectionException
+{
+    return new \Illuminate\Http\Client\ConnectionException(
+        "cURL error $curlErrno for $url",
+        0,
+        new \GuzzleHttp\Exception\ConnectException("cURL error $curlErrno", new \GuzzleHttp\Psr7\Request('POST', $url), null, ['errno' => $curlErrno])
+    );
+}
+
+test('while a deploy restarts the SSR server, the standby draws the page and nothing is reported', function () {
+    \Illuminate\Support\Facades\Exceptions::fake();
+    \Illuminate\Support\Facades\Cache::forget('inertia-ssr-primary-refused-since:'.gethostname());
+    config()->set('inertia.ssr.standby_url', 'http://127.0.0.1:13716');
+    Http::preventStrayRequests();
+    Http::fake([
+        'http://127.0.0.1:13714/render' => fn () => throw failedSsrConnection('http://127.0.0.1:13714/render'),
+        'http://127.0.0.1:13716/render' => Http::response(['head' => [], 'body' => '<div>Family</div>']),
+    ]);
+    $request = \Illuminate\Http\Request::create('/catalogue/family/example');
+    app()->instance('request', $request);
+
+    $response = app(ReportingSsrGateway::class)->dispatch(['url' => '/catalogue/family/example', 'component' => 'Catalogue/Family']);
+
+    expect($response?->body)->toBe('<div>Family</div>')
+        ->and($request->attributes->has(ReportingSsrGateway::FALLBACK_ATTRIBUTE))->toBeFalse();
+    \Illuminate\Support\Facades\Exceptions::assertNothingReported();
+});
+
+test('a primary still refusing after the restart grace is reported even though the standby draws the page', function () {
+    \Illuminate\Support\Facades\Exceptions::fake();
+    \Illuminate\Support\Facades\Cache::put('inertia-ssr-primary-refused-since:'.gethostname(), now()->subSeconds(ReportingSsrGateway::PRIMARY_RESTART_GRACE_SECONDS + 5)->timestamp, 120);
+    config()->set('inertia.ssr.standby_url', 'http://127.0.0.1:13716');
+    Http::preventStrayRequests();
+    Http::fake([
+        'http://127.0.0.1:13714/render' => fn () => throw failedSsrConnection('http://127.0.0.1:13714/render'),
+        'http://127.0.0.1:13716/render' => Http::response(['head' => [], 'body' => '<div>Family</div>']),
+    ]);
+
+    $response = app(ReportingSsrGateway::class)->dispatch(['url' => '/catalogue/family/example', 'component' => 'Catalogue/Family']);
+
+    expect($response?->body)->toBe('<div>Family</div>');
+    \Illuminate\Support\Facades\Exceptions::assertReported(\Illuminate\Http\Client\ConnectionException::class);
+});
+
+test('a slow SSR server is not retried on the standby, so a worker never waits twice', function () {
+    config()->set('inertia.ssr.standby_url', 'http://127.0.0.1:13716');
+    Http::preventStrayRequests();
+    Http::fake([
+        'http://127.0.0.1:13714/render' => fn () => throw failedSsrConnection('http://127.0.0.1:13714/render', CURLE_OPERATION_TIMEDOUT),
+        'http://127.0.0.1:13716/render' => Http::response(['head' => [], 'body' => '<div>Family</div>']),
+    ]);
+
+    $response = app(ReportingSsrGateway::class)->dispatch(['url' => '/catalogue/family/example', 'component' => 'Catalogue/Family']);
+
+    expect($response)->toBeNull();
+    Http::assertNotSent(fn (Request $request) => str_starts_with($request->url(), 'http://127.0.0.1:13716'));
+});

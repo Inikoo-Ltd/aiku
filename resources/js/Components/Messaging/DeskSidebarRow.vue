@@ -7,7 +7,8 @@
 <script setup lang="ts">
 import StaffPresenceDot from "@/Components/Messaging/StaffPresenceDot.vue"
 import StaffStatusEmoji from "@/Components/Messaging/StaffStatusEmoji.vue"
-import { Link } from "@inertiajs/vue3"
+import { Link, router } from "@inertiajs/vue3"
+import type { VisitOptions } from "@inertiajs/core"
 import { ctrans } from "@/Composables/useTrans"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { faPencil, faStar } from "@fal"
@@ -22,7 +23,7 @@ library.add(faPencil, faStar, faStarSolid)
 const props = defineProps<{
     label: string
     href?: string
-    visit?: { only?: string[]; reset?: string[] }
+    visit?: Partial<VisitOptions>
     icon?: string
     avatar?: ImageProxy | null
     groupSize?: number
@@ -46,18 +47,30 @@ const emit = defineEmits<{ select: []; toggleStar: [] }>()
 const hasDot = () => (props.mentions ?? props.unread ?? 0) > 0
 const unreadText = () => ((props.unread ?? 0) > 99 ? "99+" : String(props.unread))
 const initials = () => props.label.replace(/[^a-z0-9]/gi, "").slice(0, 2).toUpperCase()
+
+const linkAs = () => (props.href ? (props.visit ? "a" : Link) : "button")
+const linkProps = () => (props.href ? { href: props.href, ...(props.visit ? {} : { preserveState: true, preserveScroll: true }) } : { type: "button" })
+const onClick = (event: MouseEvent) => {
+    if (!props.href) {
+        emit("select")
+        return
+    }
+    if (!props.visit || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return
+    event.preventDefault()
+    router.visit(props.href, { preserveState: true, preserveScroll: true, ...props.visit })
+}
 </script>
 
 <template>
     <component
         v-if="compact"
-        :is="href ? Link : 'button'"
-        v-bind="href ? { href, preserveState: true, preserveScroll: true, ...visit } : { type: 'button' }"
+        :is="linkAs()"
+        v-bind="linkProps()"
         class="relative mx-auto flex h-9 w-9 shrink-0 items-center justify-center rounded-md"
         :class="isActive ? 'ring-2 ring-[var(--desk-strong)]' : 'hover:ring-2 hover:ring-[var(--desk-chip-strong)]'"
         :aria-label="label"
         v-tooltip.right="label"
-        @click="!href && emit('select')">
+        @click="onClick">
         <StaffTeamCrest v-if="team" :name="label" :crest="team.crest" :logo="team.logo" :region="team.region" :size="30" />
         <span v-else-if="groupSize" class="flex h-full w-full items-center justify-center rounded-md bg-[var(--desk-chip-strong)] text-xs font-bold text-[var(--desk-strong)]">{{ groupSize }}</span>
         <span v-else-if="icon === undefined" class="h-full w-full overflow-hidden rounded-md bg-[var(--desk-chip-strong)]">
@@ -76,11 +89,11 @@ const initials = () => props.label.replace(/[^a-z0-9]/gi, "").slice(0, 2).toUppe
     </component>
     <div v-else class="verba-row group/row relative mx-2">
         <component
-            :is="href ? Link : 'button'"
-            v-bind="href ? { href, preserveState: true, preserveScroll: true, ...visit } : { type: 'button' }"
+            :is="linkAs()"
+            v-bind="linkProps()"
             class="flex h-7 w-full items-center gap-x-2 rounded-md pl-4 pr-8 text-left"
             :class="isActive ? 'bg-[var(--desk-active)] text-[var(--desk-active-text)]' : unread ? 'font-bold text-[var(--desk-strong)] hover:bg-[var(--desk-hover)]' : [isMuted && 'opacity-70', 'hover:bg-[var(--desk-hover)]']"
-            @click="!href && emit('select')">
+            @click="onClick">
             <StaffTeamCrest v-if="team" :name="label" :crest="team.crest" :logo="team.logo" :size="20" />
             <span v-else-if="groupSize" class="flex h-5 w-5 shrink-0 items-center justify-center rounded bg-[var(--desk-chip-strong)] text-[11px] font-bold text-[var(--desk-strong)]">{{ groupSize }}</span>
             <span v-else-if="icon === undefined" class="relative h-5 w-5 shrink-0">

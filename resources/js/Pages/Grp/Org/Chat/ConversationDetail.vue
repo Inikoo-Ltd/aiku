@@ -30,13 +30,11 @@ import {
     faEyeSlash,
     faShieldCheck,
 } from '@fal'
-import { faSlack } from '@fortawesome/free-brands-svg-icons'
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
-import SlackShareModal from '@/Components/Chat/Agent/SlackShareModal.vue'
 
 library.add(
     faComments, faUser, faRobot, faHeadset, faCog, faPaperclip,
-    faTag, faChartLine, faLongArrowLeft, faCopy, faCheck, faShareSquare, faEye, faEyeSlash, faSlack,
+    faTag, faChartLine, faLongArrowLeft, faCopy, faCheck, faShareSquare, faEye, faEyeSlash,
     faShieldCheck
 )
 
@@ -152,8 +150,6 @@ const showContactDetail = ref(true)
 const activeTab = ref<SidePanelTab>('profile')
 
 const isCopied = ref(false)
-const isSlackShareModalOpen = ref(false)
-const currentOrganisation = String((route().params as Record<string, any>)?.organisation ?? 'aw')
 
 async function copyChatId(): Promise<void> {
     await navigator.clipboard.writeText(props.chatSession.ulid)
@@ -313,14 +309,6 @@ const tabs: { key: SidePanelTab; label: string; onlyRegistered?: boolean }[] = [
                         </div>
                     </div>
                     <div class="flex items-center gap-1">
-                        <!-- Share to Slack -->
-                        <button
-                            class="flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-md text-gray-600 hover:text-gray-800 hover:bg-gray-50 transition-colors"
-                            @click="isSlackShareModalOpen = true"
-                        >
-                            <FontAwesomeIcon :icon="['fab', 'fa-slack']" class="text-sm" fixed-width />
-                            <span>Share to Slack</span>
-                        </button>
                         <!-- Toggle side panel -->
                         <button
                             class="p-2 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded-md transition-colors"
@@ -682,12 +670,4 @@ const tabs: { key: SidePanelTab; label: string; onlyRegistered?: boolean }[] = [
             </div>
         </Transition>
     </div>
-
-    <SlackShareModal
-        :is-open="isSlackShareModalOpen"
-        mode="session"
-        :organisation="currentOrganisation"
-        :session-ulid="chatSession.ulid"
-        @close="isSlackShareModalOpen = false"
-    />
 </template>

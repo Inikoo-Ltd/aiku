@@ -334,12 +334,6 @@ export const useStaffMessaging = defineStore("staff-messaging", {
             }
         },
 
-        async openCombined(userId: number) {
-            const { data } = await axios.post(route("grp.chat.staff.conversations.store"), { user_ids: [userId] })
-            this.keepConversation(data.data)
-            router.visit(route("grp.chat.staff.show", data.data.ulid))
-        },
-
         async openWithUser(userId: number, { openWindow = true }: { openWindow?: boolean } = {}): Promise<StaffConversation> {
             const { data } = await axios.post(route("grp.chat.staff.conversations.store"), { user_ids: [userId] })
             const conversation: StaffConversation = data.data

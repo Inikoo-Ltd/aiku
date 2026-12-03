@@ -68,10 +68,8 @@ const closeSidePanel = () => {
 
 // settingchat
 const chatSettingVisible = ref(false)
-const settingInitialTab = ref<"general" | "slack">("general")
 const selectedContact = ref<Contact | null>(null)
 const openGlobalChatSettings = () => {
-    settingInitialTab.value = "general"
     chatSettingVisible.value = true
 }
 
@@ -435,8 +433,7 @@ onMounted(async () => {
 
         <Dialog v-model:visible="chatSettingVisible" modal header="Chat Settings"
             :style="{ width: '90vw', maxWidth: '560px' }" :breakpoints="{ '640px': '95vw' }">
-            <SettingChat :contact="selectedContact" :initial-tab="settingInitialTab"
-                :session-ulid="selectedContact?.ulid" @close="chatSettingVisible = false" />
+            <SettingChat :contact="selectedContact" @close="chatSettingVisible = false" />
         </Dialog>
 
         <!-- My Chats / Team Chats toggle -->
