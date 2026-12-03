@@ -1555,11 +1555,11 @@ const onReactionPick = (emoji: string) => {
                 <button
                     v-if="replyQuoteOf(message)"
                     type="button"
-                    class="mb-1 block w-full max-w-full rounded-md border-l-[3px] border-[var(--app-accent)] bg-black/[0.04] px-2 py-1 text-left hover:bg-black/[0.07] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--app-accent)]"
+                    class="verba-reply-quote mb-1 block w-full max-w-full rounded-md border-l-[3px] border-[var(--app-accent)] bg-black/[0.04] px-2 py-1 text-left hover:bg-black/[0.07] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--app-accent)]"
                     :class="isDesk ? 'text-[13px]' : 'max-w-[80%] text-xs'"
                     :aria-label="ctrans('Show the message from :name', { name: replyQuoteOf(message)!.user_name ?? '' })"
                     @click="showMessage({ message_id: replyQuoteOf(message)!.id })">
-                    <span class="block truncate font-semibold text-[var(--app-accent-strong)]">{{ replyQuoteOf(message)!.user_id === myId ? ctrans("You") : replyQuoteOf(message)!.user_name }}</span>
+                    <span class="verba-reply-author block truncate font-semibold text-[var(--app-accent-strong)]">{{ replyQuoteOf(message)!.user_id === myId ? ctrans("You") : replyQuoteOf(message)!.user_name }}</span>
                     <span class="line-clamp-2 break-words opacity-80">{{ replyQuoteOf(message)!.text || ctrans("Message") }}</span>
                 </button>
 
