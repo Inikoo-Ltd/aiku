@@ -3,10 +3,22 @@ import { computed } from "vue"
 import { ctrans } from "@/Composables/useTrans"
 import { isIosDevice, isPushSupported, isStandaloneApp, useWebPushDevice } from "@/Composables/useWebPushDevice"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
-import { faCircle, faCheckDouble, faCommentLines, faAt, faQuestionCircle, faBell } from "@fal"
+import {
+    faCircle, faCheckDouble, faCommentLines, faAt, faQuestionCircle, faBell,
+    faTruckLoading, faTags, faHourglassHalf, faClipboardCheck, faFileInvoice, faCoins, faShippingFast,
+    faCartPlus, faMoneyCheckAlt, faThumbsUp, faHandHoldingUsd, faBan, faTimesCircle, faUndo, faBoxCheck,
+    faTree, faHourglassEnd, faIndustryAlt, faHandPointRight, faLightbulbOn, faPaperclip, faList,
+    faChartLineDown, faLock, faUserClock, faPhoneAlt, faBoxOpen, faStar, faExclamationTriangle,
+} from "@fal"
 import { faCheckCircle as fasCheckCircle } from "@fas"
 import { library } from "@fortawesome/fontawesome-svg-core"
-library.add(faCircle, faCheckDouble, faCommentLines, faAt, faQuestionCircle, faBell, fasCheckCircle)
+library.add(
+    faCircle, faCheckDouble, faCommentLines, faAt, faQuestionCircle, faBell, fasCheckCircle,
+    faTruckLoading, faTags, faHourglassHalf, faClipboardCheck, faFileInvoice, faCoins, faShippingFast,
+    faCartPlus, faMoneyCheckAlt, faThumbsUp, faHandHoldingUsd, faBan, faTimesCircle, faUndo, faBoxCheck,
+    faTree, faHourglassEnd, faIndustryAlt, faHandPointRight, faLightbulbOn, faPaperclip, faList,
+    faChartLineDown, faLock, faUserClock, faPhoneAlt, faBoxOpen, faStar, faExclamationTriangle,
+)
 
 type Push = {
     public_key: string | null
