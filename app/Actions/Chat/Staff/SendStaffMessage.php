@@ -19,6 +19,7 @@ use App\Models\Chat\StaffMessage;
 use App\Models\SysAdmin\User;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Lorisleiva\Actions\ActionRequest;
 use Lorisleiva\Actions\Concerns\AsAction;
 
@@ -155,7 +156,7 @@ class SendStaffMessage
         return $conversation->canBeWrittenToBy($request->user());
     }
 
-    public function rules(): array
+    public function rules(ActionRequest $request): array
     {
         return [
             'body'           => ['required_without_all:image,voice,file,attachments', 'nullable', 'string', 'max:5000'],
@@ -165,7 +166,7 @@ class SendStaffMessage
             'file'           => ['required_without_all:body,voice,image,attachments', 'nullable', 'file', 'extensions:'.implode(',', StaffMessage::FILE_EXTENSIONS), 'mimes:'.implode(',', StaffMessage::FILE_EXTENSIONS), 'max:'.StaffMessage::FILE_MAX_KILOBYTES],
             'voice'          => ['nullable', 'prohibits:image,body,file,attachments', 'file', 'mimetypes:'.implode(',', TranscribeStaffVoiceMessage::MIME_TYPES), 'max:'.TranscribeStaffVoiceMessage::MAX_KILOBYTES],
             'voice_duration' => ['required_with:voice', 'nullable', 'numeric', 'min:0', 'max:'.(TranscribeStaffVoiceMessage::MAX_SECONDS + 5)],
-            'parent_id'      => ['sometimes', 'nullable', 'integer', 'exists:staff_messages,id'],
+            'parent_id'      => ['sometimes', 'nullable', 'integer', Rule::exists('staff_messages', 'id')->where('staff_conversation_id', $request->route('staffConversation')?->id)],
         ];
     }
 

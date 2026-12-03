@@ -956,6 +956,21 @@ const sendShort = async (text: string) => {
     await store.send(props.conversation.ulid, text, parentId)
 }
 
+const replyQuoteOf = (message: StaffMessage) => {
+    if (!message.parent_id) return null
+    if (message.reply_to) return message.reply_to
+    const parent = parentById(message.parent_id)
+    return parent ? { id: parent.id, user_id: parent.user_id, user_name: parent.user_name, text: parent.body } : null
+}
+
+const polishSend = ref<InstanceType<typeof PolishMessageButton> | null>(null)
+const polishAndSendOnShortcut = (event: KeyboardEvent) => {
+    if (event.key !== "Enter" || !(event.ctrlKey || event.metaKey) || !polishSend.value) return
+    event.preventDefault()
+    event.stopPropagation()
+    polishSend.value.polishAndSend()
+}
+
 const setReply = (message: StaffMessage) => {
     parentMessage.value = message
     nextTick(focusBox)
@@ -1537,10 +1552,16 @@ const onReactionPick = (emoji: string) => {
                         </button>
                     </template>
                 </div>
-                <div v-if="parentById(message.parent_id)" class="mb-0.5 border-l-4 px-2 py-0.5" :class="isDesk ? 'max-w-full border-[#dddddd] text-[13px] text-[#616061]' : ['max-w-[80%] rounded border-l-2 border-gray-300 text-xxs text-gray-500', isWallpapered ? 'bg-white/90' : 'bg-gray-100']">
-                    <FontAwesomeIcon icon="fal fa-quote-left" class="mr-1" fixed-width aria-hidden="true" />
-                    {{ parentById(message.parent_id)?.body }}
-                </div>
+                <button
+                    v-if="replyQuoteOf(message)"
+                    type="button"
+                    class="mb-1 block w-full max-w-full rounded-md border-l-[3px] border-[var(--app-accent)] bg-black/[0.04] px-2 py-1 text-left hover:bg-black/[0.07] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--app-accent)]"
+                    :class="isDesk ? 'text-[13px]' : 'max-w-[80%] text-xs'"
+                    :aria-label="ctrans('Show the message from :name', { name: replyQuoteOf(message)!.user_name ?? '' })"
+                    @click="showMessage({ message_id: replyQuoteOf(message)!.id })">
+                    <span class="block truncate font-semibold text-[var(--app-accent-strong)]">{{ replyQuoteOf(message)!.user_id === myId ? ctrans("You") : replyQuoteOf(message)!.user_name }}</span>
+                    <span class="line-clamp-2 break-words opacity-80">{{ replyQuoteOf(message)!.text || ctrans("Message") }}</span>
+                </button>
 
                 <div class="flex w-full items-end gap-x-1" :class="!isDesk && message.user_id === myId ? 'flex-row-reverse' : ''">
                     <div
@@ -1611,7 +1632,7 @@ const onReactionPick = (emoji: string) => {
                         </div>
                     </div>
 
-                    <button v-if="!isDesk && !message.client_status && !isMine(message)" class="opacity-0 group-hover:opacity-100 text-xxs text-gray-400 px-1" @click="setReply(message)">
+                    <button v-if="!isDesk && !message.client_status" class="opacity-0 group-hover:opacity-100 text-xxs text-gray-400 px-1" @click="setReply(message)">
                         {{ ctrans('reply') }}
                     </button>
                     <button v-if="!isDesk && canCreateTaskFrom(message)" class="opacity-0 group-hover:opacity-100 text-xxs text-gray-400 px-1" @click="taskFromMessage(message)">
@@ -1673,9 +1694,9 @@ const onReactionPick = (emoji: string) => {
                 :class="[bubbles ? ['absolute -top-4 right-4 md:relative md:right-auto md:top-auto md:h-0 md:w-0 md:self-center', onRight(message) ? 'md:mr-2' : 'md:ml-2'] : 'absolute -top-4 right-4', activeReactionFor === message.id ? 'block' : 'hidden']">
                 <DeskMessageToolbar
                     :class="bubbles && ['md:absolute md:top-0 md:-translate-y-1/2', onRight(message) ? 'md:right-0' : 'md:left-0']"
-                    :can-react="!isMine(message)"
+                    :can-react="!message.client_status"
                     :mine="myReactionsOf(message)"
-                    :reply-label="isMine(message) ? null : ctrans('Reply')"
+                    :reply-label="message.client_status ? null : ctrans('Reply')"
                     :menu="deskMenuOf(message)"
                     @react="toggleReaction(message, $event)"
                     @add-reaction="openReactionPicker($event, message)"
@@ -1791,7 +1812,7 @@ const onReactionPick = (emoji: string) => {
                 </span>
             </div>
             <div v-if="parentMessage" class="flex items-center justify-between px-2 py-1 mb-1 rounded text-xs" :class="isDesk ? 'bg-[var(--vx-heat-0,#f3f4f6)] text-[color:var(--vx-head-text,#4b5563)]' : 'bg-gray-100 text-gray-600'">
-                <span class="truncate">{{ ctrans('Replying to') }}: {{ parentMessage.body }}</span>
+                <span class="truncate"><span class="font-semibold">{{ parentMessage.user_id === myId ? ctrans("Replying to yourself") : ctrans("Replying to :name", { name: parentMessage.user_name }) }}</span>: {{ parentMessage.body || ctrans("Message") }}</span>
                 <button class="ml-2 shrink-0" @click="clearReply">
                     <FontAwesomeIcon icon="fal fa-times" fixed-width aria-hidden="true" />
                 </button>
@@ -1870,7 +1891,7 @@ const onReactionPick = (emoji: string) => {
             <p v-if="attachError" class="pb-1 text-xs text-red-600" role="alert">{{ attachError }}</p>
 
             <p v-if="voiceError" class="pb-1 text-xs text-red-600" role="alert">{{ voiceError }}</p>
-            <div class="relative flex items-end gap-x-2 pb-2">
+            <div class="relative flex items-end gap-x-2 pb-2" @keydown.capture="polishAndSendOnShortcut">
                 <div v-if="showGifPicker" ref="gifPickerContainer" class="absolute bottom-full left-0 mb-1 z-20" :class="fullScreen ? 'w-full max-w-md' : ''">
                     <GifPicker class="w-full" @pick="pickGif" @close="showGifPicker = false" />
                 </div>
@@ -1975,7 +1996,7 @@ const onReactionPick = (emoji: string) => {
             </div>
 
             <div v-if="(isDesk || isMini) && directRoute === 'aiku'" class="verba-later -mt-1 flex flex-wrap items-center gap-x-3 px-1 pb-2">
-                <PolishMessageButton v-if="showsSlack && !isVerbaPhone" v-model="newMessage" channel="verba" can-send-directly @send="sendCurrent" />
+                <PolishMessageButton v-if="showsSlack && !isVerbaPhone" v-model="newMessage" channel="verba" />
                 <p v-if="isVerbaPhone && polishFeedback" class="min-w-0 truncate text-xs" :class="polishFeedback.isError ? 'text-red-600' : 'text-pink-600'" :role="polishFeedback.isError ? 'alert' : 'status'">{{ polishFeedback.text }}</p>
                 <SendLaterButton
                     v-if="!isVerbaPhone"
@@ -1993,6 +2014,7 @@ const onReactionPick = (emoji: string) => {
                     {{ scheduledNotice }}
                     <button type="button" class="font-medium underline hover:text-gray-900" @click="showScheduled = true">{{ ctrans("See scheduled") }}</button>
                 </p>
+                <PolishMessageButton v-if="showsSlack && !isVerbaPhone" ref="polishSend" v-model="newMessage" channel="verba" send-only class="ml-auto" @send="sendCurrent" />
             </div>
             <ScheduledMessagesDialog v-if="isDesk || isMini" v-model:visible="showScheduled" />
             <ScheduleTimeDialog

@@ -33,6 +33,7 @@ export interface StaffMessage {
     reactions: StaffMessageReactions
     image: any
     file?: SlackMessageFile | null
+    reply_to?: { id: number; user_id: number; user_name: string | null; text: string } | null
     attachments?: SlackMessageFile[]
     gif_url?: string | null
     voice?: { url: string; duration: number | null; status: "transcribing" | "transcribed" | "not_transcribed" | null; listened_by: number[] } | null

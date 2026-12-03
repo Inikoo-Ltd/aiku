@@ -9,7 +9,7 @@ const props = defineProps<{
     modelValue?: string | null
     channel: "chat" | "email" | "whatsapp" | "verba"
     iconOnly?: boolean
-    canSendDirectly?: boolean
+    sendOnly?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -69,6 +69,7 @@ const polish = async (): Promise<boolean> => {
 }
 
 const polishAndSend = async () => {
+    if (!(props.modelValue ?? "").trim() || isPolishing.value) return
     if (!(await polish())) return
     await nextTick()
     original.value = null
@@ -76,6 +77,10 @@ const polishAndSend = async () => {
     notice.value = null
     emit("send")
 }
+
+defineExpose({ polishAndSend })
+
+const isMac = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform)
 
 const feedback = computed(() => {
     if (error.value) return { text: error.value, isError: true }
@@ -98,7 +103,17 @@ const undo = () => {
 </script>
 
 <template>
-    <span v-if="iconOnly" class="inline-flex">
+    <span v-if="sendOnly" class="inline-flex min-w-0 items-center gap-1.5">
+        <span v-if="error" class="truncate text-xs text-red-600" :title="error">{{ error }}</span>
+        <button type="button" @mousedown.prevent @click="polishAndSend" :disabled="isPolishing || !(modelValue ?? '').trim()"
+            class="inline-flex shrink-0 items-center gap-1 rounded-md border border-pink-300 bg-white px-1.5 py-0.5 text-[11px] font-medium text-pink-800 transition-colors hover:bg-pink-50 disabled:cursor-not-allowed disabled:opacity-50"
+            :aria-keyshortcuts="'Control+Enter'">
+            <FontAwesomeIcon :icon="isPolishing ? faSpinner : faPaperPlane" :spin="isPolishing" class="text-pink-500" fixed-width aria-hidden="true" />
+            {{ isPolishing ? ctrans("Polishing…") : ctrans("Polish & send") }}
+            <kbd class="ml-0.5 rounded border border-pink-200 px-1 font-sans text-[10px] text-pink-500">{{ isMac ? "⌘↵" : "Ctrl+↵" }}</kbd>
+        </button>
+    </span>
+    <span v-else-if="iconOnly" class="inline-flex">
         <button v-if="original === null" type="button" :disabled="isPolishing || !(modelValue ?? '').trim()" :aria-label="ctrans('Polish with AI')"
             class="inline-flex items-center justify-center rounded text-pink-500 hover:bg-pink-50 disabled:cursor-not-allowed disabled:opacity-40"
             @mousedown.prevent @click="polish">
@@ -115,11 +130,7 @@ const undo = () => {
             <FontAwesomeIcon :icon="isPolishing ? faSpinner : faWandMagicSparkles" :spin="isPolishing" class="text-pink-500" fixed-width aria-hidden="true" />
             {{ isPolishing ? ctrans("Polishing…") : channel === "verba" ? ctrans("Polish with AI") : ctrans("Polish") }}
         </button>
-        <button v-if="canSendDirectly && original === null && !isPolishing" type="button" @mousedown.prevent @click="polishAndSend" :disabled="!(modelValue ?? '').trim()"
-            class="inline-flex shrink-0 items-center gap-1 rounded-md border border-pink-300 bg-white px-1.5 py-0.5 text-[11px] font-medium text-pink-800 transition-colors hover:bg-pink-50 disabled:cursor-not-allowed disabled:opacity-50">
-            <FontAwesomeIcon :icon="faPaperPlane" class="text-pink-500" fixed-width aria-hidden="true" />
-            {{ ctrans("Polish & send") }}
-        </button>
+
         <template v-else>
             <span class="flex items-center gap-1.5 px-1 text-xs text-pink-600">
                 <FontAwesomeIcon :icon="faWandMagicSparkles" class="text-sm" fixed-width aria-hidden="true" />

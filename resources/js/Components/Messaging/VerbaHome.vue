@@ -31,12 +31,13 @@ import { Link, router, usePage } from "@inertiajs/vue3"
 import axios from "axios"
 import { formatDistanceToNow } from "date-fns"
 import { library } from "@fortawesome/fontawesome-svg-core"
-import { faBirthdayCake, faBox, faBullhorn, faChartLine, faEdit, faNewspaper, faPhone, faUsers, faVideo, faWarehouse, faUserFriends, faCircle, faArrowRight, faGift, faHashtag, faLink, faCheck, faLock, faSearch, faCommentDots, faPalette, faDownload, faBell, faSpinnerThird } from "@fal"
+import { faBirthdayCake, faBox, faBullhorn, faChartLine, faEdit, faNewspaper, faPhone, faUsers, faVideo, faWarehouse, faUserFriends, faCircle, faArrowRight, faGift, faHashtag, faLink, faCheck, faLock, faSearch, faCommentDots, faPalette, faDownload, faBell, faSpinnerThird, faChevronDown } from "@fal"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { faSlack } from "@fortawesome/free-brands-svg-icons"
 import Image from "@/Common/Components/Image.vue"
 import { onClickOutside, useElementSize, useMediaQuery } from "@vueuse/core"
 import InputText from "primevue/inputtext"
+import Menu from "primevue/menu"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import SegmentedToggle from "@/Components/Utils/SegmentedToggle.vue"
 import ScrollFadeArrow from "@/Components/Utils/ScrollFadeArrow.vue"
@@ -46,7 +47,7 @@ import { useStaffCalls, type StaffCallKind } from "@/Stores/staff-calls"
 import { readCachedHome, writeCachedHome } from "@/Composables/useStaffChatCache"
 import { useVerbaDeviceOffers } from "@/Composables/useVerbaApp"
 
-library.add(faBirthdayCake, faBox, faBullhorn, faChartLine, faEdit, faNewspaper, faPhone, faUsers, faVideo, faWarehouse, faUserFriends, faCircle, faArrowRight, faGift, faHashtag, faLink, faCheck, faLock, faSearch, faCommentDots, faPalette, faDownload, faBell, faSpinnerThird)
+library.add(faBirthdayCake, faBox, faBullhorn, faChartLine, faEdit, faNewspaper, faPhone, faUsers, faVideo, faWarehouse, faUserFriends, faCircle, faArrowRight, faGift, faHashtag, faLink, faCheck, faLock, faSearch, faCommentDots, faPalette, faDownload, faBell, faSpinnerThird, faChevronDown)
 
 interface Story {
     id: number
@@ -72,13 +73,26 @@ interface Person {
     avatar: object | null
 }
 
-const props = defineProps<{ tab?: VerbaTab; privateOptIn?: boolean }>()
+const props = defineProps<{ tab?: VerbaTab; privateOptIn?: boolean; canCreatePublic?: boolean }>()
 
 const { offersPush, installPrompt, install, busy, failed, enable } = useVerbaDeviceOffers()
 
 const isDesksTab = computed(() => props.tab === "desks" || props.tab === "groups")
 
-const emit = defineEmits<{ newVerb: []; newVerbration: []; privateOptIn: [] }>()
+const emit = defineEmits<{ newVerb: []; newVerbration: []; newPublicDesk: []; privateOptIn: [] }>()
+
+const deskMenu = ref<InstanceType<typeof Menu> | null>(null)
+const deskMenuItems = computed(() => [
+    { label: ctrans("Private V·Desk"), icon: "fal fa-lock", command: () => emit("newVerbration") },
+    ...(props.canCreatePublic ? [{ label: ctrans("Public V·Desk"), icon: "fal fa-hashtag", command: () => emit("newPublicDesk") }] : []),
+])
+const openDeskMenu = (event: Event) => {
+    if (deskMenuItems.value.length === 1) {
+        emit("newVerbration")
+        return
+    }
+    deskMenu.value?.toggle(event)
+}
 
 const calls = useStaffCalls()
 const stories = ref<Story[]>([])
@@ -322,9 +336,17 @@ const createMeetingLink = async () => {
                 <Button type="tertiary" :label="isCompactActions ? ctrans('Verb') : ctrans('New Verb')" :aria-label="ctrans('New Verb')" class="bg-white" @click="emit('newVerb')">
                     <template #icon><FontAwesomeIcon icon="fal fa-edit" class="text-[var(--app-accent)]" fixed-width aria-hidden="true" /></template>
                 </Button>
-                <Button type="tertiary" :label="isCompactActions ? ctrans('V·Desk') : ctrans('New private V·Desk')" :aria-label="ctrans('New private V·Desk')" class="bg-white" @click="emit('newVerbration')">
+                <Button type="tertiary" :label="isCompactActions ? ctrans('V·Desk') : ctrans('New V·Desk')" :aria-label="ctrans('New V·Desk')" aria-haspopup="menu" class="bg-white" @click="openDeskMenu">
                     <template #icon><FontAwesomeIcon icon="fal fa-users" class="text-[var(--app-accent)]" fixed-width aria-hidden="true" /></template>
+                    <template v-if="canCreatePublic" #iconRight><FontAwesomeIcon icon="fal fa-chevron-down" class="text-[10px] text-gray-500" fixed-width aria-hidden="true" /></template>
                 </Button>
+                <Menu ref="deskMenu" :model="deskMenuItems" popup>
+                    <template #item="{ item, props: itemProps }">
+                        <a v-bind="itemProps.action" class="flex items-center gap-x-2 px-3 py-2 text-sm">
+                            <FontAwesomeIcon :icon="item.icon" class="text-[var(--app-accent)]" fixed-width aria-hidden="true" />{{ item.label }}
+                        </a>
+                    </template>
+                </Menu>
                 <span class="mx-1 hidden h-6 w-px bg-gray-200 sm:block" aria-hidden="true" />
                 <Button type="tertiary" :label="ctrans('Call')" class="verba-call-button bg-white" @click="openPicker('voice', $event)">
                     <template #icon><FontAwesomeIcon icon="fal fa-phone" class="text-green-600" fixed-width aria-hidden="true" /></template>

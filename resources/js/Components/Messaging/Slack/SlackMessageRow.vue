@@ -119,7 +119,6 @@ const gifUrl = computed<string | null>(() => {
     const nodes = props.channel ? inlineNodes(shown.value.nodes) : []
     return nodes.length === 1 && nodes[0].type === "link" && KLIPY_GIF.test(nodes[0].url) ? nodes[0].url : null
 })
-const isMyDirectMessage = computed(() => props.inDirectChat && !shown.value.author.is_bot && shown.value.author.user_id !== null && shown.value.author.user_id === myId.value)
 const isBesideBubble = computed(() => props.inDirectChat && !!props.bubble && !props.mini)
 const isOwn = computed(() => canAct.value && !shown.value.author.is_bot && shown.value.author.user_id !== null && shown.value.author.user_id === myId.value)
 
@@ -491,9 +490,9 @@ const confirmDelete = async () => {
         <div v-if="hasToolbar" class="z-10 invisible transition-[visibility] delay-0 group-hover:visible group-hover:delay-100 group-focus-within:visible" :class="mini ? ['absolute -top-4', onRight ? 'right-2' : 'left-2'] : isBesideBubble ? 'absolute -top-4 right-4 md:relative md:right-auto md:top-auto md:h-0 md:w-0 md:self-center' : onRight ? 'relative w-0 self-start' : 'absolute -top-4 right-4'">
             <DeskMessageToolbar
                 :class="mini ? '' : isBesideBubble ? ['md:absolute md:top-0 md:-translate-y-1/2', onRight ? 'md:right-0' : 'md:left-0'] : onRight && 'absolute right-0 top-0'"
-                :can-react="canReact && !isMyDirectMessage"
+                :can-react="canReact"
                 :mine="mineUnicode"
-                :reply-label="inThread || isMyDirectMessage ? null : ctrans('Reply in thread')"
+                :reply-label="inThread ? null : ctrans('Reply in thread')"
                 :menu="toolbarMenu"
                 @react="quickReact"
                 @add-reaction="openPicker"

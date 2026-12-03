@@ -351,6 +351,14 @@ watch(text, (value) => {
     if (value.trim()) emit("typing")
 })
 
+const polishSend = ref<InstanceType<typeof PolishMessageButton> | null>(null)
+const polishAndSendOnShortcut = (event: KeyboardEvent) => {
+    if (event.key !== "Enter" || !(event.ctrlKey || event.metaKey) || !polishSend.value) return
+    event.preventDefault()
+    event.stopPropagation()
+    polishSend.value.polishAndSend()
+}
+
 const send = async (notifyEveryone = false) => {
     if (sending.value || isUploading.value || hasFailed.value || (!text.value.trim() && !readyFileIds.value.length)) return
     const members = props.write.member_count ?? 0
@@ -480,7 +488,7 @@ const editLast = () => {
 </script>
 
 <template>
-    <div v-if="write.allowed" ref="rootEl" :class="embedded ? 'min-w-0 flex-1' : 'verba-composer shrink-0 border-t border-[color:var(--vx-head-line,#e5e7eb)] bg-[var(--vx-head-bg,#ffffff)] px-4 pb-4 pt-2'">
+    <div v-if="write.allowed" ref="rootEl" @keydown.capture="polishAndSendOnShortcut" :class="embedded ? 'min-w-0 flex-1' : 'verba-composer shrink-0 border-t border-[color:var(--vx-head-line,#e5e7eb)] bg-[var(--vx-head-bg,#ffffff)] px-4 pb-4 pt-2'">
         <p v-if="write.reason && !write.stand_in" class="text-xs text-gray-500">
             {{ write.reason }}
             <a v-if="write.connect_url" :href="write.connect_url" class="font-medium text-gray-700 underline hover:text-gray-900">{{ write.direct ? ctrans("Open Slack settings") : ctrans("Connect Slack") }}</a>
@@ -556,7 +564,7 @@ const editLast = () => {
             <p v-if="hasFailed" class="mt-1 text-xs text-gray-500">{{ ctrans("Retry or remove the files that failed, then send.") }}</p>
             <p v-if="pendingFiles" class="mt-1.5 text-xs text-gray-500">{{ ctrans("Sending :files to Slack…", { files: pendingFiles.names.join(", ") }) }}</p>
             <div class="verba-later flex items-center gap-x-3 pt-1.5">
-                <PolishMessageButton v-if="embedded && !sending && !isVerbaPhone" v-model="text" channel="verba" can-send-directly @send="send()" />
+                <PolishMessageButton v-if="embedded && !sending && !isVerbaPhone" v-model="text" channel="verba" />
                 <p v-if="isVerbaPhone && polishFeedback && !sending" class="min-w-0 truncate text-xs" :class="polishFeedback.isError ? 'text-red-600' : 'text-pink-600'" :role="polishFeedback.isError ? 'alert' : 'status'">{{ polishFeedback.text }}</p>
                 <label v-if="threadTs && !attached.length" class="inline-flex cursor-pointer items-center gap-x-2 text-[13px] text-[#1d1c1d]">
                     <Checkbox v-model="alsoToChannel" binary size="small" :disabled="sending" input-id="desk-also-to-channel" />
@@ -579,6 +587,7 @@ const editLast = () => {
                     <button type="button" class="font-medium underline hover:text-gray-900" @click="showScheduled = true">{{ ctrans("See scheduled") }}</button>
                 </p>
                 <p v-else class="ml-auto hidden text-xxs text-[color:color-mix(in_srgb,var(--vx-head-muted,#9ca3af)_55%,var(--vx-head-text,#9ca3af))] sm:block">{{ ctrans("Shift + Enter to add a new line") }}</p>
+                <PolishMessageButton v-if="embedded && !sending && !isVerbaPhone" ref="polishSend" v-model="text" channel="verba" send-only class="max-sm:ml-auto" @send="send()" />
             </div>
         </template>
         <Dialog v-model:visible="confirmingEveryone" modal :header="ctrans('Notify everyone?')" :style="{ width: '28rem' }">
