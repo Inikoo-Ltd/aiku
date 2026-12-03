@@ -43,7 +43,8 @@ use Illuminate\Support\Str;
 use Lorisleiva\Actions\Concerns\AsAction;
 
 /**
- * A purchase order to a partner that is not the manufacturing hub becomes an order in the
+ * A purchase order to a partner that takes them (any partner but a hub, and a basket_as_order hub
+ * such as ES, whose basket submits come this way, INI-641) becomes an order in the
  * partner's shop: what the partner makes and has not got in stock goes on its To Produce list, the
  * order is sent to the partner's warehouse at once, the delivery note makes the stock delivery here,
  * and the partner's invoice costs it when it is dispatched.

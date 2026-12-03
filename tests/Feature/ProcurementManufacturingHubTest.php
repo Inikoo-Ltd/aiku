@@ -3748,7 +3748,7 @@ describe('partner shopping list', function () {
             ->and($production->refresh()->state)->toBe(ShoppingListItemStateEnum::OPEN);
     });
 
-    test('a hub with rescue purchase orders takes only what it makes in the basket and the rest on a purchase order at the hub price', function () {
+    test('a hub with basket_as_order refuses a SKO it does not sell, and a submit becomes one purchase order and one normal order at the hub price, only once', function () {
         PartnerShoppingListItem::where('org_partner_id', $this->orgPartner->id)->where('state', ShoppingListItemStateEnum::DRAFT)->delete();
         $this->orgPartner->purchaseOrders()->where('state', PurchaseOrderStateEnum::IN_PROCESS)->delete();
         $hub = $this->orgPartner->partner;
@@ -3766,32 +3766,43 @@ describe('partner shopping list', function () {
         $liveArtefacts  = Artefact::where('org_stock_id', $sellerOrgStock->id)->whereNull('deleted_at')->pluck('id');
         Artefact::whereIn('id', $liveArtefacts)->update(['deleted_at' => now()]);
         $this->buyerOrgStock->update(['packed_in' => $sellerOrgStock->packed_in]);
-        $unitsPerProduct = (float) $sellerOrgStock->pivot->quantity * (float) ($sellerOrgStock->packed_in ?: 1);
+        $packedIn = (float) ($sellerOrgStock->packed_in ?: 1);
 
         expect(fn () => StorePurchaseOrder::make()->action($this->orgPartner, []))->toThrow(ValidationException::class);
 
         $settings = $hub->settings ?? [];
-        $hub->update(['settings' => array_replace_recursive($settings, ['procurement' => ['shop_id' => $this->sellerShop->id, 'rescue_by_purchase_order' => true]])]);
+        $hub->update(['settings' => array_replace_recursive($settings, ['procurement' => ['shop_id' => $this->sellerShop->id, 'basket_as_order' => true]])]);
         $orgPartner = $this->orgPartner->refresh();
 
         try {
-            expect(StorePartnerShoppingListItem::make()->action($orgPartner, $made, ['quantity' => 4])->state)->toBe(ShoppingListItemStateEnum::DRAFT)
-                ->and(fn () => StorePartnerShoppingListItem::make()->action($orgPartner, $heldOnly, ['quantity' => 2]))->toThrow(ValidationException::class, 'order it on a purchase order');
+            expect(fn () => StorePartnerShoppingListItem::make()->action($orgPartner, $made, ['quantity' => 4]))->toThrow(ValidationException::class, 'does not sell')
+                ->and(fn () => StorePartnerShoppingListItem::make()->action($orgPartner, $heldOnly, ['quantity' => 2]))->toThrow(ValidationException::class, 'does not sell');
 
-            $purchaseOrder = StorePurchaseOrder::make()->action($orgPartner, []);
+            $skos = 3 * (float) $sellerOrgStock->pivot->quantity;
+            $line = StorePartnerShoppingListItem::make()->action($orgPartner, $this->buyerOrgStock->refresh(), ['quantity' => $skos, 'break_batch' => true]);
+
+            actingAs($this->adminGuest->getUser());
+            $response      = post(route('grp.org.procurement.org_partners.show.shopping_list.submit_item', [$this->organisation->slug, $orgPartner->id, $line->id]));
+            $purchaseOrder = $orgPartner->purchaseOrders()->latest('id')->first();
+            $response->assertRedirect(route('grp.org.procurement.org_partners.show.purchase-orders.show', [$this->organisation->slug, $orgPartner->id, $purchaseOrder->slug]));
+
+            $sellerOrder   = \App\Models\Ordering\Order::find(data_get($purchaseOrder->data, 'seller_order_id'));
+            $sellerLine    = $sellerOrder->transactions()->first();
+            $hubPrice      = round(3 * (float) $this->sellerProduct->price * (1 - GetPartnerBuyingPriceFactor::hubPartnerDiscount($hub)), 2);
+
             expect(SendPartnerPurchaseOrderToSeller::appliesTo($purchaseOrder))->toBeTrue()
-                ->and(fn () => StorePurchaseOrderTransaction::make()->addPartnerOrgStock($purchaseOrder, $made, ['quantity_ordered' => 1]))->toThrow(ValidationException::class, 'order it in the basket');
-
-            StorePurchaseOrderTransaction::make()->addPartnerOrgStock($purchaseOrder, $this->buyerOrgStock->refresh(), ['quantity_ordered' => 3 * $unitsPerProduct]);
-            UpdatePurchaseOrderStateToSubmitted::make()->action($purchaseOrder->refresh());
-            $purchaseOrder->refresh();
-            $sellerLine = \App\Models\Ordering\Order::find(data_get($purchaseOrder->data, 'seller_order_id'))->transactions()->first();
-            $hubPrice   = round(3 * (float) $this->sellerProduct->price * (1 - GetPartnerBuyingPriceFactor::hubPartnerDiscount($hub)), 2);
-
-            expect($purchaseOrder->state)->toBe(PurchaseOrderStateEnum::CONFIRMED)
+                ->and($purchaseOrder->state)->toBe(PurchaseOrderStateEnum::CONFIRMED)
+                ->and((float) $purchaseOrder->purchaseOrderTransactions()->sole()->quantity_ordered)->toBe($skos * $packedIn)
+                ->and($sellerOrder->customer_reference)->toBe($purchaseOrder->reference)
+                ->and($sellerOrder->state)->not->toBe(\App\Enums\Ordering\Order\OrderStateEnum::CREATING)
                 ->and((float) $sellerLine->gross_amount)->toBe(round(3 * (float) $this->sellerProduct->price, 2))
                 ->and((float) $sellerLine->net_amount)->toEqualWithDelta($hubPrice, 0.01)
-                ->and(PartnerShoppingListItem::where('transaction_id', $sellerLine->id)->exists())->toBeFalse();
+                ->and(PartnerShoppingListItem::find($line->id))->toBeNull()
+                ->and(PartnerShoppingListItem::where('org_partner_id', $orgPartner->id)->where('state', ShoppingListItemStateEnum::DRAFT)->exists())->toBeFalse();
+
+            $purchaseOrders = $orgPartner->purchaseOrders()->count();
+            expect(fn () => SubmitPartnerShoppingList::make()->submitAsPurchaseOrder($orgPartner, new \Illuminate\Database\Eloquent\Collection([$line])))->toThrow(ValidationException::class, 'nothing to submit')
+                ->and($orgPartner->purchaseOrders()->count())->toBe($purchaseOrders);
         } finally {
             $hub->update(['settings' => $settings]);
             Artefact::whereIn('id', $liveArtefacts)->update(['deleted_at' => null]);

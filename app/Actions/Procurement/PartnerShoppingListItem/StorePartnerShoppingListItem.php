@@ -13,6 +13,7 @@ use App\Actions\OrgAction;
 use App\Actions\Procurement\OrgPartner\GetPartnerOrderCapacity;
 use App\Actions\Procurement\OrgPartner\PartnerSkoPrice;
 use App\Actions\Procurement\OrgPartner\Hydrators\OrgPartnerHydrateShoppingListItems;
+use App\Actions\Procurement\PurchaseOrderTransaction\StorePurchaseOrderTransaction;
 use App\Actions\Traits\Authorisations\WithProcurementEditAuthorisation;
 use App\Enums\Inventory\OrgStock\OrgStockStateEnum;
 use App\Enums\Procurement\ShoppingListItem\ShoppingListItemPriorityEnum;
@@ -45,12 +46,6 @@ class StorePartnerShoppingListItem extends OrgAction
             'Org stock does not belong to the buying organisation or its partner'
         );
 
-        if ($asDraft && $orgPartner->partner->isHubWithRescuePurchaseOrders() && !PartnerShoppingListItem::isMadeBySeller($orgPartner->partner_id, $orgStock->stock_id)) {
-            throw ValidationException::withMessages([
-                'org_stock' => __(':partner does not make :code: order it on a purchase order', ['partner' => $orgPartner->partner->name, 'code' => $orgStock->code]),
-            ]);
-        }
-
         GetPartnerOrderCapacity::guardAdd($orgPartner, $orgStock);
 
         if (PartnerSkoPrice::isOffLimitsToPartner($orgPartner, $orgStock->stock_id)) {
@@ -71,6 +66,12 @@ class StorePartnerShoppingListItem extends OrgAction
         if ($asDraft && in_array($buyerOrgStock->state, [OrgStockStateEnum::DISCONTINUING, OrgStockStateEnum::DISCONTINUED], true)) {
             throw ValidationException::withMessages([
                 'org_stock' => __('SKO :code is :state and cannot be ordered', ['code' => $buyerOrgStock->code, 'state' => $buyerOrgStock->state->labels()[$buyerOrgStock->state->value]]),
+            ]);
+        }
+
+        if ($asDraft && $orgPartner->partner->submitsBasketAsOrder() && StorePurchaseOrderTransaction::make()->partnerUnitCost($orgPartner, $buyerOrgStock) === null) {
+            throw ValidationException::withMessages([
+                'org_stock' => __(':partner does not sell :code', ['partner' => $orgPartner->partner->name, 'code' => $buyerOrgStock->code]),
             ]);
         }
 
