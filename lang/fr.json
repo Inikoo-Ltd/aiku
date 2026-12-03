@@ -27310,5 +27310,21 @@
     "Invoices and documents language": "Langue des factures et documents",
     "The language of the website, your account and the emails we send you.": "La langue du site, de votre compte et des e-mails que nous vous envoyons.",
     "The language of the website and your account.": "La langue du site et de votre compte.",
-    "The language of your invoices, pro formas, top-up receipts and packing lists.": "La langue de vos factures, factures pro forma, reçus de recharge et bons de livraison."
+    "The language of your invoices, pro formas, top-up receipts and packing lists.": "La langue de vos factures, factures pro forma, reçus de recharge et bons de livraison.",
+    "A redirect changes the live website at once: there is no draft.": "Une redirection modifie immédiatement le site en ligne : il n'y a pas de brouillon.",
+    "Change product families": "Modifier les familles de produits",
+    "Change redirects": "Modifier les redirections",
+    "Move a product to another family and set or clear its golden product flag, on the master when the shop follows the master catalogue.": "Déplacer un produit vers une autre famille et activer ou retirer son indicateur de produit vedette, sur le master quand la boutique suit le catalogue master.",
+    "Move ABC-01 to the Incense Cones family.": "Déplace ABC-01 dans la famille Cônes d'encens.",
+    "Only where this person can edit products or the master catalogue in Aiku.": "Uniquement là où cette personne peut modifier les produits ou le catalogue master dans Aiku.",
+    "Only where this person can edit the website in Aiku.": "Uniquement là où cette personne peut modifier le site Internet dans Aiku.",
+    "Can change product families": "Peut modifier les familles de produits",
+    "Can change redirects": "Peut modifier les redirections",
+    "Let their AI assistant change product families?": "Autoriser leur assistant IA à modifier les familles de produits ?",
+    "Let their AI assistant change redirects?": "Autoriser leur assistant IA à modifier les redirections ?",
+    "Their AI assistant will be able to <strong>change the related products<\/strong> shown on family pages, <strong>move products to another family<\/strong> and set their <strong>golden product<\/strong> flag. When a shop follows the master catalogue the change is made on the <strong>master<\/strong> and reaches <strong>every shop following it<\/strong>. It still needs the same product or master edit permissions this person has in Aiku.": "Leur assistant IA pourra <strong>modifier les produits associés<\/strong> affichés sur les pages de famille, <strong>déplacer des produits vers une autre famille<\/strong> et définir leur indicateur de <strong>produit vedette<\/strong>. Quand une boutique suit le catalogue master, la modification est faite sur le <strong>master<\/strong> et atteint <strong>toutes les boutiques qui le suivent<\/strong>. Il lui faut toujours les mêmes droits de modification des produits ou du master que cette personne a dans Aiku.",
+    "Their AI assistant will be able to <strong>point the redirects of closed pages to other live pages<\/strong> of the same website. A redirect changes the <strong>live website at once<\/strong>, there is no draft. It still needs the website edit permission this person has in Aiku, shop by shop. Every change is kept in the AI changes log with their name and the exact request text, and can be undone there.": "Leur assistant IA pourra <strong>diriger les redirections des pages fermées vers d'autres pages en ligne<\/strong> du même site Internet. Une redirection modifie <strong>immédiatement le site en ligne<\/strong>, il n'y a pas de brouillon. Il lui faut toujours le droit de modification du site que cette personne a dans Aiku, boutique par boutique. Chaque modification reste dans le journal des modifications de l'IA avec leur nom et le texte exact de la demande, et peut y être annulée.",
+    "This is a write permission on the websites that sell. Only for the people who look after the websites.": "C'est un droit d'écriture sur les sites Internet qui vendent. Uniquement pour les personnes qui s'occupent des sites.",
+    "This is a write permission. Only for the people who look after the catalogue.": "C'est un droit d'écriture. Uniquement pour les personnes qui s'occupent du catalogue.",
+    "Yes, they look after our families": "Oui, ils s'occupent de nos familles"
 }

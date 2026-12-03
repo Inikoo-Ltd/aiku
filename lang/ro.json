@@ -26709,5 +26709,21 @@
     "Recipe the floor makes it from": "Rețeta după care îl face atelierul",
     "A trial run made and received": "O producție de probă făcută și primită",
     "Linked to the SKO it is stocked as": "Legat de SKO-ul sub care se ține în stoc",
-    ":code launched": ":code lansat"
+    ":code launched": ":code lansat",
+    "A redirect changes the live website at once: there is no draft.": "O redirecționare schimbă imediat site-ul web live: nu există ciornă.",
+    "Change product families": "Modificarea familiilor de produse",
+    "Change redirects": "Modificarea redirecționărilor",
+    "Move a product to another family and set or clear its golden product flag, on the master when the shop follows the master catalogue.": "Mută un produs în altă familie și setează sau elimină marcajul de produs de aur, în catalogul principal când magazinul urmează catalogul principal.",
+    "Move ABC-01 to the Incense Cones family.": "Mută ABC-01 în familia Conuri de tămâie.",
+    "Only where this person can edit products or the master catalogue in Aiku.": "Doar unde această persoană poate edita produse sau catalogul principal în Aiku.",
+    "Only where this person can edit the website in Aiku.": "Doar unde această persoană poate edita site-ul web în Aiku.",
+    "Can change product families": "Poate modifica familiile de produse",
+    "Can change redirects": "Poate modifica redirecționările",
+    "Let their AI assistant change product families?": "Permiteți asistentului lor AI să modifice familiile de produse?",
+    "Let their AI assistant change redirects?": "Permiteți asistentului lor AI să modifice redirecționările?",
+    "Their AI assistant will be able to <strong>change the related products<\/strong> shown on family pages, <strong>move products to another family<\/strong> and set their <strong>golden product<\/strong> flag. When a shop follows the master catalogue the change is made on the <strong>master<\/strong> and reaches <strong>every shop following it<\/strong>. It still needs the same product or master edit permissions this person has in Aiku.": "Asistentul lor AI va putea <strong>modifica produsele asociate<\/strong> afișate pe paginile de familie, <strong>muta produse în altă familie<\/strong> și seta marcajul de <strong>produs de aur<\/strong>. Când un magazin urmează catalogul principal, modificarea se face în <strong>catalogul principal<\/strong> și ajunge la <strong>fiecare magazin care îl urmează<\/strong>. Are nevoie în continuare de aceleași permisiuni de editare a produselor sau a catalogului principal pe care această persoană le are în Aiku.",
+    "Their AI assistant will be able to <strong>point the redirects of closed pages to other live pages<\/strong> of the same website. A redirect changes the <strong>live website at once<\/strong>, there is no draft. It still needs the website edit permission this person has in Aiku, shop by shop. Every change is kept in the AI changes log with their name and the exact request text, and can be undone there.": "Asistentul lor AI va putea <strong>direcționa redirecționările paginilor închise către alte pagini active<\/strong> ale aceluiași site web. O redirecționare schimbă <strong>site-ul web live imediat<\/strong>, nu există ciornă. Are nevoie în continuare de permisiunea de editare a site-ului pe care această persoană o are în Aiku, magazin cu magazin. Fiecare modificare rămâne în jurnalul de modificări AI cu numele lor și textul exact al cererii și poate fi anulată acolo.",
+    "This is a write permission on the websites that sell. Only for the people who look after the websites.": "Aceasta este o permisiune de scriere pe site-urile care vând. Doar pentru cei care se ocupă de site-uri.",
+    "This is a write permission. Only for the people who look after the catalogue.": "Aceasta este o permisiune de scriere. Doar pentru cei care se ocupă de catalog.",
+    "Yes, they look after our families": "Da, se ocupă de familiile noastre"
 }

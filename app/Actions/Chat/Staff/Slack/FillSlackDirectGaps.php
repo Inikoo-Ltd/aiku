@@ -21,7 +21,9 @@ use Throwable;
 /**
  * When a person opts in, their own token fills the gaps already left for them in the DMs others brought (INI-431), and completes
  * those conversations' member lists. Only this person's messages are kept: the others' text in Slack's answer is dropped in memory.
- * Only the DMs of that workspace, with the person's token there (INI-629). The job carries the user id and the workspace's team id only. BringSlackDirectHistory runs it at the start of each slice of a person's walk (INI-433).
+ * With the person's token in that workspace, over the DMs of that workspace and the ones another workspace hosts with that account in them
+ * (Raul, 3 Dec 2026): a failure on one hosted elsewhere is logged and never holds up the walk. The job carries the user id and the workspace's team id only.
+ * BringSlackDirectHistory runs it at the start of each slice of a person's walk (INI-433).
  */
 class FillSlackDirectGaps
 {
@@ -43,7 +45,7 @@ class FillSlackDirectGaps
         }
 
         $totals['complete'] = true;
-        $channels = SlackChannel::directVisibleTo($user)->whereIn('id', $workspace->channels()->select('id'))
+        $channels = SlackChannel::directVisibleTo($user)
             ->whereHas('members', fn ($query) => $query->where('slack_user_id', $slackPerson->slack_id));
         foreach ($channels->get() as $channel) {
             try {
@@ -75,13 +77,13 @@ class FillSlackDirectGaps
                     } while ($cursor);
                 }
             } catch (SlackWriteException $exception) {
-                $totals['complete'] = false;
+                $totals['complete'] = $totals['complete'] && !$workspace->owns($channel);
                 Log::warning('Slack DM gaps not filled', ['user_id' => $user->id, 'channel' => $channel->slack_id, 'error' => $exception->slackError]);
                 if ($exception->slackError === 'ratelimited' || !SlackWriteClient::for($user, $workspace)) {
                     break;
                 }
             } catch (Throwable $exception) {
-                $totals['complete'] = false;
+                $totals['complete'] = $totals['complete'] && !$workspace->owns($channel);
                 Log::warning('Slack DM gaps not filled', ['user_id' => $user->id, 'channel' => $channel->slack_id, 'error' => $exception::class]);
             }
         }

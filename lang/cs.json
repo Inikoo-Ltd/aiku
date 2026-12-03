@@ -27398,5 +27398,21 @@
     "Recipe the floor makes it from": "Receptura, podle které ho dílna vyrábí",
     "A trial run made and received": "Zkušební výroba vyrobená a přijatá",
     "Linked to the SKO it is stocked as": "Propojeno se SKO, pod kterým se skladuje",
-    ":code launched": ":code zahájeno"
+    ":code launched": ":code zahájeno",
+    "A redirect changes the live website at once: there is no draft.": "Přesměrování změní živý web okamžitě: neexistuje koncept.",
+    "Change product families": "Měnit rodiny produktů",
+    "Change redirects": "Měnit přesměrování",
+    "Move a product to another family and set or clear its golden product flag, on the master when the shop follows the master catalogue.": "Přesunout produkt do jiné rodiny a nastavit nebo zrušit jeho označení zlatý produkt, v hlavním katalogu, pokud obchod hlavní katalog sleduje.",
+    "Move ABC-01 to the Incense Cones family.": "Přesuň ABC-01 do rodiny Vonné kužely.",
+    "Only where this person can edit products or the master catalogue in Aiku.": "Jen tam, kde tato osoba může v Aiku upravovat produkty nebo hlavní katalog.",
+    "Only where this person can edit the website in Aiku.": "Jen tam, kde tato osoba může v Aiku upravovat web.",
+    "Can change product families": "Může měnit rodiny produktů",
+    "Can change redirects": "Může měnit přesměrování",
+    "Let their AI assistant change product families?": "Povolit jejich AI asistentovi měnit rodiny produktů?",
+    "Let their AI assistant change redirects?": "Povolit jejich AI asistentovi měnit přesměrování?",
+    "Their AI assistant will be able to <strong>change the related products<\/strong> shown on family pages, <strong>move products to another family<\/strong> and set their <strong>golden product<\/strong> flag. When a shop follows the master catalogue the change is made on the <strong>master<\/strong> and reaches <strong>every shop following it<\/strong>. It still needs the same product or master edit permissions this person has in Aiku.": "Jejich AI asistent bude moci <strong>měnit související produkty<\/strong> zobrazené na stránkách rodin, <strong>přesouvat produkty do jiné rodiny<\/strong> a nastavovat jejich označení <strong>zlatý produkt<\/strong>. Když obchod sleduje hlavní katalog, změna se provede v <strong>hlavním katalogu<\/strong> a dostane se do <strong>každého obchodu, který ho sleduje<\/strong>. Stále potřebuje stejná oprávnění k úpravě produktů nebo hlavního katalogu, jaká má tato osoba v Aiku.",
+    "Their AI assistant will be able to <strong>point the redirects of closed pages to other live pages<\/strong> of the same website. A redirect changes the <strong>live website at once<\/strong>, there is no draft. It still needs the website edit permission this person has in Aiku, shop by shop. Every change is kept in the AI changes log with their name and the exact request text, and can be undone there.": "Jejich AI asistent bude moci <strong>nasměrovat přesměrování zavřených stránek na jiné živé stránky<\/strong> téhož webu. Přesměrování změní <strong>živý web okamžitě<\/strong>, neexistuje koncept. Stále potřebuje oprávnění k úpravě webu, které má tato osoba v Aiku, obchod po obchodu. Každá změna se uchová v záznamu změn AI se jménem a přesným textem požadavku a lze ji tam vrátit zpět.",
+    "This is a write permission on the websites that sell. Only for the people who look after the websites.": "Jde o oprávnění k zápisu na webech, které prodávají. Jen pro lidi, kteří se starají o weby.",
+    "This is a write permission. Only for the people who look after the catalogue.": "Jde o oprávnění k zápisu. Jen pro lidi, kteří se starají o katalog.",
+    "Yes, they look after our families": "Ano, starají se o naše rodiny"
 }

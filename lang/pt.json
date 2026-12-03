@@ -26091,5 +26091,21 @@
     "Invoices and documents language": "Idioma das faturas e documentos",
     "The language of the website, your account and the emails we send you.": "O idioma do site, da sua conta e dos e-mails que lhe enviamos.",
     "The language of the website and your account.": "O idioma do site e da sua conta.",
-    "The language of your invoices, pro formas, top-up receipts and packing lists.": "O idioma das suas faturas, faturas pró-forma, recibos de carregamento e guias de remessa."
+    "The language of your invoices, pro formas, top-up receipts and packing lists.": "O idioma das suas faturas, faturas pró-forma, recibos de carregamento e guias de remessa.",
+    "A redirect changes the live website at once: there is no draft.": "Um redirecionamento altera o site ao vivo de imediato: não há rascunho.",
+    "Change product families": "Alterar famílias de produtos",
+    "Change redirects": "Alterar redirecionamentos",
+    "Move a product to another family and set or clear its golden product flag, on the master when the shop follows the master catalogue.": "Mover um produto para outra família e marcar ou retirar o indicador de produto dourado, no mestre quando a loja segue o catálogo mestre.",
+    "Move ABC-01 to the Incense Cones family.": "Move ABC-01 para a família Cones de incenso.",
+    "Only where this person can edit products or the master catalogue in Aiku.": "Apenas onde esta pessoa pode editar produtos ou o catálogo mestre no Aiku.",
+    "Only where this person can edit the website in Aiku.": "Apenas onde esta pessoa pode editar o site no Aiku.",
+    "Can change product families": "Pode alterar famílias de produtos",
+    "Can change redirects": "Pode alterar redirecionamentos",
+    "Let their AI assistant change product families?": "Permitir que o assistente de IA altere famílias de produtos?",
+    "Let their AI assistant change redirects?": "Permitir que o assistente de IA altere redirecionamentos?",
+    "Their AI assistant will be able to <strong>change the related products<\/strong> shown on family pages, <strong>move products to another family<\/strong> and set their <strong>golden product<\/strong> flag. When a shop follows the master catalogue the change is made on the <strong>master<\/strong> and reaches <strong>every shop following it<\/strong>. It still needs the same product or master edit permissions this person has in Aiku.": "O assistente de IA poderá <strong>alterar os produtos relacionados<\/strong> mostrados nas páginas de família, <strong>mover produtos para outra família<\/strong> e definir o indicador de <strong>produto dourado<\/strong>. Quando uma loja segue o catálogo mestre, a alteração é feita no <strong>mestre<\/strong> e chega a <strong>todas as lojas que o seguem<\/strong>. Continua a precisar das mesmas permissões de edição de produtos ou do mestre que esta pessoa tem no Aiku.",
+    "Their AI assistant will be able to <strong>point the redirects of closed pages to other live pages<\/strong> of the same website. A redirect changes the <strong>live website at once<\/strong>, there is no draft. It still needs the website edit permission this person has in Aiku, shop by shop. Every change is kept in the AI changes log with their name and the exact request text, and can be undone there.": "O assistente de IA poderá <strong>apontar os redirecionamentos de páginas fechadas para outras páginas ativas<\/strong> do mesmo site. Um redirecionamento altera <strong>o site ao vivo de imediato<\/strong>, não há rascunho. Continua a precisar da permissão de edição do site que esta pessoa tem no Aiku, loja a loja. Cada alteração fica no registo de alterações da IA com o nome e o texto exato do pedido, e pode ser desfeita lá.",
+    "This is a write permission on the websites that sell. Only for the people who look after the websites.": "É uma permissão de escrita nos sites que vendem. Apenas para quem cuida dos sites.",
+    "This is a write permission. Only for the people who look after the catalogue.": "É uma permissão de escrita. Apenas para quem cuida do catálogo.",
+    "Yes, they look after our families": "Sim, cuidam das nossas famílias"
 }
