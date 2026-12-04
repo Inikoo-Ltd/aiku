@@ -316,8 +316,8 @@ const closeModal = () => {
     resetSearchState()
 }
 
-onUnmounted(router.on('start', () => {
-    if (isOpen.value) {
+onUnmounted(router.on('start', (event) => {
+    if (isOpen.value && !event.detail.visit.async) {
         closeModal()
     }
 }))
