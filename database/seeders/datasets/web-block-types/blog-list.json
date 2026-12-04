@@ -15,6 +15,7 @@
 			"categories": ["newsletters"],
 			"picked_posts": [],
 			"number_of_posts": 5,
+			"mobile_layout": "carousel",
 			"show_published_date": true,
 			"show_cta": true,
 			"cta_label": "Read More",
