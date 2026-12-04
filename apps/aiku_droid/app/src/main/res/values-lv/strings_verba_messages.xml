@@ -36,4 +36,10 @@
     <string name="verba_reactions_hearts">Sirdis</string>
     <string name="verba_video">Video</string>
     <string name="verba_play_video">Atskaņot video</string>
+    <string name="verba_attachment_too_big">%1$s ir pārāk liels, lai to nosūtītu. Ierobežojums ir %2$d MB.</string>
+    <string name="verba_attachment_sending">Sūta… lieliem failiem var būt vajadzīga minūte</string>
+    <string name="verba_video_failed">Šo video nevarēja atskaņot</string>
+    <string name="verba_video_open_elsewhere">Atvērt citā lietotnē</string>
+    <string name="verba_video_close">Aizvērt video</string>
+    <string name="verba_video_pause">Pauzēt video</string>
 </resources>

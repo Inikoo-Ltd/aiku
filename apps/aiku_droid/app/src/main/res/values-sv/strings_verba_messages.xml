@@ -36,4 +36,10 @@
     <string name="verba_reactions_hearts">Hjärtan</string>
     <string name="verba_video">Video</string>
     <string name="verba_play_video">Spela upp video</string>
+    <string name="verba_attachment_too_big">%1$s är för stor för att skickas. Gränsen är %2$d MB.</string>
+    <string name="verba_attachment_sending">Skickar… stora filer kan ta en minut</string>
+    <string name="verba_video_failed">Videon kunde inte spelas upp</string>
+    <string name="verba_video_open_elsewhere">Öppna i en annan app</string>
+    <string name="verba_video_close">Stäng videon</string>
+    <string name="verba_video_pause">Pausa videon</string>
 </resources>

@@ -36,4 +36,10 @@
     <string name="verba_reactions_hearts">Szívek</string>
     <string name="verba_video">Videó</string>
     <string name="verba_play_video">Videó lejátszása</string>
+    <string name="verba_attachment_too_big">A(z) %1$s túl nagy a küldéshez. A korlát %2$d MB.</string>
+    <string name="verba_attachment_sending">Küldés… a nagy fájlok egy percig is eltarthatnak</string>
+    <string name="verba_video_failed">A videót nem sikerült lejátszani</string>
+    <string name="verba_video_open_elsewhere">Megnyitás másik alkalmazásban</string>
+    <string name="verba_video_close">Videó bezárása</string>
+    <string name="verba_video_pause">Videó szüneteltetése</string>
 </resources>

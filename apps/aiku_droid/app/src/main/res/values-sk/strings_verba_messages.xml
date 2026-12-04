@@ -36,4 +36,10 @@
     <string name="verba_reactions_hearts">Srdcia</string>
     <string name="verba_video">Video</string>
     <string name="verba_play_video">Prehrať video</string>
+    <string name="verba_attachment_too_big">%1$s je príliš veľký na odoslanie. Limit je %2$d MB.</string>
+    <string name="verba_attachment_sending">Odosiela sa… veľké súbory môžu trvať minútu</string>
+    <string name="verba_video_failed">Video sa nepodarilo prehrať</string>
+    <string name="verba_video_open_elsewhere">Otvoriť v inej aplikácii</string>
+    <string name="verba_video_close">Zavrieť video</string>
+    <string name="verba_video_pause">Pozastaviť video</string>
 </resources>

@@ -36,4 +36,10 @@
     <string name="verba_reactions_hearts">Srca</string>
     <string name="verba_video">Video</string>
     <string name="verba_play_video">Pokreni video</string>
+    <string name="verba_attachment_too_big">%1$s je prevelik za slanje. Ograničenje je %2$d MB.</string>
+    <string name="verba_attachment_sending">Slanje… velike datoteke mogu potrajati minutu</string>
+    <string name="verba_video_failed">Videozapis se ne može reproducirati</string>
+    <string name="verba_video_open_elsewhere">Otvori u drugoj aplikaciji</string>
+    <string name="verba_video_close">Zatvori videozapis</string>
+    <string name="verba_video_pause">Pauziraj videozapis</string>
 </resources>

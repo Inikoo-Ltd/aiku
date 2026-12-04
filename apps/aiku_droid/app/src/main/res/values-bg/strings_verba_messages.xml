@@ -36,4 +36,10 @@
     <string name="verba_reactions_hearts">Сърца</string>
     <string name="verba_video">Видео</string>
     <string name="verba_play_video">Пусни видеото</string>
+    <string name="verba_attachment_too_big">%1$s е твърде голям за изпращане. Ограничението е %2$d MB.</string>
+    <string name="verba_attachment_sending">Изпращане… големите файлове може да отнемат минута</string>
+    <string name="verba_video_failed">Видеото не може да бъде пуснато</string>
+    <string name="verba_video_open_elsewhere">Отвори в друго приложение</string>
+    <string name="verba_video_close">Затвори видеото</string>
+    <string name="verba_video_pause">Пауза на видеото</string>
 </resources>

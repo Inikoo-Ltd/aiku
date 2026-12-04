@@ -36,4 +36,10 @@
     <string name="verba_reactions_hearts">Inimi</string>
     <string name="verba_video">Video</string>
     <string name="verba_play_video">Redă videoclipul</string>
+    <string name="verba_attachment_too_big">%1$s este prea mare pentru a fi trimis. Limita este de %2$d MB.</string>
+    <string name="verba_attachment_sending">Se trimite… fișierele mari pot dura un minut</string>
+    <string name="verba_video_failed">Acest videoclip nu a putut fi redat</string>
+    <string name="verba_video_open_elsewhere">Deschide în altă aplicație</string>
+    <string name="verba_video_close">Închide videoclipul</string>
+    <string name="verba_video_pause">Pune videoclipul pe pauză</string>
 </resources>

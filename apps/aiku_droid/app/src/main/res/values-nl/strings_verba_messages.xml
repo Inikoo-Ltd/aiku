@@ -36,4 +36,10 @@
     <string name="verba_reactions_hearts">Hartjes</string>
     <string name="verba_video">Video</string>
     <string name="verba_play_video">Video afspelen</string>
+    <string name="verba_attachment_too_big">%1$s is te groot om te versturen. De limiet is %2$d MB.</string>
+    <string name="verba_attachment_sending">Versturen… grote bestanden kunnen een minuut duren</string>
+    <string name="verba_video_failed">Deze video kon niet worden afgespeeld</string>
+    <string name="verba_video_open_elsewhere">Openen in een andere app</string>
+    <string name="verba_video_close">Video sluiten</string>
+    <string name="verba_video_pause">Video pauzeren</string>
 </resources>

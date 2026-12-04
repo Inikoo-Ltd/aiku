@@ -36,4 +36,10 @@
     <string name="verba_reactions_hearts">ハート</string>
     <string name="verba_video">動画</string>
     <string name="verba_play_video">動画を再生</string>
+    <string name="verba_attachment_too_big">%1$s は大きすぎて送信できません。上限は %2$d MB です。</string>
+    <string name="verba_attachment_sending">送信中… 大きなファイルは1分ほどかかることがあります</string>
+    <string name="verba_video_failed">この動画を再生できませんでした</string>
+    <string name="verba_video_open_elsewhere">別のアプリで開く</string>
+    <string name="verba_video_close">動画を閉じる</string>
+    <string name="verba_video_pause">動画を一時停止</string>
 </resources>

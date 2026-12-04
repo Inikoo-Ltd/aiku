@@ -36,4 +36,10 @@
     <string name="verba_reactions_hearts">Серця</string>
     <string name="verba_video">Відео</string>
     <string name="verba_play_video">Відтворити відео</string>
+    <string name="verba_attachment_too_big">%1$s завеликий для надсилання. Обмеження — %2$d МБ.</string>
+    <string name="verba_attachment_sending">Надсилання… великі файли можуть займати хвилину</string>
+    <string name="verba_video_failed">Не вдалося відтворити це відео</string>
+    <string name="verba_video_open_elsewhere">Відкрити в іншому застосунку</string>
+    <string name="verba_video_close">Закрити відео</string>
+    <string name="verba_video_pause">Призупинити відео</string>
 </resources>

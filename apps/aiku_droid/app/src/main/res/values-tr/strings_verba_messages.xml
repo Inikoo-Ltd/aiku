@@ -36,4 +36,10 @@
     <string name="verba_reactions_hearts">Kalpler</string>
     <string name="verba_video">Video</string>
     <string name="verba_play_video">Videoyu oynat</string>
+    <string name="verba_attachment_too_big">%1$s göndermek için çok büyük. Sınır %2$d MB.</string>
+    <string name="verba_attachment_sending">Gönderiliyor… büyük dosyalar bir dakika sürebilir</string>
+    <string name="verba_video_failed">Bu video oynatılamadı</string>
+    <string name="verba_video_open_elsewhere">Başka bir uygulamada aç</string>
+    <string name="verba_video_close">Videoyu kapat</string>
+    <string name="verba_video_pause">Videoyu duraklat</string>
 </resources>

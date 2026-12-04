@@ -8,7 +8,9 @@ import kotlinx.serialization.json.put
 import okhttp3.MediaType.Companion.toMediaTypeOrNull
 import okhttp3.MultipartBody
 import okhttp3.Request
-import okhttp3.RequestBody.Companion.toRequestBody
+import okhttp3.RequestBody
+import okio.BufferedSink
+import okio.source
 import java.io.File
 import java.io.IOException
 
@@ -25,8 +27,34 @@ interface VerbaApi {
 
     suspend fun download(token: String, url: String, target: File): AttachmentDownload
 
+    fun readRange(token: String, url: String, start: Long, length: Int): VerbaRange?
+
     fun urlOf(path: String): String
 }
+
+class VerbaRange(val bytes: ByteArray, val totalBytes: Long) {
+    companion object {
+        fun totalOf(contentRange: String?): Long? = contentRange?.substringAfterLast('/')?.trim()?.toLongOrNull()
+    }
+}
+
+class VerbaUploadBody(private val upload: VerbaUpload) : RequestBody() {
+    override fun contentType() = upload.mimeType.toMediaTypeOrNull()
+
+    override fun contentLength(): Long = upload.sizeBytes ?: -1L
+
+    override fun writeTo(sink: BufferedSink) {
+        val stream = try {
+            upload.open()
+        } catch (exception: SecurityException) {
+            throw IOException("${upload.name} could not be read", exception)
+        } ?: throw IOException("${upload.name} could not be read")
+        stream.source().use { source -> sink.writeAll(source) }
+    }
+}
+
+private const val HTTP_OK = 200
+private const val HTTP_PARTIAL = 206
 
 class OkHttpVerbaApi(private val http: OkHttpMobileApi) : VerbaApi {
 
@@ -47,19 +75,32 @@ class OkHttpVerbaApi(private val http: OkHttpMobileApi) : VerbaApi {
         answer(http.execute(Request.Builder().url(urlOf(path)).delete().header("Authorization", "Bearer $token").build()))
 
     override suspend fun postParts(token: String, path: String, fields: List<Pair<String, String>>, files: List<Pair<String, VerbaUpload>>): GoodsOutResult<String> {
-        val request = try {
-            val body = MultipartBody.Builder()
-                .setType(MultipartBody.FORM)
-                .apply { fields.forEach { (name, value) -> addFormDataPart(name, value) } }
-                .apply { files.forEach { (field, file) -> addFormDataPart(field, file.name, file.readBytes().toRequestBody(file.mimeType.toMediaTypeOrNull())) } }
-                .build()
-            Request.Builder().url(urlOf(path)).post(body).header("Authorization", "Bearer $token").build()
+        val body = MultipartBody.Builder()
+            .setType(MultipartBody.FORM)
+            .apply { fields.forEach { (name, value) -> addFormDataPart(name, value) } }
+            .apply { files.forEach { (field, file) -> addFormDataPart(field, file.name, VerbaUploadBody(file)) } }
+            .build()
+        val request = Request.Builder().url(urlOf(path)).post(body).header("Authorization", "Bearer $token").build()
+        return answer(http.execute(request, http.uploadClient))
+    }
+
+    override fun readRange(token: String, url: String, start: Long, length: Int): VerbaRange? {
+        val mobileUrl = VerbaResponses.mobilePathOf(url)?.let { urlOf(it) } ?: url
+        val request = http.get(mobileUrl, token).newBuilder().header("Range", "bytes=$start-${start + length - 1}").build()
+        return try {
+            http.streamClient.newCall(request).execute().use { response ->
+                when (response.code) {
+                    HTTP_PARTIAL -> VerbaRange(bytes = response.body.bytes(), totalBytes = VerbaRange.totalOf(response.header("Content-Range")) ?: -1L)
+                    HTTP_OK -> response.body.source().let { source ->
+                        source.skip(start)
+                        VerbaRange(bytes = source.readByteArray(minOf(length.toLong(), (response.body.contentLength() - start).coerceAtLeast(0L))), totalBytes = response.body.contentLength())
+                    }
+                    else -> null
+                }
+            }
         } catch (exception: IOException) {
-            return GoodsOutResult.Unreachable
-        } catch (exception: SecurityException) {
-            return GoodsOutResult.Unreachable
+            null
         }
-        return answer(http.execute(request))
     }
 
     override suspend fun download(token: String, url: String, target: File): AttachmentDownload {
@@ -98,6 +139,9 @@ class VerbaClient(val api: VerbaApi, private val sessions: SessionRepository) {
 
     suspend fun download(url: String, target: File): AttachmentDownload =
         token?.let { api.download(it, url, target) } ?: AttachmentDownload.Refused(message = "")
+
+    fun videoSource(url: String): VerbaVideoSource? =
+        token?.let { signedIn -> VerbaVideoSource(VerbaRangeReader { start, length -> api.readRange(signedIn, url, start, length) }) }
 
     suspend fun withToken(call: suspend (String) -> GoodsOutResult<String>): GoodsOutResult<String> =
         token?.let { call(it) } ?: GoodsOutResult.SessionExpired

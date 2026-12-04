@@ -36,4 +36,10 @@
     <string name="verba_reactions_hearts">Hearts</string>
     <string name="verba_video">Video</string>
     <string name="verba_play_video">Play video</string>
+    <string name="verba_attachment_too_big">%1$s is too big to send. The limit is %2$d MB.</string>
+    <string name="verba_attachment_sending">Sending… big files can take a minute</string>
+    <string name="verba_video_failed">This video could not be played</string>
+    <string name="verba_video_open_elsewhere">Open in another app</string>
+    <string name="verba_video_close">Close video</string>
+    <string name="verba_video_pause">Pause video</string>
 </resources>

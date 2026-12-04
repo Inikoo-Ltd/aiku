@@ -911,7 +911,7 @@ private fun VerbaComposer(
         val drafts = uris.take(VerbaChatViewModel.MAX_ATTACHMENTS).map { uri ->
             val name = context.displayNameOf(uri)
             val mime = context.contentResolver.getType(uri) ?: mimeTypeOf(name) ?: "application/octet-stream"
-            VerbaAttachmentDraft(key = uri.toString(), upload = VerbaUpload(name = name, mimeType = mime) { context.contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: ByteArray(0) }, isImage = mime.startsWith("image/"))
+            VerbaAttachmentDraft(key = uri.toString(), upload = VerbaUpload(name = name, mimeType = mime, sizeBytes = context.sizeOf(uri)) { context.contentResolver.openInputStream(uri) }, isImage = mime.startsWith("image/"))
         }
         onAttach(drafts)
     }
@@ -946,6 +946,17 @@ private fun VerbaComposer(
         }
         state.sendProblem?.let { problem ->
             Text(text = problem.ifBlank { stringResource(R.string.verba_chat_send_failed) }, fontSize = 12.sp, color = colors.danger, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
+        }
+        state.tooBig?.let { upload ->
+            Text(
+                text = stringResource(R.string.verba_attachment_too_big, upload.name, upload.maxBytes / BYTES_IN_MEGABYTE),
+                fontSize = 12.sp,
+                color = colors.danger,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+            )
+        }
+        if (state.isSending && state.attachments.isNotEmpty()) {
+            Text(text = stringResource(R.string.verba_attachment_sending), fontSize = 12.sp, color = colors.textSecondary, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
         }
         Row(
             verticalAlignment = Alignment.Bottom,
@@ -989,6 +1000,11 @@ private fun android.content.Context.displayNameOf(uri: android.net.Uri): String 
     contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
         if (cursor.moveToFirst()) cursor.getString(0) else null
     } ?: uri.lastPathSegment ?: "file"
+
+private fun android.content.Context.sizeOf(uri: android.net.Uri): Long? =
+    contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.SIZE), null, null, null)?.use { cursor ->
+        if (cursor.moveToFirst() && !cursor.isNull(0)) cursor.getLong(0) else null
+    }
 
 @Composable
 fun VerbaMessageActionsSheet(

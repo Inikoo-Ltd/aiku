@@ -47,6 +47,7 @@ data class VerbaChatUiState(
     val attachments: List<VerbaAttachmentDraft> = emptyList(),
     val isSending: Boolean = false,
     val sendProblem: String? = null,
+    val tooBig: VerbaUpload? = null,
     val typists: List<VerbaTypist> = emptyList(),
     val isSessionExpired: Boolean = false,
     val translatedIds: Set<Long> = emptySet(),
@@ -130,7 +131,14 @@ class VerbaChatViewModel(
     }
 
     fun addAttachments(files: List<VerbaAttachmentDraft>) {
-        mutableState.update { it.copy(attachments = (it.attachments + files).distinctBy { file -> file.key }.take(MAX_ATTACHMENTS)) }
+        val (tooBig, fitting) = files.partition { file -> file.upload.isTooBig }
+        mutableState.update {
+            it.copy(
+                attachments = (it.attachments + fitting).distinctBy { file -> file.key }.take(MAX_ATTACHMENTS),
+                tooBig = tooBig.firstOrNull()?.upload,
+                sendProblem = null,
+            )
+        }
     }
 
     fun removeAttachment(key: String) {
@@ -155,7 +163,7 @@ class VerbaChatViewModel(
     }
 
     private fun sendOutgoing(outgoing: VerbaOutgoing, clearsDraft: Boolean) {
-        mutableState.update { it.copy(isSending = true, sendProblem = null) }
+        mutableState.update { it.copy(isSending = true, sendProblem = null, tooBig = null) }
         viewModelScope.launch {
             when (val result = client.sendMessage(ulid, outgoing)) {
                 is GoodsOutResult.Loaded -> mutableState.update {
@@ -169,7 +177,11 @@ class VerbaChatViewModel(
                 }
                 is GoodsOutResult.Invalid -> mutableState.update { it.copy(isSending = false, sendProblem = result.message) }
                 is GoodsOutResult.Forbidden -> mutableState.update { it.copy(isSending = false, sendProblem = result.message) }
-                else -> mutableState.update { it.copy(isSending = false, sendProblem = "", isSessionExpired = result is GoodsOutResult.SessionExpired) }
+                else -> if (result is GoodsOutResult.ServerError && result.statusCode == HTTP_TOO_LARGE && outgoing.attachments.isNotEmpty()) {
+                    mutableState.update { it.copy(isSending = false, tooBig = outgoing.attachments.maxBy { file -> file.sizeBytes ?: 0L }) }
+                } else {
+                    mutableState.update { it.copy(isSending = false, sendProblem = "", isSessionExpired = result is GoodsOutResult.SessionExpired) }
+                }
             }
         }
     }
@@ -249,6 +261,7 @@ class VerbaChatViewModel(
     companion object {
         const val PAGE_SIZE = 50
         const val MAX_ATTACHMENTS = 5
+        const val HTTP_TOO_LARGE = 413
         const val MESSAGE_MAX_LENGTH = 5000
         const val TYPING_EVERY_MILLIS = 4_000L
         const val TYPING_SHOWN_MILLIS = 6_000L

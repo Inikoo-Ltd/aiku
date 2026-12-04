@@ -36,4 +36,10 @@
     <string name="verba_reactions_hearts">Hati</string>
     <string name="verba_video">Video</string>
     <string name="verba_play_video">Putar video</string>
+    <string name="verba_attachment_too_big">%1$s terlalu besar untuk dikirim. Batasnya %2$d MB.</string>
+    <string name="verba_attachment_sending">Mengirim… file besar bisa butuh satu menit</string>
+    <string name="verba_video_failed">Video ini tidak dapat diputar</string>
+    <string name="verba_video_open_elsewhere">Buka di aplikasi lain</string>
+    <string name="verba_video_close">Tutup video</string>
+    <string name="verba_video_pause">Jeda video</string>
 </resources>

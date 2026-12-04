@@ -36,4 +36,10 @@
     <string name="verba_reactions_hearts">मुटुहरू</string>
     <string name="verba_video">भिडियो</string>
     <string name="verba_play_video">भिडियो चलाउनुहोस्</string>
+    <string name="verba_attachment_too_big">%1$s पठाउन धेरै ठूलो छ। सीमा %2$d MB हो।</string>
+    <string name="verba_attachment_sending">पठाउँदै… ठूला फाइलहरूलाई एक मिनेट लाग्न सक्छ</string>
+    <string name="verba_video_failed">यो भिडियो चलाउन सकिएन</string>
+    <string name="verba_video_open_elsewhere">अर्को एपमा खोल्नुहोस्</string>
+    <string name="verba_video_close">भिडियो बन्द गर्नुहोस्</string>
+    <string name="verba_video_pause">भिडियो रोक्नुहोस्</string>
 </resources>

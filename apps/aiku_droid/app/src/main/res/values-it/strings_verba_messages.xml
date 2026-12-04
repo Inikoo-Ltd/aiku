@@ -36,4 +36,10 @@
     <string name="verba_reactions_hearts">Cuori</string>
     <string name="verba_video">Video</string>
     <string name="verba_play_video">Riproduci video</string>
+    <string name="verba_attachment_too_big">%1$s è troppo grande per essere inviato. Il limite è %2$d MB.</string>
+    <string name="verba_attachment_sending">Invio in corso… i file grandi possono richiedere un minuto</string>
+    <string name="verba_video_failed">Impossibile riprodurre questo video</string>
+    <string name="verba_video_open_elsewhere">Apri in un\'altra app</string>
+    <string name="verba_video_close">Chiudi video</string>
+    <string name="verba_video_pause">Metti in pausa il video</string>
 </resources>

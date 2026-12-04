@@ -36,4 +36,10 @@
     <string name="verba_reactions_hearts">Cœurs</string>
     <string name="verba_video">Vidéo</string>
     <string name="verba_play_video">Lire la vidéo</string>
+    <string name="verba_attachment_too_big">%1$s est trop volumineux pour être envoyé. La limite est de %2$d Mo.</string>
+    <string name="verba_attachment_sending">Envoi… les gros fichiers peuvent prendre une minute</string>
+    <string name="verba_video_failed">Impossible de lire cette vidéo</string>
+    <string name="verba_video_open_elsewhere">Ouvrir dans une autre application</string>
+    <string name="verba_video_close">Fermer la vidéo</string>
+    <string name="verba_video_pause">Mettre la vidéo en pause</string>
 </resources>

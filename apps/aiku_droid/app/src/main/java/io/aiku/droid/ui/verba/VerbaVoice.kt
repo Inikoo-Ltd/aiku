@@ -191,7 +191,7 @@ fun VerbaVoiceRecorder(onRecorded: (VerbaUpload, Double) -> Unit) {
             val seconds = current.stop()
             if (send && seconds != null && current.file.length() > 0) {
                 val file = current.file
-                onRecorded(VerbaUpload(name = file.name, mimeType = VerbaVoiceFormat.MIME_TYPE) { file.readBytes() }, seconds)
+                onRecorded(VerbaUpload(name = file.name, mimeType = VerbaVoiceFormat.MIME_TYPE, sizeBytes = file.length()) { file.inputStream() }, seconds)
             } else if (send) {
                 toasts.show(resources.getString(R.string.verba_voice_record_failed), ToastKind.Error)
             }

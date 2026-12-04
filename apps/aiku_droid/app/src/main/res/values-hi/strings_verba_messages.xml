@@ -36,4 +36,10 @@
     <string name="verba_reactions_hearts">दिल</string>
     <string name="verba_video">वीडियो</string>
     <string name="verba_play_video">वीडियो चलाएँ</string>
+    <string name="verba_attachment_too_big">%1$s भेजने के लिए बहुत बड़ा है। सीमा %2$d MB है।</string>
+    <string name="verba_attachment_sending">भेजा जा रहा है… बड़ी फ़ाइलों में एक मिनट लग सकता है</string>
+    <string name="verba_video_failed">यह वीडियो चलाया नहीं जा सका</string>
+    <string name="verba_video_open_elsewhere">किसी दूसरे ऐप में खोलें</string>
+    <string name="verba_video_close">वीडियो बंद करें</string>
+    <string name="verba_video_pause">वीडियो रोकें</string>
 </resources>

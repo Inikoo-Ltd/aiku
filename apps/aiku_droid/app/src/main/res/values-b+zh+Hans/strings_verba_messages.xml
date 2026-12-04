@@ -36,4 +36,10 @@
     <string name="verba_reactions_hearts">爱心</string>
     <string name="verba_video">视频</string>
     <string name="verba_play_video">播放视频</string>
+    <string name="verba_attachment_too_big">%1$s 太大，无法发送。上限为 %2$d MB。</string>
+    <string name="verba_attachment_sending">正在发送… 大文件可能需要一分钟</string>
+    <string name="verba_video_failed">无法播放此视频</string>
+    <string name="verba_video_open_elsewhere">在其他应用中打开</string>
+    <string name="verba_video_close">关闭视频</string>
+    <string name="verba_video_pause">暂停视频</string>
 </resources>

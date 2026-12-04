@@ -318,7 +318,19 @@ data class VerbaSlackMessages(
     @SerialName("next_cursor") val nextCursor: String? = null,
 )
 
-data class VerbaUpload(val name: String, val mimeType: String, val readBytes: () -> ByteArray)
+data class VerbaUpload(val name: String, val mimeType: String, val sizeBytes: Long?, val open: () -> java.io.InputStream?) {
+    val isVideo: Boolean get() = mimeType.startsWith("video/") || name.substringAfterLast('.', "").lowercase() in VIDEO_EXTENSIONS
+
+    val maxBytes: Long get() = if (isVideo) VIDEO_MAX_BYTES else FILE_MAX_BYTES
+
+    val isTooBig: Boolean get() = (sizeBytes ?: 0L) > maxBytes
+
+    companion object {
+        const val VIDEO_MAX_BYTES = 100L * 1024L * 1024L
+        const val FILE_MAX_BYTES = 25L * 1024L * 1024L
+        val VIDEO_EXTENSIONS = setOf("mp4", "m4v", "mov", "qt", "webm", "mkv", "avi", "3gp", "3g2", "mpeg", "mpg", "ogv", "wmv", "flv", "ts", "mts", "m2ts")
+    }
+}
 
 data class VerbaOutgoing(
     val body: String? = null,
