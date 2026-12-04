@@ -1,0 +1,85 @@
+<script setup lang="ts">
+import { computed, ref } from "vue"
+
+const emit = defineEmits<{ pick: [emoji: string], close: [] }>()
+
+interface EmojiGroup {
+    name: string
+    emojis: string[]
+}
+
+const groups: EmojiGroup[] = [
+    { name: "Often used", emojis: ["✅", "👀", "🙌", "👍", "👎", "🙏", "❤️", "😂", "🎉", "🔥", "💯", "👏", "😊", "🤔", "😅", "😮"] },
+    { name: "Faces", emojis: ["😀", "😃", "😄", "😁", "😆", "🥹", "🤣", "🙂", "😉", "😍", "🥰", "😘", "😋", "😎", "🤓", "🥳", "😏", "😒", "🙄", "😬", "😴", "🤒", "🤯", "😱", "😢", "😭", "😤", "😡", "🤗", "🤫", "🤐", "😐", "😑", "🫡", "🫠", "🥲"] },
+    { name: "Hands", emojis: ["👋", "🤚", "✋", "🖐️", "👌", "🤌", "✌️", "🤞", "🫶", "🤝", "👊", "✊", "💪", "☝️", "👆", "👇", "👉", "👈"] },
+    { name: "Work", emojis: ["📦", "🚚", "🏷️", "🧾", "📋", "📌", "📎", "🗂️", "📅", "⏰", "⏳", "📞", "💬", "📧", "💻", "🖨️", "🔧", "⚠️", "❗", "❓", "🚫", "✔️", "❌", "🆗"] },
+    { name: "Things", emojis: ["☕", "🍕", "🍰", "🎂", "🎁", "🌟", "⭐", "🌈", "☀️", "🌧️", "❄️", "🌙", "🏠", "🚗", "✈️", "⚽", "🎵", "🐶", "🐱", "🌻"] },
+]
+
+const filter = ref("")
+const visibleGroups = computed(() => (filter.value ? groups.map((group) => ({ ...group, emojis: group.emojis.filter((emoji) => emoji.includes(filter.value)) })).filter((group) => group.emojis.length) : groups))
+</script>
+
+<template>
+    <div class="picker" role="dialog" aria-label="Emoji" @keydown.esc.stop="emit('close')">
+        <input v-model="filter" class="filter" placeholder="Paste or type an emoji" aria-label="Find an emoji" autofocus>
+        <div class="groups">
+            <section v-for="group in visibleGroups" :key="group.name">
+                <p>{{ group.name }}</p>
+                <div class="grid">
+                    <button v-for="emoji in group.emojis" :key="emoji" type="button" :aria-label="emoji" @click="emit('pick', emoji)">{{ emoji }}</button>
+                </div>
+            </section>
+        </div>
+    </div>
+</template>
+
+<style scoped>
+.picker {
+    width: 300px;
+    max-height: 340px;
+    display: flex;
+    flex-direction: column;
+    background: #ffffff;
+    border: 1px solid #e3e3e6;
+    border-radius: 10px;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.18);
+    padding: 8px;
+    gap: 6px;
+}
+
+.filter {
+    border: 1px solid #d0cfd6;
+    border-radius: 6px;
+    padding: 5px 8px;
+    font-size: 13px;
+}
+
+.groups {
+    overflow: auto;
+}
+
+p {
+    margin: 6px 2px 2px;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--chat-muted);
+}
+
+.grid {
+    display: grid;
+    grid-template-columns: repeat(8, 1fr);
+}
+
+.grid button {
+    border: 0;
+    background: transparent;
+    font-size: 20px;
+    height: 32px;
+    border-radius: 6px;
+}
+
+.grid button:hover {
+    background: #f1eff5;
+}
+</style>

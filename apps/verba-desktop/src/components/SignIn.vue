@@ -4,6 +4,8 @@ import { computed, nextTick, ref } from "vue"
 import { AikuUnreachable } from "../api/http"
 import { apiBaseUrl, appKey } from "../config"
 import { session, signIn } from "../session/session"
+import { faShieldCheck } from "../icons"
+import Icon from "./Icon.vue"
 import VerbaLogo from "./VerbaLogo.vue"
 
 type Step = "credentials" | "code"
@@ -107,7 +109,7 @@ const openPasswordReset = () => openUrl(apiBaseUrl)
 
         <form v-else class="card" @submit.prevent="sendCode">
             <div class="shield" aria-hidden="true">
-                <svg viewBox="0 0 24 24"><path d="M12 3l7 3v6c0 4.4-3 8.2-7 9-4-0.8-7-4.6-7-9V6z" /><path d="M9 12l2 2 4-4" /></svg>
+                <Icon :icon="faShieldCheck" />
             </div>
             <h1>Enter your code</h1>
             <p class="hint">Open your authenticator app and type the 6-digit code for <strong>{{ username.trim() }}</strong>.</p>
@@ -168,14 +170,9 @@ const openPasswordReset = () => openUrl(apiBaseUrl)
     place-items: center;
 }
 
-.shield svg {
-    width: 32px;
-    height: 32px;
-    fill: none;
-    stroke: #7c5cff;
-    stroke-width: 1.8;
-    stroke-linecap: round;
-    stroke-linejoin: round;
+.shield {
+    font-size: 30px;
+    color: #7c5cff;
 }
 
 h1 {

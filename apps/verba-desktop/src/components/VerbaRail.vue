@@ -1,36 +1,30 @@
 <script setup lang="ts">
-import { computed, ref } from "vue"
+import { ref } from "vue"
 import { session, signOut } from "../session/session"
-import { isOpsConversation, verba, type Section } from "../state/verba"
+import { unreadBySection } from "../state/sidebar"
+import { verba, type Section } from "../state/verba"
 import { initialsOf } from "../state/messageText"
+import type { IconDefinition } from "@fortawesome/fontawesome-svg-core"
+import { faBell, faComments, faHashtag, faHomeAlt, faPhone, faShoppingCart, faSignOut } from "../icons"
+import Icon from "./Icon.vue"
 
 interface RailItem {
     label: string
     short: string
     section: Section | null
-    path: string
+    icon: IconDefinition
 }
 
 const items: RailItem[] = [
-    { label: "Home", short: "Home", section: null, path: "M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z" },
-    { label: "V·Ops", short: "V·Ops", section: "ops", path: "M3 4h2l2.5 11h11l2-8H6.5M9 20h.01M18 20h.01" },
-    { label: "Verbs (DMs)", short: "Verbs", section: "verbs", path: "M21 12a8 8 0 0 1-11.5 7.2L4 21l1.8-5.5A8 8 0 1 1 21 12z" },
-    { label: "V·Desks", short: "Desks", section: null, path: "M5 9h14M5 15h14M10 3 8 21M16 3l-2 18" },
-    { label: "Activity", short: "Activity", section: null, path: "M6 16v-5a6 6 0 1 1 12 0v5l2 2H4zM10 21h4" },
-    { label: "Calls", short: "Calls", section: null, path: "M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z" },
+    { label: "Home", short: "Home", section: null, icon: faHomeAlt },
+    { label: "V·Ops", short: "V·Ops", section: "ops", icon: faShoppingCart },
+    { label: "Verbs (DMs)", short: "Verbs", section: "verbs", icon: faComments },
+    { label: "V·Desks", short: "Desks", section: "desks", icon: faHashtag },
+    { label: "Activity", short: "Activity", section: null, icon: faBell },
+    { label: "Calls", short: "Calls", section: null, icon: faPhone },
 ]
 
 const isMenuOpen = ref(false)
-
-const unreadBySection = computed(() => {
-    const counts: Record<Section, number> = { verbs: 0, ops: 0 }
-    verba.conversations.forEach((conversation) => {
-        if (!conversation.is_muted) {
-            counts[isOpsConversation(conversation) ? "ops" : "verbs"] += conversation.unread_count
-        }
-    })
-    return counts
-})
 
 function badgeFor(item: RailItem): string | null {
     const count = item.section ? unreadBySection.value[item.section] : 0
@@ -51,7 +45,7 @@ function badgeFor(item: RailItem): string | null {
             :aria-label="item.label"
             @click="item.section && (verba.section = item.section)"
         >
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path :d="item.path" /></svg>
+            <Icon :icon="item.icon" class="rail-icon" />
             <span>{{ item.short }}</span>
             <span v-if="badgeFor(item)" class="badge">{{ badgeFor(item) }}</span>
         </button>
@@ -59,7 +53,7 @@ function badgeFor(item: RailItem): string | null {
         <div class="me-wrap">
             <div v-if="isMenuOpen" class="me-menu" role="menu">
                 <p>Signed in as <strong>{{ session.user?.name }}</strong></p>
-                <button type="button" role="menuitem" @click="signOut()">Sign out</button>
+                <button type="button" role="menuitem" @click="signOut()"><Icon :icon="faSignOut" /> Sign out</button>
             </div>
             <button type="button" class="me" :aria-expanded="isMenuOpen" :aria-label="`You: ${session.user?.name}`" @click="isMenuOpen = !isMenuOpen">
                 {{ initialsOf(session.user?.name ?? "") }}
@@ -109,14 +103,8 @@ function badgeFor(item: RailItem): string | null {
     cursor: default;
 }
 
-.rail-item svg {
-    width: 18px;
-    height: 18px;
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 1.7;
-    stroke-linecap: round;
-    stroke-linejoin: round;
+.rail-icon {
+    font-size: 18px;
 }
 
 .badge {

@@ -12,11 +12,11 @@ const ONE_HOUR = 60 * 60 * 1000
 export const popupsPausedUntil = ref(Number(localStorage.getItem(PAUSE_KEY) ?? 0))
 export const isWindowFocused = ref(true)
 
-let conversationFromLastPopup: string | null = null
-let openConversation: (ulid: string) => void = () => undefined
+let chatFromLastPopup: unknown = null
+let openChat: (chat: unknown) => void = () => undefined
 
-export function whenPopupIsFollowed(handler: (ulid: string) => void) {
-    openConversation = handler
+export function whenPopupIsFollowed(handler: (chat: unknown) => void) {
+    openChat = handler
 }
 
 export function pausePopupsForAnHour() {
@@ -24,7 +24,7 @@ export function pausePopupsForAnHour() {
     localStorage.setItem(PAUSE_KEY, String(popupsPausedUntil.value))
 }
 
-export async function showPopup(title: string, body: string, conversationUlid: string) {
+export async function showPopup(title: string, body: string, chat: unknown) {
     if (Date.now() < popupsPausedUntil.value) {
         return
     }
@@ -35,7 +35,7 @@ export async function showPopup(title: string, body: string, conversationUlid: s
     if (!allowed) {
         return
     }
-    conversationFromLastPopup = conversationUlid
+    chatFromLastPopup = chat
     sendNotification({ title, body })
 }
 
@@ -46,9 +46,9 @@ export async function startDesktopIntegration() {
     isWindowFocused.value = await appWindow.isFocused()
     await appWindow.onFocusChanged(({ payload: focused }) => {
         isWindowFocused.value = focused
-        if (focused && conversationFromLastPopup) {
-            openConversation(conversationFromLastPopup)
-            conversationFromLastPopup = null
+        if (focused && chatFromLastPopup) {
+            openChat(chatFromLastPopup)
+            chatFromLastPopup = null
         }
     })
     await listen("pause-popups", pausePopupsForAnHour)

@@ -4,6 +4,7 @@
     --desk-text: rgba(255, 255, 255, 0.72);
     --desk-strong: #ffffff;
     --desk-chip: rgba(255, 255, 255, 0.1);
+    --desk-chip-strong: rgba(255, 255, 255, 0.22);
     --desk-hover: rgba(255, 255, 255, 0.08);
     --desk-border: rgba(255, 255, 255, 0.12);
     --desk-active: rgba(255, 255, 255, 0.92);
@@ -42,6 +43,182 @@ textarea {
 
 button {
     cursor: pointer;
+}
+
+* {
+    scrollbar-width: thin;
+    scrollbar-color: #c9c7d1 transparent;
+}
+
+.themed-scroll {
+    scrollbar-color: var(--desk-chip-strong) transparent;
+}
+
+.click-catcher {
+    position: fixed;
+    inset: 0;
+    z-index: 25;
+}
+
+.icon-button {
+    width: 32px;
+    height: 32px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: #4a4950;
+    display: inline-grid;
+    place-items: center;
+    flex: none;
+}
+
+.icon-button:hover {
+    background: #f1eff5;
+    color: var(--chat-text);
+}
+
+.icon-button svg,
+.icon {
+    width: 18px;
+    height: 18px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.7;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.button {
+    border: 1px solid #d0cfd6;
+    background: #ffffff;
+    border-radius: 8px;
+    padding: 6px 12px;
+    font-size: 14px;
+}
+
+.button:hover {
+    background: #f7f6f9;
+}
+
+.button.primary {
+    border-color: #007a5a;
+    background: #007a5a;
+    color: #ffffff;
+    font-weight: 700;
+}
+
+.button.danger {
+    border-color: #e3b4bd;
+    color: #b4233f;
+}
+
+.button:disabled {
+    opacity: 0.55;
+    cursor: default;
+}
+
+.menu {
+    position: absolute;
+    z-index: 30;
+    min-width: 210px;
+    background: #ffffff;
+    color: var(--chat-text);
+    border: 1px solid #e3e3e6;
+    border-radius: 10px;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.18);
+    padding: 6px;
+    display: flex;
+    flex-direction: column;
+}
+
+.menu button {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    border: 0;
+    background: transparent;
+    text-align: left;
+    padding: 7px 10px;
+    border-radius: 6px;
+    font-size: 14px;
+}
+
+.menu button:hover {
+    background: #f1eff5;
+}
+
+.menu hr {
+    border: 0;
+    border-top: 1px solid #eeedf2;
+    margin: 4px 2px;
+}
+
+.dialog-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(20, 10, 30, 0.35);
+    display: grid;
+    place-items: center;
+    z-index: 60;
+}
+
+.dialog {
+    width: min(480px, 92vw);
+    max-height: 86vh;
+    overflow: auto;
+    background: #ffffff;
+    border-radius: 12px;
+    padding: 18px 20px;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25);
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.dialog h2 {
+    margin: 0;
+    font-size: 17px;
+    font-weight: 900;
+}
+
+.dialog label {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.dialog input,
+.dialog textarea,
+.dialog select {
+    font-weight: 400;
+    font-size: 14px;
+    padding: 7px 10px;
+    border: 1px solid #d0cfd6;
+    border-radius: 8px;
+    background: #ffffff;
+}
+
+.dialog-actions {
+    display: flex;
+    gap: 8px;
+    justify-content: flex-end;
+}
+
+.problem {
+    color: #b4233f;
+    font-size: 13px;
+    margin: 0;
+}
+
+.muted-text {
+    color: var(--chat-muted);
+    font-size: 13px;
+}
+
+.required {
+    color: #e01e5a;
 }
 
 :focus-visible {

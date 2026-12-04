@@ -1,17 +1,23 @@
 <script setup lang="ts">
-import { computed, onMounted, watch } from "vue"
+import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue"
 import ChatPane from "./components/ChatPane.vue"
 import ConversationList from "./components/ConversationList.vue"
+import JumpDialog from "./components/JumpDialog.vue"
+import ShortcutsDialog from "./components/ShortcutsDialog.vue"
 import SignIn from "./components/SignIn.vue"
 import TitleBar from "./components/TitleBar.vue"
 import VerbaRail from "./components/VerbaRail.vue"
 import { startDesktopIntegration, whenPopupIsFollowed } from "./desktop/desktop"
 import { useWindowLayout } from "./desktop/windowLayout"
 import { resumeSession, session } from "./session/session"
-import { openConversation, startVerba, stopVerba, totalUnread } from "./state/verba"
+import { orderedRows } from "./state/sidebar"
+import { isSameTarget, markActiveRead, markEverythingRead, openTarget, startVerba, stopVerba, totalUnread, verba, type ChatTarget } from "./state/verba"
 
 const hasUnread = computed(() => totalUnread.value > 0)
 const isSignedIn = computed(() => session.status === "signed-in")
+const isJumpOpen = ref(false)
+const isShortcutsOpen = ref(false)
+const chatPane = ref<InstanceType<typeof ChatPane> | null>(null)
 
 watch(
     () => session.status,
@@ -34,10 +40,65 @@ watch(
     },
 )
 
+function moveThroughChats(step: number) {
+    const rows = orderedRows.value
+    if (!rows.length) {
+        return
+    }
+    const current = rows.findIndex((row) => isSameTarget(row.target, verba.active))
+    const next = rows[(current + step + rows.length) % rows.length]
+    void openTarget(next.target)
+}
+
+function isTypingInAField(event: KeyboardEvent) {
+    const element = event.target as HTMLElement | null
+    return !!element && (element.tagName === "INPUT" || element.tagName === "TEXTAREA" || element.isContentEditable)
+}
+
+function onKeydown(event: KeyboardEvent) {
+    if (!isSignedIn.value) {
+        return
+    }
+    const control = event.ctrlKey || event.metaKey
+    if (control && event.key.toLowerCase() === "j") {
+        event.preventDefault()
+        isJumpOpen.value = true
+    } else if (control && event.key === "/") {
+        event.preventDefault()
+        isShortcutsOpen.value = !isShortcutsOpen.value
+    } else if (control && event.key.toLowerCase() === "f" && verba.active?.kind === "verba") {
+        event.preventDefault()
+        chatPane.value?.openSearch()
+    } else if (event.altKey && (event.key === "ArrowUp" || event.key === "ArrowDown")) {
+        event.preventDefault()
+        moveThroughChats(event.key === "ArrowUp" ? -1 : 1)
+    } else if (event.key === "Escape" && event.shiftKey) {
+        event.preventDefault()
+        void markEverythingRead()
+    } else if (event.key === "Escape" && !isTypingInAField(event) && !isJumpOpen.value && !isShortcutsOpen.value) {
+        markActiveRead()
+    }
+}
+
+function onContextMenu(event: MouseEvent) {
+    const element = event.target as HTMLElement | null
+    const isEditable = !!element?.closest("input, textarea, [contenteditable='true']")
+    if (!isEditable && !window.getSelection()?.toString()) {
+        event.preventDefault()
+    }
+}
+
 onMounted(async () => {
-    whenPopupIsFollowed((ulid) => void openConversation(ulid))
+    window.addEventListener("keydown", onKeydown)
+    window.addEventListener("contextmenu", onContextMenu)
+    whenPopupIsFollowed((chat) => void openTarget(chat as ChatTarget))
     await startDesktopIntegration().catch(() => undefined)
     await resumeSession()
+})
+
+onBeforeUnmount(() => {
+    window.removeEventListener("keydown", onKeydown)
+    window.removeEventListener("contextmenu", onContextMenu)
 })
 </script>
 
@@ -49,7 +110,9 @@ onMounted(async () => {
         <div v-else class="workspace">
             <VerbaRail />
             <ConversationList />
-            <ChatPane />
+            <ChatPane ref="chatPane" />
+            <JumpDialog v-if="isJumpOpen" @close="isJumpOpen = false" />
+            <ShortcutsDialog v-if="isShortcutsOpen" @close="isShortcutsOpen = false" />
         </div>
     </div>
 </template>

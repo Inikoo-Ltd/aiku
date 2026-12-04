@@ -23,6 +23,10 @@ export function useBearerToken(token: string | null) {
     connection.bearerToken = token
 }
 
+export function currentBearerToken() {
+    return connection.bearerToken
+}
+
 export function useAcceptLanguage(code: string) {
     connection.acceptLanguage = code
 }

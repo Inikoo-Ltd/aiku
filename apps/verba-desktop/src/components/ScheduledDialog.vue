@@ -1,0 +1,89 @@
+<script setup lang="ts">
+import { onMounted, ref } from "vue"
+import type { ScheduledMessage } from "../api/types"
+import { cancelScheduled, firstProblemOf, loadScheduled, rescheduleMessage, sendScheduledNow } from "../api/verba"
+import { serverDateTime } from "../state/localTime"
+import TimeDialog from "./TimeDialog.vue"
+
+const emit = defineEmits<{ close: [] }>()
+
+const scheduled = ref<ScheduledMessage[]>([])
+const isLoading = ref(true)
+const problem = ref<string | null>(null)
+const rescheduling = ref<ScheduledMessage | null>(null)
+
+async function load() {
+    try {
+        scheduled.value = (await loadScheduled()).filter((item) => item.state === "pending" || item.state === "failed")
+    } catch (error) {
+        problem.value = firstProblemOf(error)
+    } finally {
+        isLoading.value = false
+    }
+}
+
+async function run(action: () => Promise<unknown>) {
+    problem.value = null
+    try {
+        await action()
+        await load()
+    } catch (error) {
+        problem.value = firstProblemOf(error)
+    }
+}
+
+function reschedule(date: Date) {
+    const item = rescheduling.value
+    rescheduling.value = null
+    if (item) {
+        void run(() => rescheduleMessage(item.id, serverDateTime(date)))
+    }
+}
+
+onMounted(load)
+</script>
+
+<template>
+    <div class="dialog-backdrop" @click.self="emit('close')" @keydown.esc="emit('close')">
+        <section class="dialog" role="dialog" aria-label="Scheduled messages">
+            <h2>Scheduled messages</h2>
+            <p v-if="isLoading" class="muted-text">Loading…</p>
+            <p v-else-if="!scheduled.length" class="muted-text">Nothing is waiting to be sent.</p>
+            <article v-for="item in scheduled" :key="item.id" class="item">
+                <div><strong>{{ item.target.name }}</strong> · <span class="muted-text">{{ item.send_at_local }}</span></div>
+                <p class="text">{{ item.text }}</p>
+                <p v-if="item.state === 'failed'" class="problem">Not sent: {{ item.failure_reason }}</p>
+                <div class="actions">
+                    <button type="button" class="button" @click="run(() => sendScheduledNow(item.id))">Send now</button>
+                    <button type="button" class="button" @click="rescheduling = item">Change time</button>
+                    <button type="button" class="button danger" @click="run(() => cancelScheduled(item.id))">Delete</button>
+                </div>
+            </article>
+            <p v-if="problem" class="problem">{{ problem }}</p>
+            <div class="dialog-actions"><button type="button" class="button" @click="emit('close')">Close</button></div>
+        </section>
+        <TimeDialog v-if="rescheduling" title="Change the time" action-label="Save" :initial="new Date(rescheduling.send_at)" @choose="reschedule" @close="rescheduling = null" />
+    </div>
+</template>
+
+<style scoped>
+.item {
+    border: 1px solid #e6e3ec;
+    border-radius: 8px;
+    padding: 10px;
+    font-size: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.text {
+    margin: 0;
+    white-space: pre-wrap;
+}
+
+.actions {
+    display: flex;
+    gap: 6px;
+}
+</style>

@@ -20,7 +20,19 @@ const themes: Record<string, ThemeBase> = {
     midnight: { background: "#000000", accent: "#4a90e2", isDark: true },
 }
 
+const REMEMBERED_THEME = "verba.sidebar-theme"
+
+export function applyRememberedSidebarTheme() {
+    const remembered = localStorage.getItem(REMEMBERED_THEME)
+    if (remembered) {
+        applySidebarTheme(remembered)
+    }
+}
+
+export const forgetRememberedSidebarTheme = () => localStorage.removeItem(REMEMBERED_THEME)
+
 export function applySidebarTheme(themeName: string) {
+    localStorage.setItem(REMEMBERED_THEME, themeName)
     const isClassic = !themes[themeName] || themeName === "classic"
     const { background, accent, isDark } = themes[themeName] ?? themes.classic
     const variables: Record<string, string> = {
@@ -29,7 +41,8 @@ export function applySidebarTheme(themeName: string) {
         "--desk-text": isDark ? "rgba(255, 255, 255, 0.72)" : "#4b5563",
         "--desk-strong": isDark ? "#ffffff" : "#111827",
         "--desk-chip": isDark ? "rgba(255, 255, 255, 0.1)" : "rgba(17, 24, 39, 0.06)",
-        "--desk-hover": isDark ? "rgba(255, 255, 255, 0.08)" : "rgba(17, 24, 39, 0.05)",
+        "--desk-chip-strong": isDark ? "rgba(255, 255, 255, 0.22)" : "rgba(17, 24, 39, 0.18)",
+        "--desk-hover":isDark ? "rgba(255, 255, 255, 0.08)" : "rgba(17, 24, 39, 0.05)",
         "--desk-border": isDark ? "rgba(255, 255, 255, 0.12)" : "#e5e7eb",
         "--desk-active": isClassic ? "rgba(255, 255, 255, 0.92)" : accent,
         "--desk-active-text": isClassic ? "#39063a" : isDark ? background : "#ffffff",

@@ -3,6 +3,7 @@ import { useAcceptLanguage, useBearerToken, whenSessionEnds } from "../api/http"
 import { loadProfile, signIn as requestSignIn, signOut as requestSignOut, type SignInResult } from "../api/verba"
 import type { SignedInUser } from "../api/types"
 import { forgetSecret, readSecret, storeSecret } from "./keychain"
+import { forgetRememberedSidebarTheme } from "../theme/themes"
 import { emptyVault, keepEncrypted, readEncrypted } from "./localVault"
 
 type SessionStatus = "starting" | "signed-out" | "signed-in"
@@ -57,6 +58,7 @@ async function clearSession() {
     useBearerToken(null)
     await forgetSecret("session-token")
     await emptyVault()
+    forgetRememberedSidebarTheme()
     session.user = null
     session.status = "signed-out"
 }
