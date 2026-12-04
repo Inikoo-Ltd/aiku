@@ -68,6 +68,7 @@ use App\Models\Traits\HasSearch;
  * @property \Illuminate\Support\Carbon|null $guru_since
  * @property \Illuminate\Support\Carbon|null $guru_until
  * @property bool $is_agency_worker
+ * @property bool $cares_for_child
  * @property \Illuminate\Support\Carbon|null $employment_start_at
  * @property \Illuminate\Support\Carbon|null $employment_end_at
  * @property array<array-key, mixed>|null $emergency_contact
@@ -178,6 +179,7 @@ class Employee extends Model implements HasMedia, Auditable
         'guru_since' => 'date',
         'guru_until' => 'date',
         'is_agency_worker' => 'boolean',
+        'cares_for_child' => 'boolean',
         'development_on_tablet' => 'boolean',
         'development_on_tablet_until' => 'date',
     ];
@@ -230,6 +232,7 @@ class Employee extends Model implements HasMedia, Auditable
         'guru_until',
         'development_on_tablet',
         'development_on_tablet_until',
+        'cares_for_child',
     ];
 
     protected array $attributeModifiers = [

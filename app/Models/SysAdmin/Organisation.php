@@ -953,6 +953,54 @@ class Organisation extends Model implements HasMedia, Auditable
         return $this->settings['hr']['leave_quota']['annual_leave_days'] ?? 10;
     }
 
+    public function hasAnnualLeaveRules(): bool
+    {
+        $quota = $this->settings['hr']['leave_quota'] ?? [];
+
+        return (filled($quota['from_age'] ?? null) && filled($quota['days_from_age'] ?? null)) || filled($quota['child_carer_days'] ?? null);
+    }
+
+    /**
+     * Highest of the default, the age rule (age reached during the calendar year of $on) and the child carer rule.
+     *
+     * @return array{days: int, reason: string}
+     */
+    public function annualLeaveDaysFor(Employee $employee, ?CarbonInterface $on = null): array
+    {
+        $quota  = $this->settings['hr']['leave_quota'] ?? [];
+        $year   = ($on ?? now())->year;
+        $days   = $this->getDefaultAnnualLeaveDays();
+        $reason = __('Default');
+
+        if (filled($quota['from_age'] ?? null) && filled($quota['days_from_age'] ?? null) && $employee->date_of_birth
+            && $year - $employee->date_of_birth->year >= (int) $quota['from_age'] && (int) $quota['days_from_age'] > $days) {
+            $days   = (int) $quota['days_from_age'];
+            $reason = __('Aged :age or older this year', ['age' => (int) $quota['from_age']]);
+        }
+
+        if (filled($quota['from_age'] ?? null) && !$employee->date_of_birth) {
+            $reason = __('Default: no date of birth, so the age rule cannot apply');
+        }
+
+        if ($employee->cares_for_child && filled($quota['child_carer_days'] ?? null) && (int) $quota['child_carer_days'] > $days) {
+            $days   = (int) $quota['child_carer_days'];
+            $reason = __('Cares for a child');
+        }
+
+        return ['days' => $days, 'reason' => $reason];
+    }
+
+    public function annualLeaveRuleHint(Employee $employee): ?string
+    {
+        if (!$this->hasAnnualLeaveRules()) {
+            return null;
+        }
+
+        $minimum = $this->annualLeaveDaysFor($employee);
+
+        return __('At least :days days this year: :reason (annual leave rules in organisation settings).', ['days' => $minimum['days'], 'reason' => $minimum['reason']]);
+    }
+
     public function getDefaultProbationDays(): int
     {
         return $this->settings['hr']['probation_period_days'] ?? 90;

@@ -266,6 +266,7 @@ class UpdateEmployee extends OrgAction
             'pin'                                       => ['sometimes', new PinRule($this->employee->organisation_id)],
             'contact_name'                              => ['sometimes', 'string', 'max:256'],
             'date_of_birth'                             => ['sometimes', 'nullable', 'date', 'before_or_equal:today'],
+            'cares_for_child'                           => ['sometimes', 'boolean'],
             'job_title'                                 => ['sometimes', 'nullable', 'string', 'max:256'],
             'job_positions'                             => ['sometimes', 'array'],
             'job_positions.*.slug'                      => ['sometimes', 'string'],

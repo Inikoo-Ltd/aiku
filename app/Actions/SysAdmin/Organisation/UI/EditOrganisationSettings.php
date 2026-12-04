@@ -552,6 +552,23 @@ class EditOrganisationSettings extends OrgAction
                                     'label' => __('Default Annual Leave Days'),
                                     'value' => $organisation->getDefaultAnnualLeaveDays(),
                                 ],
+                                'hr_leave_from_age' => [
+                                    'type' => 'input',
+                                    'label' => __('Age for more annual leave'),
+                                    'information' => __('Employees who reach this age during the calendar year, or are older, get the days below. Leave empty if the law has no age rule.'),
+                                    'value' => Arr::get($organisation->settings, 'hr.leave_quota.from_age'),
+                                ],
+                                'hr_leave_days_from_age' => [
+                                    'type' => 'input',
+                                    'label' => __('Annual leave days from that age'),
+                                    'value' => Arr::get($organisation->settings, 'hr.leave_quota.days_from_age'),
+                                ],
+                                'hr_leave_child_carer_days' => [
+                                    'type' => 'input',
+                                    'label' => __('Annual leave days for employees caring for a child'),
+                                    'information' => __('For employees marked as permanently caring for a child, whatever their age. Leave empty if the law has no such rule.'),
+                                    'value' => Arr::get($organisation->settings, 'hr.leave_quota.child_carer_days'),
+                                ],
                                 'hr_probation_period_days' => [
                                     'type' => 'input',
                                     'label' => __('Probation Period (Days)'),

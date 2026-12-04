@@ -20,6 +20,9 @@ use Lorisleiva\Actions\ActionRequest;
 class UpdateEmployeeContract extends OrgAction
 {
     use WithHumanResourcesEditAuthorisation;
+    use WithAnnualLeaveDaysMinimum;
+
+    private ?EmployeeContract $contract = null;
 
     /**
      * @param  array<string, mixed>  $data
@@ -47,7 +50,7 @@ class UpdateEmployeeContract extends OrgAction
         return [
             'start_date'        => ['sometimes', 'date'],
             'end_date'          => ['sometimes', 'nullable', 'date'],
-            'annual_leave_days' => ['sometimes', 'numeric', 'min:0', 'max:365'],
+            'annual_leave_days' => ['sometimes', 'numeric', 'min:0', 'max:365', ...$this->annualLeaveDaysMinimum($this->contract?->employee, $this->get('start_date') ?? $this->contract?->start_date)],
             'notes'             => ['sometimes', 'nullable', 'string', 'max:1000'],
             'link_balance_id'   => ['sometimes', 'nullable', 'integer', 'exists:employee_leave_balances,id'],
             'confirm_balance_changes' => ['sometimes', 'boolean'],
@@ -59,6 +62,7 @@ class UpdateEmployeeContract extends OrgAction
     public function asController(EmployeeContract $contract, ActionRequest $request): EmployeeContract
     {
         $contract->load('employee.organisation.group');
+        $this->contract = $contract;
         $this->initialisation($contract->employee->organisation, $request);
 
         return $this->handle($contract, $this->validatedData, $this->validatedData['balance_choices'] ?? [], true);
@@ -68,6 +72,7 @@ class UpdateEmployeeContract extends OrgAction
     {
         $this->asAction = true;
         $contract->load('employee.organisation.group');
+        $this->contract = $contract;
         $this->initialisation($contract->employee->organisation, $data);
 
         return $this->handle($contract, $this->validatedData);

@@ -21,6 +21,9 @@ use Illuminate\Validation\Rule;
 class StoreEmployeeContract extends OrgAction
 {
     use WithHumanResourcesEditAuthorisation;
+    use WithAnnualLeaveDaysMinimum;
+
+    private ?Employee $employee = null;
 
     /**
      * @param  array<string, mixed>  $data
@@ -54,7 +57,7 @@ class StoreEmployeeContract extends OrgAction
         return [
             'start_date'        => ['required', 'date'],
             'end_date'          => ['sometimes', 'nullable', 'date', 'after:start_date'],
-            'annual_leave_days' => ['sometimes', 'numeric', 'min:0', 'max:365'],
+            'annual_leave_days' => ['sometimes', 'numeric', 'min:0', 'max:365', ...$this->annualLeaveDaysMinimum($this->employee, $this->get('start_date'))],
             'notes'             => ['sometimes', 'nullable', 'string', 'max:1000'],
             'link_balance_id'   => ['sometimes', 'nullable', 'integer', 'exists:employee_leave_balances,id'],
             'confirm_balance_changes' => ['sometimes', 'boolean'],
@@ -66,6 +69,7 @@ class StoreEmployeeContract extends OrgAction
     public function asController(Employee $employee, ActionRequest $request): EmployeeContract
     {
         $employee->load('organisation.group');
+        $this->employee = $employee;
         $this->initialisation($employee->organisation, $request);
 
         return $this->handle($employee, $this->validatedData, $this->validatedData['balance_choices'] ?? [], true);
@@ -85,6 +89,7 @@ class StoreEmployeeContract extends OrgAction
     public function action(Employee $employee, array $data): EmployeeContract
     {
         $this->asAction = true;
+        $this->employee = $employee;
         $this->initialisation($employee->organisation, $data);
 
         return $this->handle($employee, $this->validatedData);

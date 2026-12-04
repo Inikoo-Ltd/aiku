@@ -243,6 +243,12 @@ class EditEmployee extends OrgAction
                     'placeholder' => __('Date of birth'),
                     'value' => $employee->date_of_birth
                 ],
+                'cares_for_child' => [
+                    'type' => 'toggle',
+                    'label' => __('Permanently cares for a child'),
+                    'information' => __('Used by the annual leave rules in organisation settings.'),
+                    'value' => $employee->cares_for_child,
+                ],
                 'email' => [
                     'type' => 'input',
                     'label' => __('Personal Email'),

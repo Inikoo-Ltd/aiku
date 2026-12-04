@@ -393,6 +393,60 @@ test('can delete employee contract', function (EmployeeContract $contract) {
     expect(EmployeeContract::find($contract->id))->toBeNull();
 })->depends('can store employee contract');
 
+test('annual leave rules in organisation settings set the minimum days of a contract', function () {
+    $settingsBefore = $this->organisation->settings;
+
+    \App\Actions\SysAdmin\Organisation\UpdateOrganisation::make()->action($this->organisation, [
+        'hr_annual_leave_days'      => 20,
+        'hr_leave_from_age'         => 33,
+        'hr_leave_days_from_age'    => 25,
+        'hr_leave_child_carer_days' => 25,
+    ]);
+    $organisation = $this->organisation->refresh();
+
+    $young = Employee::factory()->create([
+        'organisation_id' => $organisation->id,
+        'group_id'        => $this->group->id,
+        'date_of_birth'   => now()->subYears(30)->toDateString(),
+    ]);
+    $turns33ThisYear = Employee::factory()->create([
+        'organisation_id' => $organisation->id,
+        'group_id'        => $this->group->id,
+        'date_of_birth'   => now()->endOfYear()->subYears(33)->toDateString(),
+    ]);
+    $noBirthDate = Employee::factory()->create([
+        'organisation_id' => $organisation->id,
+        'group_id'        => $this->group->id,
+        'date_of_birth'   => null,
+    ]);
+
+    expect($organisation->hasAnnualLeaveRules())->toBeTrue()
+        ->and($organisation->annualLeaveDaysFor($young)['days'])->toBe(20)
+        ->and($organisation->annualLeaveDaysFor($turns33ThisYear)['days'])->toBe(25)
+        ->and($organisation->annualLeaveDaysFor($noBirthDate)['days'])->toBe(20);
+
+    UpdateEmployee::make()->action($young, ['cares_for_child' => true]);
+    expect($organisation->annualLeaveDaysFor($young->refresh())['days'])->toBe(25);
+
+    expect(fn () => StoreEmployeeContract::make()->action($turns33ThisYear, ['start_date' => now()->toDateString(), 'annual_leave_days' => 20]))
+        ->toThrow(\Illuminate\Validation\ValidationException::class);
+
+    $contract = StoreEmployeeContract::make()->action($turns33ThisYear, ['start_date' => now()->toDateString(), 'annual_leave_days' => 26]);
+    expect($contract->annual_leave_days)->toBe(26.0);
+
+    expect(fn () => UpdateEmployeeContract::make()->action($contract, ['annual_leave_days' => 24]))
+        ->toThrow(\Illuminate\Validation\ValidationException::class);
+
+    \App\Actions\SysAdmin\Organisation\UpdateOrganisation::make()->action($organisation, [
+        'hr_leave_from_age'         => null,
+        'hr_leave_days_from_age'    => null,
+        'hr_leave_child_carer_days' => null,
+    ]);
+    expect($organisation->refresh()->hasAnnualLeaveRules())->toBeFalse();
+
+    $organisation->updateQuietly(['settings' => $settingsBefore]);
+});
+
 test('can store overtime type', function () {
     $modelData = [
         'code' => 'OT' . rand(1000, 9999),
