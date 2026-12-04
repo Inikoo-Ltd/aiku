@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Head, router, useForm } from '@inertiajs/vue3'
+import { Head, router, useForm, Link } from '@inertiajs/vue3'
 import { computed, reactive, ref, watch } from 'vue'
 import PageHeading from '@/Components/Headings/PageHeading.vue'
 import Table from '@/Components/Table/Table.vue'
@@ -87,7 +87,7 @@ const formatDay = (date: string | null): string => (date ? useFormatTime(date, {
 const statusCount = (status: string): number => Number(props.statusCounts?.[status] ?? 0)
 
 const statusFilterOptions = computed(() => [
-    { label: ctrans('All'), value: 'all', count: Object.values(props.statusCounts ?? {}).reduce((sum, count) => sum + Number(count), 0) },
+    { label: ctrans('All'), value: 'all', count: Number(props.statusCounts?.all ?? 0) },
     { label: ctrans('Pending'), value: 'pending', dot: 'bg-amber-500', count: statusCount('pending') },
     { label: ctrans('Approved'), value: 'approved', dot: 'bg-green-500', count: statusCount('approved') },
     { label: ctrans('Rejected'), value: 'rejected', dot: 'bg-red-500', count: statusCount('rejected') },
@@ -122,6 +122,20 @@ const reloadList = (extraQuery: Record<string, any> = {}) => {
         listVisitOptions
     )
 }
+
+const isoDay = (date: Date): string => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
+
+watch(
+    () => filterState.status,
+    (status) => {
+        if (status !== 'pending' && !filterState.from && !filterState.to) {
+            const today = new Date()
+            filterState.from = isoDay(new Date(today.getFullYear(), today.getMonth(), 1))
+            filterState.to = isoDay(new Date(today.getFullYear(), today.getMonth() + 1, 0))
+        }
+    },
+    { flush: 'sync' }
+)
 
 watch(
     () => [filterState.status, filterState.from, filterState.to],
@@ -558,7 +572,8 @@ const submitRequest = () => {
             <template #cell(employee_name)="{ item }">
                 <span class="inline-flex items-center gap-2 whitespace-nowrap">
                     <EmployeeAvatar :name="item.employee_name" :image="item.employee_avatar" size="xs" />
-                    {{ item.employee_name }}
+                    <Link v-if="item.employee_slug" :href="route('grp.org.hr.employees.show', [route().params.organisation, item.employee_slug])" class="text-gray-900 hover:underline">{{ item.employee_name }}</Link>
+                    <template v-else>{{ item.employee_name }}</template>
                 </span>
             </template>
             <template #cell(approver_name)="{ item }">

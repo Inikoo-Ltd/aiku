@@ -31,6 +31,7 @@ class AttendanceAdjustmentResource extends JsonResource
             'id'                  => $this->id,
             'employee_id'         => $this->employee_id,
             'employee_name'       => $this->employee_name,
+            'employee_slug'       => $this->resource->relationLoaded('employee') ? $this->employee?->slug : null,
             'employee_avatar'     => $this->resource->relationLoaded('employee') && $this->employee?->relationLoaded('image') ? $this->employee->avatarUrl() : null,
             'timesheet_id'        => $this->timesheet_id,
             'date'                => $this->date?->format('Y-m-d'),

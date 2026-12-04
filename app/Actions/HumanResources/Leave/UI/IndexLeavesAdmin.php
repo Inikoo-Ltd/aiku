@@ -3,6 +3,7 @@
 namespace App\Actions\HumanResources\Leave\UI;
 
 use App\Actions\HumanResources\Leave\UpdateLeaveCover;
+use App\Actions\HumanResources\WithHrRequestStatusCounts;
 use App\Actions\OrgAction;
 use App\Actions\Traits\Authorisations\WithHumanResourcesAuthorisation;
 use App\Enums\HumanResources\Employee\EmployeeStateEnum;
@@ -33,6 +34,7 @@ use App\Services\HumanResources\LeaveTypeResolver;
 class IndexLeavesAdmin extends OrgAction
 {
     use WithLeaveSubNavigation;
+    use WithHrRequestStatusCounts;
     use WithHumanResourcesAuthorisation {
         authorize as authorizeHumanResources;
     }
@@ -60,14 +62,34 @@ class IndexLeavesAdmin extends OrgAction
      */
     public function handle(Organisation $organisation, ?string $prefix = null, array $modelData = []): LengthAwarePaginator
     {
+        if ($prefix) {
+            InertiaTable::updateQueryBuilderParameters($prefix);
+        }
+
+        return $this->requestsQuery($organisation, $modelData)
+            ->with([
+                'employee' => fn ($query) => $query->with(Employee::AVATAR_RELATIONS),
+                'leaveType',
+                'media',
+                'coverEmployee' => fn ($query) => $query->select(['id', 'contact_name', 'image_id', 'user_id'])->with(Employee::AVATAR_RELATIONS),
+                'approver' => fn ($query) => $query->select(['id', 'contact_name', 'username', 'image_id'])->with('image'),
+                'approvalRecords.approver' => fn ($query) => $query->select(['id', 'contact_name', 'username', 'image_id'])->with('image'),
+            ])
+            ->allowedSorts(['start_date', 'end_date', 'created_at', 'employee_name'])
+            ->defaultSort('-created_at')
+            ->withPaginator($prefix, tableName: 'grp.org.hr.leaves.index')
+            ->withQueryString();
+    }
+
+    /**
+     * @param  array{status?: string|null, from?: string|null, to?: string|null, type?: string|null}  $modelData
+     */
+    private function requestsQuery(Organisation $organisation, array $modelData): QueryBuilder
+    {
         $status = $modelData['status'] ?? null;
         $from   = $modelData['from'] ?? null;
         $to     = $modelData['to'] ?? null;
         $type   = $modelData['type'] ?? null;
-
-        if ($prefix) {
-            InertiaTable::updateQueryBuilderParameters($prefix);
-        }
 
         $globalSearch = AllowedFilter::callback('global', function ($query, $value) {
             $term = '%'.addcslashes((string) $value, '%_\\').'%';
@@ -85,19 +107,7 @@ class IndexLeavesAdmin extends OrgAction
             ->when($type, fn ($query) => $query->where('leaves.type', $type))
             ->when($to, fn ($query) => $query->whereDate('leaves.start_date', '<=', $to))
             ->when($from, fn ($query) => $query->whereDate('leaves.end_date', '>=', $from))
-            ->with([
-                'employee' => fn ($query) => $query->with(Employee::AVATAR_RELATIONS),
-                'leaveType',
-                'media',
-                'coverEmployee' => fn ($query) => $query->select(['id', 'contact_name', 'image_id', 'user_id'])->with(Employee::AVATAR_RELATIONS),
-                'approver' => fn ($query) => $query->select(['id', 'contact_name', 'username', 'image_id'])->with('image'),
-                'approvalRecords.approver' => fn ($query) => $query->select(['id', 'contact_name', 'username', 'image_id'])->with('image'),
-            ])
-            ->allowedFilters([$globalSearch])
-            ->allowedSorts(['start_date', 'end_date', 'created_at', 'employee_name'])
-            ->defaultSort('-created_at')
-            ->withPaginator($prefix, tableName: 'grp.org.hr.leaves.index')
-            ->withQueryString();
+            ->allowedFilters([$globalSearch]);
     }
 
     public function rules(): array
@@ -122,11 +132,19 @@ class IndexLeavesAdmin extends OrgAction
             ?: (is_string($legacyStatus) ? LeaveStatusEnum::tryFrom($legacyStatus)?->value : null)
             ?: 'pending';
 
+        $from = $this->validatedData['from'] ?? null;
+        $to   = $this->validatedData['to'] ?? null;
+
+        if ($status !== 'pending' && !$from && !$to) {
+            $from = now()->startOfMonth()->toDateString();
+            $to   = now()->endOfMonth()->toDateString();
+        }
+
         return [
             'status' => $status === 'all' ? null : $status,
             'type'   => ($this->validatedData['type'] ?? null) ?: (is_string($legacyType) && $legacyType !== '' ? $legacyType : null),
-            'from'   => $this->validatedData['from'] ?? null,
-            'to'     => $this->validatedData['to'] ?? null,
+            'from'   => $from,
+            'to'     => $to,
         ];
     }
 
@@ -171,7 +189,12 @@ class IndexLeavesAdmin extends OrgAction
                 ],
                 'type_options' => LeaveTypeResolver::optionsForOrganisation($this->organisation->id, false, $this->organisation->country?->code),
                 'status_options' => LeaveStatusEnum::labels(),
-                'status_counts'  => Leave::where('organisation_id', $this->organisation->id)->toBase()->groupBy('status')->selectRaw('status, count(*) as count')->pluck('count', 'status'),
+                'status_counts'  => $this->statusCounts(
+                    fn (array $period) => $this->requestsQuery($this->organisation, [...$this->resolveFilters($request), 'status' => null, 'from' => null, 'to' => null, ...$period]),
+                    'leaves.status',
+                    $this->resolveFilters($request)['from'],
+                    $this->resolveFilters($request)['to'],
+                ),
                 'can_edit_admin' => Auth::check() && LeaveApprover::query()
                     ->where('organisation_id', $this->organisation->id)
                     ->where('user_id', Auth::id())

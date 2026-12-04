@@ -2,6 +2,7 @@
 
 namespace App\Actions\HumanResources\AttendanceAdjustment\UI;
 
+use App\Actions\HumanResources\WithHrRequestStatusCounts;
 use App\Actions\OrgAction;
 use App\Actions\Traits\Authorisations\WithHumanResourcesAuthorisation;
 use App\Actions\UI\HumanResources\ShowHumanResourcesDashboard;
@@ -23,6 +24,7 @@ use Spatie\QueryBuilder\AllowedFilter;
 class IndexAttendanceAdjustmentsAdmin extends OrgAction
 {
     use WithAdjustmentSubNavigation;
+    use WithHrRequestStatusCounts;
     use WithHumanResourcesAuthorisation;
 
     /**
@@ -30,13 +32,26 @@ class IndexAttendanceAdjustmentsAdmin extends OrgAction
      */
     public function handle(Organisation $organisation, ?string $prefix = null, array $modelData = []): LengthAwarePaginator
     {
-        $status = $modelData['status'] ?? null;
-        $from   = $modelData['from'] ?? null;
-        $to     = $modelData['to'] ?? null;
-
         if ($prefix) {
             InertiaTable::updateQueryBuilderParameters($prefix);
         }
+
+        return $this->requestsQuery($organisation, $modelData)
+            ->with(['media', 'employee.image', 'employee.user.image', 'approver:id,contact_name,username,image_id', 'approver.image'])
+            ->allowedSorts(['date', 'created_at', 'employee_name'])
+            ->defaultSort('-created_at')
+            ->withPaginator($prefix, tableName: 'grp.org.hr.adjustments.index')
+            ->withQueryString();
+    }
+
+    /**
+     * @param  array{status?: string|null, from?: string|null, to?: string|null}  $modelData
+     */
+    private function requestsQuery(Organisation $organisation, array $modelData): QueryBuilder
+    {
+        $status = $modelData['status'] ?? null;
+        $from   = $modelData['from'] ?? null;
+        $to     = $modelData['to'] ?? null;
 
         $globalSearch = AllowedFilter::callback('global', function ($query, $value) {
             $term = '%'.addcslashes((string) $value, '%_\\').'%';
@@ -52,12 +67,7 @@ class IndexAttendanceAdjustmentsAdmin extends OrgAction
             ->when($status, fn ($query) => $query->where('attendance_adjustments.status', $status))
             ->when($from, fn ($query) => $query->whereDate('attendance_adjustments.date', '>=', $from))
             ->when($to, fn ($query) => $query->whereDate('attendance_adjustments.date', '<=', $to))
-            ->with(['media', 'employee.image', 'employee.user.image', 'approver:id,contact_name,username,image_id', 'approver.image'])
-            ->allowedFilters([$globalSearch])
-            ->allowedSorts(['date', 'created_at', 'employee_name'])
-            ->defaultSort('-created_at')
-            ->withPaginator($prefix, tableName: 'grp.org.hr.adjustments.index')
-            ->withQueryString();
+            ->allowedFilters([$globalSearch]);
     }
 
     public function rules(): array
@@ -99,12 +109,17 @@ class IndexAttendanceAdjustmentsAdmin extends OrgAction
                 'filters' => [
                     'search' => (string) $request->input('filter.global', ''),
                     'status' => $this->statusFilter() ?? 'all',
-                    'from'   => $this->validatedData['from'] ?? null,
-                    'to'     => $this->validatedData['to'] ?? null,
+                    'from'   => $this->periodFilter()['from'],
+                    'to'     => $this->periodFilter()['to'],
                 ],
                 'can_edit' => $this->canEdit,
                 'status_options' => AttendanceAdjustmentStatusEnum::labels(),
-                'status_counts'  => AttendanceAdjustment::where('organisation_id', $this->organisation->id)->toBase()->groupBy('status')->selectRaw('status, count(*) as count')->pluck('count', 'status'),
+                'status_counts'  => $this->statusCounts(
+                    fn (array $period) => $this->requestsQuery($this->organisation, ['status' => null, 'from' => null, 'to' => null, ...$period]),
+                    'attendance_adjustments.status',
+                    $this->periodFilter()['from'],
+                    $this->periodFilter()['to'],
+                ),
             ]
         )->table($this->tableStructure());
     }
@@ -134,7 +149,7 @@ class IndexAttendanceAdjustmentsAdmin extends OrgAction
     {
         $this->initialisation($organisation, $request);
 
-        return $this->handle($organisation, null, [...$this->validatedData, 'status' => $this->statusFilter()]);
+        return $this->handle($organisation, null, [...$this->validatedData, 'status' => $this->statusFilter(), ...$this->periodFilter()]);
     }
 
     /**
@@ -145,6 +160,23 @@ class IndexAttendanceAdjustmentsAdmin extends OrgAction
         $status = $this->validatedData['status'] ?? null ?: 'pending';
 
         return $status === 'all' ? null : $status;
+    }
+
+    /**
+     * Outside Pending the list is history, shown for the current month unless a period was chosen.
+     *
+     * @return array{from: string|null, to: string|null}
+     */
+    private function periodFilter(): array
+    {
+        $from = $this->validatedData['from'] ?? null;
+        $to   = $this->validatedData['to'] ?? null;
+
+        if ($this->statusFilter() !== 'pending' && !$from && !$to) {
+            return ['from' => now()->startOfMonth()->toDateString(), 'to' => now()->endOfMonth()->toDateString()];
+        }
+
+        return ['from' => $from, 'to' => $to];
     }
 
     public function getBreadcrumbs(string $routeName, array $routeParameters): array

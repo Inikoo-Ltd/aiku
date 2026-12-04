@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Head, router, useForm } from "@inertiajs/vue3"
+import { Head, router, useForm, Link } from "@inertiajs/vue3"
 import { computed, onMounted, reactive, ref, watch } from "vue"
 import PageHeading from "@/Components/Headings/PageHeading.vue"
 import Table from "@/Components/Table/Table.vue"
@@ -360,7 +360,7 @@ const isLoadingList = ref(false)
 const statusCount = (status: string): number => Number(props.status_counts?.[status] ?? 0)
 
 const statusFilterOptions = computed(() => [
-	{ label: ctrans("All"), value: "all", count: Object.values(props.status_counts ?? {}).reduce((sum, count) => sum + Number(count), 0) },
+	{ label: ctrans("All"), value: "all", count: Number(props.status_counts?.all ?? 0) },
 	{ label: ctrans("Pending"), value: "pending", dot: "bg-amber-500", count: statusCount("pending") },
 	{ label: ctrans("Approved"), value: "approved", dot: "bg-green-500", count: statusCount("approved") },
 	{ label: ctrans("Rejected"), value: "rejected", dot: "bg-red-500", count: statusCount("rejected") },
@@ -392,6 +392,20 @@ const reloadList = (extraQuery: Record<string, any> = {}) => {
 
 	router.get(route("grp.org.hr.leaves.index", { organisation: (route().params as Record<string, any>).organisation }), query, listVisitOptions)
 }
+
+const isoDay = (date: Date): string => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`
+
+watch(
+	() => filterState.status,
+	(status) => {
+		if (status !== "pending" && !filterState.from && !filterState.to) {
+			const today = new Date()
+			filterState.from = isoDay(new Date(today.getFullYear(), today.getMonth(), 1))
+			filterState.to = isoDay(new Date(today.getFullYear(), today.getMonth() + 1, 0))
+		}
+	},
+	{ flush: "sync" }
+)
 
 watch(
 	() => [filterState.status, filterState.type, filterState.from, filterState.to],
@@ -614,7 +628,8 @@ const confirmDeleteLeave = (leave: any) => {
 			<template #cell(employee_name)="{ item: leave }">
 				<span class="inline-flex items-center gap-2 whitespace-nowrap">
 					<EmployeeAvatar :name="leave.employee_name" :image="leave.employee_avatar" size="xs" />
-					{{ leave.employee_name }}
+					<Link v-if="leave.employee_slug" :href="route('grp.org.hr.employees.show', [route().params.organisation, leave.employee_slug])" class="text-gray-900 hover:underline">{{ leave.employee_name }}</Link>
+					<template v-else>{{ leave.employee_name }}</template>
 				</span>
 			</template>
 			<template #cell(type_label)="{ item: leave }">

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from "vue"
-import { Head, router, useForm } from "@inertiajs/vue3"
+import { Head, router, useForm, Link } from "@inertiajs/vue3"
 import PageHeading from "@/Components/Headings/PageHeading.vue"
 import Table from "@/Components/Table/Table.vue"
 import Button from "@/Components/Elements/Buttons/Button.vue"
@@ -75,7 +75,7 @@ const filterState = reactive({
 const isLoadingList = ref(false)
 
 const statusFilterOptions = computed(() => [
-	{ label: ctrans("All"), value: "all", count: Object.values(props.status_counts ?? {}).reduce((sum, count) => sum + Number(count), 0) },
+	{ label: ctrans("All"), value: "all", count: Number(props.status_counts?.all ?? 0) },
 	{ label: ctrans("Pending"), value: "pending", dot: "bg-amber-500", count: Number(props.status_counts?.pending ?? 0) },
 	{ label: ctrans("Approved"), value: "approved", dot: "bg-green-500", count: Number(props.status_counts?.approved ?? 0) },
 	{ label: ctrans("Rejected"), value: "rejected", dot: "bg-red-500", count: Number(props.status_counts?.rejected ?? 0) },
@@ -108,6 +108,20 @@ const reloadList = (extraQuery: Record<string, any> = {}) => {
 
 	router.get(route("grp.org.hr.adjustments.index", { organisation: organisationParameter() }), query, listVisitOptions)
 }
+
+const isoDay = (date: Date): string => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`
+
+watch(
+	() => filterState.status,
+	(status) => {
+		if (status !== "pending" && !filterState.from && !filterState.to) {
+			const today = new Date()
+			filterState.from = isoDay(new Date(today.getFullYear(), today.getMonth(), 1))
+			filterState.to = isoDay(new Date(today.getFullYear(), today.getMonth() + 1, 0))
+		}
+	},
+	{ flush: "sync" }
+)
 
 watch(
 	() => [filterState.status, filterState.from, filterState.to],
@@ -231,7 +245,8 @@ const submitReject = () => {
 			<template #cell(employee_name)="{ item: adjustment }">
 				<span class="inline-flex items-center gap-2 whitespace-nowrap">
 					<EmployeeAvatar :name="adjustment.employee_name" :image="adjustment.employee_avatar" size="xs" />
-					{{ adjustment.employee_name }}
+					<Link v-if="adjustment.employee_slug" :href="route('grp.org.hr.employees.show', [route().params.organisation, adjustment.employee_slug])" class="text-gray-900 hover:underline">{{ adjustment.employee_name }}</Link>
+					<template v-else>{{ adjustment.employee_name }}</template>
 				</span>
 			</template>
 			<template #cell(date)="{ item: adjustment }">

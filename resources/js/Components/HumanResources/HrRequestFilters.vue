@@ -58,7 +58,7 @@ const toDate = computed<Date | null>({
 })
 
 const fieldFocusClass = "[&.p-focus]:!border-[--app-accent] [&_input:focus]:!border-[--app-accent]"
-const datePickerPt = { pcInputText: { root: { class: "!w-32 !py-1.5 !text-sm" } } }
+const datePickerPt = { pcInputText: { root: { class: "!w-36 !py-1.5 !text-sm" } } }
 
 const layout = useLayoutStore()
 const stickyTopClass = computed(() => (layout.hasTopBanner ? "top-[61px] lg:top-[68px]" : "top-[33px] lg:top-10"))
@@ -102,7 +102,6 @@ const stickyTopClass = computed(() => (layout.hasTopBanner ? "top-[61px] lg:top-
 					:aria-label="ctrans('From')"
 					showIcon
 					iconDisplay="input"
-					showClear
 					:class="fieldFocusClass"
 					:pt="datePickerPt" />
 				<span class="text-gray-400">–</span>
@@ -115,7 +114,6 @@ const stickyTopClass = computed(() => (layout.hasTopBanner ? "top-[61px] lg:top-
 					:aria-label="ctrans('To')"
 					showIcon
 					iconDisplay="input"
-					showClear
 					:class="fieldFocusClass"
 					:pt="datePickerPt" />
 			</div>

@@ -396,8 +396,8 @@ trait WithLayoutNavigation
                             ],
                         ],
                         [
-                            'label'   => __('Verba'),
-                            'tooltip' => __('Verba'),
+                            'label'   => __('Chat stats'),
+                            'tooltip' => __('Chat stats'),
                             'icon'    => ['fal', 'fa-comments-alt'],
                             'root'    => 'grp.org.hr.staff_chat.',
                             'route'   => [

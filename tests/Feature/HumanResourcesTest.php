@@ -4900,6 +4900,7 @@ test('leave requests index filters by status, type, overlapping leave period and
     get(route('grp.org.hr.leaves.index', [
         'organisation'  => $this->organisation->slug,
         'leaves_filter' => ['type' => $type, 'status' => 'approved'],
+        ...$inMarch,
     ]))
         ->assertOk()
         ->assertInertia(
