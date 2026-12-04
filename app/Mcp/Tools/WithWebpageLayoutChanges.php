@@ -149,6 +149,7 @@ trait WithWebpageLayoutChanges
             'layout'            => $layout,
             'permissions'       => null,
             'fixed'             => false,
+            'catalogue'         => false,
         ];
         $position = $this->insertAt($blocks, $block, $change['position'] ?? null);
 
@@ -181,7 +182,7 @@ trait WithWebpageLayoutChanges
     {
         $index    = $this->unlockedBlock($blocks, $change, 'duplicate');
         $source   = $this->describeBlock($blocks[$index]);
-        $copy     = [...$blocks[$index], 'id' => null, 'ref' => $this->newRef($blocks, $change['ref'] ?? null), 'permissions' => null, 'fixed' => false];
+        $copy     = [...$blocks[$index], 'id' => null, 'ref' => $this->newRef($blocks, $change['ref'] ?? null), 'permissions' => null, 'fixed' => false, 'catalogue' => false];
         $position = $this->insertAt($blocks, $copy, $change['position'] ?? $index + 2);
 
         return "copy of $source (".$copy['ref'].") at position $position";
@@ -207,7 +208,7 @@ trait WithWebpageLayoutChanges
 
     private function blockTypeOf(array $blocks, array $change): ?WebBlockType
     {
-        $typeId = $blocks[$this->unlockedBlock($blocks, $change)]['web_block_type_id'];
+        $typeId = $blocks[$this->unlockedBlock($blocks, $change, 'restyle')]['web_block_type_id'];
 
         return $this->blockTypes[$typeId] ??= WebBlockType::find($typeId);
     }
@@ -244,15 +245,17 @@ trait WithWebpageLayoutChanges
         $permissions  = $block['permissions'] ?? null;
         $can          = fn (string $permission) => !is_array($permissions) || in_array($permission, $permissions, true);
         $fixed        = (bool) ($block['fixed'] ?? false);
+        $catalogue    = (bool) ($block['catalogue'] ?? false);
         $noVisibility = in_array($type, [...self::BLOCKS_WITHOUT_VISIBILITY_OPTIONS, ...self::BLOCKS_NOT_EDITABLE_VISIBLE], true);
 
         return match (true) {
             self::typeIsLocked($type)                                   => "$type blocks hold code or are filled by the system and cannot be changed here",
+            $catalogue && $action !== 'edit'                            => 'product, collection and catalogue pages keep the blocks, layout, styles, links and pictures the system and the website templates give them; only texts can change here',
             in_array($action, ['remove', 'move'], true) && $fixed       => "this $type block keeps its place in the family template and cannot be moved or removed",
             $action === 'remove' && !$can('delete')                     => "the workshop does not let this $type block be deleted",
             $action === 'show' && (!$can('hidden') || $noVisibility)    => "the workshop does not let who sees this $type block be changed",
             $action === 'duplicate' && (!$can('edit') || $noVisibility) => "the workshop does not let this $type block be duplicated",
-            $action === 'edit' && !$can('edit')                         => "the workshop does not let this $type block be edited",
+            in_array($action, ['edit', 'restyle'], true) && !$can('edit') => "the workshop does not let this $type block be edited",
             default                                                     => null,
         };
     }
@@ -262,7 +265,7 @@ trait WithWebpageLayoutChanges
      */
     public static function allowedActions(array $block): array
     {
-        return array_values(array_filter(['edit', 'remove', 'move', 'duplicate', 'show'], fn (string $action) => self::workshopRefusal($block, $action) === null));
+        return array_values(array_filter(['edit', 'restyle', 'remove', 'move', 'duplicate', 'show'], fn (string $action) => self::workshopRefusal($block, $action) === null));
     }
 
     private function insertAt(array &$blocks, array $block, mixed $position): int

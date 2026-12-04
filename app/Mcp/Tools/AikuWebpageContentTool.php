@@ -13,6 +13,7 @@ use App\Actions\Web\Webpage\SyncWebpageWebBlocks;
 use App\Actions\Web\Webpage\WithFillWorkshopWebBlocks;
 use App\Enums\Web\WebBlockType\WebBlockTemplateEnum;
 use App\Enums\Web\Webpage\WebpageSubTypeEnum;
+use App\Enums\Web\Webpage\WebpageTypeEnum;
 use App\Models\SysAdmin\User;
 use App\Models\Web\WebBlockType;
 use App\Models\Web\Webpage;
@@ -84,7 +85,7 @@ abstract class AikuWebpageContentTool extends AikuWebsiteRedirectsTool
             return 'Family and department pages cannot be edited here: publishing the website\'s family or department description publishes the draft of every such page at once, so this change could go live unreviewed. Nothing was changed.';
         }
 
-        if (!$webpage->canBeEditedBy($user)) {
+        if ($webpage->isLocked() && $webpage->locked_by_user_id !== $user->id && $webpage->lockGrantFor($user) === null) {
             return 'This page is locked by someone else. Ask them to unlock it or grant you access first. Nothing was changed.';
         }
 
@@ -166,6 +167,7 @@ abstract class AikuWebpageContentTool extends AikuWebsiteRedirectsTool
         return collect($blocks)->values()->map(function (array $block, int $index) use ($types) {
             $allowed = self::allowedActions($block);
             $edit    = in_array('edit', $allowed, true);
+            $restyle = in_array('restyle', $allowed, true);
             $type    = $types->get($block['web_block_type_id']);
 
             return [
@@ -179,9 +181,9 @@ abstract class AikuWebpageContentTool extends AikuWebsiteRedirectsTool
                 'summary'          => self::blockSummary($block['type'], $block['layout']),
                 'texts'            => $edit ? self::layoutTexts($block['layout']) : [],
                 'too_long_to_edit' => $edit ? array_keys(self::layoutTexts($block['layout'], longOnes: true)) : [],
-                'styles'           => $edit ? self::currentStyles($block['layout'], $type ? self::defaultLayout($type) : null) : [],
-                'links'            => $edit ? self::layoutLinks($block['layout']) : [],
-                'pictures'         => $edit ? self::layoutPictures($block['layout']) : [],
+                'styles'           => $restyle ? self::currentStyles($block['layout'], $type ? self::defaultLayout($type) : null) : [],
+                'links'            => $restyle ? self::layoutLinks($block['layout']) : [],
+                'pictures'         => $restyle ? self::layoutPictures($block['layout']) : [],
             ];
         })->all();
     }
@@ -208,9 +210,11 @@ abstract class AikuWebpageContentTool extends AikuWebsiteRedirectsTool
         $filled     = $filled->keyBy('id');
         $inSnapshot = collect($snapshotBlocks)->pluck('id')->filter()->flip();
 
-        $blocks = array_map(fn (array $block) => [
+        $catalogue = $webpage->type === WebpageTypeEnum::CATALOGUE;
+        $blocks    = array_map(fn (array $block) => [
             ...$block,
             'ref'         => null,
+            'catalogue'   => $catalogue,
             'permissions' => match (true) {
                 $filled->has($block['id'])     => Arr::get($filled->get($block['id']), 'web_block.layout.data.permissions'),
                 $inSnapshot->has($block['id']) => [],
@@ -291,7 +295,14 @@ abstract class AikuWebpageContentTool extends AikuWebsiteRedirectsTool
             ];
         }
 
-        $layoutRows = $layoutChanges ? $this->applyLayoutChanges($blocks, $layoutChanges, $website) : [];
+        $layoutRows = match (true) {
+            !$layoutChanges                           => [],
+            $webpage->type === WebpageTypeEnum::CATALOGUE => array_map(fn (array $change) => [
+                'action' => (string) ($change['action'] ?? ''),
+                'status' => 'error: product, collection and catalogue pages keep the blocks, layout, styles, links and pictures the system and the website templates give them; only texts can change here',
+            ], $layoutChanges),
+            default                                   => $this->applyLayoutChanges($blocks, $layoutChanges, $website),
+        };
 
         return ['rows' => $rows, 'layout_rows' => $layoutRows, 'blocks' => $blocks, 'changed' => $blocks != $original];
     }

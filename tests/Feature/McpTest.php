@@ -2473,8 +2473,8 @@ describe('webpage content tools', function () {
 
         actingAs($this->user);
         $read = collect(json_decode((string) app(App\Mcp\Tools\WebpageContentTool::class)->handle(new Laravel\Mcp\Request(['website' => $this->website->slug, 'page' => $this->page->url]))->content(), true)['blocks'])->keyBy('block_id');
-        expect($read[$categories->id]['allowed'])->toBe(['edit', 'move'])
-            ->and($read[$this->block->id]['allowed'])->toBe(['edit', 'remove', 'move', 'duplicate', 'show']);
+        expect($read[$categories->id]['allowed'])->toBe(['edit', 'restyle', 'move'])
+            ->and($read[$this->block->id]['allowed'])->toBe(['edit', 'restyle', 'remove', 'move', 'duplicate', 'show']);
 
         AikuServer::actingAs($this->user)->tool(App\Mcp\Tools\WebpageContentWriteTool::class, [
             'website'        => $this->website->slug,
@@ -2490,6 +2490,41 @@ describe('webpage content tools', function () {
         [['action' => 'show', 'shown_to' => 'hidden'], 'does not let who sees this blog-categories block be changed'],
         [['action' => 'duplicate'], 'does not let this blog-categories block be duplicated'],
     ]);
+
+    test('on product, collection and catalogue pages only texts change', function (array $change) {
+        $this->page->update(['type' => App\Enums\Web\Webpage\WebpageTypeEnum::CATALOGUE, 'sub_type' => App\Enums\Web\Webpage\WebpageSubTypeEnum::PRODUCT]);
+        $change = array_map(fn ($value) => $value === 'BLOCK' ? $this->block->id : $value, $change);
+
+        AikuServer::actingAs($this->user)->tool(App\Mcp\Tools\WebpageContentWriteTool::class, [
+            'website'        => $this->website->slug,
+            'page'           => $this->page->url,
+            'layout_changes' => [$change],
+            'request_text'   => 'change it',
+        ])->assertHasErrors(['only texts can change here']);
+
+        expect($this->page->modelHasWebBlocks()->count())->toBe(1)
+            ->and(json_encode($this->block->refresh()->webBlock->layout))->not->toContain('F5E6D3');
+
+        AikuServer::actingAs($this->user)->tool(App\Mcp\Tools\WebpageContentWriteTool::class, [...($this->edit)('<p>Free delivery over £150</p>'), 'request_text' => 'yes'])
+            ->assertOk()
+            ->assertSee('"changed":1');
+    })->with([
+        [['action' => 'add_block', 'type' => 'text']],
+        [['action' => 'remove', 'block_id' => 'BLOCK']],
+        [['action' => 'style', 'block_id' => 'BLOCK', 'styles' => ['background_color' => '#F5E6D3']]],
+        [['action' => 'show', 'block_id' => 'BLOCK', 'shown_to' => 'hidden']],
+    ]);
+
+    test('a page locked by someone else is refused even to a group admin', function () {
+        $owner = StoreGuest::make()->action($this->group, array_merge(Guest::factory()->definition(), ['positions' => []]))->getUser();
+        $this->page->update(['locked_at' => now(), 'locked_by_user_id' => $owner->id]);
+        $this->user->assignRole(App\Enums\SysAdmin\Authorisation\RolesEnum::GROUP_ADMIN->value);
+
+        AikuServer::actingAs($this->user)->tool(App\Mcp\Tools\WebpageContentWriteTool::class, [...($this->edit)('<p>Free delivery over £150</p>'), 'request_text' => 'change it'])
+            ->assertHasErrors(['locked by someone else']);
+
+        expect($this->block->refresh()->webBlock->layout->data->fieldValue->value)->toBe('<p>Free delivery over £100</p>');
+    });
 
     test('the blocks the family template keeps first cannot be moved or removed, and nothing goes above them', function () {
         $blocks = array_map(fn (string $type) => ['type' => $type, 'fixed' => false], ['family-2', 'products-1', 'family-2-extra-description', 'text']);

@@ -110,7 +110,7 @@ trait WithWebpageLinks
 
     private function setBlockLink(array &$blocks, array $change, Website $website): string
     {
-        $index = $this->unlockedBlock($blocks, $change);
+        $index = $this->unlockedBlock($blocks, $change, 'restyle');
         $block = &$blocks[$index];
         $path  = (string) ($change['path'] ?? '');
         $links = self::layoutLinks($block['layout']);
@@ -179,7 +179,7 @@ trait WithWebpageLinks
 
     private function setBlockPicture(array &$blocks, array $change): string
     {
-        $index    = $this->unlockedBlock($blocks, $change);
+        $index    = $this->unlockedBlock($blocks, $change, 'restyle');
         $sources  = $this->pagePictureSources($blocks);
         $block    = &$blocks[$index];
         $path     = (string) ($change['path'] ?? '');

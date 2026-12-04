@@ -100,7 +100,7 @@ trait WithWebpageStyleChanges
 
     private function styleBlock(array &$blocks, array $change, ?WebBlockType $type): string
     {
-        $index  = $this->unlockedBlock($blocks, $change);
+        $index  = $this->unlockedBlock($blocks, $change, 'restyle');
         $block  = &$blocks[$index];
         $styles = $change['styles'] ?? [];
         $screen = (string) ($change['screen'] ?? 'all');
