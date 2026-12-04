@@ -6,7 +6,7 @@
 -->
 
 <script setup lang="ts">
-import { ref } from "vue"
+import { ref, watch } from "vue"
 import { router } from "@inertiajs/vue3"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import PingIcon from "@/Components/Utils/PingIcon.vue"
@@ -35,9 +35,21 @@ const isCopyDialogVisible = ref(false)
 const isAddFromSupplierDialogVisible = ref(false)
 const isLoadingTargets = ref(false)
 const copyDialog = ref<InstanceType<typeof CopyProductsToSupplierDialog> | null>(null)
+const loadedCopyTargets = ref<CopyTarget[] | undefined>(props.copyTargets)
+
+watch(() => props.copyTargets, (copyTargets) => {
+	if (copyTargets) {
+		loadedCopyTargets.value = copyTargets
+	}
+})
+
+function onCopied() {
+	loadedCopyTargets.value = undefined
+	emit("copied")
+}
 
 function loadCopyTargets() {
-	if (!props.copyTargets) {
+	if (!loadedCopyTargets.value) {
 		router.reload({
 			only: ["copy_targets"],
 			onStart: () => isLoadingTargets.value = true,
@@ -98,17 +110,17 @@ function createNewSupplier() {
 			ref="copyDialog"
 			v-model:visible="isCopyDialogVisible"
 			:copyProducts="copyProducts"
-			:copyTargets="copyTargets"
+			:copyTargets="loadedCopyTargets"
 			:isLoadingTargets="isLoadingTargets"
 			:selectedIds="selectedIds"
 			:idsParameter="idsParameter"
-			@copied="emit('copied')"
+			@copied="onCopied"
 		/>
 
 		<AddProductsFromSupplierDialog
 			v-model:visible="isAddFromSupplierDialogVisible"
 			:copyProducts="copyProducts"
-			:sourceSuppliers="copyTargets"
+			:sourceSuppliers="loadedCopyTargets"
 			:isLoadingSuppliers="isLoadingTargets"
 		/>
 	</div>
