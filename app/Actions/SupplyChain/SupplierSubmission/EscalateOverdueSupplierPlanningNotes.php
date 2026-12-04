@@ -20,7 +20,8 @@ use Illuminate\Support\Collection;
 use Lorisleiva\Actions\Concerns\AsAction;
 
 /**
- * A material planning note nobody has replied to (still received or under review, with no reply to the supplier)
+ * A material planning note nobody has replied to (still received or under review, with no reply to the supplier
+ * since it was last sent: a reply to an earlier sending stays shown to the supplier but does not count)
  * the set number of days after the supplier sent it goes to the people chosen in the supplier page settings, once
  * per sending: data.escalated_for keeps the sending it was escalated for, so a note sent again can escalate again.
  * Nobody chosen means no escalation.
@@ -58,7 +59,7 @@ class EscalateOverdueSupplierPlanningNotes
         SupplierSubmission::where('group_id', $group->id)
             ->where('type', SupplierSubmissionTypeEnum::MATERIAL_PLANNING)
             ->whereIn('state', [SupplierSubmissionStateEnum::RECEIVED, SupplierSubmissionStateEnum::UNDER_REVIEW])
-            ->whereNull('feedback')
+            ->where(fn ($query) => $query->whereNull('feedback')->orWhereNull('decided_at')->orWhereColumn('decided_at', '<', 'submitted_at'))
             ->where('submitted_at', '<=', now()->subDays($settings['days']))
             ->with(['supplier', 'supplierProduct'])
             ->chunkById(100, function (Collection $submissions) use ($users, &$escalated) {
