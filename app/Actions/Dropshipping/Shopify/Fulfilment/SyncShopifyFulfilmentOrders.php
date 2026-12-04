@@ -67,7 +67,7 @@ class SyncShopifyFulfilmentOrders
                         $palletReturn = $this->findPalletReturn($shopifyUser, $orderId);
                     }
 
-                    if ($palletReturn && in_array($palletReturn->state, SyncTiktokFulfilmentOrderStatus::OPEN_STATES, true)) {
+                    if ($palletReturn && in_array($palletReturn->state, [PalletReturnStateEnum::IN_PROCESS, ...SyncTiktokFulfilmentOrderStatus::OPEN_STATES], true)) {
                         $this->dispatchSent($palletReturn, $order);
                     }
                 });
@@ -90,14 +90,20 @@ class SyncShopifyFulfilmentOrders
             ->first();
     }
 
+    /**
+     * Nothing is picked here, so a line Shopify sold that is not linked to one SKO (a free gift, a new variant) does not
+     * hold the order: one left in process by the import is closed too, and its note about unlinked lines is replaced.
+     */
     private function dispatchSent(PalletReturn $palletReturn, array $order): void
     {
+        $wasInProcess = $palletReturn->state === PalletReturnStateEnum::IN_PROCESS;
         $palletReturn->update(['is_shipping_by_external' => true]);
 
+        $lines = collect($this->lines($order));
         ChargePlatformFulfilmentOrder::run($palletReturn, [
             'consignment' => 1,
-            'pick'        => (int) collect($this->lines($order))->sum('quantity'),
-            'gift'        => 0,
+            'pick'        => (int) $lines->where('is_gift', false)->sum('quantity'),
+            'gift'        => (int) $lines->where('is_gift', true)->sum('quantity'),
         ]);
 
         if ($palletReturn->state !== PalletReturnStateEnum::PICKED) {
@@ -105,23 +111,27 @@ class SyncShopifyFulfilmentOrders
         }
 
         UpdatePalletReturn::run($palletReturn, [
-            'internal_notes' => trim($palletReturn->internal_notes."\n".__('Fulfilled on Shopify, dispatched by itself. Packed from stock already taken out of storage, so aiku stock is left as it is')),
+            'internal_notes' => trim(($wasInProcess ? '' : $palletReturn->internal_notes)."\n".__('Fulfilled on Shopify, dispatched by itself. Packed from stock already taken out of storage, so aiku stock is left as it is')),
         ]);
 
         DispatchPalletReturn::make()->action($palletReturn->refresh());
     }
 
     /**
-     * @return array<int, array{sku: ?string, quantity: int, product_id: ?string, product_variant_id: ?string}>
+     * Only what goes in the parcel: lines that need no shipping (shipping protection, gift cards) are left out.
+     * A line the customer paid nothing for is a free gift.
+     *
+     * @return array<int, array{sku: ?string, quantity: int, is_gift: bool, product_id: ?string, product_variant_id: ?string}>
      */
     private function lines(array $order): array
     {
         return collect(data_get($order, 'lineItems.edges', []))
             ->pluck('node')
-            ->filter(fn ($line) => (int) Arr::get($line, 'currentQuantity') > 0)
+            ->filter(fn ($line) => (int) Arr::get($line, 'currentQuantity') > 0 && Arr::get($line, 'requiresShipping', true))
             ->map(fn ($line) => [
                 'sku'                => Arr::get($line, 'sku'),
                 'quantity'           => (int) Arr::get($line, 'currentQuantity'),
+                'is_gift'            => (float) data_get($line, 'discountedTotalSet.shopMoney.amount', 1) <= 0,
                 'product_id'         => data_get($line, 'product.id'),
                 'product_variant_id' => data_get($line, 'variant.id'),
             ])
@@ -192,7 +202,7 @@ class SyncShopifyFulfilmentOrders
                             customer { id email firstName lastName phone }
                             shippingAddress { firstName lastName address1 address2 city province countryCodeV2 zip phone company }
                             lineItems(first: 50) {
-                                edges { node { sku currentQuantity product { id } variant { id } } }
+                                edges { node { sku name currentQuantity requiresShipping discountedTotalSet { shopMoney { amount } } product { id } variant { id } } }
                             }
                         }
                     }

@@ -1608,7 +1608,7 @@ test('a fulfilment shopify order fulfilled outside aiku is brought in, charged a
         SyncTiktokFulfilmentOrderStatus::CHARGES => ['from' => now()->subDay()->toDateString()] + $services->map->code->all(),
     ]]);
 
-    $order = fn (string $id, int $quantity, string $status = 'FULFILLED', ?string $cancelledAt = null) => ['node' => [
+    $order = fn (string $id, int $quantity, string $status = 'FULFILLED', ?string $cancelledAt = null, string $variant = '5057') => ['node' => [
         'id'                       => "gid://shopify/Order/$id",
         'name'                     => "#$id",
         'createdAt'                => now()->toIso8601String(),
@@ -1617,12 +1617,16 @@ test('a fulfilment shopify order fulfilled outside aiku is brought in, charged a
         'displayFulfillmentStatus' => $status,
         'customer'                 => ['id' => 'gid://shopify/Customer/5057', 'email' => 'ada@example.test', 'firstName' => 'Ada', 'lastName' => 'Glove', 'phone' => null],
         'shippingAddress'          => ['firstName' => 'Ada', 'lastName' => 'Glove', 'address1' => '1 Road', 'city' => 'London', 'zip' => 'N1 1AA', 'countryCodeV2' => 'GB'],
-        'lineItems'                => ['edges' => [['node' => ['sku' => 'GLOVE', 'currentQuantity' => $quantity, 'product' => ['id' => 'gid://shopify/Product/5057'], 'variant' => ['id' => 'gid://shopify/ProductVariant/5057']]]]],
+        'lineItems'                => ['edges' => [
+            ['node' => ['sku' => 'GLOVE', 'currentQuantity' => $quantity, 'requiresShipping' => true, 'discountedTotalSet' => ['shopMoney' => ['amount' => '30.0']], 'product' => ['id' => 'gid://shopify/Product/5057'], 'variant' => ['id' => "gid://shopify/ProductVariant/$variant"]]],
+            ['node' => ['sku' => null, 'name' => 'Air freshener (FREE GIFT)', 'currentQuantity' => 1, 'requiresShipping' => true, 'discountedTotalSet' => ['shopMoney' => ['amount' => '0.0']], 'product' => ['id' => 'gid://shopify/Product/1'], 'variant' => ['id' => 'gid://shopify/ProductVariant/1']]],
+            ['node' => ['sku' => 'PROTECT', 'name' => 'Shipping protection', 'currentQuantity' => 1, 'requiresShipping' => false, 'discountedTotalSet' => ['shopMoney' => ['amount' => '1.5']], 'product' => ['id' => 'gid://shopify/Product/2'], 'variant' => ['id' => 'gid://shopify/ProductVariant/2']]],
+        ]],
     ]];
 
     \Tests\Support\ShopifyFake::fake([
         'getFulfilledFulfilmentOrders' => \Tests\Support\ShopifyFake::graphql(['orders' => [
-            'edges'    => [$order('8001', 3), $order('8002', 1), $order('8003', 2, 'UNFULFILLED'), $order('8004', 2, 'FULFILLED', now()->toIso8601String())],
+            'edges'    => [$order('8001', 3), $order('8002', 1), $order('8003', 2, 'UNFULFILLED'), $order('8004', 2, 'FULFILLED', now()->toIso8601String()), $order('8005', 2, variant: '9999')],
             'pageInfo' => ['hasNextPage' => false, 'endCursor' => null],
         ]]),
     ]);
@@ -1637,10 +1641,16 @@ test('a fulfilment shopify order fulfilled outside aiku is brought in, charged a
         ->and($brought->first()->state)->toBe(PalletReturnStateEnum::DISPATCHED)
         ->and($charged($brought->first(), 'consignment'))->toBe(1.0)
         ->and($charged($brought->first(), 'pick'))->toBe(3.0)
-        ->and($charged($brought->first(), 'gift'))->toBe(0.0)
+        ->and($charged($brought->first(), 'gift'))->toBe(1.0)
+        ->and($brought->first()->internal_notes)->not->toContain('not submitted')
         ->and($alreadyInAiku->refresh()->state)->toBe(PalletReturnStateEnum::DISPATCHED)
         ->and($charged($alreadyInAiku, 'pick'))->toBe(1.0)
         ->and(PalletReturn::whereIn('platform_order_id', ['gid://shopify/Order/8003', 'gid://shopify/Order/8004'])->exists())->toBeFalse()
+        ->and($unlinked = PalletReturn::where('platform_order_id', 'gid://shopify/Order/8005')->first())->not->toBeNull()
+        ->and($unlinked->state)->toBe(PalletReturnStateEnum::DISPATCHED)
+        ->and($charged($unlinked, 'pick'))->toBe(2.0)
+        ->and($charged($unlinked, 'gift'))->toBe(1.0)
+        ->and($unlinked->internal_notes)->not->toContain('not submitted')
         ->and((float) $stock->refresh()->quantity)->toBe(10.0)
         ->and($stock->getQuantityReservedInOtherReturns(null))->toEqual(0.0)
         ->and(StoredItemMovement::whereIn('pallet_return_id', [$brought->first()->id, $alreadyInAiku->id])->count())->toBe(0)
