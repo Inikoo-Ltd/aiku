@@ -16,6 +16,7 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Lorisleiva\Actions\ActionRequest;
 use Lorisleiva\Actions\Concerns\AsAction;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\HeaderUtils;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -55,12 +56,27 @@ class ShowStaffMessageFile
         $isPdf    = $media->mime_type === ShowSlackMessageFile::PDF && !$download;
         $isImage  = in_array($media->mime_type, self::INLINE_IMAGE_TYPES, true) && !$download;
         $fallback = Str::ascii($name) ?: 'file';
-        $headers  = $isPdf ? Arr::except(ShowSlackMessageFile::SAFE_HEADERS, 'Content-Security-Policy') : ShowSlackMessageFile::SAFE_HEADERS;
-
-        return $disk->response($path, null, $headers + [
+        $headers  = ($isPdf ? Arr::except(ShowSlackMessageFile::SAFE_HEADERS, 'Content-Security-Policy') : ShowSlackMessageFile::SAFE_HEADERS) + [
             'Content-Type'        => $isPdf || $isImage ? $media->mime_type : 'application/octet-stream',
             'Content-Disposition' => HeaderUtils::makeDisposition($isPdf || $isImage ? 'inline' : 'attachment', $name, preg_replace('/[^\x20-\x7e]|[%\/\\\\]/', '_', $fallback)),
             'Cache-Control'       => 'private, max-age=86400',
-        ]);
+        ];
+
+        if (config("filesystems.disks.$media->disk.driver") === 'local') {
+            return $this->servedInRanges($disk->path($path), $headers);
+        }
+
+        return $disk->response($path, null, $headers);
+    }
+
+    /**
+     * @param  array<string, string>  $headers
+     */
+    private function servedInRanges(string $absolutePath, array $headers): BinaryFileResponse
+    {
+        $response = new BinaryFileResponse($absolutePath, 200, $headers, false, null, false, false);
+        $response->headers->set('Accept-Ranges', 'bytes');
+
+        return $response;
     }
 }

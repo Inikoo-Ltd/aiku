@@ -65,12 +65,12 @@ class SendStaffMessage
 
         $file = ($modelData['file'] ?? null) instanceof UploadedFile ? $modelData['file'] : null;
         if ($file) {
-            $media = StoreMediaFromFile::run($message, [
+            $media = $this->allowingVideoSize(fn () => StoreMediaFromFile::run($message, [
                 'path'         => $file->getPathName(),
                 'originalName' => $file->getClientOriginalName(),
                 'extension'    => strtolower($file->getClientOriginalExtension()),
                 'checksum'     => md5_file($file->getPathName()),
-            ], StaffMessage::FILE_COLLECTION, 'file');
+            ], StaffMessage::FILE_COLLECTION, 'file'));
             $message->updateQuietly([
                 'media_id' => $media->id,
                 'file'     => ['name' => Str::limit($file->getClientOriginalName(), 200, ''), 'size' => (int) $file->getSize(), 'mime' => (string) $media->mime_type],
@@ -83,12 +83,12 @@ class SendStaffMessage
             foreach (array_slice($uploads, 0, StaffMessage::MAX_ATTACHMENTS) as $upload) {
                 $extension = strtolower($upload->getClientOriginalExtension());
                 $isImage   = in_array($extension, StaffMessage::IMAGE_EXTENSIONS, true) && str_starts_with((string) $upload->getMimeType(), 'image/');
-                $media     = StoreMediaFromFile::run($message, [
+                $media     = $this->allowingVideoSize(fn () => StoreMediaFromFile::run($message, [
                     'path'         => $upload->getPathName(),
                     'originalName' => $upload->getClientOriginalName(),
                     'extension'    => $extension,
                     'checksum'     => md5_file($upload->getPathName()),
-                ], StaffMessage::ATTACHMENTS_COLLECTION, $isImage ? 'image' : 'file');
+                ], StaffMessage::ATTACHMENTS_COLLECTION, $isImage ? 'image' : 'file'));
                 $attachments[] = ['media_id' => $media->id, 'name' => Str::limit($upload->getClientOriginalName(), 200, ''), 'size' => (int) $upload->getSize(), 'mime' => (string) $media->mime_type, 'is_image' => $isImage, 'is_video' => StaffMessage::isVideo($extension, $upload->getMimeType())];
             }
             $message->updateQuietly(['attachments' => $attachments]);
@@ -149,7 +149,22 @@ class SendStaffMessage
     {
         $properties = array_filter(Arr::only($media->getAttributes(), ['checksum', 'type', 'media_scope', 'is_animated', 'width', 'height']), fn ($value) => $value !== null);
 
-        return $media->copy($message, $media->collection_name, $media->disk, $media->file_name, fn ($adder) => $adder->withProperties($properties + ['group_id' => $message->conversation->group_id, 'ulid' => (string) Str::ulid()]));
+        return $this->allowingVideoSize(fn () => $media->copy($message, $media->collection_name, $media->disk, $media->file_name, fn ($adder) => $adder->withProperties($properties + ['group_id' => $message->conversation->group_id, 'ulid' => (string) Str::ulid()])));
+    }
+
+    /**
+     * @param  \Closure(): Media  $store
+     */
+    private function allowingVideoSize(\Closure $store): Media
+    {
+        $mediaLimit = config('media-library.max_file_size');
+        config(['media-library.max_file_size' => max((int) $mediaLimit, StaffMessage::VIDEO_MAX_KILOBYTES * 1024)]);
+
+        try {
+            return $store();
+        } finally {
+            config(['media-library.max_file_size' => $mediaLimit]);
+        }
     }
 
     /**
