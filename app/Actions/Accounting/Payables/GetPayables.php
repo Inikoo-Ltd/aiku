@@ -66,7 +66,7 @@ class GetPayables
         $orgAgentSlug  = fn (string $alias) => "(select oa.slug from org_agents oa where oa.agent_id = $alias.agent_id and oa.organisation_id = $alias.organisation_id limit 1)";
 
         $supplierInvoices = fn (string $kind, string $where, string $counted) => "
-            select '$kind' as kind, si.id, si.organisation_id, 'supplier' as creditor_type, si.supplier_id as creditor_id, s.name as creditor_name,
+            select '$kind' as kind, si.id, si.organisation_id, 'supplier' as creditor_type, si.supplier_id as creditor_id, s.full_name as creditor_name,
                 (select os.slug from org_suppliers os where os.supplier_id = si.supplier_id and os.organisation_id = si.organisation_id limit 1) as creditor_slug,
                 si.reference, si.date, null::date as due_date, si.currency_id, si.total_amount as total,
                 coalesce((select sum(sp.amount) from supplier_payments sp where sp.stock_delivery_id = si.stock_delivery_id and sp.deleted_at is null and sp.date <= current_date), 0)

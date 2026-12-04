@@ -109,7 +109,7 @@ class MovePurchaseOrderTransactionToSupplier extends OrgAction
             $lineCurrencyId     = $purchaseOrderTransaction->currency_id ?? $sourcePurchaseOrder->currency_id;
             $keepsOwnUnitCost   = $supplierProduct->id === $purchaseOrderTransaction->supplier_product_id && $purchaseOrderTransaction->unit_cost !== null;
             if (!$keepsOwnUnitCost && $supplierProduct->currency_id !== $lineCurrencyId) {
-                throw ValidationException::withMessages(['org_supplier_id' => __(':supplier sells in another currency: cancel the line and order it from them instead', ['supplier' => $orgSupplier->supplier->name])]);
+                throw ValidationException::withMessages(['org_supplier_id' => __(':supplier sells in another currency: cancel the line and order it from them instead', ['supplier' => $orgSupplier->supplier->full_name])]);
             }
 
             $agreedUnitCost      = (float) ($purchaseOrderTransaction->unit_cost ?? $supplierProduct->cost);

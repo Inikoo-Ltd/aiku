@@ -20,6 +20,7 @@ use App\Models\Procurement\OrgPartner;
 use App\Models\Procurement\OrgSupplier;
 use App\Models\Procurement\PurchaseOrder;
 use App\Models\Procurement\PurchaseOrderTransaction;
+use App\Models\SupplyChain\Supplier;
 use App\Models\SysAdmin\Organisation;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
@@ -118,6 +119,7 @@ class PdfPurchaseOrder extends OrgAction
             'isAgentCopy'     => $isAgentCopy,
             'organisation'    => $isAgentCopy ? $purchaseOrder->agent->organisation : $purchaseOrder->organisation,
             'counterparty'    => $counterparty,
+            'counterpartyName' => $counterparty instanceof Supplier ? $counterparty->officialName() : $counterparty?->name,
             'deliveryAddress' => $isAgentCopy ? ResolvePurchaseOrderDeliveryAddress::run($purchaseOrder->agent->organisation) : $this->deliveryAddress($purchaseOrder),
             'lines'           => $lines,
             'images'          => $this->withImages ? $this->lineImages($lines) : null,

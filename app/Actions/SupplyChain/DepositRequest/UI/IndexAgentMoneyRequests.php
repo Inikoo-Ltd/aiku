@@ -79,7 +79,7 @@ class IndexAgentMoneyRequests extends OrgAction
             ->selectSub(DB::table('agent_payments')->whereColumn('deposit_request_id', 'deposit_requests.id')->whereNull('deleted_at')->selectRaw('coalesce(sum(amount), 0)'), 'paid')
             ->with(['requester:id,username,contact_name,nickname', 'approver:id,username,contact_name,nickname', 'rejecter:id,username,contact_name,nickname', 'reminder:id,username,contact_name,nickname', 'items.stockDelivery:id,slug,reference', 'items.agentPayment:id,type,reference,notes,media_id', 'items.agentPayment.bankStatement:id,ulid', 'items.purchaseOrder' => fn ($query) => $query
                 ->leftJoin('suppliers', 'suppliers.id', 'purchase_orders.supplier_id')
-                ->select(['purchase_orders.id', 'purchase_orders.slug', 'purchase_orders.reference', 'purchase_orders.agent_order_reference', 'suppliers.code as supplier_code', 'suppliers.name as supplier_name'])])
+                ->select(['purchase_orders.id', 'purchase_orders.slug', 'purchase_orders.reference', 'purchase_orders.agent_order_reference', 'suppliers.code as supplier_code', 'suppliers.full_name as supplier_name'])])
             ->defaultSort('-requested_at')
             ->allowedSorts(['requested_at', 'reference'])
             ->allowedFilters([AllowedFilter::callback('global', fn ($query, $value) => $query->where(fn ($query) => $query

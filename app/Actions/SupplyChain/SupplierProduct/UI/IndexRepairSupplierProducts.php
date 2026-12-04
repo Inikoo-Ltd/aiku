@@ -187,7 +187,7 @@ class IndexRepairSupplierProducts extends OrgAction
                 'title'       => $title.' '.$supplier->code,
                 'breadcrumbs' => ShowOrgSupplier::make()->getBreadcrumbs('grp.org.procurement.org_suppliers.show', $request->route()->originalParameters(), $title),
                 'pageHead'    => [
-                    'title'         => $supplier->name,
+                    'title'         => $supplier->full_name,
                     'model'         => $title,
                     'icon'          => [
                         'title' => __('Supplier'),
@@ -198,8 +198,8 @@ class IndexRepairSupplierProducts extends OrgAction
                 'suppliers'   => Supplier::where('agent_id', $supplier->agent_id)
                     ->whereNotIn('code', RepairSupplierProductsSupplier::REPAIRABLE_SUPPLIER_CODES)
                     ->orderBy('code')
-                    ->get(['id', 'code', 'name'])
-                    ->map(fn (Supplier $target) => ['id' => $target->id, 'label' => $target->code.' · '.$target->name])
+                    ->get(['id', 'code', 'full_name'])
+                    ->map(fn (Supplier $target) => ['id' => $target->id, 'label' => $target->code.' · '.$target->full_name])
                     ->all(),
                 'repairRoute' => [
                     'name'       => 'grp.models.org.supplier.supplier_products.repair',

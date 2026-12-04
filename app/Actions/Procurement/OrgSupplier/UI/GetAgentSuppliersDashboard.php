@@ -205,7 +205,7 @@ class GetAgentSuppliersDashboard
                 ->sortByDesc('wrong')
                 ->take(self::RANKING_ROWS)
                 ->map(fn ($row) => [
-                    'supplier'   => $suppliers->get($row->supplier_id)?->name,
+                    'supplier'   => $suppliers->get($row->supplier_id)?->full_name,
                     'code'       => $suppliers->get($row->supplier_id)?->code,
                     'lines'      => (int) $row->lines,
                     'wrong'      => (int) $row->wrong,
@@ -230,7 +230,7 @@ class GetAgentSuppliersDashboard
                     ->map(fn ($supplier) => [
                         'id'              => $supplier->id,
                         'code'            => $supplier->code,
-                        'name'            => $supplier->name,
+                        'name'            => $supplier->full_name,
                         'pending'         => $pending->get($supplier->id),
                         'bucket'          => $this->dormantBucket($supplier),
                         'last_ordered_at' => $supplier->last_ordered_at,
@@ -269,7 +269,7 @@ class GetAgentSuppliersDashboard
             ->where('suppliers.agent_id', $agent->id)
             ->whereNull('suppliers.deleted_at')
             ->selectRaw(
-                'suppliers.id, suppliers.code, suppliers.name, suppliers.email, suppliers.status,
+                'suppliers.id, suppliers.code, suppliers.name, suppliers.full_name, suppliers.email, suppliers.status,
                 coalesce(supplier_stats.number_current_supplier_products, 0) as products,
                 first_org_suppliers.slug as org_supplier_slug, last_orders.last_ordered_at,
                 suppliers.packing_method, suppliers.packaging_supplier_id'
@@ -386,7 +386,7 @@ class GetAgentSuppliersDashboard
 
                 return [
                     'code'            => $supplier?->code,
-                    'name'            => $supplier?->name ?? $orders->first()->parent_name,
+                    'name'            => $supplier?->full_name ?? $orders->first()->parent_name,
                     'spend'           => $money($lastYear->sum('amount')),
                     'purchase_orders' => $lastYear->count(),
                     'received'        => $received->count(),
@@ -483,7 +483,7 @@ class GetAgentSuppliersDashboard
         $packagingSuppliers = $suppliers->only($packagingIds->all())
             ->map(fn ($supplier) => [
                 'code'  => $supplier->code,
-                'name'  => $supplier->name,
+                'name'  => $supplier->full_name,
                 'spend' => $money($spend->get($supplier->id, 0)),
                 'route' => $supplierRoute($supplier->org_supplier_slug),
             ])
@@ -502,13 +502,13 @@ class GetAgentSuppliersDashboard
                 ->map(fn ($supplier) => [
                     'id'    => $supplier->id,
                     'code'  => $supplier->code,
-                    'name'  => $supplier->name,
+                    'name'  => $supplier->full_name,
                     'spend' => $money($spend->get($supplier->id, 0)),
                     'route' => $supplierRoute($supplier->org_supplier_slug),
                 ])
                 ->sortByDesc('spend')
                 ->values(),
-            'candidates'      => $suppliers->where('status', true)->sortBy('code')->map(fn ($supplier) => ['value' => $supplier->id, 'label' => $supplier->code.' · '.$supplier->name])->values(),
+            'candidates'      => $suppliers->where('status', true)->sortBy('code')->map(fn ($supplier) => ['value' => $supplier->id, 'label' => $supplier->code.' · '.$supplier->full_name])->values(),
         ];
     }
 
@@ -552,8 +552,8 @@ class GetAgentSuppliersDashboard
                 'type_label'    => SupplierChangeRequestTypeEnum::labels()[$request->type->value],
                 'state'         => $request->state->value,
                 'state_label'   => SupplierChangeRequestStateEnum::labels()[$request->state->value],
-                'supplier'      => ['code' => $request->supplier->code, 'name' => $request->supplier->name, 'route' => $supplierRoute($request->supplier->orgSuppliers->sortBy('id')->first()?->slug)],
-                'target'        => $request->targetSupplier ? ['code' => $request->targetSupplier->code, 'name' => $request->targetSupplier->name, 'route' => $supplierRoute($request->targetSupplier->orgSuppliers->sortBy('id')->first()?->slug)] : null,
+                'supplier'      => ['code' => $request->supplier->code, 'name' => $request->supplier->full_name, 'route' => $supplierRoute($request->supplier->orgSuppliers->sortBy('id')->first()?->slug)],
+                'target'        => $request->targetSupplier ? ['code' => $request->targetSupplier->code, 'name' => $request->targetSupplier->full_name, 'route' => $supplierRoute($request->targetSupplier->orgSuppliers->sortBy('id')->first()?->slug)] : null,
                 'reason'        => $request->reason,
                 'requested_by'  => $request->requestedBy?->contact_name ?: $request->requestedBy?->username,
                 'requested_at'  => $request->created_at,
@@ -593,7 +593,7 @@ class GetAgentSuppliersDashboard
                     'id'              => $supplier->id,
                     'pending'         => $pending->get($supplier->id),
                     'code'            => $supplier->code,
-                    'name'            => $supplier->name,
+                    'name'            => $supplier->full_name,
                     'last_ordered_at' => $supplier->last_ordered_at,
                     'route'           => $supplierRoute($supplier->org_supplier_slug),
                 ])->values(),

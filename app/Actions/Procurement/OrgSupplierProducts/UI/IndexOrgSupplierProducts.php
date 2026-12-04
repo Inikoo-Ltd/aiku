@@ -122,7 +122,7 @@ class IndexOrgSupplierProducts extends OrgAction
                     ->when($this->getParentOrganisationAgent($parent), fn ($query) => $query
                         ->orWhere('f.internal_code', 'ilike', $value.'%')
                         ->orWhere('f.family_code', 'ilike', $value.'%')
-                        ->orWhereAnyWordStartWith('suppliers.name', $value));
+                        ->orWhereAnyWordStartWith('suppliers.full_name', $value));
             });
         });
 
@@ -201,7 +201,7 @@ class IndexOrgSupplierProducts extends OrgAction
             $queryBuilder
                 ->leftJoin('suppliers', 'supplier_products.supplier_id', 'suppliers.id')
                 ->leftJoin('org_suppliers', 'org_supplier_products.org_supplier_id', 'org_suppliers.id')
-                ->addSelect(['suppliers.name as supplier_name', 'org_suppliers.slug as org_supplier_slug']);
+                ->addSelect(['suppliers.full_name as supplier_name', 'org_suppliers.slug as org_supplier_slug']);
         }
 
         if (!$organisationAgent) {
@@ -238,13 +238,13 @@ class IndexOrgSupplierProducts extends OrgAction
                     'supplier_products.cost',
                     'supplier_products.units_per_carton',
                     'currencies.code as currency_code',
-                    'suppliers.name as supplier_name',
+                    'suppliers.full_name as supplier_name',
                 ])
                 ->selectRaw('min(org_supplier_products.id) as id')
                 ->selectRaw('supplier_products.id as supplier_product_id')
                 ->selectRaw('supplier_products.slug as slug')
                 ->selectRaw('suppliers.slug as org_supplier_slug')
-                ->groupBy('supplier_products.id', 'currencies.code', 'suppliers.name', 'suppliers.slug');
+                ->groupBy('supplier_products.id', 'currencies.code', 'suppliers.full_name', 'suppliers.slug');
 
             $this->addAgentProductFacts($queryBuilder, $organisationAgent);
         }
@@ -534,7 +534,7 @@ class IndexOrgSupplierProducts extends OrgAction
             $afterTitle    = ['label' => __('Supplier Products')];
             $iconRight     = ['icon' => 'fal fa-box-usd'];
         } elseif ($this->parent instanceof OrgSupplier) {
-            $title         = $this->parent->supplier->name;
+            $title         = $this->parent->supplier->full_name;
             $model         = __('Supplier');
             $icon          = [
                 'icon'  => ['fal', 'fa-person-dolly'],

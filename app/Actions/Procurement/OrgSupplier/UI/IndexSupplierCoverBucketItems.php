@@ -130,7 +130,7 @@ class IndexSupplierCoverBucketItems extends OrgAction
                         'icon'  => ['fal', 'fa-shopping-basket'],
                         'title' => $this->bucketLabel(),
                     ],
-                    'model'         => $this->orgSupplier->supplier->name,
+                    'model'         => $this->orgSupplier->supplier->full_name,
                     'title'         => $this->bucketLabel().($this->rank ? ' · '.$this->rank : ''),
                     'subNavigation' => $this->getOrgSupplierNavigation($this->orgSupplier),
                 ],

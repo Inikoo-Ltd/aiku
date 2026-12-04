@@ -145,7 +145,7 @@ class ShowAgentOrderStage extends OrgAction
             $query->where(fn ($query) => $query
                 ->whereRaw("$alias.reference ilike ?", [$like])
                 ->when($stage !== self::ORDERED, fn ($query) => $query->orWhereRaw("sd.data->>'shipper_reference' ilike ? or sd.data->>'tracking_number' ilike ?", [$like, $like]))
-                ->when($stage === self::ORDERED, fn ($query) => $query->orWhereRaw('sup.code ilike ? or sup.name ilike ?', [$like, $like])));
+                ->when($stage === self::ORDERED, fn ($query) => $query->orWhereRaw('sup.code ilike ? or sup.full_name ilike ?', [$like, $like])));
         });
 
         $sortBy = fn (string $name, string $expression) => AllowedSort::callback(
@@ -265,7 +265,7 @@ class ShowAgentOrderStage extends OrgAction
             ->join('suppliers as sup', 'sup.id', 'po.supplier_id')
             ->leftJoin('currencies as cur', 'cur.id', 'po.currency_id')
             ->selectRaw('po.id, po.slug, po.reference, po.state, po.submitted_at as date, null as cbm_recorded,
-                sup.code as supplier_code, sup.name as supplier_name, cur.code as currency, cur.id as currency_id');
+                sup.code as supplier_code, sup.full_name as supplier_name, cur.code as currency, cur.id as currency_id');
     }
 
     private function stockDeliveryRows(OrgAgent $orgAgent, string $stage): Builder

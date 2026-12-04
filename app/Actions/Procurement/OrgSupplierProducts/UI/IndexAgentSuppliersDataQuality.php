@@ -49,7 +49,7 @@ class IndexAgentSuppliersDataQuality
         $globalSearch = AllowedFilter::callback('global', function ($query, $value) use ($agent) {
             $query->where(function ($query) use ($value, $agent) {
                 $query->whereStartWith('suppliers.code', $value)
-                    ->orWhereAnyWordStartWith('suppliers.name', $value)
+                    ->orWhereAnyWordStartWith('suppliers.full_name', $value)
                     ->orWhereIn('suppliers.id', DB::table('supplier_products as sp')
                         ->join('stock_has_supplier_products as shs', 'shs.supplier_product_id', 'sp.id')
                         ->join('stocks as st', 'st.id', 'shs.stock_id')
@@ -88,7 +88,7 @@ class IndexAgentSuppliersDataQuality
             ->select([
                 'suppliers.id',
                 'suppliers.code',
-                'suppliers.name',
+                'suppliers.full_name as name',
                 'suppliers.contact_name',
                 'suppliers.phone',
                 'suppliers.email',

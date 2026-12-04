@@ -1401,7 +1401,7 @@ class ShowPurchaseOrder extends OrgAction
         }
 
         $typeLabels = AgentPaymentTypeEnum::labels();
-        $supplier   = $purchaseOrder->supplier_id ? DB::table('suppliers')->where('id', $purchaseOrder->supplier_id)->first(['name', 'advance_percentage']) : null;
+        $supplier   = $purchaseOrder->supplier_id ? DB::table('suppliers')->where('id', $purchaseOrder->supplier_id)->first(['full_name', 'advance_percentage']) : null;
         $depositPercentage = $supplier?->advance_percentage !== null ? (float) $supplier->advance_percentage : GetAgentMoneyRequestLines::DEFAULT_ADVANCE_PERCENTAGE;
         $depositLabel      = $typeLabels[AgentPaymentTypeEnum::SUPPLIER_DEPOSIT->value].' ('.rtrim(rtrim(number_format($depositPercentage, 2, '.', ''), '0'), '.').'%)';
 
@@ -1412,7 +1412,7 @@ class ShowPurchaseOrder extends OrgAction
             ],
             'organisation_id'   => $purchaseOrder->organisation_id,
             'purchase_order_id' => $purchaseOrder->id,
-            'supplier_name'     => $supplier?->name,
+            'supplier_name'     => $supplier?->full_name,
             'types'             => collect([AgentPaymentTypeEnum::SUPPLIER_DEPOSIT, AgentPaymentTypeEnum::SUPPLIER_BALANCE, AgentPaymentTypeEnum::SUPPLIER_PAYMENT])
                 ->map(fn (AgentPaymentTypeEnum $type) => ['value' => $type->value, 'label' => $type === AgentPaymentTypeEnum::SUPPLIER_DEPOSIT ? $depositLabel : $typeLabels[$type->value]])
                 ->all(),

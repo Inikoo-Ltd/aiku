@@ -51,7 +51,7 @@ class CreateSupplierProduct extends OrgAction
                     ],
                 ],
                 'supplier'    => [
-                    'name'     => $supplier->name,
+                    'name'     => $supplier->full_name,
                     'currency' => $supplier->currency?->code,
                 ],
                 'sections'    => $this->getSections($supplier),

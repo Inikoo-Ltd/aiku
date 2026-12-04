@@ -54,8 +54,8 @@ class StockDeliveryFeedbackResource extends JsonResource
                 'date'      => $stockDelivery->date?->toDateString(),
             ],
             'organisation'       => $feedback->organisation->name,
-            'recipient'          => self::recipient($feedback),
-            'supplier'           => $feedback->supplier ? ['id' => $feedback->supplier->id, 'code' => $feedback->supplier->code, 'name' => $feedback->supplier->name] : null,
+            'recipient'          => self::recipient($feedback, $forSupplier),
+            'supplier'           => $feedback->supplier ? ['id' => $feedback->supplier->id, 'code' => $feedback->supplier->code, 'name' => $forSupplier ? $feedback->supplier->officialName() : $feedback->supplier->full_name] : null,
             'agent'              => $feedback->agent ? ['code' => $feedback->agent->code, 'name' => $feedback->agent->name] : null,
             'purchase_orders'    => self::purchaseOrders($feedback),
             'author'             => $forSupplier ? null : ($feedback->author?->contact_name ?? $feedback->author?->username),
@@ -89,10 +89,10 @@ class StockDeliveryFeedbackResource extends JsonResource
     /**
      * @return array{code: string|null, name: string|null, is_agent: bool}
      */
-    public static function recipient(StockDeliveryFeedback $feedback): array
+    public static function recipient(StockDeliveryFeedback $feedback, bool $forSupplier = false): array
     {
         if ($feedback->supplier) {
-            return ['code' => $feedback->supplier->code, 'name' => $feedback->supplier->name, 'is_agent' => false];
+            return ['code' => $feedback->supplier->code, 'name' => $forSupplier ? $feedback->supplier->officialName() : $feedback->supplier->full_name, 'is_agent' => false];
         }
         if ($feedback->agent) {
             return ['code' => $feedback->agent->code, 'name' => $feedback->agent->name, 'is_agent' => true];
@@ -114,7 +114,7 @@ class StockDeliveryFeedbackResource extends JsonResource
             'code'                   => $item?->supplierProduct?->code ?? $item?->orgStock?->code,
             'org_stock_code'         => $item?->orgStock?->code,
             'name'                   => $item?->supplierProduct?->name ?? $item?->orgStock?->name,
-            'supplier'               => $note->supplier ? ['id' => $note->supplier->id, 'code' => $note->supplier->code, 'name' => $note->supplier->name] : null,
+            'supplier'               => $note->supplier ? ['id' => $note->supplier->id, 'code' => $note->supplier->code, 'name' => $forSupplier ? $note->supplier->officialName() : $note->supplier->full_name] : null,
             'issue'                  => $note->issue->value,
             'issue_label'            => $note->issue->label(),
             'comment'                => $note->comment,

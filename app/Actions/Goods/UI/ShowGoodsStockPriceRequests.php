@@ -262,7 +262,7 @@ class ShowGoodsStockPriceRequests extends OrgAction
                         ? $this->openPurchaseOrderLines($transaction->supplierProduct, $user, (float) $transaction->price_query_unit_cost)
                         : [],
                     'agent'                    => $purchaseOrder->agent?->name,
-                    'supplier'                 => $transaction->supplierProduct?->supplier?->name ?? $purchaseOrder->parent?->name,
+                    'supplier'                 => $transaction->supplierProduct?->supplier?->full_name ?? $purchaseOrder->parent?->name,
                     'code'                     => $transaction->supplierProduct?->code ?? $transaction->orgStock?->code,
                     'units_per_carton'         => (float) ($transaction->supplierProduct?->units_per_carton ?: 1),
                     'currency'                 => $transaction->currencyCodeIn($purchaseOrder),
@@ -336,7 +336,7 @@ class ShowGoodsStockPriceRequests extends OrgAction
                 return [
                     'id'                   => $supplierSubmission->id,
                     'state'                => $supplierSubmission->state->value,
-                    'supplier'             => $supplierSubmission->supplier?->name,
+                    'supplier'             => $supplierSubmission->supplier?->full_name,
                     'supplier_code'        => $supplierSubmission->supplier?->code,
                     'code'                 => $supplierProduct?->code,
                     'currency'             => $supplierProduct?->currency?->code,

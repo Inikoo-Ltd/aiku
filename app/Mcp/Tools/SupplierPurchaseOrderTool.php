@@ -210,7 +210,7 @@ class SupplierPurchaseOrderTool extends Tool
         $preparedTotal = round((float) $preparedLines->sum('org_net_amount'), 2);
 
         return [
-            'supplier'        => $orgSupplier->supplier->code.' ('.$orgSupplier->supplier->name.')',
+            'supplier'        => $orgSupplier->supplier->code.' ('.$orgSupplier->supplier->full_name.')',
             'agent'           => $orgSupplier->orgAgent ? $orgSupplier->orgAgent->agent->organisation->name : null,
             'currency'        => $orgSupplier->supplier->currency->code,
             'being_prepared'  => $beingPrepared ? [

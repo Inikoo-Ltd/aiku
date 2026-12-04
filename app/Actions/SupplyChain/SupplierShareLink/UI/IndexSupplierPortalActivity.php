@@ -80,7 +80,7 @@ class IndexSupplierPortalActivity extends OrgAction
     public function handle(Group $group, ?string $prefix = null): LengthAwarePaginator
     {
         $globalSearch = AllowedFilter::callback('global', function ($query, $value) {
-            $query->where(fn ($query) => $query->whereStartWith('suppliers.code', $value)->orWhereAnyWordStartWith('suppliers.name', $value));
+            $query->where(fn ($query) => $query->whereStartWith('suppliers.code', $value)->orWhereAnyWordStartWith('suppliers.full_name', $value));
         });
 
         if ($prefix) {
@@ -99,7 +99,7 @@ class IndexSupplierPortalActivity extends OrgAction
 
         return $query
             ->defaultSort($lastVisitSort->defaultDirection('desc'))
-            ->select(['suppliers.id', 'suppliers.code', 'suppliers.name', 'suppliers.slug'])
+            ->select(['suppliers.id', 'suppliers.code', 'suppliers.full_name as name', 'suppliers.slug'])
             ->selectRaw('(select count(*) from supplier_portal_contacts c where c.supplier_id = suppliers.id and c.revoked_at is null) as number_emails')
             ->selectRaw('(select count(*) from supplier_portal_profiles p where p.supplier_id = suppliers.id) as number_people')
             ->selectRaw(self::VISITS.' as number_visits')

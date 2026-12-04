@@ -11,7 +11,7 @@
     </style>
 </head>
 <body>
-<h1 style="font-size: 14pt; margin: 0;">{{ $supplier->name }} ({{ $supplier->code }})</h1>
+<h1 style="font-size: 14pt; margin: 0;">{{ $supplier->officialName() }} ({{ $supplier->code }})</h1>
 <div class="label">What was agreed · {{ $organisation?->name ?? 'Every organisation' }} · {{ now()->format('d M Y') }}</div>
 
 <div class="terms">

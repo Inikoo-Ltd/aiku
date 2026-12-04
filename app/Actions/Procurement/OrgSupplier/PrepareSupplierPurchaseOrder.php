@@ -57,7 +57,7 @@ class PrepareSupplierPurchaseOrder extends OrgAction
 
             $lines = $this->lines($orgSupplier);
             if (!$lines) {
-                $fail(__('Nothing to order from :supplier right now', ['supplier' => $orgSupplier->supplier->name]));
+                $fail(__('Nothing to order from :supplier right now', ['supplier' => $orgSupplier->supplier->full_name]));
             }
 
             $purchaseOrder = PurchaseOrder::where('parent_type', 'OrgSupplier')
@@ -82,7 +82,7 @@ class PrepareSupplierPurchaseOrder extends OrgAction
             }
 
             if ($added === 0) {
-                $fail(__('Nothing to order from :supplier right now', ['supplier' => $orgSupplier->supplier->name]));
+                $fail(__('Nothing to order from :supplier right now', ['supplier' => $orgSupplier->supplier->full_name]));
             }
 
             CalculatePurchaseOrderTotalAmounts::run($purchaseOrder);

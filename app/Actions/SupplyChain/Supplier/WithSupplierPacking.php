@@ -70,8 +70,8 @@ trait WithSupplierPacking
                     ->where('id', '!=', $supplier->id)
                     ->where('agent_id', $supplier->agent_id)
                     ->orderBy('code')
-                    ->get(['id', 'code', 'name'])
-                    ->map(fn (Supplier $packagingSupplier) => ['value' => $packagingSupplier->id, 'label' => $packagingSupplier->code.' · '.$packagingSupplier->name])
+                    ->get(['id', 'code', 'full_name'])
+                    ->map(fn (Supplier $packagingSupplier) => ['value' => $packagingSupplier->id, 'label' => $packagingSupplier->code.' · '.$packagingSupplier->full_name])
                     ->all(),
                 'value'       => $model->packaging_supplier_id,
                 'searchable'  => true,

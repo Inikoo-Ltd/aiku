@@ -90,7 +90,7 @@ class ShowGoodsStockQuantityRequests extends OrgAction
                 'url'       => route('grp.org.procurement.purchase_orders.show', [$purchaseOrder->organisation->slug, $purchaseOrder->slug]),
             ],
             'code'             => $supplierProduct?->code ?? $orgStock?->code,
-            'supplier'         => $supplierProduct?->supplier?->name,
+            'supplier'         => $supplierProduct?->supplier?->full_name,
             'agent'            => $purchaseOrder->agent?->name,
             'quantity_ordered' => (float) $transaction->quantity_ordered,
             'asked_quantity'   => (float) $transaction->quantity_query_quantity,

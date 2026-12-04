@@ -218,8 +218,8 @@ class IndexAgentProductsInProduction extends OrgAction
             ->join('supplier_products', 'supplier_products.id', 'purchase_order_transactions.supplier_product_id')
             ->join('suppliers', 'suppliers.id', 'supplier_products.supplier_id')
             ->join('organisations', 'organisations.id', 'purchase_order_transactions.organisation_id')
-            ->selectRaw('suppliers.id as supplier_id, suppliers.code as supplier_code, suppliers.name as supplier_name, production_orders.id as purchase_order_id, production_orders.reference, organisations.code as organisation_code, count(*) as total')
-            ->groupBy('suppliers.id', 'suppliers.code', 'suppliers.name', 'production_orders.id', 'production_orders.reference', 'organisations.code')
+            ->selectRaw('suppliers.id as supplier_id, suppliers.code as supplier_code, suppliers.full_name as supplier_name, production_orders.id as purchase_order_id, production_orders.reference, organisations.code as organisation_code, count(*) as total')
+            ->groupBy('suppliers.id', 'suppliers.code', 'suppliers.full_name', 'production_orders.id', 'production_orders.reference', 'organisations.code')
             ->toBase()
             ->get();
 

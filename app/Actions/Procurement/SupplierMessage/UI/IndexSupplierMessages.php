@@ -52,7 +52,7 @@ class IndexSupplierMessages extends OrgAction
 
         $globalSearch = AllowedFilter::callback('global', function ($query, $value) {
             $query->where(function ($query) use ($value) {
-                $query->whereAny(['supplier_messages.subject', 'supplier_messages.from_address', 'supplier_messages.from_name', 'suppliers.name', 'agents.name', 'partners.name'], 'ILIKE', "%$value%");
+                $query->whereAny(['supplier_messages.subject', 'supplier_messages.from_address', 'supplier_messages.from_name', 'suppliers.full_name', 'agents.name', 'partners.name'], 'ILIKE', "%$value%");
             });
         });
 
@@ -99,7 +99,7 @@ class IndexSupplierMessages extends OrgAction
                 'organisations.slug as organisation_slug',
                 'organisations.code as organisation_code',
             ])
-            ->selectRaw("coalesce(suppliers.name, agents.name, partners.name) as counterpart_name")
+            ->selectRaw("coalesce(suppliers.full_name, agents.name, partners.name) as counterpart_name")
             ->selectRaw("case when supplier_messages.org_agent_id is not null then 'agent' when supplier_messages.org_partner_id is not null then 'partner' when supplier_messages.org_supplier_id is not null then 'supplier' end as counterpart_type")
             ->defaultSort('-sent_at')
             ->allowedSorts(['sent_at', 'subject', 'counterpart_name'])

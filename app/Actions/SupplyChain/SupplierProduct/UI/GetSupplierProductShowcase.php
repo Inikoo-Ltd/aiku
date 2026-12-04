@@ -77,7 +77,7 @@ class GetSupplierProductShowcase
                 'supplier_products.is_available',
                 'supplier_products.supplier_id',
                 'suppliers.code as supplier_code',
-                'suppliers.name as supplier_name',
+                'suppliers.full_name as supplier_name',
                 'suppliers.slug as supplier_slug',
                 'suppliers.agent_id as supplier_agent_id',
                 'suppliers.status as supplier_status',

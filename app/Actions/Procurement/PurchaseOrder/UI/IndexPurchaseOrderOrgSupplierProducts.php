@@ -81,7 +81,7 @@ class IndexPurchaseOrderOrgSupplierProducts extends OrgAction
                 'purchase_order_transactions.org_net_amount as org_net_amount',
                 'purchase_order_transactions.org_exchange as org_exchange',
                 'purchase_order_transactions.id as purchase_order_transaction_id',
-                'suppliers.name as supplier_name',
+                'suppliers.full_name as supplier_name',
                 'org_suppliers.slug as supplier_slug',
             ])
             ->selectRaw("{$orgStockSub} as org_stock_id")

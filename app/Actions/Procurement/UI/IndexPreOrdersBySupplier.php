@@ -77,7 +77,7 @@ class IndexPreOrdersBySupplier extends OrgAction
                 'supplier_products.cost as supplier_unit_cost',
                 'org_suppliers.id as org_supplier_id',
                 'org_suppliers.slug as org_supplier_slug',
-                'suppliers.name as supplier_name',
+                'suppliers.full_name as supplier_name',
                 'suppliers.settings as supplier_settings',
                 'supplier_currencies.code as supplier_currency_code',
             ]);

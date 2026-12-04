@@ -670,7 +670,7 @@ class IndexPurchaseOrders extends OrgAction
                 ],
             ];
         } elseif ($this->parent instanceof OrgSupplier) {
-            $title         = $this->parent->supplier->name;
+            $title         = $this->parent->supplier->full_name;
             $model         = __('Supplier');
             $icon          = [
                 'icon'  => ['fal', 'fa-person-dolly'],
@@ -681,7 +681,7 @@ class IndexPurchaseOrders extends OrgAction
             $subNavigation = $this->getOrgSupplierNavigation($this->parent);
             $actions       = [$this->getOrgSupplierPurchaseOrderAction($this->parent)];
         } elseif ($this->parent instanceof Supplier) {
-            $title         = $this->parent->name;
+            $title         = $this->parent->full_name;
             $model         = __('Supplier');
             $icon          = [
                 'icon'  => ['fal', 'fa-person-dolly'],
@@ -797,10 +797,10 @@ class IndexPurchaseOrders extends OrgAction
             'supplier'     => $agentPurchaseOrders()
                 ->when($organisationFilter, fn ($query) => $this->whereOrganisation($query, $organisationFilter))
                 ->join('suppliers', 'suppliers.id', 'purchase_orders.supplier_id')
-                ->selectRaw('suppliers.slug, suppliers.name, count(*) as total')
-                ->groupBy('suppliers.slug', 'suppliers.name')
+                ->selectRaw('suppliers.slug, suppliers.full_name as name, count(*) as total')
+                ->groupBy('suppliers.slug', 'suppliers.full_name')
                 ->orderByDesc('total')
-                ->orderBy('suppliers.name')
+                ->orderBy('suppliers.full_name')
                 ->toBase()
                 ->get()
                 ->map(fn ($supplier) => [

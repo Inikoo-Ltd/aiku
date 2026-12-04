@@ -71,7 +71,7 @@ class ShowAgentDraftsToSend extends OrgAction
             ->orderBy('o.code')
             ->selectRaw("po.id, po.slug, po.reference, po.organisation_id, po.data->'ready_to_send' as ready_to_send, po.data->'others_asked' as others_asked,
                 o.code as organisation_code, o.name as organisation_name, o.slug as organisation_slug,
-                sup.id as supplier_id, sup.code as supplier_code, sup.name as supplier_name, cur.code as currency, cur.id as currency_id,
+                sup.id as supplier_id, sup.code as supplier_code, sup.full_name as supplier_name, cur.code as currency, cur.id as currency_id,
                 count(pot.id) as lines,
                 json_agg(distinct pot.supplier_product_id) as supplier_product_ids,
                 coalesce(sum(pot.net_amount), 0) as amount,

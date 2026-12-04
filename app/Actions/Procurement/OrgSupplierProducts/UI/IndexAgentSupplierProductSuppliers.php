@@ -55,7 +55,7 @@ class IndexAgentSupplierProductSuppliers extends OrgAction
                 'supplier_products.state',
                 'supplier_products.availability_status',
                 'suppliers.code as supplier_code',
-                'suppliers.name as supplier_name',
+                'suppliers.full_name as supplier_name',
                 'suppliers.slug as supplier_slug',
                 'suppliers.status as supplier_status',
                 'currencies.code as currency_code',
@@ -102,7 +102,7 @@ class IndexAgentSupplierProductSuppliers extends OrgAction
                 'supplier_products.state',
                 'supplier_products.supplier_id',
                 'suppliers.code as supplier_code',
-                'suppliers.name as supplier_name',
+                'suppliers.full_name as supplier_name',
                 'suppliers.slug as supplier_slug',
                 'suppliers.status as supplier_status',
             ]);

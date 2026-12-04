@@ -85,7 +85,7 @@ class IndexSupplierProducts extends OrgAction
             $query->where(function ($query) use ($value) {
                 $query->whereStartWith('supplier_products.code', $value)
                     ->orWhereAnyWordStartWith('supplier_products.name', $value)
-                    ->orWhereAnyWordStartWith('suppliers.name', $value);
+                    ->orWhereAnyWordStartWith('suppliers.full_name', $value);
             });
         });
 
@@ -119,7 +119,7 @@ class IndexSupplierProducts extends OrgAction
                 'supplier_products.units_per_carton',
                 'currencies.code as currency_code',
                 'suppliers.slug as supplier_slug',
-                'suppliers.name as supplier_name',
+                'suppliers.full_name as supplier_name',
             ])
             ->leftJoin('supplier_product_stats', 'supplier_product_stats.supplier_product_id', 'supplier_products.id')
             ->when($parent, function ($query) use ($parent) {
@@ -317,7 +317,7 @@ class IndexSupplierProducts extends OrgAction
             $afterTitle    = ['label' => __('Supplier Products')];
             $iconRight     = ['icon' => 'fal fa-box-usd'];
         } elseif ($this->scope instanceof Supplier) {
-            $title         = $this->scope->name;
+            $title         = $this->scope->full_name;
             $model         = __('Supplier');
             $icon          = [
                 'icon'  => ['fal', 'fa-person-dolly'],

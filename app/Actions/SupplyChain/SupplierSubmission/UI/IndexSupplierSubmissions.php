@@ -69,7 +69,7 @@ class IndexSupplierSubmissions extends OrgAction
      */
     public static function search(Builder|QueryBuilder $query, string|array $value): void
     {
-        $query->where(fn ($query) => $query->whereStartWith('suppliers.code', $value)->orWhereAnyWordStartWith('suppliers.name', $value)->orWhereStartWith('supplier_products.code', $value));
+        $query->where(fn ($query) => $query->whereStartWith('suppliers.code', $value)->orWhereAnyWordStartWith('suppliers.full_name', $value)->orWhereStartWith('supplier_products.code', $value));
     }
 
     public function handle(Group $group, ?string $prefix = null): LengthAwarePaginator
@@ -101,7 +101,7 @@ class IndexSupplierSubmissions extends OrgAction
                 'supplier_submissions.decided_at',
                 'supplier_submissions.data',
                 'suppliers.code as supplier_code',
-                'suppliers.name as supplier_name',
+                'suppliers.full_name as supplier_name',
                 'suppliers.slug as supplier_slug',
                 'supplier_products.code as supplier_product_code',
                 'supplier_products.name as supplier_product_name',

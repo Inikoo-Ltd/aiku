@@ -109,7 +109,7 @@ class IndexSupplierIncidents extends OrgAction
             })
             ->select('parties.*')
             ->selectRaw('coalesce(suppliers.code, agents.code) as code')
-            ->selectRaw('coalesce(suppliers.name, agents.name) as name')
+            ->selectRaw('coalesce(suppliers.full_name, agents.name) as name')
             ->selectRaw('org_suppliers.slug as org_supplier_slug, org_agents.slug as org_agent_slug');
     }
 

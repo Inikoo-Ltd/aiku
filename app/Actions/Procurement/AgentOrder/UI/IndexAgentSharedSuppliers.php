@@ -65,13 +65,13 @@ class IndexAgentSharedSuppliers extends OrgAction
 
         return QueryBuilder::for(Supplier::class)
             ->whereIn('suppliers.id', $shared)
-            ->select(['suppliers.id', 'suppliers.slug', 'suppliers.code', 'suppliers.name'])
+            ->select(['suppliers.id', 'suppliers.slug', 'suppliers.code', 'suppliers.full_name as name'])
             ->selectSub(self::openOrders($agent)->whereColumn('purchase_orders.supplier_id', 'suppliers.id')->selectRaw('coalesce(sum(purchase_orders.cost_items), 0)'), 'total')
             ->defaultSort('-total')
             ->allowedSorts(['code', 'name', 'total'])
             ->allowedFilters([AllowedFilter::callback('global', fn ($query, $value) => $query->where(fn ($query) => $query
                 ->whereAnyWordStartWith('suppliers.code', $value)
-                ->orWhereAnyWordStartWith('suppliers.name', $value)))])
+                ->orWhereAnyWordStartWith('suppliers.full_name', $value)))])
             ->withPaginator($prefix, tableName: request()->route()?->getName())
             ->withQueryString();
     }

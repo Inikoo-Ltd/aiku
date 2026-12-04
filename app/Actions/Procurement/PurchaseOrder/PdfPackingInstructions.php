@@ -97,7 +97,7 @@ class PdfPackingInstructions extends OrgAction
             'code'             => $line->orgStock?->code ?? $supplierProduct->code,
             'supplier_code'    => $line->orgStock && $line->orgStock->code !== $supplierProduct->code ? $supplierProduct->code : null,
             'name'             => $supplierProduct->name,
-            'supplier'         => $supplierProduct->supplier?->name,
+            'supplier'         => $supplierProduct->supplier?->officialName(),
             'image'            => $image,
             'barcode'          => $barcode,
             'barcode_type'     => preg_match('/^\d{13}$/', (string)$barcode) ? 'EAN13' : 'C128B',

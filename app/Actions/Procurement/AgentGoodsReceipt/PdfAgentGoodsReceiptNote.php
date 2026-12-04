@@ -34,7 +34,7 @@ class PdfAgentGoodsReceiptNote extends OrgAction
     public function handle(AgentGoodsReceipt $receipt): string
     {
         $receipt->loadMissing([
-            'supplier:id,name',
+            'supplier:id,name,company_name,contact_name',
             'items.supplierProduct:id,code,name',
             'items.purchaseOrder:id,reference',
             'items.purchaseOrderTransaction:id,quantity_ordered',
@@ -47,7 +47,7 @@ class PdfAgentGoodsReceiptNote extends OrgAction
             'receipt'      => $receipt,
             'agent'        => $agentOrganisation,
             'logo'         => $this->logo($agentOrganisation->image),
-            'supplierName' => $receipt->supplier?->name,
+            'supplierName' => $receipt->supplier?->officialName(),
             'lines'        => $this->lines($receipt->items),
         ])->output();
     }

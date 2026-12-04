@@ -38,7 +38,7 @@ class IndexOrgAgentSuppliers extends OrgAction
         $globalSearch = AllowedFilter::callback('global', function ($query, $value) {
             $query->where(function ($query) use ($value) {
                 $query->whereStartWith('suppliers.code', $value)
-                    ->orWhereAnyWordStartWith('suppliers.name', $value)
+                    ->orWhereAnyWordStartWith('suppliers.full_name', $value)
                     ->orWhereStartWith('agents.code', $value)
                     ->orWhereAnyWordStartWith('agents.name', $value);
             });
@@ -86,7 +86,7 @@ class IndexOrgAgentSuppliers extends OrgAction
             ->defaultSort('suppliers.code')
             ->select([
                 'suppliers.code',
-                'suppliers.name',
+                'suppliers.full_name as name',
                 'suppliers.location',
                 'org_suppliers.slug as org_supplier_slug',
                 'org_agents.slug as org_agent_slug',

@@ -173,7 +173,7 @@ class IndexAgentSalesProducts extends OrgAction
                 'pageHead'    => [
                     'icon'  => ['title' => __('Products'), 'icon' => 'fal fa-box-usd'],
                     'title' => __('Products'),
-                    'model' => $supplier?->name ?? __('Sales'),
+                    'model' => $supplier?->full_name ?? __('Sales'),
                 ],
                 'currency'    => $this->valuation->agentCurrency($agent)[0]->code,
                 'valuation'   => $this->valuation->valuation($agent),

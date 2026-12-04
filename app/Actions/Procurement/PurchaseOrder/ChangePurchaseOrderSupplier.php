@@ -148,7 +148,7 @@ class ChangePurchaseOrderSupplier extends OrgAction
                 'purchase_order_id' => $purchaseOrder->id,
                 'org_supplier_id'   => $oldOrgSupplier->id,
                 'supplier_code'     => $oldOrgSupplier->supplier->code,
-                'supplier_name'     => $oldOrgSupplier->supplier->name,
+                'supplier_name'     => $oldOrgSupplier->supplier->full_name,
                 'reference'         => $purchaseOrder->reference,
                 'by'                => $user?->id,
                 'at'                => $changedAt,
@@ -168,7 +168,7 @@ class ChangePurchaseOrderSupplier extends OrgAction
 
             $purchaseOrder->parent_id   = $newOrgSupplier->id;
             $purchaseOrder->parent_code = $newSupplier->code;
-            $purchaseOrder->parent_name = $newSupplier->name;
+            $purchaseOrder->parent_name = $newSupplier->full_name;
             $purchaseOrder->supplier_id = $newSupplier->id;
             $purchaseOrder->reference   = $reference;
             $purchaseOrder->data        = array_merge($purchaseOrder->data ?? [], ['supplier_changed_from' => [
@@ -272,7 +272,7 @@ class ChangePurchaseOrderSupplier extends OrgAction
         $into = self::purchaseOrdersToJoinQuery($purchaseOrder, [$newOrgSupplier->id])->lockForUpdate()->find((int) $intoPurchaseOrderId);
 
         if (!$into) {
-            throw ValidationException::withMessages(['into_purchase_order_id' => __('Choose an open order of :supplier with the same agent and currency, with no items on a stock delivery', ['supplier' => $newOrgSupplier->supplier->name])]);
+            throw ValidationException::withMessages(['into_purchase_order_id' => __('Choose an open order of :supplier with the same agent and currency, with no items on a stock delivery', ['supplier' => $newOrgSupplier->supplier->full_name])]);
         }
 
         return $into;
@@ -366,11 +366,11 @@ class ChangePurchaseOrderSupplier extends OrgAction
         }
 
         if ($orgSupplier->id === $purchaseOrder->parent_id) {
-            throw ValidationException::withMessages(['org_supplier_id' => __('The order is already with :supplier', ['supplier' => $orgSupplier->supplier->name])]);
+            throw ValidationException::withMessages(['org_supplier_id' => __('The order is already with :supplier', ['supplier' => $orgSupplier->supplier->full_name])]);
         }
 
         if ($orgSupplier->supplier->currency_id !== $purchaseOrder->currency_id) {
-            throw ValidationException::withMessages(['org_supplier_id' => __(':supplier sells in another currency', ['supplier' => $orgSupplier->supplier->name])]);
+            throw ValidationException::withMessages(['org_supplier_id' => __(':supplier sells in another currency', ['supplier' => $orgSupplier->supplier->full_name])]);
         }
 
         return $orgSupplier;
@@ -393,7 +393,7 @@ class ChangePurchaseOrderSupplier extends OrgAction
 
         if ($orgSupplierProduct) {
             if ($orgSupplierProduct->supplierProduct->currency_id !== ($transaction->currency_id ?? $purchaseOrder->currency_id)) {
-                throw ValidationException::withMessages(["lines.$transaction->id.code" => __('The product of :supplier for :code is in another currency', ['supplier' => $orgSupplier->supplier->name, 'code' => $code])]);
+                throw ValidationException::withMessages(["lines.$transaction->id.code" => __('The product of :supplier for :code is in another currency', ['supplier' => $orgSupplier->supplier->full_name, 'code' => $code])]);
             }
 
             return $orgSupplierProduct;

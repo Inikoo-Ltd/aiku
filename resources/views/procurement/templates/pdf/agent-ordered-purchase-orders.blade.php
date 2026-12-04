@@ -72,7 +72,7 @@
         @php($purchaseOrder = $section['purchaseOrder'])
         <tr class="supplier">
             <td colspan="8">
-                {{ $section['supplier']?->code }} {{ $section['supplier']?->name ?? $purchaseOrder->parent_name }}
+                {{ $section['supplier']?->code }} {{ $section['supplier']?->full_name ?? $purchaseOrder->parent_name }}
                 @if($section['supplier']?->phone) · {{ $section['supplier']->phone }}@endif
                 <span style="font-weight: normal;"> · {{ $purchaseOrder->reference }} · {{ $purchaseOrder->submitted_at?->translatedFormat('j M Y') }}</span>
             </td>

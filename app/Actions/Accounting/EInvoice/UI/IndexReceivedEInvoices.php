@@ -72,7 +72,7 @@ class IndexReceivedEInvoices extends OrgAction
                 'received_e_invoices.match_data',
                 'received_e_invoices.supplier_id',
                 'suppliers.code as matched_supplier_code',
-                'suppliers.name as matched_supplier_name',
+                'suppliers.full_name as matched_supplier_name',
                 'purchase_orders.reference as purchase_order_reference',
                 'stock_deliveries.reference as stock_delivery_reference',
             ]);

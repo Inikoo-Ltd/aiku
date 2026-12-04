@@ -165,14 +165,14 @@ class ShowSupplierShoppingDashboard extends OrgAction
                         'icon'  => ['fal', 'fa-shopping-basket'],
                         'title' => __('Shopping'),
                     ],
-                    'model'         => $this->orgSupplier->supplier->name,
+                    'model'         => $this->orgSupplier->supplier->full_name,
                     'title'         => __('Shopping'),
                     'subNavigation' => $this->getOrgSupplierNavigation($this->orgSupplier),
                 ],
                 'orgSupplier' => [
                     'id'       => $this->orgSupplier->id,
                     'slug'     => $this->orgSupplier->slug,
-                    'name'     => $this->orgSupplier->supplier->name,
+                    'name'     => $this->orgSupplier->supplier->full_name,
                     'currency' => $this->orgSupplier->supplier->currency->code,
                 ],
                 'productsRoute' => [

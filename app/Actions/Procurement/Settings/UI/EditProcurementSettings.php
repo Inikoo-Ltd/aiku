@@ -276,13 +276,13 @@ class EditProcurementSettings extends OrgAction
         $suppliersWithOwnFee = Supplier::where('agent_id', $agent->id)
             ->whereNotNull('agent_fee_percentage')
             ->orderBy('code')
-            ->get(['id', 'code', 'name', 'agent_fee_percentage']);
+            ->get(['id', 'code', 'full_name', 'agent_fee_percentage']);
 
         foreach ($suppliersWithOwnFee as $supplier) {
             $fields[UpdateSupplierAgentFeePercentage::fieldName($supplier)] = [
                 'type'        => 'input_number',
                 'bind'        => $percentageBind,
-                'label'       => __('Supplier fee · :supplier', ['supplier' => trim("$supplier->code $supplier->name")]),
+                'label'       => __('Supplier fee · :supplier', ['supplier' => trim("$supplier->code $supplier->full_name")]),
                 'information' => __("Charged on this supplier's goods for every client, instead of the client's default agent fee. Empty goes back to the default agent fee. Give another supplier its own fee from the Agent ledger."),
                 'readonly'    => !$canEditFees,
                 'value'       => (float) $supplier->agent_fee_percentage,

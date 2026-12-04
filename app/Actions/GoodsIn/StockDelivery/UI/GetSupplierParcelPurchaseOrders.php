@@ -54,8 +54,8 @@ class GetSupplierParcelPurchaseOrders extends OrgAction
                 'open_orders.parent_id',
                 'org_suppliers.id'
             )
-            ->orderBy('suppliers.name')
-            ->get(['org_suppliers.id', 'suppliers.code', 'suppliers.name', 'open_orders.purchase_orders'])
+            ->orderBy('suppliers.full_name')
+            ->get(['org_suppliers.id', 'suppliers.code', 'suppliers.full_name as name', 'open_orders.purchase_orders'])
             ->map(fn (object $row) => (array) $row)
             ->all();
     }

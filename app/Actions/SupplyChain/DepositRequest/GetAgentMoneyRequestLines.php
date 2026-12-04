@@ -334,7 +334,7 @@ class GetAgentMoneyRequestLines
                 'agent_payments.notes',
                 'media.ulid as receipt',
                 'suppliers.code as supplier_code',
-                'suppliers.name as supplier_name',
+                'suppliers.full_name as supplier_name',
                 'purchase_orders.reference as purchase_order_reference',
                 'purchase_orders.slug as purchase_order_slug',
                 'requested.amount as requested',
