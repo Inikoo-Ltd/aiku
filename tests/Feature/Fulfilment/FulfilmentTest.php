@@ -3163,7 +3163,7 @@ test('an order email with a PO, a send line and an items table becomes a collect
     $pallet = StorePallet::make()->action($fulfilmentCustomer, array_merge(['warehouse_id' => $this->warehouse->id], Pallet::factory()->definition()));
     $pallet->update(['state' => PalletStateEnum::STORING, 'status' => PalletStatusEnum::STORING]);
     $stock = [];
-    foreach (['HELP5051-SPRAY', 'HELP5051-BALM', 'HELP5051-EAN'] as $reference) {
+    foreach (['HELP5051-SPRAY', 'HELP5051-BALM', 'HELP5051-EAN', '5105051'] as $reference) {
         $stock[StoreStoredItem::make()->action($fulfilmentCustomer, ['reference' => $reference])->id] = ['quantity' => 10];
     }
     SyncStoredItemToPallet::make()->action($pallet, ['stored_item_ids' => $stock]);
@@ -3183,6 +3183,7 @@ test('an order email with a PO, a send line and an items table becomes a collect
     ])
         ->and(ImportPalletReturnFromOrderEmail::parse('Shopify PO 5052 - please pick', $mail('Please send 1 x shampoo', [$row('HELP5051-BALM', 1)], 1).'<p>to Bo Example – PO attached</p>', $codes))->toBeNull()
         ->and(ImportPalletReturnFromOrderEmail::parse('Shopify PO 5052 - please pick', $mail('Please send 1 x shampoo to Bo Example – PO attached', [$row('HELP5051-BALM', 1)], 1), $codes)['customer_reference'])->toBe('5052 example')
+        ->and(ImportPalletReturnFromOrderEmail::parse('Brand 455 Shopify, PO 5054, please pick / dispatch', $mail('Please can you send 1 item to Doug Example as per the attached order:', [$row('5105051', 1)], 1), $codes)['items'])->toBe([['code' => '5105051', 'quantity' => 1.0]])
         ->and(ImportPalletReturnFromOrderEmail::parse('RE: Brand Shopify, PO 5051, please pick', $html, $codes))->toBeNull()
         ->and(ImportPalletReturnFromOrderEmail::parse('Brand retailer order, please pick', $html, $codes))->toBeNull()
         ->and(ImportPalletReturnFromOrderEmail::parse('Brand Shopify, PO 5051', $mail('Please can you send 3 items to Ada Testperson as per the attached order:', [$row('HELP5051-SPRAY', 2), $row('UNKNOWN-1', 1)], 3), $codes))->toBeNull()
