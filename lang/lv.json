@@ -1,4 +1,10 @@
 {
+    "Animated GIF up to 300 KB": "Animēts GIF līdz 300 KB",
+    "Uploading...": "Augšupielādē...",
+    "PNG, JPG, GIF up to 50MB": "PNG, JPG, GIF līdz 50 MB",
+    "Error while uploading GIF": "Kļūda, augšupielādējot GIF",
+    "Error while uploading image": "Kļūda, augšupielādējot attēlu",
+    "Animated GIF :name is :size KB, the most a website animation can be is :max KB. Make it smaller (fewer frames, smaller size) or use a video.": "Animētais GIF :name ir :size KB, tīmekļa vietnes animācija var būt ne lielāka par :max KB. Samaziniet to (mazāk kadru, mazāks izmērs) vai izmantojiet video.",
     "Master Products with Units not matching Trade Unit": "Galvenie produkti, kuru vienības neatbilst tirdzniecības vienībai",
     "Products with Units not matching Trade Unit": "Produkti, kuru vienības neatbilst tirdzniecības vienībai",
     "Products with units not matching their trade unit": "Produkti, kuru vienības neatbilst to tirdzniecības vienībai",
