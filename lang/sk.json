@@ -27790,5 +27790,9 @@
     "Products you add to the new channel get their name and description in this language. You can change it later in the channel settings.": "Produkty, ktoré pridáte do nového kanála, dostanú názov a popis v tomto jazyku. Neskôr ho môžete zmeniť v nastaveniach kanála.",
     "The language could not be saved, please try again.": "Jazyk sa nepodarilo uložiť, skúste to prosím znova.",
     "Products you add to this channel from now on get their name and description in this language, where we have a translation. Products already in this channel keep their texts: select them in My Products and use Re-translate to change them.": "Produkty, ktoré odteraz pridáte do tohto kanála, dostanú názov a popis v tomto jazyku, ak máme preklad. Produkty, ktoré už v kanáli sú, si ponechajú svoje texty: vyberte ich v Moje produkty a zmeňte ich pomocou Re-translate.",
-    "Change language": "Zmeniť jazyk"
+    "Change language": "Zmeniť jazyk",
+    "Choose a webmaster": "Vyberte správcu webu",
+    "No webmaster assigned": "Nie je priradený žiadny správca webu",
+    "Nobody is picked in Assign to, so the task waits in the webmaster department until someone takes it. It is better to assign it to a webmaster. Send it anyway?": "V poli Priradiť komu nie je nikto vybraný, takže úloha bude čakať v oddelení správcov webu, kým si ju niekto nevezme. Je lepšie ju priradiť správcovi webu. Napriek tomu odoslať?",
+    "Send without webmaster": "Odoslať bez správcu webu"
 }

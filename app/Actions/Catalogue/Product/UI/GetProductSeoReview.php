@@ -8,6 +8,7 @@
 
 namespace App\Actions\Catalogue\Product\UI;
 
+use App\Actions\Web\Seo\AskWebmastersToImplementSeoReview;
 use App\Actions\Web\Seo\ImplementProductSeoSuggestion;
 use App\Actions\Web\Seo\StoreFamilySeoReview;
 use App\Actions\Web\Seo\StoreProductSeoReview;
@@ -107,6 +108,8 @@ class GetProductSeoReview
             'can_validate'   => ImplementProductSeoSuggestion::isWebmaster($user, $product),
             'store_route'    => ['name' => 'grp.models.product.seo_review.store', 'parameters' => ['product' => $product->id]],
             'validate_route' => ['name' => 'grp.models.product.seo_review.validate', 'parameters' => ['product' => $product->id]],
+            'webmasters'     => AskWebmastersToImplementSeoReview::webmasterOptions($webpage, $user),
+            'webmaster_id'   => AskWebmastersToImplementSeoReview::currentWebmasterId($webpage),
             'fields'         => $fields->all(),
         ];
     }

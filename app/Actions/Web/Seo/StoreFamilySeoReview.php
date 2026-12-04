@@ -111,7 +111,7 @@ class StoreFamilySeoReview extends OrgAction
                 'shop'         => $family->shop->slug,
                 'family'       => $family->slug,
                 'tab'          => FamilyTabsEnum::EDIT_PAGE->value,
-            ]));
+            ]), webmasterId: Arr::get($modelData, 'webmaster_id'));
         }
 
         return $suggestionsCount;
@@ -218,6 +218,7 @@ class StoreFamilySeoReview extends OrgAction
             'faq.new.*.answer'     => ['nullable', 'string', 'max:65500'],
             'structured_data'           => ['sometimes', 'array'],
             'structured_data.*.json_ld' => ['nullable', 'json'],
+            'webmaster_id'              => AskWebmastersToImplementSeoReview::webmasterRules($this->family->webpage, request()->user()),
         ];
     }
 

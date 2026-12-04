@@ -26114,5 +26114,9 @@
     "Products you add to the new channel get their name and description in this language. You can change it later in the channel settings.": "Os produtos que adicionar ao novo canal recebem o nome e a descrição neste idioma. Pode alterá-lo mais tarde nas definições do canal.",
     "The language could not be saved, please try again.": "Não foi possível guardar o idioma, tente novamente.",
     "Products you add to this channel from now on get their name and description in this language, where we have a translation. Products already in this channel keep their texts: select them in My Products and use Re-translate to change them.": "Os produtos que adicionar a este canal a partir de agora recebem o nome e a descrição neste idioma, quando temos uma tradução. Os produtos que já estão no canal mantêm os seus textos: selecione-os em Os meus produtos e use Re-translate para os alterar.",
-    "Change language": "Alterar idioma"
+    "Change language": "Alterar idioma",
+    "Choose a webmaster": "Escolha um webmaster",
+    "No webmaster assigned": "Nenhum webmaster atribuído",
+    "Nobody is picked in Assign to, so the task waits in the webmaster department until someone takes it. It is better to assign it to a webmaster. Send it anyway?": "Ninguém está selecionado em Atribuir a, por isso a tarefa fica à espera no departamento de webmasters até alguém a assumir. É melhor atribuí-la a um webmaster. Enviar mesmo assim?",
+    "Send without webmaster": "Enviar sem webmaster"
 }
