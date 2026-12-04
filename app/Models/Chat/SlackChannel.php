@@ -200,11 +200,14 @@ class SlackChannel extends Model implements Auditable
             return $query;
         }
 
-        return $query->where(fn (Builder $query) => $query->whereNull('slack_team_id')->orWhereIn('slack_team_id', self::linkedSlackTeams($user)));
+        return $query->where(fn (Builder $query) => $query->whereNull('slack_team_id')
+            ->orWhere('slack_team_id', \App\Actions\Chat\Staff\Discord\ImportDiscordServerHistory::TEAM_ID)
+            ->orWhereIn('slack_team_id', self::linkedSlackTeams($user)));
     }
 
     /**
-     * Another workspace's public channels show only to people with an account there, as in Slack (INI-595).
+     * Another workspace's public channels show only to people with an account there, as in Slack (INI-595). The Discord
+     * archive (INI-625) is no workspace of its own: it shows to everyone who reads the main workspace's channels.
      *
      * @return array<int, string>
      */

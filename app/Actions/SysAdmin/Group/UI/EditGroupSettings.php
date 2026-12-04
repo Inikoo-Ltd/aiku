@@ -8,6 +8,7 @@
 
 namespace App\Actions\SysAdmin\Group\UI;
 
+use App\Actions\Chat\Staff\Discord\ImportDiscordServerHistory;
 use App\Actions\DevOps\SendDeveloperAlert;
 use App\Actions\Helpers\TimeZone\Json\IndexTimeZones;
 use App\Models\Chat\StaffConversation;
@@ -162,6 +163,20 @@ class EditGroupSettings extends OrgAction
                                     ->values()
                                     ->all(),
                                 'value'       => Arr::get($group->settings, 'staff_chat.developer_alerts_conversation_id'),
+                            ],
+                            'staff_chat_discord_import_bot_token' => [
+                                'type'        => 'input',
+                                'label'       => __('Discord import, bot token'),
+                                'value'       => ImportDiscordServerHistory::savedBotToken($group),
+                                'required'    => false,
+                                'information' => __('Saved encrypted; empty it to remove it. Only for bringing the Discord server history into Verba (discord:import-history). Temporary: removed once Discord is closed and the import is no longer needed.'),
+                            ],
+                            'staff_chat_discord_import_guild_id' => [
+                                'type'        => 'input',
+                                'label'       => __('Discord import, server id'),
+                                'required'    => false,
+                                'information' => __('The Discord server to import (Developer Mode → right-click the server → Copy Server ID). Temporary: removed once Discord is closed and the import is no longer needed.'),
+                                'value'       => Arr::get($group->settings, 'staff_chat.discord_import.guild_id'),
                             ],
                         ],
                     ],
