@@ -24,8 +24,10 @@ const props = withDefaults(
 		allStatusValue?: string
 		searchPlaceholder?: string
 		extraFilterActive?: boolean
+		withSearch?: boolean
+		withDates?: boolean
 	}>(),
-	{ loading: false, allStatusValue: "all", extraFilterActive: false }
+	{ loading: false, allStatusValue: "all", extraFilterActive: false, withSearch: true, withDates: true }
 )
 
 const emit = defineEmits<{
@@ -83,7 +85,7 @@ const stickyTopClass = computed(() => (layout.hasTopBanner ? "top-[61px] lg:top-
 		</div>
 
 		<div class="flex flex-wrap items-center gap-2">
-			<IconField class="w-full sm:w-64">
+			<IconField v-if="withSearch" class="w-full sm:w-64">
 				<InputIcon>
 					<FontAwesomeIcon :icon="faSearch" class="text-gray-400" fixed-width aria-hidden="true" />
 				</InputIcon>
@@ -100,7 +102,7 @@ const stickyTopClass = computed(() => (layout.hasTopBanner ? "top-[61px] lg:top-
 
 			<slot name="extra" />
 
-			<div class="flex items-center gap-1.5">
+			<div v-if="withDates" class="flex items-center gap-1.5">
 				<DatePicker
 					v-model="fromDate"
 					:maxDate="toDate ?? undefined"

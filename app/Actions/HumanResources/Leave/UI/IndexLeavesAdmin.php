@@ -238,6 +238,7 @@ class IndexLeavesAdmin extends OrgAction
             }
 
             $table
+                ->withGlobalSearch()
                 ->column(
                     key: 'employee_name',
                     label: __('Employee'),

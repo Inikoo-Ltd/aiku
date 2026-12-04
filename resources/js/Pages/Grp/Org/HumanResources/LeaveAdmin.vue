@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { Head, router, useForm } from "@inertiajs/vue3"
 import { computed, onMounted, reactive, ref, watch } from "vue"
-import { debounce } from "lodash-es"
 import PageHeading from "@/Components/Headings/PageHeading.vue"
 import Table from "@/Components/Table/Table.vue"
 import HrRequestFilters from "@/Components/HumanResources/HrRequestFilters.vue"
@@ -405,7 +404,6 @@ const closeRejectModal = () => {
 }
 
 const filterState = reactive({
-	search: props.filters?.search ?? "",
 	status: props.filters?.status ?? "all",
 	type: props.filters?.type ?? "",
 	from: props.filters?.from ?? "",
@@ -442,9 +440,10 @@ const listVisitOptions = {
 
 const reloadList = (extraQuery: Record<string, any> = {}) => {
 	const query: Record<string, any> = { ...extraQuery }
-	const search = filterState.search.trim()
+	const search = new URLSearchParams(window.location.search).get("filter[global]")
 
 	if (search) query.filter = { global: search }
+
 	if (filterState.status !== "all") query.status = filterState.status
 	if (filterState.type) query.type = filterState.type
 	if (filterState.from) query.from = filterState.from
@@ -453,23 +452,12 @@ const reloadList = (extraQuery: Record<string, any> = {}) => {
 	router.get(route("grp.org.hr.leaves.index", { organisation: (route().params as Record<string, any>).organisation }), query, listVisitOptions)
 }
 
-const reloadListDebounced = debounce(() => reloadList(), 350)
-
-watch(
-	() => filterState.search,
-	() => reloadListDebounced()
-)
-
 watch(
 	() => [filterState.status, filterState.type, filterState.from, filterState.to],
-	() => {
-		reloadListDebounced.cancel()
-		reloadList()
-	}
+	() => reloadList()
 )
 
 const clearFilters = () => {
-	filterState.search = ""
 	filterState.status = "all"
 	filterState.type = ""
 	filterState.from = ""
@@ -718,13 +706,13 @@ const confirmDeleteLeave = (leave: any) => {
 	</Dialog>
 
 	<HrRequestFilters
-		v-model:search="filterState.search"
 		v-model:status="filterState.status"
 		v-model:from="filterState.from"
 		v-model:to="filterState.to"
 		:loading="isLoadingList"
 		:statusOptions="statusFilterOptions"
-		:searchPlaceholder="ctrans('Search employee, type or reason')"
+		:withSearch="false"
+		:withDates="false"
 		:extraFilterActive="filterState.type !== ''"
 		@clear="clearFilters">
 		<template #extra>
