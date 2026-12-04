@@ -32,6 +32,8 @@ class PurgeCloudflareWebsitePages
 
     public const int DEBOUNCE_SECONDS = 600;
 
+    public const int HAND_EDIT_SECONDS = 15;
+
     /**
      * Trigger of the rows that record Cloudflare refusing a purge (HTTP 429); the job retries after Cloudflare's wait.
      */
@@ -66,6 +68,24 @@ class PurgeCloudflareWebsitePages
         if (self::isPurgeable($website)) {
             self::countBan($website);
             static::dispatch($website, 'manual');
+        }
+    }
+
+    /**
+     * For someone changing a redirect or setting a page offline or online by hand: they check the address
+     * straight away. Their next changes in those seconds ride on the same purge, so a run of redirects
+     * typed one after another stays inside the 5 purges a minute Cloudflare allows.
+     */
+    public static function purgeSoon(Website $website): void
+    {
+        if (!self::isPurgeable($website)) {
+            return;
+        }
+
+        self::countBan($website);
+
+        if (Cache::add('cloudflare-page-purge-soon:'.$website->id, true, self::HAND_EDIT_SECONDS)) {
+            static::dispatch($website, 'manual')->delay(self::HAND_EDIT_SECONDS);
         }
     }
 

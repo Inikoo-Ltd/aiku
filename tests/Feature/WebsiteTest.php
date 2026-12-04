@@ -41,6 +41,7 @@ use App\Actions\Web\WebBlock\RemapWebBlockLayoutLinksToWebsite;
 use App\Actions\Web\ModelHasWebBlocks\UpdateModelHasWebBlocks;
 use App\Actions\Web\Redirect\StoreRedirect;
 use App\Actions\Web\Redirect\StoreRedirectFromWebsite;
+use App\Actions\Web\Webpage\ProcessUpdateWebpageUrl;
 use App\Actions\Web\Redirect\StoreRedirectFromWebpage;
 use App\Actions\Web\Website\FetchCruxRecords;
 use App\Actions\Web\Webpage\HydrateWebpage;
@@ -199,6 +200,7 @@ use function Pest\Laravel\actingAs;
 use function Pest\Laravel\delete;
 use function Pest\Laravel\get;
 use function Pest\Laravel\getJson;
+use function Pest\Laravel\patch;
 use function Pest\Laravel\post;
 use function Pest\Laravel\postJson;
 
@@ -1602,6 +1604,50 @@ test('a closed webpage set live again stops redirecting', function (Website $web
         ->and(Redirect::where('from_webpage_id', $reopenedWebpage->id)->exists())->toBeFalse();
 })->depends('create b2b website');
 
+test('a webpage whose address already has a redirect can still be set offline, and the redirect follows, HELP-5119', function (Website $website) {
+    $closingWebpage = StoreWebpage::make()->action($website->storefront, Webpage::factory()->definition());
+    $oldTarget      = StoreWebpage::make()->action($website->storefront, Webpage::factory()->definition());
+    $newTarget      = StoreWebpage::make()->action($website->storefront, Webpage::factory()->definition());
+    $oldTarget->update(['state' => WebpageStateEnum::LIVE]);
+    $newTarget->update(['state' => WebpageStateEnum::LIVE]);
+
+    $redirectOnTheAddress = StoreRedirectFromWebsite::make()->action($website, ['from_url' => 'https://'.$website->domain.'/'.$closingWebpage->url, 'to_url' => $oldTarget->id]);
+    $closingWebpage->update(['state' => WebpageStateEnum::LIVE]);
+    expect($redirectOnTheAddress->from_webpage_id)->toBeNull();
+
+    $closingWebpage = UpdateWebpage::make()->action($closingWebpage, [
+        'state_data' => [
+            'state'               => WebpageStateEnum::CLOSED->value,
+            'redirect_webpage_id' => $newTarget->id,
+        ],
+    ]);
+
+    $redirectsOnTheAddress = Redirect::where('website_id', $website->id)->where('from_path', $closingWebpage->url)->get();
+
+    expect($closingWebpage->state)->toBe(WebpageStateEnum::CLOSED)
+        ->and($redirectsOnTheAddress)->toHaveCount(1)
+        ->and($redirectsOnTheAddress->first()->id)->toBe($redirectOnTheAddress->id)
+        ->and($redirectsOnTheAddress->first()->to_webpage_id)->toBe($newTarget->id)
+        ->and($redirectsOnTheAddress->first()->from_webpage_id)->toBe($closingWebpage->id);
+})->depends('create b2b website');
+
+test('a live webpage renamed onto an address that redirects takes the address, and the redirect it would hide is removed, HELP-5119', function (Website $website) {
+    $renamedWebpage = StoreWebpage::make()->action($website->storefront, Webpage::factory()->definition());
+    $target         = StoreWebpage::make()->action($website->storefront, Webpage::factory()->definition());
+    $renamedWebpage->update(['state' => WebpageStateEnum::LIVE]);
+    $target->update(['state' => WebpageStateEnum::LIVE]);
+
+    $takenPath = 'taken-'.Str::lower(Str::random(6));
+    $oldPath   = $renamedWebpage->url;
+    StoreRedirectFromWebsite::make()->action($website, ['from_url' => 'https://'.$website->domain.'/'.$takenPath, 'to_url' => $target->id]);
+
+    $renamedWebpage->update(['url' => $takenPath]);
+    ProcessUpdateWebpageUrl::run($renamedWebpage, $oldPath);
+
+    expect(Redirect::where('website_id', $website->id)->where('from_path', $takenPath)->exists())->toBeFalse()
+        ->and(Redirect::where('website_id', $website->id)->where('from_path', $oldPath)->value('to_webpage_id'))->toBe($renamedWebpage->id);
+})->depends('create b2b website');
+
 test('a webpage that is not live offers no page speed report', function (Website $website, Webpage $webpage) {
     $this->withoutExceptionHandling();
 
@@ -2796,6 +2842,65 @@ test('publishing a website menu purges cloudflare at once', function (Website $w
     $website->update($original);
 
     PurgeCloudflareWebsitePages::assertPushed(1, fn ($action, array $params, JobDecorator $job) => $params[0]->is($website) && $job->delay === null);
+})->depends('launch website');
+
+test('changing a redirect or setting a page offline or online by hand purges cloudflare seconds later, once for changes made together, HELP-5119', function (Website $website) {
+    config()->set('iris.cache.varnish', true);
+    config()->set('iris.cache.varnish_hosts', ['http://varnish.test']);
+    Http::fake();
+
+    $closingWebpage = StoreWebpage::make()->action($website->storefront, Webpage::factory()->definition());
+    $targetWebpage  = StoreWebpage::make()->action($website->storefront, Webpage::factory()->definition());
+    $otherTarget    = StoreWebpage::make()->action($website->storefront, Webpage::factory()->definition());
+    $closingWebpage->update(['state' => WebpageStateEnum::LIVE]);
+    $targetWebpage->update(['state' => WebpageStateEnum::LIVE]);
+    $otherTarget->update(['state' => WebpageStateEnum::LIVE]);
+    $handMadePath     = fn () => 'hand-made-'.Str::lower(Str::random(6));
+    $deletedRedirect  = StoreRedirectFromWebsite::make()->action($website, ['from_url' => 'https://'.$website->domain.'/'.$handMadePath(), 'to_url' => $targetWebpage->id]);
+    $repointedRedirect = StoreRedirectFromWebsite::make()->action($website, ['from_url' => 'https://'.$website->domain.'/'.$handMadePath(), 'to_url' => $targetWebpage->id]);
+
+    Queue::fake();
+    Cache::forget('cloudflare-page-purge:'.$website->id);
+    Cache::forget('cloudflare-page-purge-soon:'.$website->id);
+
+    $original = Website::find($website->id)->only(['cloudflare_zone_id', 'cloudflare_token']);
+    $website->update(['cloudflare_zone_id' => 'zone-test', 'cloudflare_token' => encrypt('token-test')]);
+
+    $assertPurgesBookedForSecondsLater = fn (int $purges) => PurgeCloudflareWebsitePages::assertPushed(
+        $purges,
+        fn ($action, array $params, JobDecorator $job) => $params[0]->is($website) && ($params[1] ?? null) === 'manual' && $job->delay === PurgeCloudflareWebsitePages::HAND_EDIT_SECONDS
+    );
+    $waitOutTheWindow = fn () => $this->travel(PurgeCloudflareWebsitePages::HAND_EDIT_SECONDS + 1)->seconds();
+
+    patch(route('grp.models.webpage.update', ['webpage' => $closingWebpage->id]), [
+        'state_data' => ['state' => WebpageStateEnum::CLOSED->value, 'redirect_webpage_id' => $targetWebpage->id],
+    ])->assertSessionHasNoErrors();
+    delete(route('grp.models.redirect.delete', ['redirect' => $deletedRedirect->id]))->assertSuccessful();
+    $assertPurgesBookedForSecondsLater(1);
+
+    $waitOutTheWindow();
+    post(route('grp.models.website.redirect.store', ['website' => $website->id]), ['from_url' => $handMadePath(), 'to_url' => $targetWebpage->id])->assertSessionHasNoErrors();
+    $assertPurgesBookedForSecondsLater(2);
+
+    $waitOutTheWindow();
+    post(route('grp.models.webpage.redirect.store', ['webpage' => $targetWebpage->id]), ['type' => RedirectTypeEnum::PERMANENT->value, 'from_url' => $handMadePath()])->assertSessionHasNoErrors();
+    $assertPurgesBookedForSecondsLater(3);
+
+    $waitOutTheWindow();
+    patch(route('grp.models.redirect.update', ['redirect' => $repointedRedirect->id]), ['to_webpage_id' => $otherTarget->id])->assertSessionHasNoErrors();
+    $assertPurgesBookedForSecondsLater(4);
+
+    $waitOutTheWindow();
+    patch(route('grp.models.webpage.update', ['webpage' => $closingWebpage->id]), [
+        'state_data' => ['state' => WebpageStateEnum::LIVE->value],
+    ])->assertSessionHasNoErrors();
+    $assertPurgesBookedForSecondsLater(5);
+
+    $website->update($original);
+
+    expect($closingWebpage->refresh()->state)->toBe(WebpageStateEnum::LIVE)
+        ->and(Redirect::find($deletedRedirect->id))->toBeNull()
+        ->and($repointedRedirect->refresh()->to_webpage_id)->toBe($otherTarget->id);
 })->depends('launch website');
 
 test('cloudflare refusing a purge is recorded and the hourly monitor alerts once a site waits too long', function (Website $website) {

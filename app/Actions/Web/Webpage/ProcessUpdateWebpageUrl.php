@@ -11,6 +11,7 @@ namespace App\Actions\Web\Webpage;
 use App\Actions\Catalogue\Collection\UpdateCollection;
 use App\Actions\Catalogue\Product\UpdateProduct;
 use App\Actions\Catalogue\ProductCategory\UpdateProductCategory;
+use App\Actions\Web\Redirect\DeleteRedirect;
 use App\Actions\Web\Redirect\StoreRedirectFromWebsite;
 use App\Enums\Web\Webpage\WebpageStateEnum;
 use App\Models\Catalogue\Collection;
@@ -53,7 +54,16 @@ class ProcessUpdateWebpageUrl
         UpdateWebpageCanonicalUrl::run($webpage);
         BreakWebpageCache::run($webpage);
 
-        if ($webpage->state == WebpageStateEnum::LIVE && $this->needsRedirect($webpage, $oldUrl)) {
+        if ($webpage->state != WebpageStateEnum::LIVE) {
+            return;
+        }
+
+        Redirect::where('website_id', $webpage->website_id)
+            ->where('from_path', $webpage->url)
+            ->get()
+            ->each(fn (Redirect $shadowedRedirect) => DeleteRedirect::run($shadowedRedirect));
+
+        if ($this->needsRedirect($webpage, $oldUrl)) {
             StoreRedirectFromWebsite::make()->action($webpage->website, [
                 'from_url' => $oldUrl,
                 'to_url'   => $webpage->id,

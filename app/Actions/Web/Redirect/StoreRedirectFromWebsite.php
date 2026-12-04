@@ -8,6 +8,7 @@ use App\Actions\Web\Redirect\Traits\WithStoreRedirect;
 use App\Actions\Web\Webpage\BreakWebpageCache;
 use App\Actions\Web\Webpage\Hydrators\WebpageHydrateRedirects;
 use App\Actions\Web\Webpage\PurgeVarnishPath;
+use App\Actions\Web\Website\Cloudflare\PurgeCloudflareWebsitePages;
 use App\Enums\Catalogue\Shop\ShopTypeEnum;
 use App\Enums\Web\Redirect\RedirectTypeEnum;
 use App\Enums\Web\Webpage\WebpageStateEnum;
@@ -126,6 +127,9 @@ class StoreRedirectFromWebsite extends OrgAction
     {
         $this->initialisationFromShop($website->shop, $request);
 
-        return $this->handle($website, $this->validatedData);
+        $redirect = $this->handle($website, $this->validatedData);
+        PurgeCloudflareWebsitePages::purgeSoon($website);
+
+        return $redirect;
     }
 }

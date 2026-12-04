@@ -14,6 +14,7 @@ use App\Actions\Traits\Authorisations\WithWebEditAuthorisation;
 use App\Actions\Traits\WithActionUpdate;
 use App\Actions\Web\Webpage\BreakWebpageCache;
 use App\Actions\Web\Webpage\PurgeVarnishPath;
+use App\Actions\Web\Website\Cloudflare\PurgeCloudflareWebsitePages;
 use App\Actions\Web\Website\HydrateRedirect;
 use App\Enums\Web\Redirect\RedirectTypeEnum;
 use App\Enums\Web\Webpage\WebpageStateEnum;
@@ -95,7 +96,10 @@ class UpdateRedirect extends OrgAction
     {
         $this->initialisationFromShop($redirect->shop, $request);
 
-        return $this->handle($redirect, $this->validatedData);
+        $redirect = $this->handle($redirect, $this->validatedData);
+        PurgeCloudflareWebsitePages::purgeSoon($redirect->website);
+
+        return $redirect;
     }
 
 
