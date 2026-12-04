@@ -18,7 +18,7 @@ use Laravel\Mcp\Request;
 use Laravel\Mcp\Response;
 use Laravel\Mcp\Server\Attributes\Description;
 
-#[Description('Saves the subject, preview text and texts of a newsletter or marketing email that mailshot-content-tool previewed, after the user saw every before and after and said yes in their own words. Pass the same shop, mailshot and changes, the draft_version of the preview, and their request as request_text. When any change has an error nothing is changed. The texts are saved as a draft in the email workshop and nothing is sent: a person publishes and sends it from the workshop. Refused on emails that are sending, sent, stopped or scheduled. Every change is kept in the AI changes log with the request text and can be undone there. Only for users enrolled to write newsletters through their assistant, in the shops where they can edit marketing.')]
+#[Description('Saves the subject, preview text, texts and layout changes (rows and blocks added, removed, moved, duplicated or restyled) of a newsletter or marketing email that mailshot-content-tool previewed, after the user saw every before and after and said yes in their own words. Pass the same shop, mailshot and changes, the draft_version of the preview, and their request as request_text. When any change has an error nothing is changed. The changes are saved as a draft in the email workshop and nothing is sent: a person publishes and sends it from the workshop. Refused on emails that are sending, sent, stopped or scheduled. Every change is kept in the AI changes log with the request text and can be undone there. Only for users enrolled to write newsletters through their assistant, in the shops where they can edit marketing.')]
 class MailshotContentWriteTool extends AikuMailshotContentTool
 {
     use WithMcpChangeLog;
@@ -71,7 +71,7 @@ class MailshotContentWriteTool extends AikuMailshotContentTool
             $this->recordChange(
                 $request,
                 McpChangeTypeEnum::MAILSHOT_CONTENT,
-                $shop->code.' '.$mailshot->type->value.' '.$mailshot->subject.': '.$changed.' texts',
+                $shop->code.' '.$mailshot->type->value.' '.$mailshot->subject.': '.$changed.' changes',
                 ['mailshot_id' => $mailshot->id],
                 fn () => DB::transaction(function () use ($mailshot, $resolved) {
                     if ($resolved['fields']) {
@@ -105,6 +105,7 @@ class MailshotContentWriteTool extends AikuMailshotContentTool
                 'module_id' => $schema->string()->required(),
                 'value'     => $schema->string()->required(),
             ]))->description('The edits the user confirmed in the preview'),
+            'layout_changes' => $this->layoutChangesSchema($schema),
             'draft_version' => $schema->string()->description('draft_version as returned by the preview')->required(),
             'request_text' => $schema->string()->description('The user\'s request and confirmation, verbatim, kept in the change log')->required(),
         ];

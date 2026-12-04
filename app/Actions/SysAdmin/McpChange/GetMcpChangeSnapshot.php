@@ -132,6 +132,151 @@ class GetMcpChangeSnapshot
         ];
     }
 
+    /**
+     * @return array{before: string, after: string}
+     */
+    public function describeChange(McpChangeTypeEnum $type, array $target, array $before, array $after): array
+    {
+        if ($type === McpChangeTypeEnum::MAILSHOT_CONTENT) {
+            return $this->mailshotContentChange($before, $after);
+        }
+
+        return [
+            'before' => $this->describe($type, $target, $before),
+            'after'  => $this->describe($type, $target, $after),
+        ];
+    }
+
+    /**
+     * Only what differs between the two drafts, so a one word change does not read as the whole email.
+     *
+     * @return array{before: string, after: string}
+     */
+    private function mailshotContentChange(array $before, array $after): array
+    {
+        $plain = fn (?string $html) => Str::limit(Str::squish(html_entity_decode(strip_tags(str_replace('<', ' <', (string) $html)))), 300);
+        $parts = ['before' => [], 'after' => []];
+
+        foreach (['subject', 'preview_text'] as $field) {
+            if ($before[$field] !== $after[$field]) {
+                $parts['before'][] = $field.': '.($before[$field] ?? '-');
+                $parts['after'][]  = $field.': '.($after[$field] ?? '-');
+            }
+        }
+
+        $textsBefore = AikuMailshotContentTool::moduleTexts($before['layout']);
+        $textsAfter  = AikuMailshotContentTool::moduleTexts($after['layout']);
+        foreach (array_intersect_key($textsBefore, $textsAfter) as $moduleId => $text) {
+            if ($text['text'] !== $textsAfter[$moduleId]['text']) {
+                $parts['before'][] = $text['type'].': '.$plain($text['text']);
+                $parts['after'][]  = $text['type'].': '.$plain($textsAfter[$moduleId]['text']);
+            }
+        }
+
+        $label   = fn (array $text) => $text['type'].': '.$plain($text['text']);
+        $removed = array_map($label, array_values(array_diff_key($textsBefore, $textsAfter)));
+        $added   = array_map($label, array_values(array_diff_key($textsAfter, $textsBefore)));
+        foreach ($removed as $index => $text) {
+            $match = array_search($text, $added, true);
+            if ($match !== false) {
+                unset($removed[$index], $added[$match]);
+            }
+        }
+        foreach ($removed as $text) {
+            $parts['before'][] = $text;
+            $parts['after'][]  = Str::before($text, ':').': (removed)';
+        }
+        foreach ($added as $text) {
+            $parts['before'][] = Str::before($text, ':').': (new)';
+            $parts['after'][]  = $text;
+        }
+
+        $structureBefore = $this->mailshotStructure($before['layout']);
+        $structureAfter  = $this->mailshotStructure($after['layout']);
+        if ($structureBefore !== $structureAfter) {
+            $parts['before'][] = $structureBefore;
+            $parts['after'][]  = $structureAfter;
+        }
+
+        foreach ($this->mailshotStyleChanges($before['layout'], $after['layout']) as [$styleBefore, $styleAfter]) {
+            $parts['before'][] = $styleBefore;
+            $parts['after'][]  = $styleAfter;
+        }
+
+        if (!$parts['before'] && $before['layout'] != $after['layout']) {
+            $parts['before'][] = 'workshop draft before';
+            $parts['after'][]  = 'workshop draft changed (styles, links or pictures)';
+        }
+
+        return [
+            'before' => Str::limit(implode(' | ', $parts['before']), 2000),
+            'after'  => Str::limit(implode(' | ', $parts['after']), 2000),
+        ];
+    }
+
+    /**
+     * The workshop styles that differ on the email, on each row and on each block found in both drafts.
+     *
+     * @return array<int, array{0: string, 1: string}>
+     */
+    private function mailshotStyleChanges(array $before, array $after): array
+    {
+        $changes = [];
+        $compare = function (string $label, string $kind, array $old, array $new) use (&$changes) {
+            $paths = collect(AikuMailshotContentTool::styleProperties($kind))
+                ->mapWithKeys(fn (array $definition, string $property) => [$definition['path'] => isset($definition['part']) ? 'line' : $property])
+                ->merge(array_flip(AikuMailshotContentTool::LINK_PATHS[$kind] ?? []));
+            $differ = $paths->filter(fn (string $property, string $path) => data_get($old, $path) !== data_get($new, $path));
+            if ($differ->isNotEmpty()) {
+                $changes[] = [
+                    $label.': '.$differ->map(fn (string $property, string $path) => $property.' '.(data_get($old, $path) ?? '-'))->implode(', '),
+                    $label.': '.$differ->map(fn (string $property, string $path) => $property.' '.(data_get($new, $path) ?? '-'))->implode(', '),
+                ];
+            }
+        };
+
+        $compare('email', 'email', $before, $after);
+
+        $rowsAfter = collect(Arr::get($after, 'page.rows', []))->keyBy(fn (array $row, int $index) => $row['uuid'] ?? "row-$index");
+        $blocksAfter = [];
+        foreach (Arr::get($after, 'page.rows', []) as $rowIndex => $row) {
+            foreach ($row['columns'] ?? [] as $columnIndex => $column) {
+                foreach ($column['modules'] ?? [] as $moduleIndex => $module) {
+                    if (isset($module['uuid'])) {
+                        $blocksAfter[$module['uuid']] = $module;
+                    }
+                    $blocksAfter["position-$rowIndex-$columnIndex-$moduleIndex"] ??= $module;
+                }
+            }
+        }
+
+        foreach (Arr::get($before, 'page.rows', []) as $rowIndex => $row) {
+            $rowAfter = $rowsAfter->get($row['uuid'] ?? "row-$rowIndex");
+            if ($rowAfter) {
+                $compare('row '.($rowIndex + 1), 'row', $row, $rowAfter);
+            }
+            foreach ($row['columns'] ?? [] as $columnIndex => $column) {
+                foreach ($column['modules'] ?? [] as $moduleIndex => $module) {
+                    $moduleAfter = $blocksAfter[AikuMailshotContentTool::moduleId($module, $rowIndex, $columnIndex, $moduleIndex)] ?? null;
+                    if ($moduleAfter) {
+                        $block   = AikuMailshotContentTool::blockType($module);
+                        $summary = Str::limit(AikuMailshotContentTool::blockSummary($module), 40);
+                        $compare($summary === '' ? $block : "$block \"$summary\"", $block, $module, $moduleAfter);
+                    }
+                }
+            }
+        }
+
+        return $changes;
+    }
+
+    private function mailshotStructure(array $layout): string
+    {
+        return 'layout: '.collect(AikuMailshotContentTool::layoutTree($layout))
+            ->map(fn (array $row) => '['.collect($row['columns'])->map(fn (array $column) => collect($column['blocks'])->pluck('block')->implode(', ') ?: 'empty')->implode(' / ').']')
+            ->implode(' ');
+    }
+
     public function describe(McpChangeTypeEnum $type, array $target, array $snapshot): string
     {
         if ($type === McpChangeTypeEnum::INFO_WEBSITE_CONTENT) {

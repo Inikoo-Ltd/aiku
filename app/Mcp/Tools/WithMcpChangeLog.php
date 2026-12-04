@@ -32,7 +32,8 @@ trait WithMcpChangeLog
         $after  = $snapshot->handle($type, $target);
 
         if ($before != $after) {
-            $user = $request->user();
+            $user        = $request->user();
+            $description = $snapshot->describeChange($type, $target, $before, $after);
 
             $this->mcpChange = McpChange::create([
                 'group_id'     => $user->group_id,
@@ -46,8 +47,8 @@ trait WithMcpChangeLog
                 'data'         => array_merge($data, [
                     'target'      => $target,
                     'started_at'  => $startedAt->toIso8601String(),
-                    'before_text' => $snapshot->describe($type, $target, $before),
-                    'after_text'  => $snapshot->describe($type, $target, $after),
+                    'before_text' => $description['before'],
+                    'after_text'  => $description['after'],
                 ]),
             ]);
         }
