@@ -19,6 +19,7 @@ use Illuminate\Support\Facades\Session;
 use Laravel\Passkeys\Contracts\PasskeyLoginResponse;
 use Laravel\Passkeys\Passkeys;
 use Laravel\Passport\Passport;
+use Laravel\Sanctum\Sanctum;
 
 class AuthServiceProvider extends ServiceProvider
 {
@@ -38,6 +39,10 @@ class AuthServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->registerPolicies();
+
+        Sanctum::authenticateAccessTokensUsing(
+            fn ($token, bool $isValid) => $isValid && ($token->abilities !== ['seo-read'] || request()->routeIs('grp.api.seo.*'))
+        );
 
         Passport::authorizationView(function ($parameters) {
             return view('mcp.authorize', $parameters);

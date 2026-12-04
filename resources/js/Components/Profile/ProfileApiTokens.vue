@@ -2,7 +2,8 @@
 import { ref } from 'vue'
 import axios from 'axios'
 import { ctrans } from '@/Composables/useTrans'
-import { notify } from '@kyvg/vue3-notification'
+import InputText from 'primevue/inputtext'
+import Checkbox from 'primevue/checkbox'
 import Button from '@/Components/Elements/Buttons/Button.vue'
 import { useFormatTime } from '@/Composables/useFormatTime'
 
@@ -42,9 +43,11 @@ const canChange = props.data.access.abilities.some(ability => ability.writes)
 
 const tokens = ref<ApiToken[]>(props.data.tokens || [])
 const newTokenName = ref('')
+const newTokenSeoOnly = ref(false)
 const newPlainTextToken = ref('')
 const isCreating = ref(false)
 const deletingId = ref<number | null>(null)
+const errorMessage = ref('')
 
 const refreshTokens = async () => {
     const { data } = await axios.get(route('grp.profile.api-tokens.index'))
@@ -57,19 +60,18 @@ const onCreateToken = async () => {
     }
 
     isCreating.value = true
+    errorMessage.value = ''
     try {
         const { data } = await axios.post(route('grp.profile.api-tokens.store'), {
-            name: newTokenName.value.trim()
+            name: newTokenName.value.trim(),
+            seo_only: newTokenSeoOnly.value
         })
         newPlainTextToken.value = data.token
         newTokenName.value = ''
+        newTokenSeoOnly.value = false
         await refreshTokens()
     } catch (error: any) {
-        notify({
-            title: ctrans('Something went wrong.'),
-            text: ctrans('Failed to create token.'),
-            type: 'error',
-        })
+        errorMessage.value = ctrans('Failed to create token.')
     } finally {
         isCreating.value = false
     }
@@ -77,15 +79,12 @@ const onCreateToken = async () => {
 
 const onDeleteToken = async (token: ApiToken) => {
     deletingId.value = token.id
+    errorMessage.value = ''
     try {
         await axios.delete(route('grp.profile.api-tokens.delete', { tokenId: token.id }))
         await refreshTokens()
     } catch (error: any) {
-        notify({
-            title: ctrans('Something went wrong.'),
-            text: ctrans('Failed to revoke token.'),
-            type: 'error',
-        })
+        errorMessage.value = ctrans('Failed to revoke token.')
     } finally {
         deletingId.value = null
     }
@@ -250,12 +249,12 @@ const onCopySnippet = (key: string, text: string) => {
         </p>
 
         <form class="flex gap-2" @submit.prevent="onCreateToken">
-            <input
+            <InputText
                 v-model="newTokenName"
-                type="text"
                 maxlength="64"
                 :placeholder="ctrans('Give your key a name, e.g. Perplexity')"
-                class="flex-1 rounded-md border-gray-300 text-sm focus:border-indigo-500 focus:ring-indigo-500"
+                size="small"
+                class="flex-1"
             />
             <Button
                 nativeType="submit"
@@ -265,6 +264,11 @@ const onCopySnippet = (key: string, text: string) => {
                 :disabled="!newTokenName.trim()"
             />
         </form>
+        <label class="flex items-start gap-2 text-sm text-gray-600">
+            <Checkbox v-model="newTokenSeoOnly" binary />
+            <span>{{ ctrans('For Looker Studio: this key can only read the SEO data of your shops, nothing else') }}</span>
+        </label>
+        <p v-if="errorMessage" class="text-xs text-red-500">{{ errorMessage }}</p>
 
         <div v-if="newPlainTextToken" class="rounded-md border border-amber-300 bg-amber-50 p-4 space-y-2">
             <p class="text-sm font-medium text-amber-800">
