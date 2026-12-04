@@ -3548,6 +3548,14 @@ test('an artisan finds the trial runs they finished in Trial runs: pink and open
         ->and($run['can_amend'])->toBeTrue()
         ->and(\App\Actions\Production\JobOrder\GetArtisanTrialRuns::run($production, null))->toBe([]);
 
+    $jobOrder->update(['data' => \Illuminate\Support\Arr::except($jobOrder->fresh()->data, 'product_development')]);
+    $legacyStep = \App\Models\Production\ArtefactManufactureTask::where('artefact_id', $item->artefact_id)->firstOrFail();
+    $legacyOil  = \App\Actions\Production\RawMaterial\StoreRawMaterial::make()->action($production, ['type' => 'stock', 'code' => 'LOIL'.$item->id, 'description' => 'Almond oil', 'unit' => 'kilogram']);
+    post(route('grp.models.job-order.trial_run_formulation', ['jobOrder' => $jobOrder->id]), ['steps' => [['recipe_step_id' => $legacyStep->id, 'raw_materials' => [['raw_material_id' => $legacyOil->id, 'quantity_per_unit' => 0.1]]]]])->assertSessionHasNoErrors();
+    expect($jobOrder->fresh()->isRequestedByDevelopment())->toBeFalse()
+        ->and(collect($sample->fresh()->recipe['ingredients'])->pluck('code')->all())->toBe(['LOIL'.$item->id])
+        ->and($trialRuns()[0]['can_amend'])->toBeTrue();
+
     \App\Actions\Goods\ProductDevelopment\Recipe\SubmitProductDevelopmentSample::make()->action($sample->fresh(), $this->user);
     expect($trialRuns()[0]['can_amend'])->toBeTrue();
 

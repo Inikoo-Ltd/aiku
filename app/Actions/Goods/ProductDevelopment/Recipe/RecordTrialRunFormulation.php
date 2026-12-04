@@ -309,7 +309,7 @@ class RecordTrialRunFormulation extends OrgAction
     public function afterValidator(Validator $validator): void
     {
         $sample = $this->sample = self::sampleOf($this->jobOrder);
-        if (!$sample || !$this->jobOrder->isRequestedByDevelopment()) {
+        if (!$sample) {
             $validator->errors()->add('formulation', __('Only a trial run a product development asked for has a formulation'));
 
             return;
