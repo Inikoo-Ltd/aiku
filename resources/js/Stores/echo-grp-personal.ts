@@ -163,6 +163,7 @@ export const useEchoGrpPersonal = defineStore("echo-grp-personal", {
                         sound: chosenAlertSound(soundKind),
                         spoken: ticketAlertSpokenLines()[notification.reason ?? ''] ?? '',
                         url: notification.route,
+                        onOpen: () => openChatPane(notification.route, ctrans('Ticket')),
                     })
                 }
             })
