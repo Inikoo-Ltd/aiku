@@ -11,6 +11,7 @@ namespace App\Actions\Accounting\OrderPaymentApiPoint\WebHooks;
 use App\Actions\Accounting\OrderPaymentApiPoint\UpdateOrderPaymentApiPoint;
 use App\Actions\Accounting\Payment\StorePayment;
 use App\Actions\Accounting\WithCheckoutCom;
+use App\Actions\DevOps\SendDeveloperAlert;
 use App\Actions\IrisAction;
 use App\Actions\Ordering\Order\AttachPaymentToOrder;
 use App\Actions\Ordering\Order\Traits\WithPayAndSubmitOrder;
@@ -29,6 +30,7 @@ use App\Models\Accounting\Payment;
 use App\Models\Accounting\PaymentAccountShop;
 use App\Models\Ordering\Order;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Lorisleiva\Actions\ActionRequest;
 use Lorisleiva\Actions\Concerns\AsAction;
@@ -40,6 +42,8 @@ class CheckoutComOrderPaymentSuccess extends IrisAction
     use WithCheckoutCom;
     use WithRetinaOrderPlacedRedirection;
     use WithPayAndSubmitOrder;
+
+    public const int PENDING_PAYMENT_WAIT_MINUTES = 10;
 
 
     /**
@@ -97,6 +101,10 @@ class CheckoutComOrderPaymentSuccess extends IrisAction
 
         /** Anything else (API error, Pending, Authorized-before-capture, unknown) waits for the
          * capture webhook: money must be captured before the order is marked as paid */
+        if (!Arr::get($checkoutComPayment, 'error')) {
+            $this->rememberPendingPayment($orderPaymentApiPoint, $modelData['cko-payment-id']);
+        }
+
         return [
             'status'         => 'pending',
             'success'        => false,
@@ -105,6 +113,68 @@ class CheckoutComOrderPaymentSuccess extends IrisAction
             'order_id'       => $orderPaymentApiPoint->order->id,
             'cko_payment_id' => $modelData['cko-payment-id'],
         ];
+    }
+
+    /**
+     * Checkout.com can take about a minute to capture a payment the customer has already made.
+     * A checkout page reloaded in that minute used to offer the card form again and the customer
+     * paid twice (PRE-170), so the payment is remembered on its api point and the page waits for it.
+     */
+    public function rememberPendingPayment(OrderPaymentApiPoint $orderPaymentApiPoint, string $checkoutComPaymentId): void
+    {
+        if (Arr::get($orderPaymentApiPoint->data, 'pending_payment.id') == $checkoutComPaymentId) {
+            return;
+        }
+
+        UpdateOrderPaymentApiPoint::run($orderPaymentApiPoint, [
+            'data' => [
+                'pending_payment' => [
+                    'id' => $checkoutComPaymentId,
+                    'at' => now()->toIso8601String(),
+                ]
+            ]
+        ]);
+    }
+
+    /**
+     * The payment a checkout page must wait for instead of taking a new one. A declined payment
+     * moves its api point out of in process, and one that never captures stops counting after
+     * PENDING_PAYMENT_WAIT_MINUTES so the customer is not locked out of paying.
+     */
+    public function pendingPaymentId(Order $order): ?string
+    {
+        $pendingPayment = Arr::get(
+            $order->orderPaymentApiPoint()
+                ->where('state', OrderPaymentApiPointStateEnum::IN_PROCESS)
+                ->whereNotNull('data->pending_payment')
+                ->latest('id')
+                ->first()?->data,
+            'pending_payment'
+        );
+
+        if (!$pendingPayment || Carbon::parse($pendingPayment['at'])->lt(now()->subMinutes(self::PENDING_PAYMENT_WAIT_MINUTES))) {
+            return null;
+        }
+
+        return $pendingPayment['id'];
+    }
+
+    /**
+     * Nothing stops Checkout.com capturing a second payment for an order that owed nothing (two
+     * tabs, or paid again after the wait ran out): it is booked, and staff are told to refund it
+     * instead of waiting for the customer to find it on their bank statement (PRE-170).
+     */
+    private function alertOrderPaidTwice(Order $order, array $paymentData): void
+    {
+        $message = 'Order '.$order->reference.' ('.$order->id.') was already paid in full and another card payment of '
+            .$paymentData['amount'].' '.$order->currency->code.' ('.$paymentData['reference'].') was captured: refund it to the customer.';
+
+        try {
+            Sentry::captureMessage($message);
+            SendDeveloperAlert::dispatch('💸 **Order paid twice by card** 💸', $message)->afterCommit();
+        } catch (\Throwable $e) {
+            Sentry::captureException($e);
+        }
     }
 
     /**
@@ -127,7 +197,9 @@ class CheckoutComOrderPaymentSuccess extends IrisAction
         ];
 
 
-        $order = DB::transaction(function () use ($orderPaymentApiPoint, $paymentAccountShop, $paymentData) {
+        $paymentStored = false;
+
+        $order = DB::transaction(function () use ($orderPaymentApiPoint, $paymentAccountShop, $paymentData, &$paymentStored) {
             /** @var OrderPaymentApiPoint $orderPaymentApiPoint locked to stop the client callback, the redirect and the webhook processing the same payment twice */
             $orderPaymentApiPoint = OrderPaymentApiPoint::lockForUpdate()->find($orderPaymentApiPoint->id);
 
@@ -141,6 +213,7 @@ class CheckoutComOrderPaymentSuccess extends IrisAction
             }
 
             $payment = StorePayment::make()->action($orderPaymentApiPoint->order->customer, $paymentAccountShop->paymentAccount, $paymentData);
+            $paymentStored = true;
 
             $order = $orderPaymentApiPoint->order;
 
@@ -169,6 +242,10 @@ class CheckoutComOrderPaymentSuccess extends IrisAction
 
             return $order;
         });
+
+        if ($paymentStored && round($order->payment_amount - $amount, 2) >= round($order->total_amount, 2)) {
+            $this->alertOrderPaidTwice($order, $paymentData);
+        }
 
         /** Submit runs AFTER the payment transaction commits: a submit failure must never roll
          * back the payment record — that 422s the webhook, checkout.com retries for hours and
