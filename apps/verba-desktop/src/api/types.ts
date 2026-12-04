@@ -96,6 +96,9 @@ export interface Message {
     voice?: VoiceNote | null
     gif_url?: string | null
     call?: Record<string, unknown> | null
+    question?: { ulid?: string, route?: string, status: "waiting" | "working" | "answered" | "limited" | "failed" | "skipped", is_private?: boolean, is_shared?: boolean, asker?: string | null } | null
+    assistant?: { of?: string | null, share?: string | null } | null
+    approval?: { ulid: string, status: "pending" | "approved" | "declined" | "expired", tool?: string | null, details?: string | null } | null
     created_at?: string | null
 }
 
@@ -110,14 +113,51 @@ export interface LookStored {
 export interface VerbaSettings {
     user_id: number
     chat_name: string
+    nickname?: string | null
     chat_theme: string
-    wallpaper: { stored: LookStored }
+    chat_themes?: string[]
+    wallpaper: { stored: LookStored, patterns?: { key: string, label: string, is_seasonal?: boolean }[], colours?: { key: string, hex: string }[] }
     chat_push: Record<string, boolean>
     polish_button: "polish_and_send" | "polish"
     chat_auto_translate: boolean
     starred: string[]
     nicknames: Record<string, string>
     calls_enabled: boolean
+    colleague_alert_sound?: string
+    alert_sounds?: { key: string, label: string }[]
+    alert_preview_seconds?: number
+    verba_more_room?: boolean
+    verba_send_on_drop?: boolean
+}
+
+export interface TeamOption {
+    id: number
+    is_keep?: boolean
+    name?: string | null
+    region?: string | null
+    votes: number
+}
+
+export interface TeamReferendum {
+    id: number
+    kind: "name" | "crest" | "independence"
+    organisation?: { id: number, name: string } | null
+    proposer?: string | null
+    phase: "options" | "voting" | "counting" | "decided"
+    proposals_close_at?: string | null
+    votes_close_at?: string | null
+    outcome?: string | null
+    may_vote: boolean
+    can_add_option: boolean
+    my_option_id?: number | null
+    options: TeamOption[]
+}
+
+export interface TeamRoom {
+    positions?: unknown
+    organisations: { id: number, name: string, member_ids: number[], is_independent?: boolean, can_propose_independence?: boolean }[]
+    can_propose: { name?: boolean, crest?: boolean }
+    referendums: TeamReferendum[]
 }
 
 export interface RealtimeServer {
@@ -181,6 +221,10 @@ export interface SlackReaction {
 export interface SlackMessage {
     id: number
     ts: string
+    is_pinned?: boolean
+    my_reactions?: string[]
+    reply_users?: { name: string }[]
+    latest_reply_at?: string | null
     thread_ts?: string | null
     is_deleted?: boolean
     sent_at?: string | null
@@ -195,6 +239,67 @@ export interface SlackMessage {
     files?: FileAttachment[]
 }
 
+export interface SlackBookmark {
+    id: string | number
+    title: string
+    link: string
+    emoji?: string | null
+}
+
+export interface SlackSearchHit {
+    id: number
+    ts: string
+    thread_ts?: string | null
+    channel: { id: number, name: string }
+    author?: { name: string, avatar?: string | Avatar | null, is_bot?: boolean } | null
+    sent_at: string
+    is_reply?: boolean
+    segments?: unknown[]
+    text?: string | null
+}
+
+export interface HomeStory {
+    id: number | string
+    category: string
+    importance: number
+    headline: string
+    blurb?: string | null
+    author?: string | null
+    avatar?: string | Avatar | null
+    where?: string | null
+    image?: string | Avatar | null
+    url?: string | null
+    happened_at: string
+}
+
+export interface HomePerson {
+    conversation_ulid: string
+    user_id: number
+    name: string
+    avatar?: string | Avatar | null
+}
+
+export interface HomeFeed {
+    stories: HomeStory[]
+    people: HomePerson[]
+    starred: HomePerson[]
+}
+
+export interface ActivityItem {
+    key: string
+    kind: "mention" | "thread" | "dm" | "summary"
+    replies?: number | null
+    at: string
+    is_unread: boolean
+    read_key: string
+    user_id?: number | null
+    who?: string | null
+    avatar?: string | Avatar | null
+    where?: string | null
+    text?: string | null
+    url?: string | null
+}
+
 export interface SlackChannelHeader {
     id: number
     name?: string | null
@@ -204,6 +309,10 @@ export interface SlackChannelHeader {
     is_private?: boolean
     live_channel?: string | null
     member_count?: number | null
+    pinned_count?: number | null
+    bookmarks?: SlackBookmark[] | null
+    is_mine?: boolean
+    is_listed?: boolean
     write?: { allowed: boolean, reason?: string | null } | null
 }
 

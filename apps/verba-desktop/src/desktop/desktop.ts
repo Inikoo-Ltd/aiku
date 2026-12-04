@@ -3,13 +3,24 @@ import { listen } from "@tauri-apps/api/event"
 import { getCurrentWindow } from "@tauri-apps/api/window"
 import { enable as enableAutostart, isEnabled as isAutostartEnabled } from "@tauri-apps/plugin-autostart"
 import { isPermissionGranted, requestPermission, sendNotification } from "@tauri-apps/plugin-notification"
-import { ref } from "vue"
+import { reactive, ref, watch } from "vue"
 
 const PAUSE_KEY = "verba.popups-paused-until"
 const AUTOSTART_OFFERED_KEY = "verba.autostart-offered"
 const ONE_HOUR = 60 * 60 * 1000
 
 export const popupsPausedUntil = ref(Number(localStorage.getItem(PAUSE_KEY) ?? 0))
+
+const DEVICE_PREFERENCES_KEY = "verba.device-preferences"
+
+export const devicePreferences = reactive({
+    popups: true,
+    unreadOnIcon: true,
+    ringWhenHidden: true,
+    ...(JSON.parse(localStorage.getItem(DEVICE_PREFERENCES_KEY) ?? "{}") as Partial<{ popups: boolean, unreadOnIcon: boolean, ringWhenHidden: boolean }>),
+})
+
+watch(devicePreferences, (preferences) => localStorage.setItem(DEVICE_PREFERENCES_KEY, JSON.stringify(preferences)), { deep: true })
 export const isWindowFocused = ref(true)
 
 let chatFromLastPopup: unknown = null
@@ -25,7 +36,7 @@ export function pausePopupsForAnHour() {
 }
 
 export async function showPopup(title: string, body: string, chat: unknown) {
-    if (Date.now() < popupsPausedUntil.value) {
+    if (!devicePreferences.popups || Date.now() < popupsPausedUntil.value) {
         return
     }
     let allowed = await isPermissionGranted()
@@ -39,7 +50,7 @@ export async function showPopup(title: string, body: string, chat: unknown) {
     sendNotification({ title, body })
 }
 
-export const showUnreadCount = (count: number) => invoke<void>("set_unread_count", { count }).catch(() => undefined)
+export const showUnreadCount = (count: number) => invoke<void>("set_unread_count", { count: devicePreferences.unreadOnIcon ? count : 0 }).catch(() => undefined)
 
 export async function startDesktopIntegration() {
     const appWindow = getCurrentWindow()

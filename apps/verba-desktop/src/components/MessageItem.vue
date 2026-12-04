@@ -2,6 +2,7 @@
 import { openUrl } from "@tauri-apps/plugin-opener"
 import { computed, ref } from "vue"
 import { downloadFile } from "../api/media"
+import { decideApproval, firstProblemOf, shareAnswer } from "../api/verba"
 import type { FileAttachment, Message } from "../api/types"
 import { plainTextOf, timeOf } from "../state/messageText"
 import { renderMrkdwn } from "../state/mrkdwn"
@@ -14,7 +15,7 @@ import Icon from "./Icon.vue"
 import SignedMedia from "./SignedMedia.vue"
 
 const props = defineProps<{ message: Message, isBubbles: boolean, ownOnRight: boolean }>()
-const emit = defineEmits<{ reply: [message: Message], forward: [message: Message], record: [kind: "task" | "ticket" | "add", message: Message], remind: [message: Message, when: "hour" | "tomorrow" | "choose"] }>()
+const emit = defineEmits<{ person: [userId: number], reply: [message: Message], forward: [message: Message], record: [kind: "task" | "ticket" | "add", message: Message], remind: [message: Message, when: "hour" | "tomorrow" | "choose"] }>()
 
 const QUICK_REACTIONS = ["✅", "👀", "🙌"]
 
@@ -119,6 +120,15 @@ function onContextMenu(event: MouseEvent) {
 
 const copyText = () => navigator.clipboard.writeText(shownText.value)
 
+async function run(action: () => Promise<unknown>) {
+    problem.value = null
+    try {
+        await action()
+    } catch (error) {
+        problem.value = firstProblemOf(error)
+    }
+}
+
 function onBodyClick(event: MouseEvent) {
     const link = (event.target as HTMLElement).closest("a[data-external]") as HTMLAnchorElement | null
     if (link) {
@@ -135,7 +145,7 @@ const fileSize = (bytes?: number | null) => (bytes ? (bytes > 1048576 ? `${(byte
         <PersonAvatar v-if="!isOnRight" :name="message.user_name" :url="authorAvatar" :colour-id="message.user_id" />
         <div class="body">
             <div class="meta">
-                <strong>{{ nicknameOf(message.user_id, message.user_name) }}</strong>
+                <button type="button" class="author" @click="emit('person', message.user_id)">{{ nicknameOf(message.user_id, message.user_name) }}</button>
                 <span>{{ timeOf(message.created_at) }}</span>
                 <span v-if="message.is_forwarded" class="tag">Forwarded</span>
             </div>
@@ -157,6 +167,20 @@ const fileSize = (bytes?: number | null) => (bytes ? (bytes > 1048576 ? `${(byte
                 <p v-if="message.voice.status === 'transcribing'" class="muted-text">Writing out what was said…</p>
             </div>
             <p v-if="message.call" class="muted-text">Call</p>
+            <p v-if="message.question && message.question.status !== 'answered'" class="muted-text">{{ { waiting: "Waiting for Aiku…", working: "Aiku is working on it…", limited: "Aiku could not finish this one.", failed: "Aiku could not answer.", skipped: "Aiku skipped this one." }[message.question.status] }}</p>
+            <p v-if="message.question?.is_private && message.question.asker" class="muted-text">Answered privately to {{ message.question.asker }}</p>
+            <button v-if="message.assistant?.share" type="button" class="button small-action" @click="run(() => shareAnswer(message.assistant!.share!))">Share where I asked</button>
+            <div v-if="message.approval" class="approval">
+                <template v-if="message.approval.status === 'pending'">
+                    <strong>If you approve, Aiku does exactly this, once:</strong>
+                    <p>{{ message.approval.details }}</p>
+                    <div class="approval-actions">
+                        <button type="button" class="button primary" @click="run(() => decideApproval(message.approval!.ulid, true))">Approve</button>
+                        <button type="button" class="button" @click="run(() => decideApproval(message.approval!.ulid, false))">No</button>
+                    </div>
+                </template>
+                <p v-else class="muted-text">{{ { approved: "Approved", declined: "Declined", expired: "Expired" }[message.approval.status] }}</p>
+            </div>
             <div v-if="reactions.length || tick" class="footer">
                 <button v-for="reaction in reactions" :key="reaction.emoji" type="button" class="reaction" :class="{ mine: reaction.isMine }" @click="reactWith(reaction.emoji)">{{ reaction.emoji }} {{ reaction.count }}</button>
                 <span v-if="tick" class="tick" :class="{ read: tick.isRead }" :title="tick.label"><Icon :icon="tick.isDouble ? faCheckDouble : faCheck" /> {{ tick.label }}</span>
@@ -245,8 +269,41 @@ const fileSize = (bytes?: number | null) => (bytes ? (bytes > 1048576 ? `${(byte
     align-items: baseline;
 }
 
-.meta strong {
+.author {
+    border: 0;
+    background: transparent;
+    padding: 0;
     font-size: 14px;
+    font-weight: 700;
+}
+
+.author:hover {
+    text-decoration: underline;
+}
+
+.approval {
+    margin-top: 6px;
+    border: 1px solid #d9cdfd;
+    background: #f6f2ff;
+    border-radius: 8px;
+    padding: 8px 10px;
+    font-size: 14px;
+}
+
+.approval p {
+    margin: 4px 0;
+    white-space: pre-wrap;
+}
+
+.approval-actions {
+    display: flex;
+    gap: 6px;
+}
+
+.small-action {
+    margin-top: 6px;
+    font-size: 12px;
+    padding: 3px 10px;
 }
 
 .meta span {
