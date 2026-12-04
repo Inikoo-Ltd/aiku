@@ -8,6 +8,7 @@
 
 namespace App\Exports\Reports;
 
+use App\Actions\Maintenance\Inventory\OrgStockMovement\RebuildMissingPickedOrgStockMovements;
 use App\Actions\Production\Artefact\GetArtefactsCostCompleteness;
 use App\Actions\Production\JobOrder\GetJobOrderItemRecipeCost;
 use App\Actions\Traits\WithMarginData;
@@ -21,7 +22,7 @@ use Maatwebsite\Excel\Concerns\WithTitle;
 
 /**
  * HELP-5112: margin of what was sold, line by line, rather than of what was picked in the month. A sale line's cost is the
- * cost of the picks of its delivery note; whatever its picks do not cover of the quantity that left (dispatched, or packed when
+ * cost of the picks of its delivery note, including the ones org_stock_movement:rebuild_missing_picks wrote back for it; whatever its picks do not cover of the quantity that left (dispatched, or packed when
  * the note was invoiced before it was marked dispatched) is estimated at that
  * SKO's average pick cost in the month (else its stock value) and reported apart, which fills the months whose Aurora picks
  * never reached aiku. A line with nothing to cost it by is counted as revenue without cost and kept out of the margin.
@@ -122,6 +123,7 @@ class CostOfGoodsSoldByProductExport implements FromCollection, WithHeadings, Wi
         $currentCost = 'coalesce(nullif(os.sku_value, 0), nullif(os.lpp_per_sku, 0), recipes.unit_cost * greatest(1, trunc(coalesce(os.packed_in, 0))))';
         $minRatio    = GetJobOrderItemRecipeCost::MIN_CURRENT_COST_RATIO;
         $maxRatio    = GetJobOrderItemRecipeCost::MAX_CURRENT_COST_RATIO;
+        $rebuiltMarker = RebuildMissingPickedOrgStockMovements::MARKER;
 
         return "
             with month_pick_cost as (
@@ -129,6 +131,14 @@ class CostOfGoodsSoldByProductExport implements FromCollection, WithHeadings, Wi
                 from org_stock_movements
                 where organisation_id = :organisation_id and type = 'picked' and org_amount <> 0
                   and date >= date_trunc('month', cast(:start as date)) and date < cast(:end as date) + 1
+                group by 1, 2
+            ),
+            rebuilt_picks as (
+                select dni.transaction_id, dni.org_stock_id, sum(-osm.org_amount) as cost, sum(-osm.quantity) as quantity
+                from org_stock_movements osm
+                join delivery_note_items dni on dni.id = (osm.data->>'delivery_note_item_id')::bigint
+                where osm.organisation_id = :organisation_id and osm.type = 'picked' and osm.org_amount <> 0 and osm.data->>'rebuilt' = '$rebuiltMarker'
+                  and osm.date >= cast(:start as date) - interval '3 months' and osm.date < cast(:end as date) + interval '3 months'
                 group by 1, 2
             ),
             recipes as (
@@ -156,7 +166,8 @@ class CostOfGoodsSoldByProductExport implements FromCollection, WithHeadings, Wi
                     invoices.type = 'refund' as is_refund,
                     coalesce(it.quantity / nullif(t.quantity_ordered, 0), 1) as share,
                     dispatched.quantity as dispatched,
-                    picked.cost as picked_cost, coalesce(picked.quantity, 0) as picked_quantity,
+                    case when picked.cost is not null or rebuilt_picks.cost is not null then coalesce(picked.cost, 0) + coalesce(rebuilt_picks.cost, 0) end as picked_cost,
+                    coalesce(picked.quantity, 0) + coalesce(rebuilt_picks.quantity, 0) as picked_quantity,
                     coalesce(month_pick_cost.unit_cost, nullif(os.sku_value, 0), nullif(os.lpp_per_sku, 0)) as estimate_unit_cost
                 from invoice_transaction_has_org_stocks b
                 join invoice_transactions it on it.id = b.invoice_transaction_id
@@ -167,6 +178,7 @@ class CostOfGoodsSoldByProductExport implements FromCollection, WithHeadings, Wi
                 left join products on it.model_type = 'Product' and products.id = it.model_id
                 left join product_categories family on family.id = products.family_id
                 left join recipes on recipes.org_stock_id = b.org_stock_id
+                left join rebuilt_picks on rebuilt_picks.transaction_id = it.transaction_id and rebuilt_picks.org_stock_id = b.org_stock_id
                 left join month_pick_cost on month_pick_cost.org_stock_id = b.org_stock_id and month_pick_cost.month = date_trunc('month', it.date)::date
                 left join lateral (
                     select coalesce(sum(greatest(coalesce(dni.quantity_dispatched, 0), coalesce(dni.quantity_packed, 0))), 0) as quantity

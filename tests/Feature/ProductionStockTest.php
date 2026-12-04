@@ -176,6 +176,11 @@ test('raw material linked to org stock derives quantities from it', function () 
     \App\Actions\Production\RawMaterial\Hydrators\RawMaterialHydrateFromOrgStock::run($rawMaterial->refresh());
 
     expect((float)$rawMaterial->refresh()->quantity_on_location)->toBe(10.0);
+
+    $orgStock->update(['sku_value' => 30, 'packed_in' => 3]);
+    \App\Actions\Production\RawMaterial\Hydrators\RawMaterialHydrateFromOrgStock::run($rawMaterial->refresh());
+
+    expect((float)$rawMaterial->refresh()->unit_cost)->toBe(10.0);
 });
 
 test('artefact links to trade unit and org stock', function () {

@@ -5149,7 +5149,7 @@ test('cost of goods sold by product costs each sale line from its picks, estimat
         return [$orgStock, $location];
     };
     [$bought, $boughtLocation] = $sko('BUY', 60);
-    [$made] = $sko('MADE', 4, 1);
+    [$made, $madeLocation] = $sko('MADE', 4, 1);
     [$notSent] = $sko('NOSEND', 5);
     [$badRecipe] = $sko('BADRCP', 4, 10);
 
@@ -5221,6 +5221,19 @@ test('cost of goods sold by product costs each sale line from its picks, estimat
     DB::table('raw_materials')->where('id', $material->id)->update(['unit_cost' => 0]);
     $materialToFix = (new \App\Exports\Reports\CostOfGoodsSoldCostsToFixExport($this->organisation->id, '2001-05-01', '2001-05-31'))->collection()->firstWhere('code', $material->code);
     expect($materialToFix->name)->toBe('HELP-5112 material')->and($materialToFix->issue)->toBe('no_cost');
+
+    \App\Actions\Inventory\OrgStockMovement\StoreOrgStockMovement::make()->action($made, $madeLocation, [
+        'quantity' => -10,
+        'type'     => \App\Enums\Inventory\OrgStockMovement\OrgStockMovementTypeEnum::PICKED,
+    ]);
+    $madeDeliveryNoteItemId = DB::table('delivery_note_items')->where('delivery_note_id', $deliveryNoteId)->where('org_stock_id', $made->id)->value('id');
+    DB::table('org_stock_movements')->where('org_stock_id', $made->id)->where('type', 'picked')->update([
+        'date' => '2001-05-12', 'org_amount' => -45, 'parent_type' => 'DeliveryNote', 'parent_id' => $deliveryNoteId,
+        'data' => json_encode(['rebuilt' => \App\Actions\Maintenance\Inventory\OrgStockMovement\RebuildMissingPickedOrgStockMovements::MARKER, 'delivery_note_item_id' => $madeDeliveryNoteItemId]),
+    ]);
+    $byMonth = new \App\Exports\Reports\CostOfGoodsSoldByProductExport($this->organisation->id, '2001-05-01', '2001-05-31', 'month', (new \App\Exports\Reports\CostOfGoodsSoldByProductExport($this->organisation->id, '2001-05-01', '2001-05-31'))->queryProductRows()
+        ->where('product_code', $product->code)->values());
+    expect($byMonth->collection()->map(fn ($row) => $byMonth->map($row))->values()->all())->toBe([['2001-05', 1600.0, 1300.0, 45.0, 540.0, 585.0, 715.0, 55.0, 300.0, 1000.0, 500.0, 50.0, 600.0]]);
 
     get(route('grp.org.reports.cogs.margin_export', [$this->organisation->slug, 'start_date' => '2001-05-01', 'end_date' => '2001-05-31']))->assertOk();
 });
