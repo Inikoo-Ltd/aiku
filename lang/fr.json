@@ -19077,6 +19077,8 @@
     "Back to todo": "Remettre à faire",
     "Can't be done": "Impossible à faire",
     "I will do it": "Je m'en charge",
+    "Mark :reference done": "Marquer la tâche :reference comme terminée",
+    "Answer for the customer: it is translated into their language and sent to them": "Réponse pour le client : elle est traduite dans sa langue et lui est envoyée",
     "Why can't :reference be done?": "Pourquoi cette tâche (:reference) ne peut-elle pas être réalisée ?",
     "Working on it": "Je travaille dessus",
     "Not yet": "Pas encore",

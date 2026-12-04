@@ -21107,6 +21107,8 @@
     "You are not in this task's chat.": "Nie uczestniczysz w czacie tego zadania.",
     "Back to todo": "Z powrotem do zrobienia",
     "I will do it": "Biorę to na siebie",
+    "Mark :reference done": "Oznacz zadanie :reference jako wykonane",
+    "Answer for the customer: it is translated into their language and sent to them": "Odpowiedź dla klienta: zostanie przetłumaczona na jego język i wysłana do niego",
     "Why can't :reference be done?": "Dlaczego zadania :reference nie da się wykonać?",
     "Working on it": "Pracuję nad tym",
     "Not yet": "Jeszcze nie",
