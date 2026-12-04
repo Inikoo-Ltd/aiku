@@ -7,7 +7,7 @@ import Image from "@common/Components/Image.vue"
 import { inject, ref, onMounted, defineAsyncComponent } from 'vue';
 import { library } from "@fortawesome/fontawesome-svg-core";
 import { faGalaxy, faTimesCircle, faUserCircle } from "@fas";
-import { faBaby, faShoppingCart as falShoppingCart, faCactus, faObjectGroup, faUser, faHouse, faTruck, faTag, faPhone, faUserCircle as falUserCircle, faBars } from "@fal";
+import { faBaby, faShoppingCart as falShoppingCart, faCactus, faObjectGroup, faUser, faHouse, faTruck, faTag, faPhone, faUserCircle as falUserCircle, faBars, faSignIn } from "@fal";
 import {
     faBackpack,
     faTruckLoading,
@@ -41,7 +41,7 @@ import { urlLoginWithRedirect } from '@/Composables/urlLoginWithRedirect'
 library.add(
     faTimesCircle, faUser, faCactus, faBaby, falShoppingCart, faObjectGroup, faGalaxy, faLambda, faBackpack, faHouse, faTruck, faTag, faPhone, faBars,
     faTruckLoading, faTruckMoving, faTruckContainer, faUserRegular, faWarehouse, faWarehouseAlt, faShippingFast, faInventory, faUserCircle,
-    faDollyFlatbedAlt, faBoxes, faShoppingCart, faBadgePercent, faChevronRight, faCaretRight, faPhoneAlt, faGlobe, faPercent, faPoundSign, faClock, falUserCircle
+    faDollyFlatbedAlt, faBoxes, faShoppingCart, faBadgePercent, faChevronRight, faCaretRight, faPhoneAlt, faGlobe, faPercent, faPoundSign, faClock, falUserCircle, faSignIn
 );
 
 
@@ -72,6 +72,9 @@ const computedSelectedSidebarData = computed(() => {
 
 const screenType = inject('screenType', 'desktop')
 
+const mobileLogoSource = computed(() => props.headerData?.mobile?.logo?.image?.source || props.headerData?.logo?.image?.source)
+const mobileLogoHeight = computed(() => Math.min(120, Math.max(30, Number(props.headerData?.mobile?.logo?.height) || 50)))
+
 // Method: to remove fontSize from properties
 const getStylesRemoveFontSize = (properties, screenType) => {
     const xxx = { ...getStyles(properties, screenType) }
@@ -83,7 +86,7 @@ const getStylesRemoveFontSize = (properties, screenType) => {
 
 <template>
     <div id="mobile-header" class="block md:hidden p-3">
-        <div class="grid grid-cols-3 items-center justify-between">
+        <div class="grid grid-cols-[1fr_minmax(0,auto)_1fr] items-center gap-x-2">
             <!-- Section: Hamburger & Search -->
             <div class="flex items-center gap-x-1 w-fit">
                 <!-- Hamburger Sidebar -->
@@ -120,8 +123,8 @@ const getStylesRemoveFontSize = (properties, screenType) => {
 
             <!-- Section: Logo -->
             <div class="xcol-span-2 flex items-center w-full" :class="layout.retina?.type == 'b2b' ? 'justify-start' : 'justify-center'">
-                <component :is="LinkIris" :href="'/'" class="block h-[50px] w-full max-w-32">
-                    <Image v-if="headerData.logo?.image?.source" :src="headerData.logo?.image?.source" alt="logo"
+                <component :is="LinkIris" :href="'/'" class="block max-w-full" :style="{ height: `${mobileLogoHeight}px` }">
+                    <Image v-if="mobileLogoSource" :src="mobileLogoSource" :alt="headerData.logo?.alt || 'logo'"
                         :imgAttributes="{ loading: 'eager', decoding: 'async' }"
                         class="w-full h-full"
                         :style="{ maxWidth: '100%', objectFit: 'contain' }" />

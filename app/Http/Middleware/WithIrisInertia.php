@@ -26,24 +26,42 @@ trait WithIrisInertia
 
     public const int HEADER_LOGO_SIZE = 160;
 
+    public const int MOBILE_HEADER_LOGO_HEIGHT = 50;
+
+    public const int MOBILE_HEADER_LOGO_MIN_HEIGHT = 30;
+
+    public const int MOBILE_HEADER_LOGO_MAX_HEIGHT = 120;
+
     /**
      * Header logos are stored as unresized originals in published_layout;
-     * rebuild the source capped at HEADER_LOGO_SIZE (2x variant added by GetPictureSources).
+     * rebuild the desktop source capped at HEADER_LOGO_SIZE and the mobile one at its display height
+     * (2x variant added by GetPictureSources).
      */
     protected function resizeHeaderLogo(array $header): array
     {
-        $source = Arr::get($header, 'header.data.fieldValue.logo.image.source');
+        $mobileLogoHeight = (int) Arr::get($header, 'header.data.fieldValue.mobile.logo.height') ?: self::MOBILE_HEADER_LOGO_HEIGHT;
+        $mobileLogoHeight = min(self::MOBILE_HEADER_LOGO_MAX_HEIGHT, max(self::MOBILE_HEADER_LOGO_MIN_HEIGHT, $mobileLogoHeight));
+
+        $desktopSource = Arr::get($header, 'header.data.fieldValue.logo.image.source');
+        if (!is_array(Arr::get($header, 'header.data.fieldValue.mobile.logo.image.source')) && is_array($desktopSource)) {
+            data_set($header, 'header.data.fieldValue.mobile.logo.image.source', $desktopSource);
+        }
+
+        $header = $this->resizeLogoAt($header, 'header.data.fieldValue.logo.image.source', self::HEADER_LOGO_SIZE, self::HEADER_LOGO_SIZE);
+
+        return $this->resizeLogoAt($header, 'header.data.fieldValue.mobile.logo.image.source', 0, $mobileLogoHeight);
+    }
+
+    protected function resizeLogoAt(array $header, string $path, int $width, int $height): array
+    {
+        $source = Arr::get($header, $path);
         if (!is_array($source)) {
             return $header;
         }
 
         $media = $this->findMediaFromImgProxyUrl(Arr::get($source, 'original'));
         if ($media) {
-            data_set(
-                $header,
-                'header.data.fieldValue.logo.image.source',
-                GetPictureSources::run($media->getImage()->resize(self::HEADER_LOGO_SIZE, self::HEADER_LOGO_SIZE))
-            );
+            data_set($header, $path, GetPictureSources::run($media->getImage()->resize($width, $height)));
         }
 
         return $header;
