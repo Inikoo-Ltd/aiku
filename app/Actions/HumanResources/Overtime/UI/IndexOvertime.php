@@ -104,7 +104,7 @@ class IndexOvertime extends OrgAction
     public function rules(): array
     {
         return [
-            'status' => ['sometimes', 'nullable', Rule::enum(OvertimeRequestStatusEnum::class)],
+            'status' => ['sometimes', 'nullable', Rule::in([...array_column(OvertimeRequestStatusEnum::cases(), 'value'), 'all'])],
             'from'   => ['sometimes', 'nullable', 'date_format:Y-m-d'],
             'to'     => ['sometimes', 'nullable', 'date_format:Y-m-d'],
         ];
@@ -125,7 +125,8 @@ class IndexOvertime extends OrgAction
                     key: 'requested_date',
                     label: __('Requested'),
                     canBeHidden: false,
-                    sortable: true
+                    sortable: true,
+                    align: 'right'
                 )
                 ->column(
                     key: 'employee_name',
@@ -136,7 +137,7 @@ class IndexOvertime extends OrgAction
                 )
                 ->column(
                     key: 'approver_name',
-                    label: __('Approver'),
+                    label: __('Approved by'),
                     canBeHidden: true,
                     sortable: true,
                     searchable: true
@@ -145,31 +146,36 @@ class IndexOvertime extends OrgAction
                     key: 'requested_start_at',
                     label: __('Request From'),
                     canBeHidden: true,
-                    sortable: true
+                    sortable: true,
+                    align: 'right'
                 )
                 ->column(
                     key: 'requested_duration_minutes',
                     label: __('Request duration'),
                     canBeHidden: true,
-                    sortable: true
+                    sortable: true,
+                    align: 'right'
                 )
                 ->column(
                     key: 'recorded_start_at',
                     label: __('Recorded from'),
                     canBeHidden: true,
-                    sortable: true
+                    sortable: true,
+                    align: 'right'
                 )
                 ->column(
                     key: 'recorded_end_at',
                     label: __('Recorded to'),
                     canBeHidden: true,
-                    sortable: true
+                    sortable: true,
+                    align: 'right'
                 )
                 ->column(
                     key: 'recorded_duration_minutes',
                     label: __('Recorded duration'),
                     canBeHidden: true,
-                    sortable: true
+                    sortable: true,
+                    align: 'right'
                 )
                 // ->column(
                 //     key: 'recorder_name',
@@ -261,7 +267,7 @@ class IndexOvertime extends OrgAction
                 'data'               => $overtimeRequests,
                 'filters'            => [
                     'search' => (string) $request->input('filter.global', ''),
-                    'status' => $this->validatedData['status'] ?? null,
+                    'status' => $this->statusFilter() ?? 'all',
                     'from'   => $this->validatedData['from'] ?? null,
                     'to'     => $this->validatedData['to'] ?? null,
                 ],
@@ -285,6 +291,7 @@ class IndexOvertime extends OrgAction
                         'label' => $overtimeType->name,
                     ])
                     ->values(),
+                'statusCounts'       => OvertimeRequest::where('organisation_id', $this->organisation->id)->toBase()->groupBy('status')->selectRaw('status, count(*) as count')->pluck('count', 'status'),
                 'statusOptions'      => collect(OvertimeRequestStatusEnum::labels())
                     ->map(fn ($label, $value) => [
                         'value' => $value,
@@ -299,7 +306,17 @@ class IndexOvertime extends OrgAction
     {
         $this->initialisation($organisation, $request);
 
-        return $this->handle($organisation, null, $this->validatedData);
+        return $this->handle($organisation, null, [...$this->validatedData, 'status' => $this->statusFilter()]);
+    }
+
+    /**
+     * Pending is the work queue and the default view; "all" lifts the status filter.
+     */
+    private function statusFilter(): ?string
+    {
+        $status = $this->validatedData['status'] ?? null ?: 'pending';
+
+        return $status === 'all' ? null : $status;
     }
 
     public function getBreadcrumbs(string $routeName, array $routeParameters): array

@@ -11,7 +11,7 @@ import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { faInfoCircle } from "@fal"
 
 defineProps<{
-	options: Array<{ label: string; value: T; icon?: any; tone?: "gray" | "emerald" | "amber" | "red" | "primary"; disabled?: boolean; count?: number; note?: string; help?: string }>
+	options: Array<{ label: string; value: T; icon?: any; tone?: "gray" | "emerald" | "amber" | "red" | "primary"; disabled?: boolean; count?: number; note?: string; help?: string; dot?: string }>
 	ariaLabel?: string
 	iconOnly?: boolean
 	soft?: boolean
@@ -25,6 +25,7 @@ const model = defineModel<T | T[]>()
 	<SelectButton v-model="model" :options="options" optionLabel="label" optionValue="value" optionDisabled="disabled" dataKey="value" :multiple="multiple" :allowEmpty="!!multiple" class="segmented-toggle" :class="{ 'segmented-toggle-soft': soft }" :aria-label="ariaLabel">
 		<template #option="{ option }">
 			<span v-tooltip="iconOnly ? option.label : undefined" :data-tone="option.tone" class="flex items-center gap-1.5">
+				<span v-if="option.dot" class="h-1.5 w-1.5 rounded-full" :class="option.dot" aria-hidden="true" />
 				<FontAwesomeIcon v-if="option.icon" :icon="option.icon" fixed-width aria-hidden="true" />
 				<span :class="{ 'sr-only': iconOnly }">{{ option.label }}</span>
 				<span v-if="option.count !== undefined" class="segmented-toggle-count">{{ option.count > 99 ? '99+' : option.count }}</span>

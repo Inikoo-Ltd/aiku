@@ -1,11 +1,9 @@
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from "vue"
 import { Head, router, useForm } from "@inertiajs/vue3"
-import { debounce } from "lodash-es"
 import PageHeading from "@/Components/Headings/PageHeading.vue"
-import Pagination from "@/Components/Table/Pagination.vue"
+import Table from "@/Components/Table/Table.vue"
 import Button from "@/Components/Elements/Buttons/Button.vue"
-import HrRequestCard from "@/Components/HumanResources/HrRequestCard.vue"
 import HrRequestFilters from "@/Components/HumanResources/HrRequestFilters.vue"
 import HrConfirmDialog from "@/Components/HumanResources/HrConfirmDialog.vue"
 import EmployeeAvatar from "@/Components/HumanResources/EmployeeAvatar.vue"
@@ -18,11 +16,11 @@ import { useFormatTime } from "@/Composables/useFormatTime"
 import { capitalize } from "@/Composables/capitalize"
 import { PageHeadingTypes } from "@/types/PageHeading"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
-import { ctrans, ctransChoice } from "@/Composables/useTrans"
-import { faCheck, faTimes, faClock, faPaperclip, faCalendarAlt } from "@fal"
+import { ctrans } from "@/Composables/useTrans"
+import { faCheck, faTimes, faPaperclip } from "@fal"
 import { library } from "@fortawesome/fontawesome-svg-core"
 
-library.add(faCheck, faTimes, faClock, faPaperclip, faCalendarAlt)
+library.add(faCheck, faTimes, faPaperclip)
 
 interface Adjustment {
 	id: number
@@ -49,6 +47,7 @@ const props = defineProps<{
 	pageHead: PageHeadingTypes
 	adjustments: any
 	status_options: Record<string, string>
+	status_counts?: Record<string, number>
 	can_edit?: boolean
 	filters?: {
 		search: string
@@ -69,7 +68,6 @@ const rejectForm = useForm({
 })
 
 const filterState = reactive({
-	search: props.filters?.search ?? "",
 	status: props.filters?.status ?? "all",
 	from: props.filters?.from ?? "",
 	to: props.filters?.to ?? "",
@@ -77,18 +75,12 @@ const filterState = reactive({
 const isLoadingList = ref(false)
 
 const statusFilterOptions = computed(() => [
-	{ label: ctrans("All"), value: "all" },
-	{ label: ctrans("Pending"), value: "pending", tone: "amber" as const },
-	{ label: ctrans("Approved"), value: "approved", tone: "emerald" as const },
-	{ label: ctrans("Rejected"), value: "rejected", tone: "red" as const },
+	{ label: ctrans("All"), value: "all", count: Object.values(props.status_counts ?? {}).reduce((sum, count) => sum + Number(count), 0) },
+	{ label: ctrans("Pending"), value: "pending", dot: "bg-amber-500", count: Number(props.status_counts?.pending ?? 0) },
+	{ label: ctrans("Approved"), value: "approved", dot: "bg-green-500", count: Number(props.status_counts?.approved ?? 0) },
+	{ label: ctrans("Rejected"), value: "rejected", dot: "bg-red-500", count: Number(props.status_counts?.rejected ?? 0) },
 ])
 
-const rows = computed<Adjustment[]>(() => props.adjustments?.data ?? [])
-const paginationMeta = computed(() => props.adjustments?.meta ?? props.adjustments ?? {})
-const totalRequests = computed<number>(() => paginationMeta.value?.total ?? rows.value.length)
-const hasActiveFilters = computed(
-	() => filterState.search.trim() !== "" || filterState.status !== "all" || filterState.from !== "" || filterState.to !== ""
-)
 
 const listVisitOptions = {
 	preserveState: true,
@@ -107,44 +99,20 @@ const organisationParameter = () => (route().params as Record<string, any>).orga
 
 const reloadList = (extraQuery: Record<string, any> = {}) => {
 	const query: Record<string, any> = { ...extraQuery }
-	const search = filterState.search.trim()
+	const search = new URLSearchParams(window.location.search).get("filter[global]")
 
 	if (search) query.filter = { global: search }
-	if (filterState.status !== "all") query.status = filterState.status
-	if (filterState.from) query.from = filterState.from
-	if (filterState.to) query.to = filterState.to
+	query.status = filterState.status
+	if (filterState.from && filterState.status !== "pending") query.from = filterState.from
+	if (filterState.to && filterState.status !== "pending") query.to = filterState.to
 
 	router.get(route("grp.org.hr.adjustments.index", { organisation: organisationParameter() }), query, listVisitOptions)
 }
 
-const reloadListDebounced = debounce(() => reloadList(), 350)
-
-watch(
-	() => filterState.search,
-	() => reloadListDebounced()
-)
-
 watch(
 	() => [filterState.status, filterState.from, filterState.to],
-	() => {
-		reloadListDebounced.cancel()
-		reloadList()
-	}
+	() => reloadList()
 )
-
-const clearFilters = () => {
-	filterState.search = ""
-	filterState.status = "all"
-	filterState.from = ""
-	filterState.to = ""
-}
-
-const visitPage = (url?: string | null) => {
-	if (!url) return
-	router.get(url, {}, listVisitOptions)
-}
-
-const changePerPage = (perPage: number) => reloadList({ perPage })
 
 const isPending = (adjustment: Adjustment): boolean => adjustment.status === "pending"
 
@@ -162,8 +130,6 @@ const startChanged = (adjustment: Adjustment): boolean =>
 
 const endChanged = (adjustment: Adjustment): boolean =>
 	!!adjustment.requested_end_time_local && adjustment.requested_end_time_local !== adjustment.original_end_time_local
-
-const changedTimeClass = "rounded bg-amber-100 px-1.5 py-0.5 font-semibold text-amber-900"
 
 const adjustmentUrl = (routeName: string, adjustment: Adjustment): string =>
 	route(routeName, { organisation: organisationParameter(), adjustment: adjustment.id })
@@ -252,148 +218,86 @@ const submitReject = () => {
 	<PageHeading :data="pageHead" />
 
 	<HrRequestFilters
-		v-model:search="filterState.search"
 		v-model:status="filterState.status"
 		v-model:from="filterState.from"
 		v-model:to="filterState.to"
-		:total="totalRequests"
-		:countLabel="ctransChoice('clocking adjustment|clocking adjustments', totalRequests)"
 		:loading="isLoadingList"
 		:statusOptions="statusFilterOptions"
-		:searchPlaceholder="ctrans('Search employee or reason')"
-		@clear="clearFilters" />
+		:withSearch="false"
+		:withDates="filterState.status !== 'pending'" />
 
-	<div class="px-4 py-4 transition-opacity" :class="{ 'pointer-events-none opacity-50': isLoadingList }" :aria-busy="isLoadingList">
-		<div v-if="rows.length === 0" class="rounded-lg border border-dashed border-gray-300 bg-white px-6 py-12 text-center">
-			<FontAwesomeIcon :icon="faClock" class="text-3xl text-gray-300" aria-hidden="true" />
-			<p class="mt-3 text-sm font-medium text-gray-900">
-				{{ hasActiveFilters ? ctrans("No clocking adjustments match these filters") : ctrans("No clocking adjustments yet") }}
-			</p>
-			<p v-if="hasActiveFilters" class="mt-1 text-sm text-gray-500">
-				{{ ctrans("Try a different search, status or date range.") }}
-			</p>
-			<div v-if="hasActiveFilters" class="mt-4 flex justify-center">
-				<Button type="tertiary" :label="ctrans('Clear filters')" @click="clearFilters">
-					<template #icon>
-						<FontAwesomeIcon :icon="faTimes" class="text-red-500" fixed-width aria-hidden="true" />
-					</template>
-				</Button>
-			</div>
-		</div>
-
-		<div v-else class="flex flex-col gap-4">
-			<HrRequestCard v-for="adjustment in rows" :key="adjustment.id" :status="adjustment.status" :statusLabel="adjustment.status_label">
-				<template #avatar>
-					<EmployeeAvatar :name="adjustment.employee_name" :image="adjustment.employee_avatar" size="md" />
-				</template>
-				<template #title>{{ adjustment.employee_name }}</template>
-				<template #meta>
-					<span class="inline-flex items-center gap-1 rounded bg-white/70 px-1.5 py-0.5 ring-1 ring-inset ring-gray-200">
-						<FontAwesomeIcon :icon="faCalendarAlt" class="text-gray-400" fixed-width aria-hidden="true" />
-						{{ useFormatTime(adjustment.date, { localeCode: locale.language.code }) }}
-					</span>
-				</template>
-
-				<div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
-					<div class="rounded-md bg-gray-50 px-3 py-2">
-						<div class="text-xs font-medium uppercase tracking-wide text-gray-500">{{ ctrans("Recorded") }}</div>
-						<div v-if="hasRecordedTimes(adjustment)" class="mt-1 text-sm font-medium tabular-nums text-gray-900">
-							{{ adjustment.original_start_time_local ?? "—" }} → {{ adjustment.original_end_time_local ?? "—" }}
-						</div>
-						<div v-else class="mt-1 text-sm text-gray-400">{{ ctrans("No clockings") }}</div>
-					</div>
-
-					<div class="rounded-md bg-gray-50 px-3 py-2">
-						<div class="text-xs font-medium uppercase tracking-wide text-gray-500">{{ ctrans("Requested") }}</div>
-						<div class="mt-1 flex flex-wrap items-center gap-1.5 text-sm tabular-nums text-gray-600">
-							<span :class="startChanged(adjustment) ? changedTimeClass : ''">{{ requestedStart(adjustment) ?? "—" }}</span>
-							<span class="text-gray-400">→</span>
-							<span :class="endChanged(adjustment) ? changedTimeClass : ''">{{ requestedEnd(adjustment) ?? "—" }}</span>
-						</div>
-					</div>
-				</div>
-				<p v-if="adjustment.timezone" class="mt-1 text-xs text-gray-400">
-					{{ ctrans("Times in :timezone", { timezone: adjustment.timezone }) }}
-				</p>
-
-				<dl class="mt-4 space-y-2 text-sm empty:hidden">
-					<div v-if="adjustment.reason">
-						<dt class="text-xs font-medium uppercase tracking-wide text-gray-500">{{ ctrans("Reason") }}</dt>
-						<dd class="whitespace-pre-line break-words text-gray-700">{{ adjustment.reason }}</dd>
-					</div>
-					<div v-if="adjustment.attachments?.length">
-						<dt class="text-xs font-medium uppercase tracking-wide text-gray-500">{{ ctrans("Attachments") }}</dt>
-						<dd class="mt-1 flex flex-wrap gap-1.5">
-							<a
-								v-for="attachment in adjustment.attachments"
-								:key="attachment.id"
-								:href="attachment.url"
-								target="_blank"
-								rel="noopener"
-								class="inline-flex items-center gap-1 rounded bg-[--app-accent-soft] px-2 py-0.5 text-xs font-medium text-[--app-accent-strong] hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-[--app-accent]">
-								<FontAwesomeIcon :icon="faPaperclip" fixed-width aria-hidden="true" />
-								{{ attachment.name }}
-							</a>
-						</dd>
-					</div>
-					<div v-if="!isPending(adjustment) && (adjustment.approver_name || adjustment.approved_at || adjustment.approval_comment)">
-						<dt class="text-xs font-medium uppercase tracking-wide text-gray-500">{{ ctrans("Decision") }}</dt>
-						<dd class="text-gray-700">
-							<span v-if="adjustment.approver_name" class="inline-flex items-center gap-1.5 align-middle">
-								<EmployeeAvatar :name="adjustment.approver_name" :image="adjustment.approver_avatar" size="xs" />
-								{{ adjustment.approver_name }}
-							</span>
-							<span v-if="adjustment.approver_name && adjustment.approved_at" class="text-gray-300"> · </span>
-							<span v-if="adjustment.approved_at" class="tabular-nums">
-								{{ useFormatTime(adjustment.approved_at, { formatTime: "hm", localeCode: locale.language.code }) }}
-							</span>
-							<p
-								v-if="adjustment.approval_comment"
-								class="mt-1 whitespace-pre-line break-words"
-								:class="adjustment.status === 'rejected' ? 'rounded border border-red-200 bg-red-50 px-3 py-2 text-red-900' : 'text-gray-600'">
-								{{ adjustment.approval_comment }}
-							</p>
-						</dd>
-					</div>
-				</dl>
-
-				<template v-if="isPending(adjustment) ? can_edit : true" #actions>
-					<template v-if="isPending(adjustment)">
-						<Button
-							type="tertiary"
-							size="xs"
-							:label="ctrans('Approve')"
-							:loading="processingAdjustmentId === adjustment.id"
-							@click="() => confirmApprove(adjustment)">
-							<template #icon>
-								<FontAwesomeIcon :icon="faCheck" class="text-green-600" fixed-width aria-hidden="true" />
-							</template>
-						</Button>
-						<Button
-							type="tertiary"
-							size="xs"
-							:label="ctrans('Reject')"
-							:disabled="processingAdjustmentId === adjustment.id"
-							@click="() => openRejectDialog(adjustment)">
-							<template #icon>
-								<FontAwesomeIcon :icon="faTimes" class="text-red-500" fixed-width aria-hidden="true" />
-							</template>
-						</Button>
-					</template>
-					<span v-else class="whitespace-nowrap text-xs text-gray-400">
-						{{ ctrans("Processed") }}
-					</span>
-				</template>
-			</HrRequestCard>
-		</div>
-
-		<Pagination
-			v-if="rows.length > 0 && Number(paginationMeta?.total ?? 0) > 15"
-			:on-click="visitPage"
-			:has-data="true"
-			:meta="paginationMeta"
-			:on-per-page-change="changePerPage"
-			custom-wrapper-class="mt-4 rounded-lg border border-gray-200" />
+	<div class="transition-opacity" :class="{ 'pointer-events-none opacity-50': isLoadingList }" :aria-busy="isLoadingList">
+		<Table :resource="adjustments">
+			<template #cell(employee_name)="{ item: adjustment }">
+				<span class="inline-flex items-center gap-2 whitespace-nowrap">
+					<EmployeeAvatar :name="adjustment.employee_name" :image="adjustment.employee_avatar" size="xs" />
+					{{ adjustment.employee_name }}
+				</span>
+			</template>
+			<template #cell(date)="{ item: adjustment }">
+				<span class="whitespace-nowrap tabular-nums">{{ useFormatTime(adjustment.date, { formatTime: "d MMM yyyy", localeCode: locale.language.code }) }}</span>
+			</template>
+			<template #cell(original_times)="{ item: adjustment }">
+				<span class="whitespace-nowrap tabular-nums" :title="adjustment.timezone ? ctrans('Times in :timezone', { timezone: adjustment.timezone }) : undefined">
+					<template v-if="hasRecordedTimes(adjustment)">{{ adjustment.original_start_time_local ?? "—" }} → {{ adjustment.original_end_time_local ?? "—" }}</template>
+					<span v-else class="text-gray-400">{{ ctrans("No clockings") }}</span>
+				</span>
+			</template>
+			<template #cell(requested_times)="{ item: adjustment }">
+				<span class="whitespace-nowrap tabular-nums" :title="adjustment.timezone ? ctrans('Times in :timezone', { timezone: adjustment.timezone }) : undefined">
+					<span :class="startChanged(adjustment) ? 'font-semibold text-amber-700' : ''">{{ requestedStart(adjustment) ?? "—" }}</span>
+					→
+					<span :class="endChanged(adjustment) ? 'font-semibold text-amber-700' : ''">{{ requestedEnd(adjustment) ?? "—" }}</span>
+				</span>
+			</template>
+			<template #cell(status_label)="{ item: adjustment }">
+				<span
+					class="whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium"
+					:class="{
+						'bg-amber-100 text-amber-800': adjustment.status === 'pending',
+						'bg-green-100 text-green-800': adjustment.status === 'approved',
+						'bg-red-100 text-red-800': adjustment.status === 'rejected',
+					}"
+					:title="adjustment.approval_comment ?? undefined">
+					{{ adjustment.status_label }}
+				</span>
+			</template>
+			<template #cell(approver_name)="{ item: adjustment }">
+				<span v-if="!isPending(adjustment) && adjustment.approver_name" class="inline-flex items-center gap-1.5 whitespace-nowrap">
+					<EmployeeAvatar :name="adjustment.approver_name" :image="adjustment.approver_avatar" size="xs" />
+					{{ adjustment.approver_name }}
+				</span>
+			</template>
+			<template #cell(reason)="{ item: adjustment }">
+				<span class="flex max-w-xs items-center gap-1.5 text-gray-600">
+					<span class="truncate" :title="adjustment.reason ?? undefined">{{ adjustment.reason }}</span>
+					<a
+						v-for="attachment in adjustment.attachments ?? []"
+						:key="attachment.id"
+						:href="attachment.url"
+						target="_blank"
+						rel="noopener"
+						v-tooltip="attachment.name"
+						class="shrink-0 text-gray-500 hover:text-gray-800">
+						<FontAwesomeIcon :icon="faPaperclip" fixed-width :aria-label="attachment.name" />
+					</a>
+				</span>
+			</template>
+			<template #cell(actions)="{ item: adjustment }">
+				<span v-if="isPending(adjustment) && can_edit" class="inline-flex items-center gap-1 whitespace-nowrap">
+					<Button type="tertiary" size="xs" :tooltip="ctrans('Approve')" :loading="processingAdjustmentId === adjustment.id" @click="() => confirmApprove(adjustment)">
+						<template #icon>
+							<FontAwesomeIcon :icon="faCheck" class="text-green-600" fixed-width :aria-label="ctrans('Approve')" />
+						</template>
+					</Button>
+					<Button type="tertiary" size="xs" :tooltip="ctrans('Reject')" :disabled="processingAdjustmentId === adjustment.id" @click="() => openRejectDialog(adjustment)">
+						<template #icon>
+							<FontAwesomeIcon :icon="faTimes" class="text-red-500" fixed-width :aria-label="ctrans('Reject')" />
+						</template>
+					</Button>
+				</span>
+			</template>
+		</Table>
 	</div>
 
 	<Dialog

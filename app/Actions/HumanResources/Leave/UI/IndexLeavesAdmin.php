@@ -103,7 +103,7 @@ class IndexLeavesAdmin extends OrgAction
     public function rules(): array
     {
         return [
-            'status' => ['sometimes', 'nullable', Rule::enum(LeaveStatusEnum::class)],
+            'status' => ['sometimes', 'nullable', Rule::in([...array_column(LeaveStatusEnum::cases(), 'value'), 'all'])],
             'type'   => ['sometimes', 'nullable', 'string', 'max:255'],
             'from'   => ['sometimes', 'nullable', 'date_format:Y-m-d'],
             'to'     => ['sometimes', 'nullable', 'date_format:Y-m-d'],
@@ -118,9 +118,12 @@ class IndexLeavesAdmin extends OrgAction
         $legacyStatus = $request->input('leaves_filter.status');
         $legacyType   = $request->input('leaves_filter.type');
 
+        $status = ($this->validatedData['status'] ?? null)
+            ?: (is_string($legacyStatus) ? LeaveStatusEnum::tryFrom($legacyStatus)?->value : null)
+            ?: 'pending';
+
         return [
-            'status' => ($this->validatedData['status'] ?? null)
-                ?: (is_string($legacyStatus) ? LeaveStatusEnum::tryFrom($legacyStatus)?->value : null),
+            'status' => $status === 'all' ? null : $status,
             'type'   => ($this->validatedData['type'] ?? null) ?: (is_string($legacyType) && $legacyType !== '' ? $legacyType : null),
             'from'   => $this->validatedData['from'] ?? null,
             'to'     => $this->validatedData['to'] ?? null,
@@ -141,7 +144,7 @@ class IndexLeavesAdmin extends OrgAction
                 'users' => fn ($query) => $query->wherePivot('status', true)->where('users.status', true),
             ])
             ->orderBy('contact_name')
-            ->get(['id', 'contact_name', 'department']);
+            ->get(['id', 'contact_name']);
 
         $canEditLeaves = $request->user()->authTo(["human-resources.{$this->organisation->id}.edit", "org-supervisor.{$this->organisation->id}.human-resources"]);
 
@@ -158,10 +161,6 @@ class IndexLeavesAdmin extends OrgAction
                         'icon'  => ['fal', 'fa-calendar-minus'],
                         'title' => __('Human resources')
                     ],
-                    'iconRight'     => [
-                        'icon'  => ['fal', 'fa-calendar-minus'],
-                        'title' => __('Leave')
-                    ],
                     'title'         => __('Leave Requests'),
                     'subNavigation' => $this->getLeaveSubNavigation($request),
                 ],
@@ -172,6 +171,7 @@ class IndexLeavesAdmin extends OrgAction
                 ],
                 'type_options' => LeaveTypeResolver::optionsForOrganisation($this->organisation->id, false, $this->organisation->country?->code),
                 'status_options' => LeaveStatusEnum::labels(),
+                'status_counts'  => Leave::where('organisation_id', $this->organisation->id)->toBase()->groupBy('status')->selectRaw('status, count(*) as count')->pluck('count', 'status'),
                 'can_edit_admin' => Auth::check() && LeaveApprover::query()
                     ->where('organisation_id', $this->organisation->id)
                     ->where('user_id', Auth::id())
@@ -181,7 +181,6 @@ class IndexLeavesAdmin extends OrgAction
                 'can_record' => $canEditLeaves,
                 'can_delete' => $canEditLeaves,
                 'employee_options' => $employees->pluck('contact_name', 'id'),
-                'department_options' => $employees->pluck('department')->filter()->unique()->sort()->values(),
                 'employee_job_positions' => $employees->mapWithKeys(fn (Employee $employee) => [
                     $employee->id => $employee->jobPositions->map(fn (JobPosition $jobPosition) => $jobPosition->only(['id', 'name', 'department'])),
                 ]),
@@ -280,7 +279,7 @@ class IndexLeavesAdmin extends OrgAction
                 )
                 ->column(
                     key: 'approval_progress',
-                    label: __('Approval'),
+                    label: __('Approved by'),
                     canBeHidden: false
                 )
                 ->column(
@@ -293,11 +292,6 @@ class IndexLeavesAdmin extends OrgAction
                     label: __('Reason'),
                     canBeHidden: true,
                     sortable: true
-                )
-                ->column(
-                    key: 'attachments',
-                    label: __('Attachments'),
-                    canBeHidden: false
                 )
                 ->column(
                     key: 'actions',

@@ -2,17 +2,15 @@
 import { Head, router, useForm } from '@inertiajs/vue3'
 import { computed, reactive, ref, watch } from 'vue'
 import PageHeading from '@/Components/Headings/PageHeading.vue'
-import Pagination from '@/Components/Table/Pagination.vue'
+import Table from '@/Components/Table/Table.vue'
 import Modal from '@/Components/Utils/Modal.vue'
 import Dialog from 'primevue/dialog'
 import OvertimeTimeFields from '@/Components/HumanResources/OvertimeTimeFields.vue'
 import SegmentedToggle from '@/Components/Utils/SegmentedToggle.vue'
 import Button from '@/Components/Elements/Buttons/Button.vue'
-import HrRequestCard from '@/Components/HumanResources/HrRequestCard.vue'
 import HrRequestFilters from '@/Components/HumanResources/HrRequestFilters.vue'
 import HrConfirmDialog from '@/Components/HumanResources/HrConfirmDialog.vue'
 import EmployeeAvatar from '@/Components/HumanResources/EmployeeAvatar.vue'
-import { debounce } from 'lodash-es'
 import Select from 'primevue/select'
 import DatePicker from 'primevue/datepicker'
 import RadioButton from 'primevue/radiobutton'
@@ -23,11 +21,11 @@ import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
 import { useFormatTime } from '@/Composables/useFormatTime'
 import { capitalize } from '@/Composables/capitalize'
 import { PageHeadingTypes } from '@/types/PageHeading'
-import { ctrans, ctransChoice } from '@/Composables/useTrans'
+import { ctrans } from '@/Composables/useTrans'
 import { library } from "@fortawesome/fontawesome-svg-core";
-import { faTrash, faEdit, faCheck, faTimes, faTachometerAlt, faList, faLayerGroup, faDownload, faFileExcel, faFileCsv, faClock } from "@fal";
+import { faTrash, faEdit, faCheck, faTimes, faTachometerAlt, faList, faLayerGroup, faDownload, faFileExcel, faFileCsv } from "@fal";
 
-library.add(faTrash, faEdit, faCheck, faTimes, faTachometerAlt, faList, faLayerGroup, faDownload, faFileExcel, faFileCsv, faClock)
+library.add(faTrash, faEdit, faCheck, faTimes, faTachometerAlt, faList, faLayerGroup, faDownload, faFileExcel, faFileCsv)
 
 const props = defineProps<{
     pageHead: PageHeadingTypes
@@ -36,6 +34,7 @@ const props = defineProps<{
     employeeOptions: { value: number; label: string }[]
     overtimeTypeOptions: { value: number; label: string }[]
     statusOptions: { value: string; label: string }[]
+    statusCounts?: Record<string, number>
     can_edit?: boolean
     filters?: {
         search: string
@@ -77,26 +76,23 @@ const overtimeVisitOptions = (item: any, failureText: string) => ({
 })
 
 const filterState = reactive({
-    search: props.filters?.search ?? '',
     status: props.filters?.status ?? 'all',
     from: props.filters?.from ?? '',
     to: props.filters?.to ?? '',
 })
 const isLoadingList = ref(false)
 
+const formatDay = (date: string | null): string => (date ? useFormatTime(date, { formatTime: 'd MMM yyyy' }) : '')
+
+const statusCount = (status: string): number => Number(props.statusCounts?.[status] ?? 0)
+
 const statusFilterOptions = computed(() => [
-    { label: ctrans('All'), value: 'all' },
-    { label: ctrans('Pending'), value: 'pending', tone: 'amber' as const },
-    { label: ctrans('Approved'), value: 'approved', tone: 'emerald' as const },
-    { label: ctrans('Rejected'), value: 'rejected', tone: 'red' as const },
+    { label: ctrans('All'), value: 'all', count: Object.values(props.statusCounts ?? {}).reduce((sum, count) => sum + Number(count), 0) },
+    { label: ctrans('Pending'), value: 'pending', dot: 'bg-amber-500', count: statusCount('pending') },
+    { label: ctrans('Approved'), value: 'approved', dot: 'bg-green-500', count: statusCount('approved') },
+    { label: ctrans('Rejected'), value: 'rejected', dot: 'bg-red-500', count: statusCount('rejected') },
 ])
 
-const rows = computed<any[]>(() => props.data?.data ?? [])
-const paginationMeta = computed(() => props.data?.meta ?? props.data ?? {})
-const totalRequests = computed<number>(() => paginationMeta.value?.total ?? rows.value.length)
-const hasActiveFilters = computed(
-    () => filterState.search.trim() !== '' || filterState.status !== 'all' || filterState.from !== '' || filterState.to !== ''
-)
 
 const listVisitOptions = {
     preserveState: true,
@@ -113,12 +109,12 @@ const listVisitOptions = {
 
 const reloadList = (extraQuery: Record<string, any> = {}) => {
     const query: Record<string, any> = { ...extraQuery }
-    const search = filterState.search.trim()
+    const search = new URLSearchParams(window.location.search).get('filter[global]')
 
     if (search) query.filter = { global: search }
-    if (filterState.status !== 'all') query.status = filterState.status
-    if (filterState.from) query.from = filterState.from
-    if (filterState.to) query.to = filterState.to
+    query.status = filterState.status
+    if (filterState.from && filterState.status !== 'pending') query.from = filterState.from
+    if (filterState.to && filterState.status !== 'pending') query.to = filterState.to
 
     router.get(
         route('grp.org.hr.overtime.index', { organisation: (route().params as Record<string, any>).organisation }),
@@ -127,34 +123,10 @@ const reloadList = (extraQuery: Record<string, any> = {}) => {
     )
 }
 
-const reloadListDebounced = debounce(() => reloadList(), 350)
-
-watch(
-    () => filterState.search,
-    () => reloadListDebounced()
-)
-
 watch(
     () => [filterState.status, filterState.from, filterState.to],
-    () => {
-        reloadListDebounced.cancel()
-        reloadList()
-    }
+    () => reloadList()
 )
-
-const clearFilters = () => {
-    filterState.search = ''
-    filterState.status = 'all'
-    filterState.from = ''
-    filterState.to = ''
-}
-
-const visitPage = (url?: string | null) => {
-    if (!url) return
-    router.get(url, {}, listVisitOptions)
-}
-
-const changePerPage = (perPage: number) => reloadList({ perPage })
 
 const statusLabel = (status: string): string =>
     props.statusOptions.find((option) => option.value === status)?.label ?? status
@@ -167,12 +139,6 @@ const recordedDifference = (item: any): number =>
     item.recorded_duration_minutes && item.requested_duration_minutes
         ? item.recorded_duration_minutes - item.requested_duration_minutes
         : 0
-
-const decisionDate = (item: any): string | null => {
-    if (item.status === 'approved') return item.approved_at ?? null
-    if (item.status === 'rejected') return item.rejected_at ?? null
-    return null
-}
 
 const confirmApprove = (item: any) => {
     confirm.require({
@@ -567,168 +533,102 @@ const submitRequest = () => {
             <div class="flex gap-2">
                 <Button type="tertiary" :label="ctrans('Export')" @click="openExportModal">
                     <template #icon>
-                        <FontAwesomeIcon :icon="faDownload" class="text-[--app-accent]" fixed-width aria-hidden="true" />
+                        <FontAwesomeIcon :icon="faDownload" class="text-gray-500" fixed-width aria-hidden="true" />
                     </template>
                 </Button>
-                <Button type="create" icon="fal fa-plus" :label="action.label" @click="openRequestModal" />
+                <Button type="tertiary" icon="fal fa-plus" :label="action.label" @click="openRequestModal" />
             </div>
         </template>
     </PageHeading>
 
     <HrRequestFilters
-        v-model:search="filterState.search"
         v-model:status="filterState.status"
         v-model:from="filterState.from"
         v-model:to="filterState.to"
-        :total="totalRequests"
-        :countLabel="ctransChoice('overtime request|overtime requests', totalRequests)"
         :loading="isLoadingList"
         :statusOptions="statusFilterOptions"
-        :searchPlaceholder="ctrans('Search staff, approver, type or reason')"
-        @clear="clearFilters"
-    />
+        :withSearch="false"
+        :withDates="filterState.status !== 'pending'" />
 
-    <div class="px-4 py-4 transition-opacity" :class="{ 'pointer-events-none opacity-50': isLoadingList }" :aria-busy="isLoadingList">
-        <div v-if="rows.length === 0" class="rounded-lg border border-dashed border-gray-300 bg-white px-6 py-12 text-center">
-            <FontAwesomeIcon :icon="faClock" class="text-3xl text-gray-300" aria-hidden="true" />
-            <p class="mt-3 text-sm font-medium text-gray-900">
-                {{ hasActiveFilters ? ctrans('No overtime requests match these filters') : ctrans('No overtime requests yet') }}
-            </p>
-            <p v-if="hasActiveFilters" class="mt-1 text-sm text-gray-500">
-                {{ ctrans('Try a different search, status or date range.') }}
-            </p>
-            <div v-if="hasActiveFilters" class="mt-4 flex justify-center">
-                <Button type="tertiary" :label="ctrans('Clear filters')" @click="clearFilters">
-                    <template #icon>
-                        <FontAwesomeIcon :icon="faTimes" class="text-red-500" fixed-width aria-hidden="true" />
-                    </template>
-                </Button>
-            </div>
-        </div>
-
-        <div v-else class="flex flex-col gap-4">
-            <HrRequestCard v-for="item in rows" :key="item.id" :status="item.status" :statusLabel="statusLabel(item.status)">
-                <template #avatar>
-                    <EmployeeAvatar :name="item.employee_name" :image="item.employee_avatar" size="md" />
-                </template>
-                <template #title>{{ item.employee_name }}</template>
-                <template #meta>
-                    <span class="inline-flex rounded bg-white/70 px-1.5 py-0.5 ring-1 ring-inset ring-gray-200">
-                        {{ item.overtime_type_name }}
+    <div class="transition-opacity" :class="{ 'pointer-events-none opacity-50': isLoadingList }" :aria-busy="isLoadingList">
+        <Table :resource="data">
+            <template #cell(requested_date)="{ item }">
+                <span class="whitespace-nowrap tabular-nums">{{ formatDay(item.requested_date) }}</span>
+            </template>
+            <template #cell(employee_name)="{ item }">
+                <span class="inline-flex items-center gap-2 whitespace-nowrap">
+                    <EmployeeAvatar :name="item.employee_name" :image="item.employee_avatar" size="xs" />
+                    {{ item.employee_name }}
+                </span>
+            </template>
+            <template #cell(approver_name)="{ item }">
+                <span v-if="item.approver_name" class="inline-flex items-center gap-1.5 whitespace-nowrap" :title="item.decision_note ?? undefined">
+                    <EmployeeAvatar :name="item.approver_name" :image="item.approver_avatar" size="xs" />
+                    {{ item.approver_name }}
+                </span>
+            </template>
+            <template #cell(requested_start_at)="{ item }">
+                <span class="whitespace-nowrap tabular-nums">{{ formatClock(item.requested_start_at) }}</span>
+            </template>
+            <template #cell(requested_duration_minutes)="{ item }">
+                <span class="whitespace-nowrap tabular-nums">{{ formatDuration(item.requested_duration_minutes) }}</span>
+            </template>
+            <template #cell(recorded_start_at)="{ item }">
+                <span class="whitespace-nowrap tabular-nums">{{ hasRecordedTime(item) ? formatClock(item.recorded_start_at) : '' }}</span>
+            </template>
+            <template #cell(recorded_end_at)="{ item }">
+                <span class="whitespace-nowrap tabular-nums">{{ hasRecordedTime(item) ? formatClock(item.recorded_end_at) : '' }}</span>
+            </template>
+            <template #cell(recorded_duration_minutes)="{ item }">
+                <span v-if="hasRecordedTime(item)" class="whitespace-nowrap tabular-nums">
+                    {{ formatDuration(item.recorded_duration_minutes) }}
+                    <span v-if="recordedDifference(item) !== 0" class="text-amber-700" :title="ctrans('vs requested')">
+                        ({{ recordedDifference(item) > 0 ? '+' : '−' }}{{ formatDuration(Math.abs(recordedDifference(item))) }})
                     </span>
-                </template>
-
-                <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                    <div class="rounded-md bg-gray-50 px-3 py-2">
-                        <div class="text-xs font-medium uppercase tracking-wide text-gray-500">{{ ctrans('Requested') }}</div>
-                        <div class="mt-1 text-sm font-medium text-gray-900">{{ useFormatTime(item.requested_date) }}</div>
-                        <div class="text-sm tabular-nums text-gray-600">
-                            {{ ctrans('From') }} {{ formatClock(item.requested_start_at) }}
-                            <span class="text-gray-300">·</span>
-                            {{ formatDuration(item.requested_duration_minutes) }}
-                        </div>
-                    </div>
-
-                    <div class="rounded-md bg-gray-50 px-3 py-2">
-                        <div class="text-xs font-medium uppercase tracking-wide text-gray-500">{{ ctrans('Recorded') }}</div>
-                        <template v-if="hasRecordedTime(item)">
-                            <div class="mt-1 text-sm font-medium tabular-nums text-gray-900">
-                                {{ formatClock(item.recorded_start_at) }} → {{ formatClock(item.recorded_end_at) }}
-                            </div>
-                            <div class="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm tabular-nums text-gray-600">
-                                {{ formatDuration(item.recorded_duration_minutes) }}
-                                <span
-                                    v-if="recordedDifference(item) !== 0"
-                                    class="inline-flex items-center rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800"
-                                >
-                                    {{ recordedDifference(item) > 0 ? '+' : '−' }}{{ formatDuration(Math.abs(recordedDifference(item))) }}
-                                    {{ ctrans('vs requested') }}
-                                </span>
-                            </div>
-                        </template>
-                        <div v-else class="mt-1 text-sm text-gray-400">{{ ctrans('Not recorded yet') }}</div>
-                    </div>
-                </div>
-
-                <dl class="mt-4 space-y-2 text-sm empty:hidden">
-                    <div v-if="item.reason">
-                        <dt class="text-xs font-medium uppercase tracking-wide text-gray-500">{{ ctrans('Reason') }}</dt>
-                        <dd class="whitespace-pre-line break-words text-gray-700">{{ item.reason }}</dd>
-                    </div>
-                    <div v-if="item.lieu_requested_minutes">
-                        <dt class="text-xs font-medium uppercase tracking-wide text-gray-500">{{ ctrans('Lieu requested') }}</dt>
-                        <dd class="tabular-nums text-gray-700">{{ formatDuration(item.lieu_requested_minutes) }}</dd>
-                    </div>
-                    <div v-if="item.approver_name || decisionDate(item) || item.decision_note">
-                        <dt class="text-xs font-medium uppercase tracking-wide text-gray-500">{{ ctrans('Decision') }}</dt>
-                        <dd class="text-gray-700">
-                            <span v-if="item.approver_name" class="inline-flex items-center gap-1.5 align-middle">
-                                <EmployeeAvatar :name="item.approver_name" :image="item.approver_avatar" size="xs" />
-                                {{ item.approver_name }}
-                            </span>
-                            <span v-if="item.approver_name && decisionDate(item)" class="text-gray-300"> · </span>
-                            <span v-if="decisionDate(item)" class="tabular-nums">{{ useFormatTime(decisionDate(item), { formatTime: 'hm' }) }}</span>
-                            <p v-if="item.decision_note" class="whitespace-pre-line break-words text-gray-600">{{ item.decision_note }}</p>
-                        </dd>
-                    </div>
-                </dl>
-
-                <template v-if="can_edit !== false" #actions>
+                </span>
+            </template>
+            <template #cell(status)="{ item }">
+                <span
+                    class="whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium"
+                    :class="{
+                        'bg-amber-100 text-amber-800': item.status === 'pending',
+                        'bg-green-100 text-green-800': item.status === 'approved',
+                        'bg-red-100 text-red-800': item.status === 'rejected',
+                        'bg-gray-100 text-gray-700': !['pending', 'approved', 'rejected'].includes(item.status),
+                    }">
+                    {{ statusLabel(item.status) }}
+                </span>
+            </template>
+            <template #cell(reason)="{ item }">
+                <span class="block max-w-xs truncate text-gray-600" :title="item.reason ?? undefined">{{ item.reason }}</span>
+            </template>
+            <template #cell(options)="{ item }">
+                <span v-if="can_edit !== false" class="inline-flex items-center gap-1 whitespace-nowrap">
                     <template v-if="isPending(item)">
-                        <Button
-                            type="tertiary"
-                            size="xs"
-                            :label="ctrans('Approve')"
-                            :disabled="processingOvertimeId === item.id"
-                            @click="() => confirmApprove(item)"
-                        >
+                        <Button type="tertiary" size="xs" :tooltip="ctrans('Approve')" :disabled="processingOvertimeId === item.id" @click="() => confirmApprove(item)">
                             <template #icon>
-                                <FontAwesomeIcon :icon="faCheck" class="text-green-600" fixed-width aria-hidden="true" />
+                                <FontAwesomeIcon :icon="faCheck" class="text-green-600" fixed-width :aria-label="ctrans('Approve')" />
                             </template>
                         </Button>
-                        <Button
-                            type="tertiary"
-                            size="xs"
-                            :label="ctrans('Reject')"
-                            :disabled="processingOvertimeId === item.id"
-                            @click="() => confirmReject(item)"
-                        >
+                        <Button type="tertiary" size="xs" :tooltip="ctrans('Reject')" :disabled="processingOvertimeId === item.id" @click="() => confirmReject(item)">
                             <template #icon>
-                                <FontAwesomeIcon :icon="faTimes" class="text-red-500" fixed-width aria-hidden="true" />
+                                <FontAwesomeIcon :icon="faTimes" class="text-red-500" fixed-width :aria-label="ctrans('Reject')" />
                             </template>
                         </Button>
-                        <Button type="tertiary" size="xs" :label="ctrans('Edit')" @click="() => openEditModal(item)">
+                        <Button type="tertiary" size="xs" :tooltip="ctrans('Edit')" @click="() => openEditModal(item)">
                             <template #icon>
-                                <FontAwesomeIcon :icon="faEdit" class="text-[--app-accent]" fixed-width aria-hidden="true" />
+                                <FontAwesomeIcon :icon="faEdit" class="text-gray-600" fixed-width :aria-label="ctrans('Edit')" />
                             </template>
                         </Button>
                     </template>
-                    <span v-else class="mr-auto whitespace-nowrap text-xs text-gray-400">
-                        {{ ctrans('Processed') }}
-                    </span>
-                    <Button
-                        type="tertiary"
-                        size="xs"
-                        :label="ctrans('Delete')"
-                        :disabled="processingOvertimeId === item.id"
-                        @click="() => confirmDelete(item)"
-                    >
+                    <Button type="tertiary" size="xs" :tooltip="ctrans('Delete')" :disabled="processingOvertimeId === item.id" @click="() => confirmDelete(item)">
                         <template #icon>
-                            <FontAwesomeIcon :icon="faTrash" class="text-red-500" fixed-width aria-hidden="true" />
+                            <FontAwesomeIcon :icon="faTrash" class="text-red-500" fixed-width :aria-label="ctrans('Delete')" />
                         </template>
                     </Button>
-                </template>
-            </HrRequestCard>
-        </div>
-
-        <Pagination
-            v-if="rows.length > 0 && Number(paginationMeta?.total ?? 0) > 15"
-            :on-click="visitPage"
-            :has-data="true"
-            :meta="paginationMeta"
-            :on-per-page-change="changePerPage"
-            custom-wrapper-class="mt-4 rounded-lg border border-gray-200"
-        />
+                </span>
+            </template>
+        </Table>
     </div>
 
     <Dialog

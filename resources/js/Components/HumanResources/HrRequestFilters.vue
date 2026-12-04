@@ -6,33 +6,27 @@ import InputIcon from "primevue/inputicon"
 import DatePicker from "primevue/datepicker"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { library } from "@fortawesome/fontawesome-svg-core"
-import { faSearch, faTimes } from "@fal"
-import Button from "@/Components/Elements/Buttons/Button.vue"
+import { faSearch } from "@fal"
 import SegmentedToggle from "@/Components/Utils/SegmentedToggle.vue"
 import LoadingIcon from "@/Components/Utils/LoadingIcon.vue"
 import { ctrans } from "@/Composables/useTrans"
 import { useLayoutStore } from "@/Stores/layout"
 
-library.add(faSearch, faTimes)
+library.add(faSearch)
 
 const props = withDefaults(
 	defineProps<{
 		total?: number
 		countLabel?: string
 		loading?: boolean
-		statusOptions: Array<{ label: string; value: string; icon?: any; tone?: "gray" | "emerald" | "amber" | "red" }>
+		statusOptions: Array<{ label: string; value: string; icon?: any; tone?: "gray" | "emerald" | "amber" | "red"; dot?: string; count?: number }>
 		allStatusValue?: string
 		searchPlaceholder?: string
-		extraFilterActive?: boolean
 		withSearch?: boolean
 		withDates?: boolean
 	}>(),
-	{ loading: false, allStatusValue: "all", extraFilterActive: false, withSearch: true, withDates: true }
+	{ loading: false, allStatusValue: "all", withSearch: true, withDates: true }
 )
-
-const emit = defineEmits<{
-	(e: "clear"): void
-}>()
 
 const search = defineModel<string>("search", { default: "" })
 const status = defineModel<string>("status", { default: "all" })
@@ -62,10 +56,6 @@ const toDate = computed<Date | null>({
 		to.value = dateToIso(value)
 	},
 })
-
-const hasActiveFilters = computed(
-	() => (search.value ?? "").trim() !== "" || status.value !== props.allStatusValue || !!from.value || !!to.value || props.extraFilterActive
-)
 
 const fieldFocusClass = "[&.p-focus]:!border-[--app-accent] [&_input:focus]:!border-[--app-accent]"
 const datePickerPt = { pcInputText: { root: { class: "!w-32 !py-1.5 !text-sm" } } }
@@ -129,12 +119,6 @@ const stickyTopClass = computed(() => (layout.hasTopBanner ? "top-[61px] lg:top-
 					:class="fieldFocusClass"
 					:pt="datePickerPt" />
 			</div>
-
-			<Button v-if="hasActiveFilters" type="tertiary" size="sm" :label="ctrans('Clear filters')" @click="emit('clear')">
-				<template #icon>
-					<FontAwesomeIcon :icon="faTimes" class="text-red-500" fixed-width aria-hidden="true" />
-				</template>
-			</Button>
 		</div>
 	</div>
 </template>

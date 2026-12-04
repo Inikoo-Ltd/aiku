@@ -13,7 +13,6 @@ import Select from "primevue/select"
 import Dialog from "primevue/dialog"
 import DatePicker from "primevue/datepicker"
 import FileUpload from "primevue/fileupload"
-import RadioButton from "primevue/radiobutton"
 import { useConfirm } from "primevue/useconfirm"
 import Textarea from "primevue/textarea"
 import { useFormatTime } from "@/Composables/useFormatTime"
@@ -25,9 +24,9 @@ import { isOnLeaveDuring } from "@/Composables/useLeaveCovers"
 import { dateToIso, fieldFocusClass, inputFocusClass, isoToDate } from "@/Composables/useHrFormControls"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
-import { faCheck, faTimes, faEdit, faDownload, faFileExcel, faFileCsv, faPaperclip, faTrash, faPlus, faChartNetwork, faUserFriends, faCalendarAlt, faFileAlt } from "@fal"
+import { faCheck, faTimes, faEdit, faPaperclip, faTrash, faPlus, faChartNetwork, faUserFriends, faCalendarAlt, faFileAlt } from "@fal"
 
-library.add(faCheck, faTimes, faEdit, faDownload, faFileExcel, faFileCsv, faPaperclip, faTrash, faPlus, faChartNetwork, faUserFriends, faCalendarAlt, faFileAlt)
+library.add(faCheck, faTimes, faEdit, faPaperclip, faTrash, faPlus, faChartNetwork, faUserFriends, faCalendarAlt, faFileAlt)
 
 const props = defineProps<{
 	title: string
@@ -43,12 +42,12 @@ const props = defineProps<{
 	can_delete?: boolean
 	type_options: Record<string, string | { label: string; category?: string }>
 	status_options: Record<string, string>
+	status_counts?: Record<string, number>
 	can_edit_admin: boolean
 	can_record: boolean
 	holidays: { date: string; label: string }[]
 	employee_options: Record<string, string>
 	employee_job_positions: Record<string, { id: number; name: string; department: string | null }[]>
-	department_options?: string[]
 	employee_ids_with_group_access: number[]
 	employee_leave_periods: Record<string, [string, string][]>
 }>()
@@ -114,12 +113,10 @@ const holidayLabel = (date: { year: number; month: number; day: number }): strin
 const locale = useLocaleStore()
 const isEditModalOpen = ref(false)
 const isRecordModalOpen = ref(false)
-const isExportModalOpen = ref(false)
 const isRejectModalOpen = ref(false)
 const isApproveModalOpen = ref(false)
 const selectedLeave = ref<any>(null)
 const isSubmitting = ref(false)
-const isExporting = ref(false)
 
 const editForm = useForm({
 	type: "",
@@ -242,17 +239,6 @@ onMounted(() => {
 	}
 })
 
-const exportForm = useForm({
-	from: "",
-	to: "",
-	type: "",
-	status: "",
-	department: "",
-	team: "",
-	employee_id: null as number | null,
-	format: "xlsx",
-})
-
 const toNumber = (value: unknown): number => {
 	if (typeof value === "number") {
 		return Number.isFinite(value) ? value : 0
@@ -302,46 +288,6 @@ const approvalProgressText = (leave: any): string => {
 		current: String(currentStep),
 		total: String(total),
 	})
-}
-
-const openExportModal = () => {
-	exportForm.reset()
-	isExportModalOpen.value = true
-}
-
-const closeExportModal = () => {
-	isExportModalOpen.value = false
-	exportForm.reset()
-}
-
-const submitExport = () => {
-	const orgId = route().params.organisation
-	if (!orgId) {
-		alert("Error: Cannot find organisation ID")
-		return
-	}
-
-	isExporting.value = true
-
-	const exportParams: Record<string, any> = {
-		organisation: orgId,
-		format: exportForm.format,
-	}
-
-	if (exportForm.from) exportParams.from = exportForm.from
-	if (exportForm.to) exportParams.to = exportForm.to
-	if (exportForm.type) exportParams.type = exportForm.type
-	if (exportForm.status) exportParams.status = exportForm.status
-	if (exportForm.department) exportParams.department = exportForm.department
-	if (exportForm.team) exportParams.team = exportForm.team
-	if (exportForm.employee_id) exportParams.employee_id = exportForm.employee_id
-
-	isExportModalOpen.value = false
-	window.location.href = route("grp.org.hr.leaves.export", exportParams)
-
-	setTimeout(() => {
-		isExporting.value = false
-	}, 1500)
 }
 
 const openEditModal = (leave: any) => {
@@ -411,19 +357,14 @@ const filterState = reactive({
 })
 const isLoadingList = ref(false)
 
-const statusFilterOptions = computed(() => [
-	{ label: ctrans("All"), value: "all" },
-	{ label: ctrans("Pending"), value: "pending", tone: "amber" as const },
-	{ label: ctrans("Approved"), value: "approved", tone: "emerald" as const },
-	{ label: ctrans("Rejected"), value: "rejected", tone: "red" as const },
-])
+const statusCount = (status: string): number => Number(props.status_counts?.[status] ?? 0)
 
-const typeFilterModel = computed<string | null>({
-	get: () => filterState.type || null,
-	set: (value) => {
-		filterState.type = value ?? ""
-	},
-})
+const statusFilterOptions = computed(() => [
+	{ label: ctrans("All"), value: "all", count: Object.values(props.status_counts ?? {}).reduce((sum, count) => sum + Number(count), 0) },
+	{ label: ctrans("Pending"), value: "pending", dot: "bg-amber-500", count: statusCount("pending") },
+	{ label: ctrans("Approved"), value: "approved", dot: "bg-green-500", count: statusCount("approved") },
+	{ label: ctrans("Rejected"), value: "rejected", dot: "bg-red-500", count: statusCount("rejected") },
+])
 
 const listVisitOptions = {
 	preserveState: true,
@@ -444,10 +385,10 @@ const reloadList = (extraQuery: Record<string, any> = {}) => {
 
 	if (search) query.filter = { global: search }
 
-	if (filterState.status !== "all") query.status = filterState.status
+	query.status = filterState.status
 	if (filterState.type) query.type = filterState.type
-	if (filterState.from) query.from = filterState.from
-	if (filterState.to) query.to = filterState.to
+	if (filterState.from && filterState.status !== "pending") query.from = filterState.from
+	if (filterState.to && filterState.status !== "pending") query.to = filterState.to
 
 	router.get(route("grp.org.hr.leaves.index", { organisation: (route().params as Record<string, any>).organisation }), query, listVisitOptions)
 }
@@ -456,13 +397,6 @@ watch(
 	() => [filterState.status, filterState.type, filterState.from, filterState.to],
 	() => reloadList()
 )
-
-const clearFilters = () => {
-	filterState.status = "all"
-	filterState.type = ""
-	filterState.from = ""
-	filterState.to = ""
-}
 
 const statusLabel = (status: string): string => props.status_options?.[status] ?? status
 
@@ -476,40 +410,6 @@ const decidedApprovals = (leave: any): any[] => (leave.approvals ?? []).filter((
 
 const decidedApprovers = (leave: any): string =>
 	decidedApprovals(leave).map((approval) => approval.approver_name).filter(Boolean).join(", ") || leave.approver_name || ""
-
-const parseYmdDate = (value: string): Date | null => {
-	const [year, month, day] = (value ?? "").split("-").map(Number)
-
-	return year && month && day ? new Date(year, month - 1, day) : null
-}
-
-const formatYmdDate = (date: Date | null): string =>
-	date ? `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}` : ""
-
-const exportFromDateModel = computed<Date | null>({
-	get: () => parseYmdDate(exportForm.from),
-	set: (value) => {
-		exportForm.from = formatYmdDate(value)
-	},
-})
-
-const exportToDateModel = computed<Date | null>({
-	get: () => parseYmdDate(exportForm.to),
-	set: (value) => {
-		exportForm.to = formatYmdDate(value)
-	},
-})
-
-const exportStatusOptions = computed(() => Object.entries(props.status_options ?? {}).map(([value, label]) => ({ value, label })))
-
-const exportDepartmentOptions = computed(() => (props.department_options ?? []).map((department) => ({ value: department, label: department })))
-
-const exportEmployeeOptions = computed(() => employeeSelectOptions.value.map((option) => ({ value: Number(option.value), label: option.label })))
-
-const exportFormatOptions = computed(() => [
-	{ label: ctrans("Excel (XLSX)"), value: "xlsx", icon: faFileExcel, iconClass: "text-green-600" },
-	{ label: ctrans("CSV"), value: "csv", icon: faFileCsv, iconClass: "text-sky-600" },
-])
 
 const confirm = useConfirm()
 const deletingLeaveId = ref<number | null>(null)
@@ -565,15 +465,10 @@ const confirmDeleteLeave = (leave: any) => {
 		<template #other>
 			<Button
 				v-if="can_record"
-				type="create"
+				type="tertiary"
 				:icon="faPlus"
 				:label="ctrans('Record leave')"
 				@click="isRecordModalOpen = true" />
-			<Button
-				type="secondary"
-				:icon="faDownload"
-				:label="ctrans('Export')"
-				@click="openExportModal" />
 		</template>
 	</PageHeading>
 
@@ -712,23 +607,7 @@ const confirmDeleteLeave = (leave: any) => {
 		:loading="isLoadingList"
 		:statusOptions="statusFilterOptions"
 		:withSearch="false"
-		:withDates="false"
-		:extraFilterActive="filterState.type !== ''"
-		@clear="clearFilters">
-		<template #extra>
-			<Select
-				v-model="typeFilterModel"
-				:options="parsedTypeOptions"
-				optionLabel="label"
-				optionValue="value"
-				size="small"
-				showClear
-				:placeholder="ctrans('All leave types')"
-				:aria-label="ctrans('Leave type')"
-				class="w-full sm:w-48"
-				:class="fieldFocusClass" />
-		</template>
-	</HrRequestFilters>
+		:withDates="filterState.status !== 'pending'" />
 
 	<div class="transition-opacity" :class="{ 'pointer-events-none opacity-50': isLoadingList }" :aria-busy="isLoadingList">
 		<Table :resource="leaves">
@@ -778,10 +657,8 @@ const confirmDeleteLeave = (leave: any) => {
 				</span>
 			</template>
 			<template #cell(reason)="{ item: leave }">
-				<span class="block max-w-xs truncate text-gray-600" :title="leave.reason ?? undefined">{{ leave.reason }}</span>
-			</template>
-			<template #cell(attachments)="{ item: leave }">
-				<span class="inline-flex gap-1.5">
+				<span class="flex max-w-xs items-center gap-1.5 text-gray-600">
+					<span class="truncate" :title="leave.reason ?? undefined">{{ leave.reason }}</span>
 					<a
 						v-for="attachment in leave.attachments ?? []"
 						:key="attachment.id"
@@ -789,7 +666,7 @@ const confirmDeleteLeave = (leave: any) => {
 						target="_blank"
 						rel="noopener"
 						v-tooltip="attachment.name"
-						class="text-gray-500 hover:text-gray-800">
+						class="shrink-0 text-gray-500 hover:text-gray-800">
 						<FontAwesomeIcon :icon="faPaperclip" fixed-width :aria-label="attachment.name" />
 					</a>
 				</span>
@@ -998,125 +875,6 @@ const confirmDeleteLeave = (leave: any) => {
 		</form>
 	</Dialog>
 
-	<Dialog
-		:visible="isExportModalOpen"
-		modal
-		:draggable="false"
-		:header="ctrans('Export Leave Reports')"
-		:style="{ width: '34rem', maxWidth: 'calc(100vw - 2rem)' }"
-		@update:visible="(isVisible: boolean) => !isVisible && closeExportModal()">
-		<p class="mb-4 text-sm text-gray-600">
-			{{ ctrans("Select filters and export format for your leave report.") }}
-		</p>
-
-		<form class="space-y-4" @submit.prevent="submitExport">
-			<div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-				<div>
-					<label for="leave-export-from" class="mb-1 block text-sm font-medium text-gray-700">{{ ctrans("From Date") }}</label>
-					<DatePicker
-						v-model="exportFromDateModel"
-						inputId="leave-export-from"
-						:maxDate="exportToDateModel ?? undefined"
-						dateFormat="d M yy"
-						:manualInput="false"
-						showIcon
-						iconDisplay="input"
-						showClear
-						fluid
-						:class="fieldFocusClass" />
-				</div>
-				<div>
-					<label for="leave-export-to" class="mb-1 block text-sm font-medium text-gray-700">{{ ctrans("To Date") }}</label>
-					<DatePicker
-						v-model="exportToDateModel"
-						inputId="leave-export-to"
-						:minDate="exportFromDateModel ?? undefined"
-						dateFormat="d M yy"
-						:manualInput="false"
-						showIcon
-						iconDisplay="input"
-						showClear
-						fluid
-						:class="fieldFocusClass" />
-				</div>
-			</div>
-
-			<div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-				<div>
-					<label for="leave-export-type" class="mb-1 block text-sm font-medium text-gray-700">{{ ctrans("Leave Type") }}</label>
-					<Select
-						v-model="exportForm.type"
-						inputId="leave-export-type"
-						:options="[{ value: '', label: ctrans('All Types') }, ...parsedTypeOptions]"
-						optionLabel="label"
-						optionValue="value"
-						fluid
-						:class="fieldFocusClass" />
-				</div>
-				<div>
-					<label for="leave-export-status" class="mb-1 block text-sm font-medium text-gray-700">{{ ctrans("Status") }}</label>
-					<Select
-						v-model="exportForm.status"
-						inputId="leave-export-status"
-						:options="[{ value: '', label: ctrans('All Statuses') }, ...exportStatusOptions]"
-						optionLabel="label"
-						optionValue="value"
-						fluid
-						:class="fieldFocusClass" />
-				</div>
-			</div>
-
-			<div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-				<div>
-					<label for="leave-export-department" class="mb-1 block text-sm font-medium text-gray-700">{{ ctrans("Team department") }}</label>
-					<Select
-						v-model="exportForm.department"
-						inputId="leave-export-department"
-						:options="[{ value: '', label: ctrans('All Departments') }, ...exportDepartmentOptions]"
-						optionLabel="label"
-						optionValue="value"
-						fluid
-						:class="fieldFocusClass" />
-				</div>
-				<div>
-					<label for="leave-export-employee" class="mb-1 block text-sm font-medium text-gray-700">{{ ctrans("Employee") }}</label>
-					<Select
-						v-model="exportForm.employee_id"
-						inputId="leave-export-employee"
-						:options="[{ value: null, label: ctrans('All Employees') }, ...exportEmployeeOptions]"
-						optionLabel="label"
-						optionValue="value"
-						filter
-						fluid
-						:class="fieldFocusClass" />
-				</div>
-			</div>
-
-			<div>
-				<span class="mb-1 block text-sm font-medium text-gray-700">{{ ctrans("Export Format") }}</span>
-				<div class="mt-2 flex gap-4">
-					<label v-for="formatOption in exportFormatOptions" :key="formatOption.value" class="flex cursor-pointer items-center gap-2">
-						<RadioButton v-model="exportForm.format" :value="formatOption.value" :inputId="`leave-export-format-${formatOption.value}`" />
-						<FontAwesomeIcon :icon="formatOption.icon" :class="formatOption.iconClass" fixed-width aria-hidden="true" />
-						<span class="text-sm">{{ formatOption.label }}</span>
-					</label>
-				</div>
-			</div>
-
-			<div class="flex justify-end gap-2 pt-2">
-				<Button type="tertiary" :label="ctrans('Cancel')" @click.prevent="closeExportModal">
-					<template #icon>
-						<FontAwesomeIcon :icon="faTimes" class="text-red-500" fixed-width aria-hidden="true" />
-					</template>
-				</Button>
-				<Button type="tertiary" nativeType="submit" :label="ctrans('Export')" :loading="isExporting">
-					<template #icon>
-						<FontAwesomeIcon :icon="faDownload" class="text-green-600" fixed-width aria-hidden="true" />
-					</template>
-				</Button>
-			</div>
-		</form>
-	</Dialog>
 
 	<Dialog
 		:visible="isApproveModalOpen"

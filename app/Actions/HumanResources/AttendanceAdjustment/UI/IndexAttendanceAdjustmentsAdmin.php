@@ -63,7 +63,7 @@ class IndexAttendanceAdjustmentsAdmin extends OrgAction
     public function rules(): array
     {
         return [
-            'status' => ['sometimes', 'nullable', Rule::enum(AttendanceAdjustmentStatusEnum::class)],
+            'status' => ['sometimes', 'nullable', Rule::in([...array_column(AttendanceAdjustmentStatusEnum::cases(), 'value'), 'all'])],
             'from'   => ['sometimes', 'nullable', 'date_format:Y-m-d'],
             'to'     => ['sometimes', 'nullable', 'date_format:Y-m-d'],
         ];
@@ -98,12 +98,13 @@ class IndexAttendanceAdjustmentsAdmin extends OrgAction
                 ),
                 'filters' => [
                     'search' => (string) $request->input('filter.global', ''),
-                    'status' => $this->validatedData['status'] ?? null,
+                    'status' => $this->statusFilter() ?? 'all',
                     'from'   => $this->validatedData['from'] ?? null,
                     'to'     => $this->validatedData['to'] ?? null,
                 ],
                 'can_edit' => $this->canEdit,
                 'status_options' => AttendanceAdjustmentStatusEnum::labels(),
+                'status_counts'  => AttendanceAdjustment::where('organisation_id', $this->organisation->id)->toBase()->groupBy('status')->selectRaw('status, count(*) as count')->pluck('count', 'status'),
             ]
         )->table($this->tableStructure());
     }
@@ -118,13 +119,13 @@ class IndexAttendanceAdjustmentsAdmin extends OrgAction
             $table
                 ->withGlobalSearch()
                 ->column(key: 'employee_name', label: __('Employee'), sortable: true)
-                ->column(key: 'date', label: __('Date'), sortable: true)
-                ->column(key: 'original_times', label: __('Original Times'))
-                ->column(key: 'requested_times', label: __('Requested Times'))
+                ->column(key: 'date', label: __('Date'), sortable: true, align: 'right')
+                ->column(key: 'original_times', label: __('Original Times'), align: 'right')
+                ->column(key: 'requested_times', label: __('Requested Times'), align: 'right')
                 ->column(key: 'status_label', label: __('Status'))
+                ->column(key: 'approver_name', label: __('Approved by'))
                 ->column(key: 'reason', label: __('Reason'))
-                ->column(key: 'attachments', label: __('Attachments'))
-                ->column(key: 'actions', label: 'Actions')
+                ->column(key: 'actions', label: __('Options'))
                 ->defaultSort('-created_at');
         };
     }
@@ -133,7 +134,17 @@ class IndexAttendanceAdjustmentsAdmin extends OrgAction
     {
         $this->initialisation($organisation, $request);
 
-        return $this->handle($organisation, null, $this->validatedData);
+        return $this->handle($organisation, null, [...$this->validatedData, 'status' => $this->statusFilter()]);
+    }
+
+    /**
+     * Pending is the work queue and the default view; "all" lifts the status filter.
+     */
+    private function statusFilter(): ?string
+    {
+        $status = $this->validatedData['status'] ?? null ?: 'pending';
+
+        return $status === 'all' ? null : $status;
     }
 
     public function getBreadcrumbs(string $routeName, array $routeParameters): array
