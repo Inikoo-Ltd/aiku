@@ -29,7 +29,9 @@ use App\Actions\Dropshipping\Tiktok\Product\MatchPortfolioToCurrentTiktokProduct
 use App\Actions\Dropshipping\Tiktok\Product\StoreProductToTiktok;
 use App\Actions\Dropshipping\Tiktok\Product\UpdateInventoryTiktokProducts;
 use App\Actions\Dropshipping\Tiktok\Product\UpdateTiktokInventory;
+use App\Actions\Dropshipping\Allegro\User\AuthenticateAllegroAccount;
 use App\Actions\Dropshipping\Tiktok\User\AuthenticateTiktokAccount;
+use App\Actions\Dropshipping\Tiktok\User\ProcessUnregisterCustomerTiktokUser;
 use App\Actions\Dropshipping\Tiktok\User\CheckTiktokChannel;
 use App\Actions\Dropshipping\Tiktok\User\StoreTiktokUser;
 use App\Actions\Dropshipping\Tiktok\User\UpdateTiktokUser;
@@ -67,6 +69,7 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use Inertia\Testing\AssertableInertia;
 use App\Actions\Web\Website\LaunchWebsite;
 use App\Actions\Web\Website\UI\DetectWebsiteFromDomain;
 
@@ -177,6 +180,20 @@ function tiktokShopFixtures(TiktokUser $tiktokUser): array
         ]]),
         '/event/' => tiktokOk([]),
     ];
+}
+
+function tiktokSignedState(Customer $customer): string
+{
+    parse_str((string) parse_url(AuthenticateTiktokAccount::make()->redirectToTikTok($customer), PHP_URL_QUERY), $query);
+
+    return $query['state'];
+}
+
+function tiktokOnboardingCode(RedirectResponse $response): string
+{
+    parse_str((string) parse_url($response->getTargetUrl(), PHP_URL_QUERY), $query);
+
+    return $query['tiktok_code'];
 }
 
 function tiktokChannel(Customer $customer, array $overrides = []): TiktokUser
@@ -1022,7 +1039,7 @@ test('the oauth callback stores the seller with its shop and default warehouse a
 
     fakeTiktok(array_merge(['/api/v2/token/get' => $tokenResponse()], tiktokShopFixtures(new TiktokUser())));
 
-    $response = AuthenticateTiktokAccount::make()->handle(['code' => 'auth-code', 'state' => base64_encode($this->customer->id)]);
+    $response = AuthenticateTiktokAccount::make()->handle(['code' => 'auth-code', 'state' => tiktokSignedState($this->customer)]);
 
     $tiktokUser = TiktokUser::where('customer_id', $this->customer->id)->firstOrFail();
     $channel    = $tiktokUser->customerSalesChannel;
@@ -1038,6 +1055,13 @@ test('the oauth callback stores the seller with its shop and default warehouse a
         ->and($channel->can_connect_to_platform)->toBeTrue()
         ->and($channel->platform_status)->toBeFalse()
         ->and($channel->name)->toBe('Maomao beauty shop');
+
+    Config::set('inertia.pages.paths', [resource_path('js/Pages/AikuPublic')]);
+    $this->withoutVite();
+    $this->get($response->getTargetUrl())->assertInertia(fn (AssertableInertia $page) => $page->component('Tiktok/TiktokOnboarding')->where('success', true)->where('name', 'Maomao beauty shop')->etc());
+    $this->get(route('aiku-public.tiktok.onboarding', ['tiktok_code' => base64_encode(json_encode(['tiktok_user_id' => $tiktokUser->id]))]))
+        ->assertInertia(fn (AssertableInertia $page) => $page->where('success', false)->where('name', null)->etc());
+
     Http::assertSent(fn (Request $request) => str_contains($request->url(), '/event/202309/webhooks')
         && $request->method() === 'PUT'
         && Arr::get($request->data(), 'event_type') === 'ORDER_STATUS_CHANGE');
@@ -1046,7 +1070,7 @@ test('the oauth callback stores the seller with its shop and default warehouse a
     $portfolio = StorePortfolio::make()->action($channel, $this->product, []);
 
     fakeTiktok(array_merge(['/api/v2/token/get' => $tokenResponse()], tiktokShopFixtures($tiktokUser)));
-    AuthenticateTiktokAccount::make()->handle(['code' => 'auth-code-2', 'state' => base64_encode($this->customer->id)]);
+    AuthenticateTiktokAccount::make()->handle(['code' => 'auth-code-2', 'state' => tiktokSignedState($this->customer)]);
 
     expect(TiktokUser::withTrashed()->where('customer_id', $this->customer->id)->count())->toBe(1)
         ->and($this->customer->customerSalesChannels()->count())->toBe(1);
@@ -1057,7 +1081,7 @@ test('the oauth callback stores the seller with its shop and default warehouse a
         ->and($portfolio->refresh()->status)->toBeFalse();
 
     fakeTiktok(array_merge(['/api/v2/token/get' => $tokenResponse()], tiktokShopFixtures($tiktokUser)));
-    AuthenticateTiktokAccount::make()->handle(['code' => 'auth-code-3', 'state' => base64_encode($this->customer->id)]);
+    AuthenticateTiktokAccount::make()->handle(['code' => 'auth-code-3', 'state' => tiktokSignedState($this->customer)]);
     $channel->refresh();
 
     expect(TiktokUser::withTrashed()->where('customer_id', $this->customer->id)->count())->toBe(1)
@@ -1622,4 +1646,72 @@ test('a fulfilment shopify order fulfilled outside aiku is brought in, charged a
         ->and(StoredItemMovement::whereIn('pallet_return_id', [$brought->first()->id, $alreadyInAiku->id])->count())->toBe(0)
         ->and(\Tests\Support\ShopifyFake::calls('fulfillmentCreate'))->toBe([])
         ->and(\Tests\Support\ShopifyFake::$stray)->toBe([]);
+});
+
+test('the tiktok and allegro oauth callbacks refuse a state we did not sign, an altered one and an expired one before asking the platform for anything, INI-657', function () {
+    fakeTiktok([]);
+    $otherCustomer = StoreCustomer::make()->action($this->shop, Customer::factory()->definition());
+    $ownState      = tiktokSignedState($this->customer);
+    $alteredBody   = rtrim(strtr(base64_encode(json_encode(['customer_id' => $otherCustomer->id, 'expires_at' => now()->addDay()->timestamp])), '+/', '-_'), '=');
+    $alteredState  = $alteredBody.'.'.Str::after($ownState, '.');
+
+    foreach ([base64_encode($otherCustomer->id), $alteredState] as $state) {
+        $response = AuthenticateTiktokAccount::make()->handle(['code' => 'auth-code', 'state' => $state]);
+
+        expect($response)->toBeInstanceOf(RedirectResponse::class)
+            ->and($response->getTargetUrl())->toContain('tiktok/onboarding?tiktok_code=');
+    }
+
+    $this->travel(25)->hours();
+    $expired = AuthenticateTiktokAccount::make()->handle(['code' => 'auth-code', 'state' => $ownState]);
+    $this->travelBack();
+
+    expect($expired)->toBeInstanceOf(RedirectResponse::class);
+
+    expect(TiktokUser::withTrashed()->whereIn('customer_id', [$otherCustomer->id, $this->customer->id])->count())->toBe(0);
+
+    $refused = 'This connection link is no longer valid. Go back to your account, reload the page and connect again.';
+    parse_str((string) parse_url(AuthenticateAllegroAccount::make()->redirectToAllegro($this->customer), PHP_URL_QUERY), $allegroQuery);
+
+    expect(AuthenticateAllegroAccount::make()->handle(['code' => 'auth-code', 'state' => base64_encode(json_encode(['customer_id' => $otherCustomer->id, 'code_verifier' => 'verifier']))]))->toBe($refused)
+        ->and(AuthenticateAllegroAccount::make()->handle(['code' => 'auth-code']))->toBe($refused);
+    Http::assertNothingSent();
+
+    expect(AuthenticateAllegroAccount::make()->handle(['code' => 'auth-code', 'state' => $allegroQuery['state']]))->not->toBe($refused);
+});
+
+test('a seller who authorised before having an account is claimed only with the code we signed, and a seller that has a customer is never moved, INI-657', function () {
+    $openId = 'ORPHAN-'.Str::random(8);
+    fakeTiktok(array_merge(['/api/v2/token/get' => ['code' => 0, 'message' => 'success', 'request_id' => 'r', 'data' => [
+        'access_token' => 'orphan-access',
+        'access_token_expire_in' => now()->addDay()->timestamp,
+        'refresh_token' => 'orphan-refresh',
+        'refresh_token_expire_in' => now()->addMonth()->timestamp,
+        'open_id' => $openId,
+        'seller_name' => 'Maomao beauty shop',
+    ]]], tiktokShopFixtures(new TiktokUser())));
+
+    $response = AuthenticateTiktokAccount::make()->handle(['code' => 'auth-code']);
+    $orphan   = TiktokUser::where('tiktok_id', $openId)->firstOrFail();
+
+    expect($orphan->customer_id)->toBeNull();
+
+    ProcessUnregisterCustomerTiktokUser::run($this->customer, ['tiktok_code' => base64_encode(json_encode(['tiktok_user_id' => $orphan->id]))]);
+
+    expect($orphan->fresh()->customer_id)->toBeNull();
+
+    $owner = StoreCustomer::make()->action($this->shop, Customer::factory()->definition());
+    $owned = tiktokChannel($owner);
+    $this->artisan('tiktok:unregister_customer', ['customer' => $this->customer->slug, 'tiktokUser' => $owned->id]);
+
+    expect($owned->fresh()->customer_id)->toBe($owner->id)
+        ->and($owned->fresh()->customer_sales_channel_id)->toBe($owned->customer_sales_channel_id)
+        ->and($this->customer->customerSalesChannels()->count())->toBe(0);
+
+    ProcessUnregisterCustomerTiktokUser::run($this->customer, ['tiktok_code' => tiktokOnboardingCode($response)]);
+    $orphan->refresh();
+
+    expect($orphan->customer_id)->toBe($this->customer->id)
+        ->and($orphan->customerSalesChannel->customer_id)->toBe($this->customer->id)
+        ->and($this->customer->customerSalesChannels()->count())->toBe(1);
 });

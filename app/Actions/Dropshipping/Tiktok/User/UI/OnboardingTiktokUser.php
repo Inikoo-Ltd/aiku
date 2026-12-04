@@ -8,6 +8,8 @@
 
 namespace App\Actions\Dropshipping\Tiktok\User\UI;
 
+use App\Actions\Dropshipping\Tiktok\User\AuthenticateTiktokAccount;
+use App\Actions\Dropshipping\WithSignedConnectToken;
 use App\Actions\OrgAction;
 use App\Actions\Traits\WithActionUpdate;
 use App\Models\Dropshipping\TiktokUser;
@@ -23,6 +25,7 @@ class OnboardingTiktokUser extends OrgAction
     use AsAction;
     use WithAttributes;
     use WithActionUpdate;
+    use WithSignedConnectToken;
 
     public function handle(array $modelData): TiktokUser|null|array|string
     {
@@ -77,7 +80,7 @@ class OnboardingTiktokUser extends OrgAction
 
     public function prepareForValidation(ActionRequest $request): void
     {
-        $decodedData = json_decode(base64_decode($request->get('tiktok_code')), true);
+        $decodedData = $this->readConnectToken(AuthenticateTiktokAccount::ONBOARDING_CODE_PURPOSE, $request->query('tiktok_code'));
 
         $this->set('tiktok_user_id', Arr::get($decodedData, 'tiktok_user_id'));
         $this->set('status', Arr::get($decodedData, 'status'));
