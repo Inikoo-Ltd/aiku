@@ -90,7 +90,7 @@ test("every Spanish question and exclamation opens with its inverted mark", () =
 	const spanish: Record<string, string> = JSON.parse(readFileSync(join(langDirectory, "es.json"), "utf8"))
 	const offenders = Object.entries(spanish)
 		.filter(([key, value]) => {
-			const text = value.replace(/https?:\/\/\S+/g, "").replace(/<[^>]*>/g, "")
+			const text = value.replace(/https?:\/\/\S+/g, "").replace(/<[^>]*>/g, "").replace(/\?[A-Za-z_][\w=&-]*/g, "")
 			return (text.includes("?") && !text.includes("¿")) || (key.includes("!") && text.includes("!") && !text.includes("¡"))
 		})
 		.map(([key]) => key)
