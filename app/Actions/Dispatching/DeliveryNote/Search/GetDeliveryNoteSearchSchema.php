@@ -100,7 +100,7 @@ class GetDeliveryNoteSearchSchema
                 'default_sorting_field' => 'date',
             ],
             'search-parameters' => [
-                'query_by' => 'reference,tracking,order_references,customer_reference,company_name,contact_name,customer_name,address'
+                'query_by' => 'reference,tracking,order_references,customer_reference,company_name,contact_name,customer_name,email,phone,address'
             ],
         ];
     }
