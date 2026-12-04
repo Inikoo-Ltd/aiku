@@ -1,34 +1,45 @@
 <script setup lang="ts">
+import { openUrl } from "@tauri-apps/plugin-opener"
 import { ref } from "vue"
+import type { IconDefinition } from "@fortawesome/fontawesome-svg-core"
+import { apiBaseUrl } from "../config"
+import { faBell, faCog, faComments, faHashtag, faHomeAlt, faPhone, faSearch, faShoppingCart, faSignOut } from "../icons"
 import { session, signOut } from "../session/session"
 import { unreadBySection } from "../state/sidebar"
 import { verba, type Section } from "../state/verba"
-import { initialsOf } from "../state/messageText"
-import type { IconDefinition } from "@fortawesome/fontawesome-svg-core"
-import { faBell, faComments, faHashtag, faHomeAlt, faPhone, faShoppingCart, faSignOut } from "../icons"
+import FloatingLayer from "./FloatingLayer.vue"
 import Icon from "./Icon.vue"
+import PersonAvatar from "./PersonAvatar.vue"
 
 interface RailItem {
     label: string
     short: string
-    section: Section | null
+    section: Section
     icon: IconDefinition
 }
 
 const items: RailItem[] = [
-    { label: "Home", short: "Home", section: null, icon: faHomeAlt },
+    { label: "Home", short: "Home", section: "home", icon: faHomeAlt },
     { label: "V·Ops", short: "V·Ops", section: "ops", icon: faShoppingCart },
     { label: "Verbs (DMs)", short: "Verbs", section: "verbs", icon: faComments },
     { label: "V·Desks", short: "Desks", section: "desks", icon: faHashtag },
-    { label: "Activity", short: "Activity", section: null, icon: faBell },
-    { label: "Calls", short: "Calls", section: null, icon: faPhone },
+    { label: "Activity", short: "Activity", section: "activity", icon: faBell },
+    { label: "Calls", short: "Calls", section: "calls", icon: faPhone },
+    { label: "Search V·Desks", short: "Search", section: "search", icon: faSearch },
 ]
 
 const isMenuOpen = ref(false)
+const meButton = ref<HTMLElement | null>(null)
 
 function badgeFor(item: RailItem): string | null {
-    const count = item.section ? unreadBySection.value[item.section] : 0
+    const counts: Partial<Record<Section, number>> = { ...unreadBySection.value, activity: verba.activityUnread, calls: verba.missedCalls }
+    const count = counts[item.section] ?? 0
     return count > 99 ? "99+" : count > 0 ? String(count) : null
+}
+
+function choose(action: () => unknown) {
+    isMenuOpen.value = false
+    void action()
 }
 </script>
 
@@ -40,25 +51,28 @@ function badgeFor(item: RailItem): string | null {
             type="button"
             class="rail-item"
             :class="{ active: item.section === verba.section }"
-            :disabled="!item.section"
-            :title="item.section ? item.label : `${item.label}: coming in a later version`"
+            :title="item.label"
             :aria-label="item.label"
-            @click="item.section && (verba.section = item.section)"
+            @click="verba.section = item.section"
         >
             <Icon :icon="item.icon" class="rail-icon" />
             <span>{{ item.short }}</span>
             <span v-if="badgeFor(item)" class="badge">{{ badgeFor(item) }}</span>
         </button>
         <span class="spacer" />
-        <div class="me-wrap">
-            <div v-if="isMenuOpen" class="me-menu" role="menu">
-                <p>Signed in as <strong>{{ session.user?.name }}</strong></p>
-                <button type="button" role="menuitem" @click="signOut()"><Icon :icon="faSignOut" /> Sign out</button>
+        <button ref="meButton" type="button" class="me" :aria-expanded="isMenuOpen" :aria-label="`You: ${session.user?.name}`" @click="isMenuOpen = true">
+            <PersonAvatar :name="session.user?.name ?? ''" :colour-id="session.user?.id ?? 0" :size="36" />
+            <span v-if="verba.myStatusEmoji" class="status-emoji">{{ verba.myStatusEmoji }}</span>
+        </button>
+        <FloatingLayer v-if="isMenuOpen" :anchor="meButton" @close="isMenuOpen = false">
+            <div class="menu me-menu" role="menu">
+                <p class="signed-in">Signed in as <strong>{{ session.user?.name }}</strong></p>
+                <button type="button" @click="choose(() => (verba.section = 'settings'))"><Icon :icon="faCog" /> Settings and status</button>
+                <button type="button" @click="choose(() => openUrl(`${apiBaseUrl}/vx/slack-connect`))"><Icon :icon="faHashtag" /> Connect your Slack</button>
+                <hr>
+                <button type="button" @click="choose(signOut)"><Icon :icon="faSignOut" /> Sign out</button>
             </div>
-            <button type="button" class="me" :aria-expanded="isMenuOpen" :aria-label="`You: ${session.user?.name}`" @click="isMenuOpen = !isMenuOpen">
-                {{ initialsOf(session.user?.name ?? "") }}
-            </button>
-        </div>
+        </FloatingLayer>
     </nav>
 </template>
 
@@ -123,44 +137,28 @@ function badgeFor(item: RailItem): string | null {
     flex: 1;
 }
 
-.me-wrap {
-    position: relative;
-}
-
 .me-menu {
-    position: absolute;
-    left: 44px;
-    bottom: 0;
-    width: 220px;
-    background: #ffffff;
-    color: var(--chat-text);
-    border-radius: 10px;
-    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.22);
-    padding: 10px;
-    z-index: 10;
+    width: 240px;
 }
 
-.me-menu p {
-    margin: 0 0 8px;
+.signed-in {
+    margin: 4px 10px 6px;
     font-size: 13px;
 }
 
-.me-menu button {
-    width: 100%;
-    border: 1px solid #e3b4bd;
-    background: #ffffff;
-    color: #b4233f;
+.me {
+    position: relative;
+    border: 0;
+    padding: 0;
+    background: transparent;
     border-radius: 8px;
-    padding: 6px;
 }
 
-.me {
-    width: 36px;
-    height: 36px;
-    border: 0;
-    border-radius: 8px;
-    background: #e0a96d;
-    color: #3a2210;
-    font-weight: 900;
+.status-emoji {
+    position: absolute;
+    right: -6px;
+    bottom: -6px;
+    font-size: 14px;
+    line-height: 1;
 }
 </style>

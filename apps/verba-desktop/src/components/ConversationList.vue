@@ -8,8 +8,10 @@ import FloatingLayer from "./FloatingLayer.vue"
 import Icon from "./Icon.vue"
 import PersonAvatar from "./PersonAvatar.vue"
 import NewChatDialog from "./NewChatDialog.vue"
+import NewDeskDialog from "./NewDeskDialog.vue"
 
-const sectionTitle = computed(() => ({ verbs: "Verbs", ops: "V·Ops", desks: "V·Desks" })[verba.section])
+const SECTION_TITLES: Record<string, string> = { verbs: "Verbs", ops: "V·Ops", desks: "V·Desks" }
+const sectionTitle = computed(() => SECTION_TITLES[verba.section] ?? "Verbs")
 const closedSections = reactive<Record<string, boolean>>({})
 const menuFor = ref<{ row: SidebarRow, anchor: HTMLElement | null, point: { x: number, y: number } | null } | null>(null)
 
@@ -19,6 +21,7 @@ function openRowMenu(row: SidebarRow, event: MouseEvent, point: { x: number, y: 
 
 const markRowRead = async (row: SidebarRow) => markTargetRead(row.target)
 const isNewChatOpen = ref(false)
+const isNewDeskOpen = ref(false)
 const problem = ref<string | null>(null)
 
 const isClosed = (title: string, startsClosed?: boolean) => closedSections[title] ?? !!startsClosed
@@ -46,6 +49,7 @@ const liveLabel = computed(() => ({ connected: "Online", connecting: "Connecting
             <strong>{{ sectionTitle }}</strong>
             <button type="button" class="head-button" title="Mark all as read (Shift+Esc)" aria-label="Mark all as read" @click="markEverythingRead()"><Icon :icon="faCheckDouble" /></button>
             <button v-if="verba.section === 'verbs'" type="button" class="head-button strong" title="Start a chat" aria-label="Start a chat" @click="isNewChatOpen = true"><Icon :icon="faPlus" /></button>
+            <button v-if="verba.section === 'desks'" type="button" class="head-button strong" title="Browse or create V·Desks" aria-label="Browse or create V·Desks" @click="isNewDeskOpen = true"><Icon :icon="faPlus" /></button>
         </div>
         <label class="filter">
             <Icon :icon="faSearch" />
@@ -102,6 +106,7 @@ const liveLabel = computed(() => ({ connected: "Online", connecting: "Connecting
             {{ liveLabel }}
         </div>
         <NewChatDialog v-if="isNewChatOpen" @close="isNewChatOpen = false" />
+        <NewDeskDialog v-if="isNewDeskOpen" @close="isNewDeskOpen = false" />
     </aside>
 </template>
 

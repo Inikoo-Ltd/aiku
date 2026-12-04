@@ -22,6 +22,7 @@
     "notification:default",
     "autostart:allow-enable",
     "autostart:allow-is-enabled",
+    "autostart:allow-disable",
     "opener:allow-open-url",
     {
       "identifier": "http:default",

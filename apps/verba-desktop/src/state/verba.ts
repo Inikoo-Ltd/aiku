@@ -4,8 +4,10 @@ import {
     archiveConversation,
     forwardMessage,
     loadConversations,
+    loadActivityUnread,
     loadCoworkers,
     loadMessages,
+    loadSlackPage,
     loadSlackDesks,
     loadSlackMessages,
     loadVerbaSettings,
@@ -15,7 +17,7 @@ import {
     markSlackRead,
     remindAbout,
     sendMessage,
-    sendSlackMessage,
+    postSlackMessage,
     sendTyping,
     setMuted,
     setWatching,
@@ -29,10 +31,15 @@ import { isWindowFocused, showPopup, showUnreadCount } from "../desktop/desktop"
 import { connectLive, type LiveConnection } from "../live/liveConnection"
 import { keepEncrypted, readEncrypted } from "../session/localVault"
 import { applySidebarTheme } from "../theme/themes"
+import type { StaffCall } from "../api/calls"
+import { receiveCallEvent, resetCalls } from "./calls"
 import { slackNodesText } from "./mrkdwn"
 import { plainTextOf } from "./messageText"
 
-export type Section = "verbs" | "ops" | "desks"
+export type ChatSection = "verbs" | "ops" | "desks"
+export type Section = ChatSection | "home" | "activity" | "search" | "calls" | "settings"
+
+export const isChatSection = (section: Section): section is ChatSection => section === "verbs" || section === "ops" || section === "desks"
 export type ChatTarget = { kind: "verba", ulid: string } | { kind: "slack", id: number }
 
 interface Typist {
@@ -65,6 +72,10 @@ export const verba = reactive({
     typing: {} as Record<string, Typist[]>,
     replyTo: null as Message | null,
     highlightedMessageId: null as number | null,
+    highlightedSlackTs: null as string | null,
+    activityUnread: 0,
+    missedCalls: 0,
+    myStatusEmoji: null as string | null,
     isLoadingMessages: false,
     loadError: null as string | null,
 })
@@ -172,6 +183,16 @@ async function reloadDesks() {
 
 async function reloadCoworkers() {
     verba.coworkers = await loadCoworkers()
+}
+
+export async function refreshActivityUnread() {
+    const counts = await loadActivityUnread()
+    verba.activityUnread = counts.unread
+    verba.missedCalls = counts.missed_calls
+}
+
+async function refreshPeriodically() {
+    await Promise.all([reloadCoworkers(), refreshActivityUnread()])
 }
 
 function reloadConversationsSoon() {
@@ -333,11 +354,18 @@ function onLiveEvent(event: string, payload: Record<string, unknown>) {
         case "slack-channel-read":
             reloadDesksSoon()
             break
+        case "staff-call":
+            receiveCallEvent(payload as unknown as StaffCall)
+            break
+        case "my-presence":
+            verba.myStatusEmoji = ((payload.staff_status as { emoji?: string } | null)?.emoji) ?? null
+            break
     }
 }
 
 export async function startVerba(myId: number) {
     verba.myId = myId
+    resetCalls(myId)
     const cached = await readEncrypted<{ data: Conversation[], avatars: Record<string, Avatar | null> }>("conversations")
     if (cached) {
         verba.conversations = cached.data
@@ -356,7 +384,8 @@ export async function startVerba(myId: number) {
         verba.loadError = (error as Error).message
     }
     void reloadDesks().catch(() => undefined)
-    presenceTimer = setInterval(() => void reloadCoworkers().catch(() => undefined), PRESENCE_EVERY_MS)
+    void refreshActivityUnread().catch(() => undefined)
+    presenceTimer = setInterval(() => void refreshPeriodically().catch(() => undefined), PRESENCE_EVERY_MS)
 }
 
 export function stopVerba() {
@@ -469,6 +498,29 @@ export async function jumpToMessage(messageId: number) {
     verba.highlightedMessageId = messageId
 }
 
+export async function jumpToSlackMessage(channelId: number, ts: string) {
+    await openTarget({ kind: "slack", id: channelId })
+    if (!verba.slackMessages[channelId]?.some((message) => message.ts === ts)) {
+        const page = await loadSlackPage(channelId, { around: ts })
+        const known = new Map((verba.slackMessages[channelId] ?? []).map((message) => [message.ts, message]))
+        page.data.forEach((message) => known.set(message.ts, message))
+        verba.slackMessages[channelId] = [...known.values()].sort((first, second) => Number(first.ts) - Number(second.ts))
+    }
+    verba.highlightedSlackTs = ts
+}
+
+export function replaceSlackMessage(channelId: number, message: SlackMessage) {
+    const loaded = verba.slackMessages[channelId]
+    const position = loaded?.findIndex((existing) => existing.ts === message.ts) ?? -1
+    if (loaded && position >= 0) {
+        loaded.splice(position, 1, message)
+    }
+}
+
+export const refreshSlackChannel = (channelId: number) => refreshNewestSlackPage(channelId)
+
+export const refreshDesks = () => reloadDesks()
+
 export async function sendToActiveChat(outgoing: OutgoingMessage) {
     const target = verba.active
     if (!target) {
@@ -476,7 +528,8 @@ export async function sendToActiveChat(outgoing: OutgoingMessage) {
     }
     if (target.kind === "slack") {
         if (outgoing.body?.trim()) {
-            await sendSlackMessage(target.id, outgoing.body.trim())
+            const text = outgoing.body.trim()
+            await postSlackMessage(target.id, text, { notifyEveryone: /(^|\s)@(channel|here|everyone)\b/.test(text) })
             await refreshNewestSlackPage(target.id)
         }
         return

@@ -42,7 +42,12 @@ export {
     faSmilePlus,
     faStar as faStarRegular,
     faTasks,
+    faThumbtack,
     faTimes,
+    faTrashAlt,
+    faHistory,
+    faBookmark,
     faUsers,
 } from "@fal"
 export { faStar as faStarSolid } from "@fas"
+export { faCog, faMicrophoneSlash, faPlay, faUserCircle, faVideo, faVideoSlash, faDesktop, faPhoneSlash, faCompressAlt, faExpandAlt, faUserPlus, faCircle, faPencilPaintbrush, faThLarge, faSignal, faLink, faUnlock, faCommentAlt } from "@fal"

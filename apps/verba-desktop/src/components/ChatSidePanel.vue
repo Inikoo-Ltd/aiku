@@ -9,18 +9,20 @@ import { activeConversation, isOnline, jumpToMessage, nicknameOf, verba } from "
 import { faTimes } from "../icons"
 import Icon from "./Icon.vue"
 import SignedMedia from "./SignedMedia.vue"
+import TeamRoomPanel from "./TeamRoomPanel.vue"
 
-export type PanelTab = "search" | "files" | "stats" | "people"
+export type PanelTab = "search" | "files" | "stats" | "people" | "team"
 
 const tab = defineModel<PanelTab>({ required: true })
 const emit = defineEmits<{ close: [] }>()
 
-const tabs: { id: PanelTab, label: string }[] = [
+const tabs = computed<{ id: PanelTab, label: string }[]>(() => [
     { id: "search", label: "Search" },
     { id: "files", label: "Files & links" },
     { id: "stats", label: "Stats" },
     { id: "people", label: "People" },
-]
+    ...(activeConversation.value?.team ? [{ id: "team" as PanelTab, label: "V·Team" }] : []),
+])
 
 const ulid = computed(() => activeConversation.value?.ulid ?? null)
 const problem = ref<string | null>(null)
@@ -197,6 +199,8 @@ function openFilesItem(item: FilesLinksItem) {
                     </div>
                 </template>
             </template>
+
+            <TeamRoomPanel v-else-if="tab === 'team'" :ulid="ulid" />
 
             <template v-else>
                 <p class="label">Who is in this chat · {{ people.length }}</p>

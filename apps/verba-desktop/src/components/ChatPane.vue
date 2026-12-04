@@ -8,6 +8,18 @@ import { dayOf } from "../state/messageText"
 import { activeConversation, activeDesk, conversationTitle, deskTitle, isOnline, isStarred, loadOlderMessages, otherParticipant, remind, toggleMute, toggleStar, verba, coworkerById } from "../state/verba"
 import { faBell, faBellSlash, faChartBar, faExternalLink, faFolder, faSearch, faStarRegular, faStarSolid, faUsers } from "../icons"
 import Icon from "./Icon.vue"
+import type { SlackMessage } from "../api/types"
+import { changeDesk, deleteSlackBookmark, saveSlackBookmark } from "../api/verba"
+import { faArchive, faBookmark, faEllipsisH, faPencil, faSignOut, faThumbtack } from "../icons"
+import { jumpToSlackMessage, refreshDesks, refreshSlackChannel } from "../state/verba"
+import FloatingLayer from "./FloatingLayer.vue"
+import PersonCardDialog from "./PersonCardDialog.vue"
+import type { CallKind } from "../api/calls"
+import { startCallIn } from "../state/calls"
+import { faDesktop, faPhone, faVideo } from "../icons"
+import PromptDialog from "./PromptDialog.vue"
+import SlackEditDialogs from "./SlackEditDialogs.vue"
+import SlackSidePanel from "./SlackSidePanel.vue"
 import ChatSidePanel, { type PanelTab } from "./ChatSidePanel.vue"
 import Composer from "./Composer.vue"
 import ForwardDialog from "./ForwardDialog.vue"
@@ -27,6 +39,110 @@ const forwarding = ref<Message | null>(null)
 const recording = ref<{ kind: "task" | "ticket" | "add", message: Message } | null>(null)
 const remindingAt = ref<Message | null>(null)
 const toast = ref<string | null>(null)
+const slackPanel = ref<{ mode: "thread" | "pins", ts?: string } | null>(null)
+const slackDialog = ref<{ mode: "edit" | "remove" | "versions", message: SlackMessage } | null>(null)
+const isDeskMenuOpen = ref(false)
+const personId = ref<number | null>(null)
+
+function jumpInDesk(ts: string) {
+    const target = verba.active
+    if (target?.kind === "slack") {
+        void jumpToSlackMessage(target.id, ts)
+    }
+}
+
+async function call(kind: CallKind) {
+    const conversation = activeConversation.value
+    if (!conversation) {
+        return
+    }
+    try {
+        await startCallIn(conversation.ulid, kind)
+    } catch (error) {
+        showToast(firstProblemOf(error))
+    }
+}
+
+const wallpaperStyle = computed(() => {
+    const stored = verba.settings?.wallpaper.stored
+    const colour = verba.settings?.wallpaper.colours?.find((candidate) => candidate.key === stored?.colour)?.hex ?? "#ffffff"
+    if (stored?.pattern === "dots") {
+        return { background: `radial-gradient(rgba(60, 40, 80, 0.14) 1.2px, transparent 1.4px) ${colour}`, backgroundSize: "22px 22px" }
+    }
+    if (stored?.pattern === "waves") {
+        return { background: `repeating-linear-gradient(135deg, rgba(60, 40, 80, 0.05) 0 2px, transparent 2px 14px) ${colour}` }
+    }
+    return { background: colour }
+})
+const deskMenuButton = ref<HTMLElement | null>(null)
+const prompt = ref<"bookmark" | "topic" | "rename" | "leave" | "archive" | null>(null)
+
+async function deskAction(operation: "topic" | "rename" | "leave" | "archive", value?: string) {
+    const target = verba.active
+    prompt.value = null
+    if (target?.kind !== "slack") {
+        return
+    }
+    try {
+        await changeDesk(target.id, operation, value)
+        await refreshSlackChannel(target.id)
+        await refreshDesks()
+        showToast({ topic: "Topic changed.", rename: "Renamed.", leave: "You left the V·Desk.", archive: "Archived." }[operation])
+    } catch (error) {
+        showToast(firstProblemOf(error))
+    }
+}
+
+async function addBookmark(values: Record<string, string>) {
+    const target = verba.active
+    prompt.value = null
+    if (target?.kind !== "slack") {
+        return
+    }
+    try {
+        const bookmarks = await saveSlackBookmark(target.id, { title: values.title.trim(), link: values.link.trim() })
+        const header = verba.slackHeaders[target.id]
+        if (header) {
+            header.bookmarks = bookmarks
+        }
+    } catch (error) {
+        showToast(firstProblemOf(error))
+    }
+}
+
+async function removeBookmark(bookmarkId: string | number) {
+    const target = verba.active
+    if (target?.kind !== "slack" || !window.confirm("Remove this bookmark?")) {
+        return
+    }
+    try {
+        const bookmarks = await deleteSlackBookmark(target.id, bookmarkId)
+        const header = verba.slackHeaders[target.id]
+        if (header) {
+            header.bookmarks = bookmarks
+        }
+    } catch (error) {
+        showToast(firstProblemOf(error))
+    }
+}
+
+watch(() => verba.highlightedSlackTs, async (ts) => {
+    if (!ts) {
+        return
+    }
+    await nextTick()
+    scroller.value?.querySelector(`[data-slack-ts="${ts}"]`)?.scrollIntoView({ block: "center" })
+    setTimeout(() => {
+        if (verba.highlightedSlackTs === ts) {
+            verba.highlightedSlackTs = null
+        }
+    }, 2500)
+})
+
+watch(() => verba.active, () => {
+    slackPanel.value = null
+    slackDialog.value = null
+})
 
 const isBubbles = computed(() => verba.settings?.wallpaper.stored.style === "bubbles")
 const ownOnRight = computed(() => isBubbles.value && verba.settings?.wallpaper.stored.own_side === "right")
@@ -193,6 +309,12 @@ defineExpose({ openSearch: () => openPanel("search") })
                     <Icon :icon="isStarred(verba.active) ? faStarSolid : faStarRegular" />
                 </button>
                 <template v-if="activeConversation">
+                    <template v-if="verba.settings?.calls_enabled && activeConversation.can_call !== false && !activeConversation.context_type">
+                        <button type="button" class="icon-button" title="Call" aria-label="Call" @click="call('voice')"><Icon :icon="faPhone" /></button>
+                        <button type="button" class="icon-button" title="Video call" aria-label="Video call" @click="call('video')"><Icon :icon="faVideo" /></button>
+                        <button type="button" class="icon-button" title="Call and share your screen" aria-label="Call and share your screen" @click="call('screen')"><Icon :icon="faDesktop" /></button>
+                    </template>
+                    <button v-if="activeConversation.team" type="button" class="icon-button" title="V·Team room" aria-label="V·Team room" @click="openPanel('team')"><Icon :icon="faUsers" /></button>
                     <button type="button" class="icon-button" title="Search in this chat (Ctrl+F)" aria-label="Search in this chat" @click="openPanel('search')"><Icon :icon="faSearch" /></button>
                     <button type="button" class="icon-button" title="Files & links" aria-label="Files & links" @click="openPanel('files')"><Icon :icon="faFolder" /></button>
                     <button type="button" class="icon-button" title="Stats" aria-label="Stats" @click="openPanel('stats')"><Icon :icon="faChartBar" /></button>
@@ -202,9 +324,19 @@ defineExpose({ openSearch: () => openPanel("search") })
                     </button>
                     <button v-if="activeConversation.context_url" type="button" class="icon-button" title="Open the record in aiku" aria-label="Open the record in aiku" @click="openUrl(activeConversation.context_url!)"><Icon :icon="faExternalLink" /></button>
                 </template>
+                <template v-if="verba.active.kind === 'slack'">
+                    <button type="button" class="icon-button" :title="`Pinned (${slackHeader?.pinned_count ?? 0})`" aria-label="Pinned messages" @click="slackPanel = { mode: 'pins' }"><Icon :icon="faThumbtack" /></button>
+                    <button type="button" class="icon-button" title="Add a bookmark" aria-label="Add a bookmark" @click="prompt = 'bookmark'"><Icon :icon="faBookmark" /></button>
+                    <button ref="deskMenuButton" type="button" class="icon-button" title="V·Desk options" aria-label="V·Desk options" @click="isDeskMenuOpen = true"><Icon :icon="faEllipsisH" /></button>
+                </template>
             </header>
+            <nav v-if="slackHeader?.bookmarks?.length" class="bookmarks" aria-label="Bookmarks">
+                <button v-for="bookmark in slackHeader.bookmarks" :key="bookmark.id" type="button" class="bookmark" :title="bookmark.link" @click="openUrl(bookmark.link)" @contextmenu.prevent="removeBookmark(bookmark.id)">
+                    <Icon :icon="faBookmark" /> {{ bookmark.title }}
+                </button>
+            </nav>
 
-            <div ref="scroller" class="messages" @scroll.passive="onScroll">
+            <div ref="scroller" class="messages" :style="wallpaperStyle" @scroll.passive="onScroll">
                 <p v-if="isLoadingOlder" class="notice">Loading older messages…</p>
                 <p v-if="verba.isLoadingMessages && !rows.length" class="notice">Loading messages…</p>
                 <template v-for="row in rows" :key="row.key">
@@ -214,12 +346,21 @@ defineExpose({ openSearch: () => openPanel("search") })
                         :message="row.verbaMessage"
                         :is-bubbles="isBubbles"
                         :own-on-right="ownOnRight"
+                        @person="(userId) => (personId = userId)"
                         @reply="(message) => { verba.replyTo = message; composer?.focus() }"
                         @forward="(message) => (forwarding = message)"
                         @record="(kind, message) => (recording = { kind, message })"
                         @remind="onRemind"
                     />
-                    <SlackMessageItem v-else-if="row.slackMessage" :message="row.slackMessage" />
+                    <SlackMessageItem
+                        v-else-if="row.slackMessage && verba.active.kind === 'slack'"
+                        :message="row.slackMessage"
+                        :channel-id="verba.active.id"
+                        @thread="(message) => (slackPanel = { mode: 'thread', ts: message.thread_ts || message.ts })"
+                        @edit="(message) => (slackDialog = { mode: 'edit', message })"
+                        @remove="(message) => (slackDialog = { mode: 'remove', message })"
+                        @versions="(message) => (slackDialog = { mode: 'versions', message })"
+                    />
                 </template>
             </div>
 
@@ -230,8 +371,35 @@ defineExpose({ openSearch: () => openPanel("search") })
             <Composer ref="composer" :placeholder="`Message ${title}`" :write-blocked-reason="writeBlockedReason" />
             <div v-if="isDragging" class="drop-zone">Drop to attach</div>
         </main>
-        <ChatSidePanel v-if="isPanelOpen" v-model="panelTab" @close="isPanelOpen = false" />
+        <ChatSidePanel v-if="isPanelOpen && verba.active.kind === 'verba'" v-model="panelTab" @close="isPanelOpen = false" />
+        <SlackSidePanel
+            v-if="slackPanel && verba.active.kind === 'slack'"
+            :channel-id="verba.active.id"
+            :mode="slackPanel.mode"
+            :thread-ts="slackPanel.ts"
+            @close="slackPanel = null"
+            @edit="(message) => (slackDialog = { mode: 'edit', message })"
+            @remove="(message) => (slackDialog = { mode: 'remove', message })"
+            @versions="(message) => (slackDialog = { mode: 'versions', message })"
+            @jump="jumpInDesk"
+        />
+        <SlackEditDialogs v-if="slackDialog && verba.active.kind === 'slack'" :mode="slackDialog.mode" :channel-id="verba.active.id" :message="slackDialog.message" @close="slackDialog = null" />
+        <FloatingLayer v-if="isDeskMenuOpen" :anchor="deskMenuButton" @close="isDeskMenuOpen = false">
+            <div class="menu">
+                <button type="button" @click="isDeskMenuOpen = false; prompt = 'topic'"><Icon :icon="faPencil" /> Change topic</button>
+                <button v-if="!slackHeader?.is_direct" type="button" @click="isDeskMenuOpen = false; prompt = 'rename'"><Icon :icon="faPencil" /> Rename</button>
+                <hr>
+                <button v-if="!slackHeader?.is_direct" type="button" @click="isDeskMenuOpen = false; prompt = 'leave'"><Icon :icon="faSignOut" /> Leave</button>
+                <button v-if="!slackHeader?.is_direct" type="button" class="danger-item" @click="isDeskMenuOpen = false; prompt = 'archive'"><Icon :icon="faArchive" /> Archive</button>
+            </div>
+        </FloatingLayer>
+        <PromptDialog v-if="prompt === 'bookmark'" title="Add a bookmark" action-label="Add" :fields="[{ key: 'title', label: 'Title', required: true }, { key: 'link', label: 'Link', placeholder: 'https://', required: true }]" @close="prompt = null" @submit="addBookmark" />
+        <PromptDialog v-if="prompt === 'topic'" title="Change topic" action-label="Save" :fields="[{ key: 'value', label: 'Topic', value: slackHeader?.topic ?? '' }]" @close="prompt = null" @submit="(values) => deskAction('topic', values.value)" />
+        <PromptDialog v-if="prompt === 'rename'" title="Rename this V·Desk" action-label="Rename" :fields="[{ key: 'value', label: 'Name', value: slackHeader?.name ?? '', required: true }]" @close="prompt = null" @submit="(values) => deskAction('rename', values.value)" />
+        <PromptDialog v-if="prompt === 'leave'" title="Leave this V·Desk?" action-label="Leave" :fields="[]" note="You leave it in Slack too." @close="prompt = null" @submit="deskAction('leave')" />
+        <PromptDialog v-if="prompt === 'archive'" title="Archive this V·Desk?" action-label="Archive" danger :fields="[]" note="It is archived in Slack for everyone. Its messages stay readable." @close="prompt = null" @submit="deskAction('archive')" />
 
+        <PersonCardDialog v-if="personId" :user-id="personId" @close="personId = null" />
         <ForwardDialog v-if="forwarding" :message="forwarding" @close="forwarding = null" @done="(name) => { forwarding = null; showToast(`Forwarded to ${name}.`) }" />
         <RecordDialog v-if="recording" :kind="recording.kind" :message="recording.message" @close="recording = null" @done="(reference) => { recording = null; showToast(`Done: ${reference}.`) }" />
         <TimeDialog v-if="remindingAt" title="Remind me at" action-label="Set reminder" @choose="(date) => remindAt(remindingAt!, date)" @close="remindingAt = null" />
@@ -295,6 +463,30 @@ defineExpose({ openSearch: () => openPanel("search") })
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+}
+
+.bookmarks {
+    display: flex;
+    gap: 6px;
+    padding: 6px 20px;
+    border-bottom: 1px solid var(--chat-line);
+    overflow-x: auto;
+}
+
+.bookmark {
+    display: inline-flex;
+    gap: 6px;
+    align-items: center;
+    border: 1px solid #e3e3e6;
+    background: #ffffff;
+    border-radius: 6px;
+    padding: 2px 10px;
+    font-size: 13px;
+    white-space: nowrap;
+}
+
+.danger-item {
+    color: #b4233f;
 }
 
 .icon-button.starred {

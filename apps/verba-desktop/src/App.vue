@@ -1,5 +1,12 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue"
+import ActivityView from "./components/ActivityView.vue"
+import CallsView from "./components/CallsView.vue"
+import CallWindow from "./components/CallWindow.vue"
+import HomeView from "./components/HomeView.vue"
+import SettingsView from "./components/SettingsView.vue"
+import SlackSearchView from "./components/SlackSearchView.vue"
+import { calls } from "./state/calls"
 import ChatPane from "./components/ChatPane.vue"
 import ConversationList from "./components/ConversationList.vue"
 import JumpDialog from "./components/JumpDialog.vue"
@@ -11,7 +18,7 @@ import { startDesktopIntegration, whenPopupIsFollowed } from "./desktop/desktop"
 import { useWindowLayout } from "./desktop/windowLayout"
 import { resumeSession, session } from "./session/session"
 import { orderedRows } from "./state/sidebar"
-import { isSameTarget, markActiveRead, markEverythingRead, openTarget, startVerba, stopVerba, totalUnread, verba, type ChatTarget } from "./state/verba"
+import { isChatSection, isSameTarget, markActiveRead, markEverythingRead, openTarget, startVerba, stopVerba, totalUnread, verba, type ChatTarget } from "./state/verba"
 
 const hasUnread = computed(() => totalUnread.value > 0)
 const isSignedIn = computed(() => session.status === "signed-in")
@@ -109,8 +116,16 @@ onBeforeUnmount(() => {
         <SignIn v-else-if="session.status === 'signed-out'" />
         <div v-else class="workspace">
             <VerbaRail />
-            <ConversationList />
-            <ChatPane ref="chatPane" />
+            <template v-if="isChatSection(verba.section)">
+                <ConversationList />
+                <ChatPane ref="chatPane" />
+            </template>
+            <HomeView v-else-if="verba.section === 'home'" />
+            <ActivityView v-else-if="verba.section === 'activity'" />
+            <SlackSearchView v-else-if="verba.section === 'search'" />
+            <CallsView v-else-if="verba.section === 'calls'" />
+            <SettingsView v-else-if="verba.section === 'settings'" />
+            <CallWindow v-if="calls.active" />
             <JumpDialog v-if="isJumpOpen" @close="isJumpOpen = false" />
             <ShortcutsDialog v-if="isShortcutsOpen" @close="isShortcutsOpen = false" />
         </div>
