@@ -12,6 +12,7 @@ use App\Enums\Comms\Mailshot\MailshotStateEnum;
 use App\Enums\Comms\Mailshot\MailshotTypeEnum;
 use App\Models\Catalogue\Shop;
 use App\Models\Comms\Mailshot;
+use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Str;
@@ -27,6 +28,9 @@ use Laravel\Mcp\Server\Tool;
 abstract class AikuMailshotContentTool extends Tool
 {
     use WithMcpPermissions;
+    use WithMailshotLayoutChanges;
+    use WithMailshotStyleChanges;
+    use WithMailshotLinks;
 
     public const int MAX_EDITS = 50;
 
@@ -47,6 +51,37 @@ abstract class AikuMailshotContentTool extends Tool
         'mailup-bee-newsletter-modules-button'    => 'button.label',
         'mailup-bee-newsletter-modules-image'     => 'image.alt',
     ];
+
+    public const string MODULE_PREFIX = 'mailup-bee-newsletter-modules-';
+
+    public const int SUMMARY_LENGTH = 160;
+
+    /**
+     * The blocks of the Email Workshop palette, as the assistant names them.
+     */
+    public const array BLOCK_TYPES = [
+        'heading'         => 'A title, h1 to h3',
+        'text'            => 'Rich text',
+        'paragraph'       => 'A paragraph of rich text',
+        'list'            => 'A bulleted or numbered list',
+        'image'           => 'A picture, optionally linked',
+        'button'          => 'A linked button',
+        'divider'         => 'A horizontal line',
+        'spacer'          => 'Empty vertical space',
+        'social'          => 'Social network icons with links',
+        'video'           => 'A video thumbnail linking to the video',
+        'icons'           => 'A row of small icons with captions',
+        'table'           => 'A table of texts',
+        'html'            => 'Custom HTML',
+        'products'        => 'Product cards filled from the catalogue',
+        'dynamic content' => 'A block filled when the email is sent',
+        'unsubscribe'     => 'The unsubscribe link every marketing email must keep',
+    ];
+
+    /**
+     * Blocks the assistant never touches: html holds the unsubscribe link of older emails.
+     */
+    public const array LOCKED_BLOCKS = ['unsubscribe', 'html'];
 
     protected function denied(Request $request): ?Response
     {
@@ -134,9 +169,9 @@ abstract class AikuMailshotContentTool extends Tool
                         continue;
                     }
 
-                    $moduleId         = is_string(Arr::get($module, 'uuid')) ? $module['uuid'] : "position-$rowIndex-$columnIndex-$moduleIndex";
+                    $moduleId         = self::moduleId($module, $rowIndex, $columnIndex, $moduleIndex);
                     $texts[$moduleId] = [
-                        'type' => Str::after($module['type'], 'mailup-bee-newsletter-modules-'),
+                        'type' => Str::after($module['type'], self::MODULE_PREFIX),
                         'path' => "page.rows.$rowIndex.columns.$columnIndex.modules.$moduleIndex.descriptor.$field",
                         'text' => $text,
                     ];
@@ -145,6 +180,97 @@ abstract class AikuMailshotContentTool extends Tool
         }
 
         return $texts;
+    }
+
+    public static function moduleId(array $module, int $rowIndex, int $columnIndex, int $moduleIndex): string
+    {
+        return is_string(Arr::get($module, 'uuid')) ? $module['uuid'] : "position-$rowIndex-$columnIndex-$moduleIndex";
+    }
+
+    /**
+     * The draft as the workshop shows it: rows top to bottom, their columns left to right and the blocks in each,
+     * every block with a short summary of what it shows.
+     *
+     * @return array<int, array{row_id: string, locked: bool, columns: array<int, array{column_id: string, width_percent: float, blocks: array<int, array<string, mixed>>}>}>
+     */
+    public static function layoutTree(array $layout): array
+    {
+        $texts = self::moduleTexts($layout);
+
+        return collect(Arr::get($layout, 'page.rows', []))->map(function (array $row, int $rowIndex) use ($texts) {
+            $rowLocked = Arr::get($row, 'locked') === true;
+
+            return [
+                'row_id'  => is_string(Arr::get($row, 'uuid')) ? $row['uuid'] : "row-$rowIndex",
+                'locked'  => $rowLocked,
+                'columns' => collect(Arr::get($row, 'columns', []))->map(fn (array $column, int $columnIndex) => [
+                    'column_id'     => is_string(Arr::get($column, 'uuid')) ? $column['uuid'] : "row-$rowIndex-column-$columnIndex",
+                    'width_percent' => self::columnWidthPercent($column),
+                    'blocks'        => collect(Arr::get($column, 'modules', []))->map(function (array $module, int $moduleIndex) use ($rowIndex, $columnIndex, $rowLocked, $texts) {
+                        $moduleId = self::moduleId($module, $rowIndex, $columnIndex, $moduleIndex);
+
+                        return [
+                            'module_id'     => $moduleId,
+                            'block'         => self::blockType($module),
+                            'summary'       => Str::limit(self::blockSummary($module), self::SUMMARY_LENGTH),
+                            'locked'        => $rowLocked || Arr::get($module, 'locked') === true || in_array(self::blockType($module), self::LOCKED_BLOCKS, true),
+                            'text_editable' => isset($texts[$moduleId]),
+                        ];
+                    })->values()->all(),
+                ])->values()->all(),
+            ];
+        })->values()->all();
+    }
+
+    public static function columnWidthPercent(array $column): float
+    {
+        $gridColumns = (float) (Arr::get($column, 'grid-columns') ?? 12);
+        $exactWidth  = Arr::get($column, 'aikuWidth');
+
+        if (is_numeric($exactWidth) && abs((float) $exactWidth / 100 * 12 - $gridColumns) < 1) {
+            return round((float) $exactWidth, 1);
+        }
+
+        return round($gridColumns / 12 * 100, 1);
+    }
+
+    public static function blockType(array $module): string
+    {
+        $type = Str::after((string) Arr::get($module, 'type'), self::MODULE_PREFIX);
+
+        return match (true) {
+            $type === 'html' && Arr::has($module, 'descriptor.aikuUnsubscribe')                          => 'unsubscribe',
+            $type === 'html' && Arr::has($module, 'descriptor.aikuTable')                                => 'table',
+            $type === 'merge-content' && preg_match('/^\s*\[unsubscribe\]\s*$/i', (string) Arr::get($module, 'descriptor.mergeContent.value')) => 'unsubscribe',
+            $type === 'merge-content' && Arr::get($module, 'descriptor.aikuDynamicSource') === 'products' => 'products',
+            $type === 'merge-content'                                                                    => 'dynamic content',
+            default                                                                                      => $type,
+        };
+    }
+
+    public static function blockSummary(array $module): string
+    {
+        $descriptor = Arr::get($module, 'descriptor', []);
+        $plain      = fn (mixed $html) => trim(preg_replace('/\s+/', ' ', html_entity_decode(strip_tags(str_replace('<', ' <', (string) $html)))));
+        $joined     = fn (array $parts) => collect($parts)->map(fn ($part) => trim((string) $part))->filter()->implode(' · ');
+
+        return match (self::blockType($module)) {
+            'heading'         => $plain(Arr::get($descriptor, 'heading.text')),
+            'paragraph'       => $plain(Arr::get($descriptor, 'paragraph.html')),
+            'text'            => $plain(Arr::get($descriptor, 'text.html')),
+            'list'            => $joined(array_map($plain, preg_split('/<\/li>/i', (string) Arr::get($descriptor, 'list.html')))),
+            'button'          => $joined([$plain(Arr::get($descriptor, 'button.label')), Arr::get($descriptor, 'button.href')]),
+            'image'           => $joined(['alt: '.$plain(Arr::get($descriptor, 'image.alt')), Arr::get($descriptor, 'image.src'), Arr::get($descriptor, 'image.href') ? 'links to '.Arr::get($descriptor, 'image.href') : null]),
+            'spacer'          => (string) Arr::get($descriptor, 'spacer.style.height'),
+            'social'          => $joined(Arr::pluck(Arr::get($descriptor, 'iconsList.icons', []), 'name')),
+            'icons'           => $joined(array_map(fn ($icon) => Arr::get($icon, 'text') ?: Arr::get($icon, 'title'), Arr::get($descriptor, 'iconsList.icons', []))),
+            'video'           => (string) Arr::get($descriptor, 'video.src'),
+            'table'           => $joined(Arr::get($descriptor, 'aikuTable.header', [])),
+            'unsubscribe'     => $joined([Arr::get($descriptor, 'aikuUnsubscribe.text'), Arr::get($descriptor, 'aikuUnsubscribe.linkLabel')]),
+            'products', 'dynamic content' => (string) (Arr::get($descriptor, 'mergeContent.name') ?: Arr::get($descriptor, 'mergeContent.value')),
+            'html'            => $plain(Arr::get($descriptor, 'html.html')),
+            default           => '',
+        };
     }
 
     /**
@@ -156,7 +282,7 @@ abstract class AikuMailshotContentTool extends Tool
     }
 
     /**
-     * @return array{rows: array<int, array<string, mixed>>, layout: ?array, fields: array<string, ?string>}
+     * @return array{rows: array<int, array<string, mixed>>, layout: ?array, fields: array<string, ?string>, layout_after: ?array}
      */
     protected function resolveEdits(Mailshot $mailshot, Request $request): array
     {
@@ -211,9 +337,21 @@ abstract class AikuMailshotContentTool extends Tool
             $rows[] = ['module_id' => $moduleId, 'type' => $texts[$moduleId]['type'] ?? null, 'before' => $before, 'after' => $value, 'status' => $status];
         }
 
-        $layoutChanged = collect($rows)->contains(fn (array $row) => $row['status'] === 'change' && !in_array($row['module_id'], ['subject', 'preview_text'], true));
+        $layoutChanges = $request->get('layout_changes', []);
+        if ($layoutChanges) {
+            $applied = $this->applyLayoutChanges($layout, $layoutChanges, $this->linkContext($mailshot->group_id, $mailshot->email->unpublishedSnapshot->layout ?? []));
+            $layout  = $applied['layout'];
+            $rows    = [...$rows, ...$applied['rows']];
+        }
 
-        return ['rows' => $rows, 'layout' => $layoutChanged ? $layout : null, 'fields' => $fields];
+        $layoutChanged = collect($rows)->contains(fn (array $row) => $row['status'] === 'change' && !in_array($row['type'], ['subject', 'preview_text'], true));
+
+        return [
+            'rows'         => $rows,
+            'layout'       => $layoutChanged ? $layout : null,
+            'fields'       => $fields,
+            'layout_after' => $layoutChanges ? self::layoutTree($layout) : null,
+        ];
     }
 
     /**
@@ -244,7 +382,50 @@ abstract class AikuMailshotContentTool extends Tool
             'edits'             => ['sometimes', 'array', 'max:'.self::MAX_EDITS],
             'edits.*.module_id' => ['required', 'string', 'max:100'],
             'edits.*.value'     => ['present', 'nullable', 'string'],
+            'layout_changes'             => ['sometimes', 'array', 'max:'.self::MAX_EDITS],
+            'layout_changes.*.action'    => ['required', 'string', 'in:'.implode(',', self::LAYOUT_ACTIONS)],
+            'layout_changes.*.id'        => ['sometimes', 'nullable', 'string', 'max:100'],
+            'layout_changes.*.column_id' => ['sometimes', 'nullable', 'string', 'max:100'],
+            'layout_changes.*.position'  => ['sometimes', 'nullable', 'integer', 'min:0'],
+            'layout_changes.*.columns'   => ['sometimes', 'nullable', 'string', 'in:'.implode(',', array_keys(self::ROW_LAYOUTS))],
+            'layout_changes.*.block'     => ['sometimes', 'nullable', 'string', 'max:50'],
+            'layout_changes.*.text'      => ['sometimes', 'nullable', 'string', 'max:'.self::MAX_TEXT_LENGTH],
+            'layout_changes.*.level'     => ['sometimes', 'nullable', 'string', 'in:'.implode(',', self::HEADING_LEVELS)],
+            'layout_changes.*.items'     => ['sometimes', 'nullable', 'array', 'max:'.self::MAX_LIST_ITEMS],
+            'layout_changes.*.items.*'   => ['string', 'max:500'],
+            'layout_changes.*.ordered'   => ['sometimes', 'boolean'],
+            'layout_changes.*.styles'            => ['sometimes', 'nullable', 'array', 'max:20'],
+            'layout_changes.*.styles.*.property' => ['required', 'string', 'max:50'],
+            'layout_changes.*.styles.*.value'    => ['required', 'string', 'max:50'],
+            'layout_changes.*.href'      => ['sometimes', 'nullable', 'string', 'max:'.self::MAX_URL_LENGTH],
+            'layout_changes.*.src'       => ['sometimes', 'nullable', 'string', 'max:'.self::MAX_URL_LENGTH],
+            'layout_changes.*.alt'       => ['sometimes', 'nullable', 'string', 'max:500'],
+            'layout_changes.*.ref'       => ['sometimes', 'nullable', 'string', 'max:50', 'regex:/^[A-Za-z][A-Za-z0-9_-]*$/'],
         ];
+    }
+
+    protected function layoutChangesSchema(JsonSchema $schema): mixed
+    {
+        return $schema->array()->items($schema->object([
+            'action'    => $schema->string()->enum(self::LAYOUT_ACTIONS)->description('add_row, add_block, remove, move, duplicate, style, set_link or set_image')->required(),
+            'id'        => $schema->string()->description('remove, move, duplicate, style, set_link, set_image: a row_id or module_id as listed, or a ref given earlier in this list; style also takes email for the whole email'),
+            'column_id' => $schema->string()->description('add_block, and move of a block: the column_id as listed, or <ref>-column-<n> of a row added earlier in this list'),
+            'position'  => $schema->integer()->description('0 based place among the rows (add_row, move of a row) or among the blocks of the column; omitted: just above the unsubscribe part for rows, the end of the column for blocks'),
+            'columns'   => $schema->string()->enum(array_keys(self::ROW_LAYOUTS))->description('add_row: column widths in twelfths, e.g. 6-6 for two halves'),
+            'block'     => $schema->string()->enum(self::ADDABLE_BLOCKS)->description('add_block: the block to add'),
+            'text'      => $schema->string()->description('add_block: heading and button label in plain text; text and paragraph as plain text (one paragraph per line) or HTML with only <p>, <br>, <strong>, <b>, <em>, <i>, <u>, <s>'),
+            'level'     => $schema->string()->enum(self::HEADING_LEVELS)->description('add_block heading: h1, h2 or h3, default h1'),
+            'items'     => $schema->array()->items($schema->string())->description('add_block list: the items, plain text'),
+            'ordered'   => $schema->boolean()->description('add_block list: numbered instead of bullets'),
+            'styles'    => $schema->array()->items($schema->object([
+                'property' => $schema->string()->required(),
+                'value'    => $schema->string()->required(),
+            ]))->description('style: the properties to set, as listed in style_properties for that block, row or email; colours as #RRGGBB, sizes in px'),
+            'href'      => $schema->string()->description('add_block button or image, set_link: https link to a website of this group\'s shops (allowed_link_domains) or a social network; empty on set_link of an image removes its link'),
+            'src'       => $schema->string()->description('add_block image, set_image: a picture on aiku\'s media server or one already in this email'),
+            'alt'       => $schema->string()->description('add_block image (required), set_image: plain text description of the picture'),
+            'ref'       => $schema->string()->description('add_row, add_block, duplicate: a name for the new row or block so later changes in this list can use it'),
+        ]))->description('Up to 50 changes to the rows and blocks of the draft, applied in order');
     }
 
     protected function workshopUrl(Mailshot $mailshot): ?string

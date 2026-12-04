@@ -1,4 +1,5 @@
 import { v4 as uuidv4 } from 'uuid'
+import workshopDefaults from './emailWorkshopDefaults.json'
 
 export type CssStyle = Record<string, string | number | null | undefined>
 
@@ -103,98 +104,17 @@ const defaultPadding = (padding = '10px'): CssStyle => ({
     'padding-left': padding,
 })
 
-const defaultTextStyle = (): CssStyle => ({
-    color: '#000000',
-    direction: 'ltr',
-    'font-size': '14px',
-    'text-align': 'left',
-    'font-family': 'inherit',
-    'font-weight': '400',
-    'line-height': '120%',
-    'letter-spacing': '0px',
-})
+const cloneDefault = <T>(value: T): T => JSON.parse(JSON.stringify(value))
 
 const moduleDescriptorFactories: Record<string, () => Record<string, any>> = {
-    [MODULE_TYPES.heading]: () => ({
-        style: { width: '100%', 'text-align': 'center', ...defaultPadding() },
-        heading: {
-            text: 'Heading',
-            title: 'h1',
-            style: { ...defaultTextStyle(), 'font-size': '32px', 'text-align': 'center', 'font-weight': '700', 'link-color': '#0068A5' },
-        },
-        mobileStyle: {},
-        computedStyle: { hideContentOnMobile: false, hideContentOnDesktop: false },
-    }),
-    [MODULE_TYPES.paragraph]: () => ({
-        style: defaultPadding(),
-        paragraph: {
-            html: '<p>Write your text here</p>',
-            style: defaultTextStyle(),
-            computedStyle: { linkColor: '#0068A5', paragraphSpacing: '16px' },
-        },
-        computedStyle: { hideContentOnMobile: false, hideContentOnDesktop: false },
-    }),
-    [MODULE_TYPES.text]: () => ({
-        style: defaultPadding(),
-        text: {
-            html: '<p>Write your text here</p>',
-            style: { ...defaultTextStyle(), 'line-height': '150%' },
-            computedStyle: { linkColor: '#0068A5' },
-        },
-        computedStyle: { hideContentOnMobile: false, hideContentOnDesktop: false },
-    }),
-    [MODULE_TYPES.list]: () => ({
-        style: defaultPadding(),
-        list: {
-            tag: 'ul',
-            html: '<ul><li>First item</li><li>Second item</li></ul>',
-            style: defaultTextStyle(),
-            computedStyle: { liIndent: '24px', liSpacing: '6px', linkColor: '#0068A5', listStyleType: 'disc', listStylePosition: 'outside' },
-        },
-        computedStyle: { hideContentOnMobile: false, hideContentOnDesktop: false },
-    }),
-    [MODULE_TYPES.image]: () => ({
-        image: { alt: '', src: '', href: '', target: '_blank', width: null, height: null, percWidth: 100 },
-        style: { width: '100%', ...defaultPadding('0px') },
-        computedStyle: { class: 'center autowidth', width: '100%', hideContentOnMobile: false },
-    }),
-    [MODULE_TYPES.button]: () => ({
-        style: { 'text-align': 'center', ...defaultPadding() },
-        button: {
-            href: 'https://',
-            label: '<p>Button</p>',
-            target: '_blank',
-            style: {
-                color: '#ffffff',
-                width: 'auto',
-                'font-size': '16px',
-                'font-family': 'inherit',
-                'font-weight': '400',
-                'line-height': '200%',
-                'border-radius': '4px',
-                'background-color': '#3AAEE0',
-                'padding-top': '5px',
-                'padding-right': '20px',
-                'padding-bottom': '5px',
-                'padding-left': '20px',
-                'border-top': '0px solid transparent',
-                'border-right': '0px solid transparent',
-                'border-bottom': '0px solid transparent',
-                'border-left': '0px solid transparent',
-            },
-        },
-        mobileStyle: {},
-        computedStyle: { hideContentOnMobile: false },
-    }),
-    [MODULE_TYPES.divider]: () => ({
-        style: defaultPadding(),
-        divider: { style: { width: '100%', 'border-top': '1px solid #BBBBBB' } },
-        computedStyle: { align: 'center', hideContentOnMobile: false },
-    }),
-    [MODULE_TYPES.spacer]: () => ({
-        spacer: { style: { height: '40px' } },
-        computedStyle: {},
-    }),
+    [MODULE_TYPES.heading]: () => cloneDefault(workshopDefaults.modules.heading),
+    [MODULE_TYPES.paragraph]: () => cloneDefault(workshopDefaults.modules.paragraph),
+    [MODULE_TYPES.text]: () => cloneDefault(workshopDefaults.modules.text),
+    [MODULE_TYPES.list]: () => cloneDefault(workshopDefaults.modules.list),
+    [MODULE_TYPES.image]: () => cloneDefault(workshopDefaults.modules.image),
+    [MODULE_TYPES.button]: () => cloneDefault(workshopDefaults.modules.button),
+    [MODULE_TYPES.divider]: () => cloneDefault(workshopDefaults.modules.divider),
+    [MODULE_TYPES.spacer]: () => cloneDefault(workshopDefaults.modules.spacer),
     [MODULE_TYPES.social]: () => ({
         style: { 'text-align': 'center', ...defaultPadding() },
         iconsList: {
@@ -771,7 +691,7 @@ export const createMergeContentModule = (name: string, value: string, source?: D
 
 const createColumn = (gridColumns: number): EmailColumn => ({
     uuid: uuidv4(),
-    style: { 'background-color': 'transparent', 'padding-top': '5px', 'padding-right': '0px', 'padding-bottom': '5px', 'padding-left': '0px' },
+    style: cloneDefault(workshopDefaults.column.style),
     modules: [],
     'grid-columns': gridColumns,
 })
@@ -783,25 +703,10 @@ export const createRow = (gridColumns: number[], width: string): EmailRow => ({
     locked: false,
     synced: false,
     content: {
-        style: {
-            color: '#000000',
-            width,
-            'background-color': 'transparent',
-            'background-image': 'none',
-            'background-repeat': 'no-repeat',
-            'background-position': 'top left',
-            ...defaultPadding('0px'),
-        },
-        computedStyle: { verticalAlign: 'top', rowColStackOnMobile: true, hideContentOnMobile: false, hideContentOnDesktop: false },
+        style: { ...cloneDefault(workshopDefaults.row.content.style), width },
+        computedStyle: cloneDefault(workshopDefaults.row.content.computedStyle),
     },
-    container: {
-        style: {
-            'background-color': 'transparent',
-            'background-image': 'none',
-            'background-repeat': 'no-repeat',
-            'background-position': 'top left',
-        },
-    },
+    container: cloneDefault(workshopDefaults.row.container),
     columns: gridColumns.map(createColumn),
 })
 

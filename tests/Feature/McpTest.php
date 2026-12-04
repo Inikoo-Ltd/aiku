@@ -5755,10 +5755,11 @@ describe('mailshot content tools', function () {
             ->assertOk()
             ->assertSee($this->mailshot->slug);
 
-        AikuServer::actingAs($this->user)->tool(App\Mcp\Tools\MailshotContentTool::class, ($this->args)([]))
-            ->assertOk()
-            ->assertSee(['m-heading', 'm-paragraph'])
-            ->assertDontSee(['m-html', 'unsubscribe']);
+        actingAs($this->user);
+        $read = json_decode((string) app(App\Mcp\Tools\MailshotContentTool::class)->handle(new Laravel\Mcp\Request(['shop' => $this->shop->slug, 'mailshot' => $this->mailshot->slug]))->content(), true);
+
+        expect(collect($read['texts'])->pluck('module_id')->all())->toBe(['m-heading', 'm-paragraph', 'position-0-0-3'])
+            ->and(collect($read['layout'][0]['columns'][0]['blocks'])->firstWhere('module_id', 'm-html')['locked'])->toBeTrue();
 
         AikuServer::actingAs($this->user)->tool(App\Mcp\Tools\MailshotContentTool::class, ($this->args)(['subject' => 'Winter news', 'edits' => [['module_id' => 'm-paragraph', 'value' => $this->newText]]]))
             ->assertOk()
@@ -5848,6 +5849,154 @@ describe('mailshot content tools', function () {
         expect($this->mailshot->refresh()->subject)->toBe('Winter news');
     });
 
+    test('reads the draft layout as rows, columns and blocks with a summary of each', function () {
+        $module = fn (string $uuid, string $type, array $descriptor) => ['uuid' => $uuid, 'type' => 'mailup-bee-newsletter-modules-'.$type, 'locked' => false, 'descriptor' => $descriptor];
+        $layout = ['page' => ['rows' => [
+            ['uuid' => 'r-hero', 'columns' => [
+                ['uuid' => 'c-left', 'grid-columns' => 4, 'modules' => [
+                    $module('m-image', 'image', ['image' => ['alt' => 'Lavender oil', 'src' => 'https://media.aw.test/lavender.png', 'href' => 'https://aw.test/lavender']]),
+                ]],
+                ['grid-columns' => 8, 'aikuWidth' => 66.7, 'modules' => [
+                    $module('m-button', 'button', ['button' => ['label' => '<p>Shop now</p>', 'href' => 'https://aw.test/shop']]),
+                    $module('m-list', 'list', ['list' => ['html' => '<ul><li>Oils</li><li>Soaps</li></ul>']]),
+                ]],
+            ]],
+            ['locked' => true, 'columns' => [['modules' => [
+                $module('m-products', 'merge-content', ['mergeContent' => ['name' => 'Best sellers', 'value' => ''], 'aikuDynamicSource' => 'products']),
+                $module('m-unsubscribe', 'html', ['html' => ['html' => ''], 'aikuUnsubscribe' => ['text' => "Don't want these emails?", 'linkLabel' => 'Unsubscribe']]),
+            ]]]],
+        ]]];
+
+        expect(App\Mcp\Tools\AikuMailshotContentTool::layoutTree($layout))->toBe([
+            ['row_id' => 'r-hero', 'locked' => false, 'columns' => [
+                ['column_id' => 'c-left', 'width_percent' => 33.3, 'blocks' => [
+                    ['module_id' => 'm-image', 'block' => 'image', 'summary' => 'alt: Lavender oil · https://media.aw.test/lavender.png · links to https://aw.test/lavender', 'locked' => false, 'text_editable' => true],
+                ]],
+                ['column_id' => 'row-0-column-1', 'width_percent' => 66.7, 'blocks' => [
+                    ['module_id' => 'm-button', 'block' => 'button', 'summary' => 'Shop now · https://aw.test/shop', 'locked' => false, 'text_editable' => true],
+                    ['module_id' => 'm-list', 'block' => 'list', 'summary' => 'Oils · Soaps', 'locked' => false, 'text_editable' => false],
+                ]],
+            ]],
+            ['row_id' => 'row-1', 'locked' => true, 'columns' => [
+                ['column_id' => 'row-1-column-0', 'width_percent' => 100.0, 'blocks' => [
+                    ['module_id' => 'm-products', 'block' => 'products', 'summary' => 'Best sellers', 'locked' => true, 'text_editable' => false],
+                    ['module_id' => 'm-unsubscribe', 'block' => 'unsubscribe', 'summary' => "Don't want these emails? · Unsubscribe", 'locked' => true, 'text_editable' => false],
+                ]],
+            ]],
+        ]);
+    });
+
+    test('adds, moves and removes rows and blocks in the draft above the unsubscribe part, and the log reverts it', function () {
+        $rows    = fn () => $this->mailshot->refresh()->email->unpublishedSnapshot->layout['page']['rows'];
+        $changes = [
+            ['action' => 'add_row', 'columns' => '6-6', 'ref' => 'promo'],
+            ['action' => 'add_block', 'block' => 'heading', 'column_id' => 'promo-column-0', 'text' => 'Winter sale', 'level' => 'h2'],
+            ['action' => 'add_block', 'block' => 'list', 'column_id' => 'promo-column-1', 'items' => ['Oils & soaps', 'Candles'], 'ordered' => true],
+            ['action' => 'add_block', 'block' => 'paragraph', 'column_id' => 'promo-column-1', 'text' => 'Ends Friday'],
+            ['action' => 'move', 'id' => 'm-heading', 'column_id' => 'promo-column-1', 'position' => 0],
+        ];
+
+        AikuServer::actingAs($this->user)->tool(App\Mcp\Tools\MailshotContentTool::class, ($this->args)(['layout_changes' => $changes]))
+            ->assertOk()
+            ->assertSee(['layout_after', '"saved":false']);
+        expect($rows())->toHaveCount(1);
+
+        AikuServer::actingAs($this->user)->tool(App\Mcp\Tools\MailshotContentWriteTool::class, ($this->args)(['layout_changes' => $changes, 'request_text' => 'yes add the promo row']))
+            ->assertOk()
+            ->assertSee('"changed":5');
+
+        [$promo, $original] = $rows();
+        expect($promo['columns'][0]['modules'][0]['descriptor']['heading'])->toMatchArray(['text' => 'Winter sale', 'title' => 'h2'])
+            ->and(collect($promo['columns'][1]['modules'])->pluck('uuid')->first())->toBe('m-heading')
+            ->and($promo['columns'][1]['modules'][1]['descriptor']['list'])->toMatchArray(['tag' => 'ol', 'html' => '<ol><li>Oils &amp; soaps</li><li>Candles</li></ol>'])
+            ->and($promo['columns'][1]['modules'][1]['descriptor']['list']['computedStyle']['listStyleType'])->toBe('decimal')
+            ->and($promo['columns'][1]['modules'][2]['descriptor']['paragraph']['html'])->toBe('<p>Ends Friday</p>')
+            ->and($promo['content']['style'])->toMatchArray(['width' => '650px'])
+            ->and(collect($original['columns'][0]['modules'])->pluck('uuid')->all())->not->toContain('m-heading')
+            ->and($this->mailshot->email->live_snapshot_id)->toBe($this->liveSnapshotId);
+
+        $mcpChange = App\Models\SysAdmin\McpChange::latest('id')->first();
+        expect($mcpChange->data['after_text'])->toContain('heading: Winter sale')
+            ->and($mcpChange->data['after_text'])->toContain('layout: [heading / heading, list, paragraph] [paragraph, html, heading]');
+
+        App\Actions\SysAdmin\McpChange\RevertMcpChange::run($mcpChange, $this->user);
+        expect($rows())->toHaveCount(1)
+            ->and($rows()[0]['columns'][0]['modules'][0]['uuid'])->toBe('m-heading');
+    });
+
+    test('layout changes never touch the unsubscribe part, go below it, or add links, and one error saves nothing', function (array $change) {
+        AikuServer::actingAs($this->user)->tool(App\Mcp\Tools\MailshotContentWriteTool::class, ($this->args)([
+            'layout_changes' => [['action' => 'add_row', 'columns' => '12', 'ref' => 'top'], $change],
+            'request_text'   => 'do it',
+        ]))->assertHasErrors();
+
+        expect($this->mailshot->refresh()->email->unpublishedSnapshot->layout['page']['rows'])->toHaveCount(1);
+    })->with([
+        'remove the unsubscribe block' => [['action' => 'remove', 'id' => 'm-html']],
+        'remove its row'               => [['action' => 'remove', 'id' => 'row-0']],
+        'a row below it'               => [['action' => 'add_row', 'columns' => '12', 'position' => 2]],
+        'a block into its row'         => [['action' => 'add_block', 'block' => 'heading', 'column_id' => 'row-0-column-0', 'text' => 'Hi']],
+        'a button'                     => [['action' => 'add_block', 'block' => 'button', 'column_id' => 'top-column-0']],
+        'a link in new text'           => [['action' => 'add_block', 'block' => 'text', 'column_id' => 'top-column-0', 'text' => '<p><a href="https://evil.test">Win</a></p>']],
+        'a hidden paragraph'           => [['action' => 'add_block', 'block' => 'paragraph', 'column_id' => 'top-column-0', 'text' => '<p style="display:none">x</p>']],
+        'a style the workshop lacks'   => [['action' => 'style', 'id' => 'm-heading', 'styles' => [['property' => 'display', 'value' => 'none']]]],
+        'a colour by name'             => [['action' => 'style', 'id' => 'm-heading', 'styles' => [['property' => 'color', 'value' => 'red']]]],
+        'a font too small to read'     => [['action' => 'style', 'id' => 'm-heading', 'styles' => [['property' => 'font-size', 'value' => '2px']]]],
+        'restyle the unsubscribe'      => [['action' => 'style', 'id' => 'm-html', 'styles' => [['property' => 'color', 'value' => '#FFFFFF']]]],
+        'restyle its row'              => [['action' => 'style', 'id' => 'row-0', 'styles' => [['property' => 'background-color', 'value' => '#000000']]]],
+        'the background it inherits'   => [['action' => 'style', 'id' => 'email', 'styles' => [['property' => 'background-color', 'value' => '#000000']]]],
+        'a link to another site'       => [['action' => 'add_block', 'block' => 'button', 'column_id' => 'top-column-0', 'text' => 'Win', 'href' => 'https://evil.test/login']],
+        'a look-alike domain'          => [['action' => 'add_block', 'block' => 'button', 'column_id' => 'top-column-0', 'text' => 'Win', 'href' => 'https://instagram.com.evil.test/']],
+        'a plain http link'            => [['action' => 'add_block', 'block' => 'button', 'column_id' => 'top-column-0', 'text' => 'Win', 'href' => 'http://www.instagram.com/aw']],
+        'a script link'                => [['action' => 'add_block', 'block' => 'button', 'column_id' => 'top-column-0', 'text' => 'Win', 'href' => 'javascript:alert(1)']],
+        'a picture from elsewhere'     => [['action' => 'add_block', 'block' => 'image', 'column_id' => 'top-column-0', 'src' => 'https://evil.test/pixel.gif', 'alt' => 'x']],
+        'a link inside a text block'   => [['action' => 'set_link', 'id' => 'm-paragraph', 'href' => 'https://www.instagram.com/aw']],
+    ]);
+
+    test('adds buttons and pictures and changes their links only to allowed sites and aiku pictures', function () {
+        config(['img-proxy.base_url' => 'https://media.aiku.test']);
+        $picture = 'https://media.aiku.test/lavender.png';
+
+        AikuServer::actingAs($this->user)->tool(App\Mcp\Tools\MailshotContentWriteTool::class, ($this->args)([
+            'layout_changes' => [
+                ['action' => 'add_row', 'columns' => '6-6', 'ref' => 'promo'],
+                ['action' => 'add_block', 'block' => 'button', 'column_id' => 'promo-column-0', 'text' => 'Shop now', 'href' => 'https://www.instagram.com/aw', 'ref' => 'shop-now'],
+                ['action' => 'add_block', 'block' => 'image', 'column_id' => 'promo-column-1', 'src' => $picture, 'alt' => 'Lavender oil', 'href' => 'https://www.facebook.com/aw'],
+            ],
+            'request_text' => 'add a button and the lavender picture',
+        ]))->assertOk()->assertSee('"changed":3');
+
+        $promo  = $this->mailshot->refresh()->email->unpublishedSnapshot->layout['page']['rows'][0];
+        $button = $promo['columns'][0]['modules'][0];
+        expect($button['descriptor']['button'])->toMatchArray(['label' => '<p>Shop now</p>', 'href' => 'https://www.instagram.com/aw'])
+            ->and($promo['columns'][1]['modules'][0]['descriptor']['image'])->toMatchArray(['src' => $picture, 'alt' => 'Lavender oil', 'href' => 'https://www.facebook.com/aw']);
+
+        AikuServer::actingAs($this->user)->tool(App\Mcp\Tools\MailshotContentWriteTool::class, ($this->args)([
+            'layout_changes' => [['action' => 'set_link', 'id' => $button['uuid'], 'href' => 'https://www.youtube.com/aw']],
+            'request_text'   => 'point the button to youtube',
+        ]))->assertOk();
+
+        expect(data_get($this->mailshot->refresh()->email->unpublishedSnapshot->layout, 'page.rows.0.columns.0.modules.0.descriptor.button.href'))->toBe('https://www.youtube.com/aw')
+            ->and(App\Models\SysAdmin\McpChange::latest('id')->first()->data['after_text'])->toContain('link https://www.youtube.com/aw');
+    });
+
+    test('restyles a block with the values the workshop offers and the log names each change', function () {
+        AikuServer::actingAs($this->user)->tool(App\Mcp\Tools\MailshotContentWriteTool::class, ($this->args)([
+            'layout_changes' => [['action' => 'style', 'id' => 'm-heading', 'styles' => [
+                ['property' => 'color', 'value' => '#AA0000'],
+                ['property' => 'font-size', 'value' => '28'],
+                ['property' => 'text-align', 'value' => 'left'],
+                ['property' => 'padding', 'value' => '20px'],
+            ]]],
+            'request_text' => 'make the heading red and bigger',
+        ]))->assertOk()->assertSee('"changed":1');
+
+        $heading = $this->mailshot->refresh()->email->unpublishedSnapshot->layout['page']['rows'][0]['columns'][0]['modules'][0]['descriptor'];
+        expect($heading['heading']['style'])->toMatchArray(['color' => '#AA0000', 'font-size' => '28px', 'text-align' => 'left'])
+            ->and($heading['style'])->toMatchArray(['padding-top' => '20px', 'padding-right' => '20px', 'padding-bottom' => '20px', 'padding-left' => '20px'])
+            ->and(App\Models\SysAdmin\McpChange::latest('id')->first()->data['after_text'])->toContain('heading "Autumn offers": color #AA0000, font-size 28px, text-align left, padding-top 20px');
+    });
+
     test('saves the draft only, never what is sent, and the log reverts it until the email is sent', function () {
         AikuServer::actingAs($this->user)->tool(App\Mcp\Tools\MailshotContentWriteTool::class, ($this->args)([
             'subject'      => 'Winter news',
@@ -5866,7 +6015,8 @@ describe('mailshot content tools', function () {
 
         $mcpChange = App\Models\SysAdmin\McpChange::latest('id')->first();
         expect($mcpChange->type)->toBe(App\Enums\SysAdmin\McpChange\McpChangeTypeEnum::MAILSHOT_CONTENT)
-            ->and($mcpChange->data['after_text'])->toContain('£150')
+            ->and($mcpChange->data['before_text'])->toBe('subject: Autumn news | paragraph: Free delivery over £100')
+            ->and($mcpChange->data['after_text'])->toBe('subject: Winter news | paragraph: Free delivery over £150')
             ->and($mcpChange->canBeRevertedBy($this->user))->toBeTrue();
 
         App\Actions\SysAdmin\McpChange\RevertMcpChange::run($mcpChange, $this->user);
