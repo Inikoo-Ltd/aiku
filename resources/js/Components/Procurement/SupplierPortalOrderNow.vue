@@ -163,6 +163,7 @@ async function send() {
 								<th class="px-4 py-2.5">{{ ctrans("Company") }}</th>
 								<th class="px-4 py-2.5">{{ ctrans("Stock") }}</th>
 								<th class="px-4 py-2.5 text-right">{{ ctrans("Quantity (units)") }}</th>
+								<th class="px-4 py-2.5 text-right">{{ ctrans("Your unit price") }}</th>
 								<th class="px-4 py-2.5 text-right">{{ ctrans("Value at your price") }}</th>
 							</tr>
 						</thead>
@@ -197,6 +198,7 @@ async function send() {
 									<div v-if="cartonsOf(line) !== null" class="mt-1 whitespace-nowrap text-xs text-gray-500">{{ ctrans(":cartons cartons of :per", { cartons: locale.number(cartonsOf(line) ?? 0), per: locale.number(line.units_per_carton ?? 0) }) }}</div>
 									<div class="mt-0.5 whitespace-nowrap text-xs text-gray-400">{{ ctrans("we suggest :units", { units: locale.number(line.quantity_units) }) }}</div>
 								</td>
+								<td class="whitespace-nowrap px-4 py-3 text-right tabular-nums text-gray-700">{{ money(line.unit_cost) }}</td>
 								<td class="whitespace-nowrap px-4 py-3 text-right tabular-nums text-gray-800">{{ money(lineValue(line)) }}</td>
 							</tr>
 						</tbody>
