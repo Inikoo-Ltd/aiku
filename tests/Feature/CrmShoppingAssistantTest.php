@@ -4048,6 +4048,16 @@ test('Merlin finds the order a customer asks about without a number, says it wai
         ->and($waiting['content']['payment'])->toContain('does not pay this order')
         ->and($unpaid->refresh()->is_premium_dispatch)->toBeFalse();
 
+    $digits    = (string) random_int(100000, 999999);
+    $cancelled = $newOrder(['reference' => 'AWD'.$digits, 'state' => \App\Enums\Ordering\Order\OrderStateEnum::CANCELLED, 'cancelled_at' => now()->subDay(), 'submitted_at' => now()->subDays(3)]);
+    $nearMatch = $tools->execute($conversation, 'order_status', ['reference' => 'WD'.$digits]);
+    $tooShort  = $tools->execute($conversation, 'order_status', ['reference' => substr($digits, 2)]);
+
+    expect($nearMatch['fact'])->toStartWith($cancelled->reference)
+        ->and($nearMatch['content']['closest_number'])->toContain('ends with it')
+        ->and($tooShort['content']['found'])->toBeFalse()
+        ->and($guessed['content']['other_open_orders'])->toContain($queued->reference)->toContain($recent->reference);
+
     \App\Actions\Helpers\CurrencyExchange\GetCurrencyExchange::shouldRun()->andReturn(1);
     $declined = \App\Actions\Accounting\Payment\StorePayment::make()->action($customer, $this->shop->paymentAccountShops()->first()->paymentAccount, array_merge(\App\Models\Accounting\Payment::factory()->definition(), ['state' => \App\Enums\Accounting\Payment\PaymentStateEnum::DECLINED]));
     $unpaid->payments()->attach($declined->id);
@@ -4841,11 +4851,15 @@ test('an order waiting in the warehouse gets an estimated dispatch day range wit
     $jev->shouldReceive('choice')->andReturn(null);
     Http::fake(['*chat/completions' => Http::sequence()
         ->push(shoppingAssistantModelReply(['tool_calls' => [shoppingAssistantToolCall('order_status', ['reference' => $order->reference]), shoppingAssistantToolCall('dispatch_times', [], 'call_2')]], 'tool_calls'))
-        ->push(shoppingAssistantPresent(['reply' => 'Here is where your order is.', 'answer_kind' => 'offer_person', 'offer_reason' => 'order_question', 'language' => 'en']))]);
+        ->push(shoppingAssistantPresent(['reply' => 'Here is where your order is.', 'answer_kind' => 'offer_person', 'offer_reason' => 'order_question', 'language' => 'en']))
+        ->push(shoppingAssistantModelReply(['tool_calls' => [shoppingAssistantToolCall('order_status', ['reference' => $order->reference])]], 'tool_calls'))
+        ->push(shoppingAssistantPresent(['reply' => 'Your order is on hold.', 'answer_kind' => 'offer_person', 'offer_reason' => 'order_question', 'language' => 'en']))]);
     $bothLines = AskShoppingAssistant::run($conversation, 'When will my order go out, and a new one?');
 
     expect(substr_count($bothLines['reply'], $busySentence))->toBe(1)
-        ->and($bothLines['reply'])->toContain(__('Based on how our warehouse is running this week, an order placed today should go out between', [], 'en'));
+        ->and($bothLines['reply'])->toContain(__('Based on how our warehouse is running this week, we estimate your order will go out between', [], 'en'))
+        ->and($bothLines['reply'])->not->toContain(__('Based on how our warehouse is running this week, an order placed today should go out between', [], 'en'))
+        ->and(collect($bothLines['message']->tool_calls)->firstWhere('name', 'dispatch_times'))->not->toBeNull();
 
     foreach (\App\Actions\Dispatching\Capacity\GetWarehouseCapacity::STREAMS as $stream) {
         \Illuminate\Support\Facades\Cache::put('dispatch-outlook-capacity:'.$warehouse->id.':'.$stream, ['out_per_day' => 0.01, 'median_hours' => 40], 900);
@@ -4867,6 +4881,13 @@ test('an order waiting in the warehouse gets an estimated dispatch day range wit
         ->and($held['content']['dispatch'])->toContain('offer_reason order_question')
         ->and($again['fact'])->toBe($held['fact'])
         ->and($tasks)->toBe($hasDepartment ? 1 : 0);
+
+    $heldReply = AskShoppingAssistant::run($conversation, 'Where is my order?');
+
+    expect($heldReply['reply'])->toContain(__('Your order is on hold in our warehouse while we sort something out. Our team has been told and will look into it.', [], 'en'))
+        ->and($heldReply['reply'])->not->toContain('Would you like to ask them')
+        ->and($heldReply['reply'])->not->toContain('Please contact our customer service team')
+        ->and($heldReply['message']->hand_over_offer)->toBe(\App\Enums\CRM\ShoppingAssistant\ShoppingAssistantHandOverReasonEnum::ORDER_QUESTION);
 
     $note->update(['state' => \App\Enums\Dispatching\DeliveryNote\DeliveryNoteStateEnum::UNASSIGNED, 'date' => now()->subDays(10)]);
     $late = $tools->execute($conversation, 'order_status', ['reference' => $order->reference]);

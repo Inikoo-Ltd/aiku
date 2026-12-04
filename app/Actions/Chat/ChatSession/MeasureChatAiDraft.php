@@ -10,6 +10,7 @@ namespace App\Actions\Chat\ChatSession;
 
 use App\Enums\CRM\Livechat\ChatAiDraftChangeEnum;
 use App\Enums\CRM\Livechat\ChatAiDraftStatusEnum;
+use App\Enums\CRM\Livechat\ChatSenderTypeEnum;
 use App\Models\Chat\ChatAiDraft;
 use App\Models\Chat\ChatMessage;
 use App\Models\Chat\MetaChatMessage;
@@ -40,6 +41,17 @@ class MeasureChatAiDraft
 
     private const int GREETING_AND_NAME_WORDS = 12;
 
+    /**
+     * Staff often send a reply in several messages ("Goededag", then the answer): the messages the
+     * same person sends straight after, within this many minutes and before the customer writes again.
+     */
+    private const int FOLLOW_ON_MINUTES = 10;
+
+    /**
+     * Drafts decided this recently are measured again each night, once the follow-on messages are in.
+     */
+    private const int REMEASURE_HOURS = 48;
+
     public function handle(ChatAiDraft $draft): ChatAiDraft
     {
         $message = $draft->chat_session_id ? ChatMessage::class : MetaChatMessage::class;
@@ -54,10 +66,14 @@ class MeasureChatAiDraft
             $measures['change_class'] = ChatAiDraftChangeEnum::DISCARDED;
         } elseif ($reply && in_array($draft->status, [ChatAiDraftStatusEnum::USED, ChatAiDraftStatusEnum::EDITED, ChatAiDraftStatusEnum::SUPERSEDED], true)) {
             $replyText = (string) $reply->message_text;
+            $joined    = self::withFollowOn($reply);
+            $class     = self::changeClass($draft->text, $replyText, $draft->status);
+            $joinedAs  = $joined === $replyText ? $class : self::changeClass($draft->text, $joined, $draft->status);
+            $useJoined = array_search($joinedAs, ChatAiDraftChangeEnum::cases(), true) < array_search($class, ChatAiDraftChangeEnum::cases(), true);
 
             $measures += [
-                'words_kept'            => round(SettleChatAiDraft::draftWordsKept($draft->text, $replyText), 3),
-                'change_class'          => self::changeClass($draft->text, $replyText, $draft->status),
+                'words_kept'            => round(SettleChatAiDraft::draftWordsKept($draft->text, $useJoined ? $joined : $replyText), 3),
+                'change_class'          => $useJoined ? $joinedAs : $class,
                 'open_to_reply_seconds' => $trigger?->read_at && $reply->created_at->gte($trigger->read_at) ? (int) $trigger->read_at->diffInSeconds($reply->created_at) : null,
             ];
         }
@@ -65,6 +81,33 @@ class MeasureChatAiDraft
         $draft->update($measures);
 
         return $draft;
+    }
+
+    /**
+     * The reply with the messages its author sent straight after it, until anyone else writes.
+     * The draft is measured against this only when it shows more of the draft kept.
+     */
+    public static function withFollowOn(ChatMessage|MetaChatMessage $reply): string
+    {
+        $sessionColumn = $reply instanceof ChatMessage ? 'chat_session_id' : 'meta_chat_session_id';
+        $texts         = [(string) $reply->message_text];
+
+        $next = $reply::query()
+            ->where($sessionColumn, $reply->{$sessionColumn})
+            ->where('id', '>', $reply->id)
+            ->where('created_at', '<=', $reply->created_at->copy()->addMinutes(self::FOLLOW_ON_MINUTES))
+            ->whereNotIn('sender_type', [ChatSenderTypeEnum::SYSTEM, ChatSenderTypeEnum::SYSTEM_CAMPAIGN, ChatSenderTypeEnum::SYSTEM_NOTIFICATION])
+            ->orderBy('id')
+            ->get(['id', 'sender_type', 'sender_id', 'message_text']);
+
+        foreach ($next as $message) {
+            if ($message->sender_type !== ChatSenderTypeEnum::AGENT || $message->sender_id !== $reply->sender_id) {
+                break;
+            }
+            $texts[] = (string) $message->message_text;
+        }
+
+        return trim(implode("\n", array_filter($texts, fn (string $text) => trim($text) !== '')));
     }
 
     /**
@@ -94,6 +137,8 @@ class MeasureChatAiDraft
         $measured = 0;
         ChatAiDraft::where('created_at', '>=', now()->subDays((int) $command->option('days')))
             ->where(fn ($unmeasured) => $unmeasured->where(fn ($noLag) => $noLag->whereNull('lag_seconds')->whereNotNull('trigger_message_id'))
+                ->orWhere(fn ($recent) => $recent->whereNotNull('reply_message_id')->where('decided_at', '>=', now()->subHours(self::REMEASURE_HOURS))
+                    ->whereIn('status', [ChatAiDraftStatusEnum::USED, ChatAiDraftStatusEnum::EDITED]))
                 ->orWhere(fn ($decided) => $decided->whereNull('change_class')
                     ->where(fn ($status) => $status->whereIn('status', [ChatAiDraftStatusEnum::USED, ChatAiDraftStatusEnum::EDITED, ChatAiDraftStatusEnum::DISCARDED])
                         ->orWhere(fn ($ownReply) => $ownReply->where('status', ChatAiDraftStatusEnum::SUPERSEDED)->whereNotNull('reply_message_id')))))

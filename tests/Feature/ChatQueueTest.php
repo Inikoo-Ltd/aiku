@@ -2119,6 +2119,7 @@ test('a customer whose question already waits with our team is not offered a per
         ->and($added['message']->hand_over_offer)->toBeNull()
         ->and($added['message']->flags)->toContain('added_to_hand_over')
         ->and($repeated['message']->hand_over_offer)->toBeNull()
+        ->and($repeated['reply'])->toBe('I have added this to your question for our team.')
         ->and($session->messages()->orderBy('id')->pluck('message_text')->all())->toBe(['Do you deliver to Jersey?', 'Please make sure they do'])
         ->and($conversation->handOvers()->count())->toBe(1);
 

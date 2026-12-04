@@ -147,6 +147,8 @@ class AskShoppingAssistant
 
     public const float ORDER_ANSWER_CONFIDENCE = 0.5;
 
+    public const string NEW_ORDER_ESTIMATE_NOT_SHOWN = 'The estimate for an order placed today is not shown in this reply: it is for a new order, and the customer is asking about one they already placed, whose own line is under your reply. Never point to an estimate for a new order here; if they also asked about a new order, say they can ask that next.';
+
     public const int REPLAY_MESSAGES = 12;
 
     public const int EARLIER_OPENINGS = 5;
@@ -425,7 +427,7 @@ class AskShoppingAssistant
             $flags[]     = 'added_to_hand_over';
             $groups      = ['must_haves' => collect(), 'add_ons' => collect()];
         } elseif ($offerReason) {
-            $reply   = $repeated && $known ? $known : $withKnown($this->offerSentence($conversation, $customer, $offerReason, $repeated));
+            $reply   = $repeated && $known ? $known : $withKnown($this->offerSentence($conversation, $customer, $offerReason, $repeated, !empty($turn['team_told'])));
             $isFixed = true;
             $groups  = ['must_haves' => collect(), 'add_ons' => collect()];
         } elseif ($reply === '' && $turn['basket']) {
@@ -434,7 +436,8 @@ class AskShoppingAssistant
 
         $factLines = implode("\n", array_unique($turn['facts']));
         if ($turn['facts'] && !$turn['cleared'] && $isFixed && $orderLooked) {
-            if ($repeated && str_contains((string) $previous->body, $factLines)) {
+            $addedAlone = !$known && in_array('added_to_hand_over', $flags, true);
+            if (($repeated || $addedAlone) && $previous && trim($reply) !== '' && str_contains((string) $previous->body, $factLines)) {
                 $reply = trim($reply);
             } elseif ($known && str_starts_with($reply, $known)) {
                 $reply = trim($known."\n\n".$factLines."\n\n".ltrim(mb_substr($reply, mb_strlen($known))));
@@ -443,6 +446,12 @@ class AskShoppingAssistant
             }
         } elseif ($turn['facts'] && !$turn['cleared'] && !($isFixed && $declaredKind === ShoppingAssistantAnswerKindEnum::OFFER_PERSON)) {
             $reply = trim($reply."\n\n".implode("\n", array_unique($turn['facts'])));
+        }
+
+        if ($answered && !$isFixed && $orderLooked && $customer && !$onWhatsapp && !$turn['cleared']
+            && ($addedToTeam = HandOverShoppingAssistantConversation::make()->addToOpenChat($conversation, $customer, $customerMessage)) !== null) {
+            $reply   = trim($reply."\n\n".$addedToTeam);
+            $flags[] = 'added_to_hand_over';
         }
 
         $hasProducts = collect($groups)->contains(fn (Collection $products) => $products->isNotEmpty());
@@ -855,8 +864,24 @@ class AskShoppingAssistant
         if (!empty($result['claim_order_id'])) {
             $turn['claim_order_id'] = $result['claim_order_id'];
         }
+        if ($name === 'order_status' && !empty($result['open_order'])) {
+            if (!empty($turn['new_order_facts'])) {
+                $turn['facts']                           = array_values(array_diff($turn['facts'], $turn['new_order_facts']));
+                $result['content']['new_order_estimate'] = self::NEW_ORDER_ESTIMATE_NOT_SHOWN;
+            }
+            $turn['open_order'] = true;
+        }
+        if ($name === 'dispatch_times' && !empty($turn['open_order']) && isset($result['fact'])) {
+            unset($result['fact']);
+            $result['content'] = ['available' => false, 'note' => self::NEW_ORDER_ESTIMATE_NOT_SHOWN];
+        }
+        $turn['team_told'] = !empty($turn['team_told']) || !empty($result['team_told']);
         if (isset($result['fact'])) {
-            $turn['facts'][] = $this->withoutRepeatedBusySentence($turn['facts'], $result['fact'], $conversation->language_code);
+            $fact            = $this->withoutRepeatedBusySentence($turn['facts'], $result['fact'], $conversation->language_code);
+            $turn['facts'][] = $fact;
+            if ($name === 'dispatch_times') {
+                $turn['new_order_facts'][] = $fact;
+            }
             if ($name === 'shop_promotions') {
                 $turn['promotion_fact'] = true;
             }
@@ -1415,12 +1440,17 @@ class AskShoppingAssistant
             ->value('hand_over_offer') === ShoppingAssistantHandOverReasonEnum::NOT_SURE;
     }
 
-    private function offerSentence(ShoppingAssistantConversation $conversation, Customer $customer, ShoppingAssistantHandOverReasonEnum $reason, bool $repeated = false): string
+    /**
+     * A stuck order's own line already says our team has been told: the button to ask them stays
+     * (hand_over_offer), but "our team will need to help, would you like to ask them?" is not said under it.
+     */
+    private function offerSentence(ShoppingAssistantConversation $conversation, Customer $customer, ShoppingAssistantHandOverReasonEnum $reason, bool $repeated = false, bool $teamTold = false): string
     {
         $locale  = $conversation->language_code;
         $offered = $conversation->website && GetShoppingAssistantHandOverRoute::isOffered($conversation->website, $customer);
 
         return match (true) {
+            $teamTold && $reason === ShoppingAssistantHandOverReasonEnum::ORDER_QUESTION => '',
             $offered && $repeated && $reason === ShoppingAssistantHandOverReasonEnum::NOT_SURE => __('I still cannot answer that for sure, but our team can. Would you like to ask them?', [], $locale),
             $offered && $reason === ShoppingAssistantHandOverReasonEnum::ORDER_QUESTION => __('Our team will need to help you with that. Would you like to ask them?', [], $locale),
             $offered && $reason === ShoppingAssistantHandOverReasonEnum::NOT_SURE       => __('I am not sure about that, and I would rather not guess. Would you like to ask our team?', [], $locale),

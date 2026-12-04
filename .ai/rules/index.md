@@ -16,6 +16,7 @@ Before planning or editing, find the row whose globs match the file's path and r
 | app/Actions/Accounting/BankTransaction/** | .ai/rules/bank-transaction.md |
 | config/blueprint/job_positions.php | .ai/rules/blueprint.md |
 | resources/js/Components/Messaging/Call/** | .ai/rules/call.md |
+| app/Actions/Chat/ChatSession/MeasureChatAiDraft.php | .ai/rules/chat-session.md |
 | app/Actions/Chat/** | .ai/rules/chat.md |
 | app/Actions/Chat/ClaudeRoutine/** | .ai/rules/claude-routine.md |
 | app/Actions/Web/Website/Cloudflare/** | .ai/rules/cloudflare.md |

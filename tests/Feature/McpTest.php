@@ -3887,7 +3887,7 @@ describe('customer service tools', function () {
         $openedWhatsapp = json_decode((string) app(App\Mcp\Tools\CustomerServiceChatTool::class)->handle(new Laravel\Mcp\Request(['chat_id' => $whatsapp->ulid]))->content(), true);
         $this->shop->update(['type' => $shopType]);
         expect($openedWhatsapp['house_rules']['typical_staff_reply_chars'])->toBe(80)
-            ->and($openedWhatsapp['how_to_answer'])->toContain('at most 160 characters')->toContain('one or two lines')->toContain('never promise a resend, replacement, credit or refund')->toContain('never ask for photos they already sent');
+            ->and($openedWhatsapp['how_to_answer'])->toContain('at most 160 characters')->toContain('one or two lines')->toContain('never promise a resend, replacement, credit or refund')->toContain('never ask for photos they already sent')->toContain('Photos do not choose the remedy either')->toContain('a free or prepaid return label');
         expect($openedEmail['how_to_answer'])->toContain('at most 800 characters')->not->toContain('one or two lines');
         expect($opened['house_rules']['typical_staff_reply_chars'])->toBe(100)
             ->and($opened['house_rules']['shop_facts'])->toBe([['title' => 'Currency', 'body' => 'Prices are in GBP']])

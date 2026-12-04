@@ -207,6 +207,14 @@ class GetShoppingAssistantTools
         OrderStateEnum::PICKED, OrderStateEnum::PACKING, OrderStateEnum::PACKED, OrderStateEnum::FINALISED,
     ];
 
+    private const int OTHER_OPEN_ORDERS_NAMED = 5;
+
+    private const int NEAR_REFERENCE_MISSING = 2;
+
+    private const int NEAR_REFERENCE_MIN_LENGTH = 6;
+
+    private const int NEAR_REFERENCE_MIN_DIGITS = 4;
+
     public const array ENGINEER_TICKET_KINDS = ['bug', 'support', 'data_integrity'];
 
     public const string PRESENT_PRODUCTS = 'present_products';
@@ -441,7 +449,7 @@ class GetShoppingAssistantTools
             ),
             $this->tool(
                 'dispatch_times',
-                'How quickly this shop dispatches orders right now: when an order placed today should go out, from how our warehouse is running this week, else the last 30 days. Use it when the customer asks how fast or how long orders take to be sent, dispatched or shipped out, or whether dispatch is delayed. The sentence with the figure is added under your reply by the system; you get no figure. Returns no products.',
+                'How quickly this shop dispatches orders right now: when an order placed today should go out, from how our warehouse is running this week, else the last 30 days. Use it when the customer asks how fast or how long orders take to be sent, dispatched or shipped out, or whether dispatch is delayed. Never for an order they already placed: order_status gives that order its own estimate. The sentence with the figure is added under your reply by the system; you get no figure. Returns no products.',
                 []
             ),
             $this->tool(
@@ -1630,6 +1638,8 @@ class GetShoppingAssistantTools
         $order = $reference !== ''
             ? $orders->where(fn ($query) => $query->whereRaw("translate(upper(reference), ' -', '') = ?", [$comparable])->orWhereRaw("translate(upper(customer_reference), ' -', '') = ?", [$comparable])->orWhereRaw("translate(upper(platform_order_id), ' -', '') = ?", [$comparable])->orWhereHas('invoices', fn ($invoices) => $invoices->whereRaw("translate(upper(reference), ' -', '') = ?", [$comparable])))->latest('id')->first()
             : ($open->first() ?? $orders->where('state', '!=', OrderStateEnum::CREATING)->orderByRaw('submitted_at desc nulls last')->latest('id')->first());
+        $near  = !$order && $reference !== '' ? $this->ownOrderEndingWith($customer, $comparable) : null;
+        $order ??= $near;
 
         if (!$order) {
             return ['content' => ['found' => false, 'note' => $reference !== ''
@@ -1667,6 +1677,7 @@ class GetShoppingAssistantTools
         if ($outlook) {
             $line .= "\n".$outlook['sentence'];
         }
+        $waitsWithTeam = $busy && $conversation && HandOverShoppingAssistantConversation::make()->hasOpenChat($conversation, $customer);
 
         return [
             'content'  => array_filter([
@@ -1678,10 +1689,15 @@ class GetShoppingAssistantTools
                     : null,
                 'priority'     => $priority,
                 'payment'      => $this->unpaidOrderPayment($customer, $order),
-                'busy'         => $busy ? self::BUSY_NOTE.' After your answer, offer our team (answer_kind offer_person, offer_reason order_question) in case they need this order by a date or are worried about it.' : null,
+                'busy'         => match (true) {
+                    !$busy            => null,
+                    $waitsWithTeam    => self::BUSY_NOTE.' Their question already waits with our team and they know it: do not offer a person again, answer from what you have here.',
+                    default           => self::BUSY_NOTE.' After your answer, offer our team (answer_kind offer_person, offer_reason order_question) in case they need this order by a date or are worried about it.',
+                },
                 'other_open_orders' => $reference === '' && $open->count() > 1
-                    ? ($open->count() - 1).' more of their orders are not dispatched yet; this is the oldest. Ask for the order number if they meant another.'
+                    ? ($open->count() - 1).' more of their orders are not dispatched yet ('.$open->where('id', '!=', $order->id)->take(self::OTHER_OPEN_ORDERS_NAMED)->pluck('reference')->implode(', ').'); this is the oldest. When they ask about another one or about all of them, call order_status again with that number as reference instead of asking them for it; never write these numbers yourself, each call adds its own line.'
                     : null,
+                'closest_number' => $near ? 'No order has exactly the number they wrote; this is their only order whose number ends with it, so a few first characters were left out. Say you found it under its full number, which the line under your reply shows.' : null,
                 'has_tracking' => $tracking->isNotEmpty(),
                 'line_shows'   => match ($order->state) {
                     OrderStateEnum::DISPATCHED => 'the order number, the date it was dispatched'.($tracking->isNotEmpty() ? ', the carrier with the tracking number and the tracking link' : ''),
@@ -1690,10 +1706,34 @@ class GetShoppingAssistantTools
                 },
                 'note'         => 'A line with what line_shows says is added under your reply by the system. Be warm and honest: tell the customer in two or three sentences where the order is, from state, and that the details are below; write no number, date or tracking yourself and never promise a delivery or dispatch date. When priority is given, say sorry for the wait and that, as a thank-you for their patience, we have just moved it to premium dispatch free of charge, so it goes to the front of the picking queue. When it is waiting for payment, say that is what holds it and tell them how to pay it only from payment; never give a cause of a failed payment that payment does not state. When it is dispatched without tracking, say there is no tracking number on it. When they need more than this (a late or lost parcel, a change, a cancellation, a refund, a payment problem, an invoice), or the order is on hold, also offer our team: answer_kind offer_person, offer_reason order_question; a plain wait in the queue needs no person unless busy says otherwise.',
             ], fn ($value) => $value !== null),
-            'products' => [],
-            'error'    => null,
-            'fact'     => $line,
+            'products'   => [],
+            'error'      => null,
+            'fact'       => $line,
+            'open_order' => in_array($order->state, self::ORDER_OPEN_STATES, true),
+            'team_told'  => (bool) ($outlook['team_told'] ?? false),
         ];
+    }
+
+    /**
+     * Staff and customers drop the first letters of an order number ("WD204725" for AWD204725): the
+     * customer's own order whose number ends with what they wrote, only when exactly one does and at
+     * most NEAR_REFERENCE_MISSING characters are missing. Our reference only, never a basket.
+     */
+    private function ownOrderEndingWith(Customer $customer, string $comparable): ?Order
+    {
+        $length = mb_strlen($comparable);
+        if ($length < self::NEAR_REFERENCE_MIN_LENGTH || preg_match_all('/\d/', $comparable) < self::NEAR_REFERENCE_MIN_DIGITS) {
+            return null;
+        }
+
+        $near = Order::where('customer_id', $customer->id)
+            ->where('state', '!=', OrderStateEnum::CREATING)
+            ->whereRaw("right(translate(upper(reference), ' -', ''), ?) = ?", [$length, $comparable])
+            ->whereRaw("length(translate(upper(reference), ' -', '')) <= ?", [$length + self::NEAR_REFERENCE_MISSING])
+            ->limit(2)
+            ->get();
+
+        return $near->count() === 1 ? $near->first() : null;
     }
 
     /**
@@ -1702,7 +1742,7 @@ class GetShoppingAssistantTools
      * dispatch date; a stuck order also gets one customer services task, whatever the customer
      * does next. The queue size and the pace never leave GetOrderDispatchOutlook.
      *
-     * @return array{sentence: string, busy: bool, note: string}|null
+     * @return array{sentence: string, busy: bool, team_told: bool, note: string}|null
      */
     private function dispatchOutlook(Order $order, string $locale, ?ShoppingAssistantConversation $conversation): ?array
     {
@@ -1738,9 +1778,10 @@ class GetShoppingAssistantTools
         ]);
 
         return [
-            'sentence' => $sentence,
-            'busy'     => $busy,
-            'note'     => $stuck
+            'sentence'  => $sentence,
+            'busy'      => $busy,
+            'team_told' => $stuck && $outlook['kind'] !== 'waiting_decision',
+            'note'      => $stuck
                 ? 'The order is stuck and the line under your reply says why, written by the system. Say it plainly and kindly in one or two sentences without repeating item names, and that our team has been told; then offer our team: answer_kind offer_person, offer_reason order_question. Never give a dispatch date.'
                 : 'The line under your reply gives an estimated dispatch day range, worked out from how our warehouse is running this week. Mention that an estimate is below, never write a date or a number of days yourself, and never call it a promise or a guarantee.',
         ];
