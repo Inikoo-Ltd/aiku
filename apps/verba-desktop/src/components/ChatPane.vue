@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { openUrl } from "@tauri-apps/plugin-opener"
-import { computed, nextTick, ref, watch } from "vue"
+import { computed, nextTick, reactive, ref, watch } from "vue"
 import type { Message } from "../api/types"
 import { firstProblemOf } from "../api/verba"
 import { inAnHour, describeDay, describeHour, serverDateTime, tomorrowAtNine } from "../state/localTime"
@@ -9,9 +9,10 @@ import { activeConversation, activeDesk, conversationTitle, deskTitle, isOnline,
 import { faBell, faBellSlash, faChartBar, faExternalLink, faFolder, faSearch, faStarRegular, faStarSolid, faUsers } from "../icons"
 import Icon from "./Icon.vue"
 import type { SlackMessage } from "../api/types"
-import { changeDesk, deleteSlackBookmark, saveSlackBookmark } from "../api/verba"
+import { changeDesk, deleteSlackBookmark, loadPersonCard, saveSlackBookmark, type PersonCard } from "../api/verba"
+import PersonAvatar from "./PersonAvatar.vue"
 import { faArchive, faBookmark, faEllipsisH, faPencil, faSignOut, faThumbtack } from "../icons"
-import { jumpToSlackMessage, refreshDesks, refreshSlackChannel } from "../state/verba"
+import { directDeskIds, jumpToSlackMessage, refreshDesks, refreshSlackChannel } from "../state/verba"
 import FloatingLayer from "./FloatingLayer.vue"
 import PersonCardDialog from "./PersonCardDialog.vue"
 import type { CallKind } from "../api/calls"
@@ -149,6 +150,61 @@ const ownOnRight = computed(() => isBubbles.value && verba.settings?.wallpaper.s
 const title = computed(() => (activeConversation.value ? conversationTitle(activeConversation.value) : activeDesk.value ? deskTitle(activeDesk.value) : ""))
 const slackHeader = computed(() => (verba.active?.kind === "slack" ? verba.slackHeaders[verba.active.id] ?? null : null))
 
+const directPersonId = computed<number | null>(() => {
+    const conversation = activeConversation.value
+    if (conversation?.type === "dm" && !conversation.context_type) {
+        return otherParticipant(conversation)?.id ?? null
+    }
+    return activeDesk.value && directDeskIds.value.has(activeDesk.value.id) ? activeDesk.value.other_user_id ?? null : null
+})
+
+const personCards = reactive<Record<number, PersonCard>>({})
+const clockTick = ref(Date.now())
+setInterval(() => (clockTick.value = Date.now()), 30000)
+
+watch(directPersonId, async (userId) => {
+    if (userId && !personCards[userId]) {
+        personCards[userId] = await loadPersonCard(userId).catch(() => null as unknown as PersonCard)
+    }
+}, { immediate: true })
+
+const directCard = computed(() => (directPersonId.value ? personCards[directPersonId.value] ?? null : null))
+
+const localTimeOf = (timezone: string | null | undefined) => {
+    void clockTick.value
+    return timezone ? new Intl.DateTimeFormat(undefined, { hour: "2-digit", minute: "2-digit", timeZone: timezone }).format(new Date()) : null
+}
+
+const personLine = computed(() => {
+    const userId = directPersonId.value
+    if (!userId) {
+        return ""
+    }
+    const coworker = coworkerById(userId)
+    const card = directCard.value
+    const lastActive = coworker?.last_active_at ?? card?.last_active_at
+    const presence = isOnline(userId) ? "Online" : lastActive ? `Last seen ${relativeAgo(lastActive)}` : "Offline"
+    const status = coworker?.status ?? card?.status
+    const statusText = status?.emoji || status?.text ? `${status.emoji ?? ""} ${status.text ?? ""}`.trim() : null
+    const leave = card?.leave_until ? `On leave until ${dayOf(card.leave_until)}` : null
+    const time = localTimeOf(card?.timezone)
+    return [presence, statusText, leave, time ? `${time} local time` : null].filter(Boolean).join(" · ")
+})
+
+const outsideHoursNotice = computed(() => {
+    const card = directCard.value
+    const time = localTimeOf(card?.timezone)
+    return card?.is_outside_hours && time ? `It is ${time} for ${card.name}, outside their working hours. They may answer later.` : null
+})
+
+function relativeAgo(epochSeconds: number): string {
+    const minutes = Math.round((Date.now() / 1000 - epochSeconds) / 60)
+    if (minutes < 60) return `${Math.max(1, minutes)} min ago`
+    const hours = Math.round(minutes / 60)
+    if (hours < 24) return `${hours} h ago`
+    return dayOf(new Date(epochSeconds * 1000).toISOString())
+}
+
 const subtitle = computed(() => {
     const conversation = activeConversation.value
     if (conversation) {
@@ -156,13 +212,14 @@ const subtitle = computed(() => {
             return "V·Ops chat"
         }
         if (conversation.type === "dm") {
-            const other = otherParticipant(conversation)
-            const status = coworkerById(other?.id)?.status
-            return [isOnline(other?.id) ? "Online" : "Away", status?.emoji && `${status.emoji} ${status.text ?? ""}`].filter(Boolean).join(" · ")
+            return personLine.value
         }
         return `${conversation.participants.length} people`
     }
     const header = slackHeader.value
+    if (header?.is_direct && directPersonId.value) {
+        return personLine.value
+    }
     if (header) {
         return [header.is_direct ? "Slack direct message" : header.is_private ? "Private V·Desk" : "V·Desk", header.member_count ? `${header.member_count} members` : null, header.topic].filter(Boolean).join(" · ")
     }
@@ -301,7 +358,14 @@ defineExpose({ openSearch: () => openPanel("search") })
     <div v-else class="chat-area">
         <main class="chat" @dragover.prevent="isDragging = verba.active?.kind === 'verba'" @dragleave.self="isDragging = false" @drop.prevent="onDrop">
             <header class="chat-head">
-                <div class="head-text">
+                <button v-if="directPersonId" type="button" class="head-person" :title="`Open ${title}'s profile`" @click="personId = directPersonId">
+                    <PersonAvatar :name="title" :url="coworkerById(directPersonId)?.avatar?.original" :colour-id="directPersonId" :size="34" />
+                    <span class="head-text">
+                        <strong>{{ title }}</strong>
+                        <span><span class="presence-dot" :class="{ online: isOnline(directPersonId) }" />{{ subtitle }}</span>
+                    </span>
+                </button>
+                <div v-else class="head-text">
                     <strong>{{ title }}</strong>
                     <span>{{ subtitle }}</span>
                 </div>
@@ -368,6 +432,7 @@ defineExpose({ openSearch: () => openPanel("search") })
                 <span class="dots">•••</span> {{ typists.length === 1 ? `${typists[0]} is typing…` : `${typists.join(", ")} are typing…` }}
             </p>
             <p v-if="toast" class="toast" role="status">{{ toast }}</p>
+            <p v-if="outsideHoursNotice" class="outside-hours">{{ outsideHoursNotice }}</p>
             <Composer ref="composer" :placeholder="`Message ${title}`" :write-blocked-reason="writeBlockedReason" />
             <div v-if="isDragging" class="drop-zone">Drop to attach</div>
         </main>
@@ -463,6 +528,47 @@ defineExpose({ openSearch: () => openPanel("search") })
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+}
+
+.head-person {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    border: 0;
+    background: transparent;
+    padding: 4px 6px;
+    margin-left: -6px;
+    border-radius: 8px;
+    text-align: left;
+}
+
+.head-person:hover {
+    background: #f6f5f8;
+}
+
+.presence-dot {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #c9c7d1;
+    margin-right: 6px;
+}
+
+.presence-dot.online {
+    background: #2bac76;
+}
+
+.outside-hours {
+    margin: 0 24px 6px;
+    padding: 6px 10px;
+    border-radius: 8px;
+    background: #fff5e5;
+    border: 1px solid #f3d29a;
+    font-size: 13px;
+    color: #7c2d12;
 }
 
 .bookmarks {
