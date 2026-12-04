@@ -62,6 +62,7 @@ interface Draft {
 }
 
 const draft = ref<Draft | null>(null)
+const checkedFor = ref<string | null>(null)
 const noteOpen = ref(false)
 const staffTranslation = ref<{ language: string, language_id?: number, editable?: boolean, text?: string | null, staff_note: string | null, checked: string[], labels: Record<number, string>, questions?: string[] } | null>(null)
 const showTranslation = ref(false)
@@ -133,6 +134,7 @@ const load = async () => {
             staffTranslation.value = kept.translation
             showTranslation.value = kept.shown
         }
+        checkedFor.value = sessionUlid
         if (draft.value) emit("loaded")
         translateForMe()
     } catch {
@@ -370,7 +372,7 @@ const replaceText = (draftId: number, text: string) => {
     showTranslation.value = false
 }
 
-defineExpose({ hasNotes, take, draft, busy, offerToEditor, replaceText, discard: () => decide("discard"), translating, showTranslation, toggleTranslation, savingEditLanguage, setEditInMyLanguage, editSwitchPt })
+defineExpose({ hasNotes, take, draft, checkedFor, busy, offerToEditor, replaceText, discard: () => decide("discard"), translating, showTranslation, toggleTranslation, savingEditLanguage, setEditInMyLanguage, editSwitchPt })
 </script>
 
 <template>

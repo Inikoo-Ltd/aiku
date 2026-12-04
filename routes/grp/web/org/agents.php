@@ -16,6 +16,7 @@ use App\Actions\Chat\ChatSession\MarkChatSessionAsRubbish;
 use App\Actions\Chat\ChatSession\MoveChatSessionToCouriers;
 use App\Actions\Chat\ChatSession\MarkChatSessionAsSpam;
 use App\Actions\Chat\ChatSession\MarkChatSessionAsRead;
+use App\Actions\Chat\ChatSession\LeaveChatForAura;
 use App\Actions\Chat\ChatSession\MarkChatSessionAsUnread;
 use App\Actions\Chat\ChatSession\RedactChatMessage;
 use App\Actions\Chat\ChatSession\ReleaseChatSession;
@@ -144,6 +145,7 @@ Route::name('agents.')->prefix('agents')->group(function () {
     Route::delete('/sessions/{chatSession:ulid}/trash', TrashChatSession::class)->name('sessions.trash');
     Route::patch('/sessions/{chatSession:ulid}/restore', RestoreChatSession::class)->name('sessions.restore')->withTrashed();
     Route::patch('/sessions/{chatSession:ulid}/release', ReleaseChatSession::class)->name('sessions.release');
+    Route::patch('/sessions/{chatSession:ulid}/leave-for-aura', LeaveChatForAura::class)->name('sessions.leave_for_aura');
     Route::post('/sessions/{chatSession:ulid}/forward', ForwardChatSessionToColleague::class)->name('sessions.forward');
     Route::get('/sessions/{chatSession:ulid}/forward-email', [ForwardChatSessionByEmail::class, 'preview'])->name('sessions.forward_email.preview');
     Route::post('/sessions/{chatSession:ulid}/forward-email', ForwardChatSessionByEmail::class)->name('sessions.forward_email');

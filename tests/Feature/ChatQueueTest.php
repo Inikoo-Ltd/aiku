@@ -2351,3 +2351,83 @@ test('a photo the customer showed Merlin before the question goes into the team 
 
     outOfHoursTestCleanUp($schedule, [$session]);
 });
+
+test('an agent leaves an opened email for Aura and it is back for her next run (INI-646)', function () {
+    $this->travelTo(now()->utc()->next('Wednesday')->setTime(10, 0));
+    $this->shop->update(['send_chat_ai_suggestions' => true]);
+
+    $agentUser = User::factory()->create(['group_id' => $this->organisation->group_id, 'status' => true]);
+    $chatAgent = ChatAgent::create(['user_id' => $agentUser->id, 'max_concurrent_chats' => 5, 'language_id' => 68, 'is_online' => true, 'is_available' => true, 'current_chat_count' => 0]);
+    makeChatWorker($agentUser, $this->shop);
+
+    $makeEmail = function () use ($chatAgent) {
+        $session = ChatSession::create([
+            'ulid'                    => (string) Str::ulid(),
+            'status'                  => ChatSessionStatusEnum::ACTIVE,
+            'channel'                 => ChatChannelEnum::EMAIL,
+            'guest_identifier'        => 'guest_'.Str::random(5),
+            'language_id'             => 68,
+            'priority'                => ChatPriorityEnum::NORMAL,
+            'shop_id'                 => $this->shop->id,
+            'last_visitor_message_at' => now()->subMinutes(3),
+        ]);
+        ChatMessage::create([
+            'chat_session_id' => $session->id,
+            'message_type'    => ChatMessageTypeEnum::TEXT->value,
+            'sender_type'     => ChatSenderTypeEnum::GUEST->value,
+            'message_text'    => 'Where is my order?',
+            'is_read'         => true,
+            'read_at'         => now()->subMinute(),
+            'created_at'      => now()->subMinutes(3),
+        ]);
+        \App\Models\Chat\ChatAssignment::create([
+            'chat_session_id' => $session->id,
+            'chat_agent_id'   => $chatAgent->id,
+            'status'          => ChatAssignmentStatusEnum::ACTIVE->value,
+            'assigned_by'     => ChatAssignmentAssignedByEnum::AGENT->value,
+            'assigned_at'     => now()->subMinute(),
+        ]);
+
+        return $session;
+    };
+
+    $email = $makeEmail();
+    expect(ChatSession::whereKey($email->id)->unopenedForAiku()->exists())->toBeFalse()
+        ->and(\App\Actions\Chat\ChatSession\LeaveChatForAura::auraWillDraft($email))->toBeTrue();
+
+    actingAs($agentUser);
+    $this->patchJson(route('grp.org.chat.agents.sessions.leave_for_aura', [$this->organisation->slug, $email->ulid]))->assertOk();
+
+    $released   = $email->chatEvents()->where('event_type', ChatEventTypeEnum::RELEASED->value)->latest('id')->first();
+    $forAuraRun = fn (ChatSession $session) => ChatSession::whereKey($session->id)->waitingForAiku([$this->shop->id])->unopenedForAiku()->notClaimedByAnotherAiRun(null)->exists();
+    expect($forAuraRun($email))->toBeTrue()
+        ->and($released->payload['reason'])->toBe('left_for_aura')
+        ->and($released->actor_id)->toBe($chatAgent->id);
+
+    $untaken = $makeEmail();
+    $untaken->assignments()->update(['status' => ChatAssignmentStatusEnum::RESOLVED->value]);
+    $this->patchJson(route('grp.org.chat.agents.sessions.leave_for_aura', [$this->organisation->slug, $untaken->ulid]))->assertOk();
+    expect($forAuraRun($untaken))->toBeTrue()
+        ->and($untaken->fresh()->status)->toBe(ChatSessionStatusEnum::ACTIVE)
+        ->and($untaken->chatEvents()->where('event_type', ChatEventTypeEnum::RELEASED->value)->value('payload')['reason'] ?? null)->toBe('left_for_aura');
+
+    $drafted = $makeEmail();
+    \App\Models\Chat\ChatAiDraft::create([
+        'group_id' => $this->shop->group_id, 'organisation_id' => $this->shop->organisation_id, 'shop_id' => $this->shop->id,
+        'chat_session_id' => $drafted->id, 'topic' => 'order_status', 'text' => 'It ships today.',
+        'facts' => ['mode' => \App\Actions\Chat\ChatSession\DraftChatReply::ASSISTANT],
+        'status' => \App\Enums\CRM\Livechat\ChatAiDraftStatusEnum::PENDING,
+    ]);
+    $this->patchJson(route('grp.org.chat.agents.sessions.leave_for_aura', [$this->organisation->slug, $drafted->ulid]))->assertUnprocessable();
+
+    $listed = collect(GetChatSessions::make()->handle(['shop_id' => $this->shop->id, 'limit' => 100])->items())->keyBy('id');
+    expect((bool) $listed[$drafted->id]->has_aura_draft)->toBeTrue()
+        ->and((bool) $listed[$email->id]->has_aura_draft)->toBeFalse();
+
+    $courier = $makeEmail();
+    $courier->update(['is_carrier' => true]);
+    $this->patchJson(route('grp.org.chat.agents.sessions.leave_for_aura', [$this->organisation->slug, $courier->ulid]))->assertUnprocessable();
+
+    $this->travelTo(now()->setTime(15, 50));
+    $this->patchJson(route('grp.org.chat.agents.sessions.leave_for_aura', [$this->organisation->slug, $makeEmail()->ulid]))->assertUnprocessable();
+});

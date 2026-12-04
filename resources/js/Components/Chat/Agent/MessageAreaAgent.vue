@@ -92,7 +92,7 @@ import { useChatWaitingForCustomer, waitingOptions } from "@/Composables/useChat
 import { useChatCustomerPresence } from "@/Composables/useChatCustomerPresence"
 import { useReadWhenWatched } from "@/Composables/useReadWhenWatched"
 import { followPointer } from "@/Composables/followPointer"
-import { faUserCheck } from "@fal"
+import { faUserCheck, faHourglassHalf } from "@fal"
 import { faGlobe, faCheck as faCheckLight, faTimes as faTimesLight, faExclamationTriangle as faExclamationTriangleLight, faChevronLeft as faChevronLeftLight } from "@fal"
 import { faWhatsapp } from "@fortawesome/free-brands-svg-icons"
 
@@ -144,6 +144,7 @@ const emit = defineEmits([
     "transfer-agent-success",
     "assign-self-success",
     "released",
+    "left-for-aura",
     "messages-read",
     "spam-success",
     "restore-success",
@@ -265,6 +266,29 @@ const releaseChat = async () => {
         showNotice(e?.response?.data?.message ?? ctrans("Failed to give this conversation back"), "error")
     } finally {
         isReleasing.value = false
+    }
+}
+
+const isLeavingForAura = ref(false)
+const leaveForAuraError = ref<string | null>(null)
+const canLeaveForAura = computed(() =>
+    isEmailChat.value && !props.readOnly && !isClosed.value && !isTrashed.value && isMyChat.value
+    && !!(props.session as any)?.aura_will_draft && !!(props.session as any)?.is_unanswered
+    && aiDraftBox.value?.checkedFor === props.session?.ulid && !aiDraftBox.value?.draft
+    && !auraNoteBeside.value && !auraFollowUpNote.value && !newMessage.value.trim()
+)
+watch(() => props.session?.ulid, () => (leaveForAuraError.value = null))
+const leaveForAura = async () => {
+    if (!props.session?.ulid || isLeavingForAura.value) return
+    isLeavingForAura.value = true
+    leaveForAuraError.value = null
+    try {
+        await axios.patch(route("grp.org.chat.agents.sessions.leave_for_aura", [currentOrganisation.value, props.session.ulid]))
+        emit("left-for-aura")
+    } catch (e: any) {
+        leaveForAuraError.value = e?.response?.data?.message ?? ctrans("Could not leave this email for Aura")
+    } finally {
+        isLeavingForAura.value = false
     }
 }
 
@@ -2346,6 +2370,7 @@ const handleClickOutside = (e: MouseEvent) => {
                 <FontAwesomeIcon :icon="faReply" class="text-gray-400" fixed-width aria-hidden="true" />
                 <span class="font-medium text-gray-800">{{ ctrans("Reply") }}</span>
                 <span v-if="newMessage.trim()" class="truncate text-gray-500">· {{ aiDraftInEditor ? ctrans("Aura's draft is ready") : ctrans("Your draft, not sent") }}</span>
+                <span v-else-if="canLeaveForAura" class="truncate text-gray-500">· {{ ctrans("Aura hasn't suggested yet") }}</span>
                 <span class="ml-auto text-gray-400">↓</span>
             </button>
             <div v-if="isEmailChat && isLoadingThread && !messagesLocal.length" aria-hidden="true" class="!mt-2 flex gap-3">
@@ -2536,6 +2561,13 @@ const handleClickOutside = (e: MouseEvent) => {
                         <EditorWritingQualityCheck v-if="isEmailChat" :key="(session as any)?.ulid" compact :editor="messageEditor?.editor" context="customer_email" />
                     </div>
                     <div class="ml-auto flex items-center gap-1.5">
+                    <template v-if="canLeaveForAura">
+                        <span v-if="leaveForAuraError" role="alert" class="text-xs font-normal text-red-600">{{ leaveForAuraError }}</span>
+                        <span v-else class="hidden font-normal text-gray-500 sm:inline">{{ ctrans("Aura hasn't suggested yet, usually ready in about 15 minutes") }}</span>
+                        <Button type="tertiary" size="xxs" :label="ctrans('Leave for Aura')" :disabled="isLeavingForAura" @click="leaveForAura">
+                            <template #icon><FontAwesomeIcon :icon="faHourglassHalf" class="text-gray-500" fixed-width aria-hidden="true" /></template>
+                        </Button>
+                    </template>
                     <label v-if="isEmailChat && aiDraftInEditor && aiDraftBox?.draft?.translate_for_me && aiDraftBox.draft.text" class="flex shrink-0 items-center gap-1.5 font-normal"
                         :class="[aiDraftBox.draft.edit_in_my_language ? 'text-pink-700' : 'text-pink-500', aiDraftBox.savingEditLanguage || aiDraftBox.translating ? 'cursor-wait opacity-50' : 'cursor-pointer']"
                         :title="aiDraftBox.draft.customer_language ? ctrans('Remembered for customers who write in :language, until you turn it off', { language: aiDraftBox.draft.customer_language }) : undefined">
