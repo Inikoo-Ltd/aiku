@@ -8,12 +8,15 @@
 
 namespace App\Actions\Goods\ProductDevelopment\Recipe;
 
+use App\Actions\Goods\ProductDevelopment\ProductDevelopmentAccess;
 use App\Actions\OrgAction;
 use App\Actions\Production\Artefact\AttachRawMaterialToRecipeStep;
 use App\Actions\Traits\Authorisations\WithProductDevelopmentAuthorisation;
+use App\Enums\Goods\ProductDevelopment\ProductDevelopmentMemberRoleEnum;
 use App\Enums\Goods\ProductDevelopment\ProductDevelopmentSampleStatusEnum;
 use App\Models\Goods\ProductDevelopmentSample;
 use App\Models\Production\ArtefactManufactureTask;
+use App\Models\SysAdmin\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
@@ -39,12 +42,22 @@ class SetProductDevelopmentSampleUnits extends OrgAction
             return true;
         }
 
-        $productDevelopment = $this->sample->productDevelopment;
-        if ($this->canViewProductDevelopment($request->user(), $productDevelopment) && $this->productDevelopmentAccess()->canEdit($request->user(), $productDevelopment)) {
+        return $this->canViewProductDevelopment($request->user(), $this->sample->productDevelopment) && self::canSet($request->user(), $this->sample);
+    }
+
+    /**
+     * HELP-5099: production's call, not the owner's: the artisan of the run, R&D and production supervisors, and the
+     * development's production members.
+     */
+    public static function canSet(User $user, ProductDevelopmentSample $sample): bool
+    {
+        $productDevelopment = $sample->productDevelopment;
+        $access             = new ProductDevelopmentAccess();
+        if ($access->isOpenForChanges($productDevelopment) && in_array(ProductDevelopmentMemberRoleEnum::PRODUCTION, $access->memberRoles($user, $productDevelopment), true)) {
             return true;
         }
 
-        return $this->sample->jobOrder && RecordTrialRunFormulation::canRecord($request->user(), $this->sample->jobOrder);
+        return $sample->jobOrder && RecordTrialRunFormulation::canRecord($user, $sample->jobOrder);
     }
 
     public function handle(ProductDevelopmentSample $sample, array $modelData): ProductDevelopmentSample

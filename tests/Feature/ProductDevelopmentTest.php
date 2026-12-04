@@ -3317,6 +3317,17 @@ test('a blend is formulated as shares of a sample, its recipe in Production is u
     $units = fn (array $lines) => post(route('grp.models.product_development.sample.units', ['productDevelopmentSample' => $sample->id]), ['lines' => $lines]);
     $units([['raw_material_id' => $vanilla->id, 'units_per_kg' => 0.4]])->assertSessionHasErrors('lines.0.raw_material_id');
 
+    $owner = newGuestUser($this);
+    $productDevelopment->update(['owner_id' => $owner->id]);
+    $productionMember = newGuestUser($this);
+    $productDevelopment->members()->create(['user_id' => $productionMember->id, 'role' => 'production']);
+    expect(\App\Actions\Goods\ProductDevelopment\Recipe\SetProductDevelopmentSampleUnits::canSet($owner, $sample->fresh()))->toBeFalse()
+        ->and(\App\Actions\Goods\ProductDevelopment\Recipe\SetProductDevelopmentSampleUnits::canSet($productionMember, $sample->fresh()))->toBeTrue();
+    actingAs($owner);
+    $units([['raw_material_id' => $patchouli->id, 'units_per_kg' => 0.25]])->assertForbidden();
+    $productDevelopment->update(['owner_id' => $this->user->id]);
+    actingAs($this->user);
+
     $blend->update(['state' => \App\Enums\Production\Artefact\ArtefactStateEnum::CANCELLED]);
     get(route('grp.product_developments.show', [$productDevelopment->slug, 'tab' => 'formulation']))
         ->assertInertia(fn (AssertableInertia $page) => $page
