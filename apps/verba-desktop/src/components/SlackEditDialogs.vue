@@ -74,7 +74,7 @@ async function save() {
 
 <style scoped>
 .version {
-    border: 1px solid #eeedf2;
+    border: 1px solid var(--chat-line);
     border-radius: 8px;
     padding: 8px 10px;
 }

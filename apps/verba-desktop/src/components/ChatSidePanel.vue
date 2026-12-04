@@ -67,7 +67,7 @@ async function loadFiles(more = false) {
     }
     problem.value = null
     try {
-        const page = await loadFilesAndLinks(ulid.value, fileKind.value, fileSort.value, fileQuery.value.trim(), more ? fileCursor.value : null)
+        const page = await loadFilesAndLinks({ kind: "verba", ulid: ulid.value }, fileKind.value, fileSort.value, fileQuery.value.trim(), more ? fileCursor.value : null)
         fileItems.value = more ? [...fileItems.value, ...page.items] : page.items
         fileCursor.value = page.next_cursor
     } catch (error) {
@@ -84,7 +84,7 @@ async function loadStats() {
     }
     problem.value = null
     try {
-        stats.value = await loadChatStats(ulid.value, statsRange.value)
+        stats.value = await loadChatStats({ kind: "verba", ulid: ulid.value }, statsRange.value)
     } catch (error) {
         problem.value = firstProblemOf(error)
     }
@@ -222,7 +222,7 @@ function openFilesItem(item: FilesLinksItem) {
     border-left: 1px solid var(--chat-line);
     display: flex;
     flex-direction: column;
-    background: #ffffff;
+    background: var(--surface);
 }
 
 .panel-title {
@@ -282,11 +282,11 @@ header {
 }
 
 .field {
-    border: 1px solid #d0cfd6;
+    border: 1px solid var(--chat-line-strong);
     border-radius: 8px;
     padding: 6px 10px;
     font-size: 14px;
-    background: #ffffff;
+    background: var(--surface);
 }
 
 .row {
@@ -300,15 +300,15 @@ header {
     flex-direction: column;
     gap: 2px;
     text-align: left;
-    border: 1px solid #eeedf2;
-    background: #ffffff;
+    border: 1px solid var(--chat-line);
+    background: var(--surface);
     border-radius: 8px;
     padding: 8px 10px;
     font-size: 13px;
 }
 
 .hit:hover {
-    background: #f7f6f9;
+    background: var(--surface-soft);
 }
 
 .hit-meta {
@@ -317,7 +317,7 @@ header {
 }
 
 .link {
-    color: #1264a3;
+    color: var(--link);
     overflow-wrap: anywhere;
 }
 

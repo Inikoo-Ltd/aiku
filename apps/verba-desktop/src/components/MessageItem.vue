@@ -6,15 +6,17 @@ import { decideApproval, firstProblemOf, shareAnswer } from "../api/verba"
 import type { FileAttachment, Message } from "../api/types"
 import { plainTextOf, timeOf } from "../state/messageText"
 import { renderMrkdwn } from "../state/mrkdwn"
-import { activeConversation, nicknameOf, react, verba } from "../state/verba"
+import { activeConversation, discardLocalMessage, nicknameOf, react, retryLocalMessage, verba } from "../state/verba"
+import { faExclamationCircle, faPaperclip, faRedo } from "../icons"
 import { faAlarmClock, faCheck, faCheckDouble, faCommentDots, faCopy, faEllipsisV, faLanguage, faLifeRing, faPlus, faShare, faSmilePlus, faTasks } from "../icons"
 import EmojiPicker from "./EmojiPicker.vue"
 import FloatingLayer from "./FloatingLayer.vue"
 import PersonAvatar from "./PersonAvatar.vue"
 import Icon from "./Icon.vue"
 import SignedMedia from "./SignedMedia.vue"
+import { hoverPerson, leavePerson } from "../state/personHover"
 
-const props = defineProps<{ message: Message, isBubbles: boolean, ownOnRight: boolean }>()
+const props = defineProps<{ message: Message, isBubbles: boolean, ownOnRight: boolean, isContinuation?: boolean }>()
 const emit = defineEmits<{ person: [userId: number], reply: [message: Message], forward: [message: Message], record: [kind: "task" | "ticket" | "add", message: Message], remind: [message: Message, when: "hour" | "tomorrow" | "choose"] }>()
 
 const QUICK_REACTIONS = ["✅", "👀", "🙌"]
@@ -83,7 +85,7 @@ async function reactWith(emoji: string) {
     try {
         await react(props.message, emoji)
     } catch (error) {
-        problem.value = `Reaction not saved: ${(error as Error).message}`
+        problem.value = `Reaction not saved. ${firstProblemOf(error)}`
     }
 }
 
@@ -111,7 +113,7 @@ function openPickerFromMenu() {
 }
 
 function onContextMenu(event: MouseEvent) {
-    if (window.getSelection()?.toString()) {
+    if (props.message.local_state || window.getSelection()?.toString()) {
         return
     }
     event.preventDefault()
@@ -141,11 +143,12 @@ const fileSize = (bytes?: number | null) => (bytes ? (bytes > 1048576 ? `${(byte
 </script>
 
 <template>
-    <article class="message" :class="{ bubbles: isBubbles, mine: isMine, right: isOnRight, highlighted: verba.highlightedMessageId === message.id, 'menu-open': isMenuOpen || isPickerOpen }" :data-message-id="message.id" @contextmenu="onContextMenu">
-        <PersonAvatar v-if="!isOnRight" :name="message.user_name" :url="authorAvatar" :colour-id="message.user_id" />
+    <article class="message" :class="{ bubbles: isBubbles, mine: isMine, right: isOnRight, highlighted: verba.highlightedMessageId === message.id, 'menu-open': isMenuOpen || isPickerOpen, 'local-sending': message.local_state === 'sending', continued: isContinuation }" :data-message-id="message.id" @contextmenu="onContextMenu">
+        <span v-if="!isOnRight && isContinuation" class="gutter-time">{{ timeOf(message.created_at) }}</span>
+        <PersonAvatar v-else-if="!isOnRight" class="hoverable" :name="message.user_name" :url="authorAvatar" :colour-id="message.user_id" @mouseenter="hoverPerson($event, message.user_id)" @mouseleave="leavePerson" @click="emit('person', message.user_id)" />
         <div class="body">
-            <div class="meta">
-                <button type="button" class="author" @click="emit('person', message.user_id)">{{ nicknameOf(message.user_id, message.user_name) }}</button>
+            <div v-if="!isContinuation || isBubbles" class="meta">
+                <button type="button" class="author" @mouseenter="hoverPerson($event, message.user_id)" @mouseleave="leavePerson" @click="emit('person', message.user_id)">{{ nicknameOf(message.user_id, message.user_name) }}</button>
                 <span>{{ timeOf(message.created_at) }}</span>
                 <span v-if="message.is_forwarded" class="tag">Forwarded</span>
             </div>
@@ -181,6 +184,15 @@ const fileSize = (bytes?: number | null) => (bytes ? (bytes > 1048576 ? `${(byte
                 </template>
                 <p v-else class="muted-text">{{ { approved: "Approved", declined: "Declined", expired: "Expired" }[message.approval.status] }}</p>
             </div>
+            <div v-if="message.local_files?.length" class="local-files">
+                <span v-for="name in message.local_files" :key="name" class="local-file"><Icon :icon="faPaperclip" /> {{ name }}</span>
+            </div>
+            <p v-if="message.local_state === 'sending'" class="local-state"><span class="spinner" /> Sending…</p>
+            <p v-else-if="message.local_state === 'failed'" class="local-state failed">
+                <Icon :icon="faExclamationCircle" /> Not sent: {{ message.local_error }}
+                <button type="button" @click="retryLocalMessage(message.id)"><Icon :icon="faRedo" /> Retry</button>
+                <button type="button" @click="discardLocalMessage(message)">Delete</button>
+            </p>
             <div v-if="reactions.length || tick" class="footer">
                 <button v-for="reaction in reactions" :key="reaction.emoji" type="button" class="reaction" :class="{ mine: reaction.isMine }" @click="reactWith(reaction.emoji)">{{ reaction.emoji }} {{ reaction.count }}</button>
                 <span v-if="tick" class="tick" :class="{ read: tick.isRead }" :title="tick.label"><Icon :icon="tick.isDouble ? faCheckDouble : faCheck" /> {{ tick.label }}</span>
@@ -188,7 +200,7 @@ const fileSize = (bytes?: number | null) => (bytes ? (bytes > 1048576 ? `${(byte
             <p v-if="problem" class="problem">{{ problem }}</p>
         </div>
 
-        <div class="toolbar" :class="{ open: isPickerOpen || isMenuOpen }">
+        <div v-if="!message.local_state" class="toolbar" :class="{ open: isPickerOpen || isMenuOpen }">
             <button v-for="emoji in QUICK_REACTIONS" :key="emoji" type="button" class="tool" :aria-label="`React with ${emoji}`" @click="reactWith(emoji)">{{ emoji }}</button>
             <button ref="pickerButton" type="button" class="tool" aria-label="Add reaction" title="Add reaction" @click="openPicker"><Icon :icon="faSmilePlus" /></button>
             <button type="button" class="tool" aria-label="Reply" title="Reply" @click="emit('reply', message)"><Icon :icon="faCommentDots" /></button>
@@ -225,19 +237,46 @@ const fileSize = (bytes?: number | null) => (bytes ? (bytes > 1048576 ? `${(byte
 .message {
     position: relative;
     display: flex;
-    gap: 10px;
+    gap: 12px;
     align-items: flex-start;
-    padding: 4px 8px;
-    margin: 0 -8px;
-    border-radius: 8px;
+    padding: 6px 24px;
+    margin: 0 -24px;
+    transition: background 0.1s;
+}
+
+.message.continued {
+    padding-top: 1px;
+    padding-bottom: 1px;
+}
+
+.message.bubbles.continued {
+    padding-top: 2px;
 }
 
 .message:hover {
-    background: rgba(17, 24, 39, 0.03);
+    background: var(--chat-hover);
+}
+
+.gutter-time {
+    width: 36px;
+    flex: none;
+    font-size: 11px;
+    line-height: 22px;
+    color: var(--chat-faint);
+    text-align: right;
+    visibility: hidden;
+}
+
+.message:hover .gutter-time {
+    visibility: visible;
+}
+
+.message.bubbles .gutter-time {
+    visibility: hidden;
 }
 
 .message.highlighted {
-    background: #fff6d6;
+    background: color-mix(in srgb, #f2b705 16%, var(--surface));
     transition: background 1.5s;
 }
 
@@ -254,19 +293,91 @@ const fileSize = (bytes?: number | null) => (bytes ? (bytes > 1048576 ? `${(byte
     flex: 0 1 auto;
     max-width: 70%;
     padding: 8px 12px;
-    border-radius: 12px;
-    background: #ffffff;
-    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+    border-radius: 14px;
+    background: var(--surface);
+    box-shadow: 0 1px 1px rgba(17, 12, 34, 0.06), 0 0 0 1px rgba(17, 12, 34, 0.04);
+}
+
+.message.bubbles:hover {
+    background: transparent;
 }
 
 .message.bubbles.mine .body {
-    background: var(--desk-own-bubble);
+    background: var(--own-bubble, var(--desk-own-bubble));
+    color: var(--own-bubble-text, inherit);
+}
+
+.message.bubbles.mine .author,
+.message.bubbles.mine .meta span {
+    color: inherit;
+}
+
+.message.bubbles.mine .meta span {
+    opacity: 0.62;
 }
 
 .meta {
     display: flex;
     gap: 8px;
     align-items: baseline;
+    line-height: 1.3;
+}
+
+.meta span {
+    font-size: 12px;
+    color: var(--chat-faint);
+}
+
+.message.local-sending {
+    animation: fade-up 0.2s var(--ease-out);
+}
+
+.message.local-sending .body {
+    opacity: 0.65;
+}
+
+.local-files {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 6px;
+}
+
+.local-file {
+    display: inline-flex;
+    gap: 6px;
+    align-items: center;
+    border: 1px solid var(--chat-line);
+    border-radius: 6px;
+    padding: 3px 8px;
+    font-size: 13px;
+    color: var(--chat-muted);
+}
+
+.local-state {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin: 4px 0 0;
+    font-size: 12px;
+    color: var(--chat-muted);
+}
+
+.local-state.failed {
+    color: #b4233f;
+}
+
+.local-state button {
+    display: inline-flex;
+    gap: 4px;
+    align-items: center;
+    border: 0;
+    background: transparent;
+    color: var(--link);
+    font-size: 12px;
+    font-weight: 700;
+    padding: 0 4px;
 }
 
 .author {
@@ -284,7 +395,7 @@ const fileSize = (bytes?: number | null) => (bytes ? (bytes > 1048576 ? `${(byte
 .approval {
     margin-top: 6px;
     border: 1px solid #d9cdfd;
-    background: #f6f2ff;
+    background: color-mix(in srgb, var(--desk-accent) 8%, var(--surface));
     border-radius: 8px;
     padding: 8px 10px;
     font-size: 14px;
@@ -312,7 +423,7 @@ const fileSize = (bytes?: number | null) => (bytes ? (bytes > 1048576 ? `${(byte
 }
 
 .tag {
-    border: 1px solid #e3e3e6;
+    border: 1px solid var(--chat-line-strong);
     border-radius: 999px;
     padding: 0 6px;
 }
@@ -324,14 +435,14 @@ const fileSize = (bytes?: number | null) => (bytes ? (bytes > 1048576 ? `${(byte
 }
 
 .text :deep(code) {
-    background: #f1eff5;
+    background: var(--surface-soft);
     border-radius: 4px;
     padding: 0 4px;
     font-size: 13px;
 }
 
 .text :deep(pre) {
-    background: #f6f5f8;
+    background: var(--surface-soft);
     border: 1px solid #e8e6ee;
     border-radius: 6px;
     padding: 8px 10px;
@@ -343,17 +454,17 @@ const fileSize = (bytes?: number | null) => (bytes ? (bytes > 1048576 ? `${(byte
 .text :deep(blockquote) {
     margin: 2px 0;
     padding-left: 8px;
-    border-left: 3px solid #d0cfd6;
+    border-left: 3px solid var(--chat-line-strong);
     color: var(--chat-muted);
 }
 
 .text :deep(a) {
-    color: #1264a3;
+    color: var(--link);
 }
 
 .text :deep(.mention) {
     background: #e8f1fb;
-    color: #1264a3;
+    color: var(--link);
     border-radius: 4px;
     padding: 0 2px;
 }
@@ -389,8 +500,8 @@ const fileSize = (bytes?: number | null) => (bytes ? (bytes > 1048576 ? `${(byte
     gap: 10px;
     align-items: center;
     text-align: left;
-    border: 1px solid #e3e3e6;
-    background: #ffffff;
+    border: 1px solid var(--chat-line-strong);
+    background: var(--surface);
     border-radius: 8px;
     padding: 8px 10px;
     max-width: 340px;
@@ -420,15 +531,15 @@ const fileSize = (bytes?: number | null) => (bytes ? (bytes > 1048576 ? `${(byte
 
 .reaction {
     font-size: 12px;
-    border: 1px solid #e3e3e6;
-    background: #ffffff;
+    border: 1px solid var(--chat-line-strong);
+    background: var(--surface);
     border-radius: 999px;
     padding: 1px 8px;
 }
 
 .reaction.mine {
     border-color: #9cc3ec;
-    background: #eef5fc;
+    background: color-mix(in srgb, #1d9bd1 12%, var(--surface));
 }
 
 .tick {
@@ -447,8 +558,8 @@ const fileSize = (bytes?: number | null) => (bytes ? (bytes > 1048576 ? `${(byte
     right: 8px;
     display: none;
     gap: 2px;
-    background: #ffffff;
-    border: 1px solid #dddce2;
+    background: var(--surface);
+    border: 1px solid var(--chat-line-strong);
     border-radius: 8px;
     padding: 2px;
     box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
@@ -482,12 +593,32 @@ const fileSize = (bytes?: number | null) => (bytes ? (bytes > 1048576 ? `${(byte
     padding: 6px 0;
 }
 
-.message.right .toolbar {
-    right: auto;
-    left: 8px;
+.message.bubbles .toolbar {
+    position: static;
+    display: flex;
+    flex: none;
+    align-self: center;
+    visibility: hidden;
+    opacity: 0;
+    transform: translateY(2px);
+    transition: opacity 0.12s var(--ease-out), transform 0.12s var(--ease-out);
+}
+
+.message.bubbles:hover .toolbar,
+.message.bubbles .toolbar.open,
+.message.bubbles .toolbar:focus-within {
+    visibility: visible;
+    opacity: 1;
+    transform: none;
+}
+
+.message.bubbles.menu-open {
+    background: transparent;
 }
 
 .tool {
+    display: inline-grid;
+    place-items: center;
     min-width: 28px;
     height: 28px;
     border: 0;
@@ -497,6 +628,6 @@ const fileSize = (bytes?: number | null) => (bytes ? (bytes > 1048576 ? `${(byte
 }
 
 .tool:hover {
-    background: #f1eff5;
+    background: var(--surface-soft);
 }
 </style>

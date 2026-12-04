@@ -121,7 +121,7 @@ async function save(clear = false) {
     display: flex;
     align-items: center;
     gap: 6px;
-    border: 1px solid #bdbcc4;
+    border: 1px solid var(--chat-line-strong);
     border-radius: 10px;
     padding: 4px 6px;
 }
@@ -153,7 +153,7 @@ async function save(clear = false) {
 
 .emoji-button:hover,
 .clear-field:hover {
-    background: #f1eff5;
+    background: var(--surface-soft);
 }
 
 .clear-field {
@@ -178,7 +178,7 @@ async function save(clear = false) {
 }
 
 .presets button:hover {
-    background: #f6f5f8;
+    background: var(--surface-soft);
 }
 
 .presets .muted-text {

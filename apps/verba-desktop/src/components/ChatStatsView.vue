@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue"
 import type { ChatStats } from "../api/types"
-import { firstProblemOf, loadChatStats } from "../api/verba"
+import { chatPathOf, firstProblemOf, loadChatStats, type ChatPlace } from "../api/verba"
 import { dayOf } from "../state/messageText"
 
-const props = defineProps<{ ulid: string }>()
+const props = defineProps<{ place: ChatPlace }>()
 
 const RANGES = [
     { id: "7d", label: "7 days" },
@@ -27,10 +27,10 @@ const heat = computed(() => {
 
 const topMax = computed(() => Math.max(1, ...(stats.value?.top_people ?? []).map((person) => person.messages)))
 
-watch(() => [props.ulid, range.value], async () => {
+watch(() => [chatPathOf(props.place), range.value], async () => {
     problem.value = null
     try {
-        stats.value = await loadChatStats(props.ulid, range.value)
+        stats.value = await loadChatStats(props.place, range.value)
     } catch (error) {
         problem.value = firstProblemOf(error)
     }
@@ -91,25 +91,25 @@ watch(() => [props.ulid, range.value], async () => {
 
 .segments {
     display: inline-flex;
-    border: 1px solid #d0cfd6;
+    border: 1px solid var(--chat-line-strong);
     border-radius: 8px;
     overflow: hidden;
 }
 
 .segments button {
     border: 0;
-    background: #ffffff;
+    background: var(--surface);
     padding: 6px 14px;
     font-size: 13px;
 }
 
 .segments button + button {
-    border-left: 1px solid #d0cfd6;
+    border-left: 1px solid var(--chat-line-strong);
 }
 
 .segments button.active {
     background: var(--desk-accent);
-    color: #ffffff;
+    color: var(--desk-accent-text);
     font-weight: 700;
 }
 
@@ -191,7 +191,7 @@ h3 {
 
 .bar {
     height: 10px;
-    background: #f1eff5;
+    background: var(--surface-soft);
     border-radius: 999px;
     overflow: hidden;
 }

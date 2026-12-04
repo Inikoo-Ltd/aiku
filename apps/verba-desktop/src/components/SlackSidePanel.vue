@@ -110,7 +110,7 @@ defineExpose({ reload: () => load() })
     border-left: 1px solid var(--chat-line);
     display: flex;
     flex-direction: column;
-    background: #ffffff;
+    background: var(--surface);
 }
 
 header {
@@ -141,8 +141,8 @@ header {
 }
 
 .pin {
-    border: 1px solid #eeedf2;
-    background: #ffffff;
+    border: 1px solid var(--chat-line);
+    background: var(--surface);
     border-radius: 8px;
     padding: 8px 12px;
     text-align: left;
@@ -157,7 +157,7 @@ header {
 }
 
 .reply textarea {
-    border: 1px solid #bdbcc4;
+    border: 1px solid var(--chat-line-strong);
     border-radius: 8px;
     padding: 8px 10px;
     resize: none;

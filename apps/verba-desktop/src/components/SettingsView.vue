@@ -5,6 +5,11 @@ import { firstProblemOf, loadMyPresence, updatePresence, updateVerbaSettings, ty
 import { devicePreferences } from "../desktop/desktop"
 import { applySidebarTheme } from "../theme/themes"
 import { verba } from "../state/verba"
+import { faBell, faClock, faCommentDots, faDesktop, faMoon, faPencilPaintbrush, faSun } from "../icons"
+import { colourMode, setColourMode } from "../theme/colourMode"
+import { bubbleSwatchOf, wallpaperSwatchOf } from "../theme/wallpaper"
+import AppearancePreview from "./AppearancePreview.vue"
+import Icon from "./Icon.vue"
 
 const THEMES: [string, string, string, string][] = [
     ["classic", "Classic", "#3f0e40", "#ffffff"], ["light", "Light", "#ffffff", "#4f46e5"], ["sky", "Sky", "#eef6fb", "#2563eb"], ["blush", "Blush", "#fdf2f6", "#db2777"],
@@ -34,6 +39,15 @@ const FOCUS = [
 ]
 const BUBBLE_COLOURS = ["#e0e7ff", "#e0f2fe", "#dcfce7", "#fef3c7", "#fce7f3", "#ede9fe", "#f1f5f9", "#334155"]
 
+const CATEGORIES = [
+    { id: "availability", label: "Availability", icon: faClock },
+    { id: "notifications", label: "Notifications", icon: faBell },
+    { id: "messages", label: "Messages", icon: faCommentDots },
+    { id: "appearance", label: "Appearance", icon: faPencilPaintbrush },
+    { id: "computer", label: "This computer", icon: faDesktop },
+] as const
+
+const category = ref<(typeof CATEGORIES)[number]["id"]>("availability")
 const presence = ref<MyPresence | null>(null)
 const statusEmoji = ref("")
 const statusText = ref("")
@@ -69,10 +83,47 @@ async function run(action: () => Promise<unknown>, message = "Saved.") {
     }
 }
 
-const saveSettings = (changes: Record<string, unknown>) => run(async () => {
-    verba.settings = await updateVerbaSettings(changes)
-    applySidebarTheme(verba.settings.chat_theme)
-})
+const LOCAL_FIELDS: Record<string, string> = { verba_polish_button: "polish_button" }
+
+let latestSave = 0
+
+function showLocally(changes: Record<string, unknown>) {
+    const current = verba.settings
+    if (!current) {
+        return
+    }
+    const local = { ...current, wallpaper: { ...current.wallpaper } } as Record<string, unknown> & typeof current
+    for (const [key, value] of Object.entries(changes)) {
+        if (key === "chat_wallpaper") {
+            local.wallpaper.stored = value as typeof current.wallpaper.stored
+        } else {
+            local[LOCAL_FIELDS[key] ?? key] = value
+        }
+    }
+    verba.settings = local
+    applySidebarTheme(local.chat_theme)
+}
+
+async function saveSettings(changes: Record<string, unknown>) {
+    const before = verba.settings
+    const thisSave = ++latestSave
+    showLocally(changes)
+    await run(async () => {
+        try {
+            const confirmed = await updateVerbaSettings(changes)
+            if (thisSave === latestSave) {
+                verba.settings = confirmed
+                applySidebarTheme(confirmed.chat_theme)
+            }
+        } catch (error) {
+            if (thisSave === latestSave && before) {
+                verba.settings = before
+                applySidebarTheme(before.chat_theme)
+            }
+            throw error
+        }
+    })
+}
 
 const saveLook = (changes: Partial<{ pattern: string, colour: string, style: string, own_side: string, bubble_colour: string }>) =>
     saveSettings({ chat_wallpaper: { ...stored.value, ...changes } })
@@ -124,14 +175,16 @@ onMounted(async () => {
 
 <template>
     <main class="settings">
-        <header>
+        <nav class="categories" aria-label="Settings categories">
             <h1>Settings</h1>
-            <span v-if="saved" class="saved">{{ saved }}</span>
-            <span v-if="problem" class="problem">{{ problem }}</span>
-        </header>
+            <button v-for="option in CATEGORIES" :key="option.id" type="button" :class="{ active: category === option.id }" :aria-current="category === option.id ? 'page' : undefined" @click="category = option.id"><Icon :icon="option.icon" /> {{ option.label }}</button>
+        </nav>
+        <div class="content">
+        <div :key="category" class="page-body">
 
-        <section>
-            <h2>Status</h2>
+        <section v-if="category === 'availability'">
+            <h2>Availability</h2>
+            <h3>Status</h3>
             <div class="row">
                 <input v-model="statusEmoji" class="emoji-field" maxlength="16" aria-label="Status emoji" placeholder="🙂">
                 <input v-model="statusText" class="grow" maxlength="100" placeholder="What's your status?" aria-label="Status">
@@ -157,8 +210,14 @@ onMounted(async () => {
             </div>
         </section>
 
-        <section v-if="settings">
-            <h2>Verba look and feel</h2>
+        <section v-if="settings && category === 'appearance'">
+            <h2>Appearance</h2>
+            <AppearancePreview />
+            <h3>Theme</h3>
+            <div class="chips appearance">
+                <button type="button" :class="{ chosen: colourMode === 'light' }" @click="setColourMode('light')"><Icon :icon="faSun" /> Light</button>
+                <button type="button" :class="{ chosen: colourMode === 'dark' }" @click="setColourMode('dark')"><Icon :icon="faMoon" /> Dark</button>
+            </div>
             <h3>Sidebar colour</h3>
             <div class="themes">
                 <button v-for="[key, label, background, accent] in THEMES" :key="key" type="button" class="theme" :class="{ chosen: settings.chat_theme === key }" @click="saveSettings({ chat_theme: key })">
@@ -176,7 +235,7 @@ onMounted(async () => {
                 <div>
                     <h3>Wallpaper colour</h3>
                     <div class="chips">
-                        <button v-for="colour in settings.wallpaper.colours ?? []" :key="colour.key" type="button" class="dot" :class="{ chosen: stored?.colour === colour.key }" :style="{ background: colour.hex }" :aria-label="colour.key" :title="colour.key" @click="saveLook({ colour: colour.key })" />
+                        <button v-for="colour in settings.wallpaper.colours ?? []" :key="colour.key" type="button" class="dot" :class="{ chosen: stored?.colour === colour.key }" :style="{ background: wallpaperSwatchOf(colour.hex) }" :aria-label="colour.key" :title="colour.key" @click="saveLook({ colour: colour.key })" />
                     </div>
                 </div>
                 <div>
@@ -198,14 +257,15 @@ onMounted(async () => {
                     <h3>Bubble colour</h3>
                     <div class="chips">
                         <button type="button" :class="{ chosen: stored?.bubble_colour === 'theme' }" @click="saveLook({ bubble_colour: 'theme' })">Follow theme</button>
-                        <button v-for="colour in BUBBLE_COLOURS" :key="colour" type="button" class="dot" :class="{ chosen: stored?.bubble_colour === colour }" :style="{ background: colour }" :aria-label="colour" @click="saveLook({ bubble_colour: colour })" />
+                        <button v-for="colour in BUBBLE_COLOURS" :key="colour" type="button" class="dot" :class="{ chosen: stored?.bubble_colour === colour }" :style="{ background: bubbleSwatchOf(colour) }" :aria-label="colour" @click="saveLook({ bubble_colour: colour })" />
                     </div>
                 </div>
             </div>
         </section>
 
-        <section v-if="settings">
-            <h2>Message box</h2>
+        <section v-if="settings && category === 'messages'">
+            <h2>Messages</h2>
+            <h3>Message box</h3>
             <div class="chips">
                 <button type="button" :class="{ chosen: settings.polish_button === 'polish_and_send' }" @click="saveSettings({ verba_polish_button: 'polish_and_send' })">Polish &amp; send</button>
                 <button type="button" :class="{ chosen: settings.polish_button === 'polish' }" @click="saveSettings({ verba_polish_button: 'polish' })">Polish with AI</button>
@@ -214,8 +274,8 @@ onMounted(async () => {
             <label class="toggle"><input type="checkbox" :checked="settings.chat_auto_translate" @change="saveSettings({ chat_auto_translate: !settings.chat_auto_translate })"> Translate messages into my language</label>
         </section>
 
-        <section v-if="settings">
-            <h2>Alerts</h2>
+        <section v-if="settings && category === 'notifications'">
+            <h2>Notifications</h2>
             <h3>Phone and web push for</h3>
             <label v-for="kind in ['dm', 'group', 'mention']" :key="kind" class="toggle">
                 <input type="checkbox" :checked="settings.chat_push[kind] !== false" @change="saveSettings({ chat_push: { ...settings.chat_push, [kind]: settings.chat_push[kind] === false } })">
@@ -235,7 +295,7 @@ onMounted(async () => {
             </div>
         </section>
 
-        <section>
+        <section v-if="category === 'computer'">
             <h2>This computer</h2>
             <label class="toggle"><input type="checkbox" :checked="autostart" @change="toggleAutostart"> Open Verba when I sign in to this computer</label>
             <label class="toggle"><input v-model="devicePreferences.popups" type="checkbox"> Pop-ups for new messages</label>
@@ -243,6 +303,11 @@ onMounted(async () => {
             <label class="toggle"><input v-model="devicePreferences.ringWhenHidden" type="checkbox"> Ring for calls even when Verba is hidden</label>
             <p class="muted-text">Closing the window keeps Verba in the tray. Quit from the tray menu. Ctrl+Shift+V shows Verba from anywhere.</p>
         </section>
+        <p v-if="!settings && category !== 'availability' && category !== 'computer' && !problem" class="muted-text">Loading your settings…</p>
+        </div>
+        <Transition name="toast"><p v-if="saved" class="saved" role="status">{{ saved }}</p></Transition>
+        <p v-if="problem" class="problem save-problem" role="alert">{{ problem }}</p>
+        </div>
     </main>
 </template>
 
@@ -250,52 +315,140 @@ onMounted(async () => {
 .settings {
     flex: 1;
     min-width: 0;
-    overflow: auto;
-    padding: 24px 32px 40px;
     display: flex;
-    flex-direction: column;
-    gap: 18px;
-    background: #fbfafc;
+    background: var(--surface);
 }
 
-header {
+.categories {
+    width: 230px;
+    flex: none;
     display: flex;
-    align-items: center;
-    gap: 16px;
+    flex-direction: column;
+    gap: 2px;
+    padding: 24px 12px;
+    border-right: 1px solid var(--chat-line);
+    overflow: auto;
 }
 
 h1 {
-    margin: 0;
-    font-size: 24px;
+    margin: 0 10px 14px;
+    font-size: 22px;
     font-weight: 900;
+    letter-spacing: -0.015em;
 }
 
-.saved {
-    color: #007a5a;
-    font-size: 13px;
+.categories button {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    height: 34px;
+    padding: 0 10px;
+    border: 0;
+    border-radius: var(--radius);
+    background: transparent;
+    color: var(--chat-text);
+    font-size: 14px;
+    text-align: left;
+    transition: background 0.12s, color 0.12s;
+}
+
+.categories button .svg-inline--fa {
+    width: 16px;
+    color: var(--chat-muted);
+    transition: color 0.12s;
+}
+
+.categories button:hover {
+    background: var(--surface-hover);
+}
+
+.categories button.active {
+    background: var(--desk-accent);
+    color: var(--desk-accent-text);
     font-weight: 700;
 }
 
+.categories button.active .svg-inline--fa {
+    color: var(--desk-accent-text);
+}
+
+.content {
+    position: relative;
+    flex: 1;
+    min-width: 0;
+    overflow: auto;
+}
+
+.page-body {
+    max-width: 720px;
+    padding: 24px 32px 48px;
+    animation: fade-up 0.2s var(--ease-out);
+}
+
+.saved {
+    position: fixed;
+    right: 24px;
+    bottom: 24px;
+    margin: 0;
+    padding: 8px 14px;
+    border-radius: var(--radius);
+    background: #007a5a;
+    color: #ffffff;
+    font-size: 13px;
+    font-weight: 700;
+    box-shadow: var(--shadow-pop);
+    z-index: 20;
+}
+
+.save-problem {
+    position: fixed;
+    right: 24px;
+    bottom: 24px;
+    padding: 8px 14px;
+    border-radius: var(--radius);
+    background: var(--surface);
+    box-shadow: var(--shadow-pop);
+    z-index: 20;
+}
+
+.toast-enter-active,
+.toast-leave-active {
+    transition: opacity 0.18s var(--ease-out), transform 0.18s var(--ease-out);
+}
+
+.toast-enter-from,
+.toast-leave-to {
+    opacity: 0;
+    transform: translateY(6px);
+}
+
 section {
-    background: #ffffff;
-    border: 1px solid #e6e3ec;
-    border-radius: 12px;
-    padding: 18px 20px;
     display: flex;
     flex-direction: column;
     gap: 10px;
-    max-width: 960px;
 }
 
 h2 {
-    margin: 0;
-    font-size: 18px;
+    margin: 0 0 6px;
+    font-size: 20px;
     font-weight: 900;
+    letter-spacing: -0.01em;
 }
 
 h3 {
-    margin: 8px 0 0;
-    font-size: 14px;
+    margin: 14px 0 0;
+    padding-top: 18px;
+    border-top: 1px solid var(--chat-line);
+    font-size: 15px;
+    font-weight: 900;
+}
+
+h2 + h3,
+h2 + .preview + h3,
+.grid h3 {
+    margin-top: 0;
+    padding-top: 0;
+    border-top: 0;
 }
 
 .row {
@@ -315,11 +468,11 @@ h3 {
 
 input,
 select {
-    border: 1px solid #d0cfd6;
+    border: 1px solid var(--chat-line-strong);
     border-radius: 8px;
     padding: 6px 10px;
     font-size: 14px;
-    background: #ffffff;
+    background: var(--surface);
 }
 
 .emoji-field {
@@ -338,16 +491,37 @@ select {
 }
 
 .chips button {
-    border: 1px solid #d0cfd6;
-    background: #ffffff;
+    border: 1px solid var(--chat-line-strong);
+    background: var(--surface);
     border-radius: 8px;
     padding: 5px 12px;
     font-size: 13px;
 }
 
-.chips button.chosen {
-    border: 2px solid #3f0e40;
+.appearance button {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.chips button {
+    transition: background 0.12s, border-color 0.12s, box-shadow 0.12s;
+}
+
+.chips button:not(.dot):hover {
+    background: var(--surface-soft);
+}
+
+.chips button.chosen:not(.dot) {
+    border-color: var(--desk-accent);
+    background: color-mix(in srgb, var(--desk-accent) 16%, var(--surface));
+    color: var(--chat-text);
     font-weight: 700;
+    box-shadow: inset 0 0 0 1px var(--desk-accent);
+}
+
+.chips .dot.chosen {
+    box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--desk-accent);
 }
 
 .chips .dot {
@@ -355,10 +529,16 @@ select {
     height: 28px;
     padding: 0;
     border-radius: 50%;
+    border: 1px solid var(--chat-line-strong);
+    transition: box-shadow 0.15s var(--ease-out), transform 0.15s var(--ease-out);
+}
+
+.chips .dot:hover {
+    transform: scale(1.08);
 }
 
 .badge-on {
-    background: #fff5e5;
+    background: color-mix(in srgb, #f2a705 12%, var(--surface));
     color: #7c2d12;
     border-radius: 999px;
     padding: 1px 8px;
@@ -376,17 +556,42 @@ select {
     flex-direction: column;
     gap: 6px;
     padding: 6px;
-    border: 1px solid #e0dee6;
+    position: relative;
+    border: 1px solid var(--chat-line-strong);
     border-radius: 10px;
-    background: #ffffff;
+    background: var(--surface);
+    color: var(--chat-text);
+    transition: border-color 0.12s, box-shadow 0.12s, background 0.12s;
     font-size: 13px;
     font-weight: 700;
     text-align: left;
 }
 
+.theme:hover {
+    border-color: var(--chat-faint);
+}
+
 .theme.chosen {
-    border: 2px solid #3f0e40;
-    box-shadow: 0 0 0 3px rgba(63, 14, 64, 0.15);
+    border-color: var(--desk-accent);
+    background: color-mix(in srgb, var(--desk-accent) 12%, var(--surface));
+    box-shadow: inset 0 0 0 1px var(--desk-accent), 0 0 0 3px color-mix(in srgb, var(--desk-accent) 22%, transparent);
+}
+
+.theme.chosen::after {
+    content: "✓";
+    position: absolute;
+    top: 6px;
+    right: 8px;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    background: var(--desk-accent);
+    color: var(--desk-accent-text);
+    font-size: 11px;
+    font-weight: 900;
+    animation: pop-in 0.15s var(--ease-out);
 }
 
 .swatch {
@@ -410,13 +615,44 @@ select {
 
 .swatch > span:last-child {
     flex: 1;
-    background: #ffffff;
+    background: var(--surface);
 }
 
 .grid {
+    display: flex;
+    flex-direction: column;
+    margin-top: 14px;
+    border-top: 1px solid var(--chat-line);
+}
+
+.grid > div {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-    gap: 10px 20px;
+    grid-template-columns: 150px minmax(0, 1fr);
+    column-gap: 20px;
+    align-items: center;
+    padding: 14px 0;
+    border-bottom: 1px solid var(--chat-line-soft);
+}
+
+.grid > div > h3 {
+    grid-column: 1;
+    font-size: 14px;
+}
+
+.grid > div > .chips {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    align-items: center;
+}
+
+.grid > div > p {
+    grid-column: 1;
+    margin: 2px 0 0;
+    font-size: 12px;
+}
+
+.grid .chips button:not(.dot) {
+    min-height: 30px;
 }
 
 .toggle {

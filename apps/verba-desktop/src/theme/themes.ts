@@ -31,6 +31,20 @@ export function applyRememberedSidebarTheme() {
 
 export const forgetRememberedSidebarTheme = () => localStorage.removeItem(REMEMBERED_THEME)
 
+export function readableTextOn(hex: string): string {
+    const match = hex.trim().match(/^#?([0-9a-f]{6})$/i)
+    if (!match) {
+        return "#ffffff"
+    }
+    const value = parseInt(match[1], 16)
+    const channel = (shift: number) => {
+        const part = ((value >> shift) & 255) / 255
+        return part <= 0.03928 ? part / 12.92 : ((part + 0.055) / 1.055) ** 2.4
+    }
+    const luminance = 0.2126 * channel(16) + 0.7152 * channel(8) + 0.0722 * channel(0)
+    return luminance > 0.45 ? "#1d1c1d" : "#ffffff"
+}
+
 export function applySidebarTheme(themeName: string) {
     localStorage.setItem(REMEMBERED_THEME, themeName)
     const isClassic = !themes[themeName] || themeName === "classic"
@@ -45,9 +59,11 @@ export function applySidebarTheme(themeName: string) {
         "--desk-hover":isDark ? "rgba(255, 255, 255, 0.08)" : "rgba(17, 24, 39, 0.05)",
         "--desk-border": isDark ? "rgba(255, 255, 255, 0.12)" : "#e5e7eb",
         "--desk-active": isClassic ? "rgba(255, 255, 255, 0.92)" : accent,
-        "--desk-active-text": isClassic ? "#39063a" : isDark ? background : "#ffffff",
+        "--desk-active-text": isClassic ? "#39063a" : readableTextOn(accent),
         "--desk-accent": isClassic ? "#7c5cff" : accent,
-        "--desk-own-bubble": isClassic ? "color-mix(in srgb, #ffffff 86%, #3f0e40)" : `color-mix(in srgb, #ffffff 80%, ${accent})`,
+        "--desk-accent-text": readableTextOn(isClassic ? "#7c5cff" : accent),
+        "--desk-own-bubble-light": isClassic ? "color-mix(in srgb, #ffffff 86%, #3f0e40)" : `color-mix(in srgb, #ffffff 80%, ${accent})`,
     }
+    document.documentElement.style.removeProperty("--desk-own-bubble")
     Object.entries(variables).forEach(([name, value]) => document.documentElement.style.setProperty(name, value))
 }

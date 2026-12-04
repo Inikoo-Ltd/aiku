@@ -2,16 +2,20 @@
 import { computed, reactive, ref } from "vue"
 import { liveState } from "../live/liveConnection"
 import { sidebarSections, type SidebarRow } from "../state/sidebar"
-import { archive, isDoNotDisturb, isSameTarget, isStarred, markEverythingRead, markTargetRead, openTarget, toggleMute, toggleStar, toggleWatch, verba } from "../state/verba"
-import { faArchive, faBell, faBellSlash, faCheckDouble, faChevronRight, faComments, faEllipsisH, faEye, faHashtag, faLock, faPlus, faSearch, faStarRegular, faStarSolid } from "../icons"
+import type { IconDefinition } from "@fortawesome/fontawesome-svg-core"
+import { archive, isDoNotDisturb, isSameTarget, isStarred, markEverythingRead, markTargetRead, openTarget, reloadEverything, toggleMute, toggleStar, toggleWatch, verba } from "../state/verba"
+import { faArchive, faBell, faBellSlash, faCheckDouble, faChevronRight, faComments, faEllipsisH, faEye, faHashtag, faLock, faPenToSquare, faPlus, faSearch, faShoppingCart, faStarRegular, faStarSolid } from "../icons"
 import FloatingLayer from "./FloatingLayer.vue"
 import Icon from "./Icon.vue"
 import PersonAvatar from "./PersonAvatar.vue"
 import NewChatDialog from "./NewChatDialog.vue"
 import NewDeskDialog from "./NewDeskDialog.vue"
+import { firstProblemOf } from "../api/verba"
 
 const SECTION_TITLES: Record<string, string> = { verbs: "Verbs", ops: "V·Ops", desks: "V·Desks" }
+const SECTION_ICONS: Record<string, IconDefinition> = { verbs: faComments, ops: faShoppingCart, desks: faHashtag }
 const sectionTitle = computed(() => SECTION_TITLES[verba.section] ?? "Verbs")
+const sectionIcon = computed(() => SECTION_ICONS[verba.section] ?? faComments)
 const closedSections = reactive<Record<string, boolean>>({})
 const menuFor = ref<{ row: SidebarRow, anchor: HTMLElement | null, point: { x: number, y: number } | null } | null>(null)
 
@@ -36,7 +40,7 @@ async function act(row: SidebarRow, action: () => Promise<unknown>) {
     try {
         await action()
     } catch (error) {
-        problem.value = `${row.title}: ${(error as Error).message}`
+        problem.value = `${row.title}: ${firstProblemOf(error)}`
     }
 }
 
@@ -46,17 +50,28 @@ const liveLabel = computed(() => ({ connected: "Online", connecting: "Connecting
 <template>
     <aside class="sidebar" :aria-label="sectionTitle" @click="menuFor = null">
         <div class="sidebar-head">
+            <span class="head-icon"><Icon :icon="sectionIcon" /></span>
             <strong>{{ sectionTitle }}</strong>
             <button type="button" class="head-button" title="Mark all as read (Shift+Esc)" aria-label="Mark all as read" @click="markEverythingRead()"><Icon :icon="faCheckDouble" /></button>
-            <button v-if="verba.section === 'verbs'" type="button" class="head-button strong" title="Start a chat" aria-label="Start a chat" @click="isNewChatOpen = true"><Icon :icon="faPlus" /></button>
-            <button v-if="verba.section === 'desks'" type="button" class="head-button strong" title="Browse or create V·Desks" aria-label="Browse or create V·Desks" @click="isNewDeskOpen = true"><Icon :icon="faPlus" /></button>
+            <button v-if="verba.section === 'verbs'" type="button" class="head-button" title="Start a chat" aria-label="Start a chat" @click="isNewChatOpen = true"><Icon :icon="faPenToSquare" /></button>
+            <button v-if="verba.section === 'desks'" type="button" class="head-button" title="Browse or create V·Desks" aria-label="Browse or create V·Desks" @click="isNewDeskOpen = true"><Icon :icon="faPlus" /></button>
         </div>
         <label class="filter">
             <Icon :icon="faSearch" />
             <input v-model="verba.filter" :placeholder="`Filter ${sectionTitle}`" :aria-label="`Filter ${sectionTitle}`" @keydown.esc.stop="verba.filter = ''">
         </label>
-        <div class="list themed-scroll">
-            <p v-if="verba.loadError" class="notice">Could not load your chats: {{ verba.loadError }}</p>
+        <div class="list themed-scroll on-dark">
+            <div v-if="!verba.hasLoadedConversations && !verba.conversations.length" class="skeleton-list" aria-label="Loading chats">
+                <div v-for="index in 12" :key="index" class="skeleton-row">
+                    <span class="skeleton" style="width: 20px; height: 20px; border-radius: 6px" />
+                    <span class="skeleton" :style="{ width: `${40 + ((index * 37) % 45)}%`, height: '11px' }" />
+                </div>
+            </div>
+            <div v-else-if="verba.loadError" class="notice error-box">
+                <strong>Could not load your chats</strong>
+                <span>{{ verba.loadError }}</span>
+                <button type="button" class="retry" @click="reloadEverything()">Try again</button>
+            </div>
             <p v-else-if="!sidebarSections.length" class="notice">{{ verba.filter ? "No chats match." : "No chats here yet." }}</p>
             <p v-if="problem" class="notice problem-line">{{ problem }}</p>
             <section v-for="section in sidebarSections" :key="section.title">
@@ -125,50 +140,66 @@ const liveLabel = computed(() => ({ connected: "Online", connecting: "Connecting
 }
 
 .sidebar-head {
-    padding: 12px 12px 10px 14px;
-    border-bottom: 1px solid var(--desk-border);
+    height: 52px;
+    flex: none;
+    padding: 0 10px 0 16px;
     display: flex;
     align-items: center;
-    gap: 6px;
+    gap: 8px;
+}
+
+.head-icon {
+    color: var(--desk-strong);
+    font-size: 15px;
+    opacity: 0.9;
 }
 
 .sidebar-head strong {
     flex: 1;
     color: var(--desk-strong);
-    font-size: 18px;
+    font-size: 17px;
     font-weight: 900;
+    letter-spacing: -0.01em;
 }
 
 .head-button {
+    display: inline-grid;
+    place-items: center;
     width: 30px;
     height: 30px;
     border: 0;
-    border-radius: 6px;
-    background: var(--desk-chip);
-    color: var(--desk-strong);
-    font-size: 13px;
+    border-radius: var(--radius);
+    background: transparent;
+    color: var(--desk-text);
+    font-size: 14px;
+    transition: background 0.12s, color 0.12s;
 }
 
-.head-button.strong {
-    background: var(--desk-strong);
-    color: var(--desk-sidebar);
-    font-size: 18px;
-    font-weight: 700;
+.head-button:hover {
+    background: var(--desk-hover);
+    color: var(--desk-strong);
 }
 
 .filter {
-    margin: 10px 12px;
+    margin: 0 12px 8px;
     display: flex;
     align-items: center;
     gap: 8px;
     height: 32px;
-    border-radius: 6px;
+    border-radius: var(--radius);
     background: var(--desk-chip);
     padding: 0 10px;
+    font-size: 13px;
+    border: 1px solid transparent;
+    transition: border-color 0.12s, background 0.12s;
+}
+
+.filter:focus-within {
+    border-color: var(--desk-chip-strong);
 }
 
 .chevron {
-    font-size: 10px;
+    font-size: 9px;
     transition: transform 0.15s;
 }
 
@@ -178,6 +209,7 @@ const liveLabel = computed(() => ({ connected: "Online", connecting: "Connecting
 
 .mark.glyph {
     font-size: 13px;
+    opacity: 0.85;
 }
 
 .filter input {
@@ -189,10 +221,23 @@ const liveLabel = computed(() => ({ connected: "Online", connecting: "Connecting
     outline: none;
 }
 
+.filter input::placeholder {
+    color: var(--desk-text);
+    opacity: 0.8;
+}
+
 .list {
     flex: 1;
     overflow: auto;
     padding: 0 8px 12px;
+}
+
+.skeleton-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    height: 30px;
+    padding: 0 10px;
 }
 
 .notice {
@@ -200,18 +245,54 @@ const liveLabel = computed(() => ({ connected: "Online", connecting: "Connecting
     font-size: 13px;
 }
 
+.error-box {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 12px;
+    border-radius: var(--radius);
+    background: var(--desk-chip);
+    color: var(--desk-strong);
+}
+
+.error-box span {
+    color: var(--desk-text);
+}
+
+.retry {
+    align-self: flex-start;
+    margin-top: 4px;
+    border: 0;
+    border-radius: 6px;
+    background: var(--desk-chip-strong);
+    color: var(--desk-strong);
+    padding: 4px 10px;
+    font-size: 12px;
+    font-weight: 700;
+}
+
 .problem-line {
     color: #ff9db3;
 }
 
 .section-title {
-    margin: 10px 0 2px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    width: 100%;
+    margin: 12px 0 2px;
     border: 0;
     background: transparent;
     color: inherit;
     font-size: 13px;
     font-weight: 700;
-    padding: 2px 8px;
+    padding: 3px 10px;
+    border-radius: 6px;
+    opacity: 0.9;
+}
+
+.section-title:hover {
+    background: var(--desk-hover);
 }
 
 .row-wrap {
@@ -220,15 +301,18 @@ const liveLabel = computed(() => ({ connected: "Online", connecting: "Connecting
 
 .row {
     width: 100%;
+    height: 30px;
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 9px;
     border: 0;
-    border-radius: 6px;
-    padding: 5px 30px 5px 8px;
+    border-radius: 7px;
+    padding: 0 30px 0 10px;
     background: transparent;
     color: var(--desk-text);
     text-align: left;
+    font-size: 15px;
+    transition: background 0.1s;
 }
 
 .row:hover {
@@ -237,11 +321,11 @@ const liveLabel = computed(() => ({ connected: "Online", connecting: "Connecting
 
 .row.unread {
     color: var(--desk-strong);
-    font-weight: 700;
+    font-weight: 900;
 }
 
 .row.muted {
-    opacity: 0.6;
+    opacity: 0.55;
 }
 
 .row.menu-open {
@@ -255,6 +339,8 @@ const liveLabel = computed(() => ({ connected: "Online", connecting: "Connecting
 }
 
 .row-more {
+    display: grid;
+    place-items: center;
     position: absolute;
     right: 4px;
     top: 50%;
@@ -262,10 +348,15 @@ const liveLabel = computed(() => ({ connected: "Online", connecting: "Connecting
     width: 24px;
     height: 24px;
     border: 0;
-    border-radius: 5px;
+    border-radius: 6px;
     background: transparent;
     color: inherit;
     opacity: 0;
+    font-size: 13px;
+}
+
+.row-more:hover {
+    background: var(--desk-chip);
 }
 
 .row-wrap:hover .row-more,
@@ -290,7 +381,7 @@ const liveLabel = computed(() => ({ connected: "Online", connecting: "Connecting
 .mark {
     width: 20px;
     height: 20px;
-    border-radius: 5px;
+    border-radius: 6px;
     display: grid;
     place-items: center;
     font-size: 10px;
@@ -302,11 +393,11 @@ const liveLabel = computed(() => ({ connected: "Online", connecting: "Connecting
     position: absolute;
     right: -3px;
     bottom: -3px;
-    width: 9px;
-    height: 9px;
+    width: 10px;
+    height: 10px;
     border-radius: 50%;
     border: 2px solid var(--desk-sidebar);
-    background: #9a9ab8;
+    background: #8e8c99;
 }
 
 .presence.online {
@@ -322,12 +413,16 @@ const liveLabel = computed(() => ({ connected: "Online", connecting: "Connecting
 }
 
 .badge {
+    min-width: 20px;
+    height: 18px;
+    display: inline-grid;
+    place-items: center;
     background: var(--desk-badge);
     color: #ffffff;
     font-size: 11px;
     font-weight: 900;
     border-radius: 999px;
-    padding: 1px 7px;
+    padding: 0 6px;
 }
 
 .status {

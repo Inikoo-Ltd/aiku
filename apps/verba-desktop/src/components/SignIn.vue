@@ -139,7 +139,7 @@ const openPasswordReset = () => openUrl(apiBaseUrl)
     flex: 1;
     min-height: 0;
     display: flex;
-    background: #ffffff;
+    background: var(--surface);
     overflow-x: hidden;
     overflow-y: auto;
 }
@@ -211,7 +211,7 @@ input {
     min-width: 0;
     font-weight: 400;
     padding: 9px 12px;
-    border: 1px solid #c9c7d1;
+    border: 1px solid var(--chat-line-strong);
     border-radius: 8px;
 }
 
@@ -260,7 +260,7 @@ input {
 .link {
     border: 0;
     background: transparent;
-    color: #1264a3;
+    color: var(--link);
     font-size: 13px;
 }
 </style>

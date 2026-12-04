@@ -60,7 +60,7 @@ watch(
     height: 120px;
     margin-top: 6px;
     border-radius: 8px;
-    background: #f1eff5;
+    background: var(--surface-soft);
 }
 
 .unavailable {

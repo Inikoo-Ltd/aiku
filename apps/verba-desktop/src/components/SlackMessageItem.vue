@@ -13,6 +13,7 @@ import FloatingLayer from "./FloatingLayer.vue"
 import Icon from "./Icon.vue"
 import PersonAvatar from "./PersonAvatar.vue"
 import SignedMedia from "./SignedMedia.vue"
+import { hoverPerson, leavePerson } from "../state/personHover"
 
 const props = defineProps<{ message: SlackMessage, channelId: number, inThread?: boolean }>()
 const emit = defineEmits<{ thread: [message: SlackMessage], edit: [message: SlackMessage], remove: [message: SlackMessage], versions: [message: SlackMessage] }>()
@@ -92,10 +93,10 @@ function onBodyClick(event: MouseEvent) {
 <template>
     <article v-if="message.is_gap" class="gap">Some messages here could not be brought over from Slack.</article>
     <article v-else class="message" :class="{ system: message.is_system, highlighted: verba.highlightedSlackTs === message.ts, 'menu-open': isMenuOpen || isPickerOpen }" :data-slack-ts="message.ts" @contextmenu="onContextMenu">
-        <PersonAvatar :name="authorName" :url="avatarUrl" :colour-id="message.author?.user_id ?? 0" />
+        <PersonAvatar :class="{ hoverable: message.author?.user_id }" :name="authorName" :url="avatarUrl" :colour-id="message.author?.user_id ?? 0" @mouseenter="hoverPerson($event, message.author?.user_id)" @mouseleave="leavePerson" />
         <div class="body">
             <div class="meta">
-                <strong>{{ authorName }}</strong>
+                <strong :class="{ hoverable: message.author?.user_id }" @mouseenter="hoverPerson($event, message.author?.user_id)" @mouseleave="leavePerson">{{ authorName }}</strong>
                 <span>{{ timeOf(sentAt) }}</span>
                 <button v-if="message.is_edited" type="button" class="edited" @click="emit('versions', message)">(edited)</button>
                 <span v-if="message.author?.is_bot" class="tag">APP</span>
@@ -162,11 +163,11 @@ function onBodyClick(event: MouseEvent) {
 
 .message:hover,
 .message.menu-open {
-    background: rgba(17, 24, 39, 0.04);
+    background: var(--chat-hover);
 }
 
 .message.highlighted {
-    background: #fff6d6;
+    background: color-mix(in srgb, #f2b705 16%, var(--surface));
 }
 
 .message.system {
@@ -201,7 +202,7 @@ function onBodyClick(event: MouseEvent) {
 }
 
 .tag {
-    border: 1px solid #e3e3e6;
+    border: 1px solid var(--chat-line-strong);
     border-radius: 4px;
     padding: 0 4px;
     font-size: 10px !important;
@@ -210,7 +211,7 @@ function onBodyClick(event: MouseEvent) {
 
 .tag.pinned {
     border-color: #f3d29a;
-    background: #fff5e5;
+    background: color-mix(in srgb, #f2a705 12%, var(--surface));
 }
 
 .text {
@@ -220,13 +221,13 @@ function onBodyClick(event: MouseEvent) {
 }
 
 .text :deep(code) {
-    background: #f1eff5;
+    background: var(--surface-soft);
     border-radius: 4px;
     padding: 0 4px;
 }
 
 .text :deep(pre) {
-    background: #f6f5f8;
+    background: var(--surface-soft);
     border-radius: 6px;
     padding: 8px 10px;
     margin: 4px 0;
@@ -236,23 +237,23 @@ function onBodyClick(event: MouseEvent) {
 .text :deep(blockquote) {
     margin: 2px 0;
     padding-left: 8px;
-    border-left: 3px solid #d0cfd6;
+    border-left: 3px solid var(--chat-line-strong);
     color: var(--chat-muted);
 }
 
 .text :deep(a) {
-    color: #1264a3;
+    color: var(--link);
 }
 
 .file {
     display: block;
     margin-top: 6px;
-    border: 1px solid #e3e3e6;
-    background: #ffffff;
+    border: 1px solid var(--chat-line-strong);
+    background: var(--surface);
     border-radius: 8px;
     padding: 6px 10px;
     font-size: 13px;
-    color: #1264a3;
+    color: var(--link);
 }
 
 .footer {
@@ -264,22 +265,22 @@ function onBodyClick(event: MouseEvent) {
 
 .reaction {
     font-size: 12px;
-    border: 1px solid #e3e3e6;
-    background: #ffffff;
+    border: 1px solid var(--chat-line-strong);
+    background: var(--surface);
     border-radius: 999px;
     padding: 1px 8px;
 }
 
 .reaction.mine {
     border-color: #9cc3ec;
-    background: #eef5fc;
+    background: color-mix(in srgb, #1d9bd1 12%, var(--surface));
 }
 
 .replies {
     margin-top: 4px;
     border: 0;
     background: transparent;
-    color: #1264a3;
+    color: var(--link);
     font-size: 13px;
     font-weight: 700;
     padding: 0;
@@ -291,8 +292,8 @@ function onBodyClick(event: MouseEvent) {
     right: 8px;
     display: none;
     gap: 2px;
-    background: #ffffff;
-    border: 1px solid #dddce2;
+    background: var(--surface);
+    border: 1px solid var(--chat-line-strong);
     border-radius: 8px;
     padding: 2px;
     box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
@@ -306,6 +307,8 @@ function onBodyClick(event: MouseEvent) {
 }
 
 .tool {
+    display: inline-grid;
+    place-items: center;
     min-width: 28px;
     height: 28px;
     border: 0;
@@ -315,7 +318,7 @@ function onBodyClick(event: MouseEvent) {
 }
 
 .tool:hover {
-    background: #f1eff5;
+    background: var(--surface-soft);
 }
 
 .quick-row {

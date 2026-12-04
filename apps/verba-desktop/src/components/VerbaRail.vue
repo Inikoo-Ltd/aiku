@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed, ref } from "vue"
 import type { IconDefinition } from "@fortawesome/fontawesome-svg-core"
-import { faBell, faBellSlash, faCog, faComments, faHashtag, faHomeAlt, faPhone, faSearch, faShoppingCart, faSignOut, faTimes } from "../icons"
+import { faBell, faBellSlash, faBellSolid, faCog, faComments, faCommentsSolid, faHashtag, faHashtagSolid, faHomeAlt, faHomeAltSolid, faMoon, faPhone, faPhoneSolid, faSearch, faSearchSolid, faShoppingCart, faShoppingCartSolid, faSignOut, faSun, faTimes } from "../icons"
+import { colourMode, setColourMode } from "../theme/colourMode"
 import { session, signOut } from "../session/session"
 import { dayOf } from "../state/messageText"
 import { unreadBySection } from "../state/sidebar"
@@ -15,16 +16,17 @@ interface RailItem {
     short: string
     section: Section
     icon: IconDefinition
+    activeIcon: IconDefinition
 }
 
 const items: RailItem[] = [
-    { label: "Home", short: "Home", section: "home", icon: faHomeAlt },
-    { label: "V·Ops", short: "V·Ops", section: "ops", icon: faShoppingCart },
-    { label: "Verbs (DMs)", short: "Verbs", section: "verbs", icon: faComments },
-    { label: "V·Desks", short: "Desks", section: "desks", icon: faHashtag },
-    { label: "Activity", short: "Activity", section: "activity", icon: faBell },
-    { label: "Calls", short: "Calls", section: "calls", icon: faPhone },
-    { label: "Search V·Desks", short: "Search", section: "search", icon: faSearch },
+    { label: "Home", short: "Home", section: "home", icon: faHomeAlt, activeIcon: faHomeAltSolid },
+    { label: "V·Ops", short: "V·Ops", section: "ops", icon: faShoppingCart, activeIcon: faShoppingCartSolid },
+    { label: "Verbs (DMs)", short: "Verbs", section: "verbs", icon: faComments, activeIcon: faCommentsSolid },
+    { label: "V·Desks", short: "Desks", section: "desks", icon: faHashtag, activeIcon: faHashtagSolid },
+    { label: "Activity", short: "Activity", section: "activity", icon: faBell, activeIcon: faBellSolid },
+    { label: "Calls", short: "Calls", section: "calls", icon: faPhone, activeIcon: faPhoneSolid },
+    { label: "Search V·Desks", short: "Search", section: "search", icon: faSearch, activeIcon: faSearchSolid },
 ]
 
 const isMenuOpen = ref(false)
@@ -88,7 +90,7 @@ function choose(action: () => unknown) {
             :aria-label="item.label"
             @click="verba.section = item.section"
         >
-            <Icon :icon="item.icon" class="rail-icon" />
+            <span class="rail-icon"><Icon :icon="item.section === verba.section ? item.activeIcon : item.icon" /></span>
             <span>{{ item.short }}</span>
             <span v-if="badgeFor(item)" class="badge">{{ badgeFor(item) }}</span>
         </button>
@@ -119,6 +121,7 @@ function choose(action: () => unknown) {
                     <button v-for="option in PAUSE_OPTIONS" :key="option.minutes" type="button" @click="choose(() => saveMyPresence({ focus_minutes: option.minutes }))"><Icon :icon="faBellSlash" /> {{ option.label }}</button>
                 </template>
                 <hr>
+                <button type="button" @click="choose(() => setColourMode(colourMode === 'dark' ? 'light' : 'dark'))"><Icon :icon="colourMode === 'dark' ? faSun : faMoon" /> {{ colourMode === "dark" ? "Light mode" : "Dark mode" }}</button>
                 <button type="button" @click="choose(() => (verba.section = 'settings'))"><Icon :icon="faCog" /> Settings</button>
                 <button type="button" @click="choose(signOut)"><Icon :icon="faSignOut" /> Sign out</button>
             </div>
@@ -151,9 +154,11 @@ function choose(action: () => unknown) {
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 3px;
+    gap: 2px;
     font-size: 10px;
+    line-height: 12px;
     font-weight: 700;
+    transition: background 0.15s, color 0.15s;
 }
 
 .rail-item:hover:not(:disabled),
@@ -168,7 +173,23 @@ function choose(action: () => unknown) {
 }
 
 .rail-icon {
-    font-size: 18px;
+    width: 24px;
+    height: 24px;
+    display: grid;
+    place-items: center;
+    font-size: 20px;
+    transition: transform 0.15s var(--ease-out);
+}
+
+.rail-icon .svg-inline--fa {
+    width: 20px;
+    height: 20px;
+    vertical-align: 0;
+    shape-rendering: geometricPrecision;
+}
+
+.rail-item:active .rail-icon {
+    transform: scale(0.92);
 }
 
 .badge {
@@ -227,7 +248,7 @@ function choose(action: () => unknown) {
 }
 
 .status-button {
-    border: 1px solid #e3e1ea !important;
+    border: 1px solid var(--chat-line-strong) !important;
     border-radius: 8px !important;
     padding: 8px 10px !important;
     margin: 0 4px 4px;

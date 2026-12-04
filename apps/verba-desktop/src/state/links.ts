@@ -1,3 +1,4 @@
+import { invoke } from "@tauri-apps/api/core"
 import { openUrl } from "@tauri-apps/plugin-opener"
 import { allDesks, jumpToMessage, jumpToSlackMessage, openTarget, verba } from "./verba"
 
@@ -14,7 +15,7 @@ export async function openVerbaLink(url: string | null | undefined): Promise<voi
 
     const verbaChat = parsed.pathname.match(/\/vx\/(?:ops\/|groups\/)?c\/([0-9a-z]{26})/i)
     if (verbaChat) {
-        await openTarget({ kind: "verba", ulid: verbaChat[1].toLowerCase() })
+        await openTarget({ kind: "verba", ulid: verbaChat[1] })
         const messageId = Number(parsed.searchParams.get("message"))
         if (messageId) {
             await jumpToMessage(messageId)
@@ -47,5 +48,6 @@ export async function openVerbaLink(url: string | null | undefined): Promise<voi
         return
     }
 
+    void invoke("report_problem", { message: `Activity link not understood, opened in the browser: ${url}` }).catch(() => undefined)
     await openUrl(url)
 }

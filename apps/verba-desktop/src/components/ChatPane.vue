@@ -2,7 +2,7 @@
 import { openUrl } from "@tauri-apps/plugin-opener"
 import { computed, nextTick, reactive, ref, watch } from "vue"
 import type { Message } from "../api/types"
-import { firstProblemOf } from "../api/verba"
+import { firstProblemOf, type ChatPlace } from "../api/verba"
 import { inAnHour, describeDay, describeHour, serverDateTime, tomorrowAtNine } from "../state/localTime"
 import { dayOf } from "../state/messageText"
 import { activeConversation, activeDesk, conversationTitle, deskTitle, isOnline, isStarred, loadOlderMessages, otherParticipant, remind, toggleMute, toggleStar, verba, coworkerById } from "../state/verba"
@@ -17,7 +17,8 @@ import FloatingLayer from "./FloatingLayer.vue"
 import PersonCardDialog from "./PersonCardDialog.vue"
 import type { CallKind } from "../api/calls"
 import { calls, startCallIn } from "../state/calls"
-import { faCommentDots, faDesktop, faPhone, faShield, faVideo } from "../icons"
+import { faChevronDown, faClock, faCommentDots, faDesktop, faPhone, faShield, faVideo } from "../icons"
+import { chatWallpaperStyle } from "../theme/wallpaper"
 import PromptDialog from "./PromptDialog.vue"
 import SlackEditDialogs from "./SlackEditDialogs.vue"
 import SlackSidePanel from "./SlackSidePanel.vue"
@@ -42,11 +43,13 @@ const isPanelOpen = ref(false)
 type ChatView = "messages" | "files" | "stats" | "people" | "team"
 
 const chatView = ref<ChatView>("messages")
+const chatPlace = computed<ChatPlace | null>(() => (activeConversation.value ? { kind: "verba", ulid: activeConversation.value.ulid } : verba.active?.kind === "slack" ? { kind: "slack", id: verba.active.id } : null))
+
 const chatTabs = computed(() => [
     { id: "messages" as ChatView, label: "Messages", icon: faCommentDots },
     { id: "files" as ChatView, label: "Files & links", icon: faFolder },
     { id: "stats" as ChatView, label: "Stats", icon: faChartBar },
-    { id: "people" as ChatView, label: "People", icon: faUsers },
+    ...(activeConversation.value ? [{ id: "people" as ChatView, label: "People", icon: faUsers }] : []),
     ...(activeConversation.value?.team ? [{ id: "team" as ChatView, label: "V·Team", icon: faShield }] : []),
 ])
 
@@ -70,6 +73,13 @@ const toast = ref<string | null>(null)
 const slackPanel = ref<{ mode: "thread" | "pins", ts?: string } | null>(null)
 const slackDialog = ref<{ mode: "edit" | "remove" | "versions", message: SlackMessage } | null>(null)
 const isDeskMenuOpen = ref(false)
+const isCallMenuOpen = ref(false)
+const callMenuButton = ref<HTMLElement | null>(null)
+
+function chooseCall(kind: CallKind) {
+    isCallMenuOpen.value = false
+    void call(kind)
+}
 const personId = ref<number | null>(null)
 
 function jumpInDesk(ts: string) {
@@ -91,17 +101,7 @@ async function call(kind: CallKind) {
     }
 }
 
-const wallpaperStyle = computed(() => {
-    const stored = verba.settings?.wallpaper.stored
-    const colour = verba.settings?.wallpaper.colours?.find((candidate) => candidate.key === stored?.colour)?.hex ?? "#ffffff"
-    if (stored?.pattern === "dots") {
-        return { background: `radial-gradient(rgba(60, 40, 80, 0.14) 1.2px, transparent 1.4px) ${colour}`, backgroundSize: "22px 22px" }
-    }
-    if (stored?.pattern === "waves") {
-        return { background: `repeating-linear-gradient(135deg, rgba(60, 40, 80, 0.05) 0 2px, transparent 2px 14px) ${colour}` }
-    }
-    return { background: colour }
-})
+const wallpaperStyle = chatWallpaperStyle
 const deskMenuButton = ref<HTMLElement | null>(null)
 const prompt = ref<"bookmark" | "topic" | "rename" | "leave" | "archive" | null>(null)
 
@@ -221,7 +221,7 @@ const personLine = computed(() => {
 const outsideHoursNotice = computed(() => {
     const card = directCard.value
     const time = localTimeOf(card?.timezone)
-    return card?.is_outside_hours && time ? `It is ${time} for ${card.name}, outside their working hours. They may answer later.` : null
+    return card?.is_outside_hours && time ? { name: card.name.split(" ")[0], time } : null
 })
 
 function relativeAgo(epochSeconds: number): string {
@@ -261,9 +261,12 @@ const writeBlockedReason = computed(() => {
     return header?.write && !header.write.allowed ? header.write.reason || "You cannot write here." : null
 })
 
+const CONTINUATION_MS = 5 * 60 * 1000
+
 interface Row {
     key: string
     day: string | null
+    isContinuation?: boolean
     verbaMessage?: Message
     slackMessage?: (typeof verba.slackMessages)[number][number]
 }
@@ -278,12 +281,30 @@ const rows = computed<Row[]>(() => {
         return { key, day: isNewDay ? day : null }
     }
     if (target?.kind === "verba") {
-        return (verba.messages[target.ulid] ?? []).map((message) => ({ ...withDay(`m${message.id}`, message.created_at), verbaMessage: message }))
+        let previous: Message | null = null
+        return (verba.messages[target.ulid] ?? []).map((message) => {
+            const row = { ...withDay(`m${message.id}`, message.created_at), verbaMessage: message, isContinuation: false }
+            row.isContinuation = !!previous && !row.day && previous.user_id === message.user_id && !previous.call && !message.call && !message.reply_to
+                && new Date(message.created_at ?? 0).getTime() - new Date(previous.created_at ?? 0).getTime() < CONTINUATION_MS
+            previous = message
+            return row
+        })
     }
     if (target?.kind === "slack") {
         return (verba.slackMessages[target.id] ?? []).map((message) => ({ ...withDay(`s${message.ts}`, message.sent_at ?? new Date(Number(message.ts) * 1000).toISOString()), slackMessage: message }))
     }
     return []
+})
+
+const dayGroups = computed(() => {
+    const groups: { key: string, day: string, rows: Row[] }[] = []
+    for (const row of rows.value) {
+        if (row.day || !groups.length) {
+            groups.push({ key: `d${row.key}`, day: row.day ?? "", rows: [] })
+        }
+        groups[groups.length - 1].rows.push(row)
+    }
+    return groups
 })
 
 const typists = computed(() => {
@@ -402,9 +423,7 @@ defineExpose({ openSearch: () => openPanel("search") })
                 </button>
                 <template v-if="activeConversation">
                     <template v-if="!activeConversation.context_type">
-                        <button type="button" class="icon-button" :disabled="!!callBlockedReason" :title="callBlockedReason ?? 'Call'" aria-label="Call" @click="call('voice')"><Icon :icon="faPhone" /></button>
-                        <button type="button" class="icon-button" :disabled="!!callBlockedReason" :title="callBlockedReason ?? 'Video call'" aria-label="Video call" @click="call('video')"><Icon :icon="faVideo" /></button>
-                        <button type="button" class="icon-button" :disabled="!!callBlockedReason" :title="callBlockedReason ?? 'Call and share your screen'" aria-label="Call and share your screen" @click="call('screen')"><Icon :icon="faDesktop" /></button>
+                        <button ref="callMenuButton" type="button" class="call-button" :class="{ open: isCallMenuOpen }" :disabled="!!callBlockedReason" :title="callBlockedReason ?? 'Start a call'" aria-label="Start a call" aria-haspopup="menu" :aria-expanded="isCallMenuOpen" @click="isCallMenuOpen = true"><Icon :icon="faPhone" /><Icon :icon="faChevronDown" class="chevron" /></button>
                     </template>
                     <button type="button" class="icon-button" title="Search in this chat (Ctrl+F)" aria-label="Search in this chat" @click="openPanel('search')"><Icon :icon="faSearch" /></button>
                     <button type="button" class="icon-button" :title="activeConversation.is_muted ? 'Unmute' : 'Mute'" :aria-label="activeConversation.is_muted ? 'Unmute' : 'Mute'" @click="toggleMute(activeConversation)">
@@ -423,52 +442,68 @@ defineExpose({ openSearch: () => openPanel("search") })
                     <Icon :icon="faBookmark" /> {{ bookmark.title }}
                 </button>
             </nav>
-            <nav v-if="activeConversation" class="chat-tabs" aria-label="Chat sections">
+            <nav v-if="chatPlace" class="chat-tabs" aria-label="Chat sections">
                 <button v-for="tab in chatTabs" :key="tab.id" type="button" :class="{ active: chatView === tab.id }" @click="chatView = tab.id">
                     <Icon :icon="tab.icon" /> {{ tab.label }}
                 </button>
             </nav>
 
-            <template v-if="activeConversation && chatView !== 'messages'">
-                <ChatFilesView v-if="chatView === 'files'" :ulid="activeConversation.ulid" @open-messages="chatView = 'messages'" />
-                <ChatStatsView v-else-if="chatView === 'stats'" :ulid="activeConversation.ulid" />
-                <ChatPeopleView v-else-if="chatView === 'people'" :participants="activeConversation.participants" @person="(userId) => (personId = userId)" />
-                <div v-else-if="chatView === 'team'" class="team-view"><TeamRoomPanel :ulid="activeConversation.ulid" /></div>
+            <template v-if="chatPlace && chatView !== 'messages'">
+                <ChatFilesView v-if="chatView === 'files'" :place="chatPlace" @open-messages="chatView = 'messages'" />
+                <ChatStatsView v-else-if="chatView === 'stats'" :place="chatPlace" />
+                <ChatPeopleView v-else-if="chatView === 'people' && activeConversation" :participants="activeConversation.participants" @person="(userId) => (personId = userId)" />
+                <div v-else-if="chatView === 'team' && activeConversation" class="team-view"><TeamRoomPanel :ulid="activeConversation.ulid" /></div>
             </template>
 
             <div v-show="chatView === 'messages'" ref="scroller" class="messages" :style="wallpaperStyle" @scroll.passive="onScroll">
                 <p v-if="isLoadingOlder" class="notice">Loading older messages…</p>
-                <p v-if="verba.isLoadingMessages && !rows.length" class="notice">Loading messages…</p>
-                <template v-for="row in rows" :key="row.key">
-                    <div v-if="row.day" class="day">{{ row.day }}</div>
-                    <MessageItem
-                        v-if="row.verbaMessage"
-                        :message="row.verbaMessage"
-                        :is-bubbles="isBubbles"
-                        :own-on-right="ownOnRight"
-                        @person="(userId) => (personId = userId)"
-                        @reply="(message) => { verba.replyTo = message; composer?.focus() }"
-                        @forward="(message) => (forwarding = message)"
-                        @record="(kind, message) => (recording = { kind, message })"
-                        @remind="onRemind"
-                    />
-                    <SlackMessageItem
-                        v-else-if="row.slackMessage && verba.active.kind === 'slack'"
-                        :message="row.slackMessage"
-                        :channel-id="verba.active.id"
-                        @thread="(message) => (slackPanel = { mode: 'thread', ts: message.thread_ts || message.ts })"
-                        @edit="(message) => (slackDialog = { mode: 'edit', message })"
-                        @remove="(message) => (slackDialog = { mode: 'remove', message })"
-                        @versions="(message) => (slackDialog = { mode: 'versions', message })"
-                    />
-                </template>
+                <div v-if="verba.isLoadingMessages && !rows.length" class="message-skeletons" aria-label="Loading messages">
+                    <div v-for="index in 7" :key="index" class="message-skeleton">
+                        <span class="skeleton" style="width: 36px; height: 36px; border-radius: 8px; flex: none" />
+                        <span class="skeleton-lines">
+                            <span class="skeleton" :style="{ width: `${90 + (index * 23) % 70}px`, height: '11px' }" />
+                            <span class="skeleton" :style="{ width: `${35 + (index * 29) % 55}%`, height: '11px' }" />
+                            <span v-if="index % 3 === 0" class="skeleton" :style="{ width: `${25 + (index * 17) % 30}%`, height: '11px' }" />
+                        </span>
+                    </div>
+                </div>
+                <div v-else-if="!verba.isLoadingMessages && !rows.length" class="empty-chat">
+                    <strong>No messages yet</strong>
+                    <span>Say hello to {{ title }}.</span>
+                </div>
+                <section v-for="group in dayGroups" :key="group.key" class="day-group">
+                    <div v-if="group.day" class="day">{{ group.day }}</div>
+                    <template v-for="row in group.rows" :key="row.key">
+                        <MessageItem
+                            v-if="row.verbaMessage"
+                            :message="row.verbaMessage"
+                            :is-bubbles="isBubbles"
+                            :own-on-right="ownOnRight"
+                            :is-continuation="row.isContinuation"
+                            @person="(userId) => (personId = userId)"
+                            @reply="(message) => { verba.replyTo = message; composer?.focus() }"
+                            @forward="(message) => (forwarding = message)"
+                            @record="(kind, message) => (recording = { kind, message })"
+                            @remind="onRemind"
+                        />
+                        <SlackMessageItem
+                            v-else-if="row.slackMessage && verba.active.kind === 'slack'"
+                            :message="row.slackMessage"
+                            :channel-id="verba.active.id"
+                            @thread="(message) => (slackPanel = { mode: 'thread', ts: message.thread_ts || message.ts })"
+                            @edit="(message) => (slackDialog = { mode: 'edit', message })"
+                            @remove="(message) => (slackDialog = { mode: 'remove', message })"
+                            @versions="(message) => (slackDialog = { mode: 'versions', message })"
+                        />
+                    </template>
+                </section>
             </div>
 
             <template v-if="chatView === 'messages'">
                 <p class="typing" :class="{ visible: typists.length }" aria-live="polite">
                     <span class="dots">•••</span> {{ typists.length === 1 ? `${typists[0]} is typing…` : `${typists.join(", ")} are typing…` }}
                 </p>
-                <p v-if="outsideHoursNotice" class="outside-hours">{{ outsideHoursNotice }}</p>
+                <p v-if="outsideHoursNotice" class="outside-hours"><Icon :icon="faClock" /> It is {{ outsideHoursNotice.time }} for <strong>{{ outsideHoursNotice.name }}</strong>. Outside their working hours, so they may answer later.</p>
                 <Composer ref="composer" :placeholder="`Message ${title}`" :write-blocked-reason="writeBlockedReason" />
             </template>
             <p v-if="toast" class="toast" role="status">{{ toast }}</p>
@@ -487,6 +522,13 @@ defineExpose({ openSearch: () => openPanel("search") })
             @jump="jumpInDesk"
         />
         <SlackEditDialogs v-if="slackDialog && verba.active.kind === 'slack'" :mode="slackDialog.mode" :channel-id="verba.active.id" :message="slackDialog.message" @close="slackDialog = null" />
+        <FloatingLayer v-if="isCallMenuOpen" :anchor="callMenuButton" @close="isCallMenuOpen = false">
+            <div class="menu call-menu" role="menu">
+                <button type="button" role="menuitem" @click="chooseCall('voice')"><Icon :icon="faPhone" /> Voice call</button>
+                <button type="button" role="menuitem" @click="chooseCall('video')"><Icon :icon="faVideo" /> Video call</button>
+                <button type="button" role="menuitem" @click="chooseCall('screen')"><Icon :icon="faDesktop" /> Call and share your screen</button>
+            </div>
+        </FloatingLayer>
         <FloatingLayer v-if="isDeskMenuOpen" :anchor="deskMenuButton" @close="isDeskMenuOpen = false">
             <div class="menu">
                 <button type="button" @click="isDeskMenuOpen = false; prompt = 'topic'"><Icon :icon="faPencil" /> Change topic</button>
@@ -522,7 +564,7 @@ defineExpose({ openSearch: () => openPanel("search") })
     min-width: 0;
     display: flex;
     flex-direction: column;
-    background: #ffffff;
+    background: var(--surface);
 }
 
 .chat.empty {
@@ -536,13 +578,12 @@ defineExpose({ openSearch: () => openPanel("search") })
 }
 
 .chat-head {
-    height: 58px;
+    height: 56px;
     flex: none;
     display: flex;
     align-items: center;
-    gap: 4px;
+    gap: 2px;
     padding: 0 12px 0 20px;
-    border-bottom: 1px solid var(--chat-line);
 }
 
 .head-text {
@@ -553,8 +594,10 @@ defineExpose({ openSearch: () => openPanel("search") })
 }
 
 .head-text strong {
-    font-size: 17px;
+    font-size: 16px;
     font-weight: 900;
+    letter-spacing: -0.01em;
+    line-height: 1.25;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -623,7 +666,7 @@ defineExpose({ openSearch: () => openPanel("search") })
 }
 
 .head-person:hover {
-    background: #f6f5f8;
+    background: var(--surface-soft);
 }
 
 .presence-dot {
@@ -640,13 +683,22 @@ defineExpose({ openSearch: () => openPanel("search") })
 }
 
 .outside-hours {
+    display: flex;
+    align-items: center;
+    gap: 7px;
     margin: 0 24px 6px;
-    padding: 6px 10px;
-    border-radius: 8px;
-    background: #fff5e5;
-    border: 1px solid #f3d29a;
-    font-size: 13px;
-    color: #7c2d12;
+    padding: 0 2px;
+    font-size: 12px;
+    color: var(--chat-muted);
+    animation: fade-up 0.2s var(--ease-out);
+}
+
+.outside-hours .svg-inline--fa {
+    color: #c58a1b;
+}
+
+.outside-hours strong {
+    color: var(--chat-text);
 }
 
 .bookmarks {
@@ -661,8 +713,8 @@ defineExpose({ openSearch: () => openPanel("search") })
     display: inline-flex;
     gap: 6px;
     align-items: center;
-    border: 1px solid #e3e3e6;
-    background: #ffffff;
+    border: 1px solid var(--chat-line-strong);
+    background: var(--surface);
     border-radius: 6px;
     padding: 2px 10px;
     font-size: 13px;
@@ -673,6 +725,44 @@ defineExpose({ openSearch: () => openPanel("search") })
     color: #b4233f;
 }
 
+.call-button {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 32px;
+    padding: 0 9px 0 11px;
+    border: 1px solid var(--chat-line-strong);
+    border-radius: var(--radius);
+    background: var(--surface);
+    color: var(--chat-text);
+    font-size: 15px;
+    transition: background 0.12s, border-color 0.12s;
+}
+
+.call-button .chevron {
+    font-size: 10px;
+    color: var(--chat-muted);
+    transition: transform 0.18s var(--ease-out);
+}
+
+.call-button.open .chevron {
+    transform: rotate(180deg);
+}
+
+.call-button:hover:not(:disabled),
+.call-button.open {
+    background: var(--surface-soft);
+}
+
+.call-button:disabled {
+    opacity: 0.45;
+    cursor: default;
+}
+
+.call-menu {
+    min-width: 240px;
+}
+
 .icon-button.starred {
     color: #f2b705;
 }
@@ -680,10 +770,45 @@ defineExpose({ openSearch: () => openPanel("search") })
 .messages {
     flex: 1;
     overflow: auto;
-    padding: 18px 24px 8px;
+    overflow-x: hidden;
+    padding: 16px 24px 8px;
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: 2px;
+}
+
+.message-skeletons {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    padding-top: 8px;
+}
+
+.message-skeleton {
+    display: flex;
+    gap: 12px;
+}
+
+.skeleton-lines {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding-top: 3px;
+}
+
+.empty-chat {
+    margin: auto;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    color: var(--chat-muted);
+}
+
+.empty-chat strong {
+    color: var(--chat-text);
+    font-size: 16px;
 }
 
 .notice {
@@ -692,15 +817,26 @@ defineExpose({ openSearch: () => openPanel("search") })
     font-size: 13px;
 }
 
+.day-group {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
 .day {
+    position: sticky;
+    top: 4px;
+    z-index: 2;
     align-self: center;
+    margin: 14px 0 6px;
     font-size: 12px;
     font-weight: 700;
-    color: var(--chat-muted);
+    color: var(--chat-text);
     border: 1px solid var(--chat-line);
     border-radius: 999px;
-    padding: 3px 12px;
-    background: #ffffff;
+    padding: 3px 14px;
+    background: var(--surface);
+    box-shadow: 0 1px 2px rgba(17, 12, 34, 0.04);
 }
 
 .typing {

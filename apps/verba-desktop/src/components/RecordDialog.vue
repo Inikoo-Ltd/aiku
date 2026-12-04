@@ -139,7 +139,7 @@ async function save() {
 .notice {
     margin: 0;
     font-size: 13px;
-    background: #fff5e5;
+    background: color-mix(in srgb, #f2a705 12%, var(--surface));
     border: 1px solid #f3d29a;
     border-radius: 8px;
     padding: 8px 10px;
@@ -168,7 +168,7 @@ async function save() {
 }
 
 .matches button:hover {
-    background: #f6f5f8;
+    background: var(--surface-soft);
 }
 
 .matches button.chosen {

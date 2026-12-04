@@ -1,8 +1,9 @@
 <script setup lang="ts">
+import type { IconDefinition } from "@fortawesome/fontawesome-svg-core"
 import { onMounted, ref, watch } from "vue"
 import type { ActivityItem, Avatar } from "../api/types"
 import { firstProblemOf, loadActivity, markActivityRead, markActivitySeen } from "../api/verba"
-import { faCheckDouble } from "../icons"
+import { faAt, faCheckDouble, faCommentDots, faComments, faPhone } from "../icons"
 import { openVerbaLink } from "../state/links"
 import { dayOf, timeOf } from "../state/messageText"
 import { refreshActivityUnread } from "../state/verba"
@@ -15,13 +16,19 @@ const KINDS = [
     { id: "mentions", label: "Mentions" },
     { id: "threads", label: "Threads" },
 ]
-const KIND_LABELS: Record<string, string> = { mention: "mentioned you", thread: "replied in a thread", dm: "wrote to you", summary: "Call summary" }
+const KIND_DETAILS: Record<ActivityItem["kind"], { verb: string, icon: IconDefinition, colour: string }> = {
+    dm: { verb: "sent you a message", icon: faComments, colour: "#5b6bf0" },
+    mention: { verb: "mentioned you", icon: faAt, colour: "#cd2553" },
+    thread: { verb: "replied in a thread", icon: faCommentDots, colour: "#1d9bd1" },
+    summary: { verb: "call summary is ready", icon: faPhone, colour: "#2bac76" },
+}
 
 const kind = ref("all")
 const items = ref<ActivityItem[]>([])
 const nextBefore = ref<string | null>(null)
 const problem = ref<string | null>(null)
 const isLoading = ref(false)
+const openingKey = ref<string | null>(null)
 
 async function load(more = false) {
     isLoading.value = true
@@ -39,11 +46,19 @@ async function load(more = false) {
 }
 
 async function open(item: ActivityItem) {
+    problem.value = null
+    openingKey.value = item.key
     if (item.is_unread) {
         item.is_unread = false
         void markActivityRead(item.read_key).then(refreshActivityUnread).catch(() => undefined)
     }
-    await openVerbaLink(item.url)
+    try {
+        await openVerbaLink(item.url)
+    } catch (error) {
+        problem.value = firstProblemOf(error)
+    } finally {
+        openingKey.value = null
+    }
 }
 
 async function markAllRead() {
@@ -52,133 +67,138 @@ async function markAllRead() {
     await refreshActivityUnread().catch(() => undefined)
 }
 
+function whenOf(iso: string): string {
+    const minutes = Math.round((Date.now() - new Date(iso).getTime()) / 60000)
+    if (minutes < 1) return "now"
+    if (minutes < 60) return `${minutes} min`
+    const day = dayOf(iso)
+    return day === "Today" ? timeOf(iso) : day === "Yesterday" ? `Yesterday ${timeOf(iso)}` : day
+}
+
 const avatarUrl = (avatar: string | Avatar | null | undefined) => (typeof avatar === "string" ? avatar : avatar?.original ?? null)
 
 watch(kind, () => void load())
 onMounted(() => void load())
 </script>
 
+
 <template>
-    <main class="activity">
-        <header>
-            <h1>Activity</h1>
-            <button type="button" class="button" @click="markAllRead"><Icon :icon="faCheckDouble" /> Mark all as read</button>
-        </header>
-        <nav class="tabs">
-            <button v-for="option in KINDS" :key="option.id" type="button" :class="{ active: kind === option.id }" @click="kind = option.id">{{ option.label }}</button>
-        </nav>
-        <p v-if="problem" class="problem">{{ problem }}</p>
-        <div class="items">
-            <button v-for="item in items" :key="item.key" type="button" class="item" :class="{ unread: item.is_unread }" @click="open(item)">
-                <PersonAvatar :name="item.who ?? 'Verba'" :url="avatarUrl(item.avatar)" :colour-id="item.user_id ?? 0" :size="36" />
-                <span class="item-text">
-                    <span><strong>{{ item.who ?? "Verba" }}</strong> {{ KIND_LABELS[item.kind] ?? "" }}<span v-if="item.where" class="muted-text"> in {{ item.where }}</span></span>
-                    <span v-if="item.text" class="excerpt">{{ item.text }}</span>
-                    <span v-if="item.replies" class="muted-text">{{ item.replies }} {{ item.replies === 1 ? "reply" : "replies" }}</span>
-                </span>
-                <span class="when">{{ dayOf(item.at) }}<br>{{ timeOf(item.at) }}</span>
-            </button>
-            <p v-if="!isLoading && !items.length" class="muted-text">Nothing in the last 30 days.</p>
-            <button v-if="nextBefore" type="button" class="button" :disabled="isLoading" @click="load(true)">Show older</button>
+    <main class="page">
+        <div class="page-column">
+            <header class="page-head">
+                <h1>Activity</h1>
+                <button type="button" class="quiet-button" :disabled="!items.some((item) => item.is_unread)" @click="markAllRead"><Icon :icon="faCheckDouble" /> Mark all as read</button>
+            </header>
+            <nav class="page-tabs" role="tablist">
+                <button v-for="option in KINDS" :key="option.id" type="button" role="tab" :aria-selected="kind === option.id" :class="{ active: kind === option.id }" @click="kind = option.id">{{ option.label }}</button>
+            </nav>
+
+            <p v-if="problem" class="page-problem" role="alert">{{ problem }} <button type="button" class="quiet-button" @click="load()">Try again</button></p>
+
+            <ul v-if="isLoading && !items.length" class="page-list" aria-label="Loading">
+                <li v-for="index in 6" :key="index" class="page-skeleton">
+                    <span class="skeleton" style="width: 40px; height: 40px; border-radius: 10px; flex: none" />
+                    <span class="page-row-text">
+                        <span class="skeleton" :style="{ width: `${30 + (index * 13) % 30}%`, height: '12px' }" />
+                        <span class="skeleton" :style="{ width: `${55 + (index * 17) % 35}%`, height: '12px' }" />
+                    </span>
+                </li>
+            </ul>
+
+            <ul v-else-if="items.length" class="page-list">
+                <li v-for="item in items" :key="item.key">
+                    <button type="button" class="page-row" :class="{ unread: item.is_unread, opening: openingKey === item.key }" @click="open(item)">
+                        <span class="unread-dot" aria-hidden="true" />
+                        <span class="avatar-wrap">
+                            <PersonAvatar :name="item.who ?? 'Verba'" :url="avatarUrl(item.avatar)" :colour-id="item.user_id ?? 0" :size="40" :radius="10" />
+                            <span class="kind-badge" :style="{ background: KIND_DETAILS[item.kind]?.colour }"><Icon :icon="KIND_DETAILS[item.kind]?.icon ?? faComments" /></span>
+                        </span>
+                        <span class="page-row-text">
+                            <span class="page-row-line">
+                                <span class="page-row-title"><strong>{{ item.who ?? "Verba" }}</strong> {{ KIND_DETAILS[item.kind]?.verb }}<template v-if="item.where && item.kind !== 'dm'"> in <strong>{{ item.where }}</strong></template></span>
+                                <span class="page-row-when">{{ whenOf(item.at) }}</span>
+                            </span>
+                            <span v-if="item.text" class="page-row-preview">{{ item.text }}</span>
+                            <span v-if="item.replies" class="replies">{{ item.replies }} {{ item.replies === 1 ? "reply" : "replies" }}</span>
+                        </span>
+                        <span v-if="openingKey === item.key" class="spinner" aria-label="Opening" />
+                    </button>
+                </li>
+            </ul>
+
+            <div v-else-if="!problem" class="page-empty">
+                <strong>You're all caught up</strong>
+                <span>Messages, mentions and thread replies from the last 30 days show up here.</span>
+            </div>
+
+            <button v-if="nextBefore" type="button" class="quiet-button page-more" :disabled="isLoading" @click="load(true)">{{ isLoading ? "Loading…" : "Show older" }}</button>
         </div>
     </main>
 </template>
 
 <style scoped>
-.activity {
-    flex: 1;
-    min-width: 0;
-    overflow: auto;
-    padding: 24px 32px;
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-    background: #fbfafc;
-}
-
-header {
+.page-problem {
     display: flex;
     align-items: center;
     justify-content: space-between;
+    gap: 8px;
 }
 
-h1 {
-    margin: 0;
-    font-size: 24px;
+.page-row.unread {
+    background: color-mix(in srgb, var(--desk-accent) 6%, var(--surface));
+}
+
+.page-row.unread:hover {
+    background: color-mix(in srgb, var(--desk-accent) 10%, var(--surface));
+}
+
+.page-row.unread .page-row-title strong:first-child {
     font-weight: 900;
 }
 
-header .button {
-    display: inline-flex;
-    gap: 6px;
-    align-items: center;
+.page-row.opening {
+    opacity: 0.7;
 }
 
-.tabs {
-    display: flex;
-    gap: 4px;
-    border-bottom: 1px solid #eeedf2;
+.unread-dot {
+    position: absolute;
+    left: 6px;
+    top: 30px;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
 }
 
-.tabs button {
-    border: 0;
-    border-bottom: 2px solid transparent;
-    background: transparent;
-    padding: 8px 12px;
-    font-size: 14px;
-    color: var(--chat-muted);
+.page-row.unread .unread-dot {
+    background: var(--desk-accent);
 }
 
-.tabs button.active {
-    color: var(--chat-text);
-    font-weight: 700;
-    border-bottom-color: var(--desk-accent);
+.avatar-wrap {
+    position: relative;
+    flex: none;
 }
 
-.items {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-    max-width: 820px;
+.kind-badge {
+    position: absolute;
+    right: -5px;
+    bottom: -4px;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    border: 2px solid var(--surface);
+    display: grid;
+    place-items: center;
+    color: #ffffff;
+    font-size: 9px;
 }
 
-.item {
-    display: flex;
-    gap: 12px;
-    align-items: flex-start;
-    text-align: left;
-    border: 1px solid transparent;
-    background: #ffffff;
-    border-radius: 10px;
-    padding: 10px 12px;
-}
-
-.item:hover {
-    border-color: #e6e3ec;
-}
-
-.item.unread {
-    border-left: 3px solid var(--desk-badge);
-}
-
-.item-text {
-    flex: 1;
-    min-width: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    font-size: 14px;
-}
-
-.excerpt {
-    color: #3f3e48;
-    overflow-wrap: anywhere;
-}
-
-.when {
+.replies {
     font-size: 12px;
-    color: var(--chat-muted);
-    text-align: right;
-    white-space: nowrap;
+    font-weight: 700;
+    color: var(--link);
+}
+
+.spinner {
+    align-self: center;
 }
 </style>

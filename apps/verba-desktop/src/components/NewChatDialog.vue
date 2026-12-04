@@ -69,7 +69,7 @@ async function start() {
     overflow: auto;
     display: flex;
     flex-direction: column;
-    border: 1px solid #eeedf2;
+    border: 1px solid var(--chat-line);
     border-radius: 8px;
     padding: 4px;
 }
@@ -85,6 +85,6 @@ async function start() {
 }
 
 .person:hover {
-    background: #f6f5f8;
+    background: var(--surface-soft);
 }
 </style>

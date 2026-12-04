@@ -3,14 +3,14 @@ import { openUrl } from "@tauri-apps/plugin-opener"
 import { computed, ref, watch } from "vue"
 import { downloadFile } from "../api/media"
 import type { FilesLinksItem } from "../api/types"
-import { firstProblemOf, loadFilesAndLinks } from "../api/verba"
+import { chatPathOf, firstProblemOf, loadFilesAndLinks, type ChatPlace } from "../api/verba"
 import { faFile, faFileExcel, faFilePdf, faFileWord, faFileArchive, faFileVideo, faLink, faSearch } from "../icons"
 import { dayOf } from "../state/messageText"
-import { jumpToMessage } from "../state/verba"
+import { jumpToMessage, jumpToSlackMessage } from "../state/verba"
 import Icon from "./Icon.vue"
 import SignedMedia from "./SignedMedia.vue"
 
-const props = defineProps<{ ulid: string }>()
+const props = defineProps<{ place: ChatPlace }>()
 const emit = defineEmits<{ openMessages: [] }>()
 
 const KINDS = [
@@ -36,7 +36,7 @@ async function load(more = false) {
     isLoading.value = true
     problem.value = null
     try {
-        const page = await loadFilesAndLinks(props.ulid, kind.value, sort.value, query.value.trim(), more ? nextCursor.value : null)
+        const page = await loadFilesAndLinks(props.place, kind.value, sort.value, query.value.trim(), more ? nextCursor.value : null)
         items.value = more ? [...items.value, ...page.items] : page.items
         nextCursor.value = page.next_cursor
     } catch (error) {
@@ -51,7 +51,7 @@ watch(query, () => {
     clearTimeout(searchTimer)
     searchTimer = setTimeout(() => void load(), 300)
 })
-watch(() => [props.ulid, kind.value, sort.value], () => void load(), { immediate: true })
+watch(() => [chatPathOf(props.place), kind.value, sort.value], () => void load(), { immediate: true })
 
 function fileIcon(name: string) {
     const extension = name.split(".").pop()?.toLowerCase() ?? ""
@@ -72,9 +72,15 @@ const domainOf = (url: string) => {
     }
 }
 
-async function showInChat(messageId: number) {
+async function showInChat(item: FilesLinksItem) {
     emit("openMessages")
-    await jumpToMessage(messageId)
+    if (props.place.kind === "slack") {
+        if (item.ts) {
+            await jumpToSlackMessage(props.place.id, item.ts)
+        }
+        return
+    }
+    await jumpToMessage(item.message_id)
 }
 </script>
 
@@ -97,7 +103,7 @@ async function showInChat(messageId: number) {
             <template v-if="media.length">
                 <h3 v-if="kind === 'all'">Media</h3>
                 <div class="media-grid">
-                    <button v-for="item in media" :key="item.key" type="button" class="media-tile" :title="`${item.shared_by} · ${dayOf(item.sent_at)}`" @click="showInChat(item.message_id)">
+                    <button v-for="item in media" :key="item.key" type="button" class="media-tile" :title="`${item.shared_by} · ${dayOf(item.sent_at)}`" @click="showInChat(item)">
                         <SignedMedia v-if="item.media?.thumbnail || item.media?.image || item.media?.gif_url" :url="(item.media.thumbnail || item.media.image || item.media.gif_url)!" kind="image" />
                         <span v-else class="media-name">{{ item.media?.name }}</span>
                     </button>
@@ -113,7 +119,7 @@ async function showInChat(messageId: number) {
                             <strong>{{ item.file?.name }}</strong>
                             <span class="meta">{{ item.shared_by }} · {{ dayOf(item.sent_at) }}{{ item.file?.size ? ` · ${fileSize(item.file.size)}` : "" }}</span>
                         </button>
-                        <button type="button" class="link-button" @click="showInChat(item.message_id)">Show in chat</button>
+                        <button type="button" class="link-button" @click="showInChat(item)">Show in chat</button>
                     </div>
                 </div>
             </template>
@@ -127,7 +133,7 @@ async function showInChat(messageId: number) {
                             <strong>{{ item.link?.text || item.link?.url }}</strong>
                             <span class="meta">{{ domainOf(item.link?.url ?? "") }} · {{ item.shared_by }} · {{ dayOf(item.sent_at) }}</span>
                         </button>
-                        <button type="button" class="link-button" @click="showInChat(item.message_id)">Show in chat</button>
+                        <button type="button" class="link-button" @click="showInChat(item)">Show in chat</button>
                     </div>
                 </div>
             </template>
@@ -157,25 +163,25 @@ async function showInChat(messageId: number) {
 
 .segments {
     display: inline-flex;
-    border: 1px solid #d0cfd6;
+    border: 1px solid var(--chat-line-strong);
     border-radius: 8px;
     overflow: hidden;
 }
 
 .segments button {
     border: 0;
-    background: #ffffff;
+    background: var(--surface);
     padding: 6px 14px;
     font-size: 13px;
 }
 
 .segments button + button {
-    border-left: 1px solid #d0cfd6;
+    border-left: 1px solid var(--chat-line-strong);
 }
 
 .segments button.active {
     background: var(--desk-accent);
-    color: #ffffff;
+    color: var(--desk-accent-text);
     font-weight: 700;
 }
 
@@ -184,7 +190,7 @@ async function showInChat(messageId: number) {
     display: flex;
     align-items: center;
     gap: 8px;
-    border: 1px solid #d0cfd6;
+    border: 1px solid var(--chat-line-strong);
     border-radius: 8px;
     padding: 0 10px;
     color: var(--chat-muted);
@@ -200,11 +206,11 @@ async function showInChat(messageId: number) {
 }
 
 select {
-    border: 1px solid #d0cfd6;
+    border: 1px solid var(--chat-line-strong);
     border-radius: 8px;
     padding: 6px 10px;
     font-size: 13px;
-    background: #ffffff;
+    background: var(--surface);
 }
 
 .results {
@@ -234,7 +240,7 @@ h3 {
     padding: 0;
     border-radius: 8px;
     overflow: hidden;
-    background: #f1eff5;
+    background: var(--surface-soft);
     display: grid;
     place-items: center;
 }
@@ -268,7 +274,7 @@ h3 {
     align-items: center;
     gap: 12px;
     padding: 10px 14px;
-    background: #ffffff;
+    background: var(--surface);
 }
 
 .row + .row {
@@ -276,7 +282,7 @@ h3 {
 }
 
 .row:hover {
-    background: #faf9fc;
+    background: var(--surface-soft);
 }
 
 .file-icon {
@@ -293,7 +299,7 @@ h3 {
 
 .file-icon.link {
     background: #eaf3fb;
-    color: #1264a3;
+    color: var(--link);
 }
 
 .row-main {
@@ -325,7 +331,7 @@ h3 {
 .link-button {
     border: 0;
     background: transparent;
-    color: #1264a3;
+    color: var(--link);
     font-size: 13px;
     white-space: nowrap;
     opacity: 0;

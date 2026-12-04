@@ -46,7 +46,7 @@ const shortcuts: [string, string][] = [
 
 .dialog {
     width: min(440px, 90vw);
-    background: #ffffff;
+    background: var(--surface);
     border-radius: 12px;
     padding: 18px 20px;
     box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25);
@@ -87,7 +87,7 @@ dd {
 }
 
 kbd {
-    border: 1px solid #c9c7d1;
+    border: 1px solid var(--chat-line-strong);
     border-bottom-width: 2px;
     border-radius: 5px;
     padding: 0 7px;

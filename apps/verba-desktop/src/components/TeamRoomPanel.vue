@@ -76,7 +76,7 @@ onMounted(load)
 }
 
 .referendum {
-    border: 1px solid #eeedf2;
+    border: 1px solid var(--chat-line);
     border-radius: 8px;
     padding: 8px 10px;
     display: flex;
@@ -102,7 +102,7 @@ onMounted(load)
 
 .add input {
     flex: 1;
-    border: 1px solid #d0cfd6;
+    border: 1px solid var(--chat-line-strong);
     border-radius: 8px;
     padding: 5px 8px;
 }

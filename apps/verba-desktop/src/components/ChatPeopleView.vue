@@ -59,13 +59,13 @@ const onlineCount = computed(() => people.value.filter((person) => isOnline(pers
     align-items: center;
     border: 1px solid var(--chat-line);
     border-radius: 10px;
-    background: #ffffff;
+    background: var(--surface);
     padding: 10px 12px;
     text-align: left;
 }
 
 .person:hover {
-    background: #faf9fc;
+    background: var(--surface-soft);
 }
 
 .avatar-wrap {
@@ -79,7 +79,7 @@ const onlineCount = computed(() => people.value.filter((person) => isOnline(pers
     width: 12px;
     height: 12px;
     border-radius: 50%;
-    border: 2px solid #ffffff;
+    border: 2px solid var(--surface);
     background: #c9c7d1;
 }
 

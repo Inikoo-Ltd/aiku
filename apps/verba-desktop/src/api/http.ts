@@ -1,5 +1,9 @@
+import { invoke } from "@tauri-apps/api/core"
 import { fetch as nativeFetch } from "@tauri-apps/plugin-http"
 import { appKey, mobileApiUrl } from "../config"
+
+const REQUEST_TIMEOUT_MS = 30_000
+const UPLOAD_TIMEOUT_MS = 180_000
 
 export class ApiError extends Error {
     constructor(public readonly status: number, public readonly body: Record<string, unknown>) {
@@ -53,14 +57,32 @@ export async function apiRequest<T>(method: string, path: string, body?: unknown
         requestBody = JSON.stringify(body)
     }
 
+    const url = `${mobileApiUrl}/${path.replace(/^\/+/, "")}`
+    const timeoutMs = body instanceof FormData ? UPLOAD_TIMEOUT_MS : REQUEST_TIMEOUT_MS
+    const controller = new AbortController()
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const tooSlow = new Promise<never>((_, reject) => {
+        timer = setTimeout(() => {
+            controller.abort()
+            reportSlowRequest(method, path, timeoutMs)
+            reject(new ApiError(408, {}))
+        }, timeoutMs)
+    })
+
     let response: Response
+    let text: string
     try {
-        response = await nativeFetch(`${mobileApiUrl}/${path.replace(/^\/+/, "")}`, { method, headers, body: requestBody })
-    } catch {
+        response = await Promise.race([nativeFetch(url, { method, headers, body: requestBody, signal: controller.signal }), tooSlow])
+        text = await Promise.race([response.text(), tooSlow])
+    } catch (error) {
+        if (error instanceof ApiError) {
+            throw error
+        }
         throw new AikuUnreachable()
+    } finally {
+        clearTimeout(timer)
     }
 
-    const text = await response.text()
     const parsed = text ? safeJson(text) : {}
 
     if (response.status === 401 && connection.bearerToken) {
@@ -70,6 +92,10 @@ export async function apiRequest<T>(method: string, path: string, body?: unknown
         throw new ApiError(response.status, parsed)
     }
     return parsed as T
+}
+
+function reportSlowRequest(method: string, path: string, timeoutMs: number) {
+    void invoke("report_problem", { message: `${method} ${path} gave no answer within ${timeoutMs / 1000}s` }).catch(() => undefined)
 }
 
 function safeJson(text: string): Record<string, unknown> {

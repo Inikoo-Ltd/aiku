@@ -2,6 +2,7 @@ import { computed, reactive, watch } from "vue"
 import type { Avatar, Conversation, Coworker, Message, SlackChannelHeader, SlackDesk, SlackDesks, SlackMessage, VerbaSettings } from "../api/types"
 import {
     archiveConversation,
+    firstProblemOf,
     forwardMessage,
     loadConversations,
     loadActivityUnread,
@@ -37,6 +38,7 @@ import { applySidebarTheme } from "../theme/themes"
 import type { StaffCall } from "../api/calls"
 import { receiveCallEvent, resetCalls } from "./calls"
 import { slackNodesText } from "./mrkdwn"
+import { session } from "../session/session"
 import { plainTextOf } from "./messageText"
 
 export type ChatSection = "verbs" | "ops" | "desks"
@@ -81,6 +83,7 @@ export const verba = reactive({
     myStatusEmoji: null as string | null,
     myPresence: null as MyPresence | null,
     isStatusDialogOpen: false,
+    hasLoadedConversations: false,
     isLoadingMessages: false,
     loadError: null as string | null,
 })
@@ -177,6 +180,7 @@ async function reloadConversations() {
     const list = await loadConversations()
     verba.conversations = list.data
     verba.avatars = list.avatars ?? {}
+    verba.hasLoadedConversations = true
     sortNewestFirst()
     await keepEncrypted("conversations", { data: verba.conversations, avatars: verba.avatars })
 }
@@ -221,6 +225,13 @@ function reloadDesksSoon() {
     deskReloadTimer = setTimeout(() => void reloadDesks().catch(() => undefined), 400)
 }
 
+const byIdWithLocalLast = (first: Message, second: Message) => {
+    if (first.id < 0 && second.id < 0) return 0
+    if (first.id < 0) return 1
+    if (second.id < 0) return -1
+    return first.id - second.id
+}
+
 function mergeMessage(message: Message) {
     const loaded = verba.messages[message.conversation_ulid]
     if (!loaded) {
@@ -231,7 +242,7 @@ function mergeMessage(message: Message) {
         loaded.splice(position, 1, message)
     } else {
         loaded.push(message)
-        loaded.sort((first, second) => first.id - second.id)
+        loaded.sort(byIdWithLocalLast)
     }
 }
 
@@ -397,12 +408,24 @@ export async function startVerba(myId: number) {
         verba.loadError = null
         void markMessagesDelivered().catch(() => undefined)
     } catch (error) {
-        verba.loadError = (error as Error).message
+        verba.loadError = firstProblemOf(error)
     }
     void reloadDesks().catch(() => undefined)
     void refreshActivityUnread().catch(() => undefined)
     void loadMyPresence().then(rememberMyPresence).catch(() => undefined)
     presenceTimer = setInterval(() => void refreshPeriodically().catch(() => undefined), PRESENCE_EVERY_MS)
+}
+
+export async function reloadEverything() {
+    verba.loadError = null
+    try {
+        const [settings] = await Promise.all([loadVerbaSettings(), reloadConversations(), reloadCoworkers()])
+        verba.settings = settings
+        applySidebarTheme(settings.chat_theme)
+        void reloadDesks().catch(() => undefined)
+    } catch (error) {
+        verba.loadError = firstProblemOf(error)
+    }
 }
 
 export function stopVerba() {
@@ -424,11 +447,20 @@ export async function openTarget(target: ChatTarget) {
     }
 }
 
-async function openConversation(ulid: string) {
-    const conversation = verba.conversations.find((candidate) => candidate.ulid === ulid)
+const findConversation = (ulid: string) => verba.conversations.find((candidate) => candidate.ulid.toLowerCase() === ulid.toLowerCase())
+
+async function openConversation(requestedUlid: string) {
+    let conversation = findConversation(requestedUlid)
     if (!conversation) {
-        return
+        await reloadConversations().catch(() => undefined)
+        conversation = findConversation(requestedUlid)
     }
+    if (!conversation) {
+        verba.active = null
+        throw new Error("This chat could not be opened. It may have been archived, or you are no longer in it.")
+    }
+    const ulid = conversation.ulid
+    verba.active = { kind: "verba", ulid }
     verba.section = isOpsConversation(conversation) ? "ops" : "verbs"
     if (!verba.messages[ulid]) {
         verba.isLoadingMessages = true
@@ -551,9 +583,68 @@ export async function sendToActiveChat(outgoing: OutgoingMessage) {
         }
         return
     }
-    const sent = await sendMessage(target.ulid, { ...outgoing, parentId: verba.replyTo?.id ?? null })
+    const replyTo = verba.replyTo
     verba.replyTo = null
-    receiveMessage(sent)
+    nextLocalId -= 1
+    const local: Message = {
+        id: nextLocalId,
+        conversation_ulid: target.ulid,
+        user_id: verba.myId,
+        user_name: session.user?.name ?? "",
+        body: outgoing.body?.trim() ?? "",
+        reply_to: replyTo ? { id: replyTo.id, user_id: replyTo.user_id, user_name: replyTo.user_name, text: replyTo.body ?? "" } : null,
+        created_at: new Date().toISOString(),
+        local_state: "sending",
+        local_files: [...(outgoing.files ?? []).map((file) => file.name), ...(outgoing.voice ? ["Voice note"] : [])],
+    }
+    verba.messages[target.ulid] ??= []
+    verba.messages[target.ulid].push(local)
+    pendingSends.set(local.id, { ulid: target.ulid, outgoing: { ...outgoing, parentId: replyTo?.id ?? null } })
+    await deliverLocal(local.id)
+}
+
+let nextLocalId = 0
+const pendingSends = new Map<number, { ulid: string, outgoing: OutgoingMessage }>()
+
+function localMessage(localId: number, ulid: string) {
+    return verba.messages[ulid]?.find((message) => message.id === localId)
+}
+
+async function deliverLocal(localId: number) {
+    const pending = pendingSends.get(localId)
+    if (!pending) {
+        return
+    }
+    const local = localMessage(localId, pending.ulid)
+    if (local) {
+        local.local_state = "sending"
+        local.local_error = null
+    }
+    try {
+        const sent = await sendMessage(pending.ulid, pending.outgoing)
+        pendingSends.delete(localId)
+        const loaded = verba.messages[pending.ulid]
+        if (loaded) {
+            verba.messages[pending.ulid] = loaded.filter((message) => message.id !== localId)
+        }
+        receiveMessage(sent)
+    } catch (error) {
+        const failed = localMessage(localId, pending.ulid)
+        if (failed) {
+            failed.local_state = "failed"
+            failed.local_error = firstProblemOf(error)
+        }
+    }
+}
+
+export const retryLocalMessage = (localId: number) => deliverLocal(localId)
+
+export function discardLocalMessage(message: Message) {
+    pendingSends.delete(message.id)
+    const loaded = verba.messages[message.conversation_ulid]
+    if (loaded) {
+        verba.messages[message.conversation_ulid] = loaded.filter((candidate) => candidate.id !== message.id)
+    }
 }
 
 export function announceTyping() {

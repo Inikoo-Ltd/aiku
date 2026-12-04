@@ -40,8 +40,8 @@ const visibleGroups = computed(() => (filter.value ? groups.map((group) => ({ ..
     max-height: 340px;
     display: flex;
     flex-direction: column;
-    background: #ffffff;
-    border: 1px solid #e3e3e6;
+    background: var(--surface);
+    border: 1px solid var(--chat-line-strong);
     border-radius: 10px;
     box-shadow: 0 12px 32px rgba(0, 0, 0, 0.18);
     padding: 8px;
@@ -49,7 +49,7 @@ const visibleGroups = computed(() => (filter.value ? groups.map((group) => ({ ..
 }
 
 .filter {
-    border: 1px solid #d0cfd6;
+    border: 1px solid var(--chat-line-strong);
     border-radius: 6px;
     padding: 5px 8px;
     font-size: 13px;
@@ -80,6 +80,6 @@ p {
 }
 
 .grid button:hover {
-    background: #f1eff5;
+    background: var(--surface-soft);
 }
 </style>

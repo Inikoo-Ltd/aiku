@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { onMounted, ref, watch } from "vue"
 import type { Gif } from "../api/types"
-import { searchGifs } from "../api/verba"
+import { firstProblemOf, searchGifs } from "../api/verba"
 
 const emit = defineEmits<{ pick: [url: string], close: [] }>()
 
@@ -14,7 +14,7 @@ async function load() {
     try {
         gifs.value = (await searchGifs(query.value.trim())).data
     } catch (error) {
-        problem.value = (error as Error).message
+        problem.value = firstProblemOf(error)
     }
 }
 
@@ -45,15 +45,15 @@ onMounted(load)
     display: flex;
     flex-direction: column;
     gap: 6px;
-    background: #ffffff;
-    border: 1px solid #e3e3e6;
+    background: var(--surface);
+    border: 1px solid var(--chat-line-strong);
     border-radius: 10px;
     box-shadow: 0 12px 32px rgba(0, 0, 0, 0.18);
     padding: 8px;
 }
 
 input {
-    border: 1px solid #d0cfd6;
+    border: 1px solid var(--chat-line-strong);
     border-radius: 6px;
     padding: 5px 8px;
     font-size: 13px;
@@ -69,7 +69,7 @@ input {
 .grid button {
     border: 0;
     padding: 0;
-    background: #f1eff5;
+    background: var(--surface-soft);
     border-radius: 6px;
     overflow: hidden;
     aspect-ratio: 1;

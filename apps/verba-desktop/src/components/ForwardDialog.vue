@@ -63,6 +63,6 @@ async function send(ulid: string, title: string) {
 }
 
 .targets button:hover {
-    background: #f6f5f8;
+    background: var(--surface-soft);
 }
 </style>

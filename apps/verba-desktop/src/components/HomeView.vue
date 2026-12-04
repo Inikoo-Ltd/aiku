@@ -62,7 +62,13 @@ onMounted(async () => {
                 </div>
             </header>
             <p v-if="problem" class="problem">{{ problem }}</p>
-            <p v-else-if="!feed" class="muted-text">Loading…</p>
+            <div v-else-if="!feed" class="home-skeleton" aria-label="Loading">
+                <span class="skeleton" style="width: 140px; height: 16px" />
+                <div class="featured">
+                    <span v-for="index in 3" :key="index" class="skeleton" style="height: 190px; border-radius: 12px" />
+                </div>
+                <span v-for="index in 4" :key="`r${index}`" class="skeleton" :style="{ height: '14px', width: `${50 + index * 9}%` }" />
+            </div>
 
             <template v-if="feed">
                 <section>
@@ -138,7 +144,7 @@ onMounted(async () => {
     gap: 24px;
     padding: 28px 32px;
     align-content: flex-start;
-    background: #fbfafc;
+    background: var(--surface-soft);
 }
 
 .column {
@@ -211,8 +217,8 @@ section {
 }
 
 .chips button {
-    border: 1px solid #d9d8de;
-    background: #ffffff;
+    border: 1px solid var(--chat-line-strong);
+    background: var(--surface);
     border-radius: 999px;
     padding: 3px 12px;
     font-size: 13px;
@@ -222,6 +228,12 @@ section {
     border-color: #3f0e40;
     background: #3f0e40;
     color: #ffffff;
+}
+
+.home-skeleton {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
 }
 
 .featured {
@@ -235,8 +247,8 @@ section {
     flex-direction: column;
     gap: 6px;
     text-align: left;
-    border: 1px solid #e6e3ec;
-    background: #ffffff;
+    border: 1px solid var(--chat-line-strong);
+    background: var(--surface);
     border-radius: 12px;
     padding: 14px;
 }
@@ -262,7 +274,7 @@ section {
 .story-row:hover,
 .story-card:hover,
 .person:hover {
-    background: #f3f1f6;
+    background: var(--surface-soft);
 }
 
 .story-text {
@@ -283,15 +295,15 @@ section {
 }
 
 .panel {
-    background: #ffffff;
-    border: 1px solid #e6e3ec;
+    background: var(--surface);
+    border: 1px solid var(--chat-line-strong);
     border-radius: 12px;
     padding: 14px;
     gap: 6px;
 }
 
 .field {
-    border: 1px solid #d0cfd6;
+    border: 1px solid var(--chat-line-strong);
     border-radius: 8px;
     padding: 6px 10px;
     font-size: 14px;

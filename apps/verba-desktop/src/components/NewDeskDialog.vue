@@ -66,7 +66,21 @@ const createPublic = () => run(async () => {
     return created.id
 })
 
-const createPrivate = () => run(async () => (await createPrivateDesk(name.value.trim(), memberIds.value)).id)
+function createPrivate() {
+    if (!memberIds.value.length) {
+        problem.value = "Add at least one person to this private V·Desk first."
+        return
+    }
+    void run(async () => (await createPrivateDesk(name.value.trim(), memberIds.value)).id)
+}
+
+function addMember(id: number) {
+    memberIds.value.push(id)
+    memberQuery.value = ""
+    problem.value = null
+}
+
+const removeMember = (id: number) => (memberIds.value = memberIds.value.filter((memberId) => memberId !== id))
 </script>
 
 <template>
@@ -97,9 +111,12 @@ const createPrivate = () => run(async () => (await createPrivateDesk(name.value.
                 <template v-if="tab === 'private'">
                     <label>Add people<input v-model="memberQuery" placeholder="Find people"></label>
                     <div class="matches">
-                        <button v-for="coworker in memberMatches" :key="coworker.id" type="button" class="button" @click="memberIds.push(coworker.id); memberQuery = ''">+ {{ coworker.name }}</button>
+                        <button v-for="coworker in memberMatches" :key="coworker.id" type="button" class="button" @click="addMember(coworker.id)">+ {{ coworker.name }}</button>
                     </div>
-                    <p v-if="members.length" class="muted-text">With {{ members.map((member) => member.name).join(", ") }}</p>
+                    <div v-if="members.length" class="chosen">
+                        <span v-for="member in members" :key="member.id" class="chosen-person">{{ member.name }}<button type="button" :aria-label="`Remove ${member.name}`" @click="removeMember(member.id)">×</button></span>
+                    </div>
+                    <p v-else class="muted-text">Nobody added yet. Find people by name above.</p>
                 </template>
                 <p v-if="warning" class="muted-text">{{ warning }}</p>
             </template>
@@ -122,7 +139,7 @@ const createPrivate = () => run(async () => (await createPrivateDesk(name.value.
 .tabs {
     display: flex;
     gap: 4px;
-    border-bottom: 1px solid #eeedf2;
+    border-bottom: 1px solid var(--chat-line);
 }
 
 .tabs button {
@@ -157,7 +174,7 @@ const createPrivate = () => run(async () => (await createPrivateDesk(name.value.
 }
 
 .desk:hover {
-    background: #f6f5f8;
+    background: var(--surface-soft);
 }
 
 .desk-text {
@@ -171,5 +188,39 @@ const createPrivate = () => run(async () => (await createPrivateDesk(name.value.
     display: flex;
     flex-wrap: wrap;
     gap: 6px;
+}
+</style>
+
+<style scoped>
+.chosen {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.chosen-person {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 4px 3px 10px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--desk-accent) 12%, var(--surface));
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.chosen-person button {
+    border: 0;
+    background: transparent;
+    color: var(--chat-muted);
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    line-height: 1;
+}
+
+.chosen-person button:hover {
+    background: var(--surface-hover);
+    color: var(--chat-text);
 }
 </style>

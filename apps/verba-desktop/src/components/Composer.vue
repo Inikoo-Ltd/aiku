@@ -167,6 +167,18 @@ async function send(body = draft.value) {
     if (isSending.value || props.writeBlockedReason || isTooLong.value || (!body.trim() && !files.value.length)) {
         return
     }
+    if (isVerba.value) {
+        const outgoing = { body, files: files.value }
+        if (body === draft.value) {
+            draft.value = ""
+        }
+        files.value = []
+        drafts.delete(targetKey.value)
+        mentionQuery.value = null
+        textarea.value?.focus()
+        await sendToActiveChat(outgoing)
+        return
+    }
     isSending.value = true
     problem.value = null
     try {
@@ -286,14 +298,7 @@ function stopRecording(shouldSend: boolean) {
 }
 
 async function sendVoice(voice: Blob, seconds: number) {
-    isSending.value = true
-    try {
-        await sendToActiveChat({ voice: { file: voice, seconds } })
-    } catch (error) {
-        problem.value = `Voice note not sent: ${firstProblemOf(error)}`
-    } finally {
-        isSending.value = false
-    }
+    await sendToActiveChat({ voice: { file: voice, seconds } })
 }
 
 onBeforeUnmount(() => stopRecording(false))
@@ -406,8 +411,8 @@ defineExpose({ addFiles, focus: () => textarea.value?.focus() })
 }
 
 .chip {
-    border: 1px solid #d9d8de;
-    background: #ffffff;
+    border: 1px solid var(--chat-line-strong);
+    background: var(--surface);
     border-radius: 999px;
     padding: 3px 12px;
     font-size: 13px;
@@ -417,21 +422,36 @@ defineExpose({ addFiles, focus: () => textarea.value?.focus() })
     margin: 0;
     padding: 12px;
     border-radius: 10px;
-    background: #f6f5f8;
+    background: var(--surface-soft);
     color: var(--chat-muted);
     font-size: 14px;
 }
 
 .box {
     position: relative;
-    background: #ffffff;
-    border: 1px solid #bdbcc4;
-    border-radius: 10px;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+    background: var(--surface);
+    border: 1px solid var(--chat-line-strong);
+    border-radius: 12px;
+    box-shadow: 0 1px 2px rgba(17, 12, 34, 0.04);
+    transition: border-color 0.12s, box-shadow 0.12s;
 }
 
 .box:focus-within {
-    border-color: #8a88a0;
+    border-color: #a9a7b6;
+    box-shadow: 0 1px 2px rgba(17, 12, 34, 0.04), 0 0 0 3px rgba(17, 12, 34, 0.04);
+}
+
+.tools .icon-button {
+    width: 30px;
+    height: 30px;
+    font-size: 15px;
+}
+
+.tools .button {
+    min-height: 30px;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--chat-muted);
 }
 
 .reply-banner {
@@ -462,8 +482,8 @@ defineExpose({ addFiles, focus: () => textarea.value?.focus() })
     display: inline-flex;
     gap: 6px;
     align-items: center;
-    border: 1px solid #e3e3e6;
-    background: #f6f5f8;
+    border: 1px solid var(--chat-line-strong);
+    background: var(--surface-soft);
     border-radius: 6px;
     padding: 3px 8px;
     font-size: 13px;
@@ -479,13 +499,19 @@ textarea {
     display: block;
     width: 100%;
     background: transparent;
-    border-radius: 10px 10px 0 0;
+    border-radius: 12px 12px 0 0;
     border: 0;
     resize: none;
     outline: none;
-    padding: 12px 14px 4px;
-    min-height: 52px;
+    padding: 12px 14px 2px;
+    min-height: 48px;
     max-height: 200px;
+    font-size: 15px;
+    line-height: 1.46;
+}
+
+textarea::placeholder {
+    color: var(--chat-faint);
 }
 
 .mentions {
@@ -531,18 +557,24 @@ textarea {
 }
 
 .send {
-    height: 32px;
-    min-width: 36px;
+    height: 30px;
+    min-width: 34px;
     border: 0;
-    border-radius: 6px 0 0 6px;
+    border-radius: 7px 0 0 7px;
     background: #007a5a;
     color: #ffffff;
     display: grid;
     place-items: center;
+    font-size: 14px;
+    transition: background 0.12s;
+}
+
+.send:hover:not(:disabled) {
+    background: #006c50;
 }
 
 .send:only-child {
-    border-radius: 6px;
+    border-radius: 7px;
 }
 
 .send.later {

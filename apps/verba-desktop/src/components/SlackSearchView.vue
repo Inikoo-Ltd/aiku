@@ -69,103 +69,154 @@ const avatarOf = (hit: SlackSearchHit) => {
 </script>
 
 <template>
-    <main class="search-view">
-        <h1>Search V·Desks</h1>
-        <form class="filters" @submit.prevent="search()">
-            <label class="query"><Icon :icon="faSearch" /><input v-model="query" placeholder="Search V·Desks messages" aria-label="Search V·Desks messages" autofocus></label>
-            <label>In
-                <select v-model="channelId">
-                    <option :value="null">Every V·Desk</option>
-                    <option v-for="desk in desks" :key="desk.id" :value="desk.id">{{ deskTitle(desk) }}</option>
-                </select>
-            </label>
-            <label class="person-field">From
-                <input v-model="personQuery" placeholder="Anyone" @input="onPersonInput">
-                <span v-if="personMatches.length" class="menu person-menu">
-                    <button v-for="match in personMatches" :key="match.slack_id" type="button" @click="choosePerson(match)">{{ match.name }}</button>
-                </span>
-            </label>
-            <label>After<input v-model="from" type="date"></label>
-            <label>Before<input v-model="to" type="date"></label>
-            <label class="check"><input v-model="hasFile" type="checkbox"> Has a file</label>
-            <button type="submit" class="button primary" :disabled="!query.trim() || isSearching">{{ isSearching ? "Searching…" : "Search" }}</button>
-        </form>
-        <p v-if="problem" class="problem">{{ problem }}</p>
-        <div class="hits">
-            <button v-for="hit in hits" :key="`${hit.channel.id}-${hit.ts}`" type="button" class="hit" @click="jumpToSlackMessage(hit.channel.id, hit.ts)">
-                <PersonAvatar :name="hit.author?.name ?? 'Slack'" :url="avatarOf(hit)" :size="32" />
-                <span class="hit-text">
-                    <span><strong>{{ hit.author?.name ?? "Slack" }}</strong> <span class="muted-text">in # {{ hit.channel.name }}{{ hit.is_reply ? " · in a thread" : "" }}</span></span>
-                    <span>{{ textOf(hit) }}</span>
-                </span>
-                <span class="muted-text when">{{ dayOf(hit.sent_at) }} {{ timeOf(hit.sent_at) }}</span>
-            </button>
-            <p v-if="hasSearched && !hits.length && !problem" class="muted-text">Nothing found.</p>
-            <button v-if="nextCursor" type="button" class="button" :disabled="isSearching" @click="search(true)">Show more</button>
+    <main class="page">
+        <div class="page-column">
+            <header class="page-head">
+                <h1>Search V·Desks</h1>
+            </header>
+            <form class="search-form" @submit.prevent="search()">
+                <label class="query">
+                    <Icon :icon="faSearch" />
+                    <input v-model="query" placeholder="Search messages in V·Desks" aria-label="Search V·Desks messages" autofocus>
+                    <button type="submit" class="button primary" :disabled="!query.trim() || isSearching">{{ isSearching ? "Searching…" : "Search" }}</button>
+                </label>
+                <div class="filters">
+                    <label class="filter">
+                        <span>In</span>
+                        <select v-model="channelId">
+                            <option :value="null">Every V·Desk</option>
+                            <option v-for="desk in desks" :key="desk.id" :value="desk.id">{{ deskTitle(desk) }}</option>
+                        </select>
+                    </label>
+                    <label class="filter person-field">
+                        <span>From</span>
+                        <input v-model="personQuery" placeholder="Anyone" @input="onPersonInput">
+                        <span v-if="personMatches.length" class="menu person-menu">
+                            <button v-for="match in personMatches" :key="match.slack_id" type="button" @click="choosePerson(match)">{{ match.name }}</button>
+                        </span>
+                    </label>
+                    <label class="filter"><span>After</span><input v-model="from" type="date"></label>
+                    <label class="filter"><span>Before</span><input v-model="to" type="date"></label>
+                    <label class="filter check"><input v-model="hasFile" type="checkbox"> Has a file</label>
+                </div>
+            </form>
+
+            <p v-if="problem" class="page-problem" role="alert">{{ problem }}</p>
+
+            <ul v-if="isSearching && !hits.length" class="page-list results" aria-label="Searching">
+                <li v-for="index in 5" :key="index" class="page-skeleton">
+                    <span class="skeleton" style="width: 40px; height: 40px; border-radius: 10px; flex: none" />
+                    <span class="page-row-text">
+                        <span class="skeleton" :style="{ width: `${30 + (index * 13) % 30}%`, height: '12px' }" />
+                        <span class="skeleton" :style="{ width: `${55 + (index * 17) % 35}%`, height: '12px' }" />
+                    </span>
+                </li>
+            </ul>
+
+            <ul v-else-if="hits.length" class="page-list results">
+                <li v-for="hit in hits" :key="`${hit.channel.id}-${hit.ts}`">
+                    <button type="button" class="page-row" @click="jumpToSlackMessage(hit.channel.id, hit.ts)">
+                        <PersonAvatar :name="hit.author?.name ?? 'Slack'" :url="avatarOf(hit)" :size="40" :radius="10" />
+                        <span class="page-row-text">
+                            <span class="page-row-line">
+                                <span class="page-row-title"><strong>{{ hit.author?.name ?? "Slack" }}</strong> in <strong># {{ hit.channel.name }}</strong>{{ hit.is_reply ? " · in a thread" : "" }}</span>
+                                <span class="page-row-when">{{ dayOf(hit.sent_at) }} {{ timeOf(hit.sent_at) }}</span>
+                            </span>
+                            <span class="page-row-preview">{{ textOf(hit) }}</span>
+                        </span>
+                    </button>
+                </li>
+            </ul>
+
+            <div v-else-if="!problem" class="page-empty">
+                <strong>{{ hasSearched ? "Nothing found" : "Search every V·Desk" }}</strong>
+                <span>{{ hasSearched ? "Try other words, or loosen the filters." : "Find a message by its words, the V·Desk, who sent it or when." }}</span>
+            </div>
+
+            <button v-if="nextCursor" type="button" class="quiet-button page-more" :disabled="isSearching" @click="search(true)">{{ isSearching ? "Loading…" : "Show more" }}</button>
         </div>
     </main>
 </template>
 
 <style scoped>
-.search-view {
-    flex: 1;
-    min-width: 0;
-    overflow: auto;
-    padding: 24px 32px;
+.search-form {
     display: flex;
     flex-direction: column;
-    gap: 14px;
-    background: #fbfafc;
+    gap: 10px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--chat-line);
+    margin-bottom: 4px;
 }
 
-h1 {
-    margin: 0;
-    font-size: 24px;
-    font-weight: 900;
+.query {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    border: 1px solid var(--chat-line-strong);
+    border-radius: 10px;
+    padding: 4px 4px 4px 12px;
+    background: var(--surface);
+    color: var(--chat-muted);
+    transition: border-color 0.12s, box-shadow 0.12s;
+}
+
+.query:focus-within {
+    border-color: var(--desk-accent);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--desk-accent) 18%, transparent);
+}
+
+.query input {
+    flex: 1;
+    min-width: 0;
+    border: 0;
+    outline: none;
+    background: transparent;
+    color: var(--chat-text);
+    font-size: 15px;
+    padding: 6px 0;
 }
 
 .filters {
     display: flex;
     flex-wrap: wrap;
-    gap: 10px;
-    align-items: flex-end;
+    gap: 8px;
 }
 
-.filters label {
-    display: flex;
-    flex-direction: column;
-    gap: 3px;
-    font-size: 12px;
-    font-weight: 700;
-    color: var(--chat-muted);
-}
-
-.filters input,
-.filters select {
-    border: 1px solid #d0cfd6;
-    border-radius: 8px;
-    padding: 6px 10px;
-    font-size: 14px;
-    font-weight: 400;
-    background: #ffffff;
-    color: var(--chat-text);
-}
-
-.query {
-    flex: 1 1 280px;
-    flex-direction: row !important;
+.filter {
+    display: inline-flex;
     align-items: center;
-    gap: 8px !important;
-    border: 1px solid #d0cfd6;
-    border-radius: 8px;
-    padding: 0 10px;
-    background: #ffffff;
+    gap: 6px;
+    height: 30px;
+    border: 1px solid var(--chat-line-strong);
+    border-radius: 999px;
+    padding: 0 4px 0 12px;
+    font-size: 13px;
+    color: var(--chat-muted);
+    background: var(--surface);
 }
 
-.query input {
-    border: 0 !important;
-    flex: 1;
+.filter > span:first-child {
+    font-weight: 700;
+}
+
+.filter input,
+.filter select {
+    border: 0;
     outline: none;
+    background: transparent;
+    color: var(--chat-text);
+    font-size: 13px;
+    padding: 0 6px 0 0;
+    max-width: 180px;
+}
+
+.filter.check {
+    padding-right: 12px;
+    cursor: pointer;
+}
+
+.filter.check input {
+    accent-color: var(--desk-accent);
 }
 
 .person-field {
@@ -173,50 +224,7 @@ h1 {
 }
 
 .person-menu {
-    top: 100%;
+    top: calc(100% + 4px);
     left: 0;
-}
-
-.check {
-    flex-direction: row !important;
-    align-items: center;
-    gap: 6px !important;
-    padding-bottom: 8px;
-}
-
-.hits {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-    max-width: 900px;
-}
-
-.hit {
-    display: flex;
-    gap: 12px;
-    align-items: flex-start;
-    text-align: left;
-    border: 1px solid transparent;
-    background: #ffffff;
-    border-radius: 10px;
-    padding: 10px 12px;
-    font-size: 14px;
-}
-
-.hit:hover {
-    border-color: #e6e3ec;
-}
-
-.hit-text {
-    flex: 1;
-    min-width: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    overflow-wrap: anywhere;
-}
-
-.when {
-    white-space: nowrap;
 }
 </style>

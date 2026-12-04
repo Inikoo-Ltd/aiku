@@ -29,6 +29,7 @@ export {
     faLock,
     faMicrophone,
     faPaperPlane,
+    faPaperclip,
     faPencil,
     faPhone,
     faPlus,
@@ -50,4 +51,5 @@ export {
     faUsers,
 } from "@fal"
 export { faStar as faStarSolid } from "@fas"
-export { faFile, faFileExcel, faFilePdf, faFileWord, faFileArchive, faFileVideo, faShield, faCog, faMicrophoneSlash, faPlay, faUserCircle, faVideo, faVideoSlash, faDesktop, faPhoneSlash, faCompressAlt, faExpandAlt, faUserPlus, faCircle, faPencilPaintbrush, faThLarge, faSignal, faLink, faUnlock, faCommentAlt } from "@fal"
+export { faEdit as faPenToSquare, faRedo, faExclamationCircle, faFile, faFileExcel, faFilePdf, faFileWord, faFileArchive, faFileVideo, faShield, faCog, faMicrophoneSlash, faPlay, faUserCircle, faVideo, faVideoSlash, faDesktop, faPhoneSlash, faCompressAlt, faExpandAlt, faUserPlus, faCircle, faPencilPaintbrush, faThLarge, faSignal, faLink, faUnlock, faCommentAlt } from "@fal"
+export { faHomeAlt as faHomeAltSolid, faShoppingCart as faShoppingCartSolid, faComments as faCommentsSolid, faHashtag as faHashtagSolid, faBell as faBellSolid, faPhone as faPhoneSolid, faSearch as faSearchSolid, faMoon, faSun } from "@fas"

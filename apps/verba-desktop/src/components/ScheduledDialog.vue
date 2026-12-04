@@ -68,7 +68,7 @@ onMounted(load)
 
 <style scoped>
 .item {
-    border: 1px solid #e6e3ec;
+    border: 1px solid var(--chat-line-strong);
     border-radius: 8px;
     padding: 10px;
     font-size: 14px;

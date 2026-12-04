@@ -1,4 +1,4 @@
-import { ApiError, apiRequest } from "./http"
+import { AikuUnreachable, ApiError, apiRequest } from "./http"
 import type {
     Avatar,
     TeamRoom,
@@ -69,12 +69,133 @@ export async function signIn(username: string, password: string, deviceName: str
     }
 }
 
+const STATUS_PROBLEMS: Record<number, string> = {
+    400: "aiku could not understand that request",
+    401: "Your session has ended. Sign in again",
+    403: "You do not have access to this",
+    404: "This no longer exists, or you cannot see it",
+    408: "aiku took too long to answer. Try again",
+    409: "Someone changed this at the same time. Reload and try again",
+    413: "This is too big to send",
+    419: "Your session expired. Try again",
+    423: "This is locked right now",
+    429: "Too many tries in a short time. Wait a moment and try again",
+    500: "aiku had a problem. Try again in a moment",
+    502: "aiku is not reachable right now. Try again in a moment",
+    503: "aiku is being updated. Try again in a minute",
+    504: "aiku took too long to answer. Try again",
+}
+
+const FIELD_NOUNS: Record<string, string> = {
+    user_ids: "at least one person",
+    member_ids: "at least one person",
+    users: "at least one person",
+    user_id: "a person",
+    participants: "at least one person",
+    body: "a message",
+    text: "a message",
+    message: "a message",
+    name: "a name",
+    title: "a name",
+    topic: "a topic",
+    description: "a description",
+    purpose: "a description",
+    attachments: "a file",
+    files: "a file",
+    file: "a file",
+    voice: "a voice note",
+    email: "an email address",
+    password: "your password",
+    username: "your username",
+    code: "the code",
+    otp: "the code",
+    send_at: "a time",
+    remind_at: "a time",
+    at: "a time",
+    until: "an end time",
+    emoji: "an emoji",
+    link: "a link",
+    url: "a link",
+    reason: "a reason",
+    q: "something to search for",
+    query: "something to search for",
+    key: "an item",
+}
+
+const PERSON_FIELDS = new Set(["user_ids", "member_ids", "users", "user_id", "participants"])
+
+function nounForField(field: string): string {
+    const base = field.split(".")[0]
+    return FIELD_NOUNS[base] ?? `the ${base.replace(/_ids?$/, "").replace(/_/g, " ")}`
+}
+
+const capitalised = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)
+
+function plainFieldProblem(field: string, message: string): string {
+    const noun = nounForField(field)
+    const isPerson = PERSON_FIELDS.has(field.split(".")[0])
+    const thing = capitalised(noun.replace(/^(a|an|at least one) /, "the "))
+    let match: RegExpMatchArray | null
+    if (/field is required|must be present|must not be empty/i.test(message)) {
+        return `Please add ${noun} first.`
+    }
+    if (/selected .* is invalid|is invalid/i.test(message)) {
+        return isPerson ? "One of the people you picked cannot be added. Remove them and try again." : `${thing} cannot be used. Pick another and try again.`
+    }
+    if ((match = message.match(/must be at least (\d+) characters/i))) {
+        return `${thing} needs at least ${match[1]} characters.`
+    }
+    if ((match = message.match(/(?:not be greater than|not exceed|may not be greater than) (\d+) characters/i))) {
+        return `${thing} is too long. Keep it under ${match[1]} characters.`
+    }
+    if ((match = message.match(/(?:not have more than|at most) (\d+) items/i))) {
+        return isPerson ? `Too many people. Pick up to ${match[1]}.` : `Too many picked. Choose up to ${match[1]}.`
+    }
+    if ((match = message.match(/must have at least (\d+) items/i))) {
+        return isPerson ? `Pick at least ${match[1]} people.` : `Pick at least ${match[1]}.`
+    }
+    if (/kilobytes/i.test(message)) {
+        return "That file is too big to send."
+    }
+    if (/must be a file|must be an image|must be a file of type|mimes|mimetypes/i.test(message)) {
+        return "That kind of file cannot be sent here."
+    }
+    if (/valid email/i.test(message)) {
+        return "That email address does not look right."
+    }
+    if (/valid URL/i.test(message)) {
+        return "That link does not look right. Check it starts with https://"
+    }
+    if (/has already been taken/i.test(message)) {
+        return `${thing} is already in use. Try another.`
+    }
+    if (/must be a date after|after or equal to now|after now/i.test(message)) {
+        return "Pick a time in the future."
+    }
+    if (/must be a (valid )?date/i.test(message)) {
+        return "That date or time does not look right."
+    }
+    if (/^The .+ (field|must|may)/i.test(message)) {
+        return `${thing} is not right. Check it and try again.`
+    }
+    return message
+}
+
 export function firstProblemOf(error: unknown): string {
+    if (error instanceof AikuUnreachable) {
+        return "aiku cannot be reached. Check your connection"
+    }
     if (error instanceof ApiError) {
         const fieldErrors = error.body.errors as Record<string, string[]> | undefined
-        return (fieldErrors ? Object.values(fieldErrors).flat()[0] : undefined) || error.message
+        const firstField = fieldErrors ? Object.entries(fieldErrors).find(([, messages]) => messages?.length) : undefined
+        if (firstField) {
+            return plainFieldProblem(firstField[0], firstField[1][0])
+        }
+        const serverMessage = typeof error.body.message === "string" && error.body.message && !/^(Server Error|Unauthenticated\.|Forbidden|Not Found|Too Many Attempts\.)$/i.test(error.body.message) ? error.body.message : null
+        const known = STATUS_PROBLEMS[error.status] ?? (error.status >= 500 ? STATUS_PROBLEMS[500] : null)
+        return `${serverMessage ?? known ?? "Something went wrong"} (error ${error.status})`
     }
-    return (error as Error)?.message ?? "Something went wrong"
+    return (error as Error)?.message || "Something went wrong"
 }
 
 export const signOut = () => apiRequest<unknown>("POST", "logout", {})
@@ -151,7 +272,11 @@ export function transcribeVoice(voice: Blob) {
 export const searchConversation = (ulid: string, query: string) =>
     apiRequest<{ items: SearchHit[], has_more: boolean }>("GET", `verba/conversations/${ulid}/search?q=${encodeURIComponent(query)}`)
 
-export function loadFilesAndLinks(ulid: string, kind: string, sort: string, query: string, cursor?: number | null) {
+export type ChatPlace = { kind: "verba", ulid: string } | { kind: "slack", id: number }
+
+export const chatPathOf = (place: ChatPlace) => (place.kind === "verba" ? `conversations/${place.ulid}` : `slack/${place.id}`)
+
+export function loadFilesAndLinks(place: ChatPlace, kind: string, sort: string, query: string, cursor?: number | null) {
     const parameters = new URLSearchParams({ kind, sort })
     if (query) {
         parameters.set("q", query)
@@ -159,10 +284,10 @@ export function loadFilesAndLinks(ulid: string, kind: string, sort: string, quer
     if (cursor) {
         parameters.set("cursor", String(cursor))
     }
-    return apiRequest<{ items: FilesLinksItem[], next_cursor: number | null }>("GET", `verba/conversations/${ulid}/files-links?${parameters}`)
+    return apiRequest<{ items: FilesLinksItem[], next_cursor: number | null }>("GET", `verba/${chatPathOf(place)}/files-links?${parameters}`)
 }
 
-export const loadChatStats = (ulid: string, range: string) => apiRequest<ChatStats>("GET", `verba/conversations/${ulid}/stats?range=${range}`)
+export const loadChatStats = (place: ChatPlace, range: string) => apiRequest<ChatStats>("GET", `verba/${chatPathOf(place)}/stats?range=${range}`)
 
 export const loadScheduled = () => apiRequest<{ data: ScheduledMessage[] }>("GET", "verba/scheduled").then((response) => response.data)
 

@@ -100,6 +100,9 @@ export interface Message {
     assistant?: { of?: string | null, share?: string | null } | null
     approval?: { ulid: string, status: "pending" | "approved" | "declined" | "expired", tool?: string | null, details?: string | null } | null
     created_at?: string | null
+    local_state?: "sending" | "failed"
+    local_error?: string | null
+    local_files?: string[]
 }
 
 export interface LookStored {
@@ -352,6 +355,7 @@ export interface SearchHit {
 
 export interface FilesLinksItem {
     message_id: number
+    ts?: string | null
     sent_at: string
     shared_by: string
     key: string

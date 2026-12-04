@@ -15,15 +15,18 @@ const page = ref(1)
 const lastPage = ref(1)
 const filter = ref<"all" | "missed">("all")
 const problem = ref<string | null>(null)
+const isLoading = ref(false)
 const summary = ref<{ title: string, recordings: CallRecording[] } | null>(null)
 const prompt = ref<"meeting" | "join" | null>(null)
 const createdMeeting = ref<{ url: string, code: string } | null>(null)
 
 const STATUS_LABELS: Record<CallRow["status"], string> = { live: "Live now", declined: "Declined", missed: "Missed", answered: "Answered", no_answer: "No answer", cancelled: "Cancelled" }
-const visibleRows = computed(() => rows.value.filter((row) => filter.value === "all" || row.status === "missed" || row.status === "no_answer"))
+const isMissed = (row: CallRow) => row.status === "missed" || row.status === "no_answer"
+const visibleRows = computed(() => rows.value.filter((row) => filter.value === "all" || isMissed(row)))
 
 async function load(more = false) {
     problem.value = null
+    isLoading.value = true
     try {
         const response = await loadCallRows(more ? page.value + 1 : 1)
         rows.value = more ? [...rows.value, ...response.data] : response.data
@@ -31,6 +34,8 @@ async function load(more = false) {
         lastPage.value = response.meta?.last_page ?? 1
     } catch (error) {
         problem.value = firstProblemOf(error)
+    } finally {
+        isLoading.value = false
     }
 }
 
@@ -76,40 +81,70 @@ onMounted(async () => {
 </script>
 
 <template>
-    <main class="calls-view">
-        <header>
-            <h1>Calls</h1>
-            <div class="actions">
-                <button type="button" class="button" @click="prompt = 'meeting'"><Icon :icon="faPlus" /> New meeting</button>
-                <button type="button" class="button" @click="prompt = 'join'"><Icon :icon="faLink" /> Join with a link</button>
-            </div>
-        </header>
-        <div v-if="createdMeeting" class="meeting-ready">
-            <span>Your meeting is ready. Anyone in aiku can join with the link; guests knock.</span>
-            <code>{{ createdMeeting.url }}</code>
-            <button type="button" class="button" @click="copyMeetingLink">Copy link</button>
-            <button type="button" class="button primary" @click="run(() => joinMeetingByCode(createdMeeting!.code))">Start meeting</button>
-        </div>
-        <nav class="tabs">
-            <button type="button" :class="{ active: filter === 'all' }" @click="filter = 'all'">All</button>
-            <button type="button" :class="{ active: filter === 'missed' }" @click="filter = 'missed'">Missed</button>
-        </nav>
-        <p v-if="problem" class="problem">{{ problem }}</p>
-        <div class="rows">
-            <article v-for="row in visibleRows" :key="row.ulid" class="row">
-                <PersonAvatar :name="row.who" :colour-id="row.other_user_id ?? 0" :size="36" />
-                <div class="row-text">
-                    <strong>{{ row.who }}</strong>
-                    <span class="muted-text"><Icon :icon="row.kind === 'video' ? faVideo : faPhone" /> {{ STATUS_LABELS[row.status] }} · {{ dayOf(row.started_at) }} {{ timeOf(row.started_at) }}{{ row.duration_seconds ? ` · ${duration(row.duration_seconds)}` : "" }}</span>
-                    <span v-if="row.participants.length > 2" class="muted-text">{{ row.participants.map((person) => person.name).join(", ") }}</span>
+    <main class="page">
+        <div class="page-column">
+            <header class="page-head">
+                <h1>Calls</h1>
+                <div class="page-actions">
+                    <button type="button" class="quiet-button" @click="prompt = 'join'"><Icon :icon="faLink" /> Join with a link</button>
+                    <button type="button" class="button primary" @click="prompt = 'meeting'"><Icon :icon="faPlus" /> New meeting</button>
                 </div>
-                <button v-if="row.summary === 'pending'" type="button" class="button" disabled>Summary being written</button>
-                <button v-else-if="row.summary" type="button" class="button" @click="openSummary(row)">{{ row.summary === "unread" ? "New summary" : "Summary" }}</button>
-                <button v-if="row.can_join" type="button" class="button primary" @click="run(() => rejoin(row.ulid, row.kind))">Rejoin</button>
-                <button v-else-if="row.can_call_back" type="button" class="button" @click="run(() => startCallIn(row.conversation_ulid, row.kind === 'screen' ? 'voice' : row.kind))">Call back</button>
-            </article>
-            <p v-if="!visibleRows.length" class="muted-text">No calls yet.</p>
-            <button v-if="page < lastPage" type="button" class="button" @click="load(true)">Show older calls</button>
+            </header>
+            <div v-if="createdMeeting" class="meeting-ready">
+                <span class="meeting-text">
+                    <strong>Your meeting is ready</strong>
+                    <span>Anyone in aiku can join with the link; guests knock.</span>
+                    <code>{{ createdMeeting.url }}</code>
+                </span>
+                <button type="button" class="button" @click="copyMeetingLink">Copy link</button>
+                <button type="button" class="button primary" @click="run(() => joinMeetingByCode(createdMeeting!.code))">Start meeting</button>
+            </div>
+            <nav class="page-tabs" role="tablist">
+                <button type="button" role="tab" :aria-selected="filter === 'all'" :class="{ active: filter === 'all' }" @click="filter = 'all'">All</button>
+                <button type="button" role="tab" :aria-selected="filter === 'missed'" :class="{ active: filter === 'missed' }" @click="filter = 'missed'">Missed</button>
+            </nav>
+
+            <p v-if="problem" class="page-problem" role="alert">{{ problem }}</p>
+
+            <ul v-if="isLoading && !rows.length" class="page-list" aria-label="Loading">
+                <li v-for="index in 6" :key="index" class="page-skeleton">
+                    <span class="skeleton" style="width: 40px; height: 40px; border-radius: 10px; flex: none" />
+                    <span class="page-row-text">
+                        <span class="skeleton" :style="{ width: `${25 + (index * 13) % 25}%`, height: '12px' }" />
+                        <span class="skeleton" :style="{ width: `${40 + (index * 17) % 30}%`, height: '12px' }" />
+                    </span>
+                </li>
+            </ul>
+
+            <ul v-else-if="visibleRows.length" class="page-list">
+                <li v-for="row in visibleRows" :key="row.ulid" class="page-row">
+                    <span class="avatar-wrap">
+                        <PersonAvatar :name="row.who" :colour-id="row.other_user_id ?? 0" :size="40" :radius="10" />
+                        <span class="kind-badge" :class="{ missed: isMissed(row) }"><Icon :icon="row.kind === 'video' ? faVideo : faPhone" /></span>
+                    </span>
+                    <span class="page-row-text">
+                        <span class="page-row-line">
+                            <span class="page-row-title"><strong>{{ row.who }}</strong></span>
+                            <span class="page-row-when">{{ dayOf(row.started_at) }} {{ timeOf(row.started_at) }}</span>
+                        </span>
+                        <span class="page-row-meta" :class="{ missed: isMissed(row) }">{{ STATUS_LABELS[row.status] }}{{ row.duration_seconds ? ` · ${duration(row.duration_seconds)}` : "" }}</span>
+                        <span v-if="row.participants.length > 2" class="page-row-preview">{{ row.participants.map((person) => person.name).join(", ") }}</span>
+                    </span>
+                    <span class="page-row-actions">
+                        <button v-if="row.summary === 'pending'" type="button" class="quiet-button" disabled>Summary being written</button>
+                        <button v-else-if="row.summary" type="button" class="quiet-button" @click="openSummary(row)">{{ row.summary === "unread" ? "New summary" : "Summary" }}</button>
+                        <button v-if="row.can_join" type="button" class="button primary" @click="run(() => rejoin(row.ulid, row.kind))">Rejoin</button>
+                        <button v-else-if="row.can_call_back" type="button" class="button" @click="run(() => startCallIn(row.conversation_ulid, row.kind === 'screen' ? 'voice' : row.kind))"><Icon :icon="row.kind === 'video' ? faVideo : faPhone" /> Call back</button>
+                    </span>
+                </li>
+            </ul>
+
+            <div v-else-if="!problem" class="page-empty">
+                <strong>{{ filter === "missed" ? "No missed calls" : "No calls yet" }}</strong>
+                <span>Calls and meetings you take part in show up here.</span>
+            </div>
+
+            <button v-if="page < lastPage" type="button" class="quiet-button page-more" :disabled="isLoading" @click="load(true)">{{ isLoading ? "Loading…" : "Show older" }}</button>
         </div>
 
         <div v-if="summary" class="dialog-backdrop" @click.self="summary = null" @keydown.esc="summary = null">
@@ -136,103 +171,60 @@ onMounted(async () => {
 </template>
 
 <style scoped>
-.calls-view {
-    flex: 1;
-    min-width: 0;
-    overflow: auto;
-    padding: 24px 32px;
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-    background: #fbfafc;
-}
-
-header {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 10px;
-    align-items: center;
-    justify-content: space-between;
-}
-
-h1 {
-    margin: 0;
-    font-size: 24px;
-    font-weight: 900;
-}
-
-.actions {
-    display: flex;
-    gap: 8px;
-}
-
-.actions .button {
-    display: inline-flex;
-    gap: 6px;
-    align-items: center;
-}
-
 .meeting-ready {
     display: flex;
-    flex-wrap: wrap;
-    gap: 10px;
+    gap: 8px;
     align-items: center;
-    background: #f1ecff;
-    border: 1px solid #d9cdfd;
+    background: color-mix(in srgb, var(--desk-accent) 8%, var(--surface));
+    border: 1px solid color-mix(in srgb, var(--desk-accent) 25%, var(--surface));
     border-radius: 10px;
     padding: 12px 14px;
+    margin-bottom: 12px;
     font-size: 14px;
 }
 
-.meeting-ready code {
-    background: #ffffff;
-    border-radius: 6px;
-    padding: 2px 8px;
-}
-
-.tabs {
-    display: flex;
-    gap: 4px;
-    border-bottom: 1px solid #eeedf2;
-}
-
-.tabs button {
-    border: 0;
-    border-bottom: 2px solid transparent;
-    background: transparent;
-    padding: 8px 12px;
-    font-size: 14px;
-    color: var(--chat-muted);
-}
-
-.tabs button.active {
-    color: var(--chat-text);
-    font-weight: 700;
-    border-bottom-color: var(--desk-accent);
-}
-
-.rows {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-    max-width: 860px;
-}
-
-.row {
-    display: flex;
-    gap: 12px;
-    align-items: center;
-    background: #ffffff;
-    border-radius: 10px;
-    padding: 10px 12px;
-}
-
-.row-text {
+.meeting-text {
     flex: 1;
     min-width: 0;
     display: flex;
     flex-direction: column;
     gap: 2px;
+}
+
+.meeting-text code {
+    font-size: 12px;
+    color: var(--chat-muted);
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.avatar-wrap {
+    position: relative;
+    flex: none;
+}
+
+.kind-badge {
+    position: absolute;
+    right: -5px;
+    bottom: -4px;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    border: 2px solid var(--surface);
+    display: grid;
+    place-items: center;
+    color: #ffffff;
+    background: #2bac76;
+    font-size: 9px;
+}
+
+.kind-badge.missed {
+    background: #e01e5a;
+}
+
+.page-row-meta.missed {
+    color: #c4314f;
+    font-weight: 700;
 }
 
 .summary {

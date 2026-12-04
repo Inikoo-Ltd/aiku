@@ -2,6 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue"
 import ActivityView from "./components/ActivityView.vue"
 import CallsView from "./components/CallsView.vue"
+import PersonHoverCard from "./components/PersonHoverCard.vue"
 import CallWindow from "./components/CallWindow.vue"
 import HomeView from "./components/HomeView.vue"
 import SettingsView from "./components/SettingsView.vue"
@@ -128,6 +129,7 @@ onBeforeUnmount(() => {
             <SettingsView v-else-if="verba.section === 'settings'" />
             <CallWindow v-if="calls.active || calls.incoming" />
             <StatusDialog v-if="verba.isStatusDialogOpen" @close="verba.isStatusDialogOpen = false" />
+            <PersonHoverCard />
             <JumpDialog v-if="isJumpOpen" @close="isJumpOpen = false" />
             <ShortcutsDialog v-if="isShortcutsOpen" @close="isShortcutsOpen = false" />
         </div>
@@ -144,7 +146,7 @@ onBeforeUnmount(() => {
 
 .starting {
     flex: 1;
-    background: #ffffff;
+    background: var(--surface);
 }
 
 .workspace {
