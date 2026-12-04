@@ -23,6 +23,10 @@ use App\Actions\Api\Group\Verba\GetMobileVerbaSettings;
 use App\Actions\Api\Group\Verba\IndexMobileVerbaSlackChannels;
 use App\Actions\Api\Group\Verba\IndexMobileVerbaSlackMessages;
 use App\Actions\Api\Group\Verba\UpdateMobileVerbaSettings;
+use App\Actions\Helpers\Ticket\Json\SearchTicketsToLink;
+use App\Actions\Helpers\WritingQuality\PolishWriting;
+use App\Actions\Tasks\Json\GetStaffTaskOptions;
+use App\Actions\Tasks\StoreStaffTask;
 use App\Actions\Api\Group\Auth\GetMobileAppVersion;
 use App\Actions\Api\Group\Auth\LoginMobileApp;
 use App\Actions\Api\Group\Auth\LogoutMobileApp;
@@ -327,6 +331,10 @@ Route::middleware([VerifyMobileAppKey::class, SetMobileApiLocale::class])->group
             Route::patch('/settings', UpdateMobileVerbaSettings::class)->name('settings.update');
             Route::get('/slack-desks', IndexMobileVerbaSlackChannels::class)->name('slack_desks.index');
             Route::get('/slack/{slackChannel}/messages', IndexMobileVerbaSlackMessages::class)->name('slack.messages.index');
+            Route::post('/polish', PolishWriting::class)->name('polish');
+            Route::get('/tasks/options', GetStaffTaskOptions::class)->name('tasks.options');
+            Route::post('/tasks', StoreStaffTask::class)->name('tasks.store');
+            Route::get('/tickets/search', [SearchTicketsToLink::class, 'inGroup'])->name('tickets.search');
             require base_path('routes/grp/web/verba_json.php');
         });
 

@@ -145,6 +145,81 @@ test('the staff app turns a message into a ticket and is told its reference', fu
     expect(\App\Models\Helpers\Ticket::where('reference', $response->json('reference'))->value('subject'))->toBe('Label printer, bench 2');
 });
 
+test('the desktop app polishes a Verba draft privately through the mobile API, INI-649', function () {
+    config()->set('services.openrouter.api_key', 'or-key');
+    $reply = fn (array $json) => ['choices' => [['message' => ['content' => json_encode($json)]]]];
+    \Illuminate\Support\Facades\Http::preventStrayRequests();
+    \Illuminate\Support\Facades\Http::fake([
+        'openrouter.ai/api/v1/chat/completions' => \Illuminate\Support\Facades\Http::sequence()
+            ->push($reply(['text' => 'Can you send 12 boxes of SoapD-05?']))
+            ->push($reply(['same_meaning' => true, 'same_language' => true, 'same_voice' => true])),
+    ]);
+    Sanctum::actingAs($this->me, ['mobile']);
+
+    postJson(route('grp.api.mobile.verba.polish'), ['text' => 'can you send 12 box of SoapD-05', 'channel' => 'verba'], $this->headers)
+        ->assertOk()
+        ->assertExactJson(['status' => 'polished', 'text' => 'Can you send 12 boxes of SoapD-05?']);
+
+    postJson(route('grp.api.mobile.verba.polish'), ['text' => 'hi', 'channel' => 'fax'], $this->headers)->assertUnprocessable();
+    expect(\Illuminate\Support\Facades\Http::recorded()->every(fn (array $pair) => $pair[0]['provider']['zdr'] === true))->toBeTrue();
+});
+
+test('the desktop app raises a task from a Verba message the way the web dialog does, INI-649', function () {
+    $conversation = StoreStaffConversation::run($this->other, ['user_ids' => [$this->me->id]]);
+    $message      = SendStaffMessage::run($conversation, $this->other, ['body' => 'Restock the diffusers on bay 4']);
+    Sanctum::actingAs($this->me, ['mobile']);
+
+    getJson(route('grp.api.mobile.verba.tasks.options'), $this->headers)
+        ->assertOk()
+        ->assertJsonStructure(['departments', 'my_departments', 'priorities' => [['value', 'label']], 'statuses' => [['value', 'label']]]);
+
+    $response = postJson(route('grp.api.mobile.verba.tasks.store'), [
+        'subject'           => 'Restock diffusers',
+        'description'       => 'Restock the diffusers on bay 4',
+        'assignee_id'       => $this->other->id,
+        'subtasks'          => [['title' => 'Count bay 4', 'status' => 'todo']],
+        'priority'          => 'normal',
+        'source_message_id' => $message->id,
+        'confirm_copy'      => 1,
+    ], $this->headers);
+
+    $response->assertCreated()
+        ->assertJsonPath('data.subject', 'Restock diffusers')
+        ->assertJsonPath('data.assignee.id', $this->other->id)
+        ->assertJsonPath('data.requester.id', $this->me->id)
+        ->assertJsonPath('data.subtasks.0.title', 'Count bay 4');
+
+    $task = \App\Models\Tasks\StaffTask::where('reference', $response->json('data.reference'))->sole();
+    expect($task->requester_id)->toBe($this->me->id)
+        ->and($task->description)->toBe('Restock the diffusers on bay 4');
+});
+
+test('the desktop app finds a ticket to add a Verba message to, INI-649', function () {
+    $conversation = StoreStaffConversation::run($this->other, ['user_ids' => [$this->me->id]]);
+    $message      = SendStaffMessage::run($conversation, $this->other, ['body' => 'The scale on bench 3 reads wrong']);
+    Sanctum::actingAs($this->me, ['mobile']);
+    $reference = postJson(route('grp.api.mobile.verba.staff.message-records.ticket.store', ['source' => 'verba', 'id' => $message->id]), ['subject' => 'Scale bench 3', 'confirm_copy' => true], $this->headers)
+        ->assertCreated()->json('reference');
+
+    getJson(route('grp.api.mobile.verba.tickets.search', ['search' => $reference]), $this->headers)
+        ->assertOk()
+        ->assertJsonPath('0.reference', $reference)
+        ->assertJsonPath('0.subject', 'Scale bench 3')
+        ->assertJsonStructure([['id', 'reference', 'subject', 'status_label', 'status_icon', 'type_icon']]);
+
+    getJson(route('grp.api.mobile.verba.tickets.search'), $this->headers)->assertOk()->assertExactJson([]);
+});
+
+test('the Verba polish, task and ticket search endpoints need a mobile token, INI-649', function () {
+    postJson(route('grp.api.mobile.verba.polish'), ['text' => 'hi', 'channel' => 'verba'], $this->headers)->assertUnauthorized();
+    getJson(route('grp.api.mobile.verba.tasks.options'), $this->headers)->assertUnauthorized();
+    postJson(route('grp.api.mobile.verba.tasks.store'), ['subject' => 'x', 'assignee_id' => $this->other->id], $this->headers)->assertUnauthorized();
+    getJson(route('grp.api.mobile.verba.tickets.search', ['search' => 'x']), $this->headers)->assertUnauthorized();
+
+    Sanctum::actingAs($this->me, ['other']);
+    getJson(route('grp.api.mobile.verba.tasks.options'), $this->headers)->assertForbidden();
+});
+
 test('the staff app shows and saves only the Verba choices, which follow the account', function () {
     Sanctum::actingAs($this->me, ['mobile']);
     $conversation = StoreStaffConversation::run($this->other, ['user_ids' => [$this->me->id]]);
