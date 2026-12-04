@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="verba_cancel">Avbryt</string>
+    <string name="verba_menu_nickname">Ange smeknamn</string>
+    <string name="verba_menu_wallpaper">Bakgrund för den här chatten</string>
+    <string name="verba_nickname_only_you">Bara du ser det</string>
+    <string name="verba_nickname_explained">Visas i stället för det riktiga namnet i dina listor, i chattens rubrik och i omnämnanden. Alla andra ser fortfarande ”%1$s”.</string>
+    <string name="verba_nickname_count">%1$d / %2$d</string>
+    <string name="verba_nickname_save">Spara smeknamn</string>
+    <string name="verba_nickname_use_own">Använd eget namn</string>
+    <string name="verba_nickname_saved">Smeknamnet sparat</string>
+    <string name="verba_nickname_failed">Smeknamnet sparades inte</string>
+    <string name="verba_wallpaper_only_you">Bara du ser den. Dina andra chattar behåller bakgrunden från Verba-inställningarna.</string>
+    <string name="verba_wallpaper_pattern">Mönster</string>
+    <string name="verba_wallpaper_colour">Färg</string>
+    <string name="verba_wallpaper_none">Ingen</string>
+    <string name="verba_wallpaper_save">Spara för den här chatten</string>
+    <string name="verba_wallpaper_default">Använd min standardbakgrund</string>
+    <string name="verba_wallpaper_default_short">Standard</string>
+    <string name="verba_wallpaper_saved">Bakgrunden sparad</string>
+    <string name="verba_wallpaper_failed">Bakgrunden sparades inte</string>
+    <string name="verba_wallpaper_dots">Prickar</string>
+    <string name="verba_wallpaper_waves">Vågor</string>
+    <string name="verba_wallpaper_watercolour">Akvarell</string>
+    <string name="verba_wallpaper_snow">Vinterljus</string>
+    <string name="verba_wallpaper_colour_only">Färg</string>
+    <string name="verba_wallpaper_preview_them">Kan du ställa undan 2 kartonger?</string>
+    <string name="verba_wallpaper_preview_me">Klart, de står på plats 4.</string>
+
+    <string name="verba_profile_title">Profil</string>
+    <string name="verba_profile_failed">Profilen kunde inte läsas in</string>
+    <string name="verba_profile_message">Meddelande</string>
+    <string name="verba_profile_search">Sök</string>
+    <string name="verba_profile_real_name">%1$s · ditt smeknamn för personen</string>
+    <string name="verba_profile_online">Online nu</string>
+    <string name="verba_profile_last_seen">Senast sedd %1$s</string>
+    <string name="verba_profile_minutes_ago">för %1$d min sedan</string>
+    <string name="verba_profile_hours_ago">för %1$d tim sedan</string>
+    <string name="verba_profile_days_ago">för %1$d dagar sedan</string>
+    <string name="verba_profile_local_time">%1$s lokal tid</string>
+    <string name="verba_profile_nickname_row">Smeknamn som bara du ser</string>
+    <string name="verba_profile_no_nickname">Inget</string>
+
+    <string name="verba_media_title">Media, filer och länkar</string>
+    <string name="verba_media_failed">Media, filer och länkar kunde inte läsas in</string>
+    <string name="verba_media_tab_media">Media %1$d</string>
+    <string name="verba_media_tab_files">Filer %1$d</string>
+    <string name="verba_media_tab_links">Länkar %1$d</string>
+    <string name="verba_media_empty_title">Inget delat än</string>
+    <string name="verba_media_empty_body">Foton, filer och länkar som delats i den här chatten visas här.</string>
+    <string name="verba_media_more">Läs in fler</string>
+    <string name="verba_media_save">Spara på telefonen</string>
+    <string name="verba_media_copy_link">Kopiera länk</string>
+    <string name="verba_media_link_copied">Länken kopierad</string>
+
+    <string name="verba_desk_title">V·Desk-information</string>
+    <string name="verba_desk_failed">Den här V·Desken kunde inte läsas in</string>
+    <string name="verba_desk_public">Offentlig</string>
+    <string name="verba_desk_from_slack_note">Hämtad från företagets Slack. Meddelanden som skrivs här visas också i Slack.</string>
+    <string name="verba_desk_this_week">Den här veckan: %1$d meddelanden från %2$d personer</string>
+    <string name="verba_desk_members">Medlemmar (%1$d)</string>
+    <string name="verba_desk_slack_member_count">%1$d medlemmar i Slack</string>
+    <string name="verba_desk_no_member_list">Slack delar inte vilka som är med i kanaler som hämtats till Verba, så här finns ingen medlemslista, bara antalet.</string>
+    <string name="verba_desk_search_members">Sök medlemmar</string>
+    <string name="verba_desk_see_all">Visa alla %1$d medlemmar</string>
+</resources>

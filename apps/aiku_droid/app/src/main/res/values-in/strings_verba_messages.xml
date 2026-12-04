@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="verba_remind_me">Ingatkan saya</string>
+    <string name="verba_remind_in_hour">Dalam 1 jam</string>
+    <string name="verba_remind_tomorrow">Besok pukul 9:00</string>
+    <string name="verba_remind_pick">Pilih tanggal dan waktu</string>
+    <string name="verba_remind_set">Pengingat diatur untuk %1$s</string>
+    <string name="verba_remind_failed">Pengingat tidak diatur</string>
+    <string name="verba_ticket_action">Jadikan tiket</string>
+    <string name="verba_ticket_title">Tiket baru dari pesan ini</string>
+    <string name="verba_ticket_subject">Subjek</string>
+    <string name="verba_ticket_description">Deskripsi</string>
+    <string name="verba_ticket_private_note">Pesan ini bersifat privat. Teksnya akan disalin ke tiket.</string>
+    <string name="verba_ticket_create">Buat tiket</string>
+    <string name="verba_ticket_created">Tiket dibuat</string>
+    <string name="verba_ticket_failed">Tiket tidak dibuat</string>
+    <string name="verba_ticket_loading">Menyiapkan tiket…</string>
+    <string name="verba_voice_play">Putar pesan suara</string>
+    <string name="verba_voice_pause">Jeda pesan suara</string>
+    <string name="verba_voice_failed">Pesan suara tidak dapat diputar</string>
+    <string name="verba_voice_record">Rekam catatan suara</string>
+    <string name="verba_voice_send">Kirim catatan suara</string>
+    <string name="verba_voice_cancel">Batalkan rekaman</string>
+    <string name="verba_voice_recording">Merekam %1$s</string>
+    <string name="verba_voice_no_permission">Izinkan mikrofon untuk merekam catatan suara</string>
+    <string name="verba_voice_record_failed">Catatan suara tidak dapat direkam</string>
+    <string name="verba_gif">GIF</string>
+    <string name="verba_gif_title">Kirim GIF</string>
+    <string name="verba_gif_search">Cari GIF</string>
+    <string name="verba_gif_empty">GIF tidak ditemukan</string>
+    <string name="verba_gif_failed">GIF tidak dapat dimuat</string>
+    <string name="verba_reaction_more">Reaksi lainnya</string>
+    <string name="verba_reactions_smileys">Smiley</string>
+    <string name="verba_reactions_gestures">Gestur</string>
+    <string name="verba_reactions_work">Kerja</string>
+    <string name="verba_reactions_hearts">Hati</string>
+    <string name="verba_video">Video</string>
+    <string name="verba_play_video">Putar video</string>
+</resources>

@@ -26732,5 +26732,9 @@
     "Products you add to the new channel get their name and description in this language. You can change it later in the channel settings.": "Produsele pe care le adăugați în noul canal primesc numele și descrierea în această limbă. O puteți schimba mai târziu în setările canalului.",
     "The language could not be saved, please try again.": "Limba nu a putut fi salvată, vă rugăm să încercați din nou.",
     "Products you add to this channel from now on get their name and description in this language, where we have a translation. Products already in this channel keep their texts: select them in My Products and use Re-translate to change them.": "Produsele pe care le adăugați de acum în acest canal primesc numele și descrierea în această limbă, acolo unde avem o traducere. Produsele aflate deja în canal își păstrează textele: selectați-le în Produsele mele și folosiți Re-translate pentru a le schimba.",
-    "Change language": "Schimbă limba"
+    "Change language": "Schimbă limba",
+    "Choose a webmaster": "Alegeți un webmaster",
+    "No webmaster assigned": "Niciun webmaster atribuit",
+    "Nobody is picked in Assign to, so the task waits in the webmaster department until someone takes it. It is better to assign it to a webmaster. Send it anyway?": "Nu este selectat nimeni la Atribuiți către, așa că sarcina va aștepta în departamentul de webmasteri până când cineva o preia. Este mai bine să o atribuiți unui webmaster. O trimiteți totuși?",
+    "Send without webmaster": "Trimiteți fără webmaster"
 }

@@ -12,6 +12,8 @@ import { Textarea } from "primevue"
 import RichTextField from "@/Components/Catalogue/ProductSetting/RichTextField.vue"
 import KeywordsInput from "@/Components/Catalogue/ProductSetting/KeywordsInput.vue"
 import StructuredDataList from "@/Components/Seo/StructuredDataList.vue"
+import SeoWebmasterSelect from "@/Components/Seo/SeoWebmasterSelect.vue"
+import { useSeoWebmasterConfirm } from "@/Composables/useSeoWebmasterConfirm"
 import type { WebpageStructuredDataSource } from "@/Iris/Composables/useWebpageStructuredData"
 import { htmlFields, type SeoReview, type SeoSuggestionField } from "@/Components/Catalogue/ProductSetting/types"
 
@@ -36,6 +38,7 @@ const suggestions = ref<Record<string, string>>({})
 const structuredDataItems = ref<{ json_ld: string }[]>([])
 const errors = ref<Record<string, string>>({})
 const isSending = ref(false)
+const webmasterId = ref<number | null>(null)
 
 const structuredDataField = computed(() => props.review.fields.find((field) => field.group === "structured_data") ?? null)
 
@@ -47,6 +50,7 @@ const resetForm = () => {
     structuredDataItems.value = (structuredDataField.value?.suggestion?.items ?? [])
         .filter((item) => !item.is_implemented)
         .map((item) => ({ json_ld: item.json_ld }))
+    webmasterId.value = props.review.webmasters.some((webmaster) => webmaster.value === props.review.webmaster_id) ? props.review.webmaster_id : null
     errors.value = {}
 }
 
@@ -96,7 +100,11 @@ const saveStructuredData = (index: number) => router.post(
     },
 )
 
-const send = () => {
+const confirmWebmaster = useSeoWebmasterConfirm()
+
+const send = () => confirmWebmaster(textFields.value.some(isWritten) && !webmasterId.value, post)
+
+const post = () => {
     isSending.value = true
     errors.value = {}
 
@@ -106,6 +114,7 @@ const send = () => {
             keywords: keywords.value.join(", "),
             suggestions: Object.fromEntries(textFields.value.map((field) => [field.field, isWritten(field) ? suggestions.value[field.field] : ""])),
             structured_data: writtenStructuredDataItems.value,
+            webmaster_id: webmasterId.value,
         },
         {
             preserveScroll: true,
@@ -248,6 +257,7 @@ const send = () => {
         <div v-if="!isReadOnly" class="sticky bottom-0 z-10 flex flex-wrap items-center justify-end gap-3 rounded-lg border border-gray-200 bg-white px-4 py-3 shadow-md">
             <span v-if="!keywords.length" class="text-sm text-amber-700">{{ ctrans("Add targeted keywords before sending") }}</span>
             <span class="text-sm text-gray-600">{{ ctrans(":count suggestions written", { count: String(writtenCount) }) }}</span>
+            <SeoWebmasterSelect v-model="webmasterId" :options="review.webmasters" :disabled="isSending" :invalid="!!errors.webmaster_id" />
             <Button
                 type="primary"
                 :label="ctrans('Send suggestions to webmaster')"

@@ -1,0 +1,114 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tab_verba">Verba</string>
+    <string name="verba_title">Verba</string>
+    <string name="verba_section_home">होम</string>
+    <string name="verba_section_ops">V·Ops</string>
+    <string name="verba_section_verbs">Verbs</string>
+    <string name="verba_section_desks">V·Desks</string>
+    <string name="verba_section_activity">गतिविधि</string>
+    <string name="verba_section_calls">कॉल</string>
+    <string name="verba_search">Verba में खोजें</string>
+    <string name="verba_new_verb">नया Verb</string>
+    <string name="verba_settings">Verba सेटिंग</string>
+    <string name="verba_failed">Verba लोड नहीं हो सका</string>
+    <string name="verba_star">स्टार लगाएँ</string>
+    <string name="verba_unstar">स्टार हटाएँ</string>
+    <string name="verba_starred_toast">स्टार लगाया गया</string>
+    <string name="verba_unstarred_toast">स्टार हटाया गया</string>
+    <string name="verba_undo">पहले जैसा करें</string>
+    <string name="verba_you_prefix">आप: %1$s</string>
+    <string name="verba_voice_message">वॉइस संदेश</string>
+    <string name="verba_photo">फ़ोटो</string>
+    <string name="verba_attachment">अटैचमेंट</string>
+    <string name="verba_yesterday">कल</string>
+    <string name="verba_today">आज</string>
+
+    <string name="verba_ops_filter_all">सभी</string>
+    <string name="verba_ops_filter_unread">अपठित</string>
+    <string name="verba_ops_filter_delivery_notes">डिलीवरी नोट</string>
+    <string name="verba_ops_filter_picking">पिकिंग</string>
+    <string name="verba_ops_filter_orders">ऑर्डर</string>
+    <string name="verba_ops_filter_tasks">कार्य</string>
+    <string name="verba_ops_filter_tickets">टिकट</string>
+    <string name="verba_ops_empty_title">कोई कार्य चैट नहीं</string>
+    <string name="verba_ops_empty_body">डिलीवरी नोट, पिकिंग सत्र, ऑर्डर, कार्य और टिकट से जुड़ी चैट यहाँ दिखती हैं।</string>
+    <string name="verba_context_delivery_note">डिलीवरी नोट</string>
+    <string name="verba_context_picking_session">पिकिंग सत्र</string>
+    <string name="verba_context_order">ऑर्डर</string>
+    <string name="verba_context_task">कार्य</string>
+    <string name="verba_context_ticket">टिकट</string>
+    <string name="verba_context_customer_chat">ग्राहक चैट</string>
+    <string name="verba_context_record">रिकॉर्ड</string>
+
+    <string name="verba_find_coworker">सहकर्मी खोजें</string>
+    <string name="verba_online_now">अभी ऑनलाइन · %1$d</string>
+    <string name="verba_teams">टीमें</string>
+    <string name="verba_direct_messages">सीधे संदेश</string>
+    <string name="verba_verbs_empty_title">अभी कोई सीधा संदेश नहीं</string>
+    <string name="verba_verbs_empty_body">किसी सहकर्मी को संदेश भेजने के लिए नया Verb शुरू करें।</string>
+
+    <string name="verba_desks_filter_all">सभी</string>
+    <string name="verba_desks_filter_public">सार्वजनिक</string>
+    <string name="verba_desks_filter_private">निजी</string>
+    <string name="verba_desks_search">हर चैनल में खोजें</string>
+    <string name="verba_desks_private_tag">निजी</string>
+    <string name="verba_desks_slack_tag">Slack से</string>
+    <string name="verba_desks_empty_title">कोई V·Desk नहीं</string>
+    <string name="verba_desks_empty_body">Slack कनेक्ट करने के बाद Slack चैनल दिखते हैं।</string>
+
+    <string name="verba_new_verb_title">नया Verb</string>
+    <string name="verba_new_verb_search">लोगों को खोजें</string>
+    <string name="verba_new_verb_failed">चैट शुरू नहीं हो सकी</string>
+
+    <string name="verba_chat_failed">यह चैट लोड नहीं हो सकी</string>
+    <string name="verba_chat_placeholder">%1$s को संदेश</string>
+    <string name="verba_chat_send">भेजें</string>
+    <string name="verba_chat_send_failed">संदेश नहीं भेजा गया</string>
+    <string name="verba_chat_closed">आप इस चैट में नहीं लिख सकते</string>
+    <string name="verba_chat_typing">%1$s लिख रहे हैं…</string>
+    <string name="verba_chat_online">ऑनलाइन</string>
+    <string name="verba_chat_members">%1$d सदस्य</string>
+    <string name="verba_chat_open_record">खोलें</string>
+    <string name="verba_chat_replying_to">%1$s को जवाब</string>
+    <string name="verba_chat_cancel_reply">जवाब रद्द करें</string>
+    <string name="verba_chat_forwarded">फ़ॉरवर्ड किया गया</string>
+    <string name="verba_chat_important">ज़रूरी</string>
+    <string name="verba_chat_translated">अनुवादित · मूल दिखाएँ</string>
+    <string name="verba_chat_show_translation">अनुवाद दिखाएँ</string>
+    <string name="verba_chat_sent">भेजा गया</string>
+    <string name="verba_chat_delivered">पहुँच गया</string>
+    <string name="verba_chat_read">पढ़ा गया</string>
+    <string name="verba_chat_menu">चैट मेनू</string>
+    <string name="verba_chat_voice_call">वॉइस कॉल</string>
+    <string name="verba_chat_video_call">वीडियो कॉल</string>
+    <string name="verba_chat_add">फ़ोटो या फ़ाइलें जोड़ें</string>
+    <string name="verba_chat_empty">अभी कोई संदेश नहीं। नमस्ते कहें।</string>
+    <string name="verba_chat_replies">%1$d जवाब</string>
+    <string name="verba_slack_deleted">यह संदेश हटा दिया गया</string>
+
+    <string name="verba_message_actions">संदेश कार्रवाइयाँ</string>
+    <string name="verba_action_reply">जवाब दें</string>
+    <string name="verba_action_forward">फ़ॉरवर्ड करें</string>
+    <string name="verba_action_translate">अनुवाद करें</string>
+    <string name="verba_action_copy">टेक्स्ट कॉपी करें</string>
+    <string name="verba_copied">कॉपी किया गया</string>
+    <string name="verba_remove_attachment">अटैचमेंट हटाएँ</string>
+    <string name="verba_forward_title">इसे फ़ॉरवर्ड करें</string>
+    <string name="verba_forward_search">चैट खोजें</string>
+    <string name="verba_forwarded_toast">फ़ॉरवर्ड किया गया</string>
+    <string name="verba_forward_failed">संदेश फ़ॉरवर्ड नहीं हुआ</string>
+    <string name="verba_search_in_chat">चैट में खोजें</string>
+    <string name="verba_search_close">खोज बंद करें</string>
+    <string name="verba_search_position">%2$d में से %1$d</string>
+    <string name="verba_search_older">पुराना परिणाम</string>
+    <string name="verba_search_newer">नया परिणाम</string>
+
+    <string name="verba_join_title">Verba से जुड़ें</string>
+    <string name="verba_join_body">सीधे संदेशों और कार्य चैट में लिखने के लिए अपना Slack Verba से कनेक्ट करें।</string>
+    <string name="verba_join_deadline">%1$s से V·Ops चैट में लिखने के लिए आपको Verba से जुड़ना होगा।</string>
+    <string name="verba_join_open">वेब पर जुड़ें</string>
+
+    <string name="verba_coming_title">जल्द ही इस ऐप में</string>
+    <string name="verba_coming_body">अभी इसके लिए वेब पर Verba का उपयोग करें।</string>
+</resources>

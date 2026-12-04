@@ -26497,5 +26497,9 @@
     "Products you add to the new channel get their name and description in this language. You can change it later in the channel settings.": "您添加到新渠道的商品将使用此语言的名称和描述。您可以稍后在渠道设置中更改。",
     "The language could not be saved, please try again.": "无法保存语言，请重试。",
     "Products you add to this channel from now on get their name and description in this language, where we have a translation. Products already in this channel keep their texts: select them in My Products and use Re-translate to change them.": "从现在起添加到此渠道的商品将使用此语言的名称和描述（如有翻译）。渠道中已有的商品保留其文字：在我的产品中选择它们，然后使用 Re-translate 更改。",
-    "Change language": "更改语言"
+    "Change language": "更改语言",
+    "Choose a webmaster": "选择网站管理员",
+    "No webmaster assigned": "未分配网站管理员",
+    "Nobody is picked in Assign to, so the task waits in the webmaster department until someone takes it. It is better to assign it to a webmaster. Send it anyway?": "“分配给”中未选择任何人，因此该任务将在网站管理员部门等待，直到有人接手。最好将其分配给一名网站管理员。仍要发送吗？",
+    "Send without webmaster": "不分配网站管理员直接发送"
 }

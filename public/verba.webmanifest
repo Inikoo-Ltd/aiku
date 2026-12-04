@@ -2,7 +2,7 @@
     "id": "/vx",
     "name": "Verba",
     "short_name": "Verba",
-    "start_url": "/vx",
+    "start_url": "/vx?app=verba",
     "scope": "/",
     "display": "standalone",
     "launch_handler": { "client_mode": ["navigate-existing", "auto"] },

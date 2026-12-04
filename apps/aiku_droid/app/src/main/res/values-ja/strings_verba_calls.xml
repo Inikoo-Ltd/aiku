@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="verba_push_channel_messages">Verbaのメッセージ</string>
+    <string name="verba_push_channel_messages_description">Verbaのダイレクトメッセージ、グループメッセージ、メンション。誰が書いたかだけを伝え、内容は伝えません。</string>
+    <string name="verba_push_channel_calls">Verbaの通話</string>
+    <string name="verba_push_channel_calls_description">同僚からVerbaで着信があると鳴ります。</string>
+    <string name="verba_call_answer">応答</string>
+    <string name="verba_call_decline">拒否</string>
+    <string name="verba_call_voice">音声通話</string>
+    <string name="verba_call_video">ビデオ通話</string>
+    <string name="verba_call_incoming_voice">音声通話の着信</string>
+    <string name="verba_call_incoming_video">ビデオ通話の着信</string>
+    <string name="verba_call_ringing">呼び出し中…</string>
+    <string name="verba_call_connecting">接続中…</string>
+    <string name="verba_call_in_call">通話中 · %1$s</string>
+    <string name="verba_call_ended">通話が終了しました</string>
+    <string name="verba_call_failed">通話を開始できませんでした</string>
+    <string name="verba_call_join_failed">通話に参加できませんでした</string>
+    <string name="verba_call_no_answer">応答なし</string>
+    <string name="verba_call_mute">ミュート</string>
+    <string name="verba_call_unmute">ミュート解除</string>
+    <string name="verba_call_camera_on">カメラをオン</string>
+    <string name="verba_call_camera_off">カメラをオフ</string>
+    <string name="verba_call_speaker_on">スピーカーオン</string>
+    <string name="verba_call_speaker_off">スピーカーオフ</string>
+    <string name="verba_call_hang_up">通話を終了</string>
+    <string name="verba_call_you">あなた</string>
+    <string name="verba_call_waiting_for_others">他の参加者を待っています</string>
+</resources>

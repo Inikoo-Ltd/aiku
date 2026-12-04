@@ -27333,5 +27333,9 @@
     "Products you add to the new channel get their name and description in this language. You can change it later in the channel settings.": "Les produits que vous ajoutez au nouveau canal reçoivent leur nom et leur description dans cette langue. Vous pourrez la modifier plus tard dans les paramètres du canal.",
     "The language could not be saved, please try again.": "La langue n'a pas pu être enregistrée, veuillez réessayer.",
     "Products you add to this channel from now on get their name and description in this language, where we have a translation. Products already in this channel keep their texts: select them in My Products and use Re-translate to change them.": "Les produits que vous ajoutez désormais à ce canal reçoivent leur nom et leur description dans cette langue, lorsque nous avons une traduction. Les produits déjà présents dans le canal gardent leurs textes : sélectionnez-les dans Mes produits et utilisez Re-translate pour les modifier.",
-    "Change language": "Changer de langue"
+    "Change language": "Changer de langue",
+    "Choose a webmaster": "Choisir un webmaster",
+    "No webmaster assigned": "Aucun webmaster assigné",
+    "Nobody is picked in Assign to, so the task waits in the webmaster department until someone takes it. It is better to assign it to a webmaster. Send it anyway?": "Personne n'est sélectionné dans Assigner à, la tâche attendra donc dans le service webmaster jusqu'à ce que quelqu'un la prenne. Mieux vaut l'assigner à un webmaster. L'envoyer quand même ?",
+    "Send without webmaster": "Envoyer sans webmaster"
 }

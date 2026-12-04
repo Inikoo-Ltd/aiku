@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="verba_remind_me">Atgādināt</string>
+    <string name="verba_remind_in_hour">Pēc 1 stundas</string>
+    <string name="verba_remind_tomorrow">Rīt plkst. 9:00</string>
+    <string name="verba_remind_pick">Izvēlēties datumu un laiku</string>
+    <string name="verba_remind_set">Atgādinājums iestatīts: %1$s</string>
+    <string name="verba_remind_failed">Atgādinājums netika iestatīts</string>
+    <string name="verba_ticket_action">Pārvērst par pieteikumu</string>
+    <string name="verba_ticket_title">Jauns pieteikums no šīs ziņas</string>
+    <string name="verba_ticket_subject">Temats</string>
+    <string name="verba_ticket_description">Apraksts</string>
+    <string name="verba_ticket_private_note">Šī ziņa ir privāta. Tās teksts tiks iekopēts pieteikumā.</string>
+    <string name="verba_ticket_create">Izveidot pieteikumu</string>
+    <string name="verba_ticket_created">Pieteikums izveidots</string>
+    <string name="verba_ticket_failed">Pieteikums netika izveidots</string>
+    <string name="verba_ticket_loading">Gatavo pieteikumu…</string>
+    <string name="verba_voice_play">Atskaņot balss ziņu</string>
+    <string name="verba_voice_pause">Pauzēt balss ziņu</string>
+    <string name="verba_voice_failed">Balss ziņu nevarēja atskaņot</string>
+    <string name="verba_voice_record">Ierakstīt balss piezīmi</string>
+    <string name="verba_voice_send">Sūtīt balss piezīmi</string>
+    <string name="verba_voice_cancel">Atcelt ierakstu</string>
+    <string name="verba_voice_recording">Ieraksta %1$s</string>
+    <string name="verba_voice_no_permission">Atļaujiet mikrofonu, lai ierakstītu balss piezīmes</string>
+    <string name="verba_voice_record_failed">Balss piezīmi nevarēja ierakstīt</string>
+    <string name="verba_gif">GIF</string>
+    <string name="verba_gif_title">Sūtīt GIF</string>
+    <string name="verba_gif_search">Meklēt GIF</string>
+    <string name="verba_gif_empty">GIF netika atrasti</string>
+    <string name="verba_gif_failed">GIF nevarēja ielādēt</string>
+    <string name="verba_reaction_more">Vairāk reakciju</string>
+    <string name="verba_reactions_smileys">Smaidiņi</string>
+    <string name="verba_reactions_gestures">Žesti</string>
+    <string name="verba_reactions_work">Darbs</string>
+    <string name="verba_reactions_hearts">Sirdis</string>
+    <string name="verba_video">Video</string>
+    <string name="verba_play_video">Atskaņot video</string>
+</resources>

@@ -73,7 +73,6 @@ import io.aiku.droid.ui.mywork.LocalWorkBadges
 import io.aiku.droid.ui.mywork.elapsedSince
 import io.aiku.droid.ui.mywork.elapsedText
 import io.aiku.droid.ui.navigation.LocalWarehouses
-import io.aiku.droid.ui.navigation.MainTab
 import io.aiku.droid.ui.states.SessionExpiredScreen
 import io.aiku.droid.ui.theme.LocalAikuColors
 import java.time.Instant
@@ -160,7 +159,7 @@ private fun InboxContent(state: InboxUiState, actions: InboxActions) {
                     modifier = Modifier.onSizeChanged { headerHeight = it.height },
                 )
             },
-            activeTab = MainTab.Inbox,
+            activeTab = null,
             spacing = 10.dp,
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 16.dp),
             scrollState = scrollState,

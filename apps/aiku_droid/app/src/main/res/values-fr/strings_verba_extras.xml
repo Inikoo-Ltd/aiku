@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="verba_cancel">Annuler</string>
+    <string name="verba_menu_nickname">Définir un surnom</string>
+    <string name="verba_menu_wallpaper">Fond d\'écran pour cette discussion</string>
+    <string name="verba_nickname_only_you">Vous seul le voyez</string>
+    <string name="verba_nickname_explained">S\'affiche à la place du vrai nom dans vos listes, l\'en-tête de cette discussion et les mentions. Les autres voient toujours « %1$s ».</string>
+    <string name="verba_nickname_count">%1$d / %2$d</string>
+    <string name="verba_nickname_save">Enregistrer le surnom</string>
+    <string name="verba_nickname_use_own">Utiliser son vrai nom</string>
+    <string name="verba_nickname_saved">Surnom enregistré</string>
+    <string name="verba_nickname_failed">Le surnom n\'a pas été enregistré</string>
+    <string name="verba_wallpaper_only_you">Vous seul le voyez. Vos autres discussions gardent le fond d\'écran des paramètres de Verba.</string>
+    <string name="verba_wallpaper_pattern">Motif</string>
+    <string name="verba_wallpaper_colour">Couleur</string>
+    <string name="verba_wallpaper_none">Aucun</string>
+    <string name="verba_wallpaper_save">Enregistrer pour cette discussion</string>
+    <string name="verba_wallpaper_default">Utiliser mon fond d\'écran par défaut</string>
+    <string name="verba_wallpaper_default_short">Par défaut</string>
+    <string name="verba_wallpaper_saved">Fond d\'écran enregistré</string>
+    <string name="verba_wallpaper_failed">Le fond d\'écran n\'a pas été enregistré</string>
+    <string name="verba_wallpaper_dots">Points</string>
+    <string name="verba_wallpaper_waves">Vagues</string>
+    <string name="verba_wallpaper_watercolour">Aquarelle</string>
+    <string name="verba_wallpaper_snow">Lumières d\'hiver</string>
+    <string name="verba_wallpaper_colour_only">Couleur</string>
+    <string name="verba_wallpaper_preview_them">Pouvez-vous mettre 2 cartons de côté ?</string>
+    <string name="verba_wallpaper_preview_me">C\'est fait, ils sont à l\'emplacement 4.</string>
+
+    <string name="verba_profile_title">Profil</string>
+    <string name="verba_profile_failed">Impossible de charger ce profil</string>
+    <string name="verba_profile_message">Message</string>
+    <string name="verba_profile_search">Rechercher</string>
+    <string name="verba_profile_real_name">%1$s · votre surnom pour cette personne</string>
+    <string name="verba_profile_online">En ligne</string>
+    <string name="verba_profile_last_seen">Vu %1$s</string>
+    <string name="verba_profile_minutes_ago">il y a %1$d min</string>
+    <string name="verba_profile_hours_ago">il y a %1$d h</string>
+    <string name="verba_profile_days_ago">il y a %1$d jours</string>
+    <string name="verba_profile_local_time">%1$s heure locale</string>
+    <string name="verba_profile_nickname_row">Surnom que vous seul voyez</string>
+    <string name="verba_profile_no_nickname">Aucun</string>
+
+    <string name="verba_media_title">Médias, fichiers et liens</string>
+    <string name="verba_media_failed">Impossible de charger les médias, fichiers et liens</string>
+    <string name="verba_media_tab_media">Médias %1$d</string>
+    <string name="verba_media_tab_files">Fichiers %1$d</string>
+    <string name="verba_media_tab_links">Liens %1$d</string>
+    <string name="verba_media_empty_title">Rien de partagé pour l\'instant</string>
+    <string name="verba_media_empty_body">Les photos, fichiers et liens partagés dans cette discussion s\'affichent ici.</string>
+    <string name="verba_media_more">Charger plus</string>
+    <string name="verba_media_save">Enregistrer sur le téléphone</string>
+    <string name="verba_media_copy_link">Copier le lien</string>
+    <string name="verba_media_link_copied">Lien copié</string>
+
+    <string name="verba_desk_title">Détails du V·Desk</string>
+    <string name="verba_desk_failed">Impossible de charger ce V·Desk</string>
+    <string name="verba_desk_public">Public</string>
+    <string name="verba_desk_from_slack_note">Repris du Slack de l\'entreprise. Les messages écrits ici apparaissent aussi dans Slack.</string>
+    <string name="verba_desk_this_week">Cette semaine : %1$d messages de %2$d personnes</string>
+    <string name="verba_desk_members">Membres (%1$d)</string>
+    <string name="verba_desk_slack_member_count">%1$d membres dans Slack</string>
+    <string name="verba_desk_no_member_list">Slack ne partage pas qui fait partie des canaux repris dans Verba : il n\'y a donc pas de liste des membres ici, seulement leur nombre.</string>
+    <string name="verba_desk_search_members">Rechercher des membres</string>
+    <string name="verba_desk_see_all">Voir les %1$d membres</string>
+</resources>

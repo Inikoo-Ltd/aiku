@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="verba_remind_me">Lembrar-me</string>
+    <string name="verba_remind_in_hour">Daqui a 1 hora</string>
+    <string name="verba_remind_tomorrow">Amanhã às 9:00</string>
+    <string name="verba_remind_pick">Escolher data e hora</string>
+    <string name="verba_remind_set">Lembrete definido para %1$s</string>
+    <string name="verba_remind_failed">O lembrete não foi definido</string>
+    <string name="verba_ticket_action">Transformar em ticket</string>
+    <string name="verba_ticket_title">Novo ticket a partir desta mensagem</string>
+    <string name="verba_ticket_subject">Assunto</string>
+    <string name="verba_ticket_description">Descrição</string>
+    <string name="verba_ticket_private_note">Esta mensagem é privada. O texto será copiado para o ticket.</string>
+    <string name="verba_ticket_create">Criar ticket</string>
+    <string name="verba_ticket_created">Ticket criado</string>
+    <string name="verba_ticket_failed">O ticket não foi criado</string>
+    <string name="verba_ticket_loading">A preparar o ticket…</string>
+    <string name="verba_voice_play">Reproduzir mensagem de voz</string>
+    <string name="verba_voice_pause">Pausar mensagem de voz</string>
+    <string name="verba_voice_failed">Não foi possível reproduzir a mensagem de voz</string>
+    <string name="verba_voice_record">Gravar uma nota de voz</string>
+    <string name="verba_voice_send">Enviar nota de voz</string>
+    <string name="verba_voice_cancel">Cancelar gravação</string>
+    <string name="verba_voice_recording">A gravar %1$s</string>
+    <string name="verba_voice_no_permission">Permita o microfone para gravar notas de voz</string>
+    <string name="verba_voice_record_failed">Não foi possível gravar a nota de voz</string>
+    <string name="verba_gif">GIF</string>
+    <string name="verba_gif_title">Enviar um GIF</string>
+    <string name="verba_gif_search">Pesquisar GIFs</string>
+    <string name="verba_gif_empty">Nenhum GIF encontrado</string>
+    <string name="verba_gif_failed">Não foi possível carregar os GIFs</string>
+    <string name="verba_reaction_more">Mais reações</string>
+    <string name="verba_reactions_smileys">Caras</string>
+    <string name="verba_reactions_gestures">Gestos</string>
+    <string name="verba_reactions_work">Trabalho</string>
+    <string name="verba_reactions_hearts">Corações</string>
+    <string name="verba_video">Vídeo</string>
+    <string name="verba_play_video">Reproduzir vídeo</string>
+</resources>

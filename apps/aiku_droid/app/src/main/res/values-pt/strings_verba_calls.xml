@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="verba_push_channel_messages">Mensagens do Verba</string>
+    <string name="verba_push_channel_messages_description">Mensagens diretas, mensagens de grupo e menções no Verba. Indicam quem escreveu, nunca o quê.</string>
+    <string name="verba_push_channel_calls">Chamadas do Verba</string>
+    <string name="verba_push_channel_calls_description">Toca quando um colega lhe liga no Verba.</string>
+    <string name="verba_call_answer">Atender</string>
+    <string name="verba_call_decline">Recusar</string>
+    <string name="verba_call_voice">Chamada de voz</string>
+    <string name="verba_call_video">Videochamada</string>
+    <string name="verba_call_incoming_voice">Chamada de voz recebida</string>
+    <string name="verba_call_incoming_video">Videochamada recebida</string>
+    <string name="verba_call_ringing">A tocar…</string>
+    <string name="verba_call_connecting">A ligar…</string>
+    <string name="verba_call_in_call">Em chamada · %1$s</string>
+    <string name="verba_call_ended">A chamada terminou</string>
+    <string name="verba_call_failed">Não foi possível iniciar a chamada</string>
+    <string name="verba_call_join_failed">Não conseguiu entrar na chamada</string>
+    <string name="verba_call_no_answer">Sem resposta</string>
+    <string name="verba_call_mute">Silenciar</string>
+    <string name="verba_call_unmute">Ativar som</string>
+    <string name="verba_call_camera_on">Ligar câmara</string>
+    <string name="verba_call_camera_off">Desligar câmara</string>
+    <string name="verba_call_speaker_on">Altifalante ligado</string>
+    <string name="verba_call_speaker_off">Altifalante desligado</string>
+    <string name="verba_call_hang_up">Desligar</string>
+    <string name="verba_call_you">Você</string>
+    <string name="verba_call_waiting_for_others">À espera que os outros entrem</string>
+</resources>

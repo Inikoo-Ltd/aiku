@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="verba_push_channel_messages">Verba-berichten</string>
+    <string name="verba_push_channel_messages_description">Directe berichten, groepsberichten en vermeldingen in Verba. Ze zeggen wie schreef, nooit wat.</string>
+    <string name="verba_push_channel_calls">Verba-oproepen</string>
+    <string name="verba_push_channel_calls_description">Gaat over als een collega je belt in Verba.</string>
+    <string name="verba_call_answer">Opnemen</string>
+    <string name="verba_call_decline">Weigeren</string>
+    <string name="verba_call_voice">Spraakoproep</string>
+    <string name="verba_call_video">Video-oproep</string>
+    <string name="verba_call_incoming_voice">Inkomende spraakoproep</string>
+    <string name="verba_call_incoming_video">Inkomende video-oproep</string>
+    <string name="verba_call_ringing">Gaat over…</string>
+    <string name="verba_call_connecting">Verbinden…</string>
+    <string name="verba_call_in_call">In gesprek · %1$s</string>
+    <string name="verba_call_ended">Het gesprek is beëindigd</string>
+    <string name="verba_call_failed">Het gesprek kon niet worden gestart</string>
+    <string name="verba_call_join_failed">Je kon niet deelnemen aan het gesprek</string>
+    <string name="verba_call_no_answer">Geen antwoord</string>
+    <string name="verba_call_mute">Dempen</string>
+    <string name="verba_call_unmute">Dempen opheffen</string>
+    <string name="verba_call_camera_on">Camera aanzetten</string>
+    <string name="verba_call_camera_off">Camera uitzetten</string>
+    <string name="verba_call_speaker_on">Luidspreker aan</string>
+    <string name="verba_call_speaker_off">Luidspreker uit</string>
+    <string name="verba_call_hang_up">Ophangen</string>
+    <string name="verba_call_you">Jij</string>
+    <string name="verba_call_waiting_for_others">Wachten tot de anderen deelnemen</string>
+</resources>

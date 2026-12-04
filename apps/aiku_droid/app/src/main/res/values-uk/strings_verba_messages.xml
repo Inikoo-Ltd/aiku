@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="verba_remind_me">Нагадати</string>
+    <string name="verba_remind_in_hour">Через 1 годину</string>
+    <string name="verba_remind_tomorrow">Завтра о 9:00</string>
+    <string name="verba_remind_pick">Вибрати дату й час</string>
+    <string name="verba_remind_set">Нагадування на %1$s</string>
+    <string name="verba_remind_failed">Нагадування не встановлено</string>
+    <string name="verba_ticket_action">Перетворити на тікет</string>
+    <string name="verba_ticket_title">Новий тікет із цього повідомлення</string>
+    <string name="verba_ticket_subject">Тема</string>
+    <string name="verba_ticket_description">Опис</string>
+    <string name="verba_ticket_private_note">Це повідомлення приватне. Його текст буде скопійовано в тікет.</string>
+    <string name="verba_ticket_create">Створити тікет</string>
+    <string name="verba_ticket_created">Тікет створено</string>
+    <string name="verba_ticket_failed">Тікет не створено</string>
+    <string name="verba_ticket_loading">Підготовка тікета…</string>
+    <string name="verba_voice_play">Відтворити голосове повідомлення</string>
+    <string name="verba_voice_pause">Призупинити голосове повідомлення</string>
+    <string name="verba_voice_failed">Не вдалося відтворити голосове повідомлення</string>
+    <string name="verba_voice_record">Записати голосову нотатку</string>
+    <string name="verba_voice_send">Надіслати голосову нотатку</string>
+    <string name="verba_voice_cancel">Скасувати запис</string>
+    <string name="verba_voice_recording">Запис %1$s</string>
+    <string name="verba_voice_no_permission">Дозвольте мікрофон, щоб записувати голосові нотатки</string>
+    <string name="verba_voice_record_failed">Не вдалося записати голосову нотатку</string>
+    <string name="verba_gif">GIF</string>
+    <string name="verba_gif_title">Надіслати GIF</string>
+    <string name="verba_gif_search">Пошук GIF</string>
+    <string name="verba_gif_empty">GIF не знайдено</string>
+    <string name="verba_gif_failed">Не вдалося завантажити GIF</string>
+    <string name="verba_reaction_more">Більше реакцій</string>
+    <string name="verba_reactions_smileys">Смайлики</string>
+    <string name="verba_reactions_gestures">Жести</string>
+    <string name="verba_reactions_work">Робота</string>
+    <string name="verba_reactions_hearts">Серця</string>
+    <string name="verba_video">Відео</string>
+    <string name="verba_play_video">Відтворити відео</string>
+</resources>

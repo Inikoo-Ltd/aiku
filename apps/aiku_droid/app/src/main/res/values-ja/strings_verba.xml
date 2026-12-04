@@ -1,0 +1,114 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tab_verba">Verba</string>
+    <string name="verba_title">Verba</string>
+    <string name="verba_section_home">ホーム</string>
+    <string name="verba_section_ops">V·Ops</string>
+    <string name="verba_section_verbs">Verbs</string>
+    <string name="verba_section_desks">V·Desks</string>
+    <string name="verba_section_activity">アクティビティ</string>
+    <string name="verba_section_calls">通話</string>
+    <string name="verba_search">Verbaを検索</string>
+    <string name="verba_new_verb">新しいVerb</string>
+    <string name="verba_settings">Verbaの設定</string>
+    <string name="verba_failed">Verbaを読み込めませんでした</string>
+    <string name="verba_star">スターを付ける</string>
+    <string name="verba_unstar">スターを外す</string>
+    <string name="verba_starred_toast">スターを付けました</string>
+    <string name="verba_unstarred_toast">スターを外しました</string>
+    <string name="verba_undo">元に戻す</string>
+    <string name="verba_you_prefix">あなた: %1$s</string>
+    <string name="verba_voice_message">ボイスメッセージ</string>
+    <string name="verba_photo">写真</string>
+    <string name="verba_attachment">添付ファイル</string>
+    <string name="verba_yesterday">昨日</string>
+    <string name="verba_today">今日</string>
+
+    <string name="verba_ops_filter_all">すべて</string>
+    <string name="verba_ops_filter_unread">未読</string>
+    <string name="verba_ops_filter_delivery_notes">納品書</string>
+    <string name="verba_ops_filter_picking">ピッキング</string>
+    <string name="verba_ops_filter_orders">注文</string>
+    <string name="verba_ops_filter_tasks">タスク</string>
+    <string name="verba_ops_filter_tickets">チケット</string>
+    <string name="verba_ops_empty_title">業務チャットはありません</string>
+    <string name="verba_ops_empty_body">納品書、ピッキングセッション、注文、タスク、チケットのチャットがここに表示されます。</string>
+    <string name="verba_context_delivery_note">納品書</string>
+    <string name="verba_context_picking_session">ピッキングセッション</string>
+    <string name="verba_context_order">注文</string>
+    <string name="verba_context_task">タスク</string>
+    <string name="verba_context_ticket">チケット</string>
+    <string name="verba_context_customer_chat">顧客チャット</string>
+    <string name="verba_context_record">レコード</string>
+
+    <string name="verba_find_coworker">同僚を探す</string>
+    <string name="verba_online_now">オンライン · %1$d</string>
+    <string name="verba_teams">チーム</string>
+    <string name="verba_direct_messages">ダイレクトメッセージ</string>
+    <string name="verba_verbs_empty_title">ダイレクトメッセージはまだありません</string>
+    <string name="verba_verbs_empty_body">同僚にメッセージを送るには、新しいVerbを始めてください。</string>
+
+    <string name="verba_desks_filter_all">すべて</string>
+    <string name="verba_desks_filter_public">公開</string>
+    <string name="verba_desks_filter_private">非公開</string>
+    <string name="verba_desks_search">すべてのチャンネルを検索</string>
+    <string name="verba_desks_private_tag">非公開</string>
+    <string name="verba_desks_slack_tag">Slackから</string>
+    <string name="verba_desks_empty_title">V·Deskはありません</string>
+    <string name="verba_desks_empty_body">Slackを連携するとSlackのチャンネルが表示されます。</string>
+
+    <string name="verba_new_verb_title">新しいVerb</string>
+    <string name="verba_new_verb_search">ユーザーを検索</string>
+    <string name="verba_new_verb_failed">チャットを開始できませんでした</string>
+
+    <string name="verba_chat_failed">このチャットを読み込めませんでした</string>
+    <string name="verba_chat_placeholder">%1$sさんへのメッセージ</string>
+    <string name="verba_chat_send">送信</string>
+    <string name="verba_chat_send_failed">メッセージを送信できませんでした</string>
+    <string name="verba_chat_closed">このチャットには書き込めません</string>
+    <string name="verba_chat_typing">%1$sさんが入力中…</string>
+    <string name="verba_chat_online">オンライン</string>
+    <string name="verba_chat_members">メンバー %1$d人</string>
+    <string name="verba_chat_open_record">開く</string>
+    <string name="verba_chat_replying_to">%1$sさんに返信</string>
+    <string name="verba_chat_cancel_reply">返信をキャンセル</string>
+    <string name="verba_chat_forwarded">転送済み</string>
+    <string name="verba_chat_important">重要</string>
+    <string name="verba_chat_translated">翻訳済み · 原文を表示</string>
+    <string name="verba_chat_show_translation">翻訳を表示</string>
+    <string name="verba_chat_sent">送信済み</string>
+    <string name="verba_chat_delivered">配信済み</string>
+    <string name="verba_chat_read">既読</string>
+    <string name="verba_chat_menu">チャットメニュー</string>
+    <string name="verba_chat_voice_call">音声通話</string>
+    <string name="verba_chat_video_call">ビデオ通話</string>
+    <string name="verba_chat_add">写真やファイルを追加</string>
+    <string name="verba_chat_empty">まだメッセージはありません。あいさつしてみましょう。</string>
+    <string name="verba_chat_replies">返信 %1$d件</string>
+    <string name="verba_slack_deleted">このメッセージは削除されました</string>
+
+    <string name="verba_message_actions">メッセージの操作</string>
+    <string name="verba_action_reply">返信</string>
+    <string name="verba_action_forward">転送</string>
+    <string name="verba_action_translate">翻訳</string>
+    <string name="verba_action_copy">テキストをコピー</string>
+    <string name="verba_copied">コピーしました</string>
+    <string name="verba_remove_attachment">添付ファイルを削除</string>
+    <string name="verba_forward_title">転送先</string>
+    <string name="verba_forward_search">チャットを検索</string>
+    <string name="verba_forwarded_toast">転送しました</string>
+    <string name="verba_forward_failed">メッセージを転送できませんでした</string>
+    <string name="verba_search_in_chat">チャット内を検索</string>
+    <string name="verba_search_close">検索を閉じる</string>
+    <string name="verba_search_position">%1$d / %2$d</string>
+    <string name="verba_search_older">前の一致</string>
+    <string name="verba_search_newer">次の一致</string>
+
+    <string name="verba_join_title">Verbaに参加</string>
+    <string name="verba_join_body">ダイレクトメッセージや業務チャットに書き込むには、SlackをVerbaに連携してください。</string>
+    <string name="verba_join_deadline">%1$s以降、V·Opsのチャットに書き込むにはVerbaへの参加が必要です。</string>
+    <string name="verba_join_open">Webで参加</string>
+
+    <string name="verba_coming_title">このアプリに近日対応</string>
+    <string name="verba_coming_body">今のところ、この操作はWeb版のVerbaをご利用ください。</string>
+</resources>

@@ -45,6 +45,8 @@ export type SeoReview = {
     can_validate: boolean
     store_route: routeType
     validate_route: routeType
+    webmasters: { value: number, label: string }[]
+    webmaster_id: number | null
     fields: SeoSuggestionField[]
 }
 

@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="verba_cancel">Отказ</string>
+    <string name="verba_menu_nickname">Задай прякор</string>
+    <string name="verba_menu_wallpaper">Тапет за този чат</string>
+    <string name="verba_nickname_only_you">Само вие го виждате</string>
+    <string name="verba_nickname_explained">Показва се вместо истинското име във вашите списъци, в заглавката на този чат и в споменаванията. Всички останали продължават да виждат „%1$s“.</string>
+    <string name="verba_nickname_count">%1$d / %2$d</string>
+    <string name="verba_nickname_save">Запази прякора</string>
+    <string name="verba_nickname_use_own">Използвай истинското име</string>
+    <string name="verba_nickname_saved">Прякорът е запазен</string>
+    <string name="verba_nickname_failed">Прякорът не беше запазен</string>
+    <string name="verba_wallpaper_only_you">Само вие го виждате. Другите ви чатове запазват тапета от настройките на Verba.</string>
+    <string name="verba_wallpaper_pattern">Шарка</string>
+    <string name="verba_wallpaper_colour">Цвят</string>
+    <string name="verba_wallpaper_none">Без</string>
+    <string name="verba_wallpaper_save">Запази за този чат</string>
+    <string name="verba_wallpaper_default">Използвай моя тапет по подразбиране</string>
+    <string name="verba_wallpaper_default_short">По подразбиране</string>
+    <string name="verba_wallpaper_saved">Тапетът е запазен</string>
+    <string name="verba_wallpaper_failed">Тапетът не беше запазен</string>
+    <string name="verba_wallpaper_dots">Точки</string>
+    <string name="verba_wallpaper_waves">Вълни</string>
+    <string name="verba_wallpaper_watercolour">Акварел</string>
+    <string name="verba_wallpaper_snow">Зимни светлини</string>
+    <string name="verba_wallpaper_colour_only">Цвят</string>
+    <string name="verba_wallpaper_preview_them">Можеш ли да заделиш 2 кашона?</string>
+    <string name="verba_wallpaper_preview_me">Готово, на място 4 са.</string>
+
+    <string name="verba_profile_title">Профил</string>
+    <string name="verba_profile_failed">Този профил не можа да се зареди</string>
+    <string name="verba_profile_message">Съобщение</string>
+    <string name="verba_profile_search">Търсене</string>
+    <string name="verba_profile_real_name">%1$s · вашият прякор за този човек</string>
+    <string name="verba_profile_online">Онлайн сега</string>
+    <string name="verba_profile_last_seen">Последно видян %1$s</string>
+    <string name="verba_profile_minutes_ago">преди %1$d мин</string>
+    <string name="verba_profile_hours_ago">преди %1$d ч</string>
+    <string name="verba_profile_days_ago">преди %1$d дни</string>
+    <string name="verba_profile_local_time">%1$s местно време</string>
+    <string name="verba_profile_nickname_row">Прякор, който виждате само вие</string>
+    <string name="verba_profile_no_nickname">Без</string>
+
+    <string name="verba_media_title">Медия, файлове и връзки</string>
+    <string name="verba_media_failed">Медията, файловете и връзките не можаха да се заредят</string>
+    <string name="verba_media_tab_media">Медия %1$d</string>
+    <string name="verba_media_tab_files">Файлове %1$d</string>
+    <string name="verba_media_tab_links">Връзки %1$d</string>
+    <string name="verba_media_empty_title">Все още нищо не е споделено</string>
+    <string name="verba_media_empty_body">Тук се показват снимките, файловете и връзките, споделени в този чат.</string>
+    <string name="verba_media_more">Зареди още</string>
+    <string name="verba_media_save">Запази в телефона</string>
+    <string name="verba_media_copy_link">Копирай връзката</string>
+    <string name="verba_media_link_copied">Връзката е копирана</string>
+
+    <string name="verba_desk_title">Подробности за V·Desk</string>
+    <string name="verba_desk_failed">Този V·Desk не можа да се зареди</string>
+    <string name="verba_desk_public">Публичен</string>
+    <string name="verba_desk_from_slack_note">Пренесен от Slack на компанията. Съобщенията, написани тук, се появяват и в Slack.</string>
+    <string name="verba_desk_this_week">Тази седмица: съобщения %1$d, хора %2$d</string>
+    <string name="verba_desk_members">Членове (%1$d)</string>
+    <string name="verba_desk_slack_member_count">Членове в Slack: %1$d</string>
+    <string name="verba_desk_no_member_list">Slack не споделя кой е в каналите, пренесени във Verba, затова тук няма списък с членове, само броят им.</string>
+    <string name="verba_desk_search_members">Търсене на членове</string>
+    <string name="verba_desk_see_all">Виж всички членове (%1$d)</string>
+</resources>

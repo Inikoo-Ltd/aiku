@@ -8,6 +8,7 @@
 namespace App\Actions\Catalogue\ProductCategory\UI;
 
 use App\Actions\Traits\Authorisations\WithShopPpcPermissions;
+use App\Actions\Web\Seo\AskWebmastersToImplementSeoReview;
 use App\Actions\Web\Seo\ImplementFamilySeoSuggestion;
 use App\Actions\Web\Seo\StoreFamilySeoReview;
 use App\Actions\Web\Seo\UndoFamilySeoSuggestion;
@@ -191,7 +192,7 @@ class GetFamilyEditPage
                 'top_desc'         => $topCheck,
                 'extra_desc'       => $extraCheck,
                 'faq'              => $faqCheck,
-            ], $this->canEditSeo($user, $family->shop)) : null,
+            ], $this->canEditSeo($user, $family->shop), $user) : null,
             'webmaster_validation' => $webpage ? $this->webmasterValidation($family, $webpage, $user) : null,
             'seo_issues'           => GetFamilySeoIssues::run($family),
         ];
@@ -301,7 +302,7 @@ class GetFamilyEditPage
         ];
     }
 
-    private function seoReview(ProductCategory $family, Webpage $webpage, array $keywords, array $checks, bool $canReview): array
+    private function seoReview(ProductCategory $family, Webpage $webpage, array $keywords, array $checks, bool $canReview, User $user): array
     {
         $pending = SeoContentSuggestion::where('webpage_id', $webpage->id)
             ->where('reason', SeoContentSuggestion::REASON_SEO_REVIEW)
@@ -324,6 +325,8 @@ class GetFamilyEditPage
             'can_review'                 => $canReview,
             'store_route'                => ['name' => 'grp.models.product_category.seo_review.store', 'parameters' => ['productCategory' => $family->id]],
             'sent_count'                 => $pending->count(),
+            'webmasters'                 => $canReview ? AskWebmastersToImplementSeoReview::webmasterOptions($webpage, $user) : [],
+            'webmaster_id'               => AskWebmastersToImplementSeoReview::currentWebmasterId($webpage),
             'is_online'                  => $webpage->state == WebpageStateEnum::LIVE,
             'keywords'                   => implode(', ', $keywords),
             'checks'                     => $checks,

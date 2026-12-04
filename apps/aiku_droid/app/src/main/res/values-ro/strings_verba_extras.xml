@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="verba_cancel">Anulare</string>
+    <string name="verba_menu_nickname">Setați o poreclă</string>
+    <string name="verba_menu_wallpaper">Fundal pentru acest chat</string>
+    <string name="verba_nickname_only_you">Doar dvs. o vedeți</string>
+    <string name="verba_nickname_explained">Apare în locul numelui real în listele dvs., în antetul acestui chat și în mențiuni. Toți ceilalți văd în continuare „%1$s”.</string>
+    <string name="verba_nickname_count">%1$d / %2$d</string>
+    <string name="verba_nickname_save">Salvați porecla</string>
+    <string name="verba_nickname_use_own">Folosiți numele propriu</string>
+    <string name="verba_nickname_saved">Poreclă salvată</string>
+    <string name="verba_nickname_failed">Porecla nu a fost salvată</string>
+    <string name="verba_wallpaper_only_you">Doar dvs. îl vedeți. Celelalte chaturi păstrează fundalul din setările Verba.</string>
+    <string name="verba_wallpaper_pattern">Model</string>
+    <string name="verba_wallpaper_colour">Culoare</string>
+    <string name="verba_wallpaper_none">Niciunul</string>
+    <string name="verba_wallpaper_save">Salvați pentru acest chat</string>
+    <string name="verba_wallpaper_default">Folosiți fundalul meu implicit</string>
+    <string name="verba_wallpaper_default_short">Implicit</string>
+    <string name="verba_wallpaper_saved">Fundal salvat</string>
+    <string name="verba_wallpaper_failed">Fundalul nu a fost salvat</string>
+    <string name="verba_wallpaper_dots">Puncte</string>
+    <string name="verba_wallpaper_waves">Valuri</string>
+    <string name="verba_wallpaper_watercolour">Acuarelă</string>
+    <string name="verba_wallpaper_snow">Lumini de iarnă</string>
+    <string name="verba_wallpaper_colour_only">Culoare</string>
+    <string name="verba_wallpaper_preview_them">Puteți pune deoparte 2 cutii?</string>
+    <string name="verba_wallpaper_preview_me">Gata, sunt la rampa 4.</string>
+
+    <string name="verba_profile_title">Profil</string>
+    <string name="verba_profile_failed">Acest profil nu a putut fi încărcat</string>
+    <string name="verba_profile_message">Mesaj</string>
+    <string name="verba_profile_search">Căutare</string>
+    <string name="verba_profile_real_name">%1$s · porecla dvs. pentru această persoană</string>
+    <string name="verba_profile_online">Online acum</string>
+    <string name="verba_profile_last_seen">Văzut ultima dată %1$s</string>
+    <string name="verba_profile_minutes_ago">acum %1$d min</string>
+    <string name="verba_profile_hours_ago">acum %1$d h</string>
+    <string name="verba_profile_days_ago">acum %1$d zile</string>
+    <string name="verba_profile_local_time">%1$s ora locală</string>
+    <string name="verba_profile_nickname_row">Poreclă pe care doar dvs. o vedeți</string>
+    <string name="verba_profile_no_nickname">Niciuna</string>
+
+    <string name="verba_media_title">Media, fișiere și linkuri</string>
+    <string name="verba_media_failed">Media, fișierele și linkurile nu au putut fi încărcate</string>
+    <string name="verba_media_tab_media">Media %1$d</string>
+    <string name="verba_media_tab_files">Fișiere %1$d</string>
+    <string name="verba_media_tab_links">Linkuri %1$d</string>
+    <string name="verba_media_empty_title">Încă nu s-a partajat nimic</string>
+    <string name="verba_media_empty_body">Aici apar fotografiile, fișierele și linkurile partajate în acest chat.</string>
+    <string name="verba_media_more">Încărcați mai multe</string>
+    <string name="verba_media_save">Salvați pe telefon</string>
+    <string name="verba_media_copy_link">Copiați linkul</string>
+    <string name="verba_media_link_copied">Link copiat</string>
+
+    <string name="verba_desk_title">Detalii V·Desk</string>
+    <string name="verba_desk_failed">Acest V·Desk nu a putut fi încărcat</string>
+    <string name="verba_desk_public">Public</string>
+    <string name="verba_desk_from_slack_note">Preluat din Slack-ul companiei. Mesajele scrise aici apar și în Slack.</string>
+    <string name="verba_desk_this_week">Săptămâna aceasta: %1$d mesaje de la %2$d persoane</string>
+    <string name="verba_desk_members">Membri (%1$d)</string>
+    <string name="verba_desk_slack_member_count">Membri în Slack: %1$d</string>
+    <string name="verba_desk_no_member_list">Slack nu arată cine este în canalele preluate în Verba, așa că aici nu există listă de membri, doar numărul.</string>
+    <string name="verba_desk_search_members">Căutați membri</string>
+    <string name="verba_desk_see_all">Vedeți toți membrii (%1$d)</string>
+</resources>

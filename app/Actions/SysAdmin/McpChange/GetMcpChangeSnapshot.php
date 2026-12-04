@@ -35,6 +35,9 @@ use Illuminate\Support\Arr;
 use App\Mcp\Tools\AikuMailshotContentTool;
 use App\Models\Comms\Mailshot;
 use App\Models\Dropshipping\ModelHasWebBlocks;
+use App\Mcp\Tools\AikuWebpageContentTool;
+use App\Models\Web\Webpage;
+use App\Actions\Web\Webpage\SyncWebpageWebBlocks;
 use Illuminate\Support\Str;
 use Illuminate\Support\Facades\DB;
 use Lorisleiva\Actions\Concerns\AsObject;
@@ -102,8 +105,10 @@ class GetMcpChangeSnapshot
             McpChangeTypeEnum::PRODUCT_PACKAGING => $this->productPackaging($target),
             McpChangeTypeEnum::STAFF_CHAT_LISTS => $this->staffChatLists($target),
             McpChangeTypeEnum::MAILSHOT_CONTENT => $this->mailshotContent($target),
-            McpChangeTypeEnum::WEBPAGE_CONTENT => ['layouts' => ModelHasWebBlocks::with('webBlock')->whereIn('id', $target['model_has_web_block_ids'])->orderBy('id')->get()
-                ->mapWithKeys(fn (ModelHasWebBlocks $block) => [$block->id => json_decode(json_encode($block->webBlock->layout), true)])->all()],
+            McpChangeTypeEnum::WEBPAGE_CONTENT => isset($target['model_has_web_block_ids'])
+                ? ['layouts' => ModelHasWebBlocks::with('webBlock')->whereIn('id', $target['model_has_web_block_ids'])->orderBy('id')->get()
+                    ->mapWithKeys(fn (ModelHasWebBlocks $block) => [$block->id => json_decode(json_encode($block->webBlock->layout), true)])->all()]
+                : ['blocks' => SyncWebpageWebBlocks::state(Webpage::findOrFail($target['webpage_id']))],
             McpChangeTypeEnum::CUSTOMS_INVOICE => ['shipments' => PartnerShipment::where('org_partner_id', $target['org_partner_id'])
                 ->with('customsInvoices')
                 ->orderBy('id')
@@ -139,6 +144,10 @@ class GetMcpChangeSnapshot
     {
         if ($type === McpChangeTypeEnum::MAILSHOT_CONTENT) {
             return $this->mailshotContentChange($before, $after);
+        }
+
+        if ($type === McpChangeTypeEnum::WEBPAGE_CONTENT && isset($before['blocks'])) {
+            return $this->webpageContentChange($before['blocks'], $after['blocks']);
         }
 
         return [
@@ -206,6 +215,88 @@ class GetMcpChangeSnapshot
         if (!$parts['before'] && $before['layout'] != $after['layout']) {
             $parts['before'][] = 'workshop draft before';
             $parts['after'][]  = 'workshop draft changed (styles, links or pictures)';
+        }
+
+        return [
+            'before' => Str::limit(implode(' | ', $parts['before']), 2000),
+            'after'  => Str::limit(implode(' | ', $parts['after']), 2000),
+        ];
+    }
+
+    /**
+     * Only what differs between the two drafts of the page: texts, blocks added or removed, order, who sees a block, and other settings.
+     *
+     * @return array{before: string, after: string}
+     */
+    private function webpageContentChange(array $before, array $after): array
+    {
+        $plain   = fn (?string $html) => Str::limit(Str::squish(html_entity_decode(strip_tags(str_replace('<', ' <', (string) $html)))), 300);
+        $label   = fn (array $block) => trim($block['type'].': '.AikuWebpageContentTool::blockSummary($block['type'], $block['layout']), ': ');
+        $shown   = fn (array $block) => AikuWebpageContentTool::shownTo($block['show'], $block['show_logged_in'], $block['show_logged_out']);
+        $blocksBefore = collect($before)->keyBy('id');
+        $blocksAfter  = collect($after)->keyBy('id');
+        $parts   = ['before' => [], 'after' => []];
+
+        foreach ($blocksBefore->intersectByKeys($blocksAfter) as $id => $block) {
+            $blockAfter  = $blocksAfter[$id];
+            $textsBefore = AikuWebpageContentTool::layoutTexts($block['layout']);
+            $textsAfter  = AikuWebpageContentTool::layoutTexts($blockAfter['layout']);
+            foreach (array_unique([...array_keys($textsBefore), ...array_keys($textsAfter)]) as $path) {
+                if (($textsBefore[$path] ?? null) !== ($textsAfter[$path] ?? null)) {
+                    $parts['before'][] = $block['type'].': '.$plain($textsBefore[$path] ?? '-');
+                    $parts['after'][]  = $block['type'].': '.$plain($textsAfter[$path] ?? '-');
+                }
+            }
+            if ($shown($block) !== $shown($blockAfter)) {
+                $parts['before'][] = $block['type'].' shown to '.$shown($block);
+                $parts['after'][]  = $block['type'].' shown to '.$shown($blockAfter);
+            }
+            $styles      = fn (array $layout) => Arr::dot((array) Arr::get($layout, AikuWebpageContentTool::STYLE_ROOT));
+            $stylesBefore = $styles($block['layout']);
+            $stylesAfter  = $styles($blockAfter['layout']);
+            $styleKeys    = collect([...array_keys($stylesBefore), ...array_keys($stylesAfter)])->unique()
+                ->filter(fn (string $key) => !str_ends_with($key, 'unit') && ($stylesBefore[$key] ?? null) !== ($stylesAfter[$key] ?? null))->sort()->values();
+            if ($styleKeys->isNotEmpty()) {
+                $name = fn (string $key) => str_replace('.value', '', $key);
+                $parts['before'][] = $block['type'].' style: '.Str::limit($styleKeys->map(fn ($key) => $name($key).' '.($stylesBefore[$key] ?? '-'))->implode(', '), 300);
+                $parts['after'][]  = $block['type'].' style: '.Str::limit($styleKeys->map(fn ($key) => $name($key).' '.($stylesAfter[$key] ?? '-'))->implode(', '), 300);
+            }
+
+            foreach (['link' => 'layoutLinks', 'picture' => 'layoutPictures'] as $kind => $method) {
+                $valuesBefore = AikuWebpageContentTool::$method($block['layout']);
+                $valuesAfter  = AikuWebpageContentTool::$method($blockAfter['layout']);
+                foreach (array_unique([...array_keys($valuesBefore), ...array_keys($valuesAfter)]) as $path) {
+                    if (($valuesBefore[$path] ?? null) !== ($valuesAfter[$path] ?? null)) {
+                        $parts['before'][] = $block['type'].' '.$kind.': '.($valuesBefore[$path] ?? '-');
+                        $parts['after'][]  = $block['type'].' '.$kind.': '.($valuesAfter[$path] ?? '-');
+                    }
+                }
+            }
+
+            $covered = fn (string $key) => str_starts_with($key, AikuWebpageContentTool::STYLE_ROOT)
+                || preg_match('/\.(link|link_data|source|alt)(\.|$)/', $key);
+            $other = fn (array $layout, array $texts) => collect(array_diff_key(Arr::dot($layout), $texts))
+                ->reject(fn ($value, string $key) => $covered($key))->all();
+            if ($other($block['layout'], $textsBefore) != $other($blockAfter['layout'], $textsAfter)) {
+                $parts['before'][] = $block['type'].' settings before';
+                $parts['after'][]  = $block['type'].' other settings changed';
+            }
+        }
+
+        $position = fn ($blocks, int $id) => $blocks->keys()->search($id) + 1;
+        foreach ($blocksBefore->diffKeys($blocksAfter) as $id => $block) {
+            $parts['before'][] = $label($block).' (position '.$position($blocksBefore, $id).')';
+            $parts['after'][]  = $block['type'].': (removed)';
+        }
+        foreach ($blocksAfter->diffKeys($blocksBefore) as $id => $block) {
+            $parts['before'][] = $block['type'].': (new)';
+            $parts['after'][]  = $label($block).' (position '.$position($blocksAfter, $id).($shown($block) !== 'everyone' ? ', shown to '.$shown($block) : '').')';
+        }
+
+        $order = fn ($blocks) => 'order: ['.$blocks->pluck('type')->implode(' / ').']';
+        if ($blocksBefore->intersectByKeys($blocksAfter)->keys()->all() !== $blocksAfter->intersectByKeys($blocksBefore)->keys()->all()) {
+            $parts['before'][] = $order($blocksBefore);
+            $parts['after'][]  = $order($blocksAfter);
         }
 
         return [
@@ -447,6 +538,10 @@ class GetMcpChangeSnapshot
         if ($type === McpChangeTypeEnum::MAILSHOT_CONTENT) {
             return Str::limit(trim('subject: '.$snapshot['subject'].' | preview: '.($snapshot['preview_text'] ?? '-').' | '.collect(AikuMailshotContentTool::moduleTexts($snapshot['layout']))
                 ->map(fn (array $text) => strip_tags($text['text']))->filter()->implode(' | ')), 2000);
+        }
+
+        if ($type === McpChangeTypeEnum::WEBPAGE_CONTENT && isset($snapshot['blocks'])) {
+            return Str::limit(collect($snapshot['blocks'])->map(fn (array $block) => $block['type'].': '.AikuWebpageContentTool::blockSummary($block['type'], $block['layout']))->implode(' | '), 2000);
         }
 
         if ($type === McpChangeTypeEnum::WEBPAGE_CONTENT) {

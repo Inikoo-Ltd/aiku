@@ -27272,5 +27272,9 @@
     "You can find and correct it in Trial runs until it is approved.": "You can find and correct it in Trial runs until it is approved.",
     "Record formulation": "Record formulation",
     "Step :number": "Step :number",
-    "This trial run has been reviewed: its formulation can no longer change": "This trial run has been reviewed: its formulation can no longer change"
+    "This trial run has been reviewed: its formulation can no longer change": "This trial run has been reviewed: its formulation can no longer change",
+    "Choose a webmaster": "Choose a webmaster",
+    "No webmaster assigned": "No webmaster assigned",
+    "Nobody is picked in Assign to, so the task waits in the webmaster department until someone takes it. It is better to assign it to a webmaster. Send it anyway?": "Nobody is picked in Assign to, so the task waits in the webmaster department until someone takes it. It is better to assign it to a webmaster. Send it anyway?",
+    "Send without webmaster": "Send without webmaster"
 }

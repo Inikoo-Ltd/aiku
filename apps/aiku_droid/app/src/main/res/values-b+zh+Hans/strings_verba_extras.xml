@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="verba_cancel">取消</string>
+    <string name="verba_menu_nickname">设置昵称</string>
+    <string name="verba_menu_wallpaper">此聊天的壁纸</string>
+    <string name="verba_nickname_only_you">仅您可见</string>
+    <string name="verba_nickname_explained">在您的列表、此聊天的标题和提及中代替真实姓名显示。其他人仍然看到“%1$s”。</string>
+    <string name="verba_nickname_count">%1$d / %2$d</string>
+    <string name="verba_nickname_save">保存昵称</string>
+    <string name="verba_nickname_use_own">使用其本名</string>
+    <string name="verba_nickname_saved">昵称已保存</string>
+    <string name="verba_nickname_failed">昵称未保存</string>
+    <string name="verba_wallpaper_only_you">仅您可见。您的其他聊天保留 Verba 设置中的壁纸。</string>
+    <string name="verba_wallpaper_pattern">图案</string>
+    <string name="verba_wallpaper_colour">颜色</string>
+    <string name="verba_wallpaper_none">无</string>
+    <string name="verba_wallpaper_save">为此聊天保存</string>
+    <string name="verba_wallpaper_default">使用我的默认壁纸</string>
+    <string name="verba_wallpaper_default_short">默认</string>
+    <string name="verba_wallpaper_saved">壁纸已保存</string>
+    <string name="verba_wallpaper_failed">壁纸未保存</string>
+    <string name="verba_wallpaper_dots">圆点</string>
+    <string name="verba_wallpaper_waves">波浪</string>
+    <string name="verba_wallpaper_watercolour">水彩</string>
+    <string name="verba_wallpaper_snow">冬日灯光</string>
+    <string name="verba_wallpaper_colour_only">颜色</string>
+    <string name="verba_wallpaper_preview_them">能帮我留 2 箱吗？</string>
+    <string name="verba_wallpaper_preview_me">好了，在 4 号货位。</string>
+
+    <string name="verba_profile_title">个人资料</string>
+    <string name="verba_profile_failed">无法加载此个人资料</string>
+    <string name="verba_profile_message">发消息</string>
+    <string name="verba_profile_search">搜索</string>
+    <string name="verba_profile_real_name">%1$s · 您给对方的昵称</string>
+    <string name="verba_profile_online">当前在线</string>
+    <string name="verba_profile_last_seen">最后在线 %1$s</string>
+    <string name="verba_profile_minutes_ago">%1$d 分钟前</string>
+    <string name="verba_profile_hours_ago">%1$d 小时前</string>
+    <string name="verba_profile_days_ago">%1$d 天前</string>
+    <string name="verba_profile_local_time">当地时间 %1$s</string>
+    <string name="verba_profile_nickname_row">仅您可见的昵称</string>
+    <string name="verba_profile_no_nickname">无</string>
+
+    <string name="verba_media_title">媒体、文件和链接</string>
+    <string name="verba_media_failed">无法加载媒体、文件和链接</string>
+    <string name="verba_media_tab_media">媒体 %1$d</string>
+    <string name="verba_media_tab_files">文件 %1$d</string>
+    <string name="verba_media_tab_links">链接 %1$d</string>
+    <string name="verba_media_empty_title">还没有共享内容</string>
+    <string name="verba_media_empty_body">此聊天中共享的照片、文件和链接会显示在这里。</string>
+    <string name="verba_media_more">加载更多</string>
+    <string name="verba_media_save">保存到手机</string>
+    <string name="verba_media_copy_link">复制链接</string>
+    <string name="verba_media_link_copied">链接已复制</string>
+
+    <string name="verba_desk_title">V·Desk 详情</string>
+    <string name="verba_desk_failed">无法加载此 V·Desk</string>
+    <string name="verba_desk_public">公开</string>
+    <string name="verba_desk_from_slack_note">从公司 Slack 导入。在这里发送的消息也会显示在 Slack 中。</string>
+    <string name="verba_desk_this_week">本周：%2$d 人发了 %1$d 条消息</string>
+    <string name="verba_desk_members">成员（%1$d）</string>
+    <string name="verba_desk_slack_member_count">Slack 中有 %1$d 位成员</string>
+    <string name="verba_desk_no_member_list">Slack 不会共享导入 Verba 的频道中有哪些人，因此这里没有成员列表，只有人数。</string>
+    <string name="verba_desk_search_members">搜索成员</string>
+    <string name="verba_desk_see_all">查看全部 %1$d 位成员</string>
+</resources>

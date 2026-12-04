@@ -1,0 +1,114 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tab_verba">Verba</string>
+    <string name="verba_title">Verba</string>
+    <string name="verba_section_home">Početna</string>
+    <string name="verba_section_ops">V·Ops</string>
+    <string name="verba_section_verbs">Verbs</string>
+    <string name="verba_section_desks">V·Desks</string>
+    <string name="verba_section_activity">Aktivnost</string>
+    <string name="verba_section_calls">Pozivi</string>
+    <string name="verba_search">Pretraži Verba</string>
+    <string name="verba_new_verb">Novi Verb</string>
+    <string name="verba_settings">Postavke Verbe</string>
+    <string name="verba_failed">Verba se nije mogla učitati</string>
+    <string name="verba_star">Označi zvjezdicom</string>
+    <string name="verba_unstar">Ukloni zvjezdicu</string>
+    <string name="verba_starred_toast">Označeno zvjezdicom</string>
+    <string name="verba_unstarred_toast">Zvjezdica uklonjena</string>
+    <string name="verba_undo">Poništi</string>
+    <string name="verba_you_prefix">Vi: %1$s</string>
+    <string name="verba_voice_message">Glasovna poruka</string>
+    <string name="verba_photo">Fotografija</string>
+    <string name="verba_attachment">Privitak</string>
+    <string name="verba_yesterday">Jučer</string>
+    <string name="verba_today">Danas</string>
+
+    <string name="verba_ops_filter_all">Sve</string>
+    <string name="verba_ops_filter_unread">Nepročitano</string>
+    <string name="verba_ops_filter_delivery_notes">Otpremnice</string>
+    <string name="verba_ops_filter_picking">Komisioniranje</string>
+    <string name="verba_ops_filter_orders">Narudžbe</string>
+    <string name="verba_ops_filter_tasks">Zadaci</string>
+    <string name="verba_ops_filter_tickets">Tiketi</string>
+    <string name="verba_ops_empty_title">Nema radnih razgovora</string>
+    <string name="verba_ops_empty_body">Ovdje se prikazuju razgovori o otpremnicama, sesijama komisioniranja, narudžbama, zadacima i tiketima.</string>
+    <string name="verba_context_delivery_note">Otpremnica</string>
+    <string name="verba_context_picking_session">Sesija komisioniranja</string>
+    <string name="verba_context_order">Narudžba</string>
+    <string name="verba_context_task">Zadatak</string>
+    <string name="verba_context_ticket">Tiket</string>
+    <string name="verba_context_customer_chat">Razgovor s kupcem</string>
+    <string name="verba_context_record">Zapis</string>
+
+    <string name="verba_find_coworker">Pronađite kolegu</string>
+    <string name="verba_online_now">Trenutačno na mreži · %1$d</string>
+    <string name="verba_teams">Timovi</string>
+    <string name="verba_direct_messages">Izravne poruke</string>
+    <string name="verba_verbs_empty_title">Još nema izravnih poruka</string>
+    <string name="verba_verbs_empty_body">Pokrenite Novi Verb da biste pisali kolegi.</string>
+
+    <string name="verba_desks_filter_all">Sve</string>
+    <string name="verba_desks_filter_public">Javni</string>
+    <string name="verba_desks_filter_private">Privatni</string>
+    <string name="verba_desks_search">Pretraži sve kanale</string>
+    <string name="verba_desks_private_tag">Privatno</string>
+    <string name="verba_desks_slack_tag">Iz Slacka</string>
+    <string name="verba_desks_empty_title">Nema V·Deskova</string>
+    <string name="verba_desks_empty_body">Slack kanali pojavljuju se kad povežete Slack.</string>
+
+    <string name="verba_new_verb_title">Novi Verb</string>
+    <string name="verba_new_verb_search">Pretraži osobe</string>
+    <string name="verba_new_verb_failed">Razgovor se nije mogao pokrenuti</string>
+
+    <string name="verba_chat_failed">Ovaj razgovor nije se mogao učitati</string>
+    <string name="verba_chat_placeholder">Poruka za %1$s</string>
+    <string name="verba_chat_send">Pošalji</string>
+    <string name="verba_chat_send_failed">Poruka nije poslana</string>
+    <string name="verba_chat_closed">Ne možete pisati u ovom razgovoru</string>
+    <string name="verba_chat_typing">%1$s piše…</string>
+    <string name="verba_chat_online">Na mreži</string>
+    <string name="verba_chat_members">Članovi: %1$d</string>
+    <string name="verba_chat_open_record">Otvori</string>
+    <string name="verba_chat_replying_to">Odgovor za %1$s</string>
+    <string name="verba_chat_cancel_reply">Odustani od odgovora</string>
+    <string name="verba_chat_forwarded">Proslijeđeno</string>
+    <string name="verba_chat_important">Važno</string>
+    <string name="verba_chat_translated">Prevedeno · Prikaži izvornik</string>
+    <string name="verba_chat_show_translation">Prikaži prijevod</string>
+    <string name="verba_chat_sent">Poslano</string>
+    <string name="verba_chat_delivered">Isporučeno</string>
+    <string name="verba_chat_read">Pročitano</string>
+    <string name="verba_chat_menu">Izbornik razgovora</string>
+    <string name="verba_chat_voice_call">Glasovni poziv</string>
+    <string name="verba_chat_video_call">Videopoziv</string>
+    <string name="verba_chat_add">Dodaj fotografije ili datoteke</string>
+    <string name="verba_chat_empty">Još nema poruka. Pozdravite.</string>
+    <string name="verba_chat_replies">Odgovori: %1$d</string>
+    <string name="verba_slack_deleted">Ova poruka je izbrisana</string>
+
+    <string name="verba_message_actions">Radnje s porukom</string>
+    <string name="verba_action_reply">Odgovori</string>
+    <string name="verba_action_forward">Proslijedi</string>
+    <string name="verba_action_translate">Prevedi</string>
+    <string name="verba_action_copy">Kopiraj tekst</string>
+    <string name="verba_copied">Kopirano</string>
+    <string name="verba_remove_attachment">Ukloni privitak</string>
+    <string name="verba_forward_title">Proslijedi u</string>
+    <string name="verba_forward_search">Pretraži razgovore</string>
+    <string name="verba_forwarded_toast">Proslijeđeno</string>
+    <string name="verba_forward_failed">Poruka nije proslijeđena</string>
+    <string name="verba_search_in_chat">Pretraži u razgovoru</string>
+    <string name="verba_search_close">Zatvori pretraživanje</string>
+    <string name="verba_search_position">%1$d od %2$d</string>
+    <string name="verba_search_older">Stariji rezultat</string>
+    <string name="verba_search_newer">Noviji rezultat</string>
+
+    <string name="verba_join_title">Pridružite se Verbi</string>
+    <string name="verba_join_body">Povežite svoj Slack s Verbom da biste pisali u izravnim porukama i radnim razgovorima.</string>
+    <string name="verba_join_deadline">Od %1$s morate se pridružiti Verbi da biste pisali u V·Ops razgovorima.</string>
+    <string name="verba_join_open">Pridružite se na webu</string>
+
+    <string name="verba_coming_title">Uskoro u ovoj aplikaciji</string>
+    <string name="verba_coming_body">Za sada za to koristite Verbu na webu.</string>
+</resources>

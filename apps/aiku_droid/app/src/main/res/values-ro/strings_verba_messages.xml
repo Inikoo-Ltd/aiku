@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="verba_remind_me">Amintește-mi</string>
+    <string name="verba_remind_in_hour">Peste 1 oră</string>
+    <string name="verba_remind_tomorrow">Mâine la 9:00</string>
+    <string name="verba_remind_pick">Alegeți data și ora</string>
+    <string name="verba_remind_set">Memento setat pentru %1$s</string>
+    <string name="verba_remind_failed">Mementoul nu a fost setat</string>
+    <string name="verba_ticket_action">Transformați în tichet</string>
+    <string name="verba_ticket_title">Tichet nou din acest mesaj</string>
+    <string name="verba_ticket_subject">Subiect</string>
+    <string name="verba_ticket_description">Descriere</string>
+    <string name="verba_ticket_private_note">Acest mesaj este privat. Textul lui va fi copiat în tichet.</string>
+    <string name="verba_ticket_create">Creați tichetul</string>
+    <string name="verba_ticket_created">Tichet creat</string>
+    <string name="verba_ticket_failed">Tichetul nu a fost creat</string>
+    <string name="verba_ticket_loading">Se pregătește tichetul…</string>
+    <string name="verba_voice_play">Redați mesajul vocal</string>
+    <string name="verba_voice_pause">Întrerupeți mesajul vocal</string>
+    <string name="verba_voice_failed">Mesajul vocal nu a putut fi redat</string>
+    <string name="verba_voice_record">Înregistrați o notă vocală</string>
+    <string name="verba_voice_send">Trimiteți nota vocală</string>
+    <string name="verba_voice_cancel">Anulați înregistrarea</string>
+    <string name="verba_voice_recording">Se înregistrează %1$s</string>
+    <string name="verba_voice_no_permission">Permiteți accesul la microfon pentru a înregistra note vocale</string>
+    <string name="verba_voice_record_failed">Nota vocală nu a putut fi înregistrată</string>
+    <string name="verba_gif">GIF</string>
+    <string name="verba_gif_title">Trimiteți un GIF</string>
+    <string name="verba_gif_search">Căutați GIF-uri</string>
+    <string name="verba_gif_empty">Nu s-au găsit GIF-uri</string>
+    <string name="verba_gif_failed">GIF-urile nu au putut fi încărcate</string>
+    <string name="verba_reaction_more">Mai multe reacții</string>
+    <string name="verba_reactions_smileys">Emoticoane</string>
+    <string name="verba_reactions_gestures">Gesturi</string>
+    <string name="verba_reactions_work">Muncă</string>
+    <string name="verba_reactions_hearts">Inimi</string>
+    <string name="verba_video">Video</string>
+    <string name="verba_play_video">Redă videoclipul</string>
+</resources>

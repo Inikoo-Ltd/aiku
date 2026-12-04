@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="verba_push_channel_messages">Verba-Nachrichten</string>
+    <string name="verba_push_channel_messages_description">Direktnachrichten, Gruppennachrichten und Erwähnungen in Verba. Sie zeigen, wer geschrieben hat, nie was.</string>
+    <string name="verba_push_channel_calls">Verba-Anrufe</string>
+    <string name="verba_push_channel_calls_description">Klingelt, wenn ein Kollege Sie in Verba anruft.</string>
+    <string name="verba_call_answer">Annehmen</string>
+    <string name="verba_call_decline">Ablehnen</string>
+    <string name="verba_call_voice">Sprachanruf</string>
+    <string name="verba_call_video">Videoanruf</string>
+    <string name="verba_call_incoming_voice">Eingehender Sprachanruf</string>
+    <string name="verba_call_incoming_video">Eingehender Videoanruf</string>
+    <string name="verba_call_ringing">Klingelt…</string>
+    <string name="verba_call_connecting">Verbindung wird hergestellt…</string>
+    <string name="verba_call_in_call">Im Anruf · %1$s</string>
+    <string name="verba_call_ended">Der Anruf ist beendet</string>
+    <string name="verba_call_failed">Der Anruf konnte nicht gestartet werden</string>
+    <string name="verba_call_join_failed">Sie konnten dem Anruf nicht beitreten</string>
+    <string name="verba_call_no_answer">Keine Antwort</string>
+    <string name="verba_call_mute">Stumm</string>
+    <string name="verba_call_unmute">Stumm aus</string>
+    <string name="verba_call_camera_on">Kamera einschalten</string>
+    <string name="verba_call_camera_off">Kamera ausschalten</string>
+    <string name="verba_call_speaker_on">Lautsprecher an</string>
+    <string name="verba_call_speaker_off">Lautsprecher aus</string>
+    <string name="verba_call_hang_up">Auflegen</string>
+    <string name="verba_call_you">Sie</string>
+    <string name="verba_call_waiting_for_others">Warten, bis die anderen beitreten</string>
+</resources>

@@ -42,7 +42,7 @@ import { useColorTheme } from "@/Composables/useStockList"
 import { computed } from "vue"
 import { useAppAccentVariables } from "@/Composables/useAppAccent"
 import VerbaBottomNav from "@/Layouts/Grp/VerbaBottomNav.vue"
-import { useVerbaApp } from "@/Composables/useVerbaApp"
+import { isVerbaAppWindow, useVerbaApp } from "@/Composables/useVerbaApp"
 import { useVerbaPhone } from "@/Composables/useVerbaPhone"
 import AlertToast from "@/Components/Utils/AlertToast.vue"
 import GuruFarewellDialog from "@/Components/Utils/GuruFarewellDialog.vue"
@@ -307,7 +307,7 @@ const safeTheme = computed(() => {
             :layout="layout" />
 
         <!-- Sidebar: Left -->
-        <div class="">
+        <div v-if="!isVerbaAppWindow">
             <!-- Mobile Helper: background to close hamburger -->
             <div
                 class="bg-gray-900/30 fixed top-0 w-screen h-screen z-[23] md:hidden"
@@ -326,7 +326,7 @@ const safeTheme = computed(() => {
             class="h-full relative flex flex-col md:pr-[var(--chat-pane,0px)] pt-[36px] md:pt-[33px] lg:pt-10 xl:xpt-10 text-gray-700 transition-all duration-300 ease-in-out"
             :class="[
 				['Tickets/Ticket', 'Chat/StaffMessaging'].includes(usePage().component) ? 'pb-0' : ['Tasks/StaffTask', 'SupplyChain/SupplyChainPurchaseOrderJourney', 'Tasks/StaffTasksBoard', 'Tickets/TicketsBoard', 'Goods/CreateProductDevelopment', 'Goods/ProductDevelopmentsBoard'].includes(usePage().component) ? 'pb-6' : 'pb-6 md:pb-24',
-				layout.leftSidebar.show ? 'ml-0 md:ml-48' : 'ml-0 md:ml-12',
+				isVerbaAppWindow ? 'ml-0' : (layout.leftSidebar.show ? 'ml-0 md:ml-48' : 'ml-0 md:ml-12'),
 				'mr-6',
 				layout.messagingSidebar.show ? 'md:mr-56' : (layout.messagingSidebar.micro ? 'md:mr-6' : 'md:mr-12'),
 				layout.hasTopBanner ? 'mt-6' : '',

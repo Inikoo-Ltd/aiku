@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="verba_cancel">Mégse</string>
+    <string name="verba_menu_nickname">Becenév beállítása</string>
+    <string name="verba_menu_wallpaper">Háttérkép ehhez a csevegéshez</string>
+    <string name="verba_nickname_only_you">Csak Ön látja</string>
+    <string name="verba_nickname_explained">A valódi név helyett jelenik meg a listáiban, a csevegés fejlécében és az említésekben. Mindenki más továbbra is ezt látja: „%1$s”.</string>
+    <string name="verba_nickname_count">%1$d / %2$d</string>
+    <string name="verba_nickname_save">Becenév mentése</string>
+    <string name="verba_nickname_use_own">Saját név használata</string>
+    <string name="verba_nickname_saved">Becenév mentve</string>
+    <string name="verba_nickname_failed">A becenév nem lett mentve</string>
+    <string name="verba_wallpaper_only_you">Csak Ön látja. A többi csevegése megtartja a Verba-beállításokban megadott háttérképet.</string>
+    <string name="verba_wallpaper_pattern">Minta</string>
+    <string name="verba_wallpaper_colour">Szín</string>
+    <string name="verba_wallpaper_none">Nincs</string>
+    <string name="verba_wallpaper_save">Mentés ehhez a csevegéshez</string>
+    <string name="verba_wallpaper_default">Alapértelmezett háttérképem használata</string>
+    <string name="verba_wallpaper_default_short">Alapértelmezett</string>
+    <string name="verba_wallpaper_saved">Háttérkép mentve</string>
+    <string name="verba_wallpaper_failed">A háttérkép nem lett mentve</string>
+    <string name="verba_wallpaper_dots">Pöttyök</string>
+    <string name="verba_wallpaper_waves">Hullámok</string>
+    <string name="verba_wallpaper_watercolour">Akvarell</string>
+    <string name="verba_wallpaper_snow">Téli fények</string>
+    <string name="verba_wallpaper_colour_only">Szín</string>
+    <string name="verba_wallpaper_preview_them">Félre tudnál tenni 2 dobozt?</string>
+    <string name="verba_wallpaper_preview_me">Kész, a 4-es helyen vannak.</string>
+
+    <string name="verba_profile_title">Profil</string>
+    <string name="verba_profile_failed">Ez a profil nem tölthető be</string>
+    <string name="verba_profile_message">Üzenet</string>
+    <string name="verba_profile_search">Keresés</string>
+    <string name="verba_profile_real_name">%1$s · az Ön beceneve neki</string>
+    <string name="verba_profile_online">Most online</string>
+    <string name="verba_profile_last_seen">Utoljára látva: %1$s</string>
+    <string name="verba_profile_minutes_ago">%1$d perce</string>
+    <string name="verba_profile_hours_ago">%1$d órája</string>
+    <string name="verba_profile_days_ago">%1$d napja</string>
+    <string name="verba_profile_local_time">%1$s helyi idő</string>
+    <string name="verba_profile_nickname_row">Csak Ön által látott becenév</string>
+    <string name="verba_profile_no_nickname">Nincs</string>
+
+    <string name="verba_media_title">Média, fájlok és linkek</string>
+    <string name="verba_media_failed">A média, fájlok és linkek nem tölthetők be</string>
+    <string name="verba_media_tab_media">Média %1$d</string>
+    <string name="verba_media_tab_files">Fájlok %1$d</string>
+    <string name="verba_media_tab_links">Linkek %1$d</string>
+    <string name="verba_media_empty_title">Még semmi nincs megosztva</string>
+    <string name="verba_media_empty_body">Itt jelennek meg a csevegésben megosztott fényképek, fájlok és linkek.</string>
+    <string name="verba_media_more">Továbbiak betöltése</string>
+    <string name="verba_media_save">Mentés a telefonra</string>
+    <string name="verba_media_copy_link">Link másolása</string>
+    <string name="verba_media_link_copied">Link másolva</string>
+
+    <string name="verba_desk_title">V·Desk részletei</string>
+    <string name="verba_desk_failed">Ez a V·Desk nem tölthető be</string>
+    <string name="verba_desk_public">Nyilvános</string>
+    <string name="verba_desk_from_slack_note">A céges Slackből áthozva. Az itt írt üzenetek a Slackben is megjelennek.</string>
+    <string name="verba_desk_this_week">Ezen a héten: %1$d üzenet %2$d személytől</string>
+    <string name="verba_desk_members">Tagok (%1$d)</string>
+    <string name="verba_desk_slack_member_count">%1$d tag a Slackben</string>
+    <string name="verba_desk_no_member_list">A Slack nem osztja meg, kik vannak a Verbába áthozott csatornákban, ezért itt nincs taglista, csak a létszám.</string>
+    <string name="verba_desk_search_members">Tagok keresése</string>
+    <string name="verba_desk_see_all">Mind a(z) %1$d tag megtekintése</string>
+</resources>
