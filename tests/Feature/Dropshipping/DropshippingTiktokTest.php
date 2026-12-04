@@ -1542,3 +1542,84 @@ test('a sent order already picked in aiku is dispatched without taking stock aga
 
     expect($ownShipping->refresh()->state)->toBe(PalletReturnStateEnum::CONFIRMED);
 });
+
+test('a fulfilment shopify order fulfilled outside aiku is brought in, charged and dispatched once without moving stock, and one already in aiku is closed too, HELP-5057', function () {
+    require_once __DIR__.'/../../Support/MobileFulfilmentOutboundHelpers.php';
+
+    $warehouse          = createWarehouse();
+    $fulfilmentCustomer = \Tests\Feature\mfoCustomer(\Tests\Feature\mfoFulfilment($this->organisation, $warehouse));
+    $storedItem         = \Tests\Feature\mfoStoredItem($fulfilmentCustomer);
+    $stock              = \Tests\Feature\mfoStock(\Tests\Feature\mfoPallet($fulfilmentCustomer, $warehouse, \Tests\Feature\mfoLocation($warehouse)), $storedItem, 10);
+    $shopifyUser        = \App\Actions\Dropshipping\ShopifyUser\StoreShopifyUser::make()->handle($fulfilmentCustomer->customer, ['name' => 'help-5057-'.Str::lower(Str::random(6))])->refresh();
+    StorePortfolio::make()->action($shopifyUser->customerSalesChannel, $storedItem, [])->update([
+        'platform_product_id'         => 'gid://shopify/Product/5057',
+        'platform_product_variant_id' => 'gid://shopify/ProductVariant/5057',
+    ]);
+
+    $alreadyInAiku = \Tests\Feature\mfoItemsReturn($fulfilmentCustomer, $warehouse, [[$stock, 1]]);
+    $alreadyInAiku->update([
+        'customer_sales_channel_id' => $shopifyUser->customer_sales_channel_id,
+        'platform_id'               => $shopifyUser->platform_id,
+        'platform_order_id'         => 'gid://shopify/FulfillmentOrder/9002',
+        'data'                      => ['shopify_data' => ['order' => ['id' => 'gid://shopify/Order/8002']]],
+    ]);
+
+    $shop     = $fulfilmentCustomer->fulfilment->shop;
+    $services = collect(['consignment' => 0.60, 'pick' => 0.10, 'gift' => 0.05])->map(fn (float $price, string $charge) => \App\Actions\Billables\Service\StoreService::make()->action($shop, [
+        'price' => $price,
+        'unit'  => 'service',
+        'code'  => 'SH-'.strtoupper($charge).'-'.$fulfilmentCustomer->id,
+        'name'  => 'Shopify '.$charge,
+        'state' => \App\Enums\Billables\Service\ServiceStateEnum::ACTIVE,
+    ]));
+    \App\Actions\Fulfilment\RecurringBill\StoreRecurringBill::make()->action(\App\Actions\Fulfilment\RentalAgreement\StoreRentalAgreement::make()->action($fulfilmentCustomer, [
+        'state'         => \App\Enums\Fulfilment\RentalAgreement\RentalAgreementStateEnum::ACTIVE,
+        'billing_cycle' => \App\Enums\Fulfilment\RentalAgreement\RentalAgreementBillingCycleEnum::MONTHLY,
+        'username'      => 'sh'.$fulfilmentCustomer->id,
+        'email'         => 'sh'.$fulfilmentCustomer->id.'@testmail.com',
+    ]), ['start_date' => now()->startOfMonth()]);
+
+    $shopifyUser->customerSalesChannel->update(['settings' => [
+        SyncTiktokFulfilmentOrderStatus::SETTING => true,
+        SyncTiktokFulfilmentOrderStatus::CHARGES => ['from' => now()->subDay()->toDateString()] + $services->map->code->all(),
+    ]]);
+
+    $order = fn (string $id, int $quantity, string $status = 'FULFILLED', ?string $cancelledAt = null) => ['node' => [
+        'id'                       => "gid://shopify/Order/$id",
+        'name'                     => "#$id",
+        'createdAt'                => now()->toIso8601String(),
+        'processedAt'              => now()->toIso8601String(),
+        'cancelledAt'              => $cancelledAt,
+        'displayFulfillmentStatus' => $status,
+        'customer'                 => ['id' => 'gid://shopify/Customer/5057', 'email' => 'ada@example.test', 'firstName' => 'Ada', 'lastName' => 'Glove', 'phone' => null],
+        'shippingAddress'          => ['firstName' => 'Ada', 'lastName' => 'Glove', 'address1' => '1 Road', 'city' => 'London', 'zip' => 'N1 1AA', 'countryCodeV2' => 'GB'],
+        'lineItems'                => ['edges' => [['node' => ['sku' => 'GLOVE', 'currentQuantity' => $quantity, 'product' => ['id' => 'gid://shopify/Product/5057'], 'variant' => ['id' => 'gid://shopify/ProductVariant/5057']]]]],
+    ]];
+
+    \Tests\Support\ShopifyFake::fake([
+        'getFulfilledFulfilmentOrders' => \Tests\Support\ShopifyFake::graphql(['orders' => [
+            'edges'    => [$order('8001', 3), $order('8002', 1), $order('8003', 2, 'UNFULFILLED'), $order('8004', 2, 'FULFILLED', now()->toIso8601String())],
+            'pageInfo' => ['hasNextPage' => false, 'endCursor' => null],
+        ]]),
+    ]);
+
+    $this->artisan('shopify:sync-fulfilment-orders')->assertExitCode(0);
+    $this->artisan('shopify:sync-fulfilment-orders')->assertExitCode(0);
+
+    $brought = PalletReturn::where('platform_order_id', 'gid://shopify/Order/8001')->get();
+    $charged = fn (PalletReturn $palletReturn, string $charge) => (float) $palletReturn->transactions()->where('asset_id', $services[$charge]->asset_id)->sum('quantity');
+
+    expect($brought)->toHaveCount(1)
+        ->and($brought->first()->state)->toBe(PalletReturnStateEnum::DISPATCHED)
+        ->and($charged($brought->first(), 'consignment'))->toBe(1.0)
+        ->and($charged($brought->first(), 'pick'))->toBe(3.0)
+        ->and($charged($brought->first(), 'gift'))->toBe(0.0)
+        ->and($alreadyInAiku->refresh()->state)->toBe(PalletReturnStateEnum::DISPATCHED)
+        ->and($charged($alreadyInAiku, 'pick'))->toBe(1.0)
+        ->and(PalletReturn::whereIn('platform_order_id', ['gid://shopify/Order/8003', 'gid://shopify/Order/8004'])->exists())->toBeFalse()
+        ->and((float) $stock->refresh()->quantity)->toBe(10.0)
+        ->and($stock->getQuantityReservedInOtherReturns(null))->toEqual(0.0)
+        ->and(StoredItemMovement::whereIn('pallet_return_id', [$brought->first()->id, $alreadyInAiku->id])->count())->toBe(0)
+        ->and(\Tests\Support\ShopifyFake::calls('fulfillmentCreate'))->toBe([])
+        ->and(\Tests\Support\ShopifyFake::$stray)->toBe([]);
+});

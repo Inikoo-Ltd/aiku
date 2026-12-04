@@ -34,6 +34,10 @@ class FulfillOrderToShopify extends OrgAction
      */
     public function handle(Order|PalletReturn $order, ?DeliveryNote $deliveryNote = null): void
     {
+        if ($order instanceof PalletReturn && $order->is_shipping_by_external) {
+            return;
+        }
+
         $fulfillOrderId = $order->platform_order_id;
 
         /** @var ShopifyUser $shopifyUser */

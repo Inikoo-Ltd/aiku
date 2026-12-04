@@ -8,13 +8,12 @@
 
 namespace App\Actions\Dropshipping\Tiktok\Fulfilment;
 
-use App\Actions\Fulfilment\FulfilmentTransaction\StoreFulfilmentTransaction;
 use App\Actions\Fulfilment\PalletReturn\CancelPalletReturn;
+use App\Actions\Fulfilment\PalletReturn\ChargePlatformFulfilmentOrder;
 use App\Actions\Fulfilment\PalletReturn\DispatchPalletReturn;
 use App\Actions\Fulfilment\PalletReturn\SetPalletReturnAsPicked;
 use App\Actions\Fulfilment\PalletReturn\UpdatePalletReturn;
 use App\Enums\Fulfilment\PalletReturn\PalletReturnStateEnum;
-use App\Enums\Fulfilment\RecurringBill\RecurringBillStatusEnum;
 use App\Enums\Ordering\Platform\PlatformTypeEnum;
 use App\Models\Dropshipping\CustomerSalesChannel;
 use App\Models\Dropshipping\TiktokUser;
@@ -42,7 +41,7 @@ class SyncTiktokFulfilmentOrderStatus
 
     public const string SETTING = 'sync_fulfilment_orders_from_platform';
 
-    public const string CHARGES = 'platform_order_charges';
+    public const string CHARGES = ChargePlatformFulfilmentOrder::CHARGES;
 
     public const array SENT_STATUSES = ['IN_TRANSIT', 'DELIVERED', 'COMPLETED'];
 
@@ -131,16 +130,11 @@ class SyncTiktokFulfilmentOrderStatus
     }
 
     /**
-     * settings.platform_order_charges holds the date orders are charged from and the codes of the fulfilment services
-     * for the parcel, each item picked and each free gift; the price and the customer's discount come from the service
-     * and the rental agreement. Each TikTok line is one unit, and free gifts have no line in aiku. A charge that cannot be
-     * billed stops the dispatch or cancel, so the order stays open and the next sweep tries again.
+     * Each TikTok line is one unit, and free gifts have no line in aiku.
      */
     private function charge(PalletReturn $palletReturn, array $order, bool $cancelled = false): void
     {
-        $charges = Arr::get($palletReturn->customerSalesChannel?->settings ?? [], self::CHARGES, []);
-        $from    = Arr::get($charges, 'from');
-
+        $from = Arr::get($palletReturn->customerSalesChannel?->settings ?? [], self::CHARGES.'.from');
         if (!$from || $palletReturn->created_at->lt(Carbon::parse($from))) {
             return;
         }
@@ -152,38 +146,10 @@ class SyncTiktokFulfilmentOrderStatus
             throw new RuntimeException("TikTok fulfilment order $palletReturn->reference not closed: TikTok sent no lines to charge");
         }
 
-        $currentRecurringBill = $palletReturn->fulfilmentCustomer->currentRecurringBill;
-        if (!$currentRecurringBill) {
-            throw new RuntimeException("TikTok fulfilment order $palletReturn->reference not closed: its customer has no current bill to charge");
-        }
-
-        if ($palletReturn->recurringBill?->status !== RecurringBillStatusEnum::CURRENT) {
-            $palletReturn->update(['recurring_bill_id' => $currentRecurringBill->id]);
-            $palletReturn->refresh();
-        }
-
-        $quantities = $cancelled ? ['pick' => $lines->count() - $gifts] : ['consignment' => 1, 'pick' => $lines->count() - $gifts, 'gift' => $gifts];
-
-        foreach ($quantities as $charge => $quantity) {
-            $code = Arr::get($charges, $charge);
-            if (!$code) {
-                throw new RuntimeException("TikTok fulfilment order $palletReturn->reference not closed: no service set for the $charge charge");
-            }
-
-            if ($quantity <= 0) {
-                continue;
-            }
-
-            $service = $palletReturn->fulfilment->shop->services()->where('code', $code)->first();
-            if (!$service) {
-                throw new RuntimeException("TikTok fulfilment order $palletReturn->reference not closed: no service $code for the $charge charge in shop {$palletReturn->fulfilment->shop->slug}");
-            }
-
-            StoreFulfilmentTransaction::make()->action($palletReturn, [
-                'historic_asset_id' => $service->asset->current_historic_asset_id,
-                'quantity'          => $quantity,
-            ]);
-        }
+        ChargePlatformFulfilmentOrder::run(
+            $palletReturn,
+            $cancelled ? ['pick' => $lines->count() - $gifts] : ['consignment' => 1, 'pick' => $lines->count() - $gifts, 'gift' => $gifts]
+        );
     }
 
     public function asCommand(Command $command): int
