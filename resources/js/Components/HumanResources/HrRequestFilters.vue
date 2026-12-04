@@ -17,8 +17,8 @@ library.add(faSearch, faTimes)
 
 const props = withDefaults(
 	defineProps<{
-		total: number
-		countLabel: string
+		total?: number
+		countLabel?: string
 		loading?: boolean
 		statusOptions: Array<{ label: string; value: string; icon?: any; tone?: "gray" | "emerald" | "amber" | "red" }>
 		allStatusValue?: string
@@ -75,8 +75,10 @@ const stickyTopClass = computed(() => (layout.hasTopBanner ? "top-[61px] lg:top-
 <template>
 	<div class="sticky z-10 flex flex-col gap-3 border-b border-gray-200 bg-white px-4 py-3 shadow-sm lg:flex-row lg:items-center lg:justify-between" :class="stickyTopClass">
 		<div class="flex items-center gap-2 text-sm text-gray-700" aria-live="polite">
-			<span class="font-semibold tabular-nums text-gray-900">{{ total }}</span>
-			<span>{{ countLabel }}</span>
+			<template v-if="total !== undefined">
+				<span class="font-semibold tabular-nums text-gray-900">{{ total }}</span>
+				<span>{{ countLabel }}</span>
+			</template>
 			<LoadingIcon v-if="loading" class="text-[--app-accent]" />
 		</div>
 

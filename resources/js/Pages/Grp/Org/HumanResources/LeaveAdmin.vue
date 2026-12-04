@@ -3,8 +3,7 @@ import { Head, router, useForm } from "@inertiajs/vue3"
 import { computed, onMounted, reactive, ref, watch } from "vue"
 import { debounce } from "lodash-es"
 import PageHeading from "@/Components/Headings/PageHeading.vue"
-import Pagination from "@/Components/Table/Pagination.vue"
-import HrRequestCard from "@/Components/HumanResources/HrRequestCard.vue"
+import Table from "@/Components/Table/Table.vue"
 import HrRequestFilters from "@/Components/HumanResources/HrRequestFilters.vue"
 import HrConfirmDialog from "@/Components/HumanResources/HrConfirmDialog.vue"
 import EmployeeAvatar from "@/Components/HumanResources/EmployeeAvatar.vue"
@@ -22,7 +21,7 @@ import { useFormatTime } from "@/Composables/useFormatTime"
 import { useLocaleStore } from "@/Stores/locale"
 import { capitalize } from "@/Composables/capitalize"
 import { PageHeadingTypes } from "@/types/PageHeading"
-import { ctrans, ctransChoice } from "@/Composables/useTrans"
+import { ctrans } from "@/Composables/useTrans"
 import { isOnLeaveDuring } from "@/Composables/useLeaveCovers"
 import { dateToIso, fieldFocusClass, inputFocusClass, isoToDate } from "@/Composables/useHrFormControls"
 import { library } from "@fortawesome/fontawesome-svg-core"
@@ -285,27 +284,6 @@ const approvalCompletedSteps = (leave: any): number => {
 	return Math.min(Math.max(0, toNumber(leave.approval_completed_steps)), total)
 }
 
-const approvalProgressPercent = (leave: any): number => {
-	const total = approvalTotalSteps(leave)
-	if (total === 0) {
-		return 0
-	}
-
-	return Math.round((approvalCompletedSteps(leave) / total) * 100)
-}
-
-const approvalStatusLabel = (leave: any): string => {
-	if (leave.status === "approved") {
-		return ctrans("Completed")
-	}
-
-	if (leave.status === "rejected") {
-		return ctrans("Rejected")
-	}
-
-	return ctrans("In Progress")
-}
-
 const approvalProgressText = (leave: any): string => {
 	const total = approvalTotalSteps(leave)
 	if (total === 0) {
@@ -325,18 +303,6 @@ const approvalProgressText = (leave: any): string => {
 		current: String(currentStep),
 		total: String(total),
 	})
-}
-
-const approvalBarClass = (leave: any): string => {
-	if (leave.status === "approved") {
-		return "bg-green-500"
-	}
-
-	if (leave.status === "rejected") {
-		return "bg-red-500"
-	}
-
-	return "bg-amber-500"
 }
 
 const openExportModal = () => {
@@ -425,7 +391,7 @@ const submitEdit = () => {
 }
 
 const formatDate = (date: string) => {
-	return useFormatTime(date, { localeCode: locale?.language?.code })
+	return useFormatTime(date, { localeCode: locale?.language?.code, formatTime: "d MMM yyyy" })
 }
 
 const openRejectModal = (leave: any) => {
@@ -460,13 +426,6 @@ const typeFilterModel = computed<string | null>({
 		filterState.type = value ?? ""
 	},
 })
-
-const rows = computed<any[]>(() => props.leaves?.data ?? [])
-const paginationMeta = computed(() => props.leaves?.meta ?? props.leaves ?? {})
-const totalRequests = computed<number>(() => paginationMeta.value?.total ?? rows.value.length)
-const hasActiveFilters = computed(
-	() => filterState.search.trim() !== "" || filterState.status !== "all" || filterState.type !== "" || filterState.from !== "" || filterState.to !== ""
-)
 
 const listVisitOptions = {
 	preserveState: true,
@@ -517,20 +476,7 @@ const clearFilters = () => {
 	filterState.to = ""
 }
 
-const visitPage = (url?: string | null) => {
-	if (!url) return
-	router.get(url, {}, listVisitOptions)
-}
-
-const changePerPage = (perPage: number) => reloadList({ perPage })
-
 const statusLabel = (status: string): string => props.status_options?.[status] ?? status
-
-const typeTagStyle = (color: string) => ({
-	backgroundColor: `color-mix(in srgb, ${color} 12%, white)`,
-	borderColor: `color-mix(in srgb, ${color} 35%, white)`,
-	color: `color-mix(in srgb, ${color} 75%, black)`,
-})
 
 const daysLabel = (leave: any): string => {
 	const days = toNumber(leave.duration_days)
@@ -539,6 +485,9 @@ const daysLabel = (leave: any): string => {
 }
 
 const decidedApprovals = (leave: any): any[] => (leave.approvals ?? []).filter((approval: any) => approval.status !== "pending")
+
+const decidedApprovers = (leave: any): string =>
+	decidedApprovals(leave).map((approval) => approval.approver_name).filter(Boolean).join(", ") || leave.approver_name || ""
 
 const parseYmdDate = (value: string): Date | null => {
 	const [year, month, day] = (value ?? "").split("-").map(Number)
@@ -773,8 +722,6 @@ const confirmDeleteLeave = (leave: any) => {
 		v-model:status="filterState.status"
 		v-model:from="filterState.from"
 		v-model:to="filterState.to"
-		:total="totalRequests"
-		:countLabel="ctransChoice('leave request|leave requests', totalRequests)"
 		:loading="isLoadingList"
 		:statusOptions="statusFilterOptions"
 		:searchPlaceholder="ctrans('Search employee, type or reason')"
@@ -795,183 +742,103 @@ const confirmDeleteLeave = (leave: any) => {
 		</template>
 	</HrRequestFilters>
 
-	<div class="px-4 py-4 transition-opacity" :class="{ 'pointer-events-none opacity-50': isLoadingList }" :aria-busy="isLoadingList">
-		<div v-if="rows.length === 0" class="rounded-lg border border-dashed border-gray-300 bg-white px-6 py-12 text-center">
-			<FontAwesomeIcon :icon="faCalendarAlt" class="text-3xl text-gray-300" aria-hidden="true" />
-			<p class="mt-3 text-sm font-medium text-gray-900">
-				{{ hasActiveFilters ? ctrans("No leave requests match these filters") : ctrans("No leave requests yet") }}
-			</p>
-			<p v-if="hasActiveFilters" class="mt-1 text-sm text-gray-500">
-				{{ ctrans("Try a different search, status, leave type or date range.") }}
-			</p>
-			<div v-if="hasActiveFilters" class="mt-4 flex justify-center">
-				<Button type="tertiary" :label="ctrans('Clear filters')" @click="clearFilters">
-					<template #icon>
-						<FontAwesomeIcon :icon="faTimes" class="text-red-500" fixed-width aria-hidden="true" />
-					</template>
-				</Button>
-			</div>
-		</div>
-
-		<div v-else class="flex flex-col gap-4">
-			<HrRequestCard v-for="leave in rows" :key="leave.id" :status="leave.status" :statusLabel="statusLabel(leave.status)">
-				<template #avatar>
-					<EmployeeAvatar :name="leave.employee_name" :image="leave.employee_avatar" size="md" />
-				</template>
-				<template #title>{{ leave.employee_name }}</template>
-				<template #meta>
-					<span
-						class="inline-flex items-center gap-1.5 whitespace-nowrap rounded border px-1.5 py-0.5 text-xs font-medium"
-						:style="typeTagStyle(leave.type_color_hex)">
-						<span class="h-1.5 w-1.5 rounded-full" :style="{ backgroundColor: leave.type_color_hex }" aria-hidden="true" />
-						{{ leave.type_label }}
-					</span>
-				</template>
-
-				<div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
-					<div class="rounded-md bg-gray-50 px-3 py-2">
-						<div class="text-xs font-medium uppercase tracking-wide text-gray-500">{{ ctrans("Leave period") }}</div>
-						<div class="mt-1 text-sm font-medium tabular-nums text-gray-900">
-							{{ formatDate(leave.start_date) }}
-							<template v-if="leave.end_date && leave.end_date !== leave.start_date"> – {{ formatDate(leave.end_date) }}</template>
-						</div>
-						<div class="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm tabular-nums text-gray-600">
-							{{ daysLabel(leave) }}
-							<span v-if="leave.is_half_day" class="inline-flex items-center rounded-full bg-gray-200 px-2 py-0.5 text-xs font-medium text-gray-700">
-								{{ ctrans("Half day") }}<template v-if="leave.session && leave.session !== 'Full'"> · {{ leave.session }}</template>
-							</span>
-						</div>
-					</div>
-
-					<div class="rounded-md bg-gray-50 px-3 py-2">
-						<div class="text-xs font-medium uppercase tracking-wide text-gray-500">{{ ctrans("Approval") }}</div>
-						<div class="mt-1 flex items-center justify-between gap-2 text-sm">
-							<span class="font-medium text-gray-900">{{ approvalStatusLabel(leave) }}</span>
-							<span class="tabular-nums text-gray-600">{{ approvalProgressText(leave) }}</span>
-						</div>
-						<div class="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-gray-200">
-							<div
-								class="h-full rounded-full transition-all duration-300 ease-out"
-								:class="approvalBarClass(leave)"
-								:style="{ width: `${approvalProgressPercent(leave)}%` }" />
-						</div>
-						<ul v-if="decidedApprovals(leave).length" class="mt-2 space-y-0.5 text-xs text-gray-600">
-							<li v-for="approval in decidedApprovals(leave)" :key="`${approval.level}-${approval.approver_name}`" class="flex flex-wrap items-center gap-x-1.5">
-								<FontAwesomeIcon
-									:icon="approval.status === 'rejected' ? faTimes : faCheck"
-									:class="approval.status === 'rejected' ? 'text-red-500' : 'text-green-600'"
-									fixed-width
-									aria-hidden="true" />
-								<span>{{ ctrans("Level :level", { level: String(approval.level) }) }}</span>
-								<span v-if="approval.approver_name" class="inline-flex items-center gap-1 font-medium text-gray-800">
-									<EmployeeAvatar :name="approval.approver_name" :image="approval.approver_avatar" size="xs" />
-									{{ approval.approver_name }}
-								</span>
-								<span v-if="approval.decided_at" class="tabular-nums text-gray-500">{{ useFormatTime(approval.decided_at, { formatTime: "hm", localeCode: locale?.language?.code }) }}</span>
-							</li>
-						</ul>
-						<p v-else-if="leave.status !== 'pending' && (leave.approver_name || leave.approved_at)" class="mt-2 text-xs text-gray-600">
-							<span v-if="leave.approver_name" class="inline-flex items-center gap-1 align-middle font-medium text-gray-800">
-								<EmployeeAvatar :name="leave.approver_name" :image="leave.approver_avatar" size="xs" />
-								{{ leave.approver_name }}
-							</span>
-							<span v-if="leave.approver_name && leave.approved_at" class="text-gray-300"> · </span>
-							<span v-if="leave.approved_at" class="tabular-nums">{{ useFormatTime(leave.approved_at, { formatTime: "hm", localeCode: locale?.language?.code }) }}</span>
-						</p>
-					</div>
-				</div>
-
-				<dl class="mt-4 space-y-2 text-sm empty:hidden">
-					<div v-if="leave.reason">
-						<dt class="text-xs font-medium uppercase tracking-wide text-gray-500">{{ ctrans("Reason") }}</dt>
-						<dd class="whitespace-pre-line break-words text-gray-700">{{ leave.reason }}</dd>
-					</div>
-					<div v-if="leave.status === 'rejected' && leave.rejection_reason">
-						<dt class="text-xs font-medium uppercase tracking-wide text-gray-500">{{ ctrans("Rejection reason") }}</dt>
-						<dd class="mt-1 whitespace-pre-line break-words rounded border border-red-200 bg-red-50 px-3 py-2 text-red-900">{{ leave.rejection_reason }}</dd>
-					</div>
-					<div v-if="leave.cover_employee_name">
-						<dt class="text-xs font-medium uppercase tracking-wide text-gray-500">{{ ctrans("Covered by") }}</dt>
-						<dd class="flex items-center gap-1.5 text-gray-700">
-							<EmployeeAvatar :name="leave.cover_employee_name" :image="leave.cover_employee_avatar" size="xs" />
-							{{ leave.cover_employee_name }}
-						</dd>
-					</div>
-					<div v-if="leave.attachments?.length">
-						<dt class="text-xs font-medium uppercase tracking-wide text-gray-500">{{ ctrans("Attachments") }}</dt>
-						<dd class="mt-1 flex flex-wrap gap-1.5">
-							<a
-								v-for="attachment in leave.attachments"
-								:key="attachment.id"
-								:href="attachment.url"
-								target="_blank"
-								rel="noopener"
-								class="inline-flex items-center gap-1 rounded bg-[--app-accent-soft] px-2 py-0.5 text-xs font-medium text-[--app-accent-strong] hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-[--app-accent]">
-								<FontAwesomeIcon :icon="faPaperclip" fixed-width aria-hidden="true" />
-								{{ attachment.name }}
-							</a>
-						</dd>
-					</div>
-				</dl>
-
-				<template #actions>
+	<div class="transition-opacity" :class="{ 'pointer-events-none opacity-50': isLoadingList }" :aria-busy="isLoadingList">
+		<Table :resource="leaves">
+			<template #cell(employee_name)="{ item: leave }">
+				<span class="inline-flex items-center gap-2 whitespace-nowrap">
+					<EmployeeAvatar :name="leave.employee_name" :image="leave.employee_avatar" size="xs" />
+					{{ leave.employee_name }}
+				</span>
+			</template>
+			<template #cell(type_label)="{ item: leave }">
+				<span class="inline-flex items-center gap-1.5 whitespace-nowrap">
+					<span class="h-2 w-2 rounded-full" :style="{ backgroundColor: leave.type_color_hex }" aria-hidden="true" />
+					{{ leave.type_label }}
+				</span>
+			</template>
+			<template #cell(start_date)="{ item: leave }">
+				<span class="whitespace-nowrap tabular-nums">{{ formatDate(leave.start_date) }}</span>
+			</template>
+			<template #cell(end_date)="{ item: leave }">
+				<span class="whitespace-nowrap tabular-nums">{{ leave.end_date ? formatDate(leave.end_date) : "" }}</span>
+			</template>
+			<template #cell(duration_days)="{ item: leave }">
+				<span class="whitespace-nowrap tabular-nums">
+					{{ daysLabel(leave) }}<template v-if="leave.is_half_day"> · {{ ctrans("Half day") }}<template v-if="leave.session && leave.session !== 'Full'"> {{ leave.session }}</template></template>
+				</span>
+			</template>
+			<template #cell(status)="{ item: leave }">
+				<span
+					class="whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium"
+					:class="{
+						'bg-amber-100 text-amber-800': leave.status === 'pending',
+						'bg-green-100 text-green-800': leave.status === 'approved',
+						'bg-red-100 text-red-800': leave.status === 'rejected',
+					}"
+					:title="leave.status === 'rejected' && leave.rejection_reason ? leave.rejection_reason : undefined">
+					{{ statusLabel(leave.status) }}
+				</span>
+			</template>
+			<template #cell(approval_progress)="{ item: leave }">
+				<span v-if="leave.status === 'pending'" class="whitespace-nowrap text-gray-600">{{ approvalTotalSteps(leave) ? approvalProgressText(leave) : "" }}</span>
+				<span v-else-if="decidedApprovers(leave)" class="whitespace-nowrap text-gray-600">{{ decidedApprovers(leave) }}</span>
+			</template>
+			<template #cell(cover_employee_name)="{ item: leave }">
+				<span v-if="leave.cover_employee_name" class="inline-flex items-center gap-1.5 whitespace-nowrap">
+					<EmployeeAvatar :name="leave.cover_employee_name" :image="leave.cover_employee_avatar" size="xs" />
+					{{ leave.cover_employee_name }}
+				</span>
+			</template>
+			<template #cell(reason)="{ item: leave }">
+				<span class="block max-w-xs truncate text-gray-600" :title="leave.reason ?? undefined">{{ leave.reason }}</span>
+			</template>
+			<template #cell(attachments)="{ item: leave }">
+				<span class="inline-flex gap-1.5">
+					<a
+						v-for="attachment in leave.attachments ?? []"
+						:key="attachment.id"
+						:href="attachment.url"
+						target="_blank"
+						rel="noopener"
+						v-tooltip="attachment.name"
+						class="text-gray-500 hover:text-gray-800">
+						<FontAwesomeIcon :icon="faPaperclip" fixed-width :aria-label="attachment.name" />
+					</a>
+				</span>
+			</template>
+			<template #cell(actions)="{ item: leave }">
+				<span class="inline-flex items-center gap-1 whitespace-nowrap">
 					<template v-if="leave.status === 'pending'">
-						<Button
-							v-if="leave.can_approve_current_user"
-							type="tertiary"
-							size="xs"
-							:label="ctrans('Approve')"
-							@click="() => openApproveModal(leave)">
+						<Button v-if="leave.can_approve_current_user" type="tertiary" size="xs" :tooltip="ctrans('Approve')" @click="() => openApproveModal(leave)">
 							<template #icon>
-								<FontAwesomeIcon :icon="faCheck" class="text-green-600" fixed-width aria-hidden="true" />
+								<FontAwesomeIcon :icon="faCheck" class="text-green-600" fixed-width :aria-label="ctrans('Approve')" />
 							</template>
 						</Button>
-						<Button
-							v-if="leave.can_approve_current_user"
-							type="tertiary"
-							size="xs"
-							:label="ctrans('Reject')"
-							@click="() => openRejectModal(leave)">
+						<Button v-if="leave.can_approve_current_user" type="tertiary" size="xs" :tooltip="ctrans('Reject')" @click="() => openRejectModal(leave)">
 							<template #icon>
-								<FontAwesomeIcon :icon="faTimes" class="text-red-500" fixed-width aria-hidden="true" />
+								<FontAwesomeIcon :icon="faTimes" class="text-red-500" fixed-width :aria-label="ctrans('Reject')" />
 							</template>
 						</Button>
-						<Button
-							v-if="props.can_edit_admin"
-							type="tertiary"
-							size="xs"
-							:label="ctrans('Edit')"
-							@click="() => openEditModal(leave)">
+						<Button v-if="props.can_edit_admin" type="tertiary" size="xs" :tooltip="ctrans('Edit')" @click="() => openEditModal(leave)">
 							<template #icon>
-								<FontAwesomeIcon :icon="faEdit" class="text-[--app-accent]" fixed-width aria-hidden="true" />
+								<FontAwesomeIcon :icon="faEdit" class="text-gray-600" fixed-width :aria-label="ctrans('Edit')" />
 							</template>
 						</Button>
 					</template>
-					<span v-else class="mr-auto whitespace-nowrap text-xs text-gray-400">
-						{{ ctrans("Processed") }}
-					</span>
 					<Button
 						v-if="can_delete !== false"
 						type="tertiary"
 						size="xs"
-						:label="ctrans('Delete')"
+						:tooltip="ctrans('Delete')"
 						:loading="deletingLeaveId === leave.id"
 						@click="() => confirmDeleteLeave(leave)">
 						<template #icon>
-							<FontAwesomeIcon :icon="faTrash" class="text-red-500" fixed-width aria-hidden="true" />
+							<FontAwesomeIcon :icon="faTrash" class="text-red-500" fixed-width :aria-label="ctrans('Delete')" />
 						</template>
 					</Button>
-				</template>
-			</HrRequestCard>
-		</div>
-
-		<Pagination
-			v-if="rows.length > 0 && Number(paginationMeta?.total ?? 0) > 15"
-			:on-click="visitPage"
-			:has-data="true"
-			:meta="paginationMeta"
-			:on-per-page-change="changePerPage"
-			custom-wrapper-class="mt-4 rounded-lg border border-gray-200" />
+				</span>
+			</template>
+		</Table>
 	</div>
 
 	<Dialog

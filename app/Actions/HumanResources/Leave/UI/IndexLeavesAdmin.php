@@ -238,7 +238,6 @@ class IndexLeavesAdmin extends OrgAction
             }
 
             $table
-                ->withGlobalSearch()
                 ->column(
                     key: 'employee_name',
                     label: __('Employee'),
@@ -255,19 +254,22 @@ class IndexLeavesAdmin extends OrgAction
                     key: 'start_date',
                     label: __('Start Date'),
                     canBeHidden: false,
-                    sortable: true
+                    sortable: true,
+                    align: 'right'
                 )
                 ->column(
                     key: 'end_date',
                     label: __('End Date'),
                     canBeHidden: true,
-                    sortable: true
+                    sortable: true,
+                    align: 'right'
                 )
                 ->column(
                     key: 'duration_days',
                     label: __('Days'),
                     canBeHidden: true,
-                    sortable: true
+                    sortable: true,
+                    align: 'right'
                 )
                 ->column(
                     key: 'status',
@@ -279,6 +281,11 @@ class IndexLeavesAdmin extends OrgAction
                     key: 'approval_progress',
                     label: __('Approval'),
                     canBeHidden: false
+                )
+                ->column(
+                    key: 'cover_employee_name',
+                    label: __('Covered by'),
+                    canBeHidden: true
                 )
                 ->column(
                     key: 'reason',
