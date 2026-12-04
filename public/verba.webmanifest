@@ -3,7 +3,7 @@
     "name": "Verba",
     "short_name": "Verba",
     "start_url": "/vx?app=verba",
-    "scope": "/",
+    "scope": "/vx",
     "display": "standalone",
     "launch_handler": { "client_mode": ["navigate-existing", "auto"] },
     "background_color": "#ffffff",

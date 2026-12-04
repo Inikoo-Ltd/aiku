@@ -4024,3 +4024,10 @@ test('the login page takes the device off whoever was logged in on it last', fun
         ->and($kept->fresh())->not->toBeNull();
     $kept->delete();
 });
+
+test('the installed Verba app claims only Verba pages, so links to tickets and the rest of Aiku open in the browser', function () {
+    $manifest = json_decode(file_get_contents(public_path('verba.webmanifest')), true);
+
+    expect($manifest['scope'])->toBe('/vx')
+        ->and(str_starts_with($manifest['start_url'], $manifest['scope']))->toBeTrue();
+});
