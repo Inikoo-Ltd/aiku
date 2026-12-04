@@ -6054,7 +6054,7 @@ test('a campaign send job that fails stops its channel so the campaign does not 
 
     $deliveryChannel->update(['state' => WhatsappDeliveryChannelStateEnum::SENDING]);
 
-    SendWhatsappDeliveryChannel::make()->jobFailed(new RuntimeException('Worker died'), $deliveryChannel->id);
+    SendWhatsappDeliveryChannel::make()->jobFailed(new \RuntimeException('Worker died'), $deliveryChannel->id);
 
     expect($deliveryChannel->refresh()->state)->toBe(WhatsappDeliveryChannelStateEnum::STOPPED)
         ->and($campaign->refresh()->state)->toBe(WhatsappCampaignStateEnum::STOPPED)

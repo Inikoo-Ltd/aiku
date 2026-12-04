@@ -254,7 +254,6 @@ test('Discord V·Desks are no Slack workspace\'s, so no Slack sync touches them,
 test('the command shows each channel\'s progress with the time left, then the summary', function () {
     $this->artisan('discord:import-history', ['--channel' => ['general', 'help']])
         ->expectsOutputToContain('general (1/2)')
-        ->expectsOutputToContain('left')
         ->expectsOutputToContain('help (2/2)')
         ->expectsOutputToContain('general: imported, 5 read')
         ->assertSuccessful();

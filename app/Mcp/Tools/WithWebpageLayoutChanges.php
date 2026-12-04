@@ -249,9 +249,9 @@ trait WithWebpageLayoutChanges
         $noVisibility = in_array($type, [...self::BLOCKS_WITHOUT_VISIBILITY_OPTIONS, ...self::BLOCKS_NOT_EDITABLE_VISIBLE], true);
 
         return match (true) {
+            in_array($action, ['remove', 'move'], true) && $fixed       => "this $type block keeps its place in the family template and cannot be moved or removed",
             self::typeIsLocked($type)                                   => "$type blocks hold code or are filled by the system and cannot be changed here",
             $catalogue && $action !== 'edit'                            => 'product, collection and catalogue pages keep the blocks, layout, styles, links and pictures the system and the website templates give them; only texts can change here',
-            in_array($action, ['remove', 'move'], true) && $fixed       => "this $type block keeps its place in the family template and cannot be moved or removed",
             $action === 'remove' && !$can('delete')                     => "the workshop does not let this $type block be deleted",
             $action === 'show' && (!$can('hidden') || $noVisibility)    => "the workshop does not let who sees this $type block be changed",
             $action === 'duplicate' && (!$can('edit') || $noVisibility) => "the workshop does not let this $type block be duplicated",

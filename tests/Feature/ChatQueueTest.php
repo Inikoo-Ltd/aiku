@@ -946,7 +946,7 @@ test('a logged in customer is never asked for the name and email we already hold
         'web_user_id' => $webUser->id,
     ]);
 
-    expect($session->metadata['name'])->toBe('Known Customer')
+    expect($session->metadata['name'])->toBe($customer->contact_name)
         ->and($session->metadata['email'])->toBe('known@example.com')
         ->and($session->channel)->toBe(ChatChannelEnum::EMAIL)
         ->and($session->metadata['email_from'])->toBe('known@example.com');

@@ -3438,10 +3438,10 @@ test('with a one minute grace period a clock-in after 08:01 is late, and old clo
 
     $employee = $makeEmployee('grace');
     $timezone = $employee->getEffectiveWorkSchedule()->timezone?->name ?? $organisation->timezone?->name ?? config('app.timezone');
-    $withinTheMinute = \Illuminate\Support\Carbon::today($timezone)->setTimeFromTimeString('08:00:40');
-    $justOverTheMinute = \Illuminate\Support\Carbon::today($timezone)->setTimeFromTimeString('08:01:20');
-    $tenMinutesLate = \Illuminate\Support\Carbon::today($timezone)->setTimeFromTimeString('08:10');
-    $onTime = \Illuminate\Support\Carbon::today($timezone)->setTimeFromTimeString('07:55');
+    $withinTheMinute = \Illuminate\Support\Carbon::today($timezone)->setTimeFromTimeString('08:00:40')->utc();
+    $justOverTheMinute = \Illuminate\Support\Carbon::today($timezone)->setTimeFromTimeString('08:01:20')->utc();
+    $tenMinutesLate = \Illuminate\Support\Carbon::today($timezone)->setTimeFromTimeString('08:10')->utc();
+    $onTime = \Illuminate\Support\Carbon::today($timezone)->setTimeFromTimeString('07:55')->utc();
 
     $organisation->update(['late_grace_period_minutes' => 15]);
     expect($lateClocking->check($employee->refresh(), $tenMinutesLate))->toBeFalse();

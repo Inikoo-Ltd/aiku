@@ -2286,7 +2286,7 @@ describe('webpage content tools', function () {
         AikuServer::actingAs($this->user)->tool(App\Mcp\Tools\WebpageContentTool::class, ['website' => $this->website->slug, 'page' => $this->page->url])
             ->assertOk()
             ->assertSee('data.fieldValue.value')
-            ->assertDontSee('#fff');
+            ->assertDontSee('data.fieldValue.container');
 
         AikuServer::actingAs($this->user)->tool(App\Mcp\Tools\WebpageContentTool::class, ($this->edit)('<p>Free delivery over £150</p>'))
             ->assertOk()
@@ -2314,6 +2314,7 @@ describe('webpage content tools', function () {
 
     test('adds, duplicates, moves, hides and removes blocks in the draft, and the log puts the page back', function () {
         $script = App\Actions\Web\ModelHasWebBlocks\StoreModelHasWebBlock::make()->action($this->page, ['web_block_type_id' => $this->group->webBlockTypes()->where('code', 'script')->first()->id]);
+        App\Actions\Web\Webpage\PublishWebpage::make()->action($this->page->refresh(), []);
         $layoutChanges = [
             ['action' => 'add_block', 'type' => 'button', 'position' => 1, 'ref' => 'cta', 'texts' => [['path' => 'data.fieldValue.button.text', 'value' => 'Shop the sale']]],
             ['action' => 'duplicate', 'block_id' => $this->block->id, 'ref' => 'copy'],
@@ -2356,6 +2357,7 @@ describe('webpage content tools', function () {
 
     test('layout changes that would touch code, unknown blocks or types change nothing', function (array $change, string $error) {
         $script = App\Actions\Web\ModelHasWebBlocks\StoreModelHasWebBlock::make()->action($this->page, ['web_block_type_id' => $this->group->webBlockTypes()->where('code', 'script')->first()->id]);
+        App\Actions\Web\Webpage\PublishWebpage::make()->action($this->page->refresh(), []);
         $change = array_map(fn ($value) => $value === 'SCRIPT' ? $script->id : $value, $change);
 
         AikuServer::actingAs($this->user)->tool(App\Mcp\Tools\WebpageContentWriteTool::class, [
@@ -2434,6 +2436,7 @@ describe('webpage content tools', function () {
             'web_block_type_id' => $this->group->webBlockTypes()->where('code', 'images')->first()->id,
             'layout'            => ['data' => ['fieldValue' => ['value' => ['images' => [['source' => ['original' => 'https://media.aiku.io/b.jpg', 'webp' => 'https://media.aiku.io/b.webp'], 'link_data' => null]]]]]],
         ]);
+        App\Actions\Web\Webpage\PublishWebpage::make()->action($this->page->refresh(), []);
         $target = App\Actions\Web\Webpage\StoreWebpage::make()->action($this->website->storefront, App\Models\Web\Webpage::factory()->definition());
 
         AikuServer::actingAs($this->user)->tool(App\Mcp\Tools\WebpageContentTool::class, ['website' => $this->website->slug, 'page' => $this->page->url])
@@ -2496,6 +2499,7 @@ describe('webpage content tools', function () {
 
     test('follows the workshop rules of each block: what it lets a person delete, hide or duplicate', function (array $change, string $error) {
         $categories = App\Actions\Web\ModelHasWebBlocks\StoreModelHasWebBlock::make()->action($this->page, ['web_block_type_id' => $this->group->webBlockTypes()->where('code', 'blog-categories')->first()->id]);
+        App\Actions\Web\Webpage\PublishWebpage::make()->action($this->page->refresh(), []);
 
         actingAs($this->user);
         $read = collect(json_decode((string) app(App\Mcp\Tools\WebpageContentTool::class)->handle(new Laravel\Mcp\Request(['website' => $this->website->slug, 'page' => $this->page->url]))->content(), true)['blocks'])->keyBy('block_id');
