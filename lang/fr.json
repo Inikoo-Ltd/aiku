@@ -2272,6 +2272,8 @@
     "Failover zone": "Zone de bascule",
     "Fails": "Échecs",
     "Faire Access Token": "Jeton d'accès Faire",
+    "Working days to dispatch": "Jours ouvrables avant expédition",
+    "Working days from accepting a Faire order to the dispatch date we promise on Faire. Weekends and the days in HR → Holidays are skipped. Default 6. Only organisation admins can change it.": "Jours ouvrables entre l'acceptation d'une commande Faire et la date d'expédition que nous promettons sur Faire. Les week-ends et les jours figurant dans Ressources humaines → Jours fériés sont ignorés. Par défaut : 6. Seuls les administrateurs de l'organisation peuvent le modifier.",
     "Faire Order From Days": "Commande Faire depuis les jours",
     "Faire Settings": "Paramètres Faire",
     "Faire order updated successfully": "Commande Faire mise à jour avec succès",

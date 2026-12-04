@@ -2464,6 +2464,8 @@
     "Failover zone": "Failover-zone",
     "Fails": "Mislukt",
     "Faire Access Token": "Faire Access Token",
+    "Working days to dispatch": "Werkdagen tot verzending",
+    "Working days from accepting a Faire order to the dispatch date we promise on Faire. Weekends and the days in HR → Holidays are skipped. Default 6. Only organisation admins can change it.": "Werkdagen vanaf het accepteren van een Faire-bestelling tot de verzenddatum die we op Faire beloven. Weekenden en de dagen in Personeelszaken → Vakantie worden overgeslagen. Standaard 6. Alleen organisatiebeheerders kunnen dit wijzigen.",
     "Faire Order From Days": "Faire-bestellingen vanaf (dagen)",
     "Faire Settings": "Faire-instellingen",
     "Faire order updated successfully": "Faire-bestelling is bijgewerkt",

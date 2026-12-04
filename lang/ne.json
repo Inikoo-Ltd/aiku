@@ -6807,6 +6807,8 @@
     "Fails Core Web Vitals": "Core Web Vitals मा असफल",
     "Failures": "असफलताहरू",
     "Faire Access Token": "Faire एक्सेस टोकन",
+    "Working days to dispatch": "पठाउनसम्मका कार्य दिन",
+    "Working days from accepting a Faire order to the dispatch date we promise on Faire. Weekends and the days in HR → Holidays are skipped. Default 6. Only organisation admins can change it.": "Faire अर्डर स्वीकार गरेदेखि Faire मा हामीले वाचा गरेको पठाउने मितिसम्मका कार्य दिन। सप्ताहान्त र मानव संसाधन → बिदाहरू मा भएका दिनहरू छोडिन्छन्। पूर्वनिर्धारित 6। संस्थाका एडमिनले मात्र यसलाई परिवर्तन गर्न सक्छन्।",
     "Faire Order From Days": "Faire अर्डर (यति दिनदेखि)",
     "Faire Settings": "Faire सेटिङहरू",
     "Faire charged :vat VAT on the shipping of this order, which is a shipping of about :shipping, not :typed. Check the shipping on the Faire invoice.": "Faire ले यो अर्डरको ढुवानीमा :vat VAT लगायो, जुन :typed होइन, लगभग :shipping को ढुवानी हो। Faire इनभ्वाइसमा ढुवानी जाँच गर्नुहोस्।",

@@ -3469,6 +3469,8 @@
     "Failover zone": "Zona di failover",
     "Fails": "Falliti",
     "Faire Access Token": "Faire Access Token",
+    "Working days to dispatch": "Giorni lavorativi per la spedizione",
+    "Working days from accepting a Faire order to the dispatch date we promise on Faire. Weekends and the days in HR → Holidays are skipped. Default 6. Only organisation admins can change it.": "Giorni lavorativi dall'accettazione di un ordine Faire alla data di spedizione che promettiamo su Faire. I fine settimana e i giorni in Risorse umane → Vacanze vengono saltati. Predefinito: 6. Solo gli amministratori dell'organizzazione possono modificarlo.",
     "Faire Order From Days": "Ordini Faire degli ultimi giorni",
     "Faire Settings": "Impostazioni Faire",
     "Faire order updated successfully": "Ordine Faire aggiornato con successo",

@@ -7453,6 +7453,8 @@
     "Fails Core Web Vitals": "Die Core Web Vitals werden nicht erfüllt",
     "Failures": "Ausfälle",
     "Faire Access Token": "Faire-Zugriffstoken",
+    "Working days to dispatch": "Arbeitstage bis zum Versand",
+    "Working days from accepting a Faire order to the dispatch date we promise on Faire. Weekends and the days in HR → Holidays are skipped. Default 6. Only organisation admins can change it.": "Arbeitstage von der Annahme einer Faire-Bestellung bis zum Versanddatum, das wir auf Faire zusagen. Wochenenden und die Tage unter Personalwesen → Feiertage werden übersprungen. Standard: 6. Nur Organisationsadministratoren können dies ändern.",
     "Faire Order From Days": "Faire-Bestellung ab Tagen",
     "Faire Settings": "Faire-Einstellungen",
     "Faire charged :vat VAT on the shipping of this order, which is a shipping of about :shipping, not :typed. Check the shipping on the Faire invoice.": "Faire hat :vat MwSt. auf den Versand dieser Bestellung berechnet, was einem Versand von etwa :shipping entspricht, nicht :typed. Prüfen Sie den Versand auf der Faire-Rechnung.",

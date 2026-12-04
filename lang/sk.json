@@ -7495,6 +7495,8 @@
     "Fails Core Web Vitals": "Nespĺňa Core Web Vitals",
     "Failures": "Zlyhania",
     "Faire Access Token": "Prístupový token Faire",
+    "Working days to dispatch": "Pracovné dni do odoslania",
+    "Working days from accepting a Faire order to the dispatch date we promise on Faire. Weekends and the days in HR → Holidays are skipped. Default 6. Only organisation admins can change it.": "Pracovné dni od prijatia objednávky Faire po dátum odoslania, ktorý sľubujeme na Faire. Víkendy a dni v Ľudské zdroje → Sviatky sa preskakujú. Predvolená hodnota je 6. Zmeniť ju môžu len administrátori organizácie.",
     "Faire Order From Days": "Objednávka z Faire za posledné dni",
     "Faire Settings": "Nastavenia Faire",
     "Faire charged :vat VAT on the shipping of this order, which is a shipping of about :shipping, not :typed. Check the shipping on the Faire invoice.": "Faire si za dopravu tejto objednávky účtoval DPH :vat, čo zodpovedá doprave približne :shipping, nie :typed. Skontrolujte dopravu na faktúre od Faire.",

@@ -2421,6 +2421,8 @@
     "Failover zone": "Failover-zon",
     "Fails": "Misslyckas",
     "Faire Access Token": "Faire Access-token",
+    "Working days to dispatch": "Arbetsdagar till avsändning",
+    "Working days from accepting a Faire order to the dispatch date we promise on Faire. Weekends and the days in HR → Holidays are skipped. Default 6. Only organisation admins can change it.": "Arbetsdagar från att en Faire-order accepteras till det avsändningsdatum vi lovar på Faire. Helger och dagarna i Mänskliga resurser → Helgdagar hoppas över. Standard 6. Endast organisationens administratörer kan ändra det.",
     "Faire Order From Days": "Faire-order från dagar",
     "Faire Settings": "Faire-inställningar",
     "Faire order updated successfully": "Faire-ordern har uppdaterats",

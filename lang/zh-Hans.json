@@ -7484,6 +7484,8 @@
     "Fails Core Web Vitals": "未通过核心网页指标",
     "Failures": "失败",
     "Faire Access Token": "Faire 访问令牌",
+    "Working days to dispatch": "发货所需工作日",
+    "Working days from accepting a Faire order to the dispatch date we promise on Faire. Weekends and the days in HR → Holidays are skipped. Default 6. Only organisation admins can change it.": "从接受 Faire 订单到我们在 Faire 上承诺的发货日期之间的工作日数。周末以及“人力资源 → 假期”中的日期会被跳过。默认为 6。只有组织管理员可以更改。",
     "Faire Order From Days": "Faire 订单起始天数",
     "Faire Settings": "Faire 设置",
     "Faire charged :vat VAT on the shipping of this order, which is a shipping of about :shipping, not :typed. Check the shipping on the Faire invoice.": "Faire 对此订单的运费收取了 :vat 的 VAT，对应运费约为 :shipping，而不是 :typed。请核对 Faire 发票上的运费。",

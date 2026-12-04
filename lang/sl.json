@@ -105,6 +105,8 @@
     "Our team will need to help you with that. Would you like to ask them?": "Pri tem vam bo morala pomagati naša ekipa. Bi jih radi vprašali?",
     "Out of stock": "Ni na zalogi",
     "Over the last 30 days, 9 out of 10 orders were dispatched within :days days of being placed. This is dispatch from our warehouse, not delivery to you.": "V zadnjih 30 dneh je bilo 9 od 10 naročil odpremljenih v roku (število dni od oddaje): :days. Gre za odpremo iz našega skladišča, ne za dostavo do vas.",
+    "Working days to dispatch": "Delovni dnevi do odpreme",
+    "Working days from accepting a Faire order to the dispatch date we promise on Faire. Weekends and the days in HR → Holidays are skipped. Default 6. Only organisation admins can change it.": "Delovni dnevi od sprejema naročila Faire do datuma odpreme, ki ga obljubimo na Faire. Vikendi in dnevi v Human Resources → Holidays se preskočijo. Privzeto 6. Spremenijo ga lahko samo skrbniki organizacije.",
     "Please contact our customer service team, who will be glad to help.": "Obrnite se na našo službo za stranke, ki vam bo z veseljem pomagala.",
     "Please send the items back with the claim slip from the approved email.": "Izdelke vrnite skupaj z reklamacijskim listom iz e-pošte o odobritvi.",
     "Please write your question for our team.": "Napišite svoje vprašanje za našo ekipo.",

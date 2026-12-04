@@ -4697,6 +4697,8 @@
     "Failover zone": "Yedek bölge",
     "Fails": "Başarısız",
     "Faire Access Token": "Faire erişim token'ı",
+    "Working days to dispatch": "Sevkiyata kadar iş günü",
+    "Working days from accepting a Faire order to the dispatch date we promise on Faire. Weekends and the days in HR → Holidays are skipped. Default 6. Only organisation admins can change it.": "Bir Faire siparişinin kabul edilmesinden Faire'de söz verdiğimiz sevk tarihine kadar geçen iş günleri. Hafta sonları ve İnsan kaynakları → Tatiller içindeki günler atlanır. Varsayılan 6. Yalnızca kuruluş yöneticileri değiştirebilir.",
     "Faire Order From Days": "Faire sipariş başlangıç günleri",
     "Faire Settings": "Faire ayarları",
     "Faire order updated successfully": "Faire siparişi başarıyla güncellendi",

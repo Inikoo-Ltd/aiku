@@ -7452,6 +7452,8 @@
     "Fails Core Web Vitals": "Não cumpre os Core Web Vitals",
     "Failures": "Falhas",
     "Faire Access Token": "Token de Acesso Faire",
+    "Working days to dispatch": "Dias úteis até à expedição",
+    "Working days from accepting a Faire order to the dispatch date we promise on Faire. Weekends and the days in HR → Holidays are skipped. Default 6. Only organisation admins can change it.": "Dias úteis desde a aceitação de uma encomenda Faire até à data de expedição que prometemos na Faire. Os fins de semana e os dias em Recursos Humanos → Feriados são ignorados. Predefinição: 6. Só os administradores da organização podem alterar.",
     "Faire Order From Days": "Encomendas Faire desde (dias)",
     "Faire Settings": "Configurações do Faire",
     "Faire charged :vat VAT on the shipping of this order, which is a shipping of about :shipping, not :typed. Check the shipping on the Faire invoice.": "A Faire cobrou :vat de IVA sobre o envio desta encomenda, que é um envio de cerca de :shipping, não :typed. Verifique o envio na fatura da Faire.",

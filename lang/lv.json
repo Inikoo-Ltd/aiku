@@ -545,6 +545,8 @@
     "Factories": "Rūpnīcas",
     "Factory": "Rūpnīca",
     "Factory operations": "Rūpnīcas darbība",
+    "Working days to dispatch": "Darba dienas līdz nosūtīšanai",
+    "Working days from accepting a Faire order to the dispatch date we promise on Faire. Weekends and the days in HR → Holidays are skipped. Default 6. Only organisation admins can change it.": "Darba dienas no Faire pasūtījuma pieņemšanas līdz nosūtīšanas datumam, ko apsolām Faire. Nedēļas nogales un dienas sadaļā Personāla resursi → Brīvdienas tiek izlaistas. Noklusējums ir 6. To var mainīt tikai organizācijas administratori.",
     "Fades the artwork and puts the texts on a contrasting patch, only here in the preview.": "Izbalina dizainu un novieto tekstus uz kontrastējoša fona, tikai šeit priekšskatījumā.",
     "Failed edit webpages.": "Neizdevās rediģēt tīmekļa lapas.",
     "Failed to create token.": "Neizdevās izveidot žetonu.",

@@ -2146,6 +2146,8 @@
     "Failover zone": "Zona preusmjeravanja",
     "Fails": "Neuspjesi",
     "Faire Access Token": "Token za pristup Faireu",
+    "Working days to dispatch": "Radni dani do slanja",
+    "Working days from accepting a Faire order to the dispatch date we promise on Faire. Weekends and the days in HR → Holidays are skipped. Default 6. Only organisation admins can change it.": "Radni dani od prihvaćanja Faire narudžbe do datuma slanja koji obećavamo na Faireu. Vikendi i dani u Ljudski resursi → Praznici se preskaču. Zadano 6. Mogu ga promijeniti samo administratori organizacije.",
     "Faire Order From Days": "Faire narudžba od dana",
     "Faire Settings": "Postavke sajma",
     "Faire order updated successfully": "Faire narudžba uspješno ažurirana",

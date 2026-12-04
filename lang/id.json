@@ -6948,6 +6948,8 @@
     "Fails Core Web Vitals": "Tidak lolos Core Web Vitals",
     "Failures": "Kegagalan",
     "Faire Access Token": "Token Akses Faire",
+    "Working days to dispatch": "Hari kerja hingga pengiriman",
+    "Working days from accepting a Faire order to the dispatch date we promise on Faire. Weekends and the days in HR → Holidays are skipped. Default 6. Only organisation admins can change it.": "Hari kerja sejak pesanan Faire diterima hingga tanggal pengiriman yang kami janjikan di Faire. Akhir pekan dan hari yang ada di Sumber Daya Manusia → Hari Libur dilewati. Bawaan 6. Hanya admin organisasi yang dapat mengubahnya.",
     "Faire Order From Days": "Pesanan Faire Sejak (Hari)",
     "Faire Settings": "Pengaturan Faire",
     "Faire charged :vat VAT on the shipping of this order, which is a shipping of about :shipping, not :typed. Check the shipping on the Faire invoice.": "Faire mengenakan VAT :vat pada ongkos kirim pesanan ini, yang berarti ongkos kirim sekitar :shipping, bukan :typed. Periksa ongkos kirim pada faktur Faire.",

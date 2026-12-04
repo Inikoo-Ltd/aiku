@@ -1938,6 +1938,8 @@
     "Failed!": "Не вдалося!",
     "Fails": "Невдачі",
     "Faire Access Token": "Токен доступу Faire",
+    "Working days to dispatch": "Робочі дні до відправлення",
+    "Working days from accepting a Faire order to the dispatch date we promise on Faire. Weekends and the days in HR → Holidays are skipped. Default 6. Only organisation admins can change it.": "Робочі дні від прийняття замовлення Faire до дати відправлення, яку ми обіцяємо на Faire. Вихідні та дні з Людські ресурси → Свята пропускаються. Типово 6. Змінити це можуть лише адміністратори організації.",
     "Faire Settings": "Налаштування ярмарку",
     "Families": "Сім'ї",
     "Families Found": "сімей товарів знайдено",

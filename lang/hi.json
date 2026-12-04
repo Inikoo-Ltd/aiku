@@ -6558,6 +6558,8 @@
     "Fails Core Web Vitals": "Core Web Vitals में विफल",
     "Failures": "विफलताएँ",
     "Faire Access Token": "Faire एक्सेस टोकन",
+    "Working days to dispatch": "डिस्पैच तक कार्य दिवस",
+    "Working days from accepting a Faire order to the dispatch date we promise on Faire. Weekends and the days in HR → Holidays are skipped. Default 6. Only organisation admins can change it.": "Faire ऑर्डर स्वीकार करने से लेकर Faire पर हमारे द्वारा वादा की गई डिस्पैच तिथि तक के कार्य दिवस। सप्ताहांत और मानव संसाधन → छुट्टियां में दर्ज दिन छोड़ दिए जाते हैं। डिफ़ॉल्ट 6। केवल संगठन के एडमिन इसे बदल सकते हैं।",
     "Faire Order From Days": "Faire ऑर्डर कितने दिन पहले से",
     "Faire Settings": "Faire सेटिंग्स",
     "Faire charges the retailer for shipping but does not say how much, so accounts type the shipping Faire invoiced before the order is invoiced. It is not sent to Faire.": "Faire रिटेलर से शिपिंग शुल्क लेता है लेकिन यह नहीं बताता कि कितना, इसलिए ऑर्डर का इनवॉइस बनने से पहले अकाउंट्स Faire द्वारा इनवॉइस की गई शिपिंग दर्ज करते हैं। यह Faire को नहीं भेजा जाता।",

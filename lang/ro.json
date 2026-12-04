@@ -2769,6 +2769,8 @@
     "Failover zone": "Zonă de rezervă",
     "Fails": "Eșecuri",
     "Faire Access Token": "Token de acces Faire",
+    "Working days to dispatch": "Zile lucrătoare până la expediere",
+    "Working days from accepting a Faire order to the dispatch date we promise on Faire. Weekends and the days in HR → Holidays are skipped. Default 6. Only organisation admins can change it.": "Zile lucrătoare de la acceptarea unei comenzi Faire până la data de expediere pe care o promitem pe Faire. Weekendurile și zilele din Resurse umane → Sărbători legale sunt omise. Implicit 6. Doar administratorii organizației îl pot modifica.",
     "Faire Order From Days": "Comenzi Faire din ultimele zile",
     "Faire Settings": "Setări Faire",
     "Faire order updated successfully": "Comanda Faire a fost actualizată cu succes",

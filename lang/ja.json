@@ -335,6 +335,8 @@
     "Factories": "工場",
     "Factory": "工場",
     "Factory operations": "工場運営",
+    "Working days to dispatch": "発送までの営業日数",
+    "Working days from accepting a Faire order to the dispatch date we promise on Faire. Weekends and the days in HR → Holidays are skipped. Default 6. Only organisation admins can change it.": "Faireの注文を承認してから、Faireで約束する発送日までの営業日数です。週末と人事 → Holidaysにある日は除かれます。初期値は6です。変更できるのは組織の管理者のみです。",
     "Fail": "失敗",
     "Failed": "失敗した",
     "Failed to delete the address, try again": "アドレスを削除できませんでした。もう一度お試しください",

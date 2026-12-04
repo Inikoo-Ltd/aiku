@@ -2266,6 +2266,8 @@
     "Failover zone": "Резервна зона",
     "Fails": "Неуспехи",
     "Faire Access Token": "Faire тоукън за достъп",
+    "Working days to dispatch": "Работни дни до изпращане",
+    "Working days from accepting a Faire order to the dispatch date we promise on Faire. Weekends and the days in HR → Holidays are skipped. Default 6. Only organisation admins can change it.": "Работни дни от приемането на поръчка от Faire до датата на изпращане, която обещаваме във Faire. Уикендите и дните в Човешки ресурси → Отпуски се пропускат. По подразбиране 6. Само администраторите на организацията могат да го променят.",
     "Faire Order From Days": "Поръчка от Faire (от дни)",
     "Faire Settings": "Настройки на Faire",
     "Faire order updated successfully": "Поръчката от Faire е актуализирана успешно",

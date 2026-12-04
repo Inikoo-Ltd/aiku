@@ -2150,6 +2150,8 @@
     "Failover zone": "Tartalék zóna",
     "Fails": "Sikertelen",
     "Faire Access Token": "Faire hozzáférési token",
+    "Working days to dispatch": "Munkanapok a feladásig",
+    "Working days from accepting a Faire order to the dispatch date we promise on Faire. Weekends and the days in HR → Holidays are skipped. Default 6. Only organisation admins can change it.": "Munkanapok száma a Faire-rendelés elfogadásától a Faire-en ígért feladási dátumig. A hétvégék és a Emberi Erőforrások → Ünnepek alatt szereplő napok kimaradnak. Alapértelmezés: 6. Csak a szervezet adminisztrátorai módosíthatják.",
     "Faire Order From Days": "Faire rendelés (napok száma alapján)",
     "Faire Settings": "Faire beállítások",
     "Faire order updated successfully": "A Faire rendelés sikeresen frissítve lett",
