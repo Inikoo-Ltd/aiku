@@ -163,6 +163,13 @@ class EditGroupSettings extends OrgAction
                                     ->all(),
                                 'value'       => Arr::get($group->settings, 'staff_chat.developer_alerts_conversation_id'),
                             ],
+                            'staff_chat_discord_import_guild_id' => [
+                                'type'        => 'input',
+                                'label'       => __('Discord import, server id'),
+                                'required'    => false,
+                                'information' => __('The Discord server whose history discord:import-history brings into Verba, read with the aiku bot (DISCORD_BOT_TOKEN). Developer Mode → right-click the server → Copy Server ID. Temporary: removed once Discord is closed and the import is no longer needed.'),
+                                'value'       => Arr::get($group->settings, 'staff_chat.discord_import.guild_id'),
+                            ],
                         ],
                     ],
                     [

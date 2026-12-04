@@ -59,6 +59,9 @@ class UpdateGroupSettings extends OrgAction
             $conversationId = Arr::pull($modelData, 'staff_chat_developer_alerts_conversation_id');
             data_set($modelData, 'settings.staff_chat.developer_alerts_conversation_id', $conversationId ? (int) $conversationId : null);
         }
+        if (Arr::has($modelData, 'staff_chat_discord_import_guild_id')) {
+            data_set($modelData, 'settings.staff_chat.discord_import.guild_id', trim((string) Arr::pull($modelData, 'staff_chat_discord_import_guild_id')) ?: null);
+        }
         if (Arr::has($modelData, 'shopping_assistant_name')) {
             data_set($modelData, 'settings.shopping_assistant.name', trim((string) Arr::pull($modelData, 'shopping_assistant_name')) ?: null);
         }
@@ -143,6 +146,7 @@ class UpdateGroupSettings extends OrgAction
             ],
             'staff_chat_quick_replies'          => ['sometimes', 'nullable', 'string', 'max:1000'],
             'staff_chat_developer_alerts_conversation_id' => ['sometimes', 'nullable', 'integer', Rule::in(SendDeveloperAlert::conversationsFor($this->group)->pluck('id')->all())],
+            'staff_chat_discord_import_guild_id'  => ['sometimes', 'nullable', 'string', 'regex:/^\d{15,22}$/'],
             'shopping_assistant_name'           => ['sometimes', 'nullable', 'string', 'max:30'],
             'shopping_assistant_weekly_summary_user_ids'   => ['sometimes', 'nullable', 'array', 'max:20'],
             'shopping_assistant_weekly_summary_user_ids.*' => ['integer', Rule::exists('users', 'id')->where('group_id', $this->group->id)->where('status', true)],

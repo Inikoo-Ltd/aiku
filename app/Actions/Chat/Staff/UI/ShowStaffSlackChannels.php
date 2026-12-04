@@ -355,28 +355,7 @@ class ShowStaffSlackChannels extends OrgAction
                 'selected_ulid'  => null,
                 'calls_enabled'  => StaffCall::isEnabled(),
                 ...$list,
-                'slack_channel'      => fn () => $slackChannel ? [
-                    'id'           => $slackChannel->id,
-                    'name'         => $channelName,
-                    'slack_name'   => $slackChannel->getRawOriginal('name'),
-                    'is_direct'    => (bool) $slackChannel->direct_type,
-                    'other_user_id' => $slackChannel->direct_type === 'im' ? SlackUser::whereIn('slack_id', $slackChannel->members()->select('slack_user_id'))->whereNotIn('slack_id', SlackChannel::linkedSlackIds($request->user()))->whereNotNull('user_id')->value('user_id') : null,
-                    'topic'        => ($slackChannel->data['topic']['value'] ?? null) ?: null,
-                    'purpose'      => ($slackChannel->data['purpose']['value'] ?? null) ?: null,
-                    'is_archived'  => $slackChannel->is_archived,
-                    'is_private'   => $slackChannel->is_private,
-                    'live_channel' => $slackChannel->is_public ? \App\Events\SlackChannelMessageChanged::channelName($slackChannel) : null,
-                    'is_listed'    => $slackChannel->is_private && !$slackChannel->direct_type ? $slackChannel->is_listed : null,
-                    'brought_by'   => $slackChannel->is_private && $slackChannel->brought_by_user_id ? User::whereKey($slackChannel->brought_by_user_id)->first()?->chatName() : null,
-                    'member_count' => $slackChannel->members()->count(),
-                    'is_mine'      => $slackChannel->is_public && !$slackChannel->direct_type ? $slackChannel->members()->whereIn('slack_user_id', SlackChannel::linkedSlackIds($request->user()))->exists() : null,
-                    'pinned_count' => $slackChannel->messages()->whereNotNull('pinned_at')->count(),
-                    'bookmarks'    => $this->bookmarks($slackChannel),
-                    'last_read_ts' => DB::table('slack_channel_reads')->where('user_id', $request->user()->id)->where('slack_channel_id', $slackChannel->id)->value('last_read_ts'),
-                    'write'        => $slackChannel->direct_type ? $this->directWriteState($request->user(), $slackChannel) : ($slackChannel->is_private ? $this->privateWriteState($request->user(), $slackChannel) : $this->writeState($request->user(), $slackChannel)),
-                    'wallpaper'        => StaffChatWallpaper::forSlackChannel($request->user(), $slackChannel->id),
-                    'wallpaper_is_set' => (bool) Arr::get($request->user()->settings, "chat_wallpaper_channels.$slackChannel->id"),
-                ] : null,
+                'slack_channel'      => fn () => $slackChannel ? $this->channelProps($slackChannel, $request->user()) : null,
                 'slack_thread_ts' => $slackChannel ? $this->tsParameter($request, 'thread') : null,
                 'slack_around_ts' => $slackChannel ? $this->tsParameter($request, 'around') : null,
                 'slack_reply_ts'  => $slackChannel ? $this->tsParameter($request, 'reply') : null,
@@ -494,6 +473,40 @@ class ShowStaffSlackChannels extends OrgAction
             'member_count' => $members->count(),
             'max_file_bytes' => \App\Actions\Chat\Staff\Slack\Write\UploadSlackFile::maxBytes(),
             'max_large_file_bytes' => \App\Actions\Chat\Staff\Slack\Write\UploadSlackLargeFile::maxBytes(),
+        ];
+    }
+
+    /**
+     * The header of an open Slack channel: names, topic, members, pins, bookmarks, what the person may write and their
+     * wallpaper. The web page and the staff app show the same.
+     *
+     * @return array<string, mixed>
+     */
+    public function channelProps(SlackChannel $slackChannel, User $viewer): array
+    {
+        $name = $slackChannel->direct_type ? self::directName($slackChannel, $viewer) : $slackChannel->name;
+
+        return [
+                    'id'           => $slackChannel->id,
+                    'name'         => $name,
+                    'slack_name'   => $slackChannel->getRawOriginal('name'),
+                    'is_direct'    => (bool) $slackChannel->direct_type,
+                    'other_user_id' => $slackChannel->direct_type === 'im' ? SlackUser::whereIn('slack_id', $slackChannel->members()->select('slack_user_id'))->whereNotIn('slack_id', SlackChannel::linkedSlackIds($viewer))->whereNotNull('user_id')->value('user_id') : null,
+                    'topic'        => ($slackChannel->data['topic']['value'] ?? null) ?: null,
+                    'purpose'      => ($slackChannel->data['purpose']['value'] ?? null) ?: null,
+                    'is_archived'  => $slackChannel->is_archived,
+                    'is_private'   => $slackChannel->is_private,
+                    'live_channel' => $slackChannel->is_public ? \App\Events\SlackChannelMessageChanged::channelName($slackChannel) : null,
+                    'is_listed'    => $slackChannel->is_private && !$slackChannel->direct_type ? $slackChannel->is_listed : null,
+                    'brought_by'   => $slackChannel->is_private && $slackChannel->brought_by_user_id ? User::whereKey($slackChannel->brought_by_user_id)->first()?->chatName() : null,
+                    'member_count' => $slackChannel->members()->count(),
+                    'is_mine'      => $slackChannel->is_public && !$slackChannel->direct_type ? $slackChannel->members()->whereIn('slack_user_id', SlackChannel::linkedSlackIds($viewer))->exists() : null,
+                    'pinned_count' => $slackChannel->messages()->whereNotNull('pinned_at')->count(),
+                    'bookmarks'    => $this->bookmarks($slackChannel),
+                    'last_read_ts' => DB::table('slack_channel_reads')->where('user_id', $viewer->id)->where('slack_channel_id', $slackChannel->id)->value('last_read_ts'),
+                    'write'        => $slackChannel->direct_type ? $this->directWriteState($viewer, $slackChannel) : ($slackChannel->is_private ? $this->privateWriteState($viewer, $slackChannel) : $this->writeState($viewer, $slackChannel)),
+                    'wallpaper'        => StaffChatWallpaper::forSlackChannel($viewer, $slackChannel->id),
+                    'wallpaper_is_set' => (bool) Arr::get($viewer->settings, "chat_wallpaper_channels.$slackChannel->id"),
         ];
     }
 }
