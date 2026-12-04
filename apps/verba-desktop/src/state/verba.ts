@@ -5,6 +5,9 @@ import {
     forwardMessage,
     loadConversations,
     loadActivityUnread,
+    loadMyPresence,
+    updatePresence,
+    type MyPresence,
     loadCoworkers,
     loadMessages,
     loadSlackPage,
@@ -76,6 +79,8 @@ export const verba = reactive({
     activityUnread: 0,
     missedCalls: 0,
     myStatusEmoji: null as string | null,
+    myPresence: null as MyPresence | null,
+    isStatusDialogOpen: false,
     isLoadingMessages: false,
     loadError: null as string | null,
 })
@@ -183,6 +188,17 @@ async function reloadDesks() {
 
 async function reloadCoworkers() {
     verba.coworkers = await loadCoworkers()
+}
+
+export function rememberMyPresence(presence: MyPresence) {
+    verba.myPresence = presence
+    verba.myStatusEmoji = presence.staff_status?.emoji ?? null
+}
+
+export const isDoNotDisturb = computed(() => !!verba.myPresence?.focus_until && new Date(verba.myPresence.focus_until).getTime() > Date.now())
+
+export async function saveMyPresence(changes: Parameters<typeof updatePresence>[0]) {
+    rememberMyPresence(await updatePresence(changes))
 }
 
 export async function refreshActivityUnread() {
@@ -358,7 +374,7 @@ function onLiveEvent(event: string, payload: Record<string, unknown>) {
             receiveCallEvent(payload as unknown as StaffCall)
             break
         case "my-presence":
-            verba.myStatusEmoji = ((payload.staff_status as { emoji?: string } | null)?.emoji) ?? null
+            rememberMyPresence(payload as MyPresence)
             break
     }
 }
@@ -385,6 +401,7 @@ export async function startVerba(myId: number) {
     }
     void reloadDesks().catch(() => undefined)
     void refreshActivityUnread().catch(() => undefined)
+    void loadMyPresence().then(rememberMyPresence).catch(() => undefined)
     presenceTimer = setInterval(() => void refreshPeriodically().catch(() => undefined), PRESENCE_EVERY_MS)
 }
 

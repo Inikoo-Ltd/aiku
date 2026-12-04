@@ -1,12 +1,11 @@
 <script setup lang="ts">
-import { openUrl } from "@tauri-apps/plugin-opener"
-import { ref } from "vue"
+import { computed, ref } from "vue"
 import type { IconDefinition } from "@fortawesome/fontawesome-svg-core"
-import { apiBaseUrl } from "../config"
-import { faBell, faCog, faComments, faHashtag, faHomeAlt, faPhone, faSearch, faShoppingCart, faSignOut } from "../icons"
+import { faBell, faBellSlash, faCog, faComments, faHashtag, faHomeAlt, faPhone, faSearch, faShoppingCart, faSignOut, faTimes } from "../icons"
 import { session, signOut } from "../session/session"
+import { dayOf } from "../state/messageText"
 import { unreadBySection } from "../state/sidebar"
-import { verba, type Section } from "../state/verba"
+import { isDoNotDisturb, saveMyPresence, verba, type Section } from "../state/verba"
 import FloatingLayer from "./FloatingLayer.vue"
 import Icon from "./Icon.vue"
 import PersonAvatar from "./PersonAvatar.vue"
@@ -30,6 +29,40 @@ const items: RailItem[] = [
 
 const isMenuOpen = ref(false)
 const meButton = ref<HTMLElement | null>(null)
+const menuPoint = ref<{ x: number, y: number } | null>(null)
+
+const PAUSE_OPTIONS = [
+    { minutes: 30, label: "For 30 minutes" },
+    { minutes: 60, label: "For 1 hour" },
+    { minutes: 240, label: "For 4 hours" },
+    { minutes: 480, label: "For 8 hours" },
+    { minutes: -1, label: "Until I turn it back on" },
+]
+
+const myStatus = computed(() => {
+    const status = verba.myPresence?.staff_status
+    return status && (status.emoji || status.text) ? status : null
+})
+
+const timeFormat = new Intl.DateTimeFormat(undefined, { hour: "2-digit", minute: "2-digit" })
+const describeUntil = (iso: string | null | undefined) => {
+    if (!iso) {
+        return ""
+    }
+    const date = new Date(iso)
+    if (date.getFullYear() > 2090) {
+        return "you turn them back on"
+    }
+    return date.toDateString() === new Date().toDateString() ? timeFormat.format(date) : `${dayOf(iso)} ${timeFormat.format(date)}`
+}
+const untilLabel = computed(() => describeUntil(myStatus.value?.until))
+const focusUntilLabel = computed(() => describeUntil(verba.myPresence?.focus_until))
+
+function openMeMenu() {
+    const rect = meButton.value?.getBoundingClientRect()
+    menuPoint.value = rect ? { x: rect.right + 8, y: rect.bottom } : null
+    isMenuOpen.value = true
+}
 
 function badgeFor(item: RailItem): string | null {
     const counts: Partial<Record<Section, number>> = { ...unreadBySection.value, activity: verba.activityUnread, calls: verba.missedCalls }
@@ -39,7 +72,7 @@ function badgeFor(item: RailItem): string | null {
 
 function choose(action: () => unknown) {
     isMenuOpen.value = false
-    void action()
+    void Promise.resolve(action()).catch(() => undefined)
 }
 </script>
 
@@ -60,16 +93,33 @@ function choose(action: () => unknown) {
             <span v-if="badgeFor(item)" class="badge">{{ badgeFor(item) }}</span>
         </button>
         <span class="spacer" />
-        <button ref="meButton" type="button" class="me" :aria-expanded="isMenuOpen" :aria-label="`You: ${session.user?.name}`" @click="isMenuOpen = true">
+        <button ref="meButton" type="button" class="me" :aria-expanded="isMenuOpen" :aria-label="`You: ${session.user?.name}`" @click="openMeMenu">
             <PersonAvatar :name="session.user?.name ?? ''" :colour-id="session.user?.id ?? 0" :size="36" />
             <span v-if="verba.myStatusEmoji" class="status-emoji">{{ verba.myStatusEmoji }}</span>
         </button>
-        <FloatingLayer v-if="isMenuOpen" :anchor="meButton" @close="isMenuOpen = false">
+        <FloatingLayer v-if="isMenuOpen" :point="menuPoint" @close="isMenuOpen = false">
             <div class="menu me-menu" role="menu">
-                <p class="signed-in">Signed in as <strong>{{ session.user?.name }}</strong></p>
-                <button type="button" @click="choose(() => (verba.section = 'settings'))"><Icon :icon="faCog" /> Settings and status</button>
-                <button type="button" @click="choose(() => openUrl(`${apiBaseUrl}/vx/slack-connect`))"><Icon :icon="faHashtag" /> Connect your Slack</button>
+                <div class="me-head">
+                    <PersonAvatar :name="session.user?.name ?? ''" :colour-id="session.user?.id ?? 0" :size="40" />
+                    <span class="me-text">
+                        <strong>{{ session.user?.name }}</strong>
+                        <span class="presence-line"><span class="dot" :class="{ dnd: isDoNotDisturb, online: !isDoNotDisturb }" />{{ isDoNotDisturb ? `Notifications paused until ${focusUntilLabel}` : "Active" }}</span>
+                    </span>
+                </div>
+                <button type="button" class="status-button" @click="choose(() => (verba.isStatusDialogOpen = true))">
+                    <span class="status-emoji-large">{{ myStatus?.emoji || "🙂" }}</span>
+                    <span class="status-text">{{ myStatus?.text || (myStatus?.emoji ? "Edit status" : "Set a status") }}</span>
+                    <span v-if="myStatus?.until" class="muted-text">until {{ untilLabel }}</span>
+                </button>
+                <button v-if="myStatus" type="button" @click="choose(() => saveMyPresence({ staff_status: null }))"><Icon :icon="faTimes" /> Clear status</button>
                 <hr>
+                <p class="menu-label">{{ isDoNotDisturb ? "Notifications are paused" : "Pause notifications" }}</p>
+                <button v-if="isDoNotDisturb" type="button" @click="choose(() => saveMyPresence({ focus_minutes: 0 }))"><Icon :icon="faBell" /> Resume notifications</button>
+                <template v-else>
+                    <button v-for="option in PAUSE_OPTIONS" :key="option.minutes" type="button" @click="choose(() => saveMyPresence({ focus_minutes: option.minutes }))"><Icon :icon="faBellSlash" /> {{ option.label }}</button>
+                </template>
+                <hr>
+                <button type="button" @click="choose(() => (verba.section = 'settings'))"><Icon :icon="faCog" /> Settings</button>
                 <button type="button" @click="choose(signOut)"><Icon :icon="faSignOut" /> Sign out</button>
             </div>
         </FloatingLayer>
@@ -138,12 +188,69 @@ function choose(action: () => unknown) {
 }
 
 .me-menu {
-    width: 240px;
+    width: 300px;
 }
 
-.signed-in {
-    margin: 4px 10px 6px;
-    font-size: 13px;
+.me-head {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    padding: 6px 8px 10px;
+}
+
+.me-text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.presence-line {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    color: var(--chat-muted);
+}
+
+.presence-line .dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+}
+
+.dot.online {
+    background: #2bac76;
+}
+
+.dot.dnd {
+    background: #b45309;
+}
+
+.status-button {
+    border: 1px solid #e3e1ea !important;
+    border-radius: 8px !important;
+    padding: 8px 10px !important;
+    margin: 0 4px 4px;
+}
+
+.status-emoji-large {
+    font-size: 18px;
+}
+
+.status-text {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.menu-label {
+    margin: 4px 10px 2px;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--chat-muted);
+    text-transform: uppercase;
 }
 
 .me {

@@ -6,6 +6,7 @@ import CallWindow from "./components/CallWindow.vue"
 import HomeView from "./components/HomeView.vue"
 import SettingsView from "./components/SettingsView.vue"
 import SlackSearchView from "./components/SlackSearchView.vue"
+import StatusDialog from "./components/StatusDialog.vue"
 import { calls } from "./state/calls"
 import ChatPane from "./components/ChatPane.vue"
 import ConversationList from "./components/ConversationList.vue"
@@ -125,7 +126,8 @@ onBeforeUnmount(() => {
             <SlackSearchView v-else-if="verba.section === 'search'" />
             <CallsView v-else-if="verba.section === 'calls'" />
             <SettingsView v-else-if="verba.section === 'settings'" />
-            <CallWindow v-if="calls.active" />
+            <CallWindow v-if="calls.active || calls.incoming" />
+            <StatusDialog v-if="verba.isStatusDialogOpen" @close="verba.isStatusDialogOpen = false" />
             <JumpDialog v-if="isJumpOpen" @close="isJumpOpen = false" />
             <ShortcutsDialog v-if="isShortcutsOpen" @close="isShortcutsOpen = false" />
         </div>

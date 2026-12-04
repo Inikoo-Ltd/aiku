@@ -2,7 +2,7 @@
 import { computed, reactive, ref } from "vue"
 import { liveState } from "../live/liveConnection"
 import { sidebarSections, type SidebarRow } from "../state/sidebar"
-import { archive, isSameTarget, isStarred, markEverythingRead, markTargetRead, openTarget, toggleMute, toggleStar, toggleWatch, verba } from "../state/verba"
+import { archive, isDoNotDisturb, isSameTarget, isStarred, markEverythingRead, markTargetRead, openTarget, toggleMute, toggleStar, toggleWatch, verba } from "../state/verba"
 import { faArchive, faBell, faBellSlash, faCheckDouble, faChevronRight, faComments, faEllipsisH, faEye, faHashtag, faLock, faPlus, faSearch, faStarRegular, faStarSolid } from "../icons"
 import FloatingLayer from "./FloatingLayer.vue"
 import Icon from "./Icon.vue"
@@ -101,10 +101,13 @@ const liveLabel = computed(() => ({ connected: "Online", connecting: "Connecting
                 </template>
             </div>
         </FloatingLayer>
-        <div class="status">
-            <span class="dot" :class="liveState" />
-            {{ liveLabel }}
-        </div>
+        <button type="button" class="status" :title="`${liveLabel}. Click to set your status.`" @click="verba.isStatusDialogOpen = true">
+            <span class="dot" :class="isDoNotDisturb && liveState === 'connected' ? 'paused' : liveState" />
+            <span v-if="verba.myPresence?.staff_status?.emoji || verba.myPresence?.staff_status?.text" class="my-status">
+                {{ verba.myPresence.staff_status.emoji }} {{ verba.myPresence.staff_status.text }}
+            </span>
+            <span v-else class="my-status muted">{{ liveState === "connected" ? (isDoNotDisturb ? "Notifications paused" : "Set a status") : liveLabel }}</span>
+        </button>
         <NewChatDialog v-if="isNewChatOpen" @close="isNewChatOpen = false" />
         <NewDeskDialog v-if="isNewDeskOpen" @close="isNewDeskOpen = false" />
     </aside>
@@ -328,12 +331,37 @@ const liveLabel = computed(() => ({ connected: "Online", connecting: "Connecting
 }
 
 .status {
+    border: 0;
     border-top: 1px solid var(--desk-border);
-    padding: 8px 14px;
-    font-size: 12px;
+    background: transparent;
+    color: var(--desk-text);
+    padding: 9px 14px;
+    font-size: 13px;
     display: flex;
     align-items: center;
     gap: 8px;
+    text-align: left;
+}
+
+.status:hover {
+    background: var(--desk-hover);
+    color: var(--desk-strong);
+}
+
+.my-status {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.my-status.muted {
+    opacity: 0.8;
+}
+
+.dot.paused {
+    background: #f2b705;
 }
 
 .dot {

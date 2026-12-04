@@ -21,6 +21,11 @@ fn show_main_window(app: &AppHandle) {
 }
 
 #[tauri::command]
+fn report_problem(message: String) {
+    eprintln!("[verba window] {message}");
+}
+
+#[tauri::command]
 fn was_started_hidden() -> bool {
     std::env::args().any(|argument| argument == STARTED_HIDDEN_FLAG)
 }
@@ -101,6 +106,7 @@ pub fn run() {
             secrets::secret_delete,
             unread::set_unread_count,
             was_started_hidden,
+            report_problem,
         ])
         .on_window_event(|window, event| {
             if let WindowEvent::CloseRequested { api, .. } = event {
