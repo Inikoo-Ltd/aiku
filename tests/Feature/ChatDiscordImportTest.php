@@ -18,7 +18,6 @@ use App\Models\Chat\SlackUser;
 use App\Models\Web\Website;
 use Illuminate\Http\Client\Request as HttpRequest;
 use Illuminate\Support\Facades\Config;
-use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 
@@ -36,7 +35,7 @@ beforeEach(function () {
     }
     $this->group = $this->organisation->group;
 
-    Config::set('services.discord.bot_token');
+    Config::set('services.discord.bot_token', 'discord-test-token');
     Config::set('services.discord.guild_id');
     Config::set('filesystems.disks.staff-chat-r2.bucket', 'aiku-staff-chat');
     Storage::fake(config('media-library.disk_name'));
@@ -55,7 +54,7 @@ beforeEach(function () {
     ];
     $ids = $this->ids;
 
-    UpdateGroupSettings::make()->action($this->group, ['staff_chat_discord_import_bot_token' => 'discord-test-token', 'staff_chat_discord_import_guild_id' => $this->guild]);
+    UpdateGroupSettings::make()->action($this->group, ['staff_chat_discord_import_guild_id' => $this->guild]);
     $this->group->refresh();
 
     $this->user->update(['settings' => array_merge((array) $this->user->settings, ['discord_user_id' => $ids['alice']])]);
@@ -129,46 +128,32 @@ afterEach(function () {
     $this->group->update(['settings' => $settings]);
 });
 
-test('the bot token and server id are kept in Group settings → Verba, the token encrypted, with the env as fallback', function () {
-    $saved = data_get($this->group->settings, 'staff_chat.discord_import');
-    expect($saved['guild_id'])->toBe($this->guild)
-        ->and($saved['bot_token'])->not->toBe('discord-test-token')
-        ->and(Crypt::decryptString($saved['bot_token']))->toBe('discord-test-token')
-        ->and(ImportDiscordServerHistory::botTokenFor($this->group))->toBe('discord-test-token')
-        ->and(ImportDiscordServerHistory::guildIdFor($this->group))->toBe($this->guild);
+test('the server id is kept in Group settings → Verba with the env as fallback, and the bot token only comes from DISCORD_BOT_TOKEN', function () {
+    expect(data_get($this->group->settings, 'staff_chat.discord_import'))->toBe(['guild_id' => $this->guild])
+        ->and(ImportDiscordServerHistory::guildIdFor($this->group))->toBe($this->guild)
+        ->and(ImportDiscordServerHistory::botToken())->toBe('discord-test-token');
 
-    expect(ImportDiscordServerHistory::savedBotToken($this->group))->toBe('discord-test-token');
+    UpdateGroupSettings::make()->action($this->group, ['staff_chat_discord_import_bot_token' => 'ignored']);
+    expect(data_get($this->group->refresh()->settings, 'staff_chat.discord_import'))->toBe(['guild_id' => $this->guild]);
 
-    UpdateGroupSettings::make()->action($this->group, ['staff_chat_discord_import_bot_token' => '']);
-    expect(ImportDiscordServerHistory::savedBotToken($this->group->refresh()))->toBeNull();
-    UpdateGroupSettings::make()->action($this->group, ['staff_chat_discord_import_bot_token' => 'discord-test-token']);
-    $this->group->refresh();
-
-    $settings = (array) $this->group->settings;
-    data_forget($settings, 'staff_chat.discord_import');
-    $this->group->update(['settings' => $settings]);
-    Config::set('services.discord.bot_token', 'env-token');
+    UpdateGroupSettings::make()->action($this->group, ['staff_chat_discord_import_guild_id' => '']);
     Config::set('services.discord.guild_id', '123456789012345678');
-    expect(ImportDiscordServerHistory::botTokenFor($this->group))->toBe('env-token')
-        ->and(ImportDiscordServerHistory::guildIdFor($this->group))->toBe('123456789012345678');
+    expect(ImportDiscordServerHistory::guildIdFor($this->group->refresh()))->toBe('123456789012345678');
 
     Config::set('services.discord.bot_token');
-    expect(ImportDiscordServerHistory::make()->check($this->group, $this->guild)['problems'])->toBe(['No Discord bot token: set it in Group settings → Verba']);
-
-    $this->group->update(['settings' => array_replace_recursive((array) $this->group->settings, ['staff_chat' => ['discord_import' => ['bot_token' => 'not-an-encrypted-value']]])]);
-    expect(ImportDiscordServerHistory::make()->check($this->group, $this->guild)['problems'][0])->toContain('cannot be decrypted');
+    expect(ImportDiscordServerHistory::make()->check($this->guild)['problems'])->toBe(['No Discord bot token: set DISCORD_BOT_TOKEN in .env']);
 });
 
 test('nothing is read when the bot lacks the message content intent or is not in the server', function () {
     $this->appFlags = 0;
-    $check          = ImportDiscordServerHistory::make()->check($this->group, $this->guild);
+    $check          = ImportDiscordServerHistory::make()->check($this->guild);
     expect($check['ok'])->toBeFalse()
         ->and($check['problems'][0])->toContain('Message Content intent')
         ->and(fn () => ($this->import)())->toThrow(RuntimeException::class, 'Discord is not ready');
 
     $this->appFlags = 1 << 19;
-    expect(ImportDiscordServerHistory::make()->check($this->group, $this->guild)['ok'])->toBeTrue()
-        ->and(ImportDiscordServerHistory::make()->check($this->group, '42')['problems'][0])->toContain('not a member');
+    expect(ImportDiscordServerHistory::make()->check($this->guild)['ok'])->toBeTrue()
+        ->and(ImportDiscordServerHistory::make()->check('42')['problems'][0])->toContain('not a member');
     expect(SlackChannel::where('slack_team_id', ImportDiscordServerHistory::TEAM_ID)->where('slack_id', 'like', '%'.$this->ids['general'])->exists())->toBeFalse();
 });
 

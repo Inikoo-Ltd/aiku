@@ -19,7 +19,6 @@ use App\Models\SysAdmin\Group;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\Crypt;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\File;
 use Lorisleiva\Actions\ActionRequest;
@@ -59,10 +58,6 @@ class UpdateGroupSettings extends OrgAction
         if (Arr::has($modelData, 'staff_chat_developer_alerts_conversation_id')) {
             $conversationId = Arr::pull($modelData, 'staff_chat_developer_alerts_conversation_id');
             data_set($modelData, 'settings.staff_chat.developer_alerts_conversation_id', $conversationId ? (int) $conversationId : null);
-        }
-        if (Arr::has($modelData, 'staff_chat_discord_import_bot_token')) {
-            $botToken = trim((string) Arr::pull($modelData, 'staff_chat_discord_import_bot_token'));
-            data_set($modelData, 'settings.staff_chat.discord_import.bot_token', $botToken !== '' ? Crypt::encryptString($botToken) : null);
         }
         if (Arr::has($modelData, 'staff_chat_discord_import_guild_id')) {
             data_set($modelData, 'settings.staff_chat.discord_import.guild_id', trim((string) Arr::pull($modelData, 'staff_chat_discord_import_guild_id')) ?: null);
@@ -151,7 +146,6 @@ class UpdateGroupSettings extends OrgAction
             ],
             'staff_chat_quick_replies'          => ['sometimes', 'nullable', 'string', 'max:1000'],
             'staff_chat_developer_alerts_conversation_id' => ['sometimes', 'nullable', 'integer', Rule::in(SendDeveloperAlert::conversationsFor($this->group)->pluck('id')->all())],
-            'staff_chat_discord_import_bot_token' => ['sometimes', 'nullable', 'string', 'max:255'],
             'staff_chat_discord_import_guild_id'  => ['sometimes', 'nullable', 'string', 'regex:/^\d{15,22}$/'],
             'shopping_assistant_name'           => ['sometimes', 'nullable', 'string', 'max:30'],
             'shopping_assistant_weekly_summary_user_ids'   => ['sometimes', 'nullable', 'array', 'max:20'],

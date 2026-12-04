@@ -18,12 +18,10 @@ use App\Models\Chat\SlackUser;
 use App\Models\SysAdmin\Group;
 use App\Models\SysAdmin\User;
 use Illuminate\Console\Command;
-use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Sleep;
 use Laravel\Nightwatch\Facades\Nightwatch;
@@ -103,24 +101,11 @@ class ImportDiscordServerHistory
     private array $knownAuthors = [];
 
     /**
-     * The token saved in Group settings → Verba (encrypted, temporary while the import is needed), else DISCORD_BOT_TOKEN.
+     * The aiku bot's DISCORD_BOT_TOKEN, the same bot that sends Discord direct messages.
      */
-    public static function botTokenFor(Group $group): ?string
+    public static function botToken(): ?string
     {
-        return self::savedBotToken($group) ?: (config('services.discord.bot_token') ?: null);
-    }
-
-    /**
-     * The token saved in Group settings → Verba, decrypted; null when none is saved or it cannot be decrypted.
-     */
-    public static function savedBotToken(Group $group): ?string
-    {
-        $saved = Arr::get((array) $group->settings, 'staff_chat.discord_import.bot_token');
-        try {
-            return $saved ? (Crypt::decryptString((string) $saved) ?: null) : null;
-        } catch (DecryptException) {
-            return null;
-        }
+        return config('services.discord.bot_token') ?: null;
     }
 
     /**
@@ -136,17 +121,13 @@ class ImportDiscordServerHistory
      *
      * @return array{ok: bool, problems: list<string>, bot: string|null, guild: string|null}
      */
-    public function check(Group $group, string $guildId): array
+    public function check(string $guildId): array
     {
         $problems       = [];
-        $this->botToken = self::botTokenFor($group);
+        $this->botToken = self::botToken();
         $this->client   = null;
         if (!$this->botToken) {
-            $problem = Arr::get((array) $group->settings, 'staff_chat.discord_import.bot_token')
-                ? 'The Discord bot token saved in Group settings → Verba cannot be decrypted (APP_KEY changed?): save it again'
-                : 'No Discord bot token: set it in Group settings → Verba';
-
-            return ['ok' => false, 'problems' => [$problem], 'bot' => null, 'guild' => null];
+            return ['ok' => false, 'problems' => ['No Discord bot token: set DISCORD_BOT_TOKEN in .env'], 'bot' => null, 'guild' => null];
         }
 
         $me  = $this->client()->get('/users/@me');
@@ -177,7 +158,7 @@ class ImportDiscordServerHistory
      */
     public function handle(Group $group, string $guildId, array $only = [], bool $dryRun = false, ?Command $command = null): array
     {
-        $check = $this->check($group, $guildId);
+        $check = $this->check($guildId);
         if (!$check['ok']) {
             throw new RuntimeException('Discord is not ready: '.implode('; ', $check['problems']));
         }
@@ -666,7 +647,7 @@ class ImportDiscordServerHistory
             return 1;
         }
 
-        $check = $this->check($group, $guildId);
+        $check = $this->check($guildId);
         $command->line('Bot: '.($check['bot'] ?? '-').', server: '.($check['guild'] ?? '-'));
         foreach ($check['problems'] as $problem) {
             $command->error($problem);
