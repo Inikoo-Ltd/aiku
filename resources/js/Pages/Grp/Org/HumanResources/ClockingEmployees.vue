@@ -4,7 +4,7 @@
   -  Copyright (c) 2022, Raul A Perusquia Flores
   -->
 <script setup lang="ts">
-import { Head } from "@inertiajs/vue3"
+import { Head, router } from "@inertiajs/vue3"
 import PageHeading from "@/Components/Headings/PageHeading.vue"
 import { capitalize } from "@/Composables/capitalize"
 import { PageHeadingTypes } from "@/types/PageHeading"
@@ -101,6 +101,15 @@ let currentTab = ref(props.tabs.current)
 onMounted(() => {
 	if (props.employeeId) {
 		useEchoEmployeeClocking().subscribe(props.employeeId)
+	}
+
+	const url = new URL(window.location.href)
+	if (url.searchParams.has("request_leave")) {
+		url.searchParams.delete("request_leave")
+		router.replace({ url: url.pathname + url.search, preserveState: true, preserveScroll: true })
+		if (currentTab.value === "leaves") {
+			isRequestLeaveModalOpen.value = true
+		}
 	}
 })
 const isRequestLeaveModalOpen = ref(false)

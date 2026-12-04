@@ -4,7 +4,7 @@ import { useFormatTime } from '@/Composables/useFormatTime'
 import { Image as ImageTS } from '@/types/Image'
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
 import { library } from '@fortawesome/fontawesome-svg-core'
-import { faCalendarAlt, faAt, faUserClock, faCamera, faCommentAlt, faPen, faCheck, faTimes, faSignOutAlt, faSlidersH, faSmile, faDownload, faUmbrellaBeach } from '@fal'
+import { faCalendarAlt, faAt, faUserClock, faCamera, faCommentAlt, faPen, faCheck, faTimes, faSignOutAlt, faSlidersH, faSmile, faDownload, faUmbrellaBeach, faPlus } from '@fal'
 import { faCheckCircle, faTimesCircle } from '@fas'
 import { ctrans } from '@/Composables/useTrans'
 import { computed, inject, nextTick, onMounted, ref } from 'vue'
@@ -21,7 +21,7 @@ import { layoutStructure } from '@/Composables/useLayoutStructure'
 import { formatDuration, intervalToDuration } from 'date-fns'
 import { useMediaQuery } from '@vueuse/core'
 
-library.add(faCalendarAlt, faAt, faUserClock, faCamera, faCommentAlt, faPen, faCheck, faTimes, faSignOutAlt, faSlidersH, faSmile, faCheckCircle, faTimesCircle, faDownload, faUmbrellaBeach)
+library.add(faCalendarAlt, faAt, faUserClock, faCamera, faCommentAlt, faPen, faCheck, faTimes, faSignOutAlt, faSlidersH, faSmile, faCheckCircle, faTimesCircle, faDownload, faUmbrellaBeach, faPlus)
 
 interface ProfileData {
     username: string
@@ -362,6 +362,8 @@ onMounted(async () => {
                                     ({{ ctrans(':used used', { used: String(profile.holiday.annual_used) }) }}<template v-if="profile.holiday.period_end">, {{ ctrans('until :date', { date: useFormatTime(profile.holiday.period_end) }) }}</template>)
                                 </span>
                             </dd>
+                            <Button :label="ctrans('Request leave')" icon="fal fa-plus" type="tertiary" size="xs" class="mt-2"
+                                @click="router.visit(route('grp.clocking_employees.index', { tab: 'leaves', request_leave: 1 }))" />
                         </div>
                     </div>
                 </dl>
