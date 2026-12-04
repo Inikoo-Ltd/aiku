@@ -26517,5 +26517,8 @@
     "Choose a webmaster": "选择网站管理员",
     "No webmaster assigned": "未分配网站管理员",
     "Nobody is picked in Assign to, so the task waits in the webmaster department until someone takes it. It is better to assign it to a webmaster. Send it anyway?": "“分配给”中未选择任何人，因此该任务将在网站管理员部门等待，直到有人接手。最好将其分配给一名网站管理员。仍要发送吗？",
-    "Send without webmaster": "不分配网站管理员直接发送"
+    "Send without webmaster": "不分配网站管理员直接发送",
+    "No reason recorded (Aurora)": "未记录原因 (Aurora)",
+    "Nothing recorded": "无记录",
+    "Auditor": "盘点人"
 }

@@ -7485,5 +7485,10 @@
     "Products you add to the new channel get their name and description in this language. You can change it later in the channel settings.": "Товари, які ви додаєте до нового каналу, отримують назву й опис цією мовою. Ви можете змінити її пізніше в налаштуваннях каналу.",
     "The language could not be saved, please try again.": "Не вдалося зберегти мову, спробуйте ще раз.",
     "Products you add to this channel from now on get their name and description in this language, where we have a translation. Products already in this channel keep their texts: select them in My Products and use Re-translate to change them.": "Товари, які ви відтепер додаєте до цього каналу, отримують назву й опис цією мовою, якщо в нас є переклад. Товари, що вже є в каналі, зберігають свої тексти: виберіть їх у Мої товари й змініть за допомогою Re-translate.",
-    "Change language": "Змінити мову"
+    "Change language": "Змінити мову",
+    "No reason recorded (Aurora)": "Причину не вказано (Aurora)",
+    "Nothing recorded": "Немає записів",
+    "Auditor": "Аудитор",
+    "No reason recorded": "Причину не вказано",
+    "Found": "Знайдено"
 }

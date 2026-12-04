@@ -23644,5 +23644,9 @@
     "Products you add to the new channel get their name and description in this language. You can change it later in the channel settings.": "नयाँ च्यानलमा थप्नुभएका उत्पादनहरूको नाम र विवरण यही भाषामा हुन्छ। तपाईं यसलाई पछि च्यानल सेटिङमा परिवर्तन गर्न सक्नुहुन्छ।",
     "The language could not be saved, please try again.": "भाषा सुरक्षित गर्न सकिएन, कृपया फेरि प्रयास गर्नुहोस्।",
     "Products you add to this channel from now on get their name and description in this language, where we have a translation. Products already in this channel keep their texts: select them in My Products and use Re-translate to change them.": "अबदेखि यो च्यानलमा थप्नुभएका उत्पादनहरूको नाम र विवरण यही भाषामा हुन्छ, जहाँ हामीसँग अनुवाद छ। च्यानलमा पहिले नै भएका उत्पादनहरूले आफ्नो पाठ राख्छन्: तिनीहरूलाई मेरा उत्पादनहरूमा छान्नुहोस् र परिवर्तन गर्न Re-translate प्रयोग गर्नुहोस्।",
-    "Change language": "भाषा परिवर्तन गर्नुहोस्"
+    "Change language": "भाषा परिवर्तन गर्नुहोस्",
+    "No reason recorded (Aurora)": "कुनै कारण रेकर्ड गरिएको छैन (Aurora)",
+    "Nothing recorded": "केही रेकर्ड गरिएको छैन",
+    "Auditor": "अडिटर",
+    "No reason recorded": "कुनै कारण रेकर्ड गरिएको छैन"
 }

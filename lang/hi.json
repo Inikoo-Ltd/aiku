@@ -22905,5 +22905,9 @@
     "Products you add to the new channel get their name and description in this language. You can change it later in the channel settings.": "नए चैनल में जोड़े गए उत्पादों का नाम और विवरण इसी भाषा में होगा। आप इसे बाद में चैनल सेटिंग्स में बदल सकते हैं।",
     "The language could not be saved, please try again.": "भाषा सहेजी नहीं जा सकी, कृपया फिर से प्रयास करें।",
     "Products you add to this channel from now on get their name and description in this language, where we have a translation. Products already in this channel keep their texts: select them in My Products and use Re-translate to change them.": "अब से इस चैनल में जोड़े गए उत्पादों का नाम और विवरण इसी भाषा में होगा, जहाँ हमारे पास अनुवाद है। चैनल में पहले से मौजूद उत्पाद अपने पाठ रखते हैं: उन्हें मेरे उत्पाद में चुनें और बदलने के लिए Re-translate का उपयोग करें।",
-    "Change language": "भाषा बदलें"
+    "Change language": "भाषा बदलें",
+    "No reason recorded (Aurora)": "कोई कारण दर्ज नहीं (Aurora)",
+    "Nothing recorded": "कुछ दर्ज नहीं",
+    "Auditor": "ऑडिटर",
+    "No reason recorded": "कोई कारण दर्ज नहीं"
 }

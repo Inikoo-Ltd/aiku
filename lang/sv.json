@@ -10282,5 +10282,9 @@
     "Products you add to the new channel get their name and description in this language. You can change it later in the channel settings.": "Produkter som du lägger till i den nya kanalen får namn och beskrivning på det här språket. Du kan ändra det senare i kanalens inställningar.",
     "The language could not be saved, please try again.": "Språket kunde inte sparas, försök igen.",
     "Products you add to this channel from now on get their name and description in this language, where we have a translation. Products already in this channel keep their texts: select them in My Products and use Re-translate to change them.": "Produkter som du lägger till i den här kanalen från och med nu får namn och beskrivning på det här språket, där vi har en översättning. Produkter som redan finns i kanalen behåller sina texter: markera dem i Mina produkter och använd Re-translate för att ändra dem.",
-    "Change language": "Byt språk"
+    "Change language": "Byt språk",
+    "No reason recorded (Aurora)": "Ingen orsak registrerad (Aurora)",
+    "Nothing recorded": "Inget registrerat",
+    "Auditor": "Granskare",
+    "No reason recorded": "Ingen orsak registrerad"
 }

@@ -10268,5 +10268,9 @@
     "Products you add to the new channel get their name and description in this language. You can change it later in the channel settings.": "Producten die u aan het nieuwe kanaal toevoegt, krijgen hun naam en beschrijving in deze taal. U kunt dit later wijzigen in de kanaalinstellingen.",
     "The language could not be saved, please try again.": "De taal kon niet worden opgeslagen, probeer het opnieuw.",
     "Products you add to this channel from now on get their name and description in this language, where we have a translation. Products already in this channel keep their texts: select them in My Products and use Re-translate to change them.": "Producten die u vanaf nu aan dit kanaal toevoegt, krijgen hun naam en beschrijving in deze taal, waar we een vertaling hebben. Producten die al in het kanaal staan, houden hun teksten: selecteer ze in Mijn producten en gebruik Re-translate om ze te wijzigen.",
-    "Change language": "Taal wijzigen"
+    "Change language": "Taal wijzigen",
+    "No reason recorded (Aurora)": "Geen reden vastgelegd (Aurora)",
+    "Nothing recorded": "Niets vastgelegd",
+    "Auditor": "Controleur",
+    "No reason recorded": "Geen reden vastgelegd"
 }

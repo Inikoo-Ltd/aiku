@@ -26134,5 +26134,8 @@
     "Choose a webmaster": "Escolha um webmaster",
     "No webmaster assigned": "Nenhum webmaster atribuído",
     "Nobody is picked in Assign to, so the task waits in the webmaster department until someone takes it. It is better to assign it to a webmaster. Send it anyway?": "Ninguém está selecionado em Atribuir a, por isso a tarefa fica à espera no departamento de webmasters até alguém a assumir. É melhor atribuí-la a um webmaster. Enviar mesmo assim?",
-    "Send without webmaster": "Enviar sem webmaster"
+    "Send without webmaster": "Enviar sem webmaster",
+    "No reason recorded (Aurora)": "Nenhum motivo registado (Aurora)",
+    "Nothing recorded": "Nada registado",
+    "Auditor": "Auditor"
 }

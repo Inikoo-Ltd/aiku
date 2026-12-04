@@ -173,5 +173,15 @@
     "Products you add to the new channel get their name and description in this language. You can change it later in the channel settings.": "Izdelki, ki jih dodate v nov kanal, dobijo ime in opis v tem jeziku. Pozneje ga lahko spremenite v nastavitvah kanala.",
     "The language could not be saved, please try again.": "Jezika ni bilo mogoče shraniti, poskusite znova.",
     "Products you add to this channel from now on get their name and description in this language, where we have a translation. Products already in this channel keep their texts: select them in My Products and use Re-translate to change them.": "Izdelki, ki jih odslej dodate v ta kanal, dobijo ime in opis v tem jeziku, kjer imamo prevod. Izdelki, ki so že v kanalu, obdržijo svoja besedila: izberite jih v Moji izdelki in jih spremenite z Re-translate.",
-    "Change language": "Spremeni jezik"
+    "Change language": "Spremeni jezik",
+    "No reason recorded (Aurora)": "Razlog ni zabeležen (Aurora)",
+    "Nothing recorded": "Ni zapisov",
+    "Auditor": "Revizor",
+    "No reason recorded": "Razlog ni zabeležen",
+    "Found": "Najdeno",
+    "Lost": "Izgubljeno",
+    "Date": "Datum",
+    "Location": "Lokacija",
+    "Reason": "Razlog",
+    "Quantity": "Količina"
 }

@@ -1857,5 +1857,10 @@
     "Products you add to the new channel get their name and description in this language. You can change it later in the channel settings.": "新しいチャネルに追加した商品の名前と説明はこの言語になります。後でチャネル設定で変更できます。",
     "The language could not be saved, please try again.": "言語を保存できませんでした。もう一度お試しください。",
     "Products you add to this channel from now on get their name and description in this language, where we have a translation. Products already in this channel keep their texts: select them in My Products and use Re-translate to change them.": "今後このチャネルに追加する商品の名前と説明は、翻訳がある場合この言語になります。すでにチャネルにある商品はテキストがそのままです。マイ商品で選択し、Re-translate で変更してください。",
-    "Change language": "言語を変更"
+    "Change language": "言語を変更",
+    "No reason recorded (Aurora)": "理由の記録なし (Aurora)",
+    "Nothing recorded": "記録なし",
+    "Auditor": "監査担当者",
+    "No reason recorded": "理由の記録なし",
+    "Found": "発見"
 }

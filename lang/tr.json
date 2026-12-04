@@ -16751,5 +16751,9 @@
     "Products you add to the new channel get their name and description in this language. You can change it later in the channel settings.": "Yeni kanala eklediğiniz ürünlerin adı ve açıklaması bu dilde olur. Daha sonra kanal ayarlarından değiştirebilirsiniz.",
     "The language could not be saved, please try again.": "Dil kaydedilemedi, lütfen tekrar deneyin.",
     "Products you add to this channel from now on get their name and description in this language, where we have a translation. Products already in this channel keep their texts: select them in My Products and use Re-translate to change them.": "Bundan sonra bu kanala eklediğiniz ürünlerin adı ve açıklaması, çevirimiz olduğunda bu dilde olur. Kanalda zaten olan ürünler metinlerini korur: Ürünlerim bölümünde seçin ve değiştirmek için Re-translate kullanın.",
-    "Change language": "Dili değiştir"
+    "Change language": "Dili değiştir",
+    "No reason recorded (Aurora)": "Neden kaydedilmedi (Aurora)",
+    "Nothing recorded": "Kayıt yok",
+    "Auditor": "Sayımı yapan",
+    "No reason recorded": "Neden kaydedilmedi"
 }
