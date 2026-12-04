@@ -5218,6 +5218,10 @@ test('cost of goods sold by product costs each sale line from its picks, estimat
         ->whereIn('code', [$bought->code, $made->code, $notSent->code, $badRecipe->code]);
     expect($toFix->pluck('issue', 'code')->all())->toBe([$badRecipe->code => 'recipe_out_of_range']);
 
+    DB::table('raw_materials')->where('id', $material->id)->update(['unit_cost' => 0]);
+    $materialToFix = (new \App\Exports\Reports\CostOfGoodsSoldCostsToFixExport($this->organisation->id, '2001-05-01', '2001-05-31'))->collection()->firstWhere('code', $material->code);
+    expect($materialToFix->name)->toBe('HELP-5112 material')->and($materialToFix->issue)->toBe('no_cost');
+
     get(route('grp.org.reports.cogs.margin_export', [$this->organisation->slug, 'start_date' => '2001-05-01', 'end_date' => '2001-05-31']))->assertOk();
 });
 

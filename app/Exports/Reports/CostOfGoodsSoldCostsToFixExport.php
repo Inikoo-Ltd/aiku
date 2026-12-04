@@ -59,7 +59,7 @@ class CostOfGoodsSoldCostsToFixExport implements FromCollection, WithHeadings, W
             join org_stocks os on os.id = sold.org_stock_id
             where sold.recipe_status in ('no_recipe', 'unpriced_material', 'recipe_out_of_range')
             union all
-            select 'Raw material', material.code, null, case when material.deleted_at is not null or coalesce(material.unit_cost, 0) <= 0 then 'no_cost' else 'cost_to_check' end,
+            select 'Raw material', material.code, material.description, case when material.deleted_at is not null or coalesce(material.unit_cost, 0) <= 0 then 'no_cost' else 'cost_to_check' end,
                 material.unit_cost, material.unit, sum(used.revenue), count(*)
             from sold_recipe_materials used
             join raw_materials material on material.id = used.raw_material_id
