@@ -653,6 +653,7 @@ test('the shipping faire reimburses fills an order with none, and once we shippe
         ->and(round((float)$order->total_amount, 2))->toBe(round((float)$order->net_amount + $orderTax, 2))
         ->and(round((float)$invoice->refresh()->net_amount - $invoiceNet, 2))->toBe(12.34)
         ->and((float)$invoice->tax_amount)->toBe($invoiceTax)
+        ->and((float)$invoice->shipping_amount)->toBe(12.34)
         ->and((float)$invoice->invoiceTransactions()->where('model_type', 'ShippingZone')->sum('net_amount'))->toBe(12.34)
         ->and((float)$invoice->invoiceTransactions()->where('model_type', 'ShippingZone')->sum('grp_net_amount'))->toBeGreaterThan(0.0);
 
@@ -682,6 +683,7 @@ test('the shipping faire reimburses fills an order with none, and once we shippe
         ->and((float)$order->tax_amount)->toBe($orderTax)
         ->and($invoiceShipping())->toBe(0.0)
         ->and(round((float)$invoice->refresh()->net_amount, 2))->toBe(round($invoiceNet, 2))
+        ->and((float)$invoice->shipping_amount)->toBe(0.0)
         ->and((float)$invoice->tax_amount)->toBe($invoiceTax);
 
     $currency = $order->shop->currency->code;
@@ -703,7 +705,7 @@ test('the shipping faire reimburses fills an order with none, and once we shippe
     $invoice->delete();
 });
 
-/** HELP-5093: on a Faire label order nobody typed the shipping of, it is the shipping VAT Faire states over the order rate, never with recargo. */
+/** HELP-5093: on a Faire label order nobody typed the shipping of, it is the shipping VAT Faire states over the order rate, never with recargo; a shipping already on its invoice is kept and fills the invoice's shipping field. */
 test('a faire label order with no shipping takes the shipping its faire vat implies', function () {
     $order = StoreOrder::make()->action($this->customer, []);
     StoreTransaction::make()->action($order->refresh(), $this->standardProduct->historicAsset, ['quantity_ordered' => 1]);
@@ -734,6 +736,29 @@ test('a faire label order with no shipping takes the shipping its faire vat impl
     $changedVat['payout_costs']['taxes'][1]['value']['amount_minor'] = 900;
     expect($action->syncFaireShipping($order->refresh(), $changedVat))->toBeFalse()
         ->and((float)$order->refresh()->shipping_amount)->toBe(23.95);
+
+    $invoicedOrder = StoreOrder::make()->action($this->customer, []);
+    StoreTransaction::make()->action($invoicedOrder->refresh(), $this->standardProduct->historicAsset, ['quantity_ordered' => 1]);
+    $invoicedOrder->refresh()->updateQuietly(['tax_category_id' => $this->vat20->id, 'external_id' => 'bo_help5093b', 'state' => OrderStateEnum::FINALISED]);
+    $invoice    = GenerateInvoiceFromOrder::make()->handle($invoicedOrder->refresh());
+    $invoiceTax = (float)$invoice->refresh()->tax_amount;
+    $invoice->invoiceTransactions()->create([
+        ...$invoice->invoiceTransactions()->first()->only(['group_id', 'organisation_id', 'shop_id', 'customer_id', 'order_id', 'tax_category_id', 'date']),
+        'model_type'   => 'ShippingZone',
+        'quantity'     => 1,
+        'gross_amount' => 4.83,
+        'net_amount'   => 4.83,
+    ]);
+
+    expect((float)$invoice->shipping_amount)->toBe(0.0)
+        ->and($action->syncFaireShipping($invoicedOrder->refresh(), $faireData()))->toBeTrue()
+        ->and((float)$invoicedOrder->refresh()->shipping_amount)->toBe(4.83)
+        ->and((float)$invoice->refresh()->shipping_amount)->toBe(4.83)
+        ->and((float)$invoice->tax_amount)->toBe($invoiceTax)
+        ->and((float)$invoice->invoiceTransactions()->where('model_type', 'ShippingZone')->sum('net_amount'))->toBe(4.83)
+        ->and($invoice->invoiceTransactions()->where('model_type', 'ShippingZone')->count())->toBe(1);
+
+    $invoice->delete();
 });
 
 /** HELP-5093: Faire keeps the shipping of its own label, so the payout owed leaves it out; on our own courier it is reimbursed and stays in. */

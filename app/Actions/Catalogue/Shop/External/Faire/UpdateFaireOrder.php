@@ -435,7 +435,8 @@ class UpdateFaireOrder extends OrgAction
      * and an issued invoice without refunds, also when staff correct or clear it on Faire later
      * (HELP-4826). With a Faire label among them the shipping is the retailer's, typed by staff,
      * so it only fills an order that has none. The tax stays whatever Faire stated.
-     * When nobody typed it, it is worked out from the VAT Faire states on it (HELP-5093).
+     * When nobody typed it, it is the shipping its invoice already carries, or else worked out
+     * from the VAT Faire states on it (HELP-5093).
      */
     public function syncFaireShipping(Order $order, array $orderFaireData): bool
     {
@@ -446,7 +447,8 @@ class UpdateFaireOrder extends OrgAction
         $invoice       = $this->getInvoiceToDiscount($order);
         $isMirrored    = $isShippedByUs && !$invoice?->refunds()->exists();
         if (!$isMirrored && $faireShipping < 0.01 && $orderShipping < 0.01 && $shipments->contains('shipping_type', 'SHIP_WITH_FAIRE') && !$invoice?->refunds()->exists()) {
-            $faireShipping = $this->getFaireLabelShippingFromVat($order, $orderFaireData) ?? 0;
+            $invoicedShipping = (float)$invoice?->invoiceTransactions()->where('model_type', 'ShippingZone')->sum('net_amount');
+            $faireShipping    = $invoicedShipping >= 0.01 ? $invoicedShipping : ($this->getFaireLabelShippingFromVat($order, $orderFaireData) ?? 0);
         }
         if (abs($faireShipping - $orderShipping) < 0.01 || (!$isMirrored && ($faireShipping < 0.01 || $orderShipping >= 0.01))) {
             return false;
@@ -471,6 +473,8 @@ class UpdateFaireOrder extends OrgAction
         if (!$invoice) {
             return;
         }
+
+        $invoice->update(['shipping_amount' => $faireShipping]);
 
         $shippingLines = $invoice->invoiceTransactions()->where('model_type', 'ShippingZone')->get();
         if (abs((float)$shippingLines->sum('net_amount') - $faireShipping) < 0.01 && $shippingLines->count() <= 1) {
