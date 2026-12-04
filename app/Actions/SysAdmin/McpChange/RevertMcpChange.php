@@ -111,6 +111,10 @@ class RevertMcpChange
             throw ValidationException::withMessages(['message' => __('Customs invoices keep their numbers once issued and cannot be taken back automatically.')]);
         }
 
+        if ($mcpChange->type === McpChangeTypeEnum::STARTER_PACK) {
+            throw ValidationException::withMessages(['message' => __('A starter pack may already be on sale. Delete it from its master product page if it was made by mistake.')]);
+        }
+
         if (!$mcpChange->type->canBeReverted()) {
             throw ValidationException::withMessages(['message' => __('What was done for a customer cannot be taken back automatically. Put it right in the chat or on the order.')]);
         }
@@ -137,7 +141,7 @@ class RevertMcpChange
                 McpChangeTypeEnum::PARTNER_SHOPPING_LIST => $this->revertPartnerShoppingList($mcpChange->before, $mcpChange->after),
                 McpChangeTypeEnum::PRODUCTION_RECORD => $this->revertProductionRecord($target, $mcpChange->before),
                 McpChangeTypeEnum::PRODUCTION_RECIPE => $this->revertProductionRecipes($mcpChange),
-                McpChangeTypeEnum::PLACED_ORDER, McpChangeTypeEnum::CUSTOMER_SERVICE, McpChangeTypeEnum::CUSTOMS_INVOICE => null,
+                McpChangeTypeEnum::PLACED_ORDER, McpChangeTypeEnum::CUSTOMER_SERVICE, McpChangeTypeEnum::CUSTOMS_INVOICE, McpChangeTypeEnum::STARTER_PACK => null,
                 McpChangeTypeEnum::CHAT_SPAM => UnmarkChatSessionAsSpam::make()->handle(ChatSession::findOrFail($target['chat_session_id']), $this->chatAgentProfileFor($user), unblockSender: false),
                 McpChangeTypeEnum::CHAT_CLOSED => ReopenChatSession::make()->handle(ChatSession::findOrFail($target['chat_session_id']), $this->chatAgentProfileFor($user)),
                 McpChangeTypeEnum::MASTER_PRICES => $this->revertMasterPrices($mcpChange->before),

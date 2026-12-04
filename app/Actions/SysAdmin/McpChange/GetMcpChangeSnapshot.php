@@ -91,6 +91,7 @@ class GetMcpChangeSnapshot
             McpChangeTypeEnum::MASTER_PRICES => $this->masterPrices($target),
             McpChangeTypeEnum::MASTER_PRE_ORDER => $this->masterPreOrder($target),
             McpChangeTypeEnum::PRODUCT_FAMILY => $this->productFamily($target),
+            McpChangeTypeEnum::STARTER_PACK => $this->starterPack($target),
             McpChangeTypeEnum::STOCK_DELIVERY_COSTS => $this->stockDeliveryCosts($target),
             McpChangeTypeEnum::CUSTOMER_SERVICE => $this->customerService($target),
             McpChangeTypeEnum::CHAT_SPAM => $this->chatSpam($target),
@@ -424,6 +425,13 @@ class GetMcpChangeSnapshot
                 ->implode('; ');
         }
 
+        if ($type === McpChangeTypeEnum::STARTER_PACK) {
+            return $snapshot['master_asset']
+                ? $snapshot['master_asset']['code'].': '.collect($snapshot['master_asset']['trade_units'])->map(fn ($quantity, string $code) => (float) $quantity.' x '.$code)->implode(', ')
+                    .'; '.collect(Arr::only($snapshot['master_asset']['prices'], ['GBP', 'EUR']))->map(fn ($value, string $currencyCode) => $currencyCode.' '.$value)->implode(', ')
+                : 'no starter pack '.$target['code'];
+        }
+
         if ($type === McpChangeTypeEnum::PRODUCT_FAMILY) {
             return collect($snapshot['products'])
                 ->map(fn (array $product) => $product['shop'].' '.$product['code'].': family '.($product['family'] ?? 'none').', golden '.($product['is_golden_product'] ? 'yes' : 'no'))
@@ -656,6 +664,23 @@ class GetMcpChangeSnapshot
         return (array) DB::table('trade_units')
             ->where('id', $target['trade_unit_id'])
             ->first([...self::TRADE_UNIT_FIELDS, 'barcode_id', 'barcode']);
+    }
+
+    /**
+     * @return array{master_asset: ?array{code: string, trade_units: array<string, string>, prices: array<string, string>}}
+     */
+    private function starterPack(array $target): array
+    {
+        $masterAsset = MasterAsset::where('master_shop_id', $target['master_shop_id'])
+            ->whereRaw('lower(code) = ?', [strtolower($target['code'])])
+            ->with('tradeUnits')
+            ->first();
+
+        return ['master_asset' => $masterAsset ? [
+            'code'        => $masterAsset->code,
+            'trade_units' => $masterAsset->tradeUnits->sortBy('code')->mapWithKeys(fn ($tradeUnit) => [$tradeUnit->code => (string) (float) $tradeUnit->pivot->quantity])->all(),
+            'prices'      => collect($masterAsset->master_prices ?? [])->map(fn ($price) => (string) (float) ($price['value'] ?? 0))->sortKeys()->all(),
+        ] : null];
     }
 
     /**

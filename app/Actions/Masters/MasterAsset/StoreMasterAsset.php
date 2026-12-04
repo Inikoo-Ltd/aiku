@@ -61,10 +61,11 @@ class StoreMasterAsset extends OrgAction
         $shopProducts = Arr::pull($modelData, 'shop_products', []);
 
         $unitsFromTradeUnits = $this->getUnitsFromTradeUnits($tradeUnits);
-        if (!Arr::get($modelData, 'has_independent_units', false)) {
+        $hasIndependentUnits = Arr::get($modelData, 'has_independent_units', false);
+        if (!$hasIndependentUnits) {
             data_set($modelData, 'units', $unitsFromTradeUnits['units'] ?? Arr::get($modelData, 'units', 1));
         }
-        if (count($tradeUnits) > 1) {
+        if (count($tradeUnits) > 1 && !($hasIndependentUnits && Arr::get($modelData, 'unit'))) {
             data_set($modelData, 'unit', $unitsFromTradeUnits['unit']);
         }
 

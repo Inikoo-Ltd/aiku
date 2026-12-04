@@ -3144,6 +3144,87 @@ describe('master prices tool', function () {
             ->and($masterAsset->pre_order_lead_time_days)->toBeNull();
     });
 
+    test('starter pack tool prices the pack from its pieces with line discounts, creates it after confirmation and is not reverted', function () {
+        $storeComponent = function (string $code, float $tradeUnitsPerOuter, array $prices, array $rrps = []) {
+            $tradeUnit   = App\Actions\Goods\TradeUnit\StoreTradeUnit::make()->action($this->group, App\Models\Goods\TradeUnit::factory()->definition());
+            $masterAsset = App\Actions\Masters\MasterAsset\StoreMasterAsset::make()->action($this->masterFamily, [
+                'code'        => $code,
+                'name'        => $code.' component',
+                'is_main'     => true,
+                'type'        => App\Enums\Masters\MasterAsset\MasterAssetTypeEnum::PRODUCT,
+                'price'       => 1,
+                'trade_units' => [['id' => $tradeUnit->id, 'quantity' => $tradeUnitsPerOuter]],
+            ]);
+            $masterAsset->updateQuietly([
+                'status'        => true,
+                'units'         => $tradeUnitsPerOuter,
+                'master_prices' => collect($prices)->map(fn ($value) => ['value' => $value, 'independent' => false])->all(),
+                'master_rrps'   => collect($rrps)->map(fn ($value) => ['value' => $value, 'independent' => false])->all(),
+            ]);
+
+            return [$masterAsset, $tradeUnit];
+        };
+        [$notebook, $notebookTradeUnit] = $storeComponent('SPN-'.uniqid(), 3, ['GBP' => 7.5, 'EUR' => 9], ['GBP' => 18, 'EUR' => 21]);
+        [$stand] = $storeComponent('SPS-'.uniqid(), 1, ['GBP' => 100, 'EUR' => 120]);
+        $packCode = 'SP-'.uniqid();
+
+        $this->masterShop->update(['price_exchanges' => $this->masterShop->price_exchanges + [$this->shop->currency->code => ['is_major' => false, 'major' => 'EUR', 'exchange' => 2, 'fraction_digits' => 2]]]);
+        [, $shopNotebook] = createProduct($this->shop);
+        $shopNotebook->family->update(['master_product_category_id' => $this->masterFamily->id]);
+        $shopNotebook->update(['master_product_id' => $notebook->id, 'state' => App\Enums\Catalogue\Product\ProductStateEnum::ACTIVE]);
+
+        $tool = fn (array $arguments) => AikuServer::actingAs($this->user)->tool(App\Mcp\Tools\StarterPackTool::class, [
+            'master_shop' => $this->masterShop->slug,
+            'family'      => $this->masterFamily->code,
+            'code'        => $packCode,
+            'name'        => 'Notebook starter pack',
+            'items'       => [
+                ['code' => strtolower($notebook->code), 'quantity' => 12],
+                ['code' => $stand->code, 'quantity' => 1, 'discount_percentage' => 50],
+            ],
+            ...$arguments,
+        ]);
+
+        $tool([])->assertOk()->assertSee('sells 1 of the 2 components');
+
+        $shopStand = $shopNotebook->replicate(['webpage_id']);
+        $shopStand->fill(['code' => $stand->code, 'slug' => strtolower($stand->code), 'master_product_id' => $stand->id])->saveQuietly();
+
+        $tool([])->assertOk()->assertSee('"created_in_shops":["'.$this->shop->code.'"]')->assertSee('"pack_price":{"EUR":96,"GBP":80}')->assertSee('have no RRP')->assertSee('Nothing was created');
+        expect(App\Models\Masters\MasterAsset::where('code', $packCode)->exists())->toBeFalse();
+
+        $tool(['items' => [['code' => str_replace('-', '', $stand->code), 'quantity' => 1]]])->assertHasErrors(['did you mean '.$stand->code]);
+
+        $stand->updateQuietly(['master_rrps' => ['GBP' => ['value' => 250, 'independent' => false], 'EUR' => ['value' => 300, 'independent' => false]]]);
+        $tool([])->assertOk()->assertSee('"pack_rrp":{"EUR":384,"GBP":322}');
+
+        $tool(['code' => $shopNotebook->code])->assertHasErrors(['would overwrite']);
+        $tool(['items' => [['code' => $notebook->code, 'quantity' => 3, 'discount_percentage' => 100]]])->assertHasErrors(['would cost nothing']);
+
+        $tool(['request_text' => 'yes, create it'])->assertOk()->assertSee('change_log_id')->assertSee('12 x '.$notebookTradeUnit->code);
+
+        $pack = App\Models\Masters\MasterAsset::where('master_shop_id', $this->masterShop->id)->where('code', $packCode)->with('tradeUnits')->firstOrFail();
+        expect((float) data_get($pack->master_prices, 'GBP.value'))->toBe(80.0)
+            ->and((float) data_get($pack->master_prices, 'EUR.value'))->toBe(96.0)
+            ->and((float) data_get($pack->master_prices, 'PLN.value'))->toBe(412.8)
+            ->and((float) $pack->tradeUnits->firstWhere('id', $notebookTradeUnit->id)->pivot->quantity)->toBe(12.0)
+            ->and($pack->tradeUnits)->toHaveCount(2)
+            ->and((float) $pack->units)->toBe(1.0)
+            ->and($pack->unit)->toBe('Starter');
+
+        $shopPack = App\Models\Catalogue\Product::where('shop_id', $this->shop->id)->where('master_product_id', $pack->id)->firstOrFail();
+        expect($shopPack->is_for_sale)->toBeFalse()
+            ->and($shopPack->unit)->toBe('Starter')
+            ->and($shopPack->webpage_id)->toBeNull();
+
+        $change = App\Models\SysAdmin\McpChange::where('type', App\Enums\SysAdmin\McpChange\McpChangeTypeEnum::STARTER_PACK)->latest('id')->first();
+        expect($change->request_text)->toBe('yes, create it')
+            ->and($change->data['after_text'])->toContain('GBP 80');
+
+        $tool(['request_text' => 'again'])->assertHasErrors(['already has a master product']);
+        expect(fn () => App\Actions\SysAdmin\McpChange\RevertMcpChange::run($change, $this->user))->toThrow(Illuminate\Validation\ValidationException::class);
+    });
+
     test('product family tool moves a master product to another family and makes it golden in every shop, logs and reverts', function () {
         [, $product] = createProduct($this->shop);
         $oldFamily   = $product->family;

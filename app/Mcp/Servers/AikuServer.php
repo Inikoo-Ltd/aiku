@@ -29,6 +29,7 @@ use App\Mcp\Tools\EmployeeDirectoryTool;
 use App\Mcp\Tools\FamilyPricingReviewTool;
 use App\Mcp\Tools\FamilyRelatedProductsTool;
 use App\Mcp\Tools\MasterPricesTool;
+use App\Mcp\Tools\StarterPackTool;
 use App\Mcp\Tools\TradeUnitPropertiesTool;
 use App\Mcp\Tools\StockLocationsTool;
 use App\Mcp\Tools\StaffChatListsTool;
@@ -188,6 +189,7 @@ class AikuServer extends Server
         InfoWebsiteWriteTool::class,
         InfoWebsiteImageTool::class,
         MasterPricesTool::class,
+        StarterPackTool::class,
         TradeUnitPropertiesTool::class,
         StockLocationsTool::class,
         StaffChatListsTool::class,
