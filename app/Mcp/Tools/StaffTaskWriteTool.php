@@ -8,11 +8,13 @@
 
 namespace App\Mcp\Tools;
 
+use App\Actions\Tasks\RunStaffTaskRowAction;
 use App\Actions\Tasks\StoreStaffTask;
 use App\Actions\Tasks\StoreStaffTaskTicketLink;
 use App\Actions\Tasks\UpdateStaffTask;
 use App\Enums\CRM\Livechat\ChatPriorityEnum;
 use App\Enums\Tasks\StaffTaskStatusEnum;
+use App\Models\Fulfilment\PalletReturn;
 use App\Models\Helpers\Ticket;
 use App\Models\Inventory\Location;
 use App\Models\Inventory\OrgStock;
@@ -26,7 +28,7 @@ use Laravel\Mcp\Response;
 use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Tool;
 
-#[Description('Ask a colleague or a department to do something: creates a staff task (TASK-n) with its own chat thread, requested by the authenticated user. Use it for work people do, e.g. ask the warehouse to count a location, ask buying to chase a supplier. Give either an assignee (aiku username, or "me" for a task on the user\'s own to-do list) or a department slug (e.g. warehouse); an unknown department lists the valid ones. With a reference and a status (todo, in_progress, done, cancelled with a note) it moves a task the user asked for or is assigned to instead, e.g. ticks off an item of their own to-do list. Optionally link the task to a location or SKO in an organisation so it shows where the work is, and to the tickets it serves (tickets: HELP-n, CUS-n, INI-n, PRE-n, MER-n), so the ticket shows the task waiting on it. With a reference and tickets (status optional) it links an existing task to those tickets. Tickets are different: bugs and requests to engineers go through tickets, and engineers and QA cannot be given tasks. Returns the task reference and its URL.')]
+#[Description('Ask a colleague or a department to do something: creates a staff task (TASK-n) with its own chat thread, requested by the authenticated user. Use it for work people do, e.g. ask the warehouse to count a location, ask buying to chase a supplier. Give either an assignee (aiku username, or "me" for a task on the user\'s own to-do list) or a department slug (e.g. warehouse); an unknown department lists the valid ones. With a reference and a status (todo, in_progress, done, cancelled with a note) it moves a task the user asked for or is assigned to instead, e.g. ticks off an item of their own to-do list. Optionally link the task to a location or SKO in an organisation so it shows where the work is, and to the tickets it serves (tickets: HELP-n, CUS-n, INI-n, PRE-n, MER-n), so the ticket shows the task waiting on it. When the task asks for the same action on several records, give row_action and records: the task then shows one line per record with a button the assignee presses inside the task, instead of opening each page. With a reference and tickets (status optional) it links an existing task to those tickets. Tickets are different: bugs and requests to engineers go through tickets, and engineers and QA cannot be given tasks. Returns the task reference and its URL.')]
 class StaffTaskWriteTool extends Tool
 {
     public function handle(Request $request): Response
@@ -46,6 +48,8 @@ class StaffTaskWriteTool extends Tool
             'location'     => ['sometimes', 'nullable', 'string'],
             'sko'          => ['sometimes', 'nullable', 'string'],
             'tickets'      => ['sometimes', 'nullable', 'string'],
+            'row_action'   => ['required_with:records', 'nullable', 'in:'.implode(',', array_keys(RunStaffTaskRowAction::ACTIONS))],
+            'records'      => ['required_with:row_action', 'nullable', 'string'],
         ]);
 
         $user     = $request->user();
@@ -62,6 +66,14 @@ class StaffTaskWriteTool extends Tool
             'priority'    => $request->get('priority'),
             'due_at'      => $request->get('due_date'),
         ], fn ($value) => $value !== null && $value !== '')];
+
+        if ($request->filled('row_action')) {
+            $rows = $this->rowActions($request);
+            if ($rows instanceof Response) {
+                return $rows;
+            }
+            $modelData['data'] = [RunStaffTaskRowAction::DATA_KEY => $rows];
+        }
 
         if ($request->filled('assignee')) {
             $username = $request->string('assignee')->lower()->toString();
@@ -114,6 +126,40 @@ class StaffTaskWriteTool extends Tool
             'linked_to'  => $linkedTo,
             'tickets'    => $tickets->pluck('reference')->all(),
         ]);
+    }
+
+    /**
+     * @return array<int, array{action: string, model_id: int, label: string}>|Response
+     */
+    protected function rowActions(Request $request): array|Response
+    {
+        $user         = $request->user();
+        $references   = collect(preg_split('/[\s,]+/', (string) $request->get('records'), -1, PREG_SPLIT_NO_EMPTY))->unique()->values();
+        $organisation = Organisation::where('group_id', $user->group_id)
+            ->where(fn ($query) => $query->whereRaw('lower(code) = ?', [$request->string('organisation')->lower()->toString()])->orWhereRaw('lower(slug) = ?', [$request->string('organisation')->lower()->toString()]))
+            ->first();
+        if (!$organisation) {
+            return Response::error('Give the organisation of the records, one of: '.Organisation::where('group_id', $user->group_id)->orderBy('id')->pluck('code')->implode(', ').'.');
+        }
+        if ($references->isEmpty() || $references->count() > 50) {
+            return Response::error('Give between 1 and 50 records.');
+        }
+
+        $records = PalletReturn::where('organisation_id', $organisation->id)->whereIn('reference', $references)->get()->keyBy('reference');
+        $missing = $references->diff($records->keys());
+        if ($missing->isNotEmpty()) {
+            return Response::error("No return {$missing->implode(', ')} in {$organisation->code}.");
+        }
+        $hidden = $records->reject(fn (PalletReturn $record) => RunStaffTaskRowAction::canSee($record, $user));
+        if ($hidden->isNotEmpty()) {
+            return Response::error("You cannot see return {$hidden->keys()->implode(', ')}.");
+        }
+
+        return $references->map(fn (string $reference) => [
+            'action'   => $request->string('row_action')->toString(),
+            'model_id' => $records[$reference]->id,
+            'label'    => $reference,
+        ])->all();
     }
 
     /**
@@ -178,9 +224,11 @@ class StaffTaskWriteTool extends Tool
             'department'   => $schema->string()->description('Department slug to do it, e.g. warehouse; its members pick it up from their queue. Give this or assignee'),
             'priority'     => $schema->string()->description(implode(', ', array_column(ChatPriorityEnum::cases(), 'value')).'; defaults to normal'),
             'due_date'     => $schema->string()->description('Due date, YYYY-MM-DD'),
-            'organisation' => $schema->string()->description('Organisation code of the linked location or SKO, e.g. aw'),
+            'organisation' => $schema->string()->description('Organisation code of the linked location or SKO, or of the records, e.g. aw'),
             'location'     => $schema->string()->description('Location code to link the task to, e.g. 45W24'),
             'sko'          => $schema->string()->description('SKO (organisation stock) code to link the task to, e.g. SRBL-45'),
+            'row_action'   => $schema->string()->description('A button on each record, pressed inside the task: '.collect(RunStaffTaskRowAction::ACTIONS)->map(fn (string $description, string $action) => "$action ($description)")->implode('; ').'. Give records and organisation with it'),
+            'records'      => $schema->string()->description('With row_action: the records, comma separated, e.g. return references 412170-awf-r037, 453909-awf-r029 (at most 50)'),
             'tickets'      => $schema->string()->description('Ticket references the task serves, comma separated, e.g. HELP-5057. On create they are linked to the new task; with reference they are added to that task'),
             'reference'    => $schema->string()->description('TASK-n to change instead of creating one; give status or tickets with it'),
             'status'       => $schema->string()->description('With reference: '.implode(', ', array_column(StaffTaskStatusEnum::cases(), 'value'))),

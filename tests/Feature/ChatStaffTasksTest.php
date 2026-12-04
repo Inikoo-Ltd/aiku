@@ -24,6 +24,7 @@ use function Pest\Laravel\get;
 use function Pest\Laravel\patchJson;
 
 require_once __DIR__.'/../Support/ChatHelpers.php';
+require_once __DIR__.'/../Support/MobileFulfilmentOutboundHelpers.php';
 
 beforeAll(function () {
     loadDB();
@@ -1518,4 +1519,58 @@ test('the conversation list sends a task chat cut short and the task endpoint se
 
     $again = collect(getJson(route('grp.chat.staff.conversations.index'))->assertOk()->json('data'))->firstWhere('ulid', $task->conversation->ulid);
     expect(collect($again['participants'])->firstWhere('id', $this->user->id)['last_seen_at'])->toBe($listedSeen);
+});
+
+test('a task carries returns with a cancel button that only its worker presses, once, from the live state, INI-662', function () {
+    \App\Actions\Fulfilment\PalletReturn\Notifications\SendPalletReturnNotification::shouldRun()->andReturn();
+
+    $fulfilment = \Tests\Feature\mfoFulfilment($this->organisation, $this->warehouse);
+    $customer   = \Tests\Feature\mfoCustomer($fulfilment);
+    $kept       = \Tests\Feature\mfoPalletReturn($customer, $this->warehouse, [\Tests\Feature\mfoPallet($customer, $this->warehouse, \Tests\Feature\mfoLocation($this->warehouse))]);
+    $wentOut    = \Tests\Feature\mfoPalletReturn($customer, $this->warehouse, [\Tests\Feature\mfoPallet($customer, $this->warehouse, \Tests\Feature\mfoLocation($this->warehouse))]);
+    $worker     = \App\Actions\SysAdmin\Guest\StoreGuest::make()->action($this->organisation->group, array_merge(\App\Models\SysAdmin\Guest::factory()->definition(), ['positions' => [['slug' => 'group-admin', 'scopes' => []]]]))->getUser();
+    $tool       = fn (array $arguments) => \App\Mcp\Servers\AikuServer::actingAs($this->user)->tool(\App\Mcp\Tools\StaffTaskWriteTool::class, ['subject' => 'Old returns', 'assignee' => $worker->username, 'organisation' => $this->organisation->code, ...$arguments]);
+
+    $tool(['row_action' => 'cancel_pallet_return', 'records' => 'nope-r1'])->assertHasErrors(['No return nope-r1']);
+    $tool(['row_action' => 'delete_everything', 'records' => $kept->reference])->assertHasErrors();
+    $tool(['row_action' => 'cancel_pallet_return', 'records' => "$kept->reference, $wentOut->reference"])->assertOk();
+
+    $task = \App\Models\Tasks\StaffTask::where('requester_id', $this->user->id)->latest('id')->first();
+    expect(collect($task->data['row_actions'])->pluck('model_id')->all())->toBe([$kept->id, $wentOut->id]);
+
+    $wentOut->update(['state' => \App\Enums\Fulfilment\PalletReturn\PalletReturnStateEnum::DISPATCHED]);
+    $rows = fn ($viewer) => \App\Actions\Tasks\RunStaffTaskRowAction::rowsFor($task->refresh(), $viewer);
+
+    expect($rows($worker)[0]['refusal'])->toBeNull()
+        ->and($rows($worker)[0]['url'])->toContain("/dispatching/returns/$kept->slug")
+        ->and($rows($worker)[1]['refusal'])->toBe('Already dispatched')
+        ->and($rows($this->user)[0]['refusal'])->toBe('Only the people working on the task can press it');
+
+    $this->actingAs($this->user)->postJson(route('grp.tasks.row_actions.run', [$task->reference, 0]))->assertForbidden();
+    $this->actingAs($worker)->postJson(route('grp.tasks.row_actions.run', [$task->reference, 1]))->assertJsonValidationErrors(['row' => 'Already dispatched']);
+    expect($wentOut->refresh()->state)->toBe(\App\Enums\Fulfilment\PalletReturn\PalletReturnStateEnum::DISPATCHED);
+
+    $this->actingAs($worker)->postJson(route('grp.tasks.row_actions.run', [$task->reference, 0]))
+        ->assertOk()
+        ->assertJsonPath('data.row_actions.0.done.by_name', $worker->chatName());
+
+    expect($kept->refresh()->state)->toBe(\App\Enums\Fulfilment\PalletReturn\PalletReturnStateEnum::CANCEL)
+        ->and($task->refresh()->conversation->messages()->latest('id')->first()->body)->toBe("Cancelled return $kept->reference");
+
+    $this->actingAs($worker)->postJson(route('grp.tasks.row_actions.run', [$task->reference, 0]))->assertJsonValidationErrors('row');
+    $this->actingAs($worker)->postJson(route('grp.tasks.row_actions.run', [$task->reference, 9]))->assertJsonValidationErrors('row');
+
+    $other     = \Tests\Feature\mfoPalletReturn($customer, $this->warehouse, [\Tests\Feature\mfoPallet($customer, $this->warehouse, \Tests\Feature\mfoLocation($this->warehouse))]);
+    $noAccess  = \App\Actions\SysAdmin\Guest\StoreGuest::make()->action($this->organisation->group, array_merge(\App\Models\SysAdmin\Guest::factory()->definition(), ['positions' => []]))->getUser();
+    $theirTask = \App\Actions\Tasks\StoreStaffTask::make()->action($this->user, ['subject' => 'Old return', 'assignee_id' => $noAccess->id, 'data' => ['row_actions' => [['action' => 'cancel_pallet_return', 'model_id' => $other->id, 'label' => $other->reference], ['action' => 'delete_everything', 'model_id' => $other->id]]]]);
+    $row       = \App\Actions\Tasks\RunStaffTaskRowAction::rowsFor($theirTask, $noAccess)[0];
+
+    expect($row)->toMatchArray(['label' => $other->reference, 'description' => null, 'url' => null, 'refusal' => 'You cannot see this return'])
+        ->and(\App\Actions\Tasks\RunStaffTaskRowAction::rowsFor($theirTask, $worker)[1])->toMatchArray(['label' => '', 'url' => null, 'refusal' => 'This record no longer exists.']);
+    $this->actingAs($worker)->postJson(route('grp.tasks.row_actions.run', [$theirTask->reference, 0]))->assertForbidden();
+    $this->actingAs($noAccess)->postJson(route('grp.tasks.row_actions.run', [$theirTask->reference, 0]))->assertJsonValidationErrors('row');
+    expect($other->refresh()->state)->toBe(\App\Enums\Fulfilment\PalletReturn\PalletReturnStateEnum::CONFIRMED);
+
+    \App\Mcp\Servers\AikuServer::actingAs($noAccess)->tool(\App\Mcp\Tools\StaffTaskWriteTool::class, ['subject' => 'Peek', 'assignee' => 'me', 'organisation' => $this->organisation->code, 'row_action' => 'cancel_pallet_return', 'records' => $other->reference])
+        ->assertHasErrors(["You cannot see return $other->reference"]);
 });

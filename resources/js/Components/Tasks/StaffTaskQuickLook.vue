@@ -24,6 +24,7 @@ import StaffTaskControls from "@/Components/Tasks/StaffTaskControls.vue"
 import StaffTaskTickets from "@/Components/Tasks/StaffTaskTickets.vue"
 import LoadingIcon from "@/Components/Utils/LoadingIcon.vue"
 import StaffTaskSubtasks from "@/Components/Tasks/StaffTaskSubtasks.vue"
+import StaffTaskRowActions from "@/Components/Tasks/StaffTaskRowActions.vue"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { faTimes, faSpinner, faLink, faCheck, faComments, faExternalLink, faImage, faBuilding, faCalendar, faPencil } from "@fal"
@@ -210,6 +211,7 @@ onBeforeUnmount(() => desktopQuery?.removeEventListener("change", onDesktopQuery
                             <p v-else class="text-sm text-gray-400">{{ ctrans("No description") }}</p>
                             <TicketAttachmentList v-if="shown.attachments?.length" :files="shown.attachments" compact class="mt-3" />
 
+                            <StaffTaskRowActions :reference="shown.reference" :rows="shown.row_actions ?? []" />
                             <StaffTaskSubtasks ref="subtasksBox" :reference="shown.reference" :subtasks="shown.subtasks" :can-edit="data!.can_edit" />
 
                             <div class="mt-auto pb-2.5 pt-4">

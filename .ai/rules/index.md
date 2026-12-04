@@ -60,6 +60,7 @@ Before planning or editing, find the row whose globs match the file's path and r
 | app/Actions/SupplyChain/SupplierChangeRequest/** | .ai/rules/supplier-change-request.md |
 | app/Actions/SupplyChain/SupplierShareLink/** | .ai/rules/supplier-share-link.md |
 | app/Actions/SupplyChain/** | .ai/rules/supply-chain.md |
+| app/Actions/Tasks/** | .ai/rules/tasks.md |
 | tests/** | .ai/rules/tests.md |
 | app/Mcp/Tools/CustomerService*, app/Mcp/Tools/Verba* | .ai/rules/tools.md |
 | app/Enums/UI/** | .ai/rules/u-i.md |

@@ -23,6 +23,7 @@ import axios from "axios"
 import type { StaffTaskDueAccess, StaffTaskEtaProposal } from "@/types/StaffTaskEta"
 import StaffTaskControls from "@/Components/Tasks/StaffTaskControls.vue"
 import StaffTaskSubtasks from "@/Components/Tasks/StaffTaskSubtasks.vue"
+import StaffTaskRowActions from "@/Components/Tasks/StaffTaskRowActions.vue"
 import StaffTaskChatMembers from "@/Components/Tasks/StaffTaskChatMembers.vue"
 import VerticalScrollFade from "@/Components/Utils/VerticalScrollFade.vue"
 import MessagingConversation from "@/Components/Messaging/MessagingConversation.vue"
@@ -65,6 +66,7 @@ const props = defineProps<{
         model_label: string | null
         is_subscribed: boolean | null
         subtasks: Subtask[]
+        row_actions?: InstanceType<typeof StaffTaskRowActions>["$props"]["rows"]
         eta_proposal: StaffTaskEtaProposal | null
         ticket_project_id: number | null
         ticket_project_milestone_id: number | null
@@ -313,6 +315,7 @@ onUnmounted(() => {
                         <TicketAttachmentList v-if="task.attachments?.length" :files="task.attachments" compact class="mt-3" />
                     </template>
 
+                    <StaffTaskRowActions :reference="task.reference" :rows="task.row_actions ?? []" />
                     <StaffTaskSubtasks ref="subtasksBox" :reference="task.reference" :subtasks="task.subtasks" :can-edit="can_edit" />
                 </section>
 
