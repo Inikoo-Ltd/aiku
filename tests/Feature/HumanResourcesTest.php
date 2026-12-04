@@ -6644,3 +6644,88 @@ test('the leave balance on edit employee is read only and links to the contract 
             ->where('formData.blueprint.Leave Balance.fields.annual_days.link.route.parameters', [$this->organisation->slug, $employee->slug, $contract->id])
     );
 });
+
+test('the leave dashboard filters by the department set on the employee, shows one column per day and exports a PDF', function () {
+    $this->withoutVite();
+    \Illuminate\Support\Facades\Config::set('inertia.pages.paths', [resource_path('js/Pages/Grp')]);
+
+    setPermissionsTeamId($this->organisation->group_id);
+    $hrUser = User::factory()->create(['group_id' => $this->organisation->group_id, 'status' => true]);
+    $hrUser->assignRole(RolesEnum::getRoleName(RolesEnum::HUMAN_RESOURCES_SUPERVISOR->value, $this->organisation));
+    $hrUser->forgetWildcardPermissionIndex();
+    actingAs($hrUser);
+
+    $token     = 'Dept'.uniqid();
+    $warehouse = "Warehouse {$token}";
+    $newEmployee = fn (string $name): Employee => Employee::factory()->create([
+        'organisation_id' => $this->organisation->id,
+        'group_id'        => $this->organisation->group_id,
+        'state'               => EmployeeStateEnum::WORKING,
+        'contact_name'        => "{$token} {$name}",
+        'employment_start_at' => now()->subYear(),
+        'employment_end_at'   => null,
+    ]);
+
+    $picker = UpdateEmployee::make()->action($newEmployee('Picker'), ['department' => $warehouse]);
+    UpdateEmployee::make()->action($newEmployee('Clerk'), ['department' => "Office {$token}"]);
+    $leftThisMonth = $newEmployee('Leaver');
+    $leftThisMonth->update(['department' => $warehouse, 'state' => EmployeeStateEnum::LEFT, 'employment_end_at' => now()->startOfMonth()->addDays(5)]);
+    $leftLastMonth = $newEmployee('Gone');
+    $leftLastMonth->update(['department' => $warehouse, 'state' => EmployeeStateEnum::LEFT, 'employment_end_at' => now()->startOfMonth()->subDays(5)]);
+    $startsNextMonth = $newEmployee('Newcomer');
+    $startsNextMonth->update(['department' => $warehouse, 'state' => EmployeeStateEnum::HIRED, 'employment_start_at' => now()->startOfMonth()->addMonth()->addDays(2)]);
+
+    $picker->stats()->create();
+
+    expect($picker->fresh()->department)->toBe($warehouse);
+
+    $leaveType = StoreLeaveType::make()->action($this->organisation, [
+        'code'     => 'DP'.rand(10000, 99999),
+        'name'     => 'Dept Holiday '.rand(10000, 99999),
+        'category' => \App\Enums\HumanResources\Leave\LeaveCategoryEnum::MEDICAL,
+    ]);
+    $monthStart = now()->startOfMonth();
+    Leave::create([
+        'group_id'        => $picker->group_id,
+        'organisation_id' => $picker->organisation_id,
+        'employee_id'     => $picker->id,
+        'employee_name'   => $picker->contact_name,
+        'type'            => $leaveType->code,
+        'leave_type_id'   => $leaveType->id,
+        'start_date'      => $monthStart->copy()->addDays(1)->toDateString(),
+        'end_date'        => $monthStart->copy()->addDays(3)->toDateString(),
+        'duration_days'   => 3,
+        'is_half_day'     => false,
+        'session'         => 'Full',
+        'status'          => LeaveStatusEnum::APPROVED,
+    ]);
+
+    $query = ['year' => $monthStart->year, 'month' => $monthStart->month, 'department' => $warehouse];
+
+    get(route('grp.org.hr.leaves.dashboard', [$this->organisation->slug, ...$query]))
+        ->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('departmentOptions', fn ($options) => collect($options)->pluck('value')->contains($warehouse))
+            ->where('monthGrid.days', fn ($days) => count($days) === $monthStart->daysInMonth)
+            ->where('monthGrid.rows', function ($rows) use ($picker, $leftThisMonth, $warehouse, $monthStart) {
+                $rows = collect($rows)->keyBy('id');
+                $leaveCell = collect($rows->get($picker->id)['cells'])->firstWhere('kind', 'leave');
+
+                return $rows->keys()->sort()->values()->all() === collect([$picker->id, $leftThisMonth->id])->sort()->values()->all()
+                    && $rows->get($picker->id)['department'] === $warehouse
+                    && collect($rows->get($picker->id)['cells'])->sum('span') === $monthStart->daysInMonth
+                    && $leaveCell['span'] === 3
+                    && $leaveCell['date'] === $monthStart->copy()->addDays(1)->toDateString();
+            })
+            ->etc());
+
+    get(route('grp.org.hr.leaves.dashboard.pdf', [$this->organisation->slug, ...$query]))
+        ->assertOk()
+        ->assertHeader('Content-Type', 'application/pdf');
+
+    get(route('grp.org.hr.employees.edit', [$this->organisation->slug, $picker->slug]))
+        ->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('formData.blueprint.properties.fields.department.value', $warehouse)
+            ->etc());
+});

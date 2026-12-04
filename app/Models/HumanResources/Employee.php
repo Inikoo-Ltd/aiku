@@ -109,7 +109,7 @@ use App\Models\Traits\HasSearch;
  * @property-read Collection<int, \App\Models\HumanResources\Clocking> $clockings
  * @property-read Collection<int, \App\Models\HumanResources\EmployeeContract> $contracts
  * @property-read \App\Models\HumanResources\EmployeeLeaveBalance|null $currentLeaveBalance
- * @property-read string|null $department
+ * @property string|null $department
  * @property-read Group|null $group
  * @property-read Collection<int, \App\Models\HumanResources\HRAnnouncement> $hrAnnouncements
  * @property-read \App\Models\Helpers\Media|null $image
@@ -214,6 +214,7 @@ class Employee extends Model implements HasMedia, Auditable
         'gender',
         'worker_number',
         'job_title',
+        'department',
         'type',
         'employment_type',
         'state',
@@ -551,11 +552,6 @@ class Employee extends Model implements HasMedia, Auditable
         }
 
         return $this->getCurrentJobTitle();
-    }
-
-    public function getDepartmentAttribute(): ?string
-    {
-        return $this->getCurrentDepartment();
     }
 
     /**

@@ -49,6 +49,21 @@ type EmployeeCalendarRow = {
 	leaves: LeaveItem[]
 }
 
+type MonthGridCell = {
+	date: string
+	span: number
+	kind: "leave" | "weekend" | "holiday" | "day"
+	is_today: boolean
+	leave: (LeaveItem & { text_color: string }) | null
+}
+
+type MonthGrid = {
+	title: string
+	days: { date: string; day: number; weekday: string; is_weekend: boolean; is_today: boolean; holiday: string | null }[]
+	rows: (Omit<EmployeeCalendarRow, "leaves"> & { surname_first: string; cells: MonthGridCell[] })[]
+	legend: { label: string; code: string; color: string; text_color: string }[]
+}
+
 type CalendarDay = {
 	date: string
 	day_of_month: number
@@ -92,6 +107,7 @@ const props = defineProps<{
 		sort_by?: string | null
 	}
 	calendarData: EmployeeCalendarRow[]
+	monthGrid?: MonthGrid | null
 	weeks: any[]
 	visibleRange: {
 		start: string
@@ -99,11 +115,11 @@ const props = defineProps<{
 	}
 	daysInMonth: number
 	monthName: string
-	employeeOptions: { value: number; label: string }[]
 	typeOptions: { value: string; label: string }[]
 	type_options?: Record<string, string | { label: string; category?: string }>
 	status_options?: Record<string, string>
 	departmentOptions?: { value: string; label: string }[]
+	typeCapsules: { value: string; label: string; color: string }[]
 	holidays?: Array<{
 		id: number
 		label: string
@@ -128,7 +144,7 @@ const selectedEmployeeId = ref<number | null>(props.filters.employee_id ?? null)
 const selectedType = ref<string | null>(props.filters.type ?? null)
 const selectedDepartment = ref<string | null>(props.filters.department ?? null)
 const searchQuery = ref<string>(props.filters.search ?? "")
-const selectedSortBy = ref<string>(props.filters.sort_by ?? "name")
+const selectedSortBy = ref<string>(props.filters.sort_by ?? "last_name")
 const selectedView = ref<"month" | "week">(props.filters.view ?? "month")
 const selectedWeekStart = ref<string>(props.filters.week_start ?? props.visibleRange.start)
 
@@ -171,12 +187,35 @@ const viewOptions = [
 	{ label: ctrans("Week"), value: "week" as const },
 ]
 
-const sortOptions = [
-	{ value: "name", label: ctrans("Name") },
-	{ value: "last_name", label: ctrans("Last Name") },
+const pickType = (value: string | null) => {
+	selectedType.value = value
+	updateFilter()
+}
+
+const pickDepartment = (value: string | null) => {
+	selectedDepartment.value = value
+	updateFilter()
+}
+
+const hasDepartments = computed(() => parsedDepartmentOptions.value.length > 0 || !!selectedDepartment.value)
+
+const sortOptions = computed(() => [
 	{ value: "first_name", label: ctrans("First Name") },
-	{ value: "department", label: ctrans("Team department") },
-]
+	{ value: "last_name", label: ctrans("Last Name") },
+	...(hasDepartments.value ? [{ value: "department", label: ctrans("Department") }] : []),
+])
+
+const isFirstNameSort = computed(() => ["first_name", "name"].includes(selectedSortBy.value))
+
+const isSortSelected = (value: string): boolean =>
+	value === "first_name" ? isFirstNameSort.value : value === "department" ? selectedSortBy.value === "department" : !isFirstNameSort.value && selectedSortBy.value !== "department"
+
+const showSurnameFirst = computed(() => !isFirstNameSort.value)
+
+const pickSort = (value: string) => {
+	selectedSortBy.value = value
+	updateFilter()
+}
 
 const layout = useLayoutStore()
 const stickyTopClass = computed(() => (layout.hasTopBanner ? "top-[61px] lg:top-[68px]" : "top-[33px] lg:top-10"))
@@ -192,7 +231,7 @@ const syncGridHeaderScroll = (event: Event) => {
 
 const toolbarSelectPt = { label: { class: "!py-[5px] !text-[13px] !leading-5" } }
 const periodSelectPt = { label: { class: "!py-[5px] !text-base !leading-5 !font-semibold !text-gray-800" } }
-const toolbarInputClass = "!py-[5px] !text-[13px] !leading-5 focus:!border-[--app-accent]"
+const toolbarInputClass = "!py-[5px] !text-[13px] !leading-5 focus:!border-[var(--app-accent)]"
 
 const leaveColorPalette: Record<string, string> = {
 	indigo: "#6366f1",
@@ -655,6 +694,37 @@ const getLeaveTooltip = (segment: LeaveSegment): string => {
 	return `${segment.leave.employee_name} - ${formatTypeLabel(segment.leave.type_label)} (${segment.segmentStart} to ${segment.segmentEnd})`
 }
 
+const isMonthGrid = computed(() => selectedView.value === "month" && !!props.monthGrid)
+
+const pdfUrl = computed(() =>
+	route("grp.org.hr.leaves.dashboard.pdf", {
+		...route().params,
+		year: selectedYear.value,
+		month: selectedMonth.value,
+		employee_id: selectedEmployeeId.value ?? undefined,
+		type: selectedType.value ?? undefined,
+		department: selectedDepartment.value ?? undefined,
+		search: searchQuery.value || undefined,
+		sort_by: selectedSortBy.value,
+	})
+)
+
+const monthGridCellLabel = (cell: MonthGridCell): string => {
+	if (!cell.leave) {
+		return ""
+	}
+
+	const label = cell.span >= 4 ? formatTypeLabel(cell.leave.type_label) : cell.leave.code
+
+	return cell.leave.status === "pending" ? `${label}?` : label
+}
+
+const monthGridLeaveStyle = (cell: MonthGridCell): Record<string, string> => ({
+	backgroundColor: cell.leave?.color ?? leaveColorFallback,
+	color: cell.leave?.text_color ?? "#ffffff",
+	backgroundImage: cell.leave?.status === "pending" ? pendingStripes : "none",
+})
+
 const openExportModal = () => {
 	exportForm.reset()
 	exportForm.export_type = "calendar"
@@ -778,15 +848,8 @@ const submitExport = () => {
 	<Head :title="capitalize(title)" />
 
 	<PageHeading :data="pageHead">
-		<template #other>
-			<Button type="tertiary" icon="fal fa-download" :label="ctrans('Export')" @click="openExportModal" />
-		</template>
-	</PageHeading>
-
-	<div class="mt-5 bg-white shadow-sm rounded-lg p-4">
-		<div class="sticky z-10 -mx-4 -mt-4 rounded-t-lg bg-white px-4 pt-4" :class="stickyTopClass">
-		<div class="mb-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
-			<div class="flex flex-wrap items-center gap-2">
+		<template #afterTitle2>
+			<div class="flex flex-wrap items-center gap-2 text-base font-normal">
 				<Button type="tertiary" size="s" icon="fal fa-chevron-left" :tooltip="ctrans('Previous')" @click="prevRange" />
 				<h2
 					aria-live="polite"
@@ -815,18 +878,74 @@ const submitExport = () => {
 					@change="updateFilter" />
 				<Button type="tertiary" size="s" icon="fal fa-chevron-right" :tooltip="ctrans('Next')" @click="nextRange" />
 			</div>
+		</template>
+		<template #other>
+			<SegmentedToggle v-model="viewModel" :options="viewOptions" :ariaLabel="ctrans('View')" />
+			<a v-if="selectedView === 'month'" :href="pdfUrl" target="_blank" rel="noopener">
+				<Button type="tertiary" icon="fal fa-file-pdf" :label="ctrans('PDF')" />
+			</a>
+			<Button type="tertiary" icon="fal fa-download" :label="ctrans('Export')" @click="openExportModal" />
+		</template>
+	</PageHeading>
+
+	<div class="mt-2 bg-white shadow-sm rounded-lg p-4 pt-0">
+		<div class="sticky z-10 -mx-4 rounded-t-lg bg-white px-4" :class="stickyTopClass">
+		<div class="-mx-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-gray-200 px-4 py-2">
+			<div class="flex flex-wrap items-center gap-x-4 gap-y-2" :class="collapsibleFilterClass">
+				<div v-if="typeCapsules.length" class="flex flex-wrap items-center gap-1" :aria-label="ctrans('Leave type')">
+					<button type="button" class="rounded-full border px-2.5 py-0.5 text-xs transition-colors" :class="!selectedType ? 'border-gray-700 bg-gray-700 text-white hover:bg-gray-800' : 'border-gray-300 text-gray-600 hover:border-gray-500 hover:bg-gray-100 hover:text-gray-900'" @click="pickType(null)">
+						{{ ctrans("All leave types") }}
+					</button>
+					<button
+						v-for="option in typeCapsules"
+						:key="option.value"
+						type="button"
+						class="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs transition-colors"
+						:class="selectedType === option.value ? 'border-gray-700 bg-gray-700 text-white hover:bg-gray-800' : 'border-gray-300 text-gray-600 hover:border-gray-500 hover:bg-gray-100 hover:text-gray-900'"
+						@click="pickType(option.value)">
+						<span class="h-2 w-2 rounded-full" :style="{ backgroundColor: option.color }" aria-hidden="true" />
+						{{ option.label }}
+					</button>
+				</div>
+				<div v-if="hasDepartments" class="flex flex-wrap items-center gap-1" :aria-label="ctrans('Department')">
+					<button type="button" class="rounded-full border px-2.5 py-0.5 text-xs transition-colors" :class="!selectedDepartment ? 'border-gray-700 bg-gray-700 text-white hover:bg-gray-800' : 'border-gray-300 text-gray-600 hover:border-gray-500 hover:bg-gray-100 hover:text-gray-900'" @click="pickDepartment(null)">
+						{{ ctrans("All Departments") }}
+					</button>
+					<button
+						v-for="option in parsedDepartmentOptions"
+						:key="option.value"
+						type="button"
+						class="rounded-full border px-2.5 py-0.5 text-xs transition-colors"
+						:class="selectedDepartment === option.value ? 'border-gray-700 bg-gray-700 text-white hover:bg-gray-800' : 'border-gray-300 text-gray-600 hover:border-gray-500 hover:bg-gray-100 hover:text-gray-900'"
+						@click="pickDepartment(option.value)">
+						{{ option.label }}
+					</button>
+				</div>
+				<div class="flex flex-wrap items-center gap-1" :aria-label="ctrans('Sort by')">
+					<span class="text-xs text-gray-500">{{ ctrans("Sort by") }}</span>
+					<button
+						v-for="option in sortOptions"
+						:key="option.value"
+						type="button"
+						class="rounded-full border px-2.5 py-0.5 text-xs transition-colors"
+						:class="isSortSelected(option.value) ? 'border-gray-700 bg-gray-700 text-white hover:bg-gray-800' : 'border-gray-300 text-gray-600 hover:border-gray-500 hover:bg-gray-100 hover:text-gray-900'"
+						@click="pickSort(option.value)">
+						{{ option.label }}
+					</button>
+				</div>
+			</div>
 
 			<div class="flex flex-wrap items-center gap-2 lg:justify-end">
 				<div class="relative max-lg:order-first lg:hidden">
 					<Button type="tertiary" size="s" icon="fal fa-filter" :label="ctrans('Filters')" :aria-expanded="filtersOpen" @click="filtersOpen = !filtersOpen" />
 					<span
 						v-if="activeFilterCount"
-						class="pointer-events-none absolute -right-1.5 -top-1.5 flex h-4 min-w-[1rem] items-center justify-center rounded-full bg-[--app-accent] px-1 text-[10px] font-semibold leading-none tabular-nums text-[--app-accent-text]">
+						class="pointer-events-none absolute -right-1.5 -top-1.5 flex h-4 min-w-[1rem] items-center justify-center rounded-full bg-[var(--app-accent)] px-1 text-[10px] font-semibold leading-none tabular-nums text-[var(--app-accent-text)]">
 						{{ activeFilterCount }}
 					</span>
 				</div>
 
-				<IconField class="w-full sm:w-52" :class="collapsibleFilterClass">
+				<IconField class="w-full sm:w-52 [&_input]:!py-1" :class="collapsibleFilterClass">
 					<InputIcon>
 						<FontAwesomeIcon icon="fal fa-search" class="text-gray-400" fixed-width aria-hidden="true" />
 					</InputIcon>
@@ -839,69 +958,10 @@ const submitExport = () => {
 						@update:modelValue="debouncedSearch" />
 				</IconField>
 
-				<div class="flex max-lg:order-first">
-					<SegmentedToggle v-model="viewModel" :options="viewOptions" :ariaLabel="ctrans('View')" />
-				</div>
-
-				<Select
-					v-model="selectedEmployeeId"
-					:options="employeeOptions"
-					optionLabel="label"
-					optionValue="value"
-					:placeholder="ctrans('All Employees')"
-					:aria-label="ctrans('Employee')"
-					filter
-					showClear
-					class="w-44"
-					:class="[fieldFocusClass, collapsibleFilterClass]"
-					:pt="toolbarSelectPt"
-					@change="updateFilter" />
-
-				<Select
-					v-model="selectedType"
-					:options="typeOptions"
-					optionLabel="label"
-					optionValue="value"
-					:placeholder="ctrans('All Types')"
-					:aria-label="ctrans('Leave Type')"
-					showClear
-					class="w-40"
-					:class="[fieldFocusClass, collapsibleFilterClass]"
-					:pt="toolbarSelectPt"
-					@change="updateFilter" />
-
-				<Select
-					v-model="selectedDepartment"
-					:options="parsedDepartmentOptions"
-					optionLabel="label"
-					optionValue="value"
-					:placeholder="ctrans('All Departments')"
-					:aria-label="ctrans('Team department')"
-					showClear
-					class="w-44"
-					:class="[fieldFocusClass, collapsibleFilterClass]"
-					:pt="toolbarSelectPt"
-					@change="updateFilter" />
-
-				<Select
-					v-model="selectedSortBy"
-					:options="sortOptions"
-					optionLabel="label"
-					optionValue="value"
-					:aria-label="ctrans('Sort by')"
-					class="w-44"
-					:class="[fieldFocusClass, collapsibleFilterClass]"
-					:pt="toolbarSelectPt"
-					@change="updateFilter">
-					<template #value="{ value }">
-						<span class="text-gray-500">{{ ctrans("Sort by") }}:</span>
-						{{ sortOptions.find((option) => option.value === value)?.label }}
-					</template>
-				</Select>
 			</div>
 		</div>
 
-		<div class="mb-2 flex items-center gap-x-4 gap-y-1.5 whitespace-nowrap text-xs text-gray-600 max-lg:overflow-x-auto max-lg:[scrollbar-width:none] max-lg:[&::-webkit-scrollbar]:hidden max-lg:[&>*]:shrink-0 lg:mb-4 lg:flex-wrap">
+		<div v-if="!isMonthGrid" class="mb-2 mt-2 flex items-center gap-x-4 gap-y-1.5 whitespace-nowrap text-xs text-gray-600 max-lg:overflow-x-auto max-lg:[scrollbar-width:none] max-lg:[&::-webkit-scrollbar]:hidden max-lg:[&>*]:shrink-0 lg:mb-4 lg:flex-wrap">
 			<span v-for="item in leaveLegend" :key="item.label" class="inline-flex items-center gap-1.5">
 				<span class="h-2.5 w-2.5 rounded-full" :style="{ backgroundColor: item.color }" aria-hidden="true" />
 				{{ item.label }}
@@ -923,7 +983,7 @@ const submitExport = () => {
 			</span>
 		</div>
 
-		<div ref="gridHeaderScroller" class="overflow-hidden">
+		<div v-if="!isMonthGrid" ref="gridHeaderScroller" class="overflow-hidden">
 			<div class="min-w-[56rem]">
 				<div
 					class="grid grid-cols-[8rem_minmax(0,1fr)] sm:grid-cols-[12rem_minmax(0,1fr)] border border-gray-200 rounded-t-lg">
@@ -950,7 +1010,81 @@ const submitExport = () => {
 		</div>
 		</div>
 
-		<div class="relative z-0 overflow-x-auto" @scroll.passive="syncGridHeaderScroll">
+		<div v-if="isMonthGrid && monthGrid" class="overflow-x-auto">
+			<table class="w-full border-separate border-spacing-[2px] text-xs">
+				<thead>
+					<tr>
+						<th class="sticky left-0 z-10 bg-white px-2 pb-1 text-left align-bottom text-lg font-normal whitespace-nowrap text-gray-800">
+							<div class="text-xs font-normal text-gray-500 tabular-nums">
+								{{ ctrans(monthGrid.rows.length === 1 ? ":count employee" : ":count employees", { count: String(monthGrid.rows.length) }) }}
+							</div>
+						</th>
+						<th
+							v-for="day in monthGrid.days"
+							:key="day.date"
+							class="min-w-[2rem] px-0.5 pb-1 text-center align-bottom font-normal whitespace-nowrap"
+							:class="day.is_today ? 'text-gray-900' : 'text-gray-600'"
+							:title="day.holiday ?? undefined">
+							<div class="text-sm tabular-nums" :class="[day.holiday ? 'text-red-600' : '', day.is_today ? 'font-semibold' : '']">
+								<span class="relative">{{ day.day }}<span v-if="day.is_today" class="absolute -right-2 top-0.5 h-1.5 w-1.5 rounded-full bg-[var(--app-accent)]" :title="ctrans('Today')" /></span>
+							</div>
+							<div class="text-[10px] text-gray-500">{{ day.weekday }}</div>
+						</th>
+					</tr>
+				</thead>
+				<tbody>
+					<tr v-if="monthGrid.rows.length === 0">
+						<td :colspan="monthGrid.days.length + 1" class="p-8 text-center text-gray-500">
+							{{ ctrans("No employees found.") }}
+						</td>
+					</tr>
+					<tr v-for="row in monthGrid.rows" :key="row.id">
+						<td class="sticky left-0 z-10 bg-gray-50 px-2 py-1 whitespace-nowrap">
+							<div class="flex items-center gap-2">
+								<EmployeeAvatar :name="row.name" :image="row.avatar" size="xs" class="shrink-0" />
+								<span class="text-gray-900">{{ showSurnameFirst ? row.surname_first : row.name }}</span>
+								<span v-if="row.department" class="text-gray-400">{{ row.department }}</span>
+							</div>
+						</td>
+						<template v-for="cell in row.cells" :key="`${row.id}-${cell.date}`">
+							<td v-if="cell.kind === 'leave' && cell.leave" :colspan="cell.span" class="h-8 p-0">
+								<button
+									type="button"
+									class="h-8 w-full truncate px-1 text-center text-[11px] font-semibold hover:brightness-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--app-accent)] focus-visible:ring-offset-1"
+									:style="monthGridLeaveStyle(cell)"
+									:title="`${formatTypeLabel(cell.leave.type_label)} · ${cell.leave.start_date} – ${cell.leave.end_date}`"
+									@click="openModal(cell.leave)">
+									{{ monthGridCellLabel(cell) }}
+								</button>
+							</td>
+							<td v-else-if="cell.kind === 'weekend'" class="h-8 bg-gray-400 text-center text-gray-200" aria-hidden="true">×</td>
+							<td v-else-if="cell.kind === 'holiday'" class="h-8 bg-red-100" :title="monthGrid.days.find((day) => day.date === cell.date)?.holiday ?? undefined" />
+							<td v-else class="h-8 bg-gray-100" />
+						</template>
+					</tr>
+				</tbody>
+			</table>
+
+			<div class="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-gray-600">
+				<span v-for="item in monthGrid.legend" :key="item.label" class="inline-flex items-center gap-1.5">
+					<span class="inline-flex h-4 min-w-[1.25rem] items-center justify-center px-1 text-[10px] font-semibold" :style="{ backgroundColor: item.color, color: item.text_color }">{{ item.code }}</span>
+					{{ item.label }}
+				</span>
+				<span class="inline-flex items-center gap-1.5">
+					<span class="h-4 w-5 bg-red-100" aria-hidden="true" />
+					{{ ctrans("Public holiday") }}
+				</span>
+				<span class="inline-flex items-center gap-1.5">
+					<span class="h-4 w-5 bg-gray-400 text-center text-[10px] leading-4 text-gray-200" aria-hidden="true">×</span>
+					{{ ctrans("Weekend") }}
+				</span>
+				<span class="inline-flex items-center gap-1.5">
+					? {{ ctrans("Pending approval") }}
+				</span>
+			</div>
+		</div>
+
+		<div v-else class="relative z-0 overflow-x-auto" @scroll.passive="syncGridHeaderScroll">
 			<div class="min-w-[56rem]">
 				<div
 					v-if="employeeLaneData.length === 0"
@@ -1023,7 +1157,7 @@ const submitExport = () => {
 										v-for="segment in lane"
 										:key="segment.id"
 										type="button"
-										class="h-6 px-2 text-left text-[10px] font-semibold hover:brightness-95 transition-all truncate focus:outline-none focus-visible:ring-2 focus-visible:ring-[--app-accent] focus-visible:ring-offset-1"
+										class="h-6 px-2 text-left text-[10px] font-semibold hover:brightness-95 transition-all truncate focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--app-accent)] focus-visible:ring-offset-1"
 										:style="getLeaveSegmentStyle(segment)"
 										:title="getLeaveTooltip(segment)"
 										@click="openModal(segment.leave)">
@@ -1170,7 +1304,7 @@ const submitExport = () => {
 							:options="typeOptions"
 							optionLabel="label"
 							optionValue="value"
-							:placeholder="ctrans('All Types')"
+							:placeholder="ctrans('All leave types')"
 							showClear
 							class="w-full"
 							:class="fieldFocusClass" />
@@ -1192,9 +1326,9 @@ const submitExport = () => {
 				</div>
 
 				<div class="grid grid-cols-2 gap-4">
-					<div>
+					<div v-if="hasDepartments">
 						<label class="block text-sm font-medium text-gray-700 mb-1">{{
-							ctrans("Team department")
+							ctrans("Department")
 						}}</label>
 						<Select
 							v-model="exportForm.department"

@@ -71,7 +71,7 @@ class LeavesExport implements FromQuery, WithMapping, ShouldAutoSize, WithHeadin
 
         return [
             $employee?->contact_name ?? $row->employee_name,
-            $employee?->department ?? '-',
+            $employee?->department ?? $employee?->getCurrentDepartment() ?? '-',
             $row->leaveType?->name ?? $typeValue,
             $row->start_date->format('Y-m-d'),
             $row->end_date->format('Y-m-d'),

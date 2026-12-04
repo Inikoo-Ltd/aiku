@@ -268,6 +268,7 @@ class UpdateEmployee extends OrgAction
             'date_of_birth'                             => ['sometimes', 'nullable', 'date', 'before_or_equal:today'],
             'cares_for_child'                           => ['sometimes', 'boolean'],
             'job_title'                                 => ['sometimes', 'nullable', 'string', 'max:256'],
+            'department'                                => ['sometimes', 'nullable', 'string', 'max:64'],
             'job_positions'                             => ['sometimes', 'array'],
             'job_positions.*.slug'                      => ['sometimes', 'string'],
             'job_positions.*.scopes'                    => ['sometimes', 'array'],

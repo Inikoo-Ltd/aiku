@@ -141,7 +141,7 @@ class IndexLeavesAdmin extends OrgAction
                 'users' => fn ($query) => $query->wherePivot('status', true)->where('users.status', true),
             ])
             ->orderBy('contact_name')
-            ->get(['id', 'contact_name']);
+            ->get(['id', 'contact_name', 'department']);
 
         $canEditLeaves = $request->user()->authTo(["human-resources.{$this->organisation->id}.edit", "org-supervisor.{$this->organisation->id}.human-resources"]);
 
@@ -181,6 +181,7 @@ class IndexLeavesAdmin extends OrgAction
                 'can_record' => $canEditLeaves,
                 'can_delete' => $canEditLeaves,
                 'employee_options' => $employees->pluck('contact_name', 'id'),
+                'department_options' => $employees->pluck('department')->filter()->unique()->sort()->values(),
                 'employee_job_positions' => $employees->mapWithKeys(fn (Employee $employee) => [
                     $employee->id => $employee->jobPositions->map(fn (JobPosition $jobPosition) => $jobPosition->only(['id', 'name', 'department'])),
                 ]),

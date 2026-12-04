@@ -50,6 +50,7 @@ const props = defineProps<{
 	holidays: { date: string; label: string }[]
 	employee_options: Record<string, string>
 	employee_job_positions: Record<string, { id: number; name: string; department: string | null }[]>
+	department_options?: string[]
 	employee_ids_with_group_access: number[]
 	employee_leave_periods: Record<string, [string, string][]>
 }>()
@@ -564,12 +565,7 @@ const exportToDateModel = computed<Date | null>({
 
 const exportStatusOptions = computed(() => Object.entries(props.status_options ?? {}).map(([value, label]) => ({ value, label })))
 
-const exportDepartmentOptions = computed(() =>
-	[...new Set(Object.values(props.employee_job_positions ?? {}).flatMap((positions) => positions.map((position) => position.department)))]
-		.filter((department): department is string => !!department)
-		.sort()
-		.map((department) => ({ value: department, label: department }))
-)
+const exportDepartmentOptions = computed(() => (props.department_options ?? []).map((department) => ({ value: department, label: department })))
 
 const exportEmployeeOptions = computed(() => employeeSelectOptions.value.map((option) => ({ value: Number(option.value), label: option.label })))
 

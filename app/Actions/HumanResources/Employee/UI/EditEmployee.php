@@ -69,6 +69,20 @@ class EditEmployee extends OrgAction
             ->values()
             ->all();
 
+        $departmentOptions = Employee::query()
+            ->where('organisation_id', $employee->organisation_id)
+            ->whereNotNull('department')
+            ->where('department', '!=', '')
+            ->distinct()
+            ->orderBy('department')
+            ->pluck('department')
+            ->map(fn (string $department): array => [
+                'label' => $department,
+                'value' => $department,
+            ])
+            ->values()
+            ->all();
+
         $bankAccountNameOptions = Employee::query()
             ->where('organisation_id', $employee->organisation_id)
             ->whereNotNull('bank_account_name')
@@ -153,6 +167,15 @@ class EditEmployee extends OrgAction
                     'options' => $jobTitleOptions,
                     'required' => true,
                     'value' => $employee->job_title ?? '',
+                ],
+
+                'department' => [
+                    'type' => 'select_create',
+                    'label' => __('Department'),
+                    'placeholder' => __('Department'),
+                    'searchable' => true,
+                    'options' => $departmentOptions,
+                    'value' => $employee->department ?? '',
                 ],
 
                 'type' => [
