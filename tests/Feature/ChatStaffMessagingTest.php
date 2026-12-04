@@ -456,6 +456,29 @@ describe('staff messaging', function () {
         ])->assertJsonValidationErrors('file');
     });
 
+    test('a video over the media library limit but within the Verba video limit is kept, and served in byte ranges so the staff app can show its first frame and play it while it downloads', function () {
+        Event::fake([\App\Events\StaffMessageSent::class]);
+        fakeActionJobs(\App\Actions\Chat\Staff\TranslateStaffMessage::class);
+        $conversation = \App\Actions\Chat\Staff\StoreStaffConversation::run($this->user, ['user_ids' => [$this->otherUser->id]]);
+        $videoBytes   = "\x00\x00\x00\x18ftypmp42\x00\x00\x00\x00mp42isom".str_repeat('v', 200);
+        $path         = tempnam(sys_get_temp_dir(), 'verba');
+        file_put_contents($path, $videoBytes);
+        config(['media-library.max_file_size' => 64]);
+
+        $sent = actingAs($this->user)->post(route('grp.chat.staff.conversations.messages.store', $conversation), [
+            'attachments' => [new \Illuminate\Http\UploadedFile($path, 'bay 4.mp4', null, null, true)],
+        ])->assertSuccessful();
+        expect(config('media-library.max_file_size'))->toBe(64)
+            ->and($sent->json('data.attachments.0.is_video'))->toBeTrue();
+        $url = route('grp.chat.staff.messages.attachments.show', [$sent->json('data.id'), 0]);
+
+        $whole = actingAs($this->otherUser)->get($url)->assertOk()->assertHeader('Accept-Ranges', 'bytes');
+        expect($whole->headers->get('Content-Disposition'))->toStartWith('attachment');
+
+        $part = actingAs($this->otherUser)->get($url, ['Range' => 'bytes=4-11'])->assertStatus(206)->assertHeader('Content-Range', 'bytes 4-11/'.strlen($videoBytes));
+        expect($part->streamedContent())->toBe('ftypmp42');
+    });
+
     test('a voice message is stored, transcribed into its body without the silence, heard only by members and ticked once when someone else plays it, INI-605', function () {
         Event::fake([\App\Events\StaffMessageSent::class]);
         fakeActionJobs(\App\Actions\Chat\Staff\TranslateStaffMessage::class, \App\Actions\Chat\Staff\Voice\TranscribeStaffVoiceMessage::class);
