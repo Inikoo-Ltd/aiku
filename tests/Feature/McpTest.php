@@ -3914,6 +3914,104 @@ describe('customer service tools', function () {
             ->assertHasErrors(['is not an order of']);
     });
 
+    test('a fulfilment chat gives the customer\'s pick orders, deliveries, agreed prices and bill instead of orders, the fulfilment rules and no wholesale facts (INI-659)', function () {
+        $fulfilment         = createFulfilment($this->organisation);
+        $warehouse          = createWarehouse();
+        $fulfilmentCustomer = App\Actions\Fulfilment\FulfilmentCustomer\StoreFulfilmentCustomer::make()->action($fulfilment, [
+            'state'           => App\Enums\CRM\Customer\CustomerStateEnum::ACTIVE,
+            'status'          => App\Enums\CRM\Customer\CustomerStatusEnum::APPROVED,
+            'contact_name'    => 'INI659 '.Illuminate\Support\Str::random(6),
+            'company_name'    => 'INI659 '.Illuminate\Support\Str::random(6),
+            'interest'        => ['pallets_storage', 'items_storage'],
+            'contact_address' => App\Models\Helpers\Address::factory()->definition(),
+        ]);
+        App\Actions\Fulfilment\FulfilmentCustomer\UpdateFulfilmentCustomer::make()->action($fulfilmentCustomer, ['pallets_storage' => true, 'items_storage' => true]);
+
+        $service   = App\Actions\Billables\Service\StoreService::make()->action($fulfilment->shop, [
+            'code'  => 'INI659-'.Illuminate\Support\Str::random(6),
+            'name'  => 'Goods in per pallet',
+            'price' => 2.75,
+            'unit'  => 'pallet',
+            'state' => App\Enums\Billables\Service\ServiceStateEnum::ACTIVE,
+        ]);
+        $agreement = App\Actions\Fulfilment\RentalAgreement\StoreRentalAgreement::make()->action($fulfilmentCustomer, [
+            'state'         => App\Enums\Fulfilment\RentalAgreement\RentalAgreementStateEnum::ACTIVE,
+            'billing_cycle' => App\Enums\Fulfilment\RentalAgreement\RentalAgreementBillingCycleEnum::MONTHLY,
+            'pallets_limit' => null,
+        ]);
+        foreach ([[10, 'ACTIVE'], [20, 'ACTIVE'], [50, 'UPDATED']] as [$percentageOff, $state]) {
+            App\Actions\Fulfilment\RentalAgreementClause\StoreRentalAgreementClause::run($agreement, [
+                'asset_id'       => $service->asset_id,
+                'percentage_off' => $percentageOff,
+                'state'          => constant(App\Enums\Fulfilment\RentalAgreementClause\RentalAgreementCauseStateEnum::class.'::'.$state),
+            ]);
+        }
+
+        $palletReturn = App\Actions\Fulfilment\PalletReturn\StorePalletReturn::make()->action($fulfilmentCustomer->refresh(), ['warehouse_id' => $warehouse->id]);
+        $palletReturn->update(['customer_reference' => 'PO 1944 Smith']);
+        $platformId     = App\Models\Dropshipping\Platform::query()->value('id');
+        $channelReturn  = App\Actions\Fulfilment\PalletReturn\StorePalletReturn::make()->action($fulfilmentCustomer->refresh(), ['warehouse_id' => $warehouse->id]);
+        $channelReturn->update(['platform_id' => $platformId]);
+        $palletDelivery = App\Actions\Fulfilment\PalletDelivery\StorePalletDelivery::make()->action($fulfilmentCustomer, ['warehouse_id' => $warehouse->id]);
+
+        createWebsite($fulfilment->shop);
+        $webUser = App\Actions\CRM\WebUser\StoreWebUser::make()->action($fulfilmentCustomer->customer, [
+            'username' => 'ful'.uniqid(),
+            'email'    => 'ful'.uniqid().'@testmail.com',
+            'password' => 'test',
+        ]);
+        $chat = App\Models\Chat\ChatSession::create([
+            'ulid'             => (string) Illuminate\Support\Str::ulid(),
+            'status'           => App\Enums\CRM\Livechat\ChatSessionStatusEnum::WAITING->value,
+            'channel'          => App\Enums\CRM\Livechat\ChatChannelEnum::EMAIL,
+            'shop_id'          => $fulfilment->shop_id,
+            'web_user_id'      => $webUser->id,
+            'language_id'      => 68,
+            'ai_model_version' => 'default',
+        ]);
+        App\Models\Chat\ChatMessage::create([
+            'chat_session_id' => $chat->id,
+            'message_type'    => App\Enums\CRM\Livechat\ChatMessageTypeEnum::TEXT,
+            'sender_type'     => App\Enums\CRM\Livechat\ChatSenderTypeEnum::USER,
+            'message_text'    => 'PO 1944: please send 2 shampoos to Mrs Smith',
+        ]);
+
+        setPermissionsTeamId($this->user->group_id);
+        $this->user->assignRole(App\Enums\SysAdmin\Authorisation\RolesEnum::getRoleName(App\Enums\SysAdmin\Authorisation\RolesEnum::FULFILMENT_SHOP_CLERK->value, $fulfilment));
+        App\Actions\SysAdmin\CleanUserCaches::make()->clearPermissionsCache($this->user);
+        app(Spatie\Permission\PermissionRegistrar::class)->forgetCachedPermissions();
+        Illuminate\Support\Facades\Cache::forget('cs-shop-facts:'.$fulfilment->shop_id);
+        Illuminate\Support\Facades\Auth::setUser($this->user);
+
+        $result = json_decode((string) app(App\Mcp\Tools\CustomerServiceChatTool::class)->handle(new Laravel\Mcp\Request(['chat_id' => $chat->ulid]))->content(), true);
+
+        expect($result)->not->toHaveKey('orders')
+            ->and($result['how_to_answer'])->toContain(App\Mcp\Tools\CustomerServiceChatTool::FULFILMENT_RULES)
+            ->and($result['fulfilment']['uses'])->toBe(['pallet storage', 'stored items, picked per item'])
+            ->and($result['fulfilment']['agreed_prices'])->toEqual([[
+                'code'           => $service->code,
+                'name'           => 'Goods in per pallet',
+                'unit'           => 'pallet',
+                'list_price'     => 2.75,
+                'percentage_off' => 20.0,
+                'agreed_price'   => 2.2,
+            ]])
+            ->and(collect($result['fulfilment']['recent_orders'])->firstWhere('reference', $palletReturn->reference))->toMatchArray([
+                'customer_reference' => 'PO 1944 Smith',
+                'state'              => $palletReturn->state->value,
+                'created'            => now()->toDateString(),
+            ])
+            ->and($platformId)->not->toBeNull()
+            ->and(collect($result['fulfilment']['recent_orders'])->pluck('reference'))->not->toContain($channelReturn->reference)
+            ->and($result['how_to_answer'])->toContain('never tell the customer that charge is free')
+            ->and(collect($result['fulfilment']['recent_deliveries'])->pluck('reference'))->toContain($palletDelivery->reference)
+            ->and(collect($result['house_rules']['shop_facts'] ?? [])->pluck('title'))->not->toContain('Payment methods')->not->toContain('How long products are out of stock');
+
+        $wholesale = json_decode((string) app(App\Mcp\Tools\CustomerServiceChatTool::class)->handle(new Laravel\Mcp\Request(['chat_id' => $this->chat->ulid]))->content(), true);
+        expect($wholesale)->toHaveKey('orders')->not->toHaveKey('fulfilment')
+            ->and($wholesale['how_to_answer'])->not->toContain('This is a fulfilment shop');
+    });
+
     test('a chat shows the customer\'s own words and language, a long email\'s full length, files left in gmail and when each order was placed', function () {
         App\Models\Chat\ChatMessage::create([
             'chat_session_id'      => $this->chat->id,
