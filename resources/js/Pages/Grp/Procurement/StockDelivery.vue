@@ -207,6 +207,7 @@ const props = defineProps<{
 			remove_unbacked_costs_route: routeType | null
 		}
 		invoice_entry: { route: routeType; is_agent: boolean } | null
+		payments_without_invoice?: InstanceType<typeof StockDeliveryImportFile>["$props"]["paymentsWithoutInvoice"]
 		invoice: {
 			kind: "agent" | "supplier"
 			source: "agent" | "actual" | "estimated"
@@ -1717,6 +1718,7 @@ const confirmDeleteStockDelivery = (action: any) => {
 			:agreement="currentTab === 'notes' ? note_form : undefined"
 		:costingAvailable="currentTab === 'import_file' && costing && !costing.viewed_by_agent ? { invoice: isInvoiceVisible && !costing.is_partner, landed: isCostingVisible } : undefined"
 		:invoice="currentTab === 'import_file' ? box_stats.invoice : undefined"
+		:paymentsWithoutInvoice="currentTab === 'import_file' ? box_stats.payments_without_invoice : undefined"
 		@openCosting="(section: 'invoice' | 'landed') => (costingSection = section)"
 		:removablePurchaseOrderIds="currentTab === 'purchase_orders' ? removablePurchaseOrderIds : undefined"
 		@removePurchaseOrder="(purchaseOrderId: number) => (purchaseOrderToRemoveId = purchaseOrderId)"

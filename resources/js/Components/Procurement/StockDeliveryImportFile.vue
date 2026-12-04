@@ -97,6 +97,11 @@ const props = defineProps<{
 		agent?: InstanceType<typeof StockDeliveryAgentPayments>["$props"]["agent"] | null
 		supplier?: InstanceType<typeof StockDeliverySupplierPayments>["$props"]["supplier"] | null
 	} | null
+	paymentsWithoutInvoice?: {
+		currency: string
+		total: number
+		supplier: InstanceType<typeof StockDeliverySupplierPayments>["$props"]["supplier"]
+	} | null
 }>()
 
 const emits = defineEmits<{
@@ -130,7 +135,9 @@ const balanceWarning = (step: Step) => {
 		return null
 	}
 	if (balance.total_source === "orders") {
-		return ctrans("Marked as paid, but no payment is recorded in aiku yet.")
+		return props.paymentsWithoutInvoice?.supplier.can_edit
+			? ctrans("Marked as paid, but no payment is recorded in aiku yet: add it in Supplier payments.")
+			: ctrans("Marked as paid, but no payment is recorded in aiku yet.")
 	}
 	if (balance.total_source === "invoice" && !balance.payments && (props.invoice?.supplier?.can_edit || props.invoice?.agent?.can_edit)) {
 		return props.invoice?.agent
@@ -471,6 +478,14 @@ const statusIconClass: Record<Status, string> = {
 										:isEstimate="invoice.source === 'estimated'"
 									/>
 								</template>
+								<StockDeliverySupplierPayments
+									v-else-if="step.key === 'balance_payment' && paymentsWithoutInvoice"
+									:supplier="paymentsWithoutInvoice.supplier"
+									:currency="paymentsWithoutInvoice.currency"
+									:total="paymentsWithoutInvoice.total"
+									:isEstimate="false"
+									isOrdersTotal
+								/>
 								<template v-if="data.can_upload && step.scope && !(step.upload_in_costing && step.costing && costingAvailable?.[step.costing])">
 									<input :ref="(element) => (fileInputs[step.key] = element as HTMLInputElement | null)" type="file" multiple class="hidden" @change="(event) => upload(step, event)" />
 									<Button type="tertiary" size="xs" :label="ctrans('Upload')" @click="fileInputs[step.key]?.click()">

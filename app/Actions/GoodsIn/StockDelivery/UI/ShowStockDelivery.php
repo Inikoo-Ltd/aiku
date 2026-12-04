@@ -14,7 +14,6 @@ use App\Models\SupplyChain\AgentPayment;
 use App\Enums\Procurement\ProcurementNote\ProcurementNoteIncidentTypeEnum;
 use App\Enums\Procurement\PurchaseOrder\PurchaseOrderPaymentMethodEnum;
 use App\Enums\Procurement\OrgAgent\OrgAgentOrderContainerEnum;
-use App\Models\SupplyChain\SupplierInvoice;
 use App\Models\SupplyChain\SupplierPayment;
 use App\Models\Procurement\PurchaseOrder;
 use App\Models\Procurement\PurchaseOrderTransaction;
@@ -22,6 +21,7 @@ use App\Actions\SupplyChain\AgentInvoice\ApplyAgentInvoiceCosting;
 use App\Actions\SupplyChain\AgentInvoice\UpdateAgentInvoiceCharges;
 use App\Actions\SupplyChain\AgentInvoice\ApproveAgentInvoiceCharges;
 use App\Actions\Procurement\SupplierAgreedTerm\CheckAgainstAgreedTerms;
+use App\Actions\Procurement\PurchaseOrder\SyncPurchaseOrderDepositPaid;
 use App\Actions\Procurement\SupplierAgreedTerm\UI\GetAgreement;
 use App\Actions\GoodsIn\StockDelivery\AddItemNotOnPurchaseOrderToStockDelivery;
 use App\Actions\GoodsIn\StockDelivery\AddPurchaseOrderItemsToStockDelivery;
@@ -963,6 +963,7 @@ class ShowStockDelivery extends OrgAction
                 ] : null,
             ],
             'invoice' => $this->viewedByAgent && !$stockDelivery->agent_id ? null : $this->getInvoiceSummary($stockDelivery),
+            'payments_without_invoice' => $this->viewedByAgent ? null : $this->getPaymentsWithoutInvoice($stockDelivery),
             'invoice_entry' => $this->canEdit && $this->canEditPayments && $stockDelivery->parent_type !== 'OrgPartner' && !$stockDelivery->isManagedByPartner() && ($stockDelivery->agent_id ? $stockDelivery->agentInvoice()->first()?->source : null) !== StockDeliveryInvoiceSourceEnum::AGENT ? [
                 'route' => [
                     'name'       => 'grp.models.stock-delivery.invoice.store',
@@ -1007,6 +1008,37 @@ class ShowStockDelivery extends OrgAction
     /**
      * @return array{kind: string, source: string, reference: string|null, date: string, charges_list: array<int, array<string, mixed>>, currency: string, org_currency: string, org_exchange: float|null, goods: float, charges: float, total: float, paid: float|null, balance_due: float|null}|null
      */
+    /**
+     * HELP-5130: a supplier is often paid before their invoice is entered, and StoreSupplierPayment takes the
+     * payment in the delivery's currency without one. Until the invoice arrives the payments are measured against
+     * the purchase orders' goods, as the Balance payment step does; only when every order is in the delivery's
+     * currency, so the figures are never mixed.
+     *
+     * @return array{currency: string, total: float, supplier: array<string, mixed>}|null
+     */
+    public function getPaymentsWithoutInvoice(StockDelivery $stockDelivery): ?array
+    {
+        if ($stockDelivery->agent_id || $stockDelivery->parent_type !== 'OrgSupplier' || $stockDelivery->supplierInvoice()->exists()) {
+            return null;
+        }
+
+        $purchaseOrders = $stockDelivery->purchaseOrders()->get(['purchase_orders.id', 'purchase_orders.currency_id', 'purchase_orders.cost_items']);
+        if ($purchaseOrders->isEmpty() || $purchaseOrders->contains(fn (PurchaseOrder $purchaseOrder) => $purchaseOrder->currency_id !== $stockDelivery->currency_id)) {
+            return null;
+        }
+
+        $total = round($purchaseOrders->sum(fn (PurchaseOrder $purchaseOrder) => SyncPurchaseOrderDepositPaid::totalToPay($purchaseOrder)), 2);
+        if ($total <= 0) {
+            return null;
+        }
+
+        return [
+            'currency' => $stockDelivery->currency->code,
+            'total'    => $total,
+            'supplier' => $this->getSupplierPayments($stockDelivery, $stockDelivery->currency_id, $total),
+        ];
+    }
+
     public function getInvoiceSummary(StockDelivery $stockDelivery): ?array
     {
         $invoice = $stockDelivery->agentInvoice()->with('currency')->first()
@@ -1058,7 +1090,7 @@ class ShowStockDelivery extends OrgAction
                 ])->values()->all(),
                 'payment_store_route' => ['name' => 'grp.models.stock-delivery.agent_payment.store', 'parameters' => ['stockDelivery' => $stockDelivery->id]],
             ] : null,
-            'supplier'     => !$isAgentInvoice && !$stockDelivery->agent_id && $stockDelivery->parent_type === 'OrgSupplier' ? $this->getSupplierPayments($stockDelivery, $invoice) : null,
+            'supplier'     => !$isAgentInvoice && !$stockDelivery->agent_id && $stockDelivery->parent_type === 'OrgSupplier' ? $this->getSupplierPayments($stockDelivery, $invoice->currency_id, (float) $invoice->total_amount) : null,
         ];
     }
 
@@ -1102,11 +1134,11 @@ class ShowStockDelivery extends OrgAction
      *
      * @return array<string, mixed>
      */
-    private function getSupplierPayments(StockDelivery $stockDelivery, SupplierInvoice $invoice): array
+    private function getSupplierPayments(StockDelivery $stockDelivery, int $currencyId, float $total): array
     {
         $deposits = $stockDelivery->purchaseOrders()
             ->where(fn ($query) => $query->whereHas('depositPayments')->orWhere(fn ($query) => $query->whereNotNull('deposit_paid_at')->where('deposit_amount', '>', 0)))
-            ->where('purchase_orders.currency_id', $invoice->currency_id)
+            ->where('purchase_orders.currency_id', $currencyId)
             ->with('depositPayments')
             ->get()
             ->filter(fn (PurchaseOrder $purchaseOrder) => $purchaseOrder->stockDeliveries()->min('stock_deliveries.id') === $stockDelivery->id)
@@ -1140,7 +1172,7 @@ class ShowStockDelivery extends OrgAction
                 'delete_route'   => ['name' => 'grp.models.supplier_payment.delete', 'parameters' => ['supplierPayment' => $payment->id]],
             ])->values()->all(),
             'paid'                => $paid,
-            'balance_due'         => round((float) $invoice->total_amount - $paid, 2),
+            'balance_due'         => round($total - $paid, 2),
             'payment_store_route' => ['name' => 'grp.models.stock-delivery.supplier_payment.store', 'parameters' => ['stockDelivery' => $stockDelivery->id]],
         ];
     }
