@@ -10,6 +10,7 @@ namespace App\Actions\Accounting\Invoice;
 
 use App\Actions\Accounting\CreditTransaction\StoreCreditTransaction;
 use App\Actions\Accounting\Payment\StorePayment;
+use App\Actions\Accounting\Payment\Traits\RefusesPaymentAlreadyRecorded;
 use App\Actions\Ordering\Order\AttachPaymentToOrder;
 use App\Actions\OrgAction;
 use App\Actions\Traits\Authorisations\WithInvoiceEditPermissions;
@@ -29,6 +30,7 @@ use Lorisleiva\Actions\ActionRequest;
 class PayInvoice extends OrgAction
 {
     use WithInvoiceEditPermissions;
+    use RefusesPaymentAlreadyRecorded;
 
     /**
      * @throws \Throwable
@@ -110,6 +112,7 @@ class PayInvoice extends OrgAction
     public function asController(Invoice $invoice, PaymentAccount $paymentAccount, ActionRequest $request): void
     {
         $this->initialisationFromShop($invoice->shop, $request);
+        $this->refusePaymentAlreadyRecorded($invoice, $paymentAccount, $this->validatedData);
 
         $this->handle($invoice, $paymentAccount, $this->validatedData);
     }

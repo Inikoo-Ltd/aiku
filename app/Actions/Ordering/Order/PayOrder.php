@@ -11,6 +11,7 @@ namespace App\Actions\Ordering\Order;
 use App\Actions\Accounting\CreditTransaction\StoreCreditTransaction;
 use App\Actions\Accounting\Invoice\AttachPaymentToInvoice;
 use App\Actions\Accounting\Payment\StorePayment;
+use App\Actions\Accounting\Payment\Traits\RefusesPaymentAlreadyRecorded;
 use App\Actions\OrgAction;
 use App\Actions\Ordering\Order\UpdateState\SendOrderToWarehouse;
 use App\Enums\Accounting\CreditTransaction\CreditTransactionTypeEnum;
@@ -34,6 +35,7 @@ use App\Actions\Traits\Authorisations\Ordering\WithOrderPaymentAuthorisation;
 class PayOrder extends OrgAction
 {
     use WithOrderPaymentAuthorisation;
+    use RefusesPaymentAlreadyRecorded;
 
     /**
      * @throws \Throwable
@@ -113,6 +115,7 @@ class PayOrder extends OrgAction
     public function asController(Order $order, PaymentAccount $paymentAccount, ActionRequest $request): Payment
     {
         $this->initialisationFromShop($order->shop, $request);
+        $this->refusePaymentAlreadyRecorded($order, $paymentAccount, $this->validatedData);
         $this->refuseBankPaymentRecordedAutomatically($order, (float)$this->validatedData['amount']);
 
         return $this->handle($order, $paymentAccount, $this->validatedData);

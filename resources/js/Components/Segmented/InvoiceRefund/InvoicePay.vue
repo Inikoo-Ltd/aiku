@@ -128,14 +128,7 @@ const onSubmitPayment = () => {
                     type: "success"
                 });
             },
-            onError: (error) => {
-                errorPaymentMethod.value = error;
-                notify({
-                    title: ctrans("Something went wrong"),
-                    text: error.message,
-                    type: "error"
-                })
-            }
+            onError: (errors) => errorPaymentMethod.value = Object.values(errors).join(" ")
         }
     )
 }
