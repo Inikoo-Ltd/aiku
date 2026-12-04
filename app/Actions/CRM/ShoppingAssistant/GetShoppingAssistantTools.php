@@ -184,6 +184,15 @@ class GetShoppingAssistantTools
         self::PRESENT_PRODUCTS,
     ];
 
+    /**
+     * A fulfilment customer stores their own goods with us (INI-660): Merlin answers about their stock,
+     * orders, deliveries and bill, and never offers our range. A list of what is allowed, like ON_WHATSAPP.
+     */
+    public const array ON_FULFILMENT = [
+        ...GetShoppingAssistantFulfilmentTools::TOOLS,
+        'shop_information', 'vat', 'clear_conversation', self::PRESENT_PRODUCTS,
+    ];
+
     private const string ON_ORDER_NOTE = 'on_order_not_listed are items we have on order with our supplier that are not on the website yet (names cleaned, never to be shown). When one is the same kind of item the customer asked for, not just the same material, colour or theme, and none of the products found is that kind of item, call on_order_not_listed with the same query and never say we do not have it. Otherwise ignore them.';
 
     private const int MAX_NOT_IN_STORE = 10;
@@ -281,9 +290,12 @@ class GetShoppingAssistantTools
     /**
      * @return array<int, array{type: string, function: array{name: string, description: string, parameters: array<string, mixed>}}>
      */
-    public function definitions(bool $dropshipping = false, bool $hasSisterShop = false, bool $claimsEnabled = false, bool $whatsapp = false): array
+    public function definitions(bool $dropshipping = false, bool $hasSisterShop = false, bool $claimsEnabled = false, bool $whatsapp = false, bool $fulfilment = false): array
     {
         $excluded = $dropshipping ? self::NOT_FOR_DROPSHIPPING : self::ONLY_FOR_DROPSHIPPING;
+        if (!$fulfilment) {
+            array_push($excluded, ...GetShoppingAssistantFulfilmentTools::TOOLS);
+        }
         if (!$hasSisterShop) {
             $excluded[] = 'sister_shop_products';
         }
@@ -294,7 +306,7 @@ class GetShoppingAssistantTools
 
         return array_values(array_map(
             fn (array $tool) => $tool['function']['name'] === self::PRESENT_PRODUCTS ? $tool : self::withReplyLanguage($tool),
-            array_filter($this->everyDefinition(), fn (array $tool) => !in_array($tool['function']['name'], $excluded, true) && (!$whatsapp || in_array($tool['function']['name'], self::ON_WHATSAPP, true)))
+            array_filter($this->everyDefinition(), fn (array $tool) => !in_array($tool['function']['name'], $excluded, true) && (!$whatsapp || in_array($tool['function']['name'], self::ON_WHATSAPP, true)) && (!$fulfilment || in_array($tool['function']['name'], self::ON_FULFILMENT, true)))
         ));
     }
 
@@ -344,6 +356,7 @@ class GetShoppingAssistantTools
         ];
 
         return [
+            ...GetShoppingAssistantFulfilmentTools::make()->definitions(),
             $this->tool(
                 'search_products',
                 'Search the catalogue for products matching what the customer is looking for. Use it whenever the customer names a product, a product code, a theme, an occasion or a kind of item. Returns products with id, name, family and why; exact_code_match marks the product whose code the customer typed and family_code_match the products of the family whose code they typed; matched_families names that family even when none of its products can be shown. It may also return out_of_stock: products we sell that match but cannot be ordered right now. With sort the matches come ordered by price; with sort and an empty query, the whole catalogue. A customer who wants products for their own label, private label or white label, or without our brand, is looking for our ranges named Unlabelled or White Label: search for those words with the kind of product ("unlabelled fragrance oil", "white label essential oil").',
@@ -613,6 +626,11 @@ class GetShoppingAssistantTools
             return $this->error('This conversation has no customer.');
         }
 
+        $fulfilmentCustomer = self::isFulfilment($customer) ? $customer->fulfilmentCustomer : null;
+        if ($fulfilmentCustomer ? !in_array($name, self::ON_FULFILMENT, true) : in_array($name, GetShoppingAssistantFulfilmentTools::TOOLS, true)) {
+            return $this->error($fulfilmentCustomer ? "$name is not available on a fulfilment shop." : "$name is only available on a fulfilment shop.");
+        }
+
         if (in_array($name, self::NOT_FOR_DROPSHIPPING, true) && self::isDropshipping($customer)) {
             return $this->error("$name is not available on a dropshipping shop.");
         }
@@ -626,6 +644,10 @@ class GetShoppingAssistantTools
         }
 
         try {
+            if ($fulfilmentCustomer && in_array($name, GetShoppingAssistantFulfilmentTools::TOOLS, true)) {
+                return GetShoppingAssistantFulfilmentTools::make()->execute($name, $fulfilmentCustomer, $arguments, $conversation->language_code);
+            }
+
             return match ($name) {
                 'search_products'                => $this->searchProducts($customer, $arguments, $conversation->language_code),
                 'best_sellers_for_similar_shops' => $this->bestSellers($customer, $arguments, $conversation->language_code),
@@ -2928,5 +2950,10 @@ class GetShoppingAssistantTools
     public static function isDropshipping(Customer $customer): bool
     {
         return $customer->shop->type === ShopTypeEnum::DROPSHIPPING;
+    }
+
+    public static function isFulfilment(Customer $customer): bool
+    {
+        return $customer->shop->type === ShopTypeEnum::FULFILMENT;
     }
 }

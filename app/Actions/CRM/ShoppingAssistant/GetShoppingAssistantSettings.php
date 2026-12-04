@@ -17,7 +17,7 @@ use Lorisleiva\Actions\Concerns\AsAction;
 
 /**
  * The storefront gate of the shopping assistant: on only when the website switch is on, the shop
- * sells B2B or dropshipping and the customer belongs to that shop. The switch is read first, so a website with it
+ * sells B2B or dropshipping, or is a fulfilment shop and the customer one of its fulfilment customers, and the customer belongs to that shop. The switch is read first, so a website with it
  * off costs no query. Where a new question is offered or accepted ($forNewQuestion) the website's
  * monthly AI budget must not be spent, nor a never-invoiced customer's own allowance; reading an answer, clicks and basket adds stay on.
  * hand_over says whether a person can be offered at all (see GetShoppingAssistantHandOverRoute::isOffered).
@@ -33,7 +33,7 @@ class GetShoppingAssistantSettings
      */
     public function handle(Website $website, ?Customer $customer, bool $forNewQuestion = false): ?array
     {
-        if (!data_get($website->settings, 'shopping_assistant.enabled') || !$customer || $customer->shop_id !== $website->shop_id || !in_array($website->shop->type, [ShopTypeEnum::B2B, ShopTypeEnum::DROPSHIPPING], true)) {
+        if (!data_get($website->settings, 'shopping_assistant.enabled') || !$customer || $customer->shop_id !== $website->shop_id || !self::servesShop($website, $customer)) {
             return null;
         }
 
@@ -42,6 +42,19 @@ class GetShoppingAssistantSettings
         }
 
         return ['name' => self::name($website), 'hand_over' => GetShoppingAssistantHandOverRoute::isOffered($website, $customer), 'expected_seconds' => self::expectedSeconds($website)];
+    }
+
+    /**
+     * B2B and dropshipping shops, and a fulfilment shop for its fulfilment customers, who get the
+     * fulfilment edition (INI-660): their stock, orders and bill, never our range.
+     */
+    private static function servesShop(Website $website, Customer $customer): bool
+    {
+        return match ($website->shop->type) {
+            ShopTypeEnum::B2B, ShopTypeEnum::DROPSHIPPING => true,
+            ShopTypeEnum::FULFILMENT                      => $customer->fulfilmentCustomer !== null,
+            default                                       => false,
+        };
     }
 
     /**

@@ -16,12 +16,12 @@ use App\Actions\Chat\GetCustomerChatHistory;
 use App\Actions\CRM\ShoppingAssistant\GetOrderDispatchOutlook;
 use App\Actions\Catalogue\Product\Hydrators\ProductHydrateAvailableQuantity;
 use App\Actions\CRM\ShoppingAssistant\GetProductRestockEstimate;
+use App\Actions\CRM\ShoppingAssistant\GetShoppingAssistantFulfilmentTools;
 use App\Actions\CRM\ShoppingAssistant\GetShoppingAssistantTools;
 use App\Enums\Accounting\Payment\PaymentStateEnum;
 use App\Actions\Ordering\Order\SaveOrderModification;
 use App\Enums\CRM\Livechat\ChatAssignmentStatusEnum;
 use App\Enums\Catalogue\Shop\ShopTypeEnum;
-use App\Enums\Fulfilment\RentalAgreementClause\RentalAgreementCauseStateEnum;
 use App\Enums\Goods\TradeUnit\TradeAttachmentScopeEnum;
 use App\Enums\Catalogue\Product\ProductStateEnum;
 use App\Enums\Web\Website\WebsiteStateEnum;
@@ -42,7 +42,6 @@ use App\Models\Dispatching\DeliveryNote;
 use App\Models\Fulfilment\FulfilmentCustomer;
 use App\Models\Fulfilment\PalletDelivery;
 use App\Models\Fulfilment\PalletReturn;
-use App\Models\Fulfilment\RentalAgreementClause;
 use App\Models\Ordering\Order;
 use App\Models\Ordering\Transaction;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
@@ -369,19 +368,7 @@ class CustomerServiceChatTool extends AikuCustomerServiceTool
             ])),
             'pallets_stored'    => $fulfilmentCustomer->number_pallets_status_storing,
             'stored_items'      => $fulfilmentCustomer->number_stored_items_state_active,
-            'agreed_prices'     => $fulfilmentCustomer->rentalAgreementClauses()->where('state', RentalAgreementCauseStateEnum::ACTIVE)->with('asset:id,code,name,price,unit')->get()
-                ->unique('asset_id')
-                ->filter(fn (RentalAgreementClause $clause) => $clause->asset)
-                ->map(fn (RentalAgreementClause $clause) => [
-                    'code'           => $clause->asset->code,
-                    'name'           => $clause->asset->name,
-                    'unit'           => $clause->asset->unit,
-                    'list_price'     => (float) $clause->asset->price,
-                    'percentage_off' => (float) $clause->percentage_off,
-                    'agreed_price'   => round((float) $clause->asset->price * (100 - (float) $clause->percentage_off) / 100, 4),
-                ])
-                ->values()
-                ->all(),
+            'agreed_prices'     => GetShoppingAssistantFulfilmentTools::agreedPrices($fulfilmentCustomer)->all(),
             'current_bill'      => $bill ? [
                 'reference'   => $bill->reference,
                 'from'        => $bill->start_date?->toDateString(),

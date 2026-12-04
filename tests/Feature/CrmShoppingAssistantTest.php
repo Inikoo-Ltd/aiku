@@ -5258,3 +5258,68 @@ test('polling the conversation does not use up the Talk to our team button', fun
         ->assertOk()
         ->assertJsonPath('conversation', $conversation->ulid);
 });
+
+test('on a fulfilment shop Merlin answers only fulfilment customers, with their own stock, orders and bill and never our range (INI-660)', function () {
+    $fulfilment = createFulfilment($this->organisation);
+    $customerOf = function (string $name) use ($fulfilment) {
+        $fulfilmentCustomer = App\Actions\Fulfilment\FulfilmentCustomer\StoreFulfilmentCustomer::make()->action($fulfilment, [
+            'state'           => App\Enums\CRM\Customer\CustomerStateEnum::ACTIVE,
+            'status'          => App\Enums\CRM\Customer\CustomerStatusEnum::APPROVED,
+            'contact_name'    => $name.' '.Illuminate\Support\Str::random(6),
+            'company_name'    => $name.' '.Illuminate\Support\Str::random(6),
+            'interest'        => ['items_storage'],
+            'contact_address' => App\Models\Helpers\Address::factory()->definition(),
+        ]);
+        App\Actions\Fulfilment\FulfilmentCustomer\UpdateFulfilmentCustomer::make()->action($fulfilmentCustomer, ['items_storage' => true]);
+
+        return $fulfilmentCustomer->refresh();
+    };
+    $mine   = $customerOf('INI660A');
+    $theirs = $customerOf('INI660B');
+    $code   = 'TG-'.Illuminate\Support\Str::upper(Illuminate\Support\Str::random(5));
+    App\Actions\Fulfilment\StoredItem\StoreStoredItem::make()->action($mine, ['reference' => $code])->update(['name' => 'Work gloves L', 'total_quantity' => 1250, 'state' => App\Enums\Fulfilment\StoredItem\StoredItemStateEnum::ACTIVE]);
+    App\Actions\Fulfilment\StoredItem\StoreStoredItem::make()->action($theirs, ['reference' => $code.'B'])->update(['name' => 'Rival gloves', 'total_quantity' => 777, 'state' => App\Enums\Fulfilment\StoredItem\StoredItemStateEnum::ACTIVE]);
+
+    $website = createWebsite($fulfilment->shop);
+    UpdateWebsite::make()->action($website, ['shopping_assistant_enabled' => true, 'shopping_assistant_name' => 'Ava']);
+    $website->refresh();
+
+    $tools          = GetShoppingAssistantTools::make();
+    $fulfilmentList = array_map(fn (array $tool) => $tool['function']['name'], $tools->definitions(fulfilment: true));
+    $wholesaleList  = array_map(fn (array $tool) => $tool['function']['name'], $tools->definitions());
+
+    expect(GetShoppingAssistantSettings::run($website, $mine->customer))->not->toBeNull()
+        ->and($fulfilmentList)->toEqualCanonicalizing(GetShoppingAssistantTools::ON_FULFILMENT)
+        ->and($wholesaleList)->not->toContain('fulfilment_stock')->toContain('search_products')
+        ->and(array_map(fn (array $tool) => $tool['function']['name'], $tools->definitions(dropshipping: true)))->not->toContain('fulfilment_orders');
+
+    Http::fake(['*chat/completions' => Http::sequence()
+        ->push(shoppingAssistantModelReply(['tool_calls' => [shoppingAssistantToolCall('fulfilment_stock', ['query' => mb_strtolower($code)])]], 'tool_calls'))
+        ->push(shoppingAssistantPresent(['reply' => 'Here is your stock of that item.', 'answer_kind' => 'products', 'language' => 'en', 'follow_ups' => ['Where is my latest order?']]))]);
+
+    $conversation = StartShoppingAssistantConversation::run($mine->customer, ShoppingAssistantEntryPointEnum::COMMAND);
+    $result       = AskShoppingAssistant::run($conversation, 'How many '.$code.' do you have?');
+
+    expect($result['reply'])->toContain('Here is your stock of that item.')
+        ->toContain($code.' · Work gloves L')
+        ->toContain('1,250')
+        ->not->toContain('Rival gloves')
+        ->and($tools->execute($conversation, 'search_products', ['query' => 'gloves'])['error'])->toContain('not available on a fulfilment shop')
+        ->and($tools->execute($conversation, 'fulfilment_stock', ['query' => $code.'B'])['content']['found'])->toBeFalse();
+
+    $palletReturn = App\Actions\Fulfilment\PalletReturn\StorePalletReturn::make()->action($mine, ['warehouse_id' => createWarehouse()->id]);
+    $palletReturn->update(['customer_reference' => 'PO 77-A']);
+    $orders  = $tools->execute($conversation, 'fulfilment_orders', ['reference' => 'po77a']);
+    $account = $tools->execute($conversation, 'fulfilment_account', []);
+
+    expect($orders['error'])->toBeNull()
+        ->and($orders['fact'])->toContain($palletReturn->reference)->toContain('still open in your portal')
+        ->and($tools->execute($conversation, 'fulfilment_orders', ['reference' => 'nothing-like-it'])['content']['found'])->toBeFalse()
+        ->and($account['error'])->toBeNull()
+        ->and($account['fact'])->toContain('Items stored');
+
+    Http::assertSent(fn (Request $request) => str_contains($request['messages'][0]['content'], 'fulfilment warehouse') && !str_contains($request['messages'][0]['content'], 'range advisor'));
+
+    $wholesaleConversation = StartShoppingAssistantConversation::run(shoppingAssistantCustomer($this->shop), ShoppingAssistantEntryPointEnum::COMMAND);
+    expect($tools->execute($wholesaleConversation, 'fulfilment_stock', [])['error'])->toContain('only available on a fulfilment shop');
+});
