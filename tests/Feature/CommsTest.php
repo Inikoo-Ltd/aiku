@@ -160,6 +160,7 @@ use App\Models\Comms\TestEmailRecipient;
 use App\Models\Comms\WhatsappCampaign;
 use App\Actions\Comms\WhatsappCampaign\RunWhatsappCampaignScheduled;
 use App\Actions\Comms\WhatsappCampaign\UpdateWhatsappCampaignSentState;
+use App\Actions\Comms\WhatsappCampaign\SendWhatsappDeliveryChannel;
 use App\Enums\Comms\WhatsappDeliveryChannel\WhatsappDeliveryChannelStateEnum;
 use App\Models\Comms\WhatsappDeliveryChannel;
 use Illuminate\Support\Arr;
@@ -5884,4 +5885,279 @@ test('a merge tag link inside an Outlook only block is filled in too, so the but
     );
 
     expect($sentHtml)->toBe('<a href="https://www.aw-fulfilment.test/app/fulfilment/billing/invoices/awfi1"><!--[if mso]><style>a[href]{}</style><v:roundrect href="https://www.aw-fulfilment.test/app/fulfilment/billing/invoices/awfi1"><![endif]--><span>View invoice</span></a>');
+});
+
+function whatsappCampaignBatchFixture(\App\Models\Catalogue\Shop $shop, bool $withHeader, int $numberRecipients): array
+{
+    $metaChannel = \App\Models\Chat\MetaChannel::firstOrCreate(['code' => 'whatsapp'], ['name' => 'WhatsApp']);
+
+    $shop->update(['settings' => array_merge($shop->settings ?? [], [
+        'whatsapp' => ['phone_number_id' => 'batch-'.\Illuminate\Support\Str::random(8), 'access_token' => 'batch-token'],
+    ])]);
+
+    $components   = [['type' => 'BODY', 'text' => 'Our arts are back in stock']];
+    $headerMediaId = null;
+
+    if ($withHeader) {
+        $media = \App\Models\Helpers\Media::create([
+            'group_id'              => $shop->group_id,
+            'model_type'            => 'MetaMessageTemplate',
+            'model_id'              => 0,
+            'collection_name'       => 'header',
+            'ulid'                  => (string) \Illuminate\Support\Str::ulid(),
+            'name'                  => 'banner',
+            'file_name'             => 'banner.png',
+            'mime_type'             => 'image/png',
+            'disk'                  => 'public',
+            'conversions_disk'      => 'public',
+            'size'                  => 10,
+            'manipulations'         => [],
+            'custom_properties'     => [],
+            'generated_conversions' => [],
+            'responsive_images'     => [],
+        ]);
+
+        \Illuminate\Support\Facades\File::ensureDirectoryExists(dirname($media->getPath()));
+        file_put_contents($media->getPath(), 'png');
+
+        $headerMediaId = $media->id;
+        array_unshift($components, ['type' => 'HEADER', 'format' => 'IMAGE']);
+    }
+
+    $template = \App\Models\Chat\MetaMessageTemplate::create([
+        'group_id'        => $shop->group_id,
+        'organisation_id' => $shop->organisation_id,
+        'shop_id'         => $shop->id,
+        'meta_channel_id' => $metaChannel->id,
+        'template_id'     => 'batch-'.\Illuminate\Support\Str::random(10),
+        'name'            => 'batch_'.\Illuminate\Support\Str::lower(\Illuminate\Support\Str::random(8)),
+        'language'        => 'en_GB',
+        'status'          => 'APPROVED',
+        'category'        => 'MARKETING',
+        'header_media_id' => $headerMediaId,
+        'data'            => ['components' => $components, 'merge_tags' => ['body' => []]],
+    ]);
+
+    $campaign = WhatsappCampaign::create([
+        'group_id'                 => $shop->group_id,
+        'organisation_id'          => $shop->organisation_id,
+        'shop_id'                  => $shop->id,
+        'name'                     => 'Batch Campaign '.\Illuminate\Support\Str::random(6),
+        'type'                     => WhatsappCampaignTypeEnum::NEWSLETTER,
+        'state'                    => WhatsappCampaignStateEnum::SENDING,
+        'meta_message_template_id' => $template->id,
+        'recipients_count'         => $numberRecipients,
+        'start_sending_at'         => now(),
+    ]);
+
+    $deliveryChannel = WhatsappDeliveryChannel::create([
+        'whatsapp_campaign_id' => $campaign->id,
+        'number_messages'      => $numberRecipients,
+        'state'                => WhatsappDeliveryChannelStateEnum::READY,
+    ]);
+
+    $recipients = collect(range(1, $numberRecipients))->map(function (int $index) use ($shop, $metaChannel, $campaign, $deliveryChannel) {
+        $phone = '4479'.random_int(10000000, 99999999);
+
+        \App\Models\Chat\MetaChatSession::create([
+            'ulid'            => (string) \Illuminate\Support\Str::ulid(),
+            'meta_channel_id' => $metaChannel->id,
+            'shop_id'         => $shop->id,
+            'phone_number'    => '+'.$phone,
+            'status'          => \App\Enums\CRM\Livechat\ChatSessionStatusEnum::ACTIVE,
+            'language_id'     => 68,
+            'priority'        => \App\Enums\CRM\Livechat\ChatPriorityEnum::NORMAL,
+        ]);
+
+        return \App\Models\Comms\WhatsappRecipient::create([
+            'whatsapp_campaign_id'         => $campaign->id,
+            'whatsapp_delivery_channel_id' => $deliveryChannel->id,
+            'recipient_type'               => 'Customer',
+            'recipient_id'                 => $index,
+            'recipient_name'               => 'Contact '.$index,
+            'phone'                        => $phone,
+            'data'                         => ['merge_tags' => [], 'template_parameters' => [], 'missing_tags' => []],
+        ]);
+    });
+
+    return [$campaign, $deliveryChannel, $recipients];
+}
+
+function whatsappCampaignRecipientMessage(\App\Models\Comms\WhatsappRecipient $recipient): ?\App\Models\Chat\MetaChatMessage
+{
+    $recipient->refresh();
+
+    return $recipient->meta_chat_message_id
+        ? \App\Models\Chat\MetaChatMessage::find($recipient->meta_chat_message_id)
+        : null;
+}
+
+test('a dropped connection on the header upload fails one contact, the batch finishes and the header is uploaded once per batch', function () {
+    [, , $shop] = createOwnShop('whatsapp-campaign-batches');
+    [$campaign, $deliveryChannel, $recipients] = whatsappCampaignBatchFixture($shop, true, 3);
+
+    $uploads = 0;
+    Http::fake(function ($request) use (&$uploads) {
+        if (str_ends_with($request->url(), '/media')) {
+            $uploads++;
+
+            return $uploads <= SendWhatsappDeliveryChannel::MEDIA_UPLOAD_ATTEMPTS
+                ? Http::failedConnection('cURL error 52: Empty reply from server')
+                : Http::response(['id' => 'uploaded-header']);
+        }
+
+        return Http::response(['messages' => [['id' => 'wamid.'.\Illuminate\Support\Str::random(8)]]]);
+    });
+
+    SendWhatsappDeliveryChannel::run($deliveryChannel->id);
+
+    $failed = whatsappCampaignRecipientMessage($recipients[0]);
+
+    expect($deliveryChannel->refresh()->state)->toBe(WhatsappDeliveryChannelStateEnum::SENT)
+        ->and($campaign->refresh()->state)->toBe(WhatsappCampaignStateEnum::SENT)
+        ->and($uploads)->toBe(SendWhatsappDeliveryChannel::MEDIA_UPLOAD_ATTEMPTS + 1)
+        ->and($failed->state)->toBe(\App\Enums\CRM\Livechat\ChatMessageStateEnum::FAILED)
+        ->and(Arr::get($failed->metadata, 'wa_error.message'))->toContain('cURL error 52')
+        ->and(whatsappCampaignRecipientMessage($recipients[1])->state)->toBe(\App\Enums\CRM\Livechat\ChatMessageStateEnum::SENT)
+        ->and(whatsappCampaignRecipientMessage($recipients[2])->state)->toBe(\App\Enums\CRM\Livechat\ChatMessageStateEnum::SENT);
+
+    expect(Http::recorded(fn ($request) => str_ends_with($request->url(), '/marketing_messages')))->toHaveCount(2);
+    Http::assertSent(fn ($request) => str_ends_with($request->url(), '/marketing_messages')
+        && Arr::get($request->data(), 'template.components.0.parameters.0.image.id') === 'uploaded-header');
+});
+
+test('a dropped connection on a campaign send fails that contact without sending it again, and the batch finishes', function () {
+    [, , $shop] = createOwnShop('whatsapp-campaign-batches');
+    [$campaign, $deliveryChannel, $recipients] = whatsappCampaignBatchFixture($shop, false, 2);
+
+    $sends = 0;
+    Http::fake(function () use (&$sends) {
+        $sends++;
+
+        return $sends === 1
+            ? Http::failedConnection('cURL error 52: Empty reply from server')
+            : Http::response(['messages' => [['id' => 'wamid.'.\Illuminate\Support\Str::random(8)]]]);
+    });
+
+    SendWhatsappDeliveryChannel::run($deliveryChannel->id);
+
+    expect($sends)->toBe(2)
+        ->and(whatsappCampaignRecipientMessage($recipients[0])->state)->toBe(\App\Enums\CRM\Livechat\ChatMessageStateEnum::FAILED)
+        ->and(whatsappCampaignRecipientMessage($recipients[1])->state)->toBe(\App\Enums\CRM\Livechat\ChatMessageStateEnum::SENT)
+        ->and($deliveryChannel->refresh()->state)->toBe(WhatsappDeliveryChannelStateEnum::SENT)
+        ->and($campaign->refresh()->state)->toBe(WhatsappCampaignStateEnum::SENT);
+});
+
+test('a campaign send job that fails stops its channel so the campaign does not stay in sending', function () {
+    [, , $shop] = createOwnShop('whatsapp-campaign-batches');
+    [$campaign, $deliveryChannel] = whatsappCampaignBatchFixture($shop, false, 1);
+
+    $deliveryChannel->update(['state' => WhatsappDeliveryChannelStateEnum::SENDING]);
+
+    SendWhatsappDeliveryChannel::make()->jobFailed(new RuntimeException('Worker died'), $deliveryChannel->id);
+
+    expect($deliveryChannel->refresh()->state)->toBe(WhatsappDeliveryChannelStateEnum::STOPPED)
+        ->and($campaign->refresh()->state)->toBe(WhatsappCampaignStateEnum::STOPPED)
+        ->and($campaign->stopped_at)->not->toBeNull();
+});
+
+test('a campaign channel that another job is sending is not sent twice, it is tried again later', function () {
+    [, , $shop] = createOwnShop('whatsapp-campaign-batches');
+    [, $deliveryChannel] = whatsappCampaignBatchFixture($shop, false, 1);
+
+    Http::fake();
+    Queue::fake();
+
+    $lock = \Illuminate\Support\Facades\Cache::store('redis')->lock(SendWhatsappDeliveryChannel::lockKey($deliveryChannel->id), 60);
+    $lock->get();
+
+    try {
+        SendWhatsappDeliveryChannel::run($deliveryChannel->id);
+    } finally {
+        $lock->forceRelease();
+    }
+
+    $retries = Queue::pushed(\Lorisleiva\Actions\Decorators\JobDecorator::class)
+        ->filter(fn ($job) => $job->getAction() instanceof SendWhatsappDeliveryChannel);
+
+    Http::assertNothingSent();
+    expect($deliveryChannel->refresh()->state)->toBe(WhatsappDeliveryChannelStateEnum::READY)
+        ->and($retries)->toHaveCount(1)
+        ->and($retries->first()->getParameters()[0])->toBe($deliveryChannel->id);
+});
+
+test('staff can stop a sending whatsapp campaign and resume it, which sends only the channels that did not finish', function () {
+    $campaign = WhatsappCampaign::create([
+        'group_id'         => $this->group->id,
+        'organisation_id'  => $this->organisation->id,
+        'shop_id'          => $this->shop->id,
+        'name'             => 'Stop And Resume Campaign',
+        'type'             => WhatsappCampaignTypeEnum::NEWSLETTER,
+        'state'            => WhatsappCampaignStateEnum::SENDING,
+        'recipients_count' => 3,
+        'start_sending_at' => now(),
+    ]);
+
+    $channel = fn (WhatsappDeliveryChannelStateEnum $state) => WhatsappDeliveryChannel::create([
+        'whatsapp_campaign_id' => $campaign->id,
+        'number_messages'      => 1,
+        'state'                => $state,
+        'sent_at'              => $state == WhatsappDeliveryChannelStateEnum::SENT ? now() : null,
+    ]);
+
+    $waiting = $channel(WhatsappDeliveryChannelStateEnum::READY);
+    $stuck   = $channel(WhatsappDeliveryChannelStateEnum::SENDING);
+    $sent    = $channel(WhatsappDeliveryChannelStateEnum::SENT);
+
+    $parameters = [$this->organisation->slug, $this->shop->slug, $campaign->slug];
+
+    $this->postJson(route('grp.org.shops.show.marketing.whatsapp_campaigns.stop', $parameters))->assertOk();
+
+    expect($campaign->refresh()->state)->toBe(WhatsappCampaignStateEnum::STOPPED)
+        ->and($campaign->stopped_at)->not->toBeNull()
+        ->and($waiting->refresh()->state)->toBe(WhatsappDeliveryChannelStateEnum::STOPPED)
+        ->and($stuck->refresh()->state)->toBe(WhatsappDeliveryChannelStateEnum::SENDING)
+        ->and($sent->refresh()->state)->toBe(WhatsappDeliveryChannelStateEnum::SENT);
+
+    $this->get(route('grp.org.shops.show.marketing.whatsapp_campaigns.show', $parameters))
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('canResume', true)
+            ->where('resumeRoute.name', 'grp.org.shops.show.marketing.whatsapp_campaigns.resume')
+            ->where('stopRoute.name', 'grp.org.shops.show.marketing.whatsapp_campaigns.stop'));
+
+    Queue::fake();
+
+    $this->postJson(route('grp.org.shops.show.marketing.whatsapp_campaigns.resume', $parameters))->assertOk();
+
+    $resumed = Queue::pushed(\Lorisleiva\Actions\Decorators\JobDecorator::class)
+        ->filter(fn ($job) => $job->getAction() instanceof SendWhatsappDeliveryChannel)
+        ->map(fn ($job) => $job->getParameters()[0])
+        ->sort()
+        ->values()
+        ->all();
+
+    expect($campaign->refresh()->state)->toBe(WhatsappCampaignStateEnum::SENDING)
+        ->and($campaign->stopped_at)->toBeNull()
+        ->and($waiting->refresh()->state)->toBe(WhatsappDeliveryChannelStateEnum::READY)
+        ->and($stuck->refresh()->state)->toBe(WhatsappDeliveryChannelStateEnum::READY)
+        ->and($sent->refresh()->state)->toBe(WhatsappDeliveryChannelStateEnum::SENT)
+        ->and($resumed)->toBe([$waiting->id, $stuck->id]);
+});
+
+test('a whatsapp campaign stopped before it ever sent cannot be resumed', function () {
+    $campaign = WhatsappCampaign::create([
+        'group_id'        => $this->group->id,
+        'organisation_id' => $this->organisation->id,
+        'shop_id'         => $this->shop->id,
+        'name'            => 'Never Sent Campaign',
+        'type'            => WhatsappCampaignTypeEnum::NEWSLETTER,
+        'state'           => WhatsappCampaignStateEnum::STOPPED,
+        'stopped_at'      => now(),
+    ]);
+
+    $this->postJson(route('grp.org.shops.show.marketing.whatsapp_campaigns.resume', [$this->organisation->slug, $this->shop->slug, $campaign->slug]))
+        ->assertStatus(422)
+        ->assertJsonValidationErrors('campaign');
+
+    expect($campaign->refresh()->state)->toBe(WhatsappCampaignStateEnum::STOPPED);
 });

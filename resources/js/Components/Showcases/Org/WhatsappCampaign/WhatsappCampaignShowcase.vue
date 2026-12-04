@@ -8,10 +8,10 @@ import { computed, onMounted, onUnmounted, ref, watch } from "vue"
 import { Link, router } from "@inertiajs/vue3"
 import axios from "axios"
 import { ctrans } from "@/Composables/useTrans"
-import { notify } from "@kyvg/vue3-notification"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { faWhatsapp } from "@fortawesome/free-brands-svg-icons"
 import { faUsers } from "@fortawesome/free-solid-svg-icons"
+import { faPauseCircle, faPlayCircle } from "@fal"
 import { Message, Popover } from "primevue"
 import VueDatePicker from "@vuepic/vue-datepicker"
 import { toZonedTime, formatInTimeZone } from "date-fns-tz"
@@ -23,6 +23,7 @@ import WhatsappTemplatePreview from "@/Components/Chat/WhatsappTemplatePreview.v
 import PureMultiselect from "@/Components/Pure/PureMultiselect.vue"
 import ModalConfirmation from "@/Components/Utils/ModalConfirmation.vue"
 import Button from "@/Components/Elements/Buttons/Button.vue"
+import LoadingIcon from "@/Components/Utils/LoadingIcon.vue"
 import { routeType } from "@/types/route"
 
 ChartJS.register(Title, ChartTooltip, Legend, ArcElement)
@@ -53,6 +54,9 @@ const props = defineProps<{
     sendRoute: routeType
     scheduleRoute: routeType
     cancelScheduleRoute: routeType
+    stopRoute: routeType
+    resumeRoute: routeType
+    canResume: boolean
     isConfigured: boolean
     timeZoneOptions: { label: string; value: string }[]
     defaultShopTimezone: string
@@ -65,6 +69,7 @@ const props = defineProps<{
 
 const inProgress = ref(false)
 const scheduleInProgress = ref(false)
+const actionError = ref<string | null>(null)
 
 const showSchedulePicker = ref(false)
 const schedulePicker = ref()
@@ -130,6 +135,8 @@ const pieOptions = {
 }
 const isScheduled = computed(() => props.status === "scheduled")
 const isDraft = computed(() => props.status === "in_process")
+const isSending = computed(() => props.status === "sending")
+const isResumable = computed(() => props.status === "stopped" && props.canResume)
 
 // The picker resolves each recipient's merge tags on a queue, and a send started while that is
 // still walking would go out against rows holding no values at all. Seeded from the server so a
@@ -263,23 +270,43 @@ const errorFrom = (exception: any, fallback: string) =>
     exception?.response?.data?.message ??
     fallback
 
+const postCampaignAction = async (action: routeType, fallbackError: string, payload: Record<string, unknown> = {}) => {
+    actionError.value = null
+
+    try {
+        await axios.post(route(action.name, action.parameters), payload)
+    } catch (exception: any) {
+        actionError.value = errorFrom(exception, fallbackError)
+    } finally {
+        router.reload()
+    }
+}
+
 const handleSendNow = async () => {
     if (inProgress.value) return
     inProgress.value = true
 
-    try {
-        await axios.post(route(props.sendRoute.name, props.sendRoute.parameters))
-        notify({ type: "success", title: ctrans("Success"), text: ctrans("Campaign is being sent") })
-    } catch (exception: any) {
-        notify({
-            type: "error",
-            title: ctrans("Error"),
-            text: errorFrom(exception, ctrans("Failed to send campaign")),
-        })
-    } finally {
-        inProgress.value = false
-        router.reload()
-    }
+    await postCampaignAction(props.sendRoute, ctrans("Failed to send campaign"))
+
+    inProgress.value = false
+}
+
+const handleStop = async () => {
+    if (inProgress.value) return
+    inProgress.value = true
+
+    await postCampaignAction(props.stopRoute, ctrans("Failed to stop the campaign"))
+
+    inProgress.value = false
+}
+
+const handleResume = async () => {
+    if (inProgress.value) return
+    inProgress.value = true
+
+    await postCampaignAction(props.resumeRoute, ctrans("Failed to resume the campaign"))
+
+    inProgress.value = false
 }
 
 const openSchedulePicker = (event: Event) => {
@@ -299,11 +326,6 @@ const closeSchedulePicker = () => {
 const confirmSchedule = async () => {
     const preview = schedulePreview.value
     if (!preview || preview.isInThePast) {
-        notify({
-            type: "error",
-            title: ctrans("Error"),
-            text: ctrans("Pick a date and time in the future before scheduling"),
-        })
         return
     }
 
@@ -311,44 +333,18 @@ const confirmSchedule = async () => {
     const scheduledAt = scheduledInstant.value!.toISOString()
     closeSchedulePicker()
 
-    try {
-        await axios.post(route(props.scheduleRoute.name, props.scheduleRoute.parameters), {
-            scheduled_at: scheduledAt,
-        })
-        notify({
-            type: "success",
-            title: ctrans("Success"),
-            text: `${ctrans("Campaign scheduled for")} ${preview.inSelectedTimezone} (${selectedTimezone.value})`,
-        })
-    } catch (exception: any) {
-        notify({
-            type: "error",
-            title: ctrans("Error"),
-            text: errorFrom(exception, ctrans("Failed to schedule campaign")),
-        })
-    } finally {
-        scheduleInProgress.value = false
-        router.reload()
-    }
+    await postCampaignAction(props.scheduleRoute, ctrans("Failed to schedule campaign"), { scheduled_at: scheduledAt })
+
+    scheduleInProgress.value = false
 }
 
 const handleCancelSchedule = async () => {
     if (inProgress.value) return
     inProgress.value = true
 
-    try {
-        await axios.post(route(props.cancelScheduleRoute.name, props.cancelScheduleRoute.parameters))
-        notify({ type: "success", title: ctrans("Success"), text: ctrans("Schedule cancelled") })
-    } catch (exception: any) {
-        notify({
-            type: "error",
-            title: ctrans("Error"),
-            text: errorFrom(exception, ctrans("Failed to cancel the schedule")),
-        })
-    } finally {
-        inProgress.value = false
-        router.reload()
-    }
+    await postCampaignAction(props.cancelScheduleRoute, ctrans("Failed to cancel the schedule"))
+
+    inProgress.value = false
 }
 </script>
 
@@ -405,7 +401,7 @@ const handleCancelSchedule = async () => {
                         <dd class="text-gray-800 text-right">
                             <template v-if="template">{{ template.label }} ({{ template.language }})</template>
                             <Link v-else :href="route(workshopRoute.name, workshopRoute.parameters)"
-                                class="text-indigo-600 hover:text-indigo-700">
+                                class="text-[var(--app-accent)] hover:text-[var(--app-accent-strong)]">
                                 {{ ctrans("Choose a template") }}
                             </Link>
                         </dd>
@@ -422,7 +418,7 @@ const handleCancelSchedule = async () => {
                 <div v-if="isFilling" class="border-t border-gray-200 px-4 py-3">
                     <div class="flex items-center justify-between gap-4 text-xs">
                         <span class="text-gray-600 flex items-center gap-2">
-                            <FontAwesomeIcon icon="fad fa-spinner-third" class="animate-spin text-indigo-500" fixed-width />
+                            <LoadingIcon />
                             {{ ctrans("Preparing recipient data") }}
                         </span>
                         <span class="text-gray-500 tabular-nums">
@@ -432,7 +428,7 @@ const handleCancelSchedule = async () => {
                     </div>
 
                     <div class="mt-2 h-2.5 rounded-full bg-gray-100 overflow-hidden">
-                        <div class="h-full rounded-full bg-indigo-500 transition-all duration-300"
+                        <div class="h-full rounded-full bg-[var(--app-accent)] transition-all duration-300"
                             :style="{ width: fillPct + '%' }" />
                     </div>
 
@@ -441,7 +437,7 @@ const handleCancelSchedule = async () => {
                     </div>
                 </div>
 
-                <div v-if="isReady || isScheduled || isDraft"
+                <div v-if="isReady || isScheduled || isDraft || isSending || isResumable"
                     class="border-t border-gray-200 px-4 py-3 flex items-center justify-end gap-2">
                     <!-- Still a draft: the same controls are shown disabled so the tooltip can
                          say what is missing, rather than the whole bar vanishing without a word.
@@ -503,6 +499,68 @@ const handleCancelSchedule = async () => {
                     </template>
 
                     <ModalConfirmation
+                        v-else-if="isSending"
+                        :title="ctrans('Stop sending this campaign?')"
+                        :description="ctrans('Messages already sent stay sent. You can resume later, and only the people not yet messaged will get it.')"
+                        isFullLoading>
+                        <template #default="{ changeModel }">
+                            <Button
+                                :label="ctrans('Stop sending')"
+                                type="tertiary"
+                                :disabled="inProgress"
+                                @click="changeModel">
+                                <template #icon>
+                                    <FontAwesomeIcon :icon="faPauseCircle" class="text-amber-500" fixed-width aria-hidden="true" />
+                                </template>
+                            </Button>
+                        </template>
+                        <template #btn-yes>
+                            <Button
+                                :label="ctrans('Stop sending')"
+                                type="tertiary"
+                                full
+                                :loading="inProgress"
+                                :disabled="inProgress"
+                                @click="handleStop">
+                                <template #icon>
+                                    <FontAwesomeIcon :icon="faPauseCircle" class="text-amber-500" fixed-width aria-hidden="true" />
+                                </template>
+                            </Button>
+                        </template>
+                    </ModalConfirmation>
+
+                    <ModalConfirmation
+                        v-else-if="isResumable"
+                        :title="ctrans('Resume sending this campaign?')"
+                        :description="ctrans('Only the people who have not been messaged yet will get it.')"
+                        isFullLoading>
+                        <template #default="{ changeModel }">
+                            <Button
+                                :label="ctrans('Resume sending')"
+                                type="tertiary"
+                                :disabled="inProgress"
+                                @click="changeModel">
+                                <template #icon>
+                                    <FontAwesomeIcon :icon="faPlayCircle" class="text-green-600" fixed-width aria-hidden="true" />
+                                </template>
+                            </Button>
+                        </template>
+                        <template #btn-yes>
+                            <Button
+                                :label="ctrans('Resume sending')"
+                                type="primary"
+                                full
+                                :loading="inProgress"
+                                :disabled="inProgress"
+                                @click="handleResume">
+                                <template #icon>
+                                    <FontAwesomeIcon :icon="faPlayCircle" fixed-width aria-hidden="true" />
+                                </template>
+                            </Button>
+                        </template>
+                    </ModalConfirmation>
+
+                    <ModalConfirmation
                         v-else
                         @onYes="handleCancelSchedule"
                         :title="ctrans('Are you sure you want to cancel this schedule?')"
@@ -526,6 +584,10 @@ const handleCancelSchedule = async () => {
                                 @click="handleCancelSchedule" />
                         </template>
                     </ModalConfirmation>
+                </div>
+
+                <div v-if="actionError" class="border-t border-gray-200 px-4 py-2 text-right text-xs text-red-600">
+                    {{ actionError }}
                 </div>
             </section>
 

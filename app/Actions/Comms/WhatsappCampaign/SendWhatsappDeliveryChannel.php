@@ -26,10 +26,14 @@ use App\Models\Comms\WhatsappCampaign;
 use App\Models\Comms\WhatsappDeliveryChannel;
 use App\Models\Comms\WhatsappRecipient;
 use Illuminate\Console\Command;
+use Illuminate\Contracts\Cache\Lock;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Redis;
 use Lorisleiva\Actions\Concerns\AsAction;
+use Throwable;
 
 /**
  * Sends one delivery channel, a message at a time.
@@ -45,10 +49,81 @@ class SendWhatsappDeliveryChannel
 
     public const COEXISTENCE_MESSAGES_PER_SECOND = 20;
 
+    public const LOCK_SECONDS = 3600;
+
+    public const LOCKED_RETRY_DELAY_SECONDS = 60;
+
     public string $jobQueue = 'whatsapp-send';
 
+    private ?string $headerMediaId = null;
+
+    /**
+     * One job at a time per channel, across servers (the default cache store is per server):
+     * a resume pressed while an earlier job is still walking the same contacts would
+     * otherwise message them twice. A job that finds the channel taken comes back later and
+     * leaves quietly once the holder has finished it.
+     */
     public function handle(int $whatsappDeliveryChannelId, bool $runOnlyInReady = true): void
     {
+        $lock = $this->channelLock($whatsappDeliveryChannelId);
+
+        if (!$lock->get()) {
+            $isFinished = in_array(WhatsappDeliveryChannel::find($whatsappDeliveryChannelId)?->state, [
+                null,
+                WhatsappDeliveryChannelStateEnum::SENT,
+                WhatsappDeliveryChannelStateEnum::STOPPED,
+            ], true);
+
+            if (!$isFinished) {
+                SendWhatsappDeliveryChannel::dispatch($whatsappDeliveryChannelId, $runOnlyInReady)->delay(self::LOCKED_RETRY_DELAY_SECONDS);
+            }
+
+            return;
+        }
+
+        try {
+            $this->send($whatsappDeliveryChannelId, $runOnlyInReady);
+        } finally {
+            $lock->release();
+        }
+    }
+
+    /**
+     * Anything the per contact handling did not answer (a database error, a killed worker)
+     * still finishes the channel, as stopped, so the campaign is closed as stopped and can be
+     * resumed rather than waiting in sending for a job that will never come back.
+     */
+    public function jobFailed(Throwable $exception, int $whatsappDeliveryChannelId, bool $runOnlyInReady = true): void
+    {
+        $channel = WhatsappDeliveryChannel::find($whatsappDeliveryChannelId);
+
+        if (!$channel || $channel->state == WhatsappDeliveryChannelStateEnum::SENT) {
+            return;
+        }
+
+        $channel->update(['state' => WhatsappDeliveryChannelStateEnum::STOPPED]);
+
+        if ($campaign = $channel->whatsappCampaign) {
+            WhatsappCampaignHydrateStats::dispatch($campaign->id);
+
+            UpdateWhatsappCampaignSentState::run($campaign->refresh());
+        }
+    }
+
+    public static function lockKey(int $whatsappDeliveryChannelId): string
+    {
+        return 'whatsapp-delivery-channel:'.$whatsappDeliveryChannelId;
+    }
+
+    private function channelLock(int $whatsappDeliveryChannelId): Lock
+    {
+        return Cache::store('redis')->lock(self::lockKey($whatsappDeliveryChannelId), self::LOCK_SECONDS);
+    }
+
+    private function send(int $whatsappDeliveryChannelId, bool $runOnlyInReady): void
+    {
+        $this->headerMediaId = null;
+
         $channel = WhatsappDeliveryChannel::find($whatsappDeliveryChannelId);
 
         if (!$channel) {
@@ -176,7 +251,8 @@ class SendWhatsappDeliveryChannel
             $language,
             $merged['values'],
             $phoneNumberId,
-            $accessToken
+            $accessToken,
+            $this->headerMediaId
         );
 
         if (!$built['ok']) {
@@ -184,6 +260,8 @@ class SendWhatsappDeliveryChannel
 
             return;
         }
+
+        $this->headerMediaId = $built['header_media_id'] ?? null;
 
         if ($this->isWhatsappSendHeldLocally('newsletter', [
             'whatsapp_campaign_id'  => $campaign->id,
@@ -201,9 +279,17 @@ class SendWhatsappDeliveryChannel
 
         // Meta fixes a Coexistence number at 20 messages a second, shared by every channel
         // sending for it; Cloud API numbers keep the unthrottled loop.
-        $response = $this->isWhatsappCoexistence($campaign->shop)
-            ? Redis::throttle('whatsapp-send:'.$phoneNumberId)->allow(self::COEXISTENCE_MESSAGES_PER_SECOND)->every(1)->block(60)->then($send, fn () => null)
-            : $send();
+        try {
+            $response = $this->isWhatsappCoexistence($campaign->shop)
+                ? Redis::throttle('whatsapp-send:'.$phoneNumberId)->allow(self::COEXISTENCE_MESSAGES_PER_SECOND)->every(1)->block(60)->then($send, fn () => null)
+                : $send();
+        } catch (ConnectionException $exception) {
+            $this->recordFailure($session, $campaign, $recipient, $messageText, __('WhatsApp could not be reached: :error', [
+                'error' => $exception->getMessage(),
+            ]));
+
+            return;
+        }
 
         if (!$response) {
             $this->recordFailure($session, $campaign, $recipient, $messageText, __('WhatsApp was too busy to send this message.'));
