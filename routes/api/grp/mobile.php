@@ -19,6 +19,10 @@ use App\Actions\Api\Group\Chat\IndexMobileStaffMessages;
 use App\Actions\Api\Group\Chat\OpenMobileDeliveryNoteChat;
 use App\Actions\Api\Group\Chat\OpenMobilePickingSessionChat;
 use App\Actions\Api\Group\Chat\SendMobileStaffMessage;
+use App\Actions\Api\Group\Verba\GetMobileVerbaSettings;
+use App\Actions\Api\Group\Verba\IndexMobileVerbaSlackChannels;
+use App\Actions\Api\Group\Verba\IndexMobileVerbaSlackMessages;
+use App\Actions\Api\Group\Verba\UpdateMobileVerbaSettings;
 use App\Actions\Api\Group\Auth\GetMobileAppVersion;
 use App\Actions\Api\Group\Auth\LoginMobileApp;
 use App\Actions\Api\Group\Auth\LogoutMobileApp;
@@ -316,6 +320,14 @@ Route::middleware([VerifyMobileAppKey::class, SetMobileApiLocale::class])->group
             Route::post('/scan-pick', PickMobilePickingSessionItemByScan::class)->name('scan_pick');
             Route::post('/scan-pack', PackMobilePickingSessionItemByScan::class)->name('scan_pack');
             Route::post('/chat', OpenMobilePickingSessionChat::class)->name('chat');
+        });
+
+        Route::prefix('verba')->name('verba.')->group(function () {
+            Route::get('/settings', GetMobileVerbaSettings::class)->name('settings.show');
+            Route::patch('/settings', UpdateMobileVerbaSettings::class)->name('settings.update');
+            Route::get('/slack-desks', IndexMobileVerbaSlackChannels::class)->name('slack_desks.index');
+            Route::get('/slack/{slackChannel}/messages', IndexMobileVerbaSlackMessages::class)->name('slack.messages.index');
+            require base_path('routes/grp/web/verba_json.php');
         });
 
         Route::get('/chat/{staffConversation:ulid}/messages', IndexMobileStaffMessages::class)->name('chat.messages.index');

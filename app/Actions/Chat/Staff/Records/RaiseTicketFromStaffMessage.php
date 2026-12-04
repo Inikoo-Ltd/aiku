@@ -18,6 +18,7 @@ use App\Models\Chat\StaffMessage;
 use App\Models\Chat\StaffMessageLink;
 use App\Models\Helpers\Ticket;
 use App\Models\SysAdmin\User;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
@@ -55,7 +56,7 @@ class RaiseTicketFromStaffMessage
         });
     }
 
-    public function asController(string $source, int $id, Request $request): RedirectResponse
+    public function asController(string $source, int $id, Request $request): RedirectResponse|JsonResponse
     {
         $user    = $request->user();
         $message = StaffMessageSource::find($source, $id);
@@ -75,7 +76,11 @@ class RaiseTicketFromStaffMessage
             'confirm_copy' => StaffMessageSource::isPrivate($message) ? ['accepted'] : ['sometimes'],
         ]);
 
-        $this->handle($user, $message, Arr::except($data, 'confirm_copy'));
+        $ticket = $this->handle($user, $message, Arr::except($data, 'confirm_copy'));
+
+        if ($request->routeIs('grp.api.mobile.*')) {
+            return response()->json(['reference' => $ticket->reference], 201);
+        }
 
         return back();
     }

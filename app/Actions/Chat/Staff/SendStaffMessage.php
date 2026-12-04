@@ -21,6 +21,7 @@ use App\Models\SysAdmin\User;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Str;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use Lorisleiva\Actions\ActionRequest;
 use Lorisleiva\Actions\Concerns\AsAction;
@@ -88,7 +89,7 @@ class SendStaffMessage
                     'extension'    => $extension,
                     'checksum'     => md5_file($upload->getPathName()),
                 ], StaffMessage::ATTACHMENTS_COLLECTION, $isImage ? 'image' : 'file');
-                $attachments[] = ['media_id' => $media->id, 'name' => Str::limit($upload->getClientOriginalName(), 200, ''), 'size' => (int) $upload->getSize(), 'mime' => (string) $media->mime_type, 'is_image' => $isImage];
+                $attachments[] = ['media_id' => $media->id, 'name' => Str::limit($upload->getClientOriginalName(), 200, ''), 'size' => (int) $upload->getSize(), 'mime' => (string) $media->mime_type, 'is_image' => $isImage, 'is_video' => StaffMessage::isVideo($extension, $upload->getMimeType())];
             }
             $message->updateQuietly(['attachments' => $attachments]);
         }
@@ -190,14 +191,40 @@ class SendStaffMessage
         return $conversation->canBeWrittenToBy($request->user());
     }
 
+    /**
+     * A video may be any video type up to VIDEO_MAX_KILOBYTES; every other file must really be one of $extensions and stay
+     * under FILE_MAX_KILOBYTES.
+     *
+     * @param list<string> $extensions
+     */
+    private function fileKindRule(array $extensions): \Closure
+    {
+        return function (string $attribute, mixed $value, \Closure $fail) use ($extensions): void {
+            if (!$value instanceof UploadedFile) {
+                return;
+            }
+            if (in_array(strtolower($value->getClientOriginalExtension()), StaffMessage::VIDEO_EXTENSIONS, true)) {
+                if (!StaffMessage::isVideo($value->getClientOriginalExtension(), $value->getMimeType())) {
+                    $fail(__('The :attribute is named like a video but is not one.', ['attribute' => $attribute]));
+                }
+
+                return;
+            }
+            $check = Validator::make(['file' => $value], ['file' => ['mimes:'.implode(',', $extensions), 'max:'.StaffMessage::FILE_MAX_KILOBYTES]]);
+            if ($check->fails()) {
+                $fail($check->errors()->first('file'));
+            }
+        };
+    }
+
     public function rules(ActionRequest $request): array
     {
         return [
             'body'           => ['required_without_all:image,voice,file,attachments', 'nullable', 'string', 'max:5000'],
             'image'          => ['required_without_all:body,voice,file,attachments', 'nullable', 'prohibits:file,attachments', 'image', 'max:10240'],
             'attachments'    => ['required_without_all:body,voice,image,file', 'nullable', 'array', 'max:'.StaffMessage::MAX_ATTACHMENTS, 'prohibits:file'],
-            'attachments.*'  => ['file', 'extensions:'.implode(',', [...StaffMessage::IMAGE_EXTENSIONS, ...StaffMessage::FILE_EXTENSIONS]), 'mimes:'.implode(',', [...StaffMessage::IMAGE_EXTENSIONS, ...StaffMessage::FILE_EXTENSIONS]), 'max:'.StaffMessage::FILE_MAX_KILOBYTES],
-            'file'           => ['required_without_all:body,voice,image,attachments', 'nullable', 'file', 'extensions:'.implode(',', StaffMessage::FILE_EXTENSIONS), 'mimes:'.implode(',', StaffMessage::FILE_EXTENSIONS), 'max:'.StaffMessage::FILE_MAX_KILOBYTES],
+            'attachments.*'  => ['file', 'extensions:'.implode(',', [...StaffMessage::IMAGE_EXTENSIONS, ...StaffMessage::FILE_EXTENSIONS, ...StaffMessage::VIDEO_EXTENSIONS]), 'max:'.StaffMessage::VIDEO_MAX_KILOBYTES, $this->fileKindRule([...StaffMessage::IMAGE_EXTENSIONS, ...StaffMessage::FILE_EXTENSIONS])],
+            'file'           => ['required_without_all:body,voice,image,attachments', 'nullable', 'file', 'extensions:'.implode(',', [...StaffMessage::FILE_EXTENSIONS, ...StaffMessage::VIDEO_EXTENSIONS]), 'max:'.StaffMessage::VIDEO_MAX_KILOBYTES, $this->fileKindRule(StaffMessage::FILE_EXTENSIONS)],
             'voice'          => ['nullable', 'prohibits:image,body,file,attachments', 'file', 'mimetypes:'.implode(',', TranscribeStaffVoiceMessage::MIME_TYPES), 'max:'.TranscribeStaffVoiceMessage::MAX_KILOBYTES],
             'voice_duration' => ['required_with:voice', 'nullable', 'numeric', 'min:0', 'max:'.(TranscribeStaffVoiceMessage::MAX_SECONDS + 5)],
             'parent_id'      => ['sometimes', 'nullable', 'integer', Rule::exists('staff_messages', 'id')->where('staff_conversation_id', $request->route('staffConversation')?->id)],
