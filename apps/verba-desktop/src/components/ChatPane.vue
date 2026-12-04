@@ -16,12 +16,16 @@ import { directDeskIds, jumpToSlackMessage, refreshDesks, refreshSlackChannel } 
 import FloatingLayer from "./FloatingLayer.vue"
 import PersonCardDialog from "./PersonCardDialog.vue"
 import type { CallKind } from "../api/calls"
-import { startCallIn } from "../state/calls"
-import { faDesktop, faPhone, faVideo } from "../icons"
+import { calls, startCallIn } from "../state/calls"
+import { faCommentDots, faDesktop, faPhone, faShield, faVideo } from "../icons"
 import PromptDialog from "./PromptDialog.vue"
 import SlackEditDialogs from "./SlackEditDialogs.vue"
 import SlackSidePanel from "./SlackSidePanel.vue"
 import ChatSidePanel, { type PanelTab } from "./ChatSidePanel.vue"
+import ChatFilesView from "./ChatFilesView.vue"
+import ChatPeopleView from "./ChatPeopleView.vue"
+import ChatStatsView from "./ChatStatsView.vue"
+import TeamRoomPanel from "./TeamRoomPanel.vue"
 import Composer from "./Composer.vue"
 import ForwardDialog from "./ForwardDialog.vue"
 import MessageItem from "./MessageItem.vue"
@@ -34,6 +38,29 @@ const scroller = ref<HTMLElement | null>(null)
 const composer = ref<InstanceType<typeof Composer> | null>(null)
 const panelTab = ref<PanelTab>("search")
 const isPanelOpen = ref(false)
+
+type ChatView = "messages" | "files" | "stats" | "people" | "team"
+
+const chatView = ref<ChatView>("messages")
+const chatTabs = computed(() => [
+    { id: "messages" as ChatView, label: "Messages", icon: faCommentDots },
+    { id: "files" as ChatView, label: "Files & links", icon: faFolder },
+    { id: "stats" as ChatView, label: "Stats", icon: faChartBar },
+    { id: "people" as ChatView, label: "People", icon: faUsers },
+    ...(activeConversation.value?.team ? [{ id: "team" as ChatView, label: "V·Team", icon: faShield }] : []),
+])
+
+const callBlockedReason = computed(() => {
+    if (!verba.settings?.calls_enabled) {
+        return "Calls are turned off on this aiku server"
+    }
+    if (activeConversation.value?.can_call === false) {
+        return "You cannot call in this chat"
+    }
+    return calls.active ? "You are already in a call" : null
+})
+
+watch(() => verba.active, () => (chatView.value = "messages"))
 const isDragging = ref(false)
 const isLoadingOlder = ref(false)
 const forwarding = ref<Message | null>(null)
@@ -336,6 +363,7 @@ function onRemind(message: Message, when: "hour" | "tomorrow" | "choose") {
 }
 
 function openPanel(tab: PanelTab) {
+    chatView.value = "messages"
     panelTab.value = tab
     isPanelOpen.value = true
 }
@@ -373,16 +401,12 @@ defineExpose({ openSearch: () => openPanel("search") })
                     <Icon :icon="isStarred(verba.active) ? faStarSolid : faStarRegular" />
                 </button>
                 <template v-if="activeConversation">
-                    <template v-if="verba.settings?.calls_enabled && activeConversation.can_call !== false && !activeConversation.context_type">
-                        <button type="button" class="icon-button" title="Call" aria-label="Call" @click="call('voice')"><Icon :icon="faPhone" /></button>
-                        <button type="button" class="icon-button" title="Video call" aria-label="Video call" @click="call('video')"><Icon :icon="faVideo" /></button>
-                        <button type="button" class="icon-button" title="Call and share your screen" aria-label="Call and share your screen" @click="call('screen')"><Icon :icon="faDesktop" /></button>
+                    <template v-if="!activeConversation.context_type">
+                        <button type="button" class="icon-button" :disabled="!!callBlockedReason" :title="callBlockedReason ?? 'Call'" aria-label="Call" @click="call('voice')"><Icon :icon="faPhone" /></button>
+                        <button type="button" class="icon-button" :disabled="!!callBlockedReason" :title="callBlockedReason ?? 'Video call'" aria-label="Video call" @click="call('video')"><Icon :icon="faVideo" /></button>
+                        <button type="button" class="icon-button" :disabled="!!callBlockedReason" :title="callBlockedReason ?? 'Call and share your screen'" aria-label="Call and share your screen" @click="call('screen')"><Icon :icon="faDesktop" /></button>
                     </template>
-                    <button v-if="activeConversation.team" type="button" class="icon-button" title="V·Team room" aria-label="V·Team room" @click="openPanel('team')"><Icon :icon="faUsers" /></button>
                     <button type="button" class="icon-button" title="Search in this chat (Ctrl+F)" aria-label="Search in this chat" @click="openPanel('search')"><Icon :icon="faSearch" /></button>
-                    <button type="button" class="icon-button" title="Files & links" aria-label="Files & links" @click="openPanel('files')"><Icon :icon="faFolder" /></button>
-                    <button type="button" class="icon-button" title="Stats" aria-label="Stats" @click="openPanel('stats')"><Icon :icon="faChartBar" /></button>
-                    <button type="button" class="icon-button" title="Who is in this chat" aria-label="Who is in this chat" @click="openPanel('people')"><Icon :icon="faUsers" /></button>
                     <button type="button" class="icon-button" :title="activeConversation.is_muted ? 'Unmute' : 'Mute'" :aria-label="activeConversation.is_muted ? 'Unmute' : 'Mute'" @click="toggleMute(activeConversation)">
                         <Icon :icon="activeConversation.is_muted ? faBellSlash : faBell" />
                     </button>
@@ -399,8 +423,20 @@ defineExpose({ openSearch: () => openPanel("search") })
                     <Icon :icon="faBookmark" /> {{ bookmark.title }}
                 </button>
             </nav>
+            <nav v-if="activeConversation" class="chat-tabs" aria-label="Chat sections">
+                <button v-for="tab in chatTabs" :key="tab.id" type="button" :class="{ active: chatView === tab.id }" @click="chatView = tab.id">
+                    <Icon :icon="tab.icon" /> {{ tab.label }}
+                </button>
+            </nav>
 
-            <div ref="scroller" class="messages" :style="wallpaperStyle" @scroll.passive="onScroll">
+            <template v-if="activeConversation && chatView !== 'messages'">
+                <ChatFilesView v-if="chatView === 'files'" :ulid="activeConversation.ulid" @open-messages="chatView = 'messages'" />
+                <ChatStatsView v-else-if="chatView === 'stats'" :ulid="activeConversation.ulid" />
+                <ChatPeopleView v-else-if="chatView === 'people'" :participants="activeConversation.participants" @person="(userId) => (personId = userId)" />
+                <div v-else-if="chatView === 'team'" class="team-view"><TeamRoomPanel :ulid="activeConversation.ulid" /></div>
+            </template>
+
+            <div v-show="chatView === 'messages'" ref="scroller" class="messages" :style="wallpaperStyle" @scroll.passive="onScroll">
                 <p v-if="isLoadingOlder" class="notice">Loading older messages…</p>
                 <p v-if="verba.isLoadingMessages && !rows.length" class="notice">Loading messages…</p>
                 <template v-for="row in rows" :key="row.key">
@@ -428,15 +464,17 @@ defineExpose({ openSearch: () => openPanel("search") })
                 </template>
             </div>
 
-            <p class="typing" :class="{ visible: typists.length }" aria-live="polite">
-                <span class="dots">•••</span> {{ typists.length === 1 ? `${typists[0]} is typing…` : `${typists.join(", ")} are typing…` }}
-            </p>
+            <template v-if="chatView === 'messages'">
+                <p class="typing" :class="{ visible: typists.length }" aria-live="polite">
+                    <span class="dots">•••</span> {{ typists.length === 1 ? `${typists[0]} is typing…` : `${typists.join(", ")} are typing…` }}
+                </p>
+                <p v-if="outsideHoursNotice" class="outside-hours">{{ outsideHoursNotice }}</p>
+                <Composer ref="composer" :placeholder="`Message ${title}`" :write-blocked-reason="writeBlockedReason" />
+            </template>
             <p v-if="toast" class="toast" role="status">{{ toast }}</p>
-            <p v-if="outsideHoursNotice" class="outside-hours">{{ outsideHoursNotice }}</p>
-            <Composer ref="composer" :placeholder="`Message ${title}`" :write-blocked-reason="writeBlockedReason" />
             <div v-if="isDragging" class="drop-zone">Drop to attach</div>
         </main>
-        <ChatSidePanel v-if="isPanelOpen && verba.active.kind === 'verba'" v-model="panelTab" @close="isPanelOpen = false" />
+        <ChatSidePanel v-if="isPanelOpen && verba.active.kind === 'verba' && chatView === 'messages'" v-model="panelTab" search-only @close="isPanelOpen = false" />
         <SlackSidePanel
             v-if="slackPanel && verba.active.kind === 'slack'"
             :channel-id="verba.active.id"
@@ -528,6 +566,46 @@ defineExpose({ openSearch: () => openPanel("search") })
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+}
+
+.chat-tabs {
+    display: flex;
+    gap: 2px;
+    padding: 0 16px;
+    border-bottom: 1px solid var(--chat-line);
+    flex: none;
+    overflow-x: auto;
+}
+
+.chat-tabs button {
+    display: inline-flex;
+    gap: 6px;
+    align-items: center;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    background: transparent;
+    padding: 8px 10px;
+    font-size: 13px;
+    color: var(--chat-muted);
+    white-space: nowrap;
+}
+
+.chat-tabs button:hover {
+    color: var(--chat-text);
+}
+
+.chat-tabs button.active {
+    color: var(--chat-text);
+    font-weight: 700;
+    border-bottom-color: var(--desk-accent);
+}
+
+.team-view {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+    padding: 16px 24px 24px;
+    max-width: 760px;
 }
 
 .head-person {

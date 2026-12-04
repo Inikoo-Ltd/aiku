@@ -14,6 +14,7 @@ import TeamRoomPanel from "./TeamRoomPanel.vue"
 export type PanelTab = "search" | "files" | "stats" | "people" | "team"
 
 const tab = defineModel<PanelTab>({ required: true })
+defineProps<{ embedded?: boolean, searchOnly?: boolean }>()
 const emit = defineEmits<{ close: [] }>()
 
 const tabs = computed<{ id: PanelTab, label: string }[]>(() => [
@@ -127,9 +128,10 @@ function openFilesItem(item: FilesLinksItem) {
 </script>
 
 <template>
-    <aside class="panel" aria-label="Chat details">
-        <header>
-            <nav class="tabs">
+    <aside class="panel" :class="{ embedded }" aria-label="Chat details">
+        <header v-if="!embedded">
+            <strong v-if="searchOnly" class="panel-title">Search in this chat</strong>
+            <nav v-else class="tabs">
                 <button v-for="item in tabs" :key="item.id" type="button" :class="{ active: tab === item.id }" @click="tab = item.id">{{ item.label }}</button>
             </nav>
             <button type="button" class="icon-button" aria-label="Close" @click="emit('close')"><Icon :icon="faTimes" /></button>
@@ -221,6 +223,22 @@ function openFilesItem(item: FilesLinksItem) {
     display: flex;
     flex-direction: column;
     background: #ffffff;
+}
+
+.panel-title {
+    flex: 1;
+    padding: 10px 0;
+    font-size: 14px;
+}
+
+.panel.embedded {
+    width: auto;
+    border-left: 0;
+}
+
+.panel.embedded .content {
+    padding: 16px 24px;
+    max-width: 960px;
 }
 
 header {
