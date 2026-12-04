@@ -8,7 +8,6 @@
 
 namespace App\Mcp\Tools;
 
-use App\Models\Web\Website;
 use DomainException;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Str;
@@ -20,9 +19,7 @@ use Illuminate\Support\Str;
  */
 trait WithMailshotLinks
 {
-    public const array SOCIAL_DOMAINS = ['facebook.com', 'instagram.com', 'youtube.com', 'youtu.be', 'linkedin.com', 'tiktok.com', 'x.com', 'twitter.com', 'pinterest.com'];
-
-    public const int MAX_URL_LENGTH = 2048;
+    use WithMcpLinkChecks;
 
     public const array LINK_PATHS = [
         'button' => ['link' => 'descriptor.button.href'],
@@ -50,30 +47,6 @@ trait WithMailshotLinks
         ];
     }
 
-    /**
-     * @return array<int, string>
-     */
-    public static function websiteDomains(int $groupId): array
-    {
-        return Website::where('group_id', $groupId)->whereNotNull('domain')->pluck('domain')
-            ->map(fn (string $domain) => Str::of($domain)->lower()->trim()->after('://')->before('/')->replaceStart('www.', '')->toString())
-            ->filter()->unique()->sort()->values()->all();
-    }
-
-    protected function checkedLink(string $href, array $context): string
-    {
-        $href  = trim($href);
-        $parts = $this->urlParts($href);
-        $host  = $parts['host'] ?? '';
-
-        $allowed = collect([...$context['link_domains'], ...self::SOCIAL_DOMAINS])->contains(fn (string $domain) => $host === $domain || str_ends_with($host, '.'.$domain));
-        if (!$allowed) {
-            throw new DomainException("links may only go to a website of this group's shops or to a social network (".implode(', ', self::SOCIAL_DOMAINS)."); $host is neither");
-        }
-
-        return $href;
-    }
-
     protected function checkedPicture(string $src, array $context): string
     {
         $src   = trim($src);
@@ -84,28 +57,6 @@ trait WithMailshotLinks
         }
 
         return $src;
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    private function urlParts(string $url): array
-    {
-        $parts = parse_url($url);
-        $valid = $url !== ''
-            && mb_strlen($url) <= self::MAX_URL_LENGTH
-            && !preg_match('/[\s"\'<>\\\\]/', $url)
-            && is_array($parts)
-            && strtolower($parts['scheme'] ?? '') === 'https'
-            && !empty($parts['host'])
-            && !isset($parts['user'])
-            && !isset($parts['pass']);
-
-        if (!$valid) {
-            throw new DomainException("'".Str::limit($url, 80)."' is not a plain https address");
-        }
-
-        return [...$parts, 'host' => strtolower($parts['host'])];
     }
 
     private function setLink(array &$layout, array $change, array $aliases, array $context): string

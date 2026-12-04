@@ -84,6 +84,7 @@ use App\Mcp\Tools\AikuMailshotContentTool;
 use App\Models\Comms\Mailshot;
 use App\Models\Dropshipping\ModelHasWebBlocks;
 use App\Actions\Web\ModelHasWebBlocks\UpdateModelHasWebBlocks;
+use App\Actions\Web\Webpage\SyncWebpageWebBlocks;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Lorisleiva\Actions\ActionRequest;
@@ -338,6 +339,12 @@ class RevertMcpChange
     {
         if (Webpage::find($target['webpage_id'])?->publish_scheduled_at) {
             throw ValidationException::withMessages(['message' => __('This page is scheduled to be published, so putting the texts back would go live unreviewed. Cancel the schedule first.')]);
+        }
+
+        if (isset($before['blocks'])) {
+            SyncWebpageWebBlocks::run(Webpage::findOrFail($target['webpage_id']), $before['blocks']);
+
+            return;
         }
 
         foreach ($before['layouts'] as $blockId => $layout) {

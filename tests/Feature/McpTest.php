@@ -2271,6 +2271,236 @@ describe('webpage content tools', function () {
             ->and($this->page->refresh()->is_dirty)->toBeFalse();
     });
 
+    test('lists the blocks in page order with who sees them and a summary', function () {
+        $buttonType = $this->group->webBlockTypes()->where('code', 'button')->first();
+        $button     = App\Actions\Web\ModelHasWebBlocks\StoreModelHasWebBlock::make()->action($this->page, ['web_block_type_id' => $buttonType->id, 'position' => 0]);
+        App\Actions\Web\ModelHasWebBlocks\UpdateModelHasWebBlocks::make()->action($button, ['show_logged_out' => false]);
+
+        actingAs($this->user);
+        $blocks = collect(json_decode((string) app(App\Mcp\Tools\WebpageContentTool::class)->handle(new Laravel\Mcp\Request(['website' => $this->website->slug, 'page' => $this->page->url]))->content(), true)['blocks']);
+
+        expect($blocks->pluck('block_id')->all())->toBe([$button->id, $this->block->id])
+            ->and($blocks->pluck('position')->all())->toBe([1, 2])
+            ->and($blocks[0]['shown_to'])->toBe('logged in customers')
+            ->and($blocks[1]['shown_to'])->toBe('everyone')
+            ->and($blocks[1]['summary'])->toBe('Free delivery over £100');
+    });
+
+    test('adds, duplicates, moves, hides and removes blocks in the draft, and the log puts the page back', function () {
+        $script = App\Actions\Web\ModelHasWebBlocks\StoreModelHasWebBlock::make()->action($this->page, ['web_block_type_id' => $this->group->webBlockTypes()->where('code', 'script')->first()->id]);
+        $layoutChanges = [
+            ['action' => 'add_block', 'type' => 'button', 'position' => 1, 'ref' => 'cta', 'texts' => [['path' => 'data.fieldValue.button.text', 'value' => 'Shop the sale']]],
+            ['action' => 'duplicate', 'block_id' => $this->block->id, 'ref' => 'copy'],
+            ['action' => 'show', 'ref' => 'cta', 'shown_to' => 'logged in customers'],
+            ['action' => 'move', 'ref' => 'copy', 'position' => 1],
+            ['action' => 'remove', 'block_id' => $this->block->id],
+        ];
+        $args = ['website' => $this->website->slug, 'page' => $this->page->url, 'layout_changes' => $layoutChanges];
+
+        AikuServer::actingAs($this->user)->tool(App\Mcp\Tools\WebpageContentTool::class, $args)
+            ->assertOk()
+            ->assertSee(['"saved":false', 'new button (cta) at position 1', 'shown to everyone → logged in customers', '"layout_after"']);
+        expect($this->page->modelHasWebBlocks()->count())->toBe(2);
+
+        AikuServer::actingAs($this->user)->tool(App\Mcp\Tools\WebpageContentWriteTool::class, [...$args, 'request_text' => 'yes'])
+            ->assertOk()
+            ->assertSee('"layout_changes":5');
+
+        $blocks = App\Actions\Web\Webpage\SyncWebpageWebBlocks::state($this->page->refresh());
+        expect(array_column($blocks, 'type'))->toBe(['text', 'button', 'script'])
+            ->and($blocks[0]['layout']['data']['fieldValue']['value'])->toBe('<p>Free delivery over £100</p>')
+            ->and($blocks[0]['id'])->not->toBe($this->block->id)
+            ->and($blocks[1]['layout']['data']['fieldValue']['button']['text'])->toBe('Shop the sale')
+            ->and([$blocks[1]['show_logged_in'], $blocks[1]['show_logged_out']])->toBe([true, false])
+            ->and($blocks[2]['id'])->toBe($script->id)
+            ->and($this->page->is_dirty)->toBeTrue()
+            ->and(json_encode($this->page->published_layout))->not->toContain('Shop the sale');
+
+        $mcpChange = App\Models\SysAdmin\McpChange::latest('id')->first();
+        expect($mcpChange->data['before_text'])->toBe('text: Free delivery over £100 (position 1) | text: (new) | button: (new)')
+            ->and($mcpChange->data['after_text'])->toBe('text: (removed) | text: Free delivery over £100 (position 1) | button: Shop the sale (position 2, shown to logged in customers)');
+
+        App\Actions\SysAdmin\McpChange\RevertMcpChange::run($mcpChange, $this->user);
+
+        $restored = App\Actions\Web\Webpage\SyncWebpageWebBlocks::state($this->page->refresh());
+        expect(array_column($restored, 'type'))->toBe(['text', 'script'])
+            ->and($restored[0]['layout']['data']['fieldValue']['value'])->toBe('<p>Free delivery over £100</p>')
+            ->and($restored[1]['id'])->toBe($script->id);
+    });
+
+    test('layout changes that would touch code, unknown blocks or types change nothing', function (array $change, string $error) {
+        $script = App\Actions\Web\ModelHasWebBlocks\StoreModelHasWebBlock::make()->action($this->page, ['web_block_type_id' => $this->group->webBlockTypes()->where('code', 'script')->first()->id]);
+        $change = array_map(fn ($value) => $value === 'SCRIPT' ? $script->id : $value, $change);
+
+        AikuServer::actingAs($this->user)->tool(App\Mcp\Tools\WebpageContentWriteTool::class, [
+            'website'        => $this->website->slug,
+            'page'           => $this->page->url,
+            'layout_changes' => [['action' => 'add_block', 'type' => 'text'], $change],
+            'request_text'   => 'change it',
+        ])->assertHasErrors([$error]);
+
+        expect($this->page->modelHasWebBlocks()->count())->toBe(2);
+    })->with([
+        [['action' => 'add_block', 'type' => 'script'], 'is not a block type that can be added here'],
+        [['action' => 'add_block', 'type' => 'iframe'], 'is not a block type that can be added here'],
+        [['action' => 'remove', 'block_id' => 'SCRIPT'], 'hold code or are filled by the system'],
+        [['action' => 'move', 'block_id' => 'SCRIPT', 'position' => 1], 'hold code or are filled by the system'],
+        [['action' => 'remove', 'block_id' => 999999999], 'is not on this page'],
+        [['action' => 'move', 'ref' => 'nope', 'position' => 1], 'is not on this page'],
+        [['action' => 'add_block', 'type' => 'text', 'texts' => [['path' => 'data.fieldValue.value', 'value' => '<p>Hi<script>alert(1)</script></p>']]], 'scripts'],
+        [['action' => 'add_block', 'type' => 'text', 'texts' => [['path' => 'data.fieldValue.container.properties.background.color', 'value' => 'red']]], 'is not a text of a text block'],
+    ]);
+
+    test('restyles a block on every screen or on one, in the draft, and the log puts it back', function () {
+        $args = ['website' => $this->website->slug, 'page' => $this->page->url, 'layout_changes' => [
+            ['action' => 'style', 'block_id' => $this->block->id, 'styles' => ['background_color' => '#f5e6d3', 'padding_top' => 24]],
+            ['action' => 'style', 'block_id' => $this->block->id, 'screen' => 'mobile', 'styles' => ['margin_bottom' => 12]],
+        ]];
+
+        AikuServer::actingAs($this->user)->tool(App\Mcp\Tools\WebpageContentTool::class, ['website' => $this->website->slug, 'page' => $this->page->url])
+            ->assertOk()
+            ->assertSee(['"style_properties"', '"background_color":"#fff"']);
+
+        AikuServer::actingAs($this->user)->tool(App\Mcp\Tools\WebpageContentWriteTool::class, [...$args, 'request_text' => 'yes'])
+            ->assertOk()
+            ->assertSee('"layout_changes":2');
+
+        $properties = json_decode(json_encode($this->block->refresh()->webBlock->layout->data->fieldValue->container->properties), true);
+        expect($properties['background'])->toEqual(['color' => '#F5E6D3', 'type' => 'color'])
+            ->and($properties['padding'])->toEqual(['unit' => 'px', 'top' => ['value' => 24]])
+            ->and($properties['margin'])->toEqual(['mobile' => ['unit' => 'px', 'bottom' => ['value' => 12]]])
+            ->and(json_encode($this->page->refresh()->published_layout))->not->toContain('F5E6D3');
+
+        $mcpChange = App\Models\SysAdmin\McpChange::latest('id')->first();
+        expect($mcpChange->data['before_text'])->toBe('text style: background.color #fff, background.type -, margin.mobile.bottom -, padding.top -')
+            ->and($mcpChange->data['after_text'])->toBe('text style: background.color #F5E6D3, background.type color, margin.mobile.bottom 12, padding.top 24');
+
+        App\Actions\SysAdmin\McpChange\RevertMcpChange::run($mcpChange, $this->user);
+
+        expect(json_decode(json_encode($this->block->refresh()->webBlock->layout->data->fieldValue->container->properties), true))->toEqual(['background' => ['color' => '#fff']]);
+    });
+
+    test('styles outside the workshop panel or its values change nothing', function (array $styles, string $error) {
+        AikuServer::actingAs($this->user)->tool(App\Mcp\Tools\WebpageContentWriteTool::class, [
+            'website'        => $this->website->slug,
+            'page'           => $this->page->url,
+            'layout_changes' => [['action' => 'style', 'block_id' => $this->block->id, 'styles' => $styles]],
+            'request_text'   => 'change it',
+        ])->assertHasErrors([$error]);
+
+        expect(json_decode(json_encode($this->block->refresh()->webBlock->layout->data->fieldValue->container->properties), true))->toEqual(['background' => ['color' => '#fff']]);
+    })->with([
+        [['font_size' => 20], 'is not a style that can be changed'],
+        [['padding_top' => 500], 'whole number of pixels from 0 to 200'],
+        [['margin' => -10], 'whole number of pixels from 0 to 200'],
+        [['background_color' => 'red'], 'hex colour'],
+        [['background_color' => 'url(https://evil.example/a.png)'], 'hex colour'],
+        [['text_color' => '#000000'], 'has no text setting'],
+    ]);
+
+    test('points links at a page of the website or a social network and swaps in a picture already on the page', function () {
+        $this->block->webBlock->update(['layout' => ['data' => ['fieldValue' => [
+            'text'   => '<p>Our story</p>',
+            'button' => ['text' => 'Shop now', 'link' => ['type' => 'internal', 'href' => 'https://example.com/a', 'target' => '_self']],
+            'image'  => ['alt' => 'Incense', 'source' => ['original' => 'https://media.aiku.io/a.jpg', 'webp' => 'https://media.aiku.io/a.webp']],
+        ]]]]);
+        $other = App\Actions\Web\ModelHasWebBlocks\StoreModelHasWebBlock::make()->action($this->page, [
+            'web_block_type_id' => $this->group->webBlockTypes()->where('code', 'images')->first()->id,
+            'layout'            => ['data' => ['fieldValue' => ['value' => ['images' => [['source' => ['original' => 'https://media.aiku.io/b.jpg', 'webp' => 'https://media.aiku.io/b.webp'], 'link_data' => null]]]]]],
+        ]);
+        $target = App\Actions\Web\Webpage\StoreWebpage::make()->action($this->website->storefront, App\Models\Web\Webpage::factory()->definition());
+
+        AikuServer::actingAs($this->user)->tool(App\Mcp\Tools\WebpageContentTool::class, ['website' => $this->website->slug, 'page' => $this->page->url])
+            ->assertOk()
+            ->assertSee(['"data.fieldValue.button.link":"https://example.com/a"', '"data.fieldValue.image":"https://media.aiku.io/a.jpg"', '"data.fieldValue.value.images.0.link_data":null']);
+
+        AikuServer::actingAs($this->user)->tool(App\Mcp\Tools\WebpageContentWriteTool::class, [
+            'website'        => $this->website->slug,
+            'page'           => $this->page->url,
+            'layout_changes' => [
+                ['action' => 'set_link', 'block_id' => $this->block->id, 'path' => 'data.fieldValue.button.link', 'href' => '/'.$target->url, 'target' => '_blank'],
+                ['action' => 'set_image', 'block_id' => $this->block->id, 'path' => 'data.fieldValue.image', 'src' => 'https://media.aiku.io/b.jpg', 'alt' => 'Candles'],
+                ['action' => 'set_link', 'block_id' => $other->id, 'path' => 'data.fieldValue.value.images.0.link_data', 'href' => 'https://www.instagram.com/ancientwisdom'],
+            ],
+            'request_text'   => 'yes',
+        ])->assertOk()->assertSee('"layout_changes":3');
+
+        $fieldValue = json_decode(json_encode($this->block->refresh()->webBlock->layout->data->fieldValue), true);
+        expect($fieldValue['button']['link'])->toEqual(['type' => 'internal', 'id' => $target->id, 'url' => $target->url, 'href' => $target->canonical_url, 'canonical_url' => $target->canonical_url, 'target' => '_blank'])
+            ->and($fieldValue['image'])->toEqual(['alt' => 'Candles', 'source' => ['original' => 'https://media.aiku.io/b.jpg', 'webp' => 'https://media.aiku.io/b.webp']])
+            ->and(json_decode(json_encode($other->refresh()->webBlock->layout->data->fieldValue->value->images[0]->link_data), true))
+            ->toEqual(['type' => 'external', 'id' => null, 'url' => null, 'href' => 'https://www.instagram.com/ancientwisdom', 'target' => '_self']);
+
+        $mcpChange = App\Models\SysAdmin\McpChange::latest('id')->first();
+        expect($mcpChange->data['after_text'])->toContain('text link: '.$target->canonical_url)
+            ->toContain('text picture: https://media.aiku.io/b.jpg')
+            ->toContain('images link: https://www.instagram.com/ancientwisdom');
+
+        App\Actions\SysAdmin\McpChange\RevertMcpChange::run($mcpChange, $this->user);
+
+        expect($this->block->refresh()->webBlock->layout->data->fieldValue->button->link->href)->toBe('https://example.com/a')
+            ->and($this->block->webBlock->layout->data->fieldValue->image->source->original)->toBe('https://media.aiku.io/a.jpg');
+    });
+
+    test('links outside our websites and pictures not on the page change nothing', function (array $change, string $error) {
+        $this->block->webBlock->update(['layout' => ['data' => ['fieldValue' => [
+            'button' => ['text' => 'Shop now', 'link' => ['type' => 'internal', 'href' => 'https://example.com/a']],
+            'image'  => ['alt' => 'Incense', 'source' => ['original' => 'https://media.aiku.io/a.jpg']],
+        ]]]]);
+
+        AikuServer::actingAs($this->user)->tool(App\Mcp\Tools\WebpageContentWriteTool::class, [
+            'website'        => $this->website->slug,
+            'page'           => $this->page->url,
+            'layout_changes' => [['block_id' => $this->block->id, ...$change]],
+            'request_text'   => 'change it',
+        ])->assertHasErrors([$error]);
+
+        expect($this->block->refresh()->webBlock->layout->data->fieldValue->button->link->href)->toBe('https://example.com/a');
+    })->with([
+        [['action' => 'set_link', 'path' => 'data.fieldValue.button.link', 'href' => 'https://evil.example/a'], 'is neither'],
+        [['action' => 'set_link', 'path' => 'data.fieldValue.button.link', 'href' => 'https://instagram.com.evil.example/a'], 'is neither'],
+        [['action' => 'set_link', 'path' => 'data.fieldValue.button.link', 'href' => 'http://www.instagram.com/a'], 'is not a plain https address'],
+        [['action' => 'set_link', 'path' => 'data.fieldValue.button.link', 'href' => 'javascript:alert(1)'], 'is not a plain https address'],
+        [['action' => 'set_link', 'path' => 'data.fieldValue.button.link', 'href' => '//evil.example/a'], 'is not a plain https address'],
+        [['action' => 'set_link', 'path' => 'data.fieldValue.button.link', 'href' => '/no-such-page'], 'answers to /no-such-page'],
+        [['action' => 'set_link', 'path' => 'data.fieldValue.button.text', 'href' => 'https://www.instagram.com/a'], 'is not a link of this block'],
+        [['action' => 'set_image', 'path' => 'data.fieldValue.image', 'src' => 'https://media.aiku.io/elsewhere.jpg'], 'already on this page'],
+        [['action' => 'set_image', 'path' => 'data.fieldValue.image', 'src' => 'https://media.aiku.io/a.jpg', 'alt' => '<b>x</b>'], 'plain text'],
+    ]);
+
+    test('follows the workshop rules of each block: what it lets a person delete, hide or duplicate', function (array $change, string $error) {
+        $categories = App\Actions\Web\ModelHasWebBlocks\StoreModelHasWebBlock::make()->action($this->page, ['web_block_type_id' => $this->group->webBlockTypes()->where('code', 'blog-categories')->first()->id]);
+
+        actingAs($this->user);
+        $read = collect(json_decode((string) app(App\Mcp\Tools\WebpageContentTool::class)->handle(new Laravel\Mcp\Request(['website' => $this->website->slug, 'page' => $this->page->url]))->content(), true)['blocks'])->keyBy('block_id');
+        expect($read[$categories->id]['allowed'])->toBe(['edit', 'move'])
+            ->and($read[$this->block->id]['allowed'])->toBe(['edit', 'remove', 'move', 'duplicate', 'show']);
+
+        AikuServer::actingAs($this->user)->tool(App\Mcp\Tools\WebpageContentWriteTool::class, [
+            'website'        => $this->website->slug,
+            'page'           => $this->page->url,
+            'layout_changes' => [['block_id' => $categories->id, ...$change]],
+            'request_text'   => 'change it',
+        ])->assertHasErrors([$error]);
+
+        expect($categories->refresh()->show)->toBeTrue()
+            ->and($this->page->modelHasWebBlocks()->count())->toBe(2);
+    })->with([
+        [['action' => 'remove'], 'does not let this blog-categories block be deleted'],
+        [['action' => 'show', 'shown_to' => 'hidden'], 'does not let who sees this blog-categories block be changed'],
+        [['action' => 'duplicate'], 'does not let this blog-categories block be duplicated'],
+    ]);
+
+    test('the blocks the family template keeps first cannot be moved or removed, and nothing goes above them', function () {
+        $blocks = array_map(fn (string $type) => ['type' => $type, 'fixed' => false], ['family-2', 'products-1', 'family-2-extra-description', 'text']);
+
+        expect(App\Mcp\Tools\WebpageContentTool::familyFixedIndexes($blocks))->toBe([0, 1, 2])
+            ->and(App\Mcp\Tools\WebpageContentTool::familyFixedIndexes([['type' => 'text'], ['type' => 'products-1']]))->toBe([])
+            ->and(App\Mcp\Tools\WebpageContentTool::workshopRefusal(['type' => 'products-1', 'fixed' => true], 'move'))->toContain('keeps its place in the family template')
+            ->and(App\Mcp\Tools\WebpageContentTool::workshopRefusal(['type' => 'text', 'fixed' => true], 'remove'))->toContain('keeps its place in the family template')
+            ->and(App\Mcp\Tools\WebpageContentTool::workshopRefusal(['type' => 'text', 'fixed' => false, 'permissions' => null], 'remove'))->toBeNull();
+    });
+
     test('scripts, event handlers and unknown paths change nothing', function (string $path, string $value, string $error) {
         AikuServer::actingAs($this->user)->tool(App\Mcp\Tools\WebpageContentWriteTool::class, [
             'website'      => $this->website->slug,
@@ -2361,7 +2591,8 @@ describe('webpage content tools', function () {
 
         $mcpChange = App\Models\SysAdmin\McpChange::latest('id')->first();
         expect($mcpChange->type)->toBe(App\Enums\SysAdmin\McpChange\McpChangeTypeEnum::WEBPAGE_CONTENT)
-            ->and($mcpChange->data['after_text'])->toContain('Free delivery over £120');
+            ->and($mcpChange->data['before_text'])->toBe('text: Free delivery over £150')
+            ->and($mcpChange->data['after_text'])->toBe('text: Free delivery over £120');
 
         App\Actions\SysAdmin\McpChange\RevertMcpChange::run($mcpChange, $this->user);
 
