@@ -1,0 +1,18 @@
+{
+  "timeZone": "Europe/London",
+  "runtimeVersion": "V8",
+  "exceptionLogging": "STACKDRIVER",
+  "dataStudio": {
+    "name": "Aiku SEO",
+    "company": "Aiku",
+    "companyUrl": "https://app.aiku.io",
+    "logoUrl": "https://app.aiku.io/favicon.png",
+    "addonUrl": "https://app.aiku.io",
+    "supportUrl": "https://app.aiku.io",
+    "description": "The SEO data of your Aiku shops: rankings and their history, search traffic against competitors, top pages, Search Console queries, backlinks and missing pages. Create a key in Aiku under Profile, Access keys, ticking For Looker Studio.",
+    "authType": ["KEY"],
+    "feeType": ["FREE"]
+  },
+  "urlFetchWhitelist": ["https://app.aiku.io/app/api/seo/"],
+  "oauthScopes": ["https://www.googleapis.com/auth/script.external_request"]
+}

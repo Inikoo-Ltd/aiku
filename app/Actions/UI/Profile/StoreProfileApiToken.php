@@ -17,10 +17,10 @@ class StoreProfileApiToken extends OrgAction
 {
     use AsAction;
 
-    public function handle(User $user, string $name): array
+    public function handle(User $user, string $name, bool $seoOnly = false): array
     {
         return [
-            'token' => $user->createToken($name)->plainTextToken
+            'token' => $user->createToken($name, $seoOnly ? ['seo-read'] : ['*'])->plainTextToken
         ];
     }
 
@@ -32,7 +32,8 @@ class StoreProfileApiToken extends OrgAction
     public function rules(): array
     {
         return [
-            'name' => ['required', 'string', 'max:64']
+            'name'     => ['required', 'string', 'max:64'],
+            'seo_only' => ['sometimes', 'boolean'],
         ];
     }
 
@@ -40,6 +41,6 @@ class StoreProfileApiToken extends OrgAction
     {
         $this->initialisationFromGroup(group(), $request);
 
-        return $this->handle($request->user(), $this->get('name'));
+        return $this->handle($request->user(), $this->get('name'), (bool) $this->get('seo_only', false));
     }
 }

@@ -23,6 +23,8 @@ use App\Actions\Api\Group\Invoice\IndexApiInvoices;
 use App\Actions\Api\Group\Customer\IndexApiCustomers;
 use App\Actions\Api\Group\Organisation\ShowApiOrganisation;
 use App\Actions\Api\Group\Organisation\IndexApiOrganisations;
+use App\Actions\Api\Group\Seo\GetApiSeoTable;
+use App\Actions\Api\Group\Seo\IndexApiSeoShops;
 
 Route::get('/ping', function () {
     return 'pong';
@@ -57,6 +59,11 @@ Route::middleware(['auth:sanctum'])->group(function () {
             });
         });
     });
+});
+
+Route::middleware(['auth:sanctum', 'ability:seo-read'])->prefix('seo')->as('seo.')->group(function () {
+    Route::get('shops', IndexApiSeoShops::class)->name('shops.index');
+    Route::get('shops/{shop:id}/{table}', GetApiSeoTable::class)->name('shops.table');
 });
 
 Route::prefix("chats")
