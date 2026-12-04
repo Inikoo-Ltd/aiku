@@ -108,7 +108,7 @@ class StoreSupplierPortalOrderProposal
 
         return response()->json([
             'proposed'  => $proposals->count(),
-            'order_now' => GetSupplierPortalOrderNow::make()->handle($link->supplier),
+            'order_now' => GetSupplierPortalOrderNow::make()->handle($link->supplier, $token),
         ]);
     }
 }
