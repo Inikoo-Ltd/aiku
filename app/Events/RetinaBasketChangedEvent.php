@@ -8,6 +8,7 @@
 
 namespace App\Events;
 
+use App\Enums\Ordering\Order\OrderStateEnum;
 use Illuminate\Broadcasting\InteractsWithSockets;
 use Illuminate\Broadcasting\PrivateChannel;
 use Illuminate\Contracts\Broadcasting\ShouldBroadcastNow;
@@ -15,6 +16,7 @@ use Illuminate\Contracts\Broadcasting\ShouldRescue;
 use Illuminate\Contracts\Events\ShouldDispatchAfterCommit;
 use Illuminate\Foundation\Events\Dispatchable;
 use Illuminate\Queue\SerializesModels;
+use Illuminate\Support\Facades\DB;
 
 /**
  * A basket's total changed, by the customer in another tab, the stock sync, offers or staff.
@@ -31,6 +33,17 @@ class RetinaBasketChangedEvent implements ShouldBroadcastNow, ShouldRescue, Shou
 
     public function __construct(public int $customerId, public int $orderId)
     {
+    }
+
+    /**
+     * Asked when the event is sent, once the change has committed. A total that moves while the
+     * order is being placed (the cash on delivery fee) commits with the order already submitted:
+     * reloading the checkout then cancels the customer's move to the order page, leaves them on an
+     * empty basket and loses the purchase event (HELP-5118).
+     */
+    public function broadcastWhen(): bool
+    {
+        return DB::table('orders')->where('id', $this->orderId)->where('state', OrderStateEnum::CREATING->value)->exists();
     }
 
     public function broadcastWith(): array

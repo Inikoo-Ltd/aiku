@@ -851,6 +851,15 @@ class Kernel extends ConsoleKernel
             );
 
             $this->logSchedule(
+                $schedule->command('shopify:sync-fulfilment-orders')->hourlyAt(40)->withoutOverlapping()->onOneServer()->sentryMonitor(
+                    monitorSlug: 'SyncShopifyFulfilmentOrders',
+                ),
+                name: 'SyncShopifyFulfilmentOrders',
+                type: 'command',
+                scheduledAt: now()->format('H:i')
+            );
+
+            $this->logSchedule(
                 $schedule->command('ebay:update-inventory')->everyTwoHours()->withoutOverlapping()->onOneServer()->sentryMonitor(
                     monitorSlug: 'UpdateInventoryInEbayPortfolio',
                 ),

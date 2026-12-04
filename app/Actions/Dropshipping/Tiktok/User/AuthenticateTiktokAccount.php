@@ -8,6 +8,7 @@
 
 namespace App\Actions\Dropshipping\Tiktok\User;
 
+use App\Actions\Dropshipping\WithSignedConnectToken;
 use App\Actions\OrgAction;
 use App\Actions\Traits\WithActionUpdate;
 use App\Enums\Ordering\Platform\PlatformTypeEnum;
@@ -29,10 +30,30 @@ class AuthenticateTiktokAccount extends OrgAction
     use AsAction;
     use WithAttributes;
     use WithActionUpdate;
+    use WithSignedConnectToken;
 
+    public const string STATE_PURPOSE = 'tiktok-state';
+    public const string ONBOARDING_CODE_PURPOSE = 'tiktok-onboarding-code';
+
+    /**
+     * The callback has no session, so the state is the only thing that says which customer started
+     * the connection: it is honoured only when we signed it. No state at all is a seller who
+     * authorised from TikTok before having an account, kept without a customer until they sign in.
+     */
     public function handle(array $modelData): RedirectResponse|string
     {
         try {
+            $customer = null;
+            if (Arr::get($modelData, 'state')) {
+                $customer = Customer::find(Arr::get($this->readConnectToken(self::STATE_PURPOSE, Arr::get($modelData, 'state')), 'customer_id'));
+
+                if (!$customer) {
+                    Log::warning('TikTok authorisation refused: the state is not one we signed, or it expired', ['state_length' => strlen((string) Arr::get($modelData, 'state'))]);
+
+                    return $this->redirectToOnboarding(__('This connection link is no longer valid. Go back to your account, reload the page and connect again.'));
+                }
+            }
+
             $platform = Platform::where('type', PlatformTypeEnum::TIKTOK->value)->first();
             $response = Http::get(config('services.tiktok.auth_url')."/api/v2/token/get", [
                 'app_key' => config('services.tiktok.client_id'),
@@ -42,11 +63,6 @@ class AuthenticateTiktokAccount extends OrgAction
             ]);
 
             $data = json_decode($response->getBody(), true);
-
-            $customer = null;
-            if (Arr::get($modelData, 'state')) {
-                $customer = Customer::find(base64_decode(Arr::get($modelData, 'state')));
-            }
 
             if (isset($data['data']['access_token'])) {
                 $userData = $data['data'];
@@ -100,12 +116,7 @@ class AuthenticateTiktokAccount extends OrgAction
                 $model = __('tiktok.access_token');
             }
 
-            return redirect()->route('aiku-public.tiktok.onboarding', [
-                'tiktok_code' => base64_encode(json_encode([
-                    'tiktok_user_id' => $model instanceof TiktokUser ? $model->id : null,
-                    'message' => $model instanceof TiktokUser ? null : $model
-                ]))
-            ]);
+            return $this->redirectToOnboarding($model);
 
         } catch (\Exception $e) {
             Log::error('API Request failed: ' . $e->getMessage());
@@ -114,11 +125,21 @@ class AuthenticateTiktokAccount extends OrgAction
         }
     }
 
+    private function redirectToOnboarding(TiktokUser|string $model): RedirectResponse
+    {
+        return redirect()->route('aiku-public.tiktok.onboarding', [
+            'tiktok_code' => $this->signConnectToken(self::ONBOARDING_CODE_PURPOSE, [
+                'tiktok_user_id' => $model instanceof TiktokUser ? $model->id : null,
+                'message' => $model instanceof TiktokUser ? null : $model
+            ])
+        ]);
+    }
+
     public function redirectToTikTok(Customer $customer): string
     {
         $clientId = config('services.tiktok.client_id');
         $redirectUri = route('webhooks.tiktok.callback');
-        $state = base64_encode($customer->id);
+        $state = $this->signConnectToken(self::STATE_PURPOSE, ['customer_id' => $customer->id]);
 
         return config('services.tiktok.auth_url')."/oauth/authorize?app_key={$clientId}&state={$state}&redirect_uri={$redirectUri}";
     }

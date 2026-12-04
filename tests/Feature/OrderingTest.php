@@ -5603,6 +5603,25 @@ test('retina basket lines resolve their webpage and image without a query per li
     }
 });
 
+test('a basket change that commits with the order already placed does not reload the checkout', function () {
+    $basket     = StoreOrder::make()->action($this->customer, Order::factory()->definition());
+    $broadcasts = \Illuminate\Support\Facades\Broadcast::spy();
+
+    event(new RetinaBasketChangedEvent($basket->customer_id, $basket->id));
+    $broadcasts->shouldHaveReceived('queue')->once();
+
+    DB::transaction(fn () => event(new RetinaBasketChangedEvent($basket->customer_id, $basket->id)));
+    $broadcasts->shouldHaveReceived('queue')->twice();
+
+    DB::transaction(function () use ($basket) {
+        event(new RetinaBasketChangedEvent($basket->customer_id, $basket->id));
+        $basket->updateQuietly(['state' => OrderStateEnum::SUBMITTED]);
+    });
+    $broadcasts->shouldHaveReceived('queue')->twice();
+
+    $basket->updateQuietly(['state' => OrderStateEnum::CREATING]);
+});
+
 test('a basket line may exceed stock, is zeroed while out of stock and restored when back, never blocking the order', function () {
     Event::fake([RetinaBasketChangedEvent::class]);
     $basket = StoreOrder::make()->action($this->customer, Order::factory()->definition());

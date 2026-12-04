@@ -7,10 +7,9 @@ import { useCopyText } from "@/Composables/useCopyText"
 import { router, usePage } from "@inertiajs/vue3"
 
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
-import { faCopy, faSpinner } from "@fal"
+import { faCopy } from "@fal"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import axios from "axios"
-import { notify } from "@kyvg/vue3-notification"
 import { ctrans } from "@/Composables/useTrans"
 import LoadingIcon from "@/Components/Utils/LoadingIcon.vue"
 import { retinaLayoutStructure } from "@/Composables/useRetinaLayoutStructure"
@@ -37,6 +36,7 @@ const props = defineProps<{
                 }
             }
         }
+        pending_payment_id?: string | null
         order_payment_api_point: string
     }
     needToPay: number
@@ -51,12 +51,15 @@ const currencyCode = props.currency_code || layout.iris?.currency?.code
 
 const isLoading = ref(true)
 const isLoadingAfterSuccess = ref(false)
-const MAX_RETRIES = 12;
+const MAX_RETRIES = 24;
 const retryCount = ref(0);
-const fromPendingRedirect = ref(false)
+const errorMessage = ref("")
 
 
 const hitWebhookAfterSuccess = async (paymentResponseId: string) => {
+  let status = 'pending'
+  let responseData: { order_id?: number, msg?: string } = {}
+
   try {
     isLoadingAfterSuccess.value = true
     const response = await axios.post(
@@ -68,54 +71,28 @@ const hitWebhookAfterSuccess = async (paymentResponseId: string) => {
       }
     );
 
-
-    const { status, msg } = response.data;
-
-    if (status === 'success') {
-      retryCount.value = 0
-      router.post(route('retina.redirect_success_paid_order', {
-        order: response.data.order_id,
-      }));
-
-    }else if (status === 'error') {
-      console.warn("Payment error:", msg);
-      // ✅ Show modal with specific error message
-      notify({
-              title: ctrans('Something went wrong'),
-              text: response.data.msg ? response.data.msg : ctrans('Failed to communicate with the payment service.'),
-              type: 'error',
-          });
-
-      if (fromPendingRedirect.value) {
-          setTimeout(() => window.location.reload(), 2500)
-      }
-
-    } else {
-
-      if (retryCount.value < MAX_RETRIES) {
-        retryCount.value++;
-        console.info(`Retrying... attempt ${retryCount.value} of ${MAX_RETRIES}`);
-        setTimeout(() => hitWebhookAfterSuccess(paymentResponseId), 5000);
-      } else {
-        retryCount.value = 0
-        notify({
-            title: ctrans('Payment still processing'),
-            text: ctrans('Your order will be submitted automatically once the payment is confirmed.'),
-            type: 'warn',
-            duration: 10000,
-        });
-      }
-  }
+    responseData = response.data
+    status = response.data.status
   } catch (error) {
     console.error("Checkout webhook failed:", error);
-    retryCount.value = 0
-    notify({
-      title: ctrans('Something went wrong'),
-      text: error.data?.message || error?.message || ctrans('Failed to communicate with the payment service.'),
-      type: 'error',
-    });
   } finally {
     isLoadingAfterSuccess.value = false
+  }
+
+  if (status === 'success') {
+    retryCount.value = 0
+    router.post(route('retina.redirect_success_paid_order', {
+      order: responseData.order_id,
+    }));
+  } else if (status === 'error') {
+    retryCount.value = 0
+    errorMessage.value = responseData.msg || ctrans('Failed to communicate with the payment service.')
+    setTimeout(() => window.location.reload(), 4000)
+  } else if (retryCount.value < MAX_RETRIES) {
+    retryCount.value++;
+    setTimeout(() => hitWebhookAfterSuccess(paymentResponseId), 5000);
+  } else {
+    retryCount.value = 0
   }
 };
 
@@ -141,9 +118,8 @@ onMounted(async () => {
     staleSessionCheck = setInterval(reloadIfSessionStale, 60 * 1000)
     document.addEventListener("visibilitychange", reloadIfSessionStale)
 
-    const pendingPaymentId = usePage().props?.flash?.pending_cko_payment_id
+    const pendingPaymentId = props.data.pending_payment_id || usePage().props?.flash?.pending_cko_payment_id
     if (pendingPaymentId) {
-        fromPendingRedirect.value = true
         paymentResponseId.value = pendingPaymentId
         isLoading.value = false
         hitWebhookAfterSuccess(pendingPaymentId)
@@ -216,31 +192,17 @@ const onClickCopy = (textToCopy: string) => {
                 </div>
             </template>
 
-            <div v-else class="h-64 flex flex-col items-center justify-center gap-y-2 bg-gray-100 border border-gray-300 rounded">
+            <div v-else class="h-64 px-4 text-center flex flex-col items-center justify-center gap-y-2 bg-gray-100 border border-gray-300 rounded">
                 <FontAwesomeIcon icon="fal fa-check-circle" class="text-3xl ml-1 text-green-500" fixed-width aria-hidden="true" />
                 <div>{{ ctrans("Payment done. Waiting for confirmation...") }}</div>
+                <div class="text-sm text-gray-500">{{ ctrans("Your order will be submitted automatically once the payment is confirmed.") }}</div>
+                <LoadingIcon v-if="retryCount > 0" class="text-xl text-gray-500" />
+                <div v-if="errorMessage" class="text-sm text-red-600">{{ errorMessage }}</div>
             </div>
 
-            <div v-show="isLoadingAfterSuccess" class="bg-black/70 text-white text-5xl flex justify-center items-center absolute top-0 h-full w-full z-10">
+            <div v-show="isLoadingAfterSuccess && retryCount === 0" class="bg-black/70 text-white text-5xl flex justify-center items-center absolute top-0 h-full w-full z-10">
                 <LoadingIcon />
             </div>
         </div>
-
-        <Transition name="fade">
-            <div v-if="retryCount > 0"
-                class="absolute inset-0 xmt-4 px-4 py-2 rounded-lg bg-black/10 backdrop-blur-sm border border-black/50 text-yellow-600 text-lg font-medium flex items-center justify-center gap-2 xanimate-pulse">
-                <FontAwesomeIcon :icon="faSpinner" class="animate-spin" fixed-width />
-                {{ ctrans("Retrying payment... Attempt :retryCount of :max_entries", { retryCount: retryCount, max_entries: MAX_RETRIES }) }}
-            </div>
-        </Transition>
     </div>
 </template>
-
-<style scoped>
-    .fade-enter-active, .fade-leave-active {
-  transition: opacity 0.3s ease;
-}
-.fade-enter-from, .fade-leave-to {
-  opacity: 0;
-}
-</style>

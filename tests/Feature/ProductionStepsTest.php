@@ -1373,6 +1373,23 @@ test('HELP-4232 a mix batch size is set on the kg steps of many artefacts at onc
         ->assertSessionHasNoErrors();
     expect($mixBatchOf($artefacts[1], $mixTask))->toBeNull()
         ->and($mixBatchOf($artefacts[0], $mixTask))->toBe(50.0);
+
+    $pourTask = StoreManufactureTask::make()->action($this->production, ['code' => 'PRS'.$suffix, 'name' => 'Pouring '.$suffix, 'is_piece_rate' => true]);
+    $artefacts[1]->manufactureTasks()->sync([
+        $pourTask->id => ['position' => 1, 'units_per_artefact' => 8, 'unit_name' => 'melts'],
+        $packTask->id => ['position' => 2, 'units_per_artefact' => 1],
+    ]);
+    $boxes = StoreJobOrderItem::make()->action($jobOrder, ['artefact_id' => $artefacts[1]->id, 'quantity' => 40]);
+    $printed = \App\Actions\Production\JobOrder\PdfJobOrder::make();
+    expect($printed->lineSteps(collect([$item->refresh()])))->toBe([
+        ['name' => 'Mixing '.$suffix, 'quantity' => '11.28 kg'],
+        ['name' => 'Packing '.$suffix, 'quantity' => '13 + 2 loose packs of 6 (80 pieces)'],
+    ])
+        ->and($printed->lineSteps(collect([$boxes->refresh()])))->toBe([
+            ['name' => 'Pouring '.$suffix, 'quantity' => '320 melts (8 per unit)'],
+            ['name' => 'Packing '.$suffix, 'quantity' => '40 pieces'],
+        ]);
+    get(route('grp.org.productions.show.operations.job-orders.pdf', [$this->organisation->slug, $this->production->slug, $jobOrder->slug]))->assertOk();
 });
 
 test('HELP-4279 a mix is made in 56.4 kg batches, and the production manager keeps the list of batch sizes', function () {

@@ -86,6 +86,7 @@ use App\Actions\Catalogue\ProductCategory\UI\GetFamilyPageScore;
 use App\Actions\Web\Seo\AskWebmastersToImplementSeoReview;
 use App\Actions\Web\Seo\StoreProductSeoReview;
 use App\Actions\Web\Seo\ValidateProductSeoReview;
+use App\Actions\Web\Webpage\GetWebpageStructuredDataSource;
 use App\Actions\Catalogue\Product\StoreProductWebpage;
 use App\Enums\Web\Webpage\WebpageStateEnum;
 use App\Actions\Catalogue\Product\UI\GetProductSeoReview;
@@ -1036,6 +1037,31 @@ test('UI show product setting page shows the master meta description and the web
             ->etc());
 
     $product->updateQuietly(['master_product_id' => null]);
+});
+
+test('the settings of a product that is no longer for sale open without its structured data', function () {
+    createWebsite($this->shop);
+    $product = $this->product->refresh();
+    $webpage = $product->webpage ?? StoreProductWebpage::make()->action($product);
+    $wasForSale = $product->is_for_sale;
+    $wasVariantLeader = $product->is_variant_leader;
+    $publishedLayout = $webpage->published_layout;
+    $product->updateQuietly(['is_for_sale' => false, 'is_variant_leader' => false]);
+    $webpage->updateQuietly(['published_layout' => ['web_blocks' => [['type' => 'product-1', 'show' => true, 'visibility' => ['in' => true, 'out' => true], 'web_block' => ['layout' => ['data' => ['fieldValue' => []]]]]]]]);
+
+    try {
+        expect(GetWebpageStructuredDataSource::run($webpage->refresh()))->toBeNull();
+
+        get(route('grp.org.shops.show.catalogue.products.all_products.setting', [$this->organisation->slug, $this->shop->slug, $product->slug]))
+            ->assertOk()
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->component('Org/Catalogue/ProductSetting')
+                ->where('shop.webpage.structured_data_source', null)
+                ->etc());
+    } finally {
+        $product->updateQuietly(['is_for_sale' => $wasForSale, 'is_variant_leader' => $wasVariantLeader]);
+        $webpage->updateQuietly(['published_layout' => $publishedLayout]);
+    }
 });
 
 test('the SEO team adds structured data straight to a product page, without webmaster validation', function () {
