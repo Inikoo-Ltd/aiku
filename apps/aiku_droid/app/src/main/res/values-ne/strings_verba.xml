@@ -1,0 +1,114 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tab_verba">Verba</string>
+    <string name="verba_title">Verba</string>
+    <string name="verba_section_home">गृहपृष्ठ</string>
+    <string name="verba_section_ops">V·Ops</string>
+    <string name="verba_section_verbs">Verbs</string>
+    <string name="verba_section_desks">V·Desks</string>
+    <string name="verba_section_activity">गतिविधि</string>
+    <string name="verba_section_calls">कलहरू</string>
+    <string name="verba_search">Verba मा खोज्नुहोस्</string>
+    <string name="verba_new_verb">नयाँ Verb</string>
+    <string name="verba_settings">Verba सेटिङ</string>
+    <string name="verba_failed">Verba लोड गर्न सकिएन</string>
+    <string name="verba_star">तारा लगाउनुहोस्</string>
+    <string name="verba_unstar">तारा हटाउनुहोस्</string>
+    <string name="verba_starred_toast">तारा लगाइयो</string>
+    <string name="verba_unstarred_toast">तारा हटाइयो</string>
+    <string name="verba_undo">अघिल्लो अवस्थामा फर्काउनुहोस्</string>
+    <string name="verba_you_prefix">तपाईं: %1$s</string>
+    <string name="verba_voice_message">भ्वाइस सन्देश</string>
+    <string name="verba_photo">फोटो</string>
+    <string name="verba_attachment">संलग्नक</string>
+    <string name="verba_yesterday">हिजो</string>
+    <string name="verba_today">आज</string>
+
+    <string name="verba_ops_filter_all">सबै</string>
+    <string name="verba_ops_filter_unread">नपढिएका</string>
+    <string name="verba_ops_filter_delivery_notes">डेलिभरी नोटहरू</string>
+    <string name="verba_ops_filter_picking">पिकिङ</string>
+    <string name="verba_ops_filter_orders">अर्डरहरू</string>
+    <string name="verba_ops_filter_tasks">कार्यहरू</string>
+    <string name="verba_ops_filter_tickets">टिकटहरू</string>
+    <string name="verba_ops_empty_title">कुनै कार्य च्याट छैन</string>
+    <string name="verba_ops_empty_body">डेलिभरी नोट, पिकिङ सत्र, अर्डर, कार्य र टिकटसम्बन्धी च्याटहरू यहाँ देखिन्छन्।</string>
+    <string name="verba_context_delivery_note">डेलिभरी नोट</string>
+    <string name="verba_context_picking_session">पिकिङ सत्र</string>
+    <string name="verba_context_order">अर्डर</string>
+    <string name="verba_context_task">कार्य</string>
+    <string name="verba_context_ticket">टिकट</string>
+    <string name="verba_context_customer_chat">ग्राहक च्याट</string>
+    <string name="verba_context_record">रेकर्ड</string>
+
+    <string name="verba_find_coworker">सहकर्मी खोज्नुहोस्</string>
+    <string name="verba_online_now">अहिले अनलाइन · %1$d</string>
+    <string name="verba_teams">टिमहरू</string>
+    <string name="verba_direct_messages">प्रत्यक्ष सन्देशहरू</string>
+    <string name="verba_verbs_empty_title">अहिलेसम्म कुनै प्रत्यक्ष सन्देश छैन</string>
+    <string name="verba_verbs_empty_body">सहकर्मीलाई सन्देश पठाउन नयाँ Verb सुरु गर्नुहोस्।</string>
+
+    <string name="verba_desks_filter_all">सबै</string>
+    <string name="verba_desks_filter_public">सार्वजनिक</string>
+    <string name="verba_desks_filter_private">निजी</string>
+    <string name="verba_desks_search">सबै च्यानलमा खोज्नुहोस्</string>
+    <string name="verba_desks_private_tag">निजी</string>
+    <string name="verba_desks_slack_tag">Slack बाट</string>
+    <string name="verba_desks_empty_title">कुनै V·Desk छैन</string>
+    <string name="verba_desks_empty_body">Slack जोडेपछि Slack च्यानलहरू देखिन्छन्।</string>
+
+    <string name="verba_new_verb_title">नयाँ Verb</string>
+    <string name="verba_new_verb_search">मानिसहरू खोज्नुहोस्</string>
+    <string name="verba_new_verb_failed">च्याट सुरु गर्न सकिएन</string>
+
+    <string name="verba_chat_failed">यो च्याट लोड गर्न सकिएन</string>
+    <string name="verba_chat_placeholder">%1$s लाई सन्देश</string>
+    <string name="verba_chat_send">पठाउनुहोस्</string>
+    <string name="verba_chat_send_failed">सन्देश पठाइएन</string>
+    <string name="verba_chat_closed">तपाईं यो च्याटमा लेख्न सक्नुहुन्न</string>
+    <string name="verba_chat_typing">%1$s लेख्दै हुनुहुन्छ…</string>
+    <string name="verba_chat_online">अनलाइन</string>
+    <string name="verba_chat_members">%1$d सदस्य</string>
+    <string name="verba_chat_open_record">खोल्नुहोस्</string>
+    <string name="verba_chat_replying_to">%1$s लाई जवाफ दिँदै</string>
+    <string name="verba_chat_cancel_reply">जवाफ रद्द गर्नुहोस्</string>
+    <string name="verba_chat_forwarded">फर्वार्ड गरिएको</string>
+    <string name="verba_chat_important">महत्त्वपूर्ण</string>
+    <string name="verba_chat_translated">अनुवाद गरिएको · मूल देखाउनुहोस्</string>
+    <string name="verba_chat_show_translation">अनुवाद देखाउनुहोस्</string>
+    <string name="verba_chat_sent">पठाइयो</string>
+    <string name="verba_chat_delivered">पुग्यो</string>
+    <string name="verba_chat_read">पढियो</string>
+    <string name="verba_chat_menu">च्याट मेनु</string>
+    <string name="verba_chat_voice_call">भ्वाइस कल</string>
+    <string name="verba_chat_video_call">भिडियो कल</string>
+    <string name="verba_chat_add">फोटो वा फाइल थप्नुहोस्</string>
+    <string name="verba_chat_empty">अहिलेसम्म कुनै सन्देश छैन। नमस्ते भन्नुहोस्।</string>
+    <string name="verba_chat_replies">%1$d जवाफ</string>
+    <string name="verba_slack_deleted">यो सन्देश मेटाइयो</string>
+
+    <string name="verba_message_actions">सन्देश कार्यहरू</string>
+    <string name="verba_action_reply">जवाफ दिनुहोस्</string>
+    <string name="verba_action_forward">फर्वार्ड गर्नुहोस्</string>
+    <string name="verba_action_translate">अनुवाद गर्नुहोस्</string>
+    <string name="verba_action_copy">पाठ कपी गर्नुहोस्</string>
+    <string name="verba_copied">कपी गरियो</string>
+    <string name="verba_remove_attachment">संलग्नक हटाउनुहोस्</string>
+    <string name="verba_forward_title">यहाँ फर्वार्ड गर्नुहोस्</string>
+    <string name="verba_forward_search">च्याट खोज्नुहोस्</string>
+    <string name="verba_forwarded_toast">फर्वार्ड गरियो</string>
+    <string name="verba_forward_failed">सन्देश फर्वार्ड भएन</string>
+    <string name="verba_search_in_chat">च्याटमा खोज्नुहोस्</string>
+    <string name="verba_search_close">खोज बन्द गर्नुहोस्</string>
+    <string name="verba_search_position">%2$d मध्ये %1$d</string>
+    <string name="verba_search_older">पुरानो नतिजा</string>
+    <string name="verba_search_newer">नयाँ नतिजा</string>
+
+    <string name="verba_join_title">Verba मा सामेल हुनुहोस्</string>
+    <string name="verba_join_body">प्रत्यक्ष सन्देश र कार्य च्याटमा लेख्न आफ्नो Slack लाई Verba सँग जोड्नुहोस्।</string>
+    <string name="verba_join_deadline">%1$s देखि V·Ops च्याटमा लेख्न तपाईंले Verba मा सामेल हुनुपर्छ।</string>
+    <string name="verba_join_open">वेबमा सामेल हुनुहोस्</string>
+
+    <string name="verba_coming_title">चाँडै यो एपमा</string>
+    <string name="verba_coming_body">अहिलेलाई यसका लागि वेबमा Verba प्रयोग गर्नुहोस्।</string>
+</resources>

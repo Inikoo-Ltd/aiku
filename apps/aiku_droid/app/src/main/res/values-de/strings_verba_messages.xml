@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="verba_remind_me">Erinnern</string>
+    <string name="verba_remind_in_hour">In 1 Stunde</string>
+    <string name="verba_remind_tomorrow">Morgen um 9:00</string>
+    <string name="verba_remind_pick">Datum und Uhrzeit wählen</string>
+    <string name="verba_remind_set">Erinnerung für %1$s gesetzt</string>
+    <string name="verba_remind_failed">Die Erinnerung wurde nicht gesetzt</string>
+    <string name="verba_ticket_action">In ein Ticket umwandeln</string>
+    <string name="verba_ticket_title">Neues Ticket aus dieser Nachricht</string>
+    <string name="verba_ticket_subject">Betreff</string>
+    <string name="verba_ticket_description">Beschreibung</string>
+    <string name="verba_ticket_private_note">Diese Nachricht ist privat. Ihr Text wird in das Ticket kopiert.</string>
+    <string name="verba_ticket_create">Ticket erstellen</string>
+    <string name="verba_ticket_created">Ticket erstellt</string>
+    <string name="verba_ticket_failed">Das Ticket wurde nicht erstellt</string>
+    <string name="verba_ticket_loading">Ticket wird vorbereitet…</string>
+    <string name="verba_voice_play">Sprachnachricht abspielen</string>
+    <string name="verba_voice_pause">Sprachnachricht pausieren</string>
+    <string name="verba_voice_failed">Die Sprachnachricht konnte nicht abgespielt werden</string>
+    <string name="verba_voice_record">Sprachnotiz aufnehmen</string>
+    <string name="verba_voice_send">Sprachnotiz senden</string>
+    <string name="verba_voice_cancel">Aufnahme abbrechen</string>
+    <string name="verba_voice_recording">Aufnahme %1$s</string>
+    <string name="verba_voice_no_permission">Erlauben Sie das Mikrofon, um Sprachnotizen aufzunehmen</string>
+    <string name="verba_voice_record_failed">Die Sprachnotiz konnte nicht aufgenommen werden</string>
+    <string name="verba_gif">GIF</string>
+    <string name="verba_gif_title">GIF senden</string>
+    <string name="verba_gif_search">GIFs suchen</string>
+    <string name="verba_gif_empty">Keine GIFs gefunden</string>
+    <string name="verba_gif_failed">GIFs konnten nicht geladen werden</string>
+    <string name="verba_reaction_more">Weitere Reaktionen</string>
+    <string name="verba_reactions_smileys">Smileys</string>
+    <string name="verba_reactions_gestures">Gesten</string>
+    <string name="verba_reactions_work">Arbeit</string>
+    <string name="verba_reactions_hearts">Herzen</string>
+    <string name="verba_video">Video</string>
+    <string name="verba_play_video">Video abspielen</string>
+</resources>

@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="verba_push_channel_messages">Verba messages</string>
+    <string name="verba_push_channel_messages_description">Direct messages, group messages and mentions in Verba. They say who wrote, never what.</string>
+    <string name="verba_push_channel_calls">Verba calls</string>
+    <string name="verba_push_channel_calls_description">Rings when a colleague calls you in Verba.</string>
+    <string name="verba_call_answer">Answer</string>
+    <string name="verba_call_decline">Decline</string>
+    <string name="verba_call_voice">Voice call</string>
+    <string name="verba_call_video">Video call</string>
+    <string name="verba_call_incoming_voice">Incoming voice call</string>
+    <string name="verba_call_incoming_video">Incoming video call</string>
+    <string name="verba_call_ringing">Ringing…</string>
+    <string name="verba_call_connecting">Connecting…</string>
+    <string name="verba_call_in_call">In the call · %1$s</string>
+    <string name="verba_call_ended">The call has ended</string>
+    <string name="verba_call_failed">The call could not be started</string>
+    <string name="verba_call_join_failed">You could not join the call</string>
+    <string name="verba_call_no_answer">No answer</string>
+    <string name="verba_call_mute">Mute</string>
+    <string name="verba_call_unmute">Unmute</string>
+    <string name="verba_call_camera_on">Turn camera on</string>
+    <string name="verba_call_camera_off">Turn camera off</string>
+    <string name="verba_call_speaker_on">Speaker on</string>
+    <string name="verba_call_speaker_off">Speaker off</string>
+    <string name="verba_call_hang_up">Hang up</string>
+    <string name="verba_call_you">You</string>
+    <string name="verba_call_waiting_for_others">Waiting for the others to join</string>
+</resources>

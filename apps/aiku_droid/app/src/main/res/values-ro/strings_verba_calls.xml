@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="verba_push_channel_messages">Mesaje Verba</string>
+    <string name="verba_push_channel_messages_description">Mesaje directe, mesaje de grup și mențiuni în Verba. Arată cine a scris, niciodată ce.</string>
+    <string name="verba_push_channel_calls">Apeluri Verba</string>
+    <string name="verba_push_channel_calls_description">Sună când un coleg vă apelează în Verba.</string>
+    <string name="verba_call_answer">Răspundeți</string>
+    <string name="verba_call_decline">Respingeți</string>
+    <string name="verba_call_voice">Apel vocal</string>
+    <string name="verba_call_video">Apel video</string>
+    <string name="verba_call_incoming_voice">Apel vocal primit</string>
+    <string name="verba_call_incoming_video">Apel video primit</string>
+    <string name="verba_call_ringing">Sună…</string>
+    <string name="verba_call_connecting">Se conectează…</string>
+    <string name="verba_call_in_call">În apel · %1$s</string>
+    <string name="verba_call_ended">Apelul s-a încheiat</string>
+    <string name="verba_call_failed">Apelul nu a putut fi pornit</string>
+    <string name="verba_call_join_failed">Nu v-ați putut alătura apelului</string>
+    <string name="verba_call_no_answer">Niciun răspuns</string>
+    <string name="verba_call_mute">Dezactivați sunetul</string>
+    <string name="verba_call_unmute">Activați sunetul</string>
+    <string name="verba_call_camera_on">Porniți camera</string>
+    <string name="verba_call_camera_off">Opriți camera</string>
+    <string name="verba_call_speaker_on">Difuzor pornit</string>
+    <string name="verba_call_speaker_off">Difuzor oprit</string>
+    <string name="verba_call_hang_up">Închideți</string>
+    <string name="verba_call_you">Dvs.</string>
+    <string name="verba_call_waiting_for_others">Se așteaptă alăturarea celorlalți</string>
+</resources>

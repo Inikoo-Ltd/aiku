@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="verba_push_channel_messages">Повідомлення Verba</string>
+    <string name="verba_push_channel_messages_description">Особисті, групові повідомлення та згадки у Verba. Вони кажуть, хто написав, але ніколи — що.</string>
+    <string name="verba_push_channel_calls">Дзвінки Verba</string>
+    <string name="verba_push_channel_calls_description">Дзвонить, коли колега телефонує вам у Verba.</string>
+    <string name="verba_call_answer">Відповісти</string>
+    <string name="verba_call_decline">Відхилити</string>
+    <string name="verba_call_voice">Голосовий дзвінок</string>
+    <string name="verba_call_video">Відеодзвінок</string>
+    <string name="verba_call_incoming_voice">Вхідний голосовий дзвінок</string>
+    <string name="verba_call_incoming_video">Вхідний відеодзвінок</string>
+    <string name="verba_call_ringing">Дзвонить…</string>
+    <string name="verba_call_connecting">Підключення…</string>
+    <string name="verba_call_in_call">У дзвінку · %1$s</string>
+    <string name="verba_call_ended">Дзвінок завершено</string>
+    <string name="verba_call_failed">Не вдалося почати дзвінок</string>
+    <string name="verba_call_join_failed">Не вдалося приєднатися до дзвінка</string>
+    <string name="verba_call_no_answer">Немає відповіді</string>
+    <string name="verba_call_mute">Вимкнути мікрофон</string>
+    <string name="verba_call_unmute">Увімкнути мікрофон</string>
+    <string name="verba_call_camera_on">Увімкнути камеру</string>
+    <string name="verba_call_camera_off">Вимкнути камеру</string>
+    <string name="verba_call_speaker_on">Гучномовець увімкнено</string>
+    <string name="verba_call_speaker_off">Гучномовець вимкнено</string>
+    <string name="verba_call_hang_up">Завершити</string>
+    <string name="verba_call_you">Ви</string>
+    <string name="verba_call_waiting_for_others">Очікування, поки приєднаються інші</string>
+</resources>

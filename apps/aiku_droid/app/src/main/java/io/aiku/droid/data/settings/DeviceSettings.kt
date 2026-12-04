@@ -37,6 +37,15 @@ class DeviceSettings(private val preferences: SharedPreferences) : WarehouseSele
 
     override val scanPreferences: StateFlow<ScanPreferences> = currentScanPreferences.asStateFlow()
 
+    private val currentVerbaPushOn = MutableStateFlow(preferences.getBoolean(VERBA_PUSH_KEY, true))
+
+    val isVerbaPushOn: StateFlow<Boolean> = currentVerbaPushOn.asStateFlow()
+
+    fun updateVerbaPushOn(isOn: Boolean) {
+        preferences.edit { putBoolean(VERBA_PUSH_KEY, isOn) }
+        currentVerbaPushOn.value = isOn
+    }
+
     fun updateAppearance(appearance: Appearance) {
         val organisationId = activeOrganisationId
         if (currentThemePerOrganisation.value && organisationId != null) {
@@ -136,6 +145,7 @@ class DeviceSettings(private val preferences: SharedPreferences) : WarehouseSele
         const val THEME_PER_ORGANISATION_KEY = "appearance_theme_per_organisation"
         const val ORGANISATION_THEME_KEY_PREFIX = "appearance_theme_organisation_"
         const val OPEN_ON_LAST_SCREEN_KEY = "open_on_last_screen"
+        const val VERBA_PUSH_KEY = "verba_push_on"
         const val LAST_SCREEN_KEY_PREFIX = "last_screen_"
         const val SAVED_SCREEN_SEPARATOR = "\n"
     }

@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="verba_push_channel_messages">Messaggi di Verba</string>
+    <string name="verba_push_channel_messages_description">Messaggi diretti, messaggi di gruppo e menzioni in Verba. Dicono chi ha scritto, mai cosa.</string>
+    <string name="verba_push_channel_calls">Chiamate di Verba</string>
+    <string name="verba_push_channel_calls_description">Squilla quando un collega La chiama in Verba.</string>
+    <string name="verba_call_answer">Rispondi</string>
+    <string name="verba_call_decline">Rifiuta</string>
+    <string name="verba_call_voice">Chiamata vocale</string>
+    <string name="verba_call_video">Videochiamata</string>
+    <string name="verba_call_incoming_voice">Chiamata vocale in arrivo</string>
+    <string name="verba_call_incoming_video">Videochiamata in arrivo</string>
+    <string name="verba_call_ringing">Squilla…</string>
+    <string name="verba_call_connecting">Connessione…</string>
+    <string name="verba_call_in_call">In chiamata · %1$s</string>
+    <string name="verba_call_ended">La chiamata è terminata</string>
+    <string name="verba_call_failed">Impossibile avviare la chiamata</string>
+    <string name="verba_call_join_failed">Non è stato possibile unirsi alla chiamata</string>
+    <string name="verba_call_no_answer">Nessuna risposta</string>
+    <string name="verba_call_mute">Disattiva audio</string>
+    <string name="verba_call_unmute">Riattiva audio</string>
+    <string name="verba_call_camera_on">Accendi fotocamera</string>
+    <string name="verba_call_camera_off">Spegni fotocamera</string>
+    <string name="verba_call_speaker_on">Vivavoce attivo</string>
+    <string name="verba_call_speaker_off">Vivavoce disattivato</string>
+    <string name="verba_call_hang_up">Riaggancia</string>
+    <string name="verba_call_you">Lei</string>
+    <string name="verba_call_waiting_for_others">In attesa che si uniscano gli altri</string>
+</resources>

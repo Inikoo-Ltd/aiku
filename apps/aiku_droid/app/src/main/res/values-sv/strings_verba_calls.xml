@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="verba_push_channel_messages">Verba-meddelanden</string>
+    <string name="verba_push_channel_messages_description">Direktmeddelanden, gruppmeddelanden och omnämnanden i Verba. De visar vem som skrev, aldrig vad.</string>
+    <string name="verba_push_channel_calls">Verba-samtal</string>
+    <string name="verba_push_channel_calls_description">Ringer när en kollega ringer dig i Verba.</string>
+    <string name="verba_call_answer">Svara</string>
+    <string name="verba_call_decline">Avvisa</string>
+    <string name="verba_call_voice">Röstsamtal</string>
+    <string name="verba_call_video">Videosamtal</string>
+    <string name="verba_call_incoming_voice">Inkommande röstsamtal</string>
+    <string name="verba_call_incoming_video">Inkommande videosamtal</string>
+    <string name="verba_call_ringing">Ringer…</string>
+    <string name="verba_call_connecting">Ansluter…</string>
+    <string name="verba_call_in_call">I samtalet · %1$s</string>
+    <string name="verba_call_ended">Samtalet har avslutats</string>
+    <string name="verba_call_failed">Samtalet kunde inte startas</string>
+    <string name="verba_call_join_failed">Du kunde inte gå med i samtalet</string>
+    <string name="verba_call_no_answer">Inget svar</string>
+    <string name="verba_call_mute">Stäng av ljud</string>
+    <string name="verba_call_unmute">Slå på ljud</string>
+    <string name="verba_call_camera_on">Slå på kameran</string>
+    <string name="verba_call_camera_off">Stäng av kameran</string>
+    <string name="verba_call_speaker_on">Högtalare på</string>
+    <string name="verba_call_speaker_off">Högtalare av</string>
+    <string name="verba_call_hang_up">Lägg på</string>
+    <string name="verba_call_you">Du</string>
+    <string name="verba_call_waiting_for_others">Väntar på att de andra ska gå med</string>
+</resources>

@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="verba_push_channel_messages">Съобщения във Verba</string>
+    <string name="verba_push_channel_messages_description">Лични съобщения, групови съобщения и споменавания във Verba. Казват кой е писал, никога какво.</string>
+    <string name="verba_push_channel_calls">Обаждания във Verba</string>
+    <string name="verba_push_channel_calls_description">Звъни, когато колега ви се обади във Verba.</string>
+    <string name="verba_call_answer">Отговори</string>
+    <string name="verba_call_decline">Откажи</string>
+    <string name="verba_call_voice">Гласово обаждане</string>
+    <string name="verba_call_video">Видеообаждане</string>
+    <string name="verba_call_incoming_voice">Входящо гласово обаждане</string>
+    <string name="verba_call_incoming_video">Входящо видеообаждане</string>
+    <string name="verba_call_ringing">Звъни…</string>
+    <string name="verba_call_connecting">Свързване…</string>
+    <string name="verba_call_in_call">В разговор · %1$s</string>
+    <string name="verba_call_ended">Разговорът приключи</string>
+    <string name="verba_call_failed">Обаждането не можа да започне</string>
+    <string name="verba_call_join_failed">Не успяхте да се присъедините към разговора</string>
+    <string name="verba_call_no_answer">Няма отговор</string>
+    <string name="verba_call_mute">Заглуши</string>
+    <string name="verba_call_unmute">Включи звука</string>
+    <string name="verba_call_camera_on">Включи камерата</string>
+    <string name="verba_call_camera_off">Изключи камерата</string>
+    <string name="verba_call_speaker_on">Високоговорител включен</string>
+    <string name="verba_call_speaker_off">Високоговорител изключен</string>
+    <string name="verba_call_hang_up">Затвори</string>
+    <string name="verba_call_you">Вие</string>
+    <string name="verba_call_waiting_for_others">Изчакване останалите да се присъединят</string>
+</resources>

@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="verba_remind_me">Připomenout</string>
+    <string name="verba_remind_in_hour">Za 1 hodinu</string>
+    <string name="verba_remind_tomorrow">Zítra v 9:00</string>
+    <string name="verba_remind_pick">Vybrat datum a čas</string>
+    <string name="verba_remind_set">Připomenutí nastaveno na %1$s</string>
+    <string name="verba_remind_failed">Připomenutí nebylo nastaveno</string>
+    <string name="verba_ticket_action">Převést na tiket</string>
+    <string name="verba_ticket_title">Nový tiket z této zprávy</string>
+    <string name="verba_ticket_subject">Předmět</string>
+    <string name="verba_ticket_description">Popis</string>
+    <string name="verba_ticket_private_note">Tato zpráva je soukromá. Její text bude zkopírován do tiketu.</string>
+    <string name="verba_ticket_create">Vytvořit tiket</string>
+    <string name="verba_ticket_created">Tiket vytvořen</string>
+    <string name="verba_ticket_failed">Tiket nebyl vytvořen</string>
+    <string name="verba_ticket_loading">Připravuje se tiket…</string>
+    <string name="verba_voice_play">Přehrát hlasovou zprávu</string>
+    <string name="verba_voice_pause">Pozastavit hlasovou zprávu</string>
+    <string name="verba_voice_failed">Hlasovou zprávu se nepodařilo přehrát</string>
+    <string name="verba_voice_record">Nahrát hlasovou poznámku</string>
+    <string name="verba_voice_send">Odeslat hlasovou poznámku</string>
+    <string name="verba_voice_cancel">Zrušit nahrávání</string>
+    <string name="verba_voice_recording">Nahrávání %1$s</string>
+    <string name="verba_voice_no_permission">Povolte mikrofon pro nahrávání hlasových poznámek</string>
+    <string name="verba_voice_record_failed">Hlasovou poznámku se nepodařilo nahrát</string>
+    <string name="verba_gif">GIF</string>
+    <string name="verba_gif_title">Poslat GIF</string>
+    <string name="verba_gif_search">Hledat GIFy</string>
+    <string name="verba_gif_empty">Žádné GIFy nenalezeny</string>
+    <string name="verba_gif_failed">GIFy se nepodařilo načíst</string>
+    <string name="verba_reaction_more">Další reakce</string>
+    <string name="verba_reactions_smileys">Smajlíky</string>
+    <string name="verba_reactions_gestures">Gesta</string>
+    <string name="verba_reactions_work">Práce</string>
+    <string name="verba_reactions_hearts">Srdce</string>
+    <string name="verba_video">Video</string>
+    <string name="verba_play_video">Přehrát video</string>
+</resources>

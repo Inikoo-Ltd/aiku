@@ -82,3 +82,14 @@ import kotlinx.serialization.Serializable
 @Serializable data object OvertimeRoute
 @Serializable data object ClockingCalendarRoute
 @Serializable data class ClockingErrorRoute(val kind: String, val message: String? = null, val scanned: String? = null)
+@Serializable data class VerbaRoute(val section: String = "home")
+@Serializable data class VerbaChatRoute(val ulid: String, val title: String, val messageId: Long? = null)
+@Serializable data class VerbaSlackChatRoute(val channelId: Long, val title: String)
+@Serializable data class VerbaProfileRoute(val userId: Long, val conversationUlid: String? = null)
+@Serializable data class VerbaMediaRoute(val title: String, val conversationUlid: String? = null, val slackChannelId: Long? = null, val tab: String = "media")
+@Serializable data class VerbaDeskDetailsRoute(val title: String, val slackChannelId: Long? = null, val conversationUlid: String? = null)
+@Serializable data object VerbaSettingsRoute
+@Serializable data object VerbaSearchRoute
+@Serializable data object VerbaNewChatRoute
+@Serializable data class VerbaCallRoute(val callId: Long, val conversationUlid: String, val title: String, val isVideo: Boolean = false, val isIncoming: Boolean = false, val callUlid: String = "")
+@Serializable data class VerbaCallSummaryRoute(val callId: Long, val title: String)

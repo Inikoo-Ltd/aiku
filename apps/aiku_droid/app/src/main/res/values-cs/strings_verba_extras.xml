@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="verba_cancel">Zrušit</string>
+    <string name="verba_menu_nickname">Nastavit přezdívku</string>
+    <string name="verba_menu_wallpaper">Tapeta pro tento chat</string>
+    <string name="verba_nickname_only_you">Vidíte ji jen vy</string>
+    <string name="verba_nickname_explained">Zobrazuje se místo skutečného jména ve vašich seznamech, v záhlaví tohoto chatu a ve zmínkách. Všichni ostatní dál vidí „%1$s“.</string>
+    <string name="verba_nickname_count">%1$d / %2$d</string>
+    <string name="verba_nickname_save">Uložit přezdívku</string>
+    <string name="verba_nickname_use_own">Použít vlastní jméno</string>
+    <string name="verba_nickname_saved">Přezdívka uložena</string>
+    <string name="verba_nickname_failed">Přezdívka nebyla uložena</string>
+    <string name="verba_wallpaper_only_you">Vidíte ji jen vy. Ostatní chaty si ponechají tapetu z nastavení Verba.</string>
+    <string name="verba_wallpaper_pattern">Vzor</string>
+    <string name="verba_wallpaper_colour">Barva</string>
+    <string name="verba_wallpaper_none">Žádná</string>
+    <string name="verba_wallpaper_save">Uložit pro tento chat</string>
+    <string name="verba_wallpaper_default">Použít moji výchozí tapetu</string>
+    <string name="verba_wallpaper_default_short">Výchozí</string>
+    <string name="verba_wallpaper_saved">Tapeta uložena</string>
+    <string name="verba_wallpaper_failed">Tapeta nebyla uložena</string>
+    <string name="verba_wallpaper_dots">Tečky</string>
+    <string name="verba_wallpaper_waves">Vlny</string>
+    <string name="verba_wallpaper_watercolour">Akvarel</string>
+    <string name="verba_wallpaper_snow">Zimní světla</string>
+    <string name="verba_wallpaper_colour_only">Barva</string>
+    <string name="verba_wallpaper_preview_them">Můžete odložit 2 krabice stranou?</string>
+    <string name="verba_wallpaper_preview_me">Hotovo, jsou na místě 4.</string>
+
+    <string name="verba_profile_title">Profil</string>
+    <string name="verba_profile_failed">Tento profil se nepodařilo načíst</string>
+    <string name="verba_profile_message">Zpráva</string>
+    <string name="verba_profile_search">Hledat</string>
+    <string name="verba_profile_real_name">%1$s · vaše přezdívka pro tuto osobu</string>
+    <string name="verba_profile_online">Právě online</string>
+    <string name="verba_profile_last_seen">Naposledy viděn %1$s</string>
+    <string name="verba_profile_minutes_ago">před %1$d min</string>
+    <string name="verba_profile_hours_ago">před %1$d h</string>
+    <string name="verba_profile_days_ago">před %1$d dny</string>
+    <string name="verba_profile_local_time">%1$s místního času</string>
+    <string name="verba_profile_nickname_row">Přezdívka, kterou vidíte jen vy</string>
+    <string name="verba_profile_no_nickname">Žádná</string>
+
+    <string name="verba_media_title">Média, soubory a odkazy</string>
+    <string name="verba_media_failed">Média, soubory a odkazy se nepodařilo načíst</string>
+    <string name="verba_media_tab_media">Média %1$d</string>
+    <string name="verba_media_tab_files">Soubory %1$d</string>
+    <string name="verba_media_tab_links">Odkazy %1$d</string>
+    <string name="verba_media_empty_title">Zatím nic nesdíleno</string>
+    <string name="verba_media_empty_body">Zde se zobrazují fotky, soubory a odkazy sdílené v tomto chatu.</string>
+    <string name="verba_media_more">Načíst další</string>
+    <string name="verba_media_save">Uložit do telefonu</string>
+    <string name="verba_media_copy_link">Kopírovat odkaz</string>
+    <string name="verba_media_link_copied">Odkaz zkopírován</string>
+
+    <string name="verba_desk_title">Podrobnosti V·Desku</string>
+    <string name="verba_desk_failed">Tento V·Desk se nepodařilo načíst</string>
+    <string name="verba_desk_public">Veřejný</string>
+    <string name="verba_desk_from_slack_note">Převzato z firemního Slacku. Zprávy napsané zde se objeví i ve Slacku.</string>
+    <string name="verba_desk_this_week">Tento týden: zprávy %1$d, lidé %2$d</string>
+    <string name="verba_desk_members">Členové (%1$d)</string>
+    <string name="verba_desk_slack_member_count">Členové ve Slacku: %1$d</string>
+    <string name="verba_desk_no_member_list">Slack nesdílí, kdo je v kanálech převzatých do Verba, proto zde není seznam členů, jen jejich počet.</string>
+    <string name="verba_desk_search_members">Hledat členy</string>
+    <string name="verba_desk_see_all">Zobrazit všechny členy (%1$d)</string>
+</resources>

@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="verba_push_channel_messages">Verba संदेश</string>
+    <string name="verba_push_channel_messages_description">Verba में सीधे संदेश, समूह संदेश और उल्लेख। ये बताते हैं कि किसने लिखा, कभी नहीं कि क्या लिखा।</string>
+    <string name="verba_push_channel_calls">Verba कॉल</string>
+    <string name="verba_push_channel_calls_description">जब कोई सहकर्मी आपको Verba में कॉल करता है तो घंटी बजती है।</string>
+    <string name="verba_call_answer">जवाब दें</string>
+    <string name="verba_call_decline">अस्वीकार करें</string>
+    <string name="verba_call_voice">वॉइस कॉल</string>
+    <string name="verba_call_video">वीडियो कॉल</string>
+    <string name="verba_call_incoming_voice">आने वाली वॉइस कॉल</string>
+    <string name="verba_call_incoming_video">आने वाली वीडियो कॉल</string>
+    <string name="verba_call_ringing">घंटी बज रही है…</string>
+    <string name="verba_call_connecting">कनेक्ट हो रहा है…</string>
+    <string name="verba_call_in_call">कॉल में · %1$s</string>
+    <string name="verba_call_ended">कॉल समाप्त हो गई</string>
+    <string name="verba_call_failed">कॉल शुरू नहीं हो सकी</string>
+    <string name="verba_call_join_failed">आप कॉल से नहीं जुड़ सके</string>
+    <string name="verba_call_no_answer">कोई जवाब नहीं</string>
+    <string name="verba_call_mute">म्यूट करें</string>
+    <string name="verba_call_unmute">अनम्यूट करें</string>
+    <string name="verba_call_camera_on">कैमरा चालू करें</string>
+    <string name="verba_call_camera_off">कैमरा बंद करें</string>
+    <string name="verba_call_speaker_on">स्पीकर चालू</string>
+    <string name="verba_call_speaker_off">स्पीकर बंद</string>
+    <string name="verba_call_hang_up">कॉल काटें</string>
+    <string name="verba_call_you">आप</string>
+    <string name="verba_call_waiting_for_others">बाकी लोगों के जुड़ने की प्रतीक्षा</string>
+</resources>

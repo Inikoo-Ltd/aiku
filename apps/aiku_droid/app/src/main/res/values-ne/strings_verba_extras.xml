@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="verba_cancel">रद्द गर्नुहोस्</string>
+    <string name="verba_menu_nickname">उपनाम राख्नुहोस्</string>
+    <string name="verba_menu_wallpaper">यो च्याटको वालपेपर</string>
+    <string name="verba_nickname_only_you">तपाईं मात्र देख्नुहुन्छ</string>
+    <string name="verba_nickname_explained">तपाईंका सूचीहरू, यो च्याटको हेडर र उल्लेखहरूमा वास्तविक नामको सट्टा देखिन्छ। अरू सबैले अझै \"%1$s\" देख्छन्।</string>
+    <string name="verba_nickname_count">%1$d / %2$d</string>
+    <string name="verba_nickname_save">उपनाम सुरक्षित गर्नुहोस्</string>
+    <string name="verba_nickname_use_own">उहाँकै नाम प्रयोग गर्नुहोस्</string>
+    <string name="verba_nickname_saved">उपनाम सुरक्षित गरियो</string>
+    <string name="verba_nickname_failed">उपनाम सुरक्षित भएन</string>
+    <string name="verba_wallpaper_only_you">तपाईं मात्र देख्नुहुन्छ। तपाईंका अरू च्याटमा Verba सेटिङको वालपेपर रहन्छ।</string>
+    <string name="verba_wallpaper_pattern">ढाँचा</string>
+    <string name="verba_wallpaper_colour">रङ</string>
+    <string name="verba_wallpaper_none">कुनै पनि होइन</string>
+    <string name="verba_wallpaper_save">यो च्याटका लागि सुरक्षित गर्नुहोस्</string>
+    <string name="verba_wallpaper_default">मेरो पूर्वनिर्धारित वालपेपर प्रयोग गर्नुहोस्</string>
+    <string name="verba_wallpaper_default_short">पूर्वनिर्धारित</string>
+    <string name="verba_wallpaper_saved">वालपेपर सुरक्षित गरियो</string>
+    <string name="verba_wallpaper_failed">वालपेपर सुरक्षित भएन</string>
+    <string name="verba_wallpaper_dots">थोप्लाहरू</string>
+    <string name="verba_wallpaper_waves">छालहरू</string>
+    <string name="verba_wallpaper_watercolour">जलरङ</string>
+    <string name="verba_wallpaper_snow">जाडोका बत्तीहरू</string>
+    <string name="verba_wallpaper_colour_only">रङ</string>
+    <string name="verba_wallpaper_preview_them">के तपाईं 2 बाकस छुट्याएर राख्न सक्नुहुन्छ?</string>
+    <string name="verba_wallpaper_preview_me">भयो, ती बे 4 मा छन्।</string>
+
+    <string name="verba_profile_title">प्रोफाइल</string>
+    <string name="verba_profile_failed">यो प्रोफाइल लोड गर्न सकिएन</string>
+    <string name="verba_profile_message">सन्देश</string>
+    <string name="verba_profile_search">खोज्नुहोस्</string>
+    <string name="verba_profile_real_name">%1$s · उहाँका लागि तपाईंको उपनाम</string>
+    <string name="verba_profile_online">अहिले अनलाइन</string>
+    <string name="verba_profile_last_seen">अन्तिम पटक देखिएको %1$s</string>
+    <string name="verba_profile_minutes_ago">%1$d मिनेट अघि</string>
+    <string name="verba_profile_hours_ago">%1$d घण्टा अघि</string>
+    <string name="verba_profile_days_ago">%1$d दिन अघि</string>
+    <string name="verba_profile_local_time">%1$s स्थानीय समय</string>
+    <string name="verba_profile_nickname_row">तपाईं मात्र देख्ने उपनाम</string>
+    <string name="verba_profile_no_nickname">कुनै पनि होइन</string>
+
+    <string name="verba_media_title">मिडिया, फाइल र लिङ्कहरू</string>
+    <string name="verba_media_failed">मिडिया, फाइल र लिङ्कहरू लोड गर्न सकिएन</string>
+    <string name="verba_media_tab_media">मिडिया %1$d</string>
+    <string name="verba_media_tab_files">फाइलहरू %1$d</string>
+    <string name="verba_media_tab_links">लिङ्कहरू %1$d</string>
+    <string name="verba_media_empty_title">अहिलेसम्म केही साझा गरिएको छैन</string>
+    <string name="verba_media_empty_body">यो च्याटमा साझा गरिएका फोटो, फाइल र लिङ्कहरू यहाँ देखिन्छन्।</string>
+    <string name="verba_media_more">थप लोड गर्नुहोस्</string>
+    <string name="verba_media_save">फोनमा सुरक्षित गर्नुहोस्</string>
+    <string name="verba_media_copy_link">लिङ्क कपी गर्नुहोस्</string>
+    <string name="verba_media_link_copied">लिङ्क कपी गरियो</string>
+
+    <string name="verba_desk_title">V·Desk विवरण</string>
+    <string name="verba_desk_failed">यो V·Desk लोड गर्न सकिएन</string>
+    <string name="verba_desk_public">सार्वजनिक</string>
+    <string name="verba_desk_from_slack_note">कम्पनीको Slack बाट ल्याइएको। यहाँ लेखिएका सन्देशहरू Slack मा पनि देखिन्छन्।</string>
+    <string name="verba_desk_this_week">यो हप्ता: %2$d जनाबाट %1$d सन्देश</string>
+    <string name="verba_desk_members">सदस्यहरू (%1$d)</string>
+    <string name="verba_desk_slack_member_count">Slack मा %1$d सदस्य</string>
+    <string name="verba_desk_no_member_list">Verba मा ल्याइएका च्यानलमा को छन् भनेर Slack ले साझा गर्दैन, त्यसैले यहाँ सदस्य सूची छैन, संख्या मात्र छ।</string>
+    <string name="verba_desk_search_members">सदस्यहरू खोज्नुहोस्</string>
+    <string name="verba_desk_see_all">सबै %1$d सदस्य हेर्नुहोस्</string>
+</resources>

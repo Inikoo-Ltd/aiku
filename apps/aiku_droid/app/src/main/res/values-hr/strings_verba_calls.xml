@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="verba_push_channel_messages">Poruke u Verbi</string>
+    <string name="verba_push_channel_messages_description">Izravne poruke, grupne poruke i spominjanja u Verbi. Kažu tko je pisao, nikad što.</string>
+    <string name="verba_push_channel_calls">Pozivi u Verbi</string>
+    <string name="verba_push_channel_calls_description">Zvoni kad vas kolega nazove u Verbi.</string>
+    <string name="verba_call_answer">Javi se</string>
+    <string name="verba_call_decline">Odbij</string>
+    <string name="verba_call_voice">Glasovni poziv</string>
+    <string name="verba_call_video">Videopoziv</string>
+    <string name="verba_call_incoming_voice">Dolazni glasovni poziv</string>
+    <string name="verba_call_incoming_video">Dolazni videopoziv</string>
+    <string name="verba_call_ringing">Zvoni…</string>
+    <string name="verba_call_connecting">Povezivanje…</string>
+    <string name="verba_call_in_call">U pozivu · %1$s</string>
+    <string name="verba_call_ended">Poziv je završio</string>
+    <string name="verba_call_failed">Poziv se nije mogao pokrenuti</string>
+    <string name="verba_call_join_failed">Niste se mogli pridružiti pozivu</string>
+    <string name="verba_call_no_answer">Nema odgovora</string>
+    <string name="verba_call_mute">Isključi zvuk</string>
+    <string name="verba_call_unmute">Uključi zvuk</string>
+    <string name="verba_call_camera_on">Uključi kameru</string>
+    <string name="verba_call_camera_off">Isključi kameru</string>
+    <string name="verba_call_speaker_on">Zvučnik uključen</string>
+    <string name="verba_call_speaker_off">Zvučnik isključen</string>
+    <string name="verba_call_hang_up">Prekini</string>
+    <string name="verba_call_you">Vi</string>
+    <string name="verba_call_waiting_for_others">Čeka se da se ostali pridruže</string>
+</resources>

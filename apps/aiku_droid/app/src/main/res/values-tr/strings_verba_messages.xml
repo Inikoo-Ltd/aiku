@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="verba_remind_me">Bana hatırlat</string>
+    <string name="verba_remind_in_hour">1 saat sonra</string>
+    <string name="verba_remind_tomorrow">Yarın 9:00\'da</string>
+    <string name="verba_remind_pick">Tarih ve saat seç</string>
+    <string name="verba_remind_set">Hatırlatıcı %1$s için ayarlandı</string>
+    <string name="verba_remind_failed">Hatırlatıcı ayarlanmadı</string>
+    <string name="verba_ticket_action">Talebe dönüştür</string>
+    <string name="verba_ticket_title">Bu mesajdan yeni talep</string>
+    <string name="verba_ticket_subject">Konu</string>
+    <string name="verba_ticket_description">Açıklama</string>
+    <string name="verba_ticket_private_note">Bu mesaj özel. Metni talebe kopyalanacak.</string>
+    <string name="verba_ticket_create">Talep oluştur</string>
+    <string name="verba_ticket_created">Talep oluşturuldu</string>
+    <string name="verba_ticket_failed">Talep oluşturulmadı</string>
+    <string name="verba_ticket_loading">Talep hazırlanıyor…</string>
+    <string name="verba_voice_play">Sesli mesajı oynat</string>
+    <string name="verba_voice_pause">Sesli mesajı duraklat</string>
+    <string name="verba_voice_failed">Sesli mesaj oynatılamadı</string>
+    <string name="verba_voice_record">Sesli not kaydet</string>
+    <string name="verba_voice_send">Sesli notu gönder</string>
+    <string name="verba_voice_cancel">Kaydı iptal et</string>
+    <string name="verba_voice_recording">Kaydediliyor %1$s</string>
+    <string name="verba_voice_no_permission">Sesli not kaydetmek için mikrofona izin verin</string>
+    <string name="verba_voice_record_failed">Sesli not kaydedilemedi</string>
+    <string name="verba_gif">GIF</string>
+    <string name="verba_gif_title">GIF gönder</string>
+    <string name="verba_gif_search">GIF ara</string>
+    <string name="verba_gif_empty">GIF bulunamadı</string>
+    <string name="verba_gif_failed">GIF\'ler yüklenemedi</string>
+    <string name="verba_reaction_more">Daha fazla tepki</string>
+    <string name="verba_reactions_smileys">Yüz ifadeleri</string>
+    <string name="verba_reactions_gestures">Hareketler</string>
+    <string name="verba_reactions_work">İş</string>
+    <string name="verba_reactions_hearts">Kalpler</string>
+    <string name="verba_video">Video</string>
+    <string name="verba_play_video">Videoyu oynat</string>
+</resources>

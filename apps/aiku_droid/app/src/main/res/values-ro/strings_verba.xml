@@ -1,0 +1,114 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tab_verba">Verba</string>
+    <string name="verba_title">Verba</string>
+    <string name="verba_section_home">Acasă</string>
+    <string name="verba_section_ops">V·Ops</string>
+    <string name="verba_section_verbs">Verbs</string>
+    <string name="verba_section_desks">V·Desks</string>
+    <string name="verba_section_activity">Activitate</string>
+    <string name="verba_section_calls">Apeluri</string>
+    <string name="verba_search">Căutați în Verba</string>
+    <string name="verba_new_verb">Verb nou</string>
+    <string name="verba_settings">Setări Verba</string>
+    <string name="verba_failed">Verba nu a putut fi încărcat</string>
+    <string name="verba_star">Marcați cu stea</string>
+    <string name="verba_unstar">Eliminați steaua</string>
+    <string name="verba_starred_toast">Marcat cu stea</string>
+    <string name="verba_unstarred_toast">Stea eliminată</string>
+    <string name="verba_undo">Anulare</string>
+    <string name="verba_you_prefix">Dvs.: %1$s</string>
+    <string name="verba_voice_message">Mesaj vocal</string>
+    <string name="verba_photo">Fotografie</string>
+    <string name="verba_attachment">Atașament</string>
+    <string name="verba_yesterday">Ieri</string>
+    <string name="verba_today">Astăzi</string>
+
+    <string name="verba_ops_filter_all">Toate</string>
+    <string name="verba_ops_filter_unread">Necitite</string>
+    <string name="verba_ops_filter_delivery_notes">Avize de expediere</string>
+    <string name="verba_ops_filter_picking">Picking</string>
+    <string name="verba_ops_filter_orders">Comenzi</string>
+    <string name="verba_ops_filter_tasks">Sarcini</string>
+    <string name="verba_ops_filter_tickets">Tichete</string>
+    <string name="verba_ops_empty_title">Niciun chat de lucru</string>
+    <string name="verba_ops_empty_body">Aici apar chaturile despre avize de expediere, sesiuni de picking, comenzi, sarcini și tichete.</string>
+    <string name="verba_context_delivery_note">Aviz de expediere</string>
+    <string name="verba_context_picking_session">Sesiune de picking</string>
+    <string name="verba_context_order">Comandă</string>
+    <string name="verba_context_task">Sarcină</string>
+    <string name="verba_context_ticket">Tichet</string>
+    <string name="verba_context_customer_chat">Chat cu clientul</string>
+    <string name="verba_context_record">Înregistrare</string>
+
+    <string name="verba_find_coworker">Găsiți un coleg</string>
+    <string name="verba_online_now">Online acum · %1$d</string>
+    <string name="verba_teams">Echipe</string>
+    <string name="verba_direct_messages">Mesaje directe</string>
+    <string name="verba_verbs_empty_title">Încă nu aveți mesaje directe</string>
+    <string name="verba_verbs_empty_body">Începeți un Verb nou pentru a scrie unui coleg.</string>
+
+    <string name="verba_desks_filter_all">Toate</string>
+    <string name="verba_desks_filter_public">Publice</string>
+    <string name="verba_desks_filter_private">Private</string>
+    <string name="verba_desks_search">Căutați în toate canalele</string>
+    <string name="verba_desks_private_tag">Privat</string>
+    <string name="verba_desks_slack_tag">Din Slack</string>
+    <string name="verba_desks_empty_title">Niciun V·Desk</string>
+    <string name="verba_desks_empty_body">Canalele Slack apar după ce conectați Slack.</string>
+
+    <string name="verba_new_verb_title">Verb nou</string>
+    <string name="verba_new_verb_search">Căutați persoane</string>
+    <string name="verba_new_verb_failed">Chatul nu a putut fi pornit</string>
+
+    <string name="verba_chat_failed">Acest chat nu a putut fi încărcat</string>
+    <string name="verba_chat_placeholder">Mesaj către %1$s</string>
+    <string name="verba_chat_send">Trimiteți</string>
+    <string name="verba_chat_send_failed">Mesajul nu a fost trimis</string>
+    <string name="verba_chat_closed">Nu puteți scrie în acest chat</string>
+    <string name="verba_chat_typing">%1$s scrie…</string>
+    <string name="verba_chat_online">Online</string>
+    <string name="verba_chat_members">Membri: %1$d</string>
+    <string name="verba_chat_open_record">Deschideți</string>
+    <string name="verba_chat_replying_to">Răspuns către %1$s</string>
+    <string name="verba_chat_cancel_reply">Anulați răspunsul</string>
+    <string name="verba_chat_forwarded">Redirecționat</string>
+    <string name="verba_chat_important">Important</string>
+    <string name="verba_chat_translated">Tradus · Afișați originalul</string>
+    <string name="verba_chat_show_translation">Afișați traducerea</string>
+    <string name="verba_chat_sent">Trimis</string>
+    <string name="verba_chat_delivered">Livrat</string>
+    <string name="verba_chat_read">Citit</string>
+    <string name="verba_chat_menu">Meniul chatului</string>
+    <string name="verba_chat_voice_call">Apel vocal</string>
+    <string name="verba_chat_video_call">Apel video</string>
+    <string name="verba_chat_add">Adăugați fotografii sau fișiere</string>
+    <string name="verba_chat_empty">Încă nu există mesaje. Salutați.</string>
+    <string name="verba_chat_replies">Răspunsuri: %1$d</string>
+    <string name="verba_slack_deleted">Acest mesaj a fost șters</string>
+
+    <string name="verba_message_actions">Acțiuni pentru mesaj</string>
+    <string name="verba_action_reply">Răspundeți</string>
+    <string name="verba_action_forward">Redirecționați</string>
+    <string name="verba_action_translate">Traduceți</string>
+    <string name="verba_action_copy">Copiați textul</string>
+    <string name="verba_copied">Copiat</string>
+    <string name="verba_remove_attachment">Eliminați atașamentul</string>
+    <string name="verba_forward_title">Redirecționați către</string>
+    <string name="verba_forward_search">Căutați chaturi</string>
+    <string name="verba_forwarded_toast">Redirecționat</string>
+    <string name="verba_forward_failed">Mesajul nu a fost redirecționat</string>
+    <string name="verba_search_in_chat">Căutați în chat</string>
+    <string name="verba_search_close">Închideți căutarea</string>
+    <string name="verba_search_position">%1$d din %2$d</string>
+    <string name="verba_search_older">Rezultatul mai vechi</string>
+    <string name="verba_search_newer">Rezultatul mai nou</string>
+
+    <string name="verba_join_title">Alăturați-vă Verba</string>
+    <string name="verba_join_body">Conectați Slack la Verba pentru a scrie în mesaje directe și chaturi de lucru.</string>
+    <string name="verba_join_deadline">Din %1$s trebuie să vă alăturați Verba pentru a scrie în chaturile V·Ops.</string>
+    <string name="verba_join_open">Alăturați-vă pe web</string>
+
+    <string name="verba_coming_title">În curând în această aplicație</string>
+    <string name="verba_coming_body">Deocamdată folosiți Verba pe web pentru asta.</string>
+</resources>

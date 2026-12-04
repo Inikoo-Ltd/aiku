@@ -16,6 +16,13 @@ class AikuMessagingService : FirebaseMessagingService() {
 
     override fun onMessageReceived(message: RemoteMessage) {
         val data = message.data
+        if (PushData.isVerba(data)) {
+            if (container.sessions.session.value != null && PushData.showsVerba(data, container.settings.isVerbaPushOn.value)) {
+                VerbaNotifications(applicationContext).show(VerbaPushMessage(data))
+            }
+            container.pushInbox.messageArrived()
+            return
+        }
         val title = message.notification?.title.orEmpty()
         val body = message.notification?.body.orEmpty()
         val tag = PushData.tagOf(data) ?: message.notification?.tag ?: message.messageId.orEmpty()

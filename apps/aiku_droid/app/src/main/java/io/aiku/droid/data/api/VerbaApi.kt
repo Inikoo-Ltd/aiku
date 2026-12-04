@@ -1,0 +1,200 @@
+package io.aiku.droid.data.api
+
+import io.aiku.droid.data.session.SessionRepository
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+import okhttp3.MediaType.Companion.toMediaTypeOrNull
+import okhttp3.MultipartBody
+import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
+import java.io.File
+import java.io.IOException
+
+interface VerbaApi {
+    suspend fun get(token: String, path: String, parameters: List<Pair<String, String>> = emptyList()): GoodsOutResult<String>
+
+    suspend fun post(token: String, path: String, body: JsonElement = JsonObject(emptyMap())): GoodsOutResult<String>
+
+    suspend fun patch(token: String, path: String, body: JsonElement): GoodsOutResult<String>
+
+    suspend fun delete(token: String, path: String): GoodsOutResult<String>
+
+    suspend fun postParts(token: String, path: String, fields: List<Pair<String, String>>, files: List<Pair<String, VerbaUpload>>): GoodsOutResult<String>
+
+    suspend fun download(token: String, url: String, target: File): AttachmentDownload
+
+    fun urlOf(path: String): String
+}
+
+class OkHttpVerbaApi(private val http: OkHttpMobileApi) : VerbaApi {
+
+    private val verbaUrl = "${http.mobileApiUrl}/verba"
+
+    override fun urlOf(path: String): String = "$verbaUrl/${path.trimStart('/')}"
+
+    override suspend fun get(token: String, path: String, parameters: List<Pair<String, String>>): GoodsOutResult<String> =
+        answer(http.execute(http.get(http.urlWith(urlOf(path), parameters), token)))
+
+    override suspend fun post(token: String, path: String, body: JsonElement): GoodsOutResult<String> =
+        answer(http.execute(http.post(urlOf(path), body.toString(), token)))
+
+    override suspend fun patch(token: String, path: String, body: JsonElement): GoodsOutResult<String> =
+        answer(http.execute(http.patch(urlOf(path), body.toString(), token)))
+
+    override suspend fun delete(token: String, path: String): GoodsOutResult<String> =
+        answer(http.execute(Request.Builder().url(urlOf(path)).delete().header("Authorization", "Bearer $token").build()))
+
+    override suspend fun postParts(token: String, path: String, fields: List<Pair<String, String>>, files: List<Pair<String, VerbaUpload>>): GoodsOutResult<String> {
+        val request = try {
+            val body = MultipartBody.Builder()
+                .setType(MultipartBody.FORM)
+                .apply { fields.forEach { (name, value) -> addFormDataPart(name, value) } }
+                .apply { files.forEach { (field, file) -> addFormDataPart(field, file.name, file.readBytes().toRequestBody(file.mimeType.toMediaTypeOrNull())) } }
+                .build()
+            Request.Builder().url(urlOf(path)).post(body).header("Authorization", "Bearer $token").build()
+        } catch (exception: IOException) {
+            return GoodsOutResult.Unreachable
+        } catch (exception: SecurityException) {
+            return GoodsOutResult.Unreachable
+        }
+        return answer(http.execute(request))
+    }
+
+    override suspend fun download(token: String, url: String, target: File): AttachmentDownload {
+        val mobileUrl = VerbaResponses.mobilePathOf(url)?.let { urlOf(it) } ?: url
+        return http.downloadTo(http.get(mobileUrl, token), target)
+    }
+
+    private fun answer(response: Pair<Int, String>?): GoodsOutResult<String> {
+        val (statusCode, body) = response ?: return GoodsOutResult.Unreachable
+        return if (statusCode in 200..299) GoodsOutResult.Loaded(body) else GoodsOutResponses.failure(statusCode, body)
+    }
+}
+
+class VerbaClient(val api: VerbaApi, private val sessions: SessionRepository) {
+
+    val token: String? get() = sessions.session.value?.token
+
+    fun signInAgain() = sessions.end()
+
+    suspend inline fun <reified T> getAs(path: String, parameters: List<Pair<String, String>> = emptyList()): GoodsOutResult<T> =
+        withToken { api.get(it, path, parameters) }.decode()
+
+    suspend inline fun <reified T> postAs(path: String, body: JsonElement = JsonObject(emptyMap())): GoodsOutResult<T> =
+        withToken { api.post(it, path, body) }.decode()
+
+    suspend inline fun <reified T> patchAs(path: String, body: JsonElement): GoodsOutResult<T> =
+        withToken { api.patch(it, path, body) }.decode()
+
+    suspend fun send(path: String, body: JsonElement = JsonObject(emptyMap())): GoodsOutResult<Unit> =
+        withToken { api.post(it, path, body) }.map { }
+
+    suspend fun remove(path: String): GoodsOutResult<Unit> = withToken { api.delete(it, path) }.map { }
+
+    suspend inline fun <reified T> postPartsAs(path: String, fields: List<Pair<String, String>>, files: List<Pair<String, VerbaUpload>>): GoodsOutResult<T> =
+        withToken { api.postParts(it, path, fields, files) }.decode()
+
+    suspend fun download(url: String, target: File): AttachmentDownload =
+        token?.let { api.download(it, url, target) } ?: AttachmentDownload.Refused(message = "")
+
+    suspend fun withToken(call: suspend (String) -> GoodsOutResult<String>): GoodsOutResult<String> =
+        token?.let { call(it) } ?: GoodsOutResult.SessionExpired
+
+    inline fun <reified T> GoodsOutResult<String>.decode(): GoodsOutResult<T> = when (this) {
+        is GoodsOutResult.Loaded -> runCatching { VerbaJson.json.decodeFromString<T>(value) }
+            .fold(onSuccess = { decoded -> GoodsOutResult.Loaded(decoded) }, onFailure = { GoodsOutResult.ServerError(DECODE_FAILED) })
+        is GoodsOutResult.SessionExpired -> this
+        is GoodsOutResult.Forbidden -> this
+        is GoodsOutResult.NotFound -> this
+        is GoodsOutResult.Invalid -> this
+        is GoodsOutResult.Unreachable -> this
+        is GoodsOutResult.ServerError -> this
+    }
+
+    fun <A, B> GoodsOutResult<A>.map(transform: (A) -> B): GoodsOutResult<B> = when (this) {
+        is GoodsOutResult.Loaded -> GoodsOutResult.Loaded(transform(value))
+        is GoodsOutResult.SessionExpired -> this
+        is GoodsOutResult.Forbidden -> this
+        is GoodsOutResult.NotFound -> this
+        is GoodsOutResult.Invalid -> this
+        is GoodsOutResult.Unreachable -> this
+        is GoodsOutResult.ServerError -> this
+    }
+}
+
+suspend fun VerbaClient.settings(): GoodsOutResult<VerbaSettings> =
+    getAs<VerbaSettingsEnvelope>("settings").map { it.data }
+
+suspend fun VerbaClient.updateSettings(changes: JsonObject): GoodsOutResult<VerbaSettings> =
+    patchAs<VerbaSettingsEnvelope>("settings", changes).map { it.data }
+
+suspend fun VerbaClient.conversations(): GoodsOutResult<VerbaConversationList> = getAs("conversations")
+
+suspend fun VerbaClient.slackDesks(): GoodsOutResult<VerbaSlackDesks> =
+    getAs<VerbaSlackDesksEnvelope>("slack-desks").map { it.data }
+
+suspend fun VerbaClient.coworkers(query: String? = null): GoodsOutResult<List<VerbaCoworker>> =
+    getAs<VerbaCoworkers>("coworkers", listOfNotNull(query?.takeIf { it.isNotBlank() }?.let { "q" to it })).map { it.data }
+
+suspend fun VerbaClient.messages(ulid: String, beforeId: Long? = null): GoodsOutResult<List<VerbaMessage>> =
+    getAs<VerbaMessages>("conversations/$ulid/messages", listOfNotNull(beforeId?.let { "before_id" to it.toString() })).map { it.data }
+
+suspend fun VerbaClient.sendMessage(ulid: String, outgoing: VerbaOutgoing): GoodsOutResult<VerbaMessage> {
+    val fields = buildList {
+        outgoing.body?.takeIf { it.isNotBlank() }?.let { add("body" to it) }
+        outgoing.parentId?.let { add("parent_id" to it.toString()) }
+        outgoing.voiceSeconds?.let { add("voice_duration" to it.toString()) }
+    }
+    val files = buildList {
+        outgoing.attachments.forEach { add("attachments[]" to it) }
+        outgoing.voice?.let { add("voice" to it) }
+    }
+    return postPartsAs<VerbaMessageEnvelope>("conversations/$ulid/messages", fields, files).map { it.data }
+}
+
+suspend fun VerbaClient.markRead(ulid: String): GoodsOutResult<Unit> = send("conversations/$ulid/read")
+
+suspend fun VerbaClient.markDelivered(): GoodsOutResult<Unit> = send("delivered")
+
+suspend fun VerbaClient.typing(ulid: String): GoodsOutResult<Unit> = send("conversations/$ulid/typing")
+
+suspend fun VerbaClient.react(messageId: Long, emoji: String): GoodsOutResult<Unit> =
+    send("messages/$messageId/reactions", buildJsonObject { put("emoji", emoji) })
+
+suspend fun VerbaClient.forward(messageId: Long, conversationUlid: String): GoodsOutResult<Unit> =
+    send("messages/$messageId/forward", buildJsonObject { put("conversation", conversationUlid) })
+
+suspend fun VerbaClient.startDirect(userId: Long): GoodsOutResult<VerbaConversation> =
+    postAs<VerbaConversationEnvelope>("conversations", buildJsonObject { put("user_ids", kotlinx.serialization.json.JsonArray(listOf(kotlinx.serialization.json.JsonPrimitive(userId)))) }).map { it.data }
+
+suspend fun VerbaClient.openContext(contextType: String, contextId: Long): GoodsOutResult<VerbaConversation> =
+    postAs<VerbaConversationEnvelope>("context", buildJsonObject {
+        put("context_type", contextType)
+        put("context_id", contextId)
+        put("audience", "crm")
+    }).map { it.data }
+
+suspend fun VerbaClient.slackMessages(channelId: Long, cursor: String? = null): GoodsOutResult<VerbaSlackMessages> =
+    getAs("slack/$channelId/messages", listOfNotNull(cursor?.let { "cursor" to it }))
+
+suspend fun VerbaClient.sendSlackMessage(channelId: Long, text: String, threadTs: String? = null): GoodsOutResult<Unit> =
+    send("slack/$channelId/messages", buildJsonObject {
+        put("text", text)
+        put("idempotency_key", java.util.UUID.randomUUID().toString())
+        threadTs?.let { put("thread_ts", it) }
+    })
+
+suspend fun VerbaClient.markSlackRead(channelId: Long, ts: String): GoodsOutResult<Unit> =
+    send("slack/$channelId/read", buildJsonObject { put("ts", ts) })
+
+suspend fun VerbaClient.toggleStar(settings: VerbaSettings, key: String): GoodsOutResult<VerbaSettings> {
+    val starred = if (settings.isStarred(key)) settings.starred - key else settings.starred + key
+    return updateSettings(buildJsonObject { put("desk_starred", kotlinx.serialization.json.JsonArray(starred.map { kotlinx.serialization.json.JsonPrimitive(it) })) })
+}
+
+@kotlinx.serialization.Serializable
+data class VerbaConversationEnvelope(val data: VerbaConversation)
+
+const val DECODE_FAILED = 200

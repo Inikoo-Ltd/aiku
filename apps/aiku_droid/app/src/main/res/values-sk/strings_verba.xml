@@ -1,0 +1,114 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tab_verba">Verba</string>
+    <string name="verba_title">Verba</string>
+    <string name="verba_section_home">Domov</string>
+    <string name="verba_section_ops">V·Ops</string>
+    <string name="verba_section_verbs">Verbs</string>
+    <string name="verba_section_desks">V·Desks</string>
+    <string name="verba_section_activity">Aktivita</string>
+    <string name="verba_section_calls">Hovory</string>
+    <string name="verba_search">Hľadať vo Verba</string>
+    <string name="verba_new_verb">Nový Verb</string>
+    <string name="verba_settings">Nastavenia Verba</string>
+    <string name="verba_failed">Verba sa nepodarilo načítať</string>
+    <string name="verba_star">Označiť hviezdičkou</string>
+    <string name="verba_unstar">Odobrať hviezdičku</string>
+    <string name="verba_starred_toast">Označené hviezdičkou</string>
+    <string name="verba_unstarred_toast">Hviezdička odobratá</string>
+    <string name="verba_undo">Späť</string>
+    <string name="verba_you_prefix">Vy: %1$s</string>
+    <string name="verba_voice_message">Hlasová správa</string>
+    <string name="verba_photo">Fotka</string>
+    <string name="verba_attachment">Príloha</string>
+    <string name="verba_yesterday">Včera</string>
+    <string name="verba_today">Dnes</string>
+
+    <string name="verba_ops_filter_all">Všetko</string>
+    <string name="verba_ops_filter_unread">Neprečítané</string>
+    <string name="verba_ops_filter_delivery_notes">Dodacie listy</string>
+    <string name="verba_ops_filter_picking">Vychystávanie</string>
+    <string name="verba_ops_filter_orders">Objednávky</string>
+    <string name="verba_ops_filter_tasks">Úlohy</string>
+    <string name="verba_ops_filter_tickets">Tikety</string>
+    <string name="verba_ops_empty_title">Žiadne pracovné chaty</string>
+    <string name="verba_ops_empty_body">Tu sa zobrazujú chaty k dodacím listom, reláciám vychystávania, objednávkam, úlohám a tiketom.</string>
+    <string name="verba_context_delivery_note">Dodací list</string>
+    <string name="verba_context_picking_session">Relácia vychystávania</string>
+    <string name="verba_context_order">Objednávka</string>
+    <string name="verba_context_task">Úloha</string>
+    <string name="verba_context_ticket">Tiket</string>
+    <string name="verba_context_customer_chat">Chat so zákazníkom</string>
+    <string name="verba_context_record">Záznam</string>
+
+    <string name="verba_find_coworker">Nájsť kolegu</string>
+    <string name="verba_online_now">Práve online · %1$d</string>
+    <string name="verba_teams">Tímy</string>
+    <string name="verba_direct_messages">Priame správy</string>
+    <string name="verba_verbs_empty_title">Zatiaľ žiadne priame správy</string>
+    <string name="verba_verbs_empty_body">Založte Nový Verb a napíšte kolegovi.</string>
+
+    <string name="verba_desks_filter_all">Všetko</string>
+    <string name="verba_desks_filter_public">Verejné</string>
+    <string name="verba_desks_filter_private">Súkromné</string>
+    <string name="verba_desks_search">Hľadať vo všetkých kanáloch</string>
+    <string name="verba_desks_private_tag">Súkromný</string>
+    <string name="verba_desks_slack_tag">Zo Slacku</string>
+    <string name="verba_desks_empty_title">Žiadne V·Desky</string>
+    <string name="verba_desks_empty_body">Kanály zo Slacku sa zobrazia po pripojení Slacku.</string>
+
+    <string name="verba_new_verb_title">Nový Verb</string>
+    <string name="verba_new_verb_search">Hľadať ľudí</string>
+    <string name="verba_new_verb_failed">Chat sa nepodarilo začať</string>
+
+    <string name="verba_chat_failed">Tento chat sa nepodarilo načítať</string>
+    <string name="verba_chat_placeholder">Správa pre %1$s</string>
+    <string name="verba_chat_send">Odoslať</string>
+    <string name="verba_chat_send_failed">Správa nebola odoslaná</string>
+    <string name="verba_chat_closed">Do tohto chatu nemôžete písať</string>
+    <string name="verba_chat_typing">%1$s píše…</string>
+    <string name="verba_chat_online">Online</string>
+    <string name="verba_chat_members">Členovia: %1$d</string>
+    <string name="verba_chat_open_record">Otvoriť</string>
+    <string name="verba_chat_replying_to">Odpoveď pre %1$s</string>
+    <string name="verba_chat_cancel_reply">Zrušiť odpoveď</string>
+    <string name="verba_chat_forwarded">Preposlané</string>
+    <string name="verba_chat_important">Dôležité</string>
+    <string name="verba_chat_translated">Preložené · Zobraziť originál</string>
+    <string name="verba_chat_show_translation">Zobraziť preklad</string>
+    <string name="verba_chat_sent">Odoslané</string>
+    <string name="verba_chat_delivered">Doručené</string>
+    <string name="verba_chat_read">Prečítané</string>
+    <string name="verba_chat_menu">Ponuka chatu</string>
+    <string name="verba_chat_voice_call">Hlasový hovor</string>
+    <string name="verba_chat_video_call">Videohovor</string>
+    <string name="verba_chat_add">Pridať fotky alebo súbory</string>
+    <string name="verba_chat_empty">Zatiaľ žiadne správy. Pozdravte.</string>
+    <string name="verba_chat_replies">Odpovede: %1$d</string>
+    <string name="verba_slack_deleted">Táto správa bola odstránená</string>
+
+    <string name="verba_message_actions">Akcie správy</string>
+    <string name="verba_action_reply">Odpovedať</string>
+    <string name="verba_action_forward">Preposlať</string>
+    <string name="verba_action_translate">Preložiť</string>
+    <string name="verba_action_copy">Kopírovať text</string>
+    <string name="verba_copied">Skopírované</string>
+    <string name="verba_remove_attachment">Odstrániť prílohu</string>
+    <string name="verba_forward_title">Preposlať do</string>
+    <string name="verba_forward_search">Hľadať chaty</string>
+    <string name="verba_forwarded_toast">Preposlané</string>
+    <string name="verba_forward_failed">Správa nebola preposlaná</string>
+    <string name="verba_search_in_chat">Hľadať v chate</string>
+    <string name="verba_search_close">Zavrieť hľadanie</string>
+    <string name="verba_search_position">%1$d z %2$d</string>
+    <string name="verba_search_older">Starší výsledok</string>
+    <string name="verba_search_newer">Novší výsledok</string>
+
+    <string name="verba_join_title">Pripojiť sa k Verba</string>
+    <string name="verba_join_body">Pripojte svoj Slack k Verba, aby ste mohli písať v priamych správach a pracovných chatoch.</string>
+    <string name="verba_join_deadline">Od %1$s sa musíte pripojiť k Verba, aby ste mohli písať v chatoch V·Ops.</string>
+    <string name="verba_join_open">Pripojiť sa na webe</string>
+
+    <string name="verba_coming_title">Čoskoro v tejto aplikácii</string>
+    <string name="verba_coming_body">Zatiaľ na to použite Verba na webe.</string>
+</resources>

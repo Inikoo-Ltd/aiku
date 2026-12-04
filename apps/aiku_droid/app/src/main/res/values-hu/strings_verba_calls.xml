@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="verba_push_channel_messages">Verba-üzenetek</string>
+    <string name="verba_push_channel_messages_description">Közvetlen üzenetek, csoportos üzenetek és említések a Verbában. Azt mutatják, ki írt, azt soha, hogy mit.</string>
+    <string name="verba_push_channel_calls">Verba-hívások</string>
+    <string name="verba_push_channel_calls_description">Csörög, amikor egy kolléga felhívja Önt a Verbában.</string>
+    <string name="verba_call_answer">Fogadás</string>
+    <string name="verba_call_decline">Elutasítás</string>
+    <string name="verba_call_voice">Hanghívás</string>
+    <string name="verba_call_video">Videohívás</string>
+    <string name="verba_call_incoming_voice">Bejövő hanghívás</string>
+    <string name="verba_call_incoming_video">Bejövő videohívás</string>
+    <string name="verba_call_ringing">Kicseng…</string>
+    <string name="verba_call_connecting">Kapcsolódás…</string>
+    <string name="verba_call_in_call">Hívásban · %1$s</string>
+    <string name="verba_call_ended">A hívás véget ért</string>
+    <string name="verba_call_failed">A hívás nem indítható el</string>
+    <string name="verba_call_join_failed">Nem sikerült csatlakozni a híváshoz</string>
+    <string name="verba_call_no_answer">Nincs válasz</string>
+    <string name="verba_call_mute">Némítás</string>
+    <string name="verba_call_unmute">Némítás feloldása</string>
+    <string name="verba_call_camera_on">Kamera bekapcsolása</string>
+    <string name="verba_call_camera_off">Kamera kikapcsolása</string>
+    <string name="verba_call_speaker_on">Hangszóró be</string>
+    <string name="verba_call_speaker_off">Hangszóró ki</string>
+    <string name="verba_call_hang_up">Bontás</string>
+    <string name="verba_call_you">Ön</string>
+    <string name="verba_call_waiting_for_others">Várakozás a többiek csatlakozására</string>
+</resources>

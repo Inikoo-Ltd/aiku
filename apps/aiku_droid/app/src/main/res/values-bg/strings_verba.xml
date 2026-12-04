@@ -1,0 +1,114 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tab_verba">Verba</string>
+    <string name="verba_title">Verba</string>
+    <string name="verba_section_home">Начало</string>
+    <string name="verba_section_ops">V·Ops</string>
+    <string name="verba_section_verbs">Verbs</string>
+    <string name="verba_section_desks">V·Desks</string>
+    <string name="verba_section_activity">Активност</string>
+    <string name="verba_section_calls">Обаждания</string>
+    <string name="verba_search">Търсене във Verba</string>
+    <string name="verba_new_verb">Нов Verb</string>
+    <string name="verba_settings">Настройки на Verba</string>
+    <string name="verba_failed">Verba не можа да се зареди</string>
+    <string name="verba_star">Отбележи със звезда</string>
+    <string name="verba_unstar">Премахни звездата</string>
+    <string name="verba_starred_toast">Отбелязано със звезда</string>
+    <string name="verba_unstarred_toast">Звездата е премахната</string>
+    <string name="verba_undo">Отмени</string>
+    <string name="verba_you_prefix">Вие: %1$s</string>
+    <string name="verba_voice_message">Гласово съобщение</string>
+    <string name="verba_photo">Снимка</string>
+    <string name="verba_attachment">Прикачен файл</string>
+    <string name="verba_yesterday">Вчера</string>
+    <string name="verba_today">Днес</string>
+
+    <string name="verba_ops_filter_all">Всички</string>
+    <string name="verba_ops_filter_unread">Непрочетени</string>
+    <string name="verba_ops_filter_delivery_notes">Стокови разписки</string>
+    <string name="verba_ops_filter_picking">Събиране</string>
+    <string name="verba_ops_filter_orders">Поръчки</string>
+    <string name="verba_ops_filter_tasks">Задачи</string>
+    <string name="verba_ops_filter_tickets">Тикети</string>
+    <string name="verba_ops_empty_title">Няма работни чатове</string>
+    <string name="verba_ops_empty_body">Тук се показват чатовете за стокови разписки, сесии за събиране, поръчки, задачи и тикети.</string>
+    <string name="verba_context_delivery_note">Стокова разписка</string>
+    <string name="verba_context_picking_session">Сесия за събиране</string>
+    <string name="verba_context_order">Поръчка</string>
+    <string name="verba_context_task">Задача</string>
+    <string name="verba_context_ticket">Тикет</string>
+    <string name="verba_context_customer_chat">Чат с клиент</string>
+    <string name="verba_context_record">Запис</string>
+
+    <string name="verba_find_coworker">Намерете колега</string>
+    <string name="verba_online_now">Онлайн сега · %1$d</string>
+    <string name="verba_teams">Екипи</string>
+    <string name="verba_direct_messages">Лични съобщения</string>
+    <string name="verba_verbs_empty_title">Все още няма лични съобщения</string>
+    <string name="verba_verbs_empty_body">Започнете Нов Verb, за да пишете на колега.</string>
+
+    <string name="verba_desks_filter_all">Всички</string>
+    <string name="verba_desks_filter_public">Публични</string>
+    <string name="verba_desks_filter_private">Частни</string>
+    <string name="verba_desks_search">Търсене във всички канали</string>
+    <string name="verba_desks_private_tag">Частен</string>
+    <string name="verba_desks_slack_tag">От Slack</string>
+    <string name="verba_desks_empty_title">Няма V·Desks</string>
+    <string name="verba_desks_empty_body">Каналите от Slack се появяват, след като свържете Slack.</string>
+
+    <string name="verba_new_verb_title">Нов Verb</string>
+    <string name="verba_new_verb_search">Търсене на хора</string>
+    <string name="verba_new_verb_failed">Чатът не можа да започне</string>
+
+    <string name="verba_chat_failed">Този чат не можа да се зареди</string>
+    <string name="verba_chat_placeholder">Съобщение до %1$s</string>
+    <string name="verba_chat_send">Изпрати</string>
+    <string name="verba_chat_send_failed">Съобщението не беше изпратено</string>
+    <string name="verba_chat_closed">Не можете да пишете в този чат</string>
+    <string name="verba_chat_typing">%1$s пише…</string>
+    <string name="verba_chat_online">Онлайн</string>
+    <string name="verba_chat_members">Членове: %1$d</string>
+    <string name="verba_chat_open_record">Отвори</string>
+    <string name="verba_chat_replying_to">Отговор на %1$s</string>
+    <string name="verba_chat_cancel_reply">Отказ от отговора</string>
+    <string name="verba_chat_forwarded">Препратено</string>
+    <string name="verba_chat_important">Важно</string>
+    <string name="verba_chat_translated">Преведено · Покажи оригинала</string>
+    <string name="verba_chat_show_translation">Покажи превода</string>
+    <string name="verba_chat_sent">Изпратено</string>
+    <string name="verba_chat_delivered">Доставено</string>
+    <string name="verba_chat_read">Прочетено</string>
+    <string name="verba_chat_menu">Меню на чата</string>
+    <string name="verba_chat_voice_call">Гласово обаждане</string>
+    <string name="verba_chat_video_call">Видеообаждане</string>
+    <string name="verba_chat_add">Добави снимки или файлове</string>
+    <string name="verba_chat_empty">Все още няма съобщения. Поздравете.</string>
+    <string name="verba_chat_replies">Отговори: %1$d</string>
+    <string name="verba_slack_deleted">Това съобщение беше изтрито</string>
+
+    <string name="verba_message_actions">Действия със съобщението</string>
+    <string name="verba_action_reply">Отговори</string>
+    <string name="verba_action_forward">Препрати</string>
+    <string name="verba_action_translate">Преведи</string>
+    <string name="verba_action_copy">Копирай текста</string>
+    <string name="verba_copied">Копирано</string>
+    <string name="verba_remove_attachment">Премахни прикачения файл</string>
+    <string name="verba_forward_title">Препрати до</string>
+    <string name="verba_forward_search">Търсене на чатове</string>
+    <string name="verba_forwarded_toast">Препратено</string>
+    <string name="verba_forward_failed">Съобщението не беше препратено</string>
+    <string name="verba_search_in_chat">Търсене в чата</string>
+    <string name="verba_search_close">Затвори търсенето</string>
+    <string name="verba_search_position">%1$d от %2$d</string>
+    <string name="verba_search_older">По-старо съвпадение</string>
+    <string name="verba_search_newer">По-ново съвпадение</string>
+
+    <string name="verba_join_title">Присъединете се към Verba</string>
+    <string name="verba_join_body">Свържете своя Slack с Verba, за да пишете в лични съобщения и работни чатове.</string>
+    <string name="verba_join_deadline">От %1$s трябва да се присъедините към Verba, за да пишете в чатовете на V·Ops.</string>
+    <string name="verba_join_open">Присъединете се през уеб</string>
+
+    <string name="verba_coming_title">Скоро в това приложение</string>
+    <string name="verba_coming_body">Засега използвайте Verba в уеб за това.</string>
+</resources>

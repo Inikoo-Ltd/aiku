@@ -1,0 +1,114 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tab_verba">Verba</string>
+    <string name="verba_title">Verba</string>
+    <string name="verba_section_home">Kezdőlap</string>
+    <string name="verba_section_ops">V·Ops</string>
+    <string name="verba_section_verbs">Verbs</string>
+    <string name="verba_section_desks">V·Desks</string>
+    <string name="verba_section_activity">Tevékenység</string>
+    <string name="verba_section_calls">Hívások</string>
+    <string name="verba_search">Keresés a Verbában</string>
+    <string name="verba_new_verb">Új Verb</string>
+    <string name="verba_settings">Verba-beállítások</string>
+    <string name="verba_failed">A Verba nem tölthető be</string>
+    <string name="verba_star">Csillagozás</string>
+    <string name="verba_unstar">Csillag eltávolítása</string>
+    <string name="verba_starred_toast">Csillagozva</string>
+    <string name="verba_unstarred_toast">Csillag eltávolítva</string>
+    <string name="verba_undo">Visszavonás</string>
+    <string name="verba_you_prefix">Ön: %1$s</string>
+    <string name="verba_voice_message">Hangüzenet</string>
+    <string name="verba_photo">Fénykép</string>
+    <string name="verba_attachment">Melléklet</string>
+    <string name="verba_yesterday">Tegnap</string>
+    <string name="verba_today">Ma</string>
+
+    <string name="verba_ops_filter_all">Összes</string>
+    <string name="verba_ops_filter_unread">Olvasatlan</string>
+    <string name="verba_ops_filter_delivery_notes">Szállítólevelek</string>
+    <string name="verba_ops_filter_picking">Komissiózás</string>
+    <string name="verba_ops_filter_orders">Rendelések</string>
+    <string name="verba_ops_filter_tasks">Feladatok</string>
+    <string name="verba_ops_filter_tickets">Jegyek</string>
+    <string name="verba_ops_empty_title">Nincsenek munkacsevegések</string>
+    <string name="verba_ops_empty_body">Itt jelennek meg a szállítólevelekhez, komissiózási munkamenetekhez, rendelésekhez, feladatokhoz és jegyekhez tartozó csevegések.</string>
+    <string name="verba_context_delivery_note">Szállítólevél</string>
+    <string name="verba_context_picking_session">Komissiózási munkamenet</string>
+    <string name="verba_context_order">Rendelés</string>
+    <string name="verba_context_task">Feladat</string>
+    <string name="verba_context_ticket">Jegy</string>
+    <string name="verba_context_customer_chat">Ügyfélcsevegés</string>
+    <string name="verba_context_record">Rekord</string>
+
+    <string name="verba_find_coworker">Kolléga keresése</string>
+    <string name="verba_online_now">Most online · %1$d</string>
+    <string name="verba_teams">Csapatok</string>
+    <string name="verba_direct_messages">Közvetlen üzenetek</string>
+    <string name="verba_verbs_empty_title">Még nincsenek közvetlen üzenetek</string>
+    <string name="verba_verbs_empty_body">Indítson egy Új Verbet, hogy üzenjen egy kollégának.</string>
+
+    <string name="verba_desks_filter_all">Összes</string>
+    <string name="verba_desks_filter_public">Nyilvános</string>
+    <string name="verba_desks_filter_private">Privát</string>
+    <string name="verba_desks_search">Keresés minden csatornában</string>
+    <string name="verba_desks_private_tag">Privát</string>
+    <string name="verba_desks_slack_tag">Slackből</string>
+    <string name="verba_desks_empty_title">Nincsenek V·Deskek</string>
+    <string name="verba_desks_empty_body">A Slack-csatornák a Slack összekapcsolása után jelennek meg.</string>
+
+    <string name="verba_new_verb_title">Új Verb</string>
+    <string name="verba_new_verb_search">Személyek keresése</string>
+    <string name="verba_new_verb_failed">A csevegés nem indítható el</string>
+
+    <string name="verba_chat_failed">Ez a csevegés nem tölthető be</string>
+    <string name="verba_chat_placeholder">Üzenet neki: %1$s</string>
+    <string name="verba_chat_send">Küldés</string>
+    <string name="verba_chat_send_failed">Az üzenet nem lett elküldve</string>
+    <string name="verba_chat_closed">Ebben a csevegésben nem írhat</string>
+    <string name="verba_chat_typing">%1$s ír…</string>
+    <string name="verba_chat_online">Online</string>
+    <string name="verba_chat_members">Tagok: %1$d</string>
+    <string name="verba_chat_open_record">Megnyitás</string>
+    <string name="verba_chat_replying_to">Válasz neki: %1$s</string>
+    <string name="verba_chat_cancel_reply">Válasz megszakítása</string>
+    <string name="verba_chat_forwarded">Továbbítva</string>
+    <string name="verba_chat_important">Fontos</string>
+    <string name="verba_chat_translated">Lefordítva · Eredeti megjelenítése</string>
+    <string name="verba_chat_show_translation">Fordítás megjelenítése</string>
+    <string name="verba_chat_sent">Elküldve</string>
+    <string name="verba_chat_delivered">Kézbesítve</string>
+    <string name="verba_chat_read">Olvasva</string>
+    <string name="verba_chat_menu">Csevegés menü</string>
+    <string name="verba_chat_voice_call">Hanghívás</string>
+    <string name="verba_chat_video_call">Videohívás</string>
+    <string name="verba_chat_add">Fényképek vagy fájlok hozzáadása</string>
+    <string name="verba_chat_empty">Még nincsenek üzenetek. Köszönjön.</string>
+    <string name="verba_chat_replies">Válaszok: %1$d</string>
+    <string name="verba_slack_deleted">Ez az üzenet törölve lett</string>
+
+    <string name="verba_message_actions">Üzenetműveletek</string>
+    <string name="verba_action_reply">Válasz</string>
+    <string name="verba_action_forward">Továbbítás</string>
+    <string name="verba_action_translate">Fordítás</string>
+    <string name="verba_action_copy">Szöveg másolása</string>
+    <string name="verba_copied">Másolva</string>
+    <string name="verba_remove_attachment">Melléklet eltávolítása</string>
+    <string name="verba_forward_title">Továbbítás ide</string>
+    <string name="verba_forward_search">Csevegések keresése</string>
+    <string name="verba_forwarded_toast">Továbbítva</string>
+    <string name="verba_forward_failed">Az üzenet nem lett továbbítva</string>
+    <string name="verba_search_in_chat">Keresés a csevegésben</string>
+    <string name="verba_search_close">Keresés bezárása</string>
+    <string name="verba_search_position">%1$d / %2$d</string>
+    <string name="verba_search_older">Régebbi találat</string>
+    <string name="verba_search_newer">Újabb találat</string>
+
+    <string name="verba_join_title">Csatlakozás a Verbához</string>
+    <string name="verba_join_body">Kapcsolja össze Slack-fiókját a Verbával, hogy közvetlen üzenetekben és munkacsevegésekben írhasson.</string>
+    <string name="verba_join_deadline">%1$s után csatlakoznia kell a Verbához, hogy V·Ops csevegésekben írhasson.</string>
+    <string name="verba_join_open">Csatlakozás a weben</string>
+
+    <string name="verba_coming_title">Hamarosan ebben az alkalmazásban</string>
+    <string name="verba_coming_body">Ehhez egyelőre használja a Verbát a weben.</string>
+</resources>

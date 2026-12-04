@@ -1,0 +1,114 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tab_verba">Verba</string>
+    <string name="verba_title">Verba</string>
+    <string name="verba_section_home">Beranda</string>
+    <string name="verba_section_ops">V·Ops</string>
+    <string name="verba_section_verbs">Verbs</string>
+    <string name="verba_section_desks">V·Desks</string>
+    <string name="verba_section_activity">Aktivitas</string>
+    <string name="verba_section_calls">Panggilan</string>
+    <string name="verba_search">Cari di Verba</string>
+    <string name="verba_new_verb">Verb Baru</string>
+    <string name="verba_settings">Pengaturan Verba</string>
+    <string name="verba_failed">Verba tidak dapat dimuat</string>
+    <string name="verba_star">Bintangi</string>
+    <string name="verba_unstar">Hapus bintang</string>
+    <string name="verba_starred_toast">Dibintangi</string>
+    <string name="verba_unstarred_toast">Bintang dihapus</string>
+    <string name="verba_undo">Urungkan</string>
+    <string name="verba_you_prefix">Anda: %1$s</string>
+    <string name="verba_voice_message">Pesan suara</string>
+    <string name="verba_photo">Foto</string>
+    <string name="verba_attachment">Lampiran</string>
+    <string name="verba_yesterday">Kemarin</string>
+    <string name="verba_today">Hari ini</string>
+
+    <string name="verba_ops_filter_all">Semua</string>
+    <string name="verba_ops_filter_unread">Belum dibaca</string>
+    <string name="verba_ops_filter_delivery_notes">Surat jalan</string>
+    <string name="verba_ops_filter_picking">Picking</string>
+    <string name="verba_ops_filter_orders">Pesanan</string>
+    <string name="verba_ops_filter_tasks">Tugas</string>
+    <string name="verba_ops_filter_tickets">Tiket</string>
+    <string name="verba_ops_empty_title">Tidak ada obrolan kerja</string>
+    <string name="verba_ops_empty_body">Obrolan tentang surat jalan, sesi picking, pesanan, tugas, dan tiket tampil di sini.</string>
+    <string name="verba_context_delivery_note">Surat jalan</string>
+    <string name="verba_context_picking_session">Sesi picking</string>
+    <string name="verba_context_order">Pesanan</string>
+    <string name="verba_context_task">Tugas</string>
+    <string name="verba_context_ticket">Tiket</string>
+    <string name="verba_context_customer_chat">Obrolan pelanggan</string>
+    <string name="verba_context_record">Catatan</string>
+
+    <string name="verba_find_coworker">Cari rekan kerja</string>
+    <string name="verba_online_now">Online sekarang · %1$d</string>
+    <string name="verba_teams">Tim</string>
+    <string name="verba_direct_messages">Pesan langsung</string>
+    <string name="verba_verbs_empty_title">Belum ada pesan langsung</string>
+    <string name="verba_verbs_empty_body">Mulai Verb Baru untuk mengirim pesan ke rekan kerja.</string>
+
+    <string name="verba_desks_filter_all">Semua</string>
+    <string name="verba_desks_filter_public">Publik</string>
+    <string name="verba_desks_filter_private">Privat</string>
+    <string name="verba_desks_search">Cari di semua kanal</string>
+    <string name="verba_desks_private_tag">Privat</string>
+    <string name="verba_desks_slack_tag">Dari Slack</string>
+    <string name="verba_desks_empty_title">Tidak ada V·Desk</string>
+    <string name="verba_desks_empty_body">Kanal Slack muncul setelah Anda menghubungkan Slack.</string>
+
+    <string name="verba_new_verb_title">Verb Baru</string>
+    <string name="verba_new_verb_search">Cari orang</string>
+    <string name="verba_new_verb_failed">Obrolan tidak dapat dimulai</string>
+
+    <string name="verba_chat_failed">Obrolan ini tidak dapat dimuat</string>
+    <string name="verba_chat_placeholder">Pesan ke %1$s</string>
+    <string name="verba_chat_send">Kirim</string>
+    <string name="verba_chat_send_failed">Pesan tidak terkirim</string>
+    <string name="verba_chat_closed">Anda tidak dapat menulis di obrolan ini</string>
+    <string name="verba_chat_typing">%1$s sedang mengetik…</string>
+    <string name="verba_chat_online">Online</string>
+    <string name="verba_chat_members">%1$d anggota</string>
+    <string name="verba_chat_open_record">Buka</string>
+    <string name="verba_chat_replying_to">Membalas %1$s</string>
+    <string name="verba_chat_cancel_reply">Batalkan balasan</string>
+    <string name="verba_chat_forwarded">Diteruskan</string>
+    <string name="verba_chat_important">Penting</string>
+    <string name="verba_chat_translated">Diterjemahkan · Tampilkan asli</string>
+    <string name="verba_chat_show_translation">Tampilkan terjemahan</string>
+    <string name="verba_chat_sent">Terkirim</string>
+    <string name="verba_chat_delivered">Tersampaikan</string>
+    <string name="verba_chat_read">Dibaca</string>
+    <string name="verba_chat_menu">Menu obrolan</string>
+    <string name="verba_chat_voice_call">Panggilan suara</string>
+    <string name="verba_chat_video_call">Panggilan video</string>
+    <string name="verba_chat_add">Tambahkan foto atau file</string>
+    <string name="verba_chat_empty">Belum ada pesan. Sapa dulu.</string>
+    <string name="verba_chat_replies">%1$d balasan</string>
+    <string name="verba_slack_deleted">Pesan ini telah dihapus</string>
+
+    <string name="verba_message_actions">Tindakan pesan</string>
+    <string name="verba_action_reply">Balas</string>
+    <string name="verba_action_forward">Teruskan</string>
+    <string name="verba_action_translate">Terjemahkan</string>
+    <string name="verba_action_copy">Salin teks</string>
+    <string name="verba_copied">Disalin</string>
+    <string name="verba_remove_attachment">Hapus lampiran</string>
+    <string name="verba_forward_title">Teruskan ke</string>
+    <string name="verba_forward_search">Cari obrolan</string>
+    <string name="verba_forwarded_toast">Diteruskan</string>
+    <string name="verba_forward_failed">Pesan tidak diteruskan</string>
+    <string name="verba_search_in_chat">Cari di obrolan</string>
+    <string name="verba_search_close">Tutup pencarian</string>
+    <string name="verba_search_position">%1$d dari %2$d</string>
+    <string name="verba_search_older">Hasil lebih lama</string>
+    <string name="verba_search_newer">Hasil lebih baru</string>
+
+    <string name="verba_join_title">Gabung ke Verba</string>
+    <string name="verba_join_body">Hubungkan Slack Anda ke Verba untuk menulis di pesan langsung dan obrolan kerja.</string>
+    <string name="verba_join_deadline">Mulai %1$s Anda harus bergabung ke Verba untuk menulis di obrolan V·Ops.</string>
+    <string name="verba_join_open">Gabung lewat web</string>
+
+    <string name="verba_coming_title">Segera hadir di aplikasi ini</string>
+    <string name="verba_coming_body">Untuk sementara, gunakan Verba di web untuk ini.</string>
+</resources>

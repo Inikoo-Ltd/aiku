@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="verba_remind_me">Påminn mig</string>
+    <string name="verba_remind_in_hour">Om 1 timme</string>
+    <string name="verba_remind_tomorrow">I morgon kl. 9:00</string>
+    <string name="verba_remind_pick">Välj datum och tid</string>
+    <string name="verba_remind_set">Påminnelse satt till %1$s</string>
+    <string name="verba_remind_failed">Påminnelsen sattes inte</string>
+    <string name="verba_ticket_action">Gör om till ärende</string>
+    <string name="verba_ticket_title">Nytt ärende från det här meddelandet</string>
+    <string name="verba_ticket_subject">Ämne</string>
+    <string name="verba_ticket_description">Beskrivning</string>
+    <string name="verba_ticket_private_note">Det här meddelandet är privat. Texten kopieras till ärendet.</string>
+    <string name="verba_ticket_create">Skapa ärende</string>
+    <string name="verba_ticket_created">Ärende skapat</string>
+    <string name="verba_ticket_failed">Ärendet skapades inte</string>
+    <string name="verba_ticket_loading">Förbereder ärendet…</string>
+    <string name="verba_voice_play">Spela upp röstmeddelande</string>
+    <string name="verba_voice_pause">Pausa röstmeddelande</string>
+    <string name="verba_voice_failed">Röstmeddelandet kunde inte spelas upp</string>
+    <string name="verba_voice_record">Spela in ett röstmeddelande</string>
+    <string name="verba_voice_send">Skicka röstmeddelande</string>
+    <string name="verba_voice_cancel">Avbryt inspelning</string>
+    <string name="verba_voice_recording">Spelar in %1$s</string>
+    <string name="verba_voice_no_permission">Tillåt mikrofonen för att spela in röstmeddelanden</string>
+    <string name="verba_voice_record_failed">Röstmeddelandet kunde inte spelas in</string>
+    <string name="verba_gif">GIF</string>
+    <string name="verba_gif_title">Skicka en GIF</string>
+    <string name="verba_gif_search">Sök GIF:ar</string>
+    <string name="verba_gif_empty">Inga GIF:ar hittades</string>
+    <string name="verba_gif_failed">GIF:ar kunde inte läsas in</string>
+    <string name="verba_reaction_more">Fler reaktioner</string>
+    <string name="verba_reactions_smileys">Smileys</string>
+    <string name="verba_reactions_gestures">Gester</string>
+    <string name="verba_reactions_work">Arbete</string>
+    <string name="verba_reactions_hearts">Hjärtan</string>
+    <string name="verba_video">Video</string>
+    <string name="verba_play_video">Spela upp video</string>
+</resources>

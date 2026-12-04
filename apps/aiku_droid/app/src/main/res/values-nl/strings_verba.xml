@@ -1,0 +1,114 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tab_verba">Verba</string>
+    <string name="verba_title">Verba</string>
+    <string name="verba_section_home">Start</string>
+    <string name="verba_section_ops">V·Ops</string>
+    <string name="verba_section_verbs">Verbs</string>
+    <string name="verba_section_desks">V·Desks</string>
+    <string name="verba_section_activity">Activiteit</string>
+    <string name="verba_section_calls">Gesprekken</string>
+    <string name="verba_search">Zoeken in Verba</string>
+    <string name="verba_new_verb">Nieuwe Verb</string>
+    <string name="verba_settings">Verba-instellingen</string>
+    <string name="verba_failed">Verba kon niet worden geladen</string>
+    <string name="verba_star">Ster geven</string>
+    <string name="verba_unstar">Ster weghalen</string>
+    <string name="verba_starred_toast">Ster gegeven</string>
+    <string name="verba_unstarred_toast">Ster weggehaald</string>
+    <string name="verba_undo">Ongedaan maken</string>
+    <string name="verba_you_prefix">Jij: %1$s</string>
+    <string name="verba_voice_message">Spraakbericht</string>
+    <string name="verba_photo">Foto</string>
+    <string name="verba_attachment">Bijlage</string>
+    <string name="verba_yesterday">Gisteren</string>
+    <string name="verba_today">Vandaag</string>
+
+    <string name="verba_ops_filter_all">Alle</string>
+    <string name="verba_ops_filter_unread">Ongelezen</string>
+    <string name="verba_ops_filter_delivery_notes">Pakbonnen</string>
+    <string name="verba_ops_filter_picking">Orderpicken</string>
+    <string name="verba_ops_filter_orders">Bestellingen</string>
+    <string name="verba_ops_filter_tasks">Taken</string>
+    <string name="verba_ops_filter_tickets">Tickets</string>
+    <string name="verba_ops_empty_title">Geen werkchats</string>
+    <string name="verba_ops_empty_body">Chats over pakbonnen, picksessies, bestellingen, taken en tickets staan hier.</string>
+    <string name="verba_context_delivery_note">Pakbon</string>
+    <string name="verba_context_picking_session">Picksessie</string>
+    <string name="verba_context_order">Bestelling</string>
+    <string name="verba_context_task">Taak</string>
+    <string name="verba_context_ticket">Ticket</string>
+    <string name="verba_context_customer_chat">Klantchat</string>
+    <string name="verba_context_record">Record</string>
+
+    <string name="verba_find_coworker">Zoek een collega</string>
+    <string name="verba_online_now">Nu online · %1$d</string>
+    <string name="verba_teams">Teams</string>
+    <string name="verba_direct_messages">Directe berichten</string>
+    <string name="verba_verbs_empty_title">Nog geen directe berichten</string>
+    <string name="verba_verbs_empty_body">Start een Nieuwe Verb om een collega een bericht te sturen.</string>
+
+    <string name="verba_desks_filter_all">Alle</string>
+    <string name="verba_desks_filter_public">Openbaar</string>
+    <string name="verba_desks_filter_private">Privé</string>
+    <string name="verba_desks_search">Zoeken in alle kanalen</string>
+    <string name="verba_desks_private_tag">Privé</string>
+    <string name="verba_desks_slack_tag">Uit Slack</string>
+    <string name="verba_desks_empty_title">Geen V·Desks</string>
+    <string name="verba_desks_empty_body">Slack-kanalen verschijnen zodra je Slack koppelt.</string>
+
+    <string name="verba_new_verb_title">Nieuwe Verb</string>
+    <string name="verba_new_verb_search">Personen zoeken</string>
+    <string name="verba_new_verb_failed">De chat kon niet worden gestart</string>
+
+    <string name="verba_chat_failed">Deze chat kon niet worden geladen</string>
+    <string name="verba_chat_placeholder">Bericht aan %1$s</string>
+    <string name="verba_chat_send">Versturen</string>
+    <string name="verba_chat_send_failed">Het bericht is niet verstuurd</string>
+    <string name="verba_chat_closed">Je kunt niet schrijven in deze chat</string>
+    <string name="verba_chat_typing">%1$s is aan het typen…</string>
+    <string name="verba_chat_online">Online</string>
+    <string name="verba_chat_members">%1$d leden</string>
+    <string name="verba_chat_open_record">Openen</string>
+    <string name="verba_chat_replying_to">Antwoord op %1$s</string>
+    <string name="verba_chat_cancel_reply">Antwoord annuleren</string>
+    <string name="verba_chat_forwarded">Doorgestuurd</string>
+    <string name="verba_chat_important">Belangrijk</string>
+    <string name="verba_chat_translated">Vertaald · Origineel tonen</string>
+    <string name="verba_chat_show_translation">Vertaling tonen</string>
+    <string name="verba_chat_sent">Verstuurd</string>
+    <string name="verba_chat_delivered">Afgeleverd</string>
+    <string name="verba_chat_read">Gelezen</string>
+    <string name="verba_chat_menu">Chatmenu</string>
+    <string name="verba_chat_voice_call">Spraakoproep</string>
+    <string name="verba_chat_video_call">Video-oproep</string>
+    <string name="verba_chat_add">Foto\'s of bestanden toevoegen</string>
+    <string name="verba_chat_empty">Nog geen berichten. Zeg hallo.</string>
+    <string name="verba_chat_replies">%1$d antwoorden</string>
+    <string name="verba_slack_deleted">Dit bericht is verwijderd</string>
+
+    <string name="verba_message_actions">Berichtacties</string>
+    <string name="verba_action_reply">Beantwoorden</string>
+    <string name="verba_action_forward">Doorsturen</string>
+    <string name="verba_action_translate">Vertalen</string>
+    <string name="verba_action_copy">Tekst kopiëren</string>
+    <string name="verba_copied">Gekopieerd</string>
+    <string name="verba_remove_attachment">Bijlage verwijderen</string>
+    <string name="verba_forward_title">Doorsturen naar</string>
+    <string name="verba_forward_search">Chats zoeken</string>
+    <string name="verba_forwarded_toast">Doorgestuurd</string>
+    <string name="verba_forward_failed">Het bericht is niet doorgestuurd</string>
+    <string name="verba_search_in_chat">Zoeken in chat</string>
+    <string name="verba_search_close">Zoeken sluiten</string>
+    <string name="verba_search_position">%1$d van %2$d</string>
+    <string name="verba_search_older">Oudere treffer</string>
+    <string name="verba_search_newer">Nieuwere treffer</string>
+
+    <string name="verba_join_title">Lid worden van Verba</string>
+    <string name="verba_join_body">Koppel je Slack aan Verba om te schrijven in directe berichten en werkchats.</string>
+    <string name="verba_join_deadline">Vanaf %1$s moet je lid zijn van Verba om in V·Ops-chats te schrijven.</string>
+    <string name="verba_join_open">Lid worden via het web</string>
+
+    <string name="verba_coming_title">Binnenkort in deze app</string>
+    <string name="verba_coming_body">Gebruik hiervoor voorlopig Verba op het web.</string>
+</resources>

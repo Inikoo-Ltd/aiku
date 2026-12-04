@@ -60,6 +60,20 @@ Line-level work (pick, not picked, waiting, pack, move, place, return puts, audi
 - **Purge:** downloads follow the screen cache's rules (7 days unopened, other users, sign-out, any 401). The queue survives sign-out, a 401 and every purge.
 - **Shell:** `OfflineIndicator` sits under every `AppScreen` header: "Offline · N waiting" offline, "N need you" (opens Resolve conflicts), "Syncing N" while work is waiting, and nothing otherwise.
 
+## Verba
+
+Verba is the staff chat (the web's `/vx`), built from the "Aiku Mobile — Verba" design of 4 Dec 2026 (INI-647).
+
+- **API:** every JSON route of `/vx` is mounted again under `/app/api/mobile/verba/` with the same path, from one shared route file (`routes/grp/web/verba_json.php`), so web and app call the same actions. The app adds `GET|PATCH verba/settings` (look and feel, push choices, Polish button, stars, nicknames, calls switch, Join Verba state), `GET verba/slack-desks` and `GET verba/slack/{id}/messages`. Media links in answers point at `/vx/...`; `VerbaApi.download` swaps them to the same path under the mobile API.
+- **Client:** `VerbaClient` (`AppContainer.verbaClient`, `LocalVerbaClient`) with one `suspend fun VerbaClient.x()` extension per call. Answers are parsed with `VerbaJson.json` into the models in `VerbaModels.kt`.
+- **Shared state:** `VerbaHubViewModel` (`LocalVerbaHub`) holds the settings, conversations, Slack desks and coworkers for every Verba screen and the bar badge. It refreshes on start, on a push and on `staff-message`, `staff-conversation-read`, `staff-conversation-archived` and `slack-channel-read` on the personal channel.
+- **Chats:** a conversation merges the `staff-message*` payloads it receives (they carry the whole message) and shows typing from `staff-typing`. Slack channels listen on their own `grp.slack.*` channels. Message style (Rows or Bubbles), own side, bubble colour, wallpaper and nicknames follow the account, so web and app match.
+- **Push:** the backend sends Verba over FCM next to the web push, saying who wrote, never what. Every Verba push is data only (title and body in the data), so the app always decides what shows: messages have `type=verba`, `conversation`, `message_id` and show on channel `verba`; calls have `type=verba_call`, `kind` (`call`, `missed_call`, `call_over`), `call` (ulid) and ring on channel `verba_calls` with Answer and Decline (`push/VerbaNotifications.kt`). A Verba tap opens the chat or the call and never marks an Inbox notification read.
+- **What is per phone and what follows the account:** Verba settings → "Notifications on this phone" is stored on the phone (`DeviceSettings.isVerbaPushOn`); off drops Verba message pushes on that phone only, while call rings still ring. Everything else in Verba (stars, Rows or Bubbles, own side, bubble colour, wallpapers, nicknames, the direct/group/mention push choices, the Polish button) is saved on the account through `verba/settings` and matches the web. The app's own look stays in Appearance on the phone, so the app does not offer the web's Verba colour.
+- **Calls:** LiveKit Android SDK (`io.livekit:livekit-android`, approved by Louis on 2026-12-04). Its audioswitch library is only on JitPack, so `settings.gradle.kts` adds JitPack for the group `com.github.davidliu` alone. Call endpoints take the call's ulid (`VerbaCallRoute.callUlid`).
+- **V·Ops replaces Ask CRM:** `AskCrmRoute` opens the record's Verba chat through `POST verba/context` (audience `crm`).
+- **Real data:** every Verba screen is wired to aiku; none carries the fake-data outline.
+
 ## Permissions
 
 - The chosen warehouse (`LocalWarehouse.current`) scopes every screen. Its `can` (`WarehouseAbilities`) decides what the user sees.
@@ -74,7 +88,7 @@ Line-level work (pick, not picked, waiting, pack, move, place, return puts, audi
 
 ## Navigation
 
-- One fixed bottom bar (`MainBar`, `MainTab`): Home · My work · Scan · Inbox · Menu. It never changes per screen. The Scan slot shows only when the account has a warehouse.
+- One fixed bottom bar (`MainBar`, `MainTab`): Home · My work · Scan · Verba · Menu. It never changes per screen. The Scan slot shows only when the account has a warehouse. Verba took the Inbox slot on 2026-12-04 (INI-647, Louis): its icon is the web's two-circle Verba logo, the second circle turns red and the badge counts unread chats. The Inbox opens from the bell in Home's header, which carries the Inbox unread count.
 - Menu (`MenuRoute`) lists every module and section the account can open, filtered by permission, plus Profile, Appearance and Log out.
 - Inside a module, `ModuleHeader(WarehouseSection.X)` draws the header (context line over the title, back to wherever you came from) and the section tabs in the web menu order. Section tabs are underlined tabs (accent text and bar on the active one) in every module, Clocking included: Louis chose tabs over the canvas pills on 2026-11-11. Fulfilment is not a module: its sections sit inside Goods in, Inventory and Goods out and need `view_fulfilment`.
 - The section tab row never scrolls by itself. Switching section hands the row's scroll position to the next screen (`TabHandoff` in `AppChrome.kt`), so the row stays exactly where it was when the tab was tapped. Louis rejected the jump to the active tab on 2026-11-11.

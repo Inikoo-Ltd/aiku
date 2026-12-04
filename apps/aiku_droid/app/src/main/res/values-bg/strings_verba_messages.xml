@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="verba_remind_me">Напомни ми</string>
+    <string name="verba_remind_in_hour">След 1 час</string>
+    <string name="verba_remind_tomorrow">Утре в 9:00</string>
+    <string name="verba_remind_pick">Изберете дата и час</string>
+    <string name="verba_remind_set">Напомнянето е зададено за %1$s</string>
+    <string name="verba_remind_failed">Напомнянето не беше зададено</string>
+    <string name="verba_ticket_action">Превърни в тикет</string>
+    <string name="verba_ticket_title">Нов тикет от това съобщение</string>
+    <string name="verba_ticket_subject">Тема</string>
+    <string name="verba_ticket_description">Описание</string>
+    <string name="verba_ticket_private_note">Това съобщение е лично. Текстът му ще бъде копиран в тикета.</string>
+    <string name="verba_ticket_create">Създай тикет</string>
+    <string name="verba_ticket_created">Тикетът е създаден</string>
+    <string name="verba_ticket_failed">Тикетът не беше създаден</string>
+    <string name="verba_ticket_loading">Подготвяне на тикета…</string>
+    <string name="verba_voice_play">Пусни гласовото съобщение</string>
+    <string name="verba_voice_pause">Постави на пауза гласовото съобщение</string>
+    <string name="verba_voice_failed">Гласовото съобщение не можа да се пусне</string>
+    <string name="verba_voice_record">Запиши гласова бележка</string>
+    <string name="verba_voice_send">Изпрати гласовата бележка</string>
+    <string name="verba_voice_cancel">Отмени записа</string>
+    <string name="verba_voice_recording">Запис %1$s</string>
+    <string name="verba_voice_no_permission">Разрешете микрофона, за да записвате гласови бележки</string>
+    <string name="verba_voice_record_failed">Гласовата бележка не можа да се запише</string>
+    <string name="verba_gif">GIF</string>
+    <string name="verba_gif_title">Изпрати GIF</string>
+    <string name="verba_gif_search">Търсене на GIF</string>
+    <string name="verba_gif_empty">Не са намерени GIF</string>
+    <string name="verba_gif_failed">GIF не можаха да се заредят</string>
+    <string name="verba_reaction_more">Още реакции</string>
+    <string name="verba_reactions_smileys">Емотикони</string>
+    <string name="verba_reactions_gestures">Жестове</string>
+    <string name="verba_reactions_work">Работа</string>
+    <string name="verba_reactions_hearts">Сърца</string>
+    <string name="verba_video">Видео</string>
+    <string name="verba_play_video">Пусни видеото</string>
+</resources>
