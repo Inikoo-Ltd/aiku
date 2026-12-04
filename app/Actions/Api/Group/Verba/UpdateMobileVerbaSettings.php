@@ -14,14 +14,16 @@ use App\Actions\Chat\Staff\StaffChatWallpaper;
 use App\Actions\UI\Profile\UpdateProfile;
 use App\Models\SysAdmin\User;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Arr;
 use Illuminate\Validation\Rule;
 use Lorisleiva\Actions\ActionRequest;
 use Lorisleiva\Actions\Concerns\AsController;
 
 /**
- * Saves the Verba choices the staff app offers (look and feel, push, Polish button, starred chats) through the same
- * profile update the web uses, so they follow the account. Only these keys: password, email and the rest of the
- * profile stay on their own endpoints.
+ * Saves the Verba choices the staff app offers (look and feel, push, Polish button, starred chats, alert sounds and
+ * preview time, more room, send on drop) through the same profile update the web uses, so they follow the account.
+ * Only these keys: password, email and the rest of the profile stay on their own endpoints. A chosen sound is merged
+ * into the stored ones, so the sounds of the other kinds stay as the web set them.
  */
 class UpdateMobileVerbaSettings
 {
@@ -53,6 +55,11 @@ class UpdateMobileVerbaSettings
             'chat_auto_translate'          => ['sometimes', 'boolean'],
             'desk_starred'                 => ['sometimes', 'nullable', 'array', 'max:200'],
             'desk_starred.*'               => ['string', 'regex:/^(slack-\d+|dm-[0-9A-Za-z]{26})$/'],
+            'chat_alert_sound'             => ['sometimes', Rule::in(UpdateProfile::ALERT_SOUNDS)],
+            'colleague_alert_sound'        => ['sometimes', Rule::in(UpdateProfile::ALERT_SOUNDS)],
+            'alert_preview_seconds'        => ['sometimes', 'integer', 'between:2,30'],
+            'verba_more_room'              => ['sometimes', 'boolean'],
+            'verba_send_on_drop'           => ['sometimes', 'boolean'],
         ];
     }
 
@@ -61,6 +68,14 @@ class UpdateMobileVerbaSettings
         $modelData = $request->validated();
         if (isset($modelData['chat_push'])) {
             $modelData['chat_push'] = array_intersect_key($modelData['chat_push'], array_flip(PushStaffMessage::KINDS)) + PushStaffMessage::choicesOf($request->user());
+        }
+
+        $chosenSounds = array_filter([
+            'chat'      => Arr::pull($modelData, 'chat_alert_sound'),
+            'colleague' => Arr::pull($modelData, 'colleague_alert_sound'),
+        ]);
+        if ($chosenSounds !== []) {
+            $modelData['alert_sounds'] = $chosenSounds + (array) (Arr::get($request->user()->settings, 'alert_sounds') ?? []);
         }
 
         $user = $this->handle($request->user(), $modelData);

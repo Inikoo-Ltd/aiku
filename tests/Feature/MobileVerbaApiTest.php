@@ -254,6 +254,113 @@ test('the staff app shows and saves only the Verba choices, which follow the acc
     patchJson(route('grp.api.mobile.verba.settings.update'), ['desk_starred' => ['nope']], $this->headers)->assertUnprocessable();
 });
 
+test('the desktop app reads and saves the alert sounds, preview time, more room and send on drop the web offers', function () {
+    $this->me->update(['settings' => array_merge($this->me->settings ?? [], ['alert_sounds' => ['whatsapp' => 'gong', 'email' => 'tap']])]);
+    Sanctum::actingAs($this->me, ['mobile']);
+
+    $settings = getJson(route('grp.api.mobile.verba.settings.show'), $this->headers)
+        ->assertOk()
+        ->assertJsonPath('data.chat_alert_sound', 'chime')
+        ->assertJsonPath('data.colleague_alert_sound', 'silent')
+        ->assertJsonPath('data.alert_preview_seconds', 6)
+        ->assertJsonPath('data.verba_more_room', true)
+        ->assertJsonPath('data.verba_send_on_drop', false)
+        ->assertJsonPath('data.alert_sounds.0', ['key' => 'chime', 'label' => 'Chime'])
+        ->json('data.alert_sounds');
+    expect(array_column($settings, 'key'))->toBe(\App\Actions\UI\Profile\UpdateProfile::ALERT_SOUNDS);
+
+    patchJson(route('grp.api.mobile.verba.settings.update'), [
+        'chat_alert_sound'      => 'marimba',
+        'colleague_alert_sound' => 'knock',
+        'alert_preview_seconds' => 12,
+        'verba_more_room'       => false,
+        'verba_send_on_drop'    => true,
+    ], $this->headers)
+        ->assertOk()
+        ->assertJsonPath('data.chat_alert_sound', 'marimba')
+        ->assertJsonPath('data.colleague_alert_sound', 'knock')
+        ->assertJsonPath('data.alert_preview_seconds', 12)
+        ->assertJsonPath('data.verba_more_room', false)
+        ->assertJsonPath('data.verba_send_on_drop', true);
+
+    $stored = $this->me->fresh()->settings;
+    expect(Arr::get($stored, 'alert_sounds'))->toEqual(['chat' => 'marimba', 'colleague' => 'knock', 'whatsapp' => 'gong', 'email' => 'tap'])
+        ->and(Arr::get($stored, 'alert_preview_seconds'))->toBe(12)
+        ->and(Arr::get($stored, 'verba_more_room'))->toBeFalse()
+        ->and(Arr::get($stored, 'verba_send_on_drop'))->toBeTrue();
+
+    patchJson(route('grp.api.mobile.verba.settings.update'), ['chat_alert_sound' => 'foghorn'], $this->headers)->assertUnprocessable();
+    patchJson(route('grp.api.mobile.verba.settings.update'), ['alert_preview_seconds' => 1], $this->headers)->assertUnprocessable();
+    patchJson(route('grp.api.mobile.verba.settings.update'), ['alert_preview_seconds' => 31], $this->headers)->assertUnprocessable();
+    expect(Arr::get($this->me->fresh()->settings, 'alert_sounds.chat'))->toBe('marimba');
+});
+
+test('the desktop app sets and clears status, do not disturb and quiet hours as the web status dialog does', function () {
+    Event::fake([StaffMessageSent::class, \App\Events\StaffPresenceChanged::class]);
+    Sanctum::actingAs($this->me, ['mobile']);
+
+    patchJson(route('grp.api.mobile.verba.presence.update'), [
+        'staff_status'  => ['emoji' => '🚚', 'text' => 'On the dock', 'until' => now()->addHour()->toIso8601String()],
+        'focus_minutes' => 60,
+        'quiet_hours'   => ['from' => '22:00', 'to' => '07:00'],
+    ], $this->headers)
+        ->assertOk()
+        ->assertJsonStructure(['data' => ['focus_until', 'quiet_hours', 'staff_status' => ['emoji', 'text', 'until'], 'row' => ['id']]])
+        ->assertJsonPath('data.staff_status.emoji', '🚚')
+        ->assertJsonPath('data.staff_status.text', 'On the dock')
+        ->assertJsonPath('data.quiet_hours.from', '22:00')
+        ->assertJsonPath('data.quiet_hours.to', '07:00')
+        ->assertJsonPath('data.row.id', $this->me->id);
+
+    expect($this->me->fresh()->isFocusing())->toBeTrue();
+    Event::assertDispatched(\App\Events\StaffPresenceChanged::class, fn ($event) => $event->user->id === $this->me->id);
+
+    patchJson(route('grp.api.mobile.verba.presence.update'), ['focus_minutes' => -1], $this->headers)
+        ->assertOk()
+        ->assertJsonPath('data.focus_until', \App\Actions\Chat\Staff\Presence\StaffPresence::UNTIL_TURNED_OFF)
+        ->assertJsonPath('data.staff_status.text', 'On the dock');
+
+    patchJson(route('grp.api.mobile.verba.presence.update'), ['staff_status' => null, 'focus_minutes' => 0, 'quiet_hours' => null], $this->headers)
+        ->assertOk()
+        ->assertJsonPath('data.focus_until', null)
+        ->assertJsonPath('data.quiet_hours', null)
+        ->assertJsonPath('data.staff_status', null);
+
+    expect($this->me->fresh()->isFocusing())->toBeFalse();
+
+    patchJson(route('grp.api.mobile.verba.presence.update'), ['focus_minutes' => 15], $this->headers)->assertUnprocessable();
+    patchJson(route('grp.api.mobile.verba.presence.update'), ['quiet_hours' => ['from' => '22:00', 'to' => '22:00']], $this->headers)->assertUnprocessable();
+    patchJson(route('grp.api.mobile.verba.presence.update'), ['staff_status' => ['text' => str_repeat('a', 101)]], $this->headers)->assertUnprocessable();
+});
+
+test('the desktop app joins a meeting link as staff and gets the same call, token and url as the web', function () {
+    config(['services.livekit' => ['url' => 'ws://localhost:7880', 'api_key' => 'devkey', 'api_secret' => 'test-secret-that-is-long-enough-for-hs256']]);
+    Event::fake([StaffMessageSent::class, \App\Events\StaffCallUpdated::class]);
+    \Illuminate\Support\Facades\Http::fake(['localhost:7880/*' => \Illuminate\Support\Facades\Http::response([], 200)]);
+    \Illuminate\Support\Facades\Http::preventStrayRequests();
+
+    postJson(route('grp.api.mobile.verba.meetings.join', str_repeat('a', 24)), [], $this->headers)->assertUnauthorized();
+
+    Sanctum::actingAs($this->other, ['mobile']);
+    $code = postJson(route('grp.api.mobile.verba.staff.meetings.store'), ['title' => 'Dock catch-up'], $this->headers)->assertOk()->json('code');
+
+    Sanctum::actingAs($this->me, ['mobile']);
+    $joined = postJson(route('grp.api.mobile.verba.meetings.join', $code), [], $this->headers)
+        ->assertOk()
+        ->assertJsonStructure(['call' => ['ulid'], 'token', 'url'])
+        ->assertJsonPath('url', 'ws://localhost:7880');
+
+    $call = \App\Models\Chat\StaffCall::where('ulid', $joined->json('call.ulid'))->sole();
+    $claims = \Firebase\JWT\JWT::decode($joined->json('token'), new \Firebase\JWT\Key('test-secret-that-is-long-enough-for-hs256', 'HS256'));
+    expect($call->staff_meeting_id)->toBe(\App\Models\Chat\StaffMeeting::where('code', $code)->value('id'))
+        ->and($claims->sub)->toBe((string) $this->me->id);
+
+    Sanctum::actingAs($this->other, ['mobile']);
+    expect(postJson(route('grp.api.mobile.verba.meetings.join', $code), [], $this->headers)->assertOk()->json('call.ulid'))->toBe($call->ulid);
+
+    postJson(route('grp.api.mobile.verba.meetings.join', str_repeat('b', 24)), [], $this->headers)->assertNotFound();
+});
+
 test('the staff app lists the V·Desks and opens a Slack channel only when the web would', function () {
     $suffix  = strtoupper(Str::random(6));
     $hidden  = SlackChannel::create(['group_id' => $this->group->id, 'slack_id' => "GHIDE$suffix", 'name' => "hush-$suffix", 'is_public' => false, 'is_private' => true, 'is_member' => true]);

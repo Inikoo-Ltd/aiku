@@ -22,7 +22,9 @@ use App\Actions\Api\Group\Chat\SendMobileStaffMessage;
 use App\Actions\Api\Group\Verba\GetMobileVerbaSettings;
 use App\Actions\Api\Group\Verba\IndexMobileVerbaSlackChannels;
 use App\Actions\Api\Group\Verba\IndexMobileVerbaSlackMessages;
+use App\Actions\Api\Group\Verba\UpdateMobileVerbaPresence;
 use App\Actions\Api\Group\Verba\UpdateMobileVerbaSettings;
+use App\Actions\Chat\Staff\Meeting\JoinStaffMeeting;
 use App\Actions\Helpers\Ticket\Json\SearchTicketsToLink;
 use App\Actions\Helpers\WritingQuality\PolishWriting;
 use App\Actions\Tasks\Json\GetStaffTaskOptions;
@@ -329,6 +331,8 @@ Route::middleware([VerifyMobileAppKey::class, SetMobileApiLocale::class])->group
         Route::prefix('verba')->name('verba.')->group(function () {
             Route::get('/settings', GetMobileVerbaSettings::class)->name('settings.show');
             Route::patch('/settings', UpdateMobileVerbaSettings::class)->name('settings.update');
+            Route::patch('/presence', UpdateMobileVerbaPresence::class)->name('presence.update');
+            Route::post('/meetings/{staffMeeting}/join', JoinStaffMeeting::class)->where('staffMeeting', '[A-Za-z0-9]{24}')->middleware('throttle:staff-meeting')->name('meetings.join');
             Route::get('/slack-desks', IndexMobileVerbaSlackChannels::class)->name('slack_desks.index');
             Route::get('/slack/{slackChannel}/messages', IndexMobileVerbaSlackMessages::class)->name('slack.messages.index');
             Route::post('/polish', PolishWriting::class)->name('polish');

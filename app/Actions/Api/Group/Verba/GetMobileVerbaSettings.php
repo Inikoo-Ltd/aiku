@@ -30,6 +30,26 @@ class GetMobileVerbaSettings
 {
     use AsController;
 
+    public const array ALERT_SOUND_LABELS = [
+        'chime'     => 'Chime',
+        'bells'     => 'Bells',
+        'dingdong'  => 'Ding dong',
+        'pop'       => 'Pop pop',
+        'marimba'   => 'Marimba',
+        'submarine' => 'Submarine sonar',
+        'voice'     => 'A voice: you have a message',
+        'bird'      => 'Angry bird',
+        'boing'     => 'Boing',
+        'fart'      => 'Fart',
+        'triumph'   => 'Triumph fanfare',
+        'gong'      => 'Gong',
+        'sparkle'   => 'Sparkle',
+        'knock'     => 'Knock knock',
+        'genie'     => 'A genie voice: your wish is granted',
+        'tap'       => 'Soft tap',
+        'silent'    => 'Silent',
+    ];
+
     /**
      * @return array<string, mixed>
      */
@@ -49,6 +69,12 @@ class GetMobileVerbaSettings
             'polish_button'       => Arr::get($user->settings, 'verba_polish_button') ?? 'polish_and_send',
             'chat_auto_translate' => (bool) Arr::get($user->settings, 'chat_auto_translate', true),
             'starred'             => array_values((array) (Arr::get($user->settings, 'desk_starred') ?? [])),
+            'chat_alert_sound'      => Arr::get($user->settings, 'alert_sounds.chat') ?? 'chime',
+            'colleague_alert_sound' => Arr::get($user->settings, 'alert_sounds.colleague') ?? 'silent',
+            'alert_sounds'          => collect(self::ALERT_SOUND_LABELS)->map(fn (string $label, string $sound) => ['key' => $sound, 'label' => __($label)])->values()->all(),
+            'alert_preview_seconds' => (int) Arr::get($user->settings, 'alert_preview_seconds', 6),
+            'verba_more_room'       => (bool) (Arr::get($user->settings, 'verba_more_room') ?? true),
+            'verba_send_on_drop'    => (bool) Arr::get($user->settings, 'verba_send_on_drop', false),
             'nicknames'           => (object) SetStaffNickname::of($user),
             'calls_enabled'       => StaffCall::isEnabled(),
             'join'                => [

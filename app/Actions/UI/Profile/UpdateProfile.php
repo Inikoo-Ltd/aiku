@@ -41,6 +41,8 @@ class UpdateProfile extends OrgAction
 
     private const array ALERT_SOUND_KINDS = ['chat', 'whatsapp', 'email', 'colleague', 'waiting', 'ticket', 'ticket_new', 'ticket_answered', 'ticket_qa'];
 
+    public const array ALERT_SOUNDS = ['chime', 'bells', 'dingdong', 'pop', 'marimba', 'submarine', 'voice', 'bird', 'boing', 'fart', 'triumph', 'gong', 'sparkle', 'knock', 'genie', 'tap', 'silent'];
+
     /**
      * Each event that alerts, and the ways it can: an event left out, or a way left out, alerts
      * as it always did, so switching nothing on here takes nothing away.
@@ -444,7 +446,7 @@ class UpdateProfile extends OrgAction
             'order_alerts.types.*.muted'  => ['sometimes', 'boolean'],
             'order_alerts.popup.show'     => ['sometimes', 'boolean'],
             'order_alerts_popup'          => ['sometimes', 'boolean'],
-            'alert_sounds.*'    => [Rule::in(['chime', 'bells', 'dingdong', 'pop', 'marimba', 'submarine', 'voice', 'bird', 'boing', 'fart', 'triumph', 'gong', 'sparkle', 'knock', 'genie', 'tap', 'silent'])],
+            'alert_sounds.*'    => [Rule::in(self::ALERT_SOUNDS)],
             'notifications'     => ['sometimes', 'array'],
             'notifications.*'   => ['array'],
             'notifications.*.*' => [Rule::in(UserNotificationEnum::CHANNELS)],
