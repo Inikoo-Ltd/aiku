@@ -10,6 +10,7 @@ use App\Actions\Web\Webpage\Iris\ShowIrisWebpage;
 use App\Models\Web\Webpage;
 use Illuminate\Support\Arr;
 use Lorisleiva\Actions\Concerns\AsAction;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 class GetWebpageStructuredDataSource
 {
@@ -17,13 +18,18 @@ class GetWebpageStructuredDataSource
 
     /**
      * What the public site receives for this webpage when a visitor is logged out, so the JSON-LD
-     * it builds in the browser can be built the same way in aiku.
+     * it builds in the browser can be built the same way in aiku. A page the public site answers
+     * with a 404 (a product no longer for sale) has none.
      *
      * @return array{webpage_data: array<string, mixed>, web_blocks: array<int, mixed>, breadcrumbs: array<int, mixed>, website_url: string, website_name: ?string, terms_url: ?string, currency_code: ?string}|null
      */
     public function handle(Webpage $webpage): ?array
     {
-        $webpageData = ShowIrisWebpage::make()->getWebpageData($webpage->id, $this->getParentPaths($webpage), false);
+        try {
+            $webpageData = ShowIrisWebpage::make()->getWebpageData($webpage->id, $this->getParentPaths($webpage), false);
+        } catch (NotFoundHttpException) {
+            return null;
+        }
 
         if (Arr::get($webpageData, 'status') != 'ok') {
             return null;
