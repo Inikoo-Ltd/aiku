@@ -2060,6 +2060,32 @@ describe('staff task tools', function () {
 
         expect($task->isVisibleTo($teammate))->toBeTrue();
     });
+
+    test('a task is linked to the tickets it serves when created or later', function () {
+        $ticket = App\Actions\Helpers\Ticket\StoreTicket::make()->action($this->group, ['subject' => 'Fulfilment Shopify '.\Illuminate\Support\Str::random(6)]);
+        $other  = App\Actions\Helpers\Ticket\StoreTicket::make()->action($this->group, ['subject' => 'Courier account '.\Illuminate\Support\Str::random(6)]);
+
+        AikuServer::actingAs($this->user)->tool(StaffTaskWriteTool::class, [
+            'subject'    => 'Ask the customer for the store URL',
+            'department' => $this->department,
+            'tickets'    => strtolower($ticket->reference),
+        ])->assertOk()->assertSee('"tickets":["'.$ticket->reference.'"]');
+
+        $task = StaffTask::where('requester_id', $this->user->id)->latest('id')->first();
+        expect($task->tickets()->pluck('reference')->all())->toBe([$ticket->reference]);
+
+        AikuServer::actingAs($this->user)->tool(StaffTaskWriteTool::class, ['reference' => $task->reference, 'tickets' => 'HELP-999999999'])
+            ->assertHasErrors(['No ticket HELP-999999999']);
+
+        AikuServer::actingAs($this->user)->tool(StaffTaskWriteTool::class, ['reference' => $task->reference, 'tickets' => $ticket->reference.', '.$other->reference])
+            ->assertOk()->assertSee('"status":"todo"');
+
+        expect($task->tickets()->orderBy('tickets.id')->pluck('reference')->all())->toBe([$ticket->reference, $other->reference])
+            ->and($task->fresh()->status->value)->toBe('todo');
+
+        AikuServer::actingAs($this->user)->tool(StaffTasksTool::class, ['reference' => $task->reference])
+            ->assertOk()->assertSee('"tickets":["'.$ticket->reference.'","'.$other->reference.'"]');
+    });
 });
 
 describe('family related products tool', function () {

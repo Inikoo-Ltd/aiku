@@ -1093,3 +1093,49 @@ test('the ticket page only reads cached similar tickets until asked', function (
     expect(\Pest\Laravel\getJson(route('grp.json.ticket.similar', ['ticket' => $ticket->id, 'cached_only' => 1]))->assertOk()->json())->toBe([]);
     \Illuminate\Support\Facades\Http::assertSentCount(1);
 });
+
+test('staff tasks link to tickets from the ticket page and both sides show the link', function () {
+    $colleague = User::factory()->create(['group_id' => $this->group->id]);
+    $ticket    = StoreTicket::make()->action($this->group, ['subject' => 'Fulfilment customers need Shopify']);
+    $hidden    = StoreTicket::make()->action($this->group, ['subject' => 'Payroll question', 'is_confidential' => true]);
+    $task      = \App\Actions\Tasks\StoreStaffTask::make()->action($this->user, ['subject' => 'Ask the customer for their store URL', 'assignee_id' => $colleague->id]);
+
+    post(route('grp.models.ticket.staff_task.store', $ticket->id), ['staff_task' => strtolower($task->reference)])->assertRedirect()->assertSessionHasNoErrors();
+    post(route('grp.models.ticket.staff_task.store', $ticket->id), ['staff_task' => (string) $task->number])->assertSessionHasErrors('staff_task');
+    post(route('grp.models.ticket.staff_task.store', $ticket->id), ['staff_task' => 'TASK-999999999'])->assertSessionHasErrors('staff_task');
+    post(route('grp.models.ticket.staff_task.store', $hidden->id), ['staff_task' => $task->reference])->assertSessionHasNoErrors();
+
+    expect($task->tickets()->pluck('reference')->all())->toEqualCanonicalizing([$ticket->reference, $hidden->reference]);
+
+    get(route('grp.tickets.show', $ticket->reference))->assertInertia(fn (AssertableInertia $page) => $page
+        ->where('staff_tasks.0.reference', $task->reference)
+        ->where('staff_tasks.0.assignee', $colleague->chatName())
+        ->where('staff_tasks.0.status', 'todo'));
+
+    expect(array_column($task->ticketsVisibleTo($this->user), 'reference'))->toBe([$ticket->reference, $hidden->reference])
+        ->and(array_column($task->ticketsVisibleTo($colleague), 'reference'))->toBe([$ticket->reference]);
+
+    actingAs($colleague);
+    expect(collect(get(route('grp.tasks.quick_look', $task->reference))->assertOk()->json('tickets'))->pluck('reference')->all())->toBe([$ticket->reference]);
+    get(route('grp.tickets.show', $ticket->reference))->assertOk();
+    post(route('grp.models.ticket.staff_task.store', $ticket->id), ['staff_task' => $task->reference])->assertForbidden();
+    \Pest\Laravel\delete(route('grp.models.ticket.staff_task.delete', ['ticket' => $ticket->id, 'staffTask' => $task->id]))->assertForbidden();
+
+    actingAs($this->user);
+    \Pest\Laravel\delete(route('grp.models.ticket.staff_task.delete', ['ticket' => $ticket->id, 'staffTask' => $task->id]))->assertRedirect();
+    expect($task->tickets()->pluck('reference')->all())->toBe([$hidden->reference]);
+
+    $raised = \Pest\Laravel\postJson(route('grp.tasks.store'), ['subject' => 'Check the courier account', 'assignee_id' => $colleague->id, 'ticket_ids' => [$ticket->id]])->assertCreated();
+    expect($ticket->staffTasks()->pluck('reference')->all())->toBe([$raised->json('data.reference')]);
+
+    actingAs($colleague);
+    \Pest\Laravel\postJson(route('grp.tasks.store'), ['subject' => 'Peek', 'assignee_id' => $this->user->id, 'ticket_ids' => [$hidden->id]])->assertJsonValidationErrors('ticket_ids.0');
+});
+
+test('tickets tool lists the staff tasks linked to a ticket', function () {
+    $ticket = StoreTicket::make()->action($this->group, ['subject' => 'Shopify for fulfilment customers']);
+    $task   = \App\Actions\Tasks\StoreStaffTask::make()->action($this->user, ['subject' => 'Get the Shopify details from James', 'assignee_id' => User::factory()->create(['group_id' => $this->group->id])->id, 'ticket_ids' => [$ticket->id]]);
+
+    AikuServer::actingAs($this->user)->tool(TicketsTool::class, ['reference' => $ticket->reference])
+        ->assertOk()->assertSee('"staff_tasks":[{"reference":"'.$task->reference.'"')->assertSee('"status":"todo"');
+});

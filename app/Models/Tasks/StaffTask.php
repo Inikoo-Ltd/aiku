@@ -13,12 +13,14 @@ use App\Models\Traits\InGroup;
 use App\Models\Traits\InTicketProject;
 use App\Models\Chat\StaffConversation;
 use App\Enums\Tasks\StaffTaskStatusEnum;
+use App\Enums\Helpers\Ticket\TicketStatusEnum;
 use App\Enums\CRM\Livechat\ChatPriorityEnum;
 use App\Models\SysAdmin\Group;
 use App\Models\SysAdmin\Organisation;
 use App\Models\SysAdmin\User;
 use App\Actions\Helpers\Images\GetPictureSources;
 use App\Models\Helpers\Media;
+use App\Models\Helpers\Ticket;
 use App\Models\Traits\HasHistory;
 use App\Models\Traits\HasTicketImages;
 use Illuminate\Database\Eloquent\Builder;
@@ -145,6 +147,27 @@ class StaffTask extends Model implements Auditable, HasMedia
     public function collaborators(): BelongsToMany
     {
         return $this->belongsToMany(User::class, 'staff_task_collaborators')->withPivot('added_by_id')->withTimestamps();
+    }
+
+    public function tickets(): BelongsToMany
+    {
+        return $this->belongsToMany(Ticket::class, 'staff_task_tickets')->withPivot('created_by_id')->withTimestamps();
+    }
+
+    /**
+     * @return array<int, array{id: int, reference: string, subject: string, status_label: string, status_icon: array<string, mixed>}>
+     */
+    public function ticketsVisibleTo(User $viewer): array
+    {
+        return $this->tickets()->visibleTo($viewer)->orderBy('tickets.id')->get()
+            ->map(fn (Ticket $ticket) => [
+                'id'           => $ticket->id,
+                'reference'    => $ticket->reference,
+                'subject'      => $ticket->subject,
+                'status_label' => TicketStatusEnum::labels()[$ticket->status->value],
+                'status_icon'  => TicketStatusEnum::stateIcon()[$ticket->status->value],
+            ])
+            ->all();
     }
 
     public function conversation(): BelongsTo

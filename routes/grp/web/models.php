@@ -983,6 +983,8 @@ use App\Actions\Helpers\Ticket\UpdateTicket;
 use App\Actions\Helpers\Ticket\SyncTicketCollaborators;
 use App\Actions\Helpers\Ticket\StoreTicketLink;
 use App\Actions\Helpers\Ticket\DeleteTicketLink;
+use App\Actions\Tasks\StoreStaffTaskTicketLink;
+use App\Actions\Tasks\DeleteStaffTaskTicketLink;
 use App\Actions\Helpers\Ticket\UpdateTicketPullRequest;
 use App\Actions\SupplyChain\PackingSpec\PdfPackingSpec;
 use App\Actions\SupplyChain\PackingSpec\ReturnPackingSpec;
@@ -1026,6 +1028,8 @@ Route::prefix('ticket')->name('ticket.')->group(function () {
     Route::post('{ticket:id}/rate', RateTicket::class)->name('rate')->whereNumber('ticket');
     Route::post('{ticket:id}/link', StoreTicketLink::class)->name('link.store')->whereNumber('ticket');
     Route::delete('link/{ticketLink:id}', DeleteTicketLink::class)->name('link.delete')->whereNumber('ticketLink');
+    Route::post('{ticket:id}/staff-task', StoreStaffTaskTicketLink::class)->name('staff_task.store')->whereNumber('ticket');
+    Route::delete('{ticket:id}/staff-task/{staffTask:id}', DeleteStaffTaskTicketLink::class)->name('staff_task.delete')->whereNumber(['ticket', 'staffTask'])->withoutScopedBindings();
     Route::delete('{ticket:id}', DeleteTicket::class)->name('delete')->whereNumber('ticket');
 });
 

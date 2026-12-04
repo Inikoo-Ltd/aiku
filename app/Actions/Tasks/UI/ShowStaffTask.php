@@ -198,6 +198,7 @@ class ShowStaffTask extends OrgAction
             ],
             'task'         => StaffTaskResource::make($staffTask)->resolve(),
             'linked_url'   => $this->linkedRecordUrl($staffTask),
+            'tickets'      => $staffTask->ticketsVisibleTo($viewer),
             'came_from'    => GetStaffMessageLinks::make()->cameFrom($viewer, $staffTask),
             'conversation' => $conversation?->canBeAccessedBy($viewer) ? StaffConversationResource::make($conversation)->resolve() : null,
             'can_edit'     => $staffTask->isWorkedOnBy($viewer),
