@@ -217,7 +217,8 @@ test('a Verba message reaches the staff app on Android saying who wrote, never w
         return $fcm['data']['type'] === 'verba'
             && $fcm['data']['conversation'] === $conversation->ulid
             && $fcm['data']['message_id'] === (string) $message->id
-            && $fcm['android']['notification']['channel_id'] === VerbaPushNotification::MESSAGE_CHANNEL
+            && $fcm['data']['channel'] === VerbaPushNotification::MESSAGE_CHANNEL
+            && !array_key_exists('notification', $fcm)
             && !str_contains(json_encode($fcm), 'Secret words');
     });
     Notification::assertNotSentTo($this->other, VerbaPushNotification::class);
@@ -228,6 +229,6 @@ test('a Verba call goes to the app as data only, so the app rings and takes the 
         ->toFcm(new User());
 
     expect($fcm)->not->toHaveKey('notification')
-        ->and($fcm['data'])->toMatchArray(['type' => 'verba_call', 'kind' => 'call', 'call_id' => '9', 'title' => 'Priya is calling you'])
+        ->and($fcm['data'])->toMatchArray(['type' => 'verba_call', 'kind' => 'call', 'call_id' => '9', 'title' => 'Priya is calling you', 'channel' => VerbaPushNotification::CALL_CHANNEL])
         ->and($fcm['android'])->toBe(['priority' => 'high', 'ttl' => '30s']);
 });

@@ -14,8 +14,8 @@ use Illuminate\Notifications\Notification;
 
 /**
  * A Verba message or call pushed to the staff app on Android, next to the web push of the same event. Like the web
- * push it says who wrote or who calls, never what (INI-472). A call goes as data only, so the app draws the ring itself
- * and can take it off again.
+ * push it says who wrote or who calls, never what (INI-472). Both go as data only, so the app always decides: it draws
+ * the ring itself and can take it off again, and it drops message pushes on a phone where Verba notifications are off.
  */
 class VerbaPushNotification extends Notification
 {
@@ -56,14 +56,6 @@ class VerbaPushNotification extends Notification
             $android['ttl'] = $this->ttlSeconds.'s';
         }
 
-        if ($this->isCall) {
-            return ['data' => $data, 'android' => $android];
-        }
-
-        return [
-            'notification' => ['title' => $this->title, 'body' => $this->body],
-            'data'         => $data,
-            'android'      => $android + ['notification' => ['tag' => $this->tag, 'channel_id' => self::MESSAGE_CHANNEL]],
-        ];
+        return ['data' => $data + ['channel' => $this->isCall ? self::CALL_CHANNEL : self::MESSAGE_CHANNEL], 'android' => $android];
     }
 }
