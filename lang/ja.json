@@ -9,6 +9,7 @@
     "This ticket is closed. Open a new ticket if you need more help.": "このチケットはクローズされています。さらにサポートが必要な場合は、新しいチケットを作成してください。",
     "This ticket was cancelled. Raise a new ticket if you need something else.": "このチケットはキャンセルされました。他に必要なことがあれば、新しいチケットを作成してください。",
     "This ticket is done. If it is not fixed, reopen it with the reason, or raise a new ticket.": "このチケットは完了しています。解決していない場合は、理由を書いて再オープンするか、新しいチケットを作成してください。",
+    "Step :number": "ステップ :number",
     "Not fixed? Reopen": "解決していませんか？再オープン",
     "Raise a new ticket": "新しいチケットを作成",
     "Open a new ticket": "新しいチケットを開く",

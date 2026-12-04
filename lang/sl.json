@@ -15,6 +15,7 @@
     "Trade unit name": "Ime trgovske enote",
     "This ticket is closed. Open a new ticket if you need more help.": "Ta zahtevek je zaprt. Če potrebujete dodatno pomoč, odprite nov zahtevek.",
     "This ticket was cancelled. Raise a new ticket if you need something else.": "Ta zahtevek je bil preklican. Če potrebujete kaj drugega, ustvarite nov zahtevek.",
+    "Step :number": "Korak :number",
     "This ticket is done. If it is not fixed, reopen it with the reason, or raise a new ticket.": "Ta zahtevek je opravljen. Če ni odpravljeno, ga znova odprite z razlogom ali ustvarite nov zahtevek.",
     "Not fixed? Reopen": "Ni odpravljeno? Znova odpri",
     "Raise a new ticket": "Ustvari nov zahtevek",

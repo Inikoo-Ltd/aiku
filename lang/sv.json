@@ -9,6 +9,7 @@
     "Trade unit name": "Handelsenhetens namn",
     "This ticket is closed. Open a new ticket if you need more help.": "Det här ärendet är stängt. Öppna ett nytt ärende om du behöver mer hjälp.",
     "This ticket was cancelled. Raise a new ticket if you need something else.": "Det här ärendet har avbrutits. Skapa ett nytt ärende om du behöver något annat.",
+    "Step :number": "Steg :number",
     "This ticket is done. If it is not fixed, reopen it with the reason, or raise a new ticket.": "Det här ärendet är klart. Om det inte är åtgärdat, öppna det igen med anledningen eller skapa ett nytt ärende.",
     "Not fixed? Reopen": "Inte åtgärdat? Öppna igen",
     "Raise a new ticket": "Skapa ett nytt ärende",

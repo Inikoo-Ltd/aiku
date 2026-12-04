@@ -9,6 +9,7 @@
     "Trade unit name": "Име на търговската единица",
     "This ticket is closed. Open a new ticket if you need more help.": "Този тикет е затворен. Отворете нов тикет, ако имате нужда от още помощ.",
     "This ticket was cancelled. Raise a new ticket if you need something else.": "Този тикет е отменен. Създайте нов тикет, ако имате нужда от нещо друго.",
+    "Step :number": "Стъпка :number",
     "This ticket is done. If it is not fixed, reopen it with the reason, or raise a new ticket.": "Този тикет е готов. Ако не е оправено, отворете го отново с причината или създайте нов тикет.",
     "Not fixed? Reopen": "Не е оправено? Отвори отново",
     "Raise a new ticket": "Създай нов тикет",
