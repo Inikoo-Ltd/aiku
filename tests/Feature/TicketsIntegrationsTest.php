@@ -578,6 +578,24 @@ test('a project gathers tickets, tasks, milestones, commits and progress updates
         ->has('burn_up', 2)
         ->has('workload')
         ->has('activity'));
+    get(route('grp.projects.milestones.show', [$project->slug, $moved->id]))->assertInertia(fn (AssertableInertia $page) => $page
+        ->component('Tickets/TicketProjectMilestone')
+        ->where('milestone.name', 'Moulds moved')
+        ->where('stats.total', 2)
+        ->where('stats.done', 1)
+        ->where('stats.percent', 50)
+        ->where('stats.tickets', ['done' => 1, 'total' => 1])
+        ->where('stats.tasks', ['done' => 0, 'total' => 1])
+        ->has('work', 2)
+        ->where('previous', null)
+        ->where('next.id', $trained->id)
+        ->where('commits.0.hash', 'abc1234def')
+        ->has('burn_up'));
+    patch(route('grp.models.ticket_project.update', $project->id), ['milestone' => ['id' => $trained->id, 'name' => 'Packers trained', 'description' => 'Every packer signed off']])->assertRedirect()->assertSessionHasNoErrors();
+    patch(route('grp.models.ticket_project.update', $project->id), ['milestone' => ['id' => $trained->id, 'name' => 'Packers trained', 'description' => '']])->assertSessionHasNoErrors();
+    expect($trained->fresh()->description)->toBeNull()
+        ->and($moved->fresh()->done_at)->not->toBeNull()
+        ->and($project->milestones()->count())->toBe(2);
     get(route('grp.projects.index'))->assertInertia(fn (AssertableInertia $page) => $page->component('Tickets/TicketProjects')->where('data.data.0.progress.done', 1)->where('data.data.0.progress.tickets', ['done' => 1, 'total' => 2])->where('data.data.0.progress.tasks', ['done' => 0, 'total' => 1])->where('data.data.0.health', 'at_risk')->where('view', 'table'));
     UpdateTicket::make()->action($second->fresh(), ['status' => TicketStatusEnum::RESOLVED->value]);
     get(route('grp.projects.index'))->assertInertia(fn (AssertableInertia $page) => $page->where('data.data.0.progress.percent', 95)->where('data.data.0.progress.open', 1)->where('data.data.0.health', 'at_risk'));
@@ -592,6 +610,8 @@ test('a project gathers tickets, tasks, milestones, commits and progress updates
 
     $otherProject = StoreTicketProject::make()->action($this->group, ['name' => 'Other', 'start_date' => now()->toDateString()]);
     $otherMilestone = $otherProject->milestones()->create(['name' => 'Elsewhere']);
+    get(route('grp.projects.milestones.show', [$otherProject->slug, $moved->id]))->assertNotFound();
+    patch(route('grp.models.ticket_project.update', $project->id), ['milestone' => ['id' => $otherMilestone->id, 'name' => 'Hijack']])->assertNotFound();
     patch(route('grp.models.ticket.project.update', $second->id), ['ticket_project_milestone_id' => $otherMilestone->id])->assertSessionHasErrors('ticket_project_milestone_id');
     expect($second->fresh()->ticket_project_milestone_id)->toBe($trained->id);
     patch(route('grp.models.ticket.project.update', $second->id), ['ticket_project_id' => null])->assertRedirect()->assertSessionHasNoErrors();

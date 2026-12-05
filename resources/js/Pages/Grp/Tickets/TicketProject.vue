@@ -897,6 +897,7 @@ const burnUpOptions = {
                                 class="w-full rounded-md border-gray-300 px-1 py-0.5 text-sm"
                                 :class="milestone.done_at && 'text-gray-500'"
                                 @change="persistMilestones" />
+                            <Link v-else-if="milestone.id" :href="route('grp.projects.milestones.show', [project.slug, milestone.id])" class="block px-1 hover:underline" :class="milestone.done_at && 'text-gray-500'">{{ milestone.name }}</Link>
                             <p v-else class="px-1" :class="milestone.done_at && 'text-gray-500'">{{ milestone.name }}</p>
                             <p class="px-1 text-xs" :class="isOverdue(milestone) ? 'font-semibold text-red-600' : 'text-gray-500'">
                                 <template v-if="milestone.done_at">{{ ctrans("Done :date", { date: useFormatTime(milestone.done_at, { formatTime: "mdy" }) }) }}</template>
@@ -1110,7 +1111,7 @@ const burnUpOptions = {
                                 <div class="min-w-0">
                                     <p v-tooltip="row.milestone.name" class="line-clamp-2 text-gray-700" :class="row.state === 'done' && 'text-gray-500'">
                                         <FontAwesomeIcon :icon="milestoneStyles[row.state].icon" :class="milestoneStyles[row.state].iconClass" fixed-width />
-                                        {{ row.milestone.name }}
+                                        <Link :href="route('grp.projects.milestones.show', [project.slug, row.milestone.id])" class="hover:underline" @click.stop>{{ row.milestone.name }}</Link>
                                     </p>
                                     <p class="mt-0.5 text-xs text-gray-500" :class="row.state === 'late' && 'text-red-600'">
                                         <template v-if="row.milestone.done_at">{{ ctrans("Done :date", { date: shortDate(row.milestone.done_at) }) }}</template>
