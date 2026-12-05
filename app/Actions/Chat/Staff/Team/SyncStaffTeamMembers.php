@@ -96,9 +96,30 @@ class SyncStaffTeamMembers
      */
     public static function departmentHolderIds(int $groupId, array $departments, ?array $organisationIds): array
     {
-        if ($departments === []) {
-            return [];
-        }
+        return $departments === [] ? [] : self::employeeUserIds($groupId, $organisationIds, $departments);
+    }
+
+    /**
+     * Every active staff member employed in the organisations, or in any organisation a team may pick when there are
+     * none (HELP-4934: a site's -general holds that site's staff, not everyone allowed into it).
+     *
+     * @param  array<int, int>|null  $organisationIds
+     * @return array<int, int>
+     */
+    public static function everyoneIds(int $groupId, ?array $organisationIds): array
+    {
+        return self::employeeUserIds($groupId, $organisationIds);
+    }
+
+    /**
+     * Active users working (not left) in the team's organisations, of the given departments or of any. Being allowed
+     * into an organisation is not working there, so access alone never puts anyone in a site's team.
+     *
+     * @param  array<int, string>|null  $departments
+     * @return array<int, int>
+     */
+    private static function employeeUserIds(int $groupId, ?array $organisationIds, ?array $departments = null): array
+    {
         $teamOrganisationIds = self::teamOrganisationIds($groupId);
         $organisationIds     = $organisationIds === null ? $teamOrganisationIds : array_values(array_intersect($organisationIds, $teamOrganisationIds));
 
@@ -111,25 +132,8 @@ class SyncStaffTeamMembers
                 ->where('user_has_models.status', true)
                 ->whereIn('employees.organisation_id', $organisationIds)
                 ->where('employees.state', '!=', EmployeeStateEnum::LEFT->value)
-                ->whereIn('employees.department', $departments)
+                ->when($departments !== null, fn ($query) => $query->whereIn('employees.department', $departments))
                 ->select('user_has_models.user_id'))
-            ->pluck('id')->map(fn ($id) => (int) $id)->all();
-    }
-
-    /**
-     * Every active staff member employed in, or authorised for, the organisations, or any organisation a team may pick
-     * when there are none. Agents' staff are never in, as no agent organisation is a team organisation.
-     *
-     * @param  array<int, int>|null  $organisationIds
-     * @return array<int, int>
-     */
-    public static function everyoneIds(int $groupId, ?array $organisationIds): array
-    {
-        $teamOrganisationIds = self::teamOrganisationIds($groupId);
-        $organisationIds     = $organisationIds === null ? $teamOrganisationIds : array_values(array_intersect($organisationIds, $teamOrganisationIds));
-
-        return DB::table('users')->where('group_id', $groupId)->where('status', true)
-            ->whereIn('id', self::inOrganisations($organisationIds))
             ->pluck('id')->map(fn ($id) => (int) $id)->all();
     }
 

@@ -3564,6 +3564,7 @@ test('a V·Team fills from HR departments, everyone or people picked by hand; a 
     $leaver     = $newUser();
     $employ($leaver, 'Customer services')->update(['state' => \App\Enums\HumanResources\Employee\EmployeeStateEnum::LEFT]);
     $boss       = $newUser();
+    \Illuminate\Support\Facades\DB::table('user_has_authorised_models')->insert(['user_id' => $boss->id, 'org_id' => $this->organisation->id, 'model_type' => 'Organisation', 'model_id' => $this->organisation->id, 'created_at' => now(), 'updated_at' => now()]);
     $gone       = $newUser();
 
     $store = fn (array $data) => actingAs($this->user)->post(route('grp.chat.staff.settings.teams.store'), ['name' => 'T '.Str::random(6), ...$data]);
