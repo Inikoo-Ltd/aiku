@@ -2752,3 +2752,47 @@ test('HELP-5028 a step suggests the fastest artisans of the same step in the fam
     $artefact->update(['is_in_development' => true]);
     expect($suggest())->toBe([]);
 });
+
+test('HELP-5134 a carried job raised later takes the mix its order recorded and no line was given', function () {
+    $user = auth()->user();
+    ManufactureTaskSession::where('user_id', $user->id)->where('state', ManufactureTaskSessionStateEnum::OPEN)
+        ->update(['state' => ManufactureTaskSessionStateEnum::CLOSED, 'ended_at' => now()]);
+
+    $suffix     = rand(10000, 99999);
+    $mixTask    = StoreManufactureTask::make()->action($this->production, ['code' => 'MXK'.$suffix, 'name' => 'Mixing '.$suffix, 'is_piece_rate' => false, 'is_recorded_in_kg' => true]);
+    $makingTask = StoreManufactureTask::make()->action($this->production, ['code' => 'MKK'.$suffix, 'name' => 'Making '.$suffix, 'is_piece_rate' => true]);
+    $artefact   = StoreArtefact::make()->action($this->production, ['state' => \App\Enums\Production\Artefact\ArtefactStateEnum::ACTIVE->value, 'code' => 'ZSK'.$suffix, 'name' => 'Basket '.$suffix]);
+    $artefact->manufactureTasks()->sync([
+        $mixTask->id    => ['position' => 1, 'units_per_artefact' => 0.2],
+        $makingTask->id => ['position' => 2, 'units_per_artefact' => 1],
+    ]);
+
+    $jobOrder = StoreJobOrder::make()->action($this->production, []);
+    $item     = StoreJobOrderItem::make()->action($jobOrder, ['artefact_id' => $artefact->id, 'quantity' => 300]);
+    ConfirmJobOrder::make()->action($jobOrder);
+    $mix    = $item->tasks()->where('manufacture_task_id', $mixTask->id)->first();
+    $making = $item->tasks()->where('manufacture_task_id', $makingTask->id)->first();
+
+    $mixSession = CloseManufactureTaskSession::make()->action(StartManufactureTaskSession::make()->action($user, $mix), ['quantity_made' => 100]);
+    CloseManufactureTaskSession::make()->action(StartManufactureTaskSession::make()->action($user, $making), ['quantity_made' => 20, 'outcome' => 'carry_over']);
+
+    $carriedItem = \App\Models\Production\JobOrder::where('data->carried_from', $jobOrder->id)->firstOrFail()->jobOrderItems()->first();
+    $carriedMix  = $carriedItem->tasks()->where('manufacture_task_id', $mixTask->id)->first();
+
+    expect((float) $carriedMix->quantity_required)->toBe(0.0)
+        ->and((float) $carriedMix->quantity_made)->toBe(0.0)
+        ->and((float) $mix->refresh()->quantity_made)->toBe(60.0);
+
+    \App\Actions\Production\JobOrderItem\UpdateJobOrderItem::make()->action($carriedItem->refresh(), ['quantity' => 500]);
+
+    expect((float) $carriedMix->refresh()->quantity_made)->toBe(40.0)
+        ->and((float) $carriedMix->quantity_required)->toBe(44.0)
+        ->and(round((float) $mix->refresh()->quantity_made + (float) $carriedMix->quantity_made, 3))->toBe(100.0)
+        ->and((float) $mixSession->refresh()->quantity_made)->toBe(100.0);
+
+    \App\Actions\Production\JobOrderItem\UpdateJobOrderItem::make()->action($carriedItem->refresh(), ['quantity' => 480]);
+
+    expect((float) $carriedMix->refresh()->quantity_made)->toBe(40.0)
+        ->and((float) $carriedMix->quantity_required)->toBe(40.0)
+        ->and($carriedMix->state)->toBe(JobOrderItemTaskStateEnum::DONE);
+});
