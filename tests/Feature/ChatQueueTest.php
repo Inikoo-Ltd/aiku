@@ -2421,9 +2421,9 @@ test('an agent leaves an opened email for Aura and it is back for her next run (
     ]);
     $this->patchJson(route('grp.org.chat.agents.sessions.leave_for_aura', [$this->organisation->slug, $drafted->ulid]))->assertUnprocessable();
 
-    $listed = collect(GetChatSessions::make()->handle(['shop_id' => $this->shop->id, 'limit' => 100])->items())->keyBy('id');
-    expect((bool) $listed[$drafted->id]->has_aura_draft)->toBeTrue()
-        ->and((bool) $listed[$email->id]->has_aura_draft)->toBeFalse();
+    $hasAuraDraft = fn (ChatSession $session) => (bool) GetChatSessions::make()->handle(['shop_id' => $this->shop->id, 'ulid' => $session->ulid])->items()[0]->has_aura_draft;
+    expect($hasAuraDraft($drafted))->toBeTrue()
+        ->and($hasAuraDraft($email))->toBeFalse();
 
     $courier = $makeEmail();
     $courier->update(['is_carrier' => true]);

@@ -775,7 +775,7 @@ test('the project page warns about a stale update, overdue milestones and untrac
         ->where('indicators.1.text', 'Work done (30%) is behind time used (67%)')
         ->where('indicators.2.text', '“All jobs in Aiku” has all its work done but is not marked done')
         ->where('indicators.4.text', 'All tracked work is done but 3 milestones are still open: add the remaining work as tickets or tasks')
-        ->has('queryBuilderProps.work.columns', 8)
+        ->has('queryBuilderProps.work.columns', 7)
         ->has('queryBuilderProps.commits.columns', 5));
 
     $project->update(['status' => \App\Enums\Helpers\Ticket\TicketProjectStatusEnum::ON_HOLD]);
