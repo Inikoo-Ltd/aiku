@@ -12,6 +12,7 @@ use App\Actions\SysAdmin\User\UI\Traits\HasPermissionsForm;
 use App\Actions\HumanResources\WithEmployeeSubNavigation;
 use App\Actions\OrgAction;
 use App\Actions\Traits\Authorisations\WithHumanResourcesEditAuthorisation;
+use App\Enums\HumanResources\Employee\EmployeeDepartmentEnum;
 use App\Enums\HumanResources\Employee\EmployeeTypeEnum;
 use App\Enums\HumanResources\Employee\EmploymentTypeEnum;
 use App\Http\Resources\Helpers\AddressFormFieldsResource;
@@ -65,20 +66,6 @@ class EditEmployee extends OrgAction
             ->map(fn (string $jobTitle): array => [
                 'label' => $jobTitle,
                 'value' => $jobTitle,
-            ])
-            ->values()
-            ->all();
-
-        $departmentOptions = Employee::query()
-            ->where('organisation_id', $employee->organisation_id)
-            ->whereNotNull('department')
-            ->where('department', '!=', '')
-            ->distinct()
-            ->orderBy('department')
-            ->pluck('department')
-            ->map(fn (string $department): array => [
-                'label' => $department,
-                'value' => $department,
             ])
             ->values()
             ->all();
@@ -170,11 +157,11 @@ class EditEmployee extends OrgAction
                 ],
 
                 'department' => [
-                    'type' => 'select_create',
+                    'type' => 'select',
                     'label' => __('Department'),
                     'placeholder' => __('Department'),
                     'searchable' => true,
-                    'options' => $departmentOptions,
+                    'options' => EmployeeDepartmentEnum::options(),
                     'value' => $employee->department ?? '',
                 ],
 

@@ -27,6 +27,7 @@ use App\Actions\Traits\WithPreparePositionsForValidation;
 use App\Actions\Traits\WithActionUpdate;
 use App\Actions\Traits\WithModelAddressActions;
 use App\Actions\Traits\WithReorganisePositions;
+use App\Enums\HumanResources\Employee\EmployeeDepartmentEnum;
 use App\Enums\HumanResources\Employee\EmployeeStateEnum;
 use App\Enums\HumanResources\Employee\EmployeeTypeEnum;
 use App\Enums\HumanResources\Employee\EmploymentTypeEnum;
@@ -268,7 +269,7 @@ class UpdateEmployee extends OrgAction
             'date_of_birth'                             => ['sometimes', 'nullable', 'date', 'before_or_equal:today'],
             'cares_for_child'                           => ['sometimes', 'boolean'],
             'job_title'                                 => ['sometimes', 'nullable', 'string', 'max:256'],
-            'department'                                => ['sometimes', 'nullable', 'string', 'max:64'],
+            'department'                                => ['sometimes', 'nullable', Rule::enum(EmployeeDepartmentEnum::class)],
             'job_positions'                             => ['sometimes', 'array'],
             'job_positions.*.slug'                      => ['sometimes', 'string'],
             'job_positions.*.scopes'                    => ['sometimes', 'array'],

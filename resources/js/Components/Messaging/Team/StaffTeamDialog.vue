@@ -25,6 +25,10 @@ export type StaffTeamRow = {
     ulid: string
     name: string
     job_position_codes: string[]
+    departments: string[]
+    everyone: boolean
+    user_ids: number[]
+    is_project: boolean
     organisation_ids: number[] | null
     region: string | null
     parent_id: number | null
@@ -37,6 +41,8 @@ export type StaffTeamRow = {
 const props = defineProps<{
     team: StaffTeamRow | null
     jobPositions: Array<{ code: string; name: string }>
+    departments: Array<{ label: string; value: string }>
+    staff: Array<{ id: number; name: string }>
     organisations: Array<{ id: number; name: string }>
     crestIcons: string[]
 }>()
@@ -48,6 +54,10 @@ const fileKey = ref(0)
 const form = useForm({
     name: "",
     job_position_codes: [] as string[],
+    departments: [] as string[],
+    everyone: false,
+    user_ids: [] as number[],
+    is_project: false,
     organisation_ids: [] as number[],
     crest: { colour: "#7c5cff", icon: null as string | null, initials: "" },
     logo: null as File | null,
@@ -62,6 +72,10 @@ watch(visible, (isVisible) => {
     fileKey.value++
     form.name = props.team?.name ?? ""
     form.job_position_codes = [...(props.team?.job_position_codes ?? [])]
+    form.departments = [...(props.team?.departments ?? [])]
+    form.everyone = props.team?.everyone ?? false
+    form.user_ids = [...(props.team?.user_ids ?? [])]
+    form.is_project = props.team?.is_project ?? false
     form.organisation_ids = [...(props.team?.organisation_ids ?? [])]
     form.crest = { colour: props.team?.crest?.colour ?? "#7c5cff", icon: props.team?.crest?.icon ?? null, initials: props.team?.crest?.initials ?? "" }
     form.logo = null
@@ -75,14 +89,20 @@ const colourHex = computed({
 
 const iconOptions = computed(() => props.crestIcons.map((icon) => ({ value: icon, label: icon.replace("-", " ") })))
 
-const otherError = computed(() => Object.entries(form.errors).find(([field]) => !["name", "job_position_codes", "organisation_ids", "logo"].includes(field))?.[1])
+const otherError = computed(() => Object.entries(form.errors).find(([field]) => !["name", "organisation_ids", "logo"].includes(field))?.[1])
 
-const canSave = computed(() => (props.team || form.name.trim() !== "") && form.job_position_codes.length > 0 && !form.processing)
+const hasMembers = computed(() => form.everyone || form.departments.length > 0 || form.job_position_codes.length > 0 || form.user_ids.length > 0)
+
+const canSave = computed(() => (props.team || form.name.trim() !== "") && hasMembers.value && !form.processing)
 
 const submit = () => {
     const url = props.team ? route("grp.chat.staff.settings.teams.update", props.team.ulid) : route("grp.chat.staff.settings.teams.store")
-    form.transform(({ name, crest, logo, is_archived, job_position_codes, organisation_ids }) => ({
-        job_position_codes,
+    form.transform(({ name, crest, logo, is_archived, job_position_codes, departments, everyone, user_ids, is_project, organisation_ids }) => ({
+        job_position_codes: job_position_codes.length ? job_position_codes : "",
+        departments: departments.length ? departments : "",
+        user_ids: user_ids.length ? user_ids : "",
+        everyone: everyone ? 1 : 0,
+        is_project: is_project ? 1 : 0,
         organisation_ids: organisation_ids.length ? organisation_ids : "",
         ...(props.team
             ? { is_archived }
@@ -111,11 +131,35 @@ const submit = () => {
                 </label>
             </div>
 
-            <label class="flex flex-col gap-1">
-                <span class="font-medium text-gray-700">{{ ctrans("Job positions") }} <span class="text-red-500">*</span></span>
-                <MultiSelect v-model="form.job_position_codes" :options="jobPositions" option-label="name" option-value="code" filter display="chip" :placeholder="ctrans('Who is in the team')" class="w-full" />
-                <span class="text-xs text-gray-500">{{ ctrans("Everyone holding one of these job positions is in, nobody else. To add someone, give them the job position.") }}</span>
-                <span v-if="form.errors.job_position_codes" class="text-xs text-red-600">{{ form.errors.job_position_codes }}</span>
+            <label class="flex items-center gap-2 text-gray-700">
+                <ToggleSwitch v-model="form.everyone" />
+                {{ ctrans("Everyone in the organisations") }}
+            </label>
+
+            <template v-if="!form.everyone">
+                <label class="flex flex-col gap-1">
+                    <span class="font-medium text-gray-700">{{ ctrans("Departments") }}</span>
+                    <MultiSelect v-model="form.departments" :options="departments" option-label="label" option-value="value" filter display="chip" :placeholder="ctrans('From HR')" class="w-full" />
+                    <span class="text-xs text-gray-500">{{ ctrans("Everyone whose employee record has one of these departments is in.") }}</span>
+                </label>
+
+                <label class="flex flex-col gap-1">
+                    <span class="font-medium text-gray-700">{{ ctrans("Job positions") }}</span>
+                    <MultiSelect v-model="form.job_position_codes" :options="jobPositions" option-label="name" option-value="code" filter display="chip" :placeholder="ctrans('None')" class="w-full" />
+                </label>
+
+                <label class="flex flex-col gap-1">
+                    <span class="font-medium text-gray-700">{{ ctrans("People") }}</span>
+                    <MultiSelect v-model="form.user_ids" :options="staff" option-label="name" option-value="id" filter display="chip" :placeholder="ctrans('None')" class="w-full" />
+                    <span class="text-xs text-gray-500">{{ ctrans("Put in by hand, for management, accounts and project channels.") }}</span>
+                </label>
+            </template>
+
+            <p v-if="form.errors.job_position_codes" class="text-xs text-red-600">{{ form.errors.job_position_codes }}</p>
+
+            <label class="flex items-center gap-2 text-gray-700">
+                <ToggleSwitch v-model="form.is_project" />
+                {{ ctrans("Project: archived after 8 weeks with no messages") }}
             </label>
 
             <label class="flex flex-col gap-1">

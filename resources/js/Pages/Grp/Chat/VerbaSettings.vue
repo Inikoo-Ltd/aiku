@@ -43,6 +43,8 @@ const props = defineProps<{
     channels: object
     teams: object
     jobPositions: Array<{ code: string; name: string }>
+    departments: Array<{ label: string; value: string }>
+    staff: Array<{ id: number; name: string }>
     crestIcons: string[]
     canOpenMessageAccess: boolean
 }>()
@@ -53,7 +55,14 @@ const openTeam = (team: StaffTeamRow | null) => {
     editedTeam.value = team
     isTeamDialogOpen.value = true
 }
-const positionNames = (codes: string[]) => codes.map((code) => props.jobPositions.find((position) => position.code === code)?.name ?? code).join(", ")
+const whoIsIn = (team: StaffTeamRow) =>
+    [
+        ...(team.everyone ? [ctrans("Everyone")] : []),
+        ...team.departments.map((department) => props.departments.find((option) => option.value === department)?.label ?? department),
+        ...team.job_position_codes.map((code) => props.jobPositions.find((position) => position.code === code)?.name ?? code),
+        ...(team.user_ids.length ? [ctrans(":count people", { count: team.user_ids.length })] : []),
+        ...(team.is_project ? [ctrans("Project")] : []),
+    ].join(", ")
 const organisationNames = (ids: number[] | null) => (ids?.length ? ids.map((id) => props.organisations.find((organisation) => organisation.id === id)?.name ?? id).join(", ") : ctrans("Group-wide"))
 
 const saving = reactive<Record<number, boolean>>({})
@@ -120,7 +129,7 @@ const save = async (row: ChannelRow, changes: Partial<Pick<ChannelRow, "is_hidde
                     </span>
                 </template>
                 <template #cell(job_position_codes)="{ item }">
-                    <span class="text-xs text-gray-600">{{ positionNames(item.job_position_codes) }}</span>
+                    <span class="text-xs text-gray-600">{{ whoIsIn(item) }}</span>
                 </template>
                 <template #cell(organisation_ids)="{ item }">
                     <span class="text-xs text-gray-600">{{ organisationNames(item.organisation_ids) }}</span>
@@ -138,7 +147,7 @@ const save = async (row: ChannelRow, changes: Partial<Pick<ChannelRow, "is_hidde
             <p class="text-xs text-gray-500">{{ ctrans("Ideas: CS team, DS gang, Procurement masters, Accountants united, Royal Human Resources, Pick & Pack Crew.") }}</p>
         </section>
 
-        <StaffTeamDialog v-model:visible="isTeamDialogOpen" :team="editedTeam" :job-positions="jobPositions" :organisations="teamOrganisations" :crest-icons="crestIcons" />
+        <StaffTeamDialog v-model:visible="isTeamDialogOpen" :team="editedTeam" :job-positions="jobPositions" :departments="departments" :staff="staff" :organisations="teamOrganisations" :crest-icons="crestIcons" />
 
         <div class="space-y-3 px-4 pb-8 pt-6">
             <h2 class="text-base font-semibold text-gray-800">{{ ctrans("Public V·Desks") }}</h2>

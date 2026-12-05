@@ -75,7 +75,7 @@ interface Person {
     avatar: object | null
 }
 
-const props = defineProps<{ tab?: VerbaTab; privateOptIn?: boolean; canCreatePublic?: boolean }>()
+const props = defineProps<{ tab?: VerbaTab; privateOptIn?: boolean; canCreatePublic?: boolean; canCreateDesks?: boolean }>()
 
 const { offersPush, installPrompt, install, busy, failed, enable } = useVerbaDeviceOffers()
 
@@ -321,7 +321,7 @@ onMounted(async () => {
                 <Button type="tertiary" :label="isCompactActions ? ctrans('Verb') : ctrans('New Verb')" :aria-label="ctrans('New Verb')" class="bg-white" @click="emit('newVerb')">
                     <template #icon><FontAwesomeIcon icon="fal fa-edit" class="text-[var(--app-accent)]" fixed-width aria-hidden="true" /></template>
                 </Button>
-                <Button type="tertiary" :label="isCompactActions ? ctrans('V·Desk') : ctrans('New V·Desk')" :aria-label="ctrans('New V·Desk')" aria-haspopup="menu" class="bg-white" @click="openDeskMenu">
+                <Button v-if="canCreateDesks" type="tertiary" :label="isCompactActions ? ctrans('V·Desk') : ctrans('New V·Desk')" :aria-label="ctrans('New V·Desk')" aria-haspopup="menu" class="bg-white" @click="openDeskMenu">
                     <template #icon><FontAwesomeIcon icon="fal fa-users" class="text-[var(--app-accent)]" fixed-width aria-hidden="true" /></template>
                     <template v-if="canCreatePublic" #iconRight><FontAwesomeIcon icon="fal fa-chevron-down" class="verba-desk-chevron text-[10px] text-gray-500" fixed-width aria-hidden="true" /></template>
                 </Button>
@@ -380,7 +380,7 @@ onMounted(async () => {
                     <div class="flex flex-col items-center rounded-xl border border-dashed border-gray-300 bg-white px-6 py-12 text-center text-gray-500">
                         <FontAwesomeIcon :icon="isDesksTab ? 'fal fa-hashtag' : tab === 'calls' ? 'fal fa-phone' : 'fal fa-edit'" class="mb-3 text-3xl text-gray-400" fixed-width aria-hidden="true" />
                         <p class="text-sm">{{ isDesksTab ? ctrans("Pick a V·Desk on the left, search every channel at the top, or start a private one.") : tab === "calls" ? ctrans("Pick a call on the left to open its chat, or call someone at the top.") : ctrans("Pick a chat on the left, or start a new Verb.") }}</p>
-                        <Button type="tertiary" class="mt-4 bg-white" :label="isDesksTab ? ctrans('New private V·Desk') : ctrans('New Verb')" @click="isDesksTab ? emit('newVerbration') : emit('newVerb')">
+                        <Button v-if="!isDesksTab || canCreateDesks" type="tertiary" class="mt-4 bg-white" :label="isDesksTab ? ctrans('New private V·Desk') : ctrans('New Verb')" @click="isDesksTab ? emit('newVerbration') : emit('newVerb')">
                             <template #icon><FontAwesomeIcon :icon="isDesksTab ? 'fal fa-lock' : 'fal fa-edit'" class="text-[var(--app-accent)]" fixed-width aria-hidden="true" /></template>
                         </Button>
                     </div>

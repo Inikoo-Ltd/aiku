@@ -97,6 +97,7 @@ const props = defineProps<{
     slack_reply_ts?: string | null
     desk_starred?: string[]
     aiku_user_id?: number | null
+    is_verba_admin?: boolean
     slack_private_opt_in?: { workspace: string | null; consent_version: string; terms_version: string; start_route: { name: string; parameters?: Record<string, string> }; unavailable_reason: string | null } | null
 }>()
 
@@ -906,11 +907,11 @@ onUnmounted(() => {
                     <VerbaInstallPrompt v-if="!filterText" />
 
                     <div v-if="((isDesks && hasSlack) || isGroups) && !filterText" class="mb-2 max-md:mb-0">
-                        <button v-if="isDesks && hasSlack" type="button" class="mx-2 my-[4px] flex h-[28px] w-[calc(100%-1rem)] items-center gap-x-2 rounded-md px-4 text-left hover:bg-[var(--desk-hover)]" @click="directoryMode = 'create'">
+                        <button v-if="isDesks && hasSlack && is_verba_admin" type="button" class="mx-2 my-[4px] flex h-[28px] w-[calc(100%-1rem)] items-center gap-x-2 rounded-md px-4 text-left hover:bg-[var(--desk-hover)]" @click="directoryMode = 'create'">
                             <span class="flex h-5 w-5 shrink-0 items-center justify-center rounded bg-[var(--desk-chip)] text-sm">+</span>
                             <span class="truncate">{{ ctrans("New public V·Desk") }}</span>
                         </button>
-                        <button v-if="isGroups" type="button" class="mx-2 my-[4px] flex h-[28px] w-[calc(100%-1rem)] items-center gap-x-2 rounded-md px-4 text-left hover:bg-[var(--desk-hover)]" @click="isNewVerbrationOpen = true">
+                        <button v-if="isGroups && is_verba_admin" type="button" class="mx-2 my-[4px] flex h-[28px] w-[calc(100%-1rem)] items-center gap-x-2 rounded-md px-4 text-left hover:bg-[var(--desk-hover)]" @click="isNewVerbrationOpen = true">
                             <span class="flex h-5 w-5 shrink-0 items-center justify-center rounded bg-[var(--desk-chip)] text-sm">+</span>
                             <span class="truncate">{{ ctrans("New private V·Desk") }}</span>
                         </button>
@@ -1314,7 +1315,7 @@ onUnmounted(() => {
                 <div v-if="isSelectedChatLoading" class="flex w-full items-center justify-center text-gray-400"><LoadingIcon /></div>
                 <VerbaJoinCard v-else :join="slackJoin" />
             </template>
-            <VerbaHome v-else-if="isFeed" @new-verb="isJumpOpen = true" @new-verbration="isNewVerbrationOpen = true" :can-create-public="hasSlack" @new-public-desk="directoryMode = 'create'" />
+            <VerbaHome v-else-if="isFeed" @new-verb="isJumpOpen = true" @new-verbration="isNewVerbrationOpen = true" :can-create-public="hasSlack && !!is_verba_admin" :can-create-desks="!!is_verba_admin" @new-public-desk="directoryMode = 'create'" />
             <div v-else-if="isActivity && isNothingSelected && !isPhoneSearchOpen" class="verba-pane flex w-full">
                 <VerbaActivityList />
             </div>
@@ -1375,9 +1376,9 @@ onUnmounted(() => {
                     :live-channel="shownSlack.channel.live_channel ?? knownSlackLiveChannel"
                     @read="onSlackChannelRead(shownSlack.channel.id, $event)"
                     @back="isActivity ? goToActivity() : goToVerbaPage(shownSlack.channel.is_direct ? 'grp.chat.staff.index' : 'grp.chat.staff.slack.index')" />
-                <VerbaHome v-else :key="homeTab" :tab="homeTab" :private-opt-in="!!slack_private_opt_in" @new-verb="isJumpOpen = true" @new-verbration="isNewVerbrationOpen = true" :can-create-public="hasSlack" @new-public-desk="directoryMode = 'create'" @private-opt-in="isPrivateConsentOpen = true" />
+                <VerbaHome v-else :key="homeTab" :tab="homeTab" :private-opt-in="!!slack_private_opt_in" @new-verb="isJumpOpen = true" @new-verbration="isNewVerbrationOpen = true" :can-create-public="hasSlack && !!is_verba_admin" :can-create-desks="!!is_verba_admin" @new-public-desk="directoryMode = 'create'" @private-opt-in="isPrivateConsentOpen = true" />
             </SlackMessageSearch>
-            <VerbaHome v-else :key="homeTab" :tab="homeTab" :private-opt-in="!!slack_private_opt_in" @new-verb="isJumpOpen = true" @new-verbration="isNewVerbrationOpen = true" :can-create-public="hasSlack" @new-public-desk="directoryMode = 'create'" @private-opt-in="isPrivateConsentOpen = true" />
+            <VerbaHome v-else :key="homeTab" :tab="homeTab" :private-opt-in="!!slack_private_opt_in" @new-verb="isJumpOpen = true" @new-verbration="isNewVerbrationOpen = true" :can-create-public="hasSlack && !!is_verba_admin" :can-create-desks="!!is_verba_admin" @new-public-desk="directoryMode = 'create'" @private-opt-in="isPrivateConsentOpen = true" />
             <StaffTeamRoom v-if="!mustJoin && !isFeed && selectedConversation?.team" :conversation="selectedConversation" />
             <StaffDeskRoom v-else-if="!mustJoin && !isFeed && selectedConversation && isVerbration(selectedConversation)" :conversation="selectedConversation" />
         </div>
@@ -1391,8 +1392,8 @@ onUnmounted(() => {
             :start-route="slack_private_opt_in.start_route"
             :workspace="slack_private_opt_in.workspace"
             :unavailable-reason="slack_private_opt_in.unavailable_reason" />
-        <NewVerbrationDialog v-model:visible="isNewVerbrationOpen" :slack="hasSlack" @created="(url) => router.visit(url)" @conversation="openNewConversation" />
-        <SlackChannelDirectoryDialog :visible="directoryMode !== null" :start-creating="directoryMode === 'create'" @update:visible="(open) => !open && (directoryMode = null)" @created="(url) => router.visit(url)" @joined="router.reload({ only: ['slack_channel'] })" />
+        <NewVerbrationDialog v-model:visible="isNewVerbrationOpen" :slack="hasSlack" :can-open="!!is_verba_admin" @created="(url) => router.visit(url)" @conversation="openNewConversation" />
+        <SlackChannelDirectoryDialog :can-create="!!is_verba_admin" :visible="directoryMode !== null" :start-creating="directoryMode === 'create'" @update:visible="(open) => !open && (directoryMode = null)" @created="(url) => router.visit(url)" @joined="router.reload({ only: ['slack_channel'] })" />
         <StaffProfileCard />
 
         <Dialog v-model:visible="isShortcutsOpen" modal dismissable-mask :header="ctrans('Keyboard shortcuts')" :style="{ width: '28rem' }" :breakpoints="{ '640px': '92vw' }">

@@ -21,6 +21,7 @@ use App\Actions\Chat\Staff\StoreStaffConversation;
 use App\Actions\Chat\Staff\Team\ToggleStaffConversationMute;
 use App\Actions\Chat\Staff\ToggleStaffConversationWatch;
 use App\Actions\Chat\Staff\ToggleStaffMessageReaction;
+use App\Enums\SysAdmin\Authorisation\GroupPermissionsEnum;
 use App\Models\Chat\SlackChannel;
 use App\Models\Chat\SlackMessage;
 use App\Models\Chat\StaffConversation;
@@ -46,7 +47,7 @@ use Laravel\Mcp\Server\Tool;
  * before the change. V·Team members, names and votes are left out: positions and votes decide them. Nothing is written to the AI
  * changes log, and LogMcpRequest keeps no text, names or links, because what staff write stays out of every log.
  */
-#[Description('Manages Verba in the user\'s name, with their own rights. Reads: action=members lists who is in a conversation (conversation), action=scheduled lists the user\'s own scheduled messages. Changes: create_private_v_desk (name, people = aiku usernames), create_public_v_desk (a public Slack channel: name in Slack style, text = description), schedule (conversation, text, send_at, optional reply_to or thread_ts), reschedule (schedule, send_at, optional text), cancel_scheduled (schedule), remind (conversation, message, send_at), react and unreact (conversation, message, emoji), pin and unpin (public V·Desks: conversation, message), bookmark (public V·Desks: conversation, name, link), and for Verba conversations mute, unmute, follow, unfollow and mark_read (conversation). message is a message id in Verba or a ts in a V·Desk, both from verba-tool. send_at is YYYY-MM-DD HH:MM in the user\'s own time zone. Every change first returns a preview and a confirm_token and changes nothing: show it to the user and, only after they say yes in their own words, call again with the same arguments, confirm=true, that confirm_token and their request text. A token works once, only for what it previewed. Slack changes need the user\'s own Slack connection. It never changes who is in a V·Team, its name or its votes.')]
+#[Description('Manages Verba in the user\'s name, with their own rights. Reads: action=members lists who is in a conversation (conversation), action=scheduled lists the user\'s own scheduled messages. Changes: create_private_v_desk (Verba admins only: name, people = aiku usernames), create_public_v_desk (Verba admins only: a public Slack channel, name in Slack style, text = description), schedule (conversation, text, send_at, optional reply_to or thread_ts), reschedule (schedule, send_at, optional text), cancel_scheduled (schedule), remind (conversation, message, send_at), react and unreact (conversation, message, emoji), pin and unpin (public V·Desks: conversation, message), bookmark (public V·Desks: conversation, name, link), and for Verba conversations mute, unmute, follow, unfollow and mark_read (conversation). message is a message id in Verba or a ts in a V·Desk, both from verba-tool. send_at is YYYY-MM-DD HH:MM in the user\'s own time zone. Every change first returns a preview and a confirm_token and changes nothing: show it to the user and, only after they say yes in their own words, call again with the same arguments, confirm=true, that confirm_token and their request text. A token works once, only for what it previewed. Slack changes need the user\'s own Slack connection. It never changes who is in a V·Team, its name or its votes.')]
 class VerbaManageTool extends Tool
 {
     use WithVerbaConversation;
@@ -153,6 +154,7 @@ class VerbaManageTool extends Tool
 
         switch ($action) {
             case 'create_private_v_desk':
+                $this->refuseUnlessVerbaAdmin($user);
                 $this->need($data, 'name');
                 $people = $this->people($user, $data['people'] ?? []);
 
@@ -162,6 +164,7 @@ class VerbaManageTool extends Tool
                 ];
 
             case 'create_public_v_desk':
+                $this->refuseUnlessVerbaAdmin($user);
                 $store  = StoreSlackPublicChannel::make();
                 $values = Validator::validate(['name' => $data['name'], 'description' => $data['text'] ?: null], $store->rules());
 
@@ -364,6 +367,13 @@ class VerbaManageTool extends Tool
             if (blank($data[$field] ?? null)) {
                 $this->refuse($field.' is required for this action.');
             }
+        }
+    }
+
+    private function refuseUnlessVerbaAdmin(User $user): void
+    {
+        if (!$user->authTo(GroupPermissionsEnum::VERBA_ADMIN->value)) {
+            $this->refuse('Only Verba admins create V·Desks (HELP-4934). Offer a group chat instead, or ask a Verba admin.');
         }
     }
 

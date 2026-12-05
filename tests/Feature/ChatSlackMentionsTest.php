@@ -212,7 +212,7 @@ test('Verba activity lists the mentions of a person and the answers in their thr
 });
 
 test('Verba activity covers Verba chats up to when the person left, and counts what is new since they last looked', function () {
-    $chat  = \App\Actions\Chat\Staff\StoreStaffConversation::run($this->ann, ['user_ids' => [$this->bob->id, $this->cat->id], 'name' => "Room {$this->s}"]);
+    $chat  = tap(\App\Actions\Chat\Staff\StoreStaffConversation::run($this->ann, ['user_ids' => [$this->bob->id, $this->cat->id]]))->update(['name' => "Room {$this->s}"]);
     $write = fn (User $user, array $data, $at = null) => tap($chat->messages()->create(['user_id' => $user->id, ...$data]), fn ($message) => $at && $message->update(['created_at' => $at]));
 
     $mine    = $write($this->bob, ['body' => 'Bob asks'], now()->subHours(3));

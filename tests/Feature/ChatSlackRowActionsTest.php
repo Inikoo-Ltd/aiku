@@ -394,7 +394,7 @@ test('a connection without the pins scope is asked to reconnect and Slack is nev
     expect($message->refresh()->pinned_at)->toBeNull();
 });
 
-test('a public V·Desk created from aiku is a public Slack channel, kept at once with its description, the bot joins it and the echo events change nothing, INI-467', function () {
+test('only Verba admins create public V·Desks, HELP-4934; one created from aiku is a public Slack channel, kept at once with its description, the bot joins it and the echo events change nothing, INI-467', function () {
     config(['services.slack.notifications.bot_user_oauth_token' => 'xoxb-test']);
     $slackId = "CNEW{$this->s}";
     $name    = 'buying-'.Str::lower($this->s);
@@ -404,6 +404,9 @@ test('a public V·Desk created from aiku is a public Slack channel, kept at once
         'slack.com/api/conversations.setPurpose' => Http::response(['ok' => true, 'channel' => ['id' => $slackId, 'name' => $name, 'purpose' => ['value' => 'Orders to suppliers']]]),
     ]);
 
+    $plain = User::factory()->create(['group_id' => $this->group->id, 'language_id' => $this->user->language_id]);
+    ($this->connect)($plain, "UPLAIN{$this->s}");
+    actingAs($plain)->postJson(route('grp.chat.staff.slack.channels.store'), ['name' => $name])->assertForbidden();
     actingAs($this->me)->postJson(route('grp.chat.staff.slack.channels.store'), ['name' => $name, 'description' => 'Orders to suppliers', 'is_private' => true])->assertOk()->assertJsonPath('url', fn (string $url) => str_contains($url, '/slack/'));
 
     $channel = SlackChannel::where('slack_id', $slackId)->firstOrFail();

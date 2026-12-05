@@ -26,7 +26,7 @@ interface DirectoryChannel {
 }
 
 const visible = defineModel<boolean>("visible", { default: false })
-const props = defineProps<{ startCreating?: boolean }>()
+const props = defineProps<{ startCreating?: boolean; canCreate?: boolean }>()
 const emit = defineEmits<{ created: [url: string]; joined: [] }>()
 
 const isCreating = ref(false)
@@ -65,7 +65,7 @@ const load = async () => {
 
 watch(visible, (open) => {
     if (!open) return
-    isCreating.value = !!props.startCreating
+    isCreating.value = !!props.startCreating && !!props.canCreate
     filter.value = ""
     name.value = ""
     description.value = ""
@@ -139,7 +139,7 @@ const create = async () => {
         <div v-else class="space-y-3 text-sm">
             <div class="flex gap-2">
                 <InputText v-model="filter" class="min-w-0 flex-1" :placeholder="ctrans('Find a V·Desk')" autofocus />
-                <Button type="tertiary" class="shrink-0" :label="ctrans('New')" @click="isCreating = true">
+                <Button v-if="canCreate" type="tertiary" class="shrink-0" :label="ctrans('New')" @click="isCreating = true">
                     <template #icon>
                         <FontAwesomeIcon :icon="faPlus" fixed-width aria-hidden="true" />
                     </template>

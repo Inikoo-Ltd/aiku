@@ -15,7 +15,7 @@ use Lorisleiva\Actions\ActionRequest;
 use Lorisleiva\Actions\Concerns\AsAction;
 
 /**
- * A Verba admin changes who a V·Team is for (job positions, organisations) or archives it (everyone is taken out and
+ * A Verba admin changes who a V·Team is for (job positions, departments, everyone, people, organisations) or archives it (everyone is taken out and
  * keeps the history up to then). Members follow at once. Its name, crest and independence are the members' to vote
  * on (Referendum), never an admin edit.
  */
@@ -30,6 +30,7 @@ class UpdateStaffTeam
     public function handle(StaffConversation $team, array $modelData): StaffConversation
     {
         $this->fillTeam($team, $modelData);
+        $this->refuseTeamWithoutMembers($team);
         if (array_key_exists('is_archived', $modelData)) {
             $team->team_archived_at = $modelData['is_archived'] ? ($team->team_archived_at ?? now()) : null;
         }
@@ -46,7 +47,9 @@ class UpdateStaffTeam
     public function rules(ActionRequest $request): array
     {
         return [
-            ...Arr::only($this->teamRules($request->user(), false), ['job_position_codes', 'job_position_codes.*', 'organisation_ids', 'organisation_ids.*']),
+            ...Arr::only($this->teamRules($request->user(), false), [
+                'job_position_codes', 'job_position_codes.*', 'departments', 'departments.*', 'everyone', 'user_ids', 'user_ids.*', 'is_project', 'organisation_ids', 'organisation_ids.*',
+            ]),
             'is_archived' => ['sometimes', 'boolean'],
         ];
     }

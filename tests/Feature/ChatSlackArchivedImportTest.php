@@ -504,7 +504,7 @@ test('a private channel enters through the bot and through an opted-in member to
     expect(StoreSlackPrivateMessage::run($event('1789700200.000100')))->toBeNull();
 });
 
-test('New Verbration creates a Slack private channel as the person, invites the people and keeps it private, and is refused inline without the opt-in, INI-564', function () {
+test('New Verbration creates a Slack private channel as the person, invites the people and keeps it private, and is refused inline without the opt-in, INI-564; Verba admins only, HELP-4934', function () {
     $group = $this->organisation->group;
     $languageId = \App\Models\Helpers\Language::value('id');
     $person     = function (string $key, ?bool $optedIn) use ($group, $languageId): User {
@@ -531,6 +531,10 @@ test('New Verbration creates a Slack private channel as the person, invites the 
     ]);
     $store = fn (User $user, array $userIds) => actingAs($user)->postJson(route('grp.chat.staff.groups.slack.store'), ['name' => "Buying Team {$this->s}", 'user_ids' => $userIds]);
 
+    $store($creator, [$invitee->id])->assertForbidden();
+    foreach ([$creator, $notOptIn] as $admin) {
+        $admin->assignRole(\App\Enums\SysAdmin\Authorisation\RolesEnum::getRoleName(\App\Enums\SysAdmin\Authorisation\RolesEnum::VERBA_ADMIN->value, $group));
+    }
     $store($notOptIn, [$invitee->id])->assertUnprocessable()->assertJsonValidationErrors('name');
     $store($creator, [$invitee->id, $noSlack->id])->assertUnprocessable()->assertJsonValidationErrors('user_ids');
     Http::assertNothingSent();

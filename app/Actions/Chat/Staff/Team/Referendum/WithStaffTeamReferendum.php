@@ -40,7 +40,7 @@ trait WithStaffTeamReferendum
             return $memberIds;
         }
 
-        return array_values(array_intersect($memberIds, SyncStaffTeamMembers::holderIdsFor($team->group_id, $team->team_job_position_codes ?? [], [$organisationId])));
+        return array_values(array_intersect($memberIds, SyncStaffTeamMembers::holderIds($team, [$organisationId])));
     }
 
     /**

@@ -6667,8 +6667,8 @@ test('the leave dashboard filters by the department set on the employee, shows o
         'employment_end_at'   => null,
     ]);
 
-    $picker = UpdateEmployee::make()->action($newEmployee('Picker'), ['department' => $warehouse]);
-    UpdateEmployee::make()->action($newEmployee('Clerk'), ['department' => "Office {$token}"]);
+    $picker = tap($newEmployee('Picker'))->update(['department' => $warehouse]);
+    $newEmployee('Clerk')->update(['department' => "Office {$token}"]);
     $leftThisMonth = $newEmployee('Leaver');
     $leftThisMonth->update(['department' => $warehouse, 'state' => EmployeeStateEnum::LEFT, 'employment_end_at' => now()->startOfMonth()->addDays(5)]);
     $leftLastMonth = $newEmployee('Gone');
@@ -6728,5 +6728,7 @@ test('the leave dashboard filters by the department set on the employee, shows o
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->where('formData.blueprint.properties.fields.department.value', $warehouse)
+            ->where('formData.blueprint.properties.fields.department.type', 'select')
+            ->where('formData.blueprint.properties.fields.department.options', fn ($options) => collect($options)->pluck('value')->all() === collect(\App\Enums\HumanResources\Employee\EmployeeDepartmentEnum::cases())->pluck('value')->all())
             ->etc());
 });

@@ -35,6 +35,10 @@ use Spatie\MediaLibrary\HasMedia;
  * @property array{colour?: string, icon?: string, initials?: string}|null $crest
  * @property int|null $image_id
  * @property \Illuminate\Support\Carbon|null $team_archived_at
+ * @property bool $team_everyone
+ * @property array<int, string>|null $team_departments
+ * @property array<int, int>|null $team_user_ids
+ * @property bool $team_is_project
  */
 class StaffConversation extends Model implements HasMedia
 {
@@ -56,6 +60,10 @@ class StaffConversation extends Model implements HasMedia
         'team_organisation_ids'   => 'array',
         'crest'                   => 'array',
         'team_archived_at'        => 'datetime',
+        'team_everyone'           => 'boolean',
+        'team_departments'        => 'array',
+        'team_user_ids'           => 'array',
+        'team_is_project'         => 'boolean',
         'is_open'                 => 'boolean',
     ];
 

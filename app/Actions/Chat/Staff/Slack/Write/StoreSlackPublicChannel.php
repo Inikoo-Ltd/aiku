@@ -10,10 +10,12 @@ namespace App\Actions\Chat\Staff\Slack\Write;
 
 use App\Actions\Chat\Staff\Slack\UpdateSlackChannelFromEvent;
 use App\Actions\Chat\Staff\Slack\UpdateSlackChannelMember;
+use App\Enums\SysAdmin\Authorisation\GroupPermissionsEnum;
 use App\Models\Chat\SlackChannel;
 use App\Models\SysAdmin\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Arr;
+use Illuminate\Validation\ValidationException;
 use Lorisleiva\Actions\ActionRequest;
 use Lorisleiva\Actions\Concerns\AsAction;
 use Throwable;
@@ -22,6 +24,7 @@ use Throwable;
  * New public V·Desk (INI-467): a Slack public channel of the main workspace created with the person's own token, never
  * private, stored at once through the code the channel events use, so Slack's echo changes nothing. The aiku bot joins
  * it there and then, or its messages would not be kept; general auto-join of channels made in Slack stays undecided (INI-420).
+ * Only Verba admins create public V·Desks (HELP-4934), so the channel list stays the agreed structure.
  */
 class StoreSlackPublicChannel
 {
@@ -32,7 +35,7 @@ class StoreSlackPublicChannel
 
     public function authorize(ActionRequest $request): bool
     {
-        return SlackWriteAccess::allows($request->user());
+        return $request->user()->authTo(GroupPermissionsEnum::VERBA_ADMIN->value) && SlackWriteAccess::allows($request->user());
     }
 
     /**
@@ -55,6 +58,9 @@ class StoreSlackPublicChannel
 
     public function handle(User $user, string $name, ?string $description = null): SlackChannel
     {
+        if (!$user->authTo(GroupPermissionsEnum::VERBA_ADMIN->value)) {
+            throw ValidationException::withMessages(['name' => __('Only Verba admins create V·Desks.')]);
+        }
         $client = $this->clientFor($user);
 
         $slackChannel = (array) Arr::get($this->callChannel($client, 'conversations.create', ['name' => $name, 'is_private' => false]), 'channel', []);
