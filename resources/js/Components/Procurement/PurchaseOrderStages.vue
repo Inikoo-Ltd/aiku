@@ -581,12 +581,15 @@ function save() {
     <div class="bg-gray-50 px-3 py-1 text-xs font-semibold uppercase tracking-wide text-gray-500">
         {{ ctrans(phaseLabels[group.phase] ?? group.phase) }}
     </div>
+    <div class="hidden h-1 items-start bg-white xl:flex" aria-hidden="true">
+        <div v-for="stage in group.stages" :key="stage.key" class="flex-1" :class="isComplete(stage) ? 'h-1 bg-green-500' : 'h-px bg-gray-200'" />
+    </div>
     <div class="grid flex-1 auto-rows-[auto_1fr] gap-px bg-gray-200" :class="groupGridClass(group.stages.length)">
         <div
             v-for="stage in group.stages"
             :key="stage.key"
             class="row-span-2 grid min-w-0 grid-cols-1 grid-rows-subgrid gap-0 p-3 text-sm"
-            :class="stage.unpaid ? 'bg-amber-50' : isComplete(stage) ? 'bg-white shadow-[inset_0_2px_0_0_rgb(34_197_94)]' : 'bg-white'"
+            :class="[stage.unpaid ? 'bg-amber-50' : 'bg-white', isComplete(stage) ? 'shadow-[inset_0_4px_0_0_rgb(34_197_94)]' : 'shadow-[inset_0_1px_0_0_rgb(229_231_235)]', 'xl:shadow-none']"
         >
             <div class="min-h-9">
                 <component
