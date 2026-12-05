@@ -3,7 +3,9 @@
 # Nightly dump of the aiku database, taken from the delayed replica on helio and
 # copied to the storage box and to Cloudflare R2, which is another provider, so the
 # database survives losing Hetzner altogether. Alerts on Discord through the same
-# webhook as devops/disk-alert.sh.
+# webhook as devops/disk-alert.sh, and on Pushover when PUSHOVER_APP_TOKEN and
+# PUSHOVER_USER_KEY are in /etc/aiku-alerts.env (INI-624): a failure as an emergency
+# that repeats until someone acknowledges it, a warning as high priority.
 #
 # Install: see devops/cron/aiku-db-backup.
 #
@@ -17,9 +19,9 @@
 #   --copy SOURCE TARGET
 #                copy one file to the storage box, read it back and replace TARGET only
 #                when it matches; for the 03:30 full dump on boro
-#   --alert TEXT post TEXT to Discord as a failure, pinging the role; for other
+#   --alert TEXT post TEXT to Discord and Pushover as a failure, pinging the role; for other
 #                backup jobs on the host to report through (see devops/cron/pgbackrest-archive)
-#   --test       post one test message to Discord
+#   --test       post one test message to Discord, and to Pushover when configured
 #   --self-test  check the rotation and alert logic, no side effects
 
 set -uo pipefail
@@ -49,14 +51,44 @@ DD_OUT=${AIKU_BACKUP_DD_OUT-oflag=direct}
 DD_IN=${AIKU_BACKUP_DD_IN-iflag=direct}
 ALERT_ROLE=${AIKU_BACKUP_ALERT_ROLE:-<@&1164019425154969600>}
 ENV_FILE=${AIKU_BACKUP_ENV_FILE:-/home/aiku/aiku/current/.env}
+PUSHOVER_ENV_FILE=${AIKU_BACKUP_PUSHOVER_ENV_FILE:-/etc/aiku-alerts.env}
+PUSHOVER_API=${AIKU_BACKUP_PUSHOVER_API:-https://api.pushover.net/1/messages.json}
 
 HOST=$(hostname -s 2>/dev/null || hostname)
 
 command -v sha256sum > /dev/null || sha256sum() { shasum -a 256 "$@"; }
 
 env_value() {
-    [ -r "$ENV_FILE" ] || return
-    sed -n "s/^$1=//p" "$ENV_FILE" | head -1 | tr -d '\042\047\r'
+    local file=${2:-$ENV_FILE}
+    [ -r "$file" ] || return
+    sed -n "s/^$1=//p" "$file" | head -1 | tr -d '\042\047\r'
+}
+
+plain_text() {
+    printf '%s' "$1" | sed -e 's/\*\*//g' -e 's/`//g' -e 's/ *<@&[0-9]*>//g'
+}
+
+push_alert() {
+    local text=$1 priority=$2 token user title message code
+    token=$(env_value PUSHOVER_APP_TOKEN "$PUSHOVER_ENV_FILE")
+    user=$(env_value PUSHOVER_USER_KEY "$PUSHOVER_ENV_FILE")
+    [ -n "$token" ] && [ -n "$user" ] || return 0
+
+    title=$(plain_text "$text" | head -1)
+    message=$(plain_text "$text" | tail -n +2)
+    message=${message:-$title}
+    set -- --form-string "token=$token" --form-string "user=$user" --form-string "title=${title:0:250}" \
+        --form-string "message=${message:0:1024}" --form-string "priority=$priority"
+    if [ "$priority" = 2 ]; then
+        set -- "$@" --form-string "retry=$(env_value PUSHOVER_RETRY "$PUSHOVER_ENV_FILE" | grep . || echo 60)" \
+            --form-string "expire=$(env_value PUSHOVER_EXPIRE "$PUSHOVER_ENV_FILE" | grep . || echo 3600)"
+    fi
+
+    code=$(curl -sS -m 15 -o /dev/null -w '%{http_code}' "$@" "$PUSHOVER_API" 2>&1)
+    case $code in
+        2*) return 0 ;;
+        *) printf 'aiku-db-backup: %s (Pushover returned HTTP %s)\n' "$text" "$code" >&2; return 1 ;;
+    esac
 }
 
 json_string() {
@@ -68,8 +100,15 @@ json_string() {
 }
 
 notify() {
-    local text=$1 url code
+    local text=$1 priority=${2:-1} status=0
     logger -t aiku-db-backup "$text"
+    discord_alert "$text" || status=1
+    push_alert "$text" "$priority" || status=1
+    return $status
+}
+
+discord_alert() {
+    local text=$1 url code
     url=${AIKU_BACKUP_WEBHOOK:-$(env_value DISCORD_WEBHOOK_URL)}
 
     if [ -z "$url" ]; then
@@ -88,7 +127,7 @@ notify() {
 }
 
 fail() {
-    notify "🚨 **Backup failed — ${HOST}** 🚨"$'\n'"$1 $ALERT_ROLE"
+    notify "🚨 **Backup failed — ${HOST}** 🚨"$'\n'"$1 $ALERT_ROLE" 2
     exit 1
 }
 
@@ -400,6 +439,21 @@ self_test() {
 
     check "$(json_string "one"$'\n'"\"two\"")" '"one\n\"two\""' 'json escapes newlines and quotes'
 
+    local pushenv sent
+    pushenv=$(mktemp)
+    sent=$(mktemp)
+    curl() { printf '%s\n' "$@" > "$sent"; printf 200; }
+    PUSHOVER_ENV_FILE=/nonexistent push_alert 'x' 2
+    check "$(cat "$sent")" '' 'no Pushover call without a token'
+    printf 'PUSHOVER_APP_TOKEN=app\nPUSHOVER_USER_KEY=group\nPUSHOVER_RETRY=120\n' > "$pushenv"
+    PUSHOVER_ENV_FILE=$pushenv push_alert "🚨 **Backup failed — box** 🚨"$'\n'"pg_dump stopped. <@&1164019425154969600>" 2
+    check "$(grep -c -x -e 'priority=2' -e 'retry=120' -e 'expire=3600' "$sent")" 3 'a failure is an emergency, with retry from the env file'
+    check "$(grep -x 'message=.*' "$sent")" 'message=pg_dump stopped.' 'Pushover gets no Discord role mention'
+    PUSHOVER_ENV_FILE=$pushenv push_alert '⚠️ **Database backup shrank — box**' 1
+    check "$(grep -c -x -e 'priority=1' -e 'title=⚠️ Database backup shrank — box' "$sent") $(grep -c '^retry=' "$sent")" '2 0' 'a warning is high priority without retry'
+    unset -f curl
+    rm -f "$pushenv" "$sent"
+
     [ "$failures" = 0 ] && { printf 'all checks passed\n'; return 0; }
     printf '%s check(s) failed\n' "$failures"
     return 1
@@ -411,7 +465,7 @@ case ${1:-} in
     --secrets)   run_secrets ;;
     --copy)      run_copy "${2:?--copy needs SOURCE and TARGET}" "${3:?--copy needs SOURCE and TARGET}" ;;
     --alert)     fail "${2:?--alert needs the text to send}" ;;
-    --test)      notify "🧪 **Database backup alert test — ${HOST}**"$'\n'"This is a test — nothing is wrong." ;;
+    --test)      notify "🧪 **Database backup alert test — ${HOST}**"$'\n'"This is a test — nothing is wrong." 0 ;;
     '')          run_backup ;;
     *)           printf 'Usage: %s [--check] [--secrets] [--copy SOURCE TARGET] [--alert TEXT] [--test] [--self-test]\n' "$0" >&2; exit 2 ;;
 esac

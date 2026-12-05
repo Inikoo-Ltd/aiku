@@ -6,7 +6,10 @@
 # On BOTH hosts (root):
 #     install -m 755 devops/postgres/aiku-db-backup.sh /usr/local/bin/aiku-db-backup
 #     /usr/local/bin/aiku-db-backup --self-test     # logic, no side effects
-#     /usr/local/bin/aiku-db-backup --test          # posts ONE real Discord message
+#     /usr/local/bin/aiku-db-backup --test          # posts ONE real Discord message (and Pushover)
+#
+# Alerts also go to Pushover when /etc/aiku-alerts.env has PUSHOVER_APP_TOKEN and
+# PUSHOVER_USER_KEY (INI-624, devops/audit/README.md section 4).
 #
 # On HELIO, keep the first and the last schedule lines; on BORO the two in between:
 #     install -m 644 devops/cron/aiku-db-backup /etc/cron.d/aiku-db-backup

@@ -1,7 +1,9 @@
 #!/bin/bash
 #
 # Disk usage alert. Posts to Discord when a local filesystem crosses the threshold,
-# and once more when it recovers.
+# and once more when it recovers. Also sends it to Pushover when PUSHOVER_APP_TOKEN and
+# PUSHOVER_USER_KEY are in /etc/aiku-alerts.env (INI-624); a critical alert goes as an
+# emergency that repeats until someone acknowledges it.
 #
 # Exists because on 27 Aug 2026 helio's root disk reached 99% with nobody paged:
 # Redis could not write its snapshot, refused every write, and the whole site
@@ -35,6 +37,8 @@ REALERT_GB=${DISK_ALERT_REALERT_GB:-25}
 ALERT_ROLE=${DISK_ALERT_ROLE:-<@&1164019425154969600>}
 STATE_DIR=${DISK_ALERT_STATE_DIR:-/var/tmp/aiku-disk-alert}
 ENV_FILE=${DISK_ALERT_ENV_FILE:-/home/aiku/aiku/current/.env}
+PUSHOVER_ENV_FILE=${DISK_ALERT_PUSHOVER_ENV_FILE:-/etc/aiku-alerts.env}
+PUSHOVER_API=${DISK_ALERT_PUSHOVER_API:-https://api.pushover.net/1/messages.json}
 SMARTD_IGNORE=${DISK_ALERT_SMARTD_IGNORE:-/etc/aiku-smartd-ignore}
 
 DRY_RUN=0
@@ -65,8 +69,36 @@ usage_report() {
 # Reads a variable out of the app's .env without sourcing it (that file holds plenty
 # this script has no business evaluating).
 env_value() {
-    [ -r "$ENV_FILE" ] || return
-    sed -n "s/^$1=//p" "$ENV_FILE" | head -1 | tr -d '\042\047\r'
+    local file=${2:-$ENV_FILE}
+    [ -r "$file" ] || return
+    sed -n "s/^$1=//p" "$file" | head -1 | tr -d '\042\047\r'
+}
+
+plain_text() {
+    printf '%s' "$1" | sed -e 's/\*\*//g' -e 's/`//g'
+}
+
+push_alert() {
+    local text=$1 priority=$2 token user title message code
+    token=$(env_value PUSHOVER_APP_TOKEN "$PUSHOVER_ENV_FILE")
+    user=$(env_value PUSHOVER_USER_KEY "$PUSHOVER_ENV_FILE")
+    [ -n "$token" ] && [ -n "$user" ] || return 0
+
+    title=$(plain_text "$text" | head -1)
+    message=$(plain_text "$text" | tail -n +2)
+    message=${message:-$title}
+    set -- --form-string "token=$token" --form-string "user=$user" --form-string "title=${title:0:250}" \
+        --form-string "message=${message:0:1024}" --form-string "priority=$priority"
+    if [ "$priority" = 2 ]; then
+        set -- "$@" --form-string "retry=$(env_value PUSHOVER_RETRY "$PUSHOVER_ENV_FILE" | grep . || echo 60)" \
+            --form-string "expire=$(env_value PUSHOVER_EXPIRE "$PUSHOVER_ENV_FILE" | grep . || echo 3600)"
+    fi
+
+    code=$(curl -sS -m 15 -o /dev/null -w '%{http_code}' "$@" "$PUSHOVER_API" 2>&1)
+    case $code in
+        2*) return 0 ;;
+        *) fallback "$text" "Pushover returned HTTP $code"; return 1 ;;
+    esac
 }
 
 # A raw newline inside a JSON string is invalid and the whole alert would be
@@ -88,12 +120,24 @@ fallback() {
 }
 
 notify() {
-    local text=$1 critical=${2:-0} url payload code
+    local text=$1 critical=${2:-0} status=0
 
     if [ "$DRY_RUN" = 1 ]; then
         printf 'WOULD SEND: %s\n' "$text"
         return 0
     fi
+
+    discord_alert "$text" "$critical" || status=1
+    if [ "$critical" = 1 ]; then
+        push_alert "$text" 2 || status=1
+    else
+        push_alert "$text" 0 || status=1
+    fi
+    return $status
+}
+
+discord_alert() {
+    local text=$1 critical=$2 url payload code
 
     # Reuses the webhook the uptime monitor already posts to (MonitorWebpageUptime),
     # so these land in the channel people are already watching and there is no second
@@ -256,7 +300,7 @@ smartd_alert() {
     fi
 
     if [ "${SMARTD_FAILTYPE:-}" = EmailTest ]; then
-        notify "🧪 **Disk health alert test — ${host}**"$'\n'"**Device:** ${device}"$'\n'"smartd reaches Discord. This is a test — nothing is wrong."
+        notify "🧪 **Disk health alert test — ${host}**"$'\n'"**Device:** ${device}"$'\n'"smartd reaches the alert channels. This is a test — nothing is wrong."
         return
     fi
 
@@ -341,6 +385,23 @@ self_test() {
         *) printf '  FAIL  the smartd test message is a test, not an alarm\n'; failures=$((failures + 1)) ;;
     esac
     rm -f "$ignore"
+
+    local pushenv sent
+    pushenv=$(mktemp)
+    sent=$(mktemp)
+    curl() { printf '%s\n' "$@" > "$sent"; printf 200; }
+    PUSHOVER_ENV_FILE=/nonexistent push_alert 'x' 0
+    check "$(cat "$sent")" '' 'no Pushover call without a token'
+    printf 'PUSHOVER_APP_TOKEN=app\nPUSHOVER_USER_KEY="group"\n' > "$pushenv"
+    PUSHOVER_ENV_FILE=$pushenv push_alert "🚨 **Disk critical — box** 🚨"$'\n'"**Used:** 99%"$'\n'"Free \`/\` now." 2
+    check "$(grep -c -x -e 'priority=2' -e 'retry=60' -e 'expire=3600' -e 'user=group' "$sent")" 4 'a critical alert is an emergency with retry and expire'
+    check "$(grep -x 'title=.*' "$sent")" 'title=🚨 Disk critical — box 🚨' 'the first line is the title, without Discord markdown'
+    check "$(sed -n '/^message=/,/^--form-string$/p' "$sent" | head -2 | tr '\n' '|')" 'message=Used: 99%|Free / now.|' 'the rest is the message'
+    PUSHOVER_ENV_FILE=$pushenv push_alert '✅ **Disk recovered — box**' 0
+    check "$(grep -c -x -e 'priority=0' -e 'message=✅ Disk recovered — box' "$sent")" 2 'a one-line alert repeats its title as the message'
+    check "$(grep -c '^retry=' "$sent")" 0 'only emergencies carry retry'
+    unset -f curl
+    rm -f "$pushenv" "$sent"
 
     [ "$failures" = 0 ] && { printf 'all checks passed\n'; return 0; }
     printf '%s check(s) failed\n' "$failures"
