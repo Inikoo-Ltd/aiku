@@ -107,6 +107,22 @@ test('the Slack sync health page is for engineers only', function () {
     actingAs(($this->makeUser)(null))->get(route('grp.devops.slack_sync'))->assertForbidden();
 });
 
+test('the Slack sync health page opens from Verba analytics, for engineers only, and leads back there', function () {
+    actingAs(($this->makeUser)('help-desk-clerk'))->get(route('grp.chat.staff.reports'))
+        ->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('pageHead.actions.0.route.name', 'grp.devops.slack_sync'));
+
+    actingAs(($this->makeUser)('group-admin'))->get(route('grp.chat.staff.reports'))
+        ->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page->where('pageHead.actions', []));
+
+    actingAs(($this->makeUser)('help-desk-clerk'))->get(route('grp.devops.slack_sync'))
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('breadcrumbs.0.simple.route.name', fn ($name) => $name !== 'grp.devops.dashboard')
+            ->where('breadcrumbs', fn ($crumbs) => collect($crumbs)->pluck('simple.route.name')->contains('grp.chat.staff.reports')));
+});
+
 test('a failed, unfinished or missing nightly run each raise a warning', function () {
     ($this->recordHealthyRuns)();
     SlackSyncRun::create(['command' => 'slack:sync-public-channels', 'started_at' => now()->subHours(3), 'finished_at' => now()->subHours(3), 'error' => 'missing_scope']);
