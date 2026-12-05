@@ -230,7 +230,6 @@ class ShowPurchaseOrder extends OrgAction
                 ],
                 'pageHead'    => [
                     'title' => $purchaseOrder->reference,
-                    'model' => __('Purchase Order'),
                     'icon'  => [
                         'icon'  => ['fal', 'clipboard-list'],
                         'title' => __('Purchase Order'),
@@ -1067,6 +1066,7 @@ class ShowPurchaseOrder extends OrgAction
             'sample'       => $this->getSampleChoice($purchaseOrder, $buyerCanEdit),
             'cho'          => $this->getCleanHandover($purchaseOrder),
             'close_old'    => $this->getCloseOld($purchaseOrder),
+            'view'         => 'full',
         ];
     }
 

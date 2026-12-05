@@ -21,6 +21,7 @@ const props = defineProps<{
 	description: string | null
 	canEdit: boolean
 	updateRoute: routeType
+	inHeader?: boolean
 }>()
 
 const isEditing = ref(false)
@@ -46,40 +47,42 @@ const save = () => {
 		onFinish: () => { isSaving.value = false },
 	})
 }
+
+defineExpose({ startEditing })
 </script>
 
 <template>
-	<div v-if="isEditing" class="mt-2 text-xs">
+	<div v-if="isEditing" class="flex flex-wrap items-center gap-1 text-xs" :class="inHeader ? 'w-[32rem] max-w-[70vw] font-normal tracking-normal' : 'mt-2'">
 		<InputText
 			ref="inputElement"
 			v-model="draft"
 			size="small"
 			maxlength="255"
-			class="w-full"
+			class="min-w-0 flex-1"
 			:placeholder="ctrans('e.g. Special order for a customer')"
 			@keydown.enter="save"
 			@keydown.esc="isEditing = false"
 		/>
-		<div class="mt-1 flex gap-1">
-			<Button type="primary" size="xs" full :label="ctrans('Save')" :loading="isSaving" @click="save">
+		<div class="flex gap-1">
+			<Button type="primary" size="xs" :label="ctrans('Save')" :loading="isSaving" @click="save">
 				<template #icon><FontAwesomeIcon icon="fal fa-check" fixed-width aria-hidden="true" /></template>
 			</Button>
 			<Button type="tertiary" size="xs" :label="ctrans('Cancel')" @click="isEditing = false">
 				<template #icon><FontAwesomeIcon icon="fal fa-times" fixed-width aria-hidden="true" /></template>
 			</Button>
 		</div>
-		<p v-if="errorMessage" class="mt-1 text-red-600">{{ errorMessage }}</p>
+		<p v-if="errorMessage" class="basis-full text-red-600">{{ errorMessage }}</p>
 	</div>
-	<div v-else-if="description" class="mt-2" v-tooltip="ctrans('Seen by your team and the agent, never by the supplier')">
-		<div class="text-xs text-gray-500">{{ ctrans("Description") }}</div>
-		<div class="flex items-start gap-1 text-sm text-gray-700">
-			<span class="min-w-0 break-words">{{ description }}</span>
-			<button v-if="canEdit" type="button" class="shrink-0 text-gray-400 hover:text-[var(--app-accent)]" :aria-label="ctrans('Edit description')" @click="startEditing">
+	<div v-else-if="description" class="group" :class="inHeader ? 'max-w-[60vw] whitespace-nowrap font-normal tracking-normal' : 'mt-2'" v-tooltip="ctrans('Seen by your team and the agent, never by the supplier')">
+		<div v-if="!inHeader" class="text-xs text-gray-500">{{ ctrans("Description") }}</div>
+		<div class="flex items-start gap-1" :class="inHeader ? 'text-xs leading-4 text-gray-600' : 'text-sm text-gray-700'">
+			<span class="min-w-0" :class="inHeader ? 'truncate' : 'break-words'">{{ description }}</span>
+			<button v-if="canEdit" type="button" class="shrink-0 text-gray-400 opacity-0 hover:text-[var(--app-accent)] focus:opacity-100 group-hover:opacity-100" :aria-label="ctrans('Edit description')" @click="startEditing">
 				<FontAwesomeIcon icon="fal fa-pencil" class="text-xs" fixed-width aria-hidden="true" />
 			</button>
 		</div>
 	</div>
-	<button v-else-if="canEdit" type="button" class="mt-2 flex items-center gap-1 text-xs text-gray-500 hover:text-[var(--app-accent)]" v-tooltip="ctrans('A short description to tell this order apart, seen by your team and the agent, never by the supplier')" @click="startEditing">
+	<button v-else-if="canEdit && !inHeader" type="button" class="flex items-center gap-1 text-xs font-normal tracking-normal text-gray-500 hover:text-[var(--app-accent)]" :class="inHeader ? '' : 'mt-2'" v-tooltip="ctrans('A short description to tell this order apart, seen by your team and the agent, never by the supplier')" @click="startEditing">
 		<FontAwesomeIcon icon="fal fa-plus" fixed-width aria-hidden="true" />
 		{{ ctrans("Add description") }}
 	</button>

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, useSlots } from "vue"
+import { computed, ref, useId, useSlots } from "vue"
 import { router } from "@inertiajs/vue3"
 import axios from "axios"
 import { ctrans } from "@/Composables/useTrans"
@@ -12,11 +12,12 @@ import DatePicker from "primevue/datepicker"
 import Dialog from "primevue/dialog"
 import Textarea from "primevue/textarea"
 import Select from "primevue/select"
+import SegmentedToggle from "@/Components/Utils/SegmentedToggle.vue"
 import { routeType } from "@/types/route"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { library } from "@fortawesome/fontawesome-svg-core"
-import { faCheck, faCircle, faCheckCircle, faPencil, faTimes, faTruck, faPaperclip, faUpload, faBan, faUndo, faExclamationCircle, faLock, faForward, faArchive } from "@fal"
-library.add(faCheck, faCircle, faCheckCircle, faPencil, faTimes, faTruck, faPaperclip, faUpload, faBan, faUndo, faExclamationCircle, faLock, faForward, faArchive)
+import { faCheck, faCircle, faCheckCircle, faPencil, faTimes, faTruck, faPaperclip, faUpload, faBan, faUndo, faExclamationCircle, faLock, faForward, faArchive, faChevronDown, faChevronUp } from "@fal"
+library.add(faCheck, faCircle, faCheckCircle, faPencil, faTimes, faTruck, faPaperclip, faUpload, faBan, faUndo, faExclamationCircle, faLock, faForward, faArchive, faChevronDown, faChevronUp)
 
 interface Step {
     key: string
@@ -123,6 +124,8 @@ const props = defineProps<{
     cho?: { passed: boolean, misses: string[], penalty_percentage: number } | null
     closeOld?: CloseOld | null
     blockedChecks?: Record<string, string>
+    view?: "compact" | "full"
+    canSwitchView?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -132,7 +135,29 @@ const emit = defineEmits<{
 
 const slots = useSlots()
 
+const view = ref<"compact" | "full">(props.view ?? "full")
+const isFull = computed(() => view.value === "full")
+const openedStageKey = ref<string | null>(null)
+const openPanelId = `po-stage-open-${useId()}`
+const viewOptions = [
+    { label: ctrans("Compact"), value: "compact" as const },
+    { label: ctrans("Full"), value: "full" as const },
+]
+const changeView = (value: "compact" | "full") => {
+    view.value = value
+    openedStageKey.value = null
+    axios.patch(route("grp.models.profile.update"), { po_stages_view: value })
+}
+const openStage = computed(() => props.stages.find((stage) => stage.key === openedStageKey.value)
+    ?? (openedStageKey.value === null ? props.stages.find((stage) => stage.current) : undefined)
+    ?? null)
+const isOpen = (stage: Stage): boolean => openStage.value?.key === stage.key
+const toggleStage = (stage: Stage) => {
+    openedStageKey.value = isOpen(stage) ? "" : stage.key
+}
+
 const phaseLabels: Record<string, string> = {
+    procurement: "Procurement",
     agent: "Agent",
     supplier: "Supplier",
     delivery: "Delivery",
@@ -570,16 +595,19 @@ function save() {
 
 <template>
     <div>
-    <div class="flex flex-col border-b border-gray-300 xl:flex-row">
+    <div class="flex flex-col xl:flex-row" :class="isFull ? 'border-b border-gray-300' : ''">
     <section
         v-for="(group, groupIndex) in stageGroups"
         :key="group.phase"
         class="flex min-w-0 flex-col"
-        :class="groupIndex > 0 ? 'border-t-4 border-gray-300 xl:border-t-0 xl:border-l-4' : ''"
+        :class="groupIndex > 0 ? 'border-t border-gray-400 xl:border-t-0 xl:border-l' : ''"
         :style="{ flex: group.stages.length }"
     >
-    <div class="bg-gray-50 px-3 py-1 text-xs font-semibold uppercase tracking-wide text-gray-500">
+    <div class="flex items-center justify-between gap-2 bg-gray-50 px-3 py-1 text-xs font-semibold uppercase tracking-wide text-gray-500">
         {{ ctrans(phaseLabels[group.phase] ?? group.phase) }}
+        <span v-if="canSwitchView && groupIndex === stageGroups.length - 1" class="-my-1 flex items-center self-stretch border-l border-gray-300 pl-2 font-normal normal-case tracking-normal">
+            <SegmentedToggle :modelValue="view" :options="viewOptions" soft class="stage-view-toggle" :aria-label="ctrans('All stages')" @update:modelValue="changeView" />
+        </span>
     </div>
     <div class="hidden h-1 items-start bg-white xl:flex" aria-hidden="true">
         <div v-for="stage in group.stages" :key="stage.key" class="flex-1" :class="isComplete(stage) ? 'h-1 bg-green-500' : 'h-px bg-gray-200'" />
@@ -588,8 +616,8 @@ function save() {
         <div
             v-for="stage in group.stages"
             :key="stage.key"
-            class="row-span-2 grid min-w-0 grid-cols-1 grid-rows-subgrid gap-0 p-3 text-sm"
-            :class="[stage.unpaid ? 'bg-amber-50' : 'bg-white', isComplete(stage) ? 'shadow-[inset_0_4px_0_0_rgb(34_197_94)]' : 'shadow-[inset_0_1px_0_0_rgb(229_231_235)]', 'xl:shadow-none']"
+            class="row-span-2 grid min-w-0 grid-cols-1 grid-rows-subgrid gap-0 text-sm"
+            :class="[isFull ? 'p-3' : 'border-b px-3 py-2', !isFull && isOpen(stage) ? 'border-transparent bg-gray-50' : 'border-gray-300', !isFull && isOpen(stage) ? '' : stage.unpaid ? 'bg-amber-50' : 'bg-white', isComplete(stage) ? 'shadow-[inset_0_4px_0_0_rgb(34_197_94)]' : 'shadow-[inset_0_1px_0_0_rgb(229_231_235)]', 'xl:shadow-none']"
         >
             <div class="min-h-9">
                 <component
@@ -600,29 +628,45 @@ function save() {
                         isComplete(stage) || isPartial(stage) ? 'text-gray-800' : 'text-gray-400',
                         stage.key === 'handed_over' ? 'cursor-pointer rounded hover:text-[var(--app-accent)] focus:outline-none focus-visible:ring-1 focus-visible:ring-[var(--app-accent)]' : '',
                     ]"
-                    v-tooltip="stage.description"
+                    v-tooltip="[stage.caption, stage.description].filter(Boolean).join('. ') || null"
                     @click="stage.key === 'handed_over' && (choStage = stage)"
                 >
-                    <span class="w-4 text-center tabular-nums">{{ stage.number }}</span>
-                    {{ stage.label }}
-                    <FontAwesomeIcon v-if="stage.unpaid" icon="fal fa-exclamation-circle" class="text-amber-600" fixed-width aria-hidden="true" />
-                    <FontAwesomeIcon v-else-if="isComplete(stage)"icon="fas fa-check-circle" class="text-green-600" fixed-width aria-hidden="true" />
-                    <FontAwesomeIcon v-else-if="isPartial(stage)" icon="fal fa-check-circle" class="text-green-600" fixed-width aria-hidden="true" />
+                    <span class="w-4 shrink-0 text-center tabular-nums">{{ stage.number }}</span>
+                    <span>{{ stage.label }}</span>
+                    <FontAwesomeIcon v-if="stage.unpaid" icon="fal fa-exclamation-circle" class="shrink-0 text-amber-600" fixed-width aria-hidden="true" />
+                    <FontAwesomeIcon v-else-if="isComplete(stage)" icon="fas fa-check-circle" class="shrink-0 text-green-600" fixed-width aria-hidden="true" />
+                    <FontAwesomeIcon v-else-if="isPartial(stage)" icon="fal fa-check-circle" class="shrink-0 text-green-600" fixed-width aria-hidden="true" />
                 </component>
-                <div v-if="stage.caption" class="text-xs text-gray-400 italic">{{ stage.caption }}</div>
             </div>
 
-            <div class="flex flex-col">
-            <div class="mt-1 tabular-nums" :class="stage.date ? 'text-gray-700' : 'text-gray-400'">
+            <div v-if="!isFull" class="min-w-0">
+            <button
+                type="button"
+                class="flex w-full items-start justify-between gap-1 text-left text-xs tabular-nums hover:text-[var(--app-accent)]"
+                :aria-expanded="isOpen(stage)"
+                @click="toggleStage(stage)"
+            >
+                <span v-if="doneDate(stage)" class="text-gray-600">{{ formatDate(doneDate(stage)) }}</span>
+                <span v-else-if="stage.not_required" class="text-green-700">{{ ctrans("Not required") }}</span>
+                <span v-else-if="stage.unpaid" class="text-amber-700">{{ ctrans("Not paid") }}</span>
+                <span v-else-if="!stage.reached && stage.days_late" class="text-red-600">{{ ctrans(":days days late", { days: stage.days_late }) }}</span>
+                <span v-else-if="!stage.reached && stage.expected" class="text-gray-500">{{ ctrans("Expected :date", { date: formatDate(stage.expected) as string }) }}</span>
+                <span v-else class="text-gray-400">-</span>
+                <FontAwesomeIcon :icon="isOpen(stage) ? 'fal fa-chevron-up' : 'fal fa-chevron-down'" class="mt-0.5 shrink-0 text-gray-400" fixed-width aria-hidden="true" />
+            </button>
+            </div>
+            <Teleport v-if="isFull || isOpen(stage)" defer :to="`#${openPanelId}`" :disabled="isFull">
+            <div :class="isFull ? 'flex flex-col' : 'columns-1 gap-8 md:columns-2 xl:columns-3 [&>*]:break-inside-avoid'">
+            <div v-if="!doneDate(stage) || stage.by" class="mt-1 tabular-nums" :class="stage.date ? 'text-gray-700' : 'text-gray-400'">
                 <template v-if="stage.not_required"><span class="text-green-700">{{ ctrans("Not required") }}</span></template>
                 <template v-else-if="stage.unpaid"><span class="text-amber-700">{{ ctrans("Not paid") }}</span></template>
-                <template v-else-if="doneDate(stage)">{{ ctrans("Done") }}</template>
+                <template v-else-if="doneDate(stage)"><span class="text-xs text-gray-500">{{ stage.key === "submitted" ? ctrans("Submitted by :name", { name: stage.by as string }) : ctrans("By :name", { name: stage.by as string }) }}</span></template>
                 <template v-else-if="stage.date">{{ formatDate(stage.date) }}</template>
                 <template v-else-if="stage.reached">{{ ctrans("Not recorded") }}</template>
                 <template v-else>-</template>
-                <span v-if="stage.by && stage.key !== 'submitted'" class="text-xs text-gray-500"> · {{ stage.by }}</span>
+                <span v-if="stage.by && stage.key !== 'submitted' && !doneDate(stage)" class="text-xs text-gray-500"> · {{ stage.by }}</span>
             </div>
-            <div v-if="stage.by && stage.key === 'submitted'" class="text-xs text-gray-500">{{ ctrans("Submitted by :name", { name: stage.by }) }}</div>
+            <div v-if="stage.by && stage.key === 'submitted' && !doneDate(stage)" class="text-xs text-gray-500">{{ ctrans("Submitted by :name", { name: stage.by }) }}</div>
 
             <div v-if="!stage.reached && stage.expected" class="mt-0.5 w-fit cursor-help text-xs tabular-nums" :class="stage.days_late ? 'text-red-600' : 'text-gray-500'" v-tooltip="stage.expected_note">
                 {{ ctrans("Expected :date", { date: formatDate(stage.expected) as string }) }}
@@ -886,7 +930,6 @@ function save() {
                 </Button>
             </div>
 
-            <slot :name="`stage-${stage.key}-info`" :stage="stage" />
             <slot :name="`stage-${stage.key}`" :stage="stage" />
             <div class="mt-auto pt-3">
                 <div class="border-t border-gray-200 pt-2 text-xs tabular-nums">
@@ -902,10 +945,12 @@ function save() {
                 </div>
             </div>
             </div>
+            </Teleport>
         </div>
     </div>
     </section>
     </div>
+    <div v-show="!isFull && openStage" :id="openPanelId" class="stage-open-panel border-b border-gray-300 bg-gray-50 px-3 py-3 text-sm" />
 
     <Dialog
         :visible="!!choStage"
@@ -1238,3 +1283,23 @@ function save() {
     </Dialog>
     </div>
 </template>
+
+<style scoped>
+.stage-open-panel :deep(.flex-col.gap-1:has(> button, > span > button, > a)) {
+    flex-direction: row;
+    flex-wrap: wrap;
+}
+.stage-open-panel :deep(button.w-full) {
+    width: auto;
+}
+.stage-view-toggle {
+    padding: 1px;
+}
+.stage-view-toggle :deep(.p-togglebutton) {
+    font-size: 0.6875rem;
+    line-height: 1rem;
+}
+.stage-view-toggle :deep(.p-togglebutton-content) {
+    padding: 0 0.5rem;
+}
+</style>

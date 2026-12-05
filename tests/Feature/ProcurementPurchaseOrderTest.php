@@ -482,6 +482,10 @@ test('agent login can propose a ready date but not set management-only clean han
 
     $this->patch(route('grp.models.purchase-order.update', $purchaseOrder->id), ['description' => ''])->assertSessionHasNoErrors();
     expect($purchaseOrder->refresh()->description)->toBeNull();
+
+    $this->patch(route('grp.models.profile.update'), ['po_stages_view' => 'tall'])->assertSessionHasErrors('po_stages_view');
+    $this->patch(route('grp.models.profile.update'), ['po_stages_view' => 'full'])->assertSessionHasNoErrors();
+    expect($this->adminGuest->getUser()->fresh()->settings['po_stages_view'])->toBe('full');
 })->depends('create purchase order through an agent');
 
 test('agent manager only sees their own agent organisation', function () {
@@ -2393,6 +2397,7 @@ test('staff add notes to a purchase order and read them on its stock delivery', 
     $this->get(route('grp.org.procurement.purchase_orders.show', [$purchaseOrder->organisation->slug, $purchaseOrder->slug]).'?tab=notes')
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->component('Procurement/PurchaseOrder')
+            ->missing('pageHead.model')
             ->has('notes.data')
             ->where('note_form.can_write', true)
             ->has('note_form.options.categories', 8)

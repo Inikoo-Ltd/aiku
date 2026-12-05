@@ -494,9 +494,13 @@ const setError = (e) => {
 
 					<Transition name="headlessui">
 						<PopoverPanel
-							class="top-[120%] absolute z-50 right-0 bg-white shadow-lg border border-gray-300 rounded-md p-4 min-w-32 w-fit max-w-96">
+							class="top-[120%] absolute z-50 right-0 bg-white shadow-lg border border-gray-300 rounded-md"
+							:class="data.wrapped_menu ? 'w-max p-1.5' : 'p-4 min-w-32 w-fit max-w-96'">
 							<div
-								class="flex flex-col items-end sm:flex-row flex-wrap justify-end sm:items-center gap-y-1 gap-x-2 rounded-md">
+								class="flex rounded-md"
+								:class="data.wrapped_menu
+									? 'flex-col items-stretch gap-y-0.5 whitespace-nowrap [&>a]:block [&>a>button]:w-full [&>button]:w-full [&_button]:justify-start [&>a>button]:!border-transparent [&>button]:!border-transparent [&>a>button]:!shadow-none [&>button]:!shadow-none'
+									: 'flex-col items-end sm:flex-row flex-wrap justify-end sm:items-center gap-y-1 gap-x-2'">
 								<template v-for="(action, wrappedIdx) in data.wrapped_actions">
 									<template v-if="action">
 										<slot

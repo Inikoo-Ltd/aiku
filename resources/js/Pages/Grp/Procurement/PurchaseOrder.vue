@@ -7,6 +7,7 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, watch } from "vue"
 import type { Component } from "vue"
+import { useMediaQuery } from "@vueuse/core"
 import { Head, Link, router } from "@inertiajs/vue3"
 import { ctrans } from "@/Composables/useTrans"
 import type { RelatedProductDevelopment } from "@/Components/Goods/ProductDevelopment/ProductDevelopmentRelatedList.vue"
@@ -154,7 +155,7 @@ const props = defineProps < {
         date: string | null
         number_purchase_orders: number
     }[]
-    stages?: { stages: InstanceType<typeof PurchaseOrderStages>["$props"]["stages"]; route: routeType; upload_route: routeType | null; skip_route?: routeType | null; deposit: InstanceType<typeof PurchaseOrderStages>["$props"]["deposit"]; deposit_request_reject_route?: routeType | null; sample: InstanceType<typeof PurchaseOrderStages>["$props"]["sample"]; cho?: InstanceType<typeof PurchaseOrderStages>["$props"]["cho"]; close_old?: InstanceType<typeof PurchaseOrderStages>["$props"]["closeOld"] } | null
+    stages?: { stages: InstanceType<typeof PurchaseOrderStages>["$props"]["stages"]; route: routeType; upload_route: routeType | null; skip_route?: routeType | null; deposit: InstanceType<typeof PurchaseOrderStages>["$props"]["deposit"]; deposit_request_reject_route?: routeType | null; sample: InstanceType<typeof PurchaseOrderStages>["$props"]["sample"]; cho?: InstanceType<typeof PurchaseOrderStages>["$props"]["cho"]; close_old?: InstanceType<typeof PurchaseOrderStages>["$props"]["closeOld"]; view?: "compact" | "full" } | null
     ready_checks?: { packing: ReadyCheckItems; qc: ReadyCheckItems } | null
     stage_containers?: { containers: InstanceType<typeof PurchaseOrderStageContainers>["$props"]["containers"]; items_to_add: InstanceType<typeof PurchaseOrderStageContainers>["$props"]["itemsToAdd"] } | null
     agent_receiving?: InstanceType<typeof AgentPurchaseOrderGoodsReceipts>["$props"]["receiving"] | null
@@ -974,18 +975,22 @@ const pageHeadButtonGroups: Record<string, string[]> = {
 	upload_add_products: ["upload_products", "add_product"],
 }
 
-const pageHeadWrappedActionKeys = ["edit", "delete_purchase_order"]
+const pageHeadWrappedActionKeys = ["edit", "pull_from_other_order", "change_supplier", "cancel_purchase_order", "delete_purchase_order"]
+const wrappedActionOrder = ["edit", "add_description", "labels", "packing_instructions", "cancel_purchase_order", "delete_purchase_order", "pull_from_other_order", "change_supplier"]
+const descriptionEditor = ref<InstanceType<typeof PurchaseOrderDescription> | null>(null)
+const hasDescription = computed(() => !!props.po_description?.value)
+const isWideScreen = useMediaQuery("(min-width: 1280px)")
+const isExtraWideScreen = useMediaQuery("(min-width: 1536px)")
+const isTouchOrSmallScreen = useMediaQuery("(max-width: 767px), (hover: none)")
 
 const stageActionKeys: Record<string, string[]> = {
-	submitted: ["undo_confirm_purchase_order", "cancel_purchase_order"],
+	submitted: ["undo_confirm_purchase_order"],
 	deposit_paid: [],
 	in_production: [],
 	in_warehouse: ["packing_instructions"],
 	handed_over: ["new_stock_delivery"],
 	received: ["edit_estimated_delivery_date"],
 }
-
-const actionKeysInStageAndPageHead = ["cancel_purchase_order"]
 
 const stageDocumentActionKeys = ["packing_instructions"]
 
@@ -1084,7 +1089,6 @@ const acceptDepositRequest = (amount: number) => depositPayments.value?.openPayD
 
 const stageActionLoading: Record<string, () => boolean> = {
 	undo_confirm_purchase_order: () => undoConfirmLoading.value,
-	cancel_purchase_order: () => cancelLoading.value,
 	new_stock_delivery: () => newStockDeliveryLoading.value,
 	edit_estimated_delivery_date: () => confirmLoading.value,
 }
@@ -1092,7 +1096,6 @@ const stageActionLoading: Record<string, () => boolean> = {
 function runStageAction(action: Action) {
 	const handlers: Record<string, (action: Action) => void> = {
 		undo_confirm_purchase_order: confirmUndoConfirmPurchaseOrder,
-		cancel_purchase_order: confirmCancelPurchaseOrder,
 		new_stock_delivery: openDeliveryScopeModal,
 		edit_estimated_delivery_date: openEstimatedDeliveryDateModal,
 	}
@@ -1100,15 +1103,16 @@ function runStageAction(action: Action) {
 }
 
 const pageHeadWithGroupedActions = computed<PageHeadingTypes>(() => {
-	const actionsInStages = Object.values(stageActions.value).flat().map((action) => action.key).filter((key) => !actionKeysInStageAndPageHead.includes(key))
+	const actionsInStages = Object.values(stageActions.value).flat().map((action) => action.key)
 	const actions: Action[] = (props.pageHead.actions ?? []).filter(Boolean).filter((action: Action) => !actionsInStages.includes(action.key))
 	const actionsByKey = Object.fromEntries(actions.map((action) => [action.key, action]))
 	const placedGroupKeys = new Set<string>()
+	const wrappedActionKeys = [...pageHeadWrappedActionKeys, ...(isWideScreen.value ? [] : ["labels"]), ...(isExtraWideScreen.value ? [] : ["packing_instructions"])]
 
 	return {
 		...props.pageHead,
 		actions: actions.flatMap((action) => {
-			if (pageHeadWrappedActionKeys.includes(action.key)) {
+			if (wrappedActionKeys.includes(action.key)) {
 				return []
 			}
 
@@ -1127,10 +1131,12 @@ const pageHeadWithGroupedActions = computed<PageHeadingTypes>(() => {
 
 			return [{ type: "buttonGroup", key: groupKey, button: members } as Action]
 		}),
+		wrapped_menu: true,
 		wrapped_actions: [
 			...(props.pageHead.wrapped_actions ?? []),
-			...actions.filter((action) => pageHeadWrappedActionKeys.includes(action.key)),
-		],
+			...actions.filter((action) => wrappedActionKeys.includes(action.key)),
+			...(props.po_description?.can_edit && (!props.po_description.value || isTouchOrSmallScreen.value) ? [{ type: "button", key: "add_description", label: props.po_description.value ? ctrans("Edit description") : ctrans("Add description") } as Action] : []),
+		].sort((first, second) => wrappedActionOrder.indexOf(first.key) - wrappedActionOrder.indexOf(second.key)),
 	}
 })
 
@@ -1141,13 +1147,18 @@ const handleTabUpdate = (tabSlug: string) => useTabChange(tabSlug, currentTab)
 	<Head :title="capitalize(title)" />
 	<PageHeading :data="pageHeadWithGroupedActions">
 		<template #title>
-			<PurchaseOrderReferenceTitle :reference="pageHead.title" :slug="data.data.slug" :rename-reference="rename_reference ?? null" />
+			<span class="block" :class="hasDescription ? '-mt-[5px] text-lg leading-5' : ''">
+				<PurchaseOrderReferenceTitle :reference="pageHead.title" :slug="data.data.slug" :rename-reference="rename_reference ?? null" />
+			</span>
+		</template>
+		<template #afterTitle>
+			<div class="font-normal" :class="hasDescription ? '-mt-[5px] text-sm leading-5' : 'text-lg leading-none'">{{ pageHead.afterTitle?.label }}</div>
 		</template>
 		<template #afterTitle2>
-			<SupplierAgreementStatusBadge v-if="agreement.supplier_agreement_status" v-tooltip="ctrans('Supplier Agreement')" :status="agreement.supplier_agreement_status" />
-			<span v-if="lastEdit" class="text-xs font-normal text-gray-500">
-				{{ ctrans("Last edited by :user on :date", { user: lastEdit.user ?? "?", date: useFormatTime(lastEdit.at, { formatTime: "short-datetime" }) }) }}
-			</span>
+			<SupplierAgreementStatusBadge v-if="agreement.supplier_agreement_status" v-tooltip="ctrans('Supplier Agreement')" :status="agreement.supplier_agreement_status" :class="hasDescription ? '-mt-[5px] !py-0 !text-[11px]' : ''" />
+			<div v-if="po_description && (po_description.value || po_description.can_edit)" class="w-0 min-w-full empty:hidden" :class="hasDescription ? '-mb-[5px] -mt-1.5' : ''">
+				<PurchaseOrderDescription ref="descriptionEditor" :description="po_description.value" :canEdit="po_description.can_edit" :updateRoute="routes.updatePurchaseOrderRoute" inHeader />
+			</div>
 		</template>
 		<template #other>
 			<Button v-if="currentTab === 'attachments'" :label="ctrans('Attach')" icon="upload" @click="() => (isModalUploadAttachmentOpen = true)" />
@@ -1158,6 +1169,20 @@ const handleTabUpdate = (tabSlug: string) => useTabChange(tabSlug, currentTab)
 		</template>
 
 		<template #button-labels="{ action }">
+			<ButtonDownloadWithOptions :action="action" />
+		</template>
+
+		<template #wrapped-packing-instructions="{ action }">
+			<a :href="route(action.route.name, action.route.parameters)" :target="action.target">
+				<Button type="tertiary" :label="action.label" :icon="action.icon" :tooltip="action.tooltip" />
+			</a>
+		</template>
+
+		<template #wrapped-add-description="{ action }">
+			<Button type="tertiary" :label="action.label" :icon="po_description?.value ? 'fal fa-pencil' : falPlus" :tooltip="ctrans('A short description to tell this order apart, seen by your team and the agent, never by the supplier')" @click="() => descriptionEditor?.startEditing()" />
+		</template>
+
+		<template #wrapped-labels="{ action }">
 			<ButtonDownloadWithOptions :action="action" />
 		</template>
 
@@ -1238,9 +1263,9 @@ const handleTabUpdate = (tabSlug: string) => useTabChange(tabSlug, currentTab)
 			/>
 		</template>
 
-		<template #button-pull-from-other-order="{ action }">
+		<template #wrapped-pull-from-other-order="{ action }">
 			<Button
-				:style="action.style"
+				type="tertiary"
 				:label="action.label"
 				:icon="action.icon"
 				:tooltip="action.tooltip"
@@ -1248,9 +1273,9 @@ const handleTabUpdate = (tabSlug: string) => useTabChange(tabSlug, currentTab)
 			/>
 		</template>
 
-		<template #button-change-supplier="{ action }">
+		<template #wrapped-change-supplier="{ action }">
 			<Button
-				:style="action.style"
+				type="tertiary"
 				:label="action.label"
 				:icon="action.icon"
 				:tooltip="action.tooltip"
@@ -1382,15 +1407,18 @@ const handleTabUpdate = (tabSlug: string) => useTabChange(tabSlug, currentTab)
 			</Button>
 		</template>
 
-		<template #button-cancel-purchase-order="{ action }">
+		<template #wrapped-cancel-purchase-order="{ action }">
 			<Button
-				:style="action.style"
+				type="tertiary"
 				:label="action.label"
-				:icon="action.icon"
 				:tooltip="action.tooltip"
 				:loading="cancelLoading"
 				@click="() => confirmCancelPurchaseOrder(action)"
-			/>
+			>
+				<template #icon>
+					<FontAwesomeIcon :icon="faBan" class="text-red-500" fixed-width aria-hidden="true" />
+				</template>
+			</Button>
 		</template>
 	</PageHeading>
 	<p v-if="actionError" class="mx-4 mt-2 text-xs text-red-600">{{ actionError }}</p>
@@ -1404,14 +1432,7 @@ const handleTabUpdate = (tabSlug: string) => useTabChange(tabSlug, currentTab)
 		/>
 	</div>
 
-	<div v-if="!stages && po_description && (po_description.value || po_description.can_edit)" class="border-b border-gray-300 px-4 pb-2">
-		<PurchaseOrderDescription :description="po_description.value" :canEdit="po_description.can_edit" :updateRoute="routes.updatePurchaseOrderRoute" />
-	</div>
-
-	<PurchaseOrderStages v-if="stages" :stages="stages.stages" :route="stages.route" :uploadRoute="stages.upload_route" :skipRoute="stages.skip_route" :deposit="stages.deposit" :depositRequestRejectRoute="stages.deposit_request_reject_route" :canAcceptDepositRequest="!agent_money && !!payments?.can_confirm" @acceptDepositRequest="acceptDepositRequest" :sample="stages.sample" :cho="stages.cho" :closeOld="stages.close_old" :blockedChecks="blockedChecks" @blockedCheck="showReceiveGoods">
-		<template v-if="po_description" #stage-submitted-info>
-			<PurchaseOrderDescription :description="po_description.value" :canEdit="po_description.can_edit" :updateRoute="routes.updatePurchaseOrderRoute" />
-		</template>
+	<PurchaseOrderStages v-if="stages" :stages="stages.stages" :route="stages.route" :uploadRoute="stages.upload_route" :skipRoute="stages.skip_route" :deposit="stages.deposit" :depositRequestRejectRoute="stages.deposit_request_reject_route" :canAcceptDepositRequest="!agent_money && !!payments?.can_confirm" @acceptDepositRequest="acceptDepositRequest" :sample="stages.sample" :cho="stages.cho" :closeOld="stages.close_old" :view="stages.view" :blockedChecks="blockedChecks" @blockedCheck="showReceiveGoods">
 		<template v-if="agent_money && !stageActions.deposit_paid" #stage-deposit_paid>
 			<AgentPurchaseOrderMoney :money="agent_money" />
 		</template>
@@ -1670,6 +1691,9 @@ const handleTabUpdate = (tabSlug: string) => useTabChange(tabSlug, currentTab)
 					:defaultDeliveryAddress="box_stats.first_block.delivery.default_delivery_address"
 					:followsDefault="box_stats.first_block.delivery.follows_default"
 					:deliveryAddressRoute="box_stats.first_block.delivery.update_route" />
+				<p v-if="lastEdit" class="text-xs text-gray-400">
+					{{ ctrans("Last edited by :user on :date", { user: lastEdit.user ?? "?", date: useFormatTime(lastEdit.at, { formatTime: "short-datetime" }) }) }}
+				</p>
 			</div>
 		</BoxStatPallet>
 
