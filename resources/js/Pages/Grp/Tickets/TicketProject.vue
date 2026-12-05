@@ -5,7 +5,7 @@
   -->
 
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from "vue"
+import { computed, onMounted, onUnmounted, ref, watch } from "vue"
 import { Head, Link, router, useForm } from "@inertiajs/vue3"
 import { Dialog, Select, MultiSelect, InputText, Textarea, Checkbox, DatePicker } from "primevue"
 import Chart from "primevue/chart"
@@ -108,15 +108,18 @@ const tabs: { key: TabKey; label: string; icon: string; alignRight?: boolean }[]
 ]
 
 const activeTab = ref<TabKey>("overview")
-onMounted(() => {
+const showTabFromHash = () => {
     const fromHash = window.location.hash.replace("#", "") as TabKey
-    if (tabs.some((tab) => tab.key === fromHash)) {
-        activeTab.value = fromHash
-    }
+    activeTab.value = tabs.some((tab) => tab.key === fromHash) ? fromHash : "overview"
+}
+onMounted(() => {
+    showTabFromHash()
+    window.addEventListener("popstate", showTabFromHash)
 })
-const selectTab = (key: TabKey) => {
+onUnmounted(() => window.removeEventListener("popstate", showTabFromHash))
+const selectTab = (key: TabKey, { remember = false } = {}) => {
     activeTab.value = key
-    window.history.replaceState(window.history.state, "", "#" + key)
+    window.history[remember ? "pushState" : "replaceState"](window.history.state, "", "#" + key)
 }
 
 const toIso = (date: Date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`
@@ -421,8 +424,6 @@ const boardColumns = computed(() => {
     return columns.map((column) => ({ ...column, items: filteredWork.value.filter((item) => item.state === column.state) }))
 })
 
-const moveItem = (item: WorkItem, milestoneId: number | null) =>
-    router.patch(route(item.project_route.name, item.project_route.parameters), { ticket_project_milestone_id: milestoneId }, { preserveScroll: true })
 const removeItem = (item: WorkItem) =>
     router.patch(route(item.project_route.name, item.project_route.parameters), { ticket_project_id: null }, { preserveScroll: true })
 
@@ -525,7 +526,7 @@ const workOfMilestone = (milestone: Milestone) =>
 const openMilestoneInWork = (milestone: Milestone) => {
     milestoneFilter.value = milestone.id as number
     showClosed.value = true
-    selectTab("work")
+    selectTab("work", { remember: true })
 }
 
 const burnUpChart = computed(() => {
@@ -1002,11 +1003,7 @@ const burnUpOptions = {
                 <a :href="item.url" class="hover:underline" :class="[priorityClasses[item.priority], (item.state === 'done' || item.state === 'cancelled') && 'text-gray-500']" @click="openQuickLook(item, $event)">{{ item.subject }}</a>
             </template>
             <template #cell(milestone)="{ item }">
-                <Select v-if="can_edit" :model-value="item.milestone_id" :options="milestoneOptions" option-label="label" option-value="value" show-clear size="small" class="w-56" :class="!item.is_group_start && 'opacity-60 hover:opacity-100'" :placeholder="ctrans('No milestone')" @update:model-value="moveItem(item, $event ?? null)" />
-                <span v-else-if="item.is_group_start" class="text-sm text-gray-700">{{ milestoneById.get(item.milestone_id)?.milestone.name ?? ctrans("No milestone") }}</span>
-            </template>
-            <template #cell(status_label)="{ item }">
-                <span class="whitespace-nowrap text-sm text-gray-600">{{ item.status_label }}</span>
+                <span v-if="item.is_group_start" class="text-sm text-gray-700">{{ milestoneById.get(item.milestone_id)?.milestone.name ?? ctrans("No milestone") }}</span>
             </template>
             <template #cell(assignee)="{ item }">
                 <span v-if="item.assignee" class="flex items-center gap-2 whitespace-nowrap">

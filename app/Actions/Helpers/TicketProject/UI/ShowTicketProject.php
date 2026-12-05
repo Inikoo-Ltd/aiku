@@ -265,7 +265,6 @@ class ShowTicketProject extends OrgAction
                 ->column(key: 'reference', label: __('Reference'), canBeHidden: false)
                 ->column(key: 'subject', label: __('Subject'), canBeHidden: false)
                 ->column(key: 'milestone', label: __('Milestone'), canBeHidden: false)
-                ->column(key: 'status_label', label: __('Status'), canBeHidden: false)
                 ->column(key: 'assignee', label: __('Assignee'), canBeHidden: false)
                 ->column(key: 'updated_at', label: __('Updated'), canBeHidden: false)
                 ->column(key: 'actions', label: '', canBeHidden: false);
