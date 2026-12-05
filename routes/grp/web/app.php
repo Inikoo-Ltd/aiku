@@ -10,6 +10,7 @@ use App\Actions\UI\Dispatch\ShowGroupDispatchHub;
 use App\Actions\DevOps\UI\IndexAppDeployments;
 use App\Actions\Docs\UI\ShowAikuPublicAnalytics;
 use App\Actions\Docs\UI\ShowDocsDashboard;
+use App\Actions\Docs\UI\ShowWhatAikuRecords;
 use App\Actions\Comms\Mailbox\CallbackShopMailbox;
 use App\Actions\CRM\Appointment\GoogleCalendar\CallbackShopGoogleCalendar;
 use App\Actions\HumanResources\ClockingMachine\UI\RedirectClockingMachineQrScan;
@@ -121,6 +122,7 @@ Route::middleware(
 
     Route::get('/deploys', IndexAppDeployments::class)->name('deploys');
     Route::get('/docs', ShowDocsDashboard::class)->name('docs');
+    Route::get('/what-aiku-records', ShowWhatAikuRecords::class)->name('what_aiku_records');
     Route::get('/docs/aiku-public-analytics', ShowAikuPublicAnalytics::class)->name('docs.aiku-public-analytics');
     Route::prefix("overview")
         ->name("overview.")

@@ -95,6 +95,12 @@ class ShowDevopsDashboard extends OrgAction
                     default                                        => null,
                 }),
                 'telemetryLogs'    => Inertia::optional(fn () => app(GetNightOwlTelemetry::class)->logs(GetNightOwlTelemetry::range($request->query('range')), $request->query('level'), $request->query('search'))),
+                'usage'            => Inertia::optional(fn () => app(GetUiUsage::class)->report(
+                    GetUiUsage::range($request->query('usage_range')),
+                    is_string($request->query('usage_page')) && preg_match('/\A[A-Za-z0-9_.\-]{1,150}\z/', $request->query('usage_page')) ? $request->query('usage_page') : null,
+                    collect(is_array($request->query('usage_users')) ? $request->query('usage_users') : explode(',', (string) $request->query('usage_users')))
+                        ->map(fn (mixed $userId) => (int) $userId)->filter()->unique()->take(2)->values()->all()
+                )),
 
             ]
         );

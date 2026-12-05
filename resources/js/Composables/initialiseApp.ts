@@ -14,6 +14,7 @@ import { applyChatTheme } from '@/Composables/useChatThemes'
 import { applyOwnBubbleColour, storedBubbleColour } from '@/Components/Messaging/chatWallpaper'
 import { setComponentDebugInfo } from '@/Composables/useComponentDebugInfo'
 import { buildNavigationTheme } from '@/Composables/useNavigationTheme'
+import { startUiUsage } from '@/Composables/useUiUsage'
 
 export const initialiseApp = () => {
     const layout = useLayoutStore()
@@ -40,6 +41,7 @@ export const initialiseApp = () => {
 
     if (usePage().props?.auth?.user) {
         echoPersonal.subscribe(usePage().props.auth.user.id)
+        startUiUsage()
 
         if (usePage().props.auth.user.agent_id) {
             useChatAgentPresence().start()  // Chat agent liveness: heartbeat + idle detection

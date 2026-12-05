@@ -9,7 +9,7 @@ import FooterCurrency from '@/Components/Footer/FooterCurrency.vue'
 import FooterBorrowPermissions from '@/Components/Footer/FooterBorrowPermissions.vue'
 import ChangeBubble from '@/Components/Utils/ChangeBubble.vue'
 import { faHeart, faComputerClassic } from '@fas'
-import { faFileAlt, faKey } from '@fal'
+import { faShieldCheck, faFileAlt, faKey } from '@fal'
 import { faDiscord } from '@fortawesome/free-brands-svg-icons'
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
@@ -25,7 +25,7 @@ import { Link } from '@inertiajs/vue3'
 
 const layout = inject('layout', layoutStructure)
 
-library.add(faHeart, faComputerClassic, faDiscord, faFileAlt, faKey)
+library.add(faHeart, faComputerClassic, faDiscord, faShieldCheck, faFileAlt, faKey)
 
 const info = ref<HTMLElement | null>(null)
 const chatTabs = ref<InstanceType<typeof ChatTabs> | null>(null)
@@ -74,6 +74,9 @@ const deploymentTooltip = computed(() => {
                 </Link>
                 <Link :href="route('grp.docs')" v-tooltip="ctrans('Docs')" aria-label="Docs" class="flex items-center leading-none hover:text-white">
                     <FontAwesomeIcon icon="fal fa-file-alt" fixed-width aria-hidden="true" />
+                </Link>
+                <Link :href="route('grp.what_aiku_records')" v-tooltip="ctrans('What Aiku records')" :aria-label="ctrans('What Aiku records')" data-track="footer:what_aiku_records" class="-ml-2.5 flex items-center leading-none hover:text-white">
+                    <FontAwesomeIcon icon="fal fa-shield-check" fixed-width aria-hidden="true" />
                 </Link>
                 <span class="hidden items-center whitespace-nowrap xl:flex"
                     v-tooltip="ctrans('With help from the teams in the UK, Spain and Slovakia')">

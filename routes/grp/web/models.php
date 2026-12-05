@@ -841,6 +841,7 @@ use App\Actions\UI\Notification\MarkNotificationAsRead;
 use App\Actions\UI\Notification\MarkNotificationAsUnread;
 use App\Actions\UI\Profile\GetProfileAppLoginQRCode;
 use App\Actions\UI\Profile\RecordRailClick;
+use App\Actions\UI\Profile\RecordUiUsage;
 use App\Actions\UI\Profile\UpdateProfile;
 use App\Actions\Web\Crawl\StopCrawlFromCrawler;
 use App\Actions\Web\Crawl\StoreCrawl;
@@ -997,9 +998,11 @@ use App\Actions\GoodsIn\StockDeliveryPackingCheck\CreateStockDeliveryPackingChec
 use App\Actions\GoodsIn\StockDeliveryPackingCheck\RecordStockDeliveryPackingCheck;
 use App\Actions\Chat\ChatSession\RecordAuraButtonClick;
 use Illuminate\Support\Facades\Route;
+use Laravel\Nightwatch\Http\Middleware\Sample;
 
 Route::patch('/profile', UpdateProfile::class)->name('profile.update');
 Route::post('/profile/rail-click', RecordRailClick::class)->name('profile.rail-click');
+Route::post('/profile/ui-usage', RecordUiUsage::class)->middleware([Sample::never(), 'throttle:30,1'])->name('profile.ui-usage');
 Route::post('/chat/aura-button-click', RecordAuraButtonClick::class)->name('chat.aura-button-click');
 
 Route::post('dashboard/break-cache', BreakDashboardTimeSeriesCache::class)->name('dashboard.break_cache');

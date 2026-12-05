@@ -108,6 +108,7 @@ const getTooltip = (subSection: SubSection) => {
                 <span v-if="idxPart > 0" class="text-gray-300" aria-hidden="true">|</span>
                 <Link
                     :href="route(part.route.name, part.route.parameters)"
+                    :data-track="`top:${part.route.name}`"
                     class="group relative flex items-center whitespace-nowrap px-1.5 py-3 outline-none focus-visible:bg-gray-100"
                     :class="isPartActive(part.root) ? 'font-semibold text-gray-900' : 'text-gray-600 hover:text-gray-900'"
                     :aria-current="isPartActive(part.root) ? 'page' : undefined"
@@ -124,6 +125,7 @@ const getTooltip = (subSection: SubSection) => {
             v-else-if="subSection"
             :is="subSection.route?.name ? Link : 'div'"
             :href="subSection.route?.name ? route(subSection.route.name, subSection.route.parameters) : '#'"
+            :data-track="subSection.route?.name ? `top:${subSection.route.name}` : undefined"
             class="group relative text-gray-700 text-sm flex justify-end items-center cursor-pointer py-3 gap-x-2 outline-none focus-visible:bg-gray-100"
             :class="[isInBottomNav(subSection) && 'max-md:hidden', subSection.label ? 'px-3 md:px-4 lg:px-4' : 'px-2 lg:px-2.5', startsRightGroup(idxSubSec) ? 'ml-auto' : startsGroup(idxSubSec) ? 'ml-4' : '']"
             v-tooltip="getTooltip(subSection)"

@@ -1,0 +1,92 @@
+<?php
+
+/*
+ * Author: Raul Perusquia <raul@inikoo.com>
+ * Created: Sat, 05 Dec 2026 Malaysia Time, Kuala Lumpur, Malaysia
+ * Copyright (c) 2026, Raul A Perusquia Flores
+ */
+
+namespace App\Actions\UI\Profile;
+
+use Illuminate\Http\Response;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Route;
+use Lorisleiva\Actions\ActionRequest;
+use Lorisleiva\Actions\Concerns\AsAction;
+
+/**
+ * Staff UI usage, sent by each tab when it is hidden or left: active seconds and views per page
+ * (element '') and clicks per named element, one ui_usage row per day, user, route and element.
+ */
+class RecordUiUsage
+{
+    use AsAction;
+
+    /**
+     * @param  array<int, array{route: string, views?: int, seconds?: int}>  $pages
+     * @param  array<int, array{route: string, element: string, clicks: int}>  $clicks
+     */
+    public function handle(int $userId, array $pages, array $clicks): void
+    {
+        $rows = [];
+
+        foreach ($pages as $page) {
+            $key          = $page['route']."\0";
+            $rows[$key]   ??= [$page['route'], '', 0, 0, 0];
+            $rows[$key][2] += (int) ($page['views'] ?? 0);
+            $rows[$key][3] += (int) ($page['seconds'] ?? 0);
+        }
+
+        foreach ($clicks as $click) {
+            $key           = $click['route']."\0".$click['element'];
+            $rows[$key]    ??= [$click['route'], $click['element'], 0, 0, 0];
+            $rows[$key][4] += (int) $click['clicks'];
+        }
+
+        $rows = array_filter($rows, fn (array $row) => Route::has($row[0]) && $row[2] + $row[3] + $row[4] > 0);
+
+        if (!$rows) {
+            return;
+        }
+
+        ksort($rows);
+
+        $bindings = [];
+        foreach ($rows as $row) {
+            array_push($bindings, $userId, ...$row);
+        }
+
+        DB::statement(
+            'INSERT INTO ui_usage (date, user_id, route, element, views, seconds, clicks) VALUES '
+            .implode(', ', array_fill(0, count($rows), '(CURRENT_DATE, ?, ?, ?, ?, ?, ?)'))
+            .' ON CONFLICT (date, user_id, route, element) DO UPDATE SET
+                views = ui_usage.views + EXCLUDED.views,
+                seconds = ui_usage.seconds + EXCLUDED.seconds,
+                clicks = ui_usage.clicks + EXCLUDED.clicks',
+            $bindings
+        );
+    }
+
+    public function rules(): array
+    {
+        $route = ['required', 'string', 'max:150', 'regex:/\A[A-Za-z0-9_.\-]+\z/'];
+
+        return [
+            'pages'            => ['sometimes', 'array', 'max:50'],
+            'pages.*.route'    => $route,
+            'pages.*.views'    => ['sometimes', 'integer', 'between:0,500'],
+            'pages.*.seconds'  => ['sometimes', 'integer', 'between:0,7200'],
+            'clicks'           => ['sometimes', 'array', 'max:200'],
+            'clicks.*.route'   => $route,
+            'clicks.*.element' => ['required', 'string', 'max:160', 'regex:/\A[A-Za-z0-9_.:\-]+\z/'],
+            'clicks.*.clicks'  => ['required', 'integer', 'between:1,2000'],
+        ];
+    }
+
+    public function asController(ActionRequest $request): Response
+    {
+        $this->handle($request->user()->id, $request->validated('pages', []), $request->validated('clicks', []));
+
+        return response()->noContent();
+    }
+}

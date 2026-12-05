@@ -24,6 +24,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Route;
 
 beforeAll(function () {
     loadDB();
@@ -612,6 +613,9 @@ it('records server usage samples, rolls them into hours and shows them on the de
 
     $this->get(route('grp.docs'))
         ->assertInertia(fn (Inertia\Testing\AssertableInertia $page) => $page->component('Docs/Dashboard', false)->has('publicSiteVisits.daily')->has('modules'));
+
+    $this->get(route('grp.what_aiku_records'))
+        ->assertInertia(fn (Inertia\Testing\AssertableInertia $page) => $page->component('Docs/WhatAikuRecords', false)->where('title', 'What Aiku records'));
 
     $this->get(route('grp.devops.servers.show', ['server' => 'metrics-box']))
         ->assertInertia(fn (Inertia\Testing\AssertableInertia $page) => $page->component('Devops/Server', false)->where('range', '24h')->has('series', 2));
@@ -1692,4 +1696,134 @@ describe('developer alerts in Verba, INI-623', function () {
         expect(($this->latestAlert)()->body)->toBe("🚨 Website Down Alert 🚨\n\nURL: https://down.example.test\nStatus Code: 503\nError: Received status code: 503");
         Http::assertSent(fn ($request) => str_contains($request->url(), 'discord.com') && str_contains($request['content'], '<@&1164019425154969600>'));
     });
+});
+
+test('ui usage adds page time, views and element clicks per day, user and route', function () {
+    $user  = createAdminGuest(createGroup())->getUser();
+    $route = 'grp.test.ui_usage_'.Str::lower(Str::random(8));
+    Route::get('/'.$route, fn () => '')->name($route);
+    Route::getRoutes()->refreshNameLookups();
+    $row   = fn (string $element) => DB::table('ui_usage')->whereRaw('date = CURRENT_DATE')
+        ->where(['user_id' => $user->id, 'route' => $route, 'element' => $element])->first(['views', 'seconds', 'clicks']);
+
+    $this->postJson(route('grp.models.profile.ui-usage'), ['pages' => [['route' => $route, 'views' => 1, 'seconds' => 5]]])->assertUnauthorized();
+
+    $this->actingAs($user)->postJson(route('grp.models.profile.ui-usage'), [
+        'pages'  => [['route' => $route, 'views' => 1, 'seconds' => 30], ['route' => $route, 'views' => 1, 'seconds' => 10]],
+        'clicks' => [['route' => $route, 'element' => 'tab:showcase', 'clicks' => 2], ['route' => $route, 'element' => 'rail:footer_v', 'clicks' => 1]],
+    ])->assertNoContent();
+    $this->actingAs($user)->postJson(route('grp.models.profile.ui-usage'), [
+        'pages'  => [['route' => $route, 'views' => 0, 'seconds' => 20]],
+        'clicks' => [['route' => $route, 'element' => 'tab:showcase', 'clicks' => 3]],
+    ])->assertNoContent();
+    $this->actingAs($user)->postJson(route('grp.models.profile.ui-usage'), [])->assertNoContent();
+
+    expect((array) $row(''))->toBe(['views' => 2, 'seconds' => 60, 'clicks' => 0])
+        ->and($row('tab:showcase')->clicks)->toBe(5)
+        ->and($row('rail:footer_v')->clicks)->toBe(1);
+
+    $page  = ['route' => $route, 'views' => 1, 'seconds' => 1];
+    $click = ['route' => $route, 'element' => 'tab:showcase', 'clicks' => 1];
+    foreach ([
+        ['clicks' => [[...$click, 'element' => 'Customer Jane']]],
+        ['clicks' => [[...$click, 'element' => '']]],
+        ['clicks' => [[...$click, 'element' => 'tab:x/1']]],
+        ['clicks' => [[...$click, 'clicks' => 0]]],
+        ['clicks' => [[...$click, 'element' => str_repeat('a', 161)]]],
+        ['pages' => [[...$page, 'route' => '/org/aw/customers/123']]],
+        ['pages' => [[...$page, 'seconds' => 7201]]],
+        ['pages' => array_fill(0, 51, $page)],
+        ['clicks' => array_fill(0, 201, $click)],
+    ] as $payload) {
+        $this->actingAs($user)->postJson(route('grp.models.profile.ui-usage'), $payload)->assertUnprocessable();
+    }
+
+    expect($row('tab:showcase')->clicks)->toBe(5);
+});
+
+it('reports ui usage by module, page and person against the previous period, with server time from telemetry and a two user comparison', function () {
+    $usage = app(App\Actions\DevOps\UI\GetUiUsage::class);
+    $admin = createAdminGuest(createGroup())->getUser();
+    $userA = $admin->id;
+    $userB = User::factory()->create(['group_id' => $admin->group_id, 'status' => true])->id;
+    $shopsRoute      = 'grp.org.uttshops.orders.index';
+    $ticketsRoute    = 'grp.utttickets.index';
+    $day             = fn (int $daysAgo) => today()->subDays($daysAgo)->toDateString();
+
+    Config::set('database.connections.nightowl', array_merge(config('database.connections.nightowl'), Arr::only(config('database.connections.'.config('database.default')), ['host', 'port', 'database', 'username', 'password'])));
+    DB::purge('nightowl');
+    Cache::forget('devops-ui-usage-7');
+
+    $before = $usage->build(7);
+    $compareBefore = $usage->details(7, null, [$userA, $userB])['compare'];
+
+    DB::table('ui_usage')->insert([
+        ['date' => $day(0), 'user_id' => $userA, 'route' => $shopsRoute, 'element' => '', 'views' => 3, 'seconds' => 600, 'clicks' => 0],
+        ['date' => $day(0), 'user_id' => $userA, 'route' => $shopsRoute, 'element' => 'tab:orders', 'views' => 0, 'seconds' => 0, 'clicks' => 4],
+        ['date' => $day(6), 'user_id' => $userA, 'route' => $ticketsRoute, 'element' => '', 'views' => 1, 'seconds' => 120, 'clicks' => 0],
+        ['date' => $day(1), 'user_id' => $userB, 'route' => $shopsRoute, 'element' => '', 'views' => 1, 'seconds' => 60, 'clicks' => 0],
+        ['date' => $day(7), 'user_id' => $userB, 'route' => $shopsRoute, 'element' => '', 'views' => 2, 'seconds' => 300, 'clicks' => 0],
+        ['date' => $day(7), 'user_id' => $userB, 'route' => $shopsRoute, 'element' => 'btn:fa-plus', 'views' => 0, 'seconds' => 0, 'clicks' => 2],
+        ['date' => $day(14), 'user_id' => $userB, 'route' => $shopsRoute, 'element' => '', 'views' => 9, 'seconds' => 9000, 'clicks' => 0],
+    ]);
+
+    $withoutTelemetry = $usage->build(7);
+    expect(collect($withoutTelemetry['pages'])->firstWhere('route', $shopsRoute)['p95'])->toBeNull();
+
+    $nightowl = DB::connection('nightowl');
+    $nightowl->beginTransaction();
+    try {
+        $histogram = collect(NightOwl\Support\QueryHistogram::columns())->map(fn (string $column) => "$column bigint default 0")->implode(', ');
+        $nightowl->statement("create temporary table nightowl_request_daily_rollups (group_hash varchar, bucket_start timestamp, route_methods text, route_path text, call_count bigint, total_duration bigint, max_duration bigint, $histogram)");
+        $nightowl->statement('create temporary table nightowl_dict_route (id bigint, method varchar, methods varchar, path varchar, name varchar)');
+        $nightowl->table('nightowl_dict_route')->insert(['id' => 1, 'method' => 'GET', 'methods' => '["GET","HEAD"]', 'path' => '/org/{organisation}/uttshops', 'name' => $shopsRoute]);
+        $nightowl->table('nightowl_request_daily_rollups')->insert([
+            ['group_hash' => 'a', 'bucket_start' => $day(2), 'route_methods' => '["GET","HEAD"]', 'route_path' => '/org/{organisation}/uttshops', 'call_count' => 10, 'total_duration' => 2_000_000, 'max_duration' => 400_000, 'hist_20' => 10],
+            ['group_hash' => 'b', 'bucket_start' => $day(2), 'route_methods' => '["POST"]', 'route_path' => '/org/{organisation}/uttshops', 'call_count' => 5, 'total_duration' => 50_000_000, 'max_duration' => 10_000_000, 'hist_30' => 5],
+            ['group_hash' => 'a', 'bucket_start' => $day(30), 'route_methods' => '["GET","HEAD"]', 'route_path' => '/org/{organisation}/uttshops', 'call_count' => 90, 'total_duration' => 900_000_000, 'max_duration' => 10_000_000, 'hist_30' => 90],
+        ]);
+
+        $after   = $usage->build(7);
+        $details = $usage->details(7, $shopsRoute, [$userA, $userB]);
+    } finally {
+        $nightowl->rollBack();
+    }
+
+    $newUsers = fn (array $report, array $userIds) => count(array_diff($userIds, array_column($report['people'], 'user_id')));
+    expect($after['totals']['seconds'] - $before['totals']['seconds'])->toBe(780)
+        ->and($after['totals']['views'] - $before['totals']['views'])->toBe(5)
+        ->and($after['totals']['clicks'] - $before['totals']['clicks'])->toBe(4)
+        ->and($after['totals']['users'])->toBe($before['totals']['users'] + $newUsers($before, [$userA, $userB]))
+        ->and($after['previous']['seconds'] - $before['previous']['seconds'])->toBe(300)
+        ->and($after['previous']['clicks'] - $before['previous']['clicks'])->toBe(2)
+        ->and(collect($after['daily'])->firstWhere('date', $day(0))['seconds'] - collect($before['daily'])->firstWhere('date', $day(0))['seconds'])->toBe(600)
+        ->and($after['daily'])->toHaveCount(7);
+
+    expect(collect($after['modules'])->firstWhere('module', 'uttshops'))->toBe(['module' => 'uttshops', 'users' => 2, 'seconds' => 660, 'views' => 4, 'clicks' => 4, 'previous_seconds' => 300])
+        ->and(collect($after['modules'])->firstWhere('module', 'utttickets')['previous_seconds'])->toBeNull();
+
+    $shopsPage = collect($after['pages'])->firstWhere('route', $shopsRoute);
+    expect($shopsPage)->toMatchArray(['module' => 'uttshops', 'users' => 2, 'views' => 4, 'seconds' => 660, 'clicks' => 4, 'avg' => 200_000])
+        ->and($shopsPage['p95'])->toBeGreaterThan(0)->toBeLessThanOrEqual(400_000)
+        ->and(collect($after['pages'])->firstWhere('route', $ticketsRoute)['p95'])->toBeNull();
+
+    expect($details['page']['elements'])->toBe([['element' => 'tab:orders', 'clicks' => 4, 'users' => 1]])
+        ->and(array_column($details['page']['users'], 'user_id'))->toBe([$userA, $userB])
+        ->and($details['compare'][0]['seconds'] - $compareBefore[0]['seconds'])->toBe(720)
+        ->and($details['compare'][1]['seconds'] - $compareBefore[1]['seconds'])->toBe(60)
+        ->and(collect($details['compare'][0]['modules'])->firstWhere('module', 'uttshops')['seconds'])->toBe(600)
+        ->and(collect($details['compare'][1]['modules'])->firstWhere('module', 'utttickets'))->toBeNull()
+        ->and($usage->details(7, null, [$userA])['compare'])->toBeNull();
+
+    Config::set('inertia.testing.ensure_pages_exist', false);
+    $this->actingAs($admin)
+        ->get(route('grp.devops.dashboard', ['tab' => 'usage', 'usage_range' => 7, 'usage_page' => $shopsRoute, 'usage_users' => "$userA,$userB"]))
+        ->assertInertia(fn (Inertia\Testing\AssertableInertia $page) => $page
+            ->missing('usage')
+            ->reloadOnly('usage', fn (Inertia\Testing\AssertableInertia $reload) => $reload
+                ->where('usage.days', 7)
+                ->where('usage.page.route', $shopsRoute)
+                ->has('usage.compare', 2)));
+
+    Cache::forget('devops-ui-usage-7');
 });

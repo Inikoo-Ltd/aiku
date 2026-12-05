@@ -36,6 +36,7 @@ import LayeredIcon from "@/Components/Utils/LayeredIcon.vue"
 import MetaLabel from "@/Components/Headings/MetaLabel.vue"
 import Container from "@/Components/Headings/Container.vue"
 import Action from "@/Components/Forms/Fields/Action.vue"
+import { actionTrack } from "@/Composables/useUiUsage"
 import SubNavigation from "@//Components/Navigation/SubNavigation.vue"
 import { kebabCase } from "lodash-es"
 import Button from "@/Components/Elements/Buttons/Button.vue"
@@ -441,6 +442,7 @@ const setError = (e) => {
 										:as="button.target ? 'a' : 'div'"
 										:target="button.target">
 										<Button
+											v-bind="actionTrack(button)"
 											:style="button.style"
 											:label="button.label"
 											:icon="button.icon"
@@ -556,6 +558,7 @@ const setError = (e) => {
 													:as="button.target ? 'a' : 'div'"
 													:target="button.target">
 													<Button
+														v-bind="actionTrack(button)"
 														:style="button.style"
 														:label="button.label"
 														:icon="button.icon"

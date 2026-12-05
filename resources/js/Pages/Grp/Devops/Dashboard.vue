@@ -12,7 +12,7 @@ import { capitalize } from "@/Composables/capitalize"
 import { ctrans } from "@/Composables/useTrans"
 import PageHeading from "@/Components/Headings/PageHeading.vue"
 import { PageHeadingTypes } from "@/types/PageHeading"
-import { faChartLine, faCode, faDatabase, faExclamationTriangle, faFlask, faRocket, faServer, faSpinnerThird, faTools } from "@fal"
+import { faChartLine, faCode, faDatabase, faExclamationTriangle, faFlask, faMousePointer, faRocket, faServer, faSpinnerThird, faTools } from "@fal"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue"
@@ -21,6 +21,7 @@ import CiRunCard, { CiRunDetail, CiRunSummary } from "@/Components/DevOps/CiRunC
 import TestStats, { TestStatsData } from "@/Components/DevOps/TestStats.vue"
 import CodeHealth, { CodeHealthData } from "@/Components/DevOps/CodeHealth.vue"
 import TelemetryPanel, { Telemetry } from "@/Components/DevOps/TelemetryPanel.vue"
+import UsagePanel, { Usage } from "@/Components/DevOps/UsagePanel.vue"
 import { Trace } from "@/Components/DevOps/TraceWaterfall.vue"
 import { ExceptionDetailData } from "@/Components/DevOps/ExceptionDetail.vue"
 import { Logs } from "@/Components/DevOps/LogsView.vue"
@@ -30,7 +31,7 @@ import DatabaseBackups, { DatabaseBackupsReport } from "@/Components/DevOps/Data
 import DisasterRecovery, { DisasterRecoveryReport } from "@/Components/DevOps/DisasterRecovery.vue"
 import { LiveServerReading, useLiveServerMetrics } from "@/Composables/useLiveServerMetrics"
 
-library.add(faChartLine, faCode, faDatabase, faExclamationTriangle, faFlask, faRocket, faServer, faSpinnerThird, faTools)
+library.add(faChartLine, faCode, faDatabase, faExclamationTriangle, faFlask, faMousePointer, faRocket, faServer, faSpinnerThird, faTools)
 
 const props = defineProps<{
     title: string
@@ -54,6 +55,7 @@ const props = defineProps<{
     telemetryTrace?: Trace | null
     telemetryException?: ExceptionDetailData | null
     telemetryLogs?: Logs | null
+    usage?: Usage | null
 }>()
 
 const { readings: liveReadings } = useLiveServerMetrics(props.liveReadings)
@@ -90,9 +92,10 @@ const tabs = computed(() => ({
     tests: runningTests.value ? { title: ctrans("Testing"), ...spinning } : { title: ctrans("Tests"), icon: "fal fa-flask" },
     code: { title: ctrans("Code health"), icon: "fal fa-code" },
     telemetry: { title: ctrans("Telemetry"), icon: "fal fa-chart-line" },
+    usage: { title: ctrans("Usage"), icon: "fal fa-mouse-pointer" },
 }))
 const requestedTab = new URLSearchParams(window.location.search).get("tab") ?? ""
-const currentTab = ref<string>(["deployments", "tests", "code", "telemetry"].includes(requestedTab) ? requestedTab : "servers")
+const currentTab = ref<string>(["deployments", "tests", "code", "telemetry", "usage"].includes(requestedTab) ? requestedTab : "servers")
 const changeTab = (tab: string | number) => {
     currentTab.value = String(tab)
     const url = new URL(window.location.href)
@@ -160,10 +163,11 @@ const serverGroups = computed(() => props.servers.reduce<Record<string, ServerSu
         <template v-if="currentTab === 'code'">
             <CodeHealth v-if="codeHealth" :health="codeHealth" class="mb-6 max-w-5xl" />
             <div v-else class="mb-6 max-w-5xl space-y-4" aria-busy="true">
-                <div class="h-72 animate-pulse rounded-lg bg-gray-100" />
-                <div class="h-72 animate-pulse rounded-lg bg-gray-100" />
+                <div class="skeleton h-72 rounded-lg" />
+                <div class="skeleton h-72 rounded-lg" />
             </div>
         </template>
         <TelemetryPanel v-if="currentTab === 'telemetry'" :telemetry="telemetry" :trace="telemetryTrace" :exception="telemetryException" :logs="telemetryLogs" />
+        <UsagePanel v-if="currentTab === 'usage'" :usage="usage" />
     </div>
 </template>
