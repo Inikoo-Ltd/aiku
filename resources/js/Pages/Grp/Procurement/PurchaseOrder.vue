@@ -1155,7 +1155,7 @@ const handleTabUpdate = (tabSlug: string) => useTabChange(tabSlug, currentTab)
 			<div class="font-normal" :class="hasDescription ? '-mt-[5px] text-sm leading-5' : 'text-lg leading-none'">{{ pageHead.afterTitle?.label }}</div>
 		</template>
 		<template #afterTitle2>
-			<SupplierAgreementStatusBadge v-if="agreement.supplier_agreement_status" v-tooltip="ctrans('Supplier Agreement')" :status="agreement.supplier_agreement_status" :class="hasDescription ? '-mt-[5px] !py-0 !text-[11px]' : ''" />
+			<SupplierAgreementStatusBadge v-if="agreement.supplier_agreement_status" :status="agreement.supplier_agreement_status" :class="hasDescription ? '-mt-[5px] !py-0 !text-[11px]' : ''" />
 			<div v-if="po_description && (po_description.value || po_description.can_edit)" class="w-0 min-w-full empty:hidden" :class="hasDescription ? '-mb-[5px] -mt-1.5' : ''">
 				<PurchaseOrderDescription ref="descriptionEditor" :description="po_description.value" :canEdit="po_description.can_edit" :updateRoute="routes.updatePurchaseOrderRoute" inHeader />
 			</div>
@@ -1641,7 +1641,7 @@ const handleTabUpdate = (tabSlug: string) => useTabChange(tabSlug, currentTab)
 					<span v-else class="text-gray-700">{{ box_stats.first_block.orderer.name }}</span>
 				</div>
 				<div v-if="box_stats.first_block.orderer.via_agent" class="flex items-center gap-3 text-sm">
-					<FontAwesomeIcon v-tooltip="ctrans('Agent')" icon="fal fa-people-arrows" class="text-gray-400" aria-hidden="true" fixed-width />
+					<FontAwesomeIcon icon="fal fa-people-arrows" class="text-gray-400" aria-hidden="true" fixed-width />
 					<span class="text-gray-500">{{ ctrans("via agent") }}</span>
 					<Link v-if="agentRoute" :href="agentRoute" class="primaryLink">
 						{{ box_stats.first_block.orderer.via_agent.name }}
@@ -1667,7 +1667,7 @@ const handleTabUpdate = (tabSlug: string) => useTabChange(tabSlug, currentTab)
 					</div>
 				</div>
 				<div v-if="box_stats.first_block.seller_order" class="flex items-center gap-3 text-sm">
-					<FontAwesomeIcon v-tooltip="ctrans('Their order')" icon="fal fa-shopping-cart" class="text-gray-400" aria-hidden="true" fixed-width />
+					<FontAwesomeIcon icon="fal fa-shopping-cart" class="text-gray-400" aria-hidden="true" fixed-width />
 					<Link v-if="box_stats.first_block.seller_order.url" :href="box_stats.first_block.seller_order.url" class="primaryLink">
 						{{ box_stats.first_block.seller_order.reference }}
 					</Link>
@@ -1678,7 +1678,7 @@ const handleTabUpdate = (tabSlug: string) => useTabChange(tabSlug, currentTab)
 					<span class="italic">{{ ctrans("Their order is created when you submit") }}</span>
 				</div>
 				<div v-for="development in productDevelopments ?? []" :key="development.id" class="flex items-center gap-3 text-sm">
-					<FontAwesomeIcon v-tooltip="ctrans('Product development')" icon="fal fa-lightbulb-on" class="text-gray-400" aria-hidden="true" fixed-width />
+					<FontAwesomeIcon icon="fal fa-lightbulb-on" class="text-gray-400" aria-hidden="true" fixed-width />
 					<Link :href="route(development.route.name, development.route.parameters)" class="primaryLink truncate">{{ development.code }}</Link>
 					<span class="truncate text-gray-600">{{ development.name }}</span>
 					<span class="shrink-0 text-xs text-gray-400">{{ development.stage }}</span>
@@ -1702,7 +1702,6 @@ const handleTabUpdate = (tabSlug: string) => useTabChange(tabSlug, currentTab)
             <div class="flex h-8 justify-center items-center gap-4">
                 <div v-if="stock_delivery_timelines.length" class="flex items-center gap-2">
                     <FontAwesomeIcon
-                        v-tooltip="ctrans('Stock Delivery')"
                         icon="fal fa-people-arrows"
                         class="text-gray-400"
                         fixed-width
@@ -1711,7 +1710,7 @@ const handleTabUpdate = (tabSlug: string) => useTabChange(tabSlug, currentTab)
                     <span v-if="box_stats.second_block.shipped_lines" v-tooltip="shippedLinesTooltip">
                         {{ ctrans("Part shipped: :shipped of :total lines", { shipped: box_stats.second_block.shipped_lines.shipped, total: box_stats.second_block.shipped_lines.total }) }}
                     </span>
-                    <span v-else v-tooltip="box_stats.second_block.delivery_state.tooltip">
+                    <span v-else>
                         {{ box_stats.second_block.delivery_state.tooltip }}
                     </span>
                 </div>

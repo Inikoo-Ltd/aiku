@@ -190,6 +190,12 @@ const trackKey = computed(() => {
     return typeof name === "string" && name ? `button:${name.replace(/^fa-/, "")}` : undefined
 })
 
+const visibleTooltip = computed(() => {
+    const hasVisibleLabel = !!getActionLabel(props.label) && !props.hide_label
+    const isDisabled = props.disabled || props.style == "disabled" || props.type == "disabled"
+    return hasVisibleLabel && !isDisabled ? undefined : (props.tooltip ?? undefined)
+})
+
 // import { onRenderTriggered } from 'vue'
 
 // onRenderTriggered((event) => {
@@ -212,7 +218,7 @@ const trackKey = computed(() => {
 
         :disabled="loading || disabled || style == 'disabled' || type == 'disabled'"
         :aria-label="!getActionLabel(label) || hide_label ? (tooltip || getActionLabel(label) || label || undefined) : undefined"
-        v-tooltip="tooltip ?? undefined"
+        v-tooltip="visibleTooltip"
     >
         <slot :loading>
             <slot name="loading">

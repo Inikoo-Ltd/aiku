@@ -628,7 +628,6 @@ function save() {
                         isComplete(stage) || isPartial(stage) ? 'text-gray-800' : 'text-gray-400',
                         stage.key === 'handed_over' ? 'cursor-pointer rounded hover:text-[var(--app-accent)] focus:outline-none focus-visible:ring-1 focus-visible:ring-[var(--app-accent)]' : '',
                     ]"
-                    v-tooltip="[stage.caption, stage.description].filter(Boolean).join('. ') || null"
                     @click="stage.key === 'handed_over' && (choStage = stage)"
                 >
                     <span class="w-4 shrink-0 text-center tabular-nums">{{ stage.number }}</span>
@@ -673,15 +672,16 @@ function save() {
                 <template v-if="stage.days_late"> · {{ ctrans(":days days late", { days: stage.days_late }) }}</template>
             </div>
 
-            <div v-if="stage.deposit_request" class="mt-1 rounded border border-amber-200 bg-amber-50 px-1.5 py-1 text-xs text-amber-800" v-tooltip="stage.deposit_request.requested_at ? ctrans('Requested by the supplier on :date', { date: formatDate(stage.deposit_request.requested_at) as string }) : null">
+            <div v-if="stage.deposit_request" class="mt-1 rounded border border-amber-200 bg-amber-50 px-1.5 py-1 text-xs text-amber-800">
                 <div class="font-medium tabular-nums">
                     {{ ctrans("Deposit request pending: :amount (:percentage%)", { amount: locale.currencyFormat(stage.deposit_request.currency_code ?? "", stage.deposit_request.amount), percentage: stage.deposit_request.percentage }) }}
                 </div>
+                <div v-if="stage.deposit_request.requested_at" class="text-amber-700">{{ ctrans("Requested :date", { date: formatDate(stage.deposit_request.requested_at) as string }) }}</div>
                 <div v-if="depositRequestRejectRoute || canAcceptDepositRequest" class="mt-1 flex gap-1">
-                    <Button v-if="depositRequestRejectRoute" type="negative" size="xs" full :label="ctrans('Reject')" :tooltip="ctrans('Reject the supplier\'s deposit request with a reason')" @click="openDepositReject">
+                    <Button v-if="depositRequestRejectRoute" type="negative" size="xs" full :label="ctrans('Reject')" @click="openDepositReject">
                         <template #icon><FontAwesomeIcon icon="fal fa-times" fixed-width aria-hidden="true" /></template>
                     </Button>
-                    <Button v-if="canAcceptDepositRequest" type="positive" size="xs" full :label="ctrans('Accept')" :tooltip="ctrans('Record the deposit paid to the supplier, filled in with the amount it requested')" @click="emit('acceptDepositRequest', (stage.deposit_request as NonNullable<Stage['deposit_request']>).amount)">
+                    <Button v-if="canAcceptDepositRequest" type="positive" size="xs" full :label="ctrans('Accept')" @click="emit('acceptDepositRequest', (stage.deposit_request as NonNullable<Stage['deposit_request']>).amount)">
                         <template #icon><FontAwesomeIcon icon="fal fa-check" fixed-width aria-hidden="true" /></template>
                     </Button>
                 </div>
