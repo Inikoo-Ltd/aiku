@@ -47,6 +47,7 @@ import Dialog from "primevue/dialog"
 import Select from "primevue/select"
 import StaffTaskDialog from "@/Components/Tasks/StaffTaskDialog.vue"
 import BoxNote from "@/Components/Pallet/BoxNote.vue"
+import PurchaseOrderDescription from "@/Components/Procurement/PurchaseOrderDescription.vue"
 import type { PDRNotes } from "@/types/Pallet"
 import PurchaseOrderLineMoveDialog from "@/Components/Procurement/PurchaseOrderLineMoveDialog.vue"
 import PurchaseOrderPayments from "@/Components/Procurement/PurchaseOrderPayments.vue"
@@ -286,6 +287,7 @@ const props = defineProps < {
 	removable_attachment_ids?: number[]
 	history?: {}
     rename_reference?: RenameReference | null
+    po_description?: { value: string | null, can_edit: boolean }
     upload_excel?: {
         title: { label: string, information: string }
         progressDescription: string
@@ -1402,7 +1404,14 @@ const handleTabUpdate = (tabSlug: string) => useTabChange(tabSlug, currentTab)
 		/>
 	</div>
 
+	<div v-if="!stages && po_description && (po_description.value || po_description.can_edit)" class="border-b border-gray-300 px-4 pb-2">
+		<PurchaseOrderDescription :description="po_description.value" :canEdit="po_description.can_edit" :updateRoute="routes.updatePurchaseOrderRoute" />
+	</div>
+
 	<PurchaseOrderStages v-if="stages" :stages="stages.stages" :route="stages.route" :uploadRoute="stages.upload_route" :skipRoute="stages.skip_route" :deposit="stages.deposit" :depositRequestRejectRoute="stages.deposit_request_reject_route" :canAcceptDepositRequest="!agent_money && !!payments?.can_confirm" @acceptDepositRequest="acceptDepositRequest" :sample="stages.sample" :cho="stages.cho" :closeOld="stages.close_old" :blockedChecks="blockedChecks" @blockedCheck="showReceiveGoods">
+		<template v-if="po_description" #stage-submitted-info>
+			<PurchaseOrderDescription :description="po_description.value" :canEdit="po_description.can_edit" :updateRoute="routes.updatePurchaseOrderRoute" />
+		</template>
 		<template v-if="agent_money && !stageActions.deposit_paid" #stage-deposit_paid>
 			<AgentPurchaseOrderMoney :money="agent_money" />
 		</template>

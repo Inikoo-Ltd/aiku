@@ -358,6 +358,9 @@ function SupplierFilterHref(purchaseOrder: PurchaseOrder) {
 					{{ ctrans("No deposit") }}
 				</span>
 			</div>
+			<div v-if="purchaseOrder.description" class="max-w-xs truncate text-xs text-gray-500" :class="{ 'pl-[18px]': purchaseOrder.is_agent_order_member }" v-tooltip="purchaseOrder.description">
+				{{ purchaseOrder.description }}
+			</div>
 		</template>
 
 		<template #cell(parent_name)="{ item: purchaseOrder }">

@@ -333,6 +333,10 @@ class ShowPurchaseOrder extends OrgAction
                 'timelines'                => $this->getTimeline($purchaseOrder),
                 'stock_delivery_timelines' => $this->getStockDeliveryTimelines($purchaseOrder),
                 'stages'                   => $this->getStages($purchaseOrder),
+                'po_description'           => [
+                    'value'    => $purchaseOrder->description,
+                    'can_edit' => ($this->canEdit && $purchaseOrder->organisation_id === $this->organisation->id) || $this->agentCanEdit,
+                ],
                 'ready_checks'             => fn () => $purchaseOrder->state === PurchaseOrderStateEnum::IN_PROCESS ? null : GetPurchaseOrderReadyChecks::run($purchaseOrder, $this->agentCanEdit),
                 'stage_containers'         => fn () => $purchaseOrder->state === PurchaseOrderStateEnum::IN_PROCESS ? null : GetPurchaseOrderContainers::run($purchaseOrder, $this->organisation, $request),
                 'baby_split'               => $this->agentCanEdit && SplitPurchaseOrderTransactionsToBabyPurchaseOrder::isSplittableOrder($purchaseOrder) ? ['purchase_order_id' => $purchaseOrder->id] : null,

@@ -578,7 +578,7 @@ function save() {
         :class="groupIndex > 0 ? 'border-t-4 border-gray-300 xl:border-t-0 xl:border-l-4' : ''"
         :style="{ flex: group.stages.length }"
     >
-    <div class="border-b border-gray-200 bg-gray-50 px-3 py-1 text-xs font-semibold uppercase tracking-wide text-gray-500">
+    <div class="bg-gray-50 px-3 py-1 text-xs font-semibold uppercase tracking-wide text-gray-500">
         {{ ctrans(phaseLabels[group.phase] ?? group.phase) }}
     </div>
     <div class="grid flex-1 auto-rows-[auto_1fr] gap-px bg-gray-200" :class="groupGridClass(group.stages.length)">
@@ -586,7 +586,7 @@ function save() {
             v-for="stage in group.stages"
             :key="stage.key"
             class="row-span-2 grid min-w-0 grid-cols-1 grid-rows-subgrid gap-0 p-3 text-sm"
-            :class="stage.unpaid ? 'bg-amber-50' : isComplete(stage) ? 'bg-green-50' : 'bg-white'"
+            :class="stage.unpaid ? 'bg-amber-50' : isComplete(stage) ? 'bg-white shadow-[inset_0_2px_0_0_rgb(34_197_94)]' : 'bg-white'"
         >
             <div class="min-h-9">
                 <component
@@ -883,6 +883,7 @@ function save() {
                 </Button>
             </div>
 
+            <slot :name="`stage-${stage.key}-info`" :stage="stage" />
             <slot :name="`stage-${stage.key}`" :stage="stage" />
             <div class="mt-auto pt-3">
                 <div class="border-t border-gray-200 pt-2 text-xs tabular-nums">

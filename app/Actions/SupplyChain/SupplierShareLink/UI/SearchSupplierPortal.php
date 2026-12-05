@@ -8,6 +8,7 @@
 
 namespace App\Actions\SupplyChain\SupplierShareLink\UI;
 
+use App\Actions\Procurement\PurchaseOrder\Search\GetPurchaseOrderSearchSchema;
 use App\Enums\Procurement\PurchaseOrder\PurchaseOrderStateEnum;
 use App\Models\Procurement\PurchaseOrder;
 use App\Models\SupplyChain\Supplier;
@@ -33,7 +34,7 @@ class SearchSupplierPortal
     public function handle(Supplier $supplier, string $query): array
     {
         $productIds = SupplierProduct::search($query)->where('supplier_id', $supplier->id)->take(self::LIMIT)->keys();
-        $orderIds   = PurchaseOrder::search($query)->where('supplier_id', $supplier->id)->take(self::LIMIT)->keys();
+        $orderIds   = PurchaseOrder::search($query)->options(['query_by' => GetPurchaseOrderSearchSchema::SUPPLIER_QUERY_BY])->where('supplier_id', $supplier->id)->take(self::LIMIT)->keys();
 
         $stateLabels = PurchaseOrderStateEnum::labels();
 

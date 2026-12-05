@@ -35,6 +35,7 @@ export interface JourneyRibbon {
     id: number
     slug: string | null
     reference: string
+    description?: string | null
     supplier_code: string | null
     supplier_name: string | null
     mark_route: routeType | null
@@ -373,6 +374,7 @@ function isMarkable(segment: JourneySegment): boolean {
                                 fixed-width
                                 aria-hidden="true" />
                         </div>
+                        <div v-if="ribbon.description" class="truncate pl-5 text-gray-500" v-tooltip="ribbon.description">{{ ribbon.description }}</div>
                         <component
                             :is="ribbon.route ? Link : 'span'"
                             v-if="ribbon.pending_price_changes"

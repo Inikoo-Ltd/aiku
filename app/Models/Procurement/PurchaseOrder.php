@@ -274,6 +274,7 @@ class PurchaseOrder extends Model implements Auditable, HasMedia
 
     protected array $auditInclude = [
         'reference',
+        'description',
         'agent_reference',
         'parent_id',
         'supplier_id',
@@ -351,6 +352,7 @@ class PurchaseOrder extends Model implements Auditable, HasMedia
             'parent_code'      => (string)$this->parent_code,
             'parent_name'      => (string)$this->parent_name,
             'agent_order_reference' => (string)$this->agent_order_reference,
+            'description'      => (string)$this->description,
             'supplier_id'      => $this->supplier_id,
             'agent_id'         => $this->agent_id,
             'created_at'       => is_string($this->created_at) ? Carbon::parse($this->created_at)->timestamp : $this->created_at->timestamp,

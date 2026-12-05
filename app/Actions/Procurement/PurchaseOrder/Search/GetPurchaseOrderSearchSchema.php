@@ -14,6 +14,11 @@ class GetPurchaseOrderSearchSchema
 {
     use AsObject;
 
+    /**
+     * What the supplier portal may search by: everything but the description, which the supplier never reads.
+     */
+    public const string SUPPLIER_QUERY_BY = 'reference,parent_code,parent_name,agent_order_reference';
+
     public function handle(): array
     {
         return [
@@ -53,6 +58,11 @@ class GetPurchaseOrderSearchSchema
                         'optional' => true,
                     ],
                     [
+                        'name'     => 'description',
+                        'type'     => 'string',
+                        'optional' => true,
+                    ],
+                    [
                         'name' => 'created_at',
                         'type' => 'int64',
                     ],
@@ -75,7 +85,7 @@ class GetPurchaseOrderSearchSchema
                 'default_sorting_field' => 'created_at',
             ],
             'search-parameters' => [
-                'query_by' => 'reference,parent_code,parent_name,agent_order_reference'
+                'query_by' => 'reference,parent_code,parent_name,agent_order_reference,description'
             ],
         ];
     }

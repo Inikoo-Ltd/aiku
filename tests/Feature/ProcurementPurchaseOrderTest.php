@@ -467,16 +467,21 @@ test('agent login can propose a ready date but not set management-only clean han
         'sample_approved_at' => '2026-09-10',
         'produced_at'        => '2026-09-28',
         'notes'              => 'rewritten by the agent',
+        'description'        => '  Special order for one customer  ',
     ])->assertSessionHasNoErrors();
 
     $purchaseOrder->refresh();
-    expect($purchaseOrder->proposed_ready_at->toDateString())->toBe('2026-10-01')
+    expect($purchaseOrder->description)->toBe('Special order for one customer')
+        ->and($purchaseOrder->proposed_ready_at->toDateString())->toBe('2026-10-01')
         ->and($purchaseOrder->approved_ready_at)->toBeNull()
         ->and($purchaseOrder->notes)->toBe($notes)
         ->and($purchaseOrder->sample_approved_at)->toBeNull()
         ->and($purchaseOrder->produced_at)->toBeNull();
 
     actingAs($this->adminGuest->getUser());
+
+    $this->patch(route('grp.models.purchase-order.update', $purchaseOrder->id), ['description' => ''])->assertSessionHasNoErrors();
+    expect($purchaseOrder->refresh()->description)->toBeNull();
 })->depends('create purchase order through an agent');
 
 test('agent manager only sees their own agent organisation', function () {
