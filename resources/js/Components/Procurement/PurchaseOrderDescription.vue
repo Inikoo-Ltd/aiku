@@ -76,7 +76,7 @@ defineExpose({ startEditing })
 	<div v-else-if="description" class="group" :class="inHeader ? 'max-w-[60vw] whitespace-nowrap font-normal tracking-normal' : 'mt-2'">
 		<div v-if="!inHeader" class="text-xs text-gray-500">{{ ctrans("Description") }}</div>
 		<div class="flex items-start gap-1" :class="inHeader ? 'text-xs leading-4 text-gray-600' : 'text-sm text-gray-700'">
-			<span class="min-w-0" :class="inHeader ? 'truncate' : 'break-words'">{{ description }}</span>
+			<span class="min-w-0 rounded bg-violet-50 px-1.5 text-violet-800" :class="inHeader ? 'truncate' : 'break-words'">{{ description }}</span>
 			<button v-if="canEdit" type="button" class="shrink-0 text-gray-400 opacity-0 hover:text-[var(--app-accent)] focus:opacity-100 group-hover:opacity-100" :aria-label="ctrans('Edit description')" @click="startEditing">
 				<FontAwesomeIcon icon="fal fa-pencil" class="text-xs" fixed-width aria-hidden="true" />
 			</button>

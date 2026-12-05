@@ -19,9 +19,9 @@ import Button from "@/Components/Elements/Buttons/Button.vue"
 import PingIcon from "@/Components/Utils/PingIcon.vue"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { library } from "@fortawesome/fontawesome-svg-core"
-import { faTrashAlt, faComments, faChevronRight, faLayerGroup, faHandHoldingUsd } from "@fal"
+import { faTrashAlt, faComments, faChevronRight, faLayerGroup, faHandHoldingUsd, faPeopleArrows } from "@fal"
 
-library.add(faTrashAlt, faComments, faChevronRight, faLayerGroup, faHandHoldingUsd)
+library.add(faTrashAlt, faComments, faChevronRight, faLayerGroup, faHandHoldingUsd, faPeopleArrows)
 
 const props = defineProps<{
 	data: { data?: PurchaseOrder[] }
@@ -338,7 +338,7 @@ function SupplierFilterHref(purchaseOrder: PurchaseOrder) {
 				<Link
 					v-if="PurchaseOrderRoute(purchaseOrder)"
 					:href="PurchaseOrderRoute(purchaseOrder)"
-					class="primaryLink">
+					class="font-medium text-gray-700 hover:underline">
 					{{ purchaseOrder.reference }}
 				</Link>
 				<span v-else>{{ purchaseOrder.reference }}</span>
@@ -358,7 +358,7 @@ function SupplierFilterHref(purchaseOrder: PurchaseOrder) {
 					{{ ctrans("No deposit") }}
 				</span>
 			</div>
-			<div v-if="purchaseOrder.description" class="max-w-xs truncate text-xs text-gray-500" :class="{ 'pl-[18px]': purchaseOrder.is_agent_order_member }">
+			<div v-if="purchaseOrder.description" class="mt-0.5 w-fit max-w-xs truncate rounded bg-violet-50 px-1.5 text-sm text-violet-800" :class="{ 'pl-[18px]': purchaseOrder.is_agent_order_member }">
 				{{ purchaseOrder.description }}
 			</div>
 		</template>
@@ -371,7 +371,7 @@ function SupplierFilterHref(purchaseOrder: PurchaseOrder) {
 			<Link
 				v-if="purchaseOrder.parent_type === 'OrgSupplier' && SupplierRoute(purchaseOrder)"
 				:href="SupplierRoute(purchaseOrder)"
-				class="secondaryLink">
+				class="text-gray-700 hover:underline">
 				{{ purchaseOrder.parent_name }}
 			</Link>
 			<span v-else>{{ purchaseOrder.parent_name }}</span>
@@ -382,13 +382,16 @@ function SupplierFilterHref(purchaseOrder: PurchaseOrder) {
 				class="ml-2 whitespace-nowrap rounded-full bg-gray-100 px-2 py-0.5 text-xs text-gray-600 hover:bg-gray-200">
 				{{ ctrans(":count POs", { count: purchaseOrder.supplier_purchase_orders }) }}
 			</Link>
-			<div v-if="purchaseOrder.agent_name && !isInAgentOrganisation && !oneRowPerPurchaseOrder" class="text-xs text-gray-500">
-				{{ ctrans("via agent") }}
-				<Link v-if="AgentRoute(purchaseOrder)" :href="AgentRoute(purchaseOrder)" class="secondaryLink">
-					{{ purchaseOrder.agent_name }}
-				</Link>
-				<span v-else>{{ purchaseOrder.agent_name }}</span>
-			</div>
+			<span v-if="purchaseOrder.agent_name && !isInAgentOrganisation && !oneRowPerPurchaseOrder" class="ml-2">
+				<component
+					:is="AgentRoute(purchaseOrder) ? Link : 'span'"
+					:href="AgentRoute(purchaseOrder) || undefined"
+					:aria-label="ctrans('Agent :name', { name: purchaseOrder.agent_name })"
+					class="inline-flex items-center gap-1 rounded bg-gray-100 px-1.5 text-xs capitalize text-gray-600 hover:bg-gray-200">
+					<FontAwesomeIcon icon="fal fa-people-arrows" class="text-gray-400" fixed-width aria-hidden="true" />
+					{{ purchaseOrder.agent_code ?? purchaseOrder.agent_name }}
+				</component>
+			</span>
 			</template>
 		</template>
 
@@ -448,7 +451,7 @@ function SupplierFilterHref(purchaseOrder: PurchaseOrder) {
 					<Link
 						v-if="shipment.show_route"
 						:href="route(shipment.show_route.name, shipment.show_route.parameters)"
-						class="secondaryLink">
+						class="text-gray-700 hover:underline">
 						{{ shipment.reference }}
 					</Link>
 					<span v-else>{{ shipment.reference }}</span>

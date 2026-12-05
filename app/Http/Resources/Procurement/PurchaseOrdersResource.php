@@ -54,6 +54,7 @@ class PurchaseOrdersResource extends JsonResource
             'parent_slug'       => $this->parent->slug,
             'agent_name'        => $this->agent_id && $this->relationLoaded('agent') ? $this->agent?->name : null,
             'agent_slug'        => $this->agent_id && $this->relationLoaded('agent') ? $this->agent?->slug : null,
+            'agent_code'        => $this->agent_id && $this->relationLoaded('agent') ? $this->agent?->code : null,
             'org_agent_slug'    => $this->agent_id && $this->parent_type === 'OrgSupplier' && $this->parent && $this->parent->relationLoaded('orgAgent') ? $this->parent->orgAgent?->slug : null,
             'supplier_slug'     => $this->parent_type === 'OrgSupplier' && $this->parent && $this->parent->relationLoaded('supplier') ? $this->parent->supplier?->slug : null,
             'slug'              => $this->slug,

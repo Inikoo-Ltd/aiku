@@ -328,7 +328,7 @@ class IndexPurchaseOrders extends OrgAction
         return $query
             ->defaultSort($isAgentView ? $this->submittedAtSort('-submitted_at') : '-purchase_orders.date')
             ->with([
-                'agent:id,slug,name',
+                'agent:id,slug,name,code',
                 'parent' => function ($morphTo) {
                     $morphTo->morphWith([
                         OrgSupplier::class => ['supplier', 'orgAgent:id,slug'],

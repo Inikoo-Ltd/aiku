@@ -374,7 +374,7 @@ function isMarkable(segment: JourneySegment): boolean {
                                 fixed-width
                                 aria-hidden="true" />
                         </div>
-                        <div v-if="ribbon.description" class="truncate pl-5 text-gray-500">{{ ribbon.description }}</div>
+                        <div v-if="ribbon.description" class="pl-5"><span class="block w-fit max-w-full truncate rounded bg-violet-50 px-1.5 text-violet-800">{{ ribbon.description }}</span></div>
                         <component
                             :is="ribbon.route ? Link : 'span'"
                             v-if="ribbon.pending_price_changes"
