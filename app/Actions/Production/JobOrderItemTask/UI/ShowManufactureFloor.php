@@ -620,6 +620,7 @@ class ShowManufactureFloor extends OrgAction
             'manufacture_task_id' => $task->manufacture_task_id,
             'task_code'           => $task->manufactureTask->code,
             'task_name'           => $task->stepName(),
+            'step'                => $task->manufactureTask->name,
             'is_piece_rate'       => (bool) $task->manufactureTask->is_piece_rate,
             'is_quantity_only'    => (bool) $task->manufactureTask->is_quantity_only,
             'artefact_code'       => $members->map(fn (JobOrderItemTask $member) => $member->jobOrderItem->artefact->code)->unique()->implode(' + '),

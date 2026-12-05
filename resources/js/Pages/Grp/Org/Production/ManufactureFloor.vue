@@ -26,8 +26,8 @@ import { mixBatchesLabel } from '@/Composables/mixBatches'
 import { packCount, pieceWord, progressLabel, unitWord } from '@/Composables/packs'
 import { PageHeadingTypes } from '@/types/PageHeading'
 import { library } from "@fortawesome/fontawesome-svg-core"
-import { faCheck, faFlask, faIndustry, faLink, faPrint, faTasks } from "@fal"
-library.add(faIndustry, faLink, faPrint)
+import { faCheck, faFlask, faIndustry, faLink, faPrint, faTasks, faTimes } from "@fal"
+library.add(faIndustry, faLink, faPrint, faTimes)
 
 interface NonProductiveActivity {
     value: string
@@ -94,6 +94,7 @@ interface FloorTask {
     manufacture_task_id: number
     task_code: string
     task_name: string
+    step: string
     is_piece_rate: boolean
     artefact_code: string
     artefact_name: string
@@ -294,17 +295,50 @@ function endBreak() {
     )
 }
 
-const selectedTaskId = ref<number | null>(props.open_session?.task.id ?? props.tasks.find(task => task.is_mine)?.id ?? props.tasks[0]?.id ?? null)
+const UNASSIGNED = '__unassigned__'
+const floorFiltersKey = `floor-filters:${props.production_id}:${(page.props.auth as { user: { id: number } }).user.id}`
+const savedFloorFilters = JSON.parse(localStorage.getItem(floorFiltersKey) || '{}')
+const stepFilter = ref<string | null>(savedFloorFilters.step ?? null)
+const artisanFilter = ref<string | null>(savedFloorFilters.artisan ?? null)
+watch([stepFilter, artisanFilter], ([step, artisan]) => localStorage.setItem(floorFiltersKey, JSON.stringify({ step, artisan })))
+
+function artisansFor(task: FloorTask): string[] {
+    return task.artisan ? [task.artisan] : task.only_for
+}
+
+function filterOptions(values: string[], saved: string | null) {
+    return [...new Set([...values, ...(saved ? [saved] : [])])].sort().map(value => ({ value, label: value }))
+}
+
+const stepOptions = computed(() => filterOptions(props.tasks.map(task => task.step), stepFilter.value))
+const artisanOptions = computed(() => [
+    { value: UNASSIGNED, label: ctrans('Unassigned') },
+    ...filterOptions(props.tasks.flatMap(artisansFor), artisanFilter.value === UNASSIGNED ? null : artisanFilter.value),
+])
+
+const isFiltered = computed(() => !!stepFilter.value || !!artisanFilter.value)
+const filteredTasks = computed(() => props.tasks.filter(task =>
+    (!stepFilter.value || task.step === stepFilter.value)
+    && (!artisanFilter.value || (artisanFilter.value === UNASSIGNED ? !artisansFor(task).length : artisansFor(task).includes(artisanFilter.value)))
+))
+
+const selectedTaskId = ref<number | null>(props.open_session?.task.id ?? null)
 const selectedTask = computed(() => props.tasks.find(task => task.id == selectedTaskId.value) ?? null)
-watch(() => props.tasks, tasks => {
+watch(filteredTasks, tasks => {
+    if (selectedTaskId.value && selectedTaskId.value == props.open_session?.task.id) return
     if (!tasks.some(task => task.id == selectedTaskId.value)) {
         selectedTaskId.value = tasks.find(task => task.is_mine)?.id ?? tasks[0]?.id ?? null
     }
-})
+}, { immediate: true })
+
+function resetFloorFilters() {
+    stepFilter.value = null
+    artisanFilter.value = null
+}
 
 const sections = computed(() => {
-    const mine = props.tasks.filter(task => task.is_mine)
-    const open = props.tasks.filter(task => !task.is_mine)
+    const mine = filteredTasks.value.filter(task => task.is_mine)
+    const open = filteredTasks.value.filter(task => !task.is_mine)
     if (!props.can_pick_open_jobs) {
         return [{ key: 'mine', title: ctrans('Your jobs'), tasks: mine, empty: ctrans('No jobs addressed to you yet') }]
     }
@@ -511,9 +545,19 @@ function startTask(task: FloorTask) {
             </template>
 
             <template v-else>
+            <div v-if="tasks.length" class="border-b border-gray-200 bg-white px-3 py-2 space-y-2">
+                <div class="grid grid-cols-2 gap-2">
+                    <Select v-model="stepFilter" :options="stepOptions" optionLabel="label" optionValue="value" :placeholder="ctrans('All steps')" showClear filter size="small" class="w-full" data-track="filter:floor-step" />
+                    <Select v-model="artisanFilter" :options="artisanOptions" optionLabel="label" optionValue="value" :placeholder="ctrans('All artisans')" showClear filter size="small" class="w-full" data-track="filter:floor-artisan" />
+                </div>
+                <div v-if="isFiltered" class="flex items-center justify-between text-xs text-gray-500">
+                    <span class="tabular-nums">{{ ctrans(':shown of :total jobs', { shown: filteredTasks.length, total: tasks.length }) }}</span>
+                    <Button type="tertiary" size="xs" icon="fal fa-times" :label="ctrans('Reset filters')" data-track="action:floor-reset-filters" @click="resetFloorFilters" />
+                </div>
+            </div>
             <div v-for="section in sections" :key="section.key">
                 <h2 class="px-3 pt-3 pb-1 text-xs font-semibold uppercase tracking-wide text-gray-500">{{ section.title }}</h2>
-                <div v-if="!section.tasks.length" class="px-3 py-3 text-sm text-gray-400">{{ section.empty }}</div>
+                <div v-if="!section.tasks.length" class="px-3 py-3 text-sm text-gray-400">{{ isFiltered && tasks.length ? ctrans('No jobs match the filters') : section.empty }}</div>
                 <button v-for="task in section.tasks" :key="task.id" type="button"
                     class="w-full text-left px-3 py-2.5 border-b border-gray-200 hover:bg-white"
                     :class="[
