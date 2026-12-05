@@ -511,12 +511,14 @@ class GetGroupNavigation
             'icon'    => ['fal', 'fa-server'],
             'root'    => 'grp.devops.',
             'route'   => [
-                'name' => 'grp.devops.dashboard',
+                'name' => 'grp.devops.servers.index',
             ],
             'topMenu' => [
                 'subSections' => [
-
-
+                    ['label' => __('Servers'), 'icon' => ['fal', 'fa-server'], 'root' => 'grp.devops.servers.', 'route' => ['name' => 'grp.devops.servers.index']],
+                    ['label' => __('Delivery'), 'icon' => ['fal', 'fa-rocket'], 'root' => 'grp.devops.delivery', 'route' => ['name' => 'grp.devops.delivery']],
+                    ['label' => __('Telemetry'), 'icon' => ['fal', 'fa-chart-line'], 'root' => 'grp.devops.telemetry', 'route' => ['name' => 'grp.devops.telemetry']],
+                    ['label' => __('Usage'), 'icon' => ['fal', 'fa-mouse-pointer'], 'root' => 'grp.devops.usage', 'route' => ['name' => 'grp.devops.usage']],
                 ],
             ],
         ];

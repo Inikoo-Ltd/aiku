@@ -74,7 +74,7 @@ class ShowServer extends OrgAction
             'Devops/Server',
             [
                 'breadcrumbs' => array_merge(
-                    ShowDevopsDashboard::make()->getBreadcrumbs([]),
+                    ShowDevopsDashboard::make()->getBreadcrumbs(),
                     [['type' => 'simple', 'simple' => ['route' => ['name' => 'grp.devops.servers.show', 'parameters' => [$server->slug]], 'label' => $server->name]]]
                 ),
                 'title'    => $server->name,

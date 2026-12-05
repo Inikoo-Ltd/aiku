@@ -62,7 +62,7 @@ const isEngineer = computed(() => !!layout.user?.is_engineer)
 const devopsProblems = computed<string[]>(() => layout.user?.devops_problems ?? [])
 
 const devopsLink = computed(() => ({
-    route: "grp.devops.dashboard",
+    route: "grp.devops.servers.index",
     parameters: {},
     root: "grp.devops.",
     label: ctrans("Devops"),

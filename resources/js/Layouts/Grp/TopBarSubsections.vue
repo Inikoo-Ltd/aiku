@@ -6,7 +6,7 @@ import { ctrans } from "@/Composables/useTrans";
 import { FontAwesomeIcon, FontAwesomeLayers } from "@fortawesome/vue-fontawesome";
 import { faClock as falClock, faPencil as falPencil, faDrawSquare, faTvRetro } from "@fal";
 import { faDotCircle } from "@fas";
-import { faPallet, faUsers, faMapSigns, faTruckCouch, faSignOut, faSitemap, faUserFriends, faColumns, faChartLine, faBoxOpen, faHistory, faBarcode, faTags, faChartNetwork, faHandHoldingUsd, faMoneyCheckAlt, faFileInvoice, faComments, faPersonDolly, faBoxUsd, faPeopleCarry, faTasks, faClipboardList, faAnalytics, faWarehouseAlt, faIndustryAlt, faInboxIn, faClipboardCheck, faCogs, faTachometerAltFast, faSpider, faUniversity, faTruckContainer, faCog, faHome } from "@fal";
+import { faPallet, faUsers, faMapSigns, faTruckCouch, faSignOut, faSitemap, faUserFriends, faColumns, faChartLine, faMousePointer, faBoxOpen, faHistory, faBarcode, faTags, faChartNetwork, faHandHoldingUsd, faMoneyCheckAlt, faFileInvoice, faComments, faPersonDolly, faBoxUsd, faPeopleCarry, faTasks, faClipboardList, faAnalytics, faWarehouseAlt, faIndustryAlt, faInboxIn, faClipboardCheck, faCogs, faTachometerAltFast, faSpider, faUniversity, faTruckContainer, faCog, faHome } from "@fal";
 import { faBalanceScale, faCoins, faHandHoldingBox, faCreditCard, faTachometerAlt, faFileInvoiceDollar, faPiggyBank, faEnvelopeOpenText } from "@fal";
 import { library, type IconDefinition } from "@fortawesome/fontawesome-svg-core";
 import { SubSection } from "@/types/Navigation";
@@ -25,7 +25,7 @@ const faSquareCompass = {
     icon: [512, 512, [], "", "M256 30L420 470L380 470L256 120L132 470L92 470Z M20 250L80 250L256 426L432 250L492 250L256 486Z M212 248Q256 192 300 248Q256 304 212 248Z M230 248Q256 268 282 248Q256 228 230 248Z M243 248a13 13 0 1 0 26 0a13 13 0 1 0 -26 0Z"],
 } as unknown as IconDefinition
 
-library.add(faAnthropic, faSquareCompass, faTvRetro, falClock, falPencil, faDrawSquare, faDotCircle, faPallet, faUsers, faMapSigns, faTruckCouch, faSignOut, faSitemap, faUserFriends, faColumns, faChartLine, faBoxOpen, faHistory, faBarcode, faTags, faChartNetwork, faHandHoldingUsd, faMoneyCheckAlt, faFileInvoice, faComments, faPersonDolly, faBoxUsd, faPeopleCarry, faTasks, faClipboardList, faAnalytics, faWarehouseAlt, faIndustryAlt, faInboxIn, faClipboardCheck, faCogs, faTachometerAltFast, faSpider, faUniversity, faTruckContainer, faCog, faHome, faBalanceScale, faCoins, faHandHoldingBox, faCreditCard, faTachometerAlt, faFileInvoiceDollar, faPiggyBank, faEnvelopeOpenText);
+library.add(faAnthropic, faSquareCompass, faTvRetro, falClock, falPencil, faDrawSquare, faDotCircle, faPallet, faUsers, faMapSigns, faTruckCouch, faSignOut, faSitemap, faUserFriends, faColumns, faChartLine, faMousePointer, faBoxOpen, faHistory, faBarcode, faTags, faChartNetwork, faHandHoldingUsd, faMoneyCheckAlt, faFileInvoice, faComments, faPersonDolly, faBoxUsd, faPeopleCarry, faTasks, faClipboardList, faAnalytics, faWarehouseAlt, faIndustryAlt, faInboxIn, faClipboardCheck, faCogs, faTachometerAltFast, faSpider, faUniversity, faTruckContainer, faCog, faHome, faBalanceScale, faCoins, faHandHoldingBox, faCreditCard, faTachometerAlt, faFileInvoiceDollar, faPiggyBank, faEnvelopeOpenText);
 
 const layoutStore = useLayoutStore();
 const { mustJoin } = useVerbaJoin();

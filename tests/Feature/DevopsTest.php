@@ -599,9 +599,9 @@ it('records server usage samples, rolls them into hours and shows them on the de
         ->and(App\Models\DevOps\ServerMetric::where('server_id', $server->id)->count())->toBe(2);
 
     $this->actingAs(createAdminGuest(createGroup())->getUser())
-        ->get(route('grp.devops.dashboard'))
+        ->get(route('grp.devops.servers.index'))
         ->assertInertia(fn (Inertia\Testing\AssertableInertia $page) => $page
-            ->component('Devops/Dashboard', false)
+            ->component('Devops/Servers', false)
             ->missing('claudeUsage')
             ->missing('claudeRoutines')
             ->where('servers', fn ($servers) => collect($servers)->contains(fn ($row) => $row['slug'] === 'metrics-box' && (float) $row['cpu_percent'] === 90.0 && (float) $row['cpu_24h_max'] === 90.0))
@@ -683,9 +683,9 @@ it('records github workflow runs, jobs and deploy task progress and shows them o
     ]);
 
     $this->actingAs(createAdminGuest(createGroup())->getUser())
-        ->get(route('grp.devops.dashboard'))
+        ->get(route('grp.devops.delivery'))
         ->assertInertia(fn (Inertia\Testing\AssertableInertia $page) => $page
-            ->component('Devops/Dashboard', false)
+            ->component('Devops/Delivery', false)
             ->where('ciRuns.deploy.github_run_id', 9001)
             ->where('ciRuns.deploy.head_message', '📈 Server metrics')
             ->where('ciRuns.deploy.jobs.0.steps.1.name', 'Launch 🚀')
@@ -697,7 +697,7 @@ it('records github workflow runs, jobs and deploy task progress and shows them o
 
     $sendWebhook('workflow_run', ['workflow_run' => [...$run, 'status' => 'completed', 'conclusion' => 'failure']])->assertOk();
 
-    $this->get(route('grp.devops.dashboard'))
+    $this->get(route('grp.devops.delivery'))
         ->assertInertia(fn (Inertia\Testing\AssertableInertia $page) => $page
             ->where('ciRuns.deploy.conclusion', 'failure')
             ->where('ciRuns.deploy.deploy_tasks.1.state', 'failed'));
@@ -741,9 +741,9 @@ it('records backend test results and shows counts, failures and daily stats on t
     Event::assertDispatched(App\Events\BroadcastCiRunUpdated::class);
 
     $this->actingAs(createAdminGuest(createGroup())->getUser())
-        ->get(route('grp.devops.dashboard'))
+        ->get(route('grp.devops.delivery'))
         ->assertInertia(fn (Inertia\Testing\AssertableInertia $page) => $page
-            ->component('Devops/Dashboard', false)
+            ->component('Devops/Delivery', false)
             ->where('ciRuns.tests.github_run_id', 9201)
             ->where('ciRuns.tests.test_counts', ['tests' => 5003, 'failed' => 3, 'skipped' => 4])
             ->where('ciRuns.tests.failed_tests.0.test', 'Tests\Feature\OrderingTest › it submits')
@@ -840,9 +840,9 @@ it('shows nightowl telemetry graphs, top tables, request, job and command waterf
 
     try {
         $this->actingAs(createAdminGuest(createGroup())->getUser())
-            ->get(route('grp.devops.dashboard', ['tab' => 'telemetry', 'range' => '24h', 'trace' => 'request', 'id' => 555, 'at' => $createdAt->toDateTimeString()]))
+            ->get(route('grp.devops.telemetry', ['range' => '24h', 'trace' => 'request', 'id' => 555, 'at' => $createdAt->toDateTimeString()]))
             ->assertInertia(fn (Inertia\Testing\AssertableInertia $page) => $page
-                ->component('Devops/Dashboard', false)
+                ->component('Devops/Telemetry', false)
                 ->missing('telemetry')
                 ->missing('telemetryTrace')
                 ->reloadOnly('telemetry', fn (Inertia\Testing\AssertableInertia $reload) => $reload
@@ -877,7 +877,7 @@ it('shows nightowl telemetry graphs, top tables, request, job and command waterf
                     ->where('telemetryTrace.spans.1.offset', 20_000)
                     ->where('telemetryTrace.spans.1.file', 'app/Actions/ShowProducts.php')));
 
-        $this->get(route('grp.devops.dashboard', ['tab' => 'telemetry', 'trace' => 'job', 'id' => 777, 'at' => $createdAt->toDateTimeString()]))
+        $this->get(route('grp.devops.telemetry', ['trace' => 'job', 'id' => 777, 'at' => $createdAt->toDateTimeString()]))
             ->assertInertia(fn (Inertia\Testing\AssertableInertia $page) => $page
                 ->reloadOnly('telemetryTrace', fn (Inertia\Testing\AssertableInertia $reload) => $reload
                     ->where('telemetryTrace.summary.title', 'App\\Jobs\\Hydrate')
@@ -887,7 +887,7 @@ it('shows nightowl telemetry graphs, top tables, request, job and command waterf
                     ->where('telemetryTrace.spans.0.label', ' https://api.shopify.test/products 429')
                     ->where('telemetryTrace.spans.1.offset', 1_500_000)));
 
-        $this->get(route('grp.devops.dashboard', ['tab' => 'telemetry', 'trace' => 'command', 'id' => 888, 'at' => $createdAt->toDateTimeString()]))
+        $this->get(route('grp.devops.telemetry', ['trace' => 'command', 'id' => 888, 'at' => $createdAt->toDateTimeString()]))
             ->assertInertia(fn (Inertia\Testing\AssertableInertia $page) => $page
                 ->reloadOnly('telemetryTrace', fn (Inertia\Testing\AssertableInertia $reload) => $reload
                     ->where('telemetryTrace.summary.title', 'data_feeds:save --all')
@@ -896,7 +896,7 @@ it('shows nightowl telemetry graphs, top tables, request, job and command waterf
                     ->has('telemetryTrace.spans', 1)
                     ->where('telemetryTrace.spans.0.offset', 5_000_000)));
 
-        $this->get(route('grp.devops.dashboard', ['tab' => 'telemetry', 'exception' => $fingerprint]))
+        $this->get(route('grp.devops.telemetry', ['exception' => $fingerprint]))
             ->assertInertia(fn (Inertia\Testing\AssertableInertia $page) => $page
                 ->reloadOnly('telemetryException', fn (Inertia\Testing\AssertableInertia $reload) => $reload
                     ->where('telemetryException.issue.status', 'open')
@@ -910,7 +910,7 @@ it('shows nightowl telemetry graphs, top tables, request, job and command waterf
                     ->where('telemetryException.servers.0.server', 'litio')
                     ->where('telemetryException.hourly.0.unhandled', fn ($value) => (int) $value === 3)));
 
-        $this->get(route('grp.devops.dashboard', ['tab' => 'telemetry', 'range' => '24h']))
+        $this->get(route('grp.devops.telemetry', ['range' => '24h']))
             ->assertInertia(fn (Inertia\Testing\AssertableInertia $page) => $page
                 ->reloadOnly('telemetryLogs', fn (Inertia\Testing\AssertableInertia $reload) => $reload
                     ->has('telemetryLogs.entries', 2)
@@ -919,14 +919,14 @@ it('shows nightowl telemetry graphs, top tables, request, job and command waterf
                     ->where('telemetryLogs.entries.1.context', "{\n    \"reason\": \"signature\"\n}")
                     ->where('telemetryLogs.series', fn ($series) => collect($series)->sum('entries') === 2)));
 
-        $this->get(route('grp.devops.dashboard', ['tab' => 'telemetry', 'range' => '24h', 'level' => 'warning', 'search' => 'shopify']))
+        $this->get(route('grp.devops.telemetry', ['range' => '24h', 'level' => 'warning', 'search' => 'shopify']))
             ->assertInertia(fn (Inertia\Testing\AssertableInertia $page) => $page
                 ->reloadOnly('telemetryLogs', fn (Inertia\Testing\AssertableInertia $reload) => $reload
                     ->where('telemetryLogs.level', 'warning')
                     ->has('telemetryLogs.entries', 1)
                     ->where('telemetryLogs.entries.0.message', 'Unverified Shopify webhook allowed')));
 
-        $this->get(route('grp.devops.dashboard', ['tab' => 'telemetry', 'trace' => 'request', 'execution' => $traceId, 'at' => $createdAt->toDateTimeString()]))
+        $this->get(route('grp.devops.telemetry', ['trace' => 'request', 'execution' => $traceId, 'at' => $createdAt->toDateTimeString()]))
             ->assertInertia(fn (Inertia\Testing\AssertableInertia $page) => $page
                 ->reloadOnly('telemetryTrace', fn (Inertia\Testing\AssertableInertia $reload) => $reload->where('telemetryTrace.summary.subtitle', 'products.index')));
 
@@ -941,13 +941,13 @@ it('shows nightowl telemetry graphs, top tables, request, job and command waterf
                 ['action' => 'status_changed', 'old_value' => 'open', 'new_value' => 'resolved', 'actor_type' => 'user'],
             ]);
 
-        $this->get(route('grp.devops.dashboard', ['tab' => 'telemetry', 'exception' => $fingerprint]))
+        $this->get(route('grp.devops.telemetry', ['exception' => $fingerprint]))
             ->assertInertia(fn (Inertia\Testing\AssertableInertia $page) => $page
                 ->reloadOnly('telemetryException', fn (Inertia\Testing\AssertableInertia $reload) => $reload
                     ->where('telemetryException.issue.status', 'resolved')
                     ->has('telemetryException.activity', 2)));
 
-        $this->get(route('grp.devops.dashboard', ['tab' => 'telemetry', 'exception' => 'not-a-fingerprint']))
+        $this->get(route('grp.devops.telemetry', ['exception' => 'not-a-fingerprint']))
             ->assertInertia(fn (Inertia\Testing\AssertableInertia $page) => $page
                 ->reloadOnly('telemetryException', fn (Inertia\Testing\AssertableInertia $reload) => $reload->where('telemetryException', null)));
     } finally {
@@ -992,9 +992,9 @@ it('keeps the pgBackRest report litio pushes and shows the backups and problems 
     $isEngineer = App\Models\Helpers\Ticket::canBeManagedBy($user) && $user->hasGroupAccess();
 
     $this->actingAs($user)
-        ->get(route('grp.devops.dashboard'))
+        ->get(route('grp.devops.servers.index'))
         ->assertInertia(fn (Inertia\Testing\AssertableInertia $page) => $page
-            ->component('Devops/Dashboard', false)
+            ->component('Devops/Servers', false)
             ->where('databaseBackups.backups.0.label', '20261017-120933F_20261018-020002I')
             ->where('databaseBackups.backups.0.repo_delta', 2100000000)
             ->where('databaseBackups.backups.1.repo_name', 'AWS S3 Frankfurt')
@@ -1020,7 +1020,7 @@ it('records nightly coverage by module and bundle sizes, separates codecov histo
     ]]);
 
     $this->actingAs(createAdminGuest(createGroup())->getUser())
-        ->get(route('grp.devops.dashboard'))
+        ->get(route('grp.devops.delivery'))
         ->assertInertia(fn (Inertia\Testing\AssertableInertia $page) => $page
             ->reloadOnly('codeHealth', fn (Inertia\Testing\AssertableInertia $reload) => $reload
                 ->where('codeHealth.coverage.coverage', 60)
@@ -1045,9 +1045,9 @@ it('records nightly coverage by module and bundle sizes, separates codecov histo
     $this->postJson(route('devops.bundle-sizes.store'), ['run_id' => 9302, 'head_sha' => str_repeat('c', 40), 'bundles' => ['grp' => $bundle, 'iris' => [...$bundle, 'largest' => []]]], ['X-DEVOPS-TOKEN' => 'test-devops-token'])->assertOk();
 
     $this->actingAs(createAdminGuest(createGroup())->getUser())
-        ->get(route('grp.devops.dashboard'))
+        ->get(route('grp.devops.delivery'))
         ->assertInertia(fn (Inertia\Testing\AssertableInertia $page) => $page
-            ->component('Devops/Dashboard', false)
+            ->component('Devops/Delivery', false)
             ->missing('codeHealth')
             ->reloadOnly('codeHealth', fn (Inertia\Testing\AssertableInertia $reload) => $reload
             ->where('codeHealth.coverage.coverage', 63.33)
@@ -1111,9 +1111,9 @@ it('warns engineers everywhere when the disaster recovery rehearsal is overdue a
     Cache::forget(App\Actions\DevOps\MonitorDatabaseReplicas::PROBLEMS_CACHE_KEY);
 
     $this->actingAs($user)
-        ->get(route('grp.devops.dashboard'))
+        ->get(route('grp.devops.servers.index'))
         ->assertInertia(fn (Inertia\Testing\AssertableInertia $page) => $page
-            ->component('Devops/Dashboard', false)
+            ->component('Devops/Servers', false)
             ->where('disasterRecovery.days_until_due', -3)
             ->where('disasterRecovery.issue', fn (string $issue) => str_contains($issue, 'was due on'))
             ->where('auth.user.devops_problems', fn ($problems) => collect($problems)->contains(fn (string $problem) => str_contains($problem, 'disaster recovery')) === $isEngineer));
@@ -1127,7 +1127,7 @@ it('warns engineers everywhere when the disaster recovery rehearsal is overdue a
         ->assertRedirect();
 
     $this->actingAs($user)
-        ->get(route('grp.devops.dashboard'))
+        ->get(route('grp.devops.servers.index'))
         ->assertInertia(fn (Inertia\Testing\AssertableInertia $page) => $page
             ->where('disasterRecovery.issue', null)
             ->where('disasterRecovery.last.notes', 'Second rehearsal from the PDF')
@@ -1851,7 +1851,7 @@ it('reports ui usage by module, page and person against the previous period, wit
     Cache::forget('devops-ui-usage-calendar');
     Config::set('inertia.testing.ensure_pages_exist', false);
     $this->actingAs($admin)
-        ->get(route('grp.devops.dashboard', ['tab' => 'usage', 'usage_range' => 7, 'usage_page' => $shopsRoute, 'usage_users' => "$userA,$userB"]))
+        ->get(route('grp.devops.usage', ['usage_range' => 7, 'usage_page' => $shopsRoute, 'usage_users' => "$userA,$userB"]))
         ->assertInertia(fn (Inertia\Testing\AssertableInertia $page) => $page
             ->missing('usage')
             ->reloadOnly('usage', fn (Inertia\Testing\AssertableInertia $reload) => $reload
@@ -1864,4 +1864,29 @@ it('reports ui usage by module, page and person against the previous period, wit
     Cache::forget('devops-ui-usage-7');
     Cache::forget('devops-ui-usage-calendar');
     Cache::forget('devops-ui-usage-hours-7-'.$admin->timezone_name);
+});
+
+it('splits devops into servers, delivery, telemetry and usage pages and sends old dashboard links to them', function () {
+    $user = createAdminGuest(createGroup())->getUser();
+    $this->actingAs($user);
+
+    $this->get(route('grp.devops.dashboard'))->assertRedirect(route('grp.devops.servers.index'));
+    $this->get(route('grp.devops.dashboard', ['tab' => 'tests']))->assertRedirect(route('grp.devops.delivery', ['tab' => 'tests']));
+    $this->get(route('grp.devops.dashboard', ['tab' => 'telemetry', 'exception' => 'abc', 'range' => '7d']))
+        ->assertRedirect(route('grp.devops.telemetry', ['exception' => 'abc', 'range' => '7d']));
+    $this->get(route('grp.devops.dashboard', ['tab' => 'usage', 'usage_range' => 7]))->assertRedirect(route('grp.devops.usage', ['usage_range' => 7]));
+
+    $this->get(route('grp.devops.servers.index'))->assertInertia(fn (Inertia\Testing\AssertableInertia $page) => $page
+        ->component('Devops/Servers', false)->has('servers')->has('disasterRecovery')->missing('ciRuns')
+        ->where('breadcrumbs', fn ($breadcrumbs) => collect($breadcrumbs)->last()['simple']['route']['name'] === 'grp.devops.servers.index'));
+    $this->get(route('grp.devops.delivery'))->assertInertia(fn (Inertia\Testing\AssertableInertia $page) => $page
+        ->component('Devops/Delivery', false)->has('ciRuns.test_stats')->missing('servers')->missing('codeHealth'));
+    $this->get(route('grp.devops.telemetry'))->assertInertia(fn (Inertia\Testing\AssertableInertia $page) => $page
+        ->component('Devops/Telemetry', false)->missing('telemetry')->missing('servers'));
+    $this->get(route('grp.devops.usage'))->assertInertia(fn (Inertia\Testing\AssertableInertia $page) => $page
+        ->component('Devops/Usage', false)->missing('usage')->missing('ciRuns'));
+
+    $navigation = App\Actions\UI\Grp\Layout\GetGroupNavigation::make()->handle($user)['devops'];
+    expect(array_column(array_column($navigation['topMenu']['subSections'], 'route'), 'name'))
+        ->toBe(['grp.devops.servers.index', 'grp.devops.delivery', 'grp.devops.telemetry', 'grp.devops.usage']);
 });
