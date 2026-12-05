@@ -303,7 +303,7 @@ function SupplierFilterHref(purchaseOrder: PurchaseOrder) {
 </script>
 
 <template>
-	<Table :resource="tableResource" :name="tab" :rowColorFunction="purchaseOrderRowClass" class="mt-5">
+	<Table :resource="tableResource" :name="tab" :rowColorFunction="purchaseOrderRowClass" elementsAsChips :primaryChipGroups="['state', 'agent']" class="mt-5">
 		<template #cell(reference)="{ item: purchaseOrder }">
 			<div v-if="purchaseOrder.is_agent_order_group" class="flex items-center gap-1.5 whitespace-nowrap">
 				<button
