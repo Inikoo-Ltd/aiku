@@ -31,11 +31,75 @@ class GetUiUsage
      * @param  list<int>  $compareUserIds
      * @return array<string, mixed>
      */
-    public function report(int $days, ?string $page = null, array $compareUserIds = []): array
+    public function report(int $days, ?string $page = null, array $compareUserIds = [], string $timezone = 'UTC'): array
     {
         return [
             ...Cache::remember("devops-ui-usage-$days", self::CACHE_SECONDS, fn () => $this->build($days)),
+            'calendar' => Cache::remember('devops-ui-usage-calendar', self::CACHE_SECONDS, fn () => $this->calendar()),
+            'hours'    => Cache::remember("devops-ui-usage-hours-$days-$timezone", self::CACHE_SECONDS, fn () => $this->hourly($days, $timezone)),
             ...$this->details($days, $page, $compareUserIds),
+        ];
+    }
+
+    /** @return array{from: string, to: string, since: string|null, days: list<array{date: string, users: int, seconds: int, clicks: int}>} */
+    public function calendar(): array
+    {
+        $to   = today();
+        $from = $to->copy()->subYear()->addDay()->startOfWeek();
+
+        return [
+            'from'  => $from->toDateString(),
+            'to'    => $to->toDateString(),
+            'since' => DB::table('ui_usage')->min('date'),
+            'days'  => $this->rows($from->toDateString(), $to->toDateString())->groupBy('date')->orderBy('date')
+                ->selectRaw("date, count(distinct user_id) as users, sum(seconds) as seconds, coalesce(sum(clicks) filter (where element <> ''), 0) as clicks")
+                ->get()->map(fn (object $row) => [
+                    'date'    => Carbon::parse($row->date)->toDateString(),
+                    'users'   => (int) $row->users,
+                    'seconds' => (int) $row->seconds,
+                    'clicks'  => (int) $row->clicks,
+                ])->all(),
+        ];
+    }
+
+    /** @return array{timezone: string, since: string|null, cells: list<array{day: int, hour: int, seconds: float, users: float, clicks: float}>} */
+    public function hourly(int $days, string $timezone): array
+    {
+        $local = "hour at time zone 'UTC' at time zone ?";
+        $since = DB::table('ui_usage_hours')->selectRaw("min($local)::date as since", [$timezone])->value('since');
+
+        if (! $since) {
+            return ['timezone' => $timezone, 'since' => null, 'cells' => []];
+        }
+
+        $today = now($timezone)->startOfDay();
+        $from  = $today->copy()->subDays($days)->max(Carbon::parse($since, $timezone));
+
+        if ($from->gte($today)) {
+            return ['timezone' => $timezone, 'since' => null, 'cells' => []];
+        }
+
+        $weekdayCounts = array_fill(1, 7, 0);
+        for ($day = $from->copy(); $day->lt($today); $day->addDay()) {
+            $weekdayCounts[$day->isoWeekday()]++;
+        }
+
+        return [
+            'timezone' => $timezone,
+            'since'    => Carbon::parse($since)->toDateString(),
+            'cells'    => DB::table('ui_usage_hours')
+                ->where('hour', '>=', $from->copy()->utc()->toDateTimeString())
+                ->where('hour', '<', $today->copy()->utc()->toDateTimeString())
+                ->groupByRaw('1, 2')
+                ->selectRaw("extract(isodow from $local)::int as day, extract(hour from $local)::int as hour, sum(seconds) as seconds, count(*) as users, sum(clicks) as clicks", [$timezone, $timezone])
+                ->get()
+                ->map(fn (object $row) => [
+                    'day'     => (int) $row->day,
+                    'hour'    => (int) $row->hour,
+                    'seconds' => round($row->seconds / max(1, $weekdayCounts[$row->day]), 1),
+                    'users'   => round($row->users / max(1, $weekdayCounts[$row->day]), 1),
+                    'clicks'  => round($row->clicks / max(1, $weekdayCounts[$row->day]), 1),
+                ])->all(),
         ];
     }
 

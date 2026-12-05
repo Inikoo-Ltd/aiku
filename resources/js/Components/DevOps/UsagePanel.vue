@@ -38,6 +38,8 @@ export type Usage = {
     people: Person[]
     page: { route: string, elements: { element: string, clicks: number, users: number }[], users: { user_id: number, name: string, seconds: number, views: number, clicks: number }[] } | null
     compare: ComparedPerson[] | null
+    calendar: { from: string, to: string, since: string | null, days: { date: string, users: number, seconds: number, clicks: number }[] }
+    hours: { timezone: string, since: string | null, cells: { day: number, hour: number, seconds: number, users: number, clicks: number }[] }
 }
 
 const props = defineProps<{ usage?: Usage | null }>()
@@ -145,6 +147,66 @@ const dailyOptions = {
     },
 }
 
+type HeatMetric = "seconds" | "users" | "clicks"
+const heatMetric = ref<HeatMetric>("seconds")
+const heatMetricOptions = computed(() => [
+    { label: ctrans("Active hours"), value: "seconds" as HeatMetric },
+    { label: ctrans("Active users"), value: "users" as HeatMetric },
+    { label: ctrans("Clicks"), value: "clicks" as HeatMetric },
+])
+const heatZero = "#e5e7eb"
+const heatRamp = ["#ccfbf1", "#5eead4", "#14b8a6", "#0f766e", "#134e4a"]
+const heatColour = (value: number, max: number) => value > 0 && max > 0 ? heatRamp[Math.max(0, Math.min(4, Math.ceil(value / max * 5) - 1))] : heatZero
+const emptyCell = { boxShadow: `inset 0 0 0 1px ${heatZero}` }
+
+const calendarMap = computed(() => {
+    const calendar = props.usage?.calendar
+    if (!calendar) {
+        return { cells: [], months: [], weeks: 0 }
+    }
+    const metric = heatMetric.value
+    const byDate = new Map(calendar.days.map((day) => [day.date, day]))
+    const max = Math.max(0, ...calendar.days.map((day) => day[metric]))
+    const cells = []
+    const months = []
+    const day = new Date(`${calendar.from}T00:00:00Z`)
+    for (let index = 0; day.toISOString().slice(0, 10) <= calendar.to || index % 7 !== 0; index++, day.setUTCDate(day.getUTCDate() + 1)) {
+        const date = day.toISOString().slice(0, 10)
+        const label = day.toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short", year: "numeric", timeZone: "UTC" })
+        const column = Math.floor(index / 7) + 2
+        if (day.getUTCDate() === 1) {
+            months.push({ column, label: day.toLocaleDateString(undefined, { month: "short", timeZone: "UTC" }) })
+        }
+        const row = byDate.get(date) ?? { users: 0, seconds: 0, clicks: 0 }
+        const empty = !calendar.since || date < calendar.since || date > calendar.to
+        cells.push({
+            date,
+            style: { gridRow: index % 7 + 2, gridColumn: column, ...(empty ? emptyCell : { backgroundColor: heatColour(row[metric], max) }) },
+            title: empty
+                ? ctrans(":date: no data", { date: label })
+                : ctrans(":date: :hours h, :users users, :clicks clicks", { date: label, hours: hours(row.seconds), users: row.users, clicks: number(row.clicks) }),
+        })
+    }
+    return { cells, months, weeks: Math.ceil(cells.length / 7) }
+})
+
+const weekdayNames = computed(() => [1, 2, 3, 4, 5, 6, 7].map((day) => new Date(Date.UTC(2024, 0, day)).toLocaleDateString(undefined, { weekday: "short", timeZone: "UTC" })))
+const hourCells = computed(() => {
+    const cells = props.usage?.hours.cells ?? []
+    const metric = heatMetric.value
+    const max = Math.max(0, ...cells.map((cell) => cell[metric]))
+    const byKey = new Map(cells.map((cell) => [`${cell.day}-${cell.hour}`, cell]))
+    return [1, 2, 3, 4, 5, 6, 7].flatMap((day) => Array.from({ length: 24 }, (_, hour) => {
+        const cell = byKey.get(`${day}-${hour}`) ?? { seconds: 0, users: 0, clicks: 0 }
+        const time = (value: number) => `${String(value).padStart(2, "0")}:00`
+        return {
+            key: `${day}-${hour}`,
+            style: { gridRow: day + 1, gridColumn: hour + 2, backgroundColor: heatColour(cell[metric], max) },
+            title: ctrans(":day :from–:to: :hours h, :users users, :clicks clicks on average", { day: weekdayNames.value[day - 1], from: time(hour), to: time(hour + 1), hours: hours(cell.seconds), users: cell.users, clicks: number(cell.clicks) }),
+        }
+    }))
+})
+
 type PageFilter = "all" | "care" | "fix" | "hardly"
 const pageFilter = ref<PageFilter>("all")
 const pageFilterOptions = computed(() => [
@@ -249,6 +311,43 @@ const comparedModules = computed(() => {
                         <span class="flex items-center gap-1 text-gray-500"><span class="inline-block h-2 w-2 rounded-full bg-amber-600" />{{ ctrans("Active users") }}</span>
                     </div>
                     <div class="mt-2 h-64"><Line :data="dailyChart" :options="dailyOptions" /></div>
+                </div>
+            </div>
+
+            <div class="rounded border bg-white">
+                <div class="flex flex-wrap items-center gap-3 border-b p-3">
+                    <span class="text-xs font-semibold text-gray-600">{{ ctrans("When Aiku is used") }}</span>
+                    <SegmentedToggle v-model="heatMetric" :options="heatMetricOptions" :aria-label="ctrans('Heatmap metric')" />
+                    <span class="ml-auto flex items-center gap-1 text-xs text-gray-500">
+                        {{ ctrans("Less") }}
+                        <span v-for="colour in [heatZero, ...heatRamp]" :key="colour" class="inline-block h-2.5 w-2.5 rounded-sm" :style="{ backgroundColor: colour }" />
+                        {{ ctrans("More") }}
+                        <span class="ml-3 inline-block h-2.5 w-2.5 rounded-sm" :style="emptyCell" />
+                        {{ ctrans("No data") }}
+                    </span>
+                </div>
+                <div class="flex flex-wrap gap-x-12 gap-y-6 p-4">
+                    <div class="min-w-0 max-w-full">
+                        <div class="mb-2 text-xs text-gray-500">{{ ctrans("Last 12 months, by day (UTC dates)") }}</div>
+                        <div class="overflow-x-auto pb-1">
+                            <div class="inline-grid gap-[2px] text-[10px] leading-none text-gray-500" :style="{ gridTemplateColumns: `auto repeat(${calendarMap.weeks}, 11px)`, gridTemplateRows: 'auto repeat(7, 11px)' }">
+                                <span v-for="month in calendarMap.months" :key="month.column" class="whitespace-nowrap pb-1" :style="{ gridRow: 1, gridColumn: `${month.column} / span 3` }">{{ month.label }}</span>
+                                <span v-for="day in [1, 3, 5]" :key="day" class="whitespace-nowrap pr-1.5 leading-[11px]" :style="{ gridRow: day + 1, gridColumn: 1 }">{{ weekdayNames[day - 1] }}</span>
+                                <span v-for="cell in calendarMap.cells" :key="cell.date" class="rounded-sm" :style="cell.style" :title="cell.title" />
+                            </div>
+                        </div>
+                    </div>
+                    <div class="min-w-0 max-w-full">
+                        <div class="mb-2 text-xs text-gray-500">{{ ctrans("Average per weekday and hour, last :days days (:timezone time)", { days: usage.days, timezone: usage.hours.timezone }) }}</div>
+                        <div v-if="!usage.hours.since" class="text-xs text-gray-500">{{ ctrans("Hours of the day are recorded from the deploy that adds them; this chart shows complete days, starting the day after") }}</div>
+                        <div v-else class="overflow-x-auto pb-1">
+                            <div class="inline-grid gap-[2px] text-[10px] leading-none text-gray-500" :style="{ gridTemplateColumns: 'auto repeat(24, 16px)', gridTemplateRows: 'auto repeat(7, 14px)' }">
+                                <span v-for="hour in [0, 3, 6, 9, 12, 15, 18, 21]" :key="hour" class="whitespace-nowrap pb-1" :style="{ gridRow: 1, gridColumn: `${hour + 2} / span 3` }">{{ String(hour).padStart(2, "0") }}</span>
+                                <span v-for="(name, index) in weekdayNames" :key="name" class="whitespace-nowrap pr-1.5 leading-[14px]" :style="{ gridRow: index + 2, gridColumn: 1 }">{{ name }}</span>
+                                <span v-for="cell in hourCells" :key="cell.key" class="rounded-sm" :style="cell.style" :title="cell.title" />
+                            </div>
+                        </div>
+                    </div>
                 </div>
             </div>
 

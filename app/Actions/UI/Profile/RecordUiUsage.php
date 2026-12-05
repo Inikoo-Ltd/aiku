@@ -65,6 +65,16 @@ class RecordUiUsage
                 clicks = ui_usage.clicks + EXCLUDED.clicks',
             $bindings
         );
+
+        // ponytail: a batch counts in the hour it arrives, so hours are accurate to the ~10 min send interval; record the send time per page if finer hours are needed
+        DB::statement(
+            "INSERT INTO ui_usage_hours (hour, user_id, seconds, views, clicks) VALUES (date_trunc('hour', now() AT TIME ZONE 'UTC'), ?, ?, ?, ?)
+            ON CONFLICT (hour, user_id) DO UPDATE SET
+                seconds = ui_usage_hours.seconds + EXCLUDED.seconds,
+                views = ui_usage_hours.views + EXCLUDED.views,
+                clicks = ui_usage_hours.clicks + EXCLUDED.clicks",
+            [$userId, array_sum(array_column($rows, 3)), array_sum(array_column($rows, 2)), array_sum(array_column($rows, 4))]
+        );
     }
 
     public function rules(): array

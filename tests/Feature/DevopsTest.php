@@ -1705,6 +1705,9 @@ test('ui usage adds page time, views and element clicks per day, user and route'
     Route::getRoutes()->refreshNameLookups();
     $row   = fn (string $element) => DB::table('ui_usage')->whereRaw('date = CURRENT_DATE')
         ->where(['user_id' => $user->id, 'route' => $route, 'element' => $element])->first(['views', 'seconds', 'clicks']);
+    $hourTotals = fn () => array_map('intval', (array) DB::table('ui_usage_hours')->where('user_id', $user->id)
+        ->selectRaw('coalesce(sum(seconds), 0) as seconds, coalesce(sum(views), 0) as views, coalesce(sum(clicks), 0) as clicks')->first());
+    $hoursBefore = $hourTotals();
 
     $this->postJson(route('grp.models.profile.ui-usage'), ['pages' => [['route' => $route, 'views' => 1, 'seconds' => 5]]])->assertUnauthorized();
 
@@ -1720,7 +1723,8 @@ test('ui usage adds page time, views and element clicks per day, user and route'
 
     expect((array) $row(''))->toBe(['views' => 2, 'seconds' => 60, 'clicks' => 0])
         ->and($row('tab:showcase')->clicks)->toBe(5)
-        ->and($row('rail:footer_v')->clicks)->toBe(1);
+        ->and($row('rail:footer_v')->clicks)->toBe(1)
+        ->and(DB::table('ui_usage_hours')->where('user_id', $user->id)->whereRaw("hour = date_trunc('hour', now() at time zone 'UTC')")->exists())->toBeTrue();
 
     $page  = ['route' => $route, 'views' => 1, 'seconds' => 1];
     $click = ['route' => $route, 'element' => 'tab:showcase', 'clicks' => 1];
@@ -1738,7 +1742,8 @@ test('ui usage adds page time, views and element clicks per day, user and route'
         $this->actingAs($user)->postJson(route('grp.models.profile.ui-usage'), $payload)->assertUnprocessable();
     }
 
-    expect($row('tab:showcase')->clicks)->toBe(5);
+    expect($row('tab:showcase')->clicks)->toBe(5)
+        ->and(array_map(fn (int $total, int $before) => $total - $before, $hourTotals(), $hoursBefore))->toBe([60, 2, 6]);
 });
 
 it('reports ui usage by module, page and person against the previous period, with server time from telemetry and a two user comparison', function () {
@@ -1756,6 +1761,13 @@ it('reports ui usage by module, page and person against the previous period, wit
 
     $before = $usage->build(7);
     $compareBefore = $usage->details(7, null, [$userA, $userB])['compare'];
+    $calendarBefore = $usage->calendar();
+    $hoursBefore    = $usage->hourly(7, 'Asia/Kuala_Lumpur');
+    $utcHour        = fn (int $daysAgo, int $hour) => today('UTC')->subDays($daysAgo)->setHour($hour)->toDateTimeString();
+    DB::table('ui_usage_hours')->insert([
+        ['hour' => $utcHour(3, 1), 'user_id' => $userA, 'seconds' => 1800, 'views' => 2, 'clicks' => 7],
+        ['hour' => $utcHour(4, 23), 'user_id' => $userB, 'seconds' => 900, 'views' => 1, 'clicks' => 3],
+    ]);
 
     DB::table('ui_usage')->insert([
         ['date' => $day(0), 'user_id' => $userA, 'route' => $shopsRoute, 'element' => '', 'views' => 3, 'seconds' => 600, 'clicks' => 0],
@@ -1815,6 +1827,28 @@ it('reports ui usage by module, page and person against the previous period, wit
         ->and(collect($details['compare'][1]['modules'])->firstWhere('module', 'utttickets'))->toBeNull()
         ->and($usage->details(7, null, [$userA])['compare'])->toBeNull();
 
+    $calendar   = $usage->calendar();
+    $calendarOf = fn (array $report, string $date, string $metric) => collect($report['days'])->firstWhere('date', $date)[$metric] ?? 0;
+    expect(Carbon\Carbon::parse($calendar['from'])->isMonday())->toBeTrue()
+        ->and($calendar['to'])->toBe($day(0))
+        ->and($calendar['since'])->not->toBeNull()
+        ->and($calendarOf($calendar, $day(0), 'seconds') - $calendarOf($calendarBefore, $day(0), 'seconds'))->toBe(600)
+        ->and($calendarOf($calendar, $day(0), 'clicks') - $calendarOf($calendarBefore, $day(0), 'clicks'))->toBe(4)
+        ->and($calendarOf($calendar, $day(14), 'seconds') - $calendarOf($calendarBefore, $day(14), 'seconds'))->toBe(9000);
+
+    $hoursAfter = $usage->hourly(7, 'Asia/Kuala_Lumpur');
+    $cellOf     = fn (array $report, int $weekday, int $hour, string $metric) => collect($report['cells'])->first(fn (array $cell) => $cell['day'] === $weekday && $cell['hour'] === $hour)[$metric] ?? 0;
+    $localDay   = today('UTC')->subDays(3)->isoWeekday();
+    $utcDay     = today('UTC')->subDays(4)->isoWeekday();
+    expect($hoursAfter['timezone'])->toBe('Asia/Kuala_Lumpur')
+        ->and($hoursAfter['since'])->not->toBeNull()
+        ->and($cellOf($hoursAfter, $localDay, 9, 'seconds') - $cellOf($hoursBefore, $localDay, 9, 'seconds'))->toEqual(1800)
+        ->and($cellOf($hoursAfter, $localDay, 9, 'users') - $cellOf($hoursBefore, $localDay, 9, 'users'))->toEqual(1)
+        ->and($cellOf($hoursAfter, $localDay, 9, 'clicks') - $cellOf($hoursBefore, $localDay, 9, 'clicks'))->toEqual(7)
+        ->and($cellOf($hoursAfter, $localDay, 7, 'seconds') - $cellOf($hoursBefore, $localDay, 7, 'seconds'))->toEqual(900)
+        ->and($cellOf($hoursAfter, $utcDay, 23, 'seconds') - $cellOf($hoursBefore, $utcDay, 23, 'seconds'))->toEqual(0);
+
+    Cache::forget('devops-ui-usage-calendar');
     Config::set('inertia.testing.ensure_pages_exist', false);
     $this->actingAs($admin)
         ->get(route('grp.devops.dashboard', ['tab' => 'usage', 'usage_range' => 7, 'usage_page' => $shopsRoute, 'usage_users' => "$userA,$userB"]))
@@ -1823,7 +1857,11 @@ it('reports ui usage by module, page and person against the previous period, wit
             ->reloadOnly('usage', fn (Inertia\Testing\AssertableInertia $reload) => $reload
                 ->where('usage.days', 7)
                 ->where('usage.page.route', $shopsRoute)
-                ->has('usage.compare', 2)));
+                ->has('usage.compare', 2)
+                ->where('usage.hours.timezone', $admin->timezone_name)
+                ->where('usage.calendar.to', $day(0))));
 
     Cache::forget('devops-ui-usage-7');
+    Cache::forget('devops-ui-usage-calendar');
+    Cache::forget('devops-ui-usage-hours-7-'.$admin->timezone_name);
 });
