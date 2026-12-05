@@ -819,6 +819,18 @@ test('the project tools let a team member run a project through the AI assistant
         ->and($task->fresh()->milestone->name)->toBe('Staff ready')
         ->and($project->milestones()->where('name', 'Staff ready')->first()->done_at)->not->toBeNull();
 
+    AikuServer::actingAs($member)->tool(\App\Mcp\Tools\ProjectWriteTool::class, ['action' => 'milestone', 'project' => 'factory-move', 'milestone' => 'Staff ready', 'summary' => ' Every packer can run the new line. '])->assertOk();
+    $staffReady = $project->milestones()->where('name', 'Staff ready')->first();
+    expect($staffReady->description)->toBe('Every packer can run the new line.')
+        ->and($staffReady->done_at)->not->toBeNull()
+        ->and($project->milestones()->pluck('name')->all())->toBe(['Staff ready', 'Line moved']);
+    AikuServer::actingAs($member)->tool(\App\Mcp\Tools\ProjectsTool::class, ['project' => 'factory-move'])->assertOk()->assertSee('Every packer can run the new line.');
+    AikuServer::actingAs($member)->tool(\App\Mcp\Tools\ProjectWriteTool::class, ['action' => 'milestone', 'project' => 'factory-move', 'milestone' => 'Staff ready', 'summary' => str_repeat('a', 5001)])->assertHasErrors();
+    AikuServer::actingAs($member)->tool(\App\Mcp\Tools\ProjectWriteTool::class, ['action' => 'milestone', 'project' => 'factory-move', 'milestone' => 'Staff ready', 'position' => 2])->assertOk();
+    expect($staffReady->fresh()->description)->toBe('Every packer can run the new line.');
+    AikuServer::actingAs($member)->tool(\App\Mcp\Tools\ProjectWriteTool::class, ['action' => 'milestone', 'project' => 'factory-move', 'milestone' => 'Staff ready', 'summary' => '', 'position' => 1])->assertOk();
+    expect($staffReady->fresh()->description)->toBeNull();
+
     AikuServer::actingAs($member)->tool(\App\Mcp\Tools\ProjectsTool::class, ['project' => 'factory-move'])->assertOk()->assertSee(['Movers booked', 'on_track', $ticket->reference, 'Staff ready']);
     AikuServer::actingAs($member)->tool(\App\Mcp\Tools\ProjectsTool::class, [])->assertOk()->assertSee('factory-move');
 
