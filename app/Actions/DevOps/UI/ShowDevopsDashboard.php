@@ -140,6 +140,8 @@ class ShowDevopsDashboard extends OrgAction
                 $request->filled(['trace', 'execution', 'at']) => app(GetNightOwlTelemetry::class)->traceOfExecution((string) $request->query('trace'), (string) $request->query('execution'), (string) $request->query('at')),
                 default                                        => null,
             }),
+            'telemetrySection'   => Inertia::optional(fn () => app(GetNightOwlTelemetry::class)->section((string) $request->query('section'), GetNightOwlTelemetry::range($request->query('range')))),
+            'telemetryGroup'     => Inertia::optional(fn () => app(GetNightOwlTelemetry::class)->group((string) $request->query('section'), (string) $request->query('group'), GetNightOwlTelemetry::range($request->query('range')), $request->query('order'))),
             'telemetryLogs'      => Inertia::optional(fn () => app(GetNightOwlTelemetry::class)->logs(GetNightOwlTelemetry::range($request->query('range')), $request->query('level'), $request->query('search'))),
         ];
     }

@@ -11,6 +11,7 @@ import PageHeading from "@/Components/Headings/PageHeading.vue"
 import { PageHeadingTypes } from "@/types/PageHeading"
 import { faChartLine } from "@fal"
 import { library } from "@fortawesome/fontawesome-svg-core"
+import { GroupData, SectionData } from "@/Components/DevOps/telemetry"
 import TelemetryPanel, { Telemetry } from "@/Components/DevOps/TelemetryPanel.vue"
 import { Trace } from "@/Components/DevOps/TraceWaterfall.vue"
 import { ExceptionDetailData } from "@/Components/DevOps/ExceptionDetail.vue"
@@ -25,6 +26,8 @@ defineProps<{
     telemetryTrace?: Trace | null
     telemetryException?: ExceptionDetailData | null
     telemetryLogs?: Logs | null
+    telemetrySection?: SectionData | null
+    telemetryGroup?: GroupData | null
 }>()
 </script>
 
@@ -32,6 +35,6 @@ defineProps<{
     <Head :title="capitalize(title)" />
     <PageHeading :data="pageHead" />
     <div class="p-4">
-        <TelemetryPanel :telemetry="telemetry" :trace="telemetryTrace" :exception="telemetryException" :logs="telemetryLogs" />
+        <TelemetryPanel :telemetry="telemetry" :trace="telemetryTrace" :exception="telemetryException" :logs="telemetryLogs" :section="telemetrySection" :group="telemetryGroup" />
     </div>
 </template>

@@ -24,6 +24,7 @@ Before planning or editing, find the row whose globs match the file's path and r
 | app/Actions/CRM/Customer/** | .ai/rules/crm.md |
 | app/Actions/Helpers/Dashboard/** | .ai/rules/dashboard.md |
 | app/Actions/SupplyChain/DepositRequest/** | .ai/rules/deposit-request.md |
+| app/Actions/DevOps/UI/GetNightOwlTelemetry.php | .ai/rules/dev-ops-u-i.md |
 | devops/** | .ai/rules/devops.md |
 | app/Actions/Dispatching/** | .ai/rules/dispatching.md |
 | app/Actions/Dropshipping/** | .ai/rules/dropshipping.md |

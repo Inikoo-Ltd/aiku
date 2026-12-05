@@ -762,18 +762,18 @@ it('shows nightowl telemetry graphs, top tables, request, job and command waterf
     $nightowl->beginTransaction();
 
     $histogram = collect(NightOwl\Support\QueryHistogram::columns())->map(fn (string $column) => "$column bigint default 0")->implode(', ');
-    $counters  = collect(['call_count', 'success_count', 'client_error_count', 'server_error_count', 'processed_count', 'failed_count', 'released_count', 'unsuccessful_count', 'skipped_count', 'handled_count', 'unhandled_count', 'authenticated_count', 'hits', 'misses', 'writes', 'fails', 'total_duration', 'min_duration', 'max_duration'])
+    $counters  = collect(['call_count', 'success_count', 'client_error_count', 'server_error_count', 'processed_count', 'failed_count', 'released_count', 'unsuccessful_count', 'successful_count', 'queued_count', 'attempts_count', 'skipped_count', 'handled_count', 'unhandled_count', 'authenticated_count', 'hits', 'misses', 'writes', 'fails', 'total_duration', 'min_duration', 'max_duration'])
         ->map(fn (string $column) => "$column bigint default 0")->implode(', ');
-    foreach (['request', 'job', 'command', 'scheduled_task', 'query', 'outgoing_request', 'exception', 'cache'] as $type) {
-        $nightowl->statement("create temporary table nightowl_{$type}_hourly_rollups (group_hash varchar, fingerprint varchar, bucket_start timestamp, environment varchar, route_methods text, route_path text, job_class text, queue text, command text, expression text, sql_query text, connection varchar, host text, $counters, $histogram)");
+    foreach (['request', 'job', 'command', 'scheduled_task', 'query', 'outgoing_request', 'exception', 'cache', 'notification', 'mail'] as $type) {
+        $nightowl->statement("create temporary table nightowl_{$type}_hourly_rollups (group_hash varchar, fingerprint varchar, bucket_start timestamp, environment varchar, route_methods text, route_path text, job_class text, queue text, command text, expression text, sql_query text, connection varchar, host text, notification text, mailable text, channel varchar, key text, store varchar, $counters, $histogram)");
     }
     $nightowl->statement('create temporary table nightowl_issues (id bigint, group_hash varchar, assigned_to varchar, type varchar, status varchar, priority varchar, exception_class varchar, exception_message text, first_seen_at timestamp, last_seen_at timestamp, occurrences_count int, users_count int, updated_at timestamp)');
     $nightowl->statement('create temporary table nightowl_issue_activity (id bigserial, issue_id bigint, user_id varchar, user_name varchar, action varchar, old_value varchar, new_value varchar, created_at timestamp, actor_type varchar)');
     $nightowl->statement('create temporary table nightowl_dict_route (id bigint, method varchar, path varchar, name varchar)');
     $nightowl->statement('create temporary table nightowl_dict_sql (id bigint, sql text, file varchar, line int)');
     $nightowl->statement('create temporary table nightowl_dict_string (id int, kind varchar, value varchar)');
-    $nightowl->statement('create temporary table nightowl_requests_v2 (id bigint, created_at timestamp, ts_us bigint, trace_id uuid, url text, status_code int, duration bigint, user_id varchar, route_id bigint, queries int, cache_events int, outgoing_requests int, bootstrap bigint, before_middleware bigint, action bigint, render bigint, after_middleware bigint, sending bigint, terminating bigint, peak_memory_usage bigint, exception_preview text)');
-    $nightowl->statement('create temporary table nightowl_jobs_v2 (id bigint, created_at timestamp, ts_us bigint, trace_id uuid, attempt_id uuid, attempt int, job_class_id int, queue_id int, status_id int, duration bigint, user_id varchar, queries int, cache_events int, outgoing_requests int, peak_memory_usage bigint, exception_preview text)');
+    $nightowl->statement('create temporary table nightowl_requests_v2 (id bigint, created_at timestamp, ts_us bigint, trace_id uuid, url text, status_code int, duration bigint, user_id varchar, route_id bigint, queries int, cache_events int, outgoing_requests int, bootstrap bigint, before_middleware bigint, action bigint, render bigint, after_middleware bigint, sending bigint, terminating bigint, peak_memory_usage bigint, exception_preview text, group_hash bytea, method_id int, server_id int, environment_id int, ip varchar, request_size bigint, response_size bigint, headers_z bytea)');
+    $nightowl->statement('create temporary table nightowl_jobs_v2 (id bigint, created_at timestamp, ts_us bigint, trace_id uuid, attempt_id uuid, attempt int, job_class_id int, queue_id int, status_id int, duration bigint, user_id varchar, queries int, cache_events int, outgoing_requests int, peak_memory_usage bigint, exception_preview text, execution_id uuid)');
     $nightowl->statement('create temporary table nightowl_commands_v2 (id bigint, created_at timestamp, ts_us bigint, trace_id uuid, name varchar, command text, exit_code int, duration bigint, user_id varchar, bootstrap bigint, action bigint, terminating bigint, queries int, cache_events int, outgoing_requests int, peak_memory_usage bigint, exception_preview text)');
     $spanColumns = 'created_at timestamp, ts_us bigint, trace_id uuid, execution_id uuid, duration bigint';
     $nightowl->statement("create temporary table nightowl_queries_v2 ($spanColumns, sql_id bigint)");
@@ -784,17 +784,30 @@ it('shows nightowl telemetry graphs, top tables, request, job and command waterf
     $nightowl->statement('create temporary table nightowl_dict_trace (id bigint, trace_z bytea)');
     $nightowl->statement('create temporary table nightowl_exception_server_hourly_rollups (fingerprint varchar, server varchar, bucket_start timestamp, environment varchar, call_count bigint)');
 
-    $hour = now()->startOfHour()->subHour()->toDateTimeString();
+    foreach (['nightowl_user_hourly_rollups', 'nightowl_user_exception_hourly_rollups', 'nightowl_user_job_hourly_rollups'] as $table) {
+        $nightowl->statement("create temporary table $table (user_id varchar, bucket_start timestamp, environment varchar, call_count bigint default 0, client_error_count bigint default 0, server_error_count bigint default 0)");
+    }
+    $nightowl->statement('create temporary table nightowl_users (user_id varchar, name varchar, email varchar)');
+
+    $hour      = now()->startOfHour()->subHour()->toDateTimeString();
+    $routeHash = md5('GET /products');
     $nightowl->table('nightowl_request_hourly_rollups')->insert([
-        ['group_hash' => 'a', 'bucket_start' => $hour, 'route_methods' => '["GET","HEAD"]', 'route_path' => '/products', 'call_count' => 100, 'success_count' => 95, 'client_error_count' => 4, 'server_error_count' => 1, 'total_duration' => 20_000_000, 'max_duration' => 900_000, 'hist_20' => 95, 'hist_26' => 5],
+        ['group_hash' => $routeHash, 'bucket_start' => $hour, 'route_methods' => '["GET","HEAD"]', 'route_path' => '/products', 'call_count' => 100, 'success_count' => 95, 'client_error_count' => 4, 'server_error_count' => 1, 'total_duration' => 20_000_000, 'max_duration' => 900_000, 'hist_20' => 95, 'hist_26' => 5],
         ['group_hash' => 'b', 'bucket_start' => $hour, 'route_methods' => '["POST"]', 'route_path' => '/basket', 'call_count' => 10, 'success_count' => 10, 'client_error_count' => 0, 'server_error_count' => 0, 'total_duration' => 1_000_000, 'max_duration' => 200_000, 'hist_20' => 10, 'hist_26' => 0],
     ]);
-    $nightowl->table('nightowl_job_hourly_rollups')->insert(['group_hash' => 'j', 'bucket_start' => $hour, 'job_class' => 'App\\Jobs\\Hydrate', 'queue' => 'default', 'call_count' => 7, 'processed_count' => 6, 'failed_count' => 1, 'total_duration' => 7_000_000, 'max_duration' => 2_000_000, 'hist_28' => 7]);
+    $nightowl->table('nightowl_job_hourly_rollups')->insert(['group_hash' => 'j', 'bucket_start' => $hour, 'job_class' => 'App\\Jobs\\Hydrate', 'queue' => 'default', 'call_count' => 14, 'queued_count' => 7, 'attempts_count' => 7, 'processed_count' => 6, 'failed_count' => 1, 'total_duration' => 7_000_000, 'max_duration' => 2_000_000, 'hist_28' => 7]);
     $nightowl->table('nightowl_query_hourly_rollups')->insert(['group_hash' => 'q', 'bucket_start' => $hour, 'sql_query' => 'select * from "products" where "id" = ?', 'connection' => 'pgsql', 'call_count' => 500, 'total_duration' => 5_000_000, 'max_duration' => 80_000, 'hist_10' => 500]);
     $fingerprint = 'fd7619e4eb885b9de0d7e97b4afaebd0';
     $nightowl->table('nightowl_exception_hourly_rollups')->insert(['fingerprint' => $fingerprint, 'bucket_start' => $hour, 'handled_count' => 2, 'unhandled_count' => 3]);
     $nightowl->table('nightowl_exception_server_hourly_rollups')->insert(['fingerprint' => $fingerprint, 'server' => 'litio', 'bucket_start' => $hour, 'call_count' => 5]);
-    $nightowl->table('nightowl_cache_hourly_rollups')->insert(['group_hash' => 'c', 'bucket_start' => $hour, 'hits' => 90, 'misses' => 10]);
+    $nightowl->table('nightowl_cache_hourly_rollups')->insert(['group_hash' => 'c', 'bucket_start' => $hour, 'key' => 'website-{int}', 'store' => 'redis', 'call_count' => 100, 'hits' => 90, 'misses' => 10, 'total_duration' => 7_000]);
+    $nightowl->table('nightowl_notification_hourly_rollups')->insert(['group_hash' => 'n', 'bucket_start' => $hour, 'notification' => 'App\\Notifications\\TicketNotification', 'channel' => 'mail', 'call_count' => 4, 'failed_count' => 1, 'total_duration' => 400_000, 'max_duration' => 200_000, 'hist_20' => 4]);
+    $nightowl->table('nightowl_user_hourly_rollups')->insert([
+        ['user_id' => '42', 'bucket_start' => $hour, 'call_count' => 30, 'client_error_count' => 2, 'server_error_count' => 0],
+        ['user_id' => '', 'bucket_start' => $hour, 'call_count' => 80, 'client_error_count' => 0, 'server_error_count' => 0],
+    ]);
+    $nightowl->table('nightowl_user_exception_hourly_rollups')->insert(['user_id' => '42', 'bucket_start' => $hour, 'call_count' => 3]);
+    $nightowl->table('nightowl_users')->insert(['user_id' => '42', 'name' => 'Ana Picker', 'email' => 'ana@example.test']);
     $nightowl->table('nightowl_issues')->insert(['id' => 1, 'group_hash' => $fingerprint, 'type' => 'exception', 'status' => 'open', 'exception_class' => 'RuntimeException', 'exception_message' => 'Boom', 'first_seen_at' => $hour, 'last_seen_at' => $hour, 'occurrences_count' => 3, 'users_count' => 1]);
 
     $traceId   = '210d444d-72fa-466d-a601-1421cd1e2c6c';
@@ -835,6 +848,10 @@ it('shows nightowl telemetry graphs, top tables, request, job and command waterf
     $nightowl->table('nightowl_queries_v2')->insert(['created_at' => $createdAt, 'ts_us' => $startUs + 20_000, 'trace_id' => null, 'execution_id' => $traceId, 'duration' => 1_500, 'sql_id' => 9]);
     $nightowl->table('nightowl_cache_events_v2')->insert(['created_at' => $createdAt, 'ts_us' => $startUs + 5_000, 'trace_id' => null, 'execution_id' => $traceId, 'duration' => 70, 'event_type_id' => 101, 'key' => 'website-1']);
 
+    $nightowl->update("update nightowl_requests_v2 set group_hash = decode(?, 'hex'), server_id = 2, ip = '203.0.113.9', user_id = '42', headers_z = decode(?, 'hex') where id = 555", [$routeHash, bin2hex(gzdeflate(json_encode(['user-agent' => ['Pest'], 'cookie' => ['aiku_session=[40 bytes redacted]']]), 6))]);
+    $nightowl->table('nightowl_jobs_v2')->insert(['id' => 778, 'created_at' => $createdAt, 'ts_us' => $startUs + 260_000, 'execution_id' => $traceId, 'job_class_id' => 805, 'duration' => 0]);
+    $sectionCaches = collect(['requests', 'jobs', 'exceptions', 'cache', 'notifications', 'users', 'queries', 'commands'])->map(fn (string $section) => "devops-telemetry-$section-24h");
+    $sectionCaches->each(fn (string $key) => Cache::forget($key));
     Cache::forget('devops-telemetry-24h');
     Config::set('inertia.testing.ensure_pages_exist', false);
 
@@ -850,24 +867,22 @@ it('shows nightowl telemetry graphs, top tables, request, job and command waterf
                     ->where('telemetry.requests.0.calls', 110)
                     ->where('telemetry.requests.0.server_errors', fn ($value) => (int) $value === 1)
                     ->where('telemetry.requests.0.p95', fn ($value) => $value > 92_682 && $value <= 131_072)
-                    ->where('telemetry.routes.0.label', '["GET","HEAD"] /products')
-                    ->where('telemetry.routes.0.avg', 200_000)
                     ->where('telemetry.jobs.0.failed', fn ($value) => (int) $value === 1)
-                    ->where('telemetry.jobClasses.0.label', 'App\\Jobs\\Hydrate')
-                    ->where('telemetry.queries.0.label', 'select * from "products" where "id" = ?')
-                    ->where('telemetry.queries.0.calls', 500)
                     ->where('telemetry.exceptions.0.unhandled', fn ($value) => (int) $value === 3)
                     ->where('telemetry.cache.hits', fn ($value) => (int) $value === 90)
-                    ->where('telemetry.exceptionGroups.0.exception_class', 'RuntimeException')
-                    ->where('telemetry.exceptionGroups.0.unhandled', fn ($value) => (int) $value === 3)
-                    ->where('telemetry.slowRequests.0.route_name', 'products.index')
-                    ->where('telemetry.slowJobs.0.job_class', 'App\\Jobs\\Hydrate')
-                    ->where('telemetry.slowCommands.0.name', 'data_feeds:save'))
+                    ->missing('telemetry.routes')
+                    ->missing('telemetry.slowRequests'))
                 ->reloadOnly('telemetryTrace', fn (Inertia\Testing\AssertableInertia $reload) => $reload
                     ->where('telemetryTrace.summary.kind', 'request')
                     ->where('telemetryTrace.summary.subtitle', 'products.index')
                     ->where('telemetryTrace.stages.1.label', 'Controller')
-                    ->has('telemetryTrace.spans', 4)
+                    ->has('telemetryTrace.spans', 5)
+                    ->where('telemetryTrace.spans.4.type', 'job')
+                    ->where('telemetryTrace.spans.4.label', 'App\\Jobs\\Hydrate')
+                    ->where('telemetryTrace.summary.panels.info.server', 'litio')
+                    ->where('telemetryTrace.summary.panels.user.name', 'Ana Picker')
+                    ->where('telemetryTrace.summary.panels.user.ip', '203.0.113.9')
+                    ->where('telemetryTrace.summary.panels.headers.user-agent', 'Pest')
                     ->where('telemetryTrace.spans.2.type', 'log')
                     ->where('telemetryTrace.spans.2.label', 'WARNING: Unverified Shopify webhook allowed')
                     ->where('telemetryTrace.spans.3.type', 'exception')
@@ -950,8 +965,66 @@ it('shows nightowl telemetry graphs, top tables, request, job and command waterf
         $this->get(route('grp.devops.telemetry', ['exception' => 'not-a-fingerprint']))
             ->assertInertia(fn (Inertia\Testing\AssertableInertia $page) => $page
                 ->reloadOnly('telemetryException', fn (Inertia\Testing\AssertableInertia $reload) => $reload->where('telemetryException', null)));
+
+        $this->get(route('grp.devops.telemetry', ['range' => '24h', 'section' => 'requests', 'group' => $routeHash]))
+            ->assertInertia(fn (Inertia\Testing\AssertableInertia $page) => $page
+                ->missing('telemetrySection')
+                ->missing('telemetryGroup')
+                ->reloadOnly('telemetrySection', fn (Inertia\Testing\AssertableInertia $reload) => $reload
+                    ->where('telemetrySection.section', 'requests')
+                    ->where('telemetrySection.series.0.calls', 110)
+                    ->where('telemetrySection.rows.0.group_hash', $routeHash)
+                    ->where('telemetrySection.rows.0.label', '["GET","HEAD"] /products')
+                    ->where('telemetrySection.rows.0.avg', 200_000)
+                    ->where('telemetrySection.limit', 1000)
+                    ->where('telemetrySection.rows.0.client_errors', fn ($value) => (int) $value === 4)
+                    ->where('telemetrySection.slow.0.route_name', 'products.index'))
+                ->reloadOnly('telemetryGroup', fn (Inertia\Testing\AssertableInertia $reload) => $reload
+                    ->where('telemetryGroup.label', '["GET","HEAD"] /products')
+                    ->where('telemetryGroup.order', 'latest')
+                    ->where('telemetryGroup.series.0.calls', 100)
+                    ->has('telemetryGroup.runs', 1)
+                    ->where('telemetryGroup.runs.0.id', 555)
+                    ->where('telemetryGroup.runs.0.status_code', 200)));
+
+        $section = fn (string $name) => $this->get(route('grp.devops.telemetry', ['range' => '24h', 'section' => $name]));
+        $section('jobs')->assertInertia(fn (Inertia\Testing\AssertableInertia $page) => $page->reloadOnly('telemetrySection', fn (Inertia\Testing\AssertableInertia $reload) => $reload
+            ->where('telemetrySection.rows.0.label', 'App\\Jobs\\Hydrate')
+            ->where('telemetrySection.rows.0.calls', 7)
+            ->where('telemetrySection.rows.0.avg', 1_000_000)
+            ->where('telemetrySection.rows.0.queued', fn ($value) => (int) $value === 7)
+            ->where('telemetrySection.slow.0.job_class', 'App\\Jobs\\Hydrate')));
+        $section('exceptions')->assertInertia(fn (Inertia\Testing\AssertableInertia $page) => $page->reloadOnly('telemetrySection', fn (Inertia\Testing\AssertableInertia $reload) => $reload
+            ->where('telemetrySection.series.0.unhandled', fn ($value) => (int) $value === 3)
+            ->where('telemetrySection.limit', 50)
+            ->where('telemetrySection.rows.0.exception_class', 'RuntimeException')
+            ->where('telemetrySection.rows.0.unhandled', fn ($value) => (int) $value === 3)));
+        $section('queries')->assertInertia(fn (Inertia\Testing\AssertableInertia $page) => $page->reloadOnly('telemetrySection', fn (Inertia\Testing\AssertableInertia $reload) => $reload
+            ->where('telemetrySection.rows.0.label', 'select * from "products" where "id" = ?')
+            ->where('telemetrySection.rows.0.calls', 500)));
+        $section('commands')->assertInertia(fn (Inertia\Testing\AssertableInertia $page) => $page->reloadOnly('telemetrySection', fn (Inertia\Testing\AssertableInertia $reload) => $reload
+            ->where('telemetrySection.slow.0.name', 'data_feeds:save')));
+        $section('cache')->assertInertia(fn (Inertia\Testing\AssertableInertia $page) => $page->reloadOnly('telemetrySection', fn (Inertia\Testing\AssertableInertia $reload) => $reload
+            ->where('telemetrySection.rows.0.label', 'website-{int}')
+            ->where('telemetrySection.rows.0.avg', 70)
+            ->where('telemetrySection.series.0.hits', fn ($value) => (int) $value === 90)));
+        $section('notifications')->assertInertia(fn (Inertia\Testing\AssertableInertia $page) => $page->reloadOnly('telemetrySection', fn (Inertia\Testing\AssertableInertia $reload) => $reload
+            ->where('telemetrySection.rows.0.label', 'App\\Notifications\\TicketNotification')
+            ->where('telemetrySection.rows.0.channel', 'mail')
+            ->where('telemetrySection.rows.0.sent', fn ($value) => (int) $value === 3)));
+        $section('users')->assertInertia(fn (Inertia\Testing\AssertableInertia $page) => $page->reloadOnly('telemetrySection', fn (Inertia\Testing\AssertableInertia $reload) => $reload
+            ->has('telemetrySection.rows', 1)
+            ->where('telemetrySection.rows.0.label', 'Ana Picker')
+            ->missing('telemetrySection.rows.0.email')
+            ->where('telemetrySection.rows.0.exceptions', fn ($value) => (int) $value === 3)
+            ->where('telemetrySection.limit', 200)
+            ->where('telemetrySection.guests', 80)));
+        $section('nonsense')->assertInertia(fn (Inertia\Testing\AssertableInertia $page) => $page->reloadOnly('telemetrySection', fn (Inertia\Testing\AssertableInertia $reload) => $reload->where('telemetrySection', null)));
+        $this->get(route('grp.devops.telemetry', ['section' => 'requests', 'group' => 'not-a-hash']))
+            ->assertInertia(fn (Inertia\Testing\AssertableInertia $page) => $page->reloadOnly('telemetryGroup', fn (Inertia\Testing\AssertableInertia $reload) => $reload->where('telemetryGroup', null)));
     } finally {
         $nightowl->rollBack();
+        $sectionCaches->each(fn (string $key) => Cache::forget($key));
         Cache::forget('devops-telemetry-24h');
     }
 });

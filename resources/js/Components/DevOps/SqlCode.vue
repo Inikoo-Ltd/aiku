@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from "vue"
 
-const props = defineProps<{ sql: string, compact?: boolean }>()
+const props = defineProps<{ sql: string, compact?: boolean, inline?: boolean }>()
 
 const KEYWORDS = new Set(("select from where and or not in is null as on join left right inner outer full cross lateral group by order having limit offset "
     + "insert into values update set delete returning union all distinct case when then else end exists between like ilike asc desc with "
@@ -29,7 +29,7 @@ const tokens = computed<Token[]>(() => {
             const lower = word.toLowerCase()
             const isKeyword = KEYWORDS.has(lower)
             const joinsPrevious = lower === "join" && ["left", "right", "inner", "outer", "cross", "full"].includes(previousWord)
-            if (!props.compact && isKeyword && !joinsPrevious && result.length && (BREAK_BEFORE.has(lower) || INDENT_BEFORE.has(lower))) {
+            if (!props.compact && !props.inline && isKeyword && !joinsPrevious && result.length && (BREAK_BEFORE.has(lower) || INDENT_BEFORE.has(lower))) {
                 while (result.length && result[result.length - 1].kind === "text" && !result[result.length - 1].text.trim()) {
                     result.pop()
                 }
@@ -58,5 +58,5 @@ const classes: Record<Token["kind"], string> = {
 </script>
 
 <template>
-    <pre class="whitespace-pre-wrap break-words font-mono text-xs leading-5" :class="compact ? 'line-clamp-2' : ''"><span v-for="(token, index) in tokens" :key="index" :class="classes[token.kind]">{{ token.text }}</span></pre>
+    <pre class="font-mono text-xs leading-5" :class="inline ? 'truncate' : ['whitespace-pre-wrap break-words', compact ? 'line-clamp-2' : '']"><span v-for="(token, index) in tokens" :key="index" :class="classes[token.kind]">{{ token.text }}</span></pre>
 </template>

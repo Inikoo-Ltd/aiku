@@ -2,7 +2,10 @@
 import { router } from "@inertiajs/vue3"
 import { computed, ref } from "vue"
 import { Bar } from "vue-chartjs"
+import { BarElement, CategoryScale, Chart as ChartJS, Legend, LinearScale, Tooltip } from "chart.js"
 import { ctrans } from "@/Composables/useTrans"
+
+ChartJS.register(CategoryScale, LinearScale, BarElement, Tooltip, Legend)
 
 export type StackFrame = { file: string, source: string, code: Record<string, string> | null, is_vendor: boolean }
 export type ExceptionOccurrence = { id: number, created_at: string, handled: boolean, user_id: string | null, execution_preview: string | null, server: string | null, source: string | null }
@@ -134,22 +137,22 @@ const message = computed(() => props.exception.occurrence?.message ?? props.exce
                     <span>{{ exception.occurrence.created_at }} UTC · {{ exception.occurrence.server }} · {{ exception.occurrence.source }}<template v-if="exception.occurrence.stage"> ({{ exception.occurrence.stage }})</template></span>
                     <span v-if="exception.occurrence.execution_preview" class="font-mono">{{ exception.occurrence.execution_preview }}</span>
                     <span>PHP {{ exception.occurrence.php_version }} · Laravel {{ exception.occurrence.laravel_version }}</span>
-                    <button v-if="exception.occurrence.execution" class="text-indigo-600 hover:underline"
+                    <button v-if="exception.occurrence.execution" class="text-gray-600 underline hover:text-gray-900"
                         @click="emit('openTrace', exception.occurrence.execution.kind, { id: exception.occurrence.execution.id, created_at: exception.occurrence.execution.at })">
                         {{ exception.occurrence.execution.kind === "request" ? ctrans("Open request waterfall") : ctrans("Open command waterfall") }}
                     </button>
-                    <button v-if="hiddenVendorFrames || showVendor" class="ml-auto text-indigo-600 hover:underline" @click="showVendor = !showVendor">
+                    <button v-if="hiddenVendorFrames || showVendor" class="ml-auto text-gray-600 underline hover:text-gray-900" @click="showVendor = !showVendor">
                         {{ showVendor ? ctrans("Hide vendor frames") : `${ctrans("Show vendor frames")} (${hiddenVendorFrames})` }}
                     </button>
                 </div>
                 <div v-if="!exception.occurrence" class="text-sm text-gray-500">{{ ctrans("No stored occurrence with a stack trace in the last 7 days") }}</div>
                 <div v-else class="divide-y rounded border">
                     <div v-for="frame in visibleFrames" :key="frame.index" :class="frame.is_vendor ? 'bg-gray-50' : ''">
-                        <button class="flex w-full items-baseline gap-2 px-3 py-1.5 text-left font-mono text-xs hover:bg-indigo-50" @click="toggleFrame(frame.index)">
+                        <button class="flex w-full items-baseline gap-2 px-3 py-1.5 text-left font-mono text-xs hover:bg-gray-50" @click="toggleFrame(frame.index)">
                             <span class="w-6 shrink-0 text-right text-gray-400">{{ frame.index }}</span>
                             <span class="min-w-0 flex-1">
                                 <span v-if="frame.source" class="block truncate text-gray-800">{{ frame.source }}</span>
-                                <span class="block truncate" :class="frame.is_vendor ? 'text-gray-400' : 'text-indigo-700'">{{ frame.file }}</span>
+                                <span class="block truncate" :class="frame.is_vendor ? 'text-gray-400' : 'text-gray-900'">{{ frame.file }}</span>
                             </span>
                         </button>
                         <div v-if="frame.code && openedFrames.has(frame.index)" class="overflow-x-auto bg-gray-900 py-1 font-mono text-xs leading-5">
@@ -164,7 +167,7 @@ const message = computed(() => props.exception.occurrence?.message ?? props.exce
             <div>
                 <div class="mb-2 text-xs font-medium uppercase tracking-wide text-gray-500">{{ ctrans("Recent occurrences") }}</div>
                 <button v-for="occurrence in exception.occurrences" :key="occurrence.id"
-                    class="block w-full border-b px-2 py-1.5 text-left text-xs hover:bg-indigo-50" :class="occurrence.id === exception.occurrence?.id ? 'bg-indigo-50' : ''"
+                    class="block w-full border-b px-2 py-1.5 text-left text-xs hover:bg-gray-50" :class="occurrence.id === exception.occurrence?.id ? 'bg-[var(--app-accent-soft)]' : ''"
                     @click="emit('openOccurrence', occurrence)">
                     <div class="flex justify-between gap-2"><span>{{ occurrence.created_at }}</span><span class="text-gray-500">{{ occurrence.server }} · {{ occurrence.source }}</span></div>
                     <div v-if="occurrence.execution_preview" class="truncate font-mono text-gray-500">{{ occurrence.execution_preview }}</div>
