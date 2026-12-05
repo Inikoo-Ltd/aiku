@@ -236,11 +236,13 @@ class SubmitOrder extends OrgAction
             CustomerHydrateBasket::run($order->customer_id);
         }
 
-        $toProduceLineIds = collect(StoreToProduceItemsFromOrder::run($order))->pluck('id')->all();
-        DB::afterCommit(function () use ($order, $toProduceLineIds) {
+        $toProduce            = StoreToProduceItemsFromOrder::make();
+        $toProduceLineIds     = collect($toProduce->handle($order))->pluck('id')->all();
+        $boughtBulkShortfalls = $toProduce->boughtBulkShortfalls;
+        DB::afterCommit(function () use ($order, $toProduceLineIds, $boughtBulkShortfalls) {
             rescue(fn () => AssignToProduceLinesAutomatically::run($order));
-            if ($toProduceLineIds) {
-                rescue(fn () => NotifyProductionShortfall::dispatch($order, $toProduceLineIds));
+            if ($toProduceLineIds || $boughtBulkShortfalls) {
+                rescue(fn () => NotifyProductionShortfall::dispatch($order, $toProduceLineIds, $boughtBulkShortfalls));
             }
         });
 

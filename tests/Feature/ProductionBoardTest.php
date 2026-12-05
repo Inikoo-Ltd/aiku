@@ -2196,6 +2196,59 @@ test('decants whose bulk oil can not cover the whole order also raise the missin
         ->and($lines->whereNull('transaction_id'))->toHaveCount(0);
 });
 
+test('decants whose bought oil can not cover the order raise no oil line but tell the supervisors at submit the oil has to be bought', function () {
+    [, , $shop] = createShop();
+    createWarehouse();
+    [, $product] = createProduct($shop);
+    $bulk        = $product->orgStocks()->first();
+    $perBottle   = (float) $bulk->pivot->quantity ?: 1.0;
+    $product->update(['code' => $bulk->code.'-5ml']);
+    $bulkArtefactIds = Artefact::where('org_stock_id', $bulk->id)->pluck('id')->all();
+    Artefact::whereIn('id', $bulkArtefactIds)->update(['org_stock_id' => null]);
+    StoreArtefact::make()->action($this->production, ['state' => \App\Enums\Production\Artefact\ArtefactStateEnum::ACTIVE->value, 'code' => 'FILL-5ML-'.uniqid(), 'name' => 'Fill 5ml'])
+        ->update(['settings' => ['fills_size' => '5ml'], 'org_stock_id' => null]);
+
+    $production = $this->production;
+    $employee   = \App\Actions\HumanResources\Employee\StoreEmployee::make()->action($production->organisation, array_merge(\App\Models\HumanResources\Employee::factory()->definition(), ['contact_name' => 'Oil Supervisor', 'state' => \App\Enums\HumanResources\Employee\EmployeeStateEnum::WORKING->value]));
+    $employee->jobPositions()->attach($production->organisation->jobPositions()->where('code', 'prod-m')->first()->id, ['group_id' => $production->group_id, 'organisation_id' => $production->organisation_id]);
+    $supervisor = \App\Actions\SysAdmin\Guest\StoreGuest::make()->action($production->group, array_merge(\App\Models\SysAdmin\Guest::factory()->definition(), ['positions' => []]))->getUser();
+    $supervisor->employees()->attach($employee->id, ['status' => true, 'group_id' => $production->group_id, 'organisation_id' => $production->organisation_id]);
+    $supervisor->givePermissionTo("productions_operations.$production->id");
+    $supervisor->refresh();
+
+    $customer = createCustomer($shop);
+    $submit   = function () use ($customer, $product) {
+        $order = \App\Actions\Ordering\Order\StoreOrder::make()->action($customer, [
+            'reference'        => 'BOUGHT-'.uniqid(),
+            'date'             => date('Y-m-d'),
+            'customer_id'      => $customer->id,
+            'delivery_address' => new \App\Models\Helpers\Address(\App\Models\Helpers\Address::factory()->definition()),
+            'billing_address'  => new \App\Models\Helpers\Address(\App\Models\Helpers\Address::factory()->definition()),
+        ]);
+        \App\Actions\Ordering\Transaction\StoreTransaction::make()->action($order, $product->refresh()->historicAsset, array_merge(\App\Models\Ordering\Transaction::factory()->definition(), ['quantity_ordered' => 4]));
+        \App\Actions\Ordering\Order\UpdateState\SubmitOrder::make()->action($order->refresh());
+
+        return $order;
+    };
+
+    $short = rtrim(rtrim(number_format($perBottle, 3, '.', ''), '0'), '.');
+    $bulk->update(['quantity_in_locations' => 3 * $perBottle, 'quantity_available' => 3 * $perBottle]);
+    \Illuminate\Support\Facades\Notification::fake();
+    $order = $submit();
+    expect(\App\Models\Procurement\PartnerShoppingListItem::where('org_stock_id', $bulk->id)->whereNull('transaction_id')->where('created_at', '>=', $order->created_at)->count())->toBe(0);
+    \Illuminate\Support\Facades\Notification::assertSentTo($supervisor, \App\Notifications\ProductionShortfallNotification::class, fn (\App\Notifications\ProductionShortfallNotification $notification) => $notification->order->is($order)
+        && $notification->lines === []
+        && $notification->toBuy === [$bulk->code.' '.$bulk->name.': '.$short]
+        && str_contains($notification->title(), 'bought oil'));
+
+    $bulk->update(['quantity_in_locations' => 4 * $perBottle, 'quantity_available' => 4 * $perBottle]);
+    \Illuminate\Support\Facades\Notification::fake();
+    $submit();
+    \Illuminate\Support\Facades\Notification::assertNotSentTo($supervisor, \App\Notifications\ProductionShortfallNotification::class);
+
+    Artefact::whereIn('id', $bulkArtefactIds)->update(['org_stock_id' => $bulk->id]);
+});
+
 test('a fill product given its SKO after the order was submitted gets its fill line when the order goes to the warehouse', function () {
     [, , $shop] = createShop();
     createWarehouse();
