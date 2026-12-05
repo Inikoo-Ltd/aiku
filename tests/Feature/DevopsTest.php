@@ -1833,7 +1833,7 @@ it('reports ui usage by module, page and person against the previous period, wit
     Cache::forget('devops-ui-usage-7');
 
     $before = $usage->build(7);
-    $compareBefore = $usage->details(7, null, [$userA, $userB])['compare'];
+    $compareBefore = $usage->details(7, [$userA, $userB])['compare'];
     $calendarBefore = $usage->calendar();
     $hoursBefore    = $usage->hourly(7, 'Asia/Kuala_Lumpur');
     $utcHour        = fn (int $daysAgo, int $hour) => today('UTC')->subDays($daysAgo)->setHour($hour)->toDateTimeString();
@@ -1869,7 +1869,7 @@ it('reports ui usage by module, page and person against the previous period, wit
         ]);
 
         $after   = $usage->build(7);
-        $details = $usage->details(7, $shopsRoute, [$userA, $userB]);
+        $details = $usage->details(7, [$userA, $userB]);
     } finally {
         $nightowl->rollBack();
     }
@@ -1892,13 +1892,32 @@ it('reports ui usage by module, page and person against the previous period, wit
         ->and($shopsPage['p95'])->toBeGreaterThan(0)->toBeLessThanOrEqual(400_000)
         ->and(collect($after['pages'])->firstWhere('route', $ticketsRoute)['p95'])->toBeNull();
 
-    expect($details['page']['elements'])->toBe([['element' => 'tab:orders', 'clicks' => 4, 'users' => 1]])
-        ->and(array_column($details['page']['users'], 'user_id'))->toBe([$userA, $userB])
+    $pageDetail   = $usage->detail('page', $shopsRoute, 7);
+    $moduleDetail = $usage->detail('module', 'uttshops', 7);
+    $personDetail = $usage->detail('person', (string) $userA, 7, 'Asia/Kuala_Lumpur');
+    $clickDetail  = $usage->detail('element', 'tab:orders', 7);
+    expect($pageDetail['elements'])->toBe([['element' => 'tab:orders', 'clicks' => 4, 'users' => 1, 'pages' => 1]])
+        ->and(array_column($pageDetail['people'], 'user_id'))->toBe([$userA, $userB])
+        ->and($pageDetail['totals'])->toMatchArray(['users' => 2, 'seconds' => 660, 'views' => 4, 'clicks' => 4])
+        ->and($pageDetail)->not->toHaveKey('pages')
+        ->and(collect($pageDetail['daily'])->firstWhere('date', $day(0)))->toMatchArray(['seconds' => 600, 'clicks' => 4, 'users' => 1])
+        ->and(array_column($moduleDetail['pages'], 'route'))->toBe([$shopsRoute])
+        ->and($moduleDetail['people'][0])->toMatchArray(['user_id' => $userA, 'seconds' => 600, 'clicks' => 4, 'days' => 1])
+        ->and(collect($personDetail['modules'])->firstWhere('module', 'uttshops')['seconds'])->toBe(600)
+        ->and(array_column($personDetail['pages'], 'route'))->toContain($shopsRoute, $ticketsRoute)
+        ->and($personDetail['hours']['timezone'])->toBe('Asia/Kuala_Lumpur')
+        ->and($personDetail)->not->toHaveKey('people')
+        ->and($clickDetail['totals']['clicks'])->toBe(4)
+        ->and($clickDetail['pages'][0])->toMatchArray(['route' => $shopsRoute, 'clicks' => 4])
+        ->and($clickDetail['people'][0]['user_id'])->toBe($userA)
+        ->and($usage->detail('page', 'not a route', 7))->toBeNull()
+        ->and($usage->detail('nonsense', 'x', 7))->toBeNull()
+        ->and(collect($after['elements'])->firstWhere('element', 'tab:orders'))->toMatchArray(['users' => 1, 'pages' => 1])
         ->and($details['compare'][0]['seconds'] - $compareBefore[0]['seconds'])->toBe(720)
         ->and($details['compare'][1]['seconds'] - $compareBefore[1]['seconds'])->toBe(60)
         ->and(collect($details['compare'][0]['modules'])->firstWhere('module', 'uttshops')['seconds'])->toBe(600)
         ->and(collect($details['compare'][1]['modules'])->firstWhere('module', 'utttickets'))->toBeNull()
-        ->and($usage->details(7, null, [$userA])['compare'])->toBeNull();
+        ->and($usage->details(7, [$userA])['compare'])->toBeNull();
 
     $calendar   = $usage->calendar();
     $calendarOf = fn (array $report, string $date, string $metric) => collect($report['days'])->firstWhere('date', $date)[$metric] ?? 0;
@@ -1924,12 +1943,17 @@ it('reports ui usage by module, page and person against the previous period, wit
     Cache::forget('devops-ui-usage-calendar');
     Config::set('inertia.testing.ensure_pages_exist', false);
     $this->actingAs($admin)
-        ->get(route('grp.devops.usage', ['usage_range' => 7, 'usage_page' => $shopsRoute, 'usage_users' => "$userA,$userB"]))
+        ->get(route('grp.devops.usage', ['usage_range' => 7, 'usage_kind' => 'page', 'usage_key' => $shopsRoute, 'usage_users' => "$userA,$userB"]))
         ->assertInertia(fn (Inertia\Testing\AssertableInertia $page) => $page
             ->missing('usage')
+            ->missing('usageDetail')
+            ->reloadOnly('usageDetail', fn (Inertia\Testing\AssertableInertia $reload) => $reload
+                ->where('usageDetail.kind', 'page')
+                ->where('usageDetail.key', $shopsRoute)
+                ->where('usageDetail.elements.0.element', 'tab:orders'))
             ->reloadOnly('usage', fn (Inertia\Testing\AssertableInertia $reload) => $reload
                 ->where('usage.days', 7)
-                ->where('usage.page.route', $shopsRoute)
+                ->has('usage.elements')
                 ->has('usage.compare', 2)
                 ->where('usage.hours.timezone', $admin->timezone_name)
                 ->where('usage.calendar.to', $day(0))));

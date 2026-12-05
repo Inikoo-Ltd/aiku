@@ -11,7 +11,7 @@ import PageHeading from "@/Components/Headings/PageHeading.vue"
 import { PageHeadingTypes } from "@/types/PageHeading"
 import { faMousePointer } from "@fal"
 import { library } from "@fortawesome/fontawesome-svg-core"
-import UsagePanel, { Usage } from "@/Components/DevOps/UsagePanel.vue"
+import UsagePanel, { Usage, UsageDetailData } from "@/Components/DevOps/UsagePanel.vue"
 
 library.add(faMousePointer)
 
@@ -19,6 +19,7 @@ defineProps<{
     title: string
     pageHead: PageHeadingTypes
     usage?: Usage | null
+    usageDetail?: UsageDetailData | null
 }>()
 </script>
 
@@ -26,6 +27,6 @@ defineProps<{
     <Head :title="capitalize(title)" />
     <PageHeading :data="pageHead" />
     <div class="p-4">
-        <UsagePanel :usage="usage" />
+        <UsagePanel :usage="usage" :detail="usageDetail" />
     </div>
 </template>

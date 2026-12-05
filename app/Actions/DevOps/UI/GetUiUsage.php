@@ -31,13 +31,13 @@ class GetUiUsage
      * @param  list<int>  $compareUserIds
      * @return array<string, mixed>
      */
-    public function report(int $days, ?string $page = null, array $compareUserIds = [], string $timezone = 'UTC'): array
+    public function report(int $days, array $compareUserIds = [], string $timezone = 'UTC'): array
     {
         return [
             ...Cache::remember("devops-ui-usage-$days", self::CACHE_SECONDS, fn () => $this->build($days)),
             'calendar' => Cache::remember('devops-ui-usage-calendar', self::CACHE_SECONDS, fn () => $this->calendar()),
             'hours'    => Cache::remember("devops-ui-usage-hours-$days-$timezone", self::CACHE_SECONDS, fn () => $this->hourly($days, $timezone)),
-            ...$this->details($days, $page, $compareUserIds),
+            ...$this->details($days, $compareUserIds),
         ];
     }
 
@@ -63,7 +63,7 @@ class GetUiUsage
     }
 
     /** @return array{timezone: string, since: string|null, cells: list<array{day: int, hour: int, seconds: float, users: float, clicks: float}>} */
-    public function hourly(int $days, string $timezone): array
+    public function hourly(int $days, string $timezone, ?int $userId = null): array
     {
         $local = "hour at time zone 'UTC' at time zone ?";
         $since = DB::table('ui_usage_hours')->selectRaw("min($local)::date as since", [$timezone])->value('since');
@@ -88,6 +88,7 @@ class GetUiUsage
             'timezone' => $timezone,
             'since'    => Carbon::parse($since)->toDateString(),
             'cells'    => DB::table('ui_usage_hours')
+                ->when($userId, fn (Builder $query) => $query->where('user_id', $userId))
                 ->where('hour', '>=', $from->copy()->utc()->toDateTimeString())
                 ->where('hour', '<', $today->copy()->utc()->toDateTimeString())
                 ->groupByRaw('1, 2')
@@ -105,14 +106,13 @@ class GetUiUsage
 
     /**
      * @param  list<int>  $compareUserIds
-     * @return array{page: array<string, mixed>|null, compare: list<array<string, mixed>>|null}
+     * @return array{compare: list<array<string, mixed>>|null}
      */
-    public function details(int $days, ?string $page, array $compareUserIds): array
+    public function details(int $days, array $compareUserIds): array
     {
         [$from, $to] = $this->period($days);
 
         return [
-            'page'    => $page ? $this->page($page, $from, $to) : null,
             'compare' => count($compareUserIds) === 2 ? array_map(fn (int $userId) => $this->person($userId, $from, $to), $compareUserIds) : null,
         ];
     }
@@ -125,9 +125,101 @@ class GetUiUsage
         return [$to->copy()->subDays($days - 1)->toDateString(), $to->toDateString()];
     }
 
-    public function rows(string $from, string $to): Builder
+    /** @param  array{module?: string, route?: string, user_id?: int, element?: string}  $scope */
+    public function rows(string $from, string $to, array $scope = []): Builder
     {
-        return DB::table('ui_usage')->whereBetween('date', [$from, $to]);
+        return DB::table('ui_usage')->whereBetween('date', [$from, $to])
+            ->when(isset($scope['module']), fn (Builder $query) => $query->whereRaw(self::MODULE.' = ?', [$scope['module']]))
+            ->when(isset($scope['route']), fn (Builder $query) => $query->where('route', $scope['route']))
+            ->when(isset($scope['user_id']), fn (Builder $query) => $query->where('ui_usage.user_id', $scope['user_id']))
+            ->when(isset($scope['element']), fn (Builder $query) => $query->where('element', $scope['element']));
+    }
+
+    public const array DETAIL_KEYS = [
+        'module'  => '/\A[A-Za-z0-9_\-]{1,60}\z/',
+        'page'    => '/\A[A-Za-z0-9_.\-]{1,150}\z/',
+        'person'  => '/\A[1-9][0-9]{0,9}\z/',
+        'element' => '/\A[A-Za-z0-9_.:\-]{1,160}\z/',
+    ];
+
+    public const int DETAIL_ROWS = 100;
+
+    /** @return array<string, mixed>|null */
+    public function detail(string $kind, string $key, int $days, string $timezone = 'UTC'): ?array
+    {
+        if (! isset(self::DETAIL_KEYS[$kind]) || ! preg_match(self::DETAIL_KEYS[$kind], $key)) {
+            return null;
+        }
+
+        return Cache::remember("devops-ui-usage-detail-$kind-$key-$days-$timezone", self::CACHE_SECONDS, function () use ($kind, $key, $days, $timezone) {
+            [$from, $to] = $this->period($days);
+            $scope       = match ($kind) {
+                'module'  => ['module' => $key],
+                'page'    => ['route' => $key],
+                'person'  => ['user_id' => (int) $key],
+                'element' => ['element' => $key],
+            };
+            $user = $kind === 'person' ? DB::table('users')->where('id', (int) $key)->first(['username', 'contact_name']) : null;
+
+            return [
+                'kind'   => $kind,
+                'key'    => $key,
+                'days'   => $days,
+                'name'   => $kind === 'person' ? ($user?->contact_name ?: $user?->username ?: '#'.$key) : $key,
+                'totals' => array_map('intval', (array) $this->rows($from, $to, $scope)
+                    ->selectRaw("count(distinct user_id) as users, coalesce(sum(seconds), 0) as seconds, coalesce(sum(views), 0) as views, coalesce(sum(clicks) filter (where element <> ''), 0) as clicks, count(distinct date) as days")->first()),
+                'daily'  => $this->daily($from, $to, $scope),
+                ...($kind === 'person' ? ['modules' => $this->scopedModules($from, $to, $scope), 'hours' => $this->hourly($days, $timezone, (int) $key)] : []),
+                ...($kind === 'page' ? [] : ['pages' => $this->scopedPages($from, $to, $scope)]),
+                ...($kind === 'person' ? [] : ['people' => $this->scopedPeople($from, $to, $scope)]),
+                ...($kind === 'element' ? [] : ['elements' => $this->elements($from, $to, $scope, self::DETAIL_ROWS)]),
+            ];
+        });
+    }
+
+    /** @return list<array{module: string, users: int, seconds: int, views: int, clicks: int}> */
+    public function scopedModules(string $from, string $to, array $scope): array
+    {
+        return $this->rows($from, $to, $scope)->groupByRaw(self::MODULE)->orderByRaw('sum(seconds) desc, sum(views) desc')
+            ->selectRaw(self::MODULE." as module, count(distinct user_id) as users, sum(seconds) as seconds, sum(views) as views, coalesce(sum(clicks) filter (where element <> ''), 0) as clicks")
+            ->get()->map(fn (object $row) => ['module' => $row->module, 'users' => (int) $row->users, 'seconds' => (int) $row->seconds, 'views' => (int) $row->views, 'clicks' => (int) $row->clicks])->all();
+    }
+
+    /** @return list<array{route: string, module: string, users: int, views: int, seconds: int, clicks: int}> */
+    public function scopedPages(string $from, string $to, array $scope): array
+    {
+        return $this->rows($from, $to, $scope)->groupBy('route')
+            ->orderByRaw("sum(seconds) desc, sum(clicks) filter (where element <> '') desc nulls last, sum(views) desc")->limit(self::DETAIL_ROWS)
+            ->selectRaw(self::MODULE." as module, route, count(distinct user_id) as users, sum(views) as views, sum(seconds) as seconds, coalesce(sum(clicks) filter (where element <> ''), 0) as clicks")
+            ->get()->map(fn (object $row) => ['route' => $row->route, 'module' => $row->module, 'users' => (int) $row->users, 'views' => (int) $row->views, 'seconds' => (int) $row->seconds, 'clicks' => (int) $row->clicks])->all();
+    }
+
+    /** @return list<array{user_id: int, name: string, seconds: int, views: int, clicks: int, days: int}> */
+    public function scopedPeople(string $from, string $to, array $scope): array
+    {
+        return $this->rows($from, $to, $scope)->leftJoin('users', 'users.id', '=', 'ui_usage.user_id')
+            ->groupBy('ui_usage.user_id', 'users.username', 'users.contact_name')
+            ->orderByRaw("sum(seconds) desc, sum(clicks) filter (where element <> '') desc nulls last")->limit(self::DETAIL_ROWS)
+            ->selectRaw("ui_usage.user_id, users.username, users.contact_name, sum(seconds) as seconds, sum(views) as views, coalesce(sum(clicks) filter (where element <> ''), 0) as clicks, count(distinct date) as days")
+            ->get()->map(fn (object $row) => [
+                'user_id' => (int) $row->user_id,
+                'name'    => $row->contact_name ?: $row->username ?: '#'.$row->user_id,
+                'seconds' => (int) $row->seconds,
+                'views'   => (int) $row->views,
+                'clicks'  => (int) $row->clicks,
+                'days'    => (int) $row->days,
+            ])->all();
+    }
+
+    public const int ELEMENT_ROWS = 500;
+
+    /** @return list<array{element: string, clicks: int, users: int, pages: int}> */
+    public function elements(string $from, string $to, array $scope = [], int $limit = self::ELEMENT_ROWS): array
+    {
+        return $this->rows($from, $to, $scope)->where('element', '<>', '')->groupBy('element')
+            ->orderByRaw('sum(clicks) desc, element')->limit($limit)
+            ->selectRaw('element, sum(clicks) as clicks, count(distinct user_id) as users, count(distinct route) as pages')
+            ->get()->map(fn (object $row) => ['element' => $row->element, 'clicks' => (int) $row->clicks, 'users' => (int) $row->users, 'pages' => (int) $row->pages])->all();
     }
 
     /** @return array<string, mixed> */
@@ -152,6 +244,7 @@ class GetUiUsage
             'daily'     => $this->daily($from, $to),
             'pages'     => $this->pages($from, $to, $days),
             'people'    => $this->people($from, $to),
+            'elements'  => $this->elements($from, $to),
         ];
     }
 
@@ -185,17 +278,17 @@ class GetUiUsage
             ->map(fn (object $row) => ['module' => $row->module, 'users' => (int) $row->users, 'seconds' => (int) $row->seconds, 'views' => (int) $row->views, 'clicks' => (int) $row->clicks]);
     }
 
-    /** @return list<array{date: string, users: int, seconds: int}> */
-    public function daily(string $from, string $to): array
+    /** @return list<array{date: string, users: int, seconds: int, clicks: int}> */
+    public function daily(string $from, string $to, array $scope = []): array
     {
-        $daily = $this->rows($from, $to)->groupBy('date')
-            ->selectRaw('date, count(distinct user_id) as users, sum(seconds) as seconds')
+        $daily = $this->rows($from, $to, $scope)->groupBy('date')
+            ->selectRaw("date, count(distinct user_id) as users, sum(seconds) as seconds, coalesce(sum(clicks) filter (where element <> ''), 0) as clicks")
             ->get()->keyBy(fn (object $row) => Carbon::parse($row->date)->toDateString());
 
         $days = [];
         for ($day = Carbon::parse($from); $day->lte(Carbon::parse($to)); $day->addDay()) {
             $date   = $day->toDateString();
-            $days[] = ['date' => $date, 'users' => (int) ($daily[$date]->users ?? 0), 'seconds' => (int) ($daily[$date]->seconds ?? 0)];
+            $days[] = ['date' => $date, 'users' => (int) ($daily[$date]->users ?? 0), 'seconds' => (int) ($daily[$date]->seconds ?? 0), 'clicks' => (int) ($daily[$date]->clicks ?? 0)];
         }
 
         return $days;
@@ -275,31 +368,6 @@ class GetUiUsage
                 'pages'      => (int) $row->pages,
                 'days'       => (int) $row->days,
             ])->all();
-    }
-
-    /** @return array{route: string, elements: list<array{element: string, clicks: int, users: int}>, users: list<array<string, mixed>>} */
-    public function page(string $route, string $from, string $to): array
-    {
-        $rows = fn () => $this->rows($from, $to)->where('route', $route);
-
-        return [
-            'route'    => $route,
-            'elements' => $rows()->where('element', '<>', '')->groupBy('element')
-                ->orderByRaw('sum(clicks) desc')->limit(50)
-                ->selectRaw('element, sum(clicks) as clicks, count(distinct user_id) as users')
-                ->get()->map(fn (object $row) => ['element' => $row->element, 'clicks' => (int) $row->clicks, 'users' => (int) $row->users])->all(),
-            'users'    => $rows()->leftJoin('users', 'users.id', '=', 'ui_usage.user_id')
-                ->groupBy('ui_usage.user_id', 'users.username', 'users.contact_name')
-                ->orderByRaw('sum(seconds) desc, sum(clicks) desc')->limit(20)
-                ->selectRaw("ui_usage.user_id, users.username, users.contact_name, sum(seconds) as seconds, sum(views) as views, coalesce(sum(clicks) filter (where element <> ''), 0) as clicks")
-                ->get()->map(fn (object $row) => [
-                    'user_id' => (int) $row->user_id,
-                    'name'    => $row->contact_name ?: $row->username ?: '#'.$row->user_id,
-                    'seconds' => (int) $row->seconds,
-                    'views'   => (int) $row->views,
-                    'clicks'  => (int) $row->clicks,
-                ])->all(),
-        ];
     }
 
     /** @return array<string, mixed> */

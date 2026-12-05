@@ -20,6 +20,7 @@ import ExceptionDetail, { ExceptionDetailData, ExceptionOccurrence } from "@/Com
 import TelemetrySeriesCards from "@/Components/DevOps/TelemetrySeriesCards.vue"
 import TelemetrySection from "@/Components/DevOps/TelemetrySection.vue"
 import TelemetryGroup from "@/Components/DevOps/TelemetryGroup.vue"
+import SectionRail from "@/Components/DevOps/SectionRail.vue"
 import { compact, GroupData, Point, Row, Run, SectionData, sectionDefinitions, SectionKey, sum, TraceKind } from "@/Components/DevOps/telemetry"
 
 library.add(faBell, faBriefcase, faCheckCircle, faClock, faDatabase, faEnvelope, faExclamationTriangle, faExternalLink, faGlobe, faHdd, faPaperPlane, faStream, faTerminal, faThLarge, faUsers)
@@ -169,18 +170,7 @@ const cacheHitRate = computed(() => {
 
 <template>
     <div class="lg:flex lg:items-start lg:gap-6">
-        <nav class="mb-4 flex gap-1 overflow-x-auto lg:sticky lg:top-4 lg:mb-0 lg:w-48 lg:shrink-0 lg:flex-col lg:overflow-visible" :aria-label="ctrans('Telemetry sections')">
-            <template v-for="railGroup in rail" :key="railGroup.title">
-                <div v-if="railGroup.title" class="hidden px-2 pb-1 pt-4 text-xs font-medium text-gray-500 lg:block">{{ railGroup.title }}</div>
-                <button v-for="item in railGroup.items" :key="item.key" :data-track="`tab:telemetry-${item.key}`" :aria-current="current === item.key ? 'page' : undefined"
-                    class="flex items-center gap-2 whitespace-nowrap rounded-md px-2 py-1.5 text-left text-sm"
-                    :class="current === item.key ? 'bg-[var(--app-accent-soft)] font-medium text-[var(--app-accent-deep)]' : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900'"
-                    @click="selectSection(item.key)">
-                    <FontAwesomeIcon :icon="item.icon" fixed-width aria-hidden="true" />
-                    {{ item.title }}
-                </button>
-            </template>
-        </nav>
+        <SectionRail :groups="rail" :current="current" track="telemetry" :label="ctrans('Telemetry sections')" @select="key => selectSection(key as SectionKey)" />
 
         <div class="min-w-0 flex-1 space-y-4">
             <div class="flex flex-wrap items-center gap-3">

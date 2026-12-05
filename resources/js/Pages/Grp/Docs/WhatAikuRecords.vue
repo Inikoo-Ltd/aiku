@@ -27,6 +27,7 @@ const sections = [
         title: ctrans("How you use the screens"),
         what: [
             ctrans("How long you are active on each screen, and how many times you click named buttons, tabs and menu items. It is saved as one total per person, per screen, per day."),
+            ctrans("A second total is saved per person, per hour: active time, screens opened and clicks in that hour, without the names of the screens. It shows at which hours of the day each person uses Aiku."),
             ctrans("Only the name of the screen and of the button is saved. No text from the screen, no customer details and nothing you type."),
             ctrans("Active time is time with clicks, typing or scrolling in Aiku in the browser. It is not your hours worked: reading, calls, the mobile apps and work away from the computer do not count."),
         ],
