@@ -2,7 +2,7 @@ import { router } from "@inertiajs/vue3"
 
 const IDLE_CAP_MS = 60_000
 const FLUSH_ON_NAVIGATE_AFTER_MS = 60_000
-const FLUSH_WHILE_WORKING_AFTER_MS = 600_000
+const FLUSH_WHILE_WORKING_AFTER_MS = 120_000
 const VALID_ROUTE = /^[A-Za-z0-9_.\-]{1,150}$/
 const VALID_ELEMENT = /^[A-Za-z0-9_.:\-]{1,160}$/
 
