@@ -73,7 +73,7 @@ defineExpose({ startEditing })
 		</div>
 		<p v-if="errorMessage" class="basis-full text-red-600">{{ errorMessage }}</p>
 	</div>
-	<div v-else-if="description" class="group" :class="inHeader ? 'max-w-[60vw] whitespace-nowrap font-normal tracking-normal' : 'mt-2'" v-tooltip="ctrans('Seen by your team and the agent, never by the supplier')">
+	<div v-else-if="description" class="group" :class="inHeader ? 'max-w-[60vw] whitespace-nowrap font-normal tracking-normal' : 'mt-2'">
 		<div v-if="!inHeader" class="text-xs text-gray-500">{{ ctrans("Description") }}</div>
 		<div class="flex items-start gap-1" :class="inHeader ? 'text-xs leading-4 text-gray-600' : 'text-sm text-gray-700'">
 			<span class="min-w-0" :class="inHeader ? 'truncate' : 'break-words'">{{ description }}</span>
@@ -82,7 +82,7 @@ defineExpose({ startEditing })
 			</button>
 		</div>
 	</div>
-	<button v-else-if="canEdit && !inHeader" type="button" class="flex items-center gap-1 text-xs font-normal tracking-normal text-gray-500 hover:text-[var(--app-accent)]" :class="inHeader ? '' : 'mt-2'" v-tooltip="ctrans('A short description to tell this order apart, seen by your team and the agent, never by the supplier')" @click="startEditing">
+	<button v-else-if="canEdit && !inHeader" type="button" class="flex items-center gap-1 text-xs font-normal tracking-normal text-gray-500 hover:text-[var(--app-accent)]" :class="inHeader ? '' : 'mt-2'" @click="startEditing">
 		<FontAwesomeIcon icon="fal fa-plus" fixed-width aria-hidden="true" />
 		{{ ctrans("Add description") }}
 	</button>
