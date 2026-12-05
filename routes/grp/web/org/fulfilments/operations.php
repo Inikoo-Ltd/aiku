@@ -86,6 +86,7 @@ Route::prefix('recurring_bills')->as('recurring_bills')->group(function () {
     Route::get('', IndexRecurringBills::class)->name('.index');
     Route::get('current', [IndexRecurringBills::class, 'current'])->name('.current.index');
     Route::get('former', [IndexRecurringBills::class, 'former'])->name('.former.index');
+    Route::get('month-end-check', [IndexRecurringBills::class, 'monthEndCheck'])->name('.month_end_check.index');
 
     Route::get('{recurringBill}', ShowRecurringBill::class)->name('.show');
 

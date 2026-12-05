@@ -34,6 +34,21 @@ trait WithRecurringBillsSubNavigation
             ],
 
             [
+                "label"    => __("Month-end check"),
+                "route"    => [
+                    "name"       => "grp.org.fulfilments.show.operations.recurring_bills.month_end_check.index",
+                    "parameters" => [
+                        'organisation' => $parent->organisation->slug,
+                        'fulfilment'   => $parent->slug
+                    ],
+                ],
+                "leftIcon" => [
+                    "icon"    => ["fal", "fa-clipboard-check"],
+                    "tooltip" => __("Month-end check"),
+                ],
+            ],
+
+            [
                 "number"   => $parent->stats->number_recurring_bills_status_former,
                 "label"    => __("Former"),
                 'align'  => 'right',
