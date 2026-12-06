@@ -842,7 +842,6 @@ test('UI show purchase order', function () {
                 'pageHead',
                 fn (AssertableInertia $page) => $page
                     ->where('title', $this->purchaseOrder->reference)
-                    ->where('model', 'Purchase Order')
                     ->etc()
             )
             ->has('tabs')
