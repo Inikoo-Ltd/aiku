@@ -189,8 +189,9 @@ aiku_alert() {
     body=$(printf '%s' "$text" | tail -n +2)
     payload=$(printf '{"key": %s, "state": %s, "title": %s, "body": %s}' \
         "$(json_string "$key")" "$(json_string "$state")" "$(json_string "$title")" "$(json_string "$body")")
-    code=$(curl -sS -m 15 -o /dev/null -w '%{http_code}' -X POST \
-        -H 'Content-type: application/json' -H 'Accept: application/json' -H "Authorization: Bearer $token" \
+    # The token goes in on stdin: on the command line any user on the box could read it with ps.
+    code=$(printf 'Authorization: Bearer %s\n' "$token" | curl -sS -m 15 -o /dev/null -w '%{http_code}' -X POST \
+        -H 'Content-type: application/json' -H 'Accept: application/json' -H @- \
         --data "$payload" "$url" 2>&1)
     case $code in
         2*) return 0 ;;
@@ -373,11 +374,13 @@ self_test() {
 
     local aikusent
     aikusent=$(mktemp)
-    curl() { printf '%s\n' "$@" > "$aikusent"; printf 200; }
+    curl() { { printf '%s\n' "$@"; cat; } > "$aikusent"; printf 200; }
     DISK_ALERT_AIKU_TOKEN='' ENV_FILE=/nonexistent aiku_alert 'disk:box:/' firing 'x'
     check "$(cat "$aikusent")" '' 'no aiku call without a token'
     DISK_ALERT_AIKU_TOKEN=tok DISK_ALERT_AIKU_URL=https://aiku.example/webhooks/server-alerts aiku_alert 'disk:box:/' resolved "✅ **Disk recovered — box**"$'\n'"**Used:** 70%"
     check "$(grep -c -x -e 'Authorization: Bearer tok' -e 'https://aiku.example/webhooks/server-alerts' "$aikusent")" 2 'aiku gets the token and its webhook'
+    check "$(grep -c 'Bearer' "$aikusent")" 1 'the token is sent once, on stdin, not as an argument'
+    check "$(grep -c -x -e '@-' "$aikusent")" 1 'curl reads the token header from stdin'
     check "$(grep -o '"key": "disk:box:/", "state": "resolved"' "$aikusent")" '"key": "disk:box:/", "state": "resolved"' 'aiku gets the key and the state'
     check "$(grep -o '"body": "\*\*Used:\*\* 70%"' "$aikusent")" '"body": "**Used:** 70%"' 'the first line is the title, the rest the body'
     unset -f curl
