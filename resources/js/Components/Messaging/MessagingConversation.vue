@@ -19,7 +19,7 @@ import { usePage, router, Link } from "@inertiajs/vue3"
 import { ctrans } from "@/Composables/useTrans"
 import { formatDistanceToNow, isToday, isYesterday } from "date-fns"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
-import { faTimes, faChevronDown, faPaperPlane, faChevronLeft, faQuoteLeft, faPaperclip, faSmile, faExpandAlt, faCheck, faCheckDouble, faExclamationCircle, faComments, faCheckCircle, faCircle, faSpinner, faBan, faEye, faEyeSlash, faChevronRight, faLink, faExternalLink, faInfoCircle, faPencil, faShare } from "@fal"
+import { faTimes, faChevronDown, faPaperPlane, faChevronLeft, faQuoteLeft, faPaperclip, faSmile, faExpandAlt, faCheck, faCheckDouble, faExclamationCircle, faComments, faCheckCircle, faCircle, faSpinner, faBan, faEye, faEyeSlash, faChevronRight, faLink, faExternalLink, faInfoCircle, faPencil, faShare, faSirenOn } from "@fal"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import Image from "@/Common/Components/Image.vue"
 import MessageAssistantStatus from "@/Components/Messaging/MessageAssistantStatus.vue"
@@ -83,7 +83,7 @@ import { directChatHorizon, slackMessagesBetween, useDirectSlackMessages } from 
 import { keepPopoverInPanel } from "@/Composables/keepPopoverInPanel"
 import { useStickToBottom } from "@/Composables/useStickToBottom"
 
-library.add(faTimes, faChevronDown, faPaperPlane, faChevronLeft, faQuoteLeft, faPaperclip, faSmile, faExpandAlt, faCheck, faCheckDouble, faExclamationCircle, faComments, faCheckCircle, faCircle, faSpinner, faBan, faEye, faEyeSlash, faChevronRight, faLink, faExternalLink, faInfoCircle, faPencil, faShare)
+library.add(faTimes, faChevronDown, faPaperPlane, faChevronLeft, faQuoteLeft, faPaperclip, faSmile, faExpandAlt, faCheck, faCheckDouble, faExclamationCircle, faComments, faCheckCircle, faCircle, faSpinner, faBan, faEye, faEyeSlash, faChevronRight, faLink, faExternalLink, faInfoCircle, faPencil, faShare, faSirenOn)
 
 const GifPicker = defineAsyncComponent(() => import("./GifPicker.vue"))
 const EmojiPicker = defineAsyncComponent(() => import("./EmojiPicker.vue"))
@@ -291,7 +291,7 @@ const otherParticipants = computed(() => participants.value.filter((p) => p.id !
 const displayName = computed(() => props.conversation.name || otherParticipants.value.map((p) => nameFor(p.id, p.name)).join(", "))
 const headerName = computed(() => props.conversation.name || (otherParticipants.value.length === 1 ? nameWithOriginal(otherParticipants.value[0].id, otherParticipants.value[0].name) : displayName.value))
 const authorName = (message: StaffMessage) => nameFor(message.user_id, message.user_name)
-const displayAvatar = computed(() => otherParticipants.value[0]?.avatar ?? null)
+const displayAvatar = computed(() => (isGroupChat.value ? null : otherParticipants.value[0]?.avatar ?? null))
 const lastSeenAt = computed(() => props.conversation.type === "dm" && otherParticipants.value[0]?.last_seen_at ? otherParticipants.value[0].last_seen_at : null)
 
 const now = ref(Date.now())
@@ -1192,9 +1192,13 @@ const onReactionPick = (emoji: string) => {
                 <FontAwesomeIcon icon="fal fa-chevron-left" fixed-width aria-hidden="true" />
             </button>
             <StaffTeamCrest v-if="conversation.team" :name="conversation.name" :crest="conversation.team.crest" :logo="conversation.team.logo" :region="conversation.team.region" :size="28" />
+            <span v-else-if="conversation.is_alerts_feed" class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-red-500" :class="fullScreen ? 'bg-gray-200' : 'bg-[var(--chat-line)]'">
+                <FontAwesomeIcon icon="fal fa-siren-on" fixed-width aria-hidden="true" />
+            </span>
             <div v-else class="relative h-7 w-7 shrink-0">
                 <div class="h-full w-full rounded-full overflow-hidden" :class="fullScreen ? 'bg-gray-200' : 'bg-[var(--chat-line)]'">
                     <Image v-if="displayAvatar" :src="displayAvatar" :alt="displayName" image-cover />
+                    <span v-else-if="isGroupChat" class="flex items-center justify-center h-full text-xs" :class="fullScreen ? 'text-gray-600' : 'text-[var(--chat-text)]'"><FontAwesomeIcon icon="fal fa-comments" fixed-width aria-hidden="true" /></span>
                     <span v-else class="flex items-center justify-center h-full text-xs" :class="fullScreen ? 'text-gray-600' : 'text-[var(--chat-text)]'">{{ displayName?.[0] }}</span>
                 </div>
                 <StaffPresenceDot class="absolute bottom-0 right-0 z-[1]" :ring="fullScreen ? 'ring-white' : 'ring-[var(--chat-bg)]'" :user-id="otherUserId" />
