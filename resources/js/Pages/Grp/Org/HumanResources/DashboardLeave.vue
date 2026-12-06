@@ -202,7 +202,7 @@ const hasDepartments = computed(() => parsedDepartmentOptions.value.length > 0 |
 const sortOptions = computed(() => [
 	{ value: "first_name", label: ctrans("First Name") },
 	{ value: "last_name", label: ctrans("Last Name") },
-	...(hasDepartments.value ? [{ value: "department", label: ctrans("Department") }] : []),
+	...(hasDepartments.value ? [{ value: "department", label: ctrans("Team department") }] : []),
 ])
 
 const isFirstNameSort = computed(() => ["first_name", "name"].includes(selectedSortBy.value))
@@ -907,7 +907,7 @@ const submitExport = () => {
 						{{ option.label }}
 					</button>
 				</div>
-				<div v-if="hasDepartments" class="flex flex-wrap items-center gap-1" :aria-label="ctrans('Department')">
+				<div v-if="hasDepartments" class="flex flex-wrap items-center gap-1" :aria-label="ctrans('Team department')">
 					<button type="button" class="rounded-full border px-2.5 py-0.5 text-xs transition-colors" :class="!selectedDepartment ? 'border-gray-700 bg-gray-700 text-white hover:bg-gray-800' : 'border-gray-300 text-gray-600 hover:border-gray-500 hover:bg-gray-100 hover:text-gray-900'" @click="pickDepartment(null)">
 						{{ ctrans("All Departments") }}
 					</button>
@@ -1328,7 +1328,7 @@ const submitExport = () => {
 				<div class="grid grid-cols-2 gap-4">
 					<div v-if="hasDepartments">
 						<label class="block text-sm font-medium text-gray-700 mb-1">{{
-							ctrans("Department")
+							ctrans("Team department")
 						}}</label>
 						<Select
 							v-model="exportForm.department"
