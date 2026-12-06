@@ -1863,6 +1863,27 @@ describe('Alerts feed in Verba, INI-665', function () {
         expect(($this->latestAlert)()->body)->toBe("🚨 Website Down Alert 🚨\n\nURL: https://down.example.test\nStatus Code: 503\nError: Received status code: 503");
         Http::assertSent(fn ($request) => str_contains($request->url(), 'discord.com') && str_contains($request['content'], '<@&1164019425154969600>'));
     });
+
+    test('Devops Servers lists open alerts first and those resolved in the last day, only to members of the Alerts feed', function () {
+        $open     = App\Actions\Chat\Staff\Alert\RaiseStaffAlert::run($this->group->id, 'Disk 91% on boro', 'Used: 91%', 'devops-page:open');
+        $resolved = App\Actions\Chat\Staff\Alert\RaiseStaffAlert::run($this->group->id, 'Queue backlog', '', 'devops-page:resolved');
+        App\Actions\Chat\Staff\Alert\ResolveStaffAlert::byKey($this->group->id, 'devops-page:resolved', 'Back to normal');
+        $old = App\Actions\Chat\Staff\Alert\RaiseStaffAlert::run($this->group->id, 'Old problem', '', 'devops-page:old');
+        $old->update(['status' => App\Models\Chat\StaffAlert::STATUS_RESOLVED, 'resolved_at' => now()->subDays(2)]);
+
+        $this->actingAs($this->engineer)->get(route('grp.devops.servers.index'))->assertInertia(fn (Inertia\Testing\AssertableInertia $page) => $page
+            ->where('alerts.feed_ulid', $this->feed->ulid)
+            ->where('alerts.alerts', function ($alerts) use ($open, $resolved, $old) {
+                $ids = collect($alerts)->pluck('id');
+
+                return $ids->search($open->id) < $ids->search($resolved->id)
+                    && !$ids->contains($old->id)
+                    && collect($alerts)->firstWhere('id', $open->id)['title'] === 'Disk 91% on boro';
+            }));
+
+        DB::table('staff_conversation_participants')->where('staff_conversation_id', $this->feed->id)->where('user_id', $this->engineer->id)->update(['left_at' => now()]);
+        $this->actingAs($this->engineer)->get(route('grp.devops.servers.index'))->assertInertia(fn (Inertia\Testing\AssertableInertia $page) => $page->where('alerts', null));
+    });
 });
 
 test('ui usage adds page time, views and element clicks per day, user and route', function () {

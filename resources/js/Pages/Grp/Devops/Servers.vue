@@ -18,6 +18,7 @@ import ServerUsageCard, { ServerSummary } from "@/Components/DevOps/ServerUsageC
 import DatabaseReplicas, { DatabaseReplica } from "@/Components/DevOps/DatabaseReplicas.vue"
 import DatabaseBackups, { DatabaseBackupsReport } from "@/Components/DevOps/DatabaseBackups.vue"
 import DisasterRecovery, { DisasterRecoveryReport } from "@/Components/DevOps/DisasterRecovery.vue"
+import ServerAlerts, { ServerAlertsReport } from "@/Components/DevOps/ServerAlerts.vue"
 import { LiveServerReading, useLiveServerMetrics } from "@/Composables/useLiveServerMetrics"
 
 library.add(faDatabase, faExclamationTriangle, faServer)
@@ -30,6 +31,7 @@ const props = defineProps<{
     databaseReplicas: DatabaseReplica[]
     databaseBackups: DatabaseBackupsReport | null
     disasterRecovery: DisasterRecoveryReport
+    alerts: ServerAlertsReport | null
 }>()
 
 const { readings: liveReadings } = useLiveServerMetrics(props.liveReadings)
@@ -63,6 +65,7 @@ const serverGroups = computed(() => props.servers.reduce<Record<string, ServerSu
     </div>
 
     <div class="p-4">
+        <ServerAlerts v-if="alerts" :report="alerts" class="mb-6" />
         <div class="mb-6 grid grid-cols-1 gap-6 xl:flex">
             <section v-for="(groupServers, group) in serverGroups" :key="group" class="min-w-0" :style="{ flexGrow: groupServers.length, flexBasis: 0, '--cols': groupServers.length }">
                 <h4 class="mb-2 text-xs font-medium uppercase tracking-wide text-gray-500">{{ ctrans(group) }}</h4>

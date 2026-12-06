@@ -17,7 +17,10 @@ use App\Models\DevOps\CiRun;
 use App\Actions\DevOps\CiMetricSnapshot\StoreCoverageSnapshot;
 use App\Actions\UI\Dashboards\ShowGroupDashboard;
 use App\Actions\UI\WithInertia;
+use App\Models\Chat\StaffAlert;
+use App\Models\Chat\StaffConversation;
 use App\Models\SysAdmin\Group;
+use App\Models\SysAdmin\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -86,7 +89,7 @@ class ShowDevopsDashboard extends OrgAction
                     ],
                 ],
                 ...match ($section) {
-                    'servers'   => $this->getServersProps(),
+                    'servers'   => $this->getServersProps($request->user()),
                     'delivery'  => [
                         'ciRuns'     => $this->getCiRuns(),
                         'codeHealth' => Inertia::optional(fn () => $this->getCodeHealth()),
@@ -123,14 +126,41 @@ class ShowDevopsDashboard extends OrgAction
     }
 
     /** @return array<string, mixed> */
-    public function getServersProps(): array
+    public function getServersProps(?User $user = null): array
     {
         return [
+            'alerts'           => $user ? $this->getAlerts($user) : null,
             'servers'          => $servers = $this->getServerSummaries(),
             'databaseReplicas' => rescue(fn () => MonitorDatabaseReplicas::make()->report(), []),
             'databaseBackups'  => rescue(fn () => MonitorDatabaseReplicas::make()->backupReport(), null),
             'disasterRecovery' => $this->getDisasterRecovery(),
             'liveReadings'     => $servers->mapWithKeys(fn (object $server) => [$server->slug => StoreServerLiveMetric::recentReadings($server->slug)]),
+        ];
+    }
+
+    /**
+     * Open alerts and those resolved in the last day. Alert text is message text, so only members of the Alerts feed see it.
+     *
+     * @return array{feed_ulid: string, alerts: array<int, array<string, mixed>>}|null
+     */
+    public function getAlerts(User $user): ?array
+    {
+        $feed = StaffConversation::where('group_id', $this->group->id)->where('is_alerts_feed', true)->first();
+        if (!$feed || !$feed->isActiveParticipant($user)) {
+            return null;
+        }
+
+        $alerts = StaffAlert::where('group_id', $this->group->id)
+            ->where(fn ($query) => $query->where('status', '<>', StaffAlert::STATUS_RESOLVED)->orWhere('resolved_at', '>', now()->subDay()))
+            ->with(['message:id,body', 'acknowledgedBy', 'resolvedBy'])
+            ->orderByRaw('status = ? ', [StaffAlert::STATUS_RESOLVED])
+            ->orderByDesc('last_seen_at')
+            ->limit(50)
+            ->get();
+
+        return [
+            'feed_ulid' => $feed->ulid,
+            'alerts'    => $alerts->map(fn (StaffAlert $alert) => [...$alert->summary(), 'title' => mb_strimwidth(strtok((string) $alert->message?->body, "\n") ?: '', 0, 160, '…')])->all(),
         ];
     }
 
