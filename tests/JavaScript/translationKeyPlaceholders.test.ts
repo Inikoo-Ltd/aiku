@@ -153,7 +153,7 @@ test("a word with two meanings is looked up by a key of its own at each call sit
 		["app/Actions/Production/PartnerShippingList/UI/IndexPrePickList.php", /__\('Lines?'\)/, "lines"],
 		["resources/js/Components/SalesAnalysis/SalesAnalysisReport.vue", /ctrans\("Lines"\)/, "Draw lines"],
 		["app/Actions/Production/Restock/UI/ShowToRestock.php", /__\('Watch'\)/, "On watch"],
-		["resources/js/Components/DevOps/TelemetryPanel.vue", /ctrans\("Jobs"\)/, "Queue jobs"],
+		["resources/js/Components/DevOps/telemetry.ts", /ctrans\("Jobs"\)/, "Queue jobs"],
 		["resources/js/Components/Tables/Grp/Org/CRM/TableCustomerReorderProducts.vue", /ctrans\("Due"\)/, "Due now"],
 		["resources/js/Pages/Grp/Org/HumanResources/LeaveAdmin.vue", /ctrans\('Record'\)/, "Record leave"],
 		["resources/js/Components/Seo/SeoAiVisibilityOverview.vue", /ctrans\("Named"\)/, "Brand named"],

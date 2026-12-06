@@ -75,7 +75,7 @@ export const sectionDefinitions = (): SectionDefinition[] => {
     return [
         { key: "dashboard", title: ctrans("Dashboard"), icon: "fal fa-th-large", rail: "main", noun: "", chart: [], columns: [], hasTotal: false, hasTiming: false, hasDurationChart: false, canDrill: false, defaultSort: "" },
         { key: "requests", title: ctrans("Requests"), icon: "fal fa-globe", rail: "activity", noun: ctrans("Routes"), chart: statusCounts(), columns: statusCounts(), canDrill: true, trace: "request", ...timed },
-        { key: "jobs", title: ctrans("Jobs"), icon: "fal fa-briefcase", rail: "activity", noun: ctrans("Jobs"), chart: jobCounts, columns: [{ key: "queued", label: ctrans("Queued"), tone: "neutral" }, ...jobCounts], canDrill: true, trace: "job", ...timed },
+        { key: "jobs", title: ctrans("Queue jobs"), icon: "fal fa-briefcase", rail: "activity", noun: ctrans("Queue jobs"), chart: jobCounts, columns: [{ key: "queued", label: ctrans("Queued"), tone: "neutral" }, ...jobCounts], canDrill: true, trace: "job", ...timed },
         { key: "commands", title: ctrans("Commands"), icon: "fal fa-terminal", rail: "activity", noun: ctrans("Commands"), chart: commandCounts, columns: commandCounts, canDrill: true, trace: "command", ...timed },
         { key: "scheduledTasks", title: ctrans("Scheduled tasks"), icon: "fal fa-clock", rail: "activity", noun: ctrans("Scheduled tasks"), chart: taskCounts, columns: taskCounts, canDrill: true, ...timed },
         { key: "exceptions", title: ctrans("Exceptions"), icon: "fal fa-exclamation-triangle", rail: "activity", noun: ctrans("Exceptions"), chart: exceptionCounts, columns: [...exceptionCounts, { key: "users_count", label: ctrans("Users"), tone: "neutral" }], hasTotal: true, hasTiming: false, hasDurationChart: false, canDrill: false, defaultSort: "occurrences" },
@@ -88,7 +88,7 @@ export const sectionDefinitions = (): SectionDefinition[] => {
             { key: "client_errors", label: "4xx", tone: "warn" },
             { key: "server_errors", label: "5xx", tone: "bad" },
             { key: "exceptions", label: ctrans("Exceptions"), tone: "bad" },
-            { key: "jobs", label: ctrans("Jobs"), tone: "neutral" },
+            { key: "jobs", label: ctrans("Queue jobs"), tone: "neutral" },
         ], hasTotal: true, hasTiming: false, hasDurationChart: false, canDrill: false, defaultSort: "calls" },
         { key: "logs", title: ctrans("Logs"), icon: "fal fa-stream", rail: "monitoring", noun: "", chart: [], columns: [], hasTotal: false, hasTiming: false, hasDurationChart: false, canDrill: false, defaultSort: "" },
     ]
