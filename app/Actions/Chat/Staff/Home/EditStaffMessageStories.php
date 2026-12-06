@@ -152,7 +152,7 @@ class EditStaffMessageStories
     {
         return StaffMessage::query()
             ->with(['conversation', 'user'])
-            ->whereHas('conversation', fn ($query) => $query->where('group_id', $group->id)->where('type', 'group')->whereNull('context_type')->whereNotNull('name'))
+            ->whereHas('conversation', fn ($query) => $query->where('group_id', $group->id)->where('type', 'group')->whereNull('context_type')->whereNotNull('name')->where('is_alerts_feed', false))
             ->whereNull('parent_id')
             ->whereNull('staff_call_id')
             ->when($afterId, fn ($query) => $query->where('id', '>', $afterId), fn ($query) => $query->where('created_at', '>=', now()->subHours(self::FIRST_RUN_HOURS)))

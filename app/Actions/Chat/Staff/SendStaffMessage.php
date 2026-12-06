@@ -12,6 +12,7 @@ use App\Actions\Chat\Staff\Assistant\StoreVerbaQuestion;
 use App\Actions\Chat\Staff\Home\QuickEditStaffMessageStory;
 use App\Actions\Chat\Staff\Voice\TranscribeStaffVoiceMessage;
 use App\Actions\Helpers\Media\StoreMediaFromFile;
+use App\Actions\Tasks\GetAikuAssistant;
 use App\Events\StaffMessageSent;
 use App\Http\Resources\Chat\StaffMessageResource;
 use App\Models\Chat\StaffConversation;
@@ -23,6 +24,7 @@ use Illuminate\Support\Arr;
 use Illuminate\Support\Str;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Lorisleiva\Actions\ActionRequest;
 use Lorisleiva\Actions\Concerns\AsAction;
 
@@ -35,6 +37,8 @@ class SendStaffMessage
      */
     public function handle(StaffConversation $conversation, User $sender, array $modelData): StaffMessage
     {
+        self::ensureMayStart($conversation, $sender, $modelData['parent_id'] ?? null);
+
         $body      = trim(strip_tags($modelData['body'] ?? ''));
         $forwardOf = ($modelData['forward_of'] ?? null) instanceof StaffMessage ? $modelData['forward_of'] : null;
 
@@ -43,7 +47,7 @@ class SendStaffMessage
             'parent_id'   => $modelData['parent_id'] ?? null,
             'body'        => $body,
             'language_id' => $modelData['language_id'] ?? $sender->language_id,
-            'mentions'    => isset($modelData['verba_question_id']) || $forwardOf ? [] : $this->resolveMentions($conversation, $body),
+            'mentions'    => isset($modelData['verba_question_id']) || $forwardOf || ($conversation->isAlertsFeed() && $sender->username === GetAikuAssistant::USERNAME) ? [] : $this->resolveMentions($conversation, $body),
             'verba_question_id' => $modelData['verba_question_id'] ?? null,
             'is_important'      => (bool) ($modelData['is_important'] ?? false),
             'is_forwarded'      => $forwardOf !== null,
@@ -194,6 +198,16 @@ class SendStaffMessage
         }
 
         return array_values($mentions);
+    }
+
+    /**
+     * In the Alerts feed only Aiku starts a message; people talk about an alert by replying to it (INI-665).
+     */
+    public static function ensureMayStart(StaffConversation $conversation, User $sender, ?int $parentId): void
+    {
+        if ($conversation->isAlertsFeed() && $sender->username !== GetAikuAssistant::USERNAME && (!$parentId || !$conversation->messages()->whereKey($parentId)->exists())) {
+            throw ValidationException::withMessages(['body' => __('Only Aiku starts a message in Alerts. Reply to an alert to talk about it.')]);
+        }
     }
 
     public function authorize(ActionRequest $request): bool

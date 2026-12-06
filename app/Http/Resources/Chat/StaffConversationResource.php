@@ -224,6 +224,7 @@ class StaffConversationResource extends JsonResource
             'name'            => in_array($this->context_type, ['Order', 'DeliveryNote', 'PickingSession'], true) ? ($this->context?->reference ?? $this->name) : $this->name,
             'purpose'         => $this->purpose,
             'is_open'         => (bool) $this->is_open,
+            'is_alerts_feed'  => (bool) $this->is_alerts_feed,
             'context_type'    => $this->context_type,
             'context_id'      => $this->context_id,
             'context_label'   => $this->context?->reference ?? $this->name,

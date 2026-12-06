@@ -15,6 +15,7 @@ use App\Models\Chat\StaffConversation;
 use App\Models\SysAdmin\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\Rule;
 use Lorisleiva\Actions\ActionRequest;
 use Lorisleiva\Actions\Concerns\AsController;
 
@@ -30,10 +31,11 @@ class SendMobileStaffMessage
         abort_unless($staffConversation->canBeWrittenToBy($user) && !$staffConversation->isWriteClosedTo($user), 403);
 
         $data = Validator::make($request->all(), [
-            'body' => ['required', 'string', 'max:5000'],
+            'body'      => ['required', 'string', 'max:5000'],
+            'parent_id' => ['sometimes', 'nullable', 'integer', Rule::exists('staff_messages', 'id')->where('staff_conversation_id', $staffConversation->id)],
         ])->validate();
 
-        $message = SendStaffMessage::make()->handle($staffConversation, $user, ['body' => $data['body']]);
+        $message = SendStaffMessage::make()->handle($staffConversation, $user, ['body' => $data['body'], 'parent_id' => $data['parent_id'] ?? null]);
         StoreVerbaQuestion::run($message, $user);
 
         return response()->json(['data' => $this->messagePayload($message->load('user'), $user)]);

@@ -8,6 +8,7 @@
 
 namespace App\Actions\Chat\Staff\Scheduled;
 
+use App\Actions\Chat\Staff\SendStaffMessage;
 use App\Actions\Chat\Staff\Slack\Write\SendSlackMessage;
 use App\Http\Resources\Chat\StaffMessageScheduleResource;
 use App\Models\Chat\SlackChannel;
@@ -91,6 +92,10 @@ class ScheduleStaffMessage
             SendSlackMessage::make()->withMentions($text, $user, $slackChannel, $notifyEveryone);
 
             return;
+        }
+
+        if ($conversation) {
+            SendStaffMessage::ensureMayStart($conversation, $user, $parentId);
         }
 
         if (!$user->status || !$conversation?->canBeWrittenToBy($user)) {

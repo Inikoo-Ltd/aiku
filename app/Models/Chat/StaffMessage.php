@@ -187,6 +187,11 @@ class StaffMessage extends Model implements HasMedia
         return $this->hasOne(VerbaApproval::class);
     }
 
+    public function alert(): HasOne
+    {
+        return $this->hasOne(StaffAlert::class);
+    }
+
     public function attachment(): BelongsTo
     {
         return $this->belongsTo(Media::class, 'media_id');

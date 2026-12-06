@@ -174,8 +174,32 @@ decide_free() {
     echo quiet
 }
 
+# Also raises the alert in aiku's Verba Alerts feed (INI-665), keyed per host and mount so
+# a repeat adds to the open alert and the recovery resolves it. It needs aiku up, so it
+# never replaces the channels above; a failure here only lands in the fallback log.
+aiku_alert() {
+    local key=$1 state=$2 text=$3 url token title body payload code
+    [ "$DRY_RUN" = 1 ] && { printf 'WOULD RAISE IN AIKU (%s, %s)\n' "$key" "$state"; return 0; }
+
+    token=${DISK_ALERT_AIKU_TOKEN:-$(env_value SERVER_ALERTS_TOKEN)}
+    url=${DISK_ALERT_AIKU_URL:-https://$(env_value APP_DOMAIN)/webhooks/server-alerts}
+    [ -n "$token" ] || return 0
+
+    title=$(printf '%s' "$text" | head -1)
+    body=$(printf '%s' "$text" | tail -n +2)
+    payload=$(printf '{"key": %s, "state": %s, "title": %s, "body": %s}' \
+        "$(json_string "$key")" "$(json_string "$state")" "$(json_string "$title")" "$(json_string "$body")")
+    code=$(curl -sS -m 15 -o /dev/null -w '%{http_code}' -X POST \
+        -H 'Content-type: application/json' -H 'Accept: application/json' -H "Authorization: Bearer $token" \
+        --data "$payload" "$url" 2>&1)
+    case $code in
+        2*) return 0 ;;
+        *) fallback "$title" "aiku returned HTTP $code"; return 1 ;;
+    esac
+}
+
 run_checks() {
-    local host now mount pct avail state_file prev_pct prev_ts verdict level is_critical avail_checked
+    local host now mount pct avail state_file prev_pct prev_ts verdict level is_critical avail_checked message
     host=$(hostname -s 2>/dev/null || hostname)
     now=$(date +%s)
     mkdir -p "$STATE_DIR" 2>/dev/null
@@ -206,14 +230,19 @@ run_checks() {
         case $verdict in
             alert|realert)
                 if [ "$is_critical" = 1 ]; then
-                    notify "🚨 **Disk critical — ${host}** 🚨"$'\n'"**Mount:** ${mount}"$'\n'"**Used:** ${pct}%"$'\n'"**Free:** $(human_kb "$avail")"$'\n'"A full disk stops Redis writes and takes the site down. Free space now." 1
+                    message="🚨 **Disk critical — ${host}** 🚨"$'\n'"**Mount:** ${mount}"$'\n'"**Used:** ${pct}%"$'\n'"**Free:** $(human_kb "$avail")"$'\n'"A full disk stops Redis writes and takes the site down. Free space now."
+                    notify "$message" 1
                 else
-                    notify "⚠️ **Disk filling — ${host}**"$'\n'"**Mount:** ${mount}"$'\n'"**Used:** ${pct}%"$'\n'"**Free:** $(human_kb "$avail")"
+                    message="⚠️ **Disk filling — ${host}**"$'\n'"**Mount:** ${mount}"$'\n'"**Used:** ${pct}%"$'\n'"**Free:** $(human_kb "$avail")"
+                    notify "$message"
                 fi
+                aiku_alert "disk:${host}:${mount}" firing "$message"
                 printf '%s %s\n' "$level" "$now" > "$state_file"
                 ;;
             recovered)
-                notify "✅ **Disk recovered — ${host}**"$'\n'"**Mount:** ${mount}"$'\n'"**Used:** ${pct}%"$'\n'"**Free:** $(human_kb "$avail")"
+                message="✅ **Disk recovered — ${host}**"$'\n'"**Mount:** ${mount}"$'\n'"**Used:** ${pct}%"$'\n'"**Free:** $(human_kb "$avail")"
+                notify "$message"
+                aiku_alert "disk:${host}:${mount}" resolved "$message"
                 rm -f "$state_file"
                 ;;
         esac
@@ -341,6 +370,18 @@ self_test() {
         *) printf '  FAIL  the smartd test message is a test, not an alarm\n'; failures=$((failures + 1)) ;;
     esac
     rm -f "$ignore"
+
+    local aikusent
+    aikusent=$(mktemp)
+    curl() { printf '%s\n' "$@" > "$aikusent"; printf 200; }
+    DISK_ALERT_AIKU_TOKEN='' ENV_FILE=/nonexistent aiku_alert 'disk:box:/' firing 'x'
+    check "$(cat "$aikusent")" '' 'no aiku call without a token'
+    DISK_ALERT_AIKU_TOKEN=tok DISK_ALERT_AIKU_URL=https://aiku.example/webhooks/server-alerts aiku_alert 'disk:box:/' resolved "✅ **Disk recovered — box**"$'\n'"**Used:** 70%"
+    check "$(grep -c -x -e 'Authorization: Bearer tok' -e 'https://aiku.example/webhooks/server-alerts' "$aikusent")" 2 'aiku gets the token and its webhook'
+    check "$(grep -o '"key": "disk:box:/", "state": "resolved"' "$aikusent")" '"key": "disk:box:/", "state": "resolved"' 'aiku gets the key and the state'
+    check "$(grep -o '"body": "\*\*Used:\*\* 70%"' "$aikusent")" '"body": "**Used:** 70%"' 'the first line is the title, the rest the body'
+    unset -f curl
+    rm -f "$aikusent"
 
     [ "$failures" = 0 ] && { printf 'all checks passed\n'; return 0; }
     printf '%s check(s) failed\n' "$failures"

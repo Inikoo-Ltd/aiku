@@ -1,10 +1,8 @@
 <?php
 
 use App\Enums\Web\Webpage\WebpageStateEnum;
-use App\Actions\Chat\Staff\StoreStaffConversation;
 use App\Actions\DevOps\AnnounceMaintenance;
 use App\Actions\DevOps\SendDeveloperAlert;
-use App\Actions\SysAdmin\Group\UpdateGroupSettings;
 use App\Actions\Tasks\GetAikuAssistant;
 use App\Models\SysAdmin\User;
 use Illuminate\Support\Facades\Bus;
@@ -1643,54 +1641,67 @@ it('adds up what the Claude runs used per day, job and account, and never takes 
     App\Models\Chat\ChatAiRun::query()->delete();
 });
 
-describe('developer alerts in Verba, INI-623', function () {
+describe('Alerts feed in Verba, INI-665', function () {
     beforeEach(function () {
         Event::fake([App\Events\StaffMessageSent::class]);
         Bus::fake([
             fn ($job) => $job instanceof Lorisleiva\Actions\Decorators\JobDecorator && $job->decorates(App\Actions\Chat\Staff\TranslateStaffMessage::class),
             fn ($job) => $job instanceof Lorisleiva\Actions\Decorators\JobDecorator && $job->decorates(App\Actions\Chat\Staff\PushStaffMessage::class),
         ]);
-        $this->group       = createGroup();
-        $this->engineer    = createAdminGuest($this->group)->getUser();
-        $this->colleague   = User::factory()->create(['group_id' => $this->group->id, 'status' => true]);
-        $this->alertsGroup = StoreStaffConversation::run($this->engineer, ['user_ids' => [$this->colleague->id], 'name' => 'Developer alerts']);
-        $this->chooseAlertsGroup = fn (?int $conversationId) => UpdateGroupSettings::make()->action($this->group, ['staff_chat_developer_alerts_conversation_id' => $conversationId]);
-        ($this->chooseAlertsGroup)($this->alertsGroup->id);
-        $this->latestAlert = fn () => $this->alertsGroup->messages()->with('user')->latest('id')->first();
+        $this->group     = createGroup();
+        $this->engineer  = createAdminGuest($this->group)->getUser();
+        $this->colleague = User::factory()->create(['group_id' => $this->group->id, 'status' => true]);
+        $engineerPosition = DB::table('job_positions')->where('group_id', $this->group->id)->whereNull('organisation_id')->where('code', 'gp-hd')->value('id');
+        DB::table('user_has_pseudo_job_positions')->insertOrIgnore(['user_id' => $this->colleague->id, 'job_position_id' => $engineerPosition, 'group_id' => $this->group->id, 'scopes' => '{}']);
+        $this->outsider = User::factory()->create(['group_id' => $this->group->id, 'status' => true]);
+        $this->feed     = App\Actions\Chat\Staff\Alert\GetStaffAlertsFeed::run($this->group->id);
+        App\Actions\Chat\Staff\Alert\SyncStaffAlertsFeedMembers::run($this->feed);
+        $this->latestAlert = fn () => $this->feed->messages()->with('user')->latest('id')->first();
     });
 
-    afterEach(function () {
-        ($this->chooseAlertsGroup)(null);
+    test('the Alerts feed holds engineers and group admins by their positions, never bots or anyone else; admins join muted', function () {
+        $members = $this->feed->activeParticipants()->pluck('users.id');
+
+        expect($members)->toContain($this->engineer->id)
+            ->toContain($this->colleague->id)
+            ->not->toContain($this->outsider->id)
+            ->not->toContain(GetAikuAssistant::run($this->group->id)->id)
+            ->and(App\Actions\Chat\Staff\Alert\GetStaffAlertsFeed::run($this->group->id)->id)->toBe($this->feed->id);
+
+        $admin         = User::factory()->create(['group_id' => $this->group->id, 'status' => true]);
+        $adminPosition = DB::table('job_positions')->where('group_id', $this->group->id)->whereNull('organisation_id')->where('code', 'group-admin')->value('id');
+        DB::table('user_has_pseudo_job_positions')->insert(['user_id' => $admin->id, 'job_position_id' => $adminPosition, 'group_id' => $this->group->id, 'scopes' => '{}']);
+        App\Actions\Chat\Staff\Alert\SyncStaffAlertsFeedMembers::run($this->feed);
+        $mutedAt = fn (User $user) => DB::table('staff_conversation_participants')->where('staff_conversation_id', $this->feed->id)->where('user_id', $user->id)->value('muted_at');
+
+        $qa         = User::factory()->create(['group_id' => $this->group->id, 'status' => true]);
+        $qaPosition = DB::table('job_positions')->where('group_id', $this->group->id)->whereNull('organisation_id')->where('code', 'gp-qa')->value('id');
+        DB::table('user_has_pseudo_job_positions')->insert(['user_id' => $qa->id, 'job_position_id' => $qaPosition, 'group_id' => $this->group->id, 'scopes' => '{}']);
+        App\Actions\Chat\Staff\Alert\SyncStaffAlertsFeedMembers::run($this->feed);
+
+        expect($mutedAt($admin))->not->toBeNull()
+            ->and($mutedAt($this->colleague))->toBeNull()
+            ->and($this->feed->activeParticipants()->pluck('users.id'))->toContain($qa->id)
+            ->and($mutedAt($qa))->toBeNull();
+
+        $promoted = User::factory()->create(['group_id' => $this->group->id, 'status' => true]);
+        DB::table('user_has_pseudo_job_positions')->insert(['user_id' => $promoted->id, 'job_position_id' => $adminPosition, 'group_id' => $this->group->id, 'scopes' => '{}']);
+        App\Actions\Chat\Staff\Alert\SyncStaffAlertsFeedMembers::run($this->feed);
+        $engineerPosition = DB::table('job_positions')->where('group_id', $this->group->id)->whereNull('organisation_id')->where('code', 'gp-hd')->value('id');
+        DB::table('user_has_pseudo_job_positions')->insert(['user_id' => $promoted->id, 'job_position_id' => $engineerPosition, 'group_id' => $this->group->id, 'scopes' => '{}']);
+        App\Actions\Chat\Staff\Alert\SyncStaffAlertsFeedMembers::run($this->feed);
+        expect($mutedAt($promoted))->toBeNull();
+
+        DB::table('staff_conversation_participants')->where('staff_conversation_id', $this->feed->id)->where('user_id', $admin->id)->update(['muted_at' => null]);
+        App\Actions\Chat\Staff\Alert\SyncStaffAlertsFeedMembers::run($this->feed);
+        expect($mutedAt($admin))->toBeNull();
+
+        $page   = $this->actingAs($this->engineer)->get(route('grp.sysadmin.settings.edit'))->assertOk()->viewData('page');
+        $fields = collect($page['props']['formData']['blueprint'])->firstWhere('label', 'Verba')['fields'];
+        expect($fields)->not->toHaveKey('staff_chat_developer_alerts_conversation_id');
     });
 
-    test('Sysadmin settings offer the named Verba groups for developer alerts and save the choice', function () {
-        $directMessage = StoreStaffConversation::run($this->engineer, ['user_ids' => [$this->colleague->id]]);
-        $taskThread    = StoreStaffConversation::run($this->engineer, ['user_ids' => [$this->colleague->id], 'name' => 'A task thread']);
-        $taskThread->update(['context_type' => 'StaffTask', 'context_id' => 0]);
-
-        $offered = SendDeveloperAlert::conversationsFor($this->group)->pluck('id');
-        expect($offered)->toContain($this->alertsGroup->id)
-            ->not->toContain($directMessage->id)
-            ->not->toContain($taskThread->id)
-            ->and(Arr::get($this->group->fresh()->settings, 'staff_chat.developer_alerts_conversation_id'))->toBe($this->alertsGroup->id);
-
-        $page  = $this->actingAs($this->engineer)->get(route('grp.sysadmin.settings.edit'))->assertOk()->viewData('page');
-        $field = collect($page['props']['formData']['blueprint'])->firstWhere('label', 'Verba')['fields']['staff_chat_developer_alerts_conversation_id'];
-        expect($field['type'])->toBe('select')
-            ->and($field['value'])->toBe($this->alertsGroup->id)
-            ->and(collect($field['options'])->pluck('value'))->toContain($this->alertsGroup->id)->not->toContain($directMessage->id);
-
-        expect(fn () => ($this->chooseAlertsGroup)($directMessage->id))->toThrow(Illuminate\Validation\ValidationException::class)
-            ->and(fn () => ($this->chooseAlertsGroup)($taskThread->id))->toThrow(Illuminate\Validation\ValidationException::class);
-
-        ($this->chooseAlertsGroup)(null);
-        expect(Arr::get($this->group->fresh()->settings, 'staff_chat.developer_alerts_conversation_id'))->toBeNull();
-
-        $taskThread->delete();
-        $directMessage->delete();
-    });
-
-    test('an alert goes to the Discord channel pinging the engineers and to Developer alerts in Verba as Aiku', function () {
+    test('an alert goes to the Discord channel pinging the engineers and to the Alerts feed as Aiku, as an open alert', function () {
         Http::fake();
 
         $sent = SendDeveloperAlert::run('🧨 **Queue Backlog Alert** 🧨', "Backlog: `queues:default` holds 9 jobs\nClear it: php artisan purge <slug>", true);
@@ -1701,34 +1712,117 @@ describe('developer alerts in Verba, INI-623', function () {
 
         $alert = ($this->latestAlert)();
         expect($alert->user->username)->toBe(GetAikuAssistant::USERNAME)
-            ->and($alert->body)->toBe("🧨 Queue Backlog Alert 🧨\n\nBacklog: `queues:default` holds 9 jobs\nClear it: php artisan purge < slug>");
+            ->and($alert->body)->toBe("🧨 Queue Backlog Alert 🧨\n\nBacklog: `queues:default` holds 9 jobs\nClear it: php artisan purge < slug>")
+            ->and($alert->alert->status)->toBe(App\Models\Chat\StaffAlert::STATUS_OPEN);
     });
 
     test('Discord and Verba each fail on their own', function () {
-        $discordIsDown = true;
-        Http::fake(['discord.com/*' => function () use (&$discordIsDown) {
-            return $discordIsDown ? Http::response('down', 500) : Http::response('OK');
-        }]);
+        Http::fake(['discord.com/*' => Http::response('down', 500)]);
         expect(SendDeveloperAlert::run('Discord is down', 'still in Verba'))->toBe(['discord' => false, 'verba' => true])
             ->and(($this->latestAlert)()->body)->toBe("Discord is down\n\nstill in Verba");
 
-        $discordIsDown = false;
         Config::set('services.discord.webhook_url');
         expect(SendDeveloperAlert::run('No Discord', 'only Verba'))->toBe(['discord' => false, 'verba' => true]);
-
         Config::set('services.discord.webhook_url', 'https://discord.com/api/webhooks/1/A');
-        $messages = $this->alertsGroup->messages()->count();
-        ($this->chooseAlertsGroup)(null);
-        expect(SendDeveloperAlert::run('No Verba', 'only Discord'))->toBe(['discord' => true, 'verba' => false]);
-
-        $goneGroup = StoreStaffConversation::run($this->engineer, ['user_ids' => [$this->colleague->id], 'name' => 'Deleted later']);
-        ($this->chooseAlertsGroup)($goneGroup->id);
-        $goneGroup->delete();
-        expect(SendDeveloperAlert::run('Deleted group', 'only Discord'))->toBe(['discord' => true, 'verba' => false])
-            ->and($this->alertsGroup->messages()->count())->toBe($messages);
     });
 
-    test('Aiku alerts in a named group push to its members, while Aiku notices in a direct message still do not', function () {
+    test('one open alert per key: the same words only count up, new words are Aiku\'s reply, and after resolving it starts again', function () {
+        $key   = 'test:'.Str::uuid();
+        $first = App\Actions\Chat\Staff\Alert\RaiseStaffAlert::run($this->group->id, 'Disk filling', 'Used: 86%', $key);
+        $same  = App\Actions\Chat\Staff\Alert\RaiseStaffAlert::run($this->group->id, 'Disk filling', 'Used: 86%', $key);
+        $replies = fn () => App\Models\Chat\StaffMessage::where('parent_id', $first->staff_message_id)->count();
+
+        expect($same->id)->toBe($first->id)
+            ->and($same->occurrences)->toBe(2)
+            ->and($replies())->toBe(0);
+
+        $worse = App\Actions\Chat\Staff\Alert\RaiseStaffAlert::run($this->group->id, 'Disk critical', 'Used: 96%', $key);
+        expect($worse->id)->toBe($first->id)
+            ->and($worse->occurrences)->toBe(3)
+            ->and($replies())->toBe(1);
+
+        App\Actions\Chat\Staff\Alert\ResolveStaffAlert::byKey($this->group->id, $key, 'Disk recovered');
+        expect($first->refresh()->status)->toBe(App\Models\Chat\StaffAlert::STATUS_RESOLVED)
+            ->and($first->resolved_by_user_id)->toBeNull()
+            ->and($first->summary()['resolved_by'])->toBe('Aiku')
+            ->and($replies())->toBe(2)
+            ->and(App\Actions\Chat\Staff\Alert\ResolveStaffAlert::byKey($this->group->id, $key, 'again'))->toBeNull()
+            ->and(App\Actions\Chat\Staff\Alert\RaiseStaffAlert::run($this->group->id, 'Disk filling', 'Used: 86%', $key)->id)->not->toBe($first->id);
+    });
+
+    test('an open alert nobody resolved and that stopped firing does not swallow the next incident', function () {
+        $key       = 'test:'.Str::uuid();
+        $forgotten = App\Actions\Chat\Staff\Alert\RaiseStaffAlert::run($this->group->id, 'Website Down Alert', 'URL: https://down.example.test', $key);
+        $forgotten->update(['last_seen_at' => now()->subHours(App\Actions\Chat\Staff\Alert\RaiseStaffAlert::STALE_HOURS + 1)]);
+
+        $again = App\Actions\Chat\Staff\Alert\RaiseStaffAlert::run($this->group->id, 'Website Down Alert', 'URL: https://down.example.test', $key);
+
+        expect($again->id)->not->toBe($forgotten->id)
+            ->and($again->status)->toBe(App\Models\Chat\StaffAlert::STATUS_OPEN)
+            ->and($forgotten->refresh()->status)->toBe(App\Models\Chat\StaffAlert::STATUS_RESOLVED)
+            ->and(($this->latestAlert)()->id)->toBe($again->staff_message_id);
+    });
+
+    test('a monitor that runs often gets a short window, so a recovery between two runs starts a new alert', function () {
+        $key   = 'test:'.Str::uuid();
+        $first = App\Actions\Chat\Staff\Alert\RaiseStaffAlert::run($this->group->id, 'Website Down Alert', 'URL: https://down.example.test', $key, 10);
+        $first->update(['last_seen_at' => now()->subMinutes(11)]);
+
+        $again = App\Actions\Chat\Staff\Alert\RaiseStaffAlert::run($this->group->id, 'Website Down Alert', 'URL: https://down.example.test', $key, 10);
+        $still = App\Actions\Chat\Staff\Alert\RaiseStaffAlert::run($this->group->id, 'Website Down Alert', 'URL: https://down.example.test', $key, 10);
+
+        expect($again->id)->not->toBe($first->id)
+            ->and($still->id)->toBe($again->id)
+            ->and($still->occurrences)->toBe(2);
+    });
+
+    test('people cannot start a message in the Alerts feed, but members reply to an alert, own it and resolve it', function () {
+        $alert = App\Actions\Chat\Staff\Alert\RaiseStaffAlert::run($this->group->id, 'Orders nobody can see', '3 orders', 'test:'.Str::uuid());
+
+        $this->actingAs($this->colleague)->postJson(route('grp.chat.staff.conversations.messages.store', $this->feed->ulid), ['body' => 'chatting here'])->assertUnprocessable();
+        $this->actingAs($this->colleague)->postJson(route('grp.chat.staff.conversations.messages.store', $this->feed->ulid), ['body' => 'looking', 'parent_id' => $alert->staff_message_id])->assertSuccessful();
+        expect(fn () => App\Actions\Chat\Staff\Scheduled\ScheduleStaffMessage::ensureSendable($this->colleague, null, $this->feed, 'later', false))
+            ->toThrow(Illuminate\Validation\ValidationException::class);
+        $elsewhere = App\Actions\Chat\Staff\SendStaffBotMessage::run($this->colleague, 'A notice', 'elsewhere');
+        expect(fn () => App\Actions\Chat\Staff\SendStaffMessage::run($this->feed, $this->colleague, ['body' => 'sneaky', 'parent_id' => $elsewhere->id]))
+            ->toThrow(Illuminate\Validation\ValidationException::class);
+
+        $this->actingAs($this->outsider)->postJson(route('grp.chat.staff.alerts.acknowledge', $alert->id))->assertForbidden();
+
+        $this->actingAs($this->colleague)->postJson(route('grp.chat.staff.alerts.acknowledge', $alert->id))->assertSuccessful()
+            ->assertJsonPath('status', 'acknowledged')
+            ->assertJsonPath('acknowledged_by', $this->colleague->chatName());
+        $this->actingAs($this->engineer)->postJson(route('grp.chat.staff.alerts.acknowledge', $alert->id))->assertSuccessful()
+            ->assertJsonPath('acknowledged_by', $this->colleague->chatName());
+
+        $this->actingAs($this->engineer)->postJson(route('grp.chat.staff.alerts.resolve', $alert->id))->assertSuccessful()
+            ->assertJsonPath('status', 'resolved')
+            ->assertJsonPath('resolved_by', $this->engineer->chatName());
+
+        $listed = $this->actingAs($this->colleague)->getJson(route('grp.chat.staff.conversations.messages.index', $this->feed->ulid))->json('data');
+        expect(collect($listed)->firstWhere('id', $alert->staff_message_id)['alert']['status'])->toBe('resolved');
+    });
+
+    test('servers raise and resolve alerts through the webhook with the shared token only', function () {
+        Config::set('services.server_alerts.token', 'server-secret');
+        $key = 'disk:helio:/'.Str::uuid();
+
+        $this->postJson(route('webhooks.server_alerts'), ['key' => $key, 'state' => 'firing', 'title' => 'Disk filling — helio', 'body' => 'Used: 90%'])->assertForbidden();
+        $this->postJson(route('webhooks.server_alerts'), ['key' => $key, 'state' => 'firing', 'title' => 'x'], ['Authorization' => 'Bearer wrong'])->assertForbidden();
+
+        $this->postJson(route('webhooks.server_alerts'), ['key' => $key, 'state' => 'firing', 'title' => '⚠️ **Disk filling — helio**', 'body' => '**Used:** 90%'], ['Authorization' => 'Bearer server-secret'])->assertSuccessful();
+        $alert = App\Models\Chat\StaffAlert::where('key', App\Actions\Chat\Staff\Alert\ReceiveServerAlert::KEY_PREFIX.$key)->sole();
+        expect($alert->message->body)->toBe("⚠️ Disk filling — helio\n\nUsed: 90%")
+            ->and($alert->status)->toBe('open');
+
+        $this->postJson(route('webhooks.server_alerts'), ['key' => $key, 'state' => 'resolved', 'title' => '✅ Disk recovered — helio'], ['Authorization' => 'Bearer server-secret'])->assertSuccessful();
+        expect($alert->refresh()->status)->toBe('resolved');
+
+        Config::set('services.server_alerts.token');
+        $this->postJson(route('webhooks.server_alerts'), ['key' => $key, 'state' => 'firing', 'title' => 'x'], ['Authorization' => 'Bearer '])->assertForbidden();
+    });
+
+    test('Aiku alerts in the Alerts feed push to its members, while Aiku notices in a direct message still do not', function () {
         Http::fake();
         Config::set('services.webpush.public_key', 'public');
         Config::set('services.webpush.private_key', 'private');
@@ -1760,7 +1854,7 @@ describe('developer alerts in Verba, INI-623', function () {
         expect($pushed)->toBe([]);
     });
 
-    test('a website down alert from the uptime monitor also lands in Developer alerts', function () {
+    test('a website down alert from the uptime monitor also lands in the Alerts feed', function () {
         WebsiteHealthLog::create(['url' => 'https://down.example.test', 'is_up' => false, 'error_message' => 'Earlier failed check']);
         Http::fake(['https://down.example.test' => Http::response('Error', 503), 'discord.com/*' => Http::response('OK')]);
 

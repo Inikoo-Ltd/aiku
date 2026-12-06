@@ -39,6 +39,7 @@ use Spatie\MediaLibrary\HasMedia;
  * @property array<int, string>|null $team_departments
  * @property array<int, int>|null $team_user_ids
  * @property bool $team_is_project
+ * @property bool $is_alerts_feed
  */
 class StaffConversation extends Model implements HasMedia
 {
@@ -65,6 +66,7 @@ class StaffConversation extends Model implements HasMedia
         'team_user_ids'           => 'array',
         'team_is_project'         => 'boolean',
         'is_open'                 => 'boolean',
+        'is_alerts_feed'          => 'boolean',
     ];
 
     protected static function booted(): void
@@ -226,6 +228,15 @@ class StaffConversation extends Model implements HasMedia
     public function isVerbration(): bool
     {
         return $this->type === 'group' && $this->context_type === null && filled($this->name);
+    }
+
+    /**
+     * The group's Alerts feed (INI-665): engineers and group admins are in it by their positions, only Aiku starts a
+     * message there, and people answer an alert by replying to it.
+     */
+    public function isAlertsFeed(): bool
+    {
+        return (bool) $this->is_alerts_feed;
     }
 
     /**

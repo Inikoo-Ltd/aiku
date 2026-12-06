@@ -43,6 +43,8 @@ Route::name('staff.')->middleware('throttle:240,1')->group(function () {
     Route::post('/conversations/{staffConversation}/team-votes', \App\Actions\Chat\Staff\Team\Referendum\StoreStaffTeamReferendum::class)->name('conversations.team-votes.store');
     Route::post('/team-votes/{staffTeamReferendum}/options', \App\Actions\Chat\Staff\Team\Referendum\StoreStaffTeamReferendumOption::class)->name('team-votes.options.store');
     Route::post('/team-votes/{staffTeamReferendum}/vote', \App\Actions\Chat\Staff\Team\Referendum\CastStaffTeamReferendumVote::class)->name('team-votes.vote');
+    Route::post('/alerts/{staffAlert}/acknowledge', \App\Actions\Chat\Staff\Alert\AcknowledgeStaffAlert::class)->name('alerts.acknowledge');
+    Route::post('/alerts/{staffAlert}/resolve', \App\Actions\Chat\Staff\Alert\ResolveStaffAlert::class)->name('alerts.resolve');
     Route::post('/approvals/{verbaApproval}', \App\Actions\Chat\Staff\Assistant\DecideVerbaApproval::class)->middleware('throttle:30,1,verba-approval')->name('approvals.decide');
     Route::post('/questions/{verbaQuestion}/share', \App\Actions\Chat\Staff\Assistant\ShareVerbaAnswer::class)->middleware('throttle:30,1,verba-answer-share')->name('questions.share');
     Route::post('/messages/{staffMessage}/reactions', \App\Actions\Chat\Staff\ToggleStaffMessageReaction::class)->name('messages.reactions.toggle');

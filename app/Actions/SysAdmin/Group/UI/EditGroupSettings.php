@@ -8,9 +8,7 @@
 
 namespace App\Actions\SysAdmin\Group\UI;
 
-use App\Actions\DevOps\SendDeveloperAlert;
 use App\Actions\Helpers\TimeZone\Json\IndexTimeZones;
-use App\Models\Chat\StaffConversation;
 use App\Enums\Inventory\OrgStock\OrgStockValuationMethodEnum;
 use App\Actions\OrgAction;
 use App\Actions\SysAdmin\UI\ShowSysAdminDashboard;
@@ -150,18 +148,6 @@ class EditGroupSettings extends OrgAction
                                 'label'       => __('Quick replies'),
                                 'information' => __('One per line, shown as buttons in the Verba composer'),
                                 'value'       => implode("\n", Arr::get($group->settings, 'staff_chat.quick_replies', [])),
-                            ],
-                            'staff_chat_developer_alerts_conversation_id' => [
-                                'type'        => 'select',
-                                'label'       => __('Developer alerts go to'),
-                                'information' => __('Monitor alerts (uptime, queues, database, payments and the others) are posted to this Verba group by Aiku, as well as on Discord. Left empty: Discord only.'),
-                                'placeholder' => __('Discord only'),
-                                'required'    => false,
-                                'options'     => SendDeveloperAlert::conversationsFor($group)
-                                    ->map(fn (StaffConversation $conversation) => ['value' => $conversation->id, 'label' => $conversation->name])
-                                    ->values()
-                                    ->all(),
-                                'value'       => Arr::get($group->settings, 'staff_chat.developer_alerts_conversation_id'),
                             ],
                             'staff_chat_discord_import_guild_id' => [
                                 'type'        => 'input',

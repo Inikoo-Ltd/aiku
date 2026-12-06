@@ -52,7 +52,7 @@ const targets = computed(() => {
     const typed = query.value.trim().toLowerCase()
 
     return store.conversations
-        .filter((conversation) => !conversation.context_type && !conversation.my_left_at && !conversation.team?.is_archived)
+        .filter((conversation) => !conversation.context_type && !conversation.my_left_at && !conversation.team?.is_archived && !conversation.is_alerts_feed)
         .filter((conversation) => !typed || titleOf(conversation).toLowerCase().includes(typed))
         .sort((a, b) => Date.parse(b.last_message_at ?? "") - Date.parse(a.last_message_at ?? "") || 0)
         .slice(0, 50)

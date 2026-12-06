@@ -241,6 +241,9 @@ return [
         'bot_token'   => env('DISCORD_BOT_TOKEN'),
         'guild_id'    => env('DISCORD_GUILD_ID'),
     ],
+    'server_alerts' => [
+        'token' => env('SERVER_ALERTS_TOKEN'),
+    ],
     'github' => [
         'token' => env('GITHUB_TOKEN'),
         'repo' => env('GITHUB_REPO', 'Inikoo-Ltd/aiku'),

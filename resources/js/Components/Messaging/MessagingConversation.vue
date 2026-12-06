@@ -23,6 +23,7 @@ import { faTimes, faChevronDown, faPaperPlane, faChevronLeft, faQuoteLeft, faPap
 import { library } from "@fortawesome/fontawesome-svg-core"
 import Image from "@/Common/Components/Image.vue"
 import MessageAssistantStatus from "@/Components/Messaging/MessageAssistantStatus.vue"
+import MessageAlertCard from "@/Components/Messaging/MessageAlertCard.vue"
 import MessageRecordChips from "@/Components/Messaging/Records/MessageRecordChips.vue"
 import MessageRecordDialogs from "@/Components/Messaging/Records/MessageRecordDialogs.vue"
 import { linkReferences } from "@/Components/Messaging/Records/messageRecords"
@@ -1320,10 +1321,10 @@ const onReactionPick = (emoji: string) => {
                 :button-class="fullScreen ? 'text-gray-600 hover:bg-gray-100' : 'text-[var(--chat-muted)] hover:text-[var(--chat-text)]'"
                 @saved="onWallpaperSaved" />
             <button
-                v-if="conversation.team && !conversation.my_left_at && !embedded"
+                v-if="(conversation.team || conversation.is_alerts_feed) && !conversation.my_left_at && !embedded"
                 type="button"
-                v-tooltip="conversation.is_muted ? ctrans('Unmute this V·Team') : ctrans('Mute this V·Team: no sound, pop-up or unread count')"
-                :aria-label="conversation.is_muted ? ctrans('Unmute this V·Team') : ctrans('Mute this V·Team')"
+                v-tooltip="conversation.is_alerts_feed ? (conversation.is_muted ? ctrans('Unmute Alerts') : ctrans('Mute Alerts: no sound, pop-up or unread count')) : (conversation.is_muted ? ctrans('Unmute this V·Team') : ctrans('Mute this V·Team: no sound, pop-up or unread count'))"
+                :aria-label="conversation.is_alerts_feed ? (conversation.is_muted ? ctrans('Unmute Alerts') : ctrans('Mute Alerts')) : (conversation.is_muted ? ctrans('Unmute this V·Team') : ctrans('Mute this V·Team'))"
                 :aria-pressed="!!conversation.is_muted"
                 class="p-2"
                 :class="fullScreen ? (isDesk ? 'text-[var(--vx-head-muted,#4b5563)] hover:bg-black/5' : 'text-gray-600 hover:bg-gray-100') : 'text-[var(--chat-muted)] hover:text-[var(--chat-text)]'"
@@ -1661,6 +1662,7 @@ const onReactionPick = (emoji: string) => {
                 </div>
 
                 <MessageAssistantStatus :key="`assistant-${message.id}`" :message="message" />
+                <MessageAlertCard v-if="message.alert" :key="`alert-${message.id}`" :alert="message.alert" />
                 <MessageRecordChips v-if="!message.client_status" source="verba" :message-id="message.id" />
                 <TransitionGroup tag="div" name="reaction-pop" class="verba-reactions flex flex-wrap gap-1 mt-0.5 empty:hidden">
                     <button
@@ -1820,6 +1822,10 @@ const onReactionPick = (emoji: string) => {
             <Dialog v-model:visible="isOpsJoinOpen" modal :header="ctrans('Join Verba')" :style="{ width: '32rem' }" :breakpoints="{ '640px': '95vw' }">
                 <VerbaJoinCard :join="opsJoin!" :return-chat="conversation.ulid" no-later />
             </Dialog>
+        </div>
+        <div v-else-if="conversation.is_alerts_feed && !parentMessage" v-show="activeTab === 'messages'" class="flex shrink-0 items-center gap-x-3 border-t border-gray-200 bg-gray-50 px-3 py-3 text-xs text-gray-600" role="status" :style="fullScreen ? { paddingBottom: 'calc(0.75rem + env(safe-area-inset-bottom))' } : {}">
+            <FontAwesomeIcon icon="fal fa-lock" class="text-gray-400" fixed-width aria-hidden="true" />
+            <span class="flex-1">{{ ctrans("Only Aiku posts here. Reply to an alert to talk about it.") }}</span>
         </div>
         <!-- Composer -->
         <div v-else v-show="activeTab === 'messages'" class="verba-composer border-t px-2 shrink-0" @focusin="askOpsJoin" :class="[isCompactQuick ? 'pt-1' : 'pt-2', isDesk ? 'border-[color:var(--vx-head-line,#e5e7eb)] bg-[var(--vx-head-bg,#f9fafb)]' : 'border-gray-200']" :style="fullScreen ? { paddingBottom: 'env(safe-area-inset-bottom)' } : {}">

@@ -343,7 +343,8 @@ const conversationAvatar = (conversation: any) =>
 const isTaskThread = (conversation: { context_type?: string | null }) => conversation.context_type === "StaffTask"
 
 const isRecordChat = (conversation: { context_type?: string | null }) => !!conversation.context_type && !isTaskThread(conversation)
-const messagingConversations = computed(() => store.conversations.filter((c) => !isTaskThread(c) && !isRecordChat(c)))
+const messagingConversations = computed(() => store.conversations.filter((c) => !isTaskThread(c) && !isRecordChat(c) && !c.is_alerts_feed))
+const alertsFeed = computed(() => store.conversations.find((c) => c.is_alerts_feed && !c.my_left_at) ?? null)
 const OPS_ICONS: Record<string, string> = { Order: "fal fa-shopping-cart", DeliveryNote: "fal fa-truck", PickingSession: "fal fa-cube", ChatSession: "fal fa-comment-alt", StaffTask: "fal fa-tasks" }
 const opsConversations = computed(() => store.conversations.filter((conversation) => !!conversation.context_type).sort((a, b) => Number((b.unread_count ?? 0) > 0) - Number((a.unread_count ?? 0) > 0) || (Date.parse(b.last_message_at ?? "") || 0) - (Date.parse(a.last_message_at ?? "") || 0)))
 const shownOpsConversations = computed(() => (isOpsTab.value ? opsConversations.value.filter((conversation) => !filterText.value || matchesFilter(conversationTitle(conversation))) : []))
@@ -797,6 +798,7 @@ onUnmounted(() => clearInterval(statusTicker))
 
 const markEverythingRead = () => {
     messagingConversations.value.filter((conversation) => conversation.unread_count > 0).forEach((conversation) => store.markRead(conversation.ulid))
+    if (alertsFeed.value?.unread_count) store.markRead(alertsFeed.value.ulid)
     knownDirectChannels.value.filter((channel) => unreadOf(channel.id) > 0).forEach((channel) => markSlackChannelRead(channel.id))
     if (hasSlackUnread.value) markAllSlackChannelsRead()
 }
@@ -936,6 +938,17 @@ onUnmounted(() => {
                         <p>{{ ctrans("Public Slack channels show here once your aiku account is linked to your Slack account by the same email address.") }}</p>
                     </div>
     
+                    <section v-if="!isOpsTab && alertsFeed && !filterText" class="mt-1 mb-3">
+                        <DeskSidebarRow
+                            :label="ctrans('Alerts')"
+                            icon="fal fa-bell"
+                            :unread="alertsFeed.is_muted ? 0 : alertsFeed.unread_count"
+                            :is-active="selectedUlid === alertsFeed.ulid"
+                            :is-muted="alertsFeed.is_muted"
+                            no-star
+                            @select="selectConversation(alertsFeed.ulid)" />
+                    </section>
+
                     <section v-if="teamConversations.length" class="mt-1 mb-3">
                         <div class="flex h-7 items-center pr-2">
                             <button type="button" class="flex flex-1 items-center gap-x-1 rounded px-2 py-0.5 text-left hover:bg-[var(--desk-hover)]" :aria-expanded="!isCollapsed('teams')" @click="toggleSection('teams')">

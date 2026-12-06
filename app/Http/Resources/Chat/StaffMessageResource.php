@@ -19,7 +19,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
  */
 class StaffMessageResource extends JsonResource
 {
-    public const array RELATIONS = ['user', 'translations', 'reactions', 'conversation', 'call.users', 'question.user', 'verbaQuestion.user', 'approval', 'parent.user'];
+    public const array RELATIONS = ['user', 'translations', 'reactions', 'conversation', 'call.users', 'question.user', 'verbaQuestion.user', 'approval', 'parent.user', 'alert.acknowledgedBy', 'alert.resolvedBy'];
 
     public function toArray($request): array
     {
@@ -83,6 +83,7 @@ class StaffMessageResource extends JsonResource
             ] : null,
             'assistant'         => $this->assistant(),
             'approval'          => $this->approval($request?->user()?->id ?? auth()->id()),
+            'alert'             => $this->resource->alert?->summary(),
             'created_at'        => $this->created_at,
         ];
     }

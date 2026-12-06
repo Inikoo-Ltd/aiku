@@ -19,6 +19,17 @@ export interface StaffMessageReactions {
     [emoji: string]: number[]
 }
 
+export interface StaffAlert {
+    id: number
+    status: "open" | "acknowledged" | "resolved"
+    occurrences: number
+    last_seen_at: string
+    acknowledged_by: string | null
+    acknowledged_at: string | null
+    resolved_by: string | null
+    resolved_at: string | null
+}
+
 export interface StaffMessage {
     id: number
     conversation_ulid: string
@@ -43,6 +54,7 @@ export interface StaffMessage {
     question?: { route: "own_assistant" | "api"; status: "waiting" | "working" | "answered" | "limited" | "failed"; is_private: boolean; is_shared: boolean; asker: string } | null
     assistant?: { of: string | null; share: string | null } | null
     approval?: { ulid: string; status: "pending" | "approved" | "declined" | "expired"; tool: string; details: string | null } | null
+    alert?: StaffAlert | null
     created_at: string
     client_status?: "sending" | "failed"
     client_files?: File[]
@@ -101,6 +113,7 @@ export interface StaffConversation {
     name: string | null
     purpose?: string | null
     is_open?: boolean
+    is_alerts_feed?: boolean
     participants: StaffParticipant[]
     last_message_at: string | null
     last_message: string | null

@@ -8,6 +8,7 @@
 
 namespace App\Actions\Chat\Staff\Team;
 
+use App\Actions\Chat\Staff\Alert\SyncStaffAlertsFeedMembers;
 use App\Enums\HumanResources\Employee\EmployeeStateEnum;
 use App\Enums\SysAdmin\Organisation\OrganisationTypeEnum;
 use App\Models\Chat\StaffConversation;
@@ -39,8 +40,18 @@ class SyncStaffTeamMembers
      */
     public function handle(StaffConversation $team): array
     {
-        $holderIds = $team->team_archived_at ? [] : self::holderIds($team);
+        return self::applyMembers($team, $team->team_archived_at ? [] : self::holderIds($team));
+    }
 
+    /**
+     * Makes exactly these people the conversation's members: newcomers start with everything before them read, and
+     * people taken out keep the history up to then.
+     *
+     * @param  array<int, int>  $holderIds
+     * @return array{added: int, removed: int}
+     */
+    public static function applyMembers(StaffConversation $team, array $holderIds): array
+    {
         $activeIds = $team->activeParticipants()->pluck('users.id')->all();
 
         $toAdd    = array_values(array_diff($holderIds, $activeIds));
@@ -255,6 +266,8 @@ class SyncStaffTeamMembers
                 $command->line("$team->name: +{$result['added']} -{$result['removed']}");
             }
         });
+
+        StaffConversation::where('is_alerts_feed', true)->each(fn (StaffConversation $feed) => SyncStaffAlertsFeedMembers::run($feed));
 
         return 0;
     }
