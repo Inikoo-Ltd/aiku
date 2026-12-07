@@ -41,14 +41,15 @@ class GetSupplierPortalOrderNow
     private const array INTERNAL_KEYS = ['org_supplier_id', 'organisation_id', 'supplier_product_id'];
 
     /**
-     * @return array{currency: string|null, lines: list<array<string, mixed>>, proposals: list<array<string, mixed>>}
+     * The proposals already sent come a page at a time from IndexSupplierPortalOrderProposals.
+     *
+     * @return array{currency: string|null, lines: list<array<string, mixed>>}
      */
     public function handle(Supplier $supplier, ?string $token = null): array
     {
         return [
             'currency'  => $supplier->currency?->code,
             'lines'     => $this->lines($supplier, $token)->map(fn (array $line) => Arr::except($line, self::INTERNAL_KEYS))->values()->all(),
-            'proposals' => $this->proposals($supplier),
         ];
     }
 
@@ -100,33 +101,5 @@ class GetSupplierPortalOrderNow
                 'value'               => round((float) $row['cost'], 2),
             ];
         })->sortBy(fn (array $line) => [$line['organisation'], array_search($line['bucket'], self::BUCKETS, true), (string) $line['code']])->values();
-    }
-
-    /**
-     * @return list<array<string, mixed>>
-     */
-    private function proposals(Supplier $supplier): array
-    {
-        return SupplierOrderProposal::where('supplier_id', $supplier->id)
-            ->where('created_at', '>', now()->subDays(self::HISTORY_DAYS))
-            ->with(['organisation', 'supplierProduct'])
-            ->latest('id')
-            ->limit(200)
-            ->get()
-            ->map(fn (SupplierOrderProposal $proposal) => [
-                'id'                      => $proposal->id,
-                'code'                    => $proposal->supplierProduct?->code,
-                'name'                    => $proposal->supplierProduct?->name,
-                'organisation'            => $proposal->organisation->name,
-                'quantity_units'          => (float) $proposal->quantity_units,
-                'accepted_quantity_units' => $proposal->accepted_quantity_units !== null ? (float) $proposal->accepted_quantity_units : null,
-                'value'                   => round((float) ($proposal->accepted_quantity_units ?? $proposal->quantity_units) * (float) $proposal->unit_cost, 2),
-                'state'                   => $proposal->state->value,
-                'state_label'             => SupplierOrderProposalStateEnum::labels()[$proposal->state->value],
-                'reject_reason'           => $proposal->reject_reason,
-                'proposed_at'             => $proposal->created_at?->toIso8601String(),
-                'decided_at'              => $proposal->decided_at?->toIso8601String(),
-            ])
-            ->all();
     }
 }

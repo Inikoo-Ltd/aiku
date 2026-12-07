@@ -27,6 +27,7 @@ const props = defineProps<{
     org_stock_id?: number
     can_link_supplier_products?: boolean
     can_create_supplier_products?: boolean
+    can_set_preferred_supplier?: boolean
 }>()
 
 const locale = useLocaleStore()
@@ -161,7 +162,7 @@ function setPreferred(supplierProduct: any) {
 
             <template #cell(set_preferred)="{ item: supplierProduct }">
                 <button
-                    v-if="can_link_supplier_products && !supplierProduct.is_preferred"
+                    v-if="can_set_preferred_supplier && !supplierProduct.is_preferred"
                     type="button"
                     class="inline-flex items-center gap-1 text-gray-400 hover:text-amber-500"
                     v-tooltip="ctrans('Set as preferred supplier')"

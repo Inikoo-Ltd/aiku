@@ -166,6 +166,7 @@ class OrgStock extends Model implements Auditable, HasMedia
         'minimum_stock_alerted_at'         => 'datetime',
         'is_shipment_packaging'            => 'boolean',
         'has_wrong_weight'                 => 'boolean',
+        'has_own_preferred_supplier'       => 'boolean',
         'ephemeral_note_set_at'            => 'datetime',
         'ephemeral_note_expires_at'        => 'datetime',
     ];
@@ -236,6 +237,7 @@ class OrgStock extends Model implements Auditable, HasMedia
         'is_fresh',
         'is_made_in_house',
         'is_excluded_from_auto_ordering',
+        'has_own_preferred_supplier',
         'minimum_stock',
         'packed_in',
         'barcode',

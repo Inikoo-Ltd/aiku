@@ -41,7 +41,7 @@ class ShowSupplierPortalPreview extends OrgAction
         $blocked  = fn (string $path) => route('grp.supply-chain.suppliers.portal_preview.blocked', [$supplier, $path]);
         $language = ShowSupplierPortalLogin::language($request);
 
-        return Inertia::render('SupplyChain/SupplierShare', [
+        $response = Inertia::render('SupplyChain/SupplierShare', [
             'title'    => $supplier->officialName(),
             'supplier' => ['code' => $supplier->code, 'name' => $supplier->officialName(), 'is_direct' => $supplier->agent_id === null],
             'group'    => $supplier->group->name,
@@ -73,7 +73,9 @@ class ShowSupplierPortalPreview extends OrgAction
             ),
         ])->table(IndexSupplierPortalPurchaseOrders::make()->tableStructure('purchase_orders'))
             ->table(IndexSupplierPortalPriceChanges::make()->tableStructure($supplier, 'price_changes'))
-            ->toResponse($request);
+            ->table(IndexSupplierPortalProducts::make()->tableStructure($supplier, 'products'));
+
+        return ShowSupplierShare::make()->portalTables($response, $supplier)->toResponse($request);
     }
 
     public function search(Supplier $supplier, ActionRequest $request): JsonResponse
@@ -84,13 +86,6 @@ class ShowSupplierPortalPreview extends OrgAction
         }
 
         return response()->json(SearchSupplierPortal::make()->handle($supplier, $query));
-    }
-
-    public function products(Supplier $supplier, ActionRequest $request): JsonResponse
-    {
-        $products = IndexSupplierPortalProducts::make();
-
-        return $products->fromRequest($supplier, null, Validator::make($request->query(), $products->rules())->validate());
     }
 
     public function productWebsites(Supplier $supplier, int $supplierProductId, ActionRequest $request): JsonResponse

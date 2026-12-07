@@ -19,6 +19,7 @@ use App\Actions\SupplyChain\Agent\WithAgentSubNavigation;
 use App\Actions\SupplyChain\Supplier\UI\ShowSupplier;
 use App\Actions\SupplyChain\Supplier\WithSupplierSubNavigation;
 use App\Actions\SupplyChain\SupplierProduct\CopySupplierProductsToSupplier;
+use App\Actions\SupplyChain\SupplierShareLink\UI\IndexSupplierPortalProducts;
 use App\Actions\SupplyChain\UI\ShowSupplyChainDashboard;
 use App\Enums\SupplyChain\SupplierProduct\SupplierProductStateEnum;
 use App\Enums\UI\SupplyChain\SupplierProductsTabsEnum;
@@ -117,6 +118,8 @@ class IndexSupplierProducts extends OrgAction
                 'supplier_products.state',
                 'supplier_products.cost',
                 'supplier_products.units_per_carton',
+                'supplier_products.is_available',
+                'suppliers.status as supplier_status',
                 'currencies.code as currency_code',
                 'suppliers.slug as supplier_slug',
                 'suppliers.full_name as supplier_name',
@@ -145,8 +148,73 @@ class IndexSupplierProducts extends OrgAction
 
         $this->attachGoodsStates($supplierProducts);
         $this->attachStockCodes($supplierProducts);
+        $this->attachPreferences($supplierProducts);
 
         return $supplierProducts;
+    }
+
+    /**
+     * Per row: whether the group prefers it for its master SKO, the organisations that prefer it when the group does
+     * not (preferred_in), those buying it that prefer another supplier now (prefer_others_in), which follow it when it
+     * is made preferred unless they are kept, whether it is on hold for another preferred supplier, and whether it can
+     * be made preferred at all (live product of an active supplier).
+     */
+    private function attachPreferences(LengthAwarePaginator $supplierProducts): void
+    {
+        $ids = $supplierProducts->getCollection()->pluck('id');
+
+        $groupLinks = DB::table('stock_has_supplier_products')
+            ->whereIn('supplier_product_id', $ids)
+            ->get(['supplier_product_id', 'stock_id', 'priority'])
+            ->groupBy('supplier_product_id');
+
+        $orgLinks = DB::table('org_stock_has_org_supplier_products as link')
+            ->join('org_supplier_products as osp', 'osp.id', 'link.org_supplier_product_id')
+            ->join('org_stocks', 'org_stocks.id', 'link.org_stock_id')
+            ->join('organisations', 'organisations.id', 'org_stocks.organisation_id')
+            ->where('link.status', true)
+            ->whereIn('link.org_stock_id', DB::table('org_stock_has_org_supplier_products as mine')
+                ->join('org_supplier_products as mine_osp', 'mine_osp.id', 'mine.org_supplier_product_id')
+                ->whereIn('mine_osp.supplier_product_id', $ids)
+                ->where('mine.status', true)
+                ->select('mine.org_stock_id'))
+            ->orderBy('organisations.code')
+            ->get(['link.org_stock_id', 'link.local_priority', 'osp.supplier_product_id', 'org_stocks.has_own_preferred_supplier', 'organisations.id as organisation_id', 'organisations.code as organisation_code'])
+            ->groupBy('org_stock_id');
+
+        $preferredByOrgStock = $orgLinks->map(function ($links) {
+            $top = $links->max('local_priority');
+
+            return $links->where('local_priority', $top)->count() === 1 && $top > 0 ? $links->firstWhere('local_priority', $top)->supplier_product_id : null;
+        });
+
+        $allOrgRows    = $orgLinks->flatten(1);
+        $preferredSuppliers = DB::table('supplier_products')
+            ->join('suppliers', 'suppliers.id', 'supplier_products.supplier_id')
+            ->whereIn('supplier_products.id', $preferredByOrgStock->filter()->unique()->values())
+            ->get(['supplier_products.id', 'suppliers.code', 'suppliers.slug'])
+            ->keyBy('id');
+        $held       = SupplierProduct::whereIn('id', $ids)
+            ->selectRaw('id, '.IndexSupplierPortalProducts::heldForPreferredSql().' as is_held')
+            ->pluck('is_held', 'id');
+
+        foreach ($supplierProducts->getCollection() as $supplierProduct) {
+            $mine    = $groupLinks->get($supplierProduct->id) ?? collect();
+            $orgRows = $allOrgRows->where('supplier_product_id', $supplierProduct->id);
+
+            $supplierProduct->stock_ids        = $mine->pluck('stock_id')->unique()->values()->all();
+            $supplierProduct->is_preferred     = $mine->contains(fn ($link) => $link->priority > 0);
+            $supplierProduct->preferred_in     = $supplierProduct->is_preferred ? [] : $orgRows
+                ->filter(fn ($row) => $preferredByOrgStock->get($row->org_stock_id) === $supplierProduct->id)
+                ->pluck('organisation_code')->unique()->values()->all();
+            $supplierProduct->prefer_others_in = $orgRows
+                ->filter(fn ($row) => !in_array($preferredByOrgStock->get($row->org_stock_id), [null, $supplierProduct->id], true))
+                ->map(fn ($row) => ['id' => $row->organisation_id, 'code' => $row->organisation_code, 'supplier_code' => $preferredSuppliers[$preferredByOrgStock->get($row->org_stock_id)]->code ?? null, 'supplier_slug' => $preferredSuppliers[$preferredByOrgStock->get($row->org_stock_id)]->slug ?? null, 'keeps_own' => (bool) $row->has_own_preferred_supplier])
+                ->unique('id')->values()->all();
+            $supplierProduct->is_held_for_preferred = (bool) ($held[$supplierProduct->id] ?? false);
+            $supplierProduct->can_be_preferred      = $supplierProduct->is_available && $supplierProduct->supplier_status
+                && !in_array($supplierProduct->state, [SupplierProductStateEnum::DISCONTINUING, SupplierProductStateEnum::DISCONTINUED], true);
+        }
     }
 
     private function attachGoodsStates(LengthAwarePaginator $supplierProducts): void
@@ -400,6 +468,7 @@ class IndexSupplierProducts extends OrgAction
                 ],
                 'upload_spreadsheet' => $spreadsheetRoutes ?? null,
                 'move_products'      => $this->getMoveProductsProps($request),
+                'can_set_preferred'  => $request->user()->authTo('goods.edit'),
                 'labels_print'       => [
                     'plan_route' => ['name' => 'grp.supply-chain.supplier_products.labels.plan'],
                     'pdf_route'  => ['name' => 'grp.supply-chain.supplier_products.labels'],
