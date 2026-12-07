@@ -89,6 +89,8 @@ use App\Actions\Dropshipping\Portfolio\StorePortfolio;
 use App\Actions\Dropshipping\Shopify\Fulfilment\Callback\SplitShopifyFulfillmentRequest;
 use App\Actions\Dropshipping\Shopify\Order\StoreFulfilmentOrderFromShopify;
 use App\Actions\Dropshipping\ShopifyUser\StoreShopifyUser;
+use App\Actions\Fulfilment\PalletReturn\ImportPalletReturnFromAiOrderEmail;
+use App\Actions\Fulfilment\StoredItem\SetStoredItemQuantityFromPalletStoreItems;
 use App\Actions\Fulfilment\PalletReturn\ImportPalletReturnFromOrderEmail;
 use App\Actions\Fulfilment\PalletReturn\ImportPalletReturnsFromPickNotice;
 use App\Actions\Fulfilment\PalletReturn\UpdatePalletReturn;
@@ -3339,6 +3341,143 @@ test('an order email with a PO, a send line and an items table becomes a collect
         ->and($palletReturn->customer_notes)->toContain('1 Test Street')
         ->and((float) $palletReturn->items()->sum('quantity_ordered'))->toBe(3.0)
         ->and(ImportPalletReturnFromOrderEmail::run($fulfilmentCustomer, 'Brand 447 Shopify, PO 5051, please pick / dispatch', $html, 'oe2'))->toBeNull();
+})->depends('set pallet delivery as booked in');
+
+test('a free text order email is read by AI into one return per email with its labels, and anything unclear stays in the inbox', function (PalletDelivery $palletDelivery) {
+    SendPalletReturnNotification::shouldRun()->andReturn();
+    config(['services.openrouter.api_key' => 'test-key']);
+
+    $fulfilmentCustomer = $palletDelivery->fulfilmentCustomer;
+    $fulfilmentCustomer->update(['data' => array_merge($fulfilmentCustomer->data ?? [], ['ai_order_email' => ['senders' => ['orders@hair-oil.test'], 'products' => ['HELP5051-BATANA' => ['batana'], 'HELP5051-CAPS' => ['capsule']]]])]);
+
+    $pallet = StorePallet::make()->action($fulfilmentCustomer, array_merge(['warehouse_id' => $this->warehouse->id], Pallet::factory()->definition()));
+    $pallet->update(['state' => PalletStateEnum::STORING, 'status' => PalletStatusEnum::STORING]);
+    $batana = StoreStoredItem::make()->action($fulfilmentCustomer, ['reference' => 'HELP5051-BATANA', 'name' => 'Batana Hair']);
+    $caps   = StoreStoredItem::make()->action($fulfilmentCustomer, ['reference' => 'HELP5051-CAPS', 'name' => 'Shilajit capsules']);
+    SyncStoredItemToPallet::make()->action($pallet, ['stored_item_ids' => [$batana->id => ['quantity' => 4], $caps->id => ['quantity' => 2]]]);
+    $batana->refresh()->update(['state' => StoredItemStateEnum::ACTIVE]);
+    $caps->refresh()->update(['state' => StoredItemStateEnum::ACTIVE]);
+    SetStoredItemQuantityFromPalletStoreItems::run($batana);
+    SetStoredItemQuantityFromPalletStoreItems::run($caps);
+
+    $offered = ImportPalletReturnFromAiOrderEmail::offeredStoredItems($fulfilmentCustomer);
+    $words   = ImportPalletReturnFromAiOrderEmail::productKeywords($fulfilmentCustomer, $offered);
+    $answer  = fn (array $changes = []) => array_merge(['is_consumer_order' => true, 'is_certain' => true, 'stored_item_id' => $batana->id, 'consumers' => 2, 'units_per_consumer' => 1, 'reason' => 'ok'], $changes);
+    $body    = "Hi Dear,\n Please ship 1x Batana to all these 2 customers.";
+    $subject = '2 x Batana orders Ship';
+
+    expect(ImportPalletReturnFromAiOrderEmail::check($answer(), $subject, $body, 2, $offered, $words))->toMatchArray([
+        'customer_reference' => '2 individual orders',
+        'items'              => [['code' => 'HELP5051-BATANA', 'quantity' => 2.0]],
+    ])
+        ->and(ImportPalletReturnFromAiOrderEmail::check($answer(), $subject, $body, 3, $offered, $words))->toBeNull()
+        ->and(ImportPalletReturnFromAiOrderEmail::check($answer(['is_certain' => false]), $subject, $body, 2, $offered, $words))->toBeNull()
+        ->and(ImportPalletReturnFromAiOrderEmail::check($answer(['is_consumer_order' => false]), $subject, $body, 2, $offered, $words))->toBeNull()
+        ->and(ImportPalletReturnFromAiOrderEmail::check($answer(['units_per_consumer' => 3]), $subject, $body, 2, $offered, $words))->toBeNull()
+        ->and(ImportPalletReturnFromAiOrderEmail::check($answer(['units_per_consumer' => '1']), $subject, $body, 2, $offered, $words))->toBeNull()
+        ->and(ImportPalletReturnFromAiOrderEmail::check($answer(['stored_item_id' => 999999]), $subject, $body, 2, $offered, $words))->toBeNull()
+        ->and(ImportPalletReturnFromAiOrderEmail::check($answer(['stored_item_id' => (string) $batana->id]), $subject, $body, 2, $offered, $words))->toBeNull()
+        ->and(ImportPalletReturnFromAiOrderEmail::check($answer(['consumers' => 2, 'units_per_consumer' => 2]), $subject, $body, 2, $offered, $words))->toBeNull()
+        ->and(ImportPalletReturnFromAiOrderEmail::check($answer(), $subject, "Please ship 1x Batana and 1x capsules to all these 2 customers.", 2, $offered, $words))->toBeNull()
+        ->and(ImportPalletReturnFromAiOrderEmail::check($answer(), $subject, "Please ship 1x Batana oil to all these 2 customers.", 2, $offered, [$batana->id => []]))->toBeNull()
+        ->and(ImportPalletReturnFromAiOrderEmail::check($answer(['consumers' => 3]), '3 x Batana orders', 'Ship 2x Batana to 1 customer and 1x to the other 2 customers', 3, $offered, $words))->toBeNull()
+        ->and(ImportPalletReturnFromAiOrderEmail::check($answer(['consumers' => 1, 'units_per_consumer' => 1]), '1 x Batana order', 'Ship 2x Batana to this customer', 1, $offered, $words))->toBeNull()
+        ->and(ImportPalletReturnFromAiOrderEmail::check($answer(['units_per_consumer' => 1]), $subject, 'Ship x 1,000 Batana to these 2 customers', 2, $offered, $words))->toBeNull()
+        ->and(ImportPalletReturnFromAiOrderEmail::offeredStoredItems($fulfilmentCustomer->replicate()->fill(['data' => ['ai_order_email' => ['senders' => []]]])))->toBe([])
+        ->and(ImportPalletReturnFromAiOrderEmail::check($answer(), 'Batana orders', "Please ship Batana to these customers.\nCall 01234 567 1 or 2", 2, $offered, $words))->toBeNull()
+        ->and(ImportPalletReturnFromAiOrderEmail::check($answer(['stored_item_id' => $caps->id, 'consumers' => 1, 'units_per_consumer' => 3]), 'FBM Single Customer Capsules Order', 'Need to dispatch 3x shilajit capsules to this customer', 1, $offered, $words))->toBeNull()
+        ->and(ImportPalletReturnFromAiOrderEmail::check($answer(['stored_item_id' => $caps->id, 'consumers' => 1, 'units_per_consumer' => 2]), 'FBM Single Customer Capsules Order', 'Need to dispatch 2x shilajit capsules to this customer', 1, $offered, $words)['customer_reference'])->toBe('1 individual order');
+
+    $mail = fn (array $headers, string $thread = 'm1') => ['id' => 'm1', 'threadId' => $thread, 'payload' => ['headers' => [['name' => 'From', 'value' => 'Shop <shop.orders@gmail.com>'], ...$headers]]];
+    $pass = ['name' => 'Authentication-Results', 'value' => 'mx.google.com; dkim=pass header.i=@gmail.com header.s=20230601 header.b=abc; spf=pass (google.com: domain of shop.orders@gmail.com designates 209.85.220.41 as permitted sender) smtp.mailfrom=shop.orders@gmail.com; dmarc=pass (p=NONE sp=QUARANTINE dis=NONE) header.from=gmail.com'];
+    expect(ImportPalletReturnFromAiOrderEmail::isGenuineNewMail($mail([$pass])))->toBeTrue()
+        ->and(ImportPalletReturnFromAiOrderEmail::isGenuineNewMail($mail([$pass], 'other-thread')))->toBeFalse()
+        ->and(ImportPalletReturnFromAiOrderEmail::isGenuineNewMail($mail([$pass, ['name' => 'In-Reply-To', 'value' => '<x@mail>']])))->toBeFalse()
+        ->and(ImportPalletReturnFromAiOrderEmail::isGenuineNewMail($mail([['name' => 'Authentication-Results', 'value' => 'mx.google.com; spf=softfail; dmarc=fail']])))->toBeFalse()
+        ->and(ImportPalletReturnFromAiOrderEmail::isGenuineNewMail($mail([['name' => 'Authentication-Results', 'value' => 'evil.test; dmarc=pass'], $pass])))->toBeFalse()
+        ->and(ImportPalletReturnFromAiOrderEmail::isGenuineNewMail($mail([])))->toBeFalse()
+        ->and(ImportPalletReturnFromAiOrderEmail::isGenuineNewMail($mail([['name' => 'Authentication-Results', 'value' => 'mx.google.com; spf=pass (google.com: domain of dmarc=pass@evil.test designates 1.2.3.4 as permitted sender) smtp.mailfrom=dmarc=pass@evil.test; dmarc=fail (p=NONE) header.from=gmail.com']])))->toBeFalse()
+        ->and(ImportPalletReturnFromAiOrderEmail::isGenuineNewMail($mail([['name' => 'Authentication-Results', 'value' => 'mx.google.com; spf=pass smtp.mailfrom="x;dmarc=pass (p=NONE) header.from=gmail.com"@evil.test']])))->toBeFalse()
+        ->and(ImportPalletReturnFromAiOrderEmail::isGenuineNewMail($mail([['name' => 'Authentication-Results', 'value' => 'mx.google.com; dkim=pass; spf=pass; dmarc=pass (p=NONE) header.from=evil.test']])))->toBeFalse();
+
+    $shop     = $fulfilmentCustomer->fulfilment->shop;
+    $settings = $shop->settings ?? [];
+    $settings['gmail'] = ['email' => 'info@fulfilment.test', 'refresh_token' => Crypt::encryptString('rt'), 'history_id' => '1'];
+    $shop->update(['settings' => $settings]);
+
+    $encode = fn (string $data) => rtrim(strtr(base64_encode($data), '+/', '-_'), '=');
+    $label  = fn (string $name) => ['filename' => "$name.pdf", 'mimeType' => 'application/pdf', 'headers' => [], 'body' => ['size' => 40, 'data' => $encode("%PDF-1.4 label for $name")]];
+
+    Http::fake([
+        'openrouter.ai/*'                                      => Http::response(['choices' => [['message' => ['content' => json_encode($answer())], 'finish_reason' => 'stop']]]),
+        'oauth2.googleapis.com/token'                          => Http::response(['access_token' => 'at']),
+        'gmail.googleapis.com/gmail/v1/users/me/messages/ai1*' => Http::response([
+            'id'       => 'ai1',
+            'threadId' => 'ai1',
+            'labelIds' => ['INBOX'],
+            'payload'  => [
+                'mimeType' => 'multipart/mixed',
+                'headers'  => [
+                    ['name' => 'From', 'value' => 'Hair Oil Amazon <orders@hair-oil.test>'],
+                    ['name' => 'Subject', 'value' => $subject],
+                    ['name' => 'Authentication-Results', 'value' => 'mx.google.com; dkim=pass header.i=@hair-oil.test; spf=pass; dmarc=pass (p=NONE) header.from=hair-oil.test'],
+                ],
+                'parts'    => [
+                    ['mimeType' => 'text/plain', 'headers' => [], 'body' => ['data' => $encode($body)]],
+                    $label('label-one'),
+                    $label('label-two'),
+                ],
+            ],
+        ]),
+        'gmail.googleapis.com/gmail/v1/users/me/messages/ai9*' => Http::response([
+            'id'       => 'ai9',
+            'threadId' => 'ai9',
+            'labelIds' => ['INBOX'],
+            'payload'  => [
+                'mimeType' => 'multipart/mixed',
+                'headers'  => [
+                    ['name' => 'From', 'value' => 'Hair Oil Amazon <orders@hair-oil.test>'],
+                    ['name' => 'Subject', 'value' => $subject],
+                    ['name' => 'Authentication-Results', 'value' => 'mx.google.com; dkim=pass header.i=@hair-oil.test; spf=pass; dmarc=fail (p=NONE) header.from=hair-oil.test'],
+                ],
+                'parts'    => [
+                    ['mimeType' => 'text/plain', 'headers' => [], 'body' => ['data' => $encode($body)]],
+                    $label('label-nine'),
+                    $label('label-ten'),
+                ],
+            ],
+        ]),
+        'gmail.googleapis.com/gmail/v1/users/me/labels'        => Http::response(['labels' => [['id' => 'LAI', 'name' => 'aiku/email-orders'], ['id' => 'LIM', 'name' => 'aiku/imported'], ['id' => 'LUN', 'name' => 'aiku/unmatched'], ['id' => 'LFI', 'name' => 'aiku/filtered']]]),
+        'gmail.googleapis.com/*'                               => Http::response([]),
+    ]);
+
+    expect(ProcessInboundEmail::run($shop, 'ai1'))->toBeNull()
+        ->and(ChatMessage::where('metadata->gmail_message_id', 'ai1')->exists())->toBeFalse();
+    Http::assertSent(fn ($request) => str_contains($request->url(), 'messages/ai1/modify') && in_array('LAI', $request['addLabelIds'] ?? [], true));
+
+    $palletReturn = $fulfilmentCustomer->palletReturns()->where('data->ai_order_email->gmail_message_id', 'ai1')->sole();
+    expect($palletReturn->customer_reference)->toBe('2 individual orders aih')
+        ->and($palletReturn->state)->toBe(PalletReturnStateEnum::CONFIRMED)
+        ->and($palletReturn->is_collection)->toBeTrue()
+        ->and($palletReturn->customer_notes)->toContain('all these 2 customers')
+        ->and((float) $palletReturn->items()->sum('quantity_ordered'))->toBe(2.0)
+        ->and($palletReturn->attachments()->wherePivot('scope', PalletReturnAttachmentScopeEnum::SHIPPING_LABEL->value)->count())->toBe(2)
+        ->and(ImportPalletReturnFromAiOrderEmail::run($fulfilmentCustomer, $subject, $body, [], 'ai1')[0]->id)->toBe($palletReturn->id)
+        ->and($fulfilmentCustomer->palletReturns()->where('data->ai_order_email->gmail_message_id', 'ai1')->count())->toBe(1)
+        ->and(ImportPalletReturnFromAiOrderEmail::make()->read($fulfilmentCustomer, 'Re: '.$subject, $body, 2))->toBeNull()
+        ->and(ProcessInboundEmail::run($shop, 'ai9'))->toBeInstanceOf(ChatMessage::class)
+        ->and($fulfilmentCustomer->palletReturns()->where('data->ai_order_email->gmail_message_id', 'ai9')->exists())->toBeFalse()
+        ->and(ImportPalletReturnFromAiOrderEmail::make()->read($fulfilmentCustomer, $subject, $body, 0))->toBeNull();
+
+    $file   = function (string $content, string $name) {
+        $path = tempnam(sys_get_temp_dir(), 'label');
+        file_put_contents($path, $content);
+
+        return new UploadedFile($path, $name, 'application/pdf', null, true);
+    };
+    expect(ImportPalletReturnFromAiOrderEmail::run($fulfilmentCustomer, $subject, $body, [$file('%PDF same', 'a.pdf'), $file('%PDF same', 'b.pdf')], 'ai2'))->toBeNull()
+        ->and(ImportPalletReturnFromAiOrderEmail::run($fulfilmentCustomer, $subject, $body, [$file('%PDF-1.4 label for label-one', 'a.pdf'), $file('%PDF new', 'b.pdf')], 'ai3'))->toBeNull()
+        ->and($fulfilmentCustomer->palletReturns()->whereIn('data->ai_order_email->gmail_message_id', ['ai2', 'ai3'])->exists())->toBeFalse();
 })->depends('set pallet delivery as booked in');
 
 test('a portal upload of orders is checked line by line and only orders without problems are created', function (PalletDelivery $palletDelivery) {

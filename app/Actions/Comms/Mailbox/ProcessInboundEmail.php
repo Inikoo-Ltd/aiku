@@ -12,6 +12,7 @@ use App\Actions\Chat\ChatSession\ClassifyChatSessionNoise;
 use App\Actions\Chat\ChatSession\StoreChatSession;
 use App\Actions\Dropshipping\Zentrada\ImportZentradaOrderFromEmail;
 use App\Actions\Dropshipping\Zentrada\SaveZentradaNoticeFromEmail;
+use App\Actions\Fulfilment\PalletReturn\ImportPalletReturnFromAiOrderEmail;
 use App\Actions\Fulfilment\PalletReturn\ImportPalletReturnFromOrderEmail;
 use App\Actions\Fulfilment\PalletReturn\ImportPalletReturnsFromPickNotice;
 use App\Actions\Chat\ChatSession\SuggestChatSessionCustomer;
@@ -42,6 +43,7 @@ use App\Services\Gmail\ReleaseWhenGmailRateLimited;
 use App\Services\Gmail\GmailMessageParser;
 use App\Services\HTMLSanitizer;
 use Illuminate\Http\Client\RequestException;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
@@ -210,6 +212,32 @@ class ProcessInboundEmail
             $client->fileAway($gmailMessageId, 'aiku/email-orders', Arr::get($raw, 'labelIds', []));
 
             return null;
+        }
+
+        $aiOrderCustomer = ImportPalletReturnFromAiOrderEmail::fulfilmentCustomerForSender($shop, $from['address']);
+        if ($aiOrderCustomer && ! $isRescuedFromSpam && ImportPalletReturnFromAiOrderEmail::isGenuineNewMail($raw)) {
+            // ponytail: when it falls through, the files are downloaded again for the chat message; a few emails a month
+            $downloaded = [];
+            $created    = null;
+
+            try {
+                $downloaded = ImportPendingGmailAttachments::make()->download($client, $gmailMessageId, $raw);
+                $labels     = array_values(array_filter($downloaded, fn (UploadedFile $file) => strtolower($file->getClientOriginalExtension()) === 'pdf'));
+                // Anything else sent with the labels would be filed away unseen.
+                $created    = count($labels) === count($downloaded) ? ImportPalletReturnFromAiOrderEmail::run($aiOrderCustomer, $subject, (string) $body, $labels, $gmailMessageId) : null;
+            } catch (Throwable $exception) {
+                Log::error('AI order email failed, left for a person', ['gmail_message_id' => $gmailMessageId, 'error' => $exception->getMessage()]);
+            } finally {
+                foreach ($downloaded as $file) {
+                    @unlink($file->getPathname());
+                }
+            }
+
+            if ($created !== null) {
+                $client->fileAway($gmailMessageId, 'aiku/email-orders', Arr::get($raw, 'labelIds', []));
+
+                return null;
+            }
         }
 
         if (ImportZentradaOrderFromEmail::isTradeSafeMail($shop, $raw, $from['address'])) {
