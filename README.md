@@ -74,17 +74,22 @@ A built-in CMS and storefront engine: drag-and-drop web blocks, banners, announc
 Self-service for B2B, dropshipping and fulfilment customers: orders, invoices, pallets, channel connections, saved cards, top-ups, API keys.
 
 ### 💬 CRM, marketing & comms
-Customers, prospects, web users, reviews, polls, back-in-stock reminders. Transactional and marketing email with our own visual email editor, mailshots, outboxes, SES delivery tracking. Customer service across live chat, email, WhatsApp and phone in one inbox, with saved replies and **Aura**, who drafts the reply for staff to send. Marketing attribution by traffic source.
+Customers, prospects, web users, appointments, customer claims, reviews, polls, back-in-stock reminders. Transactional and marketing email with our own visual email editor, mailshots, outboxes, SES delivery tracking. Marketing attribution by traffic source.
+
+**Customer service in one inbox**: live chat on the shop websites, email, WhatsApp and calls, with a queue, supervision, labels, priorities, saved replies, out-of-hours messages and the customer's whole history across channels next to the conversation. **Aura** drafts the reply from the customer's orders and the shop's policies and knowledge; staff send it as is or edit it, and reports show how often she had it right.
 
 
 ### 💳 Accounting & payments
 Payments, payment accounts and gateways — Checkout.com, PayPal, Braintree, Pastpay, bank transfer, cash on delivery — invoice categories, top-ups, financial reports. Live bank feeds (Wise, Fio) with automatic matching of bank transactions to payments and payouts.
 
-### 🧑‍💼 Human resources & production
-Employees, clocking machines, timesheets, leave, job positions and roles. A manufacture module for artefacts, raw materials, job orders and recipes, with artisan task sessions, pay bands, overtime and payroll.
+### 🧑‍💼 Human resources
+Employees, clocking machines, timesheets, leave, job positions and roles.
+
+### 🧪 Production
+Run your own factory. Recipes with their steps, mixes, batch codes and expiry; raw materials and job orders, including repacks from stock. A To produce board fed by paid orders and by partner hubs, pre-pick, and requests to the warehouse for materials. aiku proposes the day's plan (who makes what, fastest artisans first) for the production manager to approve, then compares planned with actual. Artisans log their work on the production floor; their speed sets the pay band, and payroll, overtime and adjustments follow from it. Product development with formulation stages and trial runs, and goods made in-house enter stock at their recipe cost.
 
 ### 🗂️ Staff collaboration
-**Verba**, our own staff chat (replaces Slack), on the web and as a desktop app. Staff tasks to ask a colleague or a department to do something, and our own ticketing system for bugs and requests to engineers (replaces Jira), with projects and milestones.
+**Verba**, our own staff chat (replaces Slack): direct messages, V·Desks, calls, presence and search, with Slack channels brought in during the move, on the web, as a desktop app and on phones with push. Ask **@Aiku** a question in any chat, and turn any message into a ticket or a task. Staff tasks to ask a colleague or a department to do something, and our own ticketing system for bugs and requests to engineers (replaces Jira), with projects and milestones.
 
 ### 📊 Analytics, search & AI
 Time-series metrics and dashboards, margins, exports. Group-wide instant search (Typesense) and semantic search (pgvector). A first-party **MCP server** with permission-scoped tools so your AI assistants can answer questions about the business — safely.
