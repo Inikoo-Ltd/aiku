@@ -27,12 +27,13 @@ import PurchaseOrderLineAgentUnitExpense from '@/Components/Procurement/Purchase
 import PurchaseOrderLineAddToContainerDialog from '@/Components/Procurement/PurchaseOrderLineAddToContainerDialog.vue'
 import PurchaseOrderLineKeepAtAgentDialog from '@/Components/Procurement/PurchaseOrderLineKeepAtAgentDialog.vue'
 import PurchaseOrderLineMoveDialog from '@/Components/Procurement/PurchaseOrderLineMoveDialog.vue'
+import PurchaseOrderLineReplacementDialog from '@/Components/Procurement/PurchaseOrderLineReplacementDialog.vue'
 import PurchaseOrderLinePackButtons from '@/Components/Procurement/PurchaseOrderLinePackButtons.vue'
 import PingIcon from '@/Components/Utils/PingIcon.vue'
 import { getOrderingLevels, unitsPerOrderingLevel, suggestionAtOrderingLevel, type OrderingLevel } from '@/Composables/useOrderingLevel'
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
 import { library } from '@fortawesome/fontawesome-svg-core'
-import { faBox, faPallet, faStopCircle, faTrashAlt, faPeopleArrows, faBalanceScale, faExclamationTriangle, faBoxOpen, faBoxCheck, faTruckContainer, faTimes, faCheck, faExchange, faUndo, faWarehouse, faCodeBranch, faTags } from '@fal'
+import { faBox, faPallet, faStopCircle, faTrashAlt, faPeopleArrows, faBalanceScale, faExclamationTriangle, faBoxOpen, faBoxCheck, faTruckContainer, faTimes, faCheck, faExchange, faUndo, faWarehouse, faCodeBranch, faTags, faRedoAlt, faGift } from '@fal'
 import LoadingIcon from '@/Components/Utils/LoadingIcon.vue'
 import { faExclamationCircle, faSpinner, faMinusCircle } from '@fas'
 import ConfirmPopup from 'primevue/confirmpopup'
@@ -558,6 +559,14 @@ function onAddedToContainer() {
     selectedRows.value = {}
 }
 
+const replacementItem = ref<any | null>(null)
+const isReplacementDialogVisible = ref(false)
+
+function openReplacementDialog(item: any) {
+    replacementItem.value = item
+    isReplacementDialogVisible.value = true
+}
+
 const keepAtAgentItem = ref<any | null>(null)
 const isKeepAtAgentDialogVisible = ref(false)
 const undoingKeepId = ref<number | null>(null)
@@ -995,6 +1004,34 @@ function orgStockRoute(item: { org_stock_id?: number }) {
                     </span>
                     {{ item.name }}
                 </div>
+                <div v-if="item.is_replacement" class="flex flex-wrap items-center gap-1 text-xs">
+                    <component
+                        :is="item.replacement_of?.slug ? Link : 'span'"
+                        :href="item.replacement_of?.slug ? movedPurchaseOrderUrl(item.replacement_of.slug) : undefined"
+                        v-tooltip="item.replacement_of ? ctrans('Replacement of damaged units from :reference', { reference: item.replacement_of.reference }) : ctrans('Replacement of damaged units')"
+                        class="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-[var(--app-accent-soft)] px-2 py-0.5 font-medium text-[var(--app-accent-strong)] ring-1 ring-inset ring-[var(--app-accent-muted)]"
+                    >
+                        <FontAwesomeIcon :icon="faRedoAlt" fixed-width aria-hidden="true" />
+                        {{ ctrans('Replacement') }}<template v-if="item.replacement_of"> · {{ item.replacement_of.reference }}</template>
+                    </component>
+                    <span v-if="item.is_free_replacement" class="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-green-50 px-2 py-0.5 font-medium text-green-700 ring-1 ring-inset ring-green-200">
+                        <FontAwesomeIcon :icon="faGift" fixed-width aria-hidden="true" />
+                        {{ ctrans('Free') }}
+                    </span>
+                </div>
+                <div v-if="item.replacements?.length" class="space-y-0.5 text-xs">
+                    <component
+                        :is="replacement.slug ? Link : 'span'"
+                        v-for="replacement in item.replacements"
+                        :key="replacement.reference + replacement.quantity"
+                        :href="replacement.slug ? movedPurchaseOrderUrl(replacement.slug) : undefined"
+                        class="flex w-fit items-center gap-1 whitespace-nowrap text-[var(--app-accent)] hover:text-[var(--app-accent-strong)] hover:underline"
+                    >
+                        <FontAwesomeIcon :icon="faRedoAlt" fixed-width aria-hidden="true" />
+                        <template v-if="replacement.is_free">{{ ctrans(':quantity units replaced free on :reference', { quantity: locale.number(Number(replacement.quantity)), reference: replacement.reference }) }}</template>
+                        <template v-else>{{ ctrans(':quantity units replaced on :reference', { quantity: locale.number(Number(replacement.quantity)), reference: replacement.reference }) }}</template>
+                    </component>
+                </div>
                 <div v-if="item.cancellation?.reason" class="flex w-fit items-start gap-1 text-xs text-red-700">
                     <FontAwesomeIcon :icon="faMinusCircle" fixed-width class="mt-0.5" aria-hidden="true" />
                     {{ ctrans('Cancel reason: :reason', { reason: item.cancellation.reason }) }}
@@ -1297,6 +1334,18 @@ function orgStockRoute(item: { org_stock_id?: number }) {
                 />
 
                 <Button
+                    v-if="item.replacementRoute"
+                    :label="ctrans('Replacement')"
+                    :tooltip="item.replacementRoute.blocked_reason ?? ctrans('Order damaged units again from the supplier')"
+                    :icon="faRedoAlt"
+                    type="tertiary"
+                    size="xs"
+                    :disabled="!!item.replacementRoute.blocked_reason"
+                    data-track="action:purchase_order_line_replacement"
+                    @click="openReplacementDialog(item)"
+                />
+
+                <Button
                     v-if="canCancelItems && item.cancelRoute"
                     :label="ctrans('Cancel')"
                     :tooltip="ctrans('Cancel this item')"
@@ -1505,6 +1554,15 @@ function orgStockRoute(item: { org_stock_id?: number }) {
         :name="keepAtAgentItem.name"
         :image="keepAtAgentItem.image_thumbnail"
         :keepAtAgent="keepAtAgentItem.agent_warehouse.keep_at_agent"
+    />
+
+    <PurchaseOrderLineReplacementDialog
+        v-if="replacementItem?.replacementRoute"
+        v-model:visible="isReplacementDialogVisible"
+        :code="replacementItem.code"
+        :name="replacementItem.name"
+        :image="replacementItem.image_preview ?? replacementItem.image_thumbnail"
+        :replacement="replacementItem.replacementRoute"
     />
 
     <PurchaseOrderLineMoveDialog

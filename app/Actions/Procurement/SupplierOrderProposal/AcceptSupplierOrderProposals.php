@@ -91,6 +91,7 @@ class AcceptSupplierOrderProposals extends OrgAction
         return PurchaseOrder::where('parent_type', 'OrgSupplier')
             ->where('parent_id', $orgSupplier->id)
             ->where('state', PurchaseOrderStateEnum::IN_PROCESS)
+            ->notReplacement()
             ->latest('id')
             ->first() ?? StorePurchaseOrder::make()->action($orgSupplier, []);
     }
@@ -115,6 +116,7 @@ class AcceptSupplierOrderProposals extends OrgAction
 
             $existingLine = $purchaseOrder->purchaseOrderTransactions()
                 ->where('supplier_product_id', $proposal->supplier_product_id)
+                ->where('is_replacement', false)
                 ->whereNotIn('state', [PurchaseOrderTransactionStateEnum::CANCELLED, PurchaseOrderTransactionStateEnum::NOT_RECEIVED])
                 ->oldest('id')
                 ->first();

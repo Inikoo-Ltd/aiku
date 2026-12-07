@@ -150,7 +150,7 @@ class StorePurchaseOrder extends OrgAction
             return;
         }
 
-        $openPurchaseOrder = $this->parent->purchaseOrders()->where('state', PurchaseOrderStateEnum::IN_PROCESS)->first();
+        $openPurchaseOrder = $this->parent->purchaseOrders()->where('state', PurchaseOrderStateEnum::IN_PROCESS)->notReplacement()->first();
         if ($openPurchaseOrder) {
             $validator->errors()->add(
                 'purchase_order',

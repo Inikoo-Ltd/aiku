@@ -439,7 +439,7 @@ class ImportSupplierProductUpload
                     $supplierProduct    = SupplierProduct::findOrFail($line['record']->data['supplier_product_id']);
                     $orgSupplierProduct = OrgSupplierProduct::where('organisation_id', $organisation->id)->where('supplier_product_id', $supplierProduct->id)->firstOrFail();
                     $quantity           = $line['cartons'] * $supplierProduct->units_per_carton;
-                    $transaction        = $purchaseOrder->purchaseOrderTransactions()->where('supplier_product_id', $supplierProduct->id)->first();
+                    $transaction        = $purchaseOrder->purchaseOrderTransactions()->where('supplier_product_id', $supplierProduct->id)->where('is_replacement', false)->first();
 
                     if ($transaction) {
                         UpdatePurchaseOrderTransaction::make()->action($transaction, ['quantity_ordered' => $quantity]);
@@ -461,7 +461,7 @@ class ImportSupplierProductUpload
     protected function draftPurchaseOrder(mixed $parent, Upload $upload, string $key): PurchaseOrder
     {
         if (!Arr::get($upload->data, 'new_draft.'.$key)) {
-            $openDraft = $parent->purchaseOrders()->where('state', PurchaseOrderStateEnum::IN_PROCESS)->latest('id')->first();
+            $openDraft = $parent->purchaseOrders()->where('state', PurchaseOrderStateEnum::IN_PROCESS)->notReplacement()->latest('id')->first();
             if ($openDraft) {
                 return $openDraft;
             }

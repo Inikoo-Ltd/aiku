@@ -17,7 +17,12 @@
             <br><span class="muted">{{ $line->orgStock->code }}</span>
         @endif
     </td>
-    <td>{{ $product?->name ?? $line->orgStock?->name }}</td>
+    <td>
+        {{ $product?->name ?? $line->orgStock?->name }}
+        @if($line->is_replacement)
+            <br><strong>{{ __('Replacement') }}</strong>@if($line->is_free_replacement) · <strong>{{ __('Free') }}</strong>@endif
+        @endif
+    </td>
     <td class="right">{{ $unitsPerCarton ? $quantity($unitsPerCarton) : '' }}</td>
     <td class="right">{{ $unitsPerCarton ? $quantity((float)$line->quantity_ordered / $unitsPerCarton) : '' }}</td>
     @if($product?->supplier_unit)

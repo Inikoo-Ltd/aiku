@@ -17,6 +17,7 @@ use App\Actions\Procurement\PurchaseOrderTransaction\KeepPurchaseOrderTransactio
 use App\Actions\Procurement\PurchaseOrderTransaction\UndoKeepPurchaseOrderTransactionAtAgent;
 use App\Actions\Procurement\PurchaseOrderTransaction\MovePurchaseOrderTransactionToSupplier;
 use App\Actions\Procurement\PurchaseOrderTransaction\SetPurchaseOrderTransactionAgentUnitExpense;
+use App\Actions\Procurement\PurchaseOrderTransaction\StorePurchaseOrderTransactionReplacement;
 use App\Actions\Procurement\PurchaseOrderTransaction\UndoCancelPurchaseOrderTransaction;
 use App\Actions\Procurement\PurchaseOrderTransaction\UndoMovePurchaseOrderTransaction;
 use App\Enums\GoodsIn\StockDelivery\StockDeliveryStateEnum;
@@ -208,6 +209,11 @@ class PurchaseOrderTransactionResource extends JsonResource
                 'method'     => 'post',
                 'quantity'   => $movableQuantity,
             ] : null,
+            'is_replacement'       => (bool) $transaction->is_replacement,
+            'is_free_replacement'  => (bool) $transaction->is_free_replacement,
+            'replacement_of'       => $this->decodedJson($transaction->getAttribute('replacement_of')),
+            'replacements'         => $this->decodedJson($transaction->getAttribute('replacements')) ?? [],
+            'replacementRoute'     => $this->replacementRoute($transaction, $request),
             'undoMove'             => $this->undoMove($transaction),
             'undoCancel'           => $this->undoCancel($transaction, $request),
             'cancelRoute'          => $this->isCancellable($transaction) ? [
@@ -523,6 +529,50 @@ class PurchaseOrderTransactionResource extends JsonResource
             (float) $transaction->getAttribute('quantity_packable'),
             (bool) $transaction->getAttribute('is_on_locked_delivery')
         );
+    }
+
+    private function decodedJson(mixed $value): ?array
+    {
+        if (is_array($value)) {
+            return $value;
+        }
+
+        return is_string($value) ? json_decode($value, true) : null;
+    }
+
+    /**
+     * INI-615. Only the buying organisation orders a replacement, from a supplier order line whose goods were checked.
+     *
+     * @return array<string, mixed>|null
+     */
+    private function replacementRoute(PurchaseOrderTransaction $transaction, $request): ?array
+    {
+        $checkedQuantity = (float) $transaction->getAttribute('replacement_checked_quantity');
+
+        if ($checkedQuantity <= 0
+            || $transaction->purchaseOrder?->parent_type !== 'OrgSupplier'
+            || in_array($transaction->state, [PurchaseOrderTransactionStateEnum::CANCELLED, PurchaseOrderTransactionStateEnum::NOT_RECEIVED], true)
+            || !$request->user()?->authTo("procurement.$transaction->organisation_id.edit")) {
+            return null;
+        }
+
+        $maxQuantity     = max(0, round($checkedQuantity - (float) $transaction->getAttribute('replacement_replaced_quantity'), 3));
+        $supplierProduct = $transaction->supplierProduct;
+
+        return [
+            'name'             => 'grp.models.purchase-order.transaction.replacement',
+            'parameters'       => [
+                'purchaseOrder'            => $transaction->purchase_order_id,
+                'purchaseOrderTransaction' => $transaction->id,
+            ],
+            'method'           => 'post',
+            'checked_quantity' => $checkedQuantity,
+            'max_quantity'     => $maxQuantity,
+            'unit_cost'        => $supplierProduct?->cost === null ? null : (float) $supplierProduct->cost,
+            'currency_code'    => $supplierProduct?->currency?->code,
+            'purchase_order'   => StorePurchaseOrderTransactionReplacement::replacementReferenceOf($transaction->purchaseOrder),
+            'blocked_reason'   => $maxQuantity <= 0 ? __('Every checked unit of this line already has a replacement') : null,
+        ];
     }
 
     private function isCancellable(PurchaseOrderTransaction $transaction): bool

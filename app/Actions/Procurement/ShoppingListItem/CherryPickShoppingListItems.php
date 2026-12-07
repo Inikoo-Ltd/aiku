@@ -91,7 +91,7 @@ class CherryPickShoppingListItems extends OrgAction
             }
 
             $purchaseOrder = $purchaseOrders[$orgSupplier->id]
-                ?? $orgSupplier->purchaseOrders()->where('state', PurchaseOrderStateEnum::IN_PROCESS)->oldest('id')->first()
+                ?? $orgSupplier->purchaseOrders()->where('state', PurchaseOrderStateEnum::IN_PROCESS)->notReplacement()->oldest('id')->first()
                 ?? StorePurchaseOrder::make()->action($orgSupplier, []);
 
             $purchaseOrders[$orgSupplier->id] = $purchaseOrder;
@@ -102,7 +102,7 @@ class CherryPickShoppingListItems extends OrgAction
 
             $historicSupplierProduct = $item->supplierProduct->historicSupplierProduct;
 
-            $existingLine = $purchaseOrder->purchaseOrderTransactions()->where('supplier_product_id', $item->supplier_product_id)->oldest('id')->first();
+            $existingLine = $purchaseOrder->purchaseOrderTransactions()->where('supplier_product_id', $item->supplier_product_id)->where('is_replacement', false)->oldest('id')->first();
 
             $purchaseOrderTransaction = $existingLine
                 ? UpdatePurchaseOrderTransactionQuantity::make()->action($existingLine, ['quantity_ordered' => (float) $existingLine->quantity_ordered + $quantityPicked])

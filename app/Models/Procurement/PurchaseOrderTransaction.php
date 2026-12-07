@@ -25,6 +25,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use OwenIt\Auditing\Contracts\Auditable;
 
 /**
@@ -60,6 +61,11 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property string|null $source_id
  * @property int|null $agent_supplier_purchase_order_id
  * @property int|null $currency_id
+ * @property bool $is_replacement
+ * @property bool $is_free_replacement
+ * @property int|null $replacement_of_purchase_order_transaction_id
+ * @property-read PurchaseOrderTransaction|null $replacementOf
+ * @property-read \Illuminate\Database\Eloquent\Collection<int, PurchaseOrderTransaction> $replacements
  * @property-read Currency|null $currency
  * @property-read AgentSupplierPurchaseOrder|null $agentSupplierPurchaseOrder
  * @property-read \App\Models\SysAdmin\Group|null $group
@@ -91,6 +97,8 @@ class PurchaseOrderTransaction extends Model implements Auditable
         'quantity_query_state'       => PurchaseOrderTransactionQuantityQueryStateEnum::class,
         'quantity_queried_at'        => 'datetime',
         'quantity_query_answered_at' => 'datetime',
+        'is_replacement'             => 'boolean',
+        'is_free_replacement'        => 'boolean',
     ];
 
     protected $attributes = [
@@ -112,6 +120,16 @@ class PurchaseOrderTransaction extends Model implements Auditable
     public function quantityQueriedBy(): BelongsTo
     {
         return $this->belongsTo(User::class, 'quantity_queried_by_id');
+    }
+
+    public function replacementOf(): BelongsTo
+    {
+        return $this->belongsTo(PurchaseOrderTransaction::class, 'replacement_of_purchase_order_transaction_id');
+    }
+
+    public function replacements(): HasMany
+    {
+        return $this->hasMany(PurchaseOrderTransaction::class, 'replacement_of_purchase_order_transaction_id');
     }
 
     public function agentSupplierPurchaseOrder(): BelongsTo
@@ -164,6 +182,9 @@ class PurchaseOrderTransaction extends Model implements Auditable
         'quantity_dispatched',
         'quantity_fail',
         'quantity_cancelled',
-        'net_amount'
+        'net_amount',
+        'is_replacement',
+        'is_free_replacement',
+        'replacement_of_purchase_order_transaction_id',
     ];
 }

@@ -48,7 +48,7 @@ class IndexAgentGoodsReceiptItems extends OrgAction
             ->with([
                 'organisation:id,code,slug',
                 'purchaseOrder:id,reference,slug',
-                'purchaseOrderTransaction:id,quantity_ordered',
+                'purchaseOrderTransaction:id,quantity_ordered,is_replacement,is_free_replacement',
                 'agentWarehouseStock:id,state,quantity',
                 'checkedBy:id,contact_name,username',
                 'attachments',
@@ -81,6 +81,8 @@ class IndexAgentGoodsReceiptItems extends OrgAction
                     'purchase_order_reference' => $item->purchaseOrder?->reference,
                     'purchase_order_slug'      => $item->purchaseOrder?->slug,
                     'quantity_ordered'         => (float) $item->purchaseOrderTransaction?->quantity_ordered,
+                    'is_replacement'           => (bool) $item->purchaseOrderTransaction?->is_replacement,
+                    'is_free_replacement'      => (bool) $item->purchaseOrderTransaction?->is_free_replacement,
                     'quantity'                 => (float) $item->quantity,
                     'quantity_rejected'        => $item->quantity_rejected === null ? null : (float) $item->quantity_rejected,
                     'has_been_checked'         => $item->isChecked(),

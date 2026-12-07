@@ -44,6 +44,10 @@ const itemStatus = (item: any) => {
 	<Table :resource="data" :name="tab">
 		<template #cell(code)="{ item: row }">
 			<span class="whitespace-nowrap font-medium text-gray-800">{{ row.code }}</span>
+			<div v-if="row.is_replacement" class="mt-0.5 flex flex-wrap gap-1 text-xs">
+				<span class="whitespace-nowrap rounded-full bg-[var(--app-accent-soft)] px-2 py-0.5 font-medium text-[var(--app-accent-strong)]">{{ ctrans("Replacement") }}</span>
+				<span v-if="row.is_free_replacement" class="whitespace-nowrap rounded-full bg-green-50 px-2 py-0.5 font-medium text-green-700">{{ ctrans("Free") }}</span>
+			</div>
 		</template>
 		<template #cell(purchase_order_reference)="{ item: row }">
 			<Link v-if="row.purchase_order_slug" :href="purchaseOrderRoute(row.purchase_order_slug)" class="secondaryLink whitespace-nowrap">{{ row.purchase_order_reference }}</Link>

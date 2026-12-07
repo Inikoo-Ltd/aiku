@@ -138,6 +138,8 @@ interface PurchaseOrderDetail {
 		amount: number
 		currency_code: string
 		cancelled: boolean
+		is_replacement: boolean
+		is_free: boolean
 	}[]
 }
 
@@ -872,7 +874,13 @@ const stateClass = (order: PurchaseOrderDetail["order"]) => (order.open ? "text-
 									<div class="font-semibold text-gray-900">{{ line.code }}</div>
 									<div v-if="line.our_code" class="text-xs text-gray-400">{{ line.our_code }}</div>
 								</td>
-								<td class="px-2 py-2 text-gray-700">{{ line.name }}</td>
+								<td class="px-2 py-2 text-gray-700">
+									{{ line.name }}
+									<div v-if="line.is_replacement" class="mt-0.5 flex flex-wrap gap-1 text-xs">
+										<span class="whitespace-nowrap rounded-full bg-[var(--app-accent-soft)] px-2 py-0.5 font-medium text-[var(--app-accent-strong)]">{{ ctrans("Replacement") }}</span>
+										<span v-if="line.is_free" class="whitespace-nowrap rounded-full bg-green-50 px-2 py-0.5 font-medium text-green-700">{{ ctrans("Free") }}</span>
+									</div>
+								</td>
 								<td class="whitespace-nowrap px-2 py-2 text-right tabular-nums">{{ quantity(line.units_per_carton) }}</td>
 								<td class="whitespace-nowrap px-2 py-2 text-right tabular-nums">{{ quantity(line.cartons) }}</td>
 								<td class="whitespace-nowrap px-2 py-2 text-right tabular-nums">{{ quantity(line.quantity) }}<span v-if="line.unit" class="text-gray-400"> {{ line.unit }}</span></td>

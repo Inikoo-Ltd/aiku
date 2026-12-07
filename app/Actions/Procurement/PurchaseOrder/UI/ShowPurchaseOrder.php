@@ -164,7 +164,8 @@ class ShowPurchaseOrder extends OrgAction
         $this->validateAttributes();
 
         $showProductsTab = $purchaseOrder->state == PurchaseOrderStateEnum::IN_PROCESS
-            && $purchaseOrder->parent instanceof OrgSupplier;
+            && $purchaseOrder->parent instanceof OrgSupplier
+            && !$purchaseOrder->isReplacementOrder();
         $uploadExcel = $this->canEdit && $this->acceptsSpreadsheet($purchaseOrder);
         $draftOrgAgent = $this->draftOrgAgent($purchaseOrder);
         $products = fn () => match (true) {
@@ -606,7 +607,7 @@ class ShowPurchaseOrder extends OrgAction
      */
     private function draftOrgAgent(PurchaseOrder $purchaseOrder): ?OrgAgent
     {
-        if ($purchaseOrder->state !== PurchaseOrderStateEnum::IN_PROCESS || $purchaseOrder->parent_type !== 'OrgSupplier' || !$purchaseOrder->agent_id) {
+        if ($purchaseOrder->state !== PurchaseOrderStateEnum::IN_PROCESS || $purchaseOrder->parent_type !== 'OrgSupplier' || !$purchaseOrder->agent_id || $purchaseOrder->isReplacementOrder()) {
             return null;
         }
 

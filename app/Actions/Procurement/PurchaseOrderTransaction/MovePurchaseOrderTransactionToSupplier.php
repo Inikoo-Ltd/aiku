@@ -113,7 +113,7 @@ class MovePurchaseOrderTransactionToSupplier extends OrgAction
             }
 
             $agreedUnitCost      = (float) ($purchaseOrderTransaction->unit_cost ?? $supplierProduct->cost);
-            $takesSupplierPrice  = $acceptsSupplierPrice && !$isSameSupplier && (float) $supplierProduct->cost > 0;
+            $takesSupplierPrice  = $acceptsSupplierPrice && !$isSameSupplier && (float) $supplierProduct->cost > 0 && !$purchaseOrderTransaction->is_free_replacement;
             $unitCost            = $takesSupplierPrice ? (float) $supplierProduct->cost : $agreedUnitCost;
             $typedReference      = trim((string) Arr::get($modelData, 'reference'));
             $targetPurchaseOrder = match (true) {
@@ -154,7 +154,7 @@ class MovePurchaseOrderTransactionToSupplier extends OrgAction
                 }
             }
 
-            if (!$isSameSupplier && !$takesSupplierPrice && round((float) $supplierProduct->cost, 6) !== round($agreedUnitCost, 6) && (float) $supplierProduct->cost > 0) {
+            if (!$isSameSupplier && !$takesSupplierPrice && !$purchaseOrderTransaction->is_free_replacement && round((float) $supplierProduct->cost, 6) !== round($agreedUnitCost, 6) && (float) $supplierProduct->cost > 0) {
                 $moved = AskPurchaseOrderTransactionPriceChange::make()->action($moved->refresh(), [
                     'unit_cost' => $supplierProduct->cost,
                     'note'      => __('Moved from :reference', ['reference' => $sourcePurchaseOrder->reference]),
@@ -182,6 +182,9 @@ class MovePurchaseOrderTransactionToSupplier extends OrgAction
                 'supplier_code'                 => $orgSupplier->supplier->code,
             ]])])]);
             $moved->update([
+                'is_replacement'                               => $purchaseOrderTransaction->is_replacement,
+                'is_free_replacement'                          => $purchaseOrderTransaction->is_free_replacement,
+                'replacement_of_purchase_order_transaction_id' => $purchaseOrderTransaction->replacement_of_purchase_order_transaction_id,
                 'agent_unit_expense' => $isSameSupplier && !$into ? $purchaseOrderTransaction->agent_unit_expense : $moved->agent_unit_expense,
                 'data'               => array_merge($moved->data ?? [], ['moved_from' => $trail + [
                     'purchase_order_id'             => $sourcePurchaseOrder->id,

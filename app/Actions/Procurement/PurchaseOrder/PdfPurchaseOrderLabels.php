@@ -154,7 +154,40 @@ class PdfPurchaseOrderLabels
             }
         }
 
+        $this->addReplacementStickers($merged, $purchaseOrder, $printable, $unique);
+
         return $merged->Output('', Destination::STRING_RETURN);
+    }
+
+    /**
+     * INI-615. A replacement carton gets a sticker of its own, so the product label and its barcode stay clear: one per
+     * carton, or one for the line when its units per carton are not known.
+     *
+     * @param  array<int, array{line: PurchaseOrderTransaction, code: string, level: string, labels: int, skipped: string|null}>  $printable
+     */
+    private function addReplacementStickers(Mpdf $merged, PurchaseOrder $purchaseOrder, array $printable, bool $unique): void
+    {
+        $isInProcess = $purchaseOrder->state === PurchaseOrderStateEnum::IN_PROCESS;
+        $lines       = collect($printable)
+            ->pluck('line')
+            ->filter(fn (PurchaseOrderTransaction $line) => $line->is_replacement)
+            ->unique('id');
+
+        foreach ($lines as $line) {
+            $unitsPerCarton = $this->unitsPerCarton($line, $isInProcess);
+            $stickers       = $unique || !$unitsPerCarton ? 1 : (int) ceil((float) $line->quantity_ordered / $unitsPerCarton);
+            $originalOrder  = $line->replacementOf?->purchaseOrder?->reference;
+            $html           = view('procurement.templates.pdf.replacement-sticker', [
+                'code'          => $line->supplierProduct?->code ?? $line->orgStock?->code,
+                'originalOrder' => $originalOrder,
+                'isFree'        => $line->is_free_replacement,
+            ])->render();
+
+            for ($sticker = 0; $sticker < $stickers; $sticker++) {
+                $merged->AddPageByArray(['sheet-size' => [100, 50], 'orientation' => 'P', 'margin-left' => 4, 'margin-right' => 4, 'margin-top' => 4, 'margin-bottom' => 4]);
+                $merged->WriteHTML($html);
+            }
+        }
     }
 
     public function filename(PurchaseOrder $purchaseOrder): string

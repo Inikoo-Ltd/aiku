@@ -128,7 +128,7 @@ class ImportSupplierPurchaseOrders extends OrgAction
                 /** @var OrgSupplier $orgSupplier */
                 $orgSupplier = OrgSupplier::whereKey($organisationPlan['org_supplier_id'])->lockForUpdate()->firstOrFail();
 
-                $purchaseOrder = $orgSupplier->purchaseOrders()->where('state', PurchaseOrderStateEnum::IN_PROCESS)->latest('id')->first()
+                $purchaseOrder = $orgSupplier->purchaseOrders()->where('state', PurchaseOrderStateEnum::IN_PROCESS)->notReplacement()->latest('id')->first()
                     ?? StorePurchaseOrder::make()->action($orgSupplier, ['buyer_id' => $user->id]);
                 $purchaseOrder->update(['data' => array_merge($purchaseOrder->data ?? [], ['from_upload_id' => $upload->id])]);
 
@@ -141,7 +141,7 @@ class ImportSupplierPurchaseOrders extends OrgAction
                     $error = null;
                     try {
                         DB::transaction(function () use ($purchaseOrder, $storeTransaction, $line) {
-                            $transaction = $purchaseOrder->purchaseOrderTransactions()->where('supplier_product_id', $line['supplier_product_id'])->first();
+                            $transaction = $purchaseOrder->purchaseOrderTransactions()->where('supplier_product_id', $line['supplier_product_id'])->where('is_replacement', false)->first();
                             if ($transaction) {
                                 UpdatePurchaseOrderTransaction::make()->action($transaction, ['quantity_ordered' => $line['units']]);
                             } else {

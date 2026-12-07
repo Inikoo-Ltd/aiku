@@ -53,7 +53,7 @@ class PurchaseOrderTransactionImport implements ToCollection, WithHeadingRow, Sk
         }
 
         try {
-            $transaction = $this->purchaseOrder->purchaseOrderTransactions()->where('supplier_product_id', $orgSupplierProduct->supplier_product_id)->first();
+            $transaction = $this->purchaseOrder->purchaseOrderTransactions()->where('supplier_product_id', $orgSupplierProduct->supplier_product_id)->where('is_replacement', false)->first();
 
             if ($transaction) {
                 UpdatePurchaseOrderTransaction::make()->action($transaction, ['quantity_ordered' => $quantity]);
@@ -90,7 +90,7 @@ class PurchaseOrderTransactionImport implements ToCollection, WithHeadingRow, Sk
         $units = $skos * max(1, (int) $orgStock->packed_in);
 
         try {
-            $transaction = $this->purchaseOrder->purchaseOrderTransactions()->where('org_stock_id', $orgStock->id)->first();
+            $transaction = $this->purchaseOrder->purchaseOrderTransactions()->where('org_stock_id', $orgStock->id)->where('is_replacement', false)->first();
 
             if ($transaction) {
                 UpdatePurchaseOrderTransaction::make()->action($transaction, ['quantity_ordered' => $units]);

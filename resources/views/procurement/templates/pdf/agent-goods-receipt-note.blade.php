@@ -95,7 +95,12 @@
                 <tr>
                     <td class="no">{{ $index + 1 }}</td>
                     <td class="po">{{ $line['purchase_order'] }}</td>
-                    <td><span class="code">{{ $line['code'] }}</span> {{ $line['name'] }}</td>
+                    <td>
+                        <span class="code">{{ $line['code'] }}</span> {{ $line['name'] }}
+                        @if($line['is_replacement'])
+                            <br><strong>{{ mb_strtoupper(__('Replacement')) }}</strong>@if($line['is_free']) · <strong>{{ mb_strtoupper(__('Free')) }}</strong>@endif
+                        @endif
+                    </td>
                     <td class="number">{{ trimDecimalZeros($line['ordered']) }}</td>
                     <td class="number received">{{ trimDecimalZeros($line['received']) }}</td>
                     <td class="unit">{{ __('pcs') }}</td>

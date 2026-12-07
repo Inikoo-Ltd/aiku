@@ -61,7 +61,12 @@
             @foreach($invoice->lines as $line)
                 <tr>
                     <td>{{ $line['code'] }}</td>
-                    <td>{{ $line['name'] }}</td>
+                    <td>
+                        {{ $line['name'] }}
+                        @if($line['is_replacement'] ?? false)
+                            <br><strong>{{ __('Replacement') }}</strong>@if($line['is_free'] ?? false) · <strong>{{ __('Free') }}</strong>@endif
+                        @endif
+                    </td>
                     <td class="num">{{ number_format($line['quantity'], $line['quantity'] == floor($line['quantity']) ? 0 : 2) }}</td>
                     <td class="num">{{ number_format($line['unit_price'], $decimals) }}</td>
                     <td class="num">{{ number_format($line['amount'], $decimals) }}</td>

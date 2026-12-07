@@ -245,7 +245,7 @@ class PlanSupplierPurchaseOrderImport
             ->keyBy('supplier_product_id');
 
         /** @var PurchaseOrder|null $openDraft */
-        $openDraft    = $orgSupplier->purchaseOrders()->where('state', PurchaseOrderStateEnum::IN_PROCESS)->latest('id')->first();
+        $openDraft    = $orgSupplier->purchaseOrders()->where('state', PurchaseOrderStateEnum::IN_PROCESS)->notReplacement()->latest('id')->first();
         $currentUnits = $openDraft
             ? $openDraft->purchaseOrderTransactions()->whereIn('supplier_product_id', array_keys($products))->pluck('quantity_ordered', 'supplier_product_id')
             : collect();

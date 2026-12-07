@@ -63,6 +63,7 @@ class PrepareSupplierPurchaseOrder extends OrgAction
             $purchaseOrder = PurchaseOrder::where('parent_type', 'OrgSupplier')
                 ->where('parent_id', $orgSupplier->id)
                 ->where('state', PurchaseOrderStateEnum::IN_PROCESS)
+                ->notReplacement()
                 ->latest('id')
                 ->first() ?? StorePurchaseOrder::make()->action($orgSupplier, []);
 

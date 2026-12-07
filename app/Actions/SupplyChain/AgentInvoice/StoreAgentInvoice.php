@@ -15,6 +15,7 @@ use App\Enums\GoodsIn\StockDeliveryItem\StockDeliveryItemStateEnum;
 use App\Enums\SupplyChain\StockDeliveryInvoice\StockDeliveryInvoiceSourceEnum;
 use App\Models\GoodsIn\StockDelivery;
 use App\Models\GoodsIn\StockDeliveryItem;
+use App\Models\Procurement\PurchaseOrderTransaction;
 use App\Models\SupplyChain\Agent;
 use App\Models\SupplyChain\AgentInvoice;
 use App\Models\SysAdmin\Organisation;
@@ -111,20 +112,34 @@ class StoreAgentInvoice extends OrgAction
 
     public static function invoiceLines(StockDelivery $stockDelivery): array
     {
-        return $stockDelivery->items()
+        $items = $stockDelivery->items()
             ->where('state', '!=', StockDeliveryItemStateEnum::CANCELLED)
             ->with('orgStock:id,code,name')
             ->orderBy('id')
-            ->get()
-            ->map(fn (StockDeliveryItem $item) => [
-                'stock_delivery_item_id' => $item->id,
-                'org_stock_id' => $item->org_stock_id,
-                'code'         => $item->orgStock?->code,
-                'name'         => $item->orgStock?->name,
-                'quantity'     => (float) $item->unit_quantity,
-                'unit_price'   => (float) $item->unit_quantity > 0 ? round((float) $item->net_amount / (float) $item->unit_quantity, 4) : 0.0,
-                'amount'       => (float) $item->net_amount,
-            ])
+            ->get();
+
+        $replacementLines = PurchaseOrderTransaction::query()
+            ->whereIn('id', $items->map(fn (StockDeliveryItem $item) => Arr::get($item->data, 'purchase_order_transaction_id'))->filter()->unique()->values())
+            ->where('is_replacement', true)
+            ->get(['id', 'is_free_replacement'])
+            ->keyBy('id');
+
+        return $items
+            ->map(function (StockDeliveryItem $item) use ($replacementLines) {
+                $replacementLine = $replacementLines->get((int) Arr::get($item->data, 'purchase_order_transaction_id'));
+
+                return [
+                    'stock_delivery_item_id' => $item->id,
+                    'org_stock_id' => $item->org_stock_id,
+                    'code'         => $item->orgStock?->code,
+                    'name'         => $item->orgStock?->name,
+                    'quantity'     => (float) $item->unit_quantity,
+                    'unit_price'   => (float) $item->unit_quantity > 0 ? round((float) $item->net_amount / (float) $item->unit_quantity, 4) : 0.0,
+                    'amount'       => (float) $item->net_amount,
+                    'is_replacement' => $replacementLine !== null,
+                    'is_free'        => (bool) $replacementLine?->is_free_replacement,
+                ];
+            })
             ->values()
             ->all();
     }

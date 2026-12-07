@@ -40,6 +40,16 @@ class UpdatePurchaseOrderTransaction extends OrgAction
         return DB::transaction(function () use ($purchaseOrderTransaction, $modelData) {
             $updateSupplierCost = (bool)Arr::pull($modelData, 'update_supplier_cost', false);
 
+            if (Arr::has($modelData, 'quantity_ordered') && $purchaseOrderTransaction->state !== PurchaseOrderTransactionStateEnum::CANCELLED) {
+                StorePurchaseOrderTransactionReplacement::ensureWithinLimit($purchaseOrderTransaction, (float) $modelData['quantity_ordered']);
+            }
+
+            if ($purchaseOrderTransaction->is_free_replacement && Arr::hasAny($modelData, ['net_amount', 'unit_cost'])) {
+                $modelData['unit_cost']  = 0;
+                $modelData['net_amount'] = 0;
+                $updateSupplierCost      = false;
+            }
+
             if (Arr::has($modelData, 'net_amount')) {
                 $quantity = (float)Arr::get($modelData, 'quantity_ordered', $purchaseOrderTransaction->quantity_ordered);
                 if ($quantity > 0) {

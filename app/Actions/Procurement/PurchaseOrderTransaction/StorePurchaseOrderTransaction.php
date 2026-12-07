@@ -168,7 +168,7 @@ class StorePurchaseOrderTransaction extends OrgAction
             if (in_array($orgStock->state, [OrgStockStateEnum::DISCONTINUING, OrgStockStateEnum::DISCONTINUED])) {
                 $fail(__('SKO :code is :state and cannot be ordered', ['code' => $orgStock->code, 'state' => $orgStock->state->labels()[$orgStock->state->value]]));
             }
-            if ($purchaseOrder->purchaseOrderTransactions()->where('org_stock_id', $orgStock->id)->exists()) {
+            if ($purchaseOrder->purchaseOrderTransactions()->where('org_stock_id', $orgStock->id)->where('is_replacement', false)->exists()) {
                 $fail(__(':code is already on this purchase order, change its quantity instead', ['code' => $orgStock->code]));
             }
 
@@ -251,7 +251,7 @@ class StorePurchaseOrderTransaction extends OrgAction
             $fail(__('This product is not supplied by :parent', ['parent' => $purchaseOrder->parent_name]));
         }
 
-        if ($purchaseOrder->purchaseOrderTransactions()->where('org_supplier_product_id', $orgSupplierProduct->id)->exists()) {
+        if ($purchaseOrder->purchaseOrderTransactions()->where('org_supplier_product_id', $orgSupplierProduct->id)->where('is_replacement', false)->exists()) {
             $fail(__(':code is already on this purchase order, change its quantity instead', ['code' => $orgSupplierProduct->supplierProduct->code]));
         }
     }

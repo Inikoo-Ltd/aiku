@@ -126,7 +126,7 @@ class AddItemsToOpenPurchaseOrder
      */
     private function ensureNotOnOrder(PurchaseOrder $purchaseOrder, Collection $lines): void
     {
-        $orderedIds = $purchaseOrder->purchaseOrderTransactions()->pluck('org_supplier_product_id');
+        $orderedIds = $purchaseOrder->purchaseOrderTransactions()->where('is_replacement', false)->pluck('org_supplier_product_id');
         $duplicates = $lines->pluck('org_supplier_product')
             ->whereIn('id', $orderedIds)
             ->map(fn (OrgSupplierProduct $orgSupplierProduct) => $orgSupplierProduct->supplierProduct->code);

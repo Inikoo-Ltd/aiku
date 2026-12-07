@@ -49,9 +49,10 @@ class SetAgentDraftLine extends OrgAction
 
         return DB::transaction(function () use ($orgAgent, $orgSupplierProduct, $quantityUnits) {
             $orgSupplier   = OrgSupplier::whereKey($orgSupplierProduct->org_supplier_id)->lockForUpdate()->firstOrFail();
-            $drafts = $orgSupplier->purchaseOrders()->where('state', PurchaseOrderStateEnum::IN_PROCESS)->oldest('id')->get();
+            $drafts = $orgSupplier->purchaseOrders()->where('state', PurchaseOrderStateEnum::IN_PROCESS)->notReplacement()->oldest('id')->get();
             $lines  = PurchaseOrderTransaction::whereIn('purchase_order_id', $drafts->pluck('id'))
                 ->where('org_supplier_product_id', $orgSupplierProduct->id)
+                ->where('is_replacement', false)
                 ->oldest('id')
                 ->get();
             $line          = $lines->first();

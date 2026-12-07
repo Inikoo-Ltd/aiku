@@ -476,6 +476,8 @@ class ShowSupplierPortalPurchaseOrder
             'amount'           => (float) $line->net_amount,
             'currency_code'    => $product?->currency?->code ?? $purchaseOrder->currency->code,
             'cancelled'        => $line->state === PurchaseOrderTransactionStateEnum::CANCELLED,
+            'is_replacement'   => (bool) $line->is_replacement,
+            'is_free'          => (bool) $line->is_free_replacement,
         ];
     }
 

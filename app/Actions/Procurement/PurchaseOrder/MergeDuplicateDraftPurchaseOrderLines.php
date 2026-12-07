@@ -39,6 +39,7 @@ class MergeDuplicateDraftPurchaseOrderLines
             ->whereNull('po.deleted_at')
             ->whereNull('pot.deleted_at')
             ->whereNotNull('pot.supplier_product_id')
+            ->where('pot.is_replacement', false)
             ->groupBy('pot.purchase_order_id', 'pot.supplier_product_id')
             ->havingRaw('count(*) > 1')
             ->select(['pot.purchase_order_id', 'pot.supplier_product_id'])
@@ -51,6 +52,7 @@ class MergeDuplicateDraftPurchaseOrderLines
                 $purchaseOrder = PurchaseOrder::whereKey($group->purchase_order_id)->lockForUpdate()->firstOrFail();
                 $lines         = $purchaseOrder->purchaseOrderTransactions()
                     ->where('supplier_product_id', $group->supplier_product_id)
+                    ->where('is_replacement', false)
                     ->oldest('id')
                     ->get();
 

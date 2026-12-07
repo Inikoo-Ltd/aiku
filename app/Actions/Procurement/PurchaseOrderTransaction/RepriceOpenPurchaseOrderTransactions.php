@@ -45,6 +45,7 @@ class RepriceOpenPurchaseOrderTransactions
     {
         return PurchaseOrderTransaction::query()
             ->where('supplier_product_id', $supplierProduct->id)
+            ->where('is_free_replacement', false)
             ->whereIn('state', [PurchaseOrderTransactionStateEnum::IN_PROCESS, PurchaseOrderTransactionStateEnum::SUBMITTED])
             ->whereHas('purchaseOrder', fn (Builder $query) => $query->whereIn('state', [PurchaseOrderStateEnum::IN_PROCESS, PurchaseOrderStateEnum::SUBMITTED]))
             ->where(fn (Builder $query) => $query->where('currency_id', $supplierProduct->currency_id)

@@ -169,6 +169,8 @@ use Spatie\Sluggable\SlugOptions;
  * @method static Builder<static>|PurchaseOrder query()
  * @method static Builder<static>|PurchaseOrder withTrashed(bool $withTrashed = true)
  * @method static Builder<static>|PurchaseOrder withoutTrashed()
+ * @property int|null $replacement_of_purchase_order_id
+ * @property-read PurchaseOrder|null $replacementOf
  * @mixin Eloquent
  */
 class PurchaseOrder extends Model implements Auditable, HasMedia
@@ -399,6 +401,24 @@ class PurchaseOrder extends Model implements Auditable, HasMedia
             ->where(fn (Builder $query) => $query
                 ->whereNotNull('purchase_orders.agent_order_reference')
                 ->orWhere('purchase_orders.created_at', '>=', self::AGENT_TRACKING_STARTED_AT));
+    }
+
+    /**
+     * INI-615. Orders that are not <reference>-replacement orders: only these are the supplier's draft for normal lines.
+     */
+    public function scopeNotReplacement(Builder $query): void
+    {
+        $query->whereNull('purchase_orders.replacement_of_purchase_order_id');
+    }
+
+    public function isReplacementOrder(): bool
+    {
+        return $this->replacement_of_purchase_order_id !== null;
+    }
+
+    public function replacementOf(): BelongsTo
+    {
+        return $this->belongsTo(PurchaseOrder::class, 'replacement_of_purchase_order_id');
     }
 
     public function isAgentOrder(): bool
