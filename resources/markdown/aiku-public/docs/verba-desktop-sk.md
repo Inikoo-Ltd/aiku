@@ -1,6 +1,6 @@
 ---
 title: Verba Desktop, aplikácia pre váš počítač
-summary: Inštalácia Verby vo Windowse alebo na Macu, prihlásenie, panel úloh a vyskakovacie oznámenia, vyhľadávanie vo všetkom, otváranie súborov a hlasových správ priamo v aplikácii, nastavenia, aktualizácie a What's new a ako ju IT nainštaluje všetkým.
+summary: Inštalácia Verby vo Windowse, na Macu alebo v Linuxe, prihlásenie, panel úloh a vyskakovacie oznámenia, vyhľadávanie vo všetkom, otváranie súborov a hlasových správ priamo v aplikácii, nastavenia, aktualizácie a What's new a ako ju IT nainštaluje všetkým.
 date: 2026-12-07
 source_date: 2026-12-07
 tags: chat, messaging, verba, desktop
@@ -19,6 +19,7 @@ Otvorte **Verba** v aiku. Vo **V·Home** má karta **Verba for Windows** (alebo 
 
 - **Windows**: otvorte stiahnutý súbor. Verba sa nainštaluje len pre vás, takže nepotrebujete administrátora. Ak Windows zobrazí modré okno, že ochránil váš počítač, kliknite na **More info** a potom na **Run anyway**. Opýta sa len prvýkrát.
 - **Mac**: otvorte stiahnutý súbor a presuňte **Verba** do **Applications**. Prvýkrát kliknite na Verba pravým tlačidlom, vyberte **Open** a potom ešte raz **Open**.
+- **Linux**: stiahnite súbor `.AppImage`, povoľte jeho spúšťanie (pravé tlačidlo, **Properties**, **Allow executing file as program**, alebo `chmod +x` v termináli) a otvorte ho. Aktualizuje sa sám, ako na ostatných systémoch.
 
 <h2 id="sign-in">Prihlásenie</h2>
 

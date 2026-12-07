@@ -2,6 +2,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from "vue"
 import { downloadFile, fileBytes, viewableUrl } from "../api/media"
 import { faChevronLeft, faChevronRight, faDownload, faMinus, faPlus, faTimes } from "../icons"
+import { localeTag, t } from "../i18n"
 import { closePreview, extensionOf, preview, stepPreview, type PreviewItem } from "../state/preview"
 import Icon from "./Icon.vue"
 
@@ -31,13 +32,13 @@ const drag = ref<{ x: number, y: number, startX: number, startY: number } | null
 
 const zoomPercent = computed(() => Math.round(scale.value * fitRatio.value * 100))
 const imageStyle = computed(() => ({ transform: `translate(${offset.value.x}px, ${offset.value.y}px) scale(${scale.value})` }))
-const kindLabel = computed(() => (item.value ? { image: "Image", pdf: "PDF", docx: "Word document", sheet: "Spreadsheet" }[item.value.kind] : ""))
+const kindLabel = computed(() => (item.value ? { image: t("Image"), pdf: t("PDF"), docx: t("Word document"), sheet: t("Spreadsheet") }[item.value.kind] : ""))
 
 function fileSize(size?: number | null) {
     if (!size) {
         return ""
     }
-    return size < 1_000_000 ? `${Math.max(1, Math.round(size / 1000))} KB` : `${(size / 1_000_000).toFixed(1)} MB`
+    return size < 1_000_000 ? t(":size KB", { size: Math.max(1, Math.round(size / 1000)) }) : t(":size MB", { size: (size / 1_000_000).toFixed(1) })
 }
 
 function resetZoom() {
@@ -158,7 +159,7 @@ async function load(current: PreviewItem | null) {
         }
     } catch {
         if (item.value === current) {
-            problem.value = `This ${extensionOf(current.name).toUpperCase() || "file"} could not be shown here. Download it to open it.`
+            problem.value = t("This :type could not be shown here. Download it to open it.", { type: extensionOf(current.name).toUpperCase() || t("file") })
         }
     } finally {
         if (item.value === current) {
@@ -218,22 +219,22 @@ onBeforeUnmount(() => {
                 <header class="bar">
                     <div class="title">
                         <strong>{{ item.name }}</strong>
-                        <span>{{ kindLabel }}<template v-if="item.size"> · {{ fileSize(item.size) }}</template><template v-if="preview.items.length > 1"> · {{ preview.index + 1 }} of {{ preview.items.length }}</template></span>
+                        <span>{{ kindLabel }}<template v-if="item.size"> · {{ fileSize(item.size) }}</template><template v-if="preview.items.length > 1"> · {{ t(":current of :total", { current: preview.index + 1, total: preview.items.length }) }}</template></span>
                     </div>
                     <div v-if="item.kind === 'image' && imageSource" class="zoom">
-                        <button type="button" class="tool" title="Zoom out" aria-label="Zoom out" :disabled="scale <= 1" @click="zoomAt(scale / 1.25)"><Icon :icon="faMinus" /></button>
-                        <button type="button" class="percent" title="Fit to screen" @click="resetZoom">{{ zoomPercent }}%</button>
-                        <button type="button" class="tool" title="Zoom in" aria-label="Zoom in" :disabled="scale >= 8" @click="zoomAt(scale * 1.25)"><Icon :icon="faPlus" /></button>
+                        <button type="button" class="tool" :title="t('Zoom out')" :aria-label="t('Zoom out')" :disabled="scale <= 1" @click="zoomAt(scale / 1.25)"><Icon :icon="faMinus" /></button>
+                        <button type="button" class="percent" :title="t('Fit to screen')" @click="resetZoom">{{ zoomPercent }}%</button>
+                        <button type="button" class="tool" :title="t('Zoom in')" :aria-label="t('Zoom in')" :disabled="scale >= 8" @click="zoomAt(scale * 1.25)"><Icon :icon="faPlus" /></button>
                     </div>
-                    <button type="button" class="download" @click="download"><Icon :icon="faDownload" /> Download</button>
-                    <button type="button" class="tool" title="Close" aria-label="Close" @click="closePreview"><Icon :icon="faTimes" /></button>
+                    <button type="button" class="download" @click="download"><Icon :icon="faDownload" /> {{ t("Download") }}</button>
+                    <button type="button" class="tool" :title="t('Close')" :aria-label="t('Close')" @click="closePreview"><Icon :icon="faTimes" /></button>
                 </header>
 
                 <div class="body" @click.self="closePreview">
-                    <div v-if="isLoading" class="state"><span class="spinner" /> Opening {{ item.name }}…</div>
+                    <div v-if="isLoading" class="state"><span class="spinner" /> {{ t("Opening :name…", { name: item.name }) }}</div>
                     <div v-else-if="problem" class="state problem">
                         <p>{{ problem }}</p>
-                        <button type="button" class="download" @click="download"><Icon :icon="faDownload" /> Download</button>
+                        <button type="button" class="download" @click="download"><Icon :icon="faDownload" /> {{ t("Download") }}</button>
                     </div>
 
                     <div
@@ -268,13 +269,13 @@ onBeforeUnmount(() => {
                             <button v-for="name in sheetNames" :key="name" type="button" role="tab" :aria-selected="name === activeSheet" :class="{ active: name === activeSheet }" @click="showSheet(name)">{{ name }}</button>
                         </div>
                         <div class="grid" @click="keepLinksInside" v-html="sheetHtml" />
-                        <p v-if="isSheetCut" class="cut">Showing the first {{ SHEET_ROWS.toLocaleString() }} rows and {{ SHEET_COLUMNS }} columns. Download the file to see all of it.</p>
+                        <p v-if="isSheetCut" class="cut">{{ t("Showing the first :rows rows and :columns columns. Download the file to see all of it.", { rows: SHEET_ROWS.toLocaleString(localeTag()), columns: SHEET_COLUMNS }) }}</p>
                     </div>
                 </div>
 
                 <template v-if="preview.items.length > 1">
-                    <button type="button" class="step previous" aria-label="Previous file" title="Previous" @click="stepPreview(-1)"><Icon :icon="faChevronLeft" /></button>
-                    <button type="button" class="step next" aria-label="Next file" title="Next" @click="stepPreview(1)"><Icon :icon="faChevronRight" /></button>
+                    <button type="button" class="step previous" :aria-label="t('Previous file')" :title="t('Previous')" @click="stepPreview(-1)"><Icon :icon="faChevronLeft" /></button>
+                    <button type="button" class="step next" :aria-label="t('Next file')" :title="t('Next')" @click="stepPreview(1)"><Icon :icon="faChevronRight" /></button>
                 </template>
             </div>
         </Transition>

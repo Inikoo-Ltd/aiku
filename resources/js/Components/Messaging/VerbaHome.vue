@@ -178,7 +178,7 @@ const isPhone = useMediaQuery("(max-width: 767px)")
 
 type DesktopDownload = { platform: string; label: string; size: number | null; url: string }
 const desktopRelease = ref<{ version: string | null; downloads: DesktopDownload[] } | null>(null)
-const ownPlatform = /Windows/i.test(navigator.userAgent) ? "windows" : /Mac/i.test(navigator.userAgent) ? "darwin" : null
+const ownPlatform = /Windows/i.test(navigator.userAgent) ? "windows" : /Mac/i.test(navigator.userAgent) ? "darwin" : /Linux|X11/i.test(navigator.userAgent) ? "linux" : null
 const desktopDownload = computed(() => {
     const downloads = desktopRelease.value?.downloads ?? []
     return downloads.find((download) => ownPlatform && download.platform.startsWith(ownPlatform)) ?? (ownPlatform ? null : downloads[0] ?? null)

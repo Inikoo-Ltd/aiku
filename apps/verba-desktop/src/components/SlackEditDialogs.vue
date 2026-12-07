@@ -3,6 +3,7 @@ import { onMounted, ref } from "vue"
 import type { SlackMessage } from "../api/types"
 import { deleteSlackMessage, editSlackMessage, firstProblemOf, loadOwnSlackText, loadSlackVersions } from "../api/verba"
 import { dayOf, timeOf } from "../state/messageText"
+import { t } from "../i18n"
 import { slackNodesText } from "../state/mrkdwn"
 import { replaceSlackMessage } from "../state/verba"
 
@@ -47,26 +48,26 @@ async function save() {
     <div class="dialog-backdrop" @click.self="emit('close')" @keydown.esc="emit('close')">
         <section class="dialog" role="dialog">
             <template v-if="mode === 'edit'">
-                <h2>Edit message</h2>
-                <textarea v-model="text" rows="5" aria-label="Message" autofocus />
+                <h2>{{ t("Edit message") }}</h2>
+                <textarea v-model="text" rows="5" :aria-label="t('Message')" autofocus />
             </template>
             <template v-else-if="mode === 'remove'">
-                <h2>Delete this message?</h2>
-                <p class="muted-text">It is deleted in Slack for everyone.</p>
+                <h2>{{ t("Delete this message?") }}</h2>
+                <p class="muted-text">{{ t("It is deleted in Slack for everyone.") }}</p>
             </template>
             <template v-else>
-                <h2>Edited versions</h2>
+                <h2>{{ t("Edited versions") }}</h2>
                 <article v-for="version in versions" :key="version.id" class="version">
-                    <span class="muted-text">Replaced {{ dayOf(version.replaced_at) }} {{ timeOf(version.replaced_at) }}</span>
+                    <span class="muted-text">{{ t("Replaced :day :time", { day: dayOf(version.replaced_at), time: timeOf(version.replaced_at) }) }}</span>
                     <p>{{ slackNodesText(version.nodes) }}</p>
                 </article>
-                <p v-if="!versions.length && !problem" class="muted-text">Loading…</p>
+                <p v-if="!versions.length && !problem" class="muted-text">{{ t("Loading…") }}</p>
             </template>
             <p v-if="problem" class="problem">{{ problem }}</p>
             <div class="dialog-actions">
-                <button type="button" class="button" @click="emit('close')">{{ mode === "versions" ? "Close" : "Cancel" }}</button>
-                <button v-if="mode === 'edit'" type="button" class="button primary" :disabled="!text.trim() || isBusy" @click="save">Save</button>
-                <button v-if="mode === 'remove'" type="button" class="button danger" :disabled="isBusy" @click="save">Delete</button>
+                <button type="button" class="button" @click="emit('close')">{{ mode === "versions" ? t("Close") : t("Cancel") }}</button>
+                <button v-if="mode === 'edit'" type="button" class="button primary" :disabled="!text.trim() || isBusy" @click="save">{{ t("Save") }}</button>
+                <button v-if="mode === 'remove'" type="button" class="button danger" :disabled="isBusy" @click="save">{{ t("Delete") }}</button>
             </div>
         </section>
     </div>

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from "vue"
 import { changeDesk, createPrivateDesk, createPublicDesk, firstProblemOf, loadDeskDirectory } from "../api/verba"
+import { t, tp } from "../i18n"
 import { refreshDesks, openTarget, verba } from "../state/verba"
 
 const emit = defineEmits<{ close: [] }>()
@@ -69,7 +70,7 @@ const createPublic = () => run(async () => {
 
 function createPrivate() {
     if (!memberIds.value.length) {
-        problem.value = "Add at least one person to this private V·Desk first."
+        problem.value = t("Add at least one person to this private V·Desk first.")
         return
     }
     void run(async () => (await createPrivateDesk(name.value.trim(), memberIds.value)).id)
@@ -86,50 +87,50 @@ const removeMember = (id: number) => (memberIds.value = memberIds.value.filter((
 
 <template>
     <div class="dialog-backdrop" @click.self="emit('close')" @keydown.esc="emit('close')">
-        <section class="dialog wide" role="dialog" aria-label="V·Desks">
-            <h2>V·Desks</h2>
+        <section class="dialog wide" role="dialog" :aria-label="t('V·Desks')">
+            <h2>{{ t("V·Desks") }}</h2>
             <nav class="tabs">
-                <button type="button" :class="{ active: tab === 'browse' }" @click="tab = 'browse'">Browse V·Desks</button>
+                <button type="button" :class="{ active: tab === 'browse' }" @click="tab = 'browse'">{{ t("Browse V·Desks") }}</button>
                 <template v-if="canCreate">
-                    <button type="button" :class="{ active: tab === 'public' }" @click="tab = 'public'">New public V·Desk</button>
-                    <button type="button" :class="{ active: tab === 'private' }" @click="tab = 'private'">New private V·Desk</button>
+                    <button type="button" :class="{ active: tab === 'public' }" @click="tab = 'public'">{{ t("New public V·Desk") }}</button>
+                    <button type="button" :class="{ active: tab === 'private' }" @click="tab = 'private'">{{ t("New private V·Desk") }}</button>
                 </template>
             </nav>
 
             <template v-if="tab === 'browse'">
-                <input v-model="query" placeholder="Find a V·Desk" aria-label="Find a V·Desk" autofocus>
+                <input v-model="query" :placeholder="t('Find a V·Desk')" :aria-label="t('Find a V·Desk')" autofocus>
                 <div class="list">
                     <div v-for="desk in visibleDirectory" :key="desk.id" class="desk">
-                        <span class="desk-text"><strong># {{ desk.name }}</strong><span class="muted-text">{{ desk.topic }}{{ desk.member_count ? ` · ${desk.member_count} members` : "" }}</span></span>
-                        <button v-if="desk.is_mine" type="button" class="button" @click="openTarget({ kind: 'slack', id: desk.id }); emit('close')">Open</button>
-                        <button v-else type="button" class="button primary" :disabled="isBusy" @click="join(desk.id)">Join</button>
+                        <span class="desk-text"><strong># {{ desk.name }}</strong><span class="muted-text">{{ desk.topic }}{{ desk.member_count ? ` · ${tp("1 member", ":count members", desk.member_count)}` : "" }}</span></span>
+                        <button v-if="desk.is_mine" type="button" class="button" @click="openTarget({ kind: 'slack', id: desk.id }); emit('close')">{{ t("Open") }}</button>
+                        <button v-else type="button" class="button primary" :disabled="isBusy" @click="join(desk.id)">{{ t("Join") }}</button>
                     </div>
-                    <p v-if="!visibleDirectory.length" class="muted-text">No V·Desks match.</p>
+                    <p v-if="!visibleDirectory.length" class="muted-text">{{ t("No V·Desks match.") }}</p>
                 </div>
-                <p v-if="!canCreate" class="muted-text">New V·Desks are set up by Verba admins. For a smaller group, start a group chat from Verbs.</p>
+                <p v-if="!canCreate" class="muted-text">{{ t("New V·Desks are set up by Verba admins. For a smaller group, start a group chat from Verbs.") }}</p>
             </template>
 
             <template v-else>
-                <label><span>Name <span class="required">*</span></span><input v-model="name" maxlength="80" placeholder="e.g. returns-team"></label>
-                <label v-if="tab === 'public'">Description<textarea v-model="description" rows="2" /></label>
+                <label><span>{{ t("Name") }} <span class="required">*</span></span><input v-model="name" maxlength="80" :placeholder="t('e.g. returns-team')"></label>
+                <label v-if="tab === 'public'">{{ t("Description") }}<textarea v-model="description" rows="2" /></label>
                 <template v-if="tab === 'private'">
-                    <label>Add people<input v-model="memberQuery" placeholder="Find people"></label>
+                    <label>{{ t("Add people") }}<input v-model="memberQuery" :placeholder="t('Find people')"></label>
                     <div class="matches">
                         <button v-for="coworker in memberMatches" :key="coworker.id" type="button" class="button" @click="addMember(coworker.id)">+ {{ coworker.name }}</button>
                     </div>
                     <div v-if="members.length" class="chosen">
-                        <span v-for="member in members" :key="member.id" class="chosen-person">{{ member.name }}<button type="button" :aria-label="`Remove ${member.name}`" @click="removeMember(member.id)">×</button></span>
+                        <span v-for="member in members" :key="member.id" class="chosen-person">{{ member.name }}<button type="button" :aria-label="t('Remove :name', { name: member.name })" @click="removeMember(member.id)">×</button></span>
                     </div>
-                    <p v-else class="muted-text">Nobody added yet. Find people by name above.</p>
+                    <p v-else class="muted-text">{{ t("Nobody added yet. Find people by name above.") }}</p>
                 </template>
                 <p v-if="warning" class="muted-text">{{ warning }}</p>
             </template>
 
             <p v-if="problem" class="problem">{{ problem }}</p>
             <div class="dialog-actions">
-                <button type="button" class="button" @click="emit('close')">{{ warning ? "Close" : "Cancel" }}</button>
-                <button v-if="tab === 'public'" type="button" class="button primary" :disabled="!name.trim() || isBusy" @click="createPublic">Create public V·Desk</button>
-                <button v-if="tab === 'private'" type="button" class="button primary" :disabled="!name.trim() || isBusy" @click="createPrivate">Create private V·Desk</button>
+                <button type="button" class="button" @click="emit('close')">{{ warning ? t("Close") : t("Cancel") }}</button>
+                <button v-if="tab === 'public'" type="button" class="button primary" :disabled="!name.trim() || isBusy" @click="createPublic">{{ t("Create public V·Desk") }}</button>
+                <button v-if="tab === 'private'" type="button" class="button primary" :disabled="!name.trim() || isBusy" @click="createPrivate">{{ t("Create private V·Desk") }}</button>
             </div>
         </section>
     </div>

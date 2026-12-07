@@ -3,6 +3,7 @@ import { computed, onMounted, ref } from "vue"
 import type { Avatar, SlackSearchHit } from "../api/types"
 import { firstProblemOf, searchSlack, searchSlackPeople, searchVerba, type VerbaSearchHit } from "../api/verba"
 import { faArrowRight, faCheck, faCopy, faEllipsisV, faEye, faLock, faPaperclip, faSearch, faUser } from "../icons"
+import { t } from "../i18n"
 import { deskHitPlace, highlighted, hitWhen, verbaHitPlace, wordsOf } from "../state/searchLabels"
 import { slackNodesText } from "../state/mrkdwn"
 import { ui } from "../state/ui"
@@ -43,11 +44,11 @@ const desks = computed(() => [...allDesks.value].filter((desk) => !directDeskIds
 const chats = computed(() => [...verba.conversations].sort((first, second) => conversationTitle(first).localeCompare(conversationTitle(second))))
 
 const scopeOptions = computed<SelectOption[]>(() => [
-    { value: "all", label: "Everywhere" },
-    { value: "verba", label: "Chats and V·Ops" },
-    { value: "desks", label: "Every V·Desk" },
-    ...chats.value.map((chat) => ({ value: `chat-${chat.ulid}`, label: conversationTitle(chat), group: "Chats and V·Ops" })),
-    ...desks.value.map((desk) => ({ value: `desk-${desk.id}`, label: deskTitle(desk), group: "V·Desks" })),
+    { value: "all", label: t("Everywhere") },
+    { value: "verba", label: t("Chats and V·Ops") },
+    { value: "desks", label: t("Every V·Desk") },
+    ...chats.value.map((chat) => ({ value: `chat-${chat.ulid}`, label: conversationTitle(chat), group: t("Chats and V·Ops") })),
+    ...desks.value.map((desk) => ({ value: `desk-${desk.id}`, label: deskTitle(desk), group: t("V·Desks") })),
 ])
 
 const scopeDesk = computed(() => (scope.value.startsWith("desk-") ? Number(scope.value.slice(5)) : null))
@@ -103,7 +104,7 @@ async function search(more = false) {
     }
     isSearching.value = true
     problem.value = null
-    notice.value = person.value ? "Picking a person searches V·Desks only." : fromMe.value ? "From me searches your Verba messages only." : null
+    notice.value = person.value ? t("Picking a person searches V·Desks only.") : fromMe.value ? t("From me searches your Verba messages only.") : null
     const [verbaResult, deskResult] = await Promise.allSettled([
         wantsVerba.value && !more ? searchVerba({ q: words, fromMe: fromMe.value, hasFile: hasFile.value, after: from.value, before: to.value, conversation: scopeChat.value }) : Promise.resolve(null),
         wantsDesks.value ? searchSlack({ q: words, channel: scopeDesk.value, person: person.value?.slack_id, from: from.value || null, to: to.value || null, hasFile: hasFile.value, cursor: more ? nextCursor.value : null }) : Promise.resolve(null),
@@ -116,7 +117,7 @@ async function search(more = false) {
         deskHits.value = more ? [...deskHits.value, ...(page?.data ?? [])] : page?.data ?? []
         nextCursor.value = page?.next_cursor ?? null
         if (page?.too_short) {
-            problem.value = "Type at least a few letters to search."
+            problem.value = t("Type at least a few letters to search.")
         }
     } else if (!more) {
         deskHits.value = []
@@ -185,34 +186,34 @@ onMounted(() => {
         <div class="search-layout">
         <div class="page-column">
             <header class="page-head">
-                <h1>Search Verba</h1>
+                <h1>{{ t("Search Verba") }}</h1>
             </header>
             <form class="search-form" @submit.prevent="search()">
                 <label class="query">
                     <Icon :icon="faSearch" />
-                    <input v-model="query" placeholder="Search messages in your chats, V·Ops and V·Desks" aria-label="Search Verba messages" autofocus>
-                    <button type="submit" class="button primary" :disabled="!query.trim() || isSearching">{{ isSearching ? "Searching…" : "Search" }}</button>
+                    <input v-model="query" :placeholder="t('Search messages in your chats, V·Ops and V·Desks')" :aria-label="t('Search Verba messages')" autofocus>
+                    <button type="submit" class="button primary" :disabled="!query.trim() || isSearching">{{ isSearching ? t("Searching…") : t("Search") }}</button>
                 </label>
                 <div class="filters">
-                    <SelectMenu v-model="scope" label="In" :options="scopeOptions" searchable />
+                    <SelectMenu v-model="scope" :label="t('In')" :options="scopeOptions" searchable />
                     <label class="filter person-field">
-                        <span>From</span>
-                        <input v-model="personQuery" placeholder="Anyone" @input="onPersonInput">
+                        <span>{{ t("From") }}</span>
+                        <input v-model="personQuery" :placeholder="t('Anyone')" @input="onPersonInput">
                         <span v-if="personMatches.length" class="menu person-menu">
                             <button v-for="match in personMatches" :key="match.slack_id" type="button" @click="choosePerson(match)">{{ match.name }}</button>
                         </span>
                     </label>
-                    <button type="button" class="filter toggle-chip" :class="{ on: fromMe }" :aria-pressed="fromMe" @click="toggleFromMe"><Icon :icon="fromMe ? faCheck : faUser" /> From me</button>
-                    <DateField v-model="from" label="After" :max="to || null" />
-                    <DateField v-model="to" label="Before" :min="from || null" />
-                    <button type="button" class="filter toggle-chip" :class="{ on: hasFile }" :aria-pressed="hasFile" @click="hasFile = !hasFile"><Icon :icon="hasFile ? faCheck : faPaperclip" /> Has a file</button>
+                    <button type="button" class="filter toggle-chip" :class="{ on: fromMe }" :aria-pressed="fromMe" @click="toggleFromMe"><Icon :icon="fromMe ? faCheck : faUser" /> {{ t("From me") }}</button>
+                    <DateField v-model="from" :label="t('After')" :max="to || null" />
+                    <DateField v-model="to" :label="t('Before')" :min="from || null" />
+                    <button type="button" class="filter toggle-chip" :class="{ on: hasFile }" :aria-pressed="hasFile" @click="hasFile = !hasFile"><Icon :icon="hasFile ? faCheck : faPaperclip" /> {{ t("Has a file") }}</button>
                 </div>
             </form>
 
             <p v-if="problem" class="page-problem" role="alert">{{ problem }}</p>
             <p v-else-if="notice" class="notice-line">{{ notice }}</p>
 
-            <ul v-if="isSearching && !results.length" class="page-list results" aria-label="Searching">
+            <ul v-if="isSearching && !results.length" class="page-list results" :aria-label="t('Searching…')">
                 <li v-for="index in 5" :key="index" class="page-skeleton">
                     <span class="skeleton" style="width: 40px; height: 40px; border-radius: 10px; flex: none" />
                     <span class="page-row-text">
@@ -234,30 +235,30 @@ onMounted(() => {
                         />
                         <div class="hit-body">
                             <header class="hit-head">
-                                <strong class="hit-author">{{ result.kind === "verba" ? result.hit.author ?? "Someone" : result.hit.author?.name ?? "Slack" }}</strong>
+                                <strong class="hit-author">{{ result.kind === "verba" ? result.hit.author ?? t("Someone") : result.hit.author?.name ?? "Slack" }}</strong>
                                 <span class="hit-place" :class="result.place.mark">
                                     <Icon v-if="result.place.mark === 'private'" :icon="faLock" />
                                     <template v-else-if="result.place.mark === 'desk'">#</template>
                                     <VOpsIcon v-else-if="result.place.mark === 'ops'" />
                                     {{ result.place.text }}
                                 </span>
-                                <span v-if="result.kind === 'desk' && result.hit.is_reply" class="hit-place">· in a thread</span>
+                                <span v-if="result.kind === 'desk' && result.hit.is_reply" class="hit-place">{{ t("· in a thread") }}</span>
                                 <time class="hit-when">{{ hitWhen(result.at) }}</time>
-                                <button type="button" class="hit-more" aria-label="More actions" title="More actions" @click.stop="openMenu(result, $event)"><Icon :icon="faEllipsisV" /></button>
+                                <button type="button" class="hit-more" :aria-label="t('More actions')" :title="t('More actions')" @click.stop="openMenu(result, $event)"><Icon :icon="faEllipsisV" /></button>
                             </header>
                             <p class="hit-text" :class="{ open: expanded.has(result.key) }" v-html="highlighted(result.kind === 'verba' ? result.hit.text : textOf(result.hit), searchedWords)" />
-                            <button v-if="isLong(result)" type="button" class="show-more" @click.stop="toggleExpanded(result.key)">{{ expanded.has(result.key) ? "Show less" : "Show more" }}</button>
+                            <button v-if="isLong(result)" type="button" class="show-more" @click.stop="toggleExpanded(result.key)">{{ expanded.has(result.key) ? t("Show less") : t("Show more") }}</button>
                         </div>
                     </article>
                 </li>
             </ol>
 
             <div v-else-if="!problem" class="page-empty">
-                <strong>{{ hasSearched ? "Nothing found" : "Search everything in Verba" }}</strong>
-                <span>{{ hasSearched ? "Try other words, or loosen the filters." : "Find a message in your chats, V·Ops and V·Desks by its words, where it was, who sent it or when." }}</span>
+                <strong>{{ hasSearched ? t("Nothing found") : t("Search everything in Verba") }}</strong>
+                <span>{{ hasSearched ? t("Try other words, or loosen the filters.") : t("Find a message in your chats, V·Ops and V·Desks by its words, where it was, who sent it or when.") }}</span>
             </div>
 
-            <button v-if="nextCursor" type="button" class="quiet-button page-more" :disabled="isSearching" @click="search(true)">{{ isSearching ? "Loading…" : "Show more from V·Desks" }}</button>
+            <button v-if="nextCursor" type="button" class="quiet-button page-more" :disabled="isSearching" @click="search(true)">{{ isSearching ? t("Loading…") : t("Show more from V·Desks") }}</button>
         </div>
         <div v-if="selected" class="panel-slot">
             <SearchContextPanel :result="selected" :words="searchedWords" @close="selected = null" @open-in-chat="openInChat(selected)" />
@@ -265,9 +266,9 @@ onMounted(() => {
         </div>
         <FloatingLayer v-if="menuFor" :anchor="menuFor.anchor" @close="menuFor = null">
             <div class="menu" role="menu">
-                <button type="button" role="menuitem" @click="openInChat(menuFor.result)"><Icon :icon="faArrowRight" /> Open in chat</button>
-                <button type="button" role="menuitem" @click="selected = menuFor.result; menuFor = null"><Icon :icon="faEye" /> Show beside the results</button>
-                <button type="button" role="menuitem" @click="copyText(menuFor.result)"><Icon :icon="faCopy" /> Copy text</button>
+                <button type="button" role="menuitem" @click="openInChat(menuFor.result)"><Icon :icon="faArrowRight" /> {{ t("Open in chat") }}</button>
+                <button type="button" role="menuitem" @click="selected = menuFor.result; menuFor = null"><Icon :icon="faEye" /> {{ t("Show beside the results") }}</button>
+                <button type="button" role="menuitem" @click="copyText(menuFor.result)"><Icon :icon="faCopy" /> {{ t("Copy text") }}</button>
             </div>
         </FloatingLayer>
     </main>

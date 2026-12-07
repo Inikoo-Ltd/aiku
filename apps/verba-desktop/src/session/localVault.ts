@@ -6,7 +6,15 @@ const NONCE_BYTES = 12
 
 let vaultKey: Promise<CryptoKey> | null = null
 
-const toBase64 = (bytes: Uint8Array) => btoa(String.fromCharCode(...bytes))
+const CHUNK_BYTES = 0x8000
+
+function toBase64(bytes: Uint8Array) {
+    let binary = ""
+    for (let start = 0; start < bytes.length; start += CHUNK_BYTES) {
+        binary += String.fromCharCode(...bytes.subarray(start, start + CHUNK_BYTES))
+    }
+    return btoa(binary)
+}
 const fromBase64 = (text: string) => Uint8Array.from(atob(text), (character) => character.charCodeAt(0))
 
 async function loadOrCreateVaultKey(): Promise<CryptoKey> {
@@ -24,13 +32,17 @@ function currentVaultKey(): Promise<CryptoKey> {
 }
 
 export async function keepEncrypted(name: string, value: unknown) {
-    const nonce = crypto.getRandomValues(new Uint8Array(NONCE_BYTES))
-    const plaintext = new TextEncoder().encode(JSON.stringify(value))
-    const ciphertext = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv: nonce }, await currentVaultKey(), plaintext))
-    const sealed = new Uint8Array(nonce.length + ciphertext.length)
-    sealed.set(nonce)
-    sealed.set(ciphertext, nonce.length)
-    localStorage.setItem(STORAGE_PREFIX + name, toBase64(sealed))
+    try {
+        const nonce = crypto.getRandomValues(new Uint8Array(NONCE_BYTES))
+        const plaintext = new TextEncoder().encode(JSON.stringify(value))
+        const ciphertext = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv: nonce }, await currentVaultKey(), plaintext))
+        const sealed = new Uint8Array(nonce.length + ciphertext.length)
+        sealed.set(nonce)
+        sealed.set(ciphertext, nonce.length)
+        localStorage.setItem(STORAGE_PREFIX + name, toBase64(sealed))
+    } catch {
+        localStorage.removeItem(STORAGE_PREFIX + name)
+    }
 }
 
 export async function readEncrypted<T>(name: string): Promise<T | null> {

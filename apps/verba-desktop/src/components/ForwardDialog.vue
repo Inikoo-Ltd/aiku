@@ -3,6 +3,7 @@ import { computed, ref } from "vue"
 import type { Message } from "../api/types"
 import { firstProblemOf } from "../api/verba"
 import { conversationTitle, forward, verba } from "../state/verba"
+import { t } from "../i18n"
 
 const props = defineProps<{ message: Message }>()
 const emit = defineEmits<{ close: [], done: [title: string] }>()
@@ -32,15 +33,15 @@ async function send(ulid: string, title: string) {
 
 <template>
     <div class="dialog-backdrop" @click.self="emit('close')" @keydown.esc="emit('close')">
-        <section class="dialog" role="dialog" aria-label="Forward">
-            <h2>Forward to…</h2>
-            <p class="muted-text">It arrives marked Forwarded, without who wrote it.</p>
-            <input v-model="query" placeholder="Find a chat" aria-label="Find a chat" autofocus>
+        <section class="dialog" role="dialog" :aria-label="t('Forward')">
+            <h2>{{ t("Forward to…") }}</h2>
+            <p class="muted-text">{{ t("It arrives marked Forwarded, without who wrote it.") }}</p>
+            <input v-model="query" :placeholder="t('Find a chat')" :aria-label="t('Find a chat')" autofocus>
             <div class="targets">
                 <button v-for="conversation in targets" :key="conversation.ulid" type="button" :disabled="isBusy" @click="send(conversation.ulid, conversationTitle(conversation))">{{ conversationTitle(conversation) }}</button>
             </div>
             <p v-if="problem" class="problem">{{ problem }}</p>
-            <div class="dialog-actions"><button type="button" class="button" @click="emit('close')">Cancel</button></div>
+            <div class="dialog-actions"><button type="button" class="button" @click="emit('close')">{{ t("Cancel") }}</button></div>
         </section>
     </div>
 </template>

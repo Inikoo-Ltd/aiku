@@ -1,19 +1,23 @@
 <script setup lang="ts">
 import { computed, ref } from "vue"
+import { localeTag, t } from "../i18n"
 import { faChevronLeft, faChevronRight } from "../icons"
 import Icon from "./Icon.vue"
 
 const props = defineProps<{ modelValue: string | null, max?: string | null, min?: string | null }>()
 const emit = defineEmits<{ "update:modelValue": [value: string | null], picked: [value: string | null] }>()
 
-const WEEKDAYS = ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"]
-
 const isoOf = (date: Date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`
 const today = isoOf(new Date())
 const start = props.modelValue ? new Date(`${props.modelValue}T12:00:00`) : new Date()
 const month = ref(new Date(start.getFullYear(), start.getMonth(), 1))
 
-const title = computed(() => month.value.toLocaleDateString(undefined, { month: "long", year: "numeric" }))
+const title = computed(() => month.value.toLocaleDateString(localeTag(), { month: "long", year: "numeric" }))
+
+const weekdays = computed(() => {
+    const format = new Intl.DateTimeFormat(localeTag(), { weekday: "short" })
+    return Array.from({ length: 7 }, (_, index) => format.format(new Date(2024, 0, index + 1)))
+})
 
 const days = computed(() => {
     const first = month.value
@@ -41,14 +45,14 @@ function pick(value: string | null) {
 </script>
 
 <template>
-    <div class="calendar" role="dialog" aria-label="Choose a date">
+    <div class="calendar" role="dialog" :aria-label="t('Choose a date')">
         <header class="calendar-head">
-            <button type="button" class="nav" aria-label="Previous month" @click="step(-1)"><Icon :icon="faChevronLeft" /></button>
+            <button type="button" class="nav" :aria-label="t('Previous month')" @click="step(-1)"><Icon :icon="faChevronLeft" /></button>
             <strong>{{ title }}</strong>
-            <button type="button" class="nav" aria-label="Next month" @click="step(1)"><Icon :icon="faChevronRight" /></button>
+            <button type="button" class="nav" :aria-label="t('Next month')" @click="step(1)"><Icon :icon="faChevronRight" /></button>
         </header>
         <div class="grid">
-            <span v-for="weekday in WEEKDAYS" :key="weekday" class="weekday">{{ weekday }}</span>
+            <span v-for="weekday in weekdays" :key="weekday" class="weekday">{{ weekday }}</span>
             <button
                 v-for="day in days"
                 :key="day.iso"
@@ -62,8 +66,8 @@ function pick(value: string | null) {
             >{{ day.day }}</button>
         </div>
         <footer class="calendar-foot">
-            <button type="button" class="link" @click="pick(null)">Clear</button>
-            <button type="button" class="link" @click="pick(today)">Today</button>
+            <button type="button" class="link" @click="pick(null)">{{ t("Clear") }}</button>
+            <button type="button" class="link" @click="pick(today)">{{ t("Today") }}</button>
         </footer>
     </div>
 </template>

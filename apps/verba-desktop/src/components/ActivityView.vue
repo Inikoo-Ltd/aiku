@@ -3,6 +3,7 @@ import type { IconDefinition } from "../icons"
 import { onMounted, ref, watch } from "vue"
 import type { ActivityItem, Avatar } from "../api/types"
 import { firstProblemOf, loadActivity, markActivityRead, markActivitySeen } from "../api/verba"
+import { t, tp, phrase } from "../i18n"
 import { faAt, faCommentDots, faComments, faEnvelopeOpen, faPhone } from "../icons"
 import { openVerbaLink } from "../state/links"
 import { dayOf, timeOf } from "../state/messageText"
@@ -11,16 +12,16 @@ import Icon from "./Icon.vue"
 import PersonAvatar from "./PersonAvatar.vue"
 
 const KINDS = [
-    { id: "all", label: "All" },
-    { id: "dms", label: "Verbs" },
-    { id: "mentions", label: "Mentions" },
-    { id: "threads", label: "Threads" },
+    { id: "all", label: phrase("All") },
+    { id: "dms", label: phrase("Verbs") },
+    { id: "mentions", label: phrase("Mentions") },
+    { id: "threads", label: phrase("Threads") },
 ]
 const KIND_DETAILS: Record<ActivityItem["kind"], { verb: string, icon: IconDefinition, colour: string }> = {
-    dm: { verb: "sent you a message", icon: faComments, colour: "#5b6bf0" },
-    mention: { verb: "mentioned you", icon: faAt, colour: "#cd2553" },
-    thread: { verb: "replied in a thread", icon: faCommentDots, colour: "#1d9bd1" },
-    summary: { verb: "call summary is ready", icon: faPhone, colour: "#2bac76" },
+    dm: { verb: phrase("sent you a message"), icon: faComments, colour: "#5b6bf0" },
+    mention: { verb: phrase("mentioned you"), icon: faAt, colour: "#cd2553" },
+    thread: { verb: phrase("replied in a thread"), icon: faCommentDots, colour: "#1d9bd1" },
+    summary: { verb: phrase("call summary is ready"), icon: faPhone, colour: "#2bac76" },
 }
 
 const kind = ref("all")
@@ -69,10 +70,10 @@ async function markAllRead() {
 
 function whenOf(iso: string): string {
     const minutes = Math.round((Date.now() - new Date(iso).getTime()) / 60000)
-    if (minutes < 1) return "now"
-    if (minutes < 60) return `${minutes} min`
+    if (minutes < 1) return t("now")
+    if (minutes < 60) return t(":minutes min", { minutes })
     const day = dayOf(iso)
-    return day === "Today" ? timeOf(iso) : day === "Yesterday" ? `Yesterday ${timeOf(iso)}` : day
+    return day === t("Today") ? timeOf(iso) : day === t("Yesterday") ? t("Yesterday :time", { time: timeOf(iso) }) : day
 }
 
 const avatarUrl = (avatar: string | Avatar | null | undefined) => (typeof avatar === "string" ? avatar : avatar?.original ?? null)
@@ -86,16 +87,16 @@ onMounted(() => void load())
     <main class="page">
         <div class="page-column">
             <header class="page-head">
-                <h1>Activity</h1>
-                <button type="button" class="quiet-button" :disabled="!items.some((item) => item.is_unread)" @click="markAllRead"><Icon :icon="faEnvelopeOpen" /> Mark all as read</button>
+                <h1>{{ t("Activity") }}</h1>
+                <button type="button" class="quiet-button" :disabled="!items.some((item) => item.is_unread)" @click="markAllRead"><Icon :icon="faEnvelopeOpen" /> {{ t("Mark all as read") }}</button>
             </header>
             <nav class="page-tabs" role="tablist">
-                <button v-for="option in KINDS" :key="option.id" type="button" role="tab" :aria-selected="kind === option.id" :class="{ active: kind === option.id }" @click="kind = option.id">{{ option.label }}</button>
+                <button v-for="option in KINDS" :key="option.id" type="button" role="tab" :aria-selected="kind === option.id" :class="{ active: kind === option.id }" @click="kind = option.id">{{ t(option.label) }}</button>
             </nav>
 
-            <p v-if="problem" class="page-problem" role="alert">{{ problem }} <button type="button" class="quiet-button" @click="load()">Try again</button></p>
+            <p v-if="problem" class="page-problem" role="alert">{{ problem }} <button type="button" class="quiet-button" @click="load()">{{ t("Try again") }}</button></p>
 
-            <ul v-if="isLoading && !items.length" class="page-list" aria-label="Loading">
+            <ul v-if="isLoading && !items.length" class="page-list" :aria-label="t('Loading')">
                 <li v-for="index in 6" :key="index" class="page-skeleton">
                     <span class="skeleton" style="width: 40px; height: 40px; border-radius: 10px; flex: none" />
                     <span class="page-row-text">
@@ -115,23 +116,23 @@ onMounted(() => void load())
                         </span>
                         <span class="page-row-text">
                             <span class="page-row-line">
-                                <span class="page-row-title"><strong>{{ item.who ?? "Verba" }}</strong> {{ KIND_DETAILS[item.kind]?.verb }}<template v-if="item.where && item.kind !== 'dm'"> in <strong>{{ item.where }}</strong></template></span>
+                                <span class="page-row-title"><strong>{{ item.who ?? "Verba" }}</strong> {{ t(KIND_DETAILS[item.kind]?.verb ?? "") }}<template v-if="item.where && item.kind !== 'dm'"> {{ t("in") }} <strong>{{ item.where }}</strong></template></span>
                                 <span class="page-row-when">{{ whenOf(item.at) }}</span>
                             </span>
                             <span v-if="item.text" class="page-row-preview">{{ item.text }}</span>
-                            <span v-if="item.replies" class="replies">{{ item.replies }} {{ item.replies === 1 ? "reply" : "replies" }}</span>
+                            <span v-if="item.replies" class="replies">{{ tp("1 reply", ":count replies", item.replies) }}</span>
                         </span>
-                        <span v-if="openingKey === item.key" class="spinner" aria-label="Opening" />
+                        <span v-if="openingKey === item.key" class="spinner" :aria-label="t('Opening')" />
                     </button>
                 </li>
             </ul>
 
             <div v-else-if="!problem" class="page-empty">
-                <strong>You're all caught up</strong>
-                <span>Messages, mentions and thread replies from the last 30 days show up here.</span>
+                <strong>{{ t("You're all caught up") }}</strong>
+                <span>{{ t("Messages, mentions and thread replies from the last 30 days show up here.") }}</span>
             </div>
 
-            <button v-if="nextBefore" type="button" class="quiet-button page-more" :disabled="isLoading" @click="load(true)">{{ isLoading ? "Loading…" : "Show older" }}</button>
+            <button v-if="nextBefore" type="button" class="quiet-button page-more" :disabled="isLoading" @click="load(true)">{{ isLoading ? t("Loading…") : t("Show older") }}</button>
         </div>
     </main>
 </template>

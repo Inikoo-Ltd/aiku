@@ -4,6 +4,7 @@ import type { IconDefinition } from "../icons"
 import { faBell, faBellSlash, faBellSolid, faChevronRight, faCog, faComments, faCommentsSolid, faHashtag, faHashtagSolid, faHomeAlt, faHomeAltSolid, faMoon, faPhone, faPhoneSolid, faShoppingCart, faShoppingCartSolid, faSignOut, faSiren, faSirenSolid, faSun } from "../icons"
 import { colourMode, setColourMode } from "../theme/colourMode"
 import { session, signOut } from "../session/session"
+import { localeTag, phrase, t } from "../i18n"
 import { dayOf } from "../state/messageText"
 import { alertsFeed, unreadBySection } from "../state/sidebar"
 import { isDoNotDisturb, openTarget, saveMyPresence, verba, type Section } from "../state/verba"
@@ -21,12 +22,12 @@ interface RailItem {
 }
 
 const items: RailItem[] = [
-    { label: "Home", short: "Home", section: "home", icon: faHomeAlt, activeIcon: faHomeAltSolid },
-    { label: "V·Ops", short: "V·Ops", section: "ops", icon: faShoppingCart, activeIcon: faShoppingCartSolid },
-    { label: "Verbs", short: "Verbs", section: "verbs", icon: faComments, activeIcon: faCommentsSolid },
-    { label: "V·Desks", short: "Desks", section: "desks", icon: faHashtag, activeIcon: faHashtagSolid },
-    { label: "Activity", short: "Activity", section: "activity", icon: faBell, activeIcon: faBellSolid },
-    { label: "Calls", short: "Calls", section: "calls", icon: faPhone, activeIcon: faPhoneSolid },
+    { label: phrase("Home"), short: phrase("Home"), section: "home", icon: faHomeAlt, activeIcon: faHomeAltSolid },
+    { label: phrase("V·Ops"), short: phrase("V·Ops"), section: "ops", icon: faShoppingCart, activeIcon: faShoppingCartSolid },
+    { label: phrase("Verbs"), short: phrase("Verbs"), section: "verbs", icon: faComments, activeIcon: faCommentsSolid },
+    { label: phrase("V·Desks"), short: phrase("Desks"), section: "desks", icon: faHashtag, activeIcon: faHashtagSolid },
+    { label: phrase("Activity"), short: phrase("Activity"), section: "activity", icon: faBell, activeIcon: faBellSolid },
+    { label: phrase("Calls"), short: phrase("Calls"), section: "calls", icon: faPhone, activeIcon: faPhoneSolid },
 ]
 
 const isAlertsOpen = computed(() => verba.section === "verbs" && verba.active?.kind === "verba" && verba.active.ulid === alertsFeed.value?.ulid)
@@ -47,11 +48,11 @@ const meButton = ref<HTMLElement | null>(null)
 const menuPoint = ref<{ x: number, y: number } | null>(null)
 
 const PAUSE_OPTIONS = [
-    { minutes: 30, label: "For 30 minutes" },
-    { minutes: 60, label: "For 1 hour" },
-    { minutes: 240, label: "For 4 hours" },
-    { minutes: 480, label: "For 8 hours" },
-    { minutes: -1, label: "Until I turn it back on" },
+    { minutes: 30, label: phrase("For 30 minutes") },
+    { minutes: 60, label: phrase("For 1 hour") },
+    { minutes: 240, label: phrase("For 4 hours") },
+    { minutes: 480, label: phrase("For 8 hours") },
+    { minutes: -1, label: phrase("Until I turn it back on") },
 ]
 
 const myStatus = computed(() => {
@@ -59,18 +60,20 @@ const myStatus = computed(() => {
     return status && (status.emoji || status.text) ? status : null
 })
 
-const timeFormat = new Intl.DateTimeFormat(undefined, { hour: "2-digit", minute: "2-digit" })
+const timeFormat = () => new Intl.DateTimeFormat(localeTag(), { hour: "2-digit", minute: "2-digit" })
 const describeUntil = (iso: string | null | undefined) => {
     if (!iso) {
         return ""
     }
     const date = new Date(iso)
     if (date.getFullYear() > 2090) {
-        return "you turn them back on"
+        return null
     }
-    return date.toDateString() === new Date().toDateString() ? timeFormat.format(date) : `${dayOf(iso)} ${timeFormat.format(date)}`
+    return date.toDateString() === new Date().toDateString() ? timeFormat().format(date) : `${dayOf(iso)} ${timeFormat().format(date)}`
 }
 const untilLabel = computed(() => describeUntil(myStatus.value?.until))
+const pausedLine = computed(() => (focusUntilLabel.value ? t("Notifications paused until :time", { time: focusUntilLabel.value }) : t("Notifications paused until you turn them back on")))
+const statusUntilLine = computed(() => (untilLabel.value ? t("until :time", { time: untilLabel.value }) : t("until you clear it")))
 const focusUntilLabel = computed(() => describeUntil(verba.myPresence?.focus_until))
 
 function openMeMenu() {
@@ -92,19 +95,19 @@ function choose(action: () => unknown) {
 </script>
 
 <template>
-    <nav class="rail" aria-label="Verba sections">
+    <nav class="rail" :aria-label="t('Verba sections')">
         <button
             v-for="item in items"
             :key="item.label"
             type="button"
             class="rail-item"
             :class="{ active: item.section === verba.section && !(item.section === 'verbs' && isAlertsOpen) }"
-            :title="item.label"
-            :aria-label="item.label"
+            :title="t(item.label)"
+            :aria-label="t(item.label)"
             @click="verba.section = item.section"
         >
             <span class="rail-icon"><VOpsIcon v-if="item.section === 'ops'" :solid="verba.section === 'ops'" /><Icon v-else :icon="item.section === verba.section && !(item.section === 'verbs' && isAlertsOpen) ? item.activeIcon : item.icon" /></span>
-            <span>{{ item.short }}</span>
+            <span>{{ t(item.short) }}</span>
             <span v-if="badgeFor(item)" class="badge">{{ badgeFor(item) }}</span>
         </button>
         <button
@@ -112,16 +115,16 @@ function choose(action: () => unknown) {
             type="button"
             class="rail-item"
             :class="{ active: isAlertsOpen }"
-            :title="hasUnreadAlerts ? 'Alerts: something needs a look' : 'Alerts'"
-            aria-label="Alerts"
+            :title="hasUnreadAlerts ? t('Alerts: something needs a look') : t('Alerts')"
+            :aria-label="t('Alerts')"
             @click="openAlerts"
         >
             <span class="rail-icon"><Icon :icon="isAlertsOpen ? faSirenSolid : faSiren" /></span>
-            <span>Alerts</span>
+            <span>{{ t("Alerts") }}</span>
             <span v-if="hasUnreadAlerts" class="alert-dot" aria-hidden="true" />
         </button>
         <span class="spacer" />
-        <button ref="meButton" type="button" class="me" :aria-expanded="isMenuOpen" :aria-label="`You: ${session.user?.name}`" @click="openMeMenu">
+        <button ref="meButton" type="button" class="me" :aria-expanded="isMenuOpen" :aria-label="t('You: :name', { name: session.user?.name ?? '' })" @click="openMeMenu">
             <PersonAvatar :name="session.user?.name ?? ''" :colour-id="session.user?.id ?? 0" :size="36" />
             <span v-if="verba.myStatusEmoji" class="status-emoji">{{ verba.myStatusEmoji }}</span>
         </button>
@@ -131,24 +134,24 @@ function choose(action: () => unknown) {
                     <PersonAvatar :name="session.user?.name ?? ''" :colour-id="session.user?.id ?? 0" :size="40" />
                     <span class="me-text">
                         <strong>{{ session.user?.name }}</strong>
-                        <span class="presence-line"><span class="dot" :class="{ dnd: isDoNotDisturb, online: !isDoNotDisturb }" />{{ isDoNotDisturb ? `Notifications paused until ${focusUntilLabel}` : "Active" }}</span>
-                        <span v-if="myStatus" class="presence-line status-line">{{ myStatus.emoji }} {{ myStatus.text }}<template v-if="myStatus.until"> · until {{ untilLabel }}</template></span>
+                        <span class="presence-line"><span class="dot" :class="{ dnd: isDoNotDisturb, online: !isDoNotDisturb }" />{{ isDoNotDisturb ? pausedLine : t("Active") }}</span>
+                        <span v-if="myStatus" class="presence-line status-line">{{ myStatus.emoji }} {{ myStatus.text }}<template v-if="myStatus.until"> · {{ statusUntilLine }}</template></span>
                     </span>
                 </div>
                 <hr>
-                <button v-if="isDoNotDisturb" type="button" @click="choose(() => saveMyPresence({ focus_minutes: 0 }))"><Icon :icon="faBell" /> Resume notifications</button>
+                <button v-if="isDoNotDisturb" type="button" @click="choose(() => saveMyPresence({ focus_minutes: 0 }))"><Icon :icon="faBell" /> {{ t("Resume notifications") }}</button>
                 <div v-else class="submenu-host" @mouseenter="isPauseOpen = true" @mouseleave="isPauseOpen = false">
                     <button type="button" class="has-submenu" :class="{ open: isPauseOpen }" aria-haspopup="menu" :aria-expanded="isPauseOpen" @click="isPauseOpen = !isPauseOpen">
-                        <Icon :icon="faBellSlash" /> Pause notifications <Icon :icon="faChevronRight" class="chevron" />
+                        <Icon :icon="faBellSlash" /> {{ t("Pause notifications") }} <Icon :icon="faChevronRight" class="chevron" />
                     </button>
                     <div v-if="isPauseOpen" class="menu submenu" role="menu">
-                        <button v-for="option in PAUSE_OPTIONS" :key="option.minutes" type="button" role="menuitem" @click="choose(() => saveMyPresence({ focus_minutes: option.minutes }))">{{ option.label }}</button>
+                        <button v-for="option in PAUSE_OPTIONS" :key="option.minutes" type="button" role="menuitem" @click="choose(() => saveMyPresence({ focus_minutes: option.minutes }))">{{ t(option.label) }}</button>
                     </div>
                 </div>
                 <hr>
-                <button type="button" @click="choose(() => setColourMode(colourMode === 'dark' ? 'light' : 'dark'))"><Icon :icon="colourMode === 'dark' ? faSun : faMoon" /> {{ colourMode === "dark" ? "Light mode" : "Dark mode" }}</button>
-                <button type="button" @click="choose(() => (verba.section = 'settings'))"><Icon :icon="faCog" /> Settings</button>
-                <button type="button" @click="choose(signOut)"><Icon :icon="faSignOut" /> Sign out</button>
+                <button type="button" @click="choose(() => setColourMode(colourMode === 'dark' ? 'light' : 'dark'))"><Icon :icon="colourMode === 'dark' ? faSun : faMoon" /> {{ colourMode === "dark" ? t("Light mode") : t("Dark mode") }}</button>
+                <button type="button" @click="choose(() => (verba.section = 'settings'))"><Icon :icon="faCog" /> {{ t("Settings") }}</button>
+                <button type="button" @click="choose(signOut)"><Icon :icon="faSignOut" /> {{ t("Sign out") }}</button>
             </div>
         </FloatingLayer>
     </nav>

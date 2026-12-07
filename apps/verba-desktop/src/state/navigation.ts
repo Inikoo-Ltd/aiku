@@ -1,3 +1,4 @@
+import { phrase, t } from "../i18n"
 import { computed, reactive, watch } from "vue"
 import { allDesks, conversationTitle, deskTitle, isChatSection, isSameTarget, openTarget, verba, type ChatTarget, type Section } from "./verba"
 
@@ -7,14 +8,14 @@ export interface Place {
 }
 
 const SECTION_LABELS: Record<Section, string> = {
-    home: "Home",
-    verbs: "Verbs",
+    home: phrase("Home"),
+    verbs: phrase("Verbs"),
     ops: "V·Ops",
     desks: "V·Desks",
-    activity: "Activity",
-    search: "Search Verba",
-    calls: "Calls",
-    settings: "Settings",
+    activity: phrase("Activity"),
+    search: phrase("Search Verba"),
+    calls: phrase("Calls"),
+    settings: phrase("Settings"),
 }
 
 const MAX_PLACES = 50
@@ -80,13 +81,13 @@ export function labelOf(place: Place): string {
     const target = place.target
     if (target?.kind === "verba") {
         const conversation = verba.conversations.find((candidate) => candidate.ulid === target.ulid)
-        return conversation ? conversationTitle(conversation) : "Chat"
+        return conversation ? conversationTitle(conversation) : t("Chat")
     }
     if (target?.kind === "slack") {
         const desk = allDesks.value.find((candidate) => candidate.id === target.id)
         return desk ? deskTitle(desk) : "V·Desk"
     }
-    return SECTION_LABELS[place.section]
+    return t(SECTION_LABELS[place.section])
 }
 
 export const recentPlaces = computed(() => {
@@ -97,7 +98,7 @@ export const recentPlaces = computed(() => {
             seen.push(place)
         }
     }
-    return seen.map((place) => ({ place, label: labelOf(place), section: SECTION_LABELS[place.section] }))
+    return seen.map((place) => ({ place, label: labelOf(place), section: t(SECTION_LABELS[place.section]) }))
 })
 
 export async function revisit(place: Place) {

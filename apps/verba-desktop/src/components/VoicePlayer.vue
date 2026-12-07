@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, watch } from "vue"
 import { faPause, faPlaySolid } from "../icons"
+import { t } from "../i18n"
 import Icon from "./Icon.vue"
 
 const props = defineProps<{ src: string | null, duration?: number | null, sending?: boolean }>()
@@ -155,14 +156,14 @@ onBeforeUnmount(() => audio.value?.pause())
             @loadedmetadata="readTime"
             @durationchange="readTime"
         />
-        <button type="button" class="play" :disabled="!src" :aria-label="isPlaying ? 'Pause voice note' : 'Play voice note'" @click="toggle">
+        <button type="button" class="play" :disabled="!src" :aria-label="isPlaying ? t('Pause voice note') : t('Play voice note')" @click="toggle">
             <Icon :icon="isPlaying ? faPause : faPlaySolid" />
         </button>
         <div
             ref="wave"
             class="wave"
             role="slider"
-            aria-label="Voice note position"
+            :aria-label="t('Voice note position')"
             :aria-valuenow="Math.round(currentTime)"
             :aria-valuemax="Math.round(knownDuration)"
             @pointerdown="startScrub"
@@ -172,8 +173,8 @@ onBeforeUnmount(() => audio.value?.pause())
             <span v-for="(peak, index) in peaks" :key="index" class="bar" :class="{ played: (index + 0.5) / peaks.length <= progress }" :style="{ height: `${Math.round(4 + peak * 20)}px` }" />
         </div>
         <span class="time">{{ clockText }}</span>
-        <span v-if="sending" class="state">Sending…</span>
-        <button v-else type="button" class="speed" :title="`Playback speed ${speed}x`" @click="nextSpeed">{{ speed }}x</button>
+        <span v-if="sending" class="state">{{ t("Sending…") }}</span>
+        <button v-else type="button" class="speed" :title="t('Playback speed :speed', { speed: `${speed}x` })" @click="nextSpeed">{{ speed }}x</button>
     </div>
 </template>
 

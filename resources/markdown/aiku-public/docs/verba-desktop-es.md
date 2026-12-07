@@ -1,6 +1,6 @@
 ---
 title: Verba Desktop, la app para tu ordenador
-summary: Instalar Verba en Windows o Mac, iniciar sesión, la bandeja y los avisos emergentes, buscar en todo, abrir archivos y notas de voz dentro de la app, ajustes, actualizaciones y What's new, y cómo lo instala IT para todos.
+summary: Instalar Verba en Windows, Mac o Linux, iniciar sesión, la bandeja y los avisos emergentes, buscar en todo, abrir archivos y notas de voz dentro de la app, ajustes, actualizaciones y What's new, y cómo lo instala IT para todos.
 date: 2026-12-07
 source_date: 2026-12-07
 tags: chat, messaging, verba, desktop
@@ -19,6 +19,7 @@ Abre **Verba** en aiku. En **V·Home**, la tarjeta **Verba for Windows** (o **Ve
 
 - **Windows**: abre el archivo descargado. Verba se instala solo para ti, así que no necesitas ser administrador. Si Windows muestra un cuadro azul diciendo que protegió tu PC, haz clic en **More info** y luego en **Run anyway**. Solo lo pregunta la primera vez.
 - **Mac**: abre el archivo descargado y arrastra **Verba** a **Applications**. La primera vez, haz clic derecho en Verba y elige **Open**, y después **Open** otra vez.
+- **Linux**: descarga el archivo `.AppImage`, permite que se ejecute (clic derecho, **Properties**, **Allow executing file as program**, o `chmod +x` en una terminal) y ábrelo. Se actualiza solo, como en los demás sistemas.
 
 <h2 id="sign-in">Iniciar sesión</h2>
 

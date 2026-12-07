@@ -12,6 +12,7 @@ import Icon from "./Icon.vue"
 import GifPicker from "./GifPicker.vue"
 import ScheduledDialog from "./ScheduledDialog.vue"
 import TimeDialog from "./TimeDialog.vue"
+import { t, tp } from "../i18n"
 
 const props = defineProps<{ placeholder: string, writeBlockedReason?: string | null }>()
 
@@ -47,7 +48,7 @@ let sendRecordingWhenStopped = false
 
 const targetKey = computed(() => (verba.active ? (verba.active.kind === "verba" ? verba.active.ulid : `slack-${verba.active.id}`) : ""))
 const isVerba = computed(() => verba.active?.kind === "verba")
-const polishLabel = computed(() => (verba.settings?.polish_button === "polish" ? "Polish with AI" : "Polish & send"))
+const polishLabel = computed(() => (verba.settings?.polish_button === "polish" ? t("Polish with AI") : t("Polish & send")))
 const canSend = computed(() => !isSending.value && !props.writeBlockedReason && (!!draft.value.trim() || files.value.length > 0))
 const isTooLong = computed(() => draft.value.length > MAX_TEXT)
 
@@ -238,11 +239,11 @@ function addFiles(incoming: FileList | File[]) {
     for (const file of Array.from(incoming)) {
         const limit = file.type.startsWith("video/") ? MAX_VIDEO_BYTES : MAX_FILE_BYTES
         if (files.value.length >= MAX_FILES) {
-            problem.value = `Up to ${MAX_FILES} files in one message.`
+            problem.value = t("Up to :max files in one message.", { max: MAX_FILES })
             break
         }
         if (file.size > limit) {
-            problem.value = `${file.name} is too big. The limit is ${limit / 1048576} MB.`
+            problem.value = t(":name is too big. The limit is :limit MB.", { name: file.name, limit: limit / 1048576 })
             continue
         }
         files.value.push(file)
@@ -284,7 +285,7 @@ async function send(body = draft.value) {
         files.value = []
         drafts.delete(targetKey.value)
     } catch (error) {
-        problem.value = `Not sent: ${firstProblemOf(error)}. Your message is still in the box.`
+        problem.value = t("Not sent: :problem. Your message is still in the box.", { problem: firstProblemOf(error) })
     } finally {
         isSending.value = false
         textarea.value?.focus()
@@ -305,7 +306,7 @@ async function polish(alsoSend = verba.settings?.polish_button !== "polish") {
             await send(result.text)
         }
     } catch (error) {
-        problem.value = `Could not polish: ${firstProblemOf(error)}`
+        problem.value = t("Could not polish: :problem", { problem: firstProblemOf(error) })
     } finally {
         isSending.value = false
     }
@@ -349,10 +350,10 @@ async function sendLater(date: Date) {
         await scheduleMessage(target.ulid, draft.value.trim(), serverDateTime(date), verba.replyTo?.id)
         draft.value = ""
         verba.replyTo = null
-        notice.value = `Scheduled for ${describeDay(date)} ${describeHour(date)}.`
+        notice.value = t("Scheduled for :day :hour.", { day: describeDay(date), hour: describeHour(date) })
         setTimeout(() => (notice.value = null), 5000)
     } catch (error) {
-        problem.value = `Not scheduled: ${firstProblemOf(error)}`
+        problem.value = t("Not scheduled: :problem", { problem: firstProblemOf(error) })
     }
 }
 
@@ -383,7 +384,7 @@ async function startRecording() {
             }
         }, 1000)
     } catch {
-        problem.value = "The microphone could not be used. Check it is connected and that Windows lets Verba use it."
+        problem.value = t("The microphone could not be used. Check it is connected and that Windows lets Verba use it.")
     }
 }
 
@@ -402,7 +403,7 @@ async function sendVoice(voice: Blob, seconds: number) {
     try {
         await sendToActiveChat({ voice: { file: voice, seconds } })
     } catch (error) {
-        problem.value = `Voice note not sent: ${firstProblemOf(error)}`
+        problem.value = t("Voice note not sent: :problem", { problem: firstProblemOf(error) })
     } finally {
         isSending.value = false
     }
@@ -423,40 +424,40 @@ defineExpose({ addFiles, focus: () => textarea.value?.focus() })
         <p v-if="writeBlockedReason" class="blocked">{{ writeBlockedReason }}</p>
         <div v-else class="box" :class="{ recording: !!recorder }">
             <div v-if="verba.replyTo" class="reply-banner">
-                <span>Replying to <strong>{{ verba.replyTo.user_name }}</strong>: {{ plainTextOf(verba.replyTo.body).slice(0, 120) }}</span>
-                <button type="button" class="icon-button" aria-label="Cancel reply" @click="verba.replyTo = null"><Icon :icon="faTimes" /></button>
+                <span>{{ t("Replying to") }} <strong>{{ verba.replyTo.user_name }}</strong>: {{ plainTextOf(verba.replyTo.body).slice(0, 120) }}</span>
+                <button type="button" class="icon-button" :aria-label="t('Cancel reply')" @click="verba.replyTo = null"><Icon :icon="faTimes" /></button>
             </div>
             <div v-if="files.length" class="files">
                 <span v-for="(file, index) in files" :key="file.name + index" class="file-chip">
                     {{ file.name }}
-                    <button type="button" :aria-label="`Remove ${file.name}`" @click="files.splice(index, 1)"><Icon :icon="faTimes" /></button>
+                    <button type="button" :aria-label="t('Remove :name', { name: file.name })" @click="files.splice(index, 1)"><Icon :icon="faTimes" /></button>
                 </span>
             </div>
             <div v-if="recorder" class="recording-bar">
-                <span class="dot" /> Recording · {{ Math.floor(recordedSeconds / 60) }}:{{ String(recordedSeconds % 60).padStart(2, "0") }}
-                <span class="muted-text">{{ secondsLeft }} seconds left</span>
+                <span class="dot" /> {{ t("Recording") }} · {{ Math.floor(recordedSeconds / 60) }}:{{ String(recordedSeconds % 60).padStart(2, "0") }}
+                <span class="muted-text">{{ tp(":count second left", ":count seconds left", secondsLeft) }}</span>
                 <span class="spacer" />
-                <button type="button" class="button" @click="stopRecording(false)">Cancel</button>
-                <button type="button" class="button primary" @click="stopRecording(true)">Send voice note</button>
+                <button type="button" class="button" @click="stopRecording(false)">{{ t("Cancel") }}</button>
+                <button type="button" class="button primary" @click="stopRecording(true)">{{ t("Send voice note") }}</button>
             </div>
             <template v-else>
-                <div v-if="isFormattingShown" class="format-bar" role="toolbar" aria-label="Formatting">
-                    <button type="button" class="tool" title="Bold (Ctrl+B)" aria-label="Bold" @mousedown.prevent @click="wrapSelection('*')"><Icon :icon="faBold" /></button>
-                    <button type="button" class="tool" title="Italic (Ctrl+I)" aria-label="Italic" @mousedown.prevent @click="wrapSelection('_')"><Icon :icon="faItalic" /></button>
-                    <button type="button" class="tool" title="Strikethrough (Ctrl+Shift+X)" aria-label="Strikethrough" @mousedown.prevent @click="wrapSelection('~')"><Icon :icon="faStrikethrough" /></button>
+                <div v-if="isFormattingShown" class="format-bar" role="toolbar" :aria-label="t('Formatting')">
+                    <button type="button" class="tool" :title="t('Bold (Ctrl+B)')" :aria-label="t('Bold')" @mousedown.prevent @click="wrapSelection('*')"><Icon :icon="faBold" /></button>
+                    <button type="button" class="tool" :title="t('Italic (Ctrl+I)')" :aria-label="t('Italic')" @mousedown.prevent @click="wrapSelection('_')"><Icon :icon="faItalic" /></button>
+                    <button type="button" class="tool" :title="t('Strikethrough (Ctrl+Shift+X)')" :aria-label="t('Strikethrough')" @mousedown.prevent @click="wrapSelection('~')"><Icon :icon="faStrikethrough" /></button>
                     <span class="divider" aria-hidden="true" />
-                    <button type="button" class="tool" title="Numbered list" aria-label="Numbered list" @mousedown.prevent @click="listSelection(true)"><Icon :icon="faListOl" /></button>
-                    <button type="button" class="tool" title="Bulleted list" aria-label="Bulleted list" @mousedown.prevent @click="listSelection(false)"><Icon :icon="faListUl" /></button>
+                    <button type="button" class="tool" :title="t('Numbered list')" :aria-label="t('Numbered list')" @mousedown.prevent @click="listSelection(true)"><Icon :icon="faListOl" /></button>
+                    <button type="button" class="tool" :title="t('Bulleted list')" :aria-label="t('Bulleted list')" @mousedown.prevent @click="listSelection(false)"><Icon :icon="faListUl" /></button>
                     <span class="divider" aria-hidden="true" />
-                    <button type="button" class="tool" title="Quote" aria-label="Quote" @mousedown.prevent @click="quoteSelection"><Icon :icon="faQuoteRight" /></button>
-                    <button type="button" class="tool" title="Code" aria-label="Code" @mousedown.prevent @click="wrapSelection('`')"><Icon :icon="faCode" /></button>
-                    <button type="button" class="tool" title="Code block" aria-label="Code block" @mousedown.prevent @click="wrapSelection('```\n', '\n```')"><Icon :icon="faBracketsCurly" /></button>
+                    <button type="button" class="tool" :title="t('Quote')" :aria-label="t('Quote')" @mousedown.prevent @click="quoteSelection"><Icon :icon="faQuoteRight" /></button>
+                    <button type="button" class="tool" :title="t('Code')" :aria-label="t('Code')" @mousedown.prevent @click="wrapSelection('`')"><Icon :icon="faCode" /></button>
+                    <button type="button" class="tool" :title="t('Code block')" :aria-label="t('Code block')" @mousedown.prevent @click="wrapSelection('```\n', '\n```')"><Icon :icon="faBracketsCurly" /></button>
                 </div>
                 <textarea
                     ref="textarea"
                     v-model="draft"
                     :placeholder="placeholder"
-                    aria-label="Message"
+                    :aria-label="t('Message')"
                     rows="2"
                     @input="onInput"
                     @keydown="onKeydown"
@@ -467,27 +468,27 @@ defineExpose({ addFiles, focus: () => textarea.value?.focus() })
                 </div>
                 <div class="tools">
                     <template v-if="!!verba.active">
-                        <button type="button" class="tool round" title="Attach files" aria-label="Attach files" @click="fileInput?.click()"><Icon :icon="faPlus" /></button>
+                        <button type="button" class="tool round" :title="t('Attach files')" :aria-label="t('Attach files')" @click="fileInput?.click()"><Icon :icon="faPlus" /></button>
                         <input ref="fileInput" type="file" multiple hidden @change="addFiles(($event.target as HTMLInputElement).files ?? []); ($event.target as HTMLInputElement).value = ''">
                     </template>
-                    <button type="button" class="tool" :class="{ on: isFormattingShown }" :title="isFormattingShown ? 'Hide formatting' : 'Show formatting'" :aria-pressed="isFormattingShown" aria-label="Formatting" @click="toggleFormatting"><span class="format-label">Aa</span></button>
-                    <button type="button" class="tool" title="Emoji" aria-label="Emoji" @click="togglePanel('emoji', $event)"><Icon :icon="faSmile" /></button>
-                    <button type="button" class="tool" title="Mention someone" aria-label="Mention someone" @mousedown.prevent @click="toggleMention"><Icon :icon="faAt" /></button>
+                    <button type="button" class="tool" :class="{ on: isFormattingShown }" :title="isFormattingShown ? t('Hide formatting') : t('Show formatting')" :aria-pressed="isFormattingShown" :aria-label="t('Formatting')" @click="toggleFormatting"><span class="format-label">Aa</span></button>
+                    <button type="button" class="tool" :title="t('Emoji')" :aria-label="t('Emoji')" @click="togglePanel('emoji', $event)"><Icon :icon="faSmile" /></button>
+                    <button type="button" class="tool" :title="t('Mention someone')" :aria-label="t('Mention someone')" @mousedown.prevent @click="toggleMention"><Icon :icon="faAt" /></button>
                     <template v-if="!!verba.active">
-                        <button type="button" class="tool gif" title="Send a GIF" aria-label="Send a GIF" @click="togglePanel('gif', $event)">GIF</button>
+                        <button type="button" class="tool gif" :title="t('Send a GIF')" :aria-label="t('Send a GIF')" @click="togglePanel('gif', $event)">GIF</button>
                         <span class="divider" aria-hidden="true" />
-                        <button type="button" class="tool" title="Record a voice note" aria-label="Record a voice note" :disabled="isSending" @click="startRecording"><Icon :icon="faMicrophone" /></button>
+                        <button type="button" class="tool" :title="t('Record a voice note')" :aria-label="t('Record a voice note')" :disabled="isSending" @click="startRecording"><Icon :icon="faMicrophone" /></button>
                     </template>
                     <span class="spacer" />
-                    <span v-if="isTooLong" class="problem">Too long to send: {{ draft.length }} of {{ MAX_TEXT }} characters</span>
-                    <button v-if="draft.trim()" type="button" class="polish" :disabled="isSending" title="Ctrl+Enter polishes and sends" @click="polish()">{{ polishLabel }}</button>
+                    <span v-if="isTooLong" class="problem">{{ t("Too long to send: :length of :max characters", { length: draft.length, max: MAX_TEXT }) }}</span>
+                    <button v-if="draft.trim()" type="button" class="polish" :disabled="isSending" :title="t('Ctrl+Enter polishes and sends')" @click="polish()">{{ polishLabel }}</button>
                     <div class="send-group" :class="{ ready: canSend && !isTooLong }">
-                        <button type="submit" class="send" :disabled="!canSend || isTooLong" aria-label="Send" title="Enter sends · Ctrl+Enter polishes and sends">
+                        <button type="submit" class="send" :disabled="!canSend || isTooLong" :aria-label="t('Send')" :title="t('Enter sends · Ctrl+Enter polishes and sends')">
                             <Icon :icon="faPaperPlane" />
                         </button>
                         <template v-if="isVerba">
                             <span class="send-divider" aria-hidden="true" />
-                            <button type="button" class="send later" aria-label="Send later" title="Send later" @click="togglePanel('later', $event)"><Icon :icon="faChevronDown" /></button>
+                            <button type="button" class="send later" :aria-label="t('Send later')" :title="t('Send later')" @click="togglePanel('later', $event)"><Icon :icon="faChevronDown" /></button>
                         </template>
                     </div>
                 </div>
@@ -497,16 +498,16 @@ defineExpose({ addFiles, focus: () => textarea.value?.focus() })
             <EmojiPicker v-if="openPanel === 'emoji'" @pick="(emoji) => { insertAtCaret(emoji); openPanel = null }" @close="openPanel = null" />
             <GifPicker v-else-if="openPanel === 'gif'" @pick="sendGif" @close="openPanel = null" />
             <div v-else-if="openPanel === 'later'" class="menu">
-                <button type="button" :disabled="!draft.trim() || !!files.length" @click="sendLater(inAnHour())"><Icon :icon="faClock" /> In an hour ({{ describeHour(inAnHour()) }})</button>
-                <button type="button" :disabled="!draft.trim() || !!files.length" @click="sendLater(tomorrowAtNine())"><Icon :icon="faClock" /> Tomorrow at 9:00 ({{ describeDay(tomorrowAtNine()) }})</button>
-                <button type="button" :disabled="!draft.trim() || !!files.length" @click="isChoosingTime = true; openPanel = null"><Icon :icon="faCalendarAlt" /> Choose a time…</button>
+                <button type="button" :disabled="!draft.trim() || !!files.length" @click="sendLater(inAnHour())"><Icon :icon="faClock" /> {{ t("In an hour (:time)", { time: describeHour(inAnHour()) }) }}</button>
+                <button type="button" :disabled="!draft.trim() || !!files.length" @click="sendLater(tomorrowAtNine())"><Icon :icon="faClock" /> {{ t("Tomorrow at 9:00 (:day)", { day: describeDay(tomorrowAtNine()) }) }}</button>
+                <button type="button" :disabled="!draft.trim() || !!files.length" @click="isChoosingTime = true; openPanel = null"><Icon :icon="faCalendarAlt" /> {{ t("Choose a time…") }}</button>
                 <hr>
-                <button type="button" @click="isScheduledOpen = true; openPanel = null"><Icon :icon="faList" /> Scheduled messages</button>
+                <button type="button" @click="isScheduledOpen = true; openPanel = null"><Icon :icon="faList" /> {{ t("Scheduled messages") }}</button>
             </div>
         </FloatingLayer>
         <p v-if="problem" class="problem" role="alert">{{ problem }}</p>
         <p v-if="notice" class="muted-text">{{ notice }}</p>
-        <TimeDialog v-if="isChoosingTime" title="Send later" action-label="Schedule" @choose="sendLater" @close="isChoosingTime = false" />
+        <TimeDialog v-if="isChoosingTime" :title="t('Send later')" :action-label="t('Schedule')" @choose="sendLater" @close="isChoosingTime = false" />
         <ScheduledDialog v-if="isScheduledOpen" @close="isScheduledOpen = false" />
     </form>
 </template>

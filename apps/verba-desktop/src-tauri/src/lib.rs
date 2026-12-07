@@ -30,10 +30,24 @@ fn was_started_hidden() -> bool {
     std::env::args().any(|argument| argument == STARTED_HIDDEN_FLAG)
 }
 
+struct TrayItems {
+    open: MenuItem<tauri::Wry>,
+    pause: MenuItem<tauri::Wry>,
+    quit: MenuItem<tauri::Wry>,
+}
+
+#[tauri::command]
+fn set_tray_labels(items: tauri::State<'_, TrayItems>, open: String, pause: String, quit: String) {
+    let _ = items.open.set_text(open);
+    let _ = items.pause.set_text(pause);
+    let _ = items.quit.set_text(quit);
+}
+
 fn build_tray(app: &AppHandle) -> tauri::Result<()> {
     let open = MenuItem::with_id(app, "open", "Open Verba", true, None::<&str>)?;
     let pause = MenuItem::with_id(app, "pause-popups", "Pause pop-ups for 1 hour", true, None::<&str>)?;
     let quit = MenuItem::with_id(app, "quit", "Quit Verba", true, None::<&str>)?;
+    app.manage(TrayItems { open: open.clone(), pause: pause.clone(), quit: quit.clone() });
     let menu = Menu::with_items(
         app,
         &[
@@ -109,6 +123,7 @@ pub fn run() {
             unread::set_unread_count,
             was_started_hidden,
             report_problem,
+            set_tray_labels,
         ])
         .on_window_event(|window, event| {
             if let WindowEvent::CloseRequested { api, .. } = event {

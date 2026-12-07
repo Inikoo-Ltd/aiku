@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from "vue"
+import { phrase, t } from "../i18n"
 
 const emit = defineEmits<{ pick: [emoji: string], close: [] }>()
 
@@ -9,11 +10,11 @@ interface EmojiGroup {
 }
 
 const groups: EmojiGroup[] = [
-    { name: "Often used", emojis: ["✅", "👀", "🙌", "👍", "👎", "🙏", "❤️", "😂", "🎉", "🔥", "💯", "👏", "😊", "🤔", "😅", "😮"] },
-    { name: "Faces", emojis: ["😀", "😃", "😄", "😁", "😆", "🥹", "🤣", "🙂", "😉", "😍", "🥰", "😘", "😋", "😎", "🤓", "🥳", "😏", "😒", "🙄", "😬", "😴", "🤒", "🤯", "😱", "😢", "😭", "😤", "😡", "🤗", "🤫", "🤐", "😐", "😑", "🫡", "🫠", "🥲"] },
-    { name: "Hands", emojis: ["👋", "🤚", "✋", "🖐️", "👌", "🤌", "✌️", "🤞", "🫶", "🤝", "👊", "✊", "💪", "☝️", "👆", "👇", "👉", "👈"] },
-    { name: "Work", emojis: ["📦", "🚚", "🏷️", "🧾", "📋", "📌", "📎", "🗂️", "📅", "⏰", "⏳", "📞", "💬", "📧", "💻", "🖨️", "🔧", "⚠️", "❗", "❓", "🚫", "✔️", "❌", "🆗"] },
-    { name: "Things", emojis: ["☕", "🍕", "🍰", "🎂", "🎁", "🌟", "⭐", "🌈", "☀️", "🌧️", "❄️", "🌙", "🏠", "🚗", "✈️", "⚽", "🎵", "🐶", "🐱", "🌻"] },
+    { name: phrase("Often used"), emojis: ["✅", "👀", "🙌", "👍", "👎", "🙏", "❤️", "😂", "🎉", "🔥", "💯", "👏", "😊", "🤔", "😅", "😮"] },
+    { name: phrase("Faces"), emojis: ["😀", "😃", "😄", "😁", "😆", "🥹", "🤣", "🙂", "😉", "😍", "🥰", "😘", "😋", "😎", "🤓", "🥳", "😏", "😒", "🙄", "😬", "😴", "🤒", "🤯", "😱", "😢", "😭", "😤", "😡", "🤗", "🤫", "🤐", "😐", "😑", "🫡", "🫠", "🥲"] },
+    { name: phrase("Hands"), emojis: ["👋", "🤚", "✋", "🖐️", "👌", "🤌", "✌️", "🤞", "🫶", "🤝", "👊", "✊", "💪", "☝️", "👆", "👇", "👉", "👈"] },
+    { name: phrase("Work"), emojis: ["📦", "🚚", "🏷️", "🧾", "📋", "📌", "📎", "🗂️", "📅", "⏰", "⏳", "📞", "💬", "📧", "💻", "🖨️", "🔧", "⚠️", "❗", "❓", "🚫", "✔️", "❌", "🆗"] },
+    { name: phrase("Things"), emojis: ["☕", "🍕", "🍰", "🎂", "🎁", "🌟", "⭐", "🌈", "☀️", "🌧️", "❄️", "🌙", "🏠", "🚗", "✈️", "⚽", "🎵", "🐶", "🐱", "🌻"] },
 ]
 
 const filter = ref("")
@@ -21,11 +22,11 @@ const visibleGroups = computed(() => (filter.value ? groups.map((group) => ({ ..
 </script>
 
 <template>
-    <div class="picker" role="dialog" aria-label="Emoji" @keydown.esc.stop="emit('close')">
-        <input v-model="filter" class="filter" placeholder="Paste or type an emoji" aria-label="Find an emoji" autofocus>
+    <div class="picker" role="dialog" :aria-label="t('Emoji')" @keydown.esc.stop="emit('close')">
+        <input v-model="filter" class="filter" :placeholder="t('Paste or type an emoji')" :aria-label="t('Find an emoji')" autofocus>
         <div class="groups">
             <section v-for="group in visibleGroups" :key="group.name">
-                <p>{{ group.name }}</p>
+                <p>{{ t(group.name) }}</p>
                 <div class="grid">
                     <button v-for="emoji in group.emojis" :key="emoji" type="button" :aria-label="emoji" @click="emit('pick', emoji)">{{ emoji }}</button>
                 </div>

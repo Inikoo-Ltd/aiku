@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from "vue"
+import { localeTag, t } from "../i18n"
 import { faArrowLeft, faTimes } from "../icons"
 import { closeWhatsNew, whatsNew, whatsNewEntries, type WhatsNewEntry, type WhatsNewTone } from "../state/whatsNew"
 import Icon from "./Icon.vue"
@@ -20,7 +21,7 @@ const current = computed(() => whatsNewEntries.find((entry) => entry.version ===
 const shown = computed<WhatsNewEntry[]>(() => (whatsNew.showsAll ? whatsNewEntries : current.value ? [current.value] : []))
 const hasEarlier = computed(() => whatsNewEntries.length > 1)
 
-const dateOf = (date: string) => new Intl.DateTimeFormat(undefined, { day: "numeric", month: "short", year: "numeric" }).format(new Date(`${date}T12:00:00`))
+const dateOf = (date: string) => new Intl.DateTimeFormat(localeTag(), { day: "numeric", month: "short", year: "numeric" }).format(new Date(`${date}T12:00:00`))
 const toneOf = (tone?: WhatsNewTone | null) => TONES[tone ?? "accent"] ?? TONES.accent
 
 function showEarlier(showsAll: boolean) {
@@ -50,12 +51,12 @@ watch(() => whatsNew.isOpen, (isOpen) => {
             <div v-if="whatsNew.isOpen && current" class="backdrop" @click.self="closeWhatsNew">
                 <section class="dialog" role="dialog" aria-modal="true" aria-labelledby="whats-new-title">
                     <header class="head">
-                        <button v-if="whatsNew.showsAll" type="button" class="icon-button back" aria-label="Back to the latest update" @click="showEarlier(false)"><Icon :icon="faArrowLeft" /></button>
+                        <button v-if="whatsNew.showsAll" type="button" class="icon-button back" :aria-label="t('Back to the latest update')" @click="showEarlier(false)"><Icon :icon="faArrowLeft" /></button>
                         <div class="head-text">
-                            <h2 id="whats-new-title">{{ whatsNew.showsAll ? "Earlier updates" : "What's new" }}</h2>
+                            <h2 id="whats-new-title">{{ whatsNew.showsAll ? t("Earlier updates") : t("What's new") }}</h2>
                             <span v-if="!whatsNew.showsAll">{{ dateOf(current.date) }}</span>
                         </div>
-                        <button type="button" class="icon-button" aria-label="Close" @click="closeWhatsNew"><Icon :icon="faTimes" /></button>
+                        <button type="button" class="icon-button" :aria-label="t('Close')" @click="closeWhatsNew"><Icon :icon="faTimes" /></button>
                     </header>
 
                     <div ref="body" class="body">
@@ -65,7 +66,7 @@ watch(() => whatsNew.isOpen, (isOpen) => {
                                 <VerbaLogo class="logo" />
                                 <div>
                                     <strong>{{ entry.title }}</strong>
-                                    <span>Verba {{ entry.version }}<template v-if="whatsNew.showsAll"> · {{ dateOf(entry.date) }}</template></span>
+                                    <span>{{ t("Verba :version", { version: entry.version }) }}<template v-if="whatsNew.showsAll"> · {{ dateOf(entry.date) }}</template></span>
                                 </div>
                             </div>
 
@@ -79,7 +80,7 @@ watch(() => whatsNew.isOpen, (isOpen) => {
                     </div>
 
                     <footer v-if="hasEarlier && !whatsNew.showsAll" class="foot">
-                        Missed an update? <button type="button" class="link" @click="showEarlier(true)">See earlier updates</button>
+                        {{ t("Missed an update?") }} <button type="button" class="link" @click="showEarlier(true)">{{ t("See earlier updates") }}</button>
                     </footer>
                 </section>
             </div>

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, ref } from "vue"
 import { faCheck, faChevronDown, faSearch } from "../icons"
+import { t } from "../i18n"
 import FloatingLayer from "./FloatingLayer.vue"
 import Icon from "./Icon.vue"
 
@@ -55,7 +56,7 @@ function choose(value: string) {
             <div class="menu select-menu" role="listbox">
                 <label v-if="searchable" class="select-filter">
                     <Icon :icon="faSearch" />
-                    <input ref="filterInput" v-model="filter" :placeholder="`Find ${label.toLowerCase()}…`" :aria-label="`Find ${label}`">
+                    <input ref="filterInput" v-model="filter" :placeholder="t('Find :label…', { label: label.toLowerCase() })" :aria-label="t('Find :label', { label })">
                 </label>
                 <div class="select-options">
                     <template v-for="group in groups" :key="group.name">
@@ -65,7 +66,7 @@ function choose(value: string) {
                             <Icon v-if="option.value === modelValue" :icon="faCheck" class="tick" />
                         </button>
                     </template>
-                    <p v-if="!groups.length" class="select-empty">Nothing matches.</p>
+                    <p v-if="!groups.length" class="select-empty">{{ t("Nothing matches.") }}</p>
                 </div>
             </div>
         </FloatingLayer>

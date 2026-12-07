@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from "vue"
+import { t } from "../i18n"
 import { session } from "../session/session"
 import { chatLook, chatWallpaperStyle } from "../theme/wallpaper"
 import PersonAvatar from "./PersonAvatar.vue"
@@ -12,11 +13,11 @@ const SAMPLE = [
 
 const isBubbles = computed(() => chatLook.value?.style === "bubbles")
 const ownOnRight = computed(() => isBubbles.value && chatLook.value?.own_side === "right")
-const myName = computed(() => session.user?.name ?? "You")
+const myName = computed(() => session.user?.name ?? t("You"))
 </script>
 
 <template>
-    <figure class="preview" aria-label="Preview of how Verba looks">
+    <figure class="preview" :aria-label="t('Preview of how Verba looks')">
         <div class="rail">
             <span class="rail-dot active" />
             <span class="rail-dot" />

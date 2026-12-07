@@ -3,6 +3,8 @@ import { createApp } from "vue"
 import App from "./App.vue"
 import { applyRememberedSidebarTheme } from "./theme/themes"
 import { applyRememberedColourMode } from "./theme/colourMode"
+import { startLanguage } from "./i18n"
+import "./i18n/account"
 import "@fontsource/lato/400.css"
 import "@fontsource/lato/400-italic.css"
 import "@fontsource/lato/700.css"
@@ -17,6 +19,7 @@ window.addEventListener("unhandledrejection", (event) => reportProblem(`Unhandle
 
 applyRememberedSidebarTheme()
 applyRememberedColourMode()
+await startLanguage()
 const app = createApp(App)
 app.config.errorHandler = (error, _instance, info) => reportProblem(`Vue (${info}): ${(error as Error)?.stack ?? String(error)}`)
 app.config.warnHandler = (message, _instance, trace) => reportProblem(`Vue warning: ${message}\n${trace}`)

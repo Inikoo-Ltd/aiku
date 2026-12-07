@@ -3,6 +3,7 @@ import { ref, watch } from "vue"
 import type { SlackMessage } from "../api/types"
 import { firstProblemOf, loadSlackPins, loadSlackThread, postSlackMessage } from "../api/verba"
 import { faTimes } from "../icons"
+import { t, tp } from "../i18n"
 import { refreshSlackChannel } from "../state/verba"
 import Icon from "./Icon.vue"
 import SlackMessageItem from "./SlackMessageItem.vue"
@@ -54,7 +55,7 @@ async function reply() {
         await load()
         await refreshSlackChannel(props.channelId)
     } catch (error) {
-        problem.value = `Not sent: ${firstProblemOf(error)}`
+        problem.value = t("Not sent: :reason", { reason: firstProblemOf(error) })
     } finally {
         isSending.value = false
     }
@@ -73,31 +74,31 @@ defineExpose({ reload: () => load() })
 </script>
 
 <template>
-    <aside class="panel" :aria-label="mode === 'thread' ? 'Thread' : 'Pinned messages'">
+    <aside class="panel" :aria-label="mode === 'thread' ? t('Thread') : t('Pinned messages')">
         <header>
-            <strong>{{ mode === "thread" ? "Thread" : `Pinned (${pins.length})` }}</strong>
-            <button type="button" class="icon-button" aria-label="Close" @click="emit('close')"><Icon :icon="faTimes" /></button>
+            <strong>{{ mode === "thread" ? t("Thread") : t("Pinned (:count)", { count: pins.length }) }}</strong>
+            <button type="button" class="icon-button" :aria-label="t('Close')" @click="emit('close')"><Icon :icon="faTimes" /></button>
         </header>
         <div class="content">
             <p v-if="problem" class="problem">{{ problem }}</p>
             <template v-if="mode === 'thread'">
                 <SlackMessageItem v-if="parent" :message="parent" :channel-id="channelId" in-thread @edit="emit('edit', $event)" @remove="emit('remove', $event)" @versions="emit('versions', $event)" />
-                <p class="divider">{{ replies.length }} {{ replies.length === 1 ? "reply" : "replies" }}</p>
+                <p class="divider">{{ tp("1 reply", ":count replies", replies.length) }}</p>
                 <SlackMessageItem v-for="message in replies" :key="message.ts" :message="message" :channel-id="channelId" in-thread @edit="emit('edit', $event)" @remove="emit('remove', $event)" @versions="emit('versions', $event)" />
-                <button v-if="nextCursor" type="button" class="button" @click="load(true)">Show more replies</button>
+                <button v-if="nextCursor" type="button" class="button" @click="load(true)">{{ t("Show more replies") }}</button>
             </template>
             <template v-else>
                 <button v-for="message in pins" :key="message.ts" type="button" class="pin" @click="emit('jump', message.ts)">
                     <SlackMessageItem :message="message" :channel-id="channelId" in-thread />
                 </button>
-                <p v-if="!pins.length" class="muted-text">Nothing is pinned here.</p>
+                <p v-if="!pins.length" class="muted-text">{{ t("Nothing is pinned here.") }}</p>
             </template>
         </div>
         <form v-if="mode === 'thread'" class="reply" @submit.prevent="reply">
-            <textarea v-model="draft" rows="2" placeholder="Reply…" aria-label="Reply in thread" @keydown="onKeydown" />
+            <textarea v-model="draft" rows="2" :placeholder="t('Reply…')" :aria-label="t('Reply in thread')" @keydown="onKeydown" />
             <div class="reply-tools">
-                <label><input v-model="alsoToChannel" type="checkbox"> Also send to channel</label>
-                <button type="submit" class="button primary" :disabled="!draft.trim() || isSending">Reply</button>
+                <label><input v-model="alsoToChannel" type="checkbox"> {{ t("Also send to channel") }}</label>
+                <button type="submit" class="button primary" :disabled="!draft.trim() || isSending">{{ t("Reply") }}</button>
             </div>
         </form>
     </aside>

@@ -28,7 +28,7 @@ class GetVerbaDesktopUpdate
     public function rules(): array
     {
         return [
-            'target'  => ['required', 'string', Rule::in(['windows', 'darwin'])],
+            'target'  => ['required', 'string', Rule::in(['windows', 'darwin', 'linux'])],
             'arch'    => ['required', 'string', Rule::in(['x86_64', 'aarch64'])],
             'current' => ['required', 'string', 'regex:/^\d+\.\d+\.\d+$/'],
         ];
@@ -51,7 +51,7 @@ class GetVerbaDesktopUpdate
             'version'   => $release['version'],
             'notes'     => (string) ($release['notes'] ?? ''),
             'pub_date'  => $release['pub_date'] ?? null,
-            'url'       => VerbaDesktopReleases::link($files['updater'], basename($files['updater'])),
+            'url'       => route('grp.api.mobile.verba.staff.desktop.update_file', ['platform' => $target.'-'.$arch]),
             'signature'   => $files['signature'],
             'is_required' => version_compare($current, VerbaDesktopReleases::minimumVersion(), '<'),
         ];

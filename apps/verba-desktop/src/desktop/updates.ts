@@ -1,3 +1,4 @@
+import { t } from "../i18n"
 import { relaunch } from "@tauri-apps/plugin-process"
 import { check, type Update } from "@tauri-apps/plugin-updater"
 import { reactive } from "vue"
@@ -82,7 +83,7 @@ export async function installUpdate() {
         })
         await relaunch()
     } catch {
-        updates.problem = "The update could not be installed. Try again later."
+        updates.problem = t("The update could not be installed. Try again later.")
         updates.isInstalling = false
     }
 }

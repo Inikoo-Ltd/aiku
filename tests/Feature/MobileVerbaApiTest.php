@@ -491,6 +491,7 @@ test('Verba Desktop asks for an update, gets a short link and signature for a ne
         'platforms' => [
             'windows-x86_64' => ['installer' => 'verba-desktop/releases/0.2.0/Verba_0.2.0_x64-setup.exe', 'updater' => 'verba-desktop/releases/0.2.0/Verba_0.2.0_x64-setup.exe', 'signature' => 'c2lnbmF0dXJl', 'size' => 9_000_000],
             'darwin-aarch64' => ['installer' => '../../etc/passwd', 'updater' => '../../etc/passwd', 'signature' => 'bad'],
+            'linux-x86_64'   => ['installer' => 'verba-desktop/releases/0.2.0/Verba_0.2.0_amd64.AppImage', 'updater' => 'verba-desktop/releases/0.2.0/Verba_0.2.0_amd64.AppImage', 'signature' => 'bGludXg=', 'size' => 80_000_000],
         ],
     ]));
     \App\Actions\Chat\Staff\Desktop\VerbaDesktopReleases::forget();
@@ -499,19 +500,27 @@ test('Verba Desktop asks for an update, gets a short link and signature for a ne
         ->assertJsonPath('version', '0.2.0')
         ->assertJsonPath('notes', 'Smarter search')
         ->assertJsonPath('signature', 'c2lnbmF0dXJl')
-        ->assertJsonPath('url', 'https://r2.example/verba-desktop/releases/0.2.0/Verba_0.2.0_x64-setup.exe?signed=1')
+        ->assertJsonPath('url', route('grp.api.mobile.verba.staff.desktop.update_file', ['platform' => 'windows-x86_64']))
         ->assertJsonPath('is_required', false);
+    $this->get(route('grp.api.mobile.verba.staff.desktop.update_file', ['platform' => 'windows-x86_64']), $this->headers)
+        ->assertRedirect('https://r2.example/verba-desktop/releases/0.2.0/Verba_0.2.0_x64-setup.exe?signed=1');
+    $this->get(route('grp.api.mobile.verba.staff.desktop.update_file', ['platform' => 'darwin-aarch64']), $this->headers)->assertNotFound();
     config(['app.verba_desktop.minimum_version' => '0.1.5']);
     $update('0.1.0')->assertOk()->assertJsonPath('is_required', true);
     $update('0.2.0')->assertNoContent();
     getJson(route('grp.api.mobile.verba.staff.desktop.update', ['target' => 'darwin', 'arch' => 'aarch64', 'current' => '0.1.0']), $this->headers)->assertNoContent();
-    getJson(route('grp.api.mobile.verba.staff.desktop.update', ['target' => 'linux', 'arch' => 'x86_64', 'current' => '0.1.0']), $this->headers)->assertUnprocessable();
+    getJson(route('grp.api.mobile.verba.staff.desktop.update', ['target' => 'linux', 'arch' => 'x86_64', 'current' => '0.1.0']), $this->headers)->assertOk()
+        ->assertJsonPath('signature', 'bGludXg=')
+        ->assertJsonPath('url', route('grp.api.mobile.verba.staff.desktop.update_file', ['platform' => 'linux-x86_64']));
+    getJson(route('grp.api.mobile.verba.staff.desktop.update', ['target' => 'freebsd', 'arch' => 'x86_64', 'current' => '0.1.0']), $this->headers)->assertUnprocessable();
 
     getJson(route('grp.api.mobile.verba.staff.desktop.downloads'), $this->headers)->assertOk()
         ->assertJsonPath('version', '0.2.0')
-        ->assertJsonCount(1, 'downloads')
+        ->assertJsonCount(2, 'downloads')
         ->assertJsonPath('downloads.0.platform', 'windows-x86_64')
-        ->assertJsonPath('downloads.0.size', 9_000_000);
+        ->assertJsonPath('downloads.0.size', 9_000_000)
+        ->assertJsonPath('downloads.1.platform', 'linux-x86_64')
+        ->assertJsonPath('downloads.1.label', 'Linux');
 
     $this->get(route('grp.api.mobile.verba.staff.desktop.download', ['platform' => 'windows-x86_64']), $this->headers)->assertRedirect('https://r2.example/verba-desktop/releases/0.2.0/Verba_0.2.0_x64-setup.exe?signed=1');
     $this->get(route('grp.api.mobile.verba.staff.desktop.download', ['platform' => 'darwin-aarch64']), $this->headers)->assertNotFound();
