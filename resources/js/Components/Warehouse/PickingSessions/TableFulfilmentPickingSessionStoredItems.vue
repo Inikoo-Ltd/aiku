@@ -1585,7 +1585,7 @@ const onDispatchPalletReturn = async () => {
             </PureMultiselectInfiniteScroll>
 
             <div v-if="formTrackingNumber.shipping_id && !formTrackingNumber.shipping_id?.api_shipper" class="mt-3">
-                <span class="text-xs px-1 my-2">{{ ctrans("Tracking number") }}: </span>
+                <span class="text-xs px-1 my-2">{{ ctrans("Tracking number") }} <span class="text-red-500">*</span>: </span>
                 <PureInput v-model="formTrackingNumber.tracking_number" placeholder="ABC-DE-1234567" />
             </div>
 
