@@ -196,6 +196,7 @@ function openPlace(place: Place) {
 }
 
 .controls {
+    grid-column: 3;
     display: flex;
     justify-content: flex-end;
     align-items: stretch;
