@@ -1955,6 +1955,7 @@ it('reports ui usage by module, page and person against the previous period, wit
     DB::table('ui_usage_hours')->insert([
         ['hour' => $utcHour(3, 1), 'user_id' => $userA, 'seconds' => 1800, 'views' => 2, 'clicks' => 7],
         ['hour' => $utcHour(4, 23), 'user_id' => $userB, 'seconds' => 900, 'views' => 1, 'clicks' => 3],
+        ['hour' => now('UTC')->startOfHour()->toDateTimeString(), 'user_id' => $userB, 'seconds' => 300, 'views' => 1, 'clicks' => 2],
     ]);
 
     DB::table('ui_usage')->insert([
@@ -2053,11 +2054,13 @@ it('reports ui usage by module, page and person against the previous period, wit
         ->and($cellOf($hoursAfter, $localDay, 9, 'users') - $cellOf($hoursBefore, $localDay, 9, 'users'))->toEqual(1)
         ->and($cellOf($hoursAfter, $localDay, 9, 'clicks') - $cellOf($hoursBefore, $localDay, 9, 'clicks'))->toEqual(7)
         ->and($cellOf($hoursAfter, $localDay, 7, 'seconds') - $cellOf($hoursBefore, $localDay, 7, 'seconds'))->toEqual(900)
+        ->and($cellOf($hoursAfter, now('Asia/Kuala_Lumpur')->isoWeekday(), now('Asia/Kuala_Lumpur')->hour, 'seconds') - $cellOf($hoursBefore, now('Asia/Kuala_Lumpur')->isoWeekday(), now('Asia/Kuala_Lumpur')->hour, 'seconds'))->toEqual(300)
         ->and($cellOf($hoursAfter, $utcDay, 23, 'seconds') - $cellOf($hoursBefore, $utcDay, 23, 'seconds'))->toEqual(0);
 
     Cache::forget('devops-ui-usage-calendar');
     Config::set('inertia.testing.ensure_pages_exist', false);
-    $this->actingAs($admin)
+    $admin->update(['timezone_id' => App\Models\Helpers\Timezone::where('name', 'Asia/Kuala_Lumpur')->value('id')]);
+    $this->actingAs($admin->fresh())
         ->get(route('grp.devops.usage', ['usage_range' => 7, 'usage_kind' => 'page', 'usage_key' => $shopsRoute, 'usage_users' => "$userA,$userB"]))
         ->assertInertia(fn (Inertia\Testing\AssertableInertia $page) => $page
             ->missing('usage')
@@ -2070,23 +2073,20 @@ it('reports ui usage by module, page and person against the previous period, wit
                 ->where('usage.days', 7)
                 ->has('usage.elements')
                 ->has('usage.compare', 2)
-                ->where('usage.zone', 'local')
-                ->where('usage.hours.timezone', $admin->timezone_name)
+                ->where('usage.hoursUtc.timezone', 'UTC')
+                ->where('usage.hours.timezone', 'Asia/Kuala_Lumpur')
                 ->where('usage.calendar.to', $day(0))));
 
-    $this->actingAs($admin)
-        ->get(route('grp.devops.usage', ['usage_range' => 7, 'usage_tz' => 'utc', 'usage_kind' => 'person', 'usage_key' => (string) $userA]))
+    $this->actingAs($admin->fresh())
+        ->get(route('grp.devops.usage', ['usage_range' => 7, 'usage_kind' => 'person', 'usage_key' => (string) $userA]))
         ->assertInertia(fn (Inertia\Testing\AssertableInertia $page) => $page
-            ->reloadOnly('usage', fn (Inertia\Testing\AssertableInertia $reload) => $reload
-                ->where('usage.zone', 'utc')
-                ->where('usage.hours.timezone', 'UTC'))
             ->reloadOnly('usageDetail', fn (Inertia\Testing\AssertableInertia $reload) => $reload
-                ->where('usageDetail.zone', 'utc')
-                ->where('usageDetail.hours.timezone', 'UTC')));
+                ->where('usageDetail.hours.timezone', 'Asia/Kuala_Lumpur')
+                ->where('usageDetail.hoursUtc.timezone', 'UTC')));
 
     Cache::forget('devops-ui-usage-7');
     Cache::forget('devops-ui-usage-calendar');
-    Cache::forget('devops-ui-usage-hours-7-'.$admin->timezone_name);
+    Cache::forget('devops-ui-usage-hours-7-Asia/Kuala_Lumpur');
     Cache::forget('devops-ui-usage-hours-7-UTC');
 });
 
