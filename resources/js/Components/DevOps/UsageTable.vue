@@ -85,7 +85,7 @@ const tone = (row: T, column: UsageColumn) => {
         <div class="overflow-x-auto border-t">
             <table class="min-w-full text-xs">
                 <thead class="whitespace-nowrap text-left text-gray-600">
-                    <tr>
+                    <tr class="border-b-2 border-gray-300">
                         <th class="px-3 py-2 font-medium">{{ labelHeader }}</th>
                         <th v-for="column in columns" :key="column.key" class="px-3 py-2 font-medium" :class="column.format === 'text' ? '' : 'text-right'" :aria-sort="sortKey === column.key ? (isDescending ? 'descending' : 'ascending') : undefined">
                             <button class="hover:text-gray-900" :class="sortKey === column.key ? 'text-gray-900' : ''" :data-track="`action:usage-sort-${column.key}`" @click="sortBy(column.key)">

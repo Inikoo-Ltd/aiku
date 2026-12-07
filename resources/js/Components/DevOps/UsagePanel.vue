@@ -33,7 +33,7 @@ ChartJS.register(CategoryScale, LinearScale, BarElement, Tooltip)
 
 const props = defineProps<{ usage?: Usage | null, detail?: UsageDetailData | null }>()
 
-type SectionKey = "overview" | "modules" | "pages" | "clicks" | "people" | "compare" | "times"
+type SectionKey = "overview" | "modules" | "pages" | "clicks" | "people" | "departments" | "compare" | "times"
 const rail = computed(() => [
     { title: "", items: [{ key: "overview", title: ctrans("Overview"), icon: "fal fa-th-large" }] },
     { title: ctrans("What is used"), items: [
@@ -43,12 +43,17 @@ const rail = computed(() => [
     ] },
     { title: ctrans("Who and when"), items: [
         { key: "people", title: ctrans("People"), icon: "fal fa-users" },
-        { key: "compare", title: ctrans("Compare"), icon: "fal fa-balance-scale" },
         { key: "times", title: ctrans("Activity times"), icon: "fal fa-calendar-alt" },
     ] },
 ])
-const sectionKeys = computed(() => rail.value.flatMap(group => group.items.map(item => item.key)))
-const sectionTitle = computed(() => rail.value.flatMap(group => group.items).find(item => item.key === current.value)?.title ?? "")
+const peopleViews = computed(() => [
+    { label: ctrans("People"), value: "people" },
+    { label: ctrans("Departments"), value: "departments" },
+    { label: ctrans("Compare"), value: "compare" },
+])
+const sectionKeys = computed(() => [...rail.value.flatMap(group => group.items.map(item => item.key)), "departments", "compare"])
+const railCurrent = computed(() => current.value === "departments" || current.value === "compare" ? "people" : current.value)
+const sectionTitle = computed(() => rail.value.flatMap(group => group.items).find(item => item.key === railCurrent.value)?.title ?? "")
 const detailSections: Record<DetailKind, SectionKey> = { module: "modules", page: "pages", element: "clicks", person: "people" }
 
 const query = new URLSearchParams(window.location.search)
@@ -151,15 +156,16 @@ const stats = computed(() => {
     ]
 })
 
+const usedModules = computed(() => (report.value?.modules ?? []).filter(module => module.seconds > 0 || module.views > 0))
 const moduleChart = computed(() => ({
-    labels: report.value?.modules.map(module => module.module) ?? [],
-    datasets: [{ label: ctrans("Hours"), data: report.value?.modules.map(module => Number(hours(module.seconds))) ?? [], backgroundColor: "#0f766e", borderRadius: 2, barThickness: 14 }],
+    labels: usedModules.value.map(module => module.module),
+    datasets: [{ label: ctrans("Hours"), data: usedModules.value.map(module => Number(hours(module.seconds))), backgroundColor: "#0f766e", borderRadius: 2, barThickness: 14 }],
 }))
-const moduleChartHeight = computed(() => Math.max(160, (report.value?.modules.length ?? 0) * 22 + 30))
+const moduleChartHeight = computed(() => Math.max(160, usedModules.value.length * 22 + 30))
 const moduleOptions = {
     indexAxis: "y" as const, responsive: true, maintainAspectRatio: false, animation: false as const, plugins: { legend: { display: false } },
     scales: { x: { beginAtZero: true, ticks: { callback: (value: string | number) => `${value} h` } }, y: { grid: { display: false } } },
-    onClick: (_event: unknown, elements: { index: number }[]) => elements[0] && report.value && open("module", report.value.modules[elements[0].index].module),
+    onClick: (_event: unknown, elements: { index: number }[]) => elements[0] && report.value && open("module", usedModules.value[elements[0].index].module),
 }
 
 const moduleRows = computed(() => (report.value?.modules ?? []).map(module => ({ ...module, change: change(module.seconds, module.previous_seconds) })))
@@ -229,6 +235,19 @@ const calendarMap = computed(() => {
 const weekdayNames = computed(() => [1, 2, 3, 4, 5, 6, 7].map(day => new Date(Date.UTC(2024, 0, day)).toLocaleDateString(undefined, { weekday: "short", timeZone: "UTC" })))
 
 const userOptions = computed(() => (report.value?.people ?? []).map(person => ({ label: person.name, value: person.user_id })))
+const departmentRows = computed(() => {
+    const groups = new Map<string, { department: string, people: number, seconds: number, views: number, clicks: number }>()
+    for (const person of report.value?.people ?? []) {
+        const department = person.department || ctrans("No department")
+        const group = groups.get(department) ?? { department, people: 0, seconds: 0, views: 0, clicks: 0 }
+        group.people++
+        group.seconds += person.seconds
+        group.views += person.views
+        group.clicks += person.clicks
+        groups.set(department, group)
+    }
+    return [...groups.values()].map(group => ({ ...group, per_person: Math.round(group.seconds / group.people) }))
+})
 const compared = computed(() => isCompareLoaded.value ? report.value?.compare ?? null : null)
 const comparedModules = computed(() => {
     const [first, second] = compared.value ?? []
@@ -248,7 +267,7 @@ const comparedModules = computed(() => {
 
 <template>
     <div class="lg:flex lg:items-start lg:gap-6">
-        <SectionRail :groups="rail" :current="current" track="usage" :label="ctrans('Usage sections')" @select="selectSection" />
+        <SectionRail :groups="rail" :current="railCurrent" track="usage" :label="ctrans('Usage sections')" @select="selectSection" />
 
         <div class="min-w-0 flex-1 space-y-4 text-sm">
             <div class="flex flex-wrap items-center gap-3">
@@ -335,13 +354,21 @@ const comparedModules = computed(() => {
             </UsageTable>
 
             <UsageTable v-else-if="current === 'people'" :title="ctrans('People')" :rows="report.people" row-key="user_id" :label-header="ctrans('User')"
-                :columns="[columns.people[0], columns.people[1], { key: 'pages', label: ctrans('Pages') }, columns.people[3], { key: 'top_module', label: ctrans('Top module'), format: 'text' }]" default-sort="seconds" clickable
-                :search="row => `${row.name} ${row.username ?? ''}`" :note="ctrans('Hours are time with clicks, typing or scrolling in Aiku in the browser, not hours worked')" @open="row => open('person', String(row.user_id))">
+                :columns="[columns.people[0], columns.people[1], { key: 'pages', label: ctrans('Pages') }, columns.people[3], { key: 'top_module', label: ctrans('Top module'), format: 'text' }, { key: 'department', label: ctrans('Department'), format: 'text' }]" default-sort="seconds" clickable
+                :search="row => `${row.name} ${row.username ?? ''} ${row.department ?? ''}`" :note="ctrans('Hours are time with clicks, typing or scrolling in Aiku in the browser, not hours worked')" @open="row => open('person', String(row.user_id))">
+                <template #toolbar><SegmentedToggle :model-value="current" :options="peopleViews" :aria-label="ctrans('People')" @update:model-value="selectSection" /></template>
                 <template #label="{ row }">{{ row.name }}</template>
+            </UsageTable>
+
+            <UsageTable v-else-if="current === 'departments'" :title="ctrans('Departments')" :rows="departmentRows" row-key="department" :label-header="ctrans('Department')"
+                :columns="[{ key: 'people', label: ctrans('People') }, columns.people[0], { key: 'per_person', label: ctrans('Hours per person'), format: 'hours' }, columns.people[2], columns.people[3]]" default-sort="seconds"
+                :search="row => row.department" :note="ctrans('Department from HR, people with no employee record are under No department')">
+                <template #toolbar><SegmentedToggle :model-value="current" :options="peopleViews" :aria-label="ctrans('People')" @update:model-value="selectSection" /></template>
             </UsageTable>
 
             <div v-else-if="current === 'compare'" class="rounded-lg border bg-white">
                 <div class="flex flex-wrap items-center gap-2 border-b p-3">
+                    <SegmentedToggle :model-value="current" :options="peopleViews" :aria-label="ctrans('People')" @update:model-value="selectSection" />
                     <Select v-for="index in [0, 1]" :key="index" :model-value="compareUsers[index]" :options="userOptions" optionLabel="label" optionValue="value"
                         filter showClear size="small" class="w-56" :placeholder="index === 0 ? ctrans('User A') : ctrans('User B')"
                         @update:model-value="(value: number | null) => setCompare(index, value ?? null)" />

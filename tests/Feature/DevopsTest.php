@@ -1969,6 +1969,10 @@ it('reports ui usage by module, page and person against the previous period, wit
         ['date' => $day(14), 'user_id' => $userB, 'route' => $shopsRoute, 'element' => '', 'views' => 9, 'seconds' => 9000, 'clicks' => 0],
     ]);
 
+    $organisation = createOrganisation();
+    App\Models\HumanResources\Employee::factory()->create(['group_id' => $organisation->group_id, 'organisation_id' => $organisation->id, 'user_id' => $userB, 'department' => 'Warehouse']);
+    Cache::forget('devops-ui-usage-7');
+
     $withoutTelemetry = $usage->build(7);
 
     $lastDay = $usage->build(1);
@@ -2010,7 +2014,12 @@ it('reports ui usage by module, page and person against the previous period, wit
         ->and($after['daily'])->toHaveCount(7);
 
     expect(collect($after['modules'])->firstWhere('module', 'uttshops'))->toBe(['module' => 'uttshops', 'users' => 2, 'seconds' => 660, 'views' => 4, 'clicks' => 4, 'previous_seconds' => 300])
-        ->and(collect($after['modules'])->firstWhere('module', 'utttickets')['previous_seconds'])->toBeNull();
+        ->and(collect($after['modules'])->firstWhere('module', 'utttickets')['previous_seconds'])->toBeNull()
+        ->and($usage->appModules())->toContain('warehouses', 'devops')->not->toContain('json', 'models')
+        ->and(array_diff($usage->appModules(), array_column($after['modules'], 'module')))->toBe([])
+        ->and(collect($after['modules'])->every(fn (array $module) => $module['users'] > 0 || $module['seconds'] === 0))->toBeTrue()
+        ->and(collect($after['people'])->firstWhere('user_id', $userB)['department'])->toBe('Warehouse')
+        ->and(collect($after['people'])->firstWhere('user_id', $userA)['department'])->toBeNull();
 
     $shopsPage = collect($after['pages'])->firstWhere('route', $shopsRoute);
     expect($shopsPage)->toMatchArray(['module' => 'uttshops', 'users' => 2, 'views' => 4, 'seconds' => 660, 'clicks' => 4, 'avg' => 200_000])
