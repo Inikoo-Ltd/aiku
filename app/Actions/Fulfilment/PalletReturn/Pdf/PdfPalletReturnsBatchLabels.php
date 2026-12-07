@@ -37,8 +37,10 @@ class PdfPalletReturnsBatchLabels extends OrgAction
         $palletReturns = PalletReturn::query()
             ->where('warehouse_id', $warehouse->id)
             ->whereIn('id', $palletReturnIds)
+            ->with('items.pallet.location')
             ->orderBy('id')
-            ->get();
+            ->get()
+            ->sortBy(fn (PalletReturn $palletReturn) => self::firstPickLocation($palletReturn), SORT_NATURAL | SORT_FLAG_CASE);
 
         foreach ($palletReturns as $palletReturn) {
             $labels = PdfPalletReturnShippingLabel::make()->documents($palletReturn);
@@ -58,6 +60,11 @@ class PdfPalletReturnsBatchLabels extends OrgAction
         }
 
         return $documents;
+    }
+
+    public static function firstPickLocation(PalletReturn $palletReturn): string
+    {
+        return $palletReturn->items->map(fn ($item) => $item->pallet?->location?->code)->filter()->sort(SORT_NATURAL | SORT_FLAG_CASE)->first() ?? "\u{10FFFF}";
     }
 
     /**

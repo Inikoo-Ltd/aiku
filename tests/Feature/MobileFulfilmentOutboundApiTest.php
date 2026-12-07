@@ -870,3 +870,22 @@ test('batch labels give each DS return its own result, never label a return twic
     $documents = PdfPalletReturnsBatchLabels::make()->documents($this->warehouse, [$labelled->id, $refused->id]);
     expect(array_column($documents, 'name'))->toBe(['BATCH1', 'picking-'.$labelled->reference]);
 });
+
+test('the batch labels pdf walks the warehouse: returns ordered by their first pick location, naturally', function () {
+    $shipper = StoreShipper::make()->action($this->organisation, ['code' => 'MFS'.Str::upper(Str::random(4)), 'name' => 'Sorted', 'trade_as' => 'sorted', 'api_shipper' => 'apc-gb']);
+    $returnAt = function (string $prefix) {
+        $stock = mfoStock(mfoPallet($this->customer, $this->warehouse, mfoLocation($this->warehouse, $prefix)), mfoStoredItem($this->customer), 5);
+
+        return mfoItemsReturn($this->customer, $this->warehouse, [[$stock, 1]]);
+    };
+    $at10 = $returnAt('Z10');
+    $at2  = $returnAt('Z2');
+    $atA  = $returnAt('A1');
+
+    CallApiApcGbShipping::shouldRun()->times(3)->andReturnUsing(fn ($palletReturn) => ['status' => 'success', 'modelData' => ['tracking' => 'SORT'.$palletReturn->id, 'trackings' => ['SORT'.$palletReturn->id], 'tracking_urls' => [], 'label' => base64_encode('%PDF-1.4'), 'label_type' => 'pdf']]);
+    StorePalletReturnsShipments::run($this->warehouse, $shipper, [$at10->id, $at2->id, $atA->id], 1);
+
+    $pickingSheets = array_values(array_filter(array_column(PdfPalletReturnsBatchLabels::make()->documents($this->warehouse, [$at10->id, $at2->id, $atA->id]), 'name'), fn ($name) => str_starts_with($name, 'picking-')));
+
+    expect($pickingSheets)->toBe(['picking-'.$atA->reference, 'picking-'.$at2->reference, 'picking-'.$at10->reference]);
+});
