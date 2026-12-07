@@ -4691,7 +4691,6 @@ describe('price tips, HELP-2331 and INI-075', function () {
 describe('competitor prices, HELP-3605', function () {
     beforeEach(function () {
         Config::set('services.openrouter.api_key', 'test-key');
-        Config::set('services.discord.webhook_url');
 
         $this->competitorMasterShop = createFreshMasterShop();
         $masterDepartment           = StoreMasterDepartment::make()->action($this->competitorMasterShop, [

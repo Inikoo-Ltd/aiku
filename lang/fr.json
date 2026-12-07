@@ -11618,7 +11618,6 @@
     "Save new master prices in the main currencies. The other currencies follow the exchange rate, except prices set by hand.": "Enregistrer de nouveaux prix maîtres dans les principales devises. Les autres devises suivent le taux de change, sauf les prix définis manuellement.",
     "Save shipping, duty and extra expenses with amount, currency and note, mark a cost as not applicable, or as waiting for its invoice with an estimate.": "Enregistrer l'expédition, les droits de douane et les frais supplémentaires avec montant, devise et note, marquer un coût comme non applicable, ou en attente de sa facture avec une estimation.",
     "Save stock delivery costs": "Enregistrer les coûts des livraisons de stock",
-    "Send a Discord message to a colleague in their name.": "Envoyer un message Discord à un collègue en son nom.",
     "Send the shopping list to the manufacturing hub, which starts producing it, and change lines the hub has not started yet.": "Envoyer la liste d'achats au centre de fabrication, qui commence à la produire, et modifier les lignes que le centre n'a pas encore commencées.",
     "Serve customers": "Servir les clients",
     "Set up production": "Configurer la production",

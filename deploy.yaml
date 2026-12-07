@@ -3,7 +3,6 @@ import:
   - recipe/laravel.php
   - deploy/deploy.php
   - contrib/npm.php
-  - contrib/discord.php
 
 config:
   application: 'aiku'

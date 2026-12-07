@@ -181,9 +181,8 @@ test('webhook payment_captured pays and submits the order', function () {
     return [$order, $orderPaymentApiPoint, $paymentAccountShop];
 });
 
-test('a captured payment whose submit fails alerts staff on Discord and leaves the paid order in the basket', function () {
+test('a captured payment whose submit fails alerts staff and leaves the paid order in the basket', function () {
     GetCurrencyExchange::shouldRun()->andReturn(1);
-    config(['services.discord.webhook_url' => 'https://discord.test/webhook']);
     Illuminate\Support\Facades\Queue::fake();
 
     $paymentAccountShop = createCheckoutPaymentAccountShop($this->organisation, $this->shop);
