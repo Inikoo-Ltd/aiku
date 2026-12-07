@@ -672,6 +672,7 @@ use App\Actions\Procurement\PurchaseOrderTransaction\SplitPurchaseOrderTransacti
 use App\Actions\Procurement\PurchaseOrderTransaction\PackPurchaseOrderTransaction;
 use App\Actions\Procurement\PurchaseOrderTransaction\KeepPurchaseOrderTransactionAtAgent;
 use App\Actions\Procurement\PurchaseOrderTransaction\StorePurchaseOrderTransactionReplacement;
+use App\Actions\Procurement\PurchaseOrderTransaction\StorePurchaseOrderTransactionReplacements;
 use App\Actions\Procurement\PurchaseOrderTransaction\UndoKeepPurchaseOrderTransactionAtAgent;
 use App\Actions\Procurement\PurchaseOrderTransaction\PackPurchaseOrderTransactions;
 use App\Actions\Procurement\PurchaseOrderTransaction\UnpackPurchaseOrderTransaction;
@@ -2314,6 +2315,7 @@ Route::name('purchase-order.')->prefix('purchase-order/{purchaseOrder:id}')->gro
     Route::post('transactions/{purchaseOrderTransaction:id}/keep-at-agent', KeepPurchaseOrderTransactionAtAgent::class)->name('transaction.keep_at_agent')->withoutScopedBindings();
     Route::delete('transactions/{purchaseOrderTransaction:id}/keep-at-agent', UndoKeepPurchaseOrderTransactionAtAgent::class)->name('transaction.keep_at_agent.undo')->withoutScopedBindings();
     Route::post('transactions/{purchaseOrderTransaction:id}/replacement', StorePurchaseOrderTransactionReplacement::class)->name('transaction.replacement')->withoutScopedBindings();
+    Route::post('transactions/replacements', StorePurchaseOrderTransactionReplacements::class)->name('transaction.replacement_many');
     Route::post('new-container', AddPurchaseOrderItemsToNewAgentContainer::class)->name('new_container');
 });
 
