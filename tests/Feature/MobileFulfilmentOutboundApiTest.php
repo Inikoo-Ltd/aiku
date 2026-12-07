@@ -11,7 +11,10 @@
 
 namespace Tests\Feature;
 
+use App\Actions\Dispatching\Shipment\ApiCalls\CallApiApcGbShipping;
 use App\Actions\Dispatching\Shipment\DetachShipmentFromPalletReturn;
+use App\Actions\Fulfilment\PalletReturn\Pdf\PdfPalletReturnsBatchLabels;
+use App\Actions\Fulfilment\PalletReturn\StorePalletReturnsShipments;
 use App\Actions\Dispatching\Shipment\StoreShipment;
 use App\Actions\Dispatching\Shipper\StoreShipper;
 use App\Actions\Fulfilment\PalletReturn\Notifications\SendPalletReturnNotification;
@@ -835,4 +838,35 @@ test('a shipment can only be detached from the pallet return it belongs to', fun
     DetachShipmentFromPalletReturn::make()->handle($palletReturn->refresh(), $own);
     expect(Shipment::find($own->id))->toBeNull()
         ->and(Shipment::find($foreign->id))->not->toBeNull();
+});
+
+test('batch labels give each DS return its own result, never label a return twice and skip whole pallets', function () {
+    $shipper   = StoreShipper::make()->action($this->organisation, ['code' => 'MFB'.Str::upper(Str::random(4)), 'name' => 'Batch', 'trade_as' => 'batch', 'api_shipper' => 'apc-gb']);
+    $pallet    = mfoPallet($this->customer, $this->warehouse, mfoLocation($this->warehouse));
+    $stock     = mfoStock($pallet, mfoStoredItem($this->customer), 10);
+    $labelled  = mfoItemsReturn($this->customer, $this->warehouse, [[$stock, 1]]);
+    $refused   = mfoItemsReturn($this->customer, $this->warehouse, [[$stock, 1]]);
+    $wholePallet = mfoPalletReturn($this->customer, $this->warehouse, [mfoPallet($this->customer, $this->warehouse)]);
+
+    CallApiApcGbShipping::shouldRun()->twice()->andReturnUsing(fn ($palletReturn) => $palletReturn->id === $labelled->id
+        ? ['status' => 'success', 'modelData' => ['tracking' => 'BATCH1', 'trackings' => ['BATCH1'], 'tracking_urls' => [], 'label' => base64_encode('%PDF-1.4'), 'label_type' => 'pdf']]
+        : ['status' => 'error', 'errorData' => ['address' => 'Postcode not valid']]);
+
+    $results = collect(StorePalletReturnsShipments::run($this->warehouse, $shipper, [$labelled->id, $refused->id, $wholePallet->id], 2.5))->keyBy('id');
+
+    expect($results[$labelled->id]['status'])->toBe('created')
+        ->and($results[$labelled->id]['message'])->toBe('BATCH1')
+        ->and($results[$refused->id]['status'])->toBe('error')
+        ->and($results[$refused->id]['message'])->toBe('Postcode not valid')
+        ->and($results[$wholePallet->id]['status'])->toBe('skipped')
+        ->and($labelled->refresh()->parcels)->toBe([['weight' => 2.5, 'dimensions' => [5, 5, 5]]])
+        ->and($labelled->shipments()->count())->toBe(1)
+        ->and($refused->shipments()->count())->toBe(0);
+
+    $again = collect(StorePalletReturnsShipments::run($this->warehouse, $shipper, [$labelled->id], 2.5))->keyBy('id');
+    expect($again[$labelled->id]['status'])->toBe('existing')
+        ->and($labelled->shipments()->count())->toBe(1);
+
+    $documents = PdfPalletReturnsBatchLabels::make()->documents($this->warehouse, [$labelled->id, $refused->id]);
+    expect(array_column($documents, 'name'))->toBe(['BATCH1', 'picking-'.$labelled->reference]);
 });

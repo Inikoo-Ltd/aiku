@@ -21,6 +21,7 @@ class JoinStaffOpenChannel
     public function handle(StaffConversation $conversation, User $user): StaffConversation
     {
         $conversation->addParticipants([$user->id]);
+        $conversation->participants()->updateExistingPivot($user->id, ['last_read_at' => now()->format(StaffConversation::PRECISE_DATE_FORMAT)]);
 
         return $conversation;
     }

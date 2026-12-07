@@ -137,7 +137,7 @@ export const useDirectSlackMessages = (ulid: () => string | null, userId: () => 
         load()
     }, { immediate: true })
 
-    useSlackLive(() => (channel.value && userId() ? "grp.slack-direct." + userId() : null), (event: SlackLiveEvent) => {
+    useSlackLive(() => (channel.value && userId() ? (channel.value as { live?: string }).live ?? "grp.slack-direct." + userId() : null), (event: SlackLiveEvent) => {
         if (event.channel_id !== channel.value?.id) return
         if (refreshTimer) clearTimeout(refreshTimer)
         refreshTimer = setTimeout(load, LIVE_REFRESH_MS)

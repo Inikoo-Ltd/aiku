@@ -477,7 +477,7 @@ const responsiveClasses = computed(() => ({
 				<FontAwesomeIcon :icon="faTimes" fixed-width />
 			</button>
 
-			<div class="aspect-video overflow-hidden rounded-xl">
+			<div class="relative aspect-video overflow-hidden rounded-xl bg-black">
 				<HostedOrEmbedVideo autoplay v-if="embedUrl" :src="`${embedUrl}${embedUrl.includes('?') ? '&' : '?'}autoplay=1`"
 					frameborder="0" allow="
 						accelerometer;
@@ -486,7 +486,7 @@ const responsiveClasses = computed(() => ({
 						encrypted-media;
 						gyroscope;
 						picture-in-picture;
-					" allowfullscreen class="w-full h-full" />
+					" allowfullscreen class="absolute inset-0 w-full h-full" />
 			</div>
 		</div>
 	</Dialog>

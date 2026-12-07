@@ -18,6 +18,7 @@ use App\Enums\UI\Fulfilment\PalletReturnsTabsEnum;
 use App\Http\Resources\Fulfilment\PalletReturnsResource;
 use App\InertiaTable\InertiaTable;
 use App\Models\Fulfilment\Fulfilment;
+use App\Models\Dispatching\Shipper;
 use App\Models\Fulfilment\PalletReturn;
 use App\Models\Inventory\Warehouse;
 use App\Models\SysAdmin\Organisation;
@@ -544,6 +545,7 @@ class IndexWarehousePalletReturns extends OrgAction
                 'data'        => PalletReturnsResource::collection($returns),
                 'todo'        => $todo,
                 'picking_session_route' => $pickingSessionRoute,
+                'batch_labels'          => $this->batchLabels($warehouse),
 
                 'tabs' => [
                     'current'    => $this->tab,
@@ -557,6 +559,39 @@ class IndexWarehousePalletReturns extends OrgAction
             ]
         )->table($this->tableStructure(warehouse: $warehouse, prefix: PalletReturnsTabsEnum::RETURNS->value, restriction: $this->restriction));
 
+    }
+
+    /**
+     * HELP-5055. Parcel labels in batch for the DS returns waiting to go out; whole pallets keep their manual tracking.
+     *
+     * @return array{shippers: array<int, array{id: int, name: string}>, store_route: array, pdf_route: array}|null
+     */
+    private function batchLabels(Warehouse $warehouse): ?array
+    {
+        if ($this->type !== PalletReturnTypeEnum::STORED_ITEM->value
+            || !in_array($this->restriction, ['confirmed', 'picking', 'picked'], true)
+            || !$this->canEdit) {
+            return null;
+        }
+
+        $shippers = Shipper::query()
+            ->where('organisation_id', $warehouse->organisation_id)
+            ->where('status', true)
+            ->whereNotNull('api_shipper')
+            ->orderBy('name')
+            ->get(['id', 'name'])
+            ->map(fn (Shipper $shipper) => ['id' => $shipper->id, 'name' => $shipper->name])
+            ->all();
+
+        if (!$shippers) {
+            return null;
+        }
+
+        return [
+            'shippers'    => $shippers,
+            'store_route' => ['name' => 'grp.models.warehouse.pallet_returns.shipments.store', 'parameters' => ['warehouse' => $warehouse->id]],
+            'pdf_route'   => ['name' => 'grp.models.warehouse.pallet_returns.labels.pdf', 'parameters' => ['warehouse' => $warehouse->id]],
+        ];
     }
 
     public function getBreadcrumbs(string $routeName, array $routeParameters): array

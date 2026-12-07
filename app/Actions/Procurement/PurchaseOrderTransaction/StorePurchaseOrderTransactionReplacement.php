@@ -13,7 +13,7 @@ use App\Actions\OrgAction;
 use App\Actions\Procurement\PurchaseOrder\MarkPurchaseOrderStage;
 use App\Actions\Procurement\PurchaseOrder\StorePurchaseOrder;
 use App\Actions\Procurement\PurchaseOrder\UpdatePurchaseOrderReference;
-use App\Actions\Traits\Authorisations\WithProcurementEditAuthorisation;
+use App\Actions\Traits\Authorisations\WithPurchaseOrderAgentEditAuthorisation;
 use App\Enums\GoodsIn\StockDelivery\StockDeliveryStateEnum;
 use App\Enums\GoodsIn\StockDeliveryItem\StockDeliveryItemStateEnum;
 use App\Enums\Procurement\PurchaseOrder\PurchaseOrderStateEnum;
@@ -36,7 +36,7 @@ use Lorisleiva\Actions\ActionRequest;
  */
 class StorePurchaseOrderTransactionReplacement extends OrgAction
 {
-    use WithProcurementEditAuthorisation;
+    use WithPurchaseOrderAgentEditAuthorisation;
 
     public const string REFERENCE_SUFFIX = '-replacement';
 

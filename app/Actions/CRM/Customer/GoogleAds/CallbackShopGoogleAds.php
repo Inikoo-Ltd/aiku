@@ -28,6 +28,12 @@ class CallbackShopGoogleAds extends OrgAction
             $this->storeGoogleAdsRefreshToken($shop, $authCode);
         } catch (Exception $exception) {
             Sentry::captureException($exception);
+
+            return $redirect->with('notification', [
+                'status'      => 'error',
+                'title'       => __('Google Ads not connected'),
+                'description' => __('Google did not authorize this shop. Please try Connect Google account again.'),
+            ]);
         }
 
         return $redirect->with('notification', [
