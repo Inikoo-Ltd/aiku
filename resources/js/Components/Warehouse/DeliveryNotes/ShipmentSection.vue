@@ -833,7 +833,7 @@ const onClickButtonShipmentPlatform = () => {
 
 					<div v-if="packetaRejectedSenderShipper" class="mt-3">
 						<label for="packeta-sender-name" class="block text-sm text-gray-700">
-							{{ ctrans("Sender name, exactly as its Indication in the Packeta portal") }}
+							{{ ctrans("Sender name, exactly as its Indication in the Packeta portal") }} <span class="text-red-500">*</span>
 						</label>
 						<div class="mt-1 flex items-start gap-2">
 							<PureInput

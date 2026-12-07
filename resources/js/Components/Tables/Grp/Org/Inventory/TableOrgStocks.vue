@@ -773,6 +773,7 @@ const orgStockRouteProductIndex = (orgStock: OrgStock) => {
         :content-style="{ width: '500px', overflow : 'visible' }"
     >
         <div class="px-2">
+            <label class="block mb-1 text-sm text-gray-600">{{ ctrans('Move to location') }} <span class="text-red-500">*</span></label>
             <PureMultiselectInfiniteScroll
                 mode="single"
                 v-model="form.location_id"
@@ -835,7 +836,7 @@ const orgStockRouteProductIndex = (orgStock: OrgStock) => {
     >
         <div class="px-2 space-y-4">
             <div>
-                <label class="block mb-1 text-sm text-gray-600">{{ ctrans('Move to location') }}</label>
+                <label class="block mb-1 text-sm text-gray-600">{{ ctrans('Move to location') }} <span class="text-red-500">*</span></label>
                 <PureMultiselectInfiniteScroll
                     mode="single"
                     v-model="partialForm.location_id"

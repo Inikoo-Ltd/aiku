@@ -187,7 +187,7 @@ function submitVoid() {
 				{{ ctrans("They stay listed with their numbers, marked void, and the numbers are not used again. Its delivery notes and invoices are freed so you can consolidate them again.") }}
 			</p>
 			<label class="flex flex-col gap-1 text-xs text-gray-500">
-				{{ ctrans("Why") }}
+				{{ ctrans("Why") }} <span class="text-red-500">*</span>
 				<Textarea v-model="voidReason" rows="2" autoResize class="w-full text-sm" />
 			</label>
 			<p v-if="voidError" class="text-xs text-red-500">{{ voidError }}</p>
