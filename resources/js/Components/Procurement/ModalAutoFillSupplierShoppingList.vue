@@ -145,7 +145,7 @@ async function commit() {
 
             <div class="flex items-end gap-3">
                 <div>
-                    <label class="text-sm text-gray-500">{{ ctrans("Budget") }} ({{ currency }})</label>
+                    <label class="text-sm text-gray-500">{{ ctrans("Budget") }} ({{ currency }}) <span class="text-red-500">*</span></label>
                     <input v-model.number="budget" type="number" min="1" step="1" class="block w-32 rounded border-gray-300" />
                 </div>
                 <div class="flex-1 text-xs text-gray-500">

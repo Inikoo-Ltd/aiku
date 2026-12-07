@@ -134,6 +134,7 @@ const formatDate = (value: string | null) => value ? new Date(value).toLocaleStr
                     <Select v-model="incident.incident_type" :options="data.incident_types" optionLabel="label" optionValue="value" :placeholder="ctrans('Issue type')" fluid />
                     <InputNumber v-model="incident.incident_quantity" :minFractionDigits="0" :maxFractionDigits="3" :min="0" :placeholder="ctrans('Quantity affected')" fluid />
                 </div>
+                <span class="block text-xs text-gray-500">{{ ctrans("What is wrong") }} <span class="text-red-500">*</span></span>
                 <Textarea v-model="incident.body" rows="4" class="w-full" :placeholder="ctrans('What is wrong')" />
                 <div class="flex justify-end gap-2">
                     <Button type="tertiary" :label="ctrans('Cancel')" @click="failing = null">

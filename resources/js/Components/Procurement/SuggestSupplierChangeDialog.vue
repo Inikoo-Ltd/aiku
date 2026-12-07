@@ -81,12 +81,12 @@ function submit() {
 					: ctrans("The supplier is taken out of use in every organisation; its history stays. The directors approve it first.") }}
 			</p>
 			<label v-if="suggestion.type === 'merge'" class="flex flex-col gap-1">
-				<span class="text-xs text-gray-500">{{ ctrans("Merge into") }}</span>
+				<span class="text-xs text-gray-500">{{ ctrans("Merge into") }} <span class="text-red-500">*</span></span>
 				<Select v-model="target" :options="candidateOptions" optionLabel="label" optionValue="value" :placeholder="ctrans('Supplier to keep')" :invalid="!!errors.target_supplier_id" />
 				<span v-if="errors.target_supplier_id" class="text-xs text-red-600">{{ errors.target_supplier_id }}</span>
 			</label>
 			<label class="flex flex-col gap-1">
-				<span class="text-xs text-gray-500">{{ ctrans("Why") }}</span>
+				<span class="text-xs text-gray-500">{{ ctrans("Why") }} <span class="text-red-500">*</span></span>
 				<Textarea v-model="reason" rows="3" autoResize :invalid="!!errors.reason" />
 				<span v-if="errors.reason || errors.type" class="text-xs text-red-600">{{ errors.reason ?? errors.type }}</span>
 			</label>

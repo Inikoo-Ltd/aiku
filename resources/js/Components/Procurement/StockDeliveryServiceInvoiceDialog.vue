@@ -184,7 +184,7 @@ const save = () => {
 				<Select v-model="form.type" :options="types" optionLabel="label" optionValue="value" class="mt-1 w-full" :class="fieldFocusClass" />
 			</label>
 			<label class="block">
-				<span class="text-gray-600">{{ ctrans("Issued by") }}</span>
+				<span class="text-gray-600">{{ ctrans("Issued by") }} <span class="text-red-500">*</span></span>
 				<InputText v-model="form.issuer" :placeholder="ctrans('Forwarder, customs broker, haulier…')" class="mt-1 w-full" :class="fieldFocusClass" :invalid="Boolean(errors.issuer)" />
 			</label>
 			<label class="block">
@@ -192,7 +192,7 @@ const save = () => {
 				<InputText v-model="form.reference" class="mt-1 w-full" :class="fieldFocusClass" />
 			</label>
 			<label class="block">
-				<span class="text-gray-600">{{ ctrans("Invoice date") }}</span>
+				<span class="text-gray-600">{{ ctrans("Invoice date") }} <span class="text-red-500">*</span></span>
 				<DatePicker v-model="form.date" dateFormat="dd/mm/yy" :manualInput="false" showIcon iconDisplay="input" class="mt-1 w-full" :class="fieldFocusClass" :pt="fullWidthPt" />
 			</label>
 			<label class="block">
@@ -200,7 +200,7 @@ const save = () => {
 				<Select v-model="form.currency_id" :options="currencies" optionLabel="code" optionValue="id" filter class="mt-1 w-full" :class="fieldFocusClass" />
 			</label>
 			<label class="block">
-				<span class="text-gray-600">{{ ctrans("Total") }}</span>
+				<span class="text-gray-600">{{ ctrans("Total") }} <span class="text-red-500">*</span></span>
 				<InputNumber v-model="form.total_amount" mode="currency" :currency="currencyCode || 'EUR'" :min="0" class="mt-1 w-full" :class="fieldFocusClass" :pt="fullWidthPt" :invalid="Boolean(errors.total_amount)" />
 			</label>
 			<label v-if="isForeignCurrency" class="block sm:col-span-2">
@@ -209,7 +209,7 @@ const save = () => {
 			</label>
 
 			<div class="sm:col-span-2">
-				<span class="text-gray-600">{{ ctrans("Containers") }}</span>
+				<span class="text-gray-600">{{ ctrans("Containers") }} <span class="text-red-500">*</span></span>
 				<MultiSelect v-model="form.stock_delivery_ids" :options="deliveryOptions" optionLabel="reference" optionValue="id" filter display="chip" class="mt-1 w-full" :class="fieldFocusClass" :invalid="Boolean(errors.allocations)" />
 				<div v-if="form.stock_delivery_ids.length > 1" class="mt-2 flex items-center gap-2">
 					<ToggleSwitch v-model="form.split_by_value" inputId="service-invoice-split" />

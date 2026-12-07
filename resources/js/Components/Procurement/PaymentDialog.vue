@@ -91,11 +91,11 @@ const submit = () => {
 		</template>
 		<div class="space-y-3">
 			<label class="block text-sm">
-				<span class="text-gray-600">{{ ctrans("Amount") }}</span>
+				<span class="text-gray-600">{{ ctrans("Amount") }} <span class="text-red-500">*</span></span>
 				<InputNumber v-model="form.amount" mode="currency" :currency="currency" :min="0" class="mt-1 w-full" :class="fieldFocusClass" :pt="{ pcInputText: { root: { class: '!w-full' } } }" />
 			</label>
 			<label class="block text-sm">
-				<span class="text-gray-600">{{ ctrans("Date the payment was sent") }}</span>
+				<span class="text-gray-600">{{ ctrans("Date the payment was sent") }} <span class="text-red-500">*</span></span>
 				<DatePicker v-model="form.date" dateFormat="dd/mm/yy" :maxDate="new Date()" :manualInput="false" showIcon iconDisplay="input" class="mt-1 w-full" :class="fieldFocusClass" :pt="{ pcInputText: { root: { class: '!w-full' } } }" />
 			</label>
 			<label class="block text-sm">
@@ -111,7 +111,7 @@ const submit = () => {
 				<Textarea v-model="form.notes" rows="2" class="mt-1 w-full" :class="fieldFocusClass" autoResize />
 			</label>
 			<div class="block text-sm">
-				<span class="text-gray-600">{{ needsStatement ? ctrans("Bank statement") : ctrans("Receipt (optional)") }}</span>
+				<span class="text-gray-600">{{ needsStatement ? ctrans("Bank statement") : ctrans("Receipt (optional)") }} <span v-if="needsStatement" class="text-red-500">*</span></span>
 				<div class="mt-1 flex flex-wrap items-center gap-2">
 					<FileUpload mode="basic" :auto="false" customUpload accept=".pdf,image/*" :maxFileSize="20000000" :chooseLabel="ctrans('Choose file')" :pt="chooseFilePt" @select="(event: { files: File[] }) => (form.file = event.files[0] ?? null)" />
 				</div>

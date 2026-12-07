@@ -1114,6 +1114,7 @@ function save() {
     >
         <div class="space-y-2 text-sm">
             <p class="text-gray-600">{{ ctrans("The goods of this order can then ship before its sample is approved. Say why; it is kept in the order's history.") }}</p>
+            <span class="block text-xs text-gray-500">{{ ctrans("Reason (kept in the order's history)") }} <span class="text-red-500">*</span></span>
             <Textarea v-model="overrideReason" rows="3" autoResize class="w-full" />
             <span v-if="overrideError" class="block text-xs text-red-600">{{ overrideError }}</span>
         </div>
@@ -1160,7 +1161,7 @@ function save() {
             </p>
 
             <label v-if="needsReason" class="block space-y-1">
-                <span class="block text-xs text-gray-500">{{ ctrans("Reason (kept in the order's history)") }}</span>
+                <span class="block text-xs text-gray-500">{{ ctrans("Reason (kept in the order's history)") }} <span class="text-red-500">*</span></span>
                 <Textarea v-model="reason" rows="3" autoResize class="w-full" />
                 <span v-if="errors.reason" class="block text-xs text-red-600">{{ errors.reason }}</span>
             </label>
