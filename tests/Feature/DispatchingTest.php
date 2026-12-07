@@ -7197,6 +7197,20 @@ test('delivery note tariff codes describe a code by its export name, falling bac
         ->toBe($heading->description);
 });
 
+test('delivery note tariff codes leave out free lines such as gold reward gifts (HELP-5152)', function () {
+    [$deliveryNote, $deliveryNoteItem] = handlingDeliveryNoteWithPicking($this);
+    $partCode                          = $deliveryNoteItem->orgStock->code;
+
+    request()->setRouteResolver(fn () => new Route('GET', 'test', []));
+    $parts = fn () => \App\Actions\Dispatching\DeliveryNote\UI\IndexDeliveryNoteTariffCodes::run($deliveryNote)->getCollection()->pluck('parts')->implode(', ');
+
+    DB::table('transactions')->where('id', $deliveryNoteItem->transaction_id)->update(['net_amount' => 12.5]);
+    expect($parts())->toContain($partCode);
+
+    DB::table('transactions')->where('id', $deliveryNoteItem->transaction_id)->update(['net_amount' => 0]);
+    expect($parts())->not->toContain($partCode);
+});
+
 test('a two-part product splits its transaction amount between the parts by cost instead of counting it twice (HELP-3131)', function () {
     [$deliveryNote, $deliveryNoteItem] = handlingDeliveryNoteWithPicking($this);
     $deliveryNote->deliveryNoteItems()->whereKeyNot($deliveryNoteItem->id)->delete();

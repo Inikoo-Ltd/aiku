@@ -26,7 +26,8 @@ trait WithProformaInvoicePdf
             $totalNet = $totalItemsNet + $totalShipping;
 
 
-            $transactionModel = $order->transactions->whereIn('model_type', ['Product', 'Service']);
+            $transactionModel = $order->transactions->whereIn('model_type', ['Product', 'Service'])
+                ->when($order->is_export, fn ($transactions) => $transactions->filter(fn ($transaction) => (float)$transaction->net_amount != 0));
 
             $isTranslated = $locale !== $order->shop->language->code;
 
