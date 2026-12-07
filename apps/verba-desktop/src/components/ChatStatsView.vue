@@ -27,14 +27,43 @@ const heat = computed(() => {
 
 const topMax = computed(() => Math.max(1, ...(stats.value?.top_people ?? []).map((person) => person.messages)))
 
+const picked = ref<{ weekday: number, hour: number, count: number, left: number, top: number, below: boolean } | null>(null)
+const isLoading = ref(false)
+let loadRun = 0
+
 watch(() => [chatPathOf(props.place), range.value], async () => {
+    const run = ++loadRun
     problem.value = null
+    picked.value = null
+    isLoading.value = true
     try {
-        stats.value = await loadChatStats(props.place, range.value)
+        const loaded = await loadChatStats(props.place, range.value)
+        if (run === loadRun) {
+            stats.value = loaded
+        }
     } catch (error) {
-        problem.value = firstProblemOf(error)
+        if (run === loadRun) {
+            problem.value = firstProblemOf(error)
+        }
+    } finally {
+        if (run === loadRun) {
+            isLoading.value = false
+        }
     }
 }, { immediate: true })
+
+const DAY_NAMES = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
+
+const slotTitle = computed(() => (picked.value ? `${DAY_NAMES[picked.value.weekday]}s, ${String(picked.value.hour).padStart(2, "0")}:00 to ${String((picked.value.hour + 1) % 24).padStart(2, "0")}:00` : ""))
+
+function showSlot(weekday: number, hour: number, count: number, event: MouseEvent) {
+    const rect = (event.currentTarget as HTMLElement).getBoundingClientRect()
+    const below = rect.bottom + 132 < window.innerHeight
+    picked.value = { weekday, hour, count, left: Math.min(Math.max(8, rect.left + rect.width / 2 - 130), window.innerWidth - 268), top: below ? rect.bottom + 8 : rect.top - 8, below }
+}
+
+const busiestCount = computed(() => Math.max(0, ...heat.value.flat().map((cell) => cell.count)))
+const shareOf = (count: number) => (stats.value?.messages ? Math.round((count / stats.value.messages) * 100) : 0)
 </script>
 
 <template>
@@ -45,7 +74,7 @@ watch(() => [chatPathOf(props.place), range.value], async () => {
             </div>
         </div>
         <p v-if="problem" class="problem">{{ problem }}</p>
-        <div v-if="stats" class="content">
+        <div v-if="stats" class="content" :class="{ loading: isLoading }">
             <div class="cards">
                 <div class="card"><span>Messages</span><strong>{{ stats.messages.toLocaleString() }}</strong></div>
                 <div class="card"><span>Words</span><strong>{{ stats.words.toLocaleString() }}</strong></div>
@@ -60,9 +89,20 @@ watch(() => [chatPathOf(props.place), range.value], async () => {
                 <span v-for="hour in 24" :key="`h${hour}`" class="hour">{{ (hour - 1) % 3 === 0 ? hour - 1 : "" }}</span>
                 <template v-for="(row, weekday) in heat" :key="weekday">
                     <span class="weekday">{{ WEEKDAYS[weekday] }}</span>
-                    <span v-for="(cell, hour) in row" :key="hour" class="cell" :style="{ background: cell.colour }" :title="`${WEEKDAYS[weekday]} ${hour}:00 · ${cell.count} messages`" />
+                    <span v-for="(cell, hour) in row" :key="hour" class="cell" :class="{ empty: !cell.count, picked: picked?.weekday === weekday && picked?.hour === hour }" :style="{ background: cell.colour }" :aria-label="`${WEEKDAYS[weekday]} ${hour}:00, ${cell.count} messages`" @mouseenter="showSlot(weekday, hour, cell.count, $event)" @mouseleave="picked = null" />
                 </template>
             </div>
+
+            <Teleport to="body">
+                <Transition name="slot-fade">
+                    <div v-if="picked" class="slot" :class="{ above: !picked.below }" role="tooltip" :style="{ left: `${picked.left}px`, top: `${picked.top}px` }">
+                        <p class="slot-title">{{ slotTitle }}</p>
+                        <p class="slot-count-line"><strong>{{ picked.count }}</strong> {{ picked.count === 1 ? "message" : "messages" }}<template v-if="picked.count"> · {{ shareOf(picked.count) }}% of this period</template></p>
+                        <p v-if="picked.count && picked.count === busiestCount" class="slot-note">The busiest hour of the week</p>
+                        <p v-else-if="!picked.count" class="slot-note">Nobody writes at this time</p>
+                    </div>
+                </Transition>
+            </Teleport>
 
             <h3>Who writes most</h3>
             <div class="people">
@@ -172,7 +212,81 @@ h3 {
 
 .cell {
     aspect-ratio: 1;
+    padding: 0;
+    border: 0;
     border-radius: 3px;
+    cursor: default;
+    transition: transform 0.12s var(--ease-out), box-shadow 0.12s var(--ease-out);
+}
+
+.cell:hover:not(.empty),
+.cell.picked {
+    transform: scale(1.12);
+    box-shadow: 0 0 0 2px var(--desk-accent);
+    position: relative;
+    z-index: 1;
+}
+
+.cell.empty {
+    cursor: default;
+}
+
+.content {
+    transition: opacity 0.15s;
+}
+
+.content.loading {
+    opacity: 0.55;
+}
+
+.slot {
+    position: fixed;
+    z-index: 70;
+    width: 260px;
+    padding: 10px 12px;
+    border: 1px solid var(--chat-line-strong);
+    border-radius: 10px;
+    background: var(--surface);
+    color: var(--chat-text);
+    box-shadow: var(--shadow-pop);
+    pointer-events: none;
+}
+
+.slot.above {
+    transform: translateY(-100%);
+}
+
+.slot-title {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 900;
+}
+
+.slot-count-line {
+    margin: 4px 0 0;
+    font-size: 13px;
+    color: var(--chat-muted);
+}
+
+.slot-count-line strong {
+    color: var(--chat-text);
+}
+
+.slot-note {
+    margin: 6px 0 0;
+    font-size: 12px;
+    color: var(--desk-accent);
+    font-weight: 700;
+}
+
+.slot-fade-enter-active,
+.slot-fade-leave-active {
+    transition: opacity 0.12s ease-out;
+}
+
+.slot-fade-enter-from,
+.slot-fade-leave-to {
+    opacity: 0;
 }
 
 .people {

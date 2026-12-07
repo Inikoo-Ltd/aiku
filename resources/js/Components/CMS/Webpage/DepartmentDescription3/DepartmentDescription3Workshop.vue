@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import HostedOrEmbedVideo from "@/Components/Video/HostedOrEmbedVideo.vue"
 import { ref, computed, nextTick, onMounted, onUnmounted, watch, inject } from "vue"
 import { faCube, faLink, faInfoCircle } from "@fal"
 import { faStar, faCircle, faBadgePercent, faPlayCircle } from "@fas"
@@ -388,7 +389,7 @@ watch(
 				<div :class="['overflow-hidden', responsiveClasses.mediaHeight]">
 					<template v-if="modelValue.department.showcase_video && embedUrl">
 						<div class="relative w-full h-full">
-							<iframe
+							<HostedOrEmbedVideo autoplay muted loop
 								v-if="screenType === 'desktop' || mobileVideoActivated"
 								:src="embedUrl"
 								frameborder="0"

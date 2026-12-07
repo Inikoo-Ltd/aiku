@@ -24,9 +24,11 @@ interface WixCatalog
     public function createProduct(Portfolio $portfolio, ?int $quantity = null): array;
 
     /**
+     * Name and description are sent only when asked: a price edit must not rewrite the texts the merchant changed in Wix.
+     *
      * @return array{id?: string, message?: string}
      */
-    public function updateProduct(string $productId, Portfolio $portfolio): array;
+    public function updateProduct(string $productId, Portfolio $portfolio, bool $withName = true, bool $withDescription = true): array;
 
     public function deleteProduct(string $productId): array;
 

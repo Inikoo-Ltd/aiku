@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import HostedOrEmbedVideo from "@/Components/Video/HostedOrEmbedVideo.vue"
+import { isVideoFile } from "@/Composables/hostedVideo"
+import { faPlayCircle } from "@fas"
 import { ref, nextTick, onMounted, computed, defineAsyncComponent } from 'vue'
 import { Swiper, SwiperSlide } from 'swiper/vue'
 import 'swiper/css'
@@ -119,8 +122,9 @@ const enableLoop = computed(() => mediaItems.value.length > 1)
             class="w-full aspect-square flex items-center justify-center  rounded-lg overflow-hidden cursor-pointer"
             @click="openVideoModal">
             <div class="relative w-full h-full flex items-center justify-center">
-              <iframe class="w-full h-full  pointer-events-none" :src="props.video" frameborder="0"
-                allow="autoplay; fullscreen" allowfullscreen></iframe>
+              <HostedOrEmbedVideo tile class="w-full h-full pointer-events-none" :src="props.video" />
+              <FontAwesomeIcon v-if="isVideoFile(props.video)" :icon="faPlayCircle" fixed-width
+                class="video-play-icon absolute text-white drop-shadow-lg pointer-events-none" />
             </div>
           </div>
         </SwiperSlide>
@@ -161,8 +165,9 @@ const enableLoop = computed(() => mediaItems.value.length > 1)
           <div v-else class="aspect-square w-full flex items-center justify-center bg-gray-200 relative"
             @click="openVideoModal">
             <div class="relative w-full h-full">
-              <iframe class="w-full h-full rounded-lg" :src="props.video" frameborder="0" allow="autoplay; fullscreen"
-                allowfullscreen></iframe>
+              <HostedOrEmbedVideo tile class="w-full h-full rounded-lg" :src="props.video" />
+              <FontAwesomeIcon v-if="isVideoFile(props.video)" :icon="faPlayCircle" fixed-width
+                class="video-play-icon video-play-icon--small absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 text-white drop-shadow pointer-events-none" />
 
               <div class="absolute inset-0 z-10"></div>
             </div>
@@ -183,5 +188,15 @@ const enableLoop = computed(() => mediaItems.value.length > 1)
 
 button {
   outline: none;
+}
+</style>
+
+<style scoped>
+.video-play-icon {
+  font-size: 3rem;
+}
+
+.video-play-icon--small {
+  font-size: 1.5rem;
 }
 </style>

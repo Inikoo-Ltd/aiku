@@ -570,7 +570,7 @@ footer {
     font-size: 11px;
 }
 
-.control .svg-inline--fa {
+.control .verba-icon {
     font-size: 18px;
 }
 

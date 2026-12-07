@@ -113,6 +113,10 @@ trait WithMcpSqlAccess
             $hints[] = 'This user is enrolled to move products to another family and switch their golden product flag: use product-family-tool, first without request_text to show the plan, then with it after they confirm. Never open the aiku website in a browser for this.';
         }
 
+        if ($user?->can_use_mcp_web && Str::contains($subject, ['index_under_family', 'index_under_master_family'], true)) {
+            $hints[] = 'This user is enrolled to change the order of the products on a family page: use family-product-order-tool, first without request_text to show the plan, then with it after they confirm.';
+        }
+
         if (!$hints) {
             return null;
         }

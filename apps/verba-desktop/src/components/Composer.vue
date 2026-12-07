@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, ref, watch } from "vue"
-import { firstProblemOf, polishText, scheduleMessage } from "../api/verba"
+import { firstProblemOf, polishText, scheduleMessage, searchSlackPeople } from "../api/verba"
 import { describeDay, describeHour, inAnHour, serverDateTime, tomorrowAtNine } from "../state/localTime"
 import { plainTextOf } from "../state/messageText"
 import { quickRepliesFor } from "../state/quickReplies"
 import { activeConversation, announceTyping, sendToActiveChat, verba } from "../state/verba"
-import { faAt, faBracketsCurly, faCalendarAlt, faChevronDown, faClock, faCode, faList, faMicrophone, faPaperPlane, faPlus, faQuoteRight, faSmile, faTimes } from "../icons"
+import { faAt, faBold, faBracketsCurly, faCalendarAlt, faChevronDown, faClock, faCode, faItalic, faList, faListOl, faListUl, faMicrophone, faPaperPlane, faPlus, faQuoteRight, faSmile, faStrikethrough, faTimes } from "../icons"
 import EmojiPicker from "./EmojiPicker.vue"
 import FloatingLayer from "./FloatingLayer.vue"
 import Icon from "./Icon.vue"
@@ -70,17 +70,51 @@ const quickReplies = computed(() => {
     return last && last.user_id !== verba.myId ? quickRepliesFor(plainTextOf(last.body)) : []
 })
 
-const mentionChoices = computed(() => {
+const slackPeople = ref<{ slack_id: string, name: string }[]>([])
+const slackMentionIds = new Map<string, string>()
+const EVERYONE_MENTIONS = [{ slack_id: "!here", name: "here" }, { slack_id: "!channel", name: "channel" }]
+let peopleTimer: ReturnType<typeof setTimeout> | undefined
+
+watch(mentionQuery, (query) => {
+    clearTimeout(peopleTimer)
+    if (isVerba.value || query === null || query.length < 2) {
+        slackPeople.value = []
+        return
+    }
+    peopleTimer = setTimeout(async () => {
+        slackPeople.value = (await searchSlackPeople(query).catch(() => [])).slice(0, 6)
+    }, 200)
+})
+
+const mentionChoices = computed<{ id: number | string, name: string, handle: string, slackId?: string }[]>(() => {
     const query = mentionQuery.value
+    if (query === null) {
+        return []
+    }
+    if (!isVerba.value) {
+        const everyone = EVERYONE_MENTIONS.filter((choice) => choice.name.startsWith(query.toLowerCase()))
+        return [...everyone, ...slackPeople.value].map((person) => ({ id: person.slack_id, name: person.name, handle: person.name, slackId: person.slack_id })).slice(0, 7)
+    }
     const conversation = activeConversation.value
-    if (query === null || !conversation) {
+    if (!conversation) {
         return []
     }
     return conversation.participants
         .filter((participant) => participant.id !== verba.myId && participant.handle)
         .filter((participant) => !query || participant.name.toLowerCase().includes(query.toLowerCase()) || participant.handle!.toLowerCase().includes(query.toLowerCase()))
         .slice(0, 6)
+        .map((participant) => ({ id: participant.id, name: participant.name, handle: participant.handle! }))
 })
+
+const MENTION_MARK = String.fromCharCode(0xe000)
+
+function withSlackMentions(body: string): string {
+    let text = body
+    for (const [label, slackId] of slackMentionIds) {
+        text = text.split(`@${label}`).join(`${MENTION_MARK}${slackId.startsWith("!") ? slackId : `@${slackId}`}${MENTION_MARK}`)
+    }
+    return text
+}
 
 function insertAtCaret(text: string, selectInside = 0) {
     const element = textarea.value
@@ -107,6 +141,31 @@ function wrapSelection(before: string, after = before) {
     })
 }
 
+const FORMATTING_SHOWN = "verba.formatting-shown"
+const isFormattingShown = ref(localStorage.getItem(FORMATTING_SHOWN) !== "no")
+
+function toggleFormatting() {
+    isFormattingShown.value = !isFormattingShown.value
+    localStorage.setItem(FORMATTING_SHOWN, isFormattingShown.value ? "yes" : "no")
+    void nextTick(() => textarea.value?.focus())
+}
+
+function listSelection(isNumbered: boolean) {
+    const element = textarea.value
+    const selectionStart = element?.selectionStart ?? draft.value.length
+    const selectionEnd = element?.selectionEnd ?? draft.value.length
+    const start = draft.value.lastIndexOf("\n", selectionStart - 1) + 1
+    const nextBreak = draft.value.indexOf("\n", selectionEnd)
+    const end = nextBreak === -1 ? draft.value.length : nextBreak
+    const lines = draft.value.slice(start, end).split("\n").map((line, index) => `${isNumbered ? `${index + 1}.` : "•"} ${line.replace(/^(\d+\.|•|-)\s+/, "")}`)
+    const replaced = lines.join("\n")
+    draft.value = draft.value.slice(0, start) + replaced + draft.value.slice(end)
+    void nextTick(() => {
+        element?.focus()
+        element?.setSelectionRange(start + replaced.length, start + replaced.length)
+    })
+}
+
 function quoteSelection() {
     const element = textarea.value
     const start = draft.value.lastIndexOf("\n", (element?.selectionStart ?? 0) - 1) + 1
@@ -123,10 +182,45 @@ function onInput() {
     const element = textarea.value
     const beforeCaret = draft.value.slice(0, element?.selectionStart ?? draft.value.length)
     const match = /(?:^|\s)@([\p{L}\p{N}._-]*)$/u.exec(beforeCaret)
-    mentionQuery.value = isVerba.value && match ? match[1] : null
+    mentionQuery.value = match ? match[1] : null
 }
 
-function chooseMention(handle: string) {
+let insertedMention: { at: number, text: string } | null = null
+
+function toggleMention() {
+    const element = textarea.value
+    const caret = element?.selectionStart ?? draft.value.length
+    const before = draft.value.slice(0, caret)
+    if (mentionQuery.value !== null) {
+        const added = insertedMention
+        const stillThere = !!added && caret === added.at + added.text.length && draft.value.slice(added.at, caret) === added.text
+        if (added && stillThere && mentionQuery.value === "") {
+            draft.value = draft.value.slice(0, added.at) + draft.value.slice(caret)
+            void nextTick(() => {
+                element?.focus()
+                element?.setSelectionRange(added.at, added.at)
+            })
+        }
+        insertedMention = null
+        mentionQuery.value = null
+        return
+    }
+    if (/(?:^|\s)@[\p{L}\p{N}._-]*$/u.test(before)) {
+        insertedMention = null
+        mentionQuery.value = before.slice(before.lastIndexOf("@") + 1)
+        element?.focus()
+        return
+    }
+    const text = before && !/\s$/.test(before) ? " @" : "@"
+    insertedMention = { at: caret, text }
+    insertAtCaret(text)
+    mentionQuery.value = ""
+}
+
+function chooseMention(handle: string, slackId?: string) {
+    if (slackId) {
+        slackMentionIds.set(handle, slackId)
+    }
     const element = textarea.value
     const caret = element?.selectionStart ?? draft.value.length
     const start = draft.value.slice(0, caret).lastIndexOf("@")
@@ -157,7 +251,7 @@ function addFiles(incoming: FileList | File[]) {
 
 function onPaste(event: ClipboardEvent) {
     const pasted = Array.from(event.clipboardData?.files ?? [])
-    if (pasted.length && isVerba.value) {
+    if (pasted.length) {
         event.preventDefault()
         addFiles(pasted)
     }
@@ -182,7 +276,8 @@ async function send(body = draft.value) {
     isSending.value = true
     problem.value = null
     try {
-        await sendToActiveChat({ body, files: files.value })
+        await sendToActiveChat({ body: withSlackMentions(body), files: files.value })
+        slackMentionIds.clear()
         if (body === draft.value) {
             draft.value = ""
         }
@@ -196,7 +291,7 @@ async function send(body = draft.value) {
     }
 }
 
-async function polish() {
+async function polish(alsoSend = verba.settings?.polish_button !== "polish") {
     if (!draft.value.trim() || isSending.value) {
         return
     }
@@ -205,7 +300,7 @@ async function polish() {
     try {
         const result = await polishText(draft.value)
         draft.value = result.text
-        if (verba.settings?.polish_button !== "polish") {
+        if (alsoSend) {
             isSending.value = false
             await send(result.text)
         }
@@ -230,7 +325,7 @@ function onKeydown(event: KeyboardEvent) {
     }
     if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
         event.preventDefault()
-        void polish()
+        void polish(true)
     } else if (event.key === "Enter" && !event.shiftKey) {
         event.preventDefault()
         void send()
@@ -298,7 +393,19 @@ function stopRecording(shouldSend: boolean) {
 }
 
 async function sendVoice(voice: Blob, seconds: number) {
-    await sendToActiveChat({ voice: { file: voice, seconds } })
+    if (isVerba.value) {
+        await sendToActiveChat({ voice: { file: voice, seconds } })
+        return
+    }
+    isSending.value = true
+    problem.value = null
+    try {
+        await sendToActiveChat({ voice: { file: voice, seconds } })
+    } catch (error) {
+        problem.value = `Voice note not sent: ${firstProblemOf(error)}`
+    } finally {
+        isSending.value = false
+    }
 }
 
 onBeforeUnmount(() => stopRecording(false))
@@ -333,6 +440,18 @@ defineExpose({ addFiles, focus: () => textarea.value?.focus() })
                 <button type="button" class="button primary" @click="stopRecording(true)">Send voice note</button>
             </div>
             <template v-else>
+                <div v-if="isFormattingShown" class="format-bar" role="toolbar" aria-label="Formatting">
+                    <button type="button" class="tool" title="Bold (Ctrl+B)" aria-label="Bold" @mousedown.prevent @click="wrapSelection('*')"><Icon :icon="faBold" /></button>
+                    <button type="button" class="tool" title="Italic (Ctrl+I)" aria-label="Italic" @mousedown.prevent @click="wrapSelection('_')"><Icon :icon="faItalic" /></button>
+                    <button type="button" class="tool" title="Strikethrough (Ctrl+Shift+X)" aria-label="Strikethrough" @mousedown.prevent @click="wrapSelection('~')"><Icon :icon="faStrikethrough" /></button>
+                    <span class="divider" aria-hidden="true" />
+                    <button type="button" class="tool" title="Numbered list" aria-label="Numbered list" @mousedown.prevent @click="listSelection(true)"><Icon :icon="faListOl" /></button>
+                    <button type="button" class="tool" title="Bulleted list" aria-label="Bulleted list" @mousedown.prevent @click="listSelection(false)"><Icon :icon="faListUl" /></button>
+                    <span class="divider" aria-hidden="true" />
+                    <button type="button" class="tool" title="Quote" aria-label="Quote" @mousedown.prevent @click="quoteSelection"><Icon :icon="faQuoteRight" /></button>
+                    <button type="button" class="tool" title="Code" aria-label="Code" @mousedown.prevent @click="wrapSelection('`')"><Icon :icon="faCode" /></button>
+                    <button type="button" class="tool" title="Code block" aria-label="Code block" @mousedown.prevent @click="wrapSelection('```\n', '\n```')"><Icon :icon="faBracketsCurly" /></button>
+                </div>
                 <textarea
                     ref="textarea"
                     v-model="draft"
@@ -344,28 +463,32 @@ defineExpose({ addFiles, focus: () => textarea.value?.focus() })
                     @paste="onPaste"
                 />
                 <div v-if="mentionChoices.length" class="menu mentions">
-                    <button v-for="participant in mentionChoices" :key="participant.id" type="button" @click="chooseMention(participant.handle!)">{{ participant.name }} <span class="muted-text">@{{ participant.handle }}</span></button>
+                    <button v-for="participant in mentionChoices" :key="participant.id" type="button" @click="chooseMention(participant.handle!, participant.slackId)">{{ participant.name }} <span v-if="!participant.slackId || participant.slackId.startsWith('!')" class="muted-text">@{{ participant.handle }}</span></button>
                 </div>
                 <div class="tools">
-                    <template v-if="isVerba">
-                        <button type="button" class="icon-button" title="Attach" aria-label="Attach" @click="fileInput?.click()"><Icon :icon="faPlus" /></button>
+                    <template v-if="!!verba.active">
+                        <button type="button" class="tool round" title="Attach files" aria-label="Attach files" @click="fileInput?.click()"><Icon :icon="faPlus" /></button>
                         <input ref="fileInput" type="file" multiple hidden @change="addFiles(($event.target as HTMLInputElement).files ?? []); ($event.target as HTMLInputElement).value = ''">
                     </template>
-                    <button type="button" class="icon-button" title="Emoji" aria-label="Emoji" @click="togglePanel('emoji', $event)"><Icon :icon="faSmile" /></button>
-                    <button v-if="isVerba" type="button" class="icon-button" title="Mention someone" aria-label="Mention someone" @click="insertAtCaret('@'); mentionQuery = ''"><Icon :icon="faAt" /></button>
-                    <button type="button" class="icon-button" title="Text formatting" aria-label="Text formatting" @click="togglePanel('format', $event)"><span class="format-label">Aa</span></button>
-                    <template v-if="isVerba">
-                        <button type="button" class="icon-button gif" title="Send a GIF" aria-label="Send a GIF" @click="togglePanel('gif', $event)">GIF</button>
-                        <button type="button" class="icon-button" title="Record a voice note" aria-label="Record a voice note" :disabled="isSending" @click="startRecording"><Icon :icon="faMicrophone" /></button>
+                    <button type="button" class="tool" :class="{ on: isFormattingShown }" :title="isFormattingShown ? 'Hide formatting' : 'Show formatting'" :aria-pressed="isFormattingShown" aria-label="Formatting" @click="toggleFormatting"><span class="format-label">Aa</span></button>
+                    <button type="button" class="tool" title="Emoji" aria-label="Emoji" @click="togglePanel('emoji', $event)"><Icon :icon="faSmile" /></button>
+                    <button type="button" class="tool" title="Mention someone" aria-label="Mention someone" @mousedown.prevent @click="toggleMention"><Icon :icon="faAt" /></button>
+                    <template v-if="!!verba.active">
+                        <button type="button" class="tool gif" title="Send a GIF" aria-label="Send a GIF" @click="togglePanel('gif', $event)">GIF</button>
+                        <span class="divider" aria-hidden="true" />
+                        <button type="button" class="tool" title="Record a voice note" aria-label="Record a voice note" :disabled="isSending" @click="startRecording"><Icon :icon="faMicrophone" /></button>
                     </template>
                     <span class="spacer" />
                     <span v-if="isTooLong" class="problem">Too long to send: {{ draft.length }} of {{ MAX_TEXT }} characters</span>
-                    <button v-if="isVerba" type="button" class="button" :disabled="!draft.trim() || isSending" title="Ctrl+Enter" @click="polish">{{ polishLabel }}</button>
-                    <div class="send-group">
-                        <button type="submit" class="send" :disabled="!canSend || isTooLong" aria-label="Send">
+                    <button v-if="draft.trim()" type="button" class="polish" :disabled="isSending" title="Ctrl+Enter polishes and sends" @click="polish()">{{ polishLabel }}</button>
+                    <div class="send-group" :class="{ ready: canSend && !isTooLong }">
+                        <button type="submit" class="send" :disabled="!canSend || isTooLong" aria-label="Send" title="Enter sends · Ctrl+Enter polishes and sends">
                             <Icon :icon="faPaperPlane" />
                         </button>
-                        <button v-if="isVerba" type="button" class="send later" aria-label="Send later" title="Send later" @click="togglePanel('later', $event)"><Icon :icon="faChevronDown" /></button>
+                        <template v-if="isVerba">
+                            <span class="send-divider" aria-hidden="true" />
+                            <button type="button" class="send later" aria-label="Send later" title="Send later" @click="togglePanel('later', $event)"><Icon :icon="faChevronDown" /></button>
+                        </template>
                     </div>
                 </div>
             </template>
@@ -373,14 +496,6 @@ defineExpose({ addFiles, focus: () => textarea.value?.focus() })
         <FloatingLayer v-if="openPanel" :anchor="panelAnchor" @close="openPanel = null">
             <EmojiPicker v-if="openPanel === 'emoji'" @pick="(emoji) => { insertAtCaret(emoji); openPanel = null }" @close="openPanel = null" />
             <GifPicker v-else-if="openPanel === 'gif'" @pick="sendGif" @close="openPanel = null" />
-            <div v-else-if="openPanel === 'format'" class="menu">
-                <button type="button" @click="wrapSelection('*')"><strong>B</strong> Bold</button>
-                <button type="button" @click="wrapSelection('_')"><em>I</em> Italic</button>
-                <button type="button" @click="wrapSelection('~')"><del>S</del> Strikethrough</button>
-                <button type="button" @click="quoteSelection"><Icon :icon="faQuoteRight" /> Quote</button>
-                <button type="button" @click="wrapSelection('`')"><Icon :icon="faCode" /> Code</button>
-                <button type="button" @click="wrapSelection('```\n', '\n```')"><Icon :icon="faBracketsCurly" /> Code block</button>
-            </div>
             <div v-else-if="openPanel === 'later'" class="menu">
                 <button type="button" :disabled="!draft.trim() || !!files.length" @click="sendLater(inAnHour())"><Icon :icon="faClock" /> In an hour ({{ describeHour(inAnHour()) }})</button>
                 <button type="button" :disabled="!draft.trim() || !!files.length" @click="sendLater(tomorrowAtNine())"><Icon :icon="faClock" /> Tomorrow at 9:00 ({{ describeDay(tomorrowAtNine()) }})</button>
@@ -437,21 +552,84 @@ defineExpose({ addFiles, focus: () => textarea.value?.focus() })
 }
 
 .box:focus-within {
-    border-color: #a9a7b6;
-    box-shadow: 0 1px 2px rgba(17, 12, 34, 0.04), 0 0 0 3px rgba(17, 12, 34, 0.04);
+    border-color: var(--chat-faint);
+    box-shadow: 0 1px 2px rgba(17, 12, 34, 0.04), 0 0 0 3px color-mix(in srgb, var(--chat-faint) 14%, transparent);
 }
 
-.tools .icon-button {
-    width: 30px;
-    height: 30px;
-    font-size: 15px;
+.format-bar {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    padding: 6px 8px 0;
+    animation: fade-in-soft 0.12s ease-out;
 }
 
-.tools .button {
-    min-height: 30px;
-    font-size: 13px;
-    font-weight: 700;
+.tool {
+    width: 28px;
+    height: 28px;
+    flex: none;
+    display: inline-grid;
+    place-items: center;
+    padding: 0;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
     color: var(--chat-muted);
+    font-size: 14px;
+    transition: background 0.12s, color 0.12s;
+}
+
+.tool:hover:not(:disabled) {
+    background: var(--surface-hover);
+    color: var(--chat-text);
+}
+
+.tool:disabled {
+    opacity: 0.4;
+    cursor: default;
+}
+
+.tool.on {
+    background: var(--surface-hover);
+    color: var(--chat-text);
+}
+
+.tool.round {
+    border-radius: 50%;
+    background: var(--surface-soft);
+}
+
+.tool.gif {
+    width: auto;
+    padding: 0 6px;
+    font-size: 11px;
+    font-weight: 900;
+}
+
+.divider {
+    width: 1px;
+    height: 18px;
+    margin: 0 6px;
+    background: var(--chat-line-strong);
+}
+
+.polish {
+    height: 28px;
+    margin-right: 6px;
+    padding: 0 10px;
+    border: 1px solid var(--chat-line-strong);
+    border-radius: 6px;
+    background: transparent;
+    color: var(--chat-muted);
+    font-size: 12px;
+    font-weight: 700;
+    animation: fade-in-soft 0.12s ease-out;
+    transition: background 0.12s, color 0.12s;
+}
+
+.polish:hover:not(:disabled) {
+    background: var(--surface-hover);
+    color: var(--chat-text);
 }
 
 .reply-banner {
@@ -503,8 +681,9 @@ textarea {
     border: 0;
     resize: none;
     outline: none;
-    padding: 12px 14px 2px;
-    min-height: 48px;
+    padding: 10px 14px 4px;
+    min-height: 44px;
+    color: var(--chat-text);
     max-height: 200px;
     font-size: 15px;
     line-height: 1.46;
@@ -524,7 +703,7 @@ textarea::placeholder {
     display: flex;
     align-items: center;
     gap: 2px;
-    padding: 4px 8px 8px;
+    padding: 2px 8px 8px;
 }
 
 .anchor {
@@ -543,54 +722,68 @@ textarea::placeholder {
     right: 0;
 }
 
-.icon-button.gif {
-    font-size: 11px;
-    font-weight: 900;
-}
-
 .spacer {
     flex: 1;
 }
 
 .send-group {
     display: flex;
+    align-items: center;
+    height: 28px;
+    border-radius: 6px;
+    color: var(--chat-faint);
+    transition: background 0.15s, color 0.15s;
+}
+
+.send-group.ready {
+    background: #007a5a;
+    color: #ffffff;
 }
 
 .send {
-    height: 30px;
-    min-width: 34px;
+    height: 28px;
+    min-width: 32px;
+    padding: 0;
     border: 0;
-    border-radius: 7px 0 0 7px;
-    background: #007a5a;
-    color: #ffffff;
+    border-radius: 6px;
+    background: transparent;
+    color: inherit;
     display: grid;
     place-items: center;
     font-size: 14px;
     transition: background 0.12s;
 }
 
-.send:hover:not(:disabled) {
+.send-group.ready .send:hover:not(:disabled) {
     background: #006c50;
 }
 
-.send:only-child {
-    border-radius: 7px;
+.send-group:not(.ready) .send.later:hover {
+    background: var(--surface-hover);
+    color: var(--chat-text);
 }
 
 .send.later {
     min-width: 24px;
-    border-radius: 0 6px 6px 0;
-    border-left: 1px solid rgba(255, 255, 255, 0.4);
+    font-size: 11px;
 }
 
 .send:disabled {
-    background: #c8c7cd;
     cursor: default;
 }
 
+.send-divider {
+    width: 1px;
+    height: 16px;
+    background: currentColor;
+    opacity: 0.35;
+}
+
 .format-label {
-    font-size: 14px;
+    font-size: 13px;
     font-weight: 700;
+    text-decoration: underline;
+    text-underline-offset: 2px;
 }
 
 .recording-bar {

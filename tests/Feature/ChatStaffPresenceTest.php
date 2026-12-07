@@ -267,7 +267,7 @@ describe('status and presence (INI-476)', function () {
         $row      = presenceRow($this->user, $this->other);
         expect($row['leave_until'])->toBe(\Illuminate\Support\Carbon::parse($leave->end_date->toDateString().' 23:59:59', $timezone)->utc()->toIso8601ZuluString())
             ->and(json_encode($row))->not->toContain('private')->not->toContain('annual')
-            ->and(array_keys(actingAs($this->user)->getJson(route('grp.chat.staff.people.show', $this->other->id))->json('data')))->toEqualCanonicalizing(['id', 'name', 'is_me', 'avatar', 'organisations', 'timezone', 'is_outside_hours', 'last_active_at', 'slack_active', 'status', 'quiet_until', 'leave_until']);
+            ->and(array_keys(actingAs($this->user)->getJson(route('grp.chat.staff.people.show', $this->other->id))->json('data')))->toEqualCanonicalizing(['id', 'name', 'is_me', 'avatar', 'organisations', 'timezone', 'workplace', 'is_outside_hours', 'last_active_at', 'slack_active', 'status', 'quiet_until', 'leave_until']);
 
         $leave->update(['status' => 'pending']);
         expect(presenceRow($this->user, $this->other)['leave_until'])->toBeNull();

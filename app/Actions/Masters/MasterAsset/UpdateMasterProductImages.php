@@ -15,10 +15,12 @@ use App\Actions\Traits\Authorisations\WithMastersMediaEditAuthorisation;
 use App\Actions\Traits\WithActionUpdate;
 use App\Actions\Traits\WithImageUpdate;
 use App\Models\Masters\MasterAsset;
+use App\Actions\Traits\WithHostedVideoUpload;
 use Lorisleiva\Actions\ActionRequest;
 
 class UpdateMasterProductImages extends OrgAction
 {
+    use WithHostedVideoUpload;
     use WithMastersMediaEditAuthorisation;
     use WithActionUpdate;
     use WithImageUpdate;
@@ -61,7 +63,7 @@ class UpdateMasterProductImages extends OrgAction
 
     public function rules(): array
     {
-        return $this->imageUpdateRules();
+        return array_merge($this->imageUpdateRules(), $this->hostedVideoUploadRules());
     }
 
 
@@ -69,6 +71,10 @@ class UpdateMasterProductImages extends OrgAction
     {
         $this->initialisationFromGroup($masterAsset->group, $request);
 
-        $this->handle($masterAsset, $this->validatedData, true);
+        $modelData = $this->queueHostedVideoUpload($masterAsset, 'video_url', $this->validatedData);
+
+        if ($modelData !== null) {
+            $this->handle($masterAsset, $modelData, true);
+        }
     }
 }

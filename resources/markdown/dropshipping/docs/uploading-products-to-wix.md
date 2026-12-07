@@ -81,7 +81,7 @@ A product that is discontinued or not for sale is sent to Wix with stock 0.
 
 ## Change or remove products
 
-You cannot edit the name, description or price of a Wix product from <b>My Products</b>. Change them in Wix.
+<b>Edit Price</b> changes only the price in Wix. The names and descriptions you wrote in Wix stay as they are. To change them, do it in Wix.
 
 To unlink or remove products, tick them in the list first:
 

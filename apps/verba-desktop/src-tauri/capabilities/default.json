@@ -20,6 +20,8 @@
     "core:window:allow-unmaximize",
     "core:window:allow-center",
     "notification:default",
+    "updater:default",
+    "process:allow-restart",
     "autostart:allow-enable",
     "autostart:allow-is-enabled",
     "autostart:allow-disable",

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import HostedOrEmbedVideo from "@/Components/Video/HostedOrEmbedVideo.vue"
 import { computed, inject, watch } from "vue"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
@@ -145,7 +146,7 @@ watch(
 							:style="getStyles(modelValue.video.video_setup?.properties, screenType)">
 						</video> -->
 
-						<iframe class="w-full aspect-video" :src="videoSource" frameborder="0" allowfullscreen />
+						<HostedOrEmbedVideo class="w-full aspect-video" :src="videoSource" />
 					</template>
 
 					<template v-else-if="!isVideoByUrl && videoEmbedCode">

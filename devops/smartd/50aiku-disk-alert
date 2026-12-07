@@ -19,6 +19,7 @@
 #     printf 'Critical Warning \\(0x04\\)\n' > /etc/aiku-smartd-ignore
 #
 # Uses the same webhook as the disk usage alert: /etc/aiku-alerts.env where a server has
-# one (helio), otherwise the app's .env.
+# one (helio), otherwise the app's .env. Pushover's keys are always read from
+# /etc/aiku-alerts.env (INI-624).
 [ -r /etc/aiku-alerts.env ] && export DISK_ALERT_ENV_FILE=/etc/aiku-alerts.env
 exec /usr/local/bin/aiku-disk-alert --smartd

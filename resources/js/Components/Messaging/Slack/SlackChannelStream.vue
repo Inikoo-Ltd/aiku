@@ -5,6 +5,7 @@
   -->
 
 <script lang="ts">
+import { refreshVerbaCountsSoon } from "@/Composables/useVerbaActivity"
 import StaffPresenceDot from "@/Components/Messaging/StaffPresenceDot.vue"
 import StaffStatusEmoji from "@/Components/Messaging/StaffStatusEmoji.vue"
 import StaffOutsideHoursNotice from "@/Components/Messaging/StaffOutsideHoursNotice.vue"
@@ -358,6 +359,7 @@ const markRead = async () => {
     try {
         await axios.post(route("grp.chat.staff.slack.read", { slackChannel: props.channel.id }), { ts: newest })
         emit("read", newest)
+        refreshVerbaCountsSoon()
     } catch {
         readUpTo = previous
     }

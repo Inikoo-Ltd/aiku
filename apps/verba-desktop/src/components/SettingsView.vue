@@ -2,14 +2,17 @@
 import { disable as disableAutostart, enable as enableAutostart, isEnabled as isAutostartEnabled } from "@tauri-apps/plugin-autostart"
 import { computed, onMounted, ref } from "vue"
 import { firstProblemOf, loadMyPresence, updatePresence, updateVerbaSettings, type MyPresence } from "../api/verba"
-import { devicePreferences } from "../desktop/desktop"
+import { devicePreferences, playPopupSample, POPUP_SOUNDS } from "../desktop/desktop"
 import { applySidebarTheme } from "../theme/themes"
 import { verba } from "../state/verba"
-import { faBell, faClock, faCommentDots, faDesktop, faMoon, faPencilPaintbrush, faSun } from "../icons"
+import { faBell, faChevronDown, faClock, faCommentDots, faDesktop, faInfoCircle, faMoon, faPencilPaintbrush, faPlay, faSun, faTimes } from "../icons"
 import { colourMode, setColourMode } from "../theme/colourMode"
 import { bubbleSwatchOf, wallpaperSwatchOf } from "../theme/wallpaper"
 import AppearancePreview from "./AppearancePreview.vue"
+import EmojiPicker from "./EmojiPicker.vue"
+import FloatingLayer from "./FloatingLayer.vue"
 import Icon from "./Icon.vue"
+import AboutVerba from "./AboutVerba.vue"
 
 const THEMES: [string, string, string, string][] = [
     ["classic", "Classic", "#3f0e40", "#ffffff"], ["light", "Light", "#ffffff", "#4f46e5"], ["sky", "Sky", "#eef6fb", "#2563eb"], ["blush", "Blush", "#fdf2f6", "#db2777"],
@@ -24,9 +27,9 @@ const STATUS_PRESETS = [
 ]
 const CLEAR_AFTER = [
     { key: "never", label: "Don't clear" },
-    { key: "30m", label: "30 min" },
-    { key: "1h", label: "1 hour" },
-    { key: "4h", label: "4 hours" },
+    { key: "30", label: "30 min" },
+    { key: "60", label: "1 hour" },
+    { key: "240", label: "4 hours" },
     { key: "today", label: "Today" },
 ]
 const FOCUS = [
@@ -45,6 +48,7 @@ const CATEGORIES = [
     { id: "messages", label: "Messages", icon: faCommentDots },
     { id: "appearance", label: "Appearance", icon: faPencilPaintbrush },
     { id: "computer", label: "This computer", icon: faDesktop },
+    { id: "about", label: "About Verba", icon: faInfoCircle },
 ] as const
 
 const category = ref<(typeof CATEGORIES)[number]["id"]>("availability")
@@ -52,22 +56,41 @@ const presence = ref<MyPresence | null>(null)
 const statusEmoji = ref("")
 const statusText = ref("")
 const clearAfter = ref("today")
+let loadedClearAfter = "today"
 const quietFrom = ref("")
 const quietTo = ref("")
+const isEmojiOpen = ref(false)
+const quietTimes = computed(() => [...new Set([...HALF_HOURS, quietFrom.value, quietTo.value].filter(Boolean))].sort())
+const emojiButton = ref<HTMLElement | null>(null)
+const HALF_HOURS = Array.from({ length: 48 }, (_, index) => `${String(Math.floor(index / 2)).padStart(2, "0")}:${index % 2 ? "30" : "00"}`)
 const autostart = ref(false)
 const problem = ref<string | null>(null)
 const saved = ref<string | null>(null)
 
 const settings = computed(() => verba.settings)
+const focusUntil = computed(() => {
+    const until = presence.value?.focus_until
+    if (!until) {
+        return ""
+    }
+    const date = new Date(until)
+    if (date.getFullYear() > 2090) {
+        return "you turn them back on"
+    }
+    const time = new Intl.DateTimeFormat(undefined, { hour: "2-digit", minute: "2-digit" }).format(date)
+    return date.toDateString() === new Date().toDateString() ? time : `${date.toLocaleDateString(undefined, { weekday: "long" })} ${time}`
+})
 const stored = computed(() => verba.settings?.wallpaper.stored)
 const isFocusing = computed(() => !!presence.value?.focus_until && new Date(presence.value.focus_until).getTime() > Date.now())
 
 function untilFor(key: string): string | null {
+    const keptUntil = presence.value?.staff_status?.until
+    if ((key === "keep" || key === loadedClearAfter) && keptUntil) return keptUntil
     const date = new Date()
     if (key === "never") return null
-    if (key === "30m") date.setMinutes(date.getMinutes() + 30)
-    else if (key === "1h") date.setHours(date.getHours() + 1)
-    else if (key === "4h") date.setHours(date.getHours() + 4)
+    if (key === "30") date.setMinutes(date.getMinutes() + 30)
+    else if (key === "60") date.setHours(date.getHours() + 1)
+    else if (key === "240") date.setHours(date.getHours() + 4)
     else date.setHours(23, 59, 0, 0)
     return date.toISOString()
 }
@@ -131,7 +154,7 @@ const saveLook = (changes: Partial<{ pattern: string, colour: string, style: str
 function usePreset(preset: (typeof STATUS_PRESETS)[number]) {
     statusEmoji.value = preset.emoji
     statusText.value = preset.text
-    clearAfter.value = preset.hours === 1 ? "1h" : "today"
+    clearAfter.value = preset.hours === 1 ? "60" : "today"
 }
 
 const savePresence = (changes: Parameters<typeof updatePresence>[0], message: string) => run(async () => {
@@ -139,7 +162,7 @@ const savePresence = (changes: Parameters<typeof updatePresence>[0], message: st
     verba.myStatusEmoji = presence.value.staff_status?.emoji ?? null
 }, message)
 
-const saveStatus = () => savePresence({ staff_status: statusText.value.trim() || statusEmoji.value ? { emoji: statusEmoji.value || null, text: statusText.value.trim() || null, until: untilFor(clearAfter.value) } : null }, "Status saved.")
+const saveStatus = () => savePresence({ staff_status: statusText.value.trim() || statusEmoji.value ? { emoji: statusEmoji.value || null, text: statusText.value.trim() || null, until: untilFor(clearAfter.value), clear_after: clearAfter.value === "keep" ? presence.value?.staff_status?.clear_after ?? "pick" : clearAfter.value } : null }, "Status saved.")
 const clearStatus = () => {
     statusEmoji.value = ""
     statusText.value = ""
@@ -164,6 +187,9 @@ onMounted(async () => {
         presence.value = await loadMyPresence()
         statusEmoji.value = presence.value.staff_status?.emoji ?? ""
         statusText.value = presence.value.staff_status?.text ?? ""
+        const savedClear = presence.value.staff_status?.clear_after
+        clearAfter.value = savedClear && CLEAR_AFTER.some((option) => option.key === savedClear) ? savedClear : presence.value.staff_status?.until ? "keep" : "today"
+        loadedClearAfter = clearAfter.value
         quietFrom.value = presence.value.quiet_hours?.from ?? ""
         quietTo.value = presence.value.quiet_hours?.to ?? ""
         verba.myStatusEmoji = presence.value.staff_status?.emoji ?? null
@@ -185,28 +211,46 @@ onMounted(async () => {
         <section v-if="category === 'availability'">
             <h2>Availability</h2>
             <h3>Status</h3>
-            <div class="row">
-                <input v-model="statusEmoji" class="emoji-field" maxlength="16" aria-label="Status emoji" placeholder="🙂">
-                <input v-model="statusText" class="grow" maxlength="100" placeholder="What's your status?" aria-label="Status">
-                <select v-model="clearAfter" aria-label="Clear after">
-                    <option v-for="option in CLEAR_AFTER" :key="option.key" :value="option.key">Clear after: {{ option.label }}</option>
-                </select>
-                <button type="button" class="button primary" @click="saveStatus">Save status</button>
-                <button type="button" class="button" @click="clearStatus">Clear</button>
+            <p class="hint">Shown next to your name, so people know what you are up to.</p>
+            <div class="status-field">
+                <button ref="emojiButton" type="button" class="emoji-pick" :aria-label="statusEmoji ? `Emoji ${statusEmoji}, change` : 'Choose an emoji'" @click="isEmojiOpen = true">{{ statusEmoji || "🙂" }}</button>
+                <input v-model="statusText" maxlength="100" placeholder="What's your status?" aria-label="Status" @keydown.enter.prevent="saveStatus">
+                <button v-if="statusText || statusEmoji" type="button" class="field-clear" aria-label="Clear status" title="Clear status" @click="clearStatus"><Icon :icon="faTimes" /></button>
             </div>
+            <div class="setting-row">
+                <span class="setting-label">Clear after</span>
+                <div class="chips">
+                    <button v-for="option in CLEAR_AFTER" :key="option.key" type="button" :class="{ chosen: clearAfter === option.key }" @click="clearAfter = option.key">{{ option.label }}</button>
+                </div>
+            </div>
+            <div class="presets">
+                <button v-for="preset in STATUS_PRESETS" :key="preset.text" type="button" class="preset" @click="usePreset(preset)">
+                    <span class="preset-emoji">{{ preset.emoji }}</span>
+                    <span>{{ preset.text }}</span>
+                    <span class="preset-when">{{ preset.hours ? "1 hour" : "Today" }}</span>
+                </button>
+            </div>
+            <div class="actions">
+                <button type="button" class="button primary" :disabled="!statusText.trim() && !statusEmoji" @click="saveStatus">Save status</button>
+            </div>
+            <FloatingLayer v-if="isEmojiOpen" :anchor="emojiButton" @close="isEmojiOpen = false">
+                <EmojiPicker @pick="(emoji) => { statusEmoji = emoji; isEmojiOpen = false }" @close="isEmojiOpen = false" />
+            </FloatingLayer>
+
+            <h3>Do not disturb</h3>
+            <p class="state-line" :class="{ on: isFocusing }"><span class="state-dot" />{{ isFocusing ? `Paused until ${focusUntil}` : "Notifications are on" }}</p>
             <div class="chips">
-                <button v-for="preset in STATUS_PRESETS" :key="preset.text" type="button" @click="usePreset(preset)">{{ preset.emoji }} {{ preset.text }} <span class="muted-text">{{ preset.hours ? "1 hour" : "today" }}</span></button>
+                <button v-for="option in FOCUS" :key="option.minutes" type="button" :class="{ chosen: option.minutes === 0 ? !isFocusing : false }" @click="savePresence({ focus_minutes: option.minutes }, option.minutes ? 'Do not disturb is on.' : 'Do not disturb is off.')">{{ option.label }}</button>
             </div>
-            <h3>Do not disturb <span v-if="isFocusing" class="badge-on">On</span></h3>
-            <div class="chips">
-                <button v-for="option in FOCUS" :key="option.minutes" type="button" @click="savePresence({ focus_minutes: option.minutes }, option.minutes ? 'Do not disturb is on.' : 'Do not disturb is off.')">{{ option.label }}</button>
-            </div>
+
             <h3>Quiet hours every day</h3>
-            <p class="muted-text">No ringing, pop-ups or phone alerts. Messages still arrive.</p>
-            <div class="row">
-                <label>From <input v-model="quietFrom" type="time"></label>
-                <label>To <input v-model="quietTo" type="time"></label>
-                <button type="button" class="button" @click="saveQuietHours">Save quiet hours</button>
+            <p class="hint">No ringing, pop-ups or phone alerts. Messages still arrive.</p>
+            <div class="setting-row">
+                <span class="setting-label">From</span>
+                <div class="select-wrap"><select v-model="quietFrom" aria-label="Quiet hours start"><option value="">Off</option><option v-for="time in quietTimes" :key="time" :value="time">{{ time }}</option></select><Icon :icon="faChevronDown" /></div>
+                <span class="setting-label to">to</span>
+                <div class="select-wrap"><select v-model="quietTo" aria-label="Quiet hours end"><option value="">Off</option><option v-for="time in quietTimes" :key="time" :value="time">{{ time }}</option></select><Icon :icon="faChevronDown" /></div>
+                <button type="button" class="button" @click="saveQuietHours">Save</button>
             </div>
         </section>
 
@@ -279,31 +323,28 @@ onMounted(async () => {
             <h3>Phone and web push for</h3>
             <label v-for="kind in ['dm', 'group', 'mention']" :key="kind" class="toggle">
                 <input type="checkbox" :checked="settings.chat_push[kind] !== false" @change="saveSettings({ chat_push: { ...settings.chat_push, [kind]: settings.chat_push[kind] === false } })">
-                {{ { dm: "Direct messages", group: "Group chats", mention: "Mentions" }[kind] }}
+                {{ { dm: "Verbs", group: "Group chats", mention: "Mentions" }[kind] }}
             </label>
-            <div class="row">
-                <label>Verba message sound on the web
-                    <select :value="settings.colleague_alert_sound" @change="saveSettings({ colleague_alert_sound: ($event.target as HTMLSelectElement).value })">
-                        <option v-for="sound in settings.alert_sounds ?? []" :key="sound.key" :value="sound.key">{{ sound.label }}</option>
-                    </select>
-                </label>
-                <label>Pop-up time on the web
-                    <select :value="settings.alert_preview_seconds" @change="saveSettings({ alert_preview_seconds: Number(($event.target as HTMLSelectElement).value) })">
-                        <option v-for="seconds in [3, 4, 6, 8, 10, 15, 20]" :key="seconds" :value="seconds">{{ seconds }} s</option>
-                    </select>
-                </label>
+            <h3>Pop-ups on this computer</h3>
+            <p class="hint">Only for this computer. Your web and phone settings stay as they are.</p>
+            <label class="toggle"><input v-model="devicePreferences.popups" type="checkbox"> Show a pop-up for new messages</label>
+            <div class="setting-row">
+                <span class="setting-label">Sound</span>
+                <div class="select-wrap"><select v-model="devicePreferences.popupSound" aria-label="Pop-up sound" :disabled="!devicePreferences.popups"><option v-for="sound in POPUP_SOUNDS" :key="sound.key" :value="sound.key">{{ sound.label }}</option></select><Icon :icon="faChevronDown" /></div>
+                <button type="button" class="button" :disabled="!devicePreferences.popups" @click="playPopupSample"><Icon :icon="faPlay" /> Try it</button>
             </div>
+            <p class="hint">How long a pop-up stays is set by Windows: Settings, Accessibility, Visual effects, Dismiss notifications after.</p>
         </section>
 
         <section v-if="category === 'computer'">
             <h2>This computer</h2>
             <label class="toggle"><input type="checkbox" :checked="autostart" @change="toggleAutostart"> Open Verba when I sign in to this computer</label>
-            <label class="toggle"><input v-model="devicePreferences.popups" type="checkbox"> Pop-ups for new messages</label>
             <label class="toggle"><input v-model="devicePreferences.unreadOnIcon" type="checkbox"> Show unread count on the app icon</label>
             <label class="toggle"><input v-model="devicePreferences.ringWhenHidden" type="checkbox"> Ring for calls even when Verba is hidden</label>
             <p class="muted-text">Closing the window keeps Verba in the tray. Quit from the tray menu. Ctrl+Shift+V shows Verba from anywhere.</p>
         </section>
-        <p v-if="!settings && category !== 'availability' && category !== 'computer' && !problem" class="muted-text">Loading your settings…</p>
+        <AboutVerba v-if="category === 'about'" />
+        <p v-if="!settings && category !== 'availability' && category !== 'computer' && category !== 'about' && !problem" class="muted-text">Loading your settings…</p>
         </div>
         <Transition name="toast"><p v-if="saved" class="saved" role="status">{{ saved }}</p></Transition>
         <p v-if="problem" class="problem save-problem" role="alert">{{ problem }}</p>
@@ -352,7 +393,7 @@ h1 {
     transition: background 0.12s, color 0.12s;
 }
 
-.categories button .svg-inline--fa {
+.categories button .verba-icon {
     width: 16px;
     color: var(--chat-muted);
     transition: color 0.12s;
@@ -368,7 +409,7 @@ h1 {
     font-weight: 700;
 }
 
-.categories button.active .svg-inline--fa {
+.categories button.active .verba-icon {
     color: var(--desk-accent-text);
 }
 
@@ -473,15 +514,7 @@ select {
     padding: 6px 10px;
     font-size: 14px;
     background: var(--surface);
-}
-
-.emoji-field {
-    width: 60px;
-    text-align: center;
-}
-
-.grow {
-    flex: 1 1 220px;
+    color: var(--chat-text);
 }
 
 .chips {
@@ -537,12 +570,185 @@ select {
     transform: scale(1.08);
 }
 
-.badge-on {
-    background: color-mix(in srgb, #f2a705 12%, var(--surface));
-    color: #7c2d12;
-    border-radius: 999px;
-    padding: 1px 8px;
+.hint {
+    margin: -4px 0 2px;
+    font-size: 13px;
+    color: var(--chat-muted);
+}
+
+.status-field {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    max-width: 520px;
+    padding: 4px;
+    border: 1px solid var(--chat-line-strong);
+    border-radius: 10px;
+    background: var(--surface);
+    transition: border-color 0.12s, box-shadow 0.12s;
+}
+
+.status-field:focus-within {
+    border-color: var(--desk-accent);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--desk-accent) 18%, transparent);
+}
+
+.status-field input {
+    flex: 1;
+    min-width: 0;
+    border: 0;
+    background: transparent;
+    padding: 6px 4px;
+    outline: none;
+    box-shadow: none;
+}
+
+.emoji-pick {
+    width: 36px;
+    height: 36px;
+    flex: none;
+    border: 0;
+    border-radius: 8px;
+    background: var(--surface-soft);
+    font-size: 18px;
+    transition: background 0.12s, transform 0.12s;
+}
+
+.emoji-pick:hover {
+    background: var(--surface-hover);
+    transform: scale(1.05);
+}
+
+.field-clear {
+    width: 28px;
+    height: 28px;
+    flex: none;
+    display: grid;
+    place-items: center;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--chat-muted);
+}
+
+.field-clear:hover {
+    background: var(--surface-hover);
+    color: var(--chat-text);
+}
+
+.setting-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 10px;
+}
+
+.setting-label {
+    min-width: 80px;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--chat-muted);
+}
+
+.setting-label.to {
+    min-width: 0;
+}
+
+.presets {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 6px;
+    max-width: 640px;
+}
+
+.preset {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 12px;
+    border: 1px solid var(--chat-line);
+    border-radius: 10px;
+    background: transparent;
+    color: var(--chat-text);
+    font-size: 14px;
+    text-align: left;
+    transition: background 0.12s, border-color 0.12s;
+}
+
+.preset:hover {
+    background: var(--surface-soft);
+    border-color: var(--chat-line-strong);
+}
+
+.preset-emoji {
+    font-size: 18px;
+}
+
+.preset-when {
+    margin-left: auto;
     font-size: 12px;
+    color: var(--chat-faint);
+}
+
+.actions {
+    display: flex;
+    gap: 8px;
+}
+
+.state-line {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: -4px 0 2px;
+    font-size: 13px;
+    color: var(--chat-muted);
+}
+
+.state-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #2bac76;
+}
+
+.state-line.on {
+    color: var(--chat-text);
+}
+
+.state-line.on .state-dot {
+    background: #d98e04;
+}
+
+.select-wrap {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+}
+
+.select-wrap select {
+    appearance: none;
+    min-width: 100px;
+    height: 34px;
+    padding: 0 30px 0 12px;
+    border: 1px solid var(--chat-line-strong);
+    border-radius: 8px;
+    background: var(--surface);
+    color: var(--chat-text);
+    font-size: 14px;
+    cursor: pointer;
+}
+
+.select-wrap select:focus {
+    outline: none;
+    border-color: var(--desk-accent);
+}
+
+.select-wrap .verba-icon {
+    position: absolute;
+    right: 10px;
+    font-size: 10px;
+    color: var(--chat-muted);
+    pointer-events: none;
 }
 
 .themes {
@@ -659,6 +865,18 @@ select {
     display: flex;
     gap: 10px;
     align-items: center;
+    min-height: 28px;
     font-size: 14px;
+    cursor: pointer;
+}
+
+.toggle input {
+    width: 16px;
+    height: 16px;
+    margin: 0;
+    padding: 0;
+    flex: none;
+    accent-color: var(--desk-accent);
+    cursor: pointer;
 }
 </style>

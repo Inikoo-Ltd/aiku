@@ -81,7 +81,7 @@ Um produto descontinuado ou não à venda é enviado ao Wix com stock 0.
 
 ## Alterar ou remover produtos
 
-Não podes editar o nome, a descrição ou o preço de um produto Wix a partir de <b>Meus Produtos</b>. Altera-os no Wix.
+<b>Editar preço</b> altera apenas o preço no Wix. Os nomes e descrições que escreveste no Wix mantêm-se. Altera-os no Wix.
 
 Para desvincular ou remover produtos, marca-os primeiro na lista:
 

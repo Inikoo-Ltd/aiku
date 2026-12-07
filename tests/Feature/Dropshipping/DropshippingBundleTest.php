@@ -16,6 +16,7 @@ use App\Actions\Dropshipping\Bundle\StoreOrUpdateBundle;
 use App\Actions\Dropshipping\Bundle\UpdateBundle;
 use App\Actions\Dropshipping\CustomerSalesChannel\StoreCustomerSalesChannel;
 use App\Actions\Dropshipping\Portfolio\DeletePortfolio;
+use App\Actions\Dropshipping\Wix\Product\UpdateWixProduct;
 use App\Enums\Catalogue\Product\ProductStateEnum;
 use App\Enums\Catalogue\Shop\ShopStateEnum;
 use App\Enums\Catalogue\Shop\ShopTypeEnum;
@@ -1295,4 +1296,23 @@ test('a new title on an ordered bundle of several does not change how many are p
     UpdateBundle::make()->action($bundle, ['name' => 'New Title', 'products' => $products]);
 
     expect($quantityToPick())->toEqual($toPickWhenOrdered);
+});
+
+test('renaming a listed Wix bundle sends the new name, and leaves the merchant\'s Wix description alone (PRE-171)', function () {
+    $wixChannel = StoreCustomerSalesChannel::make()->action(
+        $this->customer,
+        $this->group->platforms()->where('type', PlatformTypeEnum::WIX)->first(),
+        []
+    );
+    $bundle = StoreBundle::make()->action($wixChannel, [
+        'name'     => 'Wix Bundle',
+        'products' => [['product_id' => $this->product->id, 'quantity' => 1]],
+    ]);
+    Portfolio::where('bundle_id', $bundle->id)->firstOrFail()->update(['platform_product_id' => 'wix-product']);
+
+    UpdateWixProduct::shouldRun()->once()->withArgs(fn ($portfolio, $withName, $withDescription) => $withName && !$withDescription);
+
+    UpdateBundle::make()->action($bundle, ['name' => 'Wix Bundle Renamed']);
+
+    expect(Portfolio::where('bundle_id', $bundle->id)->first()->customer_product_name)->toBe('Wix Bundle Renamed');
 });

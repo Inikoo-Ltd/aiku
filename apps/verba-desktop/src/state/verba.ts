@@ -22,6 +22,9 @@ import {
     remindAbout,
     sendMessage,
     postSlackMessage,
+    sendSlackFiles,
+    transcribeVoice,
+    uploadSlackFile,
     sendTyping,
     setMuted,
     setWatching,
@@ -158,7 +161,7 @@ export function conversationTitle(conversation: Conversation): string {
 export function deskTitle(desk: SlackDesk): string {
     if (directDeskIds.value.has(desk.id)) {
         const coworker = coworkerById(desk.other_user_id)
-        return coworker ? nicknameOf(coworker.id, coworker.name) : desk.name || "Direct message"
+        return coworker ? nicknameOf(coworker.id, coworker.name) : desk.name || "Verbs"
     }
     return desk.name || "channel"
 }
@@ -209,6 +212,13 @@ export async function refreshActivityUnread() {
     const counts = await loadActivityUnread()
     verba.activityUnread = counts.unread
     verba.missedCalls = counts.missed_calls
+}
+
+let activityRefreshTimer: ReturnType<typeof setTimeout> | undefined
+
+function refreshActivityUnreadSoon() {
+    clearTimeout(activityRefreshTimer)
+    activityRefreshTimer = setTimeout(() => void refreshActivityUnread().catch(() => undefined), 500)
 }
 
 async function refreshPeriodically() {
@@ -275,7 +285,7 @@ function receiveMessage(message: Message) {
         return
     }
     if (isReading({ kind: "verba", ulid: conversation.ulid })) {
-        void markConversationRead(conversation.ulid).catch(() => undefined)
+        void markConversationRead(conversation.ulid).then(refreshActivityUnreadSoon).catch(() => undefined)
         return
     }
     conversation.unread_count += 1
@@ -341,7 +351,7 @@ function receiveSlackMessage(payload: Record<string, unknown>) {
         return
     }
     if (isReading(target)) {
-        void markSlackRead(channelId).catch(() => undefined)
+        void markSlackRead(channelId).then(refreshActivityUnreadSoon).catch(() => undefined)
         return
     }
     desk.unread_count += 1
@@ -475,7 +485,7 @@ async function openConversation(requestedUlid: string) {
     if (conversation.unread_count > 0 || conversation.has_mention) {
         conversation.unread_count = 0
         conversation.has_mention = false
-        void markConversationRead(ulid).catch(() => undefined)
+        void markConversationRead(ulid).then(refreshActivityUnreadSoon).catch(() => undefined)
     }
 }
 
@@ -501,7 +511,7 @@ async function openDesk(channelId: number) {
     if (desk && (desk.unread_count > 0 || desk.unread_mentions > 0)) {
         desk.unread_count = 0
         desk.unread_mentions = 0
-        void markSlackRead(channelId).catch(() => undefined)
+        void markSlackRead(channelId).then(refreshActivityUnreadSoon).catch(() => undefined)
     }
 }
 
@@ -576,11 +586,21 @@ export async function sendToActiveChat(outgoing: OutgoingMessage) {
         return
     }
     if (target.kind === "slack") {
-        if (outgoing.body?.trim()) {
-            const text = outgoing.body.trim()
-            await postSlackMessage(target.id, text, { notifyEveryone: /(^|\s)@(channel|here|everyone)\b/.test(text) })
-            await refreshNewestSlackPage(target.id)
+        const text = outgoing.body?.trim() ?? ""
+        const notifyEveryone = /(^|\s)@(channel|here|everyone)\b|!(here|channel)/.test(text)
+        if (outgoing.voice) {
+            const [fileId, transcript] = await Promise.all([
+                uploadSlackFile(target.id, outgoing.voice.file, "voice-message.webm"),
+                transcribeVoice(outgoing.voice.file).catch(() => ""),
+            ])
+            await sendSlackFiles(target.id, { fileIds: [fileId], text: `🎤 ${transcript.trim() || "Voice message"}` })
+        } else if (outgoing.files?.length) {
+            const fileIds = await Promise.all(outgoing.files.map((file) => uploadSlackFile(target.id, file)))
+            await sendSlackFiles(target.id, { fileIds, text, notifyEveryone })
+        } else if (text) {
+            await postSlackMessage(target.id, text, { notifyEveryone })
         }
+        await refreshNewestSlackPage(target.id)
         return
     }
     const replyTo = verba.replyTo
@@ -590,12 +610,13 @@ export async function sendToActiveChat(outgoing: OutgoingMessage) {
         id: nextLocalId,
         conversation_ulid: target.ulid,
         user_id: verba.myId,
-        user_name: session.user?.name ?? "",
+        user_name: verba.settings?.chat_name ?? session.user?.name ?? "",
         body: outgoing.body?.trim() ?? "",
         reply_to: replyTo ? { id: replyTo.id, user_id: replyTo.user_id, user_name: replyTo.user_name, text: replyTo.body ?? "" } : null,
         created_at: new Date().toISOString(),
         local_state: "sending",
-        local_files: [...(outgoing.files ?? []).map((file) => file.name), ...(outgoing.voice ? ["Voice note"] : [])],
+        local_files: (outgoing.files ?? []).map((file) => file.name),
+        local_voice: outgoing.voice ? { url: URL.createObjectURL(outgoing.voice.file), seconds: outgoing.voice.seconds } : null,
     }
     verba.messages[target.ulid] ??= []
     verba.messages[target.ulid].push(local)
@@ -709,14 +730,14 @@ export function markTargetRead(target: ChatTarget | null) {
             conversation.unread_count = 0
             conversation.has_mention = false
         }
-        void markConversationRead(target.ulid).catch(() => undefined)
+        void markConversationRead(target.ulid).then(refreshActivityUnreadSoon).catch(() => undefined)
     } else if (target?.kind === "slack") {
         const desk = allDesks.value.find((candidate) => candidate.id === target.id)
         if (desk) {
             desk.unread_count = 0
             desk.unread_mentions = 0
         }
-        void markSlackRead(target.id).catch(() => undefined)
+        void markSlackRead(target.id).then(refreshActivityUnreadSoon).catch(() => undefined)
     }
 }
 
@@ -735,8 +756,8 @@ export async function markEverythingRead() {
         desk.unread_mentions = 0
     })
     await Promise.all([
-        ...unreadConversations.map((conversation) => markConversationRead(conversation.ulid).catch(() => undefined)),
-        ...unreadDirect.map((desk) => markSlackRead(desk.id).catch(() => undefined)),
+        ...unreadConversations.map((conversation) => markConversationRead(conversation.ulid).then(refreshActivityUnreadSoon).catch(() => undefined)),
+        ...unreadDirect.map((desk) => markSlackRead(desk.id).then(refreshActivityUnreadSoon).catch(() => undefined)),
         anyDeskUnread ? markAllSlackRead().catch(() => undefined) : Promise.resolve(),
     ])
 }

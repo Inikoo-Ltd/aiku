@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import HostedOrEmbedVideo from "@/Components/Video/HostedOrEmbedVideo.vue"
 import { ref, computed, nextTick, onMounted, onUnmounted, watch, inject } from "vue"
 import { faCube, faLink, faInfoCircle } from "@fal"
 import { faStar, faCircle, faBadgePercent } from "@fas"
@@ -307,7 +308,7 @@ watch(
 								<template v-if="fieldValue.department.showcase_video && embedUrl">
 									<div
 										class="relative w-full h-[220px] md:h-[280px] lg:h-[360px] 2xl:h-[500px]">
-										<iframe
+										<HostedOrEmbedVideo autoplay muted loop
 											v-if="screenType === 'desktop' && !videoDialogVisible && videoReady"
 											:src="embedUrl"
 											frameborder="0"
@@ -316,7 +317,7 @@ watch(
 											allowfullscreen
 											class="absolute inset-0 w-full h-full"
 											:title="fieldValue.department.name || ctrans('Department video')"
-											@load="calculateDescriptionHeight" />
+											@load="calculateDescriptionHeight" @loadedmetadata="calculateDescriptionHeight" />
 									</div>
 								</template>
 
@@ -325,7 +326,7 @@ watch(
 										:src="fieldValue.department.showcase_image"
 										:alt="fieldValue.department.name || 'showcase image'"
 										class="w-full h-[220px] md:h-[280px] lg:h-[360px] 2xl:h-[500px] object-cover"
-										@load="calculateDescriptionHeight" />
+										@load="calculateDescriptionHeight" @loadedmetadata="calculateDescriptionHeight" />
 								</template>
 
 								<template v-else>
@@ -381,7 +382,7 @@ watch(
 						<div class="aspect-[4/3] overflow-hidden" ref="mobileMediaRef">
 							<template v-if="fieldValue.department.showcase_video">
 								<div class="relative w-full h-full">
-									<iframe
+									<HostedOrEmbedVideo autoplay muted loop
 										v-if="mobileVideoActivated"
 										:title="fieldValue.department.name || ctrans('Department video')"
 										:src="embedUrl"
@@ -499,7 +500,7 @@ watch(
 			</button>
 
 			<div class="aspect-video overflow-hidden rounded-xl">
-				<iframe
+				<HostedOrEmbedVideo autoplay
 					:title="fieldValue.department.name || ctrans('Department video')"
 					v-if="videoDialogVisible && embedUrl"
 					:src="`${embedUrl}`"

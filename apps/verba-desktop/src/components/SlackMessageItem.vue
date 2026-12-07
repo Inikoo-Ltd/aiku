@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { openUrl } from "@tauri-apps/plugin-opener"
 import { computed, ref } from "vue"
-import { downloadFile } from "../api/media"
+import { openPreview, previewItemsOf, previewKindOf } from "../state/preview"
 import type { Avatar, SlackMessage } from "../api/types"
 import { firstProblemOf, pinOnSlack, reactOnSlack } from "../api/verba"
 import { faCommentDots, faCopy, faEllipsisV, faHistory, faPencil, faSmilePlus, faThumbtack, faTrashAlt } from "../icons"
@@ -13,9 +13,12 @@ import FloatingLayer from "./FloatingLayer.vue"
 import Icon from "./Icon.vue"
 import PersonAvatar from "./PersonAvatar.vue"
 import SignedMedia from "./SignedMedia.vue"
+import FileCard from "./FileCard.vue"
+import ImageAttachment from "./ImageAttachment.vue"
 import { hoverPerson, leavePerson } from "../state/personHover"
 
 const props = defineProps<{ message: SlackMessage, channelId: number, inThread?: boolean }>()
+const previewItems = computed(() => previewItemsOf(props.message.files ?? []))
 const emit = defineEmits<{ thread: [message: SlackMessage], edit: [message: SlackMessage], remove: [message: SlackMessage], versions: [message: SlackMessage] }>()
 
 const QUICK_REACTIONS = ["✅", "👀", "🙌"]
@@ -105,8 +108,9 @@ function onBodyClick(event: MouseEvent) {
             <p v-if="message.is_deleted" class="muted-text">This message was deleted.</p>
             <div v-else-if="text" class="text" @click="onBodyClick" v-html="renderMrkdwn(text)" />
             <template v-for="file in message.files ?? []" :key="file.url">
-                <SignedMedia v-if="file.is_image" :url="file.thumbnail_url || file.url" kind="image" :alt="file.name" />
-                <button v-else type="button" class="file" @click="downloadFile(file.url, file.name)">{{ file.name }} · Download</button>
+                <ImageAttachment v-if="file.is_image" :url="file.url" :thumbnail-url="file.thumbnail_url" :name="file.name" @open="openPreview(previewItems, file.url)" />
+                <SignedMedia v-else-if="file.is_video" :url="file.url" kind="video" :name="file.name" />
+                <FileCard v-else :name="file.name" :url="file.url" :size="file.size" :can-preview="!!previewKindOf(file)" @open="openPreview(previewItems, file.url)" />
             </template>
             <div v-if="message.reactions?.length" class="footer">
                 <button v-for="reaction in message.reactions" :key="reaction.name" type="button" class="reaction" :class="{ mine: message.my_reactions?.includes(reaction.name) }" @click="toggleReaction(reaction.name, reaction.unicode)">{{ reaction.unicode ?? `:${reaction.name}:` }} {{ reaction.count }}</button>
@@ -242,17 +246,6 @@ function onBodyClick(event: MouseEvent) {
 }
 
 .text :deep(a) {
-    color: var(--link);
-}
-
-.file {
-    display: block;
-    margin-top: 6px;
-    border: 1px solid var(--chat-line-strong);
-    background: var(--surface);
-    border-radius: 8px;
-    padding: 6px 10px;
-    font-size: 13px;
     color: var(--link);
 }
 

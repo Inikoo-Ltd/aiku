@@ -15,10 +15,12 @@ use App\Actions\Traits\Authorisations\WithCatalogueEditAuthorisation;
 use App\Actions\Traits\WithActionUpdate;
 use App\Actions\Traits\WithImageUpdate;
 use App\Models\Catalogue\Product;
+use App\Actions\Traits\WithHostedVideoUpload;
 use Lorisleiva\Actions\ActionRequest;
 
 class UpdateProductImages extends OrgAction
 {
+    use WithHostedVideoUpload;
     use WithCatalogueEditAuthorisation;
     use WithActionUpdate;
     use WithImageUpdate;
@@ -41,7 +43,7 @@ class UpdateProductImages extends OrgAction
 
     public function rules(): array
     {
-        return $this->imageUpdateRules();
+        return array_merge($this->imageUpdateRules(), $this->hostedVideoUploadRules());
     }
 
 
@@ -49,6 +51,10 @@ class UpdateProductImages extends OrgAction
     {
         $this->initialisationFromShop($product->shop, $request);
 
-        $this->handle($product, $this->validatedData);
+        $modelData = $this->queueHostedVideoUpload($product, 'video_url', $this->validatedData);
+
+        if ($modelData !== null) {
+            $this->handle($product, $modelData);
+        }
     }
 }

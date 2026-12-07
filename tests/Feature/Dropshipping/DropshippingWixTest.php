@@ -17,6 +17,7 @@ use App\Actions\Dropshipping\Wix\Product\SearchWixProducts;
 use App\Actions\Dropshipping\Wix\User\AuthenticateWixAccount;
 use App\Actions\Dropshipping\Wix\User\StoreWixUser;
 use App\Actions\Dropshipping\Wix\Webhooks\HandleWixAppInstanceInstalled;
+use App\Actions\Retina\Dropshipping\Portfolio\UpdateAndUploadRetinaPortfolioToCurrentChannel;
 use App\Enums\Catalogue\Shop\ShopStateEnum;
 use App\Enums\Catalogue\Shop\ShopTypeEnum;
 use App\Enums\Dropshipping\WixCatalogVersionEnum;
@@ -240,4 +241,30 @@ test('a failed catalogue version check keeps a remembered V1 (HELP-5111)', funct
     expect($wixUser->fresh()->getCatalogVersion())->toBe(WixCatalogVersionEnum::V1)
         ->and($wixUser->fresh()->data['catalog_version'])->toBe('V1_CATALOG')
         ->and(now()->diffInMinutes($wixUser->fresh()->data['catalog_version_checked_at']))->toBeLessThan(1);
+});
+
+test('a Wix price edit sends the price only, and an edited title only the name, never the merchant\'s description (PRE-171)', function () {
+    Http::swap(new HttpFactory());
+    Http::fake([
+        '*/oauth2/token'                 => Http::response(['access_token' => 'token', 'expires_in' => 3600]),
+        '*/stores/v3/provision/version'  => Http::response(['catalogVersion' => 'V3_CATALOG']),
+        '*/stores/v3/products/*'         => Http::response(['product' => ['id' => 'wix-product', 'revision' => '7', 'variantsInfo' => ['variants' => [['id' => 'wix-variant']]]]]),
+    ]);
+    $wixUser   = wixChannel($this->customer);
+    $portfolio = StorePortfolio::make()->action($wixUser->customerSalesChannel, $this->product, []);
+    $portfolio->update(['platform_product_id' => 'wix-product']);
+
+    $patches = fn () => collect(Http::recorded())->map(fn ($pair) => $pair[0])->filter(fn ($request) => $request->method() === 'PATCH')->values();
+
+    UpdateAndUploadRetinaPortfolioToCurrentChannel::make()->handle($portfolio->fresh(), ['pricing_type' => 'fixed', 'pricing_value' => 2]);
+
+    $product = $patches()->last()['product'];
+    expect($product)->not->toHaveKeys(['name', 'plainDescription'])
+        ->and($product['variantsInfo']['variants'][0]['price']['actualPrice']['amount'] ?? $product['variantsInfo']['variants'][0]['price'])->not->toBeNull();
+
+    UpdateAndUploadRetinaPortfolioToCurrentChannel::make()->handle($portfolio->fresh(), ['customer_product_name' => 'New title', 'customer_description' => $portfolio->fresh()->customer_description]);
+
+    $product = $patches()->last()['product'];
+    expect($product['name'])->toBe('New title')
+        ->and($product)->not->toHaveKey('plainDescription');
 });

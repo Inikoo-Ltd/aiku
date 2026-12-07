@@ -28,6 +28,12 @@ class StaffPresence
 {
     public const int ACTIVE_SECONDS = 15 * 60;
 
+    /**
+     * How long a status was set to last, kept with it so the next edit starts from the same choice: minutes, the end
+     * of the day or week, never, or a time picked by hand.
+     */
+    public const array CLEAR_AFTER = ['never', '30', '60', '240', 'today', 'week', 'pick'];
+
     public const string UNTIL_TURNED_OFF = '2099-12-31T00:00:00+00:00';
 
     private const int DEFINITIONS_SECONDS = 30;
@@ -101,7 +107,7 @@ class StaffPresence
             return null;
         }
 
-        return ['emoji' => Arr::get($status, 'emoji'), 'text' => Arr::get($status, 'text'), 'until' => $until];
+        return ['emoji' => Arr::get($status, 'emoji'), 'text' => Arr::get($status, 'text'), 'until' => $until, 'clear_after' => Arr::get($status, 'clear_after')];
     }
 
     private static function moment(mixed $value): ?CarbonInterface

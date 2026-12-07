@@ -519,6 +519,7 @@ class GetGroupNavigation
                     ['label' => __('Delivery'), 'icon' => ['fal', 'fa-rocket'], 'root' => 'grp.devops.delivery', 'route' => ['name' => 'grp.devops.delivery']],
                     ['label' => __('Telemetry'), 'icon' => ['fal', 'fa-chart-line'], 'root' => 'grp.devops.telemetry', 'route' => ['name' => 'grp.devops.telemetry']],
                     ['label' => __('Usage'), 'icon' => ['fal', 'fa-mouse-pointer'], 'root' => 'grp.devops.usage', 'route' => ['name' => 'grp.devops.usage']],
+                    ['label' => __('Apps'), 'icon' => ['fal', 'fa-mobile'], 'root' => 'grp.devops.apps', 'route' => ['name' => 'grp.devops.apps']],
                 ],
             ],
         ];

@@ -8,6 +8,7 @@
 
 namespace App\Actions\Helpers;
 
+use App\Actions\Helpers\Video\StoreHostedVideo;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Lorisleiva\Actions\Concerns\AsObject;
@@ -20,6 +21,10 @@ class GetVideoThumbnail
     {
         if (!$videoUrl) {
             return null;
+        }
+
+        if (StoreHostedVideo::isHostedVideo($videoUrl)) {
+            return StoreHostedVideo::posterUrl($videoUrl);
         }
 
         $host = parse_url($videoUrl, PHP_URL_HOST) ?? '';

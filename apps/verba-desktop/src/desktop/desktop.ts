@@ -13,11 +13,30 @@ export const popupsPausedUntil = ref(Number(localStorage.getItem(PAUSE_KEY) ?? 0
 
 const DEVICE_PREFERENCES_KEY = "verba.device-preferences"
 
-export const devicePreferences = reactive({
+export const POPUP_SOUNDS = [
+    { key: "IM", label: "Message" },
+    { key: "Default", label: "Windows default" },
+    { key: "SMS", label: "Text message" },
+    { key: "Mail", label: "Mail" },
+    { key: "Reminder", label: "Reminder" },
+    { key: "silent", label: "Silent" },
+] as const
+
+export type PopupSound = (typeof POPUP_SOUNDS)[number]["key"]
+
+interface DevicePreferences {
+    popups: boolean
+    unreadOnIcon: boolean
+    ringWhenHidden: boolean
+    popupSound: PopupSound
+}
+
+export const devicePreferences = reactive<DevicePreferences>({
     popups: true,
     unreadOnIcon: true,
     ringWhenHidden: true,
-    ...(JSON.parse(localStorage.getItem(DEVICE_PREFERENCES_KEY) ?? "{}") as Partial<{ popups: boolean, unreadOnIcon: boolean, ringWhenHidden: boolean }>),
+    popupSound: "IM",
+    ...(JSON.parse(localStorage.getItem(DEVICE_PREFERENCES_KEY) ?? "{}") as Partial<DevicePreferences>),
 })
 
 watch(devicePreferences, (preferences) => localStorage.setItem(DEVICE_PREFERENCES_KEY, JSON.stringify(preferences)), { deep: true })
@@ -47,7 +66,11 @@ export async function showPopup(title: string, body: string, chat: unknown) {
         return
     }
     chatFromLastPopup = chat
-    sendNotification({ title, body })
+    sendNotification({
+        title,
+        body,
+        ...(devicePreferences.popupSound === "silent" ? {} : { sound: devicePreferences.popupSound }),
+    })
 }
 
 export const showUnreadCount = (count: number) => invoke<void>("set_unread_count", { count: devicePreferences.unreadOnIcon ? count : 0 }).catch(() => undefined)
@@ -69,5 +92,15 @@ export async function startDesktopIntegration() {
         if (!(await isAutostartEnabled())) {
             await enableAutostart().catch(() => undefined)
         }
+    }
+}
+
+export async function playPopupSample() {
+    let allowed = await isPermissionGranted()
+    if (!allowed) {
+        allowed = (await requestPermission()) === "granted"
+    }
+    if (allowed) {
+        sendNotification({ title: "Verba", body: "This is how a new message pops up.", ...(devicePreferences.popupSound === "silent" ? {} : { sound: devicePreferences.popupSound }) })
     }
 }

@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref } from "vue"
 import { firstProblemOf, loadPersonCard, setNickname, type PersonCard } from "../api/verba"
-import { faCalendarAlt, faCheck, faChevronDown, faClock, faCommentDots, faPencil, faPhone, faTimes, faVideo } from "../icons"
+import { faCalendarAlt, faCheck, faChevronDown, faClock, faCommentDots, faMapPin, faPencil, faPhone, faTimes, faVideo } from "../icons"
+import { placeOf, timeApartFromMe, utcOffsetOf } from "../state/place"
 import { startCallIn } from "../state/calls"
 import { dayOf, timeOf } from "../state/messageText"
 import { isOnline, nicknameOf, startChatWith, verba } from "../state/verba"
@@ -23,6 +24,8 @@ const online = computed(() => isOnline(props.userId))
 const displayName = computed(() => (card.value ? nicknameOf(card.value.id, card.value.name) : ""))
 const hasNickname = computed(() => !!savedNickname.value && card.value && savedNickname.value !== card.value.name)
 const localTime = computed(() => (card.value?.timezone ? new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit", timeZone: card.value.timezone }).format(new Date()) : null))
+const utcOffset = computed(() => (card.value?.timezone ? utcOffsetOf(card.value.timezone) : null))
+const timeApart = computed(() => (card.value?.timezone ? timeApartFromMe(card.value.timezone) : null))
 const lastSeen = computed(() => (card.value?.last_active_at ? new Date(card.value.last_active_at * 1000).toISOString() : null))
 const presenceLine = computed(() => (online.value ? "Active now" : lastSeen.value ? `Last seen ${dayOf(lastSeen.value)} at ${timeOf(lastSeen.value)}` : "Away"))
 const isEditingName = ref(false)
@@ -155,10 +158,20 @@ async function saveNickname(value = nickname.value.trim()) {
                     </div>
                 </div>
 
-                <dl v-if="localTime || card.leave_until" class="details">
+                <dl v-if="localTime || card.leave_until || card.workplace" class="details">
                     <div v-if="localTime">
                         <dt><Icon :icon="faClock" /> Local time</dt>
-                        <dd>{{ localTime }}<span v-if="card.is_outside_hours" class="muted"> · outside working hours</span></dd>
+                        <dd>
+                            {{ localTime }}<span v-if="utcOffset" class="offset">{{ utcOffset }}</span>
+                            <span v-if="card.is_outside_hours || timeApart" class="muted sub">{{ [timeApart, card.is_outside_hours ? "outside working hours" : null].filter(Boolean).join(" · ") }}</span>
+                        </dd>
+                    </div>
+                    <div v-if="card.workplace">
+                        <dt><Icon :icon="faMapPin" /> Office</dt>
+                        <dd>
+                            {{ card.workplace.name }}
+                            <span v-if="placeOf(card.workplace)" class="muted sub">{{ placeOf(card.workplace) }}</span>
+                        </dd>
                     </div>
                     <div v-if="card.leave_until">
                         <dt><Icon :icon="faCalendarAlt" /> On leave</dt>
@@ -318,7 +331,7 @@ h2 {
     border-bottom-right-radius: 0;
 }
 
-.split .button:first-child .svg-inline--fa {
+.split .button:first-child .verba-icon {
     color: #2bac76;
 }
 
@@ -332,11 +345,11 @@ h2 {
     font-size: 11px;
 }
 
-.chevron .svg-inline--fa {
+.chevron .verba-icon {
     transition: transform 0.18s var(--ease-out);
 }
 
-.chevron.open .svg-inline--fa {
+.chevron.open .verba-icon {
     transform: rotate(180deg);
 }
 
@@ -382,6 +395,23 @@ dd {
 
 .muted {
     color: var(--chat-muted);
+}
+
+.offset {
+    margin-left: 8px;
+    padding: 1px 6px;
+    border-radius: 5px;
+    background: var(--surface-soft);
+    color: var(--chat-muted);
+    font-size: 11px;
+    font-weight: 600;
+    vertical-align: 1px;
+}
+
+.sub {
+    display: block;
+    margin-top: 2px;
+    font-size: 12px;
 }
 
 .name-line {

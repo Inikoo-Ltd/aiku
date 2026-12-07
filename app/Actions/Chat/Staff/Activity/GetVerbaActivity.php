@@ -30,7 +30,8 @@ use Lorisleiva\Actions\Concerns\AsAction;
 
 /**
  * What concerns one person in Verba over the last DAYS days, newest first: messages that mention them, and threads they
- * started, answered or were mentioned in (one row per thread, its newest answer by someone else), and their Verba direct messages, one row each. Slack channels are asked
+ * started, answered or were mentioned in (one row per thread, its newest answer by someone else), and their Verba direct messages, one row each.
+ * Everything inside a direct message, a mention or a reply too, is that one row, so every tab and the unread count agree. Slack channels are asked
  * through SlackChannel::visibleTo, so private channels and Slack DMs stay out as in search and mentions; Verba chats
  * only where they are a participant and never past the moment they left. Nothing is stored but the time they last looked.
  */
@@ -85,8 +86,43 @@ class GetVerbaActivity
             return 0;
         }
         $read = self::readKeys($user);
+        $rows = $this->rows($user, 'concerns', null, self::MAX_UNREAD + count($read), $seenAt);
+        $read = [...$read, ...$this->readInChat($rows, $user)];
 
-        return min(self::MAX_UNREAD, $this->rows($user, 'concerns', null, self::MAX_UNREAD + count($read), $seenAt)->reject(fn (array $row) => in_array(self::readKey($row), $read, true))->count());
+        return min(self::MAX_UNREAD, $rows->reject(fn (array $row) => in_array(self::readKey($row), $read, true))->count());
+    }
+
+    /**
+     * The rows the person already read in the chat itself, so reading a chat clears its Activity items as opening them
+     * here does: a Verba message up to their read position in that chat, and a Slack channel message (not a reply only
+     * in its thread, which the channel read position does not cover) up to their read position in that channel.
+     *
+     * @param  Collection<int, array{kind: string, source: string, id: int, replies: int, at: Carbon}>  $rows
+     *
+     * @return array<int, string>
+     */
+    private function readInChat(Collection $rows, User $user): array
+    {
+        $verbaIds = $rows->where('source', 'verba')->pluck('id')->all();
+        $slackIds = $rows->where('source', 'slack')->where('kind', 'mention')->pluck('id')->all();
+
+        $readVerba = $verbaIds === [] ? [] : DB::table('staff_messages')
+            ->join('staff_conversation_participants as reader', fn ($join) => $join->on('reader.staff_conversation_id', '=', 'staff_messages.staff_conversation_id')->where('reader.user_id', $user->id))
+            ->whereIn('staff_messages.id', $verbaIds)
+            ->whereColumn('staff_messages.created_at', '<=', 'reader.last_read_at')
+            ->pluck('staff_messages.id')->map(fn ($id) => (int) $id)->all();
+
+        $readSlack = $slackIds === [] ? [] : DB::table('slack_messages')
+            ->join('slack_channel_reads as reader', fn ($join) => $join->on('reader.slack_channel_id', '=', 'slack_messages.slack_channel_id')->where('reader.user_id', $user->id))
+            ->whereIn('slack_messages.id', $slackIds)
+            ->where(fn ($inChannel) => $inChannel->whereNull('slack_messages.thread_ts')->orWhereColumn('slack_messages.thread_ts', 'slack_messages.ts')->orWhere('slack_messages.subtype', 'thread_broadcast'))
+            ->whereColumn('slack_messages.ts', '<=', 'reader.last_read_ts')
+            ->pluck('slack_messages.id')->map(fn ($id) => (int) $id)->all();
+
+        return $rows
+            ->filter(fn (array $row) => in_array($row['id'], $row['source'] === 'verba' ? $readVerba : ($row['source'] === 'slack' ? $readSlack : []), true))
+            ->map(fn (array $row) => self::readKey($row))
+            ->values()->all();
     }
 
     /**
@@ -125,14 +161,13 @@ class GetVerbaActivity
         $from    = $after && $after->gt($from) ? $after : $from;
         $strict  = $after !== null;
         $sources = [];
-        $withDirects = $kind !== 'all';
         if (in_array($kind, ['all', 'concerns', 'mentions'], true)) {
             $sources[] = $this->slackMentions($user, $from, $before, $strict, $limit);
-            $sources[] = $this->staffMentions($user, $from, $before, $strict, $limit, $withDirects);
+            $sources[] = $this->staffMentions($user, $from, $before, $strict, $limit);
         }
         if (in_array($kind, ['all', 'concerns', 'threads'], true)) {
             $sources[] = $this->slackThreads($user, $from, $before, $strict, $limit);
-            $sources[] = $this->staffReplies($user, $from, $before, $strict, $limit, $withDirects);
+            $sources[] = $this->staffReplies($user, $from, $before, $strict, $limit);
         }
         if (in_array($kind, ['all', 'dms'], true)) {
             $sources[] = $this->staffDirects($user, $from, $before, $strict, $limit);
@@ -182,19 +217,19 @@ class GetVerbaActivity
             ->map(fn ($row) => ['kind' => 'thread', 'source' => 'slack', 'id' => (int) $row->id, 'replies' => (int) $row->replies, 'at' => Carbon::parse($row->sent_at)]);
     }
 
-    private function staffMentions(User $user, Carbon $from, ?Carbon $before, bool $strict, int $limit, bool $withDirects): Collection
+    private function staffMentions(User $user, Carbon $from, ?Carbon $before, bool $strict, int $limit): Collection
     {
         return $this->between($this->staffMessagesOfOthers($user), 'staff_messages.created_at', $from, $before, $strict)
-            ->when(!$withDirects, fn (Builder $query) => $this->inDirects($query, false))
+            ->tap(fn (Builder $query) => $this->inDirects($query, false))
             ->whereJsonContains('staff_messages.mentions', $user->id)
             ->latest('staff_messages.created_at')->limit($limit)->get(['staff_messages.id', 'staff_messages.created_at'])
             ->map(fn (StaffMessage $message) => ['kind' => 'mention', 'source' => 'verba', 'id' => $message->id, 'replies' => 0, 'at' => $message->created_at]);
     }
 
-    private function staffReplies(User $user, Carbon $from, ?Carbon $before, bool $strict, int $limit, bool $withDirects): Collection
+    private function staffReplies(User $user, Carbon $from, ?Carbon $before, bool $strict, int $limit): Collection
     {
         return $this->between($this->staffMessagesOfOthers($user), 'staff_messages.created_at', $from, $before, $strict)
-            ->when(!$withDirects, fn (Builder $query) => $this->inDirects($query, false))
+            ->tap(fn (Builder $query) => $this->inDirects($query, false))
             ->whereHas('parent', fn (Builder $parent) => $parent->where('user_id', $user->id))
             ->where(fn (Builder $query) => $query->whereNull('staff_messages.mentions')->orWhereJsonDoesntContain('staff_messages.mentions', $user->id))
             ->latest('staff_messages.created_at')->limit($limit)->get(['staff_messages.id', 'staff_messages.created_at'])
@@ -274,7 +309,7 @@ class GetVerbaActivity
     private function present(Collection $rows, User $user): array
     {
         $seenAt = self::seenAt($user);
-        $read   = self::readKeys($user);
+        $read   = [...self::readKeys($user), ...$this->readInChat($rows, $user)];
         $isUnread = fn (array $row) => $seenAt !== null && $row['at']->gt($seenAt) && !in_array(self::readKey($row), $read, true);
         $slack  = SlackMessage::whereIn('id', $rows->where('source', 'slack')->pluck('id'))
             ->with(['channel:id,name', 'user', 'slackUser:id,slack_id,user_id,name,real_name,display_name,is_bot', 'slackUser.user'])->get()->keyBy('id');

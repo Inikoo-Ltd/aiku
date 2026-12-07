@@ -24,7 +24,7 @@ import UsageDailyChart from "@/Components/DevOps/UsageDailyChart.vue"
 import UsageHourHeatmap from "@/Components/DevOps/UsageHourHeatmap.vue"
 import UsageElementName from "@/Components/DevOps/UsageElementName.vue"
 import UsageDetail from "@/Components/DevOps/UsageDetail.vue"
-import { change, ComparedPerson, DetailKind, elementName, emptyCell, heatColour, HeatMetric, heatRamp, heatZero, hours, number, pageName, Usage, usageColumns, UsageDetailData } from "@/Components/DevOps/usage"
+import { change, ComparedPerson, DetailKind, elementName, emptyCell, heatColour, HeatMetric, heatRamp, heatZero, hours, number, pageName, Usage, usageColumns, UsageDetailData, UsageZone } from "@/Components/DevOps/usage"
 
 export type { Usage, UsageDetailData }
 
@@ -57,10 +57,11 @@ const opened = ref<{ kind: DetailKind, key: string } | null>(requestedKind && de
 const requestedSection = query.get("usage_section") ?? ""
 const current = ref<SectionKey>(opened.value ? detailSections[opened.value.kind] : (sectionKeys.value.includes(requestedSection) ? requestedSection as SectionKey : "overview"))
 const range = ref<number>([7, 30, 90].includes(Number(query.get("usage_range"))) ? Number(query.get("usage_range")) : 30)
+const zone = ref<UsageZone>(query.get("usage_tz") === "utc" ? "utc" : "local")
 const compareUsers = ref<(number | null)[]>((query.get("usage_users") ?? "").split(",").map(Number).filter(Boolean).concat([null, null]).slice(0, 2))
 
-const report = computed(() => props.usage && props.usage.days === range.value ? props.usage : null)
-const openedDetail = computed(() => props.detail && opened.value && props.detail.kind === opened.value.kind && props.detail.key === opened.value.key && props.detail.days === range.value ? props.detail : null)
+const report = computed(() => props.usage && props.usage.days === range.value && props.usage.zone === zone.value ? props.usage : null)
+const openedDetail = computed(() => props.detail && opened.value && props.detail.kind === opened.value.kind && props.detail.key === opened.value.key && props.detail.days === range.value && props.detail.zone === zone.value ? props.detail : null)
 const comparedIds = computed(() => compareUsers.value.filter((userId): userId is number => !!userId))
 const isCompareLoaded = computed(() => comparedIds.value.length === 2
     ? props.usage?.compare?.map(person => person.user_id).join(",") === comparedIds.value.join(",")
@@ -78,6 +79,7 @@ const sync = () => {
         usage_kind: opened.value?.kind ?? null,
         usage_key: opened.value?.key ?? null,
         usage_users: comparedIds.value.length === 2 ? comparedIds.value.join(",") : null,
+        usage_tz: zone.value === "utc" ? "utc" : null,
     }
     if (!only.length) {
         const url = new URL(window.location.href)
@@ -99,6 +101,14 @@ const setRange = (days: number) => {
     range.value = days
     sync()
 }
+const setZone = (value: UsageZone) => {
+    zone.value = value
+    sync()
+}
+const zoneOptions = computed(() => [
+    { label: ctrans("Local time"), value: "local" },
+    { label: "UTC", value: "utc" },
+])
 const open = (kind: DetailKind, key: string) => {
     opened.value = { kind, key }
     current.value = detailSections[kind]
@@ -392,6 +402,7 @@ const comparedModules = computed(() => {
             <div v-else class="rounded-lg border bg-white">
                 <div class="flex flex-wrap items-center gap-3 border-b p-3">
                     <SegmentedToggle v-model="heatMetric" :options="heatMetricOptions" :aria-label="ctrans('Heatmap metric')" />
+                    <SegmentedToggle :model-value="zone" :options="zoneOptions" :aria-label="ctrans('Time zone')" @update:model-value="value => setZone(value as UsageZone)" />
                     <span class="ml-auto flex items-center gap-1 text-xs text-gray-500">
                         {{ ctrans("Less") }}
                         <span v-for="colour in [heatZero, ...heatRamp]" :key="colour" class="inline-block h-2.5 w-2.5 rounded-sm" :style="{ backgroundColor: colour }" />

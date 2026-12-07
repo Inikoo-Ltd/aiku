@@ -31,7 +31,7 @@ import { Link, router, usePage } from "@inertiajs/vue3"
 import axios from "axios"
 import { formatDistanceToNow } from "date-fns"
 import { library } from "@fortawesome/fontawesome-svg-core"
-import { faBirthdayCake, faBox, faBullhorn, faChartLine, faEdit, faNewspaper, faPhone, faUsers, faVideo, faWarehouse, faUserFriends, faCircle, faArrowRight, faGift, faHashtag, faLink, faCheck, faLock, faSearch, faCommentDots, faPalette, faDownload, faBell, faSpinnerThird, faChevronDown } from "@fal"
+import { faBirthdayCake, faBox, faBullhorn, faChartLine, faEdit, faNewspaper, faPhone, faUsers, faVideo, faWarehouse, faUserFriends, faCircle, faArrowRight, faGift, faHashtag, faLink, faCheck, faLock, faSearch, faCommentDots, faPalette, faDownload, faBell, faSpinnerThird, faChevronDown, faDesktop } from "@fal"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { faSlack } from "@fortawesome/free-brands-svg-icons"
 import Image from "@/Common/Components/Image.vue"
@@ -49,7 +49,7 @@ import { useStaffCalls, type StaffCallKind } from "@/Stores/staff-calls"
 import { readCachedHome, writeCachedHome } from "@/Composables/useStaffChatCache"
 import { useVerbaDeviceOffers } from "@/Composables/useVerbaApp"
 
-library.add(faBirthdayCake, faBox, faBullhorn, faChartLine, faEdit, faNewspaper, faPhone, faUsers, faVideo, faWarehouse, faUserFriends, faCircle, faArrowRight, faGift, faHashtag, faLink, faCheck, faLock, faSearch, faCommentDots, faPalette, faDownload, faBell, faSpinnerThird, faChevronDown)
+library.add(faBirthdayCake, faBox, faBullhorn, faChartLine, faEdit, faNewspaper, faPhone, faUsers, faVideo, faWarehouse, faUserFriends, faCircle, faArrowRight, faGift, faHashtag, faLink, faCheck, faLock, faSearch, faCommentDots, faPalette, faDownload, faBell, faSpinnerThird, faChevronDown, faDesktop)
 
 interface Story {
     id: number
@@ -175,6 +175,16 @@ const picker = ref<HTMLElement | null>(null)
 const pickerLeft = ref(0)
 
 const isPhone = useMediaQuery("(max-width: 767px)")
+
+type DesktopDownload = { platform: string; label: string; size: number | null; url: string }
+const desktopRelease = ref<{ version: string | null; downloads: DesktopDownload[] } | null>(null)
+const ownPlatform = /Windows/i.test(navigator.userAgent) ? "windows" : /Mac/i.test(navigator.userAgent) ? "darwin" : null
+const desktopDownload = computed(() => {
+    const downloads = desktopRelease.value?.downloads ?? []
+    return downloads.find((download) => ownPlatform && download.platform.startsWith(ownPlatform)) ?? (ownPlatform ? null : downloads[0] ?? null)
+})
+const otherDesktopDownloads = computed(() => (desktopRelease.value?.downloads ?? []).filter((download) => download !== desktopDownload.value))
+const megabytes = (size: number | null) => (size ? `${Math.round(size / 1_000_000)} MB` : "")
 const filterStrip = ref<HTMLElement | null>(null)
 const { canScrollLeft: filterLeft, canScrollRight: filterRight, scrollBy: scrollFilters } = useScrollArrows(filterStrip)
 
@@ -287,6 +297,9 @@ const showHome = (home: Home) => {
 }
 
 onMounted(async () => {
+    axios.get(route("grp.chat.staff.desktop.downloads"), { headers: { "X-Background-Request": "1" } })
+        .then(({ data }) => (desktopRelease.value = data))
+        .catch(() => null)
     const userId = user.value?.id
     const download = reuseRecentHome(() => axios.get<Home>(route("grp.chat.staff.home")))
     download.catch(() => null)
@@ -487,6 +500,22 @@ onMounted(async () => {
                 </section>
 
                 <aside class="space-y-4">
+                    <section v-if="desktopDownload && !isPhone" class="rounded-xl border border-gray-200 bg-white p-4">
+                        <div class="flex items-start gap-3">
+                            <span class="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-[var(--app-accent-soft)] text-lg text-[var(--app-accent)]"><FontAwesomeIcon icon="fal fa-desktop" fixed-width aria-hidden="true" /></span>
+                            <div class="min-w-0">
+                                <h2 class="text-sm font-semibold text-gray-900">{{ ctrans("Verba for :platform", { platform: desktopDownload.label }) }}</h2>
+                                <p class="mt-0.5 text-xs leading-relaxed text-gray-500">{{ ctrans("Faster chats, and messages and calls still reach you with aiku closed. It waits in the tray.") }}</p>
+                            </div>
+                        </div>
+                        <a :href="desktopDownload.url" class="mt-3 flex w-full items-center justify-center gap-2 rounded-lg bg-[var(--app-accent)] px-3 py-2 text-sm font-semibold text-[var(--app-accent-text)] transition hover:bg-[var(--app-accent-strong)] focus:outline-none focus:ring-2 focus:ring-[var(--app-accent)] focus:ring-offset-2">
+                            <FontAwesomeIcon icon="fal fa-download" fixed-width aria-hidden="true" />{{ ctrans("Download") }}
+                        </a>
+                        <p class="mt-2 text-center text-xs text-gray-400">
+                            {{ ctrans("Version :version", { version: desktopRelease?.version ?? "" }) }}<template v-if="desktopDownload.size"> · {{ megabytes(desktopDownload.size) }}</template>
+                            <template v-for="other in otherDesktopDownloads" :key="other.platform"> · <a :href="other.url" class="underline hover:text-gray-600">{{ other.label }}</a></template>
+                        </p>
+                    </section>
                     <section class="rounded-xl border border-gray-200 bg-white p-4 max-md:p-3">
                         <h2 class="mb-2 text-sm font-semibold text-gray-900">{{ ctrans("People") }}</h2>
                         <span class="relative block">

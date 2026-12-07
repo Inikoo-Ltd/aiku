@@ -11,6 +11,7 @@ namespace App\Mcp\Tools;
 use App\Actions\Chat\Staff\SendStaffBotMessage;
 use App\Actions\Chat\Staff\SendStaffMessage;
 use App\Actions\Chat\Staff\Slack\Write\SendSlackMessage;
+use App\Actions\Chat\Staff\Slack\Write\SlackWriteAccess;
 use App\Actions\Chat\Staff\Slack\Write\SlackWriteClient;
 use App\Actions\Chat\Staff\Slack\Write\SlackWriteException;
 use App\Actions\Chat\Staff\Slack\Write\UploadSlackFile;
@@ -40,7 +41,7 @@ use Laravel\Mcp\Server\Tool;
  * person's chat with Aiku through SendStaffBotMessage, the same chat every automatic notice uses, so nobody gets a second Aiku chat. Not written to the AI changes log, and LogMcpRequest keeps neither text nor
  * request_text, because what staff write to each other stays out of every log (INI-427).
  */
-#[Description('Sends a message in the user\'s name to one of their Verba conversations or V·Desks (conversation, an id from verba-tool), or a Verba direct message to one colleague (to, their aiku username): give one or the other. With to, the message comes from the aiku bot account and starts with the user\'s name (an assistant signed in as a bot account sends as that account), the user does not see that conversation, and answers do not come back to them. Without confirm=true nothing is sent: a preview comes back with where it goes, whether it goes to Slack, the exact text and a confirm_token; show it to the user and send only after they say yes in their own words, calling again with the same arguments, confirm=true, that confirm_token and their request text. A token sends once, only the message it was previewed for. reply_to answers a Verba message (its id) and thread_ts replies in a Slack thread. upload_id (assistant accounts in a private V·Desk the Aiku Slack app is in) posts a picture or file uploaded to the link from ticket-upload-link-tool, with the text as its caption. Plain text only: @mentions of Slack people, @here and @channel are not turned into notifications. Only where the user may write in Verba: a conversation they are still in, or a V·Desk or Slack DM they may write in (Slack rules apply: private Slack V·Desks are read only, except for the aiku and wayan assistant accounts, which post as Aiku in those the Aiku Slack app is in; DMs need their Slack connected with the private opt-in).')]
+#[Description('Sends a message in the user\'s name to one of their Verba conversations or V·Desks (conversation, an id from verba-tool), or a Verba direct message to one colleague (to, their aiku username): give one or the other. With to, the message comes from the user in their Verba direct message with that colleague (started if they never had one) when the preview says from is the user, and answers come back to them; otherwise it comes from the aiku bot account and starts with the user\'s name (an assistant signed in as a bot account sends as that account), the user does not see that conversation, and answers do not come back to them. Without confirm=true nothing is sent: a preview comes back with where it goes, whether it goes to Slack, the exact text and a confirm_token; show it to the user and send only after they say yes in their own words, calling again with the same arguments, confirm=true, that confirm_token and their request text. A token sends once, only the message it was previewed for. reply_to answers a Verba message (its id) and thread_ts replies in a Slack thread. upload_id (assistant accounts in a private V·Desk the Aiku Slack app is in) posts a picture or file uploaded to the link from ticket-upload-link-tool, with the text as its caption. Plain text only: @mentions of Slack people, @here and @channel are not turned into notifications. Only where the user may write in Verba: a conversation they are still in, or a V·Desk or Slack DM they may write in (Slack rules apply: private Slack V·Desks are read only, except for the aiku and wayan assistant accounts, which post as Aiku in those the Aiku Slack app is in; DMs need their Slack connected with the private opt-in).')]
 class VerbaSendTool extends Tool
 {
     use WithVerbaConversation;
@@ -127,9 +128,12 @@ class VerbaSendTool extends Tool
             return Response::error('Write a message first. Nothing was sent.');
         }
 
-        $sender = $this->botSender($user);
+        $sender = !$user->is_bot && $user->can_use_mcp_verba_as_me ? $user : $this->botSender($user);
         if (!$sender) {
             return Response::error('The aiku bot account that sends direct messages is missing or switched off. Nothing was sent.');
+        }
+        if ($sender->is($user) && !$user->is_bot && SlackWriteAccess::joinPending($user, ignoreJoinLater: true) !== null) {
+            return Response::error('This person has not joined Verba yet, so they cannot send direct messages in aiku. Nothing was sent.');
         }
         if (!$sender->is($user)) {
             $text = trim(strip_tags($user->contact_name ?: $user->username)).' via aiku'."\n".$text;
@@ -378,7 +382,7 @@ class VerbaSendTool extends Tool
     {
         return [
             'conversation' => $schema->string()->description('Id from verba-tool: a Verba conversation id or slack-<number>. Not together with to'),
-            'to'           => $schema->string()->description('aiku username of one colleague, to send them a Verba direct message from the aiku bot account. Not together with conversation'),
+            'to'           => $schema->string()->description('aiku username of one colleague, to send them a Verba direct message: from the user when the preview says so, otherwise from the aiku bot account with the user\'s name. Not together with conversation'),
             'aiku_to'      => $schema->string()->description('aiku and wayan accounts only: the aiku username of the colleague to write to as Aiku in their chat with Aiku, instead of conversation or to'),
             'text'         => $schema->string()->description('The message, plain text, exactly as the user approved it')->required(),
             'reply_to'     => $schema->integer()->description('Verba only: id of the message to answer'),

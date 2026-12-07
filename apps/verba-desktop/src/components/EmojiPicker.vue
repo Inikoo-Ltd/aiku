@@ -36,8 +36,8 @@ const visibleGroups = computed(() => (filter.value ? groups.map((group) => ({ ..
 
 <style scoped>
 .picker {
-    width: 300px;
-    max-height: 340px;
+    width: 328px;
+    max-height: 360px;
     display: flex;
     flex-direction: column;
     background: var(--surface);
@@ -50,13 +50,23 @@ const visibleGroups = computed(() => (filter.value ? groups.map((group) => ({ ..
 
 .filter {
     border: 1px solid var(--chat-line-strong);
-    border-radius: 6px;
-    padding: 5px 8px;
+    border-radius: 8px;
+    padding: 7px 10px;
     font-size: 13px;
+    background: var(--surface-soft);
+    color: var(--chat-text);
+    outline: none;
+}
+
+.filter:focus {
+    border-color: var(--desk-accent);
 }
 
 .groups {
-    overflow: auto;
+    overflow-x: hidden;
+    overflow-y: auto;
+    margin-right: -4px;
+    padding-right: 4px;
 }
 
 p {
@@ -68,15 +78,25 @@ p {
 
 .grid {
     display: grid;
-    grid-template-columns: repeat(8, 1fr);
+    grid-template-columns: repeat(8, minmax(0, 1fr));
 }
 
 .grid button {
+    min-width: 0;
+    padding: 0;
     border: 0;
     background: transparent;
     font-size: 20px;
-    height: 32px;
+    line-height: 1;
+    height: 34px;
     border-radius: 6px;
+    display: grid;
+    place-items: center;
+    transition: background 0.1s, transform 0.1s;
+}
+
+.grid button:active {
+    transform: scale(0.9);
 }
 
 .grid button:hover {

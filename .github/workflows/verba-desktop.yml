@@ -1,0 +1,254 @@
+name: Verba Desktop
+
+on:
+  push:
+    tags:
+      - "verba-desktop-v*"
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: "Publish to staff (upload to R2 and point latest.json at this build)"
+        type: boolean
+        default: false
+      notes:
+        description: "What changed, shown in the update card"
+        type: string
+        default: ""
+
+concurrency:
+  group: verba-desktop-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: ${{ matrix.label }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - label: Windows
+            runner: windows-latest
+            target: x86_64-pc-windows-msvc
+            platform: windows-x86_64
+            bundles: nsis
+          - label: Mac with Apple silicon
+            runner: macos-latest
+            target: aarch64-apple-darwin
+            platform: darwin-aarch64
+            bundles: app,dmg
+          - label: Mac with Intel
+            runner: macos-latest
+            target: x86_64-apple-darwin
+            platform: darwin-x86_64
+            bundles: app,dmg
+    env:
+      VITE_AIKU_API_BASE_URL: https://app.aiku.io
+      VITE_AIKU_APP_KEY: ${{ secrets.VERBA_DESKTOP_APP_KEY }}
+      TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+      TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+      UPDATER_PUBKEY: ${{ secrets.TAURI_UPDATER_PUBKEY }}
+      BUNDLE_DIR: apps/verba-desktop/src-tauri/target/${{ matrix.target }}/release/bundle
+    steps:
+      - name: Check the secrets are set
+        shell: bash
+        run: |
+          missing=()
+          [[ -n "$VITE_AIKU_APP_KEY" ]] || missing+=("secret VERBA_DESKTOP_APP_KEY")
+          [[ -n "$TAURI_SIGNING_PRIVATE_KEY" ]] || missing+=("secret TAURI_SIGNING_PRIVATE_KEY")
+          [[ -n "$UPDATER_PUBKEY" ]] || missing+=("secret TAURI_UPDATER_PUBKEY")
+          if (( ${#missing[@]} )); then
+            echo "::error::Add these to the repository first: ${missing[*]}"
+            exit 1
+          fi
+
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: apps/verba-desktop
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/verba-desktop/package-lock.json
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: apps/verba-desktop/src-tauri -> target
+          key: ${{ matrix.target }}
+
+      - name: Install
+        working-directory: apps/verba-desktop
+        run: npm ci --no-audit --no-fund
+
+      - name: Azure Trusted Signing tool
+        if: runner.os == 'Windows'
+        id: windows_signing
+        shell: bash
+        env:
+          SIGNING_ACCOUNT: ${{ vars.AZURE_SIGNING_ACCOUNT }}
+          SIGNING_PROFILE: ${{ vars.AZURE_SIGNING_PROFILE }}
+          SIGNING_ENDPOINT: ${{ vars.AZURE_SIGNING_ENDPOINT }}
+        run: |
+          if [[ -z "$SIGNING_ACCOUNT" || -z "$SIGNING_PROFILE" || -z "$SIGNING_ENDPOINT" ]]; then
+            echo "::warning::Azure Trusted Signing is not set up yet, so this installer is unsigned and Windows SmartScreen will warn when it is opened."
+            echo "command=" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          cargo install --locked trusted-signing-cli
+          echo "command=trusted-signing-cli -e $SIGNING_ENDPOINT -a $SIGNING_ACCOUNT -c $SIGNING_PROFILE -d Verba %1" >> "$GITHUB_OUTPUT"
+
+      - name: Build settings
+        id: settings
+        shell: bash
+        env:
+          WINDOWS_SIGN_COMMAND: ${{ steps.windows_signing.outputs.command }}
+          IS_MAC: ${{ runner.os == 'macOS' }}
+        run: |
+          config="$RUNNER_TEMP/verba-ci.conf.json"
+          jq -n \
+            --arg pubkey "$UPDATER_PUBKEY" \
+            --arg signCommand "$WINDOWS_SIGN_COMMAND" \
+            --argjson isMac "$IS_MAC" \
+            '{bundle: {createUpdaterArtifacts: true}, plugins: {updater: {pubkey: $pubkey}}}
+             * (if $signCommand != "" then {bundle: {windows: {signCommand: $signCommand}}} else {} end)
+             * (if $isMac then {bundle: {macOS: {signingIdentity: "-"}}} else {} end)' > "$config"
+          echo "config=$config" >> "$GITHUB_OUTPUT"
+
+      - name: Build
+        uses: tauri-apps/tauri-action@v0
+        env:
+          AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
+          AZURE_CLIENT_SECRET: ${{ secrets.AZURE_CLIENT_SECRET }}
+          AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+        with:
+          projectPath: apps/verba-desktop
+          tauriScript: npx tauri
+          args: --target ${{ matrix.target }} --bundles ${{ matrix.bundles }} --config ${{ steps.settings.outputs.config }}
+
+      - name: Check the installer is signed
+        if: runner.os == 'Windows' && vars.AZURE_SIGNING_ACCOUNT != ''
+        shell: pwsh
+        run: |
+          Get-ChildItem "$env:BUNDLE_DIR/nsis/*.exe" | ForEach-Object {
+            $signature = Get-AuthenticodeSignature $_.FullName
+            if ($signature.Status -ne "Valid") { throw "$($_.Name) is not signed: $($signature.StatusMessage)" }
+            Write-Host "$($_.Name) is signed by $($signature.SignerCertificate.Subject)"
+          }
+
+      - name: Collect the release files
+        shell: bash
+        env:
+          PLATFORM: ${{ matrix.platform }}
+        run: |
+          out="release/$PLATFORM"
+          mkdir -p "$out"
+          if [[ "$RUNNER_OS" == "Windows" ]]; then
+            installer=$(ls "$BUNDLE_DIR"/nsis/*-setup.exe | head -n 1)
+            updater="$installer"
+          else
+            installer=$(ls "$BUNDLE_DIR"/dmg/*.dmg | head -n 1)
+            updater=$(ls "$BUNDLE_DIR"/macos/*.app.tar.gz | head -n 1)
+            cp "$updater" "$out/"
+          fi
+          cp "$installer" "$out/"
+          jq -n \
+            --arg installer "$(basename "$installer")" \
+            --arg updater "$(basename "$updater")" \
+            --rawfile signature "$updater.sig" \
+            --argjson size "$(wc -c < "$installer" | tr -d ' ')" \
+            '{installer: $installer, updater: $updater, signature: ($signature | rtrimstr("\n") | rtrimstr("\r")), size: $size}' > "$out/files.json"
+          ls -la "$out"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: verba-desktop-${{ matrix.platform }}
+          path: release/${{ matrix.platform }}
+          if-no-files-found: error
+          retention-days: 30
+
+  publish:
+    name: Publish to staff
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/verba-desktop-v') || inputs.publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      AWS_ACCESS_KEY_ID: ${{ secrets.VERBA_DESKTOP_R2_ACCESS_KEY }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.VERBA_DESKTOP_R2_SECRET_KEY }}
+      AWS_DEFAULT_REGION: auto
+      AWS_REQUEST_CHECKSUM_CALCULATION: when_required
+      AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
+      R2_ENDPOINT: ${{ secrets.VERBA_DESKTOP_R2_ENDPOINT }}
+      R2_BUCKET: ${{ secrets.VERBA_DESKTOP_R2_BUCKET_NAME }}
+    steps:
+      - name: Check the secrets are set
+        run: |
+          missing=()
+          [[ -n "$AWS_ACCESS_KEY_ID" ]] || missing+=("VERBA_DESKTOP_R2_ACCESS_KEY")
+          [[ -n "$AWS_SECRET_ACCESS_KEY" ]] || missing+=("VERBA_DESKTOP_R2_SECRET_KEY")
+          [[ -n "$R2_ENDPOINT" ]] || missing+=("VERBA_DESKTOP_R2_ENDPOINT")
+          [[ -n "$R2_BUCKET" ]] || missing+=("VERBA_DESKTOP_R2_BUCKET_NAME")
+          if (( ${#missing[@]} )); then
+            echo "::error::Add these repository secrets first: ${missing[*]}"
+            exit 1
+          fi
+
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            apps/verba-desktop/src-tauri/tauri.conf.json
+            apps/verba-desktop/whats-new.json
+          sparse-checkout-cone-mode: false
+
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: verba-desktop-*
+          path: release
+
+      - name: Upload the release and point latest.json at it
+        env:
+          NOTES: ${{ inputs.notes }}
+        run: |
+          version=$(jq -r .version apps/verba-desktop/src-tauri/tauri.conf.json)
+          if [[ "$GITHUB_REF_TYPE" == "tag" && "$GITHUB_REF_NAME" != "verba-desktop-v$version" ]]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match version $version in tauri.conf.json"
+            exit 1
+          fi
+          whats_new=apps/verba-desktop/whats-new.json
+          if [[ "$(jq -r '.[0].version' "$whats_new")" != "$version" ]]; then
+            echo "::error::apps/verba-desktop/whats-new.json has no entry for $version at the top. Write what changed before releasing."
+            exit 1
+          fi
+          if [[ -z "$NOTES" ]]; then
+            NOTES=$(jq -r '.[0].title' "$whats_new")
+          fi
+          prefix="verba-desktop/releases/$version"
+          manifest=$(jq -n --arg version "$version" --arg notes "$NOTES" --arg pub_date "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+            '{version: $version, notes: $notes, pub_date: $pub_date, platforms: {}}')
+          for dir in release/verba-desktop-*/; do
+            platform=$(basename "$dir")
+            platform=${platform#verba-desktop-}
+            files="$dir/files.json"
+            installer=$(jq -r .installer "$files")
+            updater=$(jq -r .updater "$files")
+            for name in $(printf '%s\n' "$installer" "$updater" | sort -u); do
+              aws s3 cp "$dir/$name" "s3://$R2_BUCKET/$prefix/$platform/$name" --endpoint-url "$R2_ENDPOINT" --only-show-errors
+            done
+            manifest=$(jq --arg platform "$platform" --arg prefix "$prefix/$platform" --slurpfile files "$files" \
+              '.platforms[$platform] = {installer: "\($prefix)/\($files[0].installer)", updater: "\($prefix)/\($files[0].updater)", signature: $files[0].signature, size: $files[0].size}' <<< "$manifest")
+          done
+          echo "$manifest" > latest.json
+          jq '.platforms |= map_values(del(.signature))' latest.json
+          aws s3 cp "$whats_new" "s3://$R2_BUCKET/verba-desktop/whats-new.json" --endpoint-url "$R2_ENDPOINT" --content-type application/json --cache-control no-cache --only-show-errors
+          aws s3 cp latest.json "s3://$R2_BUCKET/verba-desktop/latest.json" --endpoint-url "$R2_ENDPOINT" --content-type application/json --cache-control no-cache --only-show-errors
+          echo "### Verba Desktop $version is live" >> "$GITHUB_STEP_SUMMARY"
+          echo "Staff get it from Verba Home and running apps update within a few hours." >> "$GITHUB_STEP_SUMMARY"

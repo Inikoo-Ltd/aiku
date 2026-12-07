@@ -13,6 +13,7 @@ import { ctrans } from "@/Composables/useTrans"
 import { nicknameOf } from "@/Composables/useStaffNicknames"
 import { notify } from "@kyvg/vue3-notification"
 import { alertOnce, alertWayIsOn, chosenAlertSound, isOpenInFront } from "@/Composables/useNotificationSound"
+import { refreshVerbaCountsSoon } from "@/Composables/useVerbaActivity"
 import { pruneCachedChats, readCachedChat, removeCachedChat, writeCachedChat } from "@/Composables/useStaffChatCache"
 
 export interface StaffMessageReactions {
@@ -943,6 +944,7 @@ export const useStaffMessaging = defineStore("staff-messaging", {
             }
             try {
                 await axios.post(route("grp.chat.staff.conversations.read", ulid))
+                refreshVerbaCountsSoon()
             } catch { }
         },
 

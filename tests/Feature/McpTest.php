@@ -3289,6 +3289,60 @@ describe('master prices tool', function () {
         $oldFamily->update(['master_product_category_id' => null]);
         $product->update(['master_product_id' => null]);
     });
+
+    test('family product order tool puts products at the top of a master family in every following shop, logs and reverts', function () {
+        [, $product] = createProduct($this->shop);
+        $family      = $product->family;
+        $family->update(['master_product_category_id' => $this->masterFamily->id]);
+        $productIndex = $product->index_under_family;
+        $masterShopId = $this->shop->master_shop_id;
+        $this->shop->update(['master_shop_id' => $this->masterShop->id]);
+        $this->user->update(['can_use_mcp_web' => true]);
+
+        $storeMaster = fn (string $code) => App\Actions\Masters\MasterAsset\StoreMasterAsset::make()->action($this->masterFamily, [
+            'code'    => $code,
+            'name'    => $code,
+            'is_main' => true,
+            'type'    => App\Enums\Masters\MasterAsset\MasterAssetTypeEnum::PRODUCT,
+            'price'   => 10,
+            'stocks'  => [],
+        ]);
+        $shopMaster = $storeMaster($product->code);
+        $starter    = $storeMaster('FPO-'.uniqid());
+        $shopMaster->updateQuietly(['index_under_master_family' => 0]);
+        $this->masterAsset->updateQuietly(['index_under_master_family' => 1]);
+
+        $tool = fn (array $arguments) => AikuServer::actingAs($this->user)->tool(App\Mcp\Tools\FamilyProductOrderTool::class, [
+            'shop'   => $this->shop->slug,
+            'family' => $family->code,
+            ...$arguments,
+        ]);
+
+        $tool([])->assertOk()->assertSee($starter->code)->assertSee('without_position');
+        $tool(['codes' => [strtolower($starter->code)], 'after' => $product->code])->assertOk()->assertSee('"changed":false')
+            ->assertSee('"new_order":["'.$product->code.'","'.$starter->code.'","'.$this->masterAsset->code.'"]');
+        $tool(['codes' => ['NOPE-'.uniqid()], 'request_text' => 'yes'])->assertHasErrors(['Not products of this family']);
+
+        $tool(['codes' => [$starter->code], 'request_text' => 'yes, put it first'])->assertOk()->assertSee('change_log_id');
+
+        $change = App\Models\SysAdmin\McpChange::where('type', App\Enums\SysAdmin\McpChange\McpChangeTypeEnum::FAMILY_PRODUCT_ORDER)->latest('id')->first();
+        expect($starter->fresh()->index_under_master_family)->toBe(0)
+            ->and($shopMaster->fresh()->index_under_master_family)->toBe(1)
+            ->and($this->masterAsset->fresh()->index_under_master_family)->toBe(2)
+            ->and($product->fresh()->index_under_family)->toBe(1)
+            ->and($change->request_text)->toBe('yes, put it first')
+            ->and($change->data['after_text'])->toStartWith($starter->code.', '.$product->code);
+
+        App\Actions\SysAdmin\McpChange\RevertMcpChange::run($change, $this->user);
+
+        expect($starter->fresh()->index_under_master_family)->toBeNull()
+            ->and($shopMaster->fresh()->index_under_master_family)->toBe(0)
+            ->and($this->masterAsset->fresh()->index_under_master_family)->toBe(1)
+            ->and($product->fresh()->index_under_family)->toBe($productIndex);
+
+        $family->update(['master_product_category_id' => null]);
+        $this->shop->update(['master_shop_id' => $masterShopId]);
+    });
 });
 
 describe('trade unit properties tool', function () {

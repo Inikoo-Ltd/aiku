@@ -11,7 +11,7 @@ import StatusDialog from "./components/StatusDialog.vue"
 import { calls } from "./state/calls"
 import ChatPane from "./components/ChatPane.vue"
 import ConversationList from "./components/ConversationList.vue"
-import JumpDialog from "./components/JumpDialog.vue"
+import SearchPopup from "./components/SearchPopup.vue"
 import ShortcutsDialog from "./components/ShortcutsDialog.vue"
 import SignIn from "./components/SignIn.vue"
 import TitleBar from "./components/TitleBar.vue"
@@ -21,11 +21,17 @@ import { useWindowLayout } from "./desktop/windowLayout"
 import { resumeSession, session } from "./session/session"
 import { orderedRows } from "./state/sidebar"
 import { isChatSection, isSameTarget, markActiveRead, markEverythingRead, openTarget, startVerba, stopVerba, totalUnread, verba, type ChatTarget } from "./state/verba"
+import { searchInChat, ui } from "./state/ui"
+import { goBack, goForward } from "./state/navigation"
+import { startUpdateChecks } from "./desktop/updates"
+import UpdateCard from "./components/UpdateCard.vue"
+import FilePreview from "./components/FilePreview.vue"
+import WhatsNewDialog from "./components/WhatsNewDialog.vue"
+import { showWhatsNewAfterUpdate } from "./state/whatsNew"
 
 const hasUnread = computed(() => totalUnread.value > 0)
 const isSignedIn = computed(() => session.status === "signed-in")
-const isJumpOpen = ref(false)
-const isShortcutsOpen = ref(false)
+
 const chatPane = ref<InstanceType<typeof ChatPane> | null>(null)
 
 watch(
@@ -45,6 +51,8 @@ watch(
         }
         if (userId) {
             void startVerba(userId)
+            startUpdateChecks()
+            void showWhatsNewAfterUpdate()
         }
     },
 )
@@ -64,6 +72,19 @@ function isTypingInAField(event: KeyboardEvent) {
     return !!element && (element.tagName === "INPUT" || element.tagName === "TEXTAREA" || element.isContentEditable)
 }
 
+function isTypeToFocus(event: KeyboardEvent): boolean {
+    if (event.ctrlKey || event.metaKey || event.altKey || event.isComposing || isTypingInAField(event)) {
+        return false
+    }
+    if (event.key.length !== 1 || event.key === " ") {
+        return false
+    }
+    if (ui.isJumpOpen || ui.isShortcutsOpen || document.querySelector(".dialog-backdrop, .floating-panel, .click-catcher")) {
+        return false
+    }
+    return isChatSection(verba.section) && !!verba.active
+}
+
 function onKeydown(event: KeyboardEvent) {
     if (!isSignedIn.value) {
         return
@@ -71,21 +92,26 @@ function onKeydown(event: KeyboardEvent) {
     const control = event.ctrlKey || event.metaKey
     if (control && event.key.toLowerCase() === "j") {
         event.preventDefault()
-        isJumpOpen.value = true
+        ui.isJumpOpen = true
     } else if (control && event.key === "/") {
         event.preventDefault()
-        isShortcutsOpen.value = !isShortcutsOpen.value
-    } else if (control && event.key.toLowerCase() === "f" && verba.active?.kind === "verba") {
+        ui.isShortcutsOpen = !ui.isShortcutsOpen
+    } else if (control && event.key.toLowerCase() === "f" && verba.active) {
         event.preventDefault()
-        chatPane.value?.openSearch()
+        searchInChat(verba.active)
+    } else if (event.altKey && (event.key === "ArrowLeft" || event.key === "ArrowRight") && !isTypingInAField(event)) {
+        event.preventDefault()
+        void (event.key === "ArrowLeft" ? goBack() : goForward())
     } else if (event.altKey && (event.key === "ArrowUp" || event.key === "ArrowDown")) {
         event.preventDefault()
         moveThroughChats(event.key === "ArrowUp" ? -1 : 1)
     } else if (event.key === "Escape" && event.shiftKey) {
         event.preventDefault()
         void markEverythingRead()
-    } else if (event.key === "Escape" && !isTypingInAField(event) && !isJumpOpen.value && !isShortcutsOpen.value) {
+    } else if (event.key === "Escape" && !isTypingInAField(event) && !ui.isJumpOpen && !ui.isShortcutsOpen) {
         markActiveRead()
+    } else if (isTypeToFocus(event)) {
+        chatPane.value?.focusComposer()
     }
 }
 
@@ -130,8 +156,11 @@ onBeforeUnmount(() => {
             <CallWindow v-if="calls.active || calls.incoming" />
             <StatusDialog v-if="verba.isStatusDialogOpen" @close="verba.isStatusDialogOpen = false" />
             <PersonHoverCard />
-            <JumpDialog v-if="isJumpOpen" @close="isJumpOpen = false" />
-            <ShortcutsDialog v-if="isShortcutsOpen" @close="isShortcutsOpen = false" />
+            <SearchPopup v-if="ui.isJumpOpen" @close="ui.isJumpOpen = false" />
+            <ShortcutsDialog v-if="ui.isShortcutsOpen" @close="ui.isShortcutsOpen = false" />
+            <UpdateCard />
+            <FilePreview />
+            <WhatsNewDialog />
         </div>
     </div>
 </template>

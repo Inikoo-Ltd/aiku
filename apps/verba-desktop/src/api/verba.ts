@@ -1,5 +1,6 @@
 import { AikuUnreachable, ApiError, apiRequest } from "./http"
 import type {
+    StaffAlertSummary,
     Avatar,
     TeamRoom,
     ChatStats,
@@ -334,7 +335,7 @@ export const sendSlackMessage = (channelId: number, text: string) =>
 export interface MyPresence {
     focus_until?: string | null
     quiet_hours?: { from: string, to: string } | null
-    staff_status?: { emoji?: string | null, text?: string | null, until?: string | null } | null
+    staff_status?: { emoji?: string | null, text?: string | null, until?: string | null, clear_after?: string | null } | null
 }
 
 export const loadMyPresence = () => apiRequest<{ me: MyPresence }>("GET", "verba/coworkers?presence=1").then((response) => response.me)
@@ -354,6 +355,7 @@ export interface PersonCard {
     quiet_until?: string | null
     leave_until?: string | null
     timezone?: string | null
+    workplace?: { name: string, locality: string | null, area: string | null, country_code: string | null } | null
     is_outside_hours?: boolean
 }
 
@@ -459,3 +461,59 @@ export const changeDesk = (channelId: number, operation: "join" | "leave" | "ren
 export const markSlackRead = (channelId: number) => apiRequest<unknown>("POST", `verba/slack/${channelId}/read`, {})
 
 export const markAllSlackRead = () => apiRequest<unknown>("POST", "verba/slack-read-all", {})
+
+export const acknowledgeAlert = (alertId: number) => apiRequest<StaffAlertSummary>("POST", `verba/alerts/${alertId}/acknowledge`, {})
+
+export const resolveAlert = (alertId: number) => apiRequest<StaffAlertSummary>("POST", `verba/alerts/${alertId}/resolve`, {})
+
+export interface VerbaSearchHit {
+    message_id: number
+    conversation_ulid: string
+    where: string
+    is_ops: boolean
+    is_direct: boolean
+    user_id: number | null
+    author: string | null
+    sent_at: string | null
+    text: string
+}
+
+export interface VerbaSearchFilters {
+    q: string
+    fromMe?: boolean
+    from?: number | null
+    mentions?: number | null
+    hasFile?: boolean
+    hasLink?: boolean
+    before?: string | null
+    after?: string | null
+    conversation?: string | null
+}
+
+export function searchVerba(filters: VerbaSearchFilters) {
+    const parameters = new URLSearchParams()
+    if (filters.q) parameters.set("q", filters.q)
+    if (filters.from) parameters.set("from", String(filters.from))
+    if (filters.mentions) parameters.set("mentions", String(filters.mentions))
+    if (filters.hasLink) parameters.set("has_link", "1")
+    if (filters.before) parameters.set("before", filters.before)
+    if (filters.after) parameters.set("after", filters.after)
+    if (filters.fromMe) parameters.set("from_me", "1")
+    if (filters.hasFile) parameters.set("has_file", "1")
+    if (filters.conversation) parameters.set("conversation", filters.conversation)
+    return apiRequest<{ items: VerbaSearchHit[], has_more: boolean }>("GET", `verba/search?${parameters}`)
+}
+
+export function uploadSlackFile(channelId: number, file: File | Blob, name?: string) {
+    const fields = new FormData()
+    fields.append("file", file, name ?? (file instanceof File ? file.name : "file"))
+    return apiRequest<{ file_id: string }>("POST", `verba/slack/${channelId}/files`, fields).then((response) => response.file_id)
+}
+
+export const sendSlackFiles = (channelId: number, fields: { fileIds: string[], text: string, notifyEveryone?: boolean }) =>
+    apiRequest<{ file_ids: string[] }>("POST", `verba/slack/${channelId}/files/send`, {
+        file_ids: fields.fileIds,
+        text: fields.text,
+        idempotency_key: crypto.randomUUID(),
+        notify_everyone: !!fields.notifyEveryone,
+    })

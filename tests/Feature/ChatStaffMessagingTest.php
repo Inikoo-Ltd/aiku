@@ -576,6 +576,19 @@ describe('staff messaging', function () {
         actingAs(User::factory()->create(['group_id' => $this->user->group_id]))->getJson($url())->assertForbidden();
     });
 
+    test('files and links are found by the name of a sent file or of any attachment, not only by the words', function () {
+        $conversation = \App\Actions\Chat\Staff\StoreStaffConversation::run($this->user, ['user_ids' => [$this->otherUser->id]]);
+        $conversation->messages()->create(['user_id' => $this->user->id, 'body' => '', 'file' => ['name' => 'verba_70mb.mp4', 'size' => 70_100_000, 'mime' => 'video/mp4']]);
+        $conversation->messages()->create(['user_id' => $this->user->id, 'body' => '', 'attachments' => [['media_id' => 1, 'name' => 'notes.txt', 'size' => 10, 'mime' => 'text/plain', 'is_image' => false], ['media_id' => 2, 'name' => 'Verba-plan.pdf', 'size' => 20, 'mime' => 'application/pdf', 'is_image' => false]]]);
+        $conversation->messages()->create(['user_id' => $this->user->id, 'body' => '', 'file' => ['name' => 'invoice.pdf', 'size' => 10, 'mime' => 'application/pdf']]);
+
+        $names = fn (string $search) => array_column(array_column(actingAs($this->user)->getJson(route('grp.chat.staff.conversations.files-links', ['staffConversation' => $conversation->ulid, 'q' => $search]))->assertOk()->json('items'), 'file'), 'name');
+
+        expect($names('verba'))->toBe(['Verba-plan.pdf', 'verba_70mb.mp4'])
+            ->and($names('notes'))->toBe(['notes.txt'])
+            ->and($names('missing'))->toBe([]);
+    });
+
     test('a chat is searched by its words, only by its people and never past the moment they left', function () {
         Event::fake([\App\Events\StaffMessageSent::class]);
         fakeActionJobs(\App\Actions\Chat\Staff\TranslateStaffMessage::class);
@@ -1161,6 +1174,38 @@ describe('staff profile card', function () {
             ->getJson(route('grp.chat.staff.people.show', $this->user->id))
             ->assertOk()
             ->assertJsonPath('data.is_me', true);
+    });
+
+    test('shows the office a colleague works from, and nothing for someone without one', function () {
+        $colleague = User::factory()->create(['group_id' => $this->user->group_id, 'language_id' => $this->user->language_id]);
+
+        actingAs($this->user)
+            ->getJson(route('grp.chat.staff.people.show', $colleague->id))
+            ->assertOk()
+            ->assertJsonPath('data.workplace', null);
+
+        $employee = \App\Models\HumanResources\Employee::factory()->create(['group_id' => $this->organisation->group_id, 'organisation_id' => $this->organisation->id]);
+        \Illuminate\Support\Facades\DB::table('user_has_models')->insert([
+            'group_id'        => $this->organisation->group_id,
+            'organisation_id' => $this->organisation->id,
+            'user_id'         => $colleague->id,
+            'model_type'      => 'Employee',
+            'model_id'        => $employee->id,
+            'created_at'      => now(),
+            'updated_at'      => now(),
+        ]);
+        $workplace = \App\Actions\HumanResources\Workplace\StoreWorkplace::make()->action($this->organisation, [
+            'name' => 'Beach Office '.uniqid(),
+            'type' => \App\Enums\HumanResources\Workplace\WorkplaceTypeEnum::HQ,
+        ]);
+        $address = \App\Models\Helpers\Address::factory()->create(['group_id' => $this->organisation->group_id, 'locality' => 'Ketewel Sukawati', 'administrative_area' => 'Bali', 'country_id' => \App\Models\Helpers\Country::where('code', 'ID')->value('id'), 'country_code' => 'ID']);
+        $workplace->update(['address_id' => $address->id]);
+        $workplace->employees()->attach($employee->id);
+
+        actingAs($this->user)
+            ->getJson(route('grp.chat.staff.people.show', $colleague->id))
+            ->assertOk()
+            ->assertJsonPath('data.workplace', ['name' => $workplace->name, 'locality' => 'Ketewel Sukawati', 'area' => 'Bali', 'country_code' => 'ID']);
     });
 
     test('hides people who are inactive', function () {

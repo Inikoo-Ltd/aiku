@@ -81,7 +81,7 @@ A megszűnt vagy nem eladó termék 0 készlettel kerül a Wixhez.
 
 ## Termékek módosítása vagy eltávolítása
 
-A Wix-termék nevét, leírását vagy árát nem módosíthatja a <b>Termékeim</b> oldalról. Módosítsa őket a Wixben.
+Az <b>Ár szerkesztése</b> csak az árat módosítja a Wixben. A Wixben megírt nevek és leírások megmaradnak. Ezeket a Wixben módosítsa.
 
 Termékek leválasztásához vagy eltávolításához először jelölje be őket a listában:
 

@@ -82,7 +82,8 @@ watch(isStatusDialogOpen, (open) => {
     emoji.value = isLive ? saved.emoji ?? "" : ""
     text.value = isLive ? saved.text ?? "" : ""
     until.value = isLive && saved.until ? new Date(saved.until) : null
-    clearAfter.value = until.value ? "pick" : "never"
+    clearAfter.value = restoredClearAfter(saved?.clear_after, !!until.value)
+    openedClearAfter = clearAfter.value
     isQuiet.value = !!quietHours.value?.from
     quietFrom.value = clockDate(quietHours.value?.from ?? "19:00")
     quietTo.value = clockDate(quietHours.value?.to ?? "08:00")
@@ -91,7 +92,14 @@ watch(isStatusDialogOpen, (open) => {
     openedWith = { status: statusFields(), quiet: quietFields() }
 })
 
+const restoredClearAfter = (saved: string | null | undefined, hasEnd: boolean): string | number => {
+    if (saved && /^\d+$/.test(saved) && clearOptions.value.some((option) => option.value === Number(saved))) return Number(saved)
+    if (saved === "today" || saved === "never") return saved
+    return hasEnd ? "pick" : "never"
+}
+
 let openedWith = { status: "", quiet: "" }
+let openedClearAfter: string | number = "never"
 const statusFields = () => JSON.stringify([emoji.value, text.value.trim(), clearAfter.value, until.value])
 const quietFields = () => JSON.stringify(isQuiet.value ? [clockText(quietFrom.value), clockText(quietTo.value)] : null)
 
@@ -108,6 +116,7 @@ const pickEmoji = (picked: string) => {
 
 const untilIso = (): string | null => {
     if (clearAfter.value === "never") return null
+    if (clearAfter.value === openedClearAfter && until.value) return until.value.toISOString()
     if (clearAfter.value === "pick") return until.value?.toISOString() ?? null
     if (clearAfter.value === "today") return new Date(new Date().setHours(23, 59, 59, 0)).toISOString()
     return new Date(Date.now() + Number(clearAfter.value) * 60_000).toISOString()
@@ -119,7 +128,7 @@ const save = async (clear = false) => {
     try {
         const changes: Parameters<typeof saveMyPresence>[0] = {}
         if (clear || statusFields() !== openedWith.status) {
-            changes.staff_status = clear || (!emoji.value && !text.value.trim()) ? null : { emoji: emoji.value || null, text: text.value.trim() || null, until: untilIso() }
+            changes.staff_status = clear || (!emoji.value && !text.value.trim()) ? null : { emoji: emoji.value || null, text: text.value.trim() || null, until: untilIso(), clear_after: String(clearAfter.value) }
         }
         if (quietFields() !== openedWith.quiet) {
             changes.quiet_hours = isQuiet.value ? { from: clockText(quietFrom.value), to: clockText(quietTo.value) } : null

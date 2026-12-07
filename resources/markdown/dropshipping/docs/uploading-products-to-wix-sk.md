@@ -81,7 +81,7 @@ Produkt, ktorý je vyradený alebo nie je na predaj, sa do Wix posiela so zásob
 
 ## Zmena alebo odstránenie produktov
 
-Názov, popis ani cenu produktu vo Wix nemôžete upravovať z <b>Moje produkty</b>. Zmeňte ich vo Wix.
+<b>Upraviť cenu</b> zmení vo Wix len cenu. Názvy a popisy, ktoré ste napísali vo Wix, zostanú bez zmeny. Meňte ich vo Wix.
 
 Ak chcete zrušiť prepojenie alebo odstrániť produkty, najprv ich zaškrtnite v zozname:
 

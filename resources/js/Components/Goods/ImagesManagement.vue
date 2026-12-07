@@ -5,7 +5,7 @@ import { ctrans } from "@/Composables/useTrans"
 import { useUploadLimits } from "@/Composables/useUploadLimits"
 import { notify } from "@kyvg/vue3-notification"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
-import { faImage, faMusic, faPencil, faPhotoVideo, faUnlink, faUpload, faVideo, faInfoCircle } from "@fal"
+import { faImage, faMusic, faPencil, faPhotoVideo, faUnlink, faUpload, faVideo, faInfoCircle, faTimes, faCheck } from "@fal"
 import AudioWaveform from "@/Components/Pure/AudioWaveform.vue"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import GalleryDialog from "@/Components/Utils/GalleryManagement/GalleryDialog.vue"
@@ -13,6 +13,8 @@ import Image from "@common/Components/Image.vue"
 import axios from "axios"
 import Dialog from "primevue/dialog"
 import InputText from "primevue/inputtext"
+import ProgressBar from "primevue/progressbar"
+import HostedOrEmbedVideo from "@/Components/Video/HostedOrEmbedVideo.vue"
 import Tag from "@/Components/Tag.vue"
 import { capitalize } from "lodash-es"
 import { resolveImageDropAction, type DraggedImage } from "@/Composables/useImageDropAction"
@@ -61,6 +63,10 @@ const selectedImageToPlace = ref<DraggedImage | null>(null)
 const loadingSubmit = ref<null | number | string>(null)
 const isModalEditVideo = ref(false)
 const selectedVideoToUpdate = ref<any>(null)
+const videoFileInput = ref<HTMLInputElement | null>(null)
+const videoUploadProgress = ref<number | null>(null)
+const videoError = ref<string | null>(null)
+const isVideoConverting = ref(false)
 const activeCategory = ref<string | null>(null)
 const isDragOver = ref(false)
 const isModalEditAlt = ref(false)
@@ -124,40 +130,86 @@ function normalizeVideoUrl(url: string): string {
     return url
 }
 
-/**
- * Handle video URL submission
- */
-function onSubmitVideoUrl() {
-    const normalizedUrl = normalizeVideoUrl(selectedVideoToUpdate.value?.url || "");
-    router["patch"](
+function openVideoDialog(categoryBox: any) {
+    selectedVideoToUpdate.value = { ...categoryBox }
+    videoError.value = null
+    videoUploadProgress.value = null
+    isVideoConverting.value = false
+    isModalEditVideo.value = true
+}
+
+function saveVideo(payload: Record<string, string>, onSaved: () => void) {
+    router.patch(
         route(props.data.images_update_route.name, props.data.images_update_route.parameters),
-        {
-            [selectedVideoToUpdate.value.column_in_db]: normalizedUrl
-        },
+        payload,
         {
             preserveScroll: true,
             preserveState: true,
             only: ["images_category_box"],
             onStart: () => (loadingSubmit.value = "video"),
             onSuccess: () => {
-                notify({
-                    title: ctrans("Success"),
-                    text: ctrans("Successfully saved the video URL"),
-                    type: "success",
-                })
                 router.reload({ only: ["images"] })
-                isModalEditVideo.value = false
+                onSaved()
             },
-            onError: () => {
-                notify({
-                    title: ctrans("Error"),
-                    text: ctrans("Failed to save video URL"),
-                    type: "error",
-                })
+            onError: (errors) => {
+                videoError.value = errors.video_upload || errors[selectedVideoToUpdate.value?.column_in_db] || ctrans("The video could not be saved. Please try again.")
             },
             onFinish: () => (loadingSubmit.value = null),
         }
     )
+}
+
+function onSubmitVideoUrl() {
+    videoError.value = null
+    saveVideo(
+        { [selectedVideoToUpdate.value.column_in_db]: normalizeVideoUrl(selectedVideoToUpdate.value?.url || "") },
+        () => (isModalEditVideo.value = false)
+    )
+}
+
+/**
+ * The file goes from the browser straight to the video storage, so its size is not limited by Aiku's request time.
+ * A plain XMLHttpRequest, not axios: the storage only accepts the Content-Type header, and axios adds others.
+ */
+function putVideoFile(url: string, file: File, contentType: string): Promise<void> {
+    return new Promise((resolve, reject) => {
+        const request = new XMLHttpRequest()
+        request.open("PUT", url)
+        request.setRequestHeader("Content-Type", contentType)
+        request.upload.onprogress = (event) => {
+            if (event.lengthComputable) {
+                videoUploadProgress.value = Math.round((event.loaded / event.total) * 100)
+            }
+        }
+        request.onload = () => (request.status >= 200 && request.status < 300 ? resolve() : reject(new Error(String(request.status))))
+        request.onerror = () => reject(new Error("network"))
+        request.send(file)
+    })
+}
+
+async function onUploadVideoFile(event: Event) {
+    const input = event.target as HTMLInputElement
+    const file = input.files?.[0]
+    input.value = ""
+    if (!file) return
+
+    videoError.value = null
+    isVideoConverting.value = false
+    videoUploadProgress.value = 0
+
+    try {
+        const { data } = await axios.post(route("grp.models.video_upload_url"), {
+            extension: file.name.split(".").pop()?.toLowerCase() || "",
+            size: file.size,
+        })
+        await putVideoFile(data.url, file, data.content_type)
+        saveVideo({ video_upload: data.key }, () => (isVideoConverting.value = true))
+    } catch (e: any) {
+        const errors = e?.response?.data?.errors
+        videoError.value = errors?.extension?.[0] || errors?.size?.[0] || ctrans("The video could not be uploaded. Please try again.")
+    } finally {
+        videoUploadProgress.value = null
+    }
 }
 
 
@@ -479,8 +531,7 @@ function onDeleteFilesInList(categoryBox: any) {
                             <FontAwesomeIcon v-if="categoryBox.information" v-tooltip="categoryBox.information"
                                 icon="fal fa-info-circle" class="text-gray-400 hover:text-gray-600" fixed-width />
                             <FontAwesomeIcon v-if="categoryBox.type == 'video' && video_editable" @click="() => {
-                                selectedVideoToUpdate = { ...categoryBox }
-                                isModalEditVideo = true
+                                openVideoDialog(categoryBox)
                             }" :icon="faPencil" class="text-gray-400 hover:text-gray-600 cursor-pointer" fixed-width />
                             <label v-if="categoryBox.type == 'audio' && editable && data.upload_audio_route"
                                 class="cursor-pointer" v-tooltip="ctrans('Upload sound sample')">
@@ -533,13 +584,11 @@ function onDeleteFilesInList(categoryBox: any) {
                         class="relative flex h-36 w-full items-center justify-center bg-gray-50 cursor-pointer"
                         @click="() => {
                             if (!video_editable) return;
-                            selectedVideoToUpdate = { ...categoryBox }
-                            isModalEditVideo = true
+                            openVideoDialog(categoryBox)
                         }">
                         <!-- Video preview -->
                         <div v-if="categoryBox.url" class="relative w-full h-full">
-                            <iframe class="w-full h-full rounded-md pointer-events-none" :src="categoryBox.url"
-                                frameborder="0" allowfullscreen></iframe>
+                            <HostedOrEmbedVideo tile class="w-full h-full rounded-md pointer-events-none" :src="categoryBox.url" />
                         </div>
 
                         <div v-else class="flex flex-col items-center justify-center text-gray-400">
@@ -690,24 +739,49 @@ function onDeleteFilesInList(categoryBox: any) {
     <GalleryDialog v-model:visible="isModalGallery" :header="ctrans('Select Images')" :tabs="['images_uploaded', 'stock_images']"
         @submitSelectedImages="onPickGalleryImages" />
 
-    <Dialog v-model:visible="isModalEditVideo" modal header="Edit Video Link" :style="{ width: '40rem' }">
-
+    <Dialog v-model:visible="isModalEditVideo" modal :header="ctrans('Video')" :style="{ width: '40rem' }">
         <div class="space-y-4">
-            <!-- Input -->
-            <InputText v-model="selectedVideoToUpdate.url" placeholder="https://youtube.com/..." class="w-full" />
-
-            <!-- Video Preview -->
-            <div v-if="selectedVideoToUpdate?.url" class="w-full aspect-video">
-                <iframe class="w-full h-full rounded-md" :src="selectedVideoToUpdate.url" frameborder="0"
-                    allowfullscreen></iframe>
+            <div class="flex items-center gap-2">
+                <InputText v-model="selectedVideoToUpdate.url" placeholder="https://youtube.com/..." class="w-full"
+                    :disabled="videoUploadProgress !== null || isVideoConverting" />
+                <Button type="tertiary" class="shrink-0" :label="ctrans('Upload video')"
+                    :disabled="videoUploadProgress !== null || loadingSubmit === 'video'" @click="videoFileInput?.click()">
+                    <template #icon>
+                        <FontAwesomeIcon :icon="faUpload" fixed-width aria-hidden="true" />
+                    </template>
+                </Button>
+                <input ref="videoFileInput" type="file" accept="video/mp4,video/quicktime,video/webm,.mp4,.mov,.m4v,.webm"
+                    class="hidden" @change="onUploadVideoFile" />
             </div>
+
+            <ProgressBar v-if="videoUploadProgress !== null" :value="videoUploadProgress" />
+
+            <p v-if="isVideoConverting" class="text-sm text-gray-600">
+                {{ ctrans("Uploaded. The video is being converted and will appear here in a few minutes.") }}
+            </p>
+
+            <div v-else-if="selectedVideoToUpdate?.url" class="w-full aspect-video">
+                <HostedOrEmbedVideo class="w-full h-full rounded-md" :src="selectedVideoToUpdate.url" />
+            </div>
+
+            <p v-if="videoError" class="text-xs text-red-500">{{ videoError }}</p>
         </div>
 
-        <!-- Footer -->
         <template #footer>
-            <Button type="cancel" :label="ctrans('Cancel')" @click="isModalEditVideo = false" />
-            <Button :loading="loadingSubmit === 'video'" type="create" :label="ctrans('Save')"
-                @click="onSubmitVideoUrl()" />
+            <div class="flex w-full gap-2">
+                <Button type="tertiary" class="shrink-0" :label="isVideoConverting ? ctrans('Close') : ctrans('Cancel')"
+                    @click="isModalEditVideo = false">
+                    <template #icon>
+                        <FontAwesomeIcon :icon="faTimes" class="text-red-500" fixed-width aria-hidden="true" />
+                    </template>
+                </Button>
+                <Button v-if="!isVideoConverting" type="primary" full :label="ctrans('Save link')"
+                    :loading="loadingSubmit === 'video'" :disabled="videoUploadProgress !== null" @click="onSubmitVideoUrl()">
+                    <template #icon>
+                        <FontAwesomeIcon :icon="faCheck" fixed-width aria-hidden="true" />
+                    </template>
+                </Button>
+            </div>
         </template>
     </Dialog>
 

@@ -91,6 +91,7 @@ class GetMcpChangeSnapshot
             McpChangeTypeEnum::MASTER_PRICES => $this->masterPrices($target),
             McpChangeTypeEnum::MASTER_PRE_ORDER => $this->masterPreOrder($target),
             McpChangeTypeEnum::PRODUCT_FAMILY => $this->productFamily($target),
+            McpChangeTypeEnum::FAMILY_PRODUCT_ORDER => $this->familyProductOrder($target),
             McpChangeTypeEnum::STARTER_PACK => $this->starterPack($target),
             McpChangeTypeEnum::STOCK_DELIVERY_COSTS => $this->stockDeliveryCosts($target),
             McpChangeTypeEnum::CUSTOMER_SERVICE => $this->customerService($target),
@@ -432,6 +433,13 @@ class GetMcpChangeSnapshot
                 : 'no starter pack '.$target['code'];
         }
 
+        if ($type === McpChangeTypeEnum::FAMILY_PRODUCT_ORDER) {
+            $positions = $target['master_family_id'] ? $snapshot['master'] : $snapshot['products'];
+            $codes     = $target['master_family_id'] ? MasterAsset::withTrashed()->whereIn('id', array_keys($positions))->pluck('code', 'id') : Product::withTrashed()->whereIn('id', array_keys($positions))->pluck('code', 'id');
+
+            return collect($positions)->filter(fn ($position) => $position !== null)->sort()->keys()->map(fn ($id) => $codes[$id] ?? $id)->unique()->take(15)->implode(', ').' ...';
+        }
+
         if ($type === McpChangeTypeEnum::PRODUCT_FAMILY) {
             return collect($snapshot['products'])
                 ->map(fn (array $product) => $product['shop'].' '.$product['code'].': family '.($product['family'] ?? 'none').', golden '.($product['is_golden_product'] ? 'yes' : 'no'))
@@ -704,6 +712,14 @@ class GetMcpChangeSnapshot
                     'is_golden_product' => (bool) $product->is_golden_product,
                 ]])
                 ->all(),
+        ];
+    }
+
+    private function familyProductOrder(array $target): array
+    {
+        return [
+            'master'   => $target['master_family_id'] ? MasterAsset::where('master_family_id', $target['master_family_id'])->orderBy('id')->pluck('index_under_master_family', 'id')->all() : [],
+            'products' => Product::whereIn('family_id', $target['family_ids'])->orderBy('id')->pluck('index_under_family', 'id')->all(),
         ];
     }
 

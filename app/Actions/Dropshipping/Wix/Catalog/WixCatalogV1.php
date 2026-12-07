@@ -58,12 +58,12 @@ class WixCatalogV1 implements WixCatalog
         return ['id' => $productId];
     }
 
-    public function updateProduct(string $productId, Portfolio $portfolio): array
+    public function updateProduct(string $productId, Portfolio $portfolio, bool $withName = true, bool $withDescription = true): array
     {
         $response = $this->wixUser->makeApiRequest('PATCH', "/stores/v1/products/$productId", [
             'product' => array_filter([
-                'name'        => $this->productName($portfolio),
-                'description' => $portfolio->customer_description ?: '',
+                'name'        => $withName ? $this->productName($portfolio) : null,
+                'description' => $withDescription ? ($portfolio->customer_description ?: '') : null,
                 'sku'         => $portfolio->sku,
                 'priceData'   => ['price' => (float) $portfolio->customer_price],
                 'weight'      => $this->wixShippingWeight($portfolio),

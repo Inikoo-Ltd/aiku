@@ -2,20 +2,23 @@
 import { computed, reactive, ref } from "vue"
 import { liveState } from "../live/liveConnection"
 import { sidebarSections, type SidebarRow } from "../state/sidebar"
-import type { IconDefinition } from "@fortawesome/fontawesome-svg-core"
+import type { IconDefinition } from "../icons"
 import { archive, isDoNotDisturb, isSameTarget, isStarred, markEverythingRead, markTargetRead, openTarget, reloadEverything, toggleMute, toggleStar, toggleWatch, verba } from "../state/verba"
-import { faArchive, faBell, faBellSlash, faCheckDouble, faChevronRight, faComments, faEllipsisH, faEye, faHashtag, faLock, faPenToSquare, faPlus, faSearch, faShoppingCart, faStarRegular, faStarSolid } from "../icons"
+import { faArchive, faBell, faBellSlash, faChevronRight, faCommentPlus, faComments, faEnvelopeOpen, faEllipsisH, faEye, faHashtag, faKeyboard, faLock, faPlus, faSearch, faSiren, faStarRegular, faStarSolid } from "../icons"
 import FloatingLayer from "./FloatingLayer.vue"
 import Icon from "./Icon.vue"
 import PersonAvatar from "./PersonAvatar.vue"
 import NewChatDialog from "./NewChatDialog.vue"
 import NewDeskDialog from "./NewDeskDialog.vue"
 import { firstProblemOf } from "../api/verba"
+import { ui } from "../state/ui"
+import { faCommentsSolid, faHashtagSolid, faShoppingCartSolid } from "../icons"
+import VOpsIcon from "./VOpsIcon.vue"
 
 const SECTION_TITLES: Record<string, string> = { verbs: "Verbs", ops: "V·Ops", desks: "V·Desks" }
-const SECTION_ICONS: Record<string, IconDefinition> = { verbs: faComments, ops: faShoppingCart, desks: faHashtag }
+const SECTION_ICONS: Record<string, IconDefinition> = { verbs: faCommentsSolid, ops: faShoppingCartSolid, desks: faHashtagSolid }
 const sectionTitle = computed(() => SECTION_TITLES[verba.section] ?? "Verbs")
-const sectionIcon = computed(() => SECTION_ICONS[verba.section] ?? faComments)
+const sectionIcon = computed(() => SECTION_ICONS[verba.section] ?? faCommentsSolid)
 const closedSections = reactive<Record<string, boolean>>({})
 const menuFor = ref<{ row: SidebarRow, anchor: HTMLElement | null, point: { x: number, y: number } | null } | null>(null)
 
@@ -34,11 +37,11 @@ function toggleSection(title: string, startsClosed?: boolean) {
     closedSections[title] = !isClosed(title, startsClosed)
 }
 
-async function act(row: SidebarRow, action: () => Promise<unknown>) {
+async function act(row: SidebarRow, action: (row: SidebarRow) => Promise<unknown>) {
     menuFor.value = null
     problem.value = null
     try {
-        await action()
+        await action(row)
     } catch (error) {
         problem.value = `${row.title}: ${firstProblemOf(error)}`
     }
@@ -50,11 +53,11 @@ const liveLabel = computed(() => ({ connected: "Online", connecting: "Connecting
 <template>
     <aside class="sidebar" :aria-label="sectionTitle" @click="menuFor = null">
         <div class="sidebar-head">
-            <span class="head-icon"><Icon :icon="sectionIcon" /></span>
+            <span class="head-icon"><VOpsIcon v-if="verba.section === 'ops'" solid /><Icon v-else :icon="sectionIcon" /></span>
             <strong>{{ sectionTitle }}</strong>
-            <button type="button" class="head-button" title="Mark all as read (Shift+Esc)" aria-label="Mark all as read" @click="markEverythingRead()"><Icon :icon="faCheckDouble" /></button>
-            <button v-if="verba.section === 'verbs'" type="button" class="head-button" title="Start a chat" aria-label="Start a chat" @click="isNewChatOpen = true"><Icon :icon="faPenToSquare" /></button>
-            <button v-if="verba.section === 'desks'" type="button" class="head-button" title="Browse or create V·Desks" aria-label="Browse or create V·Desks" @click="isNewDeskOpen = true"><Icon :icon="faPlus" /></button>
+            <button type="button" class="head-button" title="Mark all as read (Shift+Esc)" aria-label="Mark all as read" @click="markEverythingRead()"><Icon :icon="faEnvelopeOpen" /></button>
+            <button v-if="verba.section === 'verbs'" type="button" class="head-button" title="New Verb" aria-label="New Verb" @click="isNewChatOpen = true"><Icon :icon="faCommentPlus" /></button>
+            <button v-if="verba.section === 'desks'" type="button" class="head-button" :title="verba.settings?.is_verba_admin ? 'Browse or create V·Desks' : 'Browse V·Desks'" :aria-label="verba.settings?.is_verba_admin ? 'Browse or create V·Desks' : 'Browse V·Desks'" @click="isNewDeskOpen = true"><Icon :icon="faPlus" /></button>
         </div>
         <label class="filter">
             <Icon :icon="faSearch" />
@@ -91,10 +94,12 @@ const liveLabel = computed(() => ({ connected: "Online", connecting: "Connecting
                                 <PersonAvatar v-if="row.markColour" :name="row.title" :url="row.avatarUrl" :colour-id="row.colourId" :size="20" :radius="5" />
                                 <span v-else-if="row.mark === '#'" class="mark glyph"><Icon :icon="faHashtag" /></span>
                                 <span v-else-if="row.mark === 'lock'" class="mark glyph"><Icon :icon="faLock" /></span>
+                                <span v-else-if="row.mark === 'siren'" class="mark glyph siren"><Icon :icon="faSiren" /></span>
                                 <span v-else class="mark">{{ row.mark }}</span>
                                 <span v-if="row.isOnline !== null" class="presence" :class="{ online: row.isOnline }" />
                             </span>
                             <span class="name">{{ row.title }}</span>
+                            <span v-if="row.isMuted" class="muted-bell" title="Muted" aria-label="Muted"><Icon :icon="faBellSlash" /></span>
                             <span v-if="row.hasMention" class="badge" aria-label="You were mentioned">@</span>
                             <span v-else-if="row.unread > 0" class="badge">{{ row.unread > 99 ? "99+" : row.unread }}</span>
                         </button>
@@ -105,14 +110,14 @@ const liveLabel = computed(() => ({ connected: "Online", connecting: "Connecting
         </div>
         <FloatingLayer v-if="menuFor" :anchor="menuFor.point ? null : menuFor.anchor" :point="menuFor.point" @close="menuFor = null">
             <div class="menu" role="menu">
-                <button type="button" @click="act(menuFor.row, () => openTarget(menuFor!.row.target))"><Icon :icon="faComments" /> Open</button>
-                <button v-if="menuFor.row.unread > 0 || menuFor.row.hasMention" type="button" @click="act(menuFor.row, () => markRowRead(menuFor!.row))"><Icon :icon="faCheckDouble" /> Mark as read</button>
-                <button type="button" @click="act(menuFor.row, () => toggleStar(menuFor!.row.target))"><Icon :icon="isStarred(menuFor.row.target) ? faStarSolid : faStarRegular" /> {{ isStarred(menuFor.row.target) ? "Remove from Starred" : "Add to Starred" }}</button>
+                <button type="button" @click="act(menuFor.row, (row) => openTarget(row.target))"><Icon :icon="faComments" /> Open</button>
+                <button v-if="menuFor.row.unread > 0 || menuFor.row.hasMention" type="button" @click="act(menuFor.row, (row) => markRowRead(row))"><Icon :icon="faEnvelopeOpen" /> Mark as read</button>
+                <button type="button" @click="act(menuFor.row, (row) => toggleStar(row.target))"><Icon :icon="isStarred(menuFor.row.target) ? faStarSolid : faStarRegular" /> {{ isStarred(menuFor.row.target) ? "Remove from Starred" : "Add to Starred" }}</button>
                 <template v-if="menuFor.row.conversation">
-                    <button type="button" @click="act(menuFor.row, () => toggleMute(menuFor!.row.conversation!))"><Icon :icon="menuFor.row.conversation.is_muted ? faBell : faBellSlash" /> {{ menuFor.row.conversation.is_muted ? "Unmute" : "Mute" }}</button>
-                    <button v-if="menuFor.row.conversation.is_watching !== undefined" type="button" @click="act(menuFor.row, () => toggleWatch(menuFor!.row.conversation!))"><Icon :icon="faEye" /> {{ menuFor.row.conversation.is_watching ? "Stop watching" : "Watch: always in my list" }}</button>
+                    <button type="button" @click="act(menuFor.row, (row) => toggleMute(row.conversation!))"><Icon :icon="menuFor.row.conversation.is_muted ? faBell : faBellSlash" /> {{ menuFor.row.conversation.is_muted ? "Unmute" : "Mute" }}</button>
+                    <button v-if="menuFor.row.conversation.is_watching !== undefined" type="button" @click="act(menuFor.row, (row) => toggleWatch(row.conversation!))"><Icon :icon="faEye" /> {{ menuFor.row.conversation.is_watching ? "Stop watching" : "Watch: always in my list" }}</button>
                     <hr>
-                    <button type="button" @click="act(menuFor.row, () => archive(menuFor!.row.conversation!))"><Icon :icon="faArchive" /> Archive</button>
+                    <button type="button" @click="act(menuFor.row, (row) => archive(row.conversation!))"><Icon :icon="faArchive" /> Archive</button>
                 </template>
             </div>
         </FloatingLayer>
@@ -122,6 +127,11 @@ const liveLabel = computed(() => ({ connected: "Online", connecting: "Connecting
                 {{ verba.myPresence.staff_status.emoji }} {{ verba.myPresence.staff_status.text }}
             </span>
             <span v-else class="my-status muted">{{ liveState === "connected" ? (isDoNotDisturb ? "Notifications paused" : "Set a status") : liveLabel }}</span>
+        </button>
+        <button type="button" class="shortcuts" title="Keyboard shortcuts (Ctrl+/)" @click="ui.isShortcutsOpen = true">
+            <Icon :icon="faKeyboard" />
+            <span class="shortcuts-label">Keyboard shortcuts</span>
+            <kbd>Ctrl</kbd><kbd>/</kbd>
         </button>
         <NewChatDialog v-if="isNewChatOpen" @close="isNewChatOpen = false" />
         <NewDeskDialog v-if="isNewDeskOpen" @close="isNewDeskOpen = false" />
@@ -205,6 +215,10 @@ const liveLabel = computed(() => ({ connected: "Online", connecting: "Connecting
 
 .chevron.open {
     transform: rotate(90deg);
+}
+
+.mark.glyph.siren {
+    color: #e01e5a;
 }
 
 .mark.glyph {
@@ -412,6 +426,22 @@ const liveLabel = computed(() => ({ connected: "Online", connecting: "Connecting
     white-space: nowrap;
 }
 
+.muted-bell {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 18px;
+    height: 18px;
+    font-size: 11px;
+    opacity: 0.8;
+}
+
+.muted-bell .verba-icon {
+    width: 14px;
+    height: 12px;
+    vertical-align: 0;
+}
+
 .badge {
     min-width: 20px;
     height: 18px;
@@ -441,6 +471,46 @@ const liveLabel = computed(() => ({ connected: "Online", connecting: "Connecting
 .status:hover {
     background: var(--desk-hover);
     color: var(--desk-strong);
+}
+
+.shortcuts {
+    border: 0;
+    background: transparent;
+    color: var(--desk-text);
+    padding: 6px 14px 9px;
+    font-size: 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    text-align: left;
+    opacity: 0.75;
+    transition: opacity 0.12s, background 0.12s;
+}
+
+.shortcuts:hover {
+    opacity: 1;
+    background: var(--desk-hover);
+    color: var(--desk-strong);
+}
+
+.shortcuts .verba-icon {
+    width: 12px;
+    margin: 0 -2px;
+    font-size: 12px;
+}
+
+.shortcuts-label {
+    flex: 1;
+}
+
+.shortcuts kbd {
+    font-family: inherit;
+    font-size: 10px;
+    font-weight: 700;
+    padding: 0 5px;
+    border-radius: 4px;
+    background: var(--desk-chip);
+    line-height: 16px;
 }
 
 .my-status {

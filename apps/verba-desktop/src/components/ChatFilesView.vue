@@ -4,10 +4,12 @@ import { computed, ref, watch } from "vue"
 import { downloadFile } from "../api/media"
 import type { FilesLinksItem } from "../api/types"
 import { chatPathOf, firstProblemOf, loadFilesAndLinks, type ChatPlace } from "../api/verba"
-import { faFile, faFileExcel, faFilePdf, faFileWord, faFileArchive, faFileVideo, faLink, faSearch } from "../icons"
+import { faDownload, faFile, faFileExcel, faFilePdf, faFileWord, faFileArchive, faFileVideo, faLink, faSearch, faTimes } from "../icons"
+import { openPreview, previewItemsOf, previewKindOf, type PreviewItem } from "../state/preview"
 import { dayOf } from "../state/messageText"
 import { jumpToMessage, jumpToSlackMessage } from "../state/verba"
 import Icon from "./Icon.vue"
+import SelectMenu from "./SelectMenu.vue"
 import SignedMedia from "./SignedMedia.vue"
 
 const props = defineProps<{ place: ChatPlace }>()
@@ -22,6 +24,7 @@ const KINDS = [
 
 const kind = ref("all")
 const sort = ref("newest")
+const SORTS = [{ value: "newest", label: "Newest first" }, { value: "oldest", label: "Oldest first" }]
 const query = ref("")
 const items = ref<FilesLinksItem[]>([])
 const nextCursor = ref<number | null>(null)
@@ -31,6 +34,33 @@ const problem = ref<string | null>(null)
 const media = computed(() => items.value.filter((item) => item.kind === "media"))
 const files = computed(() => items.value.filter((item) => item.kind === "file"))
 const links = computed(() => items.value.filter((item) => item.kind === "link"))
+
+const mediaUrlOf = (item: FilesLinksItem) => item.media?.image || item.media?.gif_url || item.media?.thumbnail || null
+const mediaPreviews = computed<PreviewItem[]>(() => media.value.flatMap((item) => {
+    const url = mediaUrlOf(item)
+    return url ? [{ url, name: item.media?.name || "Image", kind: "image" as const }] : []
+}))
+const filePreviews = computed(() => previewItemsOf(files.value.flatMap((item) => (item.file ? [item.file] : []))))
+
+function openMedia(item: FilesLinksItem) {
+    const url = mediaUrlOf(item)
+    if (url) {
+        openPreview(mediaPreviews.value, url)
+    } else {
+        showInChat(item)
+    }
+}
+
+function openFile(item: FilesLinksItem) {
+    if (!item.file) {
+        return
+    }
+    if (previewKindOf(item.file)) {
+        openPreview(filePreviews.value, item.file.url)
+    } else {
+        void downloadFile(item.file.url, item.file.name)
+    }
+}
 
 async function load(more = false) {
     isLoading.value = true
@@ -90,11 +120,8 @@ async function showInChat(item: FilesLinksItem) {
             <div class="segments" role="tablist">
                 <button v-for="option in KINDS" :key="option.id" type="button" role="tab" :aria-selected="kind === option.id" :class="{ active: kind === option.id }" @click="kind = option.id">{{ option.label }}</button>
             </div>
-            <label class="search"><Icon :icon="faSearch" /><input v-model="query" placeholder="Search files and links" aria-label="Search files and links"></label>
-            <select v-model="sort" aria-label="Order">
-                <option value="newest">Newest first</option>
-                <option value="oldest">Oldest first</option>
-            </select>
+            <label class="search"><Icon :icon="faSearch" /><input v-model="query" placeholder="Search files and links" aria-label="Search files and links"><button v-if="query" type="button" class="search-clear" aria-label="Clear search" @click.prevent="query = ''"><Icon :icon="faTimes" /></button></label>
+            <SelectMenu v-model="sort" label="Sort" :options="SORTS" />
         </div>
 
         <p v-if="problem" class="problem">{{ problem }}</p>
@@ -103,10 +130,13 @@ async function showInChat(item: FilesLinksItem) {
             <template v-if="media.length">
                 <h3 v-if="kind === 'all'">Media</h3>
                 <div class="media-grid">
-                    <button v-for="item in media" :key="item.key" type="button" class="media-tile" :title="`${item.shared_by} · ${dayOf(item.sent_at)}`" @click="showInChat(item)">
-                        <SignedMedia v-if="item.media?.thumbnail || item.media?.image || item.media?.gif_url" :url="(item.media.thumbnail || item.media.image || item.media.gif_url)!" kind="image" />
-                        <span v-else class="media-name">{{ item.media?.name }}</span>
-                    </button>
+                    <div v-for="item in media" :key="item.key" class="media-cell">
+                        <button type="button" class="media-tile" :title="`${item.shared_by} · ${dayOf(item.sent_at)}`" @click="openMedia(item)">
+                            <SignedMedia v-if="item.media?.thumbnail || item.media?.image || item.media?.gif_url" :url="(item.media.thumbnail || item.media.image || item.media.gif_url)!" kind="image" />
+                            <span v-else class="media-name">{{ item.media?.name }}</span>
+                        </button>
+                        <button type="button" class="media-jump" @click="showInChat(item)">Show in chat</button>
+                    </div>
                 </div>
             </template>
 
@@ -115,11 +145,12 @@ async function showInChat(item: FilesLinksItem) {
                 <div class="list">
                     <div v-for="item in files" :key="item.key" class="row">
                         <span class="file-icon"><Icon :icon="fileIcon(item.file?.name ?? '')" /></span>
-                        <button type="button" class="row-main" @click="item.file && downloadFile(item.file.url, item.file.name)">
+                        <button type="button" class="row-main" :title="item.file && previewKindOf(item.file) ? 'Preview' : 'Download'" @click="openFile(item)">
                             <strong>{{ item.file?.name }}</strong>
                             <span class="meta">{{ item.shared_by }} · {{ dayOf(item.sent_at) }}{{ item.file?.size ? ` · ${fileSize(item.file.size)}` : "" }}</span>
                         </button>
                         <button type="button" class="link-button" @click="showInChat(item)">Show in chat</button>
+                        <button v-if="item.file" type="button" class="row-download" :title="`Download ${item.file.name}`" :aria-label="`Download ${item.file.name}`" @click="downloadFile(item.file.url, item.file.name)"><Icon :icon="faDownload" /></button>
                     </div>
                 </div>
             </template>
@@ -163,26 +194,48 @@ async function showInChat(item: FilesLinksItem) {
 
 .segments {
     display: inline-flex;
+    height: 34px;
+    padding: 3px;
+    gap: 2px;
     border: 1px solid var(--chat-line-strong);
-    border-radius: 8px;
-    overflow: hidden;
+    border-radius: 9px;
+    background: var(--surface-soft);
 }
 
 .segments button {
     border: 0;
-    background: var(--surface);
-    padding: 6px 14px;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--chat-muted);
+    padding: 0 16px;
+    min-width: 56px;
     font-size: 13px;
+    font-weight: 700;
 }
 
-.segments button + button {
-    border-left: 1px solid var(--chat-line-strong);
+.segments button {
+    transition: background-color 0.14s var(--ease-out), color 0.14s var(--ease-out), box-shadow 0.14s var(--ease-out);
+}
+
+.segments button:hover:not(.active) {
+    background: var(--surface-hover);
+    color: var(--chat-text);
+}
+
+.segments button:focus-visible {
+    outline: 2px solid color-mix(in srgb, var(--desk-accent) 60%, transparent);
+    outline-offset: 1px;
 }
 
 .segments button.active {
     background: var(--desk-accent);
     color: var(--desk-accent-text);
     font-weight: 700;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.18);
+}
+
+.segments button.active:hover {
+    background: color-mix(in srgb, var(--desk-accent) 88%, #ffffff);
 }
 
 .search {
@@ -190,27 +243,57 @@ async function showInChat(item: FilesLinksItem) {
     display: flex;
     align-items: center;
     gap: 8px;
+    height: 34px;
     border: 1px solid var(--chat-line-strong);
-    border-radius: 8px;
-    padding: 0 10px;
+    border-radius: 9px;
+    padding: 0 6px 0 12px;
+    background: var(--surface);
     color: var(--chat-muted);
+    transition: border-color 0.12s, box-shadow 0.12s;
+}
+
+.search:focus-within {
+    border-color: var(--desk-accent);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--desk-accent) 18%, transparent);
 }
 
 .search input {
     flex: 1;
+    min-width: 0;
+    height: 100%;
     border: 0;
     outline: none;
-    padding: 7px 0;
+    background: transparent;
+    padding: 0;
     font-size: 14px;
     color: var(--chat-text);
 }
 
-select {
-    border: 1px solid var(--chat-line-strong);
-    border-radius: 8px;
-    padding: 6px 10px;
-    font-size: 13px;
-    background: var(--surface);
+.search input::placeholder {
+    color: var(--chat-faint);
+}
+
+.search-clear {
+    width: 24px;
+    height: 24px;
+    display: grid;
+    place-items: center;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--chat-muted);
+    font-size: 11px;
+}
+
+.search-clear:hover {
+    background: var(--surface-hover);
+    color: var(--chat-text);
+}
+
+.toolbar :deep(.select-button) {
+    height: 34px;
+    border-radius: 9px;
 }
 
 .results {
@@ -234,7 +317,12 @@ h3 {
     gap: 8px;
 }
 
+.media-cell {
+    position: relative;
+}
+
 .media-tile {
+    width: 100%;
     aspect-ratio: 1;
     border: 0;
     padding: 0;
@@ -243,6 +331,49 @@ h3 {
     background: var(--surface-soft);
     display: grid;
     place-items: center;
+    cursor: zoom-in;
+}
+
+.media-jump {
+    position: absolute;
+    left: 6px;
+    bottom: 6px;
+    padding: 4px 8px;
+    border: none;
+    border-radius: 6px;
+    background: rgba(20, 20, 24, 0.78);
+    color: #fff;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    opacity: 0;
+    transition: opacity 0.15s var(--ease-out);
+}
+
+.media-cell:hover .media-jump,
+.media-jump:focus-visible {
+    opacity: 1;
+}
+
+.row-download {
+    width: 32px;
+    height: 32px;
+    flex: none;
+    border: 1px solid var(--chat-line-strong);
+    border-radius: 8px;
+    background: var(--surface-soft);
+    color: var(--chat-text);
+    font-size: 14px;
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+    transition: background-color 0.15s var(--ease-out), color 0.15s var(--ease-out), border-color 0.15s var(--ease-out);
+}
+
+.row-download:hover {
+    background: var(--desk-accent);
+    border-color: var(--desk-accent);
+    color: var(--desk-accent-text);
 }
 
 .media-tile :deep(img),

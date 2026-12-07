@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import HostedOrEmbedVideo from "@/Components/Video/HostedOrEmbedVideo.vue"
 import { ref, computed, nextTick, onMounted, onUnmounted, watch, inject } from "vue"
 import { faCube, faLink, faInfoCircle } from "@fal"
 import { faStar, faCircle, faBadgePercent } from "@fas"
@@ -358,9 +359,9 @@ const responsiveClasses = computed(() => ({
 							<div :class="['overflow-hidden', responsiveClasses.mediaHeight]" ref="desktopMediaRef">
 								<template v-if="modelValue.department.showcase_video && embedUrl">
 									<div :class="['video-cover w-full', responsiveClasses.mediaHeight]">
-										<iframe :src="embedUrl" frameborder="0"
+										<HostedOrEmbedVideo autoplay muted loop :src="embedUrl" frameborder="0"
 											allow="autoplay; fullscreen; picture-in-picture" allowfullscreen
-											class="video-iframe" @load="calculateDescriptionHeight" />
+											class="video-iframe" @load="calculateDescriptionHeight" @loadedmetadata="calculateDescriptionHeight" />
 									</div>
 								</template>
 
@@ -368,7 +369,7 @@ const responsiveClasses = computed(() => ({
 									<Image :src="modelValue.department.showcase_image"
 										:alt="modelValue.department.name || 'showcase image'"
 										:class="['w-full object-cover', responsiveClasses.mediaHeight]"
-										@load="calculateDescriptionHeight" />
+										@load="calculateDescriptionHeight" @loadedmetadata="calculateDescriptionHeight" />
 								</template>
 
 								<template v-else>
@@ -414,7 +415,7 @@ const responsiveClasses = computed(() => ({
 
 							<template v-else-if="modelValue.department.showcase_video">
 								<div class="relative w-full h-full">
-									<iframe :src="embedUrl" class="absolute inset-0 w-full h-full" frameborder="0"
+									<HostedOrEmbedVideo autoplay muted loop :src="embedUrl" class="absolute inset-0 w-full h-full" frameborder="0"
 										allow="autoplay; fullscreen; picture-in-picture" allowfullscreen />
 								</div>
 							</template>
@@ -477,7 +478,7 @@ const responsiveClasses = computed(() => ({
 			</button>
 
 			<div class="aspect-video overflow-hidden rounded-xl">
-				<iframe v-if="embedUrl" :src="`${embedUrl}${embedUrl.includes('?') ? '&' : '?'}autoplay=1`"
+				<HostedOrEmbedVideo autoplay v-if="embedUrl" :src="`${embedUrl}${embedUrl.includes('?') ? '&' : '?'}autoplay=1`"
 					frameborder="0" allow="
 						accelerometer;
 						autoplay;

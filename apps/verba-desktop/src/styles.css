@@ -43,7 +43,7 @@
     box-sizing: border-box;
 }
 
-.svg-inline--fa {
+.verba-icon {
     display: inline-block;
     flex: none;
     vertical-align: -0.125em;
@@ -119,6 +119,38 @@ textarea {
 
 button {
     cursor: pointer;
+}
+
+button,
+a,
+input,
+textarea,
+select,
+summary,
+label {
+    transition:
+        background-color 0.16s var(--ease-out),
+        color 0.16s var(--ease-out),
+        border-color 0.16s var(--ease-out),
+        box-shadow 0.16s var(--ease-out),
+        opacity 0.16s var(--ease-out),
+        transform 0.12s var(--ease-out);
+}
+
+:is(.button, .icon-button, .quiet-button, .tool, .chip, .theme, .action, .call-button, .polish, .send, .emoji-pick):active:not(:disabled) {
+    transform: scale(0.96);
+}
+
+button:is(.page-row, .row, .preset):active:not(:disabled) {
+    transform: scale(0.99);
+}
+
+.verba-icon {
+    transition: color 0.16s var(--ease-out), transform 0.18s var(--ease-out);
+}
+
+img {
+    transition: opacity 0.25s var(--ease-out);
 }
 
 * {
@@ -247,7 +279,7 @@ button {
     color: var(--chat-text);
 }
 
-.menu button .svg-inline--fa {
+.menu button .verba-icon {
     width: 16px;
     color: var(--chat-muted);
 }
@@ -671,4 +703,90 @@ button.page-row:hover,
 
 .hoverable {
     cursor: pointer;
+}
+
+.floating-panel > :is(.menu, .picker, .gif-picker, div) {
+    animation: pop-in 0.14s var(--ease-out);
+    transform-origin: top left;
+}
+
+.badge,
+.alert-dot,
+.unread-dot {
+    animation: badge-in 0.22s var(--ease-out);
+}
+
+@keyframes badge-in {
+    from {
+        opacity: 0;
+        transform: scale(0.6);
+    }
+}
+
+.skeleton {
+    animation: skeleton-shimmer 1.3s ease-in-out infinite, fade-in-soft 0.2s ease-out;
+}
+
+.problem,
+.page-problem,
+.muted-text.notice {
+    animation: fade-up 0.18s var(--ease-out);
+}
+
+.dialog-backdrop {
+    animation: fade-in-soft 0.16s ease-out;
+}
+
+.dialog,
+.profile {
+    animation: dialog-in 0.2s var(--ease-out);
+}
+
+@keyframes dialog-in {
+    from {
+        opacity: 0;
+        transform: translateY(8px) scale(0.98);
+    }
+}
+
+main,
+.workspace > * {
+    animation: fade-in-soft 0.18s ease-out;
+}
+
+input[type="checkbox"] {
+    appearance: none;
+    width: 16px;
+    height: 16px;
+    flex: none;
+    margin: 0;
+    border: 1.5px solid var(--chat-faint);
+    border-radius: 4px;
+    background: var(--surface) center / 11px 11px no-repeat;
+    cursor: pointer;
+    transition: background-color 0.14s var(--ease-out), border-color 0.14s var(--ease-out), transform 0.12s var(--ease-out);
+}
+
+input[type="checkbox"]:hover:not(:disabled) {
+    border-color: var(--desk-accent);
+}
+
+input[type="checkbox"]:checked {
+    border-color: var(--desk-accent);
+    background-color: var(--desk-accent);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 6.2l2.3 2.3 4.7-4.9' fill='none' stroke='white' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+
+input[type="checkbox"]:active:not(:disabled) {
+    transform: scale(0.9);
+}
+
+input[type="checkbox"]:focus-visible {
+    outline: 2px solid var(--desk-accent);
+    outline-offset: 2px;
+}
+
+input[type="checkbox"]:disabled {
+    opacity: 0.45;
+    cursor: default;
 }
