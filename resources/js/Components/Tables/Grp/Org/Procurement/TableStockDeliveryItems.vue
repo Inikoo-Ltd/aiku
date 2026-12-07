@@ -926,7 +926,7 @@ async function savePackedInside(item: any, outerItemId: number | null) {
                     <FontAwesomeIcon icon="fal fa-redo-alt" fixed-width aria-hidden="true" />
                     {{ ctrans('Replacement') }}
                 </span>
-                <span v-if="item.is_free_replacement" class="rounded-full bg-green-50 px-2 py-0.5 text-xs font-medium text-green-700">{{ ctrans('Free') }}</span>
+                <span v-if="item.is_free_replacement" v-tooltip="ctrans('No payment to the supplier for these units')" class="whitespace-nowrap rounded bg-green-50 px-1.5 text-[10px] font-semibold uppercase leading-5 text-green-700 ring-1 ring-inset ring-green-200">{{ ctrans('Free') }}</span>
 
                 <Link
                     v-if="orgStockRoute(item)"

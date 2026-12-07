@@ -14,7 +14,7 @@ import Button from "@/Components/Elements/Buttons/Button.vue"
 import SegmentedToggle from "@/Components/Utils/SegmentedToggle.vue"
 import Image from "@common/Components/Image.vue"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
-import { faCheck, faTimes, faGift, faMoneyBill, faPlus, faMinus } from "@fal"
+import { faCheck, faTimes, faPlus, faMinus } from "@fal"
 import ProductDialogHeader from "@/Components/Product/ProductDialogHeader.vue"
 import { ctrans, ctransChoice } from "@/Composables/useTrans"
 import { useLocaleStore } from "@/Stores/locale"
@@ -65,8 +65,8 @@ const firstItem = computed(() => props.items[0] ?? null)
 const replacementReference = computed(() => firstItem.value?.replacementRoute.purchase_order ?? "")
 
 const paymentOptions = computed(() => [
-	{ label: ctrans("Paid"), value: false, icon: faMoneyBill, help: ctrans("We pay the supplier for these units at the current supplier price, like any other line") },
-	{ label: ctrans("Free"), value: true, icon: faGift, help: ctrans("Free means we do not pay the supplier: the units are made again at their cost, priced 0 on the order and the invoice") },
+	{ label: ctrans("Paid"), value: false, help: ctrans("We pay the supplier for these units at the current supplier price, like any other line") },
+	{ label: ctrans("Free"), value: true, help: ctrans("Free means we do not pay the supplier: the units are made again at their cost, priced 0 on the order and the invoice") },
 ])
 
 watch(

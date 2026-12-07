@@ -46,7 +46,7 @@ const itemStatus = (item: any) => {
 			<span class="whitespace-nowrap font-medium text-gray-800">{{ row.code }}</span>
 			<div v-if="row.is_replacement" class="mt-0.5 flex flex-wrap gap-1 text-xs">
 				<span class="whitespace-nowrap rounded-full bg-[var(--app-accent-soft)] px-2 py-0.5 font-medium text-[var(--app-accent-strong)]">{{ ctrans("Replacement") }}</span>
-				<span v-if="row.is_free_replacement" class="whitespace-nowrap rounded-full bg-green-50 px-2 py-0.5 font-medium text-green-700">{{ ctrans("Free") }}</span>
+				<span v-if="row.is_free_replacement" v-tooltip="ctrans('No payment to the supplier for these units')" class="whitespace-nowrap rounded bg-green-50 px-1.5 text-[10px] font-semibold uppercase leading-5 text-green-700 ring-1 ring-inset ring-green-200">{{ ctrans("Free") }}</span>
 			</div>
 		</template>
 		<template #cell(purchase_order_reference)="{ item: row }">
