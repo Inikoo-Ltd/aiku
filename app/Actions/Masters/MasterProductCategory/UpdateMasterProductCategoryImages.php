@@ -17,10 +17,12 @@ use App\Actions\Traits\WithActionUpdate;
 use App\Helpers\CanUpdateImages;
 use App\Models\Masters\MasterProductCategory;
 use Illuminate\Support\Arr;
+use App\Actions\Traits\WithHostedVideoUpload;
 use Lorisleiva\Actions\ActionRequest;
 
 class UpdateMasterProductCategoryImages extends OrgAction
 {
+    use WithHostedVideoUpload;
     use WithMastersMediaEditAuthorisation;
     use WithActionUpdate;
     use WithUpdateWebImages;
@@ -76,6 +78,7 @@ class UpdateMasterProductCategoryImages extends OrgAction
             'extra_desc_art3'   => ['sometimes', 'nullable', 'exists:media,id'],
             'extra_desc_art4'   => ['sometimes', 'nullable', 'exists:media,id'],
             'desc_video_url'    => ['sometimes', 'nullable'],
+            ...$this->hostedVideoUploadRules(),
         ];
     }
 
@@ -84,6 +87,10 @@ class UpdateMasterProductCategoryImages extends OrgAction
     {
         $this->initialisationFromGroup($masterProductCategory->group, $request);
 
-        $this->handle($masterProductCategory, $this->validatedData, true);
+        $modelData = $this->queueHostedVideoUpload($masterProductCategory, 'desc_video_url', $this->validatedData);
+
+        if ($modelData !== null) {
+            $this->handle($masterProductCategory, $modelData, true);
+        }
     }
 }

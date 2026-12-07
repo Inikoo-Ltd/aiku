@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import HostedOrEmbedVideo from "@/Components/Video/HostedOrEmbedVideo.vue"
 import { faCube, faLink, faImage, faVideo } from "@fortawesome/free-solid-svg-icons";
 import { library } from "@fortawesome/fontawesome-svg-core";
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome";
@@ -86,7 +87,7 @@ const bKeys = Blueprint?.blueprint?.map(b => b?.key?.join("-")) || []
 						<!-- <video class="w-full h-auto" controls :src="modelValue?.video?.video_setup?.source"
 							v-bind="modelValue.video.video_setup.attributes"
 							:style="getStyles(modelValue.video.video_setup?.properties, screenType)"></video> -->
-							<iframe class="w-full aspect-video" :src="modelValue?.video?.video_setup?.source" frameborder="0" allowfullscreen />
+							<HostedOrEmbedVideo class="w-full aspect-video" :src="modelValue?.video?.video_setup?.source" />
 					</template>
 
 					<!-- 🌐 Embed HTML -->

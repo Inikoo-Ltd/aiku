@@ -17,10 +17,12 @@ use App\Actions\Traits\WithActionUpdate;
 use App\Enums\Catalogue\ProductCategory\ProductCategoryTypeEnum;
 use App\Helpers\CanUpdateImages;
 use App\Models\Catalogue\ProductCategory;
+use App\Actions\Traits\WithHostedVideoUpload;
 use Lorisleiva\Actions\ActionRequest;
 
 class UpdateProductCategoryImages extends OrgAction
 {
+    use WithHostedVideoUpload;
     use WithCatalogueEditAuthorisation;
     use WithActionUpdate;
     use WithUpdateWebImages;
@@ -56,6 +58,7 @@ class UpdateProductCategoryImages extends OrgAction
             'extra_desc_art3'   => ['sometimes', 'nullable', 'exists:media,id'],
             'extra_desc_art4'   => ['sometimes', 'nullable', 'exists:media,id'],
             'desc_video_url'    => ['sometimes', 'nullable'],
+            ...$this->hostedVideoUploadRules(),
         ];
     }
 
@@ -64,6 +67,10 @@ class UpdateProductCategoryImages extends OrgAction
     {
         $this->initialisationFromShop($productCategory->shop, $request);
 
-        $this->handle($productCategory, $this->validatedData);
+        $modelData = $this->queueHostedVideoUpload($productCategory, 'desc_video_url', $this->validatedData);
+
+        if ($modelData !== null) {
+            $this->handle($productCategory, $modelData);
+        }
     }
 }

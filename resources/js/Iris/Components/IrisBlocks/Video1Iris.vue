@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import HostedOrEmbedVideo from "@/Components/Video/HostedOrEmbedVideo.vue"
 import { faCube, faLink, faImage, faVideo } from "@fortawesome/free-solid-svg-icons";
 import { library } from "@fortawesome/fontawesome-svg-core";
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome";
@@ -75,7 +76,7 @@ const layout: any = inject("layout", {})
 						<!-- <video class="w-full h-auto" controls :src="fieldValue?.video?.video_setup?.source"
 							v-bind="fieldValue.video.video_setup.attributes"
 							:style="getStyles(fieldValue.video.video_setup?.properties, screenType)"></video> -->
-								<iframe class="w-full aspect-video" :title="fieldValue?.video?.video_setup?.title || ctrans('Video')" :src="fieldValue?.video?.video_setup?.source" frameborder="0" allowfullscreen />
+								<HostedOrEmbedVideo class="w-full aspect-video" :title="fieldValue?.video?.video_setup?.title || ctrans('Video')" :src="fieldValue?.video?.video_setup?.source" />
 					</template>
 
 					<template

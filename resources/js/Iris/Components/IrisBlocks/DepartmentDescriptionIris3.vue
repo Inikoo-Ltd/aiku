@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import HostedOrEmbedVideo from "@/Components/Video/HostedOrEmbedVideo.vue"
 import { ref, computed, nextTick, onMounted, onUnmounted, watch, inject } from "vue"
 import { faCube, faLink, faInfoCircle } from "@fal"
 import { faStar, faCircle, faBadgePercent } from "@fas"
@@ -305,7 +306,7 @@ watch(
 					<div class="hidden lg:block overflow-hidden h-[360px] 2xl:h-[500px]">
 						<template v-if="fieldValue.department.showcase_video && embedUrl">
 							<div class="relative w-full h-full">
-								<iframe
+								<HostedOrEmbedVideo autoplay muted loop
 									v-if="screenType === 'desktop' && !videoDialogVisible && videoReady"
 									:src="embedUrl"
 									frameborder="0"
@@ -336,7 +337,7 @@ watch(
 					<div class="lg:hidden aspect-[4/3] overflow-hidden">
 						<template v-if="fieldValue.department.showcase_video">
 							<div class="relative w-full h-full">
-								<iframe
+								<HostedOrEmbedVideo autoplay muted loop
 									v-if="mobileVideoActivated"
 									:title="fieldValue.department.name || ctrans('Department video')"
 									:src="embedUrl"
@@ -405,7 +406,7 @@ watch(
 			</button>
 
 			<div class="aspect-video overflow-hidden rounded-xl">
-				<iframe
+				<HostedOrEmbedVideo autoplay
 					:title="fieldValue.department.name || ctrans('Department video')"
 					v-if="videoDialogVisible && embedUrl"
 					:src="`${embedUrl}`"
