@@ -81,7 +81,7 @@ Un producto interrumpido o que no está a la venta se envía a Wix con stock 0.
 
 ## Cambiar o quitar productos
 
-No puedes editar el nombre, la descripción o el precio de un producto de Wix desde <b>Mis productos</b>. Cámbialos en Wix.
+<b>Editar precio</b> cambia solo el precio en Wix. Los nombres y descripciones que escribiste en Wix se mantienen. Cámbialos en Wix.
 
 Para desvincular o quitar productos, márcalos primero en la lista:
 

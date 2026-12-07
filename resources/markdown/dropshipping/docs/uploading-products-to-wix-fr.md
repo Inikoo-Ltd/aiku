@@ -81,7 +81,7 @@ Un produit arrêté ou non en vente est envoyé à Wix avec un stock de 0.
 
 ## Modifier ou retirer des produits
 
-Vous ne pouvez pas modifier le nom, la description ou le prix d'un produit Wix depuis <b>Mes produits</b>. Changez-les dans Wix.
+<b>Modifier le prix</b> ne change que le prix dans Wix. Les noms et descriptions que vous avez écrits dans Wix restent tels quels. Changez-les dans Wix.
 
 Pour délier ou retirer des produits, cochez-les d'abord dans la liste :
 

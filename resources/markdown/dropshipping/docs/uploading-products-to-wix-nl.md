@@ -81,7 +81,7 @@ Een product dat is stopgezet of niet te koop is, wordt met voorraad 0 naar Wix g
 
 ## Producten wijzigen of verwijderen
 
-U kunt de naam, omschrijving of prijs van een Wix-product niet vanuit <b>Mijn producten</b> wijzigen. Wijzig ze in Wix.
+<b>Bewerk prijs</b> wijzigt in Wix alleen de prijs. Namen en omschrijvingen die u in Wix schreef blijven staan. Wijzig ze in Wix.
 
 Om producten te ontkoppelen of te verwijderen, vinkt u ze eerst aan in de lijst:
 

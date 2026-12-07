@@ -81,7 +81,7 @@ Produkt, který je ukončen nebo není v prodeji, se do Wix posílá se zásobam
 
 ## Změna nebo odebrání produktů
 
-Název, popis ani cenu produktu na Wix nemůžete upravit z <b>Moje produkty</b>. Změňte je ve Wix.
+<b>Upravit cenu</b> změní ve Wix jen cenu. Názvy a popisy, které jste napsali ve Wix, zůstanou beze změny. Měňte je ve Wix.
 
 Chcete-li produkty odpojit nebo odebrat, nejprve je zaškrtněte v seznamu:
 
