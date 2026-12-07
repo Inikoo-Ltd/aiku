@@ -56,7 +56,7 @@ const requestedKind = query.get("usage_kind") as DetailKind | null
 const opened = ref<{ kind: DetailKind, key: string } | null>(requestedKind && detailSections[requestedKind] && query.get("usage_key") ? { kind: requestedKind, key: String(query.get("usage_key")) } : null)
 const requestedSection = query.get("usage_section") ?? ""
 const current = ref<SectionKey>(opened.value ? detailSections[opened.value.kind] : (sectionKeys.value.includes(requestedSection) ? requestedSection as SectionKey : "overview"))
-const range = ref<number>([7, 30, 90].includes(Number(query.get("usage_range"))) ? Number(query.get("usage_range")) : 30)
+const range = ref<number>([1, 7, 30, 90].includes(Number(query.get("usage_range"))) ? Number(query.get("usage_range")) : 30)
 const zone = ref<UsageZone>(query.get("usage_tz") === "utc" ? "utc" : "local")
 const compareUsers = ref<(number | null)[]>((query.get("usage_users") ?? "").split(",").map(Number).filter(Boolean).concat([null, null]).slice(0, 2))
 
@@ -129,6 +129,7 @@ const setCompare = (index: number, userId: number | null) => {
 }
 
 const rangeOptions = computed(() => [
+    { label: ctrans("24 hours"), value: 1 },
     { label: ctrans("7 days"), value: 7 },
     { label: ctrans("30 days"), value: 30 },
     { label: ctrans("90 days"), value: 90 },
@@ -253,7 +254,7 @@ const comparedModules = computed(() => {
             <div class="flex flex-wrap items-center gap-3">
                 <h2 class="text-sm font-semibold text-gray-900">{{ sectionTitle }}</h2>
                 <LoadingIcon v-if="loading" />
-                <span v-if="report && hasData && current === 'overview'" class="text-xs text-gray-500">{{ ctrans("Compared with the previous :days days", { days: report.days }) }}</span>
+                <span v-if="report && hasData && current === 'overview'" class="text-xs text-gray-500">{{ report.days === 1 ? ctrans("Compared with the previous 24 hours") : ctrans("Compared with the previous :days days", { days: report.days }) }}</span>
                 <span v-if="usage?.dataSince" class="ml-auto text-xs text-gray-500">{{ ctrans("Data since :date", { date: usage.dataSince }) }}</span>
                 <SegmentedToggle :model-value="range" :options="rangeOptions" :aria-label="ctrans('Period')" :class="usage?.dataSince ? '' : 'ml-auto'" @update:model-value="value => setRange(Number(value))" />
             </div>
