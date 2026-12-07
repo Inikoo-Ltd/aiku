@@ -165,6 +165,33 @@ class EditFulfilmentCustomer extends OrgAction
                                     'required'    => false,
                                 ],
                             ]
+                        ],
+                        [
+                            'title'  => __('Royal Mail account'),
+                            'label'  => __('Royal Mail'),
+                            'fields' => [
+                                'click_and_drop_service_code'          => [
+                                    'type'        => 'input',
+                                    'label'       => __('Service code'),
+                                    'information' => __('Their Royal Mail labels are made on their own Click & Drop account with this service, e.g. TPN24. Leave empty to use ours.'),
+                                    'value'       => Arr::get($fulfilmentCustomer->data, 'click_and_drop.service_code'),
+                                    'required'    => false,
+                                ],
+                                'click_and_drop_api_key'               => [
+                                    'type'        => 'password',
+                                    'label'       => __('Click & Drop API key'),
+                                    'value'       => '',
+                                    'information' => Arr::get($fulfilmentCustomer->data, 'click_and_drop.api_key') ? __('A key is saved. Enter a new one only to replace it.') : __('Saved encrypted.'),
+                                    'required'    => false,
+                                ],
+                                'click_and_drop_shipping_account_name' => [
+                                    'type'        => 'input',
+                                    'label'       => __('Shipping account name'),
+                                    'information' => __('Only when their Click & Drop has more than one shipping account.'),
+                                    'value'       => Arr::get($fulfilmentCustomer->data, 'click_and_drop.shipping_account_name'),
+                                    'required'    => false,
+                                ],
+                            ]
                         ]
                     ],
                     'args'      => [

@@ -22,6 +22,7 @@ use App\Models\Fulfilment\Fulfilment;
 use App\Models\Fulfilment\FulfilmentCustomer;
 use App\Models\Catalogue\Shop;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -71,6 +72,8 @@ class UpdateFulfilmentCustomer extends OrgAction
                 data_forget($modelData, $field);
             }
         }
+
+        $modelData = $this->withClickAndDropAccount($fulfilmentCustomer, $modelData);
 
         foreach ($modelData as $key => $value) {
             data_set(
@@ -127,6 +130,46 @@ class UpdateFulfilmentCustomer extends OrgAction
         return $fulfilmentCustomer;
     }
 
+    /**
+     * HELP-5054: the customer's own Click & Drop account. The key is kept encrypted and only replaced when a new one
+     * is typed; an empty service code switches the account off and forgets the key.
+     */
+    private function withClickAndDropAccount(FulfilmentCustomer $fulfilmentCustomer, array $modelData): array
+    {
+        $fields = ['click_and_drop_api_key', 'click_and_drop_service_code', 'click_and_drop_shipping_account_name'];
+        if (!Arr::hasAny($modelData, $fields)) {
+            return $modelData;
+        }
+
+        $account = Arr::get($fulfilmentCustomer->data, 'click_and_drop', []);
+
+        if (Arr::exists($modelData, 'click_and_drop_service_code')) {
+            $account['service_code'] = strtoupper(trim((string) $modelData['click_and_drop_service_code']));
+        }
+        if (Arr::exists($modelData, 'click_and_drop_shipping_account_name')) {
+            $account['shipping_account_name'] = trim((string) $modelData['click_and_drop_shipping_account_name']) ?: null;
+        }
+        if (filled(Arr::get($modelData, 'click_and_drop_api_key'))) {
+            $account['api_key'] = Crypt::encryptString(trim($modelData['click_and_drop_api_key']));
+        }
+
+        if (blank(Arr::get($account, 'service_code'))) {
+            if (filled(Arr::get($modelData, 'click_and_drop_api_key'))) {
+                throw ValidationException::withMessages(['click_and_drop_service_code' => __('Enter the Royal Mail service code to use with this key.')]);
+            }
+            $account = [];
+        }
+
+        if (blank(Arr::get($account, 'api_key')) && filled(Arr::get($account, 'service_code'))) {
+            throw ValidationException::withMessages(['click_and_drop_api_key' => __('Enter the Click & Drop API key of the customer.')]);
+        }
+
+        data_set($modelData, 'data.click_and_drop', $account);
+        Arr::forget($modelData, $fields);
+
+        return $modelData;
+    }
+
     public function authorize(ActionRequest $request): bool
     {
         if ($this->asAction) {
@@ -161,6 +204,9 @@ class UpdateFulfilmentCustomer extends OrgAction
             'accounting_reference'     => ['sometimes', 'nullable', 'string', 'max:255'],
             'pick_notice_senders'      => ['sometimes', 'nullable', 'string', 'max:1000'],
             'order_email_senders'      => ['sometimes', 'nullable', 'string', 'max:1000'],
+            'click_and_drop_api_key'               => ['sometimes', 'nullable', 'string', 'max:255'],
+            'click_and_drop_service_code'          => ['sometimes', 'nullable', 'string', 'max:10', 'regex:/^[A-Za-z0-9]+$/'],
+            'click_and_drop_shipping_account_name' => ['sometimes', 'nullable', 'string', 'max:50'],
         ];
     }
 

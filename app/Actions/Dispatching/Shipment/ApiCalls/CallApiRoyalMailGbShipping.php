@@ -45,8 +45,28 @@ class CallApiRoyalMailGbShipping extends OrgAction
         return Http::withToken($this->getAccessToken($shipper))->acceptJson()->timeout(15)->baseUrl(self::BASE_URL);
     }
 
+    public function accountShipper(DeliveryNote|PalletReturn $parent, Shipper $shipper): Shipper
+    {
+        $customerAccount = $parent instanceof PalletReturn ? $parent->fulfilmentCustomer?->clickAndDropAccount() : null;
+        if (!$customerAccount) {
+            return $shipper;
+        }
+
+        $accountShipper           = clone $shipper;
+        $accountShipper->settings = array_merge((array) $shipper->settings, [
+            'access_token'          => $customerAccount['api_key'],
+            'service_code'          => $customerAccount['service_code'],
+            'shipping_account_name' => $customerAccount['shipping_account_name'],
+            'customer_account'      => true,
+        ]);
+
+        return $accountShipper;
+    }
+
     public function handle(DeliveryNote|PalletReturn $parent, Shipper $shipper): array
     {
+        $shipper = $this->accountShipper($parent, $shipper);
+
         $serviceCode = Arr::get($shipper->settings, 'service_code');
         if (blank($serviceCode)) {
             return $this->failure('royal mail service code is not set on this shipper');
@@ -83,7 +103,10 @@ class CallApiRoyalMailGbShipping extends OrgAction
         }
 
         try {
-            return $this->labelledShipment($parent, $shipper, (int) $orderId);
+            $shipmentData = $this->labelledShipment($parent, $shipper, (int) $orderId);
+            data_set($shipmentData, 'modelData.api_response.click_and_drop_account', Arr::get($shipper->settings, 'customer_account') ? 'customer' : 'ours');
+
+            return $shipmentData;
         } catch (Throwable $exception) {
             Sentry::captureException($exception);
 

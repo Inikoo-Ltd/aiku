@@ -22,6 +22,8 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\Crypt;
 use Spatie\MediaLibrary\HasMedia;
 use Spatie\Sluggable\HasSlug;
 use Spatie\Sluggable\SlugOptions;
@@ -182,6 +184,25 @@ class FulfilmentCustomer extends Model implements HasMedia
     public function getRouteKeyName(): string
     {
         return 'slug';
+    }
+
+    /**
+     * HELP-5054: the customer's own Royal Mail Click & Drop account, when their parcels go on it.
+     *
+     * @return array{api_key: string, service_code: string, shipping_account_name: string|null}|null
+     */
+    public function clickAndDropAccount(): ?array
+    {
+        $account = Arr::get($this->data, 'click_and_drop', []);
+        if (blank(Arr::get($account, 'api_key')) || blank(Arr::get($account, 'service_code'))) {
+            return null;
+        }
+
+        return [
+            'api_key'               => Crypt::decryptString($account['api_key']),
+            'service_code'          => $account['service_code'],
+            'shipping_account_name' => Arr::get($account, 'shipping_account_name'),
+        ];
     }
 
     /** @noinspection PhpPossiblePolymorphicInvocationInspection */

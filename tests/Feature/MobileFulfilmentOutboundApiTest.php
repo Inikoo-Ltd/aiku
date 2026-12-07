@@ -889,3 +889,32 @@ test('the batch labels pdf walks the warehouse: returns ordered by their first p
 
     expect($pickingSheets)->toBe(['picking-'.$atA->reference, 'picking-'.$at2->reference, 'picking-'.$at10->reference]);
 });
+
+test('a royal mail label for a customer with their own click and drop account is made on their account with their service', function () {
+    \Illuminate\Support\Facades\Config::set('app.sandbox.shipper_royal_mail_token', 'test-token');
+    $shipper = StoreShipper::make()->action($this->organisation, ['code' => 'MFR'.Str::upper(Str::random(4)), 'name' => 'Royal Mail', 'trade_as' => 'rm', 'api_shipper' => 'royal-mail-gb']);
+    $shipper->update(['settings' => ['service_code' => 'TPN24']]);
+    $this->customer->update(['data' => array_merge($this->customer->data ?? [], ['click_and_drop' => ['api_key' => \Illuminate\Support\Facades\Crypt::encryptString('their-key'), 'service_code' => 'TPS48']])]);
+
+    $stock        = mfoStock(mfoPallet($this->customer, $this->warehouse, mfoLocation($this->warehouse)), mfoStoredItem($this->customer), 5);
+    $palletReturn = mfoItemsReturn($this->customer->refresh(), $this->warehouse, [[$stock, 1]]);
+    $palletReturn->update(['parcels' => [['weight' => 1, 'dimensions' => [10, 10, 10]]]]);
+    $palletReturn->deliveryAddress?->update(['country_code' => 'GB', 'country_id' => \App\Models\Helpers\Country::where('code', 'GB')->value('id')]);
+
+    \Illuminate\Support\Facades\Http::fake([
+        'api.parcel.royalmail.com/api/v1/orders/%22*'     => \Illuminate\Support\Facades\Http::response([], 404),
+        'api.parcel.royalmail.com/api/v1/orders/7/label*' => \Illuminate\Support\Facades\Http::response('%PDF-1.4 label', 200),
+        'api.parcel.royalmail.com/api/v1/orders/7'        => \Illuminate\Support\Facades\Http::response([['orderIdentifier' => 7, 'trackingNumber' => 'RM7GB']], 200),
+        'api.parcel.royalmail.com/api/v1/orders'          => \Illuminate\Support\Facades\Http::response(['createdOrders' => [['orderIdentifier' => 7]], 'failedOrders' => []], 200),
+    ]);
+
+    $shipment = StoreShipment::run($palletReturn->refresh(), $shipper->refresh(), []);
+
+    expect($shipment->tracking)->toBe('RM7GB')
+        ->and($shipment->api_response['click_and_drop_account'])->toBe('customer')
+        ->and($shipper->refresh()->settings)->toBe(['service_code' => 'TPN24'])
+        ->and(\App\Actions\Dispatching\Shipment\ApiCalls\CallApiRoyalMailGbShipping::make()->accountShipper($palletReturn, $shipper)->settings['access_token'])->toBe('their-key');
+    \Illuminate\Support\Facades\Http::assertSent(fn ($request) => $request->method() === 'POST'
+        && $request['items'][0]['postageDetails']['serviceCode'] === 'TPS48'
+        && str_ends_with($request['items'][0]['orderReference'], '#r'.$palletReturn->id));
+});
