@@ -92,6 +92,7 @@ test('a Verba admin detaches a public channel: history, threads, reactions and f
     $gone   = ($this->post)(5, ['user' => $this->adminId, 'text' => 'Wrong channel']);
     $gone->delete();
     $withFiles = ($this->post)(6, ['user' => $this->adminId, 'text' => 'Photos']);
+    $withFiles->update(['pinned_at' => now()->subDay(), 'pinned_by_slack_user_id' => $this->readerId]);
     SlackMessageReaction::create(['slack_message_id' => $question->id, 'slack_user_id' => $this->readerId, 'name' => '+1']);
     SlackMessageReaction::create(['slack_message_id' => $question->id, 'slack_user_id' => $this->leaverId, 'name' => "aiku-{$this->s}"]);
 
@@ -129,6 +130,9 @@ test('a Verba admin detaches a public channel: history, threads, reactions and f
         ->and($copies[($this->ts)(4)]->slack_user_id)->toBe("B{$this->s}")
         ->and($copies[$gone->ts]->trashed())->toBeTrue()
         ->and($copies[$withFiles->ts]->body)->toBe("Photos\n(huge.mov was not brought over from Slack)")
+        ->and($copies[$withFiles->ts]->pinned_at)->not->toBeNull()
+        ->and($copies[$withFiles->ts]->pinned_by_user_id)->toBe($this->reader->id)
+        ->and($copies[$question->ts]->pinned_at)->toBeNull()
         ->and($copies[$withFiles->ts]->attachments)->toEqual([['slack_file_id' => $copied->id, 'name' => 'delivery.pdf', 'size' => 22, 'mime' => 'application/pdf', 'is_image' => false]])
         ->and($copies[$question->ts]->reactions()->get(['user_id', 'slack_user_id', 'emoji'])->sortBy('emoji')->values()->toArray())->toBe([
             ['user_id' => null, 'slack_user_id' => $this->leaverId, 'emoji' => ":aiku-{$this->s}:"],

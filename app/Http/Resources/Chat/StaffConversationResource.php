@@ -244,6 +244,7 @@ class StaffConversationResource extends JsonResource
             'last_message_user_id' => $this->last_message_user_id ?? null,
             'unread_count'    => (int) ($this->unread_count ?? 0) + (int) ($this->slack_unread_count ?? 0),
             'has_mention'     => (bool) ($this->has_mention ?? false),
+            'pinned_count'    => isset($this->pinned_count) ? (int) $this->pinned_count : null,
             'slack_direct_url' => $this->withoutSlackLink ? null : $this->slackDirectUrl($viewer, $request),
             'slack_attached'  => \App\Actions\Chat\Staff\Json\GetStaffConversationSlackMessages::isAttached($this->resource),
             'can_attach_slack' => $viewer && $myPivot && !$myLeftAt && $this->slack_channel_id === null && $this->resource->isVerbration() && !$this->resource->isTeam() && !$this->resource->isAlertsFeed() && $viewer->authTo(\App\Enums\SysAdmin\Authorisation\GroupPermissionsEnum::VERBA_ADMIN->value),

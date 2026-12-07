@@ -188,3 +188,31 @@ test('one list: deep links select the right view, a conversation, a Slack channe
             ->where('slack_thread_ts', $parent->ts)
             ->where('slack_reply_ts', $reply->ts));
 });
+
+test('anyone in a conversation pins and unpins a message for everyone in it, sees the pins and their count, INI-479', function () {
+    Event::fake([\App\Events\StaffMessageSent::class]);
+    $first  = $this->conversation->messages()->create(['user_id' => $this->viewer->id, 'body' => "Bay map {$this->s}"]);
+    $second = $this->conversation->messages()->create(['user_id' => $this->plain->id, 'body' => 'Night shift rota']);
+    $pin    = fn (User $user, \App\Models\Chat\StaffMessage $message, bool $pinned) => actingAs($user)->postJson(route('grp.chat.staff.messages.pin.toggle', $message->id), ['pinned' => $pinned]);
+
+    $pin($this->plain, $first, true)->assertOk()->assertJson(['message_id' => $first->id, 'is_pinned' => true, 'pinned_count' => 1]);
+    $pin($this->viewer, $second, true)->assertOk()->assertJsonPath('pinned_count', 2);
+    $pin($this->viewer, $second, true)->assertOk()->assertJsonPath('pinned_count', 2);
+    expect($first->refresh()->pinned_by_user_id)->toBe($this->plain->id);
+    Event::assertDispatched(\App\Events\StaffMessageSent::class, fn ($event) => $event->message->id === $first->id);
+
+    $pins = actingAs($this->viewer)->getJson(route('grp.chat.staff.conversations.pins.index', $this->conversation->ulid))->assertOk()->json('data');
+    expect(collect($pins)->pluck('id')->all())->toBe([$second->id, $first->id])
+        ->and($pins[0]['is_pinned'])->toBeTrue();
+    $listed = collect(actingAs($this->viewer)->getJson(route('grp.chat.staff.conversations.index'))->json('data'))->firstWhere('ulid', $this->conversation->ulid);
+    expect($listed['pinned_count'])->toBe(2);
+
+    $pin($this->viewer, $first, false)->assertOk()->assertJson(['is_pinned' => false, 'pinned_count' => 1]);
+    expect($first->refresh()->pinned_at)->toBeNull();
+
+    $stranger = User::factory()->create(['group_id' => $this->group->id]);
+    $pin($stranger, $second, false)->assertForbidden();
+    actingAs($stranger)->getJson(route('grp.chat.staff.conversations.pins.index', $this->conversation->ulid))->assertForbidden();
+    $second->delete();
+    $pin($this->viewer, $second, true)->assertNotFound();
+});

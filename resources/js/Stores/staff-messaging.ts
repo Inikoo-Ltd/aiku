@@ -40,6 +40,7 @@ export interface StaffMessage {
     user_avatar?: string | null
     parent_id: number | null
     is_important?: boolean
+    is_pinned?: boolean
     is_forwarded?: boolean
     body: string
     mentions?: number[]
@@ -137,6 +138,7 @@ export interface StaffConversation {
     wallpaper_is_set?: boolean
     slack_direct_url?: string | null
     slack_attached?: boolean
+    pinned_count?: number | null
     can_attach_slack?: boolean
     is_muted?: boolean
     team?: { region: string | null; crest: { colour?: string; icon?: string | null; initials?: string | null }; logo: object | null; is_archived: boolean } | null

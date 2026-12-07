@@ -30,6 +30,7 @@ import { linkReferences } from "@/Components/Messaging/Records/messageRecords"
 import FilesAndLinksPanel, { type SharedItem } from "@/Components/Messaging/FilesAndLinksPanel.vue"
 import TicketUserAvatar from "@/Components/Tickets/TicketUserAvatar.vue"
 import SlackAttachButton from "@/Components/Messaging/Slack/SlackAttachButton.vue"
+import StaffPinsButton from "@/Components/Messaging/StaffPinsButton.vue"
 import { callEntryText as callEntryTextFor, deliveredAtOf, tickStateOf, useStaffMessaging, type StaffConversation, type StaffConversationTask, type StaffMessage, type StaffParticipant } from "@/Stores/staff-messaging"
 import { useFormatTime } from "@/Composables/useFormatTime"
 import { formatWhatsappMarkup } from "@/Composables/useWhatsappMarkup"
@@ -1152,7 +1153,22 @@ const myReactionsOf = (message: StaffMessage) => reactionEntries(message).filter
 const canCreateTaskFrom = (message: StaffMessage) => canCopy(message) && !message.gif_url && !!messageText(message) && props.conversation.context_type !== "StaffTask"
 const forwarding = ref<StaffMessage | null>(null)
 const canForward = (message: StaffMessage) => canCopy(message) && message.id > 0 && !message.voice && !message.question && !message.assistant && !message.approval && (!!messageText(message) || !!message.image || !!message.file || !!message.attachments?.length)
+const canPin = (message: StaffMessage) => canCopy(message) && message.id > 0 && !props.conversation.my_left_at
+const pinnedCount = computed(() => props.conversation.pinned_count ?? messages.value.filter((message) => message.is_pinned).length)
+const pinError = ref<{ id: number; text: string } | null>(null)
+const togglePin = async (message: StaffMessage) => {
+    const pinned = !message.is_pinned
+    pinError.value = null
+    try {
+        const { data } = await axios.post(route("grp.chat.staff.messages.pin.toggle", { staffMessage: message.id }), { pinned })
+        message.is_pinned = data.is_pinned
+        props.conversation.pinned_count = data.pinned_count
+    } catch (exception: any) {
+        pinError.value = { id: message.id, text: exception?.response?.data?.errors?.pinned?.[0] ?? ctrans("Not pinned, try again later") }
+    }
+}
 const deskMenuOf = (message: StaffMessage): DeskToolbarMenuItem[] => [
+    ...(canPin(message) ? [{ label: message.is_pinned ? ctrans("Unpin") : ctrans("Pin to this conversation"), icon: "fal fa-thumbtack", command: () => togglePin(message) }] : []),
     ...(canForward(message) ? [{ label: ctrans("Forward…"), icon: "fal fa-share", command: () => (forwarding.value = message) }] : []),
     ...(canCreateTaskFrom(message) ? [{ label: ctrans("Create a task from this message"), icon: "fal fa-tasks", command: () => taskFromMessage(message) }] : []),
     ...(canCopy(message) ? [
@@ -1336,6 +1352,12 @@ const onReactionPick = (emoji: string) => {
                 @click="store.toggleMute(conversation.ulid)">
                 <FontAwesomeIcon :icon="conversation.is_muted ? 'fal fa-bell-slash' : 'fal fa-bell'" fixed-width aria-hidden="true" />
             </button>
+            <StaffPinsButton
+                v-if="pinnedCount > 0 && !embedded"
+                :conversation-ulid="conversation.ulid"
+                :count="pinnedCount"
+                :button-class="fullScreen ? (isDesk ? 'text-[var(--vx-head-muted,#4b5563)] hover:bg-black/5' : 'text-gray-600 hover:bg-gray-100') : 'text-[var(--chat-muted)] hover:text-[var(--chat-text)]'"
+                @show="(messageId) => showMessage({ message_id: messageId })" />
             <SlackAttachButton
                 v-if="conversation.can_attach_slack && !embedded"
                 :conversation="conversation"
@@ -1576,6 +1598,10 @@ const onReactionPick = (emoji: string) => {
                         </button>
                     </template>
                 </div>
+                <p v-if="pinError?.id === message.id" class="mb-0.5 text-xs text-red-600" role="alert">{{ pinError.text }}</p>
+                <p v-if="message.is_pinned" class="mb-0.5 flex items-center gap-x-1 font-medium text-amber-700" :class="isDesk ? 'text-[12px]' : 'text-xxs'">
+                    <FontAwesomeIcon icon="fal fa-thumbtack" class="text-[0.9em]" fixed-width aria-hidden="true" />{{ ctrans("Pinned") }}
+                </p>
                 <p v-if="message.is_forwarded" class="verba-forwarded mb-0.5 flex items-center gap-x-1 italic opacity-70" :class="isDesk ? 'text-[12px]' : 'text-xxs'">
                     <FontAwesomeIcon icon="fal fa-share" class="text-[0.9em]" fixed-width aria-hidden="true" />{{ ctrans("Forwarded") }}
                 </p>
