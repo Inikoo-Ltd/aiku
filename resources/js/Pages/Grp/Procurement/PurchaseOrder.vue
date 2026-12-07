@@ -1716,7 +1716,7 @@ const handleTabUpdate = (tabSlug: string) => useTabChange(tabSlug, currentTab)
 				<div v-if="box_stats.first_block.clean_handover" class="flex flex-col gap-1 text-sm text-gray-500">
 					<div class="flex w-fit items-center gap-3">
 						<FontAwesomeIcon icon="fal fa-calendar-alt" class="text-gray-400" aria-hidden="true" fixed-width />
-						<span>{{ ctrans("Proposed ready date") }} <InformationIcon :information="ctrans('Expected Clean Hand Over date. Only the buyer\'s procurement team can change it, not the agent.')" />:
+						<span>{{ ctrans("Expected CHO date") }} <InformationIcon :information="ctrans('Expected Clean Hand Over date. Only the buyer\'s procurement team can change it, not the agent.')" />:
 							<template v-if="box_stats.first_block.clean_handover.approved_ready_at">{{ useFormatTime(box_stats.first_block.clean_handover.approved_ready_at) }}</template>
 							<span v-else-if="expectedProposedReadyAt" class="text-gray-400">{{ ctrans("Expected :date", { date: useFormatTime(expectedProposedReadyAt) }) }}</span>
 							<template v-else>-</template>
