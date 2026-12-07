@@ -94,7 +94,7 @@ watch(visible, (isVisible) => {
             </p>
 
             <div class="flex flex-col gap-1">
-                <label class="text-xs font-medium text-gray-600">{{ ctrans("To") }}</label>
+                <label class="text-xs font-medium text-gray-600">{{ ctrans("To") }} <span class="text-red-500">*</span></label>
                 <InputText v-model="email" :placeholder="ctrans('Email addresses, separated by commas')" fluid />
                 <p v-if="errors.email" class="text-xs leading-snug text-red-500">{{ errors.email }}</p>
             </div>

@@ -178,7 +178,7 @@ const submit = async () => {
 
         <form v-else class="space-y-3" @submit.prevent="submit">
             <div>
-                <label class="mb-1 block text-xs font-medium text-gray-600">{{ ctrans("Subject") }}</label>
+                <label class="mb-1 block text-xs font-medium text-gray-600">{{ ctrans("Subject") }} <span class="text-red-500">*</span></label>
                 <InputText v-model="form.summary" class="w-full" :placeholder="ctrans('One line that says what is wrong')" maxlength="255" />
             </div>
             <div>
