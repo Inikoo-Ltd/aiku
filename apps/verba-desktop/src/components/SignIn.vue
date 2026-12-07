@@ -1,6 +1,7 @@
 <script setup lang="ts">
+import { getVersion } from "@tauri-apps/api/app"
 import { openUrl } from "@tauri-apps/plugin-opener"
-import { computed, nextTick, onBeforeUnmount, ref } from "vue"
+import { computed, nextTick, onBeforeUnmount, onMounted, ref } from "vue"
 import { AikuUnreachable } from "../api/http"
 import { apiBaseUrl, appKey } from "../config"
 import { LANGUAGES, locale, t, type LanguageCode } from "../i18n"
@@ -157,6 +158,11 @@ function stopBrowserSignIn() {
 const openBrowserAgain = () => browserSignIn.value && openUrl(browserSignIn.value.approveUrl)
 
 onBeforeUnmount(() => clearTimeout(browserCheckTimer))
+
+const appVersion = ref("")
+onMounted(async () => {
+    appVersion.value = await getVersion().catch(() => "")
+})
 </script>
 
 <template>
@@ -184,6 +190,7 @@ onBeforeUnmount(() => clearTimeout(browserCheckTimer))
             <div class="language-row">
                 <SelectMenu :model-value="locale" :label="t('Language')" :options="languageOptions" searchable @update:model-value="pickLanguageBeforeSignIn($event as LanguageCode)" />
             </div>
+            <p v-if="appVersion" class="version">{{ t("Version :version", { version: appVersion }) }}</p>
         </form>
 
         <div v-else-if="step === 'browser' && browserSignIn" class="card">
@@ -289,6 +296,13 @@ h1 {
 
 .footnote {
     font-size: 12px;
+}
+
+.version {
+    margin: 0;
+    text-align: center;
+    color: var(--chat-muted);
+    font-size: 11px;
 }
 
 label {
