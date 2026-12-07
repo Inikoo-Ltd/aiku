@@ -3332,7 +3332,7 @@ test('a fulfilment Shopify order takes the size ordered, and waits for a person 
     $unknown    = $import('gid://shopify/FulfillmentOrder/6322', 'gid://shopify/ProductVariant/6329');
 
     expect($extraLarge->storedItems()->pluck('reference')->all())->toBe(['INI632-XL'])
-        ->and($extraLarge->state)->toBe(PalletReturnStateEnum::SUBMITTED)
+        ->and($extraLarge->state)->toBe(PalletReturnStateEnum::CONFIRMED)
         ->and($unknown->storedItems()->count())->toBe(0)
         ->and($unknown->state)->toBe(PalletReturnStateEnum::IN_PROCESS)
         ->and($unknown->internal_notes)->toContain('GLOVE x 3')

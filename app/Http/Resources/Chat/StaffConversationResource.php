@@ -202,6 +202,35 @@ class StaffConversationResource extends JsonResource
         return $request->attributes->get($key);
     }
 
+    /**
+     * Who joined or left a V·Desk and when (INI-479), for the lines in the stream: read from the participants' own rows,
+     * so nothing is stored and nothing counts as unread. The people there when it was made are not listed as joining.
+     *
+     * @return list<array{user_id: int, name: string, kind: string, at: string}>
+     */
+    private function memberEvents(): array
+    {
+        if (!$this->resource->isVerbration() || $this->resource->isTeam() || $this->resource->isAlertsFeed()) {
+            return [];
+        }
+        $madeAt = Carbon::parse($this->created_at)->addSeconds(10);
+
+        return $this->participants
+            ->flatMap(function (User $user) use ($madeAt) {
+                $leftAt   = $user->pivot?->left_at ? Carbon::parse($user->pivot->left_at) : null;
+                $joinedAt = $user->pivot?->created_at ? Carbon::parse($user->pivot->created_at) : null;
+                if ($joinedAt && $leftAt && $joinedAt->gt($leftAt)) {
+                    $joinedAt = $leftAt->copy();
+                }
+
+                return array_filter([
+                    $joinedAt?->gt($madeAt) ? ['user_id' => $user->id, 'name' => $user->chatName(), 'kind' => 'joined', 'at' => $joinedAt->toIso8601ZuluString('microsecond')] : null,
+                    $leftAt ? ['user_id' => $user->id, 'name' => $user->chatName(), 'kind' => 'left', 'at' => $leftAt->toIso8601ZuluString('microsecond')] : null,
+                ]);
+            })
+            ->sortBy('at')->take(-50)->values()->all();
+    }
+
     public function toArray($request): array
     {
         $viewer       = $request->user();
@@ -244,6 +273,8 @@ class StaffConversationResource extends JsonResource
             'last_message_user_id' => $this->last_message_user_id ?? null,
             'unread_count'    => (int) ($this->unread_count ?? 0) + (int) ($this->slack_unread_count ?? 0),
             'has_mention'     => (bool) ($this->has_mention ?? false),
+            'pinned_count'    => isset($this->pinned_count) ? (int) $this->pinned_count : null,
+            'member_events'   => $this->memberEvents(),
             'slack_direct_url' => $this->withoutSlackLink ? null : $this->slackDirectUrl($viewer, $request),
             'slack_attached'  => \App\Actions\Chat\Staff\Json\GetStaffConversationSlackMessages::isAttached($this->resource),
             'can_attach_slack' => $viewer && $myPivot && !$myLeftAt && $this->slack_channel_id === null && $this->resource->isVerbration() && !$this->resource->isTeam() && !$this->resource->isAlertsFeed() && $viewer->authTo(\App\Enums\SysAdmin\Authorisation\GroupPermissionsEnum::VERBA_ADMIN->value),

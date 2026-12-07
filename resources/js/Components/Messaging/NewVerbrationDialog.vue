@@ -17,7 +17,7 @@ import type { StaffConversation, StaffCoworker } from "@/Stores/staff-messaging"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { faTimes, faCheck } from "@fal"
 
-const props = defineProps<{ slack?: boolean; canOpen?: boolean }>()
+const props = defineProps<{ slack?: boolean; slackLoading?: boolean; canOpen?: boolean }>()
 const visible = defineModel<boolean>("visible", { default: false })
 const emit = defineEmits<{ created: [url: string]; conversation: [conversation: StaffConversation] }>()
 
@@ -34,7 +34,8 @@ const suggestions = ref<StaffCoworker[]>([])
 const error = ref<string | null>(null)
 const isSaving = ref(false)
 
-const canSubmit = computed(() => name.value.trim().length > 0 && (access.value === "open" || people.value.length > 0) && !isSaving.value)
+const isWaitingForSlack = computed(() => !!props.slackLoading && access.value === "invite")
+const canSubmit = computed(() => name.value.trim().length > 0 && (access.value === "open" || people.value.length > 0) && !isSaving.value && !isWaitingForSlack.value)
 
 watch(visible, (open) => {
     if (open) {
@@ -117,7 +118,7 @@ const submit = async () => {
                         <FontAwesomeIcon :icon="faTimes" class="text-red-500" fixed-width aria-hidden="true" />
                     </template>
                 </Button>
-                <Button type="primary" full :label="ctrans('Create')" :loading="isSaving" :disabled="!canSubmit" @click="submit">
+                <Button type="primary" full :label="isWaitingForSlack ? ctrans('Checking Slack…') : ctrans('Create')" :loading="isSaving || isWaitingForSlack" :disabled="!canSubmit" @click="submit">
                     <template #icon>
                         <FontAwesomeIcon :icon="faCheck" fixed-width aria-hidden="true" />
                     </template>
