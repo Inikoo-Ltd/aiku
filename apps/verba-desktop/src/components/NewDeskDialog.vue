@@ -8,6 +8,7 @@ const emit = defineEmits<{ close: [] }>()
 type Tab = "browse" | "public" | "private"
 
 const tab = ref<Tab>("browse")
+const canCreate = computed(() => !!verba.settings?.is_verba_admin)
 const directory = ref<{ id: number, name: string, topic?: string | null, member_count?: number | null, is_mine: boolean }[]>([])
 const query = ref("")
 const name = ref("")
@@ -89,8 +90,10 @@ const removeMember = (id: number) => (memberIds.value = memberIds.value.filter((
             <h2>V·Desks</h2>
             <nav class="tabs">
                 <button type="button" :class="{ active: tab === 'browse' }" @click="tab = 'browse'">Browse V·Desks</button>
-                <button type="button" :class="{ active: tab === 'public' }" @click="tab = 'public'">New public V·Desk</button>
-                <button type="button" :class="{ active: tab === 'private' }" @click="tab = 'private'">New private V·Desk</button>
+                <template v-if="canCreate">
+                    <button type="button" :class="{ active: tab === 'public' }" @click="tab = 'public'">New public V·Desk</button>
+                    <button type="button" :class="{ active: tab === 'private' }" @click="tab = 'private'">New private V·Desk</button>
+                </template>
             </nav>
 
             <template v-if="tab === 'browse'">
@@ -103,6 +106,7 @@ const removeMember = (id: number) => (memberIds.value = memberIds.value.filter((
                     </div>
                     <p v-if="!visibleDirectory.length" class="muted-text">No V·Desks match.</p>
                 </div>
+                <p v-if="!canCreate" class="muted-text">New V·Desks are set up by Verba admins. For a smaller group, start a group chat from Verbs.</p>
             </template>
 
             <template v-else>

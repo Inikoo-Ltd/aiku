@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from "vue"
-import { createMeeting, loadCallRows, loadCallSummary, markCallsSeen, type CallRecording, type CallRow } from "../api/calls"
+import { loadCallRows, loadCallSummary, markCallsSeen, type CallRecording, type CallRow } from "../api/calls"
 import { firstProblemOf } from "../api/verba"
 import { faLink, faPhone, faPlus, faVideo } from "../icons"
 import { joinMeetingByCode, rejoin, startCallIn } from "../state/calls"
@@ -8,6 +8,7 @@ import { dayOf, timeOf } from "../state/messageText"
 import { refreshActivityUnread } from "../state/verba"
 import Icon from "./Icon.vue"
 import PersonAvatar from "./PersonAvatar.vue"
+import NewMeetingDialog from "./NewMeetingDialog.vue"
 import PromptDialog from "./PromptDialog.vue"
 
 const rows = ref<CallRow[]>([])
@@ -18,7 +19,6 @@ const problem = ref<string | null>(null)
 const isLoading = ref(false)
 const summary = ref<{ title: string, recordings: CallRecording[] } | null>(null)
 const prompt = ref<"meeting" | "join" | null>(null)
-const createdMeeting = ref<{ url: string, code: string } | null>(null)
 
 const STATUS_LABELS: Record<CallRow["status"], string> = { live: "Live now", declined: "Declined", missed: "Missed", answered: "Answered", no_answer: "No answer", cancelled: "Cancelled" }
 const isMissed = (row: CallRow) => row.status === "missed" || row.status === "no_answer"
@@ -55,11 +55,6 @@ async function openSummary(row: CallRow) {
     })
 }
 
-async function newMeeting(values: Record<string, string>) {
-    prompt.value = null
-    await run(async () => (createdMeeting.value = await createMeeting(values.title?.trim())))
-}
-
 async function joinByLink(values: Record<string, string>) {
     prompt.value = null
     const code = values.link.trim().match(/([A-Za-z0-9]{24})\/?$/)?.[1]
@@ -69,8 +64,6 @@ async function joinByLink(values: Record<string, string>) {
     }
     await run(() => joinMeetingByCode(code))
 }
-
-const copyMeetingLink = () => run(() => navigator.clipboard.writeText(createdMeeting.value?.url ?? ""))
 
 const duration = (seconds?: number | null) => (seconds ? (seconds >= 60 ? `${Math.floor(seconds / 60)} min` : `${seconds} s`) : "")
 
@@ -90,15 +83,6 @@ onMounted(async () => {
                     <button type="button" class="button primary" @click="prompt = 'meeting'"><Icon :icon="faPlus" /> New meeting</button>
                 </div>
             </header>
-            <div v-if="createdMeeting" class="meeting-ready">
-                <span class="meeting-text">
-                    <strong>Your meeting is ready</strong>
-                    <span>Anyone in aiku can join with the link; guests knock.</span>
-                    <code>{{ createdMeeting.url }}</code>
-                </span>
-                <button type="button" class="button" @click="copyMeetingLink">Copy link</button>
-                <button type="button" class="button primary" @click="run(() => joinMeetingByCode(createdMeeting!.code))">Start meeting</button>
-            </div>
             <nav class="page-tabs" role="tablist">
                 <button type="button" role="tab" :aria-selected="filter === 'all'" :class="{ active: filter === 'all' }" @click="filter = 'all'">All</button>
                 <button type="button" role="tab" :aria-selected="filter === 'missed'" :class="{ active: filter === 'missed' }" @click="filter = 'missed'">Missed</button>
@@ -165,39 +149,12 @@ onMounted(async () => {
                 <div class="dialog-actions"><button type="button" class="button" @click="summary = null">Close</button></div>
             </section>
         </div>
-        <PromptDialog v-if="prompt === 'meeting'" title="New meeting" action-label="Create meeting" :fields="[{ key: 'title', label: 'Meeting name', placeholder: 'e.g. Supplier catch-up' }]" @close="prompt = null" @submit="newMeeting" />
+        <NewMeetingDialog v-if="prompt === 'meeting'" @close="prompt = null" />
         <PromptDialog v-if="prompt === 'join'" title="Join a meeting" action-label="Join" :fields="[{ key: 'link', label: 'Meeting link', required: true }]" @close="prompt = null" @submit="joinByLink" />
     </main>
 </template>
 
 <style scoped>
-.meeting-ready {
-    display: flex;
-    gap: 8px;
-    align-items: center;
-    background: color-mix(in srgb, var(--desk-accent) 8%, var(--surface));
-    border: 1px solid color-mix(in srgb, var(--desk-accent) 25%, var(--surface));
-    border-radius: 10px;
-    padding: 12px 14px;
-    margin-bottom: 12px;
-    font-size: 14px;
-}
-
-.meeting-text {
-    flex: 1;
-    min-width: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-}
-
-.meeting-text code {
-    font-size: 12px;
-    color: var(--chat-muted);
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-
 .avatar-wrap {
     position: relative;
     flex: none;

@@ -10,18 +10,18 @@ import Icon from "./Icon.vue"
 const emit = defineEmits<{ close: [] }>()
 
 const PRESETS = [
-    { emoji: "📅", text: "In a meeting", clear: "1h" },
-    { emoji: "🚗", text: "Commuting", clear: "30m" },
-    { emoji: "🍽️", text: "At lunch", clear: "1h" },
+    { emoji: "📅", text: "In a meeting", clear: "60" },
+    { emoji: "🚗", text: "Commuting", clear: "30" },
+    { emoji: "🍽️", text: "At lunch", clear: "60" },
     { emoji: "🏠", text: "Working from home", clear: "today" },
     { emoji: "🤒", text: "Off sick", clear: "today" },
     { emoji: "🌴", text: "On holiday", clear: "never" },
 ]
 const CLEAR_AFTER = [
     { key: "never", label: "Don't clear" },
-    { key: "30m", label: "30 minutes" },
-    { key: "1h", label: "1 hour" },
-    { key: "4h", label: "4 hours" },
+    { key: "30", label: "30 minutes" },
+    { key: "60", label: "1 hour" },
+    { key: "240", label: "4 hours" },
     { key: "today", label: "Today" },
     { key: "week", label: "This week" },
 ]
@@ -29,19 +29,29 @@ const CLEAR_AFTER = [
 const current = verba.myPresence?.staff_status
 const emoji = ref(current?.emoji ?? "")
 const text = ref(current?.text ?? "")
-const clearAfter = ref(current?.until ? "keep" : "today")
+const clearAfter = ref(restoredClearAfter())
 const isPickerOpen = ref(false)
 const pickerButton = ref<HTMLElement | null>(null)
 const isSaving = ref(false)
 const problem = ref<string | null>(null)
 
+function restoredClearAfter(): string {
+    const saved = current?.clear_after
+    if (saved && saved !== "pick" && CLEAR_AFTER.some((option) => option.key === saved)) {
+        return saved
+    }
+    return current?.until ? "keep" : "today"
+}
+
+const openedWith = clearAfter.value
+
 function untilFor(key: string): string | null {
-    if (key === "keep") return current?.until ?? null
+    if (key === "keep" || (key === openedWith && current?.until)) return current?.until ?? null
     if (key === "never") return null
     const date = new Date()
-    if (key === "30m") date.setMinutes(date.getMinutes() + 30)
-    else if (key === "1h") date.setHours(date.getHours() + 1)
-    else if (key === "4h") date.setHours(date.getHours() + 4)
+    if (key === "30") date.setMinutes(date.getMinutes() + 30)
+    else if (key === "60") date.setHours(date.getHours() + 1)
+    else if (key === "240") date.setHours(date.getHours() + 4)
     else if (key === "week") {
         date.setDate(date.getDate() + ((7 - date.getDay()) % 7))
         date.setHours(23, 59, 0, 0)
@@ -60,7 +70,7 @@ async function save(clear = false) {
     problem.value = null
     try {
         const hasStatus = !clear && (!!emoji.value || !!text.value.trim())
-        await saveMyPresence({ staff_status: hasStatus ? { emoji: emoji.value || null, text: text.value.trim() || null, until: untilFor(clearAfter.value) } : null })
+        await saveMyPresence({ staff_status: hasStatus ? { emoji: emoji.value || null, text: text.value.trim() || null, until: untilFor(clearAfter.value), clear_after: clearAfter.value === "keep" ? current?.clear_after ?? "pick" : clearAfter.value } : null })
         emit("close")
     } catch (error) {
         problem.value = firstProblemOf(error)

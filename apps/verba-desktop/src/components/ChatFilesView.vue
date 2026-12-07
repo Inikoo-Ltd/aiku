@@ -4,10 +4,11 @@ import { computed, ref, watch } from "vue"
 import { downloadFile } from "../api/media"
 import type { FilesLinksItem } from "../api/types"
 import { chatPathOf, firstProblemOf, loadFilesAndLinks, type ChatPlace } from "../api/verba"
-import { faFile, faFileExcel, faFilePdf, faFileWord, faFileArchive, faFileVideo, faLink, faSearch } from "../icons"
+import { faFile, faFileExcel, faFilePdf, faFileWord, faFileArchive, faFileVideo, faLink, faSearch, faTimes } from "../icons"
 import { dayOf } from "../state/messageText"
 import { jumpToMessage, jumpToSlackMessage } from "../state/verba"
 import Icon from "./Icon.vue"
+import SelectMenu from "./SelectMenu.vue"
 import SignedMedia from "./SignedMedia.vue"
 
 const props = defineProps<{ place: ChatPlace }>()
@@ -22,6 +23,7 @@ const KINDS = [
 
 const kind = ref("all")
 const sort = ref("newest")
+const SORTS = [{ value: "newest", label: "Newest first" }, { value: "oldest", label: "Oldest first" }]
 const query = ref("")
 const items = ref<FilesLinksItem[]>([])
 const nextCursor = ref<number | null>(null)
@@ -90,11 +92,8 @@ async function showInChat(item: FilesLinksItem) {
             <div class="segments" role="tablist">
                 <button v-for="option in KINDS" :key="option.id" type="button" role="tab" :aria-selected="kind === option.id" :class="{ active: kind === option.id }" @click="kind = option.id">{{ option.label }}</button>
             </div>
-            <label class="search"><Icon :icon="faSearch" /><input v-model="query" placeholder="Search files and links" aria-label="Search files and links"></label>
-            <select v-model="sort" aria-label="Order">
-                <option value="newest">Newest first</option>
-                <option value="oldest">Oldest first</option>
-            </select>
+            <label class="search"><Icon :icon="faSearch" /><input v-model="query" placeholder="Search files and links" aria-label="Search files and links"><button v-if="query" type="button" class="search-clear" aria-label="Clear search" @click.prevent="query = ''"><Icon :icon="faTimes" /></button></label>
+            <SelectMenu v-model="sort" label="Sort" :options="SORTS" />
         </div>
 
         <p v-if="problem" class="problem">{{ problem }}</p>
@@ -163,26 +162,48 @@ async function showInChat(item: FilesLinksItem) {
 
 .segments {
     display: inline-flex;
+    height: 34px;
+    padding: 3px;
+    gap: 2px;
     border: 1px solid var(--chat-line-strong);
-    border-radius: 8px;
-    overflow: hidden;
+    border-radius: 9px;
+    background: var(--surface-soft);
 }
 
 .segments button {
     border: 0;
-    background: var(--surface);
-    padding: 6px 14px;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--chat-muted);
+    padding: 0 16px;
+    min-width: 56px;
     font-size: 13px;
+    font-weight: 700;
 }
 
-.segments button + button {
-    border-left: 1px solid var(--chat-line-strong);
+.segments button {
+    transition: background-color 0.14s var(--ease-out), color 0.14s var(--ease-out), box-shadow 0.14s var(--ease-out);
+}
+
+.segments button:hover:not(.active) {
+    background: var(--surface-hover);
+    color: var(--chat-text);
+}
+
+.segments button:focus-visible {
+    outline: 2px solid color-mix(in srgb, var(--desk-accent) 60%, transparent);
+    outline-offset: 1px;
 }
 
 .segments button.active {
     background: var(--desk-accent);
     color: var(--desk-accent-text);
     font-weight: 700;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.18);
+}
+
+.segments button.active:hover {
+    background: color-mix(in srgb, var(--desk-accent) 88%, #ffffff);
 }
 
 .search {
@@ -190,27 +211,57 @@ async function showInChat(item: FilesLinksItem) {
     display: flex;
     align-items: center;
     gap: 8px;
+    height: 34px;
     border: 1px solid var(--chat-line-strong);
-    border-radius: 8px;
-    padding: 0 10px;
+    border-radius: 9px;
+    padding: 0 6px 0 12px;
+    background: var(--surface);
     color: var(--chat-muted);
+    transition: border-color 0.12s, box-shadow 0.12s;
+}
+
+.search:focus-within {
+    border-color: var(--desk-accent);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--desk-accent) 18%, transparent);
 }
 
 .search input {
     flex: 1;
+    min-width: 0;
+    height: 100%;
     border: 0;
     outline: none;
-    padding: 7px 0;
+    background: transparent;
+    padding: 0;
     font-size: 14px;
     color: var(--chat-text);
 }
 
-select {
-    border: 1px solid var(--chat-line-strong);
-    border-radius: 8px;
-    padding: 6px 10px;
-    font-size: 13px;
-    background: var(--surface);
+.search input::placeholder {
+    color: var(--chat-faint);
+}
+
+.search-clear {
+    width: 24px;
+    height: 24px;
+    display: grid;
+    place-items: center;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--chat-muted);
+    font-size: 11px;
+}
+
+.search-clear:hover {
+    background: var(--surface-hover);
+    color: var(--chat-text);
+}
+
+.toolbar :deep(.select-button) {
+    height: 34px;
+    border-radius: 9px;
 }
 
 .results {

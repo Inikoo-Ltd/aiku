@@ -44,7 +44,7 @@ function conversationRow(conversation: Conversation): SidebarRow {
         key: `dm-${conversation.ulid}`,
         target: { kind: "verba", ulid: conversation.ulid },
         title,
-        mark: isOpsConversation(conversation) || conversation.team ? "#" : other ? initialsOf(title) : String(conversation.participants.length),
+        mark: conversation.is_alerts_feed ? "siren" : isOpsConversation(conversation) || conversation.team ? "#" : other ? initialsOf(title) : String(conversation.participants.length),
         markColour: other ? avatarColourFor(other.id) : null,
         colourId: other?.id ?? 0,
         avatarUrl: other?.avatar?.original ?? (other ? verba.avatars[String(other.id)]?.original ?? null : null),
@@ -111,14 +111,16 @@ export const sidebarSections = computed<SidebarSection[]>(() => {
         ].filter((section) => section.rows.length)
     }
 
-    const chatRows = verbaRows.filter((row) => row.conversation && !isOpsConversation(row.conversation))
+    const alertRows = verbaRows.filter((row) => row.conversation?.is_alerts_feed)
+    const chatRows = verbaRows.filter((row) => row.conversation && !row.conversation.is_alerts_feed && !isOpsConversation(row.conversation))
     const directDeskRows = allDesks.value.filter((desk) => directDeskIds.value.has(desk.id)).map(deskRow)
     const everyRow = [...chatRows, ...directDeskRows]
     const unstarred = everyRow.filter((row) => !isStarred(row.target))
     return [
+        { title: "Alerts", rows: keep(alertRows) },
         { title: "V·Teams", rows: keep(chatRows.filter((row) => !!row.conversation?.team)) },
         { title: "Starred", rows: keep(everyRow.filter((row) => isStarred(row.target)).sort(byNewest)) },
-        { title: "Direct messages", rows: keep(unstarred.filter((row) => !row.conversation?.team && (row.target.kind === "slack" || row.conversation?.type === "dm")).sort(byNewest)) },
+        { title: "Verbs", rows: keep(unstarred.filter((row) => !row.conversation?.team && (row.target.kind === "slack" || row.conversation?.type === "dm")).sort(byNewest)) },
         { title: "Group chats", rows: keep(unstarred.filter((row) => !!row.conversation && !row.conversation.team && row.conversation.type !== "dm").sort(byNewest)) },
     ].filter((section) => section.rows.length)
 })
@@ -128,7 +130,7 @@ export const orderedRows = computed(() => sidebarSections.value.filter((section)
 export const unreadBySection = computed(() => {
     const counts: Record<"verbs" | "ops" | "desks", number> = { verbs: 0, ops: 0, desks: 0 }
     verba.conversations.forEach((conversation) => {
-        if (!conversation.is_muted) {
+        if (!conversation.is_muted && !conversation.is_alerts_feed) {
             counts[isOpsConversation(conversation) ? "ops" : "verbs"] += conversation.unread_count
         }
     })
@@ -141,3 +143,5 @@ export const unreadBySection = computed(() => {
     })
     return counts
 })
+
+export const alertsFeed = computed(() => verba.conversations.find((conversation) => conversation.is_alerts_feed) ?? null)

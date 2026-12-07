@@ -2,12 +2,12 @@
 import { openUrl } from "@tauri-apps/plugin-opener"
 import { computed, ref } from "vue"
 import { downloadFile } from "../api/media"
-import { decideApproval, firstProblemOf, shareAnswer } from "../api/verba"
+import { acknowledgeAlert, decideApproval, firstProblemOf, resolveAlert, shareAnswer } from "../api/verba"
 import type { FileAttachment, Message } from "../api/types"
-import { plainTextOf, timeOf } from "../state/messageText"
+import { dayOf, plainTextOf, timeOf } from "../state/messageText"
 import { renderMrkdwn } from "../state/mrkdwn"
 import { activeConversation, discardLocalMessage, nicknameOf, react, retryLocalMessage, verba } from "../state/verba"
-import { faExclamationCircle, faPaperclip, faRedo } from "../icons"
+import { faCheckCircle, faExclamationCircle, faPaperclip, faRedo, faSiren } from "../icons"
 import { faAlarmClock, faCheck, faCheckDouble, faCommentDots, faCopy, faEllipsisV, faLanguage, faLifeRing, faPlus, faShare, faSmilePlus, faTasks } from "../icons"
 import EmojiPicker from "./EmojiPicker.vue"
 import FloatingLayer from "./FloatingLayer.vue"
@@ -17,6 +17,7 @@ import SignedMedia from "./SignedMedia.vue"
 import { hoverPerson, leavePerson } from "../state/personHover"
 
 const props = defineProps<{ message: Message, isBubbles: boolean, ownOnRight: boolean, isContinuation?: boolean }>()
+const isFresh = !!props.message.created_at && Date.now() - new Date(props.message.created_at).getTime() < 8000 && !props.message.local_state && props.message.user_id !== verba.myId
 const emit = defineEmits<{ person: [userId: number], reply: [message: Message], forward: [message: Message], record: [kind: "task" | "ticket" | "add", message: Message], remind: [message: Message, when: "hour" | "tomorrow" | "choose"] }>()
 
 const QUICK_REACTIONS = ["✅", "👀", "🙌"]
@@ -60,24 +61,43 @@ const files = computed<FileAttachment[]>(() => [...(props.message.file ? [props.
 
 const tick = computed(() => {
     const conversation = activeConversation.value
-    if (!isMine.value || !conversation || !props.message.created_at) {
+    if (!isMine.value || !conversation || props.message.local_state === "failed") {
         return null
     }
-    const sentAt = props.message.created_at
+    if (props.message.local_state === "sending") {
+        return { label: "Sent", isDouble: false, isRead: false }
+    }
+    const sentAt = props.message.created_at ?? ""
     const others = conversation.participants.filter((participant) => participant.id !== verba.myId)
-    if (!others.length) {
-        return null
-    }
     const readers = others.filter((participant) => (participant.last_read_at ?? "") >= sentAt).length
-    if (readers === others.length) {
+    if (others.length && readers === others.length) {
         return { label: others.length > 1 ? "Read by everyone" : "Read", isDouble: true, isRead: true }
     }
     if (others.length > 1 && readers > 0) {
-        return { label: `${readers} of ${others.length} read`, isDouble: true, isRead: false }
+        return { label: `Delivered · ${readers} of ${others.length} read`, isDouble: true, isRead: false }
     }
-    const delivered = others.every((participant) => (participant.last_delivered_at ?? "") >= sentAt)
-    return delivered ? { label: "Received", isDouble: true, isRead: false } : { label: "Sent", isDouble: false, isRead: false }
+    return { label: "Delivered", isDouble: true, isRead: false }
 })
+
+const isReceiptsOpen = ref(false)
+const tickButton = ref<HTMLElement | null>(null)
+const footerTickButton = ref<HTMLElement | null>(null)
+
+const receipts = computed(() => {
+    const conversation = activeConversation.value
+    const sentAt = props.message.created_at ?? ""
+    const others = (conversation?.participants ?? []).filter((participant) => participant.id !== verba.myId)
+    const read = others.filter((participant) => !props.message.local_state && (participant.last_read_at ?? "") >= sentAt)
+    const delivered = others.filter((participant) => !read.includes(participant) && !props.message.local_state && (participant.last_delivered_at ?? "") >= sentAt)
+    const waiting = others.filter((participant) => !read.includes(participant) && !delivered.includes(participant))
+    return [
+        { title: "Read", people: read, when: (participant: (typeof others)[number]) => participant.last_read_at },
+        { title: "Delivered, not read yet", people: delivered, when: (participant: (typeof others)[number]) => participant.last_delivered_at },
+        { title: props.message.local_state ? "Sending" : "Not delivered yet", people: waiting, when: () => null },
+    ].filter((group) => group.people.length)
+})
+
+const receiptTime = (iso: string | null | undefined) => (iso ? `${dayOf(iso)} ${timeOf(iso)}` : "")
 
 async function reactWith(emoji: string) {
     isPickerOpen.value = false
@@ -122,6 +142,53 @@ function onContextMenu(event: MouseEvent) {
 
 const copyText = () => navigator.clipboard.writeText(shownText.value)
 
+const isAlertBusy = ref(false)
+
+const alertStatusLabel = computed(() => {
+    const alert = props.message.alert
+    if (!alert) {
+        return ""
+    }
+    if (alert.status === "resolved") {
+        return alert.resolved_by ? `Resolved by ${alert.resolved_by}` : "Resolved"
+    }
+    if (alert.status === "acknowledged") {
+        return alert.acknowledged_by ? `${alert.acknowledged_by} is on it` : "Someone is on it"
+    }
+    return "Needs someone"
+})
+
+function agoText(iso: string): string {
+    const minutes = Math.round((Date.now() - new Date(iso).getTime()) / 60000)
+    if (minutes < 1) return "just now"
+    if (minutes < 60) return `${minutes} min ago`
+    if (minutes < 1440) return `${Math.round(minutes / 60)} h ago`
+    return `${dayOf(iso)} ${timeOf(iso)}`
+}
+
+async function actOnAlert(action: "acknowledge" | "resolve") {
+    const alert = props.message.alert
+    if (!alert || isAlertBusy.value) {
+        return
+    }
+    const before = { ...alert }
+    isAlertBusy.value = true
+    problem.value = null
+    if (action === "acknowledge") {
+        Object.assign(alert, { status: "acknowledged", acknowledged_by: verba.settings?.chat_name ?? "You", acknowledged_at: new Date().toISOString() })
+    } else {
+        Object.assign(alert, { status: "resolved", resolved_by: verba.settings?.chat_name ?? "You", resolved_at: new Date().toISOString() })
+    }
+    try {
+        Object.assign(alert, await (action === "acknowledge" ? acknowledgeAlert(alert.id) : resolveAlert(alert.id)))
+    } catch (error) {
+        Object.assign(alert, before)
+        problem.value = firstProblemOf(error)
+    } finally {
+        isAlertBusy.value = false
+    }
+}
+
 async function run(action: () => Promise<unknown>) {
     problem.value = null
     try {
@@ -143,17 +210,31 @@ const fileSize = (bytes?: number | null) => (bytes ? (bytes > 1048576 ? `${(byte
 </script>
 
 <template>
-    <article class="message" :class="{ bubbles: isBubbles, mine: isMine, right: isOnRight, highlighted: verba.highlightedMessageId === message.id, 'menu-open': isMenuOpen || isPickerOpen, 'local-sending': message.local_state === 'sending', continued: isContinuation }" :data-message-id="message.id" @contextmenu="onContextMenu">
+    <article class="message" :class="{ bubbles: isBubbles, mine: isMine, right: isOnRight, highlighted: verba.highlightedMessageId === message.id, 'menu-open': isMenuOpen || isPickerOpen, 'local-sending': message.local_state === 'sending', continued: isContinuation, fresh: isFresh }" :data-message-id="message.id" @contextmenu="onContextMenu">
         <span v-if="!isOnRight && isContinuation" class="gutter-time">{{ timeOf(message.created_at) }}</span>
         <PersonAvatar v-else-if="!isOnRight" class="hoverable" :name="message.user_name" :url="authorAvatar" :colour-id="message.user_id" @mouseenter="hoverPerson($event, message.user_id)" @mouseleave="leavePerson" @click="emit('person', message.user_id)" />
         <div class="body">
             <div v-if="!isContinuation || isBubbles" class="meta">
                 <button type="button" class="author" @mouseenter="hoverPerson($event, message.user_id)" @mouseleave="leavePerson" @click="emit('person', message.user_id)">{{ nicknameOf(message.user_id, message.user_name) }}</button>
+                <button v-if="tick" ref="tickButton" type="button" class="tick" :class="{ read: tick.isRead }" :title="tick.label" :aria-label="tick.label" @click.stop="isReceiptsOpen = !isReceiptsOpen"><Icon :icon="tick.isDouble ? faCheckDouble : faCheck" /></button>
                 <span>{{ timeOf(message.created_at) }}</span>
                 <span v-if="message.is_forwarded" class="tag">Forwarded</span>
             </div>
             <blockquote v-if="message.reply_to" class="reply">{{ message.reply_to.user_name }}: {{ plainTextOf(message.reply_to.text) }}</blockquote>
-            <div v-if="html" class="text" @click="onBodyClick" v-html="html" />
+            <div v-if="message.alert" class="alert-card" :class="message.alert.status">
+                <div class="alert-head">
+                    <span class="alert-status"><Icon :icon="message.alert.status === 'resolved' ? faCheckCircle : faSiren" /> {{ alertStatusLabel }}</span>
+                    <span v-if="message.alert.occurrences > 1" class="alert-chip">Fired {{ message.alert.occurrences }} times</span>
+                    <span class="alert-seen">Last seen {{ agoText(message.alert.last_seen_at) }}</span>
+                </div>
+                <div v-if="html" class="text" @click="onBodyClick" v-html="html" />
+                <div v-if="message.alert.status !== 'resolved'" class="alert-actions">
+                    <button v-if="message.alert.status === 'open'" type="button" class="button primary" :disabled="isAlertBusy" @click="actOnAlert('acknowledge')">I'm on it</button>
+                    <button type="button" class="button" :disabled="isAlertBusy" @click="actOnAlert('resolve')"><Icon :icon="faCheck" /> Resolve</button>
+                    <button type="button" class="quiet-button" @click="emit('reply', message)"><Icon :icon="faCommentDots" /> Reply</button>
+                </div>
+            </div>
+            <div v-else-if="html" class="text" @click="onBodyClick" v-html="html" />
             <button v-if="translation" type="button" class="translate-toggle" @click="showOriginal = !showOriginal">{{ showOriginal ? "Show translation" : "Show original" }}</button>
             <img v-if="message.gif_url" :src="message.gif_url" alt="GIF" class="gif">
             <img v-if="message.image?.original" :src="message.image.original_2x ?? message.image.original" alt="" class="gif">
@@ -187,15 +268,14 @@ const fileSize = (bytes?: number | null) => (bytes ? (bytes > 1048576 ? `${(byte
             <div v-if="message.local_files?.length" class="local-files">
                 <span v-for="name in message.local_files" :key="name" class="local-file"><Icon :icon="faPaperclip" /> {{ name }}</span>
             </div>
-            <p v-if="message.local_state === 'sending'" class="local-state"><span class="spinner" /> Sending…</p>
-            <p v-else-if="message.local_state === 'failed'" class="local-state failed">
+            <p v-if="message.local_state === 'failed'" class="local-state failed">
                 <Icon :icon="faExclamationCircle" /> Not sent: {{ message.local_error }}
                 <button type="button" @click="retryLocalMessage(message.id)"><Icon :icon="faRedo" /> Retry</button>
                 <button type="button" @click="discardLocalMessage(message)">Delete</button>
             </p>
-            <div v-if="reactions.length || tick" class="footer">
+            <div v-if="reactions.length || (tick && isContinuation && !isBubbles)" class="footer">
                 <button v-for="reaction in reactions" :key="reaction.emoji" type="button" class="reaction" :class="{ mine: reaction.isMine }" @click="reactWith(reaction.emoji)">{{ reaction.emoji }} {{ reaction.count }}</button>
-                <span v-if="tick" class="tick" :class="{ read: tick.isRead }" :title="tick.label"><Icon :icon="tick.isDouble ? faCheckDouble : faCheck" /> {{ tick.label }}</span>
+                <button v-if="tick && isContinuation && !isBubbles" ref="footerTickButton" type="button" class="tick" :class="{ read: tick.isRead }" :title="tick.label" :aria-label="tick.label" @click.stop="isReceiptsOpen = !isReceiptsOpen"><Icon :icon="tick.isDouble ? faCheckDouble : faCheck" /></button>
             </div>
             <p v-if="problem" class="problem">{{ problem }}</p>
         </div>
@@ -208,6 +288,20 @@ const fileSize = (bytes?: number | null) => (bytes ? (bytes > 1048576 ? `${(byte
         </div>
         <FloatingLayer v-if="isPickerOpen" :anchor="pickerButton" :point="pickerPoint" @close="isPickerOpen = false">
             <EmojiPicker @pick="reactWith" @close="isPickerOpen = false" />
+        </FloatingLayer>
+        <FloatingLayer v-if="isReceiptsOpen" :anchor="footerTickButton ?? tickButton" @close="isReceiptsOpen = false">
+            <div class="menu receipts" role="dialog" aria-label="Who has read this">
+                <p class="receipts-title">{{ tick?.label }}</p>
+                <section v-for="group in receipts" :key="group.title" class="receipt-group">
+                    <p class="receipt-label">{{ group.title }} · {{ group.people.length }}</p>
+                    <div v-for="person in group.people" :key="person.id" class="receipt-person">
+                        <PersonAvatar :name="person.name" :url="person.avatar?.original" :colour-id="person.id" :size="22" :radius="6" />
+                        <span class="receipt-name">{{ nicknameOf(person.id, person.name) }}</span>
+                        <span class="receipt-when">{{ receiptTime(group.when(person)) }}</span>
+                    </div>
+                </section>
+                <p v-if="!receipts.length" class="receipt-label">Only you are in this chat.</p>
+            </div>
         </FloatingLayer>
         <FloatingLayer v-if="isMenuOpen" :anchor="menuPoint ? null : menuButton" :point="menuPoint" @close="isMenuOpen = false">
             <div class="menu message-menu" role="menu">
@@ -332,8 +426,15 @@ const fileSize = (bytes?: number | null) => (bytes ? (bytes > 1048576 ? `${(byte
     animation: fade-up 0.2s var(--ease-out);
 }
 
-.message.local-sending .body {
-    opacity: 0.65;
+.message.fresh {
+    animation: message-in 0.26s var(--ease-out);
+}
+
+@keyframes message-in {
+    from {
+        opacity: 0;
+        transform: translateY(8px);
+    }
 }
 
 .local-files {
@@ -390,6 +491,83 @@ const fileSize = (bytes?: number | null) => (bytes ? (bytes > 1048576 ? `${(byte
 
 .author:hover {
     text-decoration: underline;
+}
+
+.alert-card {
+    --alert-tone: #e01e5a;
+    margin-top: 4px;
+    max-width: 640px;
+    border: 1px solid color-mix(in srgb, var(--alert-tone) 35%, var(--chat-line));
+    background: color-mix(in srgb, var(--alert-tone) 6%, var(--surface));
+    border-radius: 10px;
+    padding: 10px 12px;
+    transition: background 0.2s, border-color 0.2s;
+}
+
+.alert-card.acknowledged {
+    --alert-tone: #d98e04;
+}
+
+.alert-card.resolved {
+    --alert-tone: #2bac76;
+}
+
+.alert-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 10px;
+    margin-bottom: 6px;
+    font-size: 12px;
+}
+
+.alert-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-weight: 900;
+    color: var(--alert-tone);
+}
+
+.alert-card.open .alert-status .svg-inline--fa {
+    animation: alert-ring 1.6s ease-in-out infinite;
+}
+
+@keyframes alert-ring {
+    0%, 60%, 100% {
+        transform: rotate(0);
+    }
+    10%, 30% {
+        transform: rotate(-12deg);
+    }
+    20%, 40% {
+        transform: rotate(12deg);
+    }
+}
+
+.alert-chip {
+    padding: 0 7px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--alert-tone) 14%, var(--surface));
+    color: var(--chat-text);
+    font-weight: 700;
+    line-height: 18px;
+}
+
+.alert-seen {
+    color: var(--chat-faint);
+}
+
+.alert-card.resolved .text {
+    color: var(--chat-muted);
+}
+
+.alert-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin-top: 10px;
 }
 
 .approval {
@@ -543,8 +721,81 @@ const fileSize = (bytes?: number | null) => (bytes ? (bytes > 1048576 ? `${(byte
 }
 
 .tick {
-    font-size: 12px;
+    display: inline-grid;
+    place-items: center;
+    width: 18px;
+    height: 18px;
+    padding: 0;
+    border: 0;
+    border-radius: 4px;
+    background: transparent;
+    font-size: 11px;
+    color: var(--chat-faint);
+    cursor: pointer;
+}
+
+.tick:hover {
+    background: var(--surface-hover);
+    color: var(--chat-text);
+}
+
+.meta .tick {
+    align-self: center;
+    margin: 0 -4px;
+}
+
+.receipts {
+    width: 280px;
+    max-height: 340px;
+    overflow-y: auto;
+    padding: 10px 8px;
+}
+
+.receipts-title {
+    margin: 0 8px 6px;
+    font-size: 14px;
+    font-weight: 900;
+}
+
+.receipt-group + .receipt-group {
+    margin-top: 6px;
+    padding-top: 6px;
+    border-top: 1px solid var(--chat-line);
+}
+
+.receipt-label {
+    margin: 4px 8px;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
     color: var(--chat-muted);
+}
+
+.receipt-person {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 8px;
+    border-radius: 6px;
+    font-size: 13px;
+}
+
+.receipt-person:hover {
+    background: var(--surface-hover);
+}
+
+.receipt-name {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-weight: 700;
+}
+
+.receipt-when {
+    font-size: 11px;
+    color: var(--chat-faint);
 }
 
 .tick.read {

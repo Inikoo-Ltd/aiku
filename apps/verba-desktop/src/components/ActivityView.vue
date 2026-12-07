@@ -3,7 +3,7 @@ import type { IconDefinition } from "@fortawesome/fontawesome-svg-core"
 import { onMounted, ref, watch } from "vue"
 import type { ActivityItem, Avatar } from "../api/types"
 import { firstProblemOf, loadActivity, markActivityRead, markActivitySeen } from "../api/verba"
-import { faAt, faCheckDouble, faCommentDots, faComments, faPhone } from "../icons"
+import { faAt, faCommentDots, faComments, faEnvelopeOpen, faPhone } from "../icons"
 import { openVerbaLink } from "../state/links"
 import { dayOf, timeOf } from "../state/messageText"
 import { refreshActivityUnread } from "../state/verba"
@@ -12,7 +12,7 @@ import PersonAvatar from "./PersonAvatar.vue"
 
 const KINDS = [
     { id: "all", label: "All" },
-    { id: "dms", label: "Direct messages" },
+    { id: "dms", label: "Verbs" },
     { id: "mentions", label: "Mentions" },
     { id: "threads", label: "Threads" },
 ]
@@ -87,7 +87,7 @@ onMounted(() => void load())
         <div class="page-column">
             <header class="page-head">
                 <h1>Activity</h1>
-                <button type="button" class="quiet-button" :disabled="!items.some((item) => item.is_unread)" @click="markAllRead"><Icon :icon="faCheckDouble" /> Mark all as read</button>
+                <button type="button" class="quiet-button" :disabled="!items.some((item) => item.is_unread)" @click="markAllRead"><Icon :icon="faEnvelopeOpen" /> Mark all as read</button>
             </header>
             <nav class="page-tabs" role="tablist">
                 <button v-for="option in KINDS" :key="option.id" type="button" role="tab" :aria-selected="kind === option.id" :class="{ active: kind === option.id }" @click="kind = option.id">{{ option.label }}</button>

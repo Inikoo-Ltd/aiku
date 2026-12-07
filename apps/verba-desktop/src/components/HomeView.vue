@@ -58,7 +58,7 @@ onMounted(async () => {
                 <h1>{{ greeting }}</h1>
                 <div class="actions">
                     <button type="button" class="button" @click="isNewChatOpen = true"><Icon :icon="faComments" /> New Verb</button>
-                    <button type="button" class="button" @click="isNewDeskOpen = true"><Icon :icon="faHashtag" /> New V·Desk</button>
+                    <button type="button" class="button" @click="isNewDeskOpen = true"><Icon :icon="faHashtag" /> {{ verba.settings?.is_verba_admin ? "New V·Desk" : "Browse V·Desks" }}</button>
                 </div>
             </header>
             <p v-if="problem" class="problem">{{ problem }}</p>

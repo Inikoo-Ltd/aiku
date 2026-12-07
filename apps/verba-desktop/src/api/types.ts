@@ -25,6 +25,7 @@ export interface Conversation {
     name?: string | null
     purpose?: string | null
     is_open?: boolean
+    is_alerts_feed?: boolean
     context_type?: string | null
     context_id?: number | null
     context_label?: string | null
@@ -99,6 +100,7 @@ export interface Message {
     question?: { ulid?: string, route?: string, status: "waiting" | "working" | "answered" | "limited" | "failed" | "skipped", is_private?: boolean, is_shared?: boolean, asker?: string | null } | null
     assistant?: { of?: string | null, share?: string | null } | null
     approval?: { ulid: string, status: "pending" | "approved" | "declined" | "expired", tool?: string | null, details?: string | null } | null
+    alert?: StaffAlertSummary | null
     created_at?: string | null
     local_state?: "sending" | "failed"
     local_error?: string | null
@@ -126,6 +128,7 @@ export interface VerbaSettings {
     starred: string[]
     nicknames: Record<string, string>
     calls_enabled: boolean
+    is_verba_admin?: boolean
     colleague_alert_sound?: string
     alert_sounds?: { key: string, label: string }[]
     alert_preview_seconds?: number
@@ -418,4 +421,15 @@ export interface TicketMatch {
     reference: string
     subject: string
     status_label?: string | null
+}
+
+export interface StaffAlertSummary {
+    id: number
+    status: "open" | "acknowledged" | "resolved"
+    occurrences: number
+    last_seen_at: string
+    acknowledged_by?: string | null
+    acknowledged_at?: string | null
+    resolved_by?: string | null
+    resolved_at?: string | null
 }

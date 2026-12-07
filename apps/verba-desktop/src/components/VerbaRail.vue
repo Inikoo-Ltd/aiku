@@ -1,15 +1,16 @@
 <script setup lang="ts">
 import { computed, ref } from "vue"
 import type { IconDefinition } from "@fortawesome/fontawesome-svg-core"
-import { faBell, faBellSlash, faBellSolid, faCog, faComments, faCommentsSolid, faHashtag, faHashtagSolid, faHomeAlt, faHomeAltSolid, faMoon, faPhone, faPhoneSolid, faSearch, faSearchSolid, faShoppingCart, faShoppingCartSolid, faSignOut, faSun, faTimes } from "../icons"
+import { faBell, faBellSlash, faBellSolid, faChevronRight, faCog, faComments, faCommentsSolid, faHashtag, faHashtagSolid, faHomeAlt, faHomeAltSolid, faMoon, faPhone, faPhoneSolid, faShoppingCart, faShoppingCartSolid, faSignOut, faSiren, faSirenSolid, faSun } from "../icons"
 import { colourMode, setColourMode } from "../theme/colourMode"
 import { session, signOut } from "../session/session"
 import { dayOf } from "../state/messageText"
-import { unreadBySection } from "../state/sidebar"
-import { isDoNotDisturb, saveMyPresence, verba, type Section } from "../state/verba"
+import { alertsFeed, unreadBySection } from "../state/sidebar"
+import { isDoNotDisturb, openTarget, saveMyPresence, verba, type Section } from "../state/verba"
 import FloatingLayer from "./FloatingLayer.vue"
 import Icon from "./Icon.vue"
 import PersonAvatar from "./PersonAvatar.vue"
+import VOpsIcon from "./VOpsIcon.vue"
 
 interface RailItem {
     label: string
@@ -22,14 +23,26 @@ interface RailItem {
 const items: RailItem[] = [
     { label: "Home", short: "Home", section: "home", icon: faHomeAlt, activeIcon: faHomeAltSolid },
     { label: "V·Ops", short: "V·Ops", section: "ops", icon: faShoppingCart, activeIcon: faShoppingCartSolid },
-    { label: "Verbs (DMs)", short: "Verbs", section: "verbs", icon: faComments, activeIcon: faCommentsSolid },
+    { label: "Verbs", short: "Verbs", section: "verbs", icon: faComments, activeIcon: faCommentsSolid },
     { label: "V·Desks", short: "Desks", section: "desks", icon: faHashtag, activeIcon: faHashtagSolid },
     { label: "Activity", short: "Activity", section: "activity", icon: faBell, activeIcon: faBellSolid },
     { label: "Calls", short: "Calls", section: "calls", icon: faPhone, activeIcon: faPhoneSolid },
-    { label: "Search V·Desks", short: "Search", section: "search", icon: faSearch, activeIcon: faSearchSolid },
 ]
 
+const isAlertsOpen = computed(() => verba.section === "verbs" && verba.active?.kind === "verba" && verba.active.ulid === alertsFeed.value?.ulid)
+const hasUnreadAlerts = computed(() => !!alertsFeed.value && alertsFeed.value.unread_count > 0)
+
+function openAlerts() {
+    const feed = alertsFeed.value
+    if (!feed) {
+        return
+    }
+    verba.section = "verbs"
+    void openTarget({ kind: "verba", ulid: feed.ulid }).catch(() => undefined)
+}
+
 const isMenuOpen = ref(false)
+const isPauseOpen = ref(false)
 const meButton = ref<HTMLElement | null>(null)
 const menuPoint = ref<{ x: number, y: number } | null>(null)
 
@@ -85,14 +98,27 @@ function choose(action: () => unknown) {
             :key="item.label"
             type="button"
             class="rail-item"
-            :class="{ active: item.section === verba.section }"
+            :class="{ active: item.section === verba.section && !(item.section === 'verbs' && isAlertsOpen) }"
             :title="item.label"
             :aria-label="item.label"
             @click="verba.section = item.section"
         >
-            <span class="rail-icon"><Icon :icon="item.section === verba.section ? item.activeIcon : item.icon" /></span>
+            <span class="rail-icon"><VOpsIcon v-if="item.section === 'ops'" :solid="verba.section === 'ops'" /><Icon v-else :icon="item.section === verba.section && !(item.section === 'verbs' && isAlertsOpen) ? item.activeIcon : item.icon" /></span>
             <span>{{ item.short }}</span>
             <span v-if="badgeFor(item)" class="badge">{{ badgeFor(item) }}</span>
+        </button>
+        <button
+            v-if="alertsFeed"
+            type="button"
+            class="rail-item"
+            :class="{ active: isAlertsOpen }"
+            :title="hasUnreadAlerts ? 'Alerts: something needs a look' : 'Alerts'"
+            aria-label="Alerts"
+            @click="openAlerts"
+        >
+            <span class="rail-icon"><Icon :icon="isAlertsOpen ? faSirenSolid : faSiren" /></span>
+            <span>Alerts</span>
+            <span v-if="hasUnreadAlerts" class="alert-dot" aria-hidden="true" />
         </button>
         <span class="spacer" />
         <button ref="meButton" type="button" class="me" :aria-expanded="isMenuOpen" :aria-label="`You: ${session.user?.name}`" @click="openMeMenu">
@@ -106,20 +132,19 @@ function choose(action: () => unknown) {
                     <span class="me-text">
                         <strong>{{ session.user?.name }}</strong>
                         <span class="presence-line"><span class="dot" :class="{ dnd: isDoNotDisturb, online: !isDoNotDisturb }" />{{ isDoNotDisturb ? `Notifications paused until ${focusUntilLabel}` : "Active" }}</span>
+                        <span v-if="myStatus" class="presence-line status-line">{{ myStatus.emoji }} {{ myStatus.text }}<template v-if="myStatus.until"> · until {{ untilLabel }}</template></span>
                     </span>
                 </div>
-                <button type="button" class="status-button" @click="choose(() => (verba.isStatusDialogOpen = true))">
-                    <span class="status-emoji-large">{{ myStatus?.emoji || "🙂" }}</span>
-                    <span class="status-text">{{ myStatus?.text || (myStatus?.emoji ? "Edit status" : "Set a status") }}</span>
-                    <span v-if="myStatus?.until" class="muted-text">until {{ untilLabel }}</span>
-                </button>
-                <button v-if="myStatus" type="button" @click="choose(() => saveMyPresence({ staff_status: null }))"><Icon :icon="faTimes" /> Clear status</button>
                 <hr>
-                <p class="menu-label">{{ isDoNotDisturb ? "Notifications are paused" : "Pause notifications" }}</p>
                 <button v-if="isDoNotDisturb" type="button" @click="choose(() => saveMyPresence({ focus_minutes: 0 }))"><Icon :icon="faBell" /> Resume notifications</button>
-                <template v-else>
-                    <button v-for="option in PAUSE_OPTIONS" :key="option.minutes" type="button" @click="choose(() => saveMyPresence({ focus_minutes: option.minutes }))"><Icon :icon="faBellSlash" /> {{ option.label }}</button>
-                </template>
+                <div v-else class="submenu-host" @mouseenter="isPauseOpen = true" @mouseleave="isPauseOpen = false">
+                    <button type="button" class="has-submenu" :class="{ open: isPauseOpen }" aria-haspopup="menu" :aria-expanded="isPauseOpen" @click="isPauseOpen = !isPauseOpen">
+                        <Icon :icon="faBellSlash" /> Pause notifications <Icon :icon="faChevronRight" class="chevron" />
+                    </button>
+                    <div v-if="isPauseOpen" class="menu submenu" role="menu">
+                        <button v-for="option in PAUSE_OPTIONS" :key="option.minutes" type="button" role="menuitem" @click="choose(() => saveMyPresence({ focus_minutes: option.minutes }))">{{ option.label }}</button>
+                    </div>
+                </div>
                 <hr>
                 <button type="button" @click="choose(() => setColourMode(colourMode === 'dark' ? 'light' : 'dark'))"><Icon :icon="colourMode === 'dark' ? faSun : faMoon" /> {{ colourMode === "dark" ? "Light mode" : "Dark mode" }}</button>
                 <button type="button" @click="choose(() => (verba.section = 'settings'))"><Icon :icon="faCog" /> Settings</button>
@@ -204,6 +229,24 @@ function choose(action: () => unknown) {
     padding: 0 5px;
 }
 
+.alert-dot {
+    position: absolute;
+    top: 7px;
+    right: 15px;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: #e01e5a;
+    box-shadow: 0 0 0 2px var(--desk-rail);
+    animation: alert-pulse 1.8s ease-in-out infinite;
+}
+
+@keyframes alert-pulse {
+    50% {
+        box-shadow: 0 0 0 2px var(--desk-rail), 0 0 0 5px rgba(224, 30, 90, 0.25);
+    }
+}
+
 .spacer {
     flex: 1;
 }
@@ -247,31 +290,54 @@ function choose(action: () => unknown) {
     background: #b45309;
 }
 
-.status-button {
-    border: 1px solid var(--chat-line-strong) !important;
-    border-radius: 8px !important;
-    padding: 8px 10px !important;
-    margin: 0 4px 4px;
-}
-
-.status-emoji-large {
-    font-size: 18px;
-}
-
-.status-text {
-    flex: 1;
-    min-width: 0;
+.status-line {
+    color: var(--chat-text);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
 }
 
-.menu-label {
-    margin: 4px 10px 2px;
-    font-size: 11px;
-    font-weight: 700;
-    color: var(--chat-muted);
-    text-transform: uppercase;
+.submenu-host {
+    position: relative;
+}
+
+.has-submenu {
+    width: 100%;
+}
+
+.has-submenu .chevron {
+    margin-left: auto;
+    width: 10px !important;
+    font-size: 10px;
+}
+
+.has-submenu.open {
+    background: var(--surface-soft);
+}
+
+.floating-panel .submenu,
+.submenu {
+    position: absolute !important;
+    left: calc(100% + 2px);
+    bottom: -6px;
+    min-width: 200px;
+    animation: submenu-in 0.12s var(--ease-out);
+}
+
+.submenu::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: -10px;
+    width: 10px;
+}
+
+@keyframes submenu-in {
+    from {
+        opacity: 0;
+        transform: translateX(-4px);
+    }
 }
 
 .me {

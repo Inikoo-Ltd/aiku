@@ -39,8 +39,6 @@ async function attemptSignIn(oneTimePassword?: string) {
             } else {
                 step.value = "code"
             }
-            await nextTick()
-            codeInput.value?.focus()
         } else if (result.kind === "two-factor-setup-needed") {
             problem.value = "Your account needs two-step sign-in set up first. Set it up in aiku, then sign in here."
         } else if (result.kind === "app-key-rejected") {
@@ -55,6 +53,10 @@ async function attemptSignIn(oneTimePassword?: string) {
         problem.value = error instanceof AikuUnreachable ? "aiku could not be reached. Check your connection." : "Something went wrong. Try again."
     } finally {
         isBusy.value = false
+        if (step.value === "code") {
+            await nextTick()
+            codeInput.value?.focus()
+        }
     }
 }
 
