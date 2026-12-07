@@ -46,6 +46,12 @@ class SlackChannel extends Model implements Auditable
     use HasHistory;
 
     /**
+     * slack_team_id of the read-only V·Desks the Discord server's history was imported into (INI-625) before it closed
+     * (INI-626). No Slack workspace owns it, so no Slack sync touches them.
+     */
+    public const string DISCORD_ARCHIVE_TEAM_ID = 'discord';
+
+    /**
      * Only what a Verba admin changes in Settings (INI-595) is audited; the Slack sync's own changes are not history.
      */
     protected array $auditInclude = [
@@ -201,7 +207,7 @@ class SlackChannel extends Model implements Auditable
         }
 
         return $query->where(fn (Builder $query) => $query->whereNull('slack_team_id')
-            ->orWhere('slack_team_id', \App\Actions\Chat\Staff\Discord\ImportDiscordServerHistory::TEAM_ID)
+            ->orWhere('slack_team_id', self::DISCORD_ARCHIVE_TEAM_ID)
             ->orWhereIn('slack_team_id', self::linkedSlackTeams($user)));
     }
 
