@@ -51,7 +51,7 @@ jobs:
       VITE_AIKU_APP_KEY: ${{ secrets.VERBA_DESKTOP_APP_KEY }}
       TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
       TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
-      UPDATER_PUBKEY: ${{ vars.TAURI_UPDATER_PUBKEY }}
+      UPDATER_PUBKEY: ${{ secrets.TAURI_UPDATER_PUBKEY }}
       BUNDLE_DIR: apps/verba-desktop/src-tauri/target/${{ matrix.target }}/release/bundle
     steps:
       - name: Check the secrets are set
@@ -60,7 +60,7 @@ jobs:
           missing=()
           [[ -n "$VITE_AIKU_APP_KEY" ]] || missing+=("secret VERBA_DESKTOP_APP_KEY")
           [[ -n "$TAURI_SIGNING_PRIVATE_KEY" ]] || missing+=("secret TAURI_SIGNING_PRIVATE_KEY")
-          [[ -n "$UPDATER_PUBKEY" ]] || missing+=("variable TAURI_UPDATER_PUBKEY")
+          [[ -n "$UPDATER_PUBKEY" ]] || missing+=("secret TAURI_UPDATER_PUBKEY")
           if (( ${#missing[@]} )); then
             echo "::error::Add these to the repository first: ${missing[*]}"
             exit 1
