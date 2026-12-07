@@ -852,7 +852,7 @@ class Kernel extends ConsoleKernel
             );
 
             $this->logSchedule(
-                $schedule->command('tiktok:sync-fulfilment-orders')->dailyAt('03:30')->withoutOverlapping()->onOneServer()->sentryMonitor(
+                $schedule->command('tiktok:sync-fulfilment-orders')->everyFiveMinutes()->withoutOverlapping()->onOneServer()->sentryMonitor(
                     monitorSlug: 'SyncTiktokFulfilmentOrderStatus',
                 ),
                 name: 'SyncTiktokFulfilmentOrderStatus',
@@ -861,7 +861,7 @@ class Kernel extends ConsoleKernel
             );
 
             $this->logSchedule(
-                $schedule->command('shopify:sync-fulfilment-orders')->hourlyAt(40)->withoutOverlapping()->onOneServer()->sentryMonitor(
+                $schedule->command('shopify:sync-fulfilment-orders')->everyFiveMinutes()->withoutOverlapping()->onOneServer()->sentryMonitor(
                     monitorSlug: 'SyncShopifyFulfilmentOrders',
                 ),
                 name: 'SyncShopifyFulfilmentOrders',
