@@ -101,7 +101,7 @@ const removeFavicon = () => {
 <template>
     <div class="text-sm">
         <EmailWorkshopSection v-if="mailshot && updateMailshotRoute" :title="ctrans('Email metadata')">
-            <EmailWorkshopField v-model="metadataForm.subject" :label="ctrans('Subject')" />
+            <EmailWorkshopField v-model="metadataForm.subject" :label="ctrans('Subject')" required />
             <EmailWorkshopField v-model="metadataForm.preview_text" :label="ctrans('Preview text')" />
             <EmailWorkshopField v-model="metadataForm.name" :label="ctrans('Internal name')" />
             <button type="button"

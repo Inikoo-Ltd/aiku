@@ -184,7 +184,7 @@ const fieldFocusClass = "[&.p-focus]:!border-[--app-accent] [&_input:focus]:!bor
 		<Dialog :visible="!!editing" modal :header="ctrans('Registration · :country', { country: editing?.name ?? '' })" class="w-full max-w-md" @update:visible="(value) => !value && (editing = null)">
 			<div class="space-y-3 text-sm">
 				<label class="block space-y-1">
-					<span class="text-xs text-gray-500">{{ ctrans("Register number") }}</span>
+					<span class="text-xs text-gray-500">{{ ctrans("Register number") }} <span class="text-red-500">*</span></span>
 					<InputText v-model="form.registration_number" class="w-full !py-1 !text-xs" :class="fieldFocusClass" :invalid="!!errors.registration_number" />
 				</label>
 				<label class="block space-y-1">
