@@ -1,5 +1,21 @@
 [
     {
+        "version": "0.2.6",
+        "date": "2026-12-07",
+        "title": "A roomier sign-in",
+        "image": null,
+        "sections": [
+            {
+                "heading": "Signing in",
+                "tone": "accent",
+                "items": [
+                    { "lead": "Everything fits.", "text": "The sign-in window is taller, so the passkey button, the language and the rest are all in view." },
+                    { "lead": "Your version at a glance.", "text": "The sign-in window shows which version of Verba you have, at the bottom." }
+                ]
+            }
+        ]
+    },
+    {
         "version": "0.2.5",
         "date": "2026-12-07",
         "title": "Sign in with your passkey",
