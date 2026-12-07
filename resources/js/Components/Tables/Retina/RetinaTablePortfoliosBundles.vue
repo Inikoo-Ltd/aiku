@@ -1732,6 +1732,9 @@ onBeforeUnmount(() => {
 				<label for="edit-product-description" class="block text-sm font-semibold">{{
 					ctrans("Description")
 				}}</label>
+				<div v-if="isEbay && selectedEditProduct.platform_product_id && (selectedEditProduct.platform_status || selectedEditProduct.is_platform_draft)" class="text-sm text-gray-500">
+					{{ ctrans("Used only when the product is created on eBay. We never change the description of a product already on eBay: once it is published, edit it on eBay.") }}
+				</div>
 				<Editor2
 					:key="editorKey"
 					v-model="selectedEditProduct.description"

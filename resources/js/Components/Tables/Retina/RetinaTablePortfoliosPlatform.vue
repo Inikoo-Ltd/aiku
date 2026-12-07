@@ -1469,7 +1469,7 @@ const compTableFilterForSale = computed(() => {
 			</div>
 
 			<div v-if="customerSalesChannel?.do_not_update_prices" class="mb-3 text-sm text-gray-500">
-				{{ ctrans("This channel does not follow our prices: you manage prices directly on eBay. Title and description are still updated there when you save.") }}
+				{{ ctrans("This channel does not follow our prices: you manage prices directly on eBay. The title is still updated there when you save, the description is not.") }}
 			</div>
 			<div v-else class="mb-3">
 				<label class="block text-sm font-semibold">
@@ -1571,6 +1571,9 @@ const compTableFilterForSale = computed(() => {
 				<label for="edit-product-description" class="block text-sm font-semibold">{{
 					ctrans("Description")
 				}}</label>
+				<div v-if="selectedEditProduct.platform_product_id && (selectedEditProduct.platform_status || selectedEditProduct.is_platform_draft)" class="mb-1 text-sm text-gray-500">
+					{{ ctrans("Used only when the product is created on eBay. We never change the description of a product already on eBay: once it is published, edit it on eBay.") }}
+				</div>
 				<Editor2
 					v-model="selectedEditProduct.description"
 					class="w-full"
