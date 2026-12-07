@@ -1176,6 +1176,38 @@ describe('staff profile card', function () {
             ->assertJsonPath('data.is_me', true);
     });
 
+    test('shows the office a colleague works from, and nothing for someone without one', function () {
+        $colleague = User::factory()->create(['group_id' => $this->user->group_id, 'language_id' => $this->user->language_id]);
+
+        actingAs($this->user)
+            ->getJson(route('grp.chat.staff.people.show', $colleague->id))
+            ->assertOk()
+            ->assertJsonPath('data.workplace', null);
+
+        $employee = \App\Models\HumanResources\Employee::factory()->create(['group_id' => $this->organisation->group_id, 'organisation_id' => $this->organisation->id]);
+        \Illuminate\Support\Facades\DB::table('user_has_models')->insert([
+            'group_id'        => $this->organisation->group_id,
+            'organisation_id' => $this->organisation->id,
+            'user_id'         => $colleague->id,
+            'model_type'      => 'Employee',
+            'model_id'        => $employee->id,
+            'created_at'      => now(),
+            'updated_at'      => now(),
+        ]);
+        $workplace = \App\Actions\HumanResources\Workplace\StoreWorkplace::make()->action($this->organisation, [
+            'name' => 'Beach Office '.uniqid(),
+            'type' => \App\Enums\HumanResources\Workplace\WorkplaceTypeEnum::HQ,
+        ]);
+        $address = \App\Models\Helpers\Address::factory()->create(['group_id' => $this->organisation->group_id, 'locality' => 'Ketewel Sukawati', 'administrative_area' => 'Bali', 'country_id' => \App\Models\Helpers\Country::where('code', 'ID')->value('id'), 'country_code' => 'ID']);
+        $workplace->update(['address_id' => $address->id]);
+        $workplace->employees()->attach($employee->id);
+
+        actingAs($this->user)
+            ->getJson(route('grp.chat.staff.people.show', $colleague->id))
+            ->assertOk()
+            ->assertJsonPath('data.workplace', ['name' => $workplace->name, 'locality' => 'Ketewel Sukawati', 'area' => 'Bali', 'country_code' => 'ID']);
+    });
+
     test('hides people who are inactive', function () {
         $inactive = User::factory()->create(['group_id' => $this->user->group_id, 'status' => false]);
 
