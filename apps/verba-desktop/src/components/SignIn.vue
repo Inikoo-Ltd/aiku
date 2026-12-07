@@ -198,7 +198,7 @@ onMounted(async () => {
                 <Icon :icon="faKey" />
             </div>
             <h1>{{ t("Finish in your browser") }}</h1>
-            <p class="hint">{{ t("Sign in to aiku there with your passkey, then type this code:") }}</p>
+            <p class="hint">{{ t("Type this code in your browser. If aiku asks you to sign in first, you can use your passkey.") }}</p>
             <p class="code shown-code" aria-live="polite">{{ browserSignIn.code }}</p>
             <p class="waiting">{{ t("Waiting for your browser…") }}</p>
             <p v-if="problem" class="problem" role="alert">{{ problem }}</p>

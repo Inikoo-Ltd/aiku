@@ -1002,6 +1002,6 @@
     "Sign in with passkey": "Inloggen met toegangssleutel",
     "That sign-in expired. Start again.": "Deze aanmelding is verlopen. Begin opnieuw.",
     "Waiting for your browser…": "Wachten op je browser…",
-    "Sign in to aiku there with your passkey, then type this code:": "Log daar in bij aiku met je toegangssleutel en typ deze code:",
-    "Your browser did not open. Click Open the browser again.": "Je browser is niet geopend. Klik op Browser opnieuw openen."
+    "Your browser did not open. Click Open the browser again.": "Je browser is niet geopend. Klik op Browser opnieuw openen.",
+    "Type this code in your browser. If aiku asks you to sign in first, you can use your passkey.": "Typ deze code in je browser. Vraagt aiku je eerst in te loggen, dan kun je je toegangssleutel gebruiken."
 }

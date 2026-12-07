@@ -990,6 +990,6 @@
     "Sign in with passkey": "Masuk dengan passkey",
     "That sign-in expired. Start again.": "Proses masuk itu sudah kedaluwarsa. Mulai lagi.",
     "Waiting for your browser…": "Menunggu browser Anda…",
-    "Sign in to aiku there with your passkey, then type this code:": "Masuk ke aiku di sana dengan passkey Anda, lalu ketik kode ini:",
-    "Your browser did not open. Click Open the browser again.": "Browser Anda tidak terbuka. Klik Buka browser lagi."
+    "Your browser did not open. Click Open the browser again.": "Browser Anda tidak terbuka. Klik Buka browser lagi.",
+    "Type this code in your browser. If aiku asks you to sign in first, you can use your passkey.": "Ketik kode ini di browser Anda. Jika aiku meminta Anda masuk terlebih dahulu, Anda dapat menggunakan passkey."
 }

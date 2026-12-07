@@ -1014,6 +1014,6 @@
     "Sign in with passkey": "Iniciar sessão com chave de acesso",
     "That sign-in expired. Start again.": "Esse início de sessão expirou. Comece de novo.",
     "Waiting for your browser…": "À espera do navegador…",
-    "Sign in to aiku there with your passkey, then type this code:": "Inicie sessão no aiku com a sua chave de acesso e escreva este código:",
-    "Your browser did not open. Click Open the browser again.": "O navegador não abriu. Clique em Abrir o navegador novamente."
+    "Your browser did not open. Click Open the browser again.": "O navegador não abriu. Clique em Abrir o navegador novamente.",
+    "Type this code in your browser. If aiku asks you to sign in first, you can use your passkey.": "Escreva este código no navegador. Se o aiku pedir para iniciar sessão primeiro, pode usar a sua chave de acesso."
 }

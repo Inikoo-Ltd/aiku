@@ -1014,6 +1014,6 @@
     "Sign in with passkey": "Conectare cu cheie de acces",
     "That sign-in expired. Start again.": "Această conectare a expirat. Începeți din nou.",
     "Waiting for your browser…": "Se așteaptă browserul…",
-    "Sign in to aiku there with your passkey, then type this code:": "Conectați-vă acolo la aiku cu cheia de acces, apoi introduceți acest cod:",
-    "Your browser did not open. Click Open the browser again.": "Browserul nu s-a deschis. Faceți clic pe Deschideți din nou browserul."
+    "Your browser did not open. Click Open the browser again.": "Browserul nu s-a deschis. Faceți clic pe Deschideți din nou browserul.",
+    "Type this code in your browser. If aiku asks you to sign in first, you can use your passkey.": "Introduceți acest cod în browser. Dacă aiku vă cere mai întâi să vă conectați, puteți folosi cheia de acces."
 }

@@ -1026,6 +1026,6 @@
     "Sign in with passkey": "Увійти з ключем доступу",
     "That sign-in expired. Start again.": "Цей вхід уже недійсний. Почніть знову.",
     "Waiting for your browser…": "Очікування браузера…",
-    "Sign in to aiku there with your passkey, then type this code:": "Увійдіть там в aiku за допомогою ключа доступу й введіть цей код:",
-    "Your browser did not open. Click Open the browser again.": "Браузер не відкрився. Натисніть «Відкрити браузер ще раз»."
+    "Your browser did not open. Click Open the browser again.": "Браузер не відкрився. Натисніть «Відкрити браузер ще раз».",
+    "Type this code in your browser. If aiku asks you to sign in first, you can use your passkey.": "Введіть цей код у браузері. Якщо aiku спершу попросить увійти, можна використати ключ доступу."
 }

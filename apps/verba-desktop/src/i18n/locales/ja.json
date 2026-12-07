@@ -990,6 +990,6 @@
     "Sign in with passkey": "パスキーでサインイン",
     "That sign-in expired. Start again.": "このサインインは期限切れです。もう一度やり直してください。",
     "Waiting for your browser…": "ブラウザを待っています…",
-    "Sign in to aiku there with your passkey, then type this code:": "ブラウザでパスキーを使って aiku にサインインし、このコードを入力してください:",
-    "Your browser did not open. Click Open the browser again.": "ブラウザが開きませんでした。「ブラウザをもう一度開く」をクリックしてください。"
+    "Your browser did not open. Click Open the browser again.": "ブラウザが開きませんでした。「ブラウザをもう一度開く」をクリックしてください。",
+    "Type this code in your browser. If aiku asks you to sign in first, you can use your passkey.": "このコードをブラウザで入力してください。先に aiku へのサインインを求められたら、パスキーを使えます。"
 }

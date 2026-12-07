@@ -1014,6 +1014,6 @@
     "Sign in with passkey": "Pierakstīties ar piekļuves atslēgu",
     "That sign-in expired. Start again.": "Šī pierakstīšanās ir beigusies. Sāciet no jauna.",
     "Waiting for your browser…": "Gaida pārlūku…",
-    "Sign in to aiku there with your passkey, then type this code:": "Tur pierakstieties aiku ar piekļuves atslēgu un ievadiet šo kodu:",
-    "Your browser did not open. Click Open the browser again.": "Pārlūks neatvērās. Noklikšķiniet uz Atvērt pārlūku vēlreiz."
+    "Your browser did not open. Click Open the browser again.": "Pārlūks neatvērās. Noklikšķiniet uz Atvērt pārlūku vēlreiz.",
+    "Type this code in your browser. If aiku asks you to sign in first, you can use your passkey.": "Ievadiet šo kodu pārlūkā. Ja aiku vispirms lūdz pierakstīties, varat izmantot piekļuves atslēgu."
 }

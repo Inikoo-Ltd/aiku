@@ -10,7 +10,9 @@
                 "tone": "accent",
                 "items": [
                     { "lead": "Everything fits.", "text": "The sign-in window is taller, so the passkey button, the language and the rest are all in view." },
-                    { "lead": "Your version at a glance.", "text": "The sign-in window shows which version of Verba you have, at the bottom." }
+                    { "lead": "Your version at a glance.", "text": "The sign-in window shows which version of Verba you have, at the bottom." },
+                    { "lead": "Links open again.", "text": "Sign in with passkey, Forgot your password and links in chats open in your browser." },
+                    { "lead": "Already signed in to aiku?", "text": "Just type the code in your browser, there is no need to sign out first." }
                 ]
             }
         ]

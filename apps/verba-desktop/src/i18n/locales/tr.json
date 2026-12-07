@@ -1002,6 +1002,6 @@
     "Sign in with passkey": "Geçiş anahtarıyla giriş yap",
     "That sign-in expired. Start again.": "Bu giriş isteğinin süresi doldu. Yeniden başlayın.",
     "Waiting for your browser…": "Tarayıcınız bekleniyor…",
-    "Sign in to aiku there with your passkey, then type this code:": "Orada geçiş anahtarınızla aiku'ya giriş yapın ve bu kodu yazın:",
-    "Your browser did not open. Click Open the browser again.": "Tarayıcınız açılmadı. Tarayıcıyı yeniden aç'a tıklayın."
+    "Your browser did not open. Click Open the browser again.": "Tarayıcınız açılmadı. Tarayıcıyı yeniden aç'a tıklayın.",
+    "Type this code in your browser. If aiku asks you to sign in first, you can use your passkey.": "Bu kodu tarayıcınıza yazın. aiku önce giriş yapmanızı isterse geçiş anahtarınızı kullanabilirsiniz."
 }
