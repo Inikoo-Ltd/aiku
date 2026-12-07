@@ -2,7 +2,7 @@
     {
         "version": "0.2.1",
         "date": "2026-12-07",
-        "title": "Chats, calls and updates, fixed",
+        "title": "A fresh Home, and chats, calls and updates fixed",
         "image": null,
         "sections": [
             {
@@ -18,6 +18,7 @@
                 "heading": "New",
                 "tone": "accent",
                 "items": [
+                    { "lead": "A fresh Home.", "text": "Home now matches Verba in aiku: start a Verb, a V·Desk, a call or a meeting from the top, browse highlights by topic, and call anyone straight from the People list." },
                     { "lead": "Verba for Linux.", "text": "Verba now also comes for Linux. Download it from the card on V·Home." }
                 ]
             }
