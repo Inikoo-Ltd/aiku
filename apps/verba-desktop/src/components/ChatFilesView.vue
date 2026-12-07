@@ -4,6 +4,7 @@ import { computed, ref, watch } from "vue"
 import { downloadFile } from "../api/media"
 import type { FilesLinksItem } from "../api/types"
 import { chatPathOf, firstProblemOf, loadFilesAndLinks, type ChatPlace } from "../api/verba"
+import { t, phrase } from "../i18n"
 import { faDownload, faFile, faFileExcel, faFilePdf, faFileWord, faFileArchive, faFileVideo, faLink, faSearch, faTimes } from "../icons"
 import { openPreview, previewItemsOf, previewKindOf, type PreviewItem } from "../state/preview"
 import { dayOf } from "../state/messageText"
@@ -16,15 +17,15 @@ const props = defineProps<{ place: ChatPlace }>()
 const emit = defineEmits<{ openMessages: [] }>()
 
 const KINDS = [
-    { id: "all", label: "All" },
-    { id: "media", label: "Media" },
-    { id: "files", label: "Files" },
-    { id: "links", label: "Links" },
+    { id: "all", label: phrase("All") },
+    { id: "media", label: phrase("Media") },
+    { id: "files", label: phrase("Files") },
+    { id: "links", label: phrase("Links") },
 ]
 
 const kind = ref("all")
 const sort = ref("newest")
-const SORTS = [{ value: "newest", label: "Newest first" }, { value: "oldest", label: "Oldest first" }]
+const SORTS = computed(() => [{ value: "newest", label: t("Newest first") }, { value: "oldest", label: t("Oldest first") }])
 const query = ref("")
 const items = ref<FilesLinksItem[]>([])
 const nextCursor = ref<number | null>(null)
@@ -38,7 +39,7 @@ const links = computed(() => items.value.filter((item) => item.kind === "link"))
 const mediaUrlOf = (item: FilesLinksItem) => item.media?.image || item.media?.gif_url || item.media?.thumbnail || null
 const mediaPreviews = computed<PreviewItem[]>(() => media.value.flatMap((item) => {
     const url = mediaUrlOf(item)
-    return url ? [{ url, name: item.media?.name || "Image", kind: "image" as const }] : []
+    return url ? [{ url, name: item.media?.name || t("Image"), kind: "image" as const }] : []
 }))
 const filePreviews = computed(() => previewItemsOf(files.value.flatMap((item) => (item.file ? [item.file] : []))))
 
@@ -93,7 +94,7 @@ function fileIcon(name: string) {
     return faFile
 }
 
-const fileSize = (bytes?: number | null) => (bytes ? (bytes > 1048576 ? `${(bytes / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`) : "")
+const fileSize = (bytes?: number | null) => (bytes ? (bytes > 1048576 ? t(":size MB", { size: (bytes / 1048576).toFixed(1) }) : t(":size KB", { size: Math.max(1, Math.round(bytes / 1024)) })) : "")
 const domainOf = (url: string) => {
     try {
         return new URL(url).hostname.replace(/^www\./, "")
@@ -118,45 +119,45 @@ async function showInChat(item: FilesLinksItem) {
     <section class="files-view">
         <div class="toolbar">
             <div class="segments" role="tablist">
-                <button v-for="option in KINDS" :key="option.id" type="button" role="tab" :aria-selected="kind === option.id" :class="{ active: kind === option.id }" @click="kind = option.id">{{ option.label }}</button>
+                <button v-for="option in KINDS" :key="option.id" type="button" role="tab" :aria-selected="kind === option.id" :class="{ active: kind === option.id }" @click="kind = option.id">{{ t(option.label) }}</button>
             </div>
-            <label class="search"><Icon :icon="faSearch" /><input v-model="query" placeholder="Search files and links" aria-label="Search files and links"><button v-if="query" type="button" class="search-clear" aria-label="Clear search" @click.prevent="query = ''"><Icon :icon="faTimes" /></button></label>
-            <SelectMenu v-model="sort" label="Sort" :options="SORTS" />
+            <label class="search"><Icon :icon="faSearch" /><input v-model="query" :placeholder="t('Search files and links')" :aria-label="t('Search files and links')"><button v-if="query" type="button" class="search-clear" :aria-label="t('Clear search')" @click.prevent="query = ''"><Icon :icon="faTimes" /></button></label>
+            <SelectMenu v-model="sort" :label="t('Sort')" :options="SORTS" />
         </div>
 
         <p v-if="problem" class="problem">{{ problem }}</p>
 
         <div class="results">
             <template v-if="media.length">
-                <h3 v-if="kind === 'all'">Media</h3>
+                <h3 v-if="kind === 'all'">{{ t("Media") }}</h3>
                 <div class="media-grid">
                     <div v-for="item in media" :key="item.key" class="media-cell">
                         <button type="button" class="media-tile" :title="`${item.shared_by} · ${dayOf(item.sent_at)}`" @click="openMedia(item)">
                             <SignedMedia v-if="item.media?.thumbnail || item.media?.image || item.media?.gif_url" :url="(item.media.thumbnail || item.media.image || item.media.gif_url)!" kind="image" />
                             <span v-else class="media-name">{{ item.media?.name }}</span>
                         </button>
-                        <button type="button" class="media-jump" @click="showInChat(item)">Show in chat</button>
+                        <button type="button" class="media-jump" @click="showInChat(item)">{{ t("Show in chat") }}</button>
                     </div>
                 </div>
             </template>
 
             <template v-if="files.length">
-                <h3 v-if="kind === 'all'">Files</h3>
+                <h3 v-if="kind === 'all'">{{ t("Files") }}</h3>
                 <div class="list">
                     <div v-for="item in files" :key="item.key" class="row">
                         <span class="file-icon"><Icon :icon="fileIcon(item.file?.name ?? '')" /></span>
-                        <button type="button" class="row-main" :title="item.file && previewKindOf(item.file) ? 'Preview' : 'Download'" @click="openFile(item)">
+                        <button type="button" class="row-main" :title="item.file && previewKindOf(item.file) ? t('Preview') : t('Download')" @click="openFile(item)">
                             <strong>{{ item.file?.name }}</strong>
                             <span class="meta">{{ item.shared_by }} · {{ dayOf(item.sent_at) }}{{ item.file?.size ? ` · ${fileSize(item.file.size)}` : "" }}</span>
                         </button>
-                        <button type="button" class="link-button" @click="showInChat(item)">Show in chat</button>
-                        <button v-if="item.file" type="button" class="row-download" :title="`Download ${item.file.name}`" :aria-label="`Download ${item.file.name}`" @click="downloadFile(item.file.url, item.file.name)"><Icon :icon="faDownload" /></button>
+                        <button type="button" class="link-button" @click="showInChat(item)">{{ t("Show in chat") }}</button>
+                        <button v-if="item.file" type="button" class="row-download" :title="t('Download :name', { name: item.file.name })" :aria-label="t('Download :name', { name: item.file.name })" @click="downloadFile(item.file.url, item.file.name)"><Icon :icon="faDownload" /></button>
                     </div>
                 </div>
             </template>
 
             <template v-if="links.length">
-                <h3 v-if="kind === 'all'">Links</h3>
+                <h3 v-if="kind === 'all'">{{ t("Links") }}</h3>
                 <div class="list">
                     <div v-for="item in links" :key="item.key" class="row">
                         <span class="file-icon link"><Icon :icon="faLink" /></span>
@@ -164,13 +165,13 @@ async function showInChat(item: FilesLinksItem) {
                             <strong>{{ item.link?.text || item.link?.url }}</strong>
                             <span class="meta">{{ domainOf(item.link?.url ?? "") }} · {{ item.shared_by }} · {{ dayOf(item.sent_at) }}</span>
                         </button>
-                        <button type="button" class="link-button" @click="showInChat(item)">Show in chat</button>
+                        <button type="button" class="link-button" @click="showInChat(item)">{{ t("Show in chat") }}</button>
                     </div>
                 </div>
             </template>
 
-            <p v-if="!isLoading && !items.length" class="empty">{{ query ? "Nothing matches." : "Nothing has been shared in this chat yet." }}</p>
-            <button v-if="nextCursor" type="button" class="button more" :disabled="isLoading" @click="load(true)">Show more</button>
+            <p v-if="!isLoading && !items.length" class="empty">{{ query ? t("Nothing matches.") : t("Nothing has been shared in this chat yet.") }}</p>
+            <button v-if="nextCursor" type="button" class="button more" :disabled="isLoading" @click="load(true)">{{ t("Show more") }}</button>
         </div>
     </section>
 </template>

@@ -2,6 +2,7 @@
 import { computed, onMounted, ref } from "vue"
 import { createMeeting, inviteToCall } from "../api/calls"
 import { firstProblemOf } from "../api/verba"
+import { t, tp } from "../i18n"
 import { faCheck, faLink, faTimes, faVideo } from "../icons"
 import { calls, joinMeetingByCode } from "../state/calls"
 import { isOnline, verba } from "../state/verba"
@@ -31,10 +32,10 @@ const candidates = computed(() => {
     }
     return [...pool].sort((first, second) => Number(!!second.is_close) - Number(!!first.is_close) || Number(isOnline(second.id)) - Number(isOnline(first.id)) || (second.last_active_at ?? 0) - (first.last_active_at ?? 0)).slice(0, SUGGESTIONS_SHOWN)
 })
-const ringText = computed(() => (picked.value.length === 1 ? "1 person will be rung" : picked.value.length ? `${picked.value.length} people will be rung` : ""))
+const ringText = computed(() => (picked.value.length ? tp("1 person will be rung when the meeting starts.", ":count people will be rung when the meeting starts.", picked.value.length) : ""))
 
 function presenceOf(id: number) {
-    return isOnline(id) ? "Active" : "Offline"
+    return isOnline(id) ? t("Active") : t("Offline")
 }
 
 function add(id: number) {
@@ -95,51 +96,51 @@ onMounted(() => nameInput.value?.focus())
 
 <template>
     <div class="dialog-backdrop" @click.self="emit('close')" @keydown.esc="emit('close')">
-        <section class="dialog meeting" role="dialog" aria-label="New meeting">
+        <section class="dialog meeting" role="dialog" :aria-label="t('New meeting')">
             <header class="head">
                 <div>
-                    <h2>New meeting</h2>
-                    <p class="hint">Name it, add people, then start now or share a link.</p>
+                    <h2>{{ t("New meeting") }}</h2>
+                    <p class="hint">{{ t("Name it, add people, then start now or share a link.") }}</p>
                 </div>
-                <button type="button" class="icon-button" aria-label="Close" @click="emit('close')"><Icon :icon="faTimes" /></button>
+                <button type="button" class="icon-button" :aria-label="t('Close')" @click="emit('close')"><Icon :icon="faTimes" /></button>
             </header>
 
             <label class="field">
-                <span>Meeting name</span>
-                <input ref="nameInput" v-model="title" maxlength="120" placeholder="e.g. Supplier catch-up" :disabled="!!meeting">
+                <span>{{ t("Meeting name") }}</span>
+                <input ref="nameInput" v-model="title" maxlength="120" :placeholder="t('e.g. Supplier catch-up')" :disabled="!!meeting">
             </label>
 
             <div class="field">
-                <span>People to ring</span>
+                <span>{{ t("People to ring") }}</span>
                 <div class="people-box">
                     <span v-for="person in picked" :key="person!.id" class="picked">
                         <PersonAvatar :name="person!.name" :url="person!.avatar?.original" :colour-id="person!.id" :size="18" :radius="5" />
                         {{ person!.name }}
-                        <button type="button" :aria-label="`Remove ${person!.name}`" @click="remove(person!.id)"><Icon :icon="faTimes" /></button>
+                        <button type="button" :aria-label="t('Remove :name', { name: person!.name })" @click="remove(person!.id)"><Icon :icon="faTimes" /></button>
                     </span>
-                    <input v-model="personQuery" :placeholder="picked.length ? 'Add someone else…' : 'Find a colleague…'" aria-label="Find a colleague" @keydown="onPersonKeydown">
+                    <input v-model="personQuery" :placeholder="picked.length ? t('Add someone else…') : t('Find a colleague…')" :aria-label="t('Find a colleague')" @keydown="onPersonKeydown">
                 </div>
             </div>
 
             <div v-if="candidates.length" class="suggestions">
-                <p class="label">{{ personQuery.trim() ? "Matches" : "Suggestions" }}</p>
+                <p class="label">{{ personQuery.trim() ? t("Matches") : t("Suggestions") }}</p>
                 <div v-for="person in candidates" :key="person.id" class="person">
                     <PersonAvatar :name="person.name" :url="person.avatar?.original" :colour-id="person.id" :size="36" :radius="9" />
                     <span class="person-text">
                         <strong>{{ person.name }}</strong>
                         <span :class="{ active: isOnline(person.id) }">{{ presenceOf(person.id) }}</span>
                     </span>
-                    <button type="button" class="button" @click="add(person.id)">Add</button>
+                    <button type="button" class="button" @click="add(person.id)">{{ t("Add") }}</button>
                 </div>
             </div>
-            <p v-else-if="personQuery.trim()" class="hint">Nobody by that name.</p>
+            <p v-else-if="personQuery.trim()" class="hint">{{ t("Nobody by that name.") }}</p>
 
-            <p v-if="ringText" class="ring">{{ ringText }} when the meeting starts.</p>
+            <p v-if="ringText" class="ring">{{ ringText }}</p>
             <p v-if="problem" class="problem">{{ problem }}</p>
 
             <footer class="actions">
-                <button type="button" class="button" :disabled="!!isBusy" @click="copyLink"><Icon :icon="isCopied ? faCheck : faLink" /> {{ isCopied ? "Link copied" : "Copy link" }}</button>
-                <button type="button" class="button primary start" :disabled="!!isBusy" @click="start"><Icon :icon="faVideo" /> {{ isBusy === "start" ? "Starting…" : "Start meeting" }}</button>
+                <button type="button" class="button" :disabled="!!isBusy" @click="copyLink"><Icon :icon="isCopied ? faCheck : faLink" /> {{ isCopied ? t("Link copied") : t("Copy link") }}</button>
+                <button type="button" class="button primary start" :disabled="!!isBusy" @click="start"><Icon :icon="faVideo" /> {{ isBusy === "start" ? t("Starting…") : t("Start meeting") }}</button>
             </footer>
         </section>
     </div>

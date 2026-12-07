@@ -4,6 +4,7 @@ import { computed, ref } from "vue"
 import { openPreview, previewItemsOf, previewKindOf } from "../state/preview"
 import { acknowledgeAlert, decideApproval, firstProblemOf, resolveAlert, shareAnswer } from "../api/verba"
 import type { FileAttachment, Message } from "../api/types"
+import { t } from "../i18n"
 import { dayOf, plainTextOf, timeOf } from "../state/messageText"
 import { renderMrkdwn } from "../state/mrkdwn"
 import { activeConversation, discardLocalMessage, nicknameOf, react, retryLocalMessage, verba } from "../state/verba"
@@ -69,18 +70,18 @@ const tick = computed(() => {
         return null
     }
     if (props.message.local_state === "sending") {
-        return { label: "Sent", isDouble: false, isRead: false }
+        return { label: t("Sent"), isDouble: false, isRead: false }
     }
     const sentAt = props.message.created_at ?? ""
     const others = conversation.participants.filter((participant) => participant.id !== verba.myId)
     const readers = others.filter((participant) => (participant.last_read_at ?? "") >= sentAt).length
     if (others.length && readers === others.length) {
-        return { label: others.length > 1 ? "Read by everyone" : "Read", isDouble: true, isRead: true }
+        return { label: others.length > 1 ? t("Read by everyone") : t("Read"), isDouble: true, isRead: true }
     }
     if (others.length > 1 && readers > 0) {
-        return { label: `Delivered · ${readers} of ${others.length} read`, isDouble: true, isRead: false }
+        return { label: t("Delivered · :readers of :total read", { readers, total: others.length }), isDouble: true, isRead: false }
     }
-    return { label: "Delivered", isDouble: true, isRead: false }
+    return { label: t("Delivered"), isDouble: true, isRead: false }
 })
 
 const isReceiptsOpen = ref(false)
@@ -95,9 +96,9 @@ const receipts = computed(() => {
     const delivered = others.filter((participant) => !read.includes(participant) && !props.message.local_state && (participant.last_delivered_at ?? "") >= sentAt)
     const waiting = others.filter((participant) => !read.includes(participant) && !delivered.includes(participant))
     return [
-        { title: "Read", people: read, when: (participant: (typeof others)[number]) => participant.last_read_at },
-        { title: "Delivered, not read yet", people: delivered, when: (participant: (typeof others)[number]) => participant.last_delivered_at },
-        { title: props.message.local_state ? "Sending" : "Not delivered yet", people: waiting, when: () => null },
+        { title: t("Read"), people: read, when: (participant: (typeof others)[number]) => participant.last_read_at },
+        { title: t("Delivered, not read yet"), people: delivered, when: (participant: (typeof others)[number]) => participant.last_delivered_at },
+        { title: props.message.local_state ? t("Sending") : t("Not delivered yet"), people: waiting, when: () => null },
     ].filter((group) => group.people.length)
 })
 
@@ -109,7 +110,7 @@ async function reactWith(emoji: string) {
     try {
         await react(props.message, emoji)
     } catch (error) {
-        problem.value = `Reaction not saved. ${firstProblemOf(error)}`
+        problem.value = t("Reaction not saved. :reason", { reason: firstProblemOf(error) })
     }
 }
 
@@ -154,19 +155,19 @@ const alertStatusLabel = computed(() => {
         return ""
     }
     if (alert.status === "resolved") {
-        return alert.resolved_by ? `Resolved by ${alert.resolved_by}` : "Resolved"
+        return alert.resolved_by ? t("Resolved by :name", { name: alert.resolved_by }) : t("Resolved")
     }
     if (alert.status === "acknowledged") {
-        return alert.acknowledged_by ? `${alert.acknowledged_by} is on it` : "Someone is on it"
+        return alert.acknowledged_by ? t(":name is on it", { name: alert.acknowledged_by }) : t("Someone is on it")
     }
-    return "Needs someone"
+    return t("Needs someone")
 })
 
 function agoText(iso: string): string {
     const minutes = Math.round((Date.now() - new Date(iso).getTime()) / 60000)
-    if (minutes < 1) return "just now"
-    if (minutes < 60) return `${minutes} min ago`
-    if (minutes < 1440) return `${Math.round(minutes / 60)} h ago`
+    if (minutes < 1) return t("just now")
+    if (minutes < 60) return t(":minutes min ago", { minutes })
+    if (minutes < 1440) return t(":hours h ago", { hours: Math.round(minutes / 60) })
     return `${dayOf(iso)} ${timeOf(iso)}`
 }
 
@@ -179,9 +180,9 @@ async function actOnAlert(action: "acknowledge" | "resolve") {
     isAlertBusy.value = true
     problem.value = null
     if (action === "acknowledge") {
-        Object.assign(alert, { status: "acknowledged", acknowledged_by: verba.settings?.chat_name ?? "You", acknowledged_at: new Date().toISOString() })
+        Object.assign(alert, { status: "acknowledged", acknowledged_by: verba.settings?.chat_name ?? t("You"), acknowledged_at: new Date().toISOString() })
     } else {
-        Object.assign(alert, { status: "resolved", resolved_by: verba.settings?.chat_name ?? "You", resolved_at: new Date().toISOString() })
+        Object.assign(alert, { status: "resolved", resolved_by: verba.settings?.chat_name ?? t("You"), resolved_at: new Date().toISOString() })
     }
     try {
         Object.assign(alert, await (action === "acknowledge" ? acknowledgeAlert(alert.id) : resolveAlert(alert.id)))
@@ -217,7 +218,7 @@ function onBodyClick(event: MouseEvent) {
         <span v-if="!isOnRight && isContinuation" class="gutter-time">{{ timeOf(message.created_at) }}</span>
         <PersonAvatar v-else-if="!isOnRight" class="hoverable" :name="message.user_name" :url="authorAvatar" :colour-id="message.user_id" @mouseenter="hoverPerson($event, message.user_id)" @mouseleave="leavePerson" @click="emit('person', message.user_id)" />
         <div class="body">
-            <div v-if="message.is_forwarded" class="forwarded"><Icon :icon="faShare" /> Forwarded</div>
+            <div v-if="message.is_forwarded" class="forwarded"><Icon :icon="faShare" /> {{ t("Forwarded") }}</div>
             <div v-if="!isContinuation || isBubbles" class="meta">
                 <button type="button" class="author" @mouseenter="hoverPerson($event, message.user_id)" @mouseleave="leavePerson" @click="emit('person', message.user_id)">{{ nicknameOf(message.user_id, message.user_name) }}</button>
                 <button v-if="tick" ref="tickButton" type="button" class="tick" :class="{ read: tick.isRead }" :title="tick.label" :aria-label="tick.label" @click.stop="isReceiptsOpen = !isReceiptsOpen"><Icon :icon="tick.isDouble ? faCheckDouble : faCheck" /></button>
@@ -227,18 +228,18 @@ function onBodyClick(event: MouseEvent) {
             <div v-if="message.alert" class="alert-card" :class="message.alert.status">
                 <div class="alert-head">
                     <span class="alert-status"><Icon :icon="message.alert.status === 'resolved' ? faCheckCircle : faSiren" /> {{ alertStatusLabel }}</span>
-                    <span v-if="message.alert.occurrences > 1" class="alert-chip">Fired {{ message.alert.occurrences }} times</span>
-                    <span class="alert-seen">Last seen {{ agoText(message.alert.last_seen_at) }}</span>
+                    <span v-if="message.alert.occurrences > 1" class="alert-chip">{{ t("Fired :count times", { count: message.alert.occurrences }) }}</span>
+                    <span class="alert-seen">{{ t("Last seen :when", { when: agoText(message.alert.last_seen_at) }) }}</span>
                 </div>
                 <div v-if="html" class="text" @click="onBodyClick" v-html="html" />
                 <div v-if="message.alert.status !== 'resolved'" class="alert-actions">
-                    <button v-if="message.alert.status === 'open'" type="button" class="button primary" :disabled="isAlertBusy" @click="actOnAlert('acknowledge')">I'm on it</button>
-                    <button type="button" class="button" :disabled="isAlertBusy" @click="actOnAlert('resolve')"><Icon :icon="faCheck" /> Resolve</button>
-                    <button type="button" class="quiet-button" @click="emit('reply', message)"><Icon :icon="faCommentDots" /> Reply</button>
+                    <button v-if="message.alert.status === 'open'" type="button" class="button primary" :disabled="isAlertBusy" @click="actOnAlert('acknowledge')">{{ t("I'm on it") }}</button>
+                    <button type="button" class="button" :disabled="isAlertBusy" @click="actOnAlert('resolve')"><Icon :icon="faCheck" /> {{ t("Resolve") }}</button>
+                    <button type="button" class="quiet-button" @click="emit('reply', message)"><Icon :icon="faCommentDots" /> {{ t("Reply") }}</button>
                 </div>
             </div>
             <div v-else-if="html" class="text" @click="onBodyClick" v-html="html" />
-            <button v-if="translation" type="button" class="translate-toggle" @click="showOriginal = !showOriginal">{{ showOriginal ? "Show translation" : "Show original" }}</button>
+            <button v-if="translation" type="button" class="translate-toggle" @click="showOriginal = !showOriginal">{{ showOriginal ? t("Show translation") : t("Show original") }}</button>
             <img v-if="message.gif_url" :src="message.gif_url" alt="GIF" class="gif">
             <img v-if="message.image?.original" :src="message.image.original_2x ?? message.image.original" alt="" class="gif">
             <template v-for="file in files" :key="file.url">
@@ -248,31 +249,31 @@ function onBodyClick(event: MouseEvent) {
             </template>
             <div v-if="message.voice" class="voice">
                 <SignedMedia :url="message.voice.url" kind="audio" :duration="message.voice.duration" />
-                <p v-if="message.voice.status === 'transcribing'" class="muted-text">Writing out what was said…</p>
+                <p v-if="message.voice.status === 'transcribing'" class="muted-text">{{ t("Writing out what was said…") }}</p>
             </div>
-            <p v-if="message.call" class="muted-text">Call</p>
-            <p v-if="message.question && message.question.status !== 'answered'" class="muted-text">{{ { waiting: "Waiting for Aiku…", working: "Aiku is working on it…", limited: "Aiku could not finish this one.", failed: "Aiku could not answer.", skipped: "Aiku skipped this one." }[message.question.status] }}</p>
-            <p v-if="message.question?.is_private && message.question.asker" class="muted-text">Answered privately to {{ message.question.asker }}</p>
-            <button v-if="message.assistant?.share" type="button" class="button small-action" @click="run(() => shareAnswer(message.assistant!.share!))">Share where I asked</button>
+            <p v-if="message.call" class="muted-text">{{ t("Call") }}</p>
+            <p v-if="message.question && message.question.status !== 'answered'" class="muted-text">{{ { waiting: t("Waiting for Aiku…"), working: t("Aiku is working on it…"), limited: t("Aiku could not finish this one."), failed: t("Aiku could not answer."), skipped: t("Aiku skipped this one.") }[message.question.status] }}</p>
+            <p v-if="message.question?.is_private && message.question.asker" class="muted-text">{{ t("Answered privately to :name", { name: message.question.asker }) }}</p>
+            <button v-if="message.assistant?.share" type="button" class="button small-action" @click="run(() => shareAnswer(message.assistant!.share!))">{{ t("Share where I asked") }}</button>
             <div v-if="message.approval" class="approval">
                 <template v-if="message.approval.status === 'pending'">
-                    <strong>If you approve, Aiku does exactly this, once:</strong>
+                    <strong>{{ t("If you approve, Aiku does exactly this, once:") }}</strong>
                     <p>{{ message.approval.details }}</p>
                     <div class="approval-actions">
-                        <button type="button" class="button primary" @click="run(() => decideApproval(message.approval!.ulid, true))">Approve</button>
-                        <button type="button" class="button" @click="run(() => decideApproval(message.approval!.ulid, false))">No</button>
+                        <button type="button" class="button primary" @click="run(() => decideApproval(message.approval!.ulid, true))">{{ t("Approve") }}</button>
+                        <button type="button" class="button" @click="run(() => decideApproval(message.approval!.ulid, false))">{{ t("No") }}</button>
                     </div>
                 </template>
-                <p v-else class="muted-text">{{ { approved: "Approved", declined: "Declined", expired: "Expired" }[message.approval.status] }}</p>
+                <p v-else class="muted-text">{{ { approved: t("Approved"), declined: t("Declined"), expired: t("Expired") }[message.approval.status] }}</p>
             </div>
             <VoicePlayer v-if="message.local_voice" :src="message.local_voice.url" :duration="message.local_voice.seconds" :sending="message.local_state === 'sending'" />
             <div v-if="message.local_files?.length" class="local-files">
                 <span v-for="name in message.local_files" :key="name" class="local-file"><Icon :icon="faPaperclip" /> {{ name }}</span>
             </div>
             <p v-if="message.local_state === 'failed'" class="local-state failed">
-                <Icon :icon="faExclamationCircle" /> Not sent: {{ message.local_error }}
-                <button type="button" @click="retryLocalMessage(message.id)"><Icon :icon="faRedo" /> Retry</button>
-                <button type="button" @click="discardLocalMessage(message)">Delete</button>
+                <Icon :icon="faExclamationCircle" /> {{ t("Not sent: :reason", { reason: message.local_error ?? "" }) }}
+                <button type="button" @click="retryLocalMessage(message.id)"><Icon :icon="faRedo" /> {{ t("Retry") }}</button>
+                <button type="button" @click="discardLocalMessage(message)">{{ t("Delete") }}</button>
             </p>
             <div v-if="reactions.length || (tick && isContinuation && !isBubbles)" class="footer">
                 <button v-for="reaction in reactions" :key="reaction.emoji" type="button" class="reaction" :class="{ mine: reaction.isMine }" @click="reactWith(reaction.emoji)">{{ reaction.emoji }} {{ reaction.count }}</button>
@@ -282,16 +283,16 @@ function onBodyClick(event: MouseEvent) {
         </div>
 
         <div v-if="!message.local_state" class="toolbar" :class="{ open: isPickerOpen || isMenuOpen }">
-            <button v-for="emoji in QUICK_REACTIONS" :key="emoji" type="button" class="tool" :aria-label="`React with ${emoji}`" @click="reactWith(emoji)">{{ emoji }}</button>
-            <button ref="pickerButton" type="button" class="tool" aria-label="Add reaction" title="Add reaction" @click="openPicker"><Icon :icon="faSmilePlus" /></button>
-            <button type="button" class="tool" aria-label="Reply" title="Reply" @click="emit('reply', message)"><Icon :icon="faCommentDots" /></button>
-            <button ref="menuButton" type="button" class="tool" aria-label="More actions" title="More actions" @click="openMenu(null)"><Icon :icon="faEllipsisV" /></button>
+            <button v-for="emoji in QUICK_REACTIONS" :key="emoji" type="button" class="tool" :aria-label="t('React with :emoji', { emoji })" @click="reactWith(emoji)">{{ emoji }}</button>
+            <button ref="pickerButton" type="button" class="tool" :aria-label="t('Add reaction')" :title="t('Add reaction')" @click="openPicker"><Icon :icon="faSmilePlus" /></button>
+            <button type="button" class="tool" :aria-label="t('Reply')" :title="t('Reply')" @click="emit('reply', message)"><Icon :icon="faCommentDots" /></button>
+            <button ref="menuButton" type="button" class="tool" :aria-label="t('More actions')" :title="t('More actions')" @click="openMenu(null)"><Icon :icon="faEllipsisV" /></button>
         </div>
         <FloatingLayer v-if="isPickerOpen" :anchor="pickerButton" :point="pickerPoint" @close="isPickerOpen = false">
             <EmojiPicker @pick="reactWith" @close="isPickerOpen = false" />
         </FloatingLayer>
         <FloatingLayer v-if="isReceiptsOpen" :anchor="footerTickButton ?? tickButton" @close="isReceiptsOpen = false">
-            <div class="menu receipts" role="dialog" aria-label="Who has read this">
+            <div class="menu receipts" role="dialog" :aria-label="t('Who has read this')">
                 <p class="receipts-title">{{ tick?.label }}</p>
                 <section v-for="group in receipts" :key="group.title" class="receipt-group">
                     <p class="receipt-label">{{ group.title }} · {{ group.people.length }}</p>
@@ -301,28 +302,28 @@ function onBodyClick(event: MouseEvent) {
                         <span class="receipt-when">{{ receiptTime(group.when(person)) }}</span>
                     </div>
                 </section>
-                <p v-if="!receipts.length" class="receipt-label">Only you are in this chat.</p>
+                <p v-if="!receipts.length" class="receipt-label">{{ t("Only you are in this chat.") }}</p>
             </div>
         </FloatingLayer>
         <FloatingLayer v-if="isMenuOpen" :anchor="menuPoint ? null : menuButton" :point="menuPoint" @close="isMenuOpen = false">
             <div class="menu message-menu" role="menu">
                 <div class="quick-row">
-                    <button v-for="emoji in QUICK_REACTIONS" :key="emoji" type="button" class="quick" :aria-label="`React with ${emoji}`" @click="choose(() => reactWith(emoji))">{{ emoji }}</button>
-                    <button type="button" class="quick" aria-label="Add reaction" @click="openPickerFromMenu"><Icon :icon="faSmilePlus" /></button>
+                    <button v-for="emoji in QUICK_REACTIONS" :key="emoji" type="button" class="quick" :aria-label="t('React with :emoji', { emoji })" @click="choose(() => reactWith(emoji))">{{ emoji }}</button>
+                    <button type="button" class="quick" :aria-label="t('Add reaction')" @click="openPickerFromMenu"><Icon :icon="faSmilePlus" /></button>
                 </div>
                 <hr>
-                <button type="button" @click="choose(() => emit('reply', message))"><Icon :icon="faCommentDots" /> Reply</button>
-                <button v-if="shownText" type="button" @click="choose(copyText)"><Icon :icon="faCopy" /> Copy text</button>
-                <button v-if="!message.voice && !message.call" type="button" @click="choose(() => emit('forward', message))"><Icon :icon="faShare" /> Forward…</button>
-                <button v-if="translation" type="button" @click="choose(() => (showOriginal = !showOriginal))"><Icon :icon="faLanguage" /> {{ showOriginal ? "Show translation" : "Show original" }}</button>
+                <button type="button" @click="choose(() => emit('reply', message))"><Icon :icon="faCommentDots" /> {{ t("Reply") }}</button>
+                <button v-if="shownText" type="button" @click="choose(copyText)"><Icon :icon="faCopy" /> {{ t("Copy text") }}</button>
+                <button v-if="!message.voice && !message.call" type="button" @click="choose(() => emit('forward', message))"><Icon :icon="faShare" /> {{ t("Forward…") }}</button>
+                <button v-if="translation" type="button" @click="choose(() => (showOriginal = !showOriginal))"><Icon :icon="faLanguage" /> {{ showOriginal ? t("Show translation") : t("Show original") }}</button>
                 <hr>
-                <button type="button" @click="choose(() => emit('record', 'task', message))"><Icon :icon="faTasks" /> Create a task from this message</button>
-                <button type="button" @click="choose(() => emit('record', 'ticket', message))"><Icon :icon="faLifeRing" /> Raise a ticket</button>
-                <button type="button" @click="choose(() => emit('record', 'add', message))"><Icon :icon="faPlus" /> Add to ticket…</button>
+                <button type="button" @click="choose(() => emit('record', 'task', message))"><Icon :icon="faTasks" /> {{ t("Create a task from this message") }}</button>
+                <button type="button" @click="choose(() => emit('record', 'ticket', message))"><Icon :icon="faLifeRing" /> {{ t("Raise a ticket") }}</button>
+                <button type="button" @click="choose(() => emit('record', 'add', message))"><Icon :icon="faPlus" /> {{ t("Add to ticket…") }}</button>
                 <hr>
-                <button type="button" @click="choose(() => emit('remind', message, 'hour'))"><Icon :icon="faAlarmClock" /> Remind me in an hour</button>
-                <button type="button" @click="choose(() => emit('remind', message, 'tomorrow'))"><Icon :icon="faAlarmClock" /> Remind me tomorrow at 9:00</button>
-                <button type="button" @click="choose(() => emit('remind', message, 'choose'))"><Icon :icon="faAlarmClock" /> Remind me at a time…</button>
+                <button type="button" @click="choose(() => emit('remind', message, 'hour'))"><Icon :icon="faAlarmClock" /> {{ t("Remind me in an hour") }}</button>
+                <button type="button" @click="choose(() => emit('remind', message, 'tomorrow'))"><Icon :icon="faAlarmClock" /> {{ t("Remind me tomorrow at 9:00") }}</button>
+                <button type="button" @click="choose(() => emit('remind', message, 'choose'))"><Icon :icon="faAlarmClock" /> {{ t("Remind me at a time…") }}</button>
             </div>
         </FloatingLayer>
     </article>

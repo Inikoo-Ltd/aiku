@@ -2,6 +2,7 @@
 import { onMounted, ref } from "vue"
 import type { ScheduledMessage } from "../api/types"
 import { cancelScheduled, firstProblemOf, loadScheduled, rescheduleMessage, sendScheduledNow } from "../api/verba"
+import { t } from "../i18n"
 import { serverDateTime } from "../state/localTime"
 import TimeDialog from "./TimeDialog.vue"
 
@@ -45,24 +46,24 @@ onMounted(load)
 
 <template>
     <div class="dialog-backdrop" @click.self="emit('close')" @keydown.esc="emit('close')">
-        <section class="dialog" role="dialog" aria-label="Scheduled messages">
-            <h2>Scheduled messages</h2>
-            <p v-if="isLoading" class="muted-text">Loading…</p>
-            <p v-else-if="!scheduled.length" class="muted-text">Nothing is waiting to be sent.</p>
+        <section class="dialog" role="dialog" :aria-label="t('Scheduled messages')">
+            <h2>{{ t("Scheduled messages") }}</h2>
+            <p v-if="isLoading" class="muted-text">{{ t("Loading…") }}</p>
+            <p v-else-if="!scheduled.length" class="muted-text">{{ t("Nothing is waiting to be sent.") }}</p>
             <article v-for="item in scheduled" :key="item.id" class="item">
                 <div><strong>{{ item.target.name }}</strong> · <span class="muted-text">{{ item.send_at_local }}</span></div>
                 <p class="text">{{ item.text }}</p>
-                <p v-if="item.state === 'failed'" class="problem">Not sent: {{ item.failure_reason }}</p>
+                <p v-if="item.state === 'failed'" class="problem">{{ t("Not sent: :reason", { reason: item.failure_reason ?? "" }) }}</p>
                 <div class="actions">
-                    <button type="button" class="button" @click="run(() => sendScheduledNow(item.id))">Send now</button>
-                    <button type="button" class="button" @click="rescheduling = item">Change time</button>
-                    <button type="button" class="button danger" @click="run(() => cancelScheduled(item.id))">Delete</button>
+                    <button type="button" class="button" @click="run(() => sendScheduledNow(item.id))">{{ t("Send now") }}</button>
+                    <button type="button" class="button" @click="rescheduling = item">{{ t("Change time") }}</button>
+                    <button type="button" class="button danger" @click="run(() => cancelScheduled(item.id))">{{ t("Delete") }}</button>
                 </div>
             </article>
             <p v-if="problem" class="problem">{{ problem }}</p>
-            <div class="dialog-actions"><button type="button" class="button" @click="emit('close')">Close</button></div>
+            <div class="dialog-actions"><button type="button" class="button" @click="emit('close')">{{ t("Close") }}</button></div>
         </section>
-        <TimeDialog v-if="rescheduling" title="Change the time" action-label="Save" :initial="new Date(rescheduling.send_at)" @choose="reschedule" @close="rescheduling = null" />
+        <TimeDialog v-if="rescheduling" :title="t('Change the time')" :action-label="t('Save')" :initial="new Date(rescheduling.send_at)" @choose="reschedule" @close="rescheduling = null" />
     </div>
 </template>
 

@@ -2,6 +2,7 @@
 import { nextTick, ref, watch } from "vue"
 import type { Avatar, SlackSearchHit } from "../api/types"
 import { firstProblemOf, loadMessages, loadSlackPage, type VerbaSearchHit } from "../api/verba"
+import { t } from "../i18n"
 import { faArrowRight, faLock, faTimes } from "../icons"
 import { plainTextOf } from "../state/messageText"
 import { slackNodesText } from "../state/mrkdwn"
@@ -50,7 +51,7 @@ async function load() {
                 authorId: message.user_id,
                 avatarUrl: coworkerById(message.user_id)?.avatar?.original ?? null,
                 at: message.created_at ?? "",
-                text: plainTextOf(message.body ?? "") || "(attachment)",
+                text: plainTextOf(message.body ?? "") || t("(attachment)"),
                 isHit: message.id === result.hit.message_id,
             }))
         } else {
@@ -63,7 +64,7 @@ async function load() {
                 authorId: message.author?.user_id ?? 0,
                 avatarUrl: avatarOf(message.author?.avatar),
                 at: message.sent_at ?? new Date(Number(message.ts) * 1000).toISOString(),
-                text: message.text || slackNodesText(message.nodes) || "(attachment)",
+                text: message.text || slackNodesText(message.nodes) || t("(attachment)"),
                 isHit: message.ts === result.hit.ts,
             }))
         }
@@ -80,7 +81,7 @@ watch(() => props.result.key, () => void load(), { immediate: true })
 </script>
 
 <template>
-    <aside class="context" aria-label="Message in its conversation">
+    <aside class="context" :aria-label="t('Message in its conversation')">
         <header class="context-head">
             <div class="context-title">
                 <strong>
@@ -91,7 +92,7 @@ watch(() => props.result.key, () => void load(), { immediate: true })
                 </strong>
                 <span>{{ hitWhen(result.at) }}</span>
             </div>
-            <button type="button" class="icon-button" aria-label="Close" title="Close" @click="emit('close')"><Icon :icon="faTimes" /></button>
+            <button type="button" class="icon-button" :aria-label="t('Close')" :title="t('Close')" @click="emit('close')"><Icon :icon="faTimes" /></button>
         </header>
 
         <div ref="list" class="context-lines">
@@ -115,7 +116,7 @@ watch(() => props.result.key, () => void load(), { immediate: true })
         </div>
 
         <footer class="context-foot">
-            <button type="button" class="button primary" @click="emit('openInChat')">Open in chat <Icon :icon="faArrowRight" /></button>
+            <button type="button" class="button primary" @click="emit('openInChat')">{{ t("Open in chat") }} <Icon :icon="faArrowRight" /></button>
         </footer>
     </aside>
 </template>

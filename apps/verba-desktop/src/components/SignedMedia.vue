@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue"
 import { downloadFile, MediaUnavailable, viewableUrl } from "../api/media"
+import { t } from "../i18n"
 import VideoPlayer from "./VideoPlayer.vue"
 import VoicePlayer from "./VoicePlayer.vue"
 
@@ -9,12 +10,15 @@ const props = defineProps<{ url: string, kind: "image" | "audio" | "video", alt?
 const source = ref<string | null>(null)
 const problem = ref<unknown>(null)
 
-const what = computed(() => ({ image: "The picture", audio: "The voice note", video: "The video" })[props.kind])
 const problemText = computed(() => {
-    if (problem.value instanceof MediaUnavailable && problem.value.status === 404) {
-        return `${what.value} is not on this server.`
+    const missing = problem.value instanceof MediaUnavailable && problem.value.status === 404
+    if (props.kind === "image") {
+        return missing ? t("The picture is not on this server.") : t("The picture could not be loaded.")
     }
-    return `${what.value} could not be loaded.`
+    if (props.kind === "audio") {
+        return missing ? t("The voice note is not on this server.") : t("The voice note could not be loaded.")
+    }
+    return missing ? t("The video is not on this server.") : t("The video could not be loaded.")
 })
 
 watch(

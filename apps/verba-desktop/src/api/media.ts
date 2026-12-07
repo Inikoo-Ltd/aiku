@@ -1,10 +1,11 @@
+import { t } from "../i18n"
 import { fetch as nativeFetch } from "@tauri-apps/plugin-http"
 import { appKey, mobileApiUrl } from "../config"
 import { currentBearerToken } from "./http"
 
 export class MediaUnavailable extends Error {
     constructor(public readonly status: number) {
-        super(`The file could not be loaded (${status})`)
+        super(t("The file could not be loaded (:status)", { status }))
     }
 }
 

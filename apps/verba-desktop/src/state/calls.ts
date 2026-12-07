@@ -1,3 +1,4 @@
+import { t } from "../i18n"
 import { getCurrentWindow } from "@tauri-apps/api/window"
 import { ConnectionQuality, LocalVideoTrack, Room, RoomEvent, Track, type Participant, type RemoteParticipant } from "livekit-client"
 import { markRaw, reactive, shallowRef, type Raw } from "vue"
@@ -110,7 +111,7 @@ function onData(payload: Uint8Array, participant?: RemoteParticipant, _kind?: un
         return
     }
     if (topic === CHAT_TOPIC && typeof message.m === "string") {
-        active.chat.push({ from: participant?.name || participant?.identity || "Someone", text: message.m, at: Date.now() })
+        active.chat.push({ from: participant?.name || participant?.identity || t("Someone"), text: message.m, at: Date.now() })
         active.unreadChat += 1
     } else if (topic === MARKS_TOPIC) {
         if (message.t === "c") {
@@ -172,7 +173,7 @@ async function connect(connection: CallConnection, kind: CallKind, withCamera: b
         }
     } catch (error) {
         if (calls.active) {
-            calls.active.problem = `Could not connect to the call: ${(error as Error).message}`
+            calls.active.problem = t("Could not connect to the call: :message", { message: (error as Error).message })
         }
     } finally {
         if (calls.active) {
@@ -207,7 +208,7 @@ async function finishCall(tellServer: boolean) {
 
 export async function startCallIn(conversationUlid: string, kind: CallKind) {
     if (calls.active) {
-        throw new Error("Leave your current call first.")
+        throw new Error(t("Leave your current call first."))
     }
     await connect(await startCall(conversationUlid, kind), kind, kind === "video")
 }
@@ -331,7 +332,7 @@ export async function sendMeetingChat(text: string) {
         return
     }
     await current.localParticipant.publishData(new TextEncoder().encode(JSON.stringify({ m: text.trim().slice(0, 1000) })), { reliable: true, topic: CHAT_TOPIC })
-    active.chat.push({ from: "You", text: text.trim(), at: Date.now() })
+    active.chat.push({ from: t("You"), text: text.trim(), at: Date.now() })
 }
 
 export async function sendMark(sharer: string, points: number[], isLast: boolean) {
@@ -395,7 +396,7 @@ export function receiveCallEvent(call: StaffCall) {
             void getCurrentWindow().show().then(() => getCurrentWindow().setFocus()).catch(() => undefined)
         }
         if (!isWindowFocused.value) {
-            void showPopup(`${call.started_by_name} is calling you`, call.kind === "video" ? "Video call" : "Voice call", null)
+            void showPopup(t(":name is calling you", { name: call.started_by_name }), call.kind === "video" ? t("Video call") : t("Voice call"), null)
         }
     }
 }

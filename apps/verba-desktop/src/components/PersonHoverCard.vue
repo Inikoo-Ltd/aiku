@@ -2,6 +2,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue"
 import { firstProblemOf } from "../api/verba"
 import { faChevronDown, faClock, faCommentDots, faPencil, faPhone, faVideo } from "../icons"
+import { localeTag, t } from "../i18n"
 import { shortPlaceOf, utcOffsetOf } from "../state/place"
 import { startCallIn } from "../state/calls"
 import { dayOf } from "../state/messageText"
@@ -23,7 +24,7 @@ const card = computed(() => (personHover.card && personHover.card.id === personH
 const online = computed(() => isOnline(personHover.userId))
 const displayName = computed(() => (card.value ? nicknameOf(card.value.id, card.value.name) : ""))
 const organisation = computed(() => card.value?.organisations?.[0] ?? null)
-const localTime = computed(() => (card.value?.timezone ? new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit", timeZone: card.value.timezone }).format(new Date()) : null))
+const localTime = computed(() => (card.value?.timezone ? new Intl.DateTimeFormat(localeTag(), { hour: "numeric", minute: "2-digit", timeZone: card.value.timezone }).format(new Date()) : null))
 const utcOffset = computed(() => (card.value?.timezone ? utcOffsetOf(card.value.timezone) : null))
 const statusLine = computed(() => {
     const value = card.value
@@ -31,16 +32,16 @@ const statusLine = computed(() => {
         return ""
     }
     if (value.leave_until) {
-        return `On leave until ${dayOf(value.leave_until)}`
+        return t("On leave until :date", { date: dayOf(value.leave_until) })
     }
     if (online.value) {
-        return "Active"
+        return t("Active")
     }
     if (value.last_active_at) {
         const minutes = Math.round((Date.now() / 1000 - value.last_active_at) / 60)
-        return minutes < 60 ? `Active ${Math.max(1, minutes)} min ago` : minutes < 1440 ? `Active ${Math.round(minutes / 60)} h ago` : `Last seen ${dayOf(new Date(value.last_active_at * 1000).toISOString())}`
+        return minutes < 60 ? t("Active :count min ago", { count: Math.max(1, minutes) }) : minutes < 1440 ? t("Active :count h ago", { count: Math.round(minutes / 60) }) : t("Last seen :date", { date: dayOf(new Date(value.last_active_at * 1000).toISOString()) })
     }
-    return "Away"
+    return t("Away")
 })
 const canCall = computed(() => !!verba.settings?.calls_enabled)
 
@@ -107,12 +108,12 @@ const call = (kind: "voice" | "video") => run(async () => {
                 ref="panel"
                 class="hover-card"
                 role="dialog"
-                :aria-label="displayName || 'Profile'"
+                :aria-label="displayName || t('Profile')"
                 :style="{ left: `${position.left}px`, top: `${position.top}px` }"
                 @mouseenter="keepPersonHover"
                 @mouseleave="leavePerson"
             >
-                <div v-if="!card && !personHover.problem" class="head" aria-label="Loading">
+                <div v-if="!card && !personHover.problem" class="head" :aria-label="t('Loading')">
                     <span class="skeleton" style="width: 72px; height: 72px; border-radius: 12px; flex: none" />
                     <span class="lines">
                         <span class="skeleton" style="width: 140px; height: 14px" />
@@ -127,8 +128,8 @@ const call = (kind: "voice" | "video") => run(async () => {
                         <div class="lines">
                             <div class="name-line">
                                 <button type="button" class="name" @click="openProfile(card.id)">{{ displayName }}</button>
-                                <span class="presence" :class="{ online }" :aria-label="online ? 'Online' : 'Offline'" />
-                                <button v-if="!card.is_me" type="button" class="edit" title="Nickname and profile" aria-label="Nickname and profile" @click="openProfile(card.id)"><Icon :icon="faPencil" /></button>
+                                <span class="presence" :class="{ online }" :aria-label="online ? t('Online') : t('Offline')" />
+                                <button v-if="!card.is_me" type="button" class="edit" :title="t('Nickname and profile')" :aria-label="t('Nickname and profile')" @click="openProfile(card.id)"><Icon :icon="faPencil" /></button>
                             </div>
                             <div v-if="organisation" class="organisation">
                                 <span class="code">{{ organisation.code }}</span>
@@ -141,17 +142,17 @@ const call = (kind: "voice" | "video") => run(async () => {
                     <div class="foot">
                         <div v-if="localTime" class="time">
                             <Icon :icon="faClock" />
-                            <span>{{ localTime }} local time<template v-if="utcOffset"> ({{ utcOffset }})</template><template v-if="card.workplace"> · {{ shortPlaceOf(card.workplace) }}</template></span>
-                            <span v-if="card.is_outside_hours" class="outside">· outside working hours</span>
+                            <span>{{ t(":time local time", { time: localTime }) }}<template v-if="utcOffset"> ({{ utcOffset }})</template><template v-if="card.workplace"> · {{ shortPlaceOf(card.workplace) }}</template></span>
+                            <span v-if="card.is_outside_hours" class="outside">· {{ t("outside working hours") }}</span>
                         </div>
                         <div v-if="!card.is_me" class="actions">
-                            <button type="button" class="action" @click="message"><Icon :icon="faCommentDots" /> Message</button>
+                            <button type="button" class="action" @click="message"><Icon :icon="faCommentDots" /> {{ t("Message") }}</button>
                             <div v-if="canCall" class="split">
-                                <button type="button" class="action" @click="call('voice')"><Icon :icon="faPhone" /> Call</button>
-                                <button type="button" class="action chevron" :class="{ open: isCallMenuOpen }" aria-label="More call options" @click="isCallMenuOpen = !isCallMenuOpen"><Icon :icon="faChevronDown" /></button>
+                                <button type="button" class="action" @click="call('voice')"><Icon :icon="faPhone" /> {{ t("Call") }}</button>
+                                <button type="button" class="action chevron" :class="{ open: isCallMenuOpen }" :aria-label="t('More call options')" @click="isCallMenuOpen = !isCallMenuOpen"><Icon :icon="faChevronDown" /></button>
                                 <div v-if="isCallMenuOpen" class="menu call-options" role="menu">
-                                    <button type="button" role="menuitem" @click="call('voice')"><Icon :icon="faPhone" /> Voice call</button>
-                                    <button type="button" role="menuitem" @click="call('video')"><Icon :icon="faVideo" /> Video call</button>
+                                    <button type="button" role="menuitem" @click="call('voice')"><Icon :icon="faPhone" /> {{ t("Voice call") }}</button>
+                                    <button type="button" role="menuitem" @click="call('video')"><Icon :icon="faVideo" /> {{ t("Video call") }}</button>
                                 </div>
                             </div>
                         </div>

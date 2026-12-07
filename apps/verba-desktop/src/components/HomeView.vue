@@ -2,6 +2,7 @@
 import { computed, onMounted, ref } from "vue"
 import type { Avatar, HomeFeed, HomeStory } from "../api/types"
 import { firstProblemOf, loadHome } from "../api/verba"
+import { t, phrase } from "../i18n"
 import { faComments, faHashtag, faStarSolid, faUsers } from "../icons"
 import { session } from "../session/session"
 import { openVerbaLink } from "../state/links"
@@ -12,7 +13,7 @@ import NewChatDialog from "./NewChatDialog.vue"
 import NewDeskDialog from "./NewDeskDialog.vue"
 import PersonAvatar from "./PersonAvatar.vue"
 
-const CATEGORIES: Record<string, string> = { celebration: "Celebrations", product: "Product", people: "People", announcement: "Announcements", ops: "Operations", sales: "Sales" }
+const CATEGORIES: Record<string, string> = { celebration: phrase("Celebrations"), product: phrase("Product"), people: phrase("People"), announcement: phrase("Announcements"), ops: phrase("Operations"), sales: phrase("Sales") }
 
 const feed = ref<HomeFeed | null>(null)
 const problem = ref<string | null>(null)
@@ -23,8 +24,8 @@ const isNewDeskOpen = ref(false)
 
 const greeting = computed(() => {
     const hour = new Date().getHours()
-    const part = hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening"
-    return `${part}, ${(session.user?.name ?? "").split(" ")[0]}`
+    const name = (session.user?.name ?? "").split(" ")[0]
+    return hour < 12 ? t("Good morning, :name", { name }) : hour < 18 ? t("Good afternoon, :name", { name }) : t("Good evening, :name", { name })
 })
 
 const categoryOf = (story: HomeStory) => (CATEGORIES[story.category] ? story.category : "news")
@@ -57,12 +58,12 @@ onMounted(async () => {
             <header class="greeting">
                 <h1>{{ greeting }}</h1>
                 <div class="actions">
-                    <button type="button" class="button" @click="isNewChatOpen = true"><Icon :icon="faComments" /> New Verb</button>
-                    <button type="button" class="button" @click="isNewDeskOpen = true"><Icon :icon="faHashtag" /> {{ verba.settings?.is_verba_admin ? "New V·Desk" : "Browse V·Desks" }}</button>
+                    <button type="button" class="button" @click="isNewChatOpen = true"><Icon :icon="faComments" /> {{ t("New Verb") }}</button>
+                    <button type="button" class="button" @click="isNewDeskOpen = true"><Icon :icon="faHashtag" /> {{ verba.settings?.is_verba_admin ? t("New V·Desk") : t("Browse V·Desks") }}</button>
                 </div>
             </header>
             <p v-if="problem" class="problem">{{ problem }}</p>
-            <div v-else-if="!feed" class="home-skeleton" aria-label="Loading">
+            <div v-else-if="!feed" class="home-skeleton" :aria-label="t('Loading')">
                 <span class="skeleton" style="width: 140px; height: 16px" />
                 <div class="featured">
                     <span v-for="index in 3" :key="index" class="skeleton" style="height: 190px; border-radius: 12px" />
@@ -73,17 +74,17 @@ onMounted(async () => {
             <template v-if="feed">
                 <section>
                     <div class="section-head">
-                        <h2>Highlights</h2>
+                        <h2>{{ t("Highlights") }}</h2>
                         <div class="chips">
-                            <button type="button" :class="{ active: category === 'all' }" @click="category = 'all'">All</button>
-                            <button v-for="name in categories" :key="name" type="button" :class="{ active: category === name }" @click="category = name">{{ CATEGORIES[name] ?? "News" }}</button>
+                            <button type="button" :class="{ active: category === 'all' }" @click="category = 'all'">{{ t("All") }}</button>
+                            <button v-for="name in categories" :key="name" type="button" :class="{ active: category === name }" @click="category = name">{{ t(CATEGORIES[name] ?? "News") }}</button>
                         </div>
                     </div>
-                    <p v-if="!visibleStories.length" class="muted-text">Nothing new this week.</p>
+                    <p v-if="!visibleStories.length" class="muted-text">{{ t("Nothing new this week.") }}</p>
                     <div class="featured">
                         <button v-for="story in featured" :key="story.id" type="button" class="story-card" @click="openVerbaLink(story.url)">
                             <img v-if="imageUrl(story.image)" :src="imageUrl(story.image)!" alt="" class="story-image">
-                            <span class="story-meta">{{ CATEGORIES[categoryOf(story)] ?? "News" }} · {{ dayOf(story.happened_at) }}</span>
+                            <span class="story-meta">{{ t(CATEGORIES[categoryOf(story)] ?? "News") }} · {{ dayOf(story.happened_at) }}</span>
                             <strong>{{ story.headline }}</strong>
                             <span v-if="story.blurb" class="blurb">{{ story.blurb }}</span>
                             <span class="story-meta">{{ story.author }}{{ story.where ? ` · ${story.where}` : "" }}</span>
@@ -100,27 +101,27 @@ onMounted(async () => {
 
         <aside class="side">
             <section v-if="celebrations.length" class="panel">
-                <h2>Celebrations</h2>
+                <h2>{{ t("Celebrations") }}</h2>
                 <button v-for="story in celebrations" :key="story.id" type="button" class="story-row" @click="openVerbaLink(story.url)">
                     <span class="story-text"><strong>{{ story.headline }}</strong><span class="blurb">{{ story.blurb }}</span></span>
                 </button>
             </section>
             <section class="panel">
-                <h2><Icon :icon="faUsers" /> People</h2>
-                <input v-model="peopleQuery" class="field" placeholder="Find someone" aria-label="Find someone">
+                <h2><Icon :icon="faUsers" /> {{ t("People") }}</h2>
+                <input v-model="peopleQuery" class="field" :placeholder="t('Find someone')" :aria-label="t('Find someone')">
                 <button v-for="coworker in foundPeople" :key="coworker.id" type="button" class="person" @click="startChatWith([verba.myId, coworker.id])">
                     <PersonAvatar :name="coworker.name" :url="coworker.avatar?.original" :colour-id="coworker.id" :size="26" />
                     <span>{{ coworker.name }}</span>
                     <span class="presence" :class="{ online: isOnline(coworker.id) }" />
                 </button>
                 <template v-if="!peopleQuery && feed">
-                    <p v-if="feed.starred.length" class="label"><Icon :icon="faStarSolid" /> Starred</p>
+                    <p v-if="feed.starred.length" class="label"><Icon :icon="faStarSolid" /> {{ t("Starred") }}</p>
                     <button v-for="person in feed.starred" :key="`s${person.conversation_ulid}`" type="button" class="person" @click="openTarget({ kind: 'verba', ulid: person.conversation_ulid })">
                         <PersonAvatar :name="person.name" :url="avatarUrl(person.avatar)" :colour-id="person.user_id" :size="26" />
                         <span>{{ person.name }}</span>
                         <span class="presence" :class="{ online: isOnline(person.user_id) }" />
                     </button>
-                    <p v-if="feed.people.length" class="label">Recent</p>
+                    <p v-if="feed.people.length" class="label">{{ t("Recent") }}</p>
                     <button v-for="person in feed.people" :key="`r${person.conversation_ulid}`" type="button" class="person" @click="openTarget({ kind: 'verba', ulid: person.conversation_ulid })">
                         <PersonAvatar :name="person.name" :url="avatarUrl(person.avatar)" :colour-id="person.user_id" :size="26" />
                         <span>{{ person.name }}</span>

@@ -1,3 +1,4 @@
+import { phrase, t } from "../i18n"
 import { AikuUnreachable, ApiError, apiRequest } from "./http"
 import type {
     StaffAlertSummary,
@@ -71,120 +72,122 @@ export async function signIn(username: string, password: string, deviceName: str
 }
 
 const STATUS_PROBLEMS: Record<number, string> = {
-    400: "aiku could not understand that request",
-    401: "Your session has ended. Sign in again",
-    403: "You do not have access to this",
-    404: "This no longer exists, or you cannot see it",
-    408: "aiku took too long to answer. Try again",
-    409: "Someone changed this at the same time. Reload and try again",
-    413: "This is too big to send",
-    419: "Your session expired. Try again",
-    423: "This is locked right now",
-    429: "Too many tries in a short time. Wait a moment and try again",
-    500: "aiku had a problem. Try again in a moment",
-    502: "aiku is not reachable right now. Try again in a moment",
-    503: "aiku is being updated. Try again in a minute",
-    504: "aiku took too long to answer. Try again",
+    400: phrase("aiku could not understand that request"),
+    401: phrase("Your session has ended. Sign in again"),
+    403: phrase("You do not have access to this"),
+    404: phrase("This no longer exists, or you cannot see it"),
+    408: phrase("aiku took too long to answer. Try again"),
+    409: phrase("Someone changed this at the same time. Reload and try again"),
+    413: phrase("This is too big to send"),
+    419: phrase("Your session expired. Try again"),
+    423: phrase("This is locked right now"),
+    429: phrase("Too many tries in a short time. Wait a moment and try again"),
+    500: phrase("aiku had a problem. Try again in a moment"),
+    502: phrase("aiku is not reachable right now. Try again in a moment"),
+    503: phrase("aiku is being updated. Try again in a minute"),
+    504: phrase("aiku took too long to answer. Try again"),
 }
 
-const FIELD_NOUNS: Record<string, string> = {
-    user_ids: "at least one person",
-    member_ids: "at least one person",
-    users: "at least one person",
-    user_id: "a person",
-    participants: "at least one person",
-    body: "a message",
-    text: "a message",
-    message: "a message",
-    name: "a name",
-    title: "a name",
-    topic: "a topic",
-    description: "a description",
-    purpose: "a description",
-    attachments: "a file",
-    files: "a file",
-    file: "a file",
-    voice: "a voice note",
-    email: "an email address",
-    password: "your password",
-    username: "your username",
-    code: "the code",
-    otp: "the code",
-    send_at: "a time",
-    remind_at: "a time",
-    at: "a time",
-    until: "an end time",
-    emoji: "an emoji",
-    link: "a link",
-    url: "a link",
-    reason: "a reason",
-    q: "something to search for",
-    query: "something to search for",
-    key: "an item",
+const FIELD_NOUNS: Record<string, { noun: string, thing: string }> = {
+    user_ids: { noun: phrase("at least one person"), thing: phrase("The person") },
+    member_ids: { noun: phrase("at least one person"), thing: phrase("The person") },
+    users: { noun: phrase("at least one person"), thing: phrase("The person") },
+    user_id: { noun: phrase("a person"), thing: phrase("The person") },
+    participants: { noun: phrase("at least one person"), thing: phrase("The person") },
+    body: { noun: phrase("a message"), thing: phrase("The message") },
+    text: { noun: phrase("a message"), thing: phrase("The message") },
+    message: { noun: phrase("a message"), thing: phrase("The message") },
+    name: { noun: phrase("a name"), thing: phrase("The name") },
+    title: { noun: phrase("a name"), thing: phrase("The name") },
+    topic: { noun: phrase("a topic"), thing: phrase("The topic") },
+    description: { noun: phrase("a description"), thing: phrase("The description") },
+    purpose: { noun: phrase("a description"), thing: phrase("The description") },
+    attachments: { noun: phrase("a file"), thing: phrase("The file") },
+    files: { noun: phrase("a file"), thing: phrase("The file") },
+    file: { noun: phrase("a file"), thing: phrase("The file") },
+    voice: { noun: phrase("a voice note"), thing: phrase("The voice note") },
+    email: { noun: phrase("an email address"), thing: phrase("The email address") },
+    password: { noun: phrase("your password"), thing: phrase("Your password") },
+    username: { noun: phrase("your username"), thing: phrase("Your username") },
+    code: { noun: phrase("the code"), thing: phrase("The code") },
+    otp: { noun: phrase("the code"), thing: phrase("The code") },
+    send_at: { noun: phrase("a time"), thing: phrase("The time") },
+    remind_at: { noun: phrase("a time"), thing: phrase("The time") },
+    at: { noun: phrase("a time"), thing: phrase("The time") },
+    until: { noun: phrase("an end time"), thing: phrase("The end time") },
+    emoji: { noun: phrase("an emoji"), thing: phrase("The emoji") },
+    link: { noun: phrase("a link"), thing: phrase("The link") },
+    url: { noun: phrase("a link"), thing: phrase("The link") },
+    reason: { noun: phrase("a reason"), thing: phrase("The reason") },
+    q: { noun: phrase("something to search for"), thing: phrase("The search") },
+    query: { noun: phrase("something to search for"), thing: phrase("The search") },
+    key: { noun: phrase("an item"), thing: phrase("The item") },
 }
 
 const PERSON_FIELDS = new Set(["user_ids", "member_ids", "users", "user_id", "participants"])
 
-function nounForField(field: string): string {
+function nounsForField(field: string): { noun: string, thing: string } {
     const base = field.split(".")[0]
-    return FIELD_NOUNS[base] ?? `the ${base.replace(/_ids?$/, "").replace(/_/g, " ")}`
+    const known = FIELD_NOUNS[base]
+    if (known) {
+        return { noun: t(known.noun), thing: t(known.thing) }
+    }
+    const name = base.replace(/_ids?$/, "").replace(/_/g, " ")
+    return { noun: t("the :name", { name }), thing: t("The :name", { name }) }
 }
 
-const capitalised = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)
-
 function plainFieldProblem(field: string, message: string): string {
-    const noun = nounForField(field)
+    const { noun, thing } = nounsForField(field)
     const isPerson = PERSON_FIELDS.has(field.split(".")[0])
-    const thing = capitalised(noun.replace(/^(a|an|at least one) /, "the "))
     let match: RegExpMatchArray | null
     if (/field is required|must be present|must not be empty/i.test(message)) {
-        return `Please add ${noun} first.`
+        return t("Please add :thing first.", { thing: noun })
     }
     if (/selected .* is invalid|is invalid/i.test(message)) {
-        return isPerson ? "One of the people you picked cannot be added. Remove them and try again." : `${thing} cannot be used. Pick another and try again.`
+        return isPerson ? t("One of the people you picked cannot be added. Remove them and try again.") : t(":thing cannot be used. Pick another and try again.", { thing })
     }
     if ((match = message.match(/must be at least (\d+) characters/i))) {
-        return `${thing} needs at least ${match[1]} characters.`
+        return t(":thing needs at least :count characters.", { thing, count: match[1] })
     }
     if ((match = message.match(/(?:not be greater than|not exceed|may not be greater than) (\d+) characters/i))) {
-        return `${thing} is too long. Keep it under ${match[1]} characters.`
+        return t(":thing is too long. Keep it under :count characters.", { thing, count: match[1] })
     }
     if ((match = message.match(/(?:not have more than|at most) (\d+) items/i))) {
-        return isPerson ? `Too many people. Pick up to ${match[1]}.` : `Too many picked. Choose up to ${match[1]}.`
+        return isPerson ? t("Too many people. Pick up to :count.", { count: match[1] }) : t("Too many picked. Choose up to :count.", { count: match[1] })
     }
     if ((match = message.match(/must have at least (\d+) items/i))) {
-        return isPerson ? `Pick at least ${match[1]} people.` : `Pick at least ${match[1]}.`
+        return isPerson ? t("Pick at least :count people.", { count: match[1] }) : t("Pick at least :count.", { count: match[1] })
     }
     if (/kilobytes/i.test(message)) {
-        return "That file is too big to send."
+        return t("That file is too big to send.")
     }
     if (/must be a file|must be an image|must be a file of type|mimes|mimetypes/i.test(message)) {
-        return "That kind of file cannot be sent here."
+        return t("That kind of file cannot be sent here.")
     }
     if (/valid email/i.test(message)) {
-        return "That email address does not look right."
+        return t("That email address does not look right.")
     }
     if (/valid URL/i.test(message)) {
-        return "That link does not look right. Check it starts with https://"
+        return t("That link does not look right. Check it starts with https://")
     }
     if (/has already been taken/i.test(message)) {
-        return `${thing} is already in use. Try another.`
+        return t(":thing is already in use. Try another.", { thing })
     }
     if (/must be a date after|after or equal to now|after now/i.test(message)) {
-        return "Pick a time in the future."
+        return t("Pick a time in the future.")
     }
     if (/must be a (valid )?date/i.test(message)) {
-        return "That date or time does not look right."
+        return t("That date or time does not look right.")
     }
     if (/^The .+ (field|must|may)/i.test(message)) {
-        return `${thing} is not right. Check it and try again.`
+        return t(":thing is not right. Check it and try again.", { thing })
     }
     return message
 }
 
 export function firstProblemOf(error: unknown): string {
     if (error instanceof AikuUnreachable) {
-        return "aiku cannot be reached. Check your connection"
+        return t("aiku cannot be reached. Check your connection")
     }
     if (error instanceof ApiError) {
         const fieldErrors = error.body.errors as Record<string, string[]> | undefined
@@ -193,10 +196,11 @@ export function firstProblemOf(error: unknown): string {
             return plainFieldProblem(firstField[0], firstField[1][0])
         }
         const serverMessage = typeof error.body.message === "string" && error.body.message && !/^(Server Error|Unauthenticated\.|Forbidden|Not Found|Too Many Attempts\.)$/i.test(error.body.message) ? error.body.message : null
-        const known = STATUS_PROBLEMS[error.status] ?? (error.status >= 500 ? STATUS_PROBLEMS[500] : null)
-        return `${serverMessage ?? known ?? "Something went wrong"} (error ${error.status})`
+        const knownProblem = STATUS_PROBLEMS[error.status] ?? (error.status >= 500 ? STATUS_PROBLEMS[500] : null)
+        const known = knownProblem ? t(knownProblem) : null
+        return t(":message (error :status)", { message: serverMessage ?? known ?? t("Something went wrong"), status: error.status })
     }
-    return (error as Error)?.message || "Something went wrong"
+    return (error as Error)?.message || t("Something went wrong")
 }
 
 export const signOut = () => apiRequest<unknown>("POST", "logout", {})

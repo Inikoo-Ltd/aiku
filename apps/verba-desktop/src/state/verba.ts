@@ -1,3 +1,4 @@
+import { t } from "../i18n"
 import { computed, reactive, watch } from "vue"
 import type { Avatar, Conversation, Coworker, Message, SlackChannelHeader, SlackDesk, SlackDesks, SlackMessage, VerbaSettings } from "../api/types"
 import {
@@ -91,6 +92,12 @@ export const verba = reactive({
     loadError: null as string | null,
 })
 
+watch(() => verba.settings, (settings) => {
+    if (settings && verba.myId) {
+        void keepEncrypted("settings", settings).catch(() => undefined)
+    }
+})
+
 let live: LiveConnection | null = null
 let conversationReloadTimer: ReturnType<typeof setTimeout> | undefined
 let deskReloadTimer: ReturnType<typeof setTimeout> | undefined
@@ -155,7 +162,7 @@ export function conversationTitle(conversation: Conversation): string {
         return conversation.name
     }
     const others = conversation.participants.filter((participant) => participant.id !== verba.myId)
-    return others.map((participant) => nicknameOf(participant.id, participant.name)).join(", ") || "Just you"
+    return others.map((participant) => nicknameOf(participant.id, participant.name)).join(", ") || t("Just you")
 }
 
 export function deskTitle(desk: SlackDesk): string {
@@ -260,12 +267,12 @@ const isReading = (target: ChatTarget) => isWindowFocused.value && isSameTarget(
 
 function previewOf(message: Message): string {
     if (message.voice) {
-        return "Voice note"
+        return t("Voice note")
     }
     if (message.gif_url) {
         return "GIF"
     }
-    return plainTextOf(message.body) || (message.attachments?.length || message.file || message.image ? "Sent a file" : "")
+    return plainTextOf(message.body) || (message.attachments?.length || message.file || message.image ? t("Sent a file") : "")
 }
 
 function receiveMessage(message: Message) {
@@ -294,8 +301,8 @@ function receiveMessage(message: Message) {
     }
     if (!conversation.is_muted) {
         const sender = nicknameOf(message.user_id, message.user_name)
-        const title = conversation.type === "dm" ? sender : `${sender} in ${conversationTitle(conversation)}`
-        void showPopup(title, previewOf(message) || "New message", { kind: "verba", ulid: conversation.ulid })
+        const title = conversation.type === "dm" ? sender : t(":sender in :chat", { sender, chat: conversationTitle(conversation) })
+        void showPopup(title, previewOf(message) || t("New message"), { kind: "verba", ulid: conversation.ulid })
     }
 }
 
@@ -358,7 +365,7 @@ function receiveSlackMessage(payload: Record<string, unknown>) {
     const isDirect = directDeskIds.value.has(channelId)
     if (isDirect) {
         const sender = message?.author?.name ?? deskTitle(desk)
-        void showPopup(sender, message ? slackNodesText(message.nodes) || "New message" : "New message", target)
+        void showPopup(sender, message ? slackNodesText(message.nodes) || t("New message") : t("New message"), target)
     }
 }
 
@@ -407,6 +414,10 @@ export async function startVerba(myId: number) {
     if (cached) {
         verba.conversations = cached.data
         verba.avatars = cached.avatars
+    }
+    const cachedSettings = await readEncrypted<VerbaSettings>("settings")
+    if (cachedSettings && !verba.settings) {
+        verba.settings = cachedSettings
     }
     live = await connectLive(onLiveEvent).catch(() => null)
     live?.listen(`grp.personal.${myId}`)
@@ -467,7 +478,7 @@ async function openConversation(requestedUlid: string) {
     }
     if (!conversation) {
         verba.active = null
-        throw new Error("This chat could not be opened. It may have been archived, or you are no longer in it.")
+        throw new Error(t("This chat could not be opened. It may have been archived, or you are no longer in it."))
     }
     const ulid = conversation.ulid
     verba.active = { kind: "verba", ulid }
@@ -593,7 +604,7 @@ export async function sendToActiveChat(outgoing: OutgoingMessage) {
                 uploadSlackFile(target.id, outgoing.voice.file, "voice-message.webm"),
                 transcribeVoice(outgoing.voice.file).catch(() => ""),
             ])
-            await sendSlackFiles(target.id, { fileIds: [fileId], text: `🎤 ${transcript.trim() || "Voice message"}` })
+            await sendSlackFiles(target.id, { fileIds: [fileId], text: `🎤 ${transcript.trim() || t("Voice message")}` })
         } else if (outgoing.files?.length) {
             const fileIds = await Promise.all(outgoing.files.map((file) => uploadSlackFile(target.id, file)))
             await sendSlackFiles(target.id, { fileIds, text, notifyEveryone })

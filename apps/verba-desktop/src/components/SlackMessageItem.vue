@@ -5,6 +5,7 @@ import { openPreview, previewItemsOf, previewKindOf } from "../state/preview"
 import type { Avatar, SlackMessage } from "../api/types"
 import { firstProblemOf, pinOnSlack, reactOnSlack } from "../api/verba"
 import { faCommentDots, faCopy, faEllipsisV, faHistory, faPencil, faSmilePlus, faThumbtack, faTrashAlt } from "../icons"
+import { t, tp } from "../i18n"
 import { timeOf } from "../state/messageText"
 import { renderMrkdwn, slackNodesText } from "../state/mrkdwn"
 import { replaceSlackMessage, verba } from "../state/verba"
@@ -94,18 +95,18 @@ function onBodyClick(event: MouseEvent) {
 </script>
 
 <template>
-    <article v-if="message.is_gap" class="gap">Some messages here could not be brought over from Slack.</article>
+    <article v-if="message.is_gap" class="gap">{{ t("Some messages here could not be brought over from Slack.") }}</article>
     <article v-else class="message" :class="{ system: message.is_system, highlighted: verba.highlightedSlackTs === message.ts, 'menu-open': isMenuOpen || isPickerOpen }" :data-slack-ts="message.ts" @contextmenu="onContextMenu">
         <PersonAvatar :class="{ hoverable: message.author?.user_id }" :name="authorName" :url="avatarUrl" :colour-id="message.author?.user_id ?? 0" @mouseenter="hoverPerson($event, message.author?.user_id)" @mouseleave="leavePerson" />
         <div class="body">
             <div class="meta">
                 <strong :class="{ hoverable: message.author?.user_id }" @mouseenter="hoverPerson($event, message.author?.user_id)" @mouseleave="leavePerson">{{ authorName }}</strong>
                 <span>{{ timeOf(sentAt) }}</span>
-                <button v-if="message.is_edited" type="button" class="edited" @click="emit('versions', message)">(edited)</button>
-                <span v-if="message.author?.is_bot" class="tag">APP</span>
-                <span v-if="message.is_pinned" class="tag pinned"><Icon :icon="faThumbtack" /> Pinned</span>
+                <button v-if="message.is_edited" type="button" class="edited" @click="emit('versions', message)">{{ t("(edited)") }}</button>
+                <span v-if="message.author?.is_bot" class="tag">{{ t("APP") }}</span>
+                <span v-if="message.is_pinned" class="tag pinned"><Icon :icon="faThumbtack" /> {{ t("Pinned") }}</span>
             </div>
-            <p v-if="message.is_deleted" class="muted-text">This message was deleted.</p>
+            <p v-if="message.is_deleted" class="muted-text">{{ t("This message was deleted.") }}</p>
             <div v-else-if="text" class="text" @click="onBodyClick" v-html="renderMrkdwn(text)" />
             <template v-for="file in message.files ?? []" :key="file.url">
                 <ImageAttachment v-if="file.is_image" :url="file.url" :thumbnail-url="file.thumbnail_url" :name="file.name" @open="openPreview(previewItems, file.url)" />
@@ -115,15 +116,15 @@ function onBodyClick(event: MouseEvent) {
             <div v-if="message.reactions?.length" class="footer">
                 <button v-for="reaction in message.reactions" :key="reaction.name" type="button" class="reaction" :class="{ mine: message.my_reactions?.includes(reaction.name) }" @click="toggleReaction(reaction.name, reaction.unicode)">{{ reaction.unicode ?? `:${reaction.name}:` }} {{ reaction.count }}</button>
             </div>
-            <button v-if="message.reply_count && !inThread" type="button" class="replies" @click="emit('thread', message)">{{ message.reply_count }} {{ message.reply_count === 1 ? "reply" : "replies" }}</button>
+            <button v-if="message.reply_count && !inThread" type="button" class="replies" @click="emit('thread', message)">{{ tp("1 reply", ":count replies", message.reply_count) }}</button>
             <p v-if="problem" class="problem">{{ problem }}</p>
         </div>
 
         <div v-if="canAct" class="toolbar" :class="{ open: isMenuOpen || isPickerOpen }">
-            <button v-for="emoji in QUICK_REACTIONS" :key="emoji" type="button" class="tool" :aria-label="`React with ${emoji}`" @click="reactWith(emoji)">{{ emoji }}</button>
-            <button ref="pickerButton" type="button" class="tool" aria-label="Add reaction" @click="isPickerOpen = true"><Icon :icon="faSmilePlus" /></button>
-            <button v-if="!inThread" type="button" class="tool" aria-label="Reply in thread" title="Reply in thread" @click="emit('thread', message)"><Icon :icon="faCommentDots" /></button>
-            <button ref="menuButton" type="button" class="tool" aria-label="More actions" @click="openMenu"><Icon :icon="faEllipsisV" /></button>
+            <button v-for="emoji in QUICK_REACTIONS" :key="emoji" type="button" class="tool" :aria-label="t('React with :emoji', { emoji })" @click="reactWith(emoji)">{{ emoji }}</button>
+            <button ref="pickerButton" type="button" class="tool" :aria-label="t('Add reaction')" @click="isPickerOpen = true"><Icon :icon="faSmilePlus" /></button>
+            <button v-if="!inThread" type="button" class="tool" :aria-label="t('Reply in thread')" :title="t('Reply in thread')" @click="emit('thread', message)"><Icon :icon="faCommentDots" /></button>
+            <button ref="menuButton" type="button" class="tool" :aria-label="t('More actions')" @click="openMenu"><Icon :icon="faEllipsisV" /></button>
         </div>
         <FloatingLayer v-if="isPickerOpen" :anchor="pickerButton" @close="isPickerOpen = false">
             <EmojiPicker @pick="reactWith" @close="isPickerOpen = false" />
@@ -134,14 +135,14 @@ function onBodyClick(event: MouseEvent) {
                     <button v-for="emoji in QUICK_REACTIONS" :key="emoji" type="button" class="quick" @click="reactWith(emoji)">{{ emoji }}</button>
                 </div>
                 <hr>
-                <button v-if="!inThread" type="button" @click="choose(() => emit('thread', message))"><Icon :icon="faCommentDots" /> Reply in thread</button>
-                <button v-if="text" type="button" @click="choose(copyText)"><Icon :icon="faCopy" /> Copy text</button>
-                <button type="button" @click="togglePin"><Icon :icon="faThumbtack" /> {{ message.is_pinned ? "Unpin from channel" : "Pin to channel" }}</button>
-                <button v-if="message.is_edited" type="button" @click="choose(() => emit('versions', message))"><Icon :icon="faHistory" /> Edited versions</button>
+                <button v-if="!inThread" type="button" @click="choose(() => emit('thread', message))"><Icon :icon="faCommentDots" /> {{ t("Reply in thread") }}</button>
+                <button v-if="text" type="button" @click="choose(copyText)"><Icon :icon="faCopy" /> {{ t("Copy text") }}</button>
+                <button type="button" @click="togglePin"><Icon :icon="faThumbtack" /> {{ message.is_pinned ? t("Unpin from channel") : t("Pin to channel") }}</button>
+                <button v-if="message.is_edited" type="button" @click="choose(() => emit('versions', message))"><Icon :icon="faHistory" /> {{ t("Edited versions") }}</button>
                 <template v-if="isMine">
                     <hr>
-                    <button type="button" @click="choose(() => emit('edit', message))"><Icon :icon="faPencil" /> Edit</button>
-                    <button type="button" class="danger-item" @click="choose(() => emit('remove', message))"><Icon :icon="faTrashAlt" /> Delete</button>
+                    <button type="button" @click="choose(() => emit('edit', message))"><Icon :icon="faPencil" /> {{ t("Edit") }}</button>
+                    <button type="button" class="danger-item" @click="choose(() => emit('remove', message))"><Icon :icon="faTrashAlt" /> {{ t("Delete") }}</button>
                 </template>
             </div>
         </FloatingLayer>

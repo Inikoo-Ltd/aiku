@@ -2,16 +2,17 @@
 import { computed, ref, watch } from "vue"
 import type { ChatStats } from "../api/types"
 import { chatPathOf, firstProblemOf, loadChatStats, type ChatPlace } from "../api/verba"
+import { localeTag, phrase, t, tp } from "../i18n"
 import { dayOf } from "../state/messageText"
 
 const props = defineProps<{ place: ChatPlace }>()
 
 const RANGES = [
-    { id: "7d", label: "7 days" },
-    { id: "30d", label: "30 days" },
-    { id: "all", label: "All time" },
+    { id: "7d", label: phrase("7 days") },
+    { id: "30d", label: phrase("30 days") },
+    { id: "all", label: phrase("All time") },
 ]
-const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
+const WEEKDAYS = [phrase("Mon"), phrase("Tue"), phrase("Wed"), phrase("Thu"), phrase("Fri"), phrase("Sat"), phrase("Sun")]
 const HEAT = ["#f3eef8", "#e2d6f0", "#c4a9e3", "#9d73cf", "#7c5cff", "#4b2aa8"]
 
 const range = ref("7d")
@@ -52,9 +53,9 @@ watch(() => [chatPathOf(props.place), range.value], async () => {
     }
 }, { immediate: true })
 
-const DAY_NAMES = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
+const DAY_NAMES = [phrase("Mondays"), phrase("Tuesdays"), phrase("Wednesdays"), phrase("Thursdays"), phrase("Fridays"), phrase("Saturdays"), phrase("Sundays")]
 
-const slotTitle = computed(() => (picked.value ? `${DAY_NAMES[picked.value.weekday]}s, ${String(picked.value.hour).padStart(2, "0")}:00 to ${String((picked.value.hour + 1) % 24).padStart(2, "0")}:00` : ""))
+const slotTitle = computed(() => (picked.value ? t(":day, :from to :to", { day: t(DAY_NAMES[picked.value.weekday]), from: `${String(picked.value.hour).padStart(2, "0")}:00`, to: `${String((picked.value.hour + 1) % 24).padStart(2, "0")}:00` }) : ""))
 
 function showSlot(weekday: number, hour: number, count: number, event: MouseEvent) {
     const rect = (event.currentTarget as HTMLElement).getBoundingClientRect()
@@ -70,26 +71,26 @@ const shareOf = (count: number) => (stats.value?.messages ? Math.round((count / 
     <section class="stats-view">
         <div class="toolbar">
             <div class="segments">
-                <button v-for="option in RANGES" :key="option.id" type="button" :class="{ active: range === option.id }" @click="range = option.id">{{ option.label }}</button>
+                <button v-for="option in RANGES" :key="option.id" type="button" :class="{ active: range === option.id }" @click="range = option.id">{{ t(option.label) }}</button>
             </div>
         </div>
         <p v-if="problem" class="problem">{{ problem }}</p>
         <div v-if="stats" class="content" :class="{ loading: isLoading }">
             <div class="cards">
-                <div class="card"><span>Messages</span><strong>{{ stats.messages.toLocaleString() }}</strong></div>
-                <div class="card"><span>Words</span><strong>{{ stats.words.toLocaleString() }}</strong></div>
-                <div class="card"><span>Active days</span><strong>{{ stats.active_days }}</strong></div>
-                <div class="card"><span>Streak</span><strong>{{ stats.streak }} <small>best {{ stats.best_streak }}</small></strong></div>
-                <div class="card"><span>Busiest day</span><strong>{{ stats.busiest_day ? dayOf(stats.busiest_day.day) : "—" }}</strong></div>
+                <div class="card"><span>{{ t("Messages") }}</span><strong>{{ stats.messages.toLocaleString(localeTag()) }}</strong></div>
+                <div class="card"><span>{{ t("Words") }}</span><strong>{{ stats.words.toLocaleString(localeTag()) }}</strong></div>
+                <div class="card"><span>{{ t("Active days") }}</span><strong>{{ stats.active_days }}</strong></div>
+                <div class="card"><span>{{ t("Streak") }}</span><strong>{{ stats.streak }} <small>{{ t("best :count", { count: stats.best_streak }) }}</small></strong></div>
+                <div class="card"><span>{{ t("Busiest day") }}</span><strong>{{ stats.busiest_day ? dayOf(stats.busiest_day.day) : "—" }}</strong></div>
             </div>
 
-            <h3>When people chat</h3>
+            <h3>{{ t("When people chat") }}</h3>
             <div class="heat">
                 <span class="corner" />
                 <span v-for="hour in 24" :key="`h${hour}`" class="hour">{{ (hour - 1) % 3 === 0 ? hour - 1 : "" }}</span>
                 <template v-for="(row, weekday) in heat" :key="weekday">
-                    <span class="weekday">{{ WEEKDAYS[weekday] }}</span>
-                    <span v-for="(cell, hour) in row" :key="hour" class="cell" :class="{ empty: !cell.count, picked: picked?.weekday === weekday && picked?.hour === hour }" :style="{ background: cell.colour }" :aria-label="`${WEEKDAYS[weekday]} ${hour}:00, ${cell.count} messages`" @mouseenter="showSlot(weekday, hour, cell.count, $event)" @mouseleave="picked = null" />
+                    <span class="weekday">{{ t(WEEKDAYS[weekday]) }}</span>
+                    <span v-for="(cell, hour) in row" :key="hour" class="cell" :class="{ empty: !cell.count, picked: picked?.weekday === weekday && picked?.hour === hour }" :style="{ background: cell.colour }" :aria-label="t(':day :hour:00, :count messages', { day: t(WEEKDAYS[weekday]), hour, count: cell.count })" @mouseenter="showSlot(weekday, hour, cell.count, $event)" @mouseleave="picked = null" />
                 </template>
             </div>
 
@@ -97,14 +98,14 @@ const shareOf = (count: number) => (stats.value?.messages ? Math.round((count / 
                 <Transition name="slot-fade">
                     <div v-if="picked" class="slot" :class="{ above: !picked.below }" role="tooltip" :style="{ left: `${picked.left}px`, top: `${picked.top}px` }">
                         <p class="slot-title">{{ slotTitle }}</p>
-                        <p class="slot-count-line"><strong>{{ picked.count }}</strong> {{ picked.count === 1 ? "message" : "messages" }}<template v-if="picked.count"> · {{ shareOf(picked.count) }}% of this period</template></p>
-                        <p v-if="picked.count && picked.count === busiestCount" class="slot-note">The busiest hour of the week</p>
-                        <p v-else-if="!picked.count" class="slot-note">Nobody writes at this time</p>
+                        <p class="slot-count-line"><strong>{{ picked.count }}</strong> {{ tp("message", "messages", picked.count) }}<template v-if="picked.count"> · {{ t(":share% of this period", { share: shareOf(picked.count) }) }}</template></p>
+                        <p v-if="picked.count && picked.count === busiestCount" class="slot-note">{{ t("The busiest hour of the week") }}</p>
+                        <p v-else-if="!picked.count" class="slot-note">{{ t("Nobody writes at this time") }}</p>
                     </div>
                 </Transition>
             </Teleport>
 
-            <h3>Who writes most</h3>
+            <h3>{{ t("Who writes most") }}</h3>
             <div class="people">
                 <div v-for="person in stats.top_people" :key="person.name" class="person">
                     <span class="name">{{ person.name }}</span>

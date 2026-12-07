@@ -2,6 +2,7 @@
 import { getVersion } from "@tauri-apps/api/app"
 import { computed, onMounted, ref } from "vue"
 import { canCheckForUpdates, checkForUpdatesNow, installUpdate, updates, type UpdateCheck } from "../desktop/updates"
+import { localeTag, t } from "../i18n"
 import { faArrowRight, faCheckCircle, faExclamationCircle, faRedo } from "../icons"
 import { dayOf } from "../state/messageText"
 import { openWhatsNew, whatsNewEntries } from "../state/whatsNew"
@@ -12,30 +13,30 @@ const version = ref("")
 const result = ref<UpdateCheck | null>(null)
 const isChecking = ref(false)
 const entries = whatsNewEntries
-const dateOf = (date: string) => new Intl.DateTimeFormat(undefined, { day: "numeric", month: "short", year: "numeric" }).format(new Date(`${date}T12:00:00`))
+const dateOf = (date: string) => new Intl.DateTimeFormat(localeTag(), { day: "numeric", month: "short", year: "numeric" }).format(new Date(`${date}T12:00:00`))
 
 const platform = /Mac/i.test(navigator.userAgent) ? "Mac" : "Windows"
 
 const statusText = computed(() => {
     if (updates.isInstalling) {
-        return `Installing Verba ${updates.available?.version ?? ""}…`
+        return t("Installing Verba :version…", { version: updates.available?.version ?? "" })
     }
     if (updates.available) {
-        return `Verba ${updates.available.version} is ready to install.`
+        return t("Verba :version is ready to install.", { version: updates.available.version })
     }
     if (isChecking.value) {
-        return "Checking for updates…"
+        return t("Checking for updates…")
     }
     if (result.value === "current") {
-        return "You have the latest version."
+        return t("You have the latest version.")
     }
     if (result.value === "failed") {
-        return "Verba could not check for updates. Check your connection and try again."
+        return t("Verba could not check for updates. Check your connection and try again.")
     }
     if (!canCheckForUpdates) {
-        return "Update checks run in installed copies of Verba only."
+        return t("Update checks run in installed copies of Verba only.")
     }
-    return updates.lastCheckedAt ? `Last checked ${dayOf(updates.lastCheckedAt.toISOString())}.` : "Verba checks for updates by itself every few hours."
+    return updates.lastCheckedAt ? t("Last checked :day.", { day: dayOf(updates.lastCheckedAt.toISOString()) }) : t("Verba checks for updates by itself every few hours.")
 })
 
 const statusIcon = computed(() => (updates.available || result.value === "current" ? faCheckCircle : result.value === "failed" ? faExclamationCircle : null))
@@ -57,31 +58,31 @@ onMounted(async () => {
 
 <template>
     <section class="about">
-        <h2>About Verba</h2>
+        <h2>{{ t("About Verba") }}</h2>
         <div class="identity">
             <VerbaLogo class="logo" />
             <div>
-                <strong>Verba for {{ platform }}</strong>
-                <span>Version {{ version || "…" }}</span>
+                <strong>{{ t("Verba for :platform", { platform }) }}</strong>
+                <span>{{ t("Version :version", { version: version || "…" }) }}</span>
             </div>
         </div>
 
         <div class="update" :class="{ ready: !!updates.available, failed: result === 'failed' }">
             <p class="status"><Icon v-if="statusIcon" :icon="statusIcon" /> {{ statusText }}</p>
-            <button v-if="updates.available" type="button" class="button primary" :disabled="updates.isInstalling" @click="installUpdate">Restart to update <Icon :icon="faArrowRight" /></button>
-            <button v-else type="button" class="button" :disabled="isChecking || !canCheckForUpdates" @click="check"><Icon :icon="faRedo" /> {{ isChecking ? "Checking…" : "Check for updates" }}</button>
+            <button v-if="updates.available" type="button" class="button primary" :disabled="updates.isInstalling" @click="installUpdate">{{ t("Restart to update") }} <Icon :icon="faArrowRight" /></button>
+            <button v-else type="button" class="button" :disabled="isChecking || !canCheckForUpdates" @click="check"><Icon :icon="faRedo" /> {{ isChecking ? t("Checking…") : t("Check for updates") }}</button>
         </div>
         <p v-if="updates.problem" class="problem">{{ updates.problem }}</p>
 
         <div class="news-title">
-            <h3>What's new</h3>
-            <button type="button" class="link" @click="openWhatsNew(false)">Open what's new</button>
+            <h3>{{ t("What's new") }}</h3>
+            <button type="button" class="link" @click="openWhatsNew(false)">{{ t("Open what's new") }}</button>
         </div>
         <ol class="news">
             <li v-for="entry in entries" :key="entry.version" :class="{ current: entry.version === version }">
                 <button type="button" class="news-head" @click="openWhatsNew(entry.version !== version)">
                     <strong>{{ entry.title }}</strong>
-                    <span>{{ entry.version }} · {{ dateOf(entry.date) }}<template v-if="entry.version === version"> · You have this one</template></span>
+                    <span>{{ entry.version }} · {{ dateOf(entry.date) }}<template v-if="entry.version === version"> · {{ t("You have this one") }}</template></span>
                 </button>
                 <ul>
                     <li v-for="section in entry.sections" :key="section.heading">{{ section.heading }}</li>

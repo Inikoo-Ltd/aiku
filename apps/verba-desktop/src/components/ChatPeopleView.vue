@@ -3,6 +3,7 @@ import { computed } from "vue"
 import { coworkerById, isOnline, nicknameOf, verba } from "../state/verba"
 import type { Participant } from "../api/types"
 import PersonAvatar from "./PersonAvatar.vue"
+import { t, tp } from "../i18n"
 
 const props = defineProps<{ participants: Participant[] }>()
 const emit = defineEmits<{ person: [userId: number] }>()
@@ -15,7 +16,7 @@ const onlineCount = computed(() => people.value.filter((person) => isOnline(pers
 
 <template>
     <section class="people-view">
-        <p class="summary">{{ people.length }} {{ people.length === 1 ? "person" : "people" }} · {{ onlineCount }} online</p>
+        <p class="summary">{{ tp(":count person", ":count people", people.length) }} · {{ t(":count online", { count: onlineCount }) }}</p>
         <div class="grid">
             <button v-for="person in people" :key="person.id" type="button" class="person" @click="emit('person', person.id)">
                 <span class="avatar-wrap">
@@ -23,7 +24,7 @@ const onlineCount = computed(() => people.value.filter((person) => isOnline(pers
                     <span class="presence" :class="{ online: isOnline(person.id) || person.id === verba.myId }" />
                 </span>
                 <span class="text">
-                    <strong>{{ nicknameOf(person.id, person.name) }}{{ person.id === verba.myId ? " (you)" : "" }}</strong>
+                    <strong>{{ nicknameOf(person.id, person.name) }}{{ person.id === verba.myId ? ` ${t('(you)')}` : "" }}</strong>
                     <span v-if="person.handle" class="muted-text">@{{ person.handle }}</span>
                     <span v-if="coworkerById(person.id)?.status?.text || coworkerById(person.id)?.status?.emoji" class="status">{{ coworkerById(person.id)?.status?.emoji }} {{ coworkerById(person.id)?.status?.text }}</span>
                 </span>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { phrase, t } from "../i18n"
 import { faTimes } from "../icons"
 import Icon from "./Icon.vue"
 
@@ -11,29 +12,29 @@ interface Shortcut {
 
 const GROUPS: { title: string, shortcuts: Shortcut[] }[] = [
     {
-        title: "Find and move around",
+        title: phrase("Find and move around"),
         shortcuts: [
-            { what: "Search Verba", keys: [["Ctrl", "J"]] },
-            { what: "Search in this chat", keys: [["Ctrl", "F"]] },
-            { what: "Previous or next chat", keys: [["Alt", "↑"], ["Alt", "↓"]] },
-            { what: "Back or forward", keys: [["Alt", "←"], ["Alt", "→"]] },
+            { what: phrase("Search Verba"), keys: [["Ctrl", "J"]] },
+            { what: phrase("Search in this chat"), keys: [["Ctrl", "F"]] },
+            { what: phrase("Previous or next chat"), keys: [["Alt", "↑"], ["Alt", "↓"]] },
+            { what: phrase("Back or forward"), keys: [["Alt", "←"], ["Alt", "→"]] },
         ],
     },
     {
-        title: "Messages",
+        title: phrase("Messages"),
         shortcuts: [
-            { what: "Send", keys: [["Enter"]] },
-            { what: "New line in a message", keys: [["Shift", "Enter"]] },
-            { what: "Polish and send", keys: [["Ctrl", "Enter"]] },
-            { what: "Mark this chat read", keys: [["Esc"]] },
-            { what: "Mark everything read", keys: [["Shift", "Esc"]] },
+            { what: phrase("Send"), keys: [["Enter"]] },
+            { what: phrase("New line in a message"), keys: [["Shift", "Enter"]] },
+            { what: phrase("Polish and send"), keys: [["Ctrl", "Enter"]] },
+            { what: phrase("Mark this chat read"), keys: [["Esc"]] },
+            { what: phrase("Mark everything read"), keys: [["Shift", "Esc"]] },
         ],
     },
     {
-        title: "Verba",
+        title: phrase("Verba"),
         shortcuts: [
-            { what: "Show Verba from anywhere", keys: [["Ctrl", "Shift", "V"]] },
-            { what: "Keyboard shortcuts", keys: [["Ctrl", "/"]] },
+            { what: phrase("Show Verba from anywhere"), keys: [["Ctrl", "Shift", "V"]] },
+            { what: phrase("Keyboard shortcuts"), keys: [["Ctrl", "/"]] },
         ],
     },
 ]
@@ -41,23 +42,23 @@ const GROUPS: { title: string, shortcuts: Shortcut[] }[] = [
 
 <template>
     <div class="dialog-backdrop" @click.self="emit('close')" @keydown.esc="emit('close')">
-        <section class="dialog shortcuts" role="dialog" aria-label="Keyboard shortcuts" tabindex="-1">
+        <section class="dialog shortcuts" role="dialog" :aria-label="t('Keyboard shortcuts')" tabindex="-1">
             <header class="head">
                 <div>
-                    <h2>Keyboard shortcuts</h2>
-                    <p class="hint">Get around Verba without the mouse.</p>
+                    <h2>{{ t("Keyboard shortcuts") }}</h2>
+                    <p class="hint">{{ t("Get around Verba without the mouse.") }}</p>
                 </div>
-                <button type="button" class="icon-button" aria-label="Close" @click="emit('close')"><Icon :icon="faTimes" /></button>
+                <button type="button" class="icon-button" :aria-label="t('Close')" @click="emit('close')"><Icon :icon="faTimes" /></button>
             </header>
 
             <section v-for="group in GROUPS" :key="group.title" class="group">
-                <h3>{{ group.title }}</h3>
+                <h3>{{ t(group.title) }}</h3>
                 <ul>
                     <li v-for="shortcut in group.shortcuts" :key="shortcut.what">
-                        <span class="what">{{ shortcut.what }}</span>
+                        <span class="what">{{ t(shortcut.what) }}</span>
                         <span class="keys">
                             <template v-for="(combo, comboIndex) in shortcut.keys" :key="comboIndex">
-                                <span v-if="comboIndex > 0" class="or">or</span>
+                                <span v-if="comboIndex > 0" class="or">{{ t("or") }}</span>
                                 <span class="combo">
                                     <template v-for="(key, keyIndex) in combo" :key="key">
                                         <span v-if="keyIndex > 0" class="plus">+</span>

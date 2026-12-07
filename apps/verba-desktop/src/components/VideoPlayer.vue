@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from "vue"
 import { faCheck, faChevronDown, faCompressAlt, faDownload, faExpandAlt, faPause, faPictureInPicture, faPlaySolid, faVolume, faVolumeMute } from "../icons"
+import { t } from "../i18n"
 import Icon from "./Icon.vue"
 
 const props = defineProps<{ src: string, canDownload?: boolean }>()
@@ -199,12 +200,12 @@ onBeforeUnmount(() => {
             @volumechange="isMuted = video!.muted || video!.volume === 0"
         />
 
-        <button v-if="!hasStarted" type="button" class="big-play" aria-label="Play" @click="togglePlay"><Icon :icon="faPlaySolid" /></button>
+        <button v-if="!hasStarted" type="button" class="big-play" :aria-label="t('Play')" @click="togglePlay"><Icon :icon="faPlaySolid" /></button>
 
         <div class="top">
-            <button v-if="canDownload" type="button" class="tool" title="Download" aria-label="Download" @click="emit('download')"><Icon :icon="faDownload" /></button>
-            <button type="button" class="tool" :title="isFullscreen ? 'Exit full screen' : 'Full screen'" :aria-label="isFullscreen ? 'Exit full screen' : 'Full screen'" @click="toggleFullscreen"><Icon :icon="isFullscreen ? faCompressAlt : faExpandAlt" /></button>
-            <button v-if="canPictureInPicture" type="button" class="tool" title="Picture in picture" aria-label="Picture in picture" @click="togglePictureInPicture"><Icon :icon="faPictureInPicture" /></button>
+            <button v-if="canDownload" type="button" class="tool" :title="t('Download')" :aria-label="t('Download')" @click="emit('download')"><Icon :icon="faDownload" /></button>
+            <button type="button" class="tool" :title="isFullscreen ? t('Exit full screen') : t('Full screen')" :aria-label="isFullscreen ? t('Exit full screen') : t('Full screen')" @click="toggleFullscreen"><Icon :icon="isFullscreen ? faCompressAlt : faExpandAlt" /></button>
+            <button v-if="canPictureInPicture" type="button" class="tool" :title="t('Picture in picture')" :aria-label="t('Picture in picture')" @click="togglePictureInPicture"><Icon :icon="faPictureInPicture" /></button>
         </div>
 
         <div class="bar">
@@ -221,20 +222,20 @@ onBeforeUnmount(() => {
                 <span v-if="hoverRatio !== null && duration" class="hover-time" :style="{ left: `${hoverRatio * 100}%` }">{{ clock(hoverRatio * duration) }}</span>
             </div>
             <div class="controls">
-                <button type="button" class="control" :aria-label="isPlaying ? 'Pause' : 'Play'" :title="isPlaying ? 'Pause' : 'Play'" @click="togglePlay"><Icon :icon="isPlaying ? faPause : faPlaySolid" /></button>
+                <button type="button" class="control" :aria-label="isPlaying ? t('Pause') : t('Play')" :title="isPlaying ? t('Pause') : t('Play')" @click="togglePlay"><Icon :icon="isPlaying ? faPause : faPlaySolid" /></button>
                 <span class="time">{{ clock(currentTime) }}<span class="total"> / {{ clock(duration) }}</span></span>
                 <div class="volume">
-                    <button type="button" class="control" :aria-label="isMuted ? 'Unmute' : 'Mute'" :title="isMuted ? 'Unmute' : 'Mute'" @click="toggleMute"><Icon :icon="isMuted ? faVolumeMute : faVolume" /></button>
-                    <input type="range" min="0" max="1" step="0.05" :value="isMuted ? 0 : volume" aria-label="Volume" :style="{ '--level': `${(isMuted ? 0 : volume) * 100}%` }" @input="changeVolume">
+                    <button type="button" class="control" :aria-label="isMuted ? t('Unmute') : t('Mute')" :title="isMuted ? t('Unmute') : t('Mute')" @click="toggleMute"><Icon :icon="isMuted ? faVolumeMute : faVolume" /></button>
+                    <input type="range" min="0" max="1" step="0.05" :value="isMuted ? 0 : volume" :aria-label="t('Volume')" :style="{ '--level': `${(isMuted ? 0 : volume) * 100}%` }" @input="changeVolume">
                 </div>
                 <span class="spacer" />
                 <div class="speed">
-                    <button type="button" class="control speed-button" aria-label="Playback speed" title="Playback speed" @click="isSpeedMenuOpen = !isSpeedMenuOpen">{{ speedLabel(speed) }} <Icon :icon="faChevronDown" /></button>
+                    <button type="button" class="control speed-button" :aria-label="t('Playback speed')" :title="t('Playback speed')" @click="isSpeedMenuOpen = !isSpeedMenuOpen">{{ speedLabel(speed) }} <Icon :icon="faChevronDown" /></button>
                     <Transition name="speed-menu">
                         <div v-if="isSpeedMenuOpen" class="speed-menu" role="menu">
-                            <span class="speed-title">Playback speed</span>
+                            <span class="speed-title">{{ t("Playback speed") }}</span>
                             <button v-for="value in SPEEDS" :key="value" type="button" role="menuitemradio" :aria-checked="value === speed" @click="chooseSpeed(value)">
-                                <span>{{ value === 1 ? "Normal" : speedLabel(value) }}</span>
+                                <span>{{ value === 1 ? t("Normal") : speedLabel(value) }}</span>
                                 <Icon v-if="value === speed" :icon="faCheck" />
                             </button>
                         </div>

@@ -3,6 +3,11 @@ import { openUrl } from "@tauri-apps/plugin-opener"
 import { computed, nextTick, ref } from "vue"
 import { AikuUnreachable } from "../api/http"
 import { apiBaseUrl, appKey } from "../config"
+import { LANGUAGES, locale, t, type LanguageCode } from "../i18n"
+import { pickLanguageBeforeSignIn } from "../i18n/account"
+import SelectMenu from "./SelectMenu.vue"
+
+const languageOptions = LANGUAGES.map((language) => ({ value: language.code, label: language.name }))
 import { session, signIn } from "../session/session"
 import { faShieldCheck } from "../icons"
 import Icon from "./Icon.vue"
@@ -17,7 +22,7 @@ const username = ref("")
 const password = ref("")
 const code = ref("")
 const isBusy = ref(false)
-const problem = ref<string | null>(session.endedByServer ? "You were signed out. Sign in again to carry on." : null)
+const problem = ref<string | null>(session.endedByServer ? t("You were signed out. Sign in again to carry on.") : null)
 const codeInput = ref<HTMLInputElement | null>(null)
 
 const canSendCredentials = computed(() => !!username.value.trim() && !!password.value && !isBusy.value)
@@ -25,7 +30,7 @@ const canSendCode = computed(() => code.value.length === CODE_LENGTH && !isBusy.
 
 async function attemptSignIn(oneTimePassword?: string) {
     if (!appKey) {
-        problem.value = "This copy of Verba has no app key. Add VITE_AIKU_APP_KEY to .env.local and start it again."
+        problem.value = t("This copy of Verba has no app key. Add VITE_AIKU_APP_KEY to .env.local and start it again.")
         return
     }
     isBusy.value = true
@@ -34,15 +39,15 @@ async function attemptSignIn(oneTimePassword?: string) {
         const result = await signIn(username.value.trim(), password.value, oneTimePassword)
         if (result.kind === "code-needed") {
             if (step.value === "code") {
-                problem.value = "That code did not work. Try the newest one."
+                problem.value = t("That code did not work. Try the newest one.")
                 code.value = ""
             } else {
                 step.value = "code"
             }
         } else if (result.kind === "two-factor-setup-needed") {
-            problem.value = "Your account needs two-step sign-in set up first. Set it up in aiku, then sign in here."
+            problem.value = t("Your account needs two-step sign-in set up first. Set it up in aiku, then sign in here.")
         } else if (result.kind === "app-key-rejected") {
-            problem.value = "aiku does not accept this copy of Verba. Ask for the current desktop app."
+            problem.value = t("aiku does not accept this copy of Verba. Ask for the current desktop app.")
         } else if (result.kind === "rejected") {
             problem.value = result.message
             if (step.value === "code") {
@@ -50,7 +55,7 @@ async function attemptSignIn(oneTimePassword?: string) {
             }
         }
     } catch (error) {
-        problem.value = error instanceof AikuUnreachable ? "aiku could not be reached. Check your connection." : "Something went wrong. Try again."
+        problem.value = error instanceof AikuUnreachable ? t("aiku could not be reached. Check your connection.") : t("Something went wrong. Try again.")
     } finally {
         isBusy.value = false
         if (step.value === "code") {
@@ -90,33 +95,36 @@ const openPasswordReset = () => openUrl(apiBaseUrl)
 </script>
 
 <template>
-    <main class="sign-in">
+    <main class="sign-in" data-tauri-drag-region>
         <form v-if="step === 'credentials'" class="card" @submit.prevent="sendCredentials">
             <VerbaLogo :has-unread="true" class="logo" />
-            <h1>Sign in to Verba</h1>
-            <p class="hint">Use your aiku username and password.</p>
+            <h1>{{ t("Sign in to Verba") }}</h1>
+            <p class="hint">{{ t("Use your aiku username and password.") }}</p>
             <label>
-                <span>Username <span class="required">*</span></span>
+                <span>{{ t("Username") }} <span class="required">*</span></span>
                 <input v-model="username" autocomplete="username" autofocus>
             </label>
             <label>
-                <span>Password <span class="required">*</span></span>
+                <span>{{ t("Password") }} <span class="required">*</span></span>
                 <input v-model="password" type="password" autocomplete="current-password">
             </label>
             <p v-if="problem" class="problem" role="alert">{{ problem }}</p>
-            <button type="submit" class="primary" :disabled="!canSendCredentials">{{ isBusy ? "Signing in…" : "Sign in" }}</button>
-            <button type="button" class="link" @click="openPasswordReset">Forgot your password? Reset it in aiku</button>
-            <p class="footnote">Verba stays signed in on this computer. The key is kept in the system keychain, and what Verba keeps on disk is encrypted.</p>
+            <button type="submit" class="primary" :disabled="!canSendCredentials">{{ isBusy ? t("Signing in…") : t("Sign in") }}</button>
+            <button type="button" class="link" @click="openPasswordReset">{{ t("Forgot your password? Reset it in aiku") }}</button>
+            <p class="footnote">{{ t("Verba stays signed in on this computer. The key is kept in the system keychain, and what Verba keeps on disk is encrypted.") }}</p>
+            <div class="language-row">
+                <SelectMenu :model-value="locale" :label="t('Language')" :options="languageOptions" searchable @update:model-value="pickLanguageBeforeSignIn($event as LanguageCode)" />
+            </div>
         </form>
 
         <form v-else class="card" @submit.prevent="sendCode">
             <div class="shield" aria-hidden="true">
                 <Icon :icon="faShieldCheck" />
             </div>
-            <h1>Enter your code</h1>
-            <p class="hint">Open your authenticator app and type the 6-digit code for <strong>{{ username.trim() }}</strong>.</p>
+            <h1>{{ t("Enter your code") }}</h1>
+            <p class="hint">{{ t("Open your authenticator app and type the 6-digit code for :username.", { username: username.trim() }) }}</p>
             <label class="code-label">
-                <span class="visually-hidden">Code from your authenticator app</span>
+                <span class="visually-hidden">{{ t("Code from your authenticator app") }}</span>
                 <input
                     ref="codeInput"
                     v-model="code"
@@ -130,8 +138,8 @@ const openPasswordReset = () => openUrl(apiBaseUrl)
                 >
             </label>
             <p v-if="problem" class="problem" role="alert">{{ problem }}</p>
-            <button type="submit" class="primary" :disabled="!canSendCode">{{ isBusy ? "Checking…" : "Verify" }}</button>
-            <button type="button" class="link" @click="useAnotherAccount">← Use another account</button>
+            <button type="submit" class="primary" :disabled="!canSendCode">{{ isBusy ? t("Checking…") : t("Verify") }}</button>
+            <button type="button" class="link" @click="useAnotherAccount">{{ t("← Use another account") }}</button>
         </form>
     </main>
 </template>
@@ -144,6 +152,11 @@ const openPasswordReset = () => openUrl(apiBaseUrl)
     background: var(--surface);
     overflow-x: hidden;
     overflow-y: auto;
+}
+
+.language-row {
+    display: flex;
+    justify-content: center;
 }
 
 .card {

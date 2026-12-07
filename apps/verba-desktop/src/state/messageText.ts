@@ -1,3 +1,4 @@
+import { localeTag, t } from "../i18n"
 const lineBreakTags = /<\s*(br|\/p|\/div|\/li|\/blockquote|\/pre)\s*\/?>/gi
 
 export function plainTextOf(body: string | null | undefined): string {
@@ -27,11 +28,8 @@ export function avatarColourFor(id: number): string {
     return avatarColours[Math.abs(id) % avatarColours.length]
 }
 
-const timeFormat = new Intl.DateTimeFormat(undefined, { hour: "2-digit", minute: "2-digit" })
-const dayFormat = new Intl.DateTimeFormat(undefined, { weekday: "long", day: "numeric", month: "long" })
-
 export function timeOf(isoDate: string | null | undefined): string {
-    return isoDate ? timeFormat.format(new Date(isoDate)) : ""
+    return isoDate ? new Intl.DateTimeFormat(localeTag(), { hour: "2-digit", minute: "2-digit" }).format(new Date(isoDate)) : ""
 }
 
 export function dayOf(isoDate: string | null | undefined): string {
@@ -41,9 +39,9 @@ export function dayOf(isoDate: string | null | undefined): string {
     const date = new Date(isoDate)
     const today = new Date()
     if (date.toDateString() === today.toDateString()) {
-        return "Today"
+        return t("Today")
     }
     const yesterday = new Date(today)
     yesterday.setDate(today.getDate() - 1)
-    return date.toDateString() === yesterday.toDateString() ? "Yesterday" : dayFormat.format(date)
+    return date.toDateString() === yesterday.toDateString() ? t("Yesterday") : new Intl.DateTimeFormat(localeTag(), { weekday: "long", day: "numeric", month: "long" }).format(date)
 }

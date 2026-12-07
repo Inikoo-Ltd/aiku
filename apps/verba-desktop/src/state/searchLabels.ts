@@ -1,3 +1,4 @@
+import { localeTag, t } from "../i18n"
 import type { SlackSearchHit } from "../api/types"
 import type { VerbaSearchHit } from "../api/verba"
 import { allDesks, directDeskIds, verba } from "./verba"
@@ -14,7 +15,7 @@ export function verbaHitPlace(hit: VerbaSearchHit): HitPlace {
         return { text: hit.where, mark: "ops" }
     }
     if (hit.is_direct) {
-        return { text: hit.user_id === verba.myId ? `Verbs with ${hit.where}` : "Verbs with you", mark: "verbs" }
+        return { text: hit.user_id === verba.myId ? t("Verbs with :name", { name: hit.where }) : t("Verbs with you"), mark: "verbs" }
     }
     return { text: hit.where, mark: "group" }
 }
@@ -24,7 +25,7 @@ export function deskHitPlace(hit: SlackSearchHit): HitPlace {
         const myName = (verba.settings?.chat_name ?? "").toLowerCase()
         const isMine = !!myName && (hit.author?.name ?? "").toLowerCase() === myName
         const desk = allDesks.value.find((candidate) => candidate.id === hit.channel.id)
-        return { text: isMine ? `Verbs with ${desk?.name ?? hit.channel.name}` : "Verbs with you", mark: "verbs" }
+        return { text: isMine ? t("Verbs with :name", { name: desk?.name ?? hit.channel.name }) : t("Verbs with you"), mark: "verbs" }
     }
     const desk = allDesks.value.find((candidate) => candidate.id === hit.channel.id)
     return { text: hit.channel.name, mark: desk?.is_private ? "private" : "desk" }
@@ -43,21 +44,13 @@ export function highlighted(text: string, words: string[]): string {
     return safe.replace(pattern, "<mark>$1</mark>")
 }
 
-const ordinal = (day: number) => {
-    const tens = day % 100
-    if (tens >= 11 && tens <= 13) {
-        return `${day}th`
-    }
-    return `${day}${({ 1: "st", 2: "nd", 3: "rd" } as Record<number, string>)[day % 10] ?? "th"}`
-}
-
 export function hitWhen(iso: string | null | undefined): string {
     if (!iso) {
         return ""
     }
     const date = new Date(iso)
-    const month = date.toLocaleDateString(undefined, { month: "short" })
-    const year = date.getFullYear() === new Date().getFullYear() ? "" : `, ${date.getFullYear()}`
-    const time = date.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })
-    return `${month} ${ordinal(date.getDate())}${year} at ${time}`
+    const isThisYear = date.getFullYear() === new Date().getFullYear()
+    const day = date.toLocaleDateString(localeTag(), isThisYear ? { month: "short", day: "numeric" } : { month: "short", day: "numeric", year: "numeric" })
+    const time = date.toLocaleTimeString(localeTag(), { hour: "numeric", minute: "2-digit" })
+    return t(":day at :time", { day, time })
 }

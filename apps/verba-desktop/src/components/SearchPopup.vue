@@ -4,6 +4,7 @@ import { computed, nextTick, onMounted, ref, watch } from "vue"
 import type { SlackSearchHit } from "../api/types"
 import { firstProblemOf, searchSlack, searchSlackPeople, searchVerba, type VerbaSearchHit } from "../api/verba"
 import { faAt, faCalendarAlt, faComments, faHashtag, faHistory, faLink, faLock, faPaperclip, faSearch, faShoppingCart, faSiren, faTimes, faUser } from "../icons"
+import { localeTag, phrase, t } from "../i18n"
 import { dayOf, timeOf } from "../state/messageText"
 import { slackNodesText } from "../state/mrkdwn"
 import { labelOf, recentPlaces, revisit, type Place } from "../state/navigation"
@@ -57,12 +58,12 @@ const PLACES_SHOWN = 6
 const HITS_SHOWN = 8
 
 const FILTER_HELP: { kind: TokenKind, title: string, hint: string, icon: IconDefinition }[] = [
-    { kind: "from", title: "From a specific person", hint: "from: person", icon: faUser },
-    { kind: "in", title: "In a chat, V·Ops chat or V·Desk", hint: "in: chat", icon: faHashtag },
-    { kind: "has", title: "Has a file or a link", hint: "has: file or link", icon: faPaperclip },
-    { kind: "mentions", title: "Mentions a specific person", hint: "mentions: person", icon: faAt },
-    { kind: "before", title: "Before a date", hint: "before: date", icon: faCalendarAlt },
-    { kind: "after", title: "After a date", hint: "after: date", icon: faCalendarAlt },
+    { kind: "from", title: phrase("From a specific person"), hint: phrase("person"), icon: faUser },
+    { kind: "in", title: phrase("In a chat, V·Ops chat or V·Desk"), hint: phrase("chat"), icon: faHashtag },
+    { kind: "has", title: phrase("Has a file or a link"), hint: phrase("file or link"), icon: faPaperclip },
+    { kind: "mentions", title: phrase("Mentions a specific person"), hint: phrase("person"), icon: faAt },
+    { kind: "before", title: phrase("Before a date"), hint: phrase("date"), icon: faCalendarAlt },
+    { kind: "after", title: phrase("After a date"), hint: phrase("date"), icon: faCalendarAlt },
 ]
 
 const input = ref<HTMLInputElement | null>(null)
@@ -139,7 +140,7 @@ function conversationRow(group: string, ulid: string, onPick: (target: ChatTarge
         key: `${group}-verba:${ulid}`,
         group,
         title: conversationTitle(conversation),
-        detail: conversation.is_alerts_feed ? "Alerts" : isOpsConversation(conversation) ? "V·Ops" : other ? "Verbs" : "Group chat",
+        detail: conversation.is_alerts_feed ? t("Alerts") : isOpsConversation(conversation) ? "V·Ops" : other ? "Verbs" : t("Group chat"),
         icon: conversation.is_alerts_feed ? faSiren : isOpsConversation(conversation) ? faShoppingCart : other ? undefined : faComments,
         person: other ? { id: other.id, name: other.name } : undefined,
         go: () => onPick({ kind: "verba", ulid }),
@@ -156,7 +157,7 @@ function deskRow(group: string, id: number, onPick: (target: ChatTarget) => unkn
         key: `${group}-slack:${id}`,
         group,
         title: deskTitle(desk),
-        detail: isDirect ? "Verbs on Slack" : desk.is_archived ? "Archived V·Desk" : "V·Desk",
+        detail: isDirect ? t("Verbs on Slack") : desk.is_archived ? t("Archived V·Desk") : "V·Desk",
         icon: isDirect ? undefined : desk.is_private ? faLock : faHashtag,
         person: isDirect && desk.other_user_id ? { id: desk.other_user_id, name: deskTitle(desk) } : undefined,
         go: () => onPick({ kind: "slack", id }),
@@ -174,7 +175,7 @@ function placeRow(group: string, place: Place): Row | null {
 }
 
 const people = computed(() => [
-    { id: verba.myId, name: "Me" },
+    { id: verba.myId, name: t("Me") },
     ...verba.coworkers.filter((coworker) => coworker.id !== verba.myId).map((coworker) => ({ id: coworker.id, name: coworker.name })),
 ])
 
@@ -190,33 +191,33 @@ const suggestionRows = computed<Row[]>(() => {
         const kind = current.kind
         return people.value.filter((person) => matches(person.name)).slice(0, SUGGESTIONS).map<Row>((person) => ({
             key: `person-${person.id}`,
-            group: kind === "from" ? "From" : "Mentions",
+            group: kind === "from" ? phrase("From") : phrase("Mentions"),
             title: person.name,
-            person: { id: person.id, name: person.id === verba.myId ? (verba.settings?.chat_name ?? "Me") : person.name },
+            person: { id: person.id, name: person.id === verba.myId ? (verba.settings?.chat_name ?? t("Me")) : person.name },
             go: () => addToken({ kind, value: String(person.id), label: person.name }),
         }))
     }
     if (current.kind === "has") {
-        return [{ value: "file", title: "A file", icon: faPaperclip }, { value: "link", title: "A link", icon: faLink }]
+        return [{ value: "file", title: t("A file"), icon: faPaperclip }, { value: "link", title: t("A link"), icon: faLink }]
             .filter((option) => matches(option.value))
-            .map<Row>((option) => ({ key: `has-${option.value}`, group: "Has", title: option.title, icon: option.icon, go: () => addToken({ kind: "has", value: option.value, label: option.value }) }))
+            .map<Row>((option) => ({ key: `has-${option.value}`, group: phrase("Has"), title: option.title, icon: option.icon, go: () => addToken({ kind: "has", value: option.value, label: option.value }) }))
     }
     const pick = (target: ChatTarget) => addToken({ kind: "in", value: targetKey(target), label: titleOfTarget(target) })
-    const chats = verba.conversations.filter((conversation) => matches(conversationTitle(conversation))).map((conversation) => conversationRow("In", conversation.ulid, pick))
-    const desks = allDesks.value.filter((desk) => matches(deskTitle(desk))).map((desk) => deskRow("In", desk.id, pick))
+    const chats = verba.conversations.filter((conversation) => matches(conversationTitle(conversation))).map((conversation) => conversationRow(phrase("In"), conversation.ulid, pick))
+    const desks = allDesks.value.filter((desk) => matches(deskTitle(desk))).map((desk) => deskRow(phrase("In"), desk.id, pick))
     return [...chats, ...desks].filter((row): row is Row => !!row).slice(0, SUGGESTIONS)
 })
 
 const emptyRows = computed<Row[]>(() => {
-    const help = FILTER_HELP.map<Row>((filter) => ({ key: `help-${filter.kind}`, group: "Filters", title: filter.title, hint: filter.hint, icon: filter.icon, go: () => startFilter(filter.kind) }))
+    const help = FILTER_HELP.map<Row>((filter) => ({ key: `help-${filter.kind}`, group: phrase("Filters"), title: t(filter.title), hint: `${filter.kind}: ${t(filter.hint)}`, icon: filter.icon, go: () => startFilter(filter.kind) }))
     const unreadChats = verba.conversations
         .filter((conversation) => conversation.unread_count > 0 && !conversation.is_muted)
-        .map((conversation) => conversationRow("Unread", conversation.ulid))
+        .map((conversation) => conversationRow(phrase("Unread"), conversation.ulid))
     const unreadDesks = allDesks.value
         .filter((desk) => (directDeskIds.value.has(desk.id) ? desk.unread_count : desk.unread_mentions) > 0)
-        .map((desk) => deskRow("Unread", desk.id))
+        .map((desk) => deskRow(phrase("Unread"), desk.id))
     const unread = [...unreadChats, ...unreadDesks].filter((row): row is Row => !!row).slice(0, 4)
-    const recent = recentPlaces.value.map((entry) => placeRow("Recent places", entry.place)).filter((row): row is Row => !!row).slice(0, 5)
+    const recent = recentPlaces.value.map((entry) => placeRow(phrase("Recent places"), entry.place)).filter((row): row is Row => !!row).slice(0, 5)
     return [...unread, ...recent, ...help]
 })
 
@@ -226,12 +227,12 @@ const placeMatches = computed<Row[]>(() => {
         return []
     }
     const matches = (label: string) => label.toLowerCase().includes(text)
-    const chats = verba.conversations.filter((conversation) => matches(conversationTitle(conversation))).map((conversation) => conversationRow("Chats and people", conversation.ulid))
-    const desks = allDesks.value.filter((desk) => matches(deskTitle(desk))).map((desk) => deskRow("Chats and people", desk.id))
+    const chats = verba.conversations.filter((conversation) => matches(conversationTitle(conversation))).map((conversation) => conversationRow(phrase("Chats and people"), conversation.ulid))
+    const desks = allDesks.value.filter((desk) => matches(deskTitle(desk))).map((desk) => deskRow(phrase("Chats and people"), desk.id))
     const known = new Set(verba.conversations.filter((conversation) => conversation.type === "dm").map((conversation) => otherParticipant(conversation)?.id))
     const strangers = verba.coworkers
         .filter((coworker) => matches(coworker.name) && !known.has(coworker.id) && coworker.id !== verba.myId)
-        .map<Row>((coworker) => ({ key: `person-${coworker.id}`, group: "Chats and people", title: coworker.name, detail: "Start a chat", person: { id: coworker.id, name: coworker.name }, go: () => startChatWith([verba.myId, coworker.id]) }))
+        .map<Row>((coworker) => ({ key: `person-${coworker.id}`, group: phrase("Chats and people"), title: coworker.name, detail: t("Start a chat"), person: { id: coworker.id, name: coworker.name }, go: () => startChatWith([verba.myId, coworker.id]) }))
     return [...chats, ...desks, ...strangers].filter((row): row is Row => !!row).slice(0, PLACES_SHOWN)
 })
 
@@ -242,9 +243,9 @@ const whenOf = (iso: string | null | undefined) => (iso ? `${dayOf(iso)} ${timeO
 const messageRows = computed<Row[]>(() => {
     const verbaRows = verbaHits.value.map((hit) => ({ at: hit.sent_at ?? "", row: {
         key: `verba-hit-${hit.message_id}`,
-        group: "Messages",
+        group: phrase("Messages"),
         title: hit.text,
-        detail: `${hit.author ?? "Someone"} · ${placeText(verbaHitPlace(hit))}`,
+        detail: `${hit.author ?? t("Someone")} · ${placeText(verbaHitPlace(hit))}`,
         html: withMarks(hit.text, wordsOf(words.value)),
         when: whenOf(hit.sent_at),
         person: hit.user_id ? { id: hit.user_id, name: hit.author ?? "" } : undefined,
@@ -255,9 +256,9 @@ const messageRows = computed<Row[]>(() => {
     } as Row }))
     const deskRows = deskHits.value.map((hit) => ({ at: hit.sent_at, row: {
         key: `desk-hit-${hit.channel.id}-${hit.ts}`,
-        group: "Messages",
+        group: phrase("Messages"),
         title: hit.text || slackNodesText(hit.segments as never) || "",
-        detail: `${hit.author?.name ?? "Someone"} · ${placeText(deskHitPlace(hit))}${hit.is_reply ? " · in a thread" : ""}`,
+        detail: hit.is_reply ? t(":author · :place · in a thread", { author: hit.author?.name ?? t("Someone"), place: placeText(deskHitPlace(hit)) }) : `${hit.author?.name ?? t("Someone")} · ${placeText(deskHitPlace(hit))}`,
         html: withMarks(hit.text || slackNodesText(hit.segments as never) || "", wordsOf(words.value)),
         when: whenOf(hit.sent_at),
         icon: faHashtag,
@@ -270,7 +271,7 @@ const messageRows = computed<Row[]>(() => {
 })
 
 const allResultsRow = computed<Row[]>(() => (words.value.length >= MIN_LETTERS
-    ? [{ key: "all-results", group: "Search", title: `Show all results for "${words.value}"`, detail: "With more filters", icon: faSearch, go: () => {
+    ? [{ key: "all-results", group: phrase("Search"), title: t("Show all results for \":query\"", { query: words.value }), detail: t("With more filters"), icon: faSearch, go: () => {
         ui.pendingDeskSearch = words.value
         verba.section = "search"
     } }]
@@ -338,7 +339,7 @@ async function runSearch() {
     verbaHits.value = verbaResult.status === "fulfilled" ? verbaResult.value.items : []
     deskHits.value = deskResult.status === "fulfilled" ? deskResult.value.data : []
     const failure = [verbaResult, deskResult].find((result) => result.status === "rejected") as PromiseRejectedResult | undefined
-    problem.value = failure ? `Some results could not load. ${firstProblemOf(failure.reason)}` : null
+    problem.value = failure ? t("Some results could not load. :reason", { reason: firstProblemOf(failure.reason) }) : null
     isSearching.value = false
 }
 
@@ -376,7 +377,7 @@ function pickDate(value: string | null) {
     if (!value || (kind !== "before" && kind !== "after")) {
         return
     }
-    const label = new Date(`${value}T12:00:00`).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })
+    const label = new Date(`${value}T12:00:00`).toLocaleDateString(localeTag(), { day: "numeric", month: "short", year: "numeric" })
     addToken({ kind, value, label })
 }
 
@@ -409,7 +410,7 @@ function clearAll() {
     input.value?.focus()
 }
 
-const placeholder = computed(() => (tokens.value.length ? "Add words or more filters" : "Search, or try from: in: has: mentions: before: after:"))
+const placeholder = computed(() => (tokens.value.length ? t("Add words or more filters") : t("Search, or try :filters", { filters: "from: in: has: mentions: before: after:" })))
 
 onMounted(() => {
     if (ui.searchIn) {
@@ -422,35 +423,35 @@ onMounted(() => {
 
 <template>
     <div class="search-overlay" @mousedown.self="emit('close')">
-        <section class="search-popup" role="dialog" aria-label="Search Verba" @keydown="onKeydown">
+        <section class="search-popup" role="dialog" :aria-label="t('Search Verba')" @keydown="onKeydown">
             <div class="search-head" @click="input?.focus()">
                 <Icon :icon="faSearch" class="head-icon" />
                 <div class="field">
                     <span v-for="token in tokens" :key="`${token.kind}-${token.value}`" class="token">
                         <span class="token-kind">{{ token.kind }}:</span>{{ token.label }}
-                        <button type="button" :aria-label="`Remove ${token.kind} ${token.label}`" @click.stop="removeToken(token)"><Icon :icon="faTimes" /></button>
+                        <button type="button" :aria-label="t('Remove :kind :label', { kind: token.kind, label: token.label })" @click.stop="removeToken(token)"><Icon :icon="faTimes" /></button>
                     </span>
-                    <input ref="input" v-model="query" :placeholder="placeholder" aria-label="Search Verba" spellcheck="false">
+                    <input ref="input" v-model="query" :placeholder="placeholder" :aria-label="t('Search Verba')" spellcheck="false">
                 </div>
-                <span v-if="isSearching" class="spinner" aria-label="Searching" />
-                <button v-if="query || tokens.length" type="button" class="clear" @click.stop="clearAll">Clear</button>
+                <span v-if="isSearching" class="spinner" :aria-label="t('Searching')" />
+                <button v-if="query || tokens.length" type="button" class="clear" @click.stop="clearAll">{{ t("Clear") }}</button>
             </div>
-            <div class="chips" role="group" aria-label="Quick filters">
-                <button v-if="here" type="button" class="chip" :class="{ on: hasToken('in', targetKey(here)) }" @click="toggleToken({ kind: 'in', value: targetKey(here), label: titleOfTarget(here) })"><Icon :icon="here.kind === 'slack' ? faHashtag : faComments" /> In this chat</button>
-                <button type="button" class="chip" :class="{ on: hasToken('from', String(verba.myId)) }" @click="toggleToken({ kind: 'from', value: String(verba.myId), label: 'Me' })"><Icon :icon="faUser" /> From me</button>
-                <button type="button" class="chip" :class="{ on: hasToken('mentions', String(verba.myId)) }" @click="toggleToken({ kind: 'mentions', value: String(verba.myId), label: 'Me' })"><Icon :icon="faAt" /> Mentions me</button>
-                <button type="button" class="chip" :class="{ on: hasToken('has', 'file') }" @click="toggleToken({ kind: 'has', value: 'file', label: 'file' })"><Icon :icon="faPaperclip" /> Has a file</button>
-                <button type="button" class="chip" :class="{ on: hasToken('has', 'link') }" @click="toggleToken({ kind: 'has', value: 'link', label: 'link' })"><Icon :icon="faLink" /> Has a link</button>
+            <div class="chips" role="group" :aria-label="t('Quick filters')">
+                <button v-if="here" type="button" class="chip" :class="{ on: hasToken('in', targetKey(here)) }" @click="toggleToken({ kind: 'in', value: targetKey(here), label: titleOfTarget(here) })"><Icon :icon="here.kind === 'slack' ? faHashtag : faComments" /> {{ t("In this chat") }}</button>
+                <button type="button" class="chip" :class="{ on: hasToken('from', String(verba.myId)) }" @click="toggleToken({ kind: 'from', value: String(verba.myId), label: t('Me') })"><Icon :icon="faUser" /> {{ t("From me") }}</button>
+                <button type="button" class="chip" :class="{ on: hasToken('mentions', String(verba.myId)) }" @click="toggleToken({ kind: 'mentions', value: String(verba.myId), label: t('Me') })"><Icon :icon="faAt" /> {{ t("Mentions me") }}</button>
+                <button type="button" class="chip" :class="{ on: hasToken('has', 'file') }" @click="toggleToken({ kind: 'has', value: 'file', label: 'file' })"><Icon :icon="faPaperclip" /> {{ t("Has a file") }}</button>
+                <button type="button" class="chip" :class="{ on: hasToken('has', 'link') }" @click="toggleToken({ kind: 'has', value: 'link', label: 'link' })"><Icon :icon="faLink" /> {{ t("Has a link") }}</button>
             </div>
 
             <div ref="list" class="results">
                 <p v-if="problem" class="problem-line">{{ problem }}</p>
                 <div v-if="isDateMode && mode" class="date-pick">
-                    <p class="group-label">{{ mode.kind === "before" ? "Before" : "After" }}</p>
+                    <p class="group-label">{{ mode.kind === "before" ? t("Before") : t("After") }}</p>
                     <DatePickerPanel :model-value="tokenOf(mode.kind)?.value ?? null" @picked="pickDate" />
                 </div>
                 <template v-for="group in groups" v-else :key="group.name">
-                    <p v-if="group.name !== 'Search'" class="group-label">{{ group.name }}</p>
+                    <p v-if="group.name !== 'Search'" class="group-label">{{ t(group.name) }}</p>
                     <button
                         v-for="{ row, index } in group.rows"
                         :key="row.key"
@@ -473,19 +474,19 @@ onMounted(() => {
                     </button>
                 </template>
                 <div v-if="!isDateMode && (words || tokens.length) && !mode && !rows.length && !isSearching" class="nothing">
-                    <strong>{{ isSearchable ? "Nothing found" : "Keep typing" }}</strong>
-                    <span>{{ isSearchable ? "Try other words or remove a filter." : "Type at least two letters, or add a filter." }}</span>
+                    <strong>{{ isSearchable ? t("Nothing found") : t("Keep typing") }}</strong>
+                    <span>{{ isSearchable ? t("Try other words or remove a filter.") : t("Type at least two letters, or add a filter.") }}</span>
                 </div>
                 <div v-if="mode && !isDateMode && !rows.length" class="nothing">
-                    <strong>No match for “{{ mode.partial }}”</strong>
+                    <strong>{{ t("No match for “:partial”", { partial: mode.partial }) }}</strong>
                 </div>
             </div>
 
             <footer class="search-foot">
-                <span><kbd>↑</kbd><kbd>↓</kbd> Select</span>
-                <span><kbd>Enter</kbd> Open</span>
-                <span><kbd>Tab</kbd> Pick a filter</span>
-                <span><kbd>Esc</kbd> Close</span>
+                <span><kbd>↑</kbd><kbd>↓</kbd> {{ t("Select") }}</span>
+                <span><kbd>Enter</kbd> {{ t("Open") }}</span>
+                <span><kbd>Tab</kbd> {{ t("Pick a filter") }}</span>
+                <span><kbd>Esc</kbd> {{ t("Close") }}</span>
             </footer>
         </section>
     </div>

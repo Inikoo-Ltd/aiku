@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from "vue"
 import { installUpdate, updates } from "../desktop/updates"
+import { t } from "../i18n"
 import { faArrowRight, faTimes } from "../icons"
 import Icon from "./Icon.vue"
 import VerbaLogo from "./VerbaLogo.vue"
@@ -13,15 +14,15 @@ const percent = computed(() => (updates.total ? Math.min(100, Math.round((update
         <aside v-if="updates.available && !updates.isDismissed" class="update-card" role="status">
             <VerbaLogo class="logo" />
             <div class="text">
-                <strong>Verba {{ updates.available.version }} is ready</strong>
-                <span v-if="updates.isInstalling">{{ percent === null ? "Downloading…" : `Downloading… ${percent}%` }}</span>
+                <strong>{{ t("Verba :version is ready", { version: updates.available.version }) }}</strong>
+                <span v-if="updates.isInstalling">{{ percent === null ? t("Downloading…") : t("Downloading… :percent%", { percent }) }}</span>
                 <span v-else-if="updates.problem" class="problem">{{ updates.problem }}</span>
-                <span v-else-if="updates.isRequired">This version of Verba is too old to keep working. Restart to update.</span>
-                <span v-else>Restart Verba to update. It takes a few seconds.</span>
+                <span v-else-if="updates.isRequired">{{ t("This version of Verba is too old to keep working. Restart to update.") }}</span>
+                <span v-else>{{ t("Restart Verba to update. It takes a few seconds.") }}</span>
                 <span v-if="updates.isInstalling && percent !== null" class="bar"><span :style="{ width: `${percent}%` }" /></span>
             </div>
-            <button type="button" class="button primary" :disabled="updates.isInstalling" @click="installUpdate">Restart <Icon :icon="faArrowRight" /></button>
-            <button v-if="!updates.isInstalling && !updates.isRequired" type="button" class="icon-button" aria-label="Later" title="Later" @click="updates.isDismissed = true"><Icon :icon="faTimes" /></button>
+            <button type="button" class="button primary" :disabled="updates.isInstalling" @click="installUpdate">{{ t("Restart") }} <Icon :icon="faArrowRight" /></button>
+            <button v-if="!updates.isInstalling && !updates.isRequired" type="button" class="icon-button" :aria-label="t('Later')" :title="t('Later')" @click="updates.isDismissed = true"><Icon :icon="faTimes" /></button>
         </aside>
     </Transition>
 </template>

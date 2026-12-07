@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { downloadFile } from "../api/media"
 import { faDownload } from "../icons"
+import { t } from "../i18n"
 import Icon from "./Icon.vue"
 import SignedMedia from "./SignedMedia.vue"
 
@@ -10,8 +11,8 @@ const emit = defineEmits<{ open: [] }>()
 
 <template>
     <div class="image-attachment">
-        <button type="button" class="open" :aria-label="`Open ${name}`" @click="emit('open')"><SignedMedia :url="thumbnailUrl || url" kind="image" :alt="name" /></button>
-        <button type="button" class="download" title="Download" :aria-label="`Download ${name}`" @click="downloadFile(url, name)"><Icon :icon="faDownload" /></button>
+        <button type="button" class="open" :aria-label="t('Open :name', { name })" @click="emit('open')"><SignedMedia :url="thumbnailUrl || url" kind="image" :alt="name" /></button>
+        <button type="button" class="download" :title="t('Download')" :aria-label="t('Download :name', { name })" @click="downloadFile(url, name)"><Icon :icon="faDownload" /></button>
     </div>
 </template>
 

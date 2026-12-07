@@ -7,6 +7,8 @@
     "dev": "vite",
     "build": "node scripts/check-whats-new.mjs && vue-tsc --noEmit && vite build",
     "check:whats-new": "node scripts/check-whats-new.mjs",
+    "i18n:extract": "node scripts/extract-strings.mjs",
+    "i18n:check": "node scripts/check-translations.mjs",
     "typecheck": "vue-tsc --noEmit",
     "tauri": "tauri"
   },

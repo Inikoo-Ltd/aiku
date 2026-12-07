@@ -2,6 +2,7 @@
 import { computed, onMounted, ref } from "vue"
 import { loadCallRows, loadCallSummary, markCallsSeen, type CallRecording, type CallRow } from "../api/calls"
 import { firstProblemOf } from "../api/verba"
+import { t, phrase } from "../i18n"
 import { faLink, faPhone, faPlus, faVideo } from "../icons"
 import { joinMeetingByCode, rejoin, startCallIn } from "../state/calls"
 import { dayOf, timeOf } from "../state/messageText"
@@ -20,7 +21,7 @@ const isLoading = ref(false)
 const summary = ref<{ title: string, recordings: CallRecording[] } | null>(null)
 const prompt = ref<"meeting" | "join" | null>(null)
 
-const STATUS_LABELS: Record<CallRow["status"], string> = { live: "Live now", declined: "Declined", missed: "Missed", answered: "Answered", no_answer: "No answer", cancelled: "Cancelled" }
+const STATUS_LABELS: Record<CallRow["status"], string> = { live: phrase("Live now"), declined: phrase("Declined"), missed: phrase("Missed"), answered: phrase("Answered"), no_answer: phrase("No answer"), cancelled: phrase("Cancelled") }
 const isMissed = (row: CallRow) => row.status === "missed" || row.status === "no_answer"
 const visibleRows = computed(() => rows.value.filter((row) => filter.value === "all" || isMissed(row)))
 
@@ -59,13 +60,13 @@ async function joinByLink(values: Record<string, string>) {
     prompt.value = null
     const code = values.link.trim().match(/([A-Za-z0-9]{24})\/?$/)?.[1]
     if (!code) {
-        problem.value = "That does not look like a Verba meeting link."
+        problem.value = t("That does not look like a Verba meeting link.")
         return
     }
     await run(() => joinMeetingByCode(code))
 }
 
-const duration = (seconds?: number | null) => (seconds ? (seconds >= 60 ? `${Math.floor(seconds / 60)} min` : `${seconds} s`) : "")
+const duration = (seconds?: number | null) => (seconds ? (seconds >= 60 ? t(":minutes min", { minutes: Math.floor(seconds / 60) }) : t(":seconds s", { seconds })) : "")
 
 onMounted(async () => {
     await load()
@@ -77,20 +78,20 @@ onMounted(async () => {
     <main class="page">
         <div class="page-column">
             <header class="page-head">
-                <h1>Calls</h1>
+                <h1>{{ t("Calls") }}</h1>
                 <div class="page-actions">
-                    <button type="button" class="quiet-button" @click="prompt = 'join'"><Icon :icon="faLink" /> Join with a link</button>
-                    <button type="button" class="button primary" @click="prompt = 'meeting'"><Icon :icon="faPlus" /> New meeting</button>
+                    <button type="button" class="quiet-button" @click="prompt = 'join'"><Icon :icon="faLink" /> {{ t("Join with a link") }}</button>
+                    <button type="button" class="button primary" @click="prompt = 'meeting'"><Icon :icon="faPlus" /> {{ t("New meeting") }}</button>
                 </div>
             </header>
             <nav class="page-tabs" role="tablist">
-                <button type="button" role="tab" :aria-selected="filter === 'all'" :class="{ active: filter === 'all' }" @click="filter = 'all'">All</button>
-                <button type="button" role="tab" :aria-selected="filter === 'missed'" :class="{ active: filter === 'missed' }" @click="filter = 'missed'">Missed</button>
+                <button type="button" role="tab" :aria-selected="filter === 'all'" :class="{ active: filter === 'all' }" @click="filter = 'all'">{{ t("All") }}</button>
+                <button type="button" role="tab" :aria-selected="filter === 'missed'" :class="{ active: filter === 'missed' }" @click="filter = 'missed'">{{ t("Missed") }}</button>
             </nav>
 
             <p v-if="problem" class="page-problem" role="alert">{{ problem }}</p>
 
-            <ul v-if="isLoading && !rows.length" class="page-list" aria-label="Loading">
+            <ul v-if="isLoading && !rows.length" class="page-list" :aria-label="t('Loading')">
                 <li v-for="index in 6" :key="index" class="page-skeleton">
                     <span class="skeleton" style="width: 40px; height: 40px; border-radius: 10px; flex: none" />
                     <span class="page-row-text">
@@ -111,46 +112,46 @@ onMounted(async () => {
                             <span class="page-row-title"><strong>{{ row.who }}</strong></span>
                             <span class="page-row-when">{{ dayOf(row.started_at) }} {{ timeOf(row.started_at) }}</span>
                         </span>
-                        <span class="page-row-meta" :class="{ missed: isMissed(row) }">{{ STATUS_LABELS[row.status] }}{{ row.duration_seconds ? ` · ${duration(row.duration_seconds)}` : "" }}</span>
+                        <span class="page-row-meta" :class="{ missed: isMissed(row) }">{{ t(STATUS_LABELS[row.status]) }}{{ row.duration_seconds ? ` · ${duration(row.duration_seconds)}` : "" }}</span>
                         <span v-if="row.participants.length > 2" class="page-row-preview">{{ row.participants.map((person) => person.name).join(", ") }}</span>
                     </span>
                     <span class="page-row-actions">
-                        <button v-if="row.summary === 'pending'" type="button" class="quiet-button" disabled>Summary being written</button>
-                        <button v-else-if="row.summary" type="button" class="quiet-button" @click="openSummary(row)">{{ row.summary === "unread" ? "New summary" : "Summary" }}</button>
-                        <button v-if="row.can_join" type="button" class="button primary" @click="run(() => rejoin(row.ulid, row.kind))">Rejoin</button>
-                        <button v-else-if="row.can_call_back" type="button" class="button" @click="run(() => startCallIn(row.conversation_ulid, row.kind === 'screen' ? 'voice' : row.kind))"><Icon :icon="row.kind === 'video' ? faVideo : faPhone" /> Call back</button>
+                        <button v-if="row.summary === 'pending'" type="button" class="quiet-button" disabled>{{ t("Summary being written") }}</button>
+                        <button v-else-if="row.summary" type="button" class="quiet-button" @click="openSummary(row)">{{ row.summary === "unread" ? t("New summary") : t("Summary") }}</button>
+                        <button v-if="row.can_join" type="button" class="button primary" @click="run(() => rejoin(row.ulid, row.kind))">{{ t("Rejoin") }}</button>
+                        <button v-else-if="row.can_call_back" type="button" class="button" @click="run(() => startCallIn(row.conversation_ulid, row.kind === 'screen' ? 'voice' : row.kind))"><Icon :icon="row.kind === 'video' ? faVideo : faPhone" /> {{ t("Call back") }}</button>
                     </span>
                 </li>
             </ul>
 
             <div v-else-if="!problem" class="page-empty">
-                <strong>{{ filter === "missed" ? "No missed calls" : "No calls yet" }}</strong>
-                <span>Calls and meetings you take part in show up here.</span>
+                <strong>{{ filter === "missed" ? t("No missed calls") : t("No calls yet") }}</strong>
+                <span>{{ t("Calls and meetings you take part in show up here.") }}</span>
             </div>
 
-            <button v-if="page < lastPage" type="button" class="quiet-button page-more" :disabled="isLoading" @click="load(true)">{{ isLoading ? "Loading…" : "Show older" }}</button>
+            <button v-if="page < lastPage" type="button" class="quiet-button page-more" :disabled="isLoading" @click="load(true)">{{ isLoading ? t("Loading…") : t("Show older") }}</button>
         </div>
 
         <div v-if="summary" class="dialog-backdrop" @click.self="summary = null" @keydown.esc="summary = null">
-            <section class="dialog summary" role="dialog" aria-label="Call summary">
+            <section class="dialog summary" role="dialog" :aria-label="t('Call summary')">
                 <h2>{{ summary.title }}</h2>
                 <article v-for="recording in summary.recordings" :key="recording.ulid" class="recording">
                     <p class="muted-text">{{ dayOf(recording.started_at) }} {{ timeOf(recording.started_at) }} · {{ duration(recording.duration_seconds) }}</p>
                     <template v-if="recording.status === 'done'">
-                        <h3>Summary</h3>
+                        <h3>{{ t("Summary") }}</h3>
                         <p class="pre">{{ recording.summary }}</p>
                         <details>
-                            <summary>Transcript</summary>
+                            <summary>{{ t("Transcript") }}</summary>
                             <p class="pre">{{ recording.transcript }}</p>
                         </details>
                     </template>
-                    <p v-else class="muted-text">Summary being written…</p>
+                    <p v-else class="muted-text">{{ t("Summary being written…") }}</p>
                 </article>
-                <div class="dialog-actions"><button type="button" class="button" @click="summary = null">Close</button></div>
+                <div class="dialog-actions"><button type="button" class="button" @click="summary = null">{{ t("Close") }}</button></div>
             </section>
         </div>
         <NewMeetingDialog v-if="prompt === 'meeting'" @close="prompt = null" />
-        <PromptDialog v-if="prompt === 'join'" title="Join a meeting" action-label="Join" :fields="[{ key: 'link', label: 'Meeting link', required: true }]" @close="prompt = null" @submit="joinByLink" />
+        <PromptDialog v-if="prompt === 'join'" :title="t('Join a meeting')" :action-label="t('Join')" :fields="[{ key: 'link', label: t('Meeting link'), required: true }]" @close="prompt = null" @submit="joinByLink" />
     </main>
 </template>
 

@@ -2,6 +2,7 @@
 import { computed } from "vue"
 import { downloadFile } from "../api/media"
 import { faDownload, faEye } from "../icons"
+import { t, phrase } from "../i18n"
 import { extensionOf } from "../state/preview"
 import Icon from "./Icon.vue"
 
@@ -9,25 +10,25 @@ const props = defineProps<{ name: string, url: string, size?: number | null, can
 const emit = defineEmits<{ open: [] }>()
 
 const TYPES: Array<{ extensions: string[], label: string, colour: string }> = [
-    { extensions: ["pdf"], label: "PDF", colour: "#d4483b" },
-    { extensions: ["doc", "docx", "odt", "rtf"], label: "Word document", colour: "#2f6fd6" },
-    { extensions: ["xls", "xlsx", "xlsm", "ods", "csv"], label: "Spreadsheet", colour: "#1e8a4f" },
-    { extensions: ["ppt", "pptx", "odp"], label: "Presentation", colour: "#d4692b" },
-    { extensions: ["zip", "rar", "7z", "tar", "gz"], label: "Archive", colour: "#b7801f" },
-    { extensions: ["png", "jpg", "jpeg", "gif", "webp", "svg"], label: "Image", colour: "#7c5cff" },
-    { extensions: ["mp4", "mov", "webm", "mkv"], label: "Video", colour: "#c83f7a" },
-    { extensions: ["mp3", "wav", "ogg", "m4a"], label: "Audio", colour: "#0f8f9a" },
+    { extensions: ["pdf"], label: phrase("PDF"), colour: "#d4483b" },
+    { extensions: ["doc", "docx", "odt", "rtf"], label: phrase("Word document"), colour: "#2f6fd6" },
+    { extensions: ["xls", "xlsx", "xlsm", "ods", "csv"], label: phrase("Spreadsheet"), colour: "#1e8a4f" },
+    { extensions: ["ppt", "pptx", "odp"], label: phrase("Presentation"), colour: "#d4692b" },
+    { extensions: ["zip", "rar", "7z", "tar", "gz"], label: phrase("Archive"), colour: "#b7801f" },
+    { extensions: ["png", "jpg", "jpeg", "gif", "webp", "svg"], label: phrase("Image"), colour: "#7c5cff" },
+    { extensions: ["mp4", "mov", "webm", "mkv"], label: phrase("Video"), colour: "#c83f7a" },
+    { extensions: ["mp3", "wav", "ogg", "m4a"], label: phrase("Audio"), colour: "#0f8f9a" },
 ]
 
 const extension = computed(() => extensionOf(props.name))
-const type = computed(() => TYPES.find((entry) => entry.extensions.includes(extension.value)) ?? { label: "File", colour: "#5b6b84" })
+const type = computed(() => TYPES.find((entry) => entry.extensions.includes(extension.value)) ?? { label: phrase("File"), colour: "#5b6b84" })
 const badge = computed(() => (extension.value || "file").slice(0, 4).toUpperCase())
 const sizeText = computed(() => {
     const bytes = props.size
     if (!bytes) {
         return ""
     }
-    return bytes > 1_048_576 ? `${(bytes / 1_048_576).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`
+    return bytes > 1_048_576 ? t(":size MB", { size: (bytes / 1_048_576).toFixed(1) }) : t(":size KB", { size: Math.max(1, Math.round(bytes / 1024)) })
 })
 
 function open() {
@@ -41,14 +42,14 @@ function open() {
 
 <template>
     <div class="file-card" :class="{ previewable: canPreview }">
-        <button type="button" class="main" :title="canPreview ? `Open ${name}` : `Download ${name}`" @click="open">
+        <button type="button" class="main" :title="canPreview ? t('Open :name', { name }) : t('Download :name', { name })" @click="open">
             <span class="badge" :style="{ background: type.colour }">{{ badge }}</span>
             <span class="text">
                 <strong>{{ name }}</strong>
-                <span class="meta">{{ type.label }}<template v-if="sizeText"> · {{ sizeText }}</template><span v-if="canPreview" class="hint"><Icon :icon="faEye" /> Preview</span></span>
+                <span class="meta">{{ t(type.label) }}<template v-if="sizeText"> · {{ sizeText }}</template><span v-if="canPreview" class="hint"><Icon :icon="faEye" /> {{ t("Preview") }}</span></span>
             </span>
         </button>
-        <button type="button" class="download" :title="`Download ${name}`" :aria-label="`Download ${name}`" @click="downloadFile(url, name)"><Icon :icon="faDownload" /></button>
+        <button type="button" class="download" :title="t('Download :name', { name })" :aria-label="t('Download :name', { name })" @click="downloadFile(url, name)"><Icon :icon="faDownload" /></button>
     </div>
 </template>
 

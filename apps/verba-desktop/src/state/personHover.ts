@@ -1,3 +1,4 @@
+import { t } from "../i18n"
 import { reactive } from "vue"
 import { loadPersonCard, type PersonCard } from "../api/verba"
 
@@ -76,7 +77,7 @@ async function showPerson(userId: number, anchor: DOMRect) {
         }
     } catch {
         if (personHover.userId === userId) {
-            personHover.problem = "Could not load this profile."
+            personHover.problem = t("Could not load this profile.")
         }
     } finally {
         personHover.isLoading = false

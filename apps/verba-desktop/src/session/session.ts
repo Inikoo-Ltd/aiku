@@ -1,5 +1,7 @@
 import { reactive } from "vue"
 import { useAcceptLanguage, useBearerToken, whenSessionEnds } from "../api/http"
+import { locale } from "../i18n"
+import { followAccountLanguage as useAccountLanguage } from "../i18n/account"
 import { loadProfile, signIn as requestSignIn, signOut as requestSignOut, type SignInResult } from "../api/verba"
 import type { SignedInUser } from "../api/types"
 import { forgetSecret, readSecret, storeSecret } from "./keychain"
@@ -19,9 +21,7 @@ const deviceName = () => `Verba Desktop (${navigator.platform || "computer"})`
 async function followAccountLanguage() {
     try {
         const profile = await loadProfile()
-        if (profile.language?.code) {
-            useAcceptLanguage(profile.language.code)
-        }
+        await useAccountLanguage(profile.language?.code)
     } catch {
         return
     }
@@ -35,6 +35,7 @@ export async function resumeSession() {
         return
     }
     useBearerToken(token)
+    useAcceptLanguage(locale.value)
     session.user = user
     session.status = "signed-in"
     void followAccountLanguage()

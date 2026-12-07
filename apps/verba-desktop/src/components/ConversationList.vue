@@ -14,10 +14,11 @@ import { firstProblemOf } from "../api/verba"
 import { ui } from "../state/ui"
 import { faCommentsSolid, faHashtagSolid, faShoppingCartSolid } from "../icons"
 import VOpsIcon from "./VOpsIcon.vue"
+import { phrase, t } from "../i18n"
 
-const SECTION_TITLES: Record<string, string> = { verbs: "Verbs", ops: "V·Ops", desks: "V·Desks" }
+const SECTION_TITLES: Record<string, string> = { verbs: phrase("Verbs"), ops: phrase("V·Ops"), desks: phrase("V·Desks") }
 const SECTION_ICONS: Record<string, IconDefinition> = { verbs: faCommentsSolid, ops: faShoppingCartSolid, desks: faHashtagSolid }
-const sectionTitle = computed(() => SECTION_TITLES[verba.section] ?? "Verbs")
+const sectionTitle = computed(() => t(SECTION_TITLES[verba.section] ?? "Verbs"))
 const sectionIcon = computed(() => SECTION_ICONS[verba.section] ?? faCommentsSolid)
 const closedSections = reactive<Record<string, boolean>>({})
 const menuFor = ref<{ row: SidebarRow, anchor: HTMLElement | null, point: { x: number, y: number } | null } | null>(null)
@@ -43,11 +44,11 @@ async function act(row: SidebarRow, action: (row: SidebarRow) => Promise<unknown
     try {
         await action(row)
     } catch (error) {
-        problem.value = `${row.title}: ${firstProblemOf(error)}`
+        problem.value = t(":title: :problem", { title: row.title, problem: firstProblemOf(error) })
     }
 }
 
-const liveLabel = computed(() => ({ connected: "Online", connecting: "Connecting…", offline: "Offline, no connection" })[liveState.value])
+const liveLabel = computed(() => ({ connected: t("Online"), connecting: t("Connecting…"), offline: t("Offline, no connection") })[liveState.value])
 </script>
 
 <template>
@@ -55,33 +56,33 @@ const liveLabel = computed(() => ({ connected: "Online", connecting: "Connecting
         <div class="sidebar-head">
             <span class="head-icon"><VOpsIcon v-if="verba.section === 'ops'" solid /><Icon v-else :icon="sectionIcon" /></span>
             <strong>{{ sectionTitle }}</strong>
-            <button type="button" class="head-button" title="Mark all as read (Shift+Esc)" aria-label="Mark all as read" @click="markEverythingRead()"><Icon :icon="faEnvelopeOpen" /></button>
-            <button v-if="verba.section === 'verbs'" type="button" class="head-button" title="New Verb" aria-label="New Verb" @click="isNewChatOpen = true"><Icon :icon="faCommentPlus" /></button>
-            <button v-if="verba.section === 'desks'" type="button" class="head-button" :title="verba.settings?.is_verba_admin ? 'Browse or create V·Desks' : 'Browse V·Desks'" :aria-label="verba.settings?.is_verba_admin ? 'Browse or create V·Desks' : 'Browse V·Desks'" @click="isNewDeskOpen = true"><Icon :icon="faPlus" /></button>
+            <button type="button" class="head-button" :title="t('Mark all as read (Shift+Esc)')" :aria-label="t('Mark all as read')" @click="markEverythingRead()"><Icon :icon="faEnvelopeOpen" /></button>
+            <button v-if="verba.section === 'verbs'" type="button" class="head-button" :title="t('New Verb')" :aria-label="t('New Verb')" @click="isNewChatOpen = true"><Icon :icon="faCommentPlus" /></button>
+            <button v-if="verba.section === 'desks'" type="button" class="head-button" :title="verba.settings?.is_verba_admin ? t('Browse or create V·Desks') : t('Browse V·Desks')" :aria-label="verba.settings?.is_verba_admin ? t('Browse or create V·Desks') : t('Browse V·Desks')" @click="isNewDeskOpen = true"><Icon :icon="faPlus" /></button>
         </div>
         <label class="filter">
             <Icon :icon="faSearch" />
-            <input v-model="verba.filter" :placeholder="`Filter ${sectionTitle}`" :aria-label="`Filter ${sectionTitle}`" @keydown.esc.stop="verba.filter = ''">
+            <input v-model="verba.filter" :placeholder="t('Filter :section', { section: sectionTitle })" :aria-label="t('Filter :section', { section: sectionTitle })" @keydown.esc.stop="verba.filter = ''">
         </label>
         <div class="list themed-scroll on-dark">
-            <div v-if="!verba.hasLoadedConversations && !verba.conversations.length" class="skeleton-list" aria-label="Loading chats">
+            <div v-if="!verba.hasLoadedConversations && !verba.conversations.length" class="skeleton-list" :aria-label="t('Loading chats')">
                 <div v-for="index in 12" :key="index" class="skeleton-row">
                     <span class="skeleton" style="width: 20px; height: 20px; border-radius: 6px" />
                     <span class="skeleton" :style="{ width: `${40 + ((index * 37) % 45)}%`, height: '11px' }" />
                 </div>
             </div>
             <div v-else-if="verba.loadError" class="notice error-box">
-                <strong>Could not load your chats</strong>
+                <strong>{{ t("Could not load your chats") }}</strong>
                 <span>{{ verba.loadError }}</span>
-                <button type="button" class="retry" @click="reloadEverything()">Try again</button>
+                <button type="button" class="retry" @click="reloadEverything()">{{ t("Try again") }}</button>
             </div>
-            <p v-else-if="!sidebarSections.length" class="notice">{{ verba.filter ? "No chats match." : "No chats here yet." }}</p>
+            <p v-else-if="!sidebarSections.length" class="notice">{{ verba.filter ? t("No chats match.") : t("No chats here yet.") }}</p>
             <p v-if="problem" class="notice problem-line">{{ problem }}</p>
-            <section v-for="section in sidebarSections" :key="section.title">
-                <button type="button" class="section-title" :aria-expanded="!isClosed(section.title, section.startsClosed)" @click.stop="toggleSection(section.title, section.startsClosed)">
-                    <Icon :icon="faChevronRight" class="chevron" :class="{ open: !isClosed(section.title, section.startsClosed) }" /> {{ section.title }}
+            <section v-for="section in sidebarSections" :key="section.key">
+                <button type="button" class="section-title" :aria-expanded="!isClosed(section.key, section.startsClosed)" @click.stop="toggleSection(section.key, section.startsClosed)">
+                    <Icon :icon="faChevronRight" class="chevron" :class="{ open: !isClosed(section.key, section.startsClosed) }" /> {{ section.title }}
                 </button>
-                <template v-if="!isClosed(section.title, section.startsClosed)">
+                <template v-if="!isClosed(section.key, section.startsClosed)">
                     <div v-for="row in section.rows" :key="row.key" class="row-wrap">
                         <button
                             type="button"
@@ -99,38 +100,38 @@ const liveLabel = computed(() => ({ connected: "Online", connecting: "Connecting
                                 <span v-if="row.isOnline !== null" class="presence" :class="{ online: row.isOnline }" />
                             </span>
                             <span class="name">{{ row.title }}</span>
-                            <span v-if="row.isMuted" class="muted-bell" title="Muted" aria-label="Muted"><Icon :icon="faBellSlash" /></span>
-                            <span v-if="row.hasMention" class="badge" aria-label="You were mentioned">@</span>
+                            <span v-if="row.isMuted" class="muted-bell" :title="t('Muted')" :aria-label="t('Muted')"><Icon :icon="faBellSlash" /></span>
+                            <span v-if="row.hasMention" class="badge" :aria-label="t('You were mentioned')">@</span>
                             <span v-else-if="row.unread > 0" class="badge">{{ row.unread > 99 ? "99+" : row.unread }}</span>
                         </button>
-                        <button type="button" class="row-more" :aria-label="`More for ${row.title}`" @click.stop="openRowMenu(row, $event, null)"><Icon :icon="faEllipsisH" /></button>
+                        <button type="button" class="row-more" :aria-label="t('More for :title', { title: row.title })" @click.stop="openRowMenu(row, $event, null)"><Icon :icon="faEllipsisH" /></button>
                     </div>
                 </template>
             </section>
         </div>
         <FloatingLayer v-if="menuFor" :anchor="menuFor.point ? null : menuFor.anchor" :point="menuFor.point" @close="menuFor = null">
             <div class="menu" role="menu">
-                <button type="button" @click="act(menuFor.row, (row) => openTarget(row.target))"><Icon :icon="faComments" /> Open</button>
-                <button v-if="menuFor.row.unread > 0 || menuFor.row.hasMention" type="button" @click="act(menuFor.row, (row) => markRowRead(row))"><Icon :icon="faEnvelopeOpen" /> Mark as read</button>
-                <button type="button" @click="act(menuFor.row, (row) => toggleStar(row.target))"><Icon :icon="isStarred(menuFor.row.target) ? faStarSolid : faStarRegular" /> {{ isStarred(menuFor.row.target) ? "Remove from Starred" : "Add to Starred" }}</button>
+                <button type="button" @click="act(menuFor.row, (row) => openTarget(row.target))"><Icon :icon="faComments" /> {{ t("Open") }}</button>
+                <button v-if="menuFor.row.unread > 0 || menuFor.row.hasMention" type="button" @click="act(menuFor.row, (row) => markRowRead(row))"><Icon :icon="faEnvelopeOpen" /> {{ t("Mark as read") }}</button>
+                <button type="button" @click="act(menuFor.row, (row) => toggleStar(row.target))"><Icon :icon="isStarred(menuFor.row.target) ? faStarSolid : faStarRegular" /> {{ isStarred(menuFor.row.target) ? t("Remove from Starred") : t("Add to Starred") }}</button>
                 <template v-if="menuFor.row.conversation">
-                    <button type="button" @click="act(menuFor.row, (row) => toggleMute(row.conversation!))"><Icon :icon="menuFor.row.conversation.is_muted ? faBell : faBellSlash" /> {{ menuFor.row.conversation.is_muted ? "Unmute" : "Mute" }}</button>
-                    <button v-if="menuFor.row.conversation.is_watching !== undefined" type="button" @click="act(menuFor.row, (row) => toggleWatch(row.conversation!))"><Icon :icon="faEye" /> {{ menuFor.row.conversation.is_watching ? "Stop watching" : "Watch: always in my list" }}</button>
+                    <button type="button" @click="act(menuFor.row, (row) => toggleMute(row.conversation!))"><Icon :icon="menuFor.row.conversation.is_muted ? faBell : faBellSlash" /> {{ menuFor.row.conversation.is_muted ? t("Unmute") : t("Mute") }}</button>
+                    <button v-if="menuFor.row.conversation.is_watching !== undefined" type="button" @click="act(menuFor.row, (row) => toggleWatch(row.conversation!))"><Icon :icon="faEye" /> {{ menuFor.row.conversation.is_watching ? t("Stop watching") : t("Watch: always in my list") }}</button>
                     <hr>
-                    <button type="button" @click="act(menuFor.row, (row) => archive(row.conversation!))"><Icon :icon="faArchive" /> Archive</button>
+                    <button type="button" @click="act(menuFor.row, (row) => archive(row.conversation!))"><Icon :icon="faArchive" /> {{ t("Archive") }}</button>
                 </template>
             </div>
         </FloatingLayer>
-        <button type="button" class="status" :title="`${liveLabel}. Click to set your status.`" @click="verba.isStatusDialogOpen = true">
+        <button type="button" class="status" :title="t(':status. Click to set your status.', { status: liveLabel })" @click="verba.isStatusDialogOpen = true">
             <span class="dot" :class="isDoNotDisturb && liveState === 'connected' ? 'paused' : liveState" />
             <span v-if="verba.myPresence?.staff_status?.emoji || verba.myPresence?.staff_status?.text" class="my-status">
                 {{ verba.myPresence.staff_status.emoji }} {{ verba.myPresence.staff_status.text }}
             </span>
-            <span v-else class="my-status muted">{{ liveState === "connected" ? (isDoNotDisturb ? "Notifications paused" : "Set a status") : liveLabel }}</span>
+            <span v-else class="my-status muted">{{ liveState === "connected" ? (isDoNotDisturb ? t("Notifications paused") : t("Set a status")) : liveLabel }}</span>
         </button>
-        <button type="button" class="shortcuts" title="Keyboard shortcuts (Ctrl+/)" @click="ui.isShortcutsOpen = true">
+        <button type="button" class="shortcuts" :title="t('Keyboard shortcuts (Ctrl+/)')" @click="ui.isShortcutsOpen = true">
             <Icon :icon="faKeyboard" />
-            <span class="shortcuts-label">Keyboard shortcuts</span>
+            <span class="shortcuts-label">{{ t("Keyboard shortcuts") }}</span>
             <kbd>Ctrl</kbd><kbd>/</kbd>
         </button>
         <NewChatDialog v-if="isNewChatOpen" @close="isNewChatOpen = false" />
