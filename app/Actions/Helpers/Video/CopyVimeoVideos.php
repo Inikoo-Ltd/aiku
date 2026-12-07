@@ -8,6 +8,7 @@
 
 namespace App\Actions\Helpers\Video;
 
+use App\Models\Helpers\HostedVideo;
 use Illuminate\Console\Command;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -137,6 +138,8 @@ class CopyVimeoVideos
         rewind($csv);
         Storage::disk('local')->put(self::ACCOUNT_CSV_FILE, stream_get_contents($csv));
 
+        $rows->each(fn (array $row) => HostedVideo::where('vimeo_id', $row[0])->whereNull('title')->update(['title' => $row[1]]));
+
         return $rows->pluck(0);
     }
 
@@ -144,7 +147,7 @@ class CopyVimeoVideos
     {
         $video = Http::withToken($vimeoToken)
             ->accept('application/vnd.vimeo.*+json;version=3.4')
-            ->get("https://api.vimeo.com/videos/$id", ['fields' => 'download'])
+            ->get("https://api.vimeo.com/videos/$id", ['fields' => 'name,download'])
             ->throw()
             ->json();
 
@@ -162,7 +165,10 @@ class CopyVimeoVideos
         try {
             Http::timeout(StoreHostedVideo::CONVERT_TIMEOUT_SECONDS)->sink($sourcePath)->get($download['link'])->throw();
 
-            return StoreHostedVideo::run($sourcePath);
+            $url = StoreHostedVideo::run($sourcePath);
+            HostedVideo::where('key', 'v/'.Str::afterLast($url, '/v/'))->update(['vimeo_id' => $id, 'title' => $video['name'] ?? null]);
+
+            return $url;
         } finally {
             @unlink($sourcePath);
         }

@@ -3912,7 +3912,8 @@ test('vimeo videos linked from the catalogue are copied to the video bucket once
     $hostedUrl = 'https://v.video-test.test/v/'.md5('converted vimeo video').'.mp4';
     expect($result['copied'])->toContain('111222333')
         ->and(\App\Actions\Helpers\Video\CopyVimeoVideos::map()['111222333'])->toBe($hostedUrl)
-        ->and($this->product->refresh()->video_url)->toBe('https://player.vimeo.com/video/111222333');
+        ->and($this->product->refresh()->video_url)->toBe('https://player.vimeo.com/video/111222333')
+        ->and(\App\Models\Helpers\HostedVideo::where('vimeo_id', '111222333')->value('key'))->toBe('v/'.md5('converted vimeo video').'.mp4');
     \Illuminate\Support\Facades\Http::assertSent(fn ($request) => $request->url() === 'https://vimeo-files.test/source.mp4');
 
     expect(\App\Actions\Helpers\Video\CopyVimeoVideos::run('token')['copied'])->not->toContain('111222333');
@@ -3925,6 +3926,7 @@ test('copying the whole vimeo account follows every page, saves the video detail
     \Illuminate\Support\Facades\Storage::fake('video-r2');
     \Illuminate\Support\Facades\Storage::fake('local');
     \Illuminate\Support\Facades\Storage::disk('local')->put(\App\Actions\Helpers\Video\CopyVimeoVideos::MAP_FILE, json_encode(['444' => 'https://v.video-test.test/v/done.mp4']));
+    \App\Models\Helpers\HostedVideo::updateOrCreate(['key' => 'v/done.mp4'], ['vimeo_id' => '444', 'title' => null]);
     \Illuminate\Support\Facades\Process::fake(function (\Illuminate\Process\PendingProcess $process) {
         file_put_contents(last($process->command), 'converted '.basename($process->command[array_search('-i', $process->command) + 1]));
 
@@ -3956,5 +3958,33 @@ test('copying the whole vimeo account follows every page, saves the video detail
         ->and(\App\Actions\Helpers\Video\CopyVimeoVideos::map()['444'])->toBe('https://v.video-test.test/v/done.mp4')
         ->and($csv)->toContain('vimeo_id,title,description,duration_seconds,tags,folder,uploaded_at')
         ->and($csv)->toContain('333,Unlinked,"About it",42,"pets, how to",Shop,2024-01-02T03:04:05+00:00')
-        ->and($csv)->toContain('555,Second');
+        ->and($csv)->toContain('555,Second')
+        ->and(\App\Models\Helpers\HostedVideo::where('key', 'v/done.mp4')->value('title'))->toBe('Done already');
+
+    \App\Models\Helpers\HostedVideo::where('key', 'v/done.mp4')->delete();
+});
+
+test('videos already on the bucket are recorded once and listed in the overview videos gallery', function () {
+    config(['filesystems.disks.video-r2.url' => 'https://v.video-test.test']);
+    $disk = \Illuminate\Support\Facades\Storage::fake('video-r2');
+    \Illuminate\Support\Facades\Storage::fake('local')->put(\App\Actions\Helpers\Video\CopyVimeoVideos::MAP_FILE, json_encode(['777' => 'https://v.video-test.test/v/aaa.mp4']));
+    $disk->put('v/aaa.mp4', 'video bytes');
+    $disk->put('v/aaa.jpg', 'poster');
+    $disk->put('incoming/01KCDV0000000000000000000B.mp4', 'upload');
+
+    expect(\App\Actions\Helpers\Video\RecordHostedVideos::run())->toBe(1)
+        ->and(\App\Actions\Helpers\Video\RecordHostedVideos::run())->toBe(1)
+        ->and(\App\Models\Helpers\HostedVideo::where('key', 'v/aaa.mp4')->sole())
+        ->size->toBe(11)
+        ->vimeo_id->toBe('777');
+
+    $this->get(route('grp.overview.web.videos.index', ['filter' => ['global' => '777']]))
+        ->assertOk()
+        ->assertInertia(fn (\Inertia\Testing\AssertableInertia $page) => $page
+            ->component('Overview/HostedVideos')
+            ->where('data.data.0.url', 'https://v.video-test.test/v/aaa.mp4')
+            ->where('data.data.0.poster', 'https://v.video-test.test/v/aaa.jpg')
+            ->where('data.data.0.vimeo_id', '777'));
+
+    \App\Models\Helpers\HostedVideo::where('key', 'v/aaa.mp4')->delete();
 });

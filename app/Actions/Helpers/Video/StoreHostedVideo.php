@@ -8,6 +8,7 @@
 
 namespace App\Actions\Helpers\Video;
 
+use App\Models\Helpers\HostedVideo;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Process;
 use Illuminate\Support\Facades\Storage;
@@ -60,6 +61,7 @@ class StoreHostedVideo
             $key = 'v/'.md5_file($video);
             $this->store($key.'.mp4', $video, 'video/mp4');
             $this->store($key.'.jpg', $poster, 'image/jpeg');
+            HostedVideo::updateOrCreate(['key' => $key.'.mp4'], ['size' => filesize($video)]);
 
             return self::publicUrl($key.'.mp4');
         } finally {
