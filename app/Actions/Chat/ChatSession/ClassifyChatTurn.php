@@ -270,6 +270,7 @@ class ClassifyChatTurn
 
         return $dropship + [
             'wants_something'      => self::noul('Are they asking us for something now?', 'They ask a question or ask us to do or send something', 'They only thank, inform, confirm or reply, and want nothing new from us'),
+            'selling_to_us'        => self::noul('Are they trying to sell us something?', 'They want us to buy from them: a supplier or manufacturer offering their own goods, or an agency selling marketing or services to us', 'They buy or want to buy from us, or to resell our products'),
             'about_existing_order' => self::noul('Is it about an order they already placed?', 'It is about an order already placed, its delivery or its invoice', 'It is not about an order already placed'),
             'problem'              => self::noul('Are they reporting something wrong?', 'Something is missing, damaged, wrong, late, lost, not received, or charged or shown wrongly', 'Nothing is reported as wrong'),
             'request'              => self::choice('Do they ask us to cancel, change or hold an order they placed?', [
