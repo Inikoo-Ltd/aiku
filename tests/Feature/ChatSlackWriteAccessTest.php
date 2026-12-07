@@ -1162,6 +1162,13 @@ test('someone who has not joined Verba cannot write a 1:1 message in aiku; someo
         ->and(\App\Actions\SysAdmin\User\UI\GetLoggedUser::run($notJoined->refresh())['verba_dm_join'])->not->toBeNull()
         ->and(\App\Actions\SysAdmin\User\UI\GetLoggedUser::run($noSlack)['verba_dm_join'])->toBeNull();
     actingAs($noSlack)->postJson(route('grp.chat.staff.conversations.messages.store', $open->ulid), ['body' => 'hello'])->assertSuccessful();
+
+    $stranger = ($this->makeUser)(linked: false);
+    $notJoined->update(['settings' => \Illuminate\Support\Arr::except($notJoined->settings ?? [], 'verba_join_later_until'), 'can_use_mcp' => true, 'can_use_mcp_verba_as_me' => true]);
+    actingAs($notJoined->refresh());
+    $asMe = (string) app(\App\Mcp\Tools\VerbaSendTool::class)->handle(new \Laravel\Mcp\Request(['to' => $stranger->username, 'text' => 'hello']))->content();
+    expect($asMe)->toContain('has not joined Verba')
+        ->and(\App\Models\Chat\StaffConversation::where('dm_key', \App\Models\Chat\StaffConversation::dmKey([$notJoined->id, $stranger->id]))->exists())->toBeFalse();
 });
 
 test('after the V·Ops deadline someone who has not opted in cannot write in task and work chats or start an Ask chat; opted in, no Slack, automatic messages, forwarded customer chats and reopening stay open, INI-635', function () {

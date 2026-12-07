@@ -80,6 +80,7 @@ class UpdateUser extends OrgAction
             data_set($modelData, 'can_use_mcp_goods', false);
             data_set($modelData, 'can_use_mcp_locations', false);
             data_set($modelData, 'can_use_mcp_settings', false);
+            data_set($modelData, 'can_use_mcp_verba_as_me', false);
         }
 
         $user = $this->update($user, $modelData, ['profile', 'settings']);
@@ -143,6 +144,7 @@ class UpdateUser extends OrgAction
             'can_use_mcp_goods'        => ['sometimes', 'boolean'],
             'can_use_mcp_locations'    => ['sometimes', 'boolean'],
             'can_use_mcp_settings'     => ['sometimes', 'boolean'],
+            'can_use_mcp_verba_as_me'  => ['sometimes', 'boolean'],
             'can_use_mcp_costing'      => ['sometimes', 'boolean'],
             'can_use_mcp_customer_service' => ['sometimes', 'boolean'],
             'username'       => [

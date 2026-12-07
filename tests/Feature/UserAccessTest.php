@@ -154,6 +154,15 @@ describe('profile api tokens', function () {
         patch(route('grp.models.user.update', [$target->id]), ['can_use_mcp_discontinue' => true])->assertSessionHasNoErrors();
 
         expect($target->refresh()->can_use_mcp_discontinue)->toBeTrue();
+
+        get(route('grp.sysadmin.users.edit', [$target]))->assertOk()
+            ->assertInertia(fn (AssertableInertia $page) => $page->has('formData.blueprint.0.fields.can_use_mcp_verba_as_me'));
+        patch(route('grp.models.user.update', [$target->id]), ['can_use_mcp_verba_as_me' => true])->assertSessionHasNoErrors();
+        expect($target->refresh()->can_use_mcp_verba_as_me)->toBeTrue();
+
+        actingAsUserWithOnlyPermissions($editor, ['sysadmin.view', 'sysadmin.edit']);
+        patch(route('grp.models.user.update', [$target->id]), ['can_use_mcp_verba_as_me' => false])->assertForbidden();
+        expect($target->refresh()->can_use_mcp_verba_as_me)->toBeTrue();
     });
 });
 
