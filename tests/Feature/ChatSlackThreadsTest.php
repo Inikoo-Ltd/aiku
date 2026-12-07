@@ -281,3 +281,21 @@ test('a Verba voice message in Slack is ticked once per listener who may read th
         ->and($rows[1]['voice_listened_by'])->toBe([])
         ->and($rows[1]['files'][0]['audio_type'])->toBeNull();
 });
+
+test('a conversation links one Slack channel and its messages keep their Slack ts and an author who is not an aiku user, INI-479', function () {
+    $conversation = \App\Models\Chat\StaffConversation::create(['group_id' => $this->channel->group_id, 'type' => 'group', 'name' => "linked-{$this->s}", 'slack_channel_id' => $this->channel->id]);
+    expect($conversation->slackChannel->is($this->channel))->toBeTrue();
+
+    $fromSlack = $conversation->messages()->create(['slack_ts' => ($this->ts)(1), 'slack_user_id' => "UANN{$this->s}", 'body' => 'from Slack']);
+    expect($fromSlack->fresh()->user_id)->toBeNull()
+        ->and($conversation->messages()->create(['user_id' => $this->viewer->id, 'slack_ts' => ($this->ts)(2), 'body' => 'from aiku, sent to Slack'])->user->is($this->viewer))->toBeTrue()
+        ->and($conversation->messages()->create(['user_id' => $this->viewer->id, 'body' => 'aiku only'])->slack_ts)->toBeNull();
+
+    $other = \App\Models\Chat\StaffConversation::create(['group_id' => $this->channel->group_id, 'type' => 'group', 'name' => "other-{$this->s}"]);
+    $other->messages()->create(['slack_ts' => ($this->ts)(1), 'slack_user_id' => "UANN{$this->s}", 'body' => 'same ts, other conversation']);
+
+    $refused = fn (callable $write) => expect(fn () => \Illuminate\Support\Facades\DB::transaction($write))->toThrow(\Illuminate\Database\QueryException::class);
+    $refused(fn () => $conversation->messages()->create(['slack_ts' => ($this->ts)(1), 'slack_user_id' => "UBOB{$this->s}", 'body' => 'copied twice']));
+    $refused(fn () => $conversation->messages()->create(['body' => 'nobody wrote this']));
+    $refused(fn () => \App\Models\Chat\StaffConversation::create(['group_id' => $this->channel->group_id, 'type' => 'group', 'name' => "second-{$this->s}", 'slack_channel_id' => $this->channel->id]));
+});

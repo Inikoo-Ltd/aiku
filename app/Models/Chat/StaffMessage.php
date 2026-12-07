@@ -23,7 +23,9 @@ use Spatie\MediaLibrary\InteractsWithMedia;
 /**
  * @property int $id
  * @property int $staff_conversation_id
- * @property int $user_id
+ * @property int|null $user_id
+ * @property string|null $slack_ts
+ * @property string|null $slack_user_id
  * @property int|null $parent_id
  * @property string $body
  * @property array{name: string, size: int, mime: string}|null $file
