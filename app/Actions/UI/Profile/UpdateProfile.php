@@ -102,7 +102,8 @@ class UpdateProfile extends OrgAction
             $presenceSettings['settings->staff_status'] = $text === '' && !Arr::get($status, 'emoji') ? null : [
                 'emoji' => Arr::get($status, 'emoji') ?: '💬',
                 'text'  => $text ?: null,
-                'until' => Arr::get($status, 'until') ? Carbon::parse(Arr::get($status, 'until'))->toIso8601String() : null,
+                'until'       => Arr::get($status, 'until') ? Carbon::parse(Arr::get($status, 'until'))->toIso8601String() : null,
+                'clear_after' => Arr::get($status, 'clear_after'),
             ];
         }
 
@@ -423,6 +424,7 @@ class UpdateProfile extends OrgAction
             'staff_status.emoji' => ['nullable', 'string', 'max:16'],
             'staff_status.text'  => ['nullable', 'string', 'max:100'],
             'staff_status.until' => ['nullable', 'date', 'after:now'],
+            'staff_status.clear_after' => ['nullable', 'string', Rule::in(StaffPresence::CLEAR_AFTER)],
             'quiet_hours'        => ['sometimes', 'nullable', 'array'],
             'quiet_hours.from'   => ['required_with:quiet_hours', 'date_format:H:i'],
             'quiet_hours.to'     => ['required_with:quiet_hours', 'date_format:H:i', 'different:quiet_hours.from'],

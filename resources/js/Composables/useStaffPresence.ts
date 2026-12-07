@@ -14,6 +14,7 @@ export interface StaffStatus {
     emoji: string | null
     text: string | null
     until: string | null
+    clear_after?: string | null
 }
 
 export interface StaffPresenceRow {

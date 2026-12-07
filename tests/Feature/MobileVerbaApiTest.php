@@ -220,6 +220,15 @@ test('the Verba polish, task and ticket search endpoints need a mobile token, IN
     getJson(route('grp.api.mobile.verba.tasks.options'), $this->headers)->assertForbidden();
 });
 
+test('the staff app learns whether the person may create V·Desks, which only Verba admins do', function () {
+    Sanctum::actingAs($this->me, ['mobile']);
+    getJson(route('grp.api.mobile.verba.settings.show'), $this->headers)->assertOk()->assertJsonPath('data.is_verba_admin', false);
+
+    $this->me->assignRole(\App\Enums\SysAdmin\Authorisation\RolesEnum::getRoleName(\App\Enums\SysAdmin\Authorisation\RolesEnum::VERBA_ADMIN->value, $this->group));
+    Sanctum::actingAs($this->me->fresh(), ['mobile']);
+    getJson(route('grp.api.mobile.verba.settings.show'), $this->headers)->assertOk()->assertJsonPath('data.is_verba_admin', true);
+});
+
 test('the staff app shows and saves only the Verba choices, which follow the account', function () {
     Sanctum::actingAs($this->me, ['mobile']);
     $conversation = StoreStaffConversation::run($this->other, ['user_ids' => [$this->me->id]]);
@@ -300,12 +309,13 @@ test('the desktop app sets and clears status, do not disturb and quiet hours as 
     Sanctum::actingAs($this->me, ['mobile']);
 
     patchJson(route('grp.api.mobile.verba.presence.update'), [
-        'staff_status'  => ['emoji' => '🚚', 'text' => 'On the dock', 'until' => now()->addHour()->toIso8601String()],
+        'staff_status'  => ['emoji' => '🚚', 'text' => 'On the dock', 'until' => now()->addHour()->toIso8601String(), 'clear_after' => '60'],
         'focus_minutes' => 60,
         'quiet_hours'   => ['from' => '22:00', 'to' => '07:00'],
     ], $this->headers)
         ->assertOk()
-        ->assertJsonStructure(['data' => ['focus_until', 'quiet_hours', 'staff_status' => ['emoji', 'text', 'until'], 'row' => ['id']]])
+        ->assertJsonStructure(['data' => ['focus_until', 'quiet_hours', 'staff_status' => ['emoji', 'text', 'until', 'clear_after'], 'row' => ['id']]])
+        ->assertJsonPath('data.staff_status.clear_after', '60')
         ->assertJsonPath('data.staff_status.emoji', '🚚')
         ->assertJsonPath('data.staff_status.text', 'On the dock')
         ->assertJsonPath('data.quiet_hours.from', '22:00')
@@ -331,6 +341,7 @@ test('the desktop app sets and clears status, do not disturb and quiet hours as 
     patchJson(route('grp.api.mobile.verba.presence.update'), ['focus_minutes' => 15], $this->headers)->assertUnprocessable();
     patchJson(route('grp.api.mobile.verba.presence.update'), ['quiet_hours' => ['from' => '22:00', 'to' => '22:00']], $this->headers)->assertUnprocessable();
     patchJson(route('grp.api.mobile.verba.presence.update'), ['staff_status' => ['text' => str_repeat('a', 101)]], $this->headers)->assertUnprocessable();
+    patchJson(route('grp.api.mobile.verba.presence.update'), ['staff_status' => ['text' => 'Away', 'clear_after' => 'forever']], $this->headers)->assertUnprocessable();
 });
 
 test('the desktop app joins a meeting link as staff and gets the same call, token and url as the web', function () {
@@ -413,4 +424,53 @@ test('a Verba call goes to the app as data only, so the app rings and takes the 
     expect($fcm)->not->toHaveKey('notification')
         ->and($fcm['data'])->toMatchArray(['type' => 'verba_call', 'kind' => 'call', 'call_id' => '9', 'title' => 'Priya is calling you', 'channel' => VerbaPushNotification::CALL_CHANNEL])
         ->and($fcm['android'])->toBe(['priority' => 'high', 'ttl' => '30s']);
+});
+
+test('search finds the person\'s words across every chat they are in, V·Ops chats included, and nothing past leaving or outside their chats', function () {
+    Sanctum::actingAs($this->me, ['mobile']);
+    $third  = createMobileAppUser($this->group, ['language_id' => $this->user->language_id]);
+    $direct = StoreStaffConversation::run($this->other, ['user_ids' => [$this->me->id]]);
+    $group  = StoreStaffConversation::run($this->other, ['user_ids' => [$this->me->id, $third->id]]);
+    $ops    = tap(StoreStaffConversation::run($this->other, ['user_ids' => [$this->me->id, $third->id]]))->update(['context_type' => 'Order', 'context_id' => 0, 'name' => 'SO-1234']);
+    $theirs = StoreStaffConversation::run($this->other, ['user_ids' => [$third->id]]);
+
+    $inDirect = $direct->messages()->create(['user_id' => $this->other->id, 'body' => 'The pallet is ready']);
+    $mine     = $group->messages()->create(['user_id' => $this->me->id, 'body' => 'I moved the pallet']);
+    $inOps    = $ops->messages()->create(['user_id' => $third->id, 'body' => 'Pallet for this order']);
+    $theirs->messages()->create(['user_id' => $third->id, 'body' => 'Secret pallet talk']);
+
+    $search = fn (array $query) => getJson(route('grp.api.mobile.verba.staff.search', $query), $this->headers)->assertOk()->json('items');
+
+    $found = $search(['q' => 'pallet']);
+    expect(array_column($found, 'message_id'))->toEqualCanonicalizing([$inDirect->id, $mine->id, $inOps->id])
+        ->and(collect($found)->firstWhere('message_id', $inOps->id)['is_ops'])->toBeTrue()
+        ->and(collect($found)->firstWhere('message_id', $inDirect->id)['is_direct'])->toBeTrue()
+        ->and(collect($found)->firstWhere('message_id', $inOps->id)['conversation_ulid'])->toBe($ops->ulid);
+
+    expect(array_column($search(['q' => 'pallet', 'from_me' => 1]), 'message_id'))->toBe([$mine->id])
+        ->and(array_column($search(['q' => 'pallet', 'conversation' => $ops->ulid]), 'message_id'))->toBe([$inOps->id]);
+
+    $group->participants()->updateExistingPivot($this->me->id, ['left_at' => $mine->created_at->subSecond()->format(\App\Models\Chat\StaffConversation::PRECISE_DATE_FORMAT)]);
+    expect(array_column($search(['q' => 'pallet']), 'message_id'))->not->toContain($mine->id);
+
+    getJson(route('grp.api.mobile.verba.staff.search', ['q' => 'p']), $this->headers)->assertUnprocessable();
+});
+
+test('search narrows by who wrote it, who it mentions, links and dates, and works with filters alone', function () {
+    Sanctum::actingAs($this->me, ['mobile']);
+    $chat = StoreStaffConversation::run($this->other, ['user_ids' => [$this->me->id]]);
+    $old  = tap($chat->messages()->create(['user_id' => $this->other->id, 'body' => 'Old crate note']))->update(['created_at' => now()->subDays(10)]);
+    $link = $chat->messages()->create(['user_id' => $this->other->id, 'body' => 'Crate photos at https://example.com/crate', 'mentions' => [$this->me->id]]);
+    $mine = $chat->messages()->create(['user_id' => $this->me->id, 'body' => 'Crate is packed']);
+
+    $ids = fn (array $query) => array_column(getJson(route('grp.api.mobile.verba.staff.search', $query), $this->headers)->assertOk()->json('items'), 'message_id');
+
+    expect($ids(['q' => 'crate', 'from' => $this->other->id]))->toEqualCanonicalizing([$old->id, $link->id])
+        ->and($ids(['q' => 'crate', 'mentions' => $this->me->id]))->toBe([$link->id])
+        ->and($ids(['q' => 'crate', 'has_link' => 1]))->toBe([$link->id])
+        ->and($ids(['q' => 'crate', 'before' => now()->subDays(5)->toDateString()]))->toBe([$old->id])
+        ->and($ids(['q' => 'crate', 'after' => now()->subDays(5)->toDateString()]))->toEqualCanonicalizing([$link->id, $mine->id])
+        ->and($ids(['from' => $this->me->id]))->toBe([$mine->id]);
+
+    getJson(route('grp.api.mobile.verba.staff.search'), $this->headers)->assertUnprocessable();
 });

@@ -20,6 +20,7 @@ Route::name('staff.')->middleware('throttle:240,1')->group(function () {
     Route::get('/conversations/{staffConversation}/messages', \App\Actions\Chat\Staff\Json\GetStaffMessages::class)->name('conversations.messages.index');
     Route::get('/conversations/{staffConversation}/slack-messages', \App\Actions\Chat\Staff\Json\GetStaffConversationSlackMessages::class)->name('conversations.slack-messages.index');
     Route::post('/conversations/{staffConversation}/slack-direct', \App\Actions\Chat\Staff\OpenStaffConversationSlackDirect::class)->middleware('throttle:20,1,staff-slack-direct')->name('conversations.slack-direct.store');
+    Route::get('/search', \App\Actions\Chat\Staff\Json\SearchStaffMessages::class)->middleware('throttle:120,1,verba-search')->name('search');
     Route::get('/conversations/{staffConversation}/search', \App\Actions\Chat\Staff\Json\SearchStaffConversationMessages::class)->middleware('throttle:120,1,verba-conversation-search')->name('conversations.search');
     Route::get('/conversations/{staffConversation}/files-links', \App\Actions\Chat\Staff\Json\GetStaffConversationFilesAndLinks::class)->name('conversations.files-links');
     Route::get('/conversations/{staffConversation}/stats', \App\Actions\Chat\Staff\Json\GetChatStats::class)->middleware('throttle:30,1,verba-stats')->name('conversations.stats');

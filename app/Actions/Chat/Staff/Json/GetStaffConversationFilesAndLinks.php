@@ -81,6 +81,8 @@ class GetStaffConversationFilesAndLinks
             ->when($search !== '', function (Builder $query) use ($search) {
                 $like = '%'.addcslashes($search, '%_\\').'%';
                 $query->where(fn (Builder $query) => $query->where('body', 'ilike', $like)
+                    ->orWhereRaw("file::jsonb->>'name' ilike ?", [$like])
+                    ->orWhereRaw("exists (select 1 from jsonb_array_elements(case when jsonb_typeof(attachments::jsonb) = 'array' then attachments::jsonb else '[]'::jsonb end) as item where item->>'name' ilike ?)", [$like])
                     ->orWhereHas('attachment', fn (Builder $media) => $media->where('name', 'ilike', $like)));
             })
             ->when($cursor, fn (Builder $query) => $query->where('id', $newest ? '<' : '>', $cursor))

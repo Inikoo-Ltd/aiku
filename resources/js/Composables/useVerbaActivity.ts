@@ -64,6 +64,13 @@ export const refreshVerbaCounts = async () => {
     }
 }
 
+let countsTimer: ReturnType<typeof setTimeout> | null = null
+
+export const refreshVerbaCountsSoon = () => {
+    if (countsTimer) clearTimeout(countsTimer)
+    countsTimer = setTimeout(() => void refreshVerbaCounts(), 500)
+}
+
 export const verbaCallSummariesUnread = () => Number((useLayoutStore() as unknown as Record<string, unknown>).verba_call_summaries_unread ?? 0)
 
 export type NewCallSummary = { call_ulid: string; title: string; failed: boolean }

@@ -576,6 +576,19 @@ describe('staff messaging', function () {
         actingAs(User::factory()->create(['group_id' => $this->user->group_id]))->getJson($url())->assertForbidden();
     });
 
+    test('files and links are found by the name of a sent file or of any attachment, not only by the words', function () {
+        $conversation = \App\Actions\Chat\Staff\StoreStaffConversation::run($this->user, ['user_ids' => [$this->otherUser->id]]);
+        $conversation->messages()->create(['user_id' => $this->user->id, 'body' => '', 'file' => ['name' => 'verba_70mb.mp4', 'size' => 70_100_000, 'mime' => 'video/mp4']]);
+        $conversation->messages()->create(['user_id' => $this->user->id, 'body' => '', 'attachments' => [['media_id' => 1, 'name' => 'notes.txt', 'size' => 10, 'mime' => 'text/plain', 'is_image' => false], ['media_id' => 2, 'name' => 'Verba-plan.pdf', 'size' => 20, 'mime' => 'application/pdf', 'is_image' => false]]]);
+        $conversation->messages()->create(['user_id' => $this->user->id, 'body' => '', 'file' => ['name' => 'invoice.pdf', 'size' => 10, 'mime' => 'application/pdf']]);
+
+        $names = fn (string $search) => array_column(array_column(actingAs($this->user)->getJson(route('grp.chat.staff.conversations.files-links', ['staffConversation' => $conversation->ulid, 'q' => $search]))->assertOk()->json('items'), 'file'), 'name');
+
+        expect($names('verba'))->toBe(['Verba-plan.pdf', 'verba_70mb.mp4'])
+            ->and($names('notes'))->toBe(['notes.txt'])
+            ->and($names('missing'))->toBe([]);
+    });
+
     test('a chat is searched by its words, only by its people and never past the moment they left', function () {
         Event::fake([\App\Events\StaffMessageSent::class]);
         fakeActionJobs(\App\Actions\Chat\Staff\TranslateStaffMessage::class);

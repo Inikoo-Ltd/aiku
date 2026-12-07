@@ -6,6 +6,7 @@
 
 import { computed, onUnmounted, ref, watch } from "vue"
 import axios from "axios"
+import { refreshVerbaCountsSoon } from "@/Composables/useVerbaActivity"
 import { ctrans } from "@/Composables/useTrans"
 import { useSlackLive, type SlackLiveEvent } from "@/Components/Messaging/Slack/slackLive"
 import type { SlackStreamMessage } from "@/Components/Messaging/Slack/SlackMessageRow.vue"
@@ -193,6 +194,7 @@ export const useDirectSlackMessages = (ulid: () => string | null, userId: () => 
             await axios.post(route("grp.chat.staff.slack.read", { slackChannel: current.id }), { ts })
             if (channel.value?.id === current.id) channel.value.last_read_ts = ts
             onRead(current.id, ts)
+            refreshVerbaCountsSoon()
         } catch {
             return
         }

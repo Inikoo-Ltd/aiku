@@ -26,7 +26,7 @@ class UpdateMobileVerbaPresence
 {
     use AsController;
 
-    public const array PRESENCE_FIELDS = ['focus_minutes', 'staff_status', 'staff_status.emoji', 'staff_status.text', 'staff_status.until', 'quiet_hours', 'quiet_hours.from', 'quiet_hours.to'];
+    public const array PRESENCE_FIELDS = ['focus_minutes', 'staff_status', 'staff_status.emoji', 'staff_status.text', 'staff_status.until', 'staff_status.clear_after', 'quiet_hours', 'quiet_hours.from', 'quiet_hours.to'];
 
     /**
      * @param array{focus_minutes?: int, staff_status?: array{emoji?: string|null, text?: string|null, until?: string|null}|null, quiet_hours?: array{from: string, to: string}|null} $modelData

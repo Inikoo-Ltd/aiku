@@ -211,6 +211,48 @@ test('Verba activity lists the mentions of a person and the answers in their thr
     expect($keys($stranger))->toBe([]);
 });
 
+test('reading the chat itself clears its Activity items and the unread count, as opening them in Activity does', function () {
+    $chat  = tap(\App\Actions\Chat\Staff\StoreStaffConversation::run($this->ann, ['user_ids' => [$this->bob->id, $this->cat->id]]))->update(['name' => "Room {$this->s}"]);
+    $mine  = tap($chat->messages()->create(['user_id' => $this->bob->id, 'body' => 'Bob asks']))->update(['created_at' => now()->subHours(2)]);
+    \Pest\Laravel\actingAs($this->bob)->postJson(route('grp.chat.staff.activity.seen'))->assertNoContent();
+
+    $chat->messages()->create(['user_id' => $this->ann->id, 'body' => 'Hey Bob', 'mentions' => [$this->bob->id], 'created_at' => now()->addSecond()]);
+    $chat->messages()->create(['user_id' => $this->ann->id, 'body' => 'Answer', 'parent_id' => $mine->id, 'created_at' => now()->addSeconds(2)]);
+    $slackMention = ($this->event)($this->general, ($this->ts)(1), "Hi <@UBOB{$this->s}>, look");
+    $slackMention->update(['sent_at' => now()->addSeconds(3)]);
+
+    $items  = fn () => \Pest\Laravel\actingAs($this->bob->fresh())->getJson(route('grp.chat.staff.activity.items'))->assertOk()->json('items');
+    $unread = fn () => \Pest\Laravel\actingAs($this->bob->fresh())->getJson(route('grp.chat.staff.activity.unread'))->assertOk()->json('unread');
+    expect($unread())->toBe(3)
+        ->and(array_column($items(), 'is_unread'))->toBe([true, true, true]);
+
+    $this->travel(5)->seconds();
+    \Pest\Laravel\actingAs($this->bob)->postJson(route('grp.chat.staff.conversations.read', $chat))->assertSuccessful();
+    expect($unread())->toBe(1);
+
+    \Pest\Laravel\actingAs($this->bob)->postJson(route('grp.chat.staff.slack.read', $this->general))->assertSuccessful();
+    expect($unread())->toBe(0)
+        ->and(array_column($items(), 'is_unread'))->toBe([false, false, false]);
+});
+
+test('a reply or mention inside a direct message is only that direct message row, never a thread or mention the badge counts but All hides', function () {
+    $direct = \App\Actions\Chat\Staff\StoreStaffConversation::run($this->ann, ['user_ids' => [$this->bob->id]]);
+    expect($direct->type)->toBe('dm');
+    $mine = tap($direct->messages()->create(['user_id' => $this->bob->id, 'body' => 'Bob asks']))->update(['created_at' => now()->subHours(2)]);
+
+    \Pest\Laravel\actingAs($this->bob)->postJson(route('grp.chat.staff.activity.seen'))->assertNoContent();
+    $reply = tap($direct->messages()->create(['user_id' => $this->ann->id, 'body' => 'Answer, Bob', 'parent_id' => $mine->id, 'mentions' => [$this->bob->id]]))->update(['created_at' => now()->addSecond()]);
+
+    $items  = fn (string $kind = 'all') => \Pest\Laravel\actingAs($this->bob->fresh())->getJson(route('grp.chat.staff.activity.items', ['kind' => $kind]))->assertOk()->json('items');
+    $unread = fn () => \Pest\Laravel\actingAs($this->bob->fresh())->getJson(route('grp.chat.staff.activity.unread'))->assertOk()->json('unread');
+
+    expect(array_column($items(), 'read_key'))->toBe(["dm-verba-{$reply->id}"])
+        ->and(array_column($items('dms'), 'read_key'))->toBe(["dm-verba-{$reply->id}"])
+        ->and($items('threads'))->toBe([])
+        ->and($items('mentions'))->toBe([])
+        ->and($unread())->toBe(0);
+});
+
 test('Verba activity covers Verba chats up to when the person left, and counts what is new since they last looked', function () {
     $chat  = tap(\App\Actions\Chat\Staff\StoreStaffConversation::run($this->ann, ['user_ids' => [$this->bob->id, $this->cat->id]]))->update(['name' => "Room {$this->s}"]);
     $write = fn (User $user, array $data, $at = null) => tap($chat->messages()->create(['user_id' => $user->id, ...$data]), fn ($message) => $at && $message->update(['created_at' => $at]));

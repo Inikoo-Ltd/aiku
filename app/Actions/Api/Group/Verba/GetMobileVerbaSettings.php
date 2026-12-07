@@ -13,6 +13,7 @@ use App\Actions\Chat\Staff\PushStaffMessage;
 use App\Actions\Chat\Staff\SetStaffNickname;
 use App\Actions\Chat\Staff\Slack\Write\SlackWriteAccess;
 use App\Actions\Chat\Staff\StaffChatWallpaper;
+use App\Enums\SysAdmin\Authorisation\GroupPermissionsEnum;
 use App\Models\Chat\StaffCall;
 use App\Models\SysAdmin\User;
 use Carbon\Carbon;
@@ -23,8 +24,8 @@ use Lorisleiva\Actions\Concerns\AsController;
 
 /**
  * What the staff app needs before it draws Verba: the person's look and feel, push choices, starred chats, nicknames,
- * whether calls are on, and whether they still have to join Verba from Slack. The same values the web reads from the
- * logged user, so web and app always match.
+ * whether calls are on, whether they may create V·Desks (Verba admins only, HELP-4934), and whether they still have
+ * to join Verba from Slack. The same values the web reads from the logged user, so web and app always match.
  */
 class GetMobileVerbaSettings
 {
@@ -77,6 +78,7 @@ class GetMobileVerbaSettings
             'verba_send_on_drop'    => (bool) Arr::get($user->settings, 'verba_send_on_drop', false),
             'nicknames'           => (object) SetStaffNickname::of($user),
             'calls_enabled'       => StaffCall::isEnabled(),
+            'is_verba_admin'      => $user->authTo(GroupPermissionsEnum::VERBA_ADMIN->value),
             'join'                => [
                 'dm'             => $dmJoin,
                 'ops'             => SlackWriteAccess::opsJoinPendingFrom($user, $dmJoin),
