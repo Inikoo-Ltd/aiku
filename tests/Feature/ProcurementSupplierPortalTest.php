@@ -9,6 +9,11 @@ use App\Actions\SupplyChain\SupplierProduct\SyncSupplierProductTradeUnits;
 use App\Actions\SupplyChain\SupplierShareLink\StoreSupplierShareLink;
 use App\Actions\SupplyChain\SupplierShareLink\UI\GetSupplierPortalSummary;
 use App\Actions\SupplyChain\SupplierShareLink\UI\GetSupplierPortalDetails;
+use App\Actions\SupplyChain\SupplierShareLink\UI\GetSupplierPortalOrderPlan;
+use App\Actions\SupplyChain\SupplierSubmission\DecideSupplierSubmission;
+use App\Actions\SupplyChain\SupplierSubmission\EscalateOverdueSupplierPlanningNotes;
+use App\Actions\SupplyChain\SupplierSubmission\NotifyPurchasingOfSupplierPlanningNote;
+use App\Actions\SupplyChain\SupplierSubmission\UI\ShowSupplierSubmission;
 use App\Actions\SysAdmin\Guest\StoreGuest;
 use App\Models\SysAdmin\Guest;
 use App\Models\SysAdmin\User;
@@ -1120,4 +1125,57 @@ test('HELP-5117 staff read the official name with the nickname in brackets, orde
             ->where('data.data.0.parent_name', 'Zest Tex Ltd (Jute Bags Factory)'));
     $this->get(route('grp.supply-chain.suppliers.purchase_orders.index', [$supplier->slug]))
         ->assertInertia(fn (AssertableInertia $page) => $page->where('pageHead.title', 'Zest Tex Ltd (Jute Bags Factory)'));
+});
+
+test('INI-279 a planning note we asked more about can be edited from the plan, and escalates again only when nobody wrote a new reply', function () {
+    [$supplier, $supplierProduct, $token] = portalSupplier($this);
+    $staff                                = $this->adminGuest->getUser();
+    $this->group->update(['settings' => array_replace_recursive($this->group->settings ?? [], ['supplier_portal' => ['planning_escalation' => ['days' => 3, 'user_ids' => [$staff->id]]]])]);
+    Notification::fake();
+    Auth::logout();
+
+    $this->post(route('grp.supplier_share.submit', [$token, 'material_planning']), [
+        'supplier_product_id' => $supplierProduct->id,
+        'material'            => 'Mango wood',
+        'note'                => 'EUDR declaration follows.',
+    ])->assertSessionHasNoErrors();
+    $note = SupplierSubmission::where('supplier_id', $supplier->id)->where('type', SupplierSubmissionTypeEnum::MATERIAL_PLANNING)->sole();
+    DecideSupplierSubmission::run($note, ['state' => SupplierSubmissionStateEnum::MORE_INFORMATION_REQUESTED->value, 'feedback' => 'Which grade?', 'decided_by_user_id' => $staff->id]);
+
+    $shown = (fn () => $this->planningNotes($supplier, [$supplierProduct->id]))->call(GetSupplierPortalOrderPlan::make())->flatten(1)->sole();
+    expect($shown['editable'])->toBeTrue()
+        ->and($shown['data']['supplier_product_id'])->toBe($supplierProduct->id);
+
+    $this->travel(1)->days();
+    $this->post(route('grp.supplier_share.submission.update', [$token, $note->id]), [...$shown['data'], 'note' => 'Grade A.'])->assertSessionHasNoErrors();
+    expect($note->fresh()->state)->toBe(SupplierSubmissionStateEnum::RECEIVED)
+        ->and($note->fresh()->data['note'])->toBe('Grade A.');
+
+    DecideSupplierSubmission::run($note->fresh(), ['state' => SupplierSubmissionStateEnum::UNDER_REVIEW->value, 'feedback' => 'Which grade?', 'decided_by_user_id' => $staff->id]);
+    $this->travel(4)->days();
+    EscalateOverdueSupplierPlanningNotes::run($this->group);
+    $escalatedSending = $note->fresh()->submitted_at->toIso8601String();
+    expect($note->fresh()->data['escalated_for'] ?? null)->toBe($escalatedSending);
+
+    DecideSupplierSubmission::run($note->fresh(), ['state' => SupplierSubmissionStateEnum::MORE_INFORMATION_REQUESTED->value, 'feedback' => 'Which forest?', 'decided_by_user_id' => $staff->id]);
+    $this->travel(1)->days();
+    $this->post(route('grp.supplier_share.submission.update', [$token, $note->id]), [...$shown['data'], 'note' => 'Grade A, Perak.'])->assertSessionHasNoErrors();
+    DecideSupplierSubmission::run($note->fresh(), ['state' => SupplierSubmissionStateEnum::UNDER_REVIEW->value, 'feedback' => 'Perak works, thanks.', 'decided_by_user_id' => $staff->id]);
+    $this->travel(4)->days();
+    EscalateOverdueSupplierPlanningNotes::run($this->group);
+    expect($note->fresh()->data['escalated_for'])->toBe($escalatedSending);
+});
+
+test('INI-279 a planning notification ends with one full stop, and a file name keeps one extension', function () {
+    [$supplier, $supplierProduct] = portalSupplier($this);
+    $submission                   = new SupplierSubmission(['data' => ['material' => 'Mango wood.', 'note' => 'Is grade A fine?']]);
+    $submission->setRelation('supplierProduct', $supplierProduct);
+
+    $body = (fn () => $this->body($submission))->call(NotifyPurchasingOfSupplierPlanningNote::make());
+    expect($body)->toBe($supplierProduct->name.'. Material: Mango wood. Is grade A fine?');
+
+    $media = new \App\Models\Helpers\Media(['name' => 'eudr-declaration.pdf', 'file_name' => 'a1b2c3.pdf']);
+    expect(ShowSupplierSubmission::fileName($media))->toBe('eudr-declaration.pdf');
+    $media->name = 'eudr-declaration';
+    expect(ShowSupplierSubmission::fileName($media))->toBe('eudr-declaration.pdf');
 });
