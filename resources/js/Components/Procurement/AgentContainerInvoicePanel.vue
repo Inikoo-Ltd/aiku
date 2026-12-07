@@ -164,7 +164,7 @@ const deposits = computed(() => props.data.invoice?.advance_payments.filter(paym
 			</h2>
 			<div v-if="data.invoice" class="flex flex-wrap items-center gap-2">
 				<a :href="route(data.invoice.pdf_route.name, data.invoice.pdf_route.parameters)" target="_blank" rel="noopener" class="inline-flex items-center gap-x-1.5 text-sm text-gray-900 hover:underline">
-					<FontAwesomeIcon icon="fal fa-file-pdf" fixed-width aria-hidden="true" />
+					<FontAwesomeIcon icon="fas fa-file-pdf" class="text-red-500" fixed-width aria-hidden="true" />
 					{{ ctrans("Download PDF") }}
 				</a>
 				<Button v-if="data.is_open" type="tertiary" size="xs" icon="fal fa-sync-alt" :label="ctrans('Recalculate from the container')" :loading="invoiceLoading" @click="confirmRemakeInvoice" />

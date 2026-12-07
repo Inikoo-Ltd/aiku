@@ -23,7 +23,8 @@ import { useLocaleStore } from "@/Stores/locale"
 import { PageHeadingTypes } from "@/types/PageHeading"
 import { routeType } from "@/types/route"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
-import { faFileExcel, faStopCircle, faFileChartLine, faExchangeAlt, faSitemap, faInfoCircle, faSpider, faListUl } from "@fal"
+import { faStopCircle, faFileChartLine, faExchangeAlt, faSitemap, faInfoCircle, faSpider, faListUl } from "@fal"
+import { faFileExcel } from "@fas"
 import { library } from "@fortawesome/fontawesome-svg-core"
 
 library.add(faSpider)

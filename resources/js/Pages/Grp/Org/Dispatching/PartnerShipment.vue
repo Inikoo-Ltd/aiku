@@ -8,7 +8,8 @@ import Dialog from "primevue/dialog"
 import Textarea from "primevue/textarea"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { library } from "@fortawesome/fontawesome-svg-core"
-import { faLayerGroup, faFileExcel, faFilePdf, faFileInvoice, faShippingFast, faBan } from "@fal"
+import { faLayerGroup, faFileInvoice, faShippingFast, faBan } from "@fal"
+import { faFileExcel, faFilePdf } from "@fas"
 import { capitalize } from "@/Composables/capitalize"
 import { ctrans, ctransChoice } from "@/Composables/useTrans"
 import { PageHeadingTypes } from "@/types/PageHeading"
@@ -110,14 +111,14 @@ function submitVoid() {
 		<a :href="packingListUrl + '?format=pdf'" target="_blank">
 			<Button type="tertiary" :label="ctrans('Consolidated delivery note')">
 				<template #icon>
-					<FontAwesomeIcon :icon="faFilePdf" fixed-width aria-hidden="true" />
+					<FontAwesomeIcon :icon="faFilePdf" class="text-red-500" fixed-width aria-hidden="true" />
 				</template>
 			</Button>
 		</a>
 		<a :href="packingListUrl" download>
 			<Button type="tertiary" label="XLSX">
 				<template #icon>
-					<FontAwesomeIcon :icon="faFileExcel" fixed-width aria-hidden="true" />
+					<FontAwesomeIcon :icon="faFileExcel" class="text-green-600" fixed-width aria-hidden="true" />
 				</template>
 			</Button>
 		</a>
@@ -156,10 +157,10 @@ function submitVoid() {
 				<span class="text-xs font-normal text-gray-500">{{ customsInvoice.label }}</span>
 				<span class="ml-auto flex gap-2 text-gray-500">
 					<a :href="customsInvoice.download_url + '?format=pdf'" target="_blank" class="hover:text-[var(--app-accent)]" v-tooltip="'PDF'">
-						<FontAwesomeIcon :icon="faFilePdf" fixed-width aria-hidden="true" />
+						<FontAwesomeIcon :icon="faFilePdf" class="text-red-500" fixed-width aria-hidden="true" />
 					</a>
 					<a :href="customsInvoice.download_url" download class="hover:text-[var(--app-accent)]" v-tooltip="'XLSX'">
-						<FontAwesomeIcon :icon="faFileExcel" fixed-width aria-hidden="true" />
+						<FontAwesomeIcon :icon="faFileExcel" class="text-green-600" fixed-width aria-hidden="true" />
 					</a>
 				</span>
 			</div>

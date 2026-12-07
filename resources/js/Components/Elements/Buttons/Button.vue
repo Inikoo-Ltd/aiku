@@ -9,11 +9,11 @@ import { faSpinnerThird } from "@fad"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { faPencil, faDownload, faPlus as falPlus } from "@fal"
 import { faArrowLeft, faTrashAlt, faTimes } from "@far"
-import { faPlus, faSave, faUpload, faTrashUndoAlt, faMinus } from "@fas"
+import { faPlus, faSave, faUpload, faTrashUndoAlt, faMinus, faFilePdf, faFileExcel, faFileCsv, faFileSpreadsheet } from "@fas"
 
 // Registered once per module load (plain <script>), not per Button instance
 // (<script setup> re-runs its whole body for every mounted component).
-library.add(faPlus, faSave, faUpload, faDownload, falPlus, faArrowLeft, faPencil, faTrashAlt, faSpinnerThird, faTrashUndoAlt, faTimes, faMinus)
+library.add(faPlus, faSave, faUpload, faDownload, falPlus, faArrowLeft, faPencil, faTrashAlt, faSpinnerThird, faTrashUndoAlt, faTimes, faMinus, faFilePdf, faFileExcel, faFileCsv, faFileSpreadsheet)
 </script>
 
 <!-- Script: Setup -->
@@ -185,6 +185,28 @@ const iconName = (icon: any): string | undefined => {
     return icon?.iconName ?? (icon?.icon ? iconName(icon.icon) : undefined)
 }
 
+const fileIconColours: Record<string, string> = {
+    "file-pdf": "text-red-500",
+    "file-excel": "text-green-600",
+    "file-csv": "text-green-600",
+    "file-spreadsheet": "text-green-600"
+}
+
+const filledButtonTypes = ["primary", "create", "save", "upload", "rainbow", "red", "green", "black", "indigo", "yellow", "gray", "blue-bk-outline", "red-r-outline"]
+
+const isOnLightBackground = computed(() => {
+    const kind = props.type ?? (typeof props.style === "string" ? props.style : undefined)
+    return !!kind && !filledButtonTypes.includes(kind) && !styleClass.includes("buttonPrimary")
+})
+
+const fileIcon = computed(() => {
+    const name = iconName(getActionIcon(props.icon))?.replace(/^fa-/, "")
+    if (!name || !(name in fileIconColours) || !isOnLightBackground.value) {
+        return null
+    }
+    return { icon: `fas fa-${name}`, class: fileIconColours[name] }
+})
+
 const trackKey = computed(() => {
     const name = iconName(getActionIcon(props.icon))
     return typeof name === "string" && name ? `button:${name.replace(/^fa-/, "")}` : undefined
@@ -225,7 +247,7 @@ const visibleTooltip = computed(() => {
                 <FontAwesomeIcon v-if="!(!icon && iconRight) && loading" icon="fad fa-spinner-third" class="animate-spin" fixed-width aria-hidden="true" />
             </slot>
             <slot name="icon" v-if="!loading">
-                <FontAwesomeIcon v-if="getActionIcon(icon)" :icon="getActionIcon(icon)" :rotation="iconRotation" fixed-width class="" aria-hidden="true" />
+                <FontAwesomeIcon v-if="getActionIcon(icon)" :icon="fileIcon?.icon ?? getActionIcon(icon)" :rotation="iconRotation" fixed-width :class="fileIcon?.class" aria-hidden="true" />
             </slot>
             <slot name="label"></slot>
             <span v-if="getActionLabel(label) && !hide_label" class="leading-none tabular-nums" :class="{'capitalize': capitalize}">{{ getActionLabel(label) }}</span>

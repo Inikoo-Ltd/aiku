@@ -54,8 +54,8 @@ import PureInputNumber from '@/Components/Pure/PureInputNumber.vue'
 import TableAttachments from "@/Components/Tables/Grp/Helpers/TableAttachments.vue"
 
 import { faExclamationTriangle as fadExclamationTriangle } from '@fad'
-import { faExclamationTriangle, faExclamation } from '@fas'
-import { faDollarSign, faIdCardAlt, faShippingFast, faIdCard, faEnvelope, faPhone, faWeight, faStickyNote, faTruck, faFilePdf, faPaperclip, } from '@fal'
+import { faExclamationTriangle, faExclamation, faFilePdf } from '@fas'
+import { faDollarSign, faIdCardAlt, faShippingFast, faIdCard, faEnvelope, faPhone, faWeight, faStickyNote, faTruck, faPaperclip, } from '@fal'
 import { Currency } from '@/types/LayoutRules'
 import TableInvoices from '@/Components/Tables/Grp/Org/Accounting/TableInvoices.vue'
 import TableProductList from '@/Components/Tables/Grp/Helpers/TableProductList.vue'
@@ -461,7 +461,7 @@ const isModalConfirmationOrder = ref(false)
                     <button class="flex items-center">
                         <div class="flex-none">
                             <FontAwesomeIcon :icon="faFilePdf" fixed-width aria-hidden="true"
-                                class="text-gray-500 hover:text-indigo-500 transition-colors duration-200" />
+                                class="text-red-500 transition-colors duration-200 hover:text-red-700" />
                         </div>
                     </button>
                 </a>

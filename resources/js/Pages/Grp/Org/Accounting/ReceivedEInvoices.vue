@@ -17,7 +17,8 @@ import { SupplierOptionFields, supplierOptionFilterFields } from "@/types/suppli
 import SupplierSelectOption from "@/Components/SupplyChain/SupplierSelectOption.vue"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { library } from "@fortawesome/fontawesome-svg-core"
-import { faInboxIn, faFileCode, faFilePdf, faLink, faTimes, faCheck, faExclamationTriangle } from "@fal"
+import { faInboxIn, faFileCode, faLink, faTimes, faCheck, faExclamationTriangle } from "@fal"
+import { faFilePdf } from "@fas"
 library.add(faInboxIn, faFileCode, faFilePdf, faLink, faTimes, faCheck, faExclamationTriangle)
 
 interface Supplier extends SupplierOptionFields {
@@ -160,7 +161,7 @@ const stateClass = (state: string) =>
         <template #cell(files)="{ item }">
             <div class="flex gap-2 whitespace-nowrap">
                 <a v-if="item.pdf_url" :href="item.pdf_url" target="_blank" class="text-gray-600 hover:text-[var(--app-accent)]" :title="ctrans('PDF')">
-                    <FontAwesomeIcon :icon="faFilePdf" fixed-width aria-hidden="true" /> PDF
+                    <FontAwesomeIcon :icon="faFilePdf" class="text-red-500" fixed-width aria-hidden="true" /> PDF
                 </a>
                 <a v-if="item.xml_url" :href="item.xml_url" class="text-gray-600 hover:text-[var(--app-accent)]" :title="ctrans('XML as received')">
                     <FontAwesomeIcon :icon="faFileCode" fixed-width aria-hidden="true" /> XML

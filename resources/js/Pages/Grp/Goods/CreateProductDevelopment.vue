@@ -432,7 +432,7 @@ function submit() {
                             </div>
                             <ul v-if="briefFiles.length" class="mt-2 space-y-1">
                                 <li v-for="(file, fileIndex) in briefFiles" :key="fileIndex" class="flex items-center gap-2 rounded bg-gray-50 px-2 py-1 text-sm">
-                                    <FontAwesomeIcon :icon="file.type.startsWith('image/') ? 'fal fa-image' : file.type.startsWith('video/') ? 'fal fa-film' : 'fal fa-file-pdf'" :class="file.type === 'application/pdf' ? 'text-red-500' : 'text-gray-500'" fixed-width aria-hidden="true" />
+                                    <FontAwesomeIcon :icon="file.type.startsWith('image/') ? 'fal fa-image' : file.type.startsWith('video/') ? 'fal fa-film' : 'fas fa-file-pdf'" :class="file.type === 'application/pdf' ? 'text-red-500' : 'text-gray-500'" fixed-width aria-hidden="true" />
                                     <span class="min-w-0 flex-1 truncate">{{ file.name }}</span>
                                     <button type="button" class="flex h-6 w-6 items-center justify-center rounded text-red-500 hover:bg-red-50" :aria-label="ctrans('Remove')" @click="briefFiles.splice(fileIndex, 1)">
                                         <FontAwesomeIcon icon="fal fa-times" fixed-width aria-hidden="true" />

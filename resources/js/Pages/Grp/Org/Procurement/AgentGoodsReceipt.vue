@@ -12,7 +12,8 @@ import Dialog from "primevue/dialog"
 import FileUpload from "primevue/fileupload"
 import { notify } from "@kyvg/vue3-notification"
 import { library } from "@fortawesome/fontawesome-svg-core"
-import { faClipboardCheck, faBan, faTimes, faTrashAlt, faFilePdf, faDownload, faExclamationTriangle, faCamera } from "@fal"
+import { faClipboardCheck, faBan, faTimes, faTrashAlt, faDownload, faExclamationTriangle, faCamera } from "@fal"
+import { faFilePdf } from "@fas"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import PageHeading from "@/Components/Headings/PageHeading.vue"
 import Button from "@/Components/Elements/Buttons/Button.vue"
@@ -210,7 +211,7 @@ const cancelReceipt = () => {
 					<a :href="photo.url" target="_blank" rel="noopener" class="block aspect-[3/4] bg-gray-50">
 						<img v-if="photo.is_image" :src="photo.url" :alt="photo.caption ?? photo.file_name" class="h-full w-full object-cover" loading="lazy" />
 						<span v-else class="flex h-full flex-col items-center justify-center gap-1 text-gray-500">
-							<FontAwesomeIcon :icon="faFilePdf" size="2x" fixed-width aria-hidden="true" />
+							<FontAwesomeIcon :icon="faFilePdf" size="2x" class="text-red-500" fixed-width aria-hidden="true" />
 							<span class="px-2 text-center text-xs">{{ photo.file_name }}</span>
 						</span>
 					</a>

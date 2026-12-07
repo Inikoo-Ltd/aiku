@@ -1751,7 +1751,7 @@ const confirmDeleteStockDelivery = (action: any) => {
 					@click="openImportItems"
 				>
 					<template #icon>
-						<FontAwesomeIcon icon="fal fa-file-excel" class="text-green-600" fixed-width aria-hidden="true" />
+						<FontAwesomeIcon icon="fas fa-file-excel" class="text-green-600" fixed-width aria-hidden="true" />
 					</template>
 				</Button>
 			</span>

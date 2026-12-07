@@ -128,10 +128,10 @@ const fileType = (upload: UploadReport): { extension: string, icon: string, clas
     const extension = upload.original_filename.split('.').pop()?.toLowerCase() ?? ''
 
     if (extension === 'csv') {
-        return { extension, icon: 'fal fa-file-csv', class: 'text-sky-600', label: ctrans('CSV file') }
+        return { extension, icon: 'fas fa-file-csv', class: 'text-green-600', label: ctrans('CSV file') }
     }
     if (['xlsx', 'xls'].includes(extension)) {
-        return { extension, icon: 'fal fa-file-excel', class: 'text-green-600', label: ctrans('Excel file') }
+        return { extension, icon: 'fas fa-file-excel', class: 'text-green-600', label: ctrans('Excel file') }
     }
 
     return { extension, icon: 'fal fa-file-alt', class: 'text-gray-400', label: ctrans('File') }

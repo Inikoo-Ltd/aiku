@@ -1262,7 +1262,7 @@ function jobOrderHref(item: { job_order_slug: string }) {
                                 draggable="false"
                                 @click.stop
                                 @mousedown.stop>
-                                <FontAwesomeIcon icon="fal fa-file-pdf" fixed-width />
+                                <FontAwesomeIcon icon="fas fa-file-pdf" class="text-red-500" fixed-width />
                                 <span class="truncate">{{ label.name }}</span>
                             </a>
                             <button

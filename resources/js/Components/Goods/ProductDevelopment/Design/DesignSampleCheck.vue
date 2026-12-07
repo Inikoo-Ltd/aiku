@@ -113,7 +113,7 @@ watch(() => photos.value.length, (count, previous) => {
         <div v-if="artwork && sample" class="grid gap-4 lg:h-[74vh] lg:grid-cols-[minmax(0,5fr)_minmax(0,5fr)_minmax(18rem,2fr)]">
             <section class="flex min-w-0 flex-col overflow-hidden rounded-lg border border-gray-200 bg-white">
                 <header class="flex h-11 shrink-0 items-center gap-2 border-b border-gray-100 px-3">
-                    <FontAwesomeIcon icon="fal fa-file-pdf" class="text-red-500" fixed-width aria-hidden="true" />
+                    <FontAwesomeIcon icon="fas fa-file-pdf" class="text-red-500" fixed-width aria-hidden="true" />
                     <span class="text-sm font-medium text-gray-800">{{ ctrans("Approved artwork") }}</span>
                     <span class="rounded-full border border-green-200 bg-green-50 px-2 py-0.5 text-xs font-medium tabular-nums text-green-700">V{{ artwork.version }}</span>
                     <a v-if="downloadUrl" :href="downloadUrl" class="ml-auto flex h-7 w-7 items-center justify-center rounded text-gray-500 hover:bg-gray-100 hover:text-gray-800" v-tooltip="ctrans('Download')" :aria-label="ctrans('Download')">
