@@ -81,7 +81,7 @@ const save = () => {
                 <div class="max-h-40 overflow-auto whitespace-pre-wrap rounded border border-gray-200 bg-gray-50 p-2 text-gray-600">{{ editing.source_text }}</div>
             </div>
             <div>
-                <div class="mb-1 text-xs text-gray-500">{{ ctrans("Translation") }} ({{ editing.locale }})</div>
+                <div class="mb-1 text-xs text-gray-500">{{ ctrans("Translation") }} ({{ editing.locale }}) <span class="text-red-500">*</span></div>
                 <Textarea v-model="draft" :lang="editing.locale" autoResize rows="3" class="w-full" />
                 <p v-if="error" class="mt-1 text-xs text-red-600">{{ error }}</p>
             </div>

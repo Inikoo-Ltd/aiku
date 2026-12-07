@@ -137,6 +137,7 @@ const closeModal = () => {
                     {{ ctrans("Separated by commas or new lines. Trailing asterisks are ignored.") }}
                 </div>
 
+                <label class="mb-1 block text-sm text-gray-600">{{ ctrans("Ingredients") }} <span class="text-red-500">*</span></label>
                 <textarea
                     v-model="pastedText"
                     rows="6"

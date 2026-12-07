@@ -88,6 +88,7 @@ const save = (note: string | null) => {
                 <p class="text-xs text-gray-500">
                     {{ ctrans("A short status everyone sees on this SKO, e.g. waiting for labels. It hides by itself.") }}
                 </p>
+                <label class="block text-xs text-gray-600">{{ ctrans("Note") }} <span class="text-red-500">*</span></label>
                 <Textarea v-model="text" rows="3" maxlength="500" autoResize class="w-full text-sm" :placeholder="ctrans('Waiting for labels before it can be made')" />
 
                 <div class="text-xs text-gray-500">

@@ -6,7 +6,6 @@ import Modal from '@/Components/Utils/Modal.vue'
 import { ref, computed, watch } from 'vue'
 import PureMultiselectInfiniteScroll from '../Pure/PureMultiselectInfiniteScroll.vue'
 import { InputNumber, RadioButton, DatePicker } from 'primevue'
-import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
 import { ctrans } from '@/Composables/useTrans'
 import InformationIcon from '../Utils/InformationIcon.vue'
 import { notify } from '@kyvg/vue3-notification'
@@ -174,9 +173,7 @@ resetForm();
 
                 <div class="space-y-2">
                     <label for="amount" class="font-medium mb-2 flex items-center gap-x-1">
-                        <FontAwesomeIcon icon="fas fa-asterisk" class="font-light text-xs text-red-400 align-middle" fixed-width />
-
-                        {{ ctrans('Offer name') }}:
+                        {{ ctrans('Offer name') }} <span class="text-red-500">*</span>:
                     </label>
 
 
@@ -186,9 +183,7 @@ resetForm();
 
                 <div class="space-y-2">
                     <label for="amount" class="font-medium mb-2 flex items-center gap-x-1">
-                        <FontAwesomeIcon icon="fas fa-asterisk" class="font-light text-xs text-red-400 align-middle" fixed-width />
-
-                        {{ ctrans('Select product') }}:
+                        {{ ctrans('Select product') }} <span class="text-red-500">*</span>:
                     </label>
 
 
@@ -220,8 +215,7 @@ resetForm();
 
                 <div class="space-y-2">
                     <div class="font-medium mb-2 flex items-center gap-x-1">
-                        <FontAwesomeIcon icon="fas fa-asterisk" class="font-light text-xs text-red-400 align-middle" fixed-width />
-                        {{ ctrans('Select offer type') }}:
+                        {{ ctrans('Select offer type') }} <span class="text-red-500">*</span>:
                     </div>
 
                     <div class="flex items-center  xjustify-around gap-x-8">
@@ -258,8 +252,7 @@ resetForm();
                 <!-- Section: Discount -->
                 <div class="space-y-2">
                     <div class="font-medium mb-2 flex items-center gap-x-1">
-                        <FontAwesomeIcon icon="fas fa-asterisk" class="font-light text-xs text-red-400 align-middle" fixed-width />
-                        {{ ctrans('Discount') }}:
+                        {{ ctrans('Discount') }} <span class="text-red-500">*</span>:
                     </div>
 
 
@@ -272,8 +265,7 @@ resetForm();
                 <div class="space-y-3">
 
                     <div class="font-medium flex items-center gap-x-1">
-                        <FontAwesomeIcon icon="fas fa-asterisk" class="font-light text-xs text-red-400 align-middle" fixed-width />
-                        {{ ctrans('Offer Duration') }}:
+                        {{ ctrans('Offer Duration') }} <span class="text-red-500">*</span>:
                     </div>
 
                     <div class="flex flex-wrap gap-4">
@@ -300,9 +292,7 @@ resetForm();
                         <!-- Start Date -->
                         <div class="space-y-2">
                             <label class="font-medium mb-2 block">
-                                <FontAwesomeIcon icon="fas fa-asterisk"
-                                    class="font-light text-xs text-red-400 align-middle" fixed-width />
-                                {{ ctrans('Start Date') }}
+                                {{ ctrans('Start Date') }} <span class="text-red-500">*</span>
                                 <InformationIcon
                                     :information="ctrans('If start date is empty, will start immediately')" />:
                             </label>
